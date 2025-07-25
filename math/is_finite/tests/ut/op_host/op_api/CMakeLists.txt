@@ -11,6 +11,5 @@
 message(STATUS "=== Debug: target_sources add test_isfinite")
 if(TILING_UT OR (UT_TEST_ALL AND NOT AICPU_ONLY))
     message(STATUS "=== Debug: ops_cpp_op_tiling_utest")
-    # target_sources(op_api_l0_ut PRIVATE test_isfinite.cpp)
-    target_sources(op_api_l2_ut PRIVATE test_is_finite.cpp)
+    target_sources(op_api_l2_ut PRIVATE test_aclnn_is_finite.cpp)
 endif()
