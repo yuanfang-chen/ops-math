@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2024-2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -30,14 +24,16 @@ namespace GroupedBiasAddGradAll {
 using namespace AscendC;
 
 template <typename T, typename G, const uint32_t USE_TYPE>
-class GroupedBiasAddGradUnequalCPerf : public GroupedBiasAddGradBase<T> {
+class GroupedBiasAddGradUnequalCPerf : public GroupedBiasAddGradBase<T>
+{
 public:
     __aicore__ inline GroupedBiasAddGradUnequalCPerf(){};
-    __aicore__ inline void Init(GM_ADDR grad_y, GM_ADDR group_idx, GM_ADDR grad_bias, GM_ADDR workspace,
-        const GroupedBiasAddGradTilingData &tilingData);
-    __aicore__ inline void CopyInGroupIdAndCalcInterval(LocalTensor<int32_t> &interval, LocalTensor<int32_t> &groupIdx);
-    __aicore__ inline void CopyInGroupIdAndCalcInterval(LocalTensor<int64_t> &interval, LocalTensor<int64_t> &groupIdx);
-    __aicore__ inline void SortGroupIndex(LocalTensor<int32_t> &interval);
+    __aicore__ inline void Init(
+        GM_ADDR grad_y, GM_ADDR group_idx, GM_ADDR grad_bias, GM_ADDR workspace,
+        const GroupedBiasAddGradTilingData& tilingData);
+    __aicore__ inline void CopyInGroupIdAndCalcInterval(LocalTensor<int32_t>& interval, LocalTensor<int32_t>& groupIdx);
+    __aicore__ inline void CopyInGroupIdAndCalcInterval(LocalTensor<int64_t>& interval, LocalTensor<int64_t>& groupIdx);
+    __aicore__ inline void SortGroupIndex(LocalTensor<int32_t>& interval);
     __aicore__ inline void Process();
 
 private:
@@ -51,13 +47,14 @@ private:
 };
 
 template <typename T, typename G, const uint32_t USE_TYPE>
-__aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::Init(GM_ADDR grad_y, GM_ADDR group_idx,
-    GM_ADDR grad_bias, GM_ADDR workspace, const GroupedBiasAddGradTilingData &tilingData)
+__aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::Init(
+    GM_ADDR grad_y, GM_ADDR group_idx, GM_ADDR grad_bias, GM_ADDR workspace,
+    const GroupedBiasAddGradTilingData& tilingData)
 {
     // Init tiling data
     this->InitBaseParams(grad_y, grad_bias, workspace, tilingData);
 
-    groupIdxGm_.SetGlobalBuffer((__gm__ int32_t *)group_idx);
+    groupIdxGm_.SetGlobalBuffer((__gm__ int32_t*)group_idx);
 
     // 个数按照32B对齐
     int64_t groupIdxAlign = (this->dimG_ + B32_BLOCK_NUM - 1) / B32_BLOCK_NUM * B32_BLOCK_NUM;
@@ -75,13 +72,11 @@ __aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::Init(GM_A
 
 template <typename T, typename G, const uint32_t USE_TYPE>
 __aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::CopyInGroupIdAndCalcInterval(
-    LocalTensor<int32_t> &interval, LocalTensor<int32_t> &groupIdx)
+    LocalTensor<int32_t>& interval, LocalTensor<int32_t>& groupIdx)
 {
-    DataCopyExtParams copyParams{static_cast<uint16_t>(1),
-        static_cast<uint32_t>(this->dimG_ * sizeof(int32_t)),
-        static_cast<uint32_t>(0),
-        static_cast<uint32_t>(0),
-        static_cast<uint32_t>(0)};
+    DataCopyExtParams copyParams{
+        static_cast<uint16_t>(1), static_cast<uint32_t>(this->dimG_ * sizeof(int32_t)), static_cast<uint32_t>(0),
+        static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
 
     int32_t dimGMod = this->dimG_ % B32_BLOCK_NUM;
     int32_t processRightPad = dimGMod ? (B32_BLOCK_NUM - dimGMod) : 0;
@@ -98,10 +93,10 @@ __aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::CopyInGro
 
 template <typename T, typename G, const uint32_t USE_TYPE>
 __aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::CopyInGroupIdAndCalcInterval(
-    LocalTensor<int64_t> &interval, LocalTensor<int64_t> &groupIdx)
+    LocalTensor<int64_t>& interval, LocalTensor<int64_t>& groupIdx)
 {
-    DataCopyExtParams copyParams{static_cast<uint16_t>(1),
-        static_cast<uint32_t>(this->dimG_ * sizeof(int64_t)), static_cast<uint32_t>(0),
+    DataCopyExtParams copyParams{
+        static_cast<uint16_t>(1), static_cast<uint32_t>(this->dimG_ * sizeof(int64_t)), static_cast<uint32_t>(0),
         static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
 
     int32_t dimGMod = this->dimG_ % B64_BLOCK_NUM;
@@ -121,7 +116,7 @@ __aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::CopyInGro
 }
 
 template <typename T, typename G, const uint32_t USE_TYPE>
-__aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::SortGroupIndex(LocalTensor<int32_t> &interval)
+__aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::SortGroupIndex(LocalTensor<int32_t>& interval)
 {
     int64_t sortRepeatTimes = sortedElemAlign_ / BLOCK;
     LocalTensor<int32_t> indexLocal = groupIndex_.Get<int32_t>();
@@ -172,7 +167,7 @@ __aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::Process()
     SetFlag<HardEvent::V_S>(eventVtoS);
     WaitFlag<HardEvent::V_S>(eventVtoS);
 
-    for (int64_t i = 0; i < this-> processGHByCore_; i++) {
+    for (int64_t i = 0; i < this->processGHByCore_; i++) {
         this->gIdx_ = indexLocal(TWO_NUM * i + offset);
 
         int32_t cValue = cValueLocal(this->gIdx_);
@@ -188,8 +183,8 @@ __aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::Process()
                 if (unlikely(isLastH)) {
                     this->processH_ = tailH;
                 }
-                InitOutput<T>(this->gradBiasGm_[this->gIdx_ * this->dimH_ + this->hIdx_ * this->baseH_],
-                            this->processH_, 0);
+                InitOutput<T>(
+                    this->gradBiasGm_[this->gIdx_ * this->dimH_ + this->hIdx_ * this->baseH_], this->processH_, 0);
             } else if constexpr (USE_TYPE == USE_UB) {
                 this->ComputePerGUb(cPreValue, tailC);
             } else if (this->loopCNum_ <= UB_GROUP_SUM_NUM) {
@@ -202,5 +197,5 @@ __aicore__ inline void GroupedBiasAddGradUnequalCPerf<T, G, USE_TYPE>::Process()
     groupIdxInQue_.FreeTensor(groupIdxLocal);
     groupIntervalInQue_.FreeTensor(cValueLocal);
 }
-}  // namespace GroupedBiasAddGradAll
+} // namespace GroupedBiasAddGradAll
 #endif

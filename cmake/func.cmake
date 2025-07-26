@@ -53,6 +53,7 @@ function(add_infer_modules)
       $<BUILD_INTERFACE:$<IF:$<BOOL:${BUILD_UT}>, intf_llt_pub_asan_cxx17, intf_pub_cxx17>>
       $<$<BOOL:${BUILD_OPEN_PROJECT}>:$<BUILD_INTERFACE:alog_headers>>
       $<$<NOT:$<BOOL:${BUILD_OPEN_PROJECT}>>:$<BUILD_INTERFACE:slog_headers>>
+      $<$<TARGET_EXISTS:ops_base_objs>:$<TARGET_OBJECTS:ops_base_objs>>
       alog
     )
   endif()
@@ -86,6 +87,7 @@ function(add_tiling_modules)
       $<BUILD_INTERFACE:$<IF:$<BOOL:${BUILD_UT}>, intf_llt_pub_asan_cxx17, intf_pub_cxx17>>
       $<$<BOOL:${BUILD_OPEN_PROJECT}>:$<BUILD_INTERFACE:alog_headers>>
       $<$<NOT:$<BOOL:${BUILD_OPEN_PROJECT}>>:$<BUILD_INTERFACE:slog_headers>>
+      $<$<TARGET_EXISTS:ops_base_objs>:$<TARGET_OBJECTS:ops_base_objs>>
       alog
       ops_utils_tiling
       tiling_api
@@ -127,19 +129,19 @@ function(add_modules_sources)
   set(multiValueArgs OPTYPE ACLNNTYPE)
 
   cmake_parse_arguments(MODULE "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-  file(GLOB OPINFER_SRCS RELATIVE ${MODULE_DIR} ${MODULE_DIR}/*_infershape*.cpp)
+  file(GLOB OPINFER_SRCS ${MODULE_DIR}/*_infershape*.cpp)
   if (OPINFER_SRCS)
     add_infer_modules()
     target_sources(${OPHOST_NAME}_infer_obj PRIVATE ${OPINFER_SRCS})
   endif()
 
-  file(GLOB OPAPI_SRCS RELATIVE ${MODULE_DIR} ${MODULE_DIR}/op_api/*.cpp)
+  file(GLOB OPAPI_SRCS ${MODULE_DIR}/op_api/*.cpp)
   if (OPAPI_SRCS)
     add_opapi_modules()
     target_sources(${OPHOST_NAME}_opapi_obj PRIVATE ${OPAPI_SRCS})
   endif()
 
-  file(GLOB OPTILING_SRCS RELATIVE ${MODULE_DIR} ${MODULE_DIR}/*_tiling*.cpp)
+  file(GLOB OPTILING_SRCS ${MODULE_DIR}/*_tiling*.cpp)
   if (OPTILING_SRCS)
     add_tiling_modules()
     target_sources(${OPHOST_NAME}_tiling_obj PRIVATE ${OPTILING_SRCS})
@@ -156,7 +158,7 @@ function(add_modules_sources)
       list(GET MODULE_OPTYPE ${i} OpType)
       list(GET MODULE_ACLNNTYPE ${i} AclnnType)
       if (${AclnnType} STREQUAL "aclnn" OR ${AclnnType} STREQUAL "aclnn_inner" OR ${AclnnType} STREQUAL "aclnn_exclude")
-        file(GLOB OPDEF_SRCS RELATIVE ${MODULE_DIR} ${MODULE_DIR}/${OpType}_def*.cpp)
+        file(GLOB OPDEF_SRCS ${MODULE_DIR}/${OpType}_def*.cpp)
         if (OPDEF_SRCS)
           target_sources(${OPHOST_NAME}_opdef_${AclnnType}_obj INTERFACE ${OPDEF_SRCS})
         endif()
@@ -165,7 +167,7 @@ function(add_modules_sources)
       endif()
     endforeach()
   else()
-    file(GLOB OPDEF_SRCS RELATIVE ${MODULE_DIR} ${MODULE_DIR}/*_def*.cpp)
+    file(GLOB OPDEF_SRCS ${MODULE_DIR}/*_def*.cpp)
     if(OPDEF_SRCS)
       message(FATAL_ERROR
       "Should Manually specify aclnn/aclnn_inner/aclnn_exclude\n"

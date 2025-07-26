@@ -12,19 +12,19 @@
  * \file is_finite.cc
  * \brief
  */
-#include "runtime_util.h"
+#include "infershape_elewise_util.h"
+#include "register/op_impl_registry.h"
 
 using namespace ge;
 namespace ops {
 static ge::graphStatus InferShape4IsFinite(gert::InferShapeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do IsFiniteInferShape");
-    auto inShape = context->GetInputShape(0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, inShape);
-    auto outShape = context->GetOutputShape(0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, outShape);
+    return Ops::Base::InferShape4Elewise(context);
+}
 
-    *outShape = *inShape;
+static ge::graphStatus InferDataType4SingleOutBool(gert::InferDataTypeContext* context)
+{
+    context->SetOutputDataType(0, DT_BOOL);
     return ge::GRAPH_SUCCESS;
 }
 

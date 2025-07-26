@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -25,19 +19,19 @@
 #include <vector>
 #include "kernel_operator.h"
 
-
 namespace AddLora310 {
 using namespace AscendC;
 
-class AddLoraKernelBase310 {
+class AddLoraKernelBase310
+{
 public:
-    __aicore__ inline AddLoraKernelBase310() {};
-    __aicore__ inline void Init(GM_ADDR y, GM_ADDR x, GM_ADDR weightA, GM_ADDR weightB, GM_ADDR indices, 
-                                GM_ADDR y_out, GM_ADDR workSpace, const AddLoraTilingData &tilingData, TPipe *pipe);
+    __aicore__ inline AddLoraKernelBase310(){};
+    __aicore__ inline void Init(
+        GM_ADDR y, GM_ADDR x, GM_ADDR weightA, GM_ADDR weightB, GM_ADDR indices, GM_ADDR y_out, GM_ADDR workSpace,
+        const AddLoraTilingData& tilingData, TPipe* pipe);
     __aicore__ inline void Process();
 
 protected:
-
     // CONST
     static constexpr uint32_t CUBE_BLOCK = 16;
     static constexpr uint32_t CUBE_BLOCK_SIZE = 16 * 16;
@@ -47,12 +41,12 @@ protected:
     static constexpr uint32_t DEFAULT_SYNCALL_NEED_SIZE = 8;
     static constexpr uint32_t CUBE_BASE_M = 128;
     static constexpr uint32_t L1_ADDR = 0;
-    static constexpr uint32_t TOTAL_USED_UB_SIZE = 192 * 1024; 
+    static constexpr uint32_t TOTAL_USED_UB_SIZE = 192 * 1024;
     static constexpr uint32_t TOTAL_USED_L0A_SIZE = 64 * 1024;
     static constexpr uint32_t TOTAL_USED_L0B_SIZE = 64 * 1024;
     static constexpr uint32_t TOTAL_USED_L0C_SIZE = 256 * 1024;
     static constexpr uint32_t TOTAL_USED_L1_SIZE = 1024 * 1024;
-    
+
     // parms
     uint32_t usedCoreNum;
     uint32_t layerNum;
@@ -79,7 +73,7 @@ protected:
     uint32_t batchNumOfLora[MAX_WEIGHT_SIZE] = {0};
 
     // TQue
-    AscendC::TPipe *pipe_;
+    AscendC::TPipe* pipe_;
     AscendC::TQue<AscendC::TPosition::VECOUT, DOUBLE_NUM> xMoveBuf_;
     AscendC::TQue<AscendC::TPosition::VECIN, 1> workQueue_;
     AscendC::TQue<AscendC::QuePosition::A1, 1> inQueueA1;
@@ -87,7 +81,7 @@ protected:
     AscendC::TQue<AscendC::QuePosition::B1, 1> inQueueB1;
     AscendC::TQue<AscendC::QuePosition::B2, 1> inQueueB2;
     AscendC::TQue<AscendC::QuePosition::CO1, 1> outQueueCO1;
-    
+
     // GM
     AscendC::GlobalTensor<half> yGm_;
     AscendC::GlobalTensor<half> xGm_;
@@ -110,25 +104,30 @@ protected:
     LocalTensor<half> finalResTransUb[DOUBLE_NUM];
     LocalTensor<int32_t> allZeroTensor;
 
-    __aicore__ inline void InitTilingData(const AddLoraTilingData &tilingData);
-    __aicore__ inline void InitGlobalTensor(GM_ADDR y, GM_ADDR x, GM_ADDR wa_t_all, GM_ADDR wb_t_all, GM_ADDR indices, GM_ADDR output);
+    __aicore__ inline void InitTilingData(const AddLoraTilingData& tilingData);
+    __aicore__ inline void InitGlobalTensor(
+        GM_ADDR y, GM_ADDR x, GM_ADDR wa_t_all, GM_ADDR wb_t_all, GM_ADDR indices, GM_ADDR output);
     __aicore__ inline void InitWorkSpace(GM_ADDR workSpace);
     __aicore__ inline void InitBuffers();
     __aicore__ inline void xDataRearrange();
-    __aicore__ inline void CopyInL1A(GlobalTensor<half> srcGm, uint32_t mToProcess, uint32_t kToProcess, uint32_t srcDvalue);
-    __aicore__ inline void CopyInL1BNd(GlobalTensor<half> srcWeightGm, uint32_t kToProcess, uint32_t nToProcess,
-                                       uint32_t srcN, uint32_t srcDvalue);
+    __aicore__ inline void CopyInL1A(
+        GlobalTensor<half> srcGm, uint32_t mToProcess, uint32_t kToProcess, uint32_t srcDvalue);
+    __aicore__ inline void CopyInL1BNd(
+        GlobalTensor<half> srcWeightGm, uint32_t kToProcess, uint32_t nToProcess, uint32_t srcN, uint32_t srcDvalue);
     __aicore__ inline void SplitA(uint32_t mToProcess, uint32_t kToProcess);
     __aicore__ inline void SplitB(uint32_t kToProcess, uint32_t nToProcess);
-    __aicore__ inline void doMatmul(LocalTensor<float> l0cLocal, LocalTensor<half> l0aLocal, LocalTensor<half> l0bLocal,
-                                    uint32_t kIdx_, uint32_t mToProcess, uint32_t kToProcess, uint32_t nToProcess);
+    __aicore__ inline void doMatmul(
+        LocalTensor<float> l0cLocal, LocalTensor<half> l0aLocal, LocalTensor<half> l0bLocal, uint32_t kIdx_,
+        uint32_t mToProcess, uint32_t kToProcess, uint32_t nToProcess);
     __aicore__ inline uint32_t RoundUp16(uint32_t len);
     __aicore__ inline uint32_t CeilCubeBlock(uint32_t len);
 };
 
-class AddLoraKernel310 : public AddLoraKernelBase310 {
+class AddLoraKernel310 : public AddLoraKernelBase310
+{
 public:
-    __aicore__ inline AddLoraKernel310() {}
+    __aicore__ inline AddLoraKernel310()
+    {}
     __aicore__ inline void Process();
 
 protected:
@@ -138,17 +137,18 @@ protected:
     __aicore__ inline void UpdateByWeightB();
     __aicore__ inline void CopyL0cToUb(LocalTensor<half> ubTensor, uint32_t mToProcess, uint32_t nToProcess);
     __aicore__ inline void CopyMm1ResOut(uint32_t mToProcess, uint32_t mOffset, uint32_t l0cPingPongFlag);
-    __aicore__ inline void CopyFinalResOutAdd(uint32_t batchToProcess, uint32_t H2ToProcess, uint32_t batchOffset, 
-                                              uint32_t H2Offset, uint32_t pingPongFlag);
+    __aicore__ inline void CopyFinalResOutAdd(
+        uint32_t batchToProcess, uint32_t H2ToProcess, uint32_t batchOffset, uint32_t H2Offset, uint32_t pingPongFlag);
 };
 
-class AddLoraSparse310 : public AddLoraKernelBase310 {
+class AddLoraSparse310 : public AddLoraKernelBase310
+{
 public:
-    __aicore__ inline AddLoraSparse310() {}
+    __aicore__ inline AddLoraSparse310()
+    {}
     __aicore__ inline void Process();
 
 protected:
-
     static constexpr uint32_t MAX_SMALL_BATCH_SIZE = 8;
 
     LocalTensor<half> mm1ResUb;
@@ -162,39 +162,40 @@ protected:
     __aicore__ inline void UpdateByWeightB();
     __aicore__ inline void CopyL0cToUb(LocalTensor<half> ubTensor, uint32_t nToProcess);
     __aicore__ inline void CopyMm1ResOut();
-    __aicore__ inline void CopyFinalResOutAdd(uint32_t batchToProcess, uint32_t H2ToProcess, uint32_t batchOffset,
-                                              uint32_t H2Offset, uint32_t pingPongFlag);
+    __aicore__ inline void CopyFinalResOutAdd(
+        uint32_t batchToProcess, uint32_t H2ToProcess, uint32_t batchOffset, uint32_t H2Offset, uint32_t pingPongFlag);
 };
 
-class BgmvKernel310 : public AddLoraKernelBase310 {
+class BgmvKernel310 : public AddLoraKernelBase310
+{
 public:
-    __aicore__ inline BgmvKernel310() {};
+    __aicore__ inline BgmvKernel310(){};
     __aicore__ inline void Process();
-    
+
 protected:
     __aicore__ inline void InitVectorBuffers();
     __aicore__ inline void ComputeIndicesInfo();
     __aicore__ inline void UpdateByWeightB();
     __aicore__ inline void CopyL0cToUb(LocalTensor<half> ubTensor, uint32_t mToProcess, uint32_t nToProcess);
-    __aicore__ inline void CopyFinalResOutAdd(uint32_t batchToProcess, uint32_t H2ToProcess, uint32_t batchOffset, 
-                                              uint32_t H2Offset, uint32_t pingPongFlag);
+    __aicore__ inline void CopyFinalResOutAdd(
+        uint32_t batchToProcess, uint32_t H2ToProcess, uint32_t batchOffset, uint32_t H2Offset, uint32_t pingPongFlag);
 };
 
-__aicore__ inline void AddLoraKernelBase310::Init(GM_ADDR y, GM_ADDR x, GM_ADDR weightA, GM_ADDR weightB, 
-                                                  GM_ADDR indices, GM_ADDR y_out, GM_ADDR workSpace, 
-                                                  const AddLoraTilingData &tilingData, TPipe *pipe)
+__aicore__ inline void AddLoraKernelBase310::Init(
+    GM_ADDR y, GM_ADDR x, GM_ADDR weightA, GM_ADDR weightB, GM_ADDR indices, GM_ADDR y_out, GM_ADDR workSpace,
+    const AddLoraTilingData& tilingData, TPipe* pipe)
 {
     pipe_ = pipe;
     coreId = GetBlockIdx();
     coreNum = GetBlockNum();
-    
+
     InitTilingData(tilingData);
     InitGlobalTensor(y, x, weightA, weightB, indices, y_out);
     InitWorkSpace(workSpace);
     InitBuffers();
 }
 
-__aicore__ inline void AddLoraKernelBase310::InitTilingData(const AddLoraTilingData &tilingData)
+__aicore__ inline void AddLoraKernelBase310::InitTilingData(const AddLoraTilingData& tilingData)
 {
     batchSize = tilingData.batch;
     layerNum = tilingData.layer;
@@ -211,13 +212,13 @@ __aicore__ inline void AddLoraKernelBase310::InitTilingData(const AddLoraTilingD
     H2PerCore = tilingData.H2PerCore;
 
     H2OffsetCurCore = H2PerCore * coreId;
-    
+
     if (coreId < (batchSize % coreNum)) {
         batchNumCurCore = taskNumPerCore + 1;
         batchOffsetCurCore = batchNumCurCore * coreId;
     } else {
         batchNumCurCore = taskNumPerCore;
-        batchOffsetCurCore = batchSize -((coreNum - coreId)* batchNumCurCore);
+        batchOffsetCurCore = batchSize - ((coreNum - coreId) * batchNumCurCore);
     }
 
     if (coreId == coreNum - 1) {
@@ -225,15 +226,15 @@ __aicore__ inline void AddLoraKernelBase310::InitTilingData(const AddLoraTilingD
     }
 }
 
-__aicore__ inline void AddLoraKernelBase310::InitGlobalTensor(GM_ADDR y, GM_ADDR x, GM_ADDR wa_t_all, GM_ADDR wb_t_all, 
-                                                              GM_ADDR indices, GM_ADDR output)
+__aicore__ inline void AddLoraKernelBase310::InitGlobalTensor(
+    GM_ADDR y, GM_ADDR x, GM_ADDR wa_t_all, GM_ADDR wb_t_all, GM_ADDR indices, GM_ADDR output)
 {
-    yGm_.SetGlobalBuffer((__gm__ half *)y, batchSize * y_column);
-    xGm_.SetGlobalBuffer((__gm__ half *)x, batchSize * H1);
-    waGm_.SetGlobalBuffer((__gm__ half *)wa_t_all, wBatch * layerNum * R * H1);
-    wbGm_.SetGlobalBuffer((__gm__ half *)wb_t_all, wBatch * layerNum * R * H2);
-    indicesGm_.SetGlobalBuffer((__gm__ int32_t *)indices, batchSize);
-    outputGm_.SetGlobalBuffer((__gm__ half *)output, batchSize * y_column);
+    yGm_.SetGlobalBuffer((__gm__ half*)y, batchSize * y_column);
+    xGm_.SetGlobalBuffer((__gm__ half*)x, batchSize * H1);
+    waGm_.SetGlobalBuffer((__gm__ half*)wa_t_all, wBatch * layerNum * R * H1);
+    wbGm_.SetGlobalBuffer((__gm__ half*)wb_t_all, wBatch * layerNum * R * H2);
+    indicesGm_.SetGlobalBuffer((__gm__ int32_t*)indices, batchSize);
+    outputGm_.SetGlobalBuffer((__gm__ half*)output, batchSize * y_column);
 }
 
 __aicore__ inline void AddLoraKernelBase310::InitWorkSpace(GM_ADDR workSpace)
@@ -263,25 +264,25 @@ __aicore__ inline void AddLoraKernelBase310::InitBuffers()
     pipe_->InitBuffer(outQueueCO1, DOUBLE_NUM, TOTAL_USED_L0C_SIZE / DOUBLE_NUM);
 
     // UB
-    pipe_ ->InitBuffer(xMoveBuf_, DOUBLE_NUM, H1 * sizeof(half));
+    pipe_->InitBuffer(xMoveBuf_, DOUBLE_NUM, H1 * sizeof(half));
 
     // 全局软同步
     pipe_->InitBuffer(workQueue_, 1, coreNum * DEFAULT_SYNCALL_NEED_SIZE * sizeof(int32_t));
 }
 
 __aicore__ inline void AddLoraKernelBase310::xDataRearrange()
-{    
+{
     uint32_t dataMovePingPong = 0;
     event_t eventdataMove = dataMovePingPong ? EVENT_ID0 : EVENT_ID1;
-    for (uint64_t taskLoop =0; taskLoop< batchNumCurCore; taskLoop++){
+    for (uint64_t taskLoop = 0; taskLoop < batchNumCurCore; taskLoop++) {
         uint64_t currBatchIdx = batchOffsetCurCore + taskLoop;
         int32_t indiceIdx = indicesGm_.GetValue(currBatchIdx);
         if (indiceIdx < 0 || indiceIdx == wBatch) {
             continue;
         }
         uint32_t loraGroupOffset = batchAccumulationByCurLora[indiceIdx];
-        uint32_t xIndiceAddr = loraGroupOffset*H1 + batchOffsetInLoraList_.GetValue(currBatchIdx) * H1;
-        
+        uint32_t xIndiceAddr = loraGroupOffset * H1 + batchOffsetInLoraList_.GetValue(currBatchIdx) * H1;
+
         SetFlag<HardEvent::S_MTE2>(eventdataMove);
         WaitFlag<HardEvent::S_MTE2>(eventdataMove);
 
@@ -303,12 +304,12 @@ __aicore__ inline void AddLoraKernelBase310::xDataRearrange()
     }
 }
 
-__aicore__ inline void AddLoraKernelBase310::CopyInL1A(GlobalTensor<half> srcGm, uint32_t mToProcess, 
-                                                       uint32_t kToProcess, uint32_t srcDvalue)
+__aicore__ inline void AddLoraKernelBase310::CopyInL1A(
+    GlobalTensor<half> srcGm, uint32_t mToProcess, uint32_t kToProcess, uint32_t srcDvalue)
 {
     AscendC::LocalTensor<half> a1Local = inQueueA1.AllocTensor<half>();
 
-    if (mToProcess == 1){
+    if (mToProcess == 1) {
         DataCopy(a1Local, srcGm, kToProcess);
     } else {
         Nd2NzParams copyInA1Params;
@@ -316,19 +317,19 @@ __aicore__ inline void AddLoraKernelBase310::CopyInL1A(GlobalTensor<half> srcGm,
         copyInA1Params.nValue = mToProcess;
         copyInA1Params.dValue = kToProcess;
         copyInA1Params.srcNdMatrixStride = 0;
-        copyInA1Params.srcDValue = srcDvalue; //源操作数同一nd矩阵的相邻行起始地址间的偏移
+        copyInA1Params.srcDValue = srcDvalue; // 源操作数同一nd矩阵的相邻行起始地址间的偏移
         copyInA1Params.dstNzC0Stride = RoundUp16(mToProcess);
         copyInA1Params.dstNzNStride = 1;
         copyInA1Params.dstNzMatrixStride = 0;
-        
+
         DataCopy(a1Local, srcGm, copyInA1Params); // nd -> nz
     }
 
     inQueueA1.EnQue(a1Local);
 }
 
-__aicore__ inline void AddLoraKernelBase310::CopyInL1BNd(GlobalTensor<half> srcWeightGm, uint32_t kToProcess, 
-                                                         uint32_t nToProcess, uint32_t srcN, uint32_t srcDvalue)
+__aicore__ inline void AddLoraKernelBase310::CopyInL1BNd(
+    GlobalTensor<half> srcWeightGm, uint32_t kToProcess, uint32_t nToProcess, uint32_t srcN, uint32_t srcDvalue)
 {
     AscendC::LocalTensor<half> b1Local = inQueueB1.AllocTensor<half>();
 
@@ -355,11 +356,10 @@ __aicore__ inline void AddLoraKernelBase310::SplitA(uint32_t mToProcess, uint32_
 {
     AscendC::LocalTensor<half> a1Local = inQueueA1.DeQue<half>();
     AscendC::LocalTensor<half> a2Local = inQueueA2.AllocTensor<half>();
-    
-    if (mToProcess == 1){
+
+    if (mToProcess == 1) {
         LoadData(a2Local, a1Local, LoadData2dParams(0, DivCeil(kToProcess, CUBE_BLOCK_SIZE), 1, 0, 0, false, 0));
-    }
-    else{
+    } else {
         uint32_t dstOffset = CeilCubeBlock(kToProcess) * CUBE_BLOCK_SIZE;
         uint32_t srcOffset = CUBE_BLOCK_SIZE;
         // Nz -> Zz
@@ -381,7 +381,7 @@ __aicore__ inline void AddLoraKernelBase310::SplitB(uint32_t kToProcess, uint32_
 {
     AscendC::LocalTensor<half> b1Local = inQueueB1.DeQue<half>();
     AscendC::LocalTensor<half> b2Local = inQueueB2.AllocTensor<half>();
-    
+
     // Nz -> Zn
     AscendC::LoadData2DParams loadDataParams;
     loadDataParams.repeatTimes = CeilCubeBlock(nToProcess) * CeilCubeBlock(kToProcess);
@@ -394,28 +394,30 @@ __aicore__ inline void AddLoraKernelBase310::SplitB(uint32_t kToProcess, uint32_
     inQueueB1.FreeTensor(b1Local);
 }
 
-__aicore__ inline void AddLoraKernelBase310::doMatmul(LocalTensor<float> l0cLocal, LocalTensor<half> l0aLocal, 
-                                                      LocalTensor<half> l0bLocal, uint32_t kIdx_, 
-                                                      uint32_t mToProcess, uint32_t kToProcess, uint32_t nToProcess)
+__aicore__ inline void AddLoraKernelBase310::doMatmul(
+    LocalTensor<float> l0cLocal, LocalTensor<half> l0aLocal, LocalTensor<half> l0bLocal, uint32_t kIdx_,
+    uint32_t mToProcess, uint32_t kToProcess, uint32_t nToProcess)
 {
     AscendC::MmadParams mmadParams;
     mmadParams.m = mToProcess;
     mmadParams.n = nToProcess;
     mmadParams.k = kToProcess;
-    if (kIdx_ ==0){
+    if (kIdx_ == 0) {
         mmadParams.cmatrixInitVal = true;
     } else {
         mmadParams.cmatrixInitVal = false;
     }
-    
+
     AscendC::Mmad(l0cLocal, l0aLocal, l0bLocal, mmadParams);
 }
 
-__aicore__ inline uint32_t AddLoraKernelBase310::RoundUp16(uint32_t len) {
+__aicore__ inline uint32_t AddLoraKernelBase310::RoundUp16(uint32_t len)
+{
     return (len + CUBE_BLOCK - 1) / CUBE_BLOCK * CUBE_BLOCK;
 }
 
-__aicore__ inline uint32_t AddLoraKernelBase310::CeilCubeBlock(uint32_t len) {
+__aicore__ inline uint32_t AddLoraKernelBase310::CeilCubeBlock(uint32_t len)
+{
     return (len + CUBE_BLOCK - 1) / CUBE_BLOCK;
 }
 } // namespace AddLora310

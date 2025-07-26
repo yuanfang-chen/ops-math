@@ -1,0 +1,42 @@
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# ======================================================================================================================
+
+if(OPBASE_FOUND)
+  message(STATUS "OpBase has been found")
+  return()
+endif()
+
+include(FindPackageHandleStandardArgs)
+
+set(OPBASE_SEARCH_PATH
+  ${TOP_DIR}/ops-base/include
+  ${CANN_ROOT}/../../../ops-base/include
+)
+
+set(OPBASE_LIB_SEARCH_PATH ${ASCEND_DIR})
+
+find_path(OPBASE_INC_DIR NAMES opbase_export.h PATHS ${OPBASE_SEARCH_PATH})
+
+find_library(OPBASE_LIB_DIR NAME opbase PATHS ${OPBASE_SEARCH_PATH})
+
+find_package_handle_standard_args(OPBASE
+            REQUIRED_VARS OPBASE_INC_DIR)
+if(OPBASE_FOUND)
+  if(NOT OPBASE_FIND_QUIETLY)
+    message(STATUS "Find OPABSE include:${OPBASE_INC_DIR}")
+    message(STATUS "Find OPABSE lib:${OPBASE_LIB_DIR}")
+    if(OPBASE_INC_DIR)
+      set(OPBASE_INC_DIRS
+        ${OPBASE_INC_DIR}
+        ${OPBASE_INC_DIR}/op_common
+        ${OPBASE_INC_DIR}/op_common/op_host
+      )
+    endif()
+  endif()
+endif()

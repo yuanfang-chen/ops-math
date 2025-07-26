@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2023-2024. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -24,52 +18,55 @@
 #include "angle_v2_tiling.h"
 
 namespace optiling {
-  constexpr uint64_t COMPLEX64_MODE = 1;
-  constexpr uint64_t FP32_MODE = 2;
-  constexpr uint64_t FP16_MODE = 3;
-  constexpr uint64_t BOOL_MODE = 4;
-  constexpr uint64_t UINT8_MODE = 5;
-  constexpr uint64_t INT8_MODE = 6;
-  constexpr uint64_t INT16_MODE = 7;
-  constexpr uint64_t INT32_MODE = 8;
-  constexpr uint64_t INT64_MODE = 9;
-  constexpr uint32_t SIZE_OF_B8 = 1;
-  constexpr uint32_t SIZE_OF_B16 = 2;
-  constexpr uint32_t SIZE_OF_B32 = 4;
-  constexpr uint32_t BYTE_BLOCK = 32;
-  constexpr uint32_t BYTE_REPEAT = 256; // The amount of data that can be processed by a repeat.
-  constexpr uint32_t SELECT_MODE_GE_ZERO_TMP_UB = 8000; // select mode 2 need 8000B
-  class AngleV2Tiling {
-    public:
-        explicit AngleV2Tiling(gert::TilingContext* context) : tilingContext(context) {};
-        ge::graphStatus Init();
-        ge::graphStatus RunKernelTiling();
-        void TilingDataPrint() const;
-    private:
-        void SetTilingKeyMode(ge::DataType dType);
-        uint32_t GetNeedCoreNum(const uint32_t coreNumPlatform, ge::DataType dType);
-        void GetUsedBytesPerDataInKernel(ge::DataType dType);
-        void CalTilingAligned(ge::DataType dType);
-        void GetAlignNum(ge::DataType dType);
-        AngleV2TilingData tilingData;
-        gert::TilingContext* tilingContext = nullptr;
-        uint32_t coreNum = 0;
-        uint32_t dataPerRepeat = 0;
-        uint32_t tileLength = 0; // align to 256B
-        uint32_t totalLength = 1; // the length of input
-        uint32_t formerNum = 0; // deal more data core num
-        uint32_t tailNum = 0; // deal less data core num
-        uint32_t formerLength = 0; // deal more data length
-        uint32_t tailLength = 0; // deal less data length
-        uint32_t alignNum = 0; // data count per block
-        uint32_t totalLengthAligned = 0; // length to align 32B
-        uint64_t ubSizePlatForm = 0;
-        uint32_t bytesPerData = 0;
-        platform_ascendc::SocVersion socVersion = platform_ascendc::SocVersion::ASCEND910B;
-  };
+constexpr uint64_t COMPLEX64_MODE = 1;
+constexpr uint64_t FP32_MODE = 2;
+constexpr uint64_t FP16_MODE = 3;
+constexpr uint64_t BOOL_MODE = 4;
+constexpr uint64_t UINT8_MODE = 5;
+constexpr uint64_t INT8_MODE = 6;
+constexpr uint64_t INT16_MODE = 7;
+constexpr uint64_t INT32_MODE = 8;
+constexpr uint64_t INT64_MODE = 9;
+constexpr uint32_t SIZE_OF_B8 = 1;
+constexpr uint32_t SIZE_OF_B16 = 2;
+constexpr uint32_t SIZE_OF_B32 = 4;
+constexpr uint32_t BYTE_BLOCK = 32;
+constexpr uint32_t BYTE_REPEAT = 256;                 // The amount of data that can be processed by a repeat.
+constexpr uint32_t SELECT_MODE_GE_ZERO_TMP_UB = 8000; // select mode 2 need 8000B
+class AngleV2Tiling
+{
+public:
+    explicit AngleV2Tiling(gert::TilingContext* context) : tilingContext(context) {};
+    ge::graphStatus Init();
+    ge::graphStatus RunKernelTiling();
+    void TilingDataPrint() const;
 
-  void AngleV2Tiling::GetUsedBytesPerDataInKernel(ge::DataType dType) {
-    // Calculate the bytes of buffer for one element used 
+private:
+    void SetTilingKeyMode(ge::DataType dType);
+    uint32_t GetNeedCoreNum(const uint32_t coreNumPlatform, ge::DataType dType);
+    void GetUsedBytesPerDataInKernel(ge::DataType dType);
+    void CalTilingAligned(ge::DataType dType);
+    void GetAlignNum(ge::DataType dType);
+    AngleV2TilingData tilingData;
+    gert::TilingContext* tilingContext = nullptr;
+    uint32_t coreNum = 0;
+    uint32_t dataPerRepeat = 0;
+    uint32_t tileLength = 0;         // align to 256B
+    uint32_t totalLength = 1;        // the length of input
+    uint32_t formerNum = 0;          // deal more data core num
+    uint32_t tailNum = 0;            // deal less data core num
+    uint32_t formerLength = 0;       // deal more data length
+    uint32_t tailLength = 0;         // deal less data length
+    uint32_t alignNum = 0;           // data count per block
+    uint32_t totalLengthAligned = 0; // length to align 32B
+    uint64_t ubSizePlatForm = 0;
+    uint32_t bytesPerData = 0;
+    platform_ascendc::SocVersion socVersion = platform_ascendc::SocVersion::ASCEND910B;
+};
+
+void AngleV2Tiling::GetUsedBytesPerDataInKernel(ge::DataType dType)
+{
+    // Calculate the bytes of buffer for one element used
     uint32_t bytesI8 = 1;
     uint32_t bytesI16 = 2;
     uint32_t bytesI32 = 4;
@@ -121,9 +118,10 @@ namespace optiling {
             bytesPerData += bytesI8 + bytesI16 * coefficentThree;
             break;
     }
-  }
+}
 
-  void AngleV2Tiling::SetTilingKeyMode(ge::DataType dType) {
+void AngleV2Tiling::SetTilingKeyMode(ge::DataType dType)
+{
     switch (dType) {
         case ge::DT_COMPLEX64:
             tilingContext->SetTilingKey(COMPLEX64_MODE);
@@ -153,9 +151,10 @@ namespace optiling {
             tilingContext->SetTilingKey(FP32_MODE);
             break;
     }
-  }
+}
 
-  uint32_t AngleV2Tiling::GetNeedCoreNum(const uint32_t coreNumPlatform, ge::DataType dType) {
+uint32_t AngleV2Tiling::GetNeedCoreNum(const uint32_t coreNumPlatform, ge::DataType dType)
+{
     if (dType == ge::DT_FLOAT16) {
         dataPerRepeat = BYTE_REPEAT / SIZE_OF_B16;
     } else {
@@ -170,9 +169,10 @@ namespace optiling {
     } else {
         return coreNumPlatform;
     }
-  }
+}
 
-  void AngleV2Tiling::GetAlignNum(ge::DataType dType) {
+void AngleV2Tiling::GetAlignNum(ge::DataType dType)
+{
     switch (dType) {
         case ge::DT_FLOAT16:
             alignNum = BYTE_BLOCK / SIZE_OF_B16;
@@ -187,8 +187,9 @@ namespace optiling {
             alignNum = BYTE_BLOCK / SIZE_OF_B32;
             break;
     }
-  }
-  void AngleV2Tiling::CalTilingAligned(ge::DataType dType) {
+}
+void AngleV2Tiling::CalTilingAligned(ge::DataType dType)
+{
     GetAlignNum(dType);
     totalLengthAligned = ((totalLength + alignNum - 1) / alignNum) * alignNum;
     // Divide blocks evenly into each core
@@ -203,12 +204,13 @@ namespace optiling {
     } else {
         tileLength = (ubSizePlatForm - SELECT_MODE_GE_ZERO_TMP_UB) / bytesPerData / dataPerRepeat * dataPerRepeat;
     }
-  }
+}
 
-  ge::graphStatus AngleV2Tiling::Init(){
+ge::graphStatus AngleV2Tiling::Init()
+{
     OP_LOGD(tilingContext->GetNodeName(), "Tiling initing.");
     size_t sysWorkspaceSize = 16 * 1024 * 1024;
-    size_t *currentWorkSpace = tilingContext->GetWorkspaceSizes(1);
+    size_t* currentWorkSpace = tilingContext->GetWorkspaceSizes(1);
     currentWorkSpace[0] = sysWorkspaceSize;
     auto xShape = tilingContext->GetInputShape(0)->GetStorageShape();
     totalLength = xShape.GetShapeSize();
@@ -235,9 +237,10 @@ namespace optiling {
     CalTilingAligned(dType);
     OP_LOGD(tilingContext->GetNodeName(), "Tiling inited.");
     return ge::GRAPH_SUCCESS;
-  }
+}
 
-  ge::graphStatus AngleV2Tiling::RunKernelTiling(){
+ge::graphStatus AngleV2Tiling::RunKernelTiling()
+{
     OP_LOGD(tilingContext->GetNodeName(), "Tiling start.");
     tilingContext->SetBlockDim(coreNum);
     tilingData.set_totalLength(totalLength);
@@ -249,15 +252,16 @@ namespace optiling {
     tilingData.set_totalLengthAligned(totalLengthAligned);
     tilingData.set_tileLength(tileLength);
     tilingData.set_dataPerRepeat(dataPerRepeat);
-    tilingData.SaveToBuffer(tilingContext->GetRawTilingData()->GetData(),
-                            tilingContext->GetRawTilingData()->GetCapacity());
+    tilingData.SaveToBuffer(
+        tilingContext->GetRawTilingData()->GetData(), tilingContext->GetRawTilingData()->GetCapacity());
     tilingContext->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
     TilingDataPrint();
     OP_LOGD(tilingContext->GetNodeName(), "Tiling end.");
     return ge::GRAPH_SUCCESS;
-  }
+}
 
-  void AngleV2Tiling::TilingDataPrint() const {
+void AngleV2Tiling::TilingDataPrint() const
+{
     OP_LOGD(tilingContext->GetNodeName(), "usedCoreNum: %u.", coreNum);
     OP_LOGD(tilingContext->GetNodeName(), "totalLength: %u.", totalLength);
     OP_LOGD(tilingContext->GetNodeName(), "formerNum: %u.", formerNum);
@@ -268,15 +272,17 @@ namespace optiling {
     OP_LOGD(tilingContext->GetNodeName(), "totalLengthAligned: %u.", totalLengthAligned);
     OP_LOGD(tilingContext->GetNodeName(), "tileLength: %u.", tileLength);
     OP_LOGD(tilingContext->GetNodeName(), "dataPerRepeat: %u.", dataPerRepeat);
-  }
+}
 
-  static ge::graphStatus TilingAngleV2(gert::TilingContext* context) {
+static ge::graphStatus TilingAngleV2(gert::TilingContext* context)
+{
     AngleV2Tiling tilingObject(context);
     tilingObject.Init();
     return tilingObject.RunKernelTiling();
-  }
+}
 
-  static ge::graphStatus TilingPrepareForAngleV2(gert::TilingParseContext* context) {
+static ge::graphStatus TilingPrepareForAngleV2(gert::TilingParseContext* context)
+{
     OP_LOGD(context->GetNodeName(), "TilingPrepareForAngleV2 start.");
     auto compileInfo = GetCompileInfoPtr<AngleV2CompileInfo>(context);
     OPS_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
@@ -287,18 +293,16 @@ namespace optiling {
     uint64_t ubSizePlatForm;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->ubSizePlatForm = static_cast<int64_t>(ubSizePlatForm);
-    OP_TILING_CHECK((compileInfo->ubSizePlatForm <= 0),
-                     VECTOR_INNER_ERR_REPORT_TILIING(context->GetNodeName(), "Failed to get ub size."),
-                     return ge::GRAPH_FAILED);
+    OP_TILING_CHECK(
+        (compileInfo->ubSizePlatForm <= 0),
+        VECTOR_INNER_ERR_REPORT_TILIING(context->GetNodeName(), "Failed to get ub size."), return ge::GRAPH_FAILED);
     OP_LOGD(context->GetNodeName(), "ub_size_platform is %lu.", compileInfo->ubSizePlatForm);
     uint64_t totalUbSize = 0;
     platformInfo->GetLocalMemSize(fe::LocalMemType::UB, totalUbSize);
     OP_LOGD(context->GetNodeName(), "total_ub_size is %lu.", totalUbSize);
     OP_LOGD(context->GetNodeName(), "TilingPrepareForAngleV2 end.");
     return ge::GRAPH_SUCCESS;
-  }
+}
 
-  IMPL_OP_OPTILING(AngleV2)
-      .Tiling(TilingAngleV2)
-      .TilingParse<AngleV2CompileInfo>(TilingPrepareForAngleV2);
-}  // namespace optiling
+IMPL_OP_OPTILING(AngleV2).Tiling(TilingAngleV2).TilingParse<AngleV2CompileInfo>(TilingPrepareForAngleV2);
+} // namespace optiling
