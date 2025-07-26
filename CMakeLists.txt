@@ -35,7 +35,7 @@ endif()
 #find_package(alog MODULE REQUIRED)
 #find_package(json MODULE REQUIRED)
 # 获取当前目录下的所有子目录, 遍历子目录
-file(GLOB SUBDIRECTORIES LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
+set(SUBDIRECTORIES "math")
 foreach(SUBDIR ${SUBDIRECTORIES})
   # 检查子目录中是否存在 CMakeLists.txt
   if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SUBDIR}/CMakeLists.txt)
