@@ -1,12 +1,13 @@
-# 文档介绍
+# 项目文档
 
 ## 产品文档
 
 - [AOL算子加速库接口](https://hiascend.com/document/redirect/CannCommercialOplist)
-- [图融合和UB融合规则参考](https://hiascend.com/document/redirect/CannCommercialHcclApi)
+- [图融合和UB融合规则参考](https://hiascend.com/document/redirect/CannCommercial-graphubfusionref)
+- [AscendCL应用开发（C&C++）> 单算子调用](https://hiascend.com/document/redirect/canncommercial-aclcppdevg)
 
 ## 基本概念
--   [两段式接口S](./context/common/两段式接口.md)
+-   [两段式接口](./context/common/两段式接口.md)
 -   [数据结构](./context/common/数据结构.md)
 -   [数据类型](./context/common/数据类型.md)
 -   [数据格式](./context/common/数据格式.md)
@@ -17,19 +18,28 @@
 -   [量化介绍](./context/common/量化介绍.md)
 -   [sparse模式介绍](./context/common/sparse_mode参数说明.md)
 
-## 算子原型列表
+## 算子原型
 | 算子分类 |  算子名  |    说明    |
 |---------|---------|------------|
-|xx|[Add](./xxx/xx.md)|实现张量加法运算。|
+|math|[abs](math/abs/xx.md)|实现张量xx运算。|
+|math|[add_lora](math/xxx/xx.md)|实现张量xx运算。|
+|math|[angle_v2](math/xxx/xx.md)|实现张量xx运算。|
+|math|[diag_v2](math/xxx/xx.md)|实现张量xx运算。|
+|math|[grouped_bias_add_grad](math/xxx/xx.md)|实现张量xx运算。|
+|math|[hans_decode](math/xxx/xx.md)|实现张量xx运算。|
+|math|[hans_encode](math/xxx/xx.md)|实现张量xx运算。|
+|math|[histogram_v2](math/xxx/xx.md)|实现张量xx运算。|
+|math|[is_finite](math/xxx/xx.md)|实现张量xx运算。|
+|math|[is_inf](math/xxx/xx.md)|实现张量xx运算。|
 
-## 算子接口列表（aclnn）
+## 算子接口（aclnn）
 |   算子名   |    接口名   |      说明     |  确定性计算支持度 |
 |-----------|------------|-----------------|---------------|
-| Add |[aclnnAdd](./xxx/aclnnAdd.md)|实现张量加法运算。|不支持|
-| Add |[aclnnInplaceAdd](./xxx/aclnnInplaceAdd.md)|张量求绝对值运算。|支持|
+| abs |[aclnnAbs](./xxx/aclnnAbs.md)|实现张量xx运算。|xx|
+| add |[aclnnInplaceAdd](./xxx/aclnnInplaceAdd.md)|张量求绝对值运算。|支持|
 | xx | xx | xx | xx |
 
-## 融合规则列表
+## 融合规则
 | 算子名 |  融合Pass  |    说明    |
 |---------|---------|------------|
 |xx|[xxPass](./xxx/xx.md)|xxxx。|
