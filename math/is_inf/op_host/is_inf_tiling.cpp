@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2023-2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -37,10 +31,10 @@ constexpr uint32_t BYTE_LEN_2 = 2;
 
 constexpr uint8_t UB_DIVIDER_FOR_TEMP_CASTING = 10;
 
-
-class IsInfTiling {
+class IsInfTiling
+{
 public:
-    explicit IsInfTiling(gert::TilingContext* context) : tilingContext(context){};
+    explicit IsInfTiling(gert::TilingContext* context) : tilingContext(context) {};
     ge::graphStatus RunBigKernelTiling();
 
 private:
@@ -55,7 +49,7 @@ private:
 
     uint32_t GetNeedCoreNum(uint32_t coreNumPlatform);
     uint32_t GetUsableUbMemory(uint64_t ubSizePlatForm);
-    
+
 private:
     gert::TilingContext* tilingContext = nullptr;
 
@@ -72,7 +66,8 @@ private:
     uint32_t lastCoreDataCount = 0;
 };
 
-ge::graphStatus IsInfTiling::RunBigKernelTiling() {
+ge::graphStatus IsInfTiling::RunBigKernelTiling()
+{
     auto platformInfo = platform_ascendc::PlatformAscendC(tilingContext->GetPlatformInfo());
 
     uint64_t ubSizePlatForm = 0;
@@ -103,20 +98,21 @@ ge::graphStatus IsInfTiling::RunBigKernelTiling() {
 
     tilingContext->SetTilingKey(GetTilingKeyVal());
     tilingContext->SetBlockDim(needCoreNum);
-    
+
     size_t* currentWorkspace = tilingContext->GetWorkspaceSizes(1);
     if (currentWorkspace != nullptr) {
         currentWorkspace[0] = WORK_SPACE_SIZE;
     }
-    tilingData.SaveToBuffer(tilingContext->GetRawTilingData()->GetData(),
-                            tilingContext->GetRawTilingData()->GetCapacity());
+    tilingData.SaveToBuffer(
+        tilingContext->GetRawTilingData()->GetData(), tilingContext->GetRawTilingData()->GetCapacity());
     tilingContext->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
 
     return ge::GRAPH_SUCCESS;
 }
 
 template <typename T1, typename T2>
-inline T1 IsInfTiling::CeilA2B(T1 a, T2 b) const {
+inline T1 IsInfTiling::CeilA2B(T1 a, T2 b) const
+{
     if (b != 0) {
         return (a + b - 1) / b;
     } else {
@@ -124,7 +120,8 @@ inline T1 IsInfTiling::CeilA2B(T1 a, T2 b) const {
     }
 }
 
-uint8_t IsInfTiling::GetDataTypeSize() {
+uint8_t IsInfTiling::GetDataTypeSize()
+{
     switch (dataType) {
         case ge::DT_FLOAT16:
             return BYTE_LEN_2;
@@ -137,7 +134,8 @@ uint8_t IsInfTiling::GetDataTypeSize() {
     }
 }
 
-uint64_t IsInfTiling::GetTilingKeyVal() {
+uint64_t IsInfTiling::GetTilingKeyVal()
+{
     switch (dataType) {
         case ge::DT_FLOAT16:
             return TILING_KEY_HALF;
@@ -150,7 +148,8 @@ uint64_t IsInfTiling::GetTilingKeyVal() {
     }
 }
 
-uint32_t IsInfTiling::GetNeedCoreNum(uint32_t coreNumPlatform) {
+uint32_t IsInfTiling::GetNeedCoreNum(uint32_t coreNumPlatform)
+{
     uint32_t tempCoreNum = (uint32_t)CeilA2B(totalDataCount, DATA_BLOCK);
     if (tempCoreNum < coreNumPlatform) {
         return tempCoreNum;
@@ -159,7 +158,8 @@ uint32_t IsInfTiling::GetNeedCoreNum(uint32_t coreNumPlatform) {
     }
 }
 
-void IsInfTiling::AssignDataToEachCore() {
+void IsInfTiling::AssignDataToEachCore()
+{
     perCoreDataCount = totalDataCount / needCoreNum;
     perCoreDataCount = perCoreDataCount / DATA_BLOCK * DATA_BLOCK;
     uint32_t tempTailDataCount = totalDataCount - perCoreDataCount * needCoreNum;
@@ -167,15 +167,16 @@ void IsInfTiling::AssignDataToEachCore() {
     lastCoreDataCount = perCoreDataCount + tempTailDataCount % DATA_BLOCK;
 }
 
-
-uint32_t IsInfTiling::GetUsableUbMemory(uint64_t ubSizePlatForm) {
+uint32_t IsInfTiling::GetUsableUbMemory(uint64_t ubSizePlatForm)
+{
     // The remaining UB size is split in two, double buffer enabled, input and output, and rounded down 32 data.
     uint32_t canUseUbSize = uint32_t(ubSizePlatForm - 1024 - tilingData.GetDataSize()) / UB_DIVIDER_FOR_TEMP_CASTING;
     canUseUbSize = canUseUbSize / dataBlockSize * dataBlockSize;
     return canUseUbSize;
 }
 
-void IsInfTiling::FillTilingData() {
+void IsInfTiling::FillTilingData()
+{
     tilingData.set_totalDataCount(totalDataCount);
     tilingData.set_usableUbSize(usableUbSize);
     tilingData.set_needCoreNum(needCoreNum);
@@ -184,28 +185,32 @@ void IsInfTiling::FillTilingData() {
     tilingData.set_lastCoreDataCount(lastCoreDataCount);
 }
 
-
-static ge::graphStatus TilingPrepare4IsInfTiling(gert::TilingParseContext* context) {
+static ge::graphStatus TilingPrepare4IsInfTiling(gert::TilingParseContext* context)
+{
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus TilingIsInfTiling(gert::TilingContext* context) {
+static ge::graphStatus TilingIsInfTiling(gert::TilingContext* context)
+{
     if (IsRegbaseSocVersion(context)) {
         OP_LOGD("IsInfTiling", "Enter new IsInfTiling");
 
-        fe::PlatFormInfos *platformInfoPtr = context->GetPlatformInfo();
+        fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
         OPS_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
 
         uint32_t coreNum = ascendcPlatform.GetCoreNumAiv();
-        OP_TILING_CHECK((static_cast<int32_t>(coreNum) <= 0),
-            VECTOR_INNER_ERR_REPORT_TILIING(context->GetNodeName(), "Failed to get core num."), return ge::GRAPH_FAILED);
-    
+        OP_TILING_CHECK(
+            (static_cast<int32_t>(coreNum) <= 0),
+            VECTOR_INNER_ERR_REPORT_TILIING(context->GetNodeName(), "Failed to get core num."),
+            return ge::GRAPH_FAILED);
+
         uint64_t ubSize = 0;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-        OP_TILING_CHECK((static_cast<int64_t>(ubSize) <= 0),
+        OP_TILING_CHECK(
+            (static_cast<int64_t>(ubSize) <= 0),
             VECTOR_INNER_ERR_REPORT_TILIING(context->GetNodeName(), "Failed to get ub size."), return ge::GRAPH_FAILED);
-        
+
         IsInfRegbaseTiling IsInfRegbaseTiling(context);
         return IsInfRegbaseTiling.RunTiling();
     }
@@ -213,8 +218,5 @@ static ge::graphStatus TilingIsInfTiling(gert::TilingContext* context) {
     return tilingObject.RunBigKernelTiling();
 }
 
-IMPL_OP_OPTILING(IsInf)
-    .Tiling(TilingIsInfTiling)
-    .TilingParse<IsInfCompileInfo>(TilingPrepare4IsInfTiling);
-}  // namespace optiling
-
+IMPL_OP_OPTILING(IsInf).Tiling(TilingIsInfTiling).TilingParse<IsInfCompileInfo>(TilingPrepare4IsInfTiling);
+} // namespace optiling

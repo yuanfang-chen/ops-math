@@ -14,12 +14,10 @@
  */
 #include "is_finite_tiling.h"
 #include "is_finite_tiling_arch35.h"
-#include "tiling/tiling_api.h"
+#include "log/log.h"
 #include "tiling/platform/platform_ascendc.h"
-#include "register/op_def_registry.h"
-#include "op_log.h"
-#include "error_util.h"
-#include "runtime2_util.h"
+#include "register/op_impl_registry.h"
+#include "util/math_util.h"
 
 using namespace ge;
 
@@ -42,9 +40,6 @@ public:
     ge::graphStatus RunBigKernelTiling();
 
 private:
-    template <typename T1, typename T2>
-    inline T1 CeilA2B(T1 a, T2 b) const;
-
     uint8_t GetDataTypeSize();
     uint64_t GetTilingKeyVal();
 
@@ -72,23 +67,23 @@ private:
 ge::graphStatus IsFiniteTiling::RunBigKernelTiling()
 {
     auto compileInfo = reinterpret_cast<const IsFiniteCompileInfo*>(tilingContext->GetCompileInfo());
-    OP_TILING_CHECK(
-        compileInfo == nullptr, VECTOR_INNER_ERR_REPORT_TILIING(tilingContext->GetNodeName(), "compileInfo == nullptr"),
+    OP_CHECK_IF(
+        compileInfo == nullptr, OP_LOGE(tilingContext->GetNodeName(), "compileInfo == nullptr"),
         return ge::GRAPH_FAILED);
     uint64_t ubSizePlatForm = compileInfo->ubSize;
     uint64_t coreNumPlatForm = compileInfo->totalCoreNum;
 
     // Get dtype information, and the total number of data.
     auto tempInputDesc = tilingContext->GetInputDesc(0);
-    OP_TILING_CHECK(
-        tempInputDesc == nullptr, VECTOR_INNER_ERR_REPORT_TILIING(tilingContext->GetNodeName(), "InputDesc == nullptr"),
+    OP_CHECK_IF(
+        tempInputDesc == nullptr, OP_LOGE(tilingContext->GetNodeName(), "InputDesc == nullptr"),
         return ge::GRAPH_FAILED);
     dataType = tempInputDesc->GetDataType();
     uint8_t dataTypeSize = GetDataTypeSize();
     dataBlockSize = DATA_BLOCK * dataTypeSize;
     const gert::StorageShape* shape = tilingContext->GetInputShape(0);
-    OP_TILING_CHECK(
-        shape == nullptr, VECTOR_INNER_ERR_REPORT_TILIING(tilingContext->GetNodeName(), "InputShape == nullptr"),
+    OP_CHECK_IF(
+        shape == nullptr, OP_LOGE(tilingContext->GetNodeName(), "InputShape == nullptr"),
         return ge::GRAPH_FAILED);
     for (uint16_t i = 0; i < shape->GetStorageShape().GetDimNum(); i++) {
         totalDataCount *= shape->GetStorageShape().GetDim(i);
@@ -111,16 +106,6 @@ ge::graphStatus IsFiniteTiling::RunBigKernelTiling()
     tilingContext->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
 
     return ge::GRAPH_SUCCESS;
-}
-
-template <typename T1, typename T2>
-inline T1 IsFiniteTiling::CeilA2B(T1 a, T2 b) const
-{
-    if (b != 0) {
-        return (a + b - 1) / b;
-    } else {
-        return a;
-    }
 }
 
 uint8_t IsFiniteTiling::GetDataTypeSize()
@@ -153,7 +138,7 @@ uint64_t IsFiniteTiling::GetTilingKeyVal()
 
 uint32_t IsFiniteTiling::GetNeedCoreNum(uint32_t coreNumPlatform)
 {
-    uint32_t tempCoreNum = (uint32_t)CeilA2B(totalDataCount, DATA_BLOCK);
+    uint32_t tempCoreNum = static_cast<uint32_t>(Ops::Base::CeilDiv(totalDataCount, static_cast<uint64_t>(DATA_BLOCK)));
     if (tempCoreNum < coreNumPlatform) {
         return tempCoreNum;
     } else {
@@ -191,7 +176,7 @@ void IsFiniteTiling::FillTilingData()
 static ge::graphStatus TilingPrepare4IsFiniteTiling(gert::TilingParseContext* context)
 {
     auto compileInfo = GetCompileInfoPtr<IsFiniteCompileInfo>(context);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
@@ -200,9 +185,9 @@ static ge::graphStatus TilingPrepare4IsFiniteTiling(gert::TilingParseContext* co
     uint64_t ubSizePlatForm;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->ubSize = static_cast<int64_t>(ubSizePlatForm);
-    OP_TILING_CHECK(
+    OP_CHECK_IF(
         (compileInfo->totalCoreNum <= 0 || compileInfo->ubSize <= 0),
-        VECTOR_INNER_ERR_REPORT_TILIING(
+        OP_LOGE(
             context->GetNodeName(), "IsFinite GetHardwareInfo Failed, vectorCoreNum:%d, ubSize:%ld.",
             compileInfo->totalCoreNum, compileInfo->ubSize),
         return ge::GRAPH_FAILED);
@@ -215,7 +200,7 @@ static ge::graphStatus TilingIsFiniteTiling(gert::TilingContext* context)
     OP_CHECK(context == nullptr, OP_LOGE("IsFiniteTiling", "Tiling context is nullptr"), return ge::GRAPH_FAILED);
     OP_LOGD(context->GetNodeName(), "Entering TilingIsFiniteTiling");
     auto compileInfo = reinterpret_cast<const IsFiniteCompileInfo*>(context->GetCompileInfo());
-    OPS_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     if (compileInfo->isRegbase) {
         OP_LOGD(context->GetNodeName(), "Entering IsFiniteRegbaseTiling");
         IsFiniteRegbaseTiling isFiniteOpTiling(context);

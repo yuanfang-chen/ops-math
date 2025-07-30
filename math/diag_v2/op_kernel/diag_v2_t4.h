@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2023. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -27,20 +21,21 @@ namespace DiagV2 {
 using namespace AscendC;
 
 template <typename T>
-class DiagV2T4 : public DiagV2Base<T> {
+class DiagV2T4 : public DiagV2Base<T>
+{
 public:
     __aicore__ inline DiagV2T4(){};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, const DiagV2TilingData *tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, const DiagV2TilingData* tilingData);
     __aicore__ inline void Process();
 
 protected:
-    __aicore__ inline void ProcessPerBlock(const int64_t &num);
-    __aicore__ inline void CopyIn(const int64_t &dataCount);
-    __aicore__ inline void Compute(const int64_t &dataCount);
-    __aicore__ inline void CopyOut(const int64_t &dataCount);
-    __aicore__ inline void GetAndSetValue(LocalTensor<T> &xLocal, LocalTensor<T> &yLocal, const int64_t &dataCount);
+    __aicore__ inline void ProcessPerBlock(const int64_t& num);
+    __aicore__ inline void CopyIn(const int64_t& dataCount);
+    __aicore__ inline void Compute(const int64_t& dataCount);
+    __aicore__ inline void CopyOut(const int64_t& dataCount);
+    __aicore__ inline void GetAndSetValue(LocalTensor<T>& xLocal, LocalTensor<T>& yLocal, const int64_t& dataCount);
 
-    constexpr static int32_t bufferNum = 2;  // double buffer
+    constexpr static int32_t bufferNum = 2; // double buffer
     constexpr static int32_t perBlockNum = 32;
     constexpr static int32_t SIZE_1 = 1;
     constexpr static int32_t SIZE_2 = 2;
@@ -63,15 +58,15 @@ protected:
 };
 
 template <typename T>
-__aicore__ inline void DiagV2T4<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, const DiagV2TilingData *tilingData)
+__aicore__ inline void DiagV2T4<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, const DiagV2TilingData* tilingData)
 {
     blockIdx = GetBlockIdx();
-    xGM.SetGlobalBuffer((__gm__ T *)x);
-    yGM.SetGlobalBuffer((__gm__ T *)y);
+    xGM.SetGlobalBuffer((__gm__ T*)x);
+    yGM.SetGlobalBuffer((__gm__ T*)y);
     this->ParseTilingData(tilingData, m_tilingData);
 
-    pipe.InitBuffer(inQueueX,
-        bufferNum,
+    pipe.InitBuffer(
+        inQueueX, bufferNum,
         this->CeilDiv((m_tilingData.numPerCore * m_tilingData.xWidth) * sizeof(T), perBlockNum) * perBlockNum);
     pipe.InitBuffer(
         outQueueY, bufferNum, this->CeilDiv((m_tilingData.numPerCore) * sizeof(T), perBlockNum) * perBlockNum);
@@ -89,7 +84,7 @@ __aicore__ inline void DiagV2T4<T>::Process()
 }
 
 template <typename T>
-__aicore__ inline void DiagV2T4<T>::ProcessPerBlock(const int64_t &num)
+__aicore__ inline void DiagV2T4<T>::ProcessPerBlock(const int64_t& num)
 {
     int64_t total_num = (m_tilingData.numPerCore - 1) * (m_tilingData.xWidth + 1) + 1;
     if (blockIdx == m_tilingData.realCoreNum - 1) {
@@ -104,7 +99,7 @@ __aicore__ inline void DiagV2T4<T>::ProcessPerBlock(const int64_t &num)
 }
 
 template <typename T>
-__aicore__ inline void DiagV2T4<T>::CopyIn(const int64_t &dataCount)
+__aicore__ inline void DiagV2T4<T>::CopyIn(const int64_t& dataCount)
 {
     LocalTensor<T> xLocal = inQueueX.AllocTensor<T>();
     DataCopy(xLocal, xGM[blockOffset], dataCount);
@@ -112,7 +107,7 @@ __aicore__ inline void DiagV2T4<T>::CopyIn(const int64_t &dataCount)
 }
 
 template <typename T>
-__aicore__ inline void DiagV2T4<T>::Compute(const int64_t &dataCount)
+__aicore__ inline void DiagV2T4<T>::Compute(const int64_t& dataCount)
 {
     LocalTensor<T> xLocal = inQueueX.DeQue<T>();
     LocalTensor<T> yLocal = outQueueY.AllocTensor<T>();
@@ -123,7 +118,7 @@ __aicore__ inline void DiagV2T4<T>::Compute(const int64_t &dataCount)
 
 template <typename T>
 __aicore__ inline void DiagV2T4<T>::GetAndSetValue(
-    LocalTensor<T> &xLocal, LocalTensor<T> &yLocal, const int64_t &dataCount)
+    LocalTensor<T>& xLocal, LocalTensor<T>& yLocal, const int64_t& dataCount)
 {
     switch (sizeof(T)) {
         case SIZE_1: {
@@ -172,7 +167,7 @@ __aicore__ inline void DiagV2T4<T>::GetAndSetValue(
 }
 
 template <typename T>
-__aicore__ inline void DiagV2T4<T>::CopyOut(const int64_t &dataCount)
+__aicore__ inline void DiagV2T4<T>::CopyOut(const int64_t& dataCount)
 {
     LocalTensor<T> yLocal = outQueueY.DeQue<T>();
     int64_t alignNum = perBlockNum / sizeof(T);
@@ -180,6 +175,6 @@ __aicore__ inline void DiagV2T4<T>::CopyOut(const int64_t &dataCount)
     DataCopy(yGM[gmOutOffset], yLocal, realNum);
     outQueueY.FreeTensor(yLocal);
 }
-}  // namespace DiagV2
+} // namespace DiagV2
 
-#endif  // DIAG_V2_T4_H
+#endif // DIAG_V2_T4_H

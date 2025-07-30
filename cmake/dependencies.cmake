@@ -36,6 +36,8 @@ string(APPEND OPS_MATH_CXX_FLAGS " -fPIC")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OPS_MATH_CXX_FLAGS}")
 message(STATUS "compile option:${CMAKE_CXX_FLAGS}")
 
+find_package(OPBASE)
+
 # set(OPP_INC_DIR ${ASCEND_DIR}/opp)
 # set(ASCEND_ATC_DIR ${ASCEND_DIR}/compiler/lib64)
 # set(ASCEND_OPENSDK_LIB ${OPENSDK_DIR}/lib)

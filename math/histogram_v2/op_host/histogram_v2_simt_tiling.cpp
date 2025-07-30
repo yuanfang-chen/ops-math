@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -20,8 +14,7 @@
  */
 #include "histogram_v2_tiling.h"
 
-namespace optiling
-{
+namespace optiling {
 static const std::unordered_map<ge::DataType, uint32_t> INPUT_DATA_TYPE_TO_INT{
     {ge::DataType::DT_FLOAT, 1}, {ge::DataType::DT_INT32, 2}, {ge::DataType::DT_INT8, 3},   {ge::DataType::DT_UINT8, 4},
     {ge::DataType::DT_INT16, 5}, {ge::DataType::DT_INT64, 6}, {ge::DataType::DT_FLOAT16, 7}};
@@ -40,7 +33,7 @@ constexpr uint64_t SIMT_DCACHE_SIZE = 32 * 1024;
 class HistogramV2SimtTiling : public HistogramV2BaseClass
 {
 public:
-    explicit HistogramV2SimtTiling(gert::TilingContext* context) : HistogramV2BaseClass(context){};
+    explicit HistogramV2SimtTiling(gert::TilingContext* context) : HistogramV2BaseClass(context) {};
     ~HistogramV2SimtTiling() override = default;
     void Reset(gert::TilingContext* context) override
     {
@@ -50,7 +43,7 @@ public:
 protected:
     bool IsCapable() override
     {
-        if (socVersion != platform_ascendc::SocVersion::ASCEND910_95){
+        if (socVersion != platform_ascendc::SocVersion::ASCEND910_95) {
             return false;
         }
         return true;
@@ -75,7 +68,7 @@ private:
     int64_t inputDtypeVal_ = 0;
     int64_t coreNum_ = 0;
     int64_t needCoreNum_ = 0;
-    int64_t totalLength_ = 0;  // the length of input
+    int64_t totalLength_ = 0; // the length of input
     int64_t tailNum_ = 0;
 
 private:
@@ -102,7 +95,7 @@ ge::graphStatus HistogramV2SimtTiling::DoOpTiling()
 
 ge::graphStatus HistogramV2SimtTiling::PostTiling()
 {
-    context_->SetScheduleMode(1);  // 设置为batch mode模式，所有核同时启动
+    context_->SetScheduleMode(1); // 设置为batch mode模式，所有核同时启动
     return ge::GRAPH_SUCCESS;
 }
 
@@ -124,10 +117,11 @@ ge::graphStatus HistogramV2SimtTiling::GetShapeAttrsInfo()
     OPS_CHECK_NULL_WITH_CONTEXT(context_, attrs);
     const int64_t* binsPtr = attrs->GetAttrPointer<int64_t>(BINS_IDX);
     bins_ = (binsPtr == nullptr) ? DEFAULT_BINS : *binsPtr;
-    OP_TILING_CHECK(bins_ <= 0,
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(),
-                                                    "bins must be > 0, but got %ld for dimension 0.", bins_),
-                    return ge::GRAPH_FAILED);
+    OP_TILING_CHECK(
+        bins_ <= 0,
+        VECTOR_INNER_ERR_REPORT_TILIING(
+            context_->GetNodeName(), "bins must be > 0, but got %ld for dimension 0.", bins_),
+        return ge::GRAPH_FAILED);
 
     auto outputShape = context_->GetOutputShape(OUTPUT_IDX);
     OPS_CHECK_NULL_WITH_CONTEXT(context_, outputShape);
@@ -146,8 +140,9 @@ ge::graphStatus HistogramV2SimtTiling::GetShapeAttrsInfo()
         OPS_CHECK_NULL_WITH_CONTEXT(context_, inputMinMaxDesc);
         auto minMaxDtype = inputMinMaxDesc->GetDataType();
         if (minMaxDtype != dType) {
-            OP_LOGE(context_->GetNodeName(), "dtype of input %ld is %s, which should be same as input 0.", i,
-                    to_string(minMaxDtype).c_str());
+            OP_LOGE(
+                context_->GetNodeName(), "dtype of input %ld is %s, which should be same as input 0.", i,
+                to_string(minMaxDtype).c_str());
             return ge::GRAPH_FAILED;
         }
         auto minMaxShape = context_->GetInputShape(i);
@@ -162,8 +157,8 @@ ge::graphStatus HistogramV2SimtTiling::GetShapeAttrsInfo()
     auto iter = INPUT_DATA_TYPE_TO_INT.find(dType);
     OP_TILING_CHECK(
         (iter == INPUT_DATA_TYPE_TO_INT.end()),
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "input dtype = %s not supported, please check.",
-                                        to_string(dType).c_str()),
+        VECTOR_INNER_ERR_REPORT_TILIING(
+            context_->GetNodeName(), "input dtype = %s not supported, please check.", to_string(dType).c_str()),
         return ge::GRAPH_FAILED);
     inputDtypeVal_ = iter->second;
 
@@ -172,8 +167,8 @@ ge::graphStatus HistogramV2SimtTiling::GetShapeAttrsInfo()
     auto outputDType = outputDesc->GetDataType();
     OP_TILING_CHECK(
         outputDType != ge::DataType::DT_INT32,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "output dtype = %s not supported, please check.",
-                                        to_string(outputDType).c_str()),
+        VECTOR_INNER_ERR_REPORT_TILIING(
+            context_->GetNodeName(), "output dtype = %s not supported, please check.", to_string(outputDType).c_str()),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -219,9 +214,9 @@ ge::graphStatus HistogramV2SimtTiling::TilingDataForCore()
     tailLength_ = totalLength_ - (needXCoreNum_ - 1) * formerLength_;
 
     clearYFactor_ = CeilDiv(bins_, coreNum_);
-    OP_TILING_CHECK(clearYFactor_ == 0,
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "clearYFactor must not be 0."),
-                    return ge::GRAPH_FAILED);
+    OP_TILING_CHECK(
+        clearYFactor_ == 0, VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "clearYFactor must not be 0."),
+        return ge::GRAPH_FAILED);
     clearYCoreNum_ = CeilDiv(bins_, clearYFactor_);
     clearYTail_ = bins_ - (clearYCoreNum_ - 1) * clearYFactor_;
     needCoreNum_ = std::max(needXCoreNum_, clearYCoreNum_);
@@ -275,4 +270,4 @@ void HistogramV2SimtTiling::TilingDataPrint() const
 }
 
 REGISTER_OPS_TILING_TEMPLATE(HistogramV2, HistogramV2SimtTiling, 30000);
-}  // namespace optiling
+} // namespace optiling

@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2023. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 #include "level0/grouped_bias_add_grad.h"
@@ -32,31 +26,31 @@ static constexpr int64_t GRAD_Y_SHAPE_NO_GROUP_IDX = 3;
 
 OP_TYPE_REGISTER(GroupedBiasAddGrad);
 
-const aclTensor *GroupedBiasAddGrad(const aclTensor *gradY, const aclTensor *groupIdxOptional,
-                                    int64_t groupIdxType, aclOpExecutor *executor)
+const aclTensor* GroupedBiasAddGrad(
+    const aclTensor* gradY, const aclTensor* groupIdxOptional, int64_t groupIdxType, aclOpExecutor* executor)
 {
-  L0_DFX(GroupedBiasAddGrad, gradY, groupIdxOptional, groupIdxType);
+    L0_DFX(GroupedBiasAddGrad, gradY, groupIdxOptional, groupIdxType);
 
-  op::Shape outShape;
-  if (groupIdxOptional != nullptr) {
-    outShape.AppendDim(groupIdxOptional->GetViewShape().GetDim(0));
-    outShape.AppendDim(gradY->GetViewShape().GetDim(GRAD_Y_SHAPE_WITH_GROUP_IDX - 1));
-  } else {
-    outShape.AppendDim(gradY->GetViewShape().GetDim(0));
-    outShape.AppendDim(gradY->GetViewShape().GetDim(GRAD_Y_SHAPE_NO_GROUP_IDX - 1));
-  }
+    op::Shape outShape;
+    if (groupIdxOptional != nullptr) {
+        outShape.AppendDim(groupIdxOptional->GetViewShape().GetDim(0));
+        outShape.AppendDim(gradY->GetViewShape().GetDim(GRAD_Y_SHAPE_WITH_GROUP_IDX - 1));
+    } else {
+        outShape.AppendDim(gradY->GetViewShape().GetDim(0));
+        outShape.AppendDim(gradY->GetViewShape().GetDim(GRAD_Y_SHAPE_NO_GROUP_IDX - 1));
+    }
 
-  // 根据输入shape申请输出tensor
-  auto gradBias = executor->AllocTensor(outShape, gradY->GetDataType(), op::Format::FORMAT_ND);
-  if (gradBias == nullptr) {
-    OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "alloc gradBias tensor failed.");
-    return nullptr;
-  }
+    // 根据输入shape申请输出tensor
+    auto gradBias = executor->AllocTensor(outShape, gradY->GetDataType(), op::Format::FORMAT_ND);
+    if (gradBias == nullptr) {
+        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "alloc gradBias tensor failed.");
+        return nullptr;
+    }
 
-  ADD_TO_LAUNCHER_LIST_AICORE(GroupedBiasAddGrad, OP_INPUT(gradY, groupIdxOptional), OP_OUTPUT(gradBias),
-                              OP_ATTR(groupIdxType));
+    ADD_TO_LAUNCHER_LIST_AICORE(
+        GroupedBiasAddGrad, OP_INPUT(gradY, groupIdxOptional), OP_OUTPUT(gradBias), OP_ATTR(groupIdxType));
 
-  return gradBias;
+    return gradBias;
 }
 
 } // namespace l0op

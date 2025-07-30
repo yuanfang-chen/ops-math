@@ -34,15 +34,7 @@ endif()
 
 #find_package(alog MODULE REQUIRED)
 #find_package(json MODULE REQUIRED)
-# 获取当前目录下的所有子目录, 遍历子目录
-set(SUBDIRECTORIES "math")
-foreach(SUBDIR ${SUBDIRECTORIES})
-  # 检查子目录中是否存在 CMakeLists.txt
-  if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SUBDIR}/CMakeLists.txt)
-    message(STATUS "Found CMakeLists.txt in subdirectory: ${SUBDIR}")
-    add_subdirectory(${SUBDIR})
-  endif()
-endforeach()
+add_subdirectory(math)
 
 include_directories(${ASCEND_DIR}/include
     ${ASCEND_DIR}/include/aclnnop

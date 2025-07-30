@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -27,46 +21,50 @@
 #include "tiling/tiling_api.h"
 namespace optiling {
 
-enum class TilingKeyInfo : int {
+enum class TilingKeyInfo : int
+{
     KEY_DEFAULT_SCENE = 0,
     KEY_SPARSE_SCENE = 1,
     KEY_BGMV_SCENE = 10
 };
 
-enum class SocVersionKey : int {
+enum class SocVersionKey : int
+{
     KEY_SOC_VERSION_910 = 1,
     KEY_SOC_VERSION_310 = 2
 };
 
 BEGIN_TILING_DATA_DEF(AddLoraTilingData)
-    TILING_DATA_FIELD_DEF(uint32_t, usedCoreNum);
-    TILING_DATA_FIELD_DEF(uint32_t, layer);
-    TILING_DATA_FIELD_DEF(uint32_t, batch);
-    TILING_DATA_FIELD_DEF(uint32_t, H1);
-    TILING_DATA_FIELD_DEF(uint32_t, H2);
-    TILING_DATA_FIELD_DEF(uint32_t, R);
-    TILING_DATA_FIELD_DEF(uint32_t, wBatch);
-    TILING_DATA_FIELD_DEF(uint32_t, layer_idx);
-    TILING_DATA_FIELD_DEF(float, scale);
-    TILING_DATA_FIELD_DEF(uint32_t, y_offset);
-    TILING_DATA_FIELD_DEF(uint32_t, y_slice_size);
-    TILING_DATA_FIELD_DEF(uint32_t, taskNumPerCore);
-    TILING_DATA_FIELD_DEF(uint32_t, H2PerCore);
-    TILING_DATA_FIELD_DEF(uint32_t, addLoraFlag);
-    TILING_DATA_FIELD_DEF(uint32_t, y_column);
+TILING_DATA_FIELD_DEF(uint32_t, usedCoreNum);
+TILING_DATA_FIELD_DEF(uint32_t, layer);
+TILING_DATA_FIELD_DEF(uint32_t, batch);
+TILING_DATA_FIELD_DEF(uint32_t, H1);
+TILING_DATA_FIELD_DEF(uint32_t, H2);
+TILING_DATA_FIELD_DEF(uint32_t, R);
+TILING_DATA_FIELD_DEF(uint32_t, wBatch);
+TILING_DATA_FIELD_DEF(uint32_t, layer_idx);
+TILING_DATA_FIELD_DEF(float, scale);
+TILING_DATA_FIELD_DEF(uint32_t, y_offset);
+TILING_DATA_FIELD_DEF(uint32_t, y_slice_size);
+TILING_DATA_FIELD_DEF(uint32_t, taskNumPerCore);
+TILING_DATA_FIELD_DEF(uint32_t, H2PerCore);
+TILING_DATA_FIELD_DEF(uint32_t, addLoraFlag);
+TILING_DATA_FIELD_DEF(uint32_t, y_column);
 
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(AddLora, AddLoraTilingData)
 
-class AddLoraTiling : public TilingBaseClass {
+class AddLoraTiling : public TilingBaseClass
+{
 public:
-    explicit AddLoraTiling(gert::TilingContext *context) : TilingBaseClass(context) { 
-        Reset(); 
+    explicit AddLoraTiling(gert::TilingContext* context) : TilingBaseClass(context)
+    {
+        Reset();
     }
     ~AddLoraTiling() override = default;
 
-    void Reset(gert::TilingContext *context) override
+    void Reset(gert::TilingContext* context) override
     {
         TilingBaseClass::Reset(context);
         Reset();

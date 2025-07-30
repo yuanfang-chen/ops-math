@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -21,8 +15,7 @@
 #ifndef HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_SIMT_H
 #define HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_SIMT_H
 
-namespace HistogramV2SIMT
-{
+namespace HistogramV2SIMT {
 using namespace AscendC;
 
 #ifndef HISTOGRAM_V2_SIM_PARAMS
@@ -34,9 +27,10 @@ constexpr uint32_t THREAD_NUM = 128;
 constexpr uint32_t THREAD_NUM = 512;
 #endif
 
-#define ParallelEXE(threadNums, simt_func, ...)                     \
-    cce::parallel_for(cce::dim3{static_cast<uint32_t>(threadNums)}, \
-                      [=, *this]() LAUNCH_BOUND(THREAD_NUM) { simt_func(__VA_ARGS__); })
+#define ParallelEXE(threadNums, simt_func, ...)                                                             \
+    cce::parallel_for(cce::dim3{static_cast<uint32_t>(threadNums)}, [=, *this]() LAUNCH_BOUND(THREAD_NUM) { \
+        simt_func(__VA_ARGS__);                                                                             \
+    })
 #endif
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
@@ -44,8 +38,8 @@ class HistogramV2SimtNotFullLoadGmAtomicAdd
 {
 public:
     __aicore__ inline HistogramV2SimtNotFullLoadGmAtomicAdd(){};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y,
-                                const HistogramV2SimtTilingData* __restrict tilingData);
+    __aicore__ inline void Init(
+        GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, const HistogramV2SimtTilingData* __restrict tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -90,10 +84,9 @@ __aicore__ inline void HistogramV2SimtNotFullLoadGmAtomicAdd<X_TYPE, COMPUTE_TYP
 }
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtCleanAtomic(__gm__ int32_t* yGmAddr, const int32_t blockIdx,
-                                                                       const int32_t clearYCoreNum,
-                                                                       const int64_t clearYIndexBase,
-                                                                       const int64_t clearYDataLength)
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtCleanAtomic(
+    __gm__ int32_t* yGmAddr, const int32_t blockIdx, const int32_t clearYCoreNum, const int64_t clearYIndexBase,
+    const int64_t clearYDataLength)
 {
     if (blockIdx >= clearYCoreNum) {
         return;
@@ -143,14 +136,14 @@ __aicore__ inline void HistogramV2SimtNotFullLoadGmAtomicAdd<X_TYPE, COMPUTE_TYP
         __gm__ int32_t* yGmAddr = (__gm__ int32_t*)yGm_.GetPhyAddr();
         __gm__ X_TYPE* xGmAddr = (__gm__ X_TYPE*)xGm_.GetPhyAddr();
 
-        Simt::VF_CALL<SimtCleanAtomic<X_TYPE, COMPUTE_TYPE>>(Simt::Dim3{THREAD_NUM, 1, 1}, yGmAddr, blockIdx_,
-                                                             this->clearYCoreNum_, clearYIndexBase, clearYDataLength);
+        Simt::VF_CALL<SimtCleanAtomic<X_TYPE, COMPUTE_TYPE>>(
+            Simt::Dim3{THREAD_NUM, 1, 1}, yGmAddr, blockIdx_, this->clearYCoreNum_, clearYIndexBase, clearYDataLength);
 #ifndef __CCE_UT_TEST__
         SyncAll();
 #endif
-        Simt::VF_CALL<SimtComputeAtomic<X_TYPE, COMPUTE_TYPE>>(Simt::Dim3{THREAD_NUM, 1, 1}, xGmAddr, yGmAddr,
-                                                               blockIdx_, needXCoreNum_, xIndexBase, coreDataLength,
-                                                               minValue_, maxValue_, bins_);
+        Simt::VF_CALL<SimtComputeAtomic<X_TYPE, COMPUTE_TYPE>>(
+            Simt::Dim3{THREAD_NUM, 1, 1}, xGmAddr, yGmAddr, blockIdx_, needXCoreNum_, xIndexBase, coreDataLength,
+            minValue_, maxValue_, bins_);
     }
 }
 
@@ -166,6 +159,6 @@ __aicore__ inline void HistogramV2SimtNotFullLoadGmAtomicAdd<X_TYPE, COMPUTE_TYP
     }
 }
 
-}  // namespace HistogramV2SIMT
+} // namespace HistogramV2SIMT
 
-#endif  // HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_SIMT_H
+#endif // HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_SIMT_H

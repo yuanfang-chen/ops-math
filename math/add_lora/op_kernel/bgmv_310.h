@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -30,15 +24,17 @@ using namespace AddLora310;
 
 __aicore__ inline void BgmvKernel310::InitVectorBuffers()
 {
-    pipe_ ->InitBuffer(ubBuf_, TOTAL_USED_UB_SIZE);
+    pipe_->InitBuffer(ubBuf_, TOTAL_USED_UB_SIZE);
     mm2ResUb[0] = ubBuf_.GetWithOffset<half>(DOUBLE_NUM * CUBE_BASE_M * CUBE_BASE_M, 0);
-    mm2ResUb[1] = ubBuf_.GetWithOffset<half>(DOUBLE_NUM * CUBE_BASE_M * CUBE_BASE_M, DOUBLE_NUM * CUBE_BASE_M * CUBE_BASE_M * sizeof(half));
-    allZeroTensor = ubBuf_.GetWithOffset<int32_t>(coreNum * DEFAULT_SYNCALL_NEED_SIZE , DOUBLE_NUM * DOUBLE_NUM * CUBE_BASE_M * CUBE_BASE_M * sizeof(half));
+    mm2ResUb[1] = ubBuf_.GetWithOffset<half>(
+        DOUBLE_NUM * CUBE_BASE_M * CUBE_BASE_M, DOUBLE_NUM * CUBE_BASE_M * CUBE_BASE_M * sizeof(half));
+    allZeroTensor = ubBuf_.GetWithOffset<int32_t>(
+        coreNum * DEFAULT_SYNCALL_NEED_SIZE, DOUBLE_NUM * DOUBLE_NUM * CUBE_BASE_M * CUBE_BASE_M * sizeof(half));
 }
 
 __aicore__ inline void BgmvKernel310::ComputeIndicesInfo()
 {
-    for (uint32_t bIdx = 0; bIdx < batchSize; bIdx++){
+    for (uint32_t bIdx = 0; bIdx < batchSize; bIdx++) {
         int32_t loraIdCurBatch = int32_t(indicesGm_.GetValue(bIdx));
         if (loraIdCurBatch < 0) {
             loraIdCurBatch = wBatch;
@@ -46,12 +42,12 @@ __aicore__ inline void BgmvKernel310::ComputeIndicesInfo()
         batchOffsetInLoraList_.SetValue(bIdx, batchNumOfLora[loraIdCurBatch]);
         batchNumOfLora[loraIdCurBatch] += 1;
     }
-    
-    batchAccumulationByCurLora[0]= 0;
+
+    batchAccumulationByCurLora[0] = 0;
     bool startFlag = true;
     bool endFlag = true;
-    for (uint32_t loraIdx =1; loraIdx <= wBatch; loraIdx++){
-        batchAccumulationByCurLora[loraIdx] = batchAccumulationByCurLora[loraIdx-1] + batchNumOfLora[loraIdx-1];
+    for (uint32_t loraIdx = 1; loraIdx <= wBatch; loraIdx++) {
+        batchAccumulationByCurLora[loraIdx] = batchAccumulationByCurLora[loraIdx - 1] + batchNumOfLora[loraIdx - 1];
         if (startFlag && (batchAccumulationByCurLora[loraIdx] > batchOffsetCurCore)) {
             startLoraIdCurCore = loraIdx - 1;
             startFlag = false;
@@ -70,7 +66,7 @@ __aicore__ inline void BgmvKernel310::ComputeIndicesInfo()
     }
 
     uint32_t indice = 0;
-    for (uint32_t bIdx = 0; bIdx < batchSize; bIdx++){
+    for (uint32_t bIdx = 0; bIdx < batchSize; bIdx++) {
         int32_t loraIdCurBatch = int32_t(indicesGm_.GetValue(bIdx));
         if (loraIdCurBatch < 0) {
             loraIdCurBatch = wBatch;
@@ -102,7 +98,7 @@ __aicore__ inline void BgmvKernel310::Process()
 
     SetFlag<HardEvent::MTE3_V>(EVENT_ID2);
     SetFlag<HardEvent::MTE3_V>(EVENT_ID3);
-    
+
     // ComputeMm2
     UpdateByWeightB();
 
@@ -122,25 +118,27 @@ __aicore__ inline void BgmvKernel310::UpdateByWeightB()
         uint32_t H1BlockNum = DivCeil(H1, CUBE_BASE_M);
 
         for (uint32_t H2BlockIdx = 0; H2BlockIdx < H2BlockNum; H2BlockIdx++) {
-            uint32_t nToProcess = (H2BlockIdx == (H2BlockNum - 1)) ? (H2PerCore - H2BlockIdx * CUBE_BASE_M) : CUBE_BASE_M;
-            uint32_t H2OffsetCurLoop = H2OffsetCurCore +  H2BlockIdx * CUBE_BASE_M;
+            uint32_t nToProcess =
+                (H2BlockIdx == (H2BlockNum - 1)) ? (H2PerCore - H2BlockIdx * CUBE_BASE_M) : CUBE_BASE_M;
+            uint32_t H2OffsetCurLoop = H2OffsetCurCore + H2BlockIdx * CUBE_BASE_M;
 
             for (uint32_t batchBlockIdx = 0; batchBlockIdx < batchBlockNum; batchBlockIdx++) {
-                uint32_t mToProcess = (batchBlockIdx == (batchBlockNum - 1)) ? (batchNumCurLora - batchBlockIdx * CUBE_BASE_M) : CUBE_BASE_M;
+                uint32_t mToProcess = (batchBlockIdx == (batchBlockNum - 1)) ?
+                                          (batchNumCurLora - batchBlockIdx * CUBE_BASE_M) :
+                                          CUBE_BASE_M;
                 uint32_t batchOffsetCurLoop = batchOffsetCurLora + batchBlockIdx * CUBE_BASE_M;
 
                 AscendC::LocalTensor<float> l0cLocal = outQueueCO1.AllocTensor<float>();
                 for (uint32_t H1BlockIdx = 0; H1BlockIdx < H1BlockNum; H1BlockIdx++) {
-                    uint32_t kToProcess = (H1BlockIdx == (H1BlockNum - 1)) ? (H1 - H1BlockIdx * CUBE_BASE_M) : CUBE_BASE_M;
+                    uint32_t kToProcess =
+                        (H1BlockIdx == (H1BlockNum - 1)) ? (H1 - H1BlockIdx * CUBE_BASE_M) : CUBE_BASE_M;
                     uint32_t H1Offset = H1BlockIdx * CUBE_BASE_M;
 
                     uint32_t xOffset = batchOffsetCurLoop * H1 + H1Offset;
                     CopyInL1A(xRearrangeGm_[xOffset], mToProcess, kToProcess, H1);
 
-                    uint32_t weightOffset = loraIdx * layerNum * H2 * H1 
-                                            + layer_idx * H2 * H1
-                                            + H1Offset
-                                            + H2OffsetCurLoop * H1;
+                    uint32_t weightOffset =
+                        loraIdx * layerNum * H2 * H1 + layer_idx * H2 * H1 + H1Offset + H2OffsetCurLoop * H1;
                     CopyInL1BNd(wbGm_[weightOffset], kToProcess, nToProcess, H2, H1);
 
                     SplitA(mToProcess, kToProcess);
@@ -161,7 +159,7 @@ __aicore__ inline void BgmvKernel310::UpdateByWeightB()
                 AscendC::PipeBarrier<PIPE_V>();
                 uint32_t dataCountRound = CeilCubeBlock(mToProcess) * CeilCubeBlock(nToProcess) * CUBE_BLOCK_SIZE;
                 Muls(mm2ResUb[l0cPingPongFlag], mm2ResUb[l0cPingPongFlag], static_cast<half>(scale), dataCountRound);
-                
+
                 SetFlag<HardEvent::V_MTE3>(l0cPingPongFlag);
                 WaitFlag<HardEvent::V_MTE3>(l0cPingPongFlag);
 
@@ -174,26 +172,21 @@ __aicore__ inline void BgmvKernel310::UpdateByWeightB()
     }
 }
 
-__aicore__ inline void BgmvKernel310::CopyL0cToUb(LocalTensor<half> ubTensor, uint32_t mToProcess,
-                                                       uint32_t nToProcess) {
+__aicore__ inline void BgmvKernel310::CopyL0cToUb(LocalTensor<half> ubTensor, uint32_t mToProcess, uint32_t nToProcess)
+{
     AscendC::LocalTensor<float> l0cLocal = outQueueCO1.DeQue<float>();
-    
-    DataCopyParams dataCopyParams{1, static_cast<uint16_t>(CeilCubeBlock(mToProcess) * CeilCubeBlock(nToProcess)), 0, 0};
-    DataCopyEnhancedParams enhancedParams{AscendC::BlockMode::BLOCK_MODE_MATRIX, 
-                                          AscendC::DeqScale::DEQ_NONE, 
-                                          0, 
-                                          0, 
-                                          false, 
-                                          pad_t::PAD_NONE,
-                                          0};
+
+    DataCopyParams dataCopyParams{
+        1, static_cast<uint16_t>(CeilCubeBlock(mToProcess) * CeilCubeBlock(nToProcess)), 0, 0};
+    DataCopyEnhancedParams enhancedParams{
+        AscendC::BlockMode::BLOCK_MODE_MATRIX, AscendC::DeqScale::DEQ_NONE, 0, 0, false, pad_t::PAD_NONE, 0};
     DataCopy(ubTensor, l0cLocal, dataCopyParams, enhancedParams);
 
     outQueueCO1.FreeTensor(l0cLocal);
 }
 
-__aicore__ inline void BgmvKernel310::CopyFinalResOutAdd(uint32_t batchToProcess, uint32_t H2ToProcess,
-                                                         uint32_t batchOffset, uint32_t H2Offset,
-                                                         uint32_t pingPongFlag) 
+__aicore__ inline void BgmvKernel310::CopyFinalResOutAdd(
+    uint32_t batchToProcess, uint32_t H2ToProcess, uint32_t batchOffset, uint32_t H2Offset, uint32_t pingPongFlag)
 {
     AscendC::SetAtomicAdd<half>();
 

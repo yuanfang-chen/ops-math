@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -21,8 +15,7 @@
 #ifndef HISTOGRAM_V2_SIMT_H
 #define HISTOGRAM_V2_SIMT_H
 
-namespace HistogramV2SIMT
-{
+namespace HistogramV2SIMT {
 using namespace AscendC;
 
 #ifndef HISTOGRAM_V2_SIM_PARAMS
@@ -33,9 +26,10 @@ constexpr uint32_t THREAD_NUM = 128;
 constexpr uint32_t THREAD_NUM = 512;
 #endif
 
-#define ParallelEXE(threadNums, simt_func, ...)                     \
-    cce::parallel_for(cce::dim3{static_cast<uint32_t>(threadNums)}, \
-                      [=, *this]() LAUNCH_BOUND(THREAD_NUM) { simt_func(__VA_ARGS__); })
+#define ParallelEXE(threadNums, simt_func, ...)                                                             \
+    cce::parallel_for(cce::dim3{static_cast<uint32_t>(threadNums)}, [=, *this]() LAUNCH_BOUND(THREAD_NUM) { \
+        simt_func(__VA_ARGS__);                                                                             \
+    })
 #endif
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
@@ -43,8 +37,9 @@ class HistogramV2SimtFullLoad
 {
 public:
     __aicore__ inline HistogramV2SimtFullLoad(){};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y,
-                                const HistogramV2SimtTilingData* __restrict tilingData, TPipe* tPipe);
+    __aicore__ inline void Init(
+        GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, const HistogramV2SimtTilingData* __restrict tilingData,
+        TPipe* tPipe);
     __aicore__ inline void Process();
 
 private:
@@ -124,8 +119,8 @@ __aicore__ inline void HistogramV2SimtFullLoad<X_TYPE, COMPUTE_TYPE>::Process()
             int64_t clearYIndexBase = blockIdx_ * this->clearYFactor_;
             int64_t clearYDataLength = blockIdx_ == this->clearYCoreNum_ - 1 ? this->clearYTail_ : this->clearYFactor_;
 
-            DataCopyExtParams dataCopyExtParams{static_cast<uint16_t>(1),
-                                                static_cast<uint32_t>(clearYDataLength * sizeof(int32_t)), 0, 0, 0};
+            DataCopyExtParams dataCopyExtParams{
+                static_cast<uint16_t>(1), static_cast<uint32_t>(clearYDataLength * sizeof(int32_t)), 0, 0, 0};
             DataCopyPad(yGm_[clearYIndexBase], this->yLocal_, dataCopyExtParams);
         }
 
@@ -151,12 +146,12 @@ __aicore__ inline void HistogramV2SimtFullLoad<X_TYPE, COMPUTE_TYPE>::Process()
             __gm__ X_TYPE* xGmAddr = (__gm__ X_TYPE*)xGm_.GetPhyAddr();
             __ubuf__ int32_t* yLocalAddr = (__ubuf__ int32_t*)this->yLocal_.GetPhyAddr();
 
-            Simt::VF_CALL<UbSimtCompute<X_TYPE, COMPUTE_TYPE>>(Simt::Dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr,
-                                                               xIndexBase, coreDataLength, minValue, maxValue,
-                                                               minMaxLength, this->bins_);
+            Simt::VF_CALL<UbSimtCompute<X_TYPE, COMPUTE_TYPE>>(
+                Simt::Dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, xIndexBase, coreDataLength, minValue, maxValue,
+                minMaxLength, this->bins_);
 
-            DataCopyExtParams dataCopyExtParamsAdd{static_cast<uint16_t>(1),
-                                                   static_cast<uint32_t>(this->bins_ * sizeof(int32_t)), 0, 0, 0};
+            DataCopyExtParams dataCopyExtParamsAdd{
+                static_cast<uint16_t>(1), static_cast<uint32_t>(this->bins_ * sizeof(int32_t)), 0, 0, 0};
 
             SetAtomicAdd<int32_t>();
             DataCopyPad(yGm_, this->yLocal_, dataCopyExtParamsAdd);
@@ -166,6 +161,6 @@ __aicore__ inline void HistogramV2SimtFullLoad<X_TYPE, COMPUTE_TYPE>::Process()
     }
 }
 
-}  // namespace HistogramV2SIMT
+} // namespace HistogramV2SIMT
 
-#endif  // HISTOGRAM_V2_SIMT_H
+#endif // HISTOGRAM_V2_SIMT_H

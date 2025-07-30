@@ -1,19 +1,14 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
- /*!
+
+/*!
  * \file add_lora_tiling.cpp
  * \brief
  */
@@ -33,14 +28,14 @@
 namespace {
 constexpr uint64_t WORKSIZE = static_cast<uint64_t>(16) * 1024 * 1024;
 constexpr uint64_t SOC_TILINGKEY_OFFSET = uint64_t(100000);
-constexpr uint32_t VECTORDOUBLE= 2;
-constexpr uint32_t CUBESIZE= 16;
-constexpr uint32_t INDEXZERO= 0;
-constexpr uint32_t INDEXONE= 1;
-constexpr uint32_t INDEXTWO= 2;
-constexpr uint32_t INDEXTHREE= 3;
-constexpr uint32_t INDEXFOUR= 4;
-constexpr uint32_t INDEXFIVE= 5;
+constexpr uint32_t VECTORDOUBLE = 2;
+constexpr uint32_t CUBESIZE = 16;
+constexpr uint32_t INDEXZERO = 0;
+constexpr uint32_t INDEXONE = 1;
+constexpr uint32_t INDEXTWO = 2;
+constexpr uint32_t INDEXTHREE = 3;
+constexpr uint32_t INDEXFOUR = 4;
+constexpr uint32_t INDEXFIVE = 5;
 using AddLoraCompileInfo = gert::GemmCompileInfo;
 } // namespace
 
@@ -61,31 +56,32 @@ ge::graphStatus AddLoraTiling::GetShapeAttrsInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-bool AddLoraTiling::IsCapable() {
+bool AddLoraTiling::IsCapable()
+{
     return true;
 }
 
-bool AddLoraTiling::CheckTilingValidation() 
+bool AddLoraTiling::CheckTilingValidation()
 {
-    OP_TILING_CHECK(addLoraFlag && tilingData_.get_R() > MAX_RANK_SIZE,
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(),
-                    "AddLora rank size exceeds limit 128."), return false);
+    OP_TILING_CHECK(
+        addLoraFlag && tilingData_.get_R() > MAX_RANK_SIZE,
+        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "AddLora rank size exceeds limit 128."), return false);
 
-    OP_TILING_CHECK(tilingData_.get_wBatch() > MAX_WEIGHT_NUM,
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(),
-                    "AddLora weight num exceeds limit 32."), return false);
+    OP_TILING_CHECK(
+        tilingData_.get_wBatch() > MAX_WEIGHT_NUM,
+        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "AddLora weight num exceeds limit 32."), return false);
 
-    OP_TILING_CHECK(tilingData_.get_H1() % CUBESIZE != 0,
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(),
-                    "AddLora H1 should be align to 16."), return false);
+    OP_TILING_CHECK(
+        tilingData_.get_H1() % CUBESIZE != 0,
+        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "AddLora H1 should be align to 16."), return false);
 
-    OP_TILING_CHECK(tilingData_.get_H2() % CUBESIZE != 0,
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(),
-                    "AddLora H2 should be align to 16."), return false);
+    OP_TILING_CHECK(
+        tilingData_.get_H2() % CUBESIZE != 0,
+        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "AddLora H2 should be align to 16."), return false);
 
-    OP_TILING_CHECK(tilingData_.get_R() % CUBESIZE != 0,
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(),
-                    "AddLora R should be align to 16."), return false);
+    OP_TILING_CHECK(
+        tilingData_.get_R() % CUBESIZE != 0,
+        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "AddLora R should be align to 16."), return false);
 
     return true;
 }
@@ -95,8 +91,8 @@ ge::graphStatus AddLoraTiling::DoOpTiling()
     OP_LOGE_IF(!SetPlatformInfoForTiling(), ge::GRAPH_FAILED, context_->GetNodeName(), "SetPlatformInfoForTiling fail");
     auto wa_Ptr = context_->GetOptionalInputShape(INDEXFOUR);
     uint32_t wBatch = GetShape(INDEXTWO).GetDim(INDEXZERO);
-    if (wa_Ptr){
-        if (wa_Ptr->GetStorageShape().GetDim(INDEXZERO)==wBatch){
+    if (wa_Ptr) {
+        if (wa_Ptr->GetStorageShape().GetDim(INDEXZERO) == wBatch) {
             addLoraFlag = static_cast<uint32_t>(1);
         }
     }
@@ -106,13 +102,13 @@ ge::graphStatus AddLoraTiling::DoOpTiling()
     uint32_t H1 = static_cast<uint32_t>(GetShape(INDEXONE).GetDim(INDEXONE));
     uint32_t layer = GetShape(INDEXTWO).GetDim(INDEXONE);
     uint32_t R = GetShape(INDEXTWO).GetDim(INDEXTHREE);
-    uint32_t maxCore = static_cast<uint32_t>(coreNum_)*VECTORDOUBLE;
+    uint32_t maxCore = static_cast<uint32_t>(coreNum_) * VECTORDOUBLE;
     if (isAscend310P_) {
         maxCore = static_cast<uint32_t>(coreNum_);
     }
-    
+
     uint32_t usedCoreNum = static_cast<uint32_t>(coreNum_);
-    uint32_t taskNumPerCore = batch/ maxCore;
+    uint32_t taskNumPerCore = batch / maxCore;
     uint32_t H2PerCore = ops::CeilDiv(H2, CUBESIZE) / maxCore * CUBESIZE;
     tilingData_.set_layer(layer);
     tilingData_.set_batch(batch);
@@ -145,7 +141,7 @@ ge::graphStatus AddLoraTiling::DoLibApiTiling()
 uint64_t AddLoraTiling::GetTilingKey() const
 {
     uint64_t tilingKey = static_cast<uint64_t>(TilingKeyInfo::KEY_DEFAULT_SCENE);
-    uint32_t batch  = context_->GetInputShape(0)->GetStorageShape().GetDim(0);
+    uint32_t batch = context_->GetInputShape(0)->GetStorageShape().GetDim(0);
     if (batch <= static_cast<uint32_t>(coreNum_)) {
         tilingKey = static_cast<uint64_t>(TilingKeyInfo::KEY_SPARSE_SCENE);
     }
@@ -165,25 +161,31 @@ uint64_t AddLoraTiling::GetTilingKey() const
 
 ge::graphStatus AddLoraTiling::GetWorkspaceSize()
 {
-    size_t *workspaces = context_->GetWorkspaceSizes(1);
+    size_t* workspaces = context_->GetWorkspaceSizes(1);
     OPS_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
     size_t sysWorkspaceSize = WORKSIZE;
     /* usrWorkspaceSize = workspace for other gm */
-    size_t usrWorkspaceSize = tilingData_.get_batch() * tilingData_.get_H1() * sizeof(uint16_t) + ops::CeilDiv(tilingData_.get_batch(), CUBESIZE)* CUBESIZE *  tilingData_.get_R() * sizeof(uint16_t)
-    + ops::CeilDiv(tilingData_.get_batch(), CUBESIZE)* CUBESIZE * tilingData_.get_H2() * sizeof(uint16_t) + ops::CeilDiv(tilingData_.get_batch(), CUBESIZE) * CUBESIZE * sizeof(uint32_t) * 3 + 1024 * 1024;
+    size_t usrWorkspaceSize =
+        tilingData_.get_batch() * tilingData_.get_H1() * sizeof(uint16_t) +
+        ops::CeilDiv(tilingData_.get_batch(), CUBESIZE) * CUBESIZE * tilingData_.get_R() * sizeof(uint16_t) +
+        ops::CeilDiv(tilingData_.get_batch(), CUBESIZE) * CUBESIZE * tilingData_.get_H2() * sizeof(uint16_t) +
+        ops::CeilDiv(tilingData_.get_batch(), CUBESIZE) * CUBESIZE * sizeof(uint32_t) * 3 + 1024 * 1024;
     workspaces[0] = sysWorkspaceSize + usrWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus AddLoraTiling::PostTiling()
 {
-    OP_TILING_CHECK(!CheckTilingValidation(),
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "check tiling data validation failed."),
-                    return ge::GRAPH_FAILED);
+    OP_TILING_CHECK(
+        !CheckTilingValidation(),
+        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "check tiling data validation failed."),
+        return ge::GRAPH_FAILED);
     OP_LOGD(context_->GetNodeName(), "final tiling data size: %zu", tilingData_.GetDataSize());
-    OP_TILING_CHECK(tilingData_.GetDataSize() % sizeof(uint64_t) != 0,
-                    CUBE_INNER_ERR_REPORT(context_->GetNodeName(), "tiling data size [%zu] is not aligned to 8", tilingData_.GetDataSize()),
-                    return ge::GRAPH_FAILED);
+    OP_TILING_CHECK(
+        tilingData_.GetDataSize() % sizeof(uint64_t) != 0,
+        CUBE_INNER_ERR_REPORT(
+            context_->GetNodeName(), "tiling data size [%zu] is not aligned to 8", tilingData_.GetDataSize()),
+        return ge::GRAPH_FAILED);
     tilingData_.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
     auto blockDim = tilingData_.get_usedCoreNum();
     context_->SetBlockDim(blockDim);
@@ -209,31 +211,27 @@ const gert::Shape AddLoraTiling::GetShape(const size_t index)
     return context_->GetInputShape(index)->GetStorageShape();
 }
 
-
 void AddLoraTiling::PrintTilingData()
 {
     std::stringstream ss;
     ss << " layer: " << tilingData_.get_layer() << " batch: " << tilingData_.get_batch()
-       << " H2: " << tilingData_.get_H2() << " H1: " << tilingData_.get_H1()
-       << " wBatch: " << tilingData_.get_wBatch() << " usedCoreNum: " << tilingData_.get_usedCoreNum()
-       << " R: " << tilingData_.get_R() << " layer_idx: " << tilingData_.get_layer_idx()
-       << "scale: "<< tilingData_.get_scale() << " y_offset: " << tilingData_.get_y_offset()
-       << "y_slice_size:  "<< tilingData_.get_y_slice_size();
+       << " H2: " << tilingData_.get_H2() << " H1: " << tilingData_.get_H1() << " wBatch: " << tilingData_.get_wBatch()
+       << " usedCoreNum: " << tilingData_.get_usedCoreNum() << " R: " << tilingData_.get_R()
+       << " layer_idx: " << tilingData_.get_layer_idx() << "scale: " << tilingData_.get_scale()
+       << " y_offset: " << tilingData_.get_y_offset() << "y_slice_size:  " << tilingData_.get_y_slice_size();
     OP_LOG_FULL(DLOG_DEBUG, context_->GetNodeName(), "api tiling: %s", ss.str().c_str());
 }
 
-static ge::graphStatus AddLoraTilingFunc(gert::TilingContext *context)
+static ge::graphStatus AddLoraTilingFunc(gert::TilingContext* context)
 {
     AddLoraTiling tiling(context);
     return tiling.DoTiling();
 }
 
-static ge::graphStatus TilingParseForAddLora(gert::TilingParseContext *context)
+static ge::graphStatus TilingParseForAddLora(gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_OPTILING(AddLora)
-    .Tiling(AddLoraTilingFunc)
-    .TilingParse<AddLoraCompileInfo>(TilingParseForAddLora);
-}
+IMPL_OP_OPTILING(AddLora).Tiling(AddLoraTilingFunc).TilingParse<AddLoraCompileInfo>(TilingParseForAddLora);
+} // namespace optiling

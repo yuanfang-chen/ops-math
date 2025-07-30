@@ -1,17 +1,11 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -39,7 +33,8 @@ static constexpr size_t OTHER_SHAPE = -1;
 
 static constexpr int64_t MAX_GROUP_NUM = 2048;
 
-static ge::graphStatus GroupedBiasAddGradInferShape(gert::InferShapeContext* context) {
+static ge::graphStatus GroupedBiasAddGradInferShape(gert::InferShapeContext* context)
+{
     OP_LOGD(context->GetNodeName(), "Begin to do GroupedBiasAddGradInferShape.");
 
     const gert::Shape* gradYShape = context->GetInputShape(INDEX_GRAD_Y);
@@ -59,21 +54,32 @@ static ge::graphStatus GroupedBiasAddGradInferShape(gert::InferShapeContext* con
 
     const gert::Shape* groupIdxShape = context->GetOptionalInputShape(INDEX_GROUP_IDX);
     if (groupIdxShape == nullptr) {
-        OP_CHECK(gradYDimNum != GRAD_Y_SHAPE_NO_GROUP_IDX,
-                OP_LOGE(context->GetNodeName(),"%s the grad_y of input should be 3D tensor when group_idx is null.", context->GetNodeName()),
-                return ge::GRAPH_FAILED);
+        OP_CHECK(
+            gradYDimNum != GRAD_Y_SHAPE_NO_GROUP_IDX,
+            OP_LOGE(
+                context->GetNodeName(), "%s the grad_y of input should be 3D tensor when group_idx is null.",
+                context->GetNodeName()),
+            return ge::GRAPH_FAILED);
         hNum = gradYShape->GetDim(GRAD_Y_SHAPE_NO_GROUP_IDX - 1);
     } else {
-        OP_CHECK(gradYDimNum != GRAD_Y_SHAPE_WITH_GROUP_IDX || groupIdxShape->GetDimNum() != GROUP_INDEX_SHAPE,
-                OP_LOGE(context->GetNodeName(),"%s the grad_y of input should be 2D tensor when group_idx is not null. and group_idx must be 1D tensor.", context->GetNodeName()),
-                return ge::GRAPH_FAILED);
-        
+        OP_CHECK(
+            gradYDimNum != GRAD_Y_SHAPE_WITH_GROUP_IDX || groupIdxShape->GetDimNum() != GROUP_INDEX_SHAPE,
+            OP_LOGE(
+                context->GetNodeName(),
+                "%s the grad_y of input should be 2D tensor when group_idx is not null. and group_idx must be 1D "
+                "tensor.",
+                context->GetNodeName()),
+            return ge::GRAPH_FAILED);
+
         auto groupIdxShapeSize = groupIdxShape->GetDim(0);
 
-        OP_CHECK(groupIdxShapeSize != -1 && groupIdxShapeSize > MAX_GROUP_NUM,
-                OP_LOGE(context->GetNodeName(),"%s the shape size of group_idx can not be larger than 2048, but got %ld.", context->GetNodeName(), groupIdxShapeSize),
-                return ge::GRAPH_FAILED);
-        
+        OP_CHECK(
+            groupIdxShapeSize != -1 && groupIdxShapeSize > MAX_GROUP_NUM,
+            OP_LOGE(
+                context->GetNodeName(), "%s the shape size of group_idx can not be larger than 2048, but got %ld.",
+                context->GetNodeName(), groupIdxShapeSize),
+            return ge::GRAPH_FAILED);
+
         hNum = gradYShape->GetDim(GRAD_Y_SHAPE_WITH_GROUP_IDX - 1);
         groupNum = groupIdxShapeSize;
     }
@@ -88,4 +94,4 @@ static ge::graphStatus GroupedBiasAddGradInferShape(gert::InferShapeContext* con
 }
 
 IMPL_OP_INFERSHAPE(GroupedBiasAddGrad).InferShape(GroupedBiasAddGradInferShape);
-}  // namespace ops
+} // namespace ops
