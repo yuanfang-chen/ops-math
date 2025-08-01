@@ -12,15 +12,13 @@
  * \file add_lora_infer.cpp
  * \brief
  */
-#include "runtime_util.h"
-#include "op_util.h"
-#include "op_log.h"
+#include "register/op_impl_registry.h"
+#include "log/log.h"
 
 using namespace ge;
 
 namespace ops {
 static constexpr int64_t IDX_0 = 0;
-static constexpr int64_t SIZE_1 = 1;
 static constexpr size_t DIM_TWO = 2;
 
 static ge::graphStatus InferShape4AddLora(gert::InferShapeContext* context)
@@ -29,11 +27,11 @@ static ge::graphStatus InferShape4AddLora(gert::InferShapeContext* context)
 
     // get input shapes
     const gert::Shape* xShape = context->GetInputShape(IDX_0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
 
     // get output shapes
     gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
 
     yShape->SetDimNum(DIM_TWO);
     for (size_t i = 0; i < DIM_TWO; i++) {

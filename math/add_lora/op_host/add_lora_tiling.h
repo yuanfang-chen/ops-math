@@ -14,13 +14,10 @@
  */
 #ifndef ADD_LORA_TILING_H
 #define ADD_LORA_TILING_H
-#include <memory>
 #include "tiling/tiling_base.h"
-#include "cache_tiling.h"
 #include "register/tilingdata_base.h"
-#include "tiling/tiling_api.h"
-namespace optiling {
 
+namespace optiling {
 enum class TilingKeyInfo : int
 {
     KEY_DEFAULT_SCENE = 0,

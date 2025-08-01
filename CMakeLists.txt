@@ -32,9 +32,8 @@ if(ENABLE_TEST)
   include(cmake/intf_pub_llt_gccnative.cmake)
 endif()
 
-#find_package(alog MODULE REQUIRED)
-#find_package(json MODULE REQUIRED)
 add_subdirectory(math)
+add_subdirectory(conversion)
 
 include_directories(${ASCEND_DIR}/include
     ${ASCEND_DIR}/include/aclnnop

@@ -12,10 +12,10 @@
  * \file angle_v2_tiling.cpp
  * \brief
  */
+#include "angle_v2_tiling.h"
 #include "runtime2_util.h"
 #include "op_log.h"
 #include "tiling/tiling_api.h"
-#include "angle_v2_tiling.h"
 
 namespace optiling {
 constexpr uint64_t COMPLEX64_MODE = 1;
