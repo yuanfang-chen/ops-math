@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "level0/diagv2.h"
+#include "diagv2.h"
 #include "aclnn_kernels/reshape.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_dfx.h"

@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "level0/grouped_bias_add_grad.h"
+#include "grouped_bias_add_grad.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/reshape.h"
 #include "common/op_api_def.h"
@@ -21,7 +21,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/platform.h"
-#include "level2/aclnn_grouped_bias_add_grad.h"
+#include "aclnn_grouped_bias_add_grad.h"
 
 using namespace op;
 #ifdef __cplusplus
