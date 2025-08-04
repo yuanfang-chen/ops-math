@@ -15,8 +15,9 @@ endif()
 include(FindPackageHandleStandardArgs)
 
 set(OPBASE_SEARCH_PATH
-  ${TOP_DIR}/ops-base/include
-  ${CANN_ROOT}/../../../ops-base/include
+  ${TOP_DIR}/ops-base/include             # compile with ci
+  ${CANN_ROOT}/../../../ops-base/include  # compile with cann
+  ${OPS_MATH_DIR}/../../ops-base/include  # compile with current build.sh
 )
 
 set(OPBASE_LIB_SEARCH_PATH ${ASCEND_DIR})

@@ -10,8 +10,9 @@
 include(FindPackageHandleStandardArgs)
 
 set(METADEF_SEARCH_PATH
-  ${TOP_DIR}/metadef/inc            # compile only
+  ${TOP_DIR}/metadef/inc             # compile with ci
   ${CANN_ROOT}/../../../metadef/inc/ # compile with cann
+  ${OPS_MATH_DIR}/../../metadef/inc/ # compile with current build.sh
 )
 
 find_path(METADEF_INC_DIR NAMES external/register/op_def.h external/register/register.h

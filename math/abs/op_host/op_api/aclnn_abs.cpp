@@ -8,16 +8,16 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "level2/aclnn_abs.h"
-#include "level0/abs.h"
+#include "aclnn_abs.h"
+#include "abs.h"
 #include "aclnn_kernels/contiguous.h"
+#include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/op_log.h"
 #include "opdev/op_dfx.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/platform.h"
-#include "aclnn_kernels/common/op_error_check.h"
 
 using namespace op;
 

@@ -20,14 +20,23 @@ endif()
 message(STATUS "Search libs under install path ${ASCEND_DIR}")
 
 set(CMAKE_PREFIX_PATH ${ASCEND_DIR}/)
+if(DEFINED ENV{ASCEND_CUSTOM_PATH})
+  set(CMAKE_PREFIX_PATH
+    ${ASCEND_DIR}/opensdk/opensdk/cmake
+    ${ASCEND_DIR}/opensdk/opensdk/json
+    ${ASCEND_DIR}/opensdk/opensdk/c_sec
+    ${ASCEND_DIR}/opensdk/opensdk/gtest
+    ${CMAKE_PREFIX_PATH})
+endif()
+
 set(CMAKE_MODULE_PATH
-  ${CMAKE_MODULE_PATH}
   ${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules
+  ${CMAKE_MODULE_PATH}
 )
 if(DEFINED ENV{ASCEND_CUSTOM_PATH})
   set(CMAKE_MODULE_PATH
-    ${CMAKE_MODULE_PATH}
     ${ASCEND_DIR}/opensdk/opensdk/cmake/modules
+    ${CMAKE_MODULE_PATH}
   )
 endif()
 message(STATUS "CMAKE_MODULE_PATH            :${CMAKE_MODULE_PATH}")
@@ -44,6 +53,10 @@ string(APPEND OPS_MATH_CXX_FLAGS " -fPIC")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OPS_MATH_CXX_FLAGS}")
 message(STATUS "compile option:${CMAKE_CXX_FLAGS}")
 
+if(DEFINED ENV{ASCEND_CUSTOM_PATH})
+  find_package(alog MODULE REQUIRED)
+  find_package(tiling_api CONFIG REQUIRED)
+endif()
 find_package(securec MODULE)
 find_package(json MODULE)
 find_package(OPBASE)

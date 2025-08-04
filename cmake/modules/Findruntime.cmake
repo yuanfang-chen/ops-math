@@ -11,8 +11,9 @@ include(FindPackageHandleStandardArgs)
 set(runtime_FOUND ON)
 #search acl.h
 set(ACL_SEARCH_PATH
-  ${TOP_DIR}/ace/npuruntime/acl/inc/external            # compile only
+  ${TOP_DIR}/ace/npuruntime/acl/inc/external            # compile with ci
   ${CANN_ROOT}/../../../ace/npuruntime/acl/inc/external # compile with cann
+  ${OPS_MATH_DIR}../../ace/npuruntime/acl/inc/external  # compile with current build.sh
 )
 find_path(ACL_INC_DIR NAMES acl/acl.h
       PATHS ${ACL_SEARCH_PATH}
@@ -25,8 +26,9 @@ message(STATUS "found source acl include dir:  ${ACL_INC_DIR}")
 
 #search rt.h
 set(RUNTIME_SEARCH_PATH
-  ${TOP_DIR}/ace/npuruntime/            # compile only
+  ${TOP_DIR}/ace/npuruntime/            # compile with ci
   ${CANN_ROOT}/../../../ace/npuruntime  # compile with cann
+  ${OPS_MATH_DIR}/../../ace/npuruntime  # compile with current build.sh
 )
 find_path(RUNTIME_INC_DIR NAMES inc/runtime/rt.h
       PATHS ${RUNTIME_SEARCH_PATH})

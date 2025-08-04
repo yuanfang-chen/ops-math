@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "level0/abs.h"
+#include "abs.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/op_log.h"
 #include "opdev/op_dfx.h"

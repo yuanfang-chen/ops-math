@@ -9,6 +9,7 @@
 
 set(COMMON_NAME common_${PKG_NAME})
 set(OPHOST_NAME ophost_${PKG_NAME})
+set(OPAPI_NAME opapi_${PKG_NAME})
 set(GRAPH_PLUGIN_NAME graph_plugin_${PKG_NAME})
 # interface, 用于收集aclnn/aclnn_inner/aclnn_exclude的def文件
 add_library(${OPHOST_NAME}_opdef_aclnn_obj INTERFACE)
@@ -50,10 +51,6 @@ set(OP_TILING_INCLUDE
   ${OPS_DIR}/built-in
   ${OPS_DIR}/built-in/op_tiling
   ${OPS_DIR}/built-in/op_tiling/runtime
-  ${FWKACLLIB_INCLUDE}
-  ${CMAKE_BINARY_DIR}/proto/opp
-  ${CMAKE_BINARY_DIR}/proto/op_proto
-  ${Protobuf_INCLUDE}
 )
 
 set(OP_PROTO_INCLUDE
@@ -62,12 +59,8 @@ set(OP_PROTO_INCLUDE
   ${METADEF_INCLUDE_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
   ${OPS_INCLUDE}
-  ${FWKACLLIB_INCLUDE}
   ${OPS_DIR}
   ${OPS_DIR}/built-in/op_proto/util
   ${OPS_DIR}/built-in/op_proto/inc
   ${OPS_DIR}/built-in/op_proto/runtime
-  ${CMAKE_BINARY_DIR}/proto/opp
-  ${CMAKE_BINARY_DIR}/proto/op_proto
-  ${Protobuf_INCLUDE}
 )

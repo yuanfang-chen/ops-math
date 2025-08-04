@@ -7,4 +7,4 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ============================================================================
 
-add_modules_sources(DIR ${CMAKE_CURRENT_SOURCE_DIR} OPTYPE is_finite ACLNNTYPE aclnn_exclude)
+add_modules_sources(OPTYPE is_finite ACLNNTYPE aclnn_exclude)

@@ -36,30 +36,14 @@ endif()
 add_subdirectory(math)
 add_subdirectory(conversion)
 
-include_directories(${ASCEND_DIR}/include
-    ${ASCEND_DIR}/include/aclnnop
-    ${ASCEND_DIR}/include/aclnn
-    # aclnn start
-    ${ASCEND_DIR}/include/experiment  # fixme
-    ${ASCEND_DIR}/include/experiment/platform  # fixme
-    ${ASCEND_DIR}/include/experiment/runtime  # fixme
-    ${ASCEND_DIR}/include/experiment/msprof  # fixme
-    ${ASCEND_DIR}/opensdk/opensdk/include/metadef  # fixme
-    ${ASCEND_DIR}/opensdk/opensdk/include/runtime/runtime  # fixme
-    # aclnn end
-    # infer start
-    ${ASCEND_DIR}/include/exe_graph
-    ${ASCEND_DIR}/opensdk/opensdk/json/include # fixme
-    # infer end
-    # tiling start
-    ${ASCEND_DIR}/opensdk/opensdk/include/metadef/external # fixme
-    ${ASCEND_DIR}/include/tiling
-    # tiling end
-    ${alog_INCLUDE_DIRS}
-    common/include/opapi
-    common/include/op_common
-    common/include/op_common/log
-    )
+add_library(${OPHOST_NAME} SHARED
+  $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
+  $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>>
+)
+
+add_library(${OPAPI_NAME} SHARED
+  $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>>
+)
 
 if(FALSE)
 link_directories(${ASCEND_DIR}/lib64)
@@ -80,16 +64,6 @@ if(TARGET ${COMMON_NAME}_objs)
       -Wl,--no-whole-archive
       )
 endif()
-
-add_library(${OPHOST_NAME} SHARED
-    $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_infer_objs>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_infer_objs>>
-    $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_pass_objs>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_pass_objs>>
-    $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_fallback_objs>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_fallback_objs>>
-    $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_objs>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_objs>>
-    $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_objs>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_objs>>
-    $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_objs>:$<TARGET_OBJECTS:${OPHOST_NAME}_opapi_objs>>
-    $<$<TARGET_EXISTS:${OPHOST_NAME}_opdef_objs>:$<TARGET_OBJECTS:${OPHOST_NAME}_opdef_objs>>
-    )
 
 target_link_libraries(${OPHOST_NAME} PRIVATE
     c_sec
