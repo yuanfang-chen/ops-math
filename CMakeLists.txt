@@ -10,6 +10,7 @@
 cmake_minimum_required(VERSION 3.16)
 set(PKG_NAME math)
 project(${PKG_NAME})
+set(OPS_MATH_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
 #外部传参
 if(NOT ${CMAKE_BUILD_MODE} STREQUAL "FALSE")

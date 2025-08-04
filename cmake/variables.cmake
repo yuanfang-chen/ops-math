@@ -27,6 +27,8 @@ set(OPAPI_INCLUDE
   ${METADEF_INCLUDE_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
   ${MSPROF_INCLUDE}
+  ${OPS_MATH_DIR}/
+  ${OPS_MATH_DIR}/common/include/external
   ${OPS_INCLUDE}
   ${TOP_DIR}/ace/comop/inc/
   ${TOP_DIR}/output/${PRODUCT}/aclnnop_resource
