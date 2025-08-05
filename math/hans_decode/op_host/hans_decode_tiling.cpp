@@ -12,12 +12,9 @@
  * \file hans_decode_tiling.cpp
  * \brief
  */
-#include <vector>
-#include "register/op_def_registry.h"
+#include "register/op_impl_registry.h"
 #include "tiling/platform/platform_ascendc.h"
-#include "tiling/tiling_api.h"
-#include "runtime2_util.h"
-#include "op_log.h"
+#include "log/log.h"
 #include "hans_decode_tiling.h"
 
 namespace optiling {
@@ -72,34 +69,34 @@ ge::graphStatus HansDecodeTiling::Init()
     sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     // check input
     auto mantissa = tilingContext->GetInputTensor(0);
-    OP_CHECK(mantissa == nullptr, OP_LOGE("HansDecode", "mantissa is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(mantissa == nullptr, OP_LOGE("HansDecode", "mantissa is nullptr."), return ge::GRAPH_FAILED);
     auto fixed = tilingContext->GetInputTensor(1);
-    OP_CHECK(fixed == nullptr, OP_LOGE("HansDecode", "fixed is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(fixed == nullptr, OP_LOGE("HansDecode", "fixed is nullptr."), return ge::GRAPH_FAILED);
     auto var = tilingContext->GetInputTensor(2);
-    OP_CHECK(var == nullptr, OP_LOGE("HansDecode", "var is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(var == nullptr, OP_LOGE("HansDecode", "var is nullptr."), return ge::GRAPH_FAILED);
     auto pdf = tilingContext->GetInputTensor(3);
-    OP_CHECK(pdf == nullptr, OP_LOGE("HansDecode", "pdf is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(pdf == nullptr, OP_LOGE("HansDecode", "pdf is nullptr."), return ge::GRAPH_FAILED);
     const gert::RuntimeAttrs* attrs = tilingContext->GetAttrs();
-    OP_CHECK(attrs == nullptr, OP_LOGE("HansDecode", "attrs is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(attrs == nullptr, OP_LOGE("HansDecode", "attrs is nullptr."), return ge::GRAPH_FAILED);
     reshuff = *attrs->GetAttrPointer<bool>(0);
     auto inputDesc = tilingContext->GetInputDesc(0);
-    OP_CHECK(inputDesc == nullptr, OP_LOGE("HansDecode", "inputDesc is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inputDesc == nullptr, OP_LOGE("HansDecode", "inputDesc is nullptr."), return ge::GRAPH_FAILED);
     dataType = tilingContext->GetInputDesc(0)->GetDataType();
     dtypeBytes = GetSizeByDataType(dataType);
     mantissaSize = tilingContext->GetInputTensor(0)->GetShapeSize();
     fixedSize = tilingContext->GetInputTensor(1)->GetShapeSize();
     const gert::StorageShape* recoverShape = tilingContext->GetOutputShape(0);
-    OP_CHECK(recoverShape == nullptr, OP_LOGE("HansDecode", "recoverShape is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(recoverShape == nullptr, OP_LOGE("HansDecode", "recoverShape is nullptr."), return ge::GRAPH_FAILED);
     recoverSize = GetSizeByStorageShape(recoverShape, 1);
     const gert::StorageShape* pdfShape = tilingContext->GetInputShape(3);
-    OP_CHECK(pdfShape == nullptr, OP_LOGE("HansDecode", "pdfShape is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(pdfShape == nullptr, OP_LOGE("HansDecode", "pdfShape is nullptr."), return ge::GRAPH_FAILED);
     pdfNumel = GetSizeByStorageShape(pdfShape, 1);
     if (mantissaSize != (dtypeBytes - 1) * recoverSize / dtypeBytes) {
-        VECTOR_INNER_ERR_REPORT_TILIING(tilingContext->GetNodeType(), "Insufficient size for mantissa.");
+        OP_LOGE(tilingContext, "Insufficient size for mantissa.");
         return ge::GRAPH_FAILED;
     }
     if (pdfNumel != PDF_NUMEL_LENGTH) {
-        VECTOR_INNER_ERR_REPORT_TILIING(tilingContext->GetNodeType(), "pdf length must equal to 256.");
+        OP_LOGE(tilingContext, "pdf length must equal to 256.");
         return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;

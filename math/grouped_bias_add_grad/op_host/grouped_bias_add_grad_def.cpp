@@ -12,7 +12,6 @@
  * \file grouped_bias_add_grad_def.cpp
  * \brief
  */
-#include <cstdint>
 #include "register/op_def_registry.h"
 
 namespace ops {

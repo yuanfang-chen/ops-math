@@ -12,9 +12,8 @@
  * \file hans_encode_infer.cpp
  * \brief
  */
-#include "runtime_util.h"
-#include "op_util.h"
-#include "op_log.h"
+#include "register/op_impl_registry.h"
+#include "log/log.h"
 
 using namespace ge;
 
@@ -29,7 +28,7 @@ static ge::graphStatus InferShape4HansEncode(gert::InferShapeContext* context)
     OP_LOGD(context->GetNodeName(), "Begin to do InferShape4HansEncode");
     // get input shapes
     const gert::Shape* inputShape = context->GetInputShape(IDX_0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, inputShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputShape);
     OP_LOGD(context->GetNodeName(), "End to do InferShape4HansEncode");
     return GRAPH_SUCCESS;
 }

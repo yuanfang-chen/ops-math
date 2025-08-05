@@ -12,12 +12,9 @@
  * \file hans_encode.cc
  * \brief
  */
-#include <vector>
-#include "register/op_def_registry.h"
+#include "register/op_impl_registry.h"
 #include "tiling/platform/platform_ascendc.h"
-#include "tiling/tiling_api.h"
-#include "op_log.h"
-#include "runtime2_util.h"
+#include "log/log.h"
 #include "hans_encode_tiling.h"
 
 namespace optiling {
@@ -84,14 +81,14 @@ ge::graphStatus HansEncodeTiling::Init()
     aivNum = static_cast<int64_t>(platformInfo.GetCoreNumAiv());
     // check input
     auto inputTensor = tilingContext->GetInputTensor(0);
-    OP_CHECK(inputTensor == nullptr, OP_LOGE("HansEncode", "inputTensor is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inputTensor == nullptr, OP_LOGE("HansEncode", "inputTensor is nullptr."), return ge::GRAPH_FAILED);
     auto pdfTensor = tilingContext->GetInputTensor(1);
-    OP_CHECK(pdfTensor == nullptr, OP_LOGE("HansEncode", "pdfTensor is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(pdfTensor == nullptr, OP_LOGE("HansEncode", "pdfTensor is nullptr."), return ge::GRAPH_FAILED);
     // check tiling
     auto inputDesc = tilingContext->GetInputDesc(0);
-    OP_CHECK(inputDesc == nullptr, OP_LOGE("HansEncode", "inputDesc is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inputDesc == nullptr, OP_LOGE("HansEncode", "inputDesc is nullptr."), return ge::GRAPH_FAILED);
     const gert::RuntimeAttrs* attrs = tilingContext->GetAttrs();
-    OP_CHECK(attrs == nullptr, OP_LOGE("HansEncode", "attrs is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(attrs == nullptr, OP_LOGE("HansEncode", "attrs is nullptr."), return ge::GRAPH_FAILED);
     statistic = *attrs->GetAttrPointer<bool>(0);
     reshuff = *attrs->GetAttrPointer<bool>(1);
     OP_LOGD("HansEncode", "reshuff: %d statistic: %d", reshuff, statistic);
@@ -102,13 +99,13 @@ ge::graphStatus HansEncodeTiling::Init()
     dataType = inputDesc->GetDataType();
     dtypeBytes = GetSizeByDataType(dataType);
     inputSize = tilingContext->GetInputTensor(0)->GetShapeSize();
-    OP_CHECK(pdfShape == nullptr, OP_LOGE("HansEncode", "pdfShape is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(pdfShape == nullptr, OP_LOGE("HansEncode", "pdfShape is nullptr."), return ge::GRAPH_FAILED);
     pdfNumel = GetSizeByStorageShape(pdfShape, pdfNumel);
-    OP_CHECK(mantissaShape == nullptr, OP_LOGE("HansEncode", "mantissaShape is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(mantissaShape == nullptr, OP_LOGE("HansEncode", "mantissaShape is nullptr."), return ge::GRAPH_FAILED);
     mantissaSize = GetSizeByStorageShape(mantissaShape, dtypeBytes);
-    OP_CHECK(fixedShape == nullptr, OP_LOGE("HansEncode", "fixedShape is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(fixedShape == nullptr, OP_LOGE("HansEncode", "fixedShape is nullptr."), return ge::GRAPH_FAILED);
     fixedByteSize = GetSizeByStorageShape(fixedShape, dtypeBytes);
-    OP_CHECK(varShape == nullptr, OP_LOGE("HansEncode", "varShape is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(varShape == nullptr, OP_LOGE("HansEncode", "varShape is nullptr."), return ge::GRAPH_FAILED);
     varByteSize = GetSizeByStorageShape(varShape, dtypeBytes);
     processCoreDim = GetProcessBlockDim(inputSize, aivNum);
     compressUpperBoundBytes = inputSize + inputSize / PROCESS_SIZE_PER_LOOP +
@@ -120,23 +117,23 @@ ge::graphStatus HansEncodeTiling::Init()
 ge::graphStatus HansEncodeTiling::ParamCheck()
 {
     if (pdfNumel != PDF_NUMEL_LENGTH) {
-        VECTOR_INNER_ERR_REPORT_TILIING(tilingContext->GetNodeType(), "pdf length must equal to 256.");
+        OP_LOGE(tilingContext->GetNodeType(), "pdf length must equal to 256.");
         return ge::GRAPH_FAILED;
     }
     if ((inputSize % PROCESS_SIZE_PER_LOOP != 0) || (inputSize < PROCESS_MIN_SIZE_PER_CORE)) {
-        VECTOR_INNER_ERR_REPORT_TILIING(
+        OP_LOGE(
             tilingContext->GetNodeType(),
             "The number of input tensors must be a multiple of 64 and greater than 32768.");
         return ge::GRAPH_FAILED;
     }
     if (mantissaSize != (dtypeBytes - 1) * inputSize) {
-        VECTOR_INNER_ERR_REPORT_TILIING(tilingContext->GetNodeType(), "Insufficient size for mantissa.");
+        OP_LOGE(tilingContext->GetNodeType(), "Insufficient size for mantissa.");
         return ge::GRAPH_FAILED;
     }
     if (reshuff) {
         // reshuff only support for addr1
         if (fixedByteSize < compressUpperBoundBytes) {
-            VECTOR_INNER_ERR_REPORT_TILIING(
+            OP_LOGE(
                 tilingContext->GetNodeType(), "If reshuff, the space of fixed must be greater than the upper bound.");
             return ge::GRAPH_FAILED;
         } else {
@@ -144,7 +141,7 @@ ge::graphStatus HansEncodeTiling::ParamCheck()
         }
     }
     if (fixedByteSize < ENCODE_META_INFO_BYTES) {
-        VECTOR_INNER_ERR_REPORT_TILIING(tilingContext->GetNodeType(), "The fixed space must be greater than 512.");
+        OP_LOGE(tilingContext->GetNodeType(), "The fixed space must be greater than 512.");
         return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;

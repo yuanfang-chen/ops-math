@@ -175,7 +175,7 @@ void IsFiniteTiling::FillTilingData()
 
 static ge::graphStatus TilingPrepare4IsFiniteTiling(gert::TilingParseContext* context)
 {
-    auto compileInfo = GetCompileInfoPtr<IsFiniteCompileInfo>(context);
+    auto compileInfo = context->GetCompiledInfo<IsFiniteCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);

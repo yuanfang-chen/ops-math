@@ -12,14 +12,12 @@
  * \file hans_decode_infer.cpp
  * \brief
  */
-#include "runtime_util.h"
-#include "op_util.h"
-#include "op_log.h"
+#include "register/op_impl_registry.h"
+#include "log/log.h"
 
 using namespace ge;
 
 namespace ops {
-
 static constexpr int IDX_0 = 0;
 static constexpr int IDX_1 = 1;
 static constexpr int IDX_2 = 2;
@@ -36,7 +34,7 @@ static ge::graphStatus InferShape4HansDecode(gert::InferShapeContext* context)
 
     // get input shapes
     const gert::Shape* mantissaShape = context->GetInputShape(IDX_0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, mantissaShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, mantissaShape);
     // check output
 
     OP_LOGD(context->GetNodeName(), "End to do InferShape4HansDecode");

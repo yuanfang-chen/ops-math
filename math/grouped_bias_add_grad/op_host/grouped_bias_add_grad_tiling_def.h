@@ -16,7 +16,6 @@
 #ifndef GROUPED_BIAS_ADD_GRAD_TILING_DEF_H
 #define GROUPED_BIAS_ADD_GRAD_TILING_DEF_H
 
-#include <cstdint>
 #include "register/tilingdata_base.h"
 
 namespace optiling {

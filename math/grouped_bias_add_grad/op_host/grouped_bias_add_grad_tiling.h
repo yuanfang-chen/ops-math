@@ -16,7 +16,6 @@
 #ifndef GROUPED_BIAS_ADD_GRAD_TILING_H
 #define GROUPED_BIAS_ADD_GRAD_TILING_H
 
-#include "tiling/tiling_base.h"
 #include "grouped_bias_add_grad_tiling_def.h"
 
 namespace optiling {

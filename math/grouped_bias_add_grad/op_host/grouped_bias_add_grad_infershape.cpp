@@ -14,9 +14,7 @@
  */
 #include "graph/utils/type_utils.h"
 #include "register/op_impl_registry.h"
-#include "op_log.h"
-#include "op_util.h"
-#include "op_const.h"
+#include "log/log.h"
 
 using namespace ge;
 namespace ops {
@@ -38,7 +36,7 @@ static ge::graphStatus GroupedBiasAddGradInferShape(gert::InferShapeContext* con
     OP_LOGD(context->GetNodeName(), "Begin to do GroupedBiasAddGradInferShape.");
 
     const gert::Shape* gradYShape = context->GetInputShape(INDEX_GRAD_Y);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, gradYShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, gradYShape);
 
     auto gradYDimNum = gradYShape->GetDimNum();
     auto groupNum = gradYShape->GetDim(0);
@@ -54,7 +52,7 @@ static ge::graphStatus GroupedBiasAddGradInferShape(gert::InferShapeContext* con
 
     const gert::Shape* groupIdxShape = context->GetOptionalInputShape(INDEX_GROUP_IDX);
     if (groupIdxShape == nullptr) {
-        OP_CHECK(
+        OP_CHECK_IF(
             gradYDimNum != GRAD_Y_SHAPE_NO_GROUP_IDX,
             OP_LOGE(
                 context->GetNodeName(), "%s the grad_y of input should be 3D tensor when group_idx is null.",
@@ -62,7 +60,7 @@ static ge::graphStatus GroupedBiasAddGradInferShape(gert::InferShapeContext* con
             return ge::GRAPH_FAILED);
         hNum = gradYShape->GetDim(GRAD_Y_SHAPE_NO_GROUP_IDX - 1);
     } else {
-        OP_CHECK(
+        OP_CHECK_IF(
             gradYDimNum != GRAD_Y_SHAPE_WITH_GROUP_IDX || groupIdxShape->GetDimNum() != GROUP_INDEX_SHAPE,
             OP_LOGE(
                 context->GetNodeName(),
@@ -73,7 +71,7 @@ static ge::graphStatus GroupedBiasAddGradInferShape(gert::InferShapeContext* con
 
         auto groupIdxShapeSize = groupIdxShape->GetDim(0);
 
-        OP_CHECK(
+        OP_CHECK_IF(
             groupIdxShapeSize != -1 && groupIdxShapeSize > MAX_GROUP_NUM,
             OP_LOGE(
                 context->GetNodeName(), "%s the shape size of group_idx can not be larger than 2048, but got %ld.",
