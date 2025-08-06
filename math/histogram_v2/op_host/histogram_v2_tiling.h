@@ -24,8 +24,8 @@
 #include "register/op_impl_registry.h"
 #include "runtime2_util.h"
 #include "tiling/tiling_api.h"
-#include "tiling/tiling_base.h"
-#include "tiling/tiling_templates_registry.h"
+#include "tiling_base/tiling_base.h"
+#include "tiling_base/tiling_templates_registry.h"
 
 namespace optiling {
 BEGIN_TILING_DATA_DEF(HistogramV2TilingData)
@@ -95,7 +95,7 @@ struct HistogramV2CompileInfo {
     platform_ascendc::SocVersion socVersion = platform_ascendc::SocVersion::ASCEND910B;
 };
 
-class HistogramV2BaseClass : public TilingBaseClass
+class HistogramV2BaseClass : public Ops::Math::Optiling::TilingBaseClass
 {
 public:
     explicit HistogramV2BaseClass(gert::TilingContext* context) : TilingBaseClass(context)

@@ -18,7 +18,7 @@
 namespace optiling {
 ge::graphStatus TilingHistogramV2(gert::TilingContext* context)
 {
-    return TilingRegistry::GetInstance().DoTilingImpl(context);
+    return Ops::Math::Optiling::TilingRegistry::GetInstance().DoTilingImpl(context);
 }
 
 ge::graphStatus TilingPrepareForHistogramV2(gert::TilingParseContext* context)
