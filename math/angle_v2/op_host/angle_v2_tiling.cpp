@@ -12,21 +12,25 @@
  * \file angle_v2_tiling.cpp
  * \brief
  */
+
+#include <sstream>
+#include "register/op_impl_registry.h"
+#include "tiling/platform/platform_ascendc.h"
+#include "platform/platform_infos_def.h"
+#include "util/math_util.h"
+#include "log/log.h"
 #include "angle_v2_tiling.h"
-#include "runtime2_util.h"
-#include "op_log.h"
-#include "tiling/tiling_api.h"
 
 namespace optiling {
-constexpr uint64_t COMPLEX64_MODE = 1;
-constexpr uint64_t FP32_MODE = 2;
-constexpr uint64_t FP16_MODE = 3;
-constexpr uint64_t BOOL_MODE = 4;
-constexpr uint64_t UINT8_MODE = 5;
-constexpr uint64_t INT8_MODE = 6;
-constexpr uint64_t INT16_MODE = 7;
-constexpr uint64_t INT32_MODE = 8;
-constexpr uint64_t INT64_MODE = 9;
+constexpr uint64_t COMPLEX64_MODE = 1UL;
+constexpr uint64_t FP32_MODE = 2UL;
+constexpr uint64_t FP16_MODE = 3UL;
+constexpr uint64_t BOOL_MODE = 4UL;
+constexpr uint64_t UINT8_MODE = 5UL;
+constexpr uint64_t INT8_MODE = 6UL;
+constexpr uint64_t INT16_MODE = 7UL;
+constexpr uint64_t INT32_MODE = 8UL;
+constexpr uint64_t INT64_MODE = 9UL;
 constexpr uint32_t SIZE_OF_B8 = 1;
 constexpr uint32_t SIZE_OF_B16 = 2;
 constexpr uint32_t SIZE_OF_B32 = 4;
@@ -59,7 +63,7 @@ private:
     uint32_t tailLength = 0;         // deal less data length
     uint32_t alignNum = 0;           // data count per block
     uint32_t totalLengthAligned = 0; // length to align 32B
-    uint64_t ubSizePlatForm = 0;
+    uint64_t ubSizePlatForm = 0UL;
     uint32_t bytesPerData = 0;
     platform_ascendc::SocVersion socVersion = platform_ascendc::SocVersion::ASCEND910B;
 };
@@ -208,13 +212,15 @@ void AngleV2Tiling::CalTilingAligned(ge::DataType dType)
 
 ge::graphStatus AngleV2Tiling::Init()
 {
-    OP_LOGD(tilingContext->GetNodeName(), "Tiling initing.");
+    OP_LOGD(tilingContext, "Tiling initing.");
     size_t sysWorkspaceSize = 16 * 1024 * 1024;
     size_t* currentWorkSpace = tilingContext->GetWorkspaceSizes(1);
     currentWorkSpace[0] = sysWorkspaceSize;
-    auto xShape = tilingContext->GetInputShape(0)->GetStorageShape();
+    auto inputShape0 = tilingContext->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputShape0);
+    auto xShape = inputShape0->GetStorageShape();
     totalLength = xShape.GetShapeSize();
-    OP_LOGD(tilingContext->GetNodeName(), "totalLength %u.", totalLength);
+    OP_LOGD(tilingContext, "totalLength %u.", totalLength);
 
     auto platformInfo = tilingContext->GetPlatformInfo();
     if (platformInfo == nullptr) {
@@ -223,25 +229,27 @@ ge::graphStatus AngleV2Tiling::Init()
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     socVersion = ascendcPlatform.GetSocVersion();
     coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_LOGD(tilingContext->GetNodeName(), "coreNum %u.", coreNum);
+    OP_LOGD(tilingContext, "coreNum %u.", coreNum);
     if (coreNum == 0) {
         return ge::GRAPH_FAILED;
     }
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
-    OP_LOGD(tilingContext->GetNodeName(), "ub_size_platform is %lu.", ubSizePlatForm);
-    auto dType = tilingContext->GetInputDesc(0)->GetDataType();
+    OP_LOGD(tilingContext, "ub_size_platform is %lu.", ubSizePlatForm);
+    auto inputDesc0 = tilingContext->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc0);
+    auto dType = inputDesc0->GetDataType();
     coreNum = GetNeedCoreNum(coreNum, dType);
 
     SetTilingKeyMode(dType);
     GetUsedBytesPerDataInKernel(dType);
     CalTilingAligned(dType);
-    OP_LOGD(tilingContext->GetNodeName(), "Tiling inited.");
+    OP_LOGD(tilingContext, "Tiling inited.");
     return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus AngleV2Tiling::RunKernelTiling()
 {
-    OP_LOGD(tilingContext->GetNodeName(), "Tiling start.");
+    OP_LOGD(tilingContext, "Tiling start.");
     tilingContext->SetBlockDim(coreNum);
     tilingData.set_totalLength(totalLength);
     tilingData.set_formerNum(formerNum);
@@ -252,26 +260,28 @@ ge::graphStatus AngleV2Tiling::RunKernelTiling()
     tilingData.set_totalLengthAligned(totalLengthAligned);
     tilingData.set_tileLength(tileLength);
     tilingData.set_dataPerRepeat(dataPerRepeat);
+    auto rawTilingData = tilingContext->GetRawTilingData();
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, rawTilingData);
     tilingData.SaveToBuffer(
-        tilingContext->GetRawTilingData()->GetData(), tilingContext->GetRawTilingData()->GetCapacity());
-    tilingContext->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
+        rawTilingData->GetData(), rawTilingData->GetCapacity());
+    rawTilingData->SetDataSize(tilingData.GetDataSize());
     TilingDataPrint();
-    OP_LOGD(tilingContext->GetNodeName(), "Tiling end.");
+    OP_LOGD(tilingContext, "Tiling end.");
     return ge::GRAPH_SUCCESS;
 }
 
 void AngleV2Tiling::TilingDataPrint() const
 {
-    OP_LOGD(tilingContext->GetNodeName(), "usedCoreNum: %u.", coreNum);
-    OP_LOGD(tilingContext->GetNodeName(), "totalLength: %u.", totalLength);
-    OP_LOGD(tilingContext->GetNodeName(), "formerNum: %u.", formerNum);
-    OP_LOGD(tilingContext->GetNodeName(), "tailNum: %u.", tailNum);
-    OP_LOGD(tilingContext->GetNodeName(), "formerLength: %u.", formerLength);
-    OP_LOGD(tilingContext->GetNodeName(), "tailLength: %u.", tailLength);
-    OP_LOGD(tilingContext->GetNodeName(), "alignNum: %u.", alignNum);
-    OP_LOGD(tilingContext->GetNodeName(), "totalLengthAligned: %u.", totalLengthAligned);
-    OP_LOGD(tilingContext->GetNodeName(), "tileLength: %u.", tileLength);
-    OP_LOGD(tilingContext->GetNodeName(), "dataPerRepeat: %u.", dataPerRepeat);
+    OP_LOGD(tilingContext, "usedCoreNum: %u.", coreNum);
+    OP_LOGD(tilingContext, "totalLength: %u.", totalLength);
+    OP_LOGD(tilingContext, "formerNum: %u.", formerNum);
+    OP_LOGD(tilingContext, "tailNum: %u.", tailNum);
+    OP_LOGD(tilingContext, "formerLength: %u.", formerLength);
+    OP_LOGD(tilingContext, "tailLength: %u.", tailLength);
+    OP_LOGD(tilingContext, "alignNum: %u.", alignNum);
+    OP_LOGD(tilingContext, "totalLengthAligned: %u.", totalLengthAligned);
+    OP_LOGD(tilingContext, "tileLength: %u.", tileLength);
+    OP_LOGD(tilingContext, "dataPerRepeat: %u.", dataPerRepeat);
 }
 
 static ge::graphStatus TilingAngleV2(gert::TilingContext* context)
@@ -283,24 +293,24 @@ static ge::graphStatus TilingAngleV2(gert::TilingContext* context)
 
 static ge::graphStatus TilingPrepareForAngleV2(gert::TilingParseContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "TilingPrepareForAngleV2 start.");
-    auto compileInfo = GetCompileInfoPtr<AngleV2CompileInfo>(context);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    OP_LOGD(context, "TilingPrepareForAngleV2 start.");
+    auto compileInfo = context->GetCompiledInfo<AngleV2CompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
-    OPS_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
     uint64_t ubSizePlatForm;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->ubSizePlatForm = static_cast<int64_t>(ubSizePlatForm);
-    OP_TILING_CHECK(
+    OP_CHECK_IF(
         (compileInfo->ubSizePlatForm <= 0),
-        VECTOR_INNER_ERR_REPORT_TILIING(context->GetNodeName(), "Failed to get ub size."), return ge::GRAPH_FAILED);
-    OP_LOGD(context->GetNodeName(), "ub_size_platform is %lu.", compileInfo->ubSizePlatForm);
+        OP_LOGE(context, "Failed to get ub size."), return ge::GRAPH_FAILED);
+    OP_LOGD(context, "ub_size_platform is %lu.", compileInfo->ubSizePlatForm);
     uint64_t totalUbSize = 0;
     platformInfo->GetLocalMemSize(fe::LocalMemType::UB, totalUbSize);
-    OP_LOGD(context->GetNodeName(), "total_ub_size is %lu.", totalUbSize);
-    OP_LOGD(context->GetNodeName(), "TilingPrepareForAngleV2 end.");
+    OP_LOGD(context, "total_ub_size is %lu.", totalUbSize);
+    OP_LOGD(context, "TilingPrepareForAngleV2 end.");
     return ge::GRAPH_SUCCESS;
 }
 

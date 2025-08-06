@@ -12,8 +12,8 @@
  * \file angle_v2_infer.cpp
  * \brief
  */
-#include "runtime_util.h"
-#include "op_util.h"
+#include "register/op_impl_registry.h"
+#include "log/log.h"
 
 using namespace ge;
 namespace ops {
@@ -22,35 +22,35 @@ static constexpr int64_t Y_IDX = 0;
 
 static ge::graphStatus AngleV2InferShapeFunc(gert::InferShapeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do AngleV2InferShapeFunc");
+    OP_LOGD(context, "Begin to do AngleV2InferShapeFunc");
     // get input shapes
     const gert::Shape* xShape = context->GetInputShape(X_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
 
     // get output shapes
     gert::Shape* yShape = context->GetOutputShape(Y_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
 
     *yShape = *xShape;
-    OP_LOGD(context->GetNodeName(), "End to do AngleV2InferShapeFunc");
+    OP_LOGD(context, "End to do AngleV2InferShapeFunc");
     return ge::GRAPH_SUCCESS;
 }
 
 static graphStatus AngleV2InferDataTypeFunc(gert::InferDataTypeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do AngleV2InferDataTypeFunc");
+    OP_LOGD(context, "Begin to do AngleV2InferDataTypeFunc");
 
     auto inputDtype = context->GetInputDataType(X_IDX);
-    OP_LOGD(context->GetNodeName(), "x dtype: %s", ToString(inputDtype).c_str());
+    OP_LOGD(context, "x dtype: %s", Ops::Base::ToString(inputDtype).c_str());
 
     if (inputDtype == ge::DT_FLOAT16) {
         context->SetOutputDataType(Y_IDX, inputDtype);
     } else {
         context->SetOutputDataType(Y_IDX, ge::DT_FLOAT);
     }
-
-    OP_LOGD(context->GetNodeName(), "y dtype: %s", ToString(context->GetOutputDataType(Y_IDX)).c_str());
-    OP_LOGD(context->GetNodeName(), "End to do AngleV2InferDataTypeFunc end");
+    auto outputDataType = context->GetOutputDataType(Y_IDX);
+    OP_LOGD(context, "y dtype: %s", Ops::Base::ToString(outputDataType).c_str());
+    OP_LOGD(context, "End to do AngleV2InferDataTypeFunc end");
     return GRAPH_SUCCESS;
 }
 

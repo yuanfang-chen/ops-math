@@ -13,10 +13,9 @@
  * \brief
  */
 #include <cmath>
-#include "runtime_util.h"
-#include "op_util.h"
-#include "op_log.h"
-#include "op_const.h"
+#include "register/op_impl_registry.h"
+#include "log/log.h"
+#include "util/shape_util.h"
 
 using namespace ge;
 namespace ops {
@@ -32,10 +31,10 @@ static constexpr size_t DIM_TWO = 2;
 
 static ge::graphStatus Infershape4DiagV2(gert::InferShapeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do DiagV2Infershape.");
+    OP_LOGD(context, "Begin to do DiagV2Infershape.");
     // 获取输入值shape
     const gert::Shape* input_x_shape = context->GetInputShape(DiagV2_IN_X_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, input_x_shape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, input_x_shape);
 
     size_t x_dim_num = input_x_shape->GetDimNum();
     if (x_dim_num > DIM_TWO) {
@@ -45,17 +44,19 @@ static ge::graphStatus Infershape4DiagV2(gert::InferShapeContext* context)
 
     // 获取属性值
     auto attrs = context->GetAttrs();
-    OPS_CHECK_NULL_WITH_CONTEXT(context, attrs);
-    int64_t diagonal = *(attrs->GetInt(kAxisAttrIdx));
+    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    auto pkAxisAttrIdx = attrs->GetInt(kAxisAttrIdx);
+    OP_CHECK_NULL_WITH_CONTEXT(context, pkAxisAttrIdx);
+    int64_t diagonal = *pkAxisAttrIdx;
 
     // 获取输出值shape
     gert::Shape* output_y_shape = context->GetOutputShape(DiagV2_OUT_Y_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, output_y_shape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, output_y_shape);
 
-    if (IsUnknownRank(input_x_shape)) {
+    if (Ops::Base::IsUnknownRank(*input_x_shape)) {
         output_y_shape->SetDimNum(1);
         output_y_shape->SetDim(0, NEG_TWO);
-    } else if (IsUnknownShape(input_x_shape)) {
+    } else if (Ops::Base::IsUnknownShape(*input_x_shape)) {
         if (x_dim_num < DIM_TWO) {
             output_y_shape->SetDimNum(DIM_TWO);
             output_y_shape->SetDim(0, NEG_ONE);
@@ -87,17 +88,17 @@ static ge::graphStatus Infershape4DiagV2(gert::InferShapeContext* context)
         }
     }
 
-    OP_LOGD(context->GetNodeName(), "output_y_shape = %s.", ToString(*output_y_shape).c_str());
-    OP_LOGD(context->GetNodeName(), "End to do DiagV2Infershape.");
+    OP_LOGD(context, "output_y_shape = %s.", Ops::Base::ToString(*output_y_shape).c_str());
+    OP_LOGD(context, "End to do DiagV2Infershape.");
 
     return ge::GRAPH_SUCCESS;
 }
 
 static graphStatus InferDataType4DiagV2(gert::InferDataTypeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do InferDataType4DiagV2");
+    OP_LOGD(context, "Begin to do InferDataType4DiagV2");
     context->SetOutputDataType(DiagV2_OUT_Y_IDX, context->GetInputDataType(DiagV2_IN_X_IDX));
-    OP_LOGD(context->GetNodeName(), "End to do InferDataType4DiagV2");
+    OP_LOGD(context, "End to do InferDataType4DiagV2");
     return GRAPH_SUCCESS;
 }
 

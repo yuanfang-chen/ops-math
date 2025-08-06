@@ -28,10 +28,10 @@ namespace optiling {
 #define ASSIST_UNEQUAL_SIZE16 103
 #define ASSIST_EQUAL_SIZE16 104
 
-constexpr int64_t SCALAR_THRESHOLD_NUM = 64;
-constexpr int64_t SCALAR_MAX_WIDTH = 1024;
-constexpr int64_t LEAST_NUM_PER_CORE = 64;
-constexpr int64_t BLOCK_SIZE = 32;
+constexpr int64_t SCALAR_THRESHOLD_NUM = 64L;
+constexpr int64_t SCALAR_MAX_WIDTH = 1024L;
+constexpr int64_t LEAST_NUM_PER_CORE = 64L;
+constexpr int64_t BLOCK_SIZE = 32L;
 
 enum class DiagV2TilingKey : int64_t
 {

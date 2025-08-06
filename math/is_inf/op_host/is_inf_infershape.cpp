@@ -12,8 +12,9 @@
  * \file is_inf_infer.cpp
  * \brief
  */
-#include "runtime_util.h"
-#include "op_util.h"
+ 
+#include "register/op_impl_registry.h"
+#include "log/log.h"
 
 using namespace ge;
 namespace ops {
@@ -21,14 +22,20 @@ static ge::graphStatus InferShape4IsInf(gert::InferShapeContext* context)
 {
     OP_LOGD(context, "Begin to do IsInfInferShape");
     auto inShape = context->GetInputShape(0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, inShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inShape);
     auto outShape = context->GetOutputShape(0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, outShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, outShape);
 
     *outShape = *inShape;
 
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(IsInf).InferShape(InferShape4IsInf).InferDataType(InferDataType4SingleOutBool);
+static ge::graphStatus InferDataType4SingleOutBool2(gert::InferDataTypeContext* context)
+{
+    context->SetOutputDataType(0, DT_BOOL);
+    return ge::GRAPH_SUCCESS;
+}
+
+IMPL_OP_INFERSHAPE(IsInf).InferShape(InferShape4IsInf).InferDataType(InferDataType4SingleOutBool2);
 } // namespace ops

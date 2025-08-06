@@ -29,8 +29,7 @@ ge::graphStatus IsFiniteRegbaseTiling::CalcInputDtype()
     this->inputDtype = inputDesc->GetDataType();
     OP_CHECK_IF(
         this->inputDtype != ge::DT_BF16 && this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_FLOAT,
-        OP_LOGE(
-            tilingContext->GetNodeName(),
+        OP_LOGE(tilingContext,
             "Input x dtype not supported, only support [DT_FLOAT, DT_FLOAT16, DT_BF16], got %s",
             ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
         return ge::GRAPH_FAILED);
@@ -44,8 +43,7 @@ ge::graphStatus IsFiniteRegbaseTiling::CalcOutputDtype()
     this->outputDtype = outputDesc->GetDataType();
     OP_CHECK_IF(
         this->outputDtype != ge::DT_BOOL,
-        OP_LOGE(
-            tilingContext->GetNodeName(), "Output y dtype not supported, only support [DT_BOOL], got %s",
+        OP_LOGE(tilingContext, "Output y dtype not supported, only support [DT_BOOL], got %s",
             ge::TypeUtils::DataTypeToSerialString(this->outputDtype).c_str()),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
@@ -62,28 +60,30 @@ ge::graphStatus IsFiniteRegbaseTiling::CheckShape()
     const gert::Shape& outputYShape = ops::EnsureNotScalar(outputStorageShape->GetStorageShape());
 
     OP_CHECK_IF(
-        inputXShape != outputYShape, OP_LOGE(tilingContext->GetNodeName(), "Input x and output y shape not the same"),
+        inputXShape != outputYShape, OP_LOGE(tilingContext, "Input x and output y shape not the same"),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus IsFiniteRegbaseTiling::SetTilingData()
 {
+    auto rawTilingData = tilingContext->GetRawTilingData();
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, rawTilingData);
     OP_CHECK_IF(
-        tiling.GetDataSize() > tilingContext->GetRawTilingData()->GetCapacity(),
-        OPS_REPORT_VECTOR_INNER_ERR(
+        tiling.GetDataSize() > rawTilingData->GetCapacity(),
+        OP_LOGE(
             tilingContext, "Tiling datasize: %zu is bigger than %zu", tiling.GetDataSize(),
-            tilingContext->GetRawTilingData()->GetCapacity()),
+            rawTilingData->GetCapacity()),
         return ge::GRAPH_FAILED);
 
-    tiling.SaveToBuffer(tilingContext->GetRawTilingData()->GetData(), tilingContext->GetRawTilingData()->GetCapacity());
-    tilingContext->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
+    tiling.SaveToBuffer(rawTilingData->GetData(), rawTilingData->GetCapacity());
+    rawTilingData->SetDataSize(tiling.GetDataSize());
 
     size_t* currentWorkspace = tilingContext->GetWorkspaceSizes(1);
     currentWorkspace[0] = static_cast<uint64_t>(ASCEND_WORKSPACE);
 
     const uint64_t tilingKey = GET_TPL_TILING_KEY(TPL_EXTRA, (uint64_t)tiling.baseTiling.get_scheMode(), dType);
-    OP_LOGD(tilingContext->GetNodeName(), "[TilingData] : tilingKey=%lu", tilingKey);
+    OP_LOGD(tilingContext, "[TilingData] : tilingKey=%lu", tilingKey);
     tilingContext->SetTilingKey(tilingKey);
     tilingContext->SetBlockDim(tiling.baseTiling.get_blockNum());
     return ge::GRAPH_SUCCESS;
@@ -93,13 +93,13 @@ ge::graphStatus IsFiniteRegbaseTiling::RunTiling()
 {
     ElewiseBaseTiling elewiseBaseTiling(tilingContext);
     OP_CHECK_IF(
-        CalcInputDtype() == ge::GRAPH_FAILED, OPS_REPORT_VECTOR_INNER_ERR(tilingContext, "Get input dtype failed"),
+        CalcInputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "Get input dtype failed"),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        CalcOutputDtype() == ge::GRAPH_FAILED, OPS_REPORT_VECTOR_INNER_ERR(tilingContext, "Get output dtype failed"),
+        CalcOutputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "Get output dtype failed"),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        CheckShape() == ge::GRAPH_FAILED, OPS_REPORT_VECTOR_INNER_ERR(tilingContext, "Check shape failed"),
+        CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "Check shape failed"),
         return ge::GRAPH_FAILED);
 
     ge::graphStatus baseTilingResult = ge::GRAPH_FAILED;
@@ -114,14 +114,13 @@ ge::graphStatus IsFiniteRegbaseTiling::RunTiling()
         dType = TPL_FP32;
         baseTilingResult = elewiseBaseTiling.DoTiling<IsFiniteDag<float>::OpDag>(tiling.baseTiling, ASCEND_API_BUFFER);
     } else {
-        OP_LOGE(
-            tilingContext->GetNodeName(),
+        OP_LOGE(tilingContext,
             "Input x dtype not supported, only support [DT_FLOAT, DT_FLOAT16, DT_BF16], got %s",
             ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str());
         return ge::GRAPH_FAILED;
     }
     OP_CHECK_IF(
-        baseTilingResult == ge::GRAPH_FAILED, OPS_REPORT_VECTOR_INNER_ERR(tilingContext, "ElewiseBaseTiling failed"),
+        baseTilingResult == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "ElewiseBaseTiling failed"),
         return ge::GRAPH_FAILED);
 
     return SetTilingData();

@@ -18,6 +18,7 @@
 #include "runtime2_util.h"
 #include "is_inf_tiling_arch35.h"
 #include "is_inf_tiling_def.h"
+#include "log/log.h"
 
 namespace optiling {
 constexpr uint32_t DATA_BLOCK = 32;
@@ -103,9 +104,11 @@ ge::graphStatus IsInfTiling::RunBigKernelTiling()
     if (currentWorkspace != nullptr) {
         currentWorkspace[0] = WORK_SPACE_SIZE;
     }
+    auto rawTilingData = tilingContext->GetRawTilingData();
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, rawTilingData);
     tilingData.SaveToBuffer(
-        tilingContext->GetRawTilingData()->GetData(), tilingContext->GetRawTilingData()->GetCapacity());
-    tilingContext->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
+        rawTilingData->GetData(), rawTilingData->GetCapacity());
+    rawTilingData->SetDataSize(tilingData.GetDataSize());
 
     return ge::GRAPH_SUCCESS;
 }
@@ -196,20 +199,20 @@ static ge::graphStatus TilingIsInfTiling(gert::TilingContext* context)
         OP_LOGD("IsInfTiling", "Enter new IsInfTiling");
 
         fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-        OPS_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
+        OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
 
         uint32_t coreNum = ascendcPlatform.GetCoreNumAiv();
         OP_TILING_CHECK(
             (static_cast<int32_t>(coreNum) <= 0),
-            VECTOR_INNER_ERR_REPORT_TILIING(context->GetNodeName(), "Failed to get core num."),
+            OP_LOGE(context, "Failed to get core num."),
             return ge::GRAPH_FAILED);
 
         uint64_t ubSize = 0;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
         OP_TILING_CHECK(
             (static_cast<int64_t>(ubSize) <= 0),
-            VECTOR_INNER_ERR_REPORT_TILIING(context->GetNodeName(), "Failed to get ub size."), return ge::GRAPH_FAILED);
+            OP_LOGE(context, "Failed to get ub size."), return ge::GRAPH_FAILED);
 
         IsInfRegbaseTiling IsInfRegbaseTiling(context);
         return IsInfRegbaseTiling.RunTiling();

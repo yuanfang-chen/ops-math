@@ -12,7 +12,6 @@
  * \file is_inf.cpp
  * \brief
  */
-#include <cstdint>
 #include "register/op_def_registry.h"
 
 namespace ops {
