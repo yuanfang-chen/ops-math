@@ -132,3 +132,79 @@ set(OP_PROTO_INCLUDE
   ${OPS_DIR}/built-in/op_proto/inc
   ${OPS_DIR}/built-in/op_proto/runtime
 )
+
+set(AICPU_INCLUDE
+  ${OPBASE_INC_DIRS}
+  ${OPS_INCLUDE}
+  ${C_SEC_INCLUDE}
+  ${RUNTIME_INCLUDE}
+  ${MSPROF_INCLUDE}
+  ${NNOPBASE_INCLUDE}
+  ${JSON_INCLUDE}
+  ${METADEF_DIR}
+  ${METADEF_DIR}/inc
+  ${METADEF_DIR}/inc/external
+  ${METADEF_DIR}/external
+  ${ACL_EXTERNAL_INCLUDE}
+  ${HCCL_EXTERNAL_INCLUDE}
+  ${ACL_EXTERNAL_INC_INCLUDE}
+  # todo ops-base replaced later
+  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/impl
+  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/impl/utils
+  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/impl/kernels/host/runtime/utils
+  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/impl/kernels/normalized/random
+  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/context/inc
+  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/context/common/*.h
+  ${TOP_DIR}/inc/aicpu/cpu_kernels
+  ${TOP_DIR}/inc/aicpu/aicpu_schedule/aicpu_sharder
+  ${TOP_DIR}/inc/external/aicpu
+  ${TOP_DIR}/open_source/eigen
+  ${TOP_DIR}/inc
+  ${TOP_DIR}/inc/driver
+  ${TOP_DIR}/libc_sec/include
+  ${TOP_DIR}/abl/libc_sec/include
+  ${TOP_DIR}/ace/comop/inc
+  ${METADEF_INCLUDE}
+  ${METADEF_INCLUDE}/inc
+  ${METADEF_INCLUDE}/exe_graph
+  ${METADEF_INCLUDE}/external
+  ${METADEF_DIR}/inc/external/exe_graph
+  ${METADEF_DIR}/inc/external/graph
+  ${GRAPHENGINE_INCLUDE}
+  ${GRAPHENGINE_INCLUDE}/external
+  ${CMAKE_CURRENT_SOURCE_DIR}/kernels/device/hashmap
+)
+
+set(AICPU_DEFINITIONS
+  -O2
+  -std=c++14
+  -fstack-protector-all
+  -fvisibility-inlines-hidden
+  -fvisibility=hidden
+  -frename-registers
+  -fpeel-loops
+  -DEIGEN_NO_DEBUG
+  -DEIGEN_MPL2_ONLY
+  -DNDEBUG
+  -DEIGEN_HAS_CXX11_MATH
+  -DEIGEN_OS_GNULINUX
+  -DEigen=ascend_Eigen
+  -fno-common
+  -fPIC
+)
+
+set(AICPU_LINK
+  -Wl,--whole-archive
+  # todo ops-base
+  cpu_kernels_context_static
+  -Wl,--no-whole-archive
+  ascend_protobuf_static
+  -Wl,--no-as-needed
+  $<IF:$<STREQUAL:${x86_aarch64_host},x86_or_aarch64_on_host>,alog,slog>
+  c_sec
+  -ldl
+  $<$<STREQUAL:${PRODUCT_SIDE},host>:ascend_hal_stub>
+  $<$<STREQUAL:${PRODUCT_SIDE},device>:ascend_hal>
+  -Wl,--as-needed
+  $<$<STREQUAL:${PRODUCT_SIDE},device>:malblas_static>
+)

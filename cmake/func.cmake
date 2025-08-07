@@ -124,6 +124,43 @@ function(add_opapi_modules)
 endfunction()
 
 # useage: add_modules_sources(OPTYPE ACLNNTYPE)
+# 添加aicpu kernel object
+function(add_aicpu_kernel_modules)
+  message(STATUS "add_aicpu_kernel_modules")
+  if (NOT TARGET ${OPHOST_NAME}_aicpu_obj)
+    add_library(${OPHOST_NAME}_aicpu_obj OBJECT)
+    set(BUILD_UT OFF CACHE BOOL "No UT Compilation" FORCE)
+    if(UT_TEST_ALL OR PROTO_UT OR PASS_UT OR PLUGIN_UT OR ONNX_PLUGIN_UT)
+      set(BUILD_UT ON CACHE BOOL "Build Aicpu kernel UT Compilation" FORCE)
+    endif()
+    target_include_directories(${OPHOST_NAME}_aicpu_obj
+      PRIVATE ${AICPU_INCLUDE}
+    )
+    target_compile_definitions(${OPHOST_NAME}_aicpu_obj
+      PRIVATE
+      _FORTIFY_SOURCE=2
+      google=ascend_private
+      $<$<BOOL:${BUILD_UT}>:ASCEND_AICPU_UT>
+    )
+    target_compile_options(${OPHOST_NAME}_aicpu_obj
+      PRIVATE
+      $<$<NOT:$<BOOL:${BUILD_UT}>>:-DDISABLE_COMPILE_V1>
+      -Dgoogle=ascend_private
+      -fvisibility=hidden
+      ${AICPU_DEFINITIONS}
+    )
+    target_link_libraries(${OPHOST_NAME}_aicpu_obj
+      PRIVATE
+      $<BUILD_INTERFACE:$<IF:$<BOOL:${BUILD_UT}>, intf_llt_pub_asan_cxx17, intf_pub_cxx17>>
+      $<$<BOOL:${BUILD_OPEN_PROJECT}>:$<BUILD_INTERFACE:alog_headers>>
+      $<$<NOT:$<BOOL:${BUILD_OPEN_PROJECT}>>:$<BUILD_INTERFACE:slog_headers>>
+      # fixme
+      # ${AICPU_LINK}
+    )
+  endif()
+endfunction()
+
+# useage: add_modules_sources(DIR OPTYPE ACLNNTYPE)
 # ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude
 # OPTYPE 和 ACLNNTYPE 需一一对应
 macro(add_modules_sources)
@@ -159,6 +196,13 @@ macro(add_modules_sources)
     target_sources(${OPHOST_NAME}_tiling_obj PRIVATE ${OPTILING_SRCS})
   endif()
 
+  file(GLOB AICPU_SRCS ${MODULE_DIR}/*_aicpu*.cpp)
+  message(STATUS "add moduels sources ${AICPU_SRCS}")
+  if (AICPU_SRCS)
+    add_aicpu_kernel_modules()
+    target_sources(${OPHOST_NAME}_aicpu_obj PRIVATE ${AICPU_SRCS})
+  endif()
+
   if (MODULE_OPTYPE)
     list(LENGTH MODULE_OPTYPE OpTypeLen)
     list(LENGTH MODULE_ACLNNTYPE AclnnTypeLen)
@@ -174,6 +218,8 @@ macro(add_modules_sources)
         if (OPDEF_SRCS)
           target_sources(${OPHOST_NAME}_opdef_${AclnnType}_obj INTERFACE ${OPDEF_SRCS})
         endif()
+      elseif(${AclnnType} STREQUAL "no_need_alcnn")
+        message(STATUS "aicpu or host aicpu no need aclnn.")
       else()
         message(FATAL_ERROR "ACLNN TYPE UNSPPORTED, ONLY SUPPORT aclnn/aclnn_inner/aclnn_exclude")
       endif()
