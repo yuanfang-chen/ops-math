@@ -3,9 +3,9 @@
  * This File is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
  * Please refer to the Licence for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See
+ * LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -14,12 +14,8 @@
  */
 #ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_DIAG_V2_H_
 #define AIR_CXX_RUNTIME_V2_OP_IMPL_DIAG_V2_H_
-#include <cstdint>
-#include <vector>
-#include "register/op_compile_info_base.h"
 #include "register/tilingdata_base.h"
-#include "tiling/tiling_api.h"
-#include "runtime2_util.h"
+#include "register/op_impl_registry.h"
 
 namespace optiling {
 
@@ -76,20 +72,5 @@ struct DiagV2CompileInfo {
 };
 
 ge::graphStatus TilingDiagFlat(gert::TilingContext* context);
-
-inline static int64_t CeilDiv(int64_t value, int64_t factor)
-{
-    int64_t valueNum = 0;
-    if (factor == 0) {
-        return value;
-    }
-    if (value % factor == 0) {
-        valueNum = value / factor;
-    } else {
-        valueNum = value / factor + 1;
-    }
-    return valueNum;
-}
-
 } // namespace optiling
 #endif // AIR_CXX_RUNTIME_V2_OP_IMPL_DIAG_V2_H_

@@ -15,16 +15,16 @@
 #ifndef CANN_CUSTOM_OPS_IS_INF_DAG_H
 #define CANN_CUSTOM_OPS_IS_INF_DAG_H
 
-#include "op_kernel/atvoss/atp/dag.h"
-#include "op_kernel/atvoss/atp/vec.h"
-#include "op_kernel/atvoss/atp/placeholder.h"
+#include "atvoss/util/dag.h"
+#include "atvoss/util/vec.h"
+#include "atvoss/util/placeholder.h"
 
 #ifndef INFINITY
 #define INFINITY (__builtin_inff())
 #endif
 
 namespace IsInfOp {
-using namespace AscendC;
+using namespace Ops::Base;
 
 constexpr int32_t CAST_MODE = 0;
 constexpr int32_t CMP_MODE = 2;

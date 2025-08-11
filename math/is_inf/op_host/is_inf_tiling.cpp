@@ -3,24 +3,25 @@
  * This File is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
  * Please refer to the Licence for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See
+ * LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
  * \file is_inf_tiling.cpp
  * \brief
  */
-#include "register/op_def_registry.h"
-#include "tiling/tiling_api.h"
-#include "tiling/platform/platform_ascendc.h"
-#include "runtime2_util.h"
+#include "register/op_impl_registry.h"
+#include "platform/platform_ascendc.h"
 #include "is_inf_tiling_arch35.h"
 #include "is_inf_tiling_def.h"
 #include "log/log.h"
+#include "tiling_base/tiling_util.h"
 
 namespace optiling {
+using namespace Ops::Math::OpTiling;
+
 constexpr uint32_t DATA_BLOCK = 32;
 constexpr uint64_t TILING_KEY_HALF = 1;
 constexpr uint64_t TILING_KEY_FLOAT = 2;
@@ -106,8 +107,7 @@ ge::graphStatus IsInfTiling::RunBigKernelTiling()
     }
     auto rawTilingData = tilingContext->GetRawTilingData();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, rawTilingData);
-    tilingData.SaveToBuffer(
-        rawTilingData->GetData(), rawTilingData->GetCapacity());
+    tilingData.SaveToBuffer(rawTilingData->GetData(), rawTilingData->GetCapacity());
     rawTilingData->SetDataSize(tilingData.GetDataSize());
 
     return ge::GRAPH_SUCCESS;
@@ -188,7 +188,7 @@ void IsInfTiling::FillTilingData()
     tilingData.set_lastCoreDataCount(lastCoreDataCount);
 }
 
-static ge::graphStatus TilingPrepare4IsInfTiling(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepare4IsInfTiling([[maybe_unused]] gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
 }
@@ -203,16 +203,13 @@ static ge::graphStatus TilingIsInfTiling(gert::TilingContext* context)
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
 
         uint32_t coreNum = ascendcPlatform.GetCoreNumAiv();
-        OP_TILING_CHECK(
-            (static_cast<int32_t>(coreNum) <= 0),
-            OP_LOGE(context, "Failed to get core num."),
-            return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            (static_cast<int32_t>(coreNum) <= 0), OP_LOGE(context, "Failed to get core num."), return ge::GRAPH_FAILED);
 
         uint64_t ubSize = 0;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-        OP_TILING_CHECK(
-            (static_cast<int64_t>(ubSize) <= 0),
-            OP_LOGE(context, "Failed to get ub size."), return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            (static_cast<int64_t>(ubSize) <= 0), OP_LOGE(context, "Failed to get ub size."), return ge::GRAPH_FAILED);
 
         IsInfRegbaseTiling IsInfRegbaseTiling(context);
         return IsInfRegbaseTiling.RunTiling();

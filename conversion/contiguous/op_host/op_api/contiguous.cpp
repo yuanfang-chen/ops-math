@@ -179,8 +179,8 @@ inline bool BuildSliceParams(
     return ValidateSliceParam(srcShape, param.offset, param.size);
 }
 
-inline bool ValidateStridedSliceParam(
-    const ShapeVector& shape, const op::Strides& strides, const op::Shape& targetShape, const ContiguousParam& param)
+static inline bool ValidateStridedSliceParam(
+    const ShapeVector& shape, const op::Shape& targetShape, const ContiguousParam& param)
 {
     for (size_t i = 0; i < shape.size(); i++) {
         if (shape[i] < param.begin[i] || (targetShape[i] - 1) * param.strides[i] + param.begin[i] >= shape[i] ||
@@ -227,7 +227,7 @@ inline bool BuildStridedSliceParams(
     }
     op::ToShape(srcShape, param.stridedsliceSrcShape);
     param.viewOffset = 0;
-    return ValidateStridedSliceParam(srcShape, srcStride, simpleShape, param);
+    return ValidateStridedSliceParam(srcShape, simpleShape, param);
 }
 
 /**
@@ -513,6 +513,7 @@ const aclTensor* ViewCopyToView(const aclTensor* x, const aclTensor* y, aclOpExe
  */
 bool CanOptimizeView(const op::Shape& viewShape, const op::Strides& strides, int64_t offset, ContiguousParam& param)
 {
+    (void)offset;
     param.mayBroadcast = false;
     param.mayTranspose = false;
     param.maySlice = false;

@@ -15,28 +15,31 @@
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "v35/is_inf_dag.h"
-#include "op_kernel/atvoss/elemwise/elementwise_sch.h"
-#include "op_kernel/atvoss/atp/dfx.h"
 #include "../inc/platform.h"
+#include "atvoss/elewise/elewise_sch.h"
 
+using namespace Ops::Base;
 using namespace AscendC;
 
 KERNEL_API void is_inf(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     TPipe pipe;
     if (TILING_KEY_IS(101UL)) {
-        GET_TILING_DATA_WITH_STRUCT(IsInfRegbaseTilingData, tilingData, tiling);
-        ElementwiseSch<0UL, IsInfOp::IsInfDAG<half>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+        REGISTER_TILING_DEFAULT(EleBaseTilingDataV2);
+        GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
+        ElementwiseSch<0UL, IsInfOp::IsInfDAG<half>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
         sch.Process();
     } else if (TILING_KEY_IS(102UL)) {
-        GET_TILING_DATA_WITH_STRUCT(IsInfRegbaseTilingData, tilingData, tiling);
-        ElementwiseSch<0UL, IsInfOp::IsInfDAG<bfloat16_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+        REGISTER_TILING_DEFAULT(EleBaseTilingDataV2);
+        GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
+        ElementwiseSch<0UL, IsInfOp::IsInfDAG<bfloat16_t>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
         sch.Process();
     } else if (TILING_KEY_IS(103UL)) {
-        GET_TILING_DATA_WITH_STRUCT(IsInfRegbaseTilingData, tilingData, tiling);
-        ElementwiseSch<0UL, IsInfOp::IsInfDAG<float>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+        REGISTER_TILING_DEFAULT(EleBaseTilingDataV2);
+        GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
+        ElementwiseSch<0UL, IsInfOp::IsInfDAG<float>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
         sch.Process();
     }

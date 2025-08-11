@@ -3,9 +3,9 @@
  * This File is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
  * Please refer to the Licence for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See
+ * LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -67,24 +67,18 @@ private:
 ge::graphStatus IsFiniteTiling::RunBigKernelTiling()
 {
     auto compileInfo = reinterpret_cast<const IsFiniteCompileInfo*>(tilingContext->GetCompileInfo());
-    OP_CHECK_IF(
-        compileInfo == nullptr, OP_LOGE(tilingContext, "compileInfo == nullptr"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(compileInfo == nullptr, OP_LOGE(tilingContext, "compileInfo == nullptr"), return ge::GRAPH_FAILED);
     uint64_t ubSizePlatForm = compileInfo->ubSize;
     uint64_t coreNumPlatForm = compileInfo->totalCoreNum;
 
     // Get dtype information, and the total number of data.
     auto tempInputDesc = tilingContext->GetInputDesc(0);
-    OP_CHECK_IF(
-        tempInputDesc == nullptr, OP_LOGE(tilingContext, "InputDesc == nullptr"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(tempInputDesc == nullptr, OP_LOGE(tilingContext, "InputDesc == nullptr"), return ge::GRAPH_FAILED);
     dataType = tempInputDesc->GetDataType();
     uint8_t dataTypeSize = GetDataTypeSize();
     dataBlockSize = DATA_BLOCK * dataTypeSize;
     const gert::StorageShape* shape = tilingContext->GetInputShape(0);
-    OP_CHECK_IF(
-        shape == nullptr, OP_LOGE(tilingContext, "InputShape == nullptr"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(shape == nullptr, OP_LOGE(tilingContext, "InputShape == nullptr"), return ge::GRAPH_FAILED);
     for (uint16_t i = 0; i < shape->GetStorageShape().GetDimNum(); i++) {
         totalDataCount *= shape->GetStorageShape().GetDim(i);
     }
@@ -103,8 +97,7 @@ ge::graphStatus IsFiniteTiling::RunBigKernelTiling()
     }
     auto rawTilingData = tilingContext->GetRawTilingData();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, rawTilingData);
-    tilingData.SaveToBuffer(
-        rawTilingData->GetData(), rawTilingData->GetCapacity());
+    tilingData.SaveToBuffer(rawTilingData->GetData(), rawTilingData->GetCapacity());
     rawTilingData->SetDataSize(tilingData.GetDataSize());
 
     return ge::GRAPH_SUCCESS;
@@ -190,8 +183,8 @@ static ge::graphStatus TilingPrepare4IsFiniteTiling(gert::TilingParseContext* co
     OP_CHECK_IF(
         (compileInfo->totalCoreNum <= 0 || compileInfo->ubSize <= 0),
         OP_LOGE(
-            context, "IsFinite GetHardwareInfo Failed, vectorCoreNum:%d, ubSize:%ld.",
-            compileInfo->totalCoreNum, compileInfo->ubSize),
+            context, "IsFinite GetHardwareInfo Failed, vectorCoreNum:%d, ubSize:%ld.", compileInfo->totalCoreNum,
+            compileInfo->ubSize),
         return ge::GRAPH_FAILED);
     OP_LOGD(context, "Get totalCoreNum:%d, ubSize:%ld", compileInfo->totalCoreNum, compileInfo->ubSize);
     return ge::GRAPH_SUCCESS;
@@ -199,7 +192,7 @@ static ge::graphStatus TilingPrepare4IsFiniteTiling(gert::TilingParseContext* co
 
 static ge::graphStatus TilingIsFiniteTiling(gert::TilingContext* context)
 {
-    OP_CHECK(context == nullptr, OP_LOGE("IsFiniteTiling", "Tiling context is nullptr"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(context == nullptr, OP_LOGE("IsFiniteTiling", "Tiling context is nullptr"), return ge::GRAPH_FAILED);
     OP_LOGD(context, "Entering TilingIsFiniteTiling");
     auto compileInfo = reinterpret_cast<const IsFiniteCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);

@@ -15,16 +15,16 @@
 #ifndef CANN_CUSTOM_OPS_IS_FINITE_DAG_H
 #define CANN_CUSTOM_OPS_IS_FINITE_DAG_H
 
-#include "op_kernel/atvoss/atp/dag.h"
-#include "op_kernel/atvoss/atp/vec.h"
-#include "op_kernel/atvoss/atp/placeholder.h"
+#include "atvoss/util/dag.h"
+#include "atvoss/util/vec.h"
+#include "atvoss/util/placeholder.h"
 
 #ifndef INFINITY
 #define INFINITY (__builtin_inff())
 #endif
 
 namespace IsFiniteOp {
-using namespace AscendC;
+using namespace Ops::Base;
 constexpr uint64_t TILING_KEY_FP16 = 101UL;
 constexpr uint64_t TILING_KEY_BF16 = 102UL;
 constexpr uint64_t TILING_KEY_FP32 = 103UL;

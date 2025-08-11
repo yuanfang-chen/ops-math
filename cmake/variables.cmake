@@ -27,24 +27,24 @@ set(vendor_name                   "customize"                     CACHE   STRING
 
 # 获取基础 CANN 路径
 if (CUSTOM_ASCEND_CANN_PACKAGE_PATH)
-    set(ASCEND_CANN_PACKAGE_PATH  ${CUSTOM_ASCEND_CANN_PACKAGE_PATH})
+  set(ASCEND_CANN_PACKAGE_PATH  ${CUSTOM_ASCEND_CANN_PACKAGE_PATH})
 elseif (DEFINED ENV{ASCEND_HOME_PATH})
-    set(ASCEND_CANN_PACKAGE_PATH  $ENV{ASCEND_HOME_PATH})
+  set(ASCEND_CANN_PACKAGE_PATH  $ENV{ASCEND_HOME_PATH})
 elseif (DEFINED ENV{ASCEND_OPP_PATH})
-    get_filename_component(ASCEND_CANN_PACKAGE_PATH "$ENV{ASCEND_OPP_PATH}/.." ABSOLUTE)
+  get_filename_component(ASCEND_CANN_PACKAGE_PATH "$ENV{ASCEND_OPP_PATH}/.." ABSOLUTE)
 else()
-    set(ASCEND_CANN_PACKAGE_PATH  "/usr/local/Ascend/latest")
+  set(ASCEND_CANN_PACKAGE_PATH  "/usr/local/Ascend/latest")
 endif ()
 message(STATUS "ASCEND_CANN_PACKAGE_PATH=${ASCEND_CANN_PACKAGE_PATH}")
 
 # python
 if (NOT DEFINED ASCEND_PYTHON_EXECUTABLE)
-    set(ASCEND_PYTHON_EXECUTABLE python3 CACHE STRING "")
+  set(ASCEND_PYTHON_EXECUTABLE python3 CACHE STRING "")
 endif()
 
 # soc
 if (NOT DEFINED ASCEND_COMPUTE_UNIT)
-    message(FATAL_ERROR "ASCEND_COMPUTE_UNIT not set in CMakePreset.json !")
+  message(FATAL_ERROR "ASCEND_COMPUTE_UNIT not set in CMakePreset.json !")
 endif()
 
 # src path
@@ -81,12 +81,18 @@ execute_process(
     COMMAND rm -rf ${ASCEND_AUTOGEN_PATH}/${CUSTOM_OPC_OPTIONS}
     COMMAND touch ${ASCEND_AUTOGEN_PATH}/${CUSTOM_COMPILE_OPTIONS}
     COMMAND touch ${ASCEND_AUTOGEN_PATH}/${CUSTOM_OPC_OPTIONS}
-    )
+)
+
+if(DEFINED ENV{ASCEND_CUSTOM_PATH})
+  set(OPENSDK_DIR ${ASCEND_DIR}/opensdk/opensdk)
+endif()
 
 if(BUILD_OPEN_PROJECT)
   set(MSPROF_INCLUDE  ${OPENSDK_DIR}/include/msprof)
+  set(ACE_INCLUDE ${OPENSDK_DIR}/include)
 else()
   set(MSPROF_INCLUDE  ${TOP_DIR}/abl/msprof/inc/)
+  set(ACE_INCLUDE ${TOP_DIR}/ace/comop/inc/)
 endif()
 
 set(OPAPI_INCLUDE
@@ -94,15 +100,12 @@ set(OPAPI_INCLUDE
   ${JSON_INCLUDE}
   ${METADEF_INCLUDE_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
-  ${MSPROF_INCLUDE}
   ${OPS_MATH_DIR}/
+  ${OPS_MATH_DIR}/common/include
   ${OPS_MATH_DIR}/common/include/external
-  ${OPS_INCLUDE}
-  ${TOP_DIR}/ace/comop/inc/
+  ${MSPROF_INCLUDE}
+  ${ACE_INCLUDE}
   ${TOP_DIR}/output/${PRODUCT}/aclnnop_resource
-  ${OPS_DIR}/built-in/op_api/inc
-  ${OPS_DIR}/built-in/op_api/src
-  ${OPS_DIR}/built-in/op_api/inc/level2
 )
 
 set(OP_TILING_INCLUDE
@@ -111,14 +114,8 @@ set(OP_TILING_INCLUDE
   ${OPBASE_INC_DIRS}
   ${METADEF_INCLUDE_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
+  ${OPS_MATH_DIR}
   ${OPS_MATH_DIR}/common/include/
-  ${OPS_INCLUDE}
-  ${OPS_DIR}
-  ${OPS_DIR}/common
-  ${OPS_DIR}/utils/inc
-  ${OPS_DIR}/built-in
-  ${OPS_DIR}/built-in/op_tiling
-  ${OPS_DIR}/built-in/op_tiling/runtime
 )
 
 set(OP_PROTO_INCLUDE
@@ -126,11 +123,6 @@ set(OP_PROTO_INCLUDE
   ${OPBASE_INC_DIRS}
   ${METADEF_INCLUDE_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
-  ${OPS_INCLUDE}
-  ${OPS_DIR}
-  ${OPS_DIR}/built-in/op_proto/util
-  ${OPS_DIR}/built-in/op_proto/inc
-  ${OPS_DIR}/built-in/op_proto/runtime
 )
 
 set(AICPU_INCLUDE

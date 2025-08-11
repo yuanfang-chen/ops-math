@@ -3,9 +3,9 @@
  * This File is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
  * Please refer to the Licence for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See
+ * LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -14,7 +14,7 @@
  */
 #ifndef ADD_LORA_TILING_H
 #define ADD_LORA_TILING_H
-#include "tiling/tiling_base.h"
+#include "tiling_base/tiling_base.h"
 #include "register/tilingdata_base.h"
 
 namespace optiling {
@@ -52,7 +52,7 @@ END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(AddLora, AddLoraTilingData)
 
-class AddLoraTiling : public TilingBaseClass
+class AddLoraTiling : public Ops::Math::OpTiling::TilingBaseClass
 {
 public:
     explicit AddLoraTiling(gert::TilingContext* context) : TilingBaseClass(context)

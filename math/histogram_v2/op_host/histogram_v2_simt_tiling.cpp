@@ -3,9 +3,9 @@
  * This File is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
  * Please refer to the Licence for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See
+ * LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -13,6 +13,9 @@
  * \brief
  */
 #include "histogram_v2_tiling.h"
+#include "tiling_base/tiling_templates_registry.h"
+#include "log/log.h"
+#include "util/math_util.h"
 
 namespace optiling {
 static const std::unordered_map<ge::DataType, uint32_t> INPUT_DATA_TYPE_TO_INT{
@@ -62,7 +65,6 @@ private:
     ge::graphStatus TilingDataForCore();
     void TilingDataPrint() const;
     inline void SetTilingKeyMode(int64_t inputDtypeVal) const;
-    inline int64_t CeilDiv(const int64_t a, const int64_t b) const;
 
     HistogramV2SimtTilingData tilingData;
     int64_t inputDtypeVal_ = 0;
@@ -102,73 +104,66 @@ ge::graphStatus HistogramV2SimtTiling::PostTiling()
 ge::graphStatus HistogramV2SimtTiling::GetShapeAttrsInfo()
 {
     auto inputShape = context_->GetInputShape(INPUT_IDX_X);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, inputShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inputShape);
     totalLength_ = inputShape->GetStorageShape().GetShapeSize();
 
     auto compileInfo = reinterpret_cast<const HistogramV2CompileInfo*>(context_->GetCompileInfo());
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, compileInfo);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, compileInfo);
     coreNum_ = compileInfo->totalCoreNum;
-    OP_TILING_CHECK(
-        coreNum_ <= 0,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "coreNum must be > 0, but got %ld.", coreNum_),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        coreNum_ <= 0, OP_LOGE(context_, "coreNum must be > 0, but got %ld.", coreNum_), return ge::GRAPH_FAILED);
 
     auto attrs = context_->GetAttrs();
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, attrs);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
     const int64_t* binsPtr = attrs->GetAttrPointer<int64_t>(BINS_IDX);
     bins_ = (binsPtr == nullptr) ? DEFAULT_BINS : *binsPtr;
-    OP_TILING_CHECK(
-        bins_ <= 0,
-        VECTOR_INNER_ERR_REPORT_TILIING(
-            context_->GetNodeName(), "bins must be > 0, but got %ld for dimension 0.", bins_),
+    OP_CHECK_IF(
+        bins_ <= 0, OP_LOGE(context_, "bins must be > 0, but got %ld for dimension 0.", bins_),
         return ge::GRAPH_FAILED);
 
     auto outputShape = context_->GetOutputShape(OUTPUT_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, outputShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outputShape);
     auto outputDataLength = outputShape->GetStorageShape().GetShapeSize();
-    OP_TILING_CHECK(
-        outputDataLength != bins_,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "The size of out tensor should be same as bins."),
+    OP_CHECK_IF(
+        outputDataLength != bins_, OP_LOGE(context_, "The size of out tensor should be same as bins."),
         return ge::GRAPH_FAILED);
 
     auto inputDesc = context_->GetInputDesc(INPUT_IDX_X);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, inputDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inputDesc);
     auto dType = inputDesc->GetDataType();
 
     for (int64_t i = 1; i < INPUT_NUM; i++) {
         auto inputMinMaxDesc = context_->GetInputDesc(i);
-        OPS_CHECK_NULL_WITH_CONTEXT(context_, inputMinMaxDesc);
+        OP_CHECK_NULL_WITH_CONTEXT(context_, inputMinMaxDesc);
         auto minMaxDtype = inputMinMaxDesc->GetDataType();
         if (minMaxDtype != dType) {
             OP_LOGE(
-                context_->GetNodeName(), "dtype of input %ld is %s, which should be same as input 0.", i,
-                to_string(minMaxDtype).c_str());
+                context_, "dtype of input %ld is %s, which should be same as input 0.", i,
+                Ops::Base::ToString(minMaxDtype).c_str());
             return ge::GRAPH_FAILED;
         }
         auto minMaxShape = context_->GetInputShape(i);
-        OPS_CHECK_NULL_WITH_CONTEXT(context_, minMaxShape);
+        OP_CHECK_NULL_WITH_CONTEXT(context_, minMaxShape);
         auto minMaxLength = minMaxShape->GetStorageShape().GetShapeSize();
         if (minMaxLength != 1) {
-            OP_LOGE(context_->GetNodeName(), "element num of input %ld is %ld, which should be 1.", i, minMaxLength);
+            OP_LOGE(context_, "element num of input %ld is %ld, which should be 1.", i, minMaxLength);
             return ge::GRAPH_FAILED;
         }
     }
 
     auto iter = INPUT_DATA_TYPE_TO_INT.find(dType);
-    OP_TILING_CHECK(
+    OP_CHECK_IF(
         (iter == INPUT_DATA_TYPE_TO_INT.end()),
-        VECTOR_INNER_ERR_REPORT_TILIING(
-            context_->GetNodeName(), "input dtype = %s not supported, please check.", to_string(dType).c_str()),
+        OP_LOGE(context_, "input dtype = %s not supported, please check.", Ops::Base::ToString(dType).c_str()),
         return ge::GRAPH_FAILED);
     inputDtypeVal_ = iter->second;
 
     auto outputDesc = context_->GetOutputDesc(OUTPUT_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, outputDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outputDesc);
     auto outputDType = outputDesc->GetDataType();
-    OP_TILING_CHECK(
+    OP_CHECK_IF(
         outputDType != ge::DataType::DT_INT32,
-        VECTOR_INNER_ERR_REPORT_TILIING(
-            context_->GetNodeName(), "output dtype = %s not supported, please check.", to_string(outputDType).c_str()),
+        OP_LOGE(context_, "output dtype = %s not supported, please check.", Ops::Base::ToString(outputDType).c_str()),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -180,16 +175,16 @@ uint64_t HistogramV2SimtTiling::GetTilingKey() const
 
 ge::graphStatus HistogramV2SimtTiling::Init()
 {
-    OP_LOGD(context_->GetNodeName(), "Tiling initing.");
+    OP_LOGD(context_, "Tiling initing.");
     size_t sysWorkspaceSize = 16 * 1024 * 1024;
     size_t* currentWorkSpace = context_->GetWorkspaceSizes(1);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, currentWorkSpace);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, currentWorkSpace);
     currentWorkSpace[0] = sysWorkspaceSize;
     ubNumCanUse_ = aicoreParams_.ubSize / SIZE_OF_INT32;
-    ubLoopNum_ = CeilDiv(bins_, ubNumCanUse_);
+    ubLoopNum_ = Ops::Base::CeilDiv(bins_, ubNumCanUse_);
     SetTilingKeyMode(inputDtypeVal_);
     TilingDataForCore();
-    OP_LOGD(context_->GetNodeName(), "Tiling inited.");
+    OP_LOGD(context_, "Tiling inited.");
     return ge::GRAPH_SUCCESS;
 }
 
@@ -208,28 +203,18 @@ inline void HistogramV2SimtTiling::SetTilingKeyMode(int64_t inputDtypeVal) const
 
 ge::graphStatus HistogramV2SimtTiling::TilingDataForCore()
 {
-    OP_LOGD(context_->GetNodeName(), "TilingDataForCore start.");
-    formerLength_ = CeilDiv(totalLength_, coreNum_);
-    needXCoreNum_ = CeilDiv(totalLength_, formerLength_);
+    OP_LOGD(context_, "TilingDataForCore start.");
+    formerLength_ = Ops::Base::CeilDiv(totalLength_, coreNum_);
+    needXCoreNum_ = Ops::Base::CeilDiv(totalLength_, formerLength_);
     tailLength_ = totalLength_ - (needXCoreNum_ - 1) * formerLength_;
 
-    clearYFactor_ = CeilDiv(bins_, coreNum_);
-    OP_TILING_CHECK(
-        clearYFactor_ == 0, VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "clearYFactor must not be 0."),
-        return ge::GRAPH_FAILED);
-    clearYCoreNum_ = CeilDiv(bins_, clearYFactor_);
+    clearYFactor_ = Ops::Base::CeilDiv(bins_, coreNum_);
+    OP_CHECK_IF(clearYFactor_ == 0, OP_LOGE(context_, "clearYFactor must not be 0."), return ge::GRAPH_FAILED);
+    clearYCoreNum_ = Ops::Base::CeilDiv(bins_, clearYFactor_);
     clearYTail_ = bins_ - (clearYCoreNum_ - 1) * clearYFactor_;
     needCoreNum_ = std::max(needXCoreNum_, clearYCoreNum_);
-    OP_LOGD(context_->GetNodeName(), "TilingDataForCore end.");
+    OP_LOGD(context_, "TilingDataForCore end.");
     return ge::GRAPH_SUCCESS;
-}
-
-inline int64_t HistogramV2SimtTiling::CeilDiv(const int64_t a, const int64_t b) const
-{
-    if (b == 0) {
-        return a;
-    }
-    return (a + b - 1) / b;
 }
 
 ge::graphStatus HistogramV2SimtTiling::SetKernelTiling()
@@ -256,17 +241,17 @@ ge::graphStatus HistogramV2SimtTiling::SetKernelTiling()
 
 void HistogramV2SimtTiling::TilingDataPrint() const
 {
-    OP_LOGD(context_->GetNodeName(), "needCoreNum_: %ld.", needCoreNum_);
-    OP_LOGD(context_->GetNodeName(), "totalLength_: %ld.", totalLength_);
-    OP_LOGD(context_->GetNodeName(), "bins_: %ld.", bins_);
-    OP_LOGD(context_->GetNodeName(), "ubNumCanUse_: %ld.", ubNumCanUse_);
-    OP_LOGD(context_->GetNodeName(), "ubLoopNum_: %ld.", ubLoopNum_);
-    OP_LOGD(context_->GetNodeName(), "needXCoreNum_: %ld.", needXCoreNum_);
-    OP_LOGD(context_->GetNodeName(), "formerLength_: %ld.", formerLength_);
-    OP_LOGD(context_->GetNodeName(), "tailLength_: %ld.", tailLength_);
-    OP_LOGD(context_->GetNodeName(), "clearYCoreNum_: %ld.", clearYCoreNum_);
-    OP_LOGD(context_->GetNodeName(), "clearYFactor_: %ld.", clearYFactor_);
-    OP_LOGD(context_->GetNodeName(), "clearYTail_: %ld.", clearYTail_);
+    OP_LOGD(context_, "needCoreNum_: %ld.", needCoreNum_);
+    OP_LOGD(context_, "totalLength_: %ld.", totalLength_);
+    OP_LOGD(context_, "bins_: %ld.", bins_);
+    OP_LOGD(context_, "ubNumCanUse_: %ld.", ubNumCanUse_);
+    OP_LOGD(context_, "ubLoopNum_: %ld.", ubLoopNum_);
+    OP_LOGD(context_, "needXCoreNum_: %ld.", needXCoreNum_);
+    OP_LOGD(context_, "formerLength_: %ld.", formerLength_);
+    OP_LOGD(context_, "tailLength_: %ld.", tailLength_);
+    OP_LOGD(context_, "clearYCoreNum_: %ld.", clearYCoreNum_);
+    OP_LOGD(context_, "clearYFactor_: %ld.", clearYFactor_);
+    OP_LOGD(context_, "clearYTail_: %ld.", clearYTail_);
 }
 
 REGISTER_OPS_TILING_TEMPLATE(HistogramV2, HistogramV2SimtTiling, 30000);

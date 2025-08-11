@@ -46,9 +46,6 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* src)
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* src)
 {
-    auto srcDtype = src->GetDataType();
-    auto selfDtype = self->GetDataType();
-
     OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST, return false);
     OP_CHECK_DTYPE_NOT_SUPPORT(src, DTYPE_SUPPORT_LIST, return false);
 

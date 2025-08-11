@@ -7,6 +7,4 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ============================================================================
 
-message(STATUS "right_shift op_api begin")
-add_modules_sources(DIR ${CMAKE_CURRENT_SOURCE_DIR} OPTYPE right_shift ACLNNTYPE aclnn_exclude)
-message(STATUS "right_shift op_api end")
+# add_modules_sources(OPTYPE right_shift ACLNNTYPE aclnn_exclude)

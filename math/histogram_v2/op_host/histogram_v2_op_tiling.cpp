@@ -3,40 +3,37 @@
  * This File is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
  * Please refer to the Licence for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See
+ * LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
  * \file histogram_v2_op_tiling.cpp
  * \brief
  */
-#include <iostream>
-#include "register/op_def_registry.h"
-#include "platform/platform_info.h"
-#include "runtime2_util.h"
-#include "op_log.h"
-#include "tiling/tiling_api.h"
 #include "histogram_v2_tiling.h"
+#include "log/log.h"
+#include "platform/platform_info.h"
+#include "tiling_base/tiling_templates_registry.h"
 
 namespace optiling {
-constexpr int64_t SIZE_OF_FP32 = 4;
-constexpr int64_t BYTE_BLOCK = 32;
+constexpr int64_t SIZE_OF_FP32 = 4L;
+constexpr int64_t BYTE_BLOCK = 32L;
 
-constexpr int64_t HISTOGRAM_V2_FP32 = 0;
-constexpr int64_t HISTOGRAM_V2_INT32 = 1;
-constexpr int64_t HISTOGRAM_V2_INT8 = 2;
-constexpr int64_t HISTOGRAM_V2_UINT8 = 3;
-constexpr int64_t HISTOGRAM_V2_INT16 = 4;
-constexpr int64_t HISTOGRAM_V2_INT64 = 5;
-constexpr int64_t HISTOGRAM_V2_FP16 = 6;
-constexpr int64_t HISTOGRAM_V2_NOT_SUPPORT = -1;
+constexpr int64_t HISTOGRAM_V2_FP32 = 0L;
+constexpr int64_t HISTOGRAM_V2_INT32 = 1L;
+constexpr int64_t HISTOGRAM_V2_INT8 = 2L;
+constexpr int64_t HISTOGRAM_V2_UINT8 = 3L;
+constexpr int64_t HISTOGRAM_V2_INT16 = 4L;
+constexpr int64_t HISTOGRAM_V2_INT64 = 5L;
+constexpr int64_t HISTOGRAM_V2_FP16 = 6L;
+constexpr int64_t HISTOGRAM_V2_NOT_SUPPORT = -1L;
 
-constexpr int64_t UB_SELF_LENGTH = 16320; // 64 * 255
-constexpr int64_t UB_BINS_LENGTH = 16320; // 16320 * 4 = 65280 < 65535，结果可一次性搬出
-constexpr int64_t UB_SELF_LENGTH_310P = 16000;
-constexpr int64_t UB_BINS_LENGTH_310P = 16320;
+constexpr int64_t UB_SELF_LENGTH = 16320L; // 64 * 255
+constexpr int64_t UB_BINS_LENGTH = 16320L; // 16320 * 4 = 65280 < 65535，结果可一次性搬出
+constexpr int64_t UB_SELF_LENGTH_310P = 16000L;
+constexpr int64_t UB_BINS_LENGTH_310P = 16320L;
 
 class HistogramV2Tiling
 {
@@ -113,7 +110,7 @@ inline void HistogramV2Tiling::SetTilingKeyMode(ge::DataType dType) const
 
 inline void HistogramV2Tiling::TilingDataForCore()
 {
-    OP_LOGD(tilingContext->GetNodeName(), "TilingDataForCore start.");
+    OP_LOGD(tilingContext, "TilingDataForCore start.");
     auto alignNum = BYTE_BLOCK / SIZE_OF_FP32;
     formerNum = 1;
     tailNum = coreNum - formerNum;
@@ -127,7 +124,7 @@ inline void HistogramV2Tiling::TilingDataForCore()
     if (totalLength == 0) {
         coreNum = 0;
     }
-    OP_LOGD(tilingContext->GetNodeName(), "TilingDataForCore end.");
+    OP_LOGD(tilingContext, "TilingDataForCore end.");
 }
 
 inline void HistogramV2Tiling::TilingDataInCore(ge::DataType dType)
@@ -154,14 +151,14 @@ inline void HistogramV2Tiling::TilingDataInCore(ge::DataType dType)
 
 ge::graphStatus HistogramV2Tiling::Init()
 {
-    OP_LOGD(tilingContext->GetNodeName(), "Tiling initing.");
+    OP_LOGD(tilingContext, "Tiling initing.");
 
     auto selfShape = tilingContext->GetInputShape(0)->GetStorageShape();
     totalLength = selfShape.GetShapeSize();
 
     auto compileInfo = reinterpret_cast<const HistogramV2CompileInfo*>(tilingContext->GetCompileInfo());
     coreNum = compileInfo->totalCoreNum;
-    OP_LOGD(tilingContext->GetNodeName(), "coreNum %ld.", coreNum);
+    OP_LOGD(tilingContext, "coreNum %ld.", coreNum);
     if (coreNum == 0) {
         return ge::GRAPH_FAILED;
     }
@@ -185,7 +182,7 @@ ge::graphStatus HistogramV2Tiling::Init()
     }
     size_t* currentWorkSpace = tilingContext->GetWorkspaceSizes(1);
     currentWorkSpace[0] = compileInfo->sysWorkspaceSize + userWorkspaceSize;
-    OP_LOGD(tilingContext->GetNodeName(), "Tiling inited.");
+    OP_LOGD(tilingContext, "Tiling inited.");
     return ge::GRAPH_SUCCESS;
 }
 
@@ -221,22 +218,22 @@ ge::graphStatus HistogramV2Tiling::SetKernelTiling()
 
 void HistogramV2Tiling::TilingDataPrint() const
 {
-    OP_LOGD(tilingContext->GetNodeName(), "coreNum: %ld.", coreNum);
-    OP_LOGD(tilingContext->GetNodeName(), "totalLength: %ld.", totalLength);
-    OP_LOGD(tilingContext->GetNodeName(), "bins: %ld.", bins);
-    OP_LOGD(tilingContext->GetNodeName(), "formerNum: %ld.", formerNum);
-    OP_LOGD(tilingContext->GetNodeName(), "formerLength: %ld.", formerLength);
-    OP_LOGD(tilingContext->GetNodeName(), "formerLengthAligned: %ld.", formerLengthAligned);
-    OP_LOGD(tilingContext->GetNodeName(), "tailLength: %ld.", tailLength);
-    OP_LOGD(tilingContext->GetNodeName(), "tailLengthAligned: %ld.", tailLengthAligned);
-    OP_LOGD(tilingContext->GetNodeName(), "formerTileNum: %ld.", formerTileNum);
-    OP_LOGD(tilingContext->GetNodeName(), "formerTileDataLength: %ld.", formerTileDataLength);
-    OP_LOGD(tilingContext->GetNodeName(), "formerTileLeftDataLength: %ld.", formerTileLeftDataLength);
-    OP_LOGD(tilingContext->GetNodeName(), "formerTileLeftDataLengthAligned: %ld.", formerTileLeftDataLengthAligned);
-    OP_LOGD(tilingContext->GetNodeName(), "tailTileNum: %ld.", tailTileNum);
-    OP_LOGD(tilingContext->GetNodeName(), "tailTileDataLength: %ld.", tailTileDataLength);
-    OP_LOGD(tilingContext->GetNodeName(), "tailTileLeftDataLength: %ld.", tailTileLeftDataLength);
-    OP_LOGD(tilingContext->GetNodeName(), "tailTileLeftDataLengthAligned: %ld.", tailTileLeftDataLengthAligned);
+    OP_LOGD(tilingContext, "coreNum: %ld.", coreNum);
+    OP_LOGD(tilingContext, "totalLength: %ld.", totalLength);
+    OP_LOGD(tilingContext, "bins: %ld.", bins);
+    OP_LOGD(tilingContext, "formerNum: %ld.", formerNum);
+    OP_LOGD(tilingContext, "formerLength: %ld.", formerLength);
+    OP_LOGD(tilingContext, "formerLengthAligned: %ld.", formerLengthAligned);
+    OP_LOGD(tilingContext, "tailLength: %ld.", tailLength);
+    OP_LOGD(tilingContext, "tailLengthAligned: %ld.", tailLengthAligned);
+    OP_LOGD(tilingContext, "formerTileNum: %ld.", formerTileNum);
+    OP_LOGD(tilingContext, "formerTileDataLength: %ld.", formerTileDataLength);
+    OP_LOGD(tilingContext, "formerTileLeftDataLength: %ld.", formerTileLeftDataLength);
+    OP_LOGD(tilingContext, "formerTileLeftDataLengthAligned: %ld.", formerTileLeftDataLengthAligned);
+    OP_LOGD(tilingContext, "tailTileNum: %ld.", tailTileNum);
+    OP_LOGD(tilingContext, "tailTileDataLength: %ld.", tailTileDataLength);
+    OP_LOGD(tilingContext, "tailTileLeftDataLength: %ld.", tailTileLeftDataLength);
+    OP_LOGD(tilingContext, "tailTileLeftDataLengthAligned: %ld.", tailTileLeftDataLengthAligned);
 }
 
 class HistogramV2MembaseTiling : public HistogramV2BaseClass

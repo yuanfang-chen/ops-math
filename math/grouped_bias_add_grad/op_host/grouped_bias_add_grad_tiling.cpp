@@ -3,9 +3,9 @@
  * This File is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
  * Please refer to the Licence for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See
+ * LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -35,8 +35,7 @@ ge::graphStatus GroupedBiasAddGradTiling::GetPlatformInfo()
     baseInfoOp_.vectorCoreNum = compileInfo->coreNum;
     OP_CHECK_IF(
         (baseInfoOp_.vectorCoreNum <= 0),
-        OP_LOGE(
-            nodeName_, "GroupedBiasAddGradTiling get num of vector core is less than or equal to 0."),
+        OP_LOGE(nodeName_, "GroupedBiasAddGradTiling get num of vector core is less than or equal to 0."),
         return ge::GRAPH_FAILED);
 
     baseInfoOp_.ubSize = compileInfo->ubSize;
@@ -62,8 +61,7 @@ ge::graphStatus GroupedBiasAddGradTiling::GetInputInfo()
     OP_CHECK_IF(
         (baseInfoOp_.gradYInputDtype != ge::DT_FLOAT && baseInfoOp_.gradYInputDtype != ge::DT_FLOAT16 &&
          baseInfoOp_.gradYInputDtype != ge::DT_BF16),
-        OP_LOGE(nodeName_, "the dtype of input grad_y should be one of FP32/FP16/BF16."),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(nodeName_, "the dtype of input grad_y should be one of FP32/FP16/BF16."), return ge::GRAPH_FAILED);
 
     auto gradYInputShapePtr = context_->GetInputShape(GRAD_Y_INPUT_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, gradYInputShapePtr);
@@ -96,8 +94,7 @@ ge::graphStatus GroupedBiasAddGradTiling::GetInputInfo()
         baseInfoOp_.groupIdxInputDtype = groupIdxInputDesc->GetDataType();
         OP_CHECK_IF(
             (baseInfoOp_.groupIdxInputDtype != ge::DT_INT32 && baseInfoOp_.groupIdxInputDtype != ge::DT_INT64),
-            OP_LOGE(nodeName_, "the dtype of input group_idx should be INT32 or INT64."),
-            return ge::GRAPH_FAILED);
+            OP_LOGE(nodeName_, "the dtype of input group_idx should be INT32 or INT64."), return ge::GRAPH_FAILED);
     }
 
     if (baseInfoOp_.existGroupIdx == 1 && baseInfoOp_.dimG > INPUT_MAX_GROUP) {
@@ -122,8 +119,7 @@ ge::graphStatus GroupedBiasAddGradTiling::GetAttrInfo()
     baseInfoOp_.groupIdxType = static_cast<int32_t>(*attrGroupIdxType);
     OP_CHECK_IF(
         (baseInfoOp_.groupIdxType != 0 && baseInfoOp_.groupIdxType != 1),
-        OP_LOGE(
-            nodeName_, "the value of group_idx_type should be 0 or 1, but got %d", baseInfoOp_.groupIdxType),
+        OP_LOGE(nodeName_, "the value of group_idx_type should be 0 or 1, but got %d", baseInfoOp_.groupIdxType),
         return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
@@ -137,8 +133,7 @@ ge::graphStatus GroupedBiasAddGradTiling::CheckOutput()
     auto gradBiasOutputShape = gradBiasOutputShapePtr->GetStorageShape();
     OP_CHECK_IF(
         (gradBiasOutputShape.GetDimNum() != TWO_NUM),
-        OP_LOGE(
-            nodeName_, "the dim of grad_bias should be 2, but got %zu.", gradBiasOutputShape.GetDimNum()),
+        OP_LOGE(nodeName_, "the dim of grad_bias should be 2, but got %zu.", gradBiasOutputShape.GetDimNum()),
         return ge::GRAPH_FAILED);
     auto gradBiasdim0 = gradBiasOutputShape.GetDim(0);
     auto gradBiasdim1 = gradBiasOutputShape.GetDim(1);
@@ -344,8 +339,7 @@ ge::graphStatus GroupedBiasAddGradTiling::RunGroupedBiasAddGradTiling()
 ge::graphStatus TilingForGroupedBiasAddGrad(gert::TilingContext* context)
 {
     OP_CHECK_IF(
-        context == nullptr, OP_LOGE("GroupedBiasAddGrad", "context should not be nullptr."),
-        return ge::GRAPH_FAILED);
+        context == nullptr, OP_LOGE("GroupedBiasAddGrad", "context should not be nullptr."), return ge::GRAPH_FAILED);
 
     GroupedBiasAddGradTiling tiling(context);
     return tiling.RunGroupedBiasAddGradTiling();
@@ -354,8 +348,7 @@ ge::graphStatus TilingForGroupedBiasAddGrad(gert::TilingContext* context)
 ge::graphStatus TilingPrepareForGroupedBiasAddGrad(gert::TilingParseContext* context)
 {
     OP_CHECK_IF(
-        context == nullptr, OP_LOGE("GroupedBiasAddGrad", "context should not be nullptr."),
-        return ge::GRAPH_FAILED);
+        context == nullptr, OP_LOGE("GroupedBiasAddGrad", "context should not be nullptr."), return ge::GRAPH_FAILED);
     auto nodeName = context->GetNodeName();
     OP_LOGD(nodeName, "TilingPrepareForGroupedBiasAddGrad start.");
 
@@ -365,14 +358,10 @@ ge::graphStatus TilingPrepareForGroupedBiasAddGrad(gert::TilingParseContext* con
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF(
-        (compileInfo->coreNum <= 0), OP_LOGE(nodeName, "Failed to get core number."),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((compileInfo->coreNum <= 0), OP_LOGE(nodeName, "Failed to get core number."), return ge::GRAPH_FAILED);
 
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfo->ubSize);
-    OP_CHECK_IF(
-        (compileInfo->ubSize <= 0), OP_LOGE(nodeName, "Failed to get ub size."),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF((compileInfo->ubSize <= 0), OP_LOGE(nodeName, "Failed to get ub size."), return ge::GRAPH_FAILED);
 
     OP_LOGD(nodeName, "TilingPrepareForGroupedBiasAddGrad end.");
     return ge::GRAPH_SUCCESS;

@@ -3,9 +3,9 @@
  * This File is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
  * Please refer to the Licence for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See
+ * LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -14,6 +14,7 @@
  */
 #include "diag_v2_tiling.h"
 #include "log/log.h"
+#include "platform/platform_ascendc.h"
 #include "util/math_util.h"
 
 namespace optiling {
@@ -76,9 +77,7 @@ static inline ge::graphStatus processDiagFlat(gert::TilingContext* context)
 static inline int64_t CalcLeastNumPerCore(const int32_t typeSize, const gert::TilingContext* context)
 {
     OP_CHECK_IF(
-        (typeSize <= 0),
-        OP_LOGE(context, "Tiling4DiagV2 typeSize is invalid %d, please check.", typeSize),
-        return -1);
+        (typeSize <= 0), OP_LOGE(context, "Tiling4DiagV2 typeSize is invalid %d, please check.", typeSize), return -1);
 
     int64_t leastNumPerCore = BLOCK_SIZE / typeSize;
     return (leastNumPerCore > 0) ? leastNumPerCore : 1;
@@ -92,8 +91,8 @@ static ge::graphStatus Tiling4DiagV2(gert::TilingContext* context)
     auto inputShape = inputShapePtr->GetStorageShape();
     OP_CHECK_IF(
         (inputShape.GetDimNum() != SIZE_2 && inputShape.GetDimNum() != 1),
-        OP_LOGE(context, "Tiling4DiagV2 get input shape dim(=%zu) is not 1 or 2, please check.",
-            inputShape.GetDimNum()),
+        OP_LOGE(
+            context, "Tiling4DiagV2 get input shape dim(=%zu) is not 1 or 2, please check.", inputShape.GetDimNum()),
         return ge::GRAPH_FAILED);
     if (inputShape.GetDimNum() == 1) {
         return processDiagFlat(context);
@@ -110,9 +109,9 @@ static ge::graphStatus Tiling4DiagV2(gert::TilingContext* context)
     OP_CHECK_IF(
         (diagonal >= 0 && diagonal > tilingData.get_xWidth()) ||
             (diagonal < 0 && std::abs(diagonal) > tilingData.get_xHeight()),
-        OP_LOGE(context, "Tiling4DiagV2 attr diagonal(=%ld) is wrong,\
-                                                     please check. w=%ld, h=%ld",
-            diagonal, tilingData.get_xWidth(), tilingData.get_xHeight()),
+        OP_LOGE(
+            context, "Tiling4DiagV2 attr diagonal(=%ld) is wrong, please check. w=%ld, h=%ld", diagonal,
+            tilingData.get_xWidth(), tilingData.get_xHeight()),
         return ge::GRAPH_FAILED);
     tilingData.set_gmOffset(diagonal > 0 ? diagonal : std::abs(diagonal) * tilingData.get_xWidth());
     tilingData.set_numOut(
@@ -124,34 +123,32 @@ static ge::graphStatus Tiling4DiagV2(gert::TilingContext* context)
     const int32_t typeSize = ge::GetSizeByDataType(dataType);
     int64_t leastNumPerCore = CalcLeastNumPerCore(typeSize, context);
     OP_CHECK_IF(
-        (leastNumPerCore <= 0),
-        OP_LOGE(context, "Tiling4DiagV2 leastNumPerCore is invalid, please check."),
+        (leastNumPerCore <= 0), OP_LOGE(context, "Tiling4DiagV2 leastNumPerCore is invalid, please check."),
         return ge::GRAPH_FAILED);
 
     auto compileInfo = reinterpret_cast<const DiagV2CompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     uint32_t coreNum = compileInfo->totalCoreNum;
     int64_t tmpRealCoreNum = tilingData.get_numOut() < coreNum ? tilingData.get_numOut() : coreNum;
-    int64_t tmpCorePerNum = CeilDiv(tilingData.get_numOut(), tmpRealCoreNum);
-    tilingData.set_numPerCore(CeilDiv(tmpCorePerNum, leastNumPerCore) * leastNumPerCore);
-    tilingData.set_realCoreNum(CeilDiv(tilingData.get_numOut(), tilingData.get_numPerCore()));
+    int64_t tmpCorePerNum = Ops::Base::CeilDiv(tilingData.get_numOut(), tmpRealCoreNum);
+    tilingData.set_numPerCore(Ops::Base::CeilDiv(tmpCorePerNum, leastNumPerCore) * leastNumPerCore);
+    tilingData.set_realCoreNum(Ops::Base::CeilDiv(tilingData.get_numOut(), tilingData.get_numPerCore()));
     tilingData.set_tailNum(tilingData.get_numOut() - (tilingData.get_realCoreNum() - 1) * tilingData.get_numPerCore());
     OP_CHECK_IF(
-        CalcAuxMatrixTiling(typeSize, tilingData) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "CalcAuxMatrixTiling fail."), return ge::GRAPH_FAILED);
+        CalcAuxMatrixTiling(typeSize, tilingData) != ge::GRAPH_SUCCESS, OP_LOGE(context, "CalcAuxMatrixTiling fail."),
+        return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         DiagV2SetTilingData(context, tilingData) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "DiagV2SetTilingData set tiling data fail."),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(context, "DiagV2SetTilingData set tiling data fail."), return ge::GRAPH_FAILED);
     context->SetBlockDim(tilingData.get_realCoreNum());
     context->SetTilingKey(tilingData.get_tilingKey());
 
     size_t* workspaces = context->GetWorkspaceSizes(1);
     workspaces[0] = SIZE_16 * LENGTH_1024 * LENGTH_1024;
 
-    OP_LOGD(context,
-        "tilingData is xWidth:%ld, xHeight:%ld, gmOffset:%ld,\
-                              numOut:%ld, realCoreNum:%ld, numPerCore:%ld, tailNum:%ld,\
+    OP_LOGD(
+        context,
+        "tilingData is xWidth:%ld, xHeight:%ld, gmOffset:%ld, numOut:%ld, realCoreNum:%ld, numPerCore:%ld, tailNum:%ld,\
                               tilingKey:%ld, matrixRowLength:%ld",
         tilingData.get_xWidth(), tilingData.get_xHeight(), tilingData.get_gmOffset(), tilingData.get_numOut(),
         tilingData.get_realCoreNum(), tilingData.get_numPerCore(), tilingData.get_tailNum(), tilingData.get_tilingKey(),
@@ -169,21 +166,18 @@ static ge::graphStatus TilingPrepare4DiagV2(gert::TilingParseContext* context)
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF(
-        (compileInfo->totalCoreNum <= 0),
-        OP_LOGE(context, "TilingPrepare4DiagV2 fail to get core num."),
+        (compileInfo->totalCoreNum <= 0), OP_LOGE(context, "TilingPrepare4DiagV2 fail to get core num."),
         return ge::GRAPH_FAILED);
 
     uint64_t ubSizePlatForm;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
     compileInfo->ubSizePlatForm = static_cast<int64_t>(ubSizePlatForm);
     OP_CHECK_IF(
-        (compileInfo->ubSizePlatForm <= 0),
-        OP_LOGE(context, "TilingPrepare4DiagFlat fail to get ub size."),
+        (compileInfo->ubSizePlatForm <= 0), OP_LOGE(context, "TilingPrepare4DiagFlat fail to get ub size."),
         return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
 }
 
 IMPL_OP_OPTILING(DiagV2).Tiling(Tiling4DiagV2).TilingParse<DiagV2CompileInfo>(TilingPrepare4DiagV2);
-
 } // namespace optiling

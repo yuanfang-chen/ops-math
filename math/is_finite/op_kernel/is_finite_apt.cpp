@@ -16,9 +16,9 @@
 #include "arch35/is_finite_struct.h"
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "op_kernel/atvoss/elemwise/elementwise_sch.h"
-#include "op_kernel/atvoss/atp/dfx.h"
+#include "atvoss/elewise/elewise_sch.h"
 
+using namespace Ops::Base;
 using namespace AscendC;
 using namespace IsFiniteOp;
 
@@ -27,18 +27,21 @@ __global__ __aicore__ void is_finite(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM
 {
     TPipe pipe;
     if constexpr (dType == TPL_FP16) {
-        GET_TILING_DATA_WITH_STRUCT(IsFiniteRegbaseTilingData, tilingData, tiling);
-        ElementwiseSch<schMode, IsFiniteDag<half>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+        REGISTER_TILING_DEFAULT(EleBaseTilingDataV2);
+        GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
+        ElementwiseSch<schMode, IsFiniteDag<half>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
         sch.Process();
     } else if constexpr (dType == TPL_BF16) {
-        GET_TILING_DATA_WITH_STRUCT(IsFiniteRegbaseTilingData, tilingData, tiling);
-        ElementwiseSch<schMode, IsFiniteDag<bfloat16_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+        REGISTER_TILING_DEFAULT(EleBaseTilingDataV2);
+        GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
+        ElementwiseSch<schMode, IsFiniteDag<bfloat16_t>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
         sch.Process();
     } else if constexpr (dType == TPL_FP32) {
-        GET_TILING_DATA_WITH_STRUCT(IsFiniteRegbaseTilingData, tilingData, tiling);
-        ElementwiseSch<schMode, IsFiniteDag<float>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+        REGISTER_TILING_DEFAULT(EleBaseTilingDataV2);
+        GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
+        ElementwiseSch<schMode, IsFiniteDag<float>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
         sch.Process();
     }

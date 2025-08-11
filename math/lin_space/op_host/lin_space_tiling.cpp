@@ -13,12 +13,15 @@
  * \file lin_space_tiling.cpp
  * \brief
  */
+
+#include "lin_space_tiling.h"
 #include "register/op_impl_registry.h"
 #include "log/log.h"
-#include "lin_space_tiling.h"
+#include "tiling_base/tiling_base.h"
+#include "tiling_base/tiling_templates_registry.h"
 
 namespace optiling {
-
+using namespace Ops::Math::OpTiling;
 static const size_t INPUT_IDX_START = 0;
 static const size_t INPUT_IDX_STOP = 1;
 static const size_t INPUT_IDX_NUM = 2;

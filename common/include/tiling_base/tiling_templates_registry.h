@@ -24,7 +24,7 @@
 
 namespace Ops {
 namespace Math {
-namespace Optiling {
+namespace OpTiling {
 
 template <typename T>
 std::unique_ptr<TilingBaseClass> TILING_CLASS(gert::TilingContext* context)
@@ -320,33 +320,33 @@ public:
 private:
     const std::string op_type_;
 };
+} // namespace OpTiling
+} // namespace Math
+} // namespace Ops
 
 // op_type: 算子名称， class_name: 注册的 tiling 类, soc_version：芯片版本号
 // priority: tiling 类的优先级, 越小表示优先级越高, 即会优先选择这个tiling类
 #define REGISTER_TILING_TEMPLATE_WITH_SOCVERSION(op_type, class_name, soc_versions, priority)    \
-    static Ops::Math::Optiling::RegisterNew VAR_UNUSED##op_type##class_name##priority_register = \
-        Ops::Math::Optiling::RegisterNew(#op_type).tiling<class_name>(priority, soc_versions)
+    static Ops::Math::OpTiling::RegisterNew VAR_UNUSED##op_type##class_name##priority_register = \
+        Ops::Math::OpTiling::RegisterNew(#op_type).tiling<class_name>(priority, soc_versions)
 
 // op_type: 算子名称， class_name: 注册的 tiling 类,
 // priority: tiling 类的优先级, 越小表示优先级越高, 即被选中的概率越大
 #define REGISTER_TILING_TEMPLATE(op_type, class_name, priority)                                \
-    static Ops::Math::Optiling::Register VAR_UNUSED##op_type_##class_name##priority_register = \
-        Ops::Math::Optiling::Register(op_type).tiling<class_name>(priority)
+    static Ops::Math::OpTiling::Register VAR_UNUSED##op_type_##class_name##priority_register = \
+        Ops::Math::OpTiling::Register(op_type).tiling<class_name>(priority)
 
 // op_type: 算子名称， class_name: 注册的 tiling 类,
 // soc_version: soc版本，用于区分不同的soc
 // priority: tiling 类的优先级, 越小表示优先级越高, 即会优先选择这个tiling类
 #define REGISTER_TILING_TEMPLATE_NEW(op_type, class_name, soc_version, priority)                 \
-    static Ops::Math::Optiling::RegisterNew VAR_UNUSED##op_type##class_name##priority_register = \
-        Ops::Math::Optiling::RegisterNew(#op_type).tiling<class_name>(priority, soc_version)
+    static Ops::Math::OpTiling::RegisterNew VAR_UNUSED##op_type##class_name##priority_register = \
+        Ops::Math::OpTiling::RegisterNew(#op_type).tiling<class_name>(priority, soc_version)
 
 // op_type: 算子名称， class_name: 注册的 tiling 类,
 // priority: tiling 类的优先级, 越小表示优先级越高, 即被选中的概率越大
 // 取代 REGISTER_TILING_TEMPLATE , 传入的op_type如果是字符串常量，需要去掉引号
 #define REGISTER_OPS_TILING_TEMPLATE(op_type, class_name, priority)                       \
-    static Ops::Math::Optiling::Register                                                  \
+    static Ops::Math::OpTiling::Register                                                  \
         __attribute__((unused)) tiling_##op_type##_##class_name##_##priority##_register = \
-            Ops::Math::Optiling::Register(#op_type).tiling<class_name>(priority)
-} // namespace Optiling
-} // namespace Math
-} // namespace Ops
+            Ops::Math::OpTiling::Register(#op_type).tiling<class_name>(priority)

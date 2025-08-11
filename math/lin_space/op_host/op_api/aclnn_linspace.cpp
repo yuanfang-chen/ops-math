@@ -9,11 +9,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "level2/aclnn_linspace.h"
-#include "level0/linspace.h"
+#include "aclnn_linspace.h"
+#include "linspace.h"
+#include "conversion/fill/op_host/op_api/fill.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
-#include "level0/fill.h"
 #include "aclnn/aclnn_base.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"

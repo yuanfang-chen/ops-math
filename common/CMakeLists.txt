@@ -8,7 +8,21 @@
 # ============================================================================
 
 
-# add_library(${COMMON_NAME}_objs OBJECT)
+add_library(${COMMON_NAME}_obj OBJECT)
 
-# file(GLOB CPP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/op_common/*.cc")
-# target_sources(${COMMON_NAME}_objs PRIVATE ${CPP_SOURCES})
+file(GLOB CPP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/tiling_base/*.cpp")
+
+target_sources(${COMMON_NAME}_obj PRIVATE ${CPP_SOURCES})
+
+target_include_directories(${COMMON_NAME}_obj
+  PRIVATE
+  ${C_SEC_INCLUDE}
+  ${METADEF_INCLUDE_DIRS}
+  ${OPS_MATH_DIR}/common/include
+)
+
+target_link_libraries(${COMMON_NAME}_obj
+  PRIVATE
+  $<BUILD_INTERFACE:intf_pub_cxx17>
+  tiling_api
+)

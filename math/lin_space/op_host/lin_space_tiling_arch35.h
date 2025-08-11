@@ -16,10 +16,8 @@
 #ifndef LIN_SPACE_REGBASE_TILING_H_
 #define LIN_SPACE_REGBASE_TILING_H_
 
-#include "register/tilingdata_base.h"
-#include "tiling/tiling_base.h"
-#include "tiling/tiling_templates_registry.h"
 #include "lin_space_tiling.h"
+#include "register/tilingdata_base.h"
 
 namespace optiling {
 

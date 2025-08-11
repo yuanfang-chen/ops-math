@@ -45,7 +45,7 @@ static inline bool CheckSocVersionIsSupportBf16(void)
            GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E;
 }
 
-inline static bool CheckDtypeValid(const aclTensor* self, const aclIntArray* dims, const aclTensor* out)
+inline static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {
     // 检查self的数据类型是否在支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST, return false);
@@ -142,7 +142,7 @@ inline static aclnnStatus CheckParam(const aclTensor* self, const aclIntArray* d
     CHECK_RET(CheckNotNull(self, dims, out), ACLNN_ERR_PARAM_NULLPTR);
 
     // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
-    CHECK_RET(CheckDtypeValid(self, dims, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckDtypeValid(self, out), ACLNN_ERR_PARAM_INVALID);
 
     // 3. 检查Shape是否支持
     CHECK_RET(CheckShapeValid(self, dims, out), ACLNN_ERR_PARAM_INVALID);
@@ -168,11 +168,9 @@ inline static FVector<int64_t> GetShape(const aclTensor* tensor)
     return shape;
 }
 
-static const aclTensor* ProcessEmptyTensor(
-    const aclTensor* self, const aclIntArray* dims, const aclTensor* out, aclOpExecutor* executor)
+static const aclTensor* ProcessEmptyTensor(const aclTensor* self, const aclTensor* out, aclOpExecutor* executor)
 {
     // 获取shape信息
-    op::Shape selfShape = self->GetViewShape();
     op::Shape outShape = out->GetViewShape();
     auto output = executor->AllocTensor(outShape, self->GetDataType());
     if (output->IsEmpty()) {
@@ -189,7 +187,7 @@ static const aclTensor* BuildPermuteGraph(
 {
     // 空tensor处理
     if (self->IsEmpty()) {
-        auto emptyOut = ProcessEmptyTensor(self, dims, out, executor);
+        auto emptyOut = ProcessEmptyTensor(self, out, executor);
         CHECK_RET(emptyOut != nullptr, nullptr);
         return emptyOut;
     }

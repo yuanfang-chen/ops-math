@@ -15,9 +15,10 @@
  */
 #include "lin_space_tiling_arch35.h"
 #include "log/log.h"
+#include "tiling_base/tiling_base.h"
+#include "tiling_base/tiling_templates_registry.h"
 
 namespace optiling {
-
 constexpr static int64_t CORE_MINEST_NUM = 128;
 constexpr static int64_t RESERVED_UB_SIZE = 1024;
 constexpr static int64_t DOUBLE_UB_SIZE = 2;
@@ -32,7 +33,7 @@ constexpr static int32_t INDEX_OUTPUT_OUT = 0;
 constexpr static size_t WORKSPACE_COUNT = 1;
 constexpr static const int32_t INT16_BITS_NUM = 16;
 
-class LinSpaceRegbaseTilingClass : public TilingBaseClass
+class LinSpaceRegbaseTilingClass : public Ops::Math::OpTiling::TilingBaseClass
 {
 public:
     explicit LinSpaceRegbaseTilingClass(gert::TilingContext* context) : TilingBaseClass(context)
@@ -223,8 +224,7 @@ static ge::graphStatus CheckDtypeIsValid(
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus CalcLinSpaceTilingParam(
-    const gert::TilingContext* context, LinSpaceRegbaseTilingParam& tilingParam, ge::DataType outDtype)
+static ge::graphStatus CalcLinSpaceTilingParam(LinSpaceRegbaseTilingParam& tilingParam, ge::DataType outDtype)
 {
     OP_LOGD("[CalcLinSpaceTilingParam]", "TilingLinSpace Enter CalcLinSpaceTilingParam funtion.");
 
@@ -389,7 +389,7 @@ ge::graphStatus LinSpaceRegbaseTilingClass::DoOpTiling()
     tilingParam_.start = start;
     tilingParam_.stop = stop;
     SetStep();
-    ret = CalcLinSpaceTilingParam(context_, tilingParam_, outDataType_);
+    ret = CalcLinSpaceTilingParam(tilingParam_, outDataType_);
     OP_CHECK_IF(
         ret != ge::GRAPH_SUCCESS,
         OP_LOGE(context_->GetNodeName(), "[CalcLinSpaceTilingParam] TilingLinSpace fail to caculate tiling param."),

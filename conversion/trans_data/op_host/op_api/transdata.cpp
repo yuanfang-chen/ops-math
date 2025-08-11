@@ -283,8 +283,7 @@ static inline bool CheckSrcTensorValid(const aclTensor* x, op::Format srcPrimary
     return true;
 }
 
-static inline bool CheckTransDataParams(
-    const aclTensor* x, op::Format srcPrimaryFormat, op::Format dstPrimaryFormat, int64_t groups)
+static inline bool CheckTransDataParams(const aclTensor* x, op::Format srcPrimaryFormat, op::Format dstPrimaryFormat)
 {
     // check primary format valid
     CHECK_RET(CheckPrimaryFormatValid(srcPrimaryFormat, dstPrimaryFormat), false);
@@ -421,7 +420,7 @@ const aclTensor* TransData(const aclTensor* x, op::Format dstPrimaryFormat, int6
     if (srcPrimaryFormat == dstPrimaryFormat) {
         return x;
     }
-    if (!CheckTransDataParams(x, srcPrimaryFormat, dstPrimaryFormat, groups)) {
+    if (!CheckTransDataParams(x, srcPrimaryFormat, dstPrimaryFormat)) {
         return nullptr;
     }
     if (IsTransDataFz(x, dstPrimaryFormat, groups)) {
@@ -473,7 +472,7 @@ const aclTensor* TransDataSpecial(
     if (srcPrimaryFormat == dstPrimaryFormat) {
         return x;
     }
-    if (!CheckTransDataParams(x, srcPrimaryFormat, dstPrimaryFormat, groups)) {
+    if (!CheckTransDataParams(x, srcPrimaryFormat, dstPrimaryFormat)) {
         return nullptr;
     }
     auto mergedFormat = BuildDstFormatSpecial(dstPrimaryFormat, groups, x->GetDataType());

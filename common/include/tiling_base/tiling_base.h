@@ -29,16 +29,16 @@
 
 namespace Ops {
 namespace Math {
-namespace Optiling {
+namespace OpTiling {
 
 struct AiCoreParams {
-    uint64_t ubSize;
-    uint64_t blockDim;
-    uint64_t aicNum;
-    uint64_t l1Size;
-    uint64_t l0aSize;
-    uint64_t l0bSize;
-    uint64_t l0cSize;
+    uint64_t ubSize = 0;
+    uint64_t blockDim = 0;
+    uint64_t aicNum = 0;
+    uint64_t l1Size = 0;
+    uint64_t l0aSize = 0;
+    uint64_t l0bSize = 0;
+    uint64_t l0cSize = 0;
 };
 
 struct CompileInfoCommon {
@@ -222,9 +222,9 @@ protected:
     uint32_t blockDim_{0};
     uint64_t workspaceSize_{0};
     uint64_t tilingKey_{0};
-    AiCoreParams aicoreParams_{0};
+    AiCoreParams aicoreParams_;
 };
 
-} // namespace Optiling
+} // namespace OpTiling
 } // namespace Math
 } // namespace Ops

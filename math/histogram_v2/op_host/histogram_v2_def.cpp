@@ -12,9 +12,8 @@
  * \file histogram_v2_def.cpp
  * \brief
  */
-#include <cstdint>
+
 #include "register/op_def_registry.h"
-const int DEFAULT_BIN = 100;
 
 namespace ops {
 class HistogramV2 : public OpDef
@@ -63,7 +62,7 @@ public:
                 {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
                  ge::FORMAT_ND})
             .InitValue(0);
-        this->Attr("bins").AttrType(OPTIONAL).Int(DEFAULT_BIN);
+        this->Attr("bins").AttrType(OPTIONAL).Int(100);  // default value
         OpAICoreConfig aicore_config;
         aicore_config.DynamicCompileStaticFlag(true)
             .DynamicFormatFlag(true)
