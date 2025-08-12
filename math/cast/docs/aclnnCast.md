@@ -1,90 +1,115 @@
 # aclnnCast
-## Supported Products
 
-- Ascend 310P AI Processors
-- Ascend 910 AI Processors
-- Ascend 910B AI Processors
-- Ascend 910_93 AI Processors
+## 产品支持情况
 
-## Prototype
+| 产品                                                         | 是否支持 |
+| :----------------------------------------------------------- | :------: |
+| <term>昇腾910_95 AI处理器</term>                             |    √     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
+| <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品 </term>                             |    √     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
+| <term>Atlas 200/300/500 推理产品</term>                      |    ×     |
 
-Each operator has [two-phase API](common/two_phase_api.md) calls. First, **aclnnCastGetWorkspaceSize** is called to obtain the workspace size required for computation and the executor that contains the operator computation process. Then, **aclnnCast** is called to perform computation.
+## 功能说明
+
+算子功能：将输入tensor转换为指定的dtype类型。
+
+## 函数原型
+
+每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnCastGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCast”接口执行计算。
 
 - `aclnnStatus aclnnCastGetWorkspaceSize(const aclTensor *self, const aclDataType dtype, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
 - `aclnnStatus aclnnCast(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
 
-## Function
-
-Description: Converts the input tensor to the specified **dtype**.
-
 ## aclnnCastGetWorkspaceSize
 
-- **Parameters:**
+- **参数说明：**
 
-  - **self**(aclTensor*, computation input): aclTensor on the device. The data type can be FLOAT16, FLOAT, DOUBLE, BFLOAT16 (supported only by Ascend 910B AI Processors and Ascend 910_93 AI Processors), INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL, COMPLEX64, or COMPLEX128. [Non-contiguous tensors](common/non_contiguous_tensors.md) are supported. The [data format](common/data_format.md) can be ND.
+  - self(aclTensor*, 计算输入)：Device侧的aclTensor，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，shape支持0-8维。
+    - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、COMPLEX64、COMPLEX128。
+    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
+    - <term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、COMPLEX32、COMPLEX64、COMPLEX128、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2。
 
-  - **dtype**(aclDataType, computation input): aclDataType on the host, target **dtype** to be converted from the input tensor.
+  - dtype(const aclDataType, 计算输入)：Host侧的aclDataType，输入tensor要转换的目标dtype。
 
-  - **out**(aclTensor*, computation output): aclTensor on the device. The data type can be FLOAT16, FLOAT, DOUBLE, BFLOAT16 (supported only by Ascend 910B AI Processors and Ascend 910_93 AI Processors), INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BOOL, COMPLEX64, or COMPLEX128. The data type is **dtype**. The shape of **out** is the same as that of **self**. The [data format](common/data_format.md) can be ND, which must be the same as that of **self**.
+  - out(aclTensor*, 计算输出)：Device侧的aclTensor，数据类型为dtype，shape与self相同，[数据格式](common/数据格式.md)支持ND，且[数据格式](common/数据格式.md)需要与self一致。
+    - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、COMPLEX64、COMPLEX128。
+    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
+    - <term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、COMPLEX32、COMPLEX64、COMPLEX128、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2。
 
-  - **workspaceSize**(uint64_t*, output parameter): size of the workspace to be allocated on the device.
+  - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
 
-  - **executor**(aclOpExecutor**, output parameter): operator executor, containing the operator computation process.
+  - executor(aclOpExecutor**, 出参)：返回op执行器，包含了算子计算流程。
 
 
-- **Returns:**
+- **返回值：**
 
-  **aclnnStatus**: status code. For details, see [aclnn Return Codes](common/aclnn_return_codes.md).
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
-```text
-The first-phase API implements input parameter verification. The following errors may be thrown:
-161001 (ACLNN_ERR_PARAM_NULLPTR): 1. The passed self or out is a null pointer.
-161002 (ACLNN_ERR_PARAM_INVALID): 1. The data type or format of self is not supported.
-                                  2. The data format of self is different from that of out.
-                                  3. The shape of self is different from that of out.
-                                  4. The data format of dtype is not supported.
+```
+第一段接口完成入参校验，出现以下场景时报错：
+161001 (ACLNN_ERR_PARAM_NULLPTR): 1. 传入的self或out是空指针。
+161002 (ACLNN_ERR_PARAM_INVALID): 1. self的数据类型和数据格式不在支持的范围之内。
+                                  2. self的数据格式与out的数据格式不同。
+                                  3. self的shape与out的shape不同。
+                                  4. 参数dtype不在输出支持的数据格式范围之内。
 ```
 
 ## aclnnCast
 
-- **Parameters:**
+- **参数说明：**
 
-  - **workspace**(void*, input parameter): start address of the workspace to be allocated on the device.
+  - workspace(void*, 入参)：在Device侧申请的workspace内存地址。
 
-  - **workspaceSize**(uint64_t, input parameter): size of the workspace to be allocated on the device, which is obtained by calling **aclnnCastGetWorkspaceSize**.
+  - workspaceSize(uint64_t, 入参)：在Device侧申请的workspace大小，由第一段接口aclnnCastGetWorkspaceSize获取。
 
-  - **executor**(aclOpExecutor*, input parameter): operator executor, containing the operator computation process.
+  - executor(aclOpExecutor*, 入参)：op执行器，包含了算子计算流程。
 
-  - **stream**(aclrtStream, input parameter): AscendCL stream for executing the task.
+  - stream(aclrtStream, 入参)：指定执行任务的AscendCL Stream流。
 
 
-- **Returns:**
+- **返回值：**
 
-  **aclnnStatus**: status code. For details, see [aclnn Return Codes](common/aclnn_return_codes.md).
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
-## Constraints
+## 约束说明
 
-For scenarios where the data type is converted from FLOAT16 to INT16:
-  - If the input data contains inf, inf is converted to the maximum value of INT16.
-  - If the input data contains -inf, -inf is converted to the minimum value of INT16.
+- 针对数据类型从浮点数转换为整型的场景：
+  输入数据中存在nan，则将nan转换为0。
 
-For scenarios where the data type is converted from INT32 to INT8:
-  - It can only guarantee that the input data has no precision errors within the range of (-2048, 1920).
+- 针对输入数据类型为BOOL、COMPLEX32、COMPLEX64、COMPLEX128、FLOAT4_E2M1、FLOAT4_E1M2的场景：
+  不支持输入为非连续。
 
-For scenarios where the data type is converted from FLOAT32 to INT8 (Ascend 310P AI Processors):
-  - It can only guarantee that the input data has no precision errors within the range of (-2048, 1920).
+- <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>、<term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
+  - 针对数据类型从int32转换为int8的场景：
+    只能保证输入数据在(-2048, 1920)范围内精度无误差。
 
-For scenarios where the data type is converted from FLOAT32 to INT64 and from FLOAT32 to UINT8 (Ascend 310P AI Processors):
-  - It can only guarantee that the input data has no precision errors within the range of (-2147483648, 2147483583).
+- <term>Atlas 推理系列产品</term>：
+  - 针对数据类型从float32转换为int64和float32转换为uint8的场景：
+    只能保证输入数据在(-2147483648, 2147483583)范围内精度无误差。
 
-For scenarios where the data type is converted from INT64 to FLOAT32 (Ascend 310P AI Processors):
+  - 针对数据类型从int64转换为float32的场景：
+    只能保证输入数据在(-2147483648, 2147483647)范围内精度无误差。
 
-  - It can only guarantee that the input data has no precision errors within the range of (-2147483648, 2147483647).
+- <term>昇腾910_95 AI处理器</term>：
+  - 针对输入、输出类型，涉及COMPLEX32、FLOAT4_E2M1、FLOAT4_E1M2、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN的，只支持如下表格中的转换路径：
+    | `self`数据类型 | `out`数据类型 |
+    | -------- | -------- |
+    | COMPLEX32 | FLOAT16 |
+    | FLOAT16 | COMPLEX32 |
+    | FLOAT32/FLOAT16/BFLOAT16 | FLOAT4_E2M1/FLOAT4_E1M2 |
+    | FLOAT4_E2M1/FLOAT4_E1M2 | FLOAT32/FLOAT16/BFLOAT16 |
+    | FLOAT32/FLOAT16/BFLOAT16 | HIFLOAT8/FLOAT8_E5M2/FLOAT8_E4M3FN |
+    | HIFLOAT8/FLOAT8_E5M2/FLOAT8_E4M3FN | FLOAT32/FLOAT16/BFLOAT16 |
+    | HIFLOAT8/FLOAT8_E5M2/FLOAT8_E4M3FN | FLOAT4_E2M1/FLOAT4_E1M2 |
+    | FLOAT4_E2M1/FLOAT4_E1M2 | HIFLOAT8/FLOAT8_E5M2/FLOAT8_E4M3FN |
 
-## Example
+## 调用示例
 
-The following example is for reference only. For details, see [Compilation and Running Sample](common/compilation_running_sample.md).
-```c++
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+```Cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -111,7 +136,7 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
-  // (Fixed writing) Initialize AscendCL.
+  // 固定写法，AscendCL初始化
   auto ret = aclInit(nullptr);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
@@ -125,34 +150,34 @@ template <typename T>
 int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
-  // Call aclrtMalloc to allocate memory on the device.
+  // 调用aclrtMalloc申请device侧内存
   auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-  // Call aclrtMemcpy to copy the data on the host to the memory on the device.
+  // 调用aclrtMemcpy将host侧数据拷贝到device侧内存上
   ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
 
-  // Compute the strides of the contiguous tensor.
+  // 计算连续tensor的strides
   std::vector<int64_t> strides(shape.size(), 1);
   for (int64_t i = shape.size() - 2; i >= 0; i--) {
     strides[i] = shape[i + 1] * strides[i + 1];
   }
 
-  // Call aclCreateTensor to create an aclTensor.
+  // 调用aclCreateTensor接口创建aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
   return 0;
 }
 
 int main() {
-  // 1. (Fixed writing) Initialize the device and stream. For details, see the list of external AscendCL APIs.
-  // Set the device ID in use.
+  // 1. （固定写法）device/stream初始化，参考AscendCL对外接口列表
+  // 根据自己的实际device填写deviceId
   int32_t deviceId = 0;
   aclrtStream stream;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 2. Construct the input and output based on the API.
+  // 2. 构造输入与输出，需要根据API的接口自定义构造
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
 
@@ -164,34 +189,34 @@ int main() {
   std::vector<float> selfHostData = {0.1, 1.1, 2.1, 3.1, 4.1, 5.1, 6.1, 7.1};
   std::vector<double> outHostData = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
 
-  // Create a self aclTensor.
+  // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // Create an out aclTensor.
+  // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_DOUBLE, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  // 3. Call the CANN operator library API, which needs to be replaced with the actual API.
+  // 3. 调用CANN算子库API，需要修改为具体的Api名称
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // Call the first-phase API of aclnnCast.
+  // 调用aclnnCast第一段接口
   ret = aclnnCastGetWorkspaceSize(self, aclDataType::ACL_DOUBLE, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCastGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // Allocate device memory based on the computed workspaceSize.
+  // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // Call the second-phase API of aclnnCast.
+  // 调用aclnnCast第二段接口
   ret = aclnnCast(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCast failed. ERROR: %d\n", ret); return ret);
 
-  // 4. (Fixed writing) Wait until the task execution is complete.
+  // 4. （固定写法）同步等待任务执行结束
   ret = aclrtSynchronizeStream(stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-  // 5. Obtain the output value and copy the result from the device memory to the host. Modify the configuration based on the API definition.
+  // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
   auto size = GetShapeSize(outShape);
   std::vector<double> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
@@ -201,11 +226,11 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. Release aclTensor. Modify the configuration based on the API definition.
+  // 6. 释放aclTensor，需要根据具体API的接口定义修改
   aclDestroyTensor(self);
   aclDestroyTensor(out);
-  
-  // 7. Release device resources.
+
+  // 7. 释放device 资源
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
