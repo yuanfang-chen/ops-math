@@ -12,11 +12,11 @@ AOL提供了丰富的深度优化、硬件亲和的高性能算子，为AI网络
 
 关于算子仓的功能介绍如下：
 
-- ops-nn：指神经网络（Neural Network，NN）算子、xxx。
-- ops-cv：指Conv卷积类、xxxx。
-- ops-transformer：指MC2类、xxx。
+- ops-nn：指神经网络（Neural Network，NN）算子仓，提供诸如Matmul算子。
+- ops-cv：指计算机视觉类（Computer Vision）算子仓，提供诸如GridSample算子。
+- ops-transformer：指transformer类大模型算子仓，提供诸如FA、Moe算子。
 
-- **ops-math（本项目）**：指xxx类算子。
+- **ops-math（本项目）**：指数学类基础算子仓，提供诸如Add、Abs等算子。
 
 
 通过学习本项目，希望开发者不仅能掌握单算子模式、图模式以及主流框架（如PyTorch等）调用算子的方法，还能深入了解算子的开发和实现过程，从而在实际业务中实现高性能算子，提升模型在NPU上的加速计算效率。
@@ -53,7 +53,7 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
 
 1. **获取基础算子库开发套件包**
 
-   请参见"[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)"获取对应的基础算子库开发套件包`CANN-opp-math-<cann_version>-linux.<arch>.run`、`CANN-ops-base-<cann_version>-linux.<arch>.run`和`CANN-runtime-<cann_version>-linux.<arch>.run`。
+   请参见"[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)"获取对应的CANN开发套件包`Ascend-cann-toolkit_<cann_version>_linux-<arch>.run`和基础框架包`CANN-ops-base-<cann_version>-linux.<arch>.run`。
 
    - 为确保您的源码定制开发顺利进行，请选择配套的CANN版本与GitCode分支源码，使用master分支可能存在版本不匹配的风险。
    - 操作系统软件包获取和安装请参见[用户手册](https://hiascend.com/document/redirect/CannCommunityInstSoftware)。
@@ -99,51 +99,47 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
    - 使用默认路径安装
 
      ```bash
+     # CANN开发套件包安装命令示例：
+     ./Ascend-cann-toolkit_<cann_version>_linux-<arch>.run --install
      # 算子基础框架包安装命令示例：
      ./CANN-ops-base-<cann_version>-linux.<arch>.run --full --quite
-     # 基础算子运行依赖包安装命令示例：
-     ./CANN-runtime-<cann_version>-linux.<arch>.run --full --quite
-     # 基础算子库包安装命令示例：
-     ./CANN-opp-math-<cann_version>-linux.<arch>.run --full --quite
      ```
 
-     - 若使用root用户安装，安装完成后基础框架包存储在`/usr/local/Ascend/latest/ops-base`路径；算子运行依赖包存储在`/usr/local/Ascend/latest/runtime`路径；基础算子库包存储在`/usr/local/Ascend/<cann_version>/opp/built-in/op_impl/ai_core/tbe/impl/ascendc`路径。
-     - 若使用非root用户安装，安装完成后CANN基础框架包存储在`$HOME/Ascend/latest/ops-bath`路径；算子运行依赖包存储在`${HOME}/Ascend/latest/runtime`路径；基础算子库包存储在`${HOME}/Ascend/<cann_version>/opp/built-in/op_impl/ai_core/tbe/impl/ascendc`路径。
+     - 若使用root用户安装，安装完成后CANN开发套件包存储在`/usr/local/Ascend/ascend-toolkit/latest`路径；基础框架包存储在`/usr/local/Ascend/latest/ops-base`路径。
+     - 若使用非root用户安装，安装完成后CANN开发套件包存储在`${HOME}/Ascend/ascend-toolkit/latest`路径；基础框架包存储在`$HOME/Ascend/latest/ops-base`路径。
 
    - 指定路径安装
 
      ```bash
+     # CANN开发套件包安装命令示例：
+     ./Ascend-cann-toolkit_<cann_version>_linux-<arch>.run --install --install-path=${install_path}
      # 算子基础框架包安装命令示例：
      ./CANN-ops-base-<cann_version>-linux.<arch>.run --full --quite --install-path=${install_path}
-     # 算子运行依赖包安装命令示例：
-     ./CANN-runtime-<cann_version>-linux.<arch>.run --full --quite --install-path=${install_path}
-     # 基础算子库包安装命令示例：
-     ./CANN-opp-math-<cann_version>-linux.<arch>.run --full --quite --install-path=${install_path}
      ```
 
-     安装完成后，基础框架包存储在`${install_path}/latest/ops-base`指定路径；算子运行依赖包存储在`${install_path}/latest/opp/built-in/op_impl/ai_core/tbe/kernel`路径；基础算子库包存储在`${install_path}/<cann_version>/opp/built-in/op_impl/ai_core/tbe/impl/ascendc`路径。
+     安装完成后，CANN开发套件包存储在`${install_path}/ascend-toolkit/latest`路径；基础框架包存储在`${install_path}/latest/ops-base`指定路径。
 
 4. **设置环境变量**
 
    - 默认路径，root用户安装
 
      ```bash
-     source /usr/local/Ascend/latest/bin/set_env.sh
+     source /usr/local/Ascend/ascend-toolkit/set_env.sh
      ```
 
    - 默认路径，非root用户安装
 
      ```bash
-     source $HOME/Ascend/latest/bin/set_env.sh
+     source $HOME/Ascend/ascend-toolkit/set_env.sh
      ```
 
    - 指定路径安装
 
      ```bash
-     source ${install_path}/latest/bin/set_env.sh
+     source ${install_path}/ascend-toolkit/set_env.sh
      ```
 
-   **注意：若环境中已安装多个版本的CANN软件包，设置上述环境变量时，请确保${install_path}/latest目录指向的是配套版本的软件包。**
+   **注意：若环境中已安装多个版本的CANN软件包，设置上述环境变量时，请确保${install_path}/ascend-toolkit/latest目录指向的是配套版本的软件包。**
 
 
 ## 源码下载
@@ -158,7 +154,7 @@ ${tag_version}请替换为具体的标签名称，本源码仓与CANN版本的�
 
 ## 编译执行
 ### 自定义算子包编译
-
+#### 编译所有算子
 进入本仓代码根目录，执行如下编译命令：
 
   ```bash
@@ -167,16 +163,47 @@ bash build.sh --package  # 编译出CANN-opp-math-<cann_version>-linux.<arch>.ru
 若提示如下信息，则说明编译成功。
 
   ```bash
-xxx
+Self-extractable archive "CANN-opp-math-<cann_version>-linux.<arch>.run" successfully created.
   ```
+#### 编译指定算子
 
-### 单算子包编译
 本项目支持指定算子进行编译，进入本仓代码根目录，执行如下编译命令：
 
   ```bash
 bash build.sh --ops=xxx # 若要编译多个算子，使用‘,’隔开
   ```
-同时，本项目支持通过编译参数指定多种编译模式(例如aclnn, 图模式， 算子kernel......), 编译参数见本项目根目录build.sh脚本usage。
+若提示如下信息，则说明编译成功。
+
+  ```bash
+Self-extractable archive "CANN-opp-math-<cann_version>-linux.<arch>.run" successfully created.
+  ```
+
+### math子包编译
+#### math-opp包编译
+进入本仓代码根目录，执行如下编译命令：
+
+  ```bash
+bash build.sh --xxx
+  ```
+
+若提示如下信息，则说明编译成功。
+
+  ```bash
+Self-extractable archive "CANN-opp-math-<cann_version>-linux.<arch>.run" successfully created.
+  ```
+
+#### math-opp-kernel包编译
+进入本仓代码根目录，执行如下编译命令：
+
+  ```bash
+bash build.sh --opKernel
+  ```
+
+若提示如下信息，则说明编译成功。
+
+  ```bash
+Self-extractable archive "CANN-opp-math-<cann_version>-linux.<arch>.run" successfully created.
+  ```
 
 ## 本地验证
 UT（单元测试用例），用来看护功能是否正常，执行UT用例依赖googletest单元测试框架，关于googletest更多功能请参见googletest官网。
