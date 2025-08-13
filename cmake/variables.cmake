@@ -18,33 +18,33 @@ add_library(${OPHOST_NAME}_opdef_aclnn_exclude_obj INTERFACE)
 
 # config variables
 option(ENABLE_CCACHE              "Enable ccache capability"        ON)
-option(ENABLE_SOURCE_PACKAGE      "Enable pack source"              ON)
 option(PREPARE_BUILD              "Prepare Build"                   OFF)
-option(ENABLE_BINARY_PACKAGE      "Build Binary package"            OFF)
-set(ASCEND_COMPUTE_UNIT           "ascend910b"                    CACHE   STRING   "soc that need to be compiled")
-set(ASCEND_OP_NAME                "ALL"                           CACHE   STRING   "operators that need to be compiled")
-set(vendor_name                   "customize"                     CACHE   STRING   "vendor name")
+option(ENABLE_CUSTOM              "Enable build custom"             OFF)
+option(ENABLE_PACKAGE             "Enable build package"            OFF)
+set(ASCEND_COMPUTE_UNIT           "ascend910b"                      CACHE   STRING   "soc that need to be compiled")
+set(ASCEND_OP_NAME                "ALL"                             CACHE   STRING   "operators that need to be compiled")
+set(vendor_name                   "customize"                       CACHE   STRING   "vendor name")
 
 # 获取基础 CANN 路径
-if (CUSTOM_ASCEND_CANN_PACKAGE_PATH)
-  set(ASCEND_CANN_PACKAGE_PATH  ${CUSTOM_ASCEND_CANN_PACKAGE_PATH})
-elseif (DEFINED ENV{ASCEND_HOME_PATH})
-  set(ASCEND_CANN_PACKAGE_PATH  $ENV{ASCEND_HOME_PATH})
-elseif (DEFINED ENV{ASCEND_OPP_PATH})
+if(CUSTOM_ASCEND_CANN_PACKAGE_PATH)
+  set(ASCEND_CANN_PACKAGE_PATH ${CUSTOM_ASCEND_CANN_PACKAGE_PATH})
+elseif(DEFINED ENV{ASCEND_HOME_PATH})
+  set(ASCEND_CANN_PACKAGE_PATH $ENV{ASCEND_HOME_PATH})
+elseif(DEFINED ENV{ASCEND_OPP_PATH})
   get_filename_component(ASCEND_CANN_PACKAGE_PATH "$ENV{ASCEND_OPP_PATH}/.." ABSOLUTE)
 else()
-  set(ASCEND_CANN_PACKAGE_PATH  "/usr/local/Ascend/latest")
-endif ()
+  set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/latest")
+endif()
 message(STATUS "ASCEND_CANN_PACKAGE_PATH=${ASCEND_CANN_PACKAGE_PATH}")
 
 # python
-if (NOT DEFINED ASCEND_PYTHON_EXECUTABLE)
+if(NOT DEFINED ASCEND_PYTHON_EXECUTABLE)
   set(ASCEND_PYTHON_EXECUTABLE python3 CACHE STRING "")
 endif()
 
 # soc
-if (NOT DEFINED ASCEND_COMPUTE_UNIT)
-  message(FATAL_ERROR "ASCEND_COMPUTE_UNIT not set in CMakePreset.json !")
+if(NOT DEFINED ASCEND_COMPUTE_UNIT)
+  message(FATAL_ERROR "ASCEND_COMPUTE_UNIT not set!")
 endif()
 
 # src path
@@ -58,9 +58,22 @@ get_filename_component(OPS_KERNEL_BINARY_SCRIPT     "${OPS_MATH_DIR}/kernel/bina
 get_filename_component(OPS_KERNEL_BINARY_CONFIG     "${OPS_MATH_DIR}/kernel/binary_config"      REALPATH)
 
 # install path
-set(IMPL_INSTALL_DIR         packages/vendors/${vendor_name}/op_impl/ai_core/tbe/${vendor_name}_impl)
-set(IMPL_DYNAMIC_INSTALL_DIR packages/vendors/${vendor_name}/op_impl/ai_core/tbe/${vendor_name}_impl/dynamic)
-set(ACLNN_INC_INSTALL_DIR    packages/vendors/${vendor_name}/op_api/include)
+if(ENABLE_CUSTOM)
+  # custom package install path
+  set(ACLNN_INC_INSTALL_DIR           packages/vendors/${vendor_name}/op_api/include)
+  set(ACLNN_LIB_INSTALL_DIR           packages/vendors/${vendor_name}/op_api/lib)
+  set(OPS_INFO_INSTALL_DIR            packages/vendors/${vendor_name}/op_impl/ai_core/tbe/config)
+  set(IMPL_INSTALL_DIR                packages/vendors/${vendor_name}/op_impl/ai_core/tbe/${vendor_name}_impl/ascendc)
+  set(IMPL_DYNAMIC_INSTALL_DIR        packages/vendors/${vendor_name}/op_impl/ai_core/tbe/${vendor_name}_impl/dynamic)
+  set(BIN_KERNEL_INSTALL_DIR          packages/vendors/${vendor_name}/op_impl/ai_core/tbe/kernel)
+  set(BIN_KERNEL_CONFIG_INSTALL_DIR   packages/vendors/${vendor_name}/op_impl/ai_core/tbe/kernel/config)
+  set(OPTILING_INSTALL_DIR            packages/vendors/${vendor_name}/op_impl/ai_core/tbe/op_tiling/)
+  set(OPTILING_LIB_INSTALL_DIR        packages/vendors/${vendor_name}/op_impl/ai_core/tbe/op_tiling/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(OPPROTO_INC_INSTALL_DIR         packages/vendors/${vendor_name}/op_proto/inc)
+  set(OPPROTO_LIB_INSTALL_DIR         packages/vendors/${vendor_name}/op_proto/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+else()
+  # built-in package install path
+endif()
 
 # util path
 set(ASCEND_TENSOR_COMPILER_PATH ${ASCEND_CANN_PACKAGE_PATH}/compiler)
@@ -77,11 +90,14 @@ file(MAKE_DIRECTORY ${ASCEND_KERNEL_CONF_DST})
 set(CUSTOM_COMPILE_OPTIONS "custom_compile_options.ini")
 set(CUSTOM_OPC_OPTIONS "custom_opc_options.ini")
 execute_process(
-    COMMAND rm -rf ${ASCEND_AUTOGEN_PATH}/${CUSTOM_COMPILE_OPTIONS}
-    COMMAND rm -rf ${ASCEND_AUTOGEN_PATH}/${CUSTOM_OPC_OPTIONS}
-    COMMAND touch ${ASCEND_AUTOGEN_PATH}/${CUSTOM_COMPILE_OPTIONS}
-    COMMAND touch ${ASCEND_AUTOGEN_PATH}/${CUSTOM_OPC_OPTIONS}
+  COMMAND rm -rf ${ASCEND_AUTOGEN_PATH}/${CUSTOM_COMPILE_OPTIONS}
+  COMMAND rm -rf ${ASCEND_AUTOGEN_PATH}/${CUSTOM_OPC_OPTIONS}
+  COMMAND touch ${ASCEND_AUTOGEN_PATH}/${CUSTOM_COMPILE_OPTIONS}
+  COMMAND touch ${ASCEND_AUTOGEN_PATH}/${CUSTOM_OPC_OPTIONS}
 )
+
+# pack path
+set(CMAKE_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/../build_out)
 
 if(DEFINED ENV{ASCEND_CUSTOM_PATH})
   set(OPENSDK_DIR ${ASCEND_DIR}/opensdk/opensdk)

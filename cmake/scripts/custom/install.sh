@@ -238,6 +238,16 @@ if [ ! -d ${targetdir}/vendors ];then
 fi
 chmod u+w ${targetdir}/vendors
 
+if [ ! -d ${targetdir}/${vendordir} ];then
+        log "[INFO] create ${targetdir}/${vendordir}."
+        mkdir -p ${targetdir}/${vendordir}
+        if [ $? -ne 0 ];then
+            log "[ERROR] create ${targetdir}/${vendordir} failed"
+            exit 1
+        fi
+fi
+chmod u+w ${targetdir}/${vendordir}
+
 echo "[ops_custom]upgrade framework"
 upgrade framework
 if [ $? -ne 0 ];then
@@ -295,6 +305,7 @@ if [ -n "${INSTALL_PATH}" ] && [ -d ${INSTALL_PATH} ]; then
         execute the command [ source ${bin_path}/set_env.bash ] to set the environment path"
     fi
 else
+    _ASCEND_CUSTOM_OPP_PATH=${targetdir}/${vendordir}
     config_file=${targetdir}/vendors/config.ini
     if [ ! -f ${config_file} ]; then
         touch ${config_file}
@@ -312,9 +323,12 @@ else
             sed -i "/load_priority=$found_vendors/s@load_priority=$found_vendors@load_priority=$vendor_name,$vendor@g" "$config_file"
         fi
     fi
+    log "[INFO] using requirements: when custom module install finished or before you run the custom module, \
+        execute the command [ export LD_LIBRARY_PATH=${_ASCEND_CUSTOM_OPP_PATH}/op_api/lib/:\${LD_LIBRARY_PATH} ] to set the environment path"
 fi
 
 chmod u-w ${targetdir}/vendors
+chmod u-w ${targetdir}/${vendordir}
 
 if [ -d ${targetdir}/$vendordir/op_impl/cpu/aicpu_kernel/impl/ ]; then
     chmod -R 440 ${targetdir}/$vendordir/op_impl/cpu/aicpu_kernel/impl/* >/dev/null 2>&1
