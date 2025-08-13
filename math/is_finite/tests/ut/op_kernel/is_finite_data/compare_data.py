@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # coding: utf-8
-# Copyright(c) Huawei Technologies Co., Ltd.2025. All rights reserved.
-# This File is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
-# Please refer to the Licence for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+#
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ============================================================================
- 
+
 import sys
 import numpy as np
 import glob
@@ -42,6 +42,9 @@ def get_file_lists(dtype):
 def process(d_type):
     golden_file_lists, output_file_lists = get_file_lists(d_type)
     result = compare_data(golden_file_lists, output_file_lists, d_type)
+    print("compare result:", result)
+    return result
 
 if __name__ == '__main__':
-    process(sys.argv[1])
+    ret = process(sys.argv[1])
+    exit(0 if ret else 1)
