@@ -97,7 +97,6 @@ target_link_libraries(${OPAPI_NAME}
   PRIVATE
   c_sec
   nnopbase
-  ascend_protobuf
 )
 
 if (${ENABLE_BINARY_PACKAGE})

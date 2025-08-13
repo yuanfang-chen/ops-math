@@ -99,8 +99,8 @@ __aicore__ inline void LinSpaceDoubleCast<C, S>::Init(GM_ADDR start, GM_ADDR sto
     outputGm_.SetGlobalBuffer((__gm__ S*)output + coreOffsetForward_, curNumOfCore_);
     // InitBuffer
     pipe_ = pipeIn;
-    pipe_->InitBuffer(outDataQueue_, DB_BUFFER, ops::CeilAlign(curPerOfCore_, ONCE_ALGN_NUM_INT32) * sizeof(S));
-    pipe_->InitBuffer(sequenceBuf_, ops::CeilAlign(curPerOfCore_, ONCE_ALGN_NUM_INT32) * sizeof(C));
+    pipe_->InitBuffer(outDataQueue_, DB_BUFFER, Ops::Base::CeilAlign(curPerOfCore_, ONCE_ALGN_NUM_INT32) * sizeof(S));
+    pipe_->InitBuffer(sequenceBuf_, Ops::Base::CeilAlign(curPerOfCore_, ONCE_ALGN_NUM_INT32) * sizeof(C));
 }
 
 template <typename C, typename S>
@@ -117,7 +117,7 @@ __aicore__ inline void LinSpaceDoubleCast<C, S>::ComputeVf(
     const LocalTensor<S>& dstUb, const LocalTensor<C>& srcUb, int64_t loopIdx, uint32_t count, float offset)
 {
     uint32_t dtypeSize = sizeof(C);
-    uint32_t VL = platform::GetVRegSize() / dtypeSize;
+    uint32_t VL = Ops::Base::GetVRegSize() / dtypeSize;
     uint16_t loopNum = (count + VL - 1) / VL;
     uint32_t vlSize = VL;
     float stepValue = step_;

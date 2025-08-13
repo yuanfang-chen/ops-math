@@ -22,11 +22,13 @@ namespace LinSpace {
 using namespace AscendC;
 
 template <typename T1, typename T2>
-class LinSpaceSmallShapeAndCast : public LinSpaceBase<T2> {
+class LinSpaceSmallShapeAndCast : public LinSpaceBase<T2>
+{
 public:
     __aicore__ inline LinSpaceSmallShapeAndCast(){};
-    __aicore__ inline void Init(GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output,
-                                GM_ADDR workspace, const LinSpaceTilingData *tilingData);
+    __aicore__ inline void Init(
+        GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output, GM_ADDR workspace,
+        const LinSpaceTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -52,12 +54,11 @@ private:
 };
 
 template <typename T1, typename T2>
-__aicore__ inline void LinSpaceSmallShapeAndCast<T1, T2>::Init(GM_ADDR start, GM_ADDR stop, GM_ADDR num,
-                                                               GM_ADDR output, GM_ADDR workspace,
-                                                               const LinSpaceTilingData *tilingData)
+__aicore__ inline void LinSpaceSmallShapeAndCast<T1, T2>::Init(
+    GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output, GM_ADDR workspace, const LinSpaceTilingData* tilingData)
 {
     blockIdx = GetBlockIdx();
-    outputGm.SetGlobalBuffer((__gm__ T1 *)output);
+    outputGm.SetGlobalBuffer((__gm__ T1*)output);
 
     this->ParseTilingData(tilingData, m_tilingData);
 
@@ -109,7 +110,7 @@ template <typename T1, typename T2>
 __aicore__ inline void LinSpaceSmallShapeAndCast<T1, T2>::CopyOut()
 {
     LocalTensor<T1> outLocal = outQueue.DeQue<T1>();
-    if constexpr (PlatformSocInfo::IsDataCopyPadSupport()) {
+    if constexpr (IsDataCopyPadSupport()) {
         DataCopyExtParams copyParams = {1, 0, 0, 0, 0};
         copyParams.blockLen = m_tilingData.tailNum * sizeof(T1);
         DataCopyPad(outputGm, outLocal, copyParams);
@@ -119,6 +120,6 @@ __aicore__ inline void LinSpaceSmallShapeAndCast<T1, T2>::CopyOut()
     }
     outQueue.FreeTensor(outLocal);
 }
-}  // namespace LinSpace
+} // namespace LinSpace
 
-#endif  // LINSPACE_SMALL_SHAPE_AND_CAST_H
+#endif // LINSPACE_SMALL_SHAPE_AND_CAST_H

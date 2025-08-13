@@ -17,10 +17,18 @@
 #define LinSpace_BASE_H
 
 #include "kernel_operator.h"
-#include "../inc/platform.h"
 
 namespace LinSpace {
 using namespace AscendC;
+
+__aicore__ inline constexpr bool IsDataCopyPadSupport()
+{
+#if __CCE_AICORE__ == 220
+    return true;
+#else
+    return false;
+#endif
+}
 
 template <typename T>
 class LinSpaceBase {

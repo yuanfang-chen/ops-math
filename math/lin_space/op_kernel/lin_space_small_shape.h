@@ -22,11 +22,13 @@ namespace LinSpace {
 using namespace AscendC;
 
 template <typename T>
-class LinSpaceSmallShape : public LinSpaceBase<T> {
+class LinSpaceSmallShape : public LinSpaceBase<T>
+{
 public:
     __aicore__ inline LinSpaceSmallShape(){};
-    __aicore__ inline void Init(GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output,
-                                GM_ADDR workspace, const LinSpaceTilingData *tilingData);
+    __aicore__ inline void Init(
+        GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output, GM_ADDR workspace,
+        const LinSpaceTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -51,11 +53,11 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void LinSpaceSmallShape<T>::Init(GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output,
-                                                   GM_ADDR workspace, const LinSpaceTilingData *tilingData)
+__aicore__ inline void LinSpaceSmallShape<T>::Init(
+    GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output, GM_ADDR workspace, const LinSpaceTilingData* tilingData)
 {
     blockIdx = GetBlockIdx();
-    outputGm.SetGlobalBuffer((__gm__ T *)output);
+    outputGm.SetGlobalBuffer((__gm__ T*)output);
     this->ParseTilingData(tilingData, m_tilingData);
 
     pipe.InitBuffer(outQueue, bufferNum, outSize);
@@ -98,7 +100,7 @@ template <typename T>
 __aicore__ inline void LinSpaceSmallShape<T>::CopyOut()
 {
     LocalTensor<T> outLocal = outQueue.DeQue<T>();
-    if constexpr (PlatformSocInfo::IsDataCopyPadSupport()) {
+    if constexpr (IsDataCopyPadSupport()) {
         DataCopyExtParams copyParams = {1, 0, 0, 0, 0};
         copyParams.blockLen = m_tilingData.tailNum * sizeof(T);
         DataCopyPad(outputGm, outLocal, copyParams);
@@ -108,6 +110,6 @@ __aicore__ inline void LinSpaceSmallShape<T>::CopyOut()
     }
     outQueue.FreeTensor(outLocal);
 }
-}  // namespace LinSpace
+} // namespace LinSpace
 
-#endif  // LINSPACE_SMALL_SHAPE_H
+#endif // LINSPACE_SMALL_SHAPE_H

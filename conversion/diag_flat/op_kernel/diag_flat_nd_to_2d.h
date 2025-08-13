@@ -17,20 +17,20 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "../inc/platform.h"
 
 using namespace AscendC;
 
 namespace DiagFlat {
 template <typename T>
-class DiagFlatNDTo2D {
+class DiagFlatNDTo2D
+{
 public:
     __aicore__ inline DiagFlatNDTo2D(){};
-    __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData *tilingData);
+    __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ParseTilingData(const DiagV2TilingData *tilingData);
+    __aicore__ inline void ParseTilingData(const DiagV2TilingData* tilingData);
     __aicore__ inline void ConstructAssistMatrix();
     __aicore__ inline void InitGm(GM_ADDR output, GM_ADDR workspace);
     template <typename U>
@@ -38,6 +38,14 @@ private:
     __aicore__ inline void CopyIn(int64_t iter);
     __aicore__ inline void Compute(int64_t iter);
     __aicore__ inline void CopyOut(int64_t iter);
+    __aicore__ inline static constexpr bool IsDataCopyPadSupport()
+    {
+#if __CCE_AICORE__ == 220
+        return true;
+#else
+        return false;
+#endif
+    };
 
 private:
     TPipe pipe;
@@ -64,7 +72,7 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void DiagFlatNDTo2D<T>::ParseTilingData(const DiagV2TilingData *tilingData)
+__aicore__ inline void DiagFlatNDTo2D<T>::ParseTilingData(const DiagV2TilingData* tilingData)
 {
     inputNum_ = tilingData->inputNum;
     usedCoreNum_ = tilingData->usedCoreNum;
@@ -92,7 +100,7 @@ __aicore__ inline void DiagFlatNDTo2D<T>::InitGm(GM_ADDR output, GM_ADDR workspa
 {
     // set workspace as 0, each core handle workspace 32bytes
     constexpr int32_t EACH_CORE_HANDLE_NUM = 32 / sizeof(int32_t);
-    syncGlobal_.SetGlobalBuffer((__gm__ int32_t *)workspace, totalCoreNum_ * 32 / sizeof(int32_t));
+    syncGlobal_.SetGlobalBuffer((__gm__ int32_t*)workspace, totalCoreNum_ * 32 / sizeof(int32_t));
     MemSetZero<int32_t>(syncGlobal_, totalCoreNum_ * EACH_CORE_HANDLE_NUM);
 
     // set workspace for sync
@@ -112,19 +120,19 @@ __aicore__ inline void DiagFlatNDTo2D<T>::InitGm(GM_ADDR output, GM_ADDR workspa
             backOffset = ONCE_HANDLE_NUM - lastCleanNum % ONCE_HANDLE_NUM;
             lastCleanNum = (lastCleanNum + ONCE_HANDLE_NUM - 1) / ONCE_HANDLE_NUM * ONCE_HANDLE_NUM;
         }
-        gmOutput_.SetGlobalBuffer((__gm__ T *)output + (GetBlockIdx() * newCleanNum) - backOffset);
+        gmOutput_.SetGlobalBuffer((__gm__ T*)output + (GetBlockIdx() * newCleanNum) - backOffset);
         MemSetZero<T>(gmOutput_, lastCleanNum);
 
         // main core
     } else if (GetBlockIdx() < usedCoreNum) {
-        gmOutput_.SetGlobalBuffer((__gm__ T *)output + (GetBlockIdx() * newCleanNum));
+        gmOutput_.SetGlobalBuffer((__gm__ T*)output + (GetBlockIdx() * newCleanNum));
         MemSetZero<T>(gmOutput_, newCleanNum);
     }
 
     ConstructAssistMatrix();
-    
+
     // 区分芯片使用syncAll同步
-    if constexpr (PlatformSocInfo::IsDataCopyPadSupport()) {
+    if constexpr (IsDataCopyPadSupport()) {
         SyncAll();
     } else {
         LocalTensor<int32_t> workLocal = workQueue_.AllocTensor<int32_t>();
@@ -135,7 +143,7 @@ __aicore__ inline void DiagFlatNDTo2D<T>::InitGm(GM_ADDR output, GM_ADDR workspa
 
 template <typename T>
 __aicore__ inline void DiagFlatNDTo2D<T>::Init(
-    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData *tilingData)
+    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* tilingData)
 {
     // init tiling data
     ParseTilingData(tilingData);
@@ -144,9 +152,9 @@ __aicore__ inline void DiagFlatNDTo2D<T>::Init(
     InitGm(output, workspace);
 
     // init gm buffer
-    gmInput_.SetGlobalBuffer((__gm__ T *)input + inputIdx_, inputNum_);
+    gmInput_.SetGlobalBuffer((__gm__ T*)input + inputIdx_, inputNum_);
     gmOutput_.SetGlobalBuffer(
-        (__gm__ T *)output + (inputIdx_ + (offset_ > 0 ? 0 : abs(offset_))) * (inputNum_ + abs(offset_)),
+        (__gm__ T*)output + (inputIdx_ + (offset_ > 0 ? 0 : abs(offset_))) * (inputNum_ + abs(offset_)),
         (inputNum_ + abs(offset_)) * (inputNum_ + abs(offset_)));
 
     // init ub buffer
@@ -180,8 +188,8 @@ __aicore__ inline void DiagFlatNDTo2D<T>::Compute(int64_t iter)
     uint8_t dstRepStride = ONCE_HANDLE_NUM * sizeof(T) / ONE_BLK_SIZE;
     uint8_t src0RepStride = 0;
     uint8_t src1RepStride = ONCE_HANDLE_NUM * sizeof(T) / ONE_BLK_SIZE;
-    BinaryRepeatParams params = {
-        dstBlkStride, src0BlkStride, src1BlkStride, dstRepStride, src0RepStride, src1RepStride};
+    BinaryRepeatParams params = {dstBlkStride, src0BlkStride, src1BlkStride,
+                                 dstRepStride, src0RepStride, src1RepStride};
 
     LocalTensor<int16_t> ubInputCast = ubInput.template ReinterpretCast<int16_t>();
     LocalTensor<int16_t> ubOutputCast = ubOutput.template ReinterpretCast<int16_t>();
@@ -214,19 +222,19 @@ __aicore__ inline void DiagFlatNDTo2D<T>::CopyOut(int64_t iter)
         DataCopy(gmOutput_[gmOffset], ubOutput, intriParams);
         // non-align
     } else {
-        if constexpr (PlatformSocInfo::IsDataCopyPadSupport() && sizeof(T) < 8) {
+        if constexpr (IsDataCopyPadSupport() && sizeof(T) < 8) {
             int64_t rowIdx = iter * ONCE_HANDLE_NUM;
             int64_t gmOffset = width * rowIdx + (offset_ > 0 ? offset_ : 0) + (iter * ONCE_HANDLE_NUM + inputIdx_);
             uint16_t blockCount = ONCE_HANDLE_NUM;
             uint16_t blockLen = ONCE_HANDLE_NUM * sizeof(T);
             uint16_t srcStride = 0;
             uint16_t dstStride = width * sizeof(T) - blockLen;
-            DataCopyParams copyParams {blockCount, blockLen, srcStride, dstStride};
+            DataCopyParams copyParams{blockCount, blockLen, srcStride, dstStride};
             DataCopyPad(gmOutput_[gmOffset], ubOutput, copyParams);
         } else {
             for (int64_t i = 0; i < ONCE_HANDLE_NUM; i++) {
                 int64_t rowIdx = iter * ONCE_HANDLE_NUM + i;
-                int64_t gmOffset = width * rowIdx + (offset_ > 0 ? offset_ : 0) + (iter * ONCE_HANDLE_NUM + inputIdx_); 
+                int64_t gmOffset = width * rowIdx + (offset_ > 0 ? offset_ : 0) + (iter * ONCE_HANDLE_NUM + inputIdx_);
                 DataCopy(gmOutput_[gmOffset], ubOutput[ONCE_HANDLE_NUM * i], ONCE_HANDLE_NUM);
             }
         }
@@ -315,26 +323,26 @@ __aicore__ inline void DiagFlatNDTo2D<T>::MemSetZero(GlobalTensor<U> gmTensor, i
     uint32_t round = int16Size / popSize;
     uint32_t tail = int16Size % popSize;
     uint32_t roundSize = round != 0 ? popSize : 0;
-    DuplicateImpl<int16_t>((__ubuf__ int16_t *)popBuffer.GetPhyAddr(), 0, popSize);
+    DuplicateImpl<int16_t>((__ubuf__ int16_t*)popBuffer.GetPhyAddr(), 0, popSize);
     event_t eventIDVToMTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
     set_flag(PIPE_V, PIPE_MTE3, eventIDVToMTE3);
     wait_flag(PIPE_V, PIPE_MTE3, eventIDVToMTE3);
     uint32_t comOffset = 0;
     // compute the main block
     for (int index = 0; index < round; ++index) {
-        DataCopyUB2GMImpl((__gm__ int16_t *)gmTensor.GetPhyAddr() + comOffset,
-            (__ubuf__ int16_t *)popBuffer.GetPhyAddr(),
+        DataCopyUB2GMImpl(
+            (__gm__ int16_t*)gmTensor.GetPhyAddr() + comOffset, (__ubuf__ int16_t*)popBuffer.GetPhyAddr(),
             {1, static_cast<uint16_t>((roundSize * sizeof(int16_t) + ONE_BLK_SIZE - 1) / (ONE_BLK_SIZE)), 0, 0});
         comOffset += roundSize;
     }
     // compute the tail block
     if (tail != 0) {
         comOffset = round * roundSize;
-        DataCopyUB2GMImpl((__gm__ int16_t *)gmTensor.GetPhyAddr() + comOffset,
-            (__ubuf__ int16_t *)popBuffer.GetPhyAddr(),
+        DataCopyUB2GMImpl(
+            (__gm__ int16_t*)gmTensor.GetPhyAddr() + comOffset, (__ubuf__ int16_t*)popBuffer.GetPhyAddr(),
             {1, static_cast<uint16_t>((tail * sizeof(int16_t) + ONE_BLK_SIZE - 1) / ONE_BLK_SIZE), 0, 0});
     }
 }
 
-}  // namespace DiagFlat
-#endif  // DIAG_FLAT_ND_TO_2D
+} // namespace DiagFlat
+#endif // DIAG_FLAT_ND_TO_2D

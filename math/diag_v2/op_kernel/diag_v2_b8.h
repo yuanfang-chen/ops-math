@@ -131,7 +131,7 @@ __aicore__ inline void DiagV2B8<T>::ProcessLastBlock(
     }
     if (loopTail > 0) {
         gmOutOffset = blockIdx * m_tilingData.numPerCore + loopNum * m_tilingData.matrixRowLength;
-        if constexpr (PlatformSocInfo::IsDataCopyPadSupport()) {
+        if constexpr (IsDataCopyPadSupport()) {
             CopyInB8WithPad(loopNum, loopTail);
             Compute(ubAssist);
             CopyOutWithPad(loopTail);

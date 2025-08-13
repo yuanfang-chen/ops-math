@@ -17,17 +17,17 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "../inc/platform.h"
 
 using namespace AscendC;
 
 namespace DiagFlat {
 
 template <typename T>
-class DiagFlatND2To2DB16Less64 {
+class DiagFlatND2To2DB16Less64
+{
 public:
     __aicore__ inline DiagFlatND2To2DB16Less64() = default;
-    __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData *tilingData);
+    __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -37,7 +37,15 @@ private:
     __aicore__ inline void ConstructZeroMatrix();
     template <typename U>
     __aicore__ inline void MemSetZero(GlobalTensor<U> gmTensor, int64_t size);
-    __aicore__ inline void ParseTilingData(const DiagV2TilingData *tilingData);
+    __aicore__ inline void ParseTilingData(const DiagV2TilingData* tilingData);
+    __aicore__ inline static constexpr bool IsDataCopyPadSupport()
+    {
+#if __CCE_AICORE__ == 220
+        return true;
+#else
+        return false;
+#endif
+    };
 
 private:
     TPipe pipe;
@@ -63,7 +71,7 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void DiagFlatND2To2DB16Less64<T>::ParseTilingData(const DiagV2TilingData *tilingData)
+__aicore__ inline void DiagFlatND2To2DB16Less64<T>::ParseTilingData(const DiagV2TilingData* tilingData)
 {
     inputNum_ = tilingData->inputNum;
     usedCoreNum_ = tilingData->usedCoreNum;
@@ -76,18 +84,18 @@ __aicore__ inline void DiagFlatND2To2DB16Less64<T>::ParseTilingData(const DiagV2
 
 template <typename T>
 __aicore__ inline void DiagFlatND2To2DB16Less64<T>::Init(
-    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData *tilingData)
+    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* tilingData)
 {
     // 解析tiling数据
     ParseTilingData(tilingData);
 
     // set workspace as 0, each core handle workspace 32bytes
     constexpr int32_t EACH_CORE_HANDLE_NUM = 32 / sizeof(int32_t);
-    syncGlobal_.SetGlobalBuffer((__gm__ int32_t *)workspace, totalCoreNum_ * 32 / sizeof(int32_t));
+    syncGlobal_.SetGlobalBuffer((__gm__ int32_t*)workspace, totalCoreNum_ * 32 / sizeof(int32_t));
     MemSetZero<int32_t>(syncGlobal_, totalCoreNum_ * EACH_CORE_HANDLE_NUM);
 
     // 核间同步
-    syncGlobal_.SetGlobalBuffer((__gm__ int32_t *)workspace, 1024 * sizeof(int32_t));
+    syncGlobal_.SetGlobalBuffer((__gm__ int32_t*)workspace, 1024 * sizeof(int32_t));
     pipe.InitBuffer(workQueue_, 1, totalCoreNum_ * 8 * sizeof(int32_t));
 
     // gm输出进行清零
@@ -100,15 +108,15 @@ __aicore__ inline void DiagFlatND2To2DB16Less64<T>::Init(
         if (lastCleanNum == 0) {
             lastCleanNum = cleanNum;
         }
-        gmOutput_.SetGlobalBuffer((__gm__ T *)output + (GetBlockIdx() * cleanNum));
+        gmOutput_.SetGlobalBuffer((__gm__ T*)output + (GetBlockIdx() * cleanNum));
         MemSetZero<T>(gmOutput_, lastCleanNum);
     } else {
-        gmOutput_.SetGlobalBuffer((__gm__ T *)output + (GetBlockIdx() * cleanNum));
+        gmOutput_.SetGlobalBuffer((__gm__ T*)output + (GetBlockIdx() * cleanNum));
         MemSetZero<T>(gmOutput_, cleanNum);
     }
 
     // 区分芯片使用syncAll同步
-    if constexpr (PlatformSocInfo::IsDataCopyPadSupport()) {
+    if constexpr (IsDataCopyPadSupport()) {
         SyncAll();
     } else {
         LocalTensor<int32_t> workLocal = workQueue_.AllocTensor<int32_t>();
@@ -117,11 +125,11 @@ __aicore__ inline void DiagFlatND2To2DB16Less64<T>::Init(
     }
 
     // 参数初始化
-    gmInput_.SetGlobalBuffer((__gm__ T *)input + inputIdx_ * 2, inputNum_);
+    gmInput_.SetGlobalBuffer((__gm__ T*)input + inputIdx_ * 2, inputNum_);
 
     // 首地址偏移量
     gmOutput_.SetGlobalBuffer(
-        (__gm__ T *)output + (inputIdx_ + (offset_ > 0 ? 0 : abs(offset_))) * (inputNum_ + abs(offset_)) * 2,
+        (__gm__ T*)output + (inputIdx_ + (offset_ > 0 ? 0 : abs(offset_))) * (inputNum_ + abs(offset_)) * 2,
         (inputNum_ + abs(offset_)) * (inputNum_ + abs(offset_)) * 2);
 
     // 申请内存空间
@@ -167,8 +175,8 @@ __aicore__ inline void DiagFlatND2To2DB16Less64<T>::CopyOut(uint16_t iter)
     int64_t ONCE_COPY_NUM = ONE_BLK_SIZE / sizeof(T);
     for (int32_t i = 0; i < inputNum_; i++) {
         gmOffset = (inputNum_ + abs(offset_)) * i + (offset_ > 0 ? offset_ : 0);
-        DataCopy(gmOutput_[gmOffset * 2],
-            ubAssist[64 * i * 2],
+        DataCopy(
+            gmOutput_[gmOffset * 2], ubAssist[64 * i * 2],
             (inputNum_ * 2 + ONCE_COPY_NUM - 1) / ONCE_COPY_NUM * ONCE_COPY_NUM);
     }
     outputQueue_.FreeTensor(ubOutput);
@@ -221,26 +229,26 @@ __aicore__ inline void DiagFlatND2To2DB16Less64<T>::MemSetZero(GlobalTensor<U> g
     uint32_t round = int16Size / popSize;
     uint32_t tail = int16Size % popSize;
     uint32_t roundSize = round != 0 ? popSize : 0;
-    DuplicateImpl<int16_t>((__ubuf__ int16_t *)popBuffer.GetPhyAddr(), 0, popSize);
+    DuplicateImpl<int16_t>((__ubuf__ int16_t*)popBuffer.GetPhyAddr(), 0, popSize);
     event_t eventIDVToMTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
     set_flag(PIPE_V, PIPE_MTE3, eventIDVToMTE3);
     wait_flag(PIPE_V, PIPE_MTE3, eventIDVToMTE3);
     uint32_t comOffset = 0;
     // compute the main block
     for (int index = 0; index < round; ++index) {
-        DataCopyUB2GMImpl((__gm__ int16_t *)gmTensor.GetPhyAddr() + comOffset,
-            (__ubuf__ int16_t *)popBuffer.GetPhyAddr(),
+        DataCopyUB2GMImpl(
+            (__gm__ int16_t*)gmTensor.GetPhyAddr() + comOffset, (__ubuf__ int16_t*)popBuffer.GetPhyAddr(),
             {1, static_cast<uint16_t>((roundSize * sizeof(int16_t) + ONE_BLK_SIZE - 1) / (ONE_BLK_SIZE)), 0, 0});
         comOffset += roundSize;
     }
     // compute the tail block
     if (tail != 0) {
         comOffset = round * roundSize;
-        DataCopyUB2GMImpl((__gm__ int16_t *)gmTensor.GetPhyAddr() + comOffset,
-            (__ubuf__ int16_t *)popBuffer.GetPhyAddr(),
+        DataCopyUB2GMImpl(
+            (__gm__ int16_t*)gmTensor.GetPhyAddr() + comOffset, (__ubuf__ int16_t*)popBuffer.GetPhyAddr(),
             {1, static_cast<uint16_t>((tail * sizeof(int16_t) + ONE_BLK_SIZE - 1) / ONE_BLK_SIZE), 0, 0});
     }
 }
-}  // namespace DiagFlat
+} // namespace DiagFlat
 
-#endif  // DIAG_FLAT_ND_TO_2D_B16_LESS_64
+#endif // DIAG_FLAT_ND_TO_2D_B16_LESS_64

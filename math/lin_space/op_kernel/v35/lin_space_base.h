@@ -18,8 +18,8 @@
 #define LIN_SPACE_BASE_H
 
 #include "kernel_operator.h"
-#include "../inc/kernel_utils.h"
-#include "../inc/platform.h"
+#include "op_kernel/math_util.h"
+#include "op_kernel/platform_util.h"
 #include "../inc/load_store_utils.h"
 
 namespace LinSpace
