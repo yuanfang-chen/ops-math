@@ -114,7 +114,7 @@ int main() {
 
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;
-  if (workspaceSize > 0) {
+  if (workspaceSize > static_cast<uint64_t>(0)) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
@@ -137,7 +137,7 @@ int main() {
   // 7. 释放device资源
   aclrtFree(selfDeviceAddr);
   aclrtFree(outDeviceAddr);
-  if (workspaceSize > 0) {
+  if (workspaceSize > static_cast<uint64_t>(0)) {
     aclrtFree(workspaceAddr);
   }
   aclrtDestroyStream(stream);
