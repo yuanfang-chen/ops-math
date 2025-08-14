@@ -10,6 +10,18 @@
 cmake_minimum_required(VERSION 3.16)
 set(PKG_NAME math)
 project(${PKG_NAME})
+
+if(PROJECT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+  message(STATUS "compile project with library")
+  option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG "Build ops-math with cann pkg" ON)
+else()
+  message(STATUS "compile project with src")
+  option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG "Build ops-math with cann source" OFF)
+endif()
+
+if(UNIX)
+  set(SYSTEM_PREFIX ${CMAKE_SYSTEM_PROCESSOR}-linux)
+endif()
 set(OPS_MATH_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
 #外部传参
@@ -103,7 +115,7 @@ target_link_libraries(${OPAPI_NAME}
   $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_obj>:opbuild_gen_aclnn>
 )
 
-if(BUILD_OPEN_PROJECT)
+if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
   # opbuild
   set(op_host_srcs)
   set(op_classify_aclnn)

@@ -99,56 +99,44 @@ execute_process(
 # pack path
 set(CMAKE_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/../build_out)
 
-if(DEFINED ENV{ASCEND_CUSTOM_PATH})
-  set(OPENSDK_DIR ${ASCEND_DIR}/opensdk/opensdk)
-endif()
-
-if(BUILD_OPEN_PROJECT)
-  set(MSPROF_INCLUDE  ${OPENSDK_DIR}/include/msprof)
-  set(ACE_INCLUDE ${OPENSDK_DIR}/include)
-else()
-  set(MSPROF_INCLUDE  ${TOP_DIR}/abl/msprof/inc/)
-  set(ACE_INCLUDE ${TOP_DIR}/ace/comop/inc/)
-endif()
-
 set(OPAPI_INCLUDE
   ${C_SEC_INCLUDE}
-  ${JSON_INCLUDE}
+  ${PLATFORM_INC_DIRS}
   ${METADEF_INCLUDE_DIRS}
+  ${NNOPBASE_INCLUDE_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
+  ${AICPU_INC_DIRS}
   ${OPS_MATH_DIR}/
   ${OPS_MATH_DIR}/common/include
   ${OPS_MATH_DIR}/common/include/external
-  ${MSPROF_INCLUDE}
-  ${ACE_INCLUDE}
   ${TOP_DIR}/output/${PRODUCT}/aclnnop_resource
 )
 
 set(OP_TILING_INCLUDE
   ${C_SEC_INCLUDE}
-  ${JSON_INCLUDE}
-  ${OPBASE_INC_DIRS}
+  ${PLATFORM_INC_DIRS}
   ${METADEF_INCLUDE_DIRS}
+  ${TILINGAPI_INC_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
+  ${OPBASE_INC_DIRS}
   ${OPS_MATH_DIR}
   ${OPS_MATH_DIR}/common/include/
 )
 
 set(OP_PROTO_INCLUDE
   ${C_SEC_INCLUDE}
-  ${OPBASE_INC_DIRS}
   ${METADEF_INCLUDE_DIRS}
+  ${OPBASE_INC_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
 )
 
 set(AICPU_INCLUDE
   ${OPBASE_INC_DIRS}
+  ${AICPU_INC_DIRS}
   ${OPS_INCLUDE}
   ${C_SEC_INCLUDE}
   ${RUNTIME_INCLUDE}
-  ${MSPROF_INCLUDE}
   ${NNOPBASE_INCLUDE}
-  ${JSON_INCLUDE}
   ${METADEF_DIR}
   ${METADEF_DIR}/inc
   ${METADEF_DIR}/inc/external
