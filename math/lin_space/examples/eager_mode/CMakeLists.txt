@@ -38,7 +38,7 @@ include_directories(
 
 # 设置链接的库文件路径
 target_link_libraries(test_aclnn_lin_space PRIVATE
-                      ${ASCEND_PATH}/lib64/libascendcl.so
+                      ${ASCEND_PATH}/lib64/lib.so
                       ${ASCEND_PATH}/lib64/libnnopbase.so
                       ${ASCEND_PATH}/lib64/libopapi_math.so)
 
