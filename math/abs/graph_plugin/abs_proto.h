@@ -20,24 +20,25 @@
 namespace ge
 {
 /**
-*@brief Returns x1 and x2 greatest common divisor element-wise. Support broadcasting operations.
+*@brief Computes the absolute value of a tensor.
 
-*@par Inputs:
-*Two inputs, including:
-* @li x1: A ND Tensor. Must be one of the following types: int32, int16, int64.
-* @li x2: A ND Tensor of the same dtype as "x1". \n
+* @par Inputs:
+* One input, including:
+* x: An ND or 5HD tensor. Support 1D~8D. Must be one of the following types:
+* uint8, bool, bfloat16, float16, float32, double, int8, int16, int32, int64.
 
-*@par Outputs:
-* y: A ND Tensor. Has the same dtype as "x1".
-*@par Third-party framework compatibility
-* Compatible with the PyTorch operator gcd.
+* @par Outputs:
+* y: A ND Tensor. Has the same dtype as "x".
+
+* @par Third-party framework compatibility
+* Compatible with the TensorFlow operator Abs.
 */
-REG_OP(Gcd)
-    .INPUT(x1, "T")
-    .INPUT(x2, "T")
+REG_OP(Abs)
+    .INPUT(x, "T")
     .OUTPUT(y, "T")
-    .DATATYPE(T, TensorType({DT_INT16, DT_INT32, DT_INT64}))
-    .OP_END_FACTORY_REG(Gcd)
+    .DATATYPE(T, TensorType({DT_UINT8, DT_BOOL, DT_FLOAT16, DT_BF16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_INT16,
+                             DT_INT32, DT_INT64}))
+    .OP_END_FACTORY_REG(Abs)
 
 } // namespace ge
 #endif // OP_PROTO_ABS_PROTO_H_
