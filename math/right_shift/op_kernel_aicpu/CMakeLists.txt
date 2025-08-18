@@ -8,6 +8,4 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-message(STATUS "right_shift op_kernel_aicpu begin")
-add_modules_sources(DIR ${CMAKE_CURRENT_SOURCE_DIR} OPTYPE right_shift ACLNNTYPE no_need_alcnn)
-message(STATUS "right_shift op_kernel_aicpu end")
+add_modules_sources(OPTYPE right_shift ACLNNTYPE no_need_alcnn)

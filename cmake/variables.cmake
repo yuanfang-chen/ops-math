@@ -1,11 +1,12 @@
-# Copyright(c) Huawei Technologies Co., Ltd.2025. All rights reserved.
-# This File is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
-# Please refer to the Licence for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# ----------------------------------------------------------------------------
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ============================================================================
+# ----------------------------------------------------------------------------
 
 set(COMMON_NAME common_${PKG_NAME})
 set(OPHOST_NAME ophost_${PKG_NAME})
@@ -15,41 +16,14 @@ set(GRAPH_PLUGIN_NAME graph_plugin_${PKG_NAME})
 add_library(${OPHOST_NAME}_opdef_aclnn_obj INTERFACE)
 add_library(${OPHOST_NAME}_opdef_aclnn_inner_obj INTERFACE)
 add_library(${OPHOST_NAME}_opdef_aclnn_exclude_obj INTERFACE)
+add_library(${OPHOST_NAME}_aclnn_exclude_headers INTERFACE)
 
-# config variables
-option(ENABLE_CCACHE              "Enable ccache capability"        ON)
-option(PREPARE_BUILD              "Prepare Build"                   OFF)
-option(ENABLE_CUSTOM              "Enable build custom"             OFF)
-option(ENABLE_PACKAGE             "Enable build package"            OFF)
-set(ASCEND_COMPUTE_UNIT           "ascend910b"                      CACHE   STRING   "soc that need to be compiled")
-set(ASCEND_OP_NAME                "ALL"                             CACHE   STRING   "operators that need to be compiled")
-set(vendor_name                   "customize"                       CACHE   STRING   "vendor name")
-
-# 获取基础 CANN 路径
-if(CUSTOM_ASCEND_CANN_PACKAGE_PATH)
-  set(ASCEND_CANN_PACKAGE_PATH ${CUSTOM_ASCEND_CANN_PACKAGE_PATH})
-elseif(DEFINED ENV{ASCEND_HOME_PATH})
-  set(ASCEND_CANN_PACKAGE_PATH $ENV{ASCEND_HOME_PATH})
-elseif(DEFINED ENV{ASCEND_OPP_PATH})
-  get_filename_component(ASCEND_CANN_PACKAGE_PATH "$ENV{ASCEND_OPP_PATH}/.." ABSOLUTE)
-else()
-  set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/latest")
-endif()
-message(STATUS "ASCEND_CANN_PACKAGE_PATH=${ASCEND_CANN_PACKAGE_PATH}")
-
-# python
-if(NOT DEFINED ASCEND_PYTHON_EXECUTABLE)
-  set(ASCEND_PYTHON_EXECUTABLE python3 CACHE STRING "")
-endif()
-
-# soc
-if(NOT DEFINED ASCEND_COMPUTE_UNIT)
-  message(FATAL_ERROR "ASCEND_COMPUTE_UNIT not set!")
-endif()
+# global variables
+set(COMPILED_OPS CACHE STRING "Compiled Ops" FORCE)
+set(COMPILED_OP_DIRS CACHE STRING "Compiled Ops Dirs" FORCE)
 
 # src path
 get_filename_component(OPS_MATH_DIR                 "${CMAKE_CURRENT_SOURCE_DIR}"               REALPATH)
-get_filename_component(OPS_MATH_IMPL_DIR            "${CMAKE_CURRENT_SOURCE_DIR}/math"          REALPATH)
 get_filename_component(OPS_MATH_CMAKE_DIR           "${OPS_MATH_DIR}/cmake"                     REALPATH)
 get_filename_component(OPS_MATH_COMMON_INC          "${OPS_MATH_DIR}/common/include"            REALPATH)
 get_filename_component(OPS_MATH_OP_COMMON_INC       "${OPS_MATH_COMMON_INC}/op_common"          REALPATH)
@@ -57,28 +31,33 @@ get_filename_component(OPS_MATH_UTILS_KERNEL_INC    "${OPS_MATH_COMMON_INC}/opap
 get_filename_component(OPS_KERNEL_BINARY_SCRIPT     "${OPS_MATH_DIR}/kernel/binary_script"      REALPATH)
 get_filename_component(OPS_KERNEL_BINARY_CONFIG     "${OPS_MATH_DIR}/kernel/binary_config"      REALPATH)
 
+# python
+if(NOT DEFINED ASCEND_PYTHON_EXECUTABLE)
+  set(ASCEND_PYTHON_EXECUTABLE python3 CACHE STRING "")
+endif()
+
 # install path
 if(ENABLE_CUSTOM)
   # custom package install path
-  set(ACLNN_INC_INSTALL_DIR           packages/vendors/${vendor_name}/op_api/include)
-  set(ACLNN_LIB_INSTALL_DIR           packages/vendors/${vendor_name}/op_api/lib)
-  set(OPS_INFO_INSTALL_DIR            packages/vendors/${vendor_name}/op_impl/ai_core/tbe/config)
-  set(IMPL_INSTALL_DIR                packages/vendors/${vendor_name}/op_impl/ai_core/tbe/${vendor_name}_impl/ascendc)
-  set(IMPL_DYNAMIC_INSTALL_DIR        packages/vendors/${vendor_name}/op_impl/ai_core/tbe/${vendor_name}_impl/dynamic)
-  set(BIN_KERNEL_INSTALL_DIR          packages/vendors/${vendor_name}/op_impl/ai_core/tbe/kernel)
-  set(BIN_KERNEL_CONFIG_INSTALL_DIR   packages/vendors/${vendor_name}/op_impl/ai_core/tbe/kernel/config)
-  set(OPTILING_INSTALL_DIR            packages/vendors/${vendor_name}/op_impl/ai_core/tbe/op_tiling/)
-  set(OPTILING_LIB_INSTALL_DIR        packages/vendors/${vendor_name}/op_impl/ai_core/tbe/op_tiling/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
-  set(OPPROTO_INC_INSTALL_DIR         packages/vendors/${vendor_name}/op_proto/inc)
-  set(OPPROTO_LIB_INSTALL_DIR         packages/vendors/${vendor_name}/op_proto/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(ACLNN_INC_INSTALL_DIR           packages/vendors/${VENDOR_NAME}/op_api/include)
+  set(ACLNN_LIB_INSTALL_DIR           packages/vendors/${VENDOR_NAME}/op_api/lib)
+  set(OPS_INFO_INSTALL_DIR            packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/config)
+  set(IMPL_INSTALL_DIR                packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/${VENDOR_NAME}_impl/ascendc)
+  set(IMPL_DYNAMIC_INSTALL_DIR        packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/${VENDOR_NAME}_impl/dynamic)
+  set(BIN_KERNEL_INSTALL_DIR          packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/kernel)
+  set(BIN_KERNEL_CONFIG_INSTALL_DIR   packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/kernel/config)
+  set(OPTILING_INSTALL_DIR            packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/op_tiling/)
+  set(OPTILING_LIB_INSTALL_DIR        packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/op_tiling/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(OPPROTO_INC_INSTALL_DIR         packages/vendors/${VENDOR_NAME}/op_proto/inc)
+  set(OPPROTO_LIB_INSTALL_DIR         packages/vendors/${VENDOR_NAME}/op_proto/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
 else()
   # built-in package install path
 endif()
 
 # util path
-set(ASCEND_TENSOR_COMPILER_PATH ${ASCEND_CANN_PACKAGE_PATH}/compiler)
+set(ASCEND_TENSOR_COMPILER_PATH ${ASCEND_DIR}/compiler)
 set(ASCEND_CCEC_COMPILER_PATH ${ASCEND_TENSOR_COMPILER_PATH}/ccec_compiler/bin)
-set(OP_BUILD_TOOL ${ASCEND_CANN_PACKAGE_PATH}/tools/opbuild/op_build)
+set(OP_BUILD_TOOL ${ASCEND_DIR}/tools/opbuild/op_build)
 
 # output path
 set(ASCEND_AUTOGEN_PATH     ${CMAKE_BINARY_DIR}/autogen)

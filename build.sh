@@ -112,6 +112,7 @@ checkopts()
       u) UT_TEST_ALL=TRUE;UT_MODE=TRUE;;
       f) CHANGED_FILES=$OPTARG;CI_MODE=TRUE;;
       -) case $OPTARG in
+          help)           usage;exit 0;;
           ops=*)          COMPILED_OPS=${OPTARG#*=};ENABLE_CUSTOM=TRUE;;
           soc=*)          COMPUTE_UNIT=${OPTARG#*=};ENABLE_CUSTOM=TRUE;;
           vendor_name=*)  VENDOR_NAME=${OPTARG#*=};ENABLE_CUSTOM=TRUE;;
@@ -165,7 +166,7 @@ binary_cmake_args()
     CMAKE_ARGS="$CMAKE_ARGS -DASCEND_COMPUTE_UNIT=$COMPUTE_UNIT"
   fi
   if [[ -n $VENDOR_NAME ]];then
-    CMAKE_ARGS="$CMAKE_ARGS -Dvendor_name=$VENDOR_NAME"
+    CMAKE_ARGS="$CMAKE_ARGS -DVENDOR_NAME=$VENDOR_NAME"
   fi
 }
 
@@ -221,24 +222,32 @@ build_binary()
   fi
   echo ${CMAKE_ARGS}
   cd "${BUILD_PATH}"
+
   echo "--------------- prepare build start ---------------"
   cmake .. ${CMAKE_ARGS}
-  cmake --build . --target opbuild_gen_aclnn -- ${VERBOSE} -j $THREAD_NUM
-  if [ $? -ne 0 ]; then exit 1; fi
-  cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
-  if [ $? -ne 0 ]; then exit 1; fi
-  cmake --build . --target gen_bin_scripts -- ${VERBOSE} -j $THREAD_NUM
-  if [ $? -ne 0 ]; then exit 1; fi
+  all_targets=`cmake --build . --target help`
+  if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
+    cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
+    if [ $? -ne 0 ]; then exit 1; fi
+  fi
+  if echo "${all_targets}" | grep -wq "gen_bin_scripts"; then
+    cmake --build . --target gen_bin_scripts -- ${VERBOSE} -j $THREAD_NUM
+    if [ $? -ne 0 ]; then exit 1; fi
+  fi
   echo "--------------- prepare build end ---------------"
 
   echo "--------------- binary build start ---------------"
   cmake .. ${CMAKE_ARGS}
-  cmake --build . --target binary -- ${VERBOSE} -j1  # TODO: fix -j1
-  if [ $? -ne 0 ]; then
-    echo "[ERROR] Kernel compile failed!" && exit 1;
+  if echo "${all_targets}" | grep -wq "binary"; then
+    cmake --build . --target binary -- ${VERBOSE} -j1  # TODO: fix -j1	
+    if [ $? -ne 0 ]; then	
+      echo "[ERROR] Kernel compile failed!" && exit 1;	
+    fi
   fi
-  cmake --build . --target gen_bin_info_config -- ${VERBOSE} -j $THREAD_NUM
-  if [ $? -ne 0 ]; then exit 1; fi
+  if echo "${all_targets}" | grep -wq "gen_bin_info_config"; then
+    cmake --build . --target gen_bin_info_config -- ${VERBOSE} -j $THREAD_NUM
+    if [ $? -ne 0 ]; then exit 1; fi
+  fi
   echo "--------------- binary build end ---------------"
   
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]];then

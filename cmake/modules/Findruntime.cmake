@@ -23,7 +23,7 @@ if(NOT ACL_INC_DIR)
   message(FATAL_ERROR "no source acl include dir found")
 endif()
 get_filename_component(ACL_INC_DIR ${ACL_INC_DIR} REALPATH)
-message(STATUS "found source acl include dir:  ${ACL_INC_DIR}")
+message(STATUS "Found source acl include dir:  ${ACL_INC_DIR}")
 
 #search rt.h
 set(RUNTIME_SEARCH_PATH
@@ -42,7 +42,7 @@ get_filename_component(RUNTIME_INC_DIR ${RUNTIME_INC_DIR} REALPATH)
 
 if(runtime_FOUND)
   if(NOT runtime_FIND_QUIETLY)	
-    message(STATUS "found source npuruntime include dir: ${RUNTIME_INC_DIR}")
+    message(STATUS "Found source npuruntime include dir: ${RUNTIME_INC_DIR}")
   endif()
   set(NPURUNTIME_INCLUDE_DIRS
     ${ACL_INC_DIR}

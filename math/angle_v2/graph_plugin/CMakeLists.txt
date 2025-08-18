@@ -8,4 +8,3 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-message(STATUS "=== Debug: start ops.math.angle_v2.graph_plugin.CMakeLists.txt ")

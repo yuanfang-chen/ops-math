@@ -20,12 +20,6 @@ endif()
 message(STATUS "Search libs under install path ${ASCEND_DIR}")
 
 set(CMAKE_PREFIX_PATH ${ASCEND_DIR}/)
-if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-  set(CMAKE_PREFIX_PATH
-    ${ASCEND_DIR}/opensdk/opensdk/cmake
-    ${ASCEND_DIR}/opensdk/opensdk/json
-    ${CMAKE_PREFIX_PATH})
-endif()
 
 set(CMAKE_MODULE_PATH
   ${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules
@@ -44,16 +38,15 @@ string(APPEND OPS_MATH_CXX_FLAGS " -fPIC")
 if(NOT "${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
   string(APPEND OPS_MATH_CXX_FLAGS " -Werror")
   string(APPEND OPS_MATH_CXX_FLAGS " -Wformat-signedness")
+  string(APPEND OPS_MATH_CXX_FLAGS " -Wno-missing-include-dirs")
 endif()
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OPS_MATH_CXX_FLAGS}")
 message(STATUS "compile option:${CMAKE_CXX_FLAGS}")
 
 if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
   find_package(alog MODULE REQUIRED)
-  find_package(slog CONFIG REQUIRED)
 endif()
 find_package(securec MODULE)
-find_package(json MODULE)
 find_package(OPBASE MODULE REQUIRED)
 find_package(platform MODULE REQUIRED)
 find_package(metadef MODULE REQUIRED)
