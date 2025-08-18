@@ -58,15 +58,17 @@ add_subdirectory(conversion)
 
 message(STATUS "Ops for this compilation contains: ${COMPILED_OPS}")
 
-include(cmake/gen_ops_info.cmake)
-gen_ops_info_and_python()
+if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+  include(cmake/gen_ops_info.cmake)
+  gen_ops_info_and_python()
 
-include(cmake/symbol.cmake)
-if(ENABLE_CUSTOM)
-  #custom package library setting and install
-  gen_cust_symbol()
-else()
-  gen_norm_symbol()
+  include(cmake/symbol.cmake)
+  if(ENABLE_CUSTOM)
+    #custom package library setting and install
+    gen_cust_symbol()
+  else()
+    gen_norm_symbol()
+  endif()
 endif()
 
 if(ENABLE_PACKAGE)
