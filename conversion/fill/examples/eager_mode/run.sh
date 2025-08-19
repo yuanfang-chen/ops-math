@@ -24,4 +24,5 @@ cd build
 cmake ../ -DCMAKE_CXX_COMPILER=g++ -DCMAKE_SKIP_RPATH=TRUE
 make
 cd bin
-./test_aclnn_fill
+./test_aclnn_fill_scalar
+./test_aclnn_fill_tensor

@@ -158,25 +158,35 @@ ${tag_version}请替换为具体的标签名称，本项目与CANN版本的配�
 进入本项目根目录，执行如下编译命令：
 
   ```bash
-bash build.sh --package    # 编译出CANN-opp-math-<cann_version>-linux.<arch>.run包
+bash build.sh --package --soc=xxx --vendor_name=xxx    # 编译出custom_ops_math_${SYSTEM_INFO}.run包；若要编译多个soc版本，使用‘,’隔开
   ```
-若提示如下信息，则说明编译成功。
+其中--soc, --vendor_name指定至少一个编译参数，若提示如下信息，则说明编译成功。
 
   ```bash
-Self-extractable archive "CANN-opp-math-<cann_version>-linux.<arch>.run" successfully created.
+Self-extractable archive "custom_ops_math_${SYSTEM_INFO}.run" successfully created.
   ```
 #### 编译指定算子
 
 支持编译本项目内单个或多个算子，进入本项目根目录，执行如下编译命令：
 
   ```bash
-bash build.sh --ops=xxx # 若要编译多个算子，使用‘,’隔开
+bash build.sh --package --soc=xxx --vendor_name=xxx --ops=xxx # 编译出custom_ops_math_${SYSTEM_INFO}.run包；若要编译多个soc版本/多个算子，使用‘,’隔开
   ```
-若提示如下信息，则说明编译成功。
+其中--soc, --vendor_name, --ops必须指定至少一个编译参数，若提示如下信息，则说明编译成功。
 
   ```bash
-Self-extractable archive "CANN-opp-math-<cann_version>-linux.<arch>.run" successfully created.
+Self-extractable archive "custom_ops_math_${SYSTEM_INFO}.run" successfully created.
   ```
+
+#### 安装自定义算子包
+设置环境变量ASCEND_CUSTOM_PATH=${install_path}/ascend-toolkit/latest, 执行如下安装命令：
+
+
+  ```bash
+./custom_ops_math_${SYSTEM_INFO}.run
+  ```
+
+安装完成后, custom包存储于ENV{ASCEND_CUSTOM_PATH}/ascend-toolkit/latest/opp/vendor路径。
 
 ### math子包编译
 #### math-opp包编译
@@ -189,7 +199,7 @@ bash build.sh --xxx
 若提示如下信息，则说明编译成功。
 
   ```bash
-Self-extractable archive "CANN-opp-math-<cann_version>-linux.<arch>.run" successfully created.
+Self-extractable archive "custom_ops_math_${SYSTEM_INFO}.run" successfully created.
   ```
 
 #### math-opp-kernel包编译
@@ -202,7 +212,7 @@ bash build.sh --opKernel
 若提示如下信息，则说明编译成功。
 
   ```bash
-Self-extractable archive "CANN-opp-math-<cann_version>-linux.<arch>.run" successfully created.
+Self-extractable archive "custom_ops_math_${SYSTEM_INFO}.run" successfully created.
   ```
 
 ## 本地验证 
