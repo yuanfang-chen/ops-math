@@ -52,9 +52,6 @@ endfunction()
 
 function(gen_aclnn_classify host_obj prefix ori_out_srcs ori_out_headers opbuild_out_srcs opbuild_out_headers)
   get_target_property(module_sources ${host_obj} INTERFACE_SOURCES)
-  if(NOT module_sources)
-    return()
-  endif()
   set(sub_dir)
   # aclnn\aclnnExc以aclnn开头，aclnnInner以aclnnInner开头
   if("${prefix}" STREQUAL "aclnn")
@@ -78,13 +75,15 @@ function(gen_aclnn_classify host_obj prefix ori_out_srcs ori_out_headers opbuild
   set(in_srcs)
   set(out_srcs)
   set(out_headers)
-  foreach(file ${module_sources})
-    get_filename_component(name_without_ext ${file} NAME_WE)
-    string(REGEX REPLACE "_def$" "" _op_name ${name_without_ext})
-    list(APPEND in_srcs ${file})
-    list(APPEND out_srcs ${out_src_path}/${file_prefix}_${_op_name}.cpp)
-    list(APPEND out_headers ${out_src_path}/${file_prefix}_${_op_name}.h)
-  endforeach()
+  if(module_sources)
+    foreach(file ${module_sources})
+      get_filename_component(name_without_ext ${file} NAME_WE)
+      string(REGEX REPLACE "_def$" "" _op_name ${name_without_ext})
+      list(APPEND in_srcs ${file})
+      list(APPEND out_srcs ${out_src_path}/${file_prefix}_${_op_name}.cpp)
+      list(APPEND out_headers ${out_src_path}/${file_prefix}_${_op_name}.h)
+    endforeach()
+  endif()
   #opbuild_gen_aclnn/opbuild_gen_aclnnInner/opbuild_gen_aclnnExc
   gen_opbuild_target(
     TARGET opbuild_gen_${prefix}
@@ -117,6 +116,14 @@ function(gen_aclnn_with_opdef)
   gen_aclnn_classify(${OPHOST_NAME}_opdef_aclnn_exclude_obj aclnnExc "${opbuild_out_srcs}" "${opbuild_out_headers}"
     opbuild_out_srcs opbuild_out_headers)
 
+  # 将头文件安装到packages/vendors/vendor_name/op_api/include
+  if(ENABLE_PACKAGE)
+    install(
+      FILES ${opbuild_out_headers}
+      DESTINATION ${ACLNN_INC_INSTALL_DIR} OPTIONAL
+    )
+  endif()
+
   # ascendc_impl_gen depends opbuild_custom_gen_aclnn_all, for opbuild will generate .ini
   set(dependency_list)
   if(TARGET opbuild_gen_aclnn)
@@ -144,14 +151,6 @@ function(gen_aclnn_with_opdef)
     target_include_directories(opbuild_gen_aclnn_all
       PRIVATE
       ${OPAPI_INCLUDE}
-    )
-  endif()
-
-  # 将头文件安装到packages/vendors/vendor_name/op_api/include
-  if(ENABLE_PACKAGE)
-    install(
-      FILES ${opbuild_out_headers}
-      DESTINATION ${ACLNN_INC_INSTALL_DIR} OPTIONAL
     )
   endif()
 endfunction()
