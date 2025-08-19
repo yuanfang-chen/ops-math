@@ -57,13 +57,16 @@
 |[xxPass](../math/xxx/xx.md)|xxxx。|
 
 ## 算子开发示例
-本章以XXX算子为例，从如下方面介绍算子的开发过程和对应的交付件：
-1. 算子Kernel实现。
-2. 算子Tiling实现。
-3. xxx
+本章以`AddExample`算子为例，介绍算子的开发过程和对应的交付件。参考[算子开发样例](../example/add_example/README.md)。
 
+
+`AddExample`算子实现了两个数据相加，返回相加结果的功能。对应的数学表达式为：
+
+```
+z = x + y
+```
 ## 算子调用示例
 本章以XXX算子为例，分别介绍单算子模式、图模式和主流AI框架（PyTorch）的调用，开发者请根据实际需要选择合适的调用方式。
-- [单算子模式调用算子示例](context/单算子调用示例.md)
-- [图模式调用算子示例](context/图模式调用示例.md)
+- [单算子模式调用算子示例](../example/add_example/examples/eager_mode/README.md)
+- [图模式调用算子示例](../example/add_example/examples/graph_mode/README.md)
 - [PyTorch调用算子示例](context/PyTorch调用示例.md)
