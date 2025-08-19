@@ -53,6 +53,29 @@ function(gen_ophost_symbol)
   )
 endfunction()
 
+# graph_plugin shared
+function(gen_graph_plugin_symbol)
+  add_library(${GRAPH_PLUGIN_NAME} SHARED
+    $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
+  )
+
+  target_link_libraries(${GRAPH_PLUGIN_NAME}
+    PRIVATE
+    c_sec
+    -Wl,--no-as-needed
+    register
+    $<$<TARGET_EXISTS:opsbase>:opsbase>
+    -Wl,--as-needed
+    -Wl,--whole-archive
+    -Wl,--no-whole-archive
+  )
+
+  target_link_directories(${GRAPH_PLUGIN_NAME}
+    PRIVATE
+    ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
+  )
+endfunction()
+
 function(gen_opapi_symbol)
   # opapi shared	
   add_library(${OPAPI_NAME} SHARED	
@@ -122,6 +145,7 @@ function(gen_cust_proto_symbol)
   endif()
   add_library(cust_proto SHARED
     $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
+    $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
   )
   target_link_libraries(cust_proto
     PRIVATE
@@ -155,6 +179,8 @@ function(gen_norm_symbol)
   gen_common_symbol()
 
   gen_ophost_symbol()
+
+  gen_graph_plugin_symbol()
 
   gen_opapi_symbol()
 endfunction()

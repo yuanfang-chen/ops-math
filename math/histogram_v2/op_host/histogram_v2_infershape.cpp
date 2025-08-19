@@ -37,18 +37,5 @@ static ge::graphStatus HistogramV2InferShapeFunc(gert::InferShapeContext* contex
     return ge::GRAPH_SUCCESS;
 }
 
-static graphStatus HistogramV2InferDataTypeFunc(gert::InferDataTypeContext* context)
-{
-    OP_LOGD(context, "Begin to do HistogramV2InferDataTypeFunc");
-
-    auto inputDtype = context->GetInputDataType(0);
-    OP_LOGD(context, "x dtype: %s", Ops::Base::ToString(inputDtype).c_str());
-    OP_LOGD(context, "befer set y dtype: %s", Ops::Base::ToString(context->GetOutputDataType(0)).c_str());
-    context->SetOutputDataType(0, ge::DT_INT32);
-    OP_LOGD(context, "after set y dtype: %s", Ops::Base::ToString(context->GetOutputDataType(0)).c_str());
-    OP_LOGD(context, "End to do HistogramV2InferDataTypeFunc end");
-    return ge::GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(HistogramV2).InferShape(HistogramV2InferShapeFunc).InferDataType(HistogramV2InferDataTypeFunc);
+IMPL_OP_INFERSHAPE(HistogramV2).InferShape(HistogramV2InferShapeFunc);
 } // namespace ops
