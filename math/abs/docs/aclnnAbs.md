@@ -12,13 +12,6 @@
 | <term>Atlas 训练系列产品</term>                              |    √     |
 | <term>Atlas 200/300/500 推理产品</term>                      |    ×     |
 
-## 函数原型
-
-每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnAbsGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnAbs”接口执行计算。
-
-* `aclnnStatus aclnnAbsGetWorkspaceSize(const aclTensor *self, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-* `aclnnStatus aclnnAbs(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, const aclrtStream stream)`
-
 ## 功能说明
 
 - 算子功能：为输入张量的每一个元素取绝对值。
@@ -28,6 +21,13 @@
 $$
 out_i=|input_i|
 $$
+
+## 函数原型
+
+每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnAbsGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnAbs”接口执行计算。
+
+* `aclnnStatus aclnnAbsGetWorkspaceSize(const aclTensor *self, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
+* `aclnnStatus aclnnAbs(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, const aclrtStream stream)`
 
 ## aclnnAbsGetWorkspaceSize
 

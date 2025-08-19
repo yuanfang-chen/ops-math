@@ -16,6 +16,8 @@
 
 - 算子功能：
 
+  神经网络添加LoRA（Low-Rank Adaptation）层功能，通过低秩分解减少参数数量。
+
   将输入x根据输入索引indices，分别和对应的weightA，weightB相乘，然后将结果累加到输入y上并输出。
 
 - 计算公式：

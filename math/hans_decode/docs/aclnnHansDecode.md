@@ -12,15 +12,16 @@
 | <term>Atlas 训练系列产品</term>                              |    ×     |
 | <term>Atlas 200/300/500 推理产品</term>                      |    ×     |
 
+## 功能说明
+
+算子功能：对压缩后的张量基于PDF进行解码，同时基于mantissa（尾数）重组回复张量。
+
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnHansDecodeGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnHansDecode”接口执行计算。
 
 - `aclnnStatus aclnnHansDecodeGetWorkspaceSize(const aclTensor *mantissa, const aclTensor *fixed, const aclTensor *var, const aclTensor *pdf, bool reshuff, const aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor);`
 - `aclnnStatus aclnnHansDecode(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
-
-## 功能说明
-算子功能：对输入的压缩后的Tensor基于pdf进行解码，同时于mantissa重组回复原本张量。
 
 ## aclnnHansDecodeGetWorkspaceSize
 

@@ -26,29 +26,28 @@ ops-math在CANN架构中的位置如下图所示：
 
 - 本项目支持的固件驱动版本与配套CANN软件支持的固件驱动版本相同，开发者可通过“[昇腾社区-固件与驱动](https://www.hiascend.com/hardware/firmware-drivers/community?product=2&model=28)”，根据产品型号与CANN软件版本获取配套的固件与驱动。
 
-
 ## 目录结构说明
 
 ops-math项目的关键目录如下：
 
-  ```
+```
 ├── docs                           # 项目公共文档介绍
 ├── common                             
 |   ├── inc                        # 项目公共头文件
 │   ├── src                        # 项目公共接口实现源代码
 ├── math                           # math类算子所有交付件，包括算子实现、融合规则等
 ├── conversion                     # conversion类算子所有交付件，包括算子实现、融合规则等
-├── kernel                         # kernel类算子所有交付件，包括算子实现、融合规则等
 ├── ......
+├── kernel                         # 编译二进制用到的相关文件
 ├── examples                       # 项目工程使用示例
-├── tools                          # 项目公共的工具脚本，如测试框架代码
-├── cmake 
-├── scripts
+├── cmake   
 ├── CMakeLists.txt
+├── tools                          # 项目公共的工具脚本，如测试框架代码
 ├── LICENSE
-├── README.md
+├── README.md                      
 └── build.sh                       # 项目工程编译脚本
-  ```
+```
+
 ## 环境准备
 ops-math项目支持源码编译，进行源码编译前，请根据如下步骤完成相关环境准备。
 
@@ -245,7 +244,7 @@ xxx # 执行单算子的单元测试用例
 
 ## 贡献指南
 
-ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献之前。请参见[cann-community](https://gitee.com/ascend/cann-community)了解行为准则，进行CLA协议签署，以及参与源码仓贡献的详细流程。
+ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献之前。请参见[cann-community](https://gitcode.com/cann/community)了解行为准则，进行CLA协议签署，以及参与源码仓贡献的详细流程。
 
 开发者准备本地代码与提交PR时需要重点关注如下几点：
 

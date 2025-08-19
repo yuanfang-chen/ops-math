@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- 算子功能：实现groupBiasAdd的反向计算。本接口的扩展接口是[aclnnGroupedBiasAddGradV2](./aclnnGroupedBiasAddGradV2.md)。
+- 算子功能：分组偏置加法（GroupedBiasAdd）的反向传播。本接口的扩展接口是[aclnnGroupedBiasAddGradV2](./aclnnGroupedBiasAddGradV2.md)。
 - 计算公式：<br>
 (1) 有可选输入groupIdxOptional时：
 

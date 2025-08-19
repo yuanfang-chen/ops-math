@@ -21,36 +21,40 @@
 ## 算子原型
 | 算子分类 |  算子名  |    说明    |
 |---------|---------|------------|
-|math|[abs](../math/abs/graph_plugin/abs_proto.h)|实现张量绝对值运算。|
-|math|[add_lora](../math/add_lora/graph_plugin/add_lora_proto.h)|实现张量xx运算。|
-|math|[angle_v2](../math/angle_v2/graph_plugin/angle_v2_proto.h)|实现张量xx运算。|
-|math| [cast](../math/cast/graph_plugin/cast_proto.h)               |实现张量xx运算。|
-|math|[diag_v2](../math/diag_v2/graph_plugin/diag_v2_proto.h)|实现张量xx运算。|
-|math|[grouped_bias_add_grad](../math/grouped_bias_add_grad/graph_plugin/grouped_bias_add_grad_proto.h)|实现张量xx运算。|
-|math|[hans_decode](../math/hans_decode/graph_plugin/hans_decode_proto.h)|实现张量xx运算。|
-|math|[hans_encode](../math/hans_encode/graph_plugin/hans_encode_proto.h)|实现张量xx运算。|
-|math|[histogram_v2](../math/histogram_v2/graph_plugin/histogram_v2_proto.h)|实现张量xx运算。|
-|math|[is_finite](../math/is_finite/graph_plugin/is_finite_proto.h)|实现张量xx运算。|
-|math|[is_inf](../math/is_inf/graph_plugin/is_inf_proto.h)|实现张量xx运算。|
-|math|[lin_space](../math/lin_space/graph_plugin/lin_space_proto.h)|实现张量xx运算。|
-|math|[right_shift](../math/right_shift/graph_plugin/right_shift_proto.h)|实现张量xx运算。|
-|conversion|[as_strided](../conversion/as_strided/graph_plugin/as_strided_proto.h)|实现张量xx运算。|
-|conversion|[broadcast_to](../conversion/broadcast_to/graph_plugin/broadcast_to_proto.h)|实现张量xx运算。|
-|conversion|[xx](../conversion/is_inf/graph_plugin/is_inf_proto.h)|实现张量xx运算。|
+|math|[Abs](../math/abs/graph_plugin/abs_proto.h)|实现张量的绝对值运算。|
+|math|[AddLora](../math/add_lora/graph_plugin/add_lora_proto.h)|为神经网络添加LoRA（Low-Rank Adaptation）层功能，通过低秩分解减少参数数量。|
+|math|[AngleV2](../math/angle_v2/graph_plugin/angle_v2_proto.h)|计算给定输入张量的element_wise angle（以弧度为单位）。|
+|math| [Cast](../math/cast/graph_plugin/cast_proto.h)              |实现张量数据类型转换。|
+|math|[DiagV2](../math/diag_v2/graph_plugin/diag_v2_proto.h)|用于提取对角线元素或构造一个对角矩阵。|
+|math|[GroupedBiasAddGrad](../math/grouped_bias_add_grad/graph_plugin/grouped_bias_add_grad_proto.h)|分组偏置加法（GroupedBiasAdd）的反向传播。|
+|math|[HansDecode](../math/hans_decode/graph_plugin/hans_decode_proto.h)|对压缩后的张量基于PDF进行解码，同时基于mantissa重组回复张量。|
+|math|[HansEncode](../math/hans_encode/graph_plugin/hans_encode_proto.h)|对输张量指数位所在字节实现PDF统计，按PDF分布统计进行无损压缩。|
+|math|[HistogramV2](../math/histogram_v2/graph_plugin/histogram_v2_proto.h)|计算张量值分布的函数。|
+|math|[IsFinite](../math/is_finite/graph_plugin/is_finite_proto.h)|判断张量中哪些元素是有限数值，即不是inf、-inf或nan。|
+|math|[IsInf](../math/is_inf/graph_plugin/is_inf_proto.h)|判断张量中哪些元素是无限大值，即是inf、-inf。|
+|math|[LinSpace](../math/lin_space/graph_plugin/lin_space_proto.h)|生成一个等间隔数值序列。|
+|math|[RightShift](../math/right_shift/graph_plugin/right_shift_proto.h)|对张量执行按位右移操作。|
+|conversion|[AsStrided](../conversion/as_strided/graph_plugin/as_strided_proto.h)|xxxx。|
+|conversion|[BroadcastTo](../conversion/broadcast_to/graph_plugin/broadcast_to_proto.h)|xxxx。|
 
 
 ## 算子接口（aclnn）
 |    接口名   |      说明     |
 |-----------|------------|
 |[aclnnAbs](../math/abs/docs/aclnnAbs.md)|实现张量的绝对值运算。|
-|[aclnnAddLora](../math/add_lora/docs/aclnnAddLora.md)|张量求绝对值运算。|
-| xx | xx |
+|[aclnnAddLora](../math/add_lora/docs/aclnnAddLora.md)|为神经网络添加LoRA（Low-Rank Adaptation）层功能，通过低秩分解减少参数数量。|
+|[aclnnCast](../math/cast/docs/aclnnCast.md)|实现张量数据类型转换。|
+|[aclnnGroupedBiasAddGrad](../math/grouped_bias_add_grad/docs/aclnnGroupedBiasAddGrad.md)|分组偏置加法（GroupedBiasAdd）的反向传播。|
+|[aclnnHansDecode](../math/hans_decode/docs/aclnnHansDecode.md)|对压缩后的张量基于PDF进行解码，同时基于mantissa（尾数）重组回复张量。|
+|[aclnnHansEncode](../math/hans_encode/docs/aclnnHansEncode.md)|对张量的指数位所在字节实现PDF统计，按PDF分布统计进行无损压缩。|
+| [aclnnIsFinite](../math/is_finite/docs/aclnnIsFinite.md) | 判断张量中哪些元素是有限数值，即不是inf、-inf或nan。 |
+| [aclnnIsInf](../math/is_inf/docs/aclnnIsInf.md) | 判断张量中哪些元素是无限大值，即是inf、-inf。 |
+| [aclnnLinspace](../math/lin_space/docs/aclnnLinspace.md) | 生成一个等间隔数值序列。 |
 
 ## 融合规则
 |  融合Pass  |    说明    |
 |---------|------------|
 |[xxPass](../math/xxx/xx.md)|xxxx。|
-| xx | xx |
 
 ## 算子开发示例
 本章以XXX算子为例，从如下方面介绍算子的开发过程和对应的交付件：
