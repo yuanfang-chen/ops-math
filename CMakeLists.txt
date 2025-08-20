@@ -38,7 +38,7 @@ option(ENABLE_CUSTOM "Enable build custom" OFF)
 option(ENABLE_PACKAGE "Enable build package" OFF)
 set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled")
 set(ASCEND_OP_NAME "" CACHE STRING "operators that need to be compiled")
-set(VENDOR_NAME "customize" CACHE STRING "vendor name")
+set(VENDOR_NAME "customize-math" CACHE STRING "vendor name")
 
 #Cmake Compile配置
 set(CMAKE_CXX_STANDARD 17 CACHE STRING "c++17 is needed for this project")
@@ -76,7 +76,7 @@ if(ENABLE_PACKAGE)
   add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/scripts/install.sh ${CMAKE_BINARY_DIR}/scripts/upgrade.sh
     COMMAND mkdir -p ${CMAKE_BINARY_DIR}/scripts
     COMMAND cp -r ${CMAKE_SOURCE_DIR}/cmake/scripts/custom/* ${CMAKE_BINARY_DIR}/scripts/
-    COMMAND sed -i "s/vendor_name=customize/vendor_name=${VENDOR_NAME}/g" ${CMAKE_BINARY_DIR}/scripts/*
+    COMMAND sed -i "s/vendor_name=customize-math/vendor_name=${VENDOR_NAME}/g" ${CMAKE_BINARY_DIR}/scripts/*
   )
   add_custom_target(modify_vendor ALL DEPENDS ${CMAKE_BINARY_DIR}/scripts/install.sh ${CMAKE_BINARY_DIR}/scripts/upgrade.sh)
   install(DIRECTORY ${CMAKE_BINARY_DIR}/scripts/ DESTINATION . FILE_PERMISSIONS OWNER_EXECUTE OWNER_READ GROUP_READ)

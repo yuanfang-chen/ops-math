@@ -1,11 +1,12 @@
-# Copyright(c) Huawei Technologies Co., Ltd.2025. All rights reserved.
-# This File is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
-# Please refer to the Licence for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# ----------------------------------------------------------------------------
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ============================================================================
+# ----------------------------------------------------------------------------
 
 # 为target link依赖库
 # useage: add_modules(MODE SUB_LIBS EXTERNAL_LIBS)
@@ -41,6 +42,7 @@ function(add_infer_modules)
       PRIVATE
       OPS_UTILS_LOG_SUB_MOD_NAME="OP_PROTO"
       $<$<BOOL:${BUILD_UT}>:ASCEND_OPSPROTO_UT>
+      LOG_CPP
     )
     target_compile_options(${OPHOST_NAME}_infer_obj
       PRIVATE
@@ -51,11 +53,9 @@ function(add_infer_modules)
     target_link_libraries(${OPHOST_NAME}_infer_obj
       PRIVATE
       $<BUILD_INTERFACE:$<IF:$<BOOL:${BUILD_UT}>, intf_llt_pub_asan_cxx17, intf_pub_cxx17>>
-      $<$<BOOL:${BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG}>:$<BUILD_INTERFACE:alog_headers>>
-      $<$<NOT:$<BOOL:${BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG}>>:$<BUILD_INTERFACE:slog_headers>>
+      $<BUILD_INTERFACE:dlog_headers>
       $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>
       $<$<TARGET_EXISTS:ops_base_infer_objs>:$<TARGET_OBJECTS:ops_base_infer_objs>>
-      alog
     )
   endif()
 endfunction()
@@ -75,6 +75,7 @@ function(add_tiling_modules)
       PRIVATE
       OPS_UTILS_LOG_SUB_MOD_NAME="OP_TILING"
       $<$<BOOL:${BUILD_UT}>:ASCEND_OPTILING_UT>
+      LOG_CPP
     )
     target_compile_options(${OPHOST_NAME}_tiling_obj
       PRIVATE
@@ -86,13 +87,10 @@ function(add_tiling_modules)
     target_link_libraries(${OPHOST_NAME}_tiling_obj
       PRIVATE
       $<BUILD_INTERFACE:$<IF:$<BOOL:${BUILD_UT}>, intf_llt_pub_asan_cxx17, intf_pub_cxx17>>
-      $<$<BOOL:${BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG}>:$<BUILD_INTERFACE:alog_headers>>
-      $<$<NOT:$<BOOL:${BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG}>>:$<BUILD_INTERFACE:slog_headers>>
+      $<BUILD_INTERFACE:dlog_headers>
       $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>
       $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>
       $<$<TARGET_EXISTS:ops_base_tiling_objs>:$<TARGET_OBJECTS:ops_base_tiling_objs>>
-      alog
-      ops_utils_tiling
       tiling_api
     )
   endif()
@@ -110,20 +108,21 @@ function(add_opapi_modules)
       PRIVATE
       ${OPAPI_INCLUDE}
     )
-    target_compile_definitions(${OPHOST_NAME}_opapi_obj PRIVATE
-      _GLIBCXX_USE_CXX11_ABI=0
-    )
     target_compile_options(${OPHOST_NAME}_opapi_obj
       PRIVATE
       -Dgoogle=ascend_private
       -DACLNN_LOG_FMT_CHECK
+    )
+    target_compile_definitions(${OPHOST_NAME}_opapi_obj
+      PRIVATE
+      LOG_CPP
     )
     target_link_libraries(${OPHOST_NAME}_opapi_obj
       PUBLIC
       $<BUILD_INTERFACE:$<IF:$<BOOL:${BUILD_UT}>, intf_llt_pub_asan_cxx17, intf_pub_cxx17>>
       PRIVATE
       $<BUILD_INTERFACE:adump_headers>
-      $<$<NOT:$<BOOL:${BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG}>>:$<BUILD_INTERFACE:slog_headers>>)
+      $<BUILD_INTERFACE:dlog_headers>)
   endif()
 endfunction()
 
@@ -156,8 +155,7 @@ function(add_aicpu_kernel_modules)
     target_link_libraries(${OPHOST_NAME}_aicpu_obj
       PRIVATE
       $<BUILD_INTERFACE:$<IF:$<BOOL:${BUILD_UT}>, intf_llt_pub_asan_cxx17, intf_pub_cxx17>>
-      $<$<BOOL:${BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG}>:$<BUILD_INTERFACE:alog_headers>>
-      $<$<NOT:$<BOOL:${BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG}>>:$<BUILD_INTERFACE:slog_headers>>
+      $<BUILD_INTERFACE:dlog_headers>
       # fixme
       # ${AICPU_LINK}
     )
@@ -177,6 +175,7 @@ function(add_graph_plugin_modules)
     target_compile_definitions(${GRAPH_PLUGIN_NAME}_obj
       PRIVATE
       OPS_UTILS_LOG_SUB_MOD_NAME="GRAPH_PLUGIN"
+      LOG_CPP
     )
     target_compile_options(${GRAPH_PLUGIN_NAME}_obj
       PRIVATE
@@ -187,11 +186,9 @@ function(add_graph_plugin_modules)
     target_link_libraries(${GRAPH_PLUGIN_NAME}_obj
       PRIVATE
       $<BUILD_INTERFACE:$<IF:$<BOOL:${BUILD_UT}>, intf_llt_pub_asan_cxx17, intf_pub_cxx17>>
-      $<$<BOOL:${BUILD_OPEN_PROJECT}>:$<BUILD_INTERFACE:alog_headers>>
-      $<$<NOT:$<BOOL:${BUILD_OPEN_PROJECT}>>:$<BUILD_INTERFACE:slog_headers>>
+      $<BUILD_INTERFACE:dlog_headers>
       $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>
       $<$<TARGET_EXISTS:ops_base_infer_objs>:$<TARGET_OBJECTS:ops_base_infer_objs>>
-      alog
     )
   endif()
 endfunction()

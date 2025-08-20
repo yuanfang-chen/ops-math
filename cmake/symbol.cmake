@@ -20,9 +20,7 @@ function(gen_common_symbol)
     register
     -Wl,--as-needed
     exe_graph
-    -Wl,--whole-archive
     tiling_api
-    -Wl,--no-whole-archive
   )
 endfunction()
 
@@ -42,9 +40,7 @@ function(gen_ophost_symbol)
     register
     $<$<TARGET_EXISTS:opsbase>:opsbase>
     -Wl,--as-needed
-    -Wl,--whole-archive
     tiling_api
-    -Wl,--no-whole-archive
   )
 
   target_link_directories(${OPHOST_NAME}
@@ -66,8 +62,6 @@ function(gen_graph_plugin_symbol)
     register
     $<$<TARGET_EXISTS:opsbase>:opsbase>
     -Wl,--as-needed
-    -Wl,--whole-archive
-    -Wl,--no-whole-archive
   )
 
   target_link_directories(${GRAPH_PLUGIN_NAME}
@@ -81,9 +75,11 @@ function(gen_opapi_symbol)
   add_library(${OPAPI_NAME} SHARED	
     $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>>
     $<$<TARGET_EXISTS:opbuild_gen_aclnn_all>:$<TARGET_OBJECTS:opbuild_gen_aclnn_all>>
-  )	
+  )
 
   target_link_libraries(${OPAPI_NAME}
+    PUBLIC
+    $<BUILD_INTERFACE:intf_pub_cxx17>
     PRIVATE
     c_sec
     nnopbase
@@ -111,12 +107,12 @@ function(gen_cust_optiling_symbol)
   target_link_libraries(cust_opmaster
     PRIVATE
     c_sec
+    tiling_api
     -Wl,--no-as-needed
     register
     $<$<TARGET_EXISTS:opsbase>:opsbase>
     -Wl,--as-needed
     -Wl,--whole-archive
-    tiling_api
     rt2_registry_static
     -Wl,--no-whole-archive
   )

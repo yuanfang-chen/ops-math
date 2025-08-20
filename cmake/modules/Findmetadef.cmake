@@ -1,11 +1,13 @@
-# Copyright(c) Huawei Technologies Co., Ltd.2025. All rights reserved.
-# This File is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
-# Please refer to the Licence for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# ----------------------------------------------------------------------------
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ============================================================================
+# ----------------------------------------------------------------------------
+
 if(metadef_FOUND)
   message(STATUS "metadef has been found")
   return()
@@ -25,9 +27,18 @@ set(METADEF_LIB_SEARCH_PATHS
 find_path(METADEF_INC_DIR
   NAMES register/register.h
   PATHS ${METADEF_HEAD_SEARCH_PATHS}
+  NO_CMAKE_SYSTEM_PATH
+  NO_CMAKE_FIND_ROOT_PATH
 )
 
-find_library(REGISTER_LIB_DIR NAME register PATHS ${METADEF_LIB_SEARCH_PATHS} PATH_SUFFIXES lib64)
+find_library(REGISTER_LIB_DIR
+  NAME register
+  PATHS ${METADEF_LIB_SEARCH_PATHS}
+  PATH_SUFFIXES lib64
+  NO_CMAKE_SYSTEM_PATH
+  NO_CMAKE_FIND_ROOT_PATH
+)
+
 if(REGISTER_LIB_DIR)
   get_filename_component(REGISTER_LIB_DIR ${REGISTER_LIB_DIR} REALPATH)
   add_library(register SHARED IMPORTED)
@@ -42,7 +53,14 @@ else()
   endif()
 endif()
 
-find_library(EXEGRAPH_LIB_DIR NAME exe_graph PATHS ${METADEF_LIB_SEARCH_PATHS} PATH_SUFFIXES lib64)
+find_library(EXEGRAPH_LIB_DIR
+  NAME exe_graph
+  PATHS ${METADEF_LIB_SEARCH_PATHS}
+  PATH_SUFFIXES lib64
+  NO_CMAKE_SYSTEM_PATH
+  NO_CMAKE_FIND_ROOT_PATH
+)
+
 if(EXEGRAPH_LIB_DIR)
   get_filename_component(EXEGRAPH_LIB_DIR ${EXEGRAPH_LIB_DIR} REALPATH)
   add_library(exe_graph SHARED IMPORTED)
@@ -57,7 +75,14 @@ else()
   endif()
 endif()
 
-find_library(REGISTER_STATIC_LIB_DIR NAME librt2_registry.a PATHS ${METADEF_LIB_SEARCH_PATHS} PATH_SUFFIXES lib64)
+find_library(REGISTER_STATIC_LIB_DIR
+  NAME librt2_registry.a
+  PATHS ${METADEF_LIB_SEARCH_PATHS}
+  PATH_SUFFIXES lib64
+  NO_CMAKE_SYSTEM_PATH
+  NO_CMAKE_FIND_ROOT_PATH
+)
+
 if(REGISTER_STATIC_LIB_DIR)
   get_filename_component(REGISTER_STATIC_LIB_DIR ${REGISTER_STATIC_LIB_DIR} REALPATH)
   add_library(rt2_registry_static STATIC IMPORTED)

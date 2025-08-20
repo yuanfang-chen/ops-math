@@ -58,11 +58,11 @@ usage()
   echo ""
   echo "    --ops Compile specified operator, use snake name, like: --ops=add,add_lora, use ',' to separate different operator"
   echo "    --soc Compile binary with specified Ascend SoC, like: --soc=ascend310p,ascend910b, use ',' to separate different SoC"
-  echo "    --vendor_name Specify the custom operator package vendor name, like: --vendor_name=customize, default to customize"
+  echo "    --vendor_name Specify the custom operator package vendor name, like: --vendor_name=customize, default to customize-math"
   echo "    --aicpu build aicpu task"
-  echo "    --opgraph build opgraph"
-  echo "    --opapi build opapi"
-  echo "    --ophost build ophost.so"
+  echo "    --opgraph build graph_plugin_math.so"
+  echo "    --opapi build opapi_math.so"
+  echo "    --ophost build ophost_math.so"
   echo "    --opkernel build binary kernel"
   echo "    --package build run package"
   echo "to be continued ..."
@@ -129,7 +129,11 @@ checkopts()
           *)
             if [[ "$RELEASE_VERSION" =~ "$OPTARG" ]];then
               UT_TEST_ALL=FALSE
-              BUILD_LIB="$OPTARG"_"$REPOSITORY_NAME"
+              if [[ "$OPTARG" =~ "opgraph" ]]; then
+                BUILD_LIB="graph_plugin"_"$REPOSITORY_NAME"
+              else
+                BUILD_LIB="$OPTARG"_"$REPOSITORY_NAME"
+              fi
               ENABLE_CREATE_LIB=TRUE
             elif [[ "$UT_VERSION" =~ "$OPTARG" ]];then
               if [[ "$OPTARG" =~ "pass" ]];then
