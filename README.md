@@ -70,6 +70,14 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
 
    - cmake >= 3.16.0
 
+   - pyyaml
+   
+     执行安装命令：
+
+     ```bash
+     pip3 install pyyaml
+     ```
+
    - protobuf <=3.20.x
 
      算子编译时，protobuf版本需低于3.20.x，您可以执行**pip3 list**命令查询当前环境中的protobuf版本，如果版本高于3.20.x，请执行如下命令重新安装，以重新安装3.20.0版本为例：
@@ -79,6 +87,14 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
      ```
 
      如果使用非root用户安装，需要在安装命令后加上--user，例如**pip3 install protobuf==3.20.0 --user**。
+
+   - pigz 自定义算子包打包依赖，建议版本[2.8](https://zlib.net/pigz)
+
+     安装命令如下：
+
+     ```bash
+     apt-get install pigz
+     ```
 
    - googletest（可选，仅执行UT时依赖，建议版本 [release-1.11.0](https://github.com/google/googletest/releases/tag/release-1.11.0)）
 
@@ -180,7 +196,6 @@ Self-extractable archive "custom_ops_math_${SYSTEM_INFO}.run" successfully creat
 
 #### 安装自定义算子包
 设置环境变量ASCEND_CUSTOM_PATH=${install_path}/ascend-toolkit/latest, 执行如下安装命令：
-
 
   ```bash
 ./custom_ops_math_${SYSTEM_INFO}.run
