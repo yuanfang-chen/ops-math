@@ -14,28 +14,8 @@ if(aicpu_FOUND)
 endif()
 
 include(FindPackageHandleStandardArgs)
-set(GRAPH_HEAD_SEARCH_PATHS
-  ${ASCEND_DIR}/opensdk/opensdk/include/metadef
-  ${TOP_DIR}/metadef/inc            # compile with ci
-)
-
-find_path(GRAPH_INC_DIR
-  NAMES graph/node.h
-  PATHS ${GRAPH_HEAD_SEARCH_PATHS}
-)
-
-set(RTS_HEAD_SEARCH_PATHS
-  ${ASCEND_DIR}/opensdk/opensdk/include/runtime
-  ${TOP_DIR}/ace/npuruntime/inc            # compile with ci
-)
-
-find_path(RTS_INC_DIR
-  NAMES runtime/rts/rts_kernel.h
-  PATHS ${RTS_HEAD_SEARCH_PATHS}
-)
-
 set(MSPROF_HEAD_SEARCH_PATHS
-  ${ASCEND_DIR}/opensdk/opensdk/include/msprof
+  ${ASCEND_DIR}/${SYSTEM_PREFIX}/include/experiment/msprof/
   ${TOP_DIR}/abl/msprof/inc            # compile with ci
 )
 
@@ -45,7 +25,7 @@ find_path(MSPROF_INC_DIR
 )
 
 set(CCE_HEAD_SEARCH_PATHS
-  ${ASCEND_DIR}/opensdk/opensdk/include
+  ${ASCEND_DIR}/${SYSTEM_PREFIX}/include/experiment/
   ${TOP_DIR}/ace/comop/inc            # compile with ci
 )
 
@@ -54,5 +34,5 @@ find_path(CCE_INC_DIR
   PATHS ${CCE_HEAD_SEARCH_PATHS}
 )
 
-message(STATUS "Found aicpu include:${GRAPH_INC_DIR}, ${RTS_INC_DIR}, ${MSPROF_INC_DIR}, ${CCE_INC_DIR}")
-set(AICPU_INC_DIRS ${GRAPH_INC_DIR} ${RTS_INC_DIR} ${MSPROF_INC_DIR} ${CCE_INC_DIR})
+message(STATUS "Found aicpu include:${MSPROF_INC_DIR}, ${CCE_INC_DIR}")
+set(AICPU_INC_DIRS ${MSPROF_INC_DIR} ${CCE_INC_DIR})
