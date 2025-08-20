@@ -36,10 +36,9 @@ using std::vector;
     placeholder##intputIndex##_desc.SetPlacement(ge::kPlacementHost);                        \
     placeholder##intputIndex##_desc.SetFormat(FORMAT_ND);                                    \
     Tensor tensor_placeholder##intputIndex;                                                  \
-    ret = GenOnesData(placeholder##intputIndex##_shape,                                      \
+    ret = GenOnesDataFloat32(placeholder##intputIndex##_shape,                               \
         tensor_placeholder##intputIndex,                                                     \
         placeholder##intputIndex##_desc,                                                     \
-        intputDtype,                                                                         \
         2);                                                                                  \
     if (ret != SUCCESS) {                                                                    \
         printf("%s - ERROR - [XIR]: Generate input data failed\n", GetTime().c_str());       \
@@ -82,6 +81,11 @@ using std::vector;
     TensorDesc outputName##outputIndex##_desc =                                              \
         TensorDesc(ge::Shape(outputShape), FORMAT_ND, outputDtype);                          \
     add1.update_output_desc_##outputName(outputName##outputIndex##_desc);             
+
+#define LOG_PRINT(message, ...)     \
+  do {                              \
+    printf(message, ##__VA_ARGS__); \
+  } while (0)
 
 string GetTime()
 {
@@ -206,8 +210,7 @@ int main(int argc, char *argv[])
     std::cout << argv[1] << std::endl;
     char *endptr;
 
-    DataType inDtype = DT_FLOAT16;
-
+    DataType inDtype = DT_FLOAT;
     std::cout << inDtype << std::endl;
 
     ret = CreateOppInGraph(inDtype, input, inputs, outputs, graph);
@@ -274,6 +277,10 @@ int main(int argc, char *argv[])
         std::cout << "this is " << i << "th output, output shape size =" << output_shape << std::endl;
         uint32_t data_size = output_shape * GetDataTypeSize(output[i].GetTensorDesc().GetDataType());
         WriteDataToFile((const char *)output_file.c_str(), data_size, output_data_i);
+        float *resultData = (float*)output_data_i;
+        for (int64_t j = 0; j < output_shape; j++) {
+            LOG_PRINT("result[%ld] is: %f\n", j, resultData[j]);
+        }
     }
 
     ge::AscendString error_msg = ge::GEGetErrorMsgV2();
@@ -282,7 +289,6 @@ int main(int argc, char *argv[])
     ge::AscendString warning_msg = ge::GEGetWarningMsgV2();
     std::string warning_str(warning_msg.GetString());
     std::cout << "Warning message: " << warning_str << std::endl;
-    printf("%s - INFO - [XIR]: Precision is ok\n", GetTime().c_str());
     printf("%s - INFO - [XIR]: Start to finalize ir graph session\n", GetTime().c_str());
     ret = ge::GEFinalize();
     if (ret != SUCCESS) {

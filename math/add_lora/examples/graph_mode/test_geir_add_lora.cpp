@@ -83,6 +83,11 @@ using std::vector;
         TensorDesc(ge::Shape(outputShape), FORMAT_ND, outputDtype);                          \
     add1.update_output_desc_##outputName(outputName##outputIndex##_desc);             
 
+#define LOG_PRINT(message, ...)     \
+  do {                              \
+    printf(message, ##__VA_ARGS__); \
+  } while (0)
+
 string GetTime()
 {
     time_t timep;
@@ -219,7 +224,6 @@ int main(int argc, char *argv[])
     char *endptr;
 
     DataType inDtype = DT_FLOAT16;
-
     std::cout << inDtype << std::endl;
 
     ret = CreateOppInGraph(inDtype, input, inputs, outputs, graph);
@@ -286,6 +290,9 @@ int main(int argc, char *argv[])
         std::cout << "this is " << i << "th output, output shape size =" << output_shape << std::endl;
         uint32_t data_size = output_shape * GetDataTypeSize(output[i].GetTensorDesc().GetDataType());
         WriteDataToFile((const char *)output_file.c_str(), data_size, output_data_i);
+        for (int64_t j = 0; j < data_size; j++) {
+            LOG_PRINT("result[%ld] is: %u\n", j, output_data_i[j]);
+        }
     }
 
     ge::AscendString error_msg = ge::GEGetErrorMsgV2();
@@ -294,7 +301,6 @@ int main(int argc, char *argv[])
     ge::AscendString warning_msg = ge::GEGetWarningMsgV2();
     std::string warning_str(warning_msg.GetString());
     std::cout << "Warning message: " << warning_str << std::endl;
-    printf("%s - INFO - [XIR]: Precision is ok\n", GetTime().c_str());
     printf("%s - INFO - [XIR]: Start to finalize ir graph session\n", GetTime().c_str());
     ret = ge::GEFinalize();
     if (ret != SUCCESS) {
