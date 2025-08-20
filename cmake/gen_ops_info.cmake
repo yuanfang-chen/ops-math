@@ -42,7 +42,7 @@ endfunction()
 
 ###################################################################################################
 # generate operator dynamic python script for compile, generenate out path ${CMAKE_BINARY_DIR}/tbe,
-# and install to packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/${VENDOR_NAME}_impl
+# and install to packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/${VENDOR_NAME}_impl/dynamic
 ###################################################################################################
 function(add_ops_impl_target)
   set(oneValueArgs TARGET OPS_INFO_DIR IMPL_DIR OUT_DIR INSTALL_DIR)
@@ -280,7 +280,7 @@ function(gen_ops_info_and_python)
     OPS_INFO_DIR ${ASCEND_AUTOGEN_PATH}
     IMPL_DIR ${ASCEND_KERNEL_SRC_DST}
     OUT_DIR ${CMAKE_BINARY_DIR}/tbe
-    INSTALL_DIR packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/${VENDOR_NAME}_impl
+    INSTALL_DIR ${IMPL_DYNAMIC_INSTALL_DIR}
   )
 
   set(ascendc_impl_gen_depends ascendc_kernel_src_copy opbuild_custom_gen_aclnn_all)
