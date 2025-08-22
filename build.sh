@@ -9,7 +9,21 @@
 # ============================================================================
 
 set -e
-RELEASE_VERSION="ophost,opapi,opgraph"
+RELEASE_TARGETS=("ophost" "opapi" "opgraph")
+UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test")
+
+in_array(){
+  local needle="$1"
+  shift
+  local haystack=("$@")
+  for item in "${haystack[@]}"; do
+    if [[ "$item"  == "$needle" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 dotted_line="----------------------------------------------------------------"
 export BASE_PATH=$(cd "$(dirname $0)"; pwd)
 export BUILD_PATH="${BASE_PATH}/build"
@@ -20,8 +34,7 @@ CORE_NUMS=$(cat /proc/cpuinfo| grep "processor"| wc -l)
 
 logging()
 {
-  local current_time=`date +"%Y-%m-%d %H:%M:%S"`
-  echo "[$current_time] "$1
+  echo  $1
 }
 
 # print usage message
@@ -91,14 +104,13 @@ checkopts()
   ENABLE_CUSTOM=FALSE
   ENABLE_PACKAGE=FALSE
   AICPU_ONLY=FALSE
-  PASS_UT=FALSE
-  TILING_UT=FALSE
   OP_API_UT=FALSE
-  PROTO_UT=FALSE
-  FAST_OP_UT=FALSE
+  OP_HOST_UT=FALSE
+  OP_GRAPH_UT=FALSE
+  OP_KERNEL_UT=FALSE
   WITH_CUSTOM_OP=FALSE
   ENABLE_CREATE_LIB=FALSE
-  BUILD_LIB=""
+  BUILD_LIBS=()
   
   # Process the options
   while getopts 'hj:vO:g:uf:-:' opt
@@ -127,28 +139,42 @@ checkopts()
           make_clean_all) exit 0;;
           make_clean)     exit 0;;
           *)
-            if [[ "$RELEASE_VERSION" =~ "$OPTARG" ]];then
-              UT_TEST_ALL=FALSE
-              if [[ "$OPTARG" =~ "opgraph" ]]; then
-                BUILD_LIB="graph_plugin"_"$REPOSITORY_NAME"
-              else
-                BUILD_LIB="$OPTARG"_"$REPOSITORY_NAME"
-              fi
-              ENABLE_CREATE_LIB=TRUE
-            elif [[ "$UT_VERSION" =~ "$OPTARG" ]];then
-              if [[ "$OPTARG" =~ "pass" ]];then
-                PASS_UT=TRUE
-              elif [[ "$OPTARG" =~ "tiling" ]];then
-                TILING_UT=TRUE
-              elif [[ "$OPTARG" =~ "opapi" ||  "$OPTARG" =~ "op_api" ]];then
-                OP_API_UT=TRUE
-              fi
-              BUILD_LIB=$OPTARG
-              ENABLE_CREATE_LIB=TRUE
-            else
-              logging "Undefined option: $OPTARG"
+            ## 如果不在RELEASE_TARGETS 或者 UT_TARGETS，不做处理
+            if ! in_array "$OPTARG" "${RELEASE_TARGETS[@]}" && ! in_array "$OPTARG" "${UT_TARGETS[@]}";then
               usage
               exit 1
+            fi
+            ## 如果_test形式的，那么获取正确的名，并强设UT_MODE为TRUE
+            if [[ "$OPTARG" == *"_test" ]];then
+              OPTARG="${OPTARG%_test}"
+              UT_MODE=TRUE
+            fi
+            
+            ENABLE_CREATE_LIB=TRUE
+            BUILD_LIBS=("$OPTARG"_"$REPOSITORY_NAME")
+            if [[ "$OPTARG" =~ "opgraph" ]]; then
+              BUILD_LIBS=("graph_plugin"_"$REPOSITORY_NAME")
+            fi
+
+            ## 遗留  opkernel对应编译处理
+            # if [[ "$OPTARG" =~ "opkernel" ]]; then
+            #   BUILD_LIBS=("graph_plugin"_"$REPOSITORY_NAME")
+            # fi
+
+            ## -u了，则尝试匹配对应ut，能匹配到则处理对应ut，否则所有ut
+            if [[ "$UT_MODE" =~ "TRUE" ]];then
+              UT_TEST_ALL=FALSE
+              if [[ "$OPTARG" =~ "ophost" ]];then
+                OP_HOST_UT=TRUE
+              elif [[ "$OPTARG" =~ "opapi" ]];then
+                OP_API_UT=TRUE
+              elif [[ "$OPTARG" =~ "opgraph" ]];then
+                OP_GRAPH_UT=TRUE
+              elif [[ "$OPTARG" =~ "opkernel" ]];then
+                OP_KERNEL_UT=TRUE
+              else 
+                UT_TEST_ALL=TRUE
+              fi
             fi
           esac;;
       *) logging "Undefined option: ${opt}"
@@ -156,6 +182,11 @@ checkopts()
          exit 1 ;;
     esac
   done
+  ## 只有-u命令时，编译所有
+  if [[ "$UT_TEST_ALL" =~ "TRUE" ]];then
+    ENABLE_CREATE_LIB=TRUE
+    BUILD_LIBS=("opapi_$REPOSITORY_NAME" "ophost_$REPOSITORY_NAME" "graph_plugin_$REPOSITORY_NAME")
+  fi
 }
 
 binary_cmake_args()
@@ -193,6 +224,24 @@ assemble_cmake_args()
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_PACKAGE=TRUE"
   fi
+  if [[ "$UT_MODE" == "TRUE" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DENABLE_TEST=TRUE"
+  fi
+  if [[ "$OP_HOST_UT" == "TRUE" ]]; then
+      CMAKE_ARGS="$CMAKE_ARGS -DOP_HOST_UT=TRUE"
+  fi
+  if [[ "$OP_API_UT" == "TRUE" ]]; then
+      CMAKE_ARGS="$CMAKE_ARGS -DOP_API_UT=TRUE"
+  fi
+  if [[ "$OP_GRAPH_UT" == "TRUE" ]]; then
+      CMAKE_ARGS="$CMAKE_ARGS -DOP_GRAPH_UT=TRUE"
+  fi
+  if [[ "$OP_KERNEL_UT" == "TRUE" ]]; then
+      CMAKE_ARGS="$CMAKE_ARGS -DOP_KERNEL_UT=TRUE"
+  fi
+  if [[ "$ENABLE_UT_EXEC" == "TRUE" ]]; then
+      CMAKE_ARGS="$CMAKE_ARGS -DENABLE_UT_EXEC=TRUE"
+  fi
   if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" ]]; then
     binary_cmake_args
   fi
@@ -201,19 +250,27 @@ assemble_cmake_args()
 build_lib()
 {
   echo $dotted_line
-  echo "Start to build lib ${BUILD_LIB}"
+  echo "Start to build libs ${BUILD_LIBS[@]}"
+  # <dbg_llh> 删除
+  return
+  
   git submodule init && git submodule update
   if [ ! -d "${CMAKE_HOST_PATH}" ];then
     mkdir -p "${CMAKE_HOST_PATH}"
   fi
   echo ${CMAKE_ARGS}
   cd "${CMAKE_HOST_PATH}" && cmake ${CMAKE_ARGS} ../..
-  cmake --build . --target ${BUILD_LIB} -- ${VERBOSE} -j $THREAD_NUM
+
+  for lib in "${BUILD_LIBS[@]}"; do
+    echo "Building target ${lib}"
+    cmake --build . --target ${lib} -- ${VERBOSE} -j $THREAD_NUM
+  done
+
   if [[ "$ENABLE_CONVERAGE" =~ "TRUE" ]];then
     cmake --build . --target generate_ops_cpp_cov -- -j $THREAD_NUM
   fi
   echo $dotted_line
-  echo "Build lib ${BUILD_LIB} success"
+  echo "Build libs ${BUILD_LIBS[@]} success"
   echo $dotted_line
 }
 
@@ -221,6 +278,9 @@ build_binary()
 {
   echo $dotted_line
   echo "Start to build binary"
+  # <dbg_llh> 删除
+  return
+
   if [ ! -d "${BUILD_PATH}" ];then
     mkdir -p "${BUILD_PATH}"
   fi
@@ -263,6 +323,24 @@ build_binary()
   echo $dotted_line
 }
 
+build_ut(){
+  echo $dotted_line
+  echo "Start to build ut"
+  # <dbg_llh> 删除
+  return
+
+  git submodule init &&git submodule update
+  if [ ! -d "${CMAKE_HOST_PATH}" ];then
+    mkdir -p "${CMAKE_HOST_PATH}"
+  fi
+  echo ${CMAKE_ARGS}
+  cd "${CMAKE_HOST_PATH}" && cmake ${CMAKE_ARGS} ../..
+  cmake --build . --target $lib -- ${VERBOSE} -j $core_nums
+  if [[ "$cov" =~ "TRUE" ]];then
+    cmake --build . --target generate_ops_cpp_cov -- -j $core_nums
+  fi
+}
+
 main()
 {
   checkopts "$@"
@@ -273,11 +351,12 @@ main()
   assemble_cmake_args
   if [ "$ENABLE_CREATE_LIB" == "TRUE" ];then
     build_lib $@
-    exit 0
   fi
   if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" || "$ENABLE_PACKAGE" == "TRUE" ]];then
     build_binary $@
-    exit 0
+  fi
+  if [[ "$UT_MODE" == "TRUE" ]];then
+    build_ut $@
   fi
 }
 
