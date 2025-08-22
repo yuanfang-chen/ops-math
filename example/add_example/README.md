@@ -140,7 +140,7 @@ kernel入口文件以`{算子名小写下划线格式}.cpp`命名，如`add_exam
 
 1、`ops-math-dev/kernel/binary_config/ascendc_config.json` 中注明算子`soc版本`及实现模式，如：
 ```json
-    {"name":"AddExample", "compute_units": ["ascend910_95"], "auto_sync":true, "impl_mode" : "high_performance"},
+    {"name":"AddExample", "compute_units": ["ascend910b"], "auto_sync":true, "impl_mode" : "high_performance"},
 ```
 
 2、`ops-math-dev/kernel/binary_config/binary_config.csv`中配置算子二进制json文件名，如：
@@ -156,7 +156,7 @@ AddExample,add_example.json,6
 3、编译自定义算子包
 
 ```bash
-code/ops-math-dev#  bash build.sh --ops=add_example --package --soc=ascend910_95
+code/ops-math-dev#  bash build.sh --ops=add_example --package --soc=ascend910b
 ```
 
 4、安装自定义算子包
