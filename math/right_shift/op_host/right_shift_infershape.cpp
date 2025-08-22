@@ -27,7 +27,7 @@ static ge::graphStatus InferShapeForRightShift(gert::InferShapeContext *context)
   OP_LOGE_IF(!BroadcastShape(x_shape, y_shape, z_shape),
              ge::GRAPH_FAILED, context->GetNodeName(),
              "call BroadcastShape failed.");
-  return GRAPH_SUCCESS; 
+  return GRAPH_SUCCESS;
 }
 
 static ge::graphStatus InferDtypeForRightShift(gert::InferDataTypeContext* context) {
