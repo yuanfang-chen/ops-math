@@ -75,7 +75,7 @@ if(ENABLE_PACKAGE)
   # modify vendor_name in install.sh and upgrade.sh
   add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/scripts/install.sh ${CMAKE_BINARY_DIR}/scripts/upgrade.sh
     COMMAND mkdir -p ${CMAKE_BINARY_DIR}/scripts
-    COMMAND cp -r ${CMAKE_SOURCE_DIR}/cmake/scripts/custom/* ${CMAKE_BINARY_DIR}/scripts/
+    COMMAND cp -r ${CMAKE_SOURCE_DIR}/scripts/custom/* ${CMAKE_BINARY_DIR}/scripts/
     COMMAND sed -i "s/vendor_name=customize-math/vendor_name=${VENDOR_NAME}/g" ${CMAKE_BINARY_DIR}/scripts/*
   )
   add_custom_target(modify_vendor ALL DEPENDS ${CMAKE_BINARY_DIR}/scripts/install.sh ${CMAKE_BINARY_DIR}/scripts/upgrade.sh)
@@ -85,7 +85,7 @@ if(ENABLE_PACKAGE)
 
   # gen version.info
   add_custom_target(gen_version_info ALL
-    COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/cmake/util/gen_version_info.sh ${ASCEND_DIR} ${CMAKE_BINARY_DIR}
+    COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/scripts/util/gen_version_info.sh ${ASCEND_DIR} ${CMAKE_BINARY_DIR}
   )
   install(FILES ${CMAKE_BINARY_DIR}/version.info
     DESTINATION packages/vendors/${VENDOR_NAME}/)

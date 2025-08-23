@@ -317,7 +317,7 @@ endfunction()
 ###################################################################################################
 function(add_ops_compile_options OP_TYPE)
   cmake_parse_arguments(OP_COMPILE "" "OP_TYPE" "COMPUTE_UNIT;OPTIONS" ${ARGN})
-  execute_process(COMMAND ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/util/ascendc_gen_options.py
+  execute_process(COMMAND ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/util/ascendc_gen_options.py
                           ${ASCEND_AUTOGEN_PATH}/${CUSTOM_COMPILE_OPTIONS} ${OP_TYPE} ${OP_COMPILE_COMPUTE_UNIT}
                           ${OP_COMPILE_OPTIONS}
                   RESULT_VARIABLE EXEC_RESULT
@@ -346,8 +346,8 @@ function(add_bin_compile_target)
     COMMAND cp -r ${BINCMP_IMPL_DIR}/*.* ${BINCMP_OUT_DIR}/src
   )
   add_custom_target(${BINCMP_TARGET}_gen_ops_config
-    COMMAND ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/util/insert_simplified_keys.py -p ${BINCMP_OUT_DIR}/bin/${BINCMP_OP_NAME}
-    COMMAND ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/util/ascendc_ops_config.py -p ${BINCMP_OUT_DIR}/bin/${BINCMP_OP_NAME}
+    COMMAND ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/util/insert_simplified_keys.py -p ${BINCMP_OUT_DIR}/bin/${BINCMP_OP_NAME}
+    COMMAND ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/util/ascendc_ops_config.py -p ${BINCMP_OUT_DIR}/bin/${BINCMP_OP_NAME}
             -s ${BINCMP_COMPUTE_UNIT}
   )
   add_dependencies(binary generate_bin_scripts_${BINCMP_COMPUTE_UNIT}_${BINCMP_OP_NAME} ${BINCMP_TARGET}_gen_ops_config)

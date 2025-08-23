@@ -23,13 +23,13 @@ set(COMPILED_OPS CACHE STRING "Compiled Ops" FORCE)
 set(COMPILED_OP_DIRS CACHE STRING "Compiled Ops Dirs" FORCE)
 
 # src path
-get_filename_component(OPS_MATH_DIR                 "${CMAKE_CURRENT_SOURCE_DIR}"               REALPATH)
-get_filename_component(OPS_MATH_CMAKE_DIR           "${OPS_MATH_DIR}/cmake"                     REALPATH)
-get_filename_component(OPS_MATH_COMMON_INC          "${OPS_MATH_DIR}/common/include"            REALPATH)
-get_filename_component(OPS_MATH_OP_COMMON_INC       "${OPS_MATH_COMMON_INC}/op_common"          REALPATH)
-get_filename_component(OPS_MATH_UTILS_KERNEL_INC    "${OPS_MATH_COMMON_INC}/opapi"              REALPATH)
-get_filename_component(OPS_KERNEL_BINARY_SCRIPT     "${OPS_MATH_DIR}/kernel/binary_script"      REALPATH)
-get_filename_component(OPS_KERNEL_BINARY_CONFIG     "${OPS_MATH_DIR}/kernel/binary_config"      REALPATH)
+get_filename_component(OPS_MATH_DIR                 "${CMAKE_CURRENT_SOURCE_DIR}"                       REALPATH)
+get_filename_component(OPS_MATH_CMAKE_DIR           "${OPS_MATH_DIR}/cmake"                             REALPATH)
+get_filename_component(OPS_MATH_COMMON_INC          "${OPS_MATH_DIR}/common/include"                    REALPATH)
+get_filename_component(OPS_MATH_OP_COMMON_INC       "${OPS_MATH_COMMON_INC}/op_common"                  REALPATH)
+get_filename_component(OPS_MATH_UTILS_KERNEL_INC    "${OPS_MATH_COMMON_INC}/opapi"                      REALPATH)
+get_filename_component(OPS_KERNEL_BINARY_SCRIPT     "${OPS_MATH_DIR}/scripts/kernel/binary_script"      REALPATH)
+get_filename_component(OPS_KERNEL_BINARY_CONFIG     "${OPS_MATH_DIR}/scripts/kernel/binary_config"      REALPATH)
 
 # python
 if(NOT DEFINED ASCEND_PYTHON_EXECUTABLE)

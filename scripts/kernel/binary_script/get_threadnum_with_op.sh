@@ -9,17 +9,25 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-opc_task_name="opc_cmd.sh"
-out_task_name="out_cmd.sh"
-current_dir=$(cd $(dirname $0); pwd)
-top_dir=${current_dir}/../..
-binary_param_dir=${top_dir}/build/tbe
-impl_src_dir=${binary_param_dir}/ascendc
-binary_config_dir=${binary_param_dir}/config
-binary_temp_conf_dir=${binary_param_dir}/temp
-if [ ! -d "${binary_config_dir}" ]; then
-    mkdir -p "${binary_config_dir}"
-fi
-if [ ! -d "${binary_temp_conf_dir}" ]; then
-    mkdir -p "${binary_temp_conf_dir}"
-fi
+function get_thread_num() {
+  local _thread_num=1
+  _thread_num=$(cat /proc/cpuinfo | grep "processor" | wc -l)
+  if [ "${_thread_num}" == "" ]; then
+     return 1
+  fi
+  return ${_thread_num}
+}
+
+function get_thread_num_with_json_config() {
+  local _thread_num=1
+  local _binary_config_full_path=$1
+  local _core_num=$(cat /proc/cpuinfo | grep "processor" | wc -l)
+  _thread_num=$(cat ${_binary_config_full_path} | grep bin_filename | wc -l)
+  if [ "${_thread_num}" == "" ]; then
+     return 1
+  fi
+  if [ ${_thread_num} -gt ${_core_num} ]; then
+     return ${_core_num}
+  fi
+  return ${_thread_num}
+}
