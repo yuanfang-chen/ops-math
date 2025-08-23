@@ -36,10 +36,9 @@ using std::vector;
     placeholder##intputIndex##_desc.SetPlacement(ge::kPlacementHost);                        \
     placeholder##intputIndex##_desc.SetFormat(FORMAT_ND);                                    \
     Tensor tensor_placeholder##intputIndex;                                                  \
-    ret = GenOnesData(placeholder##intputIndex##_shape,                                      \
+    ret = GenOnesDataFloat32(placeholder##intputIndex##_shape,                               \
         tensor_placeholder##intputIndex,                                                     \
         placeholder##intputIndex##_desc,                                                     \
-        intputDtype,                                                                         \
         2);                                                                                  \
     if (ret != SUCCESS) {                                                                    \
         printf("%s - ERROR - [XIR]: Generate input data failed\n", GetTime().c_str());       \
@@ -55,9 +54,9 @@ using std::vector;
 #define ADD_INPUT_ATTR(attrName, attrValue)                                                  \
     add1.set_attr_##attrName(attrValue);
 
-#define ADD_CONST_INPUT(intputIndex, intputName, intputDtype, inputShape)                    \
+#define ADD_INT_INPUT(intputIndex, intputName, intputDtype, inputShape)                      \
     vector<int64_t> placeholder##intputIndex##_shape = inputShape;                           \
-    auto placeholder##intputIndex = op::Const("placeholder" + intputIndex);                  \
+    auto placeholder##intputIndex = op::Data("placeholder" + intputIndex).set_attr_index(0); \
     TensorDesc placeholder##intputIndex##_desc =                                             \
         TensorDesc(ge::Shape(placeholder##intputIndex##_shape), FORMAT_ND, intputDtype);     \
     placeholder##intputIndex##_desc.SetPlacement(ge::kPlacementHost);                        \
@@ -67,16 +66,15 @@ using std::vector;
         tensor_placeholder##intputIndex,                                                     \
         placeholder##intputIndex##_desc,                                                     \
         intputDtype,                                                                         \
-        2);                                                                                  \
+        1);                                                                                  \
     if (ret != SUCCESS) {                                                                    \
         printf("%s - ERROR - [XIR]: Generate input data failed\n", GetTime().c_str());       \
         return FAILED;                                                                       \
     }                                                                                        \
-    placeholder##intputIndex.SetAttr("value", tensor_placeholder##intputIndex);              \
-    placeholder##intputIndex.update_output_desc_y(placeholder##intputIndex##_desc);          \
+    placeholder##intputIndex.update_input_desc_x(placeholder##intputIndex##_desc);           \
+    input.push_back(tensor_placeholder##intputIndex);                                        \
     graph.AddOp(placeholder##intputIndex);                                                   \
     add1.set_input_##intputName(placeholder##intputIndex);                                   \
-    add1.update_input_desc_##intputName(placeholder##intputIndex##_desc);                    \
     inputs.push_back(placeholder##intputIndex);          
 
 #define LOG_PRINT(message, ...)     \
@@ -179,7 +177,7 @@ int CreateOppInGraph(DataType inDtype, std::vector<ge::Tensor> &input, std::vect
     std::vector<int64_t> groupIdxShape = {3};
 
     ADD_INPUT(1, grad_y, inDtype, gradYShape);
-    ADD_INPUT(2, group_idx, DT_INT32, groupIdxShape);
+    ADD_INT_INPUT(2, group_idx, DT_INT32, groupIdxShape);
     
     ADD_INPUT_ATTR(group_idx_type, 0);
 
