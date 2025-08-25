@@ -22,6 +22,13 @@ function(gen_common_symbol)
     exe_graph
     tiling_api
   )
+
+  install(TARGETS ${COMMON_NAME}
+    LIBRARY DESTINATION ${COMMON_LIB_INSTALL_DIR}
+  )
+  install(DIRECTORY ${OPS_MATH_COMMON_INC_HEADERS}
+    DESTINATION ${COMMON_INC_INSTALL_DIR}
+  )
 endfunction()
 
 # ophost shared
@@ -47,6 +54,10 @@ function(gen_ophost_symbol)
     PRIVATE
     ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
   )
+
+  install(TARGETS ${OPHOST_NAME}
+    LIBRARY DESTINATION ${OPHOST_LIB_INSTALL_PATH}
+  )
 endfunction()
 
 # graph_plugin shared
@@ -68,6 +79,14 @@ function(gen_graph_plugin_symbol)
     PRIVATE
     ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
   )
+
+  set_target_properties(${GRAPH_PLUGIN_NAME} PROPERTIES OUTPUT_NAME "opgraph_math")
+  install(TARGETS ${GRAPH_PLUGIN_NAME}
+    LIBRARY DESTINATION ${OPGRAPH_LIB_INSTALL_DIR}
+  )
+  install(FILES ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.h
+    DESTINATION ${OPGRAPH_INC_INSTALL_DIR} OPTIONAL
+  )
 endfunction()
 
 function(gen_opapi_symbol)
@@ -83,6 +102,12 @@ function(gen_opapi_symbol)
     PRIVATE
     c_sec
     nnopbase
+  )
+endfunction()
+
+function(gen_built_in_opapi_symbol)
+  install(TARGETS ${OPAPI_NAME}
+    LIBRARY DESTINATION ${ACLNN_LIB_INSTALL_DIR}
   )
 endfunction()
 
@@ -179,6 +204,8 @@ function(gen_norm_symbol)
   gen_graph_plugin_symbol()
 
   gen_opapi_symbol()
+
+  gen_built_in_opapi_symbol()
 endfunction()
 
 function(gen_cust_symbol)

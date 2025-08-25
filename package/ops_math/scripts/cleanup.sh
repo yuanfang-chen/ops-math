@@ -9,11 +9,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-#!/bin/sh
-# Run every available test - Bash needed
-cd test
-for test in *test;
-do
-	echo "Running test $test ..."
-	bash $test || { echo "*** ERROR: Test '$test' failed!"; exit 1; }
-done
+set -e
+
+rm -rf $(pwd)

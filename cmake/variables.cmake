@@ -17,19 +17,21 @@ add_library(${OPHOST_NAME}_opdef_aclnn_obj INTERFACE)
 add_library(${OPHOST_NAME}_opdef_aclnn_inner_obj INTERFACE)
 add_library(${OPHOST_NAME}_opdef_aclnn_exclude_obj INTERFACE)
 add_library(${OPHOST_NAME}_aclnn_exclude_headers INTERFACE)
+# interface, 用于收集ops proto头文件
+add_library(${GRAPH_PLUGIN_NAME}_proto_headers INTERFACE)
 
 # global variables
 set(COMPILED_OPS CACHE STRING "Compiled Ops" FORCE)
 set(COMPILED_OP_DIRS CACHE STRING "Compiled Ops Dirs" FORCE)
 
 # src path
-get_filename_component(OPS_MATH_DIR                 "${CMAKE_CURRENT_SOURCE_DIR}"                       REALPATH)
-get_filename_component(OPS_MATH_CMAKE_DIR           "${OPS_MATH_DIR}/cmake"                             REALPATH)
-get_filename_component(OPS_MATH_COMMON_INC          "${OPS_MATH_DIR}/common/include"                    REALPATH)
-get_filename_component(OPS_MATH_OP_COMMON_INC       "${OPS_MATH_COMMON_INC}/op_common"                  REALPATH)
-get_filename_component(OPS_MATH_UTILS_KERNEL_INC    "${OPS_MATH_COMMON_INC}/opapi"                      REALPATH)
-get_filename_component(OPS_KERNEL_BINARY_SCRIPT     "${OPS_MATH_DIR}/scripts/kernel/binary_script"      REALPATH)
-get_filename_component(OPS_KERNEL_BINARY_CONFIG     "${OPS_MATH_DIR}/scripts/kernel/binary_config"      REALPATH)
+get_filename_component(OPS_MATH_CMAKE_DIR           "${OPS_MATH_DIR}/cmake"                               REALPATH)
+get_filename_component(OPS_MATH_COMMON_INC          "${OPS_MATH_DIR}/common/include"                      REALPATH)
+get_filename_component(OPS_MATH_COMMON_INC_COMMON   "${OPS_MATH_COMMON_INC}/common"                       REALPATH)
+get_filename_component(OPS_MATH_COMMON_INC_EXTERNAL "${OPS_MATH_COMMON_INC}/external"                     REALPATH)
+get_filename_component(OPS_MATH_COMMON_INC_HEADERS  "${OPS_MATH_COMMON_INC_EXTERNAL}/aclnn_kernels"       REALPATH)
+get_filename_component(OPS_KERNEL_BINARY_SCRIPT     "${OPS_MATH_DIR}/scripts/kernel/binary_script"       REALPATH)
+get_filename_component(OPS_KERNEL_BINARY_CONFIG     "${OPS_MATH_DIR}/scripts/kernel/binary_config"       REALPATH)
 
 # python
 if(NOT DEFINED ASCEND_PYTHON_EXECUTABLE)
@@ -50,8 +52,24 @@ if(ENABLE_CUSTOM)
   set(OPTILING_LIB_INSTALL_DIR        packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/op_tiling/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
   set(OPPROTO_INC_INSTALL_DIR         packages/vendors/${VENDOR_NAME}/op_proto/inc)
   set(OPPROTO_LIB_INSTALL_DIR         packages/vendors/${VENDOR_NAME}/op_proto/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(VERSION_INFO_INSTALL_DIR        packages/vendors/${VENDOR_NAME}/)
 else()
   # built-in package install path
+  set(ACLNN_INC_INSTALL_DIR           ops_math/opp/built-in/op_api/include)
+  set(ACLNN_LIB_INSTALL_DIR           ops_math/opp/built-in/op_api/lib/${CMAKE_SYSTEM_PROCESSOR})
+  set(OPS_INFO_INSTALL_DIR            ops_math/opp/built-in/op_impl/ai_core/tbe/config)
+  set(IMPL_INSTALL_DIR                ops_math/opp/built-in/op_impl/ai_core/tbe/impl/ascendc)
+  set(IMPL_DYNAMIC_INSTALL_DIR        ops_math/opp/built-in/op_impl/ai_core/tbe/impl/dynamic)
+  set(BIN_KERNEL_INSTALL_DIR          ops_math/opp/built-in/op_impl/ai_core/tbe/kernel)
+  set(BIN_KERNEL_CONFIG_INSTALL_DIR   ops_math/opp/built-in/op_impl/ai_core/tbe/kernel/config)
+  set(OPHOST_INC_INSTALL_PATH         ops_math/opp/built-in/op_host/include)
+  set(OPHOST_LIB_INSTALL_PATH         ops_math/opp/built-in/op_host/lib/${CMAKE_SYSTEM_PROCESSOR})
+  set(OPTILING_LIB_INSTALL_DIR        ${OPHOST_LIB_INSTALL_PATH})
+  set(OPGRAPH_INC_INSTALL_DIR         ops_math/opp/built-in/op_graph/include)
+  set(OPGRAPH_LIB_INSTALL_DIR         ops_math/opp/built-in/op_graph/lib/${CMAKE_SYSTEM_PROCESSOR})
+  set(COMMON_INC_INSTALL_DIR          ops_math/include)
+  set(COMMON_LIB_INSTALL_DIR          ops_math/lib)
+  set(VERSION_INFO_INSTALL_DIR        ops_math/opp)
 endif()
 
 # util path
@@ -63,9 +81,11 @@ set(OP_BUILD_TOOL ${ASCEND_DIR}/tools/opbuild/op_build)
 set(ASCEND_AUTOGEN_PATH     ${CMAKE_BINARY_DIR}/autogen)
 set(ASCEND_KERNEL_SRC_DST   ${CMAKE_BINARY_DIR}/tbe/ascendc)
 set(ASCEND_KERNEL_CONF_DST  ${CMAKE_BINARY_DIR}/tbe/config)
+set(ASCEND_GRAPH_CONF_DST   ${CMAKE_BINARY_DIR}/tbe/graph)
 file(MAKE_DIRECTORY ${ASCEND_AUTOGEN_PATH})
 file(MAKE_DIRECTORY ${ASCEND_KERNEL_SRC_DST})
 file(MAKE_DIRECTORY ${ASCEND_KERNEL_CONF_DST})
+file(MAKE_DIRECTORY ${ASCEND_GRAPH_CONF_DST})
 set(CUSTOM_COMPILE_OPTIONS "custom_compile_options.ini")
 set(CUSTOM_OPC_OPTIONS "custom_opc_options.ini")
 execute_process(
@@ -76,7 +96,7 @@ execute_process(
 )
 
 # pack path
-set(CMAKE_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/../build_out)
+set(CMAKE_INSTALL_PREFIX ${CMAKE_SOURCE_DIR}/build_out)
 
 set(OPAPI_INCLUDE
   ${C_SEC_INCLUDE}

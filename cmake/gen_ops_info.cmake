@@ -121,6 +121,25 @@ function(merge_ini_files)
   )
 endfunction()
 
+# ##################################################################################################
+# merge ops proto headers in aclnn/aclnn_inner/aclnn_exc to a total proto file
+# srcpath: ${ASCEND_AUTOGEN_PATH}
+# generate outpath: ${CMAKE_BINARY_DIR}/tbe/graph
+# ##################################################################################################
+function(merge_graph_headers)
+  set(oneValueArgs TARGET OUT_DIR)
+  cmake_parse_arguments(MGPROTO "" "${oneValueArgs}" "" ${ARGN})
+  get_target_property(proto_headers ${GRAPH_PLUGIN_NAME}_proto_headers INTERFACE_SOURCES)
+  add_custom_command(OUTPUT ${MGPROTO_OUT_DIR}/ops_proto_math.h
+    COMMAND ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/util/merge_proto.py
+    ${proto_headers}
+    --output-file ${MGPROTO_OUT_DIR}/ops_proto_math.h
+  )
+  add_custom_target(${MGPROTO_TARGET} ALL
+    DEPENDS ${MGPROTO_OUT_DIR}/ops_proto_math.h
+  )
+endfunction()
+
 ###################################################################################################
 # generate binary compile shell script and binary json
 # srcpath: ${ASCEND_AUTOGEN_PATH}
@@ -283,6 +302,11 @@ function(gen_ops_info_and_python)
     INSTALL_DIR ${IMPL_DYNAMIC_INSTALL_DIR}
   )
 
+  merge_graph_headers(
+    TARGET merge_ops_proto ALL
+    OUT_DIR ${ASCEND_GRAPH_CONF_DST}
+  )
+
   set(ascendc_impl_gen_depends ascendc_kernel_src_copy opbuild_custom_gen_aclnn_all)
   foreach(compute_unit ${ASCEND_COMPUTE_UNIT})
     # generate aic-${compute_unit}-ops-info.json, operator infos
@@ -291,7 +315,7 @@ function(gen_ops_info_and_python)
       OUTPUT ${CMAKE_BINARY_DIR}/tbe/op_info_cfg/ai_core/${compute_unit}/aic-${compute_unit}-ops-info.json
       OPS_INFO_DIR ${ASCEND_AUTOGEN_PATH}
       COMPUTE_UNIT ${compute_unit}
-      INSTALL_DIR packages/vendors/${VENDOR_NAME}/op_impl/ai_core/tbe/config/${compute_unit}
+      INSTALL_DIR ${OPS_INFO_INSTALL_DIR}
     )
 
     # merge ops info ini files
@@ -300,40 +324,45 @@ function(gen_ops_info_and_python)
         COMPUTE_UNIT ${compute_unit}
     )
     list(APPEND ascendc_impl_gen_depends ops_info_gen_${compute_unit})
+  endforeach()
+  add_dependencies(ascendc_impl_gen ${ascendc_impl_gen_depends})
 
-    foreach(OP_DIR ${COMPILED_OP_DIRS})
-      get_filename_component(op_name ${OP_DIR} NAME)
-      # generate opc shell scripts for autogen binary config ops
-      generate_bin_scripts(
-        TARGET gen_bin_scripts
-        OP_NAME ${op_name}
-        OPS_INFO_DIR ${ASCEND_AUTOGEN_PATH}
-        COMPUTE_UNIT ${compute_unit}
-        OUT_DIR ${CMAKE_BINARY_DIR}/binary/${compute_unit}
-      )
-      if(EXISTS ${OP_DIR}/op_host/config/${compute_unit}/${op_name}_binary.json)
-        # binary compile from binary json config
-        message(STATUS "[INFO] On [${compute_unit}], [${op_name}] compile binary with self config.")
-        compile_from_config(
-          TARGET ascendc_bin_${compute_unit}_${op_name}
+  if(ENABLE_BINARY OR ENABLE_CUSTOM)
+    foreach(compute_unit ${ASCEND_COMPUTE_UNIT})
+      foreach(OP_DIR ${COMPILED_OP_DIRS})
+        get_filename_component(op_name ${OP_DIR} NAME)
+        # generate opc shell scripts for autogen binary config ops
+        generate_bin_scripts(
+          TARGET gen_bin_scripts
           OP_NAME ${op_name}
           OPS_INFO_DIR ${ASCEND_AUTOGEN_PATH}
-          IMPL_DIR ${OP_DIR}/op_kernel
-          CONFIG_DIR ${OP_DIR}/op_host/config
-          OP_PYTHON_DIR ${CMAKE_BINARY_DIR}/tbe/dynamic
-          OUT_DIR ${CMAKE_BINARY_DIR}/binary/${compute_unit}
-          INSTALL_DIR ${BIN_KERNEL_INSTALL_DIR}
           COMPUTE_UNIT ${compute_unit}
+          OUT_DIR ${CMAKE_BINARY_DIR}/binary/${compute_unit}
         )
-        add_dependencies(ascendc_bin_${compute_unit}_${op_name} merge_ini_${compute_unit} ascendc_impl_gen)
-      endif()
+        if(EXISTS ${OP_DIR}/op_host/config/${compute_unit}/${op_name}_binary.json)
+          # binary compile from binary json config
+          message(STATUS "[INFO] On [${compute_unit}], [${op_name}] compile binary with self config.")
+          compile_from_config(
+            TARGET ascendc_bin_${compute_unit}_${op_name}
+            OP_NAME ${op_name}
+            OPS_INFO_DIR ${ASCEND_AUTOGEN_PATH}
+            IMPL_DIR ${OP_DIR}/op_kernel
+            CONFIG_DIR ${OP_DIR}/op_host/config
+            OP_PYTHON_DIR ${CMAKE_BINARY_DIR}/tbe/dynamic
+            OUT_DIR ${CMAKE_BINARY_DIR}/binary/${compute_unit}
+            INSTALL_DIR ${BIN_KERNEL_INSTALL_DIR}
+            COMPUTE_UNIT ${compute_unit}
+          )
+          add_dependencies(ascendc_bin_${compute_unit}_${op_name} merge_ini_${compute_unit} ascendc_impl_gen)
+        endif()
+      endforeach()
+      
+      # generate binary_info_config.json
+      gen_binary_info_config_json(
+        TARGET gen_bin_info_config_${compute_unit}
+        BIN_DIR ${CMAKE_BINARY_DIR}/binary/${compute_unit}
+        COMPUTE_UNIT ${compute_unit}
+      )
     endforeach()
-    add_dependencies(ascendc_impl_gen ${ascendc_impl_gen_depends})
-    # generate binary_info_config.json
-    gen_binary_info_config_json(
-      TARGET gen_bin_info_config_${compute_unit}
-      BIN_DIR ${CMAKE_BINARY_DIR}/binary/${compute_unit}
-      COMPUTE_UNIT ${compute_unit}
-    )
-  endforeach()
+  endif()
 endfunction()

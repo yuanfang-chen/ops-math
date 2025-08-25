@@ -28,7 +28,7 @@ dotted_line="----------------------------------------------------------------"
 export BASE_PATH=$(cd "$(dirname $0)"; pwd)
 export BUILD_PATH="${BASE_PATH}/build"
 REPOSITORY_NAME="math"
-CMAKE_HOST_PATH="${BUILD_PATH}/math"
+CMAKE_HOST_PATH="${BUILD_PATH}"
 
 CORE_NUMS=$(cat /proc/cpuinfo| grep "processor"| wc -l)
 
@@ -189,9 +189,8 @@ checkopts()
   fi
 }
 
-binary_cmake_args()
+custom_cmake_args()
 {
-  CMAKE_ARGS="$CMAKE_ARGS -DENABLE_BINARY_PACKAGE=TRUE"
   if [[ -n $COMPILED_OPS ]];then
     COMPILED_OPS="${COMPILED_OPS//,/;}"
     CMAKE_ARGS="$CMAKE_ARGS -DASCEND_OP_NAME=$COMPILED_OPS"
@@ -218,9 +217,6 @@ assemble_cmake_args()
   else
     CMAKE_ARGS="$CMAKE_ARGS -DVALGRIND=FALSE"
   fi
-  if [[ "$ENABLE_CUSTOM" == "TRUE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DENABLE_CUSTOM=TRUE"
-  fi
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_PACKAGE=TRUE"
   fi
@@ -242,8 +238,12 @@ assemble_cmake_args()
   if [[ "$ENABLE_UT_EXEC" == "TRUE" ]]; then
       CMAKE_ARGS="$CMAKE_ARGS -DENABLE_UT_EXEC=TRUE"
   fi
-  if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" ]]; then
-    binary_cmake_args
+  if [[ "$ENABLE_BINARY" == "TRUE" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DENABLE_BINARY=TRUE"
+  fi
+  if [[ "$ENABLE_CUSTOM" == "TRUE" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DENABLE_CUSTOM=TRUE -DENABLE_BINARY=TRUE"
+    custom_cmake_args
   fi
 }
 
@@ -259,7 +259,7 @@ build_lib()
     mkdir -p "${CMAKE_HOST_PATH}"
   fi
   echo ${CMAKE_ARGS}
-  cd "${CMAKE_HOST_PATH}" && cmake ${CMAKE_ARGS} ../..
+  cd "${CMAKE_HOST_PATH}" && cmake ${CMAKE_ARGS} ..
 
   for lib in "${BUILD_LIBS[@]}"; do
     echo "Building target ${lib}"
@@ -272,6 +272,17 @@ build_lib()
   echo $dotted_line
   echo "Build libs ${BUILD_LIBS[@]} success"
   echo $dotted_line
+
+  if [[ "$ENABLE_PACKAGE" == "TRUE" ]];then
+    echo "--------------- build package start ---------------"
+    all_targets=`cmake --build . --target help`
+    if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
+      cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
+    fi
+    cmake ${CMAKE_ARGS} ..  # get impl python files after ascendc_impl_gen
+    cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
+    echo "--------------- build package end ---------------"
+  fi
 }
 
 build_binary()
@@ -352,7 +363,7 @@ main()
   if [ "$ENABLE_CREATE_LIB" == "TRUE" ];then
     build_lib $@
   fi
-  if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" || "$ENABLE_PACKAGE" == "TRUE" ]];then
+  if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" ]];then
     build_binary $@
   fi
   if [[ "$UT_MODE" == "TRUE" ]];then

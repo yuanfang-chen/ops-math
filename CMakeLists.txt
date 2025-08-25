@@ -9,7 +9,7 @@
 
 cmake_minimum_required(VERSION 3.16)
 set(PKG_NAME math)
-project(${PKG_NAME})
+project(${PKG_NAME} VERSION 1.0.0)
 
 if(PROJECT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   message(STATUS "compile project with library")
@@ -34,6 +34,7 @@ else()
     set(COMPILE_OP_MODE -O2)
   endif()
 endif()
+option(ENABLE_BINARY "Enable build binary" OFF)
 option(ENABLE_CUSTOM "Enable build custom" OFF)
 option(ENABLE_PACKAGE "Enable build package" OFF)
 set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled")
@@ -72,35 +73,11 @@ if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
 endif()
 
 if(ENABLE_PACKAGE)
-  # modify vendor_name in install.sh and upgrade.sh
-  add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/scripts/install.sh ${CMAKE_BINARY_DIR}/scripts/upgrade.sh
-    COMMAND mkdir -p ${CMAKE_BINARY_DIR}/scripts
-    COMMAND cp -r ${CMAKE_SOURCE_DIR}/scripts/custom/* ${CMAKE_BINARY_DIR}/scripts/
-    COMMAND sed -i "s/vendor_name=customize-math/vendor_name=${VENDOR_NAME}/g" ${CMAKE_BINARY_DIR}/scripts/*
-  )
-  add_custom_target(modify_vendor ALL DEPENDS ${CMAKE_BINARY_DIR}/scripts/install.sh ${CMAKE_BINARY_DIR}/scripts/upgrade.sh)
-  install(DIRECTORY ${CMAKE_BINARY_DIR}/scripts/ DESTINATION . FILE_PERMISSIONS OWNER_EXECUTE OWNER_READ GROUP_READ)
+  include(cmake/package.cmake)
 
-  get_system_info(SYSTEM_INFO)
-
-  # gen version.info
-  add_custom_target(gen_version_info ALL
-    COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/scripts/util/gen_version_info.sh ${ASCEND_DIR} ${CMAKE_BINARY_DIR}
-  )
-  install(FILES ${CMAKE_BINARY_DIR}/version.info
-    DESTINATION packages/vendors/${VENDOR_NAME}/)
-
-  # CPack config
-  set(CPACK_PACKAGE_NAME ${CMAKE_PROJECT_NAME})
-  set(CPACK_PACKAGE_VERSION ${CMAKE_PROJECT_VERSION})
-  set(CPACK_PACKAGE_DESCRIPTION "CPack ops math project")
-  set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "CPack ops math project")
-  set(CPACK_PACKAGE_DIRECTORY ${CMAKE_INSTALL_PREFIX})
-  set(CPACK_PACKAGE_FILE_NAME "custom_ops_math_${SYSTEM_INFO}.run")
-  set(CPACK_GENERATOR External)
-  set(CPACK_CMAKE_GENERATOR "Unix Makefiles")
-  set(CPACK_EXTERNAL_ENABLE_STAGING TRUE)
-  set(CPACK_EXTERNAL_PACKAGE_SCRIPT ${CMAKE_SOURCE_DIR}/cmake/makeself.cmake)
-  set(CPACK_EXTERNAL_BUILT_PACKAGES ${CPACK_PACKAGE_DIRECTORY}/_CPack_Packages/Linux/External/${CPACK_PACKAGE_FILE_NAME}/${CPACK_PACKAGE_FILE_NAME})
-  include(CPack)
+  if(ENABLE_CUSTOM)
+    pack_custom()
+  else()
+    pack_built_in()
+  endif()
 endif()
