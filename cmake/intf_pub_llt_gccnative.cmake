@@ -11,7 +11,6 @@ if(TARGET intf_llt_pub)
   message(STATUS "intf_llt_pub has been found, no need add library")
   return()
 endif()
-
 add_library(intf_llt_pub INTERFACE)
 target_include_directories(intf_llt_pub INTERFACE
   ${GTEST_INCLUDE}
@@ -38,6 +37,10 @@ target_link_libraries(intf_llt_pub INTERFACE
   pthread
 )
 
+if(TARGET intf_llt_pub_asan)
+  message(STATUS "intf_llt_pub_asan has been found, no need add library")
+  return()
+endif()
 add_library(intf_llt_pub_asan INTERFACE)
 target_include_directories(intf_llt_pub_asan INTERFACE
   ${GTEST_INCLUDE}
@@ -66,6 +69,10 @@ target_link_libraries(intf_llt_pub_asan INTERFACE
   pthread
 )
 
+if(TARGET intf_llt_pub_asan_cxx14)
+  message(STATUS "intf_llt_pub_asan_cxx14 has been found, no need add library")
+  return()
+endif()
 add_library(intf_llt_pub_asan_cxx14 INTERFACE)
 target_include_directories(intf_llt_pub_asan_cxx14 INTERFACE
   ${GTEST_INCLUDE}
@@ -94,6 +101,10 @@ target_link_libraries(intf_llt_pub_asan_cxx14 INTERFACE
   pthread
 )
 
+if(TARGET intf_llt_pub_asan_cxx17)
+  message(STATUS "intf_llt_pub_asan_cxx17 has been found, no need add library")
+  return()
+endif()
 add_library(intf_llt_pub_asan_cxx17 INTERFACE)
 target_include_directories(intf_llt_pub_asan_cxx17 INTERFACE
   ${GTEST_INCLUDE}

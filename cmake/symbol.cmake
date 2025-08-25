@@ -41,6 +41,7 @@ function(gen_ophost_symbol)
 
   target_link_libraries(${OPHOST_NAME}
     PRIVATE
+    $<BUILD_INTERFACE:intf_pub_cxx17>
     c_sec
     ${COMMON_NAME}
     -Wl,--no-as-needed
@@ -68,6 +69,7 @@ function(gen_graph_plugin_symbol)
 
   target_link_libraries(${GRAPH_PLUGIN_NAME}
     PRIVATE
+    $<BUILD_INTERFACE:intf_pub_cxx17>
     c_sec
     -Wl,--no-as-needed
     register
@@ -131,6 +133,7 @@ function(gen_cust_optiling_symbol)
   )
   target_link_libraries(cust_opmaster
     PRIVATE
+    $<BUILD_INTERFACE:intf_pub_cxx17>
     c_sec
     tiling_api
     -Wl,--no-as-needed
@@ -170,6 +173,7 @@ function(gen_cust_proto_symbol)
   )
   target_link_libraries(cust_proto
     PRIVATE
+    $<BUILD_INTERFACE:intf_pub_cxx17>
     c_sec
     -Wl,--no-as-needed
     register

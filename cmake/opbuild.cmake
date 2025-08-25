@@ -36,6 +36,7 @@ function(gen_opbuild_target)
                              OPS_PROJECT_NAME=${OPBUILD_PREFIX}
                              OPS_ACLNN_GEN=${OPBUILD_GENACLNN}
                              OPS_PRODUCT_NAME=\"${ASCEND_COMPUTE_UNIT}\"
+                             env LD_LIBRARY_PATH=${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64:$ENV{LD_LIBRARY_PATH}
                              ${OP_BUILD_TOOL}
                              $<TARGET_FILE:gen_op_host_${OPBUILD_PREFIX}>
                              ${OPBUILD_OUT_DIR}/${OPBUILD_OUT_SUB_DIR}
