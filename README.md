@@ -208,7 +208,7 @@ ${tag_version}请替换为具体的标签名称，本项目与CANN版本的配�
    ```bash
    Self-extractable archive "custom_ops_math_${SYSTEM_INFO}.run" successfully created.
    ```
-  
+   编译成功后，run包存储于build_out目录下。
 - 编译指定算子
 
    支持编译本项目内单个或多个算子，进入本项目根目录，执行如下编译命令：
@@ -221,6 +221,7 @@ ${tag_version}请替换为具体的标签名称，本项目与CANN版本的配�
    ```bash
    Self-extractable archive "custom_ops_math_${SYSTEM_INFO}.run" successfully created.
    ```
+   编译成功后，run包存储于build_out目录下。
 
 - 安装自定义算子包
 
@@ -257,6 +258,7 @@ ${tag_version}请替换为具体的标签名称，本项目与CANN版本的配�
    ```bash
    Self-extractable archive "CANN-math-opp-${SYSTEM_INFO}.run" successfully created.
    ```
+   编译成功后，run包存储于build_out目录下。
 
 - 安装math-opp包
 
@@ -291,6 +293,7 @@ ${tag_version}请替换为具体的标签名称，本项目与CANN版本的配�
    ```bash
    Self-extractable archive "CANN-math-opp-kernel-${SYSTEM_INFO}.run" successfully created.
    ```
+   编译成功后，run包存储于build_out目录下。
 
 - 安装math-opp-kernel包
 
