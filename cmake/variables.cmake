@@ -12,6 +12,13 @@ set(COMMON_NAME common_${PKG_NAME})
 set(OPHOST_NAME ophost_${PKG_NAME})
 set(OPAPI_NAME opapi_${PKG_NAME})
 set(GRAPH_PLUGIN_NAME graph_plugin_${PKG_NAME})
+if(NOT CANN_3RD_LIB_PATH)
+  set(CANN_3RD_LIB_PATH ${PROJECT_SOURCE_DIR}/third_party)
+endif()
+if(NOT CANN_3RD_PKG_PATH)
+  set(CANN_3RD_PKG_PATH ${PROJECT_SOURCE_DIR}/third_party/pkg)
+endif()
+
 # interface, 用于收集aclnn/aclnn_inner/aclnn_exclude的def文件
 add_library(${OPHOST_NAME}_opdef_aclnn_obj INTERFACE)
 add_library(${OPHOST_NAME}_opdef_aclnn_inner_obj INTERFACE)

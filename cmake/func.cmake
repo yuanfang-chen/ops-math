@@ -65,7 +65,7 @@ function(add_tiling_modules)
   if (NOT TARGET ${OPHOST_NAME}_tiling_obj)
     add_library(${OPHOST_NAME}_tiling_obj OBJECT)
     set(BUILD_UT OFF CACHE BOOL "No UT Compilation" FORCE)
-    if(UT_TEST_ALL OR TILING_UT)
+    if(UT_TEST_ALL OR OP_HOST_UT)
       set(BUILD_UT ON CACHE BOOL "Build OpTiling UT Compilation" FORCE)
     endif()
     target_include_directories(${OPHOST_NAME}_tiling_obj
@@ -84,9 +84,13 @@ function(add_tiling_modules)
       -fvisibility=hidden
       -fno-strict-aliasing
     )
+    set(intf_pub_select intf_pub_cxx17)
+    if(BUILD_UT)
+      set(intf_pub_select intf_llt_pub_asan_cxx17)
+    endif()
     target_link_libraries(${OPHOST_NAME}_tiling_obj
       PRIVATE
-      $<BUILD_INTERFACE:$<IF:$<BOOL:${BUILD_UT}>, intf_llt_pub_asan_cxx17, intf_pub_cxx17>>
+      $<BUILD_INTERFACE:${intf_pub_select}>
       $<BUILD_INTERFACE:dlog_headers>
       $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>
       $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>

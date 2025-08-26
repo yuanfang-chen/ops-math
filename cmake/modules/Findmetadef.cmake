@@ -75,6 +75,27 @@ else()
   endif()
 endif()
 
+find_library(GRAPH_BASE_LIB_DIR
+        NAME graph_base
+        PATHS ${METADEF_LIB_SEARCH_PATHS}
+        PATH_SUFFIXES lib64
+        NO_CMAKE_SYSTEM_PATH
+        NO_CMAKE_FIND_ROOT_PATH
+        )
+
+if(GRAPH_BASE_LIB_DIR)
+  get_filename_component(GRAPH_BASE_LIB_DIR ${GRAPH_BASE_LIB_DIR} REALPATH)
+  add_library(graph_base SHARED IMPORTED)
+  set_target_properties(graph_base PROPERTIES
+          IMPORTED_LOCATION ${GRAPH_BASE_LIB_DIR}
+          )
+  message(STATUS "Found graph_base library:${GRAPH_BASE_LIB_DIR}")
+else()
+  if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    message(STATUS "Cannot find library graph_base")
+  endif()
+endif()
+
 find_library(REGISTER_STATIC_LIB_DIR
   NAME librt2_registry.a
   PATHS ${METADEF_LIB_SEARCH_PATHS}

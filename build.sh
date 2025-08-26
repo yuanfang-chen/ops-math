@@ -108,9 +108,14 @@ checkopts() {
   OP_HOST_UT=FALSE
   OP_GRAPH_UT=FALSE
   OP_KERNEL_UT=FALSE
+  OP_API=FALSE
+  OP_HOST=FALSE
+  OP_GRAPH=FALSE
+  OP_KERNEL=FALSE
   WITH_CUSTOM_OP=FALSE
   ENABLE_CREATE_LIB=FALSE
   BUILD_LIBS=()
+  UT_TARGES=()
 
   # Process the options
   while getopts 'hj:vO:g:uf:-:' opt; do
@@ -123,10 +128,7 @@ checkopts() {
       v) VERBOSE="VERBOSE=1" ;;
       O) BUILD_MODE="-O$OPTARG" ;;
       g) GCC_PREFIX=$OPTARG ;;
-      u)
-        UT_TEST_ALL=TRUE
-        UT_MODE=TRUE
-        ;;
+      u) UT_MODE=TRUE ;;
       f)
         CHANGED_FILES=$OPTARG
         CI_MODE=TRUE
@@ -186,20 +188,17 @@ checkopts() {
           #   BUILD_LIBS=("graph_plugin"_"$REPOSITORY_NAME")
           # fi
 
-          ## -u了，则尝试匹配对应ut，能匹配到则处理对应ut，否则所有ut
-          if [[ "$UT_MODE" =~ "TRUE" ]]; then
-            UT_TEST_ALL=FALSE
-            if [[ "$OPTARG" =~ "ophost" ]]; then
-              OP_HOST_UT=TRUE
-            elif [[ "$OPTARG" =~ "opapi" ]]; then
-              OP_API_UT=TRUE
-            elif [[ "$OPTARG" =~ "opgraph" ]]; then
-              OP_GRAPH_UT=TRUE
-            elif [[ "$OPTARG" =~ "opkernel" ]]; then
-              OP_KERNEL_UT=TRUE
-            else
-              UT_TEST_ALL=TRUE
-            fi
+          if [[ "$OPTARG" =~ "ophost" ]];then
+            OP_HOST=TRUE
+          elif [[ "$OPTARG" =~ "opapi" ]];then
+            OP_API=TRUE
+          elif [[ "$OPTARG" =~ "opgraph" ]];then
+            OP_GRAPH=TRUE
+          elif [[ "$OPTARG" =~ "opkernel" ]];then
+            OP_KERNEL=TRUE
+          else
+            usage
+            exit 1
           fi
           ;;
       esac ;;
@@ -210,10 +209,35 @@ checkopts() {
         ;;
     esac
   done
+
+  if [[ "$UT_MODE" == "TRUE" ]]; then
+    OP_ALL_UT=TRUE
+    if [[ "$OP_HOST" == "TRUE" ]]; then
+      OP_HOST_UT=TRUE
+      OP_ALL_UT=FALSE
+    fi
+    if [[ "$OP_API" == "TRUE" ]]; then
+      OP_API_UT=TRUE
+      OP_ALL_UT=FALSE
+    fi
+    if [[ "$OP_GRAPH" == "TRUE" ]]; then
+      OP_GRAPH_UT=TRUE
+      OP_ALL_UT=FALSE
+    fi
+    if [[ "$OP_KERNEL" == "TRUE" ]]; then
+      OP_KERNEL_UT=TRUE
+      OP_ALL_UT=FALSE
+    fi
+  fi
+
   ## 只有-u命令时，编译所有
   if [[ "$UT_TEST_ALL" =~ "TRUE" ]]; then
     ENABLE_CREATE_LIB=TRUE
     BUILD_LIBS=("opapi_$REPOSITORY_NAME" "ophost_$REPOSITORY_NAME" "graph_plugin_$REPOSITORY_NAME")
+  fi
+
+  if [[ "$UT_TEST_ALL" =~ "TRUE" ]] || [[ "$OP_HOST_UT" =~ "TRUE" ]];then
+    UT_TARGES+=("${REPOSITORY_NAME}_op_host_ut")
   fi
 }
 
@@ -260,6 +284,9 @@ assemble_cmake_args() {
   fi
   if [[ "$OP_KERNEL_UT" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DOP_KERNEL_UT=TRUE"
+  fi
+  if [[ "$UT_TEST_ALL" == "TRUE" ]]; then
+      CMAKE_ARGS="$CMAKE_ARGS -DUT_TEST_ALL=TRUE"
   fi
   if [[ "$ENABLE_UT_EXEC" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_UT_EXEC=TRUE"
@@ -358,16 +385,15 @@ build_ut() {
   echo $dotted_line
   echo "Start to build ut"
   # <dbg_llh> 删除
-  return
 
   git submodule init && git submodule update
   if [ ! -d "${CMAKE_HOST_PATH}" ]; then
     mkdir -p "${CMAKE_HOST_PATH}"
   fi
   echo ${CMAKE_ARGS}
-  cd "${CMAKE_HOST_PATH}" && cmake ${CMAKE_ARGS} ../..
-  cmake --build . --target $lib -- ${VERBOSE} -j $core_nums
-  if [[ "$cov" =~ "TRUE" ]]; then
+  cd "${CMAKE_HOST_PATH}" && cmake ${CMAKE_ARGS} ..
+  cmake --build . --target ${UT_TARGES[@]} -- ${VERBOSE} -j $core_nums
+  if [[ "$cov" =~ "TRUE" ]];then
     cmake --build . --target generate_ops_cpp_cov -- -j $core_nums
   fi
 }
