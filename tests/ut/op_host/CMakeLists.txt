@@ -24,36 +24,6 @@ if(UT_TEST_ALL OR OP_HOST_UT)
         $<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>
     )
 
-    target_include_directories(${OP_HOST_UT_EXE} PRIVATE
-        ${ASCEND_DIR}/include
-        ${ASCEND_DIR}/opensdk/opensdk/cmake
-        ${ASCEND_DIR}/opensdk/opensdk/json/include
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef/external
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef/external/exe_graph
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef/exe_graph
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef/graph
-        ${ASCEND_DIR}/opensdk/opensdk/include/ascendc/include/highlevel_api/tiling
-        ${PROJECT_SOURCE_DIR}/include/op_common
-        ${PROJECT_SOURCE_DIR}/include/op_common/op_host
-        ${PROJECT_SOURCE_DIR}/common/inc
-        ${PROJECT_SOURCE_DIR}/tools/tests
-        ${PROJECT_SOURCE_DIR}/tools/tests/ut/op_tiling_test
-        ${PROJECT_SOURCE_DIR}/tools/tests/common
-        ${PROJECT_SOURCE_DIR}/tools/tests/common/utils
-        ${PROJECT_SOURCE_DIR}/tools/tests/common/op_tiling
-        ${PROJECT_SOURCE_DIR}/tools/tests/common/op_tiling/runtime
-        ${PROJECT_SOURCE_DIR}/tools/tests/common/utils_plugin_and_op_proto
-        ${PROJECT_SOURCE_DIR}/common/include
-        ${OPBASE_INC_DIRS}
-        ${PLATFORM_INC_DIRS}
-        ${METADEF_INCLUDE_DIRS}
-        ${METADEF_DIR}/exe_graph
-        ${METADEF_DIR}
-        ${GTEST_INCLUDE}
-        ${OP_TEST_PLUFIN_AND_PROTO_INCLUDE}
-    )
-
     target_compile_definitions(${OP_HOST_UT_EXE} PRIVATE
         LOG_CPP
     )

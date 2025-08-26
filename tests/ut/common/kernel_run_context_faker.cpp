@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "utils/op_desc_utils.h"
+
 #include <utils/graph_utils.h>
 #include "kernel_run_context_facker.h"
 #include "compute_graph.h"
