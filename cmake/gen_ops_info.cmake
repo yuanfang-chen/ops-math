@@ -308,14 +308,19 @@ function(gen_ops_info_and_python)
   )
 
   set(ascendc_impl_gen_depends ascendc_kernel_src_copy opbuild_custom_gen_aclnn_all)
-  foreach(compute_unit ${ASCEND_COMPUTE_UNIT})
+  foreach(compute_unit ${ASCEND_ALL_COMPUTE_UNIT})
     # generate aic-${compute_unit}-ops-info.json, operator infos
+    if(ENABLE_CUSTOM)
+      set(ops_info_suffix "ops-info.json")
+    else()
+      set(ops_info_suffix "ops-info-math.json")
+    endif()
     add_ops_info_target(
       TARGET ops_info_gen_${compute_unit}
-      OUTPUT ${CMAKE_BINARY_DIR}/tbe/op_info_cfg/ai_core/${compute_unit}/aic-${compute_unit}-ops-info.json
+      OUTPUT ${CMAKE_BINARY_DIR}/tbe/op_info_cfg/ai_core/${compute_unit}/aic-${compute_unit}-${ops_info_suffix}
       OPS_INFO_DIR ${ASCEND_AUTOGEN_PATH}
       COMPUTE_UNIT ${compute_unit}
-      INSTALL_DIR ${OPS_INFO_INSTALL_DIR}
+      INSTALL_DIR ${OPS_INFO_INSTALL_DIR}/${compute_unit}
     )
 
     # merge ops info ini files

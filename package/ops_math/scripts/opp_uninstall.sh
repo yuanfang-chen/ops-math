@@ -477,10 +477,19 @@ chmod u-w "${lib_math_dir}" 2> /dev/null
 
 aclnn_kernels_dst_dir=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/include/aclnn_kernels
 if [ -L "${aclnn_kernels_dst_dir}" ]; then
-    logandprint "[INFO]: Delete the ops_math aclnn_kernels soft link ("${!aclnn_kernels_dst_dir}")."
+    logandprint "[INFO]: Delete the ops_math aclnn_kernels soft link ("${aclnn_kernels_dst_dir}")."
     rm -rf "${aclnn_kernels_dst_dir}"
     logwitherrorlevel "$?" "warn" "[WARNING]Delete "${aclnn_kernels_dst_dir}" soft link failed, that may cause \
     some error to ops_math."
+fi
+
+# todo: only delete ops_math files
+opp_latest_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp
+if [ -L "${opp_latest_dst_dir}" ]; then
+    logandprint "[INFO]: Delete the opp soft link ("${opp_latest_dst_dir}")."
+    rm -rf "${opp_latest_dst_dir}"
+    logwitherrorlevel "$?" "warn" "[WARNING]Delete "${opp_latest_dst_dir}" soft link failed, that may cause \
+    some error to opp."
 fi
 
 # delete the upper folder when it is empty

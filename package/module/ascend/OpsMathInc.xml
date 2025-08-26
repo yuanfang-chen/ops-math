@@ -10,7 +10,10 @@
     <file_info copy_type="delivery" src_path="build/autogen/" dst_path="opp/built-in/op_graph/" install_path="ops_math/built-in/op_graph/" install_type="all">
         <file value="include" install_mod="555" entity="true" install_softlink="opp/built-in/op_graph/include" pkg_inner_softlink="ops_math:include/op_graph/include"/>
     </file_info>
-    <file_info copy_type="delivery" src_path="build/tbe/dynamic/" dst_path="opp/built-in/op_impl/" install_path="ops_math/built-in/op_impl/" install_type="all">
-        <file value="ai_core" install_mod="555" entity="true" install_softlink="opp/built-in/op_impl/ai_core"/>
+    <file_info copy_type="delivery" src_path="build/tbe/dynamic/" dst_path="opp/built-in/op_impl/ai_core/tbe/" install_path="ops_math/built-in/op_impl/ai_core/tbe/" install_type="all">
+        <file value="impl" install_mod="555" entity="true" install_softlink="opp/built-in/op_impl/ai_core/tbe/"/>
+    </file_info>
+    <file_info copy_type="delivery" src_path="build/tbe/ops_info_cfg/" dst_path="opp/built-in/op_impl/ai_core/tbe/" install_path="ops_math/built-in/op_impl/ai_core/tbe/" install_type="all">
+        <file value="config" install_mod="555" entity="true" install_softlink="opp/built-in/op_impl/ai_core/tbe/"/>
     </file_info>
 </block>

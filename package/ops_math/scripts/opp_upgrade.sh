@@ -749,10 +749,10 @@ if [ "$platform_data" = "$(arch)" ]; then
 fi
 
 # create ops_math library symbolic link in latest
-opapi_math_lib_src_path=${version_install_dir}/${ops_math_platform_dir}/lib64/libopapi_math.so
-opgraph_math_lib_src_path=${version_install_dir}/${ops_math_platform_dir}/lib64/libopgraph_math.so
-ophost_math_lib_src_path=${version_install_dir}/${ops_math_platform_dir}/lib64/libophost_math.so
-common_math_lib_src_path=${version_install_dir}/${ops_math_platform_dir}/lib64/libcommon_math.so
+opapi_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/lib64/libopapi_math.so
+opgraph_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/lib64/libopgraph_math.so
+ophost_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/lib64/libophost_math.so
+common_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/lib64/libcommon_math.so
 opapi_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/lib64/libopapi_math.so
 opgraph_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/lib64/libopgraph_math.so
 ophost_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/lib64/libophost_math.so
@@ -773,7 +773,7 @@ do
 done
 
 # create ops_math aclnn_kernels include symbolic link in latest
-aclnn_kernels_src_dir=${version_install_dir}/${ops_math_platform_dir}/${platform_data}-linux/include/aclnn_kernels
+aclnn_kernels_src_dir=${version_install_dir}/${opp_platform_dir}/${platform_data}-linux/include/aclnn_kernels
 aclnn_kernels_dst_dir=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/include/aclnn_kernels
 lib_relative_path=$(realpath --relative-to="${aclnn_kernels_dst_dir%/*}" "${aclnn_kernels_src_dir}")
 
@@ -781,6 +781,16 @@ logandprint "[INFO]: Creating soft link from ("$aclnn_kernels_src_dir") to ("${a
 createsoftlink "${lib_relative_path}" "${aclnn_kernels_dst_dir}"
 logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${aclnn_kernels_dst_dir}" failed. That may cause some issues for ops_math aclnn."
 chmod -R "${_BUILTIN_PERM}" "${aclnn_kernels_dst_dir}" 2> /dev/null
+
+# create opp symbolic link in latest
+opp_latest_src_dir=${version_install_dir}/opp
+opp_latest_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp
+opp_relative_path=$(realpath --relative-to="${opp_latest_dst_dir%/*}" "${opp_latest_src_dir}")
+
+logandprint "[INFO]: Creating soft link from ("$opp_latest_src_dir") to ("${opp_latest_dst_dir}")."
+createsoftlink "${opp_relative_path}" "${opp_latest_dst_dir}"
+logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${opp_latest_dst_dir}" failed. That may cause some issues for ops_math."
+chmod -R "${_BUILTIN_PERM}" "${opp_latest_dst_dir}" 2> /dev/null
 
 cd - > /dev/null
 

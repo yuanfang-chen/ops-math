@@ -654,6 +654,16 @@ createsoftlink "${lib_relative_path}" "${aclnn_kernels_dst_dir}"
 logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${aclnn_kernels_dst_dir}" failed. That may cause some issues for ops_math aclnn."
 chmod -R "${_BUILTIN_PERM}" "${aclnn_kernels_dst_dir}" 2> /dev/null
 
+# create opp symbolic link in latest
+opp_latest_src_dir=${version_install_dir}/opp
+opp_latest_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp
+opp_relative_path=$(realpath --relative-to="${opp_latest_dst_dir%/*}" "${opp_latest_src_dir}")
+
+logandprint "[INFO]: Creating soft link from ("$opp_latest_src_dir") to ("${opp_latest_dst_dir}")."
+createsoftlink "${opp_relative_path}" "${opp_latest_dst_dir}"
+logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${opp_latest_dst_dir}" failed. That may cause some issues for ops_math."
+chmod -R "${_BUILTIN_PERM}" "${opp_latest_dst_dir}" 2> /dev/null
+
 #chmod to support copy
 if [ -d "${version_install_dir}/${opp_platform_dir}/vendors" ] && [ "$(id -u)" != "0" ]; then
     chmod -R "${_CUSTOM_PERM}" ${version_install_dir}/${opp_platform_dir}/vendors

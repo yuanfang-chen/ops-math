@@ -82,7 +82,7 @@
         <path value="opp/built-in/op_api/lib/$(ARCH)" install_mod="555"/>
         <path value="opp/built-in/op_graph/lib/$(ARCH)" install_mod="555"/>
         <path value="opp/built-in/op_host/lib/$(ARCH)" install_mod="555"/>
-        <path value="opp/built-in/op_impl" install_mod="555"/>
+        <path value="opp/built-in/op_impl/ai_core/tbe/" install_mod="555"/>
         <path value="opp/vendors" install_mod="555"/>
     </dir_info>
 </config>
