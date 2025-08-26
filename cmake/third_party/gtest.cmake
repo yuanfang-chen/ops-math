@@ -85,6 +85,8 @@ else()
             )
 endif()
 
+set(GTEST_INCLUDE ${GTEST_INSTALL_PATH}/include)
+
 add_library(gtest STATIC IMPORTED)
 add_dependencies(gtest third_party_gtest)
 
@@ -102,5 +104,3 @@ set_target_properties(gtest PROPERTIES
 set_target_properties(gtest_main PROPERTIES
         IMPORTED_LOCATION ${GTEST_INSTALL_PATH}/lib/libgtest_main.a
         INTERFACE_INCLUDE_DIRECTORIES ${GTEST_INSTALL_PATH}/include)
-
-set(GTEST_INCLUDE ${GTEST_INSTALL_PATH}/include)

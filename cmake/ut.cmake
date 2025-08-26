@@ -33,6 +33,7 @@ function(add_optiling_modules OP_TILING_MODULE_NAME)
     target_link_libraries(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE
         $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
         json
+        gtest
     )
 
     # add op tiling ut static lib

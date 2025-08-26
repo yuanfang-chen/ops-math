@@ -177,24 +177,13 @@ checkopts() {
             UT_MODE=TRUE
           fi
 
-          ENABLE_CREATE_LIB=TRUE
-          BUILD_LIBS=("$OPTARG"_"$REPOSITORY_NAME")
-          if [[ "$OPTARG" =~ "opgraph" ]]; then
-            BUILD_LIBS=("graph_plugin"_"$REPOSITORY_NAME")
-          fi
-
-          ## 遗留  opkernel对应编译处理
-          # if [[ "$OPTARG" =~ "opkernel" ]]; then
-          #   BUILD_LIBS=("graph_plugin"_"$REPOSITORY_NAME")
-          # fi
-
-          if [[ "$OPTARG" =~ "ophost" ]];then
+          if [[ "$OPTARG" == "ophost" ]];then
             OP_HOST=TRUE
-          elif [[ "$OPTARG" =~ "opapi" ]];then
+          elif [[ "$OPTARG" == "opapi" ]];then
             OP_API=TRUE
-          elif [[ "$OPTARG" =~ "opgraph" ]];then
+          elif [[ "$OPTARG" == "opgraph" ]];then
             OP_GRAPH=TRUE
-          elif [[ "$OPTARG" =~ "opkernel" ]];then
+          elif [[ "$OPTARG" == "opkernel" ]];then
             OP_KERNEL=TRUE
           else
             usage
@@ -211,33 +200,39 @@ checkopts() {
   done
 
   if [[ "$UT_MODE" == "TRUE" ]]; then
-    OP_ALL_UT=TRUE
+    UT_TEST_ALL=TRUE
     if [[ "$OP_HOST" == "TRUE" ]]; then
       OP_HOST_UT=TRUE
-      OP_ALL_UT=FALSE
+      UT_TEST_ALL=FALSE
     fi
     if [[ "$OP_API" == "TRUE" ]]; then
       OP_API_UT=TRUE
-      OP_ALL_UT=FALSE
+      UT_TEST_ALL=FALSE
     fi
     if [[ "$OP_GRAPH" == "TRUE" ]]; then
       OP_GRAPH_UT=TRUE
-      OP_ALL_UT=FALSE
+      UT_TEST_ALL=FALSE
     fi
     if [[ "$OP_KERNEL" == "TRUE" ]]; then
       OP_KERNEL_UT=TRUE
-      OP_ALL_UT=FALSE
+      UT_TEST_ALL=FALSE
+    fi
+    if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_HOST_UT" == "TRUE" ]]; then
+      UT_TARGES+=("${REPOSITORY_NAME}_op_host_ut")
     fi
   fi
 
-  ## 只有-u命令时，编译所有
-  if [[ "$UT_TEST_ALL" =~ "TRUE" ]]; then
+  if [[ "$UT_MODE" != "TRUE" ]]; then
     ENABLE_CREATE_LIB=TRUE
-    BUILD_LIBS=("opapi_$REPOSITORY_NAME" "ophost_$REPOSITORY_NAME" "graph_plugin_$REPOSITORY_NAME")
-  fi
-
-  if [[ "$UT_TEST_ALL" =~ "TRUE" ]] || [[ "$OP_HOST_UT" =~ "TRUE" ]];then
-    UT_TARGES+=("${REPOSITORY_NAME}_op_host_ut")
+    if [[ "$OP_HOST" == "TRUE" ]]; then
+      BUILD_LIBS+=("ophost_${REPOSITORY_NAME}")
+    fi
+    if [[ "$OP_API" == "TRUE" ]]; then
+      BUILD_LIBS+=("opapi_${REPOSITORY_NAME}")
+    fi
+    if [[ "$OP_GRAPH" == "TRUE" ]]; then
+      BUILD_LIBS+=("opgraph_${REPOSITORY_NAME}")
+    fi
   fi
 }
 
