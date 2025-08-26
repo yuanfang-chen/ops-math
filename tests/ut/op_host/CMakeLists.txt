@@ -80,7 +80,7 @@ if(UT_TEST_ALL OR OP_HOST_UT)
         dl
     )
 
-    if(NOT UT_NO_EXEC)
+    if(ENABLE_UT_EXEC)
         if(${ENABLE_ASAN} STREQUAL "true")
             add_custom_command(
                 TARGET ${OP_HOST_UT_EXE} POST_BUILD
