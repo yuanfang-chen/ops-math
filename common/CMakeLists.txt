@@ -8,7 +8,11 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-add_library(${COMMON_NAME}_obj OBJECT)
+if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+  npu_op_library(${COMMON_NAME}_obj TILING)
+else()
+  add_library(${COMMON_NAME}_obj OBJECT)
+endif()
 
 file(GLOB CPP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/tiling_base/*.cpp")
 

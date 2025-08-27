@@ -55,6 +55,11 @@ if(UT_TEST_ALL OR OP_HOST_UT)
         dl
     )
 
+    target_link_directories(${OP_HOST_UT_EXE}
+      PRIVATE
+        ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
+    )
+
     if(ENABLE_UT_EXEC)
         if(${ENABLE_ASAN} STREQUAL "true")
             add_custom_command(

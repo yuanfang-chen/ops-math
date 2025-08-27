@@ -7,7 +7,6 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
-
 function(gen_common_symbol)
   add_library(${COMMON_NAME} SHARED
     $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>
@@ -115,10 +114,15 @@ endfunction()
 
 function(gen_cust_opapi_symbol)
   #op_api
-  set_target_properties(${OPAPI_NAME} PROPERTIES OUTPUT_NAME "cust_opapi")
-
-  install(TARGETS ${OPAPI_NAME}
-    LIBRARY DESTINATION ${ACLNN_LIB_INSTALL_DIR}
+  npu_op_library(cust_opapi ACLNN)
+  target_sources(cust_opapi
+    PUBLIC
+      $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>>
+      $<$<TARGET_EXISTS:opbuild_gen_aclnn_all>:$<TARGET_OBJECTS:opbuild_gen_aclnn_all>>
+  )
+  target_link_libraries(cust_opapi
+    PUBLIC
+      $<BUILD_INTERFACE:intf_pub_cxx17>
   )
 endfunction()
 
@@ -127,38 +131,17 @@ function(gen_cust_optiling_symbol)
   if(NOT TARGET ${OPHOST_NAME}_tiling_obj)
     return()
   endif()
-  add_library(cust_opmaster SHARED
-    $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>
-    $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>>
+  npu_op_library(cust_opmaster TILING)
+  target_sources(cust_opmaster
+    PUBLIC
+      $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>>
+      $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>
   )
   target_link_libraries(cust_opmaster
+    PUBLIC
+      $<BUILD_INTERFACE:intf_pub_cxx17>
     PRIVATE
-    $<BUILD_INTERFACE:intf_pub_cxx17>
-    c_sec
-    tiling_api
-    -Wl,--no-as-needed
-    register
-    $<$<TARGET_EXISTS:opsbase>:opsbase>
-    -Wl,--as-needed
-    -Wl,--whole-archive
-    rt2_registry_static
-    -Wl,--no-whole-archive
-  )
-  target_link_directories(cust_opmaster
-    PRIVATE
-    ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
-  )
-  set_target_properties(cust_opmaster PROPERTIES OUTPUT_NAME "cust_opmaster_rt2.0")
-
-  install(TARGETS cust_opmaster
-    LIBRARY DESTINATION ${OPTILING_LIB_INSTALL_DIR}
-  )
-  add_custom_target(optiling_compat ALL
-    COMMAND ln -sf lib/linux/${CMAKE_SYSTEM_PROCESSOR}/$<TARGET_FILE_NAME:cust_opmaster>
-            ${CMAKE_BINARY_DIR}/liboptiling.so
-  )
-  install(FILES ${CMAKE_BINARY_DIR}/liboptiling.so
-    DESTINATION ${OPTILING_INSTALL_DIR}
+      $<$<TARGET_EXISTS:opsbase>:opsbase>
   )
 endfunction()
 
@@ -167,30 +150,17 @@ function(gen_cust_proto_symbol)
   if(NOT TARGET ${OPHOST_NAME}_infer_obj)
     return()
   endif()
-  add_library(cust_proto SHARED
-    $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
-    $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
+  npu_op_library(cust_proto GRAPH)
+  target_sources(cust_proto
+    PUBLIC
+      $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
+      $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
   )
   target_link_libraries(cust_proto
+    PUBLIC
+      $<BUILD_INTERFACE:intf_pub_cxx17>
     PRIVATE
-    $<BUILD_INTERFACE:intf_pub_cxx17>
-    c_sec
-    -Wl,--no-as-needed
-    register
-    $<$<TARGET_EXISTS:opsbase>:opsbase>
-    -Wl,--as-needed
-    -Wl,--whole-archive
-    rt2_registry_static
-    -Wl,--no-whole-archive
-  )
-  target_link_directories(cust_proto
-    PRIVATE
-    ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
-  )
-  set_target_properties(cust_proto PROPERTIES OUTPUT_NAME "cust_opsproto_rt2.0")
-
-  install(TARGETS cust_proto
-    LIBRARY DESTINATION ${OPPROTO_LIB_INSTALL_DIR}
+      $<$<TARGET_EXISTS:opsbase>:opsbase>
   )
   file(GLOB_RECURSE proto_headers
     ${ASCEND_AUTOGEN_PATH}/*_proto.h
@@ -213,8 +183,6 @@ function(gen_norm_symbol)
 endfunction()
 
 function(gen_cust_symbol)
-  gen_opapi_symbol()
-
   gen_cust_opapi_symbol()
 
   gen_cust_optiling_symbol()

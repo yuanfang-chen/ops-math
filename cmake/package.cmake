@@ -10,42 +10,23 @@
 #### CPACK to package run #####
 
 # download makeself package
-include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/external/makeself-fetch.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/third_party/makeself-fetch.cmake)
 
 function(pack_custom)
-  #### custom package ####
-  # modify vendor_name in install.sh and upgrade.sh
-  add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/scripts/install.sh ${CMAKE_BINARY_DIR}/scripts/upgrade.sh
-    COMMAND mkdir -p ${CMAKE_BINARY_DIR}/scripts
-    COMMAND cp -r ${CMAKE_SOURCE_DIR}/scripts/custom/* ${CMAKE_BINARY_DIR}/scripts/
-    COMMAND sed -i "s/vendor_name=customize-math/vendor_name=${VENDOR_NAME}/g" ${CMAKE_BINARY_DIR}/scripts/*
+  npu_op_package(${VENDOR_NAME}
+    TYPE RUN
+    CONFIG
+      ENABLE_SOURCE_PACKAGE True
+      ENABLE_BINARY_PACKAGE True
+      INSTALL_PATH ${CMAKE_BINARY_DIR}/
   )
-  add_custom_target(modify_vendor ALL DEPENDS ${CMAKE_BINARY_DIR}/scripts/install.sh ${CMAKE_BINARY_DIR}/scripts/upgrade.sh)
-  install(DIRECTORY ${CMAKE_BINARY_DIR}/scripts/ DESTINATION . FILE_PERMISSIONS OWNER_EXECUTE OWNER_READ GROUP_READ)
 
-  get_system_info(SYSTEM_INFO)
-
-  # gen version.info
-  add_custom_target(gen_version_info ALL
-    COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/scripts/util/gen_version_info.sh ${ASCEND_DIR} ${CMAKE_BINARY_DIR}
+  npu_op_package_add(${VENDOR_NAME}
+    LIBRARY
+      cust_opapi
+      cust_opmaster
+      cust_proto
   )
-  install(FILES ${CMAKE_BINARY_DIR}/version.info
-    DESTINATION ${VERSION_INFO_INSTALL_DIR})
-
-  # CPack config
-  set(CPACK_PACKAGE_NAME ${CMAKE_PROJECT_NAME})
-  set(CPACK_PACKAGE_VERSION ${CMAKE_PROJECT_VERSION})
-  set(CPACK_PACKAGE_DESCRIPTION "CPack ops math project")
-  set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "CPack ops math project")
-  set(CPACK_CMAKE_BINARY_DIR "${CMAKE_BINARY_DIR}")
-  set(CPACK_PACKAGE_DIRECTORY ${CMAKE_INSTALL_PREFIX})
-  set(CPACK_PACKAGE_FILE_NAME "custom_ops_math_${SYSTEM_INFO}.run")
-  set(CPACK_GENERATOR External)
-  set(CPACK_CMAKE_GENERATOR "Unix Makefiles")
-  set(CPACK_EXTERNAL_ENABLE_STAGING TRUE)
-  set(CPACK_EXTERNAL_PACKAGE_SCRIPT ${CMAKE_SOURCE_DIR}/cmake/makeself_custom.cmake)
-  set(CPACK_EXTERNAL_BUILT_PACKAGES ${CPACK_PACKAGE_DIRECTORY}/_CPack_Packages/Linux/External/${CPACK_PACKAGE_FILE_NAME}/${CPACK_PACKAGE_FILE_NAME})
-  include(CPack)
 endfunction()
 
 function(pack_built_in)
@@ -196,6 +177,7 @@ function(pack_built_in)
 
   message(STATUS "CMAKE_INSTALL_PREFIX = ${CMAKE_INSTALL_PREFIX}")
   include(CPack)
+endfunction()
 
 ###################################################################################################
 # build package

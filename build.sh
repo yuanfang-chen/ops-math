@@ -177,13 +177,13 @@ checkopts() {
             UT_MODE=TRUE
           fi
 
-          if [[ "$OPTARG" == "ophost" ]];then
+          if [[ "$OPTARG" == "ophost" ]]; then
             OP_HOST=TRUE
-          elif [[ "$OPTARG" == "opapi" ]];then
+          elif [[ "$OPTARG" == "opapi" ]]; then
             OP_API=TRUE
-          elif [[ "$OPTARG" == "opgraph" ]];then
+          elif [[ "$OPTARG" == "opgraph" ]]; then
             OP_GRAPH=TRUE
-          elif [[ "$OPTARG" == "opkernel" ]];then
+          elif [[ "$OPTARG" == "opkernel" ]]; then
             OP_KERNEL=TRUE
           else
             usage
@@ -281,7 +281,7 @@ assemble_cmake_args() {
     CMAKE_ARGS="$CMAKE_ARGS -DOP_KERNEL_UT=TRUE"
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]]; then
-      CMAKE_ARGS="$CMAKE_ARGS -DUT_TEST_ALL=TRUE"
+    CMAKE_ARGS="$CMAKE_ARGS -DUT_TEST_ALL=TRUE"
   fi
   if [[ "$ENABLE_UT_EXEC" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_UT_EXEC=TRUE"
@@ -388,7 +388,7 @@ build_ut() {
   echo ${CMAKE_ARGS}
   cd "${CMAKE_HOST_PATH}" && cmake ${CMAKE_ARGS} ..
   cmake --build . --target ${UT_TARGES[@]} -- ${VERBOSE} -j $core_nums
-  if [[ "$cov" =~ "TRUE" ]];then
+  if [[ "$cov" =~ "TRUE" ]]; then
     cmake --build . --target generate_ops_cpp_cov -- -j $core_nums
   fi
 }
