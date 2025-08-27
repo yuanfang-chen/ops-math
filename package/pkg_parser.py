@@ -53,6 +53,8 @@ from version_info import (
 THIS_FILE_NAME = __file__
 
 
+MACHINE_ENV = '$(MACHINE_ENV)'
+
 TARGET_ENV = '$(TARGET_ENV)'
 
 
@@ -559,6 +561,7 @@ def get_os_arch_default_env_items() -> Iterator[Tuple[str, str]]:
     yield ('OS_VER', '')
     yield ('ARM', 'aarch64')
     yield ('TARGET_ENV', '$(TARGET_ENV)')
+    yield ('MACHINE_ENV', '$(MACHINE_ENV)')
 
 
 def get_env_items_by_os_arch(os_arch: str) -> Iterator[Tuple[str, str]]:
@@ -574,6 +577,7 @@ def get_env_items_by_os_arch(os_arch: str) -> Iterator[Tuple[str, str]]:
         else:
             yield ('ARM', 'aarch64')
         yield ('TARGET_ENV', f"{arch}-linux")
+        yield ('MACHINE_ENV', f"{arch}")
     else:
         yield from get_os_arch_default_env_items()
 
@@ -1270,7 +1274,6 @@ def parse_file_element(file_ele: ET.Element,
     trans_file_info_func = pipe(
         trans_file_info_to_result,
         expand_asterisk_func,
-        partial(map, partial(query_file_feature, env=env)),
         partial(map, partial(config_hash, env=env)),
         partial(
             map,

@@ -106,6 +106,8 @@ if(ENABLE_PACKAGE)
 
   if(ENABLE_CUSTOM)
     pack_custom()
+  elseif(ENABLE_BINARY)
+    build_package_target(TARGET package)
   else()
     pack_built_in()
   endif()
