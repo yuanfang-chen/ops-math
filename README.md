@@ -2,9 +2,9 @@
 
 ## Latest News🔥
 
-| 变更说明           | 变更时间       |
-|----------------|------------|
-| ops-math仓源码首次开放| 2025-09-30 |
+| 最新动态                   | 更新时间   |
+| -------------------------- | ---------- |
+| ops-math项目源码首次上线！ | 2025-09-30 |
 
 ## 概述
 
@@ -33,7 +33,7 @@ ops-math在CANN架构中的位置如下图所示：
 
 ## 目录结构说明
 
-ops-math项目的关键目录如下：
+ops-math项目关键目录如下：
 
 ```
 ├── build.sh                       # 项目工程编译脚本
@@ -48,7 +48,7 @@ ops-math项目的关键目录如下：
 │   │   ├── CMakeLists.txt         # 算子编译配置文件，保留原文件即可   
 │   │   ├── examples               # 算子使用示例
 │   │   ├── graph_plugin           # 算子构图相关目录
-│   │   ├── op_host                # 算子信息库、tiling、infershape相关实现目录
+│   │   ├── op_host                # 算子信息库、Tiling、InferShape相关实现目录
 │   │   │   └── op_api             # 算子aclnn接口实现目录
 │   │   ├── op_kernel              # 算子kernel目录
 │   │   └── README.md              # 算子说明文档
@@ -56,13 +56,12 @@ ops-math项目的关键目录如下：
 ├── LICENSE
 ├── conversion                     # conversion类算子所有交付件，包括算子实现、构图等
 ├── math                           # math类算子所有交付件，包括算子实现、构图等
-│   ├── abs
-│   ├── is_finite                  # math类算子中的is_finite算子
+│   ├── abs                        # math类算子中的abs算子
 │   │   ├── CMakeLists.txt         # 算子编译配置文件
 │   │   ├── docs                   # 算子说明文档
 │   │   ├── examples               # 算子使用示例
 │   │   ├── graph_plugin           # 算子构图相关目录
-│   │   ├── op_host                # 算子信息库、tiling、infershape相关实现目录
+│   │   ├── op_host                # 算子信息库、Tiling、InferShape相关实现目录
 │   │   │   └── op_api             # 算子aclnn接口实现目录
 │   │   ├── op_kernel              # 算子kernel目录
 │   │   └── README.md              # 算子说明文档
@@ -76,34 +75,29 @@ ops-math项目的关键目录如下：
 ops-math项目支持源码编译，进行源码编译前，请根据如下步骤完成相关环境准备。
 
 1. **获取软件包**
-
-   请参见"[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)"获取对应的CANN组合包`Ascend-cann-xxx_<cann_version>_linux-<arch>.run`。
-
-   - 为确保您的源码定制开发顺利进行，请选择配套的CANN版本与GitCode分支源码，使用master分支可能存在版本不匹配的风险。
+   
+   请参见"[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)"获取对应的CANN软件包`Ascend-cann-xxx_<cann_version>_linux-<arch>.run`。
+   
+   为确保您的源码定制开发顺利，请选择与CANN版本配套的GitCode分支源码，使用master分支可能存在版本不匹配风险。
 
 2. **安装软件包**
    
-   注意：**执行安装命令时，请确保安装用户对软件包具有可执行权限**。
+   注意，执行安装命令时，请确保安装用户对软件包具有可执行权限。
    
-   请参数《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》完成NPU驱动和固件、`Ascend-cann-xxx_<cann_version>_linux-<arch>.run`软件包等安装。
+   基础环境的搭建请参见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》，按要求完成NPU驱动和固件、`Ascend-cann-xxx_<cann_version>_linux-<arch>.run`软件包的安装。
 
 3. **安装依赖**
 
    ops-math源码编译用到的依赖如下，请确保已安装并且满足版本要求。
-
+   
    - python >= 3.7.0
-
    - gcc >= 7.3.0
-
    - cmake >= 3.16.0
-   
    - pigz >= 2.8
-   
-   - googletest
-   
-     可选，仅执行UT时依赖，建议版本 [release-1.11.0](https://github.com/google/googletest/releases/tag/release-1.11.0)
-     如下以[googletest源码](https://github.com/google/googletest.git)编译安装为例，安装命令如下：
+   - googletest（可选，仅执行UT时依赖，建议版本 [release-1.11.0](https://github.com/google/googletest/releases/tag/release-1.11.0)）
 
+      以[googletest源码](https://github.com/google/googletest.git)编译安装为例，安装命令如下：  
+      
      ```bash
      mkdir temp && cd temp                # 在googletest源码根目录下创建临时目录并进入
      cmake .. -DCMAKE_CXX_FLAGS="-fPIC -D_GLIBCXX_USE_CXX11_ABI=0"
@@ -111,95 +105,87 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
      make install                         # root用户安装googletest
      # sudo make install                  # 非root用户安装googletest
      ```
-
-   - 本项目需要使用的python依赖包，参见工程目录中requirements.txt文件，通过如下命令，可以一链安装：
-     ```
+   - 本项目需要使用的python依赖包，具体参见工程目录中requirements.txt，可通过如下命令一键安装：
+     ```bash
      pip3 install -r requirements.txt
      ```
 
 4. **环境变量配置**
-
+    
+    根据实际场景，选择合适的命令。
+    
     ```bash
-    # 默认路径，以root用户安装为例（非root用户将/usr/local替换为${HOME}即可）
+    # 默认路径安装，以root用户为例（非root用户，将/usr/local替换为${HOME}）
     source /usr/local/Ascend/ascend-xxx/set_env.sh
     # 指定路径安装
-    source ${install-path}/ascend-xxx/set_env.sh
+    # source ${install-path}/ascend-xxx/set_env.sh
     ```
 
 ## 源码下载
 开发者可通过如下命令下载本项目源码：
-
   ```bash
 git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
   ```
-
-${tag_version}请替换为具体的标签名称，本项目与CANN版本的配套关系可参见[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)。
-
+\$\{tag\_version\}请替换为具体的标签名称，本项目与CANN版本配套关系请参见[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)。
 
 ## 编译执行
-基于**CANN组合包**进行算子源码定制化修改时，支持使用[自定义算子包](https://gitcode.com/cann/ops-math-dev#自定义算子包编译与安装)和[ops-math包](https://gitcode.com/cann/ops-math-dev#ops-math包编译与安装)方式。
+基于CANN软件包`Ascend-cann-xxx_<cann_version>_linux-<arch>.run`进行算子源码定制化修改时，支持使用[自定义算子包](#自定义算子包)和[ops-math包](#ops-math包)方式进行编译和安装。
 
-- 如需修改包里面部分算子，推荐使用自定义算子包方式
-- 如需升级ops-math仓全量算子，推荐使用ops-math包方式
+使用场景说明：
 
-### 自定义算子包编译与安装
-- 编译所有算子
+- 如需修改CANN软件包中部分算子，推荐使用**自定义算子包**方式。
+- 如需升级ops-math仓中全量算子，推荐使用**ops-math包**方式。
 
-   进入本项目根目录，执行如下编译命令：
+### 自定义算子包
 
-   ```bash
-   bash build.sh --package --soc=${soc_version} --vendor_name=customize
-   ```
-   - ${soc_version}表示NPU型号
-   - ${vendor_name}表示构建自定义算子包，当前只支持customize
-   - ${op_name1,op_name2}表示需要构建的算子，多个算子之间使用“,”隔开
+1. **编译自定义算子包。**
 
-   其中--soc、 --vendor_name指定至少一个编译参数，若提示如下信息，则说明编译成功。
+    进入本项目根目录，执行如下编译命令：
+    
+    ```bash
+    # 方式1：编译所有算子
+    bash build.sh --package --soc=${soc_version} --vendor_name=customize
+    # 方式2：编译指定算子，如op1、op2
+    # bash build.sh --package --soc=${soc_version} --vendor_name=customize --ops=${op1,op2,...}
+    ```
+    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询获得。
+    - --vendor_name：\$\{vendor\_name\}表示构建自定义算子包，当前只支持customize。
+    - --ops（可选）：**仅编译指定算子场景设置**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
+    
+    若提示如下信息，则说明编译成功。
+    ```bash
+    Self-extractable archive "custom-ops-math-${SYSTEM_INFO}.run" successfully created.
+    ```
+    编译成功后，run包存放于build_out目录下。
 
-   ```bash
-   Self-extractable archive "custom-ops-math-${SYSTEM_INFO}.run" successfully created.
-   ```
-   编译成功后，run包存储于build_out目录下。
-- 编译指定算子
+2. **安装自定义算子包。**
+    ```bash
+    ./custom-ops-math-${SYSTEM_INFO}.run
+    ```
+    安装完成后，custom包存储于`${ASCEND_CUSTOM_PATH}/ascend-xxx/latest/opp/vendor`路径，\$\{SYSTEM\_INFO\}表示操作系统信息。
 
-   支持编译本项目内单个或多个算子，进入本项目根目录，执行如下编译命令：
+### ops-math包
 
-   ```bash
-   bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_name1,op_name2}
-   ```
-   - ${soc_version}表示NPU型号
-   - ${vendor_name}表示构建自定义算子包，当前只支持customize
-   - ${op_name1,op_name2}表示需要构建的算子，多个算子之间使用“,”隔开
-  其中--soc、--vendor_name、--ops必须指定至少一个编译参数，若提示如下信息，则说明编译成功。
+1. **编译ops-math包。**
+   
+    进入本项目根目录，执行如下编译命令：
 
-   ```bash
-   Self-extractable archive "custom-ops-math-${SYSTEM_INFO}.run" successfully created.
-   ```
-   编译成功后，run包存储于build_out目录下。
-
-- 安装自定义算子包
-
-
-   ```bash
-   ./custom-ops-math-${SYSTEM_INFO}.run
-   ```
-
-   安装完成后，custom包存储于ENV{ASCEND_CUSTOM_PATH}/ascend-toolkit/latest/opp/vendor路径。
-
-### ops-math包编译与安装
-
-   进入本项目根目录，执行如下编译命令：
-
-   ```bash
-   bash build.sh --package
-   ```
-
+    ```bash
+    bash build.sh --package
+    ```
    若提示如下信息，则说明编译成功。
 
    ```bash
    Self-extractable archive "CANN-ops-math-${SYSTEM_INFO}.run" successfully created.
    ```
-   编译成功后，run包存储于build_out目录下。
+   编译成功后，run包存放于build_out目录下。    
+
+2. **安装ops-math包。**
+   
+    ```bash
+    ./CANN-ops-math-${SYSTEM_INFO}.run --full --quite 
+    ```
+    安装完成后，ops-math包存储于`${ASCEND_HOME_PATH}/ascend-xxx/latest/opp`路径，\$\{SYSTEM\_INFO\}表示操作系统信息。如需自定义生成目录，可使用"--install"参数指定。
 
 
 ## 本地验证 
@@ -223,21 +209,21 @@ xxx # 执行单算子的单元测试用例
  ```
 
 
-## 相关文档
+## 相关文档 
 
 为方便开发者学习本项目，请先访问[docs目录](docs/README.md)，按需获取对应文档，文档内容包括：
 
-| 内容  |  说明   |
+| 文档 |  说明   |
 |---------|--------|
-|[产品文档](docs/README.md#产品文档)|介绍项目相关的所有产品手册，包括《应用开发指南》、《算子加速库接口参考》等。|
 |[基本概念](docs/README.md#基本概念)|介绍项目相关的基础概念和特性，例如术语（包括量化、稀疏等）、算子数据类型或数据格式等。|
-|[算子原型](docs/README.md#算子原型)|介绍项目包含的所有算子。|
-|[算子接口](docs/README.md#算子接口（aclnn）)|介绍项目包含的所有算子API，即以aclnn为前缀的API。|
-|[融合规则](docs/README.md#融合规则)|介绍项目包含的所有算子融合规则。|
-|[算子开发示例](docs/README.md#算子开发示例)|介绍实现本项目算子的开发流程，包括算子原型定义、Kernel实现、Tiling策略、接口开发等。|
-|[算子调用示例](docs/README.md#算子调用示例)|介绍不同场景下调用本项目算子的方法，方便您快速在AI业务中应用。|
+|[算子清单](docs/README.md#算子清单)|介绍项目包含的所有算子清单。|
+|[算子接口（aclnn）](docs/README.md#算子接口（aclnn）)|介绍项目包含的所有aclnn前缀的算子API，通过该API可直调算子。|
+|[图融合规则](docs/README.md#图融合规则)|介绍项目支持的所有图融合规则。|
+|[算子开发样例](docs/README.md#算子开发样例)|介绍实现本项目算子的开发流程，包括算子原型定义、Kernel实现、Tiling策略、接口开发等。|
+|[算子调用样例](docs/README.md#算子调用样例)|介绍不同场景下调用算子的方式，方便您快速在AI业务中应用。|
+|[参考文档](docs/README.md#参考文档)|介绍项目相关的产品手册，例如《应用开发指南》、《算子加速库接口参考》等。|
 
-## 贡献指南
+## 贡献指南 
 
 ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献之前。请参见[cann-community](https://gitcode.com/cann/community)了解行为准则，进行CLA协议签署，以及参与源码仓贡献的详细流程。
 
@@ -247,5 +233,5 @@ ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献
 2. 若您的修改不是简单的bug修复，而是涉及到新增特性、新增接口、新增配置参数或者修改代码流程等，请务必先通过Issue进行方案讨论，以避免您的代码被拒绝合入。若您不确定本次修改是否可被归为“简单的bug修复”，亦可通过提交Issue进行方案讨论。
 
 
-## 许可证
+## 许可证 
 [CANN Open Software License Agreement Version 1.0](LICENSE)
