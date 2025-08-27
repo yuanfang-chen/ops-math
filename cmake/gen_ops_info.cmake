@@ -96,6 +96,7 @@ function(add_ops_info_target)
   if(ENABLE_PACKAGE)
     install(FILES ${OPINFO_OUTPUT}
       DESTINATION ${OPINFO_INSTALL_DIR}
+      OPTIONAL
     )
   endif()
 endfunction()
