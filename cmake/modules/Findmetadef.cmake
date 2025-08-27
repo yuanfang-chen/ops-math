@@ -96,6 +96,48 @@ else()
   endif()
 endif()
 
+find_library(ERROR_MANAGER_LIB_DIR
+        NAME error_manager
+        PATHS ${METADEF_LIB_SEARCH_PATHS}
+        PATH_SUFFIXES lib64
+        NO_CMAKE_SYSTEM_PATH
+        NO_CMAKE_FIND_ROOT_PATH
+        )
+
+if(ERROR_MANAGER_LIB_DIR)
+  get_filename_component(ERROR_MANAGER_LIB_DIR ${ERROR_MANAGER_LIB_DIR} REALPATH)
+  add_library(error_manager SHARED IMPORTED)
+  set_target_properties(error_manager PROPERTIES
+          IMPORTED_LOCATION ${ERROR_MANAGER_LIB_DIR}
+          )
+  message(STATUS "Found error_manager library:${ERROR_MANAGER_LIB_DIR}")
+else()
+  if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    message(STATUS "Cannot find library error_manager")
+  endif()
+endif()
+
+find_library(METADEF_LIB_DIR
+        NAME metadef
+        PATHS ${METADEF_LIB_SEARCH_PATHS}
+        PATH_SUFFIXES lib64
+        NO_CMAKE_SYSTEM_PATH
+        NO_CMAKE_FIND_ROOT_PATH
+        )
+
+if(METADEF_LIB_DIR)
+  get_filename_component(METADEF_LIB_DIR ${METADEF_LIB_DIR} REALPATH)
+  add_library(metadef SHARED IMPORTED)
+  set_target_properties(metadef PROPERTIES
+          IMPORTED_LOCATION ${METADEF_LIB_DIR}
+          )
+  message(STATUS "Found metadef library:${METADEF_LIB_DIR}")
+else()
+  if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    message(STATUS "Cannot find library metadef")
+  endif()
+endif()
+
 find_library(REGISTER_STATIC_LIB_DIR
   NAME librt2_registry.a
   PATHS ${METADEF_LIB_SEARCH_PATHS}

@@ -36,16 +36,21 @@ if(UT_TEST_ALL OR OP_HOST_UT)
     target_link_libraries(${OP_HOST_UT_EXE} PRIVATE
         $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
         -Wl,--whole-archive
-        ${OP_TILING_MODULE_NAME}_static_lib
+            ${OP_TILING_MODULE_NAME}_static_lib
+            rt2_registry_static
         -Wl,--no-whole-archive
+        -Wl,--no-as-needed
+            metadef
+        -Wl,--as-needed
         ${COMMON_NAME}_obj
+        error_manager
         exe_graph
         graph_base
-        gtest
-        platform
         register
+        platform
         opsbase
         tiling_api
+        gtest
         dlog
         dl
     )
