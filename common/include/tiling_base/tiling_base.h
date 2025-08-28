@@ -55,8 +55,7 @@ struct CompileInfoCommon {
     uint32_t rsvd;
 };
 
-class TilingBaseClass
-{
+class TilingBaseClass {
 public:
     explicit TilingBaseClass(gert::TilingContext* context) : context_(context)
     {}

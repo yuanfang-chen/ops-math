@@ -8,122 +8,124 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 function(gen_common_symbol)
-  add_library(${COMMON_NAME} SHARED
+  add_library(
+    ${COMMON_NAME} SHARED
     $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>
-  )
+    )
 
-  target_link_libraries(${COMMON_NAME}
-    PRIVATE
-    c_sec
-    -Wl,--no-as-needed
-    register
-    -Wl,--as-needed
-    exe_graph
-    tiling_api
-  )
+  target_link_libraries(
+    ${COMMON_NAME}
+    PRIVATE c_sec -Wl,--no-as-needed register -Wl,--as-needed exe_graph tiling_api
+    )
 
-  install(TARGETS ${COMMON_NAME}
+  install(
+    TARGETS ${COMMON_NAME}
     LIBRARY DESTINATION ${COMMON_LIB_INSTALL_DIR}
-  )
-  install(DIRECTORY ${OPS_MATH_COMMON_INC_HEADERS}
+    )
+  install(
+    DIRECTORY ${OPS_MATH_COMMON_INC_HEADERS}
     DESTINATION ${COMMON_INC_INSTALL_DIR}
-  )
+    )
 endfunction()
 
 # ophost shared
 function(gen_ophost_symbol)
-  add_library(${OPHOST_NAME} SHARED
+  add_library(
+    ${OPHOST_NAME} SHARED
     $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
     $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>>
     $<$<TARGET_EXISTS:${OPHOST_NAME}_aicpu_objs>:$<TARGET_OBJECTS:${OPHOST_NAME}_aicpu_objs>>
-  )
+    )
 
-  target_link_libraries(${OPHOST_NAME}
-    PRIVATE
-    $<BUILD_INTERFACE:intf_pub_cxx17>
-    c_sec
-    ${COMMON_NAME}
-    -Wl,--no-as-needed
-    register
-    $<$<TARGET_EXISTS:opsbase>:opsbase>
-    -Wl,--as-needed
-    tiling_api
-  )
+  target_link_libraries(
+    ${OPHOST_NAME}
+    PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
+            c_sec
+            ${COMMON_NAME}
+            -Wl,--no-as-needed
+            register
+            $<$<TARGET_EXISTS:opsbase>:opsbase>
+            -Wl,--as-needed
+            -Wl,--whole-archive
+            rt2_registry_static
+            -Wl,--no-whole-archive
+            tiling_api
+    )
 
-  target_link_directories(${OPHOST_NAME}
-    PRIVATE
-    ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
-  )
+  target_link_directories(${OPHOST_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
 
-  install(TARGETS ${OPHOST_NAME}
+  install(
+    TARGETS ${OPHOST_NAME}
     LIBRARY DESTINATION ${OPHOST_LIB_INSTALL_PATH}
-  )
+    )
 endfunction()
 
 # graph_plugin shared
-function(gen_graph_plugin_symbol)
-  add_library(${GRAPH_PLUGIN_NAME} SHARED
+function(gen_opgraph_symbol)
+  add_library(
+    ${OPGRAPH_NAME} SHARED
     $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
-  )
+    )
 
-  target_link_libraries(${GRAPH_PLUGIN_NAME}
-    PRIVATE
-    $<BUILD_INTERFACE:intf_pub_cxx17>
-    c_sec
-    -Wl,--no-as-needed
-    register
-    $<$<TARGET_EXISTS:opsbase>:opsbase>
-    -Wl,--as-needed
-  )
+  target_link_libraries(
+    ${OPGRAPH_NAME}
+    PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
+            c_sec
+            -Wl,--no-as-needed
+            register
+            $<$<TARGET_EXISTS:opsbase>:opsbase>
+            -Wl,--as-needed
+            -Wl,--whole-archive
+            rt2_registry_static
+            -Wl,--no-whole-archive
+    )
 
-  target_link_directories(${GRAPH_PLUGIN_NAME}
-    PRIVATE
-    ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
-  )
+  target_link_directories(${OPGRAPH_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
 
-  set_target_properties(${GRAPH_PLUGIN_NAME} PROPERTIES OUTPUT_NAME "opgraph_math")
-  install(TARGETS ${GRAPH_PLUGIN_NAME}
+  install(
+    TARGETS ${OPGRAPH_NAME}
     LIBRARY DESTINATION ${OPGRAPH_LIB_INSTALL_DIR}
-  )
-  install(FILES ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.h
-    DESTINATION ${OPGRAPH_INC_INSTALL_DIR} OPTIONAL
-  )
+    )
+
+  install(
+    FILES ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.h
+    DESTINATION ${OPGRAPH_INC_INSTALL_DIR}
+    OPTIONAL
+    )
 endfunction()
 
 function(gen_opapi_symbol)
-  # opapi shared	
-  add_library(${OPAPI_NAME} SHARED	
+  # opapi shared
+  add_library(
+    ${OPAPI_NAME} SHARED
     $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>>
     $<$<TARGET_EXISTS:opbuild_gen_aclnn_all>:$<TARGET_OBJECTS:opbuild_gen_aclnn_all>>
-  )
+    )
 
-  target_link_libraries(${OPAPI_NAME}
-    PUBLIC
-    $<BUILD_INTERFACE:intf_pub_cxx17>
-    PRIVATE
-    c_sec
-    nnopbase
-  )
-endfunction()
+  target_link_libraries(
+    ${OPAPI_NAME}
+    PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
+    PRIVATE c_sec nnopbase
+    )
 
-function(gen_built_in_opapi_symbol)
-  install(TARGETS ${OPAPI_NAME}
+  install(
+    TARGETS ${OPAPI_NAME}
     LIBRARY DESTINATION ${ACLNN_LIB_INSTALL_DIR}
-  )
+    )
 endfunction()
 
 function(gen_cust_opapi_symbol)
-  #op_api
+  # op_api
   npu_op_library(cust_opapi ACLNN)
-  target_sources(cust_opapi
-    PUBLIC
-      $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>>
-      $<$<TARGET_EXISTS:opbuild_gen_aclnn_all>:$<TARGET_OBJECTS:opbuild_gen_aclnn_all>>
-  )
-  target_link_libraries(cust_opapi
-    PUBLIC
-      $<BUILD_INTERFACE:intf_pub_cxx17>
-  )
+  target_sources(
+    cust_opapi
+    PUBLIC $<$<TARGET_EXISTS:${OPHOST_NAME}_opapi_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>>
+           $<$<TARGET_EXISTS:opbuild_gen_aclnn_all>:$<TARGET_OBJECTS:opbuild_gen_aclnn_all>>
+    )
+  target_link_libraries(
+    cust_opapi
+    PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
+    )
 endfunction()
 
 function(gen_cust_optiling_symbol)
@@ -132,17 +134,16 @@ function(gen_cust_optiling_symbol)
     return()
   endif()
   npu_op_library(cust_opmaster TILING)
-  target_sources(cust_opmaster
-    PUBLIC
-      $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>>
-      $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>
-  )
-  target_link_libraries(cust_opmaster
-    PUBLIC
-      $<BUILD_INTERFACE:intf_pub_cxx17>
-    PRIVATE
-      $<$<TARGET_EXISTS:opsbase>:opsbase>
-  )
+  target_sources(
+    cust_opmaster
+    PUBLIC $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>>
+           $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>
+    )
+  target_link_libraries(
+    cust_opmaster
+    PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
+    PRIVATE $<$<TARGET_EXISTS:opsbase>:opsbase>
+    )
 endfunction()
 
 function(gen_cust_proto_symbol)
@@ -151,23 +152,22 @@ function(gen_cust_proto_symbol)
     return()
   endif()
   npu_op_library(cust_proto GRAPH)
-  target_sources(cust_proto
-    PUBLIC
-      $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
-      $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
-  )
-  target_link_libraries(cust_proto
-    PUBLIC
-      $<BUILD_INTERFACE:intf_pub_cxx17>
-    PRIVATE
-      $<$<TARGET_EXISTS:opsbase>:opsbase>
-  )
-  file(GLOB_RECURSE proto_headers
-    ${ASCEND_AUTOGEN_PATH}/*_proto.h
-  )
-  install(FILES ${proto_headers}
-    DESTINATION ${OPPROTO_INC_INSTALL_DIR} OPTIONAL
-  )
+  target_sources(
+    cust_proto
+    PUBLIC $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
+           $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
+    )
+  target_link_libraries(
+    cust_proto
+    PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
+    PRIVATE $<$<TARGET_EXISTS:opsbase>:opsbase>
+    )
+  file(GLOB_RECURSE proto_headers ${ASCEND_AUTOGEN_PATH}/*_proto.h)
+  install(
+    FILES ${proto_headers}
+    DESTINATION ${OPPROTO_INC_INSTALL_DIR}
+    OPTIONAL
+    )
 endfunction()
 
 function(gen_norm_symbol)
@@ -175,11 +175,9 @@ function(gen_norm_symbol)
 
   gen_ophost_symbol()
 
-  gen_graph_plugin_symbol()
+  gen_opgraph_symbol()
 
   gen_opapi_symbol()
-
-  gen_built_in_opapi_symbol()
 endfunction()
 
 function(gen_cust_symbol)

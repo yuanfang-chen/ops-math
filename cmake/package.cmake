@@ -18,7 +18,7 @@ function(pack_custom)
     CONFIG
       ENABLE_SOURCE_PACKAGE True
       ENABLE_BINARY_PACKAGE True
-      INSTALL_PATH ${CMAKE_BINARY_DIR}/
+      INSTALL_PATH ${CMAKE_INSTALL_PREFIX}/
   )
 
   npu_op_package_add(${VENDOR_NAME}

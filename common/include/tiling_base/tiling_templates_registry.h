@@ -34,8 +34,7 @@ std::unique_ptr<TilingBaseClass> TILING_CLASS(gert::TilingContext* context)
 
 using TilingClassCase = std::unique_ptr<TilingBaseClass> (*)(gert::TilingContext*);
 
-class TilingCases
-{
+class TilingCases {
 public:
     explicit TilingCases(std::string op_type) : op_type_(std::move(op_type))
     {}
@@ -62,8 +61,7 @@ private:
 };
 
 // --------------------------------Interfacce with soc version --------------------------------
-class TilingRegistryNew
-{
+class TilingRegistryNew {
 public:
     TilingRegistryNew() = default;
 
@@ -186,8 +184,7 @@ private:
     const std::map<int32_t, TilingClassCase> empty_tiling_case_{};
 };
 
-class RegisterNew
-{
+class RegisterNew {
 public:
     explicit RegisterNew(std::string op_type) : op_type_(std::move(op_type))
     {}
@@ -220,8 +217,7 @@ private:
 };
 
 // --------------------------------Interfacce without soc version --------------------------------
-class TilingRegistry
-{
+class TilingRegistry {
 public:
     TilingRegistry() = default;
 
@@ -301,8 +297,7 @@ private:
     const std::map<int32_t, TilingClassCase> empty_tiling_case_;
 };
 
-class Register
-{
+class Register {
 public:
     explicit Register(std::string op_type) : op_type_(std::move(op_type))
     {}

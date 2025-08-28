@@ -7,10 +7,9 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
-###################################################################################################
-# 调用opbuild工具，生成aclnn/aclnnInner/.ini的算子信息库 等文件
-# generate outpath: ${ASCEND_AUTOGEN_PATH}/${sub_dir}
-###################################################################################################
+# ######################################################################################################################
+# 调用opbuild工具，生成aclnn/aclnnInner/.ini的算子信息库 等文件 generate outpath: ${ASCEND_AUTOGEN_PATH}/${sub_dir}
+# ######################################################################################################################
 function(gen_opbuild_target)
   set(oneValueArgs TARGET PREFIX GENACLNN OUT_DIR OUT_SUB_DIR)
   set(multiValueArgs IN_SRCS OUT_SRCS OUT_HEADERS)
@@ -21,33 +20,22 @@ function(gen_opbuild_target)
   endif()
 
   add_library(gen_op_host_${OPBUILD_PREFIX} SHARED ${OPBUILD_IN_SRCS})
-  target_link_libraries(gen_op_host_${OPBUILD_PREFIX} PRIVATE
-                        $<BUILD_INTERFACE:intf_pub_cxx17>
-                        exe_graph
-                        register
-                        c_sec
-  )
-  target_compile_options(gen_op_host_${OPBUILD_PREFIX} PRIVATE
-    -fno-common
-  )
+  target_link_libraries(gen_op_host_${OPBUILD_PREFIX} PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17> exe_graph register
+                                                              c_sec)
+  target_compile_options(gen_op_host_${OPBUILD_PREFIX} PRIVATE -fno-common)
 
-  add_custom_command(OUTPUT ${OPBUILD_OUT_SRCS} ${OPBUILD_OUT_HEADERS}
-                     COMMAND OPS_PROTO_SEPARATE=1
-                             OPS_PROJECT_NAME=${OPBUILD_PREFIX}
-                             OPS_ACLNN_GEN=${OPBUILD_GENACLNN}
-                             OPS_PRODUCT_NAME=\"${ASCEND_COMPUTE_UNIT}\"
-                             env LD_LIBRARY_PATH=${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64:$ENV{LD_LIBRARY_PATH}
-                             ${OP_BUILD_TOOL}
-                             $<TARGET_FILE:gen_op_host_${OPBUILD_PREFIX}>
-                             ${OPBUILD_OUT_DIR}/${OPBUILD_OUT_SUB_DIR}
-  )
+  add_custom_command(
+    OUTPUT ${OPBUILD_OUT_SRCS} ${OPBUILD_OUT_HEADERS}
+    COMMAND
+      OPS_PROTO_SEPARATE=1 OPS_PROJECT_NAME=${OPBUILD_PREFIX} OPS_ACLNN_GEN=${OPBUILD_GENACLNN}
+      OPS_PRODUCT_NAME=\"${ASCEND_COMPUTE_UNIT}\"
+      env LD_LIBRARY_PATH=${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64:$ENV{LD_LIBRARY_PATH} ${OP_BUILD_TOOL}
+      $<TARGET_FILE:gen_op_host_${OPBUILD_PREFIX}> ${OPBUILD_OUT_DIR}/${OPBUILD_OUT_SUB_DIR})
 
-  add_custom_target(${OPBUILD_TARGET}
-                    DEPENDS ${OPBUILD_OUT_SRCS} ${OPBUILD_OUT_HEADERS}
-  )
+  add_custom_target(${OPBUILD_TARGET} DEPENDS ${OPBUILD_OUT_SRCS} ${OPBUILD_OUT_HEADERS})
   add_dependencies(${OPBUILD_TARGET} gen_op_host_${OPBUILD_PREFIX})
   if(TARGET op_build)
-      add_dependencies(${OPBUILD_TARGET} op_build)
+    add_dependencies(${OPBUILD_TARGET} op_build)
   endif()
 endfunction()
 
@@ -85,17 +73,10 @@ function(gen_aclnn_classify host_obj prefix ori_out_srcs ori_out_headers opbuild
       list(APPEND out_headers ${out_src_path}/${file_prefix}_${_op_name}.h)
     endforeach()
   endif()
-  #opbuild_gen_aclnn/opbuild_gen_aclnnInner/opbuild_gen_aclnnExc
+  # opbuild_gen_aclnn/opbuild_gen_aclnnInner/opbuild_gen_aclnnExc
   gen_opbuild_target(
-    TARGET opbuild_gen_${prefix}
-    PREFIX ${prefix}
-    GENACLNN ${need_gen_aclnn}
-    IN_SRCS "${in_srcs}"
-    OUT_SRCS "${out_srcs}"
-    OUT_HEADERS "${out_headers}"
-    OUT_DIR ${ASCEND_AUTOGEN_PATH}
-    OUT_SUB_DIR ${sub_dir}
-  )
+    TARGET opbuild_gen_${prefix} PREFIX ${prefix} GENACLNN ${need_gen_aclnn} IN_SRCS "${in_srcs}" OUT_SRCS
+    "${out_srcs}" OUT_HEADERS "${out_headers}" OUT_DIR ${ASCEND_AUTOGEN_PATH} OUT_SUB_DIR ${sub_dir})
   if("${prefix}" STREQUAL "aclnnExc")
     get_target_property(exclude_headers ${OPHOST_NAME}_aclnn_exclude_headers INTERFACE_SOURCES)
     if(exclude_headers)
@@ -111,18 +92,15 @@ function(gen_aclnn_with_opdef)
   set(opbuild_out_srcs)
   set(opbuild_out_headers)
   gen_aclnn_classify(${OPHOST_NAME}_opdef_aclnn_obj aclnn "${opbuild_out_srcs}" "${opbuild_out_headers}"
-    opbuild_out_srcs opbuild_out_headers)
+                     opbuild_out_srcs opbuild_out_headers)
   gen_aclnn_classify(${OPHOST_NAME}_opdef_aclnn_inner_obj aclnnInner "${opbuild_out_srcs}" "${opbuild_out_headers}"
-    opbuild_out_srcs opbuild_out_headers)
+                     opbuild_out_srcs opbuild_out_headers)
   gen_aclnn_classify(${OPHOST_NAME}_opdef_aclnn_exclude_obj aclnnExc "${opbuild_out_srcs}" "${opbuild_out_headers}"
-    opbuild_out_srcs opbuild_out_headers)
+                     opbuild_out_srcs opbuild_out_headers)
 
   # 将头文件安装到packages/vendors/vendor_name/op_api/include
   if(ENABLE_PACKAGE)
-    install(
-      FILES ${opbuild_out_headers}
-      DESTINATION ${ACLNN_INC_INSTALL_DIR} OPTIONAL
-    )
+    install(FILES ${opbuild_out_headers} DESTINATION ${ACLNN_INC_INSTALL_DIR} OPTIONAL)
   endif()
 
   # ascendc_impl_gen depends opbuild_custom_gen_aclnn_all, for opbuild will generate .ini
@@ -145,13 +123,7 @@ function(gen_aclnn_with_opdef)
   if(opbuild_out_srcs)
     set_source_files_properties(${opbuild_out_srcs} PROPERTIES GENERATED TRUE)
     add_library(opbuild_gen_aclnn_all OBJECT ${opbuild_out_srcs})
-    add_dependencies(
-      opbuild_gen_aclnn_all
-      opbuild_custom_gen_aclnn_all
-    )
-    target_include_directories(opbuild_gen_aclnn_all
-      PRIVATE
-      ${OPAPI_INCLUDE}
-    )
+    add_dependencies(opbuild_gen_aclnn_all opbuild_custom_gen_aclnn_all)
+    target_include_directories(opbuild_gen_aclnn_all PRIVATE ${OPAPI_INCLUDE})
   endif()
 endfunction()

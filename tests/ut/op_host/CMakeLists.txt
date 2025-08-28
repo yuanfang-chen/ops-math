@@ -1,88 +1,91 @@
-# Copyright(c) Huawei Technologies Co., Ltd.2025. All rights reserved.
-# This File is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
-# Please refer to the Licence for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# ----------------------------------------------------------------------------
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ============================================================================
+# ----------------------------------------------------------------------------
 
 cmake_minimum_required(VERSION 3.16)
 
 if(UT_TEST_ALL OR OP_HOST_UT)
-    file(GLOB SUBDIRECTORIES LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
-    foreach(SUBDIR ${SUBDIRECTORIES})
-        if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SUBDIR}/CMakeLists.txt)
-            add_subdirectory(${SUBDIR})
-        endif()
-    endforeach()
-
-    set(OP_HOST_UT_EXE ${PKG_NAME}_op_host_ut)
-
-    add_executable(${OP_HOST_UT_EXE}
-        test_op_host_main.cpp
-        $<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>
+  file(
+    GLOB SUBDIRECTORIES
+    LIST_DIRECTORIES true
+    RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/*
     )
+  foreach(SUBDIR ${SUBDIRECTORIES})
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SUBDIR}/CMakeLists.txt)
+      add_subdirectory(${SUBDIR})
+    endif()
+  endforeach()
 
-    target_compile_definitions(${OP_HOST_UT_EXE} PRIVATE
-        LOG_CPP
-    )
+  set(OP_HOST_UT_EXE ${PKG_NAME}_op_host_ut)
 
-    target_compile_options(${OP_HOST_UT_EXE} PUBLIC
-        -fPIE
-        -fno-access-control
-    )
+  add_executable(${OP_HOST_UT_EXE} test_op_host_main.cpp $<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>)
 
-    target_link_libraries(${OP_HOST_UT_EXE} PRIVATE
-        $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
-        -Wl,--whole-archive
+  target_compile_definitions(${OP_HOST_UT_EXE} PRIVATE LOG_CPP)
+
+  target_compile_options(${OP_HOST_UT_EXE} PUBLIC -fPIE -fno-access-control)
+
+  target_link_libraries(
+    ${OP_HOST_UT_EXE}
+    PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+            -Wl,--whole-archive
             ${OP_TILING_MODULE_NAME}_static_lib
             rt2_registry_static
-        -Wl,--no-whole-archive
-        -Wl,--no-as-needed
+            -Wl,--no-whole-archive
+            -Wl,--no-as-needed
             metadef
-        -Wl,--as-needed
-        ${COMMON_NAME}_obj
-        error_manager
-        exe_graph
-        graph_base
-        register
-        platform
-        opsbase
-        tiling_api
-        gtest
-        dlog
-        dl
+            -Wl,--as-needed
+            ${COMMON_NAME}_obj
+            error_manager
+            exe_graph
+            graph_base
+            register
+            platform
+            opsbase
+            tiling_api
+            gtest
+            dlog
+            dl
     )
 
-    target_link_directories(${OP_HOST_UT_EXE}
-      PRIVATE
-        ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
-    )
+  target_link_directories(${OP_HOST_UT_EXE} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
 
-    if(ENABLE_UT_EXEC)
-        if(${ENABLE_ASAN} STREQUAL "true")
-            add_custom_command(
-                TARGET ${OP_HOST_UT_EXE} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH} &&
-                LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.4:/usr/lib/x86_64-linux-gnu/libstdc++.so.6 ASAN_OPTIONS=detect_leaks=0 ./${OP_HOST_UT_EXE}
-                COMMENT "Run ops op_host utest with asan"
-            )
-        else()
-            add_custom_command(
-                TARGET ${OP_HOST_UT_EXE} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH} ./${OP_HOST_UT_EXE}
-                COMMENT "Run ops op_host utest"
-            )
-        endif()
-    endif()
-
-    if(${VALGRIND} STREQUAL "true")
-        add_custom_command(
-            TARGET ${OP_HOST_UT_EXE} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH} &&
-            valgrind --undef-value-errors=no --leak-check=full ./${OP_HOST_UT_EXE}
-            COMMENT "Run ops op_host utest by valgrind"
+  if(ENABLE_UT_EXEC)
+    if(ENABLE_ASAN)
+      add_custom_command(
+        TARGET ${OP_HOST_UT_EXE}
+        POST_BUILD
+        COMMAND
+          ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH}
+          LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5:/usr/lib/x86_64-linux-gnu/libstdc++.so.6
+          ASAN_OPTIONS=detect_leaks=0 ./${OP_HOST_UT_EXE}
+        COMMENT "Run ops op_host utest with asan"
+        )
+    else()
+      add_custom_command(
+        TARGET ${OP_HOST_UT_EXE}
+        POST_BUILD
+        COMMAND
+          ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH} ./${OP_HOST_UT_EXE}
+        COMMENT "Run ops op_host utest"
         )
     endif()
+  endif()
+
+  if(ENABLE_VALGRIND)
+    add_custom_command(
+      TARGET ${OP_HOST_UT_EXE}
+      POST_BUILD
+      COMMAND
+        ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH} && valgrind --undef-value-errors=no
+        --leak-check=full ./${OP_HOST_UT_EXE}
+      COMMENT "Run ops op_host utest by valgrind"
+      )
+  endif()
 endif()

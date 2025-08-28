@@ -1,11 +1,12 @@
-# Copyright(c) Huawei Technologies Co., Ltd.2025. All rights reserved.
-# This File is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
-# Please refer to the Licence for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# ----------------------------------------------------------------------------
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ============================================================================
+# ----------------------------------------------------------------------------
 
 cmake_minimum_required(VERSION 3.16)
 set(PKG_NAME math)
@@ -13,10 +14,12 @@ project(${PKG_NAME} VERSION 1.0.0)
 
 if(PROJECT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   message(STATUS "compile project with library")
-  option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG "Build ops-math with cann pkg" ON)
+  option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG
+         "Build ops-math with cann pkg" ON)
 else()
   message(STATUS "compile project with src")
-  option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG "Build ops-math with cann source" OFF)
+  option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG
+         "Build ops-math with cann source" OFF)
 endif()
 
 if(UNIX)
@@ -24,33 +27,61 @@ if(UNIX)
 endif()
 set(OPS_MATH_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
-#外部传参
-if(NOT ${CMAKE_BUILD_MODE} STREQUAL "FALSE")
-  set(COMPILE_OP_MODE ${CMAKE_BUILD_MODE})
+# 外部传参
+option(ENABLE_ASAN "Enable asan" OFF)
+option(ENABLE_VALGRIND "Enable valgrind" OFF)
+option(ENABLE_DEBUG "Enable debug" OFF)
+option(ENABLE_TEST "Enable test" OFF)
+option(ENABLE_UT_EXEC "Enable exec ut" OFF)
+option(ENABLE_BINARY "Enable build binary" OFF)
+option(ENABLE_CUSTOM "Enable build custom" OFF)
+option(ENABLE_PACKAGE "Enable build package" OFF)
+
+option(OP_HOST_UT "Enable ophost ut" OFF)
+option(OP_API_UT "Enable opapi ut" OFF)
+option(OP_GRAPH_UT "Enable graph ut" OFF)
+option(OP_KERNEL_UT "Enable kernel ut" OFF)
+option(UT_TEST_ALL "Enable all ut" OFF)
+set(BUILD_MODE
+    ""
+    CACHE STRING "build mode -O0/O1/O2")
+set(ASCEND_COMPUTE_UNIT
+    "ascend910b"
+    CACHE STRING "soc that need to be compiled")
+set(ASCEND_ALL_COMPUTE_UNIT
+    "ascend310p;ascend910;ascend910b;ascend910_93;ascend910_95"
+    CACHE STRING "all soc list")
+set(ASCEND_OP_NAME
+    ""
+    CACHE STRING "operators that need to be compiled")
+set(VENDOR_NAME
+    "customize-math"
+    CACHE STRING "vendor name")
+
+if(NOT ${BUILD_MODE} STREQUAL "")
+  set(COMPILE_OP_MODE ${BUILD_MODE})
 else()
-  if(UT_TEST_ALL OR OP_HOST_UT)
-    set(COMPILE_OP_MODE "-O0 -g")
+  if(ENABLE_TEST)
+    set(COMPILE_OP_MODE "-O0")
   else()
     set(COMPILE_OP_MODE -O2)
   endif()
 endif()
-option(ENABLE_BINARY "Enable build binary" OFF)
-option(ENABLE_CUSTOM "Enable build custom" OFF)
-option(ENABLE_PACKAGE "Enable build package" OFF)
-set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled")
-set(ASCEND_ALL_COMPUTE_UNIT "ascend310p;ascend910;ascend910b;ascend910_93;ascend910_95" CACHE STRING "all soc list")
-set(ASCEND_OP_NAME "" CACHE STRING "operators that need to be compiled")
-set(VENDOR_NAME "customize-math" CACHE STRING "vendor name")
+if(ENABLE_DEBUG OR ENABLE_TEST)
+  set(COMPILE_OP_MODE "${COMPILE_OP_MODE} -g")
+endif()
 
-#Cmake Compile配置
-set(CMAKE_CXX_STANDARD 17 CACHE STRING "c++17 is needed for this project")
+# Cmake Compile配置
+set(CMAKE_CXX_STANDARD
+    17
+    CACHE STRING "c++17 is needed for this project")
 include(cmake/dependencies.cmake)
 include(cmake/variables.cmake)
 include(cmake/opbuild.cmake)
 include(cmake/func.cmake)
 include(cmake/intf_pub_linux.cmake)
 
-if(UT_TEST_ALL OR OP_HOST_UT)
+if(ENABLE_TEST)
   # ut common dependencies
   include(cmake/intf_pub_llt_gccnative.cmake)
   include(cmake/ut.cmake)
@@ -94,7 +125,7 @@ if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
 
   include(cmake/symbol.cmake)
   if(ENABLE_CUSTOM)
-    #custom package library setting and install
+    # custom package library setting and install
     gen_cust_symbol()
   else()
     gen_norm_symbol()
@@ -106,8 +137,6 @@ if(ENABLE_PACKAGE)
 
   if(ENABLE_CUSTOM)
     pack_custom()
-  elseif(ENABLE_BINARY)
-    build_package_target(TARGET package)
   else()
     pack_built_in()
   endif()
