@@ -57,7 +57,7 @@ target_compile_options(intf_llt_pub_asan INTERFACE
   -ftest-coverage
   -w
   $<$<COMPILE_LANGUAGE:CXX>:-std=c++11>
-  $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer -g>
+  $<IF:$<BOOL:${ENABLE_ASAN}>,-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer -g>
   -fPIC
 )
 target_link_options(intf_llt_pub_asan INTERFACE
@@ -89,7 +89,7 @@ target_compile_options(intf_llt_pub_asan_cxx14 INTERFACE
   -ftest-coverage
   -w
   $<$<COMPILE_LANGUAGE:CXX>:-std=c++14>
-  $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer -g>
+  $<IF:$<BOOL:${ENABLE_ASAN}>,-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer -g>
   -fPIC
 )
 target_link_options(intf_llt_pub_asan_cxx14 INTERFACE
@@ -121,7 +121,7 @@ target_compile_options(intf_llt_pub_asan_cxx17 INTERFACE
   -ftest-coverage
   -w
   $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
-  $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer -g>
+  $<IF:$<BOOL:${ENABLE_ASAN}>,-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer -g>
   -fPIC
 )
 target_link_options(intf_llt_pub_asan_cxx17 INTERFACE
