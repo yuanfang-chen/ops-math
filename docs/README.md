@@ -14,11 +14,10 @@
 
 ## 算子清单
 
-CANN提供了一系列丰富且深度优化、硬件亲和的高性能算子，实现网络在硬件上加速计算。
-
 本项目提供的所有算子清单如下：
 
 - 算子目录：每个目录承载了该算子所有的交付件，包括代码实现、算子example、算子文档等。
+
 - 算子IR（Intermediate Representation）：表示算子原型，描述了算子输入、输出、属性等信息，包括数据类型、shape、数据格式等。算子清单中有部分算子定义了IR，表明可通过IR构图方式调用算子。
 
 | 算子分类    | 算子目录                                     | 算子IR            | 说明                             |
@@ -39,7 +38,7 @@ CANN提供了一系列丰富且深度优化、硬件亲和的高性能算子，�
 
 ## 算子接口（aclnn）
 
-为方便开发者调用算子，CANN提供一套基于C的API（以aclnn为前缀的API），无需提供IR（Intermediate Representation）定义，方便高效构建模型与应用开发，该方式被称为“单算子API调用”，其详细介绍请参见[《AOL算子加速库接口》](https://hiascend.com/document/redirect/CannCommunityOplist)。
+为方便调用算子，提供一套基于C的API（以aclnn为前缀API），无需提供IR（Intermediate Representation）定义，方便高效构建模型与应用开发，该方式也被称为“单算子API调用”，其详细介绍请参见[《AOL算子加速库接口》](https://hiascend.com/document/redirect/CannCommunityOplist)。
 
 本项目提供的所有算子接口清单如下：
 
@@ -57,7 +56,7 @@ CANN提供了一系列丰富且深度优化、硬件亲和的高性能算子，�
 
 ## 图融合规则
 
-使用图方式描述网络时，可采用图融合技术提升算子性能。图融合是指[GE（Graph Engine）](https://www.hiascend.com/cann/graph-engine)一定融合规则进行改图的过程，使用融合后的算子替换融合前的算子，达到提升性能的目的。图融合的详细介绍请参见[《图融合和UB融合规则参考》](https://hiascend.com/document/redirect/CannCommunitygraphubfusionref)。
+使用图方式描述网络时，可采用图融合提升算子性能。图融合是指[GE（Graph Engine）](https://www.hiascend.com/cann/graph-engine)按融合规则进行改图的过程，使用融合后的算子替换融合前的算子。图融合详细介绍请参见[《图融合和UB融合规则参考》](https://hiascend.com/document/redirect/CannCommunitygraphubfusionref)。
 
 本项目提供的所有融合规则清单如下：
 
@@ -66,9 +65,11 @@ CANN提供了一系列丰富且深度优化、硬件亲和的高性能算子，�
 |[MatmulxxxPass](../math/xxx/xx.md)|待补充。|
 
 ## 算子开发样例
+
 本章以`AddExample`算子为例，介绍算子具体的开发过程和交付件，开发者请根据实际算子功能自行修改代码实现。
 
 - 算子功能：
+
   `AddExample`算子实现了两个张量相加的功能，对应数学表达式为：
 
   ```
@@ -78,6 +79,7 @@ CANN提供了一系列丰富且深度优化、硬件亲和的高性能算子，�
 - 算子实现：具体过程请参见[算子开发样例](../example/add_example/README.md)。
 
 ## 算子调用样例
+
 本章提供了常见的算子调用方式：
 
 - aclnn调用算子 **（推荐）**：以aclnnXxx接口方式调用算子。

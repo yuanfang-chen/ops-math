@@ -2,20 +2,20 @@
 
 ## Latest News🔥
 
-| 最新动态                   | 更新时间   |
-| -------------------------- | ---------- |
-| ops-math项目源码首次上线！ | 2025-09-30 |
+| 最新动态                                                     | 更新时间   |
+| ------------------------------------------------------------ | ---------- |
+| ops-math项目首次上线，目前适用`Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组/Atlas A3 训练系列产品/Atlas A3 推理系列产品`，产品形态介绍请参见[LINK](https://www.hiascend.com/document/redirect/CannCommunityProductForm)。 | 2025-09-30 |
 
 ## 概述
 
-本项目是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）算子库中提供数学计算能力的基础算子库，简称ops-math，涵盖了常见的张量加、减、乘、除等操作。
-ops-math在CANN架构中的位置如下图所示：
+本项目是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）算子库中提供数学计算能力的基础算子库，简称ops-math，涵盖常见的张量加、减、乘、除等操作。
+ops-math在CANN架构中位置如下图所示：
 
 ![原理图](docs/figures/architecture.png)
 
-算子库提供了丰富的深度优化、硬件亲和的高性能算子，为AI网络在昇腾硬件上加速计算奠定基础。这些算子可分为高阶算子、基础算子和算子框架层，自上而下，上层算子运行依赖下层算子。具体来说，高阶算子依赖基础算子，而所有算子都依赖底层框架。
+算子库提供丰富且深度优化、硬件亲和的高性能算子，为AI网络在昇腾硬件上加速计算奠定基础。算子分为高阶算子、基础算子和算子框架层，自上而下，上层算子运行依赖下层算子。具体来说，高阶算子依赖基础算子，而所有算子都依赖底层框架。
 
-算子库按功能可划分为：
+算子库按功能划分为：
 
 - ops-nn：指神经网络（Neural Network，NN）类算子仓，提供诸如Matmul等算子。
 - ops-cv：指计算机视觉（Computer Vision）类算子仓，提供诸如GridSample等算子。
@@ -23,7 +23,7 @@ ops-math在CANN架构中的位置如下图所示：
 - **ops-math（本项目）**：指数学类基础算子仓，提供诸如Add、Abs等算子。
 - ops-base：指算子基础框架仓，提供基础的调度能力（如Tensor创建/释放、workspace复用等）和公共依赖项（如公共头文件、公共结构体、公共调度框架等）。
 
-通过本项目希望开发者能掌握单算子模式、图模式以及主流AI框架（如PyTorch等）调用算子的方法，深入了解算子的开发过程，在实际业务中开发高性能算子，从而实现模型在NPU上的加速计算。
+希望开发者通过学习本项目能掌握aclnn接口、图模式以及主流AI框架（如PyTorch等）调用算子的方法，深入了解算子的开发过程，能在实际业务中开发高性能算子。
 
 ## 版本配套说明
 
@@ -75,21 +75,21 @@ ops-math项目关键目录如下：
 ops-math项目支持源码编译，进行源码编译前，请根据如下步骤完成相关环境准备。
 
 1. **获取软件包**
-   
+
    请参见"[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)"获取对应的CANN软件包`Ascend-cann-xxx_<cann_version>_linux-<arch>.run`。
-   
+
    为确保您的源码定制开发顺利，请选择与CANN版本配套的GitCode分支源码，使用master分支可能存在版本不匹配风险。
 
 2. **安装软件包**
-   
+
    注意，执行安装命令时，请确保安装用户对软件包具有可执行权限。
-   
+
    基础环境的搭建请参见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》，按要求完成NPU驱动和固件、`Ascend-cann-xxx_<cann_version>_linux-<arch>.run`软件包的安装。
 
 3. **安装依赖**
 
    ops-math源码编译用到的依赖如下，请确保已安装并且满足版本要求。
-   
+
    - python >= 3.7.0
    - gcc >= 7.3.0
    - cmake >= 3.16.0
@@ -111,9 +111,9 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
      ```
 
 4. **环境变量配置**
-    
+
     根据实际场景，选择合适的命令。
-    
+
     ```bash
     # 默认路径安装，以root用户为例（非root用户，将/usr/local替换为${HOME}）
     source /usr/local/Ascend/ascend-xxx/set_env.sh

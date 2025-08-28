@@ -2,11 +2,13 @@
 
 ##  支持型号
 
-- Atlas 训练系列产品
-- Atlas 推理系列产品
-- Atlas A2 训练系列产品
-- Atlas 800I A2 推理产品
-- Atlas 200I/500 A2 推理产品
+Atlas A2 训练系列产品/Atlas 800I A2 推理产品
+
+Atlas 200I/500 A2 推理产品
+
+Atlas 推理系列产品
+
+Atlas 训练系列产品
 
 ## 功能说明
 
