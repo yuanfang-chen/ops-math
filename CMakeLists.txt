@@ -14,12 +14,10 @@ project(${PKG_NAME} VERSION 1.0.0)
 
 if(PROJECT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   message(STATUS "compile project with library")
-  option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG
-         "Build ops-math with cann pkg" ON)
+  option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG "Build ops-math with cann pkg" ON)
 else()
   message(STATUS "compile project with src")
-  option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG
-         "Build ops-math with cann source" OFF)
+  option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG "Build ops-math with cann source" OFF)
 endif()
 
 if(UNIX)
@@ -42,39 +40,24 @@ option(OP_API_UT "Enable opapi ut" OFF)
 option(OP_GRAPH_UT "Enable graph ut" OFF)
 option(OP_KERNEL_UT "Enable kernel ut" OFF)
 option(UT_TEST_ALL "Enable all ut" OFF)
-set(BUILD_MODE
-    ""
-    CACHE STRING "build mode -O0/O1/O2")
-set(ASCEND_COMPUTE_UNIT
-    "ascend910b"
-    CACHE STRING "soc that need to be compiled")
-set(ASCEND_ALL_COMPUTE_UNIT
-    "ascend310p;ascend910;ascend910b;ascend910_93;ascend910_95"
-    CACHE STRING "all soc list")
-set(ASCEND_OP_NAME
-    ""
-    CACHE STRING "operators that need to be compiled")
-set(VENDOR_NAME
-    "customize-math"
-    CACHE STRING "vendor name")
+set(BUILD_MODE "" CACHE STRING "build mode -O0/O1/O2")
+set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled")
+set(ASCEND_ALL_COMPUTE_UNIT "ascend310p;ascend910;ascend910b;ascend910_93;ascend910_95" CACHE STRING "all soc list")
+set(ASCEND_OP_NAME "" CACHE STRING "operators that need to be compiled")
+set(VENDOR_NAME "customize-math" CACHE STRING "vendor name")
 
-if(NOT ${BUILD_MODE} STREQUAL "")
-  set(COMPILE_OP_MODE ${BUILD_MODE})
+if(NOT ${CMAKE_BUILD_MODE} STREQUAL "FALSE")
+  set(COMPILE_OP_MODE ${CMAKE_BUILD_MODE})
 else()
-  if(ENABLE_TEST)
-    set(COMPILE_OP_MODE "-O0")
+  if(UT_TEST_ALL OR OP_HOST_UT)
+    set(COMPILE_OP_MODE "-O0 -g")
   else()
     set(COMPILE_OP_MODE -O2)
   endif()
 endif()
-if(ENABLE_DEBUG OR ENABLE_TEST)
-  set(COMPILE_OP_MODE "${COMPILE_OP_MODE} -g")
-endif()
 
 # Cmake Compile配置
-set(CMAKE_CXX_STANDARD
-    17
-    CACHE STRING "c++17 is needed for this project")
+set(CMAKE_CXX_STANDARD 17 CACHE STRING "c++17 is needed for this project")
 include(cmake/dependencies.cmake)
 include(cmake/variables.cmake)
 include(cmake/opbuild.cmake)
