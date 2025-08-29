@@ -76,15 +76,18 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
 
 1. **获取软件包**
 
-   请参见"[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)"获取对应的CANN软件包`Ascend-cann-xxx_<cann_version>_linux-<arch>.run`。
-
+   请参见"[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)"获取对应的CANN软件包`Ascend-cann-${package}_${cann_version}_linux-${arch}.run`。
+   - \$\{package\}表示待安装的CANN软件包名
+   - \$\{cann\_version\}表示CANN包版本号
+   - \$\{arch\}表示CPU架构，如aarch64、x86_64
+   
    为确保您的源码定制开发顺利，请选择与CANN版本配套的GitCode分支源码，使用master分支可能存在版本不匹配风险。
 
 2. **安装软件包**
 
    注意，执行安装命令时，请确保安装用户对软件包具有可执行权限。
 
-   基础环境的搭建请参见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》，按要求完成NPU驱动和固件、`Ascend-cann-xxx_<cann_version>_linux-<arch>.run`软件包的安装。
+   基础环境的搭建请参见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》，按要求完成NPU驱动和固件、`Ascend-cann-${package}_${cann_version}_linux-${arch}.run`软件包的安装。
 
 3. **安装依赖**
 
@@ -94,17 +97,8 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
    - gcc >= 7.3.0
    - cmake >= 3.16.0
    - pigz >= 2.8
-   - googletest（可选，仅执行UT时依赖，建议版本 [release-1.11.0](https://github.com/google/googletest/releases/tag/release-1.11.0)）
+   - googletest（仅执行UT时依赖，建议版本 [release-1.11.0](https://github.com/google/googletest/releases/tag/release-1.11.0)）
 
-      以[googletest源码](https://github.com/google/googletest.git)编译安装为例，安装命令如下：  
-      
-     ```bash
-     mkdir temp && cd temp                # 在googletest源码根目录下创建临时目录并进入
-     cmake .. -DCMAKE_CXX_FLAGS="-fPIC -D_GLIBCXX_USE_CXX11_ABI=0"
-     make
-     make install                         # root用户安装googletest
-     # sudo make install                  # 非root用户安装googletest
-     ```
    - 本项目需要使用的python依赖包，具体参见工程目录中requirements.txt，可通过如下命令一键安装：
      ```bash
      pip3 install -r requirements.txt
@@ -129,7 +123,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
 \$\{tag\_version\}请替换为具体的标签名称，本项目与CANN版本配套关系请参见[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)。
 
 ## 编译执行
-基于CANN软件包`Ascend-cann-xxx_<cann_version>_linux-<arch>.run`进行算子源码定制化修改时，支持使用[自定义算子包](#自定义算子包)和[ops-math包](#ops-math包)方式进行编译和安装。
+基于CANN软件包`Ascend-cann-${package}_${cann_version}_linux-${arch}.run`进行算子源码定制化修改时，支持使用[自定义算子包](#自定义算子包)和[ops-math包](#ops-math包)方式进行编译和安装。
 
 使用场景说明：
 
@@ -144,25 +138,26 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     
     ```bash
     # 方式1：编译所有算子
-    bash build.sh --package --soc=${soc_version} --vendor_name=customize
+    bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name}
     # 方式2：编译指定算子，如op1、op2
-    # bash build.sh --package --soc=${soc_version} --vendor_name=customize --ops=${op1,op2,...}
+    # bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
     ```
     - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询获得。
-    - --vendor_name：\$\{vendor\_name\}表示构建自定义算子包，当前只支持customize。
+    - --vendor_name：\$\{vendor\_name\}表示构建自定义算子包包名。
     - --ops（可选）：**仅编译指定算子场景设置**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
     
     若提示如下信息，则说明编译成功。
     ```bash
-    Self-extractable archive "custom-ops-math-${SYSTEM_INFO}.run" successfully created.
+    Self-extractable archive "${vendor_name}-ops-math-${cann_version}_linux-${arch}.run" successfully created.
     ```
-    编译成功后，run包存放于build_out目录下。
+    ${vendor_name}如果没有输入，则默认名为custom，编译成功后，run包存放于build_out目录下。
 
 2. **安装自定义算子包。**
     ```bash
-    ./custom-ops-math-${SYSTEM_INFO}.run
+    ./${vendor_name}-ops-math-${cann_version}-linux.${arch}.run
     ```
-    安装完成后，custom包存储于`${ASCEND_CUSTOM_PATH}/ascend-xxx/latest/opp/vendor`路径，\$\{SYSTEM\_INFO\}表示操作系统信息。
+
+    安装完成后，custom包存储于`${ASCEND_CUSTOM_PATH}/opp/vendor`路径，\$\{ASCEND\_CUSTOM\_PATH\}需要提前在环境变量中配置。
 
 ### ops-math包
 
@@ -176,16 +171,17 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
    若提示如下信息，则说明编译成功。
 
    ```bash
-   Self-extractable archive "CANN-ops-math-${SYSTEM_INFO}.run" successfully created.
+   Self-extractable archive "CANN-ops-math-${cann_version}-linux.${arch}.run" successfully created.
    ```
+
    编译成功后，run包存放于build_out目录下。    
 
 2. **安装ops-math包。**
    
     ```bash
-    ./CANN-ops-math-${SYSTEM_INFO}.run --full --quite 
+    ./CANN-ops-math-${cann_version}-linux.${arch}.run --full --quite 
     ```
-    安装完成后，ops-math包存储于`${ASCEND_HOME_PATH}/ascend-xxx/latest/opp`路径，\$\{SYSTEM\_INFO\}表示操作系统信息。如需自定义生成目录，可使用"--install"参数指定。
+    安装完成后，ops-math包存储于`${ASCEND_HOME_PATH}/opp`路径，\$\{ASCEND\_HOME\_PATH\}需要提前在环境变量中配置，如需自定义安装路径，可使用"--install-path"参数指定。
 
 
 ## 本地验证 
