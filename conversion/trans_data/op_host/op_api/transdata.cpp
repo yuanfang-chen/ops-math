@@ -236,9 +236,10 @@ static inline bool CheckTransDataSupport(op::Format srcPrimaryFormat, op::Format
 {
     int8_t isSupport = 0;
     if (op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_95) {
-        if (srcPrimaryFormat == op::Format::FORMAT_ND && (dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ ||
-                                                          dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 ||
-                                                          dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32)) {
+        if ((srcPrimaryFormat == op::Format::FORMAT_ND || srcPrimaryFormat == op::Format::FORMAT_NCL) &&
+            (dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ ||
+             dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 ||
+             dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32)) {
             isSupport = 1;
         }
     } else if (
