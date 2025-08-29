@@ -21,17 +21,17 @@ using namespace std;
 class IsFiniteTiling : public testing::Test {
 protected:
     static void SetUpTestCase() {
-        std::cout << "IsFiniteTiling SetUp" << std::endl;
+        cout << "IsFiniteTiling SetUp" << endl;
     }
 
     static void TearDownTestCase() {
-        std::cout << "IsFiniteTiling TearDown " << std::endl;
+        cout << "IsFiniteTiling TearDown " << endl;
     }
 };
 
 template <typename T>
-string to_string(void* buf, size_t size) {
-    std::string result;
+static string to_string(void* buf, size_t size) {
+    string result;
     const T* data = reinterpret_cast<const T*>(buf);
     size_t len = size / sizeof(T);
     for (size_t i = 0; i < len; i++) {
@@ -41,106 +41,97 @@ string to_string(void* buf, size_t size) {
     return result;
 }
 
-void GetPlatFormInfos(const char *compile_info_str, map<string, string> &soc_infos, map<string, string> &aicore_spec,
-                      map<string, string> &intrinsics) {
-  string default_hardward_info = R"({"hardware_info": {"BT_SIZE": 0, "load3d_constraints": "1", "Intrinsic_fix_pipe_l0c2out": false, "Intrinsic_data_move_l12ub": true, "Intrinsic_data_move_l0c2ub": true, "Intrinsic_data_move_out2l1_nd2nz": false, "UB_SIZE": 262144, "L2_SIZE": 33554432, "L1_SIZE": 1048576, "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 262144, "CORE_NUM": 32}})";
-  nlohmann::json compile_info_json = nlohmann::json::parse(compile_info_str);
-  if (compile_info_json.type() != nlohmann::json::value_t::object) {
-    compile_info_json = nlohmann::json::parse(default_hardward_info.c_str());
-  }
-
-  map<string, string> soc_info_keys = {{"ai_core_cnt", "CORE_NUM"}, {"l2_size", "L2_SIZE"}, {"cube_core_cnt", "cube_core_cnt"}, {"vector_core_cnt", "vector_core_cnt"}, {"core_type_list", "core_type_list"}};
-  soc_infos["core_type_list"] = "AICore";
-
-  for (auto &t : soc_info_keys) {
-    if (compile_info_json.contains("hardware_info") && compile_info_json["hardware_info"].contains(t.second)) {
-      auto &obj_json = compile_info_json["hardware_info"][t.second];
-      if (obj_json.is_number_integer()) {
-        soc_infos[t.first] = to_string(compile_info_json["hardware_info"][t.second].get<uint32_t>());
-      } else if (obj_json.is_string()) {
-        soc_infos[t.first] = obj_json;
-      }
+static void GetPlatFormInfos(const char* compileInfoStr, map<string, string>& socInfos, map<string, string>& aicoreSpec,
+                             map<string, string>& intrinsics) {
+    string default_hardward_info = R"({
+        "hardware_info": {"BT_SIZE": 0, "load3d_constraints": "1", "Intrinsic_fix_pipe_l0c2out": false,
+                          "Intrinsic_data_move_l12ub": true, "Intrinsic_data_move_l0c2ub": true,
+                          "Intrinsic_data_move_out2l1_nd2nz": false, "UB_SIZE": 262144, "L2_SIZE": 33554432,
+                          "L1_SIZE": 1048576, "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 262144,
+                          "CORE_NUM": 32}})";
+    nlohmann::json compileInfoJson = nlohmann::json::parse(compileInfoStr);
+    if (compileInfoJson.type() != nlohmann::json::value_t::object) {
+        compileInfoJson = nlohmann::json::parse(default_hardward_info.c_str());
     }
-  }
-  map<string, string> aicore_spec_keys = {{"ub_size", "UB_SIZE"},
+
+    map<string, string> socInfoKeys = {{"ai_core_cnt", "CORE_NUM"},
+                                       {"l2_size", "L2_SIZE"},
+                                       {"cube_core_cnt", "cube_core_cnt"},
+                                       {"vector_core_cnt", "vector_core_cnt"},
+                                       {"core_type_list", "core_type_list"}};
+    socInfos["core_type_list"] = "AICore";
+
+    for (auto &t : socInfoKeys) {
+        if (compileInfoJson.contains("hardware_info") && compileInfoJson["hardware_info"].contains(t.second)) {
+            auto &objJson = compileInfoJson["hardware_info"][t.second];
+            if (objJson.is_number_integer()) {
+                socInfos[t.first] = to_string(compileInfoJson["hardware_info"][t.second].get<uint32_t>());
+            } else if (objJson.is_string()) {
+                socInfos[t.first] = objJson;
+            }
+        }
+    }
+    map<string, string> aicoreSpecKeys = {{"ub_size", "UB_SIZE"},
                                           {"l0_a_size", "L0A_SIZE"},
                                           {"l0_b_size", "L0B_SIZE"},
                                           {"l0_c_size", "L0C_SIZE"},
                                           {"l1_size", "L1_SIZE"},
                                           {"bt_size", "BT_SIZE"},
                                           {"load3d_constraints", "load3d_constraints"}};
-  aicore_spec["cube_freq"] = "cube_freq";
-  for (auto &t : aicore_spec_keys) {
-    if (compile_info_json.contains("hardware_info") && compile_info_json["hardware_info"].contains(t.second)) {
-      if (t.second == "load3d_constraints") {
-        aicore_spec[t.first] = compile_info_json["hardware_info"][t.second].get<string>();
-      } else {
-        aicore_spec[t.first] = to_string(compile_info_json["hardware_info"][t.second].get<uint32_t>());
-      }
+    aicoreSpec["cube_freq"] = "cube_freq";
+    for (auto &t : aicoreSpecKeys) {
+        if (compileInfoJson.contains("hardware_info") && compileInfoJson["hardware_info"].contains(t.second)) {
+            if (t.second == "load3d_constraints") {
+                aicoreSpec[t.first] = compileInfoJson["hardware_info"][t.second].get<string>();
+            } else {
+                aicoreSpec[t.first] = to_string(compileInfoJson["hardware_info"][t.second].get<uint32_t>());
+            }
+        }
     }
-  }
 
-  std::string intrinsics_keys[] = {"Intrinsic_data_move_l12ub", "Intrinsic_data_move_l0c2ub",
-                                   "Intrinsic_fix_pipe_l0c2out", "Intrinsic_data_move_out2l1_nd2nz",
-                                   "Intrinsic_matmul_ub_to_ub", "Intrinsic_conv_ub_to_ub",
-                                   "Intrinsic_data_move_l12bt"};
-  for (string key : intrinsics_keys) {
-    if (compile_info_json.contains("hardware_info") && compile_info_json["hardware_info"].contains(key) &&
-        compile_info_json["hardware_info"][key].get<bool>()) {
-      intrinsics[key] = "float16";
-      if (key.find("Intrinsic_data_move_l12bt") != string::npos) {
-        intrinsics[key] = "bf16";
-      }
+    std::string intrinsicsKeys[] = {"Intrinsic_data_move_l12ub", "Intrinsic_data_move_l0c2ub",
+                                    "Intrinsic_fix_pipe_l0c2out", "Intrinsic_data_move_out2l1_nd2nz",
+                                    "Intrinsic_matmul_ub_to_ub", "Intrinsic_conv_ub_to_ub",
+                                    "Intrinsic_data_move_l12bt"};
+    for (string key : intrinsicsKeys) {
+        if (compileInfoJson.contains("hardware_info") && compileInfoJson["hardware_info"].contains(key) &&
+            compileInfoJson["hardware_info"][key].get<bool>()) {
+            intrinsics[key] = "float16";
+            if (key.find("Intrinsic_data_move_l12bt") != string::npos) {
+                intrinsics[key] = "bf16";
+            }
+        }
     }
-  }
 }
 
-static void ExecuteTestCase(
-    ge::DataType inputDtype,
-    ge::DataType outputDtype,
-    gert::StorageShape shape1,
-    gert::StorageShape shape2,
-    uint64_t tilingKeyValue,
-    string expectTilingData,
-    ge::graphStatus status = ge::GRAPH_SUCCESS) {
-    string compile_info_string = R"({
-        "hardware_info": {"BT_SIZE": 0, "load3d_constraints": "1",
-                          "Intrinsic_fix_pipe_l0c2out": false, "Intrinsic_data_move_l12ub": true,
-                          "Intrinsic_data_move_l0c2ub": true, "Intrinsic_data_move_out2l1_nd2nz": false,
-                          "UB_SIZE": 253952, "L2_SIZE": 33554432, "L1_SIZE": 524288,
-                          "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072,
-                          "CORE_NUM": 64, "socVersion": "Ascend910_95"}
-                          })";
-    map<string, string> soc_infos;
-    map<string, string> aicore_spec;
-    map<string, string> intrinsics;
-    map<string, string> socversions = {{"Short_SoC_version", "Ascend910_95"}};
-    GetPlatFormInfos(compile_info_string.c_str(), soc_infos, aicore_spec, intrinsics);
-
-    // platform info
-    fe::PlatFormInfos platform_info;
-    platform_info.Init();
-
-    // compile info
-    optiling::IsFiniteCompileInfo compile_info;
-
-    compile_info.totalCoreNum = 64;
-    compile_info.ubSize = 262144;
-    compile_info.isRegbase = true;
-
-    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
-    auto tiling_func = spaceRegistry->GetOpImpl("IsFinite")->tiling;
-
-    auto param = gert::TilingData::CreateCap(4096);
-    auto workspace_size_holer = gert::ContinuousVector::Create<size_t>(4096);
-    auto ws_size = reinterpret_cast<gert::ContinuousVector *>(workspace_size_holer.get());
-    ASSERT_NE(param, nullptr);
-
-    gert::StorageShape xStorageShape = shape1;
-    gert::StorageShape yStorageShape = shape2;
+static void ExecuteTestCase(ge::DataType inputDtype, ge::DataType outputDtype, gert::StorageShape inputShape,
+                            gert::StorageShape outputShape, uint64_t expectTilingKey, string expectTilingData,
+                            ge::graphStatus expectResult = ge::GRAPH_SUCCESS) {
+    /* 1. construct input/output tensors */
+    gert::StorageShape xStorageShape = inputShape;
+    gert::StorageShape yStorageShape = outputShape;
     std::vector<gert::Tensor *> inputTensors = {(gert::Tensor *)&xStorageShape};
     std::vector<gert::Tensor *> outputTensors = {(gert::Tensor *)&yStorageShape};
 
+    // 2. construct compile info
+    optiling::IsFiniteCompileInfo compileInfo;
+    compileInfo.totalCoreNum = 64;
+    compileInfo.ubSize = 262144;
+    compileInfo.isRegbase = true;
+
+    // 3. construct platform info
+    fe::PlatFormInfos platformInfo;
+    platformInfo.Init();
+
+    // 4. construct tilingdata
+    auto tilingData = gert::TilingData::CreateCap(4096);
+    ASSERT_NE(tilingData, nullptr);
+
+    // 5. construct workspace
+    auto workspaceHolder = gert::ContinuousVector::Create<size_t>(4096);
+    auto workspace = reinterpret_cast<gert::ContinuousVector *>(workspaceHolder.get());
+
+    // 6. construct tiling context
     auto contextHolder = gert::TilingContextFaker()
         .SetOpType("IsFinite")
         .NodeIoNum(1, 1)
@@ -148,36 +139,68 @@ static void ExecuteTestCase(
         .NodeOutputTd(0, outputDtype, ge::FORMAT_ND, ge::FORMAT_ND)
         .InputTensors(inputTensors)
         .OutputTensors(outputTensors)
-        .CompileInfo(&compile_info)
-        .PlatformInfo(reinterpret_cast<char*>(&platform_info))
-        .TilingData(param.get())
-        .Workspace(ws_size)
+        .CompileInfo(&compileInfo)
+        .PlatformInfo(reinterpret_cast<char*>(&platformInfo))
+        .TilingData(tilingData.get())
+        .Workspace(workspace)
         .Build();
 
-    gert::TilingContext* tiling_context = contextHolder.GetContext();
-    ASSERT_NE(tiling_context->GetPlatformInfo(), nullptr);
-    tiling_context->GetPlatformInfo()->SetPlatformRes("SoCInfo", soc_infos);
-    tiling_context->GetPlatformInfo()->SetPlatformRes("AICoreSpec", aicore_spec);
-    tiling_context->GetPlatformInfo()->SetCoreNumByCoreType("AICore");
-    tiling_context->GetPlatformInfo()->SetPlatformRes("AICoreintrinsicDtypeMap", intrinsics);
-    tiling_context->GetPlatformInfo()->SetPlatformRes("version", socversions);
+    // 7. set platform info to tiling context
+    string compileInfoString = R"({
+        "hardware_info": {"BT_SIZE": 0, "load3d_constraints": "1",
+                          "Intrinsic_fix_pipe_l0c2out": false, "Intrinsic_data_move_l12ub": true,
+                          "Intrinsic_data_move_l0c2ub": true, "Intrinsic_data_move_out2l1_nd2nz": false,
+                          "UB_SIZE": 253952, "L2_SIZE": 33554432, "L1_SIZE": 524288,
+                          "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072,
+                          "CORE_NUM": 64, "socVersion": "Ascend910_95"}
+                          })";
+    map<string, string> socInfos;
+    map<string, string> aicoreSpec;
+    map<string, string> intrinsics;
+    map<string, string> socversions = {{"Short_SoC_version", "Ascend910_95"}};
+    GetPlatFormInfos(compileInfoString.c_str(), socInfos, aicoreSpec, intrinsics);
+    auto tilingContext = contextHolder.GetContext();
+    ASSERT_NE(tilingContext->GetPlatformInfo(), nullptr);
+    tilingContext->GetPlatformInfo()->SetPlatformRes("SoCInfo", socInfos);
+    tilingContext->GetPlatformInfo()->SetPlatformRes("AICoreSpec", aicoreSpec);
+    tilingContext->GetPlatformInfo()->SetCoreNumByCoreType("AICore");
+    tilingContext->GetPlatformInfo()->SetPlatformRes("AICoreintrinsicDtypeMap", intrinsics);
+    tilingContext->GetPlatformInfo()->SetPlatformRes("version", socversions);
 
-    EXPECT_EQ(tiling_func(tiling_context), status);
-    if (status == ge::GRAPH_FAILED) {
+    // 8. get tiling func
+    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    auto tilingFunc = spaceRegistry->GetOpImpl("IsFinite")->tiling;
+
+    // 9. check tiling func
+    EXPECT_EQ(tilingFunc(tilingContext), expectResult);
+    if (expectResult == ge::GRAPH_FAILED) {
         return;
     }
-    auto tiling_key = tiling_context->GetTilingKey();
-    auto raw_tiling_data = tiling_context->GetRawTilingData();
-    auto tiling_data_result = to_string<int64_t>(raw_tiling_data->GetData(), raw_tiling_data->GetDataSize());
-    ASSERT_EQ(tiling_key, tilingKeyValue);
-    EXPECT_EQ(tiling_data_result, expectTilingData);
+
+    // 10. check tiling key
+    auto tilingKeyResult = tilingContext->GetTilingKey();
+    ASSERT_EQ(tilingKeyResult, expectTilingKey);
+
+    // 11. check tiling data
+    auto rawTilingData = tilingContext->GetRawTilingData();
+    auto tilingDataResult = to_string<int64_t>(rawTilingData->GetData(), rawTilingData->GetDataSize());
+    EXPECT_EQ(tilingDataResult, expectTilingData);
 }
 
 TEST_F(IsFiniteTiling, ascend910D1_test_tiling_fp16_001) {
     gert::StorageShape inputShape = {{1, 64, 2, 64}, {1, 64, 2, 64}};
+    gert::StorageShape outputShape = {{1, 64, 2, 64}, {1, 64, 2, 64}};
+    uint64_t expectTilingKey = 6;
     string expectTilingData = "1 8192 4096 2 5376 1 1 4096 4096 5376 0 0 ";
-    uint64_t tilingKey = 6;
-    ExecuteTestCase(ge::DT_FLOAT16, ge::DT_BOOL, inputShape, inputShape, tilingKey, expectTilingData, ge::GRAPH_SUCCESS);
+    ExecuteTestCase(ge::DT_FLOAT16, ge::DT_BOOL, inputShape, outputShape, expectTilingKey, expectTilingData);
+}
+
+TEST_F(IsFiniteTiling, is_finite_test_tiling_float16_1) {
+    gert::StorageShape inputShape = {{3, 6, 5}, {3, 6, 5}};
+    gert::StorageShape outputShape = {{3, 6, 5}, {3, 6, 5}};
+    uint64_t expectTilingKey = 6;
+    string expectTilingData = "1 90 96 1 5376 1 1 96 90 5376 0 0 ";
+    ExecuteTestCase(ge::DT_FLOAT16, ge::DT_BOOL, inputShape, outputShape, expectTilingKey, expectTilingData);
 }
 
 //TEST_F(IsFiniteTiling, is_finite_test_tiling_float16_1) {

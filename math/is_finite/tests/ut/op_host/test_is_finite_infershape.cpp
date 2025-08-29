@@ -68,18 +68,18 @@ TEST_F(IsFiniteInfershape, is_finite_infershape_test1)
 {
     gert::StorageShape xStorageShape = {{3, 4}, {3, 4}};
     gert::StorageShape yStorageShape = {};
-    std::vector<int64_t> expactResult = {3, 4};
-    ExeTestCase(xStorageShape, ge::DT_FLOAT, ge::DT_FLOAT, yStorageShape, ge::GRAPH_SUCCESS);
-    EXPECT_EQ(ToVector(yStorageShape.GetOriginShape()), expactResult);
+    std::vector<int64_t> expectResult = {3, 4};
+    ExeTestCase(xStorageShape, ge::DT_FLOAT, ge::DT_BOOL, yStorageShape, ge::GRAPH_SUCCESS);
+    EXPECT_EQ(ToVector(yStorageShape.GetOriginShape()), expectResult);
 }
 
 TEST_F(IsFiniteInfershape, is_finite_infershape_test2)
 {
     gert::StorageShape xStorageShape = {{5, -1}, {5, -1}};
     gert::StorageShape yStorageShape = {};
-    std::vector<int64_t> expactResult = {5, -1};
-    ExeTestCase(xStorageShape, ge::DT_FLOAT, ge::DT_FLOAT, yStorageShape, ge::GRAPH_SUCCESS);
-    EXPECT_EQ(ToVector(yStorageShape.GetOriginShape()), expactResult);
+    std::vector<int64_t> expectResult = {5, -1};
+    ExeTestCase(xStorageShape, ge::DT_FLOAT, ge::DT_BOOL, yStorageShape, ge::GRAPH_SUCCESS);
+    EXPECT_EQ(ToVector(yStorageShape.GetOriginShape()), expectResult);
 }
 
 //TEST_F(is_finite, is_finite_infershape_test3)
