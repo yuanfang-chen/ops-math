@@ -10,19 +10,34 @@
 cmake_minimum_required(VERSION 3.16)
 
 if(UT_TEST_ALL OR OP_HOST_UT)
+    ## tiling common obj
     file(GLOB OP_TILING_UT_COMMON_SRC
-        ${CMAKE_CURRENT_SOURCE_DIR}/kernel_run_context_faker.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tiling_context_faker.cpp
     )
     target_sources(${OP_TILING_MODULE_NAME}_common_obj PRIVATE
         ${OP_TILING_UT_COMMON_SRC}
     )
     target_include_directories(${OP_TILING_MODULE_NAME}_common_obj PRIVATE
-        ${ASCEND_DIR}/include/exe_graph
+        ${ASCEND_DIR}/include/base/context_builder
         ${ASCEND_DIR}/opensdk/opensdk/include/metadef
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef/graph
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef/exe_graph
     )
     target_link_libraries(${OP_TILING_MODULE_NAME}_common_obj PRIVATE
+        $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+        c_sec
+    )
+
+    ## infershape common obj
+    file(GLOB OP_INFERSHAPE_UT_COMMON_SRC
+        ${CMAKE_CURRENT_SOURCE_DIR}/infershape_context_faker.cpp
+    )
+    target_sources(${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE
+        ${OP_INFERSHAPE_UT_COMMON_SRC}
+    )
+    target_include_directories(${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE
+        ${ASCEND_DIR}/include/base/context_builder
+        ${ASCEND_DIR}/opensdk/opensdk/include/metadef
+    )
+    target_link_libraries(${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE
         $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
         c_sec
     )

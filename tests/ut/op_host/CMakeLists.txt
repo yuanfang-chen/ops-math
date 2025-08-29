@@ -23,39 +23,49 @@ if(UT_TEST_ALL OR OP_HOST_UT)
     endif()
   endforeach()
 
+  ## make libophost_xx_ut.so for ut test dlopen
+  add_library(${OPHOST_NAME}_ut SHARED
+      $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
+      $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>>
+      $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>
+  )
+  target_link_libraries(${OPHOST_NAME}_ut PRIVATE
+      $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+      -Wl,--no-as-needed
+          $<$<TARGET_EXISTS:opsbase>:opsbase>
+      -Wl,--as-needed
+      -Wl,--whole-archive
+          rt2_registry_static
+      -Wl,--no-whole-archive
+      tiling_api
+  )
+  target_link_directories(${OPHOST_NAME}_ut PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
+
+  ## make ophost ut exe
   set(OP_HOST_UT_EXE ${PKG_NAME}_op_host_ut)
-
-  add_executable(${OP_HOST_UT_EXE} test_op_host_main.cpp $<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>)
-
+  add_executable(${OP_HOST_UT_EXE}
+      test_op_host_main.cpp
+  )
   target_compile_definitions(${OP_HOST_UT_EXE} PRIVATE LOG_CPP)
-
   target_compile_options(${OP_HOST_UT_EXE} PUBLIC -fPIE -fno-access-control)
-
-  target_link_libraries(
-    ${OP_HOST_UT_EXE}
-    PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
-            -Wl,--whole-archive
-            ${OP_TILING_MODULE_NAME}_static_lib
-            rt2_registry_static
-            -Wl,--no-whole-archive
-            -Wl,--no-as-needed
-            metadef
-            -Wl,--as-needed
-            ${COMMON_NAME}_obj
-            error_manager
-            exe_graph
-            graph_base
-            register
-            platform
-            opsbase
-            tiling_api
-            gtest
-            dlog
-            dl
-    )
-
+  add_dependencies(${OP_HOST_UT_EXE} ${OPHOST_NAME}_ut)
+  target_link_libraries(${OP_HOST_UT_EXE} PRIVATE
+      $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+      -Wl,--whole-archive
+          ${OP_TILING_MODULE_NAME}_static_lib
+          ${OP_INFERSHAPE_MODULE_NAME}_static_lib
+      -Wl,--no-whole-archive
+      -Wl,--no-as-needed
+          metadef
+      -Wl,--as-needed
+      register
+      opp_registry
+      platform
+      gtest
+  )
   target_link_directories(${OP_HOST_UT_EXE} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
 
+  ## exec ophost ut exe
   if(ENABLE_UT_EXEC)
     if(ENABLE_ASAN)
       add_custom_command(
@@ -63,7 +73,7 @@ if(UT_TEST_ALL OR OP_HOST_UT)
         POST_BUILD
         COMMAND
           ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH}
-          LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5:/usr/lib/x86_64-linux-gnu/libstdc++.so.6
+          LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5:/usr/lib/x86_64-linux-gnu/libasan.so.4:/usr/lib/x86_64-linux-gnu/libstdc++.so.6
           ASAN_OPTIONS=detect_leaks=0 ./${OP_HOST_UT_EXE}
         COMMENT "Run ops op_host utest with asan"
         )

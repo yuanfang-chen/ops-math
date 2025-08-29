@@ -1,13 +1,20 @@
+/**
+ * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
 #include <iostream>
-#include <vector>
-#include <map>
 #include <nlohmann/json.hpp>
 #include <gtest/gtest.h>
 #include "../../../op_host/is_finite_tiling.h"
-#include "exe_graph/runtime/storage_shape.h"
 #include "platform/platform_infos_def.h"
-#include "register/op_impl_registry_base.h"
-#include "kernel_run_context_facker.h"
+#include "base/registry/op_impl_space_registry_v2.h"
+#include "tiling_context_faker.h"
 
 using namespace std;
 
@@ -121,41 +128,44 @@ static void ExecuteTestCase(
     compile_info.ubSize = 262144;
     compile_info.isRegbase = true;
 
-    std::string op_type("IsFinite");
-    ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str()), nullptr);
-    auto tiling_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling;
-    // tilingFunc simulate
+    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    auto tiling_func = spaceRegistry->GetOpImpl("IsFinite")->tiling;
+
     auto param = gert::TilingData::CreateCap(4096);
     auto workspace_size_holer = gert::ContinuousVector::Create<size_t>(4096);
     auto ws_size = reinterpret_cast<gert::ContinuousVector *>(workspace_size_holer.get());
     ASSERT_NE(param, nullptr);
-    auto holder = gert::TilingContextFaker()
-                    .NodeIoNum(1, 1)
-                    .IrInstanceNum({1})
-                    .InputShapes({&shape1})
-                    .OutputShapes({&shape2})
-                    .CompileInfo(&compile_info)
-                    .PlatformInfo(reinterpret_cast<char*>(&platform_info))
-                    .NodeInputTd(0, inputDtype, ge::FORMAT_ND, ge::FORMAT_ND)
-                    .NodeOutputTd(0, outputDtype, ge::FORMAT_ND, ge::FORMAT_ND)
-                    .TilingData(param.get())
-                    .Workspace(ws_size)
-                    .Build();
 
-    gert::TilingContext* tiling_context = holder.GetContext<gert::TilingContext>();
+    gert::StorageShape xStorageShape = shape1;
+    gert::StorageShape yStorageShape = shape2;
+    std::vector<gert::Tensor *> inputTensors = {(gert::Tensor *)&xStorageShape};
+    std::vector<gert::Tensor *> outputTensors = {(gert::Tensor *)&yStorageShape};
+
+    auto contextHolder = gert::TilingContextFaker()
+        .SetOpType("IsFinite")
+        .NodeIoNum(1, 1)
+        .NodeInputTd(0, inputDtype, ge::FORMAT_ND, ge::FORMAT_ND)
+        .NodeOutputTd(0, outputDtype, ge::FORMAT_ND, ge::FORMAT_ND)
+        .InputTensors(inputTensors)
+        .OutputTensors(outputTensors)
+        .CompileInfo(&compile_info)
+        .PlatformInfo(reinterpret_cast<char*>(&platform_info))
+        .TilingData(param.get())
+        .Workspace(ws_size)
+        .Build();
+
+    gert::TilingContext* tiling_context = contextHolder.GetContext();
     ASSERT_NE(tiling_context->GetPlatformInfo(), nullptr);
-    holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetPlatformRes("SoCInfo", soc_infos);
-    holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetPlatformRes("AICoreSpec", aicore_spec);
-    holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetCoreNumByCoreType("AICore");
-    holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetPlatformRes("AICoreintrinsicDtypeMap", intrinsics);
+    tiling_context->GetPlatformInfo()->SetPlatformRes("SoCInfo", soc_infos);
+    tiling_context->GetPlatformInfo()->SetPlatformRes("AICoreSpec", aicore_spec);
+    tiling_context->GetPlatformInfo()->SetCoreNumByCoreType("AICore");
+    tiling_context->GetPlatformInfo()->SetPlatformRes("AICoreintrinsicDtypeMap", intrinsics);
     tiling_context->GetPlatformInfo()->SetPlatformRes("version", socversions);
 
-    // workspaces nullptr return failed
     EXPECT_EQ(tiling_func(tiling_context), status);
     if (status == ge::GRAPH_FAILED) {
-    return;
+        return;
     }
-    // todo check tiling result
     auto tiling_key = tiling_context->GetTilingKey();
     auto raw_tiling_data = tiling_context->GetRawTilingData();
     auto tiling_data_result = to_string<int64_t>(raw_tiling_data->GetData(), raw_tiling_data->GetDataSize());
