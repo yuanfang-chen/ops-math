@@ -8,4 +8,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-add_modules_sources(OPTYPE right_shift ACLNNTYPE no_need_alcnn)
+if (NOT BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+  add_modules_sources(OPTYPE right_shift ACLNNTYPE no_need_alcnn)
+endif()

@@ -15,7 +15,6 @@ endif()
 foreach(SUB_DIR ${CURRENT_DIRS})
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${SUB_DIR}/CMakeLists.txt")
     message(STATUS "right_shift Found CMakeLists.txt in subdirectory: ${SUB_DIR}")
-    # fixme
-    # add_subdirectory(${SUB_DIR})
+    add_subdirectory(${SUB_DIR})
   endif()
 endforeach()
