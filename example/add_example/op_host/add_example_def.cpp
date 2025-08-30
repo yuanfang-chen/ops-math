@@ -21,23 +21,23 @@ class AddExample : public OpDef
 public:
     explicit AddExample(const char* name) : OpDef(name)
     {
-        this->Input("x1")                                                       // 输入x1定义
-            .ParamType(REQUIRED)                                                // 必选输入
-            .DataType({ge::DT_FLOAT})                                           // 支持数据类型
-            .Format({ge::FORMAT_ND})                                                   // 支持format格式
-            .UnknownShapeFormat({ge::FORMAT_ND})                                       // 未确定大小shape对应format格式
-            .AutoContiguous();                                                  // 内存自动连续化
-        this->Input("x2")                                                       // 输入x2定义
+        this->Input("x1")                                       // 输入x1定义
+            .ParamType(REQUIRED)                                // 必选输入
+            .DataType({ge::DT_FLOAT, ge::DT_INT32})             // 支持数据类型
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND})             // 支持format格式
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND}) // 未确定大小shape对应format格式
+            .AutoContiguous();                                  // 内存自动连续化
+        this->Input("x2")                                       // 输入x2定义
             .ParamType(REQUIRED)
-            .DataType({ge::DT_FLOAT})  
-            .Format({ge::FORMAT_ND})      
-            .UnknownShapeFormat({ge::FORMAT_ND})
+            .DataType({ge::DT_FLOAT, ge::DT_INT32})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
-        this->Output("y")                                                       // 输出y定义
+        this->Output("y") // 输出y定义
             .ParamType(REQUIRED)
-            .DataType({ge::DT_FLOAT})  
-            .Format({ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND})
+            .DataType({ge::DT_FLOAT, ge::DT_INT32})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
 
         OpAICoreConfig aicoreConfig;
@@ -47,9 +47,9 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "add_example");                  // 这里制定的值会对应到kernel入口文件名.cpp
-        this->AICore().AddConfig("ascend910b", aicoreConfig);                 // 其他的soc版本补充部分配置项
+            .ExtendCfgInfo("opFile.value", "add_example");    // 这里制定的值会对应到kernel入口文件名.cpp
+        this->AICore().AddConfig("ascend910b", aicoreConfig); // 其他的soc版本补充部分配置项
     }
 };
-OP_ADD(AddExample);                                                              // 添加算子信息库
+OP_ADD(AddExample); // 添加算子信息库
 } // namespace ops

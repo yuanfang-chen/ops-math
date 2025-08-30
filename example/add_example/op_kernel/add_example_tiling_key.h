@@ -9,21 +9,24 @@
  */
 
 /*!
- * \file add_example_tiling.h
- * \brief
+ * \file add_example_tiling_key.h
+ * \brief add_example tiling key declare
  */
-#ifndef ADD_EXAMPLE_TILING_H
-#define ADD_EXAMPLE_TILING_H
 
-#include "register/tilingdata_base.h"
+#ifndef __ADD_EXAMPLE_TILING_KEY_H__
+#define __ADD_EXAMPLE_TILING_KEY_H__
 
-namespace optiling {
+#include "ascendc/host_api/tiling/template_argument.h"
 
-// tiling data 中定义任何期望在cpu侧计算的值，然后传给npu侧使用。减少npu侧运行时计算。
-BEGIN_TILING_DATA_DEF(AddExampleTilingData)
-TILING_DATA_FIELD_DEF(int64_t, totalLength);
-TILING_DATA_FIELD_DEF(int64_t, tileNum);
-END_TILING_DATA_DEF;
-REGISTER_TILING_DATA_CLASS(AddExample, AddExampleTilingData)
-} // namespace optiling
-#endif // ADD_EXAMPLE_TILING_H
+#define ELEMENTWISE_TPL_SCH_MODE_0 0
+#define ELEMENTWISE_TPL_SCH_MODE_1 1
+
+ASCENDC_TPL_ARGS_DECL(AddExample,
+    ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1)
+);
+
+ASCENDC_TPL_SEL(
+    ASCENDC_TPL_ARGS_SEL(
+        ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1)));
+
+#endif

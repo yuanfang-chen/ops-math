@@ -15,13 +15,25 @@
 
 #include "add_example.h"
 
-extern "C" __global__ __aicore__ void add_example(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
+enum class AddExampleTilingKey : uint32_t
 {
-    GET_TILING_DATA_WITH_STRUCT(AddExampleTilingData, tilingDataIn, tiling);
-    const AddExampleTilingData* __restrict tilingData = &tilingDataIn;
-    if (TILING_KEY_IS(1UL)) {               /// 根据tilingkey的不同选择对应的kernel实现
-        NsAddExample::AddExample<float> op; /// 算子kernel实例获取
-        op.Init(x, y, z, tilingData);       /// 算子kernel实例初始化
-        op.Process();                       /// 算子kernel实例执行
+    TILING_KEY_EXAMPLE_FLOAT = 0,
+    TILING_KEY_EXAMPLE_INT32 = 1,
+};
+
+template <uint32_t schMode>
+__global__ __aicore__ void add_example(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
+{
+    REGISTER_TILING_DEFAULT(AddExampleTilingData);
+    GET_TILING_DATA_WITH_STRUCT(AddExampleTilingData, tilingData, tiling);
+    if constexpr (schMode == static_cast<uint32_t>(AddExampleTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
+        NsAddExample::AddExample<float> op; // 算子kernel实例获取
+        op.Init(x, y, z, &tilingData);      // 算子kernel实例初始化
+        op.Process();                       // 算子kernel实例执行
+    }
+    if constexpr (schMode == static_cast<uint32_t>(AddExampleTilingKey::TILING_KEY_EXAMPLE_INT32)) {
+        NsAddExample::AddExample<int32_t> op; // 算子kernel实例获取
+        op.Init(x, y, z, &tilingData);        // 算子kernel实例初始化
+        op.Process();                         // 算子kernel实例执行
     }
 }

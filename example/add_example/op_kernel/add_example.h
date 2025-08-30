@@ -17,6 +17,9 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
+#include "add_example_tiling_data.h"
+#include "add_example_tiling_key.h"
+
 namespace NsAddExample {
 
 using namespace AscendC;
