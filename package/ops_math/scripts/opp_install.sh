@@ -391,6 +391,171 @@ copy_data(){
     fi
 }
 
+# 创建单个文件的软链接，链接文件级别
+sync_file_with_softlink() {
+    src_file=$1
+    dst_file=$2
+
+    if [ ! -f "${src_file}" ]; then
+        logandprint "[ERROR]: src file ["${src_file}"] not exists to create soft link."
+    fi
+    if [ -f "${dst_file}" ]; then
+        logandprint "[ERROR]: dst file ["${dst_file}"] already exists, can not create symbolic link."
+        exit 1
+    fi
+
+    # 获取相对路径
+    dst_dir="${dst_file%/*}"
+    if [ ! -d "${dst_dir}" ]; then
+        mkdir -p "${dst_dir}"
+        logandprint "[INFO]: Creating dir ("${dst_dir}") for dst link ("${dst_file}")."
+    fi
+    relative_file_path=$(realpath -s --relative-to="${dst_dir}" "${src_file}")
+    # 创建软连接
+    logandprint "[INFO]: Creating soft link from ("${src_file}") to ("${dst_file}")."
+    createsoftlink "${relative_file_path}" "${dst_file}"
+    logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${dst_file}" failed. \
+That may cause some issues for ops_math."
+}
+
+# 创建单个目录的软连接，链接目录级别
+sync_dir_with_softlink() {
+    src_dir=$1
+    dst_dir=$2
+
+    if [ ! -d "${src_dir}" ]; then
+        logandprint "[ERROR]: src dir ["${src_dir}"] not exists to create soft link."
+    fi
+    if [ -d "${dst_dir}" ]; then
+        logandprint "[ERROR]: dst dir ["${src_dir}"] already exists, can not create symbolic link."
+        exit 1
+    fi
+
+    # 获取相对路径
+    relative_dir_path=$(realpath -s --relative-to="${dst_dir%/*}" "${src_dir}")
+    # 创建软连接
+    logandprint "[INFO]: Creating soft link from ("${src_dir}") to ("${dst_dir}")."
+    createsoftlink "${relative_dir_path}" "${dst_dir}"
+    logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${dst_dir}" failed. \
+That may cause some issues for ops_math."
+}
+
+# 创建目录下子目录的软连接，链接子目录级别
+sync_dirs_with_softlink() {
+    src_dir=$1
+    dst_dir=$2
+
+    if [ ! -d "${src_dir}" ]; then
+        logandprint "[ERROR]: src dir ["${src_dir}"] not exists to create soft link."
+    fi
+    if [ -d "${dst_dir}" ]; then
+        logandprint "[ERROR]: dst dir ["${src_dir}"] already exists, can not create symbolic link."
+        exit 1
+    else
+        mkdir -p "${dst_dir}"
+        logandprint "[INFO]: dst dir ["${dst_dir}"] create success."
+    fi
+
+    # 搜索原目录下的子目录
+    logandprint "[INFO]: Sync dirs with soft link from ("${src_dir}") to ("${dst_dir}") finished."
+    find "${src_dir}" -mindepth 1 -maxdepth 1 -type d -print0 | while IFS= read -r -d '' dir_path; do
+        relative_diff_path="${dir_path#${src_dir}/}"
+        dst_dir_path="${dst_dir}/${relative_diff_path}"
+        src_dir_path="${src_dir}/${relative_diff_path}"
+        # 计算目录相对路径
+        relative_dir_path=$(realpath -s --relative-to="${dst_dir_path%/*}" "${src_dir_path}")
+        # 创建软连接
+        logandprint "[INFO]: Creating soft link from ("${dir_path}") to ("${dst_dir_path}")."
+        createsoftlink "${relative_dir_path}" "${dst_dir_path}"
+        logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${dst_dir_path}" failed. \
+That may cause some issues for ops_math."
+    done
+    logandprint "[INFO]: Sync dirs with soft link from ("${src_dir}") to ("${dst_dir}") finished."
+}
+
+# 创建某目录下所有文件的软链接，链接文件级别，要求目录中不能有子目录
+sync_files_with_softlink() {
+    src_dir=$1
+    dst_dir=$2
+
+    if [ ! -d "${src_dir}" ]; then
+        logandprint "[ERROR]: src dir ["${src_dir}"] not exists to create soft link."
+    fi
+    if [ ! -d "${dst_dir}" ]; then
+        mkdir -p "${dst_dir}"
+        if [ "$?" = 0 ]; then
+            logandprint "[INFO]: dst dir ["${dst_dir}"] created."
+        else
+            logandprint "[ERROR]: dst dir ["${src_dir}"] create failed."
+            exit 1
+        fi
+    fi
+
+    # 遍历src_dir下的文件，在dst_dir中创建软连接
+    logandprint "[INFO]: Sync files with soft link from ("${src_dir}") to ("${dst_dir}") start."
+    find "${src_dir}" -type f -print0 | while IFS= read -r -d '' file_path; do
+        # 文件名
+        file_name="${file_path##*/}"
+        dst_path="${dst_dir}/${file_name}"
+        # 获取相对路径
+        relative_file_path=$(realpath --relative-to="${dst_dir%/*}" "${file_path}")
+        # 创建软连接
+        chmod u+w "${dst_dir}"  2> /dev/null
+        logandprint "[INFO]: Creating soft link from ("${file_path}") to ("${dst_path}")."
+        createsoftlink "${relative_file_path}" "${dst_path}"
+        logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${dst_path}" failed. \
+That may cause some issues for ops_math."
+    done
+    logandprint "[INFO]: Sync files with soft link from ("${src_dir}") to ("${dst_dir}") finished."
+}
+
+# 递归创建目录下所有文件的软链接，链接文件级别，目录中可以有子目录，对于子目录会创建对应目录不是链接
+sync_dirs_recursive_with_softlink() {
+    src_dir=$1
+    dst_dir=$2
+
+    if [ ! -d "${src_dir}" ]; then
+        logandprint "[ERROR]: src dir ["${src_dir}"] not exists to create soft link."
+    fi
+    if [ ! -d "${dst_dir}" ]; then
+        mkdir -p "${dst_dir}"
+        if [ "$?" = 0 ]; then
+            logandprint "[INFO]: dst dir ["${dst_dir}"] created."
+            chmod -R "${_BUILTIN_PERM}" "${dst_dir}" 2> /dev/null
+        else
+            logandprint "[ERROR]: dst dir ["${src_dir}"] create failed."
+            exit 1
+        fi
+    fi
+
+    # 搜索原目录下的子目录，并在目标路径下创建对应子目录
+    find "${src_dir}" -mindepth 1 -type d -print0 | while IFS= read -r -d '' dir_path; do
+        relative_dir_path="${dir_path#${src_dir}/}"
+        dst_dir_path="${dst_dir}/${relative_dir_path}"
+        if [ ! -d "${dst_dir_path}" ]; then
+            mkdir -p "${dst_dir_path}"
+            if [ "$?" -eq 0 ]; then
+                logandprint "[INFO]: Creating sync dir ("${dst_dir_path}") success."
+                chmod -R "${_BUILTIN_PERM}" "${dst_dir_path}" 2> /dev/null
+            else
+                logandprint "[WARNING]: Creating sync dir ("${dst_dir_path}") failed."
+            fi
+        fi
+    done
+
+    # 搜索文件，创建软连接
+    find "${src_dir}" -type f -print0 | while IFS= read -r -d '' file_path; do
+        relative_diff_path="${file_path#${src_dir}/}"
+        dst_file_path="${dst_dir}/${relative_diff_path}"
+        # 计算相对路径
+        relative_file_path=$(realpath -s --relative-to="${dst_file_path%/*}" "${file_path}")
+        logandprint "[INFO]: Creating soft link from ("${file_path}") to ("${dst_file_path}")."
+        createsoftlink "${relative_file_path}" "${dst_file_path}"
+        logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${dst_file_path}" failed. \
+That may cause some issues for ops_math."
+    done
+}
+
 # init installation parameters
 _TARGET_INSTALL_PATH="$1"
 _TARGET_USERNAME="$2"
@@ -621,10 +786,10 @@ if [ "$platform_data" = "$(arch)" ]; then
 fi
 
 # create ops_math library symbolic link in latest
-opapi_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/lib64/libopapi_math.so
-opgraph_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/lib64/libopgraph_math.so
-ophost_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/lib64/libophost_math.so
-common_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/lib64/libcommon_math.so
+opapi_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/op_api/lib/linux/${platform_data}/libopapi_math.so
+opgraph_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/built-in/op_graph/lib/linux/${platform_data}/libopgraph_math.so
+ophost_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/op_tiling/lib/linux/${platform_data}/libophost_math.so
+common_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/${platform_data}-linux/lib64/libcommon_math.so
 opapi_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/lib64/libopapi_math.so
 opgraph_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/lib64/libopgraph_math.so
 ophost_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/lib64/libophost_math.so
@@ -635,34 +800,61 @@ for lib_name in "${ops_math_lib_files[@]}"
 do
     src_path="${lib_name}_lib_src_path"
     dst_path="${lib_name}_lib_dst_path"
-    lib_relative_path=$(realpath --relative-to="${!dst_path%/*}" "${!src_path}")
-
-    chmod u+w "${!dst_path}"  2> /dev/null
-    logandprint "[INFO]: Creating soft link from ("${!src_path}") to ("${!dst_path}")."
-    createsoftlink "${lib_relative_path}" "${!dst_path}"
-    logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${!dst_path}" failed. \
-    That may cause some issues for ops_math "${lib_name}"."
+    sync_file_with_softlink "${!src_path}" "${!dst_path}"
 done
 
+# create aclnnop include symbilic link in ops_math/include and latest/include
+
+
+config_src_dir=${version_install_dir}/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/config
+config_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/config
+sync_dirs_recursive_with_softlink ${config_src_dir} ${config_dst_dir}
+
+opp_opapi_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/op_api/lib/linux/${platform_data}/libopapi_math.so
+sync_file_with_softlink ${opapi_math_lib_src_path} ${opp_opapi_math_lib_dst_path}
+
+opp_ophost_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/op_tiling/lib/linux/${platform_data}/libophost_math.so
+sync_file_with_softlink ${ophost_math_lib_src_path} ${opp_ophost_math_lib_dst_path}
+
+opp_opgraph_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_graph/lib/linux/${platform_data}/libopgraph_math.so
+sync_file_with_softlink ${opgraph_math_lib_src_path} ${opp_opgraph_math_lib_dst_path}
+
+opgraph_math_h_src_path=${version_install_dir}/${opp_platform_dir}/built-in/op_graph/inc/ops_proto_math.h
+opp_opgraph_math_h_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_graph/inc/ops_proto_math.h
+sync_file_with_softlink ${opgraph_math_h_src_path} ${opp_opgraph_math_h_dst_path}
+
+
+aclnnop_src_dir=${version_install_dir}/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/op_api/include/aclnnop
+aclnnop_ops_math_dst_dir=${version_install_dir}/${opp_platform_dir}/include/aclnnop
+aclnnop_latest_dst_dir=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/include/aclnnop
+
+sync_dirs_recursive_with_softlink "${aclnnop_src_dir}" "${aclnnop_ops_math_dst_dir}"
+sync_dirs_recursive_with_softlink "${aclnnop_src_dir}" "${aclnnop_latest_dst_dir}"
 # create ops_math aclnn_kernels include symbolic link in latest
 aclnn_kernels_src_dir=${version_install_dir}/${opp_platform_dir}/${platform_data}-linux/include/aclnn_kernels
 aclnn_kernels_dst_dir=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/include/aclnn_kernels
-lib_relative_path=$(realpath --relative-to="${aclnn_kernels_dst_dir%/*}" "${aclnn_kernels_src_dir}")
+sync_dirs_recursive_with_softlink "${aclnn_kernels_src_dir}" "${aclnn_kernels_dst_dir}"
 
-logandprint "[INFO]: Creating soft link from ("$aclnn_kernels_src_dir") to ("${aclnn_kernels_dst_dir}")."
-createsoftlink "${lib_relative_path}" "${aclnn_kernels_dst_dir}"
-logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${aclnn_kernels_dst_dir}" failed. That may cause some issues for ops_math aclnn."
-chmod -R "${_BUILTIN_PERM}" "${aclnn_kernels_dst_dir}" 2> /dev/null
+# create latest/opp symbolic link
 
-# create opp symbolic link in latest
-opp_latest_src_dir=${version_install_dir}/opp
-opp_latest_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp
-opp_relative_path=$(realpath --relative-to="${opp_latest_dst_dir%/*}" "${opp_latest_src_dir}")
+opp_opapi_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/lib64/libopapi_math.so
+sync_file_with_softlink "${opapi_math_lib_dst_path}" "${opp_opapi_dst_path}"
+opp_aclnnop_src_dir=${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/op_api/include/aclnnop
+opp_aclnnop_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp/include/aclnnop
+opp_aclnnop_dst_dir2=${_TARGET_INSTALL_PATH}/latest/opp/include/aclnnop/ops_math
+sync_dirs_recursive_with_softlink "${opp_aclnnop_src_dir}" "${opp_aclnnop_dst_dir}"
+sync_dirs_recursive_with_softlink "${opp_aclnnop_src_dir}" "${opp_aclnnop_dst_dir2}"
 
-logandprint "[INFO]: Creating soft link from ("$opp_latest_src_dir") to ("${opp_latest_dst_dir}")."
-createsoftlink "${opp_relative_path}" "${opp_latest_dst_dir}"
-logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${opp_latest_dst_dir}" failed. That may cause some issues for ops_math."
-chmod -R "${_BUILTIN_PERM}" "${opp_latest_dst_dir}" 2> /dev/null
+opp_opimpl_ascendc_src_dir=${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/impl/ascendc
+opp_opimpl_ascendc_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp/ai_core/tbe/impl/ascendc
+opp_opimpl_ascendc_dst_dir2=${_TARGET_INSTALL_PATH}/latest/opp/ai_core/tbe/impl/ops_math/ascendc
+sync_dirs_with_softlink "${opp_opimpl_ascendc_src_dir}" "${opp_opimpl_ascendc_dst_dir}"
+sync_dirs_with_softlink "${opp_opimpl_ascendc_src_dir}" "${opp_opimpl_ascendc_dst_dir2}"
+opp_opimpl_dynamic_src_dir=${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/impl/dynamic
+opp_opimpl_dynamic_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp/ai_core/tbe/impl/dynamic
+opp_opimpl_dynamic_dst_dir2=${_TARGET_INSTALL_PATH}/latest/opp/ai_core/tbe/impl/ops_math/dynamic
+sync_dir_with_softlink "${opp_opimpl_dynamic_src_dir}" "${opp_opimpl_dynamic_dst_dir}"
+sync_dir_with_softlink "${opp_opimpl_dynamic_src_dir}" "${opp_opimpl_dynamic_dst_dir2}"
 
 #chmod to support copy
 if [ -d "${version_install_dir}/${opp_platform_dir}/vendors" ] && [ "$(id -u)" != "0" ]; then
