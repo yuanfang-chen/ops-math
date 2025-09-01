@@ -309,24 +309,3 @@ function(add_ops_compile_options OP_TYPE)
     message(FATAL_ERROR "add ops compile options failed!")
   endif()
 endfunction()
-
-# ######################################################################################################################
-# convert op_name(Snake) to op_type(Camel)
-# ######################################################################################################################
-function(snake_to_camel OP_NAME OP_TYPE)
-  set(camel_case_str "")
-
-  string(REPLACE "_" ";" words "${OP_NAME}")
-  foreach(word ${words})
-    # 移除下划线并把首字母转成大写
-    string(SUBSTRING "${word}" 0 1 first_letter)
-    string(TOUPPER "${first_letter}" first_letter)
-    string(SUBSTRING "${word}" 1 -1 rest_of_word)
-    # 拼接处理后的单词
-    set(camel_case_str "${camel_case_str}${first_letter}${rest_of_word}")
-  endforeach()
-  set(OP_TYPE
-      ${camel_case_str}
-      PARENT_SCOPE
-    )
-endfunction()
