@@ -121,13 +121,6 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
     # source ${install-path}/ascend-toolkit/set_env.sh
     ```
 
-## 源码下载
-开发者可通过如下命令下载本项目源码：
-  ```bash
-git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
-  ```
-\$\{tag\_version\}请替换为具体的标签名称，本项目与CANN版本配套关系请参见[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)。
-
 ## 编译执行
 > 说明：
 >
@@ -168,7 +161,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     ./${vendor_name}-ops-math-${cann_version}-linux.${arch}.run
     ```
 
-    安装完成后，custom包存储于`${ASCEND_CUSTOM_PATH}/opp/vendor`路径，\$\{ASCEND\_CUSTOM\_PATH\}需要提前在环境变量中配置，默认路径为：`/usr/local/Ascend/ascend-toolkit/latest`。
+    安装完成后，custom包存储于`${ASCEND_HOME_PATH}/latest/opp/vendor`路径，\$\{ASCEND\_HOME\_PATH\}需要提前在环境变量中配置，默认路径为：`/usr/local/Ascend`。
 
 ### ops-math包
 
@@ -192,8 +185,8 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     ```bash
     ./CANN-ops-math-${cann_version}-linux.${arch}.run --full --quite 
     ```
-    安装完成后，ops-math包存储于`${ASCEND_HOME_PATH}/opp`路径，\$\{ASCEND\_HOME\_PATH\}需要提前在环境变量中配置，默认路径为：`/usr/local/Ascend/ascend-toolkit/latest`，
-    如需自定义安装路径，可使用"--install-path"参数指定。
+
+    安装完成后默认路径为：`/usr/local/Ascend`，如需自定义安装路径，可使用"--install-path"参数指定。
 
 
 ## 本地验证 
