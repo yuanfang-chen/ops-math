@@ -87,6 +87,9 @@
 
 开发者按需选择，不同方式下算子的调用流程和关键代码实现请参见[算子调用样例](./context/算子调用样例.md)。
 
+## Build说明
+
+
 ## 参考文档
 
 开发者学习过程中，可以访问如下产品文档，了解更多与算子开发、调用相关的知识。
@@ -97,3 +100,7 @@
 - [《AOL算子加速库接口》](https://hiascend.com/document/redirect/CannCommunityOplist)
 - [《Ascend Graph开发指南》](https://hiascend.com/document/redirect/CannCommunityAscendGraph)
 - [《图融合和UB融合规则参考》](https://hiascend.com/document/redirect/CannCommunitygraphubfusionref)
+
+## FAQ
+
+1. **[build参数说明](build参数说明.md)**
