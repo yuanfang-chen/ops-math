@@ -19,7 +19,7 @@
 
 #include "experiment_ops.h"
 #include "nn_other.h"
-#include "../../graph_plugin/diag_v2_proto.h"
+#include "../../op_graph/diag_v2_proto.h"
 
 #define FAILED -1
 #define SUCCESS 0

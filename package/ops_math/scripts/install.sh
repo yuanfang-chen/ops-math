@@ -967,13 +967,6 @@ repairaicpu(){
             if [ -d "$1/${opp_platform_dir}/Ascend/" ]; then
                 chmod 755 $1/${opp_platform_dir}/Ascend/aicpu/Ascend-aicpu_*kernels.tar.gz  > /dev/null 2>&1
             fi
-            chmod 444 $1/${opp_platform_dir}/Ascend310RC/aicpu/*.info
-            chmod 444 $1/${opp_platform_dir}/Ascend310/aicpu/*.info
-            chmod 444 $1/${opp_platform_dir}/Ascend310P/aicpu/*.info
-            chmod 444 $1/${opp_platform_dir}/Ascend910/aicpu/*.info
-            if [ -d "$1/${opp_platform_dir}/Ascend/" ]; then
-                chmod 444 $1/${opp_platform_dir}/Ascend/aicpu/*.info
-            fi
         fi
         if [ $(id -u) -ne 0 ];then
             chmod $num_value_param $1/${opp_platform_dir}/Ascend310P > /dev/null 2>&1
@@ -1798,7 +1791,7 @@ user group (${_DEFAULT_USERGROUP}) for devel mode? [y/n]"
             exit 1
         fi
     fi
-    sh "${_INSTALL_SHELL_FILE}" "${_TARGET_INSTALL_PATH}" "${_DEFAULT_USERNAME}" "${_DEFAULT_USERGROUP}" "${in_feature}" "${in_install_type}" "${is_quiet}" "${_FIRST_NOT_EXIST_DIR}" "${is_the_last_dir_opp}" "${is_for_all}" "${is_setenv}" "${is_docker_install}" "${docker_root}" "${is_input_path}" "${in_feature_new}" "${chip_type_new}"
+    bash "${_INSTALL_SHELL_FILE}" "${_TARGET_INSTALL_PATH}" "${_DEFAULT_USERNAME}" "${_DEFAULT_USERGROUP}" "${in_feature}" "${in_install_type}" "${is_quiet}" "${_FIRST_NOT_EXIST_DIR}" "${is_the_last_dir_opp}" "${is_for_all}" "${is_setenv}" "${is_docker_install}" "${docker_root}" "${is_input_path}" "${in_feature_new}" "${chip_type_new}"
     if [ "$?" != 0 ]; then
         logoperationretstatus "install" "${in_install_type}" "1" "${in_cmd_list}"
     fi

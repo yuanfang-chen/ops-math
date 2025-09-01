@@ -19,7 +19,7 @@
 
 #include "experiment_ops.h"
 #include "nn_other.h"
-#include "../../graph_plugin/right_shift_proto.h"
+#include "../../op_graph/right_shift_proto.h"
 
 #define FAILED -1
 #define SUCCESS 0

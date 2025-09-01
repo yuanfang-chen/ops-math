@@ -19,7 +19,7 @@
 
 #include "experiment_ops.h"
 #include "nn_other.h"
-#include "../../graph_plugin/abs_proto.h"
+#include "../../op_graph/abs_proto.h"
 
 #define FAILED -1
 #define SUCCESS 0

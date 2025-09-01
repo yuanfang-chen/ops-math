@@ -19,7 +19,7 @@
 
 #include "experiment_ops.h"
 #include "nn_other.h"
-#include "../../graph_plugin/add_lora_proto.h"
+#include "../../op_graph/add_lora_proto.h"
 
 #define FAILED -1
 #define SUCCESS 0
