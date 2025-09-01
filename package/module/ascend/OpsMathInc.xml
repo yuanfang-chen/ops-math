@@ -26,4 +26,9 @@
         install_path="ops_math/built-in/op_impl/ai_core/tbe/" install_type="all">
         <file value="config" install_mod="555" entity="true"/>
     </file_info>
+    <file_info copy_type="delivery" src_path=""
+        dst_path="built-in/op_impl/ai_core/tbe/"
+        install_path="ops_math/built-in/op_impl/ai_core/tbe/" install_type="all">
+        <file value="kernel" install_mod="555" entity="true"/>
+    </file_info>
 </block>

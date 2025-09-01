@@ -1798,10 +1798,6 @@ user group (${_DEFAULT_USERGROUP}) for devel mode? [y/n]"
             exit 1
         fi
     fi
-    # call opp_install.sh
-    if [ -d "${target_dir}/opp" ] && [ ! -L "${target_dir}/opp" ] && [ -f "${target_dir}/opp/script/uninstall.sh" ]; then
-        bash "${target_dir}/opp/script/uninstall.sh"
-    fi
     sh "${_INSTALL_SHELL_FILE}" "${_TARGET_INSTALL_PATH}" "${_DEFAULT_USERNAME}" "${_DEFAULT_USERGROUP}" "${in_feature}" "${in_install_type}" "${is_quiet}" "${_FIRST_NOT_EXIST_DIR}" "${is_the_last_dir_opp}" "${is_for_all}" "${is_setenv}" "${is_docker_install}" "${docker_root}" "${is_input_path}" "${in_feature_new}" "${chip_type_new}"
     if [ "$?" != 0 ]; then
         logoperationretstatus "install" "${in_install_type}" "1" "${in_cmd_list}"

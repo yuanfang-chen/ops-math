@@ -410,6 +410,7 @@ sync_file_with_softlink() {
         mkdir -p "${dst_dir}"
         logandprint "[INFO]: Creating dir ("${dst_dir}") for dst link ("${dst_file}")."
     fi
+    chmod -R "${_CREATE_DIR_PERM}" "${dst_dir}"
     relative_file_path=$(realpath -s --relative-to="${dst_dir}" "${src_file}")
     # 创建软连接
     logandprint "[INFO]: Creating soft link from ("${src_file}") to ("${dst_file}")."
@@ -455,7 +456,7 @@ sync_dirs_with_softlink() {
         mkdir -p "${dst_dir}"
         logandprint "[INFO]: dst dir ["${dst_dir}"] create success."
     fi
-
+    chmod -R "${_CREATE_DIR_PERM}" "${dst_dir}"
     # 搜索原目录下的子目录
     logandprint "[INFO]: Sync dirs with soft link from ("${src_dir}") to ("${dst_dir}") finished."
     find "${src_dir}" -mindepth 1 -maxdepth 1 -type d -print0 | while IFS= read -r -d '' dir_path; do
@@ -490,7 +491,7 @@ sync_files_with_softlink() {
             exit 1
         fi
     fi
-
+    chmod -R "${_CREATE_DIR_PERM}" "${dst_dir}"
     # 遍历src_dir下的文件，在dst_dir中创建软连接
     logandprint "[INFO]: Sync files with soft link from ("${src_dir}") to ("${dst_dir}") start."
     find "${src_dir}" -type f -print0 | while IFS= read -r -d '' file_path; do
@@ -527,7 +528,7 @@ sync_dirs_recursive_with_softlink() {
             exit 1
         fi
     fi
-
+    chmod -R "${_CREATE_DIR_PERM}" "${dst_dir}"
     # 搜索原目录下的子目录，并在目标路径下创建对应子目录
     find "${src_dir}" -mindepth 1 -type d -print0 | while IFS= read -r -d '' dir_path; do
         relative_dir_path="${dir_path#${src_dir}/}"
@@ -719,53 +720,6 @@ sh "${_COMMON_PARSER_FILE}" --package="${opp_platform_dir}" --install --username
     --version=$pkg_version --version-dir=$pkg_version_dir $install_option ${in_install_for_all} ${in_feature_1} ${chip_type_1}  "${install_type}" "${_TARGET_INSTALL_PATH}" "${_FILELIST_FILE}"
 logwitherrorlevel "$?" "error" "[ERROR]: ERR_NO:${INSTALL_FAILED};ERR_DES:Install opp module files failed."
 
-# minios opp
-PKG_FILE="${version_install_dir}/opp/built-in/Ascend-opp_rt-minios.aarch64.tar.gz"
-INSTALL_MINIOS_DIR="${version_install_dir}/temp_minios/"
-if [ -f ${PKG_FILE} ]; then
-    mkdir -p ${INSTALL_MINIOS_DIR}
-
-    hex_value=$(dd if=${PKG_FILE}  bs=1 skip=1144  count=4  2>/dev/null | od -t x1 -An | sed 's/\(..\) \(..\) \(..\) \(..\)/\4 \3 \2 \1/g' | tr -d ' ')
-    dec_value=$(printf "%d" "0x$hex_value")
-    count_num=$((dec_value - 256))
-
-    NEW_PKG_FILE="${version_install_dir}/temp_minios/Ascend-opp_rt_without_head-minios.aarch64.tar.gz"
-    dd if=${PKG_FILE} of=${NEW_PKG_FILE} bs=5M  skip=8448  count=${count_num} iflag=skip_bytes,count_bytes >>/dev/null 2>&1
-    if [ $? -ne 0 ]; then
-        logandprint "[ERROR]: Failed to remove the header from the Ascend-opp_rt-minios.aarch64.tar.gz."
-        rm -rf ${INSTALL_MINIOS_DIR}
-        exit 1
-    fi
-
-    tar  --no-same-owner -zxf ${NEW_PKG_FILE} -C ${INSTALL_MINIOS_DIR} >>/dev/null 2>&1
-    if [ $? -ne 0 ]; then
-        logandprint "[ERROR]: extract package(${PKG_FILE}) fail, installation failed."
-        which tar
-        if [ $? -ne 0 ]; then
-            logandprint "[ERROR]: can't find tar tool, please install tar tool first."
-        else
-            logandprint "[ERROR]: maybe the package is damaged, please check it."
-        fi
-        rm -rf ${INSTALL_MINIOS_DIR}
-        exit 1
-    else
-        FOLDING_DIR="${version_install_dir}/temp_minios/opp/built-in/op_impl/host_cpu/"
-        rm -rf "${FOLDING_DIR}/libconstant_folding_ops.so"
-        if [ "$(find "${FOLDING_DIR}" -mindepth 1 -type d)" = "" ] && \
-                [ "$(ls -A "${FOLDING_DIR}")" = "" ] >/dev/null; then
-                rm -rf -d "${FOLDING_DIR}" 2> /dev/null
-        fi
-        cp -rfL ${version_install_dir}/temp_minios/opp ${version_install_dir}/
-        if [ $? -eq 0 ]; then
-            logandprint "[INFO]: Copy opp minios module successfully."
-        else
-            logandprint "[ERROR]: Copy opp minios module fail."
-            exit 1
-        fi
-        rm -rf ${INSTALL_MINIOS_DIR}
-    fi
-fi
-
 # create softlink
 if [ "$platform_data" = "$(arch)" ]; then
       logandprint "[INFO]: Creating ("${version_install_dir}""/ops") soft link from ("${version_install_dir}""/opp")."
@@ -823,7 +777,8 @@ opgraph_math_h_src_path=${version_install_dir}/${opp_platform_dir}/built-in/op_g
 opp_opgraph_math_h_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_graph/inc/ops_proto_math.h
 sync_file_with_softlink ${opgraph_math_h_src_path} ${opp_opgraph_math_h_dst_path}
 
-
+chmod -R "${_CREATE_DIR_PERM}" "${version_install_dir}/${opp_platform_dir}/include"
+chmod -R "${_CREATE_DIR_PERM}" "${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/include"
 aclnnop_src_dir=${version_install_dir}/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/op_api/include/aclnnop
 aclnnop_ops_math_dst_dir=${version_install_dir}/${opp_platform_dir}/include/aclnnop
 aclnnop_latest_dst_dir=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/include/aclnnop
@@ -855,6 +810,35 @@ opp_opimpl_dynamic_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp/ai_core/tbe/impl/d
 opp_opimpl_dynamic_dst_dir2=${_TARGET_INSTALL_PATH}/latest/opp/ai_core/tbe/impl/ops_math/dynamic
 sync_dir_with_softlink "${opp_opimpl_dynamic_src_dir}" "${opp_opimpl_dynamic_dst_dir}"
 sync_dir_with_softlink "${opp_opimpl_dynamic_src_dir}" "${opp_opimpl_dynamic_dst_dir2}"
+
+chmod -R "${_CREATE_DIR_PERM}" "${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe"
+kernel_dirs=$(ls ${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/kernel)
+for dir in ${kernel_dirs}; do
+  src_path=${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/kernel/${dir}
+  dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/kernel/${dir}/${opp_platform_dir}
+  dst_path2=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/kernel/${dir}
+  [ ! -d ${dst_path2} ] && mkdir -p ${dst_path2}
+  if [[ ${dir} =~ ascend* ]]; then
+    sync_dir_with_softlink "${src_path}" "${dst_path}"
+    kernels=$(ls ${src_path})
+    for kernel in ${kernels}; do
+      kernel_src_path=${src_path}/${kernel}
+      kernel_dst_path=${dst_path2}/${kernel}
+      sync_dir_with_softlink "${kernel_src_path}" "${kernel_dst_path}"
+    done
+  else
+    socs=$(ls ${src_path})
+    for soc in ${socs}; do
+      soc_src_path=${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/kernel/${dir}/${soc}
+      soc_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/kernel/${dir}/${soc}/${opp_platform_dir}
+      json_src_path=${soc_src_path}/
+      json_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/kernel/${dir}/${soc}/
+      [ ! -d ${json_dst_path} ] && mkdir -p ${json_dst_path}
+      sync_files_with_softlink "${json_src_path}" "${json_dst_path}"
+      sync_dir_with_softlink "${soc_src_path}" "${soc_dst_path}"
+    done
+  fi
+done
 
 #chmod to support copy
 if [ -d "${version_install_dir}/${opp_platform_dir}/vendors" ] && [ "$(id -u)" != "0" ]; then

@@ -284,29 +284,6 @@ if [ -f ${config_file} ]; then
     fi
 fi
 
-# remove minios
-opp_minios_list="op_impl/ai_core/tbe/op_tiling op_proto"
-for opp_minios in ${opp_minios_list}; do
-    if [ -d "${_ABS_INSTALL_PATH}/${opp_platform_dir}/built-in/${opp_minios}/lib/minios" ]; then
-        rm -fr "${_ABS_INSTALL_PATH}/${opp_platform_dir}/built-in/${opp_minios}/lib/minios"
-        if [ "$?" = "0" ]; then
-            logandprint "[INFO]: Delete ${_ABS_INSTALL_PATH}/${opp_platform_dir}/built-in/${opp_minios}/lib/minios old custom data path."
-        else
-            logandprint "[ERROR]: Delete ${_ABS_INSTALL_PATH}/${opp_platform_dir}/built-in/${opp_minios}/lib/minios old custom data path failed."
-            exit 1
-        fi
-    fi
-done
-
-removesoftlink() {
-    ls  $1/${opp_platform_dir}/built-in/op_impl/aicpu/aicpu_kernel/lib/libcpu_kernels_context.a > /dev/null 2>&1
-    if [ $? -eq 0 ];then
-        rm -rf $1/${opp_platform_dir}/built-in/op_impl/aicpu/aicpu_kernel/lib/libcpu_kernels_context.a
-    fi
-}
-
-removesoftlink "${_ABS_INSTALL_PATH}"
-
 sh "${_COMMON_PARSER_FILE}" --package="${opp_platform_dir}" --uninstall --recreate-softlink --username="${target_username}" --usergroup="${target_usergroup}" --version=$pkg_version \
     --version-dir=$pkg_version_dir ${uninstall_option} "${installed_type}" "${FINAL_INSTALL_PATH}" "${_FILELIST_FILE}" "${_CHIP_TYPE}" --recreate-softlink
 logwitherrorlevel "$?" "error" "[ERROR]: ERR_NO:${OPERATE_FAILED};ERR_DES:Uninstall opp module failed."
@@ -441,17 +418,6 @@ fi
 subdirs_platform=$(ls "${_ABS_INSTALL_PATH}/${opp_platform_dir}" 2> /dev/null)
 if [ "${subdirs_platform}" = "" ]; then
   rm -fr ${_ABS_INSTALL_PATH}/${opp_platform_dir}
-# delete soft link of ops
-  ops_soft_link="${_ABS_INSTALL_PATH}""/ops"
-  opp_soft_link="${_ABS_INSTALL_PATH}""/opp"
-  logandprint "[INFO]: Delete the ops soft link (${opp_soft_link})."
-  rm -rf -d "${opp_soft_link}"
-  logwitherrorlevel "$?" "warn" "[WARNING]Delete opp soft link failed, that may cause \
-some error to old version opp module."
-  logandprint "[INFO]: Delete the ops soft link (${ops_soft_link})."
-  rm -rf -d "${ops_soft_link}"
-  logwitherrorlevel "$?" "warn" "[WARNING]Delete ops soft link failed, that may cause \
-some error to old version opp module."
 fi
 
 # remove ops_math symbolic link
@@ -481,15 +447,6 @@ if [ -L "${aclnn_kernels_dst_dir}" ]; then
     rm -rf "${aclnn_kernels_dst_dir}"
     logwitherrorlevel "$?" "warn" "[WARNING]Delete "${aclnn_kernels_dst_dir}" soft link failed, that may cause \
     some error to ops_math."
-fi
-
-# todo: only delete ops_math files
-opp_latest_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp
-if [ -L "${opp_latest_dst_dir}" ]; then
-    logandprint "[INFO]: Delete the opp soft link ("${opp_latest_dst_dir}")."
-    rm -rf "${opp_latest_dst_dir}"
-    logwitherrorlevel "$?" "warn" "[WARNING]Delete "${opp_latest_dst_dir}" soft link failed, that may cause \
-    some error to opp."
 fi
 
 # delete the upper folder when it is empty

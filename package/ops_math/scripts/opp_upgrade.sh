@@ -648,54 +648,6 @@ sh "${_COMMON_PARSER_FILE}" --package="${opp_platform_dir}" --install --username
 logwitherrorlevel "$?" "error" "[ERROR]: ERR_NO:${INSTALL_FAILED};ERR_DES:Install opp module files failed."
 logandprint "[INFO]: upgradePercentage:50%"
 
-# minios opp
-PKG_FILE="${install_version_dir}/opp/built-in/Ascend-opp_rt-minios.aarch64.tar.gz"
-INSTALL_MINIOS_DIR="${install_version_dir}/temp_minios/"
-if [ -f ${PKG_FILE} ]; then
-    mkdir -p ${INSTALL_MINIOS_DIR}
-
-    hex_value=$(dd if=${PKG_FILE}  bs=1 skip=1144  count=4  2>/dev/null | od -t x1 -An | sed 's/\(..\) \(..\) \(..\) \(..\)/\4 \3 \2 \1/g' | tr -d ' ')
-    dec_value=$(printf "%d" "0x$hex_value")
-    count_num=$((dec_value - 256))
-
-    NEW_PKG_FILE="${install_version_dir}/temp_minios/Ascend-opp_rt_without_head-minios.aarch64.tar.gz"
-    dd if=${PKG_FILE} of=${NEW_PKG_FILE} bs=5M  skip=8448  count=${count_num} iflag=skip_bytes,count_bytes >>/dev/null 2>&1
-    if [ $? -ne 0 ]; then
-        logandprint "[ERROR]: Failed to remove the header from the Ascend-opp_rt-minios.aarch64.tar.gz."
-        rm -rf ${INSTALL_MINIOS_DIR}
-        exit 1
-    fi
-
-    tar  --no-same-owner -zxf ${NEW_PKG_FILE} -C ${INSTALL_MINIOS_DIR} >>/dev/null 2>&1
-    if [ $? -ne 0 ]; then
-        logandprint "[ERROR]: extract package(${PKG_FILE}) fail, installation failed."
-        which tar
-        if [ $? -ne 0 ]; then
-            logandprint "[ERROR]: can't find tar tool, please install tar tool first."
-        else
-            logandprint "[ERROR]: maybe the package is damaged, please check it."
-        fi
-        rm -rf ${INSTALL_MINIOS_DIR}
-        exit 1
-    else
-        FOLDING_DIR="${install_version_dir}/temp_minios/opp/built-in/op_impl/host_cpu/"
-        rm -rf "${FOLDING_DIR}/libconstant_folding_ops.so"
-        if [ "$(find "${FOLDING_DIR}" -mindepth 1 -type d)" = "" ] && \
-                [ "$(ls -A "${FOLDING_DIR}")" = "" ] >/dev/null; then
-                rm -rf -d "${FOLDING_DIR}" 2> /dev/null
-        fi
-        cp -rfL ${install_version_dir}/temp_minios/opp ${install_version_dir}/
-        if [ $? -eq 0 ]; then
-            logandprint "[INFO]: Copy opp minios module successfully."
-        else
-            logandprint "[ERROR]: Copy opp minios module fail."
-            exit 1
-        fi
-        rm -rf ${INSTALL_MINIOS_DIR}
-    fi
-fi
-
-
 # change installed folder's permission except aicpu
 if [ -f "${install_version_dir}/${opp_platform_dir}" ]; then
     subdirs_info=$(ls "${install_version_dir}/${opp_platform_dir}" 2> /dev/null)
