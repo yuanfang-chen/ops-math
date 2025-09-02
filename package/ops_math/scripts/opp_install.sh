@@ -801,13 +801,13 @@ sync_dirs_recursive_with_softlink "${opp_aclnnop_src_dir}" "${opp_aclnnop_dst_di
 sync_dirs_recursive_with_softlink "${opp_aclnnop_src_dir}" "${opp_aclnnop_dst_dir2}"
 
 opp_opimpl_ascendc_src_dir=${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/impl/ascendc
-opp_opimpl_ascendc_dst_dir=${_TARGET_INSTALL_PATH}/latest/built-in/op_impl/opp/ai_core/tbe/impl/ascendc
-opp_opimpl_ascendc_dst_dir2=${_TARGET_INSTALL_PATH}/latest/built-in/op_impl/opp/ai_core/tbe/impl/ops_math/ascendc
+opp_opimpl_ascendc_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/impl/ascendc
+opp_opimpl_ascendc_dst_dir2=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_math/ascendc
 sync_dirs_with_softlink "${opp_opimpl_ascendc_src_dir}" "${opp_opimpl_ascendc_dst_dir}"
 sync_dirs_with_softlink "${opp_opimpl_ascendc_src_dir}" "${opp_opimpl_ascendc_dst_dir2}"
 opp_opimpl_dynamic_src_dir=${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/impl/dynamic
-opp_opimpl_dynamic_dst_dir=${_TARGET_INSTALL_PATH}/latest/built-in/op_impl/opp/ai_core/tbe/impl/dynamic
-opp_opimpl_dynamic_dst_dir2=${_TARGET_INSTALL_PATH}/latest/built-in/op_impl/opp/ai_core/tbe/impl/ops_math/dynamic
+opp_opimpl_dynamic_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/impl/dynamic
+opp_opimpl_dynamic_dst_dir2=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_math/dynamic
 sync_dirs_recursive_with_softlink "${opp_opimpl_dynamic_src_dir}" "${opp_opimpl_dynamic_dst_dir}"
 sync_dirs_recursive_with_softlink "${opp_opimpl_dynamic_src_dir}" "${opp_opimpl_dynamic_dst_dir2}"
 
