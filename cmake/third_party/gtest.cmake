@@ -90,6 +90,9 @@ set(GTEST_INCLUDE ${GTEST_INSTALL_PATH}/include)
 add_library(gtest STATIC IMPORTED)
 add_dependencies(gtest third_party_gtest)
 
+add_library(gmock STATIC IMPORTED)
+add_dependencies(gmock third_party_gtest)
+
 add_library(gtest_main STATIC IMPORTED)
 add_dependencies(gtest_main third_party_gtest)
 
@@ -99,6 +102,10 @@ endif ()
 
 set_target_properties(gtest PROPERTIES
         IMPORTED_LOCATION ${GTEST_INSTALL_PATH}/lib/libgtest.a
+        INTERFACE_INCLUDE_DIRECTORIES ${GTEST_INSTALL_PATH}/include)
+
+set_target_properties(gmock PROPERTIES
+        IMPORTED_LOCATION ${GTEST_INSTALL_PATH}/lib/libgmock.a
         INTERFACE_INCLUDE_DIRECTORIES ${GTEST_INSTALL_PATH}/include)
 
 set_target_properties(gtest_main PROPERTIES

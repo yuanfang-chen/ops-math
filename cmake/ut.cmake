@@ -9,9 +9,6 @@
 # ----------------------------------------------------------------------------
 
 function(add_optiling_ut_modules OP_TILING_MODULE_NAME)
-    ## third party
-    include(cmake/third_party/json.cmake)
-
     ## set variables
     set(UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/tests/ut/common)
 
@@ -71,22 +68,44 @@ function(add_infershape_ut_modules OP_INFERSHAPE_MODULE_NAME)
     )
 endfunction()
 
+function(add_opapi_ut_modules OP_API_MODULE_NAME)
+
+    ## third party
+#    include(cmake/third_party/json.cmake)
+
+    ## set variables
+
+
+    ## add opapi ut common inc interface
+
+
+    ## add opapi ut common obj
+
+
+endfunction()
+
 function(add_modules_ut_sources)
     set(options OPTION_RESERVED)
     set(oneValueArgs HOSTNAME MODE DIR)
     set(multiValueArgs MULIT_RESERVED)
     cmake_parse_arguments(MODULE "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
-    if (${MODULE_HOSTNAME} STREQUAL ${OP_TILING_MODULE_NAME})
+    if ("${MODULE_HOSTNAME}" STREQUAL "${OP_TILING_MODULE_NAME}")
         if (TARGET ${MODULE_HOSTNAME}_cases_obj)
             file(GLOB OPHOST_TILING_SRCS ${MODULE_DIR}/test_*_tiling.cpp)
             target_sources(${MODULE_HOSTNAME}_cases_obj ${MODULE_MODE} ${OPHOST_TILING_SRCS})
         endif ()
     endif()
-    if (${MODULE_HOSTNAME} STREQUAL ${OP_INFERSHAPE_MODULE_NAME})
+    if ("${MODULE_HOSTNAME}" STREQUAL "${OP_INFERSHAPE_MODULE_NAME}")
         if (TARGET ${MODULE_HOSTNAME}_cases_obj)
             file(GLOB OPHOST_INFERSHAPE_SRCS ${MODULE_DIR}/test_*_infershape.cpp)
             target_sources(${MODULE_HOSTNAME}_cases_obj ${MODULE_MODE} ${OPHOST_INFERSHAPE_SRCS})
+        endif ()
+    endif()
+    if ("${MODULE_HOSTNAME}" STREQUAL "${OP_API_MODULE_NAME}")
+        if (TARGET ${MODULE_HOSTNAME}_cases_obj)
+            file(GLOB OPAPI_SRCS ${MODULE_DIR}/test_aclnn_*.cpp)
+            target_sources(${MODULE_HOSTNAME}_cases_obj ${MODULE_MODE} ${OPAPI_SRCS})
         endif ()
     endif()
 endfunction()
