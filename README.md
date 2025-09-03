@@ -154,7 +154,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     # 方式2：编译指定算子，如op1、op2
     # bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
     ```
-    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy（仅保留xxx部分），实际配置的soc\_version值为ascendxxx（注意全改为小写）。
+    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
     - --vendor_name：\$\{vendor\_name\}表示构建自定义算子包包名。
     - --ops（可选）：**仅编译指定算子场景设置(若不设置则默认编译全部算子)**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
     

@@ -742,7 +742,7 @@ fi
 # create ops_math library symbolic link in latest
 opapi_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/op_api/lib/linux/${platform_data}/libopapi_math.so
 opgraph_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/built-in/op_graph/lib/linux/${platform_data}/libopgraph_math.so
-ophost_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/op_tiling/lib/linux/${platform_data}/libophost_math.so
+ophost_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${platform_data}/libophost_math.so
 common_math_lib_src_path=${version_install_dir}/${opp_platform_dir}/${platform_data}-linux/lib64/libcommon_math.so
 opapi_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/lib64/libopapi_math.so
 opgraph_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/${platform_data}-linux/lib64/libopgraph_math.so
@@ -767,7 +767,7 @@ sync_dirs_recursive_with_softlink ${config_src_dir} ${config_dst_dir}
 opp_opapi_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/op_api/lib/linux/${platform_data}/libopapi_math.so
 sync_file_with_softlink ${opapi_math_lib_src_path} ${opp_opapi_math_lib_dst_path}
 
-opp_ophost_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/op_tiling/lib/linux/${platform_data}/libophost_math.so
+opp_ophost_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${platform_data}/libophost_math.so
 sync_file_with_softlink ${ophost_math_lib_src_path} ${opp_ophost_math_lib_dst_path}
 
 opp_opgraph_math_lib_dst_path=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_graph/lib/linux/${platform_data}/libopgraph_math.so

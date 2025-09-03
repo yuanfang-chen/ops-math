@@ -40,7 +40,7 @@ include_directories(
 target_link_libraries(test_aclnn_lin_space PRIVATE
                       ${ASCEND_PATH}/lib64/lib.so
                       ${ASCEND_PATH}/lib64/libnnopbase.so
-                      ${ASCEND_PATH}/lib64/libopapi_math.so)
+                      ${ASCEND_PATH}/lib64/libopapi.so)
 
 # 可执行文件在CMakeLists文件所在目录的bin目录下
 install(TARGETS test_aclnn_lin_space DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})

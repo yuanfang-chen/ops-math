@@ -20,7 +20,7 @@
     </file_info>
     <file_info value="ophost_math_lib" copy_type="delivery" src_path="build/"
         dst_path="built-in/op_impl/ai_core/tbe/op_tiling/lib/linux/$(ARCH)/"
-        install_path="ops_math/built-in/op_impl/ai_core/tbe/op_tiling/lib/linux/$(ARCH)/" install_mod="555">
+        install_path="ops_math/built-in/op_impl/ai_core/tbe/op_host/lib/linux/$(ARCH)/" install_mod="555">
         <file value="libophost_math.so"
             file_type="shared"
             install_softlink="$(TARGET_ENV)/lib64/libophost_math.so"/>

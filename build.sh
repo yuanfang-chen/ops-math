@@ -11,6 +11,7 @@
 set -e
 RELEASE_TARGETS=("ophost" "opapi" "opgraph")
 UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test")
+SUPPORT_COMPUTE_UNIT_SHORT=("ascend910b" "ascend910_93" "ascend910_95" "ascend310p" "ascend910")
 
 in_array() {
   local needle="$1"
@@ -316,8 +317,19 @@ assemble_cmake_args() {
     CMAKE_ARGS="$CMAKE_ARGS -DUT_TEST_ALL=TRUE"
   fi
   if [[ -n $COMPUTE_UNIT ]]; then
-    COMPUTE_UNIT="${COMPUTE_UNIT//,/;}"
-    CMAKE_ARGS="$CMAKE_ARGS -DASCEND_COMPUTE_UNIT=$COMPUTE_UNIT"
+    IFS=',' read -ra COMPUTE_UNIT <<< "$COMPUTE_UNIT"
+    COMPUTE_UNIT_SHORT=""
+    for unit in "${COMPUTE_UNIT[@]}"; do
+      for support_unit in "${SUPPORT_COMPUTE_UNIT_SHORT[@]}"; do
+        lowercase_word=$(echo "$unit" | tr '[:upper:]' '[:lower:]')
+        if [[ "$lowercase_word" == *"$support_unit"* ]]; then
+          COMPUTE_UNIT_SHORT="$COMPUTE_UNIT_SHORT$support_unit;"
+          break
+        fi
+      done
+    done
+    echo "COMPUTE_UNIT: ${COMPUTE_UNIT_SHORT}"
+    CMAKE_ARGS="$CMAKE_ARGS -DASCEND_COMPUTE_UNIT=$COMPUTE_UNIT_SHORT"
   fi
 }
 
