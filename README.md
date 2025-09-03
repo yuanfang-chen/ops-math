@@ -2,9 +2,9 @@
 
 ## Latest News🔥
 
-| 最新动态                                                     | 更新时间   |
-| ------------------------------------------------------------ | ---------- |
-| ops-math项目首次上线，目前适用`Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组/Atlas A3 训练系列产品/Atlas A3 推理系列产品`，产品形态介绍请参见[LINK](https://www.hiascend.com/document/redirect/CannCommunityProductForm)。 | 2025-09-30 |
+| 最新动态            | 更新时间   |
+|-----------------| ---------- |
+| ops-math项目首次上线。 | 2025-09-30 |
 
 ## 概述
 
@@ -13,7 +13,7 @@ ops-math在CANN架构中位置如下图所示：
 
 ![原理图](docs/figures/architecture.png)
 
-算子库提供丰富且深度优化、硬件亲和的高性能算子，为AI网络在昇腾硬件上加速计算奠定基础。算子分为高阶算子、基础算子和算子框架层，自上而下，上层算子运行依赖下层算子。具体来说，高阶算子依赖基础算子，而所有算子都依赖底层框架。
+算子库提供丰富且深度优化、硬件亲和的高性能算子，为AI网络在NPU上加速计算奠定基础。算子分为高阶算子、基础算子和算子框架层，自上而下，上层算子运行依赖下层算子。具体来说，高阶算子依赖基础算子，而所有算子都依赖底层框架。
 
 算子库按功能划分为：
 
@@ -21,7 +21,7 @@ ops-math在CANN架构中位置如下图所示：
 - [ops-cv](https://gitcode.com/cann/ops-cv-dev)：指计算机视觉（Computer Vision）类算子仓，提供诸如GridSample等算子。
 - [ops-transformer](https://gitcode.com/cann/ops-transformer-dev)：指transformer类大模型算子仓，提供诸如FlashAttention、MoE（Mixture of Experts）等算子。
 - **ops-math（本项目）**：指数学类基础算子仓，提供诸如Add、Abs等算子。
-- ops-base：指算子基础框架仓，提供基础的调度能力（如Tensor创建/释放、workspace复用等）和公共依赖项（如公共头文件、公共结构体、公共调度框架等）。
+- [ops-base](https://gitcode.com/cann/ops-base-dev)：指算子基础框架仓，提供基础的调度能力（如Tensor创建/释放、workspace复用等）和公共依赖项（如公共头文件、公共结构体、公共调度框架等）。
 
 希望开发者通过学习本项目能掌握aclnn接口、图模式以及主流AI框架（如PyTorch等）调用算子的方法，深入了解算子的开发过程，能在实际业务中开发高性能算子。
 
@@ -43,7 +43,6 @@ ops-math项目关键目录如下：
 │   ├── include                    # 项目公共头文件
 │   └── src                        # 项目公共接口实现源代码
 ├── docs                           # 项目内算子使用说明和文档介绍
-├── ai_cpu                # 待ai_cpu代码上库后再补充
 ├── example                        # 使用示例:算子分类目录
 │   ├── add_example                # 示例：算子名
 │   │   ├── CMakeLists.txt         # 算子编译配置文件，保留原文件即可   
@@ -68,7 +67,9 @@ ops-math项目关键目录如下：
 │   │   └── README.md              # 算子说明文档
 │   ├── ...
 │   └── CMakeLists.txt             # 算子编译配置文件
+├── tests                          # 测试用例目录
 ├── README.md
+├── requirements.txt               # 本项目需要的第三方依赖包
 └── scripts                        # 脚本目录，包含自定义算子、kernel构建相关配置文件
 ```
 
@@ -121,6 +122,13 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
     # source ${install-path}/ascend-toolkit/set_env.sh
     ```
 
+## 源码下载
+开发者可通过如下命令下载本项目源码：
+  ```bash
+git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
+  ```
+\$\{tag\_version\}请替换为具体的标签名称，本项目与CANN版本配套关系请参见[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)。
+
 ## 编译执行
 > 说明：
 >
@@ -129,10 +137,10 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
 
 基于CANN软件包`Ascend-cann-${package}_${cann_version}_linux-${arch}.run`进行算子源码定制化修改时，支持使用[自定义算子包](#自定义算子包)和[ops-math包](#ops-math包)方式进行编译和安装。
 
-使用场景说明：
+编译方式说明：
 
-- 如需修改CANN软件包中部分算子，推荐使用**自定义算子包**方式。
-- 如需升级ops-math仓中全量算子，推荐使用**ops-math包**方式。
+- 自定义算子包：选择ops-math项目中部分算子编译生成的包称为自定义算子包，不改变原始CANN软件包，**挂载优先级更高的自定义算子包**。
+- ops-math包：选择ops-math完整项目编译生成的包称为ops-math包，可**完整替换**CANN软件包中对应的部分。
 
 ### 自定义算子包
 
@@ -146,9 +154,9 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
     # 方式2：编译指定算子，如op1、op2
     # bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
     ```
-    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询获得。
+    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy（仅保留xxx部分），实际配置的soc\_version值为ascendxxx（注意全改为小写）。
     - --vendor_name：\$\{vendor\_name\}表示构建自定义算子包包名。
-    - --ops（可选）：**仅编译指定算子场景设置**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
+    - --ops（可选）：**仅编译指定算子场景设置(若不设置则默认编译全部算子)**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
     
     若提示如下信息，则说明编译成功。
     ```bash
@@ -161,7 +169,7 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
     ./${vendor_name}-ops-math-${cann_version}-linux.${arch}.run
     ```
 
-    安装完成后，custom包存储于`${ASCEND_HOME_PATH}/latest/opp/vendor`路径，\$\{ASCEND\_HOME\_PATH\}需要提前在环境变量中配置，默认路径为：`/usr/local/Ascend`。
+    安装完成后，custom包存储于`${ASCEND_HOME_PATH}/latest/opp/vendor`路径，\$\{ASCEND\_HOME\_PATH\}已在[环境准备](#环境准备)章节通过环境变量配置操作完成。
 
 ### ops-math包
 
@@ -194,15 +202,7 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
 
 注意，执行UT用例依赖googletest单元测试框架，具体介绍请参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
 
-### 编译执行所有算子UT用例
-进入本仓代码根目录，依次执行如下命令：
-
- ```bash
-build.sh --ops_cpp_proto_utest  # 编译所有算子的单元测试用例
-xxx # 执行所有算子的单元测试用例
- ```
-
-### 编译执行单算子UT用例
+这里以单算子UT用例的编译执行为例，快速验证单个算子功能是否正常。
 
  ```bash
 xxx  # 编译单算子的单元测试用例
@@ -227,7 +227,7 @@ xxx # 执行单算子的单元测试用例
 
 ## 贡献指南 
 
-ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献之前。请参见[cann-community](https://gitcode.com/cann/community)了解行为准则，进行CLA协议签署，以及参与源码仓贡献的详细流程。
+ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献之前。请参见[cann-community](https://gitcode.com/cann/community)了解行为准则，进行CLA协议签署，了解源码仓的贡献流程。
 
 开发者准备本地代码与提交PR时需要重点关注如下几点：
 
@@ -241,46 +241,46 @@ ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献
 
   如果您在本仓库中发现了某些算子Bug，并想对其进行修复，欢迎您在仓库中新建Issue进行反馈和跟踪处理。
 
-  您可以按照下方[提交Issue/处理Issue任务](https://gitcode.com/cann/community#提交Issue处理Issue任务)指引新建 `Bug-Report|缺陷反馈` 类Issue对Bug进行描述，
+  您可以按照[提交Issue/处理Issue任务](https://gitcode.com/cann/community#提交Issue处理Issue任务)指引新建 `Bug-Report|缺陷反馈` 类Issue对Bug进行描述，
   然后在评论框中输入“/assign”或“/assign @yourself”将该Issue分配给您进行处理。
 
 - 算子优化
 
   如果您对本仓库中某些算子实现有泛化性增强/性能优化思路，并想着手实现这些优化点，欢迎您对算子进行优化贡献。
 
-  您可以按照下方[提交Issue/处理Issue任务](https://gitcode.com/cann/community#提交Issue处理Issue任务)指引新建 `Requirement|需求建议` 类Issue对优化点进行说明，并提供您的设计方案，
+  您可以按照[提交Issue/处理Issue任务](https://gitcode.com/cann/community#提交Issue处理Issue任务)指引新建 `Requirement|需求建议` 类Issue对优化点进行说明，并提供您的设计方案，
   然后在评论框中输入“/assign”或“/assign @yourself”将该Issue分配给您进行跟踪优化。
 
 - 贡献新算子
 
-  如果您有全新的算子想基于NPU芯片进行设计实现，欢迎您在Issue中提出新的想法和设计，并与昇腾团队成员进行交流讨论。
+  如果您有全新的算子想基于NPU芯片进行设计实现，欢迎您在Issue中提出新的想法和设计。
 
-  您可以按照下方[提交Issue/处理Issue任务](https://gitcode.com/cann/community#提交Issue处理Issue任务)指引新建 `Requirement|需求建议` 类Issue提供您的新算子说明和设计方案，
-  昇腾团队成员会与您进行沟通确认，并为您的算子提供一个合适的`contrib`目录分类，您可以将您的新算子贡献到对应分类目录下。
+  您可以按照[提交Issue/处理Issue任务](https://gitcode.com/cann/community#提交Issue处理Issue任务)指引新建 `Requirement|需求建议` 类Issue提供您的新算子说明和设计方案，
+  项目成员会与您进行沟通确认，并为您的算子提供一个合适的`contrib`目录分类，您可以将您的新算子贡献到对应分类目录下。
 
   同时，您需要在提交的Issue中评论“/assign”或“/assign @yourself”，认领该Issue并在后续完成新算子上库。
 
-  新增算子时提交的算子文件通常比较多，您可以参数如下列表检查最小交付件集合，其中`${op_name}`表示您新增的算子名称：
+  新增算子时提交的算子文件通常比较多，您可以参考如下列表检查最小交付件集合，其中`${op_name}`表示您新增的算子名称：
   ```
   ${op_name}                                              # 使用示例:算子分类目录
   ├── add_example
   │   ├── CMakeLists.txt                                  # 算子CMake构建配置文件
   │   ├── examples                                        # 算子使用示例
   │   │   ├── eager_mode                                  # eager_mode用例，即aclnn调用模式
-  │   │   │   ├── CMakeLists.txt                          #
-  │   │   │   ├── README.md                               #
-  │   │   │   ├── run.sh                                  #
-  │   │   │   └── test_aclnn_${op_name}.cpp               #
+  │   │   │   ├── CMakeLists.txt
+  │   │   │   ├── README.md
+  │   │   │   ├── run.sh
+  │   │   │   └── test_aclnn_${op_name}.cpp
   │   │   └── graph_mode                                  # graph_mode用例，即图调用模式
-  │   │       ├── CMakeLists.txt                          #
-  │   │       ├── README.md                               #
-  │   │       ├── run.sh                                  #
-  │   │       └── test_geir_${op_name}.cpp                #
+  │   │       ├── CMakeLists.txt
+  │   │       ├── README.md
+  │   │       ├── run.sh
+  │   │       └── test_geir_${op_name}.cpp
   │   ├── graph_plugin                                    # 算子构图相关目录
-  │   │   ├── ${op_name}_proto.h                          #
-  │   │   ├── CMakeLists.txt                              #
-  │   │   └── fusion_pass                                 #
-  │   │       └── CMakeLists.txt                          #
+  │   │   ├── ${op_name}_proto.h
+  │   │   ├── CMakeLists.txt
+  │   │   └── fusion_pass
+  │   │       └── CMakeLists.txt
   │   ├── op_host                                         # 算子信息库、Tiling、InferShape相关实现目录
   │   │   ├── ${op_name}_def.cpp                          # 算子信息库定义文件
   │   │   ├── ${op_name}_infershape.cpp                   # 算子InferShape相关实现文件
@@ -303,7 +303,7 @@ ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献
 
   如果您在仓库中发现某些算子文档描述错误，欢迎您在仓库中新建Issue进行反馈和修复。
 
-  您可以按照下方[提交Issue/处理Issue任务](https://gitcode.com/cann/community#提交Issue处理Issue任务)指引新建 `Documentation|文档反馈` 类Issue指出对应文档中的问题，
+  您可以按照[提交Issue/处理Issue任务](https://gitcode.com/cann/community#提交Issue处理Issue任务)指引新建 `Documentation|文档反馈` 类Issue指出对应文档中的问题，
   然后在评论框中输入“/assign”或“/assign @yourself”将该Issue分配给您纠正对应文档描述。
 
 - 帮助解决他人Issue

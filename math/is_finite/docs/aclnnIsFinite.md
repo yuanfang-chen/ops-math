@@ -24,40 +24,57 @@
 
 每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnIsFiniteGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnIsFinite”接口执行计算。
 
-- `aclnnStatus aclnnIsFiniteGetWorkspaceSize(const aclTensor *self, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-- `aclnnStatus aclnnIsFinite(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```Cpp
+aclnnStatus aclnnIsFiniteGetWorkspaceSize(const aclTensor *self, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)
+aclnnStatus aclnnIsFinite(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)
+```
 
 ## aclnnIsFiniteGetWorkspaceSize
 
 - **参数说明：**
-
-  - self（aclTensor*，计算输入）：公式中的`input`，Device侧的aclTensor。支持[非连续的Tensor](../../../docs/context/非连续的Tensor.md)，[数据格式](../../../docs/context/数据格式.md)支持ND，shape的维度不高于8维。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16、DOUBLE、INT64、INT32、INT16、INT8、UINT8、BOOL。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16、DOUBLE、INT64、INT32、INT16、INT8、UINT8、BOOL。
-  - out（aclTensor*，计算输出）：公式中的`out`，Device侧的aclTensor。数据类型支持BOOL，支持[非连续的Tensor](../../../docs/context/非连续的Tensor.md)，[数据格式](../../../docs/context/数据格式.md)为ND。shape与`self`一致，且shape的维度不高于8维。
-  - workspaceSize（uint64_t*，出参）：返回用户需要在Device侧申请的workspace大小。
-  - executor（aclOpExecutor**，出参）：返回op执行器，包含了算子计算流程。
+  
+  | 参数名  | 输入/输出 | 描述                          | 使用说明                                                            | 数据类型                                                                                                                                                                  | 数据格式 | 维度（shape） |
+  |------|-------|-----------------------------------------------------------------|----------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|------|-----------|
+  | self | 输入    | 公式中的input。                  | 支持[非连续的Tensor](../../../docs/context/非连续的Tensor.md)。      | FLOAT、FLOAT16、BFLOAT16、DOUBLE、INT64、INT32、INT16、INT8、UINT8、BOOL | ND   | 0-8       |
+  | out  | 输出    | 公式中的out。                    | 支持[非连续的Tensor](../../../docs/context/非连续的Tensor.md)。 | FLOAT、FLOAT16、BFLOAT16、DOUBLE、INT64、INT32、INT16、INT8、UINT8、BOOL | ND   | 0-8       |
+  | workspaceSize  | 输出    | 返回需要在Device侧申请的workspace大小。 | -                                                               | -                                    | -    | -         |
+  | executor  | 输出    | 返回op执行器，包含算子计算流程。          | -                                                               | -                                    | -    | -         |
+  - <term>Atlas训练系列产品</term>：不支持BFLOAT16
 
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+  <table>
+  <tr>
+  <td align="center">返回值</td>
+  <td align="center">错误码</td>
+  <td align="center">描述</td>
+  </tr>
+  <tr>
+  <td align="left">ACLNN_ERR_PARAM_NULLPTR</td>
+  <td align="left">161001</td>
+  <td align="left">传入的self或out是空指针。</td>
+  </tr>
+  <tr>
+  <td rowspan="3" align="left">ACLNN_ERR_PARAM_INVALID</td>
+  <td rowspan="3" align="left">161002</td>
+  <td align="left">参数self或out的数据类型不在支持范围内。</td>
+  </tr>
+  <tr><td align="left">self、out的shape不一致。</td></tr>
+  <tr><td align="left">self维度大于8。</td></tr>
+  </table>
 
-  ```
-  第一段接口完成入参校验，出现以下场景时报错：
-  返回161001（ACLNN_ERR_PARAM_NULLPTR）: 1. 传入的self或out是空指针。
-  返回161002（ACLNN_ERR_PARAM_INVALID）: 1. 参数self或out的数据类型不在支持范围内。
-                                        2. self、out的shape不一致。
-                                        3. self维度大于8。
-  ```
 
 ## aclnnIsFinite
 
 - **参数说明：**
 
-  - workspace（void*，入参）：在Device侧申请的workspace内存地址。
-  - workspaceSize（uint64_t，入参）：在Device侧申请的workspace大小，由第一段接口aclnnIsFiniteGetWorkspaceSize获取。
-  - executor（aclOpExecutor*，入参）：op执行器，包含了算子计算流程。
-  - stream（aclrtStream，入参）：指定执行任务的Stream。
+  | 参数名  | 输入/输出      | 描述                                                             |
+    |------------|----------------------------------------------------------------|--------------|
+  | workspace | 输入         | 在Device侧申请的workspace内存地址。                                      |
+  | workspaceSize  | 输入         | 在Device侧申请的workspace大小，由第一段接口aclnnIsFiniteGetWorkspaceSize获取。  |
+  | executor  | 输入         | op执行器，包含了算子计算流程。                                               |
+  | stream  | 输入         | 指定执行任务的Stream。                                                 |
 
 - **返回值：**
 
