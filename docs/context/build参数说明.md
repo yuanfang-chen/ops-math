@@ -30,9 +30,9 @@ bash build.sh --help
 
 |参数名|可选/必选| 参数说明                                                                         |
 |--------------------|-----------|------------------------------------------------------------------------------|
-|-j${n}|可选| 指定编译线程数，n为具体线程数，默认值为8；若线程数超过CPU核心数，会自动调整为CPU核心数。                             |
+|-j${n}|可选| 指定编译线程数，${n}为具体线程数，默认值为8；若线程数超过CPU核心数，会自动调整为CPU核心数。                          |
 |-v|可选| 查看CMake编译编译配置信息。                                                             |
-|-O${n}|可选| 指定编译优化级别，支持O0/O1/O2/O3，n为优化级别标识。                                             |
+|-O${n}|可选| 指定编译优化级别，支持O0/O1/O2/O3，${n}为优化级别标识。                                          |
 |-u|可选| 启用单元测试（UT）编译模式，编译所有UT目标。                                                     |
 |--help，-h|可选| 打印脚本使用帮助信息。                                                                  |
 |--ops|可选| 指定要编译的自定义算子，如：add，add_lora，多个算子用英文逗号“,”分隔，不可与--ophost、--opapi、--opgraph同时使用。 |
@@ -48,9 +48,9 @@ bash build.sh --help
 |--valgrind|可选| 启用Valgrind工具运行单元测试；启用后会自动禁用ASAN、设置--noexec（不自动执行UT）和--debug（调试模式）。           |
 |--make_clean_all|可选| 执行完全清理操作（删除所有编译相关文件），执行后脚本退出。                                                |
 |--make_clean|可选| 执行基础清理操作（清理编译产物），执行后脚本退出。                                                    |
-|--ophost|可选| 编译libophost_math.so库，不可与--package同时使用。                                       |
-|--opapi|可选| 编译libopapi_math.so库，不可与--package同时使用。                                        |
-|--opgraph|可选| 编译libopgraph_math.so库，不可与--package同时使用。                                      |
+|--ophost|可选| 编译libophost_math.so库，不可与--package、--ops同时使用。                                 |
+|--opapi|可选| 编译libopapi_math.so库，不可与--package、--ops同时使用。                                        |
+|--opgraph|可选| 编译libopgraph_math.so库，不可与--package、--ops同时使用。                                      |
 |--ophost_test|可选| 编译ophost相关单元测试。                                                              |
 |--opapi_test|可选| 编译opapi相关单元测试。                                                               |
 |--opgraph_test|可选| 编译opgraph相关单元测试。                                                             |

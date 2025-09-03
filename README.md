@@ -55,12 +55,13 @@ ops-math项目关键目录如下：
 │   └── CMakeLists.txt             # 算子编译配置文件，保留原文件即可
 ├── LICENSE
 ├── conversion                     # conversion类算子所有交付件，包括算子实现、构图等
+│   └── ......
 ├── math                           # math类算子所有交付件，包括算子实现、构图等
 │   ├── abs                        # math类算子中的abs算子
 │   │   ├── CMakeLists.txt         # 算子编译配置文件
 │   │   ├── docs                   # 算子说明文档
 │   │   ├── examples               # 算子使用示例
-│   │   ├── graph_plugin           # 算子构图相关目录
+│   │   ├── op_graph               # 算子构图相关目录
 │   │   ├── op_host                # 算子信息库、Tiling、InferShape相关实现目录
 │   │   │   └── op_api             # 算子aclnn接口实现目录
 │   │   ├── op_kernel              # 算子kernel目录
@@ -132,8 +133,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
 ## 编译执行
 > 说明：
 >
-> 若基于CANN 8.3.RC1及之前商发版本的开发套件包`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`进行算子源码定制化修改，支持使用“自定义算子包”方式进行编译和安装，
-> 具体指导请参见CANN 8.3.RC1商发文档中“[版本说明](https://idp.huawei.com/idp-designer-war/design?op=edit&locate=newMode/EDIT/53011869427/zh-cn_BOOKMAP_0000002456008653/ZH-CN_TOPIC_0000002422451490/2)”
+> 若基于CANN 8.3.RC1及之前商发版本的开发套件包`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`进行算子源码定制化修改，请使用“自定义算子包”方式进行编译和安装。
 
 基于CANN软件包`Ascend-cann-${package}_${cann_version}_linux-${arch}.run`进行算子源码定制化修改时，支持使用[自定义算子包](#自定义算子包)和[ops-math包](#ops-math包)方式进行编译和安装。
 
@@ -160,13 +160,13 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     
     若提示如下信息，则说明编译成功。
     ```bash
-    Self-extractable archive "${vendor_name}-ops-math-${cann_version}_linux-${arch}.run" successfully created.
+    Self-extractable archive "CANN-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
     ```
     ${vendor_name}如果没有输入，则默认名为custom，编译成功后，run包存放于build_out目录下。
 
 2. **安装自定义算子包。**
     ```bash
-    ./${vendor_name}-ops-math-${cann_version}-linux.${arch}.run
+    ./CANN-ops-math-${vendor_name}-linux.${arch}.run
     ```
 
     安装完成后，custom包存储于`${ASCEND_HOME_PATH}/latest/opp/vendor`路径，\$\{ASCEND\_HOME\_PATH\}已在[环境准备](#环境准备)章节通过环境变量配置操作完成。
@@ -220,10 +220,11 @@ xxx # 执行单算子的单元测试用例
 | [算子清单](docs/README.md#算子清单)               | 介绍项目包含的所有算子清单。                                   |
 | [算子接口（aclnn）](docs/README.md#算子接口（aclnn）) | 介绍项目包含的所有aclnn前缀的算子API，通过该API可直调算子。              |
 | [图融合规则](docs/README.md#图融合规则)             | 介绍项目支持的所有图融合规则。                                  |
-| [算子开发样例](docs/README.md#算子开发样例)           | 介绍实现本项目算子的开发流程，包括算子原型定义、Kernel实现、Tiling策略、接口开发等。 |
-| [算子调用样例](docs/README.md#算子调用样例)           | 介绍不同场景下调用算子的方式，方便您快速在AI业务中应用。                    |
+| [算子开发指南](docs/README.md#算子开发指南)           | 介绍实现本项目算子的开发流程，包括算子原型定义、Kernel实现、Tiling策略、接口开发等。 |
+| [算子调用](docs/README.md#算子调用)               | 介绍不同场景下调用算子的方式，方便您快速在AI业务中应用。                    |
+| [算子调试调优](docs/README.md#算子调试调优)           | 介绍算子调试、调优的方法。                                    |
 | [参考文档](docs/README.md#参考文档)               | 介绍项目相关的产品手册，例如《应用开发指南》、《算子加速库接口参考》等。             |
-| [FAQ](docs/README.md#FAQ)                 | 本项目中常见问题及解决办法说明。                                 |
+| [附录](docs/README.md#附录)                   | 介绍项目中关键的工程脚本或文件、FAQ等，如build.sh参数说明。              |
 
 ## 贡献指南 
 
@@ -276,7 +277,7 @@ ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献
   │   │       ├── README.md
   │   │       ├── run.sh
   │   │       └── test_geir_${op_name}.cpp
-  │   ├── graph_plugin                                    # 算子构图相关目录
+  │   ├── op_graph                                        # 算子构图相关目录
   │   │   ├── ${op_name}_proto.h
   │   │   ├── CMakeLists.txt
   │   │   └── fusion_pass
