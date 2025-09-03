@@ -44,7 +44,7 @@ set(BUILD_MODE "" CACHE STRING "build mode -O0/O1/O2/O3")
 set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled")
 set(ASCEND_ALL_COMPUTE_UNIT "ascend310p;ascend910;ascend910b;ascend910_93;ascend910_95" CACHE STRING "all soc list")
 set(ASCEND_OP_NAME "" CACHE STRING "operators that need to be compiled")
-set(VENDOR_NAME "customize-math" CACHE STRING "vendor name")
+set(VENDOR_NAME "custom" CACHE STRING "vendor name")
 
 if("${BUILD_MODE}" STREQUAL "-O0" OR "${BUILD_MODE}" STREQUAL "-O1" OR
    "${BUILD_MODE}" STREQUAL "-O2" OR "${BUILD_MODE}" STREQUAL "-O3"
