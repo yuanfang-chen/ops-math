@@ -41,12 +41,5 @@ static ge::graphStatus InferShape4HansDecode(gert::InferShapeContext* context)
     return GRAPH_SUCCESS;
 }
 
-static ge::graphStatus InferDataType4HansDecode(gert::InferDataTypeContext* context)
-{
-    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-    context->SetOutputDataType(IDX_0, sizeDtype);
-    return ge::GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(HansDecode).InferShape(InferShape4HansDecode).InferDataType(InferDataType4HansDecode);
+IMPL_OP_INFERSHAPE(HansDecode).InferShape(InferShape4HansDecode);
 } // namespace ops

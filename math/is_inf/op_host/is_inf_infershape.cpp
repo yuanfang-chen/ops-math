@@ -31,11 +31,6 @@ static ge::graphStatus InferShape4IsInf(gert::InferShapeContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus InferDataType4SingleOutBool2(gert::InferDataTypeContext* context)
-{
-    context->SetOutputDataType(0, DT_BOOL);
-    return ge::GRAPH_SUCCESS;
-}
 
-IMPL_OP_INFERSHAPE(IsInf).InferShape(InferShape4IsInf).InferDataType(InferDataType4SingleOutBool2);
+IMPL_OP_INFERSHAPE(IsInf).InferShape(InferShape4IsInf);
 } // namespace ops

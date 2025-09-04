@@ -9,3 +9,4 @@
 # ----------------------------------------------------------------------------
 
 # add_modules_sources(OPTYPE right_shift ACLNNTYPE aclnn_exclude)
+add_graph_plugin_sources()

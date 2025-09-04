@@ -43,15 +43,5 @@ static ge::graphStatus InferShape4AddLora(gert::InferShapeContext* context)
     return GRAPH_SUCCESS;
 }
 
-static graphStatus InferDataType4AddLora(gert::InferDataTypeContext* context)
-{
-    OP_LOGD(context->GetNodeName(), "Begin to do InferDataType4AddLora");
-
-    context->SetOutputDataType(0, ge::DT_FLOAT16);
-
-    OP_LOGD(context->GetNodeName(), "End to do InferDataType4AddLora");
-    return GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(AddLora).InferShape(InferShape4AddLora).InferDataType(InferDataType4AddLora);
+IMPL_OP_INFERSHAPE(AddLora).InferShape(InferShape4AddLora);
 } // namespace ops

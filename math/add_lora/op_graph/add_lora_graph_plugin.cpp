@@ -1,0 +1,33 @@
+/**
+ * Copyright(c) Huawei Technologies Co., Ltd.2025. All rights reserved.
+ * This File is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 1.0 (the "License");
+ * Please refer to the Licence for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See
+ * LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/*!
+ * \file add_lora_graph_plugin.cpp
+ * \brief add_lora operater graph plugin resource
+ */
+
+#include "register/op_impl_registry.h"
+#include "log/log.h"
+
+using namespace ge;
+namespace ops {
+
+static ge::graphStatus InferDataType4AddLora(gert::InferDataTypeContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "Begin to do InferDataType4AddLora");
+
+    context->SetOutputDataType(0, ge::DT_FLOAT16);
+
+    OP_LOGD(context->GetNodeName(), "End to do InferDataType4AddLora");
+    return GRAPH_SUCCESS;
+}
+
+IMPL_OP(AddLora).InferDataType(InferDataType4AddLora);
+}; // namespace ops

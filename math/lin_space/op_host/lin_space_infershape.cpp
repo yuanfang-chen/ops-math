@@ -67,25 +67,7 @@ static ge::graphStatus InferShape4LinSpace(gert::InferShapeContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static graphStatus InferDataType4LinSpace(gert::InferDataTypeContext* context)
-{
-    OP_LOGD(context->GetNodeName(), "InferDataType4LinSpace enter");
-
-    auto startDtype = context->GetInputDataType(LINSPACE_IDX_IN_START);
-    bool validStartDtype = ((startDtype != ge::DT_UNDEFINED) && (startDtype != ge::DT_MAX));
-    if (validStartDtype) {
-        context->SetOutputDataType(LINSPACE_IDX_OUT_OUTPUT, startDtype);
-    } else {
-        context->SetOutputDataType(LINSPACE_IDX_OUT_OUTPUT, ge::DT_FLOAT);
-    }
-
-    OP_LOGD(context->GetNodeName(), "InferDataType4LinSpace end");
-
-    return GRAPH_SUCCESS;
-}
-
 IMPL_OP_INFERSHAPE(LinSpace)
     .InputsDataDependency({LINSPACE_IDX_IN_NUM})
-    .InferShape(InferShape4LinSpace)
-    .InferDataType(InferDataType4LinSpace);
+    .InferShape(InferShape4LinSpace);
 } // namespace ops

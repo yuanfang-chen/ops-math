@@ -36,23 +36,5 @@ static ge::graphStatus AngleV2InferShapeFunc(gert::InferShapeContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static graphStatus AngleV2InferDataTypeFunc(gert::InferDataTypeContext* context)
-{
-    OP_LOGD(context, "Begin to do AngleV2InferDataTypeFunc");
-
-    auto inputDtype = context->GetInputDataType(X_IDX);
-    OP_LOGD(context, "x dtype: %s", Ops::Base::ToString(inputDtype).c_str());
-
-    if (inputDtype == ge::DT_FLOAT16) {
-        context->SetOutputDataType(Y_IDX, inputDtype);
-    } else {
-        context->SetOutputDataType(Y_IDX, ge::DT_FLOAT);
-    }
-    auto outputDataType = context->GetOutputDataType(Y_IDX);
-    OP_LOGD(context, "y dtype: %s", Ops::Base::ToString(outputDataType).c_str());
-    OP_LOGD(context, "End to do AngleV2InferDataTypeFunc end");
-    return GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(AngleV2).InferShape(AngleV2InferShapeFunc).InferDataType(AngleV2InferDataTypeFunc);
+IMPL_OP_INFERSHAPE(AngleV2).InferShape(AngleV2InferShapeFunc);
 } // namespace ops

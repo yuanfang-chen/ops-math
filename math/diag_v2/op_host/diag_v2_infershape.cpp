@@ -94,14 +94,6 @@ static ge::graphStatus Infershape4DiagV2(gert::InferShapeContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static graphStatus InferDataType4DiagV2(gert::InferDataTypeContext* context)
-{
-    OP_LOGD(context, "Begin to do InferDataType4DiagV2");
-    context->SetOutputDataType(DiagV2_OUT_Y_IDX, context->GetInputDataType(DiagV2_IN_X_IDX));
-    OP_LOGD(context, "End to do InferDataType4DiagV2");
-    return GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(DiagV2).InferShape(Infershape4DiagV2).InferDataType(InferDataType4DiagV2);
+IMPL_OP_INFERSHAPE(DiagV2).InferShape(Infershape4DiagV2);
 // -------------------DiagV2 Ops END---------------------
 } // namespace ops

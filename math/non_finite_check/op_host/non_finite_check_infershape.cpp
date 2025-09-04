@@ -30,15 +30,6 @@ static ge::graphStatus InferShapeForNonFiniteCheck(gert::InferShapeContext* cont
     return ge::GRAPH_SUCCESS;
 }
 
-static graphStatus InferDataTypeForNonFiniteCheck(gert::InferDataTypeContext* context)
-{
-    OP_LOGD(context, "Begin to do InferDataTypeForNonFiniteCheck");
-    context->SetOutputDataType(OUTPUT_IDX, ge::DT_FLOAT);
-    OP_LOGD(context, "End to do InferDataTypeForNonFiniteCheck");
-    return GRAPH_SUCCESS;
-}
-
 IMPL_OP_INFERSHAPE(NonFiniteCheck)
-    .InferShape(InferShapeForNonFiniteCheck)
-    .InferDataType(InferDataTypeForNonFiniteCheck);
+    .InferShape(InferShapeForNonFiniteCheck);
 } // namespace ops

@@ -26,6 +26,7 @@ static ge::graphStatus DiagFlatSetTilingData(gert::TilingContext* context, DiagV
 {
     tilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
+    
     return ge::GRAPH_SUCCESS;
 }
 

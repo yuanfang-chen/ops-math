@@ -22,11 +22,6 @@ static ge::graphStatus InferShape4IsFinite(gert::InferShapeContext* context)
     return Ops::Base::InferShape4Elewise(context);
 }
 
-static ge::graphStatus InferDataType4SingleOutBool(gert::InferDataTypeContext* context)
-{
-    context->SetOutputDataType(0, DT_BOOL);
-    return ge::GRAPH_SUCCESS;
-}
 
-IMPL_OP_INFERSHAPE(IsFinite).InferShape(InferShape4IsFinite).InferDataType(InferDataType4SingleOutBool);
+IMPL_OP_INFERSHAPE(IsFinite).InferShape(InferShape4IsFinite);
 } // namespace ops
