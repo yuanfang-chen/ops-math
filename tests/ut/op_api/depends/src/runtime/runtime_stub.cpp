@@ -113,11 +113,12 @@ rtError_t rtGetDeviceInfo(uint32_t device_id, int32_t module_type, int32_t info_
 
 rtError_t rtCtxGetDevice(int32_t *device)
 {
-    if (UtMock::GetInstance().Delegated()) {
-        return UtMock::GetInstance().rtCtxGetDevice(device);
-    } else {
-        return 507000;
-    }
+    return 0;
+//    if (UtMock::GetInstance().Delegated()) {
+//        return UtMock::GetInstance().rtCtxGetDevice(device);
+//    } else {
+//        return 507000;
+//    }
 }
 
 rtError_t rtGetDevice(int32_t *device)
