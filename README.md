@@ -169,7 +169,7 @@ git clone -b ${branch} https://gitcode.com/cann/ops-math-dev.git
     ./CANN-ops-math-${vendor_name}-linux.${arch}.run
     ```
 
-    自定义算子包安装路径为`${ASCEND_HOME_PATH}/latest/opp/vendor`，其中\$\{ASCEND\_HOME\_PATH\}已在[环境准备](#环境准备)章节通过环境变量配置操作完成。
+    自定义算子包安装路径为`${ASCEND_HOME_PATH}/opp/vendors`，其中\$\{ASCEND\_HOME\_PATH\}已在[环境准备](#环境准备)章节通过环境变量配置操作完成。
 
 ### ops-math包
 
