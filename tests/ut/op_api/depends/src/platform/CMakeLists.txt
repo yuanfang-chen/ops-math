@@ -13,21 +13,7 @@ cmake_minimum_required(VERSION 3.16)
 file(GLOB_RECURSE platform_stub_src RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} *.cpp)
 add_library(platform_stub SHARED ${platform_stub_src})
 
-target_include_directories(platform_stub PRIVATE
-        ${ASCEND_DIR}/include/experiment/msprof
-        ${ASCEND_DIR}/opensdk/opensdk/include/runtime
-#        ${GTEST_INCLUDE}
-        )
-
-target_link_directories(platform_stub PRIVATE
-#        ${GTEST_INSTALL_PATH}/lib
-#        ${ASCEND_DIR}/opensdk/opensdk/gtest_shared/lib64
-        )
-
 target_link_libraries(platform_stub PRIVATE
         $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
         c_sec
-        gmock
-#        gtest
-        op_api_ut_stub_inc
         )

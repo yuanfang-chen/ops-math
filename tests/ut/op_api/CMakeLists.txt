@@ -23,27 +23,6 @@ if(UT_TEST_ALL OR OP_API_UT)
     endif()
   endforeach()
 
-  ## add runtime so
-  file(GLOB empty_runtime_files empty_runtime.cpp)
-  add_library(empty_runtime SHARED ${empty_runtime_files})
-  set_target_properties(empty_runtime PROPERTIES OUTPUT_NAME "runtime")
-
-  ## add ascend_dump so
-  file(GLOB empty_adump_files empty_adump.cpp)
-  add_library(empty_ascend_dump SHARED ${empty_adump_files})
-  set_target_properties(empty_ascend_dump PROPERTIES OUTPUT_NAME "ascend_dump")
-  target_include_directories(empty_ascend_dump PRIVATE
-    ${ASCEND_DIR}/include
-    ${ASCEND_DIR}/include/experiment/adump/external
-    ${ASCEND_DIR}/include/experiment/runtime
-    ${ASCEND_DIR}/include/experiment/msprof
-    ${ASCEND_DIR}/opensdk/opensdk/include/metadef/external
-    ${ASCEND_DIR}/opensdk/opensdk/include/metadef
-  )
-  target_link_libraries(empty_ascend_dump PRIVATE
-    $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
-  )
-
   ## add opapi so
   add_library(${OPHOST_NAME}_opapi SHARED
           $<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>
@@ -52,33 +31,12 @@ if(UT_TEST_ALL OR OP_API_UT)
           $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
           )
 
-  ## add opapi ut L2 obj
-  set(OP_API_UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/framework/op_api_ut_common/inc)
-  add_library(${OP_API_MODULE_NAME}_cases_obj OBJECT)
-  target_include_directories(${OP_API_MODULE_NAME}_cases_obj PRIVATE
-          ${JSON_INCLUDE_DIR}
-          ${ASCEND_DIR}/include
-          ${ASCEND_DIR}/include/aclnn
-          ${ASCEND_DIR}/include/aclnnop
-          ${OP_API_UT_COMMON_INC}
-          ${HI_PYTHON_INC}
-          ${ASCEND_DIR}/include/experiment/runtime/
-          ${ASCEND_DIR}/include/experiment/msprof
-          )
-  target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE
-          $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
-          gtest
-          )
-
   ## make ophost ut exe
+  set(OP_API_UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/framework/op_api_ut_common/inc)
   set(OP_API_UT_EXE ${PKG_NAME}_op_api_ut)
   add_executable(${OP_API_UT_EXE}
           ut_main.cpp
           $<TARGET_OBJECTS:${OP_API_MODULE_NAME}_cases_obj>
-          )
-  add_dependencies(${OP_API_UT_EXE}
-          empty_runtime
-          empty_ascend_dump
           )
   target_compile_definitions(${OP_API_UT_EXE} PRIVATE
           LOG_CPP
@@ -87,11 +45,6 @@ if(UT_TEST_ALL OR OP_API_UT)
   target_include_directories(${OP_API_UT_EXE} PRIVATE
           ${OP_API_UT_COMMON_INC}
           ${HI_PYTHON_INC}
-          ${ASCEND_DIR}/include/experiment/msprof
-          ${ASCEND_DIR}/opensdk/opensdk/include/runtime
-          )
-  target_link_directories(${OP_API_UT_EXE} PRIVATE
-          ${ASCEND_DIR}/opensdk/opensdk/lib
           )
   target_link_libraries(${OP_API_UT_EXE} PRIVATE
           $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>

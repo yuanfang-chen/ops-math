@@ -89,62 +89,6 @@ if(ENABLE_TEST)
   if(UT_TEST_ALL OR OP_API_UT)
     set(OP_API_MODULE_NAME ${PKG_NAME}_op_api_ut)
     add_opapi_ut_modules(${OP_API_MODULE_NAME})
-
-    find_package(Python3 3.7 COMPONENTS Interpreter)
-    set(HI_PYTHON ${Python3_EXECUTABLE})
-    message(STATUS "HI_PYTHON = ${Python3_EXECUTABLE}")
-
-    macro(get_python)
-      execute_process(COMMAND ${HI_PYTHON} -c "import sys; print(sys.executable)"
-              RESULT_VARIABLE result
-              OUTPUT_VARIABLE _TEMP_PYTHON_PATH
-              OUTPUT_STRIP_TRAILING_WHITESPACE)
-      if (result)
-        set(FATAL_ERROR "Please install python3 software first.")
-      endif()
-
-      execute_process(COMMAND ${HI_PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('INCLUDEPY'))"
-              RESULT_VARIABLE result
-              OUTPUT_VARIABLE HI_PYTHON_INC
-              OUTPUT_STRIP_TRAILING_WHITESPACE)
-      if (result)
-        set(HI_PYTHON_INC "unknown")
-      endif()
-
-      execute_process(COMMAND ${HI_PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('LIBDIR'))"
-              RESULT_VARIABLE result
-              OUTPUT_VARIABLE HI_PYTHON_LIBDIR
-              OUTPUT_STRIP_TRAILING_WHITESPACE)
-      if (result)
-        set(HI_PYTHON_LIBDIR ".")
-      endif()
-
-      execute_process(COMMAND ${HI_PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('BLDLIBRARY'))"
-              RESULT_VARIABLE result
-              OUTPUT_VARIABLE HI_PYTHON_LIB
-              OUTPUT_STRIP_TRAILING_WHITESPACE)
-      if (result)
-        set(HI_PYTHON_LIB "")
-      endif()
-      if(${HI_PYTHON_LIB} MATCHES "^lib.*\\.a$")
-        set(HI_PYTHON_LIB "${HI_PYTHON_LIBDIR}/${HI_PYTHON_LIB}")
-      else()
-        STRING(REPLACE "-L." "-L${HI_PYTHON_LIBDIR}" HI_PYTHON_LIB ${HI_PYTHON_LIB})
-      endif()
-    endmacro(get_python)
-    get_python()
-    message(STATUS "111111111111111111 HI_PYTHON_INC = ${HI_PYTHON_INC}")
-    message(STATUS "HI_PYTHON_LIB = ${HI_PYTHON_LIB}")
-  endif()
-
-  # op graph ut
-  if(UT_TEST_ALL OR OP_GRAPH_UT)
-    set(OP_GRAPH_MODULE_NAME ${PKG_NAME}_op_graph_ut)
-  endif()
-
-  # op kernel ut
-  if(UT_TEST_ALL OR OP_KERNEL_UT)
-    set(OP_KERNEL_MODULE_NAME ${PKG_NAME}_op_kernel_ut)
   endif()
 
   add_subdirectory(tests/ut)

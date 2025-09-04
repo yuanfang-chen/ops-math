@@ -69,19 +69,70 @@ function(add_infershape_ut_modules OP_INFERSHAPE_MODULE_NAME)
 endfunction()
 
 function(add_opapi_ut_modules OP_API_MODULE_NAME)
+    ## find HI_PYTHON_INC
+    find_package(Python3 3.7 COMPONENTS Interpreter)
+    set(HI_PYTHON ${Python3_EXECUTABLE})
+    message(STATUS "HI_PYTHON = ${Python3_EXECUTABLE}")
 
-    ## third party
-#    include(cmake/third_party/json.cmake)
+    macro(get_python)
+        execute_process(COMMAND ${HI_PYTHON} -c "import sys; print(sys.executable)"
+                RESULT_VARIABLE result
+                OUTPUT_VARIABLE _TEMP_PYTHON_PATH
+                OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if (result)
+            set(FATAL_ERROR "Please install python3 software first.")
+        endif()
 
-    ## set variables
+        execute_process(COMMAND ${HI_PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('INCLUDEPY'))"
+                RESULT_VARIABLE result
+                OUTPUT_VARIABLE HI_PYTHON_INC_TEMP
+                OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if (result)
+            set(HI_PYTHON_INC_TEMP "unknown")
+        endif()
 
+        execute_process(COMMAND ${HI_PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('LIBDIR'))"
+                RESULT_VARIABLE result
+                OUTPUT_VARIABLE HI_PYTHON_LIBDIR
+                OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if (result)
+            set(HI_PYTHON_LIBDIR ".")
+        endif()
 
-    ## add opapi ut common inc interface
+        execute_process(COMMAND ${HI_PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('BLDLIBRARY'))"
+                RESULT_VARIABLE result
+                OUTPUT_VARIABLE HI_PYTHON_LIB_TEMP
+                OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if (result)
+            set(HI_PYTHON_LIB_TEMP "")
+        endif()
+        if(${HI_PYTHON_LIB_TEMP} MATCHES "^lib.*\\.a$")
+            set(HI_PYTHON_LIB_TEMP "${HI_PYTHON_LIBDIR}/${HI_PYTHON_LIB_TEMP}")
+        else()
+            STRING(REPLACE "-L." "-L${HI_PYTHON_LIBDIR}" HI_PYTHON_LIB_TEMP ${HI_PYTHON_LIB_TEMP})
+        endif()
+    endmacro(get_python)
+    get_python()
+    message(STATUS "HI_PYTHON_INC_TEMP = ${HI_PYTHON_INC_TEMP}")
+    message(STATUS "HI_PYTHON_LIB_TEMP = ${HI_PYTHON_LIB_TEMP}")
+    set(HI_PYTHON_INC ${HI_PYTHON_INC_TEMP} PARENT_SCOPE)
+    set(HI_PYTHON_LIB ${HI_PYTHON_LIB_TEMP} PARENT_SCOPE)
 
-
-    ## add opapi ut common obj
-
-
+    ## add opapi ut L2 obj
+    set(OP_API_UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/tests/ut/op_api/framework/op_api_ut_common/inc)
+    add_library(${OP_API_MODULE_NAME}_cases_obj OBJECT)
+    target_include_directories(${OP_API_MODULE_NAME}_cases_obj PRIVATE
+            ${JSON_INCLUDE_DIR}
+            ${HI_PYTHON_INC_TEMP}
+            ${OP_API_UT_COMMON_INC}
+            ${ASCEND_DIR}/include
+            ${ASCEND_DIR}/include/aclnn
+            ${ASCEND_DIR}/include/aclnnop
+            )
+    target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE
+            $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+            gtest
+            )
 endfunction()
 
 function(add_modules_ut_sources)

@@ -21,10 +21,6 @@ target_include_directories(op_api_ut_common PRIVATE
         ${HI_PYTHON_INC}
         ${ASCEND_DIR}/include
         ${ASCEND_DIR}/include/aclnn
-        ${ASCEND_DIR}/include/experiment/runtime
-        ${ASCEND_DIR}/include/experiment/msprof
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef/external
         )
 
 target_link_libraries(op_api_ut_common PRIVATE

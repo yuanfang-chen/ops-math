@@ -5,7 +5,7 @@
 //#include "op_api_ut_common/inner/c_py.h"
 //#include "op_api_ut_common/inner/file_io.h"
 //#include "op_api_ut_common/inner/rts_interface.h"
-#include "op_api_ut_common/op_tiling_dll.h"
+//#include "op_api_ut_common/op_tiling_dll.h"
 //#include "op_api_ut_common/opp_dll.h"
 //#include "ut_stub.h"
 //#include "platform_wrapper.h"

@@ -17,18 +17,11 @@ target_include_directories(runtime_stub PRIVATE
         ${ASCEND_DIR}/include/experiment/runtime
         ${ASCEND_DIR}/include/experiment/msprof
         ${ASCEND_DIR}/opensdk/opensdk/include/runtime
-#        ${ASCEND_DIR}/opensdk/opensdk/gtest_shared/include
-        )
-
-target_link_directories(runtime_stub PRIVATE
-#        ${GTEST_INSTALL_PATH}/lib
-#        ${ASCEND_DIR}/opensdk/opensdk/gtest_shared/lib64
         )
 
 target_link_libraries(runtime_stub PRIVATE
         $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
         c_sec
         gmock
-#        gtest
         op_api_ut_stub_inc
         )
