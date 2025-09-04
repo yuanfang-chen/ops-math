@@ -47,9 +47,8 @@ ops-math项目关键目录如下：
 │   ├── add_example                # 示例：算子名
 │   │   ├── CMakeLists.txt         # 算子编译配置文件，保留原文件即可   
 │   │   ├── examples               # 算子使用示例
-│   │   ├── graph_plugin           # 算子构图相关目录
+│   │   ├── op_graph               # 算子构图相关目录
 │   │   ├── op_host                # 算子信息库、Tiling、InferShape相关实现目录
-│   │   │   └── op_api             # 算子aclnn接口实现目录
 │   │   ├── op_kernel              # 算子kernel目录
 │   │   └── README.md              # 算子说明文档
 │   └── CMakeLists.txt             # 算子编译配置文件，保留原文件即可
@@ -126,9 +125,9 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
 ## 源码下载
 开发者可通过如下命令下载本项目源码：
   ```bash
-git clone -b ${branch} https://gitcode.com/cann/ops-math-dev.git
+git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
   ```
-\$\{branch\}请替换为具体的分支名称，本项目与CANN版本配套关系请参见[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)。
+\$\{tag\_version\}请替换为具体的标签名称，本项目与CANN版本配套关系请参见[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)。
 
 ## 编译执行
 > 说明：
@@ -152,11 +151,11 @@ git clone -b ${branch} https://gitcode.com/cann/ops-math-dev.git
     # 方式1：编译所有算子
     bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name}
     # 方式2：编译指定算子，如op1、op2
-    # bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
+    bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
     ```
     - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
     - --vendor_name：\$\{vendor\_name\}表示构建自定义算子包包名。
-    - --ops（可选）：**仅编译指定算子场景设置(若不设置则默认编译全部算子)**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
+    - --ops（可选）：**仅编译指定算子场景设置(若不设置则默认编译全部算子)**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号","分隔。
     
     若提示如下信息，则说明编译成功。
     ```bash
@@ -191,7 +190,7 @@ git clone -b ${branch} https://gitcode.com/cann/ops-math-dev.git
 2. **安装ops-math包。**
    
     ```bash
-    ./CANN-ops-math-${cann_version}-linux.${arch}.run --full --quite 
+    ./CANN-ops-math-${cann_version}-linux.${arch}.run --full --quiet 
     ```
 
     ops-math包默认安装路径为：`/usr/local/Ascend`，如需自定义安装路径，可使用"--install-path"参数指定。
