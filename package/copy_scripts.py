@@ -82,17 +82,17 @@ def generate_config_inc(delivery_path: str, package_attr: Dict):
 def copy_and_generate_scripts(top_dir: str, delivery_path: str, package_attr: Dict):
     """复制脚本文件。"""
     parser_script = os.path.join(
-        top_dir, 'package/install_common_parser.sh'
+        top_dir, 'package/ops_math/scripts/install_common_parser.sh'
     )
     strip_and_chmod_script(parser_script, delivery_path)
 
     common_func_script = os.path.join(
-        top_dir, 'package/common_func_v2.inc'
+        top_dir, 'package/ops_math/scripts/common_func_v2.inc'
     )
     strip_and_chmod_script(common_func_script, delivery_path)
 
     common_func_v3_script = os.path.join(
-        top_dir, 'package/common_func_v3.inc'
+        top_dir, 'package/ops_math/scripts/common_func_v3.inc'
     )
     print("ybh: " + delivery_path)
     strip_and_chmod_script(common_func_v3_script, delivery_path)

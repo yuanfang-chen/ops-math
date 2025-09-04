@@ -98,7 +98,7 @@ checkascendinfo() {
 KEY_INSTALLED_UNAME="USERNAME"
 KEY_INSTALLED_UGROUP="USERGROUP"
 KEY_INSTALLED_TYPE="${upper_opp_platform}_INSTALL_TYPE"
-KEY_INSTALLED_FEATURE="${upper_opp_platform}_Install_Feature"
+KEY_INSTALLED_FEATURE="${upper_opp_platform}_INSTALL_FEATURE"
 KEY_INSTALLED_CHIP="${upper_opp_platform}_INSTALL_CHIP"
 KEY_INSTALLED_PATH="${upper_opp_platform}_INSTALL_PATH_VAL"
 KEY_INSTALLED_VERSION="${upper_opp_platform}_VERSION"

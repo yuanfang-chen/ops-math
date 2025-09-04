@@ -11,16 +11,9 @@
         <parallel>true</parallel>
         <check_features>true</check_features>
     </package_info>
-    <!-- <feature_config>
-        <feature_list>feature_default.list</feature_list>
-    </feature_config> -->
-<!--    <generate_info value="opp_version.h" dst_path="opp" install_path="$(TARGET_ENV)/include/version" install_mod="440" install_type="devel" generator="version_header">-->
-<!--        <OPP_VERSION>$(VERSION_DIR)</OPP_VERSION>-->
-<!--        <OPP_TIMESTAMP>$(TIMESTAMP_NO)</OPP_TIMESTAMP>-->
-<!--    </generate_info>-->
     <version_info install="true" install_path="ops_math" install_own="$username:$usergroup" install_mod="440"/>
     <file_info value="ops_math_script" copy_type="source" src_path="package/ops_math/scripts" dst_path="ops_math/script" install_path="ops_math/script">
-        <file value="cleanup.sh" src_path="build/release/scripts/package"/>
+        <file value="cleanup.sh"/>
         <file value="install.sh"/>
         <file value="uninstall.sh"/>
         <file value="help.info"/>
@@ -34,20 +27,20 @@
         <file value="opp_custom_create_softlink.sh" rename="opp_custom_create_softlink.sh"/>
         <file value="opp_custom_remove_softlink.sh" rename="opp_custom_remove_softlink.sh"/>
         <file value="filelist.csv" copy_type="delivery" src_path="" dst_path=""/>
-        <file value="install_common_parser.sh" copy_type="delivery" src_path="" dst_path="ops_math/script"/>
-<!--        <file value="config.inc" copy_type="delivery" src_path="" dst_path="ops_math/script"/>-->
-        <file value="common_func_v2.inc" copy_type="delivery" src_path="" dst_path="ops_math/script"/>
-        <file value="common_func_v3.inc" copy_type="delivery" src_path="" dst_path="ops_math/script"/>
-        <file value="common_installer.inc" copy_type="source" src_path="vendor/hisi/build/package" dst_path="ops_math/script"/>
-        <file value="common_func.inc" src_path="build/release/scripts/package" dst_path="ops_math/script"/>
-        <file value="version_compatiable.inc" src_path="build/release/scripts/package"/>
-        <file value="check_version_required.awk" src_path="build/release/scripts/package"/>
-        <file value="common_interface.bash" src_path="build/release/scripts/package"/>
-        <file value="common_interface.csh" src_path="build/release/scripts/package"/>
-        <file value="common_interface.fish" src_path="build/release/scripts/package"/>
-        <file value="script_operator.inc" copy_type="source" src_path="vendor/hisi/build/package" dst_path="ops_math/script"/>
-        <file value="multi_version.inc" copy_type="source" src_path="vendor/hisi/build/package"/>
-        <file value="version_cfg.inc" copy_type="source" src_path="vendor/hisi/build/package"/>
+        <file value="install_common_parser.sh" copy_type="delivery"/>
+        <file value="common_func_v2.inc" copy_type="delivery"/>
+        <file value="common_func_v3.inc" copy_type="delivery"/>
+        <file value="common_installer.inc" copy_type="source"/>
+        <file value="common_func.inc"/>
+        <file value="version_compatiable.inc"/>
+        <file value="check_version_required.awk"/>
+        <file value="common_interface.bash"/>
+        <file value="common_interface.csh"/>
+        <file value="common_interface.fish"/>
+        <file value="script_operator.inc" copy_type="source"/>
+        <file value="multi_version.inc" copy_type="source"/>
+        <file value="version_cfg.inc" copy_type="source"/>
+        <file value="merge_binary_info_config.py"/>
     </file_info>
     <file_info value="ops_math_script" copy_type="source" src_path="package/ops_math/scripts" dst_path="ops_math/bin" install_path="ops_math/bin">
         <file value="prereq_check.bash"/>

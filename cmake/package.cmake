@@ -53,12 +53,8 @@ function(pack_built_in)
   else ()
       message(WARNING "Unknown architecture: ${CMAKE_SYSTEM_PROCESSOR}")
   endif ()
-  # 打印路径
-  message(STATUS "CMAKE_INSTALL_PREFIX = ${CMAKE_INSTALL_PREFIX}")
-  message(STATUS "CMAKE_SOURCE_DIR = ${CMAKE_SOURCE_DIR}")
-  message(STATUS "CMAKE_BINARY_DIR = ${CMAKE_BINARY_DIR}")
 
-  set(script_prefix ${CMAKE_CURRENT_SOURCE_DIR}/package/ops_math/scripts)
+  set(script_prefix ${CMAKE_SOURCE_DIR}/package/ops_math/scripts)
   install(DIRECTORY ${script_prefix}/
       DESTINATION ops_math/script
       FILE_PERMISSIONS
@@ -71,44 +67,26 @@ function(pack_built_in)
       WORLD_READ WORLD_EXECUTE
   )
 
-  install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/package/release/scripts/
-      DESTINATION ops_math/script
-      FILES_MATCHING
-      PATTERN "*"
-      PATTERN "user_assets.inc" EXCLUDE
-      PATTERN "common_uninstall.sh" EXCLUDE
-      PATTERN "common_install.sh" EXCLUDE
-      PATTERN "cleanup.sh" EXCLUDE
-      PATTERN "install.sh" EXCLUDE
-      PATTERN "uninstall.sh" EXCLUDE
-      PATTERN "prereq_check.bash" EXCLUDE
-      PATTERN "prereq_check.csh" EXCLUDE
-      PATTERN "prereq_check.fish" EXCLUDE
-      PATTERN "setenv.bash" EXCLUDE
-      PATTERN "setenv.csh" EXCLUDE
-      PATTERN "setenv.fish" EXCLUDE
-  )
   set(COMMON_FILES
       ${CMAKE_BINARY_DIR}/delivery/install_common_parser.sh
       ${CMAKE_BINARY_DIR}/delivery/common_func_v2.inc
       ${CMAKE_BINARY_DIR}/delivery/common_func_v3.inc
-      ${CMAKE_SOURCE_DIR}/package/common_installer.inc
-      ${CMAKE_SOURCE_DIR}/package/script_operator.inc
-      ${CMAKE_SOURCE_DIR}/package/version_cfg.inc
+      ${CMAKE_SOURCE_DIR}/package/ops_math/scripts/common_installer.inc
+      ${CMAKE_SOURCE_DIR}/package/ops_math/scripts/script_operator.inc
+      ${CMAKE_SOURCE_DIR}/package/ops_math/scripts/version_cfg.inc
   )
 
   set(PACKAGE_FILES
       ${COMMON_FILES}
-      ${CMAKE_SOURCE_DIR}/package/multi_version.inc
+      ${CMAKE_SOURCE_DIR}/package/ops_math/scripts/multi_version.inc
   )
   set(LATEST_MANGER_FILES
       ${COMMON_FILES}
-      ${CMAKE_SOURCE_DIR}/package/release/scripts/common_func.inc
-      ${CMAKE_SOURCE_DIR}/package/release/scripts/version_compatiable.inc
-      ${CMAKE_SOURCE_DIR}/package/release/scripts/check_version_required.awk
+      ${CMAKE_SOURCE_DIR}/package/ops_math/scripts/common_func.inc
+      ${CMAKE_SOURCE_DIR}/package/ops_math/scripts/version_compatiable.inc
+      ${CMAKE_SOURCE_DIR}/package/ops_math/scripts/check_version_required.awk
   )
-  #message(STATUS "LATEST_MANGER_FILES = ${LATEST_MANGER_FILES}")
-  #message(STATUS "PACKAGE_FILES = ${PACKAGE_FILES}")
+
   install(FILES ${PACKAGE_FILES}
       DESTINATION ops_math/script
   )

@@ -10,14 +10,14 @@
         <file value="manager_func.sh"/>
         <file value="uninstall.sh"/>
         <file value="version.info"/>
-        <file value="common_func_v2.inc" copy_type="delivery" src_path=""/>
-        <file value="common_func_v3.inc" copy_type="delivery" src_path=""/>
-        <file value="common_func.inc" src_path="package/release/scripts"/>
-        <file value="version_compatiable.inc" src_path="package/release/scripts"/>
-        <file value="check_version_required.awk" src_path="package/release/scripts"/>
-        <file value="install_common_parser.sh" copy_type="delivery" src_path=""/>
-        <file value="common_installer.inc" copy_type="source" src_path="package"/>
-        <file value="script_operator.inc" copy_type="source" src_path="package"/>
-        <file value="version_cfg.inc" copy_type="source" src_path="package"/>
+        <file value="common_func_v2.inc" copy_type="delivery" src_path="package/ops_math/scripts"/>
+        <file value="common_func_v3.inc" copy_type="delivery" src_path="package/ops_math/scripts"/>
+        <file value="common_func.inc" src_path="package/ops_math/scripts"/>
+        <file value="version_compatiable.inc" src_path="package/ops_math/scripts"/>
+        <file value="check_version_required.awk" src_path="package/ops_math/scripts"/>
+        <file value="install_common_parser.sh" copy_type="delivery" src_path="package/ops_math/scripts"/>
+        <file value="common_installer.inc" copy_type="source" src_path="package/ops_math/scripts"/>
+        <file value="script_operator.inc" copy_type="source" src_path="package/ops_math/scripts"/>
+        <file value="version_cfg.inc" copy_type="source" src_path="package/ops_math/scripts"/>
     </file_info>
 </block>

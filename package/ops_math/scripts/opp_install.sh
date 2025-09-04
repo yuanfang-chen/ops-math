@@ -103,7 +103,7 @@ checkascendinfo() {
 KEY_INSTALLED_UNAME="USERNAME"
 KEY_INSTALLED_UGROUP="USERGROUP"
 KEY_INSTALLED_TYPE="${upper_opp_platform}_INSTALL_TYPE"
-KEY_INSTALLED_FEATURE="${upper_opp_platform}_Install_Feature"
+KEY_INSTALLED_FEATURE="${upper_opp_platform}_INSTALL_FEATURE"
 KEY_INSTALLED_CHIP="${upper_opp_platform}_INSTALL_CHIP"
 KEY_INSTALLED_PATH="${upper_opp_platform}_INSTALL_PATH_VAL"
 KEY_INSTALLED_VERSION="${upper_opp_platform}_VERSION"
@@ -399,8 +399,8 @@ sync_file_with_softlink() {
     if [ ! -f "${src_file}" ]; then
         logandprint "[ERROR]: src file ["${src_file}"] not exists to create soft link."
     fi
-    if [ -f "${dst_file}" ]; then
-        logandprint "[ERROR]: dst file ["${dst_file}"] already exists, can not create symbolic link."
+    if [ -L "${dst_file}" ]; then
+        rm -f ${dst_file}
         exit 1
     fi
 
@@ -427,10 +427,6 @@ sync_dir_with_softlink() {
     if [ ! -d "${src_dir}" ]; then
         logandprint "[ERROR]: src dir ["${src_dir}"] not exists to create soft link."
     fi
-    if [ -d "${dst_dir}" ]; then
-        logandprint "[ERROR]: dst dir ["${src_dir}"] already exists, can not create symbolic link."
-        exit 1
-    fi
 
     # 获取相对路径
     relative_dir_path=$(realpath -s --relative-to="${dst_dir%/*}" "${src_dir}")
@@ -438,7 +434,7 @@ sync_dir_with_softlink() {
     logandprint "[INFO]: Creating soft link from ("${src_dir}") to ("${dst_dir}")."
     createsoftlink "${relative_dir_path}" "${dst_dir}"
     logwitherrorlevel "$?" "warn" "[WARNING]: Create soft link for "${dst_dir}" failed. \
-That may cause some issues for ops_math."
+    That may cause some issues for ops_math."
 }
 
 # 创建目录下子目录的软连接，链接子目录级别
@@ -449,10 +445,7 @@ sync_dirs_with_softlink() {
     if [ ! -d "${src_dir}" ]; then
         logandprint "[ERROR]: src dir ["${src_dir}"] not exists to create soft link."
     fi
-    if [ -d "${dst_dir}" ]; then
-        logandprint "[ERROR]: dst dir ["${src_dir}"] already exists, can not create symbolic link."
-        exit 1
-    else
+    if [ ! -d "${dst_dir}" ]; then
         mkdir -p "${dst_dir}"
         logandprint "[INFO]: dst dir ["${dst_dir}"] create success."
     fi
@@ -800,18 +793,19 @@ opp_aclnnop_dst_dir2=${_TARGET_INSTALL_PATH}/latest/opp/include/aclnnop/ops_math
 sync_dirs_recursive_with_softlink "${opp_aclnnop_src_dir}" "${opp_aclnnop_dst_dir}"
 sync_dirs_recursive_with_softlink "${opp_aclnnop_src_dir}" "${opp_aclnnop_dst_dir2}"
 
+chmod -R "${_CREATE_DIR_PERM}" "${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe"
 opp_opimpl_ascendc_src_dir=${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/impl/ascendc
 opp_opimpl_ascendc_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/impl/ascendc
 opp_opimpl_ascendc_dst_dir2=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_math/ascendc
 sync_dirs_with_softlink "${opp_opimpl_ascendc_src_dir}" "${opp_opimpl_ascendc_dst_dir}"
 sync_dirs_with_softlink "${opp_opimpl_ascendc_src_dir}" "${opp_opimpl_ascendc_dst_dir2}"
+
 opp_opimpl_dynamic_src_dir=${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/impl/dynamic
 opp_opimpl_dynamic_dst_dir=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/impl/dynamic
 opp_opimpl_dynamic_dst_dir2=${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_math/dynamic
 sync_dirs_recursive_with_softlink "${opp_opimpl_dynamic_src_dir}" "${opp_opimpl_dynamic_dst_dir}"
 sync_dirs_recursive_with_softlink "${opp_opimpl_dynamic_src_dir}" "${opp_opimpl_dynamic_dst_dir2}"
 
-chmod -R "${_CREATE_DIR_PERM}" "${_TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe"
 kernel_dirs=$(ls ${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/kernel)
 for dir in ${kernel_dirs}; do
   src_path=${_TARGET_INSTALL_PATH}/latest/${opp_platform_dir}/built-in/op_impl/ai_core/tbe/kernel/${dir}
@@ -836,6 +830,22 @@ for dir in ${kernel_dirs}; do
       [ ! -d ${json_dst_path} ] && mkdir -p ${json_dst_path}
       sync_files_with_softlink "${json_src_path}" "${json_dst_path}"
       sync_dir_with_softlink "${soc_src_path}" "${soc_dst_path}"
+
+      binary_json_src_path=${json_src_path}/binary_info_config.json
+      binary_json_dst_path=${json_dst_path}/binary_info_config.json
+      if [ -L ${binary_json_dst_path} ]; then
+        rm -f ${binary_json_dst_path}
+        cp ${binary_json_src_path} ${binary_json_dst_path}
+      else
+        chmod +w ${binary_json_dst_path}
+        python3 merge_binary_info_config.py --base-file ${binary_json_dst_path} \
+        --update-file ${binary_json_src_path} --output-file ${binary_json_dst_path}
+        if [$? -ne 0 ]; then
+          logwitherrorlevel "$?" "error" "[ERROR]: ERR_NO:${INSTALL_FAILED};ERR_DES:Update binary_info_config info failed."
+          exit 1
+        fi
+        chmod -w ${binary_json_dst_path}
+      fi
     done
   fi
 done
