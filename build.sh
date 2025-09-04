@@ -13,6 +13,16 @@ RELEASE_TARGETS=("ophost" "opapi" "opgraph")
 UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test")
 SUPPORT_COMPUTE_UNIT_SHORT=("ascend910b" "ascend910_93" "ascend910_95" "ascend310p" "ascend910")
 
+# 所有支持的短选项
+SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
+
+# 所有支持的长选项
+SUPPORTED_LONG_OPTS=(
+  "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel"
+  "package" "disable_asan" "valgrind" "make_clean_all" "make_clean"
+  "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test"
+)
+
 in_array() {
   local needle="$1"
   shift
@@ -23,6 +33,70 @@ in_array() {
     fi
   done
   return 1
+}
+
+# 检查参数是否合法
+check_option_validity() {
+  local arg="$1"
+
+  # 检查短选项
+  if [[ "$arg" =~ ^-[^-] ]]; then
+    local opt_chars=${arg:1}
+
+    # 获取需要参数的短选项列表
+    local needs_arg_opts=$(echo "$SUPPORTED_SHORT_OPTS" | grep -o "[a-zA-Z]:" | tr -d ':')
+
+    # 逐个检查短选项字符
+    local i=0
+    while [ $i -lt ${#opt_chars} ]; do
+      local char="${opt_chars:$i:1}"
+
+      # 检查是否为支持的短选项
+      if [[ ! "$SUPPORTED_SHORT_OPTS" =~ "$char" ]]; then
+        echo "[ERROR] Invalid short option: -$char"
+        return 1
+      fi
+
+      # 如果这个选项需要参数，跳过参数部分
+      if [[ "$needs_arg_opts" =~ "$char" ]]; then
+        # 跳过参数部分（可能是数字或其他字符）
+        while [ $i -lt ${#opt_chars} ] && [[ "${opt_chars:$i:1}" =~ [0-9a-zA-Z] ]]; do
+          i=$((i+1))
+        done
+      else
+        i=$((i+1))
+      fi
+    done
+    return 0
+  fi
+
+  # 检查长选项
+  if [[ "$arg" =~ ^-- ]]; then
+    local long_opt="${arg:2}"
+    local opt_name="${long_opt%%=*}"
+
+    # 检查是否在支持的长选项列表中
+    for supported_opt in "${SUPPORTED_LONG_OPTS[@]}"; do
+      # 处理带=的长选项
+      if [[ "$supported_opt" =~ =$ ]]; then
+        local base_opt="${supported_opt%=}"
+        if [[ "$opt_name" == "$base_opt" ]]; then
+          return 0
+        fi
+      else
+        # 处理不带=的长选项
+        if [[ "$opt_name" == "$supported_opt" ]]; then
+          return 0
+        fi
+      fi
+    done
+
+    echo "[ERROR] Invalid long option: --$opt_name"
+    return 1
+  fi
+
+  # 如果不是选项，可能是其他参数
+  return 0
 }
 
 dotted_line="----------------------------------------------------------------"
@@ -37,6 +111,150 @@ CORE_NUMS=$(cat /proc/cpuinfo | grep "processor" | wc -l)
 
 # print usage message
 usage() {
+  local specific_help="$1"
+  
+  if [[ -n "$specific_help" ]]; then
+    case "$specific_help" in
+      package)
+        echo "Package Build Options:"
+        echo $dotted_line
+        echo "    --package              Build run package"
+        echo "    --soc=soc_version      Compile for specified Ascend SoC (comma-separated for multiple)"
+        echo "    --vendor_name=name     Specify custom operator package vendor name"
+        echo "    --ops=op1,op2,...      Compile specified operators (comma-separated for multiple)"
+        echo "    -j[n]                  Compile thread nums, default is 8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    --debug                Build with debug mode"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --package --soc=ascend910b --vendor_name=customize -j16 -O3"
+        echo "    bash build.sh --package --ops=add,sub --debug"
+        return
+        ;;
+      opkernel)
+        echo "Opkernel Build Options:"
+        echo $dotted_line
+        echo "    --opkernel             Build binary kernel"
+        echo "    --soc=soc_version      Compile for specified Ascend SoC (comma-separated for multiple)"
+        echo "    --ops=op1,op2,...      Compile specified operators (comma-separated for multiple)"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub"
+        return
+        ;;
+      test)
+        echo "Test Options:"
+        echo $dotted_line
+        echo "    -u                     Build and run all unit tests"
+        echo "    --noexec               Only compile ut, do not execute"
+        echo "    --cov                  Enable code coverage for unit tests"
+        echo "    --disable_asan         Disable ASAN (Address Sanitizer)"
+        echo "    --ophost_test          Build and run ophost unit tests"
+        echo "    --opapi_test           Build and run opapi unit tests"
+        echo "    --opgraph_test         Build and run opgraph unit tests"
+        echo "    --ophost -u            Same as --ophost_test"
+        echo "    --opapi -u             Same as --opapi_test"
+        echo "    --opgraph -u           Same as --opgraph_test"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh -u --noexec --cov"
+        echo "    bash build.sh --ophost_test --opapi_test --noexec"
+        echo "    bash build.sh --ophost --opapi --opgraph -u --cov"
+        return
+        ;;
+      clean)
+        echo "Clean Options:"
+        echo $dotted_line
+        echo "    --make_clean_all       Clean all build artifacts and related files"
+        echo "    --make_clean           Clean build artifacts"
+        echo $dotted_line
+        return
+        ;;
+      valgrind)
+        echo "Valgrind Options:"
+        echo $dotted_line
+        echo "    --valgrind             Run unit tests with valgrind (disables ASAN and noexec)"
+        echo $dotted_line
+        return
+        ;;
+      ophost)
+        echo "Ophost Build Options:"
+        echo $dotted_line
+        echo "    --ophost               Build ophost library"
+        echo "    -j[n]                  Compile thread nums, default is 8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    --debug                Build with debug mode"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --ophost -j16 -O3"
+        echo "    bash build.sh --ophost --debug"
+        return
+        ;;
+      opapi)
+        echo "Opapi Build Options:"
+        echo $dotted_line
+        echo "    --opapi                Build opapi library"
+        echo "    -j[n]                  Compile thread nums, default is 8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    --debug                Build with debug mode"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --opapi -j16 -O3"
+        echo "    bash build.sh --opapi --debug"
+        return
+        ;;
+      opgraph)
+        echo "Opgraph Build Options:"
+        echo $dotted_line
+        echo "    --opgraph              Build opgraph library"
+        echo "    -j[n]                  Compile thread nums, default is 8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    --debug                Build with debug mode"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --opgraph -j16 -O3"
+        echo "    bash build.sh --opgraph --debug"
+        return
+        ;;
+      ophost_test)
+        echo "Ophost Test Options:"
+        echo $dotted_line
+        echo "    --ophost_test          Build and run ophost unit tests"
+        echo "    --noexec               Only compile ut, do not execute"
+        echo "    --cov                  Enable code coverage for unit tests"
+        echo "    --disable_asan         Disable ASAN (Address Sanitizer)"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --ophost_test --noexec --cov"
+        return
+        ;;
+      opapi_test)
+        echo "Opapi Test Options:"
+        echo $dotted_line
+        echo "    --opapi_test           Build and run opapi unit tests"
+        echo "    --noexec               Only compile ut, do not execute"
+        echo "    --cov                  Enable code coverage for unit tests"
+        echo "    --disable_asan         Disable ASAN (Address Sanitizer)"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --opapi_test --noexec --cov"
+        return
+        ;;
+      opgraph_test)
+        echo "Opgraph Test Options:"
+        echo $dotted_line
+        echo "    --opgraph_test         Build and run opgraph unit tests"
+        echo "    --noexec               Only compile ut, do not execute"
+        echo "    --cov                  Enable code coverage for unit tests"
+        echo "    --disable_asan         Disable ASAN (Address Sanitizer)"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --opgraph_test --noexec --cov"
+        return
+        ;;
+    esac
+  fi
+
   echo "build script for ops-math repository"
   echo "Usage:"
   echo "    bash build.sh [-h] [-j[n]] [-v] [-O[n]] [-g] [-u] "
@@ -49,12 +267,11 @@ usage() {
   echo "    -h Print usage"
   echo "    -j[n] Compile thread nums, default is 8"
   echo "    -v Cmake compile verbose"
-  echo "    -g GCC compiler prefix, used to specify the compiler toolchain"
   echo "    -O[n] Compile optimization options, support [O0 O1 O2 O3]"
   echo "    -u Compile all ut"
   echo $dotted_line
-  echo "    example, Build ops_cpp_proto_utest with O3 level compilation optimization and do not execute."
-  echo "    ./build.sh --ops_cpp_proto_utest --noexec"
+  echo "    example, Build ophost_test with O3 level compilation optimization and do not execute."
+  echo "    ./build.sh --ophost_test --noexec -O3"
   echo $dotted_line
   echo "    The following are all supported arguments:"
   echo $dotted_line
@@ -75,19 +292,71 @@ usage() {
   echo "    --ophost build ophost_math.so"
   echo "    --opkernel build binary kernel"
   echo "    --package build run package"
+  echo "    --opapi_test build and run opapi unit tests"
+  echo "    --ophost_test build and run ophost unit tests"
+  echo "    --opgraph_test build and run opgraph unit tests"
+  echo "    --opkernel_test build and run opkernel unit tests"
   echo "to be continued ..."
 }
 
+
+# 检查--help 前的组合参数是否非法
+check_help_combinations() {
+  local args=("$@")
+  local has_u=false
+  local has_test_command=false
+  local has_build_command=false
+  local has_package=false
+  local has_opkernel=false
+
+  for arg in "${args[@]}"; do
+    case "$arg" in
+      -u) has_u=true ;;
+      --ophost_test|--opapi_test|--opgraph_test|--ophost|--opapi|--opgraph)
+        has_test_command=true
+        has_build_command=true
+        ;;
+      --package) has_package=true ;;
+      --opkernel) has_opkernel=true ;;
+      --help|-h) ;;
+    esac
+  done
+
+  # 检查help中的无效命令组合
+  if [[ "$has_package" == "true" && ("$has_test_command" == "true" || "$has_u" == "true") ]]; then
+    echo "[ERROR] --package cannot be used with test(-u, --ophost_test, etc.), --ophost, --opapi, or --opgraph"
+    return 1
+  fi
+
+  if [[ "$has_opkernel" == "true" && ("$has_test_command" == "true" || "$has_u" == "true") ]]; then
+    echo "[ERROR] --opkernel cannot be used with test(-u, --ophost_test, etc.), --ophost, --opapi, or --opgraph"
+    return 1
+  fi
+
+  return 0
+}
+
 check_param() {
-  if [[ "$ENABLE_TEST" == "TRUE" ]] && [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
-    echo "[ERROR] Do not support ut and package"
+  # --ops不能与--ophost，--opapi，--opgraph同时存在
+  if [[ -n "$COMPILED_OPS" ]] && [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" ]]; then
+    echo "[ERROR] --ops cannot be used with --ophost, --opapi, or --opgraph"
     exit 1
   fi
-  if [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" || "$OP_KERNEL" == "TRUE" ]] && [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
-    echo "[ERROR] Do not support specify one library in package"
-    exit 1
+
+  # --package不能与-u（UT模式，包含_test的参数）或者--ophost，--opapi，--opgraph同时存在
+  if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
+    if [[ "$ENABLE_TEST" == "TRUE" ]]; then
+      echo "[ERROR] --package cannot be used with test(-u, --ophost_test, etc.)"
+      exit 1
+    fi
+
+    if [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" ]]; then
+      echo "[ERROR] --package cannot be used with --ophost, --opapi, --opgraph"
+      exit 1
+    fi
   fi
 }
+
 
 set_create_libs() {
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
@@ -133,11 +402,25 @@ set_ut_mode() {
     OP_KERNEL_UT=TRUE
     UT_TEST_ALL=FALSE
   fi
+  
+  # 检查测试项，至少有一个
+  if [[ "$UT_TEST_ALL" == "FALSE" && "$OP_HOST_UT" == "FALSE" && "$OP_API_UT" == "FALSE" && "$OP_GRAPH_UT" == "FALSE" && "$OP_KERNEL_UT" == "FALSE" ]]; then
+    echo "[ERROR] At least one test target must be specified (ophost_test, opapi_test, opgraph_test, opkernel_test)"
+    usage
+    exit 1
+  fi
+  
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_HOST_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_op_host_ut")
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_API_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_op_api_ut")
+  fi
+  if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_GRAPH_UT" == "TRUE" ]]; then
+    UT_TARGES+=("${REPOSITORY_NAME}_op_graph_ut")
+  fi
+  if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_KERNEL_UT" == "TRUE" ]]; then
+    UT_TARGES+=("${REPOSITORY_NAME}_op_kernel_ut")
   fi
 }
 
@@ -145,13 +428,13 @@ checkopts() {
   THREAD_NUM=8
   VERBOSE=""
   BUILD_MODE=""
-  GCC_PREFIX=""
   COMPILED_OPS=""
   UT_TEST_ALL=FALSE
   CHANGED_FILES=""
   CI_MODE=FALSE
   COMPUTE_UNIT=""
   VENDOR_NAME=""
+  SHOW_HELP=""
 
   ENABLE_DEBUG=FALSE
   ENABLE_CONVERAGE=FALSE
@@ -175,8 +458,51 @@ checkopts() {
   BUILD_LIBS=()
   UT_TARGES=()
 
+  # 首先检查所有参数是否合法
+  for arg in "$@"; do
+    if [[ "$arg" =~ ^- ]]; then  # 只检查以-开头的参数
+      if ! check_option_validity "$arg"; then
+        echo "Use 'bash build.sh --help' for more information."
+        exit 1
+      fi
+    fi
+  done
+
+  # 检查并处理--help
+  for arg in "$@"; do
+    if [[ "$arg" == "--help" || "$arg" == "-h" ]]; then
+      # 检查帮助信息中的组合参数
+      check_help_combinations "$@"
+      local comb_result=$?
+      if [ $comb_result -eq 1 ]; then
+        exit 1
+      fi
+      SHOW_HELP="general"
+      
+      # 检查 --help 前面的命令
+      for prev_arg in "$@"; do
+        case "$prev_arg" in
+          --package) SHOW_HELP="package" ;;
+          --opkernel) SHOW_HELP="opkernel" ;;
+          -u) SHOW_HELP="test" ;;
+          --make_clean_all|--make_clean) SHOW_HELP="clean" ;;
+          --valgrind) SHOW_HELP="valgrind" ;;
+          --ophost) SHOW_HELP="ophost" ;;
+          --opapi) SHOW_HELP="opapi" ;;
+          --opgraph) SHOW_HELP="opgraph" ;;
+          --ophost_test) SHOW_HELP="ophost_test" ;;
+          --opapi_test) SHOW_HELP="opapi_test" ;;
+          --opgraph_test) SHOW_HELP="opgraph_test" ;;
+        esac
+      done
+      
+      usage "$SHOW_HELP"
+      exit 0
+    fi
+  done
+
   # Process the options
-  while getopts 'hj:vO:g:uf:-:' opt; do
+  while getopts $SUPPORTED_SHORT_OPTS opt; do
     case "${opt}" in
       h)
         usage
@@ -185,7 +511,6 @@ checkopts() {
       j) THREAD_NUM=$OPTARG ;;
       v) VERBOSE="VERBOSE=1" ;;
       O) BUILD_MODE="-O$OPTARG" ;;
-      g) GCC_PREFIX=$OPTARG ;;
       u) ENABLE_TEST=TRUE ;;
       f)
         CHANGED_FILES=$OPTARG
@@ -211,7 +536,10 @@ checkopts() {
         cov) ENABLE_CONVERAGE=TRUE ;;
         noexec) ENABLE_UT_EXEC=FALSE ;;
         aicpu) AICPU_ONLY=TRUE ;;
-        opkernel) ENABLE_BINARY=TRUE ;;
+        opkernel)
+          ENABLE_BINARY=TRUE
+          OP_KERNEL=TRUE
+          ;;
         package) ENABLE_PACKAGE=TRUE ;;
         disable_asan) ENABLE_ASAN=FALSE ;;
         valgrind)
@@ -225,6 +553,7 @@ checkopts() {
         *)
           ## 如果不在RELEASE_TARGETS 或者 UT_TARGETS，不做处理
           if ! in_array "$OPTARG" "${RELEASE_TARGETS[@]}" && ! in_array "$OPTARG" "${UT_TARGETS[@]}"; then
+            echo "[ERROR] Invalid option: --$OPTARG"
             usage
             exit 1
           fi
@@ -429,9 +758,9 @@ build_ut() {
     mkdir -p "${BUILD_PATH}"
   fi
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
-  cmake --build . --target ${UT_TARGES[@]} -- ${VERBOSE} -j $core_nums
-  if [[ "$cov" =~ "TRUE" ]]; then
-    cmake --build . --target generate_ops_cpp_cov -- -j $core_nums
+  cmake --build . --target ${UT_TARGES[@]} -- ${VERBOSE} -j $THREAD_NUM
+  if [[ "$ENABLE_CONVERAGE" =~ "TRUE" ]]; then
+    cmake --build . --target generate_ops_cpp_cov -- -j $THREAD_NUM
   fi
 }
 
