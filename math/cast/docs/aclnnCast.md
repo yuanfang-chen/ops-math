@@ -19,7 +19,7 @@
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnCastGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCast”接口执行计算。
-```
+```Cpp
 aclnnStatus aclnnCastGetWorkspaceSize(
   const aclTensor   *self, 
   const aclDataType  dtype, 
@@ -27,7 +27,7 @@ aclnnStatus aclnnCastGetWorkspaceSize(
   uint64_t          *workspaceSize, 
   aclOpExecutor    **executor)
 ```
-```
+```Cpp
 aclnnStatus aclnnCast(
   void          *workspace, 
   uint64_t       workspaceSize, 
@@ -57,7 +57,7 @@ aclnnStatus aclnnCast(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度(shape)</th>
-      <th>非连续tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>

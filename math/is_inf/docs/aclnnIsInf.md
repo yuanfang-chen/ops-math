@@ -29,14 +29,14 @@
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnIsInfGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnIsInf”接口执行计算。
-```
+```Cpp
 aclnnStatus aclnnIsInfGetWorkspaceSize(
   const aclTensor *x, 
   const aclTensor *out, 
   uint64_t        *workspaceSize, 
   aclOpExecutor  **executor)
 ```
-```
+```Cpp
 aclnnStatus aclnnIsInf(
   void          *workspace, 
   uint64_t       workspaceSize, 
@@ -67,7 +67,7 @@ aclnnStatus aclnnIsInf(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度(shape)</th>
-      <th>非连续tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
