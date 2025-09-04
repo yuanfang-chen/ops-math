@@ -126,9 +126,9 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
 ## 源码下载
 开发者可通过如下命令下载本项目源码：
   ```bash
-git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
+git clone -b ${branch} https://gitcode.com/cann/ops-math-dev.git
   ```
-\$\{tag\_version\}请替换为具体的标签名称，本项目与CANN版本配套关系请参见[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)。
+\$\{branch\}请替换为具体的分支名称，本项目与CANN版本配套关系请参见[开放项目与CANN版本配套表](https://gitee.com/ascend/cann-community/blob/master/README.md#cannversionmap)。
 
 ## 编译执行
 > 说明：
@@ -162,14 +162,14 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     ```bash
     Self-extractable archive "CANN-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
     ```
-    ${vendor_name}如果没有输入，则默认名为custom，编译成功后，run包存放于build_out目录下。
+    ${vendor_name}如果没有输入，则默认名为custom，编译成功后，run包存放于项目根目录中的build_out目录下。
 
 2. **安装自定义算子包。**
     ```bash
     ./CANN-ops-math-${vendor_name}-linux.${arch}.run
     ```
 
-    安装完成后，custom包存储于`${ASCEND_HOME_PATH}/latest/opp/vendor`路径，\$\{ASCEND\_HOME\_PATH\}已在[环境准备](#环境准备)章节通过环境变量配置操作完成。
+    自定义算子包安装路径为`${ASCEND_HOME_PATH}/latest/opp/vendor`，其中\$\{ASCEND\_HOME\_PATH\}已在[环境准备](#环境准备)章节通过环境变量配置操作完成。
 
 ### ops-math包
 
@@ -194,7 +194,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     ./CANN-ops-math-${cann_version}-linux.${arch}.run --full --quite 
     ```
 
-    安装完成后默认路径为：`/usr/local/Ascend`，如需自定义安装路径，可使用"--install-path"参数指定。
+    ops-math包默认安装路径为：`/usr/local/Ascend`，如需自定义安装路径，可使用"--install-path"参数指定。
 
 
 ## 本地验证 
