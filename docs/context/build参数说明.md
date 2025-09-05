@@ -37,7 +37,7 @@ bash build.sh --help
 |--help，-h|可选| 打印脚本使用帮助信息。                                                                  |
 |--ops|可选| 指定要编译的自定义算子，如：add，add_lora，多个算子用英文逗号“,”分隔，不可与--ophost、--opapi、--opgraph同时使用。 |
 |--soc|可选| 指定编译目标NPU芯片型号，多个SoC用英文逗号，分隔。                                                 |
-|--vendor_name|可选| 指定自定义算子包的名称（如customize），默认值为customize。                                       |
+|--vendor_name|可选| 指定自定义算子包的名称，默认值为custom。                                       |
 |--debug|可选| 启用调试模式。                                                                      |
 |--cov|可选| 本地编译单元测试时，启用代码覆盖率统计功能。                                                       |
 |--noexec|可选| 仅编译单元测试二进制文件，不自动执行编译后的UT可执行文件。                                               |

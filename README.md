@@ -54,7 +54,7 @@ ops-math项目关键目录如下：
 │   └── CMakeLists.txt             # 算子编译配置文件，保留原文件即可
 ├── LICENSE
 ├── conversion                     # conversion类算子所有交付件，包括算子实现、构图等
-│   └── ......
+├── ...
 ├── math                           # math类算子所有交付件，包括算子实现、构图等
 │   ├── abs                        # math类算子中的abs算子
 │   │   ├── CMakeLists.txt         # 算子编译配置文件
@@ -288,13 +288,13 @@ ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献
   │   │   ├── ${op_name}_tiling.h                         # 算子Tiling头文件
   │   │   ├── CMakeLists.txt                              # 算子CMake构建配置文件
   │   │   └── config                                      # 算子二进制配置文件所有目录
-  │   │   │   └── ascend910b                              # 芯片平台划分，此处为Ascend910B
+  │   │   │   └── ${soc_version}                          # NPU芯片型号
   │   │   │       ├── ${op_name}_binary.json              # 算子二进制配置文件
   │   │   │       └── ${op_name}_simplified_key.ini       # 算子simplified_key配置文件
   │   │   └──op_api                                       # 算子aclnn接口实现目录
   │   ├── op_kernel                                       # 算子kernel目录
   │   │   ├── ${op_name}.cpp                              # 算子kernel实现代码
-  │   │   └── ${op_name}.h                                # 算子kernel实现代友头文件
+  │   │   └── ${op_name}.h                                # 算子kernel实现代码头文件
   │   └── README.md                                       # 算子说明介绍文档
   └── CMakeLists.txt                                      # CMake构建配置文件
   ```
