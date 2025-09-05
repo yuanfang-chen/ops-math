@@ -23,7 +23,6 @@ function(add_optiling_ut_modules OP_TILING_MODULE_NAME)
         ${GTEST_INCLUDE}
         ${ASCEND_DIR}/include
         ${ASCEND_DIR}/include/base/context_builder
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef
     )
     target_link_libraries(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE
         $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
@@ -53,7 +52,6 @@ function(add_infershape_ut_modules OP_INFERSHAPE_MODULE_NAME)
         ${GTEST_INCLUDE}
         ${ASCEND_DIR}/include/
         ${ASCEND_DIR}/include/base/context_builder
-        ${ASCEND_DIR}/opensdk/opensdk/include/metadef
     )
     target_link_libraries(${OP_INFERSHAPE_MODULE_NAME}_cases_obj PRIVATE
         $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
