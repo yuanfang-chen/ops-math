@@ -9,7 +9,7 @@
 # ----------------------------------------------------------------------------
 
 file(GLOB CURRENT_DIRS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
-if(NOT (UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT))
+if(NOT (UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT OR OP_KERNEL_UT))
     list(REMOVE_ITEM CURRENT_DIRS ut)
 endif()
 foreach(SUB_DIR ${CURRENT_DIRS})

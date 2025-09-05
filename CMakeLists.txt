@@ -91,12 +91,19 @@ if(ENABLE_TEST)
     add_opapi_ut_modules(${OP_API_MODULE_NAME})
   endif()
 
-  add_subdirectory(tests/ut)
+  # op kernel ut
+  if(UT_TEST_ALL OR OP_KERNEL_UT)
+    set(OP_KERNEL_MODULE_NAME ${PKG_NAME}_op_kernel_ut)
+    add_opkernel_ut_modules(${OP_KERNEL_MODULE_NAME})
+  endif()
 endif()
 
 add_subdirectory(common)
 add_subdirectory(math)
 add_subdirectory(conversion)
+if(ENABLE_TEST)
+  add_subdirectory(tests/ut)
+endif()
 
 message(STATUS "Ops for this compilation contains: ${COMPILED_OPS}")
 

@@ -133,6 +133,10 @@ function(add_opapi_ut_modules OP_API_MODULE_NAME)
             )
 endfunction()
 
+function(add_opkernel_ut_modules OP_KERNEL_MODULE_NAME)
+    include(cmake/opkernel_ut.cmake)
+endfunction()
+
 function(add_modules_ut_sources)
     set(options OPTION_RESERVED)
     set(oneValueArgs HOSTNAME MODE DIR)
