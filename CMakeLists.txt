@@ -105,6 +105,10 @@ if(ENABLE_TEST)
   add_subdirectory(tests/ut)
 endif()
 
+if("${ASCEND_OP_NAME}" STREQUAL "add_example")
+  add_subdirectory(example)
+endif()
+
 message(STATUS "Ops for this compilation contains: ${COMPILED_OPS}")
 
 if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
