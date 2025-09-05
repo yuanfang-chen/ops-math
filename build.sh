@@ -109,17 +109,17 @@ REPOSITORY_NAME="math"
 
 CORE_NUMS=$(cat /proc/cpuinfo | grep "processor" | wc -l)
 
-export INCLUDE_PATH="${ASCEND_CUSTOM_PATH}/include"
+export INCLUDE_PATH="${ASCEND_HOME_PATH}/include"
 export ACLNN_INCLUDE_PATH="${INCLUDE_PATH}/aclnn"
-export COMPILER_INCLUDE_PATH="${ASCEND_CUSTOM_PATH}/compiler/include"
+export COMPILER_INCLUDE_PATH="${ASCEND_HOME_PATH}/compiler/include"
 export GRAPH_INCLUDE_PATH="${COMPILER_INCLUDE_PATH}/graph"
 export GE_INCLUDE_PATH="${COMPILER_INCLUDE_PATH}/ge"
 export INC_INCLUDE_PATH="${ASCEND_OPP_PATH}/built-in/op_proto/inc"
-export LINUX_INCLUDE_PATH="${ASCEND_CUSTOM_PATH}/x86_64-linux/include"
+export LINUX_INCLUDE_PATH="${ASCEND_HOME_PATH}/x86_64-linux/include"
 export EAGER_LIBRARY_OPP_PATH="${ASCEND_OPP_PATH}/lib64"
-export EAGER_LIBRARY_PATH="${ASCEND_CUSTOM_PATH}/lib64"
-export GRAPH_LIBRARY_STUB_PATH="${ASCEND_CUSTOM_PATH}/compiler/lib64/stub"
-export GRAPH_LIBRARY_PATH="${ASCEND_CUSTOM_PATH}/compiler/lib64"
+export EAGER_LIBRARY_PATH="${ASCEND_HOME_PATH}/lib64"
+export GRAPH_LIBRARY_STUB_PATH="${ASCEND_HOME_PATH}/compiler/lib64/stub"
+export GRAPH_LIBRARY_PATH="${ASCEND_HOME_PATH}/compiler/lib64"
 
 # print usage message
 usage() {

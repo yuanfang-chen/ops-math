@@ -195,8 +195,22 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
 
     ops-math包默认安装路径为：`/usr/local/Ascend`，如需自定义安装路径，可使用"--install-path"参数指定。
 
-
 ## 本地验证 
+
+1. **执行算子样例。**
+   
+    安装完编译生成的包后，可执行项目中已有算子的调用样例。执行如下编译、执行命令：
+
+    ```bash
+    bash build.sh --run_example ${op} ${mode}
+    ```
+    - \$\{op\}: 需要被执行的算子。
+    - \$\{mode\}: 执行的样例类型，当前支持单算子调用样例、图模式调用样例两种样例。
+  
+    执行完成后打印运行结果。
+
+2. **执行算子ut。**
+   
 安装完编译生成的包后，可执行UT（Unit Test单元测试用例）验证功能是否正常。
 
 注意，执行UT用例依赖googletest单元测试框架，具体介绍请参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
