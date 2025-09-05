@@ -205,7 +205,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     bash build.sh --run_example ${op} ${mode}
     ```
     - \$\{op\}: 需要被执行的算子。
-    - \$\{mode\}: 执行的样例类型，当前支持单算子调用样例、图模式调用样例两种样例。
+    - \$\{mode\}: 执行的样例类型，当前支持eager(单算子调用样例)、graph(图模式调用样例)两种样例。
   
     执行完成后打印运行结果。
 

@@ -36,9 +36,19 @@ function(pack_custom)
   npu_op_package_add(${PACK_CUSTOM_NAME}
     LIBRARY
       cust_opapi
-      cust_opmaster
-      cust_proto
   )
+  if (TARGET cust_proto)
+    npu_op_package_add(${PACK_CUSTOM_NAME}
+        LIBRARY
+        cust_proto
+    )
+  endif()
+  if (TARGET cust_opmaster)
+    npu_op_package_add(${PACK_CUSTOM_NAME}
+        LIBRARY
+        cust_opmaster
+    )
+  endif()
 endfunction()
 
 function(pack_built_in)
