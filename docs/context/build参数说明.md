@@ -55,3 +55,4 @@ bash build.sh --help
 |--opapi_test|可选| 编译opapi相关单元测试。                                                               |
 |--opgraph_test|可选| 编译opgraph相关单元测试。                                                             |
 |--opkernel_test|可选| 编译opkernel相关单元测试。                                                            |
+|--run_example|可选| 编译指定算子及模式的样例并执行编译后的可执行文件。                                                            |

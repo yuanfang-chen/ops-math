@@ -20,7 +20,7 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel"
   "package" "disable_asan" "valgrind" "make_clean_all" "make_clean"
-  "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test"
+  "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "run_example"
 )
 
 in_array() {
@@ -108,6 +108,18 @@ export BUILD_PATH="${BASE_PATH}/build"
 REPOSITORY_NAME="math"
 
 CORE_NUMS=$(cat /proc/cpuinfo | grep "processor" | wc -l)
+
+export INCLUDE_PATH="${ASCEND_CUSTOM_PATH}/include"
+export ACLNN_INCLUDE_PATH="${INCLUDE_PATH}/aclnn"
+export COMPILER_INCLUDE_PATH="${ASCEND_CUSTOM_PATH}/compiler/include"
+export GRAPH_INCLUDE_PATH="${COMPILER_INCLUDE_PATH}/graph"
+export GE_INCLUDE_PATH="${COMPILER_INCLUDE_PATH}/ge"
+export INC_INCLUDE_PATH="${ASCEND_OPP_PATH}/built-in/op_proto/inc"
+export LINUX_INCLUDE_PATH="${ASCEND_CUSTOM_PATH}/x86_64-linux/include"
+export EAGER_LIBRARY_OPP_PATH="${ASCEND_OPP_PATH}/lib64"
+export EAGER_LIBRARY_PATH="${ASCEND_CUSTOM_PATH}/lib64"
+export GRAPH_LIBRARY_STUB_PATH="${ASCEND_CUSTOM_PATH}/compiler/lib64/stub"
+export GRAPH_LIBRARY_PATH="${ASCEND_CUSTOM_PATH}/compiler/lib64"
 
 # print usage message
 usage() {
@@ -252,6 +264,16 @@ usage() {
         echo "    bash build.sh --opgraph_test --noexec --cov"
         return
         ;;
+      run_example)
+        echo "Run example Options:"
+        echo $dotted_line
+        echo "    --run_example op_type  mode[eager:graph]      Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --run_example abs eager"
+        echo "    bash build.sh --run_example abs graph"
+        return
+        ;;
     esac
   fi
 
@@ -296,6 +318,7 @@ usage() {
   echo "    --ophost_test build and run ophost unit tests"
   echo "    --opgraph_test build and run opgraph unit tests"
   echo "    --opkernel_test build and run opkernel unit tests"
+  echo "    --run_example Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
   echo "to be continued ..."
 }
 
@@ -435,6 +458,8 @@ checkopts() {
   COMPUTE_UNIT=""
   VENDOR_NAME=""
   SHOW_HELP=""
+  EXAMPLE_NAME=""
+  EXAMPLE_MODE=""
 
   ENABLE_DEBUG=FALSE
   ENABLE_CONVERAGE=FALSE
@@ -455,6 +480,7 @@ checkopts() {
   OP_GRAPH=FALSE
   OP_KERNEL=FALSE
   ENABLE_CREATE_LIB=FALSE
+  ENABLE_RUN_EXAMPLE=FALSE
   BUILD_LIBS=()
   UT_TARGES=()
 
@@ -493,6 +519,7 @@ checkopts() {
           --ophost_test) SHOW_HELP="ophost_test" ;;
           --opapi_test) SHOW_HELP="opapi_test" ;;
           --opgraph_test) SHOW_HELP="opgraph_test" ;;
+          --run_example) SHOW_HELP="run_example" ;;
         esac
       done
       
@@ -548,6 +575,7 @@ checkopts() {
           ENABLE_DEBUG=TRUE
           ENABLE_ASAN=FALSE
           ;;
+        run_example) ENABLE_RUN_EXAMPLE=TRUE ;;
         make_clean_all) exit 0 ;;
         make_clean) exit 0 ;;
         *)
@@ -584,6 +612,11 @@ checkopts() {
         ;;
     esac
   done
+
+  if [[ "$1" == "--run_example" ]]; then
+    EXAMPLE_NAME="$2"
+    EXAMPLE_MODE="$3"
+  fi
 
   check_param
   set_create_libs
@@ -764,6 +797,28 @@ build_ut() {
   fi
 }
 
+build_example() {
+  echo $dotted_line
+  echo "Start to run example,name:${EXAMPLE_NAME} mode:${EXAMPLE_MODE}"
+
+  if [ ! -d "${BUILD_PATH}" ]; then
+    mkdir -p "${BUILD_PATH}"
+  fi
+  cd "${BUILD_PATH}"
+  if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
+    file=$(find ../ -name test_aclnn_${EXAMPLE_NAME}.cpp)
+    g++ ${file} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_OPP_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
+    ./test_aclnn_${EXAMPLE_NAME}
+  elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
+    file=$(find ../ -name test_geir_${EXAMPLE_NAME}.cpp)
+    g++ ${file} -I ${GRAPH_INCLUDE_PATH} -I ${GE_INCLUDE_PATH} -I ${LINUX_INCLUDE_PATH} -I ${INC_INCLUDE_PATH} -L ${GRAPH_LIBRARY_STUB_PATH} -L ${GRAPH_LIBRARY_PATH} -lgraph -lge_runner -lgraph_base -o test_geir_${EXAMPLE_NAME}
+    ./test_geir_${EXAMPLE_NAME}
+  else
+    usage
+    exit 1
+  fi
+}
+
 main() {
   checkopts "$@"
   if [ "$THREAD_NUM" -gt "$CORE_NUMS" ]; then
@@ -783,6 +838,9 @@ main() {
   fi
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
     build_ut
+  fi
+  if [[ "$ENABLE_RUN_EXAMPLE" == "TRUE" ]]; then
+    build_example
   fi
 }
 
