@@ -7,7 +7,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ============================================================================
 
-
 set(_gtest_url "")
 if(CANN_PKG_SERVER)
   set(_gtest_url "${CANN_PKG_SERVER}/libs/ge_gtest/release-1.8.0.tar.gz")

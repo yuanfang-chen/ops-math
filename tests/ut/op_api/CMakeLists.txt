@@ -11,6 +11,12 @@
 cmake_minimum_required(VERSION 3.16)
 
 if(UT_TEST_ALL OR OP_API_UT)
+  ## set variables
+  set(OP_API_UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/framework/op_api_ut_common/inc CACHE STRING "opapi ut common include path" FORCE)
+
+  ## load opapi ut common depends: python
+  include(${PROJECT_SOURCE_DIR}/cmake/modules/FindPython.cmake)
+
   file(
     GLOB SUBDIRECTORIES
     LIST_DIRECTORIES true
@@ -22,6 +28,8 @@ if(UT_TEST_ALL OR OP_API_UT)
       add_subdirectory(${SUBDIR})
     endif()
   endforeach()
+
+  add_opapi_ut_modules(${OP_API_MODULE_NAME})
 
   ## add opapi so
   add_library(${OPHOST_NAME}_opapi SHARED
@@ -69,7 +77,7 @@ if(UT_TEST_ALL OR OP_API_UT)
           POST_BUILD
           COMMAND
               ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH}
-              LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5:/usr/lib/x86_64-linux-gnu/libstdc++.so.6 ASAN_OPTIONS=detect_leaks=0
+              LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5:/usr/lib/x86_64-linux-gnu/libasan.so.4:/usr/lib/x86_64-linux-gnu/libstdc++.so.6 ASAN_OPTIONS=detect_leaks=0
               ${PRELOAD} ./${OP_API_UT_EXE}
               COMMENT "Run ops op_api utest with asan"
       )

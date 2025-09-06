@@ -8,157 +8,149 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-function(add_optiling_ut_modules OP_TILING_MODULE_NAME)
-    ## set variables
-    set(UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/tests/ut/common)
+include_guard(GLOBAL)
 
-    ## add op tiling ut common obj
-    add_library(${OP_TILING_MODULE_NAME}_common_obj OBJECT)
+if(UT_TEST_ALL OR OP_HOST_UT)
+    set(OP_TILING_MODULE_NAME ${PKG_NAME}_op_tiling_ut CACHE STRING "op_tiling ut module name" FORCE)
+    set(OP_INFERSHAPE_MODULE_NAME ${PKG_NAME}_op_infershape_ut CACHE STRING "op_infershape ut module name" FORCE)
+    function(add_optiling_ut_modules OP_TILING_MODULE_NAME)
+        ## add optiling ut common object: math_op_tiling_ut_common_obj
+        add_library(${OP_TILING_MODULE_NAME}_common_obj OBJECT)
+        file(GLOB OP_TILING_UT_COMMON_SRC
+            ${UT_COMMON_INC}/tiling_context_faker.cpp
+        )
+        target_sources(${OP_TILING_MODULE_NAME}_common_obj PRIVATE
+            ${OP_TILING_UT_COMMON_SRC}
+        )
+        target_include_directories(${OP_TILING_MODULE_NAME}_common_obj PRIVATE
+            ${ASCEND_DIR}/include/base/context_builder
+        )
+        target_link_libraries(${OP_TILING_MODULE_NAME}_common_obj PRIVATE
+            $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+            c_sec
+        )
 
-    ## add op tiling ut test cases obj
-    add_library(${OP_TILING_MODULE_NAME}_cases_obj OBJECT)
-    target_include_directories(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE
-        ${UT_COMMON_INC}
-        ${JSON_INCLUDE_DIR}
-        ${GTEST_INCLUDE}
-        ${ASCEND_DIR}/include
-        ${ASCEND_DIR}/include/base/context_builder
-    )
-    target_link_libraries(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE
-        $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
-        json
-        gtest
-    )
-
-    ## add op tiling ut static lib
-    add_library(${OP_TILING_MODULE_NAME}_static_lib STATIC)
-    target_link_libraries(${OP_TILING_MODULE_NAME}_static_lib PRIVATE
-        ${OP_TILING_MODULE_NAME}_common_obj
-        ${OP_TILING_MODULE_NAME}_cases_obj
-    )
-endfunction()
-
-function(add_infershape_ut_modules OP_INFERSHAPE_MODULE_NAME)
-    ## set variables
-    set(UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/tests/ut/common)
-
-    ## add op infershape ut common obj
-    add_library(${OP_INFERSHAPE_MODULE_NAME}_common_obj OBJECT)
-
-    ## add op infershape ut test cases obj
-    add_library(${OP_INFERSHAPE_MODULE_NAME}_cases_obj OBJECT)
-    target_include_directories(${OP_INFERSHAPE_MODULE_NAME}_cases_obj PRIVATE
-        ${UT_COMMON_INC}
-        ${GTEST_INCLUDE}
-        ${ASCEND_DIR}/include/
-        ${ASCEND_DIR}/include/base/context_builder
-    )
-    target_link_libraries(${OP_INFERSHAPE_MODULE_NAME}_cases_obj PRIVATE
-        $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
-        gtest
-    )
-
-    ## add op infershape ut static lib
-    add_library(${OP_INFERSHAPE_MODULE_NAME}_static_lib STATIC)
-    target_link_libraries(${OP_INFERSHAPE_MODULE_NAME}_static_lib PRIVATE
-        ${OP_INFERSHAPE_MODULE_NAME}_common_obj
-        ${OP_INFERSHAPE_MODULE_NAME}_cases_obj
-    )
-endfunction()
-
-function(add_opapi_ut_modules OP_API_MODULE_NAME)
-    ## find HI_PYTHON_INC
-    find_package(Python3 3.7 COMPONENTS Interpreter)
-    set(HI_PYTHON ${Python3_EXECUTABLE})
-    message(STATUS "HI_PYTHON = ${Python3_EXECUTABLE}")
-
-    macro(get_python)
-        execute_process(COMMAND ${HI_PYTHON} -c "import sys; print(sys.executable)"
-                RESULT_VARIABLE result
-                OUTPUT_VARIABLE _TEMP_PYTHON_PATH
-                OUTPUT_STRIP_TRAILING_WHITESPACE)
-        if (result)
-            set(FATAL_ERROR "Please install python3 software first.")
+        ## add optiling ut cases object: math_op_tiling_ut_cases_obj
+        if(NOT TARGET ${OP_TILING_MODULE_NAME}_cases_obj)
+            add_library(${OP_TILING_MODULE_NAME}_cases_obj OBJECT)
         endif()
-
-        execute_process(COMMAND ${HI_PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('INCLUDEPY'))"
-                RESULT_VARIABLE result
-                OUTPUT_VARIABLE HI_PYTHON_INC_TEMP
-                OUTPUT_STRIP_TRAILING_WHITESPACE)
-        if (result)
-            set(HI_PYTHON_INC_TEMP "unknown")
-        endif()
-
-        execute_process(COMMAND ${HI_PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('LIBDIR'))"
-                RESULT_VARIABLE result
-                OUTPUT_VARIABLE HI_PYTHON_LIBDIR
-                OUTPUT_STRIP_TRAILING_WHITESPACE)
-        if (result)
-            set(HI_PYTHON_LIBDIR ".")
-        endif()
-
-        execute_process(COMMAND ${HI_PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('BLDLIBRARY'))"
-                RESULT_VARIABLE result
-                OUTPUT_VARIABLE HI_PYTHON_LIB_TEMP
-                OUTPUT_STRIP_TRAILING_WHITESPACE)
-        if (result)
-            set(HI_PYTHON_LIB_TEMP "")
-        endif()
-        if(${HI_PYTHON_LIB_TEMP} MATCHES "^lib.*\\.a$")
-            set(HI_PYTHON_LIB_TEMP "${HI_PYTHON_LIBDIR}/${HI_PYTHON_LIB_TEMP}")
-        else()
-            STRING(REPLACE "-L." "-L${HI_PYTHON_LIBDIR}" HI_PYTHON_LIB_TEMP ${HI_PYTHON_LIB_TEMP})
-        endif()
-    endmacro(get_python)
-    get_python()
-    message(STATUS "HI_PYTHON_INC_TEMP = ${HI_PYTHON_INC_TEMP}")
-    message(STATUS "HI_PYTHON_LIB_TEMP = ${HI_PYTHON_LIB_TEMP}")
-    set(HI_PYTHON_INC ${HI_PYTHON_INC_TEMP} PARENT_SCOPE)
-    set(HI_PYTHON_LIB ${HI_PYTHON_LIB_TEMP} PARENT_SCOPE)
-
-    ## add opapi ut L2 obj
-    set(OP_API_UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/tests/ut/op_api/framework/op_api_ut_common/inc)
-    add_library(${OP_API_MODULE_NAME}_cases_obj OBJECT)
-    target_include_directories(${OP_API_MODULE_NAME}_cases_obj PRIVATE
+        target_include_directories(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE
+            ${UT_COMMON_INC}
             ${JSON_INCLUDE_DIR}
-            ${HI_PYTHON_INC_TEMP}
-            ${OP_API_UT_COMMON_INC}
+            ${GTEST_INCLUDE}
             ${ASCEND_DIR}/include
-            ${ASCEND_DIR}/include/aclnn
-            ${ASCEND_DIR}/include/aclnnop
-            )
-    target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE
+            ${ASCEND_DIR}/include/base/context_builder
+        )
+        target_link_libraries(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE
+            $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+            json
+            gtest
+        )
+
+        ## add op tiling ut cases static lib: libmath_op_tiling_ut_cases.a
+        add_library(${OP_TILING_MODULE_NAME}_cases STATIC)
+        target_link_libraries(${OP_TILING_MODULE_NAME}_cases PRIVATE
+            ${OP_TILING_MODULE_NAME}_common_obj
+            ${OP_TILING_MODULE_NAME}_cases_obj
+        )
+    endfunction()
+
+    function(add_infershape_ut_modules OP_INFERSHAPE_MODULE_NAME)
+        ## add opinfershape ut common object: math_op_infershape_ut_common_obj
+        add_library(${OP_INFERSHAPE_MODULE_NAME}_common_obj OBJECT)
+        file(GLOB OP_INFERSHAPE_UT_COMMON_SRC
+            ${UT_COMMON_INC}/infershape_context_faker.cpp
+        )
+        target_sources(${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE
+            ${OP_INFERSHAPE_UT_COMMON_SRC}
+        )
+        target_include_directories(${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE
+            ${ASCEND_DIR}/include/base/context_builder
+        )
+        target_link_libraries(${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE
+            $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+            c_sec
+        )
+
+        ## add opinfershape ut cases object: math_op_infershape_ut_cases_obj
+        if(NOT TARGET ${OP_INFERSHAPE_MODULE_NAME}_cases_obj)
+            add_library(${OP_INFERSHAPE_MODULE_NAME}_cases_obj OBJECT)
+        endif()
+        target_include_directories(${OP_INFERSHAPE_MODULE_NAME}_cases_obj PRIVATE
+            ${UT_COMMON_INC}
+            ${GTEST_INCLUDE}
+            ${ASCEND_DIR}/include/
+            ${ASCEND_DIR}/include/base/context_builder
+        )
+        target_link_libraries(${OP_INFERSHAPE_MODULE_NAME}_cases_obj PRIVATE
             $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
             gtest
-            )
-endfunction()
+        )
 
-function(add_opkernel_ut_modules OP_KERNEL_MODULE_NAME)
-    include(cmake/opkernel_ut.cmake)
-endfunction()
+        ## add op infershape ut cases static lib: libmath_op_infershape_ut_cases.a
+        add_library(${OP_INFERSHAPE_MODULE_NAME}_cases STATIC)
+        target_link_libraries(${OP_INFERSHAPE_MODULE_NAME}_cases PRIVATE
+            ${OP_INFERSHAPE_MODULE_NAME}_common_obj
+            ${OP_INFERSHAPE_MODULE_NAME}_cases_obj
+        )
+    endfunction()
+endif()
 
-function(add_modules_ut_sources)
-    set(options OPTION_RESERVED)
-    set(oneValueArgs HOSTNAME MODE DIR)
-    set(multiValueArgs MULIT_RESERVED)
-    cmake_parse_arguments(MODULE "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+if(UT_TEST_ALL OR OP_API_UT)
+    set(OP_API_MODULE_NAME ${PKG_NAME}_op_api_ut CACHE STRING "op_api ut module name" FORCE)
+    function(add_opapi_ut_modules OP_API_MODULE_NAME)
+        ## add opapi ut L2 obj
+        if(NOT TARGET ${OP_API_MODULE_NAME}_cases_obj)
+            add_library(${OP_API_MODULE_NAME}_cases_obj OBJECT)
+        endif()
+        target_include_directories(${OP_API_MODULE_NAME}_cases_obj PRIVATE
+                ${JSON_INCLUDE_DIR}
+                ${HI_PYTHON_INC_TEMP}
+                ${OP_API_UT_COMMON_INC}
+                ${ASCEND_DIR}/include
+                ${ASCEND_DIR}/include/aclnn
+                ${ASCEND_DIR}/include/aclnnop
+                )
+        target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE
+                $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+                gtest
+                )
+    endfunction()
+endif()
 
-    if ("${MODULE_HOSTNAME}" STREQUAL "${OP_TILING_MODULE_NAME}")
-        if (TARGET ${MODULE_HOSTNAME}_cases_obj)
-            file(GLOB OPHOST_TILING_SRCS ${MODULE_DIR}/test_*_tiling.cpp)
-            target_sources(${MODULE_HOSTNAME}_cases_obj ${MODULE_MODE} ${OPHOST_TILING_SRCS})
-        endif ()
-    endif()
-    if ("${MODULE_HOSTNAME}" STREQUAL "${OP_INFERSHAPE_MODULE_NAME}")
-        if (TARGET ${MODULE_HOSTNAME}_cases_obj)
-            file(GLOB OPHOST_INFERSHAPE_SRCS ${MODULE_DIR}/test_*_infershape.cpp)
-            target_sources(${MODULE_HOSTNAME}_cases_obj ${MODULE_MODE} ${OPHOST_INFERSHAPE_SRCS})
-        endif ()
-    endif()
-    if ("${MODULE_HOSTNAME}" STREQUAL "${OP_API_MODULE_NAME}")
-        if (TARGET ${MODULE_HOSTNAME}_cases_obj)
-            file(GLOB OPAPI_SRCS ${MODULE_DIR}/test_aclnn_*.cpp)
-            target_sources(${MODULE_HOSTNAME}_cases_obj ${MODULE_MODE} ${OPAPI_SRCS})
-        endif ()
-    endif()
-endfunction()
+if(UT_TEST_ALL OR OP_KERNEL_UT)
+    include(${PROJECT_SOURCE_DIR}/cmake/opkernel_ut.cmake)
+endif()
+
+if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT)
+    function(add_modules_ut_sources)
+        set(options OPTION_RESERVED)
+        set(oneValueArgs UT_NAME MODE DIR)
+        set(multiValueArgs MULIT_RESERVED)
+        cmake_parse_arguments(MODULE "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+
+        if ("${MODULE_UT_NAME}" STREQUAL "${OP_TILING_MODULE_NAME}")
+            if (NOT TARGET ${MODULE_UT_NAME}_cases_obj)
+                add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
+            endif()
+            file(GLOB OPHOST_TILING_CASES_SRC ${MODULE_DIR}/test_*_tiling.cpp)
+            target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE} ${OPHOST_TILING_CASES_SRC})
+        endif()
+
+        if ("${MODULE_UT_NAME}" STREQUAL "${OP_INFERSHAPE_MODULE_NAME}")
+            if (NOT TARGET ${MODULE_UT_NAME}_cases_obj)
+                add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
+            endif()
+            file(GLOB OPHOST_INFERSHAPE_CASES_SRC ${MODULE_DIR}/test_*_infershape.cpp)
+            target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE} ${OPHOST_INFERSHAPE_CASES_SRC})
+        endif()
+
+        if ("${MODULE_UT_NAME}" STREQUAL "${OP_API_MODULE_NAME}")
+            if (NOT TARGET ${MODULE_UT_NAME}_cases_obj)
+                add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
+            endif()
+            file(GLOB OPAPI_CASES_SRC ${MODULE_DIR}/test_aclnn_*.cpp)
+            target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE} ${OPAPI_CASES_SRC})
+        endif()
+    endfunction()
+endif()

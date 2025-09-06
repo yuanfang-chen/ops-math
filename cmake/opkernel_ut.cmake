@@ -245,7 +245,7 @@ function(AddFastOpTestCaseV2 opName supportedSocVersion kernelFile caseFile othe
 
                 ${CMAKE_CURRENT_SOURCE_DIR}/
                 ${kernelFilePath}
-                ${GTEST_INCLUDE}
+                # ${GTEST_INCLUDE}
                 ${OPS_DIR}/built-in/tests/ut/fast_op_test
                 ${ASCEND_DIR}/opensdk/opensdk/gtest/include
                 ${ASCEND_DIR}/compiler/tikcpp/tikcfw
@@ -266,6 +266,7 @@ function(AddFastOpTestCaseV2 opName supportedSocVersion kernelFile caseFile othe
                 -Wl,--no-whole-archive
                 tikicpulib::${socVersion}
                 ${tiling_so}
+                # gtest
                 )
         if(NOT TARGET ${test_helper_flag}_fast_op_obj_${oriSocVersion})
             add_library(${test_helper_flag}_fast_op_obj_${oriSocVersion} SHARED)

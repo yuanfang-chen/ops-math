@@ -11,19 +11,16 @@
 cmake_minimum_required(VERSION 3.16)
 
 if(UT_TEST_ALL OR OP_HOST_UT)
-  file(
-    GLOB SUBDIRECTORIES
-    LIST_DIRECTORIES true
-    RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/*
-    )
-  foreach(SUBDIR ${SUBDIRECTORIES})
-    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SUBDIR}/CMakeLists.txt)
-      add_subdirectory(${SUBDIR})
-    endif()
-  endforeach()
+  ## set variables
+  set(OP_HOST_UT_EXE ${PKG_NAME}_op_host_ut)
 
-  ## make libophost_xx_ut.so for ut test dlopen
+  ## add optiling ut cases static lib: libmath_op_tiling_ut_cases.a
+  add_optiling_ut_modules(${OP_TILING_MODULE_NAME})
+
+  ## add opinfershape ut cases static lib: libmath_op_infershape_ut_cases.a
+  add_infershape_ut_modules(${OP_INFERSHAPE_MODULE_NAME})
+
+  ## add ophost source so: libophost_math_ut.so
   add_library(${OPHOST_NAME}_ut SHARED
       $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
       $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>>
@@ -39,10 +36,8 @@ if(UT_TEST_ALL OR OP_HOST_UT)
       -Wl,--no-whole-archive
       tiling_api
   )
-  target_link_directories(${OPHOST_NAME}_ut PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
 
-  ## make ophost ut exe
-  set(OP_HOST_UT_EXE ${PKG_NAME}_op_host_ut)
+  ## add ophost ut exe: math_op_host_ut
   add_executable(${OP_HOST_UT_EXE}
       test_op_host_main.cpp
   )
@@ -52,8 +47,8 @@ if(UT_TEST_ALL OR OP_HOST_UT)
   target_link_libraries(${OP_HOST_UT_EXE} PRIVATE
       $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
       -Wl,--whole-archive
-          ${OP_TILING_MODULE_NAME}_static_lib
-          ${OP_INFERSHAPE_MODULE_NAME}_static_lib
+          ${OP_TILING_MODULE_NAME}_cases
+          ${OP_INFERSHAPE_MODULE_NAME}_cases
       -Wl,--no-whole-archive
       -Wl,--no-as-needed
           metadef
@@ -63,7 +58,6 @@ if(UT_TEST_ALL OR OP_HOST_UT)
       platform
       gtest
   )
-  target_link_directories(${OP_HOST_UT_EXE} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
 
   ## exec ophost ut exe
   if(ENABLE_UT_EXEC)

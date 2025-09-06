@@ -9,6 +9,14 @@
 
 cmake_minimum_required(VERSION 3.16)
 
+## set variables
+set(UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/common)
+
+## load ut common depends
+include(${PROJECT_SOURCE_DIR}/cmake/intf_pub_llt_gccnative.cmake)
+include(${PROJECT_SOURCE_DIR}/cmake/third_party/gtest.cmake)
+include(${PROJECT_SOURCE_DIR}/cmake/third_party/json.cmake)
+
 file(GLOB SUBDIRECTORIES LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
 foreach(SUBDIR ${SUBDIRECTORIES})
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SUBDIR}/CMakeLists.txt)

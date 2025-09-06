@@ -10,7 +10,6 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
     add_compile_definitions(KERNEL_API=
             __noinline__=)
 
-
     file(GLOB ADDITIONAL_FILES
             "*.cc"
             "*.CC"
@@ -369,6 +368,18 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
                 -Wl,--as-needed
                 -Wl,--no-whole-archive
                 )
+            # if(NOT TARGET ${test_helper_flag}_fast_op_obj_${socVersion})
+            #     add_library(${test_helper_flag}_fast_op_obj_${socVersion} SHARED)
+            #     target_link_libraries(${test_helper_flag}_fast_op_obj_${socVersion}
+            #         PRIVATE
+            #         gcov
+            #         -Wl,--whole-archive
+            #         tiling_api
+            #         graph_base
+            #         register
+            #         -Wl,--no-whole-archive
+            #     )
+            # endif()
             if(TARGET ${test_helper_flag}_fast_op_obj_${socVersion})
                 target_link_libraries(${utTarget} PRIVATE -Wl,--no-as-needed ${test_helper_flag}_fast_op_obj_${socVersion})
             endif()

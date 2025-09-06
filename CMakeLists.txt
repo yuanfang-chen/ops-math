@@ -68,35 +68,7 @@ include(cmake/variables.cmake)
 include(cmake/opbuild.cmake)
 include(cmake/func.cmake)
 include(cmake/intf_pub_linux.cmake)
-
-if(ENABLE_TEST)
-  # ut common dependencies
-  include(cmake/intf_pub_llt_gccnative.cmake)
-  include(cmake/third_party/gtest.cmake)
-  include(cmake/third_party/json.cmake)
-  include(cmake/ut.cmake)
-
-  # op host ut
-  if(UT_TEST_ALL OR OP_HOST_UT)
-    set(OP_TILING_MODULE_NAME ${PKG_NAME}_op_tiling_ut)
-    add_optiling_ut_modules(${OP_TILING_MODULE_NAME})
-
-    set(OP_INFERSHAPE_MODULE_NAME ${PKG_NAME}_op_infershape_ut)
-    add_infershape_ut_modules(${OP_INFERSHAPE_MODULE_NAME})
-  endif()
-
-  # op api ut
-  if(UT_TEST_ALL OR OP_API_UT)
-    set(OP_API_MODULE_NAME ${PKG_NAME}_op_api_ut)
-    add_opapi_ut_modules(${OP_API_MODULE_NAME})
-  endif()
-
-  # op kernel ut
-  if(UT_TEST_ALL OR OP_KERNEL_UT)
-    set(OP_KERNEL_MODULE_NAME ${PKG_NAME}_op_kernel_ut)
-    add_opkernel_ut_modules(${OP_KERNEL_MODULE_NAME})
-  endif()
-endif()
+include(${PROJECT_SOURCE_DIR}/cmake/ut.cmake)
 
 add_subdirectory(common)
 add_subdirectory(math)
