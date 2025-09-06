@@ -14,7 +14,6 @@
  */
 
 #include "register/op_impl_registry.h"
-#include "log/log.h"
 
 using namespace ge;
 namespace ops {
@@ -28,5 +27,4 @@ static ge::graphStatus InferDataType4HansDecode(gert::InferDataTypeContext* cont
 }
 
 IMPL_OP(HansDecode).InferDataType(InferDataType4HansDecode);
-
 }; // namespace ops

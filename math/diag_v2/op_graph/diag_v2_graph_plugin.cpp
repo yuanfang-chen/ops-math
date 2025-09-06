@@ -14,7 +14,6 @@
  */
 
 #include "register/op_impl_registry.h"
-#include "log/log.h"
 
 using namespace ge;
 namespace ops {
@@ -23,9 +22,7 @@ static constexpr size_t DiagV2_OUT_Y_IDX = 0;
 
 static graphStatus InferDataType4DiagV2(gert::InferDataTypeContext* context)
 {
-    OP_LOGD(context, "Begin to do InferDataType4DiagV2");
     context->SetOutputDataType(DiagV2_OUT_Y_IDX, context->GetInputDataType(DiagV2_IN_X_IDX));
-    OP_LOGD(context, "End to do InferDataType4DiagV2");
     return GRAPH_SUCCESS;
 }
 

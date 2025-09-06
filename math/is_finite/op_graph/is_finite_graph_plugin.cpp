@@ -15,7 +15,6 @@
 
 #include "infershape_elewise_util.h"
 #include "register/op_impl_registry.h"
-#include "log/log.h"
 
 using namespace ge;
 namespace ops {
@@ -26,7 +25,5 @@ static ge::graphStatus InferDataType4SingleOutBool(gert::InferDataTypeContext* c
     return ge::GRAPH_SUCCESS;
 }
 
-
 IMPL_OP(IsFinite).InferDataType(InferDataType4SingleOutBool);
-
 }; // namespace ops
