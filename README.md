@@ -119,7 +119,7 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
     # 默认路径安装，以root用户为例（非root用户，将/usr/local替换为${HOME}）
     source /usr/local/Ascend/ascend-toolkit/set_env.sh
     # 指定路径安装
-    # source ${install-path}/ascend-toolkit/set_env.sh
+    source ${install-path}/ascend-toolkit/set_env.sh
     ```
 
 ## 源码下载
@@ -177,8 +177,9 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     进入本项目根目录，执行如下编译命令：
 
     ```bash
-    bash build.sh --package
+    bash build.sh --package --opkernel --soc=${soc_version}
     ```
+    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
     若提示如下信息，则说明编译成功。
 
     ```bash
