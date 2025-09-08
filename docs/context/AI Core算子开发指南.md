@@ -172,6 +172,7 @@ y[i] = x1[i] + x2[i]
 ```
 ├── op_graph                                        // 图融合相关
 │   ├── CMakeLists.txt                              // op_graph侧cmakelist文件
+│   ├── add_example_graph_plugin.cpp                // 算子inferDataType文件
 │   └── add_example_proto.h                         // 算子原型
 ├── op_host                                         // 算子Host侧实现目录
 │   ├── add_example_def.cpp                         // 算子信息库
@@ -192,13 +193,14 @@ y[i] = x1[i] + x2[i]
 
 该目录用于图融合阶段的相关文件，主要包含算子原型定义文件。
 - `add_example_proto.h`: 定义算子的原型信息，用于图优化和融合阶段识别算子。
+- `add_example_graph_plugin.cpp`: 实现算子的类型推导逻辑，用于在运行时推导输出张量的dataType。
 - `CMakeLists.txt`: 用于配置`op_graph`模块的构建规则。
 
 2、`op_host`目录
 
 该目录存放算子在Host侧的实现文件，主要包括算子的元信息，形状推导，任务划分等逻辑。
 - `add_example_def.cpp`: 定义算子的基本信息，如名称、输入输出数量、数据类型等。
-- `add_example_infershape.cpp`: 实现算子的形状推导逻辑，用于在运行时推导输出张量的shape及dataType。
+- `add_example_infershape.cpp`: 实现算子的形状推导逻辑，用于在运行时推导输出张量的shape。
 - `add_example_tiling.cpp`: 实现算子的Tiling策略，用于将张量划分为多个小块，并区分数据类型进行并行计算。
 - `CMakeLists.txt`: 用于配置`op_host`模块的构建规则。
 
@@ -362,7 +364,7 @@ struct AddExampleTilingData {
 
 - 命名规范：
     - 结构体名称：`算子名大驼峰+TilingData`，如`AddExampleTilingData`
-    - 文件名：`算子名小写下划线+tiling_data.h`如[add_example_tiling_data.h](add_example/op_kernel/add_example_tiling_data.h)
+    - 文件名：`算子名小写下划线+tiling_data.h`如[add_example_tiling_data.h](../../example/add_example/op_kernel/add_example_tiling_data.h)
 
 2、设置TilingData信息
 ```CPP
@@ -411,7 +413,7 @@ ASCENDC_TPL_SEL(
 #endif
 ```
 
-更多参数组合完成分支选择，可参考[is_finite_struct.h](../math/is_finite/op_kernel/arch35/is_finite_struct.h)。
+更多参数组合完成分支选择，可参考[is_finite_struct.h](../../math/is_finite/op_kernel/arch35/is_finite_struct.h)。
 
 根据数据类型差异，设置TilingKey
 
@@ -430,10 +432,10 @@ if (dataType == ge::DT_FLOAT) {
 ```
 
 - 命名规范：
-    - tilingKey文件：`算子名小写下划线+tiling_key.h`如[add_example_tiling_key.h](add_example/op_kernel/add_example_tiling_key.h)
-    - tiling实现文件：`算子名小写下划线+tiling.cpp`如[add_example_tiling.cpp](./add_example/op_host/add_example_tiling.cpp)
+    - tilingKey文件：`算子名小写下划线+tiling_key.h`如[add_example_tiling_key.h](../../example/add_example/op_kernel/add_example_tiling_key.h)
+    - tiling实现文件：`算子名小写下划线+tiling.cpp`如[add_example_tiling.cpp](../../example/add_example/op_host/add_example_tiling.cpp)
 
-完整样例参考[add_example_tiling.cpp](./add_example/op_host/add_example_tiling.cpp)。
+完整样例参考[add_example_tiling.cpp](../../example/add_example/op_host/add_example_tiling.cpp)。
 
 ## 算子Kernel实现
 ### kernel简介
@@ -496,9 +498,9 @@ if constexpr (schMode == static_cast<uint32_t>(AddExampleTilingKey::TILING_KEY_E
 
 - 命名规范：
     - kernel核函数：`算子名小写下划线`，如add_example。
-    - 入口文件：`算子名小写下划线.cpp`，如[add_example.cpp](add_example/op_kernel/add_example.cpp)。
+    - 入口文件：`算子名小写下划线.cpp`，如[add_example.cpp](../../example/add_example/op_kernel/add_example.cpp)。
 
-完整样例参考[add_example.cpp](add_example/op_kernel/add_example.cpp)。
+完整样例参考[add_example.cpp](../../example/add_example/op_kernel/add_example.cpp)。
 
 #### 2、定义Kernel类
 在核函数中，会根据不同的tiling key实例化对应Kernel类，并调用其方法Init,CopyIn,Compute,CopyOut核Process等核心函数完成计算。
@@ -649,7 +651,7 @@ __aicore__ inline void AddExample<T>::CopyOut(int32_t progress)
 
 通过以上步骤，我们完成了一个算子kernel逻辑的编写。
 
-完整样例参考[add_example.h](./add_example/op_kernel/add_example.h)
+完整样例参考[add_example.h](../../example/add_example/op_kernel/add_example.h)
 
 ## InferShape与InferDataType实现
 
@@ -662,10 +664,15 @@ __aicore__ inline void AddExample<T>::CopyOut(int32_t progress)
 
 `AddExample`样例算子实现数相加的逻辑，其输出的shape大小与输入相同，输出的dataType与输入一致。
 
-
+Infershape
 ```C++
 IMPL_OP_INFERSHAPE(AddExample).
-    InferShape(InferShapeAddExample).
+    InferShape(InferShapeAddExample);
+```
+
+InferDataType
+```C++
+IMPL_OP(AddExample).
     InferDataType(InferDataTypeAddExample);
 ```
 - AddExample：算子的类名。
@@ -678,8 +685,8 @@ IMPL_OP_INFERSHAPE(AddExample).
 
 - shape推导函数：`InferShape算子名大驼峰`，如`InferShapeAddExample`。
 - data type 推导函数：`InferDataType算子名大驼峰`，如`InferDataTypeAddExample`。
-- 实现文件：`算子名小写下划线+infershape.cpp`，如[add_example_infershape.cpp](example/add_example/op_host/add_example_infershape.cpp)。
-
+- shape推导实现文件：`算子名小写下划线+infershape.cpp`，如[add_example_infershape.cpp](../../example/add_example/op_host/add_example_infershape.cpp)。
+- dataType推导实现文件：`算子名小写下划线+graph_plugin.cpp`，如[add_example_graph_plugin.cpp](../../example/add_example/op_graph/add_example_graph_plugin.cpp)。
 
 ### 2、InferShape推导实现
 Infershape函数的作用时根据输入的shape推导输出的shape。对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的shape与输入的shape一致。
@@ -708,7 +715,7 @@ ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
 context->SetOutputDataType(IDX_0, sizeDtype);
 ```
 
-完整样例参考[add_example_infershape.cpp](example/add_example/op_host/add_example_infershape.cpp)。
+完整样例参考[add_example_infershape.cpp](../../example/add_example/op_host/add_example_infershape.cpp)。
 
 ## 框架适配
 
@@ -720,18 +727,11 @@ aclnn调用方式，是指直接调用aclnn接口，基于C语言的API执行算
 
 使用aclnn调用方式，需要依赖算子的二进制包。为了生成该二进制包，需要完成以下配置步骤：
 
-1、 二进制配置文件以`算子名小写下划线格式+binary.json`命名放在支持的`soc版本`目录下，如 
+- 二进制配置文件以`算子名小写下划线格式+binary.json`命名放在支持的`soc版本`目录下，如 [add_example_binary.json](../../example/add_example/op_host/config/ascend910b/add_example_binary.json) ，文件中配置算子的输入、输出shape、data type、format等信息。
 
-- 二进制配置json[add_example_binary.json](add_example/op_host/config/ascend910b/add_example_binary.json) 中表名算子的输入、输出shape、data type、format等信息。
-
-- [ascendc_config.json](ops-math-dev/kernel/binary_config/ascendc_config.json) 中注明算子`soc版本`及实现模式，如：
+- [ascendc_config.json](../../scripts/kernel/binary_config/ascendc_config.json) 中注明算子`soc版本`及实现模式，如：
 ```json
     {"name":"AddExample", "compute_units": ["${soc_version}"], "auto_sync":true, "impl_mode" : "high_performance"},
-```
-
-- [binary_config.csv](ops-math-dev/kernel/binary_config/binary_config.csv)中配置算子二进制json文件名，如：
-```json
-AddExample,add_example.json,6
 ```
 
 **命名规范**
@@ -750,7 +750,7 @@ REG_OP(AddExample)
     .OP_END_FACTORY_REG(AddExample)
 ```
 
-完整样例参考[add_example_proto.h](./add_example/op_graph/add_example_proto.h)。
+完整样例参考[add_example_proto.h](../../example/add_example/op_graph/add_example_proto.h)。
 ## 算子包编译部署
 
 ### 1、环境准备
@@ -761,8 +761,8 @@ REG_OP(AddExample)
 
 ### 2、样例算子获取
 
-参考项目首页[源码获取](../README.md#源码下载)。获取源码之后，样例代码在
-[add_example](./add_example)。
+参考项目首页[源码获取](../../README.md#源码下载)。获取源码之后，样例代码在
+[add_example](../../example/add_example/)。
 
 ### 3、编译自定义算子包
 
@@ -779,7 +779,7 @@ bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=
 若提示如下信息，则说明编译成功：
 
 ```bash
-Self-extractable archive "CANN-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
+Self-extractable archive "CANN-ops-math-${vendor_name}-linux-${arch}.run" successfully created.
 ```
 
 如果未指定`${vendor_name}`则默认使用`custom`作为名称。编译成功后，生成的`.run`包存放于build_out目录下。
@@ -791,7 +791,7 @@ Self-extractable archive "CANN-ops-math-${vendor_name}-linux.${arch}.run" succes
 - `binary/{soc_version}/bin/{soc_version}/{op_name}/{OpName}_*.o`：对应算子的二进制文件。
 
 构建结果文件见`build_out`目录，部分说明：
-- CANN-ops-math-${vendor_name}-linux.${arch}.run：自解压格式的算子自定义包，可用于部署和安装。
+- CANN-ops-math-${vendor_name}-linux-${arch}.run：自解压格式的算子自定义包，可用于部署和安装。
 
 ### 4、安装自定义算子包
 执行以下命令进行安装：
@@ -807,7 +807,7 @@ Self-extractable archive "CANN-ops-math-${vendor_name}-linux.${arch}.run" succes
 
 安装完成后，自定义算子包的目录结构示例如下，路径从`${ASCEND_HOME_PATH}/latest/opp/vendor`展开：
 ```
-├── CANN-ops-math-${vendor_name}-linux.${arch}      // 包名
+├── CANN-ops-math-${vendor_name}-linux-${arch}      // 包名
 ├── bin
 │   └── set_env.bash                                // 环境变量source脚本
 ├── op_api
@@ -859,4 +859,4 @@ Self-extractable archive "CANN-ops-math-${vendor_name}-linux.${arch}.run" succes
 
 ## 算子验证
 
-开发好的算子可通过多种方式调用，本项目已提供常见的调用方式（如单算子模式、图模式、AI框架调用（如PyTorch）等），详细的算子调用流程请参见[算子调用示例](../docs/context/算子调用样例.md)。同时，也支持开发者对接自身业务框架调用，如有调用遇到困难可通过issue方式联系技术支持。
+开发好的算子可通过多种方式调用，本项目已提供常见的调用方式（如单算子模式、图模式、AI框架调用（如PyTorch）等），详细的算子调用流程请参见[算子调用示例](./算子调用样例.md)。同时，也支持开发者对接自身业务框架调用，如有调用遇到困难可通过issue方式联系技术支持。
