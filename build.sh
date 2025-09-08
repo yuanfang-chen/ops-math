@@ -108,6 +108,7 @@ export BUILD_PATH="${BASE_PATH}/build"
 REPOSITORY_NAME="math"
 
 CORE_NUMS=$(cat /proc/cpuinfo | grep "processor" | wc -l)
+ARCH_INFO=$(uname -m)
 
 export INCLUDE_PATH="${ASCEND_HOME_PATH}/include"
 export ACLNN_INCLUDE_PATH="${INCLUDE_PATH}/aclnn"
@@ -115,7 +116,7 @@ export COMPILER_INCLUDE_PATH="${ASCEND_HOME_PATH}/compiler/include"
 export GRAPH_INCLUDE_PATH="${COMPILER_INCLUDE_PATH}/graph"
 export GE_INCLUDE_PATH="${COMPILER_INCLUDE_PATH}/ge"
 export INC_INCLUDE_PATH="${ASCEND_OPP_PATH}/built-in/op_proto/inc"
-export LINUX_INCLUDE_PATH="${ASCEND_HOME_PATH}/x86_64-linux/include"
+export LINUX_INCLUDE_PATH="${ASCEND_HOME_PATH}/${ARCH_INFO}-linux/include"
 export EAGER_LIBRARY_OPP_PATH="${ASCEND_OPP_PATH}/lib64"
 export EAGER_LIBRARY_PATH="${ASCEND_HOME_PATH}/lib64"
 export GRAPH_LIBRARY_STUB_PATH="${ASCEND_HOME_PATH}/compiler/lib64/stub"
@@ -750,6 +751,10 @@ build_binary() {
   echo "--------------- prepare build end ---------------"
 
   echo "--------------- binary build start ---------------"
+  local cur_path=`pwd`
+  mkdir -p ${cur_path}/op_impl/ai_core/tbe/op_tiling
+  ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
+  export ASCEND_CUSTOM_OPP_PATH=${cur_path}
   if echo "${all_targets}" | grep -wq "binary"; then
     cmake --build . --target binary -- ${VERBOSE} -j1 # TODO: fix -j1
     if [ $? -ne 0 ]; then
@@ -805,11 +810,11 @@ build_example() {
   fi
   cd "${BUILD_PATH}"
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
-    file=$(find ../ -name test_aclnn_${EXAMPLE_NAME}.cpp)
-    g++ ${file} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_OPP_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
+    file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_${EXAMPLE_NAME}.cpp)
+    g++ ${file} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_OPP_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi -lopapi_math -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
     ./test_aclnn_${EXAMPLE_NAME}
   elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
-    file=$(find ../ -name test_geir_${EXAMPLE_NAME}.cpp)
+    file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_${EXAMPLE_NAME}.cpp)
     g++ ${file} -I ${GRAPH_INCLUDE_PATH} -I ${GE_INCLUDE_PATH} -I ${LINUX_INCLUDE_PATH} -I ${INC_INCLUDE_PATH} -L ${GRAPH_LIBRARY_STUB_PATH} -L ${GRAPH_LIBRARY_PATH} -lgraph -lge_runner -lgraph_base -o test_geir_${EXAMPLE_NAME}
     ./test_geir_${EXAMPLE_NAME}
   else

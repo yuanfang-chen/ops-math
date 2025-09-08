@@ -400,6 +400,11 @@ create_opgraph_softlink() {
 }
 
 create_tbe_kernel_softlink() {
+  local kernel_src_path=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/kernel
+  if [ ! -d ${kernel_src_path} ]; then
+    logandprint "[INFO]: Package with no opp kernel, no need to install kernel."
+    return 0
+  fi
   local dir_mode=""
   local dst_path=${TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/ai_core/tbe/kernel
   if [ -d "${dst_path}" ]; then
@@ -410,9 +415,7 @@ create_tbe_kernel_softlink() {
   fi
   comm_create_dir "${dst_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
-  local kernel_src_path=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/kernel
-
-  kernel_dirs=$(ls ${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/kernel)
+  local kernel_dirs=$(ls ${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/kernel)
   for dir in ${kernel_dirs}; do
     local kernel_src_dir=${kernel_src_path}/${dir}
     local kernel_dst_dir_math=${dst_path}/${dir}/${OPP_PLATFORM_DIR}
