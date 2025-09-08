@@ -197,8 +197,9 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     ops-math包默认安装路径为：`/usr/local/Ascend`，如需自定义安装路径，可使用"--install-path"参数指定。
 
 ## 本地验证 
+通过根目录下的build.sh脚本执行相应的命令可以执行算子样例、算子UT。
 
-1. **执行算子样例。**
+- **执行算子样例。**
    
     安装完编译生成的包后，可执行项目中已有算子的调用样例。执行如下编译、执行命令：
 
@@ -206,23 +207,31 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     bash build.sh --run_example ${op} ${mode}
     ```
     - \$\{op\}: 需要被执行的算子。
-    - \$\{mode\}: 执行的样例类型，当前支持eager(单算子调用样例)、graph(图模式调用样例)两种样例。
+    - \$\{mode\}: 执行的样例类型，当前支持eager（单算子调用样例）、graph（图模式调用样例）两种样例。
   
     执行完成后打印运行结果。
 
-2. **执行算子ut。**
+- **执行算子ut。**
    
-安装完编译生成的包后，可执行UT（Unit Test单元测试用例）验证功能是否正常。
+   安装完编译生成的包后，可执行UT（Unit Test单元测试用例）验证功能是否正常，具体命令如下：
+   ```bash
+   bash build.sh [--opapi_test] [--ophost_test] [--opgraph_test] [--opkernel_test] [--ops=is_finite] [--soc=${soc_version}]
+   ```
+   - 上述编译命令中至少需要包含一个构建对象，如`--ophost_test`，更多参数信息参数[build参数说明](./docs/context/build参数说明.md#参数说明)
+   - 执行UT用例依赖googletest单元测试框架，具体介绍请参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
 
-注意，执行UT用例依赖googletest单元测试框架，具体介绍请参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
-
-这里以单算子UT用例的编译执行为例，快速验证单个算子功能是否正常。
-
- ```bash
-xxx  # 编译单算子的单元测试用例
-xxx # 执行单算子的单元测试用例
- ```
-
+   以`--ophost_test`的编译执行为例，快速验证ophost功能是否正常，执行如下命令。
+   ```bash
+   bash bulid.sh --ophost_test
+   ```
+   执行结束后出现如下内容，表格执行成功。
+   ```bash
+   Global Environment TearDown
+   [==========] ${n} tests from ${m} test suites ran. (${x} ms total)
+   [  PASSED  ] ${n} tests.
+   [100%] Built target math_op_host_ut
+   ```
+   - ${n}表示执行了n个用例，${m}表格m项测试，${x}表示执行消耗的时间，单位为毫秒。
 
 ## 相关文档 
 

@@ -360,8 +360,8 @@ check_help_combinations() {
 }
 
 check_param() {
-  # --ops不能与--ophost，--opapi，--opgraph同时存在
-  if [[ -n "$COMPILED_OPS" ]] && [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" ]]; then
+  # --ops不能与--ophost，--opapi，--opgraph同时存在，如果带U则可以
+  if [[ -n "$COMPILED_OPS" && "$ENABLE_TEST" == "FALSE" ]] && [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" ]]; then
     echo "[ERROR] --ops cannot be used with --ophost, --opapi, or --opgraph"
     exit 1
   fi
