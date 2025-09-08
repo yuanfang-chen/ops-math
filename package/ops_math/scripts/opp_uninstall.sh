@@ -229,7 +229,6 @@ remote_all_soft_link() {
   done
 
   chmod ${ori_mod} ${lib_dir}
-
   # remove aclnn_kernels
   local arch_include_dir=${TARGET_INSTALL_PATH}/latest/${ARCH_INFO}-linux/include
   ori_mod=$(stat -c %a ${arch_include_dir})
@@ -237,6 +236,8 @@ remote_all_soft_link() {
     chmod u+w -R "${arch_include_dir}" 2>/dev/null
   fi
   [ -d ${arch_include_dir}/aclnn_kernels ] && rm -rf "${arch_include_dir}/aclnn_kernels"
+  # remove all softlink
+  find ${TARGET_INSTALL_PATH}/latest/ -type l -lname "*/${OPP_PLATFORM_DIR}/*" -delete
 }
 
 logandprint "[INFO]: Begin uninstall the opp module."
