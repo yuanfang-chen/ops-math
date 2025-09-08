@@ -70,7 +70,7 @@
     <tr>
       <td>numHeads</td>
       <td>属性</td>
-      <td>公式中的numHeads。</td>
+      <td><ul><li>输入的头数。</li><li>取值大于0。</li></ul></td>
       <td>INT64</td>
       <td>-</td>
     </tr>
@@ -99,7 +99,9 @@
 
 ## 约束说明
 
-无  
+  - 输入qkv、qkvBias和输出qOut、kOut、vOut的数据类型需要保持一致。
+  - 输入值为nan，输出也为nan，输入是inf，输出也是inf。
+  - 输入是-inf，输出也是-inf。 
 
 ## 调用说明
 
