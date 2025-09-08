@@ -27,7 +27,7 @@ VERSION_INFO_FILE="${CURR_PATH}/../../version.info"
 FILELIST_FILE="${CURR_PATH}/../../filelist.csv"
 COMMON_PARSER_FILE="${CURR_PATH}/install_common_parser.sh"
 SCENE_FILE="${CURR_PATH}/../scene.info"
-ASCNED_INSTALL_INFO="ascend_install.info"
+ASCEND_INSTALL_INFO="ascend_install.info"
 
 ARCH_INFO=$(uname -m)
 OPP_PLATFORM_DIR=ops_math
@@ -88,7 +88,7 @@ init_install_env() {
     TARGET_VERSION_DIR=${TARGET_INSTALL_PATH}/${PKG_VERSION_DIR}
   fi
   TARGET_MOULDE_DIR=${TARGET_VERSION_DIR}/${OPP_PLATFORM_DIR}
-  INSTALL_INFO_FILE=${TARGET_MOULDE_DIR}/${ASCNED_INSTALL_INFO}
+  INSTALL_INFO_FILE=${TARGET_MOULDE_DIR}/${ASCEND_INSTALL_INFO}
 
   if [ "$(id -u)" != "0" ]; then
     LOG_PATH_PERM="740"

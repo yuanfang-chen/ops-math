@@ -52,7 +52,7 @@ OPP_COMMON_FILE="${CURR_PATH}/opp_common.sh"
 ARCH_INFO=$(grep -e "arch" "$RUN_PKG_INFO_FILE" | cut --only-delimited -d"=" -f2-)
 
 # defaluts info determinated by user's inputs
-ASCNED_INSTALL_INFO="ascend_install.info"
+ASCEND_INSTALL_INFO="ascend_install.info"
 TARGET_INSTALL_PATH="${DEFAULT_INSTALL_PATH}" #--input-path
 TARGET_USERNAME="${CURR_OPERATE_USER}"
 TARGET_USERGROUP="${CURR_OPERATE_GROUP}"
@@ -566,7 +566,7 @@ init_env() {
   fi
 
   UNINSTALL_SHELL_FILE="${TARGET_MOULDE_DIR}/script/opp_uninstall.sh"
-  INSTALL_INFO_FILE="${TARGET_MOULDE_DIR}/${ASCNED_INSTALL_INFO}"
+  INSTALL_INFO_FILE="${TARGET_MOULDE_DIR}/${ASCEND_INSTALL_INFO}"
   is_multi_version_pkg "pkg_is_multi_version" "$VERSION_INFO_FILE"
   get_version_dir "PKG_VERSION_DIR" "$VERSION_INFO_FILE"
   get_package_version "RUN_PKG_VERSION" "$VERSION_INFO_FILE"
