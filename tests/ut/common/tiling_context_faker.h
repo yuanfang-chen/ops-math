@@ -15,6 +15,43 @@
 
 namespace gert {
 
+class TilingContextPara {
+public:
+    class TensorDescription {
+    public:
+        TensorDescription(const gert::StorageShape& shape, ge::DataType dtype, ge::Format format) :
+            shape_(shape), dtype_(dtype), format_(format) {}
+    public:
+        gert::StorageShape shape_;
+        ge::DataType dtype_ = ge::DT_FLOAT;
+        ge::Format format_ = ge::FORMAT_ND;
+    };
+public:
+    TilingContextPara(const std::string& opName,
+                      const std::vector<TensorDescription>& inputTensorDesc,
+                      const std::vector<TensorDescription>& outputTensorDesc,
+                      void* compileInfo = nullptr,
+                      uint64_t coreNum = 64,
+                      uint64_t ubSize = 262144,
+                      uint64_t tilingDataSize = 4096) : 
+                      opName_(opName),
+                      inputTensorDesc_(inputTensorDesc),
+                      outputTensorDesc_(outputTensorDesc),
+                      compileInfo_(compileInfo),
+                      coreNum_(coreNum),
+                      ubSize_(ubSize),
+                      tilingDataSize_(tilingDataSize) {}
+
+public:
+    std::string opName_;
+    std::vector<TensorDescription> inputTensorDesc_;
+    std::vector<TensorDescription> outputTensorDesc_;
+    uint64_t coreNum_        = 64;
+    uint64_t ubSize_         = 262144;
+    uint64_t tilingDataSize_ = 4096;
+    void* compileInfo_ = nullptr;
+};
+
 class TilingContextFaker : public OpTilingContextBuilder {
 public:
     TilingContextFaker& SetOpType(const std::string opType);
