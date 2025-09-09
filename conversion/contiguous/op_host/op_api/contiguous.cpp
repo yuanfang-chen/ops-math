@@ -413,9 +413,9 @@ const aclTensor* OptimizeContiguous(const aclTensor* tensor, ContiguousParam& pa
 
     if (param.maySlice) {
         currentTensor = UnSafeReshape(currentTensor, param.sliceSrcShape, executor);
-	    auto offset = executor->AllocIntArray(param.offset.data(), param.offset.size());
-	    auto size = executor->AllocIntArray(param.size.data(), param.size.size());
-	    currentTensor = Slice(currentTensor, offset, size, executor);
+        auto offset = executor->AllocIntArray(param.offset.data(), param.offset.size());
+        auto size = executor->AllocIntArray(param.size.data(), param.size.size());
+        currentTensor = Slice(currentTensor, offset, size, executor);
         CHECK_RET(currentTensor != nullptr, nullptr);
     }
 
