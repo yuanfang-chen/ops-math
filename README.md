@@ -104,6 +104,7 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
    - gcc >= 7.3.0
    - cmake >= 3.16.0
    - pigz >= 2.8
+   - dos2unix
    - googletest（仅执行UT时依赖，建议版本 [release-1.11.0](https://github.com/google/googletest/releases/tag/release-1.11.0)）
 
    - 本项目需要使用的python依赖包，具体参见工程目录中requirements.txt，可通过如下命令一键安装：
@@ -215,7 +216,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
    
    安装完编译生成的包后，可执行UT（Unit Test单元测试用例）验证功能是否正常，具体命令如下：
    ```bash
-   bash build.sh [--opapi_test] [--ophost_test] [--opgraph_test] [--opkernel_test] [--ops=is_finite] [--soc=${soc_version}]
+   bash build.sh [--opapi_test] [--ophost_test] [--opgraph_test] [--opkernel_test]
    ```
    - 上述编译命令中至少需要包含一个构建对象，如`--ophost_test`，更多参数信息参数[build参数说明](./docs/context/build参数说明.md#参数说明)
    - 执行UT用例依赖googletest单元测试框架，具体介绍请参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
