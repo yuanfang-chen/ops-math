@@ -62,12 +62,21 @@ if(UT_TEST_ALL OR OP_HOST_UT)
   ## exec ophost ut exe
   if(ENABLE_UT_EXEC)
     if(ENABLE_ASAN)
+      execute_process(
+        COMMAND ${CMAKE_C_COMPILER} -print-file-name=libasan.so
+        OUTPUT_VARIABLE LIBASAN_PATH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        RESULT_VARIABLE result
+      )
+      if(NOT result EQUAL 0)
+        message(FATAL_ERROR "compiler not support asan, please disable asan")
+      endif()
       add_custom_command(
         TARGET ${OP_HOST_UT_EXE}
         POST_BUILD
         COMMAND
           ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH}
-          LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5:/usr/lib/x86_64-linux-gnu/libasan.so.4:/usr/lib/x86_64-linux-gnu/libstdc++.so.6
+          LD_PRELOAD=${LIBASAN_PATH}:/usr/lib/x86_64-linux-gnu/libstdc++.so.6
           ASAN_OPTIONS=detect_leaks=0 ./${OP_HOST_UT_EXE}
         COMMENT "Run ops op_host utest with asan"
         )

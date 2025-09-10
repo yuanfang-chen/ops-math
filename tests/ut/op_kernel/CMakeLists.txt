@@ -57,7 +57,16 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
 
         if(ENABLE_UT_EXEC)
             if(ENABLE_ASAN)
-                set(PRELOAD "LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5:/usr/lib/x86_64-linux-gnu/libasan.so.4:/usr/lib/x86_64-linux-gnu/libstdc++.so.6")
+                execute_process(
+                    COMMAND ${CMAKE_C_COMPILER} -print-file-name=libasan.so
+                    OUTPUT_VARIABLE LIBASAN_PATH
+                    OUTPUT_STRIP_TRAILING_WHITESPACE
+                    RESULT_VARIABLE result
+                )
+                if(NOT result EQUAL 0)
+                    message(FATAL_ERROR "compiler not support asan, please disable asan")
+                endif()
+                set(PRELOAD "LD_PRELOAD=${LIBASAN_PATH}:/usr/lib/x86_64-linux-gnu/libstdc++.so.6")
                 add_custom_command(
                         TARGET ${OP_KERNEL_UT_EXE}_${socVersion} POST_BUILD
                         COMMAND
