@@ -183,8 +183,12 @@ check_env() {
 createsoftlink() {
   local src_path="$1"
   local dst_path="$2"
-  if [ -L "$dst_path" ] || [ -d "$dst_path" ] || [ -e "$dst_path" ]; then
-    return 0
+  if [ -e "$dst_path" ]; then
+    if [ -L "$dst_path" ]; then
+      `rm -f $dst_path`
+    else
+      return 0
+    fi
   fi
   ln -s "${src_path}" "${dst_path}" 2>/dev/null
   log_with_errorlevel "$?" "error" "[ERROR]: ERR_NO:${PERM_DENIED};ERR_DES:${src_path} Create softlink to  ${dst_path} failed."
@@ -474,17 +478,16 @@ create_tbe_impl_softlink() {
     fi
   fi
 
-  ascendc_src_dir=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/impl/ascendc
-  ascendc_dst_dir=${dst_path}/ascendc
-  ascendc_dst_dir2=${dst_path}/${OPP_PLATFORM_DIR}/ascendc
-  create_softlink_for_dirs "${ascendc_src_dir}" "${ascendc_dst_dir}"
-  create_softlink_for_dirs "${ascendc_src_dir}" "${ascendc_dst_dir2}"
+  local impl_src=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/impl
+  create_dir_softlink ${impl_src} ${dst_path}/${OPP_PLATFORM_DIR}
 
-  dynamic_src_dir=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/impl/dynamic
+  ascendc_src_dir=${impl_src}/ascendc
+  ascendc_dst_dir=${dst_path}/ascendc
+  create_softlink_for_dirs "${ascendc_src_dir}" "${ascendc_dst_dir}"
+
+  dynamic_src_dir=${impl_src}/dynamic
   dynamic_dst_dir=${dst_path}/dynamic
-  dynamic_dst_dir2=${dst_path}/${OPP_PLATFORM_DIR}/dynamic
   create_softlink_for_files "${dynamic_src_dir}" "${dynamic_dst_dir}"
-  create_softlink_for_files "${dynamic_src_dir}" "${dynamic_dst_dir2}"
 
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null

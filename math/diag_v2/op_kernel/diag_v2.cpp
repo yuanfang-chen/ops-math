@@ -37,7 +37,6 @@ extern "C" __global__ __aicore__ void diag_v2(GM_ADDR x, GM_ADDR y, GM_ADDR work
     }
 
     GET_TILING_DATA(tilingData, tiling);
-
     if (TILING_KEY_IS(2101)) {
         DiagV2::DiagV2B8<int8_t> op;
         op.Init(x, y, userWS, &tilingData);

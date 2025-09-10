@@ -9,7 +9,6 @@
  */
 
 #include "diagv2.h"
-#include "aclnn_kernels/reshape.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_dfx.h"
 #include "opdev/op_log.h"

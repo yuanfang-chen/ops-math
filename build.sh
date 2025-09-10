@@ -18,7 +18,7 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 
 # 所有支持的长选项
 SUPPORTED_LONG_OPTS=(
-  "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel"
+  "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel" "jit"
   "package" "disable_asan" "valgrind" "make_clean_all" "make_clean"
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "run_example"
 )
@@ -61,10 +61,10 @@ check_option_validity() {
       if [[ "$needs_arg_opts" =~ "$char" ]]; then
         # 跳过参数部分（可能是数字或其他字符）
         while [ $i -lt ${#opt_chars} ] && [[ "${opt_chars:$i:1}" =~ [0-9a-zA-Z] ]]; do
-          i=$((i+1))
+          i=$((i + 1))
         done
       else
-        i=$((i+1))
+        i=$((i + 1))
       fi
     done
     return 0
@@ -125,13 +125,14 @@ export GRAPH_LIBRARY_PATH="${ASCEND_HOME_PATH}/compiler/lib64"
 # print usage message
 usage() {
   local specific_help="$1"
-  
+
   if [[ -n "$specific_help" ]]; then
     case "$specific_help" in
       package)
         echo "Package Build Options:"
         echo $dotted_line
-        echo "    --package              Build run package"
+        echo "    --package              Build run package with kernel bin"
+        echo "    --jit                  Build run package without kernel bin"
         echo "    --soc=soc_version      Compile for specified Ascend SoC (comma-separated for multiple)"
         echo "    --vendor_name=name     Specify custom operator package vendor name"
         echo "    --ops=op1,op2,...      Compile specified operators (comma-separated for multiple)"
@@ -314,7 +315,8 @@ usage() {
   echo "    --opapi build opapi_math.so"
   echo "    --ophost build ophost_math.so"
   echo "    --opkernel build binary kernel"
-  echo "    --package build run package"
+  echo "    --jit build run package without kernel bin"
+  echo "    --package build run package with kernel bin"
   echo "    --opapi_test build and run opapi unit tests"
   echo "    --ophost_test build and run ophost unit tests"
   echo "    --opgraph_test build and run opgraph unit tests"
@@ -322,7 +324,6 @@ usage() {
   echo "    --run_example Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
   echo "to be continued ..."
 }
-
 
 # 检查--help 前的组合参数是否非法
 check_help_combinations() {
@@ -336,13 +337,13 @@ check_help_combinations() {
   for arg in "${args[@]}"; do
     case "$arg" in
       -u) has_u=true ;;
-      --ophost_test|--opapi_test|--opgraph_test|--ophost|--opapi|--opgraph)
+      --ophost_test | --opapi_test | --opgraph_test | --ophost | --opapi | --opgraph)
         has_test_command=true
         has_build_command=true
         ;;
       --package) has_package=true ;;
       --opkernel) has_opkernel=true ;;
-      --help|-h) ;;
+      --help | -h) ;;
     esac
   done
 
@@ -379,8 +380,12 @@ check_param() {
       exit 1
     fi
   fi
-}
 
+  if $(echo ${USE_CMD} | grep -wq "opkernel") && $(echo ${USE_CMD} | grep -wq "jit"); then
+    echo "[ERROR] --opkernel cannot be used with --jit"
+    exit 1
+  fi
+}
 
 set_create_libs() {
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
@@ -426,14 +431,14 @@ set_ut_mode() {
     OP_KERNEL_UT=TRUE
     UT_TEST_ALL=FALSE
   fi
-  
+
   # 检查测试项，至少有一个
   if [[ "$UT_TEST_ALL" == "FALSE" && "$OP_HOST_UT" == "FALSE" && "$OP_API_UT" == "FALSE" && "$OP_GRAPH_UT" == "FALSE" && "$OP_KERNEL_UT" == "FALSE" ]]; then
     echo "[ERROR] At least one test target must be specified (ophost_test, opapi_test, opgraph_test, opkernel_test)"
     usage
     exit 1
   fi
-  
+
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_HOST_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_op_host_ut")
   fi
@@ -461,6 +466,7 @@ checkopts() {
   SHOW_HELP=""
   EXAMPLE_NAME=""
   EXAMPLE_MODE=""
+  USE_CMD="$*"
 
   ENABLE_DEBUG=FALSE
   ENABLE_CONVERAGE=FALSE
@@ -487,7 +493,7 @@ checkopts() {
 
   # 首先检查所有参数是否合法
   for arg in "$@"; do
-    if [[ "$arg" =~ ^- ]]; then  # 只检查以-开头的参数
+    if [[ "$arg" =~ ^- ]]; then # 只检查以-开头的参数
       if ! check_option_validity "$arg"; then
         echo "Use 'bash build.sh --help' for more information."
         exit 1
@@ -505,14 +511,14 @@ checkopts() {
         exit 1
       fi
       SHOW_HELP="general"
-      
+
       # 检查 --help 前面的命令
       for prev_arg in "$@"; do
         case "$prev_arg" in
           --package) SHOW_HELP="package" ;;
           --opkernel) SHOW_HELP="opkernel" ;;
           -u) SHOW_HELP="test" ;;
-          --make_clean_all|--make_clean) SHOW_HELP="clean" ;;
+          --make_clean_all | --make_clean) SHOW_HELP="clean" ;;
           --valgrind) SHOW_HELP="valgrind" ;;
           --ophost) SHOW_HELP="ophost" ;;
           --opapi) SHOW_HELP="opapi" ;;
@@ -523,7 +529,7 @@ checkopts() {
           --run_example) SHOW_HELP="run_example" ;;
         esac
       done
-      
+
       usage "$SHOW_HELP"
       exit 0
     fi
@@ -568,7 +574,11 @@ checkopts() {
           ENABLE_BINARY=TRUE
           OP_KERNEL=TRUE
           ;;
-        package) ENABLE_PACKAGE=TRUE ;;
+        package)
+          ENABLE_BINARY=TRUE
+          ENABLE_PACKAGE=TRUE
+          ;;
+        jit) ENABLE_BINARY=FALSE ;;
         disable_asan) ENABLE_ASAN=FALSE ;;
         valgrind)
           ENABLE_VALGRIND=TRUE
@@ -679,7 +689,7 @@ assemble_cmake_args() {
     CMAKE_ARGS="$CMAKE_ARGS -DUT_TEST_ALL=TRUE"
   fi
   if [[ -n $COMPUTE_UNIT ]]; then
-    IFS=',' read -ra COMPUTE_UNIT <<< "$COMPUTE_UNIT"
+    IFS=',' read -ra COMPUTE_UNIT <<<"$COMPUTE_UNIT"
     COMPUTE_UNIT_SHORT=""
     for unit in "${COMPUTE_UNIT[@]}"; do
       for support_unit in "${SUPPORT_COMPUTE_UNIT_SHORT[@]}"; do
@@ -751,9 +761,9 @@ build_binary() {
   echo "--------------- prepare build end ---------------"
 
   echo "--------------- binary build start ---------------"
-  local cur_path=`pwd`
+  local cur_path=$(pwd)
   mkdir -p ${cur_path}/op_impl/ai_core/tbe/op_tiling
-  ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
+  [ ! -e op_impl/ai_core/tbe/op_tiling/liboptiling.so ] && ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
   export ASCEND_CUSTOM_OPP_PATH=${cur_path}
   if echo "${all_targets}" | grep -wq "binary"; then
     cmake --build . --target binary -- ${VERBOSE} -j1 # TODO: fix -j1

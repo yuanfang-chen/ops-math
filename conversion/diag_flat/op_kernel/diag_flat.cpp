@@ -27,7 +27,6 @@ extern "C" __global__ __aicore__ void diag_flat(GM_ADDR input, GM_ADDR output, G
     }
 
     GET_TILING_DATA(tilingData, tiling);
-
     // input number less than 64
     if (TILING_KEY_IS(101)) {
         // dtype is complex32/uint32/int32/float32
