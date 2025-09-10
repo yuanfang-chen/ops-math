@@ -54,9 +54,11 @@
 
 ## 约束说明
 
-输入shape限制：gradOut的shape满足约束： 1. gradOut的第dim维等于(inputSizes[dim]-size)/step+1。 2. gradOut的size等于inputSizes的size
+gradOut的shape满足约束:
+- gradOut的第dim维等于(inputSizes[dim]-size)/step+1。
+- gradOut的size等于inputSizes的size。
 
-输入值域限制：dim大于等于0且dim小于inputSizes的size。size大于0且size小于等于inputSizes的第dim维。step大于0。
+dim大于等于0且dim小于inputSizes的size。size大于0且size小于等于inputSizes的第dim维。step大于0。
 
 ## 调用说明
 
