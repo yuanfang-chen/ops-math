@@ -43,15 +43,21 @@ ops-math项目关键目录如下：
 │   ├── include                    # 项目公共头文件
 │   └── src                        # 项目公共接口实现源代码
 ├── docs                           # 项目内算子使用说明和文档介绍
-├── example                        # 使用示例:算子分类目录
-│   ├── add_example                # 示例：算子名
+├── example                       
+│   ├── add_example                # AI Core算子名
 │   │   ├── CMakeLists.txt         # 算子编译配置文件，保留原文件即可   
 │   │   ├── examples               # 算子使用示例
 │   │   ├── op_graph               # 算子构图相关目录
-│   │   ├── op_host                # 算子信息库、Tiling、InferShape相关实现目录
-│   │   ├── op_kernel              # 算子kernel目录
-│   │   └── README.md              # 算子说明文档
-│   └── CMakeLists.txt             # 算子编译配置文件，保留原文件即可
+│   │   ├── op_host                # 算子信息库、Tiling、InferShape相关实现
+│   │   └── op_kernel              # 算子kernel目录
+│   ├── add_example_aicpu          # AI CPU算子名
+│   │   ├── CMakeLists.txt         # 算子编译配置文件，保留原文件即可   
+│   │   ├── examples               # 算子使用示例
+│   │   ├── op_graph               # 算子构图相关目录
+│   │   ├── op_host                # 算子信息库、InferShape相关实现
+│   │   └── op_kernel_aicpu        # 算子kernel目录
+│   ├── CMakeLists.txt             # 算子编译配置文件，保留原文件即可
+│   └── README.md                  # 算子说明文档
 ├── LICENSE
 ├── conversion                     # conversion类算子所有交付件，包括算子实现、构图等
 ├── ...
@@ -156,7 +162,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     ```
     - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
     - --vendor_name：\$\{vendor\_name\}表示构建自定义算子包包名。
-    - --ops（可选）：**仅编译指定算子场景设置(若不设置则默认编译全部算子)**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号","分隔。
+    - --ops（可选）：**仅编译指定算子场景设置（若不设置则默认编译全部算子）**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号","分隔。
     
     若提示如下信息，则说明编译成功。
     ```bash
@@ -178,9 +184,10 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     进入本项目根目录，执行如下编译命令：
 
     ```bash
-    bash build.sh --package --opkernel --soc=${soc_version}
+    bash build.sh --package [--jit] --soc=${soc_version}
     ```
-    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
+    若配置--jit表示不编译算子的二进制文件。\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
+    
     若提示如下信息，则说明编译成功。
 
     ```bash
@@ -198,9 +205,9 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     ops-math包默认安装路径为：`/usr/local/Ascend`，如需自定义安装路径，可使用"--install-path"参数指定。
 
 ## 本地验证 
-通过根目录下的build.sh脚本执行相应的命令可以执行算子样例、算子UT。
+通过根目录下的build.sh脚本执行相应的命令可以执行算子样例、算子UT（Unit Test单元测试用例）。
 
-- **执行算子样例。**
+- **执行算子样例**
    
     安装完编译生成的包后，可执行项目中已有算子的调用样例。执行如下编译、执行命令：
 
@@ -212,27 +219,34 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
   
     执行完成后打印运行结果。
 
-- **执行算子ut。**
+- **执行算子UT**
    
-   安装完编译生成的包后，可执行UT（Unit Test单元测试用例）验证功能是否正常，具体命令如下：
+   安装完编译生成的包后，可执行UT验证功能是否正常，具体命令如下：
    ```bash
-   bash build.sh [--opapi_test] [--ophost_test] [--opgraph_test] [--opkernel_test]
+   # 方式1: 编译并执行所有的UT测试用例
+   bash build.sh -u
+   # 方式2: 编译所有的UT测试用例但不执行
+   bash build.sh -u --noexec
+   # 方式3: 编译并执行对应功能的UT测试用例
+   bash build.sh -u --[opgraph|opapi|ophost|opkernel]
+   # 方式4: 编译对应功能的UT测试用例但不执行
+   bash build.sh -u --noexec --[opgraph|opapi|ophost|opkernel]
    ```
-   - 上述编译命令中至少需要包含一个构建对象，如`--ophost_test`，更多参数信息参数[build参数说明](./docs/context/build参数说明.md#参数说明)
+   - 上述命令中的参数介绍请参见[build参数说明](./docs/context/build参数说明.md#参数说明)。
    - 执行UT用例依赖googletest单元测试框架，具体介绍请参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
 
-   以`--ophost_test`的编译执行为例，快速验证ophost功能是否正常，执行如下命令。
+   以快速验证ophost功能是否正常为例，执行如下命令。
    ```bash
-   bash bulid.sh --ophost_test
+   bash bulid.sh -u --ophost
    ```
-   执行结束后出现如下内容，表格执行成功。
+   执行结束后出现如下内容，表示执行成功。
    ```bash
    Global Environment TearDown
    [==========] ${n} tests from ${m} test suites ran. (${x} ms total)
    [  PASSED  ] ${n} tests.
    [100%] Built target math_op_host_ut
    ```
-   - ${n}表示执行了n个用例，${m}表格m项测试，${x}表示执行消耗的时间，单位为毫秒。
+   \$\{n\}表示执行了n个用例，\$\{m\}表示m项测试，\$\{x\}表示执行用例消耗的时间，单位为毫秒。
 
 ## 相关文档 
 
@@ -288,40 +302,19 @@ ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献
   新增算子时提交的算子文件通常比较多，您可以参考如下列表检查最小交付件集合，其中`${op_name}`表示您新增的算子名称：
   ```
   ${op_name}                                              # 使用示例:算子分类目录
-  ├── add_example
-  │   ├── CMakeLists.txt                                  # 算子CMake构建配置文件
-  │   ├── examples                                        # 算子使用示例
-  │   │   ├── eager_mode                                  # eager_mode用例，即aclnn调用模式
-  │   │   │   ├── CMakeLists.txt
-  │   │   │   ├── README.md
-  │   │   │   ├── run.sh
-  │   │   │   └── test_aclnn_${op_name}.cpp
-  │   │   └── graph_mode                                  # graph_mode用例，即图调用模式
-  │   │       ├── CMakeLists.txt
-  │   │       ├── README.md
-  │   │       ├── run.sh
-  │   │       └── test_geir_${op_name}.cpp
-  │   ├── op_graph                                        # 算子构图相关目录
-  │   │   ├── ${op_name}_proto.h
-  │   │   ├── CMakeLists.txt
-  │   │   └── fusion_pass
-  │   │       └── CMakeLists.txt
-  │   ├── op_host                                         # 算子信息库、Tiling、InferShape相关实现目录
+  ├── ${op_name}                                          # 算子名
+  │   ├── CMakeLists.txt                                  # 算子编译配置文件，保留原文件即可
+  │   ├── op_host                                         # 算子信息库、Tiling、InferShape相关实现
   │   │   ├── ${op_name}_def.cpp                          # 算子信息库定义文件
-  │   │   ├── ${op_name}_infershape.cpp                   # 算子InferShape相关实现文件
   │   │   ├── ${op_name}_tiling.cpp                       # 算子Tiling实现文件
-  │   │   ├── ${op_name}_tiling.h                         # 算子Tiling头文件
-  │   │   ├── CMakeLists.txt                              # 算子CMake构建配置文件
-  │   │   └── config                                      # 算子二进制配置文件所有目录
-  │   │   │   └── ${soc_version}                          # NPU芯片型号
-  │   │   │       ├── ${op_name}_binary.json              # 算子二进制配置文件
-  │   │   │       └── ${op_name}_simplified_key.ini       # 算子simplified_key配置文件
-  │   │   └──op_api                                       # 算子aclnn接口实现目录
-  │   ├── op_kernel                                       # 算子kernel目录
-  │   │   ├── ${op_name}.cpp                              # 算子kernel实现代码
-  │   │   └── ${op_name}.h                                # 算子kernel实现代码头文件
-  │   └── README.md                                       # 算子说明介绍文档
-  └── CMakeLists.txt                                      # CMake构建配置文件
+  │   │   ├── CMakeLists.txt
+  │   └── op_kernel                                       # 算子kernel目录
+  │       ├── ${op_name}.cpp
+  │       ├── ${op_name}.h
+  │       ├── ${op_name}_tiling_data.h
+  │       └── ${op_name}_tiling_key.h
+  ├── CMakeLists.txt                                      # 算子编译配置文件，保留原文件即可
+  └── README.md                                           # 算子说明文档
   ```
 
 - 文档纠错
@@ -336,6 +329,9 @@ ops-math项目欢迎广大开发者体验并参与贡献，在参与社区贡献
   如果社区中他人遇到的问题您有合适的解决方法，欢迎您在Issue中发表评论交流，帮助他人解决问题和痛点，共同优化易用性。
 
   如果对应Issue需要进行代码修改，您可以在Issue评论框中输入“/assign”或“/assign @yourself”将该Issue分配给您，跟踪协助解决问题。
+
+## 安全声明
+[ops-math算子仓库 安全声明](SECURITY.md)
 
 ## 许可证 
 [CANN Open Software License Agreement Version 1.0](LICENSE)

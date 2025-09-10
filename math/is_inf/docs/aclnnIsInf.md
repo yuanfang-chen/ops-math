@@ -73,7 +73,7 @@ aclnnStatus aclnnIsInf(
     <tr>
       <td>self</td>
       <td>输入</td>
-      <td>待进行abs计算的入参,公式中的input_i。</td>
+      <td>待进行abs计算的入参，公式中的input_i。</td>
       <td>无</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
@@ -138,15 +138,15 @@ aclnnStatus aclnnIsInf(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>参数x、out是空指针</td>
+      <td>参数self、out是空指针</td>
     </tr>
     <tr>
       <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>参数x、out的数据类型不在支持范围内。</td>
+      <td>参数self、out的数据类型不在支持范围内。</td>
     </tr>
     <tr>
-      <td>x、out的shape不一致。</td>
+      <td>self、out的shape不一致。</td>
     </tr>
   </tbody>
   </table>

@@ -43,7 +43,7 @@ $$
     <tr>
       <td>self</td>
       <td>输入</td>
-      <td>待进行abs计算的入参,公式中的input_i。</td>
+      <td>待进行abs计算的入参，公式中的input_i。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
     </tr>

@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-算子功能：对张量的指数位所在字节实现PDF统计，按PDF分布统计进行无损压缩，压缩后的结果存储在device的HBM上或offload到Host侧。
+算子功能：对张量的指数位所在字节实现PDF统计，按PDF分布统计进行无损压缩，压缩后的结果存储在device的内存上或offload到Host侧。
 
 ## 函数原型
 
@@ -43,7 +43,7 @@
 
   ```
   第一段接口完成入参校验，出现以下场景时报错：
-  返回161001（ACLNN_ERR_PARAM_NULLPTR）：inputTensor, pdf, mantissaOut, fixedOut, varOut是空指针。
+  返回161001（ACLNN_ERR_PARAM_NULLPTR）：inputTensor, pdfRef, mantissaOut, fixedOut, varOut是空指针。
   返回161002（ACLNN_ERR_PARAM_INVALID）：1. pdf长度错误或mantissa长度错误。
                                         2. 累积编码空间设置过小，压缩存在溢出风险，需满足如下公式：(size(fixedOut) + size(mantissaOut)) >= (len(inputTensor) + len(inputTensor) / 64 + 8448 * processCoreDim)
                                         3. size(fixedOut) 小于512Byte, 无法存储压缩元信息。

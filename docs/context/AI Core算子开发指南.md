@@ -34,7 +34,7 @@ graph LR
 
 ## 算子设计
 
-算子设计是整个算子开发流程中的核心环节，其目标是将模型中的数学计算逻辑转化为可执行的代码逻辑，并未后续的工程实现、编译部署和调用提供清晰的接口和规范。
+算子设计是整个算子开发流程中的核心环节，其目标是将模型中的数学计算逻辑转化为可执行的代码逻辑，并为后续的工程实现、编译部署和调用提供清晰的接口和规范。
 
 以下以`AddExample`样例算子为例，介绍算子设计的完整流程，用流程图进行说明。
 
@@ -134,7 +134,7 @@ graph LR
 
 在NPU（神经网络处理单元）中，由于AI Core内部存储空间有限，无法一次性将整个张量数据加载到计算单元中进行处理。因此，需要将输入张量切分为多个小块（tile），逐块进行计算，这一过程称为`Tiling`。用于指导数据切分的算法称为`Tiling策略`或者`Tiling算法`。
 
-Tiling策略决定了如何将输入数据切分为多个计算快，并指导Kernel(内核)如何分配内存、调度计算任务。Tiling与Kernel之间通过`TilingData`结构体进行信息传递。
+Tiling策略决定了如何将输入数据切分为多个计算块，并指导Kernel（内核）如何分配内存、调度计算任务。Tiling与Kernel之间通过`TilingData`结构体进行信息传递。
 
 Tiling的实现流程如下图所示：
 
@@ -148,7 +148,7 @@ graph LR
 
 #### 1、通过Tiling入参获取算子规格、环境信息
 
-在Tiling实现的第一步，需要从输入参数中获取算子的规格信息核运行环境信息，包括可用核数、UB(Unified Buffer)大小、输入张量的shape和数据类型等。
+在Tiling实现的第一步，需要从输入参数中获取算子的规格信息核运行环境信息，包括可用核数、UB（Unified Buffer）大小、输入张量的shape和数据类型等。
 
 ```CPP
 // 获取平台信息指针
@@ -215,9 +215,9 @@ if (supportedDtype.count(dataType) == 0) {
 
 Tiling 算法的目标是：
 
-- 充分利用硬件资源：通过多核并行核块级并行，提高计算效率。
+- 充分利用硬件资源：通过多核并行和块级并行，提高计算效率。
 - 合理分配内存：根据每个tile的大小，合理分配UB内存。
-- 保证计算正确性；确保每个tile的计算逻辑核整体逻辑一致，结果正确。
+- 保证计算正确性；确保每个tile的计算逻辑和整体逻辑一致，结果正确。
 
 以`AddExample`样例算子为例，其输入张量的shape大小为 `(32, 4, 4, 4)` 总元素个数为`2048`。为了充分利用硬件资源，我们设计如下Tiling策略：
 
@@ -294,7 +294,7 @@ OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
 currentWorkspace[0] = WS_SYS_SIZE;
 
 // 设置TilingKey（可选）
-// 区分dtype走不同得tiling key分支.
+// 区分dtype走不同的tiling key分支.
 if (dataType == ge::DT_FLOAT) {
     tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
     context->SetTilingKey(tilingKey);
@@ -354,13 +354,13 @@ graph LR
 在kernel实现的第一步，需要定义kernel入口函数，在该函数中，获取TilingData信息，并根据TilingKey选择不同的Kernel执行分支。
 
 #### 2、定义Kernel类
-在核函数中，会根据不同的tiling key实例化对应Kernel类，并调用其方法Init,CopyIn,Compute,CopyOut核Process等核心函数完成计算。
+在核函数中，会根据不同的tiling key实例化对应Kernel类，并调用其方法Init,CopyIn,Compute,CopyOut和Process等核心函数完成计算。
 
 #### 3、初始化函数Init
-在类定义完成后，需要实现Init函数，该函数负责设置输入输出地址、计算每个tile的大小，并初始化输入输出队列，为后续数据搬入核计算做准备。
+在类定义完成后，需要实现Init函数，该函数负责设置输入输出地址、计算每个tile的大小，并初始化输入输出队列，为后续数据搬入和计算做准备。
 
 #### 4、主处理函数Process
-在初始化完成后，进入主处理函数`Process`。该函数时整个Kernel的执行入口，通过循环调用`CopyIn`、`Compute`和`CopyOut`，实现数据的搬入、计算和搬出，完成整个算子的执行流程。
+在初始化完成后，进入主处理函数`Process`。该函数是整个Kernel的执行入口，通过循环调用`CopyIn`、`Compute`和`CopyOut`，实现数据的搬入、计算和搬出，完成整个算子的执行流程。
 
 #### 5、数据搬入CopyIn
 在`Process`函数中，首先调用`CopyIn`函数。该函数负责将数据从Global Memory拷贝到Local Memory，并将数据入队列，为后续计算做准备。
@@ -376,7 +376,7 @@ graph LR
 
 ```CPP
 // 1、核函数定义
-// schMode是一个模板参数，用于支持不同数据类型（如float核int32）的计算路径
+// schMode是一个模板参数，用于支持不同数据类型（如float和int32）的计算路径
 // __global__ __aicore__表示该函数是个全局函数，可以在AI Core上执行
 template <uint32_t schMode>
 __global__ __aicore__ void add_example(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling){
@@ -408,7 +408,7 @@ public:
     __aicore__ inline AddExample(){};     
     // 初始化函数，用于设置输入输出地址和Tiling切分信息计算及设置
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const AddExampleTilingData* tilingData);
-    // 主处理函数，执行数据拷贝核计算
+    // 主处理函数，执行数据拷贝和计算
     __aicore__ inline void Process();
 
 private:
@@ -420,7 +420,7 @@ private:
     __aicore__ inline void Compute(const int32_t dataLength);
 
 private:
-    // 管道对象，用于管理数据流（拷贝核计算的流水线）
+    // 管道对象，用于管理数据流（拷贝和计算的流水线）
     TPipe pipe;
     // 输入队列 x，用于从Global Memory 拷贝到Local Memory，BUFFER_NUM表示 buffer数量，这里开启double buff 达到流水并行，为2
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueX;
@@ -497,9 +497,9 @@ __aicore__ inline void AddExample<T>::CopyOut(int32_t progress)
 ### 1、注册InferShape与InferData
 在实现这两个函数之前，需要先进行注册，告诉框架该算子的shape和data type 推导逻辑由哪两个函数来处理。
 ### 2、InferShape推导实现
-Infershape函数的作用时根据输入的shape推导输出的shape。
+Infershape函数的作用是根据输入的shape推导输出的shape。
 ### 3、InferDataType推导实现
-InferDataType函数的作用时根据输入的data type推导输出的data type。
+InferDataType函数的作用是根据输入的data type推导输出的data type。
 
 `AddExample`样例算子实现数相加的逻辑，其输出的shape大小与输入相同，输出的dataType与输入一致。
 
@@ -560,7 +560,7 @@ aclnn调用方式，是指直接调用aclnn接口，基于C语言的API执行算
 ```
 
 **命名规范**
-- 二进制配置json：`算子名小写下划线格式+inary.json` 如 `add_example_binary.json`
+- 二进制配置json：`算子名小写下划线格式+binary.json` 如 `add_example_binary.json`
 
 ### 2、图模式适配
 
@@ -599,7 +599,7 @@ bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=
 ```
 - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy（仅保留xxx部分），实际配置的soc\_version值为ascendxxx（注意全改为小写）。
 - --vendor_name：\$\{vendor\_name\}表示构建自定义算子包包名。
-- --ops（可选）：**仅编译指定算子场景设置(若不设置则默认编译全部算子)**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
+- --ops（可选）：**仅编译指定算子场景设置（若不设置则默认编译全部算子）**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
 
 若提示如下信息，则说明编译成功：
 

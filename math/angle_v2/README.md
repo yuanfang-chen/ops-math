@@ -43,7 +43,7 @@ $$
     <tr>
       <td>x</td>
       <td>输入</td>
-      <td>待进行angle计算的入参,公式中的input_i。</td>
+      <td>待进行angle计算的入参，公式中的input_i。</td>
       <td>FLOAT16, FLOAT, COMPLEX64, BOOL, UINT8, INT8, INT16, INT32, INT64</td>
       <td>ND</td>
     </tr>

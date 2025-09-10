@@ -33,7 +33,7 @@ graph LR
 
 ## 算子设计
 
-算子设计是整个算子开发流程中的核心环节，其目标是将模型中的数学计算逻辑转化为可执行的代码逻辑，并未后续的工程实现、编译部署和调用提供清晰的接口和规范。
+算子设计是整个算子开发流程中的核心环节，其目标是将模型中的数学计算逻辑转化为可执行的代码逻辑，并为后续的工程实现、编译部署和调用提供清晰的接口和规范。
 
 以下以`AddExample`样例算子为例，介绍算子设计的完整流程，并结合流程图进行说明。
 
@@ -83,7 +83,7 @@ y[i] = x1[i] + x2[i]
 
 ### 4、确定算子实现所需接口
 
-在实现算子时，需要调用Ascend C提供的相关接口，完成数据搬运、内存管理、计算操作核任务调度等功能。
+在实现算子时，需要调用Ascend C提供的相关接口，完成数据搬运、内存管理、计算操作与任务调度等功能。
 
 1、数据搬运：
 
@@ -233,7 +233,7 @@ IMPL_OP(AddExample).
 - dataType推导实现文件：`算子名小写下划线+graph_plugin.cpp`，如[add_example_graph_plugin.cpp](../../example/add_example/op_graph/add_example_graph_plugin.cpp)。
 
 ### 2、InferShape推导实现
-Infershape函数的作用时根据输入的shape推导输出的shape。对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的shape与输入的shape一致。
+Infershape函数的作用是根据输入的shape推导输出的shape。对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的shape与输入的shape一致。
 ```C++
 // 获取输入shape
 const gert::Shape* xShape = context->GetInputShape(IDX_0);
@@ -251,7 +251,7 @@ for (size_t i = 0; i < xShapeSize; i++) {
 ```
 
 ### 2、InferDataType推导实现
-InferDataType函数的作用时根据输入的data type推导输出的data type。对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的data type与输入的shape一致。
+InferDataType函数的作用是根据输入的data type推导输出的data type。对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的data type与输入的shape一致。
 ```C++
 // 获取输入的dataType
 ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
@@ -279,7 +279,7 @@ aclnn调用方式，是指直接调用aclnn接口，基于C语言的API执行算
 ```
 
 **命名规范**
-- 二进制配置json：`算子名小写下划线格式+inary.json` 如 `add_example_binary.json`
+- 二进制配置json：`算子名小写下划线格式+binary.json` 如 `add_example_binary.json`
 
 ### 2、图模式适配
 
@@ -318,7 +318,7 @@ bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=
 ```
 - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy（仅保留xxx部分），实际配置的soc\_version值为ascendxxx（注意全改为小写）。
 - --vendor_name：\$\{vendor\_name\}表示构建自定义算子包包名。
-- --ops（可选）：**仅编译指定算子场景设置(若不设置则默认编译全部算子)**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
+- --ops（可选）：**仅编译指定算子场景设置（若不设置则默认编译全部算子）**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
 
 若提示如下信息，则说明编译成功：
 
