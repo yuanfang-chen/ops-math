@@ -36,7 +36,7 @@ graph LR
 
 算子设计是整个算子开发流程中的核心环节，其目标是将模型中的数学计算逻辑转化为可执行的代码逻辑，并未后续的工程实现、编译部署和调用提供清晰的接口和规范。
 
-以下以`AddExample`样例算子为例，介绍算子设计的完整流程，并结合流程图进行说明。
+以下以`AddExample`样例算子为例，介绍算子设计的完整流程，用流程图进行说明。
 
 ```mermaid
 graph LR
@@ -45,66 +45,7 @@ graph LR
     C -->D([明确所需接口])
 ```
 
-### 1、设计数学表达式
-
-算子设计的第一步是明确其数学表达式。`AddExample`算子的功能是对两个四维张量进行逐元素相加操作，其数学表达式为
-```
-y[i] = x1[i] + x2[i]
-```
-其中`i`表示张量中每个元素的索引，`x1`和`x2`是两个输入张量，`y`是输出张量。
-
-### 2、明确输入和输出
-
-在明确了算子的数学表达式之后，需要进一步明确其输入输出的格式、数据类型和形状。
-- 输入：
-        
-        - x1: 四维张量，shape为(32,4,4,4)
-        - x2: 四维张量，shape为(32,4,4,4)
-        - 数据类型支持：float32或int32
-        - 数据格式: ND
-- 输出：
-        
-        - y: 四维张量，shape为(32,4,4,4)
-        - 数据类型与输入一致
-        - 数据格式: ND
-
-### 3、确定核函数名称和参数
-
-核函数是算子的核心实现部分，负责完成具体的计算逻辑。
-- 核函数名称：add_example
-
-- 参数说明：
-
-        - x1: 第一个输入张量
-        - x2: 第一个输入张量
-        - y: 输出张量
-核函数的参数顺序为：输入1，输入2，输出。
-
-核函数名称以**算子名小写下划线**命名。
-
-### 4、确定算子实现所需接口
-
-在实现算子时，需要调用Ascend C提供的相关接口，完成数据搬运、内存管理、计算操作核任务调度等功能。
-
-1、数据搬运：
-
-- 使用`DataCopy`接口实现从外部存储搬运到内部存储的数据搬运。
-
-2、相加计算：
-
-- 使用双目运算接口`Add`实现两个张量逐元素相加操作。
-
-3、内存管理：
-
-- 使用`AllocTensor`申请张量内存空间。
-- 使用`FreeTensor`释放张量内存空间。
-
-4、任务调度与同步：
-- 使用`EnQue`和`DeQue`接口实现并行任务之间的同步与调度。
-
-### 5、算子设计规格总结
-
-通过以上分析，`AddExample`算子的设计规格如下：
+`AddExample`算子的设计规格如下：
 
 <table>
 <tr>
@@ -165,50 +106,27 @@ y[i] = x1[i] + x2[i]
 
 ## 工程创建
 
-工程创建时算子开发中的重要步骤，它为后续的代码编写、编译构建和调试提供统一的目录结构和文件组织方式。后续支持使用工具一键生成项目目录结构。当前手动创建。
+工程创建时算子开发中的重要步骤，它为后续的代码编写、编译构建和调试提供统一的目录结构和文件组织方式。后续支持使用工具一键生成项目目录结构。当前拷贝`AddExample`样例实现。
 
 以下是`AddExample`样例算子的工程目录结构说明：
 
 ```
-├── op_graph                                        // 图融合相关
-│   ├── CMakeLists.txt                              // op_graph侧cmakelist文件
-│   ├── add_example_graph_plugin.cpp                // 算子inferDataType文件
-│   └── add_example_proto.h                         // 算子原型
-├── op_host                                         // 算子Host侧实现目录
-│   ├── add_example_def.cpp                         // 算子信息库
-│   ├── add_example_infershape.cpp                  // 算子InferShape实现
-│   ├── add_example_tiling.cpp                      // 算子tiling实现
-│   └── CMakeLists.txt                              // host侧cmakelist文件
+├── op_graph                                        // 图融合相关，主要包含算子原型定义文件
+│   ├── CMakeLists.txt                              // op_graph侧cmakelist文件，配置`op_graph`模块的构建规则
+│   ├── add_example_graph_plugin.cpp                // 算子inferDataType文件，实现算子的类型推导逻辑，用于在运行时推导输出张量的dataType
+│   └── add_example_proto.h                         // 算子原型，用于图优化和融合阶段识别算子
+├── op_host                                         // 算子Host侧实现目录，主要包括算子的元信息，形状推导，任务划分等逻辑
+│   ├── add_example_def.cpp                         // 算子信息库，定义算子的基本信息，如名称、输入输出数量、数据类型等
+│   ├── add_example_infershape.cpp                  // 算子InferShape实现，实现算子的形状推导逻辑，用于在运行时推导输出张量的shape
+│   ├── add_example_tiling.cpp                      // 算子tiling实现，实现算子的Tiling策略，用于将张量划分为多个小块，并区分数据类型进行并行计算
+│   └── CMakeLists.txt                              // host侧cmakelist文件，用于配置`op_host`模块的构建规则
 └── op_kernel                                       // 算子Device侧Kernel实现目录
-│   ├── add_example_tiling_key.h                    // 算子tilingkey文件
-│   ├── add_example_tiling_data.h                   // 算子tilingdata文件
-│   ├── add_example.cpp                             // 算子kernel入口文件
-│   └── add_example.h                               // 算子kernel实现文件
+│   ├── add_example_tiling_key.h                    // 算子tilingkey文件，定义Tiling策略的Key，用于标识不同的划分方式
+│   ├── add_example_tiling_data.h                   // 算子tilingdata文件，存储Tiling策略相关的配置数据，如块大小，并行度等
+│   ├── add_example.cpp                             // 算子kernel入口文件，包含主函数和调度逻辑
+│   └── add_example.h                               // 算子kernel实现文件，定义kernel的头文件，包含函数声明，结构定义及逻辑实现
 └── CMakeLists.txt                                  // 算子cmakelist入口
 ```
-
-### 目录与文件说明：
-
-1、`op_graph`目录
-
-该目录用于图融合阶段的相关文件，主要包含算子原型定义文件。
-- `add_example_proto.h`: 定义算子的原型信息，用于图优化和融合阶段识别算子。
-- `add_example_graph_plugin.cpp`: 实现算子的类型推导逻辑，用于在运行时推导输出张量的dataType。
-- `CMakeLists.txt`: 用于配置`op_graph`模块的构建规则。
-
-2、`op_host`目录
-
-该目录存放算子在Host侧的实现文件，主要包括算子的元信息，形状推导，任务划分等逻辑。
-- `add_example_def.cpp`: 定义算子的基本信息，如名称、输入输出数量、数据类型等。
-- `add_example_infershape.cpp`: 实现算子的形状推导逻辑，用于在运行时推导输出张量的shape。
-- `add_example_tiling.cpp`: 实现算子的Tiling策略，用于将张量划分为多个小块，并区分数据类型进行并行计算。
-- `CMakeLists.txt`: 用于配置`op_host`模块的构建规则。
-
-3、`op_kernel`目录
-- `add_example_tiling_key.h`: 定义Tiling策略的Key，用于标识不同的划分方式。
-- `add_example_tiling_data.h`: 存储Tiling策略相关的配置数据，如块大小，并行度等。
-- `add_example.cpp`: 算子kernel的入口文件，包含主函数和调度逻辑。
-- `add_example.h`: 定义kernel的头文件，包含函数声明，结构定义及逻辑实现。
 
 ## 算子Tiling实现
 
@@ -232,8 +150,6 @@ graph LR
 
 在Tiling实现的第一步，需要从输入参数中获取算子的规格信息核运行环境信息，包括可用核数、UB(Unified Buffer)大小、输入张量的shape和数据类型等。
 
-**获取可用核数`coreNum`**
-
 ```CPP
 // 获取平台信息指针
 fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
@@ -244,25 +160,17 @@ auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
 
 // 获取可用的AI Core 数量
 coreNum = ascendcPlatform.GetCoreNumAiv();
-```
 
-**获取UB缓冲区大小`ubSize`**
-```CPP
 // 获取 UB 缓冲区大小
 ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-```
 
-**获取输入张量的shape信息`inputShapeX`**
-```CPP
 // 获取输入张量 shape 信息
 auto inputX = context->GetInputShape(0);
 OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
 
 // 如果输入shape 是标量 转换为{1}，否则保持原 shape 不变
 auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
-```
-**获取输入张量的数据类型`dataType`**
-```CPP
+
 // 获取输入张量的描述信息
 auto inputDesc = context->GetInputDesc(0);
 OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
@@ -271,17 +179,14 @@ OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
 dataType = inputDesc->GetDataType();
 ```
 
-
 #### 2、合法性校验
 在获取到算子的规格和环境信息后，需要对这些信息进行合法性校验，确保后续Tiling算法和Kernel实现可以正常运行。
 
-**指针非空校验**
 ```CPP
+// 指针非空校验
 OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
-```
 
-**shape校验**
-```CPP
+// shape校验
 OP_CHECK_IF(
     inputShapeX.GetDimNum() != DIMS_LIMIT || inputShapeY.GetDimNum() != DIMS_LIMIT ||
         outShapeZ.GetDimNum() != DIMS_LIMIT,
@@ -289,10 +194,8 @@ OP_CHECK_IF(
         context, "AddExample: inputx,inputy,outputz shape dim = %zu, %zu, %zu, should be equal 4",
         inputShapeX.GetDimNum(), inputShapeY.GetDimNum(), outShapeZ.GetDimNum()),
     return ge::GRAPH_FAILED);
-```
 
-**数据类型校验**
-```CPP
+// 数据类型校验
 // 支持的数据类型集合
 const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32};
 
@@ -326,16 +229,18 @@ Tiling 算法的目标是：
 
 #### 4、Tiling算法实现
 
-Tiling的策略需要与Kernel实现紧密配合，Tiling负责指导Kernel的内存分配和张量切分，Kernel则根据Tiling提供的信息进行计算调度。Tiling与Kernel之间的信息传递通过`TilingData`结构体完成。
-
-在Tiling实现中，需要完成以下关键项的处理：
+Tiling的策略需要与Kernel实现紧密配合，Tiling负责指导Kernel的内存分配和张量切分，Kernel则根据Tiling提供的信息进行计算调度。在Tiling实现中，需要完成的关键项及功能如下：
 
 ```mermaid
 graph TD
-    A([host Tiling])  --> B([kernel使能核数：block_dim]) 
-    A -->C([切分信息：tilingData]) 
-    A -->D([workspace大小：workspace_size（可选）]) 
-    A -->E([kernel分支选择：tilingKey（可选）]) 
+    A([host Tiling])  --> B([block_dim
+    控制kernel使能核数]) 
+    A -->C([tiling_data
+    控制切分策略]) 
+    A -->D([workspace_size（可选）
+    kernel计算额外内存占用]) 
+    A -->E([tiling_key（可选）
+    运行模板选择]) 
     B -->F([device kernel
     算子执行入口函数]) 
     C -->F
@@ -346,29 +251,35 @@ graph TD
 **设置kernel使能核数**
 
 在Host侧的Tiling实现中，需要设置Kernel执行时所使用的核数（即并行度），通过`SetBlockDim`接口设置。
-```CPP
-context->SetBlockDim(BLOCK_DIM); // BLOCK_DIM 表示启用的核数量
-```
+
 **设置tilingData信息**
-根据tiling策略设计，我们需要将以下信息传递给kernel：
+根据tiling策略设计，我们需要将以下信息传递给kernel，据此设计tilingData结构体：
  - 总数据量大小： totalLength
  - 每个核中数据切块数量：tileNum
 
-1、定义TilingData结构体
+**设置Workspace大小（可选）**
+
+如果算子在执行过程中需要额外的临时内存（workspace），可以在Tiling中设置其大小。该设置为可选项，根据算子需求决定是否使用。
+
+**设置TilingKey（可选）**
+
+在某些复杂算子中，Kernel可能根据不同的Tiling策略选择不同的执行路径。可以通过tilingKey来标识不同的分支策略。该设置为可选项。
+
+以`AddExample`样例算子为例，实现如下：
 ```CPP
+// 定义TilingData结构体
 struct AddExampleTilingData {
      int64_t  totalLength;  // 输入张量总元素个数
      int64_t  tileNum;  // 每个核内部数据切块数量
 };
 ```
+完整样例参考[add_example_tiling_data.h](../../example/add_example/op_kernel/add_example_tiling_data.h)。
 
-- 命名规范：
-    - 结构体名称：`算子名大驼峰+TilingData`，如`AddExampleTilingData`
-    - 文件名：`算子名小写下划线+tiling_data.h`如[add_example_tiling_data.h](../../example/add_example/op_kernel/add_example_tiling_data.h)
-
-2、设置TilingData信息
 ```CPP
-// 4、设置tiling信息
+// 设置kernel使能核数
+context->SetBlockDim(BLOCK_DIM); // BLOCK_DIM 表示启用的核数量
+
+// 设置tilingData信息
 AddExampleTilingData* tiling = context->GetTilingData<AddExampleTilingData>();
 OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
 OP_CHECK_IF(
@@ -376,23 +287,26 @@ OP_CHECK_IF(
     OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 tiling->totalLength = totalIdx;
 tiling->tileNum = TILE_NUM;
-```
 
-**设置Workspace大小（可选）**
-
-如果算子在执行过程中需要额外的临时内存（workspace），可以在Tiling中设置其大小。该设置为可选项，根据算子需求决定是否使用。
-```CPP
+// 设置Workspace大小（可选）
 size_t* currentWorkspace = context->GetWorkspaceSizes(1);
 OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
 currentWorkspace[0] = WS_SYS_SIZE;
+
+// 设置TilingKey（可选）
+// 区分dtype走不同得tiling key分支.
+if (dataType == ge::DT_FLOAT) {
+    tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
+    context->SetTilingKey(tilingKey);
+} else if (dataType == ge::DT_INT32) {
+    tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
+    context->SetTilingKey(tilingKey);
+} else {
+    OP_LOGE(context, "get dtype error");
+    return ge::GRAPH_FAILED;
+}
 ```
-
-**设置TilingKey（可选）**
-
-在某些复杂算子中，Kernel可能根据不同的Tiling策略选择不同的执行路径。可以通过tilingKey来标识不同的分支策略。该设置为可选项。
-
-
-`AddExample`样例算子中，我们根据不同的数据类型，选择不同的kernel分支。
+完整样例参考[add_example_tiling.cpp](../../example/add_example/op_host/add_example_tiling.cpp)。
 
 TilingKey通过模板化编程实现。
 
@@ -413,29 +327,8 @@ ASCENDC_TPL_SEL(
 #endif
 ```
 
-更多参数组合完成分支选择，可参考[is_finite_struct.h](../../math/is_finite/op_kernel/arch35/is_finite_struct.h)。
+完整样例参考[add_example_tiling_key.h](../../example/add_example/op_kernel/add_example_tiling_key.h)，更多参数组合完成分支选择，可参考[is_finite_struct.h](../../math/is_finite/op_kernel/arch35/is_finite_struct.h)。
 
-根据数据类型差异，设置TilingKey
-
-```CPP
-// 区分dtype走不同得tiling key分支.
-if (dataType == ge::DT_FLOAT) {
-    tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
-    context->SetTilingKey(tilingKey);
-} else if (dataType == ge::DT_INT32) {
-    tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
-    context->SetTilingKey(tilingKey);
-} else {
-    OP_LOGE(context, "get dtype error");
-    return ge::GRAPH_FAILED;
-}
-```
-
-- 命名规范：
-    - tilingKey文件：`算子名小写下划线+tiling_key.h`如[add_example_tiling_key.h](../../example/add_example/op_kernel/add_example_tiling_key.h)
-    - tiling实现文件：`算子名小写下划线+tiling.cpp`如[add_example_tiling.cpp](../../example/add_example/op_host/add_example_tiling.cpp)
-
-完整样例参考[add_example_tiling.cpp](../../example/add_example/op_host/add_example_tiling.cpp)。
 
 ## 算子Kernel实现
 ### kernel简介
@@ -460,53 +353,53 @@ graph LR
 #### 1、核函数定义
 在kernel实现的第一步，需要定义kernel入口函数，在该函数中，获取TilingData信息，并根据TilingKey选择不同的Kernel执行分支。
 
-**核函数定义**
-
-```CPP
-template <uint32_t schMode>
-__global__ __aicore__ void add_example(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling){
-    ....
-}
-```
-
-- `template <uint32_t schMode>`：`schMode`是一个模板参数，用于支持不同数据类型（如float核int32）的计算路径。
-
-- `__global__ __aicore__`: 表示该函数是个全局函数，可以在AI Core上执行。
-
-- `void add_example(...)` kernel入口函数，命名为`算子名小写下划线`，如add_example。
-
-
-**TilingData注册及获取**
-```CPP
-// Tiling注册入口
-REGISTER_TILING_DEFAULT(AddExampleTilingData);
-
-// 宏方式获取TilingData
-GET_TILING_DATA_WITH_STRUCT(AddExampleTilingData, tilingData, tiling);
-```
-
-
-**根据TilingKey实例化kernel对象并完成计算** 
-```CPP
-if constexpr (schMode == static_cast<uint32_t>(AddExampleTilingKey::TILING_KEY_EXAMPLE_FLOAT)) { // float数据类型走该分支
-    NsAddExample::AddExample<float> op; // 算子kernel实例获取
-    op.Init(x, y, z, &tilingData);      // 算子kernel实例初始化
-    op.Process();                       // 算子kernel实例执行
-}
-
-```
-
-- 命名规范：
-    - kernel核函数：`算子名小写下划线`，如add_example。
-    - 入口文件：`算子名小写下划线.cpp`，如[add_example.cpp](../../example/add_example/op_kernel/add_example.cpp)。
-
-完整样例参考[add_example.cpp](../../example/add_example/op_kernel/add_example.cpp)。
-
 #### 2、定义Kernel类
 在核函数中，会根据不同的tiling key实例化对应Kernel类，并调用其方法Init,CopyIn,Compute,CopyOut核Process等核心函数完成计算。
 
-Kernel类定义：
+#### 3、初始化函数Init
+在类定义完成后，需要实现Init函数，该函数负责设置输入输出地址、计算每个tile的大小，并初始化输入输出队列，为后续数据搬入核计算做准备。
+
+#### 4、主处理函数Process
+在初始化完成后，进入主处理函数`Process`。该函数时整个Kernel的执行入口，通过循环调用`CopyIn`、`Compute`和`CopyOut`，实现数据的搬入、计算和搬出，完成整个算子的执行流程。
+
+#### 5、数据搬入CopyIn
+在`Process`函数中，首先调用`CopyIn`函数。该函数负责将数据从Global Memory拷贝到Local Memory，并将数据入队列，为后续计算做准备。
+
+#### 6、计算Compute
+在数据搬入完成后，调用`Compute`函数。该函数负责执行算子的核心计算逻辑，如加法操作。计算结果将被写入输出队列，等待后续搬出。
+
+#### 7、数据搬出CopyOut
+在计算完成后，调用`CopyOut`函数。该函数负责将计算结果从Local Memory拷贝回Global Memory，并释放Local Memory，完成当前tile处理。
+
+以`AddExample`样例算子为例，实现如下：
+
+
+```CPP
+// 1、核函数定义
+// schMode是一个模板参数，用于支持不同数据类型（如float核int32）的计算路径
+// __global__ __aicore__表示该函数是个全局函数，可以在AI Core上执行
+template <uint32_t schMode>
+__global__ __aicore__ void add_example(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling){
+    ....
+    // Tiling注册入口
+    REGISTER_TILING_DEFAULT(AddExampleTilingData);
+
+    // 宏方式获取TilingData
+    GET_TILING_DATA_WITH_STRUCT(AddExampleTilingData, tilingData, tiling);
+
+    // 根据TilingKey实例化kernel对象并完成计算
+    if constexpr (schMode == static_cast<uint32_t>(AddExampleTilingKey::TILING_KEY_EXAMPLE_FLOAT)) { // float数据类型走该分支
+        NsAddExample::AddExample<float> op; // 算子kernel实例获取
+        op.Init(x, y, z, &tilingData);      // 算子kernel实例初始化
+        op.Process();                       // 算子kernel实例执行
+    }
+    ....
+}
+```
+完整样例参考[add_example.cpp](../../example/add_example/op_kernel/add_example.cpp)。
+
 ```C++
+// 2、定义Kernel类
 template <typename T>
 class AddExample
 {
@@ -551,39 +444,14 @@ private:
     uint32_t tileLength_ = 0;
 };
 
-- 命名规范：
-    - Kernel类：`算子名大驼峰`，如AddExample。
-    - Kernel实现文件：`算子名小写下划线.h`，如[add_example.h](add_example/op_kernel/add_example.h)。
-
-```
-#### 3、初始化函数Init
-在类定义完成后，需要实现Init函数，该函数负责设置输入输出地址、计算每个tile的大小，并初始化输入输出队列，为后续数据搬入核计算做准备。
-
-```C++
+// 3、初始化函数Init
 template <typename T>
 __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const AddExampleTilingData* tilingData)
 {
-    // 计算得到每个block处理的数据长度
-    blockLength_ = tilingData->totalLength / AscendC::GetBlockNum();
-    tileNum_ = tilingData->tileNum;
-    // 每个tile处理数据长度
-    tileLength_ = blockLength_ / tileNum_ / BUFFER_NUM;
-
-    // 设置X,Y,Z在Global Memory中的相对偏移及数据长度
-    inputGMX.SetGlobalBuffer((__gm__ T*)x + blockLength_ * AscendC::GetBlockIdx(), blockLength_);
-    inputGMY.SetGlobalBuffer((__gm__ T*)y + blockLength_ * AscendC::GetBlockIdx(), blockLength_);
-    outputGMZ.SetGlobalBuffer((__gm__ T*)z + blockLength_ * AscendC::GetBlockIdx(), blockLength_);
-
-    // 初始化输入输出队列，设置其buffer数量，数据长度
-    pipe.InitBuffer(inputQueueX, BUFFER_NUM, tileLength_ * sizeof(T));
-    pipe.InitBuffer(inputQueueY, BUFFER_NUM, tileLength_ * sizeof(T));
-    pipe.InitBuffer(outputQueueZ, BUFFER_NUM, tileLength_ * sizeof(T));
+    ....
 }
-```
 
-#### 4、主处理函数Process
-在初始化完成后，进入主处理函数`Process`。该函数时整个Kernel的执行入口，通过循环调用`CopyIn`、`Compute`和`CopyOut`，实现数据的搬入、计算和搬出，完成整个算子的执行流程。
-```C++
+// 4、主处理函数Process
 template <typename T>
 __aicore__ inline void AddExample<T>::Process()
 {
@@ -595,124 +463,81 @@ __aicore__ inline void AddExample<T>::Process()
         CopyOut(i); // 数据搬出
     }
 }
-```
 
-#### 5、数据搬入CopyIn
-在`Process`函数中，首先调用`CopyIn`函数。该函数负责将数据从Global Memory拷贝到Local Memory，并将数据入队列，为后续计算做准备。
-```C++
+// 5、数据搬入CopyIn
 template <typename T>
 __aicore__ inline void AddExample<T>::CopyIn(int32_t progress)
 {
-    AscendC::LocalTensor<T> xLocal = inputQueueX.AllocTensor<T>();
-    AscendC::LocalTensor<T> yLocal = inputQueueY.AllocTensor<T>();
-    // 将数据从Global Memory中搬入 Local Memory
-    AscendC::DataCopy(xLocal, inputGMX[progress * tileLength_], tileLength_);
-    AscendC::DataCopy(yLocal, inputGMY[progress * tileLength_], tileLength_);
-    // 将数据入队列
-    inputQueueX.EnQue(xLocal);
-    inputQueueY.EnQue(yLocal);
+    ....
 }
-```
 
-#### 6、计算Compute
-在数据搬入完成后，调用`Compute`函数。该函数负责执行算子的核心计算逻辑，如加法操作。计算结果将被写入输出队列，等待后续搬出。
-```C++
+// 6、计算Compute
 template <typename T>
 __aicore__ inline void AddExample<T>::Compute(int32_t progress)
 {
-    // 从队列中获取输入X,Y
-    AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
-    AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
-    AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
-    // 调用Add接口计算x+y,数据长度为 tileLength_，将结果存在zLocal
-    AscendC::Add(zLocal, xLocal, yLocal, tileLength_);
-    // 结果数据入队列
-    outputQueueZ.EnQue<T>(zLocal);
-    // 释放Local Memory
-    inputQueueX.FreeTensor(xLocal);
-    inputQueueY.FreeTensor(yLocal);
+    ....
 }
-```
-#### 7、数据搬出CopyOut
-在计算完成后，调用`CopyOut`函数。该函数负责将计算结果从Local Memory拷贝回Global Memory，并释放Local Memory，完成当前tile处理。
 
-```C++
+// 7、数据搬出CopyOut
 template <typename T>
 __aicore__ inline void AddExample<T>::CopyOut(int32_t progress)
 {
-    // 从队列中获取输出Z
-    AscendC::LocalTensor<T> zLocal = outputQueueZ.DeQue<T>();
-    // 将Z从Local Memory 拷贝到 Global Memory
-    AscendC::DataCopy(outputGMZ[progress * tileLength_], zLocal, tileLength_);
-    // 释放Local Memory
-    outputQueueZ.FreeTensor(zLocal);
+    ....
 }
 ```
-
+完整样例参考[add_example.h](../../example/add_example/op_kernel/add_example.h)
 通过以上步骤，我们完成了一个算子kernel逻辑的编写。
 
-完整样例参考[add_example.h](../../example/add_example/op_kernel/add_example.h)
-
-## InferShape与InferDataType实现
+## InferShape与InferDataType实现（可选）
 
 在深度学习中，当一个算子（Op）被加入计算图时，为了确保图的正确性和后续的编译、优化、执行流程顺利进行，通常需要为该算子实现两个关键的推导函数：
   - InferShape：用于推导输出张量的形状（shape）。
   - InferDataType：用于推导输出张量的数据类型（dataType）。
 
 ### 1、注册InferShape与InferData
-在实现这两个函数之前，需要先进行注册，告诉框架该算子的shape和data type 推导逻辑由哪两个函数来处理。注册方式如下：
+在实现这两个函数之前，需要先进行注册，告诉框架该算子的shape和data type 推导逻辑由哪两个函数来处理。
+### 2、InferShape推导实现
+Infershape函数的作用时根据输入的shape推导输出的shape。
+### 3、InferDataType推导实现
+InferDataType函数的作用时根据输入的data type推导输出的data type。
 
 `AddExample`样例算子实现数相加的逻辑，其输出的shape大小与输入相同，输出的dataType与输入一致。
 
-Infershape
 ```C++
-IMPL_OP_INFERSHAPE(AddExample).
-    InferShape(InferShapeAddExample);
-```
-
-InferDataType
-```C++
-IMPL_OP(AddExample).
-    InferDataType(InferDataTypeAddExample);
-```
-- AddExample：算子的类名。
-- InferShapeAddExample：shape推导函数。
-- InferDataTypeAddExample：data type 推导函数。
-
-<br>
-
-**命名规范**
-
-- shape推导函数：`InferShape算子名大驼峰`，如`InferShapeAddExample`。
-- data type 推导函数：`InferDataType算子名大驼峰`，如`InferDataTypeAddExample`。
-- shape推导实现文件：`算子名小写下划线+infershape.cpp`，如[add_example_infershape.cpp](../../example/add_example/op_host/add_example_infershape.cpp)。
-- dataType推导实现文件：`算子名小写下划线+graph_plugin.cpp`，如[add_example_graph_plugin.cpp](../../example/add_example/op_graph/add_example_graph_plugin.cpp)。
-
-### 2、InferShape推导实现
-Infershape函数的作用时根据输入的shape推导输出的shape。对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的shape与输入的shape一致。
-```C++
-// 获取输入shape
-const gert::Shape* xShape = context->GetInputShape(IDX_0);
-// 获取输出shape
-gert::Shape* yShape = context->GetOutputShape(IDX_0);
-// 获取输入DimNum
-auto xShapeSize = xShape->GetDimNum();
-// 设置输出的DimNum
-yShape->SetDimNum(xShapeSize);
-// 依次将输入Dim值设置给输出
-for (size_t i = 0; i < xShapeSize; i++) {
-    int64_t dim = xShape->GetDim(i);
-    yShape->SetDim(i, dim);
+// 对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的shape与输入的shape一致。
+static ge::graphStatus InferShapeAddExample(gert::InferShapeContext* context)
+{
+    ....
+    // 获取输入shape
+    const gert::Shape* xShape = context->GetInputShape(IDX_0);
+    // 获取输出shape
+    gert::Shape* yShape = context->GetOutputShape(IDX_0);
+    // 获取输入DimNum
+    auto xShapeSize = xShape->GetDimNum();
+    // 设置输出的DimNum
+    yShape->SetDimNum(xShapeSize);
+    // 依次将输入Dim值设置给输出
+    for (size_t i = 0; i < xShapeSize; i++) {
+        int64_t dim = xShape->GetDim(i);
+        yShape->SetDim(i, dim);
+    }
+    ....
 }
-```
 
-### 2、InferDataType推导实现
-InferDataType函数的作用时根据输入的data type推导输出的data type。对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的data type与输入的shape一致。
-```C++
-// 获取输入的dataType
-ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-// 将输出dataType设置到输出
-context->SetOutputDataType(IDX_0, sizeDtype);
+// 对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的data type与输入的shape一致。
+static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* context)
+{
+    ....
+    // 获取输入的dataType
+    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
+    // 将输出dataType设置到输出
+    context->SetOutputDataType(IDX_0, sizeDtype);
+    ....
+}
+
+IMPL_OP_INFERSHAPE(AddExample).
+    InferShape(InferShapeAddExample).
+    InferDataType(InferDataTypeAddExample);
 ```
 
 完整样例参考[add_example_infershape.cpp](../../example/add_example/op_host/add_example_infershape.cpp)。
