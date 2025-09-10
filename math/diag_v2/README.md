@@ -22,14 +22,14 @@
   
   如果diagonal < 0，则在主对角线的下方。
 
-## 算子规格
+## 参数说明
 
-<table style="undefined;table-layout: fixed; width: 1576px"><colgroup>
-  <col style="width: 170px">
-  <col style="width: 170px">
-  <col style="width: 310px">
-  <col style="width: 212px">
-  <col style="width: 100px">
+<table class="tg" style="undefined;table-layout: fixed; width: 1576px"><colgroup>
+  <col style="width: 50px">
+  <col style="width: 70px">
+  <col style="width: 120px">
+  <col style="width: 300px">
+  <col style="width: 50px">
   </colgroup>
   <thead>
     <tr>
@@ -69,7 +69,7 @@
 
 无
 
-## 算子调用
+## 调用说明
 
 | 调用方式 | 调用样例                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|

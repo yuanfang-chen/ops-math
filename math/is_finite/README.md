@@ -22,12 +22,39 @@
 
 ## 参数说明
 
-| 参数名 | 输入/输出/属性 | 描述        | 数据类型                   | 数据格式 |
-|-----|----------|-----------|------------------------|------|
-| x   | 输入       | 公式中的输入张量x | BFLOAT16、FLOAT16、FLOAT | ND   |
-| y   | 输出       | 公式中的输出张量y | BFLOAT16、FLOAT16、FLOAT | ND   |
-- <term>Atlas训练系列产品</term>：不支持BFLOAT16
+<table style="undefined;table-layout: fixed; width: 1576px"><colgroup>
+  <col style="width: 170px">
+  <col style="width: 170px">
+  <col style="width: 310px">
+  <col style="width: 212px">
+  <col style="width: 100px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出/属性</th>
+      <th>描述</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>x</td>
+      <td>输入</td>
+      <td>公式中的输入张量x。</td>
+      <td>FLOAT、FLOAT16、BFLOAT16</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>公式中的输出张量y。</td>
+      <td>FLOAT、FLOAT16、BFLOAT16</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
 
+- Atlas 训练系列产品: 不支持BFLOAT16。
 
 ## 约束说明
 

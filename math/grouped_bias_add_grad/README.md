@@ -34,7 +34,7 @@
 
   &emsp;&emsp;其中，gradY共3维，G, C, H依次表示gradY第0-2维的大小，计算后out为2维，shape为(G, H)。
 
-## 算子规格
+## 参数说明
 
 <table style="undefined;table-layout: fixed; width: 1576px"><colgroup>
   <col style="width: 170px">
@@ -89,9 +89,9 @@
 - 当存在输入group_idx并且group_idx_type为0时，需要确保张量数据按升序排列，最后一个数值等于grad_y的第0维度的大小。
 - 当存在输入group_idx并且group_idx_type为1时，必须确保张量值的总和必须等于0维中grad_y的大小。
 
-## 算子调用
+## 调用说明
 
 | 调用方式 | 调用样例                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_grouped_bias_add_grad](./examples/test_aclnn_grouped_bias_add_grad.cpp) | 通过[aclnnAddLora](./docs/aclnnGroupedBiasAddGrad.md)接口方式调用GroupedBiasAddGrad算子。 |
-| 图模式调用 | [test_geir_GroupedBiasAddGrad](./examples/test_geir_grouped_bias_add_grad.cpp)   | 通过[算子IR](./op_graph/grouped_bias_add_grad_proto.h)构图方式调用GroupedBiasAddGrad算子。 |
+| aclnn调用 | [test_aclnn_grouped_bias_add_grad](./examples/test_aclnn_grouped_bias_add_grad.cpp) | 通过[aclnnGroupedBiasAddGrad](./docs/aclnnGroupedBiasAddGrad.md)接口方式调用GroupedBiasAddGrad算子。 |
+| 图模式调用 | [test_geir_grouped_bias_add_grad](./examples/test_geir_grouped_bias_add_grad.cpp)   | 通过[算子IR](./op_graph/grouped_bias_add_grad_proto.h)构图方式调用GroupedBiasAddGrad算子。 |
