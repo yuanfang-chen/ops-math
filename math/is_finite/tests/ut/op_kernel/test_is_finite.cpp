@@ -21,6 +21,8 @@
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "data_utils.h"
+#include "tiling_case_executor.h"
+#include "../../../op_host/is_finite_tiling.h"
 
 using namespace std;
 
@@ -51,38 +53,32 @@ inline T1 CeilAlign(T1 a, T2 b) {
     return (a + b - 1) / b * b;
 }
 
-
-
 TEST_F(IsFiniteTest, test_case_float16_1) {
+    optiling::IsFiniteCompileInfo compileInfo = {64, 262144, false};
+    gert::TilingContextPara tilingContextPara("IsFinite",
+                                              {{{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},},
+                                              {{{{128, 64}, {128, 64}}, ge::DT_BOOL, ge::FORMAT_ND},},
+                                              &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    EXPECT_EQ(tilingRet, true);
+
     system("cd ./is_finite_data/ && python3 gen_data.py '(128, 64)' 'float16'");
     uint32_t dataCount = 128 * 64;
     size_t inputByteSize = dataCount * sizeof(half);
-    size_t outputByteSize = dataCount * sizeof(bool);
-    size_t tiling_data_size = sizeof(IsFiniteTilingData);
-
-    uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
-    uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(16 * 1024 * 1024);
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tiling_data_size);
-    uint32_t blockDim = 1;
-
     std::string fileName = "./is_finite_data/float16_input_t_is_finite.bin";;
+    uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
     ReadFile(fileName, inputByteSize, x, inputByteSize);
-    IsFiniteTilingData* tilingDatafromBin = reinterpret_cast<IsFiniteTilingData*>(tiling);
+    size_t outputByteSize = dataCount * sizeof(bool);
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
 
-
-    tilingDatafromBin->totalDataCount = dataCount;
-    tilingDatafromBin->usableUbSize = 32 * 1024;
-    tilingDatafromBin->needCoreNum = 1;
-    tilingDatafromBin->perCoreDataCount = dataCount;
-    tilingDatafromBin->tailDataCoreNum = 0;
-    tilingDatafromBin->lastCoreDataCount = dataCount;
-
-    ICPU_SET_TILING_KEY(1); // float16
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
+    std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
+    ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(is_finite, blockDim, x, y, workspace, tiling);
+    ICPU_RUN_KF(is_finite, tilingInfo.blockNum, x, y, workspace, tiling);
 
-    
     fileName = "./is_finite_data/float16_output_t_is_finite.bin";
     WriteFile(fileName, y, outputByteSize);
 
@@ -94,35 +90,31 @@ TEST_F(IsFiniteTest, test_case_float16_1) {
     system("cd ./is_finite_data/ && python3 compare_data.py 'float16'");
 }
 
-TEST_F(IsFiniteTest, test_case_float_2) {
+TEST_F(IsFiniteTest, test_case_float16_2) {
+    optiling::IsFiniteCompileInfo compileInfo = {64, 262144, false};
+    gert::TilingContextPara tilingContextPara("IsFinite",
+                                              {{{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},},
+                                              {{{{256, 33}, {256, 33}}, ge::DT_BOOL, ge::FORMAT_ND},},
+                                              &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    EXPECT_EQ(tilingRet, true);
+
     system("cd ./is_finite_data/ && python3 gen_data.py '(256, 33)' 'float32'");
     uint32_t dataCount = 256 * 33;
     size_t inputByteSize = dataCount * sizeof(float);
-    size_t outputByteSize = dataCount * sizeof(bool);
-    size_t tiling_data_size = sizeof(IsFiniteTilingData);
-
+    std::string fileName = "./is_finite_data/float32_input_t_is_finite.bin";;
     uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
-    uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(16 * 1024 * 1024);
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tiling_data_size);
-    uint32_t blockDim = 1;
-
-    std::string fileName = "./is_finite_data/float32_input_t_is_finite.bin";
     ReadFile(fileName, inputByteSize, x, inputByteSize);
-    IsFiniteTilingData* tilingDatafromBin = reinterpret_cast<IsFiniteTilingData*>(tiling);
+    size_t outputByteSize = dataCount * sizeof(bool);
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
 
-
-    tilingDatafromBin->totalDataCount = dataCount;
-    tilingDatafromBin->usableUbSize = 32 * 1024;
-    tilingDatafromBin->needCoreNum = 1;
-    tilingDatafromBin->perCoreDataCount = dataCount;
-    tilingDatafromBin->tailDataCoreNum = 0;
-    tilingDatafromBin->lastCoreDataCount = dataCount;
-
-    ICPU_SET_TILING_KEY(2); // float
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
+    std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
+    ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(is_finite, blockDim, x, y, workspace, tiling);
-
+    ICPU_RUN_KF(is_finite, tilingInfo.blockNum, x, y, workspace, tiling);
 
     fileName = "./is_finite_data/float32_output_t_is_finite.bin";
     WriteFile(fileName, y, outputByteSize);

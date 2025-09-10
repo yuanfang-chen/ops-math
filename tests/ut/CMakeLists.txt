@@ -10,7 +10,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 ## set variables
-set(UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/common)
+set(UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/common CACHE STRING "ut common include path" FORCE)
 
 ## load ut common depends
 include(${PROJECT_SOURCE_DIR}/cmake/intf_pub_llt_gccnative.cmake)

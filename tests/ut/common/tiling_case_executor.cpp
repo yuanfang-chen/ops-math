@@ -14,6 +14,65 @@
 #include "platform/platform_infos_def.h"
 #include "base/registry/op_impl_space_registry_v2.h"
 
+#define DO_TILING(tilingPara)                                                                                          \
+    auto contextFaker = gert::TilingContextFaker();                                                                    \
+    /* 1. input/output information */                                                                                  \
+    size_t inputNum = tilingContextPara.inputTensorDesc_.size();                                                       \
+    size_t outputNum = tilingContextPara.outputTensorDesc_.size();                                                     \
+    contextFaker.NodeIoNum(inputNum, outputNum);                                                                       \
+    std::vector<gert::Tensor *> inputTensors = {};                                                                     \
+    std::vector<gert::Tensor *> outputTensors = {};                                                                    \
+    for (size_t index = 0; index < inputNum; index++) {                                                                \
+        contextFaker.NodeInputTd(index,                                                                                \
+                                 tilingContextPara.inputTensorDesc_[index].dtype_,                                     \
+                                 tilingContextPara.inputTensorDesc_[index].format_,                                    \
+                                 tilingContextPara.inputTensorDesc_[index].format_);                                   \
+        inputTensors.push_back((gert::Tensor *)&tilingContextPara.inputTensorDesc_[index].shape_);                     \
+    }                                                                                                                  \
+    for (size_t index = 0; index < outputNum; index++) {                                                               \
+        contextFaker.NodeOutputTd(index,                                                                               \
+                                  tilingContextPara.outputTensorDesc_[index].dtype_,                                   \
+                                  tilingContextPara.outputTensorDesc_[index].format_,                                  \
+                                  tilingContextPara.outputTensorDesc_[index].format_);                                 \
+        outputTensors.push_back((gert::Tensor *)&tilingContextPara.outputTensorDesc_[index].shape_);                   \
+    }                                                                                                                  \
+    contextFaker.InputTensors(inputTensors).OutputTensors(outputTensors);                                              \
+    /* 2. base information */                                                                                          \
+    fe::PlatFormInfos platformInfo;                                                                                    \
+    platformInfo.Init();                                                                                               \
+    auto tilingData = gert::TilingData::CreateCap(tilingContextPara.tilingDataSize_);                                  \
+    gert::ContinuousVector workspace;                                                                                  \
+    auto contextHolder = contextFaker.SetOpType(tilingContextPara.opName_.c_str())                                     \
+                                     .CompileInfo(tilingContextPara.compileInfo_)                                      \
+                                     .PlatformInfo(reinterpret_cast<char*>(&platformInfo))                             \
+                                     .TilingData(tilingData.get())                                                     \
+                                     .Workspace(&workspace)                                                            \
+                                     .Build();                                                                         \
+    string compileInfoStringPrefix = R"({"hardware_info": {"BT_SIZE": 0, "load3d_constraints": "1", "Intrinsic_fix_pipe_l0c2out": false, "Intrinsic_data_move_l12ub": true, "Intrinsic_data_move_l0c2ub": true, "Intrinsic_data_move_out2l1_nd2nz": false, "UB_SIZE": )";\
+    string compileInfoStringMiddle = R"(, "L2_SIZE": 33554432, "L1_SIZE": 524288, "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072, "CORE_NUM": )";\
+    string compileInfoStringSuffix = R"(, "socVersion": "Ascend910_95"} })";\
+    string compileInfoString = compileInfoStringPrefix +                                                               \
+                               std::to_string(tilingContextPara.ubSize_) +                                             \
+                               compileInfoStringMiddle +                                                               \
+                               std::to_string(tilingContextPara.coreNum_) +                                            \
+                               compileInfoStringSuffix;                                                                \
+    map<string, string> socInfos;                                                                                      \
+    map<string, string> aicoreSpec;                                                                                    \
+    map<string, string> intrinsics;                                                                                    \
+    map<string, string> socversions = {{"Short_SoC_version", "Ascend910_95"}};                                         \
+    GetPlatFormInfos(compileInfoString.c_str(), socInfos, aicoreSpec, intrinsics);                                     \
+    auto tilingContext = contextHolder.GetContext();                                                                   \
+    tilingContext->GetPlatformInfo()->SetPlatformRes("SoCInfo", socInfos);                                             \
+    tilingContext->GetPlatformInfo()->SetPlatformRes("AICoreSpec", aicoreSpec);                                        \
+    tilingContext->GetPlatformInfo()->SetCoreNumByCoreType("AICore");                                                  \
+    tilingContext->GetPlatformInfo()->SetPlatformRes("AICoreintrinsicDtypeMap", intrinsics);                           \
+    tilingContext->GetPlatformInfo()->SetPlatformRes("version", socversions);                                          \
+    /* 3. get tiling func */                                                                                           \
+    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();                         \
+    auto tilingFunc = spaceRegistry->GetOpImpl("IsFinite")->tiling;                                                    \
+    /* 4. check tiling func */                                                                                         \
+    auto tilingRet = tilingFunc(tilingContext);
+
 template <typename T>
 static string to_string(void* buf, size_t size) {
     string result;
@@ -95,80 +154,15 @@ void ExecuteTestCase(const gert::TilingContextPara& tilingContextPara,
                      const string&                  expectTilingData,
                      const std::vector<size_t>&     expectWorkspaces)
 {
-    auto contextFaker = gert::TilingContextFaker();
+    DO_TILING(tilingContextPara);
 
-    // 1、io information
-    size_t inputNum = tilingContextPara.inputTensorDesc_.size();
-    size_t outputNum = tilingContextPara.outputTensorDesc_.size();
-    contextFaker.NodeIoNum(inputNum, outputNum);
-    std::vector<gert::Tensor *> inputTensors = {};
-    std::vector<gert::Tensor *> outputTensors = {};
-    for (size_t index = 0; index < inputNum; index++) {
-        contextFaker.NodeInputTd(index, 
-                                 tilingContextPara.inputTensorDesc_[index].dtype_, 
-                                 tilingContextPara.inputTensorDesc_[index].format_,
-                                 tilingContextPara.inputTensorDesc_[index].format_);
-        inputTensors.push_back((gert::Tensor *)&tilingContextPara.inputTensorDesc_[index].shape_);
-    }
-    for (size_t index = 0; index < outputNum; index++) {
-        contextFaker.NodeOutputTd(index, 
-                                  tilingContextPara.outputTensorDesc_[index].dtype_, 
-                                  tilingContextPara.outputTensorDesc_[index].format_,
-                                  tilingContextPara.outputTensorDesc_[index].format_);
-        outputTensors.push_back((gert::Tensor *)&tilingContextPara.outputTensorDesc_[index].shape_);
-    }
-    contextFaker.InputTensors(inputTensors).OutputTensors(outputTensors);
-
-    // 2. base information
-    fe::PlatFormInfos platformInfo;
-    platformInfo.Init();
-    auto tilingData = gert::TilingData::CreateCap(tilingContextPara.tilingDataSize_);
-    gert::ContinuousVector workspace;
-    auto contextHolder = contextFaker.SetOpType(tilingContextPara.opName_.c_str())
-                                     .CompileInfo(tilingContextPara.compileInfo_)
-                                     .PlatformInfo(reinterpret_cast<char*>(&platformInfo))
-                                     .TilingData(tilingData.get())
-                                     .Workspace(&workspace)
-                                     .Build();
-    string compileInfoStringPrefix = R"({
-        "hardware_info": {"BT_SIZE": 0, "load3d_constraints": "1",
-                          "Intrinsic_fix_pipe_l0c2out": false, "Intrinsic_data_move_l12ub": true,
-                          "Intrinsic_data_move_l0c2ub": true, "Intrinsic_data_move_out2l1_nd2nz": false,
-                          "UB_SIZE": )";
-    string compileInfoStringMiddle = R"(, "L2_SIZE": 33554432, "L1_SIZE": 524288,
-                          "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072,
-                          "CORE_NUM": )";
-    string compileInfoStringSuffix = R"(, "socVersion": "Ascend910_95"}
-                          })";
-    string compileInfoString = compileInfoStringPrefix + 
-                               std::to_string(tilingContextPara.ubSize_) +
-                               compileInfoStringMiddle +
-                               std::to_string(tilingContextPara.coreNum_) +
-                               compileInfoStringSuffix;
-    map<string, string> socInfos;
-    map<string, string> aicoreSpec;
-    map<string, string> intrinsics;
-    map<string, string> socversions = {{"Short_SoC_version", "Ascend910_95"}};
-    GetPlatFormInfos(compileInfoString.c_str(), socInfos, aicoreSpec, intrinsics);
-    auto tilingContext = contextHolder.GetContext();
-    ASSERT_NE(tilingContext->GetPlatformInfo(), nullptr);
-    tilingContext->GetPlatformInfo()->SetPlatformRes("SoCInfo", socInfos);
-    tilingContext->GetPlatformInfo()->SetPlatformRes("AICoreSpec", aicoreSpec);
-    tilingContext->GetPlatformInfo()->SetCoreNumByCoreType("AICore");
-    tilingContext->GetPlatformInfo()->SetPlatformRes("AICoreintrinsicDtypeMap", intrinsics);
-    tilingContext->GetPlatformInfo()->SetPlatformRes("version", socversions);
-
-    // 3. get tiling func
-    auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
-    auto tilingFunc = spaceRegistry->GetOpImpl("IsFinite")->tiling;
-
-    // 4. check tiling func
-    EXPECT_EQ(tilingFunc(tilingContext), expectResult);
+    // check tiling func
+    EXPECT_EQ(tilingRet, expectResult);
     if (expectResult == ge::GRAPH_FAILED) {
         return;
     }
 
-    // 5. check workspace
+    // check workspace
     size_t workspaceCount = tilingContext->GetWorkspaceNum();
     if (workspaceCount > 0) {
         auto workspaceSizes = tilingContext->GetWorkspaceSizes(workspaceCount);
@@ -177,12 +171,37 @@ void ExecuteTestCase(const gert::TilingContextPara& tilingContextPara,
         }
     }
 
-    // 6. check tiling key
+    // check tiling key
     auto tilingKeyResult = tilingContext->GetTilingKey();
     ASSERT_EQ(tilingKeyResult, expectTilingKey);
 
-    // 7. check tiling data
+    // check tiling data
     auto rawTilingData = tilingContext->GetRawTilingData();
     auto tilingDataResult = to_string<int64_t>(rawTilingData->GetData(), rawTilingData->GetDataSize());
     EXPECT_EQ(tilingDataResult, expectTilingData);
+}
+
+bool ExecuteTiling(const gert::TilingContextPara& tilingContextPara, TilingInfo& tilingInfo)
+{
+    DO_TILING(tilingContextPara);
+
+    if (tilingRet != ge::GRAPH_SUCCESS) {
+        return false;
+    }
+    
+    tilingInfo.tilingKey = tilingContext->GetTilingKey();
+    tilingInfo.blockNum = tilingContext->GetBlockDim();
+    size_t workspaceCount = tilingContext->GetWorkspaceNum();
+    if (workspaceCount > 0) {
+        auto workSpaceSizes = tilingContext->GetWorkspaceSizes(workspaceCount);
+        for (size_t i = 0; i < workspaceCount; i++) {
+            tilingInfo.workspaceSizes.push_back(workSpaceSizes[i]);
+        }
+    }
+    auto rawTilingData = tilingContext->GetRawTilingData();
+    tilingInfo.tilingData = std::make_unique<uint8_t[]>(rawTilingData->GetDataSize());
+    tilingInfo.tilingDataSize = rawTilingData->GetDataSize();
+    std::memcpy(tilingInfo.tilingData.get(), rawTilingData->GetData(), rawTilingData->GetDataSize());
+    
+    return true;
 }

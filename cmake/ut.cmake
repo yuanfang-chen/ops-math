@@ -122,7 +122,51 @@ if(UT_TEST_ALL OR OP_API_UT)
 endif()
 
 if(UT_TEST_ALL OR OP_KERNEL_UT)
-    include(${PROJECT_SOURCE_DIR}/cmake/opkernel_ut.cmake)
+    set(OP_KERNEL_MODULE_NAME ${PKG_NAME}_op_kernel_ut CACHE STRING "op_kernel ut module name" FORCE)
+    function(add_opkernel_ut_modules OP_KERNEL_MODULE_NAME)
+        ## add opkernel ut common object: math_op_kernel_ut_common_obj
+        add_library(${OP_KERNEL_MODULE_NAME}_common_obj OBJECT)
+        file(GLOB OP_KERNEL_UT_COMMON_SRC
+            ${UT_COMMON_INC}/tiling_context_faker.cpp
+            ${UT_COMMON_INC}/tiling_case_executor.cpp
+            ${PROJECT_SOURCE_DIR}/tests/ut/op_kernel/data_utils.cpp
+        )
+        target_sources(${OP_KERNEL_MODULE_NAME}_common_obj PRIVATE
+            ${OP_KERNEL_UT_COMMON_SRC}
+        )
+        target_include_directories(${OP_KERNEL_MODULE_NAME}_common_obj PRIVATE
+            ${JSON_INCLUDE_DIR}
+            ${GTEST_INCLUDE}
+            ${ASCEND_DIR}/include/base/context_builder
+        )
+        target_link_libraries(${OP_KERNEL_MODULE_NAME}_common_obj PRIVATE
+            $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+            json
+            gtest
+            c_sec
+        )
+
+        foreach(socVersion ${fastOpTestSocVersions})
+            ## add op kernel ut cases obj: math_op_tiling_ut_${socVersion}_cases
+            if(NOT TARGET ${OP_KERNEL_MODULE_NAME}_${socVersion}_cases_obj)
+                add_library(${OP_KERNEL_MODULE_NAME}_${socVersion}_cases_obj OBJECT)
+            endif()
+            target_link_libraries(${OP_KERNEL_MODULE_NAME}_${socVersion}_cases_obj PRIVATE
+                gcov
+                )
+
+            ## add op kernel ut cases dynamic lib: libmath_op_tiling_ut_${socVersion}_cases.so
+            add_library(${OP_KERNEL_MODULE_NAME}_${socVersion}_cases SHARED
+                $<TARGET_OBJECTS:${OP_KERNEL_MODULE_NAME}_common_obj>
+                $<TARGET_OBJECTS:${OP_KERNEL_MODULE_NAME}_${socVersion}_cases_obj>
+                )
+            target_link_libraries(${OP_KERNEL_MODULE_NAME}_${socVersion}_cases PRIVATE
+                $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+                ${OP_KERNEL_MODULE_NAME}_common_obj
+                ${OP_KERNEL_MODULE_NAME}_${socVersion}_cases_obj
+            )
+        endforeach()
+    endfunction()
 endif()
 
 if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT)
@@ -154,6 +198,130 @@ if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT)
             endif()
             file(GLOB OPAPI_CASES_SRC ${MODULE_DIR}/test_aclnn_*.cpp)
             target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE} ${OPAPI_CASES_SRC})
-        endif()
+        endif()       
+    endfunction()
+endif()
+
+if(UT_TEST_ALL OR OP_KERNEL_UT)
+    include(${PROJECT_SOURCE_DIR}/cmake/third_party/gtest.cmake)
+    set(fastOpTestSocVersions "" CACHE STRING "fastOp Test SocVersions")
+    function(AddOpTestCase opName supportedSocVersion otherCompileOptions tilingSrcFiles)
+        ## find kernel file
+        file(GLOB KernelFile "${PROJECT_SOURCE_DIR}/*/${opName}/op_kernel/${opName}.cpp")
+
+        ## standardize opType
+        set(opType "")
+        string(REPLACE "_" ";" opTypeTemp "${opName}")
+        foreach(word IN LISTS opTypeTemp)
+            string(SUBSTRING "${word}" 0 1 firstLetter)
+            string(SUBSTRING "${word}" 1 -1 restOfWord)
+            string(TOUPPER "${firstLetter}" firstLetter)
+            string(TOLOWER "${restOfWord}" restOfWord)
+            set(opType "${opType}${firstLetter}${restOfWord}")
+        endforeach()
+
+        ## standardize tiling files
+        string(REPLACE "," ";" tilingSrc "${tilingSrcFiles}")
+
+        foreach(oriSocVersion ${supportedSocVersion})
+            ## standardize socVersion
+            STRING(REPLACE "ascend" "Ascend" socVersion "${oriSocVersion}")
+
+            ## add tiling tmp so: ${opName}_${socVersion}_tiling_tmp.so
+            add_library(${opName}_${socVersion}_tiling_tmp SHARED
+                    ${tilingSrc}
+                    $<TARGET_OBJECTS:${COMMON_NAME}_obj>
+                    )
+            target_include_directories(${opName}_${socVersion}_tiling_tmp PRIVATE
+                    ${ASCEND_DIR}/include/op_common/atvoss
+                    ${ASCEND_DIR}/include/op_common
+                    ${ASCEND_DIR}/include/op_common/op_host
+                    ${PROJECT_SOURCE_DIR}/common/include
+                    )
+            target_compile_definitions(${opName}_${socVersion}_tiling_tmp PRIVATE 
+                    LOG_CPP
+                    _GLIBCXX_USE_CXX11_ABI=0
+                    )
+            target_link_libraries(${opName}_${socVersion}_tiling_tmp PRIVATE
+                    -Wl,--no-as-needed
+                        $<$<TARGET_EXISTS:opsbase>:opsbase>
+                    -Wl,--as-needed
+                    -Wl,--whole-archive
+                        tiling_api
+                    -Wl,--no-whole-archive
+                    )
+
+            ## gen ascendc tiling head files
+            set(tilingFile ${CMAKE_CURRENT_BINARY_DIR}/${opName}_tiling_data.h)
+            if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${opName}_tiling.h")
+                set(compileOptions -include "${CMAKE_CURRENT_SOURCE_DIR}/${opName}_tiling.h")
+            else()
+                set(compileOptions -include ${tilingFile})
+            endif()
+            set(CUSTOM_TILING_DATA_KEYS "")
+            string(REGEX MATCH "-DUT_CUSTOM_TILING_DATA_KEYS=([^ ]+)" matchedPart "${otherCompileOptions}")
+            if(CMAKE_MATCH_1)
+                set(CUSTOM_TILING_DATA_KEYS ${CMAKE_MATCH_1})
+                string(REGEX REPLACE "-DUT_CUSTOM_TILING_DATA_KEYS=[^ ]+" "" modifiedString ${otherCompileOptions})
+                set(otherCompileOptions ${modifiedString})
+            endif()
+            string(REPLACE " " ";" options "${otherCompileOptions}")
+            foreach(option IN LISTS options)
+                set(compileOptions ${compileOptions} ${option})
+            endforeach()
+            message("compileOptions: ${compileOptions}")
+            set(gen_tiling_head_file ${OPS_MATH_DIR}/tests/ut/op_kernel/scripts/gen_tiling_head_file.sh)
+            set(gen_tiling_so_path ${CMAKE_CURRENT_BINARY_DIR}/lib${opName}_${socVersion}_tiling_tmp.so)
+            set(gen_tiling_head_tag ${opName}_${socVersion}_gen_head)
+            set(gen_cmd "bash ${gen_tiling_head_file} ${opType} ${opName} ${gen_tiling_so_path} ${CUSTOM_TILING_DATA_KEYS}")
+            message("gen tiling head file to ${tilingFile}, command:")
+            message("${gen_cmd}")
+            add_custom_command(OUTPUT ${tilingFile}
+                    COMMAND rm -f ${tilingFile}
+                    COMMAND bash -c ${gen_cmd}
+                    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+                    DEPENDS ${opName}_${socVersion}_tiling_tmp
+                    )
+            add_custom_target(${gen_tiling_head_tag} ALL
+                    DEPENDS ${tilingFile}
+                    )
+
+            ## add object: ${opName}_${socVersion}_cases_obj
+            file(GLOB OPKERNEL_CASES_SRC ${CMAKE_CURRENT_SOURCE_DIR}/test_${opName}*.cpp)
+            add_library(${opName}_${socVersion}_cases_obj OBJECT
+                    ${KernelFile}
+                    ${OPKERNEL_CASES_SRC}
+                    )
+            add_dependencies(${opName}_${socVersion}_cases_obj ${gen_tiling_head_tag})
+            target_compile_options(${opName}_${socVersion}_cases_obj PRIVATE 
+                    -g ${compileOptions} -DUT_SOC_VERSION="${socVersion}"
+                    )
+            target_include_directories(${opName}_${socVersion}_cases_obj PRIVATE
+                    ${ASCEND_DIR}/include/base/context_builder
+                    ${PROJECT_SOURCE_DIR}/tests/ut/op_kernel
+                    ${PROJECT_SOURCE_DIR}/tests/ut/common
+                    )
+            target_link_libraries(${opName}_${socVersion}_cases_obj PRIVATE
+                    $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+                    tikicpulib::${socVersion}
+                    gtest
+                    )
+
+            ## add object: math_op_kernel_ut_${oriSocVersion}_cases_obj
+            if(NOT TARGET ${OP_KERNEL_MODULE_NAME}_${oriSocVersion}_cases_obj)
+                add_library(${OP_KERNEL_MODULE_NAME}_${oriSocVersion}_cases_obj OBJECT
+                    $<TARGET_OBJECTS:${opName}_${socVersion}_cases_obj>
+                    )
+            endif()
+            target_link_libraries(${OP_KERNEL_MODULE_NAME}_${oriSocVersion}_cases_obj PRIVATE
+                    $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+                    $<TARGET_OBJECTS:${opName}_${socVersion}_cases_obj>
+                    )
+
+            list(FIND fastOpTestSocVersions "${oriSocVersion}" index)
+            if(index EQUAL -1)
+                set(fastOpTestSocVersions ${fastOpTestSocVersions} ${oriSocVersion} CACHE STRING "fastOp Test SocVersions" FORCE)
+            endif()
+        endforeach()
     endfunction()
 endif()
