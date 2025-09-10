@@ -44,12 +44,12 @@
 
 ## 参数说明
 
-<table style="undefined;table-layout: fixed; width: 1576px"><colgroup>
-  <col style="width: 170px">
-  <col style="width: 170px">
-  <col style="width: 310px">
-  <col style="width: 212px">
-  <col style="width: 100px">
+<table style="undefined;table-layout: fixed; width: 855px"><colgroup>
+  <col style="width: 164px">
+  <col style="width: 138px">
+  <col style="width: 300px">
+  <col style="width: 133px">
+  <col style="width: 120px">
   </colgroup>
   <thead>
     <tr>
@@ -79,7 +79,7 @@
       <td>输入</td>
       <td>公式中的输入weightB。</td>
       <td>FLOAT16</td>
-      <td><ul><li>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件：数据格式支持ND。</li><li>Atlas 推理系列产品：数据格式支持ND、NZ。</li></ul></td>
+      <td>ND、NZ</td>
     </tr>
      <tr>
       <td>indices</td>
@@ -93,7 +93,7 @@
       <td>输入</td>
       <td>公式中的输入weightAOptional。</td>
       <td>FLOAT16</td>
-      <td><ul><li>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件：数据格式支持ND。</li><li>Atlas 推理系列产品：数据格式支持ND、NZ。</li></ul></td>
+      <td>ND、NZ</td>
     </tr>
     <tr>
       <td>layerIdx</td>
@@ -131,6 +131,8 @@
       <td>ND</td>
     </tr>
   </tbody></table>
+
+- <term>Atlas 推理系列产品</term>：weightB和weightAOptional的数据类型支持NZ。
 
 ## 约束说明
 
