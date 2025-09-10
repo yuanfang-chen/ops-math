@@ -8,4 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
+if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    file(REMOVE "op_api/aclnn_channel_shuffle.cpp")
+endif()
 add_modules_sources()

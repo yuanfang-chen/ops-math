@@ -323,7 +323,7 @@ bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=
 若提示如下信息，则说明编译成功：
 
 ```bash
-Self-extractable archive "CANN-ops-math-${vendor_name}-linux-${arch}.run" successfully created.
+Self-extractable archive "CANN-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
 ```
 
 如果未指定`${vendor_name}`则默认使用`custom`作为名称。编译成功后，生成的`.run`包存放于build_out目录下。
@@ -335,7 +335,7 @@ Self-extractable archive "CANN-ops-math-${vendor_name}-linux-${arch}.run" succes
 - `binary/{soc_version}/bin/{soc_version}/{op_name}/{OpName}_*.o`：对应算子的二进制文件。
 
 构建结果文件见`build_out`目录，部分说明：
-- CANN-ops-math-${vendor_name}-linux-${arch}.run：自解压格式的算子自定义包，可用于部署和安装。
+- CANN-ops-math-${vendor_name}-linux.${arch}.run：自解压格式的算子自定义包，可用于部署和安装。
 
 ### 4、安装自定义算子包
 执行以下命令进行安装：
@@ -351,7 +351,7 @@ Self-extractable archive "CANN-ops-math-${vendor_name}-linux-${arch}.run" succes
 
 安装完成后，自定义算子包的目录结构示例如下，路径从`${ASCEND_HOME_PATH}/latest/opp/vendor`展开：
 ```
-├── CANN-ops-math-${vendor_name}-linux-${arch}      // 包名
+├── CANN-ops-math-${vendor_name}-linux.${arch}      // 包名
 ├── bin
 │   └── set_env.bash                                // 环境变量source脚本
 ├── op_api
