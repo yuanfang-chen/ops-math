@@ -1,8 +1,4 @@
 # ReflectionPad3dGrad
-
-> 注意：
-> 本文档仅仅是算子功能的简介，不支持用户直接调用，因为当前不支持kernel直调，等后续支持再完善文档!!!!!!
-
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
@@ -38,4 +34,4 @@
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| aclnn接口 | [test_reflection_pad3d_grad](..\tests\ut\op_kernel\test_reflection_pad3d_grad.cpp) | 通过[aclnnReflectionPad3dBackward](aclnnReflectionPad3dBackward.md)接口方式调用Xxx算子。 |
+| aclnn接口 | [test_reflection_pad3d_grad](tests/ut/op_kernel/test_reflection_pad3d_grad.cpp) | 通过[aclnnReflectionPad3dBackward](docs/aclnnReflectionPad3dBackward.md)接口方式调用Xxx算子。 |
