@@ -37,7 +37,7 @@ if(UT_TEST_ALL OR OP_HOST_UT)
       tiling_api
   )
 
-  ## add ophost ut exe: math_op_host_ut
+  ## add ophost ut exe:  math_op_host_ut
   add_executable(${OP_HOST_UT_EXE}
       test_op_host_main.cpp
   )
