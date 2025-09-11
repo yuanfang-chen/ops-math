@@ -9,7 +9,7 @@
 # ============================================================================
 
 set -e
-RELEASE_TARGETS=("ophost" "opapi" "opgraph")
+RELEASE_TARGETS=("ophost" "opapi" "opgraph" "opkernel")
 UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test")
 SUPPORT_COMPUTE_UNIT_SHORT=("ascend910b" "ascend910_93" "ascend910_95" "ascend310p" "ascend910")
 
@@ -407,6 +407,9 @@ set_create_libs() {
       BUILD_LIBS+=("opgraph_${REPOSITORY_NAME}")
       ENABLE_CREATE_LIB=TRUE
     fi
+    if [[ "$OP_KERNEL" == "TRUE" ]]; then
+      ENABLE_BINARY=TRUE
+    fi
   fi
 }
 
@@ -570,10 +573,6 @@ checkopts() {
         cov) ENABLE_CONVERAGE=TRUE ;;
         noexec) ENABLE_UT_EXEC=FALSE ;;
         aicpu) AICPU_ONLY=TRUE ;;
-        opkernel)
-          ENABLE_BINARY=TRUE
-          OP_KERNEL=TRUE
-          ;;
         package)
           ENABLE_BINARY=TRUE
           ENABLE_PACKAGE=TRUE
