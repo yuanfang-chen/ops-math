@@ -352,8 +352,7 @@ ASCENDC_TPL_SEL(
 #endif
 ```
 
-完整代码请参考`example/add_example/op_kernel`目录下[add_example_tiling_key.h](../../example/add_example/op_kernel/add_example_tiling_key.h)，更多参数组合完成分支选择，可参考[is_finite_struct.h](../../math/is_finite/op_kernel/arch35/is_finite_struct.h)。
-
+完整代码请参考`example/add_example/op_kernel`目录下[add_example_tiling_key.h](../../example/add_example/op_kernel/add_example_tiling_key.h)。如需实现复杂参数组合完成分支选择（涉及多TilingKey场景），请参考[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)中"算子实现 > Host侧Tiling实现 >  Tiling模板编程"。
 
 ## Kernel实现
 
@@ -622,7 +621,7 @@ IMPL_OP_INFERSHAPE(AddExample).
 
 1. **准备工作。**
 
-    参考[前提条件](#前提条件)完成基础环境搭建，下载[ops-base][https://gitcode.com/cann/ops-base]源码参考“编译执行”章节，完成base包安装。同时检查算子开发交付件是否完备。
+    参考[前提条件](#前提条件)完成基础环境搭建，同时检查算子开发交付件是否完备，是否在对应算子分类目录下。
 
 2. **编译自定义算子包。**
 
