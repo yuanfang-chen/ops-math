@@ -739,6 +739,10 @@ build_lib() {
 }
 
 build_binary() {
+  if [[ "$ENABLE_TEST" == "TRUE" ]]; then
+    return
+  fi
+  
   echo $dotted_line
   echo "Start to build binary"
 

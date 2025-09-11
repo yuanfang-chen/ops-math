@@ -177,6 +177,16 @@ if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT)
         cmake_parse_arguments(MODULE "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
         if ("${MODULE_UT_NAME}" STREQUAL "${OP_TILING_MODULE_NAME}")
+            get_filename_component(UT_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+            get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
+            get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
+            get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
+            list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
+            ## if "--ops" is not NULL, opName not include, jump over. if "--ops" is NULL, include all.
+            if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
+                return()
+            endif()
+
             if (NOT TARGET ${MODULE_UT_NAME}_cases_obj)
                 add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
             endif()
@@ -185,6 +195,16 @@ if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT)
         endif()
 
         if ("${MODULE_UT_NAME}" STREQUAL "${OP_INFERSHAPE_MODULE_NAME}")
+            get_filename_component(UT_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+            get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
+            get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
+            get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
+            list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
+            ## if "--ops" is not NULL, opName not include, jump over. if "--ops" is NULL, include all.
+            if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
+                return()
+            endif()
+
             if (NOT TARGET ${MODULE_UT_NAME}_cases_obj)
                 add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
             endif()
@@ -193,6 +213,17 @@ if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT)
         endif()
 
         if ("${MODULE_UT_NAME}" STREQUAL "${OP_API_MODULE_NAME}")
+            get_filename_component(OP_HOST_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+            get_filename_component(UT_DIR ${OP_HOST_DIR} DIRECTORY)
+            get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
+            get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
+            get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
+            list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
+            ## if "--ops" is not NULL, opName not include, jump over. if "--ops" is NULL, include all.
+            if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
+                return()
+            endif()
+
             if (NOT TARGET ${MODULE_UT_NAME}_cases_obj)
                 add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
             endif()
@@ -206,6 +237,16 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
     include(${PROJECT_SOURCE_DIR}/cmake/third_party/gtest.cmake)
     set(fastOpTestSocVersions "" CACHE STRING "fastOp Test SocVersions")
     function(AddOpTestCase opName supportedSocVersion otherCompileOptions tilingSrcFiles)
+        get_filename_component(UT_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+        get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
+        get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
+        get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
+        list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
+        ## if "--ops" is not NULL, opName not include, jump over. if "--ops" is NULL, include all.
+        if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
+            return()
+        endif()
+
         ## find kernel file
         file(GLOB KernelFile "${PROJECT_SOURCE_DIR}/*/${opName}/op_kernel/${opName}.cpp")
 
