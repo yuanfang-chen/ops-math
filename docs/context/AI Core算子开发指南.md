@@ -122,29 +122,41 @@ graph LR
 
 ## 工程创建
 
-> 说明：后续将支持一键自动生成算子工程目录能力，当前需手动创建。
-
 工程创建是算子开发中的重要步骤，为后续代码编写、编译构建和调试提供统一的目录结构和文件组织方式。
 
-开发者可拷贝本项目example目录下`AddExample`算子开发工程，目录结构如下，文件名请替换为实际的算子名。
+本项目`build.sh`，支持快速创建算子目录。进入项目根目录，执行以下命令：
+
+```bash
+# 创建指定算子目录，如bash build.sh --genop=example/add
+bash build.sh --genop=${op_class}/${op_name}
+```
+- \$\{op_class\}表示算子类型
+- \$\{op_name\}表示算子名称
+
+如果命令执行成功，你会看到如下提示信息：
+
+```bash
+Create the initial directory for ${op_name} under ${op_class} success
+```
+创建完成后，目录结构如下所示：
 
 ```
-add_example                                   # 替换为实际算子名，小写下划线形式
-├── op_host                                   # Host侧实现
-│   ├── add_example_def.cpp                   # 算子信息库，定义算子基本信息，如名称、输入输出、数据类型等
-│   ├── add_example_infershape.cpp            # InferShape实现，实现算子形状推导，在运行时推导输出shape
-│   ├── add_example_tiling.cpp                # Tiling实现，将张量划分为多个小块，区分数据类型进行并行计算
-│   └── CMakeLists.txt                        # Host侧cmakelist文件
-└── op_kernel                                 # Device侧Kernel实现
-│   ├── add_example_tiling_key.h              # Tilingkey文件，定义Tiling策略的Key，标识不同的划分方式
-│   ├── add_example_tiling_data.h             # Tilingdata文件，存储Tiling策略相关的配置数据，如块大小、并行度
-│   ├── add_example.cpp                       # Kernel入口文件，包含主函数和调度逻辑
-│   └── add_example.h                         # Kernel实现文件，定义Kernel头文件，包含函数声明、结构定义、逻辑实现
-├── op_graph                                  # 图融合相关实现
-│   ├── CMakeLists.txt                        # op_graph侧cmakelist文件
-│   ├── add_example_graph_plugin.cpp          # InferDataType文件，实现算子类型推导，在运行时推导输出dataType
-│   └── add_example_proto.h                   # 算子原型定义，用于图优化和融合阶段识别算子
-└── CMakeLists.txt                            # 算子cmakelist入口
+${op_name}                              # 替换为实际算子名，小写下划线形式
+├── op_host                             # Host侧实现
+│   ├── ${op_name}_def.cpp              # 算子信息库，定义算子基本信息，如名称、输入输出、数据类型等
+│   ├── ${op_name}_infershape.cpp       # InferShape实现，实现算子形状推导，在运行时推导输出shape
+│   ├── ${op_name}_tiling.cpp           # Tiling实现，将张量划分为多个小块，区分数据类型进行并行计算
+│   └── CMakeLists.txt                  # Host侧cmakelist文件
+└── op_kernel                           # Device侧Kernel实现
+│   ├── ${op_name}_tiling_key.h         # Tilingkey文件，定义Tiling策略的Key，标识不同的划分方式
+│   ├── ${op_name}_tiling_data.h        # Tilingdata文件，存储Tiling策略相关的配置数据，如块大小、并行度
+│   ├── ${op_name}.cpp                  # Kernel入口文件，包含主函数和调度逻辑
+│   └── ${op_name}.h                    # Kernel实现文件，定义Kernel头文件，包含函数声明、结构定义、逻辑实现
+├── op_graph                            # 图融合相关实现
+│   ├── CMakeLists.txt                  # op_graph侧cmakelist文件
+│   ├── ${op_name}_graph_plugin.cpp     # InferDataType文件，实现算子类型推导，在运行时推导输出dataType
+│   └── ${op_name}_proto.h              # 算子原型定义，用于图优化和融合阶段识别算子
+└── CMakeLists.txt                      # 算子cmakelist入口
 ```
 
 ## Tiling实现
@@ -637,7 +649,7 @@ IMPL_OP_INFERSHAPE(AddExample).
     若提示如下信息，说明编译成功：
 
     ```bash
-    Self-extractable archive "CANN-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
+    Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
     ```
 
     若未指定`${vendor_name}`默认使用`custom`作为包名。编译成功后，生成的自定义算子\*\.run包存放于build_out目录。
@@ -653,13 +665,13 @@ IMPL_OP_INFERSHAPE(AddExample).
     执行以下命令进行安装：
     
     ```bash
-    ./CANN-ops-math-${vendor_name}-linux.${arch}.run
+    ./cann-ops-math-${vendor_name}-linux.${arch}.run
     ```
     自定义算子包安装在`${ASCEND_HOME_PATH}/latest/opp/vendor`路径中，`${ASCEND_HOME_PATH}`是通过[环境变量](../../README.md#环境准备)设置的路径，表示CANN软件安装根目录。
     
     自定义算子包的目录结构示例如下：
     ```
-    ├── CANN-ops-math-${vendor_name}-linux.${arch}.run           # 包名
+    ├── cann-ops-math-${vendor_name}-linux.${arch}.run           # 包名
     ├── bin
     │   └── set_env.bash                                         # 环境变量source脚本
     ├── op_api

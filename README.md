@@ -166,13 +166,13 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     
     若提示如下信息，则说明编译成功。
     ```bash
-    Self-extractable archive "CANN-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
+    Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
     ```
     ${vendor_name}如果没有输入，则默认名为custom，编译成功后，run包存放于项目根目录中的build_out目录下。
 
 2. **安装自定义算子包。**
     ```bash
-    ./CANN-ops-math-${vendor_name}-linux.${arch}.run
+    ./cann-ops-math-${vendor_name}-linux.${arch}.run
     ```
 
     自定义算子包安装路径为`${ASCEND_HOME_PATH}/opp/vendors`，其中\$\{ASCEND\_HOME\_PATH\}已在[环境准备](#环境准备)章节通过环境变量配置操作完成。

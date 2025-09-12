@@ -10,7 +10,7 @@
  */
 
 /*!
- * \file add_custom.cpp
+ * \file add_example.cpp
  * \brief
  */
 #include "register/op_def_registry.h"

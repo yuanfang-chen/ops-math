@@ -20,7 +20,7 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel" "jit"
   "package" "disable_asan" "valgrind" "make_clean_all" "make_clean"
-  "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "run_example"
+  "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "run_example" "genop="
 )
 
 in_array() {
@@ -276,6 +276,15 @@ usage() {
         echo "    bash build.sh --run_example abs graph"
         return
         ;;
+      genop)
+        echo "Gen Op Directory Options:"
+        echo $dotted_line
+        echo "    --genop=op_class/op_name      Create the initial directory for op_name undef op_class"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --genop=example/add"
+        return
+        ;;
     esac
   fi
 
@@ -322,6 +331,7 @@ usage() {
   echo "    --opgraph_test build and run opgraph unit tests"
   echo "    --opkernel_test build and run opkernel unit tests"
   echo "    --run_example Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
+  echo "    --genop Create the initial directory for op"
   echo "to be continued ..."
 }
 
@@ -494,6 +504,10 @@ checkopts() {
   BUILD_LIBS=()
   UT_TARGES=()
 
+  ENABLE_GENOP=FALSE
+  GENOP_TYPE=""
+  GENOP_NAME=""
+
   # 首先检查所有参数是否合法
   for arg in "$@"; do
     if [[ "$arg" =~ ^- ]]; then # 只检查以-开头的参数
@@ -530,6 +544,7 @@ checkopts() {
           --opapi_test) SHOW_HELP="opapi_test" ;;
           --opgraph_test) SHOW_HELP="opgraph_test" ;;
           --run_example) SHOW_HELP="run_example" ;;
+          --genop) SHOW_HELP="genop" ;;
         esac
       done
 
@@ -561,6 +576,17 @@ checkopts() {
         ops=*)
           COMPILED_OPS=${OPTARG#*=}
           ENABLE_CUSTOM=TRUE
+          ;;
+        genop=*)
+          ENABLE_GENOP=TRUE
+          GENOP_NAME=${OPTARG#*=}
+          if [[ "$GENOP_NAME" != *"/"* ]] || [[  "$GENOP_NAME" == *"/"*"/"* ]]; then
+            usage "genop"
+            exit 1
+          fi
+
+          GENOP_TYPE=$(echo $GENOP_NAME | cut -d'/' -f1)
+          GENOP_NAME=$(echo $GENOP_NAME | cut -d'/' -f2)
           ;;
         soc=*)
           COMPUTE_UNIT=${OPTARG#*=}
@@ -836,6 +862,49 @@ build_example() {
   fi
 }
 
+gen_op() {
+
+  if [[ -z "$GENOP_NAME" ]] || [[ -z "$GENOP_TYPE" ]]; then
+    echo "Error: op_class or op_name is not set."
+    usage "genop"
+  fi 
+
+
+  echo $dotted_line
+  echo "Start to create the initial directory for ${GENOP_NAME} under ${GENOP_TYPE}"
+
+  if [ ! -d "${GENOP_TYPE}" ]; then
+    mkdir -p "${GENOP_TYPE}"
+    cp example/CMakeLists.txt "${GENOP_TYPE}/CMakeLists.txt"
+    sed -i '/add_subdirectory(conversion)/a add_subdirectory('"${GENOP_TYPE}"')' CMakeLists.txt
+  fi
+
+  BASE_DIR=${GENOP_TYPE}/${GENOP_NAME}
+  mkdir -p "${BASE_DIR}"
+
+  cp -r example/add_example/* "${BASE_DIR}/"
+
+  rm -rf "${BASE_DIR}/examples"
+  rm -rf "${BASE_DIR}/op_host/config"
+
+  for file in $(find "${BASE_DIR}" -name "*.h" -o -name "*.cpp"); do
+    head -n 14 "$file" > "${file}.tmp"
+    cat "${file}.tmp" > "$file"
+    rm "${file}.tmp"
+  done
+
+  for file in $(find "${BASE_DIR}" -type f); do
+    sed -i "s/add_example/${GENOP_NAME}/g" "$file"
+  done
+
+  for file in $(find "${BASE_DIR}" -name "add_example*"); do
+    new_file=$(echo "$file" | sed "s/add_example/${GENOP_NAME}/g")
+    mv "$file" "$new_file"
+  done
+
+  echo "Create the initial directory for ${GENOP_NAME} under ${GENOP_TYPE} success"
+}
+
 main() {
   checkopts "$@"
   if [ "$THREAD_NUM" -gt "$CORE_NUMS" ]; then
@@ -858,6 +927,9 @@ main() {
   fi
   if [[ "$ENABLE_RUN_EXAMPLE" == "TRUE" ]]; then
     build_example
+  fi
+  if [[ "$ENABLE_GENOP" == "TRUE" ]]; then
+    gen_op
   fi
 }
 
