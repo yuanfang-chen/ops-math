@@ -792,7 +792,13 @@ build_binary() {
   echo "--------------- binary build start ---------------"
   local cur_path=$(pwd)
   mkdir -p ${cur_path}/op_impl/ai_core/tbe/op_tiling
-  [ ! -e op_impl/ai_core/tbe/op_tiling/liboptiling.so ] && ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
+  if [ ! -L op_impl/ai_core/tbe/op_tiling/liboptiling.so ]; then
+    if [ -e ${cur_path}/libophost_math.so ]; then
+      ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
+    else
+      ln -s ${cur_path}/libcust_opmaster_rt2.0.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
+    fi
+  fi
   export ASCEND_CUSTOM_OPP_PATH=${cur_path}
   if echo "${all_targets}" | grep -wq "binary"; then
     cmake --build . --target binary -- ${VERBOSE} -j1 # TODO: fix -j1
