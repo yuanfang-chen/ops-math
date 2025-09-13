@@ -1,1 +1,0 @@
---pigz --complevel 4 --nomd5 --sha256 --nooverwrite --chown --tar-format gnu --tar-extra --numeric-owner --tar-quietly ./ Ascend910B-opp_math_kernel-8.2.t11.0.b070-linux.x86_64.run "ASCEND910B_OPP_MATH_KERNEL_RUN_PACKAGE"
