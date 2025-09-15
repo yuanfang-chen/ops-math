@@ -55,12 +55,12 @@
       <td>out</td>
       <td>输出</td>
       <td>待进行判断的出参，公式中的out_i。</td>
-      <td>FLOAT、FLOAT16、BFLOAT16</td>
+      <td>BOOL</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
-- Atlas 训练系列产品: 不支持BFLOAT16。
+- Atlas 训练系列产品、Atlas 推理系列产品: 不支持BFLOAT16。
 
 ## 约束说明
 

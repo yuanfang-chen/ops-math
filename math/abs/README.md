@@ -56,15 +56,15 @@ $$
     </tr>
   </tbody></table>
 
-- Atlas 训练系列产品: 不支持BFLOAT16。
+- Atlas 训练系列产品、Atlas 推理系列产品: 不支持BFLOAT16。
 
 ## 约束说明
 
-如果计算量过大可能会导致算子执行超时（aicore error类型报错，errorStr为：timeout or trap error）,场景为最后2轴合轴小于16，前面的轴合轴超大。
+如果计算量过大可能会导致算子执行超时（aicore error类型报错，errorStr为：timeout or trap error），场景为最后2轴合轴小于16，前面的轴合轴超大。
 
 ## 调用说明
 
 | 调用方式 | 调用样例                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_abs](./examples/eager_mode/test_aclnn_abs.cpp) | 通过[aclnnAbs](./docs/aclnnAbs.md)接口方式调用Abs算子。 |
-| 图模式调用 | [test_geir_abs](./examples/op_graph/test_geir_abs.cpp)   | 通过[算子IR](./op_graph/abs_proto.h)构图方式调用Abs算子。 |
+| aclnn调用 | [test_aclnn_abs](./examples/test_aclnn_abs.cpp) | 通过[aclnnAbs](./docs/aclnnAbs.md)接口方式调用Abs算子。 |
+| 图模式调用 | [test_geir_abs](./examples/test_geir_abs.cpp)   | 通过[算子IR](./op_graph/abs_proto.h)构图方式调用Abs算子。 |

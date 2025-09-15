@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-- 算子功能：exponent每个元素作为input对应元素的幂完成计算。
+- 算子功能：对input中的每个元素应用指数为exponent的幂运算。
 - 计算公式：
 $$
 out_i = self_i^{exponent_i}
@@ -43,14 +43,14 @@ $$
       <td>self</td>
       <td>输入</td>
       <td>公式中的输入`self`，Device侧的aclTensor。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、BOOL、INT8、UINT8、INT16、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>exponent</td>
       <td>输入</td>
       <td>公式中的输入`exponent`，Device侧的aclScalar。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、BOOL、INT8、UINT8、INT16、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -62,7 +62,7 @@ $$
     </tr>
   </tbody></table>
 
-- Atlas 训练系列产品: 不支持BFLOAT16。
+- Atlas 训练系列产品、Atlas 推理系列产品: 不支持BFLOAT16。
 
 ## 约束说明
 
@@ -72,4 +72,4 @@ $$
 
 | 调用方式 | 调用样例                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| 图模式调用 | [test_geir_pows](./examples/graph_mode/test_geir_pows.cpp)   | 通过[算子IR](./op_graph/pows_proto.h)构图方式调用Abs算子。 |
+| 图模式调用 | [test_geir_pows](./examples/test_geir_pows.cpp)   | 通过[算子IR](./op_graph/pows_proto.h)构图方式调用Abs算子。 |
