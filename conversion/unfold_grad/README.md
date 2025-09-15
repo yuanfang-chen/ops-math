@@ -64,5 +64,5 @@ dim大于等于0且dim小于inputSizes的size。size大于0且size小于等于in
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| aclnn接口 | [test_unfold_grad](tests/ut/op_kernel/test_unfold_grad.cpp) | 通过[aclnnUnfoldGrad](docs/aclnnUnfoldGrad.md)接口方式调用Xxx算子。 |
+| aclnn接口 | [test_unfold_grad](tests/ut/op_kernel/test_unfold_grad.cpp) | 通过[aclnnUnfoldGrad](docs/aclnnUnfoldGrad.md)接口方式调用UnfoldGrad算子。 |
 

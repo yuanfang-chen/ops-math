@@ -26,7 +26,7 @@
 
 ## 约束说明
 
-输入shape限制：gradOutput、self 和 gradInput 的维度需一致（支持四维或五维），且它们的形状需与 reflection_pad3d 正向传播的输出及相互一致。
+输入shape限制：gradOutput、self 和 gradInput 的维度需一致（支持四维或五维），且它们的形状需与 reflection_pad3d 正向传播的输出形状相互一致。
 
 输入值域限制：padding前两个数值需小于self最后一维度的数值，中间两个数值需小于self倒数第二维度的数值，后两个数值需小于self倒数第三维度的数值。
 
@@ -34,4 +34,4 @@
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| aclnn接口 | [test_reflection_pad3d_grad](tests/ut/op_kernel/test_reflection_pad3d_grad.cpp) | 通过[aclnnReflectionPad3dBackward](docs/aclnnReflectionPad3dBackward.md)接口方式调用Xxx算子。 |
+| aclnn接口 | [test_reflection_pad3d_grad](tests/ut/op_kernel/test_reflection_pad3d_grad.cpp) | 通过[aclnnReflectionPad3dBackward](docs/aclnnReflectionPad3dBackward.md)接口方式调用ReflectionPad3dBackward算子。 |

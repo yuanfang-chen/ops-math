@@ -34,4 +34,4 @@ inputValue的shape第i维的计算公式为：$inputValueShape[i] = \lceil\frac{
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| aclnn接口 | [test_strided_slice_assign_v2](tests/ut/op_kernel/test_strided_slice_assign_v2.cpp) | 通过[aclnnStridedSliceAssignV2](docs/aclnnStridedSliceAssignV2.md)接口方式调用Xxx算子。 |
+| aclnn接口 | [test_strided_slice_assign_v2](tests/ut/op_kernel/test_strided_slice_assign_v2.cpp) | 通过[aclnnStridedSliceAssignV2](docs/aclnnStridedSliceAssignV2.md)接口方式调用StridedSliceAssignV2算子。 |
