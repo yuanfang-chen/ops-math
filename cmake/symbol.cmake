@@ -54,10 +54,12 @@ function(gen_ophost_symbol)
 
   target_link_directories(${OPHOST_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
 
-  install(
-    TARGETS ${OPHOST_NAME}
-    LIBRARY DESTINATION ${OPHOST_LIB_INSTALL_PATH}
-    )
+  if(NOT ENABLE_CUSTOM)
+    install(
+      TARGETS ${OPHOST_NAME}
+      LIBRARY DESTINATION ${OPHOST_LIB_INSTALL_PATH}
+      )
+  endif()
 endfunction()
 
 # graph_plugin shared
@@ -247,6 +249,8 @@ function(gen_norm_symbol)
 endfunction()
 
 function(gen_cust_symbol)
+  gen_ophost_symbol()
+
   gen_cust_opapi_symbol()
 
   gen_cust_optiling_symbol()

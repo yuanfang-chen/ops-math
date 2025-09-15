@@ -796,7 +796,8 @@ build_binary() {
     if [ -e ${cur_path}/libophost_math.so ]; then
       ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
     else
-      ln -s ${cur_path}/libcust_opmaster_rt2.0.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
+      cmake --build . --target ophost_math -- ${VERBOSE} -j $THREAD_NUM
+      ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
     fi
   fi
   export ASCEND_CUSTOM_OPP_PATH=${cur_path}

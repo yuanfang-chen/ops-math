@@ -37,8 +37,8 @@ from tbe.common.platform import get_soc_spec
 from tbe.common.utils import para_check
 from tbe.tikcpp import compile_op, replay_op, check_op_cap, generalize_op_params, get_code_channel, OpInfo
 from tbe.common.buildcfg import get_default_build_config
-from impl.util.platform_adapter import tbe_register
 from tbe.common.buildcfg import get_current_build_config
+import tbe.common.register as tbe_register
 PYF_PATH = os.path.dirname(os.path.realpath(__file__))
 
 DTYPE_MAP = {{"float32": ["DT_FLOAT", "float"],
