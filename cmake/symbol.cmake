@@ -106,6 +106,7 @@ function(gen_opapi_symbol)
     ${OPAPI_NAME}
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
     PRIVATE c_sec nnopbase
+    $<$<TARGET_EXISTS:opsbase>:opsbase>
     )
 
   install(
@@ -125,6 +126,7 @@ function(gen_cust_opapi_symbol)
   target_link_libraries(
     cust_opapi
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
+    $<$<TARGET_EXISTS:opsbase>:opsbase>
     )
 endfunction()
 

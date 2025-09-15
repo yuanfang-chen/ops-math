@@ -121,6 +121,7 @@ set(OPAPI_INCLUDE
   ${NNOPBASE_INCLUDE_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
   ${AICPU_INC_DIRS}
+  ${OPBASE_INC_DIRS}
   ${OPS_MATH_DIR}/
   ${OPS_MATH_DIR}/common/include
   ${OPS_MATH_DIR}/common/include/external
