@@ -12,6 +12,7 @@
 #include <array>
 #include "gtest/gtest.h"
 
+#include "opdev/platform.h"
 #include "aclnn_isfinite.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -35,6 +36,8 @@ protected:
 
 TEST_F(l2_isfinite_test, case_01_float)
 {
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
+
     auto selfDesc =
         TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{-1.023, 2023.08, 3.14, 10987654321.0});
     auto outDesc = TensorDesc({2, 2}, ACL_BOOL, ACL_FORMAT_ND);
@@ -44,23 +47,23 @@ TEST_F(l2_isfinite_test, case_01_float)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-//    ut.TestPrecision();
 }
-//
-//TEST_F(l2_isfinite_test, case_02_float16)
-//{
-//    auto selfDesc =
-//        TensorDesc({1, 1, 2, 2}, ACL_FLOAT16, ACL_FORMAT_NCHW).Value(vector<double>{-1, 2.718, 3.14, 49999});
-//    auto outDesc = TensorDesc({1, 1, 2, 2}, ACL_BOOL, ACL_FORMAT_NCHW);
-//
-//    auto ut = OP_API_UT(aclnnIsFinite, INPUT(selfDesc), OUTPUT(outDesc));
-//
-//    uint64_t workspace_size = 0;
-//    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-//    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-//    ut.TestPrecision();
-//}
-//
+
+TEST_F(l2_isfinite_test, case_02_float16)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910_95);
+
+    auto selfDesc =
+        TensorDesc({1, 1, 2, 2}, ACL_FLOAT16, ACL_FORMAT_NCHW).Value(vector<double>{-1, 2.718, 3.14, 49999});
+    auto outDesc = TensorDesc({1, 1, 2, 2}, ACL_BOOL, ACL_FORMAT_NCHW);
+
+    auto ut = OP_API_UT(aclnnIsFinite, INPUT(selfDesc), OUTPUT(outDesc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
 //TEST_F(l2_isfinite_test, case_03_bfloat16)
 //{
 //    auto selfDesc =

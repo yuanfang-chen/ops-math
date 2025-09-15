@@ -106,9 +106,13 @@ if(UT_TEST_ALL OR OP_API_UT)
         if(NOT TARGET ${OP_API_MODULE_NAME}_cases_obj)
             add_library(${OP_API_MODULE_NAME}_cases_obj OBJECT)
         endif()
+        target_sources(${OP_API_MODULE_NAME}_cases_obj PRIVATE 
+                ${UT_PATH}/op_api/stub/opdev/platform.cpp
+                )
         target_include_directories(${OP_API_MODULE_NAME}_cases_obj PRIVATE
                 ${JSON_INCLUDE_DIR}
                 ${HI_PYTHON_INC_TEMP}
+                ${UT_PATH}/op_api/stub
                 ${OP_API_UT_COMMON_INC}
                 ${ASCEND_DIR}/include
                 ${ASCEND_DIR}/include/aclnn

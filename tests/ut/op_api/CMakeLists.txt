@@ -12,64 +12,57 @@ cmake_minimum_required(VERSION 3.16)
 
 if(UT_TEST_ALL OR OP_API_UT)
   ## set variables
-  set(OP_API_UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/framework/op_api_ut_common/inc CACHE STRING "opapi ut common include path" FORCE)
+  set(OP_API_UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/op_api_ut_common/inc CACHE STRING "opapi ut common include path" FORCE)
+  set(OP_API_UT_EXE ${PKG_NAME}_op_api_ut)
 
   ## load opapi ut common depends: python
   include(${PROJECT_SOURCE_DIR}/cmake/modules/FindPython.cmake)
 
-  file(
-    GLOB SUBDIRECTORIES
-    LIST_DIRECTORIES true
-    RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/*
-    )
+  ## load opapi ut common
+  file(GLOB SUBDIRECTORIES LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
   foreach(SUBDIR ${SUBDIRECTORIES})
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SUBDIR}/CMakeLists.txt)
       add_subdirectory(${SUBDIR})
     endif()
   endforeach()
 
+  ## add opapi ut cases object: math_op_tiling_ut_cases_obj
   add_opapi_ut_modules(${OP_API_MODULE_NAME})
 
-  ## add opapi so
-  add_library(${OPHOST_NAME}_opapi SHARED
+  ## add opapi source so: libopapi_math_ut.so
+  add_library(${OPAPI_NAME}_ut SHARED
           $<TARGET_OBJECTS:${OPHOST_NAME}_opapi_obj>
           )
-  target_link_libraries(${OPHOST_NAME}_opapi PRIVATE
+  target_link_libraries(${OPAPI_NAME}_ut PRIVATE
           $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
           )
 
-  ## make ophost ut exe
-  set(OP_API_UT_COMMON_INC ${CMAKE_CURRENT_SOURCE_DIR}/framework/op_api_ut_common/inc)
-  set(OP_API_UT_EXE ${PKG_NAME}_op_api_ut)
+  ## add opapi ut exe:  math_op_api_ut
   add_executable(${OP_API_UT_EXE}
-          ut_main.cpp
+          test_op_api_main.cpp
           $<TARGET_OBJECTS:${OP_API_MODULE_NAME}_cases_obj>
           )
   target_compile_definitions(${OP_API_UT_EXE} PRIVATE
           LOG_CPP
           )
   target_compile_options(${OP_API_UT_EXE} PUBLIC -fPIE -fno-access-control)
-  target_include_directories(${OP_API_UT_EXE} PRIVATE
-          ${OP_API_UT_COMMON_INC}
-          ${HI_PYTHON_INC}
+  target_link_directories(${OP_API_UT_EXE} PRIVATE
+          ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
           )
   target_link_libraries(${OP_API_UT_EXE} PRIVATE
           $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
-          -Wl,--whole-archive
           -Wl,--as-needed
               op_api_ut_common
-              ${OPHOST_NAME}_opapi
+              ${OPAPI_NAME}_ut
               nnopbase
-              platform
           -Wl,--no-as-needed
-          runtime_stub
-          platform_stub
+          -Wl,--whole-archive
+          graph
           gtest
           -Wl,--no-whole-archive
           )
 
-  ## exec ophost ut exe
+  ## exec opapi ut exe
   if(ENABLE_UT_EXEC)
     if(ENABLE_ASAN)
       execute_process(
