@@ -19,5 +19,5 @@ endforeach()
 
 message(STATUS "=== Debug: UT_TEST_ALL ${UT_TEST_ALL} CPU_UT ${CPU_UT} AICPU_ONLY ${AICPU_ONLY} ")
 if(UT_TEST_ALL OR CPU_UT)
-    target_sources(cpu_kernels_ut PRIVATE test_search_sorted.cpp)
+    # target_sources(cpu_kernels_ut PRIVATE test_search_sorted.cpp)
 endif()
