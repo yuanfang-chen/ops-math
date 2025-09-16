@@ -209,8 +209,8 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
 通过根目录下的build.sh脚本可执行算子样例、UT用例等，build全量参数介绍参见[build参数说明](./docs/context/build参数说明.md#参数说明)。
 
 - **执行算子样例**
-  
-    安装完编译生成的包后，可执行项目中已有算子的调用样例。编译执行命令如下：
+
+    完成ops-math包安装后，可执行项目中已有算子的调用样例。编译执行命令如下：
 
     ```bash
     bash build.sh --run_example ${op} ${mode}
