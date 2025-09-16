@@ -730,6 +730,17 @@ assemble_cmake_args() {
   fi
 }
 
+# 清理CMake缓存文件
+clean_cmake_cache() {
+  if [ -d "${BUILD_PATH}" ]; then
+    # 删除CMake缓存文件和目录
+    rm -f "${BUILD_PATH}/CMakeCache.txt"
+    rm -rf "${BUILD_PATH}/CMakeFiles"
+    rm -f "${BUILD_PATH}/cmake_install.cmake"
+    rm -f "${BUILD_PATH}/Makefile"
+  fi
+}
+
 build_lib() {
   echo $dotted_line
   echo "Start to build libs ${BUILD_LIBS[@]}"
@@ -738,6 +749,10 @@ build_lib() {
   if [ ! -d "${BUILD_PATH}" ]; then
     mkdir -p "${BUILD_PATH}"
   fi
+
+  # 清理CMake缓存
+  clean_cmake_cache
+
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
 
   for lib in "${BUILD_LIBS[@]}"; do
@@ -775,6 +790,10 @@ build_binary() {
   if [ ! -d "${BUILD_PATH}" ]; then
     mkdir -p "${BUILD_PATH}"
   fi
+
+  # 清理CMake缓存
+  clean_cmake_cache
+
   cd "${BUILD_PATH}" && cmake .. ${CMAKE_ARGS}
 
   echo "--------------- prepare build start ---------------"
@@ -827,6 +846,10 @@ build_package() {
       if [ $? -ne 0 ]; then exit 1; fi
     fi
   fi
+
+  # 清理CMake缓存
+  clean_cmake_cache
+
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
   echo "--------------- build package end ---------------"
@@ -840,6 +863,10 @@ build_ut() {
   if [ ! -d "${BUILD_PATH}" ]; then
     mkdir -p "${BUILD_PATH}"
   fi
+
+  # 清理CMake缓存
+  clean_cmake_cache
+
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   cmake --build . --target ${UT_TARGES[@]} -- ${VERBOSE} -j $THREAD_NUM
   if [[ "$ENABLE_CONVERAGE" =~ "TRUE" ]]; then
@@ -854,6 +881,10 @@ build_example() {
   if [ ! -d "${BUILD_PATH}" ]; then
     mkdir -p "${BUILD_PATH}"
   fi
+
+  # 清理CMake缓存
+  clean_cmake_cache
+
   cd "${BUILD_PATH}"
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
     file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_${EXAMPLE_NAME}.cpp)

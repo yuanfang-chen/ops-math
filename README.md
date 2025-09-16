@@ -192,15 +192,14 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math-dev.git
     若提示如下信息，则说明编译成功。
 
     ```bash
-    Self-extractable archive "CANN-ops-math-${cann_version}-linux.${arch}.run" successfully created.
+    Self-extractable archive "cann-${soc_name}-ops-math-${cann_version}-linux.${arch}.run" successfully created.
     ```
-
-    编译成功后，run包存放于build_out目录下。
+    \$\{soc\_name\}表示构建时配置的NPU型号名字，即编译时配置的\$\{soc\_version\}值删除“ascend”字符后剩余的内容。编译成功后，run包存放于build_out目录下。
 
 2. **安装ops-math包。**
    
     ```bash
-    ./CANN-ops-math-${cann_version}-linux.${arch}.run --full --quiet 
+    ./cann-${soc_name}-ops-math-${cann_version}-linux.${arch}.run --full --quiet
     ```
 
     ops-math包默认安装路径为：`/usr/local/Ascend`，如需自定义安装路径，可使用"--install-path"参数指定。
