@@ -46,7 +46,7 @@ graph LR
 ##  前提条件
 **1. 环境部署**
 
-基于本项目开发算子前，请参考本项目[README](../../README.md)完成环境准备，包括依赖的NPU驱动和固件、CANN软件包、第三方依赖等。
+开发算子前，请参考[快速入门 > 环境准备](./QuickStart.md#环境准备)完成环境搭建，包括依赖的NPU驱动和固件、CANN软件包、第三方依赖等。
 
 **2. 算子设计**
 
@@ -127,11 +127,11 @@ graph LR
 本项目`build.sh`，支持快速创建算子目录。进入项目根目录，执行以下命令：
 
 ```bash
-# 创建指定算子目录，如bash build.sh --genop=example/add
+# 创建指定算子目录，如bash build.sh --genop=example/add_example
 bash build.sh --genop=${op_class}/${op_name}
 ```
-- \$\{op_class\}表示算子类型
-- \$\{op_name\}表示算子名称
+- \$\{op_class\}表示算子类型，如math类。
+- \$\{op_name\}表示算子名的小写下划线形式，如`AddExample`算子对应为add\_example。
 
 如果命令执行成功，你会看到如下提示信息：
 
@@ -141,7 +141,7 @@ Create the initial directory for ${op_name} under ${op_class} success
 创建完成后，目录结构如下所示：
 
 ```
-${op_name}                              # 替换为实际算子名，小写下划线形式
+${op_name}                              # 替换为实际算子名的小写下划线形式
 ├── op_host                             # Host侧实现
 │   ├── ${op_name}_def.cpp              # 算子信息库，定义算子基本信息，如名称、输入输出、数据类型等
 │   ├── ${op_name}_infershape.cpp       # InferShape实现，实现算子形状推导，在运行时推导输出shape
@@ -637,7 +637,7 @@ IMPL_OP_INFERSHAPE(AddExample).
 
 2. **编译自定义算子包。**
 
-    以`AddExample`算子为例，假设开发交付件在`example`目录，完整代码参见[add_example](./add_example)。
+    以`AddExample`算子为例，假设开发交付件在`example`目录，完整代码参见[add_example](../../example/add_example)目录。
 
     进入本项目根目录，执行如下编译命令（命令介绍参见[build参数说明](./build参数说明.md)）：
 
@@ -667,7 +667,7 @@ IMPL_OP_INFERSHAPE(AddExample).
     ```bash
     ./cann-ops-math-${vendor_name}-linux.${arch}.run
     ```
-    自定义算子包安装在`${ASCEND_HOME_PATH}/latest/opp/vendor`路径中，`${ASCEND_HOME_PATH}`是通过[环境变量](../../README.md#环境准备)设置的路径，表示CANN软件安装根目录。
+    自定义算子包安装在`${ASCEND_HOME_PATH}/latest/opp/vendor`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。
     
     自定义算子包的目录结构示例如下：
     ```
