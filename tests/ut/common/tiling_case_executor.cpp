@@ -69,7 +69,7 @@
     tilingContext->GetPlatformInfo()->SetPlatformRes("version", socversions);                                          \
     /* 3. get tiling func */                                                                                           \
     auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();                         \
-    auto tilingFunc = spaceRegistry->GetOpImpl("IsFinite")->tiling;                                                    \
+    auto tilingFunc = spaceRegistry->GetOpImpl(tilingContextPara.opName_.c_str())->tiling;                             \
     /* 4. check tiling func */                                                                                         \
     auto tilingRet = tilingFunc(tilingContext);
 
