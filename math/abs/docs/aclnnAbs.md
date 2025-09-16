@@ -110,7 +110,7 @@ aclnnStatus aclnnAbs(
   </tbody>
   </table>
   
-  - <term>Atlas 训练系列产品</term>：不支持BFLOAT16。
+  - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：不支持BFLOAT16。
   
 - **返回值：**
 
@@ -131,7 +131,7 @@ aclnnStatus aclnnAbs(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的tensor或out是空指针。</td>
+      <td>传入的tensor是空指针。</td>
     </tr>
     <tr>
       <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>

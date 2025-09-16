@@ -63,7 +63,7 @@ aclnnStatus aclnnCast(
     <tr>
       <td>self</td>
       <td>输入</td>
-      <td>待进行cast计算的入参,Device侧的aclTensor。</td>
+      <td>待进行cast计算的入参，Device侧的aclTensor。</td>
       <td>无</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、COMPLEX32、COMPLEX64、COMPLEX128、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2</td>
       <td>ND</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnCast(
     </tr>
   </tbody></table>
   
-  - <term>Atlas 训练系列产品</term>: 不支持BFLOAT16。
+  - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>: 不支持BFLOAT16。
   - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：不支持COMPLEX32、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2。
 
 - **返回值：**
