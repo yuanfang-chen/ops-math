@@ -21,9 +21,8 @@ set(elewise_common_tiling_files
         ${CANN_ROOT}/ops/built-in/op_tiling/runtime/elewise_tiling.cc
         )
 # 算子自己的tiling文件路径
-set(is_finite_tiling_files
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/is_finite_tiling.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/is_finite_tiling_arch35.cpp
+set(sinkhorn_tiling_files
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/sinkhorn_tiling.cpp
     ${elewise_common_tiling_files}
     )
 # 使用AddOpTestCase
@@ -32,5 +31,5 @@ set(is_finite_tiling_files
 # param3：自定义编译选项，一般填写测试的一种典型数据类型组合，不需要则传入空字符串，例如："-DDTYPE_X=float"，多个使用空格分隔，例如："-DDTYPE_X=float -DDTYPE_Y=float"
 # param4：该算子依赖的所有tiling源码文件
 if (UT_TEST_ALL OR FAST_OP_UT)
-    AddOpTestCase(is_finite "ascend910_9599" "-DDTYPE_X=float" "${is_finite_tiling_files}")
+    AddOpTestCase(sinkhorn "ascend910_9599" "-DDTYPE_X=float" "${sinkhorn_tiling_files}")
 endif()
