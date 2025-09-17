@@ -149,42 +149,11 @@ set(OP_PROTO_INCLUDE
 set(AICPU_INCLUDE
   ${OPBASE_INC_DIRS}
   ${AICPU_INC_DIRS}
-  ${OPS_INCLUDE}
   ${C_SEC_INCLUDE}
-  ${RUNTIME_INCLUDE}
-  ${NNOPBASE_INCLUDE}
-  ${METADEF_DIR}
-  ${METADEF_DIR}/inc
-  ${METADEF_DIR}/inc/external
-  ${METADEF_DIR}/external
-  ${ACL_EXTERNAL_INCLUDE}
+  ${NNOPBASE_INCLUDE_DIRS}
   ${HCCL_EXTERNAL_INCLUDE}
-  ${ACL_EXTERNAL_INC_INCLUDE}
-  # todo ops-base replaced later
-  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/impl
-  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/impl/utils
-  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/impl/kernels/host/runtime/utils
-  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/impl/kernels/normalized/random
-  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/context/inc
-  ${TOP_DIR}/asl/ops/cann/ops/built-in/aicpu/context/common/*.h
-  ${TOP_DIR}/inc/aicpu/cpu_kernels
-  ${TOP_DIR}/inc/aicpu/aicpu_schedule/aicpu_sharder
-  ${TOP_DIR}/inc/external/aicpu
-  ${TOP_DIR}/open_source/eigen
-  ${TOP_DIR}/inc
-  ${TOP_DIR}/inc/driver
-  ${TOP_DIR}/libc_sec/include
-  ${TOP_DIR}/abl/libc_sec/include
-  ${TOP_DIR}/ace/comop/inc
-  ${METADEF_INCLUDE}
-  ${METADEF_INCLUDE}/inc
-  ${METADEF_INCLUDE}/exe_graph
-  ${METADEF_INCLUDE}/external
-  ${METADEF_DIR}/inc/external/exe_graph
-  ${METADEF_DIR}/inc/external/graph
-  ${GRAPHENGINE_INCLUDE}
-  ${GRAPHENGINE_INCLUDE}/external
-  ${CMAKE_CURRENT_SOURCE_DIR}/kernels/device/hashmap
+  ${OPS_CV_DIR}/common/include/common
+  ${METADEF_INCLUDE_DIRS}
 )
 
 set(AICPU_DEFINITIONS
