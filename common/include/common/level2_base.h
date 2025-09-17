@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef LEVEL2_BASE_H_
-#define LEVEL2_BASE_H_
+#ifndef LEVEL2_BASE_H_MATH
+#define LEVEL2_BASE_H_MATH
 
 #include "common/op_api_def.h"
 #include "aclnn/aclnn_base.h"
@@ -445,4 +445,4 @@ namespace op {
 #ifdef __cplusplus
 }
 #endif
-#endif // LEVEL2_BASE_H_
+#endif // LEVEL2_BASE_H_MATH
