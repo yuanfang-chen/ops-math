@@ -84,6 +84,7 @@ IN_INSTALL_TYPE=""
 IN_INSTALL_PATH=""
 IS_DOCKER_INSTALL=n
 IS_SETENV=n
+IS_JIT=n
 DOCKER_ROOT=""
 CONFLICT_CMD_NUMS=0
 IN_FEATURE="All"
@@ -508,6 +509,10 @@ get_opts() {
         ;;
       --pre-check)
         IS_PRE_CHECK="y"
+        shift
+        ;;
+      --jit)
+        IS_JIT="y"
         shift
         ;;
       --setenv)

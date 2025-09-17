@@ -19,7 +19,7 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 # 所有支持的长选项
 SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel" "jit"
-  "package" "disable_asan" "valgrind" "make_clean_all" "make_clean"
+  "pkg" "disable_asan" "valgrind" "make_clean_all" "make_clean"
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "run_example" "genop="
 )
 
@@ -131,7 +131,7 @@ usage() {
       package)
         echo "Package Build Options:"
         echo $dotted_line
-        echo "    --package              Build run package with kernel bin"
+        echo "    --pkg                  Build run package with kernel bin"
         echo "    --jit                  Build run package without kernel bin"
         echo "    --soc=soc_version      Compile for specified Ascend SoC (comma-separated for multiple)"
         echo "    --vendor_name=name     Specify custom operator package vendor name"
@@ -141,8 +141,8 @@ usage() {
         echo "    --debug                Build with debug mode"
         echo $dotted_line
         echo "Examples:"
-        echo "    bash build.sh --package --soc=ascend910b --vendor_name=customize -j16 -O3"
-        echo "    bash build.sh --package --ops=add,sub --debug"
+        echo "    bash build.sh --pkg --soc=ascend910b --vendor_name=customize -j16 -O3"
+        echo "    bash build.sh --pkg --ops=add,sub --debug"
         return
         ;;
       opkernel)
@@ -325,7 +325,7 @@ usage() {
   echo "    --ophost build ophost_math.so"
   echo "    --opkernel build binary kernel"
   echo "    --jit build run package without kernel bin"
-  echo "    --package build run package with kernel bin"
+  echo "    --pkg build run package with kernel bin"
   echo "    --opapi_test build and run opapi unit tests"
   echo "    --ophost_test build and run ophost unit tests"
   echo "    --opgraph_test build and run opgraph unit tests"
@@ -351,7 +351,7 @@ check_help_combinations() {
         has_test_command=true
         has_build_command=true
         ;;
-      --package) has_package=true ;;
+      --pkg) has_package=true ;;
       --opkernel) has_opkernel=true ;;
       --help | -h) ;;
     esac
@@ -359,7 +359,7 @@ check_help_combinations() {
 
   # 检查help中的无效命令组合
   if [[ "$has_package" == "true" && ("$has_test_command" == "true" || "$has_u" == "true") ]]; then
-    echo "[ERROR] --package cannot be used with test(-u, --ophost_test, etc.), --ophost, --opapi, or --opgraph"
+    echo "[ERROR] --pkg cannot be used with test(-u, --ophost_test, etc.), --ophost, --opapi, or --opgraph"
     return 1
   fi
 
@@ -381,12 +381,12 @@ check_param() {
   # --package不能与-u（UT模式，包含_test的参数）或者--ophost，--opapi，--opgraph同时存在
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
     if [[ "$ENABLE_TEST" == "TRUE" ]]; then
-      echo "[ERROR] --package cannot be used with test(-u, --ophost_test, etc.)"
+      echo "[ERROR] --pkg cannot be used with test(-u, --ophost_test, etc.)"
       exit 1
     fi
 
     if [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" ]]; then
-      echo "[ERROR] --package cannot be used with --ophost, --opapi, --opgraph"
+      echo "[ERROR] --pkg cannot be used with --ophost, --opapi, --opgraph"
       exit 1
     fi
   fi
@@ -532,7 +532,7 @@ checkopts() {
       # 检查 --help 前面的命令
       for prev_arg in "$@"; do
         case "$prev_arg" in
-          --package) SHOW_HELP="package" ;;
+          --pkg) SHOW_HELP="package" ;;
           --opkernel) SHOW_HELP="opkernel" ;;
           -u) SHOW_HELP="test" ;;
           --make_clean_all | --make_clean) SHOW_HELP="clean" ;;
@@ -580,7 +580,7 @@ checkopts() {
         genop=*)
           ENABLE_GENOP=TRUE
           GENOP_NAME=${OPTARG#*=}
-          if [[ "$GENOP_NAME" != *"/"* ]] || [[  "$GENOP_NAME" == *"/"*"/"* ]]; then
+          if [[ "$GENOP_NAME" != *"/"* ]] || [[ "$GENOP_NAME" == *"/"*"/"* ]]; then
             usage "genop"
             exit 1
           fi
@@ -599,7 +599,7 @@ checkopts() {
         cov) ENABLE_CONVERAGE=TRUE ;;
         noexec) ENABLE_UT_EXEC=FALSE ;;
         aicpu) AICPU_ONLY=TRUE ;;
-        package)
+        pkg)
           ENABLE_BINARY=TRUE
           ENABLE_PACKAGE=TRUE
           ;;
@@ -766,24 +766,13 @@ build_lib() {
   echo $dotted_line
   echo "Build libs ${BUILD_LIBS[@]} success"
   echo $dotted_line
-
-  if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
-    echo "--------------- build package start ---------------"
-    all_targets=$(cmake --build . --target help)
-    if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
-      cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
-    fi
-    cmake ${CMAKE_ARGS} .. # get impl python files after ascendc_impl_gen
-    cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
-    echo "--------------- build package end ---------------"
-  fi
 }
 
 build_binary() {
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
     return
   fi
-  
+
   echo $dotted_line
   echo "Start to build binary"
 
@@ -901,12 +890,10 @@ build_example() {
 }
 
 gen_op() {
-
   if [[ -z "$GENOP_NAME" ]] || [[ -z "$GENOP_TYPE" ]]; then
     echo "Error: op_class or op_name is not set."
     usage "genop"
-  fi 
-
+  fi
 
   echo $dotted_line
   echo "Start to create the initial directory for ${GENOP_NAME} under ${GENOP_TYPE}"
@@ -926,8 +913,8 @@ gen_op() {
   rm -rf "${BASE_DIR}/op_host/config"
 
   for file in $(find "${BASE_DIR}" -name "*.h" -o -name "*.cpp"); do
-    head -n 14 "$file" > "${file}.tmp"
-    cat "${file}.tmp" > "$file"
+    head -n 14 "$file" >"${file}.tmp"
+    cat "${file}.tmp" >"$file"
     rm "${file}.tmp"
   done
 
@@ -972,4 +959,7 @@ main() {
 }
 
 set -o pipefail
+if [ $# -eq 0 ]; then
+  usage
+fi
 main "$@" | gawk '{print strftime("[%Y-%m-%d %H:%M:%S]"), $0}'
