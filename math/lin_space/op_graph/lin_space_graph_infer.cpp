@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file lin_space_graph_plugin.cpp
- * \brief lin_space operater graph plugin resource
+ * \file lin_space_graph_infer.cpp
+ * \brief lin_space operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"

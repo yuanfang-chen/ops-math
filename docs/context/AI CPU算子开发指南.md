@@ -156,7 +156,7 @@ y[i] = x1[i] + x2[i]
 ```
 ├── op_graph                                        // 图融合相关
 │   ├── CMakeLists.txt                              // op_graph侧cmakelist文件
-│   ├── add_example_graph_plugin.cpp                // 算子inferDataType文件
+│   ├── add_example_graph_infer.cpp                 // 算子inferDataType文件
 │   └── add_example_proto.h                         // 算子原型
 ├── op_host                                         // 算子Host侧实现目录
 │   ├── add_example_def.cpp                         // 算子信息库
@@ -174,7 +174,7 @@ y[i] = x1[i] + x2[i]
 
 该目录用于图融合阶段的相关文件，主要包含算子原型定义文件。
 - `add_example_proto.h`: 定义算子的原型信息，用于图优化和融合阶段识别算子。
-- `add_example_graph_plugin.cpp`: 实现算子的类型推导逻辑，用于在运行时推导输出张量的dataType。
+- `add_example_graph_infer.cpp`: 实现算子的类型推导逻辑，用于在运行时推导输出张量的dataType。
 - `CMakeLists.txt`: 用于配置`op_graph`模块的构建规则。
 
 2、`op_host`目录
@@ -230,7 +230,7 @@ IMPL_OP(AddExample).
 - shape推导函数：`InferShape算子名大驼峰`，如`InferShapeAddExample`。
 - data type 推导函数：`InferDataType算子名大驼峰`，如`InferDataTypeAddExample`。
 - shape推导实现文件：`算子名小写下划线+infershape.cpp`，如[add_example_infershape.cpp](../../example/add_example/op_host/add_example_infershape.cpp)。
-- dataType推导实现文件：`算子名小写下划线+graph_plugin.cpp`，如[add_example_graph_plugin.cpp](../../example/add_example/op_graph/add_example_graph_plugin.cpp)。
+- dataType推导实现文件：`算子名小写下划线+graph_infer.cpp`，如[add_example_graph_infer.cpp](../../example/add_example/op_graph/add_example_graph_infer.cpp)。
 
 ### 2、InferShape推导实现
 Infershape函数的作用是根据输入的shape推导输出的shape。对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的shape与输入的shape一致。

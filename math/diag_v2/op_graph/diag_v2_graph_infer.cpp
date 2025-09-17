@@ -9,21 +9,22 @@
  */
 
 /*!
- * \file is_finite_graph_plugin.cpp
- * \brief is_finite operater graph plugin resource
+ * \file diag_v2_graph_infer.cpp
+ * \brief diag_v2 operater graph infer resource
  */
 
-#include "infershape_elewise_util.h"
 #include "register/op_impl_registry.h"
 
 using namespace ge;
 namespace ops {
+static constexpr size_t DiagV2_IN_X_IDX = 0;
+static constexpr size_t DiagV2_OUT_Y_IDX = 0;
 
-static ge::graphStatus InferDataType4SingleOutBool(gert::InferDataTypeContext* context)
+static graphStatus InferDataType4DiagV2(gert::InferDataTypeContext* context)
 {
-    context->SetOutputDataType(0, DT_BOOL);
-    return ge::GRAPH_SUCCESS;
+    context->SetOutputDataType(DiagV2_OUT_Y_IDX, context->GetInputDataType(DiagV2_IN_X_IDX));
+    return GRAPH_SUCCESS;
 }
 
-IMPL_OP(IsFinite).InferDataType(InferDataType4SingleOutBool);
+IMPL_OP(DiagV2).InferDataType(InferDataType4DiagV2);
 }; // namespace ops

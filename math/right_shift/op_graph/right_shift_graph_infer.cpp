@@ -9,25 +9,23 @@
  */
 
 /*!
- * \file non_finite_check_graph_plugin.cpp
- * \brief non_finite_check operater graph plugin resource
+ * \file right_shift_graph_infer.cpp
+ * \brief right_shift operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"
 #include "log/log.h"
+#include "runtime_util.h"
 
 using namespace ge;
 namespace ops {
-const int64_t OUTPUT_IDX = 0;
 
-static graphStatus InferDataTypeForNonFiniteCheck(gert::InferDataTypeContext* context)
-{
-    OP_LOGD(context, "Begin to do InferDataTypeForNonFiniteCheck");
-    context->SetOutputDataType(OUTPUT_IDX, ge::DT_FLOAT);
-    OP_LOGD(context, "End to do InferDataTypeForNonFiniteCheck");
-    return GRAPH_SUCCESS;
+static ge::graphStatus InferDtypeForRightShift(gert::InferDataTypeContext* context) {
+  OP_LOGI(context->GetNodeName(), "Begin to do InferDtypeForRightShift");
+  const auto x_data_type = context->GetInputDataType(kInputIndex0);
+  return context->SetOutputDataType(kOutputIndex0, x_data_type);
 }
 
-IMPL_OP(NonFiniteCheck).InferDataType(InferDataTypeForNonFiniteCheck);
+IMPL_OP(RightShift).InferDataType(InferDtypeForRightShift);
 
 }; // namespace ops

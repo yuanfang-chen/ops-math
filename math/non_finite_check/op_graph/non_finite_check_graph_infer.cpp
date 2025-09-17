@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file add_lora_graph_plugin.cpp
- * \brief add_lora operater graph plugin resource
+ * \file non_finite_check_graph_infer.cpp
+ * \brief non_finite_check operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"
@@ -18,16 +18,16 @@
 
 using namespace ge;
 namespace ops {
+const int64_t OUTPUT_IDX = 0;
 
-static ge::graphStatus InferDataType4AddLora(gert::InferDataTypeContext* context)
+static graphStatus InferDataTypeForNonFiniteCheck(gert::InferDataTypeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do InferDataType4AddLora");
-
-    context->SetOutputDataType(0, ge::DT_FLOAT16);
-
-    OP_LOGD(context->GetNodeName(), "End to do InferDataType4AddLora");
+    OP_LOGD(context, "Begin to do InferDataTypeForNonFiniteCheck");
+    context->SetOutputDataType(OUTPUT_IDX, ge::DT_FLOAT);
+    OP_LOGD(context, "End to do InferDataTypeForNonFiniteCheck");
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP(AddLora).InferDataType(InferDataType4AddLora);
+IMPL_OP(NonFiniteCheck).InferDataType(InferDataTypeForNonFiniteCheck);
+
 }; // namespace ops

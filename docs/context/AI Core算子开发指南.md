@@ -154,7 +154,7 @@ ${op_name}                              # 替换为实际算子名的小写下�
 │   └── ${op_name}.h                    # Kernel实现文件，定义Kernel头文件，包含函数声明、结构定义、逻辑实现
 ├── op_graph                            # 图融合相关实现
 │   ├── CMakeLists.txt                  # op_graph侧cmakelist文件
-│   ├── ${op_name}_graph_plugin.cpp     # InferDataType文件，实现算子类型推导，在运行时推导输出dataType
+│   ├── ${op_name}_graph_infer.cpp      # InferDataType文件，实现算子类型推导，在运行时推导输出dataType
 │   └── ${op_name}_proto.h              # 算子原型定义，用于图优化和融合阶段识别算子
 └── CMakeLists.txt                      # 算子cmakelist入口
 ```

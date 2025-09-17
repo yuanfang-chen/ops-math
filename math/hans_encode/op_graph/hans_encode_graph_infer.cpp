@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file hans_encode_graph_plugin.cpp
- * \brief hans_encode operater graph plugin resource
+ * \file hans_encode_graph_infer.cpp
+ * \brief hans_encode operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"

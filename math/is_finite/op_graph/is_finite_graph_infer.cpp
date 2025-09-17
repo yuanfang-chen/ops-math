@@ -9,30 +9,21 @@
  */
 
 /*!
- * \file add_example_graph_plugin.cpp
- * \brief add_example operater graph plugin resource
+ * \file is_finite_graph_infer.cpp
+ * \brief is_finite operater graph infer resource
  */
 
+#include "infershape_elewise_util.h"
 #include "register/op_impl_registry.h"
-#include "log/log.h"
 
-namespace ops {
 using namespace ge;
+namespace ops {
 
-static constexpr int64_t IDX_0 = 0;
-
-static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* context)
+static ge::graphStatus InferDataType4SingleOutBool(gert::InferDataTypeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeAddExample");
-
-    // 设置输出的dtype
-    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-    context->SetOutputDataType(IDX_0, sizeDtype);
-
-    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeAddExample");
-    return GRAPH_SUCCESS;
+    context->SetOutputDataType(0, DT_BOOL);
+    return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP(AddExample).InferDataType(InferDataTypeAddExample);
-
+IMPL_OP(IsFinite).InferDataType(InferDataType4SingleOutBool);
 }; // namespace ops

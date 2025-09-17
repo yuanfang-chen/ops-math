@@ -9,20 +9,30 @@
  */
 
 /*!
- * \file is_inf_graph_plugin.cpp
- * \brief is_inf operater graph plugin resource
+ * \file add_example_graph_infer.cpp
+ * \brief add_example operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"
+#include "log/log.h"
 
-using namespace ge;
 namespace ops {
+using namespace ge;
 
-static ge::graphStatus InferDataType4SingleOutBool2(gert::InferDataTypeContext* context)
+static constexpr int64_t IDX_0 = 0;
+
+static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* context)
 {
-    context->SetOutputDataType(0, DT_BOOL);
-    return ge::GRAPH_SUCCESS;
+    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeAddExample");
+
+    // 设置输出的dtype
+    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
+    context->SetOutputDataType(IDX_0, sizeDtype);
+
+    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeAddExample");
+    return GRAPH_SUCCESS;
 }
-IMPL_OP(IsInf).InferDataType(InferDataType4SingleOutBool2);
+
+IMPL_OP(AddExample).InferDataType(InferDataTypeAddExample);
 
 }; // namespace ops

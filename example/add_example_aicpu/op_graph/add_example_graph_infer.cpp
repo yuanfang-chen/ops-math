@@ -9,23 +9,30 @@
  */
 
 /*!
- * \file right_shift_graph_plugin.cpp
- * \brief right_shift operater graph plugin resource
+ * \file add_example_graph_infer.cpp
+ * \brief add_example operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"
 #include "log/log.h"
-#include "runtime_util.h"
 
-using namespace ge;
 namespace ops {
+using namespace ge;
 
-static ge::graphStatus InferDtypeForRightShift(gert::InferDataTypeContext* context) {
-  OP_LOGI(context->GetNodeName(), "Begin to do InferDtypeForRightShift");
-  const auto x_data_type = context->GetInputDataType(kInputIndex0);
-  return context->SetOutputDataType(kOutputIndex0, x_data_type);
+static constexpr int64_t IDX_0 = 0;
+
+static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeAddExample");
+
+    // 设置输出的dtype
+    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
+    context->SetOutputDataType(IDX_0, sizeDtype);
+
+    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeAddExample");
+    return GRAPH_SUCCESS;
 }
 
-IMPL_OP(RightShift).InferDataType(InferDtypeForRightShift);
+IMPL_OP(AddExample).InferDataType(InferDataTypeAddExample);
 
 }; // namespace ops

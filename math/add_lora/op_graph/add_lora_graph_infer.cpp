@@ -9,22 +9,25 @@
  */
 
 /*!
- * \file diag_v2_graph_plugin.cpp
- * \brief diag_v2 operater graph plugin resource
+ * \file add_lora_graph_infer.cpp
+ * \brief add_lora operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"
+#include "log/log.h"
 
 using namespace ge;
 namespace ops {
-static constexpr size_t DiagV2_IN_X_IDX = 0;
-static constexpr size_t DiagV2_OUT_Y_IDX = 0;
 
-static graphStatus InferDataType4DiagV2(gert::InferDataTypeContext* context)
+static ge::graphStatus InferDataType4AddLora(gert::InferDataTypeContext* context)
 {
-    context->SetOutputDataType(DiagV2_OUT_Y_IDX, context->GetInputDataType(DiagV2_IN_X_IDX));
+    OP_LOGD(context->GetNodeName(), "Begin to do InferDataType4AddLora");
+
+    context->SetOutputDataType(0, ge::DT_FLOAT16);
+
+    OP_LOGD(context->GetNodeName(), "End to do InferDataType4AddLora");
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP(DiagV2).InferDataType(InferDataType4DiagV2);
+IMPL_OP(AddLora).InferDataType(InferDataType4AddLora);
 }; // namespace ops

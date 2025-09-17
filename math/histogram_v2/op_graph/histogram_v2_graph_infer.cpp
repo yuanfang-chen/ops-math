@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file histogram_v2_graph_plugin.cpp
- * \brief histogram_v2 operater graph plugin resource
+ * \file histogram_v2_graph_infer.cpp
+ * \brief histogram_v2 operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"

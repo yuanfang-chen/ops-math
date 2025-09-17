@@ -9,30 +9,22 @@
  */
 
 /*!
- * \file histogram_v2_graph_plugin.cpp
- * \brief histogram_v2 operater graph plugin resource
+ * \file hans_decode_graph_infer.cpp
+ * \brief hans_decode operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"
-#include "log/log.h"
 
-namespace ops {
 using namespace ge;
+namespace ops {
+static constexpr int IDX_0 = 0;
 
-static constexpr int64_t IDX_0 = 0;
-
-static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* context)
+static ge::graphStatus InferDataType4HansDecode(gert::InferDataTypeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeAddExample");
-
-    // 设置输出的dtype
     ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
     context->SetOutputDataType(IDX_0, sizeDtype);
-
-    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeAddExample");
-    return GRAPH_SUCCESS;
+    return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP(AddExample).InferDataType(InferDataTypeAddExample);
-
+IMPL_OP(HansDecode).InferDataType(InferDataType4HansDecode);
 }; // namespace ops

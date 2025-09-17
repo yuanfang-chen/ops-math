@@ -9,22 +9,20 @@
  */
 
 /*!
- * \file hans_decode_graph_plugin.cpp
- * \brief hans_decode operater graph plugin resource
+ * \file is_inf_graph_infer.cpp
+ * \brief is_inf operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"
 
 using namespace ge;
 namespace ops {
-static constexpr int IDX_0 = 0;
 
-static ge::graphStatus InferDataType4HansDecode(gert::InferDataTypeContext* context)
+static ge::graphStatus InferDataType4SingleOutBool2(gert::InferDataTypeContext* context)
 {
-    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-    context->SetOutputDataType(IDX_0, sizeDtype);
+    context->SetOutputDataType(0, DT_BOOL);
     return ge::GRAPH_SUCCESS;
 }
+IMPL_OP(IsInf).InferDataType(InferDataType4SingleOutBool2);
 
-IMPL_OP(HansDecode).InferDataType(InferDataType4HansDecode);
 }; // namespace ops

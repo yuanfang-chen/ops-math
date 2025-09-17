@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file angle_v2_graph_plugin.cpp
- * \brief angle_v2 operater graph plugin resource
+ * \file angle_v2_graph_infer.cpp
+ * \brief angle_v2 operater graph infer resource
  */
 
 #include "register/op_impl_registry.h"
