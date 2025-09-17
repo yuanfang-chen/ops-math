@@ -37,13 +37,14 @@ namespace op {
 // static constexpr size_t DIM_THREE = 3;
 // static constexpr size_t DIM_FOUR = 4;
 
-// // 检查1个输入和1个输出是否是空指针
-// [[maybe_unused]] static bool CheckNotNull2Tensor(const aclTensor* t0, const aclTensor* t1) {
-//   OP_CHECK_NULL(t0, return false);
-//   OP_CHECK_NULL(t1, return false);
+// 检查1个输入和1个输出是否是空指针
+[[maybe_unused]] static bool CheckNotNull2Tensor(const aclTensor* t0, const aclTensor* t1) {
+  OP_CHECK_NULL(t0, return false);
+  OP_CHECK_NULL(t1, return false);
 
-//   return true;
-// }
+  return true;
+}
+
 // [[maybe_unused]] static bool CheckNotNull3Tensor(const aclTensor* t0, const aclTensor* t1, const aclTensor* t2) {
 //   // 检查输入是否是空指针
 //   OP_CHECK_NULL(t0, return false);
@@ -84,19 +85,19 @@ namespace op {
 //   return true;
 // }
 
-// /**
-//  * 1. 1个输入1个输出
-//  * 2. 输入输出的shape必须一致
-//  * 3. 输入的维度必须小于等于8
-//  */
-// [[maybe_unused]] static bool CheckSameShape1In1Out(const aclTensor* self, const aclTensor* out) {
-//   // self和out的shape必须一致
-//   OP_CHECK_SHAPE_NOT_EQUAL(self, out, return false);
-//   // self的维度必须小于等于8
-//   OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return false);
+/**
+ * 1. 1个输入1个输出
+ * 2. 输入输出的shape必须一致
+ * 3. 输入的维度必须小于等于8
+ */
+[[maybe_unused]] static bool CheckSameShape1In1Out(const aclTensor* self, const aclTensor* out) {
+  // self和out的shape必须一致
+  OP_CHECK_SHAPE_NOT_EQUAL(self, out, return false);
+  // self的维度必须小于等于8
+  OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return false);
 
-//   return true;
-// }
+  return true;
+}
 
 // [[maybe_unused]] static bool CheckShapeCumMinMax(const aclTensor* self, const aclTensor* valuesOut, const aclTensor* indicesOut) {
 //   // 所有输入的维度都不能超过8
@@ -119,14 +120,14 @@ namespace op {
 //   return true;
 // }
 
-// // 检查1个输入和1个输出的数据类型是否在算子的支持列表内
-// [[maybe_unused]] static bool CheckDtypeValid1In1Out(const aclTensor *self, const aclTensor *out, const std::initializer_list<op::DataType>& dtypeSupportList, const std::initializer_list<op::DataType>& dtypeOutList) {
-//   OP_CHECK_DTYPE_NOT_SUPPORT(self, dtypeSupportList, return false);
-//   // 检查输出的数据类型是否在算子的支持列表内
-//   OP_CHECK_DTYPE_NOT_SUPPORT(out, dtypeOutList, return false);
+// 检查1个输入和1个输出的数据类型是否在算子的支持列表内
+[[maybe_unused]] static bool CheckDtypeValid1In1Out(const aclTensor *self, const aclTensor *out, const std::initializer_list<op::DataType>& dtypeSupportList, const std::initializer_list<op::DataType>& dtypeOutList) {
+  OP_CHECK_DTYPE_NOT_SUPPORT(self, dtypeSupportList, return false);
+  // 检查输出的数据类型是否在算子的支持列表内
+  OP_CHECK_DTYPE_NOT_SUPPORT(out, dtypeOutList, return false);
 
-//   return true;
-// }
+  return true;
+}
 
 // // 检查1个输入和1个输出的数据类型是否在算子的支持列表内
 // [[maybe_unused]] static bool CheckDtypeValid1In1OutScalar(const aclTensor *self, const aclScalar* attrScalar, const aclTensor *out, const std::initializer_list<op::DataType>& dtypeSupportList, const std::initializer_list<op::DataType>& attrScalarSupportList, const std::initializer_list<op::DataType>& dtypeOutList) {
@@ -176,31 +177,31 @@ namespace op {
 //   return true;
 // }
 
-// /**
-//  * l1: ASCEND910B 或者 ASCEND910_93芯片，该算子支持的数据类型列表
-//  * l2: 其他芯片，该算子支持的数据类型列表
-//  */
-// [[maybe_unused]] static const std::initializer_list<DataType>& GetDtypeSupportListV1(const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2) {
-//   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-//       GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
-//     return l1;
-//   } else {
-//     return l2;
-//   }
-// }
+/**
+ * l1: ASCEND910B 或者 ASCEND910_93芯片，该算子支持的数据类型列表
+ * l2: 其他芯片，该算子支持的数据类型列表
+ */
+[[maybe_unused]] static const std::initializer_list<DataType>& GetDtypeSupportListV1(const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2) {
+  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
+      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+    return l1;
+  } else {
+    return l2;
+  }
+}
 
-// /**
-//  * l1: ASCEND910B ~ ASCEND910E芯片，该算子支持的数据类型列表
-//  * l2: 其他芯片，该算子支持的数据类型列表
-//  */
-// [[maybe_unused]] static const std::initializer_list<DataType>& GetDtypeSupportListV2(const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2) {
-//   if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-//       GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E) {
-//     return l1;
-//   } else {
-//     return l2;
-//   }
-// }
+/**
+ * l1: ASCEND910B ~ ASCEND910E芯片，该算子支持的数据类型列表
+ * l2: 其他芯片，该算子支持的数据类型列表
+ */
+[[maybe_unused]] static const std::initializer_list<DataType>& GetDtypeSupportListV2(const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2) {
+  if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
+      GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E) {
+    return l1;
+  } else {
+    return l2;
+  }
+}
 
 // [[maybe_unused]] static const std::initializer_list<op::DataType> GetDtypeSupportListV3(const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2) {
 //   auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
