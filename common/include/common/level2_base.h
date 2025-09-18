@@ -202,23 +202,23 @@ namespace op {
     }
 }
 
-// [[maybe_unused]] static const std::initializer_list<op::DataType> GetDtypeSupportListV3(const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2) {
-//   auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-//   switch (socVersion) {
-//     case SocVersion::ASCEND910_93:
-//     case SocVersion::ASCEND910_95:
-//     case SocVersion::ASCEND910B: {
-//       return l1;
-//     }
-//     case SocVersion::ASCEND910: {
-//       return l2;
-//     }
-//     default: {
-//       // 如果既不是1971也不是1980，先暂且默认当做1971处理
-//       return l1;
-//     }
-//   }
-// }
+[[maybe_unused]] static const std::initializer_list<op::DataType> GetDtypeSupportListV3(const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2) {
+  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
+  switch (socVersion) {
+    case SocVersion::ASCEND910_93:
+    case SocVersion::ASCEND910_95:
+    case SocVersion::ASCEND910B: {
+      return l1;
+    }
+    case SocVersion::ASCEND910: {
+      return l2;
+    }
+    default: {
+      // 如果既不是1971也不是1980，先暂且默认当做1971处理
+      return l1;
+    }
+  }
+}
 
 // [[maybe_unused]] static aclnnStatus CheckArrayDataAvgPoolBackWard(const aclIntArray* kernelSize, const aclIntArray* stride,
 //                                   const aclIntArray* padding)

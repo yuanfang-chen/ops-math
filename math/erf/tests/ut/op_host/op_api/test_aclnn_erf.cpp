@@ -1,0 +1,427 @@
+/**
+* Copyright (c) Huawei Technologies Co., Ltd. 2023. All rights reserved.
+*
+* Licensed under the Apache License, Version 2.0 (the "License");
+* you may not use this file except in compliance with the License.
+* You may obtain a copy of the License at
+*
+* http://www.apache.org/licenses/LICENSE-2.0
+*
+* Unless required by applicable law or agreed to in writing, software
+* distributed under the License is distributed on an "AS IS" BASIS,
+* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+* See the License for the specific language governing permissions and
+* limitations under the License.
+ */
+
+#include "gtest/gtest.h"
+#include "level2/aclnn_erf.h"
+#include "op_api_ut_common/tensor_desc.h"
+#include "op_api_ut_common/op_api_ut.h"
+
+class l2ErfTest : public testing::Test {
+protected:
+  static void SetUpTestCase() {
+    std::cout << "l2ErfTest SetUp" << std::endl;
+  }
+
+  static void TearDownTestCase() { std::cout << "l2ErfTest TearDown" << std::endl; }
+};
+
+// self的数据类型不在支持范围内
+TEST_F(l2ErfTest, l2_erf_test_001) {
+  auto selfDesc = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// out的数据类型不在支持范围内
+TEST_F(l2ErfTest, l2_erf_test_002) {
+  auto selfDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// self和out的shape不一致
+TEST_F(l2ErfTest, l2_erf_test_004) {
+  auto selfDesc = TensorDesc({2, 3, 5}, ACL_FLOAT, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// self和out的shape不一致
+TEST_F(l2ErfTest, l2_erf_test_005) {
+  auto selfDesc = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 空tensor
+TEST_F(l2ErfTest, l2_erf_test_006) {
+  auto selfDesc = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+// 正常路径，float32,万分之一精度不合格，用千分之一精度。
+TEST_F(l2ErfTest, l2_erf_test_007) {
+  auto selfDesc = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.01, 0.01);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+// 正常路径，float16  由于NUMPY目前不支持ERF函数，无法进行精度测试
+TEST_F(l2ErfTest, l2_erf_test_008) {
+  auto selfDesc = TensorDesc({2, 4}, ACL_FLOAT16, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 4}, ACL_FLOAT16, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+
+// self为空
+TEST_F(l2ErfTest, l2_erf_test_009) {
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_FLOAT16, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT((aclTensor*)nullptr), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_NULLPTR);
+}
+
+// out为空
+TEST_F(l2ErfTest, l2_erf_test_010) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_FLOAT16, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT((aclTensor*)nullptr));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_NULLPTR);
+}
+
+// dtype bfloat16
+TEST_F(l2ErfTest, l2_erf_test_011) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_BF16, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_BF16, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 正常路径，double，aicpu
+TEST_F(l2ErfTest, l2_erf_test_012) {
+  auto selfDesc = TensorDesc({6, 4, 4, 5, 6}, ACL_DOUBLE, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({6, 4, 4, 5, 6}, ACL_DOUBLE, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+// dtype int32
+TEST_F(l2ErfTest, l2_erf_test_013) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_INT32, ACL_FORMAT_NDHWC);
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_INT32, ACL_FORMAT_NDHWC);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// dtype int64
+TEST_F(l2ErfTest, l2_erf_test_014) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_INT64, ACL_FORMAT_NDHWC);
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_INT64, ACL_FORMAT_NDHWC);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// dtype int16
+TEST_F(l2ErfTest, l2_erf_test_015) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_INT16, ACL_FORMAT_NDHWC);
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_INT16, ACL_FORMAT_NDHWC);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// dtype int8
+TEST_F(l2ErfTest, l2_erf_test_016) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_INT8, ACL_FORMAT_NDHWC);
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_INT8, ACL_FORMAT_NDHWC);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// dtype uint8
+TEST_F(l2ErfTest, l2_erf_test_017) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_UINT8, ACL_FORMAT_NDHWC);
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_UINT8, ACL_FORMAT_NDHWC);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// dtype bool
+TEST_F(l2ErfTest, l2_erf_test_018) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_BOOL, ACL_FORMAT_NDHWC);
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_FLOAT, ACL_FORMAT_NDHWC);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+// dtype complex64
+TEST_F(l2ErfTest, l2_erf_test_019) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_COMPLEX64, ACL_FORMAT_NDHWC);
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_COMPLEX64, ACL_FORMAT_NDHWC);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// dtype complex128
+TEST_F(l2ErfTest, l2_erf_test_020) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_COMPLEX128, ACL_FORMAT_NDHWC);
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_COMPLEX128, ACL_FORMAT_NDHWC);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// dtype undefine
+TEST_F(l2ErfTest, l2_erf_test_021) {
+  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_DT_UNDEFINED, ACL_FORMAT_NDHWC);
+  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_DT_UNDEFINED, ACL_FORMAT_NDHWC);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// format NCHW、NHWC
+TEST_F(l2ErfTest, l2_erf_test_022) {
+  auto selfDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_NCHW);
+  auto outDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_NHWC);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+// format NDHWC、NCDHW
+TEST_F(l2ErfTest, l2_erf_test_023) {
+  auto selfDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_NDHWC);
+  auto outDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_NCDHW);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+// format HWCN
+TEST_F(l2ErfTest, l2_erf_test_024) {
+  auto selfDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_HWCN);
+  auto outDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_HWCN);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+// format self是私有格式
+TEST_F(l2ErfTest, l2_erf_test_025) {
+  auto selfDesc = TensorDesc({2, 4, 6, 8, 5}, ACL_FLOAT, ACL_FORMAT_NC1HWC0);
+  auto outDesc = TensorDesc({2, 4, 6, 8}, ACL_FLOAT, ACL_FORMAT_HWCN);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// format out是私有格式
+TEST_F(l2ErfTest, l2_erf_test_026) {
+  auto selfDesc = TensorDesc({2, 4, 6, 8}, ACL_FLOAT, ACL_FORMAT_HWCN);
+  auto outDesc = TensorDesc({2, 4, 6, 8, 8}, ACL_FLOAT, ACL_FORMAT_NC1HWC0);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// 正常路径，float32，inplace
+TEST_F(l2ErfTest, l2_erf_test_027) {
+  auto selfDesc = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.01, 0.01);
+
+  auto ut = OP_API_UT(aclnnInplaceErf, INPUT(selfDesc), OUTPUT());
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+// 数据范围[-1，1]
+TEST_F(l2ErfTest, l2_erf_test_028) {
+  auto selfDesc = TensorDesc({2, 4, 6, 8}, ACL_DOUBLE, ACL_FORMAT_ND)
+          .ValueRange(-1, 1);
+  auto outDesc = TensorDesc({2, 4, 6, 8}, ACL_DOUBLE, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+// 非连续
+TEST_F(l2ErfTest, l2_erf_test_029) {
+  auto selfDesc = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND, {1, 2}, 0, {4, 2});
+  auto outDesc = TensorDesc({2, 4}, ACL_FLOAT, ACL_FORMAT_ND, {1, 2}, 0, {4, 2}).Precision(0.01, 0.01);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+
+  ut.TestPrecision();
+}
+
+// CheckShape_10D
+TEST_F(l2ErfTest, l2_erf_test_030) {
+  auto selfDesc = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  // only test GetWorkspaceSize
+  uint64_t workspaceSize = 0;
+  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// Check dtype
+TEST_F(l2ErfTest, l2_erf_test_031) {
+  auto selfDesc = TensorDesc({2, 4}, ACL_BOOL, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 4}, ACL_INT32, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  // only test GetWorkspaceSize
+  uint64_t workspaceSize = 0;
+  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// Check dtype
+TEST_F(l2ErfTest, l2_erf_test_032) {
+  auto selfDesc = TensorDesc({2, 4}, ACL_FLOAT16, ACL_FORMAT_ND);
+  auto outDesc = TensorDesc({2, 4}, ACL_INT32, ACL_FORMAT_ND);
+
+  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
+
+  // only test GetWorkspaceSize
+  uint64_t workspaceSize = 0;
+  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+

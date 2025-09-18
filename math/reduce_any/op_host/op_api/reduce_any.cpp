@@ -1,0 +1,46 @@
+/**
+ * Copyright (c) Huawei Technologies Co., Ltd. 2023. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include "reduce_any.h"
+#include "opdev/make_op_executor.h"
+#include "opdev/op_dfx.h"
+#include "opdev/op_log.h"
+#include "opdev/shape_utils.h"
+#include "aclnn_kernels/common/op_error_check.h"
+
+namespace l0op {
+OP_TYPE_REGISTER(ReduceAny);
+const aclTensor* ReduceAny(const aclTensor* self, const aclIntArray* dim, bool keepdim, aclOpExecutor* executor)
+{
+    L0_DFX(ReduceAny, self, dim, keepdim);
+    auto dims = executor->ConvertToTensor(dim, op::DataType::DT_INT64);
+    auto out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_BOOL);
+
+    // self为非scalar或者不需要保持原Tensor的size，需要reshape
+    if (self->GetViewShape().GetDimNum() != 0 || !keepdim) {
+        auto ret = INFER_SHAPE(ReduceAny, OP_INPUT(self, dims), OP_OUTPUT(out), OP_ATTR(keepdim));
+        if (ret != ACLNN_SUCCESS) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "InferShape failed.");
+            return nullptr;
+        }
+    }
+    auto retAicore =
+        ADD_TO_LAUNCHER_LIST_AICORE(ReduceAny, op::AI_CORE, OP_INPUT(self, dims), OP_ATTR(keepdim), OP_OUTPUT(out));
+    OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
+        retAicore != ACLNN_SUCCESS, return nullptr, "ReduceAny ADD_TO_LAUNCHER_LIST_AICORE failed.");
+    return out;
+}
+} // namespace l0op
