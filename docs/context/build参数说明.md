@@ -16,7 +16,7 @@ build.sh是本项目的构建脚本，默认在项目根目录下，其作用是
 
    以编译算子包命令为例，样式如下，全量参数含义参见[参数说明](#参数说明)。
    ```bash
-   bash build.sh --package --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op1,op2,...}]
+   bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op1,op2,...}]
    ```
 
 ## 参数说明
@@ -43,14 +43,14 @@ bash build.sh --help
 | --cov            | 可选     | 预留参数，开发者暂不需要关注。                                                             |
 | --noexec         | 可选     | 仅编译单元测试二进制文件，不自动执行编译后的UT可执行文件。                                              |
 | --opkernel       | 可选     | 编译二进制内核。                                                                    |
-| --package        | 可选     | 生成安装包，不可与-u（UT模式）或--ophost、--opapi、--opgraph同时使用。                           |
+| --pkg        | 可选     | 生成安装包，不可与-u（UT模式）或--ophost、--opapi、--opgraph同时使用。                           |
 | --disable_asan   | 可选     | 禁用ASAN（AddressSanitizer）内存检测功能。                                             |
 | --valgrind       | 可选     | 预留参数，开发者暂不需要关注。                                                             |
 | --make_clean_all | 可选     | 执行完全清理操作（删除所有编译相关文件），执行后脚本退出。                                               |
 | --make_clean     | 可选     | 执行基础清理操作（清理编译产物），执行后脚本退出。                                                   |
-| --ophost         | 可选     | 编译libophost_math.so库，不可与--package、--ops同时使用。                                |
-| --opapi          | 可选     | 编译libopapi_math.so库，不可与--package、--ops同时使用。                                 |
-| --opgraph        | 可选     | 编译libopgraph_math.so库，不可与--package、--ops同时使用。                               |
+| --ophost         | 可选     | 编译libophost_math.so库，不可与--pkg、--ops同时使用。                                |
+| --opapi          | 可选     | 编译libopapi_math.so库，不可与--pkg、--ops同时使用。                                 |
+| --opgraph        | 可选     | 编译libopgraph_math.so库，不可与--pkg、--ops同时使用。                               |
 | --ophost_test    | 可选     | 编译ophost相关单元测试。                                                             |
 | --opapi_test     | 可选     | 编译opapi相关单元测试。                                                              |
 | --opgraph_test   | 可选     | 编译opgraph相关单元测试。                                                            |

@@ -265,22 +265,22 @@ REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
 ## Shape与DataType推导（可选）
 
 在深度学习中，当一个算子（Op）被加入计算图时，为了确保图的正确性和后续的编译、优化、执行流程顺利进行，通常需要为该算子实现两个关键的推导函数：
-  - InferShape：用于推导输出张量的形状（shape）。
-  - InferDataType：用于推导输出张量的数据类型（dataType）。
+- InferShape：用于推导输出张量的形状（shape）。
+- InferDataType：用于推导输出张量的数据类型（dataType）。
 
 操作步骤如下：
 
 **1. 注册InferShape与InferData。**
 
-   实现两个目标函数之前，需要先进行注册，告诉框架算子的shape和data type推导逻辑由哪两个函数来处理。
+实现两个目标函数之前，需要先进行注册，告诉框架算子的shape和data type推导逻辑由哪两个函数来处理。
 
 **2. InferShape推导实现。**
 
-   Infershape函数的作用是根据输入的shape推导输出的shape。
+Infershape函数的作用是根据输入的shape推导输出的shape。
 
 **3. InferDataType推导实现。**
 
-   InferDataType函数的作用是根据输入的data type推导输出的data type。
+InferDataType函数的作用是根据输入的data type推导输出的data type。
 
 根据上述步骤，编写`AddExample`算子的推导实现，示例代码如下：
 
@@ -330,13 +330,13 @@ IMPL_OP_INFERSHAPE(AddExample).
 
 - **aclnn适配**
 
-    完成算子开发和编译后，会自动生成aclnn接口（一套基于C 的API），您可以直接在应用程序中调用aclnn接口实现调用算子的目的。
+  完成算子开发和编译后，会自动生成aclnn接口（一套基于C 的API），您可以直接在应用程序中调用aclnn接口实现调用算子的目的。
 
 - **图模式适配**
 
-    图模式调用需要将算子原型注册到[Graph Engine](https://www.hiascend.com/cann/graph-engine)（简称GE）中，以便GE能够识别该类型算子的输入、输出及属性信息。注册通过`REG_OP`接口完成，开发者需要定义算子的输入、输出张量类型及数量等基本信息。
+  图模式调用需要将算子原型注册到[Graph Engine](https://www.hiascend.com/cann/graph-engine)（简称GE）中，以便GE能够识别该类型算子的输入、输出及属性信息。注册通过`REG_OP`接口完成，开发者需要定义算子的输入、输出张量类型及数量等基本信息。
 
-    示例代码如下，展示了如何注册`AddExample`算子：
+  示例代码如下，展示了如何注册`AddExample`算子：
 
     ```CPP
     REG_OP(AddExample)
@@ -346,7 +346,7 @@ IMPL_OP_INFERSHAPE(AddExample).
         .OP_END_FACTORY_REG(AddExample)
     ```
 
-    完整代码请参考`example/add_example_aicpu/op_graph`目录下[add_example_proto.h](../../example/add_example_aicpu/op_graph/add_example_proto.h)。
+  完整代码请参考`example/add_example_aicpu/op_graph`目录下[add_example_proto.h](../../example/add_example_aicpu/op_graph/add_example_proto.h)。
 
 ## 编译部署
 
@@ -354,42 +354,42 @@ IMPL_OP_INFERSHAPE(AddExample).
 
 1. **准备工作。**
 
-    参考[前提条件](#前提条件)完成基础环境搭建，同时检查算子开发交付件是否完备，是否在对应算子分类目录下。
+   参考[前提条件](#前提条件)完成基础环境搭建，同时检查算子开发交付件是否完备，是否在对应算子分类目录下。
 
 2. **编译自定义算子包。**
 
-    以`AddExample`算子为例，假设开发交付件在`example`目录，完整代码参见[add_example](../../example/add_example_aicpu)目录。
+   以`AddExample`算子为例，假设开发交付件在`example`目录，完整代码参见[add_example](../../example/add_example_aicpu)目录。
 
-    进入本项目根目录，执行如下编译命令（命令介绍参见[build参数说明](./build参数说明.md)）：
+   进入本项目根目录，执行如下编译命令（命令介绍参见[build参数说明](./build参数说明.md)）：
 
     ```bash
     # 编译指定算子，如--ops=add_example
-    bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
+    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
     ```
 
-    若提示如下信息，说明编译成功：
+   若提示如下信息，说明编译成功：
 
     ```bash
     Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
     ```
 
-    若未指定`${vendor_name}`默认使用`custom`作为包名。编译成功后，生成的自定义算子\*\.run包存放于build_out目录。
+   若未指定`${vendor_name}`默认使用`custom`作为包名。编译成功后，生成的自定义算子\*\.run包存放于build_out目录。
 
-    注意，构建过程文件在`build`目录，关键文件如下：
+   注意，构建过程文件在`build`目录，关键文件如下：
 
     - `libcust_opapi.so`：包含aclnn接口相关实现。
     - `libcust_opmaster_rt2.0.so`：包含Tiling相关实现。
 
 3. **安装自定义算子包。**
 
-    执行以下命令进行安装：
+   执行以下命令进行安装：
 
     ```bash
     ./cann-ops-math-${vendor_name}-linux.${arch}.run
     ```
-    自定义算子包安装在`${ASCEND_HOME_PATH}/latest/opp/vendor`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。
+   自定义算子包安装在`${ASCEND_HOME_PATH}/latest/opp/vendor`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。
 
-    自定义算子包的目录结构示例如下：
+   自定义算子包的目录结构示例如下：
     ```
     ├── cann-ops-math-${vendor_name}-linux.${arch}.run           # 包名
     ├── op_api

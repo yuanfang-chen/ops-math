@@ -119,7 +119,7 @@
     进入项目根目录，执行如下编译命令：
 
     ```bash
-    bash build.sh --package [--jit] --soc=${soc_version}
+    bash build.sh --pkg [--jit] --soc=${soc_version}
     ```
     - --jit（可选）：推荐设置，表示不编译算子的二进制文件。
     - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
@@ -148,9 +148,9 @@
     
     ```bash
     # 方式1：编译所有算子
-    bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name}
+    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name}
     # 方式2：编译指定算子，如op1、op2
-    # bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
+    # bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
     ```
     - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
     - --vendor_name：\$\{vendor\_name\}表示构建的自定义算子包名称。

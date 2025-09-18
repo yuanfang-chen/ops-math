@@ -643,7 +643,7 @@ IMPL_OP_INFERSHAPE(AddExample).
 
     ```bash
     # 编译指定算子，如--ops=add_example
-    bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
+    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
     ```
 
     若提示如下信息，说明编译成功：

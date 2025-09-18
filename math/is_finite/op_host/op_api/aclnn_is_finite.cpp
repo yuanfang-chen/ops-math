@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "aclnn_is_finite.h"
+#include "aclnn_isfinite.h"
 #include "is_finite.h"
 #include "conversion/fill/op_host/op_api/fill.h"
 #include "aclnn_kernels/cast.h"

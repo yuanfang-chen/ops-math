@@ -368,7 +368,7 @@ check_param() {
     exit 1
   fi
 
-  # --package不能与-u（UT模式，包含_test的参数）或者--ophost，--opapi，--opgraph同时存在
+  # -pkg不能与-u（UT模式，包含_test的参数）或者--ophost，--opapi，--opgraph同时存在
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
     if [[ "$ENABLE_TEST" == "TRUE" ]]; then
       echo "[ERROR] --pkg cannot be used with test(-u, --ophost_test, etc.)"
