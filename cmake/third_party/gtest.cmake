@@ -79,7 +79,6 @@ else()
             -DCMAKE_C_FLAGS=${gtest_CFLAGS}
             -DCMAKE_INSTALL_PREFIX=${GTEST_INSTALL_PATH}
             -DCMAKE_INSTALL_LIBDIR=lib
-            -DBUILD_TESTING=OFF
             -DBUILD_SHARED_LIBS=OFF
             <SOURCE_DIR>
             BUILD_COMMAND $(MAKE)
