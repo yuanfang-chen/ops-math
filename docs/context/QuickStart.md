@@ -58,7 +58,7 @@
     ```
     - \$\{cann\_version\}：表示CANN包版本号。
     - \$\{arch\}：表示CPU架构，如aarch64、x86_64。
-    - \$\{install\_path\}：表示指定安装路径。若不指定，默认安装目录为`/usr/local/Ascend`；若指定，一般安装在`${install_path}/ascend-toolkit`目录下。
+    - \$\{install\_path\}：表示指定安装路径，toolkit包将安装在\$\{install\_path\}/ascend-toolkit目录下。
 
 2. **安装社区版CANN legacy包（可选）**
 
@@ -74,10 +74,10 @@
     # 确保安装包具有可执行权限
     chmod +x ${soc_version}-opp_legacy-${cann_version}-linux.${arch}.run
     # 安装命令
-    ./${soc_version}-opp_legacy-${cann_version}-linux.${arch}.run --full --force --install-path=${install_path}
+    ./${soc_version}-opp_legacy-${cann_version}-linux.${arch}.run --full --install-path=${install_path}/ascend-toolkit
     ```
     - \$\{soc\_version\}：表示NPU型号。
-    - \$\{install\_path\}：表示指定安装路径。若不指定，默认目录为`/usr/local/Ascend`；若指定，注意legacy包需与toolkit包安装在相同路径下。
+    - \$\{install\_path\}：表示指定安装路径，需要要toolkit包安装在相同路径。
 
 3. **配置环境变量**
 	
@@ -135,10 +135,10 @@
 2. **安装ops-math包**
    
     ```bash
-    ./cann-${soc_name}-ops-math-${cann_version}-linux.${arch}.run --full --quiet 
+    ./cann-${soc_name}-ops-math-${cann_version}-linux.${arch}.run --full --install-path=${install_path}/ascend-toolkit
     ```
 
-    ops-math包默认安装路径为：`/usr/local/Ascend`，如需自定义安装路径，可使用"--install-path"参数指定。
+    - \$\{install\_path\}：表示指定安装路径，需要要toolkit包安装在相同路径。
 
 ### 自定义算子包
 

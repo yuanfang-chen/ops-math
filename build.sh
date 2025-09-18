@@ -814,7 +814,6 @@ build_binary() {
 
 build_package() {
   echo "--------------- build package start ---------------"
-  clean_build
   clean_build_out
 
   if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
