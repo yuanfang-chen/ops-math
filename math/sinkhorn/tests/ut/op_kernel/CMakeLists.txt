@@ -17,13 +17,13 @@ endforeach()
 
 
 # 需要将Tiling依赖的文件添加到CMakeLists.txt中
-set(elewise_common_tiling_files
-        ${CANN_ROOT}/ops/built-in/op_tiling/runtime/elewise_tiling.cc
-        )
+#set(elewise_common_tiling_files
+#        ${CANN_ROOT}/ops/built-in/op_tiling/runtime/elewise_tiling.cc
+#        )
 # 算子自己的tiling文件路径
 set(sinkhorn_tiling_files
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/sinkhorn_tiling.cpp
-    ${elewise_common_tiling_files}
+#    ${elewise_common_tiling_files}
     )
 # 使用AddOpTestCase
 # param1：算子名称，以kernel方式命名
