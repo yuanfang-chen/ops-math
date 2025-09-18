@@ -35,31 +35,24 @@ in_array() {
   return 1
 }
 
-# 检查参数是否合法
 check_option_validity() {
   local arg="$1"
 
-  # 检查短选项
   if [[ "$arg" =~ ^-[^-] ]]; then
     local opt_chars=${arg:1}
 
-    # 获取需要参数的短选项列表
     local needs_arg_opts=$(echo "$SUPPORTED_SHORT_OPTS" | grep -o "[a-zA-Z]:" | tr -d ':')
 
-    # 逐个检查短选项字符
     local i=0
     while [ $i -lt ${#opt_chars} ]; do
       local char="${opt_chars:$i:1}"
 
-      # 检查是否为支持的短选项
       if [[ ! "$SUPPORTED_SHORT_OPTS" =~ "$char" ]]; then
         echo "[ERROR] Invalid short option: -$char"
         return 1
       fi
 
-      # 如果这个选项需要参数，跳过参数部分
       if [[ "$needs_arg_opts" =~ "$char" ]]; then
-        # 跳过参数部分（可能是数字或其他字符）
         while [ $i -lt ${#opt_chars} ] && [[ "${opt_chars:$i:1}" =~ [0-9a-zA-Z] ]]; do
           i=$((i + 1))
         done
@@ -70,21 +63,19 @@ check_option_validity() {
     return 0
   fi
 
-  # 检查长选项
   if [[ "$arg" =~ ^-- ]]; then
     local long_opt="${arg:2}"
     local opt_name="${long_opt%%=*}"
 
-    # 检查是否在支持的长选项列表中
     for supported_opt in "${SUPPORTED_LONG_OPTS[@]}"; do
-      # 处理带=的长选项
+      # with "=" in long options
       if [[ "$supported_opt" =~ =$ ]]; then
         local base_opt="${supported_opt%=}"
         if [[ "$opt_name" == "$base_opt" ]]; then
           return 0
         fi
       else
-        # 处理不带=的长选项
+        # without "=" in long options
         if [[ "$opt_name" == "$supported_opt" ]]; then
           return 0
         fi
@@ -95,7 +86,6 @@ check_option_validity() {
     return 1
   fi
 
-  # 如果不是选项，可能是其他参数
   return 0
 }
 
@@ -105,6 +95,7 @@ export BASE_PATH=$(
   pwd
 )
 export BUILD_PATH="${BASE_PATH}/build"
+export BUILD_OUT_PATH="${BASE_PATH}/build_out"
 REPOSITORY_NAME="math"
 
 CORE_NUMS=$(cat /proc/cpuinfo | grep "processor" | wc -l)
@@ -335,7 +326,6 @@ usage() {
   echo "to be continued ..."
 }
 
-# 检查--help 前的组合参数是否非法
 check_help_combinations() {
   local args=("$@")
   local has_u=false
@@ -357,7 +347,7 @@ check_help_combinations() {
     esac
   done
 
-  # 检查help中的无效命令组合
+  # Check the invalid command combinations in help
   if [[ "$has_package" == "true" && ("$has_test_command" == "true" || "$has_u" == "true") ]]; then
     echo "[ERROR] --pkg cannot be used with test(-u, --ophost_test, etc.), --ophost, --opapi, or --opgraph"
     return 1
@@ -730,28 +720,27 @@ assemble_cmake_args() {
   fi
 }
 
-# 清理CMake缓存文件
-clean_cmake_cache() {
+clean_build() {
   if [ -d "${BUILD_PATH}" ]; then
-    # 删除CMake缓存文件和目录
-    rm -f "${BUILD_PATH}/CMakeCache.txt"
-    rm -rf "${BUILD_PATH}/CMakeFiles"
-    rm -f "${BUILD_PATH}/cmake_install.cmake"
-    rm -f "${BUILD_PATH}/Makefile"
+    rm -rf ${BUILD_PATH}/*
+  fi
+}
+
+clean_build_out() {
+  if [ -d "${BUILD_OUT_PATH}" ]; then
+    rm -rf ${BUILD_OUT_PATH}/*
   fi
 }
 
 build_lib() {
   echo $dotted_line
   echo "Start to build libs ${BUILD_LIBS[@]}"
+  clean_build
 
   git submodule init && git submodule update
   if [ ! -d "${BUILD_PATH}" ]; then
     mkdir -p "${BUILD_PATH}"
   fi
-
-  # 清理CMake缓存
-  clean_cmake_cache
 
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
 
@@ -775,13 +764,11 @@ build_binary() {
 
   echo $dotted_line
   echo "Start to build binary"
+  clean_build
 
   if [ ! -d "${BUILD_PATH}" ]; then
     mkdir -p "${BUILD_PATH}"
   fi
-
-  # 清理CMake缓存
-  clean_cmake_cache
 
   cd "${BUILD_PATH}" && cmake .. ${CMAKE_ARGS}
 
@@ -827,6 +814,9 @@ build_binary() {
 
 build_package() {
   echo "--------------- build package start ---------------"
+  clean_build
+  clean_build_out
+
   if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
     # gen impl python files
     local all_targets=$(cmake --build . --target help)
@@ -836,9 +826,6 @@ build_package() {
     fi
   fi
 
-  # 清理CMake缓存
-  clean_cmake_cache
-
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
   echo "--------------- build package end ---------------"
@@ -847,14 +834,12 @@ build_package() {
 build_ut() {
   echo $dotted_line
   echo "Start to build ut"
+  clean_build
 
   git submodule init && git submodule update
   if [ ! -d "${BUILD_PATH}" ]; then
     mkdir -p "${BUILD_PATH}"
   fi
-
-  # 清理CMake缓存
-  clean_cmake_cache
 
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   cmake --build . --target ${UT_TARGES[@]} -- ${VERBOSE} -j $THREAD_NUM
@@ -866,13 +851,10 @@ build_ut() {
 build_example() {
   echo $dotted_line
   echo "Start to run example,name:${EXAMPLE_NAME} mode:${EXAMPLE_MODE}"
-
+  clean_build
   if [ ! -d "${BUILD_PATH}" ]; then
     mkdir -p "${BUILD_PATH}"
   fi
-
-  # 清理CMake缓存
-  clean_cmake_cache
 
   cd "${BUILD_PATH}"
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then

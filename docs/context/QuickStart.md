@@ -134,15 +134,15 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
     若提示如下信息，则说明编译成功。
 
     ```bash
-    Self-extractable archive "CANN-ops-math-${cann_version}-linux.${arch}.run" successfully created.
+    Self-extractable archive "cann-${soc_name}-ops-math-${cann_version}-linux.${arch}.run" successfully created.
     ```
 
-    编译成功后，run包存放于build_out目录下。
+   \$\{soc\_name\}表示NPU芯片名称，即\$\{soc\_version\}表示的NPU型号删除“ascend”后剩余的内容。编译成功后，run包存放于build_out目录下。
 
 2. **安装ops-math包。**
    
     ```bash
-    ./CANN-ops-math-${cann_version}-linux.${arch}.run --full --quiet 
+    ./cann-${soc_name}-ops-math-${cann_version}-linux.${arch}.run --full --quiet 
     ```
 
     ops-math包默认安装路径为：`/usr/local/Ascend`，如需自定义安装路径，可使用"--install-path"参数指定。
@@ -152,7 +152,7 @@ ops-math项目支持源码编译，进行源码编译前，请根据如下步骤
 
 - **执行算子样例**
   
-    安装完编译生成的包后，可执行项目中已有算子的调用样例。编译执行命令如下：
+    完成ops-math包安装后，可执行项目中已有算子的调用样例。编译执行命令如下：
 
     ```bash
     bash build.sh --run_example ${op} ${mode}
