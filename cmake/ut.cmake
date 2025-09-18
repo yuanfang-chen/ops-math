@@ -27,6 +27,7 @@ if(UT_TEST_ALL OR OP_HOST_UT)
             ${JSON_INCLUDE_DIR}
             ${GTEST_INCLUDE}
             ${ASCEND_DIR}/include/base/context_builder
+            ${ASCEND_DIR}/pkg_inc
         )
         target_link_libraries(${OP_TILING_MODULE_NAME}_common_obj PRIVATE
             $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
@@ -82,7 +83,8 @@ if(UT_TEST_ALL OR OP_HOST_UT)
         target_include_directories(${OP_INFERSHAPE_MODULE_NAME}_cases_obj PRIVATE
             ${UT_COMMON_INC}
             ${GTEST_INCLUDE}
-            ${ASCEND_DIR}/include/
+            ${ASCEND_DIR}/include
+            ${ASCEND_DIR}/pkg_inc
             ${ASCEND_DIR}/include/base/context_builder
         )
         target_link_libraries(${OP_INFERSHAPE_MODULE_NAME}_cases_obj PRIVATE
@@ -142,6 +144,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
             ${JSON_INCLUDE_DIR}
             ${GTEST_INCLUDE}
             ${ASCEND_DIR}/include/base/context_builder
+            ${ASCEND_DIR}/pkg_inc
         )
         target_link_libraries(${OP_KERNEL_MODULE_NAME}_common_obj PRIVATE
             $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
