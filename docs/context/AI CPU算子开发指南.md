@@ -1,109 +1,64 @@
 # 算子开发指南
 
-## 概述
+> 说明：
+>
+> - 算子开发过程中涉及的基本概念、接口等，详细介绍请参考[《TBE&AI CPU算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevWizard)。
+> - 开发指南以AddExample算子开发过程为例，完整的样例代码可访问本项目example目录获取。
 
-本章以`AddExample`算子为例，介绍算子开发过程以及涉及的交付件。端到端流程如图所示：
+本章以开发`AddExample`算子为例，介绍新算子开发流程以及涉及的交付件，流程图如下所示：
 
 ```mermaid
 graph LR
-	A[(环境准备)] -->B([算子设计])
-    B --> C([工程创建])
-    C -->D([算子实现])
-    D -->E([编译部署])
-    E -->F([算子调用])
+	A([前提条件]) --> W([工程创建])
+    W --> C([Kernel实现])
+    C -.->|可选|D([Shape与DataType <br> 推导])
+    D --> E([框架适配])
+    E --> F([编译部署])
+    F --> G([算子验证])
+    style D stroke-dasharray:5 5
 ```
 
+1. [前提条件](#前提条件)：
 
-1. [环境准备](#环境准备)：开发算子前，请确保依赖的驱动、固件、CANN软件包等已安装。
-2. [算子设计](#算子设计)：根据实际业务场景和硬件本身要求，设计合适的算子输入、输出、属性等信息，包括shape、数据类型、数据格式等。
-3. [工程创建](#工程创建)：一键创建工程目录。
-5. [算子Kernel实现](#算子Kernel实现)：实现Device侧算子的核函数。
-6. [InferShape与InferDataType实现](#InferShape与InferDataType实现)（可选）：仅当需要算子入图时，才需要完成dataType推导与shape推导。
-7. [框架适配](#框架适配)：aclnn接口适配及图模式适配。
-8. [算子包编译部署](#算子包编译部署)：通过工程编译脚本完成算子的编译和安装。
+   ① 环境部署：开发算子前，请确保基础环境已安装，例如依赖的驱动、固件、CANN软件包等。
 
-对于上述流程，在不同场景下，算子开发实现的步骤不同，请根据实际情况按需选择。
-- KernelLaunch调用：实现步骤1~5、步骤8
-- aclnn调用：实现步骤1~5、步骤7、步骤8
-- 图模式调用：实现步骤1~8
+   ② 算子设计：分析实际业务诉求，合理设计算子规格，包括算子输入、输出、属性的数据类型、shape等。
 
-## 环境准备
+2. [工程创建](#工程创建)：基于本项目开发算子时，需按要求创建算子目录，方便后续算子的编译和部署。
 
-环境准备参考项目首页[环境准备](../README.md#环境准备)。
+3. [Kernel实现](#Kernel实现)：实现Device侧算子核函数。
 
-## 算子设计
+4. [Shape与DataType推导（可选）](#Shape与DataType推导（可选）)：仅当算子入图场景，才需要完成InferShape和InferDataType实现。
 
-算子设计是整个算子开发流程中的核心环节，其目标是将模型中的数学计算逻辑转化为可执行的代码逻辑，并为后续的工程实现、编译部署和调用提供清晰的接口和规范。
+5. [框架适配](#框架适配)：自定义算子目前仅支持aclnn接口或图方式调用，为成功调用，需完成对应框架的适配。
 
-以下以`AddExample`样例算子为例，介绍算子设计的完整流程，并结合流程图进行说明。
+6. [编译部署](#编译部署)：通过工程编译脚本完成自定义算子的编译和安装。
+
+7. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。
+
+对于上述流程，不同调用场景对应的算子开发步骤不同，开发者按需实现即可。
+- **aclnn调用场景**：除了步骤4，需要实现上述其它步骤。
+- **图模式调用场景**：需要实现上述所有步骤。
+
+##  前提条件
+**1. 环境部署**
+
+开发算子前，请参考[快速入门 > 环境准备](./QuickStart.md#环境准备)完成环境搭建，包括依赖的NPU驱动和固件、CANN软件包、第三方依赖等。
+
+**2. 算子设计**
+
+开发算子前，需提前确定目标算子的功能和计算逻辑，并将数学计算逻辑转化为可执行的代码逻辑。
+
+本章以自定义`AddExample`算子设计为例，主要分为以下步骤：
 
 ```mermaid
 graph LR
-	A[(设计数学表达式)] -->B([明确输入输出])
+	A([设计数学表达式]) -->B([明确输入输出])
     B --> C([设计核函数])
     C -->D([明确所需接口])
 ```
 
-### 1、设计数学表达式
-
-算子设计的第一步是明确其数学表达式。`AddExample`算子的功能是对两个四维张量进行逐元素相加操作，其数学表达式为
-```
-y[i] = x1[i] + x2[i]
-```
-其中`i`表示张量中每个元素的索引，`x1`和`x2`是两个输入张量，`y`是输出张量。
-
-### 2、明确输入和输出
-
-在明确了算子的数学表达式之后，需要进一步明确其输入输出的格式、数据类型和形状。
-- 输入：
-
-        - x1: 四维张量，shape为(32,4,4,4)
-        - x2: 四维张量，shape为(32,4,4,4)
-        - 数据类型支持：float32或int32
-        - 数据格式: ND
-- 输出：
-
-        - y: 四维张量，shape为(32,4,4,4)
-        - 数据类型与输入一致
-        - 数据格式: ND
-
-### 3、确定核函数名称和参数
-
-核函数是算子的核心实现部分，负责完成具体的计算逻辑。
-- 核函数名称：add_example
-
-- 参数说明：
-
-        - x1: 第一个输入张量
-        - x2: 第一个输入张量
-        - y: 输出张量
-核函数的参数顺序为：输入1，输入2，输出。
-
-核函数名称以**算子名小写下划线**命名。
-
-### 4、确定算子实现所需接口
-
-在实现算子时，需要调用Ascend C提供的相关接口，完成数据搬运、内存管理、计算操作与任务调度等功能。
-
-1、数据搬运：
-
-- 使用`DataCopy`接口实现从外部存储搬运到内部存储的数据搬运。
-
-2、相加计算：
-
-- 使用双目运算接口`Add`实现两个张量逐元素相加操作。
-
-3、内存管理：
-
-- 使用`AllocTensor`申请张量内存空间。
-- 使用`FreeTensor`释放张量内存空间。
-
-4、任务调度与同步：
-- 使用`EnQue`和`DeQue`接口实现并行任务之间的同步与调度。
-
-### 5、算子设计规格总结
-
-通过以上分析，`AddExample`算子的设计规格如下：
+`AddExample`算子的设计规格如下：
 
 <table>
 <tr>
@@ -139,266 +94,328 @@ y[i] = x1[i] + x2[i]
 <td>(32,4,4,4)</td>
 <td>float/int32</td>
 <td>ND</td>
-
+</tr>
+<tr>
+<th rowspan="8" align="top">关键接口（AI CPU）</th>
+</tr>
+<tr>
+<td colspan="4" >CpuKernelContext类：包含了Cpu Kernels的Context定义以及方法，可以获取Input，Output以及属性等信息</td>
+</tr>
+<tr>
+<td colspan="4" >TensorShape类：包含了Cpu Kernels的Tensor Shape定义以及方法</td>
+</tr>
+<tr>
+<td colspan="4" >Tensor类：包含了Cpu Kernels的Tensor定义以及方法</td>
+</tr>
+<tr>
+<td colspan="4" >AttrValue类：包含了Cpu Kernels的属性定义以及方法</td>
+</tr>
+<tr>
+<td colspan="4" >NodeDefBuilder类：包含了Cpu kernels的NodeDef定义以及方法</td>
+</tr>
+<tr>
+<td colspan="4" >CpuKernelRegister类：AI CPU算子的Kernel注册类，用于框架获取算子Kernel的Compute函数相关信息，以及执行算子Kernel的Compute函数</td>
+</tr>
+<tr>
+<td colspan="4" >REGISTER_CPU_KERNEL：包含Cpu Kernels的Kernel的基类定义以及注册宏</td>
 </tr>
 <tr>
 <th rowspan="5" >算子实现文件</th>
-<td colspan="4" >[add_example.h]</td>
+<td colspan="4" >add_example_aicpu.cpp</td>
 </tr>
 </table>
 
+
 ## 工程创建
 
-工程创建时算子开发中的重要步骤，它为后续的代码编写、编译构建和调试提供统一的目录结构和文件组织方式。后续支持使用工具一键生成项目目录结构。当前手动创建。
+工程创建是算子开发中的重要步骤，为后续代码编写、编译构建和调试提供统一的目录结构和文件组织方式。
 
-以下是`AddExample`样例算子的工程目录结构说明：
+本项目`build.sh`，支持快速创建算子目录。进入项目根目录，执行以下命令：
+
+```bash
+# 创建指定算子目录，如bash build.sh --genop=example/add_example
+bash build.sh --genop=${op_class}/${op_name}
+```
+- \$\{op_class\}表示算子类型，如math类。
+- \$\{op_name\}表示算子名的小写下划线形式，如`AddExample`算子对应为add\_example。
+
+如果命令执行成功，你会看到如下提示信息：
+
+```bash
+Create the initial directory for ${op_name} under ${op_class} success
+```
+创建完成后，目录结构如下所示：
 
 ```
-├── op_graph                                        // 图融合相关
-│   ├── CMakeLists.txt                              // op_graph侧cmakelist文件
-│   ├── add_example_graph_infer.cpp                 // 算子inferDataType文件
-│   └── add_example_proto.h                         // 算子原型
-├── op_host                                         // 算子Host侧实现目录
-│   ├── add_example_def.cpp                         // 算子信息库
-│   ├── add_example_infershape.cpp                  // 算子InferShape实现
-│   └── CMakeLists.txt                              // host侧cmakelist文件
-└── op_kernel_aicpu                                 // 算子Device侧Kernel实现目录
-│   ├── add_example.cpp                             // 算子kernel入口文件
-│   └── add_example.h                               // 算子kernel实现文件
-└── CMakeLists.txt                                  // 算子cmakelist入口
+${op_name}                              # 替换为实际算子名的小写下划线形式
+├── op_host                             # Host侧实现
+│   ├── ${op_name}_def.cpp              # 算子信息库，定义算子基本信息，如名称、输入输出、数据类型等
+│   ├── ${op_name}_infershape.cpp       # InferShape实现，实现算子形状推导，在运行时推导输出shape
+│   └── CMakeLists.txt                  # Host侧cmakelist文件
+└── op_kernel_aicpu                     # Device侧Kernel实现
+│   ├── ${op_name}_aicpu.cpp            # Kernel入口文件，包含主函数和调度逻辑
+│   └── ${op_name}_aicpu.h              # Kernel头文件，包含函数声明、结构定义、逻辑实现
+├── op_graph                            # 图融合相关实现
+│   ├── CMakeLists.txt                  # op_graph侧Cmakelist文件
+│   ├── ${op_name}_graph_infer.cpp      # InferDataType文件，实现算子类型推导，在运行时推导输出dataType
+│   └── ${op_name}_proto.h              # 算子原型定义，用于图优化和融合阶段识别算子
+└── CMakeLists.txt                      # 算子Cmakelist入口
 ```
 
-### 目录与文件说明：
+## Kernel实现
 
-1、`op_graph`目录
+Kernel是算子在NPU执行的核心部分，包括如下步骤:
 
-该目录用于图融合阶段的相关文件，主要包含算子原型定义文件。
-- `add_example_proto.h`: 定义算子的原型信息，用于图优化和融合阶段识别算子。
-- `add_example_graph_infer.cpp`: 实现算子的类型推导逻辑，用于在运行时推导输出张量的dataType。
-- `CMakeLists.txt`: 用于配置`op_graph`模块的构建规则。
+```mermaid
+graph LR
+	H([算子类声明]) -->A([Compute函数实现])
+	A -->B([注册算子])
+```
 
-2、`op_host`目录
+1. 算子类声明
 
-该目录存放算子在Host侧的实现文件，主要包括算子的元信息，形状推导，任务划分等逻辑。
-- `add_example_def.cpp`: 定义算子的基本信息，如名称、输入输出数量、数据类型等。
-- `add_example_infershape.cpp`: 实现算子的形状推导逻辑，用于在运行时推导输出张量的shape。
-- `CMakeLists.txt`: 用于配置`op_host`模块的构建规则。
+   Kernel实现的第一步，需要在头文件op_kernel_aicpu/${op_name}_aicpu.h中进行算子类的声明，算子类需要继承CpuKernel基类。
 
-3、`op_kernel`目录
-- `add_example.cpp`: 算子kernel的入口文件，包含主函数和调度逻辑。
-- `add_example.h`: 定义kernel的头文件，包含函数声明，结构定义及逻辑实现。
+2. Compute函数实现
 
-## 算子Kernel实现
-### kernel简介
+   获取输入/输出Tensor相关信息，并进行合法性校验，然后进行核心计算逻辑的实现，如加法操作，得出计算结果，再将输出结果设置到输出Tensor中。
 
-Kernel实现即算子核函数实现，AICPU算子的开发接口即为原生c++接口，开发完成后在NPU上执行。
+3. 注册算子
 
-kernel入口文件以`{算子名小写下划线格式}.cpp`命名，如`add_example.cpp`。kernel核心实现在`.h`头文件中编写。
+   注册AI CPU算子的Kernel实现，用于框架获取算子Kernel的Compute函数。
 
-完整样例参考[add_example.h](../../example/add_example_aicpu/op_kernel_aicpu/add_aicpu_example.h)。文档参考[Kernel侧算子实现](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/82RC1/opdevg/tbeaicpudevg/atlasopdev_10_0072.html)。
+根据上述步骤，编写`AddExample`算子的Kernel实现，示例代码如下：
 
-## InferShape与InferDataType实现
+```CPP
+// 1、算子类声明
+// 进行算子类的声明，此类为CpuKernel类的派生类
+
+// 包含AI CPU基础库头文件
+#include "cpu_kernel.h"
+// 定义命名空间aicpu(固定不允许修改)，并定义算子Compute实现函数。
+namespace aicpu {
+// 算子类继承CpuKernel基类
+class AddExampleCpuKernel : public CpuKernel {
+ public:
+  ~AddExampleCpuKernel() = default;
+  // 声明函数Compute，且Compute函数需要重写，形参CpuKernelContext为CPUKernel
+  // 的上下文，包括算子的输入输出Tensor以及属性等相关信息。
+  uint32_t Compute(CpuKernelContext &ctx) override;
+};
+}  // namespace aicpu
+```
+完整代码请参考`example/add_example_aicpu/op_kernel_aicpu`目录下[add_example_aicpu.h](../../example/add_example_aicpu/op_kernel_aicpu/add_example_aicpu.h)。
+
+```C++
+// 2、Compute函数实现
+
+#include "add_example_aicpu.h"
+
+namespace {
+// 算子名
+const char* const kAddExample = "AddExample";
+const uint32_t kParamInvalid = 1;
+}  // namespace
+
+// 定义命名空间aicpu
+namespace aicpu {
+// 实现自定义算子类的Compute函数
+uint32_t AddExampleCpuKernel::Compute(CpuKernelContext& ctx) {
+  // 从CpuKernelContext中获取input tensor
+  Tensor* input0 = ctx.Input(0);
+  Tensor* input1 = ctx.Input(1);
+  // 从CpuKernelContext中获取output tensor
+  Tensor* output = ctx.Output(0);
+
+  // 对tensor进行基本校验, 判断是否为空指针
+  if (input0 == nullptr || input1 == nullptr || output == nullptr) {
+    return kParamInvalid;
+  }
+
+  // 获取input tensor的数据类型
+  auto data_type = static_cast<DataType>(input0->GetDataType());
+  // 获取input tensor的数据地址，例如输入的数据类型是int32
+  auto input0_data = reinterpret_cast<int32_t*>(input0->GetData());
+  // 获取tensor的shape
+  auto input0_shape = input->GetTensorShape();
+
+  // 获取output tensor的数据地址，例如输出的数据类型是int32
+  auto y = reinterpret_cast<int32_t*>(output->GetData());
+
+  // AddCompute函数根据输入类型执行相应计算。
+  // 由于C++自身不支持半精度浮点类型，可借助第三方库Eigen（建议使用3.3.9版本）表示。
+  switch (data_type) {
+    case DT_FLOAT:
+      return AddCompute<float>(...);
+    case DT_INT32:
+      return AddCompute<int32>(...);
+    case DT_INT64:
+      return AddCompute<int64>(...);
+      ....
+    default : return PARAM_INVAILD;
+  }
+}
+
+// 3、注册该算子的Kernel实现，用于框架获取算子Kernel的Compute函数。
+REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
+}  // namespace aicpu
+```
+完整代码请参考`example/add_example_aicpu/op_kernel_aicpu`目录下[add_example_aicpu.cpp](../../example/add_example_aicpu/op_kernel_aicpu/add_example_aicpu.cpp)。
+
+## Shape与DataType推导（可选）
 
 在深度学习中，当一个算子（Op）被加入计算图时，为了确保图的正确性和后续的编译、优化、执行流程顺利进行，通常需要为该算子实现两个关键的推导函数：
   - InferShape：用于推导输出张量的形状（shape）。
   - InferDataType：用于推导输出张量的数据类型（dataType）。
 
-### 1、注册InferShape与InferData
-在实现这两个函数之前，需要先进行注册，告诉框架该算子的shape和data type 推导逻辑由哪两个函数来处理。注册方式如下：
+操作步骤如下：
 
-`AddExample`样例算子实现数相加的逻辑，其输出的shape大小与输入相同，输出的dataType与输入一致。
+**1. 注册InferShape与InferData。**
 
-Infershape
+   实现两个目标函数之前，需要先进行注册，告诉框架算子的shape和data type推导逻辑由哪两个函数来处理。
+
+**2. InferShape推导实现。**
+
+   Infershape函数的作用是根据输入的shape推导输出的shape。
+
+**3. InferDataType推导实现。**
+
+   InferDataType函数的作用是根据输入的data type推导输出的data type。
+
+根据上述步骤，编写`AddExample`算子的推导实现，示例代码如下：
+
 ```C++
+// AddExample算子逻辑是两个数相加，因此输出shape与输入shape一致
+static ge::graphStatus InferShapeAddExample(gert::InferShapeContext* context)
+{
+    ....
+    // 获取输入shape
+    const gert::Shape* xShape = context->GetInputShape(IDX_0);
+    // 获取输出shape
+    gert::Shape* yShape = context->GetOutputShape(IDX_0);
+    // 获取输入DimNum
+    auto xShapeSize = xShape->GetDimNum();
+    // 设置输出的DimNum
+    yShape->SetDimNum(xShapeSize);
+    // 依次将输入Dim值设置给输出
+    for (size_t i = 0; i < xShapeSize; i++) {
+        int64_t dim = xShape->GetDim(i);
+        yShape->SetDim(i, dim);
+    }
+    ....
+}
+
+// AddExample算子逻辑是两个数相加，因此输出dataType与输入dataType一致
+static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* context)
+{
+    ....
+    // 获取输入的dataType
+    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
+    // 将输出dataType设置到输出
+    context->SetOutputDataType(IDX_0, sizeDtype);
+    ....
+}
+
+// 注册InferShape与InferData
 IMPL_OP_INFERSHAPE(AddExample).
-    InferShape(InferShapeAddExample);
-```
-
-InferDataType
-```C++
-IMPL_OP(AddExample).
+    InferShape(InferShapeAddExample).
     InferDataType(InferDataTypeAddExample);
 ```
-- AddExample：算子的类名。
-- InferShapeAddExample：shape推导函数。
-- InferDataTypeAddExample：data type 推导函数。
 
-<br>
-
-**命名规范**
-
-- shape推导函数：`InferShape算子名大驼峰`，如`InferShapeAddExample`。
-- data type 推导函数：`InferDataType算子名大驼峰`，如`InferDataTypeAddExample`。
-- shape推导实现文件：`算子名小写下划线+infershape.cpp`，如[add_example_infershape.cpp](../../example/add_example/op_host/add_example_infershape.cpp)。
-- dataType推导实现文件：`算子名小写下划线+graph_infer.cpp`，如[add_example_graph_infer.cpp](../../example/add_example/op_graph/add_example_graph_infer.cpp)。
-
-### 2、InferShape推导实现
-Infershape函数的作用是根据输入的shape推导输出的shape。对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的shape与输入的shape一致。
-```C++
-// 获取输入shape
-const gert::Shape* xShape = context->GetInputShape(IDX_0);
-// 获取输出shape
-gert::Shape* yShape = context->GetOutputShape(IDX_0);
-// 获取输入DimNum
-auto xShapeSize = xShape->GetDimNum();
-// 设置输出的DimNum
-yShape->SetDimNum(xShapeSize);
-// 依次将输入Dim值设置给输出
-for (size_t i = 0; i < xShapeSize; i++) {
-    int64_t dim = xShape->GetDim(i);
-    yShape->SetDim(i, dim);
-}
-```
-
-### 2、InferDataType推导实现
-InferDataType函数的作用是根据输入的data type推导输出的data type。对于`AddExample`样例算子来说，其逻辑是两个数相加，因此输出的data type与输入的shape一致。
-```C++
-// 获取输入的dataType
-ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-// 将输出dataType设置到输出
-context->SetOutputDataType(IDX_0, sizeDtype);
-```
-
-完整样例参考[add_example_infershape.cpp](../../example/add_example/op_host/add_example_infershape.cpp)。
+完整代码请参考`example/add_example_aicpu/op_host`目录下[add_example_infershape.cpp](../../example/add_example_aicpu/op_host/add_example_infershape.cpp)。
 
 ## 框架适配
 
-当前算子调用支持两种方式：`aclnn调用`和`图模式调用`。
+目前算子主要支持两种调用方式：aclnn调用和图模式调用，详细介绍参见[算子调用](./算子调用.md)。
 
-### 1、aclnn适配
+- **aclnn适配**
 
-aclnn调用方式，是指直接调用aclnn接口，基于C语言的API执行算子。完成自定义算子编译后，会自动生成aclnn，可以直接在应用程序中调用。文档参考[aclnn调用](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/82RC1/opdevg/Ascendcopdevg/atlas_ascendc_10_0070.html)。
+    完成算子开发和编译后，会自动生成aclnn接口（一套基于C 的API），您可以直接在应用程序中调用aclnn接口实现调用算子的目的。
 
-使用aclnn调用方式，需要依赖算子的二进制包。为了生成该二进制包，需要完成以下配置步骤：
+- **图模式适配**
 
-- 二进制配置文件以`算子名小写下划线格式+binary.json`命名放在支持的`soc版本`目录下，如 [add_example_binary.json](../../example/add_example/op_host/config/ascend910b/add_example_binary.json) ，文件中配置算子的输入、输出shape、data type、format等信息。
+    图模式调用需要将算子原型注册到[Graph Engine](https://www.hiascend.com/cann/graph-engine)（简称GE）中，以便GE能够识别该类型算子的输入、输出及属性信息。注册通过`REG_OP`接口完成，开发者需要定义算子的输入、输出张量类型及数量等基本信息。
 
-- [ascendc_config.json](../../scripts/kernel/binary_config/ascendc_config.json) 中注明算子`soc版本`及实现模式，如：
-```json
-    {"name":"AddExample", "compute_units": ["${soc_version}"], "auto_sync":true, "impl_mode" : "high_performance"},
-```
+    示例代码如下，展示了如何注册`AddExample`算子：
 
-**命名规范**
-- 二进制配置json：`算子名小写下划线格式+binary.json` 如 `add_example_binary.json`
+    ```CPP
+    REG_OP(AddExample)
+        .INPUT(x1, TensorType({DT_FLOAT}))
+        .INPUT(x2, TensorType({DT_FLOAT}))
+        .OUTPUT(y, TensorType({DT_FLOAT}))
+        .OP_END_FACTORY_REG(AddExample)
+    ```
 
-### 2、图模式适配
+    完整代码请参考`example/add_example_aicpu/op_graph`目录下[add_example_proto.h](../../example/add_example_aicpu/op_graph/add_example_proto.h)。
 
-图模式调用，需要将算子原型注册到Graph Engine（简称GE）中，以便GE能够识别该类型算子的输入、输出及属性信息。注册通过`REG_OP`接口完成。开发者需要定义算子的输入输出张量类型及数量等基本信息。
+## 编译部署
 
-以下示例代码，展示了如何注册`AddExample`样例算子。
-```c++
-REG_OP(AddExample)
-    .INPUT(x1, TensorType({DT_FLOAT}))
-    .INPUT(x2, TensorType({DT_FLOAT}))
-    .OUTPUT(y, TensorType({DT_FLOAT}))
-    .OP_END_FACTORY_REG(AddExample)
-```
+算子Host侧和Kernel侧开发完成后，需要对算子工程进行编译，生成自定义算子安装包\*\.run，详细的编译操作如下：
 
-完整样例参考[add_example_proto.h](../../example/add_example/op_graph/add_example_proto.h)。
-## 算子包编译部署
+1. **准备工作。**
 
-### 1、环境准备
+    参考[前提条件](#前提条件)完成基础环境搭建，同时检查算子开发交付件是否完备，是否在对应算子分类目录下。
 
-环境准备参考[环境准备](#环境准备)。
+2. **编译自定义算子包。**
 
-安装base包，参考项目[ops-base-dev](https://gitcode.com/cann/ops-base-dev#编译执行)编译执行章节。
+    以`AddExample`算子为例，假设开发交付件在`example`目录，完整代码参见[add_example](../../example/add_example_aicpu)目录。
 
-### 2、样例算子获取
+    进入本项目根目录，执行如下编译命令（命令介绍参见[build参数说明](./build参数说明.md)）：
 
-参考项目首页[源码获取](../../README.md#源码下载)。获取源码之后，样例代码在
-[add_example](../../example/add_example/)。
+    ```bash
+    # 编译指定算子，如--ops=add_example
+    bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
+    ```
 
-### 3、编译自定义算子包
+    若提示如下信息，说明编译成功：
 
-进入本项目根目录，执行如下编译命令：
+    ```bash
+    Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
+    ```
 
-```bash
-# 编译指定算子，如add_example
-bash build.sh --package --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
-```
-- --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy（仅保留xxx部分），实际配置的soc\_version值为ascendxxx（注意全改为小写）。
-- --vendor_name：\$\{vendor\_name\}表示构建自定义算子包包名。
-- --ops（可选）：**仅编译指定算子场景设置（若不设置则默认编译全部算子）**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号”,“分隔。
+    若未指定`${vendor_name}`默认使用`custom`作为包名。编译成功后，生成的自定义算子\*\.run包存放于build_out目录。
 
-若提示如下信息，则说明编译成功：
+    注意，构建过程文件在`build`目录，关键文件如下：
 
-```bash
-Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
-```
+    - `libcust_opapi.so`：包含aclnn接口相关实现。
+    - `libcust_opmaster_rt2.0.so`：包含Tiling相关实现。
 
-如果未指定`${vendor_name}`则默认使用`custom`作为名称。编译成功后，生成的`.run`包存放于build_out目录下。
+3. **安装自定义算子包。**
 
-构建过程文件见在`build`目录中，部分说明：
+    执行以下命令进行安装：
 
-- `libcust_opapi.so`：包含aclnn接口相关实现。
-- `libcust_opmaster_rt2.0.so`：包含tiling相关实现。
-- `binary/{soc_version}/bin/{soc_version}/{op_name}/{OpName}_*.o`：对应算子的二进制文件。
+    ```bash
+    ./cann-ops-math-${vendor_name}-linux.${arch}.run
+    ```
+    自定义算子包安装在`${ASCEND_HOME_PATH}/latest/opp/vendor`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。
 
-构建结果文件见`build_out`目录，部分说明：
-- cann-ops-math-${vendor_name}-linux.${arch}.run：自解压格式的算子自定义包，可用于部署和安装。
-
-### 4、安装自定义算子包
-执行以下命令进行安装：
-```bash
-./${vendor_name}-ops-math-${cann_version}-linux.${arch}.run
-```
-安装完成后，自定义算子包将被存储在如下路径中：
-```bash
-`${ASCEND_HOME_PATH}/latest/opp/vendor`
-
-```
-其中`${ASCEND_HOME_PATH}`是在[环境准备](#环境准备)章节通过环境变量设置的路径，表示软件安装的根目录。
-
-安装完成后，自定义算子包的目录结构示例如下，路径从`${ASCEND_HOME_PATH}/latest/opp/vendor`展开：
-```
-├── cann-ops-math-${vendor_name}-linux.${arch}      // 包名
-├── bin
-│   └── set_env.bash                                // 环境变量source脚本
-├── op_api
-│   ├── include
-│   │   ├── aclnn_add_example.h                     // aclnn头文件
-│   └── lib
-│       └── libcust_opapi.so                        // 算子 aclnn接口so
-├── op_impl
-│   └── ai_cpu
-│       └── tbe
-│           ├── config
-│           │   └── ${soc_version}
-│           │       └── aic-${soc_version}-ops-info.json     // 算子信息库
-│           ├── custom_impl
-│           │   ├── ascendc
-│           │   │   ├── add_example
-│           │   ├── add_example.cpp                     // kernel实现
-│           │   │   ├── add_example.h
-│           │   └── dynamic
-│           │       └── add_example.py
-│           ├── kernel
-│           │   ├── ${soc_version}                      // 二进制文件
-│           │   │   └── add_example
-│           │   │       ├── AddExample_11132827238e1555db7b997c7bce2928_high_performance.json
-│           │   │       ├── AddExample_11132827238e1555db7b997c7bce2928_high_performance.o
-│           │   │       ├── AddExample_a1532827238e1555db7b997c7bce2928_high_performance.json
-│           │   │       └── AddExample_a1532827238e1555db7b997c7bce2928_high_performance.o
-│           │   └── config
-│           │       └── ${soc_version}                  // 二进制配置
-│           │           ├── add_example.json
-│           │           └── binary_info_config.json
-│           └── op_tiling                               // tiling 相关
-│               ├── lib
-│               │   └── linux
-│               │           └── ${arch}
-│               │               └── libcust_opmaster_rt2.0.so
-│               └── liboptiling.so -> lib/linux/${arch}/libcust_opmaster_rt2.0.so
-├── op_proto
-│   ├── inc
-│   │   └── add_example_proto.h
-│   └── lib
-│       └── linux
-│           └── ${arch}
-│               └── libcust_opsproto_rt2.0.so
-└── version.info                                        // 包信息
-```
+    自定义算子包的目录结构示例如下：
+    ```
+    ├── cann-ops-math-${vendor_name}-linux.${arch}.run           # 包名
+    ├── op_api
+    │   ├── include
+    │   │   ├── aclnn_add_example.h                              # aclnn头文件
+    │   └── lib
+    │       └── libcust_opapi.so                                 # 算子aclnn接口动态库
+    ├── op_impl
+    │   └── cpu
+    │       └── aicpu_kernel
+    │           ├── impl
+    │           │   └── libcust_aicpu_kernels.so                 # Kernel实现
+    │           └── config
+    │               └── cust_aicpu_kernel.json
+    ├── op_proto
+    │   ├── inc
+    │   │   └── add_example_proto.h
+    │   └── lib
+    │       └── linux
+    │           └── ${arch}
+    │               └── libcust_opsproto_rt2.0.so
+    └── version.info                                             # 包信息
+    ```
 
 ## 算子验证
 
-开发好的算子可通过多种方式调用，本项目已提供常见的调用方式（如单算子模式、图模式、AI框架调用（如PyTorch）等），详细的算子调用流程请参见[算子调用示例](./算子调用样例.md)。同时，也支持开发者对接自身业务框架调用，如有调用遇到困难可通过issue方式联系技术支持。
+开发好的算子可通过aclnn、图模式等方式验证算子功能，详细的调用流程请参见[算子调用](./算子调用.md)。
+
+同时，支持开发者使用第三方框架或主流AI框架对接本项目算子，如适配过程遇到困难，可通过issue方式联系技术支持。
