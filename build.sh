@@ -107,8 +107,6 @@ export COMPILER_INCLUDE_PATH="${ASCEND_HOME_PATH}/compiler/include"
 export GRAPH_INCLUDE_PATH="${COMPILER_INCLUDE_PATH}/graph"
 export GE_INCLUDE_PATH="${COMPILER_INCLUDE_PATH}/ge"
 export INC_INCLUDE_PATH="${ASCEND_OPP_PATH}/built-in/op_proto/inc"
-export LINUX_INCLUDE_PATH="${ASCEND_HOME_PATH}/${ARCH_INFO}-linux/include"
-export EAGER_LIBRARY_OPP_PATH="${ASCEND_OPP_PATH}/lib64"
 export EAGER_LIBRARY_PATH="${ASCEND_HOME_PATH}/lib64"
 export GRAPH_LIBRARY_STUB_PATH="${ASCEND_HOME_PATH}/compiler/lib64/stub"
 export GRAPH_LIBRARY_PATH="${ASCEND_HOME_PATH}/compiler/lib64"
@@ -260,11 +258,13 @@ usage() {
       run_example)
         echo "Run example Options:"
         echo $dotted_line
-        echo "    --run_example op_type  mode[eager:graph]      Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
+        echo "    --run_example op_type  mode[eager:graph] [pkg_mode --vendor_name=name]     Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --run_example abs eager"
         echo "    bash build.sh --run_example abs graph"
+        echo "    bash build.sh --run_example abs eager cust"
+        echo "    bash build.sh --run_example abs eager cust --vendor_name=custom"
         return
         ;;
       genop)
@@ -642,6 +642,14 @@ checkopts() {
   if [[ "$1" == "--run_example" ]]; then
     EXAMPLE_NAME="$2"
     EXAMPLE_MODE="$3"
+    if [[ -n "$4" ]]; then
+      PKG_MODE="$4"
+      VENDOR="custom"
+      if [[ -n "$5" ]]; then
+        VENDOR="$5"
+        VENDOR="${VENDOR#*=}"
+      fi
+    fi
   fi
 
   check_param
@@ -858,11 +866,21 @@ build_example() {
   cd "${BUILD_PATH}"
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
     file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_${EXAMPLE_NAME}.cpp)
-    g++ ${file} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_OPP_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi -lopapi_math -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
+    if [[ "${PKG_MODE}" == "" ]]; then
+      g++ ${file} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi -lopapi_math -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
+    elif [[ "${PKG_MODE}" == "cust" ]]; then
+      echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
+      export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"   # 仅自定义算子需要
+      export CUST_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include"    # 仅自定义算子需要
+      g++ ${file} -I ${INCLUDE_PATH} -I ${CUST_INCLUDE_PATH} -L ${CUST_LIBRARY_PATH} -L ${EAGER_LIBRARY_PATH} -lcust_opapi -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
+    else
+      echo "Error: pkg_mode(${PKG_MODE}) must be cust."
+      exit 1
+    fi
     ./test_aclnn_${EXAMPLE_NAME}
   elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
     file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_${EXAMPLE_NAME}.cpp)
-    g++ ${file} -I ${GRAPH_INCLUDE_PATH} -I ${GE_INCLUDE_PATH} -I ${LINUX_INCLUDE_PATH} -I ${INC_INCLUDE_PATH} -L ${GRAPH_LIBRARY_STUB_PATH} -L ${GRAPH_LIBRARY_PATH} -lgraph -lge_runner -lgraph_base -o test_geir_${EXAMPLE_NAME}
+    g++ ${file} -I ${GRAPH_INCLUDE_PATH} -I ${GE_INCLUDE_PATH} -I ${INCLUDE_PATH} -I ${INC_INCLUDE_PATH} -L ${GRAPH_LIBRARY_STUB_PATH} -L ${GRAPH_LIBRARY_PATH} -lgraph -lge_runner -lgraph_base -o test_geir_${EXAMPLE_NAME}
     ./test_geir_${EXAMPLE_NAME}
   else
     usage

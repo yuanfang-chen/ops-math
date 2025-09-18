@@ -187,6 +187,32 @@
     
     执行完成后会打印运行结果。
 
+    完成ops-math-${vendor_name}包安装后，可执行项目中已有算子的调用样例。编译执行命令如下：
+    ```bash
+    # 方式1：不指定vendor_name，默认名为custom
+    bash build.sh --run_example ${op} ${mode} ${pkg_mode}
+    # 方式2：指定vendor_name
+    # bash build.sh --run_example ${op} ${mode} ${pkg_mode} --vendor_name=${vendor_name}
+    ```
+
+    - \$\{op\}：表示待执行样例的算子名。
+    - \$\{mode\}：表示执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
+    - \$\{pkg_mode\}：表示自定义算子包，目前支持cust。
+    - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称。
+
+    执行完成后会打印运行结果。
+    以Abs算子的运行结果为例，运行后的结果示例如下：
+    ```
+    mean result[0] is: 1.000000
+    mean result[1] is: 1.000000
+    mean result[2] is: 1.000000
+    mean result[3] is: 2.000000
+    mean result[4] is: 2.000000
+    mean result[5] is: 2.000000
+    mean result[6] is: 3.000000
+    mean result[7] is: 3.000000
+    ```
+
 - **执行算子UT**
 
    安装完编译生成的包后，可执行UT验证功能是否正常，具体命令如下：
