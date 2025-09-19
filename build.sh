@@ -126,8 +126,8 @@ usage() {
         echo "    --soc=soc_version      Compile for specified Ascend SoC (comma-separated for multiple)"
         echo "    --vendor_name=name     Specify custom operator package vendor name"
         echo "    --ops=op1,op2,...      Compile specified operators (comma-separated for multiple)"
-        echo "    -j[n]                  Compile thread nums, default is 8"
-        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
         echo "    --debug                Build with debug mode"
         echo $dotted_line
         echo "Examples:"
@@ -185,8 +185,8 @@ usage() {
         echo "Ophost Build Options:"
         echo $dotted_line
         echo "    --ophost               Build ophost library"
-        echo "    -j[n]                  Compile thread nums, default is 8"
-        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
         echo "    --debug                Build with debug mode"
         echo $dotted_line
         echo "Examples:"
@@ -198,8 +198,8 @@ usage() {
         echo "Opapi Build Options:"
         echo $dotted_line
         echo "    --opapi                Build opapi library"
-        echo "    -j[n]                  Compile thread nums, default is 8"
-        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
         echo "    --debug                Build with debug mode"
         echo $dotted_line
         echo "Examples:"
@@ -211,8 +211,8 @@ usage() {
         echo "Opgraph Build Options:"
         echo $dotted_line
         echo "    --opgraph              Build opgraph library"
-        echo "    -j[n]                  Compile thread nums, default is 8"
-        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
         echo "    --debug                Build with debug mode"
         echo $dotted_line
         echo "Examples:"
@@ -299,9 +299,9 @@ usage() {
   echo "    Build parameters "
   echo $dotted_line
   echo "    -h Print usage"
-  echo "    -j[n] Compile thread nums, default is 8"
+  echo "    -j[n] Compile thread nums, default is 8, eg: -j8"
   echo "    -v Cmake compile verbose"
-  echo "    -O[n] Compile optimization options, support [O0 O1 O2 O3]"
+  echo "    -O[n] Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
   echo "    -u Compile all ut"
   echo $dotted_line
   echo "    example, Build ophost_test with O3 level compilation optimization and do not execute."

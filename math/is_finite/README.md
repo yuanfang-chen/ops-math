@@ -49,7 +49,7 @@
       <td>out</td>
       <td>输出</td>
       <td>公式中的输出张量y。</td>
-      <td>FLOAT、FLOAT16、BFLOAT16</td>
+      <td>BOOL</td>
       <td>ND</td>
     </tr>
   </tbody></table>

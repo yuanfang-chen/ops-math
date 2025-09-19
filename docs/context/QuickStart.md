@@ -34,7 +34,7 @@
    - python >= 3.7.0
    - gcc >= 7.3.0
    - cmake >= 3.16.0
-   - pigz（可选，安装后可提升打包速度，建议版本 >= 2.8）
+   - pigz（可选，安装后可提升打包速度，建议版本 >= 2.4）
    - dos2unix
    - googletest（仅执行UT时依赖，建议版本 [release-1.11.0](https://github.com/google/googletest/releases/tag/release-1.11.0)）
 
@@ -153,14 +153,14 @@
     # bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
     ```
     - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
-    - --vendor_name：\$\{vendor\_name\}表示构建的自定义算子包名称。
+    - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称，默认名为custom。
     - --ops（可选）：**仅编译部分算子设置**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号","分隔。
     
     若提示如下信息，则说明编译成功。
     ```bash
     Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
     ```
-    ${vendor_name}如果没有输入，默认名为custom，编译成功后，run包存放于项目根目录的build_out目录下。
+    编译成功后，run包存放于项目根目录的build_out目录下。
 
 2. **安装自定义算子包**
    
@@ -225,9 +225,9 @@
    # 方式2: 编译所有的UT测试用例但不执行
    # bash build.sh -u --noexec
    # 方式3: 编译并执行对应功能的UT测试用例（四选一）
-   # bash build.sh -u --[opgraph|opapi|ophost|opkernel]
+   # bash build.sh -u --[opapi|ophost|opkernel]
    # 方式4: 编译对应功能的UT测试用例但不执行（四选一）
-   # bash build.sh -u --noexec --[opgraph|opapi|ophost|opkernel]
+   # bash build.sh -u --noexec --[opapi|ophost|opkernel]
    ```
 
    假设验证ophost功能是否正常，执行如下命令：
