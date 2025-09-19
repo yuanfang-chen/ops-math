@@ -45,17 +45,17 @@ namespace op {
    return true;
  }
 
-// // 检查3个输入和1个输出是否是空指针
-// [[maybe_unused]] static bool CheckNotNull4Tensor(const aclTensor* t0, const aclTensor* t1, const aclTensor* t2, const aclTensor* t3) {
-//   // 检查输入是否是空指针
-//   OP_CHECK_NULL(t0, return false);
-//   OP_CHECK_NULL(t1, return false);
-//   OP_CHECK_NULL(t2, return false);
-//   // 检查输入是否是空指针
-//   OP_CHECK_NULL(t3, return false);
+// 检查3个输入和1个输出是否是空指针
+[[maybe_unused]] static bool CheckNotNull4Tensor(const aclTensor* t0, const aclTensor* t1, const aclTensor* t2, const aclTensor* t3) {
+  // 检查输入是否是空指针
+  OP_CHECK_NULL(t0, return false);
+  OP_CHECK_NULL(t1, return false);
+  OP_CHECK_NULL(t2, return false);
+  // 检查输入是否是空指针
+  OP_CHECK_NULL(t3, return false);
 
-//   return true;
-// }
+  return true;
+}
 
 // [[maybe_unused]] static bool CheckNotNull2In1Out(const aclTensor *gradOutput, const aclTensor *input, const aclTensor *grid,
 //                          const aclTensor *inputGrad, const aclTensor *gridGrad) {
