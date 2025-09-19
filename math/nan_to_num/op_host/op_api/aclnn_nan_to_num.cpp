@@ -11,7 +11,6 @@
 #include "aclnn_nan_to_num.h"
 #include "nan_to_num.h"
 #include "aclnn_kernels/contiguous.h"
-#include "common/op_api_def.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/op_dfx.h"
 #include "opdev/make_op_executor.h"

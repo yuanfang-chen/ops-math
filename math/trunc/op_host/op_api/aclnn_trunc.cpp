@@ -11,7 +11,6 @@
 #include "aclnn_trunc.h"
 #include "aclnn_kernels/contiguous.h"
 #include "trunc.h"
-#include "common/op_api_def.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_dfx.h"

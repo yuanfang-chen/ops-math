@@ -404,7 +404,7 @@ aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor *self,
     // 调用pows进行计算
     powOut = const_cast<aclTensor *>(l0op::Pows(selfCast, expTensor, uniqueExecutor.get()));
   } else if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95 &&
-             exponent->ToFloat() == SQUARE_EXP) {
+             static_cast<float>(exponent->ToFloat()) == SQUARE_EXP) {
     const aclTensor *squareInput = selfCast;
     if (CheckType(selfCast->GetDataType(), SQUARE_NEED_CAST_DTYPE_LIST)) {
       squareInput = l0op::Cast(selfCast, op::DataType::DT_INT32, uniqueExecutor.get());
@@ -480,7 +480,8 @@ aclnnStatus aclnnPowScalarTensorGetWorkspaceSize(const aclScalar *self,
   }
 
   // fill(1) 分支
-  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95 && self->ToFloat() == 1.0) {
+  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95 &&
+      static_cast<float>(self->ToFloat()) == 1.0) {
     FVector<int64_t> shape;
     size_t dimNum = out->GetViewShape().GetDimNum();
     for (size_t idx = 0; idx < dimNum; idx++) {

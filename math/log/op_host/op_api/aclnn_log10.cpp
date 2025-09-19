@@ -21,7 +21,6 @@
 #include "opdev/tensor_view_utils.h"
 #include <cmath>
 #include "aclnn_kernels/common/op_error_check.h"
-#include "common/op_api_def.h"
 #include "common/level2_base.h"
 #include "aclnn_log10.h"
 

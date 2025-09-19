@@ -76,7 +76,7 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* out){
   return ACLNN_SUCCESS;
 }
 
-static FVector<int64_t> GetTmpDim(aclTensor* out)
+static FVector<int64_t> GetTmpDim(const aclTensor* out)
 {
     FVector<int64_t> tmp;
     if (out->GetViewShape().GetDimNum() != 0) {
