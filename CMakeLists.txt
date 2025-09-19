@@ -85,7 +85,7 @@ endif()
 
 message(STATUS "Ops for this compilation contains: ${COMPILED_OPS}")
 
-if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG AND NOT ENABLE_TEST)
   include(cmake/gen_ops_info.cmake)
   gen_ops_info_and_python()
 
