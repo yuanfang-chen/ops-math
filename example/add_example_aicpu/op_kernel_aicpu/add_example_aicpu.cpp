@@ -32,6 +32,7 @@ uint32_t AddExampleCpuKernel::Compute(CpuKernelContext& ctx) {
   Tensor* output = ctx.Output(0);
 
   if (input0 == nullptr || input1 == nullptr || output == nullptr) {
+    KERNEL_LOG_ERROR("Invalid argument");
     return kParamInvalid;
   }
 
@@ -72,7 +73,9 @@ uint32_t AddExampleCpuKernel::AddCompute(CpuKernelContext& ctx) {
     return kParamInvalid;
   }
 
-  for (int i = 0; i < total; i++) {
+  int64_t num_elements = input0->NumElements();
+  KERNEL_LOG_INFO("Num of elements is %ld", data_size);
+  for (int i = 0; i < num_elements; i++) {
     y[i] = x0[i] + x1[i];
   }
   return kSuccess;
