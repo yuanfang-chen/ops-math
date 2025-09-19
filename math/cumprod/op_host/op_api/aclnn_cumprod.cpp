@@ -35,7 +35,7 @@ static constexpr int DIM_NUM_0 = 0;
 static constexpr int DIM_NUM_1 = 1;
 static constexpr size_t SFDA_DIM0_SIZE = 3;
 
-static inline bool CheckNotNull(const aclTensor *input, const aclScalar *inputDim, uint64_t *workspaceSize) {
+static inline bool CheckNotNull(const aclTensor *input, const aclScalar *inputDim, const uint64_t *workspaceSize) {
   OP_CHECK_NULL(input, return false);
   OP_CHECK_NULL(inputDim, return false);
   if (workspaceSize == nullptr) {
@@ -126,17 +126,17 @@ static aclnnStatus doGetWorkspaceSize(aclTensor *input, const aclScalar *inputDi
   return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnCumprodGetWorkspaceSize(const aclTensor *input, const aclScalar *inputDim, const aclDataType dtype,
+aclnnStatus aclnnCumprodGetWorkspaceSize(const aclTensor *input, const aclScalar *dim, const aclDataType dtype,
                                          aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor) {
-  L2_DFX_PHASE_1(aclnnCumprod, DFX_IN(input, inputDim, dtype), DFX_OUT(out));
+  L2_DFX_PHASE_1(aclnnCumprod, DFX_IN(input, dim, dtype), DFX_OUT(out));
   auto inputNonConst = const_cast<aclTensor*>(input);
-  return doGetWorkspaceSize(inputNonConst, inputDim, dtype, out, workspaceSize, executor);
+  return doGetWorkspaceSize(inputNonConst, dim, dtype, out, workspaceSize, executor);
 }
 
-aclnnStatus aclnnInplaceCumprodGetWorkspaceSize(aclTensor *input, const aclScalar *inputDim, uint64_t *workspaceSize,
+aclnnStatus aclnnInplaceCumprodGetWorkspaceSize(aclTensor *input, const aclScalar *dim, uint64_t *workspaceSize,
                                                 aclOpExecutor **executor) {
-  L2_DFX_PHASE_1(aclnnInplaceCumprod, DFX_IN(input, inputDim), DFX_OUT(input));
-  return doGetWorkspaceSize(input, inputDim, ToAclDataType(input->GetDataType()), input, workspaceSize, executor);
+  L2_DFX_PHASE_1(aclnnInplaceCumprod, DFX_IN(input, dim), DFX_OUT(input));
+  return doGetWorkspaceSize(input, dim, ToAclDataType(input->GetDataType()), input, workspaceSize, executor);
 }
 aclnnStatus aclnnCumprod(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream) {
   L2_DFX_PHASE_2(aclnnCumprod);
