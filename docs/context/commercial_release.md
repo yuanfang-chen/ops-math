@@ -1,4 +1,4 @@
-# 版本说明
+# 商发版本说明
 
 若您安装了**商发版**（**8.3.RC1及之前**）CANN开发套件包`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`，需要对部分算子源码进行定制化修改，可通过修改对应开源项目的源码实现，具体操作如下：
 
@@ -74,14 +74,14 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
     # bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
     ```
     - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
-    - --vendor_name：\$\{vendor\_name\}表示构建的自定义算子包名称。
-    - --ops（可选）：**仅编译部分算子设置**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号","分隔。
+    - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称，默认名为custom。
+    - --ops（可选）：仅编译部分算子设置。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号","分隔。
     
     若提示如下信息，则说明编译成功。
     ```bash
     Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
     ```
-    ${vendor_name}如果没有输入，默认名为custom，编译成功后，run包存放于项目根目录的build_out目录下。
+    编译成功后，run包存放于项目根目录的build_out目录下。
 
 2. **安装自定义算子包。**
     ```bash

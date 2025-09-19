@@ -7,23 +7,24 @@
 ├── build.sh                       # 项目工程编译脚本
 ├── cmake                          # 项目工程编译目录
 ├── CMakeLists.txt
-├── common                         # 项目公共头文件和源代码                 
-├── docs                           # 项目算子相关文档介绍
+├── common                         # 项目公共头文件和源码                 
+├── docs                           # 项目文档介绍
 ├── example                        # 项目通用算子开发和调用示例               
 ├── conversion                     # conversion类算子
 ├── ...
 ├── math                           # math类算子
 │   ├── abs                        # abs算子所有交付件，如Tiling、Kernel、InferShape等
 │   ├── ...
+│   └── CMakeLists.txt             # 算子编译配置文件
 ├── tests                          # 测试用例目录
 ├── README.md
-├── requirements.txt               # 本项目需要的第三方依赖包
+├── requirements.txt               # 项目需要的第三方依赖包
 └── scripts                        # 脚本目录，包含自定义算子、Kernel构建相关配置文件
 ```
 
 ## 前提条件
 > 说明：
-> 本项目支持与商发版（8.3.RC1及之前版本）、社区版CANN开发套件包配合使用。商发版CANN包与本项目的配套使用指导请参见“[版本说明](./版本说明.md)”，此处不再赘述。
+> 本项目支持与商发版（8.3.RC1及之前版本）、社区版CANN开发套件包配合使用。商发版CANN包与本项目的配套使用指导请参见“[商发版本说明](./commercial_release.md)”，此处不再赘述。
 
 使用本项目前，请确保如下基础依赖、NPU驱动和固件已安装。
 
@@ -103,14 +104,14 @@
 
 > 说明：
 >
-> 若基于商发版（8.3.RC1及之前版本）CANN开发套件包进行算子源码定制化修改，请使用“自定义算子包”方式进行编译和安装。
+> 基于商发版（8.3.RC1及之前版本）CANN开发套件包对算子源码定制化修改时，请使用“自定义算子包”方式编译和安装。
 
-若基于社区版CANN开发套件包进行算子源码定制化修改，支持使用[ops-math包](#ops-math包)和[自定义算子包](#自定义算子包)方式进行编译和安装。
+基于社区版CANN开发套件包对AI Core算子源码定制化修改时，可使用[ops-math包](#ops-math包)和[自定义算子包](#自定义算子包)方式编译和安装；若对AI CPU算子源码定制化修改时，请使用[自定义算子包](#自定义算子包)方式编译和安装。
 
 编译方式说明：
 
 - ops-math包：选择整个项目编译生成的包称为ops-math包，可**完整替换**CANN软件包对应部分。
-- 自定义算子包：选择项目中部分算子编译生成的包称为自定义算子包，以**挂载**形式作用于CANN软件包，且不改变原始包内容。注意自定义算子包优先级高于原始CANN软件包。
+- 自定义算子包：选择项目部分算子编译生成的包称为自定义算子包，以**挂载**形式作用于CANN软件包，不改变其原始包内容。注意自定义算子包优先级高于原始CANN软件包。
 
 ### ops-math包
 
@@ -130,7 +131,7 @@
     Self-extractable archive "cann-${soc_name}-ops-math-${cann_version}-linux.${arch}.run" successfully created.
     ```
 
-   \$\{soc\_name\}表示NPU芯片名称，即\$\{soc\_version\}表示的NPU型号删除“ascend”后剩余的内容。编译成功后，run包存放于build_out目录下。
+   \$\{soc\_name\}表示NPU型号名称，即\$\{soc\_version\}删除“ascend”后剩余的内容。编译成功后，run包存放于build_out目录下。
 
 2. **安装ops-math包**
    
@@ -152,9 +153,9 @@
     # 方式2：编译指定算子，如op1、op2
     # bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
     ```
-    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
+    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的值为ascendxxxyy。
     - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称，默认名为custom。
-    - --ops（可选）：**仅编译部分算子设置**。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号","分隔。
+    - --ops（可选）：仅编译部分算子设置。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号","分隔。
     
     若提示如下信息，则说明编译成功。
     ```bash
@@ -172,61 +173,63 @@
 
 ## 本地验证 
 
-通过根目录下的build.sh脚本可执行算子样例、UT用例等，build全量参数介绍参见[build参数说明](./build参数说明.md#参数说明)。
+通过根目录的build.sh脚本执行算子样例、UT用例等，build参数介绍参见[build参数说明](./build.md#参数说明)。
 
 - **执行算子样例**
   
-    完成ops-math包安装后，可执行项目中已有算子的调用样例。编译执行命令如下：
+    - 完成ops-math包安装后，可执行项目中已有算子的调用样例。编译执行命令如下：
 
-    ```bash
-    bash build.sh --run_example ${op} ${mode}
-    ```
+        ```bash
+        bash build.sh --run_example ${op} ${mode}
+        ```
 
-    - \$\{op\}：表示待执行样例的算子名。
-    - \$\{mode\}：表示执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
+        - \$\{op\}：表示待执行样例的算子名。
+        - \$\{mode\}：表示执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
+
+        执行完成后会打印运行结果。
+
+    - 完成ops-math-${vendor_name}包安装后，可执行项目中已有算子的调用样例。编译执行命令如下：
     
-    执行完成后会打印运行结果。
+        ```bash
+        # 方式1：不指定vendor_name，默认名为custom
+        bash build.sh --run_example ${op} ${mode} ${pkg_mode}
+        # 方式2：指定vendor_name
+        # bash build.sh --run_example ${op} ${mode} ${pkg_mode} --vendor_name=${vendor_name}
+        ```
 
-    完成ops-math-${vendor_name}包安装后，可执行项目中已有算子的调用样例。编译执行命令如下：
-    ```bash
-    # 方式1：不指定vendor_name，默认名为custom
-    bash build.sh --run_example ${op} ${mode} ${pkg_mode}
-    # 方式2：指定vendor_name
-    # bash build.sh --run_example ${op} ${mode} ${pkg_mode} --vendor_name=${vendor_name}
-    ```
+        - \$\{op\}：表示待执行样例的算子名。
+        - \$\{mode\}：表示执行模式，目前仅支持eager（aclnn调用）、graph（图模式调用）。
+        - \$\{pkg_mode\}：表示包模式，目前仅支持cust，即自定义算子包。
+        - \$\{vendor\_name\}：表示构建的自定义算子包名称。
 
-    - \$\{op\}：表示待执行样例的算子名。
-    - \$\{mode\}：表示执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
-    - \$\{pkg_mode\}：表示自定义算子包，目前支持cust。
-    - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称。
+        执行完成后会打印运行结果。
+        以Abs算子的运行结果为例，运行后的结果示例如下：
 
-    执行完成后会打印运行结果。
-    以Abs算子的运行结果为例，运行后的结果示例如下：
-    ```
-    mean result[0] is: 1.000000
-    mean result[1] is: 1.000000
-    mean result[2] is: 1.000000
-    mean result[3] is: 2.000000
-    mean result[4] is: 2.000000
-    mean result[5] is: 2.000000
-    mean result[6] is: 3.000000
-    mean result[7] is: 3.000000
-    ```
-
+        ```
+        mean result[0] is: 1.000000
+        mean result[1] is: 1.000000
+        mean result[2] is: 1.000000
+        mean result[3] is: 2.000000
+        mean result[4] is: 2.000000
+        mean result[5] is: 2.000000
+        mean result[6] is: 3.000000
+        mean result[7] is: 3.000000
+        ```
+  
 - **执行算子UT**
 
    安装完编译生成的包后，可执行UT验证功能是否正常，具体命令如下：
 
-   > 说明：执行UT用例依赖googletest单元测试框架，介绍请参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
+   > 说明：执行UT用例依赖googletest单元测试框架，详细介绍参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
 
    ```bash
    # 方式1: 编译并执行所有的UT测试用例
    bash build.sh -u
    # 方式2: 编译所有的UT测试用例但不执行
    # bash build.sh -u --noexec
-   # 方式3: 编译并执行对应功能的UT测试用例（四选一）
+   # 方式3: 编译并执行对应功能的UT测试用例（选其一）
    # bash build.sh -u --[opapi|ophost|opkernel]
-   # 方式4: 编译对应功能的UT测试用例但不执行（四选一）
+   # 方式4: 编译对应功能的UT测试用例但不执行（选其一）
    # bash build.sh -u --noexec --[opapi|ophost|opkernel]
    ```
 

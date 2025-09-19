@@ -19,7 +19,7 @@
 
 ### 示例代码
 
-`AddExample`算子以aclnn接口形式调用的示例代码如下（详细代码参见[test_aclnn_add_example.cpp](../../example/add_example/examples/test_aclnn_add_example.cpp)），**仅为参考**，其他算子的aclnn接口调用过程类似，请替换为实际aclnn接口。
+`AddExample`算子以aclnn接口形式调用的示例代码如下（详细代码参见[test_aclnn_add_example.cpp](../../example/add_example/examples/test_aclnn_add_example.cpp)），**仅为参考**，其他算子接口调用过程类似，请替换为实际aclnn接口。
 
 注意：如需调用本项目其他算子，可访问对应算子`examples`目录下的test\_aclnn\_\$\{op\_name\}.cpp，\$\{op\_name\}表示算子名。
 
@@ -103,14 +103,14 @@ int main()
 
 ### 编译与运行
 
->说明：对于项目内已实现的算子（非自定义算子），可通过根目录下[build.sh](../../build.sh)直接运行算子，操作请参考[快速入门 > 本地验证](./QuickStart.md#本地验证)。
+>说明：对于项目内已实现的算子（非自定义算子），可通过根目录下[build.sh](../../build.sh)直接运行算子，操作请参考[快速入门 > 本地验证](./quick_start.md#本地验证)。
 
 1. 前提条件。
-   请参考本项目[快速入门 > 编译执行](./QuickStart.md#编译执行)完成目标算子的编译部署。
+   请参考本项目[快速入门 > 编译执行](./quick_start.md#编译执行)完成目标算子的编译部署。
 
 2. 创建CMakelist文件。
 
-   在`AddExample`算子调用样例目录中创建用于构建的CMakelist文件，路径为本项目`example/add_example/examples/CMakeLists.txt` ，内容示例如下，请根据实际情况自行修改。
+   在test\_aclnn\_\$\{op\_name\}.cpp同级目录下创建CMakelist文件，以`AddExample`算子为例，示例如下，请根据实际情况自行修改。
 
     ```bash
    cmake_minimum_required(VERSION 3.14)
@@ -186,9 +186,9 @@ int main()
    install(TARGETS test_aclnn_add_example DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
     ```
 
-3. 创建编译执行脚本run.sh。
+3. 创建run.sh文件。
    
-    在`AddExample`算子调用样例目录中创建用于编译执行的run.sh文件，路径为本项目`example/add_example/examples/run.sh` ，内容示例如下，请根据实际情况自行修改。
+    在test\_aclnn\_\$\{op\_name\}.cpp同级目录下创建run.sh文件，以`AddExample`算子为例，示例如下，请根据实际情况自行修改。
     
     ```bash
     if [ -n "$ASCEND_INSTALL_PATH" ]; then
@@ -210,17 +210,17 @@ int main()
     ./test_aclnn_add_example            # 替换为实际算子可执行文件名
     ```
     
-4. 运行run.sh。
-    在`AddExample`算子的`example/add_example/examples/`目录下，执行如下命令：
+4. 运行run.sh文件。
+    在run.sh文件所在路径执行如下命令：
 
    ```bash
-    bash run.sh
+   bash run.sh
    ```
-    默认在当前执行路径 `/build/bin`下生成可执行文件test\_aclnn\_add\_example，运行后的结果打印如下：
+    默认在当前执行路径 `/build/bin`下生成可执行文件test\_aclnn\_add\_example，运行结果如下：
 
    ```
-    mean result[2046] is 2.000000
-    mean result[2047] is 2.000000
+   mean result[2046] is 2.000000
+   mean result[2047] is 2.000000
    ```
 
 ## 图模式调用
@@ -229,7 +229,7 @@ int main()
 
 ![原理图](../figures/IR调用.png)
 
-详细的IR构图流程介绍请参考[《Ascend Graph开发指南》](https://hiascend.com/document/redirect/CannCommunityAscendGraph)中”构建Graph> 通过算子原型构建Graph“章节。
+详细的构图流程介绍请参考[《Ascend Graph开发指南》](https://hiascend.com/document/redirect/CannCommunityAscendGraph)中”构建Graph> 通过算子原型构建Graph“章节。
 ### 示例代码
 
 `AddExample`算子以图方式调用的示例代码如下（详细代码参见[test_geir_add_example.cpp](../../example/add_example/examples/test_geir_add_example.cpp)），**仅为参考**，其他算子的调用过程类似，请替换为实际的算子原型。
@@ -281,14 +281,14 @@ int main() {
 
 ### 编译与运行
 
->说明：对于项目内已实现的算子（非自定义算子），可通过根目录下[build.sh](../../build.sh)直接运行算子，操作请参考[快速入门 > 本地验证](./QuickStart.md#本地验证)。
+>说明：对于项目内已实现的算子（非自定义算子），可通过根目录下[build.sh](../../build.sh)直接运行算子，操作请参考[快速入门 > 本地验证](./quick_start.md#本地验证)。
 
 1. 前提条件。
-   请参考本项目[快速入门 > 编译执行](./QuickStart.md#编译执行)完成目标算子的编译部署。
+   请参考本项目[快速入门 > 编译执行](./quick_start.md#编译执行)完成目标算子的编译部署。
 
 2. 创建CMakelist文件。
 
-   在`AddExample`算子调用样例目录中创建用于构建的CMakelist文件，路径为本项目`example/add_example/examples/CMakeLists.txt` ，内容示例如下，请根据实际情况自行修改。
+   在test\_geir\_\$\{op\_name\}.cpp同级目录下创建CMakelist文件，以`AddExample`算子为例，示例如下，请根据实际情况自行修改。
 
     ```bash
    cmake_minimum_required(VERSION 3.14)
@@ -336,9 +336,9 @@ int main() {
    )
     ```
 
-3. 创建编译执行脚本run.sh。
+3. 创建run.sh脚本。
 
-   在`AddExample`算子调用样例目录中创建用于编译执行的run.sh文件，路径为本项目`example/add_example/examples/run.sh` ，内容示例如下，请根据实际情况自行修改。
+   在test\_geir\_\$\{op\_name\}.cpp同级目录下创建run.sh文件，以`AddExample`算子为例，示例如下，请根据实际情况自行修改。
 
     ```bash
     if [ -n "$ASCEND_INSTALL_PATH" ]; then
@@ -359,14 +359,14 @@ int main() {
     ./test_geir_add_example                  # 替换为实际算子可执行文件名
     ```
 
-4. 运行run.sh。
-    在`AddExample`算子的`example/add_example/examples/`目录下，执行如下命令：
+4. 运行run.sh脚本。
+    在run.sh文件所在路径执行如下命令：
    
     ```bash
     bash run.sh
     ```
    
-    默认在当前执行路径 `/build/bin`下生成可执行文件test\_aclnn\_add\_example，运行后的结果打印如下：
+    默认在当前执行路径 `/build/bin`下生成可执行文件test\_geir\_add\_example，运行结果如下：
    
     ```
     INFO - [XIR]: Finalize ir graph session success
