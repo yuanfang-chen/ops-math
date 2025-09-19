@@ -20,7 +20,8 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel" "jit"
   "pkg" "disable_asan" "valgrind" "make_clean_all" "make_clean"
-  "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "run_example" "genop="
+  "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test"
+  "run_example" "genop=" "genop_aicpu="
 )
 
 in_array() {
@@ -276,6 +277,15 @@ usage() {
         echo "    bash build.sh --genop=example/add"
         return
         ;;
+      genop_aicpu)
+        echo "Gen Op Directory Options:"
+        echo $dotted_line
+        echo "    --genop_aicpu=op_class/op_name      Create the initial directory for op_name undef op_class"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --genop_aicpu=example/add"
+        return
+        ;;
     esac
   fi
 
@@ -323,6 +333,7 @@ usage() {
   echo "    --opkernel_test build and run opkernel unit tests"
   echo "    --run_example Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
   echo "    --genop Create the initial directory for op"
+  echo "    --genop_aicpu Create the initial directory for AI CPU op"
   echo "to be continued ..."
 }
 
@@ -495,6 +506,7 @@ checkopts() {
   UT_TARGES=()
 
   ENABLE_GENOP=FALSE
+  ENABLE_GENOP_AICPU=FALSE
   GENOP_TYPE=""
   GENOP_NAME=""
 
@@ -535,6 +547,7 @@ checkopts() {
           --opgraph_test) SHOW_HELP="opgraph_test" ;;
           --run_example) SHOW_HELP="run_example" ;;
           --genop) SHOW_HELP="genop" ;;
+          --genop_aicpu) SHOW_HELP="genop_aicpu" ;;
         esac
       done
 
@@ -542,6 +555,28 @@ checkopts() {
       exit 0
     fi
   done
+
+  process_genop() {
+    local opt_name=$1
+    local genop_value=$2
+
+    if [[ "$opt_name" == "genop" ]]; then
+      ENABLE_GENOP=TRUE
+    elif [[ "$opt_name" == "genop_aicpu" ]]; then
+      ENABLE_GENOP_AICPU=TRUE
+    else
+      usage "genop"
+      exit 1
+    fi
+
+    if [[ "$genop_value" != *"/"* ]] || [[ "$genop_value" == *"/"*"/"* ]]; then
+      usage "$opt_name"
+      exit 1
+    fi
+
+    GENOP_TYPE=$(echo "$genop_value" | cut -d'/' -f1)
+    GENOP_NAME=$(echo "$genop_value" | cut -d'/' -f2)
+  }
 
   # Process the options
   while getopts $SUPPORTED_SHORT_OPTS opt; do
@@ -568,15 +603,10 @@ checkopts() {
           ENABLE_CUSTOM=TRUE
           ;;
         genop=*)
-          ENABLE_GENOP=TRUE
-          GENOP_NAME=${OPTARG#*=}
-          if [[ "$GENOP_NAME" != *"/"* ]] || [[ "$GENOP_NAME" == *"/"*"/"* ]]; then
-            usage "genop"
-            exit 1
-          fi
-
-          GENOP_TYPE=$(echo $GENOP_NAME | cut -d'/' -f1)
-          GENOP_NAME=$(echo $GENOP_NAME | cut -d'/' -f2)
+          process_genop "genop" "${OPTARG#*=}"
+          ;;
+        genop_aicpu=*)
+          process_genop "genop_aicpu" "${OPTARG#*=}"
           ;;
         soc=*)
           COMPUTE_UNIT=${OPTARG#*=}
@@ -929,6 +959,52 @@ gen_op() {
   echo "Create the initial directory for ${GENOP_NAME} under ${GENOP_TYPE} success"
 }
 
+gen_aicpu_op() {
+  if [[ -z "$GENOP_NAME" ]] || [[ -z "$GENOP_TYPE" ]]; then
+    echo "Error: op_class or op_name is not set."
+    usage "genop"
+  fi
+
+  echo $dotted_line
+  echo "Start to create the AI CPU initial directory for ${GENOP_NAME} under ${GENOP_TYPE}"
+
+  if [ ! -d "${GENOP_TYPE}" ]; then
+    mkdir -p "${GENOP_TYPE}"
+    cp example/CMakeLists.txt "${GENOP_TYPE}/CMakeLists.txt"
+    sed -i '/add_subdirectory(conversion)/a add_subdirectory('"${GENOP_TYPE}"')' CMakeLists.txt
+  fi
+
+  BASE_DIR=${GENOP_TYPE}/${GENOP_NAME}
+  mkdir -p "${BASE_DIR}"
+
+  cp -r example/add_example_aicpu/* "${BASE_DIR}/"
+
+  rm -rf "${BASE_DIR}/examples"
+  rm -rf "${BASE_DIR}/op_host/config"
+
+  for file in $(find "${BASE_DIR}" -name "*.h" -o -name "*.cpp"); do
+    head -n 14 "$file" >"${file}.tmp"
+    cat "${file}.tmp" >"$file"
+    rm "${file}.tmp"
+  done
+
+  for file in $(find "${BASE_DIR}" -type f); do
+    sed -i "s/add_example_aicpu/${GENOP_NAME}/g" "$file"
+  done
+
+  for file in $(find "${BASE_DIR}" -name "add_example_aicpu*"); do
+    new_file=$(echo "$file" | sed "s/add_example_aicpu/${GENOP_NAME}_aicpu/g")
+    mv "$file" "$new_file"
+  done
+
+  for file in $(find "${BASE_DIR}" -name "add_example*"); do
+    new_file=$(echo "$file" | sed "s/add_example/${GENOP_NAME}/g")
+    mv "$file" "$new_file"
+  done
+
+  echo "Create the AI CPU initial directory for ${GENOP_NAME} under ${GENOP_TYPE} success"
+}
+
 main() {
   checkopts "$@"
   if [ "$THREAD_NUM" -gt "$CORE_NUMS" ]; then
@@ -954,6 +1030,9 @@ main() {
   fi
   if [[ "$ENABLE_GENOP" == "TRUE" ]]; then
     gen_op
+  fi
+  if [[ "$ENABLE_GENOP_AICPU" == "TRUE" ]]; then
+    gen_aicpu_op
   fi
 }
 
