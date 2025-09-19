@@ -66,7 +66,7 @@ namespace op
 //     return l0op::Fill(dims, valTensor, shapeArray, executor);
 // }
 
-static aclIntArray* GetTensorShapeActivation(const aclTensor* x, aclOpExecutor* executor)
+[[maybe_unused]] static aclIntArray* GetTensorShapeActivation(const aclTensor* x, aclOpExecutor* executor)
 {
     auto shape = x->GetViewShape();
     int64_t dimSize = x->GetViewShape().GetDimNum();
@@ -101,7 +101,7 @@ static aclIntArray* GetTensorShapeActivation(const aclTensor* x, aclOpExecutor* 
 //     return true;
 // }
 
-static const aclTensor* ReshapeLongTensorActivation(const aclTensor* x, aclOpExecutor* executor, int originalDimSize,
+[[maybe_unused]] static const aclTensor* ReshapeLongTensorActivation(const aclTensor* x, aclOpExecutor* executor, int originalDimSize,
                                                     aclIntArray* valuePerm = nullptr)
 {
     int64_t dimSize = x->GetViewShape().GetDimNum();
@@ -130,34 +130,34 @@ static const aclTensor* ReshapeLongTensorActivation(const aclTensor* x, aclOpExe
 //     return reshapeSelf;
 // }
 
-// static FVector<int64_t> FillScalarGetShapeValue(aclTensor* out)
-// {
-//     FVector<int64_t> shape;
-//     size_t dimNum = out->GetViewShape().GetDimNum();
-//     for (size_t idx = 0; idx < dimNum; idx++) {
-//         int64_t tmpVal = out->GetViewShape().GetDim(idx);
-//         shape.push_back(tmpVal);
-//     }
-//     return shape;
-// }
+static FVector<int64_t> FillScalarGetShapeValue(aclTensor* out)
+{
+    FVector<int64_t> shape;
+    size_t dimNum = out->GetViewShape().GetDimNum();
+    for (size_t idx = 0; idx < dimNum; idx++) {
+        int64_t tmpVal = out->GetViewShape().GetDim(idx);
+        shape.push_back(tmpVal);
+    }
+    return shape;
+}
 
-// static aclnnStatus CheckFillScalarShapeStdAndVar(aclTensor* out, float val, aclOpExecutor* executor)
-// {
-//     FVector<int64_t> shape = FillScalarGetShapeValue(out);
-//     auto dims = executor->ConvertToTensor(shape.data(), shape.size(), op::DataType::DT_INT64);
-//     CHECK_RET(dims != nullptr, ACLNN_ERR_INNER_NULLPTR);
-//     auto shapeArray = executor->AllocIntArray(shape.data(), shape.size());
-//     CHECK_RET(shapeArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
+[[maybe_unused]] static aclnnStatus CheckFillScalarShapeStdAndVar(aclTensor* out, float val, aclOpExecutor* executor)
+{
+    FVector<int64_t> shape = FillScalarGetShapeValue(out);
+    auto dims = executor->ConvertToTensor(shape.data(), shape.size(), op::DataType::DT_INT64);
+    CHECK_RET(dims != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto shapeArray = executor->AllocIntArray(shape.data(), shape.size());
+    CHECK_RET(shapeArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-//     FVector<float> valVector = {val};
-//     auto valTensor = executor->ConvertToTensor(valVector.data(), valVector.size(), out->GetDataType());
-//     CHECK_RET(valTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
-//     auto fillOut = l0op::Fill(dims, valTensor, shapeArray, executor);
-//     CHECK_RET(fillOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-//     auto viewCopyResult = l0op::ViewCopy(fillOut, out, executor);
-//     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-//     return ACLNN_SUCCESS;
-// }
+    FVector<float> valVector = {val};
+    auto valTensor = executor->ConvertToTensor(valVector.data(), valVector.size(), out->GetDataType());
+    CHECK_RET(valTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto fillOut = l0op::Fill(dims, valTensor, shapeArray, executor);
+    CHECK_RET(fillOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto viewCopyResult = l0op::ViewCopy(fillOut, out, executor);
+    CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    return ACLNN_SUCCESS;
+}
 
 // static inline uint64_t GetPosDimWithStd(int64_t dim, int64_t selfdimNum)
 // {
@@ -190,67 +190,67 @@ static const aclTensor* ReshapeLongTensorActivation(const aclTensor* x, aclOpExe
 //     }
 //   }
 
-// static int64_t CalcShapeProdStdAndVarMean(const aclTensor* self, const aclIntArray* dim)
-// {
-//     auto selfViewShape = self->GetViewShape();
-//     int64_t shapeProd = 1;
-//     if (selfViewShape.GetDimNum() != 0) {
-//         // dim为all reduce
-//         if (dim->Size() == 0) {
-//             for (size_t i = 0; i < selfViewShape.GetDimNum(); i++) {
-//                 shapeProd *= selfViewShape.GetDim(i);
-//             }
-//         } else {
-//             for (size_t i = 0; i < dim->Size(); i++) {
-//                 shapeProd *= selfViewShape.GetDim(dim->operator[](i));
-//             }
-//         }
-//     }
-//     return shapeProd;
-// }
+[[maybe_unused]] static int64_t CalcShapeProdStdAndVarMean(const aclTensor* self, const aclIntArray* dim)
+{
+    auto selfViewShape = self->GetViewShape();
+    int64_t shapeProd = 1;
+    if (selfViewShape.GetDimNum() != 0) {
+        // dim为all reduce
+        if (dim->Size() == 0) {
+            for (size_t i = 0; i < selfViewShape.GetDimNum(); i++) {
+                shapeProd *= selfViewShape.GetDim(i);
+            }
+        } else {
+            for (size_t i = 0; i < dim->Size(); i++) {
+                shapeProd *= selfViewShape.GetDim(dim->operator[](i));
+            }
+        }
+    }
+    return shapeProd;
+}
 
-// static aclIntArray* CalcDimWithVar(const aclTensor* self, aclOpExecutor* executor)
-// {
-//     FVector<int64_t> dimVector;
-//     auto selfViewShape = self->GetViewShape();
-//     size_t selfDimNum = selfViewShape.GetDimNum();
-//     for (size_t i = 0; i < selfDimNum; i++) {
-//         dimVector.push_back(static_cast<int64_t>(i));
-//     }
-//     return executor->AllocIntArray(dimVector.data(), dimVector.size());
-// }
+[[maybe_unused]] static aclIntArray* CalcDimWithVar(const aclTensor* self, aclOpExecutor* executor)
+{
+    FVector<int64_t> dimVector;
+    auto selfViewShape = self->GetViewShape();
+    size_t selfDimNum = selfViewShape.GetDimNum();
+    for (size_t i = 0; i < selfDimNum; i++) {
+        dimVector.push_back(static_cast<int64_t>(i));
+    }
+    return executor->AllocIntArray(dimVector.data(), dimVector.size());
+}
 
-// static op::Shape ReduceShapeGetWithVar(const aclTensor* self, const aclIntArray* dim, bool keepdim)
-// {
-//     auto selfShape = self->GetViewShape();
-//     int64_t selfDimNum = selfShape.GetDimNum();
-//     bool reduceArray[MAX_SUPPORT_DIMS_NUMS] = {false, false, false, false, false, false, false, false};
-//     int64_t axis;
+[[maybe_unused]] static op::Shape ReduceShapeGetWithVar(const aclTensor* self, const aclIntArray* dim, bool keepdim)
+{
+    auto selfShape = self->GetViewShape();
+    int64_t selfDimNum = selfShape.GetDimNum();
+    bool reduceArray[MAX_SUPPORT_DIMS_NUMS] = {false, false, false, false, false, false, false, false};
+    int64_t axis;
 
-//     op::Shape reduceShape;
-//     reduceShape.SetDimNum(0);
-//     if (dim != nullptr && dim->Size() != 0) {
-//         for (int64_t i = 0; i < static_cast<int64_t>(dim->Size()); i++) {
-//             axis = dim->operator[](i);
-//             if (axis < 0) {
-//                 axis = axis + selfDimNum;
-//             }
-//             reduceArray[axis] = true;
-//         }
-//         for (int64_t i = 0; i < selfDimNum; i++) {
-//             if (!reduceArray[i]) {
-//                 reduceShape.AppendDim(selfShape.GetDim(i));
-//             } else if (keepdim) {
-//                 reduceShape.AppendDim(1);
-//             }
-//         }
-//     } else if (keepdim) {
-//         for (int64_t i = 0; i < selfDimNum; i++) {
-//             reduceShape.AppendDim(1);
-//         }
-//     }
-//     return reduceShape;
-// }
+    op::Shape reduceShape;
+    reduceShape.SetDimNum(0);
+    if (dim != nullptr && dim->Size() != 0) {
+        for (int64_t i = 0; i < static_cast<int64_t>(dim->Size()); i++) {
+            axis = dim->operator[](i);
+            if (axis < 0) {
+                axis = axis + selfDimNum;
+            }
+            reduceArray[axis] = true;
+        }
+        for (int64_t i = 0; i < selfDimNum; i++) {
+            if (!reduceArray[i]) {
+                reduceShape.AppendDim(selfShape.GetDim(i));
+            } else if (keepdim) {
+                reduceShape.AppendDim(1);
+            }
+        }
+    } else if (keepdim) {
+        for (int64_t i = 0; i < selfDimNum; i++) {
+            reduceShape.AppendDim(1);
+        }
+    }
+    return reduceShape;
+}
 
 }  // namespace op
 #ifdef __cplusplus
