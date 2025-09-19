@@ -284,7 +284,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
                     ${ASCEND_DIR}/include/op_common/atvoss
                     ${ASCEND_DIR}/include/op_common
                     ${ASCEND_DIR}/include/op_common/op_host
-                    ${PROJECT_SOURCE_DIR}/common/include
+                    ${PROJECT_SOURCE_DIR}/common/inc
                     )
             target_compile_definitions(${opName}_${socVersion}_tiling_tmp PRIVATE 
                     LOG_CPP

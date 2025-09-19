@@ -23,7 +23,7 @@ target_include_directories(${COMMON_NAME}_obj
   ${C_SEC_INCLUDE}
   ${TILINGAPI_INC_DIRS}
   ${METADEF_INCLUDE_DIRS}
-  ${OPS_MATH_DIR}/common/include
+  ${OPS_MATH_DIR}/common/inc
 )
 
 target_link_libraries(${COMMON_NAME}_obj
