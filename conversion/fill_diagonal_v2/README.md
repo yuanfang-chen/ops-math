@@ -1,0 +1,38 @@
+# FillDiagonalV2
+
+## 产品支持情况
+
+| 产品                                                         | 是否支持 |
+| :----------------------------------------------------------- | :------: |
+| <term>Atlas 推理系列产品</term>                              |    √     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
+| <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 200/300/500 推理产品</term>                      |    ×     |
+
+## 功能说明
+
+- 算子功能：以fillValue填充tensor对角线。
+- 计算公式：以二维为例，`wrap`为False时，填充位置为 `[r, r]`，其中`0 <= r < m`，`m = min(col, row)`，`col`为列的长度，`row`为行的长度。`wrap`为True时，填充位置为 `[r + (m + 1) * i , r]`，其中`0 <= r < m`，`m = min(col, row)`，`col`为列的长度，`row`为行的长度，`0 <= i < col // r`。
+
+## 参数说明
+
+| 参数名    | 输入/输出/属性 | 描述                                                         | 数据类型                                                     | 数据格式 |
+| --------- | -------------- | ------------------------------------------------------------ | ------------------------------------------------------------ | -------- |
+| selfRef   | 输入/输出张量  | 表示输入/输出张量，支持非连续的Tensor。                      | BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL | ND       |
+| fillValue | 输入属性       | 表示填充值，数据类型需要是可转换为FLOAT的数据类型。          | 可转换为FLOAT的数据类型                                      | -        |
+| wrap      | 输入属性       | 表示填充方式，对于高矩阵（行数row大于列数col），若为True，每经过N行形成一条新的对角线，其中`N = min(col, row)`。 | BOOL                                                         | -        |
+
+## 约束说明
+
+- selfRef的维度必须大于1
+- 当selfRef的维度大于2时，各维度的长度必须相同
+- fillValue必须能转换为FLOAT类型，并且在转换为selfRef的数据类型时不能发生溢出
+
+## 调用说明
+
+| 调用方式  | 样例代码                                                     | 说明                                                         |
+| --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| aclnn接口 | [test_inplace_fill_diagonal](./examples/test_aclnn_fill_diagonal_v2.cpp) | 通过[aclnnInplaceFillDiagonal](docs/aclnnInplaceFillDiagonal.md)接口方式调用InplaceFillDiagonal算子。 |
+

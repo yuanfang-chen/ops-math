@@ -135,8 +135,8 @@ static ge::graphStatus AdjustEnd(size_t dimNum, int64_t varDim[], int64_t end[])
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus CheckInputShape(gert::TilingContext *context, size_t dimNum, int64_t inputValueDim[],
-    int64_t begin[], int64_t end[], int64_t strides[])
+static ge::graphStatus CheckInputShape(const gert::TilingContext *context, size_t dimNum,
+    const int64_t inputValueDim[], const int64_t begin[], const int64_t end[], const int64_t strides[])
 {
     for (size_t i = 0; i < dimNum; i++) {
         int64_t calcValue = Ops::Base::CeilDiv(end[i] - begin[i], strides[i]);
