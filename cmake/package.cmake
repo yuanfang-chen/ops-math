@@ -113,7 +113,7 @@ function(pack_built_in)
     set(CONF_FILES
         ${CMAKE_SOURCE_DIR}/scripts/package/common/cfg/path.cfg
     )
-    install(FILES ${CMAKE_SOURCE_DIR}/scripts/package/version.info
+    install(FILES ${CMAKE_SOURCE_DIR}/version.info
         DESTINATION .
     )
     install(FILES ${CONF_FILES}
@@ -140,6 +140,17 @@ function(pack_built_in)
         DESTINATION ops_math/bin
     )
 
+    string(FIND "${ASCEND_COMPUTE_UNIT}" ";" SEMICOLON_INDEX)
+    if (SEMICOLON_INDEX GREATER -1)
+        # 截取分号前的字串
+        math(EXPR SUBSTRING_LENGTH "${SEMICOLON_INDEX}")
+        string(SUBSTRING "${ASCEND_COMPUTE_UNIT}" 0 "${SUBSTRING_LENGTH}" compute_unit)
+    else()
+        # 没有分号取全部内容
+        set(compute_unit "${ASCEND_COMPUTE_UNIT}")
+    endif()
+
+    message(STATUS "current compute_unit is: ${compute_unit}")
 
     # ============= CPack =============
     set(CPACK_PACKAGE_NAME "${PROJECT_NAME}")
@@ -153,12 +164,13 @@ function(pack_built_in)
     set(CPACK_CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
     set(CPACK_CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
     # set(CPACK_COMPONENTS_ALL runtime documentation)
+    set(CPACK_SOC "${compute_unit}")
     set(CPACK_ARCH "${ARCH}")
     set(CPACK_SET_DESTDIR ON)
     set(CPACK_GENERATOR External)
     set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/makeself_built_in.cmake")
     set(CPACK_EXTERNAL_ENABLE_STAGING true)
-    set(CPACK_PACKAGE_DIRECTORY "${CMAKE_INSTALL_PREFIX}")
+    set(CPACK_PACKAGE_DIRECTORY "${CMAKE_BINARY_DIR}")
 
     message(STATUS "CMAKE_INSTALL_PREFIX = ${CMAKE_INSTALL_PREFIX}")
     include(CPack)
