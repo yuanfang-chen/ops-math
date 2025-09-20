@@ -11,8 +11,6 @@
 #include <fstream>
 #include <vector>
 #include <gtest/gtest.h>
-#include "op_log.h"
-
 #include "register/op_tiling_registry.h"
 #include "test_common.h"
 #include "pad_ops.h"
@@ -23,12 +21,12 @@
 #include "runtime/diag_util.h"
 #include "kernel_run_context_facker.h"
 #include "test_cube_util.h"
-#include "experiment_ops.h"
 #include "exe_graph/runtime/storage_format.h"
 #include "exe_graph/runtime/storage_shape.h"
 #include "tiling//tiling_base.h"
 #include "tiling/tiling_templates_registry.h"
 #include "tiling/tiling_type.h"
+#include "register/op_impl_registry_base.h"
 
 using namespace ut_util;
 using namespace std;

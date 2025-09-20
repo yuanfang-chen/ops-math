@@ -11,7 +11,7 @@
 #include <gtest/gtest.h> // NOLINT
 #include <iostream>
 #include "op_proto_test_util.h" // NOLINT
-#include "fusion_ops.h"
+#include "../../../op_graph/transform_bias_rescale_qkv_proto.h"
 #include "graph/utils/op_desc_utils.h"
 #include "common/utils/ut_op_common.h"
 
