@@ -130,7 +130,7 @@ namespace op
 //     return reshapeSelf;
 // }
 
-static FVector<int64_t> FillScalarGetShapeValue(aclTensor* out)
+[[maybe_unused]] static FVector<int64_t> FillScalarGetShapeValue(aclTensor* out)
 {
     FVector<int64_t> shape;
     size_t dimNum = out->GetViewShape().GetDimNum();
@@ -159,36 +159,36 @@ static FVector<int64_t> FillScalarGetShapeValue(aclTensor* out)
     return ACLNN_SUCCESS;
 }
 
-// static inline uint64_t GetPosDimWithStd(int64_t dim, int64_t selfdimNum)
-// {
-//     if (selfdimNum <= 0) {
-//         selfdimNum = 1;
-//     }
-//     return dim >= 0 ? dim : dim + selfdimNum;
-// }
+[[maybe_unused]] static inline uint64_t GetPosDimWithStd(int64_t dim, int64_t selfdimNum)
+{
+    if (selfdimNum <= 0) {
+        selfdimNum = 1;
+    }
+    return dim >= 0 ? dim : dim + selfdimNum;
+}
 
-// static void ExpectShapeInferWithDimMask(const op::Shape& selfShape, const aclIntArray* dim, bool keepDim, op::Shape& expectShape) {
-//     bitset<MAX_MASK_LEN64> dimMask = bitset<MAX_MASK_LEN64>();
+[[maybe_unused]] static void ExpectShapeInferWithDimMask(const op::Shape& selfShape, const aclIntArray* dim, bool keepDim, op::Shape& expectShape) {
+    bitset<MAX_MASK_LEN64> dimMask = bitset<MAX_MASK_LEN64>();
   
-//     // dim为空时，所有轴都视为mask，与竞品一致
-//     if (dim->Size() == 0) {
-//       dimMask.flip();
-//     }
-//     for (size_t i = 0; i < dim->Size(); i++) {
-//       int64_t index = GetPosDimWithStd(dim->operator[](i), selfShape.GetDimNum());
-//       // 前序已校验，此处dim不会重复
-//       dimMask.set(index);
-//     }
+    // dim为空时，所有轴都视为mask，与竞品一致
+    if (dim->Size() == 0) {
+      dimMask.flip();
+    }
+    for (size_t i = 0; i < dim->Size(); i++) {
+      int64_t index = GetPosDimWithStd(dim->operator[](i), selfShape.GetDimNum());
+      // 前序已校验，此处dim不会重复
+      dimMask.set(index);
+    }
   
-//     for (size_t i = 0; i < selfShape.GetDimNum(); i++) {
-//       if (!dimMask[i]) {
-//         expectShape.AppendDim(selfShape.GetDim(i));
-//       } else if (keepDim) {
-//       // dim为空时 所有轴reduce
-//         expectShape.AppendDim(1);
-//       }
-//     }
-//   }
+    for (size_t i = 0; i < selfShape.GetDimNum(); i++) {
+      if (!dimMask[i]) {
+        expectShape.AppendDim(selfShape.GetDim(i));
+      } else if (keepDim) {
+      // dim为空时 所有轴reduce
+        expectShape.AppendDim(1);
+      }
+    }
+  }
 
 [[maybe_unused]] static int64_t CalcShapeProdStdAndVarMean(const aclTensor* self, const aclIntArray* dim)
 {
