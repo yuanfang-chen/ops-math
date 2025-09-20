@@ -57,7 +57,7 @@ ACLNN_API aclnnStatus aclnnSinc(void* workspace, uint64_t workspaceSize, aclOpEx
  * @return aclnnStatus: 返回状态码
  */
 ACLNN_API aclnnStatus
-aclnnInplaceSincGetWorkspaceSize(aclTensor* selfRef, uint64_t* workspace_size, aclOpExecutor** executor);
+aclnnInplaceSincGetWorkspaceSize(aclTensor* selfRef, uint64_t* workspaceSize, aclOpExecutor** executor);
 
 /**
  * @brief: aclnnInplaceSinc的第二段接口，用于执行计算

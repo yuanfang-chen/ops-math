@@ -11,13 +11,12 @@
 #include <bitset>
 #include <vector>
 
+#include "aclnn_all.h"
 #include "reduce_all.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/reshape.h"
 #include "conversion/fill/op_host/op_api/fill.h"
-#include "aclnn_all.h"
-//#include "level2/tensor_util.h"
 #include "common/op_api_def.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
@@ -75,8 +74,6 @@ int64_t make_wrap_dim(int64_t dim, int64_t dim_post_expr) {
   if (dim_post_expr <= 0) {
     dim_post_expr = 1;
   }
-//  int64_t min = -dim_post_expr;
-//  int64_t max = dim_post_expr - 1;
   if (dim < 0) {
     dim += dim_post_expr;
   }

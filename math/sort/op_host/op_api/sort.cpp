@@ -97,7 +97,7 @@ void SortAiCoreForDavid(const aclTensor *self, bool stable, int64_t dim, bool de
 {
     L0_DFX(SortAiCoreForDavid, self, stable, dim, descending, values, indices, indicesType);
     
-    auto dimSize = (int64_t)(self->GetViewShape().GetDimNum());
+    auto dimSize = static_cast<int64_t>(self->GetViewShape().GetDimNum());
     if ((dimSize!= dim + 1) && (dim != -1)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "dim must equal to the (number of dimensions - 1 ) or -1.");
     }

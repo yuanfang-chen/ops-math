@@ -12,7 +12,6 @@
 #include "aclnn_kernels/cast.h"
 #include "sqrt.h"
 #include "aclnn_kernels/common/op_error_check.h"
-#include "common/op_api_def.h"
 #include "aclnn/aclnn_base.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"

@@ -1,11 +1,11 @@
 /**
- * Copyright(c) Huawei Technologies Co., Ltd.2025. All rights reserved.
- * This File is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License");
- * Please refer to the Licence for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See
- * LICENSE in the root of the software repository for the full text of the License.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 
@@ -79,22 +79,22 @@ static const aclTensor* SelectV2AiCpu(
 }
 
 const aclTensor* SelectV2(
-    const aclTensor* condition, const aclTensor* self, const aclTensor* other, aclOpExecutor* executor)
+    const aclTensor* condition, const aclTensor* x1, const aclTensor* x2, aclOpExecutor* executor)
 {
     op::Shape broadcastShape;
-    if (!CanBroadcast(condition, self, other, broadcastShape)) {
+    if (!CanBroadcast(condition, x1, x2, broadcastShape)) {
         OP_LOGE(
-            ACL_ERROR_INVALID_PARAM, "broadcast condition: %s, self: %s, other: %s failed.",
-            op::ToString(condition->GetViewShape()).GetString(), op::ToString(self->GetViewShape()).GetString(),
-            op::ToString(other->GetViewShape()).GetString());
+            ACL_ERROR_INVALID_PARAM, "broadcast condition: %s, x1: %s, x2: %s failed.",
+            op::ToString(condition->GetViewShape()).GetString(), op::ToString(x1->GetViewShape()).GetString(),
+            op::ToString(x2->GetViewShape()).GetString());
         return nullptr;
     }
-    auto selectOut = executor->AllocTensor(broadcastShape, self->GetDataType());
+    auto selectOut = executor->AllocTensor(broadcastShape, x1->GetDataType());
     CHECK_RET(selectOut != nullptr, nullptr);
-    if (IsAiCoreSupport(self)) {
-        return SelectV2AiCore(condition, self, other, selectOut, executor);
+    if (IsAiCoreSupport(x1)) {
+        return SelectV2AiCore(condition, x1, x2, selectOut, executor);
     } else {
-        return SelectV2AiCpu(condition, self, other, selectOut, executor);
+        return SelectV2AiCpu(condition, x1, x2, selectOut, executor);
     }
     return selectOut;
 }

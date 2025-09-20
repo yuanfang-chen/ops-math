@@ -52,7 +52,7 @@ static bool CheckNotNull(const aclTensor* self, const aclIntArray* dim, const ac
     return true;
 }
 
-static bool CheckDtypeValid(const aclTensor* self, aclDataType dtype, aclTensor* out)
+static bool CheckDtypeValid(const aclTensor* self, aclDataType dtype, const aclTensor* out)
 {
     // nansum只在ascend910B上支持
     if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B &&
@@ -74,7 +74,7 @@ static bool CheckDtypeValid(const aclTensor* self, aclDataType dtype, aclTensor*
     return true;
 }
 
-static bool CheckPromoteType(const aclTensor* self, aclTensor* out)
+static bool CheckPromoteType(const aclTensor* self, const aclTensor* out)
 {
     // 检查self能否转换为out的dtype
     OP_CHECK_RESULT_DTYPE_CAST_FAILED(self->GetDataType(), out->GetDataType(), return false);
@@ -121,7 +121,7 @@ static bool CheckDimValid(const aclTensor* self, const aclIntArray* dim)
     return true;
 }
 
-static bool CheckShape(const aclTensor* self, aclTensor* out)
+static bool CheckShape(const aclTensor* self, const aclTensor* out)
 {
     OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return false);
     OP_CHECK_MAX_DIM(out, MAX_SUPPORT_DIMS_NUMS, return false);

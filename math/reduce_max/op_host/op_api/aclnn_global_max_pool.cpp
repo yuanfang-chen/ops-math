@@ -31,6 +31,7 @@ extern "C" {
 
 static const uint64_t GLOBAL_MAX_POOL_MIN_DIMS_NUMS = 4;
 static const uint64_t GLOBAL_MAX_POOL_MAX_DIMS_NUMS = 8;
+static const uint64_t DIM_NUMBER_TWO = 2;
 
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = { op::DataType::DT_FLOAT,
@@ -84,7 +85,7 @@ static bool CheckShape(const aclTensor *self, const aclTensor *out)
 
     auto selfShape = self->GetViewShape();
     op::Shape outShape;
-    if(selfShape.GetDimNum() < 2) {
+    if(selfShape.GetDimNum() < DIM_NUMBER_TWO) {
         return false;
     }
     outShape.AppendDim(selfShape.GetDim(0));

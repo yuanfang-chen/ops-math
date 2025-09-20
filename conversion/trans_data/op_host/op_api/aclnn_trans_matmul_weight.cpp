@@ -29,6 +29,8 @@ using namespace op;
 
 static const int MIN_DIM_NUM_ND = 2;
 static const int MAX_DIM_NUM_ND = 6;
+static const int64_t MIN_SIZE_PER_BLOCK_FLOAT16 = 16;
+static const int64_t MIN_SIZE_PER_BLOCK_INT8 = 32;
 
 #ifdef __cplusplus
 extern "C" {
@@ -124,11 +126,11 @@ static uint64_t CalculateMatmulWeightSize(const aclIntArray *tensorShape, aclDat
     } else {
       if (dataType == aclDataType::ACL_FLOAT16 || dataType == aclDataType::ACL_BF16) {
         // Minimum block size in FP16/BF16 is 16.
-        shapeSize *= Ops::Base::CeilAlign(static_cast<int64_t>((*tensorShape)[idx]), static_cast<int64_t>(16));
+        shapeSize *= Ops::Base::CeilAlign(static_cast<int64_t>((*tensorShape)[idx]), MIN_SIZE_PER_BLOCK_FLOAT16);
       } else {
         // Minimum block size in INT8 is 32.
-        shapeSize *= (idx == dimSize - 2) ? Ops::Base::CeilAlign(static_cast<int64_t>((*tensorShape)[idx]), static_cast<int64_t>(16)) : 
-                      Ops::Base::CeilAlign(static_cast<int64_t>((*tensorShape)[idx]), static_cast<int64_t>(32));
+        shapeSize *= (idx == dimSize - 2) ? Ops::Base::CeilAlign(static_cast<int64_t>((*tensorShape)[idx]), MIN_SIZE_PER_BLOCK_FLOAT16) : 
+                      Ops::Base::CeilAlign(static_cast<int64_t>((*tensorShape)[idx]), MIN_SIZE_PER_BLOCK_INT8);
       }
     }
   }

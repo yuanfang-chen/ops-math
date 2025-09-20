@@ -294,7 +294,7 @@ static aclnnStatus CheckGetWorkSpaceSizeInputs(const aclTensor* srcTensor, aclTe
     return ACLNN_SUCCESS;
 }
 
-static aclnnStatus Check95NdToNzGetWorkSpaceSizeInputs(const aclTensor* srcTensor, aclTensor* dstTensor)
+static aclnnStatus Check95NdToNzGetWorkSpaceSizeInputs(const aclTensor* srcTensor, const aclTensor* dstTensor)
 {
     // check dtype
     OP_CHECK_DTYPE_NOT_SUPPORT(srcTensor, ASCEND910_95_WEIGHT_DTYPE_SUPPORT_LIST, return ACLNN_ERR_PARAM_INVALID);
@@ -499,7 +499,7 @@ aclnnStatus CalcToNCDHW(
 }
 
 aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
-    const aclTensor* srcTensor, int dstFormat, int additionalDtype, int64_t** dstShape, uint64_t* dstShapeSize,
+    const aclTensor* srcTensor, const int dstFormat, int additionalDtype, int64_t** dstShape, uint64_t* dstShapeSize,
     int* actualFormat)
 {
     auto ret = CheckCalculateSizeAndFormatInputs(srcTensor, dstFormat, additionalDtype);

@@ -119,7 +119,6 @@ aclnnStatus aclnnSignGetWorkspaceSize(const aclTensor *self, aclTensor *result, 
 
   int64_t dimSize = self->GetViewShape().GetDimNum();
   auto shapeOriDetail = GetTensorShapeActivation(selfContiguous, uniqueExecutor.get());
-  // auto reshapeSelf = ReshapeSelfValueGetActivation(self, dimSize, selfContiguous, uniqueExecutor);
 
   auto selfCast = selfContiguous;
   // 对于bool类型，转换为int32去做

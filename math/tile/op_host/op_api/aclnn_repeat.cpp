@@ -133,7 +133,7 @@ static inline aclnnStatus CheckRepeatsZero(const aclIntArray* repeats)
 }
 
 // 校验repeat算子计算后生成的tensor与out的shape一致
-static inline bool CheckRepeatOutShape(const aclTensor* repeatRes, aclTensor* out)
+static inline bool CheckRepeatOutShape(const aclTensor* repeatRes, const aclTensor* out)
 {
     OP_CHECK_SHAPE_NOT_EQUAL(repeatRes, out, return false);
 
