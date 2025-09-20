@@ -38,7 +38,7 @@ extern "C" {
  * @return aclnnStatus: 返回状态码。
  */
 ACLNN_API aclnnStatus aclnnMaskedScaleGetWorkspaceSize(const aclTensor* self, const aclTensor* mask, float scale,
-                                                       aclTensor* y, uint64_t* workspaceSize,
+                                                       aclTensor* out, uint64_t* workspaceSize,
                                                        aclOpExecutor** executor);
 /**
  * @brief aclnnMaskedScale的第二段接口，用于执行计算。

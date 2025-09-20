@@ -18,6 +18,8 @@
 #include "kernel_operator.h"
 using namespace AscendC;
 
+constexpr int32_t NUM_BFLOAT_TYPE = 64;
+
 template <typename T>
 class KernelMulAddnAlign
 {
@@ -53,7 +55,7 @@ public:
             thisCoreLoopNum = 0;
         }
 
-        typeNum = 64;
+        typeNum = NUM_BFLOAT_TYPE;
         shapeNLoop = (shapeNAlign + typeNum - 1) / typeNum;
         shapeNLast = shapeNAlign - (shapeNLoop - 1) * typeNum;
 

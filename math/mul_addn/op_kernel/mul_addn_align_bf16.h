@@ -18,6 +18,10 @@
 #include "kernel_operator.h"
 using namespace AscendC;
 
+constexpr int32_t Align_DIV_COEF = 2;
+constexpr int32_t NUM_BFLOAT = 64;
+constexpr int32_t NUM_NOT_BFLOAT = 128;
+
 template <typename T1, typename T2>
 class KernelMulAddnAlignF16
 {
@@ -33,7 +37,7 @@ public:
 
         dataAlignCompute = 0;
         if constexpr (std::is_same<T1, bfloat16_t>::value) {
-            dataAlignCompute = dataAlign / 2;
+            dataAlignCompute = dataAlign / Align_DIV_COEF;
         } else {
             dataAlignCompute = dataAlign;
         }
@@ -61,11 +65,11 @@ public:
         }
 
         if constexpr (std::is_same<T1, bfloat16_t>::value) {
-            typeNum = 64;
+            typeNum = NUM_BFLOAT;
             shapeNLoop = (shapeNAlign + typeNum - 1) / typeNum;
             shapeNLast = shapeNAlign - (shapeNLoop - 1) * typeNum;
         } else {
-            typeNum = 128;
+            typeNum = NUM_NOT_BFLOAT;
             shapeNLoop = (shapeNAlign + typeNum - 1) / typeNum;
             shapeNLast = shapeNAlign - (shapeNLoop - 1) * typeNum;
         }
