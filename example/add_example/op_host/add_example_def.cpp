@@ -1,4 +1,3 @@
-
 /**
  * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
  * This file is a part of the CANN Open Software.
@@ -16,8 +15,7 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-class AddExample : public OpDef
-{
+class AddExample : public OpDef {
 public:
     explicit AddExample(const char* name) : OpDef(name)
     {

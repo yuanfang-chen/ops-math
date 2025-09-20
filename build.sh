@@ -390,6 +390,10 @@ check_param() {
       echo "[ERROR] --pkg cannot be used with --ophost, --opapi, --opgraph"
       exit 1
     fi
+
+    if $(echo ${USE_CMD} | grep -wq "jit"); then
+      ENABLE_BINARY=FALSE
+    fi
   fi
 
   if $(echo ${USE_CMD} | grep -wq "opkernel") && $(echo ${USE_CMD} | grep -wq "jit"); then
@@ -699,7 +703,16 @@ custom_cmake_args() {
 
 assemble_cmake_args() {
   if [[ "$ENABLE_ASAN" == "TRUE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DENABLE_ASAN=TRUE"
+    set +e
+    echo 'int main() {return 0;}' | gcc -x c -fsanitize=address - -o asan_test >/dev/null 2>&1
+    if [ $? -ne 0 ]; then
+      echo "This environment does not have the ASAN library, no need enable ASAN"
+      ENABLE_ASAN=FALSE
+    else
+      $(rm -f asan_test)
+      CMAKE_ARGS="$CMAKE_ARGS -DENABLE_ASAN=TRUE"
+    fi
+    set -e
   fi
   if [[ "$ENABLE_VALGRIND" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_VALGRIND=TRUE"
