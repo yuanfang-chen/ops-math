@@ -25,33 +25,33 @@ extern "C" {
 
 namespace op
 {
-// static bool CheckBroadcastLogAddExp(const aclTensor* self, const aclTensor* other, const aclTensor* out)
-// {
-//     // 检查self和other是否能broadcast，如可以求broadcast之后的shape
-//     OP_CHECK_BROADCAST(self, other, return false);
-//     op::Shape broadcastShape;
-//     BroadcastInferShape(self->GetViewShape(), other->GetViewShape(), broadcastShape);
+[[maybe_unused]] static bool CheckBroadcastLogAddExp(const aclTensor* self, const aclTensor* other, const aclTensor* out)
+{
+    // 检查self和other是否能broadcast，如可以求broadcast之后的shape
+    OP_CHECK_BROADCAST(self, other, return false);
+    op::Shape broadcastShape;
+    BroadcastInferShape(self->GetViewShape(), other->GetViewShape(), broadcastShape);
 
-//     // 检查self和other经过broadcast后的shape是否与out的shape一致
-//     OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, broadcastShape, return false);
-//     return true;
-// }
+    // 检查self和other经过broadcast后的shape是否与out的shape一致
+    OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, broadcastShape, return false);
+    return true;
+}
 
-// // 检查传入的reduction数值是否在可选范围内
-// static FVector<int64_t> FillTensorGetTmpDim(aclTensor* out)
-// {
-//     FVector<int64_t> tmp;
-//     if (out->GetViewShape().GetDimNum() != 0) {
-//         size_t dimNum = out->GetViewShape().GetDimNum();
-//         for (size_t idx = 0; idx < dimNum; idx++) {
-//             int64_t tmpVal = out->GetViewShape().GetDim(idx);
-//             tmp.push_back(tmpVal);
-//         }
-//     } else {
-//         tmp.push_back(1);
-//     }
-//     return tmp;
-// }
+// 检查传入的reduction数值是否在可选范围内
+[[maybe_unused]] static FVector<int64_t> FillTensorGetTmpDim(aclTensor* out)
+{
+    FVector<int64_t> tmp;
+    if (out->GetViewShape().GetDimNum() != 0) {
+        size_t dimNum = out->GetViewShape().GetDimNum();
+        for (size_t idx = 0; idx < dimNum; idx++) {
+            int64_t tmpVal = out->GetViewShape().GetDim(idx);
+            tmp.push_back(tmpVal);
+        }
+    } else {
+        tmp.push_back(1);
+    }
+    return tmp;
+}
 
 // static const aclTensor* FillTensorWithFalseValueWithInf(aclTensor* out, bool val, aclOpExecutor* executor)
 // {
