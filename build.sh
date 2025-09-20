@@ -897,7 +897,7 @@ build_example() {
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
     file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_${EXAMPLE_NAME}.cpp)
     if [[ "${PKG_MODE}" == "" ]]; then
-      g++ ${file} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi -lopapi_math -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
+      g++ ${file} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi_math -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
     elif [[ "${PKG_MODE}" == "cust" ]]; then
       echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
       export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"     # 仅自定义算子需要
