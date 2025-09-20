@@ -58,7 +58,7 @@ private:
     bool reshuff;
     bool statistic;
 
-    inline int64_t GetProcessBlockDim(int64_t dataSize, int64_t maxUseAivNum)
+    inline int64_t GetProcessBlockDim(const int64_t dataSize, const int64_t maxUseAivNum)
     {
         int64_t properAivNum = dataSize / PROCESS_MIN_SIZE_PER_CORE;
         return properAivNum > maxUseAivNum ? maxUseAivNum : properAivNum;
