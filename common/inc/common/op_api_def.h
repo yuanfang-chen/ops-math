@@ -17,6 +17,7 @@
 #define MATH_COMMON_OP_API_DEF_H
 
 namespace op {
+const size_t BN_MIN_SUPPORT_DIMS_NUMS = 2;
 constexpr size_t MAX_SUPPORT_DIMS_NUMS = 8;
 constexpr size_t MAX_MASK_LEN64 = 64;
 } // namespace op
