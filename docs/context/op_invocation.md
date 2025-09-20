@@ -1,8 +1,8 @@
-# 算子调用
+# 算子调用方式
 
 ## 概述
 
-开发好的算子可通过如下多种方式调用，本章以`AddExample`算子调用为例，详细介绍算子调用和执行过程。
+算子可通过多种方式调用，本章以`AddExample`算子调用为例，详细介绍算子调用和执行过程。
 
 > 说明：优先推荐aclnn接口方式调用，若不支持该方式，可采用构图方式调用算子。
 
@@ -15,7 +15,7 @@
 
 ![原理图](../figures/aclnn调用.png)
 
-详细的aclnn接口调用流程介绍请参考[《应用开发（C&C++）》](https://hiascend.com/document/redirect/CannCommunityInferWizard)中”单算子调用 > 单算子调用流程“章节。
+aclnn接口调用流程介绍请参考[《应用开发（C&C++）》](https://hiascend.com/document/redirect/CannCommunityInferWizard)中”单算子调用 > 单算子调用流程“章节。
 
 ### 示例代码
 
@@ -103,10 +103,10 @@ int main()
 
 ### 编译与运行
 
->说明：对于项目内已实现的算子（非自定义算子），可通过根目录下[build.sh](../../build.sh)直接运行算子，操作请参考[快速入门 > 本地验证](./quick_start.md#本地验证)。
+>说明：对于项目内已实现的算子（非自定义算子），可通过根目录下[build.sh](../../build.sh)直接运行算子，操作请参考[本地验证](./quick_op_invocation.md#本地验证)。
 
 1. 前提条件。
-   请参考本项目[快速入门 > 编译执行](./quick_start.md#编译执行)完成目标算子的编译部署。
+   请参考本项目[编译执行](./quick_op_invocation.md#编译执行)完成目标算子的编译部署。
 
 2. 创建CMakelist文件。
 
@@ -229,7 +229,7 @@ int main()
 
 ![原理图](../figures/IR调用.png)
 
-详细的构图流程介绍请参考[《Ascend Graph开发指南》](https://hiascend.com/document/redirect/CannCommunityAscendGraph)中”构建Graph> 通过算子原型构建Graph“章节。
+构图流程介绍请参考[《Ascend Graph开发指南》](https://hiascend.com/document/redirect/CannCommunityAscendGraph)中”构建Graph> 通过算子原型构建Graph“章节。
 ### 示例代码
 
 `AddExample`算子以图方式调用的示例代码如下（详细代码参见[test_geir_add_example.cpp](../../example/add_example/examples/test_geir_add_example.cpp)），**仅为参考**，其他算子的调用过程类似，请替换为实际的算子原型。
@@ -281,10 +281,10 @@ int main() {
 
 ### 编译与运行
 
->说明：对于项目内已实现的算子（非自定义算子），可通过根目录下[build.sh](../../build.sh)直接运行算子，操作请参考[快速入门 > 本地验证](./quick_start.md#本地验证)。
+>说明：对于项目内已实现的算子（非自定义算子），可通过根目录下[build.sh](../../build.sh)直接运行算子，操作请参考[本地验证](./quick_op_invocation.md#本地验证)。
 
 1. 前提条件。
-   请参考本项目[快速入门 > 编译执行](./quick_start.md#编译执行)完成目标算子的编译部署。
+   请参考本项目[编译执行](./quick_op_invocation.md#编译执行)完成目标算子的编译部署。
 
 2. 创建CMakelist文件。
 

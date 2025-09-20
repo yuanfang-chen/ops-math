@@ -1,11 +1,9 @@
 # AI CPU算子开发指南
 
-> 说明：
+> 说明：算子开发过程中涉及的基本概念、AI CPU接口等，详细介绍请参考[《TBE&AI CPU算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevWizard)。
 >
-> - 算子开发过程中涉及的基本概念、接口等，详细介绍请参考[《TBE&AI CPU算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevWizard)。
-> - 开发指南以AddExample算子开发过程为例，完整的样例代码可访问本项目example目录获取。
 
-本章以开发`AddExample`算子为例，介绍新算子开发流程以及涉及的交付件，流程图如下所示：
+开发指南以`AddExample`算子开发为例，介绍新算子开发流程以及涉及的交付件，流程图如下，完整样例代码请访问项目`example`目录。
 
 ```mermaid
 graph LR
@@ -34,7 +32,7 @@ graph LR
 
 6. [编译部署](#编译部署)：通过工程编译脚本完成自定义算子的编译和安装。
 
-7. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。
+7. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。  
 
 对于上述流程，不同调用场景对应的算子开发步骤不同，开发者按需实现即可。
 - **aclnn调用场景**：除了步骤4，需要实现上述其它步骤。
@@ -43,7 +41,7 @@ graph LR
 ##  前提条件
 **1. 环境部署**
 
-开发算子前，请参考[快速入门 > 环境准备](./quick_start.md#环境准备)完成环境搭建。
+开发算子前，请参考[环境准备](./quick_op_invocation.md#环境准备)完成环境搭建。
 
 **2. 算子设计**
 
@@ -320,7 +318,7 @@ IMPL_OP_INFERSHAPE(AddExample).
 
 ## 框架适配
 
-目前算子支持两种调用方式：aclnn调用和图模式调用，详细介绍参见[算子验证](#算子验证)。
+目前算子支持两种调用方式：aclnn调用和图模式调用，详细介绍参见[算子调用方式](./op_invocation.md)。
 
 - **aclnn适配**
 
@@ -407,9 +405,6 @@ IMPL_OP_INFERSHAPE(AddExample).
     │               └── libcust_opsproto_rt2.0.so
     └── version.info                                             # 包信息
     ```
-
 ## 算子验证
 
-开发好的算子可通过aclnn、图模式等方式验证算子功能，详细的调用流程请参见[算子调用](./op_invocation.md)。
-
-同时，支持开发者使用第三方框架或主流AI框架对接本项目算子，如适配过程遇到困难，可通过issue方式联系技术支持。
+开发好的算子完成编译部署后，可通过aclnn方式（推荐）或图模式验证功能，方法请参考[算子调用方式](./op_invocation.md)。

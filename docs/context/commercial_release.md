@@ -68,24 +68,21 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
     进入待修改项目的根目录，执行如下编译命令：
     
     ```bash
-    # 方式1：编译所有算子
-    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name}
-    # 方式2：编译指定算子，如op1、op2
-    # bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op1,op2,...}
+    bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op_list}]
     ```
     - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
-    - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称，默认名为custom。
-    - --ops（可选）：仅编译部分算子设置。\$\{op1,op2,...\}表示待编译的算子，多个算子之间使用英文逗号","分隔。
+    - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称，不指定时默认名为custom。
+    - --ops（可选）：\$\{op\_list\}表示指定待编译算子，不指定时默认编译所有算子。格式形如"op1,op2,..."，多算子之间用英文逗号","分隔。
     
-    若提示如下信息，则说明编译成功。
+    若提示如下信息，说明编译成功。
     ```bash
     Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
     ```
     编译成功后，run包存放于项目根目录的build_out目录下。
-
+    
 2. **安装自定义算子包。**
     ```bash
     ./cann-ops-${ops_project}-${vendor_name}-linux.${arch}.run
     ```
 
-    自定义算子包安装路径为`${ASCEND_HOME_PATH}/opp/vendors`，\$\{ASCEND\_HOME\_PATH\}需提前在环境变量配置，默认路径为`usr/local/Ascend`。
+    自定义算子包安装路径为`${ASCEND_HOME_PATH}/opp/vendors`，\$\{ASCEND\_HOME\_PATH\}已通过前文环境变量配置，默认路径为`usr/local/Ascend`。
