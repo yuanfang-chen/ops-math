@@ -8,4 +8,4 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-// wait
+// 本文档内容正按geir模板整改中，将陆续上线
