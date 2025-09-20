@@ -50,14 +50,14 @@ static const std::initializer_list<DataType>& GetDtypeSupportList()
     }
 }
 
-static bool CheckNotNull(const aclTensor* self, aclTensor* out)
+static bool CheckNotNull(const aclTensor* self, const aclTensor* out)
 {
     OP_CHECK_NULL(self, return false);
     OP_CHECK_NULL(out, return false);
     return true;
 }
 
-static bool CheckDtypeValid(const aclTensor* self, aclTensor* out)
+static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {
     auto supportList = GetDtypeSupportList();
     // 检查self的数据类型是否在div算子的支持列表内
@@ -70,7 +70,7 @@ static bool CheckDtypeValid(const aclTensor* self, aclTensor* out)
 }
 
 // 检查shape类型以及元素的个数满足要求
-static bool CheckShape(const aclTensor* self, aclTensor* out)
+static bool CheckShape(const aclTensor* self, const aclTensor* out)
 {
     OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return false);
     OP_CHECK_MAX_DIM(out, MAX_SUPPORT_DIMS_NUMS, return false);

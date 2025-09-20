@@ -14,7 +14,7 @@
  */
 #include "circular_pad_2d.h"
 #include "circular_pad_3d.h"
-using namespace AscendC;
+using namespace AscendC; //
 
 extern "C" __global__ __aicore__ void circular_pad(
     GM_ADDR x, GM_ADDR paddings, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)

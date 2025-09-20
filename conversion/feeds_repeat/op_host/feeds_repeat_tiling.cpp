@@ -54,7 +54,7 @@ static void FeedsRepeatPrintParam(gert::TilingContext* context, FeedsRepeatTilin
     OP_LOGD(nodeName, ">>>>>>>>>>>>>>> End print FeedsRepeat tiling data <<<<<<<<<<<<<<<<");
 }
 
-static ge::graphStatus SetTilingBatch(gert::TilingContext* context, FeedsRepeatTilingData& tiling)
+static ge::graphStatus SetTilingBatch(const gert::TilingContext* context, FeedsRepeatTilingData& tiling)
 {
     const auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     auto max_core_num = ascendcPlatform.GetCoreNumAiv();
@@ -84,7 +84,7 @@ static ge::graphStatus SetTilingBatch(gert::TilingContext* context, FeedsRepeatT
 }
 
 static ge::graphStatus SetTilingLength(
-    gert::TilingContext* context, FeedsRepeatTilingData& tiling, uint32_t& tiling_key, uint32_t& length_space)
+    const gert::TilingContext* context, FeedsRepeatTilingData& tiling, uint32_t& tiling_key, uint32_t& length_space)
 {
     uint32_t length = context->GetInputShape(0)->GetStorageShape().GetDim(0);
     uint32_t length_aligned = 0;
@@ -112,7 +112,7 @@ static ge::graphStatus SetTilingLength(
 }
 
 static ge::graphStatus SetTilingElemRow(
-    gert::TilingContext* context, FeedsRepeatTilingData& tiling, uint32_t& tiling_key, uint32_t& length_space)
+    const gert::TilingContext* context, FeedsRepeatTilingData& tiling, uint32_t& tiling_key, uint32_t& length_space)
 {
     const gert::Shape feeds_shape = context->GetInputShape(0)->GetStorageShape();
     int64_t elem_row = 1;
