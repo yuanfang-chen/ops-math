@@ -9,4 +9,4 @@
 # ----------------------------------------------------------------------------
 
 
-add_modules_sources(HOSTNAME ${OPHOST_NAME} MODE PRIVATE DIR ${CMAKE_CURRENT_SOURCE_DIR} OPTYPE transform_bias_rescale_qkv ACLNNTYPE aclnn)
+add_modules_sources(OPTYPE transform_bias_rescale_qkv ACLNNTYPE aclnn)

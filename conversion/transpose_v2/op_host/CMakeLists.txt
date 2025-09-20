@@ -8,6 +8,4 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-message(STATUS "=== Debug: start ops.conversion.transpose_v2.op_host.CMakeLists.txt ")
-
-add_modules_sources(DIR ${CMAKE_CURRENT_SOURCE_DIR} OPTYPE transpose_v2 ACLNNTYPE aclnn)
+add_modules_sources(OPTYPE transpose_v2 ACLNNTYPE aclnn)

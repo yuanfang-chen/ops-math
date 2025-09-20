@@ -15,4 +15,4 @@
 #/
 message(STATUS "=== Debug: start ops.conversion.pack.op_host.CMakeLists.txt ")
 
-add_modules_sources(HOSTNAME ${OPHOST_NAME} MODE PRIVATE DIR ${CMAKE_CURRENT_SOURCE_DIR} OPTYPE pack ACLNNTYPE aclnn_exclude)
+add_modules_sources(OPTYPE pack ACLNNTYPE aclnn_exclude)

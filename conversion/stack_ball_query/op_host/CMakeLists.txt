@@ -9,4 +9,4 @@
 # ----------------------------------------------------------------------------
 message(STATUS "=== Debug: start ops.conversion.stack_ball_query.op_host.CMakeLists.txt ")
 
-add_modules_sources(HOSTNAME ${OPHOST_NAME} MODE PRIVATE DIR ${CMAKE_CURRENT_SOURCE_DIR} OPTYPE stack_ball_query ACLNNTYPE aclnn)
+add_modules_sources(OPTYPE stack_ball_query ACLNNTYPE aclnn)
