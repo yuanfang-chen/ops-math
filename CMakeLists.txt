@@ -84,6 +84,9 @@ if("${ASCEND_OP_NAME}" STREQUAL "add_example")
 endif()
 
 message(STATUS "Ops for this compilation contains: ${COMPILED_OPS}")
+if(COMPILED_OPS STREQUAL "")
+  message(FATAL_ERROR "Specified ops not found in this depository, please check --ops paramater")
+endif()
 
 if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG AND NOT ENABLE_TEST)
   include(cmake/gen_ops_info.cmake)
