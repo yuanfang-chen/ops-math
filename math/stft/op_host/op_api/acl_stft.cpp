@@ -40,6 +40,7 @@ static const uint64_t STFT_MAX_INPUT_DIM = 2;
 static const uint64_t STFT_WINDOW_DIM = 1;
 static const uint64_t STFT_MIN_OUTPUT_DIM = 2;
 static const uint64_t STFT_MAX_OUTPUT_DIM = 4;
+static const uint64_t ROW_NUM_FOR_32 = 32;
 static const int64_t PAD_VALUE = 0;
 static const std::string PAD_MODE = "constant";
 static const float K2PI = 6.2831853071795864769252867665590057683943388f;
@@ -79,7 +80,7 @@ struct PlanCacheKeyHash {
     std::size_t operator()(const PlanCacheKey& key) const
     {
         return static_cast<std::size_t>(
-            ((static_cast<uint64_t>(key.row) << 32) | (static_cast<uint64_t>(key.col) & 0xffffffff)) +
+            ((static_cast<uint64_t>(key.row) << ROW_NUM_FOR_32) | (static_cast<uint64_t>(key.col) & 0xffffffff)) +
             static_cast<uint64_t>(key.hopLength) + static_cast<uint64_t>(key.winLength) + key.normalized +
             key.onesided + key.returnComplex + static_cast<uint64_t>(key.deviceId));
     }

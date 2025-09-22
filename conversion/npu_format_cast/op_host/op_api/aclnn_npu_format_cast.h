@@ -59,7 +59,7 @@ aclnnNpuFormatCast(void* workspace, uint64_t workspaceSize, aclOpExecutor* execu
  */
 
 ACLNN_API aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
-    const aclTensor* srcTensor, const int dstFormat, const int additionalDtype, int64_t** dstShape,
+    const aclTensor* srcTensor, const int dstFormat, int additionalDtype, int64_t** dstShape,
     uint64_t* dstShapeSize, int* actualFormat);
 
 #ifdef __cplusplus

@@ -99,7 +99,7 @@ public:
                     pipe->InitBuffer(outCopy, bufferNum, outputSize);
                 }
             } else {
-                bufferSize *= 2;
+                bufferSize *= DOUBLE_SIZE;
                 pipe->InitBuffer(inCopy, bufferNum, bufferSize);
                 isAligned = false;
             }
@@ -770,6 +770,7 @@ private:
     uint32_t DWORD_SIZE = 4;
     uint32_t GATHER_BUFFER_NUM = 2;
     uint32_t BINARY_ADD_COEF = 2;
+    int32_t DOUBLE_SIZE = 2;
     int32_t maskCount;
     int32_t bufferSize;
     bool isAligned;

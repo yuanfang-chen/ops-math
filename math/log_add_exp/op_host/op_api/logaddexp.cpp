@@ -55,7 +55,6 @@ const aclTensor* LogAddExp(const aclTensor* self, const aclTensor* other, const 
   } else {
     return nullptr;
   }
-
 }
 
 }  // namespace l0op

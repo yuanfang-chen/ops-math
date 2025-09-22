@@ -428,7 +428,8 @@ aclnnStatus CalcToNd(
 }
 
 aclnnStatus CalcNCDHWToNDC1HWC0(
-    const aclTensor* srcTensor, [[maybe_unused]] int additionalDtype, int64_t** dstShape, uint64_t* dstShapeSize, int* actualFormat)
+    const aclTensor* srcTensor, [[maybe_unused]] int additionalDtype, int64_t** dstShape, uint64_t* dstShapeSize,
+    int* actualFormat)
 {
     auto viewShape = srcTensor->GetViewShape();
     int64_t N = viewShape.GetDim(0);
@@ -499,8 +500,8 @@ aclnnStatus CalcToNCDHW(
 }
 
 aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
-    const aclTensor* srcTensor, const int dstFormat, int additionalDtype, int64_t** dstShape, uint64_t* dstShapeSize,
-    int* actualFormat)
+    const aclTensor* srcTensor, const int dstFormat, int additionalDtype, int64_t** dstShape,
+    uint64_t* dstShapeSize, int* actualFormat)
 {
     auto ret = CheckCalculateSizeAndFormatInputs(srcTensor, dstFormat, additionalDtype);
     OP_CHECK(ret == ACLNN_SUCCESS, OP_LOGW("Failed to check inputs"), return ACLNN_ERR_PARAM_INVALID);

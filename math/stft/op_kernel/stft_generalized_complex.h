@@ -40,6 +40,9 @@ public:
     static constexpr int64_t DOUBLE_BUFFER = 2;
     static constexpr int64_t BLOCK_FOR_ONE_REPEAT = 8;
     static constexpr int64_t REPEAT_NUM_FOR_FP32 = 64;
+    static constexpr int32_t FLOAT_SIZE = 4;
+    static constexpr int32_t NEGATIVE_TWO = -2;
+    static constexpr int32_t POSITIVE_TWO = 2;
 
     __aicore__ inline STFTGeneralizedComplex(){};
 
@@ -183,7 +186,7 @@ private:
         // 奇数index清零：0, 0, 4, 0, 8, 0, 12, 0,...
         uint64_t maskBit1[2] = {0xAAAAAAAAAAAAAAAA, 0xAAAAAAAAAAAAAAAA};
         // float32, mask_h should be zero
-        if (sizeof(T) == 4) {
+        if (sizeof(T) == FLOAT_SIZE) {
             maskBit1[1] = 0;
         }
 
@@ -202,7 +205,7 @@ private:
         AscendC::SetFlag<AscendC::HardEvent::V_S>(0);
         AscendC::WaitFlag<AscendC::HardEvent::V_S>(0);
 
-        ArithProgression<int32_t>(temp, (int32_t)-2, (int32_t)2, maskCount);
+        ArithProgression<int32_t>(temp, NEGATIVE_TWO, POSITIVE_TWO, maskCount);
 
         // 加上地址偏移offset = imagbase-realbase：offset-2, offset, offset+2, offset+4, ..., offset+12, ...
         int32_t offset = static_cast<int32_t>(reinterpret_cast<uintptr_t>(aImagPing.GetPhyAddr())) -
@@ -213,11 +216,10 @@ private:
         // 偶数index清零： 0， offset, 0, offset+4, 0, offset+8, 0, offset+12,...
         uint64_t maskBit2[2] = {0x5555555555555555, 0x5555555555555555};
         // float32, mask_h should be zero
-        if (sizeof(T) == 4) {
+        if (sizeof(T) == FLOAT_SIZE) {
             maskBit2[1] = 0;
         }
         Muls(temp, temp, 0, maskBit2, maskCount / REPEAT_NUM_FOR_FP32, repeatParams);
-
         // 相加: 0, offset, 4, offset+4, 8, offset+8, 12, offset+12,...
         Add(maskTemp, maskTemp, temp, maskCount);
         mask = maskTemp.ReinterpretCast<uint32_t>();
@@ -661,7 +663,6 @@ private:
         GatherMask(
             imagOutputLocal, inputLocal, DOUBLE_BUFFER, false, 0,
             {1, repeatTimes, BLOCK_FOR_ONE_REPEAT, BLOCK_FOR_ONE_REPEAT}, rsvdCnt);
-
         realOutCopy.EnQue(realOutputLocal);
         imagOutCopy.EnQue(imagOutputLocal);
         inCopy.FreeTensor(inputLocal);

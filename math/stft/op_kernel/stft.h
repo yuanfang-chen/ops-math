@@ -48,6 +48,9 @@ constexpr int DIFFS_ONE_BLOCK = 4;
 constexpr int C_V_DOUBLE = 2;
 constexpr int WORKSPACE_SIZE_ALIGN = 512;
 constexpr int64_t DOUBLE_BUFFER = 2;
+constexpr int INDEX_K_3 = 3;
+constexpr int64_t THREE_QUE = 3;
+constexpr int BASE_N = 96;
 
 template <typename T, int32_t bufferNum>
 class StftND {
@@ -96,7 +99,7 @@ public:
                 curCoreM_ = inTilingData->aicTailLen;
             }
             // N基本块大小为96，经验调优
-            baseN_ = 96;
+            baseN_ = BASE_N;
             baseMK_ = baseM_ * baseK_;
             baseKN_ = baseK_ * baseN_;
             baseMN_ = baseM_ * baseN_;
@@ -110,7 +113,7 @@ public:
                 midTailN_ = L1N_;
             }
 
-            pipe.InitBuffer(inQueueL1, 3, baseMK_ * sizeof(T) * inK_);
+            pipe.InitBuffer(inQueueL1, depthL1_, baseMK_ * sizeof(T) * inK_);
             pipe.InitBuffer(inQueueA0, depthA0_, baseMK_ * sizeof(T));
             pipe.InitBuffer(inQueueB0, depthB0_, baseKN_ * sizeof(T));
             pipe.InitBuffer(outQueueCO, depthC0_, baseMN_ * sizeof(T));
@@ -566,8 +569,8 @@ private:
         inQueueA0.FreeTensor(a0Local);
         inQueueB0.FreeTensor(b0Local);
 
-        LoadDataA0v5(useL1M, 3, sizeInM, sizeInK, a1Local);
-        LoadDataB0v5(useL1K, 3, sizeInK, sizeInN, b1Local);
+        LoadDataA0v5(useL1M, INDEX_K_3, sizeInM, sizeInK, a1Local);
+        LoadDataB0v5(useL1K, INDEX_K_3, sizeInK, sizeInN, b1Local);
         a0Local = inQueueA0.DeQue<T>();
         b0Local = inQueueB0.DeQue<T>();
         Mmad(
@@ -578,7 +581,6 @@ private:
         AscendC::PipeBarrier<PIPE_M>();
         inQueueA0.FreeTensor(a0Local);
         inQueueB0.FreeTensor(b0Local);
-
         LoadDataA0v5(useL1M, DIFFS_ONE_BLOCK, sizeInM, tailSizeInK, a1Local);
         LoadDataB0v5(useL1K, DIFFS_ONE_BLOCK, tailSizeInK, sizeInN, b1Local);
         a0Local = inQueueA0.DeQue<T>();
@@ -702,6 +704,7 @@ private:
     int baseMK_;
     int baseKN_;
     int baseMN_;
+    constexpr static int depthL1_ = 3;
     constexpr static int depthA0_ = 2;
     constexpr static int depthB0_ = 2;
     constexpr static int depthC0_ = 2;
@@ -721,8 +724,7 @@ private:
 
     int midTailM_;
     int midTailN_;
-
-    TQue<QuePosition::A1, 3> inQueueL1;
+    TQue<QuePosition::A1, THREE_QUE> inQueueL1;
     TQue<QuePosition::A2, DOUBLE_BUFFER> inQueueA0;
     TQue<QuePosition::B2, DOUBLE_BUFFER> inQueueB0;
     TQue<QuePosition::CO1, DOUBLE_BUFFER> outQueueCO;
