@@ -47,14 +47,13 @@ bash build.sh --help
 | --pkg        | 可选     | 生成安装包，不可与-u（UT模式）或--ophost、--opapi、--opgraph同时使用。                           |
 | --disable_asan   | 可选     | 禁用ASAN（AddressSanitizer）内存检测功能。                                             |
 | --valgrind       | 可选     | 预留参数，开发者暂不需要关注。                                                             |
-| --make_clean_all | 可选     | 执行完全清理操作（删除所有编译相关文件），执行后脚本退出。                                               |
 | --make_clean     | 可选     | 执行基础清理操作（清理编译产物），执行后脚本退出。                                                   |
 | --ophost         | 可选     | 编译libophost_math.so库，不可与--pkg、--ops同时使用。                                |
 | --opapi          | 可选     | 编译libopapi_math.so库，不可与--pkg、--ops同时使用。                                 |
 | --opgraph        | 可选     | 编译libopgraph_math.so库，不可与--pkg、--ops同时使用。                               |
 | --ophost_test    | 可选     | 编译ophost相关单元测试。                                                             |
 | --opapi_test     | 可选     | 编译opapi相关单元测试。                                                              |
-| --opgraph_test   | 可选     | 编译opgraph相关单元测试。                                                            |
+| --opgraph_test   | 可选     | 预留参数，开发者暂不需要关注。                                                              |
 | --opkernel_test  | 可选     | 编译opkernel相关单元测试。                                                           |
 | --run_example    | 可选     | 编译指定算子及模式的样例并执行编译后的可执行文件。                                                   |
 | --genop          | 可选     | 创建AI Core自定义算子初始目录。                                                   |
