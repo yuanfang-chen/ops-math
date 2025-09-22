@@ -99,7 +99,7 @@
     bash build.sh --pkg [--jit] --soc=${soc_version}
     ```
     - --jit（可选）：推荐设置，表示不编译算子的二进制文件。
-    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
+    - --soc：Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
 
     若提示如下信息，说明编译成功。
 
@@ -126,7 +126,7 @@
     ```bash
     bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op_list}]
     ```
-    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的值为ascendxxxyy。
+    - --soc：Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
     - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称，不指定时默认名为custom。
     - --ops（可选）：\$\{op\_list\}表示指定待编译算子，不指定时默认编译所有算子。格式形如"op1,op2,..."，多算子之间用英文逗号","分隔。
     
@@ -185,6 +185,8 @@
     # bash build.sh -u --[opapi|ophost|opkernel]
     # 方式4: 编译对应功能的UT测试用例但不执行（选其一）
     # bash build.sh -u --noexec --[opapi|ophost|opkernel]
+    # 方式4: 编译并执行对应算子和对应功能的UT测试用例（选其一）
+    # bash build.sh -u --noexec --[opapi|ophost|opkernel] --ops=abs
     ```
   
     假设验证ophost功能是否正常，执行如下命令：

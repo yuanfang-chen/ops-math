@@ -7,13 +7,13 @@
 
 ## 获取并安装软件包
 
-如需修改某项目算子的源码，请确保已完成NPU驱动和固件、CANN开发套件包和`CANN-ops-base-${cann_version}−linux.${arch}.run`包安装。
+如需修改某项目算子的源码，请确保已完成NPU驱动和固件、CANN开发套件包和`CANN-opbase-${cann_version}−linux.${arch}.run`包安装。
 
 1. 前提条件。
 
     参考《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》，按要求完成NPU驱动和固件、`Ascend-cann-${package}_${cann_version}_linux-${arch}.run`软件包的获取和安装。
 
-2. 安装`CANN-ops-base-${cann_version}−linux.${arch}.run`包。
+2. 安装`CANN-opbase-${cann_version}−linux.${arch}.run`包。
 
     ```bash
     # 1.ops-base项目源码下载，以master分支为例
@@ -21,7 +21,7 @@
     # 2.进入项目根目录编译生成run包，默认在根目录build_out目录下
     bash build.sh
     # 3.安装编译包，${install_path}需与toolkit包指定路径一致
-    ./CANN-ops-base-cannversion−linux.{cann_version}-linux.cann 
+    ./CANN-opbase-cannversion−linux.{cann_version}-linux.cann 
     version−linux.{arch}.run --full --install-path=${install_path}/ascend-toolkit
     ```
 
@@ -70,7 +70,7 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
     ```bash
     bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op_list}]
     ```
-    - --soc：\$\{soc\_version\}表示NPU型号，可通过`npu-smi info`命令查询，在查询到的“Name”前增加ascend信息，例如“Name”取值为xxxyy，实际配置的soc\_version值为ascendxxxyy。
+    - --soc：Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
     - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称，不指定时默认名为custom。
     - --ops（可选）：\$\{op\_list\}表示指定待编译算子，不指定时默认编译所有算子。格式形如"op1,op2,..."，多算子之间用英文逗号","分隔。
     

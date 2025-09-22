@@ -10,11 +10,9 @@ graph LR
 	A([前提条件]) --> W([工程创建])
 	W --> B([Tiling实现])
     B --> C([Kernel实现])
-    C -.->|可选|D([Shape与DataType <br> 推导])
-    D --> E([框架适配])
-    E --> F([编译部署])
-    F --> G([算子验证])
-    style D stroke-dasharray:5 5
+    C --> D([aclnn适配])
+    D --> E([编译部署])
+    E --> F([算子验证])
 ```
 
 1. [前提条件](#前提条件)：
@@ -29,18 +27,12 @@ graph LR
 
 4. [Kernel实现](#Kernel实现)：实现Device侧算子核函数。
 
-5. [Shape与DataType推导（可选）](#Shape与DataType推导（可选）)：仅当算子入图场景，才需要完成InferShape和InferDataType实现。
+5. [aclnn适配](#aclnn适配)：自定义算子目前支持aclnn接口调用，为成功调用，需完成二进制发布。
 
-6. [框架适配](#框架适配)：自定义算子目前仅支持aclnn接口或图方式调用，为成功调用，需完成对应框架的适配。
+6. [编译部署](#编译部署)：通过工程编译脚本完成自定义算子的编译和安装。 
 
-7. [编译部署](#编译部署)：通过工程编译脚本完成自定义算子的编译和安装。 
+7. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。  
 
-8. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。  
-
-
-对于上述流程，不同调用场景对应的算子开发步骤不同，开发者按需实现即可。
-- **aclnn调用场景**：除了步骤5，需要实现上述其它步骤。
-- **图模式调用场景**：需要实现上述所有步骤。
 
 ##  前提条件
 **1. 环境部署**
@@ -141,7 +133,6 @@ Create the initial directory for ${op_name} under ${op_class} success
 ${op_name}                              # 替换为实际算子名的小写下划线形式
 ├── op_host                             # Host侧实现
 │   ├── ${op_name}_def.cpp              # 算子信息库，定义算子基本信息，如名称、输入输出、数据类型等
-│   ├── ${op_name}_infershape.cpp       # InferShape实现，实现算子形状推导，在运行时推导输出shape
 │   ├── ${op_name}_tiling.cpp           # Tiling实现，将张量划分为多个小块，区分数据类型进行并行计算
 │   └── CMakeLists.txt                  # Host侧cmakelist文件
 └── op_kernel                           # Device侧Kernel实现
@@ -149,10 +140,6 @@ ${op_name}                              # 替换为实际算子名的小写下�
 │   ├── ${op_name}_tiling_data.h        # Tilingdata文件，存储Tiling策略相关的配置数据，如块大小、并行度
 │   ├── ${op_name}.cpp                  # Kernel入口文件，包含主函数和调度逻辑
 │   └── ${op_name}.h                    # Kernel实现文件，定义Kernel头文件，包含函数声明、结构定义、逻辑实现
-├── op_graph                            # 图融合相关实现
-│   ├── CMakeLists.txt                  # op_graph侧cmakelist文件
-│   ├── ${op_name}_graph_infer.cpp      # InferDataType文件，实现算子类型推导，在运行时推导输出dataType
-│   └── ${op_name}_proto.h              # 算子原型定义，用于图优化和融合阶段识别算子
 └── CMakeLists.txt                      # 算子cmakelist入口
 ```
 
@@ -526,73 +513,9 @@ __aicore__ inline void AddExample<T>::CopyOut(int32_t progress)
 ```
 完整代码请参考`example/add_example/op_kernel`目录下[add_example.h](../../example/add_example/op_kernel/add_example.h)。
 
-## Shape与DataType推导（可选）
+## aclnn适配
 
-在深度学习中，当一个算子被加入计算图时，为确保图的正确性和后续的编译、优化、执行流程顺利进行，通常需要为该算子实现两个关键的推导函数：
-  - InferShape：用于推导输出张量的形状（shape）。
-  - InferDataType：用于推导输出张量的数据类型（dataType）。
-
-操作步骤如下：
-
-**1. 注册InferShape与InferData。**
-
-   实现两个目标函数之前，需要先进行注册，告诉框架算子的shape和data type推导逻辑由哪两个函数来处理。
-
-**2. InferShape推导实现。**
-
-   Infershape函数的作用是根据输入的shape推导输出的shape。
-
-**3. InferDataType推导实现。**
-
-   InferDataType函数的作用是根据输入的data type推导输出的data type。
-
-根据上述步骤，编写`AddExample`算子的推导实现，示例代码如下：
-
-```C++
-// AddExample算子逻辑是两个数相加，因此输出shape与输入shape一致
-static ge::graphStatus InferShapeAddExample(gert::InferShapeContext* context)
-{
-    ....
-    // 获取输入shape
-    const gert::Shape* xShape = context->GetInputShape(IDX_0);
-    // 获取输出shape
-    gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    // 获取输入DimNum
-    auto xShapeSize = xShape->GetDimNum();
-    // 设置输出的DimNum
-    yShape->SetDimNum(xShapeSize);
-    // 依次将输入Dim值设置给输出
-    for (size_t i = 0; i < xShapeSize; i++) {
-        int64_t dim = xShape->GetDim(i);
-        yShape->SetDim(i, dim);
-    }
-    ....
-}
-
-// AddExample算子逻辑是两个数相加，因此输出dataType与输入dataType一致
-static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* context)
-{
-    ....
-    // 获取输入的dataType
-    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-    // 将输出dataType设置到输出
-    context->SetOutputDataType(IDX_0, sizeDtype);
-    ....
-}
-
-// 注册InferShape与InferData
-IMPL_OP_INFERSHAPE(AddExample).
-    InferShape(InferShapeAddExample).
-    InferDataType(InferDataTypeAddExample);
-```
-
-完整代码请参考`example/add_example/op_host`目录下[add_example_infershape.cpp](../../example/add_example/op_host/add_example_infershape.cpp)。
-
-## 框架适配
-
-目前算子支持两种调用方式：aclnn调用和图模式调用，详细介绍参见[算子调用方式](./op_invocation.md)。
-
-- **aclnn适配**
+- **增加二进制编译json**
 
     完成算子开发和编译后，会自动生成aclnn接口（一套基于C 的API），您可以直接在应用程序中调用aclnn接口实现调用算子的目的。注意，该方式依赖算子的二进制包，为了生成对应的二进制包，需要完成如下适配操作：
 
@@ -607,23 +530,6 @@ IMPL_OP_INFERSHAPE(AddExample).
         ```json
         {"name":"AddExample", "compute_units": ["${soc_version}"], "auto_sync":true, "impl_mode" : "high_performance"},
         ```
-
-- **图模式适配**
-
-    图模式调用需要将算子原型注册到[Graph Engine](https://www.hiascend.com/cann/graph-engine)（简称GE）中，以便GE能够识别该类型算子的输入、输出及属性信息。注册通过`REG_OP`接口完成，开发者需要定义算子的输入、输出张量类型及数量等基本信息。
-
-    示例代码如下，展示了如何注册`AddExample`算子：
-    
-    ```CPP
-    REG_OP(AddExample)
-        .INPUT(x1, TensorType({DT_FLOAT}))
-        .INPUT(x2, TensorType({DT_FLOAT}))
-        .OUTPUT(y, TensorType({DT_FLOAT}))
-        .OP_END_FACTORY_REG(AddExample)
-    ```
-
-    完整代码请参考`example/add_example/op_graph`目录下[add_example_proto.h](../../example/add_example/op_graph/add_example_proto.h)。
-
 ## 编译部署
 
 算子开发完成后，需对算子工程进行编译，生成自定义算子安装包\*\.run，详细的编译操作如下：
@@ -720,4 +626,93 @@ IMPL_OP_INFERSHAPE(AddExample).
 
 ## 算子验证
 
-开发好的算子完成编译部署后，可通过aclnn方式（推荐）或图模式验证功能，方法请参考[算子调用方式](./op_invocation.md)。
+开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](./op_invocation.md)。
+
+## 附录
+如需运行图模式，还需在上文基础上，做如下交付件适配
+```
+${op_name}                              # 替换为实际算子名的小写下划线形式
+├── op_host                             # Host侧实现
+│   └── ${op_name}_infershape.cpp       # InferShape实现，实现算子形状推导，在运行时推导输出shape
+├── op_graph                            # 图融合相关实现
+│   ├── CMakeLists.txt                  # op_graph侧cmakelist文件
+│   ├── ${op_name}_graph_infer.cpp      # InferDataType文件，实现算子类型推导，在运行时推导输出dataType
+└── └── ${op_name}_proto.h              # 算子原型定义，用于图优化和融合阶段识别算子
+```
+
+### Shape与DataType推导
+
+在深度学习中，当一个算子被加入计算图时，为确保图的正确性和后续的编译、优化、执行流程顺利进行，通常需要为该算子实现两个关键的推导函数：
+  - InferShape：用于推导输出张量的形状（shape）。
+  - InferDataType：用于推导输出张量的数据类型（dataType）。
+
+操作步骤如下：
+
+**1. 注册InferShape与InferData。**
+
+   实现两个目标函数之前，需要先进行注册，告诉框架算子的shape和data type推导逻辑由哪两个函数来处理。
+
+**2. InferShape推导实现。**
+
+   Infershape函数的作用是根据输入的shape推导输出的shape。
+
+**3. InferDataType推导实现。**
+
+   InferDataType函数的作用是根据输入的data type推导输出的data type。
+
+根据上述步骤，编写`AddExample`算子的推导实现，示例代码如下：
+
+```C++
+// AddExample算子逻辑是两个数相加，因此输出shape与输入shape一致
+static ge::graphStatus InferShapeAddExample(gert::InferShapeContext* context)
+{
+    ....
+    // 获取输入shape
+    const gert::Shape* xShape = context->GetInputShape(IDX_0);
+    // 获取输出shape
+    gert::Shape* yShape = context->GetOutputShape(IDX_0);
+    // 获取输入DimNum
+    auto xShapeSize = xShape->GetDimNum();
+    // 设置输出的DimNum
+    yShape->SetDimNum(xShapeSize);
+    // 依次将输入Dim值设置给输出
+    for (size_t i = 0; i < xShapeSize; i++) {
+        int64_t dim = xShape->GetDim(i);
+        yShape->SetDim(i, dim);
+    }
+    ....
+}
+
+// AddExample算子逻辑是两个数相加，因此输出dataType与输入dataType一致
+static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* context)
+{
+    ....
+    // 获取输入的dataType
+    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
+    // 将输出dataType设置到输出
+    context->SetOutputDataType(IDX_0, sizeDtype);
+    ....
+}
+
+// 注册InferShape与InferData
+IMPL_OP_INFERSHAPE(AddExample).
+    InferShape(InferShapeAddExample).
+    InferDataType(InferDataTypeAddExample);
+```
+
+完整代码请参考`example/add_example/op_host`目录下[add_example_infershape.cpp](../../example/add_example/op_host/add_example_infershape.cpp)。   
+
+### 算子原型配置
+图模式调用需要将算子原型注册到[Graph Engine](https://www.hiascend.com/cann/graph-engine)（简称GE）中，以便GE能够识别该类型算子的输入、输出及属性信息。注册通过`REG_OP`接口完成，开发者需要定义算子的输入、输出张量类型及数量等基本信息。
+
+示例代码如下，展示了如何注册`AddExample`算子：
+
+```CPP
+REG_OP(AddExample)
+    .INPUT(x1, TensorType({DT_FLOAT}))
+    .INPUT(x2, TensorType({DT_FLOAT}))
+    .OUTPUT(y, TensorType({DT_FLOAT}))
+    .OP_END_FACTORY_REG(AddExample)
+```
+
+完整代码请参考`example/add_example/op_graph`目录下[add_example_proto.h](../../example/add_example/op_graph/add_example_proto.h)。
