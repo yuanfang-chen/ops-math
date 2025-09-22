@@ -14,7 +14,7 @@
 #include "aclnn_util.h"
 
 #ifdef __cplusplus
-extern "C" {
+extern "C" { 
 #endif
 
 /**
