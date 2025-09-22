@@ -15,8 +15,7 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-class NonFiniteCheck : public OpDef
-{
+class NonFiniteCheck : public OpDef {
 public:
     explicit NonFiniteCheck(const char* name) : OpDef(name)
     {

@@ -15,8 +15,7 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-class IsFinite : public OpDef
-{
+class IsFinite : public OpDef {
 public:
     explicit IsFinite(const char* name) : OpDef(name)
     {

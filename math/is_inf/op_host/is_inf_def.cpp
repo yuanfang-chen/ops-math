@@ -15,8 +15,7 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-class IsInf : public OpDef
-{
+class IsInf : public OpDef {
 public:
     explicit IsInf(const char* name) : OpDef(name)
     {

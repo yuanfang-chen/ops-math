@@ -16,10 +16,10 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-class HistogramV2 : public OpDef
-{
+class HistogramV2 : public OpDef {
 private:
-    static constexpr int DEFAULT_BINS = 100;    
+    static constexpr int DEFAULT_BINS = 100;
+
 public:
     explicit HistogramV2(const char* name) : OpDef(name)
     {
@@ -64,7 +64,7 @@ public:
                 {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
                  ge::FORMAT_ND})
             .InitValue(0);
-        this->Attr("bins").AttrType(OPTIONAL).Int(DEFAULT_BINS);  // default value
+        this->Attr("bins").AttrType(OPTIONAL).Int(DEFAULT_BINS); // default value
         OpAICoreConfig aicore_config;
         aicore_config.DynamicCompileStaticFlag(true)
             .DynamicFormatFlag(true)
