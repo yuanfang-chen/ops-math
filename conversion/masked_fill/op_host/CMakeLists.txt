@@ -20,6 +20,5 @@
 #     endif()
 # endif()
 
-message(STATUS "=== Debug: start ops.conversion.masked_fill.op_host.CMakeLists.txt ")
 
 add_modules_sources(OPTYPE masked_fill ACLNNTYPE aclnn_exclude)

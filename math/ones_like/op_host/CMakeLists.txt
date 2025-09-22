@@ -10,6 +10,5 @@
 
 # optiling and opapi
 
-message(STATUS "=== Debug: start ops.math.ones_like.op_host.CMakeLists.txt ")
 
 add_modules_sources(OPTYPE ones_like ACLNNTYPE aclnn_exclude)

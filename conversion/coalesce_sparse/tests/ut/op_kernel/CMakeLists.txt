@@ -9,7 +9,6 @@
 # ----------------------------------------------------------------------------
 
 
-message(STATUS "=== Debug: start ops.conversion.coalesce_sparse.test.ut.op_kernel.CMakeLists.txt ")
 file(GLOB CURRENT_SOURCE_DIRS LIST_DIRECTORIES true ${CMAKE_CURRENT_SOURCE_DIR}/*)
 foreach(SUB_DIR ${CURRENT_SOURCE_DIRS})
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${SUB_DIR}/CMakeLists.txt")

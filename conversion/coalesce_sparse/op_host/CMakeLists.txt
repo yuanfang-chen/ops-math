@@ -8,6 +8,5 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-message(STATUS "=== Debug: start ops.conversion.coalesce_sparse.op_host.CMakeLists.txt ")
 
 add_modules_sources(OPTYPE coalesce_sparse ACLNNTYPE aclnn)

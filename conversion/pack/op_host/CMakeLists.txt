@@ -13,6 +13,5 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #/
-message(STATUS "=== Debug: start ops.conversion.pack.op_host.CMakeLists.txt ")
 
 add_modules_sources(OPTYPE pack ACLNNTYPE aclnn_exclude)

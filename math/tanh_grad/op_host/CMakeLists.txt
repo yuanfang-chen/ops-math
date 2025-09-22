@@ -13,6 +13,5 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #/
-message(STATUS "=== Debug: start ops.math.tanh_grad.op_host.CMakeLists.txt ")
 
 add_modules_sources(OPTYPE tanh_grad ACLNNTYPE aclnn_exclude)

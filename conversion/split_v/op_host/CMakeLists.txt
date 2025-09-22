@@ -13,6 +13,5 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #/
-message(STATUS "=== Debug: start ops.conversion.split_v.op_host.CMakeLists.txt ")
 
 add_modules_sources(OPTYPE split_v ACLNNTYPE aclnn_exclude)

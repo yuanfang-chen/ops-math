@@ -10,6 +10,5 @@
 
 #optiling and opapi
 
-message(STATUS "=== Debug: start ops.math.mul.op_host.CMakeLists.txt ")
 
 add_modules_sources(OPTYPE mul ACLNNTYPE aclnn_exclude)

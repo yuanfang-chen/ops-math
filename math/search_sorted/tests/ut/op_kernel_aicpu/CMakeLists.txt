@@ -10,14 +10,12 @@
 
 
 file(GLOB CURRENT_SOURCE_DIRS LIST_DIRECTORIES true ${CMAKE_CURRENT_SOURCE_DIR}/*)
-message(STATUS "=== Debug: CURRENT_SOURCE_DIRS =${CURRENT_SOURCE_DIRS} ")
 foreach(SUB_DIR ${CURRENT_SOURCE_DIRS})
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${SUB_DIR}/CMakeLists.txt")
         add_subdirectory(${SUB_DIR})
     endif()
 endforeach()
 
-message(STATUS "=== Debug: UT_TEST_ALL ${UT_TEST_ALL} CPU_UT ${CPU_UT} AICPU_ONLY ${AICPU_ONLY} ")
 if(UT_TEST_ALL OR CPU_UT)
     # target_sources(cpu_kernels_ut PRIVATE test_search_sorted.cpp)
 endif()

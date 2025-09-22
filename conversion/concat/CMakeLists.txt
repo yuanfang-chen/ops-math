@@ -14,7 +14,6 @@
 # limitations under the License.
 #/
 
-message(STATUS "=== Debug: start ops.conversion.concat.CMakeLists.txt ")
 file(GLOB CURRENT_DIRS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
 
 if(NOT ENABLE_TEST AND NOT BENCHMARK)
