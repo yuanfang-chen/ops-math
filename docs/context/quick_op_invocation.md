@@ -162,7 +162,7 @@
         - \$\{op\}：表示待执行的算子目录，算子名的小写下划线形式，如add\_example。       
         - \$\{mode\}：表示算子执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
 
-    - 完成ops-math-${vendor_name}包安装后，执行命令如下：
+    - 完成自定义算子包安装后，执行命令如下：
         ```bash
         bash build.sh --run_example ${op} ${mode} ${pkg_mode} [--vendor_name=${vendor_name}]
         ```
@@ -170,13 +170,15 @@
         - \$\{op\}：表示待执行的算子目录，算子名的小写下划线形式，如add\_example。
         - \$\{mode\}：表示执行模式，目前仅支持eager（aclnn调用）、graph（图模式调用）。
         - \$\{pkg_mode\}：表示包模式，目前仅支持cust，即自定义算子包。         
-        - \$\{vendor\_name\}（可选）：表示构建的自定义算子包名称，不指定时默认名为custom。
+        - \$\{vendor\_name\}（可选）：与构建自定义算子包时的设置保持一致，不指定时默认名为custom。
   
 - **执行算子UT**
 
 	> 说明：执行UT用例依赖googletest单元测试框架，详细介绍参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
 
     ```bash
+    # 安装根目录下test相关requirements.txt依赖
+    pip3 install -r tests/requirements.txt
     # 方式1: 编译并执行所有的UT测试用例
     bash build.sh -u
     # 方式2: 编译所有的UT测试用例但不执行
@@ -185,8 +187,8 @@
     # bash build.sh -u --[opapi|ophost|opkernel]
     # 方式4: 编译对应功能的UT测试用例但不执行（选其一）
     # bash build.sh -u --noexec --[opapi|ophost|opkernel]
-    # 方式4: 编译并执行对应算子和对应功能的UT测试用例（选其一）
-    # bash build.sh -u --noexec --[opapi|ophost|opkernel] --ops=abs
+    # 方式5: 编译并执行对应算子和对应功能的UT测试用例（选其一）
+    # bash build.sh -u --[opapi|ophost|opkernel] --ops=is_finite
     ```
   
     假设验证ophost功能是否正常，执行如下命令：
