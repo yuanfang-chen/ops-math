@@ -16,7 +16,6 @@
 
 #include "graph/types.h"
 #include "aclnn_kernels/transdata.h"
-#include "matmul_util.h"
 #include "opdev/common_types.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_dfx.h"
@@ -500,8 +499,8 @@ aclnnStatus CalcToNCDHW(
 }
 
 aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
-    const aclTensor* srcTensor, const int dstFormat, int additionalDtype, int64_t** dstShape,
-    uint64_t* dstShapeSize, int* actualFormat)
+    const aclTensor* srcTensor, const int dstFormat, int additionalDtype, int64_t** dstShape, uint64_t* dstShapeSize,
+    int* actualFormat)
 {
     auto ret = CheckCalculateSizeAndFormatInputs(srcTensor, dstFormat, additionalDtype);
     OP_CHECK(ret == ACLNN_SUCCESS, OP_LOGW("Failed to check inputs"), return ACLNN_ERR_PARAM_INVALID);
