@@ -51,10 +51,10 @@ bash build.sh --help
 | --ophost         | 可选     | 编译libophost_math.so库，不可与--pkg、--ops同时使用。                                     |
 | --opapi          | 可选     | 编译libopapi_math.so库，不可与--pkg、--ops同时使用。                                      |
 | --opgraph        | 可选     | 编译libopgraph_math.so库，不可与--pkg、--ops同时使用。                                    |
-| --ophost_test    | 可选     | 编译ophost相关单元测试。                                                              |
-| --opapi_test     | 可选     | 编译opapi相关单元测试。                                                               |
+| --ophost_test    | 可选     | 编译ophost相关单元测试，与-u --ophost组合等效。                                             |
+| --opapi_test     | 可选     | 编译opapi相关单元测试，与-u --opapi组合等效。                                               |
 | --opgraph_test   | 可选     | 预留参数，开发者暂不需要关注。                                                              |
-| --opkernel_test  | 可选     | 编译opkernel相关单元测试。                                                            |
+| --opkernel_test  | 可选     | 编译opkernel相关单元测试，与-u --opkernel组合等效。                                         |
 | --run_example    | 可选     | 编译指定算子及模式的样例并执行编译后的可执行文件。                                                    |
 | --genop          | 可选     | 创建AI Core自定义算子初始目录。                                                          |
 | --genop_aicpu    | 可选     | 创建AI CPU自定义算子初始目录。                                                           |

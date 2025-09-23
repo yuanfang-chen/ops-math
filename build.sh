@@ -317,7 +317,7 @@ usage() {
   echo ""
   echo "    --ops Compile specified operator, use snake name, like: --ops=add,add_lora, use ',' to separate different operator"
   echo "    --soc Compile binary with specified Ascend SoC, like: --soc=ascend310p,ascend910b, use ',' to separate different SoC"
-  echo "    --vendor_name Specify the custom operator package vendor name, like: --vendor_name=customize, default to customize-math"
+  echo "    --vendor_name Specify the custom operator package vendor name, like: --vendor_name=customize, default to custom"
   echo "    --aicpu build aicpu task"
   echo "    --opgraph build graph_plugin_math.so"
   echo "    --opapi build opapi_math.so"

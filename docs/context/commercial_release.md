@@ -7,13 +7,13 @@
 
 ## 获取并安装软件包
 
-如需修改某项目算子的源码，请确保已完成NPU驱动和固件、CANN开发套件包和`CANN-opbase-${cann_version}−linux.${arch}.run`包安装。
+如需修改某项目算子的源码，请确保已完成NPU驱动和固件、CANN开发套件包和`cann-opbase_${cann_version}_linux-${arch}.run`包安装。
 
 1. 前提条件。
 
     参考《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》，按要求完成NPU驱动和固件、`Ascend-cann-${package}_${cann_version}_linux-${arch}.run`软件包的获取和安装。
 
-2. 安装`CANN-opbase-${cann_version}−linux.${arch}.run`包。
+2. 安装`cann-opbase_${cann_version}_linux-${arch}.run`包。
 
     ```bash
     # 1.ops-base项目源码下载，以master分支为例
@@ -21,8 +21,7 @@
     # 2.进入项目根目录编译生成run包，默认在根目录build_out目录下
     bash build.sh
     # 3.安装编译包，${install_path}需与toolkit包指定路径一致
-    ./CANN-opbase-cannversion−linux.{cann_version}-linux.cann 
-    version−linux.{arch}.run --full --install-path=${install_path}/ascend-toolkit
+    ./cann-opbase_${cann_version}_linux-${arch}.run --full --install-path=${install_path}/ascend-toolkit
     ```
 
 ## 安装依赖
