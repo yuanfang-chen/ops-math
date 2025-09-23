@@ -1,6 +1,6 @@
 # 商发版本说明
 
-若您安装了**商发版**（**8.3.RC1及之前**）CANN开发套件包`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`，需要对部分算子源码进行定制化修改，可通过修改对应开源项目的源码实现，具体操作如下：
+若您安装了**商发版**（**8.3.RC1及之前**）CANN开发套件包`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`，需要对部分算子源码进行修改，可通过修改对应的开源项目源码，具体操作如下：
 
 - \$\{cann\_version\}：表示CANN包版本号。
 - \$\{arch\}：表示CPU架构，如aarch64、x86_64。
@@ -72,7 +72,7 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
     ```
     - --soc：Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
     - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称，不指定时默认名为custom。
-    - --ops（可选）：\$\{op\_list\}表示指定待编译算子，不指定时默认编译所有算子。格式形如"op1,op2,..."，多算子之间用英文逗号","分隔。
+    - --ops（可选）：\$\{op\_list\}表示待编译算子，全量算子参见[算子列表](./op_list.md)，不指定时默认编译所有算子。格式形如"abs,add_lora,..."，多算子之间用英文逗号","分隔。
     
     若提示如下信息，说明编译成功。
     ```bash
@@ -85,4 +85,4 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
     ./cann-ops-${ops_project}-${vendor_name}-linux.${arch}.run
     ```
 
-    自定义算子包安装路径为`${ASCEND_HOME_PATH}/opp/vendors`，\$\{ASCEND\_HOME\_PATH\}已通过前文环境变量配置，默认路径为`usr/local/Ascend`。
+    自定义算子包安装路径为`${ASCEND_HOME_PATH}/opp/vendors`，\$\{ASCEND\_HOME\_PATH\}表示CANN包安装路径，一般为\$\{install\_path\}/ascend-toolkit/latest，可通过环境变量配置。

@@ -16,19 +16,27 @@
 ├── build.sh                       # 项目工程编译脚本
 ├── cmake                          # 项目工程编译目录
 ├── CMakeLists.txt
-├── common                         # 项目公共头文件和源码                 
+├── common                         # 项目公共头文件和公共源码
 ├── docs                           # 项目文档介绍
-├── example                        # 项目通用算子开发和调用示例               
+├── example                        # 使用通用算子开发和调用示例
 ├── conversion                     # conversion类算子
 ├── ...
 ├── math                           # math类算子
-│   ├── abs                        # abs算子所有交付件，如Tiling、Kernel、InferShape等
+│   ├── abs                        # abs算子所有交付件，如Tiling、Kernel等
+│   │   ├── CMakeLists.txt         # 算子编译配置文件
+│   │   ├── docs                   # 算子说明文档
+│   │   ├── examples               # 算子使用示例
+│   │   ├── op_graph               # 算子构图相关目录
+│   │   ├── op_host                # 算子信息库、Tiling、InferShape相关实现目录
+│   │   │   └── op_api             # 算子aclnn接口实现目录
+│   │   ├── op_kernel              # 算子kernel目录
+│   │   └── README.md              # 算子说明文档
 │   ├── ...
 │   └── CMakeLists.txt             # 算子编译配置文件
 ├── tests                          # 测试用例目录
 ├── README.md
-├── requirements.txt               # 项目需要的第三方依赖包
-└── scripts                        # 脚本目录，包含自定义算子、Kernel构建相关配置文件
+├── requirements.txt               # 本项目需要的第三方依赖包
+└── scripts                        # 脚本目录，包含自定义算子、kernel构建相关配置文件
 ```
 
 ## 开发指南

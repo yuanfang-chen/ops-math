@@ -1,5 +1,5 @@
 # 算子调用
-> 本项目主要阐述如何与社区版CANN开发套件包配合使用，对于商发版（8.3.RC1及之前版本）CANN开发套件包，其使用指导请参见“[商发版本说明](./commercial_release.md)”，此处不进行详细介绍。
+> 说明：本项目阐述如何与社区版CANN开发套件包配合使用，对于商发版（8.3.RC1及之前版本）CANN开发套件包，其使用指导请参见“[商发版本说明](./commercial_release.md)”，此处不详细介绍。
 
 ## 前提条件
 
@@ -57,7 +57,7 @@
     - \$\{soc\_version\}：表示NPU型号。
     - \$\{install\_path\}：表示指定安装路径，需要与toolkit包安装在相同路径。
 
-3. **配置环境变量**
+3. **配置环境变量（可选）**
 	
 	根据实际场景，选择合适的命令。
 
@@ -99,7 +99,7 @@
     bash build.sh --pkg [--jit] --soc=${soc_version}
     ```
     - --jit（可选）：推荐设置，表示不编译算子的二进制文件。
-    - --soc：Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
+    - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
 
     若提示如下信息，说明编译成功。
 
@@ -126,9 +126,9 @@
     ```bash
     bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op_list}]
     ```
-    - --soc：Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
+    - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
     - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名称，不指定时默认名为custom。
-    - --ops（可选）：\$\{op\_list\}表示指定待编译算子，不指定时默认编译所有算子。格式形如"op1,op2,..."，多算子之间用英文逗号","分隔。
+    - --ops（可选）：\$\{op\_list\}表示待编译算子，全量算子参见[算子列表](./op_list.md)，不指定时默认编译所有算子。格式形如"abs,add_lora,..."，多算子之间用英文逗号","分隔。
     
     若提示如下信息，说明编译成功。
     ```bash
@@ -142,13 +142,13 @@
     ./cann-ops-math-${vendor_name}-linux.${arch}.run
     ```
     
-    自定义算子包安装路径为`${ASCEND_HOME_PATH}/opp/vendors`，\$\{ASCEND\_HOME\_PATH\}已通过前文环境变量配置。
+    自定义算子包安装路径为`${ASCEND_HOME_PATH}/opp/vendors`，\$\{ASCEND\_HOME\_PATH\}表示CANN toolkit包安装路径，一般为\$\{install\_path\}/ascend-toolkit/latest，可通过环境变量配置。
 
 ## 本地验证 
 
 通过项目根目录build.sh脚本，可快速调用算子和UT用例，验证项目功能是否正常，build参数介绍参见[build参数说明](./build.md)。
 
-目前算子支持API方式（aclnn接口）和图模式调用，**推荐aclnn调用**，项目中可调用的算子参见[算子列表](./op_list.md)，算子对应的aclnn接口参见[aclnn接口列表](./op_api_list.md)。
+目前算子支持API方式（aclnn接口）和图模式调用，**推荐aclnn调用**，项目可调用算子参见[算子列表](./op_list.md)，算子对应的aclnn接口参见[aclnn接口列表](./op_api_list.md)。
 
 - **执行算子样例**
   
@@ -159,7 +159,7 @@
         bash build.sh --run_example ${op} ${mode}
         ```
 
-        - \$\{op\}：表示待执行的算子目录，算子名的小写下划线形式，如add\_example。       
+        - \$\{op\}：表示待执行算子，算子名小写下划线形式，如add\_example。       
         - \$\{mode\}：表示算子执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
 
     - 完成自定义算子包安装后，执行命令如下：
@@ -167,7 +167,7 @@
         bash build.sh --run_example ${op} ${mode} ${pkg_mode} [--vendor_name=${vendor_name}]
         ```
     
-        - \$\{op\}：表示待执行的算子目录，算子名的小写下划线形式，如add\_example。
+        - \$\{op\}：表示待执行算子，算子名小写下划线形式，如add\_example。
         - \$\{mode\}：表示执行模式，目前仅支持eager（aclnn调用）、graph（图模式调用）。
         - \$\{pkg_mode\}：表示包模式，目前仅支持cust，即自定义算子包。         
         - \$\{vendor\_name\}（可选）：与构建自定义算子包时的设置保持一致，不指定时默认名为custom。
@@ -203,4 +203,4 @@
     [  PASSED  ] ${n} tests.
     [100%] Built target math_op_host_ut
     ```
-    \$\{n\}表示执行了n个用例，\$\{m\}表示m项测试，\$\{x\}表示执行用例消耗的时间，单位为毫秒。
+    \$\{n\}表示执行了n个用例，\$\{m\}表示m项测试，\$\{x\}表示执行用例消耗的时间，单位为毫秒。z
