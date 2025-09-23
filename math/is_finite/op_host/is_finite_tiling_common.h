@@ -37,7 +37,7 @@ class IsFiniteTiling {
         elementCount *= TilingUtils::GetDim(x, i);
       }
       auto ascendc_platform = platform_ascendc::PlatformAscendCManager::GetInstance();
-      uint32_t coreNum = ascendc_platform->GetCoreNum();
+      uint32_t coreNum = ascendc_platform->GetCoreNumAiv();
       uint64_t ubSizePlatForm;
       ascendc_platform->GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
       uint32_t blockDim = (elementCount + MINIMUM_ELEMENT_PER_CORE -1) / MINIMUM_ELEMENT_PER_CORE;
