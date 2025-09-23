@@ -32,9 +32,14 @@
    - python >= 3.7.0
    - gcc >= 7.3.0
    - cmake >= 3.16.0
-   - pigz（可选，安装后可提升打包速度，建议版本 >= 2.8）
+   - pigz（可选，安装后可提升打包速度，建议版本 >= 2.4）
    - dos2unix
    - googletest（仅执行UT时依赖，建议版本 [release-1.11.0](https://github.com/google/googletest/releases/tag/release-1.11.0)）
+
+     上述依赖包，可以通过执行本代码仓根目录下的install\_deps.sh文件完成安装，具体命令如下：
+     ```bash
+     bash install_deps.sh
+     ```
 
    - 项目使用的python依赖包，具体参见项目根目录中requirements.txt，安装命令如下：
      ```bash
@@ -76,7 +81,7 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
     
     若提示如下信息，说明编译成功。
     ```bash
-    Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
+    Self-extractable archive "cann-ops-math-${vendor_name}_linux-${arch}.run" successfully created.
     ```
     编译成功后，run包存放于项目根目录的build_out目录下。
     

@@ -16,6 +16,11 @@
    - dos2unix
    - googletest（仅执行UT时依赖，建议版本 [release-1.11.0](https://github.com/google/googletest/releases/tag/release-1.11.0)）
 
+   上述依赖包，可以通过执行本代码仓根目录下的install\_deps.sh文件完成安装，具体命令如下：
+   ```bash
+   bash install_deps.sh
+   ```
+
 2. **安装驱动与固件（可选）**
 
    如需本地运行项目算子，请参见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》，按要求完成NPU驱动和固件软件包安装；否则可跳过本操作。
@@ -104,7 +109,7 @@
     若提示如下信息，说明编译成功。
 
     ```bash
-    Self-extractable archive "cann-${soc_name}-ops-math-${cann_version}-linux.${arch}.run" successfully created.
+    Self-extractable archive "cann-${soc_name}-ops-math_${cann_version}_linux-${arch}.run" successfully created.
     ```
 
    \$\{soc\_name\}表示NPU型号名称，即\$\{soc\_version\}删除“ascend”后剩余的内容。编译成功后，run包存放于build_out目录下。
@@ -112,7 +117,7 @@
 2. **安装ops-math包**
 
     ```bash
-    ./cann-${soc_name}-ops-math-${cann_version}-linux.${arch}.run --full --install-path=${install_path}/ascend-toolkit
+    ./cann-${soc_name}-ops-math_${cann_version}_linux-${arch}.run --full --install-path=${install_path}/ascend-toolkit
     ```
 
     \$\{install\_path\}：表示指定安装路径，需要与toolkit包安装在相同路径。
@@ -132,14 +137,14 @@
     
     若提示如下信息，说明编译成功。
     ```bash
-    Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
+    Self-extractable archive "cann-ops-math-${vendor_name}_linux-${arch}.run" successfully created.
     ```
     编译成功后，run包存放于项目根目录的build_out目录下。
     
 2. **安装自定义算子包**
    
     ```bash
-    ./cann-ops-math-${vendor_name}-linux.${arch}.run
+    ./cann-ops-math-${vendor_name}_linux-${arch}.run
     ```
     
     自定义算子包安装路径为`${ASCEND_HOME_PATH}/opp/vendors`，\$\{ASCEND\_HOME\_PATH\}表示CANN toolkit包安装路径，一般为\$\{install\_path\}/ascend-toolkit/latest，可通过环境变量配置。

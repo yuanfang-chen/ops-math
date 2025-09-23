@@ -546,7 +546,7 @@ __aicore__ inline void AddExample<T>::CopyOut(int32_t progress)
     若提示如下信息，说明编译成功：
 
     ```bash
-    Self-extractable archive "cann-ops-math-${vendor_name}-linux.${arch}.run" successfully created.
+    Self-extractable archive "cann-ops-math-${vendor_name}_linux-${arch}.run" successfully created.
     ```
 
     若未指定`${vendor_name}`默认使用`custom`作为包名。编译成功后，生成的自定义算子\*\.run包存放于build_out目录。
@@ -562,13 +562,13 @@ __aicore__ inline void AddExample<T>::CopyOut(int32_t progress)
     执行以下命令进行安装：
     
     ```bash
-    ./cann-ops-math-${vendor_name}-linux.${arch}.run
+    ./cann-ops-math-${vendor_name}_linux-${arch}.run
     ```
     自定义算子包安装在`${ASCEND_HOME_PATH}/latest/opp/vendor`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。
     
     自定义算子包的目录结构示例如下：
     ```
-    ├── cann-ops-math-${vendor_name}-linux.${arch}.run           # 包名
+    ├── cann-ops-math-${vendor_name}_linux-${arch}.run           # 包名
     ├── bin
     │   └── set_env.bash                                         # 环境变量source脚本
     ├── op_api
