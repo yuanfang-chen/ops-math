@@ -40,9 +40,11 @@ extern "C" __global__ __aicore__ void is_finite(GM_ADDR x, GM_ADDR y, GM_ADDR wo
         IsFiniteNs::IsFinite<float, BF16_TYPE_MASK> op;
         op.Init(x, y, userWS, &tilingData);
         op.Process();
+#if !(defined(__NPU_ARCH__) && __NPU_ARCH__ == 3003)
     } else if (TILING_KEY_IS(3)) {
         IsFiniteNs::IsFinite<half, BF16_TYPE_MASK> op;
         op.Init(x, y, userWS, &tilingData);
         op.Process();
+#endif
     }
 }
