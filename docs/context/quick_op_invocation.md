@@ -119,6 +119,7 @@
     ```
     
     自定义算子包安装路径为`${ASCEND_HOME_PATH}/opp/vendors`，\$\{ASCEND\_HOME\_PATH\}表示CANN toolkit包安装路径，一般为\$\{install\_path\}/latest，可通过环境变量配置。
+    自定义算子包不支持卸载指令。
 
 ### ops-math包
 
