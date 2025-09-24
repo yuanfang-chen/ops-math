@@ -30,7 +30,7 @@ public:
 
     class OpAttr {
     public:
-        OpAttr(const std::string& attrName, Ops::Math::AnyValue& attr) : attrName_(attrName), attr_(attr) {}
+        OpAttr(const std::string& attrName, const Ops::Math::AnyValue& attr) : attrName_(attrName), attr_(attr) {}
     public:
         std::string attrName_;
         Ops::Math::AnyValue attr_;
