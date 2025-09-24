@@ -1,6 +1,6 @@
 # 商发版本说明
 
-若您安装了**商发版**（**8.3.RC1及之前**）CANN开发套件包`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`，需要对部分算子源码进行修改，可通过修改对应的开源项目源码，具体操作如下：
+若您安装了**商发版**（**8.3.RC1**）CANN开发套件包`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`，需要对部分算子源码进行修改，可通过修改对应的开源项目源码，具体操作如下：
 
 - \$\{cann\_version\}：表示CANN包版本号。
 - \$\{arch\}：表示CPU架构，如aarch64、x86_64。
@@ -36,10 +36,10 @@
    - Gawk
    - googletest（仅执行UT时依赖，建议版本 [release-1.11.0](https://github.com/google/googletest/releases/tag/release-1.11.0)）
 
-     上述依赖包，可以通过执行本代码仓根目录下的install\_deps.sh文件完成安装，具体命令如下：
-     ```bash
-     bash install_deps.sh
-     ```
+   上述依赖包，可以通过执行本代码仓根目录下的install\_deps.sh文件完成安装，具体命令如下：
+   ```bash
+   bash install_deps.sh
+   ```
 
    - 项目使用的python依赖包，具体参见项目根目录中requirements.txt，安装命令如下：
      ```bash
