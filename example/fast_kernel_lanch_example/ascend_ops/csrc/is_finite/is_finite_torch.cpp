@@ -21,6 +21,8 @@
 #include "torch_npu/csrc/core/npu/DeviceUtils.h"
 #include "torch_npu/csrc/framework/OpCommand.h"
 #include "tiling/platform/platform_ascendc.h"
+
+// 直接调用math目录中已经实现的算子公共逻辑
 #include "math/is_finite/op_kernel/is_finite.h"
 #include "math/is_finite/op_host/is_finite_tiling_common.h"
 
