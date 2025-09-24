@@ -642,7 +642,7 @@ ${op_name}                              # 替换为实际算子名的小写下�
 
 操作步骤如下：
 
-**1. 注册InferShape与InferData。**
+**1. 注册InferShape与InferDataType。**
 
    实现两个目标函数之前，需要先进行注册，框架判断算子的shape和data type推导逻辑由哪两个函数来处理。
 
@@ -688,7 +688,7 @@ static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* conte
     ....
 }
 
-// 注册InferShape与InferData
+// 注册InferShape与InferDataType
 IMPL_OP_INFERSHAPE(AddExample).
     InferShape(InferShapeAddExample).
     InferDataType(InferDataTypeAddExample);
