@@ -151,6 +151,7 @@ ${op_name}                              # 替换为实际算子名的小写下�
 │   └── ${op_name}_aicpu.h              # Kernel头文件，包含函数声明、结构定义、逻辑实现
 └── CMakeLists.txt                      # 算子Cmakelist入口
 ```
+使用上述命令行创建算子工程后，若要手动删除新创建出的算子工程，需要同时删除与算子工程同目录CMakeLists.txt中新添加的add_subdirectory(${op_class})
 
 ## Kernel实现
 
@@ -353,6 +354,7 @@ REG_OP(AddExample)
     ```
 
    若未指定`${vendor_name}`默认使用`custom`作为包名。编译成功后，生成的自定义算子\*\.run包存放于build_out目录。
+   约束：当前自定义算子包的vendor_name和ops都是可选输入，如果都不选，编译出的是built-in包；若需要编译所有算子的自定义算子包，需要参数vendor_name。
 
    注意，构建过程文件在`build`目录，关键文件如下：
 

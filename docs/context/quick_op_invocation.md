@@ -103,7 +103,8 @@
     - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
     - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名，默认名为custom。
     - --ops（可选）：\$\{op\_list\}表示待编译算子，不指定时默认编译所有算子（参见[算子列表](./op_list.md)）。格式形如"abs,add_lora,..."，多算子之间用英文逗号","分隔。
-    
+    约束：当前自定义算子包的vendor_name和ops都是可选输入，如果都不选，编译出的是built-in包；若需要编译所有算子的自定义算子包，需要参数vendor_name。
+
     若提示如下信息，说明编译成功。
     ```bash
     Self-extractable archive "cann-ops-math-${vendor_name}_linux-${arch}.run" successfully created.
@@ -215,30 +216,30 @@
 	> 说明：执行UT用例依赖googletest单元测试框架，详细介绍参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
 
     ```bash
-  # 安装根目录下test相关requirements.txt依赖
-  pip3 install -r tests/requirements.txt
-  # 方式1: 编译并执行指定算子和对应功能的UT测试用例（选其一）
-  bash build.sh -u --[opapi|ophost|opkernel] --ops=abs
-  # 方式2: 编译并执行所有的UT测试用例
-  # bash build.sh -u
-  # 方式3: 编译所有的UT测试用例但不执行
-  # bash build.sh -u --noexec
-  # 方式4: 编译并执行对应功能的UT测试用例（选其一）
-  # bash build.sh -u --[opapi|ophost|opkernel]
-  # 方式5: 编译对应功能的UT测试用例但不执行（选其一）
-  # bash build.sh -u --noexec --[opapi|ophost|opkernel]
+    # 安装根目录下test相关requirements.txt依赖
+    pip3 install -r tests/requirements.txt
+    # 方式1: 编译并执行指定算子和对应功能的UT测试用例（选其一）
+    bash build.sh -u --[opapi|ophost|opkernel] --ops=abs
+    # 方式2: 编译并执行所有的UT测试用例
+    # bash build.sh -u
+    # 方式3: 编译所有的UT测试用例但不执行
+    # bash build.sh -u --noexec
+    # 方式4: 编译并执行对应功能的UT测试用例（选其一）
+    # bash build.sh -u --[opapi|ophost|opkernel]
+    # 方式5: 编译对应功能的UT测试用例但不执行（选其一）
+    # bash build.sh -u --noexec --[opapi|ophost|opkernel]
     ```
-  
+
     假设验证ophost功能是否正常，执行如下命令：
     ```bash
-  bash build.sh -u --ophost
+    bash build.sh -u --ophost
     ```
 
     执行完成后出现如下内容，表示执行成功。
     ```bash
-  Global Environment TearDown
-  [==========] ${n} tests from ${m} test suites ran. (${x} ms total)
-  [  PASSED  ] ${n} tests.
-  [100%] Built target math_op_host_ut
+    Global Environment TearDown
+    [==========] ${n} tests from ${m} test suites ran. (${x} ms total)
+    [  PASSED  ] ${n} tests.
+    [100%] Built target math_op_host_ut
     ```
     \$\{n\}表示执行了n个用例，\$\{m\}表示m项测试，\$\{x\}表示执行用例消耗的时间，单位为毫秒。
