@@ -14,7 +14,7 @@
  */
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "v35/abs_dag.h"
+#include "arch35/abs_dag.h"
 #include "op_kernel/atvoss/elemwise/elementwise_sch.h"
 #include "op_kernel/atvoss/atp/dfx.h"
 

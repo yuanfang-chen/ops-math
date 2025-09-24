@@ -14,7 +14,7 @@
  */
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "v35/is_inf_dag.h"
+#include "arch35/is_inf_dag.h"
 #include "atvoss/elewise/elewise_sch.h"
 
 using namespace Ops::Base;

@@ -9,11 +9,11 @@
  */
 
 /*!
- * \file histogram_v2_simt_not_full_load_simt.h
+ * \file histogram_v2_simt_not_full_load.h
  * \brief
  */
-#ifndef HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_SIMT_H
-#define HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_SIMT_H
+#ifndef HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_H
+#define HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_H
 
 namespace HistogramV2SIMT {
 using namespace AscendC;
@@ -34,27 +34,35 @@ constexpr uint32_t THREAD_NUM = 512;
 #endif
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-class HistogramV2SimtNotFullLoadGmAtomicAdd
-{
+class HistogramV2SimtNotFullLoad {
 public:
-    __aicore__ inline HistogramV2SimtNotFullLoadGmAtomicAdd(){};
+    __aicore__ inline HistogramV2SimtNotFullLoad(){};
     __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, const HistogramV2SimtTilingData* __restrict tilingData);
+        GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, const HistogramV2SimtTilingData* __restrict tilingData,
+        TPipe* tPipe);
     __aicore__ inline void Process();
 
 private:
     __aicore__ inline void ProcessMinMaxValue();
+    __aicore__ inline void SimtCompute(__gm__ X_TYPE* xGmAddr, const int64_t xIndexBase, const int64_t coreDataLength);
+    __aicore__ inline void AtomicAddToGm(int64_t ubLoop, int64_t yLocalNum);
 
     GlobalTensor<X_TYPE> xGm_;
     GlobalTensor<X_TYPE> minGm_;
     GlobalTensor<X_TYPE> maxGm_;
     GlobalTensor<int32_t> yGm_;
+    LocalTensor<int32_t> yLocal_;
+
+    TPipe* pipe_;
+    TQue<TPosition::VECOUT, 1> yQue_;
 
     COMPUTE_TYPE minValue_;
     COMPUTE_TYPE maxValue_;
 
     int32_t blockIdx_ = 0;
     int64_t bins_ = 0;
+    int64_t ubNumCanUse_ = 0;
+    int64_t ubLoopNum_ = 0;
     int64_t formerLength_ = 0;
     int64_t tailLength_ = 0;
 
@@ -65,11 +73,15 @@ private:
 };
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-__aicore__ inline void HistogramV2SimtNotFullLoadGmAtomicAdd<X_TYPE, COMPUTE_TYPE>::Init(
-    GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, const HistogramV2SimtTilingData* __restrict tilingData)
+__aicore__ inline void HistogramV2SimtNotFullLoad<X_TYPE, COMPUTE_TYPE>::Init(
+    GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, const HistogramV2SimtTilingData* __restrict tilingData,
+    TPipe* tPipe)
 {
+    this->pipe_ = tPipe;
     this->blockIdx_ = static_cast<int32_t>(GetBlockIdx());
     this->bins_ = tilingData->bins;
+    this->ubNumCanUse_ = tilingData->ubNumCanUse;
+    this->ubLoopNum_ = tilingData->ubLoopNum;
     this->formerLength_ = tilingData->formerLength;
     this->tailLength_ = tilingData->tailLength;
     this->needXCoreNum_ = tilingData->needXCoreNum;
@@ -81,11 +93,13 @@ __aicore__ inline void HistogramV2SimtNotFullLoadGmAtomicAdd<X_TYPE, COMPUTE_TYP
     this->minGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(min));
     this->maxGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(max));
     this->yGm_.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t*>(y));
+
+    this->pipe_->InitBuffer(this->yQue_, 1, this->ubNumCanUse_ * sizeof(int32_t));
 }
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtCleanAtomic(
-    __gm__ int32_t* yGmAddr, const int32_t blockIdx, const int32_t clearYCoreNum, const int64_t clearYIndexBase,
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtClean(
+    __gm__ int32_t* yGmAddr, const int32_t blockIdx, const int64_t clearYCoreNum, const int64_t clearYIndexBase,
     const int64_t clearYDataLength)
 {
     if (blockIdx >= clearYCoreNum) {
@@ -100,10 +114,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtCleanAtomic(
 }
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtComputeAtomic(
-    __gm__ X_TYPE* xGmAddr, __gm__ int32_t* yGmAddr, const int32_t blockIdx, const int32_t needXCoreNum,
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void UbSimtComputeNotFull(
+    __gm__ X_TYPE* xGmAddr, __ubuf__ int32_t* yLocalAddr, const int32_t blockIdx, const int64_t needXCoreNum,
     const int64_t xIndexBase, const int64_t coreDataLength, const COMPUTE_TYPE minValue, const COMPUTE_TYPE maxValue,
-    const int64_t bins)
+    const int64_t bins, const int64_t ubLoop, const int64_t ubNumCanUse)
 {
     if (blockIdx >= needXCoreNum) {
         return;
@@ -118,37 +132,38 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtComputeAtomic(
             if (indexBin == bins) {
                 indexBin -= 1;
             }
-            Simt::AtomicAdd(yGmAddr + indexBin, static_cast<int32_t>(1));
+            if (ubLoop * ubNumCanUse <= indexBin && indexBin < (ubLoop + 1) * ubNumCanUse) {
+                int64_t indexBinNormal = indexBin - ubLoop * ubNumCanUse;
+                Simt::AtomicAdd(yLocalAddr + indexBinNormal, static_cast<int32_t>(1));
+            }
         }
     }
 }
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-__aicore__ inline void HistogramV2SimtNotFullLoadGmAtomicAdd<X_TYPE, COMPUTE_TYPE>::Process()
+__aicore__ inline void HistogramV2SimtNotFullLoad<X_TYPE, COMPUTE_TYPE>::Process()
 {
     if (blockIdx_ < GetBlockNum()) {
         ProcessMinMaxValue();
 
-        int64_t xIndexBase = blockIdx_ * formerLength_;
-        int64_t coreDataLength = (blockIdx_ == needXCoreNum_ - 1) ? tailLength_ : formerLength_;
         int64_t clearYIndexBase = blockIdx_ * clearYFactor_;
         int64_t clearYDataLength = (blockIdx_ == clearYCoreNum_ - 1) ? clearYTail_ : clearYFactor_;
         __gm__ int32_t* yGmAddr = (__gm__ int32_t*)yGm_.GetPhyAddr();
         __gm__ X_TYPE* xGmAddr = (__gm__ X_TYPE*)xGm_.GetPhyAddr();
 
-        Simt::VF_CALL<SimtCleanAtomic<X_TYPE, COMPUTE_TYPE>>(
-            Simt::Dim3{THREAD_NUM, 1, 1}, yGmAddr, blockIdx_, this->clearYCoreNum_, clearYIndexBase, clearYDataLength);
+        Simt::VF_CALL<SimtClean<X_TYPE, COMPUTE_TYPE>>(
+            Simt::Dim3{THREAD_NUM, 1, 1}, yGmAddr, blockIdx_, clearYCoreNum_, clearYIndexBase, clearYDataLength);
 #ifndef __CCE_UT_TEST__
         SyncAll();
 #endif
-        Simt::VF_CALL<SimtComputeAtomic<X_TYPE, COMPUTE_TYPE>>(
-            Simt::Dim3{THREAD_NUM, 1, 1}, xGmAddr, yGmAddr, blockIdx_, needXCoreNum_, xIndexBase, coreDataLength,
-            minValue_, maxValue_, bins_);
+        int64_t xIndexBase = blockIdx_ * formerLength_;
+        int64_t coreDataLength = (blockIdx_ == needXCoreNum_ - 1) ? tailLength_ : formerLength_;
+        SimtCompute(xGmAddr, xIndexBase, coreDataLength);
     }
 }
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-__aicore__ inline void HistogramV2SimtNotFullLoadGmAtomicAdd<X_TYPE, COMPUTE_TYPE>::ProcessMinMaxValue()
+__aicore__ inline void HistogramV2SimtNotFullLoad<X_TYPE, COMPUTE_TYPE>::ProcessMinMaxValue()
 {
     minValue_ = static_cast<COMPUTE_TYPE>(minGm_.GetValue(0));
     maxValue_ = static_cast<COMPUTE_TYPE>(maxGm_.GetValue(0));
@@ -159,6 +174,35 @@ __aicore__ inline void HistogramV2SimtNotFullLoadGmAtomicAdd<X_TYPE, COMPUTE_TYP
     }
 }
 
+template <typename X_TYPE, typename COMPUTE_TYPE>
+__aicore__ inline void HistogramV2SimtNotFullLoad<X_TYPE, COMPUTE_TYPE>::SimtCompute(
+    __gm__ X_TYPE* xGmAddr, const int64_t xIndexBase, const int64_t coreDataLength)
+{
+    for (int64_t ubLoop = 0; ubLoop < ubLoopNum_; ubLoop++) {
+        int64_t yLocalNum = (ubLoop == ubLoopNum_ - 1) ? (bins_ - (ubLoopNum_ - 1) * ubNumCanUse_) : ubNumCanUse_;
+        yLocal_ = yQue_.template AllocTensor<int32_t>();
+        Duplicate(yLocal_, 0, yLocalNum);
+        yQue_.EnQue(yLocal_);
+        yLocal_ = yQue_.template DeQue<int32_t>();
+        __ubuf__ int32_t* yLocalAddr = (__ubuf__ int32_t*)yLocal_.GetPhyAddr();
+        Simt::VF_CALL<UbSimtComputeNotFull<X_TYPE, COMPUTE_TYPE>>(
+            Simt::Dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, blockIdx_, needXCoreNum_, xIndexBase, coreDataLength,
+            minValue_, maxValue_, bins_, ubLoop, ubNumCanUse_);
+        AtomicAddToGm(ubLoop, yLocalNum);
+    }
+}
+
+template <typename X_TYPE, typename COMPUTE_TYPE>
+__aicore__ inline void HistogramV2SimtNotFullLoad<X_TYPE, COMPUTE_TYPE>::AtomicAddToGm(
+    int64_t ubLoop, int64_t yLocalNum)
+{
+    DataCopyExtParams dataCopyExtParamsAdd{
+        static_cast<uint16_t>(1), static_cast<uint32_t>(yLocalNum * sizeof(int32_t)), 0, 0, 0};
+
+    SetAtomicAdd<int32_t>();
+    DataCopyPad(yGm_[ubLoop * ubNumCanUse_], yLocal_, dataCopyExtParamsAdd);
+    yQue_.template FreeTensor<int32_t>(yLocal_);
+}
 } // namespace HistogramV2SIMT
 
-#endif // HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_SIMT_H
+#endif // HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_H

@@ -15,9 +15,9 @@
 
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
-#include "v35/histogram_v2_simt_full_load.h"
-#include "v35/histogram_v2_simt_not_full_load.h"
-#include "v35/histogram_v2_simt_not_full_load_simt.h"
+#include "arch35/histogram_v2_simt_full_load.h"
+#include "arch35/histogram_v2_simt_not_full_load.h"
+#include "arch35/histogram_v2_simt_not_full_load_simt.h"
 
 using namespace HistogramV2SIMT;
 

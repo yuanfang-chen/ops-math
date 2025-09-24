@@ -9,12 +9,12 @@
  */
 
 /* !
- * \file mirror_pad_symmetric.h
- * \brief mirror_pad_symmetric
+ * \file mirror_pad_reflect.h
+ * \brief mirror_pad_reflect
  */
 
-#ifndef ASCENDC_MIRROR_PAD_SYMMETRIC_H
-#define ASCENDC_MIRROR_PAD_SYMMETRIC_H
+#ifndef ASCENDC_MIRROR_PAD_REFLECT_H
+#define ASCENDC_MIRROR_PAD_REFLECT_H
 
 #include <cmath>
 #include <cstdint>
@@ -23,18 +23,20 @@
 namespace MirrorPad {
 using namespace AscendC;
 
-template <typename T> class KernelMirrorPadSymmetric {
+template <typename T>
+class KernelMirrorPadReflect {
 public:
-    __aicore__ inline KernelMirrorPadSymmetric() {}
+    __aicore__ inline KernelMirrorPadReflect()
+    {}
 
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR paddings, GM_ADDR y, MirrorPadACTilingData tilingData)
     {
-        inputGm_.SetGlobalBuffer((__gm__ T *)(x));
-        yGm_.SetGlobalBuffer((__gm__ T *)(y));
+        inputGm_.SetGlobalBuffer((__gm__ T*)(x));
+        yGm_.SetGlobalBuffer((__gm__ T*)(y));
 
         blockId_ = GetBlockIdx();
         blockNums_ = GetBlockNum();
-        eventId_ = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+        event_t eventId_ = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
 
         inputDims_ = tilingData.inputDims;
         totalOuterLoop_ = tilingData.totalOuterLoop;
@@ -67,25 +69,27 @@ public:
     __aicore__ inline void InitCopyParams()
     {
         dmaFullPadParam_ = InitPadCopyParams(inputShapes_[inputDims_ - 1], constValue_);
-        firstDataPieceParam_ = InitFirstDataPieceParams(inputShapes_[inputDims_ - 1],
-            afterPadStrides_[inputDims_ - TWO_DIM], firstMainDataNum_, constValue_);
-        mainDataPieceParam_ = InitMainDataPieceParams(inputShapes_[inputDims_ - 1],
-            afterPadStrides_[inputDims_ - TWO_DIM], tileAxisInner_, constValue_);
-        lastDataPieceParam_ = InitLastDataPieceParams(inputShapes_[inputDims_ - 1],
-            afterPadStrides_[inputDims_ - TWO_DIM], lastMainDataNum_, constValue_);
+        firstDataPieceParam_ = InitFirstDataPieceParams(
+            inputShapes_[inputDims_ - 1], afterPadStrides_[inputDims_ - TWO_DIM], firstMainDataNum_, constValue_);
+        mainDataPieceParam_ = InitMainDataPieceParams(
+            inputShapes_[inputDims_ - 1], afterPadStrides_[inputDims_ - TWO_DIM], tileAxisInner_, constValue_);
+        lastDataPieceParam_ = InitLastDataPieceParams(
+            inputShapes_[inputDims_ - 1], afterPadStrides_[inputDims_ - TWO_DIM], lastMainDataNum_, constValue_);
         if (tileDim_ == inputDims_ - TWO_DIM) {
             ubOutputLen_ = tileAxisInner_ * afterPadShapes_[inputDims_ - 1];
             tailOutputLen_ = tailsize_ * afterPadShapes_[inputDims_ - 1];
-            copyParams_ = { static_cast<uint16_t>(1), static_cast<uint32_t>(ubOutputLen_ * sizeof(T)),
-                static_cast<uint32_t>(0), 0, 0 };
+            copyParams_ = {
+                static_cast<uint16_t>(1), static_cast<uint32_t>(ubOutputLen_ * sizeof(T)), static_cast<uint32_t>(0), 0,
+                0};
 
-            copyParamsTail_ = { static_cast<uint16_t>(1), static_cast<uint32_t>(tailOutputLen_ * sizeof(T)),
-                static_cast<uint32_t>(0), 0, 0 };
+            copyParamsTail_ = {
+                static_cast<uint16_t>(1), static_cast<uint32_t>(tailOutputLen_ * sizeof(T)), static_cast<uint32_t>(0),
+                0, 0};
         }
     }
 
-    __aicore__ inline void MoveGMBackPad2UB(uint64_t &srcStart, uint32_t dstStart, const LocalTensor<T> &outBuffer,
-        uint32_t loopSize)
+    __aicore__ inline void MoveGMBackPad2UB(
+        uint64_t& srcStart, uint32_t dstStart, const LocalTensor<T>& outBuffer, uint32_t loopSize)
     {
         uint32_t lastAxisFrontpad = frontPads_[inputDims_ - 1];
         for (uint32_t k = 0; k < loopSize; ++k) {
@@ -95,8 +99,8 @@ public:
         }
     }
 
-    __aicore__ inline void MoveGMFrontPad2UB(uint64_t &srcStart, uint32_t &dstStart, const LocalTensor<T> &outBuffer,
-        uint32_t loopSize)
+    __aicore__ inline void MoveGMFrontPad2UB(
+        uint64_t& srcStart, uint32_t& dstStart, const LocalTensor<T>& outBuffer, uint32_t loopSize)
     {
         uint64_t lastAxisFrontpad = frontPads_[inputDims_ - 1];
         for (uint32_t k = 0; k < loopSize; ++k) {
@@ -106,59 +110,63 @@ public:
         }
     }
 
-    struct GetDimSymPadIdx {
-        __aicore__ inline GetDimSymPadIdx() {}
-        __aicore__ inline void operator () (uint32_t dimIdx[], uint16_t &validNum, uint32_t currentCount,
-            uint32_t currentFrontPad, uint32_t currentbackPad, uint32_t currentDimShape)
+    struct GetDimRefPadIdx {
+        __aicore__ inline GetDimRefPadIdx()
+        {}
+        __aicore__ inline void operator()(
+            uint32_t dimIdx[], uint16_t& validNum, uint32_t currentCount, uint32_t currentFrontPad,
+            uint32_t currentbackPad, uint32_t currentDimShape)
         {
             dimIdx[0] = currentCount + currentFrontPad;
-            if (currentCount < currentFrontPad) {
-                dimIdx[validNum] = currentFrontPad - currentCount - 1;
+            if (currentCount != 0 && currentCount <= currentFrontPad) {
+                dimIdx[validNum] = currentFrontPad - currentCount;
                 ++validNum;
             }
-            if (currentDimShape - currentCount - 1 < currentbackPad) {
-                dimIdx[validNum] = currentFrontPad + currentDimShape * TWO_DIM - currentCount - 1;
+            if (currentCount != currentDimShape - 1 && currentDimShape - currentCount - 1 <= currentbackPad) {
+                dimIdx[validNum] = currentFrontPad + currentDimShape * TWO_DIM - currentCount - TWO_DIM;
                 ++validNum;
             }
         }
     };
 
-    __aicore__ inline void CustomCopyOut(const uint32_t counts[], uint16_t highDims, const LocalTensor<T> &outBuffer,
-        DataCopyExtParams &copyParams, const uint64_t offset)
+    __aicore__ inline void CustomCopyOut(
+        const uint32_t counts[], uint16_t highDims, const LocalTensor<T>& outBuffer, DataCopyExtParams& copyParams,
+        const uint64_t offset)
     {
         switch (highDims) {
             case 0:
                 CopyOut2MultiPos0Dim<T>(outBuffer, copyParams, offset, yGm_);
                 break;
             case 1:
-                CopyOut2MultiPos1Dim<T, GetDimSymPadIdx>(counts, outBuffer, copyParams, offset, yGm_, frontPads_,
-                    backPads_, inputShapes_, afterPadStrides_);
+                CopyOut2MultiPos1Dim<T, GetDimRefPadIdx>(
+                    counts, outBuffer, copyParams, offset, yGm_, frontPads_, backPads_, inputShapes_, afterPadStrides_);
                 break;
             case TWO_DIM:
-                CopyOut2MultiPos2Dim<T, GetDimSymPadIdx>(counts, outBuffer, copyParams, offset, yGm_, frontPads_,
-                    backPads_, inputShapes_, afterPadStrides_);
+                CopyOut2MultiPos2Dim<T, GetDimRefPadIdx>(
+                    counts, outBuffer, copyParams, offset, yGm_, frontPads_, backPads_, inputShapes_, afterPadStrides_);
                 break;
             case THREE_DIM:
-                CopyOut2MultiPos3Dim<T, GetDimSymPadIdx>(counts, outBuffer, copyParams, offset, yGm_, frontPads_,
-                    backPads_, inputShapes_, afterPadStrides_);
+                CopyOut2MultiPos3Dim<T, GetDimRefPadIdx>(
+                    counts, outBuffer, copyParams, offset, yGm_, frontPads_, backPads_, inputShapes_, afterPadStrides_);
                 break;
             case FOUR_DIM:
-                CopyOut2MultiPos4Dim<T, GetDimSymPadIdx>(counts, outBuffer, copyParams, offset, yGm_, frontPads_,
-                    backPads_, inputShapes_, afterPadStrides_);
+                CopyOut2MultiPos4Dim<T, GetDimRefPadIdx>(
+                    counts, outBuffer, copyParams, offset, yGm_, frontPads_, backPads_, inputShapes_, afterPadStrides_);
                 break;
             case FIVE_DIM:
-                CopyOut2MultiPos5Dim<T, GetDimSymPadIdx>(counts, outBuffer, copyParams, offset, yGm_, frontPads_,
-                    backPads_, inputShapes_, afterPadStrides_);
+                CopyOut2MultiPos5Dim<T, GetDimRefPadIdx>(
+                    counts, outBuffer, copyParams, offset, yGm_, frontPads_, backPads_, inputShapes_, afterPadStrides_);
                 break;
             case SIX_DIM:
-                CopyOut2MultiPos6Dim<T, GetDimSymPadIdx>(counts, outBuffer, copyParams, offset, yGm_, frontPads_,
-                    backPads_, inputShapes_, afterPadStrides_);
+                CopyOut2MultiPos6Dim<T, GetDimRefPadIdx>(
+                    counts, outBuffer, copyParams, offset, yGm_, frontPads_, backPads_, inputShapes_, afterPadStrides_);
                 break;
             default:
                 break;
         }
     }
-    __aicore__ inline void FrontPadCaseSym(const uint32_t counts[], uint64_t &dstStart, uint64_t &frontPadSrcStart)
+
+    __aicore__ inline void FrontPadCaseRef(const uint32_t counts[], uint64_t& dstStart, uint64_t& frontPadSrcStart)
     {
         uint32_t lastAxisFrontpad = frontPads_[inputDims_ - 1];
         uint32_t lastAxisBackpad = backPads_[inputDims_ - 1];
@@ -171,8 +179,10 @@ public:
         }
         SetFlag<HardEvent::MTE2_V>(eventId_);
         WaitFlag<HardEvent::MTE2_V>(eventId_);
-        AscendC::Simt::VF_CALL<SimtSymModeCompute<T>>(
-        AscendC::Simt::Dim3{THREAD_DIM},  tileAxisInner_, lastAxisFrontpad, lastAxisBackpad, (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
+        AscendC::Simt::VF_CALL<SimtRefModeCompute<T>>(
+            AscendC::Simt::Dim3{THREAD_DIM}, tileAxisInner_, lastAxisFrontpad, lastAxisBackpad,
+            (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
+
         inQueue_.EnQue(srcLocal);
         LocalTensor<T> dstLocal = inQueue_.DeQue<T>();
         CustomCopyOut(counts, inputDims_ - TWO_DIM, dstLocal, copyParams_, dstStart);
@@ -180,8 +190,9 @@ public:
         inQueue_.FreeTensor(dstLocal);
     }
 
-    __aicore__ inline void FrontPadAndDataAndBackPadCaseSym(const uint32_t counts[], uint64_t &srcStart,
-        uint64_t &dstStart, uint64_t &frontPadSrcStart, uint64_t &backPadSrcStart, uint32_t loopIdx)
+    __aicore__ inline void FrontPadAndDataAndBackPadCaseRef(
+        const uint32_t counts[], uint64_t& srcStart, uint64_t& dstStart, uint64_t& frontPadSrcStart,
+        uint64_t& backPadSrcStart, uint32_t loopIdx)
     {
         uint32_t lastAxisFrontpad = frontPads_[inputDims_ - 1];
         uint32_t lastAxisBackpad = backPads_[inputDims_ - 1];
@@ -190,12 +201,14 @@ public:
         uint32_t ubOffset = 0;
         MoveGMFrontPad2UB(frontPadSrcStart, ubOffset, srcLocal, mainFrontPad_);
         DataCopy(srcLocal[ubOffset + lastAxisFrontpad], inputGm_[srcStart], firstDataPieceParam_);
-        MoveGMBackPad2UB(backPadSrcStart, (firstMainDataNum_ + mainFrontPad_) * afterPadShapes_[inputDims_ - 1],
-            srcLocal, mainBackPad_);
+        MoveGMBackPad2UB(
+            backPadSrcStart, (firstMainDataNum_ + mainFrontPad_) * afterPadShapes_[inputDims_ - 1], srcLocal,
+            mainBackPad_);
         SetFlag<HardEvent::MTE2_V>(eventId_);
         WaitFlag<HardEvent::MTE2_V>(eventId_);
-        AscendC::Simt::VF_CALL<SimtSymModeCompute<T>>(
-        AscendC::Simt::Dim3{THREAD_DIM},  tileAxisInner_, lastAxisFrontpad, lastAxisBackpad, (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
+        AscendC::Simt::VF_CALL<SimtRefModeCompute<T>>(
+            AscendC::Simt::Dim3{THREAD_DIM}, tileAxisInner_, lastAxisFrontpad, lastAxisBackpad,
+            (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
         inQueue_.EnQue(srcLocal);
         LocalTensor<T> dstLocal = inQueue_.DeQue<T>();
         if (loopIdx == tileAxisOuter_ - 1) {
@@ -207,8 +220,8 @@ public:
         inQueue_.FreeTensor(dstLocal);
     }
 
-    __aicore__ inline void FrontPadAndDataCaseSym(const uint32_t counts[], uint64_t &srcStart, uint64_t &dstStart,
-        uint64_t &frontPadSrcStart)
+    __aicore__ inline void FrontPadAndDataCaseRef(
+        const uint32_t counts[], uint64_t& srcStart, uint64_t& dstStart, uint64_t& frontPadSrcStart)
     {
         uint32_t lastAxisFrontpad = frontPads_[inputDims_ - 1];
         uint32_t lastAxisBackpad = backPads_[inputDims_ - 1];
@@ -219,8 +232,9 @@ public:
         DataCopy(srcLocal[ubOffset + lastAxisFrontpad], inputGm_[srcStart], firstDataPieceParam_);
         SetFlag<HardEvent::MTE2_V>(eventId_);
         WaitFlag<HardEvent::MTE2_V>(eventId_);
-        AscendC::Simt::VF_CALL<SimtSymModeCompute<T>>(
-        AscendC::Simt::Dim3{THREAD_DIM},  tileAxisInner_, lastAxisFrontpad, lastAxisBackpad, (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
+        AscendC::Simt::VF_CALL<SimtRefModeCompute<T>>(
+            AscendC::Simt::Dim3{THREAD_DIM}, tileAxisInner_, lastAxisFrontpad, lastAxisBackpad,
+            (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
         srcStart += firstMainDataNum_ * srcLastAxisLen;
         inQueue_.EnQue(srcLocal);
         LocalTensor<T> dstLocal = inQueue_.DeQue<T>();
@@ -229,7 +243,7 @@ public:
         inQueue_.FreeTensor(dstLocal);
     }
 
-    __aicore__ inline void OriginalDataCaseSym(const uint32_t counts[], uint64_t &srcStart, uint64_t &dstStart)
+    __aicore__ inline void OriginalDataCaseRef(const uint32_t counts[], uint64_t& srcStart, uint64_t& dstStart)
     {
         uint32_t lastAxisFrontpad = frontPads_[inputDims_ - 1];
         uint32_t lastAxisBackpad = backPads_[inputDims_ - 1];
@@ -243,8 +257,9 @@ public:
         srcStart += tileAxisInner_ * srcLastAxisLen;
         SetFlag<HardEvent::MTE2_V>(eventId_);
         WaitFlag<HardEvent::MTE2_V>(eventId_);
-        AscendC::Simt::VF_CALL<SimtSymModeCompute<T>>(
-        AscendC::Simt::Dim3{THREAD_DIM},  tileAxisInner_, lastAxisFrontpad, lastAxisBackpad, (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
+        AscendC::Simt::VF_CALL<SimtRefModeCompute<T>>(
+            AscendC::Simt::Dim3{THREAD_DIM}, tileAxisInner_, lastAxisFrontpad, lastAxisBackpad,
+            (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
         inQueue_.EnQue(srcLocal);
         LocalTensor<T> dstLocal = inQueue_.DeQue<T>();
         CustomCopyOut(counts, inputDims_ - TWO_DIM, dstLocal, copyParams_, dstStart);
@@ -252,8 +267,8 @@ public:
         inQueue_.FreeTensor(dstLocal);
     }
 
-    __aicore__ inline void DataAndBackPadCaseSym(const uint32_t counts[], uint64_t &srcStart, uint64_t &dstStart,
-        uint64_t &backPadSrcStart, uint32_t loopIdx)
+    __aicore__ inline void DataAndBackPadCaseRef(
+        const uint32_t counts[], uint64_t& srcStart, uint64_t& dstStart, uint64_t& backPadSrcStart, uint32_t loopIdx)
     {
         uint32_t lastAxisFrontpad = frontPads_[inputDims_ - 1];
         uint32_t lastAxisBackpad = backPads_[inputDims_ - 1];
@@ -264,8 +279,9 @@ public:
         MoveGMBackPad2UB(backPadSrcStart, lastMainDataNum_ * afterPadShapes_[inputDims_ - 1], srcLocal, mainBackPad_);
         SetFlag<HardEvent::MTE2_V>(eventId_);
         WaitFlag<HardEvent::MTE2_V>(eventId_);
-        AscendC::Simt::VF_CALL<SimtSymModeCompute<T>>(
-        AscendC::Simt::Dim3{THREAD_DIM},  tileAxisInner_, lastAxisFrontpad, lastAxisBackpad, (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
+        AscendC::Simt::VF_CALL<SimtRefModeCompute<T>>(
+            AscendC::Simt::Dim3{THREAD_DIM}, tileAxisInner_, lastAxisFrontpad, lastAxisBackpad,
+            (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
         inQueue_.EnQue(srcLocal);
         LocalTensor<T> dstLocal = inQueue_.DeQue<T>();
         if (loopIdx == tileAxisOuter_ - 1) {
@@ -277,7 +293,7 @@ public:
         inQueue_.FreeTensor(dstLocal);
     }
 
-    __aicore__ inline void BackPadCaseSym(const uint32_t counts[], uint64_t &dstStart, uint64_t &backPadSrcStart)
+    __aicore__ inline void BackPadCaseRef(const uint32_t counts[], uint64_t& dstStart, uint64_t& backPadSrcStart)
     {
         uint32_t lastAxisFrontpad = frontPads_[inputDims_ - 1];
         uint32_t lastAxisBackpad = backPads_[inputDims_ - 1];
@@ -289,8 +305,9 @@ public:
         }
         SetFlag<HardEvent::MTE2_V>(eventId_);
         WaitFlag<HardEvent::MTE2_V>(eventId_);
-        AscendC::Simt::VF_CALL<SimtSymModeCompute<T>>(
-        AscendC::Simt::Dim3{THREAD_DIM},  tileAxisInner_, lastAxisFrontpad, lastAxisBackpad, (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
+        AscendC::Simt::VF_CALL<SimtRefModeCompute<T>>(
+            AscendC::Simt::Dim3{THREAD_DIM}, tileAxisInner_, lastAxisFrontpad, lastAxisBackpad,
+            (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
         inQueue_.EnQue(srcLocal);
         LocalTensor<T> dstLocal = inQueue_.DeQue<T>();
         CustomCopyOut(counts, inputDims_ - TWO_DIM, dstLocal, copyParams_, dstStart);
@@ -298,7 +315,7 @@ public:
         inQueue_.FreeTensor(dstLocal);
     }
 
-    __aicore__ inline void BackPadTailCaseSym(const uint32_t counts[], uint64_t &dstStart, uint64_t &backPadSrcStart)
+    __aicore__ inline void BackPadTailCaseRef(const uint32_t counts[], uint64_t& dstStart, uint64_t& backPadSrcStart)
     {
         uint32_t lastAxisFrontpad = frontPads_[inputDims_ - 1];
         uint32_t lastAxisBackpad = backPads_[inputDims_ - 1];
@@ -310,8 +327,9 @@ public:
         }
         SetFlag<HardEvent::MTE2_V>(eventId_);
         WaitFlag<HardEvent::MTE2_V>(eventId_);
-        AscendC::Simt::VF_CALL<SimtSymModeCompute<T>>(
-        AscendC::Simt::Dim3{THREAD_DIM},  tailsize_, lastAxisFrontpad, lastAxisBackpad, (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
+        AscendC::Simt::VF_CALL<SimtRefModeCompute<T>>(
+            AscendC::Simt::Dim3{THREAD_DIM}, tailsize_, lastAxisFrontpad, lastAxisBackpad,
+            (__ubuf__ T*)srcLocal.GetPhyAddr(), inputShapes_[inputDims_ - 1], afterPadShapes_[inputDims_ - 1]);
         inQueue_.EnQue(srcLocal);
         LocalTensor<T> dstLocal = inQueue_.DeQue<T>();
         CustomCopyOut(counts, inputDims_ - TWO_DIM, dstLocal, copyParamsTail_, dstStart);
@@ -321,8 +339,8 @@ public:
     __aicore__ inline void SubProcessCutHOpt()
     {
         uint64_t hwBlockSize = inputShapes_[inputDims_ - 1] * inputShapes_[inputDims_ - TWO_DIM];
-        uint64_t frontPadOffset = (frontPads_[inputDims_ - TWO_DIM] - 1) * inputShapes_[inputDims_ - 1];
-        uint64_t backPadOffset = (tileAxisRealLen_ - 1) * inputShapes_[inputDims_ - 1];
+        uint64_t frontPadOffset = frontPads_[inputDims_ - TWO_DIM] * inputShapes_[inputDims_ - 1];
+        uint64_t backPadOffset = (tileAxisRealLen_ - TWO_DIM) * inputShapes_[inputDims_ - 1];
         uint64_t innerOffset = inputShapes_[inputDims_ - 1] * tileAxisInner_;
         uint64_t firstMainData = inputShapes_[inputDims_ - 1] * firstMainDataNum_;
         uint64_t lastMainBackPad = inputShapes_[inputDims_ - 1] * mainBackPad_;
@@ -333,7 +351,7 @@ public:
             }
             uint64_t hwIdx = currentIdx / tileAxisOuter_;
             uint64_t innerIdx = currentIdx % tileAxisOuter_;
-            uint32_t counts[SIX_DIM] = {0,0,0,0,0,0};
+            uint32_t counts[SIX_DIM] = {0, 0, 0, 0, 0, 0};
             if (inputDims_ >= THREE_DIM) {
                 GetCurrentPosition(counts, hwIdx, inputStrides_, inputDims_);
             }
@@ -346,32 +364,32 @@ public:
             if (innerIdx < frontPaddingLoop_) {
                 dstStart += (ubOutputLen_ * innerIdx);
                 frontPadSrcStart -= (innerOffset * innerIdx);
-                FrontPadCaseSym(counts, dstStart, frontPadSrcStart);
+                FrontPadCaseRef(counts, dstStart, frontPadSrcStart);
             } else if (innerIdx == frontPaddingLoop_ && (tileAxisRealLen_ + mainFrontPad_ < tileAxisInner_)) {
                 dstStart += (ubOutputLen_ * frontPaddingLoop_);
                 frontPadSrcStart -= (innerOffset * frontPaddingLoop_);
-                FrontPadAndDataAndBackPadCaseSym(counts, srcStart, dstStart, frontPadSrcStart, backPadSrcStart,
-                    innerIdx);
+                FrontPadAndDataAndBackPadCaseRef(
+                    counts, srcStart, dstStart, frontPadSrcStart, backPadSrcStart, innerIdx);
             } else if (innerIdx == frontPaddingLoop_) {
                 dstStart += (ubOutputLen_ * frontPaddingLoop_);
                 frontPadSrcStart -= (innerOffset * frontPaddingLoop_);
-                FrontPadAndDataCaseSym(counts, srcStart, dstStart, frontPadSrcStart);
+                FrontPadAndDataCaseRef(counts, srcStart, dstStart, frontPadSrcStart);
             } else if ((frontPaddingLoop_ < innerIdx) && (innerIdx < lastLoopBeforePad_)) {
                 dstStart += (ubOutputLen_ * innerIdx);
                 srcStart += (firstMainData + (innerIdx - frontPaddingLoop_ - 1) * innerOffset);
-                OriginalDataCaseSym(counts, srcStart, dstStart);
+                OriginalDataCaseRef(counts, srcStart, dstStart);
             } else if (innerIdx == lastLoopBeforePad_) {
                 dstStart += (ubOutputLen_ * innerIdx);
                 srcStart += (firstMainData + (innerIdx - frontPaddingLoop_ - 1) * innerOffset);
-                DataAndBackPadCaseSym(counts, srcStart, dstStart, backPadSrcStart, innerIdx);
+                DataAndBackPadCaseRef(counts, srcStart, dstStart, backPadSrcStart, innerIdx);
             } else if (innerIdx >= lastLoopBeforePad_ && innerIdx < tileAxisOuter_ - 1) {
                 dstStart += (ubOutputLen_ * innerIdx);
                 backPadSrcStart -= (lastMainBackPad + (innerIdx - lastLoopBeforePad_ - 1) * innerOffset);
-                BackPadCaseSym(counts, dstStart, backPadSrcStart);
+                BackPadCaseRef(counts, dstStart, backPadSrcStart);
             } else if (innerIdx == tileAxisOuter_ - 1) {
                 dstStart += (ubOutputLen_ * innerIdx);
                 backPadSrcStart -= (lastMainBackPad + (innerIdx - lastLoopBeforePad_ - 1) * innerOffset);
-                BackPadTailCaseSym(counts, dstStart, backPadSrcStart);
+                BackPadTailCaseRef(counts, dstStart, backPadSrcStart);
             }
         }
     }
@@ -401,31 +419,31 @@ private:
     uint32_t blockNums_;
     event_t eventId_;
 
-    uint32_t ubDataNum_{ 1 };
-    uint32_t frontPads_[8] = {0,0,0,0,0,0,0,0};
-    uint32_t backPads_[8] = {0,0,0,0,0,0,0,0};
-    uint32_t inputShapes_[8] = {0,0,0,0,0,0,0,0};
-    uint32_t afterPadShapes_[8] = {0,0,0,0,0,0,0,0};
-    uint64_t inputStrides_[8] = {1,1,1,1,1,1,1,1};
-    uint64_t afterPadStrides_[8] = {1,1,1,1,1,1,1,1};
-    uint32_t inputDims_{ 1 };
-    int32_t tileDim_{ -1 };
-    uint32_t maxLoopInCore_{ 1 };
-    uint32_t totalOuterLoop_{ 1 };
-    uint32_t tileAxisOuter_{ 1 };
-    uint32_t tileAxisInner_{ 1 };
-    uint32_t frontPaddingLoop_{ 0 };
-    uint32_t backPaddingLoop_{ 0 };
-    uint32_t mainFrontPad_{ 0 };
-    uint32_t mainBackPad_{ 0 };
-    uint32_t tileAxisRealLen_{ 1 };
-    uint32_t tailsize_{ 0 };
-    uint32_t lastLoopBeforePad_{ 0 };
-    T constValue_{ 0 };
-    uint32_t firstMainDataNum_{ 1 };
-    uint32_t lastMainDataNum_{ 1 };
-    uint32_t ubOutputLen_{ 1 };
-    uint32_t tailOutputLen_{ 1 };
+    uint32_t ubDataNum_{1};
+    uint32_t frontPads_[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    uint32_t backPads_[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    uint32_t inputShapes_[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    uint32_t afterPadShapes_[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    uint64_t inputStrides_[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+    uint64_t afterPadStrides_[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+    uint32_t inputDims_{1};
+    int32_t tileDim_{-1};
+    uint32_t maxLoopInCore_{1};
+    uint32_t totalOuterLoop_{1};
+    uint32_t tileAxisOuter_{1};
+    uint32_t tileAxisInner_{1};
+    uint32_t frontPaddingLoop_{0};
+    uint32_t backPaddingLoop_{0};
+    uint32_t mainFrontPad_{0};
+    uint32_t mainBackPad_{0};
+    uint32_t tileAxisRealLen_{1};
+    uint32_t tailsize_{0};
+    uint32_t lastLoopBeforePad_{0};
+    T constValue_{0};
+    uint32_t firstMainDataNum_{1};
+    uint32_t lastMainDataNum_{1};
+    uint32_t ubOutputLen_{1};
+    uint32_t tailOutputLen_{1};
 };
-} // namespace end
+} // namespace MirrorPad
 #endif

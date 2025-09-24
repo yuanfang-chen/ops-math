@@ -33,8 +33,7 @@ constexpr uint32_t THREAD_NUM = 512;
 #endif
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-class HistogramV2SimtFullLoad
-{
+class HistogramV2SimtFullLoad {
 public:
     __aicore__ inline HistogramV2SimtFullLoad(){};
     __aicore__ inline void Init(

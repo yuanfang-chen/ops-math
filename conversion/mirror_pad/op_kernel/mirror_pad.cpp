@@ -12,8 +12,8 @@
  * \file mirror_pad.cpp
  * \brief mirror_pad
  */
-#include "./v35/mirror_pad_reflect.h"
-#include "./v35/mirror_pad_symmetric.h"
+#include "./arch35/mirror_pad_reflect.h"
+#include "./arch35/mirror_pad_symmetric.h"
 
 using namespace MirrorPad;
 
