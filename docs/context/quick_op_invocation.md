@@ -165,7 +165,23 @@
         
         - \$\{op\}：表示待执行算子，算子名小写下划线形式，如abs。       
         - \$\{mode\}：表示算子执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
-        
+
+        以Abs算子（算子名参考[算子列表](./op_list.md)中算子目录）为例，执行如下命令：
+        ```bash
+        bash build.sh --run_example abs eager
+        ```
+        执行完成后会打印运行结果。math\abs\examples\test_aclnn_abs.cpp
+        ```
+        mean result[0] is: 1.000000
+        mean result[1] is: 1.000000
+        mean result[2] is: 1.000000
+        mean result[3] is: 2.000000
+        mean result[4] is: 2.000000
+        mean result[5] is: 2.000000
+        mean result[6] is: 3.000000
+        mean result[7] is: 3.000000
+        ```
+
     - 完成自定义算子包安装后，执行命令如下：
         ```bash
         bash build.sh --run_example ${op} ${mode} ${pkg_mode} [--vendor_name=${vendor_name}]
@@ -178,18 +194,22 @@
         - \$\{pkg_mode\}：表示包模式，目前仅支持cust，即自定义算子包。         
         - \$\{vendor\_name\}（可选）：与构建的自定义算子包设置一致，默认名为custom。
 
-    上述命令执行后会打印算子执行结果，以Abs算子为例：
-    
-    ```
-    mean result[0] is: 1.000000
-    mean result[1] is: 1.000000
-    mean result[2] is: 1.000000
-    mean result[3] is: 2.000000
-    mean result[4] is: 2.000000
-    mean result[5] is: 2.000000
-    mean result[6] is: 3.000000
-    mean result[7] is: 3.000000
-    ```
+        以Abs算子为例，执行如下命令：
+        ```bash
+        bash build.sh --run_example abs eager cust --vendor_name=custom
+        ```
+        执行完成后会打印运行结果。
+
+        ```
+        mean result[0] is: 1.000000
+        mean result[1] is: 1.000000
+        mean result[2] is: 1.000000
+        mean result[3] is: 2.000000
+        mean result[4] is: 2.000000
+        mean result[5] is: 2.000000
+        mean result[6] is: 3.000000
+        mean result[7] is: 3.000000
+        ```
 - **执行算子UT**
 
 	> 说明：执行UT用例依赖googletest单元测试框架，详细介绍参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
