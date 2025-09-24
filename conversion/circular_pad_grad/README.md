@@ -130,7 +130,7 @@
 
 ## 调用说明
 
-| 调用方式  | 样例代码                                                     | 说明                                                         |
-| --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| aclnn接口 | [test_aclnn_circular_pad2d_backward](./examples/test_aclnn_circular_pad2d_backward.cpp) | 通过[aclnnCircularPad2dBackward](docs/aclnnCircularPad2dBackward.md)接口方式调用CircularPad2dBackward算子。 |
+| 调用方式  | 样例代码                                                  | 说明                                                         |
+| --------- |-------------------------------------------------------| ------------------------------------------------------------ |
+| aclnn接口 | [test_aclnn_circular_pad_grad](./examples/test_aclnn_circular_pad_grad.cpp)       | 通过[aclnnCircularPad2dBackward](docs/aclnnCircularPad2dBackward.md)接口方式调用CircularPad2dBackward算子。 |
 | aclnn接口 | [test_aclnn_circular_pad3d_backward](./examples/test_aclnn_circular_pad3d_backward.cpp) | 通过[aclnnCircularPad3dBackward](docs/aclnnCircularPad3dBackward.md)接口方式调用CircularPad3dBackward算子。 |

@@ -77,5 +77,5 @@
 
 | 调用方式 | 调用样例                                                                   | 说明                                                             |
 |--------------|------------------------------------------------------------------------|----------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_replication_pad1d_backward](examples/test_aclnn_replication_pad1d_backward.cpp) | 通过[aclnnReplicationPad1dBackward](docs/aclnnReplicationPad1dBackward.md)接口方式调用PadV3GradReplicate算子。    |
+| aclnn调用 | [test_aclnn_pad_v3_grad_replicate.cpp](examples/test_aclnn_pad_v3_grad_replicate.cpp) | 通过[aclnnReplicationPad1dBackward](docs/aclnnReplicationPad1dBackward.md)接口方式调用PadV3GradReplicate算子。    |
 | aclnn调用 | [test_aclnn_replication_pad2d_backward](examples/test_aclnn_replication_pad2d_backward.cpp) | 通过[aclnnReplicationPad2dBackward](docs/aclnnReplicationPad2dBackward.md)接口方式调用PadV3GradReplicate算子。    |
