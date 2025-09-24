@@ -10,6 +10,7 @@
 | <term>Atlas 推理系列产品 </term>                             | ×        |
 | <term>Atlas 训练系列产品</term>                              | √        |
 | <term>Atlas 200/300/500 推理产品</term>                      | ×        |
+| <term>Kirin X90 处理器系列产品</term>                          | √        |
 
 ## 功能说明
 
@@ -26,6 +27,7 @@
 - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16、DOUBLE、UINT64、INT64、UINT32、INT32、UINT16、INT16、UINT8、INT8、BOOL、COMPLEX64、COMPLEX128。
 - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、DOUBLE、UINT64、INT64、UINT32、INT32、UINT16、INT16、UINT8、INT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
 - <term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT、FLOAT16、DOUBLE、UINT64、INT64、UINT32、INT32、UINT16、INT16、UINT8、INT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN。
+- <term>Kirin X90 处理器系列产品</term>：数据类型支持FLOAT、FLOAT16。
 
 ## 约束说明
 
