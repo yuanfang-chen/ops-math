@@ -148,6 +148,47 @@ aclnnStatus aclnnAddLora(
       <td>4</td>
       <td>√</td>
     </tr> 
+     <tr>
+      <td>layerIdx</td>
+      <td>输入</td>
+      <td>表示层数索引，公式中的layerIdx。</td>
+      <td>值需要小于weightB的第二个维度L。</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr> 
+      <tr>
+      <td>scale</td>
+      <td>输入</td>
+      <td>表示缩放系数，公式中的scale。</td>
+      <td>-</td>
+      <td>DOUBLE</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr> 
+     <tr>
+      <td>yOffset</td>
+      <td>输入</td>
+      <td>表示y更新时的偏移量，公式中的yOffset。</td>
+      <td>表示y更新时的偏移量，公式中的yOffset。</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr> 
+    </tr> 
+     <tr>
+      <td>ySliceSize</td>
+      <td>输入</td>
+      <td>表示y更新时的范围，公式中的ySliceSize。</td>
+      <td>值需要小于y的第二个维度H3。</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
     <tr>
       <td>out</td>
       <td>输出</td>
@@ -158,7 +199,26 @@ aclnnStatus aclnnAddLora(
       <td>2</td>
       <td>√</td>
     </tr>
-    <tr>
+      <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+      <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
   </tbody>
   </table>
   

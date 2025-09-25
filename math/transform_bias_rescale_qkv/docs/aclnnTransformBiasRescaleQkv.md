@@ -34,7 +34,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnTransformBiasRescaleQkvGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnTransformBiasRescaleQkv”接口执行计算。
+每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnTransformBiasRescaleQkvGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnTransformBiasRescaleQkv”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnTransformBiasRescaleQkvGetWorkspaceSize(
@@ -82,17 +82,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
-    <tr>
-      <td>y</td>
-      <td>输入</td>
-      <td>表示待进行累加更新的张量，公式中的y。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape维度2维：[B, H3]。</li><li>第一维需要和x的第一维一致，都用`B`表示。</li></ul></td>
-      <td>FLOAT16</td>
-      <td>ND</td>
-      <td>2</td>
-      <td>√</td>
-    </tr>
-    <tr>
+     <tr>
       <td>qkv</td>
       <td>输入</td>
       <td>输入的张量，公式中的q_i、k_i、v_i。</td>
@@ -113,17 +103,56 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
       <td>√</td>
     </tr> 
     <tr>
-      <td>vOut</td>
+      <td>numHeads</td>
       <td>输出</td>
-      <td>输出张量，公式中的v_o。</td>
-      <td><ul><li>shape为{B,num_heads,T,dim_per_head}四维张量。</li></ul></td>
+      <td>输出的头数。</td>
+      <td>取值大于0。</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>4</td>
+      <td>√</td>
+    </tr>
+      <tr>
+      <td>qOut</td>
+      <td>输出</td>
+      <td>输出张量，公式中的q_o。</td>
+      <td>shape为{B,num_heads,T,dim_per_head}四维张量。</td>
       <td>BFLOAT16、FLOAT16、FLOAT</td>
       <td>ND</td>
       <td>4</td>
       <td>√</td>
     </tr>
     <tr>
-  </tbody>
+      <td>vOut</td>
+      <td>输出</td>
+      <td>输出张量，公式中的v_o。</td>
+      <td>shape为{B,num_heads,T,dim_per_head}四维张量。</td>
+      <td>BFLOAT16、FLOAT16、FLOAT</td>
+      <td>ND</td>
+      <td>4</td>
+      <td>√</td>
+    </tr>
+       <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+      <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    </tbody>
   </table>
   
 

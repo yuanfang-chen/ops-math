@@ -108,5 +108,6 @@
 | 调用方式   | 样例代码 | 说明  |
 | ------------ | ------------ | ------------ |
 | aclnn调用  | [test_aclnn_transform_bias_rescale_qkv](./examples/test_aclnn_transform_bias_rescale_qkv.cpp) | 通过[aclnnTransformBiasRescaleQkv](./docs/aclnnTransformBiasRescaleQkv.md)接口方式调用TransformBiasRescaleQkv算子。   |
+| 图模式调用 | -   | 通过[算子IR](./op_graph/transform_bias_rescale_qkv_proto.h)构图方式调用TransformBiasRescaleQkv算子。 |
 
 
