@@ -389,6 +389,16 @@ check_param() {
       exit 1
     fi
 
+    if [[ "$ENABLE_GENOP" == "TRUE" ]]; then
+      echo "[ERROR] --pkg cannot be used with --genop"
+      exit 1
+    fi
+
+    if [[ "$ENABLE_GENOP_AICPU" == "TRUE" ]]; then
+      echo "[ERROR] --pkg cannot be used with --genop_aicpu"
+      exit 1
+    fi
+
     if $(echo ${USE_CMD} | grep -wq "jit"); then
       ENABLE_BINARY=FALSE
     fi
@@ -1021,13 +1031,14 @@ gen_aicpu_op() {
   for file in $(find "${BASE_DIR}" -type f); do
     sed -i "s/add_example_aicpu/${GENOP_NAME}/g" "$file"
   done
-
-  for file in $(find "${BASE_DIR}" -name "add_example_aicpu*"); do
+  
+  cd ${BASE_DIR}
+  for file in $(find ./ -name "add_example_aicpu*"); do
     new_file=$(echo "$file" | sed "s/add_example_aicpu/${GENOP_NAME}_aicpu/g")
     mv "$file" "$new_file"
   done
 
-  for file in $(find "${BASE_DIR}" -name "add_example*"); do
+  for file in $(find ./ -name "add_example*"); do
     new_file=$(echo "$file" | sed "s/add_example/${GENOP_NAME}/g")
     mv "$file" "$new_file"
   done
