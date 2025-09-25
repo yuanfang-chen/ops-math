@@ -75,15 +75,12 @@
 
     ```bash
     # 下载项目源码，以master分支为例
-    git clone https://gitcode.com/cann/ops-math-dev.git
+    git clone https://gitcode.com/cann/ops-math.git
     # 安装根目录requirements.txt依赖
     pip3 install -r requirements.txt
     ```
 
 ## 编译执行
-
-> 说明：若基于商发版（8.3.RC1及之前版本）CANN包对算子源码修改，请使用“自定义算子包”方式编译和安装。
->
 
 若基于社区版CANN包对算子源码修改，可使用[自定义算子包](#自定义算子包)和[ops-math包](#ops-math包)方式编译执行。
 
