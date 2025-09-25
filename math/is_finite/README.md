@@ -47,7 +47,7 @@
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>输出</td>
       <td>公式中的输出张量y。</td>
       <td>BOOL</td>
