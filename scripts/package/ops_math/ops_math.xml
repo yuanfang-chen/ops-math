@@ -7,7 +7,6 @@
         <suffix>run</suffix>
         <install_script>ops_math/script/install.sh</install_script>
         <help>ops_math/script/help.info</help>
-        <version>package/ops_math/version.xml</version>
         <cleanup>ops_math/script/cleanup.sh</cleanup>
         <parallel>true</parallel>
         <check_features>true</check_features>
