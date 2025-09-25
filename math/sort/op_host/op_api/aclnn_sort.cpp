@@ -15,6 +15,7 @@
 #include "sort.h"
 #include "aclnn_kernels/transpose.h"
 #include "math/zero_op/op_host/op_api/zero_op.h"
+#include "conversion/fill/op_host/op_api/fill.h"
 
 #include "common/op_api_def.h"
 #include "aclnn_kernels/common/op_error_check.h"
@@ -309,11 +310,30 @@ static std::tuple<const aclTensor*, const aclTensor*> reshapeCastRes(
     return std::tie(valuesCast, indicesCast); 
 }
 
+static const aclTensor* GetTensorWithValueZero(aclTensor* out, aclOpExecutor* executor)
+{
+    OP_LOGI("GetTensorWithValueZero start");
+    if (out->IsEmpty()) {
+        return out;
+    }
+    aclScalar* scalar = executor->AllocScalar(0);
+    auto valueTensor = executor->ConvertToTensor(scalar, out->GetDataType());
+    auto outputDims = op::ToShapeVector(out->GetViewShape());
+    aclIntArray* dimArray = executor->AllocIntArray(outputDims.data(), outputDims.size());
+    auto dimTensor = executor->ConvertToTensor(dimArray, op::DataType::DT_INT64);
+    auto zeroTensor = l0op::Fill(dimTensor, valueTensor, dimArray, executor);
+    if (zeroTensor == nullptr) {
+        return nullptr;
+    }
+    auto viewCopyResult = l0op::ViewCopy(zeroTensor, out, executor);
+    return viewCopyResult;
+}
+
 aclnnStatus aclnnSortGetWorkspaceSize(const aclTensor *self, bool stable, int64_t dim, bool descending,
     aclTensor *valuesOut, aclTensor *indicesOut, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnSort, DFX_IN(self, stable, dim, descending), DFX_OUT(valuesOut, indicesOut));
-
+    OP_LOGI("aclnnSortGetWorkspaceSize start");
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
@@ -333,6 +353,22 @@ aclnnStatus aclnnSortGetWorkspaceSize(const aclTensor *self, bool stable, int64_
         return ACLNN_SUCCESS;
     }
 
+    int64_t dimSize = GetTensorDim(self);
+    int64_t dimPositive = wrapDim(dim, dimSize);
+
+    auto selfShape = self->GetViewShape();
+    // 排序轴为1
+    if (selfShape[dimPositive] == 1) {
+        OP_LOGI("The size of selfShape[%ld] is 1.", dimPositive);
+        auto viewCopyValues = l0op::ViewCopy(self, valuesOut, uniqueExecutor.get());
+        CHECK_RET(viewCopyValues != nullptr, ACLNN_ERR_PARAM_NULLPTR);
+        auto zeroTensor = GetTensorWithValueZero(indicesOut, uniqueExecutor.get());
+        CHECK_RET(zeroTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+        uniqueExecutor.ReleaseTo(executor);
+        return ACLNN_SUCCESS;
+    }
+
     // sort支持0维tensor(a), dim此时必须得为0 / -1, 已在前面校验过
     if (self->GetViewShape().GetDimNum() == 0) {
         auto res = HandleDimZeroTensor(self, valuesOut, indicesOut, uniqueExecutor.get());
@@ -342,9 +378,6 @@ aclnnStatus aclnnSortGetWorkspaceSize(const aclTensor *self, bool stable, int64_
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
-
-    int64_t dimSize = GetTensorDim(self);
-    int64_t dimPositive = wrapDim(dim, dimSize);
 
     auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_PARAM_NULLPTR);
