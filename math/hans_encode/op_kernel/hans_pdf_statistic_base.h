@@ -141,10 +141,10 @@ protected:
                     compareLocalInt.template ReinterpretCast<uint8_t>(), this->inputLocal, scalarValue, CMPMODE::EQ,
                     computeLength);
                 PipeBarrier<PIPE_V>();
-                vreduce(	
-                    (__ubuf__ intType*)(this->expLocal.GetPhyAddr()),	
-                    (__ubuf__ intType*)(this->inputLocal.GetPhyAddr()),
-                    (__ubuf__ intType*)(compareLocalInt.GetPhyAddr()), repeatTimes, 0, 1, 0, 0, 8, 1);
+                GatherMask(this->expLocal.template ReinterpretCast<intType>(),
+                           this->inputLocal.template ReinterpretCast<intType>(),
+                           compareLocalInt.template ReinterpretCast<intType>(),
+                           false, 0, {static_cast<uint8_t>(repeatTimes), 1, 8, 1}, this->rsvdCnt);
                 rsvdCnt = AscendC::AscendCUtils::GetRsvdCnt();
                 PipeBarrier<PIPE_V>();
                 SetFlag<HardEvent::V_S>(eventVS);
