@@ -22,19 +22,43 @@
     contextFaker.NodeIoNum(inputNum, outputNum);                                                                       \
     std::vector<gert::Tensor *> inputTensors = {};                                                                     \
     std::vector<gert::Tensor *> outputTensors = {};                                                                    \
+    std::vector<std::unique_ptr<gert::Tensor>> inputTensorsKeepAlive = {};                                             \
+    std::vector<std::unique_ptr<gert::Tensor>> outputTensorsKeepAlive = {};                                            \
     for (size_t index = 0; index < inputNum; index++) {                                                                \
         contextFaker.NodeInputTd(index,                                                                                \
                                  tilingContextPara.inputTensorDesc_[index].dtype_,                                     \
                                  tilingContextPara.inputTensorDesc_[index].format_,                                    \
                                  tilingContextPara.inputTensorDesc_[index].format_);                                   \
-        inputTensors.push_back((gert::Tensor *)&tilingContextPara.inputTensorDesc_[index].shape_);                     \
+        std::unique_ptr<gert::Tensor> curTensor = std::make_unique<gert::Tensor>(                                      \
+            tilingContextPara.inputTensorDesc_[index].shape_,                                                          \
+            gert::StorageFormat(tilingContextPara.inputTensorDesc_[index].format_,                                     \
+             tilingContextPara.inputTensorDesc_[index].format_,                                                        \
+             gert::ExpandDimsType()),                                                                                  \
+            gert::TensorPlacement::kOnHost,                                                                            \
+            tilingContextPara.inputTensorDesc_[index].dtype_,                                                          \
+            tilingContextPara.inputTensorDesc_[index].isConst_ ?                                                       \
+            tilingContextPara.inputTensorDesc_[index].constValue_:                                                     \
+            nullptr);                                                                                                  \
+        inputTensors.push_back(curTensor.get());                                                                       \
+        inputTensorsKeepAlive.push_back(std::move(curTensor));                                                         \
     }                                                                                                                  \
     for (size_t index = 0; index < outputNum; index++) {                                                               \
         contextFaker.NodeOutputTd(index,                                                                               \
                                   tilingContextPara.outputTensorDesc_[index].dtype_,                                   \
                                   tilingContextPara.outputTensorDesc_[index].format_,                                  \
                                   tilingContextPara.outputTensorDesc_[index].format_);                                 \
-        outputTensors.push_back((gert::Tensor *)&tilingContextPara.outputTensorDesc_[index].shape_);                   \
+        std::unique_ptr<gert::Tensor> curTensor = std::make_unique<gert::Tensor>(                                      \
+            tilingContextPara.outputTensorDesc_[index].shape_,                                                         \
+            gert::StorageFormat(tilingContextPara.outputTensorDesc_[index].format_,                                    \
+             tilingContextPara.outputTensorDesc_[index].format_,                                                       \
+             gert::ExpandDimsType()),                                                                                  \
+            gert::TensorPlacement::kOnHost,                                                                            \
+            tilingContextPara.outputTensorDesc_[index].dtype_,                                                         \
+            tilingContextPara.outputTensorDesc_[index].isConst_ ?                                                      \
+            tilingContextPara.outputTensorDesc_[index].constValue_:                                                    \
+            nullptr);                                                                                                  \
+        outputTensors.push_back(curTensor.get());                                                                      \
+        outputTensorsKeepAlive.push_back(std::move(curTensor));                                                        \
     }                                                                                                                  \
     contextFaker.InputTensors(inputTensors).OutputTensors(outputTensors);                                              \
     for (auto& attrInfo : tilingContextPara.attrs_) {                                                                  \
