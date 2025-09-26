@@ -32,7 +32,7 @@
   - dim_per_head为每个注意力头的维度。
   - q_o、k_o、v_o分别为查询（Query）、键（Key）、值（Value）向量的输出元素。
   - q_i、k_i、v_i分别为查询（Query）、键（Key）、值（Value）向量的输入元素。
-  - q_{bias}、k_{bias}、v_{bias}分别为查询（Query）、键（Key）、值（Value）向量的输入元素偏移。
+  - q<sub>bias</sub>、k<sub>bias</sub>、v<sub>bias</sub>分别为查询（Query）、键（Key）、值（Value）向量的输入元素偏移。
 
 ## 参数说明
 
@@ -62,7 +62,7 @@
     <tr>
       <td>qkvBias</td>
       <td>输入</td>
-      <td>公式中的输入q_{bias}、k_{bias}、v_{bias}。</td>
+      <td>公式中的输入q<sub>bias</sub>、k<sub>bias</sub>、v<sub>bias</sub>。</td>
       <td>BFLOAT16、FLOAT32、FLOAT16</td>
       <td>ND</td>
     </tr>
