@@ -11,7 +11,7 @@
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
-#include "test_coalesce_sparse.h"
+#include "../../../op_host/coalesce_sparse_tiling.h"
 
 #ifdef __CCE_KT_TEST__
 #include "tikicpulib.h"
@@ -23,7 +23,6 @@
 #include <cstdint>
 
 using namespace std;
-
 extern "C" __global__ __aicore__ void coalesce_sparse(
     GM_ADDR unique_len, GM_ADDR unique_indices, GM_ADDR indices, GM_ADDR values, GM_ADDR new_indices, GM_ADDR new_value,
     GM_ADDR workspace, GM_ADDR tiling);
