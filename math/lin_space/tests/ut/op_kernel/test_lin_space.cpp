@@ -15,7 +15,7 @@
 #include <cstdint>
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
-#include "test_lin_space.h"
+#include "../../../op_host/lin_space_tiling.h"
 
 #include <cstdint>
 

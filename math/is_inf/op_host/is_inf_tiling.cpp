@@ -13,7 +13,7 @@
  * \brief
  */
 #include "register/op_impl_registry.h"
-#include "platform/platform_ascendc.h"
+#include "tiling/platform/platform_ascendc.h"
 #include "is_inf_tiling_arch35.h"
 #include "is_inf_tiling_def.h"
 #include "log/log.h"

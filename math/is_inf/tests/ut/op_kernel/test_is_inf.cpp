@@ -20,8 +20,8 @@
 #include <cstdint>
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
-#include "test_is_inf.h"
-#include "../data_utils.h"
+#include "../../../op_host/is_inf_tiling_def.h"
+#include "data_utils.h"
 
 extern "C" __global__ __aicore__ void is_inf(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
 
