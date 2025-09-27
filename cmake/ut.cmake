@@ -305,6 +305,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
       add_custom_target(${gen_tiling_head_tag} ALL DEPENDS ${tilingFile})
 
       # add object: ${opName}_${socVersion}_cases_obj
+
       file(GLOB OPKERNEL_CASES_SRC ${CMAKE_CURRENT_SOURCE_DIR}/test_${opName}*.cpp)
       add_library(${opName}_${socVersion}_cases_obj OBJECT ${KernelFile} ${OPKERNEL_CASES_SRC})
       add_dependencies(${opName}_${socVersion}_cases_obj ${gen_tiling_head_tag})
