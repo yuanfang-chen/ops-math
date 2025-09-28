@@ -33,16 +33,16 @@ extern "C" __global__ __aicore__ void is_inf(GM_ADDR inputs, GM_ADDR outputs, GM
     const int16_t SIGN_MASK = 0x7fff;
 
     if (TILING_KEY_IS(1)) {
-        IsInf<half, SIGN_MASK, F16_INF_NUM> op;
+        IsInfNS::IsInf<half, SIGN_MASK, F16_INF_NUM> op;
         op.Init(inputs, outputs, userWS, &tilingData);
         op.Process();
     } else if (TILING_KEY_IS(2)) {
-        IsInf<float, SIGN_MASK, FLOAT_INF_NUM> op;
+        IsInfNS::IsInf<float, SIGN_MASK, FLOAT_INF_NUM> op;
         op.Init(inputs, outputs, userWS, &tilingData);
         op.Process();
 #if !(defined(__NPU_ARCH__) && __NPU_ARCH__ == 3003)
     } else if (TILING_KEY_IS(3)) {
-        IsInf<half, SIGN_MASK, BF16_INF_NUM> op;
+        IsInfNS::IsInf<half, SIGN_MASK, BF16_INF_NUM> op;
         op.Init(inputs, outputs, userWS, &tilingData);
         op.Process();
 #endif
