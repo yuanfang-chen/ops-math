@@ -15,6 +15,7 @@
 #include "math/floor_div/op_host/op_api/floordiv.h"
 #include "math/real_div/op_host/op_api/realdiv.h"
 #include "math/trunc/op_host/op_api/trunc.h"
+#include "math/muls/op_host/op_api/muls.h"
 #include "common/op_api_def.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
@@ -460,6 +461,22 @@ static aclnnStatus CheckParamsScalar(const aclTensor* self, const aclScalar* oth
   return ACLNN_SUCCESS;
 }
 
+static bool CanUseMuls(const aclTensor* self, const aclScalar* other) {
+  if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
+    return false;
+  }
+  if (self->GetDataType() != op::DataType::DT_FLOAT16 && self->GetDataType() != op::DataType::DT_BF16 &&
+      self->GetDataType() != op::DataType::DT_FLOAT) {
+    return false;
+  }
+  if (other->GetDataType() != op::DataType::DT_FLOAT16 && other->GetDataType() != op::DataType::DT_BF16 &&
+      other->GetDataType() != op::DataType::DT_FLOAT) {
+    return false;
+  }
+
+  return true;
+}
+
 aclnnStatus aclnnDivsGetWorkspaceSize(const aclTensor* self, const aclScalar* other, aclTensor* out,
                                       uint64_t* workspaceSize, aclOpExecutor** executor) {
   L2_DFX_PHASE_1(aclnnDivs, DFX_IN(self, other), DFX_OUT(out));
@@ -506,11 +523,16 @@ aclnnStatus aclnnDivsGetWorkspaceSize(const aclTensor* self, const aclScalar* ot
     auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
     CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    // aclScalar转aclTensor
-    auto otherConvert = uniqueExecutor.get()->ConvertToTensor(other, promoteType);
-    CHECK_RET(otherConvert != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    divOpOut = l0op::RealDiv(selfCasted, otherConvert, uniqueExecutor.get());
+    if (CanUseMuls(self, other)) {
+      float invB = static_cast<float>(1.0f) / (other->ToFloat());
+      aclScalar* invBPtr = uniqueExecutor.get()->AllocScalar(invB);
+      divOpOut = l0op::Muls(selfCasted, invBPtr->ToFloat(), uniqueExecutor.get());
+    } else {
+      // aclScalar转aclTensor
+      auto otherConvert = uniqueExecutor.get()->ConvertToTensor(other, promoteType);
+      CHECK_RET(otherConvert != nullptr, ACLNN_ERR_INNER_NULLPTR);
+      divOpOut = l0op::RealDiv(selfCasted, otherConvert, uniqueExecutor.get());
+    }
     CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
   }
   auto castOut = l0op::Cast(divOpOut, out->GetDataType(), uniqueExecutor.get());

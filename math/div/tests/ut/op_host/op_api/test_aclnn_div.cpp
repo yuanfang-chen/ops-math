@@ -427,3 +427,15 @@ TEST_F(l2_div_test, Ascend910_9589_case_tensor_fp16_scalar_complex_support)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
     ut.TestPrecision();
 }
+
+TEST_F(l2_div_test, Ascend910_9589_case_inplace_other_scalar_support)
+{
+    auto self_tensor_desc = TensorDesc({4, 5}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(10, 100);
+    auto other_tensor_desc = ScalarDesc(2.0f);
+
+    auto ut = OP_API_UT(aclnnInplaceDivs, INPUT(self_tensor_desc, other_tensor_desc), OUTPUT());
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+    ut.TestPrecision();
+}

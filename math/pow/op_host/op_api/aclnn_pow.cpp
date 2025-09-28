@@ -376,9 +376,9 @@ aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor *self,
     uniqueExecutor.ReleaseTo(executor);
     return ACLNN_SUCCESS;
   }
-
+  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
   auto promoteType = InferTensorScalarDtype(self, exponent, out);
-  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+  if (socVersion == SocVersion::ASCEND910_95) {
     // promoteType为整形的情况，exponent需要大于0
     CHECK_RET(CheckPowTensorScalarExponet(promoteType, exponent), ACLNN_ERR_PARAM_INVALID);
 
@@ -393,13 +393,18 @@ aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor *self,
   CHECK_RET(selfCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   aclTensor* powOut = nullptr;
+  bool canUseSquare = 
+      static_cast<float>(exponent->ToFloat()) == SQUARE_EXP &&
+      (socVersion != SocVersion::ASCEND910_95 ||
+       (socVersion == SocVersion::ASCEND910_95 && (selfCast->GetDataType() == op::DataType::DT_FLOAT ||
+                                                   selfCast->GetDataType() == op::DataType::DT_BF16 ||
+                                                   selfCast->GetDataType() == op::DataType::DT_FLOAT16)));
   if (CheckSupportPows(selfCast, exponent)) {
     auto expTensor = uniqueExecutor.get()->ConvertToTensor(exponent, promoteType);
     CHECK_RET(expTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // 调用pows进行计算
     powOut = const_cast<aclTensor *>(l0op::Pows(selfCast, expTensor, uniqueExecutor.get()));
-  } else if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95 &&
-             static_cast<float>(exponent->ToFloat()) == SQUARE_EXP) {
+  } else if (canUseSquare) {
     const aclTensor *squareInput = selfCast;
     if (CheckType(selfCast->GetDataType(), SQUARE_NEED_CAST_DTYPE_LIST)) {
       squareInput = l0op::Cast(selfCast, op::DataType::DT_INT32, uniqueExecutor.get());
