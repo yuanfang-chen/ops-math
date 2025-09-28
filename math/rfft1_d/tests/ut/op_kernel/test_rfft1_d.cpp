@@ -67,9 +67,9 @@ TEST_F(rfft1d_test, test_case_DFT)
     tilingDatafromBin->dftRealOverallSize = 64 * 72;
 
     ICPU_SET_TILING_KEY(1);
-
+    AscendC::SetKernelMode(KernelMode::MIX_MODE);
     ICPU_RUN_KF(rfft1_d, blockDim, x, dft, y, workspace, (uint8_t*)(tilingDatafromBin));
-
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
     AscendC::GmFree(x);
     AscendC::GmFree(dft);
     AscendC::GmFree(y);

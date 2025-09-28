@@ -18,7 +18,7 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-
+ 
 using namespace AscendC;
 
 namespace DiagFlat {
