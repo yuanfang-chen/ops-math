@@ -16,7 +16,7 @@
 #include <cstdint>
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
-#include "test_transform_bias_rescale_qkv.h"
+#include "../../../op_host/transform_bias_rescale_qkv_tiling.h"
 #include "data_utils.h"
 
 #include <cstdint>
@@ -45,8 +45,7 @@ TEST_F(transform_bias_rescale_qkv_test, test_transform_bias_rescale_qkv_float_0)
 #define DTYPE_QKV DT_FP32
     system(
         "cp -rf "
-        "../../../../../../../ops/built-in/tests/ut/fast_op_test/transform_bias_rescale_qkv/"
-        "transform_bias_rescale_qkv_data ./ ");
+        "../../../../math/transform_bias_rescale_qkv/tests/ut/op_kernel/transform_bias_rescale_qkv_data ./");
     system("chmod -R 755 ./transform_bias_rescale_qkv_data/");
     system(
         "cd ./transform_bias_rescale_qkv_data/ && python3 gen_data.py '(3, 4, 144)' '(144)' '(3, 3, 4, 16)' 'float32'");
@@ -115,8 +114,7 @@ TEST_F(transform_bias_rescale_qkv_test, test_transform_bias_rescale_qkv_float16_
 #define DTYPE_QKV DT_FP16
     system(
         "cp -rf "
-        "../../../../../../../ops/built-in/tests/ut/fast_op_test/transform_bias_rescale_qkv/"
-        "transform_bias_rescale_qkv_data ./");
+        "../../../../math/transform_bias_rescale_qkv/tests/ut/op_kernel/transform_bias_rescale_qkv_data ./");
     system("chmod -R 755 ./transform_bias_rescale_qkv_data/");
     system(
         "cd ./transform_bias_rescale_qkv_data/ && python3 gen_data.py '(3, 4, 144)' '(144)' '(3, 3, 4, 16)' 'float16'");
@@ -185,8 +183,7 @@ TEST_F(transform_bias_rescale_qkv_test, test_transform_bias_rescale_qkv_bfloat16
 #define DTYPE_QKV DT_BF16
     system(
         "cp -rf "
-        "../../../../../../../ops/built-in/tests/ut/fast_op_test/transform_bias_rescale_qkv/"
-        "transform_bias_rescale_qkv_data ./");
+        "../../../../math/transform_bias_rescale_qkv/tests/ut/op_kernel/transform_bias_rescale_qkv_data ./");
     system("chmod -R 755 ./transform_bias_rescale_qkv_data/");
     system(
         "cd ./transform_bias_rescale_qkv_data/ && python3 gen_data.py '(3, 4, 144)' '(144)' '(3, 3, 4, 16)' "
