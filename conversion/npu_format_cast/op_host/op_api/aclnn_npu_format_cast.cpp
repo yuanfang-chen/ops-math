@@ -50,6 +50,7 @@ const std::set<std::pair<op::Format, op::Format>> kTransdataForwardFormatPairs =
     {op::Format::FORMAT_ND, op::Format::FORMAT_FRACTAL_NZ},
     {op::Format::FORMAT_ND, op::Format::FORMAT_FRACTAL_NZ_C0_16},
     {op::Format::FORMAT_NCL, op::Format::FORMAT_FRACTAL_NZ_C0_16},
+    {op::Format::FORMAT_NCL, op::Format::FORMAT_FRACTAL_NZ_C0_32},
     {op::Format::FORMAT_ND, op::Format::FORMAT_FRACTAL_NZ_C0_32},
     {op::Format::FORMAT_NCL, op::Format::FORMAT_FRACTAL_NZ},
     {op::Format::FORMAT_NCDHW, op::Format::FORMAT_NDC1HWC0},
