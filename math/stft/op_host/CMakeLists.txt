@@ -9,4 +9,4 @@
 # the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-add_modules_sources(OPTYPE stft ACLNNTYPE aclnn)
+add_modules_sources(OPTYPE stft ACLNNTYPE aclnn_exclude)
