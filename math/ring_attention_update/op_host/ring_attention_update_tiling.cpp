@@ -73,6 +73,8 @@ static void InitTilingData(RingAttentionUpdateTilingData& tiling) {
 
   tiling.set_batchSizeCoreEach(0);
   tiling.set_batchSizeCoreTail(0);
+  tiling.set_dimTCoreEach(0);
+  tiling.set_dimTCoreTail(0);
 }
 
 static void RingAttentionUpdatePrintParam(const gert::TilingContext* context, RingAttentionUpdateTilingData& tiling) {
