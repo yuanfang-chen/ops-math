@@ -13,7 +13,7 @@
 
     参考《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommercialInstSoftware)》，按要求完成NPU驱动和固件、`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`软件包的获取和安装。
 
-2. 安装`cann-opbase_${cann_version}_linux-${arch}.run`包。
+2. 安装`cann-opbase_${cann_version}_linux-${arch}.run`包，详细步骤参见[opbase开源项目](https://gitcode.com/cann/ops-base-dev)。
 
     ```bash
     # 1.ops-base项目源码下载，以master分支为例
