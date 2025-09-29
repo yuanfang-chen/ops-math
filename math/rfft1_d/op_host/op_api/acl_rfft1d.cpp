@@ -212,7 +212,7 @@ static std::vector<double> Rfft1DDftGen(int64_t fftLength, int64_t norm)
     std::vector<double> dftNd(fftLenPad * fftLenPadRow, INIT_VALUE);
     size_t k = 0;
 
-    if (fftLength % NZ_BLOCK && fftLength % NZ_BLOCK <= NZ_BORDER) {
+    if ((fftLength % NZ_BLOCK != 0) && (fftLength % NZ_BLOCK <= NZ_BORDER)) {
         for (int i = 0; i < fftLength; ++i) {
             for (size_t j = 0; j < fftOut; ++j) {
                 double param = -2. * M_PI * i * j / double(fftLength);
@@ -248,7 +248,7 @@ static std::vector<double> Rfft1DDftGen(int64_t fftLength, int64_t norm)
     }
 }
 
-void FftRec(std::vector<std::complex<double>>& x, int N)
+static void FftRec(std::vector<std::complex<double>>& x, int N)
 {
     // Check if it is splitted enough
     if (N <= 1) {
@@ -275,7 +275,7 @@ void FftRec(std::vector<std::complex<double>>& x, int N)
     }
 }
 
-void DoubleRI(std::vector<double>& ret, std::vector<std::complex<double>>& betas)
+static void DoubleRI(std::vector<double>& ret, std::vector<std::complex<double>>& betas)
 {
     uint8_t betasAmount = 4;
     std::vector<double> doubleRI(betas.size() * betasAmount);
@@ -328,7 +328,7 @@ static void CalculateBeta(
     }
 }
 
-std::vector<double> GenerateAlphaBeta(const int64_t& len, const uint64_t& lenPow2)
+static std::vector<double> GenerateAlphaBeta(const int64_t& len, const uint64_t& lenPow2)
 {
     std::vector<double> ret;
     std::vector<double> ret2;
@@ -485,7 +485,7 @@ static void CalculateFactors(uint32_t factors[], int64_t len, bool& isBluestein)
 static void CalculationDft(
     std::vector<double>& dftRealCurVal, std::vector<double>& dftImagCurVal, std::vector<double>& dftRealBackCurVal,
     std::vector<double>& dftImagBackCurVal, size_t curIndex, bool isBluestein, size_t colsNum, size_t curFactor,
-    size_t& i, size_t& k)
+    const size_t& i, size_t& k)
 {
     for (size_t j = 0; j < colsNum / (COMPLEX - int(curIndex != 0)); ++j) {
         double param = curFactor != 0 ? -2. * M_PI * i * j / curFactor : 0;
