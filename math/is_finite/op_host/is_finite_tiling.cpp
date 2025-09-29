@@ -68,7 +68,8 @@ static ge::graphStatus IsFiniteTilingForGe(gert::TilingContext* tilingContext)
     OP_CHECK_IF(shape == nullptr, OP_LOGE(tilingContext, "InputShape == nullptr"), return ge::GRAPH_FAILED);
 
     IsFiniteNs::IsFiniteTilingData* tilingData = tilingContext->GetTilingData<IsFiniteNs::IsFiniteTilingData>();
-    IsFiniteNs::IsFiniteTiling::IsFiniteCommonTiling<gert::Shape>(shape->GetStorageShape(), *tilingData);
+    IsFiniteNs::IsFiniteTiling::IsFiniteCommonTiling<gert::Shape>(shape->GetStorageShape(), *tilingData, 
+                                                                  compileInfo->totalCoreNum, compileInfo->ubSize);
 
     uint32_t D_T_X = IS_FINITE_TPL_FP32, D_T_Y = IS_FINITE_TPL_BOOL;
     ge::DataType dtype_x = tilingContext->GetInputDesc(0)->GetDataType();

@@ -55,8 +55,12 @@ template <typename T>
 void isfinite_api(aclrtStream stream, const at::Tensor& x, const at::Tensor& y)
 {
     int64_t num_element = x.numel();
+    auto ascendc_platform = platform_ascendc::PlatformAscendCManager::GetInstance();
+    uint32_t coreNum = ascendc_platform->GetCoreNumAiv();
+    uint64_t ubSize;
+    ascendc_platform->GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     IsFiniteTilingData tilingData;
-    IsFiniteTiling::IsFiniteCommonTiling<at::Tensor>(x, tilingData);
+    IsFiniteTiling::IsFiniteCommonTiling<at::Tensor>(x, tilingData, coreNum, ubSize);
     uint32_t blockDim = tilingData.needCoreNum;
     auto x_ptr = x.data_ptr<T>();
     auto y_ptr = y.data_ptr<bool>();

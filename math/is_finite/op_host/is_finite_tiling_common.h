@@ -31,23 +31,20 @@ class IsFiniteTiling {
     constexpr static int64_t UB_DIVIDER_FOR_TMP_CASTING = 10;
 
     template<typename T>
-    static void IsFiniteCommonTiling(T x, IsFiniteTilingData& tilingData) {
+    static void IsFiniteCommonTiling(T x, IsFiniteTilingData& tilingData, uint32_t coreNum, uint64_t ubSize) {
       int64_t elementCount = 1;
 
       for(uint16_t i = 0; i < TilingUtils::GetDimNum(x); i++) {
         elementCount *= TilingUtils::GetDim(x, i);
       }
-      auto ascendc_platform = platform_ascendc::PlatformAscendCManager::GetInstance();
-      uint32_t coreNum = ascendc_platform->GetCoreNumAiv();
-      uint64_t ubSizePlatForm;
-      ascendc_platform->GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
+
       uint32_t blockDim = (elementCount + MINIMUM_ELEMENT_PER_CORE -1) / MINIMUM_ELEMENT_PER_CORE;
       if (blockDim > coreNum) {
         blockDim = coreNum;
       }
 
       uint32_t dataBlockSize = DATA_BLOCK * sizeof(T);
-      uint32_t usableUbSize = uint32_t(ubSizePlatForm - RESERVERD_UB_SIZE - sizeof(IsFiniteTilingData)) / UB_DIVIDER_FOR_TMP_CASTING;
+      uint32_t usableUbSize = uint32_t(ubSize - RESERVERD_UB_SIZE - sizeof(IsFiniteTilingData)) / UB_DIVIDER_FOR_TMP_CASTING;
       usableUbSize = usableUbSize / dataBlockSize * dataBlockSize;
 
       uint64_t perCoreDataCount = elementCount / blockDim;
