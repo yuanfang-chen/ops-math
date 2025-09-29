@@ -8,7 +8,7 @@
 #include "tikicpulib.h"
 #include "data_utils.h"
 
-#include "sinkhorn_tiling.h"
+#include "../../../op_host/sinkhorn_tiling.h"
 
 using namespace std;
 
@@ -78,6 +78,7 @@ TEST_F(SinkhornTest, sinkhorn_float_48_2) {
   tilingData->tol = 0.0001;               // 误差
 
   ICPU_SET_TILING_KEY(0); // float16 tilingKey = 0
+  AscendC::SetKernelMode(KernelMode::AIV_MODE);
   ICPU_RUN_KF(sinkhorn, blockDim, cost, p, workspace, (uint8_t*)(tilingData));
 
   checkTotalP((float *)p, shapeSize);
@@ -251,5 +252,6 @@ TEST_F(SinkhornTest, sinkhorn_bfloat16_48_2) {
   AscendC::GmFree(p);
   AscendC::GmFree(workspace);
   AscendC::GmFree(tiling);
+  
 }
 
