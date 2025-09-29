@@ -10,7 +10,7 @@
  */
 
 /*!
- * \file test_STFT_proto.cpp
+ * \file test_stft_infershape.cpp
  * \brief
  */
 #include <gtest/gtest.h>

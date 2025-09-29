@@ -199,8 +199,7 @@ TEST_F(STFTTiling, stft_tiling_005)
         "60129542544 1717986918586 824633720848 42949673000 4294967306 1 4294967296 1429365116108800 12288 4294967297 "
         "4294967297 21474836490 0 8589934594 1 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {4096};
-    ExecuteTestCase(tilingContextPara);
-    // ExecuteTestCase(tilingContextPara, ge::GRAPH_PARAM_INVALID, expectTilingKey, expectTilingData, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(STFTTiling, stft_tiling_006)
@@ -233,8 +232,7 @@ TEST_F(STFTTiling, stft_tiling_006)
         "60129542544 1717986918586 824633720848 42949673000 4294967306 1 4294967296 1429365116108800 12288 4294967297 "
         "4294967297 21474836490 0 8589934594 1 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {4096};
-    ExecuteTestCase(tilingContextPara);
-    // ExecuteTestCase(tilingContextPara, ge::GRAPH_PARAM_INVALID, expectTilingKey, expectTilingData, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(STFTTiling, stft_tiling_007)
@@ -267,8 +265,7 @@ TEST_F(STFTTiling, stft_tiling_007)
         "60129542544 1717986918586 824633720848 42949673000 4294967306 1 4294967296 1429365116108800 12288 4294967297 "
         "4294967297 21474836490 0 8589934594 1 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {4096};
-    ExecuteTestCase(tilingContextPara);
-    // ExecuteTestCase(tilingContextPara, ge::GRAPH_PARAM_INVALID, expectTilingKey, expectTilingData, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(STFTTiling, stft_tiling_008)
@@ -520,7 +517,6 @@ TEST_F(STFTTiling, stft_tiling_015)
     string expectTilingData =
         "171798691840 1717988947637 54473070215328 137438966160 201 34359738432 223338299397 34359738418 55834574853 55834574861 68719476748 274877906945 4294967424 21474836482 5 1726576852993 1717986931083 223338299792 1717986931083 1099511627840 55834574880 4294967298 1 4294967296 738871813865472 65536 4294967297 4294967297 4294967309 0 8589934594 1 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {4096};
-    ExecuteTestCase(tilingContextPara);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
