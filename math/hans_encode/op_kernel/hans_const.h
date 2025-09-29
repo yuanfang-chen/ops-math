@@ -318,6 +318,6 @@ __aicore__ inline void GetPdfSortIndex(
     }
 }
 
-} // namespace HansCommonNs
+}  // namespace HansCommonNs
 
 #endif // HANS_CONST_H
