@@ -15,6 +15,7 @@
 #include "../../../squeeze/op_host/op_api/squeeze.h"
 #include "../../../unsqueeze/op_host/op_api/unsqueeze.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "aclnn_kernels/cast.h"
 #include "opdev/op_dfx.h"
 
 using namespace op;
@@ -214,6 +215,13 @@ aclnnStatus aclnnReplicationPad1dBackwardGetWorkspaceSize(const aclTensor *gradO
     auto paddingsTensor = GetPaddingTensor(dim, padding, uniqueExecutor.get());
     auto padFlag = CheckPaddingValue(padding);
     const aclTensor *pad1dbackwardResult = nullptr;
+    auto originOutDataType = gradOutput->GetDataType();
+    // cast to fp32 from fp16 or bf16
+    if (padFlag && (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
+        gradOutput = l0op::Cast(gradOutput, op::DataType::DT_FLOAT, uniqueExecutor.get());
+        OP_LOGD("[PadV3Grad] FP16 or BF16 Cast to FP32: true");
+    }
+
     pad1dbackwardResult = l0op::PadV3Grad(gradOutput, paddingsTensor,
         REPLICATION_MODE, true, padFlag, uniqueExecutor.get());
     CHECK_RET(pad1dbackwardResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -223,6 +231,13 @@ aclnnStatus aclnnReplicationPad1dBackwardGetWorkspaceSize(const aclTensor *gradO
         pad1dbackwardResult = l0op::SqueezeNd(pad1dbackwardResult, dimArray, uniqueExecutor.get());
     }
     CHECK_RET(pad1dbackwardResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    
+    // cast to fp16 or bf16 
+    if (padFlag && (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
+        pad1dbackwardResult = l0op::Cast(pad1dbackwardResult, originOutDataType, uniqueExecutor.get());
+        OP_LOGD("[PadV3Grad] FP16 or BF16 Cast to FP32: true");
+    }
+
     // 如果出参gradInput是非连续Tensor，需要把计算完的连续Tensor转非连续
     auto viewCopyResult = l0op::ViewCopy(pad1dbackwardResult, gradInput, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
