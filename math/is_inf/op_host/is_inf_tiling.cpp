@@ -31,6 +31,7 @@ constexpr uint64_t TILING_KEY_BFLOAT16 = 3;
 constexpr uint64_t WORK_SPACE_SIZE = 32 * 1024 * 1024;
 constexpr uint32_t BYTE_LEN_4 = 4;
 constexpr uint32_t BYTE_LEN_2 = 2;
+constexpr uint32_t MAX_DIM = 8;
 
 constexpr uint8_t UB_DIVIDER_FOR_TEMP_CASTING = 10;
 
@@ -86,6 +87,9 @@ ge::graphStatus IsInfTiling::RunBigKernelTiling()
     uint16_t dimNumOfShape = 0;
     if (shape != nullptr) {
         dimNumOfShape = shape->GetStorageShape().GetDimNum();
+        if (dimNumOfShape > MAX_DIM){
+            OP_LOGW("IsInfTilingDimCheck","Input shape has %u dimensions, which exceeds the recommended maximum of %u dimensions.",dimNumOfShape,MAX_DIM);
+        }
     }
     for (uint16_t i = 0; i < dimNumOfShape; i++) {
         if (shape != nullptr) {
