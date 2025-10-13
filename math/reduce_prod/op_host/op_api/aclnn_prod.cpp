@@ -169,11 +169,6 @@ static aclnnStatus ExecuteProd(const aclTensor *self, const aclTensor *axes, boo
           op::ToOpDataType(dtype) == op::DataType::DT_FLOAT16)) {
         return l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, executor);
       }
-      if ((selfContiguous->GetDataType() == op::DataType::DT_BF16 ||
-          selfContiguous->GetDataType() == op::DataType::DT_FLOAT16) &&
-          out->GetDataType() == op::DataType::DT_FLOAT) {
-        return selfContiguous;
-      }
       return l0op::Cast(selfContiguous, out->GetDataType(), executor);
     }
   }();
