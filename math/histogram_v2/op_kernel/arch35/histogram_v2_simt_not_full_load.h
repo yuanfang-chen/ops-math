@@ -189,6 +189,9 @@ __aicore__ inline void HistogramV2SimtNotFullLoad<X_TYPE, COMPUTE_TYPE>::SimtCom
         Simt::VF_CALL<UbSimtComputeNotFull<X_TYPE, COMPUTE_TYPE>>(
             Simt::Dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalAddr, blockIdx_, needXCoreNum_, xIndexBase, coreDataLength,
             minValue_, maxValue_, bins_, ubLoop, ubNumCanUse_);
+        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+        SetFlag<HardEvent::V_MTE3>(eventId);
+        WaitFlag<HardEvent::V_MTE3>(eventId);
         AtomicAddToGm(ubLoop, yLocalNum);
     }
 }
