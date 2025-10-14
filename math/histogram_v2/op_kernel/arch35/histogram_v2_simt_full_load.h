@@ -26,11 +26,6 @@ constexpr uint32_t THREAD_NUM = 128;
 #else
 constexpr uint32_t THREAD_NUM = 512;
 #endif
-
-#define ParallelEXE(threadNums, simt_func, ...)                                                             \
-    cce::parallel_for(cce::dim3{static_cast<uint32_t>(threadNums)}, [=, *this]() LAUNCH_BOUND(THREAD_NUM) { \
-        simt_func(__VA_ARGS__);                                                                             \
-    })
 #endif
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
