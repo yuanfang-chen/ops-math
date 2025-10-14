@@ -19,7 +19,7 @@
 - 计算公式：
 
 $$
-out_i=|input_i|
+out=|self|
 $$
 
 ## 函数原型
@@ -70,7 +70,7 @@ aclnnStatus aclnnAbs(
     <tr>
       <td>self</td>
       <td>输入</td>
-      <td>待进行abs计算的入参，公式中的input_i。</td>
+      <td>待进行abs计算的入参，公式中的self。</td>
       <td>无</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
@@ -80,7 +80,7 @@ aclnnStatus aclnnAbs(
     <tr>
       <td>out</td>
       <td>输出</td>
-      <td>待进行abs计算的出参，公式中的out_i。</td>
+      <td>待进行abs计算的出参，公式中的out。</td>
       <td>shape与self相同。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
