@@ -11,7 +11,6 @@
 
 #include "aclnn_clamp.h"
 #include <climits>
-
 #include "../../../broadcast_to/op_host/op_api/broadcast_to.h"
 #include "aclnn_kernels/cast.h"
 #include "clip_by_value.h"
@@ -193,6 +192,15 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* clipValue
   CHECK_RET(CheckShape(self, clipValueMin, clipValueMax, out), ACLNN_ERR_PARAM_INVALID);
 
   return ACLNN_SUCCESS;
+}
+
+static inline aclnnStatus CheckReformat(const aclTensor *input)
+{
+    input = l0op::ReFormat(input, static_cast<op::Format>(ACL_FORMAT_ND));
+    OP_CHECK(input != nullptr,
+             OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "The input tensor with TransData return nullptr."),
+             return ACLNN_ERR_INNER_NULLPTR);
+    return ACLNN_SUCCESS;
 }
 
 static bool CheckSelfCanCastOut(const aclTensor* self, const aclTensor* out) {
@@ -500,6 +508,13 @@ aclnnStatus aclnnClampTensorCommon(const aclTensor* self, const aclTensor* clipV
   CHECK_RET(minTensorCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
   auto maxTensorCasted = l0op::Cast(maxTensor, promoteType, uniqueExecutor.get());
   CHECK_RET(maxTensorCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+  ret = CheckReformat(selfCasted);
+  CHECK_RET(ret == ACLNN_SUCCESS, ret);
+  ret = CheckReformat(minTensorCasted);
+  CHECK_RET(ret == ACLNN_SUCCESS, ret);
+  ret = CheckReformat(maxTensorCasted);
+  CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
   auto selfTensorCastedBrc = AddBroadcastNode(promoteShape, selfCasted, uniqueExecutor.get());
   CHECK_RET(selfTensorCastedBrc != nullptr, ACLNN_ERR_INNER_NULLPTR);
