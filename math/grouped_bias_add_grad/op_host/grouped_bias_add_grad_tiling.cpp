@@ -16,7 +16,7 @@
 
 #include <sstream>
 #include "register/op_impl_registry.h"
-#include "tiling/platform/platform_ascendc.h"
+#include "platform/platform_ascendc.h"
 #include "log/log.h"
 #include "util/math_util.h"
 #include "grouped_bias_add_grad_tiling_base.h"

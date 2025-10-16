@@ -22,7 +22,7 @@
 #include "util/math_util.h"
 #include "register/op_impl_registry.h"
 #include "tiling_base/tiling_templates_registry.h"
-#include "tiling/platform/platform_ascendc.h"
+#include "platform/platform_ascendc.h"
 #include "op_common/op_host/util/platform_util.h"
 
 namespace optiling {

@@ -19,7 +19,7 @@
 
 #include "../op_kernel/is_finite_struct.h"
 #include "torch_extension/tiling_utils.h"
-#include "tiling/platform/platform_ascendc.h"
+#include "platform/platform_ascendc.h"
 
 namespace IsFiniteNs {
 

@@ -20,7 +20,7 @@
 #include "log/log.h"
 #include "register/tilingdata_base.h"
 #include "register/op_impl_registry.h"
-#include "tiling/platform/platform_ascendc.h"
+#include "platform/platform_ascendc.h"
 
 namespace optiling {
 constexpr uint64_t BLOCK_SIZE = 32;

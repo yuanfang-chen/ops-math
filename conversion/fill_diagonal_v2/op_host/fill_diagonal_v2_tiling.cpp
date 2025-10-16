@@ -16,7 +16,7 @@
 #include "register/op_impl_registry.h"
 #include "util/math_util.h"
 #include "log/log.h"
-#include "tiling/platform/platform_ascendc.h"
+#include "platform/platform_ascendc.h"
 #include "platform/platform_infos_def.h"
 #include "fill_diagonal_v2_tiling.h"
 

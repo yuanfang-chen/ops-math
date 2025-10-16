@@ -16,7 +16,7 @@
 #include "is_finite_tiling.h"
 #include "is_finite_tiling_arch35.h"
 #include "log/log.h"
-#include "tiling/platform/platform_ascendc.h"
+#include "platform/platform_ascendc.h"
 #include "register/op_impl_registry.h"
 #include "util/math_util.h"
 #include "is_finite_tiling_common.h"

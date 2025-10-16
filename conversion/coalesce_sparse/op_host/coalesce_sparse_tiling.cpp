@@ -16,7 +16,7 @@
 #include "log/log.h"
 #include "platform/platform_infos_def.h"
 #include "register/op_impl_registry.h"
-#include "tiling/platform/platform_ascendc.h"
+#include "platform/platform_ascendc.h"
 #include "util/math_util.h"
 #include "coalesce_sparse_tiling.h"
 
