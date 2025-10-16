@@ -50,7 +50,7 @@
 │   │   │       ├── ${op_name}.cpp                      # 算子l0接口实现文件
 │   │   │       ├── ${op_name}.h                        # 算子l0接口实现头文件
 │   │   │       └── CMakeLists.txt
-│   │   │── op_kernel                                   # Device侧Kernel实现
+│   │   │── op_kernel                                   # AI Core算子Device侧Kernel实现
 │   │   │   ├── ${sub_case}                             # 可选，${sub_case}子场景使用的目录
 │   │   │   │   ├── ${op_name}_${model}.h               # 算子kernel实现文件，${model}表示用户自定义文件名后缀，通常为Tiling模板名
 │   │   │   │   └── ...
@@ -58,6 +58,9 @@
 │   │   │   ├── ${op_name}_tiling_data.h                # 可选，TilingData文件，存储Tiling策略相关配置信息，如块大小、并行度，若未配置表明该算子无相应的Tiling策略
 │   │   │   ├── ${op_name}.cpp                          # Kernel入口文件，包含主函数和调度逻辑
 │   │   │   └── ${op_name}.h                            # Kernel实现文件，定义Kernel头文件，包含函数声明、结构定义、逻辑实现
+│   │   │── op_kernel_aicpu                             # 可选，AI CPU算子Device侧Kernel实现
+│   │   │   ├── ${op_name}_aicpu.cpp                    # Kernel入口文件，包含主函数和调度逻辑
+│   │   │   └── ${op_name}_aicpu.h                      # Kernel头文件，包含函数声明、结构定义、逻辑实现
 │   │   └── tests                                       # 算子测试用例目录
 │   │       ├── CMakeLists.txt
 │   │       └── ut                                      # 可选，UT测试用例，根据实际情况开发相应的用例
