@@ -101,10 +101,16 @@ if(UT_TEST_ALL OR OP_API_UT)
       add_library(${OP_API_MODULE_NAME}_cases_obj OBJECT)
     endif()
     target_sources(${OP_API_MODULE_NAME}_cases_obj PRIVATE ${UT_PATH}/op_api/stub/opdev/platform.cpp)
+    file(GLOB ACLNN_SRC_DIRS
+      ${PROJECT_SOURCE_DIR}/math/*/op_host/op_api
+      ${PROJECT_SOURCE_DIR}/conversion/*/op_host/op_api
+      ${PROJECT_SOURCE_DIR}/random/*/op_host/op_api
+    )
     target_include_directories(
       ${OP_API_MODULE_NAME}_cases_obj
       PRIVATE ${JSON_INCLUDE_DIR} ${HI_PYTHON_INC_TEMP} ${UT_PATH}/op_api/stub ${OP_API_UT_COMMON_INC}
               ${ASCEND_DIR}/include ${ASCEND_DIR}/include/aclnn ${ASCEND_DIR}/include/aclnnop
+              ${ACLNN_SRC_DIRS}
       )
     target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> gtest)
   endfunction()
