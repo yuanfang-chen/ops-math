@@ -24,9 +24,9 @@
   其中，
   - $w$为FFT的频点。
   - $m$为滑动窗口的index。
-  - $self$为1维或2维tensor，当$self$是1维时，其为一个时序采样序列，当$self$是2维时，其为多个时序采样序列。
+  - $self$为1维或2维Tensor，当$self$是1维时，其为一个时序采样序列，当$self$是2维时，其为多个时序采样序列。
   - $hopLength$为滑动窗口大小。
-  - $window$为1维tensor，是STFT的窗函数（例如hann_window），其长度为$winLength$。
+  - $window$为1维Tensor，是STFT的窗函数（例如hann_window），其长度为$winLength$。
   - $exp(-j*\frac{2{\pi}wk}{nFft})$为旋转因子。
 
 ## 函数原型
@@ -107,7 +107,7 @@ aclnnStatus aclnnExpSegsum(
       <td>out</td>
       <td>输出</td>
       <td>self在window内的傅里叶变换结果，对应公式中的`X`。</td>
-      <td><ul><li>不支持空Tensor。</li><li>如果returnComplex=True，`out`是shape为[N, T]或者[B, N, T]的复数tensor。</li><li>如果returnComplex=False，`out`是shape为[N, T, 2]或者[B, N, T, 2]的实数tensor。</li></ul>其中，N=nFft(onesided=False)或者(nFft // 2 + 1)(onesided=True)；T是滑动窗口的个数，T = (L - nFft) // hopLength + 1。</td>
+      <td><ul><li>不支持空Tensor。</li><li>如果returnComplex=True，`out`是shape为[N, T]或者[B, N, T]的复数Tensor。</li><li>如果returnComplex=False，`out`是shape为[N, T, 2]或者[B, N, T, 2]的实数Tensor。</li></ul>其中，N=nFft(onesided=False)或者(nFft // 2 + 1)(onesided=True)；T是滑动窗口的个数，T = (L - nFft) // hopLength + 1。</td>
       <td>FLOAT32、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>3-4</td>
@@ -166,7 +166,7 @@ aclnnStatus aclnnExpSegsum(
     <tr>
       <td>returnComplex</td>
       <td>输入</td>
-      <td>表示确认返回值是complex tensor或者是实、虚部分开的tensor。</td>
+      <td>表示确认返回值是complex Tensor或者是实、虚部分开的Tensor。</td>
       <td>-</td>
       <td>BOOL</td>
       <td>-</td>
