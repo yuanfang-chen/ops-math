@@ -527,6 +527,28 @@ create_tbe_softlink() {
   fi
 }
 
+create_aicpu_softlink() {
+  local src_path=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/aicpu
+  if [ ! -d ${src_path} ]; then
+    logandprint "[INFO]: Package with no aicpu kernel, no need to install kernel."
+    return 0
+  fi
+  local dir_mode=""
+  local dst_path=${TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/aicpu
+  if [ -d "${dst_path}" ]; then
+    dir_mode=$(stat -c %a ${dst_path})
+    if [ "$(id -u)" != 0 ] && [ ! -w "${dir_mode}" ]; then
+      chmod u+w "${dst_path}" 2>/dev/null
+    fi
+  fi
+
+  create_dir_softlink "${src_path}" "${dst_path}"
+
+  if [ -n "$dir_mode" ]; then
+    chmod CREATE_DIR_PERM ${dst_path} 2>/dev/null
+  fi
+}
+
 #create softlink latest/opp/built-in
 create_latest_builtin_softlink() {
   local dir_mode=""
@@ -542,6 +564,8 @@ create_latest_builtin_softlink() {
   create_opgraph_softlink
 
   create_tbe_softlink
+
+  create_aicpu_softlink
 
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null
