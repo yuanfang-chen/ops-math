@@ -22,6 +22,8 @@ ExternalProject_Add(external_eigen_math
   URL               ${REQ_URL}
   DOWNLOAD_DIR      download/eigen
   PREFIX            third_party
+  CONFIGURE_COMMAND ""
+  BUILD_COMMAND     ""
   INSTALL_COMMAND   ""
 )
 
