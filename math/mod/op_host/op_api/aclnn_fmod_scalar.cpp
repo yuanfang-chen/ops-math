@@ -123,8 +123,6 @@ static op::DataType CombineCategoriesWithComplex(const op::DataType higher, cons
 static op::DataType GetScalarDefaultDtype(const op::DataType input) {
   if (IsComplexType(input)) {
     return op::DataType::DT_COMPLEX64;
-  } else if (IsFloatingType(input)) {
-    return op::DataType::DT_FLOAT;
   }
   return input;
 }
