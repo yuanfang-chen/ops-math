@@ -39,10 +39,10 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_negative_axis) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 2);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_one_axis) {
@@ -60,10 +60,10 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_one_axis) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 4);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 4);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_three_dim) {
@@ -81,10 +81,10 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_three_dim) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 1);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 4);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 1);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 4);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_two_axis) {
@@ -102,10 +102,10 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_two_axis) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 4);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 4);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_three_axis) {
@@ -123,10 +123,10 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_three_axis) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 4);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 4);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_unsorted_axis) {
@@ -144,10 +144,10 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_unsorted_axis) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 4);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 4);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_empty_axis) {
@@ -165,10 +165,10 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_empty_axis) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 4);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 4);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_GetUnknownRank_UnknownInputShapeWithEmptyAxis) {
@@ -186,8 +186,8 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_GetUnknownRank_UnknownInputShapeWithEmptyAxis
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 1);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), -2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 1);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), -2);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_out_of_range_axis) {
@@ -205,11 +205,11 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_out_of_range_axis) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 4);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 4);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(3), 1);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 4);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 4);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(3), 1);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_repetive_axis) {
@@ -227,10 +227,10 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_repetive_axis) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 4);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 4);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_not_dim1_axis) {
@@ -265,8 +265,8 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_unknown_rank_axis) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 1);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), -2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 1);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), -2);
 }
 
 TEST_F(SqueezeV2_ut, rt2_SqueezeV2_unknown_dims_axis) {
@@ -284,8 +284,8 @@ TEST_F(SqueezeV2_ut, rt2_SqueezeV2_unknown_dims_axis) {
                     .Build();
 
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 4);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 4);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }

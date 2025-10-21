@@ -74,8 +74,8 @@ TEST_F(SQUEEZEV3_UT, rt2_squeezev3_unknown_rank_axis_OK) {
                     .OutputShapes({&output_shape})
                     .Build();
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 1);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), -2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 1);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), -2);
 }
 
 TEST_F(SQUEEZEV3_UT, Rt2SqueezeV3_SqueezeAllDim1_NoAxesInput) {
@@ -91,10 +91,10 @@ TEST_F(SQUEEZEV3_UT, Rt2SqueezeV3_SqueezeAllDim1_NoAxesInput) {
                     .OutputShapes({&output_shape})
                     .Build();
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 224);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 224);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 224);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 224);
 }
 
 TEST_F(SQUEEZEV3_UT, rt2_squeezev3_no_axis_input_buf) {
@@ -118,8 +118,8 @@ TEST_F(SQUEEZEV3_UT, rt2_squeezev3_no_axis_input_buf) {
                     .OutputShapes({&output_shape})
                     .Build();
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 1);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), -2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 1);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), -2);
 }
 
 TEST_F(SQUEEZEV3_UT, rt2_squeezev3_empty_axis_OK) {
@@ -137,8 +137,8 @@ TEST_F(SQUEEZEV3_UT, rt2_squeezev3_empty_axis_OK) {
   auto holder = GetKernelRunContextHolder<int64_t>(input_tensor_holder, axes, input_shape, output_shape,
                                                    axis_storage_shape, axis_storage_fmt, axis_dt);
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 1);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), -2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 1);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), -2);
 }
 
 TEST_F(SQUEEZEV3_UT, rt2_squeezev3_axis_out_of_upper_bound) {
@@ -207,10 +207,10 @@ TEST_F(SQUEEZEV3_UT, rt2_squeezev3_normal_axis_OK) {
   auto holder = GetKernelRunContextHolder<int64_t>(input_tensor_holder, axes, input_shape, output_shape,
                                                    axis_storage_shape, axis_storage_fmt, axis_dt);
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 2);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SQUEEZEV3_UT, rt2_squeezev3_negative_axis_OK) {
@@ -228,10 +228,10 @@ TEST_F(SQUEEZEV3_UT, rt2_squeezev3_negative_axis_OK) {
   auto holder = GetKernelRunContextHolder<int64_t>(input_tensor_holder, axes, input_shape, output_shape,
                                                    axis_storage_shape, axis_storage_fmt, axis_dt);
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 2);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SQUEEZEV3_UT, rt2_squeezev3_unknown_dims_OK) {
@@ -249,10 +249,10 @@ TEST_F(SQUEEZEV3_UT, rt2_squeezev3_unknown_dims_OK) {
   auto holder = GetKernelRunContextHolder<int64_t>(input_tensor_holder, axes, input_shape, output_shape,
                                                    axis_storage_shape, axis_storage_fmt, axis_dt);
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 2);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SQUEEZEV3_UT, rt2_squeezev3_repeated_axis_OK) {
@@ -270,10 +270,10 @@ TEST_F(SQUEEZEV3_UT, rt2_squeezev3_repeated_axis_OK) {
   auto holder = GetKernelRunContextHolder<int64_t>(input_tensor_holder, axes, input_shape, output_shape,
                                                    axis_storage_shape, axis_storage_fmt, axis_dt);
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 2);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }
 
 TEST_F(SQUEEZEV3_UT, rt2_squeezev3_unsorted_axis_OK) {
@@ -291,8 +291,8 @@ TEST_F(SQUEEZEV3_UT, rt2_squeezev3_unsorted_axis_OK) {
   auto holder = GetKernelRunContextHolder<int64_t>(input_tensor_holder, axes, input_shape, output_shape,
                                                    axis_storage_shape, axis_storage_fmt, axis_dt);
   EXPECT_EQ(infer_shape_func(holder.GetContext()), ge::GRAPH_SUCCESS);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDimNum(), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(0), 3);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(1), 2);
-  EXPECT_EQ(output_shape.GetOriginShape().GetDim(2), 5);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDimNum(), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(0), 3);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(1), 2);
+  EXPECT_EQ(holder.GetContext()->GetOutputShape(0)->GetDim(2), 5);
 }

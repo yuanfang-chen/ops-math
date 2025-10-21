@@ -30,10 +30,6 @@
     std::vector<std::unique_ptr<gert::Tensor>> inputTensorsKeepAlive = {};                                             \
     std::vector<std::unique_ptr<gert::Tensor>> outputTensorsKeepAlive = {};                                            \
     for (size_t index = 0; index < inputNum; index++) {                                                                \
-        contextFaker.NodeInputTd(index,                                                                                \
-                                 tilingContextPara.inputTensorDesc_[index].dtype_,                                     \
-                                 tilingContextPara.inputTensorDesc_[index].format_,                                    \
-                                 tilingContextPara.inputTensorDesc_[index].format_);                                   \
         std::unique_ptr<gert::Tensor> curTensor = std::make_unique<gert::Tensor>(                                      \
             tilingContextPara.inputTensorDesc_[index].shape_,                                                          \
             gert::StorageFormat(tilingContextPara.inputTensorDesc_[index].format_,                                     \
@@ -48,10 +44,6 @@
         inputTensorsKeepAlive.push_back(std::move(curTensor));                                                         \
     }                                                                                                                  \
     for (size_t index = 0; index < outputNum; index++) {                                                               \
-        contextFaker.NodeOutputTd(index,                                                                               \
-                                  tilingContextPara.outputTensorDesc_[index].dtype_,                                   \
-                                  tilingContextPara.outputTensorDesc_[index].format_,                                  \
-                                  tilingContextPara.outputTensorDesc_[index].format_);                                 \
         std::unique_ptr<gert::Tensor> curTensor = std::make_unique<gert::Tensor>(                                      \
             tilingContextPara.outputTensorDesc_[index].shape_,                                                         \
             gert::StorageFormat(tilingContextPara.outputTensorDesc_[index].format_,                                    \
@@ -78,7 +70,7 @@
                 contextFaker.Attr(attrInfo.attrName_, *reinterpret_cast<float*>(attrInfo.attr_.valuePtr_.get()));      \
                 break;}                                                                                                \
             case Ops::Math::AnyValue::ValueType::VT_STRING: {                                                          \
-                contextFaker.Attr(attrInfo.attrName_, AscendString(reinterpret_cast<std::string*>(attrInfo.attr_.valuePtr_.get())->c_str()));\
+                contextFaker.Attr(attrInfo.attrName_, ge::AscendString(reinterpret_cast<std::string*>(attrInfo.attr_.valuePtr_.get())->c_str()));\
                 break;}                                                                                                \
             case Ops::Math::AnyValue::ValueType::VT_LIST_BOOL: {                                                       \
                 contextFaker.Attr(attrInfo.attrName_, *reinterpret_cast<std::vector<bool>*>(attrInfo.attr_.valuePtr_.get()));\
