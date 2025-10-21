@@ -105,6 +105,9 @@ if(UT_TEST_ALL OR OP_API_UT)
       ${PROJECT_SOURCE_DIR}/math/*/op_host/op_api
       ${PROJECT_SOURCE_DIR}/conversion/*/op_host/op_api
       ${PROJECT_SOURCE_DIR}/random/*/op_host/op_api
+      ${PROJECT_SOURCE_DIR}/math/*/op_api
+      ${PROJECT_SOURCE_DIR}/conversion/*/op_api
+      ${PROJECT_SOURCE_DIR}/random/*/op_api
     )
     target_include_directories(
       ${OP_API_MODULE_NAME}_cases_obj
