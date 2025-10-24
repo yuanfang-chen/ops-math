@@ -36,12 +36,8 @@ static const std::initializer_list<DataType> ASCEND910B_DTYPE_SELFREF_LIST = {
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {
-    // 获取芯片类型,判断是否为910B
-    bool is910BSocVersion =
-        (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93);
-    const std::initializer_list<DataType> DTYPE_SUPPORT_LIST =
-        is910BSocVersion ? DTYPE_SUPPORT_LIST_910B : DTYPE_SUPPORT_LIST_910;
+    // 获取芯片类型和支持列表
+    const std::initializer_list<DataType> DTYPE_SUPPORT_LIST = GetDtypeSupportListV2(DTYPE_SUPPORT_LIST_910B, DTYPE_SUPPORT_LIST_910);
 
     // 检查self的数据类型是否在支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST, return false);

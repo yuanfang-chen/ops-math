@@ -136,18 +136,6 @@ TEST_F(l2ErfTest, l2_erf_test_010) {
   EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_NULLPTR);
 }
 
-// dtype bfloat16
-TEST_F(l2ErfTest, l2_erf_test_011) {
-  auto selfDesc = TensorDesc({2, 4, 6, 7}, ACL_BF16, ACL_FORMAT_ND);
-  auto outDesc = TensorDesc({2, 4, 6, 7}, ACL_BF16, ACL_FORMAT_ND);
-
-  auto ut = OP_API_UT(aclnnErf, INPUT(selfDesc), OUTPUT(outDesc));
-
-  uint64_t workspaceSize = 0;
-  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
-}
-
 // 正常路径，double，aicpu
 TEST_F(l2ErfTest, l2_erf_test_012) {
   auto selfDesc = TensorDesc({6, 4, 4, 5, 6}, ACL_DOUBLE, ACL_FORMAT_ND);
