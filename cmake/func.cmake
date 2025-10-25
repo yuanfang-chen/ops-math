@@ -215,11 +215,6 @@ macro(add_modules_sources)
     return()
   endif()
 
-  if(OP_NAME IN_LIST COMPILED_OPS)
-    # 已经编译过，忽略
-    message(STATUS "already compiled ${OP_NAME}, skip")
-    return()
-  endif()
   # 记录全局的COMPILED_OPS和COMPILED_OP_DIRS，其中COMPILED_OP_DIRS只记录到算子名，例如math/abs
   set(COMPILED_OPS
       ${COMPILED_OPS} ${OP_NAME}
