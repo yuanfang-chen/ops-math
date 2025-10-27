@@ -12,7 +12,7 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnnop/aclnn_pow.h"
+#include "aclnn_pow.h"
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
