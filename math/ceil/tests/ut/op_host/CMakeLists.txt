@@ -16,5 +16,6 @@ foreach(SUB_DIR ${CURRENT_DIRS})
     endif()
 endforeach()
 
-if(OP_API_UT OR (UT_TEST_ALL AND NOT AICPU_ONLY))
-endif()
+#if(UT_TEST_ALL OR OP_HOST_UT)
+#    add_modules_ut_sources(HOSTNAME ${OP_TILING_MODULE_NAME} MODE PRIVATE DIR ${CMAKE_CURRENT_SOURCE_DIR})
+#endif()
