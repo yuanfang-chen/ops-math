@@ -143,10 +143,10 @@ static aclnnStatus ValidateWeightQuantMatmulParams(
 {
     if (srcDtype == ge::DT_INT32) {
         OP_CHECK(
-            additionalDtype == ge::DT_FLOAT16 || additionalDtype == ge::DT_BF16,
+            additionalDtype == ge::DT_FLOAT16 || additionalDtype == ge::DT_BF16 || additionalDtype == ge::DT_INT8,
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
-                "Only support additionalDtype is float16 or bfloat16 when srcTensors's dtype is int32, current "
+                "Only support additionalDtype is float16/bfloat16/int8 when srcTensors's dtype is int32, current "
                 "additionalDtype: [%s].",
                 op::ToString(static_cast<op::DataType>(additionalDtype)).GetString()),
             return ACLNN_ERR_PARAM_INVALID);
@@ -325,7 +325,7 @@ static aclnnStatus Check95NdToNzGetWorkSpaceSizeInputs(const aclTensor* srcTenso
                 srcviewShapeDim, storageShapeDim),
             return ACLNN_ERR_PARAM_INVALID);
     } else {
-        // WeightQuantBatchMatmul仅支持srcTensor的shape维度为2，转换后的dstTensor的shape的维度为4
+        // WeightQuantBatchMatmul仅支持srcTensor的shape维度为2/3，转换后的dstTensor的shape的维度为4/5
         OP_CHECK(
             (srcviewShapeDim == DIMS_TWO || srcviewShapeDim == DIMS_THREE) &&
                 (storageShapeDim == DIMS_FOUR || storageShapeDim == DIMS_FIVE),
@@ -364,7 +364,8 @@ aclnnStatus CalcNdToNz(
             *actualFormat = op::Format::FORMAT_FRACTAL_NZ_C0_16;
         }
 
-        if (static_cast<op::DataType>(additionalDtype) == DataType::DT_FLOAT8_E4M3FN) {
+        if (static_cast<op::DataType>(additionalDtype) == DataType::DT_FLOAT8_E4M3FN ||
+            static_cast<op::DataType>(additionalDtype) == DataType::DT_INT8) {
             // A8场景，B32/1B=BLOCK_SIZE
             c0 = BLOCK_SIZE;
             *actualFormat = op::Format::FORMAT_FRACTAL_NZ_C0_32;
