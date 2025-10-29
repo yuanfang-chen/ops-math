@@ -32,7 +32,8 @@ static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST = {
 static inline bool CheckDtypeValid(const aclTensor* self, const aclTensor* out) {
   // ascend910不支持inf和nan
   if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B &&
-      GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_93) {
+      GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_93 &&
+      GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
     OP_LOGE(ACLNN_ERR_PARAM_INVALID, "NanToNum is not supported on this device.");
     return false;
   }
