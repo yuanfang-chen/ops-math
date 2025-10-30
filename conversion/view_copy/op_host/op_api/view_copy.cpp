@@ -233,7 +233,12 @@ const aclTensor* ViewCopy(
         executor->ConvertToTensor(op::ToShapeVector(dstSize).data(), dstSize.GetDimNum(), op::ToOpDataType(ACL_INT64));
     auto dstStrideTensor = executor->ConvertToTensor(dstStride.data(), dstStride.size(), op::ToOpDataType(ACL_INT64));
     auto dstOffsetTensor = executor->ConvertToTensor(&dstOffset, 1, op::ToOpDataType(ACL_INT64));
-    if (IsAiCoreSupport(x->GetDataType(), srcSize, dstSize, dstStride)) {
+    if (op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_95) {
+        if (IsAiCoreSupport(x->GetDataType())) {
+            return ViewCopyAiCore(y, dstSizeTensor, dstStrideTensor, dstOffsetTensor, x, srcSizeTensor, srcStrideTensor,
+                srcOffsetTensor, executor);
+        }
+    } else if (IsAiCoreSupport(x->GetDataType(), srcSize, dstSize, dstStride)) {
         return ViewCopyAiCore(
             y, dstSizeTensor, dstStrideTensor, dstOffsetTensor, x, srcSizeTensor, srcStrideTensor, srcOffsetTensor,
             executor);
