@@ -8,7 +8,7 @@
             "flagAsync": "False",
             "computeCost": "100",
             "opKernelLib": "AICPUKernel",
-            "kernelSo": "libcpu_kernels.so",
+            "kernelSo": "libmath_aicpu_kernels.so",
             "functionName": "RunCpuKernel",
             "userDefined": "False"
         },

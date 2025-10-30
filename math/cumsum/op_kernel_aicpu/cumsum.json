@@ -7,7 +7,7 @@
             "opsFlag": "OPS_FLAG_OPEN",
             "flagAsync": "False",
             "opKernelLib": "AICPUKernel",
-            "kernelSo": "libcpu_kernels.so",
+            "kernelSo": "libmath_aicpu_kernels.so",
             "functionName": "RunCpuKernel",
             "userDefined": "False"
         },
