@@ -174,34 +174,50 @@ __aicore__ inline void BoxMullerFloat(const uint32_t& x0, const uint32_t& x1, fl
     *f1 *= u2;
 }
 
+__aicore__ inline void FilterSample(float* results, int& index, float f0)
+{
+    if (Simt::Abs(f0) < RANDOM_THREAD_R) {
+        results[index] = f0;
+        index = index + 1;
+    }
+}
+
 __aicore__ inline void GenSamples(float* results, const uint32_t* key, const uint32_t* counter)
 {
     int index = 0;
-    int k = 0;
-    const float kTruncateValue = RANDOM_THREAD_R;
     uint32_t counterSkip[ALG_COUNTER_SIZE];
     CopyArray4(counterSkip, counter);
     while (index < GROUP_SIZE) {
         uint32_t counterRst[ALG_COUNTER_SIZE];
-        if (k == 0) {
-            CopyArray4(counterRst, counterSkip);
-            PhiloxRandom(key, counterRst, counterSkip);
-        }
+        CopyArray4(counterRst, counterSkip);
+        PhiloxRandom(key, counterRst, counterSkip);
         // Repeatedly take samples from the normal distribution, until we have
         // the desired number of elements that fall within the pre-defined cutoff
         // threshold.
         float f[IDX_2];
-        BoxMullerFloat(counterRst[k], counterRst[k + 1], &f[0], &f[1]);
+        BoxMullerFloat(counterRst[0], counterRst[1], &f[0], &f[1]);
 
-        if (Simt::Abs(f[0]) < kTruncateValue) {
-            results[index] = f[0];
-            index = index + 1;
+        FilterSample(results, index, f[0]);
+        if (index >= GROUP_SIZE) {
+            return;
         }
-        if (Simt::Abs(f[1]) < kTruncateValue) {
-            results[index] = f[1];
-            index = index + 1;
+
+        FilterSample(results, index, f[1]);
+        if (index >= GROUP_SIZE) {
+            return;
         }
-        k = (k + IDX_2) % (static_cast<int>(GROUP_SIZE));
+
+        BoxMullerFloat(counterRst[IDX_2], counterRst[IDX_3], &f[0], &f[1]);
+
+        FilterSample(results, index, f[0]);
+        if (index >= GROUP_SIZE) {
+            return;
+        }
+
+        FilterSample(results, index, f[1]);
+        if (index >= GROUP_SIZE) {
+            return;
+        }
     }
 }
 

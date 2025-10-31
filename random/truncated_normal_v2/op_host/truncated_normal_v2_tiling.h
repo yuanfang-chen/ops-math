@@ -28,7 +28,7 @@ class TruncatedNormalV2Tiling : public Ops::Math::OpTiling::TilingBaseClass {
 public:
     explicit TruncatedNormalV2Tiling(gert::TilingContext* context) : TilingBaseClass(context)
     {}
-    uint32_t maxThread_{1024};
+    uint32_t maxThread_{512};
     uint64_t totalCoreNum_;
     uint64_t ubSize_;
     uint64_t workspaceSize_{0};

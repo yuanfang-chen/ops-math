@@ -27,13 +27,13 @@ using namespace AscendC;
 constexpr uint32_t USED_THREAD = 128;
 constexpr uint32_t THREAD_LAUNCH = 512;
 #else
-constexpr uint32_t USED_THREAD = 1024;
-constexpr uint32_t THREAD_LAUNCH = 1024;
+constexpr uint32_t USED_THREAD = 512;
+constexpr uint32_t THREAD_LAUNCH = 512;
 #endif
 
 template <typename Y_T, typename OFFSET_T>
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_LAUNCH) inline void SimtCompute(
-    __gm__ Y_T* yGm, __gm__ OFFSET_T* offsetGm, int64_t outputNum, uint32_t key0, uint32_t key1, uint32_t counter2,
+    __gm__ Y_T* yGm, int64_t offsetValue, int64_t outputNum, uint32_t key0, uint32_t key1, uint32_t counter2,
     uint32_t counter3)
 {
     uint32_t key[ALG_KEY_SIZE] = {0};
@@ -48,8 +48,8 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_LAUNCH) inline void SimtCompute(
     int64_t offset = groupIndex * GROUP_SIZE;
 
     // the op is stateful, offsetGm saved the previous offset of counter
-    if (offsetGm[0] > 0) {
-        Skip(offsetGm[0], counter);
+    if (offsetValue > 0) {
+        Skip(offsetValue, counter);
     }
     while (offset < outputNum) {
         // Skip will update counterThread
@@ -105,11 +105,12 @@ __aicore__ inline void TruncatedNormalV2Simt<Y_T, OFFSET_T>::Process()
     uint32_t counter2 = static_cast<uint32_t>(tilingData_->newSeed2);
     uint32_t counter3 = static_cast<uint32_t>(tilingData_->newSeed2 >> ALG_RGIHT_BIT);
     int64_t outputNum = tilingData_->outputNum;
+    int64_t offsetValue = offset_(0);
 
-    AscendC::Simt::VF_CALL<SimtCompute<Y_T, OFFSET_T>>(
-        AscendC::Simt::Dim3{USED_THREAD}, (__gm__ Y_T*)(y_.GetPhyAddr()), (__gm__ OFFSET_T*)(offset_.GetPhyAddr()),
-        outputNum, key0, key1, counter2, counter3);
     SyncAll();
+    AscendC::Simt::VF_CALL<SimtCompute<Y_T, OFFSET_T>>(
+        AscendC::Simt::Dim3{USED_THREAD}, (__gm__ Y_T*)(y_.GetPhyAddr()), offsetValue, outputNum, key0, key1, counter2,
+        counter3);
     if (GetBlockIdx() == 0) {
         // update output offset
         offset_(0) = offset_(0) + static_cast<OFFSET_T>(outputNum * RESERVED_SAMPLES_PER_OUTPUT);
