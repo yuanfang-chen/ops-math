@@ -32,3 +32,5 @@ foreach(SUB_DIR ${CURRENT_DIRS})
         add_subdirectory(${SUB_DIR})
     endif()
 endforeach()
+
+add_all_modules_sources(OPTYPE sinh ACLNNTYPE aclnn_exclude)

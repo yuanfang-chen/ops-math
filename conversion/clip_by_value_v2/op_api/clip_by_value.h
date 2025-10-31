@@ -8,25 +8,15 @@
  * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+ 
+#ifndef OP_API_INC_LEVEL0_CLIPBYVALUE_H_
+#define OP_API_INC_LEVEL0_CLIPBYVALUE_H_
 
-/*!
- * \file right_shift_graph_infer.cpp
- * \brief right_shift operater graph infer resource
- */
+#include "opdev/op_executor.h"
 
-#include "register/op_impl_registry.h"
-#include "log/log.h"
-#include "runtime_util.h"
+namespace l0op {
+const aclTensor *ClipByValueV2(
+    const aclTensor *self, const aclTensor *clipValueMin, const aclTensor *clipValueMax, aclOpExecutor *executor);
+}  // namespace l0op
 
-using namespace ge;
-namespace ops {
-
-static ge::graphStatus InferDtypeForRightShift(gert::InferDataTypeContext* context) {
-  OP_LOGI(context->GetNodeName(), "Begin to do InferDtypeForRightShift");
-  const auto x_data_type = context->GetInputDataType(kInputIndex0);
-  return context->SetOutputDataType(kOutputIndex0, x_data_type);
-}
-
-IMPL_OP(RightShift).InferDataType(InferDtypeForRightShift);
-
-}; // namespace ops
+#endif  // OP_API_INC_LEVEL0_CLIPBYVALUE_H_

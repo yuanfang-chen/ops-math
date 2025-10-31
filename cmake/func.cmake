@@ -214,7 +214,13 @@ macro(add_modules_sources)
     # ASCEND_OP_NAME 为空表示全部编译
     return()
   endif()
-
+  
+  if(OP_NAME IN_LIST COMPILED_OPS)
+    # 已经编译过，忽略
+    message(STATUS "already compiled ${OP_NAME}, skip")
+    return()
+  endif()
+  
   # 记录全局的COMPILED_OPS和COMPILED_OP_DIRS，其中COMPILED_OP_DIRS只记录到算子名，例如math/abs
   set(COMPILED_OPS
       ${COMPILED_OPS} ${OP_NAME}
@@ -395,10 +401,12 @@ macro(add_all_modules_sources)
     target_sources(${OPHOST_NAME}_tiling_obj PRIVATE ${OPTILING_SRCS})
   endif()
 
-  file(GLOB AICPU_SRCS ${SOURCE_DIR}/op_kernel_aicpu/*_aicpu*.cpp)
-  if(AICPU_SRCS)
-    add_aicpu_kernel_modules()
-    target_sources(${OPHOST_NAME}_aicpu_obj PRIVATE ${AICPU_SRCS})
+  if(NOT BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    file(GLOB AICPU_SRCS ${SOURCE_DIR}/op_kernel_aicpu/*_aicpu*.cpp)
+    if(AICPU_SRCS)
+      add_aicpu_kernel_modules()
+      target_sources(${OPHOST_NAME}_aicpu_obj PRIVATE ${AICPU_SRCS})
+    endif()
   endif()
 
   if(MODULE_OPTYPE)
