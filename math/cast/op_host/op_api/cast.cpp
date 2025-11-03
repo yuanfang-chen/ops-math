@@ -242,7 +242,25 @@ static const std::initializer_list<std::pair<op::DataType, op::DataType>> ASCEND
     {op::DataType::DT_BF16, op::DataType::DT_FLOAT4_E1M2},
     {op::DataType::DT_COMPLEX64, op::DataType::DT_BF16},
     {op::DataType::DT_COMPLEX64, op::DataType::DT_FLOAT},
-    {op::DataType::DT_COMPLEX32, op::DataType::DT_FLOAT16}};
+    {op::DataType::DT_COMPLEX32, op::DataType::DT_FLOAT16},
+    {op::DataType::DT_BF16, op::DataType::DT_INT64},
+    {op::DataType::DT_BF16, op::DataType::DT_INT16},
+    {op::DataType::DT_FLOAT16, op::DataType::DT_INT64},
+    {op::DataType::DT_INT16, op::DataType::DT_BF16},
+    {op::DataType::DT_BOOL, op::DataType::DT_INT16},
+    {op::DataType::DT_INT16, op::DataType::DT_BOOL},
+    {op::DataType::DT_UINT8, op::DataType::DT_BOOL},
+    {op::DataType::DT_UINT16, op::DataType::DT_BOOL},
+    {op::DataType::DT_UINT32, op::DataType::DT_BOOL},
+    {op::DataType::DT_UINT16, op::DataType::DT_FLOAT16},
+    {op::DataType::DT_UINT16, op::DataType::DT_FLOAT},
+    {op::DataType::DT_UINT16, op::DataType::DT_BF16},
+    {op::DataType::DT_UINT32, op::DataType::DT_FLOAT16},
+    {op::DataType::DT_UINT32, op::DataType::DT_FLOAT},
+    {op::DataType::DT_UINT32, op::DataType::DT_BF16},
+    {op::DataType::DT_DOUBLE, op::DataType::DT_FLOAT},
+    {op::DataType::DT_DOUBLE, op::DataType::DT_BF16},
+    {op::DataType::DT_INT64, op::DataType::DT_DOUBLE}};
 
 static const std::initializer_list<std::pair<op::DataType, op::DataType>> ASCEND310P_SUPPORT_910_NOT_SUPPORT_LIST = {
     {op::DataType::DT_FLOAT, op::DataType::DT_INT16},
