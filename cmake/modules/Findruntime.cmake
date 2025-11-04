@@ -14,6 +14,7 @@ set(runtime_FOUND ON)
 #search acl.h
 set(ACL_HEAD_SEARCH_PATHS
   ${ASCEND_DIR}/${SYSTEM_PREFIX}/include
+  ${ASCEND_DIR}/${SYSTEM_PREFIX}/include/external
   ${TOP_DIR}/ace/npuruntime/acl/inc/external            # compile with ci
 )
 find_path(ACL_INC_DIR
