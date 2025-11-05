@@ -10,13 +10,13 @@
  */
 
 #include "aclnn_linalg_cross.h"
-#include "conversion/broadcast_to/op_host/op_api/broadcast_to.h"
+#include "cross.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
-#include "cross.h"
-#include "common/op_api_def.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/op_dfx.h"
+#include "conversion/broadcast_to/op_host/op_api/broadcast_to.h"
+#include "common/op_api_def.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -69,7 +69,7 @@ static bool CheckShape(const aclTensor *self, const aclTensor *other, const aclT
 static bool CheckBroadcastShape(const aclTensor *self, const aclTensor *other, const aclTensor *out)
 {
     // self和other必须符合broadcast关系
-    OP_CHECK_BROADCAST(self, other, return false)
+    OP_CHECK_BROADCAST(self, other, return false);
     op::Shape broadcastShape;
     BroadcastInferShape(self->GetViewShape(), other->GetViewShape(), broadcastShape);
 

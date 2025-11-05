@@ -10,13 +10,10 @@
  */
 #include <bitset>
 #include "aclnn_reduce_log_sum.h"
-#include "aclnn_kernels/cast.h"
 #include "reduce_log_sum.h"
+#include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
-#include "conversion/fill/op_host/op_api/fill.h"
 #include "aclnn_kernels/common/op_error_check.h"
-#include "common/op_api_def.h"
-#include "aclnn/aclnn_base.h"
 #include "opdev/common_types.h"
 #include "opdev/shape_utils.h"
 #include "opdev/data_type_utils.h"
@@ -26,6 +23,9 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
+#include "conversion/fill/op_host/op_api/fill.h"
+#include "common/op_api_def.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -188,7 +188,7 @@ aclnnStatus aclnnReduceLogSumGetWorkspaceSize(const aclTensor *data, const aclIn
   }
 
   CHECK_RET(reduceOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  CHECK_RET(CheckReduceOutShape(reduceOut, reduce), ACLNN_ERR_PARAM_INVALID);
+  CHECK_RET(CheckShapeAndScalarSame(reduceOut, reduce), ACLNN_ERR_PARAM_INVALID);
 
   //固定写法，将计算结果拷贝到输出reduce上，reduce可能是非连续的tensor
   auto viewCopyResult = l0op::ViewCopy(reduceOut, reduce, uniqueExecutor.get());

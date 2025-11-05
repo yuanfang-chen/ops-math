@@ -12,7 +12,6 @@
 #include "aclnn_prod.h"
 #include "reduce_prod.h"
 #include "aclnn_kernels/contiguous.h"
-#include "conversion/fill/op_host/op_api/fill.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
@@ -24,6 +23,8 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
+#include "conversion/fill/op_host/op_api/fill.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -177,7 +178,7 @@ static aclnnStatus ExecuteProd(const aclTensor *self, const aclTensor *axes, boo
   // 调用ReduceProd算子kernel，完成计算
   auto output = l0op::ReduceProd(selfCast, axes, keepDim, executor);
   CHECK_RET(output != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  CHECK_RET(CheckReduceOutShape(output, out), ACLNN_ERR_PARAM_INVALID);
+  CHECK_RET(CheckShapeAndScalarSame(output, out), ACLNN_ERR_PARAM_INVALID);
 
   // 将输出转换为指定的类型
   auto outCasted = l0op::Cast(output, out->GetDataType(), executor);

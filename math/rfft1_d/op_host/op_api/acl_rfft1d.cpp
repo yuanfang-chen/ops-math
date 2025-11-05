@@ -8,13 +8,19 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <cmath>
+#include <vector>
+#include <algorithm>
+#include <complex>
+#include <iterator>
+#include <valarray>
+#include <map>
 #include "acl_rfft1d.h"
 #include "rfft1d.h"
 #include "aclnn_kernels/pad.h"
-#include "math/mul/op_host/op_api/mul.h"
 #include "aclnn_kernels/reshape.h"
 #include "aclnn_kernels/slice.h"
-#include "conversion/concat/op_host/op_api/concat.h"
+#include "aclnn_kernels/common/op_error_check.h"
 #include "aclnn_kernels/transpose.h"
 #include "aclnn_kernels/contiguous.h"
 #include "opdev/op_log.h"
@@ -24,14 +30,9 @@
 #include "opdev/make_op_executor.h"
 #include "opdev/platform.h"
 #include "opdev/framework_op.h"
-#include "aclnn_kernels/common/op_error_check.h"
-#include <cmath>
-#include <vector>
-#include <algorithm>
-#include <complex>
-#include <iterator>
-#include <valarray>
-#include <map>
+#include "conversion/concat/op_host/op_api/concat.h"
+#include "math/mul/op_host/op_api/mul.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 
@@ -841,7 +842,7 @@ aclnnStatus aclRfft1DGetWorkspaceSize(
     auto rfft1dResult = TransposeOutput(outResult, dim, uniqueExecutor.get());
 
     CHECK_RET(rfft1dResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    CHECK_RET(CheckReduceOutShape(rfft1dResult, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckShapeAndScalarSame(rfft1dResult, out), ACLNN_ERR_PARAM_INVALID);
     auto viewCopyResult = l0op::ViewCopy(rfft1dResult, out, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 

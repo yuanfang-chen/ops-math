@@ -15,9 +15,10 @@
 #include "opdev/op_dfx.h"
 #include "opdev/op_log.h"
 #include "opdev/make_op_executor.h"
-#include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/platform.h"
 #include "opdev/common_types.h"
+#include "aclnn_kernels/common/op_error_check.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 
@@ -31,15 +32,6 @@ static const std::initializer_list<DataType> ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST
   DataType::DT_FLOAT16, DataType::DT_FLOAT, DataType::DT_INT32, DataType::DT_INT64,
   DataType::DT_INT16,   DataType::DT_INT8,  DataType::DT_UINT8, DataType::DT_DOUBLE,
   DataType::DT_BF16};
-
-static bool CheckNotNull(const aclTensor *self, const aclScalar *clipValueMin, const aclScalar *clipValueMax,
-                         const aclTensor *out) {
-  OP_CHECK_NULL(self, return false);
-  OP_CHECK_NULL(out, return false);
-  OP_CHECK_NULL(clipValueMin, return false);
-  OP_CHECK_NULL(clipValueMax, return false);
-  return true;
-}
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
   auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
@@ -101,16 +93,13 @@ static bool CheckShape(const aclTensor *self, const aclTensor *out) {
 
 static aclnnStatus CheckParams(const aclTensor *self, const aclScalar *clipValueMin, const aclScalar *clipValueMax,
                                const aclTensor *out) {
-  // 1. 检查参数是否为空指针
-  CHECK_RET(CheckNotNull(self, clipValueMin, clipValueMax, out), ACLNN_ERR_PARAM_NULLPTR);
-
-  // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
+  // 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
   CHECK_RET(CheckDtypeValid(self, out, clipValueMin, clipValueMax), ACLNN_ERR_PARAM_INVALID);
 
-  // 3. 检查shape是否满足约束
+  // 检查shape是否满足约束
   CHECK_RET(CheckShape(self, out), ACLNN_ERR_PARAM_INVALID);
 
-  // 4. 检查min是否小于max
+  // 检查min是否小于max
   CHECK_RET(CheckMinMaxValue(clipValueMin, clipValueMax), ACLNN_ERR_PARAM_INVALID);
 
   return ACLNN_SUCCESS;
@@ -119,6 +108,7 @@ static aclnnStatus CheckParams(const aclTensor *self, const aclScalar *clipValue
 static aclnnStatus GetWorkspaceSizeCommon(const aclTensor *self, const aclScalar *clipValueMin,
                                           const aclScalar *clipValueMax, aclTensor *out, uint64_t *workspaceSize,
                                           aclOpExecutor **executor) {
+  CHECK_NOT_NULL(self, clipValueMin, clipValueMax, out);
   // 固定写法，创建OpExecutor
   auto uniqueExecutor = CREATE_EXECUTOR();
   CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);

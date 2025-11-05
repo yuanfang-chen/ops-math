@@ -12,9 +12,7 @@
 #include "aclnn_mean.h"
 #include "reduce_mean.h"
 #include "aclnn_kernels/cast.h"
-#include "../../../../conversion/fill/op_host/op_api/fill.h"
 #include "aclnn_kernels/contiguous.h"
-#include "aclnn/aclnn_base.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
@@ -26,6 +24,8 @@
 #include "opdev/platform.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/op_errno.h"
+#include "conversion/fill/op_host/op_api/fill.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 
@@ -235,7 +235,7 @@ aclnnStatus aclnnMeanGetWorkspaceSize(const aclTensor *self, const aclIntArray *
     // 调用mean算子kernel
     auto meanOpOut = l0op::ReduceMean(selfCasted, dim, keepDim, uniqueExecutor.get());
     CHECK_RET(meanOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    CHECK_RET(CheckReduceOutShape(meanOpOut, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckShapeAndScalarSame(meanOpOut, out), ACLNN_ERR_PARAM_INVALID);
 
     // 将mean算子的输出转换成目标数据类型，
     auto castMeanOut = l0op::Cast(meanOpOut, out->GetDataType(), uniqueExecutor.get());
@@ -280,7 +280,7 @@ aclnnStatus aclnnMeanV2GetWorkspaceSize(const aclTensor *self, const aclIntArray
    
     uint64_t dimSize = dim->Size();
     if (dimSize == 0 && noopWithEmptyAxes == true) {
-        CHECK_RET(CheckReduceOutShape(self, out), ACLNN_ERR_PARAM_INVALID);
+        CHECK_RET(CheckShapeAndScalarSame(self, out), ACLNN_ERR_PARAM_INVALID);
         auto result = l0op::ViewCopy(self, out, uniqueExecutor.get());
         CHECK_RET(result != nullptr, ACLNN_ERR_INNER_NULLPTR);
         *workspaceSize = uniqueExecutor->GetWorkspaceSize();
@@ -295,7 +295,7 @@ aclnnStatus aclnnMeanV2GetWorkspaceSize(const aclTensor *self, const aclIntArray
     // 调用mean算子kernel
     auto meanOpOut = l0op::ReduceMean(selfContiguous, dim, keepDim, noopWithEmptyAxes, uniqueExecutor.get());
     CHECK_RET(meanOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    CHECK_RET(CheckReduceOutShape(meanOpOut, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckShapeAndScalarSame(meanOpOut, out), ACLNN_ERR_PARAM_INVALID);
 
     // 将mean算子的输出转换成目标数据类型，
     auto castMeanOut = l0op::Cast(meanOpOut, out->GetDataType(), uniqueExecutor.get());

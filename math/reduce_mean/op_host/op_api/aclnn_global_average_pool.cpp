@@ -12,7 +12,6 @@
 #include "reduce_mean.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
-#include "aclnn/aclnn_base.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
@@ -24,6 +23,7 @@
 #include "opdev/platform.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/op_errno.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 
@@ -149,7 +149,7 @@ aclnnStatus aclnnGlobalAveragePoolGetWorkspaceSize(const aclTensor *self, aclTen
     // 调用mean算子kernel
     auto meanOpOut = l0op::ReduceMean(selfContiguous, dim, true, uniqueExecutor.get());
     CHECK_RET(meanOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    CHECK_RET(CheckReduceOutShape(meanOpOut, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckShapeAndScalarSame(meanOpOut, out), ACLNN_ERR_PARAM_INVALID);
 
     // 将计算结果拷贝到输出out上，out可能是非连续的tensor
     auto viewCopyResult = l0op::ViewCopy(meanOpOut, out, uniqueExecutor.get());

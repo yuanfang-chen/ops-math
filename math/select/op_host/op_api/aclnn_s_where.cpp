@@ -74,7 +74,7 @@ static bool CheckShape(const aclTensor* self, const aclTensor* other, const aclT
     OP_CHECK_MAX_DIM(condition, MAX_DIM, return false);
 
     op::Shape broadcastShape;
-    OP_CHECK_BROADCAST_AND_INFER_SHAPE(self, other, broadcastShape, return false)
+    OP_CHECK_BROADCAST_AND_INFER_SHAPE(self, other, broadcastShape, return false);
 
     if (!BroadcastInferShape(condition->GetViewShape(), broadcastShape, broadcastShape)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Shape of self other and condition can't broadcast.");
