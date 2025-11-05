@@ -197,7 +197,7 @@ TEST_F(l2_addcmul_test, test_int32)
 {
     auto tensor_desc = TensorDesc({4, 4}, ACL_INT32, ACL_FORMAT_NCHW).ValueRange(-2, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.0001, 0.0001);
-    auto scalar_desc = ScalarDesc(1.0f);
+    auto scalar_desc = ScalarDesc(2.0f);
 
     auto ut =
         OP_API_UT(aclnnAddcmul, INPUT(tensor_desc, tensor_desc, tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
@@ -229,7 +229,7 @@ TEST_F(l2_addcmul_test, test_float)
 {
     auto tensor_desc = TensorDesc({4, 4}, ACL_FLOAT, ACL_FORMAT_NHWC).ValueRange(-2, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.0001, 0.0001);
-    auto scalar_desc = ScalarDesc(1.0f);
+    auto scalar_desc = ScalarDesc(2.0f);
 
     auto ut =
         OP_API_UT(aclnnAddcmul, INPUT(tensor_desc, tensor_desc, tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
@@ -245,7 +245,7 @@ TEST_F(l2_addcmul_test, test_float_nhwc)
 {
     auto tensor_desc = TensorDesc({4, 4}, ACL_FLOAT, ACL_FORMAT_NHWC).ValueRange(-2, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.0001, 0.0001);
-    auto scalar_desc = ScalarDesc(1.0f);
+    auto scalar_desc = ScalarDesc(2.0f);
 
     auto ut =
         OP_API_UT(aclnnAddcmul, INPUT(tensor_desc, tensor_desc, tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
@@ -261,7 +261,7 @@ TEST_F(l2_addcmul_test, test_float_nd)
 {
     auto tensor_desc = TensorDesc({4, 4}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-2, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.0001, 0.0001);
-    auto scalar_desc = ScalarDesc(1.0f);
+    auto scalar_desc = ScalarDesc(2.0f);
 
     auto ut =
         OP_API_UT(aclnnAddcmul, INPUT(tensor_desc, tensor_desc, tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
@@ -277,7 +277,7 @@ TEST_F(l2_addcmul_test, test_float_ndhwc)
 {
     auto tensor_desc = TensorDesc({4, 4}, ACL_FLOAT, ACL_FORMAT_NDHWC).ValueRange(-2, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.0001, 0.0001);
-    auto scalar_desc = ScalarDesc(1.0f);
+    auto scalar_desc = ScalarDesc(2.0f);
 
     auto ut =
         OP_API_UT(aclnnAddcmul, INPUT(tensor_desc, tensor_desc, tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
@@ -293,7 +293,7 @@ TEST_F(l2_addcmul_test, test_float_ncdhw)
 {
     auto tensor_desc = TensorDesc({4, 4}, ACL_FLOAT, ACL_FORMAT_NCDHW).ValueRange(-2, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.0001, 0.0001);
-    auto scalar_desc = ScalarDesc(1.0f);
+    auto scalar_desc = ScalarDesc(2.0f);
 
     auto ut =
         OP_API_UT(aclnnAddcmul, INPUT(tensor_desc, tensor_desc, tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));
@@ -310,7 +310,7 @@ TEST_F(l2_addcmul_test, test_non_continuous)
 {
     auto tensor_desc = TensorDesc({5, 4}, ACL_FLOAT, ACL_FORMAT_NCDHW, {1, 5}, 0, {4, 5}).ValueRange(-2, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.0001, 0.0001);
-    auto scalar_desc = ScalarDesc(1.0f);
+    auto scalar_desc = ScalarDesc(2.0f);
 
     auto ut =
         OP_API_UT(aclnnAddcmul, INPUT(tensor_desc, tensor_desc, tensor_desc, scalar_desc), OUTPUT(out_tensor_desc));

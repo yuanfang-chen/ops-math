@@ -23,6 +23,7 @@
 #include "opdev/op_log.h"
 #include "opdev/platform.h"
 #include "opdev/tensor_view_utils.h"
+#include "math/axpy_v2/op_host/op_api/axpy_v2.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -43,6 +44,9 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
 
 static const std::initializer_list<op::DataType> PROMOTE_UN_SUPPORT_LIST = {
     op::DataType::DT_INT16, op::DataType::DT_BOOL, op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128};
+
+static const std::initializer_list<op::DataType> ASCEND910B_AXPY_V2_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT, op::DataType::DT_BF16, op::DataType::DT_FLOAT16, op::DataType::DT_INT32};
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
   auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
@@ -186,6 +190,21 @@ static bool IsMixedDType(const aclTensor* self, const aclScalar* value) {
   return (selfDtype == op::DataType::DT_FLOAT16 || selfDtype == op::DataType::DT_BF16) && (valueDtype == op::DataType::DT_FLOAT);
 }
 
+static inline bool IsEqualToOne(const aclScalar* value) {
+  if (IsComplexType(value->GetDataType())) {
+    return false;
+  }
+  return !(value->ToFloat() > 1 || value->ToFloat() < 1);
+}
+
+static bool IsSupportAxpyV2(const DataType promoteType) {
+  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
+  if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93) {
+    return CheckType(promoteType, ASCEND910B_AXPY_V2_DTYPE_SUPPORT_LIST);
+  }
+  return false;
+}
+
 aclnnStatus aclnnAddcmulGetWorkspaceSize(const aclTensor* self, const aclTensor* tensor1, const aclTensor* tensor2,
                                          const aclScalar* value, aclTensor* out, uint64_t* workspaceSize,
                                          aclOpExecutor** executor) {
@@ -238,7 +257,12 @@ aclnnStatus aclnnAddcmulGetWorkspaceSize(const aclTensor* self, const aclTensor*
   auto valueTensor = uniqueExecutor.get()->ConvertToTensor(value, valueDtype);
 
   // 调用Addcmul算子kernel
-  auto addcmul_op_out = l0op::Addcmul(self_casted, tensor1_casted, tensor2_casted, valueTensor, uniqueExecutor.get());
+  const aclTensor* addcmul_op_out = nullptr;
+  if (IsEqualToOne(value) && IsSupportAxpyV2(promoteType)) {
+    addcmul_op_out = l0op::AxpyV2(self_casted, tensor1_casted, tensor2_casted, uniqueExecutor.get());
+  } else {
+    addcmul_op_out = l0op::Addcmul(self_casted, tensor1_casted, tensor2_casted, valueTensor, uniqueExecutor.get());
+  }
   CHECK_COND(addcmul_op_out != nullptr, ACLNN_ERR_INNER_NULLPTR, "Addcmul failed!");
 
   // 固定写法，将计算结果转换成输出out的数据类型
