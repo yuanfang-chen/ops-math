@@ -63,7 +63,7 @@ $$
                                         2. self和other的维度大于8。
                                         3. self和other不符合broadcast关系。
                                         4. self和other broadcast后的shape与out不一致。
-                                        5. self在的dim维度的shape不为3。
+                                        5. self在对应dim维度上的shape不为3。
                                         6. dim的值不在[-self的维度数量，self的维度数量-1]范围内。
 
   ```

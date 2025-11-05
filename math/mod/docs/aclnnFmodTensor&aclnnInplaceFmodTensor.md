@@ -88,7 +88,7 @@
   * selfRef(aclTensor\*, 计算输入)：输入输出tensor，Device侧的aclTensor，且数据类型需要与other满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），shape需要与other满足[broadcast关系](common/broadcast关系.md)，且broadcast后的shape需要与selfRef的shape一致。支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，数据维度不支持8维以上。
      * <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8
      * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：DOUBLE、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8
-  * other(aclTensor\*, 计算输入)：host侧的aclTensor，且数据类型需要与selfRef满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），shape需要与self满足[broadcast关系](common/broadcast关系.md)，且broadcast后的shape需要与selfRef的shape一致。支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，数据维度不支持8维以上。
+  * other(aclTensor\*, 计算输入)：host侧的aclTensor，且数据类型需要与selfRef满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），shape需要与selfRef满足[broadcast关系](common/broadcast关系.md)，且broadcast后的shape需要与selfRef的shape一致。支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，数据维度不支持8维以上。
      * <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8
      * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：DOUBLE、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8
   * workspaceSize(uint64_t\*, 出参)：返回需要在Device侧申请的workspace大小。
