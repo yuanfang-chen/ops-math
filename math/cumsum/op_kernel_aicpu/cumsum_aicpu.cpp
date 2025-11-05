@@ -29,6 +29,7 @@ const char* const kCumsum = "Cumsum";
         }                                                      \
         break;                                                 \
     }
+    
 #define CUMSUM_COMPUTE_CASE_COMPLEX(DTYPE, TYPE, IN_TYPE, CTX) \
     case (DTYPE): {                                            \
         uint32_t result = CumsumCompute2<TYPE, IN_TYPE>(CTX);  \
