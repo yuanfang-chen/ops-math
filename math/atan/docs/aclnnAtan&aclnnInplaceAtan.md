@@ -1,5 +1,6 @@
 # aclnnAtan&aclnnInplaceAtan
 
+<<<<<<< HEAD
 [📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/atan)
 
 ## 产品支持情况
@@ -263,3 +264,6 @@ int main() {
   return 0;
 }
 ```
+=======
+本文档内容正按全新接口模板整改中，将陆续上线，如需使用该接口请访问昇腾社区[《算子库接口》](https://hiascend.com/document/redirect/CannCommunityOplist)对应的aclnnAtan&aclnnInplaceAtan章节。
+>>>>>>> 0b680467... atan-docs-1
