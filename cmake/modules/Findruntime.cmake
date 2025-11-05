@@ -33,6 +33,7 @@ message(STATUS "Found source acl include dir:  ${ACL_INC_DIR}")
 #search rt.h
 set(RUNTIME_SEARCH_PATH
   ${ASCEND_DIR}/${SYSTEM_PREFIX}/include/experiment/runtime
+  ${ASCEND_DIR}/${SYSTEM_PREFIX}/pkg_inc/runtime
   ${TOP_DIR}/ace/npuruntime/inc            # compile with ci
 )
 find_path(RUNTIME_INC_DIR
