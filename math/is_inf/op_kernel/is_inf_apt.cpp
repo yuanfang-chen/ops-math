@@ -23,6 +23,7 @@ using namespace AscendC;
 
 extern "C" __global__ __aicore__ void is_inf(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     TPipe pipe;
     if (TILING_KEY_IS(101UL)) {
         REGISTER_TILING_DEFAULT(EleBaseTilingDataV2);
