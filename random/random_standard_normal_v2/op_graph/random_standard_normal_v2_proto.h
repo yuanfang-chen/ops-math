@@ -18,18 +18,22 @@ namespace ge {
 
 *@par Inputs:
 *Inputs include:
-*@li shape: A 1-D Tensor. Must be one of the following types: int32, int64. The shape of the output tensor.
-*@li offset: A 1-D Tensor， should be const data. Must be one of the following types: int64. \n
+*@li shape: A 1-D tensor. Must be one of the following types: int32, int64. The shape of the output tensor.
+*@li offset: A 1-D tensor of types: int64. A tensor is used to record the status and help generate new random numbers. 
+* The value is a multiple of 256. \n
 
 *@par Attributes:
-*@li dtype: An required int. The data type of y. It supports 1(float16), 27(bfloat16) and 0(float32).
+*@li dtype: A required int. Defaults to 0. The data type of y. It supports 1(float16), 27(bfloat16) and 0(float32).
 *@li seed: An optional int. Defaults to 0. If either seed or seed2 are set to be non-zero, 
-the random number generator is seeded by the given seed. Otherwise, it is seeded by a random seed.
+* the random number generator is seeded by the given seed. Otherwise, it is seeded by a random seed.
 *@li seed2: An optional int. Defaults to 0 . A second seed to avoid seed collision. \n
 
 *@par Outputs:
-*@li y: A Tensor of type float32, float16, bfloat16.
-*@li offset: A 1-D Tensor， should be const data. Must be one of the following types: int64. \n
+*@li y: A tensor of type float32, float16, bfloat16.
+*@li offset: A 1-D tensor of types: int64. \n
+
+* @par Restrictions:
+* Warning: THIS FUNCTION IS EXPERIMENTAL. Please do not use. \n
 */
 REG_OP(RandomStandardNormalV2)
     .INPUT(shape, TensorType({DT_INT32, DT_INT64}))

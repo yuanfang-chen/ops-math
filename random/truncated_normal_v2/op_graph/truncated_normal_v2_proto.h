@@ -23,29 +23,30 @@ namespace ge {
 
 *@par Inputs:
 *Inputs include:
-*shape: A Tensor. Must be one of the following types: int32, int64 . \n
-*offset: A Tensor. Must be int64 . \n
+*shape: A tensor. Must be one of the following types: int32, int64 . \n
+*offset: A tensor. Must be int64 . The value is a multiple of 256 . \n
 
 *@par Attributes:
-*@li seed: An optional int. Defaults to 0.If either `seed` or `seed2` 
+*@li seed: An optional int. Defaults to 0. If either `seed` or `seed2` 
 are set to be non-zero, the random number generator is seeded by the given 
 seed. Otherwise, it is seeded by a random seed.
-*@li seed2: An optional int. Defaults to 0 . A second seed to avoid seed collision. \n
-* @li dtype: An optional int, a type from: 0, 1, 27. The default type is 0.
-* The corresponding relationshape between the enumeration values and real output type is :
-* 0(float32), 1(float16), 27(bfloat16).
+*@li seed2: An optional int. Defaults to 0. A second seed to avoid seed collision. \n
+*@li dtype: An optional int.  Defaults to 0. The data type of y. It supports 1(float16), 27(bfloat16) and 0(float32).
 
 *@par Outputs:
-*y: A Tensor of types: float16, float32, bfloat16 . A tensor of the specified shape
+*@li y: A tensor of types: float16, float32, bfloat16 . A tensor of the specified shape
 filled with random truncated normal values. \n
-*offset: A Tensor of types: int64 . A tensor is used to record the status and help generate new random numbers . \n
+*@li offset: A tensor of types: int64 . A tensor is used to record the status and help generate new random numbers . \n
 
 *@attention Constraints:
 *If either seed or seed2 are set to be non-zero, the random number generator is seeded by the given seed. 
 *Otherwise, it is seeded by a random seed.
 
 *@par Third-party framework compatibility
-*@li compatible with tensorflow TruncatedNormal operator.
+Compatible with tensorflow TruncatedNormal operator.
+
+* @par Restrictions:
+* Warning: THIS FUNCTION IS EXPERIMENTAL. Please do not use. \n
 */
 
 REG_OP(TruncatedNormalV2)
