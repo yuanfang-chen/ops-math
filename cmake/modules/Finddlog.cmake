@@ -58,7 +58,7 @@ find_path(dlog_MATH_INCLUDE_DIR
   PATHS ${DLOG_HEAD_SEARCH_PATHS})
 
 find_library(dlog_SHARED_LIBRARY
-  NAMES libascendalog.so
+  NAMES libunified_dlog.so
   PATH_SUFFIXES lib64
   NO_CMAKE_SYSTEM_PATH
   NO_CMAKE_FIND_ROOT_PATH)

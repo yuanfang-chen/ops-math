@@ -9,5 +9,4 @@
 # the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-message(STATUS "=== Debug: start conversion.squeezev3.op_graph.CMakeLists.txt ")
 add_graph_plugin_sources()
