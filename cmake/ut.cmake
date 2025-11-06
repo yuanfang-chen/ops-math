@@ -387,7 +387,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
                 ${PROJECT_SOURCE_DIR}/tests/ut/common ${PROJECT_SOURCE_DIR}/common/inc
                 ${ASCEND_DIR}/pkg_inc/op_common ${ASCEND_DIR}/include/tiling
                 ${ASCEND_DIR}/pkg_inc/op_common/op_host
-                ${ASCEND_DIR}/pkg_inc/base
+                ${ASCEND_DIR}/pkg_inc/base ${ASCEND_DIR}/pkg_inc
         )
       target_link_libraries(
         ${opName}_${socVersion}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> tikicpulib::${socVersion}
