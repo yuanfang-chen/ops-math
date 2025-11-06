@@ -18,6 +18,7 @@
 extern "C" __global__ __aicore__ void histogram_v2(
     GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
     GET_TILING_DATA(tilingData, tiling);
     AscendC::TPipe tpipe;
     if (TILING_KEY_IS(0)) {
