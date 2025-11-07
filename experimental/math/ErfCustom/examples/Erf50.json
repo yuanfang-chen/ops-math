@@ -1,0 +1,852 @@
+[
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [1022],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [1022],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 1024],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 1024],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [4, 8, 512],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [4, 8, 512],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [16, 32, 64],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [16, 32, 64],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [1024],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [1024],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 1024],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 1024],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [4, 8, 512],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [4, 8, 512],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [16, 32, 64],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [16, 32, 64],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2048],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2048],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 2048],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 2048],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [4, 8, 1024],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [4, 8, 1024],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [16, 32, 64],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [16, 32, 64],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [1024],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [1024],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 1024],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 1024],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [4, 8, 512],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [4, 8, 512],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [16, 32, 64],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [16, 32, 64],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [1024],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [1024],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 1024],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 1024],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [4, 8, 512],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [4, 8, 512],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [16, 32, 64],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [16, 32, 64],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32, 64],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32, 64],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32, 64, 128],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32, 64, 128],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 3, 4, 5, 6, 7, 32, 32],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 3, 4, 5, 6, 7, 32, 32],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 3, 4, 5, 6, 7, 8, 8],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 3, 4, 5, 6, 7, 8, 8],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32, 64],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32, 64],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32, 64, 128],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 16, 32, 64, 128],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 8, 8, 8, 16, 15],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 8, 8, 8, 16, 15],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 7, 8, 7, 7, 6],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 8, 7, 8, 7, 7, 6],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6, 8],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6, 8],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6, 8, 10],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6, 8, 10],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6, 8],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6, 8],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6, 8, 10],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [2, 4, 6, 8, 10],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [1000000],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [1000000],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [1000, 1000],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [1000, 1000],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [100, 100, 100],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [100, 100, 100],
+        "type": "float32"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [50, 50, 50, 50],
+        "type": "float16"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [50, 50, 50, 50],
+        "type": "float16"
+      }
+    ]
+  },
+  {
+    "op": "Erf",
+    "input_desc": [
+      {
+        "format": "ND",
+        "shape": [20, 20, 20, 20, 20],
+        "type": "float32"
+      }
+    ],
+    "output_desc": [
+      {
+        "format": "ND",
+        "shape": [20, 20, 20, 20, 20],
+        "type": "float32"
+      }
+    ]
+  }
+]
