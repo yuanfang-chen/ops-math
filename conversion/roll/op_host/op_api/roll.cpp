@@ -29,9 +29,10 @@ OP_TYPE_REGISTER(Roll);
 static bool IsAiCoreSupport()
 {
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    // 只有以下4种芯片支持aicore
+    // 只有以下5种芯片支持aicore
     if (socVersion == SocVersion::ASCEND310P || socVersion == SocVersion::ASCEND910 ||
-        socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93) {
+        socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
+        socVersion == SocVersion::ASCEND910_95) {
         return true;
     }
 

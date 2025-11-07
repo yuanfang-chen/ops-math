@@ -44,14 +44,15 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_DTYPE_SUPPORT_
     op::DataType::DT_BOOL,  op::DataType::DT_INT64,   op::DataType::DT_BF16};
 
 /* *
- * l1: ASCEND910B 或者 ASCEND910_93芯片，该算子支持的数据类型列表
+ * l1: ASCEND910B、ASCEND910_93 或者 ASCEND910_95 芯片，该算子支持的数据类型列表
  * l2: 其他芯片，该算子支持的数据类型列表
  */
 static const std::initializer_list<DataType>& GetDtypeSupportListV1(
     const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2)
 {
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
         return l1;
     } else {
         return l2;
@@ -101,8 +102,8 @@ static inline bool CheckArraySize(const aclIntArray* shifts, const aclIntArray* 
 
 static bool CheckDimsRange(const aclTensor* x, const aclIntArray* dims)
 {
-    auto tensorDimSize = (int64_t)(x->GetViewShape().GetDimNum());
-    int64_t dimSize = (int64_t)dims->Size();
+    auto tensorDimSize = static_cast<int64_t>(x->GetViewShape().GetDimNum());
+    int64_t dimSize = static_cast<int64_t>(dims->Size());
     for (int64_t i = 0; i < dimSize; i++) {
         int64_t curDim = (*dims)[i];
         auto dimMax = std::max(-1 * tensorDimSize, tensorDimSize - 1);
@@ -171,7 +172,7 @@ static const aclTensor* roll_transpose(const aclTensor* self, int64_t axis, int6
         return selfContiguous;
     }
 
-    auto dimSize = (int64_t)(selfContiguous->GetViewShape().GetDimNum());
+    auto dimSize = static_cast<int64_t>(selfContiguous->GetViewShape().GetDimNum());
     std::vector<int64_t> perm(dimSize);
     for (int64_t i = 0; i < dimSize; i++) {
         perm[i] = i;
@@ -252,9 +253,9 @@ aclnnStatus aclnnRollGetWorkspaceSize(
 
     // 因为可能有cast的过程，原来的out大小不一致，所以先存到outBase里
     const aclTensor* outBase = (uniqueExecutor)->AllocTensor(x->GetViewShape(), x->GetDataType(), x->GetViewFormat());
-    int64_t dimSize = (int64_t)dims->Size();
-    auto tensorDim = (int64_t)(x->GetViewShape().GetDimNum());
-    if (dimSize == 0) {
+    int64_t dimSize = static_cast<int64_t>(dims->Size());
+    auto tensorDim = static_cast<int64_t>(x->GetViewShape().GetDimNum());
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95 || dimSize == 0) {
         outBase = l0op::Roll(xContiguous, shifts, dims, uniqueExecutor.get());
         CHECK_RET(outBase != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
