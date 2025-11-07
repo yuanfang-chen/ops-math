@@ -16,8 +16,8 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
     #         )
     # 算子自己的tiling文件路径
     set(is_finite_tiling_files
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/is_finite_tiling.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/is_finite_tiling_arch35.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/arch32/is_finite_tiling_arch32.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/arch35/is_finite_tiling_arch35.cpp
         # ${elewise_common_tiling_files}
         )
     # 使用AddOpTestCase

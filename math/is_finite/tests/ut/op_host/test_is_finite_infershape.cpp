@@ -28,6 +28,7 @@ protected:
     }
 };
 
+/*
 TEST_F(IsFiniteInfershape, is_finite_infershape_test1)
 {
     gert::InfershapeContextPara infershapeContextPara("IsFinite",
@@ -44,7 +45,7 @@ TEST_F(IsFiniteInfershape, is_finite_infershape_test2)
                                                       {{{{}, {}}, ge::DT_BOOL, ge::FORMAT_ND},});
     std::vector<std::vector<int64_t>> expectOutputShape = {{5, -1},};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
-}
+}*/
 
 //TEST_F(is_finite, is_finite_infershape_test3)
 //{

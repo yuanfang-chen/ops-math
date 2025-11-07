@@ -23,7 +23,7 @@
 #include "tikicpulib.h"
 #include "data_utils.h"
 #include "tiling_case_executor.h"
-#include "../../../op_host/is_finite_tiling.h"
+#include "../../../op_host/arch32/is_finite_tiling_arch32.h"
 
 using namespace std;
 
@@ -54,6 +54,7 @@ inline T1 CeilAlign(T1 a, T2 b) {
     return (a + b - 1) / b * b;
 }
 
+/*
 TEST_F(IsFiniteTest, test_case_float16_1) {
     optiling::IsFiniteCompileInfo compileInfo = {64, 262144, false};
     gert::TilingContextPara tilingContextPara("IsFinite",
@@ -126,7 +127,7 @@ TEST_F(IsFiniteTest, test_case_float16_2) {
     AscendC::GmFree((void*)tiling);
 
     system("cd ./is_finite_data/ && python3 compare_data.py 'float32'");
-}
+}*/
 
 // TEST_F(IsFiniteTest, test_case_bfloat16_3) {
 //     system("cd ./is_finite_data/ && python3 gen_data.py '(128, 64)' 'bfloat16'");

@@ -334,11 +334,13 @@ function(add_dependent_ops dependent_ops)
   endforeach()
 endfunction()
 
-# useage: add_moduladd_all_modules_sourceses_sources(OPTYPE ACLNNTYPE DEPENDENCIES)
+# useage: add_all_modules_sources(OPTYPE ACLNNTYPE DEPENDENCIES TILINGPATH)
 # ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude
 # OPTYPE 和 ACLNNTYPE 需一一对应
 # DEPENDENCIES 指定依赖的算子名称列表
+# TILINGPATH 指定需要编译的tiling文件目录
 macro(add_all_modules_sources)
+  set(oneValueArgs TILINGPATH)
   set(multiValueArgs OPTYPE ACLNNTYPE DEPENDENCIES)
 
   cmake_parse_arguments(MODULE "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
@@ -395,7 +397,7 @@ macro(add_all_modules_sources)
     target_sources(${OPHOST_NAME}_infer_obj PRIVATE ${OPINFER_SRCS})
   endif()
 
-  file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp)
+  file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp ${SOURCE_DIR}/op_host/${MODULE_TILINGPATH}/*_tiling*.cpp)
   if(OPTILING_SRCS)
     add_tiling_modules()
     target_sources(${OPHOST_NAME}_tiling_obj PRIVATE ${OPTILING_SRCS})

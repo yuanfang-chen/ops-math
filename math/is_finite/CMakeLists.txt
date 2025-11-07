@@ -9,4 +9,10 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-add_all_modules_sources(OPTYPE is_finite ACLNNTYPE aclnn_exclude)
+if(${ASCEND_COMPUTE_UNIT} STREQUAL "ascend910_95")
+  set(COMPILE_TILING_PATH "arch35")
+else()
+  set(COMPILE_TILING_PATH "arch32")
+endif()
+
+add_all_modules_sources(OPTYPE is_finite ACLNNTYPE aclnn_exclude TILINGPATH ${COMPILE_TILING_PATH})

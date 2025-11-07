@@ -10,11 +10,11 @@
  */
 
 /*!
- * \file is_finite_regbase_optiling.h
+ * \file is_finite_tiling_regbase.h
  * \brief
  */
-#ifndef OPS_BUILD_IN_OP_TILING_RUNTIME_IS_FINITE_REGBASE_OPTILING_H
-#define OPS_BUILD_IN_OP_TILING_RUNTIME_IS_FINITE_REGBASE_OPTILING_H
+#ifndef OPS_BUILD_IN_OP_TILING_RUNTIME_IS_FINITE_TILING_REGBASE_H
+#define OPS_BUILD_IN_OP_TILING_RUNTIME_IS_FINITE_TILING_REGBASE_H
 
 #include "atvoss/elewise/elewise_tiling.h"
 #include "register/tilingdata_base.h"
@@ -42,4 +42,4 @@ private:
     ge::DataType outputDtype;
 };
 } // namespace optiling
-#endif // OPS_BUILD_IN_OP_TILING_RUNTIME_IS_FINITE_REGBASE_OPTILING_H
+#endif // OPS_BUILD_IN_OP_TILING_RUNTIME_IS_FINITE_TILING_REGBASE_H
