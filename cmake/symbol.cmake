@@ -114,6 +114,9 @@ function(gen_opgraph_symbol)
     )
 
   target_link_directories(${OPGRAPH_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
+  set_target_properties(${OPGRAPH_NAME} PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/opp/built-in/op_proto
+  )
 
   install(
     TARGETS ${OPGRAPH_NAME}
@@ -123,6 +126,16 @@ function(gen_opgraph_symbol)
   install(
     FILES ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.h
     DESTINATION ${OPGRAPH_INC_INSTALL_DIR}
+    OPTIONAL
+    )
+  add_es_library_and_whl(
+    ES_LINKABLE_AND_ALL_TARGET es_math
+    OPP_PROTO_TARGET ${OPGRAPH_NAME}
+    OUTPUT_PATH ${CMAKE_BINARY_DIR}/es_packages
+  )
+  install(
+    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages
+    DESTINATION ${VERSION_INFO_INSTALL_DIR}
     OPTIONAL
     )
 endfunction()

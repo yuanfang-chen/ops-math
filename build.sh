@@ -934,9 +934,9 @@ build_package() {
   echo "--------------- build package start ---------------"
   clean_build_out
 
+  local all_targets=$(cmake --build . --target help)
   if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
     # gen impl python files
-    local all_targets=$(cmake --build . --target help)
     if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
       cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
       if [ $? -ne 0 ]; then exit 1; fi
@@ -944,6 +944,10 @@ build_package() {
   fi
 
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
+  if echo "${all_targets}" | grep -wq "build_es_math"; then
+    cmake --build . --target build_es_math -- ${VERBOSE} -j $THREAD_NUM
+    [ $? -ne 0 ] && echo "[ERROR] target:build_es_math compile failed!" && exit 1
+  fi
   cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
   echo "--------------- build package end ---------------"
 }

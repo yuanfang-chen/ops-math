@@ -241,6 +241,42 @@ remote_all_soft_link() {
   find ${TARGET_INSTALL_PATH}/latest/ -type l -lname "*/${OPP_PLATFORM_DIR}/*" -delete
 }
 
+whl_uninstall_package() {
+    local _module="$1"
+    local _module_apth="$2"
+    if [ ! -d "${_module_apth}/${_module}" ]; then
+        pip3 show "${_module}" > /dev/null 2>&1
+        if [ $? -ne 0 ]; then
+            logandprint "WARNING" "${_module} is not exist."
+        else
+            pip3 uninstall -y "${_module}" 1> /dev/null
+            local ret=$?
+            if [ $ret -ne 0 ]; then
+                logandprint "WARNING" "uninstall ${_module} failed, error code: $ret."
+                exit 1
+            else
+                logandprint "INFO" "${_module} uninstalled successfully!"
+            fi
+        fi
+    else
+        export PYTHONPATH="${_module_apth}"
+        pip3 uninstall -y "${_module}" > /dev/null 2>&1
+        local ret=$?
+        if [ $ret -ne 0 ]; then
+            logandprint "WARNING" "uninstall ${_module} failed, error code: $ret."
+            exit 1
+        else
+            logandprint "INFO" "${_module} uninstalled successfully!"
+        fi
+    fi
+}
+
+uninstall_es_whl() {
+    local python_es_whl_name="es_math"
+    local whl_install_dir_path="${TARGET_VERSION_DIR}/python/site-packages"
+    whl_uninstall_package "${python_es_whl_name}" "${whl_install_dir_path}"
+}
+
 logandprint "[INFO]: Begin uninstall the opp module."
 
 main() {
@@ -255,6 +291,8 @@ main() {
   check_installed_type "${INSTALLED_TYPE}"
 
   unsetenv
+  
+  uninstall_es_whl
 
   remove_opp
 

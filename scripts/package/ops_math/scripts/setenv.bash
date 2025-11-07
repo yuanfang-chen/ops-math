@@ -27,6 +27,11 @@ fi
 
 export ASCEND_OPS_MATH_PATH=${_ASCEND_OPS_MATH_PATH}
 
+pylib_path="${_ASCEND_OPS_MATH_PATH}/python/site-packages/"
+if [ -d ${pylib_path} ];then
+    export PYTHONPATH=$PYTHONPATH:${pylib_path}
+fi
+
 library_path="${_ASCEND_OPS_MATH_PATH}/lib64"
 ld_library_path="${LD_LIBRARY_PATH}"
 num=$(echo ":${ld_library_path}:" | grep ":${library_path}:" | wc -l)

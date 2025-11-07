@@ -27,3 +27,7 @@ endif
 
 setenv ASCEND_OPS_MATH_PATH ${_ASCEND_OPS_MATH_PATH}
 
+pylib_path="${_ASCEND_OPS_MATH_PATH}/python/site-packages/"
+if ( -d ${pylib_path} ) then
+    setenv PYTHONPATH ${PYTHONPATH}:${pylib_path}
+endif

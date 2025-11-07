@@ -22,4 +22,9 @@
         install_path="ops_math/built-in/op_graph/inc" install_type="all">
         <file value="ops_proto_math.h" install_mod="555" entity="true"/>
     </file_info>
+    <file_info copy_type="source" src_path=""
+        dst_path="es_packages/include"
+        install_path="ops_math/$(TARGET_ENV)/include/es" install_type="all">
+        <file value="es_math" install_mod="555" entity="true" install_softlink="$(TARGET_ENV)/include/es/es_math"/>
+    </file_info>
 </block>
