@@ -1,0 +1,364 @@
+[
+    {
+        "case_name": "Test_Erf_001",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.0001, 0.0001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [100],
+                "data_distribute": ["uniform"],
+                "value_range": [[-5.0, 5.0]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [100],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_002",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.001, 0.001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [2, 512],
+                "data_distribute": ["normal"],
+                "value_range": [[-1.0, 1.0]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [2, 512],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_003",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.0001, 0.0001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["bfloat16"],
+                "shape": [4, 8, 32],
+                "data_distribute": ["uniform"],
+                "value_range": [[-0.1, 0.1]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["bfloat16"],
+                "shape": [4, 8, 32],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_004",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.001, 0.001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [16, 64],
+                "data_distribute": ["normal"],
+                "value_range": [[-100.0, 100.0]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [16, 64],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_005",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.0001, 0.0001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [2, 4, 8, 16],
+                "data_distribute": ["uniform"],
+                "value_range": [[0.0, 0.0]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [2, 4, 8, 16],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_006",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.0001, 0.0001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [1024],
+                "data_distribute": ["uniform"],
+                "value_range": [[1.0, 1.0]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [1024],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_007",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.001, 0.001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [2, 1024],
+                "data_distribute": ["uniform"],
+                "value_range": [[-65504.0, 65504.0]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [2, 1024],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_008",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.0001, 0.0001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["bfloat16"],
+                "shape": [8, 128],
+                "data_distribute": ["normal"],
+                "value_range": [[-1e-15, 1e-15]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["bfloat16"],
+                "shape": [8, 128],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_009",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.001, 0.001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [32, 32],
+                "data_distribute": ["normal"],
+                "value_range": [[-1e-5, 1e-5]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [32, 32],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_010",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.0001, 0.0001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [2, 4, 8, 16, 32],
+                "data_distribute": ["uniform"],
+                "value_range": [[-0.001, 0.001]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [2, 4, 8, 16, 32],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_011",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.0001, 0.0001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [2048],
+                "data_distribute": ["normal"],
+                "value_range": [[-10, 10]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [2048],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_012",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.001, 0.001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [10, 256],
+                "data_distribute": ["normal"],
+                "value_range": [[-0.5, 0.5]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [10, 256],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_013",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.0001, 0.0001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["bfloat16"],
+                "shape": [4, 4, 64],
+                "data_distribute": ["normal"],
+                "value_range": [[-1, 1]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["bfloat16"],
+                "shape": [4, 4, 64],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_014",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.001, 0.001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [64, 128],
+                "data_distribute": ["normal"],
+                "value_range": [[-1000, 1000]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [64, 128],
+                "name": "y"
+            }
+        ]
+    },
+    {
+        "case_name": "Test_Erf_015",
+        "op": "Erf",
+        "calc_expect_func_file": "./test_erf_custom.py:calc_expect_func",
+        "error_threshold": [0.0001, 0.0001],
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [10000],
+                "data_distribute": ["normal"],
+                "value_range": [[-3, 3]],
+                "name": "x"
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [10000],
+                "name": "y"
+            }
+        ]
+    }
+
+]
+    
