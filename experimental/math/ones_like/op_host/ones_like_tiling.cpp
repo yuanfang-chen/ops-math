@@ -59,16 +59,13 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     // 如果输入shape 是标量 转换为{1}，否则保持原 shape 不变
     auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
-    auto inputY = context->GetInputShape(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputY);
-    auto inputShapeY = EnsureNotScalar(inputY->GetStorageShape());
     auto outZ = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, outZ);
     auto outShapeZ = EnsureNotScalar(outZ->GetStorageShape());
 
     // shape校验
     OP_CHECK_IF(
-        inputShapeX.GetDimNum() != DIMS_LIMIT || inputShapeY.GetDimNum() != DIMS_LIMIT ||
+        inputShapeX.GetDimNum() != DIMS_LIMIT ||
             outShapeZ.GetDimNum() != DIMS_LIMIT,
         OP_LOGE(
             context, "OnesLike: inputx,inputy,outputz shape dim = %zu, %zu, %zu, should be equal 4",
@@ -139,6 +136,15 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
         context->SetTilingKey(tilingKey);
     } else if (dataType == ge::DT_INT32) {
         tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
+        context->SetTilingKey(tilingKey);
+    } else if (dataType == ge::DT_UINT8) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
+        context->SetTilingKey(tilingKey);
+    } else if (dataType == ge::DT_INT8) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_3);
+        context->SetTilingKey(tilingKey);
+    } else if (dataType == ge::DT_FLOAT16) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_4);
         context->SetTilingKey(tilingKey);
     } else {
         OP_LOGE(context, "get dtype error");

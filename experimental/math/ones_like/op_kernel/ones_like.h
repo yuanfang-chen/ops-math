@@ -32,22 +32,18 @@ class OnesLike {
 public:
     __aicore__ inline OnesLike(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const OnesLikeTilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR z, const OnesLikeTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void CopyIn(int32_t progress);
     __aicore__ inline void CopyOut(int32_t progress);
     __aicore__ inline void Compute(const int32_t dataLength);
 
 private:
     TPipe pipe;
-    TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueX;
-    TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueY;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueZ;
 
     GlobalTensor<T> inputGMX;
-    GlobalTensor<T> inputGMY;
     GlobalTensor<T> outputGMZ;
 
     int64_t blockLength_ = 0;
@@ -56,30 +52,15 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const OnesLikeTilingData* tilingData)
+__aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR z, const OnesLikeTilingData* tilingData)
 {
     blockLength_ = tilingData->totalLength / AscendC::GetBlockNum();
     tileNum_ = tilingData->tileNum;
     tileLength_ = blockLength_ / tileNum_ / BUFFER_NUM;
 
-    inputGMX.SetGlobalBuffer((__gm__ T*)x + blockLength_ * AscendC::GetBlockIdx(), blockLength_);
-    inputGMY.SetGlobalBuffer((__gm__ T*)y + blockLength_ * AscendC::GetBlockIdx(), blockLength_);
     outputGMZ.SetGlobalBuffer((__gm__ T*)z + blockLength_ * AscendC::GetBlockIdx(), blockLength_);
 
-    pipe.InitBuffer(inputQueueX, BUFFER_NUM, tileLength_ * sizeof(T));
-    pipe.InitBuffer(inputQueueY, BUFFER_NUM, tileLength_ * sizeof(T));
     pipe.InitBuffer(outputQueueZ, BUFFER_NUM, tileLength_ * sizeof(T));
-}
-
-template <typename T>
-__aicore__ inline void OnesLike<T>::CopyIn(int32_t progress)
-{
-    AscendC::LocalTensor<T> xLocal = inputQueueX.AllocTensor<T>();
-    AscendC::LocalTensor<T> yLocal = inputQueueY.AllocTensor<T>();
-    AscendC::DataCopy(xLocal, inputGMX[progress * tileLength_], tileLength_);
-    AscendC::DataCopy(yLocal, inputGMY[progress * tileLength_], tileLength_);
-    inputQueueX.EnQue(xLocal);
-    inputQueueY.EnQue(yLocal);
 }
 
 template <typename T>
@@ -93,13 +74,19 @@ __aicore__ inline void OnesLike<T>::CopyOut(int32_t progress)
 template <typename T>
 __aicore__ inline void OnesLike<T>::Compute(int32_t progress)
 {
-    AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
-    AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
-    AscendC::Add(zLocal, xLocal, yLocal, tileLength_);
+
+    if constexpr (std::is_same_v<T, uint8_t> || std::is_same_v<T, int8_t>) {
+        AscendC::Duplicate(zLocal.template Reinterpret<uint16_t>(), 0x0101, (tileLength_ + 1) / 2);
+    } else if constexpr (std::is_same_v<T, float16_t>) {
+        AscendC::Duplicate(zLocal, (T)1, tileLength_);
+    } else if constexpr (std::is_same_v<T, int32_t>) {
+        AscendC::Duplicate(zLocal, (T)1, tileLength_);
+    } else if constexpr (std::is_same_v<T, float>) {
+        AscendC::Duplicate(zLocal, (T)1, tileLength_);
+    }
+
     outputQueueZ.EnQue<T>(zLocal);
-    inputQueueX.FreeTensor(xLocal);
-    inputQueueY.FreeTensor(yLocal);
 }
 
 template <typename T>
@@ -107,7 +94,6 @@ __aicore__ inline void OnesLike<T>::Process()
 {
     int32_t loopCount = tileNum_ * BUFFER_NUM;
     for (int32_t i = 0; i < loopCount; i++) {
-        CopyIn(i);
         Compute(i);
         CopyOut(i);
     }

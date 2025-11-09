@@ -22,21 +22,19 @@
 namespace ge {
 
 /**
-*@brief Returns x1 + x2.
+*@brief Returns oneslike x.
 *@par Inputs:
 *Two inputs, including:
-* @li x1: A NCHW or NHWC Tensor. Must be one of the following types: float32.
-* @li x2: A NCHW or NHWC Tensor. Must be one of the following types: float32. \n
+* @li x: A NCHW or NHWC Tensor. Must be one of the following types: float32. \n
 
 *@par Outputs:
-*y: A NCHW or NHWC Tensor. Must be one of the following types: float32.
+*z: A NCHW or NHWC Tensor. Must be one of the following types: float32.
 *@par Third-party framework compatibility
 *Compatible with the TensorFlow operator Add.
 */
 REG_OP(OnesLike)
-    .INPUT(x1, TensorType({DT_FLOAT, DT_INT32}))
-    .INPUT(x2, TensorType({DT_FLOAT, DT_INT32}))
-    .OUTPUT(y, TensorType({DT_FLOAT, DT_INT32}))
+    .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT32, DT_UINT8, DT_INT8}))
+    .OUTPUT(z, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT32, DT_UINT8, DT_INT8}))
     .OP_END_FACTORY_REG(OnesLike)
 
 } // namespace ge

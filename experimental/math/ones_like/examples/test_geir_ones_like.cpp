@@ -169,7 +169,6 @@ int CreateOppInGraph(
     auto add1 = op::OnesLike("add1");
     std::vector<int64_t> xShape = {32, 4, 4, 4};
     ADD_INPUT(1, x1, inDtype, xShape);
-    ADD_INPUT(2, x2, inDtype, xShape);
 
     ADD_OUTPUT(1, y, inDtype, xShape);
 

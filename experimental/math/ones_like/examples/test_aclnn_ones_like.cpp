@@ -102,13 +102,6 @@ int main()
     ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    aclTensor* selfY = nullptr;
-    void* selfYDeviceAddr = nullptr;
-    std::vector<int64_t> selfYShape = {32, 4, 4, 4};
-    std::vector<float> selfYHostData(2048, 1);
-    ret = CreateAclTensor(selfYHostData, selfYShape, &selfYDeviceAddr, aclDataType::ACL_FLOAT, &selfY);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
     std::vector<int64_t> outShape = {32, 4, 4, 4};
@@ -121,7 +114,7 @@ int main()
     aclOpExecutor* executor;
 
     // 4. 调用aclnnOnesLike第一段接口
-    ret = aclnnOnesLikeGetWorkspaceSize(selfX, selfY, out, &workspaceSize, &executor);
+    ret = aclnnOnesLikeGetWorkspaceSize(selfX, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnOnesLikeGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
     // 根据第一段接口计算出的workspaceSize申请device内存
@@ -144,12 +137,10 @@ int main()
 
     // 7. 释放aclTensor，需要根据具体API的接口定义修改
     aclDestroyTensor(selfX);
-    aclDestroyTensor(selfY);
     aclDestroyTensor(out);
 
     // 8. 释放device资源
     aclrtFree(selfXDeviceAddr);
-    aclrtFree(selfYDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > static_cast<uint64_t>(0)) {
         aclrtFree(workspaceAddr);
