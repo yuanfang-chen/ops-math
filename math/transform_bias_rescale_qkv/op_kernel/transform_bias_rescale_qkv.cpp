@@ -27,7 +27,7 @@ extern "C" __global__ __aicore__ void transform_bias_rescale_qkv(
 
     GM_ADDR userWs = nullptr;
 
-#if __CCE_AICORE__ == 220
+#if __CCE_AICORE__ >= 220
     if (TILING_KEY_IS(1)) {
         TransformBiasRescaleQkvND<DTYPE_QKV> op;
         op.Init(qkv, qkv_bias, q, k, v, userWs, &tilingData);
