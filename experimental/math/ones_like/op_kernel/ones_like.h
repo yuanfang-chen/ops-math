@@ -84,6 +84,8 @@ __aicore__ inline void OnesLike<T>::Compute(int32_t progress)
         AscendC::Duplicate(zLocal, (T)1, tileLength_);
     } else if constexpr (std::is_same_v<T, float>) {
         AscendC::Duplicate(zLocal, (T)1, tileLength_);
+    } else if constexpr (std::is_same_v<T, bfloat16_t>) {
+        AscendC::Duplicate(zLocal.template Reinterpret<uint16_t>(), 0x3F80, tileLength_);
     }
 
     outputQueueZ.EnQue<T>(zLocal);

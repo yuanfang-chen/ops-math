@@ -55,4 +55,9 @@ __global__ __aicore__ void ones_like(GM_ADDR x, GM_ADDR z, GM_ADDR workspace, GM
         op.Init(x, z, &tilingData);         // 算子kernel实例初始化
         op.Process();                       // 算子kernel实例执行
     }
+    if constexpr (schMode == static_cast<uint32_t>(OnesLikeTilingKey::TILING_KEY_EXAMPLE_BFLOAT16)) {
+        NsOnesLike::OnesLike<bfloat16_t> op; // 算子kernel实例获取
+        op.Init(x, z, &tilingData);         // 算子kernel实例初始化
+        op.Process();                       // 算子kernel实例执行
+    }
 }
