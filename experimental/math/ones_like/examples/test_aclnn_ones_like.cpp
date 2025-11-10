@@ -43,8 +43,12 @@ void PrintOutResult(std::vector<int64_t>& shape, void** deviceAddr)
         resultData.data(), resultData.size() * sizeof(resultData[0]), *deviceAddr, size * sizeof(resultData[0]),
         ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
+    LOG_PRINT("size:%d\n", size);
     for (int64_t i = 0; i < size; i++) {
-        LOG_PRINT("mean result[%ld] is: %f\n", i, resultData[i]);
+        if(resultData[i] != 1.f) {
+            LOG_PRINT("error result[%ld] is: %f\n", i, resultData[i]);
+            break;
+        }
     }
 }
 

@@ -68,8 +68,8 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
         inputShapeX.GetDimNum() != DIMS_LIMIT ||
             outShapeZ.GetDimNum() != DIMS_LIMIT,
         OP_LOGE(
-            context, "OnesLike: inputx,inputy,outputz shape dim = %zu, %zu, %zu, should be equal 4",
-            inputShapeX.GetDimNum(), inputShapeY.GetDimNum(), outShapeZ.GetDimNum()),
+            context, "OnesLike: inputx, outputz shape dim = %zu, %zu, should be equal 4",
+            inputShapeX.GetDimNum(), outShapeZ.GetDimNum()),
         return ge::GRAPH_FAILED);
 
     // 获取shape dim值
