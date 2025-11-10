@@ -10,11 +10,8 @@
  */
 
 #include "aclnn_reflection_pad2d.h"
-#include "mirrorpad.h"
-#include "aclnn_kernels/reshape.h"
+#include "aclnn_reflection_pad_common.h"
 #include "aclnn_kernels/contiguous.h"
-#include "aclnn_kernels/common/op_error_check.h"
-#include "opdev/op_dfx.h"
 #include "opdev/platform.h"
 #include "common/aclnn_check.h"
 
@@ -23,7 +20,6 @@ using namespace op;
 extern "C" {
 #endif
 
-static const string REFLECTION_MODE = "REFLECT";
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> ASCEND910_DTYPE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_INT32, op::DataType::DT_INT64, op::DataType::DT_FLOAT16,
@@ -33,7 +29,7 @@ static const std::initializer_list<op::DataType> ASCEND910_DTYPE_DTYPE_SUPPORT_L
 static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_INT32, op::DataType::DT_INT64, op::DataType::DT_FLOAT16,
     op::DataType::DT_INT16, op::DataType::DT_DOUBLE, op::DataType::DT_INT8, op::DataType::DT_UINT8,
-    op::DataType::DT_BOOL, op::DataType::DT_BF16};
+    op::DataType::DT_BOOL, op::DataType::DT_BF16, op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128};
 
 inline static bool CheckNotNull(const aclTensor *self, const aclIntArray *padding, const aclTensor *out)
 {
@@ -172,32 +168,19 @@ aclnnStatus aclnnReflectionPad2dGetWorkspaceSize(const aclTensor *self,
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 调用l0算子进行计算
-    auto dim = static_cast<int64_t>(selfContiguous->GetViewShape().GetDimNum());
-    FVector<int64_t, op::MAX_DIM_NUM> paddingsVector;
-    // 2 is the magnification
-    for (size_t i = 2 * dim; i > 0; i -= 2) {
-        if (i <= (size_t)padding->Size()) {
-        // 2 and 1 indicate the element of padding is put into paddingsVector from the back to the front
-        paddingsVector.emplace_back((*padding)[i - 2]);
-        paddingsVector.emplace_back((*padding)[i - 1]);
-        } else {
-        paddingsVector.emplace_back(0);
-        paddingsVector.emplace_back(0);
-        }
+    const aclTensor *padResult = nullptr;
+    if (selfContiguous->GetDataType() == op::DataType::DT_COMPLEX64 ||
+        selfContiguous->GetDataType() == op::DataType::DT_COMPLEX128) {
+        // 3 is limit dimension
+        ret = ProcessPadV3(selfContiguous, padding, padResult, 3, uniqueExecutor.get());
+    } else {
+        ret = ProcessMirrorPad(selfContiguous, padding, padResult, uniqueExecutor.get());
     }
-    // 2 is the magnification
-    auto newpadding = (uniqueExecutor.get())->AllocIntArray(paddingsVector.data(), 2 * dim);
-    auto paddingsTensor = (uniqueExecutor.get())->ConvertToTensor(newpadding, static_cast<op::DataType>(ACL_INT64));
-    // 2 is the column number
-    op::Shape newShape = {dim, 2};
-    paddingsTensor = l0op::Reshape(paddingsTensor, newShape, uniqueExecutor.get());
-    const aclTensor *pad2dResult = nullptr;
-    pad2dResult = l0op::MirrorPad(selfContiguous, paddingsTensor, REFLECTION_MODE, uniqueExecutor.get());
-    CHECK_RET(pad2dResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
     // output shape check
-    CHECK_RET(CheckShapeAndScalarSame(pad2dResult, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckShapeAndScalarSame(padResult, out), ACLNN_ERR_PARAM_INVALID);
     // 如果出参out是非连续Tensor，需要把计算完的连续Tensor转非连续
-    auto viewCopyResult = l0op::ViewCopy(pad2dResult, out, uniqueExecutor.get());
+    auto viewCopyResult = l0op::ViewCopy(padResult, out, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，获取计算过程中需要使用的workspace大小

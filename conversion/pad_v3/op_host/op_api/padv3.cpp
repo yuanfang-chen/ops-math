@@ -75,7 +75,7 @@ inline static bool IsAiCoreSupport(const aclTensor *self, const std::string& mod
         }
         return CheckType(self->GetDataType(), REPLICATION_PAD_AICORE_DTYPE_SUPPORT_LIST);
     }
-    return true;
+    return false;
 }
 
 inline const aclTensor *CircularPadAiCore(const aclTensor *self, const aclTensor *paddings,
