@@ -45,6 +45,21 @@ function(pack_custom)
         LIBRARY
         cust_proto
     )
+    add_es_library(
+      ES_LINKABLE_AND_ALL_TARGET es_math
+      OPP_PROTO_TARGET ${PACK_CUSTOM_NAME}_ascendc_cust_op_proto
+      OUTPUT_PATH ${CMAKE_BINARY_DIR}/es_packages
+    )
+    install(
+      DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/include/es_math/
+      DESTINATION ${ES_INC_INSTALL_DIR}
+      OPTIONAL
+    )
+    install(
+      FILES ${CMAKE_BINARY_DIR}/es_packages/lib64/libes_math.so
+      DESTINATION ${ES_LIB_INSTALL_DIR}
+      OPTIONAL
+    )
   endif()
   if (TARGET cust_opmaster)
     npu_op_package_add(${PACK_CUSTOM_NAME}

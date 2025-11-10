@@ -994,14 +994,27 @@ build_example() {
         export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"     # 仅自定义算子需要
         export CUST_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include" # 仅自定义算子需要
         CUST_ACLNNOP_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include/aclnnop"
-        ln -s ${CUST_INCLUDE_PATH} ${CUST_ACLNNOP_INCLUDE_PATH}
+        local include_dir_mode=$(stat -c %a $CUST_INCLUDE_PATH)
+        if [ ! -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
+          chmod u+w $(dirname ${CUST_ACLNNOP_INCLUDE_PATH})
+          ln -s ${CUST_INCLUDE_PATH} ${CUST_ACLNNOP_INCLUDE_PATH}
+        fi
         g++ ${f} -I ${INCLUDE_PATH} -I ${INCLUDE_PATH}/aclnnop -I ${CUST_INCLUDE_PATH} -L ${CUST_LIBRARY_PATH} -L ${EAGER_LIBRARY_PATH} -lcust_opapi -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME} -Wl,-rpath=${CUST_LIBRARY_PATH}
-        rm ${CUST_ACLNNOP_INCLUDE_PATH}
+        if [ -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
+          rm ${CUST_ACLNNOP_INCLUDE_PATH}
+          chmod ${include_dir_mode} $CUST_INCLUDE_PATH
+        fi
       else
         echo "Error: pkg_mode(${PKG_MODE}) must be cust."
         exit 1
       fi
       ./test_aclnn_${EXAMPLE_NAME}
+      if [ $? -eq 0 ]; then
+        echo "run test_aclnn_${EXAMPLE_NAME}, execute samples success"
+      else
+        echo "run test_aclnn_${EXAMPLE_NAME}, execute samples failed"
+        exit 1
+      fi
     done
   elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
     file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp)

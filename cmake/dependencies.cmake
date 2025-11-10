@@ -34,6 +34,7 @@ set(CMAKE_PREFIX_PATH ${ASCEND_DIR}/)
 
 set(CMAKE_MODULE_PATH
   ${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules
+  ${ASCEND_DIR}/compiler/include/ge/cmake
   ${CMAKE_MODULE_PATH}
 )
 message(STATUS "CMAKE_MODULE_PATH            :${CMAKE_MODULE_PATH}")
@@ -59,7 +60,6 @@ message(STATUS "compile option:${CMAKE_CXX_FLAGS}")
 
 if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
   find_package(ASC REQUIRED HINTS ${ASCEND_DIR}/${SYSTEM_PREFIX}/tikcpp/ascendc_kernel_cmake)
-  list(APPEND CMAKE_MODULE_PATH ${ASCEND_DIR}/compiler/include/ge/cmake)
   find_package(GenerateEsPackage MODULE QUIET)
   if(NOT GenerateEsPackage_FOUND)
       message("")

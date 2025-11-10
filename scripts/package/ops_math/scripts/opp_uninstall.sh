@@ -291,7 +291,7 @@ main() {
   check_installed_type "${INSTALLED_TYPE}"
 
   unsetenv
-  
+
   uninstall_es_whl
 
   remove_opp
