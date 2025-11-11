@@ -334,14 +334,52 @@ function(add_dependent_ops dependent_ops)
   endforeach()
 endfunction()
 
-# useage: add_all_modules_sources(OPTYPE ACLNNTYPE DEPENDENCIES TILINGPATH)
+function(add_tiling_sources compute_units tiling_dirs disable_in_opp)
+  if(NOT disable_in_opp)
+    set(disable_in_opp FALSE)
+  endif()
+  if(NOT BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG AND disable_in_opp)
+    message(STATUS "don't need add tiling sources")
+    return()
+  endif()
+
+  set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+  list(LENGTH compute_units len_compute_units)
+  list(LENGTH tiling_dirs len_tiling_dirs)
+  if(NOT ${len_compute_units} EQUAL ${len_tiling_dirs})
+    message(FATAL_ERROR "len_compute_units is ${len_compute_units}, len_tiling_dirs is {len_tiling_dirs}, not equal")
+  endif()
+  
+  if(${len_compute_units} EQUAL 0 OR ${len_tiling_dirs} EQUAL 0)
+    file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp)
+  else()
+    list(FIND compute_units ${ASCEND_COMPUTE_UNIT} index)
+    if(NOT ${index} EQUAL -1)
+      list(GET tiling_dirs ${index} tiling_path)
+    endif()
+    if(${tiling_path} STREQUAL "")
+      file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp)
+    else()
+      file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp ${SOURCE_DIR}/op_host/${tiling_path}/*_tiling*.cpp)
+    endif()
+  endif()
+
+  if(OPTILING_SRCS)
+    add_tiling_modules()
+    target_sources(${OPHOST_NAME}_tiling_obj PRIVATE ${OPTILING_SRCS})
+  endif()
+endfunction()
+
+# useage: add_all_modules_sources(OPTYPE ACLNNTYPE DEPENDENCIES COMPUTE_UNIT TILING_DIR DISABLE_IN_OPP)
 # ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude
 # OPTYPE 和 ACLNNTYPE 需一一对应
 # DEPENDENCIES 指定依赖的算子名称列表
-# TILINGPATH 指定需要编译的tiling文件目录
+# COMPUTE_UNIT 设置支持芯片版本号，必须与TILING_DIR一一对应，示例：ascend910b ascend910_95
+# TILING_DIR 设置所支持芯片类型对应的tiling文件目录，必须与COMPUTE_UNIT一一对应，示例：arch32 arch35
+# DISABLE_IN_OPP 设置是否在opp包中编译tiling文件，布尔类型：TRUE，FALSE
 macro(add_all_modules_sources)
-  set(oneValueArgs TILINGPATH)
-  set(multiValueArgs OPTYPE ACLNNTYPE DEPENDENCIES)
+  set(oneValueArgs DISABLE_IN_OPP)
+  set(multiValueArgs OPTYPE ACLNNTYPE DEPENDENCIES COMPUTE_UNIT TILING_DIR)
 
   cmake_parse_arguments(MODULE "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
   set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
@@ -397,11 +435,8 @@ macro(add_all_modules_sources)
     target_sources(${OPHOST_NAME}_infer_obj PRIVATE ${OPINFER_SRCS})
   endif()
 
-  file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp ${SOURCE_DIR}/op_host/${MODULE_TILINGPATH}/*_tiling*.cpp)
-  if(OPTILING_SRCS)
-    add_tiling_modules()
-    target_sources(${OPHOST_NAME}_tiling_obj PRIVATE ${OPTILING_SRCS})
-  endif()
+  # 添加tiling文件
+  add_tiling_sources("${MODULE_COMPUTE_UNIT}" "${MODULE_TILING_DIR}" "${MODULE_DISABLE_IN_OPP}")
 
   if(NOT BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
     file(GLOB AICPU_SRCS ${SOURCE_DIR}/op_kernel_aicpu/*_aicpu*.cpp)
