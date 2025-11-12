@@ -72,7 +72,7 @@ aclnnStatus aclnnAbs(
       <td>输入</td>
       <td>待进行abs计算的入参，公式中的self。</td>
       <td>无</td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
+      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -110,7 +110,8 @@ aclnnStatus aclnnAbs(
   </tbody>
   </table>
   
-  - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：不支持BFLOAT16。
+  - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：不支持BFLOAT16、COMPLEX64。
+  - <term>昇腾910_95 AI处理器</term>：不支持COMPLEX64。
   
 - **返回值：**
 
