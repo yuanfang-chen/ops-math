@@ -26,7 +26,6 @@ namespace NsFloorDiv {
 using namespace AscendC;    
     
 constexpr int32_t BUFFER_NUM = 1;
-
 template <typename T>
 class FloorDiv {
 public:
@@ -44,7 +43,7 @@ private:
     TPipe pipe;
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueX;
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueY;
-    TQue<QuePosition::TSCM, 1> tmp0, tmp01;
+    TQue<QuePosition::VECCALC, 1> tmp0;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueZ;
     GlobalTensor<T> inputGMX;
     GlobalTensor<T> inputGMY;
@@ -78,11 +77,10 @@ __aicore__ inline void FloorDiv<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const 
         inputGMX.SetGlobalBuffer((__gm__ T*)x + globalBufferIndex, this->coreDataNum);
         inputGMY.SetGlobalBuffer((__gm__ T*)y + globalBufferIndex, this->coreDataNum);
         outputGMZ.SetGlobalBuffer((__gm__ T*)z + globalBufferIndex, this->coreDataNum);
-        pipe.InitBuffer(inputQueueX, BUFFER_NUM, this->tileDataNum * sizeof(T));
+        pipe.InitBuffer(inputQueueX, BUFFER_NUM, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(inputQueueY, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(outputQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(tmp0, 1, this->tileDataNum * sizeof(float));
-        pipe.InitBuffer(tmp01, 1, this->tileDataNum * sizeof(float));
     }
 
 template <typename T>
@@ -90,10 +88,12 @@ __aicore__ inline void FloorDiv<T>::CopyIn(int32_t progress)
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX.AllocTensor<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.AllocTensor<T>();
+    // AscendC::LocalTensor<float> xFloat = tmp0.AllocTensor<float>();
     AscendC::DataCopy(xLocal, inputGMX[progress * this->tileDataNum], this->processDataNum);
     AscendC::DataCopy(yLocal, inputGMY[progress * this->tileDataNum], this->processDataNum);
     inputQueueX.EnQue(xLocal);
     inputQueueY.EnQue(yLocal);
+    // tmp0.EnQue(xFloat);
 }
 
 template <typename T>
@@ -110,29 +110,41 @@ __aicore__ inline void FloorDiv<T>::Compute(int32_t progress)
     AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
-    AscendC::LocalTensor<float> xFloat = tmp0.AllocTensor<float>();
-    AscendC::LocalTensor<float> yFloat = tmp01.AllocTensor<float>();
-    // AscendC::DumpTensor(xLocal, 119, 10);
-    // AscendC::DumpTensor(yLocal, 120, 10);
-    if constexpr (std::is_same_v<T, float>) {
-        AscendC::Div(yLocal, xLocal, yLocal, this->processDataNum);
-        AscendC::Floor(zLocal, yLocal, this->processDataNum);
-    } else {
-        AscendC::Cast(xFloat, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::Cast(yFloat, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        // AscendC::DumpTensor(xFloat, 139, 10);
-        // AscendC::DumpTensor(yFloat, 140, 10);
-        AscendC::Div(yFloat, xFloat, yFloat, this->processDataNum);
-        // AscendC::DumpTensor(yFloat, 142, 10);
-        AscendC::Floor(xFloat, yFloat, this->processDataNum);
-        // AscendC::DumpTensor(xFloat, 144, 10);
-        AscendC::Cast(zLocal, xFloat, AscendC::RoundMode::CAST_FLOOR, this->processDataNum);
-    }
-    outputQueueZ.EnQue(zLocal);
+    // if constexpr (std::is_same_v<T, half>) {
+    //     AscendC::Div(xLocal, xLocal, yLocal, this->processDataNum);
+    //     AscendC::Floor(zLocal, xLocal, this->processDataNum);
+    //     inputQueueX.FreeTensor(xLocal);
+    //     inputQueueY.FreeTensor(yLocal);
+    //     outputQueueZ.EnQue(zLocal);
+    //     return ;
+    // }
+    // x  T->float
+    PipeBarrier<PIPE_V>();
+    AscendC::LocalTensor<float> tmpFloat = tmp0.AllocTensor<float>();
+    PipeBarrier<PIPE_V>();
+    AscendC::Cast(tmpFloat, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
+    AscendC::LocalTensor<float> xFloat = AscendC::LocalTensor<float>(AscendC::TPosition::VECCALC,  tmpFloat.GetPhyAddr(), this->processDataNum);
+    PipeBarrier<PIPE_V>();
+    AscendC::LocalTensor<float> yFloat = AscendC::LocalTensor<float>(AscendC::TPosition::VECIN,  xLocal.GetPhyAddr(), this->processDataNum);
+    PipeBarrier<PIPE_V>();
+    AscendC::Cast(yFloat, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
+    // AscendC::DumpTensor(xFloat, 133, 10);
+    // AscendC::DumpTensor(yFloat, 134, 10);
+    PipeBarrier<PIPE_V>();
+    AscendC::Div(xFloat, xFloat, yFloat, this->processDataNum);
+    PipeBarrier<PIPE_V>();
+    AscendC::Floor(yFloat, xFloat, this->processDataNum);
+    PipeBarrier<PIPE_V>();
+    AscendC::Cast(zLocal, yFloat, AscendC::RoundMode::CAST_FLOOR, this->processDataNum);
+    PipeBarrier<PIPE_V>();
+    tmp0.FreeTensor(tmpFloat);
     inputQueueX.FreeTensor(xLocal);
     inputQueueY.FreeTensor(yLocal);
-    tmp0.FreeTensor(xFloat);
-    tmp01.FreeTensor(yFloat);
+    outputQueueZ.EnQue(zLocal);
+    // tmp0.FreeTensor(xFloat);
+    // tmp01.FreeTensor(yFloat);
 }
 
 template <typename T>

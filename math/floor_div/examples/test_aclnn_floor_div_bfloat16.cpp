@@ -12,7 +12,7 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnn_floor_div.h"
+#include "aclnn_floor_divide.h"
 // 修改测试数据类型
 using DataType = short;
 #define ACL_TYPE aclDataType::ACL_BF16
@@ -47,7 +47,7 @@ void PrintOutResult(std::vector<int64_t>& shape, void** deviceAddr)
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
     for (int64_t i = 0; i < size; i++) {
          LOG_PRINT("mean result[%ld] is: ", i);       // float
-         std::cout << resultData[i] << std::endl;
+         std::cout << (int)resultData[i] << std::endl;
         //LOG_PRINT("mean result[%ld] is: %d\n", i, resultData[i]);       // int
     }
 }
@@ -101,14 +101,14 @@ int main()
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
-    std::vector<int64_t> selfXShape = {10, 2};
+    std::vector<int64_t> selfXShape = {5, 7, 3, 9, 13, 17, 1021};
     // float16: 19328 => 15
     // bf16: 16752 => 15
     int num__ = 1;
     for(int i = 0; i < selfXShape.size(); i++) num__ *= selfXShape[i];
-    std::vector<DataType> selfXHostData(num__);
+    std::vector<DataType> selfXHostData(num__, 16800);
     std::vector<DataType> tmp={0, 16256, 16384, 16448, 16512, 16544, 16576, 16608, 16640, 16656,16672, 16688, 16704, 16720, 16736, 16752, 16768, 16776, 16784, 16792,16800};
-    for(int i = 0; i < num__; i++) selfXHostData[i] = tmp[i];
+    for(int i = 0; i < tmp.size(); i++) selfXHostData[i] = tmp[i];
     // for(int i = 0; i < selfXHostData.size(); i++) {
     //     selfXHostData[i] = (DataType)(i - (int)selfXHostData.size() / 2);
     // }
@@ -138,7 +138,7 @@ int main()
     LOG_PRINT("Before GetWorkspaceSize: selfXDeviceAddr=%p, selfYDeviceAddr=%p, outDeviceAddr=%p\n",
           selfXDeviceAddr, selfYDeviceAddr, outDeviceAddr);
     // 4. 调用aclnnAddExample第一段接口
-    ret = aclnnFloorDivGetWorkspaceSize(selfX, selfY, out, &workspaceSize, &executor);
+    ret = aclnnFloorDivideGetWorkspaceSize(selfX, selfY, out, &workspaceSize, &executor);
     LOG_PRINT("aclnnFloorDivGetWorkspaceSize returned %d, workspaceSize=%llu, executor=%p\n",
           ret, (unsigned long long)workspaceSize, (void*)executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnFloorDivExampleGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
@@ -151,7 +151,7 @@ int main()
     }
 
     // 5. 调用aclnnAddExample第二段接口
-    ret = aclnnFloorDiv(workspaceAddr, workspaceSize, executor, stream);
+    ret = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMulExample failed. ERROR: %d\n", ret); return ret);
 
     // 6. （固定写法）同步等待任务执行结束
