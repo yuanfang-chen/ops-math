@@ -34,7 +34,7 @@ set(CMAKE_PREFIX_PATH ${ASCEND_DIR}/)
 
 set(CMAKE_MODULE_PATH
   ${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules
-  ${ASCEND_DIR}/compiler/include/ge/cmake
+  ${ASCEND_DIR}/include/ge/cmake
   ${CMAKE_MODULE_PATH}
 )
 message(STATUS "CMAKE_MODULE_PATH            :${CMAKE_MODULE_PATH}")
