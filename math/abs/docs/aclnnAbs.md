@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- 算子功能：为输入张量的每一个元素取绝对值。
+- 接口功能：为输入张量的每一个元素取绝对值。
 
 - 计算公式：
 
@@ -71,7 +71,7 @@ aclnnStatus aclnnAbs(
       <td>self</td>
       <td>输入</td>
       <td>待进行abs计算的入参，公式中的self。</td>
-      <td>无</td>
+      <td>-</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -115,7 +115,10 @@ aclnnStatus aclnnAbs(
   
 - **返回值：**
 
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+
   第一段接口会完成入参校验，出现以下场景时报错：
+  
   <table style="undefined;table-layout: fixed;width: 1155px"><colgroup>
   <col style="width: 319px">
   <col style="width: 144px">

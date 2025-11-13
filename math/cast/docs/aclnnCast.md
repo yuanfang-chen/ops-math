@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-算子功能：将输入tensor转换为指定的dtype类型。
+将输入tensor转换为指定的dtype类型。
 
 ## 函数原型
 
@@ -64,7 +64,7 @@ aclnnStatus aclnnCast(
       <td>self</td>
       <td>输入</td>
       <td>待进行cast计算的入参，Device侧的aclTensor。</td>
-      <td>无</td>
+      <td>-</td>
       <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、BOOL、COMPLEX32、COMPLEX64、COMPLEX128、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2</td>
       <td>ND</td>
       <td>0-8</td>
@@ -73,8 +73,8 @@ aclnnStatus aclnnCast(
     <tr>
       <td>dtype</td>
       <td>属性</td>
-      <td>Host侧的aclDataType，输入tensor要转换的目标dtype。</td>
-      <td>无</td>
+      <td>输入tensor要转换的目标dtype。</td>
+      <td>-</td>
       <td>const aclDataType</td>
       <td>-</td>
       <td>-</td>
@@ -112,12 +112,15 @@ aclnnStatus aclnnCast(
     </tr>
   </tbody></table>
   
-  - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>: 不支持BFLOAT16。
+  - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：不支持BFLOAT16。
   - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：不支持COMPLEX32、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2。
 
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+
+  第一段接口会完成入参校验，出现以下场景时报错：
+  
   <table style="undefined;table-layout: fixed;width: 1155px"><colgroup>
   <col style="width: 319px">
   <col style="width: 144px">
@@ -156,9 +159,9 @@ aclnnStatus aclnnCast(
 
 - **参数说明：**
   <table style="undefined;table-layout: fixed; width: 598px"><colgroup>
-  <col style="width: 144px">
-  <col style="width: 125px">
-  <col style="width: 700px">
+  <col style="width: 173px">
+  <col style="width: 173px">
+  <col style="width: 668px">
   </colgroup>
   <thead>
     <tr>
@@ -217,7 +220,7 @@ aclnnStatus aclnnCast(
 - <term>昇腾910_95 AI处理器</term>：
   - 针对输入、输出类型，涉及COMPLEX32、FLOAT4_E2M1、FLOAT4_E1M2、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN的，只支持如下表格中的转换路径：
     | `self`数据类型 | `out`数据类型 |
-    | -------- | -------- |
+    | ------------ | ------------ |
     | COMPLEX32 | FLOAT16 |
     | FLOAT16 | COMPLEX32 |
     | FLOAT32/FLOAT16/BFLOAT16 | FLOAT4_E2M1/FLOAT4_E1M2 |

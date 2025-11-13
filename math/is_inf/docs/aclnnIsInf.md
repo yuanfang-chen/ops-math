@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- 算子功能：判断张量中哪些元素是无限大值，即是inf、-inf。
+- 接口功能：判断张量中哪些元素是无限大值，即是inf、-inf。
 - 计算公式：
 
   $$
@@ -73,8 +73,8 @@ aclnnStatus aclnnIsInf(
     <tr>
       <td>self</td>
       <td>输入</td>
-      <td>待进行abs计算的入参，公式中的input_i。</td>
-      <td>无</td>
+      <td>待进行判断是否是inf的入参，公式中的input_i。</td>
+      <td>-</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -83,16 +83,16 @@ aclnnStatus aclnnIsInf(
     <tr>
       <td>out</td>
       <td>输出</td>
-      <td>待进行abs计算的出参，公式中的out_i。</td>
+      <td>待进行判断是否是inf的出参，公式中的out_i。</td>
       <td>shape与self相同。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
+      <td>BOOL</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
-      <td rowspan="2">输出</td>
+      <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
       <td>-</td>
@@ -102,6 +102,7 @@ aclnnStatus aclnnIsInf(
     </tr>
     <tr>
       <td>executor</td>
+      <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
       <td>-</td>
@@ -116,8 +117,10 @@ aclnnStatus aclnnIsInf(
 
 - **返回值：**
 
-    aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
 
+  第一段接口会完成入参校验，出现以下场景时报错：
+  
   <table style="undefined;table-layout: fixed; width: 1134px"><colgroup>
   <col style="width: 319px">
   <col style="width: 144px">
@@ -155,8 +158,8 @@ aclnnStatus aclnnIsInf(
 
 - **参数说明：**
   <table style="undefined;table-layout: fixed; width: 598px"><colgroup>
-  <col style="width: 144px">
-  <col style="width: 125px">
+  <col style="width: 173px">
+  <col style="width: 173px">
   <col style="width: 700px">
   </colgroup>
   <thead>
