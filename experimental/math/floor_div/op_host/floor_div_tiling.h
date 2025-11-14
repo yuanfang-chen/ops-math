@@ -8,12 +8,10 @@ namespace optiling {
 
 BEGIN_TILING_DATA_DEF(FloorDivTilingData)
 TILING_DATA_FIELD_DEF(uint32_t, totalLength);
-TILING_DATA_FIELD_DEF(uint64_t, dtypeKey);
 TILING_DATA_FIELD_DEF(uint32_t, alignNum);
-TILING_DATA_FIELD_DEF(uint32_t, blockNum);
 END_TILING_DATA_DEF;
 
-REGISTER_TILING_DATA_CLASS(FloorDiv, FloorDivTilingData)
+REGISTER_TILING_DATA_CLASS(FloorDiv, FloorDivTilingData);
 
 } // namespace optiling
 #endif
