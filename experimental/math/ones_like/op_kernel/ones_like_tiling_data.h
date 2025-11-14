@@ -18,7 +18,18 @@
 #define _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
 
 struct OnesLikeTilingData {
-    int64_t totalLength;
-    int64_t tileNum;
+    // former block
+    uint32_t formerNum;
+    uint32_t formerLength;
+    uint32_t formerTileNum;
+    uint32_t formerTileLength;
+    uint32_t formerLastTileLength;
+
+    // tail block
+    uint32_t tailNum;
+    uint32_t tailLength;
+    uint32_t tailTileNum;
+    uint32_t tailTileLength;
+    uint32_t tailLastTileLength;
 };
 #endif

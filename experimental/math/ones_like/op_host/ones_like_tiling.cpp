@@ -21,13 +21,13 @@
 #include "experimental/math/ones_like/op_kernel/ones_like_tiling_data.h"
 #include "experimental/math/ones_like/op_kernel/ones_like_tiling_key.h"
 
+#define MIN(x, y) ((x) < (y) ? (x) : (y))
+
 namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-const uint32_t BLOCK_DIM = 8;
-const int64_t TILE_NUM = 8;
-const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
+const uint32_t WS_SYS_SIZE = 0; // 16U * 1024U * 1024U;
 const int32_t DIMS_LIMIT = 4;
 constexpr int32_t ATTRPOS0 = 0;
 constexpr uint32_t INDEXZERO = 0;
@@ -65,11 +65,10 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
 
     // shape校验
     OP_CHECK_IF(
-        inputShapeX.GetDimNum() != DIMS_LIMIT ||
-            outShapeZ.GetDimNum() != DIMS_LIMIT,
+        inputShapeX.GetDimNum() != DIMS_LIMIT || outShapeZ.GetDimNum() != DIMS_LIMIT,
         OP_LOGE(
-            context, "OnesLike: inputx, outputz shape dim = %zu, %zu, should be equal 4",
-            inputShapeX.GetDimNum(), outShapeZ.GetDimNum()),
+            context, "OnesLike: inputx, outputz shape dim = %zu, %zu, should be equal 4", inputShapeX.GetDimNum(),
+            outShapeZ.GetDimNum()),
         return ge::GRAPH_FAILED);
 
     // 获取shape dim值
@@ -79,7 +78,8 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
     auto wDim = inputShapeX.GetDim(INDEXTHREE);
     totalIdx = nDim * cDim * hDim * wDim;
     // dtype校验
-    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_INT32, ge::DT_UINT8, ge::DT_INT8, ge::DT_BF16, ge::DT_BOOL};
+    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_INT32, ge::DT_UINT8,
+                                                   ge::DT_INT8,  ge::DT_BF16,    ge::DT_BOOL};
     auto inputDesc = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
     dataType = inputDesc->GetDataType();
@@ -96,6 +96,29 @@ ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
     currentWorkspace[0] = WS_SYS_SIZE;
     return ge::GRAPH_SUCCESS;
+}
+
+static uint32_t GetDataTypeSize(DataType dt)
+{
+    int size = 0;
+    switch (dt) {
+        case ge::DT_FLOAT:
+        case ge::DT_INT32:
+            size = 4;
+            break;
+        case ge::DT_FLOAT16:
+        case ge::DT_BF16:
+            size = 2;
+            break;
+        case ge::DT_INT8:
+        case ge::DT_UINT8:
+        case ge::DT_BOOL:
+            size = 1;
+            break;
+        default:
+            break;
+    }
+    return size;
 }
 
 // tiling 分发入口
@@ -125,10 +148,29 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(
         memset_s(tiling, sizeof(OnesLikeTilingData), 0, sizeof(OnesLikeTilingData)) != EOK,
         OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
-    tiling->totalLength = totalIdx;
-    tiling->tileNum = TILE_NUM;
 
-    context->SetBlockDim(BLOCK_DIM);
+    // 5、计算tiling信息
+    int block_num = coreNum;
+    if (totalIdx < 4 * 1024) {
+        block_num = 1;
+    }
+    int max_tile_len = ubSize / GetDataTypeSize(dataType) / 2;
+    int block_size = totalIdx / block_num;
+
+    tiling->formerNum = (totalIdx % block_num) == 0 ? block_num : (totalIdx % block_num);
+    tiling->tailNum = block_num - tiling->formerNum;
+    tiling->tailLength = block_size;
+    tiling->formerLength = block_size + (tiling->tailNum == 0 ? 0 : 1);
+
+    tiling->formerTileLength = MIN(max_tile_len, tiling->formerLength);
+    tiling->formerTileNum = (tiling->formerLength + tiling->formerTileLength - 1) / tiling->formerTileLength;
+    tiling->formerLastTileLength = tiling->formerLength - (tiling->formerTileNum - 1) * tiling->formerTileLength;
+
+    tiling->tailTileLength = MIN(max_tile_len, tiling->tailLength);
+    tiling->tailTileNum = (tiling->tailLength + tiling->tailTileLength - 1) / tiling->tailTileLength;
+    tiling->tailLastTileLength = tiling->tailLength - (tiling->tailTileNum - 1) * tiling->tailTileLength;
+
+    context->SetBlockDim(block_num);
     uint64_t tilingKey = 0;
     // 区分dtype走不同得tiling key分支.
     if (dataType == ge::DT_FLOAT) {
