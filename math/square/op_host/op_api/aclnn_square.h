@@ -39,7 +39,7 @@ extern "C" {
  * 数据类型支持FLOAT、FLOAT16、INT64、INT32、BF16，数据格式支持ND，支持非连续的Tensor。
  * @param [in] out: square计算的出参。npu device侧的aclTensor,
  * 数据类型支持FLOAT、FLOAT16、DOUBLE、INT32、BF16，数据格式支持ND，支持非连续的Tensor。
- * @param [out] workspace_size: 返回用户需要在npu device侧申请的workspace大小。
+ * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包括算子计算流程
  * @return aclnnStatus: 返回状态码
  */
@@ -49,7 +49,7 @@ ACLNN_API aclnnStatus aclnnSquareGetWorkspaceSize(const aclTensor* self, aclTens
 /**
  * @brief aclnnSquare的第二段接口，用于执行计算。
  * @param [in] workspace: 在npu device侧申请的workspace内存起址。
- * @param [in] workspace_size: 在npu device侧申请的workspace大小，由第一段接口aclnnSquareGetWorkspaceSize获取。
+ * @param [in] workspaceSize: 在npu device侧申请的workspace大小，由第一段接口aclnnSquareGetWorkspaceSize获取。
  * @param [in] exector: op执行器，包含了算子计算流程。
  * @param [in] stream: acl stream流。
  * @return aclnnStatus: 返回状态码

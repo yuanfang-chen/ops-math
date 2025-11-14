@@ -67,7 +67,7 @@
 - **参数说明：**
 
   - workspace(void*, 入参):在Device侧申请的workspace内存地址。
-  - workspace_size(uint64_t, 入参):在Device侧申请的workspace大小, 由第一段接口aclnnLog2GetWorkspaceSize获取。
+  - workspaceSize(uint64_t, 入参):在Device侧申请的workspace大小, 由第一段接口aclnnLog2GetWorkspaceSize获取。
   - executor(aclOpExecutor*, 入参):op执行器, 包含了算子计算流程。
   - stream(aclrtStream, 入参):指定执行任务的Stream。
 
