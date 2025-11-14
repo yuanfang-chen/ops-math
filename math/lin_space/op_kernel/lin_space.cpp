@@ -25,7 +25,6 @@ using namespace LinSpace;
 extern "C" __global__ __aicore__ void lin_space(
     GM_ADDR start, GM_ADDR stop, GM_ADDR num, GM_ADDR output, GM_ADDR workspace, GM_ADDR tiling)
 {
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if (workspace == nullptr) {
         return;
     }
