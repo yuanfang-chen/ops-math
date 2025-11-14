@@ -33,8 +33,8 @@ namespace ge {
 *Compatible with the TensorFlow operator Add.
 */
 REG_OP(OnesLike)
-    .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT32, DT_UINT8, DT_INT8, DT_BF16}))
-    .OUTPUT(z, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT32, DT_UINT8, DT_INT8, DT_BF16}))
+    .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT32, DT_UINT8, DT_INT8, DT_BF16, DT_BOOL}))
+    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT32, DT_UINT8, DT_INT8, DT_BF16, DT_BOOL}))
     .OP_END_FACTORY_REG(OnesLike)
 
 } // namespace ge

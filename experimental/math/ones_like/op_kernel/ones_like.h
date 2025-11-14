@@ -32,7 +32,7 @@ class OnesLike {
 public:
     __aicore__ inline OnesLike(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR z, const OnesLikeTilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const OnesLikeTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -41,10 +41,10 @@ private:
 
 private:
     TPipe pipe;
-    TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueZ;
+    TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueY;
 
     GlobalTensor<T> inputGMX;
-    GlobalTensor<T> outputGMZ;
+    GlobalTensor<T> outputGMY;
 
     int64_t blockLength_ = 0;
     int64_t tileNum_ = 0;
@@ -52,43 +52,43 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR z, const OnesLikeTilingData* tilingData)
+__aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR y, const OnesLikeTilingData* tilingData)
 {
     blockLength_ = tilingData->totalLength / AscendC::GetBlockNum();
     tileNum_ = tilingData->tileNum;
     tileLength_ = blockLength_ / tileNum_ / BUFFER_NUM;
 
-    outputGMZ.SetGlobalBuffer((__gm__ T*)z + blockLength_ * AscendC::GetBlockIdx(), blockLength_);
+    outputGMY.SetGlobalBuffer((__gm__ T*)y + blockLength_ * AscendC::GetBlockIdx(), blockLength_);
 
-    pipe.InitBuffer(outputQueueZ, BUFFER_NUM, tileLength_ * sizeof(T));
+    pipe.InitBuffer(outputQueueY, BUFFER_NUM, tileLength_ * sizeof(T));
 }
 
 template <typename T>
 __aicore__ inline void OnesLike<T>::CopyOut(int32_t progress)
 {
-    AscendC::LocalTensor<T> zLocal = outputQueueZ.DeQue<T>();
-    AscendC::DataCopy(outputGMZ[progress * tileLength_], zLocal, tileLength_);
-    outputQueueZ.FreeTensor(zLocal);
+    AscendC::LocalTensor<T> yLocal = outputQueueY.DeQue<T>();
+    AscendC::DataCopy(outputGMY[progress * tileLength_], yLocal, tileLength_);
+    outputQueueY.FreeTensor(yLocal);
 }
 
 template <typename T>
 __aicore__ inline void OnesLike<T>::Compute(int32_t progress)
 {
-    AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
+    AscendC::LocalTensor<T> yLocal = outputQueueY.AllocTensor<T>();
 
-    if constexpr (std::is_same_v<T, uint8_t> || std::is_same_v<T, int8_t>) {
-        AscendC::Duplicate(zLocal.template Reinterpret<uint16_t>(), 0x0101, (tileLength_ + 1) / 2);
+    if constexpr (std::is_same_v<T, uint8_t> || std::is_same_v<T, int8_t> || std::is_same_v<T, bool>) {
+        AscendC::Duplicate(yLocal.template Reinterpret<uint16_t>(), 0x0101, (tileLength_ + 1) / 2);
     } else if constexpr (std::is_same_v<T, float16_t>) {
-        AscendC::Duplicate(zLocal, (T)1, tileLength_);
+        AscendC::Duplicate(yLocal, (T)1, tileLength_);
     } else if constexpr (std::is_same_v<T, int32_t>) {
-        AscendC::Duplicate(zLocal, (T)1, tileLength_);
+        AscendC::Duplicate(yLocal, (T)1, tileLength_);
     } else if constexpr (std::is_same_v<T, float>) {
-        AscendC::Duplicate(zLocal, (T)1, tileLength_);
+        AscendC::Duplicate(yLocal, (T)1, tileLength_);
     } else if constexpr (std::is_same_v<T, bfloat16_t>) {
-        AscendC::Duplicate(zLocal.template Reinterpret<uint16_t>(), 0x3F80, tileLength_);
+        AscendC::Duplicate(yLocal.template Reinterpret<uint16_t>(), 0x3F80, tileLength_);
     }
 
-    outputQueueZ.EnQue<T>(zLocal);
+    outputQueueY.EnQue<T>(yLocal);
 }
 
 template <typename T>
