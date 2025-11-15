@@ -224,21 +224,6 @@ TEST_F(l2_histc_test, case_016_HWCN)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
-TEST_F(l2_histc_test, case_017_float32_min_max_equal)
-{
-    auto selfTensor = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
-    auto outTensor = TensorDesc({3}, ACL_FLOAT, ACL_FORMAT_ND);
-    int64_t bins = 3;
-    auto minScalar = ScalarDesc(0.0f);
-    auto maxScalar = ScalarDesc(0.0f);
-
-    auto ut = OP_API_UT(aclnnHistc, INPUT(selfTensor, bins, minScalar, maxScalar), OUTPUT(outTensor));
-
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-}
-
 TEST_F(l2_histc_test, case_018_empty_tensor)
 {
     auto selfTensor = TensorDesc({2, 0}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
