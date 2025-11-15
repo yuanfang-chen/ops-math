@@ -10,7 +10,7 @@
  */
 
 /* !
- * \file is_finite_optiling_arch35.cpp
+ * \file is_finite_tiling_arch35.cpp
  * \brief
  */
 
@@ -18,8 +18,11 @@
 #include "tiling_base/tiling_util.h"
 #include "log/log.h"
 #include "graph/utils/type_utils.h"
-#include "../op_kernel/arch35/is_finite_dag.h"
-#include "../op_kernel/arch35/is_finite_struct.h"
+#include "../../op_kernel/arch35/is_finite_dag.h"
+#include "../../op_kernel/arch35/is_finite_struct.h"
+#include "platform/platform_ascendc.h"
+#include "register/op_impl_registry.h"
+#include "util/math_util.h"
 
 using namespace IsFiniteOp;
 
@@ -123,4 +126,36 @@ ge::graphStatus IsFiniteRegbaseTiling::RunTiling()
 
     return SetTilingData();
 }
+
+static ge::graphStatus TilingPrepare4IsFiniteArch35(gert::TilingParseContext* context)
+{
+    auto compileInfo = context->GetCompiledInfo<IsFiniteCompileInfoArch35>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    auto platformInfo = context->GetPlatformInfo();
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
+    uint64_t ubSizePlatForm;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
+    compileInfo->ubSize = static_cast<int64_t>(ubSizePlatForm);
+    OP_CHECK_IF(
+        (compileInfo->totalCoreNum <= 0 || compileInfo->ubSize <= 0),
+        OP_LOGE(
+            context, "IsFinite GetHardwareInfo Failed, vectorCoreNum:%d, ubSize:%ld.", compileInfo->totalCoreNum,
+            compileInfo->ubSize),
+        return ge::GRAPH_FAILED);
+    OP_LOGD(context, "Get totalCoreNum:%d, ubSize:%ld", compileInfo->totalCoreNum, compileInfo->ubSize);
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus IsFiniteTilingArch35(gert::TilingContext* tilingContext)
+{
+    OP_CHECK_IF(tilingContext == nullptr, OP_LOGE("IsFiniteTiling", "tiling context is nullptr"), return ge::GRAPH_FAILED);
+    OP_LOGD(tilingContext, "Entering IsFiniteTilingArch35");
+    auto compileInfo = reinterpret_cast<const IsFiniteCompileInfoArch35*>(tilingContext->GetCompileInfo());
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, compileInfo);
+    IsFiniteRegbaseTiling IsFiniteOpTiling(tilingContext);
+    return IsFiniteOpTiling.RunTiling();
+}
+
+IMPL_OP_OPTILING(IsFinite).Tiling(IsFiniteTilingArch35).TilingParse<IsFiniteCompileInfoArch35>(TilingPrepare4IsFiniteArch35);
 } // namespace optiling

@@ -25,7 +25,7 @@
 
 // 直接调用math目录中已经实现的算子公共逻辑
 #include "math/is_finite/op_kernel/is_finite.h"
-#include "math/is_finite/op_host/is_finite_tiling_common.h"
+#include "math/is_finite/op_host/arch32/is_finite_tiling_arch32.h"
 
 namespace ascend_ops {
 

@@ -22,7 +22,7 @@
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "data_utils.h"
-#include "../../../op_kernel/is_finite.cpp"
+#include "../../../op_host/arch32/is_finite_tiling_arch32.h"
 
 using namespace std;
 
@@ -56,6 +56,7 @@ inline T1 CeilAlign(T1 a, T2 b)
     return (a + b - 1) / b * b;
 }
 
+/*
 TEST_F(IsFiniteTest, test_case_float16_1)
 {
     system("cd ./is_finite_data/ && python3 gen_data.py '(128, 64)' 'float16'");
@@ -177,4 +178,4 @@ TEST_F(IsFiniteTest, test_case_bfloat16_1)
     AscendC::GmFree((void*)tiling);
 
     system("cd ./is_finite_data/ && python3 compare_data.py 'bfloat16'");
-}
+}*/

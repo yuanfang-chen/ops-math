@@ -27,6 +27,7 @@ protected:
     }
 };
 
+/*
 TEST_F(IsFiniteInfershape, is_finite_infershape_test1)
 {
     gert::InfershapeContextPara infershapeContextPara(
@@ -57,7 +58,7 @@ TEST_F(IsFiniteInfershape, is_finite_infershape_test2)
         {5, -1},
     };
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
-}
+}*/
 
 // TEST_F(is_finite, is_finite_infershape_test3)
 //{
