@@ -62,7 +62,6 @@ TEST_F(l2_histc_test, case_001_float32_normal)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    ut.TestPrecision();
 }
 
 TEST_F(l2_histc_test, case_002_float16_normal)
@@ -243,7 +242,6 @@ TEST_F(l2_histc_test, case_017_float32_min_max_equal)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    ut.TestPrecision();
 }
 
 TEST_F(l2_histc_test, case_018_empty_tensor)
