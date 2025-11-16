@@ -12,7 +12,7 @@
 - 算子功能：以fillValue填充tensor对角线。
 - 计算公式：
   - 以二维为例，`wrap`为False时，填充位置为 `[r, r]`，其中`0 <= r < m`，`m = min(col, row)`，`col`为列的长度，`row`为行的长度。
-  - `wrap`为True时，填充位置为 `[r + (m + 1) * i , r]`，其中`0 <= r < m`，`m = min(col, row)`，`col`为列的长度，`row`为行的长度，`0 <= i < col // r`。
+  - `wrap`为True时，填充位置为 `[r + (m + 1) * i , r]`，其中`0 <= r < m`，`m = min(col, row)`，`col`为列的长度，`row`为行的长度，`0 <= i < col // m`。
 
 
 ## 参数说明
@@ -42,15 +42,15 @@
   </tr>
   <tr>
     <td>fillValue</td>
-    <td>输入属性</td>
-    <td>表示填充值，数据类型需要是可转换为FLOAT的数据类型。</td>
-    <td>可转换为FLOAT的数据类型</td>
+    <td>输入/输出张量</td>
+    <td>表示输入/输出张量，数据类型需要是可转换为FLOAT的数据类型。</td>
+    <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOO</td>
     <td>-</td>
   </tr>
   <tr>
     <td>wrap</td>
     <td>输入属性</td>
-    <td>表示填充方式，对于高矩阵（行数row大于列数col），若为True，每经过N行形成一条新的对角线，其中N = min(col, row)。</td>
+    <td>表示填充方式，对于高矩阵（行数row大于列数col），若wrap值为True，每经过N行形成一条新的对角线，其中N = min(col, row)。</td>
     <td>BOOL</td>
     <td>-</td>
   </tr>
@@ -67,5 +67,4 @@
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| aclnn接口 | [test_aclnn_inplace_fill_diagonal](./examples/test_aclnn_fill_diagonal_v2.cpp) | 通过[aclnnInplaceFillDiagonal](docs/aclnnInplaceFillDiagonal.md)接口方式调用InplaceFillDiagonal算子。 |
-
+| 图模式调用 | [test_geir_fill_diagonal_v2](./examples/test_geir_fill_diagonal_v2.cpp) | 通过[算子IR](op_graph/fill_diagonal_v2_proto.h)接口方式调用FillDiagonalV2算子。 |
