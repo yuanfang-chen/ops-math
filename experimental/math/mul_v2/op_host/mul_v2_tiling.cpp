@@ -25,8 +25,8 @@
 #include "util/math_util.h"
 #include "tiling_base/tiling_util.h"
 #include "tiling_base/tiling_templates_registry.h"
-#include "math/mul_v2/op_kernel/mul_v2_tiling_data.h"
-#include "math/mul_v2/op_kernel/mul_v2_tiling_key.h"
+#include "../op_kernel/mul_v2_tiling_data.h"
+#include "../op_kernel/mul_v2_tiling_key.h"
 
 namespace optiling {
 
