@@ -31,6 +31,7 @@ using namespace Ops::Math::OpTiling;
 #define UB_DATA_NUM_OTHER 8U // 对应DT_FLOAT16, DT_BFLOAT16, DT_INT16, DT_UINT16其他数据类型的ub分块数量
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
+constexpr uint32_t RESERVED_UB_SIZE = 8 * 1024; // ub固定预留8k
 struct SelectV2CompileInfo {};
 
 static ge::graphStatus TilingParseForSelectV2([[maybe_unused]] gert::TilingParseContext* context)
@@ -128,6 +129,7 @@ static ge::graphStatus SelectV2TilingFunc(gert::TilingContext* context)
     ge::graphStatus ret = GetPlatformInfo(context, ubSize, coreNum);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
     // 获取输入数据信息
+    ubSize = ubSize - RESERVED_UB_SIZE;
     uint64_t inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin32;
     ret = GetShapeAttrsInfo(context, ubSize, inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin32);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
