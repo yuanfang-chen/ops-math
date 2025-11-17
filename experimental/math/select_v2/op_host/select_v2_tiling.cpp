@@ -158,18 +158,6 @@ static ge::graphStatus SelectV2TilingFunc(gert::TilingContext* context)
     tiling->finalBigTileNum = static_cast<uint64_t>(finalBigTileNum);
     tiling->tailBlockNum = static_cast<uint64_t>(tailBlockNum);
 
-    std::cout << "inputLengthAlgin32 = " << inputLengthAlgin32 <<std::endl;
-    std::cout << "coreNum = " << coreNum <<std::endl;
-    std::cout << "tileBlockNum = " << tileBlockNum <<std::endl;
-    std::cout << "tileDataNum = " << tileDataNum <<std::endl;
-    std::cout << "tailBlockNum = " << tailBlockNum <<std::endl;
-    std::cout << "smallCoreDataNum = " << smallCoreDataNum <<std::endl;
-    std::cout << "bigCoreDataNum = " << bigCoreDataNum <<std::endl;
-    std::cout << "smallTailDataNum = " << smallTailDataNum <<std::endl;
-    std::cout << "bigTailDataNum = " << bigTailDataNum <<std::endl;
-    std::cout << "finalSmallTileNum = " << finalSmallTileNum <<std::endl;
-    std::cout << "finalBigTileNum = " << finalBigTileNum <<std::endl;    
-
     // 计算workspace大小
     OP_CHECK_IF(
         GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
