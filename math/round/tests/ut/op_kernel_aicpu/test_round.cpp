@@ -14,8 +14,8 @@
 #define private public
 #define protected public
 #endif
-#include "aicpu_test_utils.h"
-#include "aicpu_read_file.h"
+#include "utils/aicpu_test_utils.h"
+#include "utils/aicpu_read_file.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
 #include <cmath>
@@ -26,6 +26,9 @@ using namespace std;
 using namespace aicpu;
 
 class TEST_ROUND_UT : public testing::Test {};
+
+const std::string ktestcaseFilePath = 
+    "../../../../math/round/tests/ut/op_kernel_aicpu/";
 
 template <typename T>
 void CalcExpectFunc(const NodeDef &node_def, T expect_out[]) {
@@ -57,7 +60,7 @@ void CalcExpectFunc(const NodeDef &node_def, T expect_out[]) {
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);                              \
     base_type expect_out[4] = {(base_type)0};                                  \
     CalcExpectFunc(*node_def.get(), expect_out);                               \
-    CompareResult<base_type>(output, expect_out, 44);                          \
+    CompareResult<base_type>(output, expect_out, 4);                          \
   }
 
 ADD_CASE(float, DT_FLOAT)

@@ -14,7 +14,7 @@
 #define private public
 #define protected public
 #endif
-#include "aicpu_test_utils.h"
+#include "utils/aicpu_test_utils.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
 #undef private
@@ -61,7 +61,7 @@ void CalcExpectFunc(const NodeDef &node_def, T expect_out[]) {
                                 shapes, data_num)                                  \
   TEST_F(TEST_REALDIV_UT, TestRealdiv_##case_name) {                               \
     vector<DataType> data_types = {aicpu_type, aicpu_type, aicpu_type};            \
-    base_type input1[data_num[0]] = {(base_type)1};                                \
+    base_type input1[data_num[0]] = {(base_type)1, (base_type)1};                                \
     base_type input2[data_num[1]] = {(base_type)1};                                \
     base_type output[data_num[2]] = {(base_type)0};                                \
     vector<void *> datas = {(void *)input1, (void *)input2, (void *)output};       \
@@ -156,15 +156,15 @@ ADD_CASE(std::complex<float>, DT_COMPLEX64)
 
 ADD_CASE(std::complex<double>, DT_COMPLEX128)
 
-vector<vector<int64_t>> shapes_realdiv_dim3 = {{2, 1, 1}, {2, 1, 1}, {2, 1, 1}};
+vector<vector<int64_t>> shapes_realdiv_dim3 = {{2, 1, 1}, {1, 1, 1}, {2, 1, 1}};
 vector<int64_t> data_num_realdiv_dim3 = {2, 1, 2};
 REALDIV_CASE_WITH_SHAPE(int32_realdiv_vector_dim_3, int32_t, DT_INT32, shapes_realdiv_dim3, data_num_realdiv_dim3)
 
-vector<vector<int64_t>> shapes_realdiv_dim7 = {{2, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1}};
+vector<vector<int64_t>> shapes_realdiv_dim7 = {{2, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1}};
 vector<int64_t> data_num_realdiv_dim7 = {2, 1, 2};
 REALDIV_CASE_WITH_SHAPE(int16_realdiv_vector_dim_7, int16_t, DT_INT16, shapes_realdiv_dim7, data_num_realdiv_dim7)
 
-vector<vector<int64_t>> shapes_realdiv_dim8 = {{2, 1, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1, 1}};
+vector<vector<int64_t>> shapes_realdiv_dim8 = {{2, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 1, 1, 1}};
 vector<int64_t> data_num_realdiv_dim8 = {2, 1, 2};
 REALDIV_CASE_WITH_SHAPE(int16_realdiv_vector_dim_8, int16_t, DT_INT16, shapes_realdiv_dim8, data_num_realdiv_dim8)
 

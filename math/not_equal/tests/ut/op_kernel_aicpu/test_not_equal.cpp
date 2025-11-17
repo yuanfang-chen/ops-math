@@ -14,10 +14,10 @@
 #define private public
 #define protected public
 #endif
-#include "aicpu_test_utils.h"
+#include "utils/aicpu_test_utils.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
-#include "aicpu_read_file.h"
+#include "utils/aicpu_read_file.h"
 #undef private
 #undef protected
 #include "Eigen/Core"
@@ -27,6 +27,9 @@ using namespace std;
 using namespace aicpu;
 
 class TEST_NOT_EQUAL_UT : public testing::Test {};
+
+const std::string ktestcaseFilePath = 
+    "../../../../math/not_equal/tests/ut/op_kernel_aicpu/";
 
 namespace {
 template <typename T>
