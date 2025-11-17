@@ -101,7 +101,7 @@ int main()
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
-    std::vector<int64_t> selfXShape = {10, 2};
+    std::vector<int64_t> selfXShape = {49, 1, 256, 20480};
     // float16: 19328 => 15
     // bf16: 16752 => 15
     int num__ = 1;

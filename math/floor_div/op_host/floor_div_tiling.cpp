@@ -24,7 +24,7 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 const uint32_t BLOCK_SIZE = 32;
-const uint32_t BUFFER_NUM = 2;
+const uint32_t BUFFER_NUM = 1;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 const int32_t DIMS_LIMIT = 4;
@@ -148,7 +148,19 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
     uint64_t inputLengthBytes = static_cast<uint64_t>(totalIdx) * inputBytes;
 
     // ub-based tileBlockNum guard (避免为0)
-    uint32_t ubDataNumber = (inputBytes == 1ULL) ? 5U : 3U;
+    uint32_t ubDataNumber = 0;
+    if(context->GetInputDesc(0)->GetDataType() == ge::DT_BF16 || context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT16) {
+        ubDataNumber = 3 * 2 + 2 * 4;
+    } else if(context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
+        ubDataNumber = 3 * 4;
+    } else if(context->GetInputDesc(0)->GetDataType() == ge::DT_INT8 || context->GetInputDesc(0)->GetDataType() == ge::DT_UINT8) {
+        ubDataNumber = 3 * 1 + 2 * 2;
+    } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT32) {
+        ubDataNumber = 3 * 4 + 2 * 4;
+    } else {
+        OP_LOGE(context, "not support datatype");
+        return ge::GRAPH_FAILED;
+    }
     uint64_t tmp = (ubSize / BLOCK_SIZE / BUFFER_NUM);
     uint32_t tileBlockNum = 1U;
     if (tmp > 0) {
