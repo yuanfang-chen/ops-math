@@ -112,7 +112,7 @@ uint32_t GetDataTypeSize(DataType dt)
         dilation = eightByte;
     } else if (dt == ge::DT_INT8) {
         dilation = oneByte;
-    } else if (dt == ge::DT_UNT8) {
+    } else if (dt == ge::DT_UINT8) {
         dilation = oneByte;
     } else if (dt == ge::DT_BOOL) {
         dilation = oneByte;
@@ -172,7 +172,7 @@ int CreateOppInGraph(
     // 自定义代码：添加单算子定义到图中
     auto add1 = op::OnesLike("add1");
     std::vector<int64_t> xShape = {32, 4, 4, 4};
-    ADD_INPUT(1, x1, inDtype, xShape);
+    ADD_INPUT(1, x, inDtype, xShape);
 
     ADD_OUTPUT(1, y, inDtype, xShape);
 

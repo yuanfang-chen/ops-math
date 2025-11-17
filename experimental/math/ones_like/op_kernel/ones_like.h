@@ -36,8 +36,8 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void CopyOut(int32_t progress);
-    __aicore__ inline void Compute(const int32_t dataLength);
+    __aicore__ inline void CopyOut(uint32_t offset, uint32_t dataLength);
+    __aicore__ inline void Compute(uint32_t offset, uint32_t dataLength);
 
 private:
     TPipe pipe;
@@ -53,25 +53,24 @@ private:
 template <typename T>
 __aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR y, const OnesLikeTilingData* tilingData)
 {
-    if (GetBlockIdx() < tiling.formerNum) {
-        this->tileNum_ = tiling.formerTileNum;
-        this->tileLength_ = tiling.formerTileLength;
-        this->lastTileLength_ = tiling.formerLastTileLength;
+    if (GetBlockIdx() < tilingData->formerNum) {
+        this->tileNum_ = tilingData->formerTileNum;
+        this->tileLength_ = tilingData->formerTileLength;
+        this->lastTileLength_ = tilingData->formerLastTileLength;
 
-        outputGMY.SetGlobalBuffer((__gm__ T*)y + tiling.formerLength * GetBlockIdx(), tiling.formerLength);
+        outputGMY.SetGlobalBuffer((__gm__ T*)y + tilingData->formerLength * GetBlockIdx(), tilingData->formerLength);
     } else {
-        this->tileNum_ = tiling.tailTileNum;
-        this->tileLength_ = tiling.tailTileLength;
-        this->lastTileLength_ = tiling.tailLastTileLength;
+        this->tileNum_ = tilingData->tailTileNum;
+        this->tileLength_ = tilingData->tailTileLength;
+        this->lastTileLength_ = tilingData->tailLastTileLength;
 
         outputGMY.SetGlobalBuffer(
-            (__gm__ T*)y + tiling.formerLength * tiling.formerNum +
-                tiling.tailLength * (GetBlockIdx() - tiling.formerNum),
-            tiling.tailLength);
+            (__gm__ T*)y + tilingData->formerLength * tilingData->formerNum +
+                tilingData->tailLength * (GetBlockIdx() - tilingData->formerNum),
+            tilingData->tailLength);
     }
 
-    pipe.InitBuffer(inQueueX, BUFFER_NUM, tileLength * sizeof(T));
-    pipe.InitBuffer(outputQueueY, BUFFER_NUM, tileLength * sizeof(T));
+    pipe.InitBuffer(outputQueueY, BUFFER_NUM, tileLength_ * sizeof(T));
 }
 
 template <typename T>
@@ -88,7 +87,7 @@ __aicore__ inline void OnesLike<T>::Compute(uint32_t offset, uint32_t dataLength
     AscendC::LocalTensor<T> yLocal = outputQueueY.AllocTensor<T>();
 
     if constexpr (std::is_same_v<T, uint8_t> || std::is_same_v<T, int8_t> || std::is_same_v<T, bool>) {
-        AscendC::Duplicate(yLocal.template Reinterpret<uint16_t>(), 0x0101, (dataLength + 1) / 2);
+        AscendC::Duplicate(yLocal.template ReinterpretCast<uint16_t>(), (uint16_t)0x0101, (dataLength + 1) / 2);
     } else if constexpr (std::is_same_v<T, float16_t>) {
         AscendC::Duplicate(yLocal, (T)1, dataLength);
     } else if constexpr (std::is_same_v<T, int32_t>) {
@@ -96,7 +95,7 @@ __aicore__ inline void OnesLike<T>::Compute(uint32_t offset, uint32_t dataLength
     } else if constexpr (std::is_same_v<T, float>) {
         AscendC::Duplicate(yLocal, (T)1, dataLength);
     } else if constexpr (std::is_same_v<T, bfloat16_t>) {
-        AscendC::Duplicate(yLocal.template Reinterpret<uint16_t>(), 0x3F80, dataLength);
+        AscendC::Duplicate(yLocal.template ReinterpretCast<uint16_t>(), (uint16_t)0x3F80, dataLength);
     }
 
     outputQueueY.EnQue<T>(yLocal);
@@ -105,8 +104,8 @@ __aicore__ inline void OnesLike<T>::Compute(uint32_t offset, uint32_t dataLength
 template <typename T>
 __aicore__ inline void OnesLike<T>::Process()
 {
-    int32_t loopCount = tileNum_ * BUFFER_NUM;
-    for (int32_t i = 0; i < loopCount; i++) {
+    uint32_t loopCount = tileNum_ * BUFFER_NUM;
+    for (uint32_t i = 0; i < loopCount; i++) {
         Compute(i * tileLength_, tileLength_);
         CopyOut(i * tileLength_, tileLength_);
     }

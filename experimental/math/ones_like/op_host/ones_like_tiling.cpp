@@ -16,6 +16,8 @@
 
 #include "log/log.h"
 #include "util/math_util.h"
+#include "tiling/platform/platform_ascendc.h"
+#include "register/op_impl_registry.h"
 #include "tiling_base/tiling_util.h"
 #include "tiling_base/tiling_templates_registry.h"
 #include "experimental/math/ones_like/op_kernel/ones_like_tiling_data.h"
@@ -27,7 +29,7 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-const uint32_t WS_SYS_SIZE = 0; // 16U * 1024U * 1024U;
+const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 const int32_t DIMS_LIMIT = 4;
 constexpr int32_t ATTRPOS0 = 0;
 constexpr uint32_t INDEXZERO = 0;
@@ -92,13 +94,17 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
 
 ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
-    size_t* currentWorkspace = context->GetWorkspaceSizes(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
-    currentWorkspace[0] = WS_SYS_SIZE;
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    size_t usrSize = 0;
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+    size_t* currentWorkspace = context->GetWorkspaceSizes(
+        1); // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
+    currentWorkspace[0] = usrSize + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
 
-static uint32_t GetDataTypeSize(DataType dt)
+static uint32_t GetDataTypeSize(ge::DataType dt)
 {
     int size = 0;
     switch (dt) {
@@ -154,8 +160,8 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
     if (totalIdx < 4 * 1024) {
         block_num = 1;
     }
-    int max_tile_len = ubSize / GetDataTypeSize(dataType) / 2;
-    int block_size = totalIdx / block_num;
+    uint32_t max_tile_len = ubSize / GetDataTypeSize(dataType) / 2;
+    uint32_t block_size = totalIdx / block_num;
 
     tiling->formerNum = (totalIdx % block_num) == 0 ? block_num : (totalIdx % block_num);
     tiling->tailNum = block_num - tiling->formerNum;

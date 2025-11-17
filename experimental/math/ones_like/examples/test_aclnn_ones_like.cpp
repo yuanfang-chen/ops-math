@@ -12,7 +12,7 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnn_ones_like.h"
+#include "aclnn_ones.h"
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
@@ -118,8 +118,8 @@ int main()
     aclOpExecutor* executor;
 
     // 4. 调用aclnnOnesLike第一段接口
-    ret = aclnnOnesLikeGetWorkspaceSize(selfX, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnOnesLikeGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnInplaceOneGetWorkspaceSize(selfX, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceOneGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
@@ -129,8 +129,8 @@ int main()
     }
 
     // 5. 调用aclnnOnesLike第二段接口
-    ret = aclnnOnesLike(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnOnesLike failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnInplaceOne(workspaceAddr, workspaceSize, executor, stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceOne failed. ERROR: %d\n", ret); return ret);
 
     // 6. （固定写法）同步等待任务执行结束
     ret = aclrtSynchronizeStream(stream);
