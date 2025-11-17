@@ -1,3 +1,3 @@
 # SelectV2
 
-本目录仅包含SelectV2算子对应的aclnn接口；如您想要贡献该算子的AscendC实现，请参考[贡献流程](../../CONTRIBUTING.md)。
+本文档内容正按全新接口模板整改中，将陆续上线。
