@@ -4,13 +4,18 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>昇腾910_95 AI处理器</term>   |     ×    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
 |  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品 </term>    |     ×    |
+|  <term>Atlas 训练系列产品</term>    |     ×    |
+|  <term>Atlas 200/300/500 推理产品</term>       |     ×    |
 
 ## 功能说明
 
 - 算子功能：
-  TransformBiasRescaleQkv`算子是一个用于处理多头注意力机制中查询（Query）、键（Key）、值（Value）向量的接口。它用于调整这些向量的偏置（Bias）和缩放（Rescale）因子，以优化注意力计算过程。
+  TransformBiasRescaleQkv算子是一个用于处理多头注意力机制中查询（Query）、键（Key）、值（Value）向量的接口。它用于调整这些向量的偏置（Bias）和缩放（Rescale）因子，以优化注意力计算过程。
 
 - 计算公式：  
   逐个元素计算过程见公式：
@@ -196,7 +201,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
     <tr>
       <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="8">161002</td>
-      <td><li>qkv和qkvBias的数据类型和数据格式不在支持的范围之内。</li><li>qkv和qkvBias的数据类型不一致。</li><li>qkv和qkvBias的shape不满足参数说明的要求。</li></td>
+      <td><ul><li>qkv和qkvBias的数据类型和数据格式不在支持的范围之内。</li><li>qkv和qkvBias的数据类型不一致。</li><li>qkv和qkvBias的shape不满足参数说明的要求。</li></ul></td>
     </tr>
   </tbody></table>
 

@@ -4,8 +4,13 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>昇腾910_95 AI处理器</term>   |     ×    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     ×    |
 |  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品 </term>    |     √    |
+|  <term>Atlas 训练系列产品</term>    |     ×    |
+|  <term>Atlas 200/300/500 推理产品</term>       |     ×    |
 
 ## 功能说明
 
@@ -25,13 +30,13 @@
      Z1 = x_{i} \cdot weightA[i, layerIdx, :, :]
      $$
   
-  3. 得到的Z1继续和weightB做矩阵乘：
+  3. 得到的`Z1`继续和weightB做矩阵乘：
      
      $$
      Z2 = Z1 \cdot weightB[i, layerIdx, :, :] \times scale
      $$
   
-  4. 最终把Z2输出累加到y上：
+  4. 最终把`Z2`输出累加到y上：
     
      $$
      \text{out} = y[:, yOffset: yOffset+ySliceSize] + Z2
@@ -117,7 +122,7 @@ aclnnStatus aclnnAddLora(
       <td>表示进行矩阵乘的第二个权重矩阵，公式中的weightB。</td>
       <td><ul><li>shape维度4维：[W, L, H2, R]，第三维需要小于y的第二维（H2 < H3），且H2是16的整数倍，同时H2的范围必须支持1~131072；R的范围必须支持1~128，同时为16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
       <td>FLOAT16</td>
-      <td>ND</td>
+      <td>ND、NZ</td>
       <td>4</td>
       <td>√</td>
     </tr>
@@ -125,7 +130,7 @@ aclnnStatus aclnnAddLora(
       <td>indices</td>
       <td>输入</td>
       <td>标识输入x的分组索引，公式中的输入indices。</td>
-      <td><li>shape维度1维：[B]。</li><li>shape维度1维：[B]。</li><li>第一维需要和x以及y的第一维保持一致，都用`B`表示。</li><li>不支持空Tensor。</li></td>
+      <td><ul><li>shape维度1维：[B]。</li><li>shape维度1维：[B]。</li><li>第一维需要和x以及y的第一维保持一致，都用`B`表示。</li><li>不支持空Tensor。</li></ul></td>
       <td>INT32</td>
       <td>ND</td>
       <td>1</td>
@@ -135,9 +140,9 @@ aclnnStatus aclnnAddLora(
       <td>weightAOptional</td>
       <td>输入</td>
       <td>表示进行矩阵乘的第一个权重矩阵，为空时会跳过第一个矩阵乘，公式中的weightA。</td>
-      <td><li>shape维度4维：[W, L, R, H1]，前两维需要和`weightB`的前两维一致，用`W`和`L`表示，其中W的范围支持1~30；L范围支持1~32；第三维需要和`weightB`的第四维保持一致，都用`R`表示；第四维需要和`x`的第二维保持一致，都用`H1`表示，需要是16的整数倍。</li><li>不支持空Tensor。</li></td>
+      <td><ul><li>shape维度4维：[W, L, R, H1]，前两维需要和`weightB`的前两维一致，用`W`和`L`表示，其中W的范围支持1~30；L范围支持1~32；第三维需要和`weightB`的第四维保持一致，都用`R`表示；第四维需要和`x`的第二维保持一致，都用`H1`表示，需要是16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
       <td>FLOAT16</td>
-      <td>ND</td>
+      <td>ND、NZ</td>
       <td></td>
       <td>√</td>
     </tr>
@@ -185,7 +190,7 @@ aclnnStatus aclnnAddLora(
       <td>out</td>
       <td>输出</td>
       <td>输出张量，公式中的输出out。</td>
-      <td><li>输出的数据类型与输入保持一致。</li><li>输出shape和输入y的shape维度一致。</li></td>
+      <td><ul><li>输出的数据类型与输入保持一致。</li><li>输出shape和输入y的shape维度一致。</li></ul></td>
       <td>FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -214,6 +219,7 @@ aclnnStatus aclnnAddLora(
   </tbody>
   </table>
 
+  - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>：weightB和weightAOptional的数据格式支持ND。
 
 - **返回值：**
 
@@ -240,7 +246,7 @@ aclnnStatus aclnnAddLora(
     <tr>
       <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="8">161002</td>
-      <td><li>输入/输出参数的数据类型不在支持的范围之内。</li><li>多个输入tensor之间的shape信息不匹配（详见参数说明）。</li><li>输入tensor的shape信息暂不支持（详见参数说明）。</li></td>
+      <td><ul><li>输入/输出参数的数据类型不在支持的范围之内。</li><li>多个输入tensor之间的shape信息不匹配（详见参数说明）。</li><li>输入tensor的shape信息暂不支持（详见参数说明）。</li></ul></td>
     </tr>
   </tbody></table>
 
