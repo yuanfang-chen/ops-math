@@ -47,6 +47,10 @@ private:
     __aicore__ inline void Compute(int32_t progress);
     __aicore__ inline void PowCompute(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal, LocalTensor<uint8_t> &mask);
     __aicore__ inline void PowComputeUint8(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal, LocalTensor<uint8_t> &mask);
+    __aicore__ inline void ComputeFor16(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal);
+    __aicore__ inline void ComputeForInt32(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal);
+    __aicore__ inline void ComputeForUInt8(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal);
+    __aicore__ inline void ComputeForInt8(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal);
 
 private:
     TPipe pipe;
@@ -108,7 +112,6 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM_ADDR expone
             pipe.InitBuffer(maskTmp, this->tileDataNum * sizeof(uint8_t));
         }
     }
-
 }
 
 template <typename TYPE_X, typename TYPE_Y>
@@ -183,7 +186,65 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::PowComputeUint8(LocalTensor<fl
     
     Compare(mask, xLocal, zeros, CMPMODE::EQ, this->processDataNum); // x等于0的部分
     Select(yLocal, mask, p1, yLocal, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
-    
+}
+
+template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeFor16(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal,
+                                                                LocalTensor<TYPE_Y> &yLocal){
+    LocalTensor<float> xLocalFp = xCastTmp.Get<float>();
+    LocalTensor<float> expLocalFp = expCastTmp.Get<float>();
+    LocalTensor<float> yLocalFp = xLocal.template ReinterpretCast<float>();
+    LocalTensor<uint8_t> mask = maskTmp.Get<uint8_t>();
+    Cast(xLocalFp, xLocal, RoundMode::CAST_NONE, this->processDataNum);
+    Cast(expLocalFp, expLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PowCompute(xLocalFp, expLocalFp, yLocalFp, mask);
+    Cast(yLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
+}
+
+template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForInt32(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal,
+                                                                LocalTensor<TYPE_Y> &yLocal){
+    LocalTensor<float> xLocalFp = xLocal.template ReinterpretCast<float>();
+    LocalTensor<float> expLocalFp = expLocal.template ReinterpretCast<float>();
+    LocalTensor<float> yLocalFp = yLocal.template ReinterpretCast<float>();
+    LocalTensor<uint8_t> mask = maskTmp.Get<uint8_t>();
+    Cast(xLocalFp, xLocal, RoundMode::CAST_NONE, this->processDataNum);
+    Cast(expLocalFp, expLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PowCompute(xLocalFp, expLocalFp, yLocalFp, mask);
+    Cast(yLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
+}
+
+template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForInt8(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal,
+                                                                LocalTensor<TYPE_Y> &yLocal){
+    LocalTensor<float> xLocalFp = xCastTmp.Get<float>();
+    LocalTensor<float> expLocalFp = expCastTmp.Get<float>();
+    LocalTensor<float> yLocalFp = yCastTmp.Get<float>();
+    LocalTensor<half> tmpLocal = tranCastTmp.Get<half>();
+    LocalTensor<uint8_t> mask = xLocal.template ReinterpretCast<uint8_t>();
+    Cast(tmpLocal, xLocal, RoundMode::CAST_NONE, this->processDataNum);
+    Cast(xLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
+    Cast(tmpLocal, expLocal, RoundMode::CAST_NONE, this->processDataNum);
+    Cast(expLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PowCompute(xLocalFp, expLocalFp, yLocalFp, mask);
+    Cast(tmpLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
+    Cast(yLocal, tmpLocal, RoundMode::CAST_RINT, this->processDataNum);
+}
+
+template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForUInt8(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal,
+                                                                LocalTensor<TYPE_Y> &yLocal){
+    LocalTensor<float> xLocalFp = xCastTmp.Get<float>();
+    LocalTensor<float> expLocalFp = expCastTmp.Get<float>();
+    LocalTensor<float> yLocalFp = yCastTmp.Get<float>();
+    LocalTensor<half> tmpLocal = tranCastTmp.Get<half>();
+    Cast(tmpLocal, xLocal, RoundMode::CAST_NONE, this->processDataNum);
+    Cast(xLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
+    Cast(tmpLocal, expLocal, RoundMode::CAST_NONE, this->processDataNum);
+    Cast(expLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PowComputeUint8(xLocalFp, expLocalFp, yLocalFp, xLocal);
+    Cast(tmpLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
+    Cast(yLocal, tmpLocal, RoundMode::CAST_RINT, this->processDataNum);
 }
 
 template <typename TYPE_X, typename TYPE_Y>
@@ -194,51 +255,16 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::Compute(int32_t progress)
     LocalTensor<TYPE_Y> yLocal = outQueueY.AllocTensor<TYPE_Y>();
     if constexpr ( IsSameType<TYPE_X, half>::value || IsSameType<TYPE_X, bfloat16_t>::value
                      || IsSameType<TYPE_X, int16_t>::value) {
-        LocalTensor<float> xLocalFp = xCastTmp.Get<float>();
-        LocalTensor<float> expLocalFp = expCastTmp.Get<float>();
-        LocalTensor<float> yLocalFp = xLocal.template ReinterpretCast<float>();
-        LocalTensor<uint8_t> mask = maskTmp.Get<uint8_t>();
-        Cast(xLocalFp, xLocal, RoundMode::CAST_NONE, this->processDataNum);
-        Cast(expLocalFp, expLocal, RoundMode::CAST_NONE, this->processDataNum);
-        PowCompute(xLocalFp, expLocalFp, yLocalFp, mask);
-        Cast(yLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
+        ComputeFor16(xLocal, expLocal, yLocal);
     }
     if constexpr (IsSameType<TYPE_X, int32_t>::value) {
-        LocalTensor<float> xLocalFp = xLocal.template ReinterpretCast<float>();
-        LocalTensor<float> expLocalFp = expLocal.template ReinterpretCast<float>();
-        LocalTensor<float> yLocalFp = yLocal.template ReinterpretCast<float>();
-        LocalTensor<uint8_t> mask = maskTmp.Get<uint8_t>();
-        Cast(xLocalFp, xLocal, RoundMode::CAST_NONE, this->processDataNum);
-        Cast(expLocalFp, expLocal, RoundMode::CAST_NONE, this->processDataNum);
-        PowCompute(xLocalFp, expLocalFp, yLocalFp, mask);
-        Cast(yLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
+        ComputeForInt32(xLocal, expLocal, yLocal);
     }
     if constexpr ( IsSameType<TYPE_X, uint8_t>::value) {
-        LocalTensor<float> xLocalFp = xCastTmp.Get<float>();
-        LocalTensor<float> expLocalFp = expCastTmp.Get<float>();
-        LocalTensor<float> yLocalFp = yCastTmp.Get<float>();
-        LocalTensor<half> tmpLocal = tranCastTmp.Get<half>();
-        Cast(tmpLocal, xLocal, RoundMode::CAST_NONE, this->processDataNum);
-        Cast(xLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
-        Cast(tmpLocal, expLocal, RoundMode::CAST_NONE, this->processDataNum);
-        Cast(expLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
-        PowComputeUint8(xLocalFp, expLocalFp, yLocalFp, xLocal);
-        Cast(tmpLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
-        Cast(yLocal, tmpLocal, RoundMode::CAST_RINT, this->processDataNum);
+        ComputeForUInt8(xLocal, expLocal, yLocal);
     }
     if constexpr ( IsSameType<TYPE_X, int8_t>::value) {
-        LocalTensor<float> xLocalFp = xCastTmp.Get<float>();
-        LocalTensor<float> expLocalFp = expCastTmp.Get<float>();
-        LocalTensor<float> yLocalFp = yCastTmp.Get<float>();
-        LocalTensor<half> tmpLocal = tranCastTmp.Get<half>();
-        LocalTensor<uint8_t> mask = xLocal.template ReinterpretCast<uint8_t>();
-        Cast(tmpLocal, xLocal, RoundMode::CAST_NONE, this->processDataNum);
-        Cast(xLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
-        Cast(tmpLocal, expLocal, RoundMode::CAST_NONE, this->processDataNum);
-        Cast(expLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
-        PowCompute(xLocalFp, expLocalFp, yLocalFp, mask);
-        Cast(tmpLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
-        Cast(yLocal, tmpLocal, RoundMode::CAST_RINT, this->processDataNum);
+        ComputeForInt8(xLocal, expLocal, yLocal);
     }
     if constexpr ( IsSameType<TYPE_X, float32_t>::value) {
         LocalTensor<uint8_t> mask = maskTmp.Get<uint8_t>();

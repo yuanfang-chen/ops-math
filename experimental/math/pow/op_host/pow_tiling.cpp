@@ -29,6 +29,9 @@ namespace optiling {
     const uint32_t BLOCK_SIZE = 256;
     const uint32_t BUFFER_NUM = 2;
     const uint32_t WS_SYS_SIZE = 0;
+    const uint64_t UB_DATA_NUMBER_32 = 6;
+    const uint64_t UB_DATA_NUMBER_16 = 12;
+    const uint64_t UB_DATA_NUMBER_8 = 25;
     struct PowCompileInfo {};
     struct PowShapeInfo {
         uint64_t inputNum{0};
@@ -87,20 +90,20 @@ namespace optiling {
         }
         info.inputBytes = inputLength / info.inputNum;
         auto dataType = context->GetInputDesc(0)->GetDataType();
-        uint64_t ubDataNumber = 6;
+        uint64_t ubDataNumber = UB_DATA_NUMBER_32;
         switch (dataType) {
             case ge::DT_FLOAT:
             case ge::DT_INT32:
-                ubDataNumber = 6;
+                ubDataNumber = UB_DATA_NUMBER_32;
                 break;
             case ge::DT_FLOAT16:
             case ge::DT_INT16:
             case ge::DT_BF16:
-                ubDataNumber = 12;
+                ubDataNumber = UB_DATA_NUMBER_16;
                 break;
             case ge::DT_UINT8:
             case ge::DT_INT8:
-                ubDataNumber = 25;
+                ubDataNumber = UB_DATA_NUMBER_8;
                 break;
             default:
                 break;
