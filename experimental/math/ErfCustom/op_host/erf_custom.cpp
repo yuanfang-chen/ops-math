@@ -21,6 +21,7 @@ namespace optiling {
 const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
 static ge::graphStatus TilingFunc(gert::TilingContext* context)
+
 {
     ErfCustomTilingData tiling;
     uint64_t ubLength = 0;
@@ -30,17 +31,24 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
 
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubLength);
-    auto coreNum = ascendcPlatform.GetCoreNum();
+
+    auto totalCoreNum = ascendcPlatform.GetCoreNumAiv();
+    // ASCENDXXX请替换为实际的版本型号
+    if (ascendcPlatform.GetSocVersion() == platform_ascendc::SocVersion::ASCEND910B) {
+       totalCoreNum = totalCoreNum + ascendcPlatform.GetCoreNumVector();
+    }
 
     // Based on the input length and the number of inputs, the number of bytes of the input data type is obtained
     uint64_t inputDataNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     uint32_t dataTypeLength = 0;
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), dataTypeLength);
     uint64_t inputLength = inputDataNum * dataTypeLength;
-    if (coreNum == 0 || BLOCK_SIZE == 0) 
+    
+    if (totalCoreNum == 0 || BLOCK_SIZE == 0)  // 修改：使用totalCoreNum替代coreNum
     {
         return ge::GRAPH_FAILED;
     }
+
 /* ---------- 1. 按 dtype 精算「同时驻留 buffer 条数」 ---------- */
     uint32_t bufferCnt = 0;
     if (dataTypeLength == 4) {          // float32
@@ -48,6 +56,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     } else if (dataTypeLength == 2) {   // fp16 / bf16
         bufferCnt = 4 + 6;          // 2 Queue + 2 cast + 3 tmpBuf
     } 
+
 /* ---------- 2. 每条 buffer 可用字节上限（向下取整） ---------- */
     uint64_t ubPartLength = ubLength / bufferCnt;
     if (ubPartLength < BLOCK_SIZE) {
@@ -63,16 +72,16 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
 
     if(ubPartDataNum >= inputDataNum)
     {
-        coreNum=1;
+        totalCoreNum = 1;  // 修改：使用totalCoreNum
     }
     else
     {
         // There is at least 32B of data on each core, satisfying several settings for several cores. The maximum number of audits is the actual number of audits
-        coreNum = (coreNum <  inputLengthAlign32 / BLOCK_SIZE) ? coreNum : inputLengthAlign32 / BLOCK_SIZE;
+        totalCoreNum = (totalCoreNum <  inputLengthAlign32 / BLOCK_SIZE) ? totalCoreNum : inputLengthAlign32 / BLOCK_SIZE;  // 修改：使用totalCoreNum
     }
 
-    uint64_t everyCoreInputBlockNum = inputLengthAlign32 / BLOCK_SIZE / coreNum;
-    uint32_t tailBlockNum = (inputLengthAlign32 / BLOCK_SIZE) % coreNum;
+    uint64_t everyCoreInputBlockNum = inputLengthAlign32 / BLOCK_SIZE / totalCoreNum;  // 修改：使用totalCoreNum
+    uint32_t tailBlockNum = (inputLengthAlign32 / BLOCK_SIZE) % totalCoreNum;         // 修改：使用totalCoreNum
 
     // Small chunks are calculated and sliced several times using the number of data on each core
     uint32_t smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / dataTypeLength;
@@ -82,20 +91,13 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     uint32_t smallCoreTailDataNum = smallCoreDataNum - ubPartDataNum * (smallCoreLoopNum-1);
     smallCoreTailDataNum = smallCoreTailDataNum == 0 ? ubPartDataNum : smallCoreTailDataNum;
 
-    if(0 != tailBlockNum)
-    {
-        everyCoreInputBlockNum += 1;
-        bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / dataTypeLength;
-        bigCoreLoopNum = bigCoreDataNum / ubPartDataNum;
-        bigCoreLoopNum = (everyCoreInputBlockNum % ubPartBlockNum) == 0 ? bigCoreLoopNum : bigCoreLoopNum + 1;
-        bigCoreTailDataNum = bigCoreDataNum - ubPartDataNum * (bigCoreLoopNum-1);
-        bigCoreTailDataNum = bigCoreTailDataNum == 0 ? ubPartDataNum : bigCoreTailDataNum;
-        context->SetTilingKey(1);
-    }
-    else
-    {
-        context->SetTilingKey(0);
-    }
+    everyCoreInputBlockNum += 1;
+    bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / dataTypeLength;
+    bigCoreLoopNum = bigCoreDataNum / ubPartDataNum;
+    bigCoreLoopNum = (everyCoreInputBlockNum % ubPartBlockNum) == 0 ? bigCoreLoopNum : bigCoreLoopNum + 1;
+    bigCoreTailDataNum = bigCoreDataNum - ubPartDataNum * (bigCoreLoopNum-1);
+    bigCoreTailDataNum = bigCoreTailDataNum == 0 ? ubPartDataNum : bigCoreTailDataNum;
+  
 
     tiling.set_smallCoreDataNum(smallCoreDataNum);
     tiling.set_bigCoreDataNum(bigCoreDataNum);
@@ -105,7 +107,9 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     tiling.set_smallCoreLoopNum(smallCoreLoopNum);
     tiling.set_bigCoreLoopNum(bigCoreLoopNum);
     tiling.set_tailBlockNum(tailBlockNum);
-    context->SetBlockDim(coreNum);
+    
+    // +++ 关键修改2：设置总核心数为AI Core和Vector Core的总和 +++
+    context->SetBlockDim(totalCoreNum);  // 这将启动所有AI Core和Vector Core[1,5](@ref)
 
     tiling.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
@@ -113,6 +117,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     currentWorkspace[0] = 0;
     return ge::GRAPH_SUCCESS;
 }
+
 }
 
 
@@ -161,5 +166,6 @@ public:
 
 OP_ADD(ErfCustom);
 }
+
 
 
