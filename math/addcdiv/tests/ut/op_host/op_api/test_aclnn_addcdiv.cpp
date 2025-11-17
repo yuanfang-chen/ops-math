@@ -13,7 +13,7 @@
 #include <array>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_addcdiv.h"
+#include "aclnn_addcdiv.h"
 
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"

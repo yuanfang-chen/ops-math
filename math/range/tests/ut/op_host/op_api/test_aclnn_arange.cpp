@@ -12,7 +12,7 @@
 #include <array>
 #include <vector>
 
-#include "level2/aclnn_arange.h"
+#include "aclnn_arange.h"
 
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"

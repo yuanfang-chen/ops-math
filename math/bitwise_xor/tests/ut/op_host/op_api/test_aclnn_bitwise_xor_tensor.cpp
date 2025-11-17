@@ -13,7 +13,7 @@
 #include <array>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_bitwise_xor_tensor.h"
+#include "aclnn_bitwise_xor_tensor.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/tensor_desc.h"

@@ -9,7 +9,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "gtest/gtest.h"
-#include "level2/aclnn_isin_tensor_scalar.h"
+#include "aclnn_isin_tensor_scalar.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"

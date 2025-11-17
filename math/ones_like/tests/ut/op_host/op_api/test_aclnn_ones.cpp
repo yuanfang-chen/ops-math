@@ -10,7 +10,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "level2/aclnn_ones.h"
+#include "aclnn_ones.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "opdev/platform.h"

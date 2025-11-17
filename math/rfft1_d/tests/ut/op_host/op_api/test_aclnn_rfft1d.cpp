@@ -12,7 +12,7 @@
 // #include <vector>
 // #include "gtest/gtest.h"
 
-// #include "level2/acl_rfft1d.h"
+// #include "acl_rfft1d.h"
 
 // #include "op_api_ut_common/inner/types.h"
 // #include "op_api_ut_common/op_api_ut.h"

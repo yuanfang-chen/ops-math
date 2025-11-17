@@ -11,7 +11,7 @@
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"
-#include "level2/aclnn_square.h"
+#include "aclnn_square.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"

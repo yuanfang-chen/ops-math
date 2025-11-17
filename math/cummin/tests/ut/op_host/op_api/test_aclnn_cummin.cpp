@@ -9,7 +9,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "level2/aclnn_cummin.h"
+#include "aclnn_cummin.h"
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"

@@ -13,7 +13,7 @@
 
 #include "gtest/gtest.h"
 #include "platform/platform_info.h"
-#include "level2/aclnn_repeat.h"
+#include "aclnn_repeat.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"

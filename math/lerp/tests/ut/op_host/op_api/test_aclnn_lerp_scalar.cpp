@@ -17,7 +17,7 @@
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_lerp_scalar.h"
+#include "aclnn_lerp_scalar.h"
 
 #include "op_api_ut_common/inner/types.h"
 #include "op_api_ut_common/op_api_ut.h"
