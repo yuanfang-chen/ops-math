@@ -24,7 +24,7 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 const uint32_t BLOCK_SIZE = 32;
-const uint32_t BUFFER_NUM = 1;
+const uint32_t BUFFER_NUM = 2;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 const int32_t DIMS_LIMIT = 4;

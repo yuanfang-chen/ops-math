@@ -25,7 +25,7 @@ namespace NsFloorDiv {
 
 using namespace AscendC;    
     
-constexpr int32_t BUFFER_NUM = 1;
+constexpr int32_t BUFFER_NUM = 2;
 template <typename T, typename V>
 class FloorDiv {
 public:
@@ -44,7 +44,7 @@ private:
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueX;
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueY;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueZ;
-    TQue<QuePosition::VECIN, BUFFER_NUM> tmp0, tmp1;
+    TBuf<QuePosition::VECCALC> tmp0, tmp1;
     GlobalTensor<T> inputGMX;
     GlobalTensor<T> inputGMY;
     GlobalTensor<T> outputGMZ;
@@ -81,8 +81,8 @@ __aicore__ inline void FloorDiv<T, V>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, con
     pipe.InitBuffer(inputQueueY, BUFFER_NUM, this->tileDataNum * sizeof(T));
     pipe.InitBuffer(outputQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(T));
     if constexpr (!std::is_same_v<T, float>) {
-        pipe.InitBuffer(tmp0, BUFFER_NUM, this->tileDataNum * sizeof(V));
-        pipe.InitBuffer(tmp1, BUFFER_NUM, this->tileDataNum * sizeof(V));
+        pipe.InitBuffer(tmp0, this->tileDataNum * sizeof(V));
+        pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(V));
     }
 }
 
@@ -115,8 +115,9 @@ __aicore__ inline void FloorDiv<T, V>::Compute(int32_t progress)
         AscendC::Div(xLocal, xLocal, yLocal, this->processDataNum);
         AscendC::Floor(zLocal, xLocal, this->processDataNum);
     } else {
-        AscendC::LocalTensor<V> xFloat = tmp0.AllocTensor<V>(); // 转换为V类型，可能为half或float
-        AscendC::LocalTensor<V> yFloat = tmp1.AllocTensor<V>();
+        
+        AscendC::LocalTensor<V> xFloat = tmp0.Get<V>(); // 转换为V类型，可能为half或float
+        AscendC::LocalTensor<V> yFloat = tmp1.Get<V>();
 
         AscendC::Cast(xFloat, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(yFloat, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
@@ -131,9 +132,8 @@ __aicore__ inline void FloorDiv<T, V>::Compute(int32_t progress)
         // AscendC::DumpTensor(yFloat, 121, 10);
 
         AscendC::Cast(zLocal, yFloat, AscendC::RoundMode::CAST_FLOOR, this->processDataNum);
-        
-        tmp0.FreeTensor(xFloat);
-        tmp1.FreeTensor(yFloat);
+        // tmp0.FreeTensor(xFloat);
+        // tmp1.FreeTensor(yFloat);
     }
     inputQueueX.FreeTensor(xLocal);
     inputQueueY.FreeTensor(yLocal);
