@@ -14,16 +14,19 @@
 #define private public
 #define protected public
 #endif
-#include "aicpu_test_utils.h"
+#include "utils/aicpu_test_utils.h"
+#include "utils/aicpu_read_file.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
-#include "aicpu_read_file.h"
 #undef private
 #undef protected
 #include "Eigen/Core"
 
 using namespace std;
 using namespace aicpu;
+
+const std::string ktestcaseFilePath =
+    "../../../../math/add/tests/ut/op_kernel_aicpu/";
 
 class TEST_ADD_UT : public testing::Test {};
 

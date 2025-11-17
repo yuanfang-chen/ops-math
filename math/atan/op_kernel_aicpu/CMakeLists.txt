@@ -29,5 +29,5 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
 endif()
 
 if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
-    # AddAicpuOpTestCase(atan)
+  AddAicpuOpTestCase(atan)
 endif()
