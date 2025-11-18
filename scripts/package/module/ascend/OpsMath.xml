@@ -27,13 +27,6 @@
             file_type="shared"
             install_softlink="$(TARGET_ENV)/lib64/libophost_math.so"/>
     </file_info>
-    <file_info value="ops_common_math_lib" copy_type="delivery" src_path="build/"
-        dst_path="lib/"
-        install_path="ops_math/$(TARGET_ENV)/lib64" install_mod="555">
-        <file value="libcommon_math.so"
-            file_type="shared"
-            install_softlink="$(TARGET_ENV)/lib64/libcommon_math.so"/>
-    </file_info>
     <file_info value="ops_es_packages_lib" copy_type="delivery" src_path=""
         dst_path="es_packages/lib64"
         install_path="ops_math/$(TARGET_ENV)/lib64" install_mod="555">

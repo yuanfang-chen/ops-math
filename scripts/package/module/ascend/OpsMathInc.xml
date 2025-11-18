@@ -13,7 +13,7 @@
     </file_info>
     <file_info copy_type="delivery" src_path=""
         dst_path="built-in/op_impl/aicpu/"
-        install_path="ops_math/built-in/op_impl/aicpu/" install_type="all">
+        install_path="ops_math/built-in/op_impl/aicpu/" install_type="all" optional="true">
         <file value="config" install_mod="755" entity="true"/>
         <file value="kernel" install_mod="755" entity="true"/>
     </file_info>
