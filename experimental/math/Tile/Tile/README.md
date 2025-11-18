@@ -141,18 +141,15 @@ Tile算子的TBE版本实现流程如下：
 #### 3.2.1 Host侧设计
 
 **3.2.1.1 分核策略**
-- 采用SPMD（Single-Program Multiple-Data）数据并行策略
 - 优先使用满核原则，根据数据总量和AI Core数量均衡分配计算任务
 - 当数据量能在核间均分时，各核处理相同大小的数据块；不能均分时，余数数据分配给前几个核处理
 - 小数据量场景下使用单核处理，大数据量时采用多核并行处理
 
 **3.2.1.2 数据分块和内存优化策略**
-- **UB内存大小获取**：通过`GetCoreMemSize`函数获取UB内存大小，作为数据切分依据
-- **Tile块计算**：根据UB内存大小、输入数据类型及双缓冲机制，计算每个Tile块的最佳数据量
-- **数据切分**：将输入数据按Tile块大小切分，计算每个core处理的数据块数量和最后一个block的剩余数据量
+- **数据切分**：计算每个core处理的数据块数量和最后一个block的剩余数据量
 
 **3.2.1.3 tilingKey规划策略**
-- 不需要复杂的tilingKey参数，使用基本的分块参数即可
+- 计算输入/输出 4D 分量（in_n/in_c/in_h/in_w、out_n/out_c/out_h/out_w）、各维重复倍数（mul_n/mul_c/mul_h/mul_w）、总元素数 totalLength，并写入 GM tiling 区域
 
 #### 3.2.2 kernel 侧设计
 
@@ -169,7 +166,7 @@ Tile算子的TBE版本实现流程如下：
     A --> B[Host 侧：计算输入/输出 4D 分量（in_n/in_c/in_h/in_w、out_n/out_c/out_h/out_w）、各维重复倍数（mul_n/mul_c/mul_h/mul_w）、总元素数 totalLength，并写入 GM tiling 区域]  
     B --> C[设备初始化与内存分配]  
     C --> D[核函数入口：读取 tilingData，判断是否仅 H/W 方向重复（mul_n==1 && mul_c==1）]  
-    subgraph 分支1 [高性能路径]  
+    subgraph 分支1 [vector路径]  
     D --> E1[条件满足 → 进入 KernelTileHwUb.Init]  
     E1 --> F1[Init：将 N×C×H 展平为 totalInRows，每行长度 = in_w；按 BlockIdx 计算本核负责的连续行区间(rowsBegin, rowsEnd)]  
     F1 --> G1[Init：设置 GlobalTensor（xGm/yGm）基址与长度，初始化双缓冲队列（inQueue/outQueue，BUFFER_NUM=2）]  
@@ -182,7 +179,7 @@ Tile算子的TBE版本实现流程如下：
     M1 --> U[Host 侧回收资源]  
     end
 
-    subgraph 分支2 [通用路径]  
+    subgraph 分支2 [scalar路径]  
     D --> E2[条件不满足 → 进入 ComputeTile4DScalar]  
     E2 --> F2[计算本核负责的输出一维索引区间 [start, end)（totalLength 均匀分块）]  
     F2 --> G2[循环遍历 oidx ∈ [start, end)]  
@@ -208,7 +205,6 @@ Atlas A2训练系列产品
 - **支持数据类型**：输入支持half/float/int等（所有类型），multiples为int
 - **输出类型**：与输入相同
 - **地址对齐**：操作数地址需要32字节对齐
-- **广播支持**：支持动态广播，需要调用方提供multiples
 
 ## 4 特性交叉分析
 无
