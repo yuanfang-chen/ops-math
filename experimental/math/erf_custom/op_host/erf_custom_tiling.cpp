@@ -11,103 +11,174 @@
 
 /*!
  * \file erf_custom_tiling.cpp
- * \brief
+ * \brief  AscendC custom erf op tiling implementation
  */
- /**
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the CANN Open Software License Agreement Version 2.0.
- */
-#include "log/log.h"
 #include "register/op_impl_registry.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "tiling/platform/platform_ascendc.h"
+#include "tiling_base/tiling_util.h"
+#include "log/log.h"
+#include "util/math_util.h"
 #include "../op_kernel/erf_custom_tiling_data.h"
 #include "../op_kernel/erf_custom_tiling_key.h"
-#include "tiling/platform/platform_ascendc.h"
-#include "graph/utils/type_utils.h"
 
 namespace optiling {
+using namespace Ops::Math::OpTiling;
 
-constexpr uint32_t BLOCK_SIZE       = 32;
-constexpr uint32_t BUFFER_NUM       = 2;
-constexpr uint32_t WS_SYS_SIZE      = 0;
+#define BLOCK_SIZE 32U
+#define UB_DATA_NUM_FLOAT 4U
+#define UB_DATA_NUM_OTHER 6U
+constexpr uint32_t BUFFER_NUM = 2;
+constexpr uint32_t WS_SYS_SIZE = 0;
+struct ErfCompileInfo {};
 
-struct ErfCustomCompileInfo {};
-
-static ge::graphStatus TilingParseForErfCustom([[maybe_unused]] gert::TilingParseContext* ctx)
+/* ---------- 1. 解析阶段（预留） ---------- */
+static ge::graphStatus TilingParseForErf([[maybe_unused]] gert::TilingParseContext* context)
 {
-    return (ctx == nullptr) ? ge::GRAPH_FAILED : ge::GRAPH_SUCCESS;
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus ErfCustomTilingFunc(gert::TilingContext* context)
+/* ---------- 2. 取平台信息 ---------- */
+static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
 {
-    /* 1. 获取 tiling 缓冲区并清零 */
-    auto* tiling = context->GetTilingData<ErfCustomTilingData>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(memset_s(tiling, sizeof(*tiling), 0, sizeof(*tiling)) != EOK,
-                OP_LOGE(context, "memset tiling failed"),
-                return ge::GRAPH_FAILED);
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    coreNum = ascendcPlatform.GetCoreNumAiv();
+    // ASCENDXXX请替换为实际的版本型号
+  
+    coreNum = coreNum + ascendcPlatform.GetCoreNumVector();
 
-    /* 2. 平台信息 */
-    platform_ascendc::PlatformAscendC plat(context->GetPlatformInfo());
-    uint64_t ubSize = 0;
-    plat.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    int64_t coreNum = plat.GetCoreNumAiv();
-    if (plat.GetSocVersion() == platform_ascendc::SocVersion::ASCEND910B)
-        coreNum += plat.GetCoreNumVector();
+    OP_CHECK_IF(coreNum <= 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ubSize <= 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
 
-    /* 3. 输入元素数 & 字节 */
-    uint64_t elemNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
+/* ---------- 3. 取 workspace ---------- */
+ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
+{
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    size_t usrSize = 0;
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    uint32_t sysWs = ascendcPlatform.GetLibApiWorkSpaceSize();
+    size_t* ws = context->GetWorkspaceSizes(1);
+    ws[0] = usrSize + sysWs;
+    return ge::GRAPH_SUCCESS;
+}
+
+/* ---------- 4. 输入形状 & 数据类型 ---------- */
+ge::graphStatus GetShapeAttrsInfo(
+    gert::TilingContext* context, uint64_t ubSize, uint64_t& inputNum, uint64_t& inputBytes,
+    uint64_t& tileBlockNum, uint64_t& tileDataNum, uint64_t& inputLengthAlign32)
+{
+    OP_CHECK_IF(context == nullptr || context->GetInputShape(0) == nullptr,
+                OP_LOGE(context, "invalid context"), return ge::GRAPH_FAILED);
+
+    inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     uint32_t typeLen = 0;
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLen);
-    const uint64_t totalBytes = elemNum * typeLen;
+    uint64_t inputLen = inputNum * typeLen;
+    if (inputNum == 0) return ge::GRAPH_FAILED;
 
-    /* 4. buffer 条数 -> 每块 UB 元素数 */
-    uint32_t bufferCnt = (typeLen == 4) ? 5 : 8;          // 仅示例，可改
-    const uint64_t ubPartBytes   = ubSize / bufferCnt;
-    const uint64_t ubPartBlocks  = ubPartBytes / BLOCK_SIZE;
-    const uint32_t ubPartElemNum = (ubPartBlocks * BLOCK_SIZE) / typeLen;
+    inputBytes = typeLen;
+    /* 根据 dtype 决定 UB 中同时驻留 buffer 条数（与 sqrt 保持一致） */
+    uint64_t ubDataNumber = (typeLen == 4) ? 5U : 10U;   // float32:4  other:6
+    tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber;
+    if (tileBlockNum == 0) return ge::GRAPH_FAILED;
 
-    /* 5. 核数裁剪 */
-    uint64_t alignBytes = ((totalBytes + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE;
-    if (ubPartElemNum >= elemNum) coreNum = 1;
-    else
-        coreNum = std::min<uint64_t>(coreNum, alignBytes / BLOCK_SIZE);
+    tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes;
+    inputLengthAlign32 = (((inputLen + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
+    return ge::GRAPH_SUCCESS;
+}
 
-    /* 6. 大小核 & tail 计算（复用你的逻辑） */
-    uint64_t blocksPerCore = (alignBytes / BLOCK_SIZE) / coreNum;
-    uint32_t tailBlocks    = (alignBytes / BLOCK_SIZE) % coreNum;
+/* ---------- 5. 核间分块 ---------- */
+ge::graphStatus CalculateCoreBlockNums(
+    uint32_t inputLengthAlign32, int32_t coreNum, uint32_t tileBlockNum, uint32_t inputBytes,
+    uint32_t tileDataNum, uint32_t& smallCoreDataNum, uint32_t& bigCoreDataNum,
+    uint32_t& smallTailDataNum, uint32_t& bigTailDataNum, uint32_t& finalSmallTileNum,
+    uint32_t& finalBigTileNum, uint32_t& tailBlockNum)
+{
+    if (BLOCK_SIZE == 0 || coreNum == 0 || tileBlockNum == 0 || inputBytes == 0)
+        return ge::GRAPH_FAILED;
 
-    uint32_t smallElemNum = blocksPerCore * BLOCK_SIZE / typeLen;
-    uint32_t bigElemNum   = (blocksPerCore + 1) * BLOCK_SIZE / typeLen;
+    uint64_t blkPerCore = inputLengthAlign32 / BLOCK_SIZE / coreNum;
+    tailBlockNum = (inputLengthAlign32 / BLOCK_SIZE) % coreNum;
 
-    uint32_t loopS = (smallElemNum + ubPartElemNum - 1) / ubPartElemNum;
-    uint32_t loopB = (bigElemNum   + ubPartElemNum - 1) / ubPartElemNum;
+    /* small core */
+    smallCoreDataNum = blkPerCore * BLOCK_SIZE / inputBytes;
+    uint64_t smallTile = blkPerCore / tileBlockNum;
+    finalSmallTileNum = (blkPerCore % tileBlockNum == 0) ? smallTile : smallTile + 1;
+    smallTailDataNum = smallCoreDataNum - tileDataNum * smallTile;
+    smallTailDataNum = (smallTailDataNum == 0) ? tileDataNum : smallTailDataNum;
 
-    uint32_t tailNumS = smallElemNum - (loopS - 1) * ubPartElemNum;
-    uint32_t tailNumB = bigElemNum   - (loopB - 1) * ubPartElemNum;
+    /* big core */
+    blkPerCore += 1;
+    bigCoreDataNum = blkPerCore * BLOCK_SIZE / inputBytes;
+    uint64_t bigTile = blkPerCore / tileBlockNum;
+    finalBigTileNum = (blkPerCore % tileBlockNum == 0) ? bigTile : bigTile + 1;
+    bigTailDataNum = bigCoreDataNum - tileDataNum * bigTile;
+    bigTailDataNum = (bigTailDataNum == 0) ? tileDataNum : bigTailDataNum;
 
-    /* 7. 写回 tiling 结构 */
-    tiling->set_smallCoreDataNum(smallElemNum);
-    tiling->set_bigCoreDataNum(bigElemNum);
-    tiling->set_ubPartDataNum(ubPartElemNum);
-    tiling->set_smallCoreTailDataNum(tailNumS ? tailNumS : ubPartElemNum);
-    tiling->set_bigCoreTailDataNum(tailNumB ? tailNumB : ubPartElemNum);
-    tiling->set_smallCoreLoopNum(loopS);
-    tiling->set_bigCoreLoopNum(loopB);
-    tiling->set_tailBlockNum(tailBlocks);
+    return ge::GRAPH_SUCCESS;
+}
 
-    /* 8. workspace / key / blockdim */
-    size_t* ws = context->GetWorkspaceSizes(1);
-    ws[0] = WS_SYS_SIZE;   // 无 user workspace
+/* ---------- 6. 主 tiling 函数 ---------- */
+static ge::graphStatus ErfTilingFunc(gert::TilingContext* context)
+{
+    ErfCustomTilingData* tiling = context->GetTilingData<ErfCustomTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
+    OP_CHECK_IF(memset_s(tiling, sizeof(ErfCustomTilingData), 0, sizeof(ErfCustomTilingData)) != EOK,
+                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
+    /* 平台信息 */
+    uint64_t ubSize;
+    int64_t  coreNum;
+    auto ret = GetPlatformInfo(context, ubSize, coreNum);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
+
+    /* 输入信息 */
+    uint64_t inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlign32;
+    ret = GetShapeAttrsInfo(context, ubSize, inputNum, inputBytes,
+                            tileBlockNum, tileDataNum, inputLengthAlign32);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
+
+    /* 核数调整 */
+    if (tileDataNum >= inputNum) {
+        coreNum = 1;
+    } else {
+        coreNum = std::min(static_cast<uint64_t>(coreNum), inputLengthAlign32 / BLOCK_SIZE);
+    }
+
+    /* 分块计算 */
+    uint64_t smallCoreDataNum, bigCoreDataNum, smallTailDataNum, bigTailDataNum;
+    uint64_t finalSmallTileNum, finalBigTileNum, tailBlockNum;
+    ret = CalculateCoreBlockNums(inputLengthAlign32, coreNum, tileBlockNum,
+                                 inputBytes, tileDataNum, smallCoreDataNum, bigCoreDataNum,
+                                 smallTailDataNum, bigTailDataNum, finalSmallTileNum,
+                                 finalBigTileNum, tailBlockNum);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "CalculateCoreBlockNums error"), return ge::GRAPH_FAILED);
+
+    /* 写回 tiling 结构 */
+    tiling->smallCoreDataNum  = static_cast<uint32_t>(smallCoreDataNum);
+    tiling->bigCoreDataNum    = static_cast<uint32_t>(bigCoreDataNum);
+    tiling->tileDataNum       = static_cast<uint16_t>(tileDataNum);
+    tiling->smallTailDataNum  = static_cast<uint16_t>(smallTailDataNum);
+    tiling->bigTailDataNum    = static_cast<uint16_t>(bigTailDataNum);
+    tiling->finalSmallTileNum = static_cast<uint32_t>(finalSmallTileNum);
+    tiling->finalBigTileNum   = static_cast<uint32_t>(finalBigTileNum);
+    tiling->tailBlockNum      = static_cast<uint8_t>(tailBlockNum);
+
+    /* workspace & key */
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
     context->SetTilingKey(GET_TPL_TILING_KEY(0));
     context->SetBlockDim(coreNum);
     return ge::GRAPH_SUCCESS;
 }
 
-/* 9. 注册入口 */
+/* ---------- 7. 注册 ---------- */
 IMPL_OP_OPTILING(ErfCustom)
-    .Tiling(ErfCustomTilingFunc)
-    .TilingParse<ErfCustomCompileInfo>(TilingParseForErfCustom);
+    .Tiling(ErfTilingFunc)
+    .TilingParse<ErfCompileInfo>(TilingParseForErf);
 
 }  // namespace optiling

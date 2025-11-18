@@ -15,14 +15,14 @@
 */
 #ifndef ERF_CUSTOM_TILING_DATA_H_
 #define ERF_CUSTOM_TILING_DATA_H_
-struct ErfCustomTilingData{
-    uint64_t smallCoreDataNum;
-    uint64_t bigCoreDataNum;
-    uint64_t finalBigTileNum;
-    uint64_t finalSmallTileNum;
-    uint64_t tileDataNum;
-    uint64_t smallTailDataNum;
-    uint64_t bigTailDataNum;
-    uint64_t tailBlockNum;
-} ;
+struct ErfCustomTilingData {
+    uint32_t smallCoreDataNum;   // 8 B
+    uint32_t bigCoreDataNum;     // 8 B
+    uint32_t finalSmallTileNum;  // 4 B
+    uint32_t finalBigTileNum;    // 4 B
+    uint16_t tileDataNum;        // 2 B
+    uint16_t smallTailDataNum;   // 2 B
+    uint16_t bigTailDataNum;     // 2 B
+    uint8_t  tailBlockNum;       // 1 B
+};     
 #endif
