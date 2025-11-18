@@ -43,7 +43,7 @@ def tile(input: mindspore.Tensor, dims: tuple[int]) -> mindspore.Tensor:
 
 ### AscendC Tile 算子实现流程图
 
-**TD** 开始：Host 侧准备 TilingData
+**TD** 开始：Host 侧准备 TilingData   
 **A → B** Host 侧：计算输入/输出 4D 分量（in_n/in_c/in_h/in_w、out_n/out_c/out_h/out_w）、各维重复倍数（mul_n/mul_c/mul_h/mul_w）、总元素数 totalLength，并写入 GM tiling 区域  
 **B → C** 设备初始化与内存分配  
 **C → D** 核函数入口：读取 tilingData，判断是否仅 H/W 方向重复（mul_n==1 && mul_c==1）  
