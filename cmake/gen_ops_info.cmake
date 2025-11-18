@@ -450,8 +450,6 @@ function(gen_ops_info_and_python)
           TARGET gen_bin_info_config_${compute_unit} BIN_DIR ${CMAKE_BINARY_DIR}/binary/${compute_unit} COMPUTE_UNIT
           ${compute_unit}
           )
-      else()
-        message(FATAL_ERROR "[ERROR] There is no operator support for ${compute_unit}.")
       endif()
     endforeach()
   endif()
