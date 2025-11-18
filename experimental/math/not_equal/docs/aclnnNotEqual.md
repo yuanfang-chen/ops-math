@@ -8,7 +8,7 @@ cann训练营二期算子开发任务
 * 算子性能要求持平原有TBE实现算子，当前可暂只支持在使用所有核进行计算时性能需不低于原有TBE算子95%
 ### 1.2.2 NotEqual算子现状分析
 通过对NotEqual算子TBE版本的功能分析，当前支持的能力如下：
-+ ①入参x,y 支持float16，float32，int32，bfloat16，int32，int64，uint64几种格式的输入。
++ ①入参x,y 支持bf16，float16，float32，int32，bfloat16，int32，int64，uint64几种格式的输入。
 + ②NotEqual算子涉及到对输入数据进行广播（输入数据的shape调整到相同大小）
 + ③在对输入数据进行广播操作后，调用vcmp、vcmpsel和vsel接口实现相应的表达式：x != y
 ***
@@ -17,6 +17,10 @@ NotEqual算子TBE版本的整体流程图如下图所示：
 graph TD
     A[开始: not_equal_compute] --> B[获取输入张量形状和数据类型]
     B --> C{数据类型判断}
+    
+    C -->|bfloat16| CC[转换输入数据类型至float32]
+    
+    CC --> G[进入主计算流程]
     
     C -->|int64/uint64| D[使用直接比较指令<br>not_equal_compute_with_cmp]
     
@@ -74,8 +78,8 @@ graph TD
 
 | 名称 | 类别 | dtype | format |shape |
 |------|------|:------:|------|:----:|
-| x | 输入 | fp16/fp32/int32 | ND |all |
-| y | 输入 | fp16/fp32/int32 | ND |all |
+| x | 输入 | bf16/fp16/fp32/int32 | ND |all |
+| y | 输入 | bf16/fp16/fp32/int32 | ND |all |
 | z | 输出 | bool | ND | 同输入 |
 ### 2.3.2 相关约束
 无。
