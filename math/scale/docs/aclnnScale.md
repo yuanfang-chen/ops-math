@@ -134,7 +134,7 @@ $$
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnnop/level2/aclnn_scale.h"
+#include "aclnnop/aclnn_scale.h"
 
 #define CHECK_RET(cond, return_expr) \
   do {                               \
