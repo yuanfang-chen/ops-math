@@ -85,15 +85,15 @@
 
   1. 原型设计
 
-     | 名称   | 类别 | dtype                           | format | shape  | 介绍 |
-     | ------ | ---- | ------------------------------- | ------ | ------ | ---- |
-     | Input1 | 输入 | int8,bfloat16, float16, float32 | ND     | all    | 输入 |
-     | Input2 | 输入 | int8,bfloat16, float16, float32 | ND     | all    | 输入 |
-     | Output | 输出 | int8,bfloat16, float16, float32 | ND     | 同输入 | 输出 |
+     | 名称   | 类别 | dtype                                  | format | shape  | 介绍 |
+     | ------ | ---- | ------------------------------ | ------ | ------ | ---- |
+     | Input1 | 输入 |  bool                                | ND     | all       | 输入 |
+     | Input2 | 输入 |  bool                                | ND     | all       | 输入 |
+     | Output | 输出 | bool                                | ND     | 同输入 | 输出 |
 
   2. 相关约束
 
-     Atlas A2 训练系列产品/Atlas 800I A2推理产品int8, bfloat16, float16, float32。
+     Atlas A2 训练系列产品/Atlas 800I A2推理产品bool。
 
   # 3 需求详细设计
 
@@ -151,13 +151,11 @@
 
   2. Ascend C的LogicalAnd算子流程见下图。
   
-![kernel侧实现.png](https://raw.gitcode.com/user-images/assets/8373045/e0293159-71cb-4a81-a924-e5cc4d2c03b5/kernel侧实现.png 'kernel侧实现.png')
+![kernel侧实现.png](https://raw.gitcode.com/user-images/assets/8373045/7f951b67-b21b-480e-a7c1-8d841218892b/kernel侧实现.png 'kernel侧实现.png')
      
 
-  
-
   # 4 特性交叉分析
-
+无
   # 5 可维可测分析
 
   ## 5.1 精度标准/性能标准
