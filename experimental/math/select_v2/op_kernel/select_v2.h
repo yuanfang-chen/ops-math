@@ -137,7 +137,7 @@ __aicore__ inline void KernelSelectV2<TYPE_X, TYPE_Y>::Compute(int32_t progress)
         AscendC::LocalTensor<float> selfLocal = xLocal;
         AscendC::LocalTensor<float> otherLocal = xLocal[this->tileDataNum];
         AscendC::LocalTensor<float> yLocal = outQueueY.AllocTensor<float>();
-        AscendC::Select(yLocal.ReinterpretCast<float>(), condLocal.ReinterpretCast<uint8_t>(), selfLocal.ReinterpretCast<float>(), otherLocal.ReinterpretCast<float>(), 
+        AscendC::Select(yLocal.ReinterpretCast<float>(), condLocal, selfLocal.ReinterpretCast<float>(), otherLocal.ReinterpretCast<float>(), 
                         AscendC::SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
         outQueueY.EnQue<float>(yLocal);
         inQueueC.FreeTensor(condLocal);
@@ -149,7 +149,7 @@ __aicore__ inline void KernelSelectV2<TYPE_X, TYPE_Y>::Compute(int32_t progress)
         AscendC::LocalTensor<half> selfLocal = xLocal;
         AscendC::LocalTensor<half> otherLocal = xLocal[this->tileDataNum];
         AscendC::LocalTensor<half> yLocal = outQueueY.AllocTensor<half>();
-        AscendC::Select(yLocal.ReinterpretCast<half>(), condLocal.ReinterpretCast<uint8_t>(), selfLocal.ReinterpretCast<half>(), otherLocal.ReinterpretCast<half>(), 
+        AscendC::Select(yLocal.ReinterpretCast<half>(), condLocal, selfLocal.ReinterpretCast<half>(), otherLocal.ReinterpretCast<half>(), 
                         AscendC::SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
         outQueueY.EnQue<half>(yLocal);
         inQueueC.FreeTensor(condLocal);
@@ -165,7 +165,7 @@ __aicore__ inline void KernelSelectV2<TYPE_X, TYPE_Y>::Compute(int32_t progress)
         AscendC::LocalTensor<half> p2 = tmp[this->tileDataNum];
         AscendC::Cast(p1, selfLocal.ReinterpretCast<int8_t>(), AscendC::RoundMode::CAST_NONE, this->processDataNum); 
         AscendC::Cast(p2, otherLocal.ReinterpretCast<int8_t>(), AscendC::RoundMode::CAST_NONE, this->processDataNum); 
-        AscendC::Select(p1, condLocal.ReinterpretCast<uint8_t>(), p1, p2, AscendC::SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);    
+        AscendC::Select(p1, condLocal, p1, p2, AscendC::SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);    
         AscendC::Cast(yLocal.ReinterpretCast<int8_t>(), p1, AscendC::RoundMode::CAST_NONE, this->processDataNum); 
         outQueueY.EnQue<int8_t>(yLocal);
         inQueueC.FreeTensor(condLocal);
