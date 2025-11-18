@@ -26,6 +26,7 @@ namespace MySelectV2 {
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
+constexpr int32_t ONE_REPEAT_SIZE = 256;
 
 template <typename TYPE_X, typename TYPE_Y>
 class KernelSelectV2 {
@@ -85,7 +86,7 @@ __aicore__ inline void KernelSelectV2<TYPE_X, TYPE_Y>::Init(
     otherGm.SetGlobalBuffer((__gm__ TYPE_Y*)other + globalBufferIndex, this->coreDataNum);
     outGm.SetGlobalBuffer((__gm__ TYPE_Y*)out + globalBufferIndex, this->coreDataNum);
 
-    uint32_t tileDataNumAlign256 = (this->tileDataNum + 255) / 256 * 256;
+    uint32_t tileDataNumAlign256 = (this->tileDataNum + ONE_REPEAT_SIZE - 1) / ONE_REPEAT_SIZE * ONE_REPEAT_SIZE;
 
     pipe.InitBuffer(inQueueC, BUFFER_NUM, tileDataNumAlign256 * sizeof(uint8_t));
     pipe.InitBuffer(inQueueX, BUFFER_NUM, 2 * this->tileDataNum * sizeof(TYPE_Y));
