@@ -150,13 +150,13 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
     // ub-based tileBlockNum guard (避免为0)
     uint32_t ubDataNumber = 0;
     if(context->GetInputDesc(0)->GetDataType() == ge::DT_BF16 || context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT16) {
-        ubDataNumber = 3 * 2 + 2 * 4;
+        ubDataNumber = 2 * 3 * 1 + 2 * 2;
     } else if(context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
-        ubDataNumber = 3 * 4;
+        ubDataNumber = 2 * 3 * 1;
     } else if(context->GetInputDesc(0)->GetDataType() == ge::DT_INT8 || context->GetInputDesc(0)->GetDataType() == ge::DT_UINT8) {
-        ubDataNumber = 3 * 1 + 2 * 2;
+        ubDataNumber = 2 * 3 * 1 + 2 * 2;
     } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT32) {
-        ubDataNumber = 3 * 4 + 2 * 4;
+        ubDataNumber = 2 * 3 * 1 + 2 * 1;
     } else {
         OP_LOGE(context, "not support datatype");
         return ge::GRAPH_FAILED;
