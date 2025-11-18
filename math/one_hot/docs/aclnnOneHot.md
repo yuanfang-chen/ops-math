@@ -70,7 +70,7 @@
   onValue = tensor([1])
   offValue = tensor([0])
   axis=1
-  out的shape为(1，4，3)
+  out的shape为(1, 4, 3)
   out = tensor([[[0. 0. 0.]
                  [1. 0. 0.]
                  [0. 1. 0.]

@@ -222,7 +222,7 @@ int main() {
   aclDestroyTensor(self);
   aclDestroyTensor(valuesOut);
   aclDestroyTensor(indicesOut);
-  // 7. 释放divice 资源，需要根据具体API的接口定义修改
+  // 7. 释放device 资源，需要根据具体API的接口定义修改
   aclrtFree(selfDeviceAddr);
   aclrtFree(valuesOutDeviceAddr);
   aclrtFree(indicesOutDeviceAddr);

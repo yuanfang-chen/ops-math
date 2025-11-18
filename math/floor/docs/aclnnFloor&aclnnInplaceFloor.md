@@ -58,7 +58,7 @@
   161001(ACLNN_ERR_PARAM_NULLPTR)：1. 传入的self或out是空指针。
   161002(ACLNN_ERR_PARAM_INVALID)：1. self和other的数据类型和数据格式不在支持的范围之内。
                                    2. self和out数据类型不一致。
-                                   3. self和outshape不一致。
+                                   3. self和out的shape不一致。
                                    4. self和out的维度大于8.
   ```
 

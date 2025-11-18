@@ -64,7 +64,7 @@
   161001 (ACLNN_ERR_PARAM_NULLPTR): 1. 传入的self，other或out是空指针。
   161002 (ACLNN_ERR_PARAM_INVALID): 1. self和out的数据类型不在支持的范围之内。
                                     2. self和out的维度大于8。
-                                    3. self和out数据类型不满足数据类型推导规则。
+                                    3. self和out的数据类型不满足数据类型推导规则。
                                     4. self和out的shape不同。
   ```
 

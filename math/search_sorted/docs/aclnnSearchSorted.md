@@ -48,7 +48,7 @@
                                         3. sortedSequence与self数据类型不同时，不能做数据类型推导。
                                         4. 传入的sorter不是INT64类型。
                                         5. out的shape与self的shape不相同，sorter的shape与sortedSequence的shape不相同。
-                                        6. 当sortedSequence维度大于一，self除最后一维外，其他维度不和sortedSequence对应维度不相等时。
+                                        6. 当sortedSequence维度大于一，self除最后一维外，其他维度不与sortedSequence对应维度不相等时。
   ```
 
 ## aclnnSearchSorted
