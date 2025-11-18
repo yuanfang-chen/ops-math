@@ -192,8 +192,9 @@ Tile算子的TBE版本实现流程如下：
     end
     U --> W[结束]
 
+![两种单元Tile实现示意图](./image.png)
 **3.2.2.3 AscendC实现与TBE实现的差异点及原因**
-1.  **实现方式不同**：TBE复用broadcast指令实现Tile，而Ascend C使用vector repeat或循环复制实现，以适应动态shape
+1.  **实现方式不同**：TBE复用broadcast指令实现Tile，而Ascend C使用repeat循环复制实现，以适应动态shape
 2.  **数据类型处理**：TBE需要cast int8/uint8到float16，而Ascend C支持原生类型处理
 3.  **输出格式**：TBE依赖tbe.broadcast，Ascend C直接vector操作
 4.  **性能优化**：Ascend C利用AI Core的向量计算单元，通过SIMD架构单指令多数据操作，提高复制效率
