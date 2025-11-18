@@ -25,7 +25,7 @@ namespace NsOnesLike {
 
 using namespace AscendC;
 
-constexpr int32_t BUFFER_NUM = 2;
+constexpr int32_t BUFFER_NUM = 1;
 
 template <typename T>
 class OnesLike {
@@ -53,6 +53,9 @@ private:
 template <typename T>
 __aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR y, const OnesLikeTilingData* tilingData)
 {
+    // printf("y:0x%llx\n", (uint64_t)y);
+    // printf("GetBlockIdx():%d\n",GetBlockIdx());
+    // printf("fn:%d, ftn:%d, ftl:%d, flt:%d\n", tilingData->formerNum, tilingData->formerTileNum, tilingData->formerTileLength, tilingData->formerLastTileLength);
     if (GetBlockIdx() < tilingData->formerNum) {
         this->tileNum_ = tilingData->formerTileNum;
         this->tileLength_ = tilingData->formerTileLength;
@@ -77,8 +80,11 @@ template <typename T>
 __aicore__ inline void OnesLike<T>::CopyOut(uint32_t offset, uint32_t dataLength)
 {
     AscendC::LocalTensor<T> yLocal = outputQueueY.DeQue<T>();
-    AscendC::DataCopy(outputGMY[offset], yLocal, dataLength);
+    DataCopyExtParams copyParams = {1, (uint32_t)(dataLength * sizeof(T)), 0, 0, 0};
+    AscendC::DataCopyPad(outputGMY[offset], yLocal, copyParams);
+    // AscendC::DataCopy(outputGMY[offset], yLocal, dataLength);
     outputQueueY.FreeTensor(yLocal);
+    // printf("offset:%d, len:%d\n",offset, dataLength);
 }
 
 template <typename T>
@@ -88,8 +94,11 @@ __aicore__ inline void OnesLike<T>::Compute(uint32_t offset, uint32_t dataLength
 
     if constexpr (std::is_same_v<T, uint8_t> || std::is_same_v<T, int8_t> || std::is_same_v<T, bool>) {
         AscendC::Duplicate(yLocal.template ReinterpretCast<uint16_t>(), (uint16_t)0x0101, (dataLength + 1) / 2);
-    } else if constexpr (std::is_same_v<T, float16_t>) {
+        // printf("dataLength:%d", dataLength);
+        // DumpTensor(yLocal,1,32);
+    } else if constexpr (std::is_same_v<T, half>) {
         AscendC::Duplicate(yLocal, (T)1, dataLength);
+        // DumpTensor(yLocal,2,32);
     } else if constexpr (std::is_same_v<T, int32_t>) {
         AscendC::Duplicate(yLocal, (T)1, dataLength);
     } else if constexpr (std::is_same_v<T, float>) {
@@ -104,15 +113,18 @@ __aicore__ inline void OnesLike<T>::Compute(uint32_t offset, uint32_t dataLength
 template <typename T>
 __aicore__ inline void OnesLike<T>::Process()
 {
-    uint32_t loopCount = tileNum_ * BUFFER_NUM;
-    for (uint32_t i = 0; i < loopCount; i++) {
+    for (uint32_t i = 0; i < tileNum_-1; i++) {
         Compute(i * tileLength_, tileLength_);
         CopyOut(i * tileLength_, tileLength_);
     }
     if (lastTileLength_ > 0) {
-        Compute(loopCount * tileLength_, lastTileLength_);
-        CopyOut(loopCount * tileLength_, lastTileLength_);
+        Compute((tileNum_-1) * tileLength_, lastTileLength_);
+        CopyOut((tileNum_-1) * tileLength_, lastTileLength_);
     }
+    // auto t = outputGMY(0);
+    // uint32_t tu = *(uint32_t*)&t;
+    // printf("GmY[0]:0x%x\n", tu);
+    // printf("GmY phy addr:0x%llx\n", outputGMY.GetPhyAddr());
 }
 
 } // namespace NsOnesLike
