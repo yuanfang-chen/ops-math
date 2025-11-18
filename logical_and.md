@@ -150,6 +150,7 @@
   1. 由于支持Ascend C开发的硬件中AscendC::LogicalAnd支持float16、float32数据的输入，可以直接将bfloat16的数据都转成float32进行计算，其余数据类型保持原类型计算。
 
   2. Ascend C的LogicalAnd算子流程见下图。
+  
 ![kernel侧实现.png](https://raw.gitcode.com/user-images/assets/8373045/e0293159-71cb-4a81-a924-e5cc4d2c03b5/kernel侧实现.png 'kernel侧实现.png')
      
 
