@@ -151,21 +151,21 @@ static ge::graphStatus SelectV2TilingFunc(gert::TilingContext* context)
         smallTailDataNum, bigTailDataNum, finalSmallTileNum, finalBigTileNum, tailBlockNum);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "CalculateCoreBlockNums error"), return ge::GRAPH_FAILED);
     // 设置tiling数据
-    tiling->smallCoreDataNum = static_cast<uint64_t>(smallCoreDataNum);
-    tiling->bigCoreDataNum = static_cast<uint64_t>(bigCoreDataNum);
-    tiling->tileDataNum = static_cast<uint64_t>(tileDataNum);
-    tiling->smallTailDataNum = static_cast<uint64_t>(smallTailDataNum);
-    tiling->bigTailDataNum = static_cast<uint64_t>(bigTailDataNum);
-    tiling->finalSmallTileNum = static_cast<uint64_t>(finalSmallTileNum);
-    tiling->finalBigTileNum = static_cast<uint64_t>(finalBigTileNum);
-    tiling->tailBlockNum = static_cast<uint64_t>(tailBlockNum);
+    tiling->smallCoreDataNum = smallCoreDataNum;
+    tiling->bigCoreDataNum = bigCoreDataNum;
+    tiling->tileDataNum = tileDataNum;
+    tiling->smallTailDataNum = smallTailDataNum;
+    tiling->bigTailDataNum = bigTailDataNum;
+    tiling->finalSmallTileNum = finalSmallTileNum;
+    tiling->finalBigTileNum = finalBigTileNum;
+    tiling->tailBlockNum = tailBlockNum;
 
     // 计算workspace大小
     OP_CHECK_IF(
         GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
         return ge::GRAPH_FAILED);
     uint64_t tilingKey = 0;
-    tilingKey = GET_TPL_TILING_KEY(0);
+    tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
     context->SetTilingKey(tilingKey);
     context->SetBlockDim(coreNum);
     return ge::GRAPH_SUCCESS;
