@@ -176,11 +176,7 @@ ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(
 
 切分算法相关的参数，比如总数据量大小、每个核数据切块数量，通过结构体存储。
 
-<<<<<<< HEAD:docs/zh/develop/aicore_develop_guide.md
 先在\$\{op\_name\}\_tiling\_data.h中定义TilingData结构体，存储Tiling策略数据（如块大小），示例如下，`AddExample`算子完整代码请参考`examples/add_example/op_kernel`下[add_example_tiling_data.h](../../../examples/add_example/op_kernel/add_example_tiling_data.h)。
-=======
-如需查看详细实现，请参考[add_example_tiling_data.h](../../examples/add_example/op_kernel/add_example_tiling_data.h)。
->>>>>>> 7e360e6c... add example:docs/develop/aicore_develop_guide.md
 
 ```CPP
 // ${op_name}_tiling_data.h
@@ -189,7 +185,6 @@ struct ${op_name}TilingData {
     int64_t tileNum;
 };
 ```
-<<<<<<< HEAD:docs/zh/develop/aicore_develop_guide.md
 再在\$\{op\_name\}\_tiling.cpp实现关键操作代码，代码如下，`AddExample`算子完整代码请参考`examples/add_example/op_host`目录下[add_example_tiling.cpp](../../../examples/add_example/op_host/add_example_tiling.cpp)。
 
 ```CPP
@@ -240,8 +235,6 @@ ASCENDC_TPL_SEL(
     ASCENDC_TPL_ARGS_SEL(
         ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1)));
 ```
-=======
->>>>>>> 7e360e6c... add example:docs/develop/aicore_develop_guide.md
 
 如需实现复杂参数组合完成分支选择（涉及多TilingKey场景），请参考[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)中"算子实现 > 工程化算子开发 > Host侧Tiling实现 > Tiling模板编程"。
 
@@ -273,11 +266,7 @@ Kernel一个需要两个交付件：`${op_name}.cpp` `${op_name}.h`
 
 Kernel入口文件，包含主函数和调度逻辑。
 
-<<<<<<< HEAD:docs/zh/develop/aicore_develop_guide.md
 根据上述步骤编写Kernel入口文件\$\{op\_name\}.cpp ，包含主函数和调度逻辑，示例如下，`AddExample`算子完整代码请参考`examples/add_example/op_kernel`下[add_example.cpp](../../../examples/add_example/op_kernel/add_example.cpp)。
-=======
-如需查看详细实现，请参考[add_example.cpp](../../examples/add_example/op_kernel/add_example.cpp)。
->>>>>>> 7e360e6c... add example:docs/develop/aicore_develop_guide.md
 
 ```CPP
 // 1、核函数定义
@@ -301,15 +290,7 @@ __global__ __aicore__ void add_example(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR 
     ....
 }
 ```
-<<<<<<< HEAD:docs/zh/develop/aicore_develop_guide.md
 在\$\{op\_name\}.h中定义Kernel头文件，包含函数声明、结构定义、逻辑实现等，示例如下，`AddExample`算子完整代码请参考`examples/add_example/op_kernel`下[add_example.h](../../../examples/add_example/op_kernel/add_example.h)。
-=======
-**交付件2：${op_name}.h**
-
-定义Kernel头文件，包含函数声明、结构定义、逻辑实现等。
-
-如需查看详细实现，请参考[add_example.h](../../examples/add_example/op_kernel/add_example.h)。
->>>>>>> 7e360e6c... add example:docs/develop/aicore_develop_guide.md
 
 ```C++
 // 2、定义Kernel类
@@ -393,7 +374,6 @@ __aicore__ inline void AddExample<T>::Process()
 
 为实现该调用方式，需提前生成算子对应的二进制包，增加二进制编译json文件，以`AddExample`算子为例：
 
-<<<<<<< HEAD:docs/zh/develop/aicore_develop_guide.md
 1. 在`examples/add_example/op_host`目录新建`config/${soc_version}`文件夹，用于存放配置文件。
 
 2. 在`${soc_version}`目录新建json文件，命名为`${op_name}_binary.json`，用于描述算子相关信息，包括二进制文件名称(命名无要求，当前是以`${op_type}`_哈希码命名)及算子输入、输出、shape、data type、format等信息，完整定义请参考[add_example_binary.json](../../../examples/add_example/op_host/config/ascend910b/add_example_binary.json)。
@@ -401,9 +381,6 @@ __aicore__ inline void AddExample<T>::Process()
 3. 在`${soc_version}`目录新建ini文件，命名为`${op_name}_simplified_key.ini`，与二进制匹配逻辑相关，默认是0，示例参考[add_example_simplified_key.ini](../../../examples/add_example/op_host/config/ascend910b/add_example_simplified_key.ini)。
 
 4. 在`scripts/kernel/binary_config`目录[ascendc_config.json](../../../scripts/kernel/binary_config/ascendc_config.json)中，注册算子的NPU型号和实现模式，示例如下，输入实际name和compute_units即可。
-=======
-1. 在`scripts/kernel/binary_config`目录[ascendc_config.json](../../scripts/kernel/binary_config/ascendc_config.json)中，注册算子的NPU型号和实现模式，示例如下，输入实际name和compute_units即可。
->>>>>>> 7e360e6c... add example:docs/develop/aicore_develop_guide.md
 
     ```json
     {"name":"AddExample", "compute_units": ["${soc_version}"], "auto_sync":true, "impl_mode" : "high_performance"},
@@ -455,18 +432,10 @@ __aicore__ inline void AddExample<T>::Process()
 
     算子开发过程中，可通过UT验证（如tiling）方式进行快速验证，如需查看详细实现，请参考[tiling UT](../../examples/add_example/tests/ut/op_host/test_add_example_tiling.cpp)
 
-<<<<<<< HEAD:docs/zh/develop/aicore_develop_guide.md
 完整代码请参考`examples/add_example/op_host`目录下[add_example_infershape.cpp](../../../examples/add_example/op_host/add_example_infershape.cpp)及`examples/add_example/op_graph`目录下[add_example_graph_infer.cpp](../../../examples/add_example/op_graph/add_example_graph_infer.cpp)。
-=======
-2. **aclnn调用验证。**
->>>>>>> 7e360e6c... add example:docs/develop/aicore_develop_guide.md
 
     开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
 
 ## 附录
 
-<<<<<<< HEAD:docs/zh/develop/aicore_develop_guide.md
 完整代码请参考`examples/add_example/op_graph`目录下[add_example_proto.h](../../../examples/add_example/op_graph/add_example_proto.h)。
-=======
-自定义算子如需运行图模式，不需要aclnn适配，详细内容请参考[图模式开发指南](./graph_develop_guide.md)。
->>>>>>> 7e360e6c... add example:docs/develop/aicore_develop_guide.md
