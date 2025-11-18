@@ -10,8 +10,8 @@
 
 #### 1.2.1 Tile算子实现优化
 - **TBE算子源码获取路径**：`/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/tile.py`
+- **算子原型**：`/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_proto/inc/tile_ops.h`
 - **算子信息库路径**：`/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/config/ascend910b/aic-ascend910b-ops-info.json`
-
 #### 1.2.2 Tile算子现状分析
 
 **1.2.2.1 TBE算子支持的数据类型和数据格式**
@@ -20,7 +20,7 @@
 
 - **输入 input_x**：支持数据类型为 `float16`, `float32`, `int8`, `uint8`, `int32`, `bool`, `int64`, `bfloat16`, `int16`, `uint16`, `uint32`；数据格式支持 `ND`（表示支持任意维度的张量）
 - **输入 multiples**：支持数据类型为 `int32`, `int64`；数据格式支持 `ND`（但必须为1-D向量）
-- **输出 output_x**：输出数据类型与 `input_x` 相同；数据格式支持 `ND`（广播后的形状）
+- **输出 output_x**：输出数据类型与 `input_x` 相同；数据格式支持 `ND`
 
 > 说明：代码中通过 `check_list = ("float16", "float32", "int8", "uint8", "int32", "bool", "int64", "bfloat16", "int16", "uint16", "uint32", "uint64", "complex64")` 明确列出了支持的数据类型。对于 `bool` 类型，在计算过程中会转换为 `int8` 处理。对于 `int8`/`uint8` 类型，会cast到 `float16` 计算再cast回原类型。上述数据类型及格式定义与算子信息库完全一致。
 
@@ -35,8 +35,9 @@ Tile算子的TBE版本实现流程如下：
 5.  **类型恢复**：若原类型为 `int8`/`uint8`，计算后cast回原类型
 6.  **调度与编译**：使用 `tbe.auto_schedule` 自动生成计算调度策略，并通过 `tbe.build` 将算子编译生成可在昇腾AI处理器上运行的二进制代码
 
-**整体流程图如下：**
-flowchart TD
+**整体流程如下：**
+
+
     A[输入参数: input_x, multiples, output_x, kernel_name] --> B{参数合法性检查}
     B --> B1[para_check: 检查 input_x dtype 在支持列表]
     B1 --> B2[若 bool → 转为 int8]
@@ -44,12 +45,11 @@ flowchart TD
     B3 --> B4[检查 multiples shape 为 1-D]
     B4 -->|合法| D[解析 shape]
     B4 -->|非法| Error1[抛错: multiples should be 1-D]
-
     D --> F{是否 Unknown Rank?}
     F -->|是| G[兜底处理: 复制 input_x 作为 placeholder]
     F -->|否| H[正常流程]
 
-    H --> I[adapt_shape_compute()<br>维度对齐、高维补1、1维展开]
+    H --> I[adapt_shape_compute: 维度对齐 高维补1 1维展开]
     I --> J[得到最终 compile_shape]
 
     J --> K[classify() → 通常 ELEWISE_WITH_BROADCAST]
@@ -58,20 +58,16 @@ flowchart TD
     L --> M[tbe.compute()]
     M --> N[variable_shape() 获取动态 shape]
     N --> O[创建 placeholder: data & multiples]
-    O --> P[tile_compute()<br>• broadcast_shapes 计算 shape_max<br>• cast int8/uint8 to float16<br>• tbe.broadcast 完成 Tile<br>• cast back if needed]
+    O --> P[tile_compute: broadcast_shapes 计算 shape_max cast int8/uint8 to float16 tbe.broadcast 完成 Tile cast back if needed]
     P --> Q[收集 tensors]
 
     Q --> R[tvm.target.cce()]
-    R --> S[tbe.auto_schedule(res)<br>自动优化双缓冲、Vector Duplicate、多核分块等]
+    R --> S[tbe.auto_schedule(res): 自动优化双缓冲 Vector Duplicate 多核分块等]
     S --> T[收集所有 schedule]
-    T --> U[tbe.build()<br>编译生成 .o + json<br>注册到算子库]
+    T --> U[tbe.build(): 编译生成 .o + json 注册到算子库]
 
-    U --> V[Tile 算子编译完成<br>运行时直接调用高性能核]
+    U --> V[Tile 算子编译完成 运行时直接调用高性能核]
 
-    style I fill:#ffeb3b,stroke:#f57c00,color:#000
-    style P fill:#ffeb3b,stroke:#f57c00,color:#000
-    style S fill:#4caf50,stroke:#2e7d32,color:#fff
-    style U fill:#2196f3,stroke:#1565c0,color:#fff
 
 **Tile算子计算核心流程 (tile_compute)**
 
@@ -83,12 +79,12 @@ flowchart TD
 4.  **广播计算**：调用 `tbe.broadcast` 将输入数据广播至 `shape_max`
 5.  **结果转换**：若原类型为 `int8`/`uint8`，cast回原类型
 
-**tile_compute 流程图如下：**
-flowchart TD
+**tile_compute 流程如下：**
+
+
     A[开始Tile计算] --> B[获取输入张量信息<br>dtype, shape_data, multiples]
     B --> C[计算广播后形状<br>shape_max]
-    C --> D{数据类型判断}
-    
+    C --> D{数据类型判断}    
     D -- "int8/uint8" --> E[cast_to float16]
     D -- "其他类型" --> F[直接进入计算]
     
@@ -119,8 +115,8 @@ flowchart TD
 
 | 名称 | 类别 | dtype | format | shape | 介绍 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| x | 输入 | float16, float32, int8, uint8, int32, bool, int64, bfloat16, int16, uint16, uint32, uint64, complex64 | ND | all | 输入张量x |
-| multiples | 输入 | int32, int64 | ND | all | 重复倍数向量 |
+| x | 输入 | float16, float32, int8, uint8, int32, bool, int64, bfloat16, int16, uint16, uint32 | ND | all | 输入张量x |
+| multiples | 输入 | int32, int64 | ND | 1-D | 重复倍数向量 |
 | output | 输出 | 与x相同 | ND | all | Tile后输出张量 |
 
 #### 2.3.2 Ascend C算子相关约束
@@ -166,14 +162,14 @@ flowchart TD
 3.  核心计算调用`VectorRepeat`或类似API，沿指定维度重复输入数据
 4.  输出结果与输入类型相同
 
-**3.2.2.2 AscendC实现流程图**
-flowchart TD
+**3.2.2.2 AscendC实现流程**
+
+
     TD[开始：Host 侧准备 TilingData]   
     A --> B[Host 侧：计算输入/输出 4D 分量（in_n/in_c/in_h/in_w、out_n/out_c/out_h/out_w）、各维重复倍数（mul_n/mul_c/mul_h/mul_w）、总元素数 totalLength，并写入 GM tiling 区域]  
     B --> C[设备初始化与内存分配]  
     C --> D[核函数入口：读取 tilingData，判断是否仅 H/W 方向重复（mul_n==1 && mul_c==1）]  
-
-    subgraph 分支1 [高性能路径（KernelTileHwUb）]  
+    subgraph 分支1 [高性能路径]  
     D --> E1[条件满足 → 进入 KernelTileHwUb.Init]  
     E1 --> F1[Init：将 N×C×H 展平为 totalInRows，每行长度 = in_w；按 BlockIdx 计算本核负责的连续行区间(rowsBegin, rowsEnd)]  
     F1 --> G1[Init：设置 GlobalTensor（xGm/yGm）基址与长度，初始化双缓冲队列（inQueue/outQueue，BUFFER_NUM=2）]  
@@ -186,7 +182,7 @@ flowchart TD
     M1 --> U[Host 侧回收资源]  
     end
 
-    subgraph 分支2 [通用标量路径]  
+    subgraph 分支2 [通用路径]  
     D --> E2[条件不满足 → 进入 ComputeTile4DScalar]  
     E2 --> F2[计算本核负责的输出一维索引区间 [start, end)（totalLength 均匀分块）]  
     F2 --> G2[循环遍历 oidx ∈ [start, end)]  
