@@ -51,84 +51,118 @@ TBE 版本已有较成熟实现，但偏向图模式与 TBE 调度。本次 L0 �
 
 ##### 1.2.2.1 TBE 算子支持的数据类型和数据格式
 
-结合 TBE 源码 `floordiv`，其能力范围大致如下：
+结合 `floor_div` TBE 源码，可以明确看到其能力范围由 `check_list` 和 `check_shape` 等接口决定，具体如下：
 
 - **数据类型（dtype）**
-  - 浮点类型：`float16`、`float32`；
-  - 整型类型：`int8`、`int16`、`int32`、`int64` 等（具体以任务书与 TBE 实现为准）；
-  - 内部可根据需要将低精度类型提升为更高精度（如 `float16 -> float32`）进行除法和取整，再 cast 回输出类型。
+  - 在 `floor_div` 封装函数中，`check_list = ('int8', 'uint8', 'int32', 'float16', 'float32')`；
+  - `input_x`、`input_y` 的 dtype 必须完全相同，否则会通过 `raise_err_inputs_dtype_not_equal` 抛错；
+  - 计算阶段当输入 dtype 不是 `float16` 且 `vdiv` 支持 `float32` 时，会先将输入提升到 `float32` 进行除法和 `floor` 运算，最后再 cast 回原始 dtype。
 
 - **数据格式（format）**
-  - 支持：`ND`、`NHWC`、`NCHW`、`NC1HWC0`、`NDC1HWC0`、`FRACTAL_NZ` 等多种格式；
-  - 对于非 `ND` 格式，通过内部 shape 转换与广播逻辑，将输入统一映射到逻辑上的 ND 视图进行计算。
+  - 源码中仅对 shape 做了 `para_check.check_shape`、`shape_util.broadcast_shapes` 和 `refine_shapes_for_broadcast` 处理，没有对 `format` 做显式分支；
+  - 因此 TBE `floor_div` 按 CANN 通用 ND 语义工作，输入通常被视作标准 ND 张量，格式相关的转换由上层框架或算子注册侧处理，本实现不在算子内部区分 `NCHW`/`NHWC` 等专用格式。
 
 - **广播与形状能力**
-  - FloorDiv 是二元逐元素算子，TBE 支持对输入张量进行 **自动广播**；
-  - 对两个输入 `x1` 和 `x2`，通过 `shape_util.broadcast_shapes` 计算公共形状 `shape_max`；
-  - 在 `shape_max` 上逐元素计算 `y = floor(x1 / x2)`。
+  - 通过 `shape_util.broadcast_shapes(shape_x, shape_y, ...)` 计算广播后的形状列表 `shape_list`；
+  - 再用 `shape_util.refine_shapes_for_broadcast` 得到 `shape_x`、`shape_y` 的真实 placeholder 形状，计算时统一广播到 `shape_list[2]` 所代表的最终 shape，在该 shape 上逐元素执行 `floor(x / y)`。
 
 ##### 1.2.2.2 TBE 算子实现描述
 
-TBE `floordiv` 的核心数学公式为：
+TBE `floor_div` 的核心数学公式为：
 
 \[
-  \mathrm{y} = \left\lfloor rac{\mathrm{x1}}{\mathrm{x2}} 
-ight
-floor
+  \mathrm{y} = \left\lfloor \frac{\mathrm{x}}{\mathrm{y}} \right\rfloor
 \]
 
-其中 floor 运算为向负无穷取整，需与前端框架语义保持一致。其实现流程概括如下：
+其中 floor 运算为向负无穷取整，需与前端框架语义保持一致。结合源码，整体实现可以分为两层：
 
-1. **输入检查与广播**
-   - 校验 `x1`、`x2` 的 dtype、format；
-   - 通过 `shape_util.broadcast_shapes` 得到公共 shape `shape_max`；
-   - 将 `x1`、`x2` 广播到 `shape_max` 上，得到 `x1_broadcast`、`x2_broadcast`。
+1. **封装函数 `floor_div`（dict 版接口）**
 
-2. **精度提升与类型处理**
-   - 当输入为 `float16` 时，在计算阶段可统一提升为 `float32`，减少除法和取整的舍入误差；
-   - 整型输入可根据实现选择：
-     - 直接使用整型除法并结合符号修正得到 floor 结果，或
-     - 把整型 cast 为 `float32` 后执行除法与 floor，再 cast 回整型；
-   - 若输出 dtype 与内部计算 dtype 不一致，在结果阶段再 cast 回输出类型。
+   - 通过 `input_x.get("dtype")`、`input_y.get("dtype")` 获取输入 dtype，并使用：
 
-3. **逐元素除法与 floor 计算**
-   - 计算 `div_tmp = x1_broadcast / x2_broadcast`；
-   - 对浮点计算结果执行向下取整 `y_tmp = floor(div_tmp)`；
-   - 对整型路径则根据 floor 语义对结果进行符号修正或截断。
+     ```python
+     check_list = ('int8', 'uint8', 'int32', 'float16', 'float32')
+     para_check.check_dtype(input_dtype_x, check_list, param_name="input_x")
+     ```
 
-4. **最终输出**
-   - 将 `y_tmp` cast 为用户指定的输出 dtype（若有需要），得到最终 `y`；
-   - 将结果写回 GM，对外返回。
+     校验 `input_x`、`input_y` 的 dtype 是否在白名单中，且两者完全一致；
 
-对于除数为 0 的情况，TBE 一般遵循底层硬件或框架约定（如产生 Inf/NaN 或特定饱和值），本设计文档不强行重新定义，以算子任务书与实际实现为准。
+   - 调用 `para_check.check_shape` 校验 `shape_x`、`shape_y`，并调用
+
+     ```python
+     shape_list = shape_util.broadcast_shapes(shape_x, shape_y,
+                                              param_name_input1="input_x",
+                                              param_name_input2="input_y")
+     ```
+
+     得到广播后的形状信息；
+
+   - 通过 `shape_util.refine_shapes_for_broadcast` 得到真实 placeholder 形状 `shape_x`、`shape_y`，据此创建 `data_x`、`data_y` 两个 TVM placeholder；
+
+   - 调用 `floor_div_compute(data_x, data_y, output_z, kernel_name)` 构建计算图，并使用 `auto_schedule` + `build` 生成最终内核。
+
+2. **核心计算函数 `floor_div_compute`（TVM 图构建）**
+
+   - 从 `input_x`、`input_y` 的 `shape` 属性取出 `input_x_shape`、`input_y_shape`；
+
+   - 再次调用 `shape_util.broadcast_shapes` 得到 `shape_list`，其中 `shape_list[2]` 为最终广播后的目标 shape；
+
+   - 根据输入 dtype 决定是否提升精度：
+
+     ```python
+     if input_x.dtype != 'float16' and              tbe_platform.api_check_support("te.lang.cce.vdiv", "float32"):
+         cast_x = tbe.cast_to(input_x, 'float32')
+         cast_y = tbe.cast_to(input_y, 'float32')
+         broadcast_x = tbe.broadcast(cast_x, shape_list[2])
+         broadcast_y = tbe.broadcast(cast_y, shape_list[2])
+     else:
+         broadcast_x = tbe.broadcast(input_x, shape_list[2])
+         broadcast_y = tbe.broadcast(input_y, shape_list[2])
+     ```
+
+     即：只要当前平台支持 `float32` 的 `vdiv`，且输入不是 `float16`，就先将输入统一提升到 `float32`，在广播后的 shape 上进行运算；
+
+   - 使用 `tbe.vdiv(broadcast_x, broadcast_y)` 逐元素计算除法结果 `div_res`；
+
+   - 对 `div_res` 调用 `tbe.floor(div_res)` 得到向下取整结果 `floor_res`；
+
+   - 最后通过 `tbe.cast_to(floor_res, input_x.dtype)` 将结果 cast 回原始输入 dtype，并作为整个算子的输出。
+
+可以看到，TBE 实现中没有“整型直接做整数除法”的分支，而是通过“必要时提升到 `float32` → 浮点除法 → floor → cast 回原 dtype”的统一路径，确保 `int8` / `uint8` / `int32` 等整数类型也能复用同一套数值逻辑。
 
 ##### 1.2.2.3 TBE 算子实现流程图
 
-下图基于 TBE Python 源码的典型实现思路整理了 `floordiv` 的实现流程，用于后续与 Ascend C 内核进行对比：
+下图按照源码中的实际控制流，对 `floor_div` 的 TBE 实现进行了流程整理，用于后续与 Ascend C 内核进行对比：
 
 ```mermaid
 flowchart TD
-    A0["输入：x1, x2, attrs(format, dtype)"] --> A1["shape 校验与广播"]
-    A1 --> A2{"shape 是否一致？"}
-    A2 -- 否 --> A3["shape_util.broadcast_shapes<br/>得到广播后 shape_max"]
-    A2 -- 是 --> A4["直接使用原始 shape"]
-    A3 --> A5["tbe.broadcast(x1, shape_max)"]
-    A3 --> A6["tbe.broadcast(x2, shape_max)"]
-    A4 --> A5
-    A4 --> A6
-    A5 --> B0["根据 dtype 判断是否需要提升精度<br/>float16/int→float32"]
-    A6 --> B0
+    A0["输入：input_x(dict), input_y(dict), output_z, kernel_name"] --> A1["检查 dtype & shape\ncheck_dtype / check_shape"]
+    A1 --> A2["shape_list = broadcast_shapes(shape_x, shape_y)"]
+    A2 --> A3["shape_x, shape_y = refine_shapes_for_broadcast(shape_list[0], shape_list[1])"]
+    A3 --> A4["创建 placeholder data_x, data_y"]
+    A4 --> B0["调用 floor_div_compute(data_x, data_y, output_z, kernel_name)"]
 
-    B0 --> B1["div_tmp = x1_broadcast / x2_broadcast"]
-    B1 --> B2["y_tmp = floor(div_tmp) 或符合语义的整型 floor 逻辑"]
-    B2 --> B3{"是否需要 cast 回输出 dtype？"}
-    B3 -- 是 --> B4["cast(y_tmp, output_dtype)"]
-    B3 -- 否 --> B5["保持当前 dtype"]
-    B4 --> C0["返回 y"]
-    B5 --> C0
+    subgraph floor_div_compute
+        B0 --> B1["input_x_shape, input_y_shape = shape_to_list(...)"]
+        B1 --> B2["shape_list = broadcast_shapes(input_x_shape, input_y_shape)"]
+        B2 --> B3{"input_x.dtype != 'float16' 且\n平台支持 vdiv(float32) ?"}
+        B3 -- 是 --> B4["cast_x = cast_to(input_x, float32)\ncast_y = cast_to(input_y, float32)"]
+        B4 --> B5["broadcast_x = broadcast(cast_x, shape_list[2])"]
+        B4 --> B6["broadcast_y = broadcast(cast_y, shape_list[2])"]
+        B3 -- 否 --> B7["broadcast_x = broadcast(input_x, shape_list[2])"]
+        B3 -- 否 --> B8["broadcast_y = broadcast(input_y, shape_list[2])"]
+        B5 --> B9["div_res = vdiv(broadcast_x, broadcast_y)"]
+        B6 --> B9
+        B7 --> B9
+        B8 --> B9
+        B9 --> B10["floor_res = floor(div_res)"]
+        B10 --> B11["res = cast_to(floor_res, input_x.dtype)"]
+    end
+
+    B11 --> A5["auto_schedule(res) + build 内核"]
 ```
 
-> 后续 L0 版本在数值公式与广播语义上与上述 TBE 实现保持一致，但会根据 Ascend C 编程模型，在内核结构与 tiling 方式上做适配优化。
+该流程图体现了源码中的唯一分支：**是否在 `float32` 上进行计算**，以及广播始终在 TVM/TBE 图中完成的事实，不再出现“shape 是否一致直接跳过广播”的伪分支。
 
 ---
 
@@ -308,42 +342,45 @@ Host 侧与 LocalMemory 相关的优化主要体现在：
 Ascend C 内核的核心目标是在展平的一维视图 `[elemNum]` 上实现如下公式：
 
 \[
-  \mathrm{y}[i] = \left\lfloor rac{\mathrm{x1}[i]}{\mathrm{x2}[i]} 
-ight
-floor,\quad i \in [0, \mathrm{elemNum})
+  \mathrm{y}[i] = \left\lfloor \frac{\mathrm{x1}[i]}{\mathrm{x2}[i]} \right\rfloor,\quad i \in [0, \mathrm{elemNum})
 \]
 
-实现流程为单遍扫描，按核 ID 和 tileSize 对总元素区间进行切分：
+实现流程为单遍扫描，按核 ID 和 `tileSize` 对总元素区间进行切分，同时在计算精度上对齐 TBE 的“尽量在 `float32` 上计算”的规则：
 
 1. **核内区间划分**
    - 从 `FloorDivTilingData` 中读取 `elemNum`、`needCoreNum`、`tileSize`；
    - 当前核根据 `GetBlockIdx()` 计算负责的区间 `[start, end)`，通常采用均匀切分或负载均衡策略。
 
-2. **逐 tile 计算**
+2. **逐 tile 计算与精度选择**
    - 对于区间 `[start, end)`，以 `tileSize` 为步长进行遍历：
-     - 从 GM 加载 `x1_tile`、`x2_tile` 至 UB；
-     - 根据 dtype 选择是否将数据提升为 `float32`（特别是 `float16` 和 `bfloat16`）；
-     - 逐元素执行除法 `div_tmp = x1_tile / x2_tile`；
-     - 对 `div_tmp` 执行 floor 操作，并在整型路径中保证 floor 语义（必要时通过符号修正实现）；
-     - 将结果 cast 回目标 dtype（如有需要），写回到 GM 对应的输出位置。
+     - 从 GM 加载一段连续的 `x1_tile`、`x2_tile` 至 UB；
+     - 根据输入 dtype 和平台能力，选择计算精度：
+       - 当输入 dtype 不是 `float16` 且硬件支持 `vdiv(float32)` 时，将 `x1_tile`、`x2_tile` 先 cast 到 `float32`，在 `float32` 上执行 `vdiv` 和 `floor`；
+       - 否则，在当前 dtype 上直接执行 `vdiv` 和 `floor`；
+     - 将 `floor` 结果再 cast 回输出 dtype（通常等于原始输入 dtype），写回到 GM 对应位置。
 
 3. **尾块处理**
    - 当 `(end - start)` 不是 `tileSize` 的整数倍时，通过向量掩码或标量循环处理最后一个尾 tile；
    - 确保不会访问越界，同时保证每个元素都参与计算。
 
+由于广播逻辑已在 Host 侧完成，Ascend C 内核只需在展平的一维等长数组上执行上述逐元素运算，不再关心原始 ND 形状与 format。
+
 ##### 3.2.2.2 AscendC 实现流程图
 
 ```mermaid
 flowchart TD
-    K0["读取 FloorDivTilingData<br/>(elemNum, needCoreNum, tileSize)"] --> K1["计算当前核负责的<br/>start, end 索引"]
-    K1 --> K2{"遍历 index∈[start,end)<br/>步长 tileSize"}
-    K2 --> K3["GM→UB 加载 x1_tile, x2_tile"]
-    K3 --> K4["根据 dtype 做 cast<br/>(FP16/BF16→FP32, 或保持整型)"]
-    K4 --> K5["逐元素计算 div_tmp = x1_tile / x2_tile"]
-    K5 --> K6["逐元素执行 floor(div_tmp)<br/>或等效的整型 floor 逻辑"]
-    K6 --> K7["如需则 cast 回输出 dtype"]
-    K7 --> K8["UB→GM 写回 y_tile 到输出 y"]
-    K8 --> K2
+    K0["读取 FloorDivTilingData\n(elemNum, needCoreNum, tileSize)\n读取输入 dtype"] --> K1["根据 blockIdx 计算当前核负责的\n[start, end) 区间"]
+    K1 --> K2{"遍历 offset ∈ [start, end)\n步长 tileSize"}
+    K2 --> K3["GM→UB 加载一段 x1_tile, x2_tile"]
+    K3 --> K4{"input_dtype ≠ FP16 且\n硬件支持 vdiv(FP32) ?"}
+    K4 -- 是 --> K5["将 x1_tile, x2_tile\ncast 到 FP32 作为 compute_dtype"]
+    K4 -- 否 --> K6["保持原始 dtype 作为 compute_dtype"]
+    K5 --> K7["div_tmp = vdiv(x1_tile, x2_tile)\n(在 compute_dtype 上计算)"]
+    K6 --> K7
+    K7 --> K8["floor_tmp = floor(div_tmp)"]
+    K8 --> K9["将 floor_tmp cast 回输出 dtype"]
+    K9 --> K10["UB→GM 写回对应区间 y"]
+    K10 --> K2
     K2 --> KEND["当前核处理完成，等待 Runtime 汇总"]
 ```
 
