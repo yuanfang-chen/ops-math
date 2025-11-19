@@ -54,7 +54,7 @@ public:
                 ge::FORMAT_ND, ge::FORMAT_ND,ge::FORMAT_ND, ge::FORMAT_ND,
                 ge::FORMAT_ND, ge::FORMAT_ND,ge::FORMAT_ND, ge::FORMAT_ND}) 
             .AutoContiguous();                                 
-        this->Input("x2")                                       
+        this->Input("perm")                                       
             .ParamType(REQUIRED)
             .DataType({ge::DT_INT32, ge::DT_INT32,ge::DT_INT32, ge::DT_INT32,
                 ge::DT_INT32,ge::DT_INT32, ge::DT_INT32, ge::DT_INT32,
