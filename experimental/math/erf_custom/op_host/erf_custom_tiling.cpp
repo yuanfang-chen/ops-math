@@ -29,7 +29,7 @@ using namespace Ops::Math::OpTiling;
 #define UB_DATA_NUM_OTHER 6U
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
-struct ErfCompileInfo {};
+struct ErfCustomCompileInfo {};
 
 /* ---------- 1. 解析阶段（预留） ---------- */
 static ge::graphStatus TilingParseForErf([[maybe_unused]] gert::TilingParseContext* context)

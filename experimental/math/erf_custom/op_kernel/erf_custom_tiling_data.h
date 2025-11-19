@@ -18,8 +18,8 @@
 struct ErfCustomTilingData {
     uint32_t smallCoreDataNum;   // 8 B
     uint32_t bigCoreDataNum;     // 8 B
-    uint32_t finalSmallTileNum;  // 4 B
-    uint32_t finalBigTileNum;    // 4 B
+    uint32_t finalBigTileNum;
+    uint32_t finalSmallTileNum;  // 4 B    // 4 B
     uint16_t tileDataNum;        // 2 B
     uint16_t smallTailDataNum;   // 2 B
     uint16_t bigTailDataNum;     // 2 B
