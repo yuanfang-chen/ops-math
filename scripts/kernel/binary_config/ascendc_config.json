@@ -360,7 +360,7 @@
     {"name":"STFT", "compute_units": ["ascend910b"], "auto_sync" : false},
     {"name":"TomeUnmerge", "compute_units": ["ascend310p", "ascend910", "ascend910b"], "auto_sync" : false},
     {"name":"AddLayerNormGrad", "compute_units": ["ascend910_93", "ascend910b", "ascend310p"], "auto_sync" : false},
-    {"name":"Rfft1D", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false, "compile_options": {"ascend910_95": ["-DENABLE_CV_COMM_VIA_SSBUF=true"]}},
+    {"name":"Rfft1D", "compute_units": ["ascend910b", "ascend910_93", "ascend910_95"], "auto_sync" : false, "compile_options": {"ascend910_95": ["-DENABLE_CV_COMM_VIA_SSBUF=true"]}},
     {"name":"Conv2DV2", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"Conv3DV2", "compute_units": ["ascend910b", "ascend910_93", "ascend910_95"], "auto_sync" : false},
     {"name":"QuantConv3D", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},

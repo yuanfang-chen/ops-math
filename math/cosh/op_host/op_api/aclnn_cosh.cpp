@@ -72,7 +72,7 @@ static aclnnStatus CheckParams(const aclTensor *self, const aclTensor *out) {
   CHECK_RET(CheckNotNull2Tensor(self, out), ACLNN_ERR_PARAM_NULLPTR);
 
   // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
-  auto supportList = GetDtypeSupportListV1(ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_DTYPE_SUPPORT_LIST);
+  auto supportList = GetDtypeSupportListV2(ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_DTYPE_SUPPORT_LIST);
   CHECK_RET(CheckDtypeValid1In1Out(self, out, supportList, DTYPE_OUT_LIST), ACLNN_ERR_PARAM_INVALID);
 
   // 3. 检查输入shape

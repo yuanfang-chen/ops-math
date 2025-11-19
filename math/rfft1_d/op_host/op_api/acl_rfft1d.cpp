@@ -122,7 +122,8 @@ public:
 
 static const std::initializer_list<DataType>& GetDtypeSupportList()
 {
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95 ||
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B) {
         return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
     } else {
@@ -177,7 +178,8 @@ static bool CheckParamsValid(int64_t n, int64_t dim, int64_t norm, int64_t dims)
 
 static bool CheckPlatform()
 {
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95 ||
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B) {
         return true;
     } else {
