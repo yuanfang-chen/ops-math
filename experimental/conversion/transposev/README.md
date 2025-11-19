@@ -14,7 +14,7 @@
 | :----- | :------------- | :----------------------------------------------------------- | :------- | :------- |
 | x   | 输入张量       | 需要进行维度置换的输入张量。                                 | 见下方   | ND       |
 | perm   | 输入数组       | 整型数组，代表原来tensor的维度，指定新的轴顺序。取值需在[-self的维度数量，self的维度数量-1]范围内。 | INT64,INT32    | -        |
-| out    | 输出           | 维度最大不超过8维，shape由dims和原selfx的shape共同决定，dtype需要与selfx一致。 | 同self   | ND       |
+| out    | 输出           | 维度最大不超过8维，shape由dims和原selfx的shape共同决定，dtype需要与selfx一致。 | 同x   | ND       |
 
 - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>：数据类型支持FLOAT、FLOAT16、UINT64、INT64、UINT32、INT32、UINT16、INT16、UINT8、INT8、BOOL、BFLOAT16。
 
