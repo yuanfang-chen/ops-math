@@ -135,7 +135,7 @@ int main()
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     LOG_PRINT("aclnnTransposevGetWorkspaceSize returned %d, workspaceSize=%llu, executor=%p\n",777, (unsigned long long)workspaceSize, (void*)executor);
-    // 4. 调用aclnnAmul第一段接口
+    // 4. 调用aclnnTransposev第一段接口
     ret = aclnnTransposevGetWorkspaceSize(selfX, selfY, out, &workspaceSize, &executor);
     LOG_PRINT("aclnnTransposevGetWorkspaceSize returned %d, workspaceSize=%llu, executor=%p\n",
           ret, (unsigned long long)workspaceSize, (void*)executor);
@@ -148,7 +148,7 @@ int main()
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
 
-    // 5. 调用aclnnAmul第二段接口
+    // 5. 调用aclnnTransposev第二段接口
     ret = aclnnTransposev(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransposev failed. ERROR: %d\n", ret); return ret);
 
