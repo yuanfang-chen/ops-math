@@ -51,21 +51,7 @@ TBE 版本已有较成熟实现，但偏向图模式与 TBE 调度。本次 L0 �
 
 ##### 1.2.2.1 TBE 算子支持的数据类型和数据格式
 
-结合 TBE 源码 `floordiv`，其能力范围大致如下：
-
-- **数据类型（dtype）**
-  - 浮点类型：`float16`、`float32`；
-  - 整型类型：`int8`、`int16`、`int32`、`int64` 等（具体以任务书与 TBE 实现为准）；
-  - 内部可根据需要将低精度类型提升为更高精度（如 `float16 -> float32`）进行除法和取整，再 cast 回输出类型。
-
-- **数据格式（format）**
-  - 支持：`ND`、`NHWC`、`NCHW`、`NC1HWC0`、`NDC1HWC0`、`FRACTAL_NZ` 等多种格式；
-  - 对于非 `ND` 格式，通过内部 shape 转换与广播逻辑，将输入统一映射到逻辑上的 ND 视图进行计算。
-
-- **广播与形状能力**
-  - FloorDiv 是二元逐元素算子，TBE 支持对输入张量进行 **自动广播**；
-  - 对两个输入 `x1` 和 `x2`，通过 `shape_util.broadcast_shapes` 计算公共形状 `shape_max`；
-  - 在 `shape_max` 上逐元素计算 `y = floor(x1 / x2)`。
+结合 TBE 源码，`check_list = ['int8','uint8','int32','float16','float32','bfloat16']`，若平台 `api_check_support("vdiv","int64")` 则 **追加** `int64`。`input_x` 与 `input_y` 的 dtype 必须一致，否则抛错；形状经 `variable_shape` 与 `broadcast_shapes` 处理后在广播形状上计算。TBE 端并未在算子内部区分布局格式，按 ND 视图工作（format 处理由外层系统完成）。
 
 ##### 1.2.2.2 TBE 算子实现描述
 
@@ -104,38 +90,42 @@ floor
 
 ##### 1.2.2.3 TBE 算子实现流程图
 
-下图按照源码中的实际控制流，对 `floor_div` 的 TBE 实现进行了流程整理，用于后续与 Ascend C 内核进行对比：
+下图按照源码中的实际控制流，对 `floor_div` 的 TBE 实现进行了流程整理（对齐 FloorDiv 的 TBE 源码）：
 
 ```mermaid
 flowchart TD
-    A0["输入：input_x(dict), input_y(dict), output_z, kernel_name"] --> A1["检查 dtype & shape<br/>check_dtype / check_shape"]
-    A1 --> A2["shape_list = broadcast_shapes(shape_x, shape_y)"]
-    A2 --> A3["shape_x, shape_y = refine_shapes_for_broadcast(shape_list[0], shape_list[1])"]
-    A3 --> A4["创建 placeholder data_x, data_y"]
-    A4 --> B0["调用 floor_div_compute(data_x, data_y, output_z, kernel_name)"]
+    A0["输入：input_x(dict), input_y(dict), output_z, kernel_name"] --> A1["检查 dtype & shape<br/>check_dtype / check_shape / dtype equal"]
+    A1 --> A2["(x_shape,y_shape) = variable_shape(...)"]
+    A2 --> A3["shape_list = broadcast_shapes(x_shape, y_shape)"]
+    A3 --> A4["placeholder tensor_x,tensor_y"]
+    A4 --> B0["调用 floor_div_compute(tensor_x, tensor_y, output_z, kernel_name)"]
 
     subgraph floor_div_compute
-        B0 --> B1["input_x_shape, input_y_shape = shape_to_list(input_x.shape, input_y.shape)"]
-        B1 --> B2["shape_list = broadcast_shapes(input_x_shape, input_y_shape)"]
-        B2 --> B3{"input_x.dtype != 'float16' 且<br/>api_check_support(vdiv, float32) ?"}
-        B3 -- 是 --> B4["cast_x = cast_to(input_x, 'float32')<br/>cast_y = cast_to(input_y, 'float32')"]
-        B4 --> B5["broadcast_x = broadcast(cast_x, shape_list[2])"]
-        B4 --> B6["broadcast_y = broadcast(cast_y, shape_list[2])"]
-        B3 -- 否 --> B7["broadcast_x = broadcast(input_x, shape_list[2])"]
-        B3 -- 否 --> B8["broadcast_y = broadcast(input_y, shape_list[2])"]
-        B5 --> C0["div_res = vdiv(broadcast_x, broadcast_y)"]
-        B6 --> C0
-        B7 --> C0
+        B0 --> B1["shape_broad = broadcast_shapes(input_x.shape, input_y.shape).third"]
+        B1 --> B2{"dtype_x == int64 ?"}          %% 58~63
+        B2 -- 是 --> B3["broadcast 到 shape_broad"]
+        B3 --> B4["res = vdiv(int64,int64)"]     %% 直接 vdiv，返回
+        B4 --> BEND["return res"]
+        B2 -- 否 --> B5{"dtype_x != float16 且 api_check_support(vdiv,float32) ?"}  %% 65~71
+        B5 -- 是 --> B6["cast input_x,input_y -> float32"]
+        B6 --> B7["broadcast 到 shape_broad"]
+        B5 -- 否 --> B8["直接 broadcast 到 shape_broad"]
+        B7 --> C0["res = vdiv(broadcast_x, broadcast_y)"]
         B8 --> C0
-        C0 --> C1["floor_res = floor(div_res)"]
-        C1 --> C2["res = cast_to(floor_res, input_x.dtype)"]
+        C0 --> C1{"Ascend310 且 dtype_x != float16 ?"}  %% 78~80
+        C1 -- 是 --> C2["res = cast(res, float16)"]
+        C1 -- 否 --> C3["保持 res"]
+        C2 --> C4{"api_check_support(floor, f322f32) ?"}  %% 81~85
+        C3 --> C4
+        C4 -- 是 --> C5["res = cast(res, float32); res = floor(res, float32)"]
+        C4 -- 否 --> C6["res = floor(res)"]
+        C5 --> C7["res = cast(res, dtype_x)"]
+        C6 --> C7["res = cast(res, dtype_x)"]
+        C7 --> BEND["return res"]
     end
 
-    C2 --> A5["auto_schedule(res) 并 build 内核<br/>输出绑定到 output_z"]
+    BEND --> A5["auto_schedule(res) + build"]
 ```
-
-该流程图完整体现了源码中的主要步骤与唯一分支：**是否在 `float32` 上进行计算**，以及广播始终在 TVM/TBE 图中完成的事实。`vdiv` 之后依次执行 `floor` 与 `cast_to`，最终通过 `auto_schedule(res)` 与 `build` 生成内核并写回 `output_z`。
-
 
 ##### 1.2.2.4 算子原型表
 
@@ -220,34 +210,21 @@ aclTensor* FloorDiv(const aclTensor* x1,
 
 #### 2.3.1 AscendC 算子原型
 
-Ascend C Kernel 侧对外导出的入口一般为单个全局算子函数，其原型形式如下（以实际 AscendC 头文件为准，本处为逻辑等价描述）：
+Ascend C Kernel 侧导出入口：
 
 ```cpp
 extern "C" __global__ __aicore__
-void FloorDiv(GM_ADDR x1_gm,
-              GM_ADDR x2_gm,
-              GM_ADDR y_gm,
-              GM_ADDR workspace_gm,
-              GM_ADDR tiling_data_gm);
+void floor_div(GM_ADDR x, GM_ADDR y, GM_ADDR out, GM_ADDR workspace, GM_ADDR tiling);
 ```
 
-在内核实现内部，通常会再封装一个带模板参数的计算函数，用于针对不同数据类型复用核心逻辑，形式可抽象为：
+模板 Kernel：
 
 ```cpp
-template <typename T_in, typename T_compute, typename T_out>
-__aicore__ inline void FloorDivKernel(GM_ADDR x1_gm,
-                                      GM_ADDR x2_gm,
-                                      GM_ADDR y_gm,
-                                      GM_ADDR workspace_gm,
-                                      const FloorDivTilingData* tiling)
-{
-    // 1. 根据 tiling->elemNum / tiling->needCoreNum / tiling->tileSize 计算本核负责区间
-    // 2. 从 GM 加载输入 x1_gm / x2_gm 到 UB，按 T_compute 完成 vdiv + floor 计算
-    // 3. 将结果 cast 为 T_out 后写回 y_gm
-}
+template <typename T>
+__aicore__ inline void FloorDivArrayKernel(GM_ADDR x, GM_ADDR y, GM_ADDR out, uint32_t totalLen);
 ```
 
-其中 `T_in` 对应 GM 中的原始 dtype，`T_compute` 对应 AscendC 内核中实际用于计算的精度（例如 `int8` / `uint8` 对应 `half`，`bfloat16` 对应 `float`/`float32` 等），`T_out` 则对应输出 Tensor 的 dtype。`FloorDivTilingData` 则描述逻辑上展平后的一维视图以及每个核负责的元素区间。
+本仓库实现为 `class Kernel<T>` 封装 `Init/Process()`，入口按 `TILING_KEY` 选择 `Kernel<float/half/bfloat16/int32/int16/int8/uint8>` 实例。
 
 #### 2.3.1 AscendC 算子相关约束
 
@@ -297,13 +274,12 @@ FloorDiv L0 实现整体采用“三层结构”：
 
 ##### 3.2.1.1 核策略
 
-与 SoftmaxGrad 等归约类算子不同，FloorDiv 为逐元素算子，不涉及轴向归约，核数策略更为简洁：
+与归约类算子不同，FloorDiv 为逐元素算子。L0 侧 **由 tiling 决定 blockDim 与 dtype 派发 key**：
 
-- 在编译 / Tiling 阶段，根据 `elemNum`（广播后总元素个数）、数据类型与 AICore 数量综合评估，填充 `FloorDivTilingData` 中的：
-  - `elemNum`：展开后的一维元素总数；
-  - `needCoreNum`：参与计算的 AICore 数量；
-  - `tileSize`：每核单次加载/计算的元素数量（向量长度的整数倍）。
-- Host 侧不再区分 N、D 维，也无需保存 `rowStart/rowEnd`，而是在 Ascend C 内核内部通过核 ID 与 `needCoreNum` 对区间 `[0, elemNum)` 做切分。
+- tiling 阶段从 `GetStorageShape()->GetShapeSize()` 取得 **`totalLength`**；根据平台核数设置 **`blockDim`**；
+- 通过输入 0 的 `DataType` 生成 **`tilingKey`**（FP32/FP16/BF16/INT32/INT16/INT8/UINT8）；
+- 同时按 dtype 计算 **`alignNum`**（以 32 字节为块：FP32/BF16/INT32 为 8 元素对齐，FP16/INT16 为 16，INT8/UINT8 为 32）；
+- Kernel 内依据 `GetBlockIdx/Num()` 做等分切片，每核处理 `[start,end)`，并按固定 tile（如 1024）遍历。
 
 ##### 3.2.1.2 数据分块和内存优化策略
 
@@ -324,66 +300,43 @@ Host 侧与 LocalMemory 相关的优化主要体现在：
 
 ##### 3.2.1.3 tilingKey 规划策略
 
-当前版本的 Ascend C 头文件中不再显式保存 `tilingKey` 字段，而是通过模板参数 `T` 和简单 tiling 结构实现多类型复用：
+本算子 **启用 tilingKey**：在 tiling 中按输入 dtype 生成 KEY（`KEY_FP32/FP16/BF16/INT32/INT16/INT8/UINT8`），Kernel 入口通过 `TILING_KEY_IS(...)` 分支派发到 `Kernel<T>` 模板实例。`FloorDivTilingData` 字段为：
 
-- 编译阶段分别生成 `FloorDivKernel<half>`、`FloorDivKernel<float>`、`FloorDivKernel<bfloat16_t>`、`FloorDivKernel<int32_t>`、`FloorDivKernel<int64_t>` 等内核实现；
-- Host 侧在调用时根据输入/输出 dtype 选择对应的模板实例，无需在 `FloorDivTilingData` 中传递 `tilingKey`；
-- 如后续需要引入更复杂的 tiling 场景（例如针对不同 dtype 采用不同的 `tileSize`），可以在保持现有接口不变的前提下，在 tiling 结构或编译期宏中扩展类似 `tilingKey` 的标识位。
-
-这种设计兼顾了接口的简洁性和后续扩展空间，与当前 L0 框架的整体设计保持一致。
+- `totalLength`：广播与展平后总元素数；
+- `alignNum`：按 dtype 推导的 32B 对齐粒度。
 
 #### 3.2.2 kernel 侧设计
 
 ##### 3.2.2.1 kernel 侧实现描述
 
-Ascend C 内核的核心目标是在展平的一维视图 `[elemNum]` 上，对广播并展平后的输入向量 `x^{(1)}`、`x^{(2)}` 逐元素执行向下取整的除法运算，其逻辑形式可以写为：
+Kernel 在展平视图 `[0,totalLength)` 上逐元素执行 `FloorDivScalar<T>`：
 
-\[
-  y_i = \left\lfloor \frac{x^{(1)}_i}{x^{(2)}_i} \right\rfloor,\quad i = 0,1,\dotsc,\mathrm{elemNum}-1
-\]
+- **浮点类型（float/half/bfloat16）**：按 `floor( (double)x / (double)y )` 计算并回写为 `T`；
+- **有符号整型（int32/int16/int8）**：先做向 0 截断的整除 `q=x/y`，再根据余数 `r=x-q*y` 与被除数 `y` 的符号修正 `q`，得到 floor 结果；
+- **无符号整型（uint8）**：`y==0` 返回 0，否则做无符号整除。
 
-其中，$x^{(1)}$、$x^{(2)}$ 分别表示输入 `x1`、`x2` 在 Host 侧完成广播并展平后的等长一维数组。
+每核流程：
 
-实现流程为单遍扫描，按核 ID 和 `tileSize` 对总元素区间进行切分，同时在计算精度上对齐实际 AscendC 内核中针对不同 dtype 的精度映射规则：
-
-1. **核内区间划分**
-   - 从 `FloorDivTilingData` 中读取 `elemNum`、`needCoreNum`、`tileSize`；
-   - 当前核根据 `GetBlockIdx()` 计算负责的区间 `[start, end)`，通常采用均匀切分或负载均衡策略。
-
-2. **逐 tile 计算与精度选择**
-   - 对于区间 `[start, end)`，以 `tileSize` 为步长进行遍历：
-     - 从 GM 按连续地址加载一段 `x1_tile`、`x2_tile` 至 UB；
-     - 根据输入 dtype 选择计算精度（`compute_dtype`）：
-       - 当输入为 `int8` / `uint8` 时，先将 `x1_tile`、`x2_tile` cast 到 `float16`，在 `float16` 上执行 `vdiv` 和 `floor`，再将结果 cast 回 `int8` / `uint8`；
-       - 当输入为 `bfloat16` 时，将 `x1_tile`、`x2_tile` cast 到 `float32`，在 `float32` 上执行 `vdiv` 和 `floor`，再将结果 cast 回 `bfloat16`；
-       - 其他支持类型（`float16`、`float32`、`int32`、`int64` 等）在自身 dtype 上直接执行 `vdiv` 和 `floor`；
-     - 将 `floor` 结果按上述规则 cast 回输出 dtype，写回到 GM 对应的位置。
-
-3. **尾块处理**
-   - 当 `(end - start)` 不是 `tileSize` 的整数倍时，通过向量掩码或标量循环处理最后一个尾 tile；
-   - 确保不会访问越界，同时保证每个元素都参与计算。
-
-由于广播逻辑已在 Host 侧完成，Ascend C 内核只需在展平的一维等长数组上执行上述逐元素运算，不再关心原始 ND 形状与 format。
+1) 依据 `blockIdx` 均分区间，按固定 `TILE`（如 1024）从 GM→UB 读入 `x_tile/y_tile`；
+2) 在 UB 上调用 `FloorDivArray<T>(x, y, out, cur)` 完成逐元素计算；
+3) UB→GM 写回 `out_tile`，处理最后尾块时做边界保护。
 
 ##### 3.2.2.2 AscendC 实现流程图
 
 ```mermaid
 flowchart TD
-    K0["读取 FloorDivTilingData<br>(elemNum, needCoreNum, tileSize)"] --> K1["根据 blockIdx 计算当前核负责的<br>[start, end) 区间"]
-    K1 --> K2{"遍历 offset 属于 [start, end)<br>步长 tileSize"}
-    K2 --> K3["GM->UB 加载一段 x1_tile, x2_tile"]
-    K3 --> K4{"输入 dtype ?"}
-    K4 -- int8 / uint8 --> K5["compute_dtype = FP16<br>cast(x1_tile, FP16), cast(x2_tile, FP16)"]
-    K4 -- bfloat16 --> K6["compute_dtype = FP32<br>cast(x1_tile, FP32), cast(x2_tile, FP32)"]
-    K4 -- 其他类型: FP16, FP32, INT32, INT64 --> K7["compute_dtype = 原始 dtype<br>不做额外 cast"]
-    K5 --> K8["div_tmp = vdiv(x1_compute, x2_compute)"]
-    K6 --> K8
-    K7 --> K8
-    K8 --> K9["floor_tmp = floor(div_tmp)"]
-    K9 --> K10["将 floor_tmp cast 为输出 dtype"]
-    K10 --> K11["UB->GM 写回对应位置的 y_tile"]
-    K11 --> K2
-    K2 --> KEND["当前核处理完成，等待 Runtime 汇总"]
+    K0["GET_TILING_DATA → totalLength, alignNum"] --> K1["根据 blockIdx/Num 计算 [start,end)"]
+    K1 --> K2{"off ∈ [start,end) 以 TILE 递增"}
+    K2 -- 是 --> K3["GM→UB 读 x_tile / y_tile"]
+    K3 --> K4{"数据类型分类"}
+    K4 -- "浮点(float/half/bfloat16)" --> F1["逐元素: o = floor((double)x / (double)y) 转回T"]
+    K4 -- "有符号整型(int32/int16/int8)" --> I1["q=x/y; r=x-q*y; 若 r!=0 且 sign(r)≠sign(y) 则 q--"]
+    K4 -- "无符号整型(uint8)" --> U1["y==0 ? 0 : x/y"]
+    F1 --> W["UB→GM 写回 out_tile"]
+    I1 --> W
+    U1 --> W
+    W --> K2
+    K2 -- 否 --> Kend["核完成"]
 ```
 
 ##### 3.2.2.3 AscendC 实现流程图与 TBE 流程图存在的差异点总结
@@ -420,14 +373,12 @@ FloorDiv L0 算子计划支持如下 Ascend 硬件平台（以算子任务书为
 
 ### 3.4 算子约束限制
 
-FloorDiv L0 算子具有如下约束：
-
 - 经广播后，输入 `x1`、`x2` 与输出 `y` 的 shape 必须完全一致；
 - 不涉及轴向归约，也不依赖 `dim` 参数，所有计算为逐元素运算；
-- Tensor 维度数不超过 8 维；
-- 支持 dtype：FP16 / FP32 / BF16（视硬件而定）/ INT32 / INT64；
-- 输入 Tensor 需满足 L0 框架的基本对齐与连续性要求，若不满足则通过 `Contiguous` 规整后再参与计算；
-- 对除零行为遵循框架与任务书约定，本算子不额外定义特例。
+- `FloorDivTilingData` 字段为 `{ totalLength, alignNum }`；
+- L0 支持 dtype：**FP32 / FP16 / BF16 / INT32 / INT16 / INT8 / UINT8**（当前实现 **不含 INT64**）；
+- 输入 Tensor 需满足 L0 的连续性要求，不满足时通过 `Contiguous` 规整；
+- 除零：无符号整型分支返回 0；其余类型遵循底层除法与平台行为。
 
 ---
 
