@@ -32,7 +32,7 @@ class OnesLike {
 public:
     __aicore__ inline OnesLike(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const OnesLikeTilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const OnesLikeTilingData* tilingData, TPipe *pipe);
     __aicore__ inline void Process();
 
 private:
@@ -40,7 +40,6 @@ private:
     __aicore__ inline void Compute(uint32_t offset, uint32_t dataLength);
 
 private:
-    TPipe pipe;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueY;
 
     GlobalTensor<T> outputGMY;
@@ -51,7 +50,7 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR y, const OnesLikeTilingData* tilingData)
+__aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR y, const OnesLikeTilingData* tilingData, TPipe *pipe)
 {
     // printf("y:0x%llx\n", (uint64_t)y);
     // printf("GetBlockIdx():%d\n",GetBlockIdx());
@@ -73,16 +72,19 @@ __aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR y, const OnesLikeTil
             tilingData->tailLength);
     }
 
-    pipe.InitBuffer(outputQueueY, BUFFER_NUM, tileLength_ * sizeof(T));
+    pipe->InitBuffer(outputQueueY, BUFFER_NUM, tileLength_ * sizeof(T));
 }
 
 template <typename T>
 __aicore__ inline void OnesLike<T>::CopyOut(uint32_t offset, uint32_t dataLength)
 {
     AscendC::LocalTensor<T> yLocal = outputQueueY.DeQue<T>();
-    DataCopyExtParams copyParams = {1, (uint32_t)(dataLength * sizeof(T)), 0, 0, 0};
-    AscendC::DataCopyPad(outputGMY[offset], yLocal, copyParams);
-    // AscendC::DataCopy(outputGMY[offset], yLocal, dataLength);
+    if(dataLength*sizeof(T)%32==0){
+        AscendC::DataCopy(outputGMY[offset], yLocal, dataLength);
+    }else{
+        DataCopyExtParams copyParams = {1, (uint32_t)(dataLength * sizeof(T)), 0, 0, 0};
+        AscendC::DataCopyPad(outputGMY[offset], yLocal, copyParams);
+    }
     outputQueueY.FreeTensor(yLocal);
     // printf("offset:%d, len:%d\n",offset, dataLength);
 }
@@ -113,13 +115,15 @@ __aicore__ inline void OnesLike<T>::Compute(uint32_t offset, uint32_t dataLength
 template <typename T>
 __aicore__ inline void OnesLike<T>::Process()
 {
+    uint32_t offset = 0;
     for (uint32_t i = 0; i < tileNum_-1; i++) {
-        Compute(i * tileLength_, tileLength_);
-        CopyOut(i * tileLength_, tileLength_);
+        Compute(offset, tileLength_);
+        CopyOut(offset, tileLength_);
+        offset +=tileLength_;
     }
     if (lastTileLength_ > 0) {
-        Compute((tileNum_-1) * tileLength_, lastTileLength_);
-        CopyOut((tileNum_-1) * tileLength_, lastTileLength_);
+        Compute(offset, lastTileLength_);
+        CopyOut(offset, lastTileLength_);
     }
     // auto t = outputGMY(0);
     // uint32_t tu = *(uint32_t*)&t;

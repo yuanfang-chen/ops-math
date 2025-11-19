@@ -185,6 +185,23 @@ int CreateAclTensor(
     return 0;
 }
 
+int32_t deviceId = 0;
+aclrtStream stream;
+static int init(){
+    // 1. 调用acl进行device/stream初始化
+    auto ret = Init(deviceId, &stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
+    return 0;
+}
+
+static int release(){
+    aclrtDestroyStream(stream);
+    aclrtResetDevice(deviceId);
+
+    // 9. acl去初始化
+    aclFinalize();
+    return 0;
+}
 
 int run_ones_like(aclDataType dtype, std::vector<int64_t> shape)
 {
@@ -192,18 +209,14 @@ int run_ones_like(aclDataType dtype, std::vector<int64_t> shape)
     for(int i = 0;i<shape.size();i++){
         total_size*=shape[i];
     }
-    // 1. 调用acl进行device/stream初始化
-    int32_t deviceId = 0;
-    aclrtStream stream;
-    auto ret = Init(deviceId, &stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
+
 
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
     std::vector<int64_t> selfXShape = shape;
     std::vector<uint8_t> selfXHostData(total_size*4, 2);
-    ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, dtype, &selfX);
+    auto ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, dtype, &selfX);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     aclTensor* out = nullptr;
@@ -237,7 +250,7 @@ int run_ones_like(aclDataType dtype, std::vector<int64_t> shape)
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
     // 5. 
-    printf("out addr:0x%llx\n", (uint64_t)outDeviceAddr);
+    // printf("out addr:0x%llx\n", (uint64_t)outDeviceAddr);
     CheckOutResult(outShape, &outDeviceAddr, dtype);
 
     // 7. 释放aclTensor，需要根据具体API的接口定义修改
@@ -250,26 +263,30 @@ int run_ones_like(aclDataType dtype, std::vector<int64_t> shape)
     if (workspaceSize > static_cast<uint64_t>(0)) {
         aclrtFree(workspaceAddr);
     }
-    aclrtDestroyStream(stream);
-    aclrtResetDevice(deviceId);
 
-    // 9. acl去初始化
-    aclFinalize();
 
     return 0;
 }
 
 int main(){
+    init();
     aclDataType type_list[] = {aclDataType::ACL_FLOAT, aclDataType::ACL_INT32, aclDataType::ACL_FLOAT16, aclDataType::ACL_BF16, aclDataType::ACL_INT8, aclDataType::ACL_UINT8, aclDataType::ACL_BOOL};
     uint32_t shape_list[][4] = {
-        {32,4,4,4}
+        {32,4,4,4},
+        {1,1,32,4},
+        {1,1,23,177},
+        {1,23,177,7},
+        {1,1,17,3333},
+        {1,1,7,1033},
+        {1,1,1024,1024}
     };
 
     for(int i =0;i<7;i++){
         aclDataType dtype = type_list[i];
-        for(int j =0;j<1;j++){
+        for(int j =0;j<7;j++){
             std::vector<int64_t> shape = {shape_list[j][0],shape_list[j][1],shape_list[j][2],shape_list[j][3]};
             run_ones_like(dtype, shape);
         }
     }
+    release();
 }
