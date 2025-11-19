@@ -94,37 +94,39 @@ floor
 
 ```mermaid
 flowchart TD
-    A0["输入：input_x(dict), input_y(dict), output_z, kernel_name"] --> A1["检查 dtype & shape<br/>check_dtype / check_shape / dtype equal"]
-    A1 --> A2["(x_shape,y_shape) = variable_shape(...)"]
-    A2 --> A3["shape_list = broadcast_shapes(x_shape, y_shape)"]
-    A3 --> A4["placeholder tensor_x,tensor_y"]
-    A4 --> B0["调用 floor_div_compute(tensor_x, tensor_y, output_z, kernel_name)"]
-
-    subgraph floor_div_compute
-        B0 --> B1["shape_broad = broadcast_shapes(input_x.shape, input_y.shape).third"]
-        B1 --> B2{"dtype_x == int64 ?"}          %% 58~63
-        B2 -- 是 --> B3["broadcast 到 shape_broad"]
-        B3 --> B4["res = vdiv(int64,int64)"]     %% 直接 vdiv，返回
-        B4 --> BEND["return res"]
-        B2 -- 否 --> B5{"dtype_x != float16 且 api_check_support(vdiv,float32) ?"}  %% 65~71
-        B5 -- 是 --> B6["cast input_x,input_y -> float32"]
-        B6 --> B7["broadcast 到 shape_broad"]
-        B5 -- 否 --> B8["直接 broadcast 到 shape_broad"]
-        B7 --> C0["res = vdiv(broadcast_x, broadcast_y)"]
-        B8 --> C0
-        C0 --> C1{"Ascend310 且 dtype_x != float16 ?"}  %% 78~80
-        C1 -- 是 --> C2["res = cast(res, float16)"]
-        C1 -- 否 --> C3["保持 res"]
-        C2 --> C4{"api_check_support(floor, f322f32) ?"}  %% 81~85
-        C3 --> C4
-        C4 -- 是 --> C5["res = cast(res, float32); res = floor(res, float32)"]
-        C4 -- 否 --> C6["res = floor(res)"]
-        C5 --> C7["res = cast(res, dtype_x)"]
-        C6 --> C7["res = cast(res, dtype_x)"]
-        C7 --> BEND["return res"]
-    end
-
-    BEND --> A5["auto_schedule(res) + build"]
+    A0["输入：input_x input_y output_z kernel_name"] --> A1["检查dtype&shape"]
+    A1 --> A2["(x_shape,y_shape)=variable_shape"]
+    A2 --> A3["shape_list=broadcast_shapes"]
+    A3 --> A4["创建占位符tensor_x tensor_y"]
+    A4 --> B0["调用floor_div_compute"]
+    
+    B0 --> B1["计算shape_broad=广播后形状.third"]
+    B1 --> B2{"dtype_x是int64？"}
+    B2 -- 是 --> B3["广播到shape_broad"]
+    B3 --> B4["res=vdiv(int64,int64)"]
+    B4 --> BEND["返回res"]
+    
+    B2 -- 否 --> B5{"需转float32？"}
+    B5 -- 是 --> B6["转换→float32"]
+    B6 --> B7["广播到shape_broad"]
+    B5 -- 否 --> B8["直接广播"]
+    
+    B7 --> C0["res=vdiv(广播后x,y)"]
+    B8 --> C0
+    
+    C0 --> C1["Ascend310且非float16？"]
+    C1 -- 是 --> C2["转换→float16"]
+    C1 -- 否 --> C3["保持不变"]
+    
+    C2 --> C4["支持floor(f32→f32)？"]
+    C3 --> C4
+    
+    C4 -- 是 --> C5["转f32→floor→转原dtype"]
+    C4 -- 否 --> C6["floor→转原dtype"]
+    C5 --> BEND
+    C6 --> BEND
+    
+    BEND --> A5["auto_schedule + build"]
 ```
 
 ##### 1.2.2.4 算子原型表
