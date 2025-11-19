@@ -25,8 +25,6 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 #define BLOCK_SIZE 32U
-#define UB_DATA_NUM_FLOAT 4U
-#define UB_DATA_NUM_OTHER 6U
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
 struct ErfCustomCompileInfo {};
