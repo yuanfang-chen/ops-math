@@ -54,9 +54,8 @@ inline T1 CeilAlign(T1 a, T2 b) {
     return (a + b - 1) / b * b;
 }
 
-/*
 TEST_F(IsFiniteTest, test_case_float16_1) {
-    optiling::IsFiniteCompileInfo compileInfo = {64, 262144, false};
+    optiling::IsFiniteCompileInfoArch32 compileInfo = {64, 262144, false};
     gert::TilingContextPara tilingContextPara("IsFinite",
                                               {{{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},},
                                               {{{{128, 64}, {128, 64}}, ge::DT_BOOL, ge::FORMAT_ND},},
@@ -93,7 +92,7 @@ TEST_F(IsFiniteTest, test_case_float16_1) {
 }
 
 TEST_F(IsFiniteTest, test_case_float16_2) {
-    optiling::IsFiniteCompileInfo compileInfo = {64, 262144, false};
+    optiling::IsFiniteCompileInfoArch32 compileInfo = {64, 262144, false};
     gert::TilingContextPara tilingContextPara("IsFinite",
                                               {{{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},},
                                               {{{{256, 33}, {256, 33}}, ge::DT_BOOL, ge::FORMAT_ND},},
@@ -127,7 +126,7 @@ TEST_F(IsFiniteTest, test_case_float16_2) {
     AscendC::GmFree((void*)tiling);
 
     system("cd ./is_finite_data/ && python3 compare_data.py 'float32'");
-}*/
+}
 
 // TEST_F(IsFiniteTest, test_case_bfloat16_3) {
 //     system("cd ./is_finite_data/ && python3 gen_data.py '(128, 64)' 'bfloat16'");

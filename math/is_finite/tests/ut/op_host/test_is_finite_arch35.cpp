@@ -43,7 +43,6 @@ protected:
     }
 };
 
-/*
 TEST_F(is_finite_test, ascend910D1_test_case_half_001)
 {
     size_t xByteSize = 64 * sizeof(half);
@@ -200,4 +199,4 @@ TEST_F(is_finite_test, ascend910D1_test_case_float_003)
     int res = system("cd ./is_finite_data/ && python3 compare_data.py 'float32'");
     system("rm -rf is_finite_data");
     ASSERT_EQ(res, 0);
-}*/
+}

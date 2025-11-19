@@ -170,6 +170,7 @@ usage() {
         echo "    --noexec               Only compile ut, do not execute"
         echo "    --cov                  Enable code coverage for unit tests"
         echo "    --disable_asan         Disable ASAN (Address Sanitizer)"
+        echo "    --soc=soc_version      Run unit tests for specified Ascend SoC"
         echo "    --ophost_test          Build and run ophost unit tests"
         echo "    --opapi_test           Build and run opapi unit tests"
         echo "    --opgraph_test         Build and run opgraph unit tests"
@@ -179,6 +180,7 @@ usage() {
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh -u --noexec --cov"
+        echo "    bash build.sh -u --ophost --soc=ascend910b --ops=is_finite"
         echo "    bash build.sh --ophost_test --opapi_test --noexec"
         echo "    bash build.sh --ophost --opapi --opgraph -u --cov"
         return
