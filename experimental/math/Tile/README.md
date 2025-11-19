@@ -18,11 +18,9 @@
 
 基于对Tile算子TBE版本实现代码的分析，其支持的数据类型和数据格式如下：
 
-- **输入 input_x**：支持数据类型为 `float16`, `float32`, `int8`, `uint8`, `int32`, `bool`, `int64`, `bfloat16`, `int16`, `uint16`, `uint32`；数据格式支持 `ND`（表示支持任意维度的张量）
-- **输入 multiples**：支持数据类型为 `int32`, `int64`；数据格式支持 `ND`（但必须为1-D向量）
+- **输入 input_x**：支持数据类型为 `float16`, `float32`, `int8`, `uint8`, `int32`, `bool`, `int64`, `bfloat16`, `int16`, `uint16`, `uint32`,`uint64`,`complex64`；数据格式支持 `ND`（表示支持任意维度的张量）
+- **输入 multiples**：支持数据类型为 `int32`, `int64`；数据格式支持 `ND`
 - **输出 output_x**：输出数据类型与 `input_x` 相同；数据格式支持 `ND`
-
-> 说明：代码中通过 `check_list = ("float16", "float32", "int8", "uint8", "int32", "bool", "int64", "bfloat16", "int16", "uint16", "uint32", "uint64", "complex64")` 明确列出了支持的数据类型。对于 `bool` 类型，在计算过程中会转换为 `int8` 处理。对于 `int8`/`uint8` 类型，会cast到 `float16` 计算再cast回原类型。上述数据类型及格式定义与算子信息库完全一致。
 
 **1.2.2.2 TBE算子实现流程**
 
@@ -100,6 +98,7 @@ Tile算子的TBE版本实现流程如下：
     J --> K
     K --> L[结束]
 
+![TBE整体流程图](./tile_tbe流程.png)
 ## 2 需求分析
 
 ### 2.1 外部组件依赖
@@ -111,12 +110,13 @@ Tile算子的TBE版本实现流程如下：
 ### 2.3 需求模块设计
 
 #### 2.3.1 AscendC算子原型
+
 与TBE算子对齐
 
 | 名称 | 类别 | dtype | format | shape | 介绍 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| x | 输入 | float16, float32, int8, uint8, int32, bool, int64, bfloat16, int16, uint16, uint32 | ND | all | 输入张量x |
-| multiples | 输入 | int32, int64 | ND | 1-D | 重复倍数向量 |
+| x | 输入 | float16, float32, int8, uint8, int32, bool, int64, bfloat16, int16, uint16, uint32, uint64, complex64 | ND | all | 输入张量x |
+| multiples | 输入 | int32, int64 | ND | ND | 重复倍数向量 |
 | output | 输出 | 与x相同 | ND | all | Tile后输出张量 |
 
 #### 2.3.2 Ascend C算子相关约束
@@ -191,7 +191,7 @@ Tile算子的TBE版本实现流程如下：
     K2 --> U  
     end
     U --> W[结束]
-
+![AscendC_Tile整体流程图](./ascend_tile.png)
 ![两种单元Tile实现示意图](./image.png)
 
 **3.2.2.3 AscendC实现与TBE实现的差异点及原因**
