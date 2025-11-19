@@ -18,8 +18,11 @@
 #define SEGSUM
 
 #include <type_traits>
-#include <cmath>
 #include "kernel_operator.h"
+
+#ifndef INFINITY
+#define INFINITY (__builtin_inff())
+#endif
 
 namespace Segsum {
 using namespace AscendC;
