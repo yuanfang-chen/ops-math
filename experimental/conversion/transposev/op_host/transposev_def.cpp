@@ -33,7 +33,7 @@ class Transposev : public OpDef {
 public:
     explicit Transposev(const char* name) : OpDef(name)
     {
-        this->Input("x1")                                       
+        this->Input("x")                                       
             .ParamType(REQUIRED)                                
             .DataType({ge::DT_FLOAT, ge::DT_INT32, ge::DT_UINT32, ge::DT_INT64,         
                 ge::DT_UINT64,ge::DT_FLOAT16, ge::DT_INT16, ge::DT_UINT16, 
@@ -75,7 +75,7 @@ public:
                 ge::FORMAT_ND, ge::FORMAT_ND,ge::FORMAT_ND, ge::FORMAT_ND,
                 ge::FORMAT_ND, ge::FORMAT_ND,ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
-        this->Output("y") // 输出y定义
+        this->Output("out") // 输出out定义
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT, ge::DT_INT32, ge::DT_UINT32, ge::DT_INT64,         
                 ge::DT_UINT64,ge::DT_FLOAT16, ge::DT_INT16, ge::DT_UINT16, 
