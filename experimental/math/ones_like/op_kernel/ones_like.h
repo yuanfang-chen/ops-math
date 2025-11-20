@@ -37,7 +37,7 @@ public:
 
 private:
     __aicore__ inline void CopyOut(uint32_t offset, uint32_t dataLength);
-    __aicore__ inline void Compute(uint32_t offset, uint32_t dataLength);
+    __aicore__ inline void Compute(uint32_t dataLength);
 
 private:
     TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueY;
@@ -90,7 +90,7 @@ __aicore__ inline void OnesLike<T>::CopyOut(uint32_t offset, uint32_t dataLength
 }
 
 template <typename T>
-__aicore__ inline void OnesLike<T>::Compute(uint32_t offset, uint32_t dataLength)
+__aicore__ inline void OnesLike<T>::Compute(uint32_t dataLength)
 {
     AscendC::LocalTensor<T> yLocal = outputQueueY.AllocTensor<T>();
 
@@ -117,12 +117,12 @@ __aicore__ inline void OnesLike<T>::Process()
 {
     uint32_t offset = 0;
     for (uint32_t i = 0; i < tileNum_-1; i++) {
-        Compute(offset, tileLength_);
+        Compute(tileLength_);
         CopyOut(offset, tileLength_);
         offset +=tileLength_;
     }
     if (lastTileLength_ > 0) {
-        Compute(offset, lastTileLength_);
+        Compute(lastTileLength_);
         CopyOut(offset, lastTileLength_);
     }
     // auto t = outputGMY(0);

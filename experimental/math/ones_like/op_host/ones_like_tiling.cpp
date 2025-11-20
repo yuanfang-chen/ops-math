@@ -29,14 +29,6 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-const int32_t DIMS_LIMIT = 4;
-constexpr int32_t ATTRPOS0 = 0;
-constexpr uint32_t INDEXZERO = 0;
-constexpr uint32_t INDEXONE = 1;
-constexpr uint32_t INDEXTWO = 2;
-constexpr uint32_t INDEXTHREE = 3;
-
 struct OnesLikeCompileInfo {};
 
 // 获取平台信息如ubSize, coreNum
@@ -57,28 +49,20 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
 ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType)
 {
     // 获取输入shape信息
-    auto inputX = context->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
+    // auto inputX = context->GetInputShape(0);
+    // OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     // 如果输入shape 是标量 转换为{1}，否则保持原 shape 不变
-    auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
-    auto outZ = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outZ);
-    auto outShapeZ = EnsureNotScalar(outZ->GetStorageShape());
+    // auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
+    auto outY = context->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, outY);
+    auto outShapeY = EnsureNotScalar(outY->GetStorageShape());
 
-    // shape校验
-    OP_CHECK_IF(
-        inputShapeX.GetDimNum() != DIMS_LIMIT || outShapeZ.GetDimNum() != DIMS_LIMIT,
-        OP_LOGE(
-            context, "OnesLike: inputx, outputz shape dim = %zu, %zu, should be equal 4", inputShapeX.GetDimNum(),
-            outShapeZ.GetDimNum()),
-        return ge::GRAPH_FAILED);
+    int dim_num = outShapeY.GetDimNum();
+    totalIdx = 1;
+    for(int i = 0; i < dim_num; i++){
+        totalIdx *= outShapeY.GetDim(i);
+    }
 
-    // 获取shape dim值
-    auto nDim = inputShapeX.GetDim(INDEXZERO);
-    auto cDim = inputShapeX.GetDim(INDEXONE);
-    auto hDim = inputShapeX.GetDim(INDEXTWO);
-    auto wDim = inputShapeX.GetDim(INDEXTHREE);
-    totalIdx = nDim * cDim * hDim * wDim;
     // dtype校验
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_INT32, ge::DT_UINT8,
                                                    ge::DT_INT8,  ge::DT_BF16,    ge::DT_BOOL};
@@ -139,6 +123,7 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
     // 2、获取shape、属性信息
     int64_t totalIdx;
     ge::DataType dataType;
+    // OP_LOGE(context, "dataType:%d\n",(uint32_t)dataType);
 
     OP_CHECK_IF(
         GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
@@ -175,6 +160,15 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
     tiling->tailTileLength = MIN(max_tile_len, tiling->tailLength);
     tiling->tailTileNum = (tiling->tailLength + tiling->tailTileLength - 1) / tiling->tailTileLength;
     tiling->tailLastTileLength = tiling->tailLength - (tiling->tailTileNum - 1) * tiling->tailTileLength;
+
+    // OP_LOGE(context, "block_num = %d", block_num);
+    // OP_LOGE(context, "max_tile_len = %d", max_tile_len);
+    // OP_LOGE(context, "block_size = %d", block_size);
+    // OP_LOGE(context, "formerNum = %d, tailNum = %d", tiling->formerNum, tiling->tailNum);
+    // OP_LOGE(context, "formerLength = %d, tailLength = %d", tiling->formerLength, tiling->tailLength);
+    // OP_LOGE(context, "formerTileNum = %d, tailTileNum = %d", tiling->formerTileNum, tiling->tailTileNum);
+    // OP_LOGE(context, "formerTileLength = %d, tailTileLength = %d", tiling->formerTileLength, tiling->tailTileLength);
+    // OP_LOGE(context, "formerLastTileLength = %d, tailLastTileLength = %d", tiling->formerLastTileLength, tiling->tailLastTileLength);
 
     context->SetBlockDim(block_num);
     uint64_t tilingKey = 0;
