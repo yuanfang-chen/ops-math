@@ -13,6 +13,7 @@
 #include <vector>
 #include <cmath>
 #include <cstdint>
+#include <chrono>   //  新增：用于性能计时
 #include "acl/acl.h"
 #include "aclnnop/aclnn_floor_divide.h"
 
@@ -673,6 +674,160 @@ int RunFloorDivideTensorTensorInt32Broadcast(aclrtStream stream)
     return ret;
 }
 
+/* ==========  新增：性能测试函数（不影响以上用例） ========== */
+
+/**
+ * 性能测试：大尺寸 float32 张量 / 张量
+ * - shape 默认 [1024, 1024]，约 1M 元素
+ * - warmup 若干次，repeat 多次取平均
+ * - 运行环境切换（纯 TBE / 自定义 Ascend C）时，平均时间即可对比性能
+ */
+int RunFloorDividePerf(aclrtStream stream)
+{
+    const char *caseName = "FloorDivide_perf_float32_large";
+    std::vector<int64_t> shape = {1024, 1024};  // 1M 元素
+    int64_t elemNum = GetShapeSize(shape);
+
+    int warmup = 10;
+    int repeat = 200;
+
+    LOG_PRINT("\n[%s] shape=[%ld, %ld], elemNum=%ld, warmup=%d, repeat=%d\n",
+              caseName, shape[0], shape[1], elemNum, warmup, repeat);
+
+    // 构造 host 数据（和 benchmark_floordiv 保持一致）
+    std::vector<float> selfHost(static_cast<size_t>(elemNum));
+    std::vector<float> otherHost(static_cast<size_t>(elemNum));
+    for (int64_t i = 0; i < elemNum; ++i) {
+        selfHost[static_cast<size_t>(i)]  = static_cast<float>((i % 97) + 1);
+        otherHost[static_cast<size_t>(i)] = static_cast<float>((i % 13) + 1);
+    }
+
+    // 创建 device tensor（一次）
+    void *selfDevice = nullptr;
+    void *otherDevice = nullptr;
+    void *outDevice = nullptr;
+    aclTensor *self = nullptr;
+    aclTensor *other = nullptr;
+    aclTensor *out = nullptr;
+
+    auto ret = CreateAclTensor(selfHost, shape, &selfDevice, ACL_FLOAT, &self);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("[%s] CreateAclTensor self failed\n", caseName); return ret);
+    ret = CreateAclTensor(otherHost, shape, &otherDevice, ACL_FLOAT, &other);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("[%s] CreateAclTensor other failed\n", caseName); return ret);
+    ret = CreateOutputTensor(ACL_FLOAT, shape, &outDevice, &out);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("[%s] CreateOutputTensor out failed\n", caseName); return ret);
+
+    auto run_once = [&](const char *tag) -> int {
+        uint64_t workspaceSize = 0;
+        void *workspaceAddr = nullptr;
+        aclOpExecutor *executor = nullptr;
+
+        int r = aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
+        if (r != ACL_SUCCESS) {
+            LOG_PRINT("[%s] [%s] GetWorkspaceSize failed, ret=%d\n", caseName, tag, r);
+            return r;
+        }
+        if (workspaceSize > 0) {
+            r = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+            if (r != ACL_SUCCESS) {
+                LOG_PRINT("[%s] [%s] aclrtMalloc workspace failed, ret=%d\n", caseName, tag, r);
+                return r;
+            }
+        }
+
+        r = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
+        if (r != ACL_SUCCESS) {
+            LOG_PRINT("[%s] [%s] aclnnFloorDivide failed, ret=%d\n", caseName, tag, r);
+            if (workspaceAddr != nullptr && workspaceSize > 0) {
+                (void)aclrtFree(workspaceAddr);
+            }
+            return r;
+        }
+
+        int syncRet = aclrtSynchronizeStream(stream);
+        if (syncRet != ACL_SUCCESS) {
+            LOG_PRINT("[%s] [%s] aclrtSynchronizeStream failed, ret=%d\n", caseName, tag, syncRet);
+            if (workspaceAddr != nullptr && workspaceSize > 0) {
+                (void)aclrtFree(workspaceAddr);
+            }
+            return syncRet;
+        }
+
+        if (workspaceAddr != nullptr && workspaceSize > 0) {
+            (void)aclrtFree(workspaceAddr);
+        }
+        return ACL_SUCCESS;
+    };
+
+    // -------- warmup：不计时，只跑若干次 --------
+    for (int i = 0; i < warmup; ++i) {
+        ret = run_once("warmup");
+        CHECK_RET(ret == ACL_SUCCESS, return ret);
+    }
+
+    // -------- 正式计时：repeat 次 --------
+    auto t0 = std::chrono::high_resolution_clock::now();
+    for (int i = 0; i < repeat; ++i) {
+        ret = run_once("loop");
+        CHECK_RET(ret == ACL_SUCCESS, return ret);
+    }
+    auto t1 = std::chrono::high_resolution_clock::now();
+
+    double totalUs = std::chrono::duration<double, std::micro>(t1 - t0).count();
+    double avgUs = totalUs / static_cast<double>(repeat);
+    double avgMs = avgUs / 1000.0;
+
+    LOG_PRINT("[%s] Total time: %.3f ms for %d runs, avg: %.3f ms (%.3f us)\n",
+              caseName, totalUs / 1000.0, repeat, avgMs, avgUs);
+
+    // -------- D2H + 精度对比：ACLNN vs CPU --------
+    std::vector<float> outHost(static_cast<size_t>(elemNum), 0.f);
+    size_t bytes = static_cast<size_t>(elemNum) * sizeof(float);
+    ret = aclrtMemcpy(outHost.data(), bytes, outDevice, bytes, ACL_MEMCPY_DEVICE_TO_HOST);
+    CHECK_RET(ret == ACL_SUCCESS,
+              LOG_PRINT("[%s] aclrtMemcpy D2H failed, ret=%d\n", caseName, ret); return ret);
+
+    double maxDiff = 0.0;
+    int64_t maxIdx = -1;
+    for (int64_t i = 0; i < elemNum; ++i) {
+        double ref = std::floor(static_cast<double>(selfHost[static_cast<size_t>(i)]) /
+                                static_cast<double>(otherHost[static_cast<size_t>(i)]));
+        double outv = static_cast<double>(outHost[static_cast<size_t>(i)]);
+        double diff = std::fabs(outv - ref);
+        if (diff > maxDiff) {
+            maxDiff = diff;
+            maxIdx = i;
+        }
+    }
+    LOG_PRINT("[%s] Max abs diff (ACLNN vs CPU floor(x/y)) = %.8f at index %ld\n",
+              caseName, maxDiff, maxIdx);
+
+    LOG_PRINT("[%s] Sample outputs (idx: x, y, nn, ref, diff):\n", caseName);
+    for (int i = 0; i < 8 && i < elemNum; ++i) {
+        double ref = std::floor(static_cast<double>(selfHost[static_cast<size_t>(i)]) /
+                                static_cast<double>(otherHost[static_cast<size_t>(i)]));
+        double outv = static_cast<double>(outHost[static_cast<size_t>(i)]);
+        double diff = std::fabs(outv - ref);
+        LOG_PRINT("  [%d]: %.1f / %.1f -> NN=%.1f, REF=%.1f, diff=%.8f\n",
+                  i,
+                  selfHost[static_cast<size_t>(i)],
+                  otherHost[static_cast<size_t>(i)],
+                  outv, ref, diff);
+    }
+
+    // 清理 tensor 资源
+    aclDestroyTensor(self);
+    aclDestroyTensor(other);
+    aclDestroyTensor(out);
+    aclrtFree(selfDevice);
+    aclrtFree(otherDevice);
+    aclrtFree(outDevice);
+
+    return ACL_SUCCESS;
+}
+
+
+
 /* =================== main =================== */
 
 int main()
@@ -689,6 +844,12 @@ int main()
     rc |= RunFloorDivideTensorTensorInt32(stream);
     rc |= RunFloorDivideTensorTensorFloat32HighDimBroadcast(stream);
     rc |= RunFloorDivideTensorTensorInt32Broadcast(stream);
+
+    // 新增：在已有 case 跑完之后，执行性能测试（不改变原有 rc 逻辑）
+    int perfRet = RunFloorDividePerf(stream);
+    if (perfRet != ACL_SUCCESS) {
+        LOG_PRINT("FloorDivide perf test FAILED, ret = %d\n", perfRet);
+    }
 
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
