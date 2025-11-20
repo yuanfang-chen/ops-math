@@ -151,7 +151,7 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
         OP_LOGE(context, "not support datatype");
         return ge::GRAPH_FAILED;
     }
-    uint64_t tmp = (ubSize / BLOCK_SIZE / BUFFER_NUM);
+    uint64_t tmp = (ubSize / BLOCK_SIZE);
     uint32_t tileBlockNum = 1U;
     if (tmp > 0) {
         uint64_t tb = tmp / ubDataNumber;

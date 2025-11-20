@@ -305,8 +305,6 @@ int main()
     int num__ = 1;
     for(int i = 0; i < selfXShape.size(); i++) num__ *= selfXShape[i];
     std::vector<DataType> selfXHostData(num__);
-    // std::vector<DataType> tmp={0, 15360, 16384, 16896, 17408, 17664, 17920, 18176, 18432, 18560, 18688, 18816, 18944, 19072, 19200, 19328, 19456, 19520, 19584, 19648, 19712};
-    // for(int i = 0; i < num__; i++) selfXHostData[i] = tmp[i];
     for(int i = 0; i < selfXHostData.size(); i++) {
         selfXHostData[i] = (DataType)(i - (int)(100));
     }
