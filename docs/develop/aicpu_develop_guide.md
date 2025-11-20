@@ -28,9 +28,9 @@ graph LR
 
 4. [图模式适配](#图模式适配)：AI CPU算子目前仅支持图模式调用，需完成InferShape和InferDataType，后续会支持aclnn接口调用。
 
-6. [编译部署](#编译部署)：通过工程编译脚本完成自定义算子的编译和安装。
+5. [编译部署](#编译部署)：通过工程编译脚本完成自定义算子的编译和安装。
 
-7. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。  
+6. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。  
 
 ##  前提条件
 **1. 环境部署**
@@ -369,7 +369,7 @@ REG_OP(AddExample)
     ```bash
    ./cann-ops-math-${vendor_name}_linux-${arch}.run
     ```
-   自定义算子包安装在`${ASCEND_HOME_PATH}/latest/opp/vendors`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。自定义算子包不支持卸载。
+   自定义算子包安装在`${ASCEND_HOME_PATH}/vendors`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。自定义算子包不支持卸载。
    
 
     自定义算子包的目录结构示例如下：
