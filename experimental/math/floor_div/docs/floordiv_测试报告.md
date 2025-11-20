@@ -323,9 +323,32 @@ if (rc == 0) {
 
 ## 5. 测试结论
 
-- 当前示例用例证明：
-  - `aclnnFloorDivide` 能够在 `float32` 与 `int32` 数据类型下正确处理：
-    - 张量 / 张量逐元素整除向下取整；
-    - 二维与三维场景下的广播语义；
-    - 正负数混合与 `0` 被除数等边界情况（浮点场景）。
-  - `aclnnFloorDivides` 能够在 `float32` 张量 / 标量场景下输出与 Host 端计算一致的 FloorDiv 结果。
+TBE算子性能与精度
+Benchmark FloorDiv(TBE) with N=1048576, warmup=10, repeat=200
+Total time: 12336.4 us for 200 runs.
+Average per run: 61.6819 us (0.0616819 ms).
+Max abs diff (TBE vs CPU floor(x/y)) = 0 at index -1
+Sample outputs (idx: x, y, tbe, ref, diff):
+  [0]: 1 / 1 -> TBE=1, REF=1, diff=0
+  [1]: 2 / 2 -> TBE=1, REF=1, diff=0
+  [2]: 3 / 3 -> TBE=1, REF=1, diff=0
+  [3]: 4 / 4 -> TBE=1, REF=1, diff=0
+  [4]: 5 / 5 -> TBE=1, REF=1, diff=0
+  [5]: 6 / 6 -> TBE=1, REF=1, diff=0
+  [6]: 7 / 7 -> TBE=1, REF=1, diff=0
+  [7]: 8 / 8 -> TBE=1, REF=1, diff=0
+
+
+Ascend C 算子性能与精度
+[2025-11-20 12:52:11] [FloorDivide_perf_float32_large] shape=[1024, 1024], elemNum=1048576, warmup=10, repeat=200
+[2025-11-20 12:52:11] [FloorDivide_perf_float32_large] Total time: 7.798 ms for 200 runs, avg: 0.039 ms (38.989 us)
+[2025-11-20 12:52:11] [FloorDivide_perf_float32_large] Max abs diff (ACLNN vs CPU floor(x/y)) = 0.00000000 at index -1
+[2025-11-20 12:52:11] [FloorDivide_perf_float32_large] Sample outputs (idx: x, y, nn, ref, diff):
+[2025-11-20 12:52:11]   [0]: 1.0 / 1.0 -> NN=1.0, REF=1.0, diff=0.00000000
+[2025-11-20 12:52:11]   [1]: 2.0 / 2.0 -> NN=1.0, REF=1.0, diff=0.00000000
+[2025-11-20 12:52:11]   [2]: 3.0 / 3.0 -> NN=1.0, REF=1.0, diff=0.00000000
+[2025-11-20 12:52:11]   [3]: 4.0 / 4.0 -> NN=1.0, REF=1.0, diff=0.00000000
+[2025-11-20 12:52:11]   [4]: 5.0 / 5.0 -> NN=1.0, REF=1.0, diff=0.00000000
+[2025-11-20 12:52:11]   [5]: 6.0 / 6.0 -> NN=1.0, REF=1.0, diff=0.00000000
+[2025-11-20 12:52:11]   [6]: 7.0 / 7.0 -> NN=1.0, REF=1.0, diff=0.00000000
+[2025-11-20 12:52:11]   [7]: 8.0 / 8.0 -> NN=1.0, REF=1.0, diff=0.00000000
