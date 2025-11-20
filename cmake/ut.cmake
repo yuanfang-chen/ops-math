@@ -67,6 +67,7 @@ if(UT_TEST_ALL OR OP_HOST_UT)
     target_sources(${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE ${OP_INFERSHAPE_UT_COMMON_SRC})
     target_include_directories(
       ${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE ${GTEST_INCLUDE} ${ASCEND_DIR}/include/base/context_builder
+      ${ASCEND_DIR}/pkg_inc
       )
     target_link_libraries(
       ${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> gtest c_sec
@@ -117,6 +118,7 @@ if(UT_TEST_ALL OR OP_API_UT)
       PRIVATE ${JSON_INCLUDE_DIR} ${HI_PYTHON_INC_TEMP} ${UT_PATH}/op_api/stub ${OP_API_UT_COMMON_INC}
               ${ASCEND_DIR}/include ${ASCEND_DIR}/include/aclnn ${ASCEND_DIR}/include/aclnnop
               ${ACLNN_SRC_DIRS}
+              ${OPAPI_INCLUDE}
       )
     target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> json gtest)
   endfunction()
@@ -401,6 +403,11 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
                 ${ASCEND_DIR}/pkg_inc/op_common ${ASCEND_DIR}/include/tiling
                 ${ASCEND_DIR}/pkg_inc/op_common/op_host
                 ${ASCEND_DIR}/pkg_inc/base ${ASCEND_DIR}/pkg_inc
+                ${ASCEND_DIR}/tools/tikicpulib/lib/include/
+                ${ASCEND_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/asc/
+                ${ASCEND_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/asc/impl/basic_api/
+                ${ASCEND_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/asc/include/
+                ${ASCEND_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/asc/include/basic_api/
         )
       target_link_libraries(
         ${MODULE_OP_NAME}_${socVersion}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> tikicpulib::${socVersion}
