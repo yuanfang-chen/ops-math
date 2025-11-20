@@ -1,5 +1,5 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
+ * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This file is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
@@ -28,11 +28,6 @@ const uint32_t BUFFER_NUM = 2;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 const int32_t DIMS_LIMIT = 4;
-
-constexpr uint32_t INDEXZERO = 0;
-constexpr uint32_t INDEXONE = 1;
-constexpr uint32_t INDEXTWO = 2;
-constexpr uint32_t INDEXTHREE = 3;
 
 struct FloorDivCompileInfo {};
 
@@ -71,16 +66,11 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
         OP_LOGE(context, "FloorDiv: inputx,inputy,outputz shape should equal"),
         return ge::GRAPH_FAILED);
 
-    // 获取shape dim值
-    // auto nDim = inputShapeX.GetDim(INDEXZERO);
-    // auto cDim = inputShapeX.GetDim(INDEXONE);
-    // auto hDim = inputShapeX.GetDim(INDEXTWO);
-    // auto wDim = inputShapeX.GetDim(INDEXTHREE);
     totalIdx = 1;
     for(uint32_t i = 0; i < inputShapeX.GetDimNum(); i++) {
         totalIdx *= inputShapeX.GetDim(i);
     }
-    // totalIdx = nDim * cDim * hDim * wDim;
+
     // dtype校验
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32, ge::DT_INT8, ge::DT_FLOAT16, ge::DT_UINT8, ge::DT_BF16};
     auto inputDesc = context->GetInputDesc(0);
@@ -150,13 +140,13 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
     // ub-based tileBlockNum guard (避免为0)
     uint32_t ubDataNumber = 0;
     if(context->GetInputDesc(0)->GetDataType() == ge::DT_BF16 || context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT16) {
-        ubDataNumber = 2 * 3 * 1 + 2 * 2;
+        ubDataNumber = 10;
     } else if(context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
-        ubDataNumber = 2 * 3 * 1;
+        ubDataNumber = 6;
     } else if(context->GetInputDesc(0)->GetDataType() == ge::DT_INT8 || context->GetInputDesc(0)->GetDataType() == ge::DT_UINT8) {
-        ubDataNumber = 2 * 3 * 1 + 2 * 2;
+        ubDataNumber = 10;
     } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT32) {
-        ubDataNumber = 2 * 3 * 1 + 2 * 1;
+        ubDataNumber = 8;
     } else {
         OP_LOGE(context, "not support datatype");
         return ge::GRAPH_FAILED;

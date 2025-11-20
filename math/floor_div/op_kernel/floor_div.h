@@ -1,5 +1,5 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
+ * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This file is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
@@ -122,18 +122,10 @@ __aicore__ inline void FloorDiv<T, V>::Compute(int32_t progress)
         AscendC::Cast(xFloat, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(yFloat, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
 
-        // AscendC::DumpTensor(xFloat, 118, 10);
-        // AscendC::DumpTensor(yFloat, 119, 10);
-
         AscendC::Div(xFloat, xFloat, yFloat, this->processDataNum);
         AscendC::Floor(yFloat, xFloat, this->processDataNum);
 
-        // AscendC::DumpTensor(xFloat, 120, 10);
-        // AscendC::DumpTensor(yFloat, 121, 10);
-
         AscendC::Cast(zLocal, yFloat, AscendC::RoundMode::CAST_FLOOR, this->processDataNum);
-        // tmp0.FreeTensor(xFloat);
-        // tmp1.FreeTensor(yFloat);
     }
     inputQueueX.FreeTensor(xLocal);
     inputQueueY.FreeTensor(yLocal);
