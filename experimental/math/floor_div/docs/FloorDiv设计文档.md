@@ -327,25 +327,19 @@ Kernel 在展平视图 `[0,totalLength)` 上逐元素执行 `FloorDivScalar<T>`�
 
 ```mermaid
 flowchart TD
-    K0["GET_TILING_DATA → totalLength, alignNum"] --> K1["根据 blockIdx/Num 计算 [start,end)"]
-    K1 --> K2{"off ∈ [start,end) 以 TILE 递增"}
-    K2 -- 是 --> K3["GM→UB 读 x_tile / y_tile"]
-    K3 --> K4["调用 FloorDivArray<T>(x_tile, y_tile, out_tile, curLen)"]
-
-    subgraph FloorDivArray<T>
-        K4 --> S0["for i in [0,curLen): out[i] = FloorDivScalar<T>(x[i], y[i])"]
-        S0 --> S1{"is_float_like<T> ?\\n(float / half / bfloat16)"}
-        S1 -- 是 --> F1["xf=(float)x; yf=(float)y; qf=floor(xf / yf); 返回 (T)qf"]
-        S1 -- 否 --> S2{"是无符号整数 ?"}        
-        S2 -- 是 --> U1["若 y==0 返回 0；否则 x / y"]
-        S2 -- 否 --> S3{"是有符号整数 ?"}        
-        S3 -- 是 --> I1["q=x / y; r=x - q * y; 若 r!=0 且 sign(r)≠sign(y) 则 q--"]
-        S3 -- 否 --> O1["其他类型：返回 0（理论上不会走到）"]
-    end
-
-    K4 --> K5["UB→GM 写回 out_tile"]
-    K5 --> K2
-    K2 -- 否 --> Kend["核完成"]
+    K0["Get tiling data (totalLength, alignNum)"] --> K1["Compute start and end for this core"]
+    K1 --> K2{"More elements to process in this range?"}
+    K2 -->|Yes| K3["Load one tile (x_tile, y_tile) from GM to UB"]
+    K3 --> K4["For each i in tile: out[i] = FloorDivScalar<T>(x[i], y[i])"]
+    K4 --> K5{"Type T"}
+    K5 -->|float / half / bfloat16| F1["Float-like path: xf = (float)x; yf = (float)y; qf = floor(xf / yf); out = (T)qf"]
+    K5 -->|unsigned integer| U1["Unsigned path: if y == 0 then out = 0 else out = x / y"]
+    K5 -->|signed integer| I1["Signed path: q = x / y; r = x - q * y; if r != 0 and sign(r) != sign(y) then q = q - 1; out = q"]
+    F1 --> K6["Write out_tile from UB to GM"]
+    U1 --> K6
+    I1 --> K6
+    K6 --> K2
+    K2 -->|No| K7["Kernel finished"]
 ```
 
 ##### 3.2.2.3 AscendC 实现流程图与 TBE 流程图存在的差异点总结
