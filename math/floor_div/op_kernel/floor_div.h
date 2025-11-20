@@ -137,14 +137,15 @@ __aicore__ inline void FloorDiv<T, V>::Process()
 {
     int32_t loopCount = this->tileNum;
     this->processDataNum = this->tileDataNum;
-    for (int32_t i = 0; i < loopCount; i++) {
-        if (i == this->tileNum - 1) {
-            this->processDataNum = this->tailDataNum;
-        }
+    for (int32_t i = 0; i < loopCount - 1; i++) {
         CopyIn(i);
         Compute(i);
         CopyOut(i);
     }
-}    
+    this->processDataNum = this->tailDataNum;
+    CopyIn(loopCount-1);
+    Compute(loopCount-1);
+    CopyOut(loopCount-1);
+}
 } // namespace NsFloorDiv
 #endif // FloorDiv_H
