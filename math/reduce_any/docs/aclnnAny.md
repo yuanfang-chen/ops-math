@@ -32,7 +32,7 @@
   * self(aclTensor*, 计算输入)：输入Tensor。支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
      * <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：BOOL、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、FLOAT16、FLOAT32、DOUBLE
      * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>、<term>Atlas 200I/500 A2 推理产品</term>：BOOL、INT8、UINT8、INT16、INT32、INT64、FLOAT16、FLOAT32、DOUBLE
-  * dim(aclIntArray*, 计算输入)：需要压缩的维度，值需要在输入Tensor范围内，支持负数，支持的数据类型为INT32、INT64，范围[-self.dim(), self.dim() - 1]。
+  * dim(aclIntArray*, 计算输入)：需要压缩的维度，值需要在输入Tensor范围内，支持负数，支持的数据类型为INT64，范围[-self.dim(), self.dim() - 1]。
   * keepdim(bool, 计算输入)：reduce轴的维度是否保留，数据类型支持BOOL。
   * out(aclTensor\*, 计算输出)：Device侧的aclTensor，数据类型支持BOOL、UINT8，支持非连续Tensor，[数据格式](common/数据格式.md)支持ND。
   * workspaceSize(uint64_t\*, 出参)：返回需要在Device侧申请的workspace大小。

@@ -31,7 +31,7 @@
      * <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL、BFLOAT16
      * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL
 
-  - dims（aclIntArray*, 计算输入）：参与计算的维度，取值范围为[-self.dim(), self.dim()-1]，数据类型支持INT32、INT64。
+  - dims（aclIntArray*, 计算输入）：参与计算的维度，取值范围为[-self.dim(), self.dim()-1]，数据类型支持INT64。
 
   - keepDims（bool, 计算输入）：是否保留reduce轴的维度，数据类型支持BOOL。
 

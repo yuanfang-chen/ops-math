@@ -37,7 +37,7 @@
   - self（aclTensor*, 计算输入）：公式中的输入`self`。shape支持0到8维，与out的数据类型需满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
     - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16。
     - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16。
-  - dim（aclIntArray*，计算输入）：公式中的`dim`，Host侧的aclIntArray，表示参与计算的维度，取值范围为[-self.dim(), self.dim()-1]，且其中的数据不能相同，支持的数据类型为INT32、INT64。当dim为nullptr或[]时，视为计算所有维度。
+  - dim（aclIntArray*，计算输入）：公式中的`dim`，Host侧的aclIntArray，表示参与计算的维度，取值范围为[-self.dim(), self.dim()-1]，且其中的数据不能相同，支持的数据类型为INT64。当dim为nullptr或[]时，视为计算所有维度。
   - unbiased（bool，计算输入）：表示计算方差时是否进行无偏估计，Host侧的bool型数值。
   - keepdim（bool，计算输入）：reduce轴的维度是否保留，Host侧的bool型数值。
   - out（aclTensor*, 计算输出）：公式中的输出`out`。shape支持0到8维，self与out的shape满足计算公式中的推导规则，与self的数据类型需满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。

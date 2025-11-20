@@ -29,7 +29,7 @@
   - self(aclTensor*,计算输入)：Device侧的aclTensor。输入为空tensor时，输出类型不能是复数类型COMPLEX64和COMPLEX128。支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
      * <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：FLOAT、FLOAT16、BFLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、COMPLEX64、COMPLEX128
      * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、COMPLEX64、COMPLEX128
-  - dim(aclIntArray\*，入参)：host侧的aclIntArray，支持的数据类型为INT32、INT64。取值范围为[-r, r-1]，其中r为输入数据的维度。
+  - dim(aclIntArray\*，入参)：host侧的aclIntArray，支持的数据类型为INT64。取值范围为[-r, r-1]，其中r为输入数据的维度。
   - keepDim(bool，入参)：reduce轴的维度是否保留，数据类型为BOOL。
   - noopWithEmptyAxes(bool，入参)：定义dim输入为[]时的行为。为false时，dim为[]会reduce所有轴；为true时，dim为[]时会保留所有轴，输出tensor与输入tensor一致。
   - out(aclTensor*，计算输出)：Device侧的aclTensor，并且数据类型需要和self一致。支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
