@@ -20,7 +20,7 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 # 所有支持的长选项
 SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel" "opkernel_aicpu" "jit"
-  "pkg" "disable_asan" "valgrind" "make_clean"
+  "pkg" "disable_asan" "valgrind" "make_clean" "static"
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
   "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path"
 )
@@ -545,6 +545,7 @@ checkopts() {
   ENABLE_PACKAGE=FALSE
   ENABLE_TEST=FALSE
   ENABLE_EXPERIMENTAL=FALSE
+  ENABLE_STATIC=FALSE
   AICPU_ONLY=FALSE
   OP_API_UT=FALSE
   OP_HOST_UT=FALSE
@@ -694,6 +695,11 @@ checkopts() {
         pkg)
           ENABLE_BINARY=TRUE
           ENABLE_PACKAGE=TRUE
+          ENABLE_STATIC=FALSE
+          ;;
+        static)
+          ENABLE_STATIC=TRUE
+          ENABLE_BINARY=TRUE
           ;;
         jit) ENABLE_BINARY=FALSE ;;
         disable_asan) ENABLE_ASAN=FALSE ;;
@@ -834,6 +840,9 @@ assemble_cmake_args() {
   if [[ "$UT_TEST_ALL" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DUT_TEST_ALL=TRUE"
   fi
+  if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DENABLE_STATIC=${ENABLE_STATIC}"
+  fi
   if [[ -n $COMPUTE_UNIT ]]; then
     IFS=',' read -ra COMPUTE_UNIT <<<"$COMPUTE_UNIT"
     COMPUTE_UNIT_SHORT=""
@@ -864,6 +873,23 @@ clean_build_out() {
   fi
 }
 
+build_static_lib() {
+  echo $dotted_line
+  echo "Start to build static lib."
+
+  # 清理并创建临时目录
+  rm -fr ${BUILD_PATH}/bin_tmp
+  mkdir -p ${BUILD_PATH}/bin_tmp
+
+  # 仅执行一次CMake配置
+  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
+
+  # 只调用一次cmake构建，所有依赖关系在CMake中处理
+  cmake --build . --target cann_${REPOSITORY_NAME}_static -- ${VERBOSE} -j $THREAD_NUM
+
+  echo "Build static lib success!"
+}
+
 build_lib() {
   echo $dotted_line
   echo "Start to build libs ${BUILD_LIBS[@]}"
@@ -874,7 +900,7 @@ build_lib() {
     mkdir -p "${BUILD_PATH}"
   fi
 
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
+  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} -UENABLE_STATIC ..
 
   for lib in "${BUILD_LIBS[@]}"; do
     echo "Building target ${lib}"
@@ -1117,6 +1143,71 @@ gen_aicpu_op() {
   echo "Create the AI CPU initial directory for ${GENOP_NAME} under ${GENOP_TYPE} success"
 }
 
+package_static() {
+    # Check weather BUILD_OUT_PATH directory exists
+    if [ ! -d "$BUILD_OUT_PATH" ]; then
+        echo "Error: Directory $BUILD_OUT_PATH does not exist"
+        return 1
+    fi
+
+    # Check weather *.run is exists and verify the file numbers
+    local run_files=("$BUILD_OUT_PATH"/*.run)
+    if [ ${#run_files[@]} -eq 0 ]; then
+        echo "Error: No .run files found in $BUILD_OUT_PATH directory"
+        return 1
+    fi
+    if [ ${#run_files[@]} -gt 1 ]; then
+        echo "Error: Multiple .run files found in $BUILD_OUT_PATH directory:"
+        printf '%s\n' "${run_files[@]}"
+        return 1
+    fi
+
+    # Get filename of *.run file and set new directory name
+    local run_file=$(basename "${run_files[0]}")
+    echo "Found .run file: $run_file"
+    if [[ "$run_file" != *"ops-math"* ]]; then
+        echo "Error: Filename '$run_file' does not contain 'ops-math'"
+        return 1
+    fi
+    local new_name="${run_file/ops-math/ops-math-static}"
+    new_name="${new_name%.run}"
+
+    # Check weather $BUILD_PATH/static_library_files directory exists and not empty
+    local static_files_dir="$BUILD_PATH/static_library_files"
+    if [ ! -d "$static_files_dir" ]; then
+        echo "Error: Directory $static_files_dir does not exist"
+        return 1
+    fi
+    if [ -z "$(ls -A "$static_files_dir")" ]; then
+        echo "Error: Directory $static_files_dir is empty"
+        return 1
+    fi
+
+    # Rename directory
+    local new_dir_path="$BUILD_PATH/$new_name"
+    if mv "$static_files_dir" "$new_dir_path"; then
+        echo "Preparing for packaging: renamed $static_files_dir to $new_dir_path"
+    else
+        echo "Packaging preparation failed: directory rename failed ($static_files_dir -> $new_dir_path)"
+        return 1
+    fi
+
+    # Create compressed package and restore directory name
+    local new_filename="${new_name}.tar.gz"
+    if tar -czf "$BUILD_OUT_PATH/$new_filename" -C "$BUILD_PATH" "$new_name"; then
+        echo "Successfully created compressed package: $BUILD_OUT_PATH/$new_filename"
+        # Restore original directory name
+        echo "Restoring original directory name: $new_dir_path -> $static_files_dir"
+        mv "$new_dir_path" "$static_files_dir"
+        return 0
+    else
+        echo "Error: Failed to create compressed package"
+        # Attempt to restore original directory name
+        mv "$new_dir_path" "$static_files_dir"
+        return 1
+    fi
+}
+
 main() {
   checkopts "$@"
   if [ "$THREAD_NUM" -gt "$CORE_NUMS" ]; then
@@ -1131,8 +1222,14 @@ main() {
   if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" ]]; then
     build_binary
   fi
+  if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
+    build_static_lib
+  fi
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
     build_package
+    if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
+      package_static
+    fi
   fi
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
     build_ut

@@ -12,7 +12,13 @@ function(gen_common_symbol)
   install(
     DIRECTORY ${OPS_MATH_COMMON_INC_HEADERS}
     DESTINATION ${COMMON_INC_INSTALL_DIR}
+      )
+  if(ENABLE_STATIC)
+    install(
+      DIRECTORY ${OPS_MATH_COMMON_INC_HEADERS}
+      DESTINATION ${STATIC_COMMON_INC_INSTALL_DIR}
     )
+  endif()
 endfunction()
 
 # ophost shared

@@ -126,4 +126,8 @@ if(ENABLE_PACKAGE)
   else()
     pack_built_in()
   endif()
+
+  if(ENABLE_STATIC)
+      include(cmake/static.cmake)
+  endif()
 endif()

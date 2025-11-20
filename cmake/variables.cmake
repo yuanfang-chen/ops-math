@@ -11,6 +11,7 @@
 
 set(COMMON_NAME common_${PKG_NAME})
 set(OPHOST_NAME ophost_${PKG_NAME})
+set(OPSTATIC_NAME cann_${PKG_NAME}_static)
 set(OPAPI_NAME opapi_${PKG_NAME})
 set(OPGRAPH_NAME opgraph_${PKG_NAME})
 set(GRAPH_PLUGIN_NAME graph_plugin_${PKG_NAME})
@@ -91,6 +92,19 @@ else()
   set(VERSION_INFO_INSTALL_DIR        ops_math)
 endif()
 
+if(ENABLE_STATIC)
+  set(STATIC_LIBRARY_FILES_DIR ${CMAKE_BINARY_DIR}/static_library_files)
+  set(STATIC_BIN_INSTALL_DIR ${CMAKE_BINARY_DIR}/static_library_files/lib64)
+  set(STATIC_ACLNN_INC_INSTALL_DIR ${CMAKE_BINARY_DIR}/static_library_files/include)
+  set(STATIC_ACLNN_INC_LEVEL2_INSTALL_DIR ${CMAKE_BINARY_DIR}/static_library_files/include)
+  set(STATIC_OPHOST_INC_INSTALL_PATH ${CMAKE_BINARY_DIR}/static_library_files/include)
+  set(STATIC_COMMON_INC_INSTALL_DIR ${CMAKE_BINARY_DIR}/static_library_files/include)
+  set(STATIC_ES_INC_INSTALL_DIR ${CMAKE_BINARY_DIR}/static_library_files/include)
+  file(MAKE_DIRECTORY ${STATIC_LIBRARY_FILES_DIR})
+  file(MAKE_DIRECTORY ${STATIC_BIN_INSTALL_DIR})
+  file(MAKE_DIRECTORY ${STATIC_ACLNN_INC_INSTALL_DIR})
+endif()
+
 # util path
 set(ASCEND_TENSOR_COMPILER_PATH ${ASCEND_DIR}/compiler)
 set(ASCEND_CCEC_COMPILER_PATH ${ASCEND_TENSOR_COMPILER_PATH}/ccec_compiler/bin)
@@ -129,6 +143,7 @@ set(OPAPI_INCLUDE
   ${OPBASE_INC_DIRS}
   ${OPS_MATH_DIR}/
   ${OPS_MATH_DIR}/common/inc
+  ${OPS_MATH_DIR}/common/inc/common
   ${OPS_MATH_DIR}/common/inc/external
   ${TOP_DIR}/output/${PRODUCT}/aclnnop_resource
 )

@@ -18,5 +18,4 @@
 namespace l0op {
 
 OP_TYPE_REGISTER(NonFiniteCheck);
-
 }

@@ -55,6 +55,13 @@ function(pack_custom)
       DESTINATION ${ES_INC_INSTALL_DIR}
       OPTIONAL
     )
+    if(ENABLE_STATIC)
+      install(
+        DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/include/es_math/
+        DESTINATION ${STATIC_ES_INC_INSTALL_DIR}
+        OPTIONAL
+      )
+    endif()
     install(
       FILES ${CMAKE_BINARY_DIR}/es_packages/lib64/libes_math.so
       DESTINATION ${ES_LIB_INSTALL_DIR}
