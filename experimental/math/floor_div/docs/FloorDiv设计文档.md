@@ -3,7 +3,7 @@
 ## 提交位置
 
 - 仓库：`ops-math`（示例，实际以本 PR 所在仓库为准）。
-- TBE 源码：`/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/floordiv.py`（参考 `floordiv` 的 TBE Python 实现）。
+- TBE 源码：`/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/dynamic/floordiv.py`（参考 `floordiv` 的 TBE Python 实现）。
 - acLNN 接口：`ops-math/experimental/math/floor_div/op_host/op_api/aclnn_floor_divide.cpp`。
 - L0 OP：`ops-math/experimental/math/floor_div/op_host/op_api/floordiv.cpp`。
 - Ascend C 内核：`ops-math/experimental/math/floor_div/op_kernel/floor_div.cpp` / `ops-math/experimental/math/floor_div/op_kernel/floor_div.h`。
@@ -330,38 +330,48 @@ flowchart TD
     K0["GET_TILING_DATA → totalLength, alignNum"] --> K1["根据 blockIdx/Num 计算 [start,end)"]
     K1 --> K2{"off ∈ [start,end) 以 TILE 递增"}
     K2 -- 是 --> K3["GM→UB 读 x_tile / y_tile"]
-    K3 --> K4{"数据类型分类"}
-    K4 -- "浮点(float/half/bfloat16)" --> F1["逐元素: o = floor((double)x / (double)y) 转回T"]
-    K4 -- "有符号整型(int32/int16/int8)" --> I1["q=x/y; r=x-q*y; 若 r!=0 且 sign(r)≠sign(y) 则 q--"]
-    K4 -- "无符号整型(uint8)" --> U1["y==0 ? 0 : x/y"]
-    F1 --> W["UB→GM 写回 out_tile"]
-    I1 --> W
-    U1 --> W
-    W --> K2
+    K3 --> K4["调用 FloorDivArray<T>(x_tile, y_tile, out_tile, curLen)"]
+
+    subgraph FloorDivArray<T>
+        K4 --> S0["for i in [0,curLen): out[i] = FloorDivScalar<T>(x[i], y[i])"]
+        S0 --> S1{"is_float_like<T> ?\\n(float / half / bfloat16)"}
+        S1 -- 是 --> F1["xf=(float)x; yf=(float)y; qf=floor(xf / yf); 返回 (T)qf"]
+        S1 -- 否 --> S2{"是无符号整数 ?"}        
+        S2 -- 是 --> U1["若 y==0 返回 0；否则 x / y"]
+        S2 -- 否 --> S3{"是有符号整数 ?"}        
+        S3 -- 是 --> I1["q=x / y; r=x - q * y; 若 r!=0 且 sign(r)≠sign(y) 则 q--"]
+        S3 -- 否 --> O1["其他类型：返回 0（理论上不会走到）"]
+    end
+
+    K4 --> K5["UB→GM 写回 out_tile"]
+    K5 --> K2
     K2 -- 否 --> Kend["核完成"]
 ```
 
 ##### 3.2.2.3 AscendC 实现流程图与 TBE 流程图存在的差异点总结
 
-与 1.2.2.3 中的 TBE 流程图相比，Ascend C 实现存在以下差异：
+与 1.2.2.3 中的 TBE 流程图相比，Ascend C 实现存在以下更具体的差异：
 
-1. **广播处理位置不同**
-   - TBE 将广播与计算逻辑紧耦合，在 TBE 计算图中显式使用 `broadcast` 算子；
-   - L0 实现将广播能力下沉至 Host 侧与 acLNN 接口，在 Ascend C 内核中仅处理展平后一维等长数组，减少内核内部的 shape 逻辑。
+1. **广播与 shape 处理位置不同**
+   - TBE 在 `floor_div` / `floor_div_compute` 中通过 `variable_shape` 和 `broadcast_shapes` 得到广播后的形状，并在计算图里显式插入 `broadcast`、`vdiv`、`floor` 等算子；
+   - L0 / AscendC 在 Host 侧完成广播和展平，只把一维 `totalLength` 以及 `{x, y, out}` 的线性视图传给 Kernel，内核只需要在 `[0, totalLength)` 上逐元素计算，不再关心 ND 维度和 format。
 
-2. **数据布局处理方式不同**
-   - TBE 内部需要兼容多种 format 的 shape 转换与广播；
-   - L0 实现依赖 Host 侧的 `Contiguous` 将输入规整为连续 ND 布局，Ascend C 内核只需处理线性地址访问。
+2. **计算组织方式不同**
+   - TBE 采用“图级算子链路”：在 TVM 图中串联 `cast → broadcast → vdiv → floor → cast`，并用 `auto_schedule + build` 生成内核；
+   - AscendC 采用“块式循环 + 标量核心”的方式：Kernel 负责 tile 级别的 GM↔UB 搬运和遍历，真正的数学逻辑全部收敛到 `FloorDivArray<T>` / `FloorDivScalar<T>`，通过普通 C++ 控制流实现。
 
-3. **dtype 支持与派发方式不同**
-   - TBE 通过统一的计算图和类型推导实现多 dtype 支持；
-   - Ascend C 内核通过模板类 `FloorDivKernel<T>` 与多实例派发，不再依赖 `tilingKey` 字段，而是由 Host 在 Launch 时选择具体模板版本。
+3. **dtype 处理与派发方式不同**
+   - TBE 在图中根据 `dtype_x` 决定是否走 `int64` 专门路径、是否提升到 `float32` 做 `vdiv`，以及是否使用 `f322f32` 的 `floor` 路径，最后再 cast 回原 dtype；
+   - AscendC 通过 tiling 中的 `TILING_KEY` 选择 `Kernel<T>` 模板实例，在 Kernel 内部统一调用 `FloorDivScalar<T>`：
+     - 对浮点类型使用高精度中间结果实现 `floor(x / y)`；
+     - 对有符号整型使用“向 0 截断 + 余数符号修正”的 floor 语义；
+     - 对无符号整型使用“`y == 0 → 0`，否则无符号整除”的规则。
 
-4. **除零行为处理粒度不同**
-   - TBE 在某些场景可结合框架做额外检查或裁剪；
-   - L0 Ascend C 内核为保证性能，在内核内部不额外插入分支，通常直接使用硬件除法指令，将除零行为交由硬件/框架约定进行处理。
+4. **除零行为控制粒度不同**
+   - TBE 更依赖底层 `vdiv` 和 `floor` 的行为以及上层框架对异常值（Inf/NaN）的处理策略；
+   - AscendC 在无符号整型分支上显式约定了 `y == 0` 时返回 0，其余类型遵循底层除法实现，不在内核中增加额外的分支控制。
 
-整体而言，Ascend C 实现以 **对齐数值公式和广播语义** 为前提，采用更轻量的内核逻辑和更简单的访存模式，以获得更好的性能和更易维护的实现结构。
+总体而言，TBE 更偏向“图级算子”的统一实现，而 AscendC 则是围绕 `FloorDivArray<T>` / `FloorDivScalar<T>` 搭建的块式循环实现，在保持 FloorDiv 语义与 TBE 对齐的前提下，更适合 L0 场景下的 tiling、对齐和多 dtype Kernel 复用。
 
 ### 3.3 支持硬件
 
