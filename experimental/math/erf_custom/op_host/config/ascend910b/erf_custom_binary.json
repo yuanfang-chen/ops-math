@@ -1,8 +1,8 @@
 {
-    "op_type": "ErfCustom", 
+    "op_type": "ErfCustom",
     "op_list": [
         {
-            "bin_filename": "ErfCustom_a1532827238e1555db7b997c7bce2927",  
+            "bin_filename": "ErfCustom_a1532827238e1555db7b997c7bce2928",
             "inputs": [
                 {
                     "name": "x",
@@ -27,7 +27,67 @@
                     ]
                 }
             ],
-            "attrs": []
+            "attrs": [
+             ]
+        },
+        
+        {
+            "bin_filename": "ErfCustom_a1532827238e1555db7b997c7bce2929",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "float16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "float16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+             ]
+        },
+        {
+            "bin_filename": "ErfCustom_a1532827238e1555db7b997c7bce2930",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "bfloat16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "bfloat16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+             ]
         }
     ]
 }
