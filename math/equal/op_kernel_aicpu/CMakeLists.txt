@@ -1,5 +1,5 @@
 # ----------------------------------------------------------------------------
-# This program is free software, you can redistribute it and/or modify.
+# This program is free software, you can redistribute it and/or modify it.
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This file is a part of the CANN Open Software.
 # Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
@@ -10,6 +10,11 @@
 # ----------------------------------------------------------------------------
 
 if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+  if (NOT (UT_TEST_ALL OR OP_KERNEL_AICPU_UT))
+    add_definitions(-D_GLIBCXX_USE_CXX11_ABI=1)
+    set(CMAKE_CXX_COMPILER ${ASCEND_DIR}/toolkit/toolchain/hcc/bin/aarch64-target-linux-gnu-g++)
+  endif()
+
   # aicpu json
   file(GLOB_RECURSE JSON_FILE ${CMAKE_CURRENT_SOURCE_DIR}/*.json)
   set_property(GLOBAL APPEND PROPERTY AICPU_JSON_FILES ${JSON_FILE})
@@ -18,10 +23,11 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
   file(GLOB AICPU_SRC ${CMAKE_CURRENT_SOURCE_DIR}/*_aicpu*.cpp)
   message(STATUS "[equal] Found aicpu sources: ${AICPU_SRC}, ascend dir: ${ASCEND_DIR}, ophsot name: ${OPHOST_NAME}")
 
-  add_definitions(-D_GLIBCXX_USE_CXX11_ABI=1)
-  set(CMAKE_CXX_COMPILER ${ASCEND_DIR}/toolkit/toolchain/hcc/bin/aarch64-target-linux-gnu-g++)
-
   set(OBJ_NAME equal_cust_obj)
   add_aicpu_cust_kernel_modules(${OBJ_NAME})
   target_sources(${OBJ_NAME} PRIVATE ${AICPU_SRC})
+endif()
+
+if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
+  AddAicpuOpTestCase(equal)
 endif()
