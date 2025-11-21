@@ -35,7 +35,7 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "erf_custom_apt"); 
+            .ExtendCfgInfo("opFile.value", "erf_custom"); 
         this->AICore().AddConfig("ascend910b");
     }
 };
