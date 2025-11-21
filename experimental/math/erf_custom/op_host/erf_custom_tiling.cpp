@@ -177,6 +177,6 @@ static ge::graphStatus ErfTilingFunc(gert::TilingContext* context)
 /* ---------- 7. 注册 ---------- */
 IMPL_OP_OPTILING(ErfCustom)
     .Tiling(ErfTilingFunc)
-    .TilingParse<ErfCompileInfo>(TilingParseForErf);
+    .TilingParse<ErfCustomCompileInfo>(TilingParseForErf);
 
 }  // namespace optiling
