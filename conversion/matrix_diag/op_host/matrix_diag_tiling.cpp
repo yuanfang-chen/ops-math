@@ -1,0 +1,398 @@
+/**
+ * Copyright (c) Huawei Technologies Co., Ltd. 2022-2025. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*!
+ * \file matrix_diag_tiling.cpp
+ * \brief implemention of MatrixDiag tiling
+ */
+#include "matrix_diag_tiling.h"
+
+#include <cstring>
+
+using namespace ge;
+
+namespace optiling {
+namespace MatrixDiagAsc {
+static constexpr int64_t SIMT_SIZE = 1024;
+static constexpr int64_t BLOCK_SIZE = 32;
+static constexpr int64_t HALF_VL_LEN = 128;
+static constexpr int64_t VL_LEN = 256;
+static constexpr int64_t USED_MIN_UB_SIZE = 8 * 1024; // 8KB
+static constexpr int64_t BASE_512 = 512;
+static constexpr int64_t BASE_2 = 2;
+static constexpr uint64_t SYS_WORKSPACE_SIZE = static_cast<uint64_t>(16 * 1024 * 1024);
+
+std::string MatrixDiagTiling::PrintTilingData()
+{
+    std::string tdStr;
+    tdStr += std::to_string(tilingDataPureCopy_.size) + ",";
+    tdStr += std::to_string(tilingDataPureCopy_.ubSize) + ",";
+    tdStr += std::to_string(tilingDataPureCopy_.realCoreNum) + ",";
+    tdStr += std::to_string(tilingDataPureCopy_.mainBlockCount) + ",";
+    tdStr += std::to_string(tilingDataPureCopy_.mainBlockFactor) + ",";
+    tdStr += std::to_string(tilingDataPureCopy_.tailBlockFactor) + ",";
+    return tdStr;
+}
+
+ge::graphStatus MatrixDiagTiling::SetTilingData()
+{
+    auto ptrTD = context_->GetRawTilingData();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, ptrTD);
+    auto capSize = ptrTD->GetCapacity();
+    void* ptrData = ptrTD->GetData();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, ptrData);
+    if (tilingKey_ == ::MatrixDiagAsc::TILING_PURE_COPY) {
+        void* ptrStruct = static_cast<void*>(&tilingDataPureCopy_);
+        OP_CHECK_NULL_WITH_CONTEXT(context_, ptrStruct);
+        OP_CHECK_IF(
+            memcpy_s(ptrData, capSize, ptrStruct, sizeof(tilingDataPureCopy_)) != 0,
+            OP_LOGE(context_->GetNodeName(), "Set tiling data is failed!"),
+            return ge::GRAPH_FAILED);
+        ptrTD->SetDataSize(sizeof(tilingDataPureCopy_));
+    } else if (tilingKey_ == ::MatrixDiagAsc::TILING_SIMT) {
+        void* ptrStruct = static_cast<void*>(&tilingDataSimt_);
+        OP_CHECK_NULL_WITH_CONTEXT(context_, ptrStruct);
+        OP_CHECK_IF(
+            memcpy_s(ptrData, capSize, ptrStruct, sizeof(tilingDataSimt_)) != 0,
+            OP_LOGE(context_->GetNodeName(), "Set tiling data is failed!"),
+            return ge::GRAPH_FAILED);
+        ptrTD->SetDataSize(sizeof(tilingDataSimt_));
+    } else if (tilingKey_ == ::MatrixDiagAsc::TILING_SCATTER_LARGE) {
+        void* ptrStruct = static_cast<void*>(&tilingDataLarge_);
+        OP_CHECK_NULL_WITH_CONTEXT(context_, ptrStruct);
+        OP_CHECK_IF(
+            memcpy_s(ptrData, capSize, ptrStruct, sizeof(tilingDataLarge_)) != 0,
+            OP_LOGE(context_->GetNodeName(), "Set tiling data is failed!"),
+            return ge::GRAPH_FAILED);
+        ptrTD->SetDataSize(sizeof(tilingDataLarge_));
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus MatrixDiagTiling::WriteTilingData()
+{
+    OP_CHECK_IF(
+        context_->SetTilingKey(tilingKey_) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context_->GetNodeName(), "Set tiling key is failed!"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        context_->SetBlockDim(static_cast<uint32_t>(64)) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context_->GetNodeName(), "Set used core size is failed!"),
+        return ge::GRAPH_FAILED);
+
+    OP_CHECK_IF(
+        SetTilingData() != ge::GRAPH_SUCCESS,
+        OP_LOGE(context_->GetNodeName(), "set tiling data failed!"), return ge::GRAPH_FAILED);
+    size_t totalWorkspaceSize = SYS_WORKSPACE_SIZE;
+    size_t* ptrWS = context_->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, ptrWS);
+    ptrWS[0] = totalWorkspaceSize;
+
+    OP_LOGI(context_->GetNodeName(), "The tiling data is: %s", PrintTilingData().c_str());
+
+    return ge::GRAPH_SUCCESS;
+}
+
+void MatrixDiagTiling::CalcSimtTilingData()
+{
+    auto xDesc = context_->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, xDesc)
+    auto dataType = xDesc->GetDataType();
+    const int32_t typeSize = ge::GetSizeByDataType(dataType);
+    int64_t sideLengthFactor = 1;
+    switch (typeSize) {
+        case B8_BYTES:
+            sideLengthFactor = B8_SPLIT_ELEMENT;
+            break;
+        case B16_BYTES:
+            sideLengthFactor = B16_SPLIT_ELEMENT;
+            break;
+        case B32_BYTES:
+            sideLengthFactor = B32_SPLIT_ELEMENT;
+            break;
+        case B64_BYTES:
+            sideLengthFactor = B64_SPLIT_ELEMENT;
+            break;
+        default:
+            break;
+    }
+    int64_t batchSize = fusedShape_[0];
+    int64_t nSize = fusedShape_[1];
+    int64_t coreNum = compileInfo_->coreNum;
+    int64_t blockNum = ops::Base::CeilDiv(batchSize * nSize, sideLengthFactor);
+    int64_t cores = std::min(coreNum, blockNum);
+    SetBlockSplitInfo(cores, 1, batchSize * nSize, 1); // SIMT只关注element，所以分核简化为一维，和纯搬运一致
+    tilingDataSimt_.batchSize = batchSize;
+    tilingDataSimt_.nSize = nSize;
+    tilingDataSimt_.realCoreNum = cores;
+    tilingDataSimt_.mainBlockCount = mBlockFactorCount_;
+    tilingDataSimt_.mainBlockFactor = mBlockFactor_;
+    tilingDataSimt_.tailBlockFactor = mBlockFactorTail_;
+}
+
+void MatrixDiagTiling::CalcScatterLowTilingData()
+{
+    int64_t coreNum = compileInfo_->coreNum;
+    int64_t batchSize = fusedShape_[0];
+    int64_t nSize = fusedShape_[1];
+    int64_t blockEleNum = BLOCK_SIZE / xDtypeSize_;
+    int64_t ubEleNum = (((ubSize_ - VL_LEN) / BASE_2) / (nSize + 1)) / xDtypeSize_;
+    tilingDataScatter_.batchUbFactor = ubEleNum / nSize;
+    tilingDataScatter_.batchUbCount = ops::Base::CeilDiv(batchSize, tilingDataScatter_.batchUbFactor);
+    tilingDataScatter_.batchTailUbFactor =
+        batchSize - (tilingDataScatter_.batchUbCount - 1) * tilingDataScatter_.batchUbFactor;
+    tilingDataScatter_.nSize = nSize;
+    tilingDataScatter_.batchSize = batchSize;
+    int64_t blockCount = std::min(tilingDataScatter_.batchUbCount, coreNum);
+    tilingDataScatter_.realCoreNum = blockCount;
+    tilingDataScatter_.blockFactor = ops::Base::CeilDiv(tilingDataScatter_.batchUbCount, blockCount);
+    tilingDataScatter_.blockMainCount = (tilingDataScatter_.batchUbCount % blockCount == 0) ?
+                                            blockCount :
+                                            (tilingDataScatter_.batchUbCount % blockCount);
+    tilingDataScatter_.blockTailFactor = tilingDataScatter_.batchUbCount / blockCount;
+}
+
+void MatrixDiagTiling::CalcScatterLargeTilingData()
+{
+    int64_t batchSize = fusedShape_[0];
+    int64_t nSize = fusedShape_[1];
+    int64_t blockEleNum = BLOCK_SIZE / xDtypeSize_;
+    int64_t ubEleNum = VL_LEN / xDtypeSize_;
+    tilingDataLarge_.batchSize = batchSize;
+    tilingDataLarge_.nSize = nSize;
+    tilingDataLarge_.nUbFactor = ubEleNum;
+    tilingDataLarge_.nUbCount = ops::Base::CeilDiv(nSize, ubEleNum);
+    tilingDataLarge_.nUbTailFactor = nSize % ubEleNum;
+    int64_t blockCount =
+        std::min(batchSize * tilingDataLarge_.nUbCount * tilingDataLarge_.nUbCount, compileInfo_->coreNum);
+    tilingDataLarge_.realCoreNum = blockCount;
+    tilingDataLarge_.blockFactor = ops::Base::CeilDiv(batchSize * tilingDataLarge_.nUbCount, blockCount);
+    tilingDataLarge_.blockMainCount = (tilingDataLarge_.blockFactor == 0) ? 0 :
+                                      (tilingDataLarge_.blockFactor % blockCount == 0) ?
+                                                                            blockCount :
+                                                                            (tilingDataLarge_.blockFactor % blockCount);
+    tilingDataLarge_.blockTailFactor = ops::Base::CeilDiv(tilingDataLarge_.blockFactor, blockCount);
+}
+
+void MatrixDiagTiling::CalcScatterHighTilingData()
+{
+    int64_t batchSize = fusedShape_[0];
+    int64_t nSize = fusedShape_[1];
+    int64_t blockEleNum = BLOCK_SIZE / xDtypeSize_;
+    int64_t halfUbEleNum = (ubSize_ - VL_LEN) / BASE_2 / xDtypeSize_;
+    int64_t ubEleNum = (std::sqrt(1 + 4 * halfUbEleNum) - 1) / 2;
+    tilingDataScatter_.batchUbFactor = ubEleNum / nSize;
+    tilingDataScatter_.batchUbCount = ops::Base::CeilDiv(batchSize, tilingDataScatter_.batchUbFactor);
+    tilingDataScatter_.batchTailUbFactor =
+        batchSize - (tilingDataScatter_.batchUbCount - 1) * tilingDataScatter_.batchUbFactor;
+    tilingDataScatter_.nSize = nSize;
+    tilingDataScatter_.realCoreNum = std::min(tilingDataScatter_.batchUbCount, compileInfo_->coreNum);
+    tilingDataScatter_.blockFactor = ops::Base::CeilDiv(tilingDataScatter_.batchUbCount, tilingDataScatter_.realCoreNum);
+    tilingDataScatter_.blockMainCount = (tilingDataScatter_.batchUbCount % tilingDataScatter_.realCoreNum == 0) ?
+                                            tilingDataScatter_.realCoreNum :
+                                            (tilingDataScatter_.batchUbCount % tilingDataScatter_.realCoreNum);
+    tilingDataScatter_.blockTailFactor = (tilingDataScatter_.batchUbCount % tilingDataScatter_.realCoreNum == 0) ?
+                                             0 :
+                                             tilingDataScatter_.batchUbCount / tilingDataScatter_.realCoreNum;
+}
+
+void MatrixDiagTiling::SetBlockSplitInfo(int64_t batchBlockCnt, int64_t nBlockCnt, int64_t batchSize, int64_t nSize)
+{
+    // 采用尽量均匀的方式，如 14, 切分为4块，则切分为 4 4 3 3，有多个尾块，而不是 4 4 4 2这种.
+    mBlockCount_ = batchBlockCnt;
+    mBlockFactor_ = ops::Base::CeilDiv(batchSize, mBlockCount_);
+    mBlockFactorCount_ = (batchSize % mBlockCount_ == 0) ? mBlockCount_ : (batchSize % mBlockCount_);
+    mBlockFactorTail_ = batchSize / mBlockCount_;
+
+    nBlockCount_ = nBlockCnt;
+    nBlockFactor_ = ops::Base::CeilDiv(nSize, nBlockCount_);
+    nBlockFactorCount_ = (nSize % nBlockCount_ == 0) ? nBlockCount_ : (nSize % nBlockCount_);
+    nBlockFactorTail_ = nSize / nBlockCount_;
+
+    realCoreNum_ = mBlockCount_ * nBlockCount_;
+
+    OP_LOGI(
+        context_->GetNodeName(),
+        "Get block split TotalNum-BlockCnt-MainFactor-MainCnt-TailFactor, "
+        "Batch:%ld %ld %ld %ld %ld, N:%ld %ld %ld %ld %ld",
+        batchSize, mBlockCount_, mBlockFactor_, mBlockFactorCount_, mBlockFactorTail_, nSize, nBlockCount_,
+        nBlockFactor_, nBlockFactorCount_, nBlockFactorTail_);
+}
+
+void MatrixDiagTiling::CalcPureCopyTilingData()
+{
+    int64_t coreNum = compileInfo_->coreNum;
+    int64_t cores = std::min(coreNum, ops::Base::CeilDiv(fusedShape_[0] * fusedShape_[1] * xDtypeSize_, BASE_512));
+    SetBlockSplitInfo(cores, 1, fusedShape_[0], fusedShape_[1]);
+    tilingDataPureCopy_.size = fusedShape_[0];
+    tilingDataPureCopy_.ubSize = compileInfo_->ubSize;
+    tilingDataPureCopy_.realCoreNum = cores;
+    tilingDataPureCopy_.mainBlockCount = mBlockFactorCount_;
+    tilingDataPureCopy_.mainBlockFactor = mBlockFactor_;
+    tilingDataPureCopy_.tailBlockFactor = mBlockFactorTail_;
+}
+
+void MatrixDiagTiling::CalcTilingKey()
+{
+    int64_t batchSize = fusedShape_[0];
+    int64_t nSize = fusedShape_[1];
+    ubSize_ = compileInfo_->ubSize;
+    OP_LOGI(context_->GetNodeName(), "The ub size is: %ld.", ubSize_);
+    if (nSize == 1) {
+        tilingKey_ = ::MatrixDiagAsc::TILING_PURE_COPY;
+        CalcPureCopyTilingData();
+    } else if (batchSize * nSize <= SIMT_SIZE * compileInfo_->coreNum) {
+        tilingKey_ = ::MatrixDiagAsc::TILING_SIMT;
+        CalcSimtTilingData();
+    } else if (nSize * xDtypeSize_ <= HALF_VL_LEN) {
+        tilingKey_ = ::MatrixDiagAsc::TILING_SCATTER_LOW;
+        CalcScatterLowTilingData();
+    } else if (nSize * xDtypeSize_ <= VL_LEN) {
+        tilingKey_ = ::MatrixDiagAsc::TILING_SCATTER_HIGH;
+        CalcScatterHighTilingData();
+    } else {
+        tilingKey_ = ::MatrixDiagAsc::TILING_SCATTER_LARGE;
+        CalcScatterLargeTilingData();
+    }
+}
+
+void MatrixDiagTiling::CalcTilingData()
+{
+    CalcTilingKey();
+    int64_t batchSize = fusedShape_[0];
+    int64_t nSize = fusedShape_[1];
+}
+
+void MatrixDiagTiling::FuseInputShape()
+{
+    int64_t nSize = 1;
+    int64_t batchSize = 1;
+    int64_t inputXDimNum = static_cast<int64_t>(inputShape_.GetDimNum());
+    for (size_t i = 0; i < static_cast<size_t>(inputXDimNum - 1); i++) {
+        batchSize *= inputShape_.GetDim(i);
+    }
+
+    nSize *= inputShape_.GetDim(inputXDimNum - 1);
+
+    fusedShape_[0] = batchSize;
+    fusedShape_[1] = nSize;
+
+    OP_LOGI(context_->GetNodeName(), "After fused shape, batchSize:%ld nSize:%ld", fusedShape_[0], fusedShape_[1]);
+}
+
+ge::graphStatus MatrixDiagTiling::GetInputShapeAndType()
+{
+    auto xInput = context_->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, xInput);
+    auto xInputDesc = context_->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, xInputDesc);
+    ge::DataType xDtype = xInputDesc->GetDataType();
+    xDtypeSize_ = ge::GetSizeByDataType(xDtype);
+    const gert::Shape& xInputShape = ops::EnsureNotScalar(xInput->GetStorageShape());
+    inputShape_ = xInputShape;
+    FuseInputShape();
+    OP_CHECK_IF(
+        fusedShape_[0] == 0 || fusedShape_[1] == 0,
+        OP_LOGE(
+            context_->GetNodeName(), "The shape is invalid, %ld, %ld.", fusedShape_[0], fusedShape_[1]),
+        return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus MatrixDiagTiling::DoTiling()
+{
+    compileInfo_ = reinterpret_cast<const MatrixDiagCompileInfo*>(context_->GetCompileInfo());
+    OP_CHECK_NULL_WITH_CONTEXT(context_, compileInfo_);
+
+    OP_CHECK_IF(
+        GetInputShapeAndType() != ge::GRAPH_SUCCESS,
+        OP_LOGE(context_->GetNodeName(), "Do tiling is failed!"), return ge::GRAPH_FAILED);
+    CalcTilingData();
+    return WriteTilingData();
+}
+} // namespace MatrixDiag
+
+static ge::graphStatus Tiling4MatrixDiag(gert::TilingContext* context)
+{
+    OP_CHECK_IF(
+        context == nullptr, OP_LOGE("Tiling4MatrixDiag", "The context is nullptr!"),
+        return ge::GRAPH_FAILED);
+
+    MatrixDiagAsc::MatrixDiagTiling op(context);
+    return op.DoTiling();
+}
+
+static ge::graphStatus TilingPrepare4MatrixDiagAscendC(gert::TilingParseContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "Enter TilingPrepare4MatrixDiagAscendC.");
+
+    auto compileInfo = context->GetCompiledInfo<MatrixDiagAsc::MatrixDiagCompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+
+    compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
+    OP_CHECK_IF(
+        (compileInfo->coreNum < 1),
+        OP_LOGE(context->GetNodeName(), "The core num is invalid, %u.", compileInfo->coreNum),
+        return ge::GRAPH_FAILED);
+
+    uint64_t ubSize = 0;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    compileInfo->ubSize = static_cast<uint32_t>(ubSize);
+    OP_CHECK_IF(
+        (compileInfo->ubSize < 1),
+        OP_LOGE(context->GetNodeName(), "The ub size is invalid, %u.", compileInfo->ubSize),
+        return ge::GRAPH_FAILED);
+
+    compileInfo->clSize = platform::GetCacheLineSize(context);
+    OP_CHECK_IF(
+        (compileInfo->clSize < 1),
+        OP_LOGE(
+            context->GetNodeName(), "The cache line size is invalid, %u.", compileInfo->clSize),
+        return ge::GRAPH_FAILED);
+
+    compileInfo->blockSize = platform::GetUbBlockSize(context);
+    OP_CHECK_IF(
+        (compileInfo->blockSize < 1),
+        OP_LOGE(
+            context->GetNodeName(), "The block size is invalid, %u.", compileInfo->blockSize),
+        return ge::GRAPH_FAILED);
+
+    OP_LOGD(context->GetNodeName(), "Exit TilingPrepare4MatrixDiagAscendC.");
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus TilingPrepare4MatrixDiag(gert::TilingParseContext* context)
+{
+    OP_CHECK_IF(
+        context == nullptr, OP_LOGE("TilingPrepare4MatrixDiag", "The context is nullptr!"),
+        return ge::GRAPH_FAILED);
+    auto compileInfo = context->GetCompiledInfo<MatrixDiagAsc::MatrixDiagCompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    compileInfo->isAscendC = IsRegbaseSocVersion(context);
+    if (compileInfo->isAscendC) {
+        return TilingPrepare4MatrixDiagAscendC(context);
+    }
+    OP_LOGE("TilingPrepare4MatrixDiag", "AscendC TilingPrepare4MatrixDiag is failed.");
+    return ge::GRAPH_FAILED;
+}
+
+// register tiling interface of the MatrixDiag op.
+IMPL_OP_OPTILING(MatrixDiag)
+    .Tiling(Tiling4MatrixDiag)
+    .TilingParse<MatrixDiagAsc::MatrixDiagCompileInfo>(TilingPrepare4MatrixDiag);
+} // namespace optiling
