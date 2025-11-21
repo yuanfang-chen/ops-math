@@ -23,5 +23,3 @@
 # ----------------------------------------------------------------------------
 
 add_modules_sources(OPTYPE transposev ACLNNTYPE aclnn)
-
-set(SUPPORT_DTYPE_LIST "float;int32;uint32;int64;uint64;float16;int16;uint16;bfloat16;int8;uint8;bool")
