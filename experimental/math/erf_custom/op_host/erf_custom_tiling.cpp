@@ -20,6 +20,7 @@
 #include "util/math_util.h"
 #include "../op_kernel/erf_custom_tiling_data.h"
 #include "../op_kernel/erf_custom_tiling_key.h"
+#include "graph/utils/type_utils.h"
 
 namespace optiling {
 using namespace Ops::Math::OpTiling;
