@@ -129,6 +129,9 @@ ge::graphStatus CoalesceSparseTiling::Init()
     OP_CHECK_IF(
         indiceTypeSize == 0, OP_LOGD(TilingContext, "Variale indiceTypeSize should not be 0."),
         return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        indiceTypeSize > AILGN32 , OP_LOGD(TilingContext, "indiceTypeSize should not be greater than 32."),
+        return ge::GRAPH_FAILED);
     uint64_t indicesSizeAlign32 = ((m - 1) / (AILGN32 / indiceTypeSize) + 1) * AILGN32;
     moveOneSize = (indexUb / (indicesSizeAlign32 + uniqueIndiceTypeSize)) / AILGN32 * AILGN32;
     if (moveOneSize >= MAXRPTIME) {
