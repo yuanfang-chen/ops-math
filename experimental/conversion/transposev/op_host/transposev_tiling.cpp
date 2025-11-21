@@ -39,11 +39,9 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 constexpr uint32_t BLOCK_SIZE = 32;
 constexpr uint32_t BUFFER_NUM = 2;
-int64_t dim = 8;
 constexpr uint32_t MAX_DIM = 8;
 constexpr uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 constexpr int32_t DIMS_LIMIT = 4;
-
 constexpr uint32_t INDEXZERO = 0;
 constexpr uint32_t INDEXONE = 1;
 constexpr uint32_t INDEXTWO = 2;
@@ -201,7 +199,7 @@ static ge::graphStatus TransposevTilingFunc(gert::TilingContext* context)
     tiling->totalnumber = static_cast<int64_t>(totalIdx);
 
     const auto xShape = context->GetInputTensor(0)->GetOriginShape();  
-    dim = static_cast<int64_t>(xShape.GetDimNum());   
+    int64_t dim = static_cast<int64_t>(xShape.GetDimNum());   
     tiling->dims = static_cast<int64_t>(dim);
     for(int32_t i=0;i<MAX_DIM;i++){                                          
         tiling->shape[i] = static_cast<int64_t>(0);
