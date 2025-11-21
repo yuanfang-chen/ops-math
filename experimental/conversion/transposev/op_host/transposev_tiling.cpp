@@ -119,8 +119,6 @@ static ge::graphStatus TransposevTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(permType != ge::DT_INT32 && permType != ge::DT_INT64,
                 OP_LOGE(context, "Transposev only supports int32/int64 perm dtype, got %d", permType),
                 return ge::GRAPH_FAILED);
-    const bool isPermInt64 = (permType == ge::DT_INT64); 
-
     
     // 3. workspace
     OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
@@ -211,121 +209,7 @@ static ge::graphStatus TransposevTilingFunc(gert::TilingContext* context)
     for(int32_t i=0;i<dim;i++){                                           
         tiling->shape[i] = static_cast<int64_t>(xShape.GetDim(i));
     }
-    
     context->SetBlockDim(finalCoreNum);
-
-    uint64_t tilingKey = 0;
-    bool tilingKeyFound = false;
-    if(!isPermInt64){ // x2为int32
-        if (dataType == ge::DT_FLOAT) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
-        context->SetTilingKey(tilingKey);
-        tilingKeyFound = true;
-        } else if (dataType == ge::DT_INT32) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_UINT32) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_INT64) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_3);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_UINT64) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_4);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_FLOAT16) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_5);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_INT16) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_6);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        }  else if (dataType == ge::DT_UINT16) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_7);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_BF16) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_8);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_INT8) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_9);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_UINT8) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_10);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_BOOL) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_11);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        }else {
-            tilingKeyFound = false;
-        }
-    }
-    else{ // x2为int64
-        if (dataType == ge::DT_FLOAT) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_12);
-        context->SetTilingKey(tilingKey);
-        tilingKeyFound = true;
-        } else if (dataType == ge::DT_INT32) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_13);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_UINT32) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_14);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_INT64) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_15);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_UINT64) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_16);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_FLOAT16) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_17);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_INT16) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_18);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        }  else if (dataType == ge::DT_UINT16) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_19);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_BF16) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_20);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_INT8) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_21);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_UINT8) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_22);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        } else if (dataType == ge::DT_BOOL) {
-            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_23);
-            context->SetTilingKey(tilingKey);
-            tilingKeyFound = true;
-        }else {
-            tilingKeyFound = false;
-        }
-    }
-    OP_CHECK_IF(!tilingKeyFound,
-                OP_LOGE(context, "Unsupported dtype combo x:%d perm:%d", dataType, permType),
-                return ge::GRAPH_FAILED);
-    context->SetTilingKey(tilingKey); 
     return ge::GRAPH_SUCCESS;
 }
 
