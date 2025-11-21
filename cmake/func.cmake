@@ -514,6 +514,63 @@ macro(add_graph_plugin_sources)
   endif()
 endmacro()
 
+# usage: add_torch_extension_sources("--npu-arch=dav-2201 -xasc")
+macro(add_torch_extension_sources USER_COMPILE_FLAGS)
+  if(ENABLE_TORCH_EXTENSION)
+    unset(CMAKE_CXX_FLAGS)
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+    set(CMAKE_CXX_STANDARD 17)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+    if(NOT CMAKE_BUILD_TYPE)
+      set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type (Release/Debug)" FORCE)
+    endif()
+
+    if(DEFINED BISHENG)
+      set(CMAKE_C_COMPILER ${BISHENG})
+      set(CMAKE_CXX_COMPILER ${BISHENG})
+      set(CMAKE_LINKER ${BISHENG})
+    endif()
+
+    message(STATUS "CMAKE_CURRENT_SOURCE_DIR = ${CMAKE_CURRENT_SOURCE_DIR}")
+    get_filename_component(_PARENT_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+    get_filename_component(_OPERATOR_NAME ${_PARENT_DIR} NAME)
+    set(_TARGET "${_OPERATOR_NAME}_kernel_obj")
+    file(GLOB _CPP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/*_torch.cpp")
+    if(_CPP_SOURCES)
+      message(STATUS "OPERATOR_NAME: ${_OPERATOR_NAME}")
+      message(STATUS "TARGET: ${_TARGET}")
+      message(STATUS "CPP_SOURCES = ${_CPP_SOURCES}")
+      message(STATUS "COMPILE_FLAGS = ${USER_COMPILE_FLAGS}")
+
+      set_source_files_properties(
+        ${_CPP_SOURCES} PROPERTIES
+        LANGUAGE CXX
+        COMPILE_FLAGS "${USER_COMPILE_FLAGS}"
+      )
+      add_library(${_TARGET} OBJECT ${_CPP_SOURCES})
+      if(DEFINED TORCH_EXTENSION_COMPILE_OPTIONS)
+        target_compile_options(${_TARGET} PRIVATE ${TORCH_EXTENSION_COMPILE_OPTIONS})
+      endif()
+      if(DEFINED TORCH_EXTENSION_INCLUDE_DIRS)
+        target_include_directories(${_TARGET} PRIVATE ${TORCH_EXTENSION_INCLUDE_DIRS})
+      endif()
+
+      set(_NEW_OBJECT_EXPRESSION $<TARGET_OBJECTS:${_TARGET}>)
+      set(_TMP_LIST ${TORCH_EXTENSION_OPERATOR_TARGETS})
+      list(APPEND _TMP_LIST ${_NEW_OBJECT_EXPRESSION})
+      set(TORCH_EXTENSION_OPERATOR_TARGETS
+        ${_TMP_LIST}
+        CACHE INTERNAL
+        "List of torch extension operator objects"
+      )
+    else()
+      message(STATUS "No *_torch.cpp sources found in ${CMAKE_CURRENT_SOURCE_DIR}, skipping target creation.")
+    endif()
+  endif()
+endmacro()
+
 # ######################################################################################################################
 # get operating system info
 # ######################################################################################################################
