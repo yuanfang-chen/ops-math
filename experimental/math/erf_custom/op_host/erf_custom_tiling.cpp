@@ -91,10 +91,10 @@ ge::graphStatus GetShapeAttrsInfo(
 
 /* ---------- 5. 核间分块 ---------- */
 ge::graphStatus CalculateCoreBlockNums(
-    uint32_t inputLengthAlign32, int32_t coreNum, uint32_t tileBlockNum, uint32_t inputBytes,
-    uint32_t tileDataNum, uint32_t& smallCoreDataNum, uint32_t& bigCoreDataNum,
-    uint32_t& smallTailDataNum, uint32_t& bigTailDataNum, uint32_t& finalSmallTileNum,
-    uint32_t& finalBigTileNum, uint32_t& tailBlockNum)
+    uint64_t inputLengthAlign32, int64_t coreNum, uint64_t tileBlockNum, uint64_t inputBytes,
+    uint64_t tileDataNum, uint64_t& smallCoreDataNum, uint64_t& bigCoreDataNum,
+    uint64_t& smallTailDataNum, uint64_t& bigTailDataNum, uint64_t& finalSmallTileNum,
+    uint64_t& finalBigTileNum, uint64_t& tailBlockNum)
 {
     if (BLOCK_SIZE == 0 || coreNum == 0 || tileBlockNum == 0 || inputBytes == 0)
         return ge::GRAPH_FAILED;
