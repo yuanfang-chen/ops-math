@@ -3,9 +3,9 @@ set(BISHENG "${ASCEND_DIR}/compiler/ccec_compiler/bin/bisheng" CACHE FILEPATH "P
 
 # PYTHON
 find_package(Python3 COMPONENTS Interpreter Development REQUIRED)
-message(STATUS "Python3_EXECUTABLE   = ${Python3_EXECUTABLE}")
-message(STATUS "Python3_INCLUDE_DIRS = ${Python3_INCLUDE_DIRS}")
-message(STATUS "Python3_LIBRARIES    = ${Python3_LIBRARIES}")
+message(STATUS "Found Python3_EXECUTABLE: ${Python3_EXECUTABLE}")
+message(STATUS "Found Python3_INCLUDE_DIRS: ${Python3_INCLUDE_DIRS}")
+message(STATUS "Found Python3_LIBRARIES: ${Python3_LIBRARIES}")
 
 # TORCH
 execute_process(
@@ -15,9 +15,9 @@ execute_process(
 )
 set(Torch_DIR "${TORCH_CMAKE_PATH}/Torch")
 find_package(Torch REQUIRED)
-message(STATUS "Torch_DIR       = ${Torch_DIR}")
-message(STATUS "Torch_LIBRARIES = ${TORCH_LIBRARIES}")
-message(STATUS "Torch_INCLUDES  = ${TORCH_INCLUDE_DIRS}")
+message(STATUS "FoundTorch_DIR: ${Torch_DIR}")
+message(STATUS "FoundTorch_LIBRARIES: ${TORCH_LIBRARIES}")
+message(STATUS "FoundTorch_INCLUDES: ${TORCH_INCLUDE_DIRS}")
 
 # TORCH NPU
 execute_process(
@@ -35,19 +35,19 @@ set(TORCH_EXTENSION_INCLUDE_DIRS
     ${Python3_INCLUDE_DIRS}
     ${TORCH_INCLUDE_DIRS}
     ${TORCH_NPU_INCLUDE_PATH}
-    ${ASCEND_HOME}/include
-    ${ASCEND_HOME}/compiler/tikcpp/tikcfw
-    ${ASCEND_HOME}/compiler/ascendc/include/basic_api/impl
-    ${ASCEND_HOME}/compiler/ascendc/include/basic_api/interface
-    ${ASCEND_HOME}/compiler/ascendc/include/highlevel_api
-    ${ASCEND_HOME}/compiler/ascendc/include/highlevel_api/tiling
-    ${ASCEND_HOME}/compiler/ascendc/impl/aicore/basic_api
+    ${ASCEND_DIR}/include
+    ${ASCEND_DIR}/compiler/tikcpp/tikcfw
+    ${ASCEND_DIR}/compiler/ascendc/include/basic_api/impl
+    ${ASCEND_DIR}/compiler/ascendc/include/basic_api/interface
+    ${ASCEND_DIR}/compiler/ascendc/include/highlevel_api
+    ${ASCEND_DIR}/compiler/ascendc/include/highlevel_api/tiling
+    ${ASCEND_DIR}/compiler/ascendc/impl/aicore/basic_api
     ${CMAKE_CURRENT_SOURCE_DIR}/common/inc
 )
 
 set(TORCH_EXTENSION_LINK_DIRS
     ${TORCH_NPU_LIB_PATH}
-    ${ASCEND_HOME}/lib64
+    ${ASCEND_DIR}/lib64
 )
 
 set(TORCH_EXTENSION_LINK_LIBS
@@ -60,7 +60,7 @@ set(TORCH_EXTENSION_LINK_LIBS
     runtime
 )
 
-set(COMMON_COMPILE_OPTIONS
+set(TORCH_EXTENSION_COMPILE_OPTIONS
     ${TORCH_CXX_FLAGS}
     -O2
     -fdiagnostics-color=always

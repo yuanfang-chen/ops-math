@@ -6,7 +6,7 @@ try:
 except ImportError as e:
     raise ImportError(
         "Cannot import _C. Please make sure the NPU Math Extension is properly installed. "
-        "If you built from source"
-    )
+        "If you built from source, try reinstalling with: pip install -e ."
+    ) from e
 
-__version__ == "1.0.0"
+__version__ = "1.0.0"

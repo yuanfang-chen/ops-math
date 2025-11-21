@@ -52,7 +52,7 @@ class BinaryDistribution(Distribution):
 
 class CMakeBuild(Command):
     """
-    Cmake config and build
+    CMake config and build
     """
     description = "Build the C++ extension with CMake"
     user_options = []
@@ -132,7 +132,7 @@ setup(
     cmdclass=cmdclass,
     zip_safe=False,
     install_requires=[
-        "torch"
+        "torch",
     ],
     # meta-data
     classifiers=[
