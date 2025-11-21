@@ -31,7 +31,7 @@ constexpr uint32_t WS_SYS_SIZE = 0;
 struct ErfCustomCompileInfo {};
 
 /* ---------- 1. 解析阶段（预留） ---------- */
-static ge::graphStatus TilingParseForErf([[maybe_unused]] gert::TilingParseContext* context)
+static ge::graphStatus TilingParseForErfCustom([[maybe_unused]] gert::TilingParseContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
@@ -122,7 +122,7 @@ ge::graphStatus CalculateCoreBlockNums(
 }
 
 /* ---------- 6. 主 tiling 函数 ---------- */
-static ge::graphStatus ErfTilingFunc(gert::TilingContext* context)
+static ge::graphStatus ErfCustomTilingFunc(gert::TilingContext* context)
 {
     ErfCustomTilingData* tiling = context->GetTilingData<ErfCustomTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
@@ -177,7 +177,7 @@ static ge::graphStatus ErfTilingFunc(gert::TilingContext* context)
 
 /* ---------- 7. 注册 ---------- */
 IMPL_OP_OPTILING(ErfCustom)
-    .Tiling(ErfTilingFunc)
-    .TilingParse<ErfCustomCompileInfo>(TilingParseForErf);
+    .Tiling(ErfCustomTilingFunc)
+    .TilingParse<ErfCustomCompileInfo>(TilingParseForErfCustom);
 
 }  // namespace optiling

@@ -8,3 +8,4 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 
 add_modules_sources(OPTYPE erf_custom ACLNNTYPE aclnn)
+set(SUPPORT_DTYPE_LIST "float;float16;bfloat16")
