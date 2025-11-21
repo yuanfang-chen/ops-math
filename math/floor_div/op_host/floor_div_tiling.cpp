@@ -167,6 +167,9 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
     uint64_t coreNum64 = static_cast<uint64_t>(coreNum);
     if (coreNum64 > blocksTotal) coreNum64 = blocksTotal;
     if (coreNum64 == 0ULL) coreNum64 = 1ULL; // 最少 1 core
+    if (tileDataNum >= totalIdx) {
+        coreNum64 = 1;
+    }
     uint32_t finalCoreNum = static_cast<uint32_t>(coreNum64);
 
     uint64_t everyCoreInputBlockNum = blocksTotal / coreNum64; // 基本块数
