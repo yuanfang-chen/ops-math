@@ -20,6 +20,7 @@ import tensorflow as tf
 import numpy as np
 from tensorflow.python.framework import constant_op, dtypes
 
+tf.compat.v1.disable_eager_execution()
 
 # prama1: file_name: the file which store the data
 # param2: data: data which will be stored
@@ -233,3 +234,6 @@ def run():
     gen_random_data_float16_add1()
     gen_random_data_float16_add2()
     gen_random_data_float16_add3()
+
+if __name__ == '__main__':
+    run()

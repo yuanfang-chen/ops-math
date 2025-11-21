@@ -12,8 +12,8 @@
 #define private public
 #define protected public
 #endif
-#include "aicpu_read_file.h"
-#include "aicpu_test_utils.h"
+#include "utils/aicpu_read_file.h"
+#include "utils/aicpu_test_utils.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
 #undef private
@@ -24,6 +24,9 @@ using namespace std;
 using namespace aicpu;
 
 class TEST_INVERT_PERMUTATION_UT : public testing::Test {};
+
+const std::string ktestcaseFilePath =
+    "../../../../conversion/invert_permutation/tests/ut/op_kernel_aicpu/";
 
 #define CREATE_NODEDEF(shapes, data_types, datas)                          \
   auto node_def = CpuKernelUtils::CpuKernelUtils::CreateNodeDef();         \
