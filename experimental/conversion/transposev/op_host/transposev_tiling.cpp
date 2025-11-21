@@ -40,12 +40,7 @@ using namespace Ops::Math::OpTiling;
 constexpr uint32_t BLOCK_SIZE = 32;
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t MAX_DIM = 8;
-constexpr uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-constexpr int32_t DIMS_LIMIT = 4;
-constexpr uint32_t INDEXZERO = 0;
-constexpr uint32_t INDEXONE = 1;
-constexpr uint32_t INDEXTWO = 2;
-constexpr uint32_t INDEXTHREE = 3;
+constexpr uint32_t WS_SYS_SIZE = 512U;
 constexpr uint32_t RESERVED_BYTES = 512U;
 struct TransposevCompileInfo {};
 
