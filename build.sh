@@ -861,6 +861,19 @@ assemble_cmake_args() {
   CMAKE_ARGS="$CMAKE_ARGS -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}"
 }
 
+cmake_init() {
+  if [[ "$ENABLE_GENOP" == "TRUE" || "$ENABLE_GENOP_AICPU" == "TRUE" ]]; then
+    return
+  fi
+  if [ ! -d "${BUILD_PATH}" ]; then
+    mkdir -p "${BUILD_PATH}"
+  fi
+
+  [ -f "${BUILD_PATH}/CMakeCache.txt" ] && rm -f ${BUILD_PATH}/CMakeCache.txt
+
+  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
+}
+
 clean_build() {
   if [ -d "${BUILD_PATH}" ]; then
     rm -rf ${BUILD_PATH}/*
@@ -881,9 +894,6 @@ build_static_lib() {
   rm -fr ${BUILD_PATH}/bin_tmp
   mkdir -p ${BUILD_PATH}/bin_tmp
 
-  # 仅执行一次CMake配置
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
-
   # 只调用一次cmake构建，所有依赖关系在CMake中处理
   cmake --build . --target cann_${REPOSITORY_NAME}_static -- ${VERBOSE} -j $THREAD_NUM
 
@@ -893,12 +903,6 @@ build_static_lib() {
 build_lib() {
   echo $dotted_line
   echo "Start to build libs ${BUILD_LIBS[@]}"
-  clean_build
-
-  git submodule init && git submodule update
-  if [ ! -d "${BUILD_PATH}" ]; then
-    mkdir -p "${BUILD_PATH}"
-  fi
 
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} -UENABLE_STATIC ..
 
@@ -922,20 +926,9 @@ build_binary() {
 
   echo $dotted_line
   echo "Start to build binary"
-  clean_build
-
-  if [ ! -d "${BUILD_PATH}" ]; then
-    mkdir -p "${BUILD_PATH}"
-  fi
-
-  cd "${BUILD_PATH}" && cmake .. ${CMAKE_ARGS}
 
   echo "--------------- prepare build start ---------------"
   local all_targets=$(cmake --build . --target help)
-  if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
-    cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
-    if [ $? -ne 0 ]; then exit 1; fi
-  fi
   if echo "${all_targets}" | grep -wq "gen_bin_scripts"; then
     cmake --build . --target gen_bin_scripts -- ${VERBOSE} -j $THREAD_NUM
     if [ $? -ne 0 ]; then exit 1; fi
@@ -944,14 +937,12 @@ build_binary() {
 
   echo "--------------- binary build start ---------------"
   local cur_path=$(pwd)
-  mkdir -p ${cur_path}/op_impl/ai_core/tbe/op_tiling
+  if [ "$ENABLE_CUSTOM" == "TRUE" ]; then
+    cmake --build . --target ophost_math -- ${VERBOSE} -j $THREAD_NUM
+  fi
   if [ ! -L op_impl/ai_core/tbe/op_tiling/liboptiling.so ]; then
-    if [ -e ${cur_path}/libophost_math.so ]; then
-      ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
-    else
-      cmake --build . --target ophost_math -- ${VERBOSE} -j $THREAD_NUM
-      ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
-    fi
+    mkdir -p ${cur_path}/op_impl/ai_core/tbe/op_tiling
+    ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
   fi
   export ASCEND_CUSTOM_OPP_PATH=${cur_path}
   if echo "${all_targets}" | grep -wq "binary"; then
@@ -983,7 +974,6 @@ build_package() {
     fi
   fi
 
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   if echo "${all_targets}" | grep -wq "build_es_math"; then
     cmake --build . --target build_es_math -- ${VERBOSE} -j $THREAD_NUM
     [ $? -ne 0 ] && echo "[ERROR] target:build_es_math compile failed!" && exit 1
@@ -995,14 +985,7 @@ build_package() {
 build_ut() {
   echo $dotted_line
   echo "Start to build ut"
-  clean_build
 
-  git submodule init && git submodule update
-  if [ ! -d "${BUILD_PATH}" ]; then
-    mkdir -p "${BUILD_PATH}"
-  fi
-
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   cmake --build . --target ${UT_TARGES[@]} -- ${VERBOSE} -j $THREAD_NUM
   if [[ "$ENABLE_CONVERAGE" =~ "TRUE" ]]; then
     cmake --build . --target generate_ops_cpp_cov -- -j $THREAD_NUM
@@ -1012,12 +995,7 @@ build_ut() {
 build_example() {
   echo $dotted_line
   echo "Start to run examples,name:${EXAMPLE_NAME} mode:${EXAMPLE_MODE}"
-  clean_build
-  if [ ! -d "${BUILD_PATH}" ]; then
-    mkdir -p "${BUILD_PATH}"
-  fi
 
-  cd "${BUILD_PATH}"
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
     file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp)
     if [ -z "$file" ]; then
@@ -1143,7 +1121,7 @@ gen_aicpu_op() {
   echo "Create the AI CPU initial directory for ${GENOP_NAME} under ${GENOP_TYPE} success"
 }
 
-package_static() {
+build_package_static() {
     # Check weather BUILD_OUT_PATH directory exists
     if [ ! -d "$BUILD_OUT_PATH" ]; then
         echo "Error: Directory $BUILD_OUT_PATH does not exist"
@@ -1216,6 +1194,8 @@ main() {
   fi
   assemble_cmake_args
   echo "CMAKE_ARGS: ${CMAKE_ARGS}"
+
+  cmake_init
   if [ "$ENABLE_CREATE_LIB" == "TRUE" ]; then
     build_lib
   fi
@@ -1228,7 +1208,7 @@ main() {
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
     build_package
     if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
-      package_static
+      build_package_static
     fi
   fi
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
