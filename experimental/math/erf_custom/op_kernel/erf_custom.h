@@ -170,6 +170,22 @@ __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Compute(int32_t progress)
        }
 }
 
+template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::Process()
+{
+    int32_t loopCount = this->tileNum;
+    this->processDataNum = this->tileDataNum;
+    for (int32_t i = 0; i < loopCount - 1; i++) {
+        CopyIn(i);
+        Compute(i);
+        CopyOut(i);
+    }
+    this->processDataNum = this->tailDataNum;
+    CopyIn(loopCount - 1);
+    Compute(loopCount - 1);
+    CopyOut(loopCount - 1);
+}
+
 } // namespace MyErfCustom
 #endif // ERF_CUSTOM_H
 
