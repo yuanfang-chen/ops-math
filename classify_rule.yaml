@@ -14,10 +14,20 @@ ops_math:
   team: "ops_math" ##组件名称
   src:
     release:
-      - common
-      - conversion
-      - math
+      - random
     unrelease:
+      - "*/*/tests"
+      - "*/*/examples"
+      - "*/*/*/op_api"
+      - "*/*/op_api"
+      - "*/*/op_kernel/arch35"
+      - "**/*_def.cpp"
+      - "**/*_apt.cpp"
+      - "**/*tiling*data*.h"
+      - "**/*tiling*key*.h"
+      - "*/*/op_host/**/*.h"
+      - "*/*/op_api/**/*.h"
+      - "*/*/op_graph/**/*.h"
   llt:
     ut_check: true
     st_check: false
