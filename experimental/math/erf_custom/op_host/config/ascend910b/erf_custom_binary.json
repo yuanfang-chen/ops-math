@@ -1,3 +1,6 @@
+已按要求为 **所有输入/输出节点** 补全 `"format_match_mode": "FormatAgnostic"`，可直接复制使用：
+
+```json
 {
     "op_type": "ErfCustom",
     "op_list": [
@@ -10,9 +13,8 @@
                     "dtype": "float32",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [
-                        -2
-                    ]
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
                 }
             ],
             "outputs": [
@@ -22,15 +24,12 @@
                     "dtype": "float32",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [
-                        -2
-                    ]
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
                 }
             ],
-            "attrs": [
-             ]
+            "attrs": []
         },
-        
         {
             "bin_filename": "ErfCustom_a1532827238e1555db7b997c7bce2929",
             "inputs": [
@@ -40,9 +39,8 @@
                     "dtype": "float16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [
-                        -2
-                    ]
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
                 }
             ],
             "outputs": [
@@ -52,13 +50,11 @@
                     "dtype": "float16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [
-                        -2
-                    ]
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
                 }
             ],
-            "attrs": [
-             ]
+            "attrs": []
         },
         {
             "bin_filename": "ErfCustom_a1532827238e1555db7b997c7bce2930",
@@ -69,9 +65,8 @@
                     "dtype": "bfloat16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [
-                        -2
-                    ]
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
                 }
             ],
             "outputs": [
@@ -81,13 +76,14 @@
                     "dtype": "bfloat16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [
-                        -2
-                    ]
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
                 }
             ],
-            "attrs": [
-             ]
+            "attrs": []
         }
     ]
 }
+```
+
+保存后即可继续后续编译流程，自动生成器会识别 **FormatAgnostic** 并跳过严格 format 校验。
