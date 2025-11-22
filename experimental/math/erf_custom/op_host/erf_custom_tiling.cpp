@@ -54,7 +54,7 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
 }
 
 /* ---------- 3. 取 workspace ---------- */
-ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
+static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
     size_t usrSize = 0;
@@ -66,7 +66,7 @@ ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 }
 
 /* ---------- 4. 输入形状 & 数据类型 ---------- */
-ge::graphStatus GetShapeAttrsInfo(
+static ge::graphStatus GetShapeAttrsInfo(
     gert::TilingContext* context, uint64_t ubSize, uint64_t& inputNum, uint64_t& inputBytes,
     uint64_t& tileBlockNum, uint64_t& tileDataNum, uint64_t& inputLengthAlign32)
 {
@@ -91,7 +91,7 @@ ge::graphStatus GetShapeAttrsInfo(
 }
 
 /* ---------- 5. 核间分块 ---------- */
-ge::graphStatus CalculateCoreBlockNums(
+static ge::graphStatus CalculateCoreBlockNums(
     uint64_t inputLengthAlign32, int64_t coreNum, uint64_t tileBlockNum, uint64_t inputBytes,
     uint64_t tileDataNum, uint64_t& smallCoreDataNum, uint64_t& bigCoreDataNum,
     uint64_t& smallTailDataNum, uint64_t& bigTailDataNum, uint64_t& finalSmallTileNum,
