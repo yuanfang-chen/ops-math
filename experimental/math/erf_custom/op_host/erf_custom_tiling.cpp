@@ -96,13 +96,15 @@ static ge::graphStatus GetShapeAttrsInfo(ge::DataType& dataType,
 
 
 
-static ge::graphStatus CalculateCoreBlockNums(uint64_t intputNum,
+static ge::graphStatus CalculateCoreBlockNums(uint64_t inputNum,
     uint64_t inputLengthAlign32, int64_t coreNum,uint64_t tileBlockNum1, uint64_t tileBlockNum, uint64_t inputBytes,
     uint64_t tileDataNum, uint64_t& smallCoreDataNum, uint64_t& bigCoreDataNum,
     uint64_t& smallTailDataNum, uint64_t& bigTailDataNum, uint64_t& finalSmallTileNum,
     uint64_t& finalBigTileNum, uint64_t& tailBlockNum)
 /* ---------- 5. 核间分块 ---------- */
 {
+    (void) tileBlockNum1
+    (void) inputNum
     if (BLOCK_SIZE == 0 || coreNum == 0 || tileBlockNum == 0 || inputBytes == 0)
         return ge::GRAPH_FAILED;
     uint64_t tileDataNum1 = (tileBlockNum1 * BLOCK_SIZE) / inputBytes;
