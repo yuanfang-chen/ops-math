@@ -66,13 +66,14 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 }
 
 /* ---------- 4. 输入形状 & 数据类型 ---------- */
-static ge::graphStatus GetShapeAttrsInfo(
+static ge::graphStatus GetShapeAttrsInfo(ge::DataType& dataType,
     gert::TilingContext* context, uint64_t ubSize, uint64_t& inputNum, uint64_t& inputBytes,
     uint64_t& tileBlockNum,uint64_t tileBlockNum1,uint64_t& tileDataNum, uint64_t& inputLengthAlign32)
 {
     OP_CHECK_IF(context == nullptr || context->GetInputShape(0) == nullptr,
                 OP_LOGE(context, "invalid context"), return ge::GRAPH_FAILED);
-
+    auto inputDesc = context->GetInputDesc(0);
+    dataType = inputDesc->GetDataType();
     inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     uint32_t typeLen = 0;
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLen);
@@ -95,7 +96,7 @@ static ge::graphStatus GetShapeAttrsInfo(
 
 
 
-static ge::graphStatus CalculateCoreBlockNums(
+static ge::graphStatus CalculateCoreBlockNums(uint64_t intputNum,
     uint64_t inputLengthAlign32, int64_t coreNum,uint64_t tileBlockNum1, uint64_t tileBlockNum, uint64_t inputBytes,
     uint64_t tileDataNum, uint64_t& smallCoreDataNum, uint64_t& bigCoreDataNum,
     uint64_t& smallTailDataNum, uint64_t& bigTailDataNum, uint64_t& finalSmallTileNum,
@@ -164,10 +165,10 @@ static ge::graphStatus ErfCustomTilingFunc(gert::TilingContext* context)
     int64_t  coreNum;
     auto ret = GetPlatformInfo(context, ubSize, coreNum);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
-
+    ge::DataType dataType;
     /* 输入信息 */
     uint64_t inputNum, inputBytes, tileBlockNum, tileDataNum, tileBlockNum1,inputLengthAlign32;
-    ret = GetShapeAttrsInfo(context, ubSize, inputNum, inputBytes,
+    ret = GetShapeAttrsInfo(dataTpye,context, ubSize, inputNum, inputBytes,
                             tileBlockNum,tileBlockNum1, tileDataNum, inputLengthAlign32);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
@@ -175,7 +176,7 @@ static ge::graphStatus ErfCustomTilingFunc(gert::TilingContext* context)
     /* 分块计算 */
     uint64_t smallCoreDataNum, bigCoreDataNum, smallTailDataNum, bigTailDataNum;
     uint64_t finalSmallTileNum, finalBigTileNum, tailBlockNum;
-    ret = CalculateCoreBlockNums(inputLengthAlign32, coreNum, tileBlockNum1 ,tileBlockNum,
+    ret = CalculateCoreBlockNums(inputNum,inputLengthAlign32, coreNum, tileBlockNum1 ,tileBlockNum,
                                  inputBytes, tileDataNum, smallCoreDataNum, bigCoreDataNum,
                                  smallTailDataNum, bigTailDataNum, finalSmallTileNum,
                                  finalBigTileNum, tailBlockNum);
