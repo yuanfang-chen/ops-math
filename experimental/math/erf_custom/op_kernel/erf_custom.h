@@ -23,6 +23,38 @@ namespace MyErfCustom {
 
 using namespace AscendC;
 constexpr int32_t BUFFER_NUM = 2;
+constexpr int32_t BUFFER_NUM0 = 1;
+
+template <typename TYPE_X, typename TYPE_Y>
+class KernelErf_FLOAT_1 {
+public:
+    __aicore__ inline KernelErf_FLOAT_1() = default;
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y,
+                                uint32_t smallCoreDataNum, uint32_t bigCoreDataNum,
+                                uint32_t finalBigTileNum, uint32_t finalSmallTileNum,
+                                uint16_t tileDataNum, uint16_t smallTailDataNum,
+                                uint16_t bigTailDataNum, uint8_t tailBlockNum,AscendC::TPipe* pipe);
+    __aicore__ inline void Process();
+
+private:
+    __aicore__ inline void CopyIn();
+    __aicore__ inline void CopyOut();
+    __aicore__ inline void Compute();
+
+private:
+    TQue<QuePosition::VECIN,  BUFFER_NUM0> inQueueX;
+    TQue<QuePosition::VECOUT, BUFFER_NUM0> outQueueY;
+    TBuf<QuePosition::VECCALC> tmpBuf;          // 中间多项式缓冲
+    GlobalTensor<TYPE_X> xGm;
+    GlobalTensor<TYPE_Y> yGm;
+
+    uint32_t coreDataNum;     // 本核总元素
+    uint32_t tileNum;         // 本核 tile 次数
+    uint16_t tileDataNum;     // 每 tile 元素数（完整）
+    uint16_t tailDataNum;     // 尾部 tile 元素数
+    uint16_t processDataNum;  // 当前 tile 实际元素数
+};
+
 
 template <typename TYPE_X, typename TYPE_Y>
 class KernelErf {
@@ -43,7 +75,7 @@ private:
 private:
     TQue<QuePosition::VECIN,  BUFFER_NUM> inQueueX;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueueY;
-    TBuf<QuePosition::VECCALC> tmpBuf;          // 中间多项式缓冲
+    TBuf<QuePosition::VECCALC> tmpBuf,xBuf,yBuf;          // 中间多项式缓冲
     GlobalTensor<TYPE_X> xGm;
     GlobalTensor<TYPE_Y> yGm;
 
@@ -53,6 +85,42 @@ private:
     uint16_t tailDataNum;     // 尾部 tile 元素数
     uint16_t processDataNum;  // 当前 tile 实际元素数
 };
+
+/* ========== 实现 ========== */
+template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelErf_FLOAT_1<TYPE_X, TYPE_Y>::Init(
+    GM_ADDR x, GM_ADDR y,
+    uint32_t smallCoreDataNum, uint32_t bigCoreDataNum,
+    uint32_t finalBigTileNum,  uint32_t finalSmallTileNum,
+    uint16_t tileDataNum,      uint16_t smallTailDataNum,
+    uint16_t bigTailDataNum,   uint8_t  tailBlockNum)
+{
+    ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
+    uint32_t coreId = GetBlockIdx();
+    uint32_t globalOffset = bigCoreDataNum * coreId;
+
+    this->tileDataNum = tileDataNum;
+    if (coreId < tailBlockNum) {
+        this->coreDataNum   = bigCoreDataNum;
+        this->tileNum       = finalBigTileNum;
+        this->tailDataNum   = bigTailDataNum;
+    } else {
+        this->coreDataNum   = smallCoreDataNum;
+        this->tileNum       = finalSmallTileNum;
+        this->tailDataNum   = smallTailDataNum;
+        globalOffset -= (bigCoreDataNum - smallCoreDataNum) *
+                        (coreId - tailBlockNum);
+    }
+
+    xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + globalOffset, this->coreDataNum);
+    yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + globalOffset, this->coreDataNum);
+
+    pipe->InitBuffer(inQueueX,  BUFFER_NUM0, this->tileDataNum * sizeof(TYPE_X));
+    pipe->InitBuffer(outQueueY, BUFFER_NUM0, this->tileDataNum * sizeof(TYPE_Y));
+    pipe->InitBuffer(tmpBuf,    this->tileDataNum * sizeof(float));
+   
+}
+
 
 /* ========== 实现 ========== */
 template <typename TYPE_X, typename TYPE_Y>
@@ -92,6 +160,11 @@ __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Init(
     }
 }
 
+
+
+
+
+
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::CopyIn(int32_t progress)
 {
@@ -102,6 +175,18 @@ __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::CopyIn(int32_t progress)
 }
 
 template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelErf_FLOAT_1<TYPE_X, TYPE_Y>::CopyIn()
+{
+    LocalTensor<TYPE_X> xLocal = inQueueX.AllocTensor<TYPE_X>();
+    DataCopy(xLocal, xGm, this->processDataNum);
+    inQueueX.EnQue(xLocal);
+}
+
+
+
+
+
+template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::CopyOut(int32_t progress)
 {
     LocalTensor<TYPE_Y> yLocal = outQueueY.DeQue<TYPE_Y>();
@@ -109,16 +194,29 @@ __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::CopyOut(int32_t progress)
     outQueueY.FreeTensor(yLocal);
 }
 
+
+
+
+template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelErf_FLOAT_1<TYPE_X, TYPE_Y>::CopyOut()
+{
+    LocalTensor<TYPE_Y> yLocal = outQueueY.DeQue<TYPE_Y>();
+    DataCopy(yGm, yLocal, this->processDataNum);
+    outQueueY.FreeTensor(yLocal);
+}
+
+
+
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Compute(int32_t progress)
 {
     AscendC::LocalTensor<float> xLocal, yLocal;
-    if constexpr (std::is_same_v<T, float>) {
+    if constexpr (std::is_same_v<TYPE_X, float>) {
         xLocal = inQueueX.DeQue<float>();
         yLocal = outQueueY.AllocTensor<float>();
      } else {
             xLocal = xBuf.Get<float>();
-            AscendC::LocalTensor<T> xOrigin = inQueueX.DeQue<T>();
+            AscendC::LocalTensor<TYPE_X> xOrigin = inQueueX.DeQue<TYPE_X>();
             AscendC::Cast(xLocal, xOrigin, AscendC::RoundMode::CAST_NONE, this->processDataNum);
             inQueueX.FreeTensor(xOrigin);
             yLocal = yBuf.Get<float>();
@@ -160,18 +258,72 @@ __aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Compute(int32_t progress)
         /*---------- 6. erf = numer / denom ----------*/
     AscendC::Div(yLocal, yLocal, xLocal, this->processDataNum);
 
-    if constexpr (std::is_same_v<T, float>) {
+    if constexpr (std::is_same_v<TYPE_X, float>) {
         outQueueY.EnQue(yLocal);
         inQueueX.FreeTensor(xLocal);
     } else {
-        AscendC::LocalTensor<T> yTarget = outQueueY.AllocTensor<T>();
+        AscendC::LocalTensor<TYPE_X> yTarget = outQueueY.AllocTensor<TYPE_X>();
         AscendC::Cast(yTarget, yLocal, AscendC::RoundMode::CAST_RINT, this->processDataNum);
         outQueueY.EnQue(yTarget);
        }
 }
 
+
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::Process()
+__aicore__ inline void KernelErf_FLOAT_1<TYPE_X, TYPE_Y>::Compute()
+{
+    AscendC::LocalTensor<float> xLocal, yLocal;
+    
+    xLocal = inQueueX.DeQue<float>();
+    yLocal = outQueueY.AllocTensor<float>();
+    
+  
+    AscendC::LocalTensor<float> x2 = tmpBuf.Get<float>();
+        
+        // 直接内联erf计算逻辑，消除策略类调用开销
+        /*---------- 2. clamp ----------*/
+    AscendC::Mins(xLocal, xLocal, (float)3.92, this->processDataNum);
+    AscendC::Maxs(xLocal, xLocal, (float)-3.92, this->processDataNum);
+
+        /*---------- 3. x² ----------*/
+    AscendC::Mul(x2, xLocal, xLocal, this->processDataNum);
+        /*---------- 4. 分子 P(x²)*x ----------*/
+    AscendC::Muls(yLocal, x2, (float)0.053443748819, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (float)7.5517016694, this->processDataNum);
+    AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (float)101.62808918, this->processDataNum);
+    AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (float)1393.8061484, this->processDataNum);
+    AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (float)5063.7915060, this->processDataNum);
+    AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (float)29639.384698, this->processDataNum);
+    AscendC::Mul(yLocal, yLocal, xLocal, this->processDataNum); // yLocal = numer
+
+        /*---------- 5. 分母 Q(x²) ----------*/
+    AscendC::Adds(xLocal, x2, (float)31.212858877, this->processDataNum);
+    AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
+    AscendC::Adds(xLocal, xLocal, (float)398.56963806, this->processDataNum);
+    AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
+    AscendC::Adds(xLocal, xLocal, (float)3023.1248150, this->processDataNum);
+    AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
+    AscendC::Adds(xLocal, xLocal, (float)13243.365831, this->processDataNum);
+    AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
+    AscendC::Adds(xLocal, xLocal, (float)26267.224157, this->processDataNum); // x2 = denom
+
+        /*---------- 6. erf = numer / denom ----------*/
+    AscendC::Div(yLocal, yLocal, xLocal, this->processDataNum);
+
+  
+    outQueueY.EnQue(yLocal);
+    inQueueX.FreeTensor(xLocal);
+  
+}
+
+
+
+template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelErf<TYPE_X, TYPE_Y>::Process()
 {
     int32_t loopCount = this->tileNum;
     this->processDataNum = this->tileDataNum;
@@ -184,6 +336,17 @@ __aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::Process()
     CopyIn(loopCount - 1);
     Compute(loopCount - 1);
     CopyOut(loopCount - 1);
+}
+
+
+
+template <typename TYPE_X, typename TYPE_Y>
+__aicore__ inline void KernelErf_FLOAT_1<TYPE_X, TYPE_Y>::Process()
+{    
+    this->processDataNum = this->tailDataNum;
+    CopyIn();
+    Compute();
+    CopyOut();
 }
 
 } // namespace MyErfCustom

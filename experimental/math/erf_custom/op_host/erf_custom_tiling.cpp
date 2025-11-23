@@ -194,7 +194,19 @@ static ge::graphStatus ErfCustomTilingFunc(gert::TilingContext* context)
     /* workspace & key */
     OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
-    context->SetTilingKey(GET_TPL_TILING_KEY(0));
+    uint64_t tilingKey = 0;
+
+   if (dataType == ge::DT_FLOAT) {
+        tilingKey = GET_TPL_TILING_KEY(finalBigTileNum == 1 ? ELEMENTWISE_TPL_SCH_MODE_0 : ELEMENTWISE_TPL_SCH_MODE_1);
+    } else if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
+      tilingKey = GET_TPL_TILING_KEY(finalBigTileNum == 1 ? ELEMENTWISE_TPL_SCH_MODE_2 : ELEMENTWISE_TPL_SCH_MODE_3);
+    } else {
+     OP_LOGE(context, "Unsupported dtype[%d] or tileNum[%d]", dataType, finalBigTileNum);
+        return ge::GRAPH_FAILED;
+    }
+context->SetTilingKey(tilingKey);
+
+
     context->SetBlockDim(coreNum);
     return ge::GRAPH_SUCCESS;
 }
