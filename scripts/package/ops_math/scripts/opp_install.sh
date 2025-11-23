@@ -645,38 +645,48 @@ create_tbe_softlink() {
   fi
 }
 
+copy_aicpu_config_and_kernel() {
+  local src_dir=$1
+  local dst_dir=$2
+
+  for subdir in config kernel; do
+    local cur_src="${src_dir}/${subdir}"
+    local cur_dst="${dst_dir}/${subdir}"
+
+    if [ ! -d "${cur_src}" ] || [ ! "$(ls -A "${cur_src}" 2>/dev/null)" ]; then
+      echo "[INFO] ${cur_src} not exists or empty. skip."
+      continue
+    fi
+
+    comm_create_dir "${cur_dst}" "${CREATE_DIR_PERM}" \
+                    "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
+
+    cp -arf "${cur_src}/"/* "${cur_dst}/" 2>/dev/null
+    if [ $? -ne 0 ]; then
+      echo "[WARNING] copy ${cur_src} -> ${cur_dst} not success."
+      continue
+    fi
+    find "${cur_dst}" -type f >> "${TARGET_INSTALL_FILES}"
+  done
+}
+
 create_aicpu_softlink() {
   local src_path=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/aicpu
+
   if [ ! -d ${src_path} ]; then
     logandprint "[INFO]: Package with no aicpu kernel, no need to install kernel."
     return 0
   fi
-  local dir_mode=""
+
   local dst_path=${TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/aicpu
-  if [ -d "${dst_path}" ]; then
-    dir_mode=$(stat -c %a ${dst_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${dir_mode}" ]; then
-      chmod u+w "${dst_path}" 2>/dev/null
-    fi
-  fi
-  local version_dir_mode=""
   local version_opp_path=${TARGET_VERSION_DIR}/opp/built-in/op_impl/aicpu
-  if [ -d "${version_opp_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_path}" 2>/dev/null
-    fi
-  fi
 
-  create_dir_softlink "${src_path}" "${dst_path}"
-  copy_dir_and_record "${src_path}" "${version_opp_path}"
+  copy_aicpu_config_and_kernel "${src_path}" "${dst_path}"
+  copy_aicpu_config_and_kernel "${src_path}" "${version_opp_path}"
 
-  if [ -n "$dir_mode" ]; then
-    chmod CREATE_DIR_PERM ${dst_path} 2>/dev/null
-  fi
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${version_opp_path} 2>/dev/null
-  fi
+  echo "Finished copying config/kernel to:"
+  echo "      - ${dst_path}"
+  echo "      - ${version_opp_path}"
 }
 
 #create softlink latest/opp/built-in
