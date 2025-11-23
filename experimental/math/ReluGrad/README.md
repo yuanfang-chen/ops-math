@@ -28,6 +28,11 @@
 ### 1.2.2 ReluGrad算子现状分析
 
 #### 1.2.2.1 TBE算子支持的数据类型和数据格式
+| **参数名** | **名称** | **类别** | **数据类型 (dtype)**       | **数据格式 (format)** | **Shape** | **描述**         |
+| ---------- | -------- | -------- | -------------------------- | --------------------- | --------- | ---------------- |
+| **input0**      | gradients   | 输入     | float16,float,int32,int8,uint8,bfloat16,int64 | ND                    | All       | 上游的梯度张量 |
+| **input1**      | features   | 输入     | float16,float,int32,int8,uint8,bfloat16,int64 | ND                    | All       | Relu的前向特征值 |
+| **output0**      | backprops  | 输出     | float16,float,int32,int8,uint8,bfloat16,int64 | ND                    | 同输入    | 反向传播结果 |
 #### 1.2.2.2 TBE算子实现描述
 #### 1.2.2.3 TBE算子实现流程图
 
@@ -45,10 +50,11 @@
 ## 2.3 需求模块设计
 
 ### 2.3.1 AscendC算子原型
-| **参数名** | **类别** | **数据类型 (dtype)**       | **数据格式 (format)** | **Shape** | **描述**         |
-| ---------- | -------- | -------------------------- | --------------------- | --------- | ---------------- |
-| **x**      | 输入     | float16, float32, bfloat16 | ND                    | All       | 待处理的输入张量 |
-| **y**      | 输出     | float16, float32, bfloat16 | ND                    | 同输入    | 舍入后的整数结果 |
+| **参数名** | **名称** | **类别** | **数据类型 (dtype)**       | **数据格式 (format)** | **Shape** | **描述**         |
+| ---------- | -------- | -------- | -------------------------- | --------------------- | --------- | ---------------- |
+| **input0**      | gradients   | 输入     | float16,float,int32,int8,uint8,bfloat16,int64 | ND                    | All       | 上游的梯度张量 |
+| **input1**      | features   | 输入     | float16,float,int32,int8,uint8,bfloat16,int64 | ND                    | All       | Relu的前向特征值 |
+| **output0**      | backprops  | 输出     | float16,float,int32,int8,uint8,bfloat16,int64 | ND                    | 同输入    | 反向传播结果 |
 ### 2.3.2 AscendC算子相关约束
 
 # 3. 需求详细设计
