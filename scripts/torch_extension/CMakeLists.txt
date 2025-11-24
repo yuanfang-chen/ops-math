@@ -16,6 +16,11 @@ if(NOT TORCH_EXTENSION_OPERATOR_TARGETS)
     message(WARNING "TORCH_EXTENSION_OPERATOR_TARGETS is empty.")
     add_library(_C SHARED ${OPERATOR_DEFINITION})
     target_include_directories(_C PRIVATE ${TORCH_EXTENSION_INCLUDE_DIRS})
+    set_target_properties(_C PROPERTIES
+        PREFIX ""
+        SUFFIX ".abi3.so"
+        OUTPUT_NAME "_C"
+    )
 else()
     add_library(_C SHARED
         ${OPERATOR_DEFINITION}
