@@ -47,7 +47,6 @@ static inline ge::graphStatus CalcScalarTiling(const gert::TilingContext* contex
     } else {
         tilingData.set_tilingKey(SCALAR_EQUAL_SIZE16);
     }
-
     return ge::GRAPH_SUCCESS;
 }
 
