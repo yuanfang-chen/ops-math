@@ -10,15 +10,15 @@
  */
 
 /*!
- * \file erf_custom.cpp
+ * \file erf.cpp
  * \brief
 */
 #include "register/op_def_registry.h"
 
 namespace ops {
-class ErfCustom : public OpDef {
+class Erf : public OpDef {
 public:
-    explicit ErfCustom(const char* name) : OpDef(name) {
+    explicit Erf(const char* name) : OpDef(name) {
         this->Input("x")
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16})
@@ -35,9 +35,9 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "erf_custom"); 
+            .ExtendCfgInfo("opFile.value", "erf"); 
         this->AICore().AddConfig("ascend910b");
     }
 };
-OP_ADD(ErfCustom);
+OP_ADD(Erf);
 }  // namespace ops

@@ -10,7 +10,7 @@
  */
 
 /*!
- * \file erf_custom_tiling.cpp
+ * \file erf_tiling.cpp
  * \brief  AscendC custom erf op tiling implementation
  */
 #include "register/op_impl_registry.h"
@@ -18,8 +18,8 @@
 #include "tiling_base/tiling_util.h"
 #include "log/log.h"
 #include "util/math_util.h"
-#include "../op_kernel/erf_custom_tiling_data.h"
-#include "../op_kernel/erf_custom_tiling_key.h"
+#include "../op_kernel/erf_tiling_data.h"
+#include "../op_kernel/erf_tiling_key.h"
 #include "graph/utils/type_utils.h"
 
 namespace optiling {
@@ -28,10 +28,10 @@ using namespace Ops::Math::OpTiling;
 #define BLOCK_SIZE 32U
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
-struct ErfCustomCompileInfo {};
+struct ErfCompileInfo {};
 
 /* ---------- 1. 解析阶段（预留） ---------- */
-static ge::graphStatus TilingParseForErfCustom([[maybe_unused]] gert::TilingParseContext* context)
+static ge::graphStatus TilingParseForErf([[maybe_unused]] gert::TilingParseContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
@@ -156,11 +156,11 @@ static ge::graphStatus CalculateCoreBlockNums(
 }
 
 /* ---------- 6. 主 tiling 函数 ---------- */
-static ge::graphStatus ErfCustomTilingFunc(gert::TilingContext* context)
+static ge::graphStatus ErfTilingFunc(gert::TilingContext* context)
 {
-    ErfCustomTilingData* tiling = context->GetTilingData<ErfCustomTilingData>();
+    ErfTilingData* tiling = context->GetTilingData<ErfTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(memset_s(tiling, sizeof(ErfCustomTilingData), 0, sizeof(ErfCustomTilingData)) != EOK,
+    OP_CHECK_IF(memset_s(tiling, sizeof(ErfTilingData), 0, sizeof(ErfTilingData)) != EOK,
                 OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
     /* 平台信息 */
@@ -223,8 +223,8 @@ static ge::graphStatus ErfCustomTilingFunc(gert::TilingContext* context)
 }
 
 /* ---------- 7. 注册 ---------- */
-IMPL_OP_OPTILING(ErfCustom)
-    .Tiling(ErfCustomTilingFunc)
-    .TilingParse<ErfCustomCompileInfo>(TilingParseForErfCustom);
+IMPL_OP_OPTILING(Erf)
+    .Tiling(ErfTilingFunc)
+    .TilingParse<ErfCompileInfo>(TilingParseForErf);
 
 }  // namespace optiling

@@ -9,7 +9,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "erf_custom.h"
+#include "erf.h"
 #include "opdev/op_dfx.h"
 #include "opdev/shape_utils.h"
 #include "opdev/make_op_executor.h"
@@ -17,7 +17,7 @@
 
 using namespace op;
 namespace l0op {
-OP_TYPE_REGISTER(ErfCustom);
+OP_TYPE_REGISTER(Erf);
 
 static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16};
@@ -27,36 +27,36 @@ static bool IsAiCoreSupport(const aclTensor* self)
     return CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST);
 }
 
-static const aclTensor* ErfCustomAiCore(const aclTensor* self, aclTensor* out, aclOpExecutor* executor)
+static const aclTensor* ErfAiCore(const aclTensor* self, aclTensor* out, aclOpExecutor* executor)
 {
-    L0_DFX(ErfCustomAiCore, self, out);
+    L0_DFX(ErfAiCore, self, out);
 
-    auto ret = ADD_TO_LAUNCHER_LIST_AICORE(ErfCustom, OP_INPUT(self), OP_OUTPUT(out));
+    auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Erf, OP_INPUT(self), OP_OUTPUT(out));
     OP_CHECK(
-        ret == ACLNN_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ErfCustom ADD_TO_LAUNCHER_LIST_AICORE failed."),
+        ret == ACLNN_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "Erf ADD_TO_LAUNCHER_LIST_AICORE failed."),
         return nullptr);
     return out;
 }
 
-static const aclTensor* ErfCustomAiCpu(const aclTensor* self, aclTensor* out, aclOpExecutor* executor)
+static const aclTensor* ErfAiCpu(const aclTensor* self, aclTensor* out, aclOpExecutor* executor)
 {
-    L0_DFX(ErfCustomAiCpu, self, out);
+    L0_DFX(ErfAiCpu, self, out);
 
-    static internal::AicpuTaskSpace space("ErfCustom", ge::DEPEND_IN_SHAPE, true);
-    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(ErfCustom, OP_ATTR_NAMES(), OP_INPUT(self), OP_OUTPUT(out));
+    static internal::AicpuTaskSpace space("Erf", ge::DEPEND_IN_SHAPE, true);
+    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(Erf, OP_ATTR_NAMES(), OP_INPUT(self), OP_OUTPUT(out));
     OP_CHECK(
-        ret == ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ErfCustomAiCpu ADD_TO_LAUNCHER_LIST_AICPU failed."),
+        ret == ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ErfAiCpu ADD_TO_LAUNCHER_LIST_AICPU failed."),
         return nullptr);
     return out;
 }
 
-const aclTensor* ErfCustom(const aclTensor* self, aclOpExecutor* executor)
+const aclTensor* Erf(const aclTensor* self, aclOpExecutor* executor)
 {
     auto out = executor->AllocTensor(self->GetViewShape(), self->GetDataType());
     if (IsAiCoreSupport(self)) {
-        return ErfCustomAiCore(self, out, executor);
+        return ErfAiCore(self, out, executor);
     } else {
-        return ErfCustomAiCpu(self, out, executor);
+        return ErfAiCpu(self, out, executor);
     }
 }
 } // namespace l0op

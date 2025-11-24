@@ -9,8 +9,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "aclnn_erf_custom.h"
-#include "erf_custom.h"
+#include "aclnn_erf.h"
+#include "erf.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/cast.h"
 #include "opdev/op_dfx.h"
@@ -62,13 +62,13 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 static bool CheckInplaceDtypeValid(const aclTensor* selfRef)
 {
     auto inplaceSupportList = GetDtypeSupportListV2(ASCEND910B_DTYPE_SELFREF_LIST, ASCEND910_DTYPE_SELFREF_LIST);
-    // 检查selfRef的数据类型是否在inplace erf_custom算子的支持列表内
+    // 检查selfRef的数据类型是否在inplace erf算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(selfRef, inplaceSupportList, return false);
 
     return true;
 }
 
-static aclnnStatus CheckParamsErfCustom(const aclTensor* self, const aclTensor* out)
+static aclnnStatus CheckParamsErf(const aclTensor* self, const aclTensor* out)
 {
     // 1. 检查参数是否为空指针
     CHECK_RET(CheckNotNull2Tensor(self, out), ACLNN_ERR_PARAM_NULLPTR);
@@ -82,11 +82,11 @@ static aclnnStatus CheckParamsErfCustom(const aclTensor* self, const aclTensor* 
     return ACLNN_SUCCESS;
 }
 
-static aclnnStatus CheckInplaceParamsErfCustom(aclTensor* selfRef)
+static aclnnStatus CheckInplaceParamsErf(aclTensor* selfRef)
 {
     OP_CHECK_NULL(selfRef, return ACLNN_ERR_PARAM_NULLPTR);
 
-    // 检查selfRef的数据类型是否在inplace erf_custom算子的支持列表内
+    // 检查selfRef的数据类型是否在inplace erf算子的支持列表内
     CHECK_RET(CheckInplaceDtypeValid(selfRef), ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
 }
@@ -99,7 +99,7 @@ static aclnnStatus GetWorkspaceSizeCommon(
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
     // 固定写法，参数检查
-    auto ret = CheckParamsErfCustom(self, out);
+    auto ret = CheckParamsErf(self, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     // 空tensor处理
@@ -118,16 +118,16 @@ static aclnnStatus GetWorkspaceSizeCommon(
         castSelf = l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
     }
 
-    // 调用l0算子ErfCustom进行计算
-    auto erf_customResult = l0op::ErfCustom(castSelf, uniqueExecutor.get());
-    CHECK_RET(erf_customResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    // 调用l0算子Erf进行计算
+    auto erfResult = l0op::Erf(castSelf, uniqueExecutor.get());
+    CHECK_RET(erfResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 将结果cast成out的dtype类型
-    auto castErfCustomResult = l0op::Cast(erf_customResult, out->GetDataType(), uniqueExecutor.get());
-    CHECK_RET(castErfCustomResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto castErfResult = l0op::Cast(erfResult, out->GetDataType(), uniqueExecutor.get());
+    CHECK_RET(castErfResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 如果出参out是非连续Tensor，需要把计算完的连续Tensor转非连续
-    auto viewCopyResult = l0op::ViewCopy(castErfCustomResult, out, uniqueExecutor.get());
+    auto viewCopyResult = l0op::ViewCopy(castErfResult, out, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，获取计算过程中需要使用的workspace大小
@@ -136,31 +136,31 @@ static aclnnStatus GetWorkspaceSizeCommon(
     return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnErfCustomGetWorkspaceSize(
+aclnnStatus aclnnErfGetWorkspaceSize(
     const aclTensor* self, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
-    L2_DFX_PHASE_1(aclnnErfCustom, DFX_IN(self), DFX_OUT(out));
+    L2_DFX_PHASE_1(aclnnErf, DFX_IN(self), DFX_OUT(out));
     return GetWorkspaceSizeCommon(self, out, workspaceSize, executor);
 }
 
-aclnnStatus aclnnErfCustom(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)
+aclnnStatus aclnnErf(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)
 {
-    L2_DFX_PHASE_2(aclnnErfCustom);
+    L2_DFX_PHASE_2(aclnnErf);
     // 固定写法，调用框架能力，完成计算
     return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
 }
 
-aclnnStatus aclnnInplaceErfCustomGetWorkspaceSize(aclTensor* selfRef, uint64_t* workspaceSize, aclOpExecutor** executor)
+aclnnStatus aclnnInplaceErfGetWorkspaceSize(aclTensor* selfRef, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
-    L2_DFX_PHASE_1(aclnnInplaceErfCustom, DFX_IN(selfRef), DFX_OUT(selfRef));
-    auto ret = CheckInplaceParamsErfCustom(selfRef);
+    L2_DFX_PHASE_1(aclnnInplaceErf, DFX_IN(selfRef), DFX_OUT(selfRef));
+    auto ret = CheckInplaceParamsErf(selfRef);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
     return GetWorkspaceSizeCommon(selfRef, selfRef, workspaceSize, executor);
 }
 
-aclnnStatus aclnnInplaceErfCustom(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)
+aclnnStatus aclnnInplaceErf(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)
 {
-    L2_DFX_PHASE_2(aclnnInplaceErfCustom);
+    L2_DFX_PHASE_2(aclnnInplaceErf);
     // 固定写法，调用框架能力，完成计算
     return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
 }

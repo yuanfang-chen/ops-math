@@ -11,33 +11,33 @@
 
 #include <iostream>
 #include <gtest/gtest.h>
-#include "erf_custom_tiling.h"
-#include "../../../op_kernel/erf_custom_tiling_data.h"
-#include "../../../op_kernel/erf_custom_tiling_key.h"
+#include "erf_tiling.h"
+#include "../../../op_kernel/erf_tiling_data.h"
+#include "../../../op_kernel/erf_tiling_key.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
 using namespace std;
 using namespace optiling;
 
-class ErfCustomTiling : public testing::Test {
+class ErfTiling : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        cout << "ErfCustomTiling SetUp" << endl;
+        cout << "ErfTiling SetUp" << endl;
     }
 
     static void TearDownTestCase()
     {
-        cout << "ErfCustomTiling TearDown " << endl;
+        cout << "ErfTiling TearDown " << endl;
     }
 };
 
-TEST_F(ErfCustomTiling, ascend9101_test_tiling_fp16_001)
+TEST_F(ErfTiling, ascend9101_test_tiling_fp16_001)
 {
-    optiling::ErfCustomCompileInfo compileInfo = {64, 262144, true};
+    optiling::ErfCompileInfo compileInfo = {64, 262144, true};
     gert::TilingContextPara tilingContextPara(
-        "ErfCustom",
+        "Erf",
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
@@ -51,11 +51,11 @@ TEST_F(ErfCustomTiling, ascend9101_test_tiling_fp16_001)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(ErfCustomTiling, ascend9101_test_tiling_bf16_002)
+TEST_F(ErfTiling, ascend9101_test_tiling_bf16_002)
 {
-    optiling::ErfCustomCompileInfo compileInfo = {64, 262144, true};
+    optiling::ErfCompileInfo compileInfo = {64, 262144, true};
     gert::TilingContextPara tilingContextPara(
-        "ErfCustom",
+        "Erf",
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_BF16, ge::FORMAT_ND},
         },
@@ -69,11 +69,11 @@ TEST_F(ErfCustomTiling, ascend9101_test_tiling_bf16_002)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(ErfCustomTiling, ascend9101_test_tiling_fp32_003)
+TEST_F(ErfTiling, ascend9101_test_tiling_fp32_003)
 {
-    optiling::ErfCustomCompileInfo compileInfo = {64, 262144, true};
+    optiling::ErfCompileInfo compileInfo = {64, 262144, true};
     gert::TilingContextPara tilingContextPara(
-        "ErfCustom",
+        "Erf",
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },

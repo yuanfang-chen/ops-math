@@ -1,8 +1,8 @@
 {
-    "op_type": "ErfCustom",
+    "op_type": "Erf",
     "op_list": [
         {
-            "bin_filename": "ErfCustom_a1532827238e1555db7b997c7bce2928",
+            "bin_filename": "Erf_a1532827238e1555db7b997c7bce2928",
             "inputs": [
                 {
                     "name": "x",
@@ -28,7 +28,7 @@
             "attrs": []
         },
         {
-            "bin_filename": "ErfCustom_a1532827238e1555db7b997c7bce2929",
+            "bin_filename": "Erf_a1532827238e1555db7b997c7bce2929",
             "inputs": [
                 {
                     "name": "x",
@@ -54,7 +54,7 @@
             "attrs": []
         },
         {
-            "bin_filename": "ErfCustom_a1532827238e1555db7b997c7bce2930",
+            "bin_filename": "Erf_a1532827238e1555db7b997c7bce2930",
             "inputs": [
                 {
                     "name": "x",

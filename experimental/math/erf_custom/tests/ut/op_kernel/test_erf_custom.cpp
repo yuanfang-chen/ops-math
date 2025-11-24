@@ -10,7 +10,7 @@
  */
 
 /*!
- * \file test_erf_custom.cpp
+ * \file test_erf.cpp
  * \brief
  */
 
@@ -23,24 +23,24 @@
 #include "tikicpulib.h"
 #include "data_utils.h"
 #include "tiling_case_executor.h"
-#include "../op_host/erf_custom_tiling.h"
+#include "../op_host/erf_tiling.h"
 
 using namespace std;
 
-extern "C" __global__ __aicore__ void erf_custom(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
+extern "C" __global__ __aicore__ void erf(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
 
-class ErfCustomTest : public testing::Test {
+class ErfTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        std::cout << "erf_custom_test SetUp" << std::endl;
+        std::cout << "erf_test SetUp" << std::endl;
         const string cmd = "cp -rf " + dataPath + " ./";
         system(cmd.c_str());
-        system("chmod -R 755 ./erf_custom_data/");
+        system("chmod -R 755 ./erf_data/");
     }
     static void TearDownTestCase()
     {
-        std::cout << "erf_custom_test TearDown" << std::endl;
+        std::cout << "erf_test TearDown" << std::endl;
     }
 
 private:
@@ -48,8 +48,8 @@ private:
     const static std::string dataPath;
 };
 
-const std::string ErfCustomTest::rootPath = "../../../../";
-const std::string ErfCustomTest::dataPath = rootPath + "math/erf_custom/tests/ut/op_kernel/erf_custom_data";
+const std::string ErfTest::rootPath = "../../../../";
+const std::string ErfTest::dataPath = rootPath + "math/erf/tests/ut/op_kernel/erf_data";
 
 template <typename T1, typename T2>
 inline T1 CeilAlign(T1 a, T2 b)
@@ -57,11 +57,11 @@ inline T1 CeilAlign(T1 a, T2 b)
     return (a + b - 1) / b * b;
 }
 
-TEST_F(ErfCustomTest, test_case_float16_1)
+TEST_F(ErfTest, test_case_float16_1)
 {
-    optiling::ErfCustomCompileInfo compileInfo = {64, 262144, false};
+    optiling::ErfCompileInfo compileInfo = {64, 262144, false};
     gert::TilingContextPara tilingContextPara(
-        "ErfCustom",
+        "Erf",
         {
             {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
@@ -73,10 +73,10 @@ TEST_F(ErfCustomTest, test_case_float16_1)
     auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_EQ(tilingRet, true);
 
-    system("cd ./erf_custom_data/ && python3 gen_data.py '(128, 64)' 'float16'");
+    system("cd ./erf_data/ && python3 gen_data.py '(128, 64)' 'float16'");
     uint32_t dataCount = 128 * 64;
     size_t inputByteSize = dataCount * sizeof(half);
-    std::string fileName = "./erf_custom_data/float16_input_t_erf_custom.bin";
+    std::string fileName = "./erf_data/float16_input_t_erf.bin";
     ;
     uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
     ReadFile(fileName, inputByteSize, x, inputByteSize);
@@ -88,9 +88,9 @@ TEST_F(ErfCustomTest, test_case_float16_1)
     std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
     ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(erf_custom, tilingInfo.blockNum, x, y, workspace, tiling);
+    ICPU_RUN_KF(erf, tilingInfo.blockNum, x, y, workspace, tiling);
 
-    fileName = "./erf_custom_data/float16_output_t_erf_custom.bin";
+    fileName = "./erf_data/float16_output_t_erf.bin";
     WriteFile(fileName, y, outputByteSize);
 
     AscendC::GmFree((void*)(x));
@@ -98,14 +98,14 @@ TEST_F(ErfCustomTest, test_case_float16_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./erf_custom_data/ && python3 compare_data.py 'float16'");
+    system("cd ./erf_data/ && python3 compare_data.py 'float16'");
 }
 
-TEST_F(ErfCustomTest, test_case_float32_1)
+TEST_F(ErfTest, test_case_float32_1)
 {
-    optiling::ErfCustomCompileInfo compileInfo = {64, 262144, false};
+    optiling::ErfCompileInfo compileInfo = {64, 262144, false};
     gert::TilingContextPara tilingContextPara(
-        "ErfCustom",
+        "Erf",
         {
             {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
@@ -117,10 +117,10 @@ TEST_F(ErfCustomTest, test_case_float32_1)
     auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_EQ(tilingRet, true);
 
-    system("cd ./erf_custom_data/ && python3 gen_data.py '(256, 33)' 'float32'");
+    system("cd ./erf_data/ && python3 gen_data.py '(256, 33)' 'float32'");
     uint32_t dataCount = 256 * 33;
     size_t inputByteSize = dataCount * sizeof(float);
-    std::string fileName = "./erf_custom_data/float32_input_t_erf_custom.bin";
+    std::string fileName = "./erf_data/float32_input_t_erf.bin";
     ;
     uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
     ReadFile(fileName, inputByteSize, x, inputByteSize);
@@ -132,9 +132,9 @@ TEST_F(ErfCustomTest, test_case_float32_1)
     std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
     ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(erf_custom, tilingInfo.blockNum, x, y, workspace, tiling);
+    ICPU_RUN_KF(erf, tilingInfo.blockNum, x, y, workspace, tiling);
 
-    fileName = "./erf_custom_data/float32_output_t_erf_custom.bin";
+    fileName = "./erf_data/float32_output_t_erf.bin";
     WriteFile(fileName, y, outputByteSize);
 
     AscendC::GmFree((void*)(x));
@@ -142,5 +142,5 @@ TEST_F(ErfCustomTest, test_case_float32_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./erf_custom_data/ && python3 compare_data.py 'float32'");
+    system("cd ./erf_data/ && python3 compare_data.py 'float32'");
 }

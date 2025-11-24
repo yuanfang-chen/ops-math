@@ -10,13 +10,13 @@
  */
 
 /*!
- * \file erf_custom.cpp
+ * \file erf.cpp
  * \brief
 */
 
-#include "erf_custom.h"
+#include "erf.h"
 
-enum class ErfCustomTilingKey : uint32_t
+enum class ErfTilingKey : uint32_t
 {
     TILING_KEY_EXAMPLE_FLOAT_1 = 0,
     TILING_KEY_EXAMPLE_FLOAT_2 = 1,
@@ -24,28 +24,28 @@ enum class ErfCustomTilingKey : uint32_t
     TILING_KEY_EXAMPLE_OTHER_2 = 3,
 };
 template <uint32_t schMode>
-__global__ __aicore__ void erf_custom(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+__global__ __aicore__ void erf(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-     REGISTER_TILING_DEFAULT(ErfCustomTilingData);
-     GET_TILING_DATA_WITH_STRUCT(ErfCustomTilingData, tilingData, tiling); 
+     REGISTER_TILING_DEFAULT(ErfTilingData);
+     GET_TILING_DATA_WITH_STRUCT(ErfTilingData, tilingData, tiling); 
      AscendC::TPipe pipe;
-    if constexpr (schMode == static_cast<uint32_t>(ErfCustomTilingKey::TILING_KEY_EXAMPLE_FLOAT_1)) {
-        MyErfCustom::KernelErf_FLOAT_1<DTYPE_X,DTYPE_Y> op; 
+    if constexpr (schMode == static_cast<uint32_t>(ErfTilingKey::TILING_KEY_EXAMPLE_FLOAT_1)) {
+        MyErf::KernelErf_FLOAT_1<DTYPE_X,DTYPE_Y> op; 
         op.Init(x, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum,&pipe);
         op.Process();                       // 算子kernel实例执行
     }
-    else if constexpr (schMode == static_cast<uint32_t>(ErfCustomTilingKey::TILING_KEY_EXAMPLE_FLOAT_2)) {
-        MyErfCustom::KernelErf_FLOAT_2<DTYPE_X,DTYPE_Y> op; 
+    else if constexpr (schMode == static_cast<uint32_t>(ErfTilingKey::TILING_KEY_EXAMPLE_FLOAT_2)) {
+        MyErf::KernelErf_FLOAT_2<DTYPE_X,DTYPE_Y> op; 
         op.Init(x, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum,&pipe);
         op.Process();                         // 算子kernel实例执行
     }
-    else if constexpr (schMode == static_cast<uint32_t>(ErfCustomTilingKey::TILING_KEY_EXAMPLE_OTHER_1)) {
-        MyErfCustom::KernelErf_OTHER_1<DTYPE_X,DTYPE_Y> op; 
+    else if constexpr (schMode == static_cast<uint32_t>(ErfTilingKey::TILING_KEY_EXAMPLE_OTHER_1)) {
+        MyErf::KernelErf_OTHER_1<DTYPE_X,DTYPE_Y> op; 
         op.Init(x, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum,&pipe);
         op.Process();       
     }
-    else if constexpr (schMode == static_cast<uint32_t>(ErfCustomTilingKey::TILING_KEY_EXAMPLE_OTHER_2)) {
-        MyErfCustom::KernelErf_OTHER_2<DTYPE_X,DTYPE_Y> op; 
+    else if constexpr (schMode == static_cast<uint32_t>(ErfTilingKey::TILING_KEY_EXAMPLE_OTHER_2)) {
+        MyErf::KernelErf_OTHER_2<DTYPE_X,DTYPE_Y> op; 
         op.Init(x, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum,&pipe);
         op.Process();               // 算子kernel实例执行
 }

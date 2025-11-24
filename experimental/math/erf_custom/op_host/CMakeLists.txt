@@ -7,11 +7,11 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
-add_modules_sources(OPTYPE erf_custom ACLNNTYPE aclnn_exclude)
+add_modules_sources(OPTYPE erf ACLNNTYPE aclnn_exclude)
 
 target_include_directories(ophost_math_tiling_obj PRIVATE
 ${CMAKE_SOURCE_DIR}
 ${CMAKE_SOURCE_DIR}/experimental
-${CMAKE_SOURCE_DIR}/experimental/math/erf_custom
-${CMAKE_SOURCE_DIR}/experimental/math/erf_custom/op_kernel
+${CMAKE_SOURCE_DIR}/experimental/math/erf
+${CMAKE_SOURCE_DIR}/experimental/math/erf/op_kernel
 )

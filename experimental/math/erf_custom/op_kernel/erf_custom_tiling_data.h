@@ -10,12 +10,12 @@
  */
 
 /*!
- * \file erf_custom_tiling_data.h
+ * \file erf_tiling_data.h
  * \brief tiling data struct
 */
 #ifndef ERF_CUSTOM_TILING_DATA_H_
 #define ERF_CUSTOM_TILING_DATA_H_
-struct ErfCustomTilingData {
+struct ErfTilingData {
     uint32_t smallCoreDataNum;   // 8 B
     uint32_t bigCoreDataNum;     // 8 B
     uint32_t finalBigTileNum;

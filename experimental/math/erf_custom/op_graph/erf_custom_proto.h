@@ -10,7 +10,7 @@
  */
 
 /*!
- * \file erf_custom_proto.h
+ * \file erf_proto.h
  * \brief
 */
 
@@ -21,7 +21,7 @@
 #include "graph/operator.h"
 namespace ge {
 /**
-* @brief Computes the erf_custom of a tensor.
+* @brief Computes the erf of a tensor.
 
 *@par Inputs:
 * @li x: A tensor of type float16, float32, bf16.
@@ -32,10 +32,10 @@ namespace ge {
 * Compatible with the Pytorch operator Sqrt.
 */
 
-REG_OP(ErfCustom)
+REG_OP(Erf)
     .INPUT(x, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
     .OUTPUT(y, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
-    .OP_END_FACTORY_REG(ErfCustom);
+    .OP_END_FACTORY_REG(Erf);
 
 } // namespace ge
 

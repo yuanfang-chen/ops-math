@@ -15,9 +15,9 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
     #         ${CANN_ROOT}/ops/built-in/op_tiling/runtime/elewise_tiling.cc
     #         )
     # 算子自己的tiling文件路径
-    set(erf_custom_tiling_files
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/erf_custom_tiling.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/erf_custom_infershape.cpp
+    set(erf_tiling_files
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/erf_tiling.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/erf_infershape.cpp
         # ${elewise_common_tiling_files}
         )
     # 使用AddOpTestCase

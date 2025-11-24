@@ -9,17 +9,17 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*! \file erf_custom.h
+/*! \file erf.h
  *  \brief AscendC inline-erf kernel (aligned with sqrt.h style)
  */
 #ifndef ERF_CUSTOM_H
 #define ERF_CUSTOM_H
 
 #include "kernel_operator.h"
-#include "erf_custom_tiling_data.h"
-#include "erf_custom_tiling_key.h"
+#include "erf_tiling_data.h"
+#include "erf_tiling_key.h"
 
-namespace MyErfCustom {
+namespace MyErf {
 
 using namespace AscendC;
 constexpr int32_t BUFFER_NUM = 2;
@@ -665,7 +665,7 @@ __aicore__ inline void KernelErf_FLOAT_2<TYPE_X, TYPE_Y>::Process()
 
 
 
-} // namespace MyErfCustom
+} // namespace MyErf
 #endif // ERF_CUSTOM_H
 
 

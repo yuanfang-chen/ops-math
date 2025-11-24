@@ -10,7 +10,7 @@
  */
 
 /*!
- * \file erf_custom_tiling_def.h
+ * \file erf_tiling_def.h
  * \brief
  */
 
@@ -20,7 +20,7 @@
 #include "register/tilingdata_base.h"
 
 namespace optiling {
-struct ErfCustomCompileInfo {
+struct ErfCompileInfo {
     int32_t totalCoreNum = 0;
     int64_t ubSize = 0;
     bool isRegbase = false;

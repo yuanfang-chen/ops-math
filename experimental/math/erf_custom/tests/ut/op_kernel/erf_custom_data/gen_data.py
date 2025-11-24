@@ -37,8 +37,8 @@ def gen_data_and_golden(shape_str, d_type="float32"):
     tmp_input = tmp_input.reshape(shape).astype(np_type)
     tmp_golden = np.erf(tmp_input)          
 
-    tmp_input.astype(np_type).tofile(f"{d_type}_input_t_erf_custom.bin")
-    tmp_golden.astype(np_type).tofile(f"{d_type}_golden_t_erf_custom.bin")
+    tmp_input.astype(np_type).tofile(f"{d_type}_input_t_erf.bin")
+    tmp_golden.astype(np_type).tofile(f"{d_type}_golden_t_erf.bin")
 
 
 if __name__ == "__main__":

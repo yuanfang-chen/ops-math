@@ -10,8 +10,8 @@
  */
 
 /*!
- * \file erf_custom_graph_infer.cpp
- * \brief erf_custom operater graph infer resource
+ * \file erf_graph_infer.cpp
+ * \brief erf operater graph infer resource
  */
 #include "register/op_impl_registry.h"
 #include "log/log.h"
@@ -21,18 +21,18 @@ using namespace ge;
 
 static constexpr int64_t IDX_0 = 0;
 
-static ge::graphStatus InferDataTypeErfCustom(gert::InferDataTypeContext* context)
+static ge::graphStatus InferDataTypeErf(gert::InferDataTypeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeErfCustom");
+    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeErf");
 
     // 设置输出的dtype
     ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
     context->SetOutputDataType(IDX_0, sizeDtype);
 
-    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeErfCustom");
+    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeErf");
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP(ErfCustom).InferDataType(InferDataTypeErfCustom);
+IMPL_OP(Erf).InferDataType(InferDataTypeErf);
 
 };

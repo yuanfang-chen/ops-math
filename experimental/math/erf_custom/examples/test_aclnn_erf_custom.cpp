@@ -12,12 +12,12 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnnop/aclnn_erf_custom.h"
+#include "aclnnop/aclnn_erf.h"
 
-#define CHECK_RET(cond, return_erf_customr) \
+#define CHECK_RET(cond, return_erfr) \
     do {                             \
         if (!(cond)) {               \
-            return_erf_customr;             \
+            return_erfr;             \
         }                            \
     } while (0)
 
@@ -102,19 +102,19 @@ int main()
     // 3. 调用CANN算子库API，需要修改为具体的API
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    // 调用aclnnErfCustom第一段接口
-    ret = aclnnErfCustomGetWorkspaceSize(self, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnErfCustomGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    // 调用aclnnErf第一段接口
+    ret = aclnnErfGetWorkspaceSize(self, out, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnErfGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
     }
-    std::cout << "aclnnErfCustom 1ok" << std::endl;
-    // 调用aclnnErfCustom第二段接口
-    ret = aclnnErfCustom(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnErfCustom failed. ERROR: %d\n", ret); return ret);
+    std::cout << "aclnnErf 1ok" << std::endl;
+    // 调用aclnnErf第二段接口
+    ret = aclnnErf(workspaceAddr, workspaceSize, executor, stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnErf failed. ERROR: %d\n", ret); return ret);
 
     // 4. （固定写法）同步等待任务执行结束
     ret = aclrtSynchronizeStream(stream);
@@ -132,18 +132,18 @@ int main()
 
     uint64_t inplaceWorkspaceSize = 0;
     aclOpExecutor* inplaceExecutor;
-    // 调用aclnnInplaceErfCustom第一段接口
-    ret = aclnnInplaceErfCustomGetWorkspaceSize(self, &inplaceWorkspaceSize, &inplaceExecutor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceErfCustomGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    // 调用aclnnInplaceErf第一段接口
+    ret = aclnnInplaceErfGetWorkspaceSize(self, &inplaceWorkspaceSize, &inplaceExecutor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceErfGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* inplaceWorkspaceAddr = nullptr;
     if (inplaceWorkspaceSize > 0) {
         ret = aclrtMalloc(&inplaceWorkspaceAddr, inplaceWorkspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
     }
-    // 调用aclnnInplaceErfCustom第二段接口
-    ret = aclnnInplaceErfCustom(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceErfCustom failed. ERROR: %d\n", ret); return ret);
+    // 调用aclnnInplaceErf第二段接口
+    ret = aclnnInplaceErf(inplaceWorkspaceAddr, inplaceWorkspaceSize, inplaceExecutor, stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceErf failed. ERROR: %d\n", ret); return ret);
 
     // （固定写法）同步等待任务执行结束
     ret = aclrtSynchronizeStream(stream);

@@ -15,7 +15,7 @@
 #include "opdev/op_executor.h"
 
 namespace l0op {
-const aclTensor* ErfCustom(const aclTensor* self, aclOpExecutor* executor);
+const aclTensor* Erf(const aclTensor* self, aclOpExecutor* executor);
 } // namespace l0op
 
 #endif // OP_API_INC_LEVEL0_ERF_CUSTOM_H_

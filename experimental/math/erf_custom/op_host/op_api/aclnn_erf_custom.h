@@ -20,29 +20,29 @@ extern "C" {
 #endif
 
 /**
- * @brief aclnnErfCustom的第一段接口，根据具体的计算流程，计算workspace大小。
+ * @brief aclnnErf的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_ops_infer
  * 算子功能：返回输入Tensor中每个元素对应的误差函数的值
  * 计算公式：
  * $$ erf(x)=\frac{2}{\sqrt{\pi } } \int_{0}^{x} e^{-t^{2} } \mathrm{d}t $$
  *
  * 计算图一：如下所示
- * 场景：当输入类型在ErfCustom算子支持的范围之内（FLOAT32、FLOAT16、BFLOAT16、FLOAT64）时，使用ErfCustom算子完成计算。
+ * 场景：当输入类型在Erf算子支持的范围之内（FLOAT32、FLOAT16、BFLOAT16、FLOAT64）时，使用Erf算子完成计算。
  * ```mermaid
  * graph LR
  *     A[(Self)]  --> B([l0op::Contiguous])
- *     B -->C([l0op::ErfCustom])
+ *     B -->C([l0op::Erf])
  *     C --> D([l0op::ViewCopy])
  *     D --> E[(out)]
  * ```
  *
  * 计算图二：如下所示
- * 场景：self的数据类型为BOOL，将self的数据类型CAST为FLOAT32，再使用ErfCustom算子完成计算。
+ * 场景：self的数据类型为BOOL，将self的数据类型CAST为FLOAT32，再使用Erf算子完成计算。
  * ```mermaid
  * graph LR
  *     A[(Self)]  --> B([l0op::Contiguous])
  *     B -->C([l0op::Cast])
- *     C -->D([l0op::ErfCustom])
+ *     C -->D([l0op::Erf])
  *     D -->H([l0op::Cast])
  *     H --> E([l0op::ViewCopy])
  *     E --> F[(out)]
@@ -57,20 +57,20 @@ extern "C" {
  * @return aclnnStatus: 返回状态码。
  */
 ACLNN_API aclnnStatus
-aclnnErfCustomGetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor);
+aclnnErfGetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor);
 
 /**
- * @brief aclnnErfCustom的第二段接口，用于执行计算。
+ * @brief aclnnErf的第二段接口，用于执行计算。
  * @param [in] workspace: 在npu device侧申请的workspace内存起址。
- * @param [in] workspace_size: 在npu device侧申请的workspace大小，由第一段接口aclnnErfCustomGetWorkspaceSize获取。
+ * @param [in] workspace_size: 在npu device侧申请的workspace大小，由第一段接口aclnnErfGetWorkspaceSize获取。
  * @param [in] executor: op执行器，包含了算子计算流程。
  * @param [in] stream: acl stream流。
  * @return aclnnStatus: 返回状态码。
  */
-ACLNN_API aclnnStatus aclnnErfCustom(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
+ACLNN_API aclnnStatus aclnnErf(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
 
 /**
- * @brief aclnnInplaceErfCustom的第一段接口，根据具体的计算流程，计算workspace大小。
+ * @brief aclnnInplaceErf的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_ops_infer
  * 算子功能：返回输入Tensor中每个元素对应的误差函数的值
  * 计算公式：
@@ -80,7 +80,7 @@ ACLNN_API aclnnStatus aclnnErfCustom(void* workspace, uint64_t workspaceSize, ac
  * ```mermaid
  * graph LR
  *     A[(Self)]  --> B{l0op::Contiguous}
- *     B -->C([l0op::ErfCustom])
+ *     B -->C([l0op::Erf])
  *     C --> D{l0op::ViewCopy}
  *     D --> E[(out)]
  * ```
@@ -92,18 +92,18 @@ ACLNN_API aclnnStatus aclnnErfCustom(void* workspace, uint64_t workspaceSize, ac
  * @return aclnnStatus: 返回状态码。
  */
 ACLNN_API aclnnStatus
-aclnnInplaceErfCustomGetWorkspaceSize(aclTensor* selfRef, uint64_t* workspaceSize, aclOpExecutor** executor);
+aclnnInplaceErfGetWorkspaceSize(aclTensor* selfRef, uint64_t* workspaceSize, aclOpExecutor** executor);
 
 /**
- * @brief aclnnInplaceErfCustom的第二段接口，用于执行计算。
+ * @brief aclnnInplaceErf的第二段接口，用于执行计算。
  * @param [in] workspace: 在npu device侧申请的workspace内存起址。
- * @param [in] workspace_size: 在npu device侧申请的workspace大小，由第一段接口aclnnErfCustomGetWorkspaceSize获取。
+ * @param [in] workspace_size: 在npu device侧申请的workspace大小，由第一段接口aclnnErfGetWorkspaceSize获取。
  * @param [in] executor: op执行器，包含了算子计算流程。
  * @param [in] stream: acl stream流。
  * @return aclnnStatus: 返回状态码。
  */
 ACLNN_API aclnnStatus
-aclnnInplaceErfCustom(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
+aclnnInplaceErf(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
 
 #ifdef __cplusplus
 }

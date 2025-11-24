@@ -10,8 +10,8 @@
  */
 
 /*!
- * \file erf_custom_tiling_key.h
- * \brief erf_custom tiling key declare
+ * \file erf_tiling_key.h
+ * \brief erf tiling key declare
 */
 #include "ascendc/host_api/tiling/template_argument.h"
 
@@ -20,7 +20,7 @@
 #define ELEMENTWISE_TPL_SCH_MODE_2 2
 #define ELEMENTWISE_TPL_SCH_MODE_3 3
 
-ASCENDC_TPL_ARGS_DECL(ErfCustom,
+ASCENDC_TPL_ARGS_DECL(Erf,
     ASCENDC_TPL_UINT_DECL(schMode, 2, 
     ASCENDC_TPL_UI_LIST, 
     ELEMENTWISE_TPL_SCH_MODE_0, 

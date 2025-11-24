@@ -10,7 +10,7 @@
  */
 
 /*!
- * \file erf_custom_infershape.cpp
+ * \file erf_infershape.cpp
  * \brief
 */
 #include "register/op_impl_registry.h"
@@ -21,7 +21,7 @@ using namespace ge;
 namespace ops {
 static constexpr int64_t IDX_0 = 0;
 
-static ge::graphStatus InferShapeErfCustom(gert::InferShapeContext* context)
+static ge::graphStatus InferShapeErf(gert::InferShapeContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
     OP_LOGD(context->GetNodeName(), "Begin to do InferShapeSqrt");
@@ -40,5 +40,5 @@ static ge::graphStatus InferShapeErfCustom(gert::InferShapeContext* context)
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(ErfCustom).InferShape(InferShapeErfCustom);
+IMPL_OP_INFERSHAPE(Erf).InferShape(InferShapeErf);
 }
