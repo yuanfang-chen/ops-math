@@ -38,12 +38,6 @@ const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-const int32_t DIMS_LIMIT = 4;
-
-constexpr uint32_t INDEXZERO = 0;
-constexpr uint32_t INDEXONE = 1;
-constexpr uint32_t INDEXTWO = 2;
-constexpr uint32_t INDEXTHREE = 3;
 
 struct ReluV2CompileInfo {};
 
@@ -76,20 +70,28 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
 
     // shape校验
     OP_CHECK_IF(
-        inputShapeX.GetDimNum() != DIMS_LIMIT  || outShapeZ.GetDimNum() != DIMS_LIMIT,
-        OP_LOGE(
-            context, "ReluV2: inputx,outputz shape dim = %zu, %zu, should be equal 4",
-            inputShapeX.GetDimNum(), outShapeZ.GetDimNum()),
+        inputShapeX.GetDimNum() != outShapeZ.GetDimNum(),
+        OP_LOGE(context,
+                "ReluV2: inputx, outputz dim num mismatch: %zu vs %zu",
+                inputShapeX.GetDimNum(), outShapeZ.GetDimNum()),
         return ge::GRAPH_FAILED);
 
     // 获取shape dim值
-    auto nDim = inputShapeX.GetDim(INDEXZERO);
-    auto cDim = inputShapeX.GetDim(INDEXONE);
-    auto hDim = inputShapeX.GetDim(INDEXTWO);
-    auto wDim = inputShapeX.GetDim(INDEXTHREE);
-    totalIdx = nDim * cDim * hDim * wDim;
+    size_t dimNum = inputShapeX.GetDimNum();
+    totalIdx = 1;
+    for (size_t i = 0; i < dimNum; ++i) {
+        int64_t inDim = inputShapeX.GetDim(i);
+        int64_t outDim = outShapeZ.GetDim(i);
+        OP_CHECK_IF(
+            inDim != outDim,
+            OP_LOGE(context,
+                    "ReluV2: inputx, outputz dim[%zu] mismatch: %ld vs %ld",
+                    i, inDim, outDim),
+            return ge::GRAPH_FAILED);
+        totalIdx *= inDim;
+    }
     // dtype校验
-    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32, ge::DT_INT16, ge::DT_FLOAT16};
+    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32, ge::DT_INT16, ge::DT_FLOAT16, ge::DT_BF16};
     auto inputDesc = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
     dataType = inputDesc->GetDataType();
@@ -206,24 +208,6 @@ static ge::graphStatus ReluV2TilingFunc(gert::TilingContext* context)
     tiling->tailBlockNum = static_cast<int64_t>(tailBlockNum);
 
     context->SetBlockDim(finalCoreNum);
-
-    uint64_t tilingKey = 0;
-    if (dataType == ge::DT_FLOAT) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_INT32) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_INT16) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_FLOAT16) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_3);
-        context->SetTilingKey(tilingKey);        
-    } else {
-        OP_LOGE(context, "get dtype error");
-        return ge::GRAPH_FAILED;
-    }
     return ge::GRAPH_SUCCESS;
 }
 
