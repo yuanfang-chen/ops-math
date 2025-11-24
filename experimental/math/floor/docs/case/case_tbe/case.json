@@ -1,0 +1,1453 @@
+[
+    {
+        "case_name": "Test_001",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [3, 1024],
+                "data_path": "",
+                "value_range": [-200, -0.01]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [3, 1024],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_002",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [5, 2, 2042],
+                "data_path": "",
+                "value_range": [1, 3000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [5, 2, 2042],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_003",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [7, 1536, 4],
+                "data_path": "",
+                "value_range": [-5000, -0.01]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [7, 1536, 4],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_004",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [9, 8, 1280],
+                "data_path": "",
+                "value_range": [20, 230]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [9, 8, 1280],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_005",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [32, 64],
+                "data_path": "",
+                "value_range": [-65504, 65504]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [32, 64],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_006",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [11, 2, 4, 4096],
+                "data_path": "",
+                "value_range": [1, 20000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [11, 2, 4, 4096],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_007",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [13, 3, 8, 2048],
+                "data_path": "",
+                "value_range": [3, 7000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [13, 3, 8, 2048],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_008",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [15, 5, 166, 1024],
+                "data_path": "",
+                "value_range": [5, 100000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [15, 5, 166, 1024],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_009",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [17, 512, 1, 32],
+                "data_path": "",
+                "value_range": [8, 15000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [17, 512, 1, 32],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_010",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [128, 253],
+                "data_path": "",
+                "value_range": [-3.4028235e+38, -3.4028235e+38]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [128, 253],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_011",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [19, 4, 64, 2048],
+                "data_path": "",
+                "value_range": [65504, 65504]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [19, 4, 64, 2048],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_012",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [21, 128, 2, 4096],
+                "data_path": "",
+                "value_range": [200, 500000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [21, 128, 2, 4096],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_013",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [23, 5, 32, 8192],
+                "data_path": "",
+                "value_range": [-10000, -30]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [23, 5, 32, 8192],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_014",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [25, 1, 256, 2048],
+                "data_path": "",
+                "value_range": [-1000000, -200]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [25, 1, 256, 2048],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_015",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [64, 512],
+                "data_path": "",
+                "value_range": [3.4028235e+38, 3.4028235e+38]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [64, 512],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_016",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [27, 1, 16, 16384],
+                "data_path": "",
+                "value_range": [1, 100000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [27, 1, 16, 16384],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_017",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [29, 6, 8, 8192],
+                "data_path": "",
+                "value_range": [-110, -1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [29, 6, 8, 8192],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_018",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [31, 4, 32, 4096],
+                "data_path": "",
+                "value_range": [1, 700000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [31, 4, 32, 4096],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_019",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [33, 2, 64, 2048],
+                "data_path": "",
+                "value_range": [-20000, -1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [33, 2, 64, 2048],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_020",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [256, 1024],
+                "data_path": "",
+                "value_range": [1, 500000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [256, 1024],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_021",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [35, 5, 128, 1024],
+                "data_path": "",
+                "value_range": [15, 235]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [35, 5, 128, 1024],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_022",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [37, 1, 256, 512],
+                "data_path": "",
+                "value_range": [80, 150000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [37, 1, 256, 512],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_023",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [39, 3, 512, 256],
+                "data_path": "",
+                "value_range": [1, 110]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [39, 3, 512, 256],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_024",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [41, 6, 16, 32768],
+                "data_path": "",
+                "value_range": [-500000, -333]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [41, 6, 16, 32768],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_025",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [512, 2048],
+                "data_path": "",
+                "value_range": [-2147483648, -0.1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [512, 2048],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_026",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [43, 4, 32, 16384],
+                "data_path": "",
+                "value_range": [3, 30000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [43, 4, 32, 16384],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_027",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [45, 2, 64, 8199],
+                "data_path": "",
+                "value_range": [25, 225]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [45, 2, 64, 8199],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_028",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [47, 5, 128, 4096],
+                "data_path": "",
+                "value_range": [1, 2147483647]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [47, 5, 128, 4096],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_029",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [49, 1, 256, 2048],
+                "data_path": "",
+                "value_range": [1, 105]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [49, 1, 256, 2048],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_030",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [1024, 4096],
+                "data_path": "",
+                "value_range": [2, 1000000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [1024, 4096],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_031",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [5, 2, 3, 8192],
+                "data_path": "",
+                "value_range": [400, 40000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [5, 2, 3, 8192],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_032",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [7, 1, 5, 4096],
+                "data_path": "",
+                "value_range": [3, 5000000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [7, 1, 5, 4096],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_033",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [9, 3, 7, 2048],
+                "data_path": "",
+                "value_range": [-120000, -20]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [9, 3, 7, 2048],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_034",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [11, 4, 9, 1024],
+                "data_path": "",
+                "value_range": [30, 220]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [11, 4, 9, 1024],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_035",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [32, 64, 128],
+                "data_path": "",
+                "value_range": [-65504, -1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [32, 64, 128],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_036",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [13, 2,  515, 11],
+                "data_path": "",
+                "value_range": [-120, -1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [13, 2,  515, 11],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_037",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [3, 5, 2, 7, 16384],
+                "data_path": "",
+                "value_range": [1, 1500000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [3, 5, 2, 7, 16384],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_038",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [5, 7, 3, 9, 8192],
+                "data_path": "",
+                "value_range": [-50000, -10]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [5, 7, 3, 9, 8192],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_039",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [7, 9, 4091, 4, 11],
+                "data_path": "",
+                "value_range": [50000, 10000000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [7, 9, 4091, 4, 11],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_040",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [64, 127, 256],
+                "data_path": "",
+                "value_range": [100, 300000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [64, 127, 256],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_041",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [3, 5, 1, 7, 8192, 11],
+                "data_path": "",
+                "value_range": [35, 215]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [3, 5, 1, 7, 8192, 11],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_042",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [5, 7, 2, 9, 13, 4096],
+                "data_path": "",
+                "value_range": [-110, -1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [5, 7, 2, 9, 13, 4096],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_043",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [3, 5, 4, 7, 11, 13, 2048],
+                "data_path": "",
+                "value_range": [122, 3000000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [3, 5, 4, 7, 11, 13, 2048],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_044",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [5, 7, 3, 9, 13, 17, 1021],
+                "data_path": "",
+                "value_range": [3, 15000]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [5, 7, 3, 9, 13, 17, 1021],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_045",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [25, 512, 1024],
+                "data_path": "",
+                "value_range": [-3.4028235e+38, -0.00001]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [25, 512, 1024],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_046",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [8192],
+                "data_path": "",
+                "value_range": [-100000, -20]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [8192],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_047",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [2, 32768],
+                "data_path": "",
+                "value_range": [-200000, -40]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [2, 32768],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_048",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [4, 16384],
+                "data_path": "",
+                "value_range": [40, 210]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [4, 16384],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_049",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [8, 2, 8192],
+                "data_path": "",
+                "value_range": [-125, -2]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [8, 2, 8192],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_050",
+        "op_name": "Floor",
+        "case_path": "op_test_tbe",
+        "expect_func": "/root/twx1218107/issue-task/21/optest/case_acl/golden.py:expect_func",
+        "input_desc": [
+            {
+                "name": "self",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [2, 4096, 8192],
+                "data_path": "",
+                "value_range": [-2000000, -30]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [2, 4096, 8192],
+                "data_path": "",
+                "golden_path": ""
+            }
+        ],
+        "attr_desc": []
+    }
+]
+
