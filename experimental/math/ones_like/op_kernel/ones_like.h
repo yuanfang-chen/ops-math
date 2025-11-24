@@ -36,8 +36,8 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void CopyOut(uint32_t offset, uint32_t dataLength);
-    __aicore__ inline void Compute(uint32_t dataLength);
+    __aicore__ inline void CopyOut(AscendC::LocalTensor<T> yLocal, uint32_t offset, uint32_t dataLength);
+    __aicore__ inline void Compute(AscendC::LocalTensor<T> yLocal, uint32_t dataLength);
 
 private:
     TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueY;
@@ -74,33 +74,25 @@ __aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR y, const OnesLikeTil
 
     pipe->InitBuffer(outputQueueY, BUFFER_NUM, tileLength_ * sizeof(T));
 }
-
 template <typename T>
-__aicore__ inline void OnesLike<T>::CopyOut(uint32_t offset, uint32_t dataLength)
+__aicore__ inline void OnesLike<T>::CopyOut(AscendC::LocalTensor<T> yLocal, uint32_t offset, uint32_t dataLength)
 {
-    AscendC::LocalTensor<T> yLocal = outputQueueY.DeQue<T>();
+    
     if(dataLength*sizeof(T)%32==0){
         AscendC::DataCopy(outputGMY[offset], yLocal, dataLength);
     }else{
         DataCopyExtParams copyParams = {1, (uint32_t)(dataLength * sizeof(T)), 0, 0, 0};
         AscendC::DataCopyPad(outputGMY[offset], yLocal, copyParams);
     }
-    outputQueueY.FreeTensor(yLocal);
-    // printf("offset:%d, len:%d\n",offset, dataLength);
 }
 
 template <typename T>
-__aicore__ inline void OnesLike<T>::Compute(uint32_t dataLength)
+__aicore__ inline void OnesLike<T>::Compute(AscendC::LocalTensor<T> yLocal, uint32_t dataLength)
 {
-    AscendC::LocalTensor<T> yLocal = outputQueueY.AllocTensor<T>();
-
     if constexpr (std::is_same_v<T, uint8_t> || std::is_same_v<T, int8_t> || std::is_same_v<T, bool>) {
         AscendC::Duplicate(yLocal.template ReinterpretCast<uint16_t>(), (uint16_t)0x0101, (dataLength + 1) / 2);
-        // printf("dataLength:%d", dataLength);
-        // DumpTensor(yLocal,1,32);
     } else if constexpr (std::is_same_v<T, half>) {
         AscendC::Duplicate(yLocal, (T)1, dataLength);
-        // DumpTensor(yLocal,2,32);
     } else if constexpr (std::is_same_v<T, int32_t>) {
         AscendC::Duplicate(yLocal, (T)1, dataLength);
     } else if constexpr (std::is_same_v<T, float>) {
@@ -108,28 +100,31 @@ __aicore__ inline void OnesLike<T>::Compute(uint32_t dataLength)
     } else if constexpr (std::is_same_v<T, bfloat16_t>) {
         AscendC::Duplicate(yLocal.template ReinterpretCast<uint16_t>(), (uint16_t)0x3F80, dataLength);
     }
-
-    outputQueueY.EnQue<T>(yLocal);
 }
 
 template <typename T>
 __aicore__ inline void OnesLike<T>::Process()
 {
+    AscendC::LocalTensor<T> yLocal = outputQueueY.AllocTensor<T>();
+    Compute(yLocal, tileLength_);
+
+    
     uint32_t offset = 0;
     for (uint32_t i = 0; i < tileNum_-1; i++) {
-        Compute(tileLength_);
-        CopyOut(offset, tileLength_);
+        outputQueueY.EnQue<T>(yLocal);
+        outputQueueY.DeQue<T>();
+        CopyOut(yLocal, offset, tileLength_);
         offset +=tileLength_;
     }
     if (lastTileLength_ > 0) {
-        Compute(lastTileLength_);
-        CopyOut(offset, lastTileLength_);
+        outputQueueY.EnQue<T>(yLocal);
+        outputQueueY.DeQue<T>();
+        CopyOut(yLocal, offset, lastTileLength_);
     }
-    // auto t = outputGMY(0);
-    // uint32_t tu = *(uint32_t*)&t;
-    // printf("GmY[0]:0x%x\n", tu);
-    // printf("GmY phy addr:0x%llx\n", outputGMY.GetPhyAddr());
+    outputQueueY.FreeTensor(yLocal);
+
 }
+
 
 } // namespace NsOnesLike
 #endif // ones_like_H

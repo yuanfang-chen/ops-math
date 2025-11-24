@@ -210,20 +210,12 @@ int run_ones_like(aclDataType dtype, std::vector<int64_t> shape)
         total_size*=shape[i];
     }
 
-
     // 2. 构造输入与输出，需要根据API的接口自定义构造
-    aclTensor* selfX = nullptr;
-    void* selfXDeviceAddr = nullptr;
-    std::vector<int64_t> selfXShape = shape;
-    std::vector<uint8_t> selfXHostData(total_size*4, 2);
-    auto ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, dtype, &selfX);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
     std::vector<int64_t> outShape = shape;
     std::vector<uint8_t> outHostData(total_size*4, 2);
-    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, dtype, &out);
+    auto ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, dtype, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 3. 调用CANN算子库API，需要修改为具体的Api名称
@@ -254,11 +246,9 @@ int run_ones_like(aclDataType dtype, std::vector<int64_t> shape)
     CheckOutResult(outShape, &outDeviceAddr, dtype);
 
     // 7. 释放aclTensor，需要根据具体API的接口定义修改
-    aclDestroyTensor(selfX);
     aclDestroyTensor(out);
 
     // 8. 释放device资源
-    aclrtFree(selfXDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > static_cast<uint64_t>(0)) {
         aclrtFree(workspaceAddr);
@@ -273,18 +263,19 @@ int main(){
     aclDataType type_list[] = {aclDataType::ACL_FLOAT, aclDataType::ACL_INT32, aclDataType::ACL_FLOAT16, aclDataType::ACL_BF16, aclDataType::ACL_INT8, aclDataType::ACL_UINT8, aclDataType::ACL_BOOL};
     uint32_t shape_list[][4] = {
         {32,4,4,4},
-        {1,1,32,4},
         {1,1,23,177},
+        {1,1,32,4},
         {1,23,177,7},
         {1,1,17,3333},
         {1,1,7,1033},
-        {1,1,1024,1024}
+        {1,100,1024,1024}
     };
 
-    for(int i =0;i<7;i++){
-        aclDataType dtype = type_list[i];
-        for(int j =0;j<7;j++){
-            std::vector<int64_t> shape = {shape_list[j][0],shape_list[j][1],shape_list[j][2],shape_list[j][3]};
+
+    for(int j =0;j<7;j++){
+        std::vector<int64_t> shape = {shape_list[j][0],shape_list[j][1],shape_list[j][2],shape_list[j][3]};
+        for(int i =0;i<7;i++){
+            aclDataType dtype = type_list[i];
             run_ones_like(dtype, shape);
         }
     }

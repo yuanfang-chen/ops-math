@@ -142,10 +142,11 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
 
     // 5、计算tiling信息
     int block_num = coreNum;
-    if (totalIdx < 4 * 1024) {
-        block_num = 1;
+    int typeByte = GetDataTypeSize(dataType);
+    if (totalIdx * typeByte  < 4 * 1024 * coreNum) {
+        block_num = (totalIdx * typeByte + 4096-1)/4096;
     }
-    uint32_t max_tile_len = ubSize / GetDataTypeSize(dataType) / 2;
+    uint32_t max_tile_len = ubSize / typeByte / 2;
     uint32_t block_size = totalIdx / block_num;
 
     tiling->formerNum = (totalIdx % block_num) == 0 ? block_num : (totalIdx % block_num);
