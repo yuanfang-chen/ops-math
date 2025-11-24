@@ -1,0 +1,37 @@
+[
+    {
+        "op": "Floor",
+        "input_desc": [
+            {
+                "name": "self",
+                "param_type": "required",
+                "format": [
+                    "ND",
+                    "ND",
+                    "ND"
+                ],
+                "type": [
+                    "float16",
+                    "float",
+                    "bf16"
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "out",
+                "param_type": "required",
+                "format": [
+                    "ND",
+                    "ND",
+                    "ND"
+                ],
+                "type": [
+                    "float16",
+                    "float",
+                    "bf16"
+                ]
+            }
+        ]
+    }
+]
