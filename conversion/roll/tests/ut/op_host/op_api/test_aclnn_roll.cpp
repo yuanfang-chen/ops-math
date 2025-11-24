@@ -332,3 +332,11 @@ TEST_F(l2_roll_test, l2_roll_test_28) {
     test_run_invalid(ACL_FLOAT16,  ACL_FORMAT_ND, {10, 0}, {}, {});
     test_run_invalid(ACL_FLOAT16,  ACL_FORMAT_ND, {10, 0}, {10, 5}, {3});
 }
+
+///////////////////////////////////////
+///// 模型场景  /////
+///////////////////////////////////////
+// 检查 float32   aicore
+TEST_F(l2_roll_test, l2_roll_test_2_dims) {
+  test_run(ACL_FLOAT32,  ACL_FORMAT_ND, {1, 8}, {1}, {1});
+}

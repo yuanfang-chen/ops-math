@@ -23,8 +23,9 @@
 
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
-
 #include "aclnn_kernels/transpose.h"
+#include "conversion/unsqueeze/op_host/op_api/unsqueeze.h"
+#include "conversion/squeeze/op_host/op_api/squeeze.h"
 #include "opdev/platform.h"
 
 #include "common/op_api_def.h"
@@ -250,22 +251,37 @@ aclnnStatus aclnnRollGetWorkspaceSize(
         xContiguous = l0op::Cast(xContiguous, DataType::DT_INT8, uniqueExecutor.get());
         CHECK_RET(xContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
-
-    // 因为可能有cast的过程，原来的out大小不一致，所以先存到outBase里
-    const aclTensor* outBase = (uniqueExecutor)->AllocTensor(x->GetViewShape(), x->GetDataType(), x->GetViewFormat());
     int64_t dimSize = static_cast<int64_t>(dims->Size());
     auto tensorDim = static_cast<int64_t>(x->GetViewShape().GetDimNum());
+    auto newDims = dims;
+    bool needSqueeze = (x->GetViewShape().GetDimNum() == 2 && x->GetViewShape().GetDim(0) == 1 &&
+        ((dimSize == 1 && WrapDim((*dims)[0], tensorDim) == 1) ||
+         (dimSize == 2 && (WrapDim((*dims)[0], tensorDim) == 1 || WrapDim((*dims)[1], tensorDim) == 1))));
+    const int64_t appendDim[] = {0};
+    aclIntArray *dimArray = (uniqueExecutor.get())->AllocIntArray(appendDim, 1);
+    if (needSqueeze) {
+        xContiguous = l0op::SqueezeNd(xContiguous, dimArray, uniqueExecutor.get());
+        CHECK_RET(xContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        newDims = GetIntArray(0, uniqueExecutor.get());
+    }
+
+    // 因为可能有cast的过程，原来的out大小不一致，所以先存到outBase里
+    const aclTensor* outBase = nullptr;
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95 || dimSize == 0) {
         outBase = l0op::Roll(xContiguous, shifts, dims, uniqueExecutor.get());
         CHECK_RET(outBase != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
         outBase = xContiguous;
         for (int64_t i = 0; i < dimSize; i++) {
-            int64_t axis = WrapDim((*dims)[i], tensorDim);
+            int64_t axis = WrapDim((*newDims)[i], tensorDim);
             int64_t shift = (*shifts)[i];
             outBase = roll_transpose(outBase, axis, shift, uniqueExecutor.get());
             CHECK_RET(outBase != nullptr, ACLNN_ERR_INNER_NULLPTR);
         }
+    }
+    if (needSqueeze) {
+        outBase = l0op::UnsqueezeNd(outBase, dimArray, uniqueExecutor.get());
+        CHECK_RET(outBase != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
 
     // 将结果转换为原来的dtype
