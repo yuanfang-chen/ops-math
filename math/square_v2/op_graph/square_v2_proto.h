@@ -23,16 +23,16 @@
 namespace ge {
 
 /**
-*@brief Returns x1 + x2.
-*@par Inputs:
-*Two inputs, including:
-* @li x1: A NCHW or NHWC Tensor. Must be one of the following types: float32.
-* @li x2: A NCHW or NHWC Tensor. Must be one of the following types: float32. \n
+* @brief Returns the element-wise square of the input tensor.
+* @par Inputs:
+* One input:
+*   @li x: A Tensor of type float32 or float16. Supports arbitrary rank (ND format).
 
-*@par Outputs:
-*y: A NCHW or NHWC Tensor. Must be one of the following types: float32.
-*@par Third-party framework compatibility
-*Compatible with the TensorFlow operator SquareV2.
+* @par Outputs:
+*   @li y: A Tensor of the same shape and type as x, containing element-wise square values.
+
+* @par Third-party framework compatibility
+* Compatible with the TensorFlow operator Square.
 */
 REG_OP(SquareV2)
 .INPUT(x1, TensorType({DT_FLOAT, DT_FLOAT16}))

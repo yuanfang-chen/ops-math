@@ -25,8 +25,8 @@ static ge::graphStatus InferDataTypeSquareV2(gert::InferDataTypeContext* context
     OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeSquareV2");
 
     
-    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-    context->SetOutputDataType(IDX_0, sizeDtype);
+    ge::DataType xDtype = context->GetInputDataType(IDX_0);
+    context->SetOutputDataType(IDX_0, xDtype);
 
     OP_LOGD(context->GetNodeName(), "End to do InferDataTypeSquareV2");
     return GRAPH_SUCCESS;
