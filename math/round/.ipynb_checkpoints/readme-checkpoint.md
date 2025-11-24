@@ -1,228 +1,570 @@
-## 1. 需求背景（Required）
+# Round算子设计方案
+
+## 1. 需求背景 (Required)
 
 ### 1.1 需求来源
 
-- **来源活动**：2025昇腾CANN训练营第二期（算子开发方向）。
-- **任务编号**：Task ID 27。
-- **任务目标**：响应昇腾算子众智计划，丰富Ascend C算子库生态。本任务要求基于Ascend C编程语言重构Round算子，以替换原有的TBE（DSL/Python）实现，旨在提升算子在Atlas A2系列处理器上的执行性能与维护性。
+本需求来源于2025昇腾CANN训练营第二期开源贡献任务（Task ID: 27）。
 
 ### 1.2 背景介绍
 
-当前的Round算子通常基于TBE DSL（Tensor Boost Engine Domain Specific Language）开发。为了进一步挖掘硬件算力，提升算子在复杂场景下的调度效率，本项目计划在昇腾NPU（Atlas A2训练系列产品）上，使用Ascend C（C++ Native Programming）编程范式重新实现该算子。
+**Round算子实现优化** 本任务旨在昇腾NPU（Atlas A2训练系列产品）上，基于**Ascend C**编程语言重构Round算子，以替换原有的TBE（Python DSL）实现。通过利用Ascend C的显式内存管理和流水线编排能力，在保证功能与基标算子完全一致的前提下，进一步提升算子的执行效率与维护性。
 
 **核心目标**：
 
-1. **功能对齐**：实现与原有TBE算子完全一致的数学功能，支持float16、float32、bfloat16数据类型。
-2. **性能提升**：利用Ascend C对Tiling（切分）和Kernel（核函数）的精细控制，确保在全核运行场景下，性能不低于原有TBE实现的95%，并力争持平或超越。
-3. **架构演进**：适应CANN架构从DSL向Ascend C原生开发的演进趋势。
+1. **功能对齐**：实现对 `float16`, `float32`, `bfloat16`, `int32` 数据类型的支持，计算逻辑需与基标TBE算子保持严格一致（即对输入数据进行四舍五入取整，向最近偶数舍入）。
+2. **性能优化**：充分利用AI Core的算力资源，通过多核并行与流水线掩盖技术，确保性能指标不低于原有TBE实现的95%。
 
-### 1.3 Round算子（TBE）实现路径和相关API路径
+### 1.3 算子实现路径与参考
 
-- TBE算子参考实现路径：
-
-/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/dynamic/round.py
-
-- 算子原型定义路径：
-
-/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_proto/inc/math_ops.h
-
-- 算子信息库路径：
-
-/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/config/ascend910b
+- **TBE Kernel实现**： `/usr/local/Ascend/latest/opp/built-in/op_impl/ai_core/tbe/impl/round.py`
+- **算子原型定义**： `/usr/local/Ascend/latest/opp/built-in/op_proto/inc/round.h`
+- **算子信息库**： `/usr/local/Ascend/latest/opp/built-in/op_impl/ai_core/tbe/config/ascend910b/aic-ascend910b-ops-info-legacy.json`
 
 ### 1.4 Round算子现状分析
 
-通过对现有TBE版本Round算子的源码及行为分析，其核心特征如下：
+#### 1.4.1 算子信息库配置
 
-1. **输入输出支持**：
-   - 支持 `float16`, `float32`, `bfloat16` 三种浮点格式。
-   - 任务书明确：`int64`, `double` 暂不支持。
-2. **广播支持**：
-   - Round为一元Element-wise（逐元素）算子。
-   - 输入 `x` 与输出 `y` 的 Shape 严格一致，不涉及多输入广播（Broadcast）场景。
-3. **计算逻辑**：
-   - 数学表达式：$y = \text{round}(x)$。
-   - **舍入规则**：采用 **"Round Half to Even"**（银行家舍入法）。即：
-     - 小数部分 $< 0.5$：舍去。
-     - 小数部分 $> 0.5$：进位。
-     - 小数部分 $= 0.5$：向最近的偶数舍入（例如 $1.5 \to 2$, $2.5 \to 2$）。
-   - TBE实现通常调用 `vround` 或相关Vector指令实现。
+根据 `aic-ascend910b-ops-info-legacy.json` 中Round算子的定义：
 
-**Round算子TBE版本的逻辑抽象流程图：**
+```json
+"Round":{
+    "attr":{
+        "list":"decimals"
+    },
+    "attr_decimals":{
+        "defaultValue":"0",
+        "paramType":"optional",
+        "type":"int",
+        "value":"all"
+    },
+    "dynamicCompileStatic":{
+        "flag":"true"
+    },
+    "dynamicRankSupport":{
+        "flag":"true"
+    },
+    "dynamicShapeSupport":{
+        "flag":"true"
+    },
+    "input0":{
+        "dtype":"bfloat16,float16,float,int32",
+        "name":"x",
+        "paramType":"required"
+    },
+    "op":{
+        "pattern":"formatAgnostic"
+    },
+    "output0":{
+        "dtype":"bfloat16,float16,float,int32",
+        "name":"y",
+        "needCompile":"true",
+        "paramType":"required",
+        "shape":"all"
+    },
+    "slicePattern":{
+        "value":"elemwise"
+    }
+}
+```
 
-![img](http://www.kdocs.cn/api/v3/office/copy/MC9IV0plbGwzTVN1ejRUTDF4blJyQ2p4b3dNclRDK3BuVkJNOGVEZWdNODYra21yNG9IcmRkK2dLcjJabFBmSU1oRnNnU1ZQUThFekVuM2k1b3c3RTI4QmRNckRCVG45K0VxOUR4dnRiSytaZGlaL29MUmdpY051eURXYWFLRW5IUnBzVzdxQnpRQzdPbXVlNUkxdU1UYjdvRU5wY2hVV1NpZ09lSFdNK3lsY0t5SXJmb2dQUVo4WWRrQzlXTXNPSEdsbys4WE1ueFI1UzlTa2N0WTZ4bzNzeTc2a3MyaWZXWlRQN2NJYmFaaU9aQUlLVzZveENPOWl4ZEJTMGd2eEVxUk5tVmhYeTI4PQ==/attach/object/2K3JT4BDABAD6?)
+**关键配置说明**：
+
+- **支持数据类型**：`bfloat16`, `float16`, `float(float32)`, `int32`
+- **属性**：`decimals`（可选，默认值为0，当前逻辑中未实际使用）
+- **格式无关**：`formatAgnostic` 表示算子与数据格式无关
+- **动态特性**：支持动态Shape、动态Rank、动态编译静态
+
+#### 1.4.2 基标TBE算子逻辑分析
+
+经过对基标算子源码 `round.py` 的详细分析，Round算子的核心处理逻辑如下：
+
+**TBE源码关键片段**：
+
+```python
+def round_compute(x, y, decimals=0, kernel_name="round"):
+    dtype = x.dtype
+    if dtype == "int32":
+        # Int32特殊处理：广播0值后与输入相加，等效于直接返回原值
+        input_data_one = tbe.broadcast(tvm.const(0, dtype), x.shape, dtype)
+        result = tbe.vadd(x, input_data_one)
+        return result
+
+    # 浮点类型处理
+    result = tbe.round(x)           # 执行Round指令
+    result = tbe.cast_to(result, dtype)  # 转换回原始数据类型
+    return result
+```
+
+**TBE实现逻辑流程图**：
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         TBE Round算子流程                        │
+└─────────────────────────────────────────────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   输入参数校验           │
+                    │   para_check.check_shape │
+                    │   para_check.check_dtype │
+                    │   支持: float16/float32/ │
+                    │         int32            │
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   Shape一维展平          │
+                    │   up_shape = reduce(     │
+                    │     lambda x,y: x*y,     │
+                    │     input_shape)         │
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   创建输入Placeholder    │
+                    │   tvm.placeholder(       │
+                    │     up_shape,            │
+                    │     dtype=input_dtype)   │
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   调用round_compute      │
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+                ┌────────────────────────────────┐
+                │      判断数据类型              │
+                │      dtype == "int32" ?       │
+                └────────────────────────────────┘
+                       │                    │
+                       │ Yes                │ No (float16/float32)
+                       ▼                    ▼
+        ┌──────────────────────┐  ┌──────────────────────┐
+        │   Int32直通分支       │  │   浮点计算分支        │
+        │                      │  │                      │
+        │ 1. tbe.broadcast(    │  │ 1. tbe.round(x)      │
+        │    tvm.const(0,dtype)│  │    执行四舍五入       │
+        │    x.shape, dtype)   │  │    (Round Half to    │
+        │    创建全0张量        │  │     Even)            │
+        │                      │  │                      │
+        │ 2. tbe.vadd(x, 0)    │  │ 2. tbe.cast_to(      │
+        │    等效原值返回       │  │    result, dtype)    │
+        │                      │  │    转回原类型         │
+        └──────────────────────┘  └──────────────────────┘
+                       │                    │
+                       └────────┬───────────┘
+                                │
+                                ▼
+                    ┌─────────────────────────┐
+                    │   自动调度与编译         │
+                    │   tbe.auto_schedule     │
+                    │   tbe.cce_build_code    │
+                    └─────────────────────────┘
+                                │
+                                ▼
+                    ┌─────────────────────────┐
+                    │         输出结果         │
+                    └─────────────────────────┘
+```
+
+**核心逻辑说明**：
+
+1. **参数定义**：算子接口包含 `decimals` 参数，但在核心计算逻辑中未被使用。算子行为被定义为标准的"四舍五入到最接近的整数"（Round Half to Even，银行家舍入法）。
+2. **Int32特殊处理**：当输入数据类型为 `int32` 时，TBE实现采用 `tbe.broadcast()` 创建全0张量后与输入执行 `tbe.vadd()` 加法操作，结果等价于直接返回原值（整数无需舍入）。
+3. **浮点处理**：对于 `float16`, `float32` 类型，调用 `tbe.round()` 底层指令进行舍入计算，随后通过 `tbe.cast_to()` 转换回原始数据类型。
+4. **bfloat16说明**：当前TBE源码显式支持 `float16`, `float32`, `int32`，但算子信息库中包含 `bfloat16`。Ascend C实现需补充对 `bfloat16` 的支持。
 
 ## 2. 需求分析
 
 ### 2.1 外部组件依赖
 
-本设计不涉及第三方库（如OpenCV, Protobuf等）的依赖，完全基于CANN提供的Ascend C基础库（`kernel_operator.h` 等）进行开发。
+本设计方案不涉及第三方库依赖，完全基于Ascend C原生算子开发库（CANN Toolkit）实现。
 
 ### 2.2 内部适配模块
 
-- **Aclnn接口适配**：需提供适配层的胶水代码，支持上层应用通过 `aclnnRound` 接口直接调用。
-- **图模式适配**：支持在Graph模式下通过算子原型推导并执行。
+- **Host侧Tiling适配**：需要实现针对不同Shape和数据量的动态切分策略。
+- **Aclnn接口适配**：提供标准的 `aclnnRound` 调用接口，确保上层框架（如PyTorch/MindSpore）可无缝调用。
 
 ## 3. 需求模块设计
 
-### 3.1 算子原型
+### 3.1 算子原型设计
 
-**原型定义**
+根据算子信息库配置，支持的数据类型及属性如下表所示：
 
-| **参数名** | **类别** | **数据类型 (dtype)**       | **数据格式 (format)** | **Shape** | **描述**         |
-| ---------- | -------- | -------------------------- | --------------------- | --------- | ---------------- |
-| **x**      | 输入     | float16, float32, bfloat16 | ND                    | All       | 待处理的输入张量 |
-| **y**      | 输出     | float16, float32, bfloat16 | ND                    | 同输入    | 舍入后的整数结果 |
+| 参数名       | 类别 | 数据类型 (dtype)                  | 数据格式      | Shape | 说明                                |
+| ------------ | ---- | --------------------------------- | ------------- | ----- | ----------------------------------- |
+| **x**        | 输入 | bfloat16, float16, float32, int32 | ND (格式无关) | All   | 待处理的输入张量                    |
+| **decimals** | 属性 | int                               | -             | -     | 预留属性，默认值0，当前逻辑中未使用 |
+| **y**        | 输出 | bfloat16, float16, float32, int32 | ND (格式无关) | 同x   | 输出结果，与输入同类型同Shape       |
 
-**相关约束**
+**算子约束**：
 
-- **硬件平台**：Atlas A2 训练系列产品（Ascend 910B）。
-- **数据一致性**：输出Shape必须与输入Shape完全一致。
+- 运行平台：Atlas A2 训练系列产品
+- 输入输出Shape必须完全一致
+- 输入输出数据类型必须一致
+- 不支持广播操作
+- 不支持int64、double数据类型（按任务要求暂不实现）
 
 ### 3.2 需求详细设计
 
-#### 3.2.1 使能方式
+#### 3.2.1 Host侧设计 (Tiling策略)
 
-| **上层框架**     | **涉及勾选** | **说明**                          |
-| ---------------- | ------------ | --------------------------------- |
-| TF训练/推理      |              |                                   |
-| Pytorch训练/推理 |              |                                   |
-| **ATC推理**      | **√**        | 支持通过ATC工具进行模型转换       |
-| **Aclnn直调**    | **√**        | 支持单算子API调用，便于测试与集成 |
-| OPAT调优         |              |                                   |
-| SGAT子图切分     |              |                                   |
+由于Round算子是逐元素（Element-wise）操作，计算过程不依赖数据的空间维度信息。Host侧采用**一维扁平化切分**策略：
 
-#### 3.2.2 Host侧设计 (Tiling与调度)
-
-Host侧主要负责计算任务的切分策略（Tiling），并将计算参数传递给Device侧。
-
-1. 数据扁平化处理 (Flattening)：
-
-由于Round是Element-wise操作，且输入输出一一对应，计算过程不依赖数据的空间结构（如H, W, C）。因此，在Host侧可直接将高维Tensor视为一维连续向量处理。
-
-- 输入：`TotalLength`（总元素个数）。
-- 优势：简化坐标计算，统一处理逻辑。
-
-1. **分核策略 (Block Tiling)**：
-   - **满核利用**：优先使用设备上的所有可用AI Core（`BlockDim`）。
-   - **均分逻辑**：
-     - 计算平均每核处理的数据量：`AvgBlockSize = TotalLength / CoreNum`。
-     - 计算余数：`Remainder = TotalLength % CoreNum`。
-   - **前缀分配策略**：
-     - 前 `Remainder` 个核，每核处理 `AvgBlockSize + 1` 个数据。
-     - 剩余核，每核处理 `AvgBlockSize` 个数据。
-     - 计算每个核的全局偏移量 `GlobalOffset`，确保数据不重不漏。
-2. 核心切分策略 (UB Tiling)：
-
-由于AI Core的Unified Buffer (UB) 容量有限（通常为192KB或256KB），无法一次性加载所有数据。需将单核任务进一步切分为多个小块（Tile）分批处理。
-
-- **双缓冲 (Double Buffer)**：
-  - 设置 `BUFFER_NUM = 2`。
-  - 将UB分为两组Ping-Pong Buffer，允许在TQueue队列中实现“上一块计算”与“下一块搬运”的并行执行，掩盖Memory I/O延迟。
-- **Tile大小计算**：
-  - `ElementSize`：数据类型字节数（fp32=4, fp16/bf16=2）。
-  - `MaxNumInUB`：UB总容量 / `ElementSize`。
-  - `TileLength`：`(MaxNumInUB / BUFFER_NUM)`。
-  - **32字节对齐**：为满足DMA搬运效率，`TileLength` 对应的字节数建议向下对齐到32字节的倍数。
-- **切分结果**：
-  - `TileNum`：当前核需要循环处理的次数。
-  - `LastTileLength`：最后一次循环处理的数据量。
-
-1. **Tiling结构体设计**：
+**Tiling参数计算流程图**：
 
 ```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Host侧Tiling计算流程                          │
+└─────────────────────────────────────────────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   获取输入参数           │
+                    │   - inputShape          │
+                    │   - dtype               │
+                    │   - blockDim (核数)     │
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   计算总元素数量         │
+                    │   totalLength =         │
+                    │   ∏(inputShape[i])      │
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   计算数据类型大小       │
+                    │   typeSize = sizeof(T)  │
+                    │   float32: 4 bytes      │
+                    │   float16: 2 bytes      │
+                    │   bfloat16: 2 bytes     │
+                    │   int32: 4 bytes        │
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   计算UB可用大小         │
+                    │   ubSize = GetUBSize()  │
+                    │   - 需预留Double Buffer │
+                    │   - 需考虑对齐要求      │
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   多核均分计算           │
+                    │   avg = totalLength /   │
+                    │         blockDim        │
+                    │   remainder = totalLen  │
+                    │         % blockDim      │
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+              ┌──────────────────────────────────────┐
+              │  对于每个核 blockIdx:                 │
+              │  if (blockIdx < remainder)           │
+              │    coreLength = avg + 1              │
+              │    coreOffset = blockIdx*(avg+1)     │
+              │  else                                │
+              │    coreLength = avg                  │
+              │    coreOffset = remainder*(avg+1)    │
+              │              + (blockIdx-remainder)  │
+              │                * avg                 │
+              └──────────────────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   UB分块(Tile)计算       │
+                    │   maxTileLen = ubSize / │
+                    │     (typeSize * 2)      │
+                    │   (双缓冲，需除2)        │
+                    │                         │
+                    │   对齐到32字节边界:      │
+                    │   alignNum = 32/typeSize│
+                    │   tileLength = maxTileLen│
+                    │     / alignNum * alignNum│
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   计算Tile循环参数       │
+                    │   tileNum = coreLength /│
+                    │             tileLength  │
+                    │   lastTileLen = coreLen │
+                    │     - tileNum*tileLength│
+                    │   if(lastTileLen > 0)   │
+                    │     tileNum += 1        │
+                    └─────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │   填充TilingData结构体   │
+                    │   分发到各AI Core        │
+                    └─────────────────────────┘
+```
+
+**Tiling数据结构定义**：
+
+```cpp
 struct RoundTilingData {
-    uint32_t totalLength;    // 该核处理的总长度
-    uint32_t tileNum;        // 循环次数
-    uint32_t tileLength;     // 标准Tile长度
-    uint32_t lastTileLength; // 尾块长度
-    uint32_t globalOffset;   // 该核在Global Memory的起始偏移
-    // ... 预留字段
+    uint32_t totalLength;      // 该核处理的数据总长度
+    uint32_t tileNum;          // 循环处理次数（包含尾块）
+    uint32_t tileLength;       // 单次搬运的标准长度（对齐后）
+    uint32_t lastTileLength;   // 尾块长度（可能小于tileLength）
 };
 ```
 
-1. **Tiling Key规划**：
-   - Round算子逻辑单一，无特殊分支（如TransData或Broadcast分支），因此统一使用 `tilingKey = 0`。
-   - **异常拦截**：在Host侧校验输入Dtype，若遇到不支持的类型（如int64），直接返回错误。
+#### 3.2.2 Kernel侧设计 (核心实现)
 
-#### 3.2.3 Kernel侧设计 (核函数实现)
+Kernel侧采用 **SPMD (Single Program Multiple Data)** 编程模型，基于Ascend C的矢量编程范式实现。核心通过 `TPipe` 管理流水线。
 
-Kernel侧基于Vector编程范式，采用 **SPMD (Single Program Multiple Data)** 模型。
+**1. Ascend C实现逻辑流程图（对标TBE实现）**：
 
-1. 总体流程：
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                  Ascend C Round算子Kernel实现流程                │
+└─────────────────────────────────────────────────────────────────┘
+                                  │
+                                  ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                        Init 阶段                                 │
+├─────────────────────────────────────────────────────────────────┤
+│  1. 获取TilingData参数                                           │
+│     GET_TILING_DATA(tilingData, tiling)                         │
+│                                                                 │
+│  2. 初始化TPipe流水线管理器                                       │
+│     TPipe pipe                                                  │
+│                                                                 │
+│  3. 初始化输入输出Queue（启用Double Buffer，深度=2）              │
+│     TQue<QuePosition::VECIN, 2> inQueue                         │
+│     TQue<QuePosition::VECOUT, 2> outQueue                       │
+│                                                                 │
+│  4. 创建GM全局内存Tensor，设置全局偏移                           │
+│     GlobalTensor<T> xGm, yGm                                    │
+│     xGm.SetGlobalBuffer(x + coreOffset, coreLength)             │
+│     yGm.SetGlobalBuffer(y + coreOffset, coreLength)             │
+│                                                                 │
+│  5. 分配UB内存给Queue                                            │
+│     pipe.InitBuffer(inQueue, 2, tileLength * sizeof(T))         │
+│     pipe.InitBuffer(outQueue, 2, tileLength * sizeof(T))        │
+└─────────────────────────────────────────────────────────────────┘
+                                  │
+                                  ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     主循环: for i in [0, tileNum)                │
+└─────────────────────────────────────────────────────────────────┘
+                                  │
+          ┌───────────────────────┼───────────────────────┐
+          │                       │                       │
+          ▼                       ▼                       ▼
+┌─────────────────┐   ┌─────────────────┐   ┌─────────────────┐
+│  Stage 1        │   │  Stage 2        │   │  Stage 3        │
+│  CopyIn         │   │  Compute        │   │  CopyOut        │
+│  (MTE2)         │   │  (Vector)       │   │  (MTE3)         │
+└─────────────────┘   └─────────────────┘   └─────────────────┘
+          │                       │                       │
+          ▼                       ▼                       ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ CopyIn 阶段详细流程:                                             │
+├─────────────────────────────────────────────────────────────────┤
+│  // 计算当前Tile长度（处理尾块）                                  │
+│  curTileLen = (i != tileNum-1 || lastTileLen == 0) ?            │
+│               tileLength : lastTileLength                       │
+│                                                                 │
+│  // 从输入Queue分配Local Tensor                                  │
+│  LocalTensor<T> xLocal = inQueue.AllocTensor<T>()               │
+│                                                                 │
+│  // GM -> UB 数据搬运                                            │
+│  DataCopy(xLocal, xGm[i * tileLength], curTileLen)              │
+│                                                                 │
+│  // 将数据入队，触发流水线                                        │
+│  inQueue.EnQue(xLocal)                                          │
+└─────────────────────────────────────────────────────────────────┘
+                                  │
+                                  ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Compute 阶段详细流程:                                            │
+├─────────────────────────────────────────────────────────────────┤
+│  // 从输入Queue取出数据                                          │
+│  LocalTensor<T> xLocal = inQueue.DeQue<T>()                     │
+│                                                                 │
+│  // 从输出Queue分配Local Tensor                                  │
+│  LocalTensor<T> yLocal = outQueue.AllocTensor<T>()              │
+│                                                                 │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │            数据类型分支判断 (对标TBE逻辑)                   │ │
+│  └────────────────────────────────────────────────────────────┘ │
+│           │                                  │                  │
+│           │ if (dtype == int32)              │ else (float16/   │
+│           │                                  │ float32/bfloat16)│
+│           ▼                                  ▼                  │
+│  ┌─────────────────────┐       ┌───────────────────────────┐   │
+│  │  Int32直通分支       │       │  浮点计算分支              │   │
+│  │  (对标TBE: vadd+0)  │       │                           │   │
+│  │                     │       │  // 执行Round指令          │   │
+│  │  // 方案A: 直接拷贝  │       │  // (Round Half to Even)  │   │
+│  │  DataCopy(yLocal,   │       │  AscendC::Round(yLocal,   │   │
+│  │    xLocal, curLen)  │       │    xLocal, curTileLen)    │   │
+│  │                     │       │                           │   │
+│  │  // 或方案B:        │       │  // 注: bfloat16若硬件    │   │
+│  │  // 与TBE完全对齐   │       │  // 不直接支持Round，需:  │   │
+│  │  Adds(yLocal,xLocal,│       │  // Cast->Round->Cast     │   │
+│  │    (int32_t)0,      │       │                           │   │
+│  │    curTileLen)      │       │                           │   │
+│  └─────────────────────┘       └───────────────────────────┘   │
+│           │                                  │                  │
+│           └────────────────┬─────────────────┘                  │
+│                            ▼                                    │
+│  // 将计算结果入队                                               │
+│  outQueue.EnQue(yLocal)                                         │
+│                                                                 │
+│  // 释放输入Tensor                                               │
+│  inQueue.FreeTensor(xLocal)                                     │
+└─────────────────────────────────────────────────────────────────┘
+                                  │
+                                  ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ CopyOut 阶段详细流程:                                            │
+├─────────────────────────────────────────────────────────────────┤
+│  // 从输出Queue取出计算结果                                      │
+│  LocalTensor<T> yLocal = outQueue.DeQue<T>()                    │
+│                                                                 │
+│  // UB -> GM 数据搬运                                            │
+│  DataCopy(yGm[i * tileLength], yLocal, curTileLen)              │
+│                                                                 │
+│  // 释放输出Tensor                                               │
+│  outQueue.FreeTensor(yLocal)                                    │
+└─────────────────────────────────────────────────────────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────┐
+                    │      Kernel Exit        │
+                    └─────────────────────────┘
+```
 
-采用标准的 CopyIn -> Compute -> CopyOut 三段式流水线。
+**2. 关键API说明**：
 
-1. **初始化 (Init)**：
-   - 解析 Host 传入的 `RoundTilingData`。
-   - 根据 `globalOffset` 设置 `xGm` (Global Memory 输入) 和 `yGm` (Global Memory 输出) 的起始地址。
-   - 初始化 `TPipe`，分配 `inQueueX` 和 `outQueueY` 的内存块（大小为 `TileLength * sizeof(T)`）。
-2. 处理循环 (Process)：
+| API                                    | 功能说明                          | 对应TBE操作                  |
+| -------------------------------------- | --------------------------------- | ---------------------------- |
+| `DataCopy(dst, src, count)`            | 数据搬运（GM↔UB）                 | DMA操作                      |
+| `AscendC::Round(dst, src, count)`      | 向量Round指令，Round Half to Even | `tbe.round(x)`               |
+| `AscendC::Cast(dst, src, mode, count)` | 数据类型转换                      | `tbe.cast_to(result, dtype)` |
+| `Adds(dst, src, scalar, count)`        | 向量加标量                        | `tbe.vadd(x, 0)`             |
+| `inQueue.AllocTensor<T>()`             | 从Queue分配Local Tensor           | UB内存分配                   |
+| `inQueue.EnQue(tensor)`                | 数据入队                          | 流水线同步                   |
+| `inQueue.DeQue<T>()`                   | 数据出队                          | 流水线同步                   |
+| `inQueue.FreeTensor(tensor)`           | 释放Tensor                        | UB内存释放                   |
 
-循环 tileNum 次，对每个Tile执行以下操作：
+**3. Double Buffer流水线时序图**：
 
-- **CopyIn (搬入)**：
-  - 从 `inQueueX` 申请一块空闲 LocalTensor。
-  - 使用 `DataCopy` 指令，将 `xGm` 中的数据搬运到 LocalTensor。
-  - 将 LocalTensor 放入 `inQueueX` 队列。
-  - **注：开启双缓冲后，该步骤可与Compute并行。**
-- **Compute (计算)**：
-  - 从 `inQueueX` 取出填充好的 LocalTensor (`xLocal`)。
-  - 从 `outQueueY` 申请一块空闲 LocalTensor (`yLocal`)。
-  - **核心计算**：调用 `AscendC::Round(yLocal, xLocal, length)` 接口。
-    - **针对 bfloat16**：若硬件指令集原生支持 bf16 Round，直接调用。若不支持，需先 Cast 为 float32 -> Round -> Cast 回 bf16。鉴于Atlas A2架构，通常具备较好的bf16支持，优先尝试原生指令。
-  - 将 `yLocal` 放入 `outQueueY` 队列。
-  - 释放 `xLocal`。
-- **CopyOut (搬出)**：
-  - 从 `outQueueY` 取出计算好的 LocalTensor。
-  - 使用 `DataCopy` 指令，将数据搬运回 `yGm`。
-  - 释放 LocalTensor。
+```
+时间轴 →
+┌────┬────┬────┬────┬────┬────┬────┬────┬────┬────┐
+│ T0 │ T1 │ T2 │ T3 │ T4 │ T5 │ T6 │ T7 │ T8 │ T9 │
+├────┼────┼────┼────┼────┼────┼────┼────┼────┼────┤
+│CI_0│CI_1│CI_2│CI_3│    │    │    │    │    │    │  CopyIn
+│    │CP_0│CP_1│CP_2│CP_3│    │    │    │    │    │  Compute
+│    │    │CO_0│CO_1│CO_2│CO_3│    │    │    │    │  CopyOut
+└────┴────┴────┴────┴────┴────┴────┴────┴────┴────┘
 
-1. **Kernel执行流图**：
+说明：
+- CI_i: 第i个Tile的CopyIn阶段
+- CP_i: 第i个Tile的Compute阶段
+- CO_i: 第i个Tile的CopyOut阶段
+- 流水线并行：当Compute处理第i块时，CopyIn预取第i+1块，CopyOut写回第i-1块
+```
 
-![img](http://www.kdocs.cn/api/v3/office/copy/MC9IV0plbGwzTVN1ejRUTDF4blJyQ2p4b3dNclRDK3BuVkJNOGVEZWdNODYra21yNG9IcmRkK2dLcjJabFBmSU1oRnNnU1ZQUThFekVuM2k1b3c3RTI4QmRNckRCVG45K0VxOUR4dnRiSytaZGlaL29MUmdpY051eURXYWFLRW5IUnBzVzdxQnpRQzdPbXVlNUkxdU1UYjdvRU5wY2hVV1NpZ09lSFdNK3lsY0t5SXJmb2dQUVo4WWRrQzlXTXNPSEdsbys4WE1ueFI1UzlTa2N0WTZ4bzNzeTc2a3MyaWZXWlRQN2NJYmFaaU9aQUlLVzZveENPOWl4ZEJTMGd2eEVxUk5tVmhYeTI4PQ==/attach/object/PNEZZ4BDACAFS?)
+**4. 类模板设计**：
+
+```cpp
+template <typename T>
+class KernelRound {
+public:
+    __aicore__ inline KernelRound() {}
+    
+    // 初始化函数
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, RoundTilingData* tiling);
+    
+    // 主处理函数
+    __aicore__ inline void Process();
+
+private:
+    // 三阶段流水线函数
+    __aicore__ inline void CopyIn(int32_t progress);
+    __aicore__ inline void Compute(int32_t progress);
+    __aicore__ inline void CopyOut(int32_t progress);
+
+private:
+    TPipe pipe;
+    TQue<QuePosition::VECIN, 2> inQueue;
+    TQue<QuePosition::VECOUT, 2> outQueue;
+    GlobalTensor<T> xGm, yGm;
+    
+    uint32_t tileLength;
+    uint32_t tileNum;
+    uint32_t lastTileLength;
+};
+```
 
 ### 3.3 支持硬件
 
-| **支持的芯片版本**        | **涉及勾选** | **说明**                            |
-| ------------------------- | ------------ | ----------------------------------- |
-| 香橙派OrangePi AIpro      |              |                                     |
-| Atlas 200I/500 A2推理产品 |              |                                     |
-| **Atlas 800I/T A2**       | **√**        | **Atlas A2 训练系列 (Ascend 910B)** |
+- **产品型号**：Atlas A2 训练系列产品
+- **核心架构**：DaVinci AI Core
+- **AI Core数量**：根据具体产品配置，支持多核并行
 
-### 3.4 算子约束限制
+### 3.4 算子约束与限制
 
-- **广播限制**：本次任务明确指出暂不支持广播，输入输出Shape必须严格匹配。
-- **数据类型**：暂不支持 `int64`, `double`。若输入为这些类型，需在Host侧拦截或转由AI CPU处理（本任务仅关注AI Core实现）。
-- **内存限制**：输入数据量过大超过Global Memory限制时无法处理（通常由框架层切分，算子层假设数据已在GM中）。
+1. **广播限制**：本设计仅支持输入输出Shape完全一致的场景，不支持Broadcasting。
+2. **精度模式**：默认采用"向最近偶数舍入"（Round Half to Even）模式，符合IEEE 754标准及TBE基标行为。
+3. **数据对齐**：建议输入数据的起始地址满足64字节对齐，否则会有一定的搬运性能损耗。
+4. **类型限制**：暂不支持int64、double数据类型（按任务要求）。
+5. **decimals属性**：当前实现中该属性固定为0，不支持指定小数位数的舍入。
 
-### 3.5 特性交叉分析
+## 4. 可维可测分析
 
-- **混合精度**：虽然支持多种类型，但Round是一元算子，不存在Input1为fp16、Input2为fp32的混合场景。
-- **非连续Tensor**：本设计基于连续内存模型。若支持非连续Tensor，需在Host侧进行额外的Stride计算（本任务暂按连续Tensor设计）。
+### 4.1 验收标准
 
-### 3.6 可维可测分析
+**精度标准**（与基标TBE算子或PyTorch CPU实现进行全量数据比对）：
 
-#### 3.6.1 精度标准 (Accuracy)
+| 数据类型 | 精度要求                | 说明         |
+| -------- | ----------------------- | ------------ |
+| float32  | 绝对误差 < 1e-4         | 浮点舍入精度 |
+| float16  | 绝对误差 < 1e-3         | 半精度浮点   |
+| bfloat16 | 绝对误差 < 1e-3         | BF16精度     |
+| int32    | 无误差（Bitwise Exact） | 整数直通     |
 
-- **基准**：与PyTorch的 `torch.round` 或原有TBE算子输出进行对比。
-- **误差阈值**：
-  - `float32`: 绝对误差 < 1e-4
-  - `float16` / `bfloat16`: 绝对误差 < 1e-3
-- **边界测试点**：
-  - 正负数：`1.2`, `-1.2`
-  - 中间值（.5）：`0.5` (应为0), `1.5` (应为2), `2.5` (应为2), `-1.5` (应为-2)。**这是验收的关键点**。
-  - 极大极小值、0、NaN、Inf。
+**性能标准**：
 
-#### 3.6.2 性能标准 (Performance)
+- 在Atlas A2环境下，算子执行耗时（Duration）不得高于原TBE算子。
+- 全核并发场景下，性能需达到TBE算子的95%及以上。
 
-- **对比对象**：CANN原有内置的TBE算子。
-- **达标要求**：
-  - **单核性能**：不低于TBE算子。
-  - **多核性能**：在使用所有核进行计算时，性能需不低于原有TBE算子的 **95%**。
-- **测试方法**：使用 `msprof` 工具采集算子执行时间，计算 `Throughput` (Element/us)。
+### 4.2 测试用例设计
 
-### 3.7 兼容性分析
+| 测试场景     | Shape示例        | 数据类型  | 测试目的         |
+| ------------ | ---------------- | --------- | ---------------- |
+| 小Shape      | [16], [32, 32]   | 全类型    | 边界条件测试     |
+| 中等Shape    | [1024, 1024]     | 全类型    | 常规场景测试     |
+| 大Shape      | [4096, 4096, 16] | 全类型    | 大数据量性能测试 |
+| 非对齐Shape  | [17], [33, 65]   | 全类型    | 非32字节对齐测试 |
+| 单核 vs 多核 | [1000000]        | float32   | 多核并行效率测试 |
+| 边界值       | 含NaN/Inf        | float类型 | 特殊值处理测试   |
 
-- 本算子为新开发算子（或替换现有实现），在保持API接口（原型）不变的前提下，对上层应用透明，不破坏现有兼容性。
-- 针对Atlas A2特定指令优化，可能无法直接在旧版Atlas 200DK上运行（需重新编译或适配）。
+### 4.3 兼容性分析
+
+本算子作为现有库的补充或替换，接口定义保持向下兼容。新加入的Ascend C实现通过算子注册机制接入系统，不影响原有图模式的构图逻辑。
+
+## 5. 附录
+
+### 5.1 TBE与Ascend C实现对照表
+
+| 功能点    | TBE实现                         | Ascend C实现                           |
+| --------- | ------------------------------- | -------------------------------------- |
+| Int32直通 | `tbe.vadd(x, tbe.broadcast(0))` | `DataCopy` 或 `Adds(x, 0)`             |
+| 浮点Round | `tbe.round(x)`                  | `AscendC::Round(dst, src, count)`      |
+| 类型转换  | `tbe.cast_to(result, dtype)`    | `AscendC::Cast(dst, src, mode, count)` |
+| 内存管理  | 自动（TVM调度）                 | 显式（TPipe + TQue）                   |
+| 多核并行  | TBE自动切分                     | Host侧Tiling显式控制                   |
+
