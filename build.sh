@@ -296,6 +296,7 @@ usage() {
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --torch_extension"
+        echo "    bash build.sh --torch_extension --experimental"
         return
         ;;
     esac
