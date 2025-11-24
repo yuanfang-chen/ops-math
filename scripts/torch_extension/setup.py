@@ -69,13 +69,14 @@ class CMakeBuild(Command):
         build_dir = os.path.join(cwd, "build")
         print(f"-- Project Root: {project_root}")
         print(f"-- Build Dir:    {build_dir}")
+        experimental_option="ON" if os.getenv("ENABLE_EXPERIMENTAL", "OFF") else "OFF"
 
         cmake_config_cmd = [
             "cmake",
             "-S", project_root,
             "-B", build_dir,
             "-DENABLE_TORCH_EXTENSION=ON",
-            "-DENABLE_EXPERIMENTAL=ON",
+            f"-DENABLE_EXPERIMENTAL={experimental_option}",
             "-G", "Ninja",
             "-DCMAKE_BUILD_TYPE=Release"
         ]

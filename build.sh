@@ -1020,6 +1020,7 @@ build_torch_extension() {
   (
     cd "${setup_dir}" || { echo "Failed to change directory to ${setup_dir}"; return 1; }
     echo "Executing compilation: ${python_cmd} ./setup.py bdist_wheel"
+    export ENABLE_EXPERIMENTAL=${ENABLE_EXPERIMENTAL}
     ${python_cmd} ./setup.py bdist_wheel
     local compilation_status=$?
 
