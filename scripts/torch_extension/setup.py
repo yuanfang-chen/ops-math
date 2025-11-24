@@ -33,19 +33,19 @@ class CleanCommand(Command):
 
     def run(self):
         dirs_to_remove = ['build', 'dist']
-        for d in os.listdir('.'):
-            if d.endswith('.egg-info') and os.path.isdir(d):
-                dirs_to_remove.append(d)
+        for directory_path in os.listdir('.'):
+            if directory_path.endswith('.egg-info') and os.path.isdir(directory_path):
+                dirs_to_remove.append(directory_path)
         so_file = os.path.join(PACKAGE_NAME, "_C.abi3.so")
         if os.path.exists(so_file):
             print(f"Removing generated library: {so_file}")
             os.remove(so_file)
-        for d in dirs_to_remove:
-            if os.path.exists(d):
-                print(f"Removing directory: {d}")
-                shutil.rmtree(d)
+        for directory_path in dirs_to_remove:
+            if os.path.exists(directory_path):
+                print(f"Removing directory: {directory_path}")
+                shutil.rmtree(directory_path)
             else:
-                print(f"Directory not found, skipping: {d}")
+                print(f"Directory not found, skipping: {directory_path}")
 
 
 class BinaryDistribution(Distribution):
@@ -73,9 +73,9 @@ class CMakeBuild(Command):
         pass
 
     def run(self):
-        cwd = os.path.abspath(os.path.dirname(__file__))
-        project_root = os.path.abspath(os.path.join(cwd, "../../"))
-        build_dir = os.path.join(cwd, "build")
+        current_working_directory = os.path.abspath(os.path.dirname(__file__))
+        project_root = os.path.abspath(os.path.join(current_working_directory, "../../"))
+        build_dir = os.path.join(current_working_directory, "build")
         print(f"-- Project Root: {project_root}")
         print(f"-- Build Dir:    {build_dir}")
         experimental_option = os.getenv("ENABLE_EXPERIMENTAL")
@@ -99,13 +99,13 @@ class CMakeBuild(Command):
 
         try:
             print(f"Running CMake Config: {' '.join(cmake_config_cmd)}")
-            subprocess.check_call(cmake_config_cmd, cwd=cwd)
+            subprocess.check_call(cmake_config_cmd, cwd=current_working_directory)
 
             print(f"Running CMake Build: {' '.join(cmake_build_cmd)}")
-            subprocess.check_call(cmake_build_cmd, cwd=cwd)
+            subprocess.check_call(cmake_build_cmd, cwd=current_working_directory)
         except subprocess.CalledProcessError as e:
             print(f"Error during CMake build: {e}")
-            raise SystemExit(1)
+            raise RuntimeError(f"CMake build failed: {e}") from e
 
 
 class ABI3Wheel(bdist_wheel):
