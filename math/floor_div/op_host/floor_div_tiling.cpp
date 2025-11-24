@@ -144,7 +144,7 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
     } else if(context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
         ubDataNumber = 6;
     } else if(context->GetInputDesc(0)->GetDataType() == ge::DT_INT8 || context->GetInputDesc(0)->GetDataType() == ge::DT_UINT8) {
-        ubDataNumber = 10;
+        ubDataNumber = 10 + 2 * 4;
     } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT32) {
         ubDataNumber = 8;
     } else {

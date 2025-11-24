@@ -44,7 +44,7 @@ private:
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueX;
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueY;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueZ;
-    TBuf<QuePosition::VECCALC> tmp0, tmp1;
+    TBuf<QuePosition::VECCALC> tmp0, tmp1, tmp2, tmp3;
     GlobalTensor<T> inputGMX;
     GlobalTensor<T> inputGMY;
     GlobalTensor<T> outputGMZ;
@@ -83,6 +83,10 @@ __aicore__ inline void FloorDiv<T, V>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, con
     if constexpr (!std::is_same_v<T, float>) {
         pipe.InitBuffer(tmp0, this->tileDataNum * sizeof(V));
         pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(V));
+        if constexpr (std::is_same_v<V, half>) {
+            pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(float));
+            pipe.InitBuffer(tmp3, this->tileDataNum * sizeof(float));
+        }
     }
 }
 
@@ -114,6 +118,27 @@ __aicore__ inline void FloorDiv<T, V>::Compute(int32_t progress)
     if constexpr (std::is_same_v<T, float>) { // Float32
         AscendC::Div(xLocal, xLocal, yLocal, this->processDataNum);
         AscendC::Floor(zLocal, xLocal, this->processDataNum);
+    } else if constexpr (std::is_same_v<DTYPE_X1, int8_t> || std::is_same_v<DTYPE_X1, uint8_t>){ // 处理int8和uint8分支
+        AscendC::LocalTensor<V> xHalf = tmp0.Get<V>(); // 转换为V类型
+        AscendC::LocalTensor<V> yHalf = tmp1.Get<V>();
+
+        AscendC::LocalTensor<float> xFloat = tmp2.Get<float>(); // 转换为float类型
+        AscendC::LocalTensor<float> yFloat = tmp3.Get<float>();
+
+        // 转为int8/uint8->half->float
+        AscendC::Cast(xHalf, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Cast(yHalf, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+
+        AscendC::Cast(xFloat, xHalf, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Cast(yFloat, yHalf, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+
+        // 进行floorDiv计算
+        AscendC::Div(xFloat, xFloat, yFloat, this->processDataNum);
+        AscendC::Floor(yFloat, xFloat, this->processDataNum);
+        
+        // 转回float->half->int8/uint8
+        AscendC::Cast(yHalf, yFloat, AscendC::RoundMode::CAST_FLOOR, this->processDataNum);
+        AscendC::Cast(zLocal, yHalf, AscendC::RoundMode::CAST_FLOOR, this->processDataNum);
     } else {
         
         AscendC::LocalTensor<V> xFloat = tmp0.Get<V>(); // 转换为V类型，可能为half或float
