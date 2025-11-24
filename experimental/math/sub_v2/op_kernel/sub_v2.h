@@ -97,8 +97,10 @@ __aicore__ inline void SubV2<T>::CopyIn(int32_t progress)
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX.AllocTensor<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.AllocTensor<T>();
-    AscendC::DataCopy(xLocal, inputGMX[progress * this->tileDataNum], this->processDataNum);
-    AscendC::DataCopy(yLocal, inputGMY[progress * this->tileDataNum], this->processDataNum);
+    AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(this->processDataNum * sizeof(T)), 0, 0, 0}; 
+    AscendC::DataCopyPadExtParams<T> padParams{true, 0, 2, 0};
+    AscendC::DataCopyPad(xLocal, inputGMX[progress * this->tileDataNum], copyParams, padParams); 
+    AscendC::DataCopyPad(yLocal, inputGMY[progress * this->tileDataNum], copyParams, padParams); 
     inputQueueX.EnQue(xLocal);
     inputQueueY.EnQue(yLocal);
 }
@@ -107,7 +109,8 @@ template <typename T>
 __aicore__ inline void SubV2<T>::CopyOut(int32_t progress)
 {
     AscendC::LocalTensor<T> zLocal = outputQueueZ.DeQue<T>();
-    AscendC::DataCopy(outputGMZ[progress * this->tileDataNum], zLocal, this->processDataNum);
+    AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(this->processDataNum * sizeof(T)), 0, 0, 0};
+    AscendC::DataCopyPad(outputGMZ[progress * this->tileDataNum], zLocal, copyParams); 
     outputQueueZ.FreeTensor(zLocal);
 }
 
@@ -117,22 +120,6 @@ __aicore__ inline void SubV2<T>::Compute(int32_t progress)
     AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
-
-    // if constexpr (std::is_same_v<T, int8_t>) {
-    //     auto p1 = tmp1.Get<half>();
-    //     auto p2 = tmp2.Get<half>();
-    //     AscendC::Cast(p1, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-    //     AscendC::Cast(p2, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-    //     AscendC::Sub(p2, p1, p2, this->processDataNum);
-    //     AscendC::Cast(p1.ReinterpretCast<int16_t>(), p2, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-    //     AscendC::ShiftLeft(p1.ReinterpretCast<int16_t>(), p1.ReinterpretCast<int16_t>(), int16_t(8), this->processDataNum); 
-    //     AscendC::ShiftRight(p1.ReinterpretCast<int16_t>(), p1.ReinterpretCast<int16_t>(), int16_t(8), this->processDataNum);
-    //     AscendC::Cast(p2, p1.ReinterpretCast<int16_t>(), AscendC::RoundMode::CAST_NONE, this->processDataNum);
-    //     AscendC::Cast(zLocal, p2, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-    // }
-    // else {
-    //     AscendC::Sub(zLocal, xLocal, yLocal, this->processDataNum);
-    // }
     AscendC::Sub(zLocal, xLocal, yLocal, this->processDataNum);
     outputQueueZ.EnQue<T>(zLocal);
     inputQueueX.FreeTensor(xLocal);
