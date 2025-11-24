@@ -25,9 +25,7 @@ namespace MyFloor {
 
 using namespace AscendC;
 
-constexpr int32_t BUFFER_NUM = 2;
-
-template <typename TYPE_X, typename TYPE_Y>
+template <typename TYPE_X>
 class KernelFloor {
 public:
     __aicore__ inline KernelFloor(){};
@@ -35,30 +33,37 @@ public:
     __aicore__ inline void Init(
         GM_ADDR x, GM_ADDR y, uint64_t smallCoreDataNum, uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
         uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum,
-        uint64_t tailBlockNuma);
+        uint64_t tailBlockNum);
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void CopyIn(int32_t progress);
-    __aicore__ inline void CopyOut(int32_t progress);
-    __aicore__ inline void Compute(int32_t progress);
+    __aicore__ inline void ComputeCore(
+        int32_t progress,
+        uint64_t currentDataNum,
+        AscendC::LocalTensor<TYPE_X>& xLocal,
+        AscendC::LocalTensor<float>* tmpFloatPtr
+    );
 
 private:
     AscendC::TPipe pipe;
-    AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueX;
-    AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueY;
-    AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp1;
+
+    AscendC::TBuf<AscendC::QuePosition::VECCALC> mainBuf;
+    AscendC::TBuf<AscendC::QuePosition::VECCALC> tmpBuf;
+
     AscendC::GlobalTensor<TYPE_X> xGm;
-    AscendC::GlobalTensor<TYPE_Y> yGm;
+    AscendC::GlobalTensor<TYPE_X> yGm;
+
     uint64_t coreDataNum;
     uint64_t tileNum;
     uint64_t tileDataNum;
     uint64_t tailDataNum;
-    uint64_t processDataNum;
+
+    AscendC::LocalTensor<TYPE_X> xLocal_;
+    AscendC::LocalTensor<float> tmpFloat_;
 };
 
-template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelFloor<TYPE_X, TYPE_Y>::Init(
+template <typename TYPE_X>
+__aicore__ inline void KernelFloor<TYPE_X>::Init(
     GM_ADDR x, GM_ADDR y, uint64_t smallCoreDataNum, uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
     uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum,
     uint64_t tailBlockNum)
@@ -67,6 +72,7 @@ __aicore__ inline void KernelFloor<TYPE_X, TYPE_Y>::Init(
     uint64_t coreId = AscendC::GetBlockIdx();
     uint64_t globalBufferIndex = bigCoreDataNum * coreId;
     this->tileDataNum = tileDataNum;
+
     if (coreId < tailBlockNum) {
         this->coreDataNum = bigCoreDataNum;
         this->tileNum = finalBigTileNum;
@@ -77,63 +83,59 @@ __aicore__ inline void KernelFloor<TYPE_X, TYPE_Y>::Init(
         this->tailDataNum = smallTailDataNum;
         globalBufferIndex -= (bigCoreDataNum - smallCoreDataNum) * (coreId - tailBlockNum);
     }
+
     xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + globalBufferIndex, this->coreDataNum);
-    yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + globalBufferIndex, this->coreDataNum);
-    pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
-    pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
-    if constexpr (!std::is_same_v<TYPE_X, float32_t>) {
-        pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
+    yGm.SetGlobalBuffer((__gm__ TYPE_X*)y + globalBufferIndex, this->coreDataNum);
+
+    pipe.InitBuffer(mainBuf, this->tileDataNum * sizeof(TYPE_X));
+    xLocal_ = mainBuf.Get<TYPE_X>();
+
+    if constexpr (!std::is_same_v<TYPE_X, float>) {
+        pipe.InitBuffer(tmpBuf, this->tileDataNum * sizeof(float));
+        tmpFloat_ = tmpBuf.Get<float>();
     }
 }
 
-template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelFloor<TYPE_X, TYPE_Y>::CopyIn(int32_t progress)
+template <typename TYPE_X>
+__aicore__ inline void KernelFloor<TYPE_X>::ComputeCore(
+    int32_t progress,
+    uint64_t currentDataNum,
+    AscendC::LocalTensor<TYPE_X>& xLocal,
+    AscendC::LocalTensor<float>* tmpFloatPtr)
 {
-    AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.AllocTensor<TYPE_X>();
-    AscendC::DataCopy(xLocal, xGm[progress * this->tileDataNum], this->processDataNum);
-    inQueueX.EnQue(xLocal);
-}
+    // 搬入
+    AscendC::DataCopy(xLocal, xGm[progress * this->tileDataNum], currentDataNum);
+    AscendC::PipeBarrier<PIPE_ALL>();
 
-template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelFloor<TYPE_X, TYPE_Y>::CopyOut(int32_t progress)
-{
-    AscendC::LocalTensor<TYPE_Y> yLocal = outQueueY.DeQue<TYPE_Y>();
-    AscendC::DataCopy(yGm[progress * this->tileDataNum], yLocal, this->processDataNum);
-    outQueueY.FreeTensor(yLocal);
-}
-
-template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelFloor<TYPE_X, TYPE_Y>::Compute(int32_t progress)
-{
-    AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.DeQue<TYPE_X>();
-    AscendC::LocalTensor<TYPE_Y> yLocal = outQueueY.AllocTensor<TYPE_Y>();
-    if constexpr (std::is_same_v<TYPE_X, bfloat16_t>) {
-        AscendC::LocalTensor<float> p1 = tmp1.Get<float>();
-        AscendC::Cast(p1, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::Floor(p1, p1, this->processDataNum);
-        AscendC::Cast(yLocal, p1, AscendC::RoundMode::CAST_FLOOR, this->processDataNum);
+    // 计算
+    if constexpr (std::is_same_v<TYPE_X, float>) {
+        AscendC::Floor(xLocal, xLocal, currentDataNum);
     } else {
-        AscendC::Floor(yLocal, xLocal, this->processDataNum);
+        AscendC::LocalTensor<float>& tmpFloat = *tmpFloatPtr;
+        AscendC::Cast(tmpFloat, xLocal, AscendC::RoundMode::CAST_NONE, currentDataNum);
+        AscendC::Floor(tmpFloat, tmpFloat, currentDataNum);
+        AscendC::Cast(xLocal, tmpFloat, AscendC::RoundMode::CAST_FLOOR, currentDataNum);
     }
-    outQueueY.EnQue<TYPE_Y>(yLocal);
-    inQueueX.FreeTensor(xLocal);
+    AscendC::PipeBarrier<PIPE_ALL>();
+
+    // 搬出
+    AscendC::DataCopy(yGm[progress * this->tileDataNum], xLocal, currentDataNum);
+    AscendC::PipeBarrier<PIPE_ALL>();
 }
 
-template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelFloor<TYPE_X, TYPE_Y>::Process()
+template <typename TYPE_X>
+__aicore__ inline void KernelFloor<TYPE_X>::Process()
 {
-    int32_t loopCount = this->tileNum;
-    this->processDataNum = this->tileDataNum;
-    for (int32_t i = 0; i < loopCount - 1; i++) {
-        CopyIn(i);
-        Compute(i);
-        CopyOut(i);
+    int32_t loopCount = static_cast<int32_t>(this->tileNum);
+    
+    for (int32_t i = 0; i < loopCount - 1; ++i) {
+        ComputeCore(i, this->tileDataNum, xLocal_, &tmpFloat_);
     }
-    this->processDataNum = this->tailDataNum;
-    CopyIn(loopCount - 1);
-    Compute(loopCount - 1);
-    CopyOut(loopCount - 1);
+    
+    ComputeCore(loopCount - 1, this->tailDataNum, xLocal_, &tmpFloat_);
+    
 }
 
 } // namespace MyFloor
+
 #endif // FLOOR_H
