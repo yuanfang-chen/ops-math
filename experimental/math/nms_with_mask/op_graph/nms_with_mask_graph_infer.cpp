@@ -17,3 +17,31 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
+/*!
+ * \file nms_with_mask_graph_infer.cpp
+ * \brief nms_with_mask operater graph infer resource
+ */
+
+#include "register/op_impl_registry.h"
+#include "log/log.h"
+
+namespace ops {
+using namespace ge;
+
+static constexpr int64_t IDX_0 = 0;
+
+static ge::graphStatus InferDataTypeNMSWithMask(gert::InferDataTypeContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeNMSWithMask");
+
+    // 设置输出的dtype
+    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
+    context->SetOutputDataType(IDX_0, sizeDtype);
+
+    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeNMSWithMask");
+    return GRAPH_SUCCESS;
+}
+
+IMPL_OP(NMSWithMask).InferDataType(InferDataTypeNMSWithMask);
+
+}; // namespace ops
