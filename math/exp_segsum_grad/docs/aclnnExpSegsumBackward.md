@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- 算子功能：[aclnnExpSegsum](aclnnExpSegsum.md)的反向计算。
+- 接口功能：[aclnnExpSegsum](../../segsum/docs/aclnnExpSegsum.md)的反向计算。
 - 计算公式（以5D输入为例）：
 
   1. 输入gradOutput（N1,N2,N3,N4,N4）与输入gradSelf（正向的输出）相乘。
@@ -55,53 +55,187 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnExpSegsumBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnExpSegsumBackward”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnExpSegsumBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnExpSegsumBackward”接口执行计算。
 
-- `aclnnStatus aclnnExpSegsumBackwardGetWorkspaceSize(const aclTensor* gradOutput, const aclTensor* gradSelf, aclTensor *gradInput, uint64_t *workspaceSize, aclOpExecutor **executor)`
-- `aclnnStatus aclnnExpSegsumBackward(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```Cpp
+aclnnStatus aclnnExpSegsumBackwardGetWorkspaceSize(
+  const aclTensor*     gradOutput,
+  const aclTensor*     gradSelf,
+  aclTensor           *gradInput,
+  uint64_t            *workspaceSize,
+  aclOpExecutor      **executor)
+```
+```Cpp
+aclnnStatus aclnnExpSegsumBackward(
+  void          *workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor *executor,
+  aclrtStream    stream)
+```
 
 ## aclnnExpSegsumBackwardGetWorkspaceSize
 
 - **参数说明**：
 
-  - gradOutput（aclTensor*，计算输入）：Device侧的aclTensor。对应公式中的`gradOutput`，进行反向计算的梯度。数据类型支持FLOAT、BFLOAT16、FLOAT16。支持[非连续的Tensor](common/非连续的Tensor.md)，支持空Tensor。[数据格式](common/数据格式.md)支持ND。输入维度支持4D或5D，且最后两维的维度大小相同。
-  - gradSelf（aclTensor*，计算输入）：Device侧的aclTensor。对应公式中的`gradSelf`，正向计算的输出。数据类型支持FLOAT、BFLOAT16、FLOAT16。支持[非连续的Tensor](common/非连续的Tensor.md)，支持空Tensor。[数据格式](common/数据格式.md)支持ND。输入维度支持4D或5D，且最后两维的维度大小相同。shape和数据类型与输入gradOutput的shape和数据类型保持一致。
-  - gradInput（aclTensor\*，计算输出）：Device侧的aclTensor。对应公式中的`gradInput`，完成分段和计算后的输出。数据类型支持FLOAT、BFLOAT16、FLOAT16。支持[非连续的Tensor](common/非连续的Tensor.md)，支持空Tensor。[数据格式](common/数据格式.md)支持ND。输出维度必须比输入维度少一维，支持3D或4D。当输入gradOutput为4D时，输出的维度大小与gradOutput的前3维保持一致。当输入gradOutput为5D时，输出的维度大小与gradOutput的前4维保持一致。数据类型与输入gradOutput的数据类型保持一致。
-
-  - workspaceSize（uint64_t\*，出参）：返回需要在Device侧申请的workspace大小。
-  - executor（aclOpExecutor\*\*，出参）：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1503px"><colgroup>
+  <col style="width: 146px">
+  <col style="width: 120px">
+  <col style="width: 271px">
+  <col style="width: 392px">
+  <col style="width: 228px">
+  <col style="width: 101px">
+  <col style="width: 100px">
+  <col style="width: 145px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度(shape)</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>gradOutput</td>
+      <td>输入</td>
+      <td>表示进行反向计算的梯度。对应公式中的`gradOutput`。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape最后两维的维度大小相同。</li></ul></td>
+      <td>FLOAT32、BFLOAT16、FLOAT16</td>
+      <td>ND</td>
+      <td>4-5</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>gradSelf</td>
+      <td>输入</td>
+      <td>表示正向计算的输出。对应公式中的`gradSelf`。</td>
+      <td><ul><li>支持空Tensor。</li><li>shape和数据类型与输入`gradOutput`保持一致。</li></ul></td>
+      <td>FLOAT32、FLOAT16、BFLOAT16</td>
+      <td>ND</td>
+      <td>4-5</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>gradInput</td>
+      <td>输入</td>
+      <td>表示反向计算的输出。对应公式中的`gradInput`。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型与输入`gradOutput`保持一致。</li><li>输出维度必须比输入维度少一维，支持3D或4D。当输入`gradOutput`为4D时，输出的维度大小与`gradOutput`的前3维保持一致。当输入`gradOutput`为5D时，输出的维度大小与`gradOutput`的前4维保持一致。</li></ul></td>
+      <td>FLOAT32、FLOAT16、BFLOAT16</td>
+      <td>ND</td>
+      <td>3-4</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值**：
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
-
-  ```
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  
   第一段接口完成入参校验，出现以下场景时报错：
-  返回161001 (ACLNN_ERR_PARAM_NULLPTR): 1. 传入的gradOutput、gradSelf、gradInput是空指针。
-  返回161002 (ACLNN_ERR_PARAM_INVALID): 1. gradOutput、gradSelf、gradInput的数据类型不在支持的范围之内。
-                                        2. gradOutput、gradSelf、gradInput的shape和数据类型不满足参数要求。
-  ```
+
+  <table style="undefined;table-layout: fixed;width: 1155px"><colgroup>
+  <col style="width: 253px">
+  <col style="width: 140px">
+  <col style="width: 762px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回码</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的gradOutput、gradSelf、gradInput是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="2">161002</td>
+      <td>gradOutput、gradSelf、gradInput的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>gradOutput、gradSelf、gradInput的shape和数据类型不满足参数要求。</td>
+    </tr>
+  </tbody></table>
 
 ## aclnnExpSegsumBackward
 
-- **参数说明**：
+- **参数说明：**
 
-  - workspace（void\*，入参）：在Device侧申请的workspace内存地址。
-  - workspaceSize（uint64_t，入参）：在Device侧申请的workspace大小，由第一段接口aclnnExpSegsumBackwardGetWorkspaceSize获取。
-  - executor（aclOpExecutor\*，入参）：op执行器，包含了算子计算流程。
-  - stream（aclrtStream，入参）：指定执行任务的Stream。
+  <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
+  <col style="width: 173px">
+  <col style="width: 112px">
+  <col style="width: 668px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnExpSegsumBackwardGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
-- **返回值**：
+- **返回值：**
 
-  **aclnnStatus**：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  **aclnnStatus**：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
-无。
+无
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include <iostream>
