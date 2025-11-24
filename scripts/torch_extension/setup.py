@@ -69,7 +69,7 @@ class CMakeBuild(Command):
         build_dir = os.path.join(cwd, "build")
         print(f"-- Project Root: {project_root}")
         print(f"-- Build Dir:    {build_dir}")
-        experimental_option="ON" if os.getenv("ENABLE_EXPERIMENTAL") else "OFF"
+        experimental_option=os.getenv("ENABLE_EXPERIMENTAL")
 
         cmake_config_cmd = [
             "cmake",
