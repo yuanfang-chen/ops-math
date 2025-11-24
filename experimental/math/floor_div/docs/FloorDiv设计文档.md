@@ -332,14 +332,13 @@ flowchart TD
     K2 -->|Yes| K3["Load one tile (x_tile, y_tile) from GM to UB"]
     K3 --> K4["For each i in tile: out[i] = FloorDivScalar<T>(x[i], y[i])"]
     K4 --> K5{"Type T"}
-    K5 -->|float / half / bfloat16| F1["Float-like path: xf = (float)x; yf = (float)y; qf = floor(xf / yf); out = (T)qf"]
-    K5 -->|unsigned integer| U1["Unsigned path: if y == 0 then out = 0 else out = x / y"]
+    K5 -->|float / half / bfloat16| F1["Float path: xf = (float)x; yf = (float)y; qf = floor(xf / yf); out = (T)qf"]
     K5 -->|signed integer| I1["Signed path: q = x / y; r = x - q * y; if r != 0 and sign(r) != sign(y) then q = q - 1; out = q"]
     F1 --> K6["Write out_tile from UB to GM"]
-    U1 --> K6
     I1 --> K6
     K6 --> K2
     K2 -->|No| K7["Kernel finished"]
+
 ```
 
 ##### 3.2.2.3 AscendC 实现流程图与 TBE 流程图存在的差异点总结
