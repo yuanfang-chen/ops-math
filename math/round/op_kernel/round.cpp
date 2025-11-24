@@ -108,20 +108,11 @@ private:
         {
             AscendC::LocalTensor<float> tmp = tmpBuf.Get<float>();
             AscendC::Cast(tmp, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-            AscendC::printf("decimals is %f\n",decimals);
             if (decimals >1.0f){
                 AscendC::LocalTensor<float> tmp1 = tmpBuf1.Get<float>();
-                for (int i = 0; i < this->processDataNum; i++) {
-                    tmp.SetValue(i, tmp.GetValue(i));
-                    AscendC::printf("xLocal[%d]: %f\n", i, tmp.GetValue(i));
-                }
                 AscendC::Duplicate<float>(tmp1, decimals, this->processDataNum); // 开辟一个向量空间
                 AscendC::Mul(tmp, tmp, tmp1, this->processDataNum);
                 AscendC::Round(tmp, tmp, this->processDataNum);
-                // for (int i = 0; i < this->processDataNum; i++) {
-                //     tmp.SetValue(i, tmp.GetValue(i) / decimals);
-                //     AscendC::printf("还原后yLocal[%d]: %f\n", i, tmp.GetValue(i));
-                // }
                 AscendC::Div(tmp, tmp, tmp1, this->processDataNum);
             }
             else{
@@ -132,9 +123,7 @@ private:
         }
         else
         {   
-            AscendC::printf("float32逻辑分支");
             if(decimals>1.0f){
-                AscendC::printf("大于1.0分支");
                 AscendC::LocalTensor<float> tmp1 = tmpBuf1.Get<float>(); 
                 AscendC::Duplicate<float>(tmp1, decimals, this->processDataNum);
                 AscendC::Mul(xLocal, xLocal, tmp1, this->processDataNum);
@@ -142,15 +131,7 @@ private:
                 AscendC::Div(yLocal, yLocal, tmp1, this->processDataNum);
             }
             else{
-                for (int i = 0; i < this->processDataNum; i++) {
-                    AscendC::printf("xLocal[%d]: %f\n", i, xLocal.GetValue(i));
-                }
-
                 AscendC::Round(yLocal, xLocal, this->processDataNum);
-                for (int i = 0; i < this->processDataNum; i++) {
-                    yLocal.SetValue(i, yLocal.GetValue(i));
-                    AscendC::printf("yLocal[%d]: %f\n", i, yLocal.GetValue(i));
-                }
             }
         }
 
