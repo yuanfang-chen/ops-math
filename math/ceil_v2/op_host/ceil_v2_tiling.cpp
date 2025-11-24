@@ -79,14 +79,11 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     auto outZ = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, outZ);
 
-    auto dimNum = inputShapeX.GetDimNum();
-    OP_CHECK_IF(dimNum == 0, OP_LOGE(context, "CeilV2: input shape dim is 0"), return ge::GRAPH_FAILED);
+    
 
     // 计算总元素数量
-    totalElements = 1;
-    for (size_t i = 0; i < dimNum; ++i) {
-        totalElements *= inputShapeX.GetDim(i);
-    }
+    totalElements =inputShapeX.GetShapeSize();
+    
     
     OP_CHECK_IF(totalElements == 0, OP_LOGE(context, "CeilV2: total elements is 0"), return ge::GRAPH_FAILED);
 
