@@ -10,12 +10,12 @@
  */
 
 /*!
- * \file tile_custom_tiling_data.h
+ * \file tile_tiling_data.h
  * \brief tiling data struct
  */
 
-#ifndef __TILE_CUSTOM_TILLING_DATA_H__
-#define __TILE_CUSTOM_TILLING_DATA_H__
+#ifndef __TILE_TILLING_DATA_H__
+#define __TILE_TILLING_DATA_H__
 
 struct TileTilingData {
     int64_t totalIn;

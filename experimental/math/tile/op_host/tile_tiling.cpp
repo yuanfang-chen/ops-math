@@ -10,7 +10,9 @@ namespace optiling
 
     static ge::graphStatus TilingFunc(gert::TilingContext *context)
     {
-        TileTilingData tiling;
+
+        gert::TilingData tiling;
+        auto *tileData = tiling.GetTilingData<TileTilingData>();
 
         auto inOrigin  = context->GetInputShape(0)->GetOriginShape();
         auto outOrigin = context->GetOutputShape(0)->GetOriginShape();
@@ -18,39 +20,39 @@ namespace optiling
         uint32_t dimNum = static_cast<uint32_t>(inOrigin.GetDimNum());
 
         if (dimNum == 4) {
-            uint32_t n = static_cast<uint32_t>(inOrigin.GetDim(0));
-            uint32_t c = static_cast<uint32_t>(inOrigin.GetDim(1));
-            uint32_t h = static_cast<uint32_t>(inOrigin.GetDim(2));
-            uint32_t w = static_cast<uint32_t>(inOrigin.GetDim(3));
+            uint32_t n_ = static_cast<uint32_t>(inOrigin.GetDim(0));
+            uint32_t c_ = static_cast<uint32_t>(inOrigin.GetDim(1));
+            uint32_t h_ = static_cast<uint32_t>(inOrigin.GetDim(2));
+            uint32_t w_ = static_cast<uint32_t>(inOrigin.GetDim(3));
 
-            uint32_t outN = static_cast<uint32_t>(outOrigin.GetDim(0));
-            uint32_t outC = static_cast<uint32_t>(outOrigin.GetDim(1));
-            uint32_t outH = static_cast<uint32_t>(outOrigin.GetDim(2));
-            uint32_t outW = static_cast<uint32_t>(outOrigin.GetDim(3));
+            uint32_t outN_ = static_cast<uint32_t>(outOrigin.GetDim(0));
+            uint32_t outC_ = static_cast<uint32_t>(outOrigin.GetDim(1));
+            uint32_t outH_ = static_cast<uint32_t>(outOrigin.GetDim(2));
+            uint32_t outW_ = static_cast<uint32_t>(outOrigin.GetDim(3));
 
-            uint32_t totalIn  = inOrigin.GetShapeSize();
-            uint32_t totalOut = outOrigin.GetShapeSize();
+            uint32_t totalIn_  = inOrigin.GetShapeSize();
+            uint32_t totalOut_ = outOrigin.GetShapeSize();
 
-            uint32_t mN = (n == 0) ? 1 : (outN / n);
-            uint32_t mC = (c == 0) ? 1 : (outC / c);
-            uint32_t mH = (h == 0) ? 1 : (outH / h);
-            uint32_t mW = (w == 0) ? 1 : (outW / w);
+            uint32_t mN_ = (n == 0) ? 1 : (outN / n);
+            uint32_t mC_ = (c == 0) ? 1 : (outC / c);
+            uint32_t mH_ = (h == 0) ? 1 : (outH / h);
+            uint32_t mW_ = (w == 0) ? 1 : (outW / w);
 
             context->SetBlockDim(BLOCK_DIM);
 
-            tiling.set_totalIn(totalIn);
-            tiling.set_totalOut(totalOut);
-            tiling.set_tileNum(TILE_NUM);
+            tileData->totalIn = totalIn_;
+            tileData->totalOut = totalOut_;
+            tileData->tileNum = TILE_NUM;
 
-            tiling.set_n(n);
-            tiling.set_c(c);
-            tiling.set_h(h);
-            tiling.set_w(w);
+            tileData->n = n_;
+            tileData->c = c_;
+            tileData->h = h_;
+            tileData->w = w_;
 
-            tiling.set_mN(mN);
-            tiling.set_mC(mC);
-            tiling.set_mH(mH);
-            tiling.set_mW(mW);
+            tileData->mN = mN_;
+            tileData->mC = mC_;
+            tileData->mH = mH_;
+            tileData->mW = mW_;
 
             tiling.SaveToBuffer(context->GetRawTilingData()->GetData(),
                                 context->GetRawTilingData()->GetCapacity());
@@ -62,25 +64,30 @@ namespace optiling
             return ge::GRAPH_SUCCESS;
         }
 
-        uint32_t totalIn  = inOrigin.GetShapeSize();
-        uint32_t totalOut = outOrigin.GetShapeSize();
+        uint32_t totalIn_  = inOrigin.GetShapeSize();
+        uint32_t totalOut_ = outOrigin.GetShapeSize();
 
         context->SetBlockDim(BLOCK_DIM);
 
-        tiling.set_totalIn(totalIn);
-        tiling.set_totalOut(totalOut);
-        tiling.set_tileNum(TILE_NUM);
+        tileData->totalIn = totalIn_;
+        tileData->totalOut = totalOut_;
+        tileData->tileNum = TILE_NUM;
 
-        tiling.set_n(1);
-        tiling.set_c(1);
-        tiling.set_h(1);
-        tiling.set_w(totalIn);
+        tileData.set_n(1);
+        tileData.set_c(1);
+        tileData.set_h(1);
+        tileData.set_w(totalIn_);
 
-        uint32_t mul = (totalIn == 0) ? 1 : (totalOut / totalIn);
-        tiling.set_mN(1);
-        tiling.set_mC(1);
-        tiling.set_mH(1);
-        tiling.set_mW(mul);
+        tileData->n = 1;
+        tileData->c = 1;
+        tileData->h = 1;
+        tileData->w = totalIn_;
+
+        uint32_t mul = (totalIn_ == 0) ? 1 : (totalOut_ / totalIn_);
+        tileData->mN = 1;
+        tileData->mC = 1;
+        tileData->mH = 1;
+        tileData->mW = mul;
 
         tiling.SaveToBuffer(context->GetRawTilingData()->GetData(),
                             context->GetRawTilingData()->GetCapacity());
