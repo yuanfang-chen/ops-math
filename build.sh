@@ -20,7 +20,7 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 # 所有支持的长选项
 SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel" "opkernel_aicpu" "jit"
-  "pkg" "disable_asan" "valgrind" "make_clean" "static"
+  "pkg" "disable_asan" "valgrind" "make_clean" "static" "build-type="
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
   "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path"
 )
@@ -130,14 +130,14 @@ usage() {
         echo "    --ops=op1,op2,...      Compile specified operators (comma-separated for multiple)"
         echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
         echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
-        echo "    --debug                Build with debug mode"
+        echo "    --build-type=<Type>    Specify build-type (Type options: Release/Debug), Default:Release"
         echo "    --experimental         Build experimental version"
         echo "    --cann_3rd_lib_path=<PATH>"
         echo "                           Set ascend third_party package install path, default ./third_party"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --pkg --soc=ascend910b --vendor_name=customize -j16 -O3"
-        echo "    bash build.sh --pkg --ops=add,sub --debug"
+        echo "    bash build.sh --pkg --ops=add,sub --build-type=Debug"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b"
         return
         ;;
@@ -205,11 +205,11 @@ usage() {
         echo "    --ophost               Build ophost library"
         echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
         echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
-        echo "    --debug                Build with debug mode"
+        echo "    --build-type=<Type>    Specify build-type (Type options: Release/Debug), Default:Release"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --ophost -j16 -O3"
-        echo "    bash build.sh --ophost --debug"
+        echo "    bash build.sh --ophost --build-type=Debug"
         return
         ;;
       opapi)
@@ -218,11 +218,11 @@ usage() {
         echo "    --opapi                Build opapi library"
         echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
         echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
-        echo "    --debug                Build with debug mode"
+        echo "    --build-type=<Type>    Specify build-type (Type options: Release/Debug), Default:Release"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opapi -j16 -O3"
-        echo "    bash build.sh --opapi --debug"
+        echo "    bash build.sh --opapi --build-type=Debug"
         return
         ;;
       opgraph)
@@ -231,11 +231,11 @@ usage() {
         echo "    --opgraph              Build opgraph library"
         echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
         echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
-        echo "    --debug                Build with debug mode"
+        echo "    --build-type=<Type>    Specify build-type (Type options: Release/Debug), Default:Release"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opgraph -j16 -O3"
-        echo "    bash build.sh --opgraph --debug"
+        echo "    bash build.sh --opgraph --build-type=Debug"
         return
         ;;
       ophost_test)
@@ -327,7 +327,6 @@ usage() {
   echo $dotted_line
   echo "    The following are all supported arguments:"
   echo $dotted_line
-  echo "    --debug build with debug mode"
   echo "    --cov When building uTest locally, count the coverage."
   echo "    --noexec Only compile ut, do not execute the compiled executable file"
   echo "    --make_clean make clean"
@@ -345,6 +344,7 @@ usage() {
   echo "    --opkernel_aicpu build aicpu kernel"
   echo "    --jit build run package without kernel bin"
   echo "    --pkg build run package with kernel bin"
+  echo "    --build-type specify build-type (Type options: Release/Debug), Default:Release"
   echo "    --experimental Build experimental version"
   echo "    --opapi_test build and run opapi unit tests"
   echo "    --ophost_test build and run ophost unit tests"
@@ -430,6 +430,13 @@ check_param() {
 
     if $(echo ${USE_CMD} | grep -wq "jit"); then
       ENABLE_BINARY=FALSE
+    fi
+  fi
+
+  if [[ -n "${BUILD_TYPE}" ]]; then
+    if [[ "${BUILD_TYPE}" != "Release" && "${BUILD_TYPE}" != "Debug" ]]; then
+      echo "[ERROR] --build-type only support Release/Debug Mode"
+      exit 1
     fi
   fi
 
@@ -520,6 +527,39 @@ set_ut_mode() {
   fi
 }
 
+process_genop() {
+  local opt_name=$1
+  local genop_value=$2
+
+  if [[ "$opt_name" == "genop" ]]; then
+    ENABLE_GENOP=TRUE
+  elif [[ "$opt_name" == "genop_aicpu" ]]; then
+    ENABLE_GENOP_AICPU=TRUE
+  else
+    usage "genop"
+    exit 1
+  fi
+
+  if [[ "$genop_value" != *"/"* ]] || [[ "$genop_value" == *"/" ]]; then
+    usage "$opt_name"
+    exit 1
+  fi
+
+  GENOP_NAME=${genop_value##*/}
+  local remaining=${genop_value%/*}
+
+  if [[ "$remaining" != *"/"* ]]; then
+    GENOP_TYPE=$remaining
+    GENOP_BASE=${BASE_PATH}
+  else
+    GENOP_TYPE=${remaining##*/}
+    GENOP_BASE=${remaining%/*}
+    if [[ ! "$GENOP_BASE" =~ ^/ && ! "$GENOP_BASE" =~ ^[a-zA-Z]: ]]; then
+      GENOP_BASE="${BASE_PATH}/${GENOP_BASE}"
+    fi
+  fi
+}
+
 checkopts() {
   THREAD_NUM=8
   VERBOSE=""
@@ -533,9 +573,9 @@ checkopts() {
   SHOW_HELP=""
   EXAMPLE_NAME=""
   EXAMPLE_MODE=""
+  BUILD_TYPE=""
   USE_CMD="$*"
 
-  ENABLE_DEBUG=FALSE
   ENABLE_CONVERAGE=FALSE
   ENABLE_UT_EXEC=TRUE
   ENABLE_ASAN=TRUE
@@ -615,39 +655,6 @@ checkopts() {
     fi
   done
 
-  process_genop() {
-    local opt_name=$1
-    local genop_value=$2
-
-    if [[ "$opt_name" == "genop" ]]; then
-      ENABLE_GENOP=TRUE
-    elif [[ "$opt_name" == "genop_aicpu" ]]; then
-      ENABLE_GENOP_AICPU=TRUE
-    else
-      usage "genop"
-      exit 1
-    fi
-
-    if [[ "$genop_value" != *"/"* ]] || [[ "$genop_value" == *"/" ]]; then
-      usage "$opt_name"
-      exit 1
-    fi
-
-    GENOP_NAME=${genop_value##*/}
-    local remaining=${genop_value%/*}
-
-    if [[ "$remaining" != *"/"* ]]; then
-      GENOP_TYPE=$remaining
-      GENOP_BASE=${BASE_PATH}
-    else
-      GENOP_TYPE=${remaining##*/}
-      GENOP_BASE=${remaining%/*}
-      if [[ ! "$GENOP_BASE" =~ ^/ && ! "$GENOP_BASE" =~ ^[a-zA-Z]: ]]; then
-        GENOP_BASE="${BASE_PATH}/${GENOP_BASE}"
-      fi
-    fi
-  }
-
   # Process the options
   while getopts $SUPPORTED_SHORT_OPTS opt; do
     case "${opt}" in
@@ -685,10 +692,11 @@ checkopts() {
           VENDOR_NAME=${OPTARG#*=}
           ENABLE_CUSTOM=TRUE
           ;;
+        build-type=*)
+          BUILD_TYPE=${OPTARG#*=} ;;
         cann_3rd_lib_path=*)
           CANN_3RD_LIB_PATH="$(realpath ${OPTARG#*=})"
           ;;
-        debug) ENABLE_DEBUG=TRUE ;;
         cov) ENABLE_CONVERAGE=TRUE ;;
         noexec) ENABLE_UT_EXEC=FALSE ;;
         aicpu) AICPU_ONLY=TRUE ;;
@@ -706,7 +714,6 @@ checkopts() {
         valgrind)
           ENABLE_VALGRIND=TRUE
           ENABLE_UT_EXEC=FALSE
-          ENABLE_DEBUG=TRUE
           ENABLE_ASAN=FALSE
           ;;
         run_example) ENABLE_RUN_EXAMPLE=TRUE ;;
@@ -797,9 +804,6 @@ assemble_cmake_args() {
   if [[ "$ENABLE_VALGRIND" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_VALGRIND=TRUE"
   fi
-  if [[ "$ENABLE_DEBUG" == "TRUE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DENABLE_DEBUG=TRUE"
-  fi
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_TEST=TRUE"
   fi
@@ -842,6 +846,9 @@ assemble_cmake_args() {
   fi
   if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_STATIC=${ENABLE_STATIC}"
+  fi
+  if [[ -n "${BUILD_TYPE}" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
   fi
   if [[ -n $COMPUTE_UNIT ]]; then
     IFS=',' read -ra COMPUTE_UNIT <<<"$COMPUTE_UNIT"
