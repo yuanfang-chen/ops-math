@@ -20,11 +20,11 @@ extern "C" {
 /**
  * @brief aclnnHistc的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_ops_infer
- * @param [in] self: npu device侧的aclTensor，数据类型支持FLOAT、FLOAT16、DOUBLE支持非连续的Tensor，数据格式支持ND
- * @param [in] bins: 直方图bins的数量，数据类型INT32
+ * @param [in] self: npu device侧的aclTensor，数据类型支持FLOAT16、FLOAT32、INT32、INT64、INT16、INT8、UINT8。支持非连续的Tensor，数据格式支持ND
+ * @param [in] bins: 直方图bins的数量，数据类型INT64
  * @param [in] min: 直方图统计下限（包括），host侧的aclScalar，数据类型需要可转换成FLOAT的数据类型。
  * @param [in] max: 直方图统计上限（包括），host侧的aclScalar，数据类型需要可转换成FLOAT的数据类型。
- * @param [in] out: npu device侧的aclTensor，数据类型支持FLOAT、INT32。且数据类型是self可转化的数据类型。数据格式支持ND
+ * @param [in] out: npu device侧的aclTensor，数据类型支持FLOAT16、FLOAT32、INT32、INT64、INT16、INT8、UINT8。且数据类型是self可转化的数据类型。数据格式支持ND
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
@@ -37,8 +37,8 @@ ACLNN_API aclnnStatus aclnnHistcGetWorkspaceSize(
  * @brief aclnnHistc的第二段接口，用于执行计算。
  * @param [in] workspace: 在npu device侧申请的workspace内存起址。
  * @param [in] workspaceSize: 在npu device侧申请的workspace大小，由第一段接口aclnnHistcGetWorkspaceSize获取。
- * @param [in] stream: acl stream流。
  * @param [in] executor: op执行器，包含了算子计算流程。
+ * @param [in] stream: acl stream流。
  * @return aclnnStatus: 返回状态码。
  */
 ACLNN_API aclnnStatus aclnnHistc(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
