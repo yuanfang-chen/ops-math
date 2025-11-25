@@ -12,4 +12,3 @@
  * \file cumsum_infershape.cpp
  * \brief
  */
-
