@@ -14,7 +14,7 @@
 #include "gtest/gtest.h"
 
 #include "opdev/platform.h"
-#include "../../../op_host/op_api/aclnn_sqrt.h"
+#include "../../../op_api/aclnn_sqrt.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
@@ -49,7 +49,7 @@ TEST_F(sqrt_test, case_01_float)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
-TEST_F(l2_isfinite_test, case_02_float16)
+TEST_F(sqrt_test, case_02_float16)
 {
     op::SetPlatformSocVersion(op::SocVersion::ASCEND910_95);
 

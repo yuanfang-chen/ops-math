@@ -22,12 +22,13 @@
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "data_utils.h"
-#include "tiling_case_executor.h"
-#include "../op_host/sqrt_tiling.h"
+#include "../../../op_kernel/sqrt.cpp"
+#include "../../../op_kernel/sqrt.h" 
 
 using namespace std;
 
 extern "C" __global__ __aicore__ void sqrt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
+
 
 class SqrtTest : public testing::Test {
 protected:
@@ -59,20 +60,6 @@ inline T1 CeilAlign(T1 a, T2 b)
 
 TEST_F(SqrtTest, test_case_float16_1)
 {
-    optiling::SqrtCompileInfo compileInfo = {64, 262144, false};
-    gert::TilingContextPara tilingContextPara(
-        "Sqrt",
-        {
-            {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {
-            {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        &compileInfo);
-    TilingInfo tilingInfo;
-    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
-    EXPECT_EQ(tilingRet, true);
-
     system("cd ./sqrt_data/ && python3 gen_data.py '(128, 64)' 'float16'");
     uint32_t dataCount = 128 * 64;
     size_t inputByteSize = dataCount * sizeof(half);
@@ -83,12 +70,23 @@ TEST_F(SqrtTest, test_case_float16_1)
     size_t outputByteSize = dataCount * sizeof(half);
     uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
 
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
-    std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
-    ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
+    size_t workspaceSize = 32 * 1024 * 1024;
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(workspaceSize);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(SqrtTilingData));
+
+    SqrtTilingData* tilingData = reinterpret_cast<SqrtTilingData*>(tiling);
+
+    tilingData->smallCoreDataNum = 1;
+    tilingData->bigCoreDataNum = 0;
+    tilingData->tileDataNum = 55;
+    tilingData->smallTailDataNum = 55;
+    tilingData->bigTailDataNum = 0;
+    tilingData->finalSmallTileNum = 5;
+    tilingData->finalBigTileNum = 0;
+    tilingData->tailBlockNum = 5;
+
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(sqrt, tilingInfo.blockNum, x, y, workspace, tiling);
+    ICPU_RUN_KF(sqrt, 1, x, y, workspace, (uint8_t*)(tilingData));
 
     fileName = "./sqrt_data/float16_output_t_sqrt.bin";
     WriteFile(fileName, y, outputByteSize);
@@ -103,20 +101,6 @@ TEST_F(SqrtTest, test_case_float16_1)
 
 TEST_F(SqrtTest, test_case_float32_1)
 {
-    optiling::SqrtCompileInfo compileInfo = {64, 262144, false};
-    gert::TilingContextPara tilingContextPara(
-        "Sqrt",
-        {
-            {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        &compileInfo);
-    TilingInfo tilingInfo;
-    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
-    EXPECT_EQ(tilingRet, true);
-
     system("cd ./sqrt_data/ && python3 gen_data.py '(256, 33)' 'float32'");
     uint32_t dataCount = 256 * 33;
     size_t inputByteSize = dataCount * sizeof(float);
@@ -127,12 +111,23 @@ TEST_F(SqrtTest, test_case_float32_1)
     size_t outputByteSize = dataCount * sizeof(float);
     uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
 
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
-    std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
-    ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
+    size_t workspaceSize = 32 * 1024 * 1024;
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(workspaceSize);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(SqrtTilingData));
+
+    SqrtTilingData* tilingData = reinterpret_cast<SqrtTilingData*>(tiling);
+
+    tilingData->smallCoreDataNum = 1;
+    tilingData->bigCoreDataNum = 0;
+    tilingData->tileDataNum = 55;
+    tilingData->smallTailDataNum = 55;
+    tilingData->bigTailDataNum = 0;
+    tilingData->finalSmallTileNum = 5;
+    tilingData->finalBigTileNum = 0;
+    tilingData->tailBlockNum = 5;
+
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(sqrt, tilingInfo.blockNum, x, y, workspace, tiling);
+    ICPU_RUN_KF(sqrt, 1, x, y, workspace, (uint8_t*)(tilingData));
 
     fileName = "./sqrt_data/float32_output_t_sqrt.bin";
     WriteFile(fileName, y, outputByteSize);
