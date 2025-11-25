@@ -10,7 +10,6 @@
 import os
 import shutil
 import subprocess
-import sys
 from setuptools import setup, find_packages, Distribution, Command
 from wheel.bdist_wheel import bdist_wheel
 
@@ -41,11 +40,8 @@ class CleanCommand(Command):
             print(f"Removing generated library: {so_file}")
             os.remove(so_file)
         for directory_path in dirs_to_remove:
-            if os.path.exists(directory_path):
-                print(f"Removing directory: {directory_path}")
-                shutil.rmtree(directory_path)
-            else:
-                print(f"Directory not found, skipping: {directory_path}")
+            print(f"Removing directory: {directory_path}")
+            shutil.rmtree(directory_path)
 
 
 class BinaryDistribution(Distribution):
@@ -97,15 +93,11 @@ class CMakeBuild(Command):
             "--target", "_C"
         ]
 
-        try:
-            print(f"Running CMake Config: {' '.join(cmake_config_cmd)}")
-            subprocess.check_call(cmake_config_cmd, cwd=current_working_directory)
+        print(f"Running CMake Config: {' '.join(cmake_config_cmd)}")
+        subprocess.check_call(cmake_config_cmd, cwd=current_working_directory)
 
-            print(f"Running CMake Build: {' '.join(cmake_build_cmd)}")
-            subprocess.check_call(cmake_build_cmd, cwd=current_working_directory)
-        except subprocess.CalledProcessError as e:
-            print(f"Error during CMake build: {e}")
-            raise RuntimeError(f"CMake build failed: {e}") from e
+        print(f"Running CMake Build: {' '.join(cmake_build_cmd)}")
+        subprocess.check_call(cmake_build_cmd, cwd=current_working_directory)
 
 
 class ABI3Wheel(bdist_wheel):
@@ -136,7 +128,7 @@ setup(
     description="NPU Math Extension",
     packages=find_packages(),
     package_data={
-        PACKAGE_NAME: ["*.so", "*.abi3.so"],
+        PACKAGE_NAME: ["_C.abi3.so"],
     },
     distclass=BinaryDistribution,
     cmdclass=cmdclass,
