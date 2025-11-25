@@ -36,7 +36,7 @@ $out_i=if(condition_i) ? self_i : other_i$
       <td>condition</td>
       <td>输入</td>
       <td>待进行select_v2计算的入参，公式中的condition。</td>
-      <td>BOOL、BOOL、BOOL、BOOL、BOOL、BOOL、BOOL、BOOL、BOOL、BOOL</td>
+      <td>BOOL</td>
       <td>ND</td>
     </tr>  
     <tr>  
@@ -44,7 +44,7 @@ $out_i=if(condition_i) ? self_i : other_i$
       <td>self</td>
       <td>输入</td>
       <td>待进行select_v2计算的入参，公式中的self。</td>
-      <td>BOOL、BOOL、BOOL、BOOL、BOOL、BOOL、BOOL、BOOL、BOOL、BOOL</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
     </tr>  
     <tr>
