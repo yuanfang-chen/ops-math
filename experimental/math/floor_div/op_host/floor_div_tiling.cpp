@@ -1,129 +1,162 @@
 /**
- * FloorDiv tiling — align to angle_v2 style
+ * FloorDiv AscendC tiling (add_example style)
  */
-#include <sstream>
-#include "register/op_impl_registry.h"
-#include "tiling/platform/platform_ascendc.h"
-#include "platform/platform_infos_def.h"
-#include "util/math_util.h"
 #include "log/log.h"
-#include "floor_div_tiling.h"
+#include "util/math_util.h"
+#include "tiling_base/tiling_util.h"
+#include "tiling_base/tiling_templates_registry.h"
+
+#include "../op_kernel/floor_div_tiling_data.h"
+#include "../op_kernel/floor_div_tiling_key.h"
 
 namespace optiling {
 
-constexpr uint64_t KEY_FP32  = 1UL;
-constexpr uint64_t KEY_FP16  = 2UL;
-constexpr uint64_t KEY_BF16  = 3UL;
-constexpr uint64_t KEY_INT32 = 4UL;
-constexpr uint64_t KEY_INT16 = 5UL;
-constexpr uint64_t KEY_INT8  = 6UL;
-constexpr uint64_t KEY_UINT8 = 7UL;
+using namespace Ops::Math::OpTiling;
 
-constexpr uint32_t SIZE_OF_B8  = 1;
-constexpr uint32_t SIZE_OF_B16 = 2;
-constexpr uint32_t SIZE_OF_B32 = 4;
-constexpr uint32_t BYTE_BLOCK  = 32;
+const uint32_t BLOCK_DIM = 8;
+const int64_t  TILE_NUM  = 8;
+const uint32_t WS_SYS_SIZE = 0U;  // FloorDiv AscendC kernel 不需要 GM workspace
 
-static inline uint64_t MakeDtypeKey(ge::DataType dt)
-{
-    switch (dt) {
-        case ge::DT_FLOAT:   return KEY_FP32;
-        case ge::DT_FLOAT16: return KEY_FP16;
-        case ge::DT_BF16:    return KEY_BF16;
-        case ge::DT_INT32:   return KEY_INT32;
-        case ge::DT_INT16:   return KEY_INT16;
-        case ge::DT_INT8:    return KEY_INT8;
-        case ge::DT_UINT8:   return KEY_UINT8;
-        default:             return KEY_FP32;
-    }
-}
-
-class FloorDivTiling {
-public:
-    explicit FloorDivTiling(gert::TilingContext* ctx) : ctx_(ctx) {}
-    ge::graphStatus Init();
-    ge::graphStatus RunKernelTiling();
-    void Print() const;
-
-private:
-    void SetTilingKey(ge::DataType dt) { ctx_->SetTilingKey(MakeDtypeKey(dt)); }
-    void GetAlignNum(ge::DataType dt) {
-        switch (dt) {
-            case ge::DT_FLOAT16: alignNum_ = BYTE_BLOCK / SIZE_OF_B16; break; // 16
-            case ge::DT_INT8:    alignNum_ = BYTE_BLOCK / SIZE_OF_B8;  break; // 32
-            case ge::DT_INT16:   alignNum_ = BYTE_BLOCK / SIZE_OF_B16; break; // 16
-            default:             alignNum_ = BYTE_BLOCK / SIZE_OF_B32; break; // 8
-        }
-    }
-
-private:
-    FloorDivTilingData    td_;
-    gert::TilingContext*  ctx_{nullptr};
-    uint32_t              blockDim_{0};
-    uint32_t              alignNum_{0};
-    uint32_t              totalLen_{1};
+struct FloorDivCompileInfo {
 };
 
-ge::graphStatus FloorDivTiling::Init()
+// 平台信息（UB / coreNum）
+static ge::graphStatus GetPlatformInfo(gert::TilingContext *context,
+                                       uint64_t &ubSize,
+                                       int64_t &coreNum)
 {
-    OP_LOGD(ctx_, "FloorDiv tiling init.");
+    fe::PlatFormInfos *platformInfoPtr = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
 
-    // 与 angle_v2 相同：用 GetInputShape()->GetStorageShape()->GetShapeSize()
-    auto inputShape0 = ctx_->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(ctx_, inputShape0);
-    auto xShape = inputShape0->GetStorageShape();
-    totalLen_   = xShape.GetShapeSize();
+    coreNum = ascendcPlatform.GetCoreNumAiv();
+    OP_CHECK_IF(coreNum == 0,
+                OP_LOGE(context, "FloorDiv: coreNum is 0"),
+                return ge::GRAPH_FAILED);
 
-    // 平台信息与 blockDim
-    auto platformInfo = ctx_->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(ctx_, platformInfo);
-    platform_ascendc::PlatformAscendC plat(platformInfo);
-    blockDim_ = plat.GetCoreNumAiv();
-    if (blockDim_ == 0) blockDim_ = 1;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    OP_CHECK_IF(ubSize == 0,
+                OP_LOGE(context, "FloorDiv: UB size is 0"),
+                return ge::GRAPH_FAILED);
 
-    // dtype key
-    auto inDesc0 = ctx_->GetInputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(ctx_, inDesc0);
-    auto dt = inDesc0->GetDataType();
-    SetTilingKey(dt);
-    GetAlignNum(dt);
-
-    OP_LOGD(ctx_, "FloorDiv tiling init done. totalLen=%u blockDim=%u alignNum=%u",
-            totalLen_, blockDim_, alignNum_);
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus FloorDivTiling::RunKernelTiling()
+// shape + dtype
+static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext *context,
+                                         int64_t &totalLength,
+                                         ge::DataType &dataType)
 {
-    ctx_->SetBlockDim(blockDim_);
+    auto inputX = context->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
 
-    td_.set_totalLength(totalLen_);
-    td_.set_alignNum(alignNum_);
+    // 标量视为 shape{1}
+    auto xStorageShape = EnsureNotScalar(inputX->GetStorageShape());
+    auto dimNum = xStorageShape.GetDimNum();
+    OP_CHECK_IF(dimNum == 0,
+                OP_LOGE(context, "FloorDiv: dim num is 0"),
+                return ge::GRAPH_FAILED);
 
-    auto raw = ctx_->GetRawTilingData();
-    OP_CHECK_NULL_WITH_CONTEXT(ctx_, raw);
-    td_.SaveToBuffer(raw->GetData(), raw->GetCapacity());
-    raw->SetDataSize(td_.GetDataSize());
+    totalLength = 1;
+    for (uint32_t i = 0; i < dimNum; ++i) {
+        auto d = xStorageShape.GetDim(i);
+        OP_CHECK_IF(d <= 0,
+                    OP_LOGE(context, "FloorDiv: invalid dim[%u]=%ld", i, d),
+                    return ge::GRAPH_FAILED);
+        totalLength *= d;
+    }
 
-    Print();
+    auto inputDesc = context->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
+    dataType = inputDesc->GetDataType();
+
+    const std::set<ge::DataType> supportedDtype = {
+        ge::DT_FLOAT16,
+        ge::DT_FLOAT,
+        ge::DT_BF16,
+        ge::DT_INT32
+    };
+    OP_CHECK_IF(supportedDtype.count(dataType) == 0,
+                OP_LOGE(context, "FloorDiv: unsupported dtype %d",
+                       static_cast<int32_t>(dataType)),
+                return ge::GRAPH_FAILED);
+
     return ge::GRAPH_SUCCESS;
 }
 
-void FloorDivTiling::Print() const
+static ge::graphStatus GetWorkspaceSize(gert::TilingContext *context)
 {
-    OP_LOGD(ctx_, "FloorDiv tiling: blockDim=%u totalLen=%u alignNum=%u",
-            blockDim_, totalLen_, alignNum_);
+    size_t *currentWorkspace = context->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
+    currentWorkspace[0] = WS_SYS_SIZE;
+    return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus TilingFloorDiv(gert::TilingContext* context)
+// 主 tiling 函数
+static ge::graphStatus FloorDivTilingFunc(gert::TilingContext *context)
 {
-    FloorDivTiling obj(context);
-    auto st = obj.Init();
-    if (st != ge::GRAPH_SUCCESS) return st;
-    return obj.RunKernelTiling();
+    // 1. 平台信息：UB / coreNum
+    uint64_t ubSize = 0;
+    int64_t coreNum = 0;
+    OP_CHECK_IF(
+        GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context, "FloorDiv: GetPlatformInfo error"),
+        return ge::GRAPH_FAILED);
+
+    // 2. shape / dtype 信息
+    int64_t totalIdx = 0;          // ⭐ 一定要有这句
+    ge::DataType dataType;
+
+    OP_CHECK_IF(
+        GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context, "FloorDiv: GetShapeAttrsInfo error"),
+        return ge::GRAPH_FAILED);
+
+    // 3. workspace
+    OP_CHECK_IF(
+        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context, "FloorDiv: GetWorkspaceSize error"),
+        return ge::GRAPH_FAILED);
+
+    // 4. 设置 tiling data
+    FloorDivTilingData *tiling = context->GetTilingData<FloorDivTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
+    OP_CHECK_IF(
+        memset_s(tiling, sizeof(FloorDivTilingData), 0, sizeof(FloorDivTilingData)) != EOK,
+        OP_LOGE(context, "FloorDiv: memset_s tiling data error"),
+        return ge::GRAPH_FAILED);
+
+    tiling->totalLength = totalIdx;   // ⭐ 用 totalIdx 填 totalLength
+    tiling->alignNum    = TILE_NUM;   // ⭐ 保持和 add_example 一致的 tileNum 语义
+
+    // 5. blockDim & tilingKey
+    context->SetBlockDim(BLOCK_DIM);
+
+    uint64_t tilingKey = 0;
+    if (dataType == ge::DT_FLOAT16) {
+        tilingKey = GET_TPL_TILING_KEY(FLOORDIV_TPL_SCH_MODE_FP16);
+    } else if (dataType == ge::DT_FLOAT) {
+        tilingKey = GET_TPL_TILING_KEY(FLOORDIV_TPL_SCH_MODE_FP32);
+    } else if (dataType == ge::DT_BF16) {
+        tilingKey = GET_TPL_TILING_KEY(FLOORDIV_TPL_SCH_MODE_BF16);
+    } else if (dataType == ge::DT_INT32) {
+        tilingKey = GET_TPL_TILING_KEY(FLOORDIV_TPL_SCH_MODE_INT32);
+    } else {
+        OP_LOGE(context, "FloorDiv: invalid dtype when set tilingKey");
+        return ge::GRAPH_FAILED;
+    }
+    context->SetTilingKey(tilingKey);
+
+    return ge::GRAPH_SUCCESS;
 }
 
-// 注册方式与 angle_v2 一致
-IMPL_OP_OPTILING(FloorDiv).Tiling(TilingFloorDiv);
+static ge::graphStatus TilingParseForFloorDiv([[maybe_unused]] gert::TilingParseContext *context)
+{
+    return ge::GRAPH_SUCCESS;
+}
+
+IMPL_OP_OPTILING(FloorDiv)
+    .Tiling(FloorDivTilingFunc)
+    .TilingParse<FloorDivCompileInfo>(TilingParseForFloorDiv);
 
 } // namespace optiling

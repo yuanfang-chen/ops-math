@@ -244,9 +244,13 @@ int RunFloorDivideTensorTensorFloat32Basic(aclrtStream stream)
     void *workspaceAddr = nullptr;
     aclOpExecutor *executor = nullptr;
 
-    ret = aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS,
-              LOG_PRINT("[%s] aclnnFloorDivideGetWorkspaceSize failed. ERROR: %d\n", caseName, ret); return ret);
+    aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
+    if (ret != ACL_SUCCESS) {
+        const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
+        std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
+                << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+        return false;
+    }
 
     if (workspaceSize > static_cast<uint64_t>(0)) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -325,9 +329,13 @@ int RunFloorDivideTensorTensorFloat32Broadcast(aclrtStream stream)
     void *workspaceAddr = nullptr;
     aclOpExecutor *executor = nullptr;
 
-    ret = aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS,
-              LOG_PRINT("[%s] aclnnFloorDivideGetWorkspaceSize failed. ERROR: %d\n", caseName, ret); return ret);
+    aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
+    if (ret != ACL_SUCCESS) {
+        const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
+        std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
+                << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+        return false;
+    }
 
     if (workspaceSize > static_cast<uint64_t>(0)) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -470,9 +478,13 @@ int RunFloorDivideTensorTensorInt32(aclrtStream stream)
     void *workspaceAddr = nullptr;
     aclOpExecutor *executor = nullptr;
 
-    ret = aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS,
-              LOG_PRINT("[%s] aclnnFloorDivideGetWorkspaceSize failed. ERROR: %d\n", caseName, ret); return ret);
+    aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
+    if (ret != ACL_SUCCESS) {
+        const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
+        std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
+                << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+        return false;
+    }
 
     if (workspaceSize > static_cast<uint64_t>(0)) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -560,9 +572,13 @@ int RunFloorDivideTensorTensorFloat32HighDimBroadcast(aclrtStream stream)
     void *workspaceAddr = nullptr;
     aclOpExecutor *executor = nullptr;
 
-    ret = aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS,
-              LOG_PRINT("[%s] aclnnFloorDivideGetWorkspaceSize failed. ERROR: %d\n", caseName, ret); return ret);
+    aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
+    if (ret != ACL_SUCCESS) {
+        const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
+        std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
+                << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+        return false;
+    }
 
     if (workspaceSize > static_cast<uint64_t>(0)) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -641,10 +657,14 @@ int RunFloorDivideTensorTensorInt32Broadcast(aclrtStream stream)
     void *workspaceAddr = nullptr;
     aclOpExecutor *executor = nullptr;
 
-    ret = aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS,
-              LOG_PRINT("[%s] aclnnFloorDivideGetWorkspaceSize failed. ERROR: %d\n", caseName, ret); return ret);
-
+    aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
+    if (ret != ACL_SUCCESS) {
+        const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
+        std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
+                << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+        return false;
+    }
+    
     if (workspaceSize > static_cast<uint64_t>(0)) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS,
@@ -722,11 +742,14 @@ int RunFloorDividePerf(aclrtStream stream)
         void *workspaceAddr = nullptr;
         aclOpExecutor *executor = nullptr;
 
-        int r = aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
-        if (r != ACL_SUCCESS) {
-            LOG_PRINT("[%s] [%s] GetWorkspaceSize failed, ret=%d\n", caseName, tag, r);
-            return r;
+        aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
+        if (ret != ACL_SUCCESS) {
+            const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
+            std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
+                    << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+            return false;
         }
+        
         if (workspaceSize > 0) {
             r = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
             if (r != ACL_SUCCESS) {
