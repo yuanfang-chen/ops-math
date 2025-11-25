@@ -1,39 +1,55 @@
-### FloorDiv (AscendC / AiCore) —— 完整实现说明
+# FloorDiv
 
-本目录为 **FloorDiv** 的 NPU（AiCore, AscendC）实现，接口与工程中 `angle_v2` / `add_lora` 等算子保持一致。
-已提供：**AscendC 内核**、**Host 侧 Tiling**、**opc 二进制配置**、**AICPU 兜底**。
+## 1. 产品支持情况
 
----
+`FloorDiv` 算子支持以下数据类型：
 
-#### 1. 功能与语义
+- 浮点类型：`float16`, `float32`, `bf16`
+- 整数类型：`int32`, `int16`, `int8`, `uint8`
 
-* **算子名**：`FloorDiv`（逐元素除法并向下取整）。
-* **输入/输出**：`out = floor(x / y)`；默认 **等形状**（no-broadcast）在 AiCore 上直接计算；若存在广播，由 Host 侧接口判定并可回落 AICPU（或后续扩展 kernel 增加广播索引）。
-* **整数语义**：数学 floor 除法：先趋零截断 `q = x / y`，余数 `r = x - q*y`，若 `r != 0` 且 `sign(r) != sign(y)` 则 `q--`。
-* **浮点语义**：`out = floor(x / y)`。
+算子默认不支持广播，输入张量必须具备相同的形状。
 
-**支持数据类型**
+------
 
-* 浮点：`float16`、`float32`、`bf16`
-* 整数：`int32`、`int16`、`int8`、`uint8`
+## 2. 功能说明
 
-> 可扩展到 `int64/double`：按相同模式补 dtypeKey、模板与 `binary.json` 条目。
+`FloorDiv` 算子执行逐元素的除法并向下取整操作。公式如下：
 
----
+y=⌊xy⌋y = \left\lfloor \frac{x}{y} \right\rfloory=⌊yx⌋
 
-#### 2. 启用 AiCore 路径
+### 功能描述：
 
-* 在 `math/floor_div/op_host/op_api/floordiv.cpp` 中确保：
+- **整数语义**：
+  - 先计算 `q = x / y`，然后计算余数 `r = x - q * y`，如果 `r != 0` 且 `sign(r) != sign(y)`，则 `q = q - 1`；
+- **浮点语义**：
+  - `y = floor(x / y)`。
 
-  * `IsAiCoreSupport(...)` 对以下 dtype 返回 `true`：`float16/float32/bf16/int32/int16/int8/uint8`；
-  * 如需稳妥处理广播，**仅等形状走 AiCore**，其它回落 AICPU；
-* 满足条件时自动通过 `ADD_TO_LAUNCHER_LIST_AICORE(FloorDiv, ...)` 启动 AscendC 内核，否则回落 AICPU。
+支持的数据类型包括：`float16`, `float32`, `bf16`, `int32`, `int16`, `int8`, `uint8`。
 
----
+------
 
-#### 3. 实现与调优要点
+## 3. 参数说明
 
-* **扁平化 + 均匀分核**：`lenPerCore = ceil(totalLength/coreNum)`，尾部收敛。
-* **UB tile**：默认 `TILE = 1024`；可按 910B UB 容量放大或加 ping-pong。
-* **向量化**：当前使用标量循环保证语义可读与正确；后续可替换为向量指令以提升吞吐。
-* **广播处理**：当前建议在 `IsAiCoreSupport` 阶段回落；如需 AiCore 支持广播，可扩展 tiling 传入 strides/shape，并在 kernel 做索引映射。
+| 参数名 | 输入/输出/属性 | 描述   | 数据类型                                                     | 数据格式 |
+| ------ | -------------- | ------ | ------------------------------------------------------------ | -------- |
+| `x`    | 输入           | 被除数 | `float16`, `float32`, `bf16`, `int32`, `int16`, `int8`, `uint8` | ND       |
+| `y`    | 输入           | 除数   | `float16`, `float32`, `bf16`, `int32`, `int16`, `int8`, `uint8` | ND       |
+| `out`  | 输出           | 结果   | `float16`, `float32`, `bf16`, `int32`, `int16`, `int8`, `uint8` | ND       |
+
+## 4. 约束说明
+
+- **数据类型支持**：
+   `FloorDiv` 算子支持的所有数据类型为：`float16`, `float32`, `bf16`, `int32`, `int16`, `int8`, `uint8`。
+   当前版本不支持 `int64` 数据类型。
+- **广播支持**：
+   当前版本的 `FloorDiv` 算子默认不支持广播。输入张量 `x` 和 `y` 必须具有相同的形状。如果需要广播支持，需在 Host 侧接口处理并回落到 AICPU。
+- **除零处理**：
+  - 对于 **无符号整数类型**（`uint8`），若 `y == 0`，则直接返回 `0`；
+  - 对于其他数据类型，按照标准的 `floor(x / y)` 计算。
+
+## 5. 调用说明
+
+| 调用方式   | 调用样例              | 说明                                            |
+| ---------- | --------------------- | ----------------------------------------------- |
+| aclnn调用  | `test_aclnn_floordiv` | 通过 `aclnnFloorDiv` 接口调用 `FloorDiv` 算子。 |
+| 图模式调用 | `test_geir_floordiv`  | 通过算子IR调用 `FloorDiv` 算子。                |
