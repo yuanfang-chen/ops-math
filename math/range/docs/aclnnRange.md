@@ -64,7 +64,7 @@ $$
 第一段接口完成入参校验，出现以下场景时报错：
 161001 (ACLNN_ERR_PARAM_NULLPTR)：1. 传入的start、end、step或out是空指针。
 161002 (ACLNN_ERR_PARAM_INVALID)：1. start、end、step或out的数据类型不在支持的范围之内。
-                                  2. start、end、step不满足range的运算逻辑，即在step大于0时输入的start大于end，或者step小于0时输入的start小于end， 或者start等于end。
+                                  2. start、end、step不满足range的运算逻辑，即在step大于0时输入的start大于end，或者step小于0时输入的start小于end。
 ```
 
 ## aclnnRange
