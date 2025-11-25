@@ -327,17 +327,26 @@ Kernel 在展平视图 `[0,totalLength)` 上逐元素执行 `FloorDivScalar<T>`�
 
 ```mermaid
 flowchart TD
-    K0["Get tiling data (totalLength, alignNum)"] --> K1["Compute start and end for this core"]
-    K1 --> K2{"More elements to process in this range?"}
-    K2 -->|Yes| K3["Load one tile (x_tile, y_tile) from GM to UB"]
-    K3 --> K4["For each i in tile: out[i] = FloorDivScalar<T>(x[i], y[i])"]
-    K4 --> K5{"Type T"}
-    K5 -->|float / half / bfloat16| F1["Float path: xf = (float)x; yf = (float)y; qf = floor(xf / yf); out = (T)qf"]
-    K5 -->|signed integer| I1["Signed path: q = x / y; r = x - q * y; if r != 0 and sign(r) != sign(y) then q = q - 1; out = q"]
-    F1 --> K6["Write out_tile from UB to GM"]
-    I1 --> K6
+    K0[Get tiling totalLength and alignNum] --> K1[Compute start and end for core]
+    K1 --> K2{More elements in range}
+    K2 -->|yes| K3[Load tile from GM to UB]
+    K3 --> K4[Compute FloorDiv for tile]
+    K4 --> K5{dtype T}
+
+    K5 -->|fp16| P1[Use fp16 for divide and floor]
+    K5 -->|fp32 or bf16| P2[Cast to fp32 then divide and floor]
+    K5 -->|int32| P3[Cast to fp32 compute then cast back to int32]
+    K5 -->|int8 or uint8| P4[Cast to fp16 compute then cast back]
+    K5 -->|other signed int| P5[Use integer floor algorithm]
+
+    P1 --> K6[Write tile from UB to GM]
+    P2 --> K6
+    P3 --> K6
+    P4 --> K6
+    P5 --> K6
+
     K6 --> K2
-    K2 -->|No| K7["Kernel finished"]
+    K2 -->|no| K7[Kernel finished]
 
 ```
 
