@@ -77,7 +77,7 @@ int CreateAclTensor(
 template <typename T>
 int CreateAclIntArray(const std::vector<T>& hostData, aclIntArray** intArray)
 {
-    auto size = GetShapeSize(hostData) * sizeof(T);
+    //auto size = GetShapeSize(hostData) * sizeof(T);
 
     // 调用aclCreateIntArray接口创建aclIntArray
     *intArray = aclCreateIntArray(hostData.data(), hostData.size());
