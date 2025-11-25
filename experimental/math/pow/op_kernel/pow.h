@@ -38,7 +38,7 @@ class KernelPow {
 public:
     __aicore__ inline KernelPow(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR exponent, GM_ADDR y, PowTilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR exponent, GM_ADDR y, const PowTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -74,7 +74,7 @@ private:
 };
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM_ADDR exponent, GM_ADDR y, PowTilingData* tilingData)
+__aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM_ADDR exponent, GM_ADDR y, const PowTilingData* tilingData)
 {
     ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreNum = GetBlockIdx();
