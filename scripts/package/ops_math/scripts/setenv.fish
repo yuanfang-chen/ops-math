@@ -10,24 +10,24 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-set param_mult_ver $argv[1]
 set REAL_SHELL_PATH (realpath (command -v $argv[0]))
+set MULTI_VERSION $argv[1]
 set CANN_PATH (cd (dirname $REAL_SHELL_PATH)/../../ && pwd)
-if test -d "$CANN_PATH/ops_math" -a test -d "$CANN_PATH/../latest"
+if test -d "$CANN_PATH/opp" -a test -d "$CANN_PATH/../latest"
     set INSATLL_PATH (cd (dirname $REAL_SHELL_PATH)/../../../ && pwd)
-    if test -L "$INSATLL_PATH/latest/ops_math"
-        set _ASCEND_OPS_MATH_PATH (cd $CANN_PATH/ops_math && pwd)
-        if test "$param_mult_ver" = "multi_version"
-            set _ASCEND_OPS_MATH_PATH (cd $INSATLL_PATH/latest/ops_math && pwd)
+    if test -L "$INSATLL_PATH/latest/opp"
+        set _ASCEND_OPP_PATH (cd $CANN_PATH/opp && pwd)
+        if test "$MULTI_VERSION" = "multi_version"
+            set _ASCEND_OPP_PATH (cd $INSATLL_PATH/latest/opp && pwd)
         end
     end
-elseif test -d "$CANN_PATH/ops_math"
-    set _ASCEND_OPS_MATH_PATH (cd $CANN_PATH/ops_math && pwd)
+elseif test -d "$CANN_PATH/opp"
+    set _ASCEND_OPP_PATH (cd $CANN_PATH/opp && pwd)
 end
 
-set -x ASCEND_OPS_MATH_PATH $_ASCEND_OPS_MATH_PATH
+set -x ASCEND_OPP_PATH $_ASCEND_OPP_PATH
 
-pylib_path="${_ASCEND_OPS_MATH_PATH}/python/site-packages/"
+pylib_path="${_ASCEND_OPP_PATH}/python/site-packages/"
 if test -d ${pylib_path}
     set -x PYTHONPATH $PYTHONPATH:$pylib_path
 end

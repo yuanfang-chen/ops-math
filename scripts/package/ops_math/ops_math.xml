@@ -34,7 +34,5 @@
     <dir_info value="ops_math" install_path="ops_math" install_type="all">
         <path value="ops_math/script" install_mod="555"/>
         <path value="ops_math/bin" install_mod="555"/>
-        <path value="ops_math/lib64" install_mod="555"/>
-        <path value="ops_math/include" install_mod="555"/>
     </dir_info>
 </config>
