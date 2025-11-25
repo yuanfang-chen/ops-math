@@ -21,7 +21,7 @@
 #include "sqrt_tiling_data.h"
 #include "sqrt_tiling_key.h"
 
-namespace MySqrt {
+namespace MySqrt{
 
 using namespace AscendC;
 
@@ -81,7 +81,7 @@ __aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::Init(
     yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + globalBufferIndex, this->coreDataNum);
     pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
     pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
-    if constexpr (!std::is_same_v<TYPE_X, float32_t>) {
+    if constexpr (!std::is_same_v<TYPE_X, float>) {
         pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
     }
 }
@@ -107,7 +107,7 @@ __aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::Compute(int32_t progress)
 {
     AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.DeQue<TYPE_X>();
     AscendC::LocalTensor<TYPE_Y> yLocal = outQueueY.AllocTensor<TYPE_Y>();
-    if constexpr (!std::is_same_v<TYPE_X, float32_t>) {
+    if constexpr (!std::is_same_v<TYPE_X, float>) {
         AscendC::LocalTensor<float> p1 = tmp1.Get<float>();
         AscendC::Cast(p1, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::PipeBarrier<PIPE_V>();

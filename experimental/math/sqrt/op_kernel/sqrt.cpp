@@ -15,7 +15,7 @@
 */
 
 #include "sqrt.h"
-
+using namespace MySqrt;
 enum class SqrtTilingKey : uint32_t
 {
     TILING_KEY_EXAMPLE_FLOAT = 0,

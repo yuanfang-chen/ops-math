@@ -23,13 +23,9 @@
 #include "tikicpulib.h"
 #include "data_utils.h"
 #include "../../../op_kernel/sqrt.cpp"
-#include "../../../op_kernel/sqrt.h" 
 
 using namespace std;
-
 extern "C" __global__ __aicore__ void sqrt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
-
-
 class SqrtTest : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -84,8 +80,12 @@ TEST_F(SqrtTest, test_case_float16_1)
     tilingData->finalSmallTileNum = 5;
     tilingData->finalBigTileNum = 0;
     tilingData->tailBlockNum = 5;
+    
+    ICPU_SET_TILING_KEY(0);
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    uint32_t schMode = 0;
+    // auto func = sqrt<schMode>;
     ICPU_RUN_KF(sqrt, 1, x, y, workspace, (uint8_t*)(tilingData));
 
     fileName = "./sqrt_data/float16_output_t_sqrt.bin";
@@ -126,7 +126,11 @@ TEST_F(SqrtTest, test_case_float32_1)
     tilingData->finalBigTileNum = 0;
     tilingData->tailBlockNum = 5;
 
+    ICPU_SET_TILING_KEY(0);
+
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    uint32_t schMode = 0;
+    // auto func = sqrt<schMode>;
     ICPU_RUN_KF(sqrt, 1, x, y, workspace, (uint8_t*)(tilingData));
 
     fileName = "./sqrt_data/float32_output_t_sqrt.bin";
