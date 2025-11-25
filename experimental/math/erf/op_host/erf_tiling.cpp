@@ -103,35 +103,18 @@ static ge::graphStatus CalculateCoreBlockNums(
     uint64_t& finalBigTileNum, uint64_t& tailBlockNum)
 /* ---------- 5. 核间分块 ---------- */
 {
-    uint64_t inputNum = inputLengthAlign32 / inputBytes;
-    uint64_t blkPerCore = 0;   
+    uint64_t inputNum = inputLengthAlign32 / inputBytes; 
     if (BLOCK_SIZE == 0 || coreNum == 0 || tileBlockNum == 0 || inputBytes == 0)
         return ge::GRAPH_FAILED;
     uint64_t tileDataNum1 = (tileBlockNum1 * BLOCK_SIZE) / inputBytes;
-    (void)tileDataNum1;   // 仅当后面真的不再读取它时才需要
-
   /* 核数调整 */
     if (tileDataNum1 >= inputNum) {
         coreNum = 1;
-    } else {
-        coreNum = std::min(static_cast<uint64_t>(coreNum), inputLengthAlign32 / BLOCK_SIZE);
     }
-
-    uint64_t blkPerCore1 = inputLengthAlign32 / BLOCK_SIZE / coreNum+1;
-    if(blkPerCore1 <= tileBlockNum1){
-        blkPerCore = blkPerCore1 -1;
+    uint64_t blkPerCore = inputLengthAlign32 / BLOCK_SIZE / coreNum;
+    if(blkPerCore <= tileBlockNum1){
         tileBlockNum =tileBlockNum1;
         tileDataNum =tileDataNum1;
-    } else {
-            if (tileDataNum >= inputNum) {
-                coreNum = 1;
-            } else {
-                coreNum = std::min(static_cast<uint64_t>(coreNum), inputLengthAlign32 / BLOCK_SIZE);
-                };
-            blkPerCore = inputLengthAlign32 / BLOCK_SIZE / coreNum;    
-
-    }
-
     /* 核数调整 */
    
   
