@@ -114,7 +114,7 @@ static ge::graphStatus CalculateCoreBlockNums(
     uint64_t blkPerCore = inputLengthAlign32 / BLOCK_SIZE / coreNum;
     if(blkPerCore <= tileBlockNum1){
         tileBlockNum =tileBlockNum1;
-        tileDataNum =tileDataNum1;
+        tileDataNum =tileDataNum1;}
     /* 核数调整 */
    
   
