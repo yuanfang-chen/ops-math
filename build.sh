@@ -124,6 +124,7 @@ usage() {
         echo "Package Build Options:"
         echo $dotted_line
         echo "    --pkg                  Build run package with kernel bin"
+        echo "    --static               Build static library package (cannot be used with --jit)"
         echo "    --jit                  Build run package without kernel bin"
         echo "    --soc=soc_version      Compile for specified Ascend SoC (comma-separated for multiple)"
         echo "    --vendor_name=name     Specify custom operator package vendor name"
@@ -138,6 +139,8 @@ usage() {
         echo "Examples:"
         echo "    bash build.sh --pkg --soc=ascend910b --vendor_name=customize -j16 -O3"
         echo "    bash build.sh --pkg --ops=add,sub --build-type=Debug"
+        echo "    bash build.sh --pkg --static --soc=ascend910b"
+        echo "    bash build.sh --pkg --ops=add,sub --debug"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b"
         return
         ;;
@@ -345,6 +348,7 @@ usage() {
   echo "    --jit build run package without kernel bin"
   echo "    --pkg build run package with kernel bin"
   echo "    --build-type specify build-type (Type options: Release/Debug), Default:Release"
+  echo "    --static build static library package"
   echo "    --experimental Build experimental version"
   echo "    --opapi_test build and run opapi unit tests"
   echo "    --ophost_test build and run ophost unit tests"
@@ -438,6 +442,16 @@ check_param() {
       echo "[ERROR] --build-type only support Release/Debug Mode"
       exit 1
     fi
+  fi
+
+  if $(echo ${USE_CMD} | grep -wq "static") && $(echo ${USE_CMD} | grep -wq "jit"); then
+    echo "[ERROR] --static cannot be used with --jit"
+    exit 1
+  fi
+
+  if $(echo ${USE_CMD} | grep -wq "static") && [[ "$ENABLE_PACKAGE" != "TRUE" ]]; then
+    echo "[ERROR] --static can only be used with --pkg"
+    exit 1
   fi
 
   if $(echo ${USE_CMD} | grep -wq "opkernel") && $(echo ${USE_CMD} | grep -wq "jit"); then
@@ -703,7 +717,6 @@ checkopts() {
         pkg)
           ENABLE_BINARY=TRUE
           ENABLE_PACKAGE=TRUE
-          ENABLE_STATIC=FALSE
           ;;
         static)
           ENABLE_STATIC=TRUE
@@ -897,13 +910,25 @@ build_static_lib() {
   echo $dotted_line
   echo "Start to build static lib."
 
-  # 清理并创建临时目录
+  local all_targets=$(cmake --build . --target help)
   rm -fr ${BUILD_PATH}/bin_tmp
   mkdir -p ${BUILD_PATH}/bin_tmp
+  if grep -wq "ophost_math_static" <<< "${all_targets}"; then
+    cmake --build . --target ophost_math_static -- ${VERBOSE} -j $THREAD_NUM
+  fi
 
-  # 只调用一次cmake构建，所有依赖关系在CMake中处理
-  cmake --build . --target cann_${REPOSITORY_NAME}_static -- ${VERBOSE} -j $THREAD_NUM
-
+  local UNITS=(${COMPUTE_UNIT_SHORT//;/ })
+  if [[ ${#UNITS[@]} -eq 0 ]]; then
+    UNITS+=("ascend910b")
+  fi
+  cmake --build . --target opapi_math_static -- ${VERBOSE} -j $THREAD_NUM
+  for unit in "${UNITS[@]}"; do
+    rm -fr ${BUILD_PATH}/bin_tmp/${unit}
+    python3 "${BASE_PATH}/scripts/util/build_opp_kernel_static.py" GenStaticOpResourceIni -s ${unit} -b ${BUILD_PATH}
+    python3 "${BASE_PATH}/scripts/util/build_opp_kernel_static.py" StaticCompile -s ${unit} -b ${BUILD_PATH} -n=0 -a=${ARCH_INFO}
+  done
+  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
+  cmake --build . --target cann_math_static -- ${VERBOSE} -j $THREAD_NUM
   echo "Build static lib success!"
 }
 

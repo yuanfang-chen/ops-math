@@ -22,18 +22,18 @@ def shell_exec(cmd, shell=False):
         ps.communicate(timeout=180)
     except BaseException as e:
         log.error(f"shell_exec error: {e}")
-        os._exit(1)
+        sys.exit(1)
 
 
-def parse_index(aclnn_cpp):
-    op_type = ""
+def search_file(aclnn_cpp):
+    op_type = None
     index = 0
     with open(aclnn_cpp, 'r') as f:
         for line in f.readlines():
             index = index + 1
             if "_op_resource.h" in line:
                 op_type = line.replace("_op_resource.h\"", "").replace("#include \"", "").strip()
-            if "AUTO_GEN_OP_RESOURCER" in line or "namespace op {" in line:
+            if "EXTERN_OP_RESOURCE" in line or "namespace op {" in line:
                 break
     return (op_type, index)
 
@@ -41,8 +41,8 @@ def parse_index(aclnn_cpp):
 def modify_gen_aclnn(build_path):
     auto_gen_cpps = Path(os.path.join(build_path, "autogen")).rglob("aclnn*.cpp")
     for aclnn_cpp in auto_gen_cpps:
-        op_type, index = parse_index(aclnn_cpp)
-        if op_type != "":
+        (op_type, index) = search_file(aclnn_cpp)
+        if op_type:
             shell_exec(["bash", "-c", f"""sed -i 's/{op_type}_op_resource.h/op_resource.h/g' {aclnn_cpp}"""],
                        shell=False)
             shell_exec(
