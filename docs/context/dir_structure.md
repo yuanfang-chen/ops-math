@@ -24,7 +24,7 @@
 │   └── random                                          # 可选，用户开发的random类算子目录
 │       └── CMakeLists.txt
 ├── ${op_class}                                         # 算子分类，如conversion、math、 random类算子
-│   ├${op_name}                                         # 算子工程目录，${op_name}表示算子名（小写下划线形式）
+│   ├──${op_name}                                         # 算子工程目录，${op_name}表示算子名（小写下划线形式）
 │   │   ├── CMakeLists.txt                              # 算子cmakelist入口
 │   │   ├── README.md                                   # 算子介绍文档
 │   │   ├── docs                                        # 算子文档目录
@@ -71,7 +71,7 @@
 │   │       ├── CMakeLists.txt
 │   │       └── ut                                      # 可选，UT测试用例，根据实际情况开发相应的用例
 │   │           ├── CMakeLists.txt                      # UT用例cmakelist文件
-│   │           ├── graph_plugin                        # grap_plugin测试用例目录
+│   │           ├── graph_plugin                        # graph_plugin测试用例目录
 │   │           │   ├── CMakeLists.txt
 │   │           │   └── fusion_pass                     # 融合规则测试用例目录
 │   │           │       └── CMakeLists.txt
@@ -109,7 +109,7 @@
 │   │   ├── op_kernel_aicpu                             # 算子Kernel目录
 │   │   └── tests                                       # 算子测试用例目录
 │   ├── CMakeLists.txt
-│   ├── fast_kernel_lanch_example                       # 轻量级，高性能的算子开发工程模板
+│   ├── fast_kernel_launch_example                       # 轻量级，高性能的算子开发工程模板
 │   │   ├── ascend_ops                                  # 示例算子实现目录
 │   │   ├── CMakeLists.txt                              # 算子编译配置文件
 │   │   ├── README.md                                   # 轻量级，高性能的算子开发工程说明资料
