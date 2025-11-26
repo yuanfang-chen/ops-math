@@ -20,12 +20,6 @@
 
 namespace MyRealDiv {
 
-/*
-fp32 fp16 bfp16 normal div
-int32 cast fp32 div + compare select
-bool
-*/
-
 using namespace AscendC;
 
 template <typename TYPE_X, typename TYPE_Y, uint64_t BUFFER_NUM>
@@ -33,16 +27,14 @@ class KernelRealDiv {
 public:
     __aicore__ inline KernelRealDiv(){};
 
-    __aicore__ inline void Init(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, uint64_t smallCoreDataNum,
-                                uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
-                                uint64_t finalSmallTileNum, uint64_t tileDataNum,
-                                uint64_t smallTailDataNum, uint64_t bigTailDataNum,
-                                uint64_t tailBlockNum, TPipe* pipeIn);
+    __aicore__ inline void Init(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, const RealDivTilingData* tilingData, TPipe* pipeIn);
     __aicore__ inline void Process();
 
 private:
     __aicore__ inline void CopyInAndCompute(int32_t progress, int32_t offset);
     __aicore__ inline void CopyOut(int32_t progress, int32_t offset);
+    __aicore__ inline void CopyInAndCompute16B(LocalTensor<TYPE_X>& x1Local, LocalTensor<TYPE_X>& x2Local, LocalTensor<TYPE_Y>& yLocal, int eventIDMTE2ToV);
+    __aicore__ inline void CopyInAndComputeInt32(LocalTensor<TYPE_X>& x1Local, LocalTensor<TYPE_X>& x2Local, LocalTensor<TYPE_Y>& yLocal, int eventIDMTE2ToV);
 
 private:
     TPipe* pipe;
@@ -60,29 +52,25 @@ private:
 };
 
 template <typename TYPE_X, typename TYPE_Y, uint64_t BUFFER_NUM>
-__aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::Init(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, uint64_t smallCoreDataNum,
-                                uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
-                                uint64_t finalSmallTileNum, uint64_t tileDataNum,
-                                uint64_t smallTailDataNum, uint64_t bigTailDataNum,
-                                uint64_t tailBlockNum, TPipe* pipeIn)
+__aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::Init(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, const RealDivTilingData* tilingData, TPipe* pipeIn)
 {
     ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreNum = GetBlockIdx();
-    uint32_t globalBufferIndex = bigCoreDataNum * GetBlockIdx();
-    this->tileDataNum = tileDataNum;
+    uint32_t globalBufferIndex = tilingData->bigCoreDataNum * GetBlockIdx();
+    this->tileDataNum = tilingData->tileDataNum;
     this->pipe = pipeIn;
-    if (coreNum < tailBlockNum)
+    if (coreNum < tilingData->tailBlockNum)
     {
-        this->coreDataNum = bigCoreDataNum;
-        this->tileNum = finalBigTileNum;
-        this->tailDataNum = bigTailDataNum;
+        this->coreDataNum = tilingData->bigCoreDataNum;
+        this->tileNum = tilingData->finalBigTileNum;
+        this->tailDataNum = tilingData->bigTailDataNum;
     }
     else
     {
-        this->coreDataNum = smallCoreDataNum;
-        this->tileNum = finalSmallTileNum;
-        this->tailDataNum = smallTailDataNum;
-        globalBufferIndex -= (bigCoreDataNum - smallCoreDataNum) * (GetBlockIdx() - tailBlockNum);
+        this->coreDataNum = tilingData->smallCoreDataNum;
+        this->tileNum = tilingData->finalSmallTileNum;
+        this->tailDataNum = tilingData->smallTailDataNum;
+        globalBufferIndex -= (tilingData->bigCoreDataNum - tilingData->smallCoreDataNum) * (GetBlockIdx() - tilingData->tailBlockNum);
     }
     x1Gm.SetGlobalBuffer((__gm__ TYPE_X *)x1 + globalBufferIndex, this->coreDataNum);
     x2Gm.SetGlobalBuffer((__gm__ TYPE_X *)x2 + globalBufferIndex, this->coreDataNum);
@@ -103,6 +91,40 @@ __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::Init(GM_ADDR x
 }
 
 template <typename TYPE_X, typename TYPE_Y, uint64_t BUFFER_NUM>
+__aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndCompute16B(LocalTensor<TYPE_X>& x1Local, LocalTensor<TYPE_X>& x2Local, LocalTensor<TYPE_Y>& yLocal, int eventIDMTE2ToV)
+{
+    LocalTensor<float> x1LocalFp = xCastTmp.Get<float>();
+    LocalTensor<float> x2LocalFp = x1Local.template ReinterpretCast<float>();
+    DataCopy(x1Local, x1Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(x1LocalFp, x1Local, RoundMode::CAST_NONE, this->processDataNum);
+    DataCopy(x2Local, x2Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(x2LocalFp, x2Local, RoundMode::CAST_NONE, this->processDataNum);
+    Div(x1LocalFp, x1LocalFp, x2LocalFp, this->processDataNum);
+    Cast(yLocal, x1LocalFp, RoundMode::CAST_RINT, this->processDataNum);
+}
+
+template <typename TYPE_X, typename TYPE_Y, uint64_t BUFFER_NUM>
+__aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndComputeInt32(LocalTensor<TYPE_X>& x1Local, LocalTensor<TYPE_X>& x2Local, LocalTensor<TYPE_Y>& yLocal, int eventIDMTE2ToV)
+{
+    LocalTensor<float> x1LocalFp = x1Local.template ReinterpretCast<float>();
+    LocalTensor<float> x2LocalFp = x2Local.template ReinterpretCast<float>();
+    DataCopy(x1Local, x1Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(x1LocalFp, x1Local, RoundMode::CAST_NONE, this->processDataNum);
+    DataCopy(x2Local, x2Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(x2LocalFp, x2Local, RoundMode::CAST_NONE, this->processDataNum);
+    Div(x1LocalFp, x1LocalFp, x2LocalFp, this->processDataNum);
+    Cast(yLocal, x1LocalFp, RoundMode::CAST_TRUNC, this->processDataNum);
+}
+
+template <typename TYPE_X, typename TYPE_Y, uint64_t BUFFER_NUM>
 __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndCompute(int32_t progress, int32_t offset)
 {    
     LocalTensor<TYPE_X> x1Local = inQueue.template AllocTensor<TYPE_X>();
@@ -111,33 +133,11 @@ __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndCompu
     int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
     if constexpr ( std::is_same_v<TYPE_X, bfloat16_t>)
     {
-        LocalTensor<float> x1LocalFp = xCastTmp.Get<float>();
-        LocalTensor<float> x2LocalFp = x1Local.template ReinterpretCast<float>();
-        DataCopy(x1Local, x1Gm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Cast(x1LocalFp, x1Local, RoundMode::CAST_NONE, this->processDataNum);
-        DataCopy(x2Local, x2Gm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Cast(x2LocalFp, x2Local, RoundMode::CAST_NONE, this->processDataNum);
-        Div(x1LocalFp, x1LocalFp, x2LocalFp, this->processDataNum);
-        Cast(yLocal, x1LocalFp, RoundMode::CAST_RINT, this->processDataNum);
+        CopyInAndCompute16B(x1Local, x2Local, yLocal, eventIDMTE2ToV);
     }
     else if constexpr ( std::is_same_v<TYPE_X, int32_t>)
     {
-        LocalTensor<float> x1LocalFp = x1Local.template ReinterpretCast<float>();
-        LocalTensor<float> x2LocalFp = x2Local.template ReinterpretCast<float>();
-        DataCopy(x1Local, x1Gm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Cast(x1LocalFp, x1Local, RoundMode::CAST_NONE, this->processDataNum);
-        DataCopy(x2Local, x2Gm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Cast(x2LocalFp, x2Local, RoundMode::CAST_NONE, this->processDataNum);
-        Div(x1LocalFp, x1LocalFp, x2LocalFp, this->processDataNum);
-        Cast(yLocal, x1LocalFp, RoundMode::CAST_TRUNC, this->processDataNum);
+        CopyInAndComputeInt32(x1Local, x2Local, yLocal, eventIDMTE2ToV);
     }
     else if constexpr ( std::is_same_v<TYPE_X, half>)
     {
@@ -148,20 +148,7 @@ __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndCompu
             WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
             Div(yLocal, x1Local, x2Local, this->processDataNum);
         #else
-            int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-            int32_t eventIDVToMTE2 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-            LocalTensor<float> x1LocalFp = xCastTmp.Get<float>();
-            LocalTensor<float> x2LocalFp = x1Local.template ReinterpretCast<float>();
-            DataCopy(x1Local, x1Gm[offset], this->processDataNum);
-            SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            Cast(x1LocalFp, x1Local, RoundMode::CAST_NONE, this->processDataNum);
-            DataCopy(x2Local, x2Gm[offset], this->processDataNum);
-            SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            Cast(x2LocalFp, x2Local, RoundMode::CAST_NONE, this->processDataNum);
-            Div(x1LocalFp, x1LocalFp, x2LocalFp, this->processDataNum);
-            Cast(yLocal, x1LocalFp, RoundMode::CAST_RINT, this->processDataNum);
+            CopyInAndCompute16B(x1Local, x2Local, yLocal, eventIDMTE2ToV);
         #endif
     }
     else

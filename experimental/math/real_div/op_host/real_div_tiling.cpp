@@ -28,6 +28,12 @@ namespace optiling {
 
     uint32_t BLOCK_SIZE = 32;
     const uint32_t WS_SYS_SIZE = 0;
+    const uint32_t DATA_NUM_32B = 3;
+    const uint32_t DATA_NUM_16B = 5;
+    const uint32_t DATA_NUM_8B = 12;
+    const uint32_t TILE_SPLIT_NUM = 1024;
+    const uint32_t SINGLE_BUFFER_NUM = 1;
+    const uint32_t DOUBLE_BUFFER_NUM = 2;
     struct RealDivCompileInfo {};
 
     static ge::graphStatus TilingParseForRealDiv([[maybe_unused]] gert::TilingParseContext* context)
@@ -40,7 +46,6 @@ namespace optiling {
         // 获取ubsize coreNum
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-        // printf("---------------------ubsize:%lu\n", ubSize);
         coreNum = ascendcPlatform.GetCoreNumAiv();
         OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
         OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
@@ -67,7 +72,6 @@ namespace optiling {
         inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
         uint32_t typeLength = 0;
         ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
-        if(typeLength == 4) BLOCK_SIZE = 256;
         uint64_t inputLength = inputNum * typeLength;
         if (inputNum == 0) {
             return ge::GRAPH_FAILED;
@@ -76,21 +80,21 @@ namespace optiling {
         auto dataType = context->GetInputDesc(0)->GetDataType();
         
         // 根据数据类型确定每个元素需要的UB数据量倍数
-        uint64_t ubDataNumber = 3;
+        uint64_t ubDataNumber = DATA_NUM_32B;
         switch (dataType)
         {
         case ge::DT_FLOAT:
         case ge::DT_INT32:
-            ubDataNumber = 3;  // 输入1 + 输入2 + 输出
+            ubDataNumber = DATA_NUM_32B;  // 输入1 + 输入2 + 输出
             break;
         case ge::DT_BF16:
         case ge::DT_FLOAT16:
-            ubDataNumber = 5;  // 可能需要更多中间缓冲区
+            ubDataNumber = DATA_NUM_16B;  // 可能需要更多中间缓冲区
             break;
         case ge::DT_BOOL:
         case ge::DT_INT8:
         case ge::DT_UINT8:
-            ubDataNumber = 12; // 小数据类型可能需要更多处理单元
+            ubDataNumber = DATA_NUM_8B; // 小数据类型可能需要更多处理单元
             break;
         default:
             break;
@@ -100,18 +104,13 @@ namespace optiling {
         // 计算单流水所需的总UB空间
         uint64_t singleBufferNeedSize = inputLengthAlgin32 * ubDataNumber;
         
-        // printf("singleBufferNeedSize: %lu, coreNum * ubSize: %lu, coreNum: %lu\n", 
-        //        singleBufferNeedSize, coreNum * ubSize, coreNum);
-        
         // 动态决定buffer数量：如果UB空间足够，使用单流水；否则使用双流水
         if (singleBufferNeedSize <= coreNum * ubSize) {
             // UB空间足够，使用单流水以获得更好性能
-            bufferNum = 1;
-            // printf("Using single buffer - UB space sufficient\n");
+            bufferNum = SINGLE_BUFFER_NUM;
         } else {
             // UB空间不足，使用双流水
-            bufferNum = 2;
-            // printf("Using double buffers - UB space insufficient\n");
+            bufferNum = DOUBLE_BUFFER_NUM;
         }
 
         // 根据选择的buffer数量计算tile参数
@@ -120,9 +119,6 @@ namespace optiling {
             return ge::GRAPH_FAILED;
         }
         tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes;
-        
-        // printf("BufferNum: %u, TileBlockNum: %lu, TileDataNum: %lu\n", 
-        //        bufferNum, tileBlockNum, tileDataNum);
         
         return ge::GRAPH_SUCCESS;
     }
@@ -161,14 +157,6 @@ namespace optiling {
         bigTailDataNum = bigCoreDataNum - tileDataNum * bigTileNum;
         bigTailDataNum = bigTailDataNum == 0 ? tileDataNum : bigTailDataNum;
         
-        // printf("tileBlockNum: %lu, inputBytes: %lu, tileDataNum: %lu\n", 
-        //        tileBlockNum, inputBytes, tileDataNum);
-        // printf("smallCoreDataNum: %lu, smallTailDataNum: %lu, finalSmallTileNum: %lu\n", 
-        //        smallCoreDataNum, smallTailDataNum, finalSmallTileNum);
-        // printf("bigCoreDataNum: %lu, bigTailDataNum: %lu, finalBigTileNum: %lu\n", 
-        //        bigCoreDataNum, bigTailDataNum, finalBigTileNum);
-        // printf("tailBlockNum: %lu\n", 
-        //        tailBlockNum);
         return ge::GRAPH_SUCCESS;
     }
 
@@ -199,18 +187,10 @@ namespace optiling {
         }
 
         // 计算coreNum
-        // if (tileDataNum >= inputNum) {
-        uint64_t calcCoreNum = inputNum /1024;
+        uint64_t calcCoreNum = inputNum / TILE_SPLIT_NUM;
 
-        if (inputNum % 1024) calcCoreNum = calcCoreNum + 1;
+        if (inputNum % TILE_SPLIT_NUM) calcCoreNum = calcCoreNum + 1;
         coreNum = (calcCoreNum < static_cast<uint64_t>(coreNum)) ? calcCoreNum : coreNum;
-        // }
-        // else {
-        //     // 至少保证每个核有32B数据，满足几个核就设置几个核，最大核数为实际核数
-        //     coreNum = (static_cast<uint64_t>(coreNum) < inputLengthAlgin32 / BLOCK_SIZE) ? 
-        //               coreNum : inputLengthAlgin32 / BLOCK_SIZE;
-        // }
-        
         
         // 计算每个core处理的数据块数
         uint64_t smallCoreDataNum, bigCoreDataNum, smallTailDataNum, bigTailDataNum;
@@ -241,9 +221,6 @@ namespace optiling {
         tilingKey = GET_TPL_TILING_KEY(0);
         context->SetTilingKey(tilingKey);
         context->SetBlockDim(coreNum);
-        
-        // printf("Final tiling: coreNum=%ld, bufferNum=%u, tileDataNum=%u\n", 
-        //        coreNum, bufferNum, tiling->tileDataNum);
         
         return ge::GRAPH_SUCCESS;
     }

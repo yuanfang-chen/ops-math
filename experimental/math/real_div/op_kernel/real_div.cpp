@@ -31,21 +31,21 @@ __global__ __aicore__ void real_div(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR w
     if constexpr (std::is_same_v<DTYPE_X1, bool>){
         if (tilingData.bufferNum == 2){
             MyRealDiv::KernelRealDivBool<2> op; 
-            op.Init(x1, x2, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum, &pipe);      // 算子kernel实例初始化
+            op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
             op.Process();
         }else{
             MyRealDiv::KernelRealDivBool<1> op; 
-            op.Init(x1, x2, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum, &pipe);      // 算子kernel实例初始化
+            op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
             op.Process();
         }
     }else{
         if (tilingData.bufferNum == 2){
             MyRealDiv::KernelRealDiv<DTYPE_X1,DTYPE_Y, 2> op; 
-            op.Init(x1, x2, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum, &pipe);      // 算子kernel实例初始化
+            op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
             op.Process();
         }else{
             MyRealDiv::KernelRealDiv<DTYPE_X1,DTYPE_Y, 1> op; 
-            op.Init(x1, x2, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum, &pipe);      // 算子kernel实例初始化
+            op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
             op.Process();
         }
     }
