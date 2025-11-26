@@ -35,11 +35,10 @@ ARCH_INFO=$(uname -m)
 OPP_PLATFORM_DIR=ops_math
 OPP_PLATFORM_UPPER=$(echo "${OPP_PLATFORM_DIR}" | tr '[:lower:]' '[:upper:]')
 
-MATH_INSTALL_FILES="ops_math_files.txt"
 TARGET_INSTALL_PATH=""
 TARGET_MOULDE_DIR=""  # TARGET_INSTALL_PATH + PKG_VERSION_DIR + OPP_PLATFORM_DIR
 TARGET_VERSION_DIR="" # TARGET_INSTALL_PATH + PKG_VERSION_DIR
-TARGET_INSTALL_FILES=""
+TARGET_OPP_BUILT_IN=""
 
 COMMON_INC_FILE="${CURR_PATH}/common_func.inc"
 COMMON_FUNC_V2_PATH="${CURR_PATH}/common_func_v2.inc"
@@ -93,8 +92,8 @@ init_install_env() {
     TARGET_VERSION_DIR=${TARGET_INSTALL_PATH}/${PKG_VERSION_DIR}
   fi
   TARGET_MOULDE_DIR=${TARGET_VERSION_DIR}/${OPP_PLATFORM_DIR}
+  TARGET_OPP_BUILT_IN=${TARGET_VERSION_DIR}/opp/built-in
   INSTALL_INFO_FILE=${TARGET_MOULDE_DIR}/${ASCEND_INSTALL_INFO}
-  TARGET_INSTALL_FILES=${TARGET_MOULDE_DIR}/${MATH_INSTALL_FILES}
 
   if [ "$(id -u)" != "0" ]; then
     LOG_PATH_PERM="740"
@@ -364,45 +363,24 @@ create_arch_lib_softlink() {
     fi
   fi
 
-  local version_dir_mode=""
-  local version_opp_lib_path="${TARGET_VERSION_DIR}/${ARCH_INFO}-linux/lib64"
-  if [ -d "${version_opp_lib_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_lib_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_lib_path}" 2>/dev/null
-    fi
-  fi
-  comm_create_dir "${version_opp_lib_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-
   local ophost_math_lib_src_path=${TARGET_MOULDE_DIR}/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${ARCH_INFO}/libophost_math.so
   local ophost_math_lib_dst_path=${dst_lib_path}/libophost_math.so
-  local ophost_math_opp_lib_dst_path=${version_opp_lib_path}/libophost_math.so
   create_file_softlink "${ophost_math_lib_src_path}" "${ophost_math_lib_dst_path}"
-  copy_file_and_record "${ophost_math_lib_src_path}" "${ophost_math_opp_lib_dst_path}"
 
   local opapi_math_lib_src_path=${TARGET_MOULDE_DIR}/built-in/op_impl/ai_core/tbe/op_api/lib/linux/${ARCH_INFO}/libopapi_math.so
   local opapi_math_lib_dst_path=${dst_lib_path}/libopapi_math.so
-  local opapi_math_opp_lib_dst_path=${version_opp_lib_path}/libopapi_math.so
   create_file_softlink "${opapi_math_lib_src_path}" "${opapi_math_lib_dst_path}"
-  copy_file_and_record "${opapi_math_lib_src_path}" "${opapi_math_opp_lib_dst_path}"
 
   local opgraph_math_lib_src_path=${TARGET_MOULDE_DIR}/built-in/op_graph/lib/linux/${ARCH_INFO}/libopgraph_math.so
   local opgraph_math_lib_dst_path=${dst_lib_path}/libopgraph_math.so
-  local opgraph_math_opp_lib_dst_path=${version_opp_lib_path}/libopgraph_math.so
   create_file_softlink "${opgraph_math_lib_src_path}" "${opgraph_math_lib_dst_path}"
-  copy_file_and_record "${opgraph_math_lib_src_path}" "${opgraph_math_opp_lib_dst_path}"
 
   local es_math_lib_src_path=${TARGET_MOULDE_DIR}/${ARCH_INFO}-linux/lib64/libes_math.so
   local es_math_lib_dst_path=${dst_lib_path}/libes_math.so
-  local es_math_opp_lib_dst_path=${version_opp_lib_path}/libes_math.so
   create_file_softlink "${es_math_lib_src_path}" "${es_math_lib_dst_path}"
-  copy_file_and_record "${es_math_lib_src_path}" "${es_math_opp_lib_dst_path}"
 
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_lib_path} 2>/dev/null
-  fi
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${dst_lib_path} 2>/dev/null
   fi
 }
 
@@ -417,33 +395,16 @@ create_opgraph_softlink() {
   fi
   comm_create_dir "${dst_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
-  local version_dir_mode=""
-  local version_opp_path=${TARGET_VERSION_DIR}/opp/built-in/op_graph
-  if [ -d "${version_opp_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_path}" 2>/dev/null
-    fi
-  fi
-  comm_create_dir "${version_opp_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-
   local opgraph_math_lib_src_path=${TARGET_MOULDE_DIR}/built-in/op_graph/lib/linux/${ARCH_INFO}/libopgraph_math.so
   local opgraph_math_lib_dst_path=${dst_path}/lib/linux/${ARCH_INFO}/libopgraph_math.so
   create_file_softlink "${opgraph_math_lib_src_path}" "${opgraph_math_lib_dst_path}"
-  local version_opgraph_math_lib_dst_path=${version_opp_path}/lib/linux/${ARCH_INFO}/libopgraph_math.so
-  copy_file_and_record "${opgraph_math_lib_src_path}" "${version_opgraph_math_lib_dst_path}"
 
   local opgraph_math_src_path=${TARGET_VERSION_DIR}/${OPP_PLATFORM_DIR}/built-in/op_graph/inc/ops_proto_math.h
   local opgraph_math_dst_path=${dst_path}/inc/ops_proto_math.h
   create_file_softlink ${opgraph_math_src_path} ${opgraph_math_dst_path}
-  local version_opgraph_math_dst_path=${version_opp_path}/inc/ops_proto_math.h
-  copy_file_and_record "${opgraph_math_src_path}" "${version_opgraph_math_dst_path}"
 
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null
-  fi
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${dst_lib_path} 2>/dev/null
   fi
 }
 
@@ -463,39 +424,23 @@ create_tbe_kernel_softlink() {
   fi
   comm_create_dir "${dst_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
-  local version_dir_mode=""
-  local version_opp_path=${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe/kernel
-  if [ -d "${version_opp_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_path}" 2>/dev/null
-    fi
-  fi
-  comm_create_dir "${version_opp_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-
   local kernel_dirs=$(ls ${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/kernel)
   for dir in ${kernel_dirs}; do
     local kernel_src_dir=${kernel_src_path}/${dir}
     local kernel_dst_dir_math=${dst_path}/${dir}/${OPP_PLATFORM_DIR}
-    local kernel_dst_dir_version_math=${version_opp_path}/${dir}/${OPP_PLATFORM_DIR}
     local kernel_dst_dir=${dst_path}/${dir}
     if [[ ${dir} =~ ascend* ]]; then
-      create_softlink_for_dirs "${kernel_src_dir}" "${kernel_dst_dir}"
-      create_dir_softlink "${kernel_src_dir}" "${kernel_dst_dir_math}"
-      copy_dir_and_record "${kernel_src_dir}" "${kernel_dst_dir_version_math}"
+      create_softlink_for_dirs "${kernel_src_dir}/${OPP_PLATFORM_DIR}" "${kernel_dst_dir}"
+      create_dir_softlink "${kernel_src_dir}/${OPP_PLATFORM_DIR}" "${kernel_dst_dir_math}"
     else
       local kernel_socs=$(ls ${kernel_src_dir})
       for soc in ${kernel_socs}; do
-        soc_src_path=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/kernel/${dir}/${soc}
-
-        local json_files_src_path=${kernel_src_path}/${dir}/${soc}
+        local json_files_src_path=${kernel_src_path}/${dir}/${soc}/${OPP_PLATFORM_DIR}
         local json_files_dst_path=${dst_path}/${dir}/${soc}/
         local json_files_dst_path_math=${dst_path}/${dir}/${soc}/${OPP_PLATFORM_DIR}
-        local json_files_dst_path_version_math=${version_opp_path}/${dir}/${soc}/${OPP_PLATFORM_DIR}
 
         create_softlink_for_files "${json_files_src_path}" "${json_files_dst_path}" "binary_info_config.json"
         create_dir_softlink "${json_files_src_path}" "${json_files_dst_path_math}"
-        copy_dir_and_record "${json_files_src_path}" "${json_files_dst_path_version_math}"
 
         local binary_json_src_path=${json_files_src_path}/binary_info_config.json
         local binary_json_dst_path=${json_files_dst_path}/binary_info_config.json
@@ -538,38 +483,20 @@ create_tbe_impl_softlink() {
       chmod u+w "${dst_path}" 2>/dev/null
     fi
   fi
-  local version_dir_mode=""
-  local version_opp_path=${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe/impl
-  if [ -d "${version_opp_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_path}" 2>/dev/null
-    fi
-  fi
-  comm_create_dir "${version_opp_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
-  local impl_src=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/impl
+  local impl_src=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/impl/${OPP_PLATFORM_DIR}
   create_dir_softlink ${impl_src} ${dst_path}/${OPP_PLATFORM_DIR}
-  local version_impl_dst=${version_opp_path}/${OPP_PLATFORM_DIR}
-  copy_dir_and_record "${impl_src}" "${version_impl_dst}"
 
   local ascendc_src_dir=${impl_src}/ascendc
   local ascendc_dst_dir=${dst_path}/ascendc
   create_softlink_for_dirs "${ascendc_src_dir}" "${ascendc_dst_dir}"
-  local verison_ascendc_dst_dir=${version_opp_path}/ascendc
-  copy_dir_and_record "${ascendc_src_dir}" "${verison_ascendc_dst_dir}"
 
   local dynamic_src_dir=${impl_src}/dynamic
   local dynamic_dst_dir=${dst_path}/dynamic
   create_softlink_for_files "${dynamic_src_dir}" "${dynamic_dst_dir}"
-  local verison_dynamic_dst_dir=${version_opp_path}/dynamic
-  copy_dir_and_record "${dynamic_src_dir}" "${verison_dynamic_dst_dir}"
 
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null
-  fi
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${version_opp_path} 2>/dev/null
   fi
 }
 
@@ -584,33 +511,17 @@ create_tbe_softlink() {
   fi
   comm_create_dir "${dst_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
-  local version_dir_mode=""
-  local version_opp_path=${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe
-  if [ -d "${version_opp_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_path}" 2>/dev/null
-    fi
-  fi
-  comm_create_dir "${version_opp_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-
   local opapi_math_lib_src_path=${TARGET_MOULDE_DIR}/built-in/op_impl/ai_core/tbe/op_api/lib/linux/${ARCH_INFO}/libopapi_math.so
   local opapi_math_lib_dst_path=${dst_path}/op_api/lib/linux/${ARCH_INFO}/libopapi_math.so
   create_file_softlink ${opapi_math_lib_src_path} ${opapi_math_lib_dst_path}
-  local version_opapi_math_lib_dst_path=${version_opp_path}/op_api/lib/linux/${ARCH_INFO}/libopapi_math.so
-  copy_file_and_record "${opapi_math_lib_src_path}" "${version_opapi_math_lib_dst_path}"
 
   local ophost_math_lib_src_path=${TARGET_MOULDE_DIR}/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${ARCH_INFO}/libophost_math.so
   local ophost_math_lib_dst_path=${dst_path}/op_host/lib/linux/${ARCH_INFO}/libophost_math.so
   create_file_softlink ${ophost_math_lib_src_path} ${ophost_math_lib_dst_path}
-  local version_ophost_math_lib_dst_path=${version_opp_path}/op_host/lib/linux/${ARCH_INFO}/libophost_math.so
-  copy_file_and_record "${ophost_math_lib_src_path}" "${version_ophost_math_lib_dst_path}"
 
   config_src_dir=${TARGET_MOULDE_DIR}/built-in/op_impl/ai_core/tbe/config
   config_dst_dir=${dst_path}/config
   create_softlink_for_files_and_dirs ${config_src_dir} ${config_dst_dir}
-  version_config_dst_dir=${version_opp_path}/config
-  copy_dir_and_record "${config_src_dir}" "${version_config_dst_dir}"
 
   create_tbe_impl_softlink
 
@@ -619,53 +530,28 @@ create_tbe_softlink() {
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null
   fi
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${version_opp_path} 2>/dev/null
-  fi
-}
-
-copy_aicpu_config_and_kernel() {
-  local src_dir=$1
-  local dst_dir=$2
-
-  for subdir in config kernel; do
-    local cur_src="${src_dir}/${subdir}"
-    local cur_dst="${dst_dir}/${subdir}"
-
-    if [ ! -d "${cur_src}" ] || [ ! "$(ls -A "${cur_src}" 2>/dev/null)" ]; then
-      echo "[INFO] ${cur_src} not exists or empty. skip."
-      continue
-    fi
-
-    comm_create_dir "${cur_dst}" "${CREATE_DIR_PERM}" \
-                    "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-
-    cp -arf "${cur_src}/"/* "${cur_dst}/" 2>/dev/null
-    if [ $? -ne 0 ]; then
-      echo "[WARNING] copy ${cur_src} -> ${cur_dst} not success."
-      continue
-    fi
-    find "${cur_dst}" -type f >> "${TARGET_INSTALL_FILES}"
-  done
 }
 
 create_aicpu_softlink() {
   local src_path=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/aicpu
-
   if [ ! -d ${src_path} ]; then
     logandprint "[INFO]: Package with no aicpu kernel, no need to install kernel."
     return 0
   fi
-
+  local dir_mode=""
   local dst_path=${TARGET_INSTALL_PATH}/latest/opp/built-in/op_impl/aicpu
-  local version_opp_path=${TARGET_VERSION_DIR}/opp/built-in/op_impl/aicpu
+  if [ -d "${dst_path}" ]; then
+    dir_mode=$(stat -c %a ${dst_path})
+    if [ "$(id -u)" != 0 ] && [ ! -w "${dir_mode}" ]; then
+      chmod u+w "${dst_path}" 2>/dev/null
+    fi
+  fi
 
-  copy_aicpu_config_and_kernel "${src_path}" "${dst_path}"
-  copy_aicpu_config_and_kernel "${src_path}" "${version_opp_path}"
+  create_dir_softlink "${src_path}" "${dst_path}"
 
-  echo "Finished copying config/kernel to:"
-  echo "      - ${dst_path}"
-  echo "      - ${version_opp_path}"
+  if [ -n "$dir_mode" ]; then
+    chmod CREATE_DIR_PERM ${dst_path} 2>/dev/null
+  fi
 }
 
 #create softlink latest/opp/built-in
@@ -680,16 +566,6 @@ create_latest_builtin_softlink() {
   fi
   comm_create_dir "${dst_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
-  local version_dir_mode=""
-  local version_opp_path=${TARGET_VERSION_DIR}/opp/built-in
-  if [ -d "${version_opp_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_path}" 2>/dev/null
-    fi
-  fi
-  comm_create_dir "${version_opp_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-
   create_opgraph_softlink
 
   create_tbe_softlink
@@ -698,9 +574,6 @@ create_latest_builtin_softlink() {
 
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null
-  fi
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${version_opp_path} 2>/dev/null
   fi
 }
 
@@ -715,28 +588,14 @@ create_latest_lib_softlink() {
     fi
   fi
 
-  local version_dir_mode=""
-  local version_opp_path=${TARGET_VERSION_DIR}/opp/lib64
-  if [ -d "${version_opp_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_path}" 2>/dev/null
-    fi
-  fi
   comm_create_dir "${dst_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-  comm_create_dir "${version_opp_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
   local opapi_math_lib_src_path=${TARGET_MOULDE_DIR}/built-in/op_impl/ai_core/tbe/op_api/lib/linux/${ARCH_INFO}/libopapi_math.so
   local opapi_math_lib_dst_path=${dst_path}/libopapi_math.so
-  local opapi_math_lib_version_path=${version_opp_path}/libopapi_math.so
   create_file_softlink "${opapi_math_lib_src_path}" "${opapi_math_lib_dst_path}"
-  copy_file_and_record "${opapi_math_lib_src_path}" "${opapi_math_lib_version_path}"
 
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null
-  fi
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${version_opp_path} 2>/dev/null
   fi
 }
 
@@ -752,32 +611,14 @@ create_latest_include_softlink() {
   fi
   comm_create_dir "${dst_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
-  local version_dir_mode=""
-  local version_opp_path=${TARGET_VERSION_DIR}/opp/include
-  if [ -d "${version_opp_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_path}" 2>/dev/null
-    fi
-  fi
-  comm_create_dir "${version_opp_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-
   local opp_aclnnop_src_dir=${TARGET_INSTALL_PATH}/latest/${OPP_PLATFORM_DIR}/built-in/op_impl/ai_core/tbe/op_api/include/aclnnop
   local opp_aclnnop_dst_dir=${dst_path}/aclnnop
   local opp_aclnnop_dst_dir_math=${dst_path}/aclnnop/${OPP_PLATFORM_DIR}
   create_softlink_for_files_and_dirs "${opp_aclnnop_src_dir}" "${opp_aclnnop_dst_dir}"
   create_softlink_for_files_and_dirs "${opp_aclnnop_src_dir}" "${opp_aclnnop_dst_dir_math}"
 
-  local version_opp_aclnnop_dst_dir=${version_opp_path}/aclnnop
-  local version_opp_aclnnop_dst_dir_math=${version_opp_path}/aclnnop/${OPP_PLATFORM_DIR}
-  copy_dir_and_record "${opp_aclnnop_src_dir}" "${version_opp_aclnnop_dst_dir}"
-  copy_dir_and_record "${opp_aclnnop_src_dir}" "${version_opp_aclnnop_dst_dir_math}"
-
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null
-  fi
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${version_opp_path} 2>/dev/null
   fi
 }
 
@@ -793,16 +634,6 @@ create_latest_opp_softlink() {
   fi
   comm_create_dir "${dst_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
-  local version_dir_mode=""
-  local version_opp_path=${TARGET_VERSION_DIR}/opp
-  if [ -d "${version_opp_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_path}" 2>/dev/null
-    fi
-  fi
-  comm_create_dir "${version_opp_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-
   create_latest_lib_softlink
 
   create_latest_include_softlink
@@ -811,10 +642,6 @@ create_latest_opp_softlink() {
 
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null
-  fi
-
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${version_opp_path} 2>/dev/null
   fi
 }
 
@@ -830,39 +657,20 @@ create_arch_include_softlink() {
   fi
   comm_create_dir "${dst_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
-  local version_dir_mode=""
-  local dst_version_inc_path=${TARGET_VERSION_DIR}/${ARCH_INFO}-linux/include
-  if [ -d "${dst_version_inc_path}" ]; then
-    version_dir_mode=$(stat -c %a ${dst_version_inc_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${dst_version_inc_path}" 2>/dev/null
-    fi
-  fi
-  comm_create_dir "${dst_version_inc_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-
   local aclnnop_src_dir=${TARGET_MOULDE_DIR}/built-in/op_impl/ai_core/tbe/op_api/include/aclnnop
   local aclnnop_dst_dir=${dst_path}/aclnnop
-  local aclnnop_opp_dst_dir=${dst_version_inc_path}/aclnnop
   create_softlink_for_files_and_dirs "${aclnnop_src_dir}" "${aclnnop_dst_dir}"
-  copy_dir_and_record "${aclnnop_src_dir}" "${aclnnop_opp_dst_dir}"
 
   local aclnn_kernels_src_dir=${TARGET_MOULDE_DIR}/${ARCH_INFO}-linux/include/aclnn_kernels
   local aclnn_kernels_dst_dir=${dst_path}/aclnn_kernels
-  local aclnn_kernels_opp_dst_dir=${dst_version_inc_path}/aclnn_kernels
   create_softlink_for_files_and_dirs "${aclnn_kernels_src_dir}" "${aclnn_kernels_dst_dir}"
-  copy_dir_and_record "${aclnn_kernels_src_dir}" "${aclnn_kernels_opp_dst_dir}"
 
   local es_include_src_dir=${TARGET_MOULDE_DIR}/${ARCH_INFO}-linux/include/es
   local es_include_dst_dir=${dst_path}/es
-  local es_include_opp_dst_dir=${dst_version_inc_path}/es
   create_softlink_for_dirs "${es_include_src_dir}" "${es_include_dst_dir}"
-  copy_dir_and_record "${es_include_src_dir}" "${es_include_opp_dst_dir}"
 
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null
-  fi
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${dst_version_inc_path} 2>/dev/null
   fi
 }
 
@@ -877,16 +685,6 @@ create_latest_softlink() {
   fi
   comm_create_dir "${dst_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
-  local version_dir_mode=""
-  local version_opp_path=${TARGET_VERSION_DIR}
-  if [ -d "${version_opp_path}" ]; then
-    version_dir_mode=$(stat -c %a ${version_opp_path})
-    if [ "$(id -u)" != 0 ] && [ ! -w "${version_dir_mode}" ]; then
-      chmod u+w "${version_opp_path}" 2>/dev/null
-    fi
-  fi
-  comm_create_dir "${version_opp_path}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
-
   create_arch_lib_softlink
 
   create_arch_include_softlink
@@ -895,9 +693,6 @@ create_latest_softlink() {
 
   if [ -n "$dir_mode" ]; then
     chmod ${dir_mode} ${dst_path} 2>/dev/null
-  fi
-  if [ -n "$version_dir_mode" ]; then
-    chmod ${version_dir_mode} ${dst_path} 2>/dev/null
   fi
 }
 
@@ -954,6 +749,13 @@ install_opp() {
       chmod u+w "${TARGET_MOULDE_DIR}" 2>/dev/null
     fi
   fi
+  local opp_builtin_mod=""
+  if [ -d ${TARGET_OPP_BUILT_IN} ]; then
+    opp_builtin_mod=$(stat -c %a ${TARGET_OPP_BUILT_IN})
+    if [ "$(id -u)" != 0 ] && [ ! -w "${TARGET_OPP_BUILT_IN}" ]; then
+      chmod u+w -R "${TARGET_OPP_BUILT_IN}" 2>/dev/null
+    fi
+  fi
   comm_create_dir "${TARGET_VERSION_DIR}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
   comm_create_dir "${TARGET_MOULDE_DIR}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
 
@@ -981,6 +783,9 @@ install_opp() {
   fi
   if [ -n "${version_mod}" ]; then
     chmod ${version_mod} "${TARGET_VERSION_DIR}" 2>/dev/null
+  fi
+  if [ -n "${opp_builtin_mod}" ]; then
+    chmod ${opp_builtin_mod} -R "${TARGET_OPP_BUILT_IN}" 2>/dev/null
   fi
 
   logandprint "[INFO]: upgradePercentage:50%"
@@ -1018,17 +823,16 @@ main() {
   chmod -R "${BUILTIN_PERM}" "${TARGET_MOULDE_DIR}/built-in/op_proto/lib" 2>/dev/null
 
   if [ "$(id -u)" = "0" ]; then
-    chmod "755" "${TARGET_MOULDE_DIR}" 2>/dev/null
+    chmod "${CUSTOM_PERM}" "${TARGET_MOULDE_DIR}" 2>/dev/null
+    chmod "${CUSTOM_PERM}" -R "${TARGET_OPP_BUILT_IN}" 2>/dev/null
   else
     chmod "${BUILTIN_PERM}" "${TARGET_MOULDE_DIR}" 2>/dev/null
+    chmod "${BUILTIN_PERM}" -R "${TARGET_OPP_BUILT_IN}" 2>/dev/null
   fi
 
   chmod "${ONLYREAD_PERM}" "${TARGET_MOULDE_DIR}/scene.info" 2>/dev/null
   chmod "${ONLYREAD_PERM}" "${TARGET_MOULDE_DIR}/version.info" 2>/dev/null
   chmod "${ONLYREAD_PERM}" "${TARGET_MOULDE_DIR}/ascend_install.info" 2>/dev/null
-
-  #change mod of ops_math_files.txt
-  chmod "${ONLYREAD_PERM}" "${TARGET_INSTALL_FILES}" 2>/dev/null
 
   # change installed folder's owner and group except aicpu
   chown "${TARGET_USERNAME}":"${TARGET_USERGROUP}" "${TARGET_MOULDE_DIR}" 2>/dev/null

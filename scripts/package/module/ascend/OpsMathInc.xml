@@ -4,27 +4,58 @@
     <file_info copy_type="source" src_path="common/inc/external/"
         dst_path="include/"
         install_path="ops_math/$(TARGET_ENV)/include/" install_type="all">
-        <file value="aclnn_kernels" install_mod="555" entity="true" install_softlink="$(TARGET_ENV)/include/aclnn_kernels"/>
+        <file value="aclnn_kernels" install_mod="555" install_softlink="$(TARGET_ENV)/include/aclnn_kernels"/>
+    </file_info>
+    <file_info copy_type="source" src_path="common/inc/external/"
+        dst_path="include/"
+        install_path="opp/$(TARGET_ENV)/include/" install_type="all">
+        <file value="aclnn_kernels" install_mod="555" install_softlink="$(TARGET_ENV)/include/aclnn_kernels"/>
     </file_info>
     <file_info copy_type="delivery" src_path=""
         dst_path="built-in/op_impl/ai_core/"
         install_path="ops_math/built-in/op_impl/ai_core/" install_type="all">
-        <file value="tbe" install_mod="555" entity="true"/>
+        <file value="tbe" install_mod="555"/>
+    </file_info>
+    <file_info copy_type="delivery" src_path=""
+        dst_path="built-in/op_impl/ai_core/"
+        install_path="opp/built-in/op_impl/ai_core/" install_type="all">
+        <file value="tbe" install_mod="555"/>
     </file_info>
     <file_info copy_type="delivery" src_path=""
         dst_path="built-in/op_impl/aicpu/"
         install_path="ops_math/built-in/op_impl/aicpu/" install_type="all" optional="true">
-        <file value="config" install_mod="755" entity="true"/>
-        <file value="kernel" install_mod="755" entity="true"/>
+        <file value="config" install_mod="755"/>
+        <file value="kernel" install_mod="755"/>
+    </file_info>
+    <file_info copy_type="delivery" src_path=""
+        dst_path="built-in/op_impl/aicpu/"
+        install_path="opp/built-in/op_impl/aicpu/" install_type="all" optional="true">
+        <file value="config" install_mod="755"/>
+        <file value="kernel" install_mod="755"/>
     </file_info>
     <file_info copy_type="delivery" src_path="build/autogen/"
         dst_path="built-in/op_graph/inc"
         install_path="ops_math/built-in/op_graph/inc" install_type="all">
-        <file value="ops_proto_math.h" install_mod="555" entity="true"/>
+        <file value="ops_proto_math.h" install_mod="555"/>
+    </file_info>
+    <file_info copy_type="delivery" src_path="build/autogen/"
+        dst_path="built-in/op_graph/inc"
+        install_path="opp/built-in/op_graph/inc" install_type="all">
+        <file value="ops_proto_math.h" install_mod="555"/>
     </file_info>
     <file_info copy_type="source" src_path=""
         dst_path="es_packages/include"
         install_path="ops_math/$(TARGET_ENV)/include/es" install_type="all">
-        <file value="es_math" install_mod="555" entity="true" install_softlink="$(TARGET_ENV)/include/es/es_math"/>
+        <file value="es_math" install_mod="555" install_softlink="$(TARGET_ENV)/include/es/es_math"/>
+    </file_info>
+    <file_info copy_type="source" src_path=""
+        dst_path="es_packages/include"
+        install_path="opp/$(TARGET_ENV)/include/es" install_type="all">
+        <file value="es_math" install_mod="555" install_softlink="$(TARGET_ENV)/include/es/es_math"/>
+    </file_info>
+    <file_info copy_type="delivery" src_path=""
+        dst_path="built-in/op_impl/ai_core/tbe/op_api/include"
+        install_path="opp/$(TARGET_ENV)/include" install_type="all">
+        <file value="aclnnop" install_mod="555"/>
     </file_info>
 </block>
