@@ -37,8 +37,8 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void CopyInAndCompute(int32_t progress, int32_t offset);
-    __aicore__ inline void CopyOut(int32_t progress, int32_t offset);
+    __aicore__ inline void CopyInAndCompute(int32_t offset);
+    __aicore__ inline void CopyOut(int32_t offset);
 
 private:
     TPipe* pipe;
@@ -86,7 +86,7 @@ __aicore__ inline void KernelRealDivBool<BUFFER_NUM>::Init(GM_ADDR x1, GM_ADDR x
 }
 
 template <uint64_t BUFFER_NUM>
-__aicore__ inline void KernelRealDivBool<BUFFER_NUM>::CopyInAndCompute(int32_t progress, int32_t offset)
+__aicore__ inline void KernelRealDivBool<BUFFER_NUM>::CopyInAndCompute(int32_t offset)
 {
     LocalTensor<int8_t> x1Local = inQueueX.template AllocTensor<int8_t>();
     LocalTensor<int8_t> x2Local = x1Local[this->processDataNum];
@@ -110,7 +110,7 @@ __aicore__ inline void KernelRealDivBool<BUFFER_NUM>::CopyInAndCompute(int32_t p
 }
 
 template <uint64_t BUFFER_NUM>
-__aicore__ inline void KernelRealDivBool<BUFFER_NUM>::CopyOut(int32_t progress, int32_t offset)
+__aicore__ inline void KernelRealDivBool<BUFFER_NUM>::CopyOut(int32_t offset)
 {
     LocalTensor<float> yLocal = outQueueY.template DeQue<float>();
     DataCopy(yGm[offset], yLocal, this->processDataNum);
@@ -125,12 +125,12 @@ __aicore__ inline void KernelRealDivBool<BUFFER_NUM>::Process()
     int32_t offset = 0;
     for (int32_t i = 0; i < loopCount; i++, offset+=this->tileDataNum)
     {
-        CopyInAndCompute(i, offset);
-        CopyOut(i, offset);
+        CopyInAndCompute(offset);
+        CopyOut(offset);
     }
     this->processDataNum = this->tailDataNum;
-    CopyInAndCompute(loopCount, offset);
-    CopyOut(loopCount, offset);
+    CopyInAndCompute(offset);
+    CopyOut(offset);
 }
 
 } // namespace KernelRealDivBool
