@@ -63,35 +63,35 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
   
   // 2. 构造输入与输出，需要根据tanh_grad算子的接口自定义构造
-  // tanh_grad算子通常需要两个输入：tanh_output 和 grad_output
-  std::vector<int64_t> tanhOutputShape = {2, 2};
+  // tanh_grad算子通常需要两个输入：grad_output 和 tanh_output
   std::vector<int64_t> gradOutputShape = {2, 2};
+  std::vector<int64_t> tanhOutputShape = {2, 2};
   std::vector<int64_t> outShape = {2, 2};
   
-  void* tanhOutputDeviceAddr = nullptr;
   void* gradOutputDeviceAddr = nullptr;
+  void* tanhOutputDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
   
-  aclTensor* tanhOutput = nullptr;
   aclTensor* gradOutput = nullptr;
+  aclTensor* tanhOutput = nullptr;
   aclTensor* out = nullptr;
   
   // 构造测试数据
-  // tanh_output: tanh函数的输出，用于计算梯度
-  std::vector<float> tanhOutputHostData = {0.0f, 0.7616f, 0.9640f, 0.9951f};
   // grad_output: 梯度输入，通常来自上一层的梯度
-  std::vector<float> gradOutputHostData = {0.5f, 1.0f, 1.5f, 2.0f};
+  std::vector<float> gradOutputHostData = {0.0f, 0.7616f, 0.9640f, 0.9951f};
+  // tanh_output: tanh函数的输出，用于计算梯度
+  std::vector<float> tanhOutputHostData = {0.5f, 1.0f, 1.5f, 2.0f};
   // out: 输出梯度，初始化为0
   std::vector<float> outHostData = {0.0f, 0.0f, 0.0f, 0.0f};
+  
+  // 创建grad_output aclTensor
+  ret = CreateAclTensor(gradOutputHostData, gradOutputShape, &gradOutputDeviceAddr, aclDataType::ACL_FLOAT, &gradOutput);
+  CHECK_RET(ret == ACL_SUCCESS, return ret);
   
   // 创建tanh_output aclTensor
   ret = CreateAclTensor(tanhOutputHostData, tanhOutputShape, &tanhOutputDeviceAddr, aclDataType::ACL_FLOAT, &tanhOutput);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   
-  // 创建grad_output aclTensor
-  ret = CreateAclTensor(gradOutputHostData, gradOutputShape, &gradOutputDeviceAddr, aclDataType::ACL_FLOAT, &gradOutput);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -101,7 +101,7 @@ int main() {
   aclOpExecutor* executor;
   
   // 调用aclnnTanhGradGetWorkspaceSize第一段接口
-  ret = aclnnTanhBackwardGetWorkspaceSize(tanhOutput, gradOutput, out, &workspaceSize, &executor);
+  ret = aclnnTanhBackwardGetWorkspaceSize(gradOutput, tanhOutput, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTanhGradGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   
   // 根据第一段接口计算出的workspaceSize申请device内存
