@@ -910,6 +910,7 @@ build_static_lib() {
   echo $dotted_line
   echo "Start to build static lib."
 
+  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   local all_targets=$(cmake --build . --target help)
   rm -fr ${BUILD_PATH}/bin_tmp
   mkdir -p ${BUILD_PATH}/bin_tmp
