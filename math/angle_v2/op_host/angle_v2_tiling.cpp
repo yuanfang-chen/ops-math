@@ -165,7 +165,7 @@ uint32_t AngleV2Tiling::GetNeedCoreNum(const uint32_t coreNumPlatform, ge::DataT
     } else {
         dataPerRepeat = BYTE_REPEAT / SIZE_OF_B32;
     }
-    uint32_t tempCoreNum = (totalLength + dataPerRepeat - 1) / dataPerRepeat;
+    uint32_t tempCoreNum = (totalLength - 1) / dataPerRepeat + 1;
     if (tempCoreNum == 0) {
         tempCoreNum = 1;
     }
