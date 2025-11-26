@@ -83,11 +83,11 @@ install_gawk() {
     echo "Installing Gawk..."
     case "$OS" in
         debian)
-            run_command sudo $PKG_MANAGER update
-            run_command sudo $PKG_MANAGER install -y gawk
+            run_command  $PKG_MANAGER update
+            run_command  $PKG_MANAGER install -y gawk
             ;;
         rhel)
-            run_command sudo $PKG_MANAGER install -y gawk
+            run_command  $PKG_MANAGER install -y gawk
             ;;
         macos)
             run_command brew install gawk
@@ -119,17 +119,17 @@ install_python() {
     echo "Installing Python..."
     case "$OS" in
         debian)
-            run_command sudo $PKG_MANAGER update
-            run_command sudo $PKG_MANAGER install -y python3 python3-pip python3-dev
+            run_command  $PKG_MANAGER update
+            run_command  $PKG_MANAGER install -y python3 python3-pip python3-dev
             ;;
         rhel)
             if grep -q "release 7" /etc/redhat-release; then
-                run_command sudo $PKG_MANAGER install -y centos-release-scl
-                run_command sudo $PKG_MANAGER install -y rh-python38 rh-python38-python-devel
+                run_command  $PKG_MANAGER install -y centos-release-scl
+                run_command  $PKG_MANAGER install -y rh-python38 rh-python38-python-devel
                 run_command source /opt/rh/rh-python38/enable
                 echo "Need to execute 'source /opt/rh/rh-python38/enable' to activate python3.8"
             else
-                run_command sudo $PKG_MANAGER install -y python3 python3-pip python3-devel
+                run_command  $PKG_MANAGER install -y python3 python3-pip python3-devel
             fi
             ;;
         macos)
@@ -175,19 +175,19 @@ install_gcc() {
     echo "Installing GCC..."
     case "$OS" in
         debian)
-            run_command sudo $PKG_MANAGER update
-            run_command sudo $PKG_MANAGER install -y gcc-9 g++-9
-            run_command sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-9 90 \
+            run_command  $PKG_MANAGER update
+            run_command  $PKG_MANAGER install -y gcc-9 g++-9
+            run_command  update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-9 90 \
                 --slave /usr/bin/g++ g++ /usr/bin/g++-9
             ;;
         rhel)
             if grep -q "release 7" /etc/redhat-release; then
-                run_command sudo $PKG_MANAGER install -y centos-release-scl
-                run_command sudo $PKG_MANAGER install -y devtoolset-9-gcc devtoolset-9-gcc-c++
+                run_command  $PKG_MANAGER install -y centos-release-scl
+                run_command  $PKG_MANAGER install -y devtoolset-9-gcc devtoolset-9-gcc-c++
                 run_command source /opt/rh/devtoolset-9/enable
                 echo "Need to execute 'source /opt/rh/devtoolset-9/enable' to activate GCC9"
             else
-                run_command sudo $PKG_MANAGER install -y gcc gcc-c++
+                run_command  $PKG_MANAGER install -y gcc gcc-c++
             fi
             ;;
         macos)
@@ -234,22 +234,22 @@ install_cmake() {
     case "$OS" in
         debian)
             if grep -q "Ubuntu 18.04" /etc/os-release; then
-                run_command wget -O - https://apt.kitware.com/keys/kitware-archive-latest.asc 2>/dev/null | gpg --dearmor - | sudo tee /usr/share/keyrings/kitware-archive-keyring.gpg >/dev/null
-                run_command echo 'deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ bionic main' | sudo tee /etc/apt/sources.list.d/kitware.list >/dev/null
-                run_command sudo apt update
-                run_command sudo apt install -y cmake
+                run_command wget -O - https://apt.kitware.com/keys/kitware-archive-latest.asc 2>/dev/null | gpg --dearmor - |  tee /usr/share/keyrings/kitware-archive-keyring.gpg >/dev/null
+                run_command echo 'deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ bionic main' |  tee /etc/apt/sources.list.d/kitware.list >/dev/null
+                run_command  apt update
+                run_command  apt install -y cmake
             else
-                run_command sudo $PKG_MANAGER update
-                run_command sudo $PKG_MANAGER install -y cmake
+                run_command  $PKG_MANAGER update
+                run_command  $PKG_MANAGER install -y cmake
             fi
             ;;
         rhel)
             if grep -q "release 7" /etc/redhat-release; then
-                run_command sudo $PKG_MANAGER install -y epel-release
-                run_command sudo $PKG_MANAGER install -y cmake3
-                run_command sudo ln -s /usr/bin/cmake3 /usr/bin/cmake
+                run_command  $PKG_MANAGER install -y epel-release
+                run_command  $PKG_MANAGER install -y cmake3
+                run_command  ln -s /usr/bin/cmake3 /usr/bin/cmake
             else
-                run_command sudo $PKG_MANAGER install -y cmake
+                run_command  $PKG_MANAGER install -y cmake
             fi
             ;;
         macos)
@@ -296,7 +296,7 @@ install_pigz() {
     echo "Installing pigz..."
     case "$OS" in
         debian|rhel)
-            run_command sudo $PKG_MANAGER install -y pigz
+            run_command  $PKG_MANAGER install -y pigz
             ;;
         macos)
             run_command brew install pigz
@@ -322,7 +322,7 @@ install_dos2unix() {
     echo "Installing dos2unix..."
     case "$OS" in
         debian|rhel)
-            run_command sudo $PKG_MANAGER install -y dos2unix
+            run_command  $PKG_MANAGER install -y dos2unix
             ;;
         macos)
             run_command brew install dos2unix
@@ -363,29 +363,29 @@ install_googletest() {
     case "$OS" in
         debian)
             # Install libgtest-dev
-            run_command sudo $PKG_MANAGER install -y libgtest-dev
+            run_command  $PKG_MANAGER install -y libgtest-dev
             # Check if gtest source directory exists
             if [ ! -d "$gtest_src_dir"]; then
                 echo "googletest source directory not found: $gtest_src_dir"
                 echo "Attempting to reinstall libgtest-dev..."
-                run_command sudo $PKG_MANAGER purge -y libgtest-dev
-                run_command sudo $PKG_MANAGER install -y libgtest-dev
+                run_command  $PKG_MANAGER purge -y libgtest-dev
+                run_command  $PKG_MANAGER install -y libgtest-dev
                 # Check directory again
                 if [ ! -d "$gtest_src_dir" ]; then
                     echo "Still cannot find $gtest_src_dir, please install manually:"
                     echo "1. Download source: wget https://github.com/google/googletest/archive/refs/tags/release-1.11.0.tar.gz"
-                    echo "2. Extract and compile: tar -zxf release-1.11.0.tar.gz && cd googletest-release-1.11.0 && cmake . && make && sudo make install"
+                    echo "2. Extract and compile: tar -zxf release-1.11.0.tar.gz && cd googletest-release-1.11.0 && cmake . && make &&  make install"
                     exit 1
                 fi
             fi
             # Force cmake execution in gtest source directory (even if cd fails)
             echo "Entering $gtest_src_dir to compile..."
-            run_command sudo cmake -S "$gtest_src_dir" -B "$gtest_src_dir/build"
-            run_command sudo make -C "$gtest_src_dir/build"
-            run_command sudo cp "$gtest_src_dir/build/lib/"*.a /usr/lib
+            run_command  cmake -S "$gtest_src_dir" -B "$gtest_src_dir/build"
+            run_command  make -C "$gtest_src_dir/build"
+            run_command  cp "$gtest_src_dir/build/lib/"*.a /usr/lib
             ;;
         rhel)
-            run_command sudo $PKG_MANAGER install -y gtest gtest-devel
+            run_command  $PKG_MANAGER install -y gtest gtest-devel
             ;;
         macos)
             run_command brew install googletest

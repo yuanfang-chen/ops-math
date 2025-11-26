@@ -9,15 +9,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef PTA_NPU_OP_API_INC_LEVEL0_OP_ROUND_OP_H_
-#define PTA_NPU_OP_API_INC_LEVEL0_OP_ROUND_OP_H_
-
-#include "opdev/op_executor.h"
-#include "opdev/make_op_executor.h"
-
-namespace l0op {
-const aclTensor* Round(const aclTensor* self, aclOpExecutor* executor);
-
-const aclTensor* RoundDecimals(const aclTensor* self, int64_t decimals, aclOpExecutor* executor);
-} // namespace l0op
-#endif // PTA_NPU_OP_API_INC_LEVEL0_OP_ROUND_OP_H_
+/*!
+ * \file round_proto.h
+ * \brief

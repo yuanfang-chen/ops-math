@@ -39,8 +39,7 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "sqrt_apt");    
-        this->AICore().AddConfig("ascend910b")
-                    .AddConfig("ascend310b");
+        this->AICore().AddConfig("ascend910b");
     }
 };
 OP_ADD(Sqrt); // 添加算子信息库
