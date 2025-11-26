@@ -24,7 +24,7 @@ static constexpr int64_t IDX_0 = 0;
 static ge::graphStatus InferShapeErf(gert::InferShapeContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
-    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeSqrt");
+    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeErf");
 
     // get input shapes
     const gert::Shape* xShape = context->GetInputShape(IDX_0);
@@ -40,5 +40,14 @@ static ge::graphStatus InferShapeErf(gert::InferShapeContext* context)
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(Erf).InferShape(InferShapeErf);
+static ge::graphStatus InferDataTypeErf(gert::InferDataTypeContext *context)
+{
+    OP_LOGD(context, "Begin to do ErfInferDataType.");
+    const auto inputDataType = context->GetInputDataType(0);
+    context->SetOutputDataType(0, inputDataType);
+    OP_LOGD(context, "End to do ErfInferDataType.");
+    return ge::GRAPH_SUCCESS;
+}
+
+IMPL_OP_INFERSHAPE(Erf).InferShape(InferShapeErf).InferDataType(InferDataTypeErf);
 }
