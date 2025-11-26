@@ -69,7 +69,7 @@ aclnnStatus aclnnAxpyV2(
       <td>x1</td>
       <td>输入</td>
       <td>待进行axpy_v2计算的入参，公式中的src1Tensor。</td>
-      <td>shape与x1相同。</td>
+      <td>无</td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>0-8</td>
@@ -100,7 +100,7 @@ aclnnStatus aclnnAxpyV2(
       <td>输出</td>
       <td>待进行axpy_v2计算的出参，公式中的dstTensor。</td>
       <td>shape与x1相同。</td>
-      <td>FLOAT、FLOAT16、BFLOAT16、INT32、FLOAT</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
