@@ -90,7 +90,7 @@ private:
 template <typename TYPE_X, typename TYPE_Y>
 class KernelErf_OTHER_2 {
 public:
-    __aicore__ inline KernelErf() = default;
+    __aicore__ inline KernelErf_OTHER_2() = default;
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y,
                                 uint32_t smallCoreDataNum, uint32_t bigCoreDataNum,
                                 uint32_t finalBigTileNum, uint32_t finalSmallTileNum,
@@ -443,7 +443,7 @@ __aicore__ inline void KernelErf_OTHER_2<TYPE_X, TYPE_Y>::Compute(int32_t progre
 
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelErF_OTHER_1<TYPE_X, TYPE_Y>::Compute(int32_t progress)
+__aicore__ inline void KernelErf_OTHER_1<TYPE_X, TYPE_Y>::Compute(int32_t progress)
 {
     AscendC::LocalTensor<float> xLocal, yLocal;
    
