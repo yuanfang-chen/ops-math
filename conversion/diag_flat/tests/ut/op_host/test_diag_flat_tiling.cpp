@@ -13,7 +13,7 @@
 #include <fstream>
 #include <vector>
 #include <gtest/gtest.h>
-#include "../../../../../math/diag_v2/op_host/diag_v2_tiling.h"
+#include "../../../../diag_v2/op_host/diag_v2_tiling.h"
 
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
