@@ -83,21 +83,21 @@ namespace optiling {
         uint64_t ubDataNumber = DATA_NUM_32B;
         switch (dataType)
         {
-        case ge::DT_FLOAT:
-        case ge::DT_INT32:
-            ubDataNumber = DATA_NUM_32B;  // 输入1 + 输入2 + 输出
-            break;
-        case ge::DT_BF16:
-        case ge::DT_FLOAT16:
-            ubDataNumber = DATA_NUM_16B;  // 可能需要更多中间缓冲区
-            break;
-        case ge::DT_BOOL:
-        case ge::DT_INT8:
-        case ge::DT_UINT8:
-            ubDataNumber = DATA_NUM_8B; // 小数据类型可能需要更多处理单元
-            break;
-        default:
-            break;
+            case ge::DT_FLOAT:
+            case ge::DT_INT32:
+                ubDataNumber = DATA_NUM_32B;  // 输入1 + 输入2 + 输出
+                break;
+            case ge::DT_BF16:
+            case ge::DT_FLOAT16:
+                ubDataNumber = DATA_NUM_16B;  // 可能需要更多中间缓冲区
+                break;
+            case ge::DT_BOOL:
+            case ge::DT_INT8:
+            case ge::DT_UINT8:
+                ubDataNumber = DATA_NUM_8B; // 小数据类型可能需要更多处理单元
+                break;
+            default:
+                break;
         }
 
         inputLengthAlgin32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
@@ -111,6 +111,10 @@ namespace optiling {
         } else {
             // UB空间不足，使用双流水
             bufferNum = DOUBLE_BUFFER_NUM;
+        }
+
+        if (ubDataNumber == 0 || bufferNum == 0) {
+            return ge::GRAPH_FAILED;
         }
 
         // 根据选择的buffer数量计算tile参数
@@ -135,8 +139,8 @@ namespace optiling {
         uint64_t& bigTailDataNum,
         uint64_t& finalSmallTileNum,
         uint64_t& finalBigTileNum,
-        uint64_t& tailBlockNum) {
-        
+        uint64_t& tailBlockNum)
+    {
         if(0 == BLOCK_SIZE || 0 == coreNum || 0 == tileBlockNum || 0 == inputBytes) {
             return ge::GRAPH_FAILED;
         }
