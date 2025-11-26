@@ -72,14 +72,14 @@ TEST_F(SqrtTest, test_case_float16_1)
 
     SqrtTilingData* tilingData = reinterpret_cast<SqrtTilingData*>(tiling);
 
-    tilingData->smallCoreDataNum = 1;
-    tilingData->bigCoreDataNum = 0;
-    tilingData->tileDataNum = 55;
-    tilingData->smallTailDataNum = 55;
-    tilingData->bigTailDataNum = 0;
-    tilingData->finalSmallTileNum = 5;
-    tilingData->finalBigTileNum = 0;
-    tilingData->tailBlockNum = 5;
+    tilingData->smallCoreDataNum = 8192;
+    tilingData->bigCoreDataNum = 8208;
+    tilingData->tileDataNum = 16352;
+    tilingData->smallTailDataNum = 8192;
+    tilingData->bigTailDataNum = 8208;
+    tilingData->finalSmallTileNum = 1;
+    tilingData->finalBigTileNum = 1;
+    tilingData->tailBlockNum = 0;
     
     ICPU_SET_TILING_KEY(0);
 
@@ -117,14 +117,14 @@ TEST_F(SqrtTest, test_case_float32_1)
 
     SqrtTilingData* tilingData = reinterpret_cast<SqrtTilingData*>(tiling);
 
-    tilingData->smallCoreDataNum = 1;
-    tilingData->bigCoreDataNum = 0;
-    tilingData->tileDataNum = 55;
-    tilingData->smallTailDataNum = 55;
-    tilingData->bigTailDataNum = 0;
-    tilingData->finalSmallTileNum = 5;
-    tilingData->finalBigTileNum = 0;
-    tilingData->tailBlockNum = 5;
+    tilingData->smallCoreDataNum = 8192;
+    tilingData->bigCoreDataNum = 8200;
+    tilingData->tileDataNum = 12272;
+    tilingData->smallTailDataNum = 8192;
+    tilingData->bigTailDataNum = 8200;
+    tilingData->finalSmallTileNum = 1;
+    tilingData->finalBigTileNum = 1;
+    tilingData->tailBlockNum = 0;
 
     ICPU_SET_TILING_KEY(0);
 
