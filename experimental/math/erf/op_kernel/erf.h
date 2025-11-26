@@ -12,8 +12,8 @@
 /*! \file erf.h
  *  \brief AscendC inline-erf kernel (aligned with sqrt.h style)
  */
-#ifndef ERF_CUSTOM_H
-#define ERF_CUSTOM_H
+#ifndef ERF_H
+#define ERF_H
 
 #include "kernel_operator.h"
 #include "erf_tiling_data.h"
