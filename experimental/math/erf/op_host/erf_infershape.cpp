@@ -36,7 +36,7 @@ static ge::graphStatus InferShapeErf(gert::InferShapeContext* context)
 
     // 填充输出shape大小
     *yShape = *xShape;
-    OP_LOGD(context->GetNodeName(), "End to do InferShapeSqrt");
+    OP_LOGD(context->GetNodeName(), "End to do InferShapeErf");
     return GRAPH_SUCCESS;
 }
 
