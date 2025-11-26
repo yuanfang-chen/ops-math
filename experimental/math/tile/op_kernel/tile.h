@@ -17,8 +17,8 @@
 #define __TILE_CUSTOM_H__
 
 #include "kernel_operator.h"
-#include "tile_custom_tiling_data.h"
-#include "tile_custom_tiling_key.h"
+#include "tile_tiling_data.h"
+#include "tile_tiling_key.h"
 
 namespace NsTile {
 

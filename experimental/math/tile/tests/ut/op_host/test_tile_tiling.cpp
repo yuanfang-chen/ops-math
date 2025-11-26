@@ -1,7 +1,7 @@
 #include <iostream>
 #include <gtest/gtest.h>
-#include "../../../op_host/tile_custom_tiling.h"
-#include "../../../op_kernel/tile_custom_tiling_data.h"
+#include "../../../op_host/tile_tiling.h"
+#include "../../../op_kernel/tile_tiling_data.h"
 #include "tiling_context_faker.h"
 
 using namespace std;

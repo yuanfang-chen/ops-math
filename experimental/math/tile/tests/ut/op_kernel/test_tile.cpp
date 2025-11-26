@@ -4,14 +4,14 @@
 #include "tikicpulib.h"
 #include "data_utils.h"
 
-#include "../../../op_kernel/tile_custom_tiling_data.h"
+#include "../../../op_kernel/tile_tiling_data.h"
 
 using namespace std;
 
 extern enum class TileTilingKey : uint32_t;
 template <uint32_t schMode>
 extern "C" __global__ __aicore__
-void tile_custom(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
+void tile(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
 
 class TileTest : public testing::Test {
 protected:
@@ -23,7 +23,7 @@ protected:
         std::cout << "TileTest SetUp" << std::endl;
         const string cmd = "cp -rf " + dataPath + " ./";
         system(cmd.c_str());
-        system("chmod -R 755 ./tile_custom_data/");
+        system("chmod -R 755 ./tile_data/");
     }
 
     static void TearDownTestCase()
@@ -34,7 +34,7 @@ protected:
 
 const std::string TileTest::rootPath = "../../../../";
 const std::string TileTest::dataPath =
-    rootPath + "math/tile/tests/ut/op_kernel/tile_custom_data";
+    rootPath + "math/tile/tests/ut/op_kernel/tile_data";
 
 template <typename T1, typename T2>
 inline T1 CeilAlign(T1 a, T2 b)
@@ -44,7 +44,7 @@ inline T1 CeilAlign(T1 a, T2 b)
 
 TEST_F(TileTest, test_case_fp16_nchw_1_3_8_8_m_1_1_2_2)
 {
-    system("cd ./tile_custom_data && python3 gen_data.py --shape 1 3 8 8 --multiples 1 1 2 2 --dtype float16");
+    system("cd ./tile_data && python3 gen_data.py --shape 1 3 8 8 --multiples 1 1 2 2 --dtype float16");
 
     const int64_t n = 1, c = 3, h = 8, w = 8;
     const int64_t mN = 1, mC = 1, mH = 2, mW = 2;
@@ -56,7 +56,7 @@ TEST_F(TileTest, test_case_fp16_nchw_1_3_8_8_m_1_1_2_2)
     size_t inputByteSize  = totalIn * sizeof(uint16_t);
     size_t outputByteSize = totalOut * sizeof(uint16_t);
 
-    string fileName = "./tile_custom_data/input/input0.bin";
+    string fileName = "./tile_data/input/input0.bin";
     uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
     ReadFile(fileName, inputByteSize, x, inputByteSize);
 
@@ -81,10 +81,10 @@ TEST_F(TileTest, test_case_fp16_nchw_1_3_8_8_m_1_1_2_2)
     ICPU_SET_TILING_KEY(static_cast<uint32_t>(TileTilingKey::TILING_KEY_EXAMPLE_FLOAT));
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
 
-    auto func = tile_custom<static_cast<uint32_t>(TileTilingKey::TILING_KEY_EXAMPLE_FLOAT)>;
+    auto func = tile<static_cast<uint32_t>(TileTilingKey::TILING_KEY_EXAMPLE_FLOAT)>;
     ICPU_RUN_KF(func, blockDim, x, y, workspace, (uint8_t*)(tilingData));
 
-    fileName = "./tile_custom_data/output/output0.bin";
+    fileName = "./tile_data/output/output0.bin";
     WriteFile(fileName, y, outputByteSize);
 
     AscendC::GmFree((void*)x);
@@ -92,5 +92,5 @@ TEST_F(TileTest, test_case_fp16_nchw_1_3_8_8_m_1_1_2_2)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tilingBuf);
 
-    system("cd ./tile_custom_data && python3 compare_data.py float16");
+    system("cd ./tile_data && python3 compare_data.py float16");
 }
