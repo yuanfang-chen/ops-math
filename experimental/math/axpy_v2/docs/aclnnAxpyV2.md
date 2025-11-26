@@ -8,12 +8,12 @@
 
 ## 功能说明
 
-- 算子功能：源操作数1(src1Tensor)中每个元素与向量(alphaTensor)对应元素求积后和源操作数2(src2Tensor)中的对应元素相加。
+- 算子功能：源操作数2(src2Tensor)中每个元素与向量(alphaTensor)对应元素求积后和源操作数1(src1Tensor)中的对应元素相加。
 
 - 计算公式：
 
 $$
-dstTensor_i = src1Tensor_i * alphaTensor_i + src2Tensor_i
+dstTensor_i = src2Tensor_i * alphaTensor_i + src1Tensor_i
 $$
 
 > 对于数据类型为float16和bfloat16，需要类型转换为float32进行计算，另外支持alphaTensor与src1Tensor数据类型不一致。
