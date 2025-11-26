@@ -33,20 +33,9 @@ class Tile : public OpDef
                 .Format({ge::FORMAT_ND})
                 .UnknownShapeFormat({ge::FORMAT_ND});
 
-            // this->SetInferShape(ge::InferShape)
-            //     .SetInferDataType(ge::InferDataType);
-            OpAICoreConfig aicoreConfig;
-            aicoreConfig.DynamicCompileStaticFlag(true)
-                .DynamicFormatFlag(false)
-                .DynamicRankSupportFlag(true)
-                .DynamicShapeSupportFlag(true)
-                .NeedCheckSupportFlag(false)
-                .PrecisionReduceFlag(true)
-                .ExtendCfgInfo("opFile.value", "tile");
+
             this->AICore()
-                // .SetTiling(optiling::TilingFunc)
-                .AddConfig("ascend910b")
-                .AddConfig("ascend310b");
+                .AddConfig("ascend910b");
         }
     };
 
