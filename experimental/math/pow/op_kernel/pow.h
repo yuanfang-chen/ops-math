@@ -141,31 +141,44 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::PowCompute(LocalTensor<float> 
     LocalTensor<float> &ones = expLocal;
     Duplicate(scalars, 2.0f, this->processDataNum);
     Abs(p1, xLocal, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Ln(p1, p1, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Mul(p1, p1, expLocal, this->processDataNum);
-    Exp(yLocal, p1, this->processDataNum); // yLocal = exp(y*len(|x|))
-
+    PipeBarrier<PIPE_V>();
+    Exp(yLocal, p1, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Abs(p1, expLocal, this->processDataNum);
-    
+    PipeBarrier<PIPE_V>();
     Div(zeros, p1, scalars, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Cast(zeros, zeros, RoundMode::CAST_TRUNC, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Mul(zeros, zeros, scalars, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Sub(p1, p1, zeros, this->processDataNum);
     
+    PipeBarrier<PIPE_V>();
     Muls(p1, p1, -2.0f, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Adds(p1, p1, 1.0f, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Mul(p1, p1, yLocal, this->processDataNum);
 
     Duplicate(zeros, 0.0f, this->processDataNum);
 
-    Compare(mask, xLocal, zeros, CMPMODE::LT, this->processDataNum); // x小于0的部分
+    CompareScalar(mask, xLocal, 0.f, CMPMODE::LT, this->processDataNum); // x小于0的部分
+    PipeBarrier<PIPE_V>();
     Select(yLocal, mask, p1, yLocal, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
 
-    Compare(mask, expLocal, zeros, CMPMODE::EQ, this->processDataNum); // exp等于0的部分
+    CompareScalar(mask, expLocal, 0.f, CMPMODE::EQ, this->processDataNum); // exp等于0的部分
+    PipeBarrier<PIPE_V>();
     Duplicate(ones, 1.0f, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Select(p1, mask, ones, zeros, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
 
-    Compare(mask, xLocal, zeros, CMPMODE::EQ, this->processDataNum); // x等于0的部分
+    CompareScalar(mask, xLocal, 0.f, CMPMODE::EQ, this->processDataNum); // x等于0的部分
+    PipeBarrier<PIPE_V>();
     Select(yLocal, mask, p1, yLocal, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
 }
 
@@ -176,15 +189,19 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::PowComputeUint8(LocalTensor<fl
     LocalTensor<float> zeros = zeroTmp.Get<float>();
     LocalTensor<float> &ones = expLocal;
     Ln(p1, xLocal, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Mul(p1, p1, expLocal, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Exp(yLocal, p1, this->processDataNum); // p2 = exp(y*len(x))
 
     Duplicate(zeros, 0.0f, this->processDataNum);
-    Compare(mask, expLocal, zeros, CMPMODE::EQ, this->processDataNum); // exp等于0的部分
+    CompareScalar(mask, expLocal, 0.f, CMPMODE::EQ, this->processDataNum); // exp等于0的部分
     Duplicate(ones, 1.0f, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Select(p1, mask, ones, zeros, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
     
-    Compare(mask, xLocal, zeros, CMPMODE::EQ, this->processDataNum); // x等于0的部分
+    CompareScalar(mask, xLocal, 0.f, CMPMODE::EQ, this->processDataNum); // x等于0的部分
+    PipeBarrier<PIPE_V>();
     Select(yLocal, mask, p1, yLocal, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
 }
 
@@ -197,7 +214,9 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeFor16(LocalTensor<TYPE_
     LocalTensor<uint8_t> mask = maskTmp.Get<uint8_t>();
     Cast(xLocalFp, xLocal, RoundMode::CAST_NONE, this->processDataNum);
     Cast(expLocalFp, expLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     PowCompute(xLocalFp, expLocalFp, yLocalFp, mask);
+    PipeBarrier<PIPE_V>();
     Cast(yLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
 }
 
@@ -210,7 +229,9 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForInt32(LocalTensor<TY
     LocalTensor<uint8_t> mask = maskTmp.Get<uint8_t>();
     Cast(xLocalFp, xLocal, RoundMode::CAST_NONE, this->processDataNum);
     Cast(expLocalFp, expLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     PowCompute(xLocalFp, expLocalFp, yLocalFp, mask);
+    PipeBarrier<PIPE_V>();
     Cast(yLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
 }
 
@@ -223,11 +244,17 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForInt8(LocalTensor<TYP
     LocalTensor<half> tmpLocal = tranCastTmp.Get<half>();
     LocalTensor<uint8_t> mask = xLocal.template ReinterpretCast<uint8_t>();
     Cast(tmpLocal, xLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Cast(xLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Cast(tmpLocal, expLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Cast(expLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     PowCompute(xLocalFp, expLocalFp, yLocalFp, mask);
+    PipeBarrier<PIPE_V>();
     Cast(tmpLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Cast(yLocal, tmpLocal, RoundMode::CAST_RINT, this->processDataNum);
 }
 
@@ -239,11 +266,17 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForUInt8(LocalTensor<TY
     LocalTensor<float> yLocalFp = yCastTmp.Get<float>();
     LocalTensor<half> tmpLocal = tranCastTmp.Get<half>();
     Cast(tmpLocal, xLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Cast(xLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Cast(tmpLocal, expLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Cast(expLocalFp, tmpLocal, RoundMode::CAST_NONE, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     PowComputeUint8(xLocalFp, expLocalFp, yLocalFp, xLocal);
+    PipeBarrier<PIPE_V>();
     Cast(tmpLocal, yLocalFp, RoundMode::CAST_RINT, this->processDataNum);
+    PipeBarrier<PIPE_V>();
     Cast(yLocal, tmpLocal, RoundMode::CAST_RINT, this->processDataNum);
 }
 

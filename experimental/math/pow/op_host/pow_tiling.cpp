@@ -82,16 +82,22 @@ namespace optiling {
             context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
             return ge::GRAPH_FAILED);
         info.inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
+        if (info.inputNum == 0)
+        {
+            return ge::GRAPH_FAILED;
+        }
         uint32_t typeLength = 0;
         ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
         uint64_t inputLength = info.inputNum * typeLength;
-        if (info.inputNum == 0) {
+        info.inputBytes = inputLength / info.inputNum;
+        if (info.inputBytes == 0)
+        {
             return ge::GRAPH_FAILED;
         }
-        info.inputBytes = inputLength / info.inputNum;
         auto dataType = context->GetInputDesc(0)->GetDataType();
         uint64_t ubDataNumber = UB_DATA_NUMBER_32;
-        switch (dataType) {
+        switch (dataType)
+        {
             case ge::DT_FLOAT:
             case ge::DT_INT32:
                 ubDataNumber = UB_DATA_NUMBER_32;
@@ -109,9 +115,6 @@ namespace optiling {
                 break;
         }
         info.tileBlockNum = (ubSize / BUFFER_NUM / BLOCK_SIZE) / ubDataNumber;
-        if (info.inputBytes == 0) {
-            return ge::GRAPH_FAILED;
-        }
         info.tileDataNum = (info.tileBlockNum * BLOCK_SIZE) / info.inputBytes;
         info.inputLengthAlign32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
         return ge::GRAPH_SUCCESS;
@@ -119,7 +122,8 @@ namespace optiling {
 
     ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, PowShapeInfo& info)
     {
-        if(0 == BLOCK_SIZE || 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes) {
+        if(0 == BLOCK_SIZE || 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes)
+        {
             return ge::GRAPH_FAILED;
         }
         uint64_t everyCoreInputBlockNum = info.inputLengthAlign32 / BLOCK_SIZE / coreNum;
@@ -159,16 +163,19 @@ namespace optiling {
         OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
         //计算coreNum
-        if (shapeInfo.tileDataNum >= shapeInfo.inputNum) {
+        if (shapeInfo.tileDataNum >= shapeInfo.inputNum)
+        {
             coreNum = 1;
         }
-        else {
+        else
+        {
             // There is at least 32B of data on each core, satisfying several settings for several cores. The maximum number of audits is the actual number of audits
             coreNum = (static_cast<uint64_t>(coreNum) < shapeInfo.inputLengthAlign32 / BLOCK_SIZE) ? coreNum : shapeInfo.inputLengthAlign32 / BLOCK_SIZE;
         }
         //计算每个core处理的数据块数
         ret = CalculateCoreBlockNums(coreNum, shapeInfo);
-        if (ret != ge::GRAPH_SUCCESS) {
+        if (ret != ge::GRAPH_SUCCESS)
+        {
             return ret;
         }
         //设置tiling数据
@@ -185,10 +192,12 @@ namespace optiling {
         context->SetBlockDim(coreNum);
         // 设置tilingKey.
         uint32_t tilingKey = 0;
-        if (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
+        if (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT)
+        {
             tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
         }
-        else {
+        else
+        {
             tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
         }
         context->SetTilingKey(tilingKey);
