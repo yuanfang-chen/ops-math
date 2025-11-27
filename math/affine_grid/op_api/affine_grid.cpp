@@ -47,9 +47,14 @@ const aclTensor *AffineGrid(const aclTensor *theta, const aclIntArray *size, boo
   auto sizeTensor = executor->ConvertToTensor(size, DataType::DT_INT32);
 
   op::Shape outShape;
+  int64_t SHAPE_2D = 4;
+  int64_t DIM_2 = 2;
+  int64_t DIM_3 = 3;
+  int64_t DIM_4 = 4;
+  int64_t LAST_DIM_3D = 3;
   outShape.AppendDim((*size)[0]);
-  outShape.AppendDim(size->Size() == 4 ? (*size)[2] * (*size)[3] : (*size)[2] * (*size)[3] * (*size)[4]);
-  outShape.AppendDim(size->Size() == 4 ? 2 : 3);
+  outShape.AppendDim(size->Size() == SHAPE_2D ? (*size)[DIM_2] * (*size)[3] : (*size)[DIM_2] * (*size)[DIM_3] * (*size)[DIM_4]);
+  outShape.AppendDim(size->Size() == SHAPE_2D ? 2 : 3);
   auto out = executor->AllocTensor(outShape, theta->GetDataType());
 
   return AffineGridAiCpu(theta, sizeTensor, alignCorners, out, executor);
