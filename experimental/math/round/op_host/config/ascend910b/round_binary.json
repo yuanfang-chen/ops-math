@@ -29,10 +29,10 @@
             ],
             "attrs": [
                 {
-                    "name":"decimals",
-                    "param_type":"optional",
-                    "type":"int",
-                    "default_value":0
+                    "name": "decimals",
+                    "dtype": "int",
+                    "param_type": "required",
+                    "value": 0     
                 }
              ]
         },
@@ -64,10 +64,11 @@
             ],
             "attrs": [
                 {
-                    "name":"decimals",
-                    "param_type":"optional",
-                    "type":"int",
-                    "default_value":0
+                    
+                    "name": "decimals",
+                    "dtype": "int",
+                    "param_type": "required",
+                    "value": 0                                  
                 }
              ]
         },
@@ -99,10 +100,10 @@
             ],
             "attrs": [
                 {
-                    "name":"decimals",
-                    "param_type":"optional",
-                    "type":"int",
-                    "default_value":0
+                    "name": "decimals",
+                    "dtype": "int",
+                    "param_type": "required",
+                    "value": 0     
                 }
              ]
         },
@@ -134,10 +135,10 @@
             ],
             "attrs": [
                 {
-                    "name":"decimals",
-                    "param_type":"optional",
-                    "type":"int",
-                    "default_value":0
+                    "name": "decimals",
+                    "dtype": "int",
+                    "param_type": "required",
+                    "value": 0     
                 }
              ]
         }

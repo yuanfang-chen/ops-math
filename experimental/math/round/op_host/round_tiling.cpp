@@ -16,16 +16,13 @@
 
 #include "log/log.h"
 #include "util/math_util.h"
-#include "register/op_def_registry.h"
-#include "graph/utils/type_utils.h"
+#include "tiling_base/tiling_util.h"
 #include "tiling/platform/platform_ascendc.h"
-#include <iostream>
-#include <cmath>
-#include "../op_kernel/round_tiling_data.h"
-
 #include "register/op_impl_registry.h"
 #include "tiling_base/tiling_templates_registry.h"
-#include "tiling_base/tiling_util.h"
+#include <cmath>
+#include "../op_kernel/round_tiling_data.h"
+#include "../op_kernel/round_tiling_key.h"
 
 
 namespace optiling {
@@ -188,6 +185,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     tiling->finalBigTileNum=((uint32_t)finalBigTileNum);
     tiling->tailBlockNum=((uint32_t)tailBlockNum);
     float decimals_float = static_cast<float>(std::pow(10, decimals));
+    context->SetTilingKey(0);
     tiling->decimals=((float)decimals_float);
     context->SetBlockDim(coreNum);
     printf("[INFO] Tiling data saved.\n");
@@ -196,6 +194,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
         GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
+
 }
 IMPL_OP_OPTILING(Round).Tiling(TilingFunc).TilingParse<RoundCompileInfo>(TilingParseRound);  
 }

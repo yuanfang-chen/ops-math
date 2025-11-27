@@ -28,9 +28,12 @@
  * \file round.cpp
  * \brief
 */
+#ifndef SQRT_H
+#define SQRT_H
 #include "kernel_operator.h"
-#include "round_tiling.h"
+#include "kernel_tiling/kernel_tiling.h"
 #include "round_tiling_data.h"
+#include "round_tiling_key.h"
 
 namespace MyRound
 { 
@@ -49,15 +52,44 @@ public:
                                 uint32_t bigCoreDataNum, uint32_t finalBigTileNum,
                                 uint32_t finalSmallTileNum, uint32_t tileDataNum,
                                 uint32_t smallTailDataNum, uint32_t bigTailDataNum,
+                                uint32_t tailBlockNum,float decimals);
+    __aicore__ inline void Process();
+
+    private:
+    __aicore__ inline void CopyIn(int32_t progress);
+    __aicore__ inline void CopyOut(int32_t progress);
+    __aicore__ inline void Compute(int32_t progress);
+
+    private:
+        AscendC::TPipe pipe;
+        AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueX;
+        AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueY;
+        AscendC::TBuf<AscendC::QuePosition::VECCALC> tmpBuf,tmpBuf1; // tmpBuf用于格式转换临时存储变量，tmpBuf1用于x缩放存储变量
+        AscendC::GlobalTensor<TYPE_X> xGm;
+        AscendC::GlobalTensor<TYPE_Y> yGm;
+        uint32_t coreDataNum;
+        uint32_t tileNum;
+        uint32_t tileDataNum;
+        uint32_t tailDataNum;
+        uint32_t processDataNum;
+        float decimals;
+    };
+    template <typename TYPE_X, typename TYPE_Y, bool IsExistBigCore>
+    __aicore__ inline void KernelRound<TYPE_X,TYPE_Y,IsExistBigCore>::Init(
+                                GM_ADDR x, GM_ADDR y, uint32_t smallCoreDataNum,
+                                uint32_t bigCoreDataNum, uint32_t finalBigTileNum,
+                                uint32_t finalSmallTileNum, uint32_t tileDataNum,
+                                uint32_t smallTailDataNum, uint32_t bigTailDataNum,
                                 uint32_t tailBlockNum,float decimals)
+
     {
         ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
-        AscendC::printf("%d",11)
+        AscendC::printf("%d",11);
         uint32_t coreNum = AscendC::GetBlockIdx();
         uint32_t globalBufferIndex = bigCoreDataNum * AscendC::GetBlockIdx();
         this->tileDataNum = tileDataNum;
         this->decimals = decimals;
-        AscendC::printf("%d",12)
+        AscendC::printf("%d",12);
         // 是否存在大核
         if constexpr (IsExistBigCore)
         {
@@ -66,9 +98,7 @@ public:
                 this->coreDataNum = bigCoreDataNum;
                 this->tileNum = finalBigTileNum;
                 this->tailDataNum = bigTailDataNum;
-            }
-        AscendC::printf("%d",13)
-            else
+            } else
             {
                 this->coreDataNum = smallCoreDataNum;
                 this->tileNum = finalSmallTileNum;
@@ -97,31 +127,26 @@ public:
         }
         
     }
-    __aicore__ inline void Process()
-    {
-        int32_t loopCount = this->tileNum;
-        this->processDataNum = this->tileDataNum;
-        for (int32_t i = 0; i < loopCount - 1; i++)
-        {
-            CopyIn(i);
-            Compute(i);
-            CopyOut(i);
-        }
-        this->processDataNum = this->tailDataNum;
-        CopyIn(loopCount - 1);
-        Compute(loopCount - 1);
-        CopyOut(loopCount - 1);
-    }
 
-private:
-    __aicore__ inline void CopyIn(int32_t progress)
+    template <typename TYPE_X, typename TYPE_Y, bool IsExistBigCore>
+    __aicore__ inline void KernelRound<TYPE_X,TYPE_Y,IsExistBigCore>::CopyIn(int32_t progress)
     {
         AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.AllocTensor<TYPE_X>();
         AscendC::DataCopy(xLocal, xGm[progress * this->tileDataNum], this->processDataNum);
         inQueueX.EnQue(xLocal);
     }
 
-    __aicore__ inline void Compute(int32_t progress)
+    template <typename TYPE_X, typename TYPE_Y, bool IsExistBigCore>
+    __aicore__ inline void KernelRound<TYPE_X,TYPE_Y,IsExistBigCore>::CopyOut(int32_t progress)
+    {
+        AscendC::LocalTensor<TYPE_Y> yLocal = outQueueY.DeQue<TYPE_Y>();
+        AscendC::DataCopy(yGm[progress * this->tileDataNum], yLocal, this->processDataNum);
+        outQueueY.FreeTensor(yLocal);
+    }
+
+
+    template <typename TYPE_X, typename TYPE_Y, bool IsExistBigCore>
+    __aicore__ inline void KernelRound<TYPE_X,TYPE_Y,IsExistBigCore>::Compute(int32_t progress)
     {
         AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.DeQue<TYPE_X>();
         AscendC::LocalTensor<TYPE_Y> yLocal = outQueueY.AllocTensor<TYPE_Y>();
@@ -165,26 +190,21 @@ private:
         inQueueX.FreeTensor(xLocal);
     }
 
-    __aicore__ inline void CopyOut(int32_t progress)
+    template <typename TYPE_X, typename TYPE_Y, bool IsExistBigCore>
+    __aicore__ inline void KernelRound<TYPE_X,TYPE_Y,IsExistBigCore>::Process()
     {
-        AscendC::LocalTensor<TYPE_Y> yLocal = outQueueY.DeQue<TYPE_Y>();
-        AscendC::DataCopy(yGm[progress * this->tileDataNum], yLocal, this->processDataNum);
-        outQueueY.FreeTensor(yLocal);
+        int32_t loopCount = this->tileNum;
+        this->processDataNum = this->tileDataNum;
+        for (int32_t i = 0; i < loopCount - 1; i++)
+        {
+            CopyIn(i);
+            Compute(i);
+            CopyOut(i);
+        }
+        this->processDataNum = this->tailDataNum;
+        CopyIn(loopCount - 1);
+        Compute(loopCount - 1);
+        CopyOut(loopCount - 1);
     }
-
-private:
-    AscendC::TPipe pipe;
-    AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueX;
-    AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueY;
-    AscendC::TBuf<AscendC::QuePosition::VECCALC> tmpBuf,tmpBuf1; // tmpBuf用于格式转换临时存储变量，tmpBuf1用于x缩放存储变量
-    AscendC::GlobalTensor<TYPE_X> xGm;
-    AscendC::GlobalTensor<TYPE_Y> yGm;
-    uint32_t coreDataNum;
-    uint32_t tileNum;
-    uint32_t tileDataNum;
-    uint32_t tailDataNum;
-    uint32_t processDataNum;
-    float decimals;
-}
 } // namespace MyRound
-#endif
+#endif // SQRT_H

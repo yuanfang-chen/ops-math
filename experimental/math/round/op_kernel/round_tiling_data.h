@@ -13,8 +13,8 @@
  * \file round_tiling_data.h
  * \brief tiling data struct
  */
-#ifndef SQRT_TILING_DATA_H_
-#define SQRT_TILING_DATA_H_
+ #ifndef ROUND_TILING_DATA_H_
+ #define ROUND_TILING_DATA_H_
  struct RoundTilingData {
     uint32_t smallCoreDataNum; // 小核处理的总数据量大小
     uint32_t bigCoreDataNum; // 大核处理的总数据量大小
