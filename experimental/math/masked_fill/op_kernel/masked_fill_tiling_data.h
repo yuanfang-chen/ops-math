@@ -55,8 +55,11 @@ struct MaskedFillTilingData {
         tailTileLength = 0;
         tailLastTileLength = 0;
 
-        std::memset(sShape, 0, sizeof(sShape));
-        std::memset(maskShape, 0, sizeof(maskShape));
+        // 依次赋值
+        for(int i = 0; i < 128; i++) {
+            sShape[i] = 0;
+            maskShape[i] = 0;
+        }
     }
 };
 #endif // __MASKED_FILL_TILING_DATA_H__
