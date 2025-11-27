@@ -25,7 +25,7 @@
 namespace optiling {
 using namespace Ops::Math::OpTiling;
 
-#define BLOCK_SIZE 32U
+#define BLOCK_SIZE 512U
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
 struct ErfCompileInfo {};
@@ -68,7 +68,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 /* ---------- 4. 输入形状 & 数据类型 ---------- */
 static ge::graphStatus GetShapeAttrsInfo([[maybe_unused]]ge::DataType& dataType,
     gert::TilingContext* context, uint64_t ubSize, uint64_t& inputNum, uint64_t& inputBytes,
-    uint64_t& tileBlockNum,[[maybe_unused]]uint64_t tileBlockNum1,uint64_t& tileDataNum, uint64_t& inputLengthAlign32)
+    uint64_t& tileBlockNum,[[maybe_unused]]uint64_t tileBlockNum1,uint64_t& tileDataNum, uint64_t& inputLengthAlign512)
 {
     OP_CHECK_IF(context == nullptr || context->GetInputShape(0) == nullptr,
                 OP_LOGE(context, "invalid context"), return ge::GRAPH_FAILED);
@@ -81,12 +81,12 @@ static ge::graphStatus GetShapeAttrsInfo([[maybe_unused]]ge::DataType& dataType,
     if (inputNum == 0) return ge::GRAPH_FAILED;
 
     inputBytes = typeLen;
-    inputLengthAlign32 = (((inputLen + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
-    uint64_t ubDataNumber1 = (typeLen == 4) ? 3U : 8U; 
+    inputLengthAlign512 = (((inputLen + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
+    uint64_t ubDataNumber1 = (typeLen == 4 || typeLen==8) ? 3U : 8U;
     tileBlockNum1 = (ubSize / BLOCK_SIZE) / ubDataNumber1;
     
-    /* 根据 dtype 决定 UB 中同时驻留 buffer 条数（与 sqrt 保持一致） */
-    uint64_t ubDataNumber = (typeLen == 4) ? 5U : 10U;   // float32:4  other:6
+    /* 根据 dtype 决定 UB 中同时驻留 buffer 条数*/
+    uint64_t ubDataNumber = (typeLen == 4 || typeLen==8) ? 5U : 10U;   // float32:4  other:6
     tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber;
     if (tileBlockNum == 0) return ge::GRAPH_FAILED;
 
@@ -97,13 +97,13 @@ static ge::graphStatus GetShapeAttrsInfo([[maybe_unused]]ge::DataType& dataType,
 
 
 static ge::graphStatus CalculateCoreBlockNums(
-    uint64_t inputLengthAlign32, int64_t coreNum,[[maybe_unused]]uint64_t tileBlockNum1, uint64_t tileBlockNum, uint64_t inputBytes,
+    uint64_t inputLengthAlign512, int64_t coreNum,[[maybe_unused]]uint64_t tileBlockNum1, uint64_t tileBlockNum, uint64_t inputBytes,
     uint64_t tileDataNum, uint64_t& smallCoreDataNum, uint64_t& bigCoreDataNum,
     uint64_t& smallTailDataNum, uint64_t& bigTailDataNum, uint64_t& finalSmallTileNum,
     uint64_t& finalBigTileNum, uint64_t& tailBlockNum)
 /* ---------- 5. 核间分块 ---------- */
 {
-    uint64_t inputNum = inputLengthAlign32 / inputBytes; 
+    uint64_t inputNum = inputLengthAlign512 / inputBytes; 
     if (BLOCK_SIZE == 0 || coreNum == 0 || tileBlockNum == 0 || inputBytes == 0)
         return ge::GRAPH_FAILED;
     uint64_t tileDataNum1 = (tileBlockNum1 * BLOCK_SIZE) / inputBytes;
@@ -111,14 +111,14 @@ static ge::graphStatus CalculateCoreBlockNums(
     if (tileDataNum1 >= inputNum) {
         coreNum = 1;
     }
-    uint64_t blkPerCore = inputLengthAlign32 / BLOCK_SIZE / coreNum;
+    uint64_t blkPerCore = inputLengthAlign512 / BLOCK_SIZE / coreNum;
     if(blkPerCore <= tileBlockNum1){
         tileBlockNum =tileBlockNum1;
         tileDataNum =tileDataNum1;}
     /* 核数调整 */
    
   
-    tailBlockNum = (inputLengthAlign32 / BLOCK_SIZE) % coreNum;
+    tailBlockNum = (inputLengthAlign512 / BLOCK_SIZE) % coreNum;
 
     /* small core */
     smallCoreDataNum = blkPerCore * BLOCK_SIZE / inputBytes;
@@ -154,16 +154,16 @@ static ge::graphStatus ErfTilingFunc(gert::TilingContext* context)
     ge::DataType dataType;
     /* 输入信息 */
   
-    uint64_t inputNum = 0, inputBytes = 0, tileBlockNum = 0, tileDataNum = 0, tileBlockNum1 = 0, inputLengthAlign32 = 0;
+    uint64_t inputNum = 0, inputBytes = 0, tileBlockNum = 0, tileDataNum = 0, tileBlockNum1 = 0, inputLengthAlign512 = 0;
     ret = GetShapeAttrsInfo(dataType,context, ubSize, inputNum, inputBytes,
-                            tileBlockNum,tileBlockNum1, tileDataNum, inputLengthAlign32);
+                            tileBlockNum,tileBlockNum1, tileDataNum, inputLengthAlign512);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
 
     /* 分块计算 */
     uint64_t smallCoreDataNum, bigCoreDataNum, smallTailDataNum, bigTailDataNum;
     uint64_t finalSmallTileNum, finalBigTileNum, tailBlockNum;
-    ret = CalculateCoreBlockNums(inputLengthAlign32, coreNum, tileBlockNum1 ,tileBlockNum,
+    ret = CalculateCoreBlockNums(inputLengthAlign512, coreNum, tileBlockNum1 ,tileBlockNum,
                                  inputBytes, tileDataNum, smallCoreDataNum, bigCoreDataNum,
                                  smallTailDataNum, bigTailDataNum, finalSmallTileNum,
                                  finalBigTileNum, tailBlockNum);

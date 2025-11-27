@@ -504,44 +504,44 @@ __aicore__ inline void KernelErf_OTHER_1<TYPE_X, TYPE_Y>::Compute(int32_t progre
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelErf_FLOAT_1<TYPE_X, TYPE_Y>::Compute()
 {
-    AscendC::LocalTensor<float> xLocal, yLocal;
+    AscendC::LocalTensor<TYPE_X> xLocal, yLocal;
     
-    xLocal = inQueueX.DeQue<float>();
-    yLocal = outQueueY.AllocTensor<float>();
+    xLocal = inQueueX.DeQue<TYPE_X>();
+    yLocal = outQueueY.AllocTensor<TYPE_Y>();
     
   
-    AscendC::LocalTensor<float> x2 = tmpBuf.Get<float>();
+    AscendC::LocalTensor<TYPE_X> x2 = tmpBuf.Get<TYPE_X>();
         
         // 直接内联erf计算逻辑，消除策略类调用开销
         /*---------- 2. clamp ----------*/
-    AscendC::Mins(xLocal, xLocal, (float)3.92, this->processDataNum);
-    AscendC::Maxs(xLocal, xLocal, (float)-3.92, this->processDataNum);
+    AscendC::Mins(xLocal, xLocal, (TYPE_X)3.92, this->processDataNum);
+    AscendC::Maxs(xLocal, xLocal, (TYPE_X)-3.92, this->processDataNum);
 
         /*---------- 3. x² ----------*/
     AscendC::Mul(x2, xLocal, xLocal, this->processDataNum);
         /*---------- 4. 分子 P(x²)*x ----------*/
-    AscendC::Muls(yLocal, x2, (float)0.053443748819, this->processDataNum);
-    AscendC::Adds(yLocal, yLocal, (float)7.5517016694, this->processDataNum);
+    AscendC::Muls(yLocal, x2, (TYPE_X)0.053443748819, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (TYPE_X)7.5517016694, this->processDataNum);
     AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
-    AscendC::Adds(yLocal, yLocal, (float)101.62808918, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (TYPE_X)101.62808918, this->processDataNum);
     AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
-    AscendC::Adds(yLocal, yLocal, (float)1393.8061484, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (TYPE_X)1393.8061484, this->processDataNum);
     AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
-    AscendC::Adds(yLocal, yLocal, (float)5063.7915060, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (TYPE_X)5063.7915060, this->processDataNum);
     AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
-    AscendC::Adds(yLocal, yLocal, (float)29639.384698, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (TYPE_X)29639.384698, this->processDataNum);
     AscendC::Mul(yLocal, yLocal, xLocal, this->processDataNum); // yLocal = numer
 
         /*---------- 5. 分母 Q(x²) ----------*/
-    AscendC::Adds(xLocal, x2, (float)31.212858877, this->processDataNum);
+    AscendC::Adds(xLocal, x2, (TYPE_X)31.212858877, this->processDataNum);
     AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
-    AscendC::Adds(xLocal, xLocal, (float)398.56963806, this->processDataNum);
+    AscendC::Adds(xLocal, xLocal, (TYPE_X)398.56963806, this->processDataNum);
     AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
-    AscendC::Adds(xLocal, xLocal, (float)3023.1248150, this->processDataNum);
+    AscendC::Adds(xLocal, xLocal, (TYPE_X)3023.1248150, this->processDataNum);
     AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
-    AscendC::Adds(xLocal, xLocal, (float)13243.365831, this->processDataNum);
+    AscendC::Adds(xLocal, xLocal, (TYPE_X)13243.365831, this->processDataNum);
     AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
-    AscendC::Adds(xLocal, xLocal, (float)26267.224157, this->processDataNum); // x2 = denom
+    AscendC::Adds(xLocal, xLocal, (TYPE_X)26267.224157, this->processDataNum); // x2 = denom
 
         /*---------- 6. erf = numer / denom ----------*/
     AscendC::Div(yLocal, yLocal, xLocal, this->processDataNum);
@@ -558,44 +558,44 @@ __aicore__ inline void KernelErf_FLOAT_1<TYPE_X, TYPE_Y>::Compute()
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelErf_FLOAT_2<TYPE_X, TYPE_Y>::Compute(int32_t progress)
 {
-    AscendC::LocalTensor<float> xLocal, yLocal;
+    AscendC::LocalTensor<TYPE_X> xLocal, yLocal;
 
-    xLocal = inQueueX.DeQue<float>();
-    yLocal = outQueueY.AllocTensor<float>();
+    xLocal = inQueueX.DeQue<TYPE_X>();
+    yLocal = outQueueY.AllocTensor<TYPE_Y>();
      
   
-    AscendC::LocalTensor<float> x2 = tmpBuf.Get<float>();
+    AscendC::LocalTensor<TYPE_X> x2 = tmpBuf.Get<TYPE_X>();
         
         // 直接内联erf计算逻辑，消除策略类调用开销
         /*---------- 2. clamp ----------*/
-    AscendC::Mins(xLocal, xLocal, (float)3.92, this->processDataNum);
-    AscendC::Maxs(xLocal, xLocal, (float)-3.92, this->processDataNum);
+    AscendC::Mins(xLocal, xLocal, (TYPE_X)3.92, this->processDataNum);
+    AscendC::Maxs(xLocal, xLocal, (TYPE_X)-3.92, this->processDataNum);
 
         /*---------- 3. x² ----------*/
     AscendC::Mul(x2, xLocal, xLocal, this->processDataNum);
         /*---------- 4. 分子 P(x²)*x ----------*/
-    AscendC::Muls(yLocal, x2, (float)0.053443748819, this->processDataNum);
-    AscendC::Adds(yLocal, yLocal, (float)7.5517016694, this->processDataNum);
+    AscendC::Muls(yLocal, x2, (TYPE_X)0.053443748819, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (TYPE_X)7.5517016694, this->processDataNum);
     AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
-    AscendC::Adds(yLocal, yLocal, (float)101.62808918, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (TYPE_X)101.62808918, this->processDataNum);
     AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
-    AscendC::Adds(yLocal, yLocal, (float)1393.8061484, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (TYPE_X)1393.8061484, this->processDataNum);
     AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
-    AscendC::Adds(yLocal, yLocal, (float)5063.7915060, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (TYPE_X)5063.7915060, this->processDataNum);
     AscendC::Mul(yLocal, yLocal, x2, this->processDataNum);
-    AscendC::Adds(yLocal, yLocal, (float)29639.384698, this->processDataNum);
+    AscendC::Adds(yLocal, yLocal, (TYPE_X)29639.384698, this->processDataNum);
     AscendC::Mul(yLocal, yLocal, xLocal, this->processDataNum); // yLocal = numer
 
         /*---------- 5. 分母 Q(x²) ----------*/
-    AscendC::Adds(xLocal, x2, (float)31.212858877, this->processDataNum);
+    AscendC::Adds(xLocal, x2, (TYPE_X)31.212858877, this->processDataNum);
     AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
-    AscendC::Adds(xLocal, xLocal, (float)398.56963806, this->processDataNum);
+    AscendC::Adds(xLocal, xLocal, (TYPE_X)398.56963806, this->processDataNum);
     AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
-    AscendC::Adds(xLocal, xLocal, (float)3023.1248150, this->processDataNum);
+    AscendC::Adds(xLocal, xLocal, (TYPE_X)3023.1248150, this->processDataNum);
     AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
-    AscendC::Adds(xLocal, xLocal, (float)13243.365831, this->processDataNum);
+    AscendC::Adds(xLocal, xLocal, (TYPE_X)13243.365831, this->processDataNum);
     AscendC::Mul(xLocal, xLocal, x2, this->processDataNum);
-    AscendC::Adds(xLocal, xLocal, (float)26267.224157, this->processDataNum); // x2 = denom
+    AscendC::Adds(xLocal, xLocal, (TYPE_X)26267.224157, this->processDataNum); // x2 = denom
 
         /*---------- 6. erf = numer / denom ----------*/
     AscendC::Div(yLocal, yLocal, xLocal, this->processDataNum);

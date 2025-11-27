@@ -21,7 +21,7 @@ enum class ErfTilingKey : uint32_t
     TILING_KEY_EXAMPLE_FLOAT_1 = 0,
     TILING_KEY_EXAMPLE_FLOAT_2 = 1,
     TILING_KEY_EXAMPLE_OTHER_1 = 2,
-    TILING_KEY_EXAMPLE_OTHER_2 = 3,
+    TILING_KEY_EXAMPLE_OTHER_2 = 3
 };
 template <uint32_t schMode>
 __global__ __aicore__ void erf(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
@@ -48,6 +48,6 @@ __global__ __aicore__ void erf(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR 
         MyErf::KernelErf_OTHER_2<DTYPE_X,DTYPE_Y> op; 
         op.Init(x, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum,&pipe);
         op.Process();               // 算子kernel实例执行
+    }
+              // 算子kernel实例执行
 }
-}
-
