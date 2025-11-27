@@ -45,7 +45,7 @@ test_aclnn_logsumexp.cpp)
 if(NOT "$ENV{ASCEND_HOME_PATH}" STREQUAL "")      
    set(ASCEND_PATH $ENV{ASCEND_HOME_PATH})
 else()
-   set(ASCEND_PATH "/home/ma-user/Ascend/latest")
+   set(ASCEND_PATH "/home/ma-user/Ascend/ascend-toolkit/latest")
 endif()
 
 # 设置头文件路径
@@ -54,6 +54,7 @@ include_directories(
    ${INCLUDE_BASE_DIR}
    ${ASCEND_PATH}/opp/vendors/custom_math/op_api/include    # 仅自定义算子需要
    ${INCLUDE_BASE_DIR}/aclnn                                   # 仅内置算子需要
+   ${ASCEND_PATH}/lib64
 )
 include_directories(
    ${INCLUDE_BASE_DIR}
@@ -66,6 +67,7 @@ target_link_libraries(test_aclnn_logsumexp PRIVATE             # 替换实际算
    ${ASCEND_PATH}/lib64/libops_base.so
    ${ASCEND_PATH}/opp/vendors/custom_math/op_api/lib/libcust_opapi.so   # 仅自定义算子需要
    #${ASCEND_PATH}/lib64/libopapi_math.so    # 仅内置算子需要
+   ${ASCEND_PATH}/lib64/libopapi.so
 )
 
 # 安装目标文件到bin目录  

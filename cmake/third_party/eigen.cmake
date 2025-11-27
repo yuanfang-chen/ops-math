@@ -12,7 +12,7 @@ if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)
 endif()
 
-set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/3.4.0/eigen-3.4.0.tar.gz")
+set(REQ_URL "file:///home/ma-user/work/ops-math/third_party/eigen-3.4.0.tar.gz")
 include(ExternalProject)
 ExternalProject_Add(external_eigen_math
   URL               ${REQ_URL}

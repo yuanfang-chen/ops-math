@@ -12,9 +12,3 @@
 #ifndef OP_API_INC_LEVEL0_REDUCE_LOGSUMEXP_H
 #define OP_API_INC_LEVEL0_REDUCE_LOGSUMEXP_H
 #include "opdev/op_executor.h"
-
-namespace l0op {
-const aclTensor* ReduceLogSumExp(const aclTensor* self, const aclIntArray* dim, bool keepDim, aclOpExecutor* executor);
-}
-
-#endif
