@@ -92,8 +92,7 @@ __aicore__ inline void LinSpaceD<TStart, TEnd>::Process()
 {
     if constexpr (Std::is_same<TStart, bfloat16_t>::value) {
         this->startF = ToFloat(this->start);
-    }
-    else if constexpr (Std::is_same<TStart, uint8_t>::value) {
+    } else if constexpr (Std::is_same<TStart, uint8_t>::value) {
         LocalTensor<TStart> uint8Local = tmpStart.Get<TStart>();
         LocalTensor<half> halfLocal = tmpHalf.Get<half>();
         LocalTensor<float> floatLocal = tmpFloat.Get<float>();
@@ -101,18 +100,14 @@ __aicore__ inline void LinSpaceD<TStart, TEnd>::Process()
         Cast(halfLocal, uint8Local, RoundMode::CAST_NONE, 1);
         Cast(floatLocal, halfLocal, RoundMode::CAST_NONE, 1);
         this->startF = floatLocal.GetValue(0);
-    }          
-    else if constexpr (Std::is_same<TStart, float>::value) {
+    } else if constexpr (Std::is_same<TStart, float>::value) {
         this->startF = this->start;
-    }   
-    else {
+    } else {
         this->startF = static_cast<float>(this->start);
     }   
-
     if constexpr (Std::is_same<TEnd, bfloat16_t>::value) {
         this->endF = ToFloat(this->end);
-    }
-    else if constexpr (Std::is_same<TEnd, uint8_t>::value) {
+    } else if constexpr (Std::is_same<TEnd, uint8_t>::value) {
         LocalTensor<half> halfLocal = tmpHalf.Get<half>();
         LocalTensor<float> floatLocal = tmpFloat.Get<float>();
         LocalTensor<TEnd> uint8Local = tmpEnd.Get<TEnd>();
@@ -120,14 +115,11 @@ __aicore__ inline void LinSpaceD<TStart, TEnd>::Process()
         Cast(halfLocal, uint8Local, RoundMode::CAST_NONE, 1);
         Cast(floatLocal, halfLocal, RoundMode::CAST_NONE, 1);
         this->endF = floatLocal.GetValue(0);
-    }      
-    else if constexpr (Std::is_same<TEnd, float>::value) {
+    } else if constexpr (Std::is_same<TEnd, float>::value) {
         this->endF = this->end;
-    }      
-    else {
+    } else {
         this->endF = static_cast<float>(this->end);
     }  
-
     if (this->origSize == 1) 
     {
         uint32_t coreId = GetBlockIdx();
@@ -136,11 +128,9 @@ __aicore__ inline void LinSpaceD<TStart, TEnd>::Process()
         Duplicate<float>(tileOutput, startF, TILE_ELEM_NUM);
         outQueueZ.EnQue(tileOutput);
         CopyOut(0);
-    }
-    else{
+    } else{
         this->step = (endF - startF) / (origSize - 1);
-        for (int32_t tileIdx = 0; tileIdx < tileNum; tileIdx++) 
-        {
+        for (int32_t tileIdx = 0; tileIdx < tileNum; tileIdx++) {
             Compute(tileIdx);
             CopyOut(tileIdx);
         }

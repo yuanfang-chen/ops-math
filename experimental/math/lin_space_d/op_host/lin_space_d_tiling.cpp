@@ -78,18 +78,45 @@ static ge::graphStatus GetShapeAndTypeInfo(gert::TilingContext* context, uint32_
     return ge::GRAPH_SUCCESS;
 }
 
+static void TilingParamsCalc(uint32_t length, uint32_t maxPerCoreElem, uint32_t alignNum,
+                             uint32_t& tileNum, uint32_t& lastTileLen) {
+    tileNum = 0;
+    lastTileLen = 0;
+
+    if (length == 0 || maxPerCoreElem == 0 || alignNum == 0) {
+        return;
+    }
+
+    tileNum = length / maxPerCoreElem;
+    
+    if ((length % maxPerCoreElem == 0U) || (tileNum == 0U)) {
+        if (tileNum == 0U) {
+            tileNum = (length + alignNum - 1) / alignNum;
+        }                                                                      
+        if (length < maxPerCoreElem) {                            
+            lastTileLen = (tileNum == 1) ? length : (length % alignNum == 0 ? alignNum : length % alignNum);
+        } else {
+            lastTileLen = length - (tileNum - 1) * maxPerCoreElem;
+        }
+    } else {
+        tileNum++;
+        lastTileLen = length - (tileNum - 1) * maxPerCoreElem;
+    }
+}
+
 // 计算Tiling数据
 static ge::graphStatus CalculateTilingData(LinSpaceDTilingData* tiling,
                                          uint64_t ubSize, int64_t coreNum, uint32_t totalLength,
                                          uint32_t dataTypeSize)
 {
+    if(dataTypeSize == 0 || coreNum == 0) return ge::GRAPH_FAILED;
     uint32_t ubDataNumber = 20;
     uint32_t alignNum = BLOCK_SIZE / dataTypeSize;
+    if(alignNum == 0) return ge::GRAPH_FAILED; 
     uint32_t ubBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber;
     uint32_t totalLengthAligned = (totalLength % alignNum == 0U)
         ? totalLength
         : ((totalLength + alignNum - 1) / alignNum) * alignNum;
-  
     uint32_t totalBlockCount = totalLengthAligned / alignNum;  
     uint32_t formerNum = totalBlockCount % coreNum;                          
     uint32_t formerLength = 0, tailLength = 0;
@@ -99,46 +126,11 @@ static ge::graphStatus CalculateTilingData(LinSpaceDTilingData* tiling,
 
     if (formerNum != 0) {
         formerLength = (totalBlockCount + coreNum - 1) / coreNum * alignNum;
-        fTileNum = formerLength / maxPerCoreElem; 
-        
-        if ((formerLength % maxPerCoreElem == 0U) || (fTileNum == 0U)) {
-            if (fTileNum == 0U) {
-                fTileNum = (formerLength + alignNum - 1) / alignNum;
-            }                                                                      
-            if (formerLength < maxPerCoreElem) {
-                uint32_t blockCount = (formerLength + alignNum - 1) / alignNum;  
-                blockCount = (blockCount + BUFFER_NUM - 1) / BUFFER_NUM * BUFFER_NUM;                             
-                fLastTileLen = (fTileNum == 1) ? formerLength : (formerLength % alignNum == 0 ? alignNum : formerLength % alignNum);
-            } 
-            else {
-                fLastTileLen = formerLength - (fTileNum - 1) * maxPerCoreElem;
-            }
-        } 
-        else {
-            fTileNum++;
-            fLastTileLen = formerLength - (fTileNum - 1) * maxPerCoreElem;
-        }
-    }
-
-    tailLength = totalBlockCount / coreNum * alignNum;
-    tTileNum = tailLength / maxPerCoreElem;  
-    if ((tailLength % maxPerCoreElem == 0U) || (tTileNum == 0U)) {
-        if (tTileNum == 0U) {
-            tTileNum = (tailLength + alignNum - 1) / alignNum;
-        }                                                                      
-        if (tailLength < maxPerCoreElem) {
-            uint32_t blockCount = (tailLength + alignNum - 1) / alignNum;  
-            blockCount = (blockCount + BUFFER_NUM - 1) / BUFFER_NUM * BUFFER_NUM;                             
-            tLastTileLen = (tTileNum == 1) ? tailLength : (tailLength % alignNum == 0 ? alignNum : tailLength % alignNum);
-        } 
-        else {
-            tLastTileLen = tailLength - (tTileNum - 1) * maxPerCoreElem;
-        }
+        TilingParamsCalc(formerLength, maxPerCoreElem, alignNum, fTileNum, fLastTileLength);
     } 
-    else {
-        tTileNum++;
-        tLastTileLen = tailLength - (tTileNum - 1) * maxPerCoreElem;
-    }
+    
+    tailLength = totalBlockCount / coreNum * alignNum;
+    TilingParamsCalc(tailLength, maxPerCoreElem, alignNum, tTileNum, tLastTileLen);
 
     tiling->formerNum = formerNum;
     tiling->formerLength = formerLength;
