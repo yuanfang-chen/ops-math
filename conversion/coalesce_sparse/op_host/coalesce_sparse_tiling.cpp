@@ -68,9 +68,7 @@ private:
 
 void CoalesceSparseTiling::TilingKeyCalcu(ge::DataType &uniqueIndicesDtype, ge::DataType &indicesDtype, 
                                           ge::DataType &valuesDtype) {
-
     OP_LOGD(TilingContext, "GetTensorType.");
-
     OP_LOGD(TilingContext, "SetTilingKey.");
     if (uniqueIndicesDtype == ge::DT_INT64) {
         tiling_key = INT64_ID * KEY_MODE1;
