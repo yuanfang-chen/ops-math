@@ -31,9 +31,6 @@
              .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
              .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
          this->Attr("decimals").AttrType(OPTIONAL).Int(0);
-
-
-          
          this->AICore().AddConfig("ascend910b");
         
  

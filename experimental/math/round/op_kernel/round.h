@@ -84,12 +84,10 @@ public:
 
     {
         ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
-        AscendC::printf("%d",11);
         uint32_t coreNum = AscendC::GetBlockIdx();
         uint32_t globalBufferIndex = bigCoreDataNum * AscendC::GetBlockIdx();
         this->tileDataNum = tileDataNum;
         this->decimals = decimals;
-        AscendC::printf("%d",12);
         // 是否存在大核
         if constexpr (IsExistBigCore)
         {

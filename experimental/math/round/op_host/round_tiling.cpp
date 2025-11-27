@@ -41,15 +41,11 @@ ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
     size_t usrSize = 0;
-    printf("%d",1);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
-    printf("%d",2);
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
-    printf("%d",3);
     size_t* currentWorkspace = context->GetWorkspaceSizes(
         1); // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
     currentWorkspace[0] = usrSize + sysWorkspaceSize;
-    printf("%d",41);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -70,7 +66,6 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
         const int64_t* decimals_ptr = attrs->GetInt(0);
         if (decimals_ptr != nullptr) decimals = *decimals_ptr;
     }
-    printf("decimals after is %ld\n",decimals);
 
 
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo()); // 获取计算平台
@@ -115,7 +110,6 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     */
     // int32：x，y，decimals(用于缩放);float16和bf16，需要临时变量x，y，decimals，tmp（格式转换）。
     uint32_t ubDataNumber = (typeLength == 4) ? 5 : 8;
-    printf("ubDataNumber: %u\n", ubDataNumber);
 
     /* 每一小块数据块大小：
         总共能存（ubSize / BLOCK_SIZE）个block，
@@ -123,7 +117,6 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
         总共要存储ubDataNumber个变量，每个变量存储ubSize / BLOCK_SIZE /BUFFER_NUM /ubDataNumber个数据块
     */
     uint32_t tileBlockNum = ubSize / BLOCK_SIZE /BUFFER_NUM / ubDataNumber;
-    printf("tileBlockNum: %u\n", tileBlockNum);
     
     /*
         计算每个分块有多少个数值：
@@ -131,11 +124,9 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
         每个自然数据占inputBytes个字节，总共单次可计算tileDataNum个数据
     */ 
     uint32_t tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes;
-    printf("tileDataNum: %u\n", tileDataNum);
 
     // 对输入数据做向上32对齐，因为最小的计算单元占32字节（一个block_size）,固定公式
     uint32_t inputLengthAlgin32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
-    printf("inputLengthAlgin32: %u\n", inputLengthAlgin32);
 
     // 如果一个核能计算完，就单核计算
     if (inputNum <= tileDataNum)
@@ -152,10 +143,8 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
 
     // 每个核心需要计算的block数目
     uint32_t everyCoreInputBlockNum = inputLengthAlgin32 / BLOCK_SIZE / coreNum;
-    printf("everyCoreInputBlockNum = %u\n", everyCoreInputBlockNum);
     // 剩下大核需要计算的block数目，比如42个block，4个核计算，那就余两个block，前面的核心没人分一个，即有两个大核
     uint32_t tailBlockNum = (inputLengthAlgin32 / BLOCK_SIZE) % coreNum;
-    printf("tailBlockNum = %u\n", tailBlockNum);
 
     // 小核要计算的数据
     uint32_t smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
@@ -168,7 +157,6 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     // 有大核，计算大核分配，若刚好，则不计算大核的分配
     if (0 != tailBlockNum)
     {
-        printf("大核分配计算");
         everyCoreInputBlockNum += 1;
         bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
         bigTileNum = bigCoreDataNum / tileDataNum;
@@ -188,7 +176,6 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     context->SetTilingKey(0);
     tiling->decimals=((float)decimals_float);
     context->SetBlockDim(coreNum);
-    printf("[INFO] Tiling data saved.\n");
 
     OP_CHECK_IF(
         GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
