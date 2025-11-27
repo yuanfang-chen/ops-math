@@ -28,7 +28,6 @@
 
 struct NMSWithMaskTilingData {
     int64_t totalLength;
-    int64_t tileNum;
     float  iou_threshold;
     float  scores_threshold;
 };

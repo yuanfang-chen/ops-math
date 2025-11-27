@@ -34,15 +34,15 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-const uint32_t BLOCK_DIM = 8;
-const int64_t TILE_NUM = 8;
+const uint32_t CoreNum = 1;
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-const int32_t DIMS_LIMIT = 4;
+const int32_t DIMS_LIMIT_0 = 2;
+const int32_t DIMS_LIMIT_1 = 1;
 constexpr int32_t ATTRPOS0 = 0;
+constexpr int32_t ATTRPOS1 = 1;
 constexpr uint32_t INDEXZERO = 0;
 constexpr uint32_t INDEXONE = 1;
-constexpr uint32_t INDEXTWO = 2;
-constexpr uint32_t INDEXTHREE = 3;
+
 
 struct NMSWithMaskCompileInfo {};
 
@@ -77,10 +77,10 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
 
     // shape校验
     OP_CHECK_IF(
-        inputShapeX.GetDimNum() != 2 || inputShapeY.GetDimNum() != 1 ||
-            outShapeZ.GetDimNum() != 1,
+        inputShapeX.GetDimNum() != DIMS_LIMIT_0 || inputShapeY.GetDimNum() != DIMS_LIMIT_1 ||
+            outShapeZ.GetDimNum() != DIMS_LIMIT_1,
         OP_LOGE(
-            context, "NMSWithMask: inputx,inputy,outputz shape dim = %zu, %zu, %zu, should be equal 4",
+            context, "NMSWithMask: inputx,inputy,outputz shape dim = %zu, %zu, %zu, should be equal 2,1,1",
             inputShapeX.GetDimNum(), inputShapeY.GetDimNum(), outShapeZ.GetDimNum()),
         return ge::GRAPH_FAILED);
 
@@ -136,12 +136,10 @@ static ge::graphStatus NMSWithMaskTilingFunc(gert::TilingContext* context)
         memset_s(tiling, sizeof(NMSWithMaskTilingData), 0, sizeof(NMSWithMaskTilingData)) != EOK,
         OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
     tiling->totalLength = totalIdx;
-    tiling->tileNum = 1;
-    
-    tiling->iou_threshold = *context->GetAttrs()->GetAttrPointer<float>(0);
-    tiling->scores_threshold = *context->GetAttrs()->GetAttrPointer<float>(1); 
+    tiling->iou_threshold = *context->GetAttrs()->GetAttrPointer<float>(ATTRPOS0);
+    tiling->scores_threshold = *context->GetAttrs()->GetAttrPointer<float>(ATTRPOS1); 
 
-    context->SetBlockDim(1);
+    context->SetBlockDim(CoreNum);
     uint64_t tilingKey = 0;
     // 区分dtype走不同得tiling key分支.
     if (dataType == ge::DT_FLOAT) {
