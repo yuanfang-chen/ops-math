@@ -51,7 +51,6 @@ const aclTensor *AffineGrid(const aclTensor *theta, const aclIntArray *size, boo
   int64_t DIM_2 = 2;
   int64_t DIM_3 = 3;
   int64_t DIM_4 = 4;
-  int64_t LAST_DIM_3D = 3;
   outShape.AppendDim((*size)[0]);
   outShape.AppendDim(size->Size() == SHAPE_2D ? (*size)[DIM_2] * (*size)[3] : (*size)[DIM_2] * (*size)[DIM_3] * (*size)[DIM_4]);
   outShape.AppendDim(size->Size() == SHAPE_2D ? 2 : 3);
