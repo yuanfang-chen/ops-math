@@ -10,8 +10,9 @@
                     "dtype": "float32",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
-                    "format_match_mode": "FormatAgnostic"
+                    "shape": [
+                        -2
+                    ]
                 }
             ],
             "outputs": [
@@ -21,12 +22,15 @@
                     "dtype": "float32",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
-                    "format_match_mode": "FormatAgnostic"
+                    "shape": [
+                        -2
+                    ]
                 }
             ],
-            "attrs": []
+            "attrs": [
+             ]
         },
+        
         {
             "bin_filename": "Erf_a1532827238e1555db7b997c7bce2929",
             "inputs": [
@@ -36,8 +40,9 @@
                     "dtype": "float16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
-                    "format_match_mode": "FormatAgnostic"
+                    "shape": [
+                        -2
+                    ]
                 }
             ],
             "outputs": [
@@ -47,11 +52,13 @@
                     "dtype": "float16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
-                    "format_match_mode": "FormatAgnostic"
+                    "shape": [
+                        -2
+                    ]
                 }
             ],
-            "attrs": []
+            "attrs": [
+             ]
         },
         {
             "bin_filename": "Erf_a1532827238e1555db7b997c7bce2930",
@@ -62,8 +69,9 @@
                     "dtype": "bfloat16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
-                    "format_match_mode": "FormatAgnostic"
+                    "shape": [
+                        -2
+                    ]
                 }
             ],
             "outputs": [
@@ -73,11 +81,13 @@
                     "dtype": "bfloat16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
-                    "format_match_mode": "FormatAgnostic"
+                    "shape": [
+                        -2
+                    ]
                 }
             ],
-            "attrs": []
+            "attrs": [
+             ]
         }
     ]
 }
