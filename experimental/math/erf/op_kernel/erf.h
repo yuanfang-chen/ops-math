@@ -10,7 +10,7 @@
  */
 
 /*! \file erf.h
- *  \brief AscendC inline-erf kernel (aligned with sqrt.h style)
+ *  \brief AscendC inline-erf kernel (aligned with erf.h style)
  */
 #ifndef ERF_H
 #define ERF_H
@@ -159,7 +159,7 @@ __aicore__ inline void KernelErf_FLOAT_1<TYPE_X, TYPE_Y>::Init(
     uint32_t smallCoreDataNum, uint32_t bigCoreDataNum,
     uint32_t finalBigTileNum,  uint32_t finalSmallTileNum,
     uint16_t tileDataNum,      uint16_t smallTailDataNum,
-    uint16_t bigTailDataNum,   uint8_t  tailBlockNum)
+    uint16_t bigTailDataNum,   uint8_t  tailBlockNum,AscendC::TPipe* pipe)
 {
     ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreId = GetBlockIdx();
@@ -197,7 +197,7 @@ __aicore__ inline void KernelErf_FLOAT_2<TYPE_X, TYPE_Y>::Init(
     uint32_t smallCoreDataNum, uint32_t bigCoreDataNum,
     uint32_t finalBigTileNum,  uint32_t finalSmallTileNum,
     uint16_t tileDataNum,      uint16_t smallTailDataNum,
-    uint16_t bigTailDataNum,   uint8_t  tailBlockNum)
+    uint16_t bigTailDataNum,   uint8_t  tailBlockNum,AscendC::TPipe* pipe)
 {
     ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreId = GetBlockIdx();
@@ -232,7 +232,7 @@ __aicore__ inline void KernelErf_OTHER_2<TYPE_X, TYPE_Y>::Init(
     uint32_t smallCoreDataNum, uint32_t bigCoreDataNum,
     uint32_t finalBigTileNum,  uint32_t finalSmallTileNum,
     uint16_t tileDataNum,      uint16_t smallTailDataNum,
-    uint16_t bigTailDataNum,   uint8_t  tailBlockNum)
+    uint16_t bigTailDataNum,   uint8_t  tailBlockNum,AscendC::TPipe* pipe)
 {
     ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreId = GetBlockIdx();
@@ -273,7 +273,7 @@ __aicore__ inline void KernelErf_OTHER_1<TYPE_X, TYPE_Y>::Init(
     uint32_t smallCoreDataNum, uint32_t bigCoreDataNum,
     uint32_t finalBigTileNum,  uint32_t finalSmallTileNum,
     uint16_t tileDataNum,      uint16_t smallTailDataNum,
-    uint16_t bigTailDataNum,   uint8_t  tailBlockNum)
+    uint16_t bigTailDataNum,   uint8_t  tailBlockNum,AscendC::TPipe* pipe)
 {
     ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreId = GetBlockIdx();
@@ -666,7 +666,7 @@ __aicore__ inline void KernelErf_FLOAT_2<TYPE_X, TYPE_Y>::Process()
 
 
 } // namespace MyErf
-#endif // ERF_CUSTOM_H
+#endif // ERF_H
 
 
 
