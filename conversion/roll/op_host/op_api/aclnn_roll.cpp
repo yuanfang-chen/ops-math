@@ -254,27 +254,37 @@ aclnnStatus aclnnRollGetWorkspaceSize(
     int64_t dimSize = static_cast<int64_t>(dims->Size());
     auto tensorDim = static_cast<int64_t>(x->GetViewShape().GetDimNum());
     auto newDims = dims;
-    bool needSqueeze = (x->GetViewShape().GetDimNum() == 2 && x->GetViewShape().GetDim(0) == 1 &&
-        ((dimSize == 1 && WrapDim((*dims)[0], tensorDim) == 1) ||
-         (dimSize == 2 && (WrapDim((*dims)[0], tensorDim) == 1 || WrapDim((*dims)[1], tensorDim) == 1))));
+    auto newshifts = shifts;
+
+    bool hasDim1 = false;
+    int64_t shiftNum = 0;
+    for (int64_t i = 0; i < dimSize; i++) {
+        if (WrapDim((*dims)[i], tensorDim) == 1) {
+            hasDim1 = true;
+            shiftNum += (*shifts)[i];
+        }
+    }
+    bool needSqueeze = (x->GetViewShape().GetDimNum() == 2 && x->GetViewShape().GetDim(0) == 1 && hasDim1);
     const int64_t appendDim[] = {0};
     aclIntArray *dimArray = (uniqueExecutor.get())->AllocIntArray(appendDim, 1);
     if (needSqueeze) {
         xContiguous = l0op::SqueezeNd(xContiguous, dimArray, uniqueExecutor.get());
         CHECK_RET(xContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
         newDims = GetIntArray(0, uniqueExecutor.get());
+        newshifts = GetIntArray(shiftNum, uniqueExecutor.get());
+        dimSize = 1;
     }
 
     // 因为可能有cast的过程，原来的out大小不一致，所以先存到outBase里
     const aclTensor* outBase = nullptr;
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95 || dimSize == 0) {
-        outBase = l0op::Roll(xContiguous, shifts, dims, uniqueExecutor.get());
+        outBase = l0op::Roll(xContiguous, newshifts, newDims, uniqueExecutor.get());
         CHECK_RET(outBase != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
         outBase = xContiguous;
         for (int64_t i = 0; i < dimSize; i++) {
             int64_t axis = WrapDim((*newDims)[i], tensorDim);
-            int64_t shift = (*shifts)[i];
+            int64_t shift = (*newshifts)[i];
             outBase = roll_transpose(outBase, axis, shift, uniqueExecutor.get());
             CHECK_RET(outBase != nullptr, ACLNN_ERR_INNER_NULLPTR);
         }
