@@ -23,7 +23,7 @@
 #include "reduce_log_sum_exp_tiling_data.h"
 #include "reduce_log_sum_exp_tiling_key.h"
 
-namespace MyLogSumExp{
+namespace MyReduceLogSumExp{
 
 using namespace AscendC;
 using namespace std;
@@ -31,12 +31,12 @@ using namespace std;
 constexpr int32_t BUFFER_NUM = 2;
 
 template <typename TYPE_X, typename TYPE_Y>
-class KernelLogSumExp {
+class KernelReduceLogSumExp {
 public:
-    __aicore__ inline KernelLogSumExp(){};
+    __aicore__ inline KernelReduceLogSumExp(){};
 
     __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR y, LogSumExpTilingData& tiling);
+        GM_ADDR x, GM_ADDR y, ReduceLogSumExpTilingData& tiling);
     __aicore__ inline void Process();
 
 private:
@@ -78,7 +78,7 @@ private:
 };
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelLogSumExp<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM_ADDR y, LogSumExpTilingData& tiling)
+__aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM_ADDR y, ReduceLogSumExpTilingData& tiling)
 {
     ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreId = GetBlockIdx();
@@ -116,7 +116,7 @@ __aicore__ inline void KernelLogSumExp<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM_ADDR 
 }
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelLogSumExp<TYPE_X, TYPE_Y>::CopyIn(int32_t Offset)
+__aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::CopyIn(int32_t Offset)
 {
     LocalTensor<TYPE_X> xLocal = inQueueX.AllocTensor<TYPE_X>();
     uint32_t blockLen = sizeof(TYPE_X);
@@ -128,7 +128,7 @@ __aicore__ inline void KernelLogSumExp<TYPE_X, TYPE_Y>::CopyIn(int32_t Offset)
 }
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelLogSumExp<TYPE_X, TYPE_Y>::CopyOut(int32_t Offset)
+__aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::CopyOut(int32_t Offset)
 {
     LocalTensor<TYPE_Y> yLocal = outQueueY.DeQue<TYPE_Y>();
     DataCopyExtParams copyParams {(uint16_t)1, sizeof(TYPE_Y), 0, 0, 0};
@@ -138,7 +138,7 @@ __aicore__ inline void KernelLogSumExp<TYPE_X, TYPE_Y>::CopyOut(int32_t Offset)
 }
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelLogSumExp<TYPE_X, TYPE_Y>::Compute()
+__aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Compute()
 {
     LocalTensor<TYPE_X> indices = inQueueX.DeQue<TYPE_X>();
     LocalTensor<TYPE_X> outputIndices = outQueueY.AllocTensor<TYPE_X>();
@@ -173,7 +173,7 @@ __aicore__ inline void KernelLogSumExp<TYPE_X, TYPE_Y>::Compute()
 }
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelLogSumExp<TYPE_X, TYPE_Y>::Process()
+__aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Process()
 {
     for (int k = 0; k < coreDataNum; k++) {
 
@@ -213,6 +213,6 @@ __aicore__ inline void KernelLogSumExp<TYPE_X, TYPE_Y>::Process()
     }
 }
 
-} // namespace MyLogSumExp
+} // namespace MyReduceLogSumExp
 
 #endif // REDUCE_LOG_SUM_EXP_H

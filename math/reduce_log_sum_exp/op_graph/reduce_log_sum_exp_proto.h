@@ -12,3 +12,4 @@
 /*!
  * \file reduce_log_sum_exp_proto.h
  * \brief
+*/

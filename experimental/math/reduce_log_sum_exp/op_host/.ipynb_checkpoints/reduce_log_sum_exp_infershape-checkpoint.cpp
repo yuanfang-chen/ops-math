@@ -23,10 +23,10 @@ namespace ops {
 static constexpr int64_t IDX_0 = 0;
 static constexpr int64_t IDX_1 = 1;
 
-static ge::graphStatus InferShapeLogSumExp(gert::InferShapeContext* context)
+static ge::graphStatus InferShapeReduceLogSumExp(gert::InferShapeContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
-    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeLogSumExp");
+    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeReduceLogSumExp");
     // get input shapes
     const gert::Shape* xShape = context->GetInputShape(IDX_0);  
     // get output shapes
@@ -68,9 +68,9 @@ static ge::graphStatus InferShapeLogSumExp(gert::InferShapeContext* context)
             }
         }
     }
-    OP_LOGD(context->GetNodeName(), "End to do InferShapeLogSumExp");
+    OP_LOGD(context->GetNodeName(), "End to do InferShapeReduceLogSumExp");
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(LogSumExp).InferShape(InferShapeLogSumExp);
+IMPL_OP_INFERSHAPE(ReduceLogSumExp).InferShape(InferShapeReduceLogSumExp);
 }

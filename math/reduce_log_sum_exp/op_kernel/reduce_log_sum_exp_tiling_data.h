@@ -12,3 +12,24 @@
 /*!
  * \file reduce_log_sum_exp_tiling_data.h
  * \brief tiling data struct
+*/
+
+#ifndef REDUCE_LOG_SUM_EXP_TILING_DATA_H_
+#define REDUCE_LOG_SUM_EXP_TILING_DATA_H_
+#include <vector>
+
+struct ReduceLogSumExpTilingData{
+    uint32_t cycleDataNum;
+    uint32_t cycleNum;  
+    uint32_t coreDataNum;
+    uint32_t tailCoreNum;  
+    uint32_t tileDataNum;
+    uint32_t tileNum;
+    uint32_t tailDataNum;
+    uint32_t inputNum;
+    std::vector<int32_t> axes;
+    std::vector<int32_t> shapeNum;
+    std::vector<bool> reduceMask;
+    std::vector<int32_t> strides;
+} ;
+#endif

@@ -33,9 +33,9 @@ constexpr uint32_t BUFFER_NUM = 2;     // 双缓冲块数
 
 #define UB_DATA_NUM_FLOAT16 11 // 对应DT_FLOAT16类型的ub分块数量
 #define UB_DATA_NUM_FLOAT32 7 // 对应DT_FLOAT类型的ub分块数量
-struct LogSumExpCompileInfo {};
+struct ReduceLogSumExpCompileInfo {};
 
-static ge::graphStatus TilingParseForLogSumExp([[maybe_unused]] gert::TilingParseContext* context)
+static ge::graphStatus TilingParseForReduceLogSumExp([[maybe_unused]] gert::TilingParseContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
@@ -142,12 +142,12 @@ static ge::graphStatus GetTilingAttrsInfo(
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus LogSumExpTilingFunc(gert::TilingContext* context)
+static ge::graphStatus ReduceLogSumExpTilingFunc(gert::TilingContext* context)
 {
-    LogSumExpTilingData* tiling = context->GetTilingData<LogSumExpTilingData>();
+    ReduceLogSumExpTilingData* tiling = context->GetTilingData<ReduceLogSumExpTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(
-        memset_s(tiling, sizeof(LogSumExpTilingData), 0, sizeof(LogSumExpTilingData)) != EOK,
+        memset_s(tiling, sizeof(ReduceLogSumExpTilingData), 0, sizeof(ReduceLogSumExpTilingData)) != EOK,
         OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
     // 获取平台运行信息
     uint64_t ubSize;
@@ -189,5 +189,5 @@ static ge::graphStatus LogSumExpTilingFunc(gert::TilingContext* context)
 }
 
 // tiling注册入口.
-IMPL_OP_OPTILING(LogSumExp).Tiling(LogSumExpTilingFunc).TilingParse<LogSumExpCompileInfo>(TilingParseForLogSumExp);
+IMPL_OP_OPTILING(ReduceLogSumExp).Tiling(ReduceLogSumExpTilingFunc).TilingParse<ReduceLogSumExpCompileInfo>(TilingParseForReduceLogSumExp);
 } // namespace optiling

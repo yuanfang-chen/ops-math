@@ -16,22 +16,22 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-class LogSumExp : public OpDef {
+class ReduceLogSumExp : public OpDef {
 public:
-    explicit LogSumExp(const char* name) : OpDef(name)
+    explicit ReduceLogSumExp(const char* name) : OpDef(name)
     {
         this->Input("x")
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_FLOAT})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
         this->Input("axes")
             .ParamType(REQUIRED)
             .DataType({ge::DT_INT32, ge::DT_INT32, ge::DT_INT64, ge::DT_INT64})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
         this->Output("y")
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_FLOAT})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})        
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});        
         this->Attr("keep_dims").AttrType(OPTIONAL).Bool(false);
 
         OpAICoreConfig aicoreConfig;
@@ -46,5 +46,5 @@ public:
     }
 };
 
-OP_ADD(LogSumExp);
+OP_ADD(ReduceLogSumExp);
 }

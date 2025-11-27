@@ -18,7 +18,7 @@
 #define REDUCE_LOG_SUM_EXP_TILING_DATA_H_
 #include <vector>
 
-struct LogSumExpTilingData{
+struct ReduceLogSumExpTilingData{
     uint32_t cycleDataNum;
     uint32_t cycleNum;  
     uint32_t coreDataNum;
