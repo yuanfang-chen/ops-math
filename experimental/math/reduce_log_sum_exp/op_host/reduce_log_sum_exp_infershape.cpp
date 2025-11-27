@@ -27,18 +27,13 @@ static ge::graphStatus InferShapeLogSumExp(gert::InferShapeContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
     OP_LOGD(context->GetNodeName(), "Begin to do InferShapeLogSumExp");
-
     // get input shapes
-    const gert::Shape* xShape = context->GetInputShape(IDX_0);
-    
+    const gert::Shape* xShape = context->GetInputShape(IDX_0);  
     // get output shapes
-    gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    
+    gert::Shape* yShape = context->GetOutputShape(IDX_0);   
     OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
-    
-    uint32_t axesNum = context->GetInputShape(1)->GetShapeSize();
-    
+    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);   
+    uint32_t axesNum = context->GetInputShape(1)->GetShapeSize();    
     bool keep_dims = *context->GetAttrs()->GetBool(0);
     if (keep_dims) {
         *yShape = *xShape;

@@ -21,6 +21,6 @@ __global__ __aicore__ void reduce_log_sum_exp(GM_ADDR x, GM_ADDR axes, GM_ADDR y
      REGISTER_TILING_DEFAULT(LogSumExpTilingData);
      GET_TILING_DATA_WITH_STRUCT(LogSumExpTilingData, tilingData, tiling);
      MyLogSumExp::KernelLogSumExp<DTYPE_X, DTYPE_AXES> op; 
-     op.Init(x, y, tilingData);      // 算子kernel实例初始化
+     op.Init(x, y, tilingData);
      op.Process();                       
 }
