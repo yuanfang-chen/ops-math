@@ -1,13 +1,12 @@
-# ----------------------------------------------------------------------------
-# This program is free software, you can redistribute it and/or modify it.
+# ---------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ----------------------------------------------------------------------------
+# ---------------------------------------------------------------------------------------------------------
 
 from __future__ import absolute_import
 from __future__ import division
@@ -20,7 +19,7 @@ import tensorflow as tf
 import numpy as np
 from tensorflow.python.framework import constant_op, dtypes
 
-
+tf.compat.v1.disable_eager_execution()
 # prama1: file_name: the file which store the data
 # param2: data: data which will be stored
 # param3: fmt: format
@@ -85,9 +84,9 @@ def config(execute_type):
 
 
 def gen_random_data_float16():
-    data_files = ["squareddifference/data/squareddifference_data_input1_0.txt",
-                  "squareddifference/data/squareddifference_data_input2_0.txt",
-                  "squareddifference/data/squareddifference_data_output1_0.txt"]
+    data_files = ["squared_difference/data/squareddifference_data_input1_0.txt",
+                  "squared_difference/data/squareddifference_data_input2_0.txt",
+                  "squared_difference/data/squareddifference_data_output1_0.txt"]
     np.random.seed(3457)
     shape_x1 = [128, 1024]
     shape_x2 = [128, 1024]
@@ -102,9 +101,9 @@ def gen_random_data_float16():
 
 
 def gen_random_data_float():
-    data_files = ["squareddifference/data/squareddifference_data_input1_1.txt",
-                  "squareddifference/data/squareddifference_data_input2_1.txt",
-                  "squareddifference/data/squareddifference_data_output1_1.txt"]
+    data_files = ["squared_difference/data/squareddifference_data_input1_1.txt",
+                  "squared_difference/data/squareddifference_data_input2_1.txt",
+                  "squared_difference/data/squareddifference_data_output1_1.txt"]
     np.random.seed(23457)
     shape_x1 = [64, 1024]
     shape_x2 = [64, 1024]
@@ -119,9 +118,9 @@ def gen_random_data_float():
 
 
 def gen_random_data_double():
-    data_files = ["squareddifference/data/squareddifference_data_input1_2.txt",
-                  "squareddifference/data/squareddifference_data_input2_2.txt",
-                  "squareddifference/data/squareddifference_data_output1_2.txt"]
+    data_files = ["squared_difference/data/squareddifference_data_input1_2.txt",
+                  "squared_difference/data/squareddifference_data_input2_2.txt",
+                  "squared_difference/data/squareddifference_data_output1_2.txt"]
     np.random.seed(3457)
     shape_x1 = [7, 12, 30]
     shape_x2 = [7, 12, 30]
@@ -136,9 +135,9 @@ def gen_random_data_double():
 
 
 def gen_random_data_int32():
-    data_files = ["squareddifference/data/squareddifference_data_input1_3.txt",
-                  "squareddifference/data/squareddifference_data_input2_3.txt",
-                  "squareddifference/data/squareddifference_data_output1_3.txt"]
+    data_files = ["squared_difference/data/squareddifference_data_input1_3.txt",
+                  "squared_difference/data/squareddifference_data_input2_3.txt",
+                  "squared_difference/data/squareddifference_data_output1_3.txt"]
     np.random.seed(3457)
     shape_x1 = [6, 12]
     shape_x2 = [6, 12]
@@ -153,9 +152,9 @@ def gen_random_data_int32():
 
 
 def gen_random_data_int64():
-    data_files = ["squareddifference/data/squareddifference_data_input1_4.txt",
-                  "squareddifference/data/squareddifference_data_input2_4.txt",
-                  "squareddifference/data/squareddifference_data_output1_4.txt"]
+    data_files = ["squared_difference/data/squareddifference_data_input1_4.txt",
+                  "squared_difference/data/squareddifference_data_input2_4.txt",
+                  "squared_difference/data/squareddifference_data_output1_4.txt"]
     np.random.seed(23457)
     shape_x1 = [13, 10, 4]
     shape_x2 = [13, 10, 4]
@@ -170,9 +169,9 @@ def gen_random_data_int64():
 
 
 def gen_random_data_complex64():
-    data_files = ["squareddifference/data/squareddifference_data_input1_5.txt",
-                  "squareddifference/data/squareddifference_data_input2_5.txt",
-                  "squareddifference/data/squareddifference_data_output1_5.txt"]
+    data_files = ["squared_difference/data/squareddifference_data_input1_5.txt",
+                  "squared_difference/data/squareddifference_data_input2_5.txt",
+                  "squared_difference/data/squareddifference_data_output1_5.txt"]
     np.random.seed(3457)
     shape_x1 = [64, 1024]
     shape_x2 = [64, 1024]
@@ -187,9 +186,9 @@ def gen_random_data_complex64():
 
 
 def gen_random_data_complex128():
-    data_files = ["squareddifference/data/squareddifference_data_input1_6.txt",
-                  "squareddifference/data/squareddifference_data_input2_6.txt",
-                  "squareddifference/data/squareddifference_data_output1_6.txt"]
+    data_files = ["squared_difference/data/squareddifference_data_input1_6.txt",
+                  "squared_difference/data/squareddifference_data_input2_6.txt",
+                  "squared_difference/data/squareddifference_data_output1_6.txt"]
     np.random.seed(677)
     shape_x1 = [6, 6, 6]
     shape_x2 = [6, 6, 6]
@@ -204,9 +203,9 @@ def gen_random_data_complex128():
 
 
 def gen_random_data_2d():
-    data_files = ["squareddifference/data/squareddifference_data_input1_7.txt",
-                  "squareddifference/data/squareddifference_data_input2_7.txt",
-                  "squareddifference/data/squareddifference_data_output1_7.txt"]
+    data_files = ["squared_difference/data/squareddifference_data_input1_7.txt",
+                  "squared_difference/data/squareddifference_data_input2_7.txt",
+                  "squared_difference/data/squareddifference_data_output1_7.txt"]
     np.random.seed(23457)
     shape_x1 = [4, 1024]
     shape_x2 = [1, 1024]
@@ -222,9 +221,9 @@ def gen_random_data_2d():
 
 
 def gen_random_data_x_num_one():
-    data_files = ["squareddifference/data/squareddifference_data_input1_8.txt",
-                  "squareddifference/data/squareddifference_data_input2_8.txt",
-                  "squareddifference/data/squareddifference_data_output1_8.txt"]
+    data_files = ["squared_difference/data/squareddifference_data_input1_8.txt",
+                  "squared_difference/data/squareddifference_data_input2_8.txt",
+                  "squared_difference/data/squareddifference_data_output1_8.txt"]
     np.random.seed(23457)
     shape_x1 = [1]
     shape_x2 = [1, 3]
@@ -240,9 +239,9 @@ def gen_random_data_x_num_one():
 
 
 def gen_random_data_y_num_one():
-    data_files = ["squareddifference/data/squareddifference_data_input1_9.txt",
-                  "squareddifference/data/squareddifference_data_input2_9.txt",
-                  "squareddifference/data/squareddifference_data_output1_9.txt"]
+    data_files = ["squared_difference/data/squareddifference_data_input1_9.txt",
+                  "squared_difference/data/squareddifference_data_input2_9.txt",
+                  "squared_difference/data/squareddifference_data_output1_9.txt"]
     np.random.seed(23457)
     shape_x1 = [1, 3]
     shape_x2 = [1]
@@ -268,3 +267,6 @@ def run():
     gen_random_data_2d()
     gen_random_data_x_num_one()
     gen_random_data_y_num_one()
+
+if __name__ == '__main__':
+    run()

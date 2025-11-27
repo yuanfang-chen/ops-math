@@ -13,10 +13,12 @@
 #include <Eigen/Core>
 #include <complex>
 #include <iostream>
-#include "aicpu_read_file.h"
-#include "aicpu_test_utils.h"
+#include "utils/aicpu_read_file.h"
+#include "utils/aicpu_test_utils.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
+
+const std::string sinhTestcaseFilePath = "../../../../math/sinh/tests/ut/op_kernel_aicpu/";
 
 class TEST_SINH_UT : public testing::Test {
 protected:
@@ -314,12 +316,12 @@ void RunTestSinh() {
   const auto data_name{ToDataName<T>()};
 
   std::uint64_t dim[1];
-  std::string data_dim_path{ktestcaseFilePath + "sinh/data/sinh_data_" +
+  std::string data_dim_path{sinhTestcaseFilePath + "sinh/data/sinh_data_" +
                             data_name + "_dim.txt"};
   EXPECT_EQ(ReadFile(data_dim_path, dim, 1), true);
 
   std::uint64_t shape[dim[0]];
-  std::string data_shape_path{ktestcaseFilePath + "sinh/data/sinh_data_" +
+  std::string data_shape_path{sinhTestcaseFilePath + "sinh/data/sinh_data_" +
                               data_name + "_shape.txt"};
   EXPECT_EQ(ReadFile(data_shape_path, shape, dim[0]), true);
 
@@ -327,19 +329,19 @@ void RunTestSinh() {
   auto input1_size{SizeOf(dims)};
 
   T data1[input1_size];
-  std::string data_path{ktestcaseFilePath + "sinh/data/sinh_data_input_" +
+  std::string data_path{sinhTestcaseFilePath + "sinh/data/sinh_data_input_" +
                         data_name + ".bin"};
   EXPECT_EQ(ReadBinFile(data_path, data1, input1_size), true);
 
   T output[input1_size];
   CreateAndRunKernelSinh(dims, data1, output);
-  std::string out_data_actual_path{ktestcaseFilePath +
+  std::string out_data_actual_path{sinhTestcaseFilePath +
                                    "sinh/data/sinh_data_output_" + data_name +
                                    "_actual.txt"};
   EXPECT_EQ(WriteFile(out_data_actual_path, output, input1_size), true);
 
   T expect_out[input1_size];
-  std::string out_data_path{ktestcaseFilePath + "sinh/data/sinh_data_output_" +
+  std::string out_data_path{sinhTestcaseFilePath + "sinh/data/sinh_data_output_" +
                             data_name + ".bin"};
   EXPECT_EQ(ReadBinFile(out_data_path, expect_out, input1_size), true);
   EXPECT_EQ(CompareResult(output, expect_out, input1_size), true);
