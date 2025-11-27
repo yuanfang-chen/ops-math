@@ -61,7 +61,8 @@ static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST
     op::DataType::DT_UINT32,    op::DataType::DT_UINT64,      op::DataType::DT_BOOL,
     op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128,  op::DataType::DT_BF16,
     op::DataType::DT_HIFLOAT8,  op::DataType::DT_FLOAT8_E5M2, op::DataType::DT_FLOAT8_E4M3FN,
-    op::DataType::DT_COMPLEX32, op::DataType::DT_FLOAT4_E1M2, op::DataType::DT_FLOAT4_E2M1};
+    op::DataType::DT_COMPLEX32, op::DataType::DT_FLOAT4_E1M2, op::DataType::DT_FLOAT4_E2M1,
+    op::DataType::DT_INT4};
 static const std::initializer_list<op::DataType> ASCEND910_95_SELF_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16,   op::DataType::DT_FLOAT,       op::DataType::DT_DOUBLE,
     op::DataType::DT_INT8,      op::DataType::DT_UINT8,       op::DataType::DT_INT16,
@@ -140,6 +141,12 @@ aclnnStatus aclnnCastGetWorkspaceSize(
     // 固定写法，参数检查
     auto ret = CheckParams(self, op::ToOpDataType(dtype), out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
+    // 输入为int4时，self必须是连续的tensor
+    if (out->GetDataType() == DataType::DT_INT4 && !IsContiguous(self)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input tensor must be contiguous if dst_type in INT4");
+        return ACLNN_ERR_PARAM_INVALID;
+    }
 
     // 输入为空tensor时，直接返回dtype类型的空tensor
     if (self->IsEmpty()) {

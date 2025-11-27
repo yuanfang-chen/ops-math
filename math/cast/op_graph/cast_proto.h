@@ -46,6 +46,8 @@ namespace ge
 *     It can only guarantee that the input data has no precision errors within the range of (-2147483648, 2147483583).
 * @li Atlas Inference Series Product in the scenarios where the data type is converted from INT64 to FLOAT32: \n
 *     It can only guarantee that the input data has no precision errors within the range of (-2147483648, 2147483647).
+* @li Ascend 910_95 AI Processor in the scenario where the data type is converted from INT32 to INT4: \n
+*     The last dim of x must be an even number.
 */
 REG_OP(Cast)
     .INPUT(x, TensorType({DT_BOOL, DT_FLOAT16, DT_FLOAT, DT_INT8, DT_INT32, DT_UINT32, DT_UINT8,
@@ -57,7 +59,7 @@ REG_OP(Cast)
                            DT_INT64, DT_UINT64, DT_INT16, DT_UINT16, DT_DOUBLE, DT_COMPLEX64,
                            DT_COMPLEX128, DT_QINT8, DT_QUINT8, DT_QINT16, DT_QUINT16, DT_QINT32,
                            DT_BF16, DT_COMPLEX32, DT_HIFLOAT8, DT_FLOAT8_E5M2, DT_FLOAT8_E4M3FN,
-                           DT_FLOAT4_E1M2, DT_FLOAT4_E2M1}))
+                           DT_FLOAT4_E1M2, DT_FLOAT4_E2M1, DT_INT4}))
     .REQUIRED_ATTR(dst_type, Int)
     .OP_END_FACTORY_REG(Cast)
 
