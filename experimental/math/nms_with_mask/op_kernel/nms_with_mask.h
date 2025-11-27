@@ -141,7 +141,7 @@ __aicore__ inline void NMSWithMask<T>::Compute()
                 continue; //该框已被标记为不保留，跳过
             }
             if(yLocal.GetValue(j) < scores_threshold){
-                tmpLocal.SetValue(i, 0);
+                tmpLocal.SetValue(j, 0);
                 continue;//低于置信度阈值，跳过
             }
             T x1_b = xLocal.GetValue(j * 4 + 0);
