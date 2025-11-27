@@ -106,7 +106,7 @@ static ge::graphStatus GetShapeAndTypeInfo(gert::TilingContext* context,
 // Calculate tiling parameters
 static void TilingParamsCalc(uint32_t length, uint32_t alignNum, uint32_t tileBlockNum,
                              uint32_t& tileNum, uint32_t& tileLength, uint32_t& lastTileLength) {
-    if (length == 0) {
+    if (length == 0 || alignNum == 0 || tileBlockNum == 0) {
         tileNum = 0;
         tileLength = 0;
         lastTileLength = 0;
@@ -146,13 +146,13 @@ static ge::graphStatus CalculateTilingData(MaskedFillTilingData* tiling,
     tiling->maskSize = data_mask;
     tiling->xNumShapes = xNumShapes;
     tiling->maskNumShapes = maskNumShapes;
+    // 依次赋值
     for(int i = 0; i < 128; i++) {
         tiling->sShape[i] = sShape[i];
         tiling->maskShape[i] = maskShape[i];
     }
-    // tiling->sShape = sShape;
-    // tiling->maskShape = maskShape;
 
+    if(coreNum == 0 || ubSize == 0 ) return ge::GRAPH_FAILED;
     // Get input data type size
     uint32_t inputBytes = 0;
     ge::TypeUtils::GetDataTypeLength(x_type, inputBytes);
@@ -214,7 +214,6 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context) {
 
 // Tiling distribution entry
 static ge::graphStatus MaskedFillTilingFunc(gert::TilingContext* context) {
-    // Get platform runtime information
     uint64_t ubSize;
     int64_t coreNum;
     OP_CHECK_IF(
@@ -222,7 +221,6 @@ static ge::graphStatus MaskedFillTilingFunc(gert::TilingContext* context) {
         OP_LOGE(context, "GetPlatformInfo error"),
         return ge::GRAPH_FAILED);
 
-    // Get shape and type information
     uint32_t data_x = 0;
     uint32_t data_mask = 0;
     uint32_t sShape[128] = {0};
@@ -234,14 +232,11 @@ static ge::graphStatus MaskedFillTilingFunc(gert::TilingContext* context) {
         GetShapeAndTypeInfo(context, data_x, data_mask, sShape, maskShape, xNumShapes, maskNumShapes, x_type) != ge::GRAPH_SUCCESS,
         OP_LOGE(context, "GetShapeAndTypeInfo error"),
         return ge::GRAPH_FAILED);
-
-    // Get workspace size information
     OP_CHECK_IF(
         GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
         OP_LOGE(context, "GetWorkspaceSize error"),
         return ge::GRAPH_FAILED);
 
-    // Set tiling information
     MaskedFillTilingData* tiling = context->GetTilingData<MaskedFillTilingData>();
     tiling->Init();
     OP_CHECK_IF(
@@ -252,19 +247,7 @@ static ge::graphStatus MaskedFillTilingFunc(gert::TilingContext* context) {
         OP_LOGE(context, "CalculateTilingData error"),
         return ge::GRAPH_FAILED);
 
-    // auto td_buf = context->GetRawTilingData()->CreateCap(1200U);
-    // auto rawTilingData = reinterpret_cast<MaskedFillTilingData *>(td_buf.get());
-    // memcpy(rawTilingData->GetData(), tiling, sizeof(MaskedFillTilingData));
-    // rawTilingData->SetDataSize(sizeof(MaskedFillTilingData));
-    // tiling->SaveToBuffer(tiling, 1200U);
-    // context->GetRawTilingData()->SetDataSize(1200U);
-    // delete tiling;  
-    // tiling = nullptr; 
-
-    // Save tiling data and set block dimension
     context->SetBlockDim(coreNum);
-
-    // Set tiling key based on data type
     uint64_t tilingKey = 0;
     const ge::DataType supportedTypes[] = {
         ge::DT_BF16,    ge::DT_UINT8,   ge::DT_FLOAT16, ge::DT_FLOAT,
@@ -286,12 +269,10 @@ static ge::graphStatus MaskedFillTilingFunc(gert::TilingContext* context) {
             context->SetTilingKey(tilingKey) != ge::GRAPH_SUCCESS,
             OP_LOGE(context, "SetTilingKey failed"),
             return ge::GRAPH_FAILED);
-    } 
-    else {
+    } else {
         OP_LOGE(context, "Unsupported data type: %d", static_cast<int>(x_type));
         return ge::GRAPH_FAILED;
     }
-
     return ge::GRAPH_SUCCESS;
 }
 
