@@ -28,8 +28,8 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 #define BLOCK_SIZE 512U            // 操作地址512B对齐
-#define UB_DATA_NUM_FLOAT 1U      // 对应DT_FLOAT类型的ub分块数量
-#define UB_DATA_NUM_OTHER 3U      // 对应其他数据类型的ub分块数量
+#define UB_DATA_NUM_FLOAT 4U      // 对应DT_FLOAT类型的ub分块数量
+#define UB_DATA_NUM_OTHER 6U      // 对应其他数据类型的ub分块数量
 #define MIN_ELEM_PER_CORE 512U    // 每个核最少处理的数据量
 
 struct FloorCompileInfo {};
