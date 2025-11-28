@@ -38,10 +38,10 @@ namespace optiling {
 class CoalesceSparseTiling {
 public:
     explicit CoalesceSparseTiling(gert::TilingContext* context) : TilingContext(context) {};
-    void TilingKeyCalcu(ge::DataType &uniqueIndicesDtype, ge::DataType &indicesDtype, 
-                        ge::DataType &valuesDtype);
-    ge::graphStatus TilingDataCalcu(ge::DataType &uniqueIndicesDtype, ge::DataType &indicesDtype, 
-                         ge::DataType &valuesDtype, gert::Shape &indicesShape, gert::Shape &valueShape);
+    void TilingKeyCalcu(ge::DataType uniqueIndicesDtype, ge::DataType indicesDtype, 
+                        ge::DataType valuesDtype);
+    ge::graphStatus TilingDataCalcu(ge::DataType uniqueIndicesDtype, ge::DataType indicesDtype, 
+                         ge::DataType valuesDtype, const gert::Shape &indicesShape, const gert::Shape &valueShape);
     ge::graphStatus Init();
     ge::graphStatus RunKernelTiling();
     void TilingDataPrint();
@@ -66,8 +66,8 @@ private:
     uint64_t moveValueTail = 0;
 };
 
-void CoalesceSparseTiling::TilingKeyCalcu(ge::DataType &uniqueIndicesDtype, ge::DataType &indicesDtype, 
-                                          ge::DataType &valuesDtype) {
+void CoalesceSparseTiling::TilingKeyCalcu(ge::DataType uniqueIndicesDtype, ge::DataType indicesDtype, 
+                                          ge::DataType valuesDtype) {
     OP_LOGD(TilingContext, "GetTensorType.");
     OP_LOGD(TilingContext, "SetTilingKey.");
     if (uniqueIndicesDtype == ge::DT_INT64) {
@@ -89,9 +89,9 @@ void CoalesceSparseTiling::TilingKeyCalcu(ge::DataType &uniqueIndicesDtype, ge::
     }
 }
 
-ge::graphStatus CoalesceSparseTiling::TilingDataCalcu(ge::DataType &uniqueIndicesDtype, ge::DataType &indicesDtype, 
-                                                      ge::DataType &valuesDtype, gert::Shape &indicesShape, 
-                                                      gert::Shape &valueShape) {
+ge::graphStatus CoalesceSparseTiling::TilingDataCalcu(ge::DataType uniqueIndicesDtype, ge::DataType indicesDtype, 
+                                                      ge::DataType valuesDtype, const gert::Shape &indicesShape, 
+                                                      const gert::Shape &valueShape) {
     auto platformInfo = TilingContext->GetPlatformInfo();
     uint64_t uniqueIndiceTypeSize = GetSizeByDataType(uniqueIndicesDtype);
     uint64_t indiceTypeSize = GetSizeByDataType(indicesDtype);
