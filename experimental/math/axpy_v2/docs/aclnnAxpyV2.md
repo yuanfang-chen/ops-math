@@ -86,7 +86,7 @@ aclnnStatus aclnnAxpyV2(
       <td>√</td>
     </tr>
     <tr>
-      <td>x2</td>
+      <td>alpha</td>
       <td>输入</td>
       <td>待进行axpy_v2计算的入参，公式中的alphaTensor。</td>
       <td>shape与x1相同。</td>
