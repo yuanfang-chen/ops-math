@@ -46,9 +46,16 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SELFREF_LIST =
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16
 };
 
+static const std::initializer_list<DataType> FLOAT_LIST = {DataType::DT_FLOAT16, DataType::DT_FLOAT, DataType::DT_BF16};
+
 static bool CheckDtypeValid(const aclTensor *self, const aclTensor *out) {
   // self需要在support list内。
-  auto supportList = GetDtypeSupportListV1(ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_DTYPE_SUPPORT_LIST);
+  std::initializer_list<op::DataType> supportList;
+  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+    supportList = FLOAT_LIST;
+  } else {
+    supportList = GetDtypeSupportListV1(ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_DTYPE_SUPPORT_LIST);
+  }
   OP_CHECK_DTYPE_NOT_SUPPORT(self, supportList, return false);
 
   // 检查expm1的计算结果能否转为out的类型。out为整型或者bool则直接返回false
@@ -62,8 +69,13 @@ static bool CheckDtypeValid(const aclTensor *self, const aclTensor *out) {
   return true;
 }
 
-static bool CheckInplaceDtypeValid(aclTensor *selfRef) {
-    auto inplaceSupportList = GetDtypeSupportListV1(ASCEND910B_DTYPE_SELFREF_LIST, ASCEND910_DTYPE_SELFREF_LIST);
+static bool CheckInplaceDtypeValid(const aclTensor *selfRef) {
+  std::initializer_list<op::DataType> inplaceSupportList;
+  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+    inplaceSupportList = FLOAT_LIST;
+  } else {
+    inplaceSupportList = GetDtypeSupportListV1(ASCEND910B_DTYPE_SELFREF_LIST, ASCEND910_DTYPE_SELFREF_LIST);
+  }
     // 检查selfRef的数据类型是否在inplace Expm算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(selfRef, inplaceSupportList, return false);
 
@@ -143,10 +155,10 @@ aclnnStatus aclnnExpm1GetWorkspaceSize(const aclTensor *self, aclTensor *out,
   return aclnnExpm1Common(self, out, workspaceSize, executor);
 }
 
-aclnnStatus aclnnExpm1(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, const aclrtStream stream) {
+aclnnStatus aclnnExpm1(void *workspace, uint64_t workspace_size, aclOpExecutor *executor, const aclrtStream stream) {
   L2_DFX_PHASE_2(aclnnExpm1);
   // 固定写法，调用框架能力，完成计算
-  return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
+  return CommonOpExecutorRun(workspace, workspace_size, executor, stream);
 }
 
 aclnnStatus aclnnInplaceExpm1GetWorkspaceSize(aclTensor *selfRef, uint64_t *workspaceSize,
@@ -157,11 +169,11 @@ aclnnStatus aclnnInplaceExpm1GetWorkspaceSize(aclTensor *selfRef, uint64_t *work
   return aclnnExpm1Common(selfRef, selfRef, workspaceSize, executor);
 }
 
-aclnnStatus aclnnInplaceExpm1(void *workspace, uint64_t workspaceSize,
+aclnnStatus aclnnInplaceExpm1(void *workspace, uint64_t workspace_size,
                               aclOpExecutor *executor, const aclrtStream stream) {
   L2_DFX_PHASE_2(aclnnInplaceExpm1);
   // 固定写法，调用框架能力，完成计算
-  return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
+  return CommonOpExecutorRun(workspace, workspace_size, executor, stream);
 }
 
 #ifdef __cplusplus
