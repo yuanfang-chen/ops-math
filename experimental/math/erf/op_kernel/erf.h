@@ -443,7 +443,7 @@ __aicore__ inline void KernelErf_OTHER_2<TYPE_X, TYPE_Y>::Compute(int32_t progre
 
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelErf_OTHER_1<TYPE_X, TYPE_Y>::Compute(int32_t progress)
+__aicore__ inline void KernelErf_OTHER_1<TYPE_X, TYPE_Y>::Compute()
 {
     AscendC::LocalTensor<float> xLocal, yLocal;
    
