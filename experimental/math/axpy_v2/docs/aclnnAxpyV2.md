@@ -8,15 +8,18 @@
 
 ## 功能说明
 
-- 算子功能：源操作数2(src2Tensor)中每个元素与向量(alphaTensor)对应元素求积后和源操作数1(src1Tensor)中的对应元素相加。
+- 算子功能：源操作数2(src2Tensor)中每个元素与标量(alphaScalar)对应元素求积后和源操作数1(src1Tensor)中的对应元素相加。
+
+> ![2de1bd9daead4882f29d80d0b414c97a.png](https://raw.gitcode.com/user-images/assets/7649531/9e148071-34e0-4273-af67-8bb10eebafe8/2de1bd9daead4882f29d80d0b414c97a.png '2de1bd9daead4882f29d80d0b414c97a.png')
+> 函数说明中，可以确定alpha是Scalar
 
 - 计算公式：
 
 $$
-dstTensor_i = src2Tensor_i * alphaTensor_i + src1Tensor_i
+dstTensor_i = src1Tensor_i + alphaScalar * src2Tensor_i
 $$
 
-> 对于数据类型为float16和bfloat16，需要类型转换为float32进行计算，另外支持alphaTensor与src1Tensor数据类型不一致。
+> 对于数据类型为float16和bfloat16，需要类型转换为float32进行计算，另外支持alphaScalar与src1Tensor数据类型不一致。
 
 ## 函数原型
 
@@ -88,8 +91,8 @@ aclnnStatus aclnnAxpyV2(
     <tr>
       <td>alpha</td>
       <td>输入</td>
-      <td>待进行axpy_v2计算的入参，公式中的alphaTensor。</td>
-      <td>shape与x1相同。</td>
+      <td>待进行axpy_v2计算的入参，公式中的alphaScalar。</td>
+      <td>shape为[]。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
       <td>0-8</td>
