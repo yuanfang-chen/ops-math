@@ -88,7 +88,6 @@ static ge::graphStatus GetShapeAttrsInfo([[maybe_unused]]ge::DataType& dataType,
     tileBlockNum1 = (ubSize / BLOCK_SIZE) / ubDataNumber1;
     
     /* 根据 dtype 决定 UB 中同时驻留 buffer 条数*/
-    uint64_t ubDataNumber = (typeLen == 4 || typeLen==8) ? 5U : 10U;   // float32:4  other:6
     uint64_t ubDataNumber = static_cast<uint64_t>(
     (typeLen == 4) ? 5.0 :
     (typeLen == 8) ? 6.5 : 10.0);
