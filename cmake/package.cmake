@@ -91,7 +91,7 @@ function(pack_built_in)
 
   set(script_prefix ${CMAKE_SOURCE_DIR}/scripts/package/ops_math/scripts)
   install(DIRECTORY ${script_prefix}/
-      DESTINATION ops_math/script
+      DESTINATION share/info/ops_math/script
       FILE_PERMISSIONS
       OWNER_READ OWNER_WRITE OWNER_EXECUTE  # 文件权限
       GROUP_READ GROUP_EXECUTE
@@ -114,7 +114,7 @@ function(pack_built_in)
   )
 
   install(FILES ${SCRIPTS_FILES}
-      DESTINATION ops_math/script
+      DESTINATION share/info/ops_math/script
   )
   set(COMMON_FILES
       ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/install_common_parser.sh
@@ -138,13 +138,13 @@ function(pack_built_in)
       ${CMAKE_SOURCE_DIR}/scripts/package/common/cfg/path.cfg
   )
   install(FILES ${CMAKE_SOURCE_DIR}/version.info
-      DESTINATION .
+      DESTINATION share/info/ops_math
   )
   install(FILES ${CONF_FILES}
       DESTINATION ops_math/conf
   )
   install(FILES ${PACKAGE_FILES}
-      DESTINATION ops_math/script
+      DESTINATION share/info/ops_math/script
   )
   install(FILES ${LATEST_MANGER_FILES}
       DESTINATION latest_manager
@@ -161,7 +161,7 @@ function(pack_built_in)
       ${CMAKE_SOURCE_DIR}/scripts/package/ops_math/scripts/setenv.fish
   )
   install(FILES ${BIN_FILES}
-      DESTINATION ops_math/bin
+      DESTINATION share/info/ops_math/bin
   )
 
   string(FIND "${ASCEND_COMPUTE_UNIT}" ";" SEMICOLON_INDEX)

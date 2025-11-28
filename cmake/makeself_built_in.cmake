@@ -56,23 +56,23 @@ endif ()
 set(SCENE_OUT_PUT
     ${CPACK_CMAKE_BINARY_DIR}/scene.info
 )
-set(NN_VERSION_OUT_PUT
+set(MATH_VERSION_OUT_PUT
     ${CPACK_CMAKE_BINARY_DIR}/ops_math_version.h
 )
 
 configure_file(
     ${SCENE_OUT_PUT}
-    ${STAGING_DIR}/ops_math/
+    ${STAGING_DIR}/share/info/ops_math/
     COPYONLY
 )
 configure_file(
     ${CSV_OUTPUT}
-    ${STAGING_DIR}/ops_math/script/
+    ${STAGING_DIR}/share/info/ops_math/script/
     COPYONLY
 )
 configure_file(
-    ${NN_VERSION_OUT_PUT}
-    ${STAGING_DIR}/ops_math/
+    ${MATH_VERSION_OUT_PUT}
+    ${STAGING_DIR}/share/info/ops_math/
     COPYONLY
 )
 # makeself打包
@@ -86,8 +86,8 @@ message(STATUS "package: ${package_name}")
 
 execute_process(COMMAND bash ${MAKESELF_EXE}
         --header ${MAKESELF_HEADER_EXE}
-        --help-header ops_math/script/help.info
-        ${makeself_param_string} ops_math/script/install.sh
+        --help-header share/info/ops_math/script/help.info
+        ${makeself_param_string} share/info/ops_math/script/install.sh
         WORKING_DIRECTORY ${STAGING_DIR}
         RESULT_VARIABLE EXEC_RESULT
         ERROR_VARIABLE  EXEC_ERROR
