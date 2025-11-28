@@ -29,7 +29,7 @@ if(UT_TEST_ALL OR OP_HOST_UT)
     target_sources(${OP_TILING_MODULE_NAME}_common_obj PRIVATE ${OP_TILING_UT_COMMON_SRC})
     target_include_directories(
       ${OP_TILING_MODULE_NAME}_common_obj PRIVATE ${JSON_INCLUDE_DIR} ${GTEST_INCLUDE}
-                                                  ${ASCEND_DIR}/include/base/context_builder ${OPBASE_INC_DIRS}
+                                                  ${ASCEND_DIR}/include/base/context_builder ${ASCEND_DIR}/pkg_inc/base ${OPBASE_INC_DIRS}
       )
     target_link_libraries(
       ${OP_TILING_MODULE_NAME}_common_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> json gtest c_sec
