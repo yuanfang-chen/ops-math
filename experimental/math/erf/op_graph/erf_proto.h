@@ -33,8 +33,8 @@ namespace ge {
 */
 
 REG_OP(Erf)
-    .INPUT(x, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
-    .OUTPUT(y, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
+    .INPUT(x, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16,DT_DOUBLE}))
+    .OUTPUT(y, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16,DT_DOUBLE}))
     .OP_END_FACTORY_REG(Erf);
 
 } // namespace ge
