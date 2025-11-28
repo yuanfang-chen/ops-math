@@ -82,11 +82,16 @@ static ge::graphStatus GetShapeAttrsInfo([[maybe_unused]]ge::DataType& dataType,
 
     inputBytes = typeLen;
     inputLengthAlign512 = (((inputLen + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
-    uint64_t ubDataNumber1 = (typeLen == 4 || typeLen==8) ? 3U : 8U;
+    uint64_t ubDataNumber1 = static_cast<uint64_t>(
+    (typeLen == 4) ? 3.0 :
+    (typeLen == 8) ? 3.5 : 8.0);
     tileBlockNum1 = (ubSize / BLOCK_SIZE) / ubDataNumber1;
     
     /* 根据 dtype 决定 UB 中同时驻留 buffer 条数*/
     uint64_t ubDataNumber = (typeLen == 4 || typeLen==8) ? 5U : 10U;   // float32:4  other:6
+    uint64_t ubDataNumber = static_cast<uint64_t>(
+    (typeLen == 4) ? 5.0 :
+    (typeLen == 8) ? 6.5 : 10.0);
     tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber;
     if (tileBlockNum == 0) return ge::GRAPH_FAILED;
 
@@ -189,7 +194,7 @@ static ge::graphStatus ErfTilingFunc(gert::TilingContext* context)
             finalBigTileNum == 1U ?
             static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_0) :
             static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_1));
-    } else if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
+    } else if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16 || dataType == ge::DT_DOUBLE) {
         tilingKey = GET_TPL_TILING_KEY(
             finalBigTileNum == 1U ?
             static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_2) :
