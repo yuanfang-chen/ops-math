@@ -290,7 +290,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
         ${opName}_${socVersion}_tiling_tmp
         PRIVATE ${OPBASE_INC_DIRS} ${PROJECT_SOURCE_DIR}/common/inc
                 ${ASCEND_DIR}/include/tiling
-                ${ASCEND_DIR}/include/toolchain ${ASCEND_DIR}/pkg_inc/base
+                ${ASCEND_DIR}/include/toolchain ${ASCEND_DIR}/pkg_inc/base ${OPBASE_INC_DIRS}
         )
       target_compile_definitions(${opName}_${socVersion}_tiling_tmp PRIVATE LOG_CPP _GLIBCXX_USE_CXX11_ABI=0)
       target_link_libraries(
@@ -345,6 +345,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
         ${opName}_${socVersion}_cases_obj
         PRIVATE ${ASCEND_DIR}/include/base/context_builder ${PROJECT_SOURCE_DIR}/tests/ut/op_kernel
                 ${PROJECT_SOURCE_DIR}/tests/ut/common ${PROJECT_SOURCE_DIR}/common/inc
+                ${ASCEND_DIR}/pkg_inc/base
                 ${ASCEND_DIR}/include/tiling ${OPBASE_INC_DIRS}
         )
       target_link_libraries(
