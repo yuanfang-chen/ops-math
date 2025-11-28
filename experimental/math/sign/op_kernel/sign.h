@@ -10,27 +10,27 @@
  */
 
 /*!
- * \file sqrt.h
+ * \file sign.h
  * \brief
  */
-#ifndef SQRT_H
-#define SQRT_H
+#ifndef SIGN_H
+#define SIGN_H
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "sqrt_tiling_data.h"
-#include "sqrt_tiling_key.h"
+#include "sign_tiling_data.h"
+#include "sign_tiling_key.h"
 
-namespace MySqrt {
+namespace MySign {
 
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
 
-template <typename TYPE_X, typename TYPE_Y>
-class KernelSqrt {
+template <typename TYPE_X>
+class KernelSign {
 public:
-    __aicore__ inline KernelSqrt(){};
+    __aicore__ inline KernelSign(){};
 
     __aicore__ inline void Init(
         GM_ADDR x, GM_ADDR y, uint64_t smallCoreDataNum, uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
@@ -49,7 +49,7 @@ private:
     AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueY;
     AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp1;
     AscendC::GlobalTensor<TYPE_X> xGm;
-    AscendC::GlobalTensor<TYPE_Y> yGm;
+    AscendC::GlobalTensor<TYPE_X> yGm;
     uint64_t coreDataNum;
     uint64_t tileNum;
     uint64_t tileDataNum;
@@ -57,8 +57,8 @@ private:
     uint64_t processDataNum;
 };
 
-template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::Init(
+template <typename TYPE_X>
+__aicore__ inline void KernelSign<TYPE_X>::Init(
     GM_ADDR x, GM_ADDR y, uint64_t smallCoreDataNum, uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
     uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum,
     uint64_t tailBlockNum)
@@ -81,48 +81,55 @@ __aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::Init(
     yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + globalBufferIndex, this->coreDataNum);
     pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
     pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
-    if constexpr (!std::is_same_v<TYPE_X, float32_t>) {
+    if constexpr (std::is_same_v<TYPE_X, float16_t> | std::is_same_v<TYPE_X, bfloat16_t>) {
         pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
+    }
+    if constexpr (std::is_same_v<TYPE_X, int32_t>) {
+        pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(int32_t));
     }
 }
 
-template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::CopyIn(int32_t progress)
+template <typename TYPE_X>
+__aicore__ inline void KernelSign<TYPE_X>::CopyIn(int32_t progress)
 {
     AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.AllocTensor<TYPE_X>();
     AscendC::DataCopy(xLocal, xGm[progress * this->tileDataNum], this->processDataNum);
     inQueueX.EnQue(xLocal);
 }
 
-template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::CopyOut(int32_t progress)
+template <typename TYPE_X>
+__aicore__ inline void KernelSign<TYPE_X>::CopyOut(int32_t progress)
 {
-    AscendC::LocalTensor<TYPE_Y> yLocal = outQueueY.DeQue<TYPE_Y>();
+    AscendC::LocalTensor<TYPE_X> yLocal = outQueueY.DeQue<TYPE_X>();
     AscendC::DataCopy(yGm[progress * this->tileDataNum], yLocal, this->processDataNum);
     outQueueY.FreeTensor(yLocal);
 }
 
-template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::Compute(int32_t progress)
+template <typename TYPE_X>
+__aicore__ inline void KernelSign<TYPE_X>::Compute(int32_t progress)
 {
     AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.DeQue<TYPE_X>();
-    AscendC::LocalTensor<TYPE_Y> yLocal = outQueueY.AllocTensor<TYPE_Y>();
-    if constexpr (!std::is_same_v<TYPE_X, float32_t>) {
-        AscendC::LocalTensor<float> p1 = tmp1.Get<float>();
-        AscendC::Cast(p1, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::PipeBarrier<PIPE_V>();
-        AscendC::Sqrt(p1, p1, this->processDataNum);
-        AscendC::PipeBarrier<PIPE_V>();
-        AscendC::Cast(yLocal, p1, AscendC::RoundMode::CAST_CEIL, this->processDataNum);
+    AscendC::LocalTensor<TYPE_X> yLocal = outQueueY.AllocTensor<TYPE_X>();
+    if constexpr (std::is_same_v<TYPE_X, float32_t>) {
+        AscendC::Sign(yLocal, xLocal, this->processDataNum);
+    } else if constexpr (std::is_name_v<TYPE_X, int32_t>) {
+        AscendC::LocalTensor<int32_t> tmp = tmp1.Get<int32_t>();
+        AscendC::Maxs(tmp, xLocal, -1, this->processDataNum);
+        AscendC::Mins(yLocal, tmp, 1, this->processDataNum);
     } else {
-        AscendC::Sqrt(yLocal, xLocal, this->processDataNum);
+        AscendC::LocalTensor<float> xFP32 = tmp1.Get<float>();
+        AscendC::Cast(xFP32, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
+        AscendC::Sign(xFP32, xFP32, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
+        AscendC::Cast(yLocal, xFP32, AscendC::RoundMode::CAST_CEIL, this->processDataNum);
     }
-    outQueueY.EnQue<TYPE_Y>(yLocal);
+    outQueueY.EnQue<TYPE_X>(yLocal);
     inQueueX.FreeTensor(xLocal);
 }
 
-template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::Process()
+template <typename TYPE_X>
+__aicore__ inline void KernelSign<TYPE_X>::Process()
 {
     int32_t loopCount = this->tileNum;
     this->processDataNum = this->tileDataNum;
@@ -137,5 +144,5 @@ __aicore__ inline void KernelSqrt<TYPE_X, TYPE_Y>::Process()
     CopyOut(loopCount - 1);
 }
 
-} // namespace MySqrt
-#endif // SQRT_H
+} // namespace MySign
+#endif // SIGN_H
