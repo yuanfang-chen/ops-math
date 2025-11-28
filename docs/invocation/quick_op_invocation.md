@@ -121,6 +121,13 @@
     
     自定义算子包安装路径为`${ASCEND_HOME_PATH}/vendors`，\$\{ASCEND\_HOME\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径，一般为\$\{install\_path\}/latest。注意自定义算子包不支持卸载。
 
+3. **卸载自定义算子包**
+
+    自定义算子包安装后在`${ASCEND_HOME_PATH}/vendors/scripts`目录下会生成`uninstall.sh`脚本，通过执行该脚本可卸载自定义算子包，具体命令如下：
+    ```bash
+    bash ${ASCEND_HOME_PATH}/vendors/scripts/uninstall.sh
+    ```
+
 ### ops-math包
 
 1. **编译ops-math包**
