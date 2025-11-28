@@ -156,7 +156,6 @@ int main() {
   std::vector<float> outHostData = {0, 1, 2, 3.1};
   std::vector<int64_t> indicesHostData = {0, 1, 2, 3};
 
-  int64_t reduction = 0;
   // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
