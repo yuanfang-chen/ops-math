@@ -47,10 +47,10 @@ private:
     __aicore__ inline void Compute(int32_t progress);
     __aicore__ inline void PowCompute(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal, LocalTensor<uint8_t> &mask);
     __aicore__ inline void PowComputeUint8(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal, LocalTensor<uint8_t> &mask);
-    __aicore__ inline void ComputeFor16(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal);
-    __aicore__ inline void ComputeForInt32(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal);
-    __aicore__ inline void ComputeForUInt8(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal);
-    __aicore__ inline void ComputeForInt8(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal, LocalTensor<float> &yLocal);
+    __aicore__ inline void ComputeFor16(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal, LocalTensor<TYPE_Y> &yLocal);
+    __aicore__ inline void ComputeForInt32(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal, LocalTensor<TYPE_Y> &yLocal);
+    __aicore__ inline void ComputeForUInt8(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal, LocalTensor<TYPE_Y> &yLocal);
+    __aicore__ inline void ComputeForInt8(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal, LocalTensor<TYPE_Y> &yLocal);
 
 private:
     TPipe pipe;
@@ -84,8 +84,7 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM_ADDR expone
         this->coreDataNum = tilingData->bigCoreDataNum;
         this->tileNum = tilingData->finalBigTileNum;
         this->tailDataNum = tilingData->bigTailDataNum;
-    }
-    else {
+    } else {
         this->coreDataNum = tilingData->smallCoreDataNum;
         this->tileNum = tilingData->finalSmallTileNum;
         this->tailDataNum = tilingData->smallTailDataNum;
@@ -100,15 +99,14 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM_ADDR expone
     pipe.InitBuffer(zeroTmp, this->tileDataNum * sizeof(float));
     if constexpr (IsSameType<TYPE_X, float32_t>::value || IsSameType<TYPE_X, int32_t>::value) {
         pipe.InitBuffer(maskTmp, this->tileDataNum * sizeof(uint8_t));
-    }
-    else {
+    } else {
         pipe.InitBuffer(xCastTmp, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(expCastTmp, this->tileDataNum * sizeof(float));
 
-        if constexpr ( IsSameType<TYPE_X, uint8_t>::value || IsSameType<TYPE_X, int8_t>::value){
+        if constexpr ( IsSameType<TYPE_X, uint8_t>::value || IsSameType<TYPE_X, int8_t>::value) {
             pipe.InitBuffer(tranCastTmp, this->tileDataNum * sizeof(half));
             pipe.InitBuffer(yCastTmp, this->tileDataNum * sizeof(float));
-        }else{
+        } else {
             pipe.InitBuffer(maskTmp, this->tileDataNum * sizeof(uint8_t));
         }
     }
@@ -184,7 +182,8 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::PowCompute(LocalTensor<float> 
 
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::PowComputeUint8(LocalTensor<float> &xLocal, LocalTensor<float> &expLocal,
-                                                                    LocalTensor<float> &yLocal, LocalTensor<uint8_t> &mask){
+                                                                    LocalTensor<float> &yLocal, LocalTensor<uint8_t> &mask)
+{
     LocalTensor<float> p1 = absTmp.Get<float>();
     LocalTensor<float> zeros = zeroTmp.Get<float>();
     LocalTensor<float> &ones = expLocal;
@@ -207,7 +206,8 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::PowComputeUint8(LocalTensor<fl
 
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeFor16(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal,
-                                                                LocalTensor<TYPE_Y> &yLocal){
+                                                                LocalTensor<TYPE_Y> &yLocal)
+{
     LocalTensor<float> xLocalFp = xCastTmp.Get<float>();
     LocalTensor<float> expLocalFp = expCastTmp.Get<float>();
     LocalTensor<float> yLocalFp = xLocal.template ReinterpretCast<float>();
@@ -222,7 +222,8 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeFor16(LocalTensor<TYPE_
 
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForInt32(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal,
-                                                                LocalTensor<TYPE_Y> &yLocal){
+                                                                LocalTensor<TYPE_Y> &yLocal)
+{
     LocalTensor<float> xLocalFp = xLocal.template ReinterpretCast<float>();
     LocalTensor<float> expLocalFp = expLocal.template ReinterpretCast<float>();
     LocalTensor<float> yLocalFp = yLocal.template ReinterpretCast<float>();
@@ -237,7 +238,8 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForInt32(LocalTensor<TY
 
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForInt8(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal,
-                                                                LocalTensor<TYPE_Y> &yLocal){
+                                                                LocalTensor<TYPE_Y> &yLocal)
+{
     LocalTensor<float> xLocalFp = xCastTmp.Get<float>();
     LocalTensor<float> expLocalFp = expCastTmp.Get<float>();
     LocalTensor<float> yLocalFp = yCastTmp.Get<float>();
@@ -260,7 +262,8 @@ __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForInt8(LocalTensor<TYP
 
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelPow<TYPE_X, TYPE_Y>::ComputeForUInt8(LocalTensor<TYPE_X> &xLocal, LocalTensor<TYPE_X> &expLocal,
-                                                                LocalTensor<TYPE_Y> &yLocal){
+                                                                LocalTensor<TYPE_Y> &yLocal)
+{
     LocalTensor<float> xLocalFp = xCastTmp.Get<float>();
     LocalTensor<float> expLocalFp = expCastTmp.Get<float>();
     LocalTensor<float> yLocalFp = yCastTmp.Get<float>();
