@@ -357,6 +357,7 @@ public:
             AscendC::PipeBarrier<PIPE_V>();
             AscendC::Div<float>(ctrTensorTmp.template ReinterpretCast<float>(), ctrTensorTmp.template ReinterpretCast<float>(), u32Tof32Tensor.template ReinterpretCast<float>(), batchNumCurHandle * unroll_factor * blockSize);
             AscendC::PipeBarrier<PIPE_V>();
+            AscendC::PipeBarrier<PIPE_ALL>();
             
             if (std::is_same<T1, float>::value == false) {
                 AscendC::Cast<T1, float>(
