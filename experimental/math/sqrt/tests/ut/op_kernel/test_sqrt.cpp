@@ -25,7 +25,7 @@
 #include "../../../op_kernel/sqrt.cpp"
 
 using namespace std;
-extern "C" __global__ __aicore__ void sqrt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
+__global__ __aicore__ void sqrt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
 class SqrtTest : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -85,8 +85,8 @@ TEST_F(SqrtTest, test_case_float16_1)
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     uint32_t schMode = 0;
-    // auto func = sqrt<schMode>;
-    ICPU_RUN_KF(sqrt, 1, x, y, workspace, (uint8_t*)(tilingData));
+    auto func = sqrt<schMode>;
+    ICPU_RUN_KF(func, 1, x, y, workspace, (uint8_t*)(tilingData));
 
     fileName = "./sqrt_data/float16_output_t_sqrt.bin";
     WriteFile(fileName, y, outputByteSize);
@@ -130,8 +130,8 @@ TEST_F(SqrtTest, test_case_float32_1)
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     uint32_t schMode = 0;
-    // auto func = sqrt<schMode>;
-    ICPU_RUN_KF(sqrt, 1, x, y, workspace, (uint8_t*)(tilingData));
+    auto func = sqrt<schMode>;
+    ICPU_RUN_KF(func, 1, x, y, workspace, (uint8_t*)(tilingData));
 
     fileName = "./sqrt_data/float32_output_t_sqrt.bin";
     WriteFile(fileName, y, outputByteSize);
