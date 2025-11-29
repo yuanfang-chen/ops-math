@@ -27,12 +27,12 @@ def custom_atan(a):
     
     # 判断输入类型
     if input_dtype == ml_dtypes.bfloat16:
-        a_tensor = torch.from_numpy(a_f32)#.bfloat16()
+        a_tensor = torch.from_numpy(a_f32).bfloat16()
         c = torch.atan(a_tensor)
         result = c.to(torch.float32).numpy().astype(ml_dtypes.bfloat16)
         
     elif input_dtype == np.float16:
-        a_tensor = torch.from_numpy(a_f32)#.half()
+        a_tensor = torch.from_numpy(a_f32).half()
         c = torch.atan(a_tensor)
         result = c.to(torch.float32).numpy().astype(np.float16)
         
