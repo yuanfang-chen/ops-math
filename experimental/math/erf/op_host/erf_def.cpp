@@ -22,11 +22,11 @@ public:
         this->Input("x")
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16,ge::DT_DOUBLE,ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16,ge::DT_DOUBLE,ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16,ge::DT_DOUBLE})
-            .Format({ge::FORMAT_ND,ge::FORMAT_ND,ge::FORMAT_ND,ge::FORMAT_ND,FORMAT_NCHW,FORMAT_NCHW,FORMAT_NCHW,FORMAT_NCHW,FORMAT_NHWC,FORMAT_NHWC,FORMAT_NHWC,FORMAT_NHWC});
+            .Format({ge::FORMAT_ND,ge::FORMAT_ND,ge::FORMAT_ND,ge::FORMAT_ND,ge::FORMAT_NCHW,ge::FORMAT_NCHW,ge::FORMAT_NCHW,ge::FORMAT_NCHW,ge::FORMAT_NHWC,ge::FORMAT_NHWC,ge::FORMAT_NHWC,ge::FORMAT_NHWC});
         this->Output("y")
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16,ge::DT_DOUBLE,ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16,ge::DT_DOUBLE,ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16,ge::DT_DOUBLE})
-            .Format({ge::FORMAT_ND,ge::FORMAT_ND,ge::FORMAT_ND,ge::FORMAT_ND,FORMAT_NCHW,FORMAT_NCHW,FORMAT_NCHW,FORMAT_NCHW,FORMAT_NHWC,FORMAT_NHWC,FORMAT_NHWC,FORMAT_NHWC});
+            .Format({ge::FORMAT_ND,ge::FORMAT_ND,ge::FORMAT_ND,ge::FORMAT_ND,ge::FORMAT_NCHW,ge::FORMAT_NCHW,ge::FORMAT_NCHW,ge::FORMAT_NCHW,ge::FORMAT_NHWC,ge::FORMAT_NHWC,ge::FORMAT_NHWC,ge::FORMAT_NHWC});
         // 平台配置
         this->AICore().AddConfig("ascend910b");
     }
