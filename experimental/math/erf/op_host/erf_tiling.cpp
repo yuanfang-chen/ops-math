@@ -185,7 +185,7 @@ static ge::graphStatus ErfTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
     /* ---------- 6.1 计算 tilingKey ---------- */
-    uint32_t tilingKey = 0;
+    uint64_t tilingKey = 0;
 
     if (dataType == ge::DT_FLOAT) {
         if (finalBigTileNum == 1) {
