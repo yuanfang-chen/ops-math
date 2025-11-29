@@ -27,6 +27,7 @@ using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
 constexpr float  CONST_POS_ONE = 1.0f;
+constexpr float  CONST_POS_NEG_ONE = -1.0f;
 constexpr float  TAN_PI_BY_EIGHT = 0.4142135623730950;
 constexpr float  NEG_TAN_PI_BY_EIGHT = -0.4142135623730950;
 constexpr float TAYLOR[] = {
@@ -71,9 +72,9 @@ private:
 template <typename T>
 __aicore__ inline void Atan<T>::Init(GM_ADDR x, GM_ADDR y, const AtanTilingData* tilingData)
 {   
-    ASSERT(GetBlockNum() != 0 && "block dim can not be zero"); 
-    uint32_t coreNum = GetBlockIdx();
-    uint32_t globalBufferIndex = tilingData->bigCoreDataNum * GetBlockIdx();
+    ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero"); 
+    uint32_t coreNum = AscendC::GetBlockIdx();
+    uint32_t globalBufferIndex = tilingData->bigCoreDataNum * AscendC::GetBlockIdx();
     this->tileDataNum = tilingData->tileDataNum;
 
     if (coreNum <  tilingData->tailBlockNum){
@@ -86,11 +87,11 @@ __aicore__ inline void Atan<T>::Init(GM_ADDR x, GM_ADDR y, const AtanTilingData*
         this->coreDataNum = tilingData->smallCoreDataNum;
         this->tileNum = tilingData->finalSmallTileNum;
         this->tailDataNum = tilingData->smallTailDataNum;
-        globalBufferIndex -= (tilingData->bigCoreDataNum - tilingData->smallCoreDataNum) * (GetBlockIdx() -  tilingData->tailBlockNum);
+        globalBufferIndex -= (tilingData->bigCoreDataNum - tilingData->smallCoreDataNum) * (AscendC::GetBlockIdx() -  tilingData->tailBlockNum);
     }
-
     inputGMX.SetGlobalBuffer((__gm__ T*)x + globalBufferIndex, this->coreDataNum);
     outputGMY.SetGlobalBuffer((__gm__ T*)y + globalBufferIndex, this->coreDataNum);
+
     pipe.InitBuffer(inputQueueX, BUFFER_NUM, this->tileDataNum * sizeof(T));
     pipe.InitBuffer(outputQueueY, BUFFER_NUM, this->tileDataNum * sizeof(T));
     pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
@@ -99,7 +100,6 @@ __aicore__ inline void Atan<T>::Init(GM_ADDR x, GM_ADDR y, const AtanTilingData*
     pipe.InitBuffer(tmp4, this->tileDataNum * sizeof(float));
     pipe.InitBuffer(compare_bits, this->tileDataNum * sizeof(uint8_t));  
     pipe.InitBuffer(tmp_sign, this->tileDataNum * sizeof(float));
-
     if constexpr (std::is_same_v<T, half> || std::is_same_v<T, bfloat16_t>){   
         pipe.InitBuffer(tmp_xLocal, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(tmp_yLocal, this->tileDataNum * sizeof(float));
@@ -109,24 +109,24 @@ __aicore__ inline void Atan<T>::Init(GM_ADDR x, GM_ADDR y, const AtanTilingData*
 template <typename T>
 __aicore__ inline void Atan<T>::CopyIn(int32_t progress)
 {
-    LocalTensor<T> xLocal = inputQueueX.AllocTensor<T>();
-    DataCopy(xLocal, inputGMX[progress * this->tileDataNum], this->processDataNum);
+    AscendC::LocalTensor<T> xLocal = inputQueueX.AllocTensor<T>();
+    AscendC::DataCopy(xLocal, inputGMX[progress * this->tileDataNum], this->processDataNum);
     inputQueueX.EnQue(xLocal);
 }
 
 template <typename T>
 __aicore__ inline void Atan<T>::CopyOut(int32_t progress)
 {
-    LocalTensor<T> yLocal = outputQueueY.DeQue<T>();
-    DataCopy(outputGMY[progress * this->tileDataNum], yLocal, this->processDataNum);
+    AscendC::LocalTensor<T> yLocal = outputQueueY.DeQue<T>();
+    AscendC::DataCopy(outputGMY[progress * this->tileDataNum], yLocal, this->processDataNum);
     outputQueueY.FreeTensor(yLocal);
 }
 
 template <typename T>
 __aicore__ inline void Atan<T>::Compute(int32_t progress)
 {
-    LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
-    LocalTensor<T> yLocal = outputQueueY.AllocTensor<T>();
+    AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
+    AscendC::LocalTensor<T> yLocal = outputQueueY.AllocTensor<T>();
 
     auto p1 = tmp1.Get<float>();
     auto p2 = tmp2.Get<float>();
@@ -134,7 +134,6 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
     auto p4 = tmp4.Get<float>();
     auto bits = compare_bits.Get<uint8_t>();
     auto sign = tmp_sign.Get<float>();
-    int i = 0;
 
     if constexpr (std::is_same_v<T, half> || std::is_same_v<T, bfloat16_t>){  
         auto xLocal_f = tmp_xLocal.Get<float>();
@@ -149,7 +148,7 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Compare(bits, p2, p3, CMPMODE::GT, this->processDataNum);
         Select(xLocal_f, bits, p2, p3, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
 
-        //tansfer xLocal_f to [0, 16354] , yLocal_f = sign
+        //tansfer xLocal_f to [0, 16354] 
         Duplicate(p1, static_cast<float>(0.0), this->processDataNum); 
         Compare(bits, xLocal_f, p1, CMPMODE::LT, this->processDataNum);
         Duplicate(p3, static_cast<float>(-1.0), this->processDataNum); 
@@ -157,16 +156,48 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Select(sign, bits, p3, p4, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
         Abs(xLocal_f, xLocal_f, this->processDataNum);
 
-        // p1=|(x-1)/(x+1)| when |x|>=1  p1=x when |x|<1
-        Duplicate(p1, static_cast<float>(1.0), this->processDataNum); 
-        Compare(bits, xLocal_f, p1, CMPMODE::GE, this->processDataNum); 
-        Sub(p2, xLocal_f, p1, this->processDataNum);  //x-1
-        Add(p1, xLocal_f, p1, this->processDataNum);  //x+1
-        Div(p1, p2, p1, this->processDataNum);
-        Abs(p2, p1, this->processDataNum);
-        Select(p1, bits, p2, xLocal_f, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
+        // p1=|(x-1)/(x+1)| when |x|>=1  xLocal_f=x when |x|<1 
+        Adds(p2, xLocal_f, CONST_POS_NEG_ONE, this->processDataNum);  //x-1
+        Adds(p1, xLocal_f, CONST_POS_ONE, this->processDataNum);  //x+1
+        Div(p1, p2, p1, this->processDataNum);        
+        Abs(p1, p1, this->processDataNum);
 
-        // _do_taylor(p1) 
+        // _do_taylor(xLocal_f)   
+        Muls(p3, xLocal_f, TAN_PI_BY_EIGHT, this->processDataNum);
+        Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
+        Adds(p2, xLocal_f, NEG_TAN_PI_BY_EIGHT, this->processDataNum);
+        Div(p3, p2, p3, this->processDataNum);
+        Abs(p3, p3, this->processDataNum);
+        Adds(p4, p3, static_cast<float>(0.0), this->processDataNum);  //p4 = p3 = data 
+        Mul(p2, p3, p3, this->processDataNum);  //p2 = square_data = data * data
+        Muls(p3, p2, static_cast<float>(TAYLOR[6]),  this->processDataNum);
+        Adds(p3, p3, TAYLOR[5], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[4], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[3], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[2], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[1], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[0], this->processDataNum);
+        Mul(p3, p3, p4, this->processDataNum);
+        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res 
+        Mul(p2, xLocal_f, xLocal_f, this->processDataNum);  //p2 = square_data = input_data * input_data
+        Muls(p3, p2, static_cast<float>(TAYLOR[4]), this->processDataNum);
+        Adds(p3, p3, TAYLOR[3], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[2], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[1], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[0], this->processDataNum);
+        Mul(p3, p3, xLocal_f, this->processDataNum);   //p3 = res2
+        //res = tbe.vmin(res, res2)
+        Min(xLocal_f, p4, p3, this->processDataNum);   //xLocal_f = _do_taylor(xLocal_f) 
+
+        // _do_taylor(p1)  
         Muls(p3, p1, TAN_PI_BY_EIGHT, this->processDataNum);
         Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
         Adds(p2, p1, NEG_TAN_PI_BY_EIGHT, this->processDataNum);
@@ -174,7 +205,7 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Abs(p3, p3, this->processDataNum);
         Adds(p4, p3, static_cast<float>(0.0), this->processDataNum);  //p4 = p3 = data 
         Mul(p2, p3, p3, this->processDataNum);  //p2 = square_data = data * data
-        Duplicate(p3, static_cast<float>(TAYLOR[6]), this->processDataNum); 
+        Muls(p3, p2, static_cast<float>(TAYLOR[6]), this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[5], this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
@@ -190,7 +221,7 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Mul(p3, p3, p4, this->processDataNum);
         Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res 
         Mul(p2, p1, p1, this->processDataNum);  //p2 = square_data = input_data * input_data
-        Duplicate(p3, static_cast<float>(TAYLOR[4]), this->processDataNum); 
+        Muls(p3, p2, static_cast<float>(TAYLOR[4]), this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[3], this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
@@ -203,9 +234,9 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         //res = tbe.vmin(res, res2)
         Min(p4, p4, p3, this->processDataNum);   //p4 = _do_taylor(p1) 
 
-        Adds(xLocal_f, p4, const_pi_by_four, this->processDataNum);
-        Select(p4, bits, xLocal_f, p4, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
-        Mul(yLocal_f, p4, sign, this->processDataNum);
+        Adds(p4, p4, const_pi_by_four, this->processDataNum);
+        Min(p4, xLocal_f, p4, this->processDataNum);
+        Mul(yLocal_f, p4, sign, this->processDataNum);        
         Cast(yLocal, yLocal_f, RoundMode::CAST_RINT, this->processDataNum);
 
     }
@@ -218,24 +249,56 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Compare(bits, p2, p3, CMPMODE::GT, this->processDataNum);
         Select(xLocal, bits, p2, p3, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
 
-        //tansfer xLocal to [0, 16354] , yLocal = sign
+        //tansfer xLocal to [0, 16354] 
         Duplicate(p1, static_cast<float>(0.0), this->processDataNum); 
         Compare(bits, xLocal, p1, CMPMODE::LT, this->processDataNum);
         Duplicate(p3, static_cast<float>(-1.0), this->processDataNum); 
         Duplicate(p4, static_cast<float>(1.0), this->processDataNum); 
         Select(sign, bits, p3, p4, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
         Abs(xLocal, xLocal, this->processDataNum);
-
-        // p1=|(x-1)/(x+1)| when |x|>=1  p1=x when |x|<1
-        Duplicate(p1, static_cast<float>(1.0), this->processDataNum); 
-        Compare(bits, xLocal, p1, CMPMODE::GE, this->processDataNum);
-        Sub(p2, xLocal, p1, this->processDataNum);  //x-1
-        Add(p1, xLocal, p1, this->processDataNum);  //x+1
+        
+        // p1=|(x-1)/(x+1)| when |x|>=1  xLocal=x when |x|<1
+        Adds(p2, xLocal, CONST_POS_NEG_ONE, this->processDataNum);  //x-1
+        Adds(p1, xLocal, CONST_POS_ONE, this->processDataNum);  //x+1
         Div(p1, p2, p1, this->processDataNum);
-        Abs(p2, p1, this->processDataNum);
-        Select(p1, bits, p2, xLocal, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
+        Abs(p1, p1, this->processDataNum);
 
-        // _do_taylor(p1)
+        // _do_taylor(xLocal) 
+        Muls(p3, xLocal, TAN_PI_BY_EIGHT, this->processDataNum);
+        Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
+        Adds(p2, xLocal, NEG_TAN_PI_BY_EIGHT, this->processDataNum);
+        Div(p3, p2, p3, this->processDataNum);
+        Abs(p3, p3, this->processDataNum);
+        Adds(p4, p3, static_cast<float>(0.0), this->processDataNum);  //p4 = p3 = data 
+        Mul(p2, p3, p3, this->processDataNum);  //p2 = square_data = data * data
+        Muls(p3, p2, static_cast<float>(TAYLOR[6]),  this->processDataNum);
+        Adds(p3, p3, TAYLOR[5], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[4], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[3], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[2], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[1], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[0], this->processDataNum);
+        Mul(p3, p3, p4, this->processDataNum);
+        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res 
+        Mul(p2, xLocal, xLocal, this->processDataNum);  //p2 = square_data = input_data * input_data
+        Muls(p3, p2, static_cast<float>(TAYLOR[4]),  this->processDataNum);
+        Adds(p3, p3, TAYLOR[3], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[2], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[1], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[0], this->processDataNum);
+        Mul(p3, p3, xLocal, this->processDataNum);   //p3 = res2
+        //res = tbe.vmin(res, res2)
+        Min(xLocal, p4, p3, this->processDataNum);   //xLocal = _do_taylor(xLocal) 
+
+        // _do_taylor(p1)  
         Muls(p3, p1, TAN_PI_BY_EIGHT, this->processDataNum);
         Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
         Adds(p2, p1, NEG_TAN_PI_BY_EIGHT, this->processDataNum);
@@ -243,8 +306,7 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Abs(p3, p3, this->processDataNum);
         Adds(p4, p3, static_cast<float>(0.0), this->processDataNum);  //p4 = p3 = data 
         Mul(p2, p3, p3, this->processDataNum);  //p2 = square_data = data * data
-        Duplicate(p3, static_cast<float>(TAYLOR[6]), this->processDataNum); 
-        Mul(p3, p3, p2, this->processDataNum);
+        Muls(p3, p2, static_cast<float>(TAYLOR[6]),  this->processDataNum);
         Adds(p3, p3, TAYLOR[5], this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[4], this->processDataNum);
@@ -259,8 +321,7 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Mul(p3, p3, p4, this->processDataNum);
         Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res 
         Mul(p2, p1, p1, this->processDataNum);  //p2 = square_data = input_data * input_data
-        Duplicate(p3, static_cast<float>(TAYLOR[4]), this->processDataNum); 
-        Mul(p3, p3, p2, this->processDataNum);
+        Muls(p3, p2, static_cast<float>(TAYLOR[4]),  this->processDataNum);
         Adds(p3, p3, TAYLOR[3], this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[2], this->processDataNum);
@@ -272,8 +333,8 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         //res = tbe.vmin(res, res2)
         Min(p4, p4, p3, this->processDataNum);   //p4 = _do_taylor(p1) 
 
-        Adds(xLocal, p4, const_pi_by_four, this->processDataNum);
-        Select(p4, bits, xLocal, p4, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
+        Adds(p4, p4, const_pi_by_four, this->processDataNum);
+        Min(p4, xLocal, p4, this->processDataNum);
         Mul(yLocal, p4, sign, this->processDataNum);
     }
 
