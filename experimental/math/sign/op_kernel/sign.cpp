@@ -19,7 +19,9 @@
 enum class SignTilingKey : uint32_t
 {
     TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_OTHER = 1,
+    TILING_KEY_EXAMPLE_HALF = 1,
+    TILING_KEY_EXAMPLE_BF16 = 2,
+    TILING_KEY_EXAMPLE_INT32 = 3,
 };
 template <uint32_t schMode>
 __global__ __aicore__ void sign(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
