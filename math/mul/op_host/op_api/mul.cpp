@@ -37,7 +37,7 @@ static const std::initializer_list<DataType> ASCEND910B_AICORE_DTYPE_SUPPORT_LIS
 static const std::initializer_list<DataType> ASCEND910_95_AICORE_DTYPE_SUPPORT_LIST = {
     DataType::DT_FLOAT,     DataType::DT_FLOAT16,   DataType::DT_BF16,  DataType::DT_INT32,
     DataType::DT_INT8,      DataType::DT_UINT8,     DataType::DT_INT64, ge::DT_INT16,
-    DataType::DT_COMPLEX32, DataType::DT_COMPLEX64, DataType::DT_BOOL};
+    DataType::DT_COMPLEX32, DataType::DT_COMPLEX64, DataType::DT_BOOL, DataType::DT_DOUBLE};
 
 static const std::initializer_list<DataType> ASCEND610LITE_AICORE_DTYPE_SUPPORT_LIST = {
     DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_INT32, DataType::DT_INT8, DataType::DT_UINT8};
