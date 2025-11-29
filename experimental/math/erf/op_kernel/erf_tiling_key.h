@@ -13,6 +13,8 @@
  * \file erf_tiling_key.h
  * \brief erf tiling key declare
 */
+#ifndef __Erf_TILING_KEY_H__
+#define __Erf_TILING_KEY_H__
 #include "ascendc/host_api/tiling/template_argument.h"
 
 #define ELEMENTWISE_TPL_SCH_MODE_0 0
@@ -36,3 +38,4 @@ ASCENDC_TPL_SEL(
     ELEMENTWISE_TPL_SCH_MODE_1,
     ELEMENTWISE_TPL_SCH_MODE_2, 
     ELEMENTWISE_TPL_SCH_MODE_3)));
+#endif

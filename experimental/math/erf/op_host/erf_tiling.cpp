@@ -80,15 +80,16 @@ static ge::graphStatus GetShapeAttrsInfo([[maybe_unused]]ge::DataType& dataType,
 
     inputBytes = typeLen;
     inputLengthAlign512 = (((inputLen + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
-    uint64_t ubDataNumber1 = static_cast<uint64_t>(
+    double ubDataNumber1 = static_cast<uint64_t>(
     (typeLen == 4) ? 3.0 :
     (typeLen == 8) ? 3.5 : 8.0);
-    tileBlockNum1 = (ubSize / BLOCK_SIZE) / ubDataNumber1;
-    
+    double ubDataNumber1 = (typeLen == 4) ? 3.0 :
+    (typeLen == 8) ? 3.5 : 8.0;
+
+    double ubDataNumber = (typeLen == 4) ? 5.0 :
+    (typeLen == 8) ? 6.5 : 10.0;
     /* 根据 dtype 决定 UB 中同时驻留 buffer 条数*/
-    uint64_t ubDataNumber = static_cast<uint64_t>(
-    (typeLen == 4) ? 5.0 :
-    (typeLen == 8) ? 6.5 : 10.0);
+
     tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber;
     if (tileBlockNum == 0) return ge::GRAPH_FAILED;
 
