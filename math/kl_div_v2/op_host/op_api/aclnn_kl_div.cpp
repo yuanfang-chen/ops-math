@@ -39,14 +39,17 @@ enum Reduction
     None = 0,
     Mean = 1,
     Sum = 2,
+    BatchMean = 3,
     End
 };
 
 static std::string REDUCTION_NONE = "none";
-static std::string REDUCTION_MEAN = "batchmean";
+static std::string REDUCTION_BATCHMEAN = "batchmean";
+static std::string REDUCTION_MEAN = "mean";
 static std::string REDUCTION_SUM = "sum";
 
 constexpr size_t MAX_DIM_LEN = 8;
+constexpr size_t BATCH_INDEX = 0;
 
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> ASCEND910_DTYPE_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
@@ -66,7 +69,8 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* target, const a
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
     return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
   } else {
     return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
@@ -118,13 +122,24 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* target, a
   return ACLNN_SUCCESS;
 }
 
-static std::string &GetReductionStr(int64_t reduction) {
-  if (reduction == Mean) {
-    return REDUCTION_MEAN;
-  } else if (reduction == Sum) {
-    return REDUCTION_SUM;
-  }
-  return REDUCTION_NONE;
+static std::string &GetReductionStr(int64_t reduction, bool is910_95) {
+  if (is910_95) {
+    if (reduction == Mean) {
+      return REDUCTION_MEAN;
+    } else if (reduction == Sum) {
+      return REDUCTION_SUM;
+    } else if (reduction == BatchMean) {
+      return REDUCTION_BATCHMEAN;
+    }
+    return REDUCTION_NONE;
+  } else{
+    if (reduction == Mean) {
+      return REDUCTION_BATCHMEAN;
+    } else if (reduction == Sum) {
+      return REDUCTION_SUM;
+    }
+    return REDUCTION_NONE;
+  }   
 }
 
 aclnnStatus FillScalar(aclTensor *out, float val, aclOpExecutor *executor) {
@@ -170,6 +185,18 @@ aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor* self, const aclTensor* t
       CHECK_RET(ret == ACLNN_SUCCESS, ret);
       // 固定写法，获取计算过程中需要使用的workspace大小
       *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+    } else if(reduction == BatchMean) {
+      if (self->GetViewShape().GetDim(BATCH_INDEX) == 0) {
+        ret = FillScalar(out, NAN, uniqueExecutor.get());
+        CHECK_RET(ret == ACLNN_SUCCESS, ret);
+        // 固定写法，获取计算过程中需要使用的workspace大小
+        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+      } else {
+        ret = FillScalar(out, 0, uniqueExecutor.get());
+        CHECK_RET(ret == ACLNN_SUCCESS, ret);
+        // 固定写法，获取计算过程中需要使用的workspace大小
+        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+      }
     } else {
       *workspaceSize = 0;
     }
@@ -217,7 +244,7 @@ aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor* self, const aclTensor* t
   auto targetBroadcast = targetUnsqueeze;
   OP_CHECK_BROADCAST_AND_INFER_SHAPE(selfUnsqueeze, targetUnsqueeze, broadcastShape,
                                      return ACLNN_ERR_PARAM_INVALID);
-  if (reduction != Mean && reduction != Sum) {
+  if (reduction == None) {
     // reduction为none的场景，检查out和broadcast的shape是否一致
     OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, broadcastShape,
                                                 return ACLNN_ERR_PARAM_INVALID);
@@ -229,40 +256,62 @@ aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor* self, const aclTensor* t
   targetBroadcast = l0op::BroadcastTo(targetUnsqueeze, broadcastShapeArray, uniqueExecutor.get());
   CHECK_RET(targetBroadcast != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+  bool is910_95 = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
   // 进行计算
-  auto klRes = l0op::KlDiv(selfBroadcast, targetBroadcast, GetReductionStr(reduction), logTarget, uniqueExecutor.get());
-  CHECK_RET(klRes != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  CHECK_RET(CheckShapeAndScalarSame(klRes, out), ACLNN_ERR_PARAM_INVALID);
+  if (is910_95) {
+    // 进行计算
+    auto klRes = l0op::KlDiv(selfBroadcast, targetBroadcast, GetReductionStr(reduction, true), logTarget, uniqueExecutor.get());
+    CHECK_RET(klRes != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(CheckReduceOutShape(klRes, out), ACLNN_ERR_PARAM_INVALID);
 
-  auto klResCasted = l0op::Cast(klRes, out->GetDataType(), uniqueExecutor.get());
-  CHECK_RET(klResCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto klResCasted = l0op::Cast(klRes, out->GetDataType(), uniqueExecutor.get());
+    CHECK_RET(klResCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  const aclTensor* res = nullptr;
-  if (reduction == Mean && selfDimNum > 1) {
-    const op::Shape selfShape = selfBroadcast->GetViewShape();
-    int64_t cnt = 1;
-    for (size_t i = 1; i < selfDimNum; i++) {  // 算子仅作batchmean运算，l2层除以其他维度，以还原mean语义
-      cnt *= selfShape.GetDim(i);
+    // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
+    auto viewCopyResult = l0op::ViewCopy(klResCasted, out, uniqueExecutor.get());
+    CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    // 固定写法，获取计算过程中需要使用的workspace大小
+    *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+    // 需要把 uniqueExecutor持有executor转移给executor
+    uniqueExecutor.ReleaseTo(executor);
+    return ACLNN_SUCCESS;
+  } else {
+    // 进行计算
+    auto klRes = l0op::KlDiv(selfBroadcast, targetBroadcast, GetReductionStr(reduction, false), logTarget, uniqueExecutor.get());
+    CHECK_RET(klRes != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(CheckReduceOutShape(klRes, out), ACLNN_ERR_PARAM_INVALID);
+
+    auto klResCasted = l0op::Cast(klRes, out->GetDataType(), uniqueExecutor.get());
+    CHECK_RET(klResCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    const aclTensor* res = nullptr;
+    if (reduction == Mean && selfDimNum > 1) {
+      const op::Shape selfShape = selfBroadcast->GetViewShape();
+      int64_t cnt = 1;
+      for (size_t i = 1; i < selfDimNum; i++) {  // 算子仅作batchmean运算，l2层除以其他维度，以还原mean语义
+        cnt *= selfShape.GetDim(i);
+      }
+
+      auto cntTensor = uniqueExecutor->ConvertToTensor(uniqueExecutor->AllocScalar(cnt), klResCasted->GetDataType());
+      CHECK_RET(cntTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+      res = l0op::RealDiv(klResCasted, cntTensor, uniqueExecutor.get());
+      CHECK_RET(res != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    } else {
+      res = klResCasted;
     }
 
-    auto cntTensor = uniqueExecutor->ConvertToTensor(uniqueExecutor->AllocScalar(cnt), klResCasted->GetDataType());
-    CHECK_RET(cntTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
+    auto viewCopyResult = l0op::ViewCopy(res, out, uniqueExecutor.get());
+    CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    res = l0op::RealDiv(klResCasted, cntTensor, uniqueExecutor.get());
-    CHECK_RET(res != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  } else {
-    res = klResCasted;
+    // 固定写法，获取计算过程中需要使用的workspace大小
+    *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+    // 需要把 uniqueExecutor持有executor转移给executor
+    uniqueExecutor.ReleaseTo(executor);
+    return ACLNN_SUCCESS;
   }
-
-  // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
-  auto viewCopyResult = l0op::ViewCopy(res, out, uniqueExecutor.get());
-  CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-  // 固定写法，获取计算过程中需要使用的workspace大小
-  *workspaceSize = uniqueExecutor->GetWorkspaceSize();
-  // 需要把 uniqueExecutor持有executor转移给executor
-  uniqueExecutor.ReleaseTo(executor);
-  return ACLNN_SUCCESS;
 }
 
 aclnnStatus aclnnKlDiv(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream) {
