@@ -641,13 +641,15 @@ private:
         if (setAtomicAdd) {
             SetAtomicAdd<T>();
         }
-        FixpipeParams<T> param;
-        param.nz2ndParams = {true, 1, 0, 0, static_cast<uint16_t>(sizeInN)};
-        param.cburstNum = 0;
-        param.dstStride = globalN_;
-        param.srcStride = 0;
-        param.burstLen = sizeInM * REAL_IMAG;
-        Fixpipe(cGM[(aM + inM * baseM_) * globalN_ + bN + inN * baseN_], c0Local, param);
+        auto intriParams = AscendC::FixpipeParamsV220(sizeInN, // nSize
+                                                      sizeInM, // mSize
+                                                      MatmulCeil(sizeInM, cubeCol_) * cubeCol_,   // srcStride
+                                                      globalN_,   // dstStride
+                                                      false);      // enRelu
+
+        intriParams.quantPre = QuantMode_t::NoQuant;
+
+        AscendC::Fixpipe(cGM[(aM + inM * baseM_) * globalN_ + bN + inN * baseN_], c0Local, intriParams);
 
         if (setAtomicAdd) {
             SetAtomicNone();
