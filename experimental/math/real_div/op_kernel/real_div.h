@@ -85,18 +85,18 @@ __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::Init(GM_ADDR x
     yGm.SetGlobalBuffer((__gm__ TYPE_Y *)y + globalBufferIndex, this->coreDataNum);
     pipe->InitBuffer(inQueue, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X) * 2);
     pipe->InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
-    if constexpr ( std::is_same_v<TYPE_X, bfloat16_t>)
+    if constexpr ( IsSameType<TYPE_X, bfloat16_t>::value)
     {
         pipe->InitBuffer(castTmp, this->tileDataNum * sizeof(float));
     }
-    if constexpr ( std::is_same_v<TYPE_X, half>)
+    if constexpr ( IsSameType<TYPE_X, half>::value)
     {
         #if defined(HIGH_PERFORMANCE) && HIGH_PERFORMANCE == 1
         #else
             pipe->InitBuffer(castTmp, this->tileDataNum * sizeof(float));
         #endif
     }
-    if constexpr ( std::is_same_v<TYPE_X, bool>){
+    if constexpr ( IsSameType<TYPE_X, bool>::value){
         pipe->InitBuffer(castTmp, this->tileDataNum * sizeof(float));
         pipe->InitBuffer(halfCastTmp, this->tileDataNum * sizeof(half));
     }
@@ -166,15 +166,15 @@ __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndCompu
     LocalTensor<TYPE_X> x2Local = x1Local[this->processDataNum];
     LocalTensor<TYPE_Y> yLocal = outQueueY.template AllocTensor<TYPE_Y>();
     int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-    if constexpr ( std::is_same_v<TYPE_X, bfloat16_t>)
+    if constexpr ( IsSameType<TYPE_X, bfloat16_t>::value)
     {
         CopyInAndCompute16B(x1Local, x2Local, yLocal, eventIDMTE2ToV, offset);
     }
-    else if constexpr ( std::is_same_v<TYPE_X, int32_t>)
+    else if constexpr ( IsSameType<TYPE_X, int32_t>::value)
     {
         CopyInAndComputeInt32(x1Local, x2Local, yLocal, eventIDMTE2ToV, offset);
     }
-    else if constexpr ( std::is_same_v<TYPE_X, half>)
+    else if constexpr ( IsSameType<TYPE_X, half>::value)
     {
         #if defined(HIGH_PERFORMANCE) && HIGH_PERFORMANCE == 1
             DataCopy(x1Local, x1Gm[offset], this->processDataNum);
@@ -186,7 +186,7 @@ __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndCompu
             CopyInAndCompute16B(x1Local, x2Local, yLocal, eventIDMTE2ToV, offset);
         #endif
     }
-    else if constexpr ( std::is_same_v<TYPE_X, bool>)
+    else if constexpr ( IsSameType<TYPE_X, bool>::value)
     {
         CopyInAndComputeBool(x1Local, x2Local, yLocal, eventIDMTE2ToV, offset);
     }
