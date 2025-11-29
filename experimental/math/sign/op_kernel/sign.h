@@ -78,9 +78,9 @@ __aicore__ inline void KernelSign<TYPE_X>::Init(
         globalBufferIndex -= (bigCoreDataNum - smallCoreDataNum) * (coreId - tailBlockNum);
     }
     xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + globalBufferIndex, this->coreDataNum);
-    yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + globalBufferIndex, this->coreDataNum);
+    yGm.SetGlobalBuffer((__gm__ TYPE_X*)y + globalBufferIndex, this->coreDataNum);
     pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
-    pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
+    pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
     if constexpr (std::is_same_v<TYPE_X, float16_t> | std::is_same_v<TYPE_X, bfloat16_t>) {
         pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
     }
@@ -112,7 +112,7 @@ __aicore__ inline void KernelSign<TYPE_X>::Compute(int32_t progress)
     AscendC::LocalTensor<TYPE_X> yLocal = outQueueY.AllocTensor<TYPE_X>();
     if constexpr (std::is_same_v<TYPE_X, float32_t>) {
         AscendC::Sign(yLocal, xLocal, this->processDataNum);
-    } else if constexpr (std::is_name_v<TYPE_X, int32_t>) {
+    } else if constexpr (std::is_same_v<TYPE_X, int32_t>) {
         AscendC::LocalTensor<int32_t> tmp = tmp1.Get<int32_t>();
         AscendC::Maxs(tmp, xLocal, -1, this->processDataNum);
         AscendC::Mins(yLocal, tmp, 1, this->processDataNum);
