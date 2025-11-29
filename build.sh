@@ -587,7 +587,7 @@ checkopts() {
           --ophost_test) SHOW_HELP="ophost_test" ;;
           --opapi_test) SHOW_HELP="opapi_test" ;;
           --opgraph_test) SHOW_HELP="opgraph_test" ;;
-          --torch_extension_test) SHOW_HELP=torch_extension_test" ;;
+          --torch_extension_test) SHOW_HELP="torch_extension_test" ;;
           --run_example) SHOW_HELP="run_example" ;;
           --genop) SHOW_HELP="genop" ;;
           --genop_aicpu) SHOW_HELP="genop_aicpu" ;;
