@@ -184,22 +184,26 @@ static ge::graphStatus ErfTilingFunc(gert::TilingContext* context)
     /* workspace & key */
     OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
+    /* ---------- 6.1 计算 tilingKey ---------- */
     uint64_t tilingKey = 0;
 
     if (dataType == ge::DT_FLOAT) {
-        tilingKey = GET_TPL_TILING_KEY(
-            finalBigTileNum == 1U ?
-            static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_0) :
-            static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_1));
+        if (finalBigTileNum == 1) {
+            tilingKey = GET_TPL_TILING_KEY(static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_0));
+        } else {
+            tilingKey = GET_TPL_TILING_KEY(static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_1));
+        }
     } else if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16 || dataType == ge::DT_DOUBLE) {
-        tilingKey = GET_TPL_TILING_KEY(
-            finalBigTileNum == 1U ?
-            static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_2) :
-            static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_3));
+        if (finalBigTileNum == 1) {
+            tilingKey = GET_TPL_TILING_KEY(static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_2));
+        } else {
+            tilingKey = GET_TPL_TILING_KEY(static_cast<uint64_t>(ELEMENTWISE_TPL_SCH_MODE_3));
+        }
     } else {
-        OP_LOGE(context, "Unsupported dtype[%d] or tileNum[%d]", dataType, finalBigTileNum);
+        OP_LOGE(context, "Unsupported dtype[%d]", dataType);
         return ge::GRAPH_FAILED;
     }
+
     context->SetTilingKey(tilingKey);
 
 
