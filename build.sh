@@ -1090,7 +1090,7 @@ run_torch_extension_ut() {
     return 1
   fi
 
-  echo "--------------- build torch extension end ---------------"
+  echo "--------------- run torch extension ut end ---------------"
 }
 
 build_torch_extension() {
