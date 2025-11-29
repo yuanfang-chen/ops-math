@@ -15,38 +15,30 @@
 */
 
 #include "real_div.h"
-#include "real_div_bool.h"
+
+#define DOUBLE_BUFFER_NUM 2
+#define SINGLE_BUFFER_NUM 1
 
 enum class RealDivTilingKey : uint32_t
 {
     TILING_KEY_EXAMPLE_BOOL = 0,
     TILING_KEY_EXAMPLE_OTHER = 1,
 };
+
 template <uint32_t schMode>
 __global__ __aicore__ void real_div(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(RealDivTilingData);
     GET_TILING_DATA_WITH_STRUCT(RealDivTilingData, tilingData, tiling);
     AscendC::TPipe pipe;
-    if constexpr (std::is_same_v<DTYPE_X1, bool>){
-        if (tilingData.bufferNum == 2){
-            MyRealDiv::KernelRealDivBool<2> op; 
-            op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
-            op.Process();
-        }else{
-            MyRealDiv::KernelRealDivBool<1> op; 
-            op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
-            op.Process();
-        }
+    
+    if (tilingData.bufferNum == DOUBLE_BUFFER_NUM){
+        MyRealDiv::KernelRealDiv<DTYPE_X1,DTYPE_Y, DOUBLE_BUFFER_NUM> op; 
+        op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
+        op.Process();
     }else{
-        if (tilingData.bufferNum == 2){
-            MyRealDiv::KernelRealDiv<DTYPE_X1,DTYPE_Y, 2> op; 
-            op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
-            op.Process();
-        }else{
-            MyRealDiv::KernelRealDiv<DTYPE_X1,DTYPE_Y, 1> op; 
-            op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
-            op.Process();
-        }
+        MyRealDiv::KernelRealDiv<DTYPE_X1,DTYPE_Y, SINGLE_BUFFER_NUM> op; 
+        op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
+        op.Process();
     }
 }

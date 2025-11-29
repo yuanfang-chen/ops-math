@@ -16,7 +16,14 @@
 #ifndef REALDIV_H
 #define REALDIV_H
 
-#include "real_div_base.h"
+#ifndef K_MAX_SHAPE_DIM
+#define K_MAX_SHAPE_DIM 8
+#endif
+
+#include "kernel_operator.h"
+#include "kernel_tiling/kernel_tiling.h"
+#include "real_div_tiling_data.h"
+#include "real_div_tiling_key.h"
 
 namespace MyRealDiv {
 
@@ -35,12 +42,13 @@ private:
     __aicore__ inline void CopyOut(int32_t offset);
     __aicore__ inline void CopyInAndCompute16B(LocalTensor<TYPE_X>& x1Local, LocalTensor<TYPE_X>& x2Local, LocalTensor<TYPE_Y>& yLocal, int eventIDMTE2ToV, int offset);
     __aicore__ inline void CopyInAndComputeInt32(LocalTensor<TYPE_X>& x1Local, LocalTensor<TYPE_X>& x2Local, LocalTensor<TYPE_Y>& yLocal, int eventIDMTE2ToV, int offset);
+    __aicore__ inline void CopyInAndComputeBool(LocalTensor<TYPE_X>& x1Local, LocalTensor<TYPE_X>& x2Local, LocalTensor<TYPE_Y>& yLocal, int eventIDMTE2ToV, int offset);
 
 private:
     TPipe* pipe;
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueue;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueueY;
-    TBuf<QuePosition::VECCALC> xCastTmp;
+    TBuf<QuePosition::VECCALC> castTmp, halfCastTmp;
     GlobalTensor<TYPE_X> x1Gm;
     GlobalTensor<TYPE_X> x2Gm;
     GlobalTensor<TYPE_Y> yGm;
@@ -79,14 +87,18 @@ __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::Init(GM_ADDR x
     pipe->InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
     if constexpr ( std::is_same_v<TYPE_X, bfloat16_t>)
     {
-        pipe->InitBuffer(xCastTmp, this->tileDataNum * sizeof(float));
+        pipe->InitBuffer(castTmp, this->tileDataNum * sizeof(float));
     }
     if constexpr ( std::is_same_v<TYPE_X, half>)
     {
         #if defined(HIGH_PERFORMANCE) && HIGH_PERFORMANCE == 1
         #else
-            pipe->InitBuffer(xCastTmp, this->tileDataNum * sizeof(float));
+            pipe->InitBuffer(castTmp, this->tileDataNum * sizeof(float));
         #endif
+    }
+    if constexpr ( std::is_same_v<TYPE_X, bool>){
+        pipe->InitBuffer(castTmp, this->tileDataNum * sizeof(float));
+        pipe->InitBuffer(halfCastTmp, this->tileDataNum * sizeof(half));
     }
 }
 
@@ -94,7 +106,7 @@ template <typename TYPE_X, typename TYPE_Y, uint64_t BUFFER_NUM>
 __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndCompute16B(LocalTensor<TYPE_X>& x1Local, LocalTensor<TYPE_X>& x2Local,
                                                                                       LocalTensor<TYPE_Y>& yLocal, int eventIDMTE2ToV, int offset)
 {
-    LocalTensor<float> x1LocalFp = xCastTmp.Get<float>();
+    LocalTensor<float> x1LocalFp = castTmp.Get<float>();
     LocalTensor<float> x2LocalFp = x1Local.template ReinterpretCast<float>();
     DataCopy(x1Local, x1Gm[offset], this->processDataNum);
     SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
@@ -125,6 +137,27 @@ __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndCompu
     Div(x1LocalFp, x1LocalFp, x2LocalFp, this->processDataNum);
     Cast(yLocal, x1LocalFp, RoundMode::CAST_TRUNC, this->processDataNum);
 }
+    
+template <typename TYPE_X, typename TYPE_Y, uint64_t BUFFER_NUM>
+__aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndComputeBool(LocalTensor<TYPE_X>& x1Local, LocalTensor<TYPE_X>& x2Local,
+                                                                                      LocalTensor<TYPE_Y>& yLocal, int eventIDMTE2ToV, int offset)
+{
+    LocalTensor<half> xLocalHalf = halfCastTmp.Get<half>();
+    LocalTensor<float> x2LocalFp = castTmp.Get<float>();
+    LocalTensor<int8_t> x1LocalInt8 = x1Local.template ReinterpretCast<int8_t>();
+    LocalTensor<int8_t> x2LocalInt8 = x2Local.template ReinterpretCast<int8_t>();
+    DataCopy(x1Local, x1Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(xLocalHalf, x1LocalInt8, RoundMode::CAST_NONE, this->processDataNum);
+    Cast(yLocal, xLocalHalf, RoundMode::CAST_NONE, this->processDataNum);
+    DataCopy(x2Local, x2Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(xLocalHalf, x2LocalInt8, RoundMode::CAST_NONE, this->processDataNum);
+    Cast(x2LocalFp, xLocalHalf, RoundMode::CAST_NONE, this->processDataNum);
+    Div(yLocal, yLocal, x2LocalFp, this->processDataNum);
+}
 
 template <typename TYPE_X, typename TYPE_Y, uint64_t BUFFER_NUM>
 __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndCompute(int32_t offset)
@@ -152,6 +185,10 @@ __aicore__ inline void KernelRealDiv<TYPE_X, TYPE_Y, BUFFER_NUM>::CopyInAndCompu
         #else
             CopyInAndCompute16B(x1Local, x2Local, yLocal, eventIDMTE2ToV, offset);
         #endif
+    }
+    else if constexpr ( std::is_same_v<TYPE_X, bool>)
+    {
+        CopyInAndComputeBool(x1Local, x2Local, yLocal, eventIDMTE2ToV, offset);
     }
     else
     {
