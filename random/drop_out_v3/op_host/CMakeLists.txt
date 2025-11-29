@@ -8,6 +8,5 @@
 # BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
-message(STATUS "=== Debug: start ops.random.drop_out_v3.op_host.CMakeLists.txt ")
 
 add_modules_sources(HOSTNAME ${OPHOST_NAME} MODE PRIVATE DIR ${CMAKE_CURRENT_SOURCE_DIR} OPTYPE drop_out_v3 ACLNNTYPE aclnn_exclude)
