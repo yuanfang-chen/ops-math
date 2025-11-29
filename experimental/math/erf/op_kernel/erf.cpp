@@ -30,12 +30,12 @@ __global__ __aicore__ void erf(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR 
      GET_TILING_DATA_WITH_STRUCT(ErfTilingData, tilingData, tiling); 
      AscendC::TPipe pipe;
     if constexpr (schMode == static_cast<uint32_t>(ErfTilingKey::TILING_KEY_EXAMPLE_FLOAT_1)) {
-        MyErf::KernelErf_FLOAT_1<DTYPE_X,DTYPE_Y> op; 
+        MyErf::KernelErf_FLOAT_1<float,float> op; 
         op.Init(x, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum,&pipe);
         op.Process();                       // 算子kernel实例执行
     }
     else if constexpr (schMode == static_cast<uint32_t>(ErfTilingKey::TILING_KEY_EXAMPLE_FLOAT_2)) {
-        MyErf::KernelErf_FLOAT_2<DTYPE_X,DTYPE_Y> op; 
+        MyErf::KernelErf_FLOAT_2<float,float> op; 
         op.Init(x, y,tilingData.smallCoreDataNum,tilingData.bigCoreDataNum, tilingData.finalBigTileNum,tilingData.finalSmallTileNum, tilingData.tileDataNum,tilingData.smallTailDataNum, tilingData.bigTailDataNum,tilingData.tailBlockNum,&pipe);
         op.Process();                         // 算子kernel实例执行
     }
