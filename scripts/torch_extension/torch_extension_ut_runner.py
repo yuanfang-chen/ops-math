@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""
+Torch Extension UT Runner
+"""
+
+import sys
+import yaml
+import unittest
+import importlib.util
+from pathlib import Path
+
+def load_tests_from_file(test_file):
+    """从单个文件加载测试"""
+    module_name = test_file.stem
+    spec = importlib.util.spec_from_file_location(module_name, test_file)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    loader = unittest.TestLoader()
+    return loader.loadTestsFromModule(module)
+
+def main():
+    if len(sys.argv) != 2:
+        print("用法: python3 torch_extension_ut_runner.py task.yaml")
+        sys.exit(1)
+
+    # 加载YAML配置
+    with open(sys.argv[1], 'r') as f:
+        test_dirs = yaml.safe_load(f)['test_dirs']
+
+    # 收集所有测试文件
+    test_files = []
+    for test_dir in test_dirs:
+        test_dir_path = Path(test_dir)
+        if test_dir_path.exists():
+            # 查找所有 test_*.py 文件
+            test_files.extend(test_dir_path.glob('test_*.py'))
+
+    if not test_files:
+        print("未找到测试文件")
+        sys.exit(1)
+
+    # 加载所有测试
+    loader = unittest.TestLoader()
+    suite = unittest.TestSuite()
+
+    for test_file in test_files:
+        print(f"加载测试文件: {test_file}")
+        try:
+            tests = load_tests_from_file(test_file)
+            suite.addTests(tests)
+        except Exception as e:
+            print(f"加载测试文件 {test_file} 失败: {e}")
+            continue
+
+    # 运行测试
+    print(f"\n开始运行 {suite.countTestCases()} 个测试...")
+    runner = unittest.TextTestRunner(verbosity=2)
+    result = runner.run(suite)
+
+    # 返回退出码
+    sys.exit(0 if result.wasSuccessful() else 1)
+
+if __name__ == "__main__":
+    main()
