@@ -153,6 +153,10 @@
 
     \$\{install\_path\}：表示指定安装路径，需要与toolkit包安装在相同路径，默认安装在`/usr/local/Ascend`目录。
 
+3. **一键式工具执行**
+
+    上述操作也可以通过一键式工具脚本执行，具体操作参考[一键式工具命令行说明](../../scripts/devkit/README.md)
+
 ## 本地验证 
 
 通过项目根目录build.sh脚本，可快速调用算子和UT用例，验证项目功能是否正常，build参数介绍参见[build参数说明](../context/build.md)。
