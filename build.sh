@@ -1028,6 +1028,7 @@ build_ut() {
     if [ $? -ne 0 ]; then
       echo "[ERROR] Torch extension ut failed!" && exit 1
     fi
+    return 0
   fi
 
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
