@@ -13,7 +13,9 @@
 #include <vector>
 #include <cmath>
 #include <cstdint>
-#include <chrono>   //  新增：用于性能计时
+#include <chrono>
+#include <cstdio>
+
 #include "acl/acl.h"
 #include "aclnnop/aclnn_floor_divide.h"
 
@@ -45,7 +47,7 @@ int64_t GetShapeSize(const std::vector<int64_t> &shape)
  */
 int Init(int32_t deviceId, aclrtStream *stream)
 {
-    auto ret = aclInit(nullptr);
+    aclError ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
 
     ret = aclrtSetDevice(deviceId);
@@ -69,7 +71,7 @@ int CreateAclTensor(const std::vector<T> &hostData,
 {
     auto sizeInBytes = static_cast<size_t>(GetShapeSize(shape)) * sizeof(T);
 
-    auto ret = aclrtMalloc(deviceAddr, sizeInBytes, ACL_MEM_MALLOC_HUGE_FIRST);
+    aclError ret = aclrtMalloc(deviceAddr, sizeInBytes, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
 
     ret = aclrtMemcpy(*deviceAddr, sizeInBytes, hostData.data(), sizeInBytes, ACL_MEMCPY_HOST_TO_DEVICE);
@@ -109,7 +111,7 @@ int CreateOutputTensor(aclDataType dataType,
     }
     auto sizeInBytes = static_cast<size_t>(elemNum) * typeSize;
 
-    auto ret = aclrtMalloc(deviceAddr, sizeInBytes, ACL_MEM_MALLOC_HUGE_FIRST);
+    aclError ret = aclrtMalloc(deviceAddr, sizeInBytes, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc out failed. ERROR: %d\n", ret); return ret);
 
     std::vector<int64_t> strides(shape.size(), 1);
@@ -143,7 +145,7 @@ int CheckResultFloat(const char *caseName,
 
     std::vector<float> result(static_cast<size_t>(elemNum), 0.f);
     auto bytes = static_cast<size_t>(elemNum) * sizeof(float);
-    auto ret = aclrtMemcpy(result.data(), bytes, deviceAddr, bytes, ACL_MEMCPY_DEVICE_TO_HOST);
+    aclError ret = aclrtMemcpy(result.data(), bytes, deviceAddr, bytes, ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("[%s] aclrtMemcpy D2H failed. ERROR: %d\n", caseName, ret); return ret);
 
@@ -178,7 +180,7 @@ int CheckResultInt32(const char *caseName,
 
     std::vector<int32_t> result(static_cast<size_t>(elemNum), 0);
     auto bytes = static_cast<size_t>(elemNum) * sizeof(int32_t);
-    auto ret = aclrtMemcpy(result.data(), bytes, deviceAddr, bytes, ACL_MEMCPY_DEVICE_TO_HOST);
+    aclError ret = aclrtMemcpy(result.data(), bytes, deviceAddr, bytes, ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("[%s] aclrtMemcpy D2H failed. ERROR: %d\n", caseName, ret); return ret);
 
@@ -233,7 +235,7 @@ int RunFloorDivideTensorTensorFloat32Basic(aclrtStream stream)
     aclTensor *other = nullptr;
     aclTensor *out = nullptr;
 
-    auto ret = CreateAclTensor(selfHost, shape, &selfDevice, ACL_FLOAT, &self);
+    aclError ret = CreateAclTensor(selfHost, shape, &selfDevice, ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     ret = CreateAclTensor(otherHost, shape, &otherDevice, ACL_FLOAT, &other);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -244,29 +246,35 @@ int RunFloorDivideTensorTensorFloat32Basic(aclrtStream stream)
     void *workspaceAddr = nullptr;
     aclOpExecutor *executor = nullptr;
 
-    aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
-    if (ret != ACL_SUCCESS) {
-        const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
-        std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
-                << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
-        return false;
+    aclnnStatus nnRet =
+        aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
+    if (nnRet != 0) {
+        const char *errMsg = aclGetRecentErrMsg();
+        std::cerr << "[" << caseName << "] GetWorkspaceSize failed, ret="
+                  << nnRet << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+        return static_cast<int>(nnRet);
     }
 
-    if (workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS,
                   LOG_PRINT("[%s] aclrtMalloc workspace failed. ERROR: %d\n", caseName, ret); return ret);
     }
 
-    ret = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS,
-              LOG_PRINT("[%s] aclnnFloorDivide failed. ERROR: %d\n", caseName, ret); return ret);
+    nnRet = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
+    if (nnRet != 0) {
+        LOG_PRINT("[%s] aclnnFloorDivide failed. ret=%d\n", caseName, nnRet);
+        if (workspaceAddr != nullptr && workspaceSize > 0) {
+            (void)aclrtFree(workspaceAddr);
+        }
+        return static_cast<int>(nnRet);
+    }
 
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("[%s] aclrtSynchronizeStream failed. ERROR: %d\n", caseName, ret); return ret);
 
-    ret = CheckResultFloat(caseName, outDevice, shape, expect);
+    int checkRet = CheckResultFloat(caseName, outDevice, shape, expect);
 
     aclDestroyTensor(self);
     aclDestroyTensor(other);
@@ -274,11 +282,11 @@ int RunFloorDivideTensorTensorFloat32Basic(aclrtStream stream)
     aclrtFree(selfDevice);
     aclrtFree(otherDevice);
     aclrtFree(outDevice);
-    if (workspaceAddr != nullptr && workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceAddr != nullptr && workspaceSize > 0) {
         aclrtFree(workspaceAddr);
     }
 
-    return ret;
+    return checkRet;
 }
 
 /**
@@ -318,7 +326,7 @@ int RunFloorDivideTensorTensorFloat32Broadcast(aclrtStream stream)
     aclTensor *other = nullptr;
     aclTensor *out = nullptr;
 
-    auto ret = CreateAclTensor(selfHost, selfShape, &selfDevice, ACL_FLOAT, &self);
+    aclError ret = CreateAclTensor(selfHost, selfShape, &selfDevice, ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     ret = CreateAclTensor(otherHost, otherShape, &otherDevice, ACL_FLOAT, &other);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -329,29 +337,35 @@ int RunFloorDivideTensorTensorFloat32Broadcast(aclrtStream stream)
     void *workspaceAddr = nullptr;
     aclOpExecutor *executor = nullptr;
 
-    aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
-    if (ret != ACL_SUCCESS) {
-        const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
-        std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
-                << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
-        return false;
+    aclnnStatus nnRet =
+        aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
+    if (nnRet != 0) {
+        const char *errMsg = aclGetRecentErrMsg();
+        std::cerr << "[" << caseName << "] GetWorkspaceSize failed, ret="
+                  << nnRet << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+        return static_cast<int>(nnRet);
     }
 
-    if (workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS,
                   LOG_PRINT("[%s] aclrtMalloc workspace failed. ERROR: %d\n", caseName, ret); return ret);
     }
 
-    ret = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS,
-              LOG_PRINT("[%s] aclnnFloorDivide failed. ERROR: %d\n", caseName, ret); return ret);
+    nnRet = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
+    if (nnRet != 0) {
+        LOG_PRINT("[%s] aclnnFloorDivide failed. ret=%d\n", caseName, nnRet);
+        if (workspaceAddr != nullptr && workspaceSize > 0) {
+            (void)aclrtFree(workspaceAddr);
+        }
+        return static_cast<int>(nnRet);
+    }
 
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("[%s] aclrtSynchronizeStream failed. ERROR: %d\n", caseName, ret); return ret);
 
-    ret = CheckResultFloat(caseName, outDevice, outShape, expect);
+    int checkRet = CheckResultFloat(caseName, outDevice, outShape, expect);
 
     aclDestroyTensor(self);
     aclDestroyTensor(other);
@@ -359,11 +373,11 @@ int RunFloorDivideTensorTensorFloat32Broadcast(aclrtStream stream)
     aclrtFree(selfDevice);
     aclrtFree(otherDevice);
     aclrtFree(outDevice);
-    if (workspaceAddr != nullptr && workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceAddr != nullptr && workspaceSize > 0) {
         aclrtFree(workspaceAddr);
     }
 
-    return ret;
+    return checkRet;
 }
 
 /**
@@ -390,7 +404,7 @@ int RunFloorDividesTensorScalarFloat32(aclrtStream stream)
     aclTensor *self = nullptr;
     aclTensor *out = nullptr;
 
-    auto ret = CreateAclTensor(selfHost, shape, &selfDevice, ACL_FLOAT, &self);
+    aclError ret = CreateAclTensor(selfHost, shape, &selfDevice, ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     ret = CreateOutputTensor(ACL_FLOAT, shape, &outDevice, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -407,7 +421,7 @@ int RunFloorDividesTensorScalarFloat32(aclrtStream stream)
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("[%s] aclnnFloorDividesGetWorkspaceSize failed. ERROR: %d\n", caseName, ret); return ret);
 
-    if (workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS,
                   LOG_PRINT("[%s] aclrtMalloc workspace failed. ERROR: %d\n", caseName, ret); return ret);
@@ -421,18 +435,18 @@ int RunFloorDividesTensorScalarFloat32(aclrtStream stream)
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("[%s] aclrtSynchronizeStream failed. ERROR: %d\n", caseName, ret); return ret);
 
-    ret = CheckResultFloat(caseName, outDevice, shape, expect);
+    int checkRet = CheckResultFloat(caseName, outDevice, shape, expect);
 
     aclDestroyTensor(self);
     aclDestroyTensor(out);
     aclDestroyScalar(otherScalar);
     aclrtFree(selfDevice);
     aclrtFree(outDevice);
-    if (workspaceAddr != nullptr && workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceAddr != nullptr && workspaceSize > 0) {
         aclrtFree(workspaceAddr);
     }
 
-    return ret;
+    return checkRet;
 }
 
 /**
@@ -467,7 +481,7 @@ int RunFloorDivideTensorTensorInt32(aclrtStream stream)
     aclTensor *other = nullptr;
     aclTensor *out = nullptr;
 
-    auto ret = CreateAclTensor(selfHost, shape, &selfDevice, ACL_INT32, &self);
+    aclError ret = CreateAclTensor(selfHost, shape, &selfDevice, ACL_INT32, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     ret = CreateAclTensor(otherHost, shape, &otherDevice, ACL_INT32, &other);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -478,29 +492,35 @@ int RunFloorDivideTensorTensorInt32(aclrtStream stream)
     void *workspaceAddr = nullptr;
     aclOpExecutor *executor = nullptr;
 
-    aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
-    if (ret != ACL_SUCCESS) {
-        const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
-        std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
-                << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
-        return false;
+    aclnnStatus nnRet =
+        aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
+    if (nnRet != 0) {
+        const char *errMsg = aclGetRecentErrMsg();
+        std::cerr << "[" << caseName << "] GetWorkspaceSize failed, ret="
+                  << nnRet << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+        return static_cast<int>(nnRet);
     }
 
-    if (workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS,
                   LOG_PRINT("[%s] aclrtMalloc workspace failed. ERROR: %d\n", caseName, ret); return ret);
     }
 
-    ret = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS,
-              LOG_PRINT("[%s] aclnnFloorDivide failed. ERROR: %d\n", caseName, ret); return ret);
+    nnRet = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
+    if (nnRet != 0) {
+        LOG_PRINT("[%s] aclnnFloorDivide failed. ret=%d\n", caseName, nnRet);
+        if (workspaceAddr != nullptr && workspaceSize > 0) {
+            (void)aclrtFree(workspaceAddr);
+        }
+        return static_cast<int>(nnRet);
+    }
 
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("[%s] aclrtSynchronizeStream failed. ERROR: %d\n", caseName, ret); return ret);
 
-    ret = CheckResultInt32(caseName, outDevice, shape, expect);
+    int checkRet = CheckResultInt32(caseName, outDevice, shape, expect);
 
     aclDestroyTensor(self);
     aclDestroyTensor(other);
@@ -508,11 +528,11 @@ int RunFloorDivideTensorTensorInt32(aclrtStream stream)
     aclrtFree(selfDevice);
     aclrtFree(otherDevice);
     aclrtFree(outDevice);
-    if (workspaceAddr != nullptr && workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceAddr != nullptr && workspaceSize > 0) {
         aclrtFree(workspaceAddr);
     }
 
-    return ret;
+    return checkRet;
 }
 
 /**
@@ -530,13 +550,11 @@ int RunFloorDivideTensorTensorFloat32HighDimBroadcast(aclrtStream stream)
 
     int64_t outNum = GetShapeSize(outShape);
 
-    // self: 0,1,2,3,4,5,6,7,8,9,10,11
     std::vector<float> selfHost(static_cast<size_t>(outNum), 0.f);
     for (int64_t i = 0; i < outNum; ++i) {
         selfHost[static_cast<size_t>(i)] = static_cast<float>(i);
     }
 
-    // other shape = [1,2,1] -> 元素只依赖 C 维度
     std::vector<float> otherHost = {2.f, 4.f}; // C=0 ->2, C=1 ->4
 
     std::vector<float> expect(static_cast<size_t>(outNum), 0.f);
@@ -544,8 +562,7 @@ int RunFloorDivideTensorTensorFloat32HighDimBroadcast(aclrtStream stream)
     int64_t dim0 = selfShape[0]; // 2
     int64_t dim1 = selfShape[1]; // 2
     int64_t dim2 = selfShape[2]; // 3
-
-    (void)dim0; // 未直接使用，仅为可读性保留
+    (void)dim0;
 
     for (int64_t idx = 0; idx < outNum; ++idx) {
         int64_t c = (idx / dim2) % dim1;  // 对应 C 维
@@ -561,7 +578,7 @@ int RunFloorDivideTensorTensorFloat32HighDimBroadcast(aclrtStream stream)
     aclTensor *other = nullptr;
     aclTensor *out = nullptr;
 
-    auto ret = CreateAclTensor(selfHost, selfShape, &selfDevice, ACL_FLOAT, &self);
+    aclError ret = CreateAclTensor(selfHost, selfShape, &selfDevice, ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     ret = CreateAclTensor(otherHost, otherShape, &otherDevice, ACL_FLOAT, &other);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -572,29 +589,35 @@ int RunFloorDivideTensorTensorFloat32HighDimBroadcast(aclrtStream stream)
     void *workspaceAddr = nullptr;
     aclOpExecutor *executor = nullptr;
 
-    aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
-    if (ret != ACL_SUCCESS) {
-        const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
-        std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
-                << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
-        return false;
+    aclnnStatus nnRet =
+        aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
+    if (nnRet != 0) {
+        const char *errMsg = aclGetRecentErrMsg();
+        std::cerr << "[" << caseName << "] GetWorkspaceSize failed, ret="
+                  << nnRet << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+        return static_cast<int>(nnRet);
     }
 
-    if (workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS,
                   LOG_PRINT("[%s] aclrtMalloc workspace failed. ERROR: %d\n", caseName, ret); return ret);
     }
 
-    ret = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS,
-              LOG_PRINT("[%s] aclnnFloorDivide failed. ERROR: %d\n", caseName, ret); return ret);
+    nnRet = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
+    if (nnRet != 0) {
+        LOG_PRINT("[%s] aclnnFloorDivide failed. ret=%d\n", caseName, nnRet);
+        if (workspaceAddr != nullptr && workspaceSize > 0) {
+            (void)aclrtFree(workspaceAddr);
+        }
+        return static_cast<int>(nnRet);
+    }
 
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("[%s] aclrtSynchronizeStream failed. ERROR: %d\n", caseName, ret); return ret);
 
-    ret = CheckResultFloat(caseName, outDevice, outShape, expect);
+    int checkRet = CheckResultFloat(caseName, outDevice, outShape, expect);
 
     aclDestroyTensor(self);
     aclDestroyTensor(other);
@@ -602,11 +625,11 @@ int RunFloorDivideTensorTensorFloat32HighDimBroadcast(aclrtStream stream)
     aclrtFree(selfDevice);
     aclrtFree(otherDevice);
     aclrtFree(outDevice);
-    if (workspaceAddr != nullptr && workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceAddr != nullptr && workspaceSize > 0) {
         aclrtFree(workspaceAddr);
     }
 
-    return ret;
+    return checkRet;
 }
 
 /**
@@ -646,7 +669,7 @@ int RunFloorDivideTensorTensorInt32Broadcast(aclrtStream stream)
     aclTensor *other = nullptr;
     aclTensor *out = nullptr;
 
-    auto ret = CreateAclTensor(selfHost, selfShape, &selfDevice, ACL_INT32, &self);
+    aclError ret = CreateAclTensor(selfHost, selfShape, &selfDevice, ACL_INT32, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     ret = CreateAclTensor(otherHost, otherShape, &otherDevice, ACL_INT32, &other);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -657,29 +680,35 @@ int RunFloorDivideTensorTensorInt32Broadcast(aclrtStream stream)
     void *workspaceAddr = nullptr;
     aclOpExecutor *executor = nullptr;
 
-    aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
-    if (ret != ACL_SUCCESS) {
-        const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
-        std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
-                << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
-        return false;
+    aclnnStatus nnRet =
+        aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
+    if (nnRet != 0) {
+        const char *errMsg = aclGetRecentErrMsg();
+        std::cerr << "[" << caseName << "] GetWorkspaceSize failed, ret="
+                  << nnRet << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+        return static_cast<int>(nnRet);
     }
-    
-    if (workspaceSize > static_cast<uint64_t>(0)) {
+
+    if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS,
                   LOG_PRINT("[%s] aclrtMalloc workspace failed. ERROR: %d\n", caseName, ret); return ret);
     }
 
-    ret = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS,
-              LOG_PRINT("[%s] aclnnFloorDivide failed. ERROR: %d\n", caseName, ret); return ret);
+    nnRet = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
+    if (nnRet != 0) {
+        LOG_PRINT("[%s] aclnnFloorDivide failed. ret=%d\n", caseName, nnRet);
+        if (workspaceAddr != nullptr && workspaceSize > 0) {
+            (void)aclrtFree(workspaceAddr);
+        }
+        return static_cast<int>(nnRet);
+    }
 
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS,
               LOG_PRINT("[%s] aclrtSynchronizeStream failed. ERROR: %d\n", caseName, ret); return ret);
 
-    ret = CheckResultInt32(caseName, outDevice, outShape, expect);
+    int checkRet = CheckResultInt32(caseName, outDevice, outShape, expect);
 
     aclDestroyTensor(self);
     aclDestroyTensor(other);
@@ -687,21 +716,15 @@ int RunFloorDivideTensorTensorInt32Broadcast(aclrtStream stream)
     aclrtFree(selfDevice);
     aclrtFree(otherDevice);
     aclrtFree(outDevice);
-    if (workspaceAddr != nullptr && workspaceSize > static_cast<uint64_t>(0)) {
+    if (workspaceAddr != nullptr && workspaceSize > 0) {
         aclrtFree(workspaceAddr);
     }
 
-    return ret;
+    return checkRet;
 }
 
-/* ==========  新增：性能测试函数（不影响以上用例） ========== */
+/* ==========  性能测试函数 ========== */
 
-/**
- * 性能测试：大尺寸 float32 张量 / 张量
- * - shape 默认 [1024, 1024]，约 1M 元素
- * - warmup 若干次，repeat 多次取平均
- * - 运行环境切换（纯 TBE / 自定义 Ascend C）时，平均时间即可对比性能
- */
 int RunFloorDividePerf(aclrtStream stream)
 {
     const char *caseName = "FloorDivide_perf_float32_large";
@@ -714,7 +737,6 @@ int RunFloorDividePerf(aclrtStream stream)
     LOG_PRINT("\n[%s] shape=[%ld, %ld], elemNum=%ld, warmup=%d, repeat=%d\n",
               caseName, shape[0], shape[1], elemNum, warmup, repeat);
 
-    // 构造 host 数据（和 benchmark_floordiv 保持一致）
     std::vector<float> selfHost(static_cast<size_t>(elemNum));
     std::vector<float> otherHost(static_cast<size_t>(elemNum));
     for (int64_t i = 0; i < elemNum; ++i) {
@@ -722,7 +744,6 @@ int RunFloorDividePerf(aclrtStream stream)
         otherHost[static_cast<size_t>(i)] = static_cast<float>((i % 13) + 1);
     }
 
-    // 创建 device tensor（一次）
     void *selfDevice = nullptr;
     void *otherDevice = nullptr;
     void *outDevice = nullptr;
@@ -730,7 +751,7 @@ int RunFloorDividePerf(aclrtStream stream)
     aclTensor *other = nullptr;
     aclTensor *out = nullptr;
 
-    auto ret = CreateAclTensor(selfHost, shape, &selfDevice, ACL_FLOAT, &self);
+    aclError ret = CreateAclTensor(selfHost, shape, &selfDevice, ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("[%s] CreateAclTensor self failed\n", caseName); return ret);
     ret = CreateAclTensor(otherHost, shape, &otherDevice, ACL_FLOAT, &other);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("[%s] CreateAclTensor other failed\n", caseName); return ret);
@@ -742,38 +763,40 @@ int RunFloorDividePerf(aclrtStream stream)
         void *workspaceAddr = nullptr;
         aclOpExecutor *executor = nullptr;
 
-        aclError ret = aclnnFloorDivideGetWorkspaceSize(..., &workspaceSize);
-        if (ret != ACL_SUCCESS) {
-            const char *errMsg = aclGetRecentErrMsg();  // 或 aclGetErrMsg()
-            std::cerr << "[FloorDivide_xxx] GetWorkspaceSize failed, ret=" 
-                    << ret << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
-            return false;
+        aclnnStatus nnRet =
+            aclnnFloorDivideGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
+        if (nnRet != 0) {
+            const char *errMsg = aclGetRecentErrMsg();
+            std::cerr << "[" << caseName << "][" << tag << "] GetWorkspaceSize failed, ret="
+                      << nnRet << ", msg=" << (errMsg ? errMsg : "null") << std::endl;
+            return static_cast<int>(nnRet);
         }
-        
+
+        aclError aclRet = ACL_SUCCESS;
         if (workspaceSize > 0) {
-            r = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-            if (r != ACL_SUCCESS) {
-                LOG_PRINT("[%s] [%s] aclrtMalloc workspace failed, ret=%d\n", caseName, tag, r);
-                return r;
+            aclRet = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+            if (aclRet != ACL_SUCCESS) {
+                LOG_PRINT("[%s] [%s] aclrtMalloc workspace failed, ret=%d\n", caseName, tag, aclRet);
+                return aclRet;
             }
         }
 
-        r = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
-        if (r != ACL_SUCCESS) {
-            LOG_PRINT("[%s] [%s] aclnnFloorDivide failed, ret=%d\n", caseName, tag, r);
+        nnRet = aclnnFloorDivide(workspaceAddr, workspaceSize, executor, stream);
+        if (nnRet != 0) {
+            LOG_PRINT("[%s] [%s] aclnnFloorDivide failed, ret=%d\n", caseName, tag, nnRet);
             if (workspaceAddr != nullptr && workspaceSize > 0) {
                 (void)aclrtFree(workspaceAddr);
             }
-            return r;
+            return static_cast<int>(nnRet);
         }
 
-        int syncRet = aclrtSynchronizeStream(stream);
-        if (syncRet != ACL_SUCCESS) {
-            LOG_PRINT("[%s] [%s] aclrtSynchronizeStream failed, ret=%d\n", caseName, tag, syncRet);
+        aclRet = aclrtSynchronizeStream(stream);
+        if (aclRet != ACL_SUCCESS) {
+            LOG_PRINT("[%s] [%s] aclrtSynchronizeStream failed, ret=%d\n", caseName, tag, aclRet);
             if (workspaceAddr != nullptr && workspaceSize > 0) {
                 (void)aclrtFree(workspaceAddr);
             }
-            return syncRet;
+            return aclRet;
         }
 
         if (workspaceAddr != nullptr && workspaceSize > 0) {
@@ -782,17 +805,17 @@ int RunFloorDividePerf(aclrtStream stream)
         return ACL_SUCCESS;
     };
 
-    // -------- warmup：不计时，只跑若干次 --------
+    // warmup
     for (int i = 0; i < warmup; ++i) {
-        ret = run_once("warmup");
-        CHECK_RET(ret == ACL_SUCCESS, return ret);
+        int r = run_once("warmup");
+        CHECK_RET(r == ACL_SUCCESS, return r);
     }
 
-    // -------- 正式计时：repeat 次 --------
+    // timing
     auto t0 = std::chrono::high_resolution_clock::now();
     for (int i = 0; i < repeat; ++i) {
-        ret = run_once("loop");
-        CHECK_RET(ret == ACL_SUCCESS, return ret);
+        int r = run_once("loop");
+        CHECK_RET(r == ACL_SUCCESS, return r);
     }
     auto t1 = std::chrono::high_resolution_clock::now();
 
@@ -803,7 +826,7 @@ int RunFloorDividePerf(aclrtStream stream)
     LOG_PRINT("[%s] Total time: %.3f ms for %d runs, avg: %.3f ms (%.3f us)\n",
               caseName, totalUs / 1000.0, repeat, avgMs, avgUs);
 
-    // -------- D2H + 精度对比：ACLNN vs CPU --------
+    // D2H + 精度对比
     std::vector<float> outHost(static_cast<size_t>(elemNum), 0.f);
     size_t bytes = static_cast<size_t>(elemNum) * sizeof(float);
     ret = aclrtMemcpy(outHost.data(), bytes, outDevice, bytes, ACL_MEMCPY_DEVICE_TO_HOST);
@@ -838,7 +861,6 @@ int RunFloorDividePerf(aclrtStream stream)
                   outv, ref, diff);
     }
 
-    // 清理 tensor 资源
     aclDestroyTensor(self);
     aclDestroyTensor(other);
     aclDestroyTensor(out);
@@ -849,15 +871,13 @@ int RunFloorDividePerf(aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-
-
 /* =================== main =================== */
 
 int main()
 {
     int32_t deviceId = 0;
     aclrtStream stream = nullptr;
-    auto ret = Init(deviceId, &stream);
+    aclError ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
     int rc = 0;
@@ -868,7 +888,6 @@ int main()
     rc |= RunFloorDivideTensorTensorFloat32HighDimBroadcast(stream);
     rc |= RunFloorDivideTensorTensorInt32Broadcast(stream);
 
-    // 新增：在已有 case 跑完之后，执行性能测试（不改变原有 rc 逻辑）
     int perfRet = RunFloorDividePerf(stream);
     if (perfRet != ACL_SUCCESS) {
         LOG_PRINT("FloorDivide perf test FAILED, ret = %d\n", perfRet);

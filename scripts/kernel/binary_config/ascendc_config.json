@@ -7,6 +7,7 @@
     {"name":"DiagFlat", "compute_units": ["ascend910_93", "ascend910b", "ascend910", "ascend310p"], "auto_sync" : true},
     {"name":"DiagV2", "compute_units": ["ascend910_93", "ascend910b", "ascend910", "ascend310p"], "auto_sync" : true},
     {"name":"FeedsRepeat", "compute_units":["ascend910b","ascend910_93"], "auto_sync" : true},
+    {"name":"FloorDiv", "compute_units":["ascend910b","ascend910_93"], "auto_sync" : true},
     {"name":"FillDiagonalV2", "compute_units": ["ascend910b", "ascend910_93", "ascend310p"], "auto_sync" : true},
     {"name":"MaskedSelectV3", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
     {"name":"PadV3GradReplicate", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : true},

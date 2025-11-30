@@ -77,17 +77,7 @@ public:
                                  ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
 
-        // AICore config（基本对齐内置 FloorDiv：动态 shape / rank + broadcast pattern）
-        OpAICoreConfig aicoreConfig;
-        aicoreConfig.DynamicCompileStaticFlag(true)
-            .DynamicFormatFlag(false)
-            .DynamicRankSupportFlag(true)
-            .DynamicShapeSupportFlag(true)
-            .NeedCheckSupportFlag(false)      // 交给内置 checkSupport 即可
-            .PrecisionReduceFlag(true)        // FloorDiv 支持精度降级
-            .ExtendCfgInfo("opFile.value", "floor_div");  // AscendC kernel 源文件名前缀
-
-        this->AICore().AddConfig("ascend910b", aicoreConfig);
+        this->AICore().AddConfig("ascend910b");
     }
 };
 
