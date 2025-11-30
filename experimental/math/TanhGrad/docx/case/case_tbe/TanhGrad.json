@@ -1,0 +1,52 @@
+[
+    {
+        "op": "TanhBackward",
+        "language": "cpp",
+        "input_desc": [
+            {
+                "name": "dy",
+                "param_type": "required",
+                "format": [
+                    "ND",
+                    "ND",
+                    "ND"
+                ],
+                "type": [
+                    "float",
+                    "float16",
+                    "bf16"
+                ]
+            },
+            {
+                "name": "y",
+                "param_type": "required",
+                "format": [
+                    "ND",
+                    "ND",
+                    "ND"
+                ],
+                "type": [
+                    "float",
+                    "float16",
+                    "bf16"
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "param_type": "required",
+                "format": [
+                    "ND",
+                    "ND",
+                    "ND"
+                ],
+                "type": [
+                    "float",
+                    "float16",
+                    "bf16"
+                ]
+            }
+        ]
+    }
+]
