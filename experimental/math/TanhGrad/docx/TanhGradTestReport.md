@@ -2,9 +2,9 @@
 
 ### 测试方案
 
-采用 [ascendoptest](https://gitee.com/sutonghua/ascendoptest) 做性能测试
+使用 [Ascendoptest](https://gitee.com/sutonghua/ascendoptest) 测试
 
-1.编译安装算子
+1.编译安装算子，导入环境变量
 
 ```
 cd /home/ma-user/work/ops-math
@@ -28,7 +28,7 @@ python3 run_test.py -i /home/ma-user/work/test_tbe/TanhGrad.json -c /home/ma-use
 python3 run_test.py -i /home/ma-user/work/test_aclnn/TanhGrad.json -c /home/ma-user/work/test_aclnn/case.json --op-type "custom" --op-path "/home/ma-user/Ascend/ascend-toolkit/latest/opp/vendors/custom_math/op_api" --msprof --op -d prof_acl -n Test_001
 ```
 
-4.对比
+4.测试结果对比
 
 ```
 cd scripts/python3 get_prof.py -c ../prof_acl -b ../prof_tbe/ -f ../case_tbe/case.json -d out
