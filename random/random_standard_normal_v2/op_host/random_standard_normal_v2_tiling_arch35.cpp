@@ -30,10 +30,11 @@ static constexpr uint16_t ATTR_TYPE_IDX = 0;
 static constexpr uint16_t ATTR_SEED_IDX = 1;
 static constexpr uint16_t ATTR_SEED2_IDX = 2;
 static constexpr uint16_t SIZE_OF_FLOAT = 4;
-static constexpr uint16_t SPLIT_UB_NUM = 5;
+static constexpr uint16_t SPLIT_UB_NUM = 3;
 static constexpr uint32_t CORE_ALIGN_SIZE = 512; // 性能考虑，512字节对齐性能好
 static constexpr uint32_t MIN_TILING_SIZE = 256;
 static constexpr uint32_t DEFAULT_WORKSPACE_SIZE = 16 * 1024 * 1024;
+static constexpr uint32_t DCACHE_SIZE = 128U * 1024U;
 
 static const std::set<ge::DataType> RANDOM_STANDARD_NORMAL_V2_SUPPORT_DTYPE = {ge::DT_FLOAT,  ge::DT_FLOAT16, ge::DT_BF16};
 
@@ -74,8 +75,15 @@ ge::graphStatus RandomStandardNormalV2Tiling::GetPlatformInfo()
 
     totalCoreNum_ = static_cast<int64_t>(compileInfo->totalCoreNum);
     ubSize_ = compileInfo->ubSize;
-    OP_CHECK_IF((ubSize_ <= 0), OP_LOGE(opName_, "ub size is invalid."), return ge::GRAPH_FAILED);
+    // UB Size Need reserve space for Dcache / CCEC Compile Stack.
+    ubSize_ -= DCACHE_SIZE;
+    OP_CHECK_IF((ubSize_ <= 0), OP_LOGE(opName_, "ub size less than Dcache Size. please check."), return ge::GRAPH_FAILED);
     OP_LOGI(opName_, "RandomStandardNormalV2Tiling::GetPlatformInfo ubSize_=%d, totalCoreNum_=%d", ubSize_, totalCoreNum_);
+    auto res = context_->SetLocalMemorySize(ubSize_);
+    OP_CHECK_IF(
+        (res != ge::GRAPH_SUCCESS),
+        OP_LOGE(opName_, "SetLocalMemorySize ubSize = %ld failed.", static_cast<int64_t>(ubSize_)),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -217,7 +225,7 @@ void RandomStandardNormalV2Tiling::SetTilingData()
 void RandomStandardNormalV2Tiling::DoBlockTiling() 
 {
     outputDtypeSize_ = static_cast<int64_t>(SIZE_OF_FLOAT);
-    // splitUbSize: 2 for double buffer; 3 for data converse
+    // splitUbSize: 2 for double buffer; 1 for data converse
     auto splitUbSize = ubSize_ / static_cast<int64_t>(SPLIT_UB_NUM);
     auto alignFactor = Ops::Base::GetUbBlockSize(context_) / outputDtypeSize_;
     ubFactor_ = Ops::Base::FloorAlign(splitUbSize / outputDtypeSize_, alignFactor); // 一次UB容纳数据量

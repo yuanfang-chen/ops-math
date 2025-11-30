@@ -52,7 +52,7 @@ TEST_F(RandomStandardNormalV2Tiling, random_standard_normal_v2_tiling_910_95_flo
         &compileInfo);
     uint64_t expectTilingKey = 1;
     string expectTilingData =
-        "256 1 1 9824 256 256 10 5 16384 ";
+        "256 1 1 5456 256 256 10 5 16384 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
