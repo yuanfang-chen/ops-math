@@ -38,10 +38,10 @@ cd scripts/python3 get_prof.py -c ../prof_acl -b ../prof_tbe/ -f ../case_tbe/cas
 
 1.tbe测试结果
 
-![a39f9276-ab3a-4868-905c-b91152ea58fc](file:///C:/Users/zdt03/Pictures/Typedown/a39f9276-ab3a-4868-905c-b91152ea58fc.png)
+![a39f9276-ab3a-4868-905c-b91152ea58fc.png](https://raw.gitcode.com/user-images/assets/8354255/7cda00aa-5920-48eb-a493-58f06998ec63/a39f9276-ab3a-4868-905c-b91152ea58fc.png 'a39f9276-ab3a-4868-905c-b91152ea58fc.png')
 
 2.aclnn测试结果
 
-![536f55a7-e9ca-4daf-b207-160185f49e63](file:///C:/Users/zdt03/Pictures/Typedown/536f55a7-e9ca-4daf-b207-160185f49e63.png)
+![QQ图片20251130152609.jpg](https://raw.gitcode.com/user-images/assets/8354255/7d18da30-904c-4495-975a-8707bedf69c4/QQ图片20251130152609.jpg 'QQ图片20251130152609.jpg')
 
 
