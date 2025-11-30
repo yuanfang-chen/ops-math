@@ -307,13 +307,15 @@ aclnnStatus aclnnAddGetWorkspaceSize(const aclTensor* self, const aclTensor* oth
     uniqueExecutor.ReleaseTo(executor);
     return ACLNN_SUCCESS;
   }
-  // 固定写法，将输入self转换成连续的tensor
-  auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
-  CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 固定写法，将输入other转换成连续的tensor
-  auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
-  CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
+  auto selfWithStride = uniqueExecutor.get()->CreateView(
+      self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+  CHECK_RET(selfWithStride != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+  auto otherWithStride = uniqueExecutor.get()->CreateView(
+      other, other->GetViewShape(), other->GetStorageShape(), other->GetViewStrides(), other->GetViewOffset());
+  CHECK_RET(otherWithStride != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 申请add的输出tensor
   const aclTensor* addOpOut = nullptr;
@@ -321,32 +323,114 @@ aclnnStatus aclnnAddGetWorkspaceSize(const aclTensor* self, const aclTensor* oth
   bool isMixDataType = isAddMixDtypeSupport(self, other);
   if (isMixDataType && !(alpha->ToFloat() > 1 || alpha->ToFloat() < 1)) {
     // 无需调用Cast，直接调用L0带混合数据类型的kernel
-    addOpOut = l0op::Add(selfContiguous, otherContiguous, uniqueExecutor.get());
+    if (isSupportNonContiguous) {
+      addOpOut = l0op::Add(selfWithStride, otherWithStride, uniqueExecutor.get());
+    } else {
+      // 固定写法，将输入self转换成连续的tensor
+      auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+      CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+      // 固定写法，将输入other转换成连续的tensor
+      auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
+      CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);      
+      addOpOut = l0op::Add(selfContiguous, otherContiguous, uniqueExecutor.get());
+    }
   } else {
     // 对self和other两个输入做隐式数据类型转换，根据具体算子语义按需调用
     auto promoteType = op::PromoteType(self->GetDataType(), other->GetDataType());
 
-    // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
-    auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
-    CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    // 将输入other的数据类型转换成隐式数据类型，根据具体算子语义按需调用
-    auto otherCasted = l0op::Cast(otherContiguous, promoteType, uniqueExecutor.get());
-    CHECK_RET(otherCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
     // 进行非混合输入类型的Add计算分支判断
     if (IsEqualToOne(promoteType, alpha)) {
-      addOpOut = l0op::Add(selfCasted, otherCasted, uniqueExecutor.get());
+      if (promoteType == self->GetDataType() && promoteType == other->GetDataType()) {
+        if (isSupportNonContiguous) {
+          addOpOut = l0op::Add(selfWithStride, otherWithStride, uniqueExecutor.get());
+        } else {
+          // 固定写法，将输入self转换成连续的tensor
+          auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+          CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+          // 固定写法，将输入other转换成连续的tensor
+          auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
+          CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);      
+          addOpOut = l0op::Add(selfContiguous, otherContiguous, uniqueExecutor.get());
+        }
+      } else {
+        // 固定写法，将输入self转换成连续的tensor
+        auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 固定写法，将输入other转换成连续的tensor
+        auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
+        CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+        auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
+        CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将输入other的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+        auto otherCasted = l0op::Cast(otherContiguous, promoteType, uniqueExecutor.get());
+        CHECK_RET(otherCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        addOpOut = l0op::Add(selfCasted, otherCasted, uniqueExecutor.get());
+      }
     } else if (IsSupportAxpy(promoteType)) {
-      addOpOut = l0op::Axpy(selfCasted, otherCasted, alpha->ToFloat(), uniqueExecutor.get());
+        // 固定写法，将输入self转换成连续的tensor
+        auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 固定写法，将输入other转换成连续的tensor
+        auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
+        CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+        auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
+        CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将输入other的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+        auto otherCasted = l0op::Cast(otherContiguous, promoteType, uniqueExecutor.get());
+        CHECK_RET(otherCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        addOpOut = l0op::Axpy(selfCasted, otherCasted, alpha->ToFloat(), uniqueExecutor.get());
     } else if (IsSupportAxpyV2(promoteType)) {
-      auto alphaTensor = uniqueExecutor.get()->ConvertToTensor(alpha, promoteType);
-      addOpOut = l0op::AxpyV2(selfCasted, otherCasted, alphaTensor, uniqueExecutor.get());
+        // 固定写法，将输入self转换成连续的tensor
+        auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 固定写法，将输入other转换成连续的tensor
+        auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
+        CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+        auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
+        CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将输入other的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+        auto otherCasted = l0op::Cast(otherContiguous, promoteType, uniqueExecutor.get());
+        CHECK_RET(otherCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto alphaTensor = uniqueExecutor.get()->ConvertToTensor(alpha, promoteType);
+        addOpOut = l0op::AxpyV2(selfCasted, otherCasted, alphaTensor, uniqueExecutor.get());
     } else {
-      auto alphaTensor = uniqueExecutor.get()->ConvertToTensor(alpha, promoteType);
-      auto otherRes = l0op::Mul(otherCasted, alphaTensor, uniqueExecutor.get());
-      CHECK_RET(otherRes != nullptr, ACLNN_ERR_INNER_NULLPTR);
-      addOpOut = l0op::Add(selfCasted, otherRes, uniqueExecutor.get());
+        // 固定写法，将输入self转换成连续的tensor
+        auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 固定写法，将输入other转换成连续的tensor
+        auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
+        CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+        auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
+        CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将输入other的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+        auto otherCasted = l0op::Cast(otherContiguous, promoteType, uniqueExecutor.get());
+        CHECK_RET(otherCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto alphaTensor = uniqueExecutor.get()->ConvertToTensor(alpha, promoteType);
+        auto otherRes = l0op::Mul(otherCasted, alphaTensor, uniqueExecutor.get());
+        CHECK_RET(otherRes != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        addOpOut = l0op::Add(selfCasted, otherRes, uniqueExecutor.get());
     }
   }
   CHECK_RET(addOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);

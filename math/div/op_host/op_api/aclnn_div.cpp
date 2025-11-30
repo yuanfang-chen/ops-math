@@ -367,27 +367,43 @@ aclnnStatus aclnnDivGetWorkspaceSize(const aclTensor* self, const aclTensor* oth
 
   // RealDiv算子需要对self和other两个输入做隐式数据类型转换，根据具体算子语义按需调用
   auto promoteType = (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) ?
-                     CompatibleInferDivDtype(self->GetDataType(), other->GetDataType()):
-                     InferDivModeDtype(self->GetDataType(), other->GetDataType(), MODE_REAL_DIV);
+                         CompatibleInferDivDtype(self->GetDataType(), other->GetDataType()) :
+                         InferDivModeDtype(self->GetDataType(), other->GetDataType(), MODE_REAL_DIV);
 
-  // 固定写法，将输入other转换成连续的tensor
-  auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
-  CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
 
-  // 固定写法，将输入self转换成连续的tensor
-  auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
-  CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  // 处理self输入
+  const aclTensor* selfProcessed = nullptr;
+  if (self->GetDataType() == promoteType && isSupportNonContiguous) {
+    selfProcessed = uniqueExecutor.get()->CreateView(
+        self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+  } else {
+    // 固定写法，将输入self转换成连续的tensor
+    auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+    CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 将输入other的数据类型转换成隐式数据类型，根据具体算子语义按需调用
-  auto otherCasted = l0op::Cast(otherContiguous, promoteType, uniqueExecutor.get());
-  CHECK_RET(otherCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+    selfProcessed = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
+  }
+  CHECK_RET(selfProcessed != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
-  auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
-  CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  // 处理other输入
+  const aclTensor* otherProcessed = nullptr;
+  if (other->GetDataType() == promoteType && isSupportNonContiguous) {
+    otherProcessed = uniqueExecutor.get()->CreateView(
+        other, other->GetViewShape(), other->GetStorageShape(), other->GetViewStrides(), other->GetViewOffset());
+  } else {
+    // 固定写法，将输入other转换成连续的tensor
+    auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
+    CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    // 将输入other的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+    otherProcessed = l0op::Cast(otherContiguous, promoteType, uniqueExecutor.get());
+  }
+  CHECK_RET(otherProcessed != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 调用l0算子RealDiv进行计算
-  const aclTensor* divOpOut = l0op::RealDiv(selfCasted, otherCasted, uniqueExecutor.get());
+  auto  divOpOut = l0op::RealDiv(selfProcessed, otherProcessed, uniqueExecutor.get());
   CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 固定写法，将计算结果转换成输出out的数据类型
@@ -494,8 +510,8 @@ aclnnStatus aclnnDivsGetWorkspaceSize(const aclTensor* self, const aclScalar* ot
     return ACLNN_SUCCESS;
   }
 
-  auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
-  CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
+
   // 判断输入是否符合kernel支持的混合输入类型
   bool isMixDataType = isDivsMixDtypeSupport(self, other);
   const aclTensor* divOpOut = nullptr;
@@ -504,8 +520,12 @@ aclnnStatus aclnnDivsGetWorkspaceSize(const aclTensor* self, const aclScalar* ot
     auto promoteType = other->GetDataType() == op::DataType::DT_DOUBLE ? op::DataType::DT_FLOAT : other->GetDataType();
     auto otherConvert = uniqueExecutor.get()->ConvertToTensor(other, promoteType);
     CHECK_RET(otherConvert != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    divOpOut = l0op::RealDiv(selfContiguous, otherConvert, uniqueExecutor.get());
+    auto selfProcessed = isSupportNonContiguous ? uniqueExecutor.get()->CreateView(
+                                                      self, self->GetViewShape(), self->GetStorageShape(),
+                                                      self->GetViewStrides(), self->GetViewOffset()) :
+                                                  l0op::Contiguous(self, uniqueExecutor.get());
+    CHECK_RET(selfProcessed != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    divOpOut = l0op::RealDiv(selfProcessed, otherConvert, uniqueExecutor.get());
     CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
   } else {
     auto promoteType = (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) ?
@@ -519,21 +539,32 @@ aclnnStatus aclnnDivsGetWorkspaceSize(const aclTensor* self, const aclScalar* ot
     promoteType = (IsComplexType(other->GetDataType()))
                   ? op::PromoteType(promoteType, other->GetDataType())
                   : promoteType;
-
-    auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
-    CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    if (CanUseMuls(self, other)) {
-      float invB = static_cast<float>(1.0f) / (other->ToFloat());
-      aclScalar* invBPtr = uniqueExecutor.get()->AllocScalar(invB);
-      divOpOut = l0op::Muls(selfCasted, invBPtr->ToFloat(), uniqueExecutor.get());
-    } else {
+    bool canUseMuls = CanUseMuls(self, other);
+    if (self->GetDataType() == promoteType && isSupportNonContiguous && !canUseMuls) {
       // aclScalar转aclTensor
       auto otherConvert = uniqueExecutor.get()->ConvertToTensor(other, promoteType);
       CHECK_RET(otherConvert != nullptr, ACLNN_ERR_INNER_NULLPTR);
-      divOpOut = l0op::RealDiv(selfCasted, otherConvert, uniqueExecutor.get());
+      auto selfWithStride = uniqueExecutor.get()->CreateView(
+          self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+      divOpOut = l0op::RealDiv(selfWithStride, otherConvert, uniqueExecutor.get());
+      CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    } else {
+      auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());	
+      CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+      auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());	
+      CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+      if (canUseMuls) {
+        float invB = static_cast<float>(1.0f) / (other->ToFloat());
+        aclScalar* invBPtr = uniqueExecutor.get()->AllocScalar(invB);
+        divOpOut = l0op::Muls(selfCasted, invBPtr->ToFloat(), uniqueExecutor.get());
+      } else {
+        // aclScalar转aclTensor
+        auto otherConvert = uniqueExecutor.get()->ConvertToTensor(other, promoteType);
+        CHECK_RET(otherConvert != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        divOpOut = l0op::RealDiv(selfCasted, otherConvert, uniqueExecutor.get());
+      }
+      CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
-    CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
   }
   auto castOut = l0op::Cast(divOpOut, out->GetDataType(), uniqueExecutor.get());
   CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
