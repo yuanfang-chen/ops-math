@@ -7,10 +7,11 @@
             "flagPartial": "False",
             "computeCost": "100",
             "flagAsync": "False",
-            "opKernelLib": "AICPUKernel",
+            "opKernelLib":"CUSTAICPUKernel",
             "kernelSo": "libmath_aicpu_kernels.so",
             "functionName": "RunCpuKernel",
-            "userDefined": "False"
+            "userDefined": "True",
+            "workspaceSize": "100"
         },
         "input0": {
             "type": "DT_COMPLEX128,DT_COMPLEX64,DT_DOUBLE,DT_FLOAT,DT_FLOAT16,DT_INT8,DT_UINT8,DT_INT16,DT_UINT16,DT_INT32,DT_UINT32,DT_INT64,DT_UINT64",
