@@ -30,6 +30,8 @@ using namespace op;
 extern "C" {
 #endif
 
+static const int32_t MAXIMUM_SIZE = 2147483647;
+
 static const std::initializer_list<op::DataType> SELF_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_INT8, op::DataType::DT_INT16, op::DataType::DT_INT32, op::DataType::DT_INT64,
     op::DataType::DT_UINT8};
@@ -205,6 +207,11 @@ aclnnStatus aclnnBincountGetWorkspaceSize(const aclTensor* self, const aclTensor
 
   const int64_t sizes = out->GetViewShape().GetDim(0);
   int64_t size = (sizes > minlength) ? sizes : minlength;
+
+  if (size > MAXIMUM_SIZE) {
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The maximum output size cannot exceed 2147483647.");
+    return ACLNN_ERR_PARAM_INVALID;
+  }
 
   auto weightsTensor = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) ?
           dealWeightsTensor_910_95(self, weights, uniqueExecutor.get()) :

@@ -63,7 +63,7 @@ ACLNN_API aclnnStatus aclnnBincountGetWorkspaceSize(const aclTensor* self, const
  * @return aclnnStatus: 返回状态码。
  */
 ACLNN_API aclnnStatus aclnnBincount(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
-                                    aclrtStream stream);
+                                    const aclrtStream stream);
 
 #ifdef __cplusplus
 }
