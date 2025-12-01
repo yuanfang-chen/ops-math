@@ -6,7 +6,6 @@
  * All Rights Reserved.
  *
  * Authors (accounts):
-
  * - Cao Xiaojuan <@c15503545287>
  * - Su Tonghua <@sutonghua>
  *

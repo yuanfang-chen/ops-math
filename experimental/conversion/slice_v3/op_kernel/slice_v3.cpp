@@ -6,7 +6,6 @@
  * All Rights Reserved.
  *
  * Authors (accounts):
-
  * - Cao Xiaojuan <@c15503545287>
  * - Su Tonghua <@sutonghua>
  *
@@ -28,7 +27,7 @@
 enum class SliceV3TilingKey : uint32_t
 {
     TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
+    TILING_KEY_EXAMPLE_OTHER = 1,
 };
 
 template <uint32_t schMode>
@@ -37,10 +36,7 @@ __global__ __aicore__ void slice_v3(GM_ADDR x, GM_ADDR begin, GM_ADDR size, GM_A
     REGISTER_TILING_DEFAULT(SliceV3TilingData);
     GET_TILING_DATA_WITH_STRUCT(SliceV3TilingData, tilingData, tiling);
 
-   
     NsSliceV3::SliceV3<DTYPE_X> op; 
     op.Init(x, y,  &tilingData);      
     op.Process();  
-
-
 }

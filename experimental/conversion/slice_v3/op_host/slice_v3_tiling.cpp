@@ -6,7 +6,6 @@
  * All Rights Reserved.
  *
  * Authors (accounts):
-
  * - Cao Xiaojuan <@c15503545287>
  * - Su Tonghua <@sutonghua>
  *
@@ -23,7 +22,6 @@
  * \file slice_v3_tiling.cpp
  * \brief
  */
-
 #include "log/log.h"
 #include "util/math_util.h"
 #include "tiling_base/tiling_util.h"
@@ -38,18 +36,14 @@ static void ComputeCumShape(const std::vector<int64_t>& shape, int64_t* cumShape
     int n = shape.size();
     if (n == 0) return;
     
-    // The innermost dimension is contiguous, with a length of 1
     cumShape[n - 1] = 1; 
     for (int i = n - 2; i >= 0; i--) {
-        // cumShape[i] represents the total number of elements after dimension i
         cumShape[i] = cumShape[i + 1] * shape[i + 1]; 
     }
 }
 
-
 struct SliceV3CompileInfo {};
 const uint32_t BLOCK_SIZE = 32;
-
 
 static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
@@ -62,11 +56,9 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 }
 static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType)
 {
-    
     auto inputX = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     totalIdx = inputX->GetStorageShape().GetShapeSize();
-    
     // dtype校验
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32,       // int32对应12种数据类型
                 ge::DT_FLOAT16, ge::DT_INT16,
@@ -80,147 +72,117 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     }
     return ge::GRAPH_SUCCESS;
 }
-// tiling 分发入口
-
 static ge::graphStatus SliceV3TilingFunc(gert::TilingContext* context)
 {
-    SliceV3TilingData tiling; 
+    // ------------- 获取并初始化 TilingData -------------
+    SliceV3TilingData* tiling = context->GetTilingData<SliceV3TilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
+    OP_CHECK_IF(
+        memset_s(tiling, sizeof(SliceV3TilingData), 0, sizeof(SliceV3TilingData)) != EOK,
+        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+
+    // ------------- 获取平台信息：UB 大小、Core 个数 -------------
     uint64_t ubSize;
+    uint32_t coreNum;
     auto plat = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     plat.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    uint32_t coreNum = plat.GetCoreNum();
-    
-    // 3. workspace
-    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
+    coreNum = plat.GetCoreNum();
 
+    // ------------- workspace 校验 -------------
+    OP_CHECK_IF(
+        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context, "GetWorkspaceSize error"),
+        return ge::GRAPH_FAILED);
+
+    // ------------- 输入信息：维度、dataType -------------
     int64_t totalIdx = 0;
     ge::DataType dataType;
-    OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
-    // 1. Get basic information
     uint32_t dim = context->GetInputShape(0)->GetStorageShape().GetDimNum();
+    tiling->dim = dim;
 
-    tiling.dim = static_cast<int64_t>(dim);
+    uint32_t typeLen = 0;
+    ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLen);
+    OP_CHECK_IF(typeLen == 0, OP_LOGE(context, "dtype len error"), return ge::GRAPH_FAILED);
 
-    uint32_t typeLength = 0;
-    ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
-  
-    if (typeLength == 0) typeLength = 4; 
-    
-    if (typeLength == 0) {
-        return ge::GRAPH_FAILED;
-    }
-
-    // 2. Get begin and size (SliceV3 parameters)
+    // ------------- begin / size Tensor -------------
     auto beginTensor = context->GetInputTensor(1);
-    auto sizeTensor = context->GetInputTensor(2);
-    
+    auto sizeTensor  = context->GetInputTensor(2);
 
-    std::vector<int64_t> begin_vec(dim), size_vec(dim);
-    std::memcpy(begin_vec.data(), beginTensor->GetData<int64_t>(), dim * sizeof(int64_t));
-    std::memcpy(size_vec.data(), sizeTensor->GetData<int64_t>(), dim * sizeof(int64_t));
-    
+    const int64_t* beginPtr = beginTensor->GetData<int64_t>();
+    const int64_t* sizePtr  = sizeTensor->GetData<int64_t>();
+
+    std::vector<int64_t> begin(dim);
+    std::vector<int64_t> size(dim);
 
     for (uint32_t i = 0; i < dim; ++i) {
-        tiling.begin[i] = begin_vec[i];
+        begin[i] = beginPtr[i];
+        size[i]  = sizePtr[i];
+        tiling->begin[i] = begin[i];
     }
-    
-
+    // ------------- 计算输入、输出 Shape cumShape -------------
     std::vector<int64_t> inputDims(dim), outputDims(dim);
     for (uint32_t i = 0; i < dim; ++i) {
         inputDims[i] = context->GetInputShape(0)->GetStorageShape().GetDim(i);
-        outputDims[i] = size_vec[i]; 
+        outputDims[i] = size[i];
     }
 
+    ComputeCumShape(inputDims, tiling->inputCumShape);
+    ComputeCumShape(outputDims, tiling->outputCumShape);
 
-    ComputeCumShape(inputDims, tiling.inputCumShape);
-    ComputeCumShape(outputDims, tiling.outputCumShape);
-
-
+    // ------------- 计算 totalBlocks 和 lastDim -------------
     int64_t totalBlocks = 1;
     for (uint32_t i = 0; i < dim - 1; ++i) {
-        if (outputDims[i] > 0) {
-            totalBlocks *= outputDims[i];
-        } else {
-            totalBlocks = 0; 
+        if (outputDims[i] <= 0) {
+            totalBlocks = 0;
             break;
         }
+        totalBlocks *= outputDims[i];
     }
-    
-    // lastDimSize: Size of the innermost dimension (row length)
-    int64_t lastDimSize = (dim > 0 && outputDims[dim - 1] > 0) ? 
-                          outputDims[dim - 1] : 0; 
-    
 
-    uint32_t useCoreNum = std::min((uint32_t)totalBlocks, coreNum);
-    useCoreNum = std::max(useCoreNum, 1u); 
-    
-    if (totalBlocks == 0) {
-        useCoreNum = 1; 
-    }
+    int64_t lastDim = (dim > 0 ? outputDims[dim - 1] : 0);
+
+    // ------------- 核分配 -------------
+    uint32_t useCoreNum = std::min((uint32_t)std::max<int64_t>(totalBlocks, 1), coreNum);
+    if (totalBlocks == 0) useCoreNum = 1;
+
     context->SetBlockDim(useCoreNum);
-    
- 
-    uint64_t availUb = (ubSize * 9 / 10) / 2;
-    
 
-    uint32_t alignNum = BLOCK_SIZE / typeLength;
+    // ------------- UB 切 tile 大小 -------------
+    uint64_t availUb = (ubSize * 9 / 10) / 2;
+    uint32_t alignNum = BLOCK_SIZE / typeLen;
     if (alignNum == 0) alignNum = 1;
 
-    uint32_t maxTileElements = static_cast<uint32_t>(availUb / typeLength);
+    uint32_t maxTile = static_cast<uint32_t>(availUb / typeLen);
+    uint32_t alignedMaxTile = (maxTile >= alignNum)
+                                ? (maxTile & (~(alignNum - 1)))
+                                : maxTile;
 
-    uint32_t alignedMaxTileElements = 0;
-    if (maxTileElements >= alignNum) {
-        alignedMaxTileElements = maxTileElements & (~(alignNum - 1));
-    } else {
+    if (alignedMaxTile == 0)
+        alignedMaxTile = alignNum;
 
-        alignedMaxTileElements = maxTileElements;
-    }
-    if (alignedMaxTileElements == 0) {
-        alignedMaxTileElements = alignNum;
-    }
-
-        int64_t tileDataNum = 1; 
-
-    if (lastDimSize == 0) {
-        tileDataNum = 1;
-    } else if (static_cast<uint32_t>(lastDimSize) <= alignedMaxTileElements) {
-        tileDataNum = lastDimSize;
-    } else {
-
-        tileDataNum = alignedMaxTileElements;
+    int64_t tileDataNum = 1;
+    if (lastDim > 0) {
+        tileDataNum = (lastDim <= alignedMaxTile) ? lastDim : alignedMaxTile;
+        if (tileDataNum < alignNum)
+            tileDataNum = alignNum;
     }
 
+    // ------------- 写入 tiling data -------------
+    tiling->outerLoopNum = totalBlocks / useCoreNum;
+    tiling->tailCoreNum  = totalBlocks % useCoreNum;
+    tiling->tileDataNum  = tileDataNum;
+    tiling->lastDimSize  = lastDim;
 
-    if (tileDataNum > 0 && tileDataNum < static_cast<int64_t>(alignNum)) {
-        tileDataNum = alignNum;
-    }
-
-    tiling.outerLoopNum = totalBlocks / useCoreNum;
-    tiling.tailCoreNum = totalBlocks % useCoreNum; 
-
-
-    tiling.tileDataNum = tileDataNum;
-    tiling.lastDimSize = lastDimSize;
-    
-
-    if (context->GetRawTilingData()->GetCapacity() < sizeof(SliceV3TilingData)) {
-         OP_LOGE(context->GetNodeName(), "Tiling data buffer capacity is too small.");
-         return ge::GRAPH_FAILED;
-    }
-    std::memcpy(context->GetRawTilingData()->GetData(), &tiling, sizeof(SliceV3TilingData));
-    context->GetRawTilingData()->SetDataSize(sizeof(SliceV3TilingData));
- 
     return ge::GRAPH_SUCCESS;
 }
-
 static ge::graphStatus TilingParseForSliceV3([[maybe_unused]] gert::TilingParseContext* context)
 {   
     return ge::GRAPH_SUCCESS;
 }
-
 
 // tiling注册入口.
 IMPL_OP_OPTILING(SliceV3).Tiling(SliceV3TilingFunc).TilingParse<SliceV3CompileInfo>(TilingParseForSliceV3);

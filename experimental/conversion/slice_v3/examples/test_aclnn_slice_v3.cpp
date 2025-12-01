@@ -6,7 +6,6 @@
  * All Rights Reserved.
  *
  * Authors (accounts):
-
  * - Cao Xiaojuan <@c15503545287>
  * - Su Tonghua <@sutonghua>
  *
@@ -92,7 +91,6 @@ int main() {
   std::vector<int64_t> inputShape = {4, 3};
   std::vector<int64_t> outputShape = {2, 2};
 
-
   void* inputDeviceAddr = nullptr;
   void* outputDeviceAddr = nullptr;
 
@@ -104,7 +102,6 @@ int main() {
   std::vector<int64_t> beginData = {1, 0};
   std::vector<int64_t> outsizeData = {2, 2};
  
-
   // 创建input aclTensor
   ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_INT8, &input);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -115,7 +112,6 @@ int main() {
   aclIntArray *begin = aclCreateIntArray(beginData.data(), beginData.size());
   // 创建size aclIntArray
   aclIntArray *outsize = aclCreateIntArray(outsizeData.data(), outsizeData.size());
-
 
   // 3. 调用CANN算子库API，需要修改为具体的API
   uint64_t workspaceSize = 0;
@@ -151,7 +147,6 @@ int main() {
   aclDestroyIntArray(begin);
   aclDestroyIntArray(outsize);
  
-
   // 7. 释放device资源，需要根据具体API的接口定义修改
   aclrtFree(inputDeviceAddr);
   aclrtFree(outputDeviceAddr);

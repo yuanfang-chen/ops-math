@@ -6,7 +6,6 @@
  * All Rights Reserved.
  *
  * Authors (accounts):
-
  * - Cao Xiaojuan <@c15503545287>
  * - Su Tonghua <@sutonghua>
  *
@@ -18,27 +17,21 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
-
 /*!
  * \file slice_v3_tiling_key.h
  * \brief slice_v3 tiling key declare
  */
-
 #ifndef __SLICE_V3_TILING_KEY_H__
 #define __SLICE_V3_TILING_KEY_H__
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
-
 #define ELEMENTWISE_TPL_SCH_MODE_0 0
 #define ELEMENTWISE_TPL_SCH_MODE_1 1
-
-
 
 ASCENDC_TPL_ARGS_DECL(
     SliceV3,
     ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1));
-
 
 ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(
     ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1)));

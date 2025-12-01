@@ -6,7 +6,6 @@
  * All Rights Reserved.
  *
  * Authors (accounts):
-
  * - Cao Xiaojuan <@c15503545287>
  * - Su Tonghua <@sutonghua>
  *
@@ -47,9 +46,7 @@ const gert::Shape* xShape = context->GetInputShape(0);
     yShape.SetDimNum(dim);
 
     for (uint32_t i = 0; i < dim; ++i) {
-    
         int64_t outputDim = sizeData[i];
-        
         yShape.SetDim(i, outputDim); 
     }
 
