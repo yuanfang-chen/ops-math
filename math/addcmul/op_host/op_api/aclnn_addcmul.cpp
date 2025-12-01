@@ -205,6 +205,17 @@ static bool IsSupportAxpyV2(const DataType promoteType) {
   return false;
 }
 
+static bool CanXBroadcastToY(const aclTensor* tensorX, const aclTensor* tensorY) {
+  op::Shape broadcastShape;
+  if (!BroadcastInferShape(tensorX->GetViewShape(), tensorY->GetViewShape(), broadcastShape)) {
+    return false;
+  }
+  if (broadcastShape != tensorY->GetViewShape()) {
+    return false;
+  }
+  return true;
+}
+
 aclnnStatus aclnnAddcmulGetWorkspaceSize(const aclTensor* self, const aclTensor* tensor1, const aclTensor* tensor2,
                                          const aclScalar* value, aclTensor* out, uint64_t* workspaceSize,
                                          aclOpExecutor** executor) {
@@ -258,7 +269,7 @@ aclnnStatus aclnnAddcmulGetWorkspaceSize(const aclTensor* self, const aclTensor*
 
   // 调用Addcmul算子kernel
   const aclTensor* addcmul_op_out = nullptr;
-  if (IsEqualToOne(value) && IsSupportAxpyV2(promoteType)) {
+  if (IsEqualToOne(value) && IsSupportAxpyV2(promoteType) && CanXBroadcastToY(tensor2_casted, self_casted)) {
     addcmul_op_out = l0op::AxpyV2(self_casted, tensor1_casted, tensor2_casted, uniqueExecutor.get());
   } else {
     addcmul_op_out = l0op::Addcmul(self_casted, tensor1_casted, tensor2_casted, valueTensor, uniqueExecutor.get());
