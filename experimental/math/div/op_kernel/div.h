@@ -1,12 +1,21 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
+ * and is contributed to the CANN Open Software.
+ *
+ * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
+ * All Rights Reserved.
+ *
+ * Authors (accounts):
+ * - Pei Haobo<@xiaopei-1>
+ * - Su Tonghua <@sutonghua>
+ *
+ * This program is free software: you can redistribute it and/or modify it.
+ * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
+ * You may not use this file except in compliance with the License.
+ * See the LICENSE file at the root of the repository for the full text of the License.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
 
 /*!
@@ -48,7 +57,9 @@ private:
     GlobalTensor<T> inputGMX;
     GlobalTensor<T> inputGMY;
     GlobalTensor<T> outputGMZ;
-
+    
+    TBuf<QuePosition::VECCALC> tmpBuf0;
+    TBuf<QuePosition::VECCALC> tmpBuf1;
     uint32_t coreDataNum;
     uint32_t tileNum;
     uint32_t tileDataNum;
@@ -80,7 +91,9 @@ __aicore__ inline void Div<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const DivTi
         pipe.InitBuffer(inputQueueX, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(inputQueueY, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(outputQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(T));
-
+        
+        pipe.InitBuffer(tmpBuf0, this->tileDataNum * sizeof(float));
+        pipe.InitBuffer(tmpBuf1, this->tileDataNum * sizeof(float));
     }
 
 template <typename T>
@@ -108,7 +121,33 @@ __aicore__ inline void Div<T>::Compute(int32_t progress)
     AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
-    AscendC::Div(zLocal, xLocal, yLocal, this->processDataNum);
+    if constexpr (AscendC::Std::is_same<T, bfloat16_t>::value) {
+        AscendC::LocalTensor<float> tmp0 = tmpBuf0.Get<float>();
+        AscendC::LocalTensor<float> tmp1 = tmpBuf1.Get<float>(); 
+        // 将输入从bfloat16转换为float
+        AscendC::Cast(tmp0, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Cast(tmp1, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        PipeBarrier<PIPE_V>();
+        // 执行计算 (使用float类型)
+        AscendC::Div(tmp1, tmp0, tmp1, this->processDataNum);
+        PipeBarrier<PIPE_V>();
+        // 将结果从float转换回bfloat16
+        AscendC::Cast(zLocal, tmp1,AscendC::RoundMode::CAST_RINT, this->processDataNum);
+    }else if(AscendC::Std::is_same<T, int32_t>::value || AscendC::Std::is_same<T, int16_t>::value){
+       AscendC::LocalTensor<float> tmp0 = tmpBuf0.Get<float>();
+        AscendC::LocalTensor<float> tmp1 = tmpBuf1.Get<float>(); 
+        // 将输入从int32_t(或int16_t)转换为float
+        AscendC::Cast(tmp0, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Cast(tmp1, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        PipeBarrier<PIPE_V>();
+        // 执行计算 (使用float类型)
+        AscendC::Div(tmp1, tmp0, tmp1, this->processDataNum);
+        PipeBarrier<PIPE_V>();
+        // 将结果从float转换回int32_t(或int16_t)
+        AscendC::Cast(zLocal, tmp1,AscendC::RoundMode::CAST_RINT, this->processDataNum); 
+    }else{
+        AscendC::Div(zLocal, xLocal, yLocal, this->processDataNum);
+    }
     outputQueueZ.EnQue<T>(zLocal);
     inputQueueX.FreeTensor(xLocal);
     inputQueueY.FreeTensor(yLocal);
