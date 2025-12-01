@@ -70,7 +70,7 @@ static bool CheckShape(const aclTensor *input, const aclTensor *sigma, const acl
   op::Shape inputShape = input->GetViewShape();
   const int64_t m = inputShape[inputDim - MIN_INPUT_DIM];
   const int64_t n = inputShape[inputDim - 1];
-  int64_t k = std::min(m, n);    
+  int64_t k = std::min(m, n);
   op::Shape sigmaShapeExpected;
   op::Shape uShapeExpected;
   op::Shape vShapeExpected;
@@ -103,14 +103,14 @@ static bool CheckShape(const aclTensor *input, const aclTensor *sigma, const acl
   OP_CHECK(sigmaShapeExpected == sigma->GetViewShape(),
            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Shape of output tensor sigma is invalid."), return false);
   OP_CHECK(vShapeExpected == v->GetViewShape(),
-           OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Shape of output tensor v is invalid."), return false);         
+           OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Shape of output tensor v is invalid."), return false);
   return true;
 }
 
 static aclnnStatus CheckParams(const aclTensor *input, const aclTensor *sigma, 
                                const aclTensor *u, const aclTensor *v, const bool fullMatrices)
 {
-  CHECK_RET(CheckNotNull(input, sigma, u, v), ACLNN_ERR_INNER_NULLPTR);
+  CHECK_RET(CheckNotNull(input, sigma, u, v), ACLNN_ERR_PARAM_NULLPTR);
   CHECK_RET(CheckDtypeValid(input, sigma, u, v), ACLNN_ERR_PARAM_INVALID);
   CHECK_RET(CheckShape(input, sigma, u, v, fullMatrices), ACLNN_ERR_PARAM_INVALID);
   return ACLNN_SUCCESS;
@@ -134,7 +134,7 @@ aclnnStatus aclnnSvdGetWorkspaceSize(const aclTensor *input, const bool fullMatr
     uniqueExecutor.ReleaseTo(executor);
     OP_LOGD("The input tensor is empty.");
     return ACLNN_SUCCESS;
-  } 
+  }
 
   auto inputContiguous = l0op::Contiguous(input, uniqueExecutor.get());
   CHECK_RET(inputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);

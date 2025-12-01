@@ -27,18 +27,18 @@ $$
 
 ```c++
 aclnnStatus aclnnRightShiftGetWorkspaceSize(
-    const aclTensor* input,
-    const aclTensor* shiftBits,
-    aclTensor*       out,
-    uint64_t*        workspaceSize,
-    aclOpExecutor**  executor)
+    const aclTensor *input,
+    const aclTensor *shiftBits,
+    aclTensor       *out,
+    uint64_t        *workspaceSize,
+    aclOpExecutor   **executor)
 ```
 
 ```c++
 aclnnStatus aclnnRightShift(
-    void*            workspace,
+    void            *workspace,
     uint64_t         workspaceSize,
-    clOpExecutor*    executor,
+    aclOpExecutor   *executor,
     aclrtStream      stream)
 ```
 
@@ -92,7 +92,7 @@ aclnnStatus aclnnRightShift(
       <td>out</td>
       <td>输出</td>
       <td>输出张量，公式中的output。</td>
-      <td>数据类型与input的数据类型需满足数据类型推导规则（<a href="../../../docs/zh/context/互推导关系.md" class="md-link">互推导关系</a>）。<br>shape需要与input保持一致。</td>
+      <td>shape需要与input保持一致。</td>
       <td>INT8、INT16、INT32、INT64、<br>UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>0-8</td>
@@ -126,7 +126,7 @@ aclnnStatus aclnnRightShift(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
-  
+
   <table style="undefined;table-layout: fixed; width: 1030px"><colgroup>
   <col style="width: 260px">
   <col style="width: 130px">

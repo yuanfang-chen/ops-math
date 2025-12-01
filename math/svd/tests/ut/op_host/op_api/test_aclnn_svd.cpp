@@ -63,7 +63,7 @@ TEST_F(l2_svd_test, nullptr_input) {
   uint64_t workspace_size = 0;
   auto ut = OP_API_UT(aclnnSvd, INPUT(nullptr, fullMatrices, computeUV), OUTPUT(sigmaDesc, uDesc, vDesc));
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
+  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
 
 // sigma空指针
@@ -77,7 +77,7 @@ TEST_F(l2_svd_test, nullptr_sigma) {
   uint64_t workspace_size = 0;
   auto ut = OP_API_UT(aclnnSvd, INPUT(inputDesc, fullMatrices, computeUV), OUTPUT(nullptr, uDesc, vDesc));
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
+  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
 
 // u空指针
@@ -91,7 +91,7 @@ TEST_F(l2_svd_test, nullptr_u) {
   uint64_t workspace_size = 0;
   auto ut = OP_API_UT(aclnnSvd, INPUT(inputDesc, fullMatrices, computeUV), OUTPUT(sigmaDesc, nullptr, vDesc));
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
+  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
 
 // v空指针
@@ -105,7 +105,7 @@ TEST_F(l2_svd_test, nullptr_v) {
   uint64_t workspace_size = 0;
   auto ut = OP_API_UT(aclnnSvd, INPUT(inputDesc, fullMatrices, computeUV), OUTPUT(sigmaDesc, uDesc, nullptr));
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
+  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
 
 // 类型不支持

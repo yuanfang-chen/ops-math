@@ -56,9 +56,13 @@ static bool CheckDtypeValid(const aclTensor *input, const aclTensor *shiftBits, 
 static bool CheckShape(const aclTensor *input, const aclTensor *shiftBits, const aclTensor *out)
 {
   const int64_t inputDim = input->GetViewShape().GetDimNum();
+  const int64_t shiftBitsDim = shiftBits->GetViewShape().GetDimNum();
   OP_CHECK(
     inputDim <= MAX_INPUT_DIM,
     OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input dim num should be less than or equal to 8."), return false);
+  OP_CHECK(
+      shiftBitsDim <= MAX_INPUT_DIM,
+      OP_LOGE(ACLNN_ERR_PARAM_INVALID, "ShiftBits dim num should be less than or equal to 8."), return false);
   const auto inputShape = input->GetViewShape();
   const auto outShape = out->GetViewShape();
   OP_CHECK(
@@ -76,7 +80,7 @@ static bool CheckShape(const aclTensor *input, const aclTensor *shiftBits, const
 
 static aclnnStatus CheckParams(const aclTensor *input, const aclTensor *shiftBits, const aclTensor *out)
 {
-  CHECK_RET(CheckNotNull(input, shiftBits, out), ACLNN_ERR_INNER_NULLPTR);
+  CHECK_RET(CheckNotNull(input, shiftBits, out), ACLNN_ERR_PARAM_NULLPTR);
   CHECK_RET(CheckDtypeValid(input, shiftBits, out), ACLNN_ERR_PARAM_INVALID);
   CHECK_RET(CheckShape(input, shiftBits, out), ACLNN_ERR_PARAM_INVALID);
   return ACLNN_SUCCESS;
@@ -111,8 +115,8 @@ aclnnStatus aclnnRightShiftGetWorkspaceSize(const aclTensor *input, const aclTen
     uniqueExecutor.ReleaseTo(executor);
     OP_LOGD("The input or shiftBits is empty, skip rightshift.");
     return ACLNN_SUCCESS;
-  } 
-  // 
+  }
+  //
   auto promoteType = op::PromoteType(input->GetDataType(), shiftBits->GetDataType());
   CHECK_RET(CheckPromoteType(input, shiftBits, out, promoteType), ACLNN_ERR_PARAM_INVALID);
 
