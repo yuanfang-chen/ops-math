@@ -109,7 +109,6 @@ namespace optiling {
             if (attrs->GetFloat(0)) {
                 info.momentum = *(attrs->GetFloat(0));
             }
-            
         }
         return ge::GRAPH_SUCCESS;
     }
