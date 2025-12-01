@@ -19,6 +19,25 @@ from pathlib import Path
 import logging
 
 
+def setup_logging(verbose=True):
+    """设置日志配置"""
+    log_level = logging.DEBUG if verbose else logging.INFO
+    log_format = '%(asctime)s - %(levelname)s - %(message)s'
+
+    # 配置控制台日志
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setLevel(log_level)
+    console_formatter = logging.Formatter(log_format)
+    console_handler.setFormatter(console_formatter)
+
+    # 配置根日志器
+    logging.basicConfig(
+        level=log_level,
+        format=log_format,
+        handlers=[console_handler]
+    )
+
+
 def load_tests_from_file(test_file):
     """从单个文件加载测试"""
     module_name = test_file.stem
@@ -31,6 +50,7 @@ def load_tests_from_file(test_file):
 
 
 def main():
+    setup_logging()
     if len(sys.argv) != 2:
         logging.error("Usage: python3 torch_extension_ut_runner.py task.yaml")
         sys.exit(1)

@@ -15,6 +15,25 @@ import sys
 import logging
 
 
+def setup_logging(verbose=True):
+    """设置日志配置"""
+    log_level = logging.DEBUG if verbose else logging.INFO
+    log_format = '%(asctime)s - %(levelname)s - %(message)s'
+
+    # 配置控制台日志
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setLevel(log_level)
+    console_formatter = logging.Formatter(log_format)
+    console_handler.setFormatter(console_formatter)
+
+    # 配置根日志器
+    logging.basicConfig(
+        level=log_level,
+        format=log_format,
+        handlers=[console_handler]
+    )
+
+
 def generate_ut_task_yaml(base_dir, output_dir, ops=None, experimental=False):
     """
     生成 torch extension 单元测试的 task.yaml 文件
@@ -98,8 +117,10 @@ def main():
     parser.add_argument('--output_dir', required=True, help='输出目录路径')
     parser.add_argument('--ops', help='指定的操作列表，用逗号分隔')
     parser.add_argument('--experimental', action='store_true', help='启用实验性测试')
+    parser.add_argument('--verbose', '-v', action='store_true', help='启用详细输出')
 
     args = parser.parse_args()
+    setup_logging(args.verbose)
 
     # 检查基础目录是否存在
     if not os.path.exists(args.base_dir):
