@@ -14,50 +14,200 @@
 
 ## 功能说明
 
-- 算子功能：对于给定维度`dim`中的每一维，如果输入Tensor中该维度对应的所有元素计算为True，则返回True，否则返回False。如果`keepdim`为True，则输出Tensor的维度与输入相同，否则，`dim`维将会被压缩，导致输出Tensor减少`len(dim)`个维度。
+- 接口功能：对于给定维度`dim`中的每一维，如果输入Tensor中该维度对应的所有元素计算为True，则返回True，否则返回False。如果`keepdim`为True，则输出Tensor的维度与输入相同，否则，`dim`维将会被压缩，导致输出Tensor减少`len(dim)`个维度。
 - 例如，输入Tensor的shape是：$(A\times B \times C \times D)$，`dim`值为[0, 2]，如果`keepdim`为False，则输出Tensor的shape是：$(B \times D)$，输出Tensor比输入少两维，如果`keepdim`为True，则输出Tensor的shape是：$(1 \times B \times 1 \times D)$，输出Tensor的维度与输入相同。
 
 ## 函数原型
+
 每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnAllGetWorkspaceSize”接口获取入参并根据流程计算所需workspace大小，再调用“aclnnAll”接口执行计算。
 
-* `aclnnStatus aclnnAllGetWorkspaceSize(const aclTensor *self, const aclIntArray *dim, bool keepdim, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-* `aclnnStatus aclnnAll(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, const aclrtStream stream)`
+```Cpp
+aclnnStatus aclnnAllGetWorkspaceSize(
+const aclTensor   *self, 
+const aclIntArray *dim,
+bool               keepdim, 
+aclTensor         *out, 
+uint64_t          *workspaceSize, 
+aclOpExecutor    **executor)
+```
 
+```Cpp
+aclnnStatus aclnnAll(
+void             *workspace, 
+uint64_t          workspaceSize, 
+aclOpExecutor    *executor, 
+const aclrtStream stream)
+```
 
 ## aclnnAllGetWorkspaceSize
 
 - **参数说明：**
 
-  * self(aclTensor*, 计算输入)：Device侧的aclTensor，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
-     * <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：BOOL、UINT8、INT8、INT16、INT32、INT64、FLOAT、FLOAT16、BFLOAT16、DOUBLE
-     * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>、<term>Atlas 200I/500 A2 推理产品</term>：BOOL、UINT8、INT8、INT16、INT32、INT64、FLOAT、FLOAT16、DOUBLE
-  * dim(aclIntArray*, 计算输入)：需要reduce的维度，值需要在输入Tensor范围内，支持负数，范围[-self.dim(), self.dim() - 1]，数据类型支持INT。如果dim为[]时，对所有维度做reduce。
-  * keepdim(bool, 计算输入)：reduce轴的维度是否保留，数据类型支持BOOL。
-  * out(aclTensor\*, 计算输出)：Device侧的aclTensor，数据类型支持BOOL、UINT8，支持非连续Tensor，[数据格式](common/数据格式.md)支持ND。
-  * workspaceSize(uint64_t\*, 出参)：返回需要在Device侧申请的workspace大小。
-  * executor(aclOpExecutor\*\*, 出参)：返回op执行器，包含了算子计算流程。
+    <table style="undefined;table-layout: fixed; width: 1499px"><colgroup>
+    <col style="width: 153px">
+    <col style="width: 120px">
+    <col style="width: 269px">
+    <col style="width: 277px">
+    <col style="width: 283px">
+    <col style="width: 119px">
+    <col style="width: 132px">
+    <col style="width: 146px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>参数名</th>
+        <th>输入/输出</th>
+        <th>描述</th>
+        <th>使用说明</th>
+        <th>数据类型</th>
+        <th>数据格式</th>
+        <th>维度(shape)</th>
+        <th>非连续Tensor</th>
+      </tr></thead>
+    <tbody>
+      <tr>
+        <td>self</td>
+        <td>输入</td>
+        <td>输入tenor。</td>
+        <td>-</td>
+        <td>BOOL、UINT8、INT8、INT16、INT32、INT64、FLOAT、FLOAT16、BFLOAT16、DOUBLE</td>
+        <td>ND</td>
+        <td>-</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>dim</td>
+        <td>输入</td>
+        <td>需要reduce的维度。</td>
+        <td>值需要在输入Tensor范围内，支持负数，范围[-self.dim(), self.dim() - 1]。<br>如果dim为[]时，对所有维度做reduce。</td>
+        <td>INT</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>keepdim</td>
+        <td>输入</td>
+        <td>reduce轴的维度是否保留。</td>
+        <td>-</td>
+        <td>BOOL</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>out</td>
+        <td>输出</td>
+        <td>输出tensor。</td>
+        <td>-</td>
+        <td>BOOL、UINT8</td>
+        <td>ND</td>
+        <td>-</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>workspaceSize</td>
+        <td>输出</td>
+        <td>返回需要在Device侧申请的workspace大小。</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>executor</td>
+        <td>输出</td>
+        <td>返回op执行器，包含了算子计算流程。</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+    </tbody>
+    </table>
+
+  - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>、<term>Atlas 200I/500 A2 推理产品</term>：不支持BFLOAT16数据类型。
 
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
-  ```
   第一段接口完成入参校验，出现以下场景时报错：
-  161001 (ACLNN_ERR_PARAM_NULLPTR): 1. 传入的self、out或dim是空指针。
-  161002 (ACLNN_ERR_PARAM_INVALID): 1. self、out的数据类型不在支持的范围之内。
-                                    2. dim指定的维度不在合法范围内。
-                                    3. dim数组中元素重复。
-                                    4. out shape与实际不匹配。
-  ```
 
+    <table style="undefined;table-layout: fixed; width: 1110px"><colgroup>
+    <col style="width: 290px">
+    <col style="width: 114px">
+    <col style="width: 706px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>返回码</th>
+        <th>错误码</th>
+        <th>描述</th>
+      </tr></thead>
+    <tbody>
+      <tr>
+        <td>ACLNN_ERR_PARAM_NULLPTR</td>
+        <td>161001</td>
+        <td>传入的self、out或dim是空指针。</td>
+      </tr>
+      <tr>
+        <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+        <td rowspan="4">161002</td>
+        <td>self、out的数据类型不在支持的范围之内。</td>
+      </tr>
+      <tr>
+        <td>dim指定的维度不在合法范围内。</td>
+      </tr>
+      <tr>
+        <td>dim数组中元素重复。</td>
+      </tr>
+      <tr>
+        <td>out shape与实际不匹配。</td>
+      </tr>
+    </tbody>
+    </table>
+    
 ## aclnnAll
 
 - **参数说明：**
 
-  * workspace(void\*, 入参)：在Device侧申请的workspace内存地址。
-  * workspaceSize(uint64_t, 入参)：在Device侧申请的workspace大小，由第一段接口aclnnAllGetWorkspaceSize获取。
-  * executor(aclOpExecutor\*, 入参)：op执行器，包含了算子计算流程。
-  * stream(aclrtStream, 入参)：指定执行任务的Stream。
+    <table style="undefined;table-layout: fixed; width: 1110px"><colgroup>
+    <col style="width: 153px">
+    <col style="width: 124px">
+    <col style="width: 833px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>参数名</th>
+        <th>输入/输出</th>
+        <th>描述</th>
+      </tr></thead>
+    <tbody>
+      <tr>
+        <td>workspace</td>
+        <td>输入</td>
+        <td>在Device侧申请的workspace内存地址。</td>
+      </tr>
+      <tr>
+        <td>workspaceSize</td>
+        <td>输入</td>
+        <td>在Device侧申请的workspace大小，由第一段接口aclnnAllGetWorkspaceSize获取。</td>
+      </tr>
+      <tr>
+        <td>executor</td>
+        <td>输入</td>
+        <td>op执行器，包含了算子计算流程。</td>
+      </tr>
+      <tr>
+        <td>stream</td>
+        <td>输入</td>
+        <td>指定执行任务的Stream。</td>
+      </tr>
+    </tbody>
+    </table>
 
 - **返回值：**
 
@@ -211,6 +361,3 @@ int main() {
     return 0;
 }
 ```
-
-
-

@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- 算子功能：执行 `tensor1` 除以 `tensor2` 的元素除法，将结果乘以标量 `value` 并将其添加到 `self`。
+- 接口功能：执行 `tensor1` 除以 `tensor2` 的元素除法，将结果乘以标量 `value` 并将其添加到 `self`。
 
 - 计算公式：
 
@@ -26,116 +26,461 @@
 - aclnnAddcdiv和aclnnInplaceAddcdiv实现相同的功能，使用区别如下，请根据自身实际场景选择合适的算子。
   - aclnnAddcdiv：需新建一个输出张量对象存储计算结果。
   - aclnnInplaceAddcdiv：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
-- 每个算子分为[两段式接口](common/两段式接口.md)，必须先调用 “aclnnAddcdivGetWorkspaceSize” 或者 “aclnnInplaceAddcdivGetWorkspaceSize” 接口获取入参并根据计算流程计算所需workspace大小，再调用 “aclnnAddcdiv” 或者 “aclnnInplaceAddcdiv” 接口执行计算。
+- 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用 “aclnnAddcdivGetWorkspaceSize” 或者 “aclnnInplaceAddcdivGetWorkspaceSize” 接口获取入参并根据计算流程计算所需workspace大小，再调用 “aclnnAddcdiv” 或者 “aclnnInplaceAddcdiv” 接口执行计算。
 
-  - `aclnnStatus aclnnAddcdivGetWorkspaceSize(const aclTensor* self, const aclTensor* tensor1, const aclTensor* tensor2, const aclScalar* value, const aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)`
-  - `aclnnStatus aclnnAddcdiv(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream)`
-  - `aclnnStatus aclnnInplaceAddcdivGetWorkspaceSize(const aclTensor* selfRef, const aclTensor* tensor1, const aclTensor* tensor2, const aclScalar* value, uint64_t* workspaceSize, aclOpExecutor** executor)`
-  - `aclnnStatus aclnnInplaceAddcdiv(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream)`
+  ```Cpp
+  aclnnStatus aclnnAddcdivGetWorkspaceSize(
+    const aclTensor* self, 
+    const aclTensor* tensor1, 
+    const aclTensor* tensor2, 
+    const aclScalar* value, 
+    const aclTensor* out, 
+    uint64_t*        workspaceSize, 
+    aclOpExecutor**  executor)
+  ```
+
+  ```Cpp
+  aclnnStatus aclnnAddcdiv(
+    void*             workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor*    executor, 
+    const aclrtStream stream)
+  ```
+
+  ```Cpp
+  aclnnStatus aclnnInplaceAddcdivGetWorkspaceSize(
+    const aclTensor* selfRef, 
+    const aclTensor* tensor1, 
+    const aclTensor* tensor2, 
+    const aclScalar* value, 
+    uint64_t*        workspaceSize, 
+    aclOpExecutor**  executor)
+  ```
+
+  ```Cpp
+  aclnnStatus aclnnInplaceAddcdiv(
+    void*             workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor*    executor, 
+    const aclrtStream stream)
+  ```
 
 ## aclnnAddcdivGetWorkspaceSize
 
 - **参数说明：**
 
-  - self（aclTensor\*, 计算输入）：公式中的输入`self`，Device侧的aclTensor，self与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），且推导后的类型需要在支持的输入类型里，self与tensor1、tensor2的shape满足[broadcast关系](common/broadcast关系.md)，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT64。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64。
-  - tensor1（aclTensor\*, 计算输入）：公式中的输入`tensor1`，Device侧的aclTensor，self与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），且推导后的类型需要在支持的输入类型里，self与tensor1、tensor2的shape满足[broadcast关系](common/broadcast关系.md)，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT64。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64。
-  - tensor2（aclTensor\*, 计算输入）：公式中的输入`tensor2`，Device侧的aclTensor，self与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），且推导后的类型需要在支持的输入类型里，self与tensor1、tensor2的shape满足[broadcast关系](common/broadcast关系.md)，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT64。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64。
-  - value（aclScalar\*, 计算输入）：公式中的输入`value`，host侧的aclScalar，数据类型需要可转换成self与tensor1、tensor2推导后的数据类型（参见[互转换关系](common/互转换关系.md)）。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT64。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64。
-  - out（aclTensor\*, 计算输出）：公式中的输出`out`，Device侧的aclTensor，且数据类型是self与tensor1、tensor2推导之后可转换的数据类型（参见[互转换关系](common/互转换关系.md)），out与self、tensor1、tensor2 broadcast之后的tensor的shape一致，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT64。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64。
-  - workspaceSize（uint64_t\*, 出参）：返回需要在Device侧申请的workspace大小。
-  - executor（aclOpExecutor\**, 出参）：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
+  <col style="width: 150px">
+  <col style="width: 121px">
+  <col style="width: 206px">
+  <col style="width: 456px">
+  <col style="width: 211px">
+  <col style="width: 122px">
+  <col style="width: 135px">
+  <col style="width: 146px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度(shape)</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>公式中的self。</td>
+      <td>
+        <ul>
+          <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），且推导后的类型需要在支持的输入类型里。</li>
+          <li>self与tensor1、tensor2的shape满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</li>
+        </ul>
+      </td>
+      <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>tensor1</td>
+      <td>输入</td>
+      <td>公式中的输入tensor1。</td>
+      <td>
+        <ul>
+          <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），且推导后的类型需要在支持的输入类型里。</li>
+          <li>self与tensor1、tensor2的shape满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</li>
+        </ul>
+      </td>
+      <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>tensor2</td>
+      <td>输入</td>
+      <td>公式中的输入tensor2。</td>
+      <td>
+        <ul>
+          <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），且推导后的类型需要在支持的输入类型里。</li>
+          <li>self与tensor1、tensor2的shape满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</li>
+        </ul>
+      </td>
+      <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>value</td>
+      <td>输入</td>
+      <td>公式中的输入value。</td>
+      <td>数据类型需要可转换成self与tensor1、tensor2推导后的数据类型（参见[互转换关系](../../../docs/zh/context/互转换关系.md)）。</td>
+      <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>公式中的输出out。</td>
+      <td>
+        <ul>
+          <li>数据类型是self与tensor1、tensor2推导之后可转换的数据类型（参见[互转换关系](../../../docs/zh/context/互转换关系.md)）。</li>
+          <li>out与self、tensor1、tensor2 broadcast之后的tensor的shape一致。</li>
+        </ul>
+      </td>
+      <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
+
+  - <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
+
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-  ```
   第一段接口完成入参校验，出现如下场景时报错：
-  返回161001（ACLNN_ERR_PARAM_NULLPTR）：1. 传入的self、tensor1、tensor2、value、out是空指针。
-  返回161002（ACLNN_ERR_PARAM_INVALID）：1. self和tensor1、tensor2的数据类型和数据格式不在支持的范围之内。
-                                        2. self和tensor1、tensor2无法做数据类型推导。
-                                        3. 推导出的数据类型无法转换为指定输出out的类型。
-                                        4. self或tensor1、tensor2的shape超过8维。
-                                        5. self和tensor1、tensor2的shape不满足broadcast推导关系。
-                                        6. out的shape与self和tensor1、tensor2做broadcast后的shape不一致。
-  ```
+
+  <table style="undefined;table-layout: fixed; width: 1166px"><colgroup>
+  <col style="width: 267px">
+  <col style="width: 124px">
+  <col style="width: 775px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的self、tensor1、tensor2、value、out是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>self和tensor1、tensor2的数据类型和数据格式不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>self和tensor1、tensor2无法做数据类型推导。</td>
+    </tr>
+    <tr>
+      <td>推导出的数据类型无法转换为指定输出out的类型。</td>
+    </tr>
+    <tr>
+      <td>self或tensor1、tensor2的shape超过8维。</td>
+    </tr>
+    <tr>
+      <td>self和tensor1、tensor2的shape不满足broadcast推导关系。</td>
+    </tr>
+    <tr>
+      <td>out的shape与self和tensor1、tensor2做broadcast后的shape不一致。</td>
+    </tr>
+  </tbody>
+  </table>
+
 
 ## aclnnAddcdiv
 
 - **参数说明：**
 
-  - workspace（void\*, 入参）：在Device侧申请的workspace内存地址。
-  - workspaceSize（uint64_t, 入参）：在Device侧申请的workspace大小，由第一段接口aclnnAddcdivGetWorkspaceSize获取。
-  - executor（aclOpExecutor\*, 入参）：op执行器，包含了算子计算流程。
-  - stream（aclrtStream, 入参）：指定执行任务的Stream。
+  <table style="undefined;table-layout: fixed; width: 1166px"><colgroup>
+  <col style="width: 173px">
+  <col style="width: 133px">
+  <col style="width: 860px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnAddcdivGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## aclnnInplaceAddcdivGetWorkspaceSize
 
 - **参数说明：**
 
-  - selfRef（aclTensor\*, 计算输入/输出）：公式中的输入`self`和输出`out`，Device侧的aclTensor，selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），且推导后的数据类型可以转换为selfRef的数据类型（参见[互转换关系](common/互转换关系.md)），且推导后的类型需要在支持的输入类型里，selfRef与tensor1和tensor2 broadcast之后的tensor的shape满足[broadcast关系](common/broadcast关系.md)，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT64。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64。
-  - tensor1（aclTensor\*, 计算输入）：公式中的输入`tensor1`，Device侧的aclTensor，selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），且推导后的类型需要在支持的输入类型里，tensor1与tensor2的shape满足[broadcast关系](common/broadcast关系.md)，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT64。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64。
-  - tensor2（aclTensor\*, 计算输入）：公式中的输入`tensor2`，Device侧的aclTensor，selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），且推导后的类型需要在支持的输入类型里，tensor1与tensor2的shape满足[broadcast关系](common/broadcast关系.md)，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT64。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64。
-  - value（aclScalar\*, 计算输入）：公式中的输入`value`，host侧的aclScalar，数据类型需要可转换成selfRef与tensor1、tensor2推导后的数据类型（参见[互转换关系](common/互转换关系.md)）。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、INT64。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64。
-  - workspaceSize（uint64_t\*, 出参）：返回需要在Device侧申请的workspace大小。
-  - executor（aclOpExecutor\**, 出参）：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1548px"><colgroup>
+  <col style="width: 150px">
+  <col style="width: 121px">
+  <col style="width: 206px">
+  <col style="width: 457px">
+  <col style="width: 211px">
+  <col style="width: 122px">
+  <col style="width: 135px">
+  <col style="width: 146px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度(shape)</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>selfRef</td>
+      <td>输入/输出</td>
+      <td>公式中的self与out。</td>
+      <td>
+        <ul>
+          <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），且推导后的数据类型可以转换为selfRef的数据类型（参见[互转换关系](../../../docs/zh/context/互转换关系.md)），且推导后的类型需要在支持的输入类型里。</li>
+          <li>selfRef与tensor1和tensor2 broadcast之后的tensor的shape满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</li>
+        </ul>
+      </td>
+      <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64
+      </td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>tensor1</td>
+      <td>输入</td>
+      <td>公式中的输入tensor1。</td>
+      <td>
+        <ul>
+          <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），且推导后的类型需要在支持的输入类型里。</li>
+          <li>tensor1与tensor2的shape满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</li>
+        </ul>
+      </td>
+      <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>tensor2</td>
+      <td>输入</td>
+      <td>公式中的输入tensor2。</td>
+      <td>
+        <ul>
+          <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），且推导后的类型需要在支持的输入类型里。</li>
+          <li>tensor1与tensor2的shape满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</li>
+        </ul>
+      </td>
+      <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>value</td>
+      <td>输入</td>
+      <td>公式中的输入value。</td>
+      <td>数据类型需要可转换成selfRef与tensor1、tensor2推导后的数据类型（参见[互转换关系](../../../docs/zh/context/互转换关系.md)）。</td>
+      <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
+
+  - <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-  ```
   第一段接口完成入参校验，出现如下场景时报错：
-  返回161001（ACLNN_ERR_PARAM_NULLPTR）：1. 传入的selfRef、tensor1、tensor2或value是空指针。
-  返回161002（ACLNN_ERR_PARAM_INVALID）：1. selfRef和tensor1、tensor2的数据类型和数据格式不在支持的范围之内。
-                                        2. selfRef和tensor1、tensor2无法做数据类型推导。
-                                        3. 推导出的数据类型无法转换为指定输出selfRef的类型。
-                                        4. selfRef和tensor1、tensor2的shape超过8维。
-                                        5. selfRef和tensor1、tensor2的shape不满足broadcast推导关系。
-                                        6. selfRef的shape与selfRef和tensor1、tensor2做broadcast后的shape不一致。
-  ```
+
+  <table style="undefined;table-layout: fixed; width: 1166px"><colgroup>
+  <col style="width: 267px">
+  <col style="width: 124px">
+  <col style="width: 775px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的selfRef、tensor1、tensor2或value是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>selfRef和tensor1、tensor2的数据类型和数据格式不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>selfRef和tensor1、tensor2无法做数据类型推导。</td>
+    </tr>
+    <tr>
+      <td>推导出的数据类型无法转换为指定输出selfRef的类型。</td>
+    </tr>
+    <tr>
+      <td>selfRef和tensor1、tensor2的shape超过8维。</td>
+    </tr>
+    <tr>
+      <td>selfRef和tensor1、tensor2的shape不满足broadcast推导关系。</td>
+    </tr>
+    <tr>
+      <td>selfRef的shape与selfRef和tensor1、tensor2做broadcast后的shape不一致。</td>
+    </tr>
+  </tbody>
+  </table>
 
 ## aclnnInplaceAddcdiv
 
 - **参数说明：**
 
-  - workspace（void\*, 入参）：在Device侧申请的workspace内存地址。
-  - workspaceSize（uint64_t, 入参）：在Device侧申请的workspace大小，由第一段接口aclnnInplaceAddcdivGetWorkspaceSize获取。
-  - executor（aclOpExecutor\*, 入参）：op执行器，包含了算子计算流程。
-  - stream（aclrtStream, 入参）：指定执行任务的Stream。
+  <table style="undefined;table-layout: fixed; width: 1166px"><colgroup>
+  <col style="width: 173px">
+  <col style="width: 133px">
+  <col style="width: 860px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnInplaceAddcdivGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 无
 
 ## 调用示例
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 aclnnAddcdiv
+
 ```Cpp
 #include <iostream>
 #include <vector>
