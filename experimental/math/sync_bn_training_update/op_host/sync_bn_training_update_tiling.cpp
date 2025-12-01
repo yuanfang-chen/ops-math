@@ -136,9 +136,6 @@ namespace optiling {
 
         return ge::GRAPH_SUCCESS;
     }
-
-
-
     // tiling 分发入口
     static ge::graphStatus SyncBnTrainingUpdateTilingFunc(gert::TilingContext* context)
     {
