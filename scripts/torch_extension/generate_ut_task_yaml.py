@@ -18,10 +18,10 @@ def generate_ut_task_yaml(base_dir, output_dir, ops=None, experimental=False):
     """
 
     # 构建搜索模式
-    # 如果启用了experimental
-    search_pattern = os.path.join(base_dir, 'experimental', '*', '*', 'tests', 'ut', 'torch_extension')
-    # 如果未启用experimental
-    search_pattern = os.path.join(base_dir, '*', '*', 'tests', 'ut', 'torch_extension')
+    if experimental: # 如果启用了experimental
+        search_pattern = os.path.join(base_dir, 'experimental', '*', '*', 'tests', 'ut', 'torch_extension')
+    else: # 如果未启用experimental
+        search_pattern = os.path.join(base_dir, '*', '*', 'tests', 'ut', 'torch_extension')
 
     print(f"搜索模式: {search_pattern}")
 
