@@ -130,7 +130,7 @@ __aicore__ inline void KernelSelectV2<TYPE_X, TYPE_Y>::Compute(int32_t progress)
     
     AscendC::Cast(cond_fp16Local, condLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
     uint32_t compareCnt = (this->processDataNum + 127) / 128 * 128;
-    AscendC::CompareScalar(condLocal, cond_fp16Local, (half)(1.0), AscendC::CMPMODE::EQ, compareCnt);
+    AscendC::CompareScalar(condLocal, cond_fp16Local, (half)(0.0), AscendC::CMPMODE::NE, compareCnt);
 
     if constexpr ((std::is_same_v<TYPE_Y, float>) || (std::is_same_v<TYPE_Y, uint32_t>) || (std::is_same_v<TYPE_Y, int32_t>)) {
         AscendC::LocalTensor<float> xLocal = inQueueX.DeQue<float>();
