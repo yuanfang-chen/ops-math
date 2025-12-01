@@ -33,7 +33,6 @@ constexpr float  NEG_TAN_PI_BY_EIGHT = -0.4142135623730950;
 constexpr float TAYLOR[] = {
     1.0f, -1.0f/3, 1.0f/5, -1.0f/7, 1.0f/9, -1.0f/11, 1.0f/13
 };
-constexpr float const_pi_by_eight = 0.39269908169872415480783042290994;
 constexpr float const_pi_by_four = 0.78539816339744830961566084581988;
 
 
@@ -139,37 +138,36 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         auto yLocal_f = tmp_yLocal.Get<float>();     
         Cast(xLocal_f, xLocal, RoundMode::CAST_NONE, this->processDataNum);
 
-        //tansfer xLocal_f to [-16354 , 16354] 
-        Duplicate(p1, static_cast<float>(16354.0), this->processDataNum); 
-        Compare(bits, xLocal_f, p1, CMPMODE::LT, this->processDataNum);
-        Select(p2, bits, xLocal_f, p1, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
-        Duplicate(p3, static_cast<float>(-16354.0), this->processDataNum);
-        Compare(bits, p2, p3, CMPMODE::GT, this->processDataNum);
-        Select(xLocal_f, bits, p2, p3, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
+        // when x's value is too large the first caculator of _do_taylor will be overflow. when epsilon is 0.0001,
+        // the approximate value of `tan(pi/2 - 0.0001)` is 10000
+        float  max_input_value = 10000.0f;
+        float  min_input_value = -max_input_value;
+        Mins(p1, xLocal_f, max_input_value, this->processDataNum);
+        Maxs(xLocal_f, p1, min_input_value,  this->processDataNum);
 
-        //tansfer xLocal_f to [0, 16354] 
-        Duplicate(p1, static_cast<float>(0.0), this->processDataNum); 
-        Compare(bits, xLocal_f, p1, CMPMODE::LT, this->processDataNum);
-        Duplicate(p3, static_cast<float>(-1.0), this->processDataNum); 
-        Duplicate(p4, static_cast<float>(1.0), this->processDataNum); 
-        Select(sign, bits, p3, p4, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
-        Abs(xLocal_f, xLocal_f, this->processDataNum);
+        //abs_data = tbe.vabs(x)
+        Abs(p1, xLocal_f, this->processDataNum);         //p1 = abs_data
+        Div(sign, xLocal_f, p1,  this->processDataNum);  //sign = xLocal_f / abs_data
 
-        // p1=|(x-1)/(x+1)| when |x|>=1  xLocal_f=x when |x|<1 
-        Adds(p2, xLocal_f, CONST_POS_NEG_ONE, this->processDataNum);  //x-1
-        Adds(p1, xLocal_f, CONST_POS_ONE, this->processDataNum);  //x+1
-        Div(p1, p2, p1, this->processDataNum);        
-        Abs(p1, p1, this->processDataNum);
+        Duplicate(p2, CONST_POS_ONE, this->processDataNum);
 
-        // _do_taylor(xLocal_f)   
-        Muls(p3, xLocal_f, TAN_PI_BY_EIGHT, this->processDataNum);
+        Sub(p3, p1, p2, this->processDataNum);  
+        Add(p4, p1, p2, this->processDataNum);  
+        Div(xLocal_f, p3, p4, this->processDataNum);        
+        Abs(xLocal_f, xLocal_f, this->processDataNum); //xLocal_f = abs_data2
+
+        //res = _do_taylor(abs_data)  
+        float const_pi_by_eight = 0.39269908169872415480783042290994;
+
+        Muls(p3, p1, TAN_PI_BY_EIGHT, this->processDataNum);
         Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
-        Adds(p2, xLocal_f, NEG_TAN_PI_BY_EIGHT, this->processDataNum);
+        Adds(p2, p1, NEG_TAN_PI_BY_EIGHT, this->processDataNum);
         Div(p3, p2, p3, this->processDataNum);
-        Abs(p3, p3, this->processDataNum);
-        Adds(p4, p3, static_cast<float>(0.0), this->processDataNum);  //p4 = p3 = data 
-        Mul(p2, p3, p3, this->processDataNum);  //p2 = square_data = data * data
-        Muls(p3, p2, static_cast<float>(TAYLOR[6]),  this->processDataNum);
+        Abs(p4, p3, this->processDataNum);      //p4 = data 
+        
+        Mul(p2, p4, p4, this->processDataNum);  //p2 = square_data = data * data
+        Duplicate(p3, static_cast<float>(TAYLOR[6]), this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[5], this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[4], this->processDataNum);
@@ -182,9 +180,49 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[0], this->processDataNum);
         Mul(p3, p3, p4, this->processDataNum);
-        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res 
+        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res
+
+        Mul(p2, p1, p1, this->processDataNum);  //p2 = square_data = input_data * input_data
+        Duplicate(p3, static_cast<float>(TAYLOR[4]), this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[3], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[2], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[1], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[0], this->processDataNum);
+        Mul(p3, p3, p1, this->processDataNum);   //p3 = res2
+        //res = tbe.vmin(res, res2)
+        Min(p1, p4, p3, this->processDataNum);   //p1 = _do_taylor(p1) 
+
+        //res_mt_one = _do_taylor(abs_data2)  
+        Muls(p3, xLocal_f, TAN_PI_BY_EIGHT, this->processDataNum);
+        Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
+        Adds(p2, xLocal_f, NEG_TAN_PI_BY_EIGHT, this->processDataNum);
+        Div(p3, p2, p3, this->processDataNum);
+        Abs(p4, p3, this->processDataNum);      //p4 = data 
+        
+        Mul(p2, p4, p4, this->processDataNum);  //p2 = square_data = data * data
+        Duplicate(p3, static_cast<float>(TAYLOR[6]), this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[5], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[4], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[3], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[2], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[1], this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
+        Adds(p3, p3, TAYLOR[0], this->processDataNum);
+        Mul(p3, p3, p4, this->processDataNum);
+        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res
+
         Mul(p2, xLocal_f, xLocal_f, this->processDataNum);  //p2 = square_data = input_data * input_data
-        Muls(p3, p2, static_cast<float>(TAYLOR[4]), this->processDataNum);
+        Duplicate(p3, static_cast<float>(TAYLOR[4]), this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[3], this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[2], this->processDataNum);
@@ -196,15 +234,42 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         //res = tbe.vmin(res, res2)
         Min(xLocal_f, p4, p3, this->processDataNum);   //xLocal_f = _do_taylor(xLocal_f) 
 
-        // _do_taylor(p1)  
+        //res_mt_one = tbe.vadds(res_mt_one, const_pi_by_four)
+        Adds(xLocal_f, xLocal_f, const_pi_by_four, this->processDataNum);
+        Min(p1, p1, xLocal_f, this->processDataNum);
+        Mul(yLocal_f, p1, sign, this->processDataNum);        
+        Cast(yLocal, yLocal_f, RoundMode::CAST_RINT, this->processDataNum);
+    }
+    else if constexpr (std::is_same_v<T, float>){
+         // when x's value is too large the first caculator of _do_taylor will be overflow. when epsilon is 0.0001,
+        // the approximate value of `tan(pi/2 - 0.0001)` is 10000
+        float  max_input_value = 10000.0f;
+        float  min_input_value = -max_input_value;
+        Mins(p1, xLocal, max_input_value, this->processDataNum);
+        Maxs(xLocal, p1, min_input_value,  this->processDataNum);
+
+        //abs_data = tbe.vabs(x)
+        Abs(p1, xLocal, this->processDataNum);         //p1 = abs_data
+        Div(sign, xLocal, p1,  this->processDataNum);  //sign = xLocal / abs_data
+
+        Duplicate(p2, CONST_POS_ONE, this->processDataNum);
+
+        Sub(p3, p1, p2, this->processDataNum);  
+        Add(p4, p1, p2, this->processDataNum);  
+        Div(xLocal, p3, p4, this->processDataNum);        
+        Abs(xLocal, xLocal, this->processDataNum); //xLocal = abs_data2
+
+        //res = _do_taylor(abs_data)  
+        float const_pi_by_eight = 0.39269908169872415480783042290994;
+
         Muls(p3, p1, TAN_PI_BY_EIGHT, this->processDataNum);
         Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
         Adds(p2, p1, NEG_TAN_PI_BY_EIGHT, this->processDataNum);
         Div(p3, p2, p3, this->processDataNum);
-        Abs(p3, p3, this->processDataNum);
-        Adds(p4, p3, static_cast<float>(0.0), this->processDataNum);  //p4 = p3 = data 
-        Mul(p2, p3, p3, this->processDataNum);  //p2 = square_data = data * data
-        Muls(p3, p2, static_cast<float>(TAYLOR[6]), this->processDataNum);
+        Abs(p4, p3, this->processDataNum);      //p4 = data 
+        
+        Mul(p2, p4, p4, this->processDataNum);  //p2 = square_data = data * data
+        Duplicate(p3, static_cast<float>(TAYLOR[6]), this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[5], this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
@@ -218,9 +283,10 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[0], this->processDataNum);
         Mul(p3, p3, p4, this->processDataNum);
-        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res 
+        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res
+
         Mul(p2, p1, p1, this->processDataNum);  //p2 = square_data = input_data * input_data
-        Muls(p3, p2, static_cast<float>(TAYLOR[4]), this->processDataNum);
+        Duplicate(p3, static_cast<float>(TAYLOR[4]), this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[3], this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
@@ -231,46 +297,18 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Adds(p3, p3, TAYLOR[0], this->processDataNum);
         Mul(p3, p3, p1, this->processDataNum);   //p3 = res2
         //res = tbe.vmin(res, res2)
-        Min(p4, p4, p3, this->processDataNum);   //p4 = _do_taylor(p1) 
+        Min(p1, p4, p3, this->processDataNum);   //p1 = _do_taylor(p1) 
 
-        Adds(p4, p4, const_pi_by_four, this->processDataNum);
-        Min(p4, xLocal_f, p4, this->processDataNum);
-        Mul(yLocal_f, p4, sign, this->processDataNum);        
-        Cast(yLocal, yLocal_f, RoundMode::CAST_RINT, this->processDataNum);
-
-    }
-    else if constexpr (std::is_same_v<T, float>){
-        //tansfer xLocal to [-16354 , 16354] 
-        Duplicate(p1, static_cast<float>(16354.0), this->processDataNum); 
-        Compare(bits, xLocal, p1, CMPMODE::LT, this->processDataNum);
-        Select(p2, bits, xLocal, p1, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
-        Duplicate(p3, static_cast<float>(-16354.0), this->processDataNum);
-        Compare(bits, p2, p3, CMPMODE::GT, this->processDataNum);
-        Select(xLocal, bits, p2, p3, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
-
-        //tansfer xLocal to [0, 16354] 
-        Duplicate(p1, static_cast<float>(0.0), this->processDataNum); 
-        Compare(bits, xLocal, p1, CMPMODE::LT, this->processDataNum);
-        Duplicate(p3, static_cast<float>(-1.0), this->processDataNum); 
-        Duplicate(p4, static_cast<float>(1.0), this->processDataNum); 
-        Select(sign, bits, p3, p4, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum); 
-        Abs(xLocal, xLocal, this->processDataNum);
-        
-        // p1=|(x-1)/(x+1)| when |x|>=1  xLocal=x when |x|<1
-        Adds(p2, xLocal, CONST_POS_NEG_ONE, this->processDataNum);  //x-1
-        Adds(p1, xLocal, CONST_POS_ONE, this->processDataNum);  //x+1
-        Div(p1, p2, p1, this->processDataNum);
-        Abs(p1, p1, this->processDataNum);
-
-        // _do_taylor(xLocal) 
+        //res_mt_one = _do_taylor(abs_data2)  
         Muls(p3, xLocal, TAN_PI_BY_EIGHT, this->processDataNum);
         Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
         Adds(p2, xLocal, NEG_TAN_PI_BY_EIGHT, this->processDataNum);
         Div(p3, p2, p3, this->processDataNum);
-        Abs(p3, p3, this->processDataNum);
-        Adds(p4, p3, static_cast<float>(0.0), this->processDataNum);  //p4 = p3 = data 
-        Mul(p2, p3, p3, this->processDataNum);  //p2 = square_data = data * data
-        Muls(p3, p2, static_cast<float>(TAYLOR[6]),  this->processDataNum);
+        Abs(p4, p3, this->processDataNum);      //p4 = data 
+        
+        Mul(p2, p4, p4, this->processDataNum);  //p2 = square_data = data * data
+        Duplicate(p3, static_cast<float>(TAYLOR[6]), this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[5], this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[4], this->processDataNum);
@@ -283,9 +321,11 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[0], this->processDataNum);
         Mul(p3, p3, p4, this->processDataNum);
-        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res 
+        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res
+
         Mul(p2, xLocal, xLocal, this->processDataNum);  //p2 = square_data = input_data * input_data
-        Muls(p3, p2, static_cast<float>(TAYLOR[4]),  this->processDataNum);
+        Duplicate(p3, static_cast<float>(TAYLOR[4]), this->processDataNum);
+        Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[3], this->processDataNum);
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[2], this->processDataNum);
@@ -297,44 +337,10 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         //res = tbe.vmin(res, res2)
         Min(xLocal, p4, p3, this->processDataNum);   //xLocal = _do_taylor(xLocal) 
 
-        // _do_taylor(p1)  
-        Muls(p3, p1, TAN_PI_BY_EIGHT, this->processDataNum);
-        Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
-        Adds(p2, p1, NEG_TAN_PI_BY_EIGHT, this->processDataNum);
-        Div(p3, p2, p3, this->processDataNum);
-        Abs(p3, p3, this->processDataNum);
-        Adds(p4, p3, static_cast<float>(0.0), this->processDataNum);  //p4 = p3 = data 
-        Mul(p2, p3, p3, this->processDataNum);  //p2 = square_data = data * data
-        Muls(p3, p2, static_cast<float>(TAYLOR[6]),  this->processDataNum);
-        Adds(p3, p3, TAYLOR[5], this->processDataNum);
-        Mul(p3, p3, p2, this->processDataNum);
-        Adds(p3, p3, TAYLOR[4], this->processDataNum);
-        Mul(p3, p3, p2, this->processDataNum);
-        Adds(p3, p3, TAYLOR[3], this->processDataNum);
-        Mul(p3, p3, p2, this->processDataNum);
-        Adds(p3, p3, TAYLOR[2], this->processDataNum);
-        Mul(p3, p3, p2, this->processDataNum);
-        Adds(p3, p3, TAYLOR[1], this->processDataNum);
-        Mul(p3, p3, p2, this->processDataNum);
-        Adds(p3, p3, TAYLOR[0], this->processDataNum);
-        Mul(p3, p3, p4, this->processDataNum);
-        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res 
-        Mul(p2, p1, p1, this->processDataNum);  //p2 = square_data = input_data * input_data
-        Muls(p3, p2, static_cast<float>(TAYLOR[4]),  this->processDataNum);
-        Adds(p3, p3, TAYLOR[3], this->processDataNum);
-        Mul(p3, p3, p2, this->processDataNum);
-        Adds(p3, p3, TAYLOR[2], this->processDataNum);
-        Mul(p3, p3, p2, this->processDataNum);
-        Adds(p3, p3, TAYLOR[1], this->processDataNum);
-        Mul(p3, p3, p2, this->processDataNum);
-        Adds(p3, p3, TAYLOR[0], this->processDataNum);
-        Mul(p3, p3, p1, this->processDataNum);   //p3 = res2
-        //res = tbe.vmin(res, res2)
-        Min(p4, p4, p3, this->processDataNum);   //p4 = _do_taylor(p1) 
-
-        Adds(p4, p4, const_pi_by_four, this->processDataNum);
-        Min(p4, xLocal, p4, this->processDataNum);
-        Mul(yLocal, p4, sign, this->processDataNum);
+        //res_mt_one = tbe.vadds(res_mt_one, const_pi_by_four)
+        Adds(xLocal, xLocal, const_pi_by_four, this->processDataNum);
+        Min(p1, p1, xLocal, this->processDataNum);
+        Mul(yLocal, p1, sign, this->processDataNum);        
     }
 
     outputQueueY.EnQue<T>(yLocal);
