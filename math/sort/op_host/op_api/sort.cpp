@@ -93,7 +93,7 @@ void SortAiCore(const aclTensor *self, bool stable, int64_t dim, bool descending
         OP_ATTR(dim, descending, stable));
 }
 
-void SortAiCoreForDavid(const aclTensor *self, bool stable, int64_t dim, bool descending, aclTensor *values,
+static void SortAiCoreForDavid(const aclTensor *self, bool stable, int64_t dim, bool descending, aclTensor *values,
     aclTensor *indices, op::DataType indicesType, aclOpExecutor* executor)
 {
     L0_DFX(SortAiCoreForDavid, self, stable, dim, descending, values, indices, indicesType);
