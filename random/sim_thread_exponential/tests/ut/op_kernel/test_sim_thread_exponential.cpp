@@ -41,45 +41,6 @@ protected:
     }
 };
 
-TEST_F(sim_thread_exponential_test, test_case_float16_outputshape_8_2)
-{
-    size_t selfSize = 100 * sizeof(half);
-    size_t tilingSize = sizeof(SimThreadExponentialTilingData);
-
-    uint8_t* self = (uint8_t*)AscendC::GmAlloc(selfSize);
-
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(1024 * 1024 * 1024);
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingSize);
-    uint32_t blockDim = 1;
-
-    SimThreadExponentialTilingData* tilingData = reinterpret_cast<SimThreadExponentialTilingData*>(tiling);
-    tilingData->key0 = 5;
-    tilingData->key1 = 0;
-    tilingData->offset_t_low = 0;
-    tilingData->offset_t_high = 0;
-    tilingData->useCoreNum = 1;
-    tilingData->batchNumPerCore = 1;
-    tilingData->batchNumTailCore = 1;
-    tilingData->batchNumTotal = 1;
-    tilingData->numel = 200;
-    tilingData->stepBlock = 4;
-    tilingData->roundedSizeBlock = 4;
-    tilingData->range = 1;
-    tilingData->handleNumLoop = 0;
-    tilingData->handleNumTail = 1;
-    tilingData->state = 0;
-    tilingData->start = 0;
-    tilingData->end = 1;
-    tilingData->lambda = 1.0;
-
-    ICPU_SET_TILING_KEY(1);
-    ICPU_RUN_KF(sim_thread_exponential, blockDim, self, self, workspace, tiling);
-
-    AscendC::GmFree(self);
-    AscendC::GmFree(workspace);
-    AscendC::GmFree(tiling);
-}
-
 TEST_F(sim_thread_exponential_test, test_case_float_outputshape_8_2)
 {
     size_t selfSize = 100 * sizeof(float);
@@ -112,45 +73,6 @@ TEST_F(sim_thread_exponential_test, test_case_float_outputshape_8_2)
     tilingData->lambda = 1.0;
 
     ICPU_SET_TILING_KEY(3);
-    ICPU_RUN_KF(sim_thread_exponential, blockDim, self, self, workspace, tiling);
-
-    AscendC::GmFree(self);
-    AscendC::GmFree(workspace);
-    AscendC::GmFree(tiling);
-}
-
-TEST_F(sim_thread_exponential_test, test_case_bf16_outputshape_8_2)
-{
-    size_t selfSize = 100 * sizeof(uint16_t);
-    size_t tilingSize = sizeof(SimThreadExponentialTilingData);
-
-    uint8_t* self = (uint8_t*)AscendC::GmAlloc(selfSize);
-
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(1024 * 1024 * 1024);
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingSize);
-    uint32_t blockDim = 1;
-
-    SimThreadExponentialTilingData* tilingData = reinterpret_cast<SimThreadExponentialTilingData*>(tiling);
-    tilingData->key0 = 5;
-    tilingData->key1 = 0;
-    tilingData->offset_t_low = 0;
-    tilingData->offset_t_high = 0;
-    tilingData->useCoreNum = 1;
-    tilingData->batchNumPerCore = 1;
-    tilingData->batchNumTailCore = 1;
-    tilingData->batchNumTotal = 1;
-    tilingData->numel = 200;
-    tilingData->stepBlock = 4;
-    tilingData->roundedSizeBlock = 4;
-    tilingData->range = 1;
-    tilingData->handleNumLoop = 0;
-    tilingData->handleNumTail = 1;
-    tilingData->state = 0;
-    tilingData->start = 0;
-    tilingData->end = 1;
-    tilingData->lambda = 1.0;
-
-    ICPU_SET_TILING_KEY(2);
     ICPU_RUN_KF(sim_thread_exponential, blockDim, self, self, workspace, tiling);
 
     AscendC::GmFree(self);

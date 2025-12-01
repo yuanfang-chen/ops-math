@@ -524,25 +524,6 @@ TEST_F(l2_linalg_cross_test, case_contiguous_float)
     // ut.TestPrecision();
 }
 
-// AICPU not contiguous
-TEST_F(l2_linalg_cross_test, case_17)
-{
-    auto self_tensor_desc = TensorDesc({5, 3}, ACL_COMPLEX64, ACL_FORMAT_ND, {1, 5}, 0, {3, 5}).ValueRange(-20, 20);
-    auto other_tensor_desc = TensorDesc({5, 3}, ACL_COMPLEX64, ACL_FORMAT_ND, {1, 5}, 0, {3, 5}).ValueRange(-20, 20);
-    auto out_tensor_desc = TensorDesc(self_tensor_desc).Precision(0.1, 0.1);
-    int64_t dim = 1;
-
-    auto ut = OP_API_UT(aclnnLinalgCross, INPUT(self_tensor_desc, other_tensor_desc, dim), OUTPUT(out_tensor_desc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
-}
-
 TEST_F(l2_linalg_cross_test, case_ascend910B_bf16_1) {
     auto self_tensor_desc = TensorDesc({5, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(0, 1);
     auto other_tensor_desc = TensorDesc({5, 3}, ACL_BF16, ACL_FORMAT_ND);

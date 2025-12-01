@@ -404,25 +404,6 @@ TEST_F(l2_slice_test, ascend910B2_case_BF16_910b)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
-// TEST_F(l2_slice_test, ascend910_95_case_BF16_910d) {
-//   const vector<int64_t>& self_shape = {6, 4};
-//   auto self_desc = TensorDesc(self_shape, ACL_BF16, ACL_FORMAT_ND).ValueRange(-1, 1);
-//   int64_t dim = 0;
-//   int64_t start = 1;
-//   int64_t end = 4;
-//   int64_t step = 1;
-//   auto out = TensorDesc({3, 4}, ACL_BF16, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-
-//   auto ut = OP_API_UT(aclnnSlice, INPUT(self_desc, dim, start, end, step), OUTPUT(out));
-//   // SAMPLE: only test GetWorkspaceSize
-//   uint64_t workspaceSize = 0;
-//   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-//   // SAMPLE: precision simulate
-//   ut.TestPrecision();
-// }
-
 TEST_F(l2_slice_test, case_BF16_910)
 {
     const vector<int64_t>& self_shape = {6, 4};

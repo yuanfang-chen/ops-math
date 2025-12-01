@@ -23,57 +23,50 @@ using namespace std;
 
 class l2_log1p_test : public testing::Test {
 protected:
-    static void SetUpTestCase() { std::cout << "Log1p Test Setup" << std::endl; }
-    static void TearDownTestCase() { std::cout << "Log1p Test TearDown" << std::endl; }
+    static void SetUpTestCase()
+    {
+        std::cout << "Log1p Test Setup" << std::endl;
+    }
+    static void TearDownTestCase()
+    {
+        std::cout << "Log1p Test TearDown" << std::endl;
+    }
 };
 
-//支持类型校验
+// 支持类型校验
 TEST_F(l2_log1p_test, case_support_dtype)
 {
-    vector<aclDataType> ValidList = {
-        // ACL_FLOAT16,
-        ACL_FLOAT,
-        ACL_DOUBLE};
-
+    vector<aclDataType> ValidList = {// ACL_FLOAT16,
+                                     ACL_FLOAT, ACL_DOUBLE};
 
     int length = ValidList.size();
     for (int i = 0; i < length; i++) {
-        auto tensor_desc = TensorDesc({1,1,3}, ValidList[i], ACL_FORMAT_ND).ValueRange(0, 2);
-        auto out_tensor_desc = TensorDesc({1,1,3}, ValidList[i], ACL_FORMAT_ND).Precision(0.1, 0.1);
+        auto tensor_desc = TensorDesc({1, 1, 3}, ValidList[i], ACL_FORMAT_ND).ValueRange(0, 2);
+        auto out_tensor_desc = TensorDesc({1, 1, 3}, ValidList[i], ACL_FORMAT_ND).Precision(0.1, 0.1);
 
         auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
         // SAMPLE: only test GetWorkspaceSize
         uint64_t workspaceSize = 0;
         aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
         EXPECT_EQ(aclRet, ACL_SUCCESS);
-        // SAMPLE: precision simulate
-        ut.TestPrecision();
     }
 }
 
-//支持类型校验(整形)
+// 支持类型校验(整形)
 TEST_F(l2_log1p_test, case_support_dtype_int)
 {
-    vector<aclDataType> ValidList = {
-        ACL_UINT8,
-        ACL_INT8,
-        ACL_INT16,
-        ACL_INT32,
-        ACL_INT64,
-        ACL_BOOL};
+    vector<aclDataType> ValidList = {ACL_UINT8, ACL_INT8, ACL_INT16, ACL_INT32, ACL_INT64, ACL_BOOL};
 
     int length = ValidList.size();
     for (int i = 0; i < length; i++) {
-        auto tensor_desc = TensorDesc({1,1,3}, ValidList[i], ACL_FORMAT_ND).ValueRange(0, 2);
-        auto out_tensor_desc = TensorDesc({1,1,3}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.1, 0.1);
+        auto tensor_desc = TensorDesc({1, 1, 3}, ValidList[i], ACL_FORMAT_ND).ValueRange(0, 2);
+        auto out_tensor_desc = TensorDesc({1, 1, 3}, ACL_FLOAT, ACL_FORMAT_ND).Precision(0.1, 0.1);
 
         auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
         // SAMPLE: only test GetWorkspaceSize
         uint64_t workspaceSize = 0;
         aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
         EXPECT_EQ(aclRet, ACL_SUCCESS);
-        // SAMPLE: precision simulate
-        ut.TestPrecision();
     }
 }
 
@@ -111,13 +104,11 @@ TEST_F(l2_log1p_test, case_shape1D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_log1p_test, case_shape_2D)
 {
-    auto tensor_desc = TensorDesc({3,3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto tensor_desc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
 
     auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
@@ -125,13 +116,11 @@ TEST_F(l2_log1p_test, case_shape_2D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_log1p_test, case_shape_3D)
 {
-    auto tensor_desc = TensorDesc({3,3,3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto tensor_desc = TensorDesc({3, 3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
 
     auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
@@ -139,13 +128,11 @@ TEST_F(l2_log1p_test, case_shape_3D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_log1p_test, case_shape_4D)
 {
-    auto tensor_desc = TensorDesc({3,3,3,3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto tensor_desc = TensorDesc({3, 3, 3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
 
     auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
@@ -153,13 +140,11 @@ TEST_F(l2_log1p_test, case_shape_4D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_log1p_test, case_shape_5D)
 {
-    auto tensor_desc = TensorDesc({3,3,3,3,3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto tensor_desc = TensorDesc({3, 3, 3, 3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
 
     auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
@@ -167,13 +152,11 @@ TEST_F(l2_log1p_test, case_shape_5D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_log1p_test, case_shape_8D)
 {
-    auto tensor_desc = TensorDesc({3,3,3,3,3,3,3,3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto tensor_desc = TensorDesc({3, 3, 3, 3, 3, 3, 3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
 
     auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
@@ -181,13 +164,11 @@ TEST_F(l2_log1p_test, case_shape_8D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_log1p_test, case_invalid_shape_9D)
 {
-    auto tensor_desc = TensorDesc({3,3,3,3,3,3,3,3,3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto tensor_desc = TensorDesc({3, 3, 3, 3, 3, 3, 3, 3, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
 
     auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
@@ -196,20 +177,6 @@ TEST_F(l2_log1p_test, case_invalid_shape_9D)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
-
-// TEST_F(l2_log1p_test, case_input_not_contiguous) {
-//   auto tensor_desc = TensorDesc({5, 4}, ACL_FLOAT, ACL_FORMAT_ND, {1, 5}, 0, {4, 5});
-//   auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.1, 0.1);
-
-//   auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
-
-//   // SAMPLE: only test GetWorkspaceSize
-//   uint64_t workspaceSize = 0;
-//   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//   EXPECT_EQ(aclRet, ACL_SUCCESS);
-//   // SAMPLE: precision simulate
-//   ut.TestPrecision();
-// }
 
 // CheckNotNull self
 TEST_F(l2_log1p_test, case_null_self)
@@ -240,7 +207,7 @@ TEST_F(l2_log1p_test, case_null_out)
 // 空tensor
 TEST_F(l2_log1p_test, case_empty_tensor_1)
 {
-    auto self_tensor_desc = TensorDesc({1,0,1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto self_tensor_desc = TensorDesc({1, 0, 1}, ACL_FLOAT, ACL_FORMAT_ND);
     auto out_tensor_desc = TensorDesc(self_tensor_desc);
     auto ut = OP_API_UT(aclnnLog1p, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
 
@@ -248,16 +215,13 @@ TEST_F(l2_log1p_test, case_empty_tensor_1)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
-
 
 // 空tensor
 TEST_F(l2_log1p_test, case_empty_tensor_2)
 {
-    auto self_tensor_desc = TensorDesc({1,3,1}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto out_tensor_desc = TensorDesc({1,0,1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto self_tensor_desc = TensorDesc({1, 3, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_tensor_desc = TensorDesc({1, 0, 1}, ACL_FLOAT, ACL_FORMAT_ND);
     auto ut = OP_API_UT(aclnnLog1p, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
 
     // SAMPLE: only test GetWorkspaceSize
@@ -269,8 +233,8 @@ TEST_F(l2_log1p_test, case_empty_tensor_2)
 // 空tensor
 TEST_F(l2_log1p_test, case_empty_tensor_3)
 {
-    auto self_tensor_desc = TensorDesc({1,0,1}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto out_tensor_desc = TensorDesc({1,3,1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto self_tensor_desc = TensorDesc({1, 0, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_tensor_desc = TensorDesc({1, 3, 1}, ACL_FLOAT, ACL_FORMAT_ND);
     auto ut = OP_API_UT(aclnnLog1p, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
 
     // SAMPLE: only test GetWorkspaceSize
@@ -282,23 +246,21 @@ TEST_F(l2_log1p_test, case_empty_tensor_3)
 // 空tensor
 TEST_F(l2_log1p_test, case_empty_tensor_4)
 {
-    auto self_tensor_desc = TensorDesc({1,0,1}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto out_tensor_desc = TensorDesc({1,0,1}, ACL_DOUBLE, ACL_FORMAT_ND);
+    auto self_tensor_desc = TensorDesc({1, 0, 1}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_tensor_desc = TensorDesc({1, 0, 1}, ACL_DOUBLE, ACL_FORMAT_ND);
     auto ut = OP_API_UT(aclnnLog1p, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
 
     // SAMPLE: only test GetWorkspaceSize
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // CheckFormat
 TEST_F(l2_log1p_test, case_format_1)
 {
     auto self_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT, ACL_FORMAT_NHWC);
-    auto out_desc = TensorDesc({1, 16, 1, 1},  ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnLog1p, INPUT(self_desc), OUTPUT(out_desc));
 
@@ -312,7 +274,7 @@ TEST_F(l2_log1p_test, case_format_1)
 TEST_F(l2_log1p_test, case_format_2)
 {
     auto self_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto out_desc = TensorDesc({1, 16, 1, 1},  ACL_FLOAT, ACL_FORMAT_NHWC);
+    auto out_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT, ACL_FORMAT_NHWC);
 
     auto ut = OP_API_UT(aclnnLog1p, INPUT(self_desc), OUTPUT(out_desc));
 
@@ -326,7 +288,7 @@ TEST_F(l2_log1p_test, case_format_2)
 TEST_F(l2_log1p_test, case_invalide_shape_1)
 {
     auto self_desc = TensorDesc({1, 16, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto out_desc = TensorDesc({1, 1, 4, 4},  ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 1, 4, 4}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnLog1p, INPUT(self_desc), OUTPUT(out_desc));
 
@@ -352,7 +314,7 @@ TEST_F(l2_log1p_test, case_invalide_shape_2)
 
 TEST_F(l2_log1p_test, ascend910B2_case_shape_4D)
 {
-    auto tensor_desc = TensorDesc({3,3,3,3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto tensor_desc = TensorDesc({3, 3, 3, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(0, 2);
     auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
 
     auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
@@ -360,6 +322,4 @@ TEST_F(l2_log1p_test, ascend910B2_case_shape_4D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }

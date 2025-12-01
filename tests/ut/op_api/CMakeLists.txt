@@ -40,9 +40,6 @@ if(UT_TEST_ALL OR OP_API_UT)
           test_op_api_main.cpp
           $<TARGET_OBJECTS:${OP_API_MODULE_NAME}_cases_obj>
           )
-  target_compile_definitions(${OP_API_UT_EXE} PRIVATE
-          LOG_CPP
-          )
   target_compile_options(${OP_API_UT_EXE} PUBLIC -fPIE -fno-access-control)
   target_link_directories(${OP_API_UT_EXE} PRIVATE
           ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
@@ -53,6 +50,7 @@ if(UT_TEST_ALL OR OP_API_UT)
               op_api_ut_common
               ${OPAPI_NAME}_ut
               nnopbase
+              unified_dlog
           -Wl,--no-as-needed
           -Wl,--whole-archive
           graph

@@ -105,19 +105,10 @@ if(UT_TEST_ALL OR OP_API_UT)
       add_library(${OP_API_MODULE_NAME}_cases_obj OBJECT)
     endif()
     target_sources(${OP_API_MODULE_NAME}_cases_obj PRIVATE ${UT_PATH}/op_api/stub/opdev/platform.cpp)
-    file(GLOB ACLNN_SRC_DIRS
-      ${PROJECT_SOURCE_DIR}/math/*/op_host/op_api
-      ${PROJECT_SOURCE_DIR}/conversion/*/op_host/op_api
-      ${PROJECT_SOURCE_DIR}/random/*/op_host/op_api
-      ${PROJECT_SOURCE_DIR}/math/*/op_api
-      ${PROJECT_SOURCE_DIR}/conversion/*/op_api
-      ${PROJECT_SOURCE_DIR}/random/*/op_api
-    )
     target_include_directories(
       ${OP_API_MODULE_NAME}_cases_obj
       PRIVATE ${JSON_INCLUDE_DIR} ${HI_PYTHON_INC_TEMP} ${UT_PATH}/op_api/stub ${OP_API_UT_COMMON_INC}
               ${ASCEND_DIR}/include ${ASCEND_DIR}/include/aclnn ${OPS_MATH_DIR}/common/inc/external
-              ${ACLNN_SRC_DIRS}
               ${OPAPI_INCLUDE}
       )
     target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> json gtest)
@@ -344,7 +335,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
                 ${ASCEND_DIR}/include/tiling ${ASCEND_DIR}/pkg_inc/op_common/op_host
                 ${ASCEND_DIR}/pkg_inc/base
         )
-      target_compile_definitions(${MODULE_OP_NAME}_${socVersion}_tiling_tmp PRIVATE LOG_CPP _GLIBCXX_USE_CXX11_ABI=0)
+      target_compile_definitions(${MODULE_OP_NAME}_${socVersion}_tiling_tmp PRIVATE _GLIBCXX_USE_CXX11_ABI=0)
       target_link_libraries(
         ${MODULE_OP_NAME}_${socVersion}_tiling_tmp
         PRIVATE -Wl,--no-as-needed $<$<TARGET_EXISTS:opsbase>:opsbase> -Wl,--as-needed -Wl,--whole-archive tiling_api rt2_registry_static
@@ -451,12 +442,6 @@ if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
   include(${PROJECT_SOURCE_DIR}/cmake/third_party/gtest.cmake)
   function(AddAicpuOpTestCase opName)
     get_filename_component(UT_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
-    get_filename_component(OP_NAME ${UT_DIR} NAME)
-    list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
-    # if "--ops" is not NULL, opName not include, jump over. if "--ops" is NULL, include all.
-    if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
-      return()
-    endif()
 
     ## find kernel file
     file(GLOB KernelFile "${PROJECT_SOURCE_DIR}/*/${opName}/op_kernel_aicpu/${opName}_aicpu.cpp")
@@ -473,8 +458,6 @@ if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
     target_compile_options(${opName}_cases_obj PRIVATE 
             -g
             )
-    message(STATUS "111******************** ${AICPU_INCLUDE}")
-
     ## add op_kernel_aicpu test header file search path, so that header files can be referenced based on relative path
     target_include_directories(${opName}_cases_obj PRIVATE
             ${AICPU_INCLUDE}

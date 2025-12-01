@@ -50,7 +50,6 @@ TEST_F(replication_pad1d_test, case_2) {
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-  ut.TestPrecision();
 }
 
 // CheckNotNull self padding

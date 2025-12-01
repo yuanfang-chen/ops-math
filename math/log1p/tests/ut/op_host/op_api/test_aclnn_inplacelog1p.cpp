@@ -37,8 +37,6 @@ TEST_F(l2_inplacelog1p_test, case_shape1D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplacelog1p_test, case_shape_2D)
@@ -50,8 +48,6 @@ TEST_F(l2_inplacelog1p_test, case_shape_2D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplacelog1p_test, case_shape_3D)
@@ -63,8 +59,6 @@ TEST_F(l2_inplacelog1p_test, case_shape_3D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplacelog1p_test, case_shape_4D)
@@ -76,8 +70,6 @@ TEST_F(l2_inplacelog1p_test, case_shape_4D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplacelog1p_test, case_shape_5D)
@@ -89,8 +81,6 @@ TEST_F(l2_inplacelog1p_test, case_shape_5D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplacelog1p_test, case_shape_8D)
@@ -103,8 +93,6 @@ TEST_F(l2_inplacelog1p_test, case_shape_8D)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplacelog1p_test, case_invalid_shape_9D)

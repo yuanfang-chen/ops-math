@@ -182,7 +182,6 @@ TEST_F(reflection_pad2d_backward_test, case_10)
       uint64_t workspaceSize = 0;
       aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
       // EXPECT_EQ(aclRet, ACL_SUCCESS);
-      // ut.TestPrecision();
   }
 }
 

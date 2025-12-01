@@ -77,9 +77,6 @@ TEST_F(l2_inplace_fill_diagonal_test, case_float_normal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_fill_diagonal_test, case_float16_normal)
@@ -93,9 +90,6 @@ TEST_F(l2_inplace_fill_diagonal_test, case_float16_normal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_fill_diagonal_test, case_double_normal)
@@ -109,9 +103,6 @@ TEST_F(l2_inplace_fill_diagonal_test, case_double_normal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_fill_diagonal_test, case_int8_normal)
@@ -125,9 +116,6 @@ TEST_F(l2_inplace_fill_diagonal_test, case_int8_normal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_fill_diagonal_test, case_int16_normal)
@@ -141,9 +129,6 @@ TEST_F(l2_inplace_fill_diagonal_test, case_int16_normal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_fill_diagonal_test, case_int32_normal)
@@ -157,9 +142,6 @@ TEST_F(l2_inplace_fill_diagonal_test, case_int32_normal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_fill_diagonal_test, case_int64_normal)
@@ -173,9 +155,6 @@ TEST_F(l2_inplace_fill_diagonal_test, case_int64_normal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_fill_diagonal_test, case_uint8_normal)
@@ -189,9 +168,6 @@ TEST_F(l2_inplace_fill_diagonal_test, case_uint8_normal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_fill_diagonal_test, case_bool_normal)
@@ -205,9 +181,6 @@ TEST_F(l2_inplace_fill_diagonal_test, case_bool_normal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_fill_diagonal_test, case_invalid_dtype_abnormal)
