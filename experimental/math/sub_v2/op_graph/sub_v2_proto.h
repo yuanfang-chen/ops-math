@@ -31,7 +31,7 @@
 namespace ge {
 
 /**
-*@brief Returns x1 + x2.
+*@brief Returns x1 - x2.
 *@par Inputs:
 *Two inputs, including:
 * @li x1: A NCHW or NHWC Tensor. Must be one of the following types: float32.
@@ -43,9 +43,9 @@ namespace ge {
 *Compatible with the TensorFlow operator SubV2.
 */
 REG_OP(SubV2)
-    .INPUT(x1, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT16, DT_INT32}))
-    .INPUT(x2, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT16, DT_INT32}))
-    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT16, DT_INT32}))
+    .INPUT(x1, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT16, DT_INT32, DT_BF16}))
+    .INPUT(x2, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT16, DT_INT32, DT_BF16}))
+    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16, DT_INT16, DT_INT32, DT_BF16}))
     .OP_END_FACTORY_REG(SubV2)
 
 } // namespace ge
