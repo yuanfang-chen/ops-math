@@ -1028,7 +1028,11 @@ build_ut() {
     if [ $? -ne 0 ]; then
       echo "[ERROR] Torch extension ut failed!" && exit 1
     fi
-    return 0
+  fi
+
+  if [[ ${#UT_TARGES[@]} -eq 0 ]]; then
+    echo "No unit tests to build."
+    return
   fi
 
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
