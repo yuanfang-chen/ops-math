@@ -126,7 +126,7 @@ IMPL_OP(AddExample).InferDataType(InferDataTypeAddExample);
 |输出|OUTPUT|.OUTPUT(${name}, TensorType({output_dtype}))|
 
 示例代码如下，展示了如何注册`AddExample`算子：
-
+ 
 ```CPP
 REG_OP(AddExample)
     .INPUT(x1, TensorType({DT_FLOAT}))
