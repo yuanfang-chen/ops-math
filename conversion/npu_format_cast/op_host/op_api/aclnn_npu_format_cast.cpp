@@ -58,10 +58,11 @@ const std::set<std::pair<op::Format, op::Format>> kTransdataForwardFormatPairs =
 };
 
 static const std::initializer_list<DataType> ASCEND910_95_WEIGHT_DTYPE_SUPPORT_LIST = {
-    DataType::DT_INT8, DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16, DataType::DT_INT32};
+    DataType::DT_INT8, DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16,
+    DataType::DT_INT32, DataType::DT_FLOAT8_E4M3FN};
 static const std::initializer_list<DataType> WEIGHT_DTYPE_SUPPORT_LIST = {
     DataType::DT_INT8, DataType::DT_UINT8, DataType::DT_FLOAT, DataType::DT_FLOAT16,
-    DataType::DT_BF16, DataType::DT_INT32, DataType::DT_UINT32};
+    DataType::DT_BF16, DataType::DT_INT32, DataType::DT_UINT32, DataType::DT_FLOAT8_E4M3FN};
 
 static bool isNonQuantMatmulDtype(int dtype, op::Format dstFormat = op::Format::FORMAT_ND)
 {
@@ -118,10 +119,10 @@ static aclnnStatus ValidateQuantMatmulParams(
     int32_t additionalDtype, [[maybe_unused]] const gert::Shape& viewShape, size_t viewShapeDim)
 {
     OP_CHECK(
-        additionalDtype == ge::DT_INT8 || additionalDtype == ge::DT_UINT8,
+        additionalDtype == ge::DT_INT8 || additionalDtype == ge::DT_UINT8 || additionalDtype == ge::DT_FLOAT8_E4M3FN,
         OP_LOGE(
             ACLNN_ERR_PARAM_INVALID,
-            "Only support additionalDtype is int8/uint8 when additionalDtype equals srcTensors's dtype and "
+            "Only support additionalDtype is int8/uint8/float8_e4m3fn when additionalDtype equals srcTensors's dtype and "
             "additionalDtype "
             "is not float16 or bfloat16, current additionalDtype: [%s].",
             op::ToString(static_cast<op::DataType>(additionalDtype)).GetString()),
@@ -260,12 +261,13 @@ static bool CheckFormatValid(DataType srcDtype, op::Format srcFormat, op::Format
     } else {
         // WeightQuantBatchMatmul 拦截场景
         OP_CHECK(
-            (srcDtype == ge::DT_INT32 || srcDtype == ge::DT_FLOAT) && srcFormat == op::Format::FORMAT_ND &&
-                (dstFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 || dstFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32),
+            (srcDtype == ge::DT_INT32 || srcDtype == ge::DT_FLOAT || srcDtype == ge::DT_FLOAT8_E4M3FN) &&
+                srcFormat == op::Format::FORMAT_ND && (dstFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 ||
+                dstFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32 || dstFormat == op::Format::FORMAT_FRACTAL_NZ),
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
                 "Only support srcFormat is ND and dstFormat is FRACTAL_NZ_C0_16 or FRACTAL_NZ_C0_32 when srcDtype "
-                "equals int32 or float32,, which are [%s] "
+                "equals int32 or float32, which are [%s] "
                 "and [%s].",
                 op::ToString(srcFormat).GetString(), op::ToString(dstFormat).GetString()),
             return false);
