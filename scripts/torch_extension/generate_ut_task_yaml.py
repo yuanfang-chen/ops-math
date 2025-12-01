@@ -12,6 +12,8 @@ import argparse
 import yaml
 import glob
 import sys
+import logging
+
 
 def generate_ut_task_yaml(base_dir, output_dir, ops=None, experimental=False):
     """
@@ -30,20 +32,19 @@ def generate_ut_task_yaml(base_dir, output_dir, ops=None, experimental=False):
     else: # 如果未启用experimental
         search_pattern = os.path.join(base_dir, '*', '*', 'tests', 'ut', 'torch_extension')
 
-    print(f"搜索模式: {search_pattern}")
+    logging.info(f"搜索模式: {search_pattern}")
 
     # 使用 glob 查找所有匹配的目录
     matched_dirs = glob.glob(search_pattern)
 
     if not matched_dirs:
-        print(f"[WARNING] 在 {base_dir} 下没有找到匹配的 torch_extension 测试目录")
-        print(f"搜索模式: {search_pattern}")
+        logging.warning(f"No matching torch_extension test directories found under {base_dir}")
 
     # 如果指定了 ops，则过滤目录
     if ops:
         filtered_dirs = []
         op_list = [op.strip() for op in ops.split(',')]
-        print(f"过滤操作: {op_list}")
+        logging.debug(f"filtering with ops: {op_list}")
 
         for dir_path in matched_dirs:
             dir_name = os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(dir_path)))))
@@ -53,7 +54,7 @@ def generate_ut_task_yaml(base_dir, output_dir, ops=None, experimental=False):
         matched_dirs = filtered_dirs
 
         if not matched_dirs:
-            print(f"[WARNING] 在指定的操作 {ops} 下没有找到匹配的测试目录")
+            logging.warning(f"No matching torch_extension test directories found for specified ops: {ops}")
 
 
     # 转换为绝对路径并去重
@@ -61,7 +62,7 @@ def generate_ut_task_yaml(base_dir, output_dir, ops=None, experimental=False):
     unique_dirs = list(set(absolute_dirs))
     unique_dirs.sort()  # 按字母顺序排序
 
-    print(f"找到 {len(unique_dirs)} 个测试目录")
+    logging.debug(f"测试目录列表: {unique_dirs}")
 
     # 构建 YAML 数据结构
     yaml_data = {
@@ -79,16 +80,17 @@ def generate_ut_task_yaml(base_dir, output_dir, ops=None, experimental=False):
         with open(output_file, 'w', encoding='utf-8') as f:
             yaml.dump(yaml_data, f, default_flow_style=False, allow_unicode=True, indent=2)
 
-        print(f"成功生成 task.yaml: {output_file}")
-        print(f"包含的测试目录:")
+        logging.info(f"Generated task.yaml at: {output_file} with the following test directories:")
+        logging.info(f"Test directories:")
         for dir_path in unique_dirs:
-            print(f"  - {dir_path}")
+            logging.info(f"  - {dir_path}")
 
     except Exception as e:
-        print(f"[ERROR] 写入文件失败: {e}")
+        logging.error(f"Failed to write task.yaml: {e}")
         return 1
 
     return 0
+
 
 def main():
     parser = argparse.ArgumentParser(description='生成 torch extension 单元测试的 task.yaml 文件')
@@ -101,7 +103,7 @@ def main():
 
     # 检查基础目录是否存在
     if not os.path.exists(args.base_dir):
-        print(f"[ERROR] 基础目录不存在: {args.base_dir}")
+        logging.error(f"基础目录不存在: {args.base_dir}")
         return 1
 
     # 调用生成函数
@@ -111,6 +113,7 @@ def main():
         ops=args.ops,
         experimental=args.experimental
     )
+
 
 if __name__ == '__main__':
     sys.exit(main())

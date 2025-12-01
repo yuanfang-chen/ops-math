@@ -16,6 +16,8 @@ import yaml
 import unittest
 import importlib.util
 from pathlib import Path
+import logging
+
 
 def load_tests_from_file(test_file):
     """从单个文件加载测试"""
@@ -27,9 +29,10 @@ def load_tests_from_file(test_file):
     loader = unittest.TestLoader()
     return loader.loadTestsFromModule(module)
 
+
 def main():
     if len(sys.argv) != 2:
-        print("用法: python3 torch_extension_ut_runner.py task.yaml")
+        logging.error("Usage: python3 torch_extension_ut_runner.py task.yaml")
         sys.exit(1)
 
     # 加载YAML配置
@@ -45,7 +48,7 @@ def main():
             test_files.extend(test_dir_path.glob('test_*.py'))
 
     if not test_files:
-        print("未找到测试文件")
+        logging.error("No test files found.")
         sys.exit(1)
 
     # 加载所有测试
@@ -53,21 +56,22 @@ def main():
     suite = unittest.TestSuite()
 
     for test_file in test_files:
-        print(f"加载测试文件: {test_file}")
+        logging.info(f"Loading test file: {test_file}")
         try:
             tests = load_tests_from_file(test_file)
             suite.addTests(tests)
         except Exception as e:
-            print(f"加载测试文件 {test_file} 失败: {e}")
+            logging.error(f"Failed to load test file {test_file}: {e}")
             continue
 
     # 运行测试
-    print(f"\n开始运行 {suite.countTestCases()} 个测试...")
+    logging.info(f"Running {suite.countTestCases()} tests...")
     runner = unittest.TextTestRunner(verbosity=2)
     result = runner.run(suite)
 
     # 返回退出码
     sys.exit(0 if result.wasSuccessful() else 1)
+
 
 if __name__ == "__main__":
     main()
