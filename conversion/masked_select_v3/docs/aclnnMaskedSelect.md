@@ -71,7 +71,7 @@
 
 ## 约束说明
 
-无
+broadcast场景功能支持，但是不保证性能，broadcast场景是通过额外插入BroadcastTo算子解决。
 
 ## 调用示例
 
