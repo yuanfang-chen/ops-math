@@ -31,7 +31,7 @@ class CleanCommand(Command):
         pass
 
     def run(self):
-         # 定义要删除的目录列表
+        # 定义要删除的目录列表
         dirs_to_remove = ['build', 'dist']
 
         # 安全查找 .egg-info 目录
