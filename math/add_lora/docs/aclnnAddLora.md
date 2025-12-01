@@ -95,7 +95,7 @@ aclnnStatus aclnnAddLora(
       <td>y</td>
       <td>输入</td>
       <td>表示待进行累加更新的张量，公式中的y。</td>
-      <td><ul><li>shape维度2维：[B, H3]，H3是16的整数倍，同时H3的范围必须支持1~131072。</li><li>第一维需要和x的第一维一致，都用`B`表示，B的范围支持1~65536。</li><li>不支持空Tensor。</li></ul></td>
+      <td><ul><li>shape维度2维：[B, H3]，H3是16的整数倍，同时H3的范围必须支持1~131072。</li><li>第一维需要和x的第一维一致，都用`B`表示。</li><li>不支持空Tensor。</li></ul></td>
       <td>FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -115,7 +115,7 @@ aclnnStatus aclnnAddLora(
       <td>weightB</td>
       <td>输入</td>
       <td>表示进行矩阵乘的第二个权重矩阵，公式中的weightB。</td>
-      <td><ul><li>shape维度4维：[W, L, H2, R]，第三维需要小于y的第二维（H2 < H3），且H2是16的整数倍，同时H2的范围必须支持1~131072；R的范围必须支持1~128，同时为16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
+      <td><ul><li>shape维度4维：[W, L, H2, R]，第三维需要小于等于y的第二维（H2 ≤ H3），且H2是16的整数倍，同时H2的范围必须支持1~131072；R的范围必须支持1~128，同时为16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
       <td>FLOAT16</td>
       <td>ND</td>
       <td>4</td>
@@ -125,7 +125,7 @@ aclnnStatus aclnnAddLora(
       <td>indices</td>
       <td>输入</td>
       <td>标识输入x的分组索引，公式中的输入indices。</td>
-      <td><li>shape维度1维：[B]。</li><li>shape维度1维：[B]。</li><li>第一维需要和x以及y的第一维保持一致，都用`B`表示。</li><li>不支持空Tensor。</li></td>
+      <td><ul><li>shape维度1维：[B]。</li><li>第一维需要和x以及y的第一维保持一致，都用`B`表示。</li><li>不支持空Tensor。</li></td>
       <td>INT32</td>
       <td>ND</td>
       <td>1</td>
@@ -135,7 +135,7 @@ aclnnStatus aclnnAddLora(
       <td>weightAOptional</td>
       <td>输入</td>
       <td>表示进行矩阵乘的第一个权重矩阵，为空时会跳过第一个矩阵乘，公式中的weightA。</td>
-      <td><li>shape维度4维：[W, L, R, H1]，前两维需要和`weightB`的前两维一致，用`W`和`L`表示，其中W的范围支持1~30；L范围支持1~32；第三维需要和`weightB`的第四维保持一致，都用`R`表示；第四维需要和`x`的第二维保持一致，都用`H1`表示，需要是16的整数倍。</li><li>不支持空Tensor。</li></td>
+      <td><ul><li>shape维度4维：[W, L, R, H1]，前两维需要和`weightB`的前两维一致，用`W`和`L`表示，其中W的范围支持1~32；L的范围支持1~32；第三维需要和`weightB`的第四维保持一致，都用`R`表示；第四维需要和`x`的第二维保持一致，都用`H1`表示，需要是16的整数倍。</li><li>不支持空Tensor。</li></td>
       <td>FLOAT16</td>
       <td>ND</td>
       <td></td>
@@ -175,7 +175,7 @@ aclnnStatus aclnnAddLora(
       <td>ySliceSize</td>
       <td>输入</td>
       <td>表示y更新时的范围，公式中的ySliceSize。</td>
-      <td>值需要小于y的第二个维度H3。</td>
+      <td>值需要小于等于y的第二个维度H3。</td>
       <td>INT</td>
       <td>-</td>
       <td>-</td>
@@ -185,7 +185,7 @@ aclnnStatus aclnnAddLora(
       <td>out</td>
       <td>输出</td>
       <td>输出张量，公式中的输出out。</td>
-      <td><li>输出的数据类型与输入保持一致。</li><li>输出shape和输入y的shape维度一致。</li></td>
+      <td><ul><li>输出的数据类型与输入保持一致。</li><li>输出shape和输入y的shape维度一致。</li></td>
       <td>FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -217,32 +217,40 @@ aclnnStatus aclnnAddLora(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
-  第一段接口会完成入参校验，出现以下场景时报错：
-  <table style="undefined;table-layout: fixed;width: 979px"><colgroup>
-  <col style="width: 272px">
-  <col style="width: 103px">
-  <col style="width: 604px">
-  </colgroup>
-  <thead>
-    <tr>
-      <th>返回码</th>
-      <th>错误码</th>
-      <th>描述</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>ACLNN_ERR_PARAM_NULLPTR</td>
-      <td>161001</td>
-      <td>传入的输入参数（x, y, weightB, indices）或输出参数out是空指针。</td>
-    </tr>
-    <tr>
-      <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="8">161002</td>
-      <td><li>输入/输出参数的数据类型不在支持的范围之内。</li><li>多个输入tensor之间的shape信息不匹配（详见参数说明）。</li><li>输入tensor的shape信息暂不支持（详见参数说明）。</li></td>
-    </tr>
-  </tbody></table>
+aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+第一段接口会完成入参校验，出现以下场景时报错：
+<table style="undefined;table-layout: fixed; width: 1048px"><colgroup>
+<col style="width: 319px">
+<col style="width: 108px">
+<col style="width: 621px">
+</colgroup>
+<thead>
+  <tr>
+    <th>返回码</th>
+    <th>错误码</th>
+    <th>描述</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td>ACLNN_ERR_PARAM_NULLPTR</td>
+    <td>161001</td>
+    <td>传入的输入参数（x, y, weightB, indices）或输出参数out是空指针。</td>
+  </tr>
+  <tr>
+    <td>ACLNN_ERR_PARAM_INVALID</td>
+    <td>161002</td>
+    <td>输入参数（x, y, weightB, indices）或输出参数的数据类型不在支持的范围之内。</td>
+  </tr>
+  <tr>
+    <td rowspan="3">ACLNN_ERR_INNER_TILING_ERROR</td>
+    <td rowspan="3">561002</td>
+    <td>多个输入tensor之间的shape信息不匹配（详见参数说明）。</td>
+  </tr>
+  <tr>
+    <td>输入tensor的shape信息暂不支持（详见参数说明）。</td>
+  </tr>
+</tbody>
+</table>
 
 ## aclnnFatreluMul
 

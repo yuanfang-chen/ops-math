@@ -11,7 +11,7 @@
 
 set -e
 RELEASE_TARGETS=("ophost" "opapi" "opgraph" "opkernel")
-UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test")
+UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "torch_extension_test")
 SUPPORT_COMPUTE_UNIT_SHORT=("ascend910b" "ascend910_93" "ascend310p" "ascend910")
 
 # 所有支持的短选项
@@ -22,7 +22,7 @@ SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel" "jit"
   "pkg" "disable_asan" "valgrind" "make_clean"
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test"
-  "run_example" "genop=" "genop_aicpu=" "experimental"
+  "run_example" "genop=" "genop_aicpu=" "experimental" "torch_extension" "torch_extension_test"
 )
 
 in_array() {
@@ -160,9 +160,11 @@ usage() {
         echo "    --ophost_test          Build and run ophost unit tests"
         echo "    --opapi_test           Build and run opapi unit tests"
         echo "    --opgraph_test         Build and run opgraph unit tests"
+        echo "    --torch_extension_test Build and run torch_extension unit tests"
         echo "    --ophost -u            Same as --ophost_test"
         echo "    --opapi -u             Same as --opapi_test"
         echo "    --opgraph -u           Same as --opgraph_test"
+        echo "    --torch_extension -u   Same as --torch_extension_test"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh -u --noexec --cov"
@@ -259,6 +261,19 @@ usage() {
         echo "    bash build.sh --opgraph_test --noexec --cov"
         return
         ;;
+      torch_extension_test)
+        echo "Torch Extension Test Options:"
+        echo $dotted_line
+        echo "    --torch_extension_test Build and run torch_extension unit tests"
+        echo "    --ops=op1,op2,...      Run tests for specified operators (comma-separated for multiple)"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --torch_extension_test"
+        echo "    bash build.sh --torch_extension_test --experimental"
+        echo "    bash build.sh --torch_extension_test --ops=add,sub"
+        echo "    bash build.sh --torch_extension_test --experimental --ops=add,sub"
+        return
+        ;;
       run_example)
         echo "Run examples Options:"
         echo $dotted_line
@@ -287,6 +302,16 @@ usage() {
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --genop_aicpu=examples/add"
+        return
+        ;;
+      torch_extension)
+        echo "Build Torch Extension Options:"
+        echo $dotted_line
+        echo "    --torch_extension      Create torch extension wheel package"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --torch_extension"
+        echo "    bash build.sh --torch_extension --experimental"
         return
         ;;
     esac
@@ -334,9 +359,11 @@ usage() {
   echo "    --ophost_test build and run ophost unit tests"
   echo "    --opgraph_test build and run opgraph unit tests"
   echo "    --opkernel_test build and run opkernel unit tests"
+  echo "    --torch_extension_test build and run torch_extension unit tests"
   echo "    --run_example Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
   echo "    --genop Create the initial directory for op"
   echo "    --genop_aicpu Create the initial directory for AI CPU op"
+  echo "    --torch_extension Create torch extension wheel package"
   echo "to be continued ..."
 }
 
@@ -452,10 +479,14 @@ set_ut_mode() {
     OP_KERNEL_UT=TRUE
     UT_TEST_ALL=FALSE
   fi
+  if [[ "$ENABLE_TORCH_EXTENSION" == "TRUE" ]]; then
+    TORCH_EXTENSION_UT=TRUE
+    UT_TEST_ALL=FALSE
+  fi
 
   # 检查测试项，至少有一个
-  if [[ "$UT_TEST_ALL" == "FALSE" && "$OP_HOST_UT" == "FALSE" && "$OP_API_UT" == "FALSE" && "$OP_GRAPH_UT" == "FALSE" && "$OP_KERNEL_UT" == "FALSE" ]]; then
-    echo "[ERROR] At least one test target must be specified (ophost_test, opapi_test, opgraph_test, opkernel_test)"
+  if [[ "$UT_TEST_ALL" == "FALSE" && "$OP_HOST_UT" == "FALSE" && "$OP_API_UT" == "FALSE" && "$OP_GRAPH_UT" == "FALSE" && "$OP_KERNEL_UT" == "FALSE" && "$TORCH_EXTENSION_UT" == "FALSE" ]]; then
+    echo "[ERROR] At least one test target must be specified (ophost_test, opapi_test, opgraph_test, opkernel_test, torch_extension_test)"
     usage
     exit 1
   fi
@@ -471,6 +502,39 @@ set_ut_mode() {
   # fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_KERNEL_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_op_kernel_ut")
+  fi
+}
+
+process_genop() {
+  local opt_name=$1
+  local genop_value=$2
+
+  if [[ "$opt_name" == "genop" ]]; then
+    ENABLE_GENOP=TRUE
+  elif [[ "$opt_name" == "genop_aicpu" ]]; then
+    ENABLE_GENOP_AICPU=TRUE
+  else
+    usage "genop"
+    exit 1
+  fi
+
+  if [[ "$genop_value" != *"/"* ]] || [[ "$genop_value" == *"/" ]]; then
+    usage "$opt_name"
+    exit 1
+  fi
+
+  GENOP_NAME=${genop_value##*/}
+  local remaining=${genop_value%/*}
+
+  if [[ "$remaining" != *"/"* ]]; then
+    GENOP_TYPE=$remaining
+    GENOP_BASE=${BASE_PATH}
+  else
+    GENOP_TYPE=${remaining##*/}
+    GENOP_BASE=${remaining%/*}
+    if [[ ! "$GENOP_BASE" =~ ^/ && ! "$GENOP_BASE" =~ ^[a-zA-Z]: ]]; then
+      GENOP_BASE="${BASE_PATH}/${GENOP_BASE}"
+    fi
   fi
 }
 
@@ -499,11 +563,13 @@ checkopts() {
   ENABLE_PACKAGE=FALSE
   ENABLE_TEST=FALSE
   ENABLE_EXPERIMENTAL=FALSE
+  ENABLE_TORCH_EXTENSION=FALSE
   AICPU_ONLY=FALSE
   OP_API_UT=FALSE
   OP_HOST_UT=FALSE
   OP_GRAPH_UT=FALSE
   OP_KERNEL_UT=FALSE
+  TORCH_EXTENSION_UT=FALSE
   OP_API=FALSE
   OP_HOST=FALSE
   OP_GRAPH=FALSE
@@ -517,6 +583,7 @@ checkopts() {
   ENABLE_GENOP_AICPU=FALSE
   GENOP_TYPE=""
   GENOP_NAME=""
+  GENOP_BASE=${BASE_PATH}
 
   # 首先检查所有参数是否合法
   for arg in "$@"; do
@@ -553,9 +620,11 @@ checkopts() {
           --ophost_test) SHOW_HELP="ophost_test" ;;
           --opapi_test) SHOW_HELP="opapi_test" ;;
           --opgraph_test) SHOW_HELP="opgraph_test" ;;
+          --torch_extension_test) SHOW_HELP="torch_extension_test" ;;
           --run_example) SHOW_HELP="run_example" ;;
           --genop) SHOW_HELP="genop" ;;
           --genop_aicpu) SHOW_HELP="genop_aicpu" ;;
+          --torch_extension) SHOW_HELP="torch_extension" ;;
         esac
       done
 
@@ -563,28 +632,6 @@ checkopts() {
       exit 0
     fi
   done
-
-  process_genop() {
-    local opt_name=$1
-    local genop_value=$2
-
-    if [[ "$opt_name" == "genop" ]]; then
-      ENABLE_GENOP=TRUE
-    elif [[ "$opt_name" == "genop_aicpu" ]]; then
-      ENABLE_GENOP_AICPU=TRUE
-    else
-      usage "genop"
-      exit 1
-    fi
-
-    if [[ "$genop_value" != *"/"* ]] || [[ "$genop_value" == *"/"*"/"* ]]; then
-      usage "$opt_name"
-      exit 1
-    fi
-
-    GENOP_TYPE=$(echo "$genop_value" | cut -d'/' -f1)
-    GENOP_NAME=$(echo "$genop_value" | cut -d'/' -f2)
-  }
 
   # Process the options
   while getopts $SUPPORTED_SHORT_OPTS opt; do
@@ -641,6 +688,7 @@ checkopts() {
           ;;
         run_example) ENABLE_RUN_EXAMPLE=TRUE ;;
         experimental) ENABLE_EXPERIMENTAL=TRUE ;;
+        torch_extension) ENABLE_TORCH_EXTENSION=TRUE ;;
         make_clean)
           clean_build
           clean_build_out
@@ -667,6 +715,8 @@ checkopts() {
             OP_GRAPH=TRUE
           elif [[ "$OPTARG" == "opkernel" ]]; then
             OP_KERNEL=TRUE
+          elif [[ "$OPTARG" == "torch_extension" ]]; then
+            ENABLE_TORCH_EXTENSION=TRUE
           else
             usage
             exit 1
@@ -696,7 +746,56 @@ checkopts() {
 
   check_param
   set_create_libs
+  parse_changed_files
   set_ut_mode
+}
+
+parse_changed_files() {
+  if [[ -z "$CHANGED_FILES" ]]; then
+    return
+  fi
+
+  if [[ "$CHANGED_FILES" != /* ]]; then
+    CHANGED_FILES=$PWD/$CHANGED_FILES
+  fi
+
+  echo "changed files is "$CHANGED_FILES
+  echo $dotted_line
+  echo "changed lines:"
+  cat $CHANGED_FILES
+  echo $dotted_line
+
+
+  local related_ut=`python3 scripts/change_parsing/parse_changed_files.py $CHANGED_FILES`
+  COMPILED_OPS=`python3 scripts/change_parsing/parse_changed_ops.py $CHANGED_FILES`
+  echo "related ut "$related_ut
+  echo "related ops "$COMPILED_OPS
+
+  if [[ "$related_ut" == "set()" ]]; then
+    ENABLE_TEST=FALSE
+    echo "no ut matched! no need to run!"
+    echo "---------------- CANN build finished ----------------"
+    return
+  else
+    ENABLE_TEST=TRUE
+  fi
+
+  if [[ "$related_ut" =~ "OP_HOST_UT" ]] ; then
+    echo "OP_HOST_UT is triggered!"
+    OP_HOST_UT=TRUE
+  fi
+  if [[ "$related_ut" =~ "OP_API_UT" ]]; then
+    echo "OP_API_UT is triggered!"
+    OP_API_UT=TRUE
+  fi
+  if [[ "$related_ut" =~ "OP_GRAPH_UT" ]]; then
+    echo "OP_GRAPH_UT is triggered!"
+    OP_GRAPH_UT=TRUE
+  fi
+  if [[ "$related_ut" =~ "OP_KERNEL_UT" ]]; then
+    echo "OP_KERNEL_UT is triggered!"
+    OP_KERNEL_UT=TRUE
+  fi
 }
 
 custom_cmake_args() {
@@ -782,6 +881,19 @@ assemble_cmake_args() {
   fi
 }
 
+cmake_init() {
+  if [[ "$ENABLE_GENOP" == "TRUE" || "$ENABLE_GENOP_AICPU" == "TRUE" ]]; then
+    return
+  fi
+  if [ ! -d "${BUILD_PATH}" ]; then
+    mkdir -p "${BUILD_PATH}"
+  fi
+
+  [ -f "${BUILD_PATH}/CMakeCache.txt" ] && rm -f ${BUILD_PATH}/CMakeCache.txt
+
+  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
+}
+
 clean_build() {
   if [ -d "${BUILD_PATH}" ]; then
     rm -rf ${BUILD_PATH}/*
@@ -797,12 +909,6 @@ clean_build_out() {
 build_lib() {
   echo $dotted_line
   echo "Start to build libs ${BUILD_LIBS[@]}"
-  clean_build
-
-  git submodule init && git submodule update
-  if [ ! -d "${BUILD_PATH}" ]; then
-    mkdir -p "${BUILD_PATH}"
-  fi
 
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
 
@@ -826,20 +932,9 @@ build_binary() {
 
   echo $dotted_line
   echo "Start to build binary"
-  clean_build
-
-  if [ ! -d "${BUILD_PATH}" ]; then
-    mkdir -p "${BUILD_PATH}"
-  fi
-
-  cd "${BUILD_PATH}" && cmake .. ${CMAKE_ARGS}
 
   echo "--------------- prepare build start ---------------"
   local all_targets=$(cmake --build . --target help)
-  if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
-    cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
-    if [ $? -ne 0 ]; then exit 1; fi
-  fi
   if echo "${all_targets}" | grep -wq "gen_bin_scripts"; then
     cmake --build . --target gen_bin_scripts -- ${VERBOSE} -j $THREAD_NUM
     if [ $? -ne 0 ]; then exit 1; fi
@@ -848,14 +943,12 @@ build_binary() {
 
   echo "--------------- binary build start ---------------"
   local cur_path=$(pwd)
-  mkdir -p ${cur_path}/op_impl/ai_core/tbe/op_tiling
+  if [ "$ENABLE_CUSTOM" == "TRUE" ]; then
+    cmake --build . --target ophost_math -- ${VERBOSE} -j $THREAD_NUM
+  fi
   if [ ! -L op_impl/ai_core/tbe/op_tiling/liboptiling.so ]; then
-    if [ -e ${cur_path}/libophost_math.so ]; then
-      ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
-    else
-      cmake --build . --target ophost_math -- ${VERBOSE} -j $THREAD_NUM
-      ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
-    fi
+    mkdir -p ${cur_path}/op_impl/ai_core/tbe/op_tiling
+    ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
   fi
   export ASCEND_CUSTOM_OPP_PATH=${cur_path}
   if echo "${all_targets}" | grep -wq "binary"; then
@@ -887,7 +980,6 @@ build_package() {
     fi
   fi
 
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
   echo "--------------- build package end ---------------"
 }
@@ -895,29 +987,166 @@ build_package() {
 build_ut() {
   echo $dotted_line
   echo "Start to build ut"
-  clean_build
 
-  git submodule init && git submodule update
-  if [ ! -d "${BUILD_PATH}" ]; then
-    mkdir -p "${BUILD_PATH}"
+  if [[ "$ENABLE_TORCH_EXTENSION" == "TRUE" && "$TORCH_EXTENSION_UT" == "TRUE" ]]; then
+    # build torch extension
+    build_torch_extension
+    if [ $? -ne 0 ]; then
+      echo "[ERROR] Torch extension build failed!" && exit 1
+    fi
+
+    # install torch extension package
+    # 检查 python 或 python3 是否存在
+    local python_cmd=""
+    if command -v python3 &> /dev/null; then
+        python_cmd="python3"
+    elif command -v python &> /dev/null; then
+        python_cmd="python"
+    fi
+    # python_cmd is checked in build_torch_extension
+    local wheel_file=$(ls ${BUILD_OUT_PATH}/dist/*.whl | head -n 1)
+    echo "Installing torch extension package: ${wheel_file}"
+    ${python_cmd} -m pip install --force-reinstall "${wheel_file}" --no-deps
+    if [ $? -ne 0 ]; then
+      echo "[ERROR] Torch extension package installation failed!" && exit 1
+    fi
+    # run unit test
+    run_torch_extension_ut
+    if [ $? -ne 0 ]; then
+      echo "[ERROR] Torch extension ut failed!" && exit 1
+    fi
   fi
 
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
-  cmake --build . --target ${UT_TARGES[@]} -- ${VERBOSE} -j $THREAD_NUM
+  if [[ ${#UT_TARGES[@]} -eq 0 ]]; then
+    echo "No unit tests to build."
+    return
+  fi
+
+  for lib in "${UT_TARGES[@]}"; do
+    `find . -name ${lib} -delete`
+    cmake --build . --target ${lib} -- ${VERBOSE} -j $THREAD_NUM
+  done
   if [[ "$ENABLE_CONVERAGE" =~ "TRUE" ]]; then
     cmake --build . --target generate_ops_cpp_cov -- -j $THREAD_NUM
   fi
 }
 
-build_example() {
-  echo $dotted_line
-  echo "Start to run examples,name:${EXAMPLE_NAME} mode:${EXAMPLE_MODE}"
-  clean_build
+run_torch_extension_ut() {
+  echo "--------------- run torch extension ut start ---------------"
+  # 检查 python 或 python3 是否存在
+  local python_cmd=""
+  if command -v python3 &> /dev/null; then
+      python_cmd="python3"
+  elif command -v python &> /dev/null; then
+      python_cmd="python"
+  fi
+
+  if [ -z "${python_cmd}" ]; then
+    echo "Please install Python to run torch extension unit tests."
+    return 1
+  fi
+
+  # set test work directory
   if [ ! -d "${BUILD_PATH}" ]; then
     mkdir -p "${BUILD_PATH}"
   fi
+  local test_dir="${BUILD_PATH}/torch_extension_ut"
+  if [ -d "${test_dir}" ]; then
+    rm -rf "${test_dir}"
+  fi
+  mkdir -p "${test_dir}"
+  cd "${test_dir}" || { echo "Failed to change directory to ${test_dir}"; return 1; }
 
-  cd "${BUILD_PATH}"
+  # generate task.yaml
+  # if COMPILED_OPS is set, only generate task.yaml for specified ops
+  local GENERATE_SCRIPT_ARGS="--base-dir ${BASE_PATH} --output_dir ${test_dir}"
+  if [ -n "${COMPILED_OPS}" ]; then
+    GENERATE_SCRIPT_ARGS="${GENERATE_SCRIPT_ARGS} --ops ${COMPILED_OPS}"
+  fi
+  # if ENABLE_EXPERIMENTAL is set, pass the flag to generate experimental tests
+  if [ "${ENABLE_EXPERIMENTAL}" == "TRUE" ]; then
+    GENERATE_SCRIPT_ARGS="${GENERATE_SCRIPT_ARGS} --experimental"
+  fi
+  echo "Generating task.yaml for torch extension unit tests..."
+  ${python_cmd} "${BASE_PATH}/scripts/torch_extension/generate_ut_task_yaml.py" ${GENERATE_SCRIPT_ARGS}
+
+  if [ $? -ne 0 ]; then
+    echo "[ERROR] Failed to generate task.yaml for torch extension unit tests."
+    return 1
+  fi
+
+  # run ut
+  echo "Running torch extension unit tests..."
+  ${python_cmd} "${BASE_PATH}/scripts/torch_extension/torch_extension_ut_runner.py" "${test_dir}/task.yaml"
+  if [ $? -ne 0 ]; then
+    echo "[ERROR] Torch extension unit tests failed."
+    return 1
+  fi
+
+  echo "--------------- run torch extension ut end ---------------"
+}
+
+build_torch_extension() {
+  echo "--------------- build torch extension start ---------------"
+  # 检查 python 或 python3 是否存在
+  local python_cmd=""
+  if command -v python3 &> /dev/null; then
+      python_cmd="python3"
+  elif command -v python &> /dev/null; then
+      python_cmd="python"
+  fi
+
+  if [ -z "${python_cmd}" ]; then
+    echo "Please install Python to compile torch extension."
+    return 1
+  fi
+
+  local setup_dir="${BASE_PATH}/scripts/torch_extension"
+  if [ ! -d "${setup_dir}" ]; then
+    echo "Error: Setup directory not found at ${setup_dir}"
+    return 1
+  fi
+
+  (
+    cd "${setup_dir}" || { echo "Failed to change directory to ${setup_dir}"; return 1; }
+    echo "Executing compilation: ${python_cmd} ./setup.py bdist_wheel"
+    export ENABLE_EXPERIMENTAL=${ENABLE_EXPERIMENTAL}
+    ${python_cmd} ./setup.py bdist_wheel
+    local compilation_status=$?
+
+    if [ $compilation_status -eq 0 ]; then
+      echo "Compilation successful. Proceeding to copy files."
+      local source_dist_dir="./dist"
+
+      if [ -d "${source_dist_dir}" ]; then
+        mkdir -p "${BUILD_OUT_PATH}"
+        cp -r "${source_dist_dir}" "${BUILD_OUT_PATH}/"
+
+        if [ $? -eq 0 ]; then
+          echo "Success: ${source_dist_dir} copied to ${BUILD_OUT_PATH}"
+          return 0
+        else
+          echo "Error: Failed to copy ${source_dist_dir} to ${BUILD_OUT_PATH}"
+          return 1
+        fi
+      else
+        echo "Error: Compilation succeeded, but 'dist' directory not found."
+        return 1
+      fi
+    else
+      echo "Compilation failed with exit code $compilation_status."
+      return $compilation_status
+    fi
+  )
+
+  return $?
+  echo "--------------- build torch extension end ---------------"
+}
+
+build_example() {
+  echo $dotted_line
+  echo "Start to run examples,name:${EXAMPLE_NAME} mode:${EXAMPLE_MODE}"
+
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
     file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp)
     if [ -z "$file" ]; then
@@ -969,37 +1198,20 @@ gen_op() {
   echo $dotted_line
   echo "Start to create the initial directory for ${GENOP_NAME} under ${GENOP_TYPE}"
 
-  if [ ! -d "${GENOP_TYPE}" ]; then
-    mkdir -p "${GENOP_TYPE}"
-    cp examples/CMakeLists.txt "${GENOP_TYPE}/CMakeLists.txt"
-    sed -i '/add_subdirectory(conversion)/a add_subdirectory('"${GENOP_TYPE}"')' CMakeLists.txt
+  # 检查 python 或 python3 是否存在
+  local python_cmd=""
+  if command -v python3 &> /dev/null; then
+      python_cmd="python3"
+  elif command -v python &> /dev/null; then
+      python_cmd="python"
   fi
 
-  BASE_DIR=${GENOP_TYPE}/${GENOP_NAME}
-  mkdir -p "${BASE_DIR}"
-
-  cp -r examples/add_example/* "${BASE_DIR}/"
-
-  rm -rf "${BASE_DIR}/examples"
-  rm -rf "${BASE_DIR}/op_host/config"
-
-  for file in $(find "${BASE_DIR}" -name "*.h" -o -name "*.cpp"); do
-    head -n 14 "$file" >"${file}.tmp"
-    cat "${file}.tmp" >"$file"
-    rm "${file}.tmp"
-  done
-
-  for file in $(find "${BASE_DIR}" -type f); do
-    sed -i "s/add_example/${GENOP_NAME}/g" "$file"
-  done
-
-  cd ${BASE_DIR}
-  for file in $(find ./ -name "add_example*"); do
-    new_file=$(echo "$file" | sed "s/add_example/${GENOP_NAME}/g")
-    mv "$file" "$new_file"
-  done
-
-  echo "Create the initial directory for ${GENOP_NAME} under ${GENOP_TYPE} success"
+  if [ -n "${python_cmd}" ]; then
+    ${python_cmd} "${BASE_PATH}/scripts/opgen/opgen_standalone.py" -t ${GENOP_TYPE} -n ${GENOP_NAME} -p ${GENOP_BASE}
+    return $?
+  else
+    echo "Please install Python to generate op project framework."
+  fi
 }
 
 gen_aicpu_op() {
@@ -1056,6 +1268,8 @@ main() {
   fi
   assemble_cmake_args
   echo "CMAKE_ARGS: ${CMAKE_ARGS}"
+
+  cmake_init
   if [ "$ENABLE_CREATE_LIB" == "TRUE" ]; then
     build_lib
   fi
@@ -1064,6 +1278,9 @@ main() {
   fi
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
     build_package
+  fi
+  if [[ "$ENABLE_TORCH_EXTENSION" == "TRUE" && "$TORCH_EXTENSION_UT" == "FALSE" ]]; then
+    build_torch_extension
   fi
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
     build_ut
