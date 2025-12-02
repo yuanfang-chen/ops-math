@@ -77,15 +77,15 @@ int main()
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
+    // 7. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     PrintOutResult(outShape, &outDeviceAddr);
 
-    // 7. 释放aclTensor，需要根据具体API的接口定义修改
+    // 8. 释放aclTensor，需要根据具体API的接口定义修改
     aclDestroyTensor(selfX);
     aclDestroyTensor(selfY);
     aclDestroyTensor(out);
 
-    // 8. 释放device资源
+    // 9. 释放device资源
     aclrtFree(selfXDeviceAddr);
     aclrtFree(selfYDeviceAddr);
     aclrtFree(outDeviceAddr);
@@ -167,7 +167,7 @@ int main()
    set(INCLUDE_BASE_DIR "${ASCEND_PATH}/include")
    include_directories(
        ${INCLUDE_BASE_DIR}
-       ${ASCEND_PATH}/opp/vendors/${TARGET_SUBDIR}/op_api/include    # 仅自定义算子需要
+       ${ASCEND_PATH}/vendors/${TARGET_SUBDIR}/op_api/include    # 仅自定义算子需要
        # ${INCLUDE_BASE_DIR}/aclnn                                   # 仅内置算子需要
    )
    include_directories(
@@ -178,7 +178,7 @@ int main()
    target_link_libraries(test_aclnn_add_example PRIVATE             # 替换实际算子可执行文件
        ${ASCEND_PATH}/lib64/libascendcl.so
        ${ASCEND_PATH}/lib64/libnnopbase.so
-       ${ASCEND_PATH}/opp/vendors/${TARGET_SUBDIR}/op_api/lib/libcust_opapi.so   # 仅自定义算子需要
+       ${ASCEND_PATH}/vendors/${TARGET_SUBDIR}/op_api/lib/libcust_opapi.so   # 仅自定义算子需要
        # ${ASCEND_PATH}/lib64/libopapi_math.so    # 仅内置算子需要
    )
 

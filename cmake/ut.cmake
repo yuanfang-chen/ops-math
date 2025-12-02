@@ -5,8 +5,8 @@
 # Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
-# the software repository for the full text of the License.
+# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
 include_guard(GLOBAL)
@@ -29,8 +29,7 @@ if(UT_TEST_ALL OR OP_HOST_UT)
     target_sources(${OP_TILING_MODULE_NAME}_common_obj PRIVATE ${OP_TILING_UT_COMMON_SRC})
     target_include_directories(
       ${OP_TILING_MODULE_NAME}_common_obj PRIVATE ${JSON_INCLUDE_DIR} ${GTEST_INCLUDE}
-                                                  ${ASCEND_DIR}/include/base/context_builder ${ASCEND_DIR}/pkg_inc
-                                                   ${ASCEND_DIR}/include/op_common ${ASCEND_DIR}/include/op_common/op_host
+                                                  ${ASCEND_DIR}/include/base/context_builder ${ASCEND_DIR}/pkg_inc/base ${OPBASE_INC_DIRS}
       )
     target_link_libraries(
       ${OP_TILING_MODULE_NAME}_common_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> json gtest c_sec
@@ -43,8 +42,9 @@ if(UT_TEST_ALL OR OP_HOST_UT)
     target_include_directories(
       ${OP_TILING_MODULE_NAME}_cases_obj PRIVATE ${UT_COMMON_INC} ${GTEST_INCLUDE} ${ASCEND_DIR}/include
                                                  ${ASCEND_DIR}/include/base/context_builder ${PROJECT_SOURCE_DIR}/common/inc
-                                                 ${ASCEND_DIR}/include/op_common ${ASCEND_DIR}/include/tiling
-                                                 ${ASCEND_DIR}/include/op_common/op_host ${ASCEND_DIR}/include/toolchain
+                                                 ${ASCEND_DIR}/include/tiling
+                                                 ${ASCEND_DIR}/include/toolchain
+                                                 ${ASCEND_DIR}/pkg_inc/base ${OPBASE_INC_DIRS}
       )
     target_link_libraries(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> gtest)
 
@@ -112,10 +112,10 @@ if(UT_TEST_ALL OR OP_API_UT)
     target_include_directories(
       ${OP_API_MODULE_NAME}_cases_obj
       PRIVATE ${JSON_INCLUDE_DIR} ${HI_PYTHON_INC_TEMP} ${UT_PATH}/op_api/stub ${OP_API_UT_COMMON_INC}
-              ${ASCEND_DIR}/include ${ASCEND_DIR}/include/aclnn ${ASCEND_DIR}/include/aclnnop
+              ${ASCEND_DIR}/include ${ASCEND_DIR}/include/aclnn ${OPS_MATH_DIR}/common/inc/external
               ${ACLNN_SRC_DIRS}
       )
-    target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> gtest)
+    target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> json gtest)
   endfunction()
 endif()
 
@@ -161,10 +161,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
   endfunction()
 endif()
 
-if(UT_TEST_ALL
-   OR OP_HOST_UT
-   OR OP_API_UT
-  )
+if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT)
   function(add_modules_ut_sources)
     set(options OPTION_RESERVED)
     set(oneValueArgs UT_NAME MODE DIR)
@@ -172,7 +169,7 @@ if(UT_TEST_ALL
     cmake_parse_arguments(MODULE "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
     if("${MODULE_UT_NAME}" STREQUAL "${OP_TILING_MODULE_NAME}")
-      get_filename_component(UT_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+      get_filename_component(UT_DIR ${MODULE_DIR} DIRECTORY)
       get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
       get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
       get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
@@ -190,7 +187,7 @@ if(UT_TEST_ALL
     endif()
 
     if("${MODULE_UT_NAME}" STREQUAL "${OP_INFERSHAPE_MODULE_NAME}")
-      get_filename_component(UT_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+      get_filename_component(UT_DIR ${MODULE_DIR} DIRECTORY)
       get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
       get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
       get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
@@ -208,12 +205,12 @@ if(UT_TEST_ALL
     endif()
 
     if("${MODULE_UT_NAME}" STREQUAL "${OP_API_MODULE_NAME}")
-      get_filename_component(OP_HOST_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+      get_filename_component(OP_HOST_DIR ${MODULE_DIR} DIRECTORY)
       get_filename_component(OP_HOST_NAME ${OP_HOST_DIR} NAME)
       if("${OP_HOST_NAME}" STREQUAL "op_host")
         get_filename_component(UT_DIR ${OP_HOST_DIR} DIRECTORY)
       else()
-        get_filename_component(UT_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+        get_filename_component(UT_DIR ${MODULE_DIR} DIRECTORY)
       endif()
       get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
       get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
@@ -291,10 +288,9 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
       add_library(${opName}_${socVersion}_tiling_tmp SHARED ${tilingSrc} $<TARGET_OBJECTS:${COMMON_NAME}_obj>)
       target_include_directories(
         ${opName}_${socVersion}_tiling_tmp
-        PRIVATE ${ASCEND_DIR}/include/op_common/atvoss ${ASCEND_DIR}/include/op_common
-                ${ASCEND_DIR}/include/op_common/op_host ${PROJECT_SOURCE_DIR}/common/inc
-                ${ASCEND_DIR}/include/tiling ${ASCEND_DIR}/include/op_common/op_host
-                ${ASCEND_DIR}/include/toolchain
+        PRIVATE ${OPBASE_INC_DIRS} ${PROJECT_SOURCE_DIR}/common/inc
+                ${ASCEND_DIR}/include/tiling
+                ${ASCEND_DIR}/include/toolchain ${ASCEND_DIR}/pkg_inc/base ${OPBASE_INC_DIRS}
         )
       target_compile_definitions(${opName}_${socVersion}_tiling_tmp PRIVATE LOG_CPP _GLIBCXX_USE_CXX11_ABI=0)
       target_link_libraries(
@@ -349,8 +345,8 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
         ${opName}_${socVersion}_cases_obj
         PRIVATE ${ASCEND_DIR}/include/base/context_builder ${PROJECT_SOURCE_DIR}/tests/ut/op_kernel
                 ${PROJECT_SOURCE_DIR}/tests/ut/common ${PROJECT_SOURCE_DIR}/common/inc
-                ${ASCEND_DIR}/include/op_common ${ASCEND_DIR}/include/tiling
-                ${ASCEND_DIR}/include/op_common/op_host
+                ${ASCEND_DIR}/pkg_inc/base
+                ${ASCEND_DIR}/include/tiling ${OPBASE_INC_DIRS}
         )
       target_link_libraries(
         ${opName}_${socVersion}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> tikicpulib::${socVersion}
