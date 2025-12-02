@@ -18,7 +18,7 @@
 
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
-#include "../inc/platform.h"
+#include "op_kernel/platform_util.h"
 using namespace AscendC;
 namespace MaskedSelectV3 {
 #define IS_1_BYTES_TYPE is_same<T, int8_t>::value || is_same<T, uint8_t>::value
@@ -119,7 +119,7 @@ public:
     __aicore__ inline void MoveOutputDataFromWorkspaceToGM(GM_ADDR y)
     {
         pipe.Reset();
-        pipe.InitBuffer(shapeoutDimBuffer, 1, platform::GetUbBlockSize()); // 32，单位字节。不考虑对齐的应该为 SHAPEOUT_SIZE * sizeof(uint64_t)
+        pipe.InitBuffer(shapeoutDimBuffer, 1, Ops::Base::GetUbBlockSize()); // 32，单位字节。不考虑对齐的应该为 SHAPEOUT_SIZE * sizeof(uint64_t)
         pipe.InitBuffer(offsetOtherBuffer, 1, this->blockDim * HEAD_BLOCK_SIZE);
         pipe.InitBuffer(moveQue, BUFFER_NUM, this->tileLength * sizeof(T));
 
@@ -248,7 +248,7 @@ private:
 
     __aicore__ inline uint16_t GetVLSize()
     {
-        return platform::GetVRegSize() / sizeof(T);
+        return Ops::Base::GetVRegSize() / sizeof(T);
     };
 
     template <typename T1>
