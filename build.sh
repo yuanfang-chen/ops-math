@@ -335,7 +335,6 @@ usage() {
   echo "    --make_clean make clean"
   echo "    --disable_asan disable asan"
   echo "    --valgrind run ut with valgrind. This option will disable asan, noexec and run utest by valgrind"
-  echo ""
   echo "    --ops Compile specified operator, use snake name, like: --ops=add,add_lora, use ',' to separate different operator"
   echo "    --soc Compile binary with specified Ascend SoC, like: --soc=ascend910b"
   echo "    --vendor_name Specify the custom operator package vendor name, like: --vendor_name=customize, default to custom"
@@ -589,7 +588,7 @@ checkopts() {
   BUILD_TYPE=""
   USE_CMD="$*"
 
-  ENABLE_CONVERAGE=FALSE
+  ENABLE_COVERAGE=FALSE
   ENABLE_UT_EXEC=TRUE
   ENABLE_ASAN=TRUE
   ENABLE_VALGRIND=FALSE
@@ -710,7 +709,7 @@ checkopts() {
         cann_3rd_lib_path=*)
           CANN_3RD_LIB_PATH="$(realpath ${OPTARG#*=})"
           ;;
-        cov) ENABLE_CONVERAGE=TRUE ;;
+        cov) ENABLE_COVERAGE=TRUE ;;
         noexec) ENABLE_UT_EXEC=FALSE ;;
         aicpu) AICPU_ONLY=TRUE ;;
         pkg)
@@ -821,6 +820,9 @@ assemble_cmake_args() {
   fi
   if [[ "$ENABLE_UT_EXEC" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_UT_EXEC=TRUE"
+  fi
+  if [[ "$ENABLE_COVERAGE" == "TRUE" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DENABLE_COVERAGE=TRUE"
   fi
   if [[ "$ENABLE_BINARY" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_BINARY=TRUE"
@@ -943,9 +945,6 @@ build_lib() {
     cmake --build . --target ${lib} -- ${VERBOSE} -j $THREAD_NUM
   done
 
-  if [[ "$ENABLE_CONVERAGE" =~ "TRUE" ]]; then
-    cmake --build . --target generate_ops_cpp_cov -- -j $THREAD_NUM
-  fi
   echo $dotted_line
   echo "Build libs ${BUILD_LIBS[@]} success"
   echo $dotted_line
@@ -1018,8 +1017,11 @@ build_ut() {
   echo $dotted_line
   echo "Start to build ut"
 
-  cmake --build . --target ${UT_TARGES[@]} -- ${VERBOSE} -j $THREAD_NUM
-  if [[ "$ENABLE_CONVERAGE" =~ "TRUE" ]]; then
+  for lib in "${UT_TARGES[@]}"; do
+    `find . -name ${lib} -delete`
+    cmake --build . --target ${lib} -- ${VERBOSE} -j $THREAD_NUM
+  done
+  if [[ "$ENABLE_COVERAGE" =~ "TRUE" ]]; then
     cmake --build . --target generate_ops_cpp_cov -- -j $THREAD_NUM
   fi
 }
