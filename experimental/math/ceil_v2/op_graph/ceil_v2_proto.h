@@ -21,18 +21,7 @@
 
 namespace ge {
 
-/**
-*@brief Returns x1 + x2.
-*@par Inputs:
-*Two inputs, including:
-* @li x1: A NCHW or NHWC Tensor. Must be one of the following types: float32.
-* @li x2: A NCHW or NHWC Tensor. Must be one of the following types: float32. \n
 
-*@par Outputs:
-*y: A NCHW or NHWC Tensor. Must be one of the following types: float32.
-*@par Third-party framework compatibility
-*Compatible with the TensorFlow operator CeilV2.
-*/
 REG_OP(CeilV2)
     .INPUT(x1, TensorType({DT_FLOAT, DT_FLOAT16}))
     .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16}))

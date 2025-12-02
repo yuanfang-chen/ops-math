@@ -30,15 +30,15 @@ static ge::graphStatus InferShapeCeilV2(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
 
     // get output shapes
-    gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    gert::Shape* zShape = context->GetOutputShape(IDX_0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, zShape);
 
     // 填充输出shape大小
     auto xShapeSize = xShape->GetDimNum();
-    yShape->SetDimNum(xShapeSize);
+    zShape->SetDimNum(xShapeSize);
     for (size_t i = 0; i < xShapeSize; i++) {
         int64_t dim = xShape->GetDim(i);
-        yShape->SetDim(i, dim);
+        zShape->SetDim(i, dim);
     }
 
     OP_LOGD(context->GetNodeName(), "End to do InferShapeCeilV2");

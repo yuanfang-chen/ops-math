@@ -25,8 +25,8 @@ static ge::graphStatus InferDataTypeCeilV2(gert::InferDataTypeContext* context)
     OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeCeilV2");
 
     
-    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-    context->SetOutputDataType(IDX_0, sizeDtype);
+    ge::DataType Dtype = context->GetInputDataType(IDX_0);
+    context->SetOutputDataType(IDX_0, Dtype);
 
     OP_LOGD(context->GetNodeName(), "End to do InferDataTypeCeilV2");
     return GRAPH_SUCCESS;

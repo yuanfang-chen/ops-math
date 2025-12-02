@@ -20,7 +20,7 @@
       ],
       "outputs": [
         {
-          "name": "y",
+          "name": "z",
           "index": 0,
           "dtype": "float32",
           "format": "ND",
@@ -51,7 +51,7 @@
       ],
       "outputs": [
         {
-          "name": "y",
+          "name": "z",
           "index": 0,
           "dtype": "float16",
           "format": "ND",

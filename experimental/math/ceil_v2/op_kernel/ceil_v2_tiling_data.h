@@ -13,24 +13,17 @@
  * \file ceil_v2_tiling_data.h
  * \brief tiling data struct
 */
-
 #ifndef _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
 #define _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
 
-constexpr int32_t MAX_USE_CORE_NUM = 32;  // 设置合理的最大核数
-
 struct CeilV2TilingData {
-    int64_t totalLength;
-    int32_t coreNum;
-
-    // 核间划分
-    int32_t core_element_start[MAX_USE_CORE_NUM];
-    int32_t core_element_end[MAX_USE_CORE_NUM];
-    int32_t core_element_count[MAX_USE_CORE_NUM];
-
-    // 核内划分
-    int32_t tile_element_num;
-    int32_t core_loop_times[MAX_USE_CORE_NUM];
-    int32_t core_tail_elements[MAX_USE_CORE_NUM];
+    int64_t smallCoreDataNum;
+    int64_t bigCoreDataNum;
+    int64_t finalBigTileNum;
+    int64_t finalSmallTileNum;
+    int64_t tileDataNum;
+    int64_t smallTailDataNum;
+    int64_t bigTailDataNum;
+    int64_t tailBlockNum;
 };
 #endif

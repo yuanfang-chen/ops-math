@@ -179,8 +179,8 @@ int CreateOppInGraph(
     Status ret = SUCCESS;
     // 自定义代码：添加单算子定义到图中
     auto add1 = op::CeilV2("add1");
-    std::vector<int64_t> xShape = {32, 4, 4, 4};
-    ADD_INPUT(1, x1, inDtype, xShape,3.9);
+    std::vector<int64_t> xShape = {1, 4, 4, 4};
+    ADD_INPUT(1, x1, inDtype, xShape,6.1f);
 
     ADD_OUTPUT(1, y, inDtype, xShape);
 
