@@ -17,7 +17,7 @@
 #include <array>
 #include "gtest/gtest.h"
 
-#include "aclnn_roll.h"
+#include "level2/aclnn_roll.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -54,6 +54,12 @@ protected:
         uint64_t workspaceSize = 0;
         aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
         EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+<<<<<<< HEAD
+=======
+        if (!skip_precision)
+            // ut.TestPrecision();
+            return;
+>>>>>>> 910f461b... modify all
     }
 
     void test_run_invalid(

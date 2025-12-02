@@ -266,7 +266,7 @@ aclnnStatus aclnnRollGetWorkspaceSize(
     }
     bool needSqueeze = (x->GetViewShape().GetDimNum() == 2 && x->GetViewShape().GetDim(0) == 1 && hasDim1);
     const int64_t appendDim[] = {0};
-    aclIntArray *dimArray = (uniqueExecutor.get())->AllocIntArray(appendDim, 1);
+    aclIntArray* dimArray = (uniqueExecutor.get())->AllocIntArray(appendDim, 1);
     if (needSqueeze) {
         xContiguous = l0op::SqueezeNd(xContiguous, dimArray, uniqueExecutor.get());
         CHECK_RET(xContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);

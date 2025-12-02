@@ -587,5 +587,6 @@
     {"name":"UnfoldGrad", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync": true},
     {"name":"SimThreadExponential", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync": false},
     {"name":"Bincount", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
-    {"name":"Addr", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""}
+    {"name":"Addr", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
+    {"name": "Roll", "compute_units": ["ascend910_95"], "auto_sync": false}
 ]

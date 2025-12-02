@@ -39,34 +39,39 @@ static bool IsAiCoreSupport()
     return false;
 }
 
- aclTensor *RollAiCore(const aclTensor *x, const aclIntArray *shifts, const aclIntArray *dims, aclTensor *rollOut,
-    aclOpExecutor *executor) {
+aclTensor* RollAiCore(
+    const aclTensor* x, const aclIntArray* shifts, const aclIntArray* dims, aclTensor* rollOut, aclOpExecutor* executor)
+{
     L0_DFX(RollAiCore, x, shifts, dims);
 
     auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Roll, OP_INPUT(x), OP_OUTPUT(rollOut), OP_ATTR(shifts, dims));
-    if (ret !=  ACL_SUCCESS) {
-      OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "RollAiCore ADD_TO_LAUNCHER_LIST_AICORE failed.");
-      return nullptr;
+    if (ret != ACL_SUCCESS) {
+        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "RollAiCore ADD_TO_LAUNCHER_LIST_AICORE failed.");
+        return nullptr;
     }
     return rollOut;
 }
 
-aclTensor *RollAiCpu(const aclTensor *x, const aclIntArray *shifts, const aclIntArray *dims, aclTensor *rollOut,
-                     aclOpExecutor *executor)
+aclTensor* RollAiCpu(
+    const aclTensor* x, const aclIntArray* shifts, const aclIntArray* dims, aclTensor* rollOut, aclOpExecutor* executor)
 {
     L0_DFX(RollAiCpu, x, shifts, dims);
 
     static internal::AicpuTaskSpace space("Roll", ge::DEPEND_IN_SHAPE, true);
     op::DataType inputDtype = x->GetDataType();
     op::DataType int64Dtype = op::DataType::DT_INT64;
-    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(Roll, OP_ATTR_NAMES({"T", "Tshift", "Taxis"}), OP_INPUT(x, shifts, dims),
-        OP_OUTPUT(rollOut), OP_ATTR(inputDtype, int64Dtype, int64Dtype));
+    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(
+        Roll, OP_ATTR_NAMES({"T", "Tshift", "Taxis"}), OP_INPUT(x, shifts, dims), OP_OUTPUT(rollOut),
+        OP_ATTR(inputDtype, int64Dtype, int64Dtype));
     CHECK_RET(ret == ACLNN_SUCCESS, nullptr);
     return rollOut;
 }
 
-const aclTensor *Roll(const aclTensor *x, const aclIntArray *shifts, const aclIntArray *dims, aclOpExecutor *executor) {
-    if(x == nullptr) { return nullptr; }
+const aclTensor* Roll(const aclTensor* x, const aclIntArray* shifts, const aclIntArray* dims, aclOpExecutor* executor)
+{
+    if (x == nullptr) {
+        return nullptr;
+    }
     auto rollOut = executor->AllocTensor(x->GetViewShape(), x->GetDataType(), x->GetViewFormat());
     if (IsAiCoreSupport())
         RollAiCore(x, shifts, dims, rollOut, executor);
@@ -75,4 +80,4 @@ const aclTensor *Roll(const aclTensor *x, const aclIntArray *shifts, const aclIn
     return rollOut;
 }
 
-}  // namespace l0op
+} // namespace l0op
