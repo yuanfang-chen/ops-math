@@ -185,12 +185,22 @@ remove_module() {
   done
 }
 
+remove_init_py() {
+  local built_in_impl_path=${TARGET_OPP_BUILT_IN}/op_impl/ai_core/tbe/impl/ops_math
+
+  [ -e ${built_in_impl_path}/__init__.py ] && rm ${built_in_impl_path}/__init__.py > /dev/null 2>&1
+
+  [ -e ${built_in_impl_path}/dynamic/__init__.py ] && rm ${built_in_impl_path}/dynamic/__init__.py > /dev/null 2>&1
+}
+
 remove_ops_math() {
   if [ "$(id -u)" != 0 ] && [ ! -w "${TARGET_OPP_BUILT_IN}" ]; then
     chmod u+w -R "${TARGET_OPP_BUILT_IN}" 2>/dev/null
   fi
 
   remove_module
+
+  remove_init_py
 
   if [ "${UNINSTALL_MODE}" != "upgrade" ]; then
     logandprint "[INFO]: Delete the install info file (${INSTALL_INFO_FILE})."
@@ -201,33 +211,33 @@ remove_ops_math() {
 }
 
 whl_uninstall_package() {
-    local _module="$1"
-    local _module_apth="$2"
-    if [ ! -d "${_module_apth}/${_module}" ]; then
-        pip3 show "${_module}" > /dev/null 2>&1
-        if [ $? -ne 0 ]; then
-            logandprint "WARNING" "${_module} is not exist."
-        else
-            pip3 uninstall -y "${_module}" 1> /dev/null
-            local ret=$?
-            if [ $ret -ne 0 ]; then
-                logandprint "WARNING" "uninstall ${_module} failed, error code: $ret."
-                exit 1
-            else
-                logandprint "INFO" "${_module} uninstalled successfully!"
-            fi
-        fi
-    else
-        export PYTHONPATH="${_module_apth}"
-        pip3 uninstall -y "${_module}" > /dev/null 2>&1
-        local ret=$?
-        if [ $ret -ne 0 ]; then
-            logandprint "WARNING" "uninstall ${_module} failed, error code: $ret."
-            exit 1
-        else
-            logandprint "INFO" "${_module} uninstalled successfully!"
-        fi
-    fi
+  local _module="$1"
+  local _module_apth="$2"
+  if [ ! -d "${_module_apth}/${_module}" ]; then
+      pip3 show "${_module}" > /dev/null 2>&1
+      if [ $? -ne 0 ]; then
+          logandprint "WARNING" "${_module} is not exist."
+      else
+          pip3 uninstall -y "${_module}" 1> /dev/null
+          local ret=$?
+          if [ $ret -ne 0 ]; then
+              logandprint "WARNING" "uninstall ${_module} failed, error code: $ret."
+              exit 1
+          else
+              logandprint "INFO" "${_module} uninstalled successfully!"
+          fi
+      fi
+  else
+      export PYTHONPATH="${_module_apth}"
+      pip3 uninstall -y "${_module}" > /dev/null 2>&1
+      local ret=$?
+      if [ $ret -ne 0 ]; then
+          logandprint "WARNING" "uninstall ${_module} failed, error code: $ret."
+          exit 1
+      else
+          logandprint "INFO" "${_module} uninstalled successfully!"
+      fi
+  fi
 }
 
 uninstall_es_whl() {
