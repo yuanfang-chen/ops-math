@@ -13,8 +13,8 @@
  * \file ceil_v2_tiling_data.h
  * \brief tiling data struct
 */
-#ifndef _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
-#define _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
+#ifndef _CEIL_V2_TILING_DATA_H_
+#define _CEIL_V2_TILING_DATA_H_
 
 struct CeilV2TilingData {
     int64_t smallCoreDataNum;

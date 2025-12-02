@@ -125,15 +125,7 @@ static ge::graphStatus CeilV2TilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
-    // handle empty input
-    if (totalIdx <= 0) {
-        CeilV2TilingData* tiling = context->GetTilingData<CeilV2TilingData>();
-        OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-        memset_s(tiling, sizeof(CeilV2TilingData), 0, sizeof(CeilV2TilingData));
-        context->SetBlockDim(1);
-        context->SetTilingKey(GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0));
-        return ge::GRAPH_SUCCESS;
-    }
+    
 
     // 3. workspace
     OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
@@ -170,7 +162,9 @@ static ge::graphStatus CeilV2TilingFunc(gert::TilingContext* context)
     // 总 block 数（向上取整）
     uint64_t blocksTotal = (inputLengthBytes + BLOCK_SIZE - 1ULL) / BLOCK_SIZE;
     uint64_t coreNum64 = static_cast<uint64_t>(coreNum);
-    if (coreNum64 > blocksTotal) coreNum64 = blocksTotal;
+    if (coreNum64 > blocksTotal){
+        coreNum64 = blocksTotal;
+    }
     if (coreNum64 == 0ULL) coreNum64 = 1ULL; // 最少 1 core
     uint32_t finalCoreNum = static_cast<uint32_t>(coreNum64);
 
