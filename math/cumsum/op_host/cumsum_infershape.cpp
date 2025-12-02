@@ -12,3 +12,22 @@
  * \file cumsum_infershape.cpp
  * \brief
  */
+
+#include "infershape_elewise_util.h"
+#include "log/log.h"
+#include "register/op_impl_registry.h"
+
+using namespace ge;
+namespace ops {
+
+static ge::graphStatus InferDataType4Cumsum(gert::InferDataTypeContext* context)
+{
+  OP_LOGI("Begin InferDataType4Cumsum");
+
+  const ge::DataType x1DataType = context->GetInputDataType(0);
+  context->SetOutputDataType(0, x1DataType);
+  return ge::GRAPH_SUCCESS;
+}
+
+IMPL_OP_INFERSHAPE(Cumsum).InferShape(Ops::Base::InferShape4Elewise).InferDataType(InferDataType4Cumsum);
+} // namespace ops

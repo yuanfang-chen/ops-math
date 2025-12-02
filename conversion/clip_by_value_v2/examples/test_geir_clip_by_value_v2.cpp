@@ -222,7 +222,7 @@ bool CreateAndConfigGraph(Graph& graph, std::vector<ge::Tensor>& input) {
 
     std::cout << inDtype << std::endl;
 
-    ret = CreateOppInGraph(inDtype, input, inputs, outputs, graph);
+    Status ret = CreateOppInGraph(inDtype, input, inputs, outputs, graph);
     if (ret != SUCCESS) {
         printf("%s - ERROR - [XIR]: Create ir session using build options failed\n", GetTime().c_str());
         return false;

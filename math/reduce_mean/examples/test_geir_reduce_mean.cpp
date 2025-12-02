@@ -187,11 +187,11 @@ int CreateOppInGraph(DataType inDtype1, DataType inDtype2, std::vector<ge::Tenso
 {
     Status ret = SUCCESS;
     // 自定义代码：添加单算子定义到图中
-    auto add1 = op::ReduceMean("reduce_mean");    
+    auto add1 = op::ReduceMean("reduce_mean");
     std::vector<std::vector<int64_t>> shapes = {{4, 3, 6}, {1}, {3, 6}};
 
     ADD_INPUT(1, x, inDtype1, shapes[0]);
-    ADD_INPUT(2, axes, inDtype2, shapes[1]);    
+    ADD_CONST_INPUT(2, axes, inDtype2, shapes[1]);    
     ADD_OUTPUT(3, y, inDtype1, shapes[2]);
     ADD_INPUT_ATTR(keep_dims, false);
     ADD_INPUT_ATTR(noop_with_empty_axes, true);

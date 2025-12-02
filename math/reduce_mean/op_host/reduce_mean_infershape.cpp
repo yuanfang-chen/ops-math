@@ -13,3 +13,32 @@
  * \brief
  */
 
+#include "infershape_reduce_util.h"
+#include "log/log.h"
+#include "register/op_impl_registry.h"
+
+
+using namespace ge;
+namespace ops {
+
+static ge::graphStatus InferDataType4ReduceMean(gert::InferDataTypeContext* context)
+{
+    OP_LOGI("Begin InferDataType4ReduceMean.");
+
+    const ge::DataType x1DataType = context->GetInputDataType(0);
+    context->SetOutputDataType(0, x1DataType);
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus InferShape4ReduceMean(gert::InferShapeContext* context)
+{
+    OP_LOGI("Begin InferShape4ReduceMean.");
+    return Ops::Base::InferShape4Reduce(context);
+}
+
+IMPL_OP_INFERSHAPE(ReduceMean)
+    .InferShape(InferShape4ReduceMean)
+    .InferDataType(InferDataType4ReduceMean)
+    .InputsDataDependency({1});
+
+} // namespace ops
