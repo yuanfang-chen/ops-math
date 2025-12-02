@@ -1,5 +1,7 @@
 # aclnnAtan&aclnnInplaceAtan
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/atan)
+
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |

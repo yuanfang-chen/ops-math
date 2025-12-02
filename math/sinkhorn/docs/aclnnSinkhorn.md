@@ -1,5 +1,7 @@
 # aclnnSinkhorn
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/sinkhorn)
+
 ## 支持的产品型号
 
 - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>。
