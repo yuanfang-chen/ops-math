@@ -28,7 +28,7 @@ constexpr uint64_t PHILOX_M4x32_0 = 3528531795;
 constexpr uint64_t PHILOX_M4x32_1 = 3449720151;
 constexpr float CURAND_2POW32_INV = 2.3283064e-10;
 constexpr uint32_t PER_UINT8_8BITS = 8;
-constexpr uint32_t REPEAT_NUM_128 = 128;
+constexpr uint32_t REPEAT_NUM_64 = 64;
 constexpr float DOUBLE = 2;
 constexpr uint32_t UINT_DOUBLE = 2;
 constexpr uint32_t UINT_THREE = 3;
@@ -340,7 +340,7 @@ public:
             AscendC::PipeBarrier<PIPE_V>();
             AscendC::Select<float, uint8_t>(
                 ctrTensorTmp.template ReinterpretCast<float>(), zeroMask, ctrTensorTmp.template ReinterpretCast<float>(), 1, AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE,
-                REPEAT_NUM_128, batchNumCurHandle * unroll_factor * blockSize / REPEAT_NUM_128, { 1, 1, 1, 8, 8, 8 });
+                REPEAT_NUM_64, batchNumCurHandle * unroll_factor * blockSize / REPEAT_NUM_64, { 1, 1, 1, 8, 8, 8 });
             AscendC::PipeBarrier<PIPE_V>();
             halfEpsilon = EPSILON_ / DOUBLE;
             AscendC::CompareScalar<float, uint8_t>(zeroMask, ctrTensorTmp.template ReinterpretCast<float>(), 1 - halfEpsilon, AscendC::CMPMODE::LT, batchNumCurHandle * unroll_factor * blockSize);
@@ -349,7 +349,7 @@ public:
             AscendC::PipeBarrier<PIPE_V>();
             AscendC::Select<float, uint8_t>(
                 ctrTensorTmp.template ReinterpretCast<float>(), zeroMask, ctrTensorTmp.template ReinterpretCast<float>(), -halfEpsilon, AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE,
-                REPEAT_NUM_128, batchNumCurHandle * unroll_factor * blockSize / REPEAT_NUM_128, { 1, 1, 1, 8, 8, 8 });
+                REPEAT_NUM_64, batchNumCurHandle * unroll_factor * blockSize / REPEAT_NUM_64, { 1, 1, 1, 8, 8, 8 });
             AscendC::PipeBarrier<PIPE_V>();
             AscendC::Muls<float>(ctrTensorTmp.template ReinterpretCast<float>(), ctrTensorTmp.template ReinterpretCast<float>(), -1, batchNumCurHandle * unroll_factor * blockSize);
             AscendC::PipeBarrier<PIPE_V>();
