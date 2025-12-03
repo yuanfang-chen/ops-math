@@ -162,6 +162,15 @@ static bool CheckNotOverflow(const aclTensor* selfRef, const aclScalar* fillValu
     return overFlowFlag == 1;
 }
 
+static void CheckFormat(const aclTensor* x)
+{
+    op::Format format = x->GetStorageFormat();
+    if (format == Format::FORMAT_FRACTAL_NZ) {
+        OP_LOGW("Format of input gets [%s], this format mat lead to precision failure",
+        op::ToString(format).GetString());
+    }
+}
+
 static aclnnStatus CheckParams(const aclTensor* selfRef, const aclScalar* fillValue)
 {
     // 1. 检查参数是否为空指针
@@ -179,6 +188,7 @@ static aclnnStatus CheckParams(const aclTensor* selfRef, const aclScalar* fillVa
     // 5. 检查是否溢出
     CHECK_RET(CheckNotOverflow(selfRef, fillValue), ACLNN_ERR_PARAM_INVALID);
 
+    CheckFormat(selfRef);
     return ACLNN_SUCCESS;
 }
 
