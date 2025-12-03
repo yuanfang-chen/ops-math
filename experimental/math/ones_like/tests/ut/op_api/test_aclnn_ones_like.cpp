@@ -39,10 +39,10 @@ TEST_F(l2_ones_like_test, case_01_float)
     op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
 
     auto selfDesc =
-        TensorDesc({2, 2}, ACL_BOOL, ACL_FORMAT_ND).Value(vector<float>{-1.023, 2023.08, 3.14, 10987654321.0});
-    auto outDesc = TensorDesc({2, 2}, ACL_BOOL, ACL_FORMAT_ND);
+        TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{-1.023, 2023.08, 3.14, 10987654321.0});
+    auto outDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
 
-    auto ut = OP_API_UT(aclnnSWhere, INPUT(conditionDesc, selfDesc, otherDesc), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnInplaceOne, OUTPUT(outDesc));
 
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
