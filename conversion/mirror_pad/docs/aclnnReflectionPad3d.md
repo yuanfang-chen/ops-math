@@ -80,10 +80,11 @@ padding([1,1,1,1,1,1])
   161001(ACLNN_ERR_PARAM_NULLPTR)：1. Tensor为空指针。
   161002(ACLNN_ERR_PARAM_INVALID)：1. self、padding和out的数据类型或数据格式不在支持的范围之内。
                                    2. self、padding和out的输入shape在支持范围之外。
-                                   3. self为空tensor且存在非batch size维度的值为0。
-                                   4. padding的数值大于等于self对应维度的值。
-                                   5. out后三维度的值不等于self后三维度的值加对应padding。
-                                   6. out的shape与实际输出shape不匹配。
+                                   3. 五维self为空tensor且存在非batch size维度的大小为0。
+                                   4. 四维self不支持为空tensor。
+                                   5. padding的数值大于等于self对应维度的值。
+                                   6. out后三维度的值不等于self后三维度的值加对应padding。
+                                   7. out的shape与实际输出shape不匹配。
   ```
 
 ## aclnnReflectionPad3d
@@ -106,6 +107,7 @@ padding([1,1,1,1,1,1])
 ## 约束说明
 
 - 如果计算量过大可能会导致算子执行超时（aicore error类型报错，errorStr为:timeout or trap error），场景为最后2轴合轴小于16，前面的轴合轴超大。
+- 五维self为空tensor且存在非batch size维度的大小为0。四维self不支持为空tensor。
 
 ## 调用示例
 

@@ -62,9 +62,10 @@
   返回161002（ACLNN_ERR_PARAM_INVALID）：1. self、out的数据类型或数据格式不在支持的范围之内。
                                         2. self、out的数据类型不一致。
                                         3. self、padding和out的输入shape在支持范围之外。
-                                        4. self为空tensor且存在非第一维度的大小为0。
-                                        5. padding的数值大于等于self对应维度的大小。
-                                        6. out后两维度的大小不等于self后两维度的大小加对应padding。
+                                        4. 四维self为空tensor且存在非第一维度的大小为0。
+                                        5. 三维self不支持为空tensor。
+                                        6. padding的数值大于等于self对应维度的大小。
+                                        7. out后两维度的大小不等于self后两维度的大小加对应padding。
   ```
 
 ## aclnnCircularPad2d
@@ -90,6 +91,7 @@
 int8：(0， 98304)
 float16/bfloat16：(0， 49152)
 int32/float32：(0， 24576)
+- 四维self为空tensor且存在非第一维度的大小为0。 三维self不支持为空tensor。
 
 ## 调用示例
 
