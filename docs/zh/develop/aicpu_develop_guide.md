@@ -31,7 +31,7 @@ graph LR
 ##  工程创建
 **1. 环境部署**
 
-开发算子前，请参考[环境准备](../invocation/quick_op_invocation.md#环境准备)完成环境搭建。
+开发算子前，请先参考[环境部署](../context/quick_install.md)完成基础环境搭建。
 
 **2. 目录创建**
 
@@ -125,13 +125,13 @@ class AddExampleCpuKernel : public CpuKernel {
   uint32_t Compute(CpuKernelContext &ctx) override;
 };
 }  // namespace aicpu
-```
+   ```
 
 **交付件2：${op_name}_aicpu.cpp**
    Compute函数实现与AI CPU 算子注册
 
    获取输入/输出Tensor信息并进行合法性校验，然后实现核心计算逻辑（如加法操作），并将计算结果设置到输出Tensor中。
-   
+
    示例如下，`AddExample`算子完整代码请参考`examples/add_example_aicpu/op_kernel_aicpu`下[add_example_aicpu.cpp](../../../examples/add_example_aicpu/op_kernel_aicpu/add_example_aicpu.cpp)。
 
 ```C++

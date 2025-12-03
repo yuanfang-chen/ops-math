@@ -58,7 +58,7 @@ git clone https://gitcode.com/cann/${ops_project}.git
 
 ## 配置环境变量
 
-根据实际场景，选择合适的命令。
+请根据实际场景，选择合适的命令。
 
 ```bash
 # 默认路径安装，以root用户为例（非root用户，将/usr/local替换为${HOME}）
