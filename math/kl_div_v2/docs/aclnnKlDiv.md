@@ -23,8 +23,8 @@
     $$
     loss\_pointwise_i=\begin{cases}
     NaN & \text{ if }&logTarget=false \text{ and } target_i <= 0,  \\
-    target_i * \left ( \log{(target_i)}- \log{(self_i)}  \right )  & \text{ if }& logTarget=false， \\
-    \exp^ {target_i} * \left ( target_i- \log{(self_i)} \right )  & \text{ else. }
+    target_i * \left ( \log{(target_i)}- self_i  \right )  & \text{ if }& logTarget=false， \\
+    \exp^ {target_i} * \left ( target_i- self_i \right )  & \text{ else. }
     \end{cases}
     $$
     
@@ -32,8 +32,9 @@
   
     $$
     out=\begin{cases}
-    \frac{\sum loss\_pointwise}{self.size(0)}  & \text{ if }& reduction= 1, \\
+    \bar{loss\_pointwise}  & \text{ if }& reduction= 1, \\
     \sum loss\_pointwise & \text{ elif }& reduction= 2,\\
+    \frac{\sum loss\_pointwise}{self.size(0)} & \text{ elif }& reduction= 3,\\
     loss\_pointwise & \text{ else. }
     \end{cases}
     $$
@@ -58,8 +59,9 @@
      * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：FLOAT、FLOAT16
   * reduction (int64_t，计算输入): 公式中的`reduction`，指定计算完loss_pointwise之后的操作。
     - 0：none，表示不做reduction操作。
-    - 1：batchmean，表示对loss_pointwise取平均，再给out。
-    - 2：sum，表示对loss_pointwise求和，再给out。
+    - 1：mean，表示计算loss_pointwise的均值。
+    - 2：sum，表示对loss_pointwise求和。
+    - 3：batchmean，表示计算批次的平均损失，与Kullback_Leibler散度的数学定义一致。
   * logTarget(bool，计算输入): 指定传入的target数据是否已经做过log操作。
   * out (aclTensor*，计算输出)：公式中的`out`。数据类型与self的数据类型需满足数据类型推导规则（参见[互推导关系](./common/互推导关系.md)）。当`reduction`为 0 时，shape需要与self和target满足[broadcast关系](./common/broadcast关系.md)。当`reduction`不为0时，shape固定为(1,)。[数据格式](common/数据格式.md)支持ND。
      * <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、
