@@ -32,12 +32,13 @@ extern "C" {
 // Sort的self支持的Dtype
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT,  op::DataType::DT_BF16, op::DataType::DT_UINT8,
-    op::DataType::DT_INT8,    op::DataType::DT_INT16,  op::DataType::DT_INT32, op::DataType::DT_INT64};
+    op::DataType::DT_INT8,    op::DataType::DT_INT16,  op::DataType::DT_INT32, op::DataType::DT_INT64,
+    op::DataType::DT_BOOL};
 // Sort的value支持的dtype
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_VALUE = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_DOUBLE, op::DataType::DT_UINT8,
     op::DataType::DT_INT8,    op::DataType::DT_INT16,  op::DataType::DT_INT32, op::DataType::DT_INT64,
-    op::DataType::DT_BF16};
+    op::DataType::DT_BF16, op::DataType::DT_BOOL};
 // Sort的indices支持的dtype
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_INT = {op::DataType::DT_INT64};
 // 910D Sort的self/value支持的dtype
@@ -385,6 +386,12 @@ aclnnStatus aclnnSortGetWorkspaceSize(const aclTensor *self, bool stable, int64_
     // kernel暂不支持bf16输入，转为fp32进行计算
     if (self->GetDataType() == op::DataType::DT_BF16 && GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
         selfContiguous = l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_PARAM_NULLPTR);
+    }
+
+    // kernel暂不支持bool输入，转为uint8进行计算
+    if (self->GetDataType() == op::DataType::DT_BOOL && GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
+        selfContiguous = l0op::Cast(selfContiguous, op::DataType::DT_UINT8, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_PARAM_NULLPTR);
     }
 
