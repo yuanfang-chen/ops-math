@@ -108,22 +108,22 @@ int main()
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
-    std::vector<int64_t> selfXShape = {123, 7, 7, 7};
-    std::vector<DataType> selfXHostData(42189, 7);
+    std::vector<int64_t> selfXShape = {2, 2};
+    std::vector<DataType> selfXHostData(4, 7);
     ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     aclTensor* selfY = nullptr;
     void* selfYDeviceAddr = nullptr;
-    std::vector<int64_t> selfYShape = {123, 7, 7, 7};
-    std::vector<DataType> selfYHostData(42189, 1);
+    std::vector<int64_t> selfYShape = {2, 2};
+    std::vector<DataType> selfYHostData(4, 1);
     ret = CreateAclTensor(selfYHostData, selfYShape, &selfYDeviceAddr, aclDataType::ACL_FLOAT, &selfY);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
-    std::vector<int64_t> outShape = {123, 7, 7, 7};
-    std::vector<DataType> outHostData(42189, 0);
+    std::vector<int64_t> outShape = {2, 2};
+    std::vector<DataType> outHostData(4, 0);
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
