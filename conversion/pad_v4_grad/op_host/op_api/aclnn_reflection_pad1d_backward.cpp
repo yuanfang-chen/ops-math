@@ -60,6 +60,13 @@ inline static bool CheckDtypeValid(const aclTensor* gradOutput, const aclTensor*
 
 inline static bool CheckFormat(const aclTensor* gradOutput, const aclTensor* self, const aclTensor* gradInput)
 {
+    // 如果输入格式是私有格式，记录日志，直接报错
+    if (op::IsPrivateFormat(gradOutput->GetStorageFormat()) || op::IsPrivateFormat(self->GetStorageFormat()) ||
+        op::IsPrivateFormat(gradInput->GetStorageFormat())) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND.");
+        return false;
+    }
+
     OP_CHECK(
         gradOutput->GetViewFormat() == self->GetViewFormat() &&
             gradOutput->GetViewFormat() == gradInput->GetViewFormat(),

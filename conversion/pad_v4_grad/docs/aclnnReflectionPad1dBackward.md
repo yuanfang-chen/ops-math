@@ -52,7 +52,7 @@
   返回161001(ACLNN_ERR_PARAM_NULLPTR)：1. gradOutput, self, padding, gradInput任何一个为空指针。
   返回161002(ACLNN_ERR_PARAM_INVALID)：1. gradOutput、self、padding和gradInput的数据类型或数据格式不在支持的范围之内。
   				     2. gradOutput、self、padding和gradInput的输入shape在支持范围之外。
-  				     3. self为空tensor且存在非第一维度的值为0。
+  				     3. self为空tensor且self后两个维度的值存在0。
   				     4. padding内的数值大于等于self的维度。
   				     5. gradOutput shape需要与reflection_pad1d正向传播的output一致。
   ```
