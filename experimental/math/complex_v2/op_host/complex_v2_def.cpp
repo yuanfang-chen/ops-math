@@ -44,7 +44,7 @@ public:
             .AutoContiguous();
         this->Output("y") // 输出y定义
             .ParamType(REQUIRED)
-            .DataType({ge::DT_FLOAT, ge::DT_INT32})
+            .DataType({ge::DT_FLOAT, ge::DT_FLOAT16})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
