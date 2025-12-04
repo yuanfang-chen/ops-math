@@ -52,7 +52,8 @@ static inline bool CheckDtypeValid(const aclTensor *input, const aclTensor *out,
   return true;
 }
 
-static inline bool CheckShape(const aclTensor *input, const aclScalar *axis) {
+
+static inline bool CheckShape(const aclTensor *input, const aclTensor *out, const aclScalar *axis) {
   int32_t inputDim = input->GetViewShape().GetDimNum();
   int32_t inputAxis = axis->ToInt32();
   if (inputDim == 0 && inputAxis != 0 && inputAxis != -1) {
@@ -62,6 +63,7 @@ static inline bool CheckShape(const aclTensor *input, const aclScalar *axis) {
     OP_LOGE(ACLNN_ERR_PARAM_INVALID, "input dim(%d) out of range(%d,%d)", inputAxis, -inputDim, inputDim - 1);
     return false;
   }
+  OP_CHECK_SHAPE_NOT_EQUAL(out,input,return false);
   return true;
 }
 
@@ -71,7 +73,7 @@ static aclnnStatus CheckParams(const aclTensor *input, const aclTensor *out, con
   // 2. 检查参数的数据类型是否符合预期
   CHECK_RET(CheckDtypeValid(input, out, inputDim), ACLNN_ERR_PARAM_INVALID);
   // 3. 检查输入tensor的shape
-  CHECK_RET(CheckShape(input, inputDim), ACLNN_ERR_PARAM_INVALID);
+  CHECK_RET(CheckShape(input, out, inputDim), ACLNN_ERR_PARAM_INVALID);
   return ACLNN_SUCCESS;
 }
 
@@ -93,6 +95,10 @@ static aclnnStatus doGetWorkspaceSize(aclTensor *input, const aclScalar *inputDi
   auto uniqueExecutor = CREATE_EXECUTOR();
   CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
+  // 检查Format
+  if(input->GetStorageFormat() != Format::FORMAT_ND){
+    OP_LOGW("Format only support ND");
+  }
   // 参数检查
   auto ret = CheckParams(input, out, inputDim, workspaceSize);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
