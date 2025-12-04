@@ -20,11 +20,21 @@
 #include "graph/types.h"
 
 namespace ge {
+/**
+*@brief Returns element-wise smallest integer not less than "x".
 
+*@par Inputs:
+
+x: A ND Tensor of type bfloat16 or float16 or float32 or float64. \n
+*@par Outputs:
+*y: A ND Tensor. Has the same dtype as "x".
+*@par Third-party framework compatibility
+*Compatible with the TensorFlow operator Ceil.
+*/
 
 REG_OP(CeilV2)
-    .INPUT(x1, TensorType({DT_FLOAT, DT_FLOAT16}))
-    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16}))
+    .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16}))
+    .OUTPUT(z, TensorType({DT_FLOAT, DT_FLOAT16}))
     .OP_END_FACTORY_REG(CeilV2)
 
 } // namespace ge
