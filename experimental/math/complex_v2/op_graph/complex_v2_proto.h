@@ -32,7 +32,7 @@
 namespace ge {
 
 /**
-*@brief Returns x1 + x2.
+*@brief Returns x1 + x2*i.
 *@par Inputs:
 *Two inputs, including:
 * @li x1: A NCHW or NHWC Tensor. Must be one of the following types: float32.
@@ -44,9 +44,9 @@ namespace ge {
 *Compatible with the TensorFlow operator ComplexV2.
 */
 REG_OP(ComplexV2)
-    .INPUT(x1, TensorType({DT_FLOAT, DT_FLOAT16}))
-    .INPUT(x2, TensorType({DT_FLOAT, DT_FLOAT16}))
-    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16}))
+    .INPUT(x1, TensorType({DT_FLOAT}))
+    .INPUT(x2, TensorType({DT_FLOAT}))
+    .OUTPUT(y, TensorType({DT_FLOAT}))
     .OP_END_FACTORY_REG(ComplexV2)
 
 } // namespace ge
