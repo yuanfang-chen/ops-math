@@ -125,6 +125,13 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* y) {
   return ACLNN_SUCCESS;
 }
 
+static void CheckFormat(const aclTensor* self){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  if (selfStorageFormat == ge::Format::FORMAT_FRACTAL_NZ){
+    OP_LOGW("aclnnDiag doesn't support format NZ.");
+  }
+}
+
 aclnnStatus aclnnDiagGetWorkspaceSize(const aclTensor* self, int64_t diagonal, aclTensor* out,
                                       uint64_t* workspaceSize, aclOpExecutor** executor) {
   L2_DFX_PHASE_1(aclnnDiag, DFX_IN(self, diagonal), DFX_OUT(out));
@@ -133,6 +140,8 @@ aclnnStatus aclnnDiagGetWorkspaceSize(const aclTensor* self, int64_t diagonal, a
 
   auto ret = CheckParams(self, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
+  CheckFormat(self);
 
   if ((self->IsEmpty() && diagonal == 0) || CheckDiagonal(self, diagonal)) {
     *workspaceSize = 0;

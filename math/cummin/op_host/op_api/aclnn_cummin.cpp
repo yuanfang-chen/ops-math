@@ -166,6 +166,13 @@ static const aclTensor* AdaptInputZeroDimTensor(const aclTensor *self, aclOpExec
   return selfReshape;
 }
 
+static void CheckFormat(const aclTensor* self){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  if (selfStorageFormat == ge::Format::FORMAT_FRACTAL_NZ){
+    OP_LOGW("aclnnCummin doesn't support format NZ.");
+  }
+}
+
 aclnnStatus aclnnCumminGetWorkspaceSize(const aclTensor* self, int64_t dim, aclTensor* valuesOut, aclTensor* indicesOut,
                                         uint64_t* workspaceSize, aclOpExecutor** executor) {
   OP_CHECK_COMM_INPUT(workspaceSize, executor);
@@ -174,6 +181,8 @@ aclnnStatus aclnnCumminGetWorkspaceSize(const aclTensor* self, int64_t dim, aclT
 
   auto ret = CheckParamsCummin(self, dim, valuesOut, indicesOut);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
+  CheckFormat(self);
 
   auto uniqueExecutor = CREATE_EXECUTOR();
   CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
