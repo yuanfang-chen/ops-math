@@ -31,11 +31,11 @@
 namespace ge {
 
 /**
-*@brief Returns x1 + x2.
+*@brief Returns tanx1.
 *@par Inputs:
 *Two inputs, including:
-* @li x1: A NCHW or NHWC Tensor. Must be one of the following types: float32.
-* @li x2: A NCHW or NHWC Tensor. Must be one of the following types: float32. \n
+* @li x: A NCHW or NHWC Tensor. Must be one of the following types: float32,float16.
+* @li y: A NCHW or NHWC Tensor. Must be one of the following types: float32,float16. \n
 
 *@par Outputs:
 *y: A NCHW or NHWC Tensor. Must be one of the following types: float32.
@@ -43,7 +43,7 @@ namespace ge {
 *Compatible with the TensorFlow operator TanV2.
 */
 REG_OP(TanV2)
-    .INPUT(x1, TensorType({DT_FLOAT, DT_FLOAT16}))
+    .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16}))
     .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16}))
     .OP_END_FACTORY_REG(TanV2)
 
