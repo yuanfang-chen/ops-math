@@ -1,7 +1,7 @@
-# ReluGrad
+# SwishGrad
 
 ## 功能说明
-ReLU 梯度计算算子
+SwishGrad算子
 
 ## 产品支持
 - Atlas A2 训练系列产品
@@ -13,5 +13,3 @@ ReLU 梯度计算算子
 - tests/ - 测试文件
 - docs/ - 文档
 
----
-Signed-off-by: 你的名字 <你的邮箱>
