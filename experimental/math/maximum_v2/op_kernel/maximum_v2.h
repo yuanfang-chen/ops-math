@@ -122,7 +122,7 @@ __aicore__ inline void MaximumV2<T>::Compute(int32_t progress)
     AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
 
-     if constexpr (std::is_same_v<T, bfloat16_t>) {
+    if constexpr (std::is_same_v<T, bfloat16_t>) {
         auto tmpX = tmpBuf0.Get<float>();
         auto tmpY = tmpBuf1.Get<float>();
         AscendC::Cast(tmpX, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
