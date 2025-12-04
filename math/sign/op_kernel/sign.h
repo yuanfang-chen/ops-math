@@ -51,6 +51,8 @@ private:
     AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp2;
     AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp3;
     AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp4;
+    AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp5;
+    AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp6;
     AscendC::GlobalTensor<TYPE_X> xGm;
     AscendC::GlobalTensor<TYPE_X> yGm;
     uint64_t coreDataNum;
@@ -84,15 +86,26 @@ __aicore__ inline void KernelSign<TYPE_X>::Init(
     yGm.SetGlobalBuffer((__gm__ TYPE_X*)y + globalBufferIndex, this->coreDataNum);
     pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
     pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
-    if constexpr (std::is_same_v<TYPE_X, bfloat16_t>) {
-        pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
-        pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(float));
-    } else if constexpr (std::is_same_v<TYPE_X, float>) {
-        pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
-        pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(float));
-        pipe.InitBuffer(tmp3, this->tileDataNum * sizeof(half));
-        pipe.InitBuffer(tmp4, this->tileDataNum * sizeof(half));
+    if constexpr (!std::is_same_v<TYPE_X, int32_t>) {
+        if constexpr (std::is_same_v<TYPE_X, bfloat16_t>) {
+            pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
+            pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(float));
+            pipe.InitBuffer(tmp3, this->tileDataNum * sizeof(float));
+            pipe.InitBuffer(tmp4, this->tileDataNum * sizeof(float));
+            pipe.InitBuffer(tmp5, this->tileDataNum * sizeof(half));
+            pipe.InitBuffer(tmp6, this->tileDataNum * sizeof(half));
+        }else if constexpr (std::is_same_v<TYPE_X, half>)
+            pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(half));
+            pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(half));
+            pipe.InitBuffer(tmp3, this->tileDataNum * sizeof(half));
+        }else{
+            pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
+            pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(float));
+            pipe.InitBuffer(tmp3, this->tileDataNum * sizeof(float));
+            pipe.InitBuffer(tmp4, this->tileDataNum * sizeof(half));
+            pipe.InitBuffer(tmp5, this->tileDataNum * sizeof(half));
     }
+
 }
 
 template <typename TYPE_X>
@@ -116,26 +129,51 @@ __aicore__ inline void KernelSign<TYPE_X>::Compute(int32_t progress)
 {
     AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.DeQue<TYPE_X>();
     AscendC::LocalTensor<TYPE_X> yLocal = outQueueY.AllocTensor<TYPE_X>();
-    if constexpr (std::is_same_v<TYPE_X, bfloat16_t>) {
-        AscendC::LocalTensor<float> xFP32 = tmp1.Get<float>();
-        AscendC::LocalTensor<float> tmp = tmp2.Get<float>();
-        AscendC::Cast(xFP32, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::PipeBarrier<PIPE_V>();
-        AscendC::Sign(tmp, xFP32, this->processDataNum);
-        AscendC::PipeBarrier<PIPE_V>();
-        AscendC::Cast(yLocal, tmp, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-    } else if constexpr (std::is_same_v<TYPE_X, int32_t>) {
+    if constexpr (std::is_same_v<TYPE_X, int32_t>) {
         AscendC::Maxs(xLocal, xLocal, -1, this->processDataNum);
         AscendC::PipeBarrier<PIPE_V>();
         AscendC::Mins(yLocal, xLocal, 1, this->processDataNum);
+    } else if constexpr (std::is_same_v<TYPE_X, bfloat16_t>) {
+        AscendC::LocalTensor<float> xFP32 = tmp3.Get<float>();
+        AscendC::LocalTensor<float> zeroTensor = tmp4.Get<float>();
+        AscendC::LocalTensor<float> gt = tmp1.Get<float>();
+        AscendC::LocalTensor<float> lt = tmp2.Get<float>();
+        AscendC::LocalTensor<half> tmp = tmp5.Get<half>();
+        AscendC::LocalTensor<half> tmp2 = tmp6.Get<half>();
+        AscendC::Duplicate(zeroTensor, 0.0f, this->processDataNum);
+        AscendC::Cast(xFP32, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
+        AscendC::Compare(gt, xFP32, zeroTensor, AscendC::CMPMODE::GT, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
+        AscendC::Compare(lt, xFP32, zeroTensor, AscendC::CMPMODE::LT, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
+        AscendC::Cast(tmp, gt, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
+        AscendC::Cast(tmp2, lt, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
+        AscendC::Sub(tmp, tmp, tmp2, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
+        AscendC::Cast(yLocal, tmp, AscendC::RoundMode::CAST_RINT, this->processDataNum);
+    } else if constexpr (std::is_same_v<TYPE_X, half>) {
+        AscendC::LocalTensor<half> gt = tmp1.Get<half>();
+        AscendC::LocalTensor<half> lt = tmp2.Get<half>();
+        AscendC::LocalTensor<half> zeroTensor = tmp3.Get<half>();
+        AscendC::Duplicate(zeroTensor, (half)0.0f, this->processDataNum);
+        AscendC::Compare(gt, xLocal, zeroTensor, AscendC::CMPMODE::GT, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
+        AscendC::Compare(lt, xLocal, zeroTensor, AscendC::CMPMODE::LT, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
+        AscendC::Sub(yLocal, gt, lt, this->processDataNum);
     } else {
         AscendC::LocalTensor<float> gt = tmp1.Get<float>();
         AscendC::LocalTensor<float> lt = tmp2.Get<float>();
-        AscendC::LocalTensor<half> tmp = tmp3.Get<half>();
-        AscendC::LocalTensor<half> tmp2 = tmp4.Get<half>();
-        AscendC::Compare(gt, xLocal, 0, AscendC::CompareMode::COMPARE_GT, this->processDataNum);
+        AscendC::LocalTensor<float> zeroTensor = tmp3.Get<float>();
+        AscendC::LocalTensor<half> tmp = tmp4.Get<half>();
+        AscendC::LocalTensor<half> tmp2 = tmp5.Get<half>();
+        AscendC::Duplicate(zeroTensor, 0.0f, this->processDataNum);
+        AscendC::Compare(gt, xLocal, 0, AscendC::CMPMODE::GT, this->processDataNum);
         AscendC::PipeBarrier<PIPE_V>();
-        AscendC::Compare(lt, xLocal, 0, AscendC::CompareMode::COMPARE_LT, this->processDataNum);
+        AscendC::Compare(lt, xLocal, 0, AscendC::CMPMODE::LT, this->processDataNum);
         AscendC::PipeBarrier<PIPE_V>();
         AscendC::Cast(tmp, gt, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::PipeBarrier<PIPE_V>();
