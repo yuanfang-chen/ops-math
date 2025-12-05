@@ -30,7 +30,7 @@
 namespace ge {
 
 /**
-*@brief Returns x1 + x2.
+*@brief Returns x1 * x2.
 *@par Inputs:
 *Two inputs, including:
 * @li x1: A NCHW or NHWC Tensor. Must be one of the following types: float32.
