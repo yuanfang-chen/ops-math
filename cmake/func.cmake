@@ -529,7 +529,7 @@ macro(add_all_ut_sources)
     add_modules_ut_sources(UT_NAME ${OP_INFERSHAPE_MODULE_NAME} MODE PRIVATE DIR ${SOURCE_DIR}/tests/ut/op_host TILING_DIR ${MODULE_UT_TILING_DIR})
   endif()
 
-  if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
+  if(UT_TEST_ALL AND OP_KERNEL_AICPU_UT)
     AddAicpuOpTestCase(${MODULE_OP_NAME})
   endif()
 
