@@ -27,8 +27,8 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 #define BLOCK_SIZE 32U
-#define UB_DATA_NUM_FLOAT 10U // 对应DT_FLOAT类型的ub分块数量
-#define UB_DATA_NUM_OTHER 10U // 对应其他数据类型的ub分块数量
+#define UB_DATA_NUM_BF16 10U // 对应DT_BF16类型的ub分块数量
+#define UB_DATA_NUM_OTHER 6U // 对应其他数据类型的ub分块数量
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
 struct SignCompileInfo {};
@@ -78,7 +78,7 @@ static ge::graphStatus GetShapeAttrsInfo(
     }
     inputBytes = inputLength / inputNum;
     uint64_t ubDataNumber =
-        (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) ? UB_DATA_NUM_FLOAT : UB_DATA_NUM_OTHER;
+        (context->GetInputDesc(0)->GetDataType() == ge::DT_BF16) ? UB_DATA_NUM_BF16 : UB_DATA_NUM_OTHER;
     tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber;
     if (inputBytes == 0) {
         return ge::GRAPH_FAILED;
