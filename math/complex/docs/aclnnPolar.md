@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-- 算子功能：对输入input做绝对值和angle对应的极坐标求对应的笛卡尔坐标，得到一个复数张量out
+- 接口功能：对输入input做绝对值和angle对应的极坐标求对应的笛卡尔坐标，得到一个复数张量out
 
 - 计算公式：
 
@@ -26,62 +26,194 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnPolarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnPolar”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnPolarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnPolar”接口执行计算。
 
-- `aclnnStatus aclnnPolarGetWorkspaceSize(const aclTensor* input, const aclTensor* angle, aclTensor* out,uint64_t* workspaceSize, aclOpExecutor** executor)`
-- `aclnnStatus aclnnPolar(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)`
+```Cpp
+aclnnStatus aclnnPolarGetWorkspaceSize(
+ const aclTensor* input,
+ const aclTensor* angle,
+ aclTensor*       out,
+ uint64_t*        workspaceSize,
+ aclOpExecutor**  executor)
+```
+
+```Cpp
+aclnnStatus aclnnPolar(
+ void*          workspace,
+ uint64_t       workspaceSize,
+ aclOpExecutor* executor,
+ aclrtStream    stream)
+```
 
 ## aclnnPolarGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
-  - input(aclTensor*，计算输入)：输入的tensor，公式中的`abs`，数据类型支持FLOAT，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，维度最大不超过8维。
+    <table style="undefined;table-layout: fixed; width: 1343px"><colgroup>
+    <col style="width: 155px">
+    <col style="width: 120px">
+    <col style="width: 298px">
+    <col style="width: 223px">
+    <col style="width: 156px">
+    <col style="width: 120px">
+    <col style="width: 126px">
+    <col style="width: 145px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>参数名</th>
+        <th>输入/输出</th>
+        <th>描述</th>
+        <th>使用说明</th>
+        <th>数据类型</th>
+        <th>数据格式</th>
+        <th>维度(shape)</th>
+        <th>非连续Tensor</th>
+      </tr></thead>
+    <tbody>
+      <tr>
+        <td>input</td>
+        <td>输入</td>
+        <td>公式中的“abs”。</td>
+        <td>维度最大不超过8维。</td>
+        <td>FLOAT</td>
+        <td>ND</td>
+        <td>-</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>angle</td>
+        <td>输入</td>
+        <td>公式中的“angle”。</td>
+        <td>维度与input保持一致。</td>
+        <td>FLOAT</td>
+        <td>ND</td>
+        <td>-</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>out</td>
+        <td>输出</td>
+        <td>公式中的“out”。</td>
+        <td>维度与input保持一致。</td>
+        <td>COMPLEX64</td>
+        <td>ND</td>
+        <td>-</td>
+        <td>√</td>
+      </tr>
+      <tr>
+        <td>workspaceSize</td>
+        <td>输出</td>
+        <td>返回需要在Device侧申请的workspace大小。</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>executor</td>
+        <td>输出</td>
+        <td>返回op执行器，包含了算子计算流程。</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+    </tbody></table>
 
-  - angle(aclTensor*，计算输入)：输入的tensor，公式中的`angle`，数据类型必须与input相同，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，维度与input保持一致。
+- **返回值**
 
-  - out(aclTensor*，计算输出)：输出的tensor，公式中的`out`，数据类型支持COMPLEX64，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，维度与input保持一致。
-  - workspaceSize(uint64_t*，出参)：返回需要在Device侧申请的workspace大小。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-  - executor(aclOpExecutor**，出参)：返回op执行器，包含了算子计算流程。
+  第一段接口完成入参校验，出现以下场景时报错：
 
-
-- **返回值：**
-
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
-
-```
-第一段接口完成入参校验，出现以下场景时报错：
-返回161001 (ACLNN_ERR_PARAM_NULLPTR): 1. 传入的input、angle、out是空指针。
-返回161002 (ACLNN_ERR_PARAM_INVALID): 1. input和angle的数据类型不在支持的范围之内。
-                                      2. input和angle的数据类型不一致。
-                                      3. out数据类型不为COMPLEX64。
-                                      4. input、angle、out维度超过8维或不一致。                               
-```
+  <table style="undefined;table-layout: fixed; width: 1244px"><colgroup>
+    <col style="width: 276px">
+    <col style="width: 132px">
+    <col style="width: 836px">
+    </colgroup>
+    <thead>
+      <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+      </tr></thead>
+    <tbody>
+      <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的input、angle、out是空指针。</td>
+      </tr>
+      <tr>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
+      <td>input和angle的数据类型不在支持的范围之内。</td>
+      </tr>
+      <tr>
+      <td>input和angle的数据类型不一致。</td>
+      </tr>
+      <tr>
+      <td>out数据类型不为COMPLEX64。</td>
+      </tr>
+      <tr>
+      <td>input、angle、out维度超过8维或不一致。</td>
+      </tr>
+    </tbody>
+    </table>
 
 ## aclnnPolar
 
-- **参数说明：**
+- **参数说明**
 
-  - workspace(void*，入参)：在Device侧申请的workspace内存地址。
+    <table style="undefined;table-layout: fixed; width: 1244px"><colgroup>
+      <col style="width: 200px">
+      <col style="width: 162px">
+      <col style="width: 882px">
+      </colgroup>
+      <thead>
+      <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      </tr></thead>
+      <tbody>
+      <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+      </tr>
+      <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnPolarGetWorkspaceSize获取。</td>
+      </tr>
+      <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+      </tr>
+      <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+      </tr>
+      </tbody>
+    </table>
 
-  - workspaceSize(uint64_t，入参)：在Device侧申请的workspace大小，由第一段接口aclnnPolarGetWorkspaceSize获取。
+- **返回值**
 
-  - executor(aclOpExecutor*，入参)：op执行器，包含了算子计算流程。
-
-  - stream(aclrtStream，入参)：指定执行任务的Stream。
-
-
-- **返回值：**
-
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
-无。
+无
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
+
 ```Cpp
 #include <iostream>
 #include <vector>
@@ -224,4 +356,3 @@ int main() {
   return 0;
 }
 ```
-
