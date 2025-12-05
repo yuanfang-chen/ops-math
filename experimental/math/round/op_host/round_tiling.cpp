@@ -59,6 +59,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     uint32_t finalBigTileNum = 0;
     uint32_t bigTailDataNum = 0;
     int64_t decimals = 0;  
+    uint32_t ubDataNumber=8;
 
     // 获取属性值
     const gert::RuntimeAttrs* attrs = context->GetAttrs();
@@ -109,14 +110,37 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
 
     */
     // int32：x，y，decimals(用于缩放);float16和bf16，需要临时变量x，y，decimals，tmp（格式转换）。
-    uint32_t ubDataNumber = (typeLength == 4) ? 5 : 8;
+    ge::DataType dataType = context->GetInputDesc(0)->GetDataType();
 
+    if (dataType == ge::DT_INT32) {
+        // x, y → 2 个
+        ubDataNumber =  4;
+    } else if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
+        if (decimals) {
+            // x(x2), y(x2), round_temp (x2), x_as_float32 (x2), x_scaled (x2) → 共 10 个
+            ubDataNumber =  10;
+        } else {
+            // x(x2), y(x2), round_temp (x2), x_as_float32 (x2) → 共 8 个
+            ubDataNumber =  8;
+        }
+    } else if (dataType == ge::DT_FLOAT) {
+        if (decimals) {
+            // x(x2), y(x2), round_temp, x_scaled → 6 个
+            ubDataNumber = 6;
+        } else {
+            // x(x2), y(x2), round_temp → 5 个
+            ubDataNumber =  5;
+        }
+    } else {
+        // 不支持的类型，退出
+        return ge::GRAPH_FAILED;
+    }
     /* 每一小块数据块大小：
         总共能存（ubSize / BLOCK_SIZE）个block，
         每个block做buffer优化，能存ubSize / BLOCK_SIZE /BUFFER_NUM /个块数据
         总共要存储ubDataNumber个变量，每个变量存储ubSize / BLOCK_SIZE /BUFFER_NUM /ubDataNumber个数据块
     */
-    uint32_t tileBlockNum = ubSize / BLOCK_SIZE /BUFFER_NUM / ubDataNumber;
+    uint32_t tileBlockNum = ubSize / BLOCK_SIZE / ubDataNumber;
     
     /*
         计算每个分块有多少个数值：

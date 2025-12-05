@@ -116,7 +116,7 @@ public:
         yGm.SetGlobalBuffer((__gm__ TYPE_Y *)y + globalBufferIndex, this->coreDataNum);
         pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
         pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
-        if constexpr (!std::is_same_v<T, float>)
+        if constexpr (!std::is_same_v<T, float> && !std::is_same_v<T, int32_t>)
         {
             pipe.InitBuffer(tmpBuf, this->tileDataNum * sizeof(float)); // 存储格式转换临时变量
         }
