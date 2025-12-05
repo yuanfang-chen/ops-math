@@ -148,6 +148,7 @@ int main() {
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
   void* selfDeviceAddr = nullptr;
+  void* maskDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
   aclTensor* self = nullptr;
   aclTensor* mask = nullptr;
@@ -159,8 +160,8 @@ int main() {
   // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 创建self aclTensor
-  ret = CreateAclTensor(maskHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_UINT8, &mask);
+  // 创建mask aclTensor
+  ret = CreateAclTensor(maskHostData, selfShape, &maskDeviceAddr, aclDataType::ACL_UINT8, &mask);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
@@ -203,6 +204,7 @@ int main() {
 
   // 7. 释放device 资源
   aclrtFree(selfDeviceAddr);
+  aclrtFree(maskDeviceAddr);
   aclrtFree(outDeviceAddr);
   if (workspaceSize > 0) {
     aclrtFree(workspaceAddr);
