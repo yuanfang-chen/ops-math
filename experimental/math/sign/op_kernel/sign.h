@@ -81,7 +81,7 @@ __aicore__ inline void KernelSign<TYPE_X>::Init(
         this->tileNum = finalSmallTileNum;
         this->tailDataNum = smallTailDataNum;
         globalBufferIndex -= (bigCoreDataNum - smallCoreDataNum) * (coreId - tailBlockNum);
-    }
+    }   
     xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + globalBufferIndex, this->coreDataNum);
     yGm.SetGlobalBuffer((__gm__ TYPE_X*)y + globalBufferIndex, this->coreDataNum);
     pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
@@ -96,7 +96,7 @@ __aicore__ inline void KernelSign<TYPE_X>::Init(
             pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(TYPE_X));
             pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(TYPE_X));
             pipe.InitBuffer(tmp3, this->tileDataNum * sizeof(TYPE_X));
-
+        }
     }
 
 }
