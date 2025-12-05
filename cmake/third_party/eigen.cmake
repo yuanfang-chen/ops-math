@@ -11,14 +11,14 @@
 if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)
 endif()
-set(EIGEN_VERSION eigen-3.4.0)
-if (IS_DIRECTORY "${CANN_3RD_LIB_PATH}/eigen")
+set(EIGEN_VERSION_PKG eigen-3.4.0.tar.gz)
+if(IS_DIRECTORY "${CANN_3RD_LIB_PATH}/eigen")	
   set(REQ_URL "${CANN_3RD_LIB_PATH}/eigen")
 else()
-  set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/3.4.0/${EIGEN_VERSION}.tar.gz")
+  set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/3.4.0/${EIGEN_VERSION_PKG}")
 endif()
 
-set(EIGEN_DOWNLOAD_PATH ${CANN_3RD_LIB_PATH}/eigen)
+set(EIGEN_DOWNLOAD_PATH ${CANN_3RD_LIB_PATH}/pkg)
 
 include(ExternalProject)
 ExternalProject_Add(external_eigen_math
