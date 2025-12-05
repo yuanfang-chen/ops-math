@@ -20,8 +20,8 @@
 
 | 参数名 | 输入/输出/属性 | 描述                                                         | 数据类型 | 数据格式 |
 | :----- | :------------- | :----------------------------------------------------------- | :------- | :------- |
-| self   | 输入张量       | 需要进行向下取整的输入张量。                                 | 见下方   | ND、NCHW、NHWC、HWCN、NDHWC、NCDHW       |
-| out    | 输出           | 向下取整的结果，shape与self相同，dtype与self相同。 | 同self   | ND、NCHW、NHWC、HWCN、NDHWC、NCDHW       |
+| self   | 输入张量       | 需要进行向下取整的输入张量。                                 | FLOAT、FLOAT16   | ND       |
+| out    | 输出           | 向下取整的结果，shape与self相同，dtype与self相同。 | 同self   | ND       |
 
 - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>：数据类型支持FLOAT、FLOAT16。
 

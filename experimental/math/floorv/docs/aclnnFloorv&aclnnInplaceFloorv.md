@@ -4,7 +4,6 @@
 
 | 产品                                                                            | 是否支持 |
 | :------------------------------------------------------------------------------ | :------: |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>                        |    √     |
 | <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
 
 ## 功能说明
@@ -71,7 +70,7 @@ aclnnStatus aclnnFloorv(
       <td>待进行floor计算的入参，公式中的self。</td>
       <td>无</td>
       <td>FLOAT、FLOAT16</td>
-      <td>ND、NCHW、NHWC、HWCN、NDHWC、NCDHW</td>
+      <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
@@ -81,7 +80,7 @@ aclnnStatus aclnnFloorv(
       <td>floor计算的出参，公式中的out。</td>
       <td>shape与self相同，数据类型与self相同。</td>
       <td>FLOAT、FLOAT16</td>
-      <td>ND、NCHW、NHWC、HWCN、NDHWC、NCDHW</td>
+      <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
@@ -225,7 +224,7 @@ aclnnStatus aclnnFloorv(
       <td>待进行floor计算的入参，同时也是输出结果。</td>
       <td>无</td>
       <td>FLOAT、FLOAT16</td>
-      <td>ND、NCHW、NHWC、HWCN、NDHWC、NCDHW</td>
+      <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
