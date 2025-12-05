@@ -147,8 +147,11 @@ const aclTensorList *SplitV(const aclTensor *self, const aclIntArray *splitSize,
   int64_t numSplit = splitSize->Size();
   int64_t selfDim = static_cast<int64_t>(self->GetViewShape().GetDimNum());
 
-  // 将splitSize转换成算子依赖的Tensor类型输入, 算子当前仅支持int32
+  // 将splitSize转换成算子依赖的Tensor类型输入, 算子支持int32，int64
   auto splitTensor = executor->ConvertToTensor(splitSize, op::DataType::DT_INT32);
+  if (self->GetDataType() == op::DataType::DT_DOUBLE) {
+    splitTensor = executor->ConvertToTensor(splitSize, op::DataType::DT_INT64);
+  }
 
   FVector<const aclTensor *> splitVector;
   for (int64_t index = 0; index < numSplit; index++) {
