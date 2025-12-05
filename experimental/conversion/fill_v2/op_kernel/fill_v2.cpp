@@ -33,5 +33,4 @@ __global__ __aicore__ void fill_v2(GM_ADDR x, GM_ADDR fill_value, GM_ADDR x_out,
     NsFillV2::FillV2<DTYPE_X> op; 
     op.Init(x, fill_value, &tilingData);    
     op.Process();                       
-
 }
