@@ -24,9 +24,6 @@
  * \brief
 */
 #include "complex_v2.h"
-
-
-
 template <uint32_t schMode>
 __global__ __aicore__ void complex_v2(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
 {
