@@ -25,19 +25,13 @@
 */
 #include "invert_v2.h"
 
-enum class InvertV2TilingKey : uint32_t
-{
-    TILING_KEY_EXAMPLE_INT16 = 2,
-};
-
 template <uint32_t schMode>
 __global__ __aicore__ void invert_v2(GM_ADDR x,  GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(InvertV2TilingData);
     GET_TILING_DATA_WITH_STRUCT(InvertV2TilingData, tilingData, tiling);
-    if constexpr (schMode == static_cast<uint32_t>(InvertV2TilingKey::TILING_KEY_EXAMPLE_INT16)) {
-        NsInvertV2::InvertV2<int16_t> op; // 算子kernel实例获取
-        op.Init(x,  z, &tilingData);      // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
-    }
+    NsInvertV2::InvertV2<DTYPE_X> op; // 算子kernel实例获取
+    op.Init(x,  z, &tilingData);      // 算子kernel实例初始化
+    op.Process();                       // 算子kernel实例执行
+
 }

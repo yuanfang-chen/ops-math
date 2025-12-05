@@ -37,12 +37,6 @@ const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-const int32_t DIMS_LIMIT = 4;
-
-constexpr uint32_t INDEXZERO = 0;
-constexpr uint32_t INDEXONE = 1;
-constexpr uint32_t INDEXTWO = 2;
-constexpr uint32_t INDEXTHREE = 3;
 
 struct InvertV2CompileInfo {};
 
@@ -66,27 +60,7 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
     // 获取输入shape信息
     auto inputX = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
-    // 如果输入shape 是标量 转换为{1}，否则保持原 shape 不变
-    auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
-    auto outZ = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outZ);
-    auto outShapeZ = EnsureNotScalar(outZ->GetStorageShape());
-
-    // shape校验
-    OP_CHECK_IF(
-        inputShapeX.GetDimNum() != DIMS_LIMIT ||
-            outShapeZ.GetDimNum() != DIMS_LIMIT,
-        OP_LOGE(
-            context, "InvertV2: inputx,outputz shape dim = %zu,  %zu, should be equal 4",
-            inputShapeX.GetDimNum(), outShapeZ.GetDimNum()),
-        return ge::GRAPH_FAILED);
-
-    // 获取shape dim值
-    auto nDim = inputShapeX.GetDim(INDEXZERO);
-    auto cDim = inputShapeX.GetDim(INDEXONE);
-    auto hDim = inputShapeX.GetDim(INDEXTWO);
-    auto wDim = inputShapeX.GetDim(INDEXTHREE);
-    totalIdx = nDim * cDim * hDim * wDim;
+    totalIdx = inputX->GetStorageShape().GetShapeSize();
     // dtype校验
     const std::set<ge::DataType> supportedDtype = { ge::DT_INT16};
     auto inputDesc = context->GetInputDesc(0);
@@ -205,15 +179,6 @@ static ge::graphStatus InvertV2TilingFunc(gert::TilingContext* context)
     tiling->tailBlockNum = static_cast<int64_t>(tailBlockNum);
 
     context->SetBlockDim(finalCoreNum);
-
-    uint64_t tilingKey = 0;
-    if (dataType == ge::DT_INT16) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
-        context->SetTilingKey(tilingKey);
-    } else {
-        OP_LOGE(context, "get dtype error");
-        return ge::GRAPH_FAILED;
-    }
     return ge::GRAPH_SUCCESS;
 }
 
