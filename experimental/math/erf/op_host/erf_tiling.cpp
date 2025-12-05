@@ -152,6 +152,10 @@ static ge::graphStatus CalculateTilingDataWithDB(
     coreNum = (inputNum + tileDataNum_db - 1) / tileDataNum_db;
     coreNum = (coreNum > aivCoreNum) ? aivCoreNum : coreNum;
 
+    if (0 == tileDataNum)
+    {
+        return ge::GRAPH_FAILED;
+    }
     bigCoreDataNum = (inputNum + coreNum - 1) / coreNum;
     bigCoreDataNum = (bigCoreDataNum + elemsPer512 - 1) / elemsPer512 * elemsPer512;
     finalBigTileNum = (bigCoreDataNum + tileDataNum - 1) / tileDataNum;
