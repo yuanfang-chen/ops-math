@@ -67,9 +67,9 @@ static aclnnStatus CheckParams(int64_t n, aclTensor* out) {
 
   CHECK_RET(CheckDtypeValid(out), ACLNN_ERR_PARAM_INVALID);
 
-  CHECK_RET(CheckShapeValid(out, n), ACLNN_ERR_PARAM_INVALID);
- 
   CHECK_RET(n >= 0, ACLNN_ERR_PARAM_INVALID);
+
+  CHECK_RET(CheckShapeValid(out, n), ACLNN_ERR_PARAM_INVALID);
 
   return ACLNN_SUCCESS;
 }
