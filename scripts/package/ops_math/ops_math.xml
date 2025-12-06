@@ -43,5 +43,6 @@
         <path value="opp/bin" install_mod="550"/>
         <path value="opp/include" install_mod="550"/>
         <path value="opp/lib64" install_mod="550"/>
+        <path value="opp/built-in" install_mod="550"/>
     </dir_info>
 </config>
