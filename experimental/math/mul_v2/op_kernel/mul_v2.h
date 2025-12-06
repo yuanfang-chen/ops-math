@@ -88,7 +88,6 @@ __aicore__ inline void MulV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const Mul
         pipe.InitBuffer(inputQueueX, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(inputQueueY, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(outputQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(T));
-
     }
 
 template <typename T>
