@@ -141,7 +141,6 @@ int main()
     // 5. 调用aclnn第二段接口
 
     ret = aclnnRange(workspaceAddr, workspaceSize, executor, stream);
-
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRange failed. ERROR: %d\n", ret); return ret);
 
     // 6. （固定写法）同步等待任务执行结束
