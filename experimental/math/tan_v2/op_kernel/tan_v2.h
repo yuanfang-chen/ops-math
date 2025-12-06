@@ -85,7 +85,6 @@ __aicore__ inline void TanV2<T>::Init(GM_ADDR x, GM_ADDR z, const TanV2TilingDat
         pipe.InitBuffer(inputQueueX, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(outputQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(tmp, this->tileDataNum * sizeof(T)); 
-
     }
 
 template <typename T>
