@@ -93,7 +93,6 @@ __aicore__ inline void MaximumV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const
         pipe.InitBuffer(outputQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(tmpBuf0, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(tmpBuf1,  this->tileDataNum * sizeof(T));
-
     }
 
 template <typename T>
