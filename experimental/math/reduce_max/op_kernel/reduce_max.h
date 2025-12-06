@@ -112,14 +112,17 @@ __aicore__ inline void ReduceMax<T>::Init(GM_ADDR x, GM_ADDR z,GM_ADDR workspace
         if (globalBufferIndex >= totalElements) {
             this->coreDataNum = 0;
             xGm.SetGlobalBuffer((__gm__ T*)x, 0);
-            zGm.SetGlobalBuffer((__gm__ T*)z, 0);
         } else {
             uint32_t available = totalElements - globalBufferIndex;
             uint32_t bindLen = (available < this->coreDataNum) ? available : this->coreDataNum;
             xGm.SetGlobalBuffer((__gm__ T*)x + globalBufferIndex, bindLen);
-            zGm.SetGlobalBuffer((__gm__ T*)z + globalBufferIndex, bindLen);
             this->coreDataNum = bindLen;
         }
+        uint32_t outputSize = 0;
+        if (axes == 0) outputSize = this->cols;
+        else if (axes == 1) outputSize = this->rows;
+        else outputSize = 1;
+        zGm.SetGlobalBuffer((__gm__ T*)z, outputSize); // 所有核共享输出 GM
         uint32_t workGmSize = 0;
         if(axes == 0){
             workGmSize = this->cols * SLOT_STRIDE;
@@ -129,20 +132,22 @@ __aicore__ inline void ReduceMax<T>::Init(GM_ADDR x, GM_ADDR z,GM_ADDR workspace
             workGmSize = 1 * SLOT_STRIDE;
         }
         workGm.SetGlobalBuffer((__gm__ float*)workspace , workGmSize);
-        AscendC::InitGlobalMemory(workGm, workGmSize, (float)-65504.0f);
+        if (AscendC::GetBlockIdx() == 0) {
+            AscendC::InitGlobalMemory(workGm, workGmSize, (float)-65504.0f);
+        }
         pipe.InitBuffer(inQueueInput, BUFFER_NUM, this->tileDataNum * sizeof(T));
-        pipe.InitBuffer(outQueueOutput, BUFFER_NUM, this->tileDataNum * sizeof(T));
+        uint32_t outputSizeAlign32 = (outputSize * sizeof(T) + 31)/32 * 32; 
+        pipe.InitBuffer(outQueueOutput, 1, outputSizeAlign32);
 
         pipe.InitBuffer(tmpFloat, tileDataNum * sizeof(float));
         pipe.InitBuffer(tmpBase, 64 * sizeof(float));
-        pipe.InitBuffer(tmpBuffer, 64 * sizeof(float));
+        pipe.InitBuffer(tmpBuffer, workGmSize * sizeof(float));
         if(axes == 0) {
             pipe.InitBuffer(colMax, this->cols * sizeof(float));
         } else if(axes == 1) {
             pipe.InitBuffer(rowMax, this->rows * sizeof(float));
         }
         this->GlobalOffset = globalBufferIndex;
-
     }
 
 template <typename T>
@@ -172,12 +177,13 @@ __aicore__ inline void ReduceMax<T>::Process()
     } else if (this->axes == 1) {
         ReduceMaxAxes1();
     }else{
-        ReduceMaxAxes2();  //输入是1D，归约第1轴
+        ReduceMaxAxes2();
     }
 }
 
 template <typename T>
 __aicore__ inline void ReduceMax<T>::ReduceMaxAxes0(){
+    AscendC::SyncAll();
     const uint32_t colNum = this->cols;
     const uint32_t rowNum = this->rows;
     const uint32_t totalElements = rowNum * colNum;
@@ -227,48 +233,72 @@ __aicore__ inline void ReduceMax<T>::ReduceMaxAxes0(){
     }
 
     AscendC::LocalTensor<float> tmpBuf = tmpBuffer.Get<float>();
-    AscendC::SetAtomicMax<float>();
+    uint32_t totalWorkSize = colNum * SLOT_STRIDE;
+    AscendC::Duplicate(tmpBuf, -65504.0f, totalWorkSize); 
     for (uint32_t c = 0; c < colNum; ++c) {
-        uint32_t index = c * SLOT_STRIDE;
-        AscendC::Duplicate(tmpBuf, -65504.0f, SLOT_STRIDE);
-        tmpBuf.SetValue(0, localMax.GetValue(c));
-        AscendC::DataCopy(workGm[index], tmpBuf, SLOT_STRIDE);
+        tmpBuf.SetValue(c * SLOT_STRIDE, localMax.GetValue(c));
     }
+    AscendC::SetAtomicMax<float>();
+    AscendC::DataCopy(workGm, tmpBuf, totalWorkSize);
     AscendC::SetAtomicNone();
     AscendC::SyncAll();
     Barrier();
-    for (uint32_t t = 0; t < tileNum; ++t) {
-        uint32_t curTileLen = (t == tileNum - 1) ? lastTileLen : tileLen;
-
-        CopyIn(t);
-        AscendC::LocalTensor<T> tileLocal = inQueueInput.DeQue<T>();
-        AscendC::LocalTensor<T> tileOut = outQueueOutput.AllocTensor<T>();
-
-        for (uint32_t i = 0; i < curTileLen; ++i) {
-            uint32_t globalIdx = globalOffset + t * tileLen + i;
-            if (globalIdx >= totalElements) {
-                tileOut.SetValue(i, static_cast<T>(-65504.0f));
-                continue;
-            }
-            uint32_t rowIdx = globalIdx / colNum;
-            uint32_t colIdx = globalIdx - rowIdx * colNum; 
-            float colMax = workGm.GetValue(colIdx * SLOT_STRIDE);
-            if(this->keyType == 1){
-                tileOut.SetValue(i, static_cast<T>(colMax));
-            }
-            else {
-                tileOut.SetValue(i, colMax);
-            }
+    if (this->blockIdx == 0) {
+        AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
+        // // 转换并压缩结果：float (Strided) -> T (Compact)
+        // for (uint32_t c = 0; c < colNum; ++c) {
+        //     float val = tmpBuf.GetValue(c * SLOT_STRIDE);
+        //     // static_cast 自动处理 float->half 或 float->float 的转换
+        //     outLocal.SetValue(c, static_cast<T>(val));
+        // }   
+        for (uint32_t c = 0; c < colNum; ++c) {
+            float val = tmpBuf.GetValue(c * SLOT_STRIDE);
+            zGm.SetValue(c, static_cast<T>(val)); // 紧凑排列
+        }      
+        // AscendC::LocalTensor<T> outLocal = outQueueOutput.AllocTensor<T>(); 
+        // if (keyType == 1) { 
+        //     AscendC::Cast(outLocal, tmpBuf, AscendC::RoundMode::CAST_NONE, colNum);
+        //     AscendC::DataCopyExtParams copyParams{1, static_cast<uint16_t>(colNum * sizeof(half)), 0, 0, 0};
+        //     AscendC::DataCopyPad(zGm, outLocal, copyParams); 
+        // } else { // Float
             
-        }
-        outQueueOutput.EnQue(tileOut);
-        inQueueInput.FreeTensor(tileLocal);
-        CopyOut(t);
+        //     AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(colNum * sizeof(float)), 0, 0, 0};
+        //     AscendC::DataCopyPad(zGm, tmpBuf, copyParams); 
+        // }
+        // AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(colNum * sizeof(float)), 0, 0, 0};
+        // AscendC::DataCopyPad(zGm, tmpBuf, copyParams); 
+        // outQueueOutput.FreeTensor(outLocal);
     }
+    // for (uint32_t t = 0; t < tileNum; ++t) {
+    //     uint32_t curTileLen = (t == tileNum - 1) ? lastTileLen : tileLen;
+
+    //     AscendC::LocalTensor<T> tileOut = outQueueOutput.AllocTensor<T>();
+
+    //     for (uint32_t i = 0; i < curTileLen; ++i) {
+    //         uint32_t globalIdx = globalOffset + t * tileLen + i;
+    //         if (globalIdx >= totalElements) {
+    //             tileOut.SetValue(i, static_cast<T>(-65504.0f));
+    //             continue;
+    //         }
+    //         uint32_t rowIdx = globalIdx / colNum;
+    //         uint32_t colIdx = globalIdx - rowIdx * colNum; 
+    //         float colMax = workGm.GetValue(colIdx * SLOT_STRIDE);
+    //         if(this->keyType == 1){
+    //             tileOut.SetValue(i, static_cast<T>(colMax));
+    //         }
+    //         else {
+    //             tileOut.SetValue(i, colMax);
+    //         }
+            
+    //     }
+    //     outQueueOutput.EnQue(tileOut);
+    //     CopyOut(t);
+    // }
 }
 
 template <typename T>
 __aicore__ inline void ReduceMax<T>::ReduceMaxAxes1(){
+    AscendC::SyncAll();
     const uint32_t colNum = this->cols;
     const uint32_t rowNum = this->rows;
     const uint32_t totalElements = rowNum * colNum;
@@ -315,46 +345,48 @@ __aicore__ inline void ReduceMax<T>::ReduceMaxAxes1(){
     }
 
     AscendC::LocalTensor<float> tmpBuf = tmpBuffer.Get<float>();
-    AscendC::SetAtomicMax<float>();
+    uint32_t totalWorkSize = rowNum * SLOT_STRIDE;
+    AscendC::Duplicate(tmpBuf, -65504.0f, totalWorkSize); 
     for (uint32_t r = 0; r < rowNum; ++r) {
-        uint32_t index = r * SLOT_STRIDE;
-        AscendC::Duplicate(tmpBuf, -65504.0f, SLOT_STRIDE);
-        tmpBuf.SetValue(0, localRowMax.GetValue(r));
-
-        AscendC::DataCopy(workGm[index], tmpBuf, SLOT_STRIDE);      
+        tmpBuf.SetValue(r * SLOT_STRIDE, localRowMax.GetValue(r));
     }
+    AscendC::SetAtomicMax<float>();
+    AscendC::DataCopy(workGm, tmpBuf, totalWorkSize);
     AscendC::SetAtomicNone();
     AscendC::SyncAll();
     Barrier();
-    for (uint32_t t = 0; t < tileNum; ++t) {
-        uint32_t curTileLen = (t == tileNum - 1) ? lastTileLen : tileLen;
-
-        CopyIn(t);
-        AscendC::LocalTensor<T> tileLocal = inQueueInput.DeQue<T>();
-        AscendC::LocalTensor<T> tileOut = outQueueOutput.AllocTensor<T>();
-
-        for (uint32_t i = 0; i < curTileLen; ++i) {
-            uint32_t globalIdx = globalOffset + t * tileLen + i;
-            if (globalIdx >= totalElements) {
-                tileOut.SetValue(i, static_cast<T>(-65504.0f));
-                continue;
-            }
-            uint32_t rowIdx = globalIdx / colNum;
-            uint32_t colIdx = globalIdx - rowIdx * colNum; 
-            float rowMax = workGm.GetValue(rowIdx * SLOT_STRIDE);
-            if(this->keyType == 1){
-                tileOut.SetValue(i, static_cast<T>(rowMax));
-            }
-            else {
-                tileOut.SetValue(i, rowMax);
-            }
-            
-        }
-
-        outQueueOutput.EnQue(tileOut);
-        inQueueInput.FreeTensor(tileLocal);
-        CopyOut(t);
+    if (this->blockIdx == 0) {
+        AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
+        for (uint32_t r = 0; r < rowNum; ++r) {
+            float val = tmpBuf.GetValue(r * SLOT_STRIDE);
+            zGm.SetValue(r, static_cast<T>(val)); // 紧凑排列
+        }      
     }
+    // for (uint32_t t = 0; t < tileNum; ++t) {
+    //     uint32_t curTileLen = (t == tileNum - 1) ? lastTileLen : tileLen;
+
+    //     AscendC::LocalTensor<T> tileOut = outQueueOutput.AllocTensor<T>();
+    //     for (uint32_t i = 0; i < curTileLen; ++i) {
+    //         uint32_t globalIdx = globalOffset + t * tileLen + i;
+    //         if (globalIdx >= totalElements) {
+    //             tileOut.SetValue(i, static_cast<T>(-65504.0f));
+    //             continue;
+    //         }
+    //         uint32_t rowIdx = globalIdx / colNum;
+    //         uint32_t colIdx = globalIdx - rowIdx * colNum; 
+    //         float rowMax = workGm.GetValue(rowIdx * SLOT_STRIDE);
+    //         if(this->keyType == 1){
+    //             tileOut.SetValue(i, static_cast<T>(rowMax));
+    //         }
+    //         else {
+    //             tileOut.SetValue(i, rowMax);
+    //         }
+            
+    //     }
+
+    //     outQueueOutput.EnQue(tileOut);
+    //     CopyOut(t);
+    // }
 }
 template <typename T>
 __aicore__ inline void ReduceMax<T>::ReduceMaxAxes2(){
@@ -402,24 +434,8 @@ __aicore__ inline void ReduceMax<T>::ReduceMaxAxes2(){
     AscendC::SyncAll();
     Barrier();
     float globalMax = workGm.GetValue(0);
-    for (uint32_t t = 0; t < loopCount; ++t) {
-        uint32_t curTileLen = (t == loopCount - 1) ? lastTileLen : tileLen;
-
-        CopyIn(t);
-        AscendC::LocalTensor<T> tileLocal = inQueueInput.DeQue<T>();
-        AscendC::LocalTensor<T> tileOut = outQueueOutput.AllocTensor<T>();
-
-        for (uint32_t i = 0; i < curTileLen; ++i) {
-            if(keyType == 1){
-                tileOut.SetValue(i, static_cast<T>(globalMax));
-            }
-            else {
-                tileOut.SetValue(i, globalMax);
-            }
-        }
-        outQueueOutput.EnQue(tileOut);
-        inQueueInput.FreeTensor(tileLocal);
-        CopyOut(t);
+    if(this->blockIdx == 0){
+        zGm.SetValue(0, static_cast<T>(globalMax));
     }
 }
 } // namespace NsReduceMax

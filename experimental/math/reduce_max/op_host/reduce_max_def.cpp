@@ -33,14 +33,16 @@ public:
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT, ge::DT_FLOAT16})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND})             
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND}); 
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
+            .AutoContiguous();
         this->Output("y")
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT, ge::DT_FLOAT16})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND});
-        this->Attr("axes").AttrType(OPTIONAL).Int();
-        this->Attr("keepdims").AttrType(OPTIONAL).Int();
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
+            .AutoContiguous();
+        this->Attr("axes").AttrType(OPTIONAL).Int(0);
+        this->Attr("keepdims").AttrType(OPTIONAL).Int(1);
 
         OpAICoreConfig aicoreConfig;
         aicoreConfig.DynamicCompileStaticFlag(true)
@@ -50,10 +52,8 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "reduce_max");
-
         this->AICore().AddConfig("ascend910b", aicoreConfig);
     }
 };
-
 OP_ADD(ReduceMax);
 } // namespace ops
