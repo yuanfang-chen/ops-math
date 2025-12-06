@@ -1073,7 +1073,7 @@ build_ut() {
   echo "Start to build ut"
 
   for lib in "${UT_TARGES[@]}"; do
-    `find . -name ${lib} -delete`
+    `find . -name "${lib}*" -type f -delete`
     cmake --build . --target ${lib} -- ${VERBOSE} -j $THREAD_NUM
   done
   if [[ "$ENABLE_COVERAGE" =~ "TRUE" ]]; then

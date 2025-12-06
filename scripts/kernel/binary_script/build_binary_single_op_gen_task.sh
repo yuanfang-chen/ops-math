@@ -182,8 +182,8 @@ main() {
   if [ -z ${simplified_key_file} ];then
     key_mode_default=""
   else
-    dos2unix $simplified_key_file
     if [ -f ${simplified_key_file} ]; then
+      dos2unix $simplified_key_file > /dev/null 2>&1
       # if no file binary_simplified_key_mode.ini use mode=0
       key_mode_default=$(awk -F "=" '/\['${op_type}'\]/{flag=1;next}/\[/{flag=0} flag && /default/{print $2}' $simplified_key_file)
     fi
