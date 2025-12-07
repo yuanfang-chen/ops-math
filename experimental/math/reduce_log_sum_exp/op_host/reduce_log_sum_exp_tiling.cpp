@@ -62,16 +62,14 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     size_t usrSize = 0;
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
-    size_t* currentWorkspace = context->GetWorkspaceSizes(
-        1); // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
+    size_t* currentWorkspace = context->GetWorkspaceSizes(1); // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
     currentWorkspace[0] = usrSize + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus GetTilingAttrsInfo(
     gert::TilingContext* context, uint64_t ubSize, uint32_t& inputNum, uint32_t& tileDataNum, uint32_t& finaltileNum, uint32_t& tailDataNum,
-    uint32_t& coreDataNum, uint32_t& tailCoreNum, uint32_t& cycleDataNum, uint32_t& cycleNum,
-    vector<int32_t> &axes, vector<int32_t> &shapeNum, vector<int32_t> &strides, uint64_t coreNum, uint32_t inputTypeLen, vector<bool> &reduceMask)
+    uint32_t& coreDataNum, uint32_t& tailCoreNum, uint32_t& cycleDataNum, uint32_t& cycleNum, uint32_t& axesNum, uint32_t& shapeDimNum, vector<int32_t> &axes, vector<int32_t> &shapeNum, vector<int32_t> &strides, uint64_t coreNum, uint32_t inputTypeLen, vector<bool> &reduceMask)
 {
     OP_CHECK_IF(
     context == nullptr || context->GetInputShape(0) == nullptr || context->GetInputShape(1) == nullptr, OP_LOGE(context, "context is nullptr"),
@@ -80,48 +78,44 @@ static ge::graphStatus GetTilingAttrsInfo(
     if (inputNum == 0) {
         return ge::GRAPH_FAILED;
     }       
-    uint32_t axesNum = context->GetInputShape(1)->GetStorageShape().GetShapeSize();
-    axes.resize(axesNum + 1, 0);
-    axes[0] = axesNum;   
+    axesNum = context->GetInputShape(1)->GetStorageShape().GetShapeSize();
+    axes.resize(axesNum, 0);
     uint32_t axesTypeLen = 0;
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(1)->GetDataType(), axesTypeLen);
     OP_CHECK_IF(context->GetInputDesc(1)->GetDataType() != ge::DT_INT32 && context->GetInputDesc(1)->GetDataType() != ge::DT_INT64, OP_LOGE(context, "axesType is not supported"), return ge::GRAPH_FAILED);    
     if (context->GetInputDesc(1)->GetDataType() == ge::DT_INT32) {
-        for (int32_t i = 1; i <= axes[0]; i++) {
-            axes[i] = (context->GetInputTensor(1)->GetData<int32_t>())[i - 1];
+        for (uint32_t i = 0; i < axesNum; i++) {
+            axes[i] = (context->GetInputTensor(1)->GetData<int32_t>())[i];
         }
     }
     else {
-        for (int32_t i = 1; i <= axes[0]; i++) {
-            axes[i] = (context->GetInputTensor(1)->GetData<int64_t>())[i - 1];
+        for (uint32_t i = 0; i < axesNum; i++) {
+            axes[i] = (context->GetInputTensor(1)->GetData<int64_t>())[i];
         }
     }   
     uint32_t axesDataNum = 1;   
-    uint32_t shapeDimNum = context->GetInputShape(0)->GetStorageShape().GetDimNum();
+    shapeDimNum = context->GetInputShape(0)->GetStorageShape().GetDimNum();
     OP_CHECK_IF(shapeDimNum > 20, OP_LOGE(context, "dimNum is too much"), return ge::GRAPH_FAILED); 
-    shapeNum.resize(shapeDimNum + 1, 0);
-    strides.resize(shapeDimNum + 1, 0);
-    shapeNum[0] = shapeDimNum;
-    strides[0] = shapeDimNum;
-    for (int32_t i = 0; i < shapeNum[0]; i++) {
-        shapeNum[i + 1] = context->GetInputShape(0)->GetStorageShape().GetDim(i);
-        OP_CHECK_IF(shapeNum[i + 1] <= 0, OP_LOGE(context, "shapeNum is 0"), return ge::GRAPH_FAILED);
-        int totalStride = inputNum;
-        for (int32_t j = 0; j < i + 1; j++) {
-            totalStride /= shapeNum[j + 1];
+    shapeNum.resize(shapeDimNum, 0);
+    strides.resize(shapeDimNum, 0);
+    for (uint32_t i = 0; i < shapeDimNum; i++) {
+        shapeNum[i] = context->GetInputShape(0)->GetStorageShape().GetDim(i);
+        OP_CHECK_IF(shapeNum[i] <= 0, OP_LOGE(context, "shapeNum is 0"), return ge::GRAPH_FAILED);
+        int32_t totalStride = inputNum;
+        for (uint32_t j = 0; j < i + 1; j++) {
+            totalStride /= shapeNum[j];
         }
-        strides[i + 1] = totalStride;
+        strides[i] = totalStride;
     }
-    for (int32_t i = 0; i < shapeNum[0]; i++) {
+    for (uint32_t i = 0; i < axesNum; i++) {
         if (axes[i] < 0) {
-            axes[i] = axes[i] + shapeNum[0];
+            axes[i] = axes[i] + shapeDimNum;
         }
-        axes[i]++;
         axesDataNum *= shapeNum[axes[i]];
     }
     
-    reduceMask.resize(shapeNum.size(), false);
-    for (int32_t i = 1; i <= axes[0]; i++) {
+    reduceMask.resize(shapeDimNum, false);
+    for (uint32_t i = 0; i < axesNum; i++) {
         reduceMask[axes[i]] = true;
     }
     
@@ -129,14 +123,14 @@ static ge::graphStatus GetTilingAttrsInfo(
     coreDataNum = inputNum / axesDataNum / coreNum;
     tailCoreNum = inputNum / axesDataNum % coreNum;  
     //cycle
-    cycleDataNum = shapeNum[axes[axes[0] - 1]];
+    cycleDataNum = shapeNum[axes[axesNum - 1]];
     cycleNum = axesDataNum / cycleDataNum;
     //tile
-    uint32_t align32Length = ((cycleDataNum * inputTypeLen + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE / 32;
+    uint32_t align32Length = ((cycleDataNum * inputTypeLen + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE;
     uint32_t inputBlockNum = align32Length / BLOCK_SIZE;
     uint32_t ubDataNumber = (inputTypeLen == 2) ? UB_DATA_NUM_FLOAT16 : UB_DATA_NUM_FLOAT32; 
     uint32_t tileBlockNum = (ubSize / BLOCK_SIZE / BUFFER_NUM) / ubDataNumber;
-    tileDataNum = tileBlockNum * BLOCK_SIZE / inputTypeLen;
+    tileDataNum = tileBlockNum * BLOCK_SIZE / 32; //DataCopyPad，GatherMask的32位对齐
     uint32_t tileNum = inputBlockNum / tileBlockNum;
     finaltileNum = (inputBlockNum % tileBlockNum == 0) ? tileNum : tileNum + 1;
     tailDataNum = cycleDataNum - (tileDataNum * tileNum);
@@ -154,6 +148,7 @@ static ge::graphStatus ReduceLogSumExpTilingFunc(gert::TilingContext* context)
     uint64_t ubSize;
     uint64_t coreNum;
     uint32_t inputTypeLen;
+    uint32_t axesNum, shapeDimNum;
     vector<int32_t> axes, shapeNum, strides;
     vector<bool> reduceMask;
     ge::graphStatus ret = GetPlatformInfo(context, ubSize, coreNum, inputTypeLen);
@@ -161,7 +156,7 @@ static ge::graphStatus ReduceLogSumExpTilingFunc(gert::TilingContext* context)
     // 获取输入数据信息
     uint32_t inputNum, tileDataNum, finaltileNum, tailDataNum, coreDataNum, tailCoreNum, cycleDataNum, cycleNum;
     ret = GetTilingAttrsInfo(context, ubSize, inputNum, tileDataNum, finaltileNum, tailDataNum,
-                           coreDataNum, tailCoreNum, cycleDataNum, cycleNum,
+                           coreDataNum, tailCoreNum, cycleDataNum, cycleNum, axesNum, shapeDimNum, 
                            axes, shapeNum, strides, coreNum, inputTypeLen, reduceMask);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetTilingAttrsInfo error"), return ge::GRAPH_FAILED);
 
@@ -174,6 +169,8 @@ static ge::graphStatus ReduceLogSumExpTilingFunc(gert::TilingContext* context)
     tiling->tileNum = static_cast<uint32_t>(finaltileNum);
     tiling->tailDataNum = static_cast<uint32_t>(tailDataNum);   
     tiling->inputNum = static_cast<uint32_t>(inputNum);
+    tiling->axesNum = static_cast<uint32_t>(axesNum);   
+    tiling->shapeDimNum = static_cast<uint32_t>(shapeDimNum);
     
     std::copy(axes.begin(), axes.end(), tiling->axes);
     std::copy(shapeNum.begin(), shapeNum.end(), tiling->shapeNum);
@@ -181,13 +178,12 @@ static ge::graphStatus ReduceLogSumExpTilingFunc(gert::TilingContext* context)
     std::copy(reduceMask.begin(), reduceMask.end(), tiling->reduceMask);
     
     // 计算workspace大小
-    OP_CHECK_IF(
-        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
     uint32_t tilingKey = 0;
     tilingKey = GET_TPL_TILING_KEY(0);
     context->SetTilingKey(tilingKey);
-    context->SetBlockDim(coreNum);
+    context->SetBlockDim(coreDataNum == 0 ? tailCoreNum: coreNum);
+    
     return ge::GRAPH_SUCCESS;
 }
 

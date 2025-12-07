@@ -33,40 +33,41 @@ static ge::graphStatus InferShapeReduceLogSumExp(gert::InferShapeContext* contex
     gert::Shape* yShape = context->GetOutputShape(IDX_0);   
     OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
     OP_CHECK_NULL_WITH_CONTEXT(context, yShape);   
-    uint32_t axesNum = context->GetInputShape(1)->GetShapeSize();    
+    uint32_t axesNum = context->GetInputShape(IDX_1)->GetShapeSize();    
     bool keep_dims = *context->GetAttrs()->GetBool(0);
     if (keep_dims) {
         *yShape = *xShape;
         for (uint32_t i = 0; i < axesNum; i++) {
-            yShape->SetDim((context->GetInputTensor(1)->GetData<int32_t>())[i], 1);
+            yShape->SetDim((context->GetInputTensor(IDX_1)->GetData<int32_t>())[i], 1);
         }
     }
     else {
         uint32_t dimNum = 0;
         if (context->GetInputDesc(1)->GetDataType() == ge::DT_INT32) {
-            for (int32_t i = 0; i < xShape->GetShapeSize(); i++) {
+            for (uint32_t i = 0; i < xShape->GetDimNum(); i++) {
                 bool flg = 0;
                 for (uint32_t j = 0; j < axesNum; j++) {
-                    if (xShape->GetDim(i) == (context->GetInputTensor(1)->GetData<int32_t>())[j]) {
+                    if (static_cast<int32_t>(i) == (context->GetInputTensor(IDX_1)->GetData<int32_t>())[j]) {
                         flg = 1;
                         break;
                     }
                 }
-                if (!flg) yShape->SetDim(dimNum++, 1);
+                if (!flg) yShape->SetDim(dimNum++, xShape->GetDim(i));
             }
         }
         else {
-            for (int32_t i = 0; i < xShape->GetShapeSize(); i++) {
+            for (uint32_t i = 0; i < xShape->GetDimNum(); i++) {
                 bool flg = 0;
                 for (uint32_t j = 0; j < axesNum; j++) {
-                    if (xShape->GetDim(i) == (context->GetInputTensor(1)->GetData<int64_t>())[j]) {
+                    if (static_cast<int64_t>(i) == (context->GetInputTensor(IDX_1)->GetData<int64_t>())[j]) {
                         flg = 1;
                         break;
                     }
                 }
-                if (!flg) yShape->SetDim(dimNum++, 1);
+                if (!flg) yShape->SetDim(dimNum++, xShape->GetDim(i));
             }
         }
+        yShape->SetDimNum(dimNum);
     }
     OP_LOGD(context->GetNodeName(), "End to do InferShapeReduceLogSumExp");
     return GRAPH_SUCCESS;
