@@ -35,7 +35,6 @@ template <typename TYPE_X, typename TYPE_Y>
 class KernelReduceLogSumExp {
 public:
     __aicore__ inline KernelReduceLogSumExp(){};
-
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, ReduceLogSumExpTilingData& tiling);
     __aicore__ inline void Process();
 
@@ -50,17 +49,15 @@ private:
     
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueueX;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueueY;
-
+    
     TBuf<QuePosition::VECCALC> tmpFloatBuf;
-    TBuf<QuePosition::VECCALC> tmp1Buf;
     TBuf<QuePosition::VECCALC> maskBuf;
     TBuf<QuePosition::VECCALC> workBuf;
     TBuf<QuePosition::VECCALC> sumBuf;
-
-    GlobalTensor<TYPE_X> xGm;
-    GlobalTensor<TYPE_Y> yGm;
     
-    LocalTensor<float> sum;
+    GlobalTensor<TYPE_X> xGm;
+    GlobalTensor<TYPE_Y> yGm;    
+    LocalTensor<float> sum; 
     
     uint32_t cycleDataNum;
     uint32_t cycleNum;
@@ -72,7 +69,7 @@ private:
     uint32_t shapeDimNum;
     uint32_t inputNum;
     uint32_t processDataNum;
-    uint32_t globalBufferIndex;
+    uint32_t globalBufferIndex; 
     
     int32_t axes[MAX_DIM_NUM];
     int32_t shapeNum[MAX_DIM_NUM];
@@ -99,20 +96,17 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM
     this->cycleNum = tiling.cycleNum;
     this->inputNum = tiling.inputNum;
     this->shapeDimNum = tiling.shapeDimNum;
-    this->axesNum = tiling.axesNum;
-    
+    this->axesNum = tiling.axesNum;   
     for (int32_t i = 0; i < MAX_DIM_NUM; i++) {
         this->shapeNum[i] = tiling.shapeNum[i];
         this->strides[i] = tiling.strides[i];
         this->reduceMask[i] = tiling.reduceMask[i];
         this->axes[i] = tiling.axes[i];
     }
-    
     xGm.SetGlobalBuffer((__gm__ TYPE_X*)x, this->inputNum);
     yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + globalBufferIndex, this->coreDataNum);
     pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
     pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
-    pipe.InitBuffer(tmp1Buf, this->tileDataNum * sizeof(TYPE_X));
     pipe.InitBuffer(tmpFloatBuf, this->tileDataNum * sizeof(float));
     pipe.InitBuffer(sumBuf, 32);
     pipe.InitBuffer(maskBuf, 256);
@@ -145,15 +139,14 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Compute()
 {
     LocalTensor<TYPE_X> indices = inQueueX.DeQue<TYPE_X>();
     LocalTensor<float> work = workBuf.Get<float>();
-    LocalTensor<TYPE_X> tmp = tmp1Buf.Get<TYPE_X>();
     LocalTensor<float> tmpFloat = tmpFloatBuf.Get<float>();
     uint64_t rsvdCnt = 0;
     if constexpr (std::is_same_v<TYPE_X, half>) {
         LocalTensor<uint16_t> mask = maskBuf.Get<uint16_t>();
         Duplicate<uint16_t>(mask, 0x8000u, 128);
         GatherMaskParams parms = {1, (uint16_t)processDataNum, 8, 0};
-        GatherMask(tmp, indices, mask, false, 0, parms, rsvdCnt);
-        Cast(tmpFloat, tmp, RoundMode::CAST_NONE, processDataNum);
+        GatherMask(indices, indices, mask, false, 0, parms, rsvdCnt);
+        Cast(tmpFloat, indices, RoundMode::CAST_NONE, processDataNum);
         Exp(tmpFloat, tmpFloat, processDataNum);
         ReduceSum(tmpFloat, tmpFloat, work, processDataNum);
         Add(sum, sum, tmpFloat, 1);
@@ -162,8 +155,8 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Compute()
         LocalTensor<uint32_t> mask = maskBuf.Get<uint32_t>();
         Duplicate<uint32_t>(mask, 0x80808080u, 64);
         GatherMaskParams parms = {1, (uint16_t)processDataNum, 8, 0};
-        GatherMask(tmp, indices, mask, false, 0, parms, rsvdCnt);
-        Exp(tmpFloat, tmp, processDataNum);
+        GatherMask(indices, indices, mask, false, 0, parms, rsvdCnt);
+        Exp(tmpFloat, indices, processDataNum);
         ReduceSum(tmpFloat, tmpFloat, work, processDataNum);
         Add(sum, sum, tmpFloat, 1);
     }
@@ -198,9 +191,9 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::CalOffset(uint32_t
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Process()
 {
+    sum = sumBuf.Get<float>();
     for (int k = 0; k < coreDataNum; k++) {
-        sum = sumBuf.Get<float>();
-        Muls(sum, sum, 0.0f, 1);
+        Duplicate(sum, 0.0f, 1);
         uint32_t CopyInOffset = 0;
         for (int i = 0; i < cycleNum; i++) {
             CalOffset(i, k, CopyInOffset);

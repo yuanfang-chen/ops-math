@@ -31,8 +31,8 @@ using namespace std;
 constexpr uint32_t BLOCK_SIZE = 32;    // 32B对齐单位
 constexpr uint32_t BUFFER_NUM = 2;     // 双缓冲块数
 
-#define UB_DATA_NUM_FLOAT16 11 // 对应DT_FLOAT16类型的ub分块数量
-#define UB_DATA_NUM_FLOAT32 7 // 对应DT_FLOAT类型的ub分块数量
+#define UB_DATA_NUM_FLOAT16 7 // 对应DT_FLOAT16类型的ub分块数量
+#define UB_DATA_NUM_FLOAT32 5 // 对应DT_FLOAT类型的ub分块数量
 struct ReduceLogSumExpCompileInfo {};
 
 static ge::graphStatus TilingParseForReduceLogSumExp([[maybe_unused]] gert::TilingParseContext* context)
@@ -92,7 +92,8 @@ static ge::graphStatus GetTilingAttrsInfo(
         for (uint32_t i = 0; i < axesNum; i++) {
             axes[i] = (context->GetInputTensor(1)->GetData<int64_t>())[i];
         }
-    }   
+    }
+    std::sort(axes.begin(), axes.end());
     uint32_t axesDataNum = 1;   
     shapeDimNum = context->GetInputShape(0)->GetStorageShape().GetDimNum();
     OP_CHECK_IF(shapeDimNum > 20, OP_LOGE(context, "dimNum is too much"), return ge::GRAPH_FAILED); 

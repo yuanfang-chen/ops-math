@@ -32,17 +32,8 @@ public:
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_FLOAT})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});        
-        this->Attr("keep_dims").AttrType(OPTIONAL).Bool(false);
-
-        OpAICoreConfig aicoreConfig;
-        aicoreConfig.DynamicCompileStaticFlag(true)
-            .DynamicFormatFlag(false)
-            .DynamicRankSupportFlag(true)
-            .DynamicShapeSupportFlag(true)
-            .NeedCheckSupportFlag(false)
-            .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "reduce_log_sum_exp");    
-        this->AICore().AddConfig("ascend910b", aicoreConfig);
+        this->Attr("keep_dims").AttrType(OPTIONAL).Bool(false);   
+        this->AICore().AddConfig("ascend910b");
     }
 };
 
