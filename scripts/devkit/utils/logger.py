@@ -1,5 +1,19 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# ----------------------------------------------------------------------------
+# This program is free software, you can redistribute it and/or modify it.
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
+# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# ----------------------------------------------------------------------------
+
 import logging
 from pathlib import Path
+
 
 class LogManager:
     """统一的日志管理器"""
@@ -68,9 +82,11 @@ class LogManager:
 # 创建全局实例
 log_manager = LogManager()
 
+
 def get_logger(name=None):
     """获取logger的便捷函数"""
     return logging.getLogger(name)
+
 
 def setup(app_name=None, log_to_console=True, log_level=logging.INFO):
     """设置日志的便捷函数"""
