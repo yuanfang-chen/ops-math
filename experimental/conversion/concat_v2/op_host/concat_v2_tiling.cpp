@@ -37,7 +37,12 @@ const int32_t BLOCK_DIM = 8;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 
-static inline uint64_t AlignUp(uint64_t x, uint64_t a){ return (x + a - 1) / a * a; }
+static inline uint64_t AlignUp(uint64_t x, uint64_t a) {
+    if (a == 0) {
+        return x; 
+    }
+    return (x + a - 1) / a * a;
+}
 struct ConcatV2CompileInfo {};
 
 // 获取平台信息如ubSize, coreNum
@@ -188,23 +193,23 @@ static ge::graphStatus ConcatV2TilingFunc(gert::TilingContext* context)
     };
 
         // 调整核内分块参数以适应UB
-        while (FitsUB(x2,y2,core_tile_x1) && core_tile_x1 < big_tile_length) {
-            core_tile_x1 *= 2;
+        while (FitsUB(x2,y2,core_tile_x1) && core_tile_x1 < big_tile_length) {// 判断是否倍增了
+            core_tile_x1 *= 2;//倍增
         }
-        if (core_tile_x1 != 1) { // 判断是否倍增了 回溯到倍增前的结果
-            core_tile_x1 /= 2;
+        if (core_tile_x1 != 1) { // 判断是否倍增了
+            core_tile_x1 /= 2;//回溯到倍增前的结果
+        }
         }
         if (!FitsUB(x2,y2,core_tile_x1)) {
             return ge::GRAPH_FAILED;
         }//
     int64_t core_tile_s1 = 1; // 对行维度进行划分
 
-            // 调整核内分块参数以适应UB
-        while (FitsUB(x2,y2,core_tile_s1) && core_tile_s1 < sbig_tile_length) {
-            core_tile_s1 *= 2;
+        while (FitsUB(x2,y2,core_tile_s1) && core_tile_s1 < sbig_tile_length) { // 调整核内分块参数以适应UB
+            core_tile_s1 *= 2;//倍增
         }
-        if (core_tile_s1 != 1) { // 判断是否倍增了 回溯到倍增前的结果
-            core_tile_s1 /= 2;
+        if (core_tile_s1 != 1) { // 判断是否倍增了
+            core_tile_s1 /= 2;//回溯到倍增前的结果
         }
         if (!FitsUB(x2,y2,core_tile_s1)) {
             return ge::GRAPH_FAILED;
@@ -312,7 +317,6 @@ static ge::graphStatus ConcatV2TilingFunc(gert::TilingContext* context)
         startX[i+1]=endX[i];
         endY[i]=startY[i]+rowsY[i];
         startY[i+1]=endY[i];
-
     }
     //0维度划分
     tiling->small_tile_times = static_cast<uint32_t>(small_tile_times);
