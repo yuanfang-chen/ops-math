@@ -1,12 +1,21 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
+ * and is contributed to the CANN Open Software.
+ *
+ * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
+ * All Rights Reserved.
+ *
+ * Authors (accounts):
+ * - Li Wen <@liwenkkklll>
+ * - Su Tonghua <@sutonghua>
+ *
+ * This program is free software: you can redistribute it and/or modify it.
+ * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
+ * You may not use this file except in compliance with the License.
+ * See the LICENSE file at the root of the repository for the full text of the License.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
 
 #include <iostream>
@@ -97,15 +106,15 @@ int main()
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
-    std::vector<int64_t> selfXShape = {10};
-    std::vector<float> selfXHostData(10, 3.29);
+    std::vector<int64_t> selfXShape = {2,2,2,2};
+    std::vector<float> selfXHostData(16, 4.8f);
     ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
-    std::vector<int64_t> outShape = {10};
-    std::vector<float> outHostData(10, 0);
+    std::vector<int64_t> outShape = {2,2,2,2};
+    std::vector<float> outHostData(16, 0);
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -115,8 +124,14 @@ int main()
 
     // 4. 调用aclnnTruncV2第一段接口
     ret = aclnnTruncV2GetWorkspaceSize(selfX, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTruncV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-
+    // CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTruncV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    if (ret != ACL_SUCCESS) {
+        const char* errMsg = aclGetRecentErrMsg();          // ← 关键一行
+        LOG_PRINT("[ERROR] aclnnTruncV2GetWorkspaceSize failed, ret = %d\n", ret);
+        LOG_PRINT("        recent AscendCL msg: %s\n",
+                  errMsg ? errMsg : "no additional message");
+        return ret;
+    }
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
     if (workspaceSize > static_cast<uint64_t>(0)) {
