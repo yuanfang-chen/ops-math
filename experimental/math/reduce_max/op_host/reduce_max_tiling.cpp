@@ -147,7 +147,6 @@ namespace optiling {
     // tiling 分发入口
     static ge::graphStatus ReduceMaxTilingFunc(gert::TilingContext* context)
     {
-        // ReduceMaxTilingData tiling;
         ReduceMaxTilingData* tiling = context->GetTilingData<ReduceMaxTilingData>();
         OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
         OP_CHECK_IF(
@@ -158,16 +157,13 @@ namespace optiling {
         int64_t coreNum;
         ge::graphStatus ret = GetPlatformInfo(context, ubSize, coreNum);
         OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
-        //获取输入数据信息
         ReduceMaxShapeInfo shapeInfo;
         ret = GetShapeAttrsInfo(context, ubSize, shapeInfo);
         OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
-        //计算coreNum
         if (shapeInfo.tileDataNum >= shapeInfo.inputNum) {
             coreNum = 1;
         }
         else {
-            // There is at least 32B of data on each core, satisfying several settings for several cores. The maximum number of audits is the actual number of audits
             coreNum = (static_cast<uint64_t>(coreNum) < shapeInfo.inputLengthAlign32 / BLOCK_SIZE) ? coreNum : shapeInfo.inputLengthAlign32 / BLOCK_SIZE;
         }
         //计算每个core处理的数据块数
@@ -189,16 +185,8 @@ namespace optiling {
         tiling->cols = (uint32_t)shapeInfo.cols;
         tiling->axes = (uint32_t)shapeInfo.axes;
         tiling->keepdims = (uint32_t)shapeInfo.keepdims;
-        //计算workspace大小
         OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
         context->SetBlockDim(coreNum);
-        // 设置tilingKey.
-        // uint32_t tilingKey = 0;
-        // if (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
-        //     tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
-        // }
-
-        // context->SetTilingKey(tilingKey);
         return ge::GRAPH_SUCCESS;
     }
 
