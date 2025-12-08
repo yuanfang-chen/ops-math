@@ -69,7 +69,6 @@ private:
     AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueY;
     AscendC::GlobalTensor<DTYPE_X> xGm;
     AscendC::GlobalTensor<DTYPE_X> yGm;
-
     uint32_t totalLengthAligned;
     int32_t matrixNum;
     int32_t matrixSize;
@@ -83,12 +82,10 @@ private:
     int32_t lastCnt;
     int32_t alignNum;
     uint32_t typeSize;
-
     uint32_t fullRowInc;
     uint32_t initLength;
     int32_t repeatTimes;
     uint32_t key;
-
 };
 
 template <typename T>
@@ -114,20 +111,13 @@ __aicore__ inline void Triu<T>::Init(GM_ADDR x, GM_ADDR y, const TriuTilingData*
         this->typeSize = sizeof(float);
     }
     this->repeatTimes = columnLength / (computeBatchSize / this->typeSize);
-
-    
-
     this->key = key;
-
     uint64_t gmBuffer = tilingData->totalLengthAligned;
-
     xGm.SetGlobalBuffer((__gm__ DTYPE_X *)x, gmBuffer);
     yGm.SetGlobalBuffer((__gm__ DTYPE_X *)y, gmBuffer);
-
     this->loopCnt = tilingData->loopCnt;
     this->fullTileLength = tilingData->fullTileLength;
     this->lastTileLength = tilingData->lastTileLength;
-
     uint32_t singleBuffer = tilingData->fullTileLength;
     if (singleBuffer < tilingData->lastTileLength)
     {
