@@ -23,8 +23,8 @@
  * \brief reduce max tiling key declare
 */
 
-#ifndef __REDUCE_MAX_TILING_KEY_H__
-#define __REDUCE_MAX_TILING_KEY_H__
+#ifndef _REDUCE_MAX_TILING_KEY_H__
+#define _REDUCE_MAX_TILING_KEY_H__
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
