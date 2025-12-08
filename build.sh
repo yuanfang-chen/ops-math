@@ -20,7 +20,7 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 # 所有支持的长选项
 SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel" "opkernel_aicpu" "jit"
-  "pkg" "disable_asan" "valgrind" "make_clean" "static" "build-type="
+  "pkg" "asan" "valgrind" "make_clean" "static" "build-type="
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
   "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path"
 )
@@ -131,6 +131,7 @@ usage() {
         echo "    --ops=op1,op2,...      Compile specified operators (comma-separated for multiple)"
         echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
         echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
+        echo "    --asan                 Enable ASAN (Address Sanitizer)"
         echo "    --build-type=<Type>    Specify build-type (Type options: Release/Debug), Default:Release"
         echo "    --experimental         Build experimental version"
         echo "    --cann_3rd_lib_path=<PATH>"
@@ -172,7 +173,6 @@ usage() {
         echo "    -u                     Build and run all unit tests"
         echo "    --noexec               Only compile ut, do not execute"
         echo "    --cov                  Enable code coverage for unit tests"
-        echo "    --disable_asan         Disable ASAN (Address Sanitizer)"
         echo "    --soc=soc_version      Run unit tests for specified Ascend SoC"
         echo "    --ophost_test          Build and run ophost unit tests"
         echo "    --opapi_test           Build and run opapi unit tests"
@@ -247,7 +247,6 @@ usage() {
         echo "    --ophost_test          Build and run ophost unit tests"
         echo "    --noexec               Only compile ut, do not execute"
         echo "    --cov                  Enable code coverage for unit tests"
-        echo "    --disable_asan         Disable ASAN (Address Sanitizer)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --ophost_test --noexec --cov"
@@ -259,7 +258,6 @@ usage() {
         echo "    --opapi_test           Build and run opapi unit tests"
         echo "    --noexec               Only compile ut, do not execute"
         echo "    --cov                  Enable code coverage for unit tests"
-        echo "    --disable_asan         Disable ASAN (Address Sanitizer)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opapi_test --noexec --cov"
@@ -271,7 +269,6 @@ usage() {
         echo "    --opgraph_test         Build and run opgraph unit tests"
         echo "    --noexec               Only compile ut, do not execute"
         echo "    --cov                  Enable code coverage for unit tests"
-        echo "    --disable_asan         Disable ASAN (Address Sanitizer)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opgraph_test --noexec --cov"
@@ -312,7 +309,7 @@ usage() {
 
   echo "build script for ops-math repository"
   echo "Usage:"
-  echo "    bash build.sh [-h] [-j[n]] [-v] [-O[n]] [-g] [-u] "
+  echo "    bash build.sh [-h] [-j[n]] [-v] [-O[n]] [-u] "
   echo ""
   echo ""
   echo "Options:"
@@ -333,7 +330,7 @@ usage() {
   echo "    --cov When building uTest locally, count the coverage."
   echo "    --noexec Only compile ut, do not execute the compiled executable file"
   echo "    --make_clean make clean"
-  echo "    --disable_asan disable asan"
+  echo "    --asan enable asan with pkg"
   echo "    --valgrind run ut with valgrind. This option will disable asan, noexec and run utest by valgrind"
   echo "    --ops Compile specified operator, use snake name, like: --ops=add,add_lora, use ',' to separate different operator"
   echo "    --soc Compile binary with specified Ascend SoC, like: --soc=ascend910b"
@@ -587,7 +584,7 @@ checkopts() {
 
   ENABLE_COVERAGE=FALSE
   ENABLE_UT_EXEC=TRUE
-  ENABLE_ASAN=TRUE
+  ENABLE_ASAN=FALSE
   ENABLE_VALGRIND=FALSE
   ENABLE_BINARY=FALSE
   ENABLE_CUSTOM=FALSE
@@ -718,11 +715,10 @@ checkopts() {
           ENABLE_BINARY=TRUE
           ;;
         jit) ENABLE_BINARY=FALSE ;;
-        disable_asan) ENABLE_ASAN=FALSE ;;
+        asan) ENABLE_ASAN=TRUE ;;
         valgrind)
           ENABLE_VALGRIND=TRUE
           ENABLE_UT_EXEC=FALSE
-          ENABLE_ASAN=FALSE
           ;;
         run_example) ENABLE_RUN_EXAMPLE=TRUE ;;
         experimental) ENABLE_EXPERIMENTAL=TRUE ;;
