@@ -16,13 +16,13 @@
 #ifndef TANH_GRAD_TILING_DATA_H_
 #define TANH_GRAD_TILING_DATA_H_
 struct TanhGradTilingData{
-    uint64_t smallCoreDataNum;
-    uint64_t bigCoreDataNum;
-    uint64_t finalBigTileNum;
-    uint64_t finalSmallTileNum;
-    uint64_t tileDataNum;
-    uint64_t smallTailDataNum;
-    uint64_t bigTailDataNum;
-    uint64_t tailBlockNum;
+    uint64_t smallCoreDataNum;  // 小核（小任务）处理的数据量
+    uint64_t bigCoreDataNum;    // 大核（大任务）处理的数据量
+    uint64_t finalBigTileNum;   // 大核的 tile 数量
+    uint64_t finalSmallTileNum; // 小核的 tile 数量
+    uint64_t tileDataNum;       // 每个 tile 的数据量
+    uint64_t smallTailDataNum;  // 小核尾部剩余数据量
+    uint64_t bigTailDataNum;    // 大核尾部剩余数据量
+    uint64_t tailBlockNum;      // 处理尾部数据的核心数
 } ;
 #endif
