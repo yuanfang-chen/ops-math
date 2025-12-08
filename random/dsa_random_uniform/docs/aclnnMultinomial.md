@@ -31,7 +31,7 @@
     - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE。
     - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE。
 
-  - numsamples(int64_t, 计算输入)：Host侧的整型，从每个多项分布中抽取的样本数。numsamples为非负整数，当replacement为false时，numsamples不大于C。
+  - numsamples(int64_t, 计算输入)：Host侧的整型，从每个多项分布中抽取的样本数。numsamples为正数，当replacement为false时，numsamples不大于C。
 
   - replacement(bool， 计算输入)：Host侧的布尔类型，决定了抽样时元素是否有放回。
 
