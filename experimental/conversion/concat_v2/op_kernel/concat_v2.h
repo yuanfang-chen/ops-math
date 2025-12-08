@@ -63,7 +63,6 @@ private:
     AscendC::DataCopyExtParams copyParams2;
     AscendC::DataCopyExtParams copyParams3;
 
-
     uint32_t partnum;
     uint32_t partnumx;
     uint32_t blockLength;
@@ -108,7 +107,6 @@ __aicore__ inline void ConcatV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const 
 
         pipe.InitBuffer(inQueueX, BUFFER_NUM, tiling.core_tile_s1* tiling.x2 * sizeof(T));
         pipe.InitBuffer(inQueueY, BUFFER_NUM, tiling.core_tile_s1* tiling.y2 * sizeof(T));
-
     }
 
 template <typename T>
@@ -164,7 +162,6 @@ __aicore__ inline void ConcatV2<T>::CopyIn(int32_t progress,int32_t row)
         inQueueX.EnQue(xLocal);
         inQueueY.EnQue(yLocal);
     }
-        
 }
 
 template <typename T>
