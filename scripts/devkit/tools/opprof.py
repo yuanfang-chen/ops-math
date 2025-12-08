@@ -21,24 +21,25 @@ logger = logging.getLogger(__name__)
 
 
 def run(options, cmd, type):
-    cmd.append(type)
+    run_cmd = cmd
+    run_cmd.append(type)
     soc_version = script.parse_option_value("soc_version") or "Ascend310"
     # 对构建选项做去重处理
     unique_build_ops = list(dict.fromkeys(options))
-    cmd += unique_build_ops
-    logger.info(f"正在执行 %s", " ".join(cmd))
+    cmd_with_opt = run_cmd + unique_build_ops
+    logger.info(f"正在执行 %s", " ".join(cmd_with_opt))
     if type == "simulator":
-        ASCEND_HOME_PATH=os.environ.get('ASCEND_HOME_PATH')
-        if not ASCEND_HOME_PATH:
+        ascend_home_path = os.environ.get('ASCEND_HOME_PATH')
+        if not ascend_home_path:
             logger.error("ASCEND_HOME_PATH未设置，请检查是否正确安装算子工具链，并执行过source set_env.sh")
             return
-        simulator_lib_path = os.path.join(ASCEND_HOME_PATH, 'tools', 'simulator', soc_version, 'lib')
+        simulator_lib_path = os.path.join(ascend_home_path, 'tools', 'simulator', soc_version, 'lib')
         os.environ['LD_LIBRARY_PATH'] = simulator_lib_path + os.pathsep + os.environ.get('LD_LIBRARY_PATH', '')
     try:
-        result = subprocess.run(cmd, capture_output=False, text=True)
+        result = subprocess.run(cmd_with_opt, capture_output=False, text=True)
         if result.returncode != 0:
-            logger.error(f"执行%s 失败，请查看日志\n", " ".join(cmd))
+            logger.error(f"执行%s 失败，请查看日志\n", " ".join(cmd_with_opt))
             return
     except Exception as e:
-        logger.error(f"执行 %s 失败： {e}", " ".join(cmd))
+        logger.error(f"执行 %s 失败： {e}", " ".join(cmd_with_opt))
         return

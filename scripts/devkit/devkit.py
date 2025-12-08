@@ -42,7 +42,7 @@ def main():
     elif args.command == "deploy_op":
         deploy_op.run(options)
     elif args.version:
-        logger.info("算子工具一站式平台版本: %s", config.__VERSION__)
+        logger.info("算子工具一站式平台版本: %s", config.VERSION)
     else:
         logger.error("命令行参数无效，请参考如下帮助信息：")
         parser.print_help()

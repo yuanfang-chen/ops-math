@@ -58,9 +58,9 @@ def run(options):
     cmd = [run_file]
     try:
         result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        print(result.stdout)
+        logger.info(result.stdout)
     except subprocess.CalledProcessError as e:
         error_message = f"算子部署失败，返回码{e.returncode}"
         logger.error(error_message)
 
-    print("部署成功")
+    logger.info("部署成功")

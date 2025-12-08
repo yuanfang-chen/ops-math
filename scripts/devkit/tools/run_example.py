@@ -35,7 +35,7 @@ def run(options, script_name):
 
     try:
         logger.info(f"正在执行 %s %s", " ".join(script_name), " ".join(option))
-        result = subprocess.run(script_name+option, capture_output=False, text=True)
+        result = subprocess.run(script_name + option, capture_output=False, text=True)
         if result.returncode != 0:
             logger.error(f"执行构建脚本{script_name}  {option} 失败，请查看日志\n")
             return

@@ -17,32 +17,33 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
 # 获取工具执行-h时得到的帮助内容
-def get_tools_help(toolName) -> str:
-    help = ""
+def get_tools_help(tool_name) -> str:
     try:
-        result = subprocess.run(toolName+["-h"], capture_output=True, text=True, timeout=100)
+        result = subprocess.run(tool_name + ["-h"], capture_output=True, text=True, timeout=100)
         if result.returncode == 0:
             # 将帮助信息中的时间信息清除，只保留帮助信息本身
-            help = re.sub(r'\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] ', '', result.stdout.strip())
+            help_without_time = re.sub(r'\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] ', '', result.stdout.strip())
             # 将帮助信息中的"bash build.sh"或者"./build.sh"替换为"python devkit.py build"
-            help = re.sub(r'(bash\s+|\.\/)?build\.sh', 'python devkit.py build', help)
+            help = re.sub(r'(bash\s+|\.\/)?build\.sh', 'python devkit.py build', help_without_time)
             return help
         else:
-            logger.info(f"无法获取 %s 的详细帮助信息: \n{result.stderr.strip()}", " ".join(toolName))
-            return help
+            logger.info(f"无法获取 %s 的详细帮助信息: \n{result.stderr.strip()}", " ".join(tool_name))
+            return ""
     except Exception as e:
-        logger.info(f"执行 %s -h 失败： {e}", " ".join(toolName))
-        return help
+        logger.info(f"执行 %s -h 失败： {e}", " ".join(tool_name))
+        return ""
 
-# 重新help的显示逻辑
-def get_help(toolName, topHelpInfo):
+
+# 重新定义help的显示逻辑
+def get_help(tool_name, top_help_info):
     # 获取工具本身的帮助内容
-    help = get_tools_help(toolName)
+    help = get_tools_help(tool_name)
 
     #构造自定义帮助文本
     custom_help = f"""
-    {topHelpInfo}
+    {top_help_info}
     {help}
     """
     return custom_help

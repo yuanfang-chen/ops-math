@@ -14,6 +14,7 @@
 import logging
 from pathlib import Path
 
+
 class LogManager:
     """统一的日志管理器"""
     
@@ -81,9 +82,11 @@ class LogManager:
 # 创建全局实例
 log_manager = LogManager()
 
+
 def get_logger(name=None):
     """获取logger的便捷函数"""
     return logging.getLogger(name)
+
 
 def setup(app_name=None, log_to_console=True, log_level=logging.INFO):
     """设置日志的便捷函数"""
