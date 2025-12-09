@@ -53,10 +53,6 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
 ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType)
 {
     // 获取输入shape信息
-    // auto inputX = context->GetInputShape(0);
-    // OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
-    // 如果输入shape 是标量 转换为{1}，否则保持原 shape 不变
-    // auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
     auto outY = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, outY);
     auto outShapeY = EnsureNotScalar(outY->GetStorageShape());
@@ -94,7 +90,7 @@ ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 
 static uint32_t GetDataTypeSize(ge::DataType dt)
 {
-    int size = 0;
+    int size = DATA_SIZE_ONE;
     switch (dt) {
         case ge::DT_FLOAT:
         case ge::DT_INT32:
@@ -127,7 +123,6 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
     // 2、获取shape、属性信息
     int64_t totalIdx;
     ge::DataType dataType;
-    // OP_LOGE(context, "dataType:%d\n",(uint32_t)dataType);
 
     OP_CHECK_IF(
         GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
