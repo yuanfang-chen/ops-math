@@ -24,7 +24,11 @@
 #include "experimental/math/ones_like/op_kernel/ones_like_tiling_key.h"
 
 #define MIN(x, y) ((x) < (y) ? (x) : (y))
-
+#define DATA_SIZE_ONE (1)
+#define DATA_SIZE_TWO (2)
+#define DATA_SIZE_FOUR (4)
+#define MIN_CHUNK_SIZE (4096)
+#define UB_USAGE_DIV (2)
 namespace optiling {
 
 using namespace Ops::Math::OpTiling;
@@ -59,7 +63,7 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
 
     int dim_num = outShapeY.GetDimNum();
     totalIdx = 1;
-    for(int i = 0; i < dim_num; i++){
+    for (int i = 0; i < dim_num; i++) {
         totalIdx *= outShapeY.GetDim(i);
     }
 
@@ -94,16 +98,16 @@ static uint32_t GetDataTypeSize(ge::DataType dt)
     switch (dt) {
         case ge::DT_FLOAT:
         case ge::DT_INT32:
-            size = 4;
+            size = DATA_SIZE_FOUR;
             break;
         case ge::DT_FLOAT16:
         case ge::DT_BF16:
-            size = 2;
+            size = DATA_SIZE_TWO;
             break;
         case ge::DT_INT8:
         case ge::DT_UINT8:
         case ge::DT_BOOL:
-            size = 1;
+            size = DATA_SIZE_ONE;
             break;
         default:
             break;
@@ -143,10 +147,10 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
     // 5、计算tiling信息
     int block_num = coreNum;
     int typeByte = GetDataTypeSize(dataType);
-    if (totalIdx * typeByte  < 4 * 1024 * coreNum) {
-        block_num = (totalIdx * typeByte + 4096-1)/4096;
+    if (totalIdx * typeByte < MIN_CHUNK_SIZE * coreNum) {
+        block_num = (totalIdx * typeByte + MIN_CHUNK_SIZE - 1) / MIN_CHUNK_SIZE;
     }
-    uint32_t max_tile_len = ubSize / typeByte / 2;
+    uint32_t max_tile_len = ubSize / typeByte / UB_USAGE_DIV;
     uint32_t block_size = totalIdx / block_num;
 
     tiling->formerNum = (totalIdx % block_num) == 0 ? block_num : (totalIdx % block_num);
@@ -161,15 +165,6 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
     tiling->tailTileLength = MIN(max_tile_len, tiling->tailLength);
     tiling->tailTileNum = (tiling->tailLength + tiling->tailTileLength - 1) / tiling->tailTileLength;
     tiling->tailLastTileLength = tiling->tailLength - (tiling->tailTileNum - 1) * tiling->tailTileLength;
-
-    // OP_LOGE(context, "block_num = %d", block_num);
-    // OP_LOGE(context, "max_tile_len = %d", max_tile_len);
-    // OP_LOGE(context, "block_size = %d", block_size);
-    // OP_LOGE(context, "formerNum = %d, tailNum = %d", tiling->formerNum, tiling->tailNum);
-    // OP_LOGE(context, "formerLength = %d, tailLength = %d", tiling->formerLength, tiling->tailLength);
-    // OP_LOGE(context, "formerTileNum = %d, tailTileNum = %d", tiling->formerTileNum, tiling->tailTileNum);
-    // OP_LOGE(context, "formerTileLength = %d, tailTileLength = %d", tiling->formerTileLength, tiling->tailTileLength);
-    // OP_LOGE(context, "formerLastTileLength = %d, tailLastTileLength = %d", tiling->formerLastTileLength, tiling->tailLastTileLength);
 
     context->SetBlockDim(block_num);
     uint64_t tilingKey = 0;
