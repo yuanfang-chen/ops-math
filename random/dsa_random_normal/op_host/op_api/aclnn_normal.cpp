@@ -78,6 +78,12 @@ static inline bool CheckDtypeValid(const aclTensor* self)
     const auto& supportList = GetDtypeSupportList();
     // 检查self的数据类型是否在normal_算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(self, supportList, return false);
+
+    // 非浮点数输出不保证精度
+    if (!CheckType(self->GetDataType(), OUTPUT_SUPPORT_LIST)) {
+        OP_LOGW("Self dtype %s does not guarantee accuracy.", op::ToString(self->GetDataType()).GetString());
+    }
+
     return true;
 }
 
