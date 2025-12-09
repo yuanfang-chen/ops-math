@@ -34,6 +34,7 @@ if(NOT TARGET intf_pub)
   target_link_directories(intf_pub INTERFACE)
   target_link_libraries(intf_pub INTERFACE
     -lpthread
+    $<$<BOOL:${ENABLE_COVERAGE}>:gcov>
   )
 endif()
 
@@ -63,6 +64,7 @@ if(NOT TARGET intf_pub_cxx14)
   target_link_directories(intf_pub_cxx14 INTERFACE)
   target_link_libraries(intf_pub_cxx14 INTERFACE
     -lpthread
+    $<$<BOOL:${ENABLE_COVERAGE}>:gcov>
   )
 endif()
 
@@ -91,5 +93,6 @@ if(NOT TARGET intf_pub_cxx17)
   target_link_directories(intf_pub_cxx17 INTERFACE)
   target_link_libraries(intf_pub_cxx17 INTERFACE
     -lpthread
+    $<$<BOOL:${ENABLE_COVERAGE}>:gcov>
   )
 endif()
