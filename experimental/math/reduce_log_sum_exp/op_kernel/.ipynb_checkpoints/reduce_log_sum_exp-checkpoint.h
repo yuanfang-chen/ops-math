@@ -30,6 +30,8 @@ using namespace std;
 
 constexpr int32_t BUFFER_NUM = 2;
 constexpr size_t MAX_DIM_NUM = 20;
+constexpr int32_t MAX_GATHERMASK_NUM_32 = 768;
+constexpr int32_t MAX_GATHERMASK_NUM_16 = 384;
     
 template <typename TYPE_X, typename TYPE_Y>
 class KernelReduceLogSumExp {
@@ -146,8 +148,15 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Compute()
     if constexpr (std::is_same_v<TYPE_X, half>) {
         LocalTensor<uint16_t> mask = maskBuf.Get<uint16_t>();
         Duplicate<uint16_t>(mask, 0x8000u, 128);
-        GatherMaskParams parms = {1, (uint16_t)processDataNum, 8, 0};
-        GatherMask(indices, indices, mask, false, 0, parms, rsvdCnt);
+        uint32_t gatherTimes = processDataNum / MAX_GATHERMASK_NUM_16;
+        for (int i = 0; i < gatherTimes; i++) {
+            GatherMaskParams parms = {1, static_cast<uint16_t>(MAX_GATHERMASK_NUM_16), 16, 0};
+            GatherMask(indices[i * MAX_GATHERMASK_NUM_16], indices[i * MAX_GATHERMASK_NUM_16 * 16], mask, false, 0, parms, rsvdCnt);
+        }
+        if (processDataNum % MAX_GATHERMASK_NUM_16 != 0) {
+            GatherMaskParams parms = {1, static_cast<uint16_t>(processDataNum % MAX_GATHERMASK_NUM_16), 8, 0};
+            GatherMask(indices[gatherTimes * MAX_GATHERMASK_NUM_16], indices[gatherTimes * MAX_GATHERMASK_NUM_16 * 8], mask, false, 0, parms, rsvdCnt);
+        }
         Cast(tmpFloat, indices, RoundMode::CAST_NONE, processDataNum);
         Exp(tmpFloat, tmpFloat, processDataNum);
         ReduceSum(tmpFloat, tmpFloat, work, processDataNum);
@@ -156,10 +165,15 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Compute()
     else {
         LocalTensor<uint32_t> mask = maskBuf.Get<uint32_t>();
         Duplicate<uint32_t>(mask, 0x80808080u, 64);
-        GatherMaskParams parms = {1, (uint16_t)processDataNum, 8, 0};
-        printf("fuck mask");
-        GatherMask(indices, indices, mask, false, 0, parms, rsvdCnt);
-        printf("fuck mask");
+        uint32_t gatherTimes = processDataNum / MAX_GATHERMASK_NUM_32;
+        for (int i = 0; i < gatherTimes; i++) {
+            GatherMaskParams parms = {1, static_cast<uint16_t>(MAX_GATHERMASK_NUM_32), 8, 0};
+            GatherMask(indices[i * MAX_GATHERMASK_NUM_32], indices[i * MAX_GATHERMASK_NUM_32 * 8], mask, false, 0, parms, rsvdCnt);
+        }
+        if (processDataNum % MAX_GATHERMASK_NUM_32 != 0) {
+            GatherMaskParams parms = {1, static_cast<uint16_t>(processDataNum % MAX_GATHERMASK_NUM_32), 8, 0};
+            GatherMask(indices[gatherTimes * MAX_GATHERMASK_NUM_32], indices[gatherTimes * MAX_GATHERMASK_NUM_32 * 8], mask, false, 0, parms, rsvdCnt);
+        }
         Exp(tmpFloat, indices, processDataNum);
         ReduceSum(tmpFloat, tmpFloat, work, processDataNum);
         Add(sum, sum, tmpFloat, 1);
