@@ -16,64 +16,192 @@
 
 ## 功能说明
 
-算子功能：将tensors中所有tensor按照维度dim进行级联，除了dim对应的维度以外的维度必须一致。
+将tensors中所有tensor按照维度dim进行级联，除了dim对应的维度以外的维度必须一致。
 
 ## 函数原型
 
-每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnCatGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCat”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/两段式接口.md)，必须先调用“aclnnCatGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCat”接口执行计算。
 
-- `aclnnStatus aclnnCatGetWorkspaceSize(const aclTensorList *tensors, int64_t dim, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-- `aclnnStatus aclnnCat(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, const aclrtStream stream)`
+```cpp
+aclnnStatus aclnnCatGetWorkspaceSize(
+  const aclTensorList  *tensors, 
+  int64_t               dim, 
+  aclTensor            *out, 
+  uint64_t             *workspaceSize, 
+  aclOpExecutor        **executor)
+```
+
+```cpp
+aclnnStatus aclnnCat(
+  void              *workspace, 
+  uint64_t          workspaceSize, 
+  aclOpExecutor     *executor, 
+  const aclrtStream stream)
+```
 
 ## aclnnCatGetWorkspaceSize
 
 - **参数说明：**
 
-  - tensors(aclTensorList*, 计算输入)：需要级联的tensor列表，Device侧的aclTensor列表，列表长度不超过32，列表内的aclTensor的shape支持1-8维，且数据类型需要列表内部构成满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)）。支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
-     * <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16、DOUBLE、COMPLEX64
-     * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64
+  <table style="undefined;table-layout: fixed; width: 1191px"><colgroup>
+  <col style="width: 121px">
+  <col style="width: 100px">
+  <col style="width: 180px">
+  <col style="width: 106px">
+  <col style="width: 278px">
+  <col style="width: 122px">
+  <col style="width: 122px">
+  <col style="width: 162px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>格式类型</th>
+      <th>维度（shape）</th>
+      <th>非连续张量Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>tensors</td>
+      <td>输入</td>
+      <td>需要级联的tensor列表，列表长度不超过32</td>
+      <td>-</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>dim</td>
+      <td>输入</td>
+      <td>需要级联的维度，int类型的值，范围[-tensors.dim(), tensors.dim() - 1]</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>输出tensor，且数据类型需要是tensors内部推导之后可转换的类型。</td>
+      <td>-</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody></table>
 
-  - dim(int64_t, 计算输入)：需要级联的维度，int类型的值，范围[-tensors.dim(), tensors.dim() - 1]。
-
-  - out(aclTensor *, 计算输出)：输出tensor，Device侧的aclTensor，且数据类型需要是tensors内部推导之后可转换的类型，[数据格式](common/数据格式.md)支持ND。
-     * <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16、DOUBLE、COMPLEX64
-     * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64
-
-  - workspaceSize(uint64_t *，出参)：返回需要在Device侧申请的workspace大小。
-
-  - executor(aclOpExecutor **，出参)：返回op执行器，包含了算子计算流程。
-
+  - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>: 不支持BFLOAT16数据类型。
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/aclnn返回码.md)。
 
-```
-第一段接口完成入参校验，出现以下场景时报错：
-161001 (ACLNN_ERR_PARAM_NULLPTR)：1. 传入的tensors或out是空指针。
-161002 (ACLNN_ERR_PARAM_INVALID)：1. tensors列表中tensor的数据类型和数据格式不在支持的范围之内。
-                                  2. tensors列表中无法做数据类型推导。
-                                  3. 推导出的数据类型无法转换为指定输出out的类型。
-                                  4. 非级联维度shape不一致。
-                                  5. dim超过tensor维度范围。
-```
+  <table style="undefined;table-layout: fixed; width: 1123px"><colgroup>
+  <col style="width: 303px">
+  <col style="width: 216px">
+  <col style="width: 604px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的tensors或out是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
+      <td>tensors列表中tensor的数据类型和数据格式不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>tensors列表中无法做数据类型推导。</td>
+    </tr>
+    <tr>
+      <td>推导出的数据类型无法转换为指定输出out的类型。</td>
+    </tr>
+    <tr>
+      <td>非级联维度shape不一致。</td>
+    </tr>
+    <tr>
+      <td>dim超过tensor维度范围。</td>
+    </tr>
+  </tbody>
+  </table>
 
 ## aclnnCat
 
 - **参数说明：**
 
-  - workspace(void *, 入参)：在Device侧申请的workspace内存地址。
-
-  - workspaceSize(uint64_t, 入参)：在Device侧申请的workspace大小，由第一段接口aclnnCatGetWorkspaceSize获取。
-
-  - executor(aclOpExecutor *, 入参): op执行器，包含了算子计算流程。
-
-  - stream(aclrtStream, 入参)：指定执行任务的Stream。
-
+    <table style="undefined;table-layout: fixed; width: 1117px"><colgroup>
+  <col style="width: 301px">
+  <col style="width: 216px">
+  <col style="width: 600px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnCatGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -81,7 +209,8 @@
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/编译与运行样例.md)。
+
 ```Cpp
 #include <iostream>
 #include <vector>
