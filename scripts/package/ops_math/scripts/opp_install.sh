@@ -70,7 +70,6 @@ get_opts() {
   IS_SETENV="$7"
   IS_DOCKER_INSTALL="$8"
   DOCKER_ROOT="$9"
-  PYLOCAL="${10}"
 
   if [ "${TARGET_INSTALL_PATH}" = "" ] || [ "${TARGET_USERNAME}" = "" ] ||
     [ "${TARGET_USERGROUP}" = "" ] || [ "${INSTALL_TYPE}" = "" ]; then
@@ -324,18 +323,20 @@ install_whl_package() {
   local _package_path="$1"
   local _package_name="$2"
   local _pythonlocalpath="$3"
-  logandprint "INFO start install python module package ${_package_name}."
+  logandprint "[INFO]: start install python module package ${_package_name}."
   if [ -f "$_package_path" ]; then
     pip3 install --disable-pip-version-check --upgrade --no-deps --force-reinstall "${_package_path}" -t "${_pythonlocalpath}" 1> /dev/null
     local ret=$?
     if [ $ret -ne 0 ]; then
-        logandprint "WARNING install ${_package_name} failed, error code: $ret."
+        logandprint "[WARNING]: install ${_package_name} failed, error code: $ret."
         exit 1
     else
-        logandprint "INFO ${_package_name} installed successfully!"
+        logandprint "[INFO]: ${_package_name} installed successfully!"
     fi
+    chmod -R "${BUILTIN_PERM}" "${_pythonlocalpath}"/es_math 2> /dev/null
+    chmod -R "${BUILTIN_PERM}" "${_pythonlocalpath}"/es_math-*.dist-info 2> /dev/null
   else
-    logandprint "ERROR ERR_NO:0x0080;ERR_DES:install ${_package_name} faied, can not find the matched package for this platform."
+    logandprint "[ERROR]: ERR_NO:0x0080;ERR_DES:install ${_package_name} failed, can not find the matched package for this platform."
     exit 1
   fi
 }
@@ -345,16 +346,9 @@ install_es_whl()
   local es_whl_path="${SOURCEDIR}/es_packages/whl/es_math-1.0.0-py3-none-any.whl"
   local python_es_whl_name="es_math"
   local whl_install_dir_path="${TARGET_VERSION_DIR}/python/site-packages"
-  local whl_softlink_install_dir_path="${TARGET_VERSION_DIR}/opp/python/site-packages"
+  chmod u+w "${whl_install_dir_path}" 2> /dev/null
   install_whl_package "${es_whl_path}" "${python_es_whl_name}" "${whl_install_dir_path}"
-
-  mkdir -p "${whl_softlink_install_dir_path}"
-  if [ "${PYLOCAL}" == "y" ];then
-    create_softlink_if_exists "${whl_install_dir_path}" "${whl_softlink_install_dir_path}" "es_math"
-    logandprint "INFO please make sure PYTHONPATH include ${whl_install_dir_path}."
-  else
-    logandprint "INFO The package te is already installed in python default path. It is recommended to install it using the '--pylocal' parameter, install the package te in the ${whl_install_dir_path}."
-  fi
+  chmod u-w "${whl_install_dir_path}" 2> /dev/null
 }
 
 add_init_py() {

@@ -176,13 +176,6 @@ remove_module() {
     --use-share-info --version-dir=$PKG_VERSION_DIR ${UNINSTALL_OPTION} "${INSTALLED_TYPE}" "${TARGET_INSTALL_PATH}" \
     "${FILELIST_FILE}" "${IN_FEATURE}" --recreate-softlink
   log_with_errorlevel "$?" "error" "[ERROR]: ERR_NO:${OPERATE_FAILED};ERR_DES:Uninstall opp module failed."
-
-  local remain_opp_dir_list=$(find ${TARGET_OPP_BUILT_IN} -mindepth 1 -maxdepth 1 -type d)
-  for remain_dir in ${remain_opp_dir_list}; do
-    if [ "$(find "${remain_dir}" -type f 2>&1)" = "" ]; then
-      rm -rf ${remain_dir}
-    fi
-  done
 }
 
 remove_init_py() {
@@ -198,9 +191,9 @@ remove_ops_math() {
     chmod u+w -R "${TARGET_OPP_BUILT_IN}" 2>/dev/null
   fi
 
-  remove_module
-
   remove_init_py
+
+  remove_module
 
   if [ "${UNINSTALL_MODE}" != "upgrade" ]; then
     logandprint "[INFO]: Delete the install info file (${INSTALL_INFO_FILE})."
@@ -215,15 +208,15 @@ whl_uninstall_package() {
   if [ ! -d "${_module_apth}/${_module}" ]; then
       pip3 show "${_module}" > /dev/null 2>&1
       if [ $? -ne 0 ]; then
-          logandprint "WARNING" "${_module} is not exist."
+          logandprint "[WARNING]: ${_module} is not exist."
       else
           pip3 uninstall -y "${_module}" 1> /dev/null
           local ret=$?
           if [ $ret -ne 0 ]; then
-              logandprint "WARNING" "uninstall ${_module} failed, error code: $ret."
+              logandprint "[WARNING]: uninstall ${_module} failed, error code: $ret."
               exit 1
           else
-              logandprint "INFO" "${_module} uninstalled successfully!"
+              logandprint "[INFO]: ${_module} uninstalled successfully!"
           fi
       fi
   else
@@ -231,10 +224,10 @@ whl_uninstall_package() {
       pip3 uninstall -y "${_module}" > /dev/null 2>&1
       local ret=$?
       if [ $ret -ne 0 ]; then
-          logandprint "WARNING" "uninstall ${_module} failed, error code: $ret."
+          logandprint "[WARNING]: uninstall ${_module} failed, error code: $ret."
           exit 1
       else
-          logandprint "INFO" "${_module} uninstalled successfully!"
+          logandprint "[INFO]: ${_module} uninstalled successfully!"
       fi
   fi
 }
@@ -242,7 +235,11 @@ whl_uninstall_package() {
 uninstall_es_whl() {
     local python_es_whl_name="es_math"
     local whl_install_dir_path="${TARGET_VERSION_DIR}/python/site-packages"
+    chmod u+w "${whl_install_dir_path}" 2> /dev/null
+    chmod u+w -R "${whl_install_dir_path}"/es_math 2> /dev/null
+    chmod u+w -R "${whl_install_dir_path}"/es_math-*.dist-info 2> /dev/null
     whl_uninstall_package "${python_es_whl_name}" "${whl_install_dir_path}"
+    chmod u-w "${whl_install_dir_path}" 2> /dev/null
 }
 
 logandprint "[INFO]: Begin uninstall the opp module."

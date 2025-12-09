@@ -23,8 +23,3 @@ if test -d "$CANN_PATH/opp"
 end
 
 set -x ASCEND_OPP_PATH $_ASCEND_OPP_PATH
-
-pylib_path="${_ASCEND_OPP_PATH}/python/site-packages/"
-if test -d ${pylib_path}
-    set -x PYTHONPATH $PYTHONPATH:$pylib_path
-end

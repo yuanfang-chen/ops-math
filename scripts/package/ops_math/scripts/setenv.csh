@@ -22,8 +22,3 @@ if (-d "$CANN_PATH/opp") then
 endif
 
 setenv ASCEND_OPP_PATH ${_ASCEND_OPP_PATH}
-
-pylib_path="${_ASCEND_OPP_PATH}/python/site-packages/"
-if ( -d ${pylib_path} ) then
-    setenv PYTHONPATH ${PYTHONPATH}:${pylib_path}
-endif

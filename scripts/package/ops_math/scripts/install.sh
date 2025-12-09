@@ -90,7 +90,6 @@ IS_JIT=n
 DOCKER_ROOT=""
 CONFLICT_CMD_NUMS=0
 IN_FEATURE="All"
-PYLOCAL=n
 
 # log functions
 # start info before shell executing
@@ -393,10 +392,6 @@ get_opts() {
         check_install_path "${IN_INSTALL_PATH}"
         shift
         ;;
-      --pylocal)
-        PYLOCAL="y"
-        shift
-        ;;
       --quiet)
         IS_QUIET="y"
         shift
@@ -534,7 +529,7 @@ install_package() {
   fi
 
   bash "${INSTALL_SHELL_FILE}" "${TARGET_INSTALL_PATH}" "${TARGET_USERNAME}" "${TARGET_USERGROUP}" "${IN_FEATURE}" \
-    "${IN_INSTALL_TYPE}" "${IS_FOR_ALL}" "${IS_SETENV}" "${IS_DOCKER_INSTALL}" "${DOCKER_ROOT}" "${PYLOCAL}"
+    "${IN_INSTALL_TYPE}" "${IS_FOR_ALL}" "${IS_SETENV}" "${IS_DOCKER_INSTALL}" "${DOCKER_ROOT}"
   if [ "$?" != 0 ]; then
     comm_log_operation "Install" "${IN_INSTALL_TYPE}" "OpsMath" "$?" "${CMD_LIST}"
   fi

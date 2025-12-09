@@ -39,10 +39,27 @@
     </dir_info>
     <dir_info value="opp" install_path="opp" install_type="all">
         <path value="opp" install_mod="750"/>
+        <path value="opp/built-in" install_mode="550"/>
+        <path value="opp/built-in/op_graph" install_mode="550"/>
+        <path value="opp/built-in/op_graph/inc" install_mode="550"/>
+        <path value="opp/built-in/op_graph/lib" install_mode="550"/>
+        <path value="opp/built-in/op_graph/lib/linux" install_mode="550"/>
+        <path value="opp/built-in/op_graph/lib/linux/$(ARCH)" install_mode="550"/>
+        <path value="opp/built-in/op_impl" install_mode="550"/>
+        <path value="opp/built-in/op_impl/ai_core" install_mode="550"/>
+        <path value="opp/built-in/op_impl/ai_core/tbe" install_mode="550"/>
+        <path value="opp/built-in/op_impl/ai_core/tbe/op_host" install_mode="550"/>
+        <path value="opp/built-in/op_impl/ai_core/tbe/op_host/lib" install_mode="550"/>
+        <path value="opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux" install_mode="550"/>
+        <path value="opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux/$(ARCH)" install_mode="550"/>
+        <path value="opp/built-in/op_impl/ai_core/tbe/impl" install_mode="550"/>
+        <path value="opp/built-in/op_impl/ai_core/tbe/kernel" install_mode="550"/>
+        <path value="opp/built-in/op_impl/aicpu" install_mode="550"/>
         <path value="opp/script" install_mod="550"/>
         <path value="opp/bin" install_mod="550"/>
         <path value="opp/include" install_mod="550"/>
         <path value="opp/lib64" install_mod="550"/>
-        <path value="opp/built-in" install_mod="550"/>
+        <path value="python" install_mode="550"/>
+        <path value="python/site-packages" install_mode="550"/>
     </dir_info>
 </config>
