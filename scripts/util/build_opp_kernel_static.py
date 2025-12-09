@@ -288,6 +288,7 @@ const OP_RUNTIME_KB_RES& {op_type}TuningResource() {{
 """
     OP_RESOURCE_CPP_FMT = """/******************{op_type}算子的所有资源**********************/
 #include "register/op_impl_registry.h"
+#include "base/registry/op_impl_space_registry_v2.h"
 #include <vector>
 #include <tuple>
 #include <map>
@@ -300,6 +301,14 @@ using OP_RUNTIME_KB_RES = std::vector<OP_RES>;
 using OP_RESOURCES  = std::map<ge::AscendString,
     std::tuple<OP_HOST_FUNC_HANDLE, OP_BINARY_RES, OP_RUNTIME_KB_RES>>;
 
+__attribute__((constructor))
+void func_math_static_{op_type}() {{
+    auto opImplSpaceRegistryV2 = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();
+    if(opImplSpaceRegistryV2 == nullptr) {{
+        opImplSpaceRegistryV2 = std::make_shared<gert::OpImplSpaceRegistryV2>();
+        gert::DefaultOpImplSpaceRegistryV2::GetInstance().SetSpaceRegistry(opImplSpaceRegistryV2);
+    }}
+}}
 // 资源声明
 // Tiling
 {tiling_declaration}
@@ -416,7 +425,7 @@ const OP_BINARY_RES& {op_type}KernelResource() {{
                 op_json_content = json.load(op_json_fd)
             bin_json_file = self._binary_path / op_json_content["binList"][0]["binInfo"]["jsonFilePath"]
             ops_path = os.path.dirname(bin_json_file)
-            ops = bin_json_file.name.split("_")[0]
+            ops = op_json_content["binList"][0]["simplifiedKey"][0].split("/")[0]
             self._op_res[ops].binary_config_files.append(json_path)
             self._op_res[ops].kernel_files.extend(sorted(Path(ops_path).iterdir()))
 
