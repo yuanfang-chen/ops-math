@@ -11,10 +11,10 @@
 #include "aclnn_logdet.h"
 
 #include "../../../add/op_api/add.h"
-#include "aclnn_kernels/cast.h"
-#include "aclnn_kernels/contiguous.h"
 #include "../../../log/op_api/log.h"
 #include "../../../slogdet/op_host/op_api/log_matrix_determinant.h"
+#include "aclnn_kernels/cast.h"
+#include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/reshape.h"
 
 #include "common/op_api_def.h"
