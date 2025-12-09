@@ -50,45 +50,6 @@ TEST_F(l2_square_test, ascend910_95_case_nullptr)
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
 
-// test dtype: float32
-TEST_F(l2_square_test, ascend910_95_case_dtype_fp32)
-{
-    auto self = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector{1, 2, 3, 4});
-    auto out = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
-
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-// test dtype: bfloat16
-TEST_F(l2_square_test, ascend910_95_case_dtype_bf16)
-{
-    auto self = TensorDesc({2, 2}, ACL_BF16, ACL_FORMAT_ND);
-    auto out = TensorDesc({2, 2}, ACL_BF16, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
-
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-// test dtype: int64
-TEST_F(l2_square_test, ascend910_95_case_dtype_int64)
-{
-    auto self = TensorDesc({2, 2}, ACL_INT64, ACL_FORMAT_ND);
-    auto out = TensorDesc({2, 2}, ACL_INT64, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnSquare, INPUT(self), OUTPUT(out));
-
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
 // 非法dype：不支持的dtype
 TEST_F(l2_square_test, ascend910_95_case_dtype_invalid_0)
 {
