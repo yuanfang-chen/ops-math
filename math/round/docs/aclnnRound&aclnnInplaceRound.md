@@ -22,7 +22,7 @@
 - aclnnRound和aclnnInplaceRound实现相同的功能，使用区别如下，请根据自身实际场景选择合适的算子。
   - aclnnRound：需新建一个输出张量对象存储计算结果。
   - aclnnInplaceRound：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
-- 每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnRoundGetWorkspaceSize”或者”aclnnInplaceRoundGetWorkspaceSize“接口获取入参并根据流程计算所需workspace大小，再调用“aclnnRound”或者”aclnnInplaceRound“接口执行计算。
+- 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnRoundGetWorkspaceSize”或者”aclnnInplaceRoundGetWorkspaceSize“接口获取入参并根据流程计算所需workspace大小，再调用“aclnnRound”或者”aclnnInplaceRound“接口执行计算。
 
   * `aclnnStatus aclnnRoundGetWorkspaceSize(const aclTensor *self, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
 
@@ -35,10 +35,10 @@
 ## aclnnRoundGetWorkspaceSize
 - **参数说明：**
   
-  - self(aclTensor*,计算输入)：Device侧的aclTensor，[数据格式](common/数据格式.md)支持ND，shape不支持9D及以上。
+  - self(aclTensor*,计算输入)：Device侧的aclTensor，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，shape不支持9D及以上。
     - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、 FLOAT32、 DOUBLE、 INT32、 INT64。
     - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、 FLOAT32、 DOUBLE、 INT32、 INT64。
-  - out(aclTensor *，计算输出)：Device侧的aclTensor，shape与self一致，dtype与self一致，[数据格式](common/数据格式.md)支持ND。
+  - out(aclTensor *，计算输出)：Device侧的aclTensor，shape与self一致，dtype与self一致，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
     - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、 FLOAT32、 DOUBLE、 INT32、 INT64。
     - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、 FLOAT32、 DOUBLE、 INT32、 INT64。
   - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
@@ -46,7 +46,7 @@
   
 - **返回值：**
 
-  aclnnStatus: 返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ```
 第一段接口完成入参校验，出现以下场景时报错：
@@ -66,12 +66,12 @@
   
 - **返回值：**
 
-  aclnnStatus: 返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## aclnnInplaceRoundGetWorkspaceSize
 - **参数说明：**
   
-  - selfRef(aclTensor*,计算输入)：Device侧的aclTensor，[数据格式](common/数据格式.md)支持ND，shape不支持9D及以上。
+  - selfRef(aclTensor*,计算输入)：Device侧的aclTensor，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，shape不支持9D及以上。
     - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、 FLOAT32、 DOUBLE、 INT32、 INT64。
     - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持BFLOAT16、FLOAT16、 FLOAT32、 DOUBLE、 INT32、 INT64。
   - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
@@ -79,7 +79,7 @@
   
 - **返回值：**
 
-  aclnnStatus: 返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ```
 第一段接口完成入参校验，出现以下场景时报错：
@@ -97,14 +97,14 @@
   
 - **返回值：**
 
-  aclnnStatus: 返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 * 当输入值在[-0.5, -0]之间时，输出值为0
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include "acl/acl.h"
@@ -184,16 +184,17 @@ int main() {
     aclTensor* self = nullptr;
     aclTensor* out = nullptr;
 
-    std::vector<float> selfHostData = {1.1, 2.8, 3.5};
-    std::vector<float> outHostData = {0, 0, 0};
+    std::vector<double> selfHostData = {1.1, 2.8, 3.5};
+    std::vector<double> outHostData = {0, 0, 0};
 
     // 创建self aclTensor
-    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
+    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_DOUBLE, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建out aclTensor
-    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_DOUBLE, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
+    LOG_PRINT("Example of aclnnRound API call \n");
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // aclnnRound接口调用示例
@@ -214,15 +215,16 @@ int main() {
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
     // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     auto size = GetShapeSize(outShape);
-    std::vector<int> resultData(size, 0);
+    std::vector<double> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, 
                       size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
 
     for (int64_t i = 0; i < size; i++) {
-        LOG_PRINT("result[%ld] is: %hhu\n", i, resultData[i]);
+        LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
+    LOG_PRINT("Example of aclnnInplaceRound API call \n");
     // aclnnInplaceRound接口调用示例
     // step3. 调用aclnnInplaceRound第一段接口
     ret = aclnnInplaceRoundGetWorkspaceSize(self, &workspaceSize, &executor);
@@ -244,7 +246,7 @@ int main() {
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
 
     for (int64_t i = 0; i < size; i++) {
-        LOG_PRINT("result[%ld] is: %hhu\n", i, resultData[i]);
+        LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
 
     // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
