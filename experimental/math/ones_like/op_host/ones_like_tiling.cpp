@@ -111,6 +111,29 @@ static uint32_t GetDataTypeSize(ge::DataType dt)
     return size;
 }
 
+static int GetTilingKey(gert::TilingContext* context, ge::DataType dataType)
+{
+    // 区分dtype走不同得tiling key分支.
+    if (dataType == ge::DT_FLOAT) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
+    } else if (dataType == ge::DT_INT32) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
+    } else if (dataType == ge::DT_UINT8) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
+    } else if (dataType == ge::DT_INT8) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_3);
+    } else if (dataType == ge::DT_FLOAT16) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_4);
+    } else if (dataType == ge::DT_BF16) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_5);
+    } else if (dataType == ge::DT_BOOL) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_6);
+    } else {
+        OP_LOGE(context, "get dtype error");
+        return ge::GRAPH_FAILED;
+    }
+    return tilingKey;
+}
 // tiling 分发入口
 static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
 {
@@ -145,6 +168,10 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
     if (totalIdx * typeByte < MIN_CHUNK_SIZE * coreNum) {
         block_num = (totalIdx * typeByte + MIN_CHUNK_SIZE - 1) / MIN_CHUNK_SIZE;
     }
+    if (typeByte == 0) {
+        OP_LOGE(context, "get dtype error");
+        return ge::GRAPH_FAILED;
+    }
     uint32_t max_tile_len = ubSize / typeByte / UB_USAGE_DIV;
     uint32_t block_size = totalIdx / block_num;
 
@@ -162,33 +189,9 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
     tiling->tailLastTileLength = tiling->tailLength - (tiling->tailTileNum - 1) * tiling->tailTileLength;
 
     context->SetBlockDim(block_num);
-    uint64_t tilingKey = 0;
-    // 区分dtype走不同得tiling key分支.
-    if (dataType == ge::DT_FLOAT) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_INT32) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_UINT8) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_INT8) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_3);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_FLOAT16) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_4);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_BF16) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_5);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_BOOL) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_6);
-        context->SetTilingKey(tilingKey);
-    } else {
-        OP_LOGE(context, "get dtype error");
-        return ge::GRAPH_FAILED;
-    }
+    uint64_t tilingKey = GetTilingKey(context, dataType);
+    context->SetTilingKey(tilingKey);
+
     return ge::GRAPH_SUCCESS;
 }
 
