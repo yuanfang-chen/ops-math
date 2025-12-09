@@ -322,21 +322,18 @@ usage() {
   echo "    -O[n] Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
   echo "    -u Compile all ut"
   echo $dotted_line
-  echo "    examples, Build ophost_test with O3 level compilation optimization and do not execute."
-  echo "    ./build.sh --ophost_test --noexec -O3"
-  echo $dotted_line
   echo "    The following are all supported arguments:"
   echo $dotted_line
   echo "    --cov When building uTest locally, count the coverage."
   echo "    --noexec Only compile ut, do not execute the compiled executable file"
   echo "    --make_clean make clean"
-  echo "    --asan enable asan with pkg"
+  echo "    --asan enable asan"
   echo "    --valgrind run ut with valgrind. This option will disable asan, noexec and run utest by valgrind"
   echo "    --ops Compile specified operator, use snake name, like: --ops=add,add_lora, use ',' to separate different operator"
   echo "    --soc Compile binary with specified Ascend SoC, like: --soc=ascend910b"
   echo "    --vendor_name Specify the custom operator package vendor name, like: --vendor_name=customize, default to custom"
   echo "    --aicpu build aicpu task"
-  echo "    --opgraph build graph_plugin_math.so"
+  echo "    --opgraph build opgraph_math.so"
   echo "    --opapi build opapi_math.so"
   echo "    --ophost build ophost_math.so"
   echo "    --opkernel build binary kernel"
@@ -1313,5 +1310,6 @@ main() {
 set -o pipefail
 if [ $# -eq 0 ]; then
   usage
+  exit 0
 fi
 main "$@" | gawk '{print strftime("[%Y-%m-%d %H:%M:%S]"), $0}'
