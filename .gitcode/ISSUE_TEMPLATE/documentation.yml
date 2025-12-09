@@ -9,17 +9,16 @@ body:
         Thanks for sending an issue! Please fill in the following template to help quickly solve your problem.
     type: textarea
     attributes:
-      label: 文档描述
+      label:
       description: 提供尽可能多的信息描述产生了什么问题
       value: |
-        一、文档链接 *（必填）
-        # 请给出有问题的文档链接
+        ####  一、文档链接 （必填）
+        <!-- 请给出有问题的文档链接 -->
 
-        
-        二、问题文档片段 *（必填）
-        # 请给出问题文档片段或截图
 
-        
+        ####  二、问题文档片段 （必填）
+        <!-- 请给出问题文档片段或截图 -->
+
         💡 存在的问题（选填）
 
     validations:
