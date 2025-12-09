@@ -54,7 +54,6 @@ static const aclTensor* ReduceLogSumExpAiCore(
     bool noopWithEmptyAxes = true; // useless attr to avoid dynamic reduce_mean_d compile error.
     ADD_TO_LAUNCHER_LIST_AICORE(
         ReduceLogSumExp, OP_INPUT(self, dim), OP_OUTPUT(logSumExpOut), OP_ATTR(keepDim, noopWithEmptyAxes));
-
     return logSumExpOut;
 }
 
@@ -67,7 +66,6 @@ const aclTensor* ReduceLogSumExp(const aclTensor* self, const aclIntArray* dim, 
     auto logSumExpOut = executor->AllocTensor(self->GetDataType(), op::Format::FORMAT_ND, op::Format::FORMAT_ND);
     auto dimTensor = GenerateDimTensor(self, dim, executor);
     INFER_SHAPE(ReduceLogSumExp, OP_INPUT(self, dimTensor), OP_OUTPUT(logSumExpOut), OP_ATTR(keepDim));
-
     if (IsAiCoreSupport(self)) {
         return ReduceLogSumExpAiCore(self, dimTensor, keepDim, logSumExpOut, executor);
     }

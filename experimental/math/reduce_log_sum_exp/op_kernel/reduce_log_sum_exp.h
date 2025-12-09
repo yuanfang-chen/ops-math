@@ -42,7 +42,7 @@ private:
     __aicore__ inline void CopyIn(uint32_t Offset);
     __aicore__ inline void CopyOut(uint32_t Offset);
     __aicore__ inline void Compute();
-    __aicore__ inline void CalOffset(uint32_t i, uint32_t k, uint32_t &Offset);
+    __aicore__ inline void CalOffset(uint32_t i, uint32_t k, uint32_t l, uint32_t &Offset);
 
 private:
     TPipe pipe;
@@ -103,14 +103,16 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Init(GM_ADDR x, GM
         this->reduceMask[i] = tiling.reduceMask[i];
         this->axes[i] = tiling.axes[i];
     }
+    printf("OK init start");
     xGm.SetGlobalBuffer((__gm__ TYPE_X*)x, this->inputNum);
     yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + globalBufferIndex, this->coreDataNum);
-    pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
-    pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
+    pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * (32 / sizeof(TYPE_X)) * sizeof(TYPE_X));
+    pipe.InitBuffer(outQueueY, BUFFER_NUM, 32);
     pipe.InitBuffer(tmpFloatBuf, this->tileDataNum * sizeof(float));
     pipe.InitBuffer(sumBuf, 32);
     pipe.InitBuffer(maskBuf, 256);
     pipe.InitBuffer(workBuf, this->tileDataNum * sizeof(float));
+    printf("OK init end");
 }
 
 template <typename TYPE_X, typename TYPE_Y>
@@ -155,7 +157,9 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Compute()
         LocalTensor<uint32_t> mask = maskBuf.Get<uint32_t>();
         Duplicate<uint32_t>(mask, 0x80808080u, 64);
         GatherMaskParams parms = {1, (uint16_t)processDataNum, 8, 0};
+        printf("fuck mask");
         GatherMask(indices, indices, mask, false, 0, parms, rsvdCnt);
+        printf("fuck mask");
         Exp(tmpFloat, indices, processDataNum);
         ReduceSum(tmpFloat, tmpFloat, work, processDataNum);
         Add(sum, sum, tmpFloat, 1);
@@ -164,7 +168,7 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Compute()
 }
 
 template <typename TYPE_X, typename TYPE_Y>
-__aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::CalOffset(uint32_t i, uint32_t k, uint32_t &Offset) 
+__aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::CalOffset(uint32_t i, uint32_t k, uint32_t l, uint32_t &Offset) 
 {
     int32_t shapeIdx[MAX_DIM_NUM] = {0};
     Offset = 0;
@@ -176,7 +180,7 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::CalOffset(uint32_t
         shapeIdx[j] = tmp % shapeNum[j];
         tmp /= shapeNum[j];
     }
-    tmp = i * cycleDataNum;
+    tmp = i * cycleDataNum + l * tileDataNum;
     for (int j = shapeDimNum - 1; j >= 0; j--) {
         if (reduceMask[j]) {
             shapeIdx[j] = tmp % shapeNum[j];
@@ -196,15 +200,15 @@ __aicore__ inline void KernelReduceLogSumExp<TYPE_X, TYPE_Y>::Process()
         Duplicate(sum, 0.0f, 1);
         uint32_t CopyInOffset = 0;
         for (int i = 0; i < cycleNum; i++) {
-            CalOffset(i, k, CopyInOffset);
             // compute
             this->processDataNum = this->tileDataNum;
             for (int32_t j = 0; j < this->tileNum - 1; j++) {
+                CalOffset(i, k, j, CopyInOffset);
                 CopyIn(CopyInOffset);
                 Compute();
-                CopyInOffset += this->tileDataNum;
             }
             this->processDataNum = this->tailDataNum;
+            CalOffset(i, k, tileNum - 1, CopyInOffset);
             CopyIn(CopyInOffset);
             Compute();
         }

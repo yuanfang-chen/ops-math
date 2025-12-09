@@ -31,8 +31,8 @@ using namespace std;
 constexpr uint32_t BLOCK_SIZE = 32;    // 32B对齐单位
 constexpr uint32_t BUFFER_NUM = 2;     // 双缓冲块数
 
-#define UB_DATA_NUM_FLOAT16 7 // 对应DT_FLOAT16类型的ub分块数量
-#define UB_DATA_NUM_FLOAT32 5 // 对应DT_FLOAT类型的ub分块数量
+#define UB_DATA_NUM_FLOAT16 14 // 对应DT_FLOAT16类型的ub分块数量
+#define UB_DATA_NUM_FLOAT32 12 // 对应DT_FLOAT类型的ub分块数量
 struct ReduceLogSumExpCompileInfo {};
 
 static ge::graphStatus TilingParseForReduceLogSumExp([[maybe_unused]] gert::TilingParseContext* context)
@@ -131,7 +131,7 @@ static ge::graphStatus GetTilingAttrsInfo(
     uint32_t inputBlockNum = align32Length / BLOCK_SIZE;
     uint32_t ubDataNumber = (inputTypeLen == 2) ? UB_DATA_NUM_FLOAT16 : UB_DATA_NUM_FLOAT32; 
     uint32_t tileBlockNum = (ubSize / BLOCK_SIZE / BUFFER_NUM) / ubDataNumber;
-    tileDataNum = tileBlockNum * BLOCK_SIZE / 32; //DataCopyPad，GatherMask的32位对齐
+    tileDataNum = tileBlockNum * BLOCK_SIZE / inputTypeLen; 
     uint32_t tileNum = inputBlockNum / tileBlockNum;
     finaltileNum = (inputBlockNum % tileBlockNum == 0) ? tileNum : tileNum + 1;
     tailDataNum = cycleDataNum - (tileDataNum * tileNum);
@@ -146,6 +146,7 @@ static ge::graphStatus ReduceLogSumExpTilingFunc(gert::TilingContext* context)
         memset_s(tiling, sizeof(ReduceLogSumExpTilingData), 0, sizeof(ReduceLogSumExpTilingData)) != EOK,
         OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
     // 获取平台运行信息
+    printf("ReduceLogSumExpTilingFunc start\n");
     uint64_t ubSize;
     uint64_t coreNum;
     uint32_t inputTypeLen;
@@ -159,6 +160,7 @@ static ge::graphStatus ReduceLogSumExpTilingFunc(gert::TilingContext* context)
     ret = GetTilingAttrsInfo(context, ubSize, inputNum, tileDataNum, finaltileNum, tailDataNum,
                            coreDataNum, tailCoreNum, cycleDataNum, cycleNum, axesNum, shapeDimNum, 
                            axes, shapeNum, strides, coreNum, inputTypeLen, reduceMask);
+    printf("ReduceLogSumExpTilingFunc GetTilingAttrsInfo done\n");                           
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetTilingAttrsInfo error"), return ge::GRAPH_FAILED);
 
     // 设置tiling数据
@@ -172,7 +174,6 @@ static ge::graphStatus ReduceLogSumExpTilingFunc(gert::TilingContext* context)
     tiling->inputNum = static_cast<uint32_t>(inputNum);
     tiling->axesNum = static_cast<uint32_t>(axesNum);   
     tiling->shapeDimNum = static_cast<uint32_t>(shapeDimNum);
-    
     std::copy(axes.begin(), axes.end(), tiling->axes);
     std::copy(shapeNum.begin(), shapeNum.end(), tiling->shapeNum);
     std::copy(strides.begin(), strides.end(), tiling->strides);
@@ -183,8 +184,20 @@ static ge::graphStatus ReduceLogSumExpTilingFunc(gert::TilingContext* context)
     uint32_t tilingKey = 0;
     tilingKey = GET_TPL_TILING_KEY(0);
     context->SetTilingKey(tilingKey);
-    context->SetBlockDim(coreDataNum == 0 ? tailCoreNum: coreNum);
+    context->SetBlockDim(tiling->coreDataNum == 0 ? tailCoreNum: coreNum);
     
+    
+    printf("cycleDataNum: %u, cycleNum: %u, coreDataNum: %u, tailCoreNum: %u, tileDataNum: %u, tileNum: %u, tailDataNum: %u, inputNum: %u, axesNum: %u, shapeDimNum: %u\n",
+        tiling->cycleDataNum, tiling->cycleNum, tiling->coreDataNum, tiling->tailCoreNum,
+        tiling->tileDataNum, tiling->tileNum, tiling->tailDataNum, tiling->inputNum,
+        tiling->axesNum, tiling->shapeDimNum);
+    
+    for (uint32_t i = 0; i < tiling->axesNum; i++) {
+        printf("axes[%u]: %d\n", i, tiling->axes[i]);
+    }
+    for (uint32_t i = 0; i < tiling->shapeDimNum; i++) {
+        printf("shapeNum[%u]: %d, strides[%u]: %d\n", i, tiling->shapeNum[i], i, tiling->strides[i]);
+    }
     return ge::GRAPH_SUCCESS;
 }
 
