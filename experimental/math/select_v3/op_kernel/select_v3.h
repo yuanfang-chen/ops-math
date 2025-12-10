@@ -67,7 +67,6 @@ private:
     uint32_t tileDataNum;
     uint32_t tailDataNum;
     uint32_t processDataNum;
-
 };
 
 template <typename T>
@@ -98,7 +97,6 @@ __aicore__ inline void SelectV3<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR b,GM_ADDR
     pipe.InitBuffer(outputQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(T));
     pipe.InitBuffer(tmpBuf0, (this->tileDataNum * sizeof(uint8_t)+255)/256*256/8);
     pipe.InitBuffer(tmpBuf1, this->tileDataNum * sizeof(half));
-
 }
 
 template <typename T>
@@ -159,8 +157,7 @@ __aicore__ inline void SelectV3<T>::Process()
         CopyIn(i);
         Compute(i);
         CopyOut(i);
-    }
-    
+    } 
 }
 
 } // namespace NsSelectV3

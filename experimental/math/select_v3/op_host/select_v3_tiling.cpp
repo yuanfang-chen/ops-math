@@ -33,7 +33,6 @@
 namespace optiling {
 
 using namespace Ops::Math::OpTiling;
-// const uint32_t BLOCK_SIZE = 256*4;
 const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
 
@@ -110,8 +109,7 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
             context, "SelectV3: inputx,inputy,inputb,outputz shape not match! dim num: x=%zu, y=%zu,b=%zu, z=%zu",
             inputShapeX.GetDimNum(), inputShapeY.GetDimNum(),inputShapeB.GetDimNum(), outShapeZ.GetDimNum()),
         return ge::GRAPH_FAILED);
-
-
+        
     totalIdx = inputX->GetOriginShape().GetShapeSize();
     
     // dtype校验

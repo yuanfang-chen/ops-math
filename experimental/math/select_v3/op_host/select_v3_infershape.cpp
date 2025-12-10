@@ -51,7 +51,6 @@ static ge::graphStatus InferShapeSelectV3(gert::InferShapeContext* context)
 
     OP_LOGD(context->GetNodeName(), "End to do InferShapeSubV2");
     return GRAPH_SUCCESS;
-    
 }
 
 IMPL_OP_INFERSHAPE(SelectV3).InferShape(InferShapeSelectV3);

@@ -35,6 +35,5 @@ struct SelectV3TilingData {
     int64_t smallTailDataNum;
     int64_t bigTailDataNum;
     int64_t tailBlockNum;
-    
 };
 #endif
