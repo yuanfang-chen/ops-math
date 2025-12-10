@@ -16,29 +16,35 @@
 
 #include "addcdiv.h"
 
-enum class AddcdivTilingKey : uint32_t
+extern "C" __global__ __aicore__ void addcdiv(GM_ADDR input_data, GM_ADDR x1, GM_ADDR x2, GM_ADDR value, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
-};
-
-template <uint32_t schMode>
-__global__ __aicore__ void addcdiv(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
-{
-    REGISTER_TILING_DEFAULT(AddcdivTilingData);
-    GET_TILING_DATA_WITH_STRUCT(AddcdivTilingData, tilingData, tiling);
-
-    // 场景1
-    if constexpr (schMode == static_cast<uint32_t>(AddcdivTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
-        NsAddcdiv::Addcdiv<float> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);      // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
+    GET_TILING_DATA(tiling_data, tiling);
+    if(TILING_KEY_IS(0)){
+        KernelAddcdiv<DTYPE_X1> op;
+        op.Init(input_data, x1, x2, value, y, tiling_data.smallCoreDataNum,
+                tiling_data.bigCoreDataNum, tiling_data.finalBigTileNum,
+                tiling_data.finalSmallTileNum, tiling_data.tileDataNum,
+                tiling_data.smallTailDataNum, tiling_data.bigTailDataNum,
+                tiling_data.tailBlockNum);
+        op.Process();
     }
-
-    // 场景2
-    if constexpr (schMode == static_cast<uint32_t>(AddcdivTilingKey::TILING_KEY_EXAMPLE_INT32)) {
-        NsAddcdiv::Addcdiv<int32_t> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);        // 算子kernel实例初始化
-        op.Process();                         // 算子kernel实例执行
+    else if(TILING_KEY_IS(1)){
+        KernelAddcdivTensor<DTYPE_X1> op;
+        op.Init(input_data, x1, x2, value, y, tiling_data.smallCoreDataNum,
+                tiling_data.bigCoreDataNum, tiling_data.finalBigTileNum,
+                tiling_data.finalSmallTileNum, tiling_data.tileDataNum,
+                tiling_data.smallTailDataNum, tiling_data.bigTailDataNum,
+                tiling_data.tailBlockNum);
+        op.Process();
     }
 }
+
+#ifndef ASCENDC_CPU_DEBUG
+// call of kernel function
+void addcdiv_do(uint32_t blockDim, void *l2ctrl, void *stream,
+                   uint8_t *input_data, uint8_t *x1, uint8_t *x2, uint8_t *value, uint8_t *y,
+                   uint8_t *workspace, uint8_t *tiling)
+{
+    addcdiv<<<blockDim, l2ctrl, stream>>>(input_data, x1, x2, value, y, workspace, tiling);
+}
+#endif
