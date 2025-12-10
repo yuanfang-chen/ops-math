@@ -10,6 +10,14 @@
             "opKernelLib":"CUSTAICPUKernel",
             "userDefined":"True",
             "workspaceSize":"100"
+        },
+        "input0" : {
+            "name" : "x",
+            "type" : "DT_INT32,DT_INT64,DT_FLOAT_16,DT_FLOAT,DT_DOUBLE,DT_COMPLEX64,DT_COMPLEX128"
+        },
+        "output0" : {
+            "name" : "y",
+            "type" : "DT_INT32,DT_INT64,DT_FLOAT_16,DT_FLOAT,DT_DOUBLE,DT_COMPLEX64,DT_COMPLEX128"
         }
     }
 }
