@@ -238,11 +238,10 @@ __aicore__ inline void Triu<T>::FastPath()
 template <typename T>
 __aicore__ inline void Triu<T>::AllZero(uint32_t tileLength)
 {
-    auto xLocal = inQueueX.DeQue<DTYPE_X>();
     auto yLocal = outQueueY.AllocTensor<DTYPE_X>();
-    AscendC::Sub(yLocal, xLocal, xLocal, tileLength);
+    auto zero = static_cast<DTYPE_X>(0);
+    AscendC::Duplicate(yLocal, zero, tileLength);
     outQueueY.EnQue(yLocal);
-    inQueueX.FreeTensor(xLocal);
 }
 
 template <typename T>
