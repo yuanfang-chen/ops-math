@@ -19,7 +19,11 @@ OTHER_FILE = "OTHER_FILE"
 
 NEW_OPS_PATH = [
     "math",
-    "conversion"
+    "conversion",
+    "experimental/conversion",
+    "experimental/math",
+    "experimental/npu_ops_math_ext",
+    "experimental/random"
     # 添加更多算子路径
 ]
 
