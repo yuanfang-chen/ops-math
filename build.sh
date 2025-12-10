@@ -556,6 +556,7 @@ checkopts() {
   VERBOSE=""
   BUILD_MODE=""
   COMPILED_OPS=""
+  EXPERIMENTAL_OPS=""
   UT_TEST_ALL=FALSE
   CHANGED_FILES=""
   CI_MODE=FALSE
@@ -782,10 +783,11 @@ parse_changed_files() {
   echo $dotted_line
 
 
-  local related_ut=`python3 scripts/change_parsing/parse_changed_files.py $CHANGED_FILES`
-  COMPILED_OPS=`python3 scripts/change_parsing/parse_changed_ops.py $CHANGED_FILES`
+  local related_ut=`python3 scripts/ci/parse_changed_files.py $CHANGED_FILES`
+  eval `python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES`
   echo "related ut "$related_ut
   echo "related ops "$COMPILED_OPS
+  echo "related experimental ops "$EXPERIMENTAL_OPS
 
   if [[ "$related_ut" == "set()" ]]; then
     ENABLE_TEST=FALSE
@@ -794,30 +796,50 @@ parse_changed_files() {
     return
   else
     ENABLE_TEST=TRUE
+    ENABLE_RUN_EXAMPLE=TRUE
+    EXAMPLE_NAME="${COMPILED_OPS:+$COMPILED_OPS;}${EXPERIMENTAL_OPS}"
+    echo "EXAMPLE_NAME ops "$EXAMPLE_NAME
+    EXAMPLE_MODE="eager" 
   fi
 
   if [[ "$related_ut" =~ "OP_HOST_UT" ]] ; then
     echo "OP_HOST_UT is triggered!"
-    OP_HOST_UT=TRUE
+    OP_HOST=TRUE
   fi
   if [[ "$related_ut" =~ "OP_API_UT" ]]; then
     echo "OP_API_UT is triggered!"
-    OP_API_UT=TRUE
+    OP_API=TRUE
   fi
   if [[ "$related_ut" =~ "OP_GRAPH_UT" ]]; then
     echo "OP_GRAPH_UT is triggered!"
-    OP_GRAPH_UT=TRUE
+    OP_GRAPH=TRUE
   fi
   if [[ "$related_ut" =~ "OP_KERNEL_UT" ]]; then
     echo "OP_KERNEL_UT is triggered!"
-    OP_KERNEL_UT=TRUE
+    OP_KERNEL=TRUE
   fi
 }
 
 custom_cmake_args() {
+  ALL_OPS=""
+
   if [[ -n $COMPILED_OPS ]]; then
     COMPILED_OPS="${COMPILED_OPS//,/;}"
-    CMAKE_ARGS="$CMAKE_ARGS -DASCEND_OP_NAME=$COMPILED_OPS"
+    ALL_OPS="$COMPILED_OPS"
+  fi
+
+  if [[ -n $EXPERIMENTAL_OPS ]]; then
+    EXPERIMENTAL_OPS="${EXPERIMENTAL_OPS//,/;}"
+    if [[ -n $ALL_OPS ]]; then
+        ALL_OPS="$ALL_OPS;$EXPERIMENTAL_OPS"
+    else
+        ALL_OPS="$EXPERIMENTAL_OPS"
+    fi
+    ENABLE_EXPERIMENTAL=TRUE
+  fi
+
+  if [[ -n $ALL_OPS ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DASCEND_OP_NAME=$ALL_OPS"
   fi
   if [[ -n $VENDOR_NAME ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DVENDOR_NAME=$VENDOR_NAME"
@@ -854,8 +876,8 @@ assemble_cmake_args() {
   fi
   if [[ "$ENABLE_CUSTOM" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_CUSTOM=TRUE -DENABLE_BINARY=TRUE"
-    custom_cmake_args
   fi
+  custom_cmake_args
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_PACKAGE=TRUE"
   fi
