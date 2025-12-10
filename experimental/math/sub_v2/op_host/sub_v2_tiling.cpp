@@ -126,7 +126,7 @@ static ge::graphStatus SubV2TilingFunc(gert::TilingContext* context)
     uint64_t inputBytes = static_cast<uint64_t>(typeLength);
     uint64_t inputLengthBytes = static_cast<uint64_t>(totalIdx) * inputBytes;
     // ub-based tileBlockNum guard (避免为0)
-    uint32_t ubDataNumber = (inputBytes == 1ULL) ? 5U : 3U;
+    uint32_t ubDataNumber = (inputBytes == 1ULL) ? 7U : 5U;
     uint64_t tmp = (ubSize / BLOCK_SIZE / BUFFER_NUM);
     uint32_t tileBlockNum = 1U;
     if (tmp > 0) {

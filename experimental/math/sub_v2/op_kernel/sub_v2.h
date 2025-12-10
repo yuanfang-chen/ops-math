@@ -57,6 +57,8 @@ private:
     GlobalTensor<T> inputGMX;
     GlobalTensor<T> inputGMY;
     GlobalTensor<T> outputGMZ;
+    TBuf<QuePosition::VECCALC> tmpBuf0;
+    TBuf<QuePosition::VECCALC> tmpBuf1;
 
     uint32_t coreDataNum;
     uint32_t tileNum;
@@ -89,7 +91,8 @@ __aicore__ inline void SubV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const Sub
         pipe.InitBuffer(inputQueueX, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(inputQueueY, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(outputQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(T));
-
+        pipe.InitBuffer(tmpBuf0, this->tileDataNum * sizeof(float));
+        pipe.InitBuffer(tmpBuf1, this->tileDataNum * sizeof(float));
     }
 
 template <typename T>
@@ -98,7 +101,7 @@ __aicore__ inline void SubV2<T>::CopyIn(int32_t progress)
     AscendC::LocalTensor<T> xLocal = inputQueueX.AllocTensor<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.AllocTensor<T>();
     AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(this->processDataNum * sizeof(T)), 0, 0, 0}; 
-    AscendC::DataCopyPadExtParams<T> padParams{true, 0, 2, 0};
+    AscendC::DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
     AscendC::DataCopyPad(xLocal, inputGMX[progress * this->tileDataNum], copyParams, padParams); 
     AscendC::DataCopyPad(yLocal, inputGMY[progress * this->tileDataNum], copyParams, padParams); 
     inputQueueX.EnQue(xLocal);
@@ -120,7 +123,18 @@ __aicore__ inline void SubV2<T>::Compute(int32_t progress)
     AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
-    AscendC::Sub(zLocal, xLocal, yLocal, this->processDataNum);
+    if constexpr (AscendC::Std::is_same<T, bfloat16_t>::value) {
+        AscendC::LocalTensor<float> tmp0 = tmpBuf0.Get<float>();
+        AscendC::LocalTensor<float> tmp1 = tmpBuf1.Get<float>(); 
+        AscendC::Cast(tmp0, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Cast(tmp1, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        PipeBarrier<PIPE_V>();
+        AscendC::Sub(tmp1, tmp0, tmp1, this->processDataNum);
+        PipeBarrier<PIPE_V>();
+        AscendC::Cast(zLocal, tmp1,AscendC::RoundMode::CAST_FLOOR, this->processDataNum);
+    }else{
+        AscendC::Sub(zLocal, xLocal, yLocal, this->processDataNum);
+    }
     outputQueueZ.EnQue<T>(zLocal);
     inputQueueX.FreeTensor(xLocal);
     inputQueueY.FreeTensor(yLocal);

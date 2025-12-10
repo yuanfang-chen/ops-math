@@ -22,7 +22,7 @@
 #include <vector>
 #include "acl/acl.h"
 #include "aclnn_sub_v2.h"
-using DataType = float;
+using DataType = float; // bfloat16_t
 #define CHECK_RET(cond, return_expr) \
     do {                             \
         if (!(cond)) {               \
@@ -105,23 +105,23 @@ int main()
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
-    std::vector<int64_t> selfXShape = {4, 8, 8, 8};
-    std::vector<DataType> selfXHostData(2048, 2);
-    ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
+    std::vector<int64_t> selfXShape = {8, 8};
+    std::vector<DataType> selfXHostData(64, 2);
+    ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_BF16, &selfX);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     aclTensor* selfY = nullptr;
     void* selfYDeviceAddr = nullptr;
-    std::vector<int64_t> selfYShape = {4, 8, 8, 8};
-    std::vector<DataType> selfYHostData(2048, 1);
-    ret = CreateAclTensor(selfYHostData, selfYShape, &selfYDeviceAddr, aclDataType::ACL_FLOAT, &selfY);
+    std::vector<int64_t> selfYShape = {8, 8};
+    std::vector<DataType> selfYHostData(64, 1);
+    ret = CreateAclTensor(selfYHostData, selfYShape, &selfYDeviceAddr, aclDataType::ACL_BF16, &selfY);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
-    std::vector<int64_t> outShape = {4, 8, 8, 8};
-    std::vector<DataType> outHostData(2048, 0);
-    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+    std::vector<int64_t> outShape = {8, 8};
+    std::vector<DataType> outHostData(64, 0);
+    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_BF16, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 3. 调用CANN算子库API，需要修改为具体的Api名称

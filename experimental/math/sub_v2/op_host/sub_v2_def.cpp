@@ -55,9 +55,9 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "sub_v2");    // 这里制定的值会对应到kernel入口文件名.cpp
-        this->AICore().AddConfig("ascend910b", aicoreConfig); // 其他的soc版本补充部分配置项
+            .ExtendCfgInfo("opFile.value", "sub_v2");   
+        this->AICore().AddConfig("ascend910b", aicoreConfig); 
     }
 };
-OP_ADD(SubV2); // 添加算子信息库
+OP_ADD(SubV2); 
 } // namespace ops
