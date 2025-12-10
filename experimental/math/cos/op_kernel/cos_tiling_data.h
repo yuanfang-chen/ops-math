@@ -18,8 +18,13 @@
 #define __COS_TILLING_DATA_H__
 
 struct CosTilingData {
-    int64_t totalLength;
-    int64_t tileNum;
-    // 扩展其他tilling参数
+    uint32_t smallCoreDataNum;
+    uint32_t bigCoreDataNum;
+    uint32_t ubPartDataNum;
+    uint32_t smallCoreTailDataNum;
+    uint32_t bigCoreTailDataNum;
+    uint32_t smallCoreLoopNum;
+    uint32_t bigCoreLoopNum;
+    uint32_t tailBlockNum;
 };
 #endif

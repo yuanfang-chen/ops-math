@@ -16,29 +16,50 @@
 
 #include "cos.h"
 
-enum class CosTilingKey : uint32_t
-{
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
-};
-
-template <uint32_t schMode>
-__global__ __aicore__ void cos(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
+extern "C" __global__ __aicore__ void cos(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(CosTilingData);
-    GET_TILING_DATA_WITH_STRUCT(CosTilingData, tilingData, tiling);
+    GET_TILING_DATA_WITH_STRUCT(CosTilingData, tiling_data, tiling);
 
-    // 场景1
-    if constexpr (schMode == static_cast<uint32_t>(CosTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
-        NsCos::Cos<float> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);      // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
-    }
+#if defined(HIGH_PERFORMANCE) && HIGH_PERFORMANCE == 1
+    using ComputeStrategy = HighPerfStrategy;
+#else
+    using ComputeStrategy = HighPrecStrategy;
+#endif
 
-    // 场景2
-    if constexpr (schMode == static_cast<uint32_t>(CosTilingKey::TILING_KEY_EXAMPLE_INT32)) {
-        NsCos::Cos<int32_t> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);        // 算子kernel实例初始化
-        op.Process();                         // 算子kernel实例执行
+    KernelCos<DTYPE_X, ComputeStrategy> op;
+    AscendC::TPipe pipe;
+    if (TILING_KEY_IS(1)) {
+        op.Init<true>(x,
+                      y,
+                      tiling_data.smallCoreDataNum,
+                      tiling_data.bigCoreDataNum,
+                      tiling_data.bigCoreLoopNum,
+                      tiling_data.smallCoreLoopNum,
+                      tiling_data.ubPartDataNum,
+                      tiling_data.smallCoreTailDataNum,
+                      tiling_data.bigCoreTailDataNum,
+                      tiling_data.tailBlockNum,
+                      &pipe);
+    } else if (TILING_KEY_IS(0)) {
+        op.Init<false>(x,
+                       y,
+                       tiling_data.smallCoreDataNum,
+                       tiling_data.bigCoreDataNum,
+                       tiling_data.bigCoreLoopNum,
+                       tiling_data.smallCoreLoopNum,
+                       tiling_data.ubPartDataNum,
+                       tiling_data.smallCoreTailDataNum,
+                       tiling_data.bigCoreTailDataNum,
+                       tiling_data.tailBlockNum,
+                       &pipe);
     }
+    op.Process();
 }
+
+#ifndef ASCENDC_CPU_DEBUG
+void cos_do(uint32_t blockDim, void* l2ctrl, void* stream, uint8_t* x, uint8_t* y, uint8_t* workspace, uint8_t* tiling)
+{
+    cos<<<blockDim, l2ctrl, stream>>>(x, y, workspace, tiling);
+}
+#endif
