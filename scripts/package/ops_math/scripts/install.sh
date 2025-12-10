@@ -162,43 +162,6 @@ clean_before_reinstall() {
   return 0
 }
 
-select_last_dir_component() {
-  path="$1"
-  last_component=$(basename ${path})
-  if [ "${last_component}" = "atc" ]; then
-    last_component="atc"
-    return
-  elif [ "${last_component}" = "fwkacllib" ]; then
-    last_component="fwkacllib"
-    return
-  elif [ "${last_component}" = "compiler" ]; then
-    last_component="compiler"
-    return
-  fi
-}
-
-# check_version_file() {
-#   pkg_path="$1"
-#   component_ret="$2"
-#   run_pkg_path_temp=$(dirname "${pkg_path}")
-#   run_pkg_path_temp2=${run_pkg_path_temp%/*}
-#   run_pkg_path="${run_pkg_path_temp}""/${component_ret}"
-#   run_pkg_path_temp2=${run_pkg_path%/*}
-#   version_file="${run_pkg_path}""/version.info"
-#   version_file_tmp="${run_pkg_path_temp2}""/version.info"
-#   if [ -f "${version_file_tmp}" ]; then
-#     version_file=${version_file_tmp}
-#   fi
-#   if [ -f "${version_file}" ]; then
-#     echo "${version_file}" 2 >>/dev/null
-#   else
-#     logandprint "[ERROR]: ERR_NO:${FILE_NOT_EXIST}; The [${component_ret}] version.info in path [${pkg_path}] not exists."
-#     exitlog
-#     exit 1
-#   fi
-#   return
-# }
-
 check_opp_version_file() {
   if [ -f "${CURR_PATH}/../../version.info" ]; then
     opp_ver_info="${CURR_PATH}/../../version.info"
