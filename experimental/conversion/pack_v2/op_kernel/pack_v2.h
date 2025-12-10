@@ -62,7 +62,6 @@ private:
     AscendC::DataCopyExtParams copyParams2;
     AscendC::DataCopyExtParams copyParams3;
 
-
     uint32_t partnum;
     uint32_t partnumx;
     uint32_t blockLength;
@@ -160,7 +159,6 @@ __aicore__ inline void PackV2<T>::CopyIn(int32_t progress,int32_t row)
         inQueueX.EnQue(xLocal);
         inQueueY.EnQue(yLocal);
     }
-        
 }
 
 template <typename T>
