@@ -41,5 +41,4 @@ __global__ __aicore__ void pack_v2(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR work
         op.Init(x, y, z, &tilingData);
         op.Process();
     }
-
 }
