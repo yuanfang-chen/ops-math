@@ -1,12 +1,21 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
+ * and is contributed to the CANN Open Software.
+ *
+ * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
+ * All Rights Reserved.
+ *
+ * Authors (accounts):
+ * - Li Wen <@liwenkkklll>
+ * - Su Tonghua <@sutonghua>
+ *
+ * This program is free software: you can redistribute it and/or modify it.
+ * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
+ * You may not use this file except in compliance with the License.
+ * See the LICENSE file at the root of the repository for the full text of the License.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
 
 /*!
@@ -18,8 +27,8 @@
 #include "util/math_util.h"
 #include "tiling_base/tiling_util.h"
 #include "tiling_base/tiling_templates_registry.h"
-#include "math/add_v2/op_kernel/add_v2_tiling_data.h"
-#include "math/add_v2/op_kernel/add_v2_tiling_key.h"
+#include "../op_kernel/add_v2_tiling_data.h"
+#include "../op_kernel/add_v2_tiling_key.h"
 
 namespace optiling {
 
@@ -67,20 +76,32 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
     auto outShapeZ = EnsureNotScalar(outZ->GetStorageShape());
 
     // shape校验
+    bool shapeMatch = true;
+
+    // 校验输入和输出的维度数一致
+    if (inputShapeX.GetDimNum() != inputShapeY.GetDimNum() || inputShapeX.GetDimNum() != outShapeZ.GetDimNum()) {
+        shapeMatch = false;
+    } else {
+        // 校验每个维度的大小一致
+        size_t dimNum = inputShapeX.GetDimNum();
+        for (size_t i = 0; i < dimNum; i++) {
+            if (inputShapeX.GetDim(i) != inputShapeY.GetDim(i) || inputShapeX.GetDim(i) != outShapeZ.GetDim(i)) {
+                shapeMatch = false;
+                break;
+            }
+        }
+    }
+
+    // 形状不匹配则报错
     OP_CHECK_IF(
-        inputShapeX.GetDimNum() != DIMS_LIMIT || inputShapeY.GetDimNum() != DIMS_LIMIT ||
-            outShapeZ.GetDimNum() != DIMS_LIMIT,
+        !shapeMatch,
         OP_LOGE(
-            context, "AddV2: inputx,inputy,outputz shape dim = %zu, %zu, %zu, should be equal 4",
+            context, "AddV2: inputx,inputy,outputz shape not match! dim num: x=%zu, y=%zu, z=%zu",
             inputShapeX.GetDimNum(), inputShapeY.GetDimNum(), outShapeZ.GetDimNum()),
         return ge::GRAPH_FAILED);
 
-    // 获取shape dim值
-    auto nDim = inputShapeX.GetDim(INDEXZERO);
-    auto cDim = inputShapeX.GetDim(INDEXONE);
-    auto hDim = inputShapeX.GetDim(INDEXTWO);
-    auto wDim = inputShapeX.GetDim(INDEXTHREE);
-    totalIdx = nDim * cDim * hDim * wDim;
+    // 计算总元素数量
+    totalIdx = inputX->GetOriginShape().GetShapeSize();
     // dtype校验
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32, ge::DT_INT16, ge::DT_FLOAT16};
     auto inputDesc = context->GetInputDesc(0);
