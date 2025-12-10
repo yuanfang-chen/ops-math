@@ -34,7 +34,7 @@ ge::graphStatus AddLoraTiling::GetPlatformInfo()
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     auto coreNum = ascendcPlatform.GetCoreNum();
     OP_CHECK_IF(coreNum <= 0,
-                OP_LOGE(context_->GetNodeName(), "Failed to get core num."),
+                OP_LOGE(context_->GetNodeName(), "Failed to get core num."), 
                 return ge::GRAPH_FAILED);
     uint64_t ubSizePlatForm;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
