@@ -20,26 +20,29 @@ class Sin : public OpDef {
 public:
     explicit Sin(const char* name) : OpDef(name)
     {
-        // 输入参数说明
-        this->Input("x1")                                       // 输入x1定义
-            .ParamType(REQUIRED)                                // 必选输入
-            .DataType({ge::DT_FLOAT, ge::DT_INT32})             // 支持数据类型
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND})             // 支持format格式
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND}) // 未确定大小shape对应format格式
-            .AutoContiguous();                                  // 内存自动连续化
-        
-        /* ...此处补充其他输入输出参数说明 */
-
-        // 输出参数说明
-        this->Output("y") // 输出y定义
+        this->Input("x")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_FLOAT, ge::DT_INT32})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
-            .AutoContiguous();
+            .DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
+        this->Output("y")
+            .ParamType(REQUIRED)
+            .DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
 
-        OpAICoreConfig aicoreConfig;
-        this->AICore().AddConfig("ascend910b", aicoreConfig);
+        this->AICore()
+            .AddConfig("ascend910b");
+
+        OpAICoreConfig config310p;
+        config310p.Input("x")
+                  .ParamType(REQUIRED)
+                  .DataType({ge::DT_FLOAT16, ge::DT_FLOAT})
+                  .Format({ge::FORMAT_ND, ge::FORMAT_ND});
+        config310p.Output("y")
+                  .ParamType(REQUIRED)
+                  .DataType({ge::DT_FLOAT16, ge::DT_FLOAT})
+                  .Format({ge::FORMAT_ND, ge::FORMAT_ND});
+        this->AICore()
+            .AddConfig("ascend310p", config310p);
     }
 };
 OP_ADD(Sin); // 添加算子信息库
