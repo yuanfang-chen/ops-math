@@ -36,8 +36,8 @@ static ge::graphStatus InferDataTypeMulV2(gert::InferDataTypeContext* context)
 
     // 设置输出的dtype MulV2算子逻辑是两个数相乘，因此输出dataType与输入dataType一致
     ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, context);
     context->SetOutputDataType(IDX_0, sizeDtype);
-
     OP_LOGD(context->GetNodeName(), "End to do InferDataTypeMulV2");
     return GRAPH_SUCCESS;
 }

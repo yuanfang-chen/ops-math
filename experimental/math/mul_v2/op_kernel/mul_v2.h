@@ -40,7 +40,7 @@ class MulV2 {
 public:
     __aicore__ inline MulV2(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const MulV2TilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, const MulV2TilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -57,15 +57,15 @@ private:
     GlobalTensor<T> inputGMY;
     GlobalTensor<T> outputGMZ;
 
-    uint32_t coreDataNum;
-    uint32_t tileNum;
-    uint32_t tileDataNum;
-    uint32_t tailDataNum;
-    uint32_t processDataNum;
+    uint64_t coreDataNum = 0;
+    uint32_t tileNum = 0;
+    uint32_t tileDataNum = 0;
+    uint32_t tailDataNum = 0;
+    uint32_t processDataNum= 0;
 };
 
 template <typename T>
-__aicore__ inline void MulV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const MulV2TilingData* tilingData)
+__aicore__ inline void MulV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace,const MulV2TilingData* tilingData)
 {
         ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
         uint32_t coreNum = AscendC::GetBlockIdx();

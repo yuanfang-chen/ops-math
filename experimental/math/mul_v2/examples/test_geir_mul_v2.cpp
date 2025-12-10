@@ -50,7 +50,7 @@ using std::vector;
     vector<int64_t> placeholder##intputIndex##_shape = inputShape;                                          \
     auto placeholder##intputIndex = op::Data("placeholder" + intputIndex).set_attr_index(0);                \
     TensorDesc placeholder##intputIndex##_desc =                                                            \
-        TensorDesc(ge::Shape(placeholder##intputIndex##_shape), FORMAT_ND, intputDtype);                    \
+    TensorDesc(ge::Shape(placeholder##intputIndex##_shape), FORMAT_ND, intputDtype);                    \
     placeholder##intputIndex##_desc.SetPlacement(ge::kPlacementHost);                                       \
     placeholder##intputIndex##_desc.SetFormat(FORMAT_ND);                                                   \
     Tensor tensor_placeholder##intputIndex;                                                                 \
