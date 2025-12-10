@@ -54,7 +54,6 @@ private:
 private:
     AscendC::TPipe pipe;
     AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueInput;
-    // AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueOutput;
     
     AscendC::GlobalTensor<T> xGm;
     AscendC::GlobalTensor<T> zGm;
@@ -136,7 +135,6 @@ __aicore__ inline void ReduceSumV2<T>::Init(GM_ADDR x, GM_ADDR z,GM_ADDR workspa
         }
         pipe.InitBuffer(inQueueInput, BUFFER_NUM, this->tileDataNum * sizeof(T));
         uint32_t outputSizeAlign32 = (outputSize * sizeof(T) + 31)/32 * 32; 
-        // pipe.InitBuffer(outQueueOutput, 1, outputSizeAlign32);
 
         pipe.InitBuffer(tmpFloat, tileDataNum * sizeof(float));
         pipe.InitBuffer(tmpBase, 64 * sizeof(float));
