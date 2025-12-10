@@ -18,8 +18,9 @@
 
 extern "C" __global__ __aicore__ void rsqrt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-    GET_TILING_DATA(tiling_data, tiling);
- 
+    REGISTER_TILING_DEFAULT(RsqrtTilingData);
+    GET_TILING_DATA_WITH_STRUCT(RsqrtTilingData, tiling_data, tiling);
+
     KernelRsqrt<DTYPE_X>  op;
     op.Init(x, y,tiling_data.smallCoreDataNum, 
         tiling_data.bigCoreDataNum, tiling_data.finalBigTileNum, 
