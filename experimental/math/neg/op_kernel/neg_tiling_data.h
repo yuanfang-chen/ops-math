@@ -18,8 +18,13 @@
 #define __NEG_TILLING_DATA_H__
 
 struct NegTilingData {
-    int64_t totalLength;
-    int64_t tileNum;
-    // 扩展其他tilling参数
+    uint64_t smallCoreDataNum;
+    uint64_t bigCoreDataNum;
+    uint64_t ubPartDataNum;
+    uint64_t smallCoreTailDataNum;
+    uint64_t bigCoreTailDataNum;
+    uint64_t smallCoreLoopNum;
+    uint64_t bigCoreLoopNum;
+    uint64_t tailBlockNum;
 };
 #endif
