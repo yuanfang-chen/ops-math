@@ -556,6 +556,7 @@ checkopts() {
   VERBOSE=""
   BUILD_MODE=""
   COMPILED_OPS=""
+  EXPERIMENTAL_OPS=""
   UT_TEST_ALL=FALSE
   CHANGED_FILES=""
   CI_MODE=FALSE
@@ -783,9 +784,10 @@ parse_changed_files() {
 
 
   local related_ut=`python3 scripts/change_parsing/parse_changed_files.py $CHANGED_FILES`
-  COMPILED_OPS=`python3 scripts/change_parsing/parse_changed_ops.py $CHANGED_FILES`
+  eval `python3 scripts/change_parsing/parse_changed_ops.py $CHANGED_FILES`
   echo "related ut "$related_ut
   echo "related ops "$COMPILED_OPS
+  echo "related experimental ops "$EXPERIMENTAL_OPS
 
   if [[ "$related_ut" == "set()" ]]; then
     ENABLE_TEST=FALSE
@@ -793,7 +795,7 @@ parse_changed_files() {
     echo "---------------- CANN build finished ----------------"
     return
   else
-    ENABLE_TEST=TRUE
+    ENABLE_TEST=TRUE 
   fi
 
   if [[ "$related_ut" =~ "OP_HOST_UT" ]] ; then
@@ -1081,6 +1083,10 @@ run_torch_extension_ut() {
   local GENERATE_SCRIPT_ARGS="--base-dir ${BASE_PATH} --output_dir ${test_dir}"
   if [ -n "${COMPILED_OPS}" ]; then
     GENERATE_SCRIPT_ARGS="${GENERATE_SCRIPT_ARGS} --ops ${COMPILED_OPS}"
+  fi
+  # if EXPERIMENTAL_OPS is set, only generate task.yaml for specified ops
+  if [ -n "${EXPERIMENTAL_OPS}" ]; then
+    GENERATE_SCRIPT_ARGS="${GENERATE_SCRIPT_ARGS} --ops ${EXPERIMENTAL_OPS} --experimental"
   fi
   # if ENABLE_EXPERIMENTAL is set, pass the flag to generate experimental tests
   if [ "${ENABLE_EXPERIMENTAL}" == "TRUE" ]; then
