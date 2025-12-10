@@ -1,3 +1,22 @@
+/**
+ * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
+ * and is contributed to the CANN Open Software.
+ *
+ * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
+ * All Rights Reserved.
+ *
+ * Authors (accounts):
+ * - Li Wen <@liwenkkklll>
+ * - Su Tonghua <@sutonghua>
+ *
+ * This program is free software: you can redistribute it and/or modify it.
+ * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
+ * You may not use this file except in compliance with the License.
+ * See the LICENSE file at the root of the repository for the full text of the License.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ */
 #include <iostream>
 #include <fstream>
 #include <string.h>
@@ -179,10 +198,10 @@ int CreateOppInGraph(
     Status ret = SUCCESS;
     // 自定义代码：添加单算子定义到图中
     auto add1 = op::SquareV2("add1");
-    std::vector<int64_t> xShape = {32, 4, 4, 4};
-    ADD_INPUT(1, x1, inDtype, xShape,5.0);
+    std::vector<int64_t> xShape = {1, 4, 4, 4};
+    ADD_INPUT(1, x, inDtype, xShape,6.1f);
 
-    ADD_OUTPUT(1, y, inDtype, xShape);
+    ADD_OUTPUT(1, z, inDtype, xShape);
 
     outputs.push_back(add1);
     // 添加完毕
