@@ -44,14 +44,14 @@ $$
       <td>x</td>
       <td>输入</td>
       <td>公式中的输入张量x1。</td>
-      <td>DT_FLOAT, DT_DOUBLE, DT_FLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
       <td>公式中的输出张量y。</td>
-      <td>DT_FLOAT, DT_DOUBLE, DT_FLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE</td>
       <td>ND</td>
     </tr>
   </tbody></table>

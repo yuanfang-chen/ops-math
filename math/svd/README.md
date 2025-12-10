@@ -68,6 +68,20 @@ $$
       <td>FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
     </tr>
+     <tr>
+      <td>compute_uv</td>
+      <td>属性</td>
+      <td>可选属性,默认true。表示是否计算输出张量u和v。当设为true时，输出张量sigma、u、v均会被计算。当设为false时，只计算sigma。</td>
+      <td>BOOL</td>
+      <td>true/false</td>
+    </tr>
+     <tr>
+      <td>full_matrices</td>
+      <td>属性</td>
+      <td>可选属性，表示是否完整计算输出张量u和v，默认false</td>
+      <td>BOOL</td>
+      <td>true/false</td>
+    </tr>
   </tbody></table>
 
 
