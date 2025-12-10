@@ -33,7 +33,8 @@ __global__ __aicore__ void pack_v2(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR work
         NsPackV2::PackV2<DTYPE_X1> op; // 算子kernel实例获取
         op.Init(x, y, z, &tilingData);      // 算子kernel实例初始化
         op.Process();                       // 算子kernel实例执行
-    }else{
+    }
+    else{
         NsPackV2L::PackV2L<DTYPE_X1> op; // 算子kernel实例获取
         op.Init(x, y, z, &tilingData);
         op.Process();
