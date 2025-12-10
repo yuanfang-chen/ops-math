@@ -23,8 +23,6 @@
 
 namespace optiling {
 
-struct AddcdivCompileInfo {};
-
 // tiling 分发入口
 static ge::graphStatus AddcdivTilingFunc(gert::TilingContext* context)
 {
