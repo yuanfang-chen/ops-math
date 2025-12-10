@@ -92,8 +92,6 @@ __aicore__ inline void EyeV2<T>::CopyIn()
 {
     AscendC::LocalTensor<T> xLocal = inQueueX.AllocTensor<T>();
     AscendC::Duplicate(xLocal, static_cast<T>(0), matrixOrder);
-    // AscendC::Duplicate(xLocal, static_cast<T>(0), 1);
-    // AscendC::DumpTensor(xLocal, 0, 8);
     inQueueX.EnQue(xLocal);
 }
 
@@ -107,7 +105,6 @@ __aicore__ inline void EyeV2<T>::CopyOut()
         }
         uint64_t idx = this->blockIdx;
         uint64_t diagStart =
-            // (idx <= tiling.fullBlockNum)
             (idx < tiling.fullBlockNum)
                 ? static_cast<uint64_t>(idx) * tiling.fullBlockLength
                 : static_cast<uint64_t>(tiling.fullBlockNum) * tiling.fullBlockLength +
@@ -129,7 +126,6 @@ __aicore__ inline void EyeV2<T>::Compute()
     AscendC::LocalTensor<T> yLocal = outQueueY.AllocTensor<T>();
     AscendC::LocalTensor<T> xLocal = inQueueX.DeQue<T>();
     AscendC::Adds(yLocal, xLocal, static_cast<T>(1), matrixOrder);
-    // AscendC::Adds(yLocal, xLocal, static_cast<T>(1), 1);
     outQueueY.EnQue(yLocal);
     inQueueX.FreeTensor(xLocal);
 }
