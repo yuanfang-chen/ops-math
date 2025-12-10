@@ -33,6 +33,8 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
+const uint32_t UBPART = 3;
+const uint32_t UBPART_INTE = 5;
 
 constexpr uint32_t WS_SYS_SIZE = 512U;
 
@@ -88,14 +90,12 @@ static ge::graphStatus MulV2TilingFunc(gert::TilingContext* context)
     // 1. platform
     uint64_t ubSize = 0;
     int64_t coreNum = 0;
-    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
 
     // 2. shapes & dtype
     int64_t totalIdx = 0;
     ge::DataType dataType;
-    OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
     // handle empty input
     if (totalIdx <= 0) {
@@ -108,14 +108,12 @@ static ge::graphStatus MulV2TilingFunc(gert::TilingContext* context)
     }
 
     // 3. workspace
-    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
 
     // 4. tiling data       
     MulV2TilingData* tiling = context->GetTilingData<MulV2TilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(memset_s(tiling, sizeof(MulV2TilingData), 0, sizeof(MulV2TilingData)) != EOK,
-                OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(memset_s(tiling, sizeof(MulV2TilingData), 0, sizeof(MulV2TilingData)) != EOK,OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
     // --- safer numeric types ---
     uint32_t typeLength = 0;
@@ -128,7 +126,7 @@ static ge::graphStatus MulV2TilingFunc(gert::TilingContext* context)
     uint64_t inputLengthBytes = static_cast<uint64_t>(totalIdx) * inputBytes;
 
     // ub-based tileBlockNum guard (避免为0)
-    uint32_t ubDataNumber = (inputBytes == 1ULL) ? 5U : 3U;
+    uint32_t ubDataNumber = (inputBytes == 1ULL) ? UBPART_INTE : UBPART;
     uint64_t tmp = (ubSize / BLOCK_SIZE / BUFFER_NUM);
     uint32_t tileBlockNum = 1U;
     if (tmp > 0) {
