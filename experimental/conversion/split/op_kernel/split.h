@@ -183,20 +183,26 @@ __aicore__ inline void Split<T>::Process()
     CopyIn(loopCount - 1);
     Compute(loopCount - 1);
 
-    uint32_t WorkOffIndex = 0;
-    if(this->isEven){
-        for(uint32_t i = 0; i < this->indices_or_sections[0] ; i++){
-            yGm.SetGlobalBuffer(GetTensorAddr<T>(i,this->ybase));
-            CopyWorkIn(this->splitLen[0],WorkOffIndex);
-            CopyOut(this->splitLen[0]);
-            WorkOffIndex += this->splitLen[0];
-        }
-    }else{
-        for(uint32_t i = 0; i < this->indices_len + 1 ; i++){
-            yGm.SetGlobalBuffer(GetTensorAddr<T>(i,this->ybase));
-            CopyWorkIn(this->splitLen[i],WorkOffIndex);
-            CopyOut(this->splitLen[i]);
-            WorkOffIndex += this->splitLen[i];
+    SyncAll();
+    Barrier();
+    
+    if(AscendC::GetBlockNum() == 0){
+        //将数据从workgm搬入ygm
+        int64_t WorkOffIndex = 0;
+        if(this->isEven){
+            for(int32_t i = 0; i < this->indices_or_sections[0] ; i++){
+                yGm.SetGlobalBuffer(GetTensorAddr<T>(i,this->ybase));
+                CopyWorkIn(this->splitLen[0],WorkOffIndex);
+                CopyOut(this->splitLen[0]);
+                WorkOffIndex += this->splitLen[0];
+            }
+        }else{
+            for(int32_t i = 0; i < this->indices_len + 1 ; i++){
+                yGm.SetGlobalBuffer(GetTensorAddr<T>(i,this->ybase));
+                CopyWorkIn(this->splitLen[i], WorkOffIndex);
+                CopyOut(this->splitLen[i]);
+                WorkOffIndex += this->splitLen[i];
+            }
         }
     }
 }
