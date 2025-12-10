@@ -16,29 +16,19 @@
 
 #include "equal.h"
 
-enum class EqualTilingKey : uint32_t
-{
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
-};
-
-template <uint32_t schMode>
-__global__ __aicore__ void equal(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
+extern "C" __global__ __aicore__ void equal(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(EqualTilingData);
-    GET_TILING_DATA_WITH_STRUCT(EqualTilingData, tilingData, tiling);
+    GET_TILING_DATA_WITH_STRUCT(EqualTilingData, tiling_data, tiling);
 
-    // 场景1
-    if constexpr (schMode == static_cast<uint32_t>(EqualTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
-        NsEqual::Equal<float> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);      // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
-    }
-
-    // 场景2
-    if constexpr (schMode == static_cast<uint32_t>(EqualTilingKey::TILING_KEY_EXAMPLE_INT32)) {
-        NsEqual::Equal<int32_t> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);        // 算子kernel实例初始化
-        op.Process();                         // 算子kernel实例执行
-    }
+    KernelEqual<DTYPE_X1> op;
+    
+    op.Init(x1, x2, y, tiling_data.smallCoreDataNum, 
+        tiling_data.bigCoreDataNum, tiling_data.finalBigTileNum, 
+        tiling_data.finalSmallTileNum, tiling_data.tileDataNum, 
+        tiling_data.smallTailDataNum, tiling_data.bigTailDataNum, 
+        tiling_data.tailBlockNum,
+        tiling_data.bigprocessDataNum_computes, tiling_data.smallprocessDataNum_computes, 
+        tiling_data.tailbigprocessDataNum_computes, tiling_data.tailsmallprocessDataNum_computes);
+    op.Process();
 }
