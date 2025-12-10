@@ -84,7 +84,6 @@ __aicore__ inline void TruncV2<T>::Init(GM_ADDR x, GM_ADDR z, const TruncV2Tilin
         outputGMZ.SetGlobalBuffer((__gm__ T*)z + globalBufferIndex, this->coreDataNum);
         pipe.InitBuffer(inputQueueX, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(outputQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(T));
-
     }
 
 template <typename T>

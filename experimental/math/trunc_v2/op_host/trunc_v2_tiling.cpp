@@ -23,7 +23,6 @@
  * \brief
 */
 
-
 #include "log/log.h"
 #include "util/math_util.h"
 #include "tiling_base/tiling_util.h"
@@ -36,10 +35,7 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
-
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-
-
 
 struct TruncV2CompileInfo {};
 
@@ -226,7 +222,6 @@ static ge::graphStatus TruncV2TilingFunc(gert::TilingContext* context)
     }
     return ge::GRAPH_SUCCESS;
 }
-
 
 static ge::graphStatus TilingParseForTruncV2([[maybe_unused]] gert::TilingParseContext* context)
 {

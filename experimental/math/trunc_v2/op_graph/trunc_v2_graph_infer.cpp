@@ -34,7 +34,6 @@ namespace ops {
     {
         OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeTruncV2");
     
-        
         ge::DataType Dtype = context->GetInputDataType(IDX_0);
         context->SetOutputDataType(IDX_0, Dtype);
     
