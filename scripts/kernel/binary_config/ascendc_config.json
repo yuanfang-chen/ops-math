@@ -36,5 +36,5 @@
     {"name":"TransformBiasRescaleQkv", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
     {"name":"Sqrt", "compute_units": ["ascend910b", "ascend310b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"Transposev", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
-    {"name":"SyncBnTrainingUpdate", "compute_units": ["ascend910b"], "auto_sync": true, "impl_mode" : "high_performance"}
+    {"name":"Split", "compute_units": ["ascend910b"], "auto_sync": true, "impl_mode" : "high_performance"}
 ]

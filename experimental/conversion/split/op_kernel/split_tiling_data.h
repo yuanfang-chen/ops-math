@@ -2,7 +2,7 @@
  * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
  * and is contributed to the CANN Open Software.
  *
- * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
+ * Copyright (c) 2025 AISS Group Harbin Institute of Technology (HIT).
  * All Rights Reserved.
  *
  * Authors (accounts):
@@ -14,8 +14,8 @@
  * You may not use this file except in compliance with the License.
  * See the LICENSE file at the root of the repository for the full text of the License.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THE SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTIES OF ANY KIND EXPRESS OR IMPLIED
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
  */
 
 /*!
@@ -27,21 +27,23 @@
 #define __SPLIT_TILLING_DATA_H__
 
 struct SplitTilingData {
-    int64_t smallCoreDataNum;
-    int64_t bigCoreDataNum;
-    int64_t finalBigTileNum;
-    int64_t finalSmallTileNum;
-    int64_t tileDataNum;
-    int64_t smallTailDataNum;
-    int64_t bigTailDataNum;
-    int64_t tailBlockNum;
+    uint32_t smallCoreDataNum;
+    uint32_t bigCoreDataNum;
+    uint32_t finalBigTileNum;
+    uint32_t finalSmallTileNum;
+    uint32_t tileDataNum;
+    uint32_t smallTailDataNum;
+    uint32_t bigTailDataNum;
+    uint32_t tailBlockNum;
 
     int64_t axis;
-    int64_t shape[8];
-    int64_t indices_or_sections[10];
-    int64_t indices_len;
-    int64_t splitLen[11];
-    bool isEven;
-    int64_t unit;
+    uint32_t shape[8];//输入张量的形状信息
+    uint32_t indices_or_sections[10];//支持数组形式的切分参数
+    uint32_t indices_len;//实际长度
+    uint32_t splitLen[11];//切片长度
+    bool isEven;//判断是否是均分
+    uint32_t unit;
+    uint32_t totalNums;
+    uint32_t srcdim;
 };
 #endif

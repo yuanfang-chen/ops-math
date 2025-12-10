@@ -40,14 +40,14 @@ __global__ __aicore__ void split(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADD
     // 场景1
     if constexpr (schMode == static_cast<uint32_t>(SplitTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
         NsSplit::Split<float> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData);      // 算子kernel实例初始化
+        op.Init(x, y, workspace, &tilingData);      // 算子kernel实例初始化
         op.Process();                       // 算子kernel实例执行
     }
 
     // 场景2
     if constexpr (schMode == static_cast<uint32_t>(SplitTilingKey::TILING_KEY_EXAMPLE_INT32)) {
         NsSplit::Split<int32_t> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData);        // 算子kernel实例初始化
+        op.Init(x, y, workspace, &tilingData);        // 算子kernel实例初始化
         op.Process();                         // 算子kernel实例执行
     }
 }

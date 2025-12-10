@@ -1,8 +1,30 @@
+/**
+ * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
+ * and is contributed to the CANN Open Software.
+ *
+ * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
+ * All Rights Reserved.
+ *
+ * Authors (accounts):
+ * - Shi Xiangyang <@shi-xiangyang225>
+ * - Su Tonghua <@sutonghua>
+ *
+ * This program is free software: you can redistribute it and/or modify it.
+ * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
+ * You may not use this file except in compliance with the License.
+ * See the LICENSE file at the root of the repository for the full text of the License.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ */
 #ifndef CALINDEX_UNIFIED_H
 #define CALINDEX_UNIFIED_H
+
 #include <cstdint>
+
 constexpr uint32_t kMaxTensorDims = 8;
 constexpr uint32_t kMaxIndexPoints = 12; // include 0 and axisLen
+
 __aicore__ inline void ComputeStrides(const uint32_t shape[], uint32_t dim, uint32_t strides[]) {
     if (dim == 0) return;
     strides[dim - 1] = 1;
@@ -10,21 +32,19 @@ __aicore__ inline void ComputeStrides(const uint32_t shape[], uint32_t dim, uint
         strides[i] = strides[i + 1] * shape[i + 1];
     }
 }
+
 // NOTE: 'unit' must be computed on host as product of all dims except `axis`
 // and passed into device CalIndex. This avoids repeated multiplies on device.
 // Overload A: sections = 均分个数（必须整除）
 // 返回拼接后全局 offset
 __aicore__ inline uint32_t CalIndex(const uint32_t srcShape[], uint32_t srcdim,
-                                    uint32_t totalNums, int64_t axis_in,
+                                    uint32_t totalNums, int64_t axis,
                                     uint32_t sections, uint32_t globalBufferIndex,
                                     uint32_t unit) {
     if (srcdim == 0 || sections == 0) return 0;
     if (globalBufferIndex >= totalNums) return 0;
     // normalize axis
-    int64_t a = axis_in;
-    if (a < 0) a += static_cast<int64_t>(srcdim);
-    uint32_t axis = static_cast<uint32_t>(a);
-    if (axis >= srcdim) return 0;
+    if (axis >= static_cast<int64_t>(srcdim)) return 0;
     uint32_t axisLen = srcShape[axis];
     if (axisLen == 0) return 0;
     // ===== 均分：必须整除 =====
@@ -66,18 +86,18 @@ __aicore__ inline uint32_t CalIndex(const uint32_t srcShape[], uint32_t srcdim,
     }
     return prevTotal + innerOffset;
 }
+
+
+
 // Overload B: explicit indices list (indices_or_sections array + length)
 // indices_or_sections[] contains split points (positions). Host must ensure indices_len <= 10.
 __aicore__ inline uint32_t CalIndex(const uint32_t srcShape[], uint32_t srcdim, uint32_t totalNums,
-                                    int64_t axis_in, const uint32_t indices_or_sections[], uint32_t indices_len,
+                                    int64_t axis, const uint32_t indices_or_sections[], uint32_t indices_len,
                                     uint32_t globalBufferIndex, uint32_t unit) {
     if (srcdim == 0 || indices_len == 0) return 0;
     if (globalBufferIndex >= totalNums) return 0;
     // normalize axis
-    int64_t a = axis_in;
-    if (a < 0) a += static_cast<int64_t>(srcdim);
-    uint32_t axis = static_cast<uint32_t>(a);
-    if (axis >= srcdim) return 0;
+    if (axis >= static_cast<int64_t>(srcdim)) return 0;
     uint32_t axisLen = srcShape[axis];
     // build sanitized points array (include 0 and axisLen)
     uint32_t pts[kMaxIndexPoints];
@@ -150,16 +170,27 @@ __aicore__ inline uint32_t CalIndex(const uint32_t srcShape[], uint32_t srcdim, 
     }
     return prevTotal + innerOffset;
 }
-/**
- * @brief 从tensorlist地址获取第index个tensor的实际地址
- * @tparam index：要获取的tensor在tensorlist中的索引
- *         tensorPtr：tensorlist本身的地址
- */
+
+
+// 函数：从tensorlist地址获取第index个tensor的实际地址
+// 参数：
+// - index：要获取的tensor在tensorlist中的索引
+// - tensorPtr：tensorlist本身的地址
 template <typename T>
 __aicore__ inline __gm__ T* GetTensorAddr(uint16_t index, GM_ADDR tensorPtr) {
+    // 步骤1：将tensorlist地址转换为uuint32_t*类型（使用uuint32_t*是因为地址是64位的）
     __gm__ uint64_t* dataAddr = reinterpret_cast<__gm__ uint64_t*>(tensorPtr);
+    
+    // 步骤2：获取数据地址的偏移量（以字节为单位）
+    // tensorlist的第一个元素存储的是所有tensor地址的偏移量
     uint64_t tensorPtrOffset = *dataAddr;
+    
+    // 步骤3：将字节偏移量转换为uuint32_t元素的个数
+    // sizeof(uint64_t)=8，所以右移3位等效于除以8，位运算效率更高
     __gm__ uint64_t* retPtr = dataAddr + (tensorPtrOffset >> 3);
+    
+    // 步骤4：获取第index个tensor的实际地址
+    // retPtr指向存储所有tensor地址的数组，*(retPtr + index)即第index个tensor的地址
     return reinterpret_cast<__gm__ T*>(*(retPtr + index));
 }
 
@@ -172,7 +203,7 @@ __aicore__ inline void DataCopyPadOutAdaptive(AscendC::GlobalTensor<T> dst, Asce
     uint32_t aft = en % 32;
     uint32_t prenum = pre / sizeof(T);
     uint32_t midnum = (totalByte - pre - aft) /sizeof(T);//对齐的可直接搬运
-    
+
     if(prenum != 0){
         for(int i = 0 ; i < prenum ; i ++){
             dst.SetValue(i,src.GetValue(i));
@@ -187,7 +218,6 @@ __aicore__ inline void DataCopyPadOutAdaptive(AscendC::GlobalTensor<T> dst, Asce
         }
     }
 }
-
 
 template <typename T>
 __aicore__ inline void DataCopyPadInAdaptive(AscendC::LocalTensor<T> dst, AscendC::GlobalTensor<T> src,const uint32_t calCount) {
@@ -206,14 +236,11 @@ __aicore__ inline void DataCopyPadInAdaptive(AscendC::LocalTensor<T> dst, Ascend
     if(midnum != 0){
         AscendC::DataCopy(dst[pre / sizeof(T)],src[pre / sizeof(T)],midnum);
     }
-    AscendC::PRINTF("[DEBUG]dst[pre / sizeof(T)] = %d \n",dst.GetPhyAddr(pre / sizeof(T)));
-    AscendC::PRINTF("[DEBUG]src[pre / sizeof(T)] = %d \n",reinterpret_cast<uint64_t>(src.GetPhyAddr(pre / sizeof(T))));
-
     if(aft != 0){
         for(int i = 0 ; i < aft / sizeof(T) ; i ++){
             dst.SetValue(i + midnum +prenum,src.GetValue(i + midnum + prenum));
         }
     }
-    AscendC::PRINTF("[DEBUG]End DataCopyPadInAdaptive \n");
 }
+
 #endif // CALINDEX_UNIFIED_H
