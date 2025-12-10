@@ -16,29 +16,24 @@
 
 #include "rsqrt.h"
 
-enum class RsqrtTilingKey : uint32_t
+extern "C" __global__ __aicore__ void rsqrt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
-};
-
-template <uint32_t schMode>
-__global__ __aicore__ void rsqrt(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
-{
-    REGISTER_TILING_DEFAULT(RsqrtTilingData);
-    GET_TILING_DATA_WITH_STRUCT(RsqrtTilingData, tilingData, tiling);
-
-    // 场景1
-    if constexpr (schMode == static_cast<uint32_t>(RsqrtTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
-        NsRsqrt::Rsqrt<float> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);      // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
-    }
-
-    // 场景2
-    if constexpr (schMode == static_cast<uint32_t>(RsqrtTilingKey::TILING_KEY_EXAMPLE_INT32)) {
-        NsRsqrt::Rsqrt<int32_t> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);        // 算子kernel实例初始化
-        op.Process();                         // 算子kernel实例执行
-    }
+    GET_TILING_DATA(tiling_data, tiling);
+ 
+    KernelRsqrt<DTYPE_X>  op;
+    op.Init(x, y,tiling_data.smallCoreDataNum, 
+        tiling_data.bigCoreDataNum, tiling_data.finalBigTileNum, 
+        tiling_data.finalSmallTileNum, tiling_data.tileDataNum, 
+        tiling_data.smallTailDataNum, tiling_data.bigTailDataNum, 
+        tiling_data.tailBlockNum);  
+    op.Process();
 }
+
+#ifndef ASCENDC_CPU_DEBUG
+// call of kernel function
+void rsqrt_do(uint32_t blockDim, void *l2ctrl, void *stream, uint8_t *x, uint8_t *y,
+                   uint8_t *workspace, uint8_t *tiling)
+{
+    rsqrt<<<blockDim, l2ctrl, stream>>>(x, y, workspace, tiling);
+}
+#endif

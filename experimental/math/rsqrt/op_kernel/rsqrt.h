@@ -27,54 +27,115 @@ using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
 
-template <typename T>
-class Rsqrt {
+template <typename TYPE_X>
+class KernelRsqrt
+{
+    using T = TYPE_X;
 public:
-    __aicore__ inline Rsqrt(){};
+    __aicore__ inline KernelRsqrt() {}
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, uint32_t smallCoreDataNum,
+                                uint32_t bigCoreDataNum, uint32_t finalBigTileNum,
+                                uint32_t finalSmallTileNum, uint32_t tileDataNum,
+                                uint32_t smallTailDataNum, uint32_t bigTailDataNum,
+                                uint32_t tailBlockNum)
+    {
+        ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
+        uint32_t coreNum = GetBlockIdx();
+        uint32_t globalBufferIndex = bigCoreDataNum * GetBlockIdx();
+        this->tileDataNum = tileDataNum;
+        if (coreNum < tailBlockNum)
+        {
+            this->coreDataNum = bigCoreDataNum;
+            this->tileNum = finalBigTileNum;
+            this->tailDataNum = bigTailDataNum;
+        }
+        else
+        {
+            this->coreDataNum = smallCoreDataNum;
+            this->tileNum = finalSmallTileNum;
+            this->tailDataNum = smallTailDataNum;
+            globalBufferIndex -= (bigCoreDataNum - smallCoreDataNum) * (GetBlockIdx() - tailBlockNum);
+        }
+        xGm.SetGlobalBuffer((__gm__ TYPE_X *)x + globalBufferIndex, this->coreDataNum);
+        yGm.SetGlobalBuffer((__gm__ TYPE_X *)y + globalBufferIndex, this->coreDataNum);
 
-    __aicore__ inline void Init(/*参数列表*/);
-    __aicore__ inline void Process(/*参数列表*/);
+        pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
+        pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
+        if constexpr (!std::is_same_v<T, float32_t>)
+        {
+            pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
+            pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(float));
+        }
+    }
+    __aicore__ inline void Process()
+    {
+        int32_t loopCount = this->tileNum;
+        this->processDataNum = this->tileDataNum;
+       
+        for (int32_t i = 0; i < loopCount-1; i++)
+        {
+            CopyIn(i);
+            Compute(i);
+            CopyOut(i);
+        }
+        this->processDataNum = this->tailDataNum;
+
+        CopyIn(loopCount-1);
+        Compute(loopCount-1);
+        CopyOut(loopCount-1);
+    }
 
 private:
-    __aicore__ inline void CopyIn(/*参数列表*/);
-    __aicore__ inline void CopyOut(/*参数列表*/);
-    __aicore__ inline void Compute(/*参数列表*/);
+    __aicore__ inline void CopyIn(int32_t progress)
+    {
+        LocalTensor<TYPE_X> xLocal = inQueueX.AllocTensor<TYPE_X>();
+        DataCopy(xLocal, xGm[progress * this->tileDataNum], this->processDataNum);
+
+        inQueueX.EnQue(xLocal);
+    }
+    __aicore__ inline void Compute(int32_t progress)
+    {
+        LocalTensor<TYPE_X> xLocal = inQueueX.DeQue<TYPE_X>();
+        LocalTensor<TYPE_X> yLocal = outQueueY.AllocTensor<TYPE_X>();
+        if constexpr ( !std::is_same_v<T, float32_t>)
+        {
+            LocalTensor<float> p1 = tmp1.Get<float>();
+            LocalTensor<float> p2 = tmp2.Get<float>();
+            Cast(p1, xLocal, RoundMode::CAST_NONE, this->processDataNum);
+            Duplicate<float>(p2, 1.0f, this->processDataNum);
+            Sqrt(p1, p1, this->processDataNum);
+            Div(p1, p2, p1, this->processDataNum);
+            Cast(yLocal, p1, RoundMode::CAST_RINT, this->processDataNum);
+        }
+        else
+        {
+            Duplicate<float>(yLocal, 1.0f, this->processDataNum);
+            Sqrt(xLocal, xLocal, this->processDataNum);
+            Div(yLocal, yLocal, xLocal, this->processDataNum);
+        }
+        outQueueY.EnQue<TYPE_X>(yLocal);
+        inQueueX.FreeTensor(xLocal);
+    }
+    __aicore__ inline void CopyOut(int32_t progress)
+    {
+        LocalTensor<TYPE_X> yLocal = outQueueY.DeQue<TYPE_X>();
+        DataCopy(yGm[progress * this->tileDataNum], yLocal, this->processDataNum);
+        outQueueY.FreeTensor(yLocal);
+    }
 
 private:
     TPipe pipe;
-    TQue<QuePosition::VECIN, BUFFER_NUM> XXX;
-    TQue<QuePosition::VECOUT, BUFFER_NUM> YYY;
+    TQue<QuePosition::VECIN, BUFFER_NUM> inQueueX;
+    TQue<QuePosition::VECOUT, BUFFER_NUM> outQueueY;
+    TBuf<QuePosition::VECCALC> tmp1, tmp2;
+    GlobalTensor<TYPE_X> xGm;
+    GlobalTensor<TYPE_X> yGm;
+    uint32_t coreDataNum;
+    uint32_t tileNum;
+    uint32_t tileDataNum;
+    uint32_t tailDataNum;
+    uint32_t processDataNum;
 };
-
-template <typename T>
-__aicore__ inline void Rsqrt<T>::Init(/*参数列表*/)
-{
-}
-
-template <typename T>
-__aicore__ inline void Rsqrt<T>::CopyIn(/*参数列表*/)
-{
-}
-
-template <typename T>
-__aicore__ inline void Rsqrt<T>::CopyOut(/*参数列表*/)
-{
-}
-
-template <typename T>
-__aicore__ inline void Rsqrt<T>::Compute(/*参数列表*/)
-{
-}
-
-template <typename T>
-__aicore__ inline void Rsqrt<T>::Process()
-{
-    for (int32_t i = 0; i < /*循环次数*/; i++) {
-        CopyIn(/*参数列表*/);
-        Compute(/*参数列表*/);
-        CopyOut(/*参数列表*/);
-    }
-}
 
 } // namespace NsRsqrt
 #endif // RSQRT_H
