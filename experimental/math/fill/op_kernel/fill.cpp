@@ -16,29 +16,50 @@
 
 #include "fill.h"
 
-enum class FillTilingKey : uint32_t
-{
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
-};
-
-template <uint32_t schMode>
-__global__ __aicore__ void fill(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
+extern "C" __global__ __aicore__ void fill(GM_ADDR dims, GM_ADDR value, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(FillTilingData);
-    GET_TILING_DATA_WITH_STRUCT(FillTilingData, tilingData, tiling);
+    GET_TILING_DATA_WITH_STRUCT(FillTilingData, tiling_data, tiling);
 
-    // 场景1
-    if constexpr (schMode == static_cast<uint32_t>(FillTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
-        NsFill::Fill<float> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);      // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
-    }
-
-    // 场景2
-    if constexpr (schMode == static_cast<uint32_t>(FillTilingKey::TILING_KEY_EXAMPLE_INT32)) {
-        NsFill::Fill<int32_t> op; // 算子kernel实例获取
-        op.Init(x, y, z, &tilingData);        // 算子kernel实例初始化
-        op.Process();                         // 算子kernel实例执行
+    if (TILING_KEY_IS(0)) {
+        if constexpr (std::is_same_v<DTYPE_VALUE, bool> || std::is_same_v<DTYPE_VALUE, int8_t>) {
+            KernelFill<int8_t, false> op;
+            op.Init(dims, value, y, tiling_data.smallCoreDataNum, tiling_data.bigCoreDataNum,
+                    tiling_data.bigCoreLoopNum, tiling_data.smallCoreLoopNum, tiling_data.ubPartDataNum,
+                    tiling_data.smallCoreTailDataNum, tiling_data.bigCoreTailDataNum, tiling_data.tailBlockNum);
+            op.Process();
+        } else if constexpr (std::is_same_v<DTYPE_VALUE, int64_t>) {
+            KernelFill1_INT64<false> op;
+            op.Init(dims, value, y, tiling_data.smallCoreDataNum, tiling_data.bigCoreDataNum,
+                    tiling_data.bigCoreLoopNum, tiling_data.smallCoreLoopNum, tiling_data.ubPartDataNum,
+                    tiling_data.smallCoreTailDataNum, tiling_data.bigCoreTailDataNum, tiling_data.tailBlockNum);
+            op.Process();
+        } else {
+            KernelFill<DTYPE_VALUE, false> op;
+            op.Init(dims, value, y, tiling_data.smallCoreDataNum, tiling_data.bigCoreDataNum,
+                    tiling_data.bigCoreLoopNum, tiling_data.smallCoreLoopNum, tiling_data.ubPartDataNum,
+                    tiling_data.smallCoreTailDataNum, tiling_data.bigCoreTailDataNum, tiling_data.tailBlockNum);
+            op.Process();
+        }
+    } else if (TILING_KEY_IS(1)) {
+        if constexpr (std::is_same_v<DTYPE_VALUE, bool> || std::is_same_v<DTYPE_VALUE, int8_t>) {
+            KernelFill<int8_t, true> op;
+            op.Init(dims, value, y, tiling_data.smallCoreDataNum, tiling_data.bigCoreDataNum,
+                    tiling_data.bigCoreLoopNum, tiling_data.smallCoreLoopNum, tiling_data.ubPartDataNum,
+                    tiling_data.smallCoreTailDataNum, tiling_data.bigCoreTailDataNum, tiling_data.tailBlockNum);
+            op.Process();
+        } else if constexpr (std::is_same_v<DTYPE_VALUE, int64_t>) {
+            KernelFill1_INT64<true> op;
+            op.Init(dims, value, y, tiling_data.smallCoreDataNum, tiling_data.bigCoreDataNum,
+                    tiling_data.bigCoreLoopNum, tiling_data.smallCoreLoopNum, tiling_data.ubPartDataNum,
+                    tiling_data.smallCoreTailDataNum, tiling_data.bigCoreTailDataNum, tiling_data.tailBlockNum);
+            op.Process();
+        } else {
+            KernelFill<DTYPE_VALUE, true> op;
+            op.Init(dims, value, y, tiling_data.smallCoreDataNum, tiling_data.bigCoreDataNum,
+                    tiling_data.bigCoreLoopNum, tiling_data.smallCoreLoopNum, tiling_data.ubPartDataNum,
+                    tiling_data.smallCoreTailDataNum, tiling_data.bigCoreTailDataNum, tiling_data.tailBlockNum);
+            op.Process();
+        }
     }
 }
