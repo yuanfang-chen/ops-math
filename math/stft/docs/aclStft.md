@@ -165,7 +165,7 @@ aclnnStatus aclnnExpSegsum(
       <td>onesided</td>
       <td>输入</td>
       <td>表示是否返回全部的结果或者一半结果。</td>
-      <td>-</td>
+      <td>当输入`self`的数据类型为COMPLEX64、COMPLEX128时，只支持配置为False。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -229,8 +229,8 @@ aclnnStatus aclnnExpSegsum(
       <td>传入的self、out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>self的数据格式不在支持的范围之内。</td>
     <tr>
       <td>self、windowOptional的数据类型不一致。</td>
@@ -242,6 +242,9 @@ aclnnStatus aclnnExpSegsum(
       <td>nFft、hopLength、winLength输入无效值。</tr>
     <tr>
       <td>self、windowOptional、out的维度不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>当输入self的数据类型为COMPLEX64、COMPLEX128时，onesided的值为True。</td>
     </tr>
   </tbody></table>
 
@@ -291,7 +294,6 @@ aclnnStatus aclnnExpSegsum(
 ## 约束说明
 
 - 输入self与PyTorch接口的不同：PyTorch接口的输入self为原始输入；aclStftGetWorkspaceSize的入参self是原始输入经过前端PyTorch补pad后得到的结果。
-- PyTorch接口调用STFT时，self数据类型仅支持FLOAT32、DOUBLE。
 - nFft <= L。
 - winLength <= nFft。
 - 当normalized=True时，
