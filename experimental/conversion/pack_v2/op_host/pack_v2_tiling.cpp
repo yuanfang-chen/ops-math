@@ -36,10 +36,16 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 const uint32_t BUFFER_NUM = 2;
 const int32_t BLOCK_DIM = 8;
+const int32_t DOUBLE = 2;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 
-static inline uint64_t AlignUp(uint64_t x, uint64_t a){ return (x + a - 1) / a * a; }
+static inline uint64_t AlignUp(uint64_t x, uint64_t a) {
+    if (a == 0) {
+        return x; 
+    }
+    return (x + a - 1) / a * a;
+}
 struct PackV2CompileInfo {};
 
 // 获取平台信息如ubSize, coreNum
@@ -216,10 +222,10 @@ static ge::graphStatus PackV2TilingFunc(gert::TilingContext* context)
 
         // 调整核内分块参数以适应UB
         while (FitsUB(x2,y2,core_tile_x1) && core_tile_x1 < big_tile_length) {
-            core_tile_x1 *= 2;
+            core_tile_x1 *= DOUBLE;
         }
         if (core_tile_x1 != 1) { // 判断是否倍增了 回溯到倍增前的结果
-            core_tile_x1 /= 2;
+            core_tile_x1 /= DOUBLE;
         }
         if (!FitsUB(x2,y2,core_tile_x1)) {
             return ge::GRAPH_FAILED;
@@ -228,10 +234,10 @@ static ge::graphStatus PackV2TilingFunc(gert::TilingContext* context)
 
             // 调整核内分块参数以适应UB
         while (FitsUB(x2,y2,core_tile_s1) && core_tile_s1 < sbig_tile_length) {
-            core_tile_s1 *= 2;
+            core_tile_s1 *= DOUBLE;
         }
         if (core_tile_s1 != 1) { // 判断是否倍增了 回溯到倍增前的结果
-            core_tile_s1 /= 2;
+            core_tile_s1 /= DOUBLE;
         }
         if (!FitsUB(x2,y2,core_tile_s1)) {
             return ge::GRAPH_FAILED;
@@ -280,7 +286,7 @@ static ge::graphStatus PackV2TilingFunc(gert::TilingContext* context)
     uint32_t partnumX = 1;
     uint32_t partnum = 1;
     if(d==dimNum-1){
-        partnum = 2;
+        partnum = DOUBLE;
         partnumX = 1;
     }else{
         for(int i=d;i<dimNum-1;i++){
@@ -322,8 +328,8 @@ static ge::graphStatus PackV2TilingFunc(gert::TilingContext* context)
             uint32_t start = ssmall_tile_length * i + sbig_core_num;
             uint32_t end = start + ssmall_tile_length;
             for(uint32_t k=start;k<end;k++){
-                uint32_t temp=k % partnum;
-                if(temp<partnumX){
+                uint32_t tempk=k % partnum;
+                if(tempk<partnumX){
                     x_need_rows++;
                 }else{
                     y_need_rows++;
@@ -339,7 +345,6 @@ static ge::graphStatus PackV2TilingFunc(gert::TilingContext* context)
         startX[i+1]=endX[i];
         endY[i]=startY[i]+rowsY[i];
         startY[i+1]=endY[i];
-
     }
     //0维度划分
     tiling->small_tile_times = small_tile_times;
