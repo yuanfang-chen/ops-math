@@ -10,5 +10,3 @@
 # ----------------------------------------------------------------------------
 
 add_modules_sources(OPTYPE axpy_v3 ACLNNTYPE aclnn)
-
-set(SUPPORT_DTYPE_LIST "float")

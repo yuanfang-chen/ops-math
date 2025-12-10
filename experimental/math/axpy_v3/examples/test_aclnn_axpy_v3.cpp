@@ -22,8 +22,24 @@
 #include <vector>
 #include "acl/acl.h"
 #include "aclnn_axpy_v3.h"
-// 修改测试数据类型
-using DataType = float;
+
+using DataType = uint16_t;  // uin16_t for float16
+
+uint16_t FloatToFp16(float val) {
+    uint32_t f = *(uint32_t*)&val;
+    if ((f & 0x7fffffff) == 0) return (uint16_t)(f >> 16); 
+    return ((f >> 16) & 0x8000) | ((((f & 0x7f800000) - 0x38000000) >> 13) & 0x7c00) | ((f >> 13) & 0x03ff);
+}
+
+float Fp16ToFloat(uint16_t val) {
+    uint32_t sign = (val & 0x8000) << 16;
+    uint32_t exp = (val >> 10) & 0x1f;
+    uint32_t mant = val & 0x3ff;
+    if (exp == 0) return 0.0f; 
+    if (exp == 31) return 0.0f; 
+    uint32_t f = sign | ((exp + 127 - 15) << 23) | (mant << 13);
+    return *(float*)&f;
+}
 #define CHECK_RET(cond, return_expr) \
     do {                             \
         if (!(cond)) {               \
@@ -48,15 +64,14 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 void PrintOutResult(std::vector<int64_t>& shape, void** deviceAddr)
 {
     auto size = GetShapeSize(shape);
-    // 修改测试数据类型
     std::vector<DataType> resultData(size, 0);
     auto ret = aclrtMemcpy(
         resultData.data(), resultData.size() * sizeof(resultData[0]), *deviceAddr, size * sizeof(resultData[0]),
         ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
     for (int64_t i = 0; i < size; i++) {
-        LOG_PRINT("mean result[%ld] is: %f\n", i, resultData[i]);       // float
-        // LOG_PRINT("mean result[%ld] is: %d\n", i, resultData[i]);       // int
+        // LOG_PRINT("mean result[%ld] is: %f\n", i, resultData[i]);       // float
+        LOG_PRINT("mean result[%ld] is: %f\n", i, Fp16ToFloat(resultData[i]));      // float16
     }
 }
 
@@ -107,29 +122,29 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
     // 2. 构造输入与输出，需要根据API的接口自定义构造
-
-    // axpy 的缩放系数：out = alpha * selfX + selfY
     const float alpha = 7.0f;
-    
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
     std::vector<int64_t> selfXShape = {16, 4, 4, 4};
-    std::vector<DataType> selfXHostData(1024, 2);
-    ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
+    // std::vector<DataType> selfXHostData(1024, 2);
+    std::vector<DataType> selfXHostData(1024, FloatToFp16(2.0f));
+    ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT16, &selfX);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     aclTensor* selfY = nullptr;
     void* selfYDeviceAddr = nullptr;
     std::vector<int64_t> selfYShape = {16, 4, 4, 4};
-    std::vector<DataType> selfYHostData(1024, 1);
-    ret = CreateAclTensor(selfYHostData, selfYShape, &selfYDeviceAddr, aclDataType::ACL_FLOAT, &selfY);
+    // std::vector<DataType> selfYHostData(1024, 1);
+    std::vector<DataType> selfYHostData(1024, FloatToFp16(1.0f));
+    ret = CreateAclTensor(selfYHostData, selfYShape, &selfYDeviceAddr, aclDataType::ACL_FLOAT16, &selfY);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
     std::vector<int64_t> outShape = {16, 4, 4, 4};
-    std::vector<DataType> outHostData(1024, 0);
-    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+    // std::vector<DataType> outHostData(1024, 0);
+    std::vector<DataType> outHostData(1024, FloatToFp16(0.0f));
+    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT16, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 3. 调用CANN算子库API，需要修改为具体的Api名称
@@ -142,7 +157,6 @@ int main()
     // 4. 调用aclnnAxpyV3第一段接口
 
     // 新增标量属性
-    // ret = aclnnAxpyV3GetWorkspaceSize(selfX, selfY, out, &workspaceSize, &executor);
     ret = aclnnAxpyV3GetWorkspaceSize(selfX, selfY, alpha, out, &workspaceSize, &executor);
     LOG_PRINT("aclnnAxpyV3GetWorkspaceSize returned %d, workspaceSize=%llu, executor=%p\n",
           ret, (unsigned long long)workspaceSize, (void*)executor);

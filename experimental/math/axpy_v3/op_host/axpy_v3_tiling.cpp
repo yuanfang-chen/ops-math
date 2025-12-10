@@ -35,14 +35,7 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
-
-const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-const int32_t DIMS_LIMIT = 4;
-
-constexpr uint32_t INDEXZERO = 0;
-constexpr uint32_t INDEXONE = 1;
-constexpr uint32_t INDEXTWO = 2;
-constexpr uint32_t INDEXTHREE = 3;
+const uint32_t WS_SYS_SIZE = 512U;
 
 struct AxpyV3CompileInfo {};
 
@@ -66,32 +59,9 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
     // 获取输入shape信息
     auto inputX = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
-    // 如果输入shape 是标量 转换为{1}，否则保持原 shape 不变
-    auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
-    auto inputY = context->GetInputShape(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputY);
-    auto inputShapeY = EnsureNotScalar(inputY->GetStorageShape());
-    auto outZ = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outZ);
-    auto outShapeZ = EnsureNotScalar(outZ->GetStorageShape());
-
-    // shape校验
-    OP_CHECK_IF(
-        inputShapeX.GetDimNum() != DIMS_LIMIT || inputShapeY.GetDimNum() != DIMS_LIMIT ||
-            outShapeZ.GetDimNum() != DIMS_LIMIT,
-        OP_LOGE(
-            context, "AxpyV3: inputx,inputy,outputz shape dim = %zu, %zu, %zu, should be equal 4",
-            inputShapeX.GetDimNum(), inputShapeY.GetDimNum(), outShapeZ.GetDimNum()),
-        return ge::GRAPH_FAILED);
-
-    // 获取shape dim值
-    auto nDim = inputShapeX.GetDim(INDEXZERO);
-    auto cDim = inputShapeX.GetDim(INDEXONE);
-    auto hDim = inputShapeX.GetDim(INDEXTWO);
-    auto wDim = inputShapeX.GetDim(INDEXTHREE);
-    totalIdx = nDim * cDim * hDim * wDim;
+    totalIdx = inputX->GetStorageShape().GetShapeSize();
     // dtype校验
-    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT};
+    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT,ge::DT_FLOAT16};
     auto inputDesc = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
     dataType = inputDesc->GetDataType();
@@ -104,14 +74,15 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
 
 ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
+    auto ascendcPlatform = platform_ascendc:: PlatformAscendC(context->GetPlatformInfo());
+    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
-    currentWorkspace[0] = WS_SYS_SIZE;
+    currentWorkspace[0] = WS_SYS_SIZE + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
 
 // tiling 分发入口
-// 可直接替换你的 AxpyV3TilingFunc 内部实现（保留函数签名）
 static ge::graphStatus AxpyV3TilingFunc(gert::TilingContext* context)
 {
     // 1. platform
@@ -126,16 +97,6 @@ static ge::graphStatus AxpyV3TilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
-    // handle empty input
-    if (totalIdx <= 0) {
-        AxpyV3TilingData* tiling = context->GetTilingData<AxpyV3TilingData>();
-        OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-        memset_s(tiling, sizeof(AxpyV3TilingData), 0, sizeof(AxpyV3TilingData));
-        context->SetBlockDim(1);
-        context->SetTilingKey(GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0));
-        return ge::GRAPH_SUCCESS;
-    }
-
     // 3. workspace
     OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
@@ -145,19 +106,10 @@ static ge::graphStatus AxpyV3TilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(memset_s(tiling, sizeof(AxpyV3TilingData), 0, sizeof(AxpyV3TilingData)) != EOK,
                 OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
-    // --- safer numeric types ---
-
-    // auto attrs = context->GetAttrs();
-    // float a = 1.0f;  // 默认值
-    // if(attrs) {
-    //     if (attrs->GetFloat(0)) {
-    //         a = *(attrs->GetFloat(0));
-    //     }
-    // }
     auto attrs = context->GetAttrs();
-    float a = 1.0f;  // fallback
+    float a = 1.0f; 
     if (attrs) {
-        const float* attrA = attrs->GetFloat(0);  // 只有一个属性，索引 0
+        const float* attrA = attrs->GetFloat(0); 
         if (attrA != nullptr) {
             a = *attrA;
         }
@@ -226,15 +178,6 @@ static ge::graphStatus AxpyV3TilingFunc(gert::TilingContext* context)
     tiling->a = a;
 
     context->SetBlockDim(finalCoreNum);
-
-    uint64_t tilingKey = 0;
-    if (dataType == ge::DT_FLOAT) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
-        context->SetTilingKey(tilingKey);      
-    } else {
-        OP_LOGE(context, "get dtype error");
-        return ge::GRAPH_FAILED;
-    }
     return ge::GRAPH_SUCCESS;
 }
 

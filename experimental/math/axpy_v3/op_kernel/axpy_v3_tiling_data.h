@@ -23,8 +23,8 @@
  * \brief tiling data struct
  */
 
-#ifndef _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
-#define _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
+#ifndef AXPY_V3_TILING_DATA_H
+#define AXPY_V3_TILING_DATA_H
 
 struct AxpyV3TilingData {
     int64_t smallCoreDataNum;

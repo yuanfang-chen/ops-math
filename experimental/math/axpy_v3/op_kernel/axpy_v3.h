@@ -118,7 +118,6 @@ __aicore__ inline void AxpyV3<T>::Compute(int32_t progress)
     AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
-    // float a = 5.0f; 
     AscendC::Muls(xLocal, xLocal, static_cast<T>(this->a), this->processDataNum);
     AscendC::Add(zLocal, xLocal, yLocal, this->processDataNum);
     outputQueueZ.EnQue<T>(zLocal);
