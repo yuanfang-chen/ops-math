@@ -98,7 +98,7 @@ aclnnStatus aclnnSvd(
       <td>computeUV</td>
       <td>输入</td>
       <td>输入参数，表示是否计算输出张量u和v。</td>
-      <td>当设为true时，输出张量sigma、u、v均会被计算。<br>当设为false时，只计算sigma，输出张量u和v将填充0。</td>
+      <td>当设为true时，输出张量sigma、u、v均会被计算。<br>当设为false时，只计算sigma。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -340,8 +340,9 @@ int SetupAndExecuteSVD(aclrtStream stream, SVDTensors& tensors, SVDWorkspace& wo
   std::vector<float> uHostData = {0, 0, 0, 0};
   std::vector<float> sigmaHostData = {0, 0};
   std::vector<float> vHostData = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+  bool fullMatrices = true;  
   bool computeUV = true;
-  bool fullMatrices = true;
+
 
   // 创建input aclTensor
   ret = CreateAclTensor(inputHostData, inputShape, &tensors.inputDeviceAddr, aclDataType::ACL_FLOAT, &tensors.input);
@@ -359,7 +360,7 @@ int SetupAndExecuteSVD(aclrtStream stream, SVDTensors& tensors, SVDWorkspace& wo
   // 调用CANN算子库API，需要修改为具体的Api名称
   aclOpExecutor* executor;
   // 调用aclnnSvdGetWorkspaceSize第一段接口
-  ret = aclnnSvdGetWorkspaceSize(tensors.input, computeUV, fullMatrices, tensors.sigma, tensors.u, tensors.v, 
+  ret = aclnnSvdGetWorkspaceSize(tensors.input, fullMatrices, computeUV, tensors.sigma, tensors.u, tensors.v, 
                                  &workspace.size, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSvdGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   
@@ -372,7 +373,7 @@ int SetupAndExecuteSVD(aclrtStream stream, SVDTensors& tensors, SVDWorkspace& wo
   
   // 调用aclnnSvd第二段接口
   ret = aclnnSvd(workspace.addr, workspace.size, executor, stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRightShift failed. ERROR: %d\n", ret); return ret);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSvd failed. ERROR: %d\n", ret); return ret);
 
   // 同步等待任务执行结束
   ret = aclrtSynchronizeStream(stream);
