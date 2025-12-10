@@ -194,6 +194,49 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   return 0;
 }
 
+int PrepareInputAndOutput(
+    std::vector<int64_t>& selfShape, std::vector<int64_t>& outShape, std::vector<int64_t>& minShape,
+    void** selfDeviceAddr, aclTensor** self, void** minDeviceAddr, aclTensor** min, void** outDeviceAddr,
+    aclTensor** out)
+{
+  std::vector<double> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
+  std::vector<double> minHostData = {2, 1, 1, 2, 2, 6, 6, 9};
+  std::vector<double> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
+  // 创建self aclTensor
+  auto ret = CreateAclTensor(selfHostData, selfShape, selfDeviceAddr, aclDataType::ACL_DOUBLE, self);
+  CHECK_RET(ret == ACL_SUCCESS, return ret);
+  // 创建min aclTensor
+  ret = CreateAclTensor(minHostData, minShape, minDeviceAddr, aclDataType::ACL_DOUBLE, min);
+  CHECK_RET(ret == ACL_SUCCESS, return ret);
+  // 创建out aclTensor
+  ret = CreateAclTensor(outHostData, outShape, outDeviceAddr, aclDataType::ACL_DOUBLE, out);
+  CHECK_RET(ret == ACL_SUCCESS, return ret);
+
+  return ACL_SUCCESS;
+}
+
+void ReleaseTensorAndScalar(aclTensor* self, aclTensor* min, aclTensor* out)
+{
+  aclDestroyTensor(self);
+  aclDestroyTensor(min);
+  aclDestroyTensor(out);
+}
+
+void ReleaseDevice(
+    void* selfDeviceAddr, void* minDeviceAddr, void* outDeviceAddr, uint64_t workspaceSize, void* workspaceAddr, aclrtStream stream,
+    int32_t deviceId)
+{
+  aclrtFree(selfDeviceAddr);
+  aclrtFree(minDeviceAddr);
+  aclrtFree(outDeviceAddr);
+  if (workspaceSize > 0) {
+    aclrtFree(workspaceAddr);
+  }
+  aclrtDestroyStream(stream);
+  aclrtResetDevice(deviceId);
+  aclFinalize();
+}
+
 int main() {
   // 1. （固定写法）device/stream初始化, 参考acl API手册
   // 根据自己的实际device填写deviceId
@@ -212,17 +255,9 @@ int main() {
   aclTensor* self = nullptr;
   aclTensor* min = nullptr;
   aclTensor* out = nullptr;
-  std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
-  std::vector<float> minHostData = {2, 1, 1, 2, 2, 6, 6, 9};
-  std::vector<float> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
-  // 创建self aclTensor
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 创建min aclTensor
-  ret = CreateAclTensor(minHostData, minShape, &minDeviceAddr, aclDataType::ACL_FLOAT, &min);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 创建out aclTensor
-  ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+
+  ret = PrepareInputAndOutput(
+      selfShape, minShape, outShape, &selfDeviceAddr, &self, &minDeviceAddr, &min, &outDeviceAddr, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
   // 3. 调用CANN算子库API，需要修改为具体的API
@@ -245,29 +280,20 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
   // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
   auto size = GetShapeSize(outShape);
-  std::vector<float> resultData(size, 0);
-  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(float),
+  std::vector<double> resultData(size, 0);
+  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(double),
                     ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
   for (int64_t i = 0; i < size; i++) {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
-  aclDestroyTensor(self);
-  aclDestroyTensor(min);
-  aclDestroyTensor(out);
+  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改  
+  ReleaseTensorAndScalar(self, min, out);
 
-  // 7. 释放device资源
-  aclrtFree(selfDeviceAddr);
-  aclrtFree(minDeviceAddr);
-  aclrtFree(outDeviceAddr);
-  if (workspaceSize > 0) {
-    aclrtFree(workspaceAddr);
-  }
-  aclrtDestroyStream(stream);
-  aclrtResetDevice(deviceId);
-  aclFinalize();
+  // 7.释放device资源，需要根据具体API的接口定义修改
+  ReleaseDevice(selfDeviceAddr, minDeviceAddr, outDeviceAddr, workspaceSize, workspaceAddr, stream, deviceId);
+
   return 0;
 }
 ```
@@ -334,6 +360,43 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   return 0;
 }
 
+int PrepareInputAndOutput(
+    std::vector<int64_t>& selfShape, std::vector<int64_t>& minShape,
+    void** selfDeviceAddr, aclTensor** self, void** minDeviceAddr, aclTensor** min)
+{
+  std::vector<double> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
+  std::vector<double> minHostData = {2, 1, 1, 2, 2, 6, 6, 9};
+
+  // 创建self aclTensor
+  auto ret = CreateAclTensor(selfHostData, selfShape, selfDeviceAddr, aclDataType::ACL_DOUBLE, self);
+  CHECK_RET(ret == ACL_SUCCESS, return ret);
+  // 创建min aclTensor
+  ret = CreateAclTensor(minHostData, minShape, minDeviceAddr, aclDataType::ACL_DOUBLE, min);
+  CHECK_RET(ret == ACL_SUCCESS, return ret);
+
+  return ACL_SUCCESS;
+}
+
+void ReleaseTensorAndScalar(aclTensor* self, aclTensor* min)
+{
+  aclDestroyTensor(self);
+  aclDestroyTensor(min);
+}
+
+void ReleaseDevice(
+    void* selfDeviceAddr, void* minDeviceAddr, uint64_t workspaceSize, void* workspaceAddr, aclrtStream stream,
+    int32_t deviceId)
+{
+  aclrtFree(selfDeviceAddr);
+  aclrtFree(minDeviceAddr);
+  if (workspaceSize > 0) {
+    aclrtFree(workspaceAddr);
+  }
+  aclrtDestroyStream(stream);
+  aclrtResetDevice(deviceId);
+  aclFinalize();
+}
+
 int main() {
   // 1. （固定写法）device/stream初始化，参考acl API手册
   int32_t deviceId = 0;
@@ -348,16 +411,10 @@ int main() {
   void* minDeviceAddr = nullptr;
   aclTensor* self = nullptr;
   aclTensor* min = nullptr;
-  std::vector<float> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
-  std::vector<float> minHostData = {2, 1, 1, 2, 2, 6, 6, 9};
-
-  // 创建self aclTensor
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
+  
+  ret = PrepareInputAndOutput(selfShape, minShape, &selfDeviceAddr, &self, &minDeviceAddr, &min);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 创建min aclTensor
-  ret = CreateAclTensor(minHostData, minShape, &minDeviceAddr, aclDataType::ACL_FLOAT, &min);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-
+  
   // 3. 调用CANN算子库API
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
@@ -381,7 +438,7 @@ int main() {
 
   // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧
   auto size = GetShapeSize(selfShape);
-  std::vector<float> resultData(size, 0);
+  std::vector<double> resultData(size, 0);
   ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), selfDeviceAddr,
                     size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
@@ -389,19 +446,12 @@ int main() {
     LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 
-  // 6. 释放aclTensor和aclScalar
-  aclDestroyTensor(self);
-  aclDestroyTensor(min);
+  // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改  
+  ReleaseTensorAndScalar(self, min);
 
   // 7. 释放device资源
-  aclrtFree(selfDeviceAddr);
-  aclrtFree(minDeviceAddr);
-  if (workspaceSize > 0) {
-    aclrtFree(workspaceAddr);
-  }
-  aclrtDestroyStream(stream);
-  aclrtResetDevice(deviceId);
-  aclFinalize();
+  ReleaseDevice(selfDeviceAddr, minDeviceAddr, workspaceSize, workspaceAddr, stream, deviceId);
+
   return 0;
 }
 ```

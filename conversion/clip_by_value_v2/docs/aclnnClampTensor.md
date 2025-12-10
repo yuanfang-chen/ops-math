@@ -146,6 +146,55 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
     return 0;
 }
 
+int PrepareInputAndOutput(
+    std::vector<int64_t>& shape, void** selfDeviceAddr, aclTensor** self, void** minDeviceAddr,
+    aclTensor** clipValueMin, void** maxDeviceAddr, aclTensor** clipValueMax, void** outDeviceAddr, aclTensor** out)
+{
+    std::vector<int8_t> selfHostData = {0, 1, 0, 3, 0, 5, 0, 7};
+    std::vector<int8_t> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
+    std::vector<int8_t> minHostData = {1, 3, 0, 0, 0, 0, 0, 0};
+    std::vector<int8_t> maxHostData = {5, 5, 3, 3, 4, 5, 6, 6};
+
+    // 创建self aclTensor
+    auto ret = CreateAclTensor(selfHostData, shape, selfDeviceAddr, aclDataType::ACL_INT8, self);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    // 创建min aclTensor
+    ret = CreateAclTensor(minHostData, shape, minDeviceAddr, aclDataType::ACL_INT8, clipValueMin);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    // 创建max aclTensor
+    ret = CreateAclTensor(maxHostData, shape, maxDeviceAddr, aclDataType::ACL_INT8, clipValueMax);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    // 创建out aclTensor
+    ret = CreateAclTensor(outHostData, shape, outDeviceAddr, aclDataType::ACL_INT8, out);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+
+    return ACL_SUCCESS;
+}
+
+void ReleaseTensorAndScalar(aclTensor* self, aclTensor* max, aclTensor* min, aclTensor* out)
+{
+  aclDestroyTensor(self);
+  aclDestroyTensor(max);
+  aclDestroyTensor(min);
+  aclDestroyTensor(out);
+}
+
+void ReleaseDevice(
+    void* selfDeviceAddr, void* minDeviceAddr, void* maxDeviceAddr, void* outDeviceAddr, uint64_t workspaceSize, void* workspaceAddr, aclrtStream stream,
+    int32_t deviceId)
+{
+  aclrtFree(selfDeviceAddr);
+  aclrtFree(minDeviceAddr);
+  aclrtFree(maxDeviceAddr);
+  aclrtFree(outDeviceAddr);
+  if (workspaceSize > 0) {
+    aclrtFree(workspaceAddr);
+  }
+  aclrtDestroyStream(stream);
+  aclrtResetDevice(deviceId);
+  aclFinalize();
+}
+
 int main() {
     // 1. 固定写法，device/stream初始化, 参考acl对外接口列表
     // 根据自己的实际device填写deviceId
@@ -166,22 +215,8 @@ int main() {
     aclTensor* clipValueMax = nullptr;
     aclTensor* out = nullptr;
 
-    std::vector<float> selfHostData = {0, 1, 0, 3, 0, 5, 0, 7};
-    std::vector<float> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
-    std::vector<float> minHostData = {1, 3, 0, 0, 0, 0, 0, 0};
-    std::vector<float> maxHostData = {5, 5, 3, 3, 4, 5, 6, 6};
-
-    // 创建self aclTensor
-    ret = CreateAclTensor(selfHostData, shape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 创建min aclTensor
-    ret = CreateAclTensor(minHostData, shape, &minDeviceAddr, aclDataType::ACL_FLOAT, &clipValueMin);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 创建max aclTensor
-    ret = CreateAclTensor(maxHostData, shape, &maxDeviceAddr, aclDataType::ACL_FLOAT, &clipValueMax);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 创建out aclTensor
-    ret = CreateAclTensor(outHostData, shape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+    ret = PrepareInputAndOutput(
+        shape, &selfDeviceAddr, &self, &minDeviceAddr, &clipValueMin, &maxDeviceAddr, &clipValueMax, &outDeviceAddr, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 3. 调用CANN算子库API，需要修改为具体的API
@@ -214,22 +249,10 @@ int main() {
     }
 
     // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
-    aclDestroyTensor(self);
-    aclDestroyTensor(clipValueMax);
-    aclDestroyTensor(clipValueMin);
-    aclDestroyTensor(out);
+	ReleaseTensorAndScalar(self, clipValueMax, clipValueMin, out);
 
     // 7. 释放device 资源
-    aclrtFree(selfDeviceAddr);
-    aclrtFree(minDeviceAddr);
-    aclrtFree(maxDeviceAddr);
-    aclrtFree(outDeviceAddr);
-    if (workspaceSize > 0) {
-        aclrtFree(workspaceAddr);
-    }
-    aclrtDestroyStream(stream);
-    aclrtResetDevice(deviceId);
-    aclFinalize();
+	ReleaseDevice(selfDeviceAddr, minDeviceAddr, maxDeviceAddr, outDeviceAddr, workspaceSize, workspaceAddr, stream, deviceId);
 
     return 0;
 }

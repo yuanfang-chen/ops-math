@@ -1,7 +1,5 @@
 # aclnnMean
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/reduce_mean)
-
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
@@ -159,6 +157,48 @@ int CreateAclIntArray(const std::vector<T>& hostData, aclIntArray** intArray) {
   return 0;
 }
 
+int PrepareInputAndOutput(
+    std::vector<int64_t>& selfShape, std::vector<int64_t>& outShape, void** selfDeviceAddr, aclTensor** self, aclIntArray** dim,
+    void** outDeviceAddr, aclTensor** out)
+{
+    std::vector<int64_t> selfHostData = {2, 3, 5, 8, 4, 12, 6, 7};
+    std::vector<int64_t> outHostData = {2, 3, 5, 8};
+    std::vector<int64_t> dimData = {1, 2};
+
+    // 创建self aclTensor
+    auto ret = CreateAclTensor(selfHostData, selfShape, selfDeviceAddr, aclDataType::ACL_INT64, self);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    // 创建dim aclIntArray
+    ret = CreateAclIntArray(dimData, dim);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    // 创建out aclTensor
+    ret = CreateAclTensor(outHostData, outShape, outDeviceAddr, aclDataType::ACL_INT64, out);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+
+    return ACL_SUCCESS;
+}
+
+void ReleaseTensorAndIntArray(aclTensor* self, aclIntArray* dim, aclTensor* out)
+{
+    aclDestroyTensor(self);
+    aclDestroyIntArray(dim);
+    aclDestroyTensor(out);
+}
+
+void ReleaseDevice(
+    void* selfDeviceAddr, void* outDeviceAddr, uint64_t workspaceSize, void* workspaceAddr, aclrtStream stream,
+    int32_t deviceId)
+{
+    aclrtFree(selfDeviceAddr);
+    aclrtFree(outDeviceAddr);
+    if (workspaceSize > 0) {
+        aclrtFree(workspaceAddr);
+    }
+    aclrtDestroyStream(stream);
+    aclrtResetDevice(deviceId);
+    aclFinalize();
+}
+
 int main() {
   // 1. （固定写法）device/stream初始化，参考acl API手册
   // 根据自己的实际device填写deviceId
@@ -176,27 +216,16 @@ int main() {
   aclTensor* self = nullptr;
   aclIntArray* dim = nullptr;
   aclTensor* out = nullptr;
-
-  std::vector<float> selfHostData = {2, 3, 5, 8, 4, 12, 6, 7};
-  std::vector<float> outHostData = {2, 3, 5, 8};
-  std::vector<int64_t> dimData = {1, 2};
-  bool keepdim = false;
-
-  // 创建self aclTensor
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 创建dim aclIntArray
-  ret = CreateAclIntArray(dimData, &dim);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 创建out aclTensor
-  ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+  
+  ret = PrepareInputAndOutput(selfShape, outShape, &selfDeviceAddr, &self, &dim, &outDeviceAddr, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
   // 3. 调用CANN算子库API
   uint64_t workspaceSize = 0;
+  bool keepdim = false;
   aclOpExecutor* executor;
   // 调用aclnnMean第一段接口
-  ret = aclnnMeanGetWorkspaceSize(self, dim, keepdim, aclDataType::ACL_FLOAT, out, &workspaceSize, &executor);
+  ret = aclnnMeanGetWorkspaceSize(self, dim, keepdim, aclDataType::ACL_INT64, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMeanGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;
@@ -223,19 +252,10 @@ int main() {
   }
 
   // 6. 释放aclTensor，需要根据具体API的接口定义修改
-  aclDestroyTensor(self);
-  aclDestroyIntArray(dim);
-  aclDestroyTensor(out);
+  ReleaseTensorAndIntArray(self, dim, out);
 
-  // 7. 释放Device资源，需要根据具体API的接口定义修改
-  aclrtFree(selfDeviceAddr);
-  aclrtFree(outDeviceAddr);
-  if (workspaceSize > 0) {
-    aclrtFree(workspaceAddr);
-  }
-  aclrtDestroyStream(stream);
-  aclrtResetDevice(deviceId);
-  aclFinalize();
+  // 7. 释放device资源，需要根据具体API的接口定义修改
+  ReleaseDevice(selfDeviceAddr, outDeviceAddr, workspaceSize, workspaceAddr, stream, deviceId);
 
   return 0;
 }
