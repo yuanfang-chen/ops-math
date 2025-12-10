@@ -113,13 +113,13 @@ __aicore__ inline void KernelSign<TYPE_X>::Compute(int32_t progress)
         AscendC::LocalTensor<float> xFP32 = tmp1.Get<float>();
         AscendC::LocalTensor<float> tmp = tmp2.Get<float>();
         AscendC::Cast(xFP32, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::PipeBarrier<PIPE_V>();
+        // AscendC::PipeBarrier<PIPE_V>();
         AscendC::Sign(tmp, xFP32, this->processDataNum);
-        AscendC::PipeBarrier<PIPE_V>();
+        // AscendC::PipeBarrier<PIPE_V>();
         AscendC::Cast(yLocal, tmp, AscendC::RoundMode::CAST_RINT, this->processDataNum);
     } else if constexpr (std::is_same_v<TYPE_X, int32_t>) {
         AscendC::Maxs(xLocal, xLocal, -1, this->processDataNum);
-        AscendC::PipeBarrier<PIPE_V>();
+        // AscendC::PipeBarrier<PIPE_V>();
         AscendC::Mins(yLocal, xLocal, 1, this->processDataNum);
     } else {
         AscendC::Sign(yLocal, xLocal, this->processDataNum);

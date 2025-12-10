@@ -27,8 +27,8 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 #define BLOCK_SIZE 32U
-#define UB_DATA_NUM_BF16 10U // 对应DT_BF16类型的ub分块数量
-#define UB_DATA_NUM_OTHER 6U // 对应其他数据类型的ub分块数量
+#define UB_DATA_NUM_BF16 9U // 对应DT_BF16类型的ub分块数量
+#define UB_DATA_NUM_OTHER 5U // 对应其他数据类型的ub分块数量
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
 struct SignCompileInfo {};
