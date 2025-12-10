@@ -34,8 +34,7 @@ using namespace Ops::Math::OpTiling;
 const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
 
-const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-
+constexpr uint32_t WS_SYS_SIZE = 512U;
 
 struct MulV2CompileInfo {};
 
@@ -73,10 +72,12 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
 }
 
 ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
-{
+{   
+    auto ascendcPlatform = platform_ascendc:: PlatformAscendC(context->GetPlatformInfo());
+    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
-    currentWorkspace[0] = WS_SYS_SIZE;
+    currentWorkspace[0] = WS_SYS_SIZE + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -142,8 +143,10 @@ static ge::graphStatus MulV2TilingFunc(gert::TilingContext* context)
     // 总 block 数（向上取整）
     uint64_t blocksTotal = (inputLengthBytes + BLOCK_SIZE - 1ULL) / BLOCK_SIZE;
     uint64_t coreNum64 = static_cast<uint64_t>(coreNum);
-    if (coreNum64 > blocksTotal) coreNum64 = blocksTotal;
-    if (coreNum64 == 0ULL) coreNum64 = 1ULL; // 最少 1 core
+    if (coreNum64 > blocksTotal) 
+        coreNum64 = blocksTotal;
+    if (coreNum64 == 0ULL) 
+        coreNum64 = 1ULL; // 最少 1 core
     uint32_t finalCoreNum = static_cast<uint32_t>(coreNum64);
 
     uint64_t everyCoreInputBlockNum = blocksTotal / coreNum64; // 基本块数
@@ -178,15 +181,9 @@ static ge::graphStatus MulV2TilingFunc(gert::TilingContext* context)
     tiling->tailBlockNum = static_cast<int64_t>(tailBlockNum);
 
     context->SetBlockDim(finalCoreNum);
-
-    return ge::GRAPH_SUCCESS;
-}
-
-static ge::graphStatus TilingParseForMulV2([[maybe_unused]] gert::TilingParseContext* context)
-{
     return ge::GRAPH_SUCCESS;
 }
 
 // tiling注册入口.
-IMPL_OP_OPTILING(MulV2).Tiling(MulV2TilingFunc).TilingParse<MulV2CompileInfo>(TilingParseForMulV2);
+IMPL_OP_OPTILING(MulV2).Tiling(MulV2TilingFunc);
 } // namespace optiling
