@@ -76,14 +76,14 @@ static ge::graphStatus RsqrtTilingFunc(gert::TilingContext* context)
     uint64_t bigTailDataNum = bigCoreDataNum - tileDataNum * bigTileNum;
     bigTailDataNum = bigTailDataNum == 0 ? tileDataNum : bigTailDataNum; 
     
-    tiling.smallCoreDataNum = (uint32_t)smallCoreDataNum;
-    tiling.bigCoreDataNum = (uint32_t)bigCoreDataNum;
-    tiling.tileDataNum = (uint32_t)tileDataNum;
-    tiling.smallTailDataNum = (uint32_t)smallTailDataNum;
-    tiling.bigTailDataNum = (uint32_t)bigTailDataNum;
-    tiling.finalSmallTileNum = (uint32_t)finalSmallTileNum;
-    tiling.finalBigTileNum = (uint32_t)finalBigTileNum;
-    tiling.tailBlockNum = (uint32_t)tailBlockNum;
+    tiling->smallCoreDataNum = (uint32_t)smallCoreDataNum;
+    tiling->bigCoreDataNum = (uint32_t)bigCoreDataNum;
+    tiling->tileDataNum = (uint32_t)tileDataNum;
+    tiling->smallTailDataNum = (uint32_t)smallTailDataNum;
+    tiling->bigTailDataNum = (uint32_t)bigTailDataNum;
+    tiling->finalSmallTileNum = (uint32_t)finalSmallTileNum;
+    tiling->finalBigTileNum = (uint32_t)finalBigTileNum;
+    tiling->tailBlockNum = (uint32_t)tailBlockNum;
 
     context->SetBlockDim(coreNum);
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);

@@ -101,18 +101,18 @@ static ge::graphStatus EqualTilingFunc(gert::TilingContext* context)
     bigprocessDataNum_computes= (((tileDataNum*typeLength + 256 - 1) / 256) * 256)/typeLength;//计算函数 256字节对齐
     tailbigprocessDataNum_computes= (((bigTailDataNum*typeLength + 256 - 1) / 256) * 256)/typeLength;//尾块计算函数 256字节对齐
     
-    tiling.smallCoreDataNum = (uint32_t)smallCoreDataNum;
-    tiling.bigCoreDataNum = (uint32_t)bigCoreDataNum;
-    tiling.tileDataNum = (uint32_t)tileDataNum;
-    tiling.smallTailDataNum = (uint32_t)smallTailDataNum;
-    tiling.bigTailDataNum = (uint32_t)bigTailDataNum;
-    tiling.finalSmallTileNum = (uint32_t)finalSmallTileNum;
-    tiling.finalBigTileNum = (uint32_t)finalBigTileNum;
-    tiling.tailBlockNum = (uint32_t)tailBlockNum;
-    tiling.bigprocessDataNum_computes = bigprocessDataNum_computes;
-    tiling.smallprocessDataNum_computes = smallprocessDataNum_computes;
-    tiling.tailbigprocessDataNum_computes = tailbigprocessDataNum_computes;
-    tiling.tailsmallprocessDataNum_computes = tailsmallprocessDataNum_computes;
+    tiling->smallCoreDataNum = (uint32_t)smallCoreDataNum;
+    tiling->bigCoreDataNum = (uint32_t)bigCoreDataNum;
+    tiling->tileDataNum = (uint32_t)tileDataNum;
+    tiling->smallTailDataNum = (uint32_t)smallTailDataNum;
+    tiling->bigTailDataNum = (uint32_t)bigTailDataNum;
+    tiling->finalSmallTileNum = (uint32_t)finalSmallTileNum;
+    tiling->finalBigTileNum = (uint32_t)finalBigTileNum;
+    tiling->tailBlockNum = (uint32_t)tailBlockNum;
+    tiling->bigprocessDataNum_computes = bigprocessDataNum_computes;
+    tiling->smallprocessDataNum_computes = smallprocessDataNum_computes;
+    tiling->tailbigprocessDataNum_computes = tailbigprocessDataNum_computes;
+    tiling->tailsmallprocessDataNum_computes = tailsmallprocessDataNum_computes;
 
     context->SetBlockDim(coreNum);
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);

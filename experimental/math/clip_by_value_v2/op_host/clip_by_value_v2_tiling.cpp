@@ -104,14 +104,14 @@ static ge::graphStatus ClipByValueV2TilingFunc(gert::TilingContext* context)
         context->SetTilingKey(0);
     }
     
-    tiling.smallCoreDataNum = smallCoreDataNum;
-    tiling.bigCoreDataNum = bigCoreDataNum;
-    tiling.ubPartDataNum = ubPartDataNum;
-    tiling.smallCoreTailDataNum = smallCoreTailDataNum;
-    tiling.bigCoreTailDataNum = bigCoreTailDataNum;
-    tiling.smallCoreLoopNum = smallCoreLoopNum;
-    tiling.bigCoreLoopNum = bigCoreLoopNum;
-    tiling.tailBlockNum = tailBlockNum;
+    tiling->smallCoreDataNum = smallCoreDataNum;
+    tiling->bigCoreDataNum = bigCoreDataNum;
+    tiling->ubPartDataNum = ubPartDataNum;
+    tiling->smallCoreTailDataNum = smallCoreTailDataNum;
+    tiling->bigCoreTailDataNum = bigCoreTailDataNum;
+    tiling->smallCoreLoopNum = smallCoreLoopNum;
+    tiling->bigCoreLoopNum = bigCoreLoopNum;
+    tiling->tailBlockNum = tailBlockNum;
 
     context->SetBlockDim(coreNum);    
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);

@@ -88,21 +88,21 @@ static ge::graphStatus AddcmulTilingFunc(gert::TilingContext* context)
     bigTailDataNum = bigTailDataNum == 0 ? tileDataNum : bigTailDataNum;
 
     // 一个小核数据个数
-    tiling.smallCoreDataNum = (uint32_t)smallCoreDataNum;
+    tiling->smallCoreDataNum = (uint32_t)smallCoreDataNum;
     // 一个大核数据个数
-    tiling.bigCoreDataNum = (uint32_t)bigCoreDataNum;
+    tiling->bigCoreDataNum = (uint32_t)bigCoreDataNum;
     // 一次搬运的数据个数
-    tiling.tileDataNum = (uint32_t)tileDataNum;
+    tiling->tileDataNum = (uint32_t)tileDataNum;
     // 小核尾块数据个数
-    tiling.smallTailDataNum = (uint32_t)smallTailDataNum;
+    tiling->smallTailDataNum = (uint32_t)smallTailDataNum;
     // 大核尾块数据个数
-    tiling.bigTailDataNum = (uint32_t)bigTailDataNum;
+    tiling->bigTailDataNum = (uint32_t)bigTailDataNum;
     // 小核搬运次数
-    tiling.finalSmallTileNum = (uint32_t)finalSmallTileNum;
+    tiling->finalSmallTileNum = (uint32_t)finalSmallTileNum;
     // 大核搬运次数
-    tiling.finalBigTileNum = (uint32_t)finalBigTileNum;
+    tiling->finalBigTileNum = (uint32_t)finalBigTileNum;
     // 大核数
-    tiling.tailBlockNum = (uint32_t)tailBlockNum;
+    tiling->tailBlockNum = (uint32_t)tailBlockNum;
 
     context->SetBlockDim(coreNum);
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);
