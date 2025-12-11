@@ -67,7 +67,6 @@ private:
     int64_t globalBufferIndex;
     int64_t totalIndicesNum;
     int32_t eventIDMTE2ToMTE3 ;
-    
 };
 
 template <typename TYPE_X, typename TYPE_Y, typename TYPE_Z>
