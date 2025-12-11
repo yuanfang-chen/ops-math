@@ -128,8 +128,8 @@ static ge::graphStatus LogTilingFunc(gert::TilingContext* context)
     tiling->shift = *shift;
 
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
-    size_t *currentWorkspace = context->GetWorkspaceSizes(1); // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
-    currentWorkspace[0] = 1024*10 + sysWorkspaceSize; 
+    size_t *currentWorkspace = context->GetWorkspaceSizes(1);
+    currentWorkspace[0] = sysWorkspaceSize;
     
     return ge::GRAPH_SUCCESS;
 }
