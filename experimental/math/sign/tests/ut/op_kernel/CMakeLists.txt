@@ -15,9 +15,9 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
     #         ${CANN_ROOT}/ops/built-in/op_tiling/runtime/elewise_tiling.cc
     #         )
     # 算子自己的tiling文件路径
-    set(sqrt_tiling_files
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/sqrt_tiling.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/sqrt_infershape.cpp
+    set(sign_tiling_files
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/sign_tiling.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/sign_infershape.cpp
         # ${elewise_common_tiling_files}
         )
     # 使用AddOpTestCase
@@ -26,4 +26,5 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
     # param3：自定义编译选项，一般填写测试的一种典型数据类型组合，不需要则传入空字符串，例如："-DDTYPE_X=float"，多个使用空格分隔，例如："-DDTYPE_X=float -DDTYPE_Y=float"
     # param4：该算子依赖的所有tiling源码文件
     # # AddOpTestCase(is_finite "ascend910_9599" "-DDTYPE_X=float" "${is_finite_tiling_files}")
+    AddOpTestCase(sign "ascend910B1" "-DDTYPE_SELF=half -DDTYPE_OUT=half" "${sign_tiling_files}")
 endif()
