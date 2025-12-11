@@ -1,12 +1,21 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
+ * and is contributed to the CANN Open Software.
+ *
+ * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
+ * All Rights Reserved.
+ *
+ * Authors (accounts):
+ * - Pei Haobo<@xiaopei-1>
+ * - Su Tonghua <@sutonghua>
+ *
+ * This program is free software: you can redistribute it and/or modify it.
+ * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
+ * You may not use this file except in compliance with the License.
+ * See the LICENSE file at the root of the repository for the full text of the License.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
 
 /*!
@@ -84,7 +93,6 @@ __aicore__ inline void Minimum<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const M
         pipe.InitBuffer(outputQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(tmpBuf0, this->tileDataNum * sizeof(T));
         pipe.InitBuffer(tmpBuf1,  this->tileDataNum * sizeof(T));
-
     }
 
 template <typename T>
@@ -118,19 +126,23 @@ __aicore__ inline void Minimum<T>::Compute(int32_t progress)
         auto tmpY = tmpBuf1.Get<float>();
         AscendC::Cast(tmpX, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(tmpY, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        PipeBarrier<PIPE_V>();
         AscendC::Min(tmpX, tmpX, tmpY, this->processDataNum);
-        AscendC::Cast(zLocal, tmpX, AscendC::RoundMode::CAST_RINT, this->processDataNum);
+        PipeBarrier<PIPE_V>();
+        AscendC::Cast(zLocal, tmpX, AscendC::RoundMode::CAST_ROUND, this->processDataNum);
     }
     else if constexpr (std::is_same_v<T, int8_t>) {
         auto tmpX = tmpBuf0.Get<half>();
         auto tmpY = tmpBuf1.Get<half>();
         AscendC::Cast(tmpX, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(tmpY, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        PipeBarrier<PIPE_V>();
         AscendC::Min(tmpX, tmpX, tmpY, this->processDataNum);
+        PipeBarrier<PIPE_V>();
         AscendC::Cast(zLocal, tmpX, AscendC::RoundMode::CAST_RINT, this->processDataNum);
     }
     else {
-        /* float/half/int16/int32 等直接 Max */
+        /* float/half/int16/int32 等直接 Min */
         AscendC::Min(zLocal, xLocal, yLocal, this->processDataNum);
     }
     
