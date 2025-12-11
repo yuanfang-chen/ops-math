@@ -1,0 +1,144 @@
+/**
+ * This program is free software, you can redistribute it and/or modify it.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
+ * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/*!
+ * \file log_tiling.cpp
+ * \brief
+ */
+
+#include "log/log.h"
+#include "util/math_util.h"
+#include "tiling_base/tiling_util.h"
+#include "tiling_base/tiling_templates_registry.h"
+#include "../op_kernel/log_tiling_data.h"
+#include "../op_kernel/log_tiling_key.h"
+
+namespace optiling {
+
+const uint64_t BLOCK_SIZE = 32;
+const uint64_t BUFFER_NUM = 2;
+struct LogCompileInfo {};
+
+// tiling 分发入口
+static ge::graphStatus LogTilingFunc(gert::TilingContext* context)
+{
+    uint64_t ubLength = 0;
+    uint64_t bigCoreDataNum = 0;
+    uint64_t bigCoreLoopNum = 0;
+    uint64_t bigCoreTailDataNum = 0;
+    
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubLength);
+    auto coreNum = ascendcPlatform.GetCoreNum();
+
+    // 获取输入数据信息
+    uint64_t inputDataNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
+    uint32_t dataTypeLength = 0;
+    ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), dataTypeLength);
+    uint64_t inputLength = inputDataNum * dataTypeLength;
+    
+    if (coreNum == 0 || BLOCK_SIZE == 0) {
+        return ge::GRAPH_FAILED;
+    }
+
+    // 计算UB可用空间
+    uint64_t ubPartNum = (context->GetInputDesc(0)->GetDataType() == ge::DT_BF16) ? 3 : 2;
+    uint64_t ubPartLength = ubLength / ubPartNum / BUFFER_NUM;
+    uint64_t ubPartBlockNum = ubPartLength / BLOCK_SIZE;
+    uint64_t ubPartDataNum = (ubPartBlockNum * BLOCK_SIZE) / dataTypeLength;
+
+    // 32B对齐处理
+    uint64_t inputLengthAlign32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
+   
+    // 核心数分配逻辑
+    if (ubPartDataNum >= inputDataNum) {
+        coreNum = 1;
+    } else {
+        coreNum = (coreNum <  inputLengthAlign32 / BLOCK_SIZE) ? coreNum : inputLengthAlign32 / BLOCK_SIZE;
+    }
+    
+    // 计算核心数据分配
+    uint64_t everyCoreInputBlockNum = inputLengthAlign32 / BLOCK_SIZE / coreNum;
+    uint64_t tailBlockNum = (inputLengthAlign32 / BLOCK_SIZE) % coreNum;
+    
+    // 小核数据计算
+    uint64_t smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / dataTypeLength;
+    uint64_t smallCoreLoopNum = smallCoreDataNum / ubPartDataNum;
+    smallCoreLoopNum = (everyCoreInputBlockNum % ubPartBlockNum) == 0 
+                     ? smallCoreLoopNum : smallCoreLoopNum + 1;
+    uint64_t smallCoreTailDataNum = smallCoreDataNum - ubPartDataNum * (smallCoreLoopNum - 1);
+    smallCoreTailDataNum = (smallCoreTailDataNum == 0) ? ubPartDataNum : smallCoreTailDataNum;
+
+    // 大核数据计算
+    uint64_t tilingKey = 0;
+    if (tailBlockNum != 0) {
+        everyCoreInputBlockNum += 1;
+        bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / dataTypeLength;
+        bigCoreLoopNum = bigCoreDataNum / ubPartDataNum;
+        bigCoreLoopNum = (everyCoreInputBlockNum % ubPartBlockNum) == 0 
+                       ? bigCoreLoopNum : bigCoreLoopNum + 1;
+        bigCoreTailDataNum = bigCoreDataNum - ubPartDataNum * (bigCoreLoopNum - 1);
+        bigCoreTailDataNum = (bigCoreTailDataNum == 0) ? ubPartDataNum : bigCoreTailDataNum;
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
+        context->SetTilingKey(tilingKey);
+    } else {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
+        context->SetTilingKey(tilingKey);
+    }
+    // 设置tiling参数
+    LogTilingData* tiling = context->GetTilingData<LogTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
+    OP_CHECK_IF(
+        memset_s(tiling, sizeof(LogTilingData), 0, sizeof(LogTilingData)) != EOK,
+        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    tiling->smallCoreDataNum = smallCoreDataNum;
+    tiling->bigCoreDataNum = bigCoreDataNum;
+    tiling->ubPartDataNum = ubPartDataNum;
+    tiling->smallCoreTailDataNum = smallCoreTailDataNum;
+    tiling->bigCoreTailDataNum = bigCoreTailDataNum;
+    tiling->smallCoreLoopNum = smallCoreLoopNum;
+    tiling->bigCoreLoopNum = bigCoreLoopNum;
+    tiling->tailBlockNum = tailBlockNum;
+
+    context->SetBlockDim(coreNum);
+
+    // 处理log特有属性
+    const gert::RuntimeAttrs* attrs = context->GetAttrs();
+    const float* base = attrs->GetAttrPointer<float>(0);
+    if (*base == -1.0f) {
+        tiling->base = -1.0f;
+    } else if (*base > 0.0f && *base != 1.0f) {
+        tiling->base = 1.0f / std::log(*base);
+    } else {
+        tiling->base = 1.0f;
+    }
+    
+    const float* scale = attrs->GetAttrPointer<float>(1);
+    tiling->scale = *scale;
+    
+    const float* shift = attrs->GetAttrPointer<float>(2);
+    tiling->shift = *shift;
+
+    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+    size_t *currentWorkspace = context->GetWorkspaceSizes(1); // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
+    currentWorkspace[0] = 1024*10 + sysWorkspaceSize; 
+    
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus TilingParseForLog([[maybe_unused]] gert::TilingParseContext* context)
+{   
+    return ge::GRAPH_SUCCESS;
+}
+
+// tiling注册入口.
+IMPL_OP_OPTILING(Log).Tiling(LogTilingFunc).TilingParse<LogCompileInfo>(TilingParseForLog);
+} // namespace optiling
