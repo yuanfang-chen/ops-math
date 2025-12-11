@@ -37,6 +37,7 @@ option(ENABLE_CUSTOM "Enable build custom" OFF)
 option(ENABLE_PACKAGE "Enable build package" OFF)
 option(ENABLE_EXPERIMENTAL "Enable experimental module" OFF)
 option(ENABLE_TORCH_EXTENSION "Enable torch extension module" OFF)
+option(ENABLE_MSSANITIZER "Enable mssanitizer mode" OFF)
 
 option(OP_HOST_UT "Enable ophost ut" OFF)
 option(OP_API_UT "Enable opapi ut" OFF)
@@ -88,12 +89,12 @@ else()
     add_subdirectory(random)
 endif()
 
-if(ENABLE_TEST)
-  add_subdirectory(tests/ut)
-endif()
-
 if("${ASCEND_OP_NAME}" STREQUAL "add_example")
   add_subdirectory(examples)
+endif()
+
+if(ENABLE_TEST)
+  add_subdirectory(tests/ut)
 endif()
 
 message(STATUS "Ops for this compilation contains: ${COMPILED_OPS}")
