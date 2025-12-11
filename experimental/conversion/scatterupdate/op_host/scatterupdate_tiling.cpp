@@ -54,7 +54,6 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
 // 获取属性，shape信息
 static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType)
 {
-    
     auto inputX = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     totalIdx = inputX->GetStorageShape().GetShapeSize();
