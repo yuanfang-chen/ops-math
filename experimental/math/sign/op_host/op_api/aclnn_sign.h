@@ -9,22 +9,30 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file sqrt_tiling_def.h
- * \brief
+#ifndef OP_API_INC_LEVEL2_ACLNN_SIGN_H_
+#define OP_API_INC_LEVEL2_ACLNN_SIGN_H_
+
+#include "aclnn/aclnn_base.h"
+#include "aclnn_util.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief aclnnSign的第一段接口，根据具体的计算流程，计算workspace大小。
+ * @domain aclnn_math
  */
+ACLNN_API aclnnStatus
+aclnnSignGetWorkspaceSize(const aclTensor* self, aclTensor* result, uint64_t* workspaceSize, aclOpExecutor** executor);
 
-#ifndef SQRT_TILING_DEF_H
-#define SQRT_TILING_DEF_H
+/**
+ * @brief aclnnSign的第二段接口，用于执行计算。
+ */
+ACLNN_API aclnnStatus
+aclnnSign(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream);
 
-#include "register/tilingdata_base.h"
+#ifdef __cplusplus
+}
+#endif
 
-namespace optiling {
-struct SqrtCompileInfo {
-    int32_t totalCoreNum = 0;
-    int64_t ubSize = 0;
-    bool isRegbase = false;
-};
-} // namespace optiling
-
-#endif // SQRT_TILING_DEF_H
+#endif

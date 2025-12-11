@@ -11,33 +11,33 @@
 
 #include <iostream>
 #include <gtest/gtest.h>
-#include "sqrt_tiling.h"
-#include "../../../op_kernel/sqrt_tiling_data.h"
-#include "../../../op_kernel/sqrt_tiling_key.h"
+#include "sign_tiling.h"
+#include "../../../op_kernel/sign_tiling_data.h"
+#include "../../../op_kernel/sign_tiling_key.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
 using namespace std;
 using namespace optiling;
 
-class SqrtTiling : public testing::Test {
+class SignTiling : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        cout << "SqrtTiling SetUp" << endl;
+        cout << "SignTiling SetUp" << endl;
     }
 
     static void TearDownTestCase()
     {
-        cout << "SqrtTiling TearDown " << endl;
+        cout << "SignTiling TearDown " << endl;
     }
 };
 
-TEST_F(SqrtTiling, ascend9101_test_tiling_fp16_001)
+TEST_F(SignTiling, ascend9101_test_tiling_fp16_001)
 {
-    optiling::SqrtCompileInfo compileInfo = {64, 262144, true};
+    optiling::SignCompileInfo compileInfo = {64, 262144, true};
     gert::TilingContextPara tilingContextPara(
-        "Sqrt",
+        "Sign",
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
@@ -51,11 +51,11 @@ TEST_F(SqrtTiling, ascend9101_test_tiling_fp16_001)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(SqrtTiling, ascend9101_test_tiling_bf16_002)
+TEST_F(SignTiling, ascend9101_test_tiling_bf16_002)
 {
-    optiling::SqrtCompileInfo compileInfo = {64, 262144, true};
+    optiling::SignCompileInfo compileInfo = {64, 262144, true};
     gert::TilingContextPara tilingContextPara(
-        "Sqrt",
+        "Sign",
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_BF16, ge::FORMAT_ND},
         },
@@ -69,11 +69,11 @@ TEST_F(SqrtTiling, ascend9101_test_tiling_bf16_002)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(SqrtTiling, ascend9101_test_tiling_fp32_003)
+TEST_F(SignTiling, ascend9101_test_tiling_fp32_003)
 {
-    optiling::SqrtCompileInfo compileInfo = {64, 262144, true};
+    optiling::SignCompileInfo compileInfo = {64, 262144, true};
     gert::TilingContextPara tilingContextPara(
-        "Sqrt",
+        "Sign",
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },

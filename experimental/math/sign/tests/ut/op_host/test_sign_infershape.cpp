@@ -14,23 +14,23 @@
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 
-class SqrtInfershape : public testing::Test {
+class SignInfershape : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        std::cout << "SqrtInfershape SetUp" << std::endl;
+        std::cout << "SignInfershape SetUp" << std::endl;
     }
 
     static void TearDownTestCase()
     {
-        std::cout << "SqrtInfershape TearDown" << std::endl;
+        std::cout << "SignInfershape TearDown" << std::endl;
     }
 };
 
-TEST_F(SqrtInfershape, sqrt_infershape_test1)
+TEST_F(SignInfershape, sign_infershape_test1)
 {
     gert::InfershapeContextPara infershapeContextPara(
-        "Sqrt",
+        "Sign",
         {
             {{{3, 4}, {3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
@@ -43,10 +43,10 @@ TEST_F(SqrtInfershape, sqrt_infershape_test1)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(SqrtInfershape, sqrt_infershape_test2)
+TEST_F(SignInfershape, sign_infershape_test2)
 {
     gert::InfershapeContextPara infershapeContextPara(
-        "Sqrt",
+        "Sign",
         {
             {{{5, -1}, {5, -1}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
