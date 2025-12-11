@@ -25,10 +25,7 @@ public:
             .ParamType(REQUIRED)                                // 必选输入
             .DataType({ge::DT_BF16, ge::DT_FLOAT16, ge::DT_FLOAT})             // 支持数据类型
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})             // 支持format格式
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND}); // 未确定大小shape对应format格式;                                  // 内存自动连续化
-        
-        /* ...此处补充其他输入输出参数说明 */
-
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND}); // 未确定大小shape对应format格式;
         // 输出参数说明
         this->Output("y") // 输出y定义
             .ParamType(REQUIRED)
@@ -39,18 +36,7 @@ public:
         this->Attr("scale").AttrType(OPTIONAL).Float(1.0);
         this->Attr("shift").AttrType(OPTIONAL).Float(0.0);
 
-        // OpAICoreConfig aicoreConfig;
-        // this->AICore().AddConfig("ascend910b", aicoreConfig);
-        OpAICoreConfig aicoreConfig;
-        aicoreConfig.DynamicCompileStaticFlag(true)
-            .DynamicFormatFlag(false)
-            .DynamicRankSupportFlag(true)
-            .DynamicShapeSupportFlag(true)
-            .NeedCheckSupportFlag(false)
-            .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "log");    // 这里制定的值会对应到kernel入口文件名.cpp
-        this->AICore().AddConfig("ascend910b", aicoreConfig); // 其他的soc版本补充部分配置项
-        // this->AICore().AddConfig("ascend910b");
+        this->AICore().AddConfig("ascend910b");
     }
 };
 OP_ADD(Log); // 添加算子信息库
