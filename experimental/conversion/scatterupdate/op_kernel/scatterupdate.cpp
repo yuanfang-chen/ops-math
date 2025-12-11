@@ -33,5 +33,4 @@ __global__ __aicore__ void scatterupdate(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADD
     NsScatterupdate::Scatterupdate<DTYPE_INPUT, DTYPE_INDICES, DTYPE_UPDATES> op; 
     op.Init(x, y, z, xout,&tilingData);      
     op.Process();                      
-    
 }
