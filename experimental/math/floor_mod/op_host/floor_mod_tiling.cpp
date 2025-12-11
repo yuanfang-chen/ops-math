@@ -33,10 +33,9 @@ class FloorModTiling {
     constexpr static int64_t MINIMUM_ELEMENT_PER_CORE = 64;
     constexpr static int64_t DATA_BLOCK = 64;
     constexpr static int64_t RESERVERD_UB_SIZE = 1024;
-    constexpr static int64_t UB_DIVIDER_FOR_TMP_CASTING = 10;
-
+    
     template<typename T>
-    static void FloorModCommonTiling(T x, FloorModTilingData& tilingData, uint32_t coreNum, uint64_t ubSize) {
+    static void FloorModCommonTiling(T x, FloorModTilingData& tilingData, uint32_t coreNum, uint64_t ubSize, uint32_t ubDivider) {
       int64_t elementCount = 1;
 
       for(uint16_t i = 0; i < TilingUtils::GetDimNum(x); i++) {
@@ -47,13 +46,13 @@ class FloorModTiling {
         blockDim = coreNum;
       }
 
-      uint32_t dataBlockSize = DATA_BLOCK * sizeof(T);
-      uint32_t usableUbSize = uint32_t(ubSize - RESERVERD_UB_SIZE - sizeof(FloorModTilingData)) / UB_DIVIDER_FOR_TMP_CASTING;
+      uint32_t dataBlockSize = DATA_BLOCK; 
+      uint32_t usableUbSize = uint32_t(ubSize - RESERVERD_UB_SIZE - sizeof(FloorModTilingData)) / ubDivider;
       usableUbSize = usableUbSize / dataBlockSize * dataBlockSize;
 
       uint64_t perCoreDataCount = elementCount / blockDim;
       perCoreDataCount = perCoreDataCount / DATA_BLOCK * DATA_BLOCK;
-      uint64_t tempTailDataCount = elementCount -perCoreDataCount * blockDim;
+      uint64_t tempTailDataCount = elementCount - perCoreDataCount * blockDim;
       uint64_t tailDataCoreNum = tempTailDataCount / DATA_BLOCK;
       uint64_t lastCoreDataCount = perCoreDataCount + tempTailDataCount % DATA_BLOCK;
 
@@ -68,17 +67,15 @@ class FloorModTiling {
 
 } // namespace FloorModNs
 
+using namespace FloorModNs;
+
 namespace optiling {
+
 struct FloorModCompileInfo {
     int32_t totalCoreNum = 0;
     int64_t ubSize = 0;
     bool isRegbase = false;
 };
-} // namespace optiling
-
-using namespace FloorModNs;
-
-namespace optiling {
 
 constexpr uint64_t WORK_SPACE_SIZE = 32 * 1024 * 1024;
 
@@ -117,33 +114,48 @@ static ge::graphStatus FloorModTilingForGe(gert::TilingContext* tilingContext)
     OP_CHECK_IF(shape == nullptr, OP_LOGE(tilingContext, "InputShape == nullptr"), return ge::GRAPH_FAILED);
 
     FloorModNs::FloorModTilingData* tilingData = tilingContext->GetTilingData<FloorModNs::FloorModTilingData>();
-    FloorModNs::FloorModTiling::FloorModCommonTiling<gert::Shape>(shape->GetStorageShape(), *tilingData, 
-                                                                  compileInfo->totalCoreNum, compileInfo->ubSize);
-
+    
     uint32_t D_T_X1 = FLOOR_MOD_TPL_FP32;
     uint32_t D_T_X2 = FLOOR_MOD_TPL_FP32;
     uint32_t D_T_Y = FLOOR_MOD_TPL_FP32;
     ge::DataType dtype_x = tilingContext->GetInputDesc(0)->GetDataType();
+    
+    uint32_t ubDivider = 50; 
+
     if (dtype_x == ge::DataType::DT_FLOAT) {
         D_T_X1 = FLOOR_MOD_TPL_FP32;
         D_T_X2 = FLOOR_MOD_TPL_FP32;
         D_T_Y = FLOOR_MOD_TPL_FP32;
+        ubDivider = 50;
     } else if(dtype_x == ge::DataType::DT_FLOAT16) {
         D_T_X1 = FLOOR_MOD_TPL_FP16;
         D_T_X2 = FLOOR_MOD_TPL_FP16;
         D_T_Y = FLOOR_MOD_TPL_FP16;
+        ubDivider = 46;
     } else if(dtype_x == ge::DataType::DT_BF16) {
         D_T_X1 = FLOOR_MOD_TPL_BF16;
         D_T_X2 = FLOOR_MOD_TPL_BF16;
         D_T_Y = FLOOR_MOD_TPL_BF16;
+        ubDivider = 46;
     } else if(dtype_x == ge::DataType::DT_INT32) {
         D_T_X1 = FLOOR_MOD_TPL_INT32;
         D_T_X2 = FLOOR_MOD_TPL_INT32;
         D_T_Y = FLOOR_MOD_TPL_INT32;
+        ubDivider = 66; 
     }
 
+    FloorModNs::FloorModTiling::FloorModCommonTiling<gert::Shape>(
+        shape->GetStorageShape(), 
+        *tilingData, 
+        compileInfo->totalCoreNum, 
+        compileInfo->ubSize, 
+        ubDivider
+    );
+
     tilingContext->SetBlockDim(tilingData->needCoreNum);
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(D_T_X1,D_T_X2, D_T_Y); //模板参数配置
+    
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(D_T_X1,D_T_X2, D_T_Y);
+    
     tilingContext->SetTilingKey(tilingKey);
     size_t* workspaces = tilingContext->GetWorkspaceSizes(1);
     if (workspaces != nullptr) {
