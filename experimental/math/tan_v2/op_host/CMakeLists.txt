@@ -10,4 +10,3 @@
 # ----------------------------------------------------------------------------
 
 add_modules_sources(OPTYPE tan_v2 ACLNNTYPE aclnn)
-set(SUPPORT_DTYPE_LIST "float;float16;int32;int16")
