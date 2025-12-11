@@ -135,7 +135,7 @@ __aicore__ inline void FloorMod<T>::Init(
     // -------------------------------------------------------------
     // Configure Data Tiling Strategy
     // -------------------------------------------------------------
-    uint32_t targetMaxData = 2048;
+    uint32_t targetMaxData = tilingData->usableUbSize;
 
     if (perCoreDataCount < targetMaxData) {
         maxDataCount = perCoreDataCount;
@@ -174,17 +174,15 @@ __aicore__ inline void FloorMod<T>::Init(
         }
     }
 
-    // 3. Int32 类型专属优化
+    // 3. Int32
     if constexpr (std::is_same_v<T, int>) {
         pipe.InitBuffer(x1TensorFP32Buff, maxDataCount * sizeof(float));
         pipe.InitBuffer(x2TensorFP32Buff, maxDataCount * sizeof(float));
         
-        // 核心中间 Buffer
         pipe.InitBuffer(ResQuotTensorBuff, maxDataCount * sizeof(float));
-        pipe.InitBuffer(ResRemTensorBuff, maxDataCount * sizeof(float)); // 高精度下用于存 q2_float
+        pipe.InitBuffer(ResRemTensorBuff, maxDataCount * sizeof(float));
 
         #if defined(HIGH_PRECISION) && HIGH_PRECISION == 1
-            // [高精度模式] 申请独立 Buffer 以支持常量 Process 级初始化 (Scalar 优化)
             pipe.InitBuffer(FP32MaxValidBuff, maxDataCount * sizeof(float));
             pipe.InitBuffer(INT32MaxValidBuff, maxDataCount * sizeof(int32_t));
             pipe.InitBuffer(SplitQuotInt32Buff, maxDataCount * sizeof(int32_t));
@@ -230,7 +228,7 @@ __aicore__ inline void FloorMod<T>::Process()
     uint64_t actualInOffset = blockOffset;
     uint64_t actualOutOffset = blockOffset;
 
-    // Int32 高精度模式常量
+    // Int32
     if constexpr (std::is_same_v<T, int>) {
         #if defined(HIGH_PRECISION) && HIGH_PRECISION == 1
             FP32MaxValidTensor = FP32MaxValidBuff.Get<float>();
@@ -246,7 +244,6 @@ __aicore__ inline void FloorMod<T>::Process()
             Duplicate(EpsilonTensor, Epsilon, maxDataCount);
         #endif
     }
-    // 浮点模式常量
     else {
         OneTensor = OneTensorBuff.Get<float>();
         ZeroTensor = ZeroTensorBuff.Get<float>();
@@ -319,13 +316,10 @@ __aicore__ inline void FloorMod<T>::Compute(const int32_t calCount)
 
     int32_t alignedCalCount = (calCount + DATA_BLOCK - 1) / DATA_BLOCK * DATA_BLOCK;
 
-    // =============================================================
-    // 分支 1: Int32 专属实现
-    // =============================================================
+    // Int32
     if constexpr (std::is_same_v<T, int>) {
         
         #if defined(HIGH_PERFORMANCE) && HIGH_PERFORMANCE == 1
-        // [高性能模式] (无变化，最简路径)
         x1TensorFP32Tensor = x1TensorFP32Buff.Get<float>();
         x2TensorFP32Tensor = x2TensorFP32Buff.Get<float>();
         ResQuotTensor = ResQuotTensorBuff.Get<float>();
@@ -342,13 +336,11 @@ __aicore__ inline void FloorMod<T>::Compute(const int32_t calCount)
         Cast(dstTensor, ResRemTensor, AscendC::RoundMode::CAST_RINT, calCount);
         
         #else 
-        // [高精度模式] 
         
         FP32MaxValidTensor = FP32MaxValidBuff.Get<float>();
         INT32MaxValidTensor = INT32MaxValidBuff.Get<int32_t>();
         EpsilonTensor = EpsilonTensorBuff.Get<float>();
         
-        // 计算辅助 Buffer
         x2TensorFP32Tensor = x2TensorFP32Buff.Get<float>();
         SplitRemInt32Tensor = SplitRemInt32Buff.Get<int32_t>();
         SplitQuotInt32Tensor = SplitQuotInt32Buff.Get<int32_t>();
@@ -377,9 +369,7 @@ __aicore__ inline void FloorMod<T>::Compute(const int32_t calCount)
         Sub(dstTensor, SplitQuotInt32Tensor, SplitRemInt32Tensor, calCount);
         #endif
     }
-    // =============================================================
-    // 分支 2: 浮点类型 (Half, Bfloat16, Float32)
-    // =============================================================
+    // Half, Bfloat16, Float32
     else {
         ResQuotTensor = ResQuotTensorBuff.Get<float>();
         ResRemTensor = ResRemTensorBuff.Get<float>();
