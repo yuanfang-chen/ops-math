@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-- 使用输入循环填充输入tensor的最后两维。
+- 接口功能：使用输入循环填充输入tensor的最后两维。
 - 示例：
 
 ```
@@ -35,37 +35,37 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/两段式接口.md)，必须先调用“aclnnCircularPad2dGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCircularPad2d”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnCircularPad2dGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCircularPad2d”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnCircularPad2dGetWorkspaceSize(
-  const aclTensor   * self, 
-  const aclIntArray * padding, 
-  aclTensor         * out, 
-  uint64_t          * workspaceSize, 
-  aclOpExecutor     ** executor)
+  const aclTensor*   self, 
+  const aclIntArray* padding, 
+  aclTensor*         out, 
+  uint64_t*          workspaceSize, 
+  aclOpExecutor**    executor)
 ```
 
 ```cpp
 aclnnStatus aclnnCircularPad2d(
-  void             * workspace, 
-  uint64_t           workspaceSize, 
-  aclOpExecutor    * executor, 
-  aclrtStream        stream)
+  void*          workspace, 
+  uint64_t       workspaceSize, 
+  aclOpExecutor* executor, 
+  aclrtStream    stream)
 ```
 
 ## aclnnCircularPad2dGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
     <table style="undefined;table-layout: fixed; width: 1507px"><colgroup>
-  <col style="width: 121px">
-  <col style="width: 124px">
-  <col style="width: 409px">
-  <col style="width: 106px">
-  <col style="width: 318px">
+  <col style="width: 147px">
+  <col style="width: 120px">
+  <col style="width: 227px">
+  <col style="width: 257px">
+  <col style="width: 270px">
   <col style="width: 122px">
-  <col style="width: 127px">
-  <col style="width: 180px">
+  <col style="width: 160px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
@@ -93,7 +93,7 @@ aclnnStatus aclnnCircularPad2d(
       <td>padding</td>
       <td>输入</td>
       <td>输入中需要填充的表格。</td>
-      <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值<li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</td>
+      <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值。</li><li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</li></ul></td>
       <td>INT64</td>
       <td>-</td>
       <td>1</td>
@@ -103,7 +103,7 @@ aclnnStatus aclnnCircularPad2d(
       <td>out</td>
       <td>输出</td>
       <td>填充后的输出结果。</td>
-      <td><ul><li>out倒数第二维度的大小等于self倒数第二维度的大小加padding后两个数值。<li>out最后一维度的大小等于self最后一维度的大小加padding前两个数值。</td>
+      <td><ul><li>out倒数第二维度的大小等于self倒数第二维度的大小加padding后两个数值。</li><li>out最后一维度的大小等于self最后一维度的大小加padding前两个数值。</li></ul></td>
       <td>FLOAT16、BFLOAT16、FLOAT32、INT8、INT32</td>
       <td>ND</td>
       <td>-</td>
@@ -133,13 +133,13 @@ aclnnStatus aclnnCircularPad2d(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
      <table style="undefined;table-layout: fixed; width: 1218px"><colgroup>
-  <col style="width: 329px">
-  <col style="width: 234px">
-  <col style="width: 655px">
+  <col style="width: 276px">
+  <col style="width: 132px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>
@@ -181,11 +181,11 @@ aclnnStatus aclnnCircularPad2d(
 
 ## aclnnCircularPad2d
 
-- **参数说明：**
+- **参数说明**
   <table style="undefined;table-layout: fixed; width: 1117px"><colgroup>
-  <col style="width: 301px">
-  <col style="width: 200px">
-  <col style="width: 616px">
+  <col style="width: 153px">
+  <col style="width: 124px">
+  <col style="width: 882px">
   </colgroup>
   <thead>
     <tr>
@@ -217,9 +217,9 @@ aclnnStatus aclnnCircularPad2d(
   </tbody>
   </table>
 
-- **返回值：**
+- **返回值**
 
-   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/aclnn返回码.md)。
+   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -230,7 +230,7 @@ int32/float32：(0， 24544)
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include "acl/acl.h"

@@ -20,32 +20,32 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/两段式接口.md)，必须先调用“aclnnCatGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCat”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnCatGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCat”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnCatGetWorkspaceSize(
-  const aclTensorList  *tensors, 
-  int64_t               dim, 
-  aclTensor            *out, 
-  uint64_t             *workspaceSize, 
-  aclOpExecutor        **executor)
+  const aclTensorList *tensors, 
+  int64_t              dim, 
+  aclTensor           *out, 
+  uint64_t            *workspaceSize, 
+  aclOpExecutor      **executor)
 ```
 
 ```cpp
 aclnnStatus aclnnCat(
-  void              *workspace, 
+  void             *workspace, 
   uint64_t          workspaceSize, 
-  aclOpExecutor     *executor, 
+  aclOpExecutor    *executor, 
   const aclrtStream stream)
 ```
 
 ## aclnnCatGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1191px"><colgroup>
-  <col style="width: 121px">
-  <col style="width: 100px">
+  <col style="width: 147px">
+  <col style="width: 120px">
   <col style="width: 180px">
   <col style="width: 106px">
   <col style="width: 278px">
@@ -90,7 +90,7 @@ aclnnStatus aclnnCat(
       <td>输出</td>
       <td>输出tensor，且数据类型需要是tensors内部推导之后可转换的类型。</td>
       <td>-</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
       <td>-</td>
@@ -121,8 +121,9 @@ aclnnStatus aclnnCat(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
+   第一段接口完成入参校验，出现以下场景时报错：
   <table style="undefined;table-layout: fixed; width: 1123px"><colgroup>
   <col style="width: 303px">
   <col style="width: 216px">
@@ -162,7 +163,7 @@ aclnnStatus aclnnCat(
 
 ## aclnnCat
 
-- **参数说明：**
+- **参数说明**
 
     <table style="undefined;table-layout: fixed; width: 1117px"><colgroup>
   <col style="width: 301px">
@@ -199,9 +200,9 @@ aclnnStatus aclnnCat(
   </tbody>
   </table>
 
-- **返回值：**
+- **返回值**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -209,7 +210,7 @@ aclnnStatus aclnnCat(
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include <iostream>

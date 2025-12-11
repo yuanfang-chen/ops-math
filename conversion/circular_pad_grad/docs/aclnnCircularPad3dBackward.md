@@ -16,33 +16,33 @@
 
 ## 功能说明
 
-计算[aclnnCircularPad3d](aclnnCircularPad3d.md)的反向传播。
+计算[aclnnCircularPad3d](../../../conversion/circular_pad/docs/aclnnCircularPad3d.md)的反向传播。
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/两段式接口.md)，必须先调用“aclnnCircularPad3dBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCircularPad3dBackward”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnCircularPad3dBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCircularPad3dBackward”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnCircularPad3dBackwardGetWorkspaceSize(
-  const aclTensor  * gradOutput,
-  const aclTensor  * self, 
+  const aclTensor*   gradOutput,
+  const aclTensor*   self, 
   const aclIntArray* padding, 
-  aclTensor        * gradInput, 
-  uint64_t         * workspaceSize, 
-  aclOpExecutor    ** executor)
+  aclTensor*         gradInput, 
+  uint64_t*          workspaceSize, 
+  aclOpExecutor**    executor)
 ```
 
 ```cpp
 aclnnStatus aclnnCircularPad3dBackward(
-  void            * workspace, 
-  uint64_t          workspaceSize, 
-  aclOpExecutor   * executor, 
-  aclrtStream       stream)
+  void*          workspace, 
+  uint64_t       workspaceSize, 
+  aclOpExecutor* executor, 
+  aclrtStream    stream)
 ```
 
 ## aclnnCircularPad3dBackwardGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1576px"><colgroup>
   <col style="width: 127px">
@@ -52,7 +52,7 @@ aclnnStatus aclnnCircularPad3dBackward(
   <col style="width: 319px">
   <col style="width: 122px">
   <col style="width: 125px">
-  <col style="width: 153px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
@@ -90,7 +90,7 @@ aclnnStatus aclnnCircularPad3dBackward(
       <td>padding</td>
       <td>输入</td>
       <td>正向时填充的维度。</td>
-      <td><ul><li>数据格式长度为6，数值依次代表左右上下前后需要填充的值。<li>padding前两个数值需小于self最后一维度的大小，中间两个数值需小于self倒数第二维度的大小，后两个数值需小于self倒数第三维度的大小。</td>
+      <td><ul><li>数据格式长度为6，数值依次代表左右上下前后需要填充的值。</li><li>padding前两个数值需小于self最后一维度的大小，中间两个数值需小于self倒数第二维度的大小，后两个数值需小于self倒数第三维度的大小。</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -128,13 +128,15 @@ aclnnStatus aclnnCircularPad3dBackward(
     </tr>
   </tbody></table>
 
-- **返回值：**
+- **返回值**
   
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  
+   第一段接口完成入参校验，出现以下场景时报错：
   <table style="undefined;table-layout: fixed; width: 1218px"><colgroup>
-  <col style="width: 329px">
-  <col style="width: 234px">
-  <col style="width: 655px">
+  <col style="width: 276px">
+  <col style="width: 132px">
+  <col style="width: 836px">
   </colgroup>
   <thead>
     <tr>
@@ -170,12 +172,12 @@ aclnnStatus aclnnCircularPad3dBackward(
 
 ## aclnnCircularPad3dBackward
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1111px"><colgroup>
-  <col style="width: 198px">
-  <col style="width: 199px">
-  <col style="width: 714px">
+  <col style="width: 152px">
+  <col style="width: 124px">
+  <col style="width: 882px">
   </colgroup>
   <thead>
     <tr>
@@ -190,7 +192,7 @@ aclnnStatus aclnnCircularPad3dBackward(
       <td>在Device侧申请的workspace内存地址。</td>
     </tr>
     <tr>
-      <td>workspace</td>
+      <td>workspaceSize</td>
       <td>输入</td>
       <td>在Device侧申请的workspace大小，由第一段接口aclnnCircularPad3dBackwardGetWorkspaceSize获取。</td>
     </tr>
@@ -207,23 +209,19 @@ aclnnStatus aclnnCircularPad3dBackward(
   </tbody>
   </table>
 
-  - workspace（void*，入参）：在Device侧申请的workspace内存地址。
-  - workspaceSize（uint64_t，入参）：在Device侧申请的workspace大小，由第一段接口aclnnCircularPad3dBackwardGetWorkspaceSize获取。
-  - executor（aclOpExecutor*，入参）：op执行器，包含了算子计算流程。
-  - stream（aclrtStream，入参）：指定执行任务的Stream。
+- **返回值**  
 
-- **返回值：**  
-
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
-- gradOutput的最后一维在不同类型下的大小需满足如下约束：
+
+gradOutput的最后一维在不同类型下的大小需满足如下约束：
 float16/bfloat16：(0， 16362)
 float32：(0， 24544)
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include "acl/acl.h"

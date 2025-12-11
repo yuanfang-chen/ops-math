@@ -54,12 +54,9 @@ protected:
         uint64_t workspaceSize = 0;
         aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
         EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
-<<<<<<< HEAD
-=======
         if (!skip_precision)
             // ut.TestPrecision();
             return;
->>>>>>> 910f461b... modify all
     }
 
     void test_run_invalid(

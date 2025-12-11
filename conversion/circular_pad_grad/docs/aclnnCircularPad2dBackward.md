@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-- circular_pad2d的反向传播，前向计算参考[[aclnnCircularPad2d](aclnnCircularPad2d.md)]。
+- 接口功能：circular_pad2d的反向传播，前向计算参考[[aclnnCircularPad2d](../../../conversion/circular_pad/docs/aclnnCircularPad2d.md)]。
 - 示例：
 
   ```
@@ -28,39 +28,39 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/两段式接口.md)，必须先调用“aclnnCircularPad2dBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCircularPad2dBackward”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnCircularPad2dBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCircularPad2dBackward”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnCircularPad2dBackwardGetWorkspaceSize(
-  const aclTensor   * gradOutput, 
-  const aclTensor   * self, 
-  const aclIntArray * padding, 
-  aclTensor         * gradInput, 
-  uint64_t          * workspaceSize, 
-  aclOpExecutor** executor)
+  const aclTensor*   gradOutput, 
+  const aclTensor*   self, 
+  const aclIntArray* padding, 
+  aclTensor*         gradInput, 
+  uint64_t*          workspaceSize, 
+  aclOpExecutor**    executor)
 ```
 
 ```cpp
 aclnnStatus aclnnCircularPad2dBackward(
-  void              * workspace, 
-  uint64_t            workspaceSize, 
-  aclOpExecutor     * executor, 
-  aclrtStream         stream)
+  void*          workspace, 
+  uint64_t       workspaceSize, 
+  aclOpExecutor* executor, 
+  aclrtStream    stream)
 ```
 
 ## aclnnCircularPad2dBackwardGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1584px"><colgroup>
   <col style="width: 128px">
-  <col style="width: 126px">
+  <col style="width: 120px">
   <col style="width: 267px">
   <col style="width: 339px">
   <col style="width: 320px">
   <col style="width: 123px">
-  <col style="width: 128px">
-  <col style="width: 153px">
+  <col style="width: 160px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
@@ -98,7 +98,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>padding</td>
       <td>输入</td>
       <td>正向时填充的维度。</td>
-      <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值。<li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</td>
+      <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值。</li><li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
       <td>1</td>
@@ -108,7 +108,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>gradInput</td>
       <td>输出</td>
       <td>反向时输出的梯度数据。</td>
-      <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值。<li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</td>
+      <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值。</li><li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</li></ul></td>
       <td>与self一致</td>
       <td>ND</td>
       <td>3-4</td>
@@ -136,10 +136,11 @@ aclnnStatus aclnnCircularPad2dBackward(
     </tr>
   </tbody></table>
 
-- **返回值：**
+- **返回值**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/aclnn返回码.md)。
-   
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+
+   第一段接口完成入参校验，出现以下场景时报错：
   <table style="undefined;table-layout: fixed; width: 1218px"><colgroup>
   <col style="width: 329px">
   <col style="width: 234px">
@@ -182,8 +183,8 @@ aclnnStatus aclnnCircularPad2dBackward(
 - **参数说明：**
 
   <table style="undefined;table-layout: fixed; width: 1111px"><colgroup>
-  <col style="width: 198px">
-  <col style="width: 199px">
+  <col style="width: 153px">
+  <col style="width: 124px">
   <col style="width: 714px">
   </colgroup>
   <thead>
@@ -216,9 +217,9 @@ aclnnStatus aclnnCircularPad2dBackward(
   </tbody>
   </table>
 
-- **返回值：**
+- **返回值**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -228,7 +229,7 @@ float32：(0， 24544)
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include "acl/acl.h"
