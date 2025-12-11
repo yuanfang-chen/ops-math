@@ -1,12 +1,21 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
+ * and is contributed to the CANN Open Software.
+ *
+ * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
+ * All Rights Reserved.
+ *
+ * Authors (accounts):
+ * - Pei Haobo<@xiaopei-1>
+ * - Su Tonghua <@sutonghua>
+ *
+ * This program is free software: you can redistribute it and/or modify it.
+ * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
+ * You may not use this file except in compliance with the License.
+ * See the LICENSE file at the root of the repository for the full text of the License.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
 
 /*!
@@ -24,17 +33,10 @@
 namespace optiling {
 
 using namespace Ops::Math::OpTiling;
-const uint32_t BLOCK_DIM = 1;
+
 const int64_t TILE_NUM = 8;
 const uint32_t BUFFER_NUM = 2;
-
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-const int32_t DIMS_LIMIT = 4;
-
-constexpr uint32_t INDEXZERO = 0;
-constexpr uint32_t INDEXONE = 1;
-constexpr uint32_t INDEXTWO = 2;
-constexpr uint32_t INDEXTHREE = 3;
 
 struct DotCompileInfo {};
 
@@ -82,10 +84,6 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
     auto hDim = inputShapeX.GetDim(INDEXTWO);
     auto wDim = inputShapeX.GetDim(INDEXTHREE);
     totalIdx = nDim * cDim * hDim * wDim;
-    // auto xLength = inputShapeX.GetDim(INDEXZERO);
-    // auto yLength = inputShapeY.GetDim(INDEXZERO);
-    // auto zLength = outShapeZ.GetDim(INDEXZERO);
-    // totalIdx = xLength;  // 使用向量长度作为总数据量
     // dtype校验
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16};
     auto inputDesc = context->GetInputDesc(0);
@@ -107,7 +105,6 @@ ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 }
 
 // tiling 分发入口
-// 可直接替换你的 DotTilingFunc 内部实现（保留函数签名）
 static ge::graphStatus DotTilingFunc(gert::TilingContext* context)
 {
     // 1. platform
@@ -158,7 +155,6 @@ static ge::graphStatus DotTilingFunc(gert::TilingContext* context)
     }
     return ge::GRAPH_SUCCESS;
 }
-
 
 static ge::graphStatus TilingParseForDot([[maybe_unused]] gert::TilingParseContext* context)
 {
