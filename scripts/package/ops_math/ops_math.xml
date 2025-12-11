@@ -8,7 +8,6 @@
         <install_script>share/info/ops_math/script/install.sh</install_script>
         <help>share/info/ops_math/script/help.info</help>
         <cleanup>share/info/ops_math/script/cleanup.sh</cleanup>
-        <check_features>true</check_features>
     </package_info>
     <generate_info value="ops_math_version.h" dst_path="share/info/ops_math" install_path="$(TARGET_ENV)/include/version" install_mod="440" install_type="devel" generator="version_header">
        <OPS_MATH_VERSION>$(ASCEND_VER)</OPS_MATH_VERSION>
