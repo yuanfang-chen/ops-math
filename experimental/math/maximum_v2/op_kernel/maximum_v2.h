@@ -41,7 +41,7 @@ class MaximumV2 {
 public:
     __aicore__ inline MaximumV2(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const MaximumV2TilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, const MaximumV2TilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -68,7 +68,7 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void MaximumV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const MaximumV2TilingData* tilingData)
+__aicore__ inline void MaximumV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, const MaximumV2TilingData* tilingData)
 {
         ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
         uint32_t coreNum = AscendC::GetBlockIdx();
