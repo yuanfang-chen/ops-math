@@ -23,10 +23,10 @@ extern "C" {
  * 比较计算两个Tensor是否相同，返回算子执行的状态码:
  *
  * @param [in] golden: npu device侧的aclTensor，
- * 数据类型支持FLOAT16,FLOAT数据类型，
+ * 数据类型支持FLOAT16,FLOAT,BFLOAT16数据类型，
  * golden与realdata数据类型一致
  * @param [in] realdata: npu device侧的aclTensor，
- * 数据类型支持FLOAT16,FLOAT数据类型，
+ * 数据类型支持FLOAT16,FLOAT,BFLOAT16数据类型，
  * realdata与golden数据类型一致
  * @param [in] out: 输出一个数据类型为UINT32类型的Tensor。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
