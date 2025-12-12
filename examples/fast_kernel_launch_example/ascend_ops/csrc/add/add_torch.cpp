@@ -28,9 +28,9 @@ namespace Add {
 // Meta function implementation of Add
 torch::Tensor add_meta(const torch::Tensor &x, const torch::Tensor &y)
 {
-  TORCH_CHECK(x.sizes() == y.sizes(), "The shapes of x and y must be the same.");
-  auto z = torch::empty_like(x);
-  return z;
+    TORCH_CHECK(x.sizes() == y.sizes(), "The shapes of x and y must be the same.");
+    auto z = torch::empty_like(x);
+    return z;
 }
 
 // Register the Meta implementation
@@ -173,7 +173,7 @@ torch::Tensor add_npu(const torch::Tensor &x, const torch::Tensor &y)
 // Register the NPU implementation
 TORCH_LIBRARY_IMPL(ascend_ops, PrivateUse1, m)
 {
-  m.impl("add", add_npu);
+    m.impl("add", add_npu);
 }
 
 } // namespace Add
