@@ -222,7 +222,14 @@ namespace optiling {
         OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, 
                    OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
         uint64_t tilingKey = 0;
-        tilingKey = GET_TPL_TILING_KEY(0);
+        if(bufferNum == 2)
+        {
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
+        }
+        else
+        {
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
+        }
         context->SetTilingKey(tilingKey);
         context->SetBlockDim(coreNum);
         

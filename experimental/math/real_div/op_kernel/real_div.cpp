@@ -21,8 +21,8 @@
 
 enum class RealDivTilingKey : uint32_t
 {
-    TILING_KEY_EXAMPLE_BOOL = 0,
-    TILING_KEY_EXAMPLE_OTHER = 1,
+    TILING_KEY_EXAMPLE_DB = 0,
+    TILING_KEY_EXAMPLE_NDB = 1,
 };
 
 template <uint32_t schMode>
@@ -32,11 +32,14 @@ __global__ __aicore__ void real_div(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR w
     GET_TILING_DATA_WITH_STRUCT(RealDivTilingData, tilingData, tiling);
     AscendC::TPipe pipe;
     
-    if (tilingData.bufferNum == DOUBLE_BUFFER_NUM){
+    if constexpr (schMode == static_cast<uint32_t>(RealDivTilingKey::TILING_KEY_EXAMPLE_DB))
+    {
         MyRealDiv::KernelRealDiv<DTYPE_X1,DTYPE_Y, DOUBLE_BUFFER_NUM> op; 
         op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
         op.Process();
-    }else{
+    }
+    if constexpr (schMode == static_cast<uint32_t>(RealDivTilingKey::TILING_KEY_EXAMPLE_NDB))
+    {
         MyRealDiv::KernelRealDiv<DTYPE_X1,DTYPE_Y, SINGLE_BUFFER_NUM> op; 
         op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
         op.Process();
