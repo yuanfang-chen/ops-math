@@ -6,7 +6,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>昇腾910_95 AI处理器</term>                             |    ×     |
+| <term>昇腾910_95 AI处理器</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
 | <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
@@ -35,8 +35,8 @@
 
 - **参数说明：**
 
-  - self（aclTensor*，计算输入）：输入tensor，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。数据类型支持FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16。
-  - out（aclTensor *，计算输出）：输出tensor，shape与self相同，[数据格式](common/数据格式.md)支持ND，且[数据格式](common/数据格式.md)需要与self一致。数据类型支持FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16。
+  - self（aclTensor*，计算输入）：输入tensor，支持[非连续的Tensor](common/非连续的Tensor.md)，shape维度不高于8维，[数据格式](common/数据格式.md)支持ND。数据类型支持FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16。
+  - out（aclTensor *，计算输出）：输出tensor，shape维度不高于8维，shape和数据类型与self相同，[数据格式](common/数据格式.md)支持ND，且[数据格式](common/数据格式.md)需要与self一致。数据类型支持FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16。
   - nan（float，计算输入）：输入参数，替换tensor元素中NaN的值，数据类型支持FLOAT。
   - posinf（float，计算输入）：输入参数，替换tensor元素中正无穷大的值，数据类型支持FLOAT。
   - neginf（float，计算输入）：输入参数，替换tensor元素中负无穷大的值，数据类型支持FLOAT。
@@ -73,7 +73,7 @@
 
 - **参数说明：**
 
-  - selfRef（aclTensor *，计算输入|计算输出）：输入输出tensor，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。数据类型支持FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16。
+  - selfRef（aclTensor *，计算输入|计算输出）：输入输出tensor，支持[非连续的Tensor](common/非连续的Tensor.md)，shape维度不超过8维，[数据格式](common/数据格式.md)支持ND。数据类型支持FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16。
   - nan（float，计算输入）：输入参数，替换tensor元素中NaN的值，数据类型支持FLOAT。
   - posinf（float，计算输入）：输入参数，替换tensor元素中正无穷大的值，数据类型支持FLOAT。
   - neginf（float，计算输入）：输入参数，替换tensor元素中负无穷大的值，数据类型支持FLOAT。
@@ -250,6 +250,7 @@ int main() {
 ```
 
 **aclnnInplaceNanToNum接口调用示例代码：**
+
 ```Cpp
 #include <iostream>
 #include <vector>
