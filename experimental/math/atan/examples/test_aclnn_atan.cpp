@@ -26,6 +26,7 @@
         printf(message, ##__VA_ARGS__); \
     } while (0)
 
+
 int64_t GetShapeSize(const std::vector<int64_t>& shape)
 {
     int64_t shapeSize = 1;
@@ -98,7 +99,10 @@ int main()
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
     std::vector<int64_t> selfXShape = {32, 4, 4, 4};
-    std::vector<float> selfXHostData(2048, 1);
+    uint64_t XHOSTDATA_X = 2048;
+    uint64_t XHOSTDATA_Y = 1;a
+
+    std::vector<float> selfXHostData(XHOSTDATA_X, XHOSTDATA_Y);
     ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
