@@ -97,15 +97,16 @@
      // 2. 构造输入与输出，需要根据API的接口自定义构造
      aclTensor* selfX = nullptr;
      void* selfXDeviceAddr = nullptr;
+     // 构建输入数据x的张量形状
      std::vector<int64_t> selfXShape = {2,8};
-     std::vector<float> selfXHostData(16, 1);
-     // 创建0-10的随机小数
+     //初始化输入的x数据
+     std::vector<float> selfXHostData(16, 1); 
+     // 对输入x的数据进行挨个赋值
      for (int i = 0; i < 16; i++) {
-        selfXHostData[i] = (static_cast<float>(rand()) / RAND_MAX) * 10.0f;  // 0~10 随机数
+        selfXHostData[i] = (static_cast<float>(rand()) / RAND_MAX) * 10.0f; 
      }
 
-     // 打印输入数据
-     std::cout << "Input X (" << 16 << " elements):" << std::endl;
+     // 打印输入数据，根据前置信息，输入数据维度为16，赋值后打印相应的数据信息
      for (int i = 0; i < 16; i++) {
         std::cout << selfXHostData[i] << " ";
         if ((i + 1) % selfXShape.back() == 0) {
@@ -115,12 +116,10 @@
      std::cout << std::endl;
      ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
      CHECK_RET(ret == ACL_SUCCESS, return ret);
- 
- 
      aclTensor* out = nullptr;
      void* outDeviceAddr = nullptr;
-     std::vector<int64_t> outShape = {2,8};
-     std::vector<float> outHostData(16, 1);
+     std::vector<int64_t> outShape = {2,8}; // 构造输出数据out的张量形状
+     std::vector<float> outHostData(16, 1);  // 初始化输出数据
      ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
      CHECK_RET(ret == ACL_SUCCESS, return ret);
  

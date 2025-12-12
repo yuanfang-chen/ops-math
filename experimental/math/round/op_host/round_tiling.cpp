@@ -59,7 +59,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     uint32_t finalBigTileNum = 0;
     uint32_t bigTailDataNum = 0;
     int64_t decimals = 0;  
-    uint32_t ubDataNumber=8;
+    uint32_t ubDataNumber=8; 
 
     // 获取属性值
     const gert::RuntimeAttrs* attrs = context->GetAttrs();
@@ -74,7 +74,6 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize); 
     auto coreNum = ascendcPlatform.GetCoreNum(); //获取有几个AIcore可用，未来分配AICore核数不要超过物理核数
 
-    // 处理器判断，若该处理费不是910B且不是310B，则不支持BF16类型
     auto socVersion = ascendcPlatform.GetSocVersion();
     if (socVersion != platform_ascendc::SocVersion::ASCEND910B && socVersion != platform_ascendc::SocVersion::ASCEND310B && context->GetInputDesc(0)->GetDataType() == ge::DT_BF16)
     {
@@ -111,9 +110,8 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     */
     // int32：x，y，decimals(用于缩放);float16和bf16，需要临时变量x，y，decimals，tmp（格式转换）。
     ge::DataType dataType = context->GetInputDesc(0)->GetDataType();
-
     if (dataType == ge::DT_INT32) {
-        // x, y → 2 个
+        // x, y → 2 个，因为要做doublebuffer优化，所以x(x2),y(x2) → 共4个
         ubDataNumber =  4;
     } else if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
         if (decimals) {
@@ -172,7 +170,6 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
 
     // 小核要计算的数据
     uint32_t smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
-    // uint64_t smallTileNum = smallCoreDataNum / tileDataNum;
     uint32_t smallTileNum = everyCoreInputBlockNum / tileBlockNum;
     uint32_t finalSmallTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
     uint32_t smallTailDataNum = smallCoreDataNum - (tileDataNum * smallTileNum);
@@ -205,7 +202,6 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
         GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
-
 }
 IMPL_OP_OPTILING(Round).Tiling(TilingFunc).TilingParse<RoundCompileInfo>(TilingParseRound);  
 }

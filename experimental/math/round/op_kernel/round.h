@@ -123,7 +123,6 @@ public:
         if (decimals !=1){
             pipe.InitBuffer(tmpBuf1, this->tileDataNum * sizeof(float)); // 存储缩放临时变量
         }
-        
     }
 
     template <typename TYPE_X, typename TYPE_Y, bool IsExistBigCore>
@@ -167,8 +166,7 @@ public:
             else{
                 AscendC::Round(tmp, tmp, this->processDataNum);
             }
-            AscendC::Cast(yLocal, tmp, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-            
+            AscendC::Cast(yLocal, tmp, AscendC::RoundMode::CAST_RINT, this->processDataNum);   
         }
         else
         {   

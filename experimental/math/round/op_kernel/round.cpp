@@ -43,6 +43,4 @@ __global__ __aicore__ void round(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADD
             tiling_data.bigTailDataNum, tiling_data.tailBlockNum,tiling_data.decimals);
         op.Process(); 
     }
-    
-
 }
