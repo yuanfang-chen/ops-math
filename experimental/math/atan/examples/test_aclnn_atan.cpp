@@ -75,11 +75,10 @@ int CreateAclTensor(
 
     // 计算连续tensor的strides
     std::vector<int64_t> strides(shape.size(), 1);
-    if(shape.size() >= 2) {
-        for (int64_t i = shape.size() - 2; i >= 0; i--) {
-            strides[i] = shape[i + 1] * strides[i + 1];
-        }
+    for (int64_t i = shape.size() - 2; i >= 0; i--) {
+        strides[i] = shape[i + 1] * strides[i + 1];
     }
+    
     // 调用aclCreateTensor接口创建aclTensor
     *tensor = aclCreateTensor(
         shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),

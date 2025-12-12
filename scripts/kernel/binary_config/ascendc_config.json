@@ -39,8 +39,5 @@
     {"name":"SelectV2", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"TanV2", "compute_units": ["ascend910b", "ascend310b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"Atan", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"}
-<<<<<<< HEAD
 
-=======
->>>>>>> 10d71b8899597e4f677a8002cc5e51fcb255aa45
 ]
