@@ -173,17 +173,14 @@ namespace optiling {
             OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
         
         // 获取平台运行信息
-        uint64_t ubSize;
+        // 获取输入数据信息和动态决定buffer数量
+        uint64_t ubSize, inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin32;
         int64_t coreNum;
+        uint32_t bufferNum;
         ge::graphStatus ret = GetPlatformInfo(context, ubSize, coreNum);
         if (ret != ge::GRAPH_SUCCESS) {
             return ret;
         }
-        
-        // 获取输入数据信息和动态决定buffer数量
-        uint64_t inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin32;
-        uint32_t bufferNum;
-        
         ret = GetShapeAttrsInfo(context, ubSize, coreNum, inputNum, inputBytes, tileBlockNum,
                                tileDataNum, inputLengthAlgin32, bufferNum);
         if (ret != ge::GRAPH_SUCCESS) {
@@ -197,8 +194,7 @@ namespace optiling {
         coreNum = (calcCoreNum < static_cast<uint64_t>(coreNum)) ? calcCoreNum : coreNum;
         
         // 计算每个core处理的数据块数
-        uint64_t smallCoreDataNum, bigCoreDataNum, smallTailDataNum, bigTailDataNum;
-        uint64_t finalSmallTileNum, finalBigTileNum, tailBlockNum;
+        uint64_t smallCoreDataNum, bigCoreDataNum, smallTailDataNum, bigTailDataNum, finalSmallTileNum, finalBigTileNum, tailBlockNum;
         ret = CalculateCoreBlockNums(inputLengthAlgin32, coreNum, tileBlockNum, inputBytes,
                                     tileDataNum, smallCoreDataNum, bigCoreDataNum,
                                     smallTailDataNum, bigTailDataNum, finalSmallTileNum,
@@ -222,12 +218,10 @@ namespace optiling {
         OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, 
                    OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
         uint64_t tilingKey = 0;
-        if(bufferNum == 2)
-        {
+        if(bufferNum == DOUBLE_BUFFER_NUM) {
             tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
         }
-        else
-        {
+        else {
             tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
         }
         context->SetTilingKey(tilingKey);

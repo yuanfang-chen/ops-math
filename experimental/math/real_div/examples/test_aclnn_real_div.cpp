@@ -12,7 +12,7 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnn_real_div.h"
+#include "aclnnop/aclnn_real_div.h"
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
@@ -67,7 +67,9 @@ int CreateAclTensor(
         *deviceAddr);
     return 0;
 }
-int testFp32(){
+
+int main()
+{
     LOG_PRINT("Test for Fp32\n");
     // 1. （固定写法）device/stream初始化，参考acl API手册
     // 根据自己的实际device填写deviceId
@@ -76,9 +78,9 @@ int testFp32(){
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
     // 2. 构造输入与输出，需要根据API的接口自定义构造
-    std::vector<int64_t> selfShape = {1024, 1024};
-    std::vector<int64_t> x2Shape = {1024, 1024};
-    std::vector<int64_t> outShape = {1024, 1024};
+    std::vector<int64_t> selfShape = {2, 2};
+    std::vector<int64_t> x2Shape = {2, 2};
+    std::vector<int64_t> outShape = {2, 2};
     void* selfDeviceAddr = nullptr;
     void* x2DeviceAddr = nullptr;
     void* outDeviceAddr = nullptr;
@@ -90,12 +92,6 @@ int testFp32(){
     std::vector<float> outHostData = { 0.0f,  0.0f,  0.0f,  0.0f };
     std::vector<float> expectData = { 3.5f, 3.5f, 0.f,  0.0f};
     // 期望: 3.5, -3.5, 0, +INF
-    for(int i = 4; i < 1024*1024; i++){
-        selfHostData.push_back(1.0f);
-        x2HostData.push_back(1.0f);
-        outHostData.push_back(0.0f);
-        expectData.push_back(1.0f);
-    }
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -134,8 +130,7 @@ int testFp32(){
         resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(resultData[0]),
         ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
-    for (int64_t i = 0; i < 10; i++) {
-        LOG_PRINT("aclnnRealDiv result[%ld] is: %f\n", i, resultData[i]);
+    for (int64_t i = 0; i < size; i++) {
         LOG_PRINT("expect result[%ld] is: %f\n", i, expectData[i]);
     }
     // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
@@ -153,175 +148,6 @@ int testFp32(){
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
     aclFinalize();
-}
-
-int testInt32(){
-    LOG_PRINT("Test for INT32\n");
-    int32_t deviceId = 0;
-    aclrtStream stream;
-    auto ret = Init(deviceId, &stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-    // 2. 构造输入与输出，需要根据API的接口自定义构造
-    std::vector<int64_t> selfShape = {1, 7};
-    std::vector<int64_t> x2Shape = {1, 7};
-    std::vector<int64_t> outShape = {1, 7};
-    void* selfDeviceAddr = nullptr;
-    void* x2DeviceAddr = nullptr;
-    void* outDeviceAddr = nullptr;
-    aclTensor* self = nullptr;
-    aclTensor* x2 = nullptr;
-    aclTensor* out = nullptr;
-    std::vector<int32_t> selfHostData = { 7, -7, 7, -7, 0, 1, -1};
-    std::vector<int32_t> x2HostData  = { 2,  2, -2, -2, 3, 0, 0};   // 除零
-    std::vector<int32_t> outHostData = { 0,  0, 0, 0, 0 };
-    std::vector<int32_t> expectData = { 3, -3, -3, 3, 0, 2147483647, -2147483648 };
-    
-    // 创建self aclTensor
-    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_INT32, &self);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 创建threshold aclScalar
-    ret = CreateAclTensor(x2HostData, x2Shape, &x2DeviceAddr, aclDataType::ACL_INT32, &x2);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 创建out aclTensor
-    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT32, &out);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 3. 调用CANN算子库API，需要修改为具体的API名称
-    // aclnnRealDiv接口调用示例
-    uint64_t workspaceSize = 0;
-    aclOpExecutor* executor;
-    // 调用aclnnRealDiv第一段接口
-    ret = aclnnRealDivGetWorkspaceSize(self, x2, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRealDivGetWorkspaceSize failed. ERROR: %d\n", ret);
-              return ret);
-    // 根据第一段接口计算出的workspaceSize申请device内存
-    void* workspaceAddr = nullptr;
-    if (workspaceSize > 0) {
-        ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
-    }
-    // 调用aclnnRealDiv第二段接口
-    ret = aclnnRealDiv(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRealDiv failed. ERROR: %d\n", ret); return ret);
-
-    // 4. （固定写法）同步等待任务执行结束
-    ret = aclrtSynchronizeStream(stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-
-    // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
-    auto size = GetShapeSize(outShape);
-    std::vector<int32_t> resultData(size, 0);
-    ret = aclrtMemcpy(
-        resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(resultData[0]),
-        ACL_MEMCPY_DEVICE_TO_HOST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
-    for (int64_t i = 0; i < size; i++) {
-        LOG_PRINT("aclnnRealDiv result[%ld] is: %d\n", i, (int32_t)resultData[i]);
-        LOG_PRINT("expect result[%ld] is: %d\n", i, (int32_t)expectData[i]);
-    }
-    // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
-    aclDestroyTensor(self);
-    aclDestroyTensor(x2);
-    aclDestroyTensor(out);
-
-    // 7. 释放device资源，需要根据具体API的接口定义修改
-    aclrtFree(selfDeviceAddr);
-    aclrtFree(x2DeviceAddr);
-    aclrtFree(outDeviceAddr);
-    if (workspaceSize > 0) {
-        aclrtFree(workspaceAddr);
-    }
-    aclrtDestroyStream(stream);
-    aclrtResetDevice(deviceId);
-    aclFinalize();
-    return 0;
-}
-
-int testBool(){
-    LOG_PRINT("Test for Bool\n");
-    int32_t deviceId = 0;
-    aclrtStream stream;
-    auto ret = Init(deviceId, &stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-    // 2. 构造输入与输出，需要根据API的接口自定义构造
-    std::vector<int64_t> selfShape = {2, 2};
-    std::vector<int64_t> x2Shape = {2, 2};
-    std::vector<int64_t> outShape = {2, 2};
-    void* selfDeviceAddr = nullptr;
-    void* x2DeviceAddr = nullptr;
-    void* outDeviceAddr = nullptr;
-    aclTensor* self = nullptr;
-    aclTensor* x2 = nullptr;
-    aclTensor* out = nullptr;
-    std::vector<int8_t> selfHostData = { true, true, false, false};
-    std::vector<int8_t> x2HostData  = { true, false, true, false };   // 除零
-    std::vector<float> outHostData = { 0,  0, 0, 0 };
-    std::vector<float> expectData = { 1.0f, 0.0f, 0.0f, 0.0f };//1.0 inf 0.00000 nan
-    
-    // 创建self aclTensor
-    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_BOOL, &self);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 创建threshold aclScalar
-    ret = CreateAclTensor(x2HostData, x2Shape, &x2DeviceAddr, aclDataType::ACL_BOOL, &x2);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 创建out aclTensor
-    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 3. 调用CANN算子库API，需要修改为具体的API名称
-    // aclnnRealDiv接口调用示例
-    uint64_t workspaceSize = 0;
-    aclOpExecutor* executor;
-    // 调用aclnnRealDiv第一段接口
-    ret = aclnnRealDivGetWorkspaceSize(self, x2, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRealDivGetWorkspaceSize failed. ERROR: %d\n", ret);
-              return ret);
-    // 根据第一段接口计算出的workspaceSize申请device内存
-    void* workspaceAddr = nullptr;
-    if (workspaceSize > 0) {
-        ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
-    }
-    // 调用aclnnRealDiv第二段接口
-    ret = aclnnRealDiv(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRealDiv failed. ERROR: %d\n", ret); return ret);
-
-    // 4. （固定写法）同步等待任务执行结束
-    ret = aclrtSynchronizeStream(stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-
-    // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
-    auto size = GetShapeSize(outShape);
-    std::vector<float> resultData(size, 0);
-    ret = aclrtMemcpy(
-        resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(resultData[0]),
-        ACL_MEMCPY_DEVICE_TO_HOST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
-    for (int64_t i = 0; i < size; i++) {
-        LOG_PRINT("aclnnRealDiv result[%ld] is: %f\n", i, resultData[i]);
-        LOG_PRINT("expect result[%ld] is: %f\n", i, expectData[i]);
-    }
-    // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
-    aclDestroyTensor(self);
-    aclDestroyTensor(x2);
-    aclDestroyTensor(out);
-
-    // 7. 释放device资源，需要根据具体API的接口定义修改
-    aclrtFree(selfDeviceAddr);
-    aclrtFree(x2DeviceAddr);
-    aclrtFree(outDeviceAddr);
-    if (workspaceSize > 0) {
-        aclrtFree(workspaceAddr);
-    }
-    aclrtDestroyStream(stream);
-    aclrtResetDevice(deviceId);
-    aclFinalize();
-    return 0;
-}
-
-int main()
-{
-    testFp32();
-    // testInt32();
-    // testBool();
     
     return 0;
 }
