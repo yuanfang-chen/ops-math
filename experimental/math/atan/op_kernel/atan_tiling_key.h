@@ -14,8 +14,8 @@
  * \brief atan tiling key declare
  */
 
-#ifndef __ATAN_TILING_KEY_H__
-#define __ATAN_TILING_KEY_H__
+#ifndef ATAN_TILING_KEY_H
+#define ATAN_TILING_KEY_H
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
