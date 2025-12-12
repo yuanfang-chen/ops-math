@@ -21,7 +21,7 @@ if (BUILD_TORCH_OPS)
     set_source_files_properties(
         ${OPERATOR_SOURCES} PROPERTIES
         LANGUAGE CXX
-        COMPILE_FLAGS "--cce-soc-version=Ascend910B1 --cce-soc-core-type=VecCore --cce-auto-sync -xcce"
+        COMPILE_FLAGS "--npu-arch=dav-2201 -xasc"
     )
 
     add_library(${OPERATOR_TARGET} OBJECT ${OPERATOR_SOURCES})
