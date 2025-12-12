@@ -1,7 +1,7 @@
 # 算子列表
 
 > 说明：
-> - **算子目录**：目录名为算子名小写下划线形式，每个目录承载该算子所有交付件，包括代码实现、examples、文档等，目录介绍参见[项目目录](context/dir_structure.md)。
+> - **算子目录**：目录名为算子名小写下划线形式，每个目录承载该算子所有交付件，包括代码实现、examples、文档等，目录介绍参见[项目目录](./context/dir_structure.md)。
 > - **算子执行硬件单元**：大部分算子运行在AI Core，少部分算子运行在AI CPU。默认情况下，项目中提到的算子一般指AI Core算子。关于AI Core和AI CPU详细介绍参见[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)中“概念原理和术语 > 硬件架构与数据处理原理”。
 > - **算子接口列表**：为方便调用算子，CANN提供一套C API执行算子，一般以aclnn为前缀，全量接口参见[aclnn列表](op_api_list.md)。
 
@@ -365,6 +365,36 @@
     <td>实现Unfold算子的反向功能，计算相应的梯度。</td>
   </tr>
   <tr>
+    <td>conversion</td>
+    <td><a href="../../conversion/concat_v2/README.md">concat_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子沿指定维度将多个输入张量进行拼接。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
+    <td><a href="../../conversion/clip_by_value_v2/README.md">clip_by_value_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子将输入的所有元素限制在[clipValueMin,clipValueMax]范围内。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
+    <td><a href="../../conversion/invert_permutation">invert_permutation</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
+  <tr>
     <td>math</td>
     <td><a href="../../math/abs/README.md">abs</a></td>
     <td>√</td>
@@ -386,13 +416,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/acos">acos</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td><a href="../../math/acos/README.md">acos</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子对输入的每个元素进行反余弦操作后输出。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -406,13 +436,23 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/add">add</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td><a href="../../math/add/README.md">add</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子用于完成加法计算。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/square/README.md">square</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子对输入Tensor逐元素计算平方值。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -506,13 +546,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/atan">atan</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td><a href="../../math/atan/README.md">atan</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子对输入的每个元素进行反正切操作后输出。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -616,13 +656,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/ceil">ceil</a></td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/ceil/README.md">ceil</a></td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子用于返回输入Tensor中每个元素向上取整的结果。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -686,13 +726,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/cumsum">cumsum</a></td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/cumsum/README.md">cumsum</a></td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子对输入张量self的元素，按照指定维度dim依次进行累加。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -726,13 +766,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/equal">equal</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td><a href="../../math/equal/README.md">equal</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子计算两个Tensor是否有相同的大小和元素。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -846,13 +886,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/greater">greater</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td><a href="../../math/greater/README.md">greater</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子用于判断输入Tensor中的每个元素是否大于other Scalar的值。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -926,13 +966,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/less">less</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td><a href="../../math/less/README.md">less</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子用于判断输入self中的每个元素是否小于输入other的值。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -946,13 +986,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/log">log</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td><a href="../../math/log/README.md">log</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子对输入张量x的元素，逐元素进行对数计算。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1086,13 +1126,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/not_equal">not_equal</a></td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/not_equal/README.md">not_equal</a></td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子逐元素比较两个输入Tensor是否不相等。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1157,11 +1197,11 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/real_div">real_div</a></td>
+    <td>√</td>
+    <td>√</td>
     <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
+    <td>√</td>
+    <td>AI CPU</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
   <tr>
@@ -1226,13 +1266,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/reduce_mean">reduce_mean</a></td>
+    <td><a href="../../math/reduce_mean/README.md">reduce_mean</a></td>
+    <td>√</td>
+    <td>√</td>
     <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子对一个多维向量按照指定的维度求平均值。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1317,22 +1357,22 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/right_shift/README.md">right_shift</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
     <td>√</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子按元素计算输入张量 x 与 y 的按位右移操作。</td>
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/round">round</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td><a href="../../math/round/README.md">round</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子将输入的值舍入到最接近的整数，若该值与两个整数距离一样则向偶数取整。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1357,12 +1397,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/search_sorted/README.md">search_sorted</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
     <td>√</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子用于在一个已排序的张量 sorted_sequence 中查找给定张量 values 应该插入的位置。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1426,13 +1466,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/sinh">sinh</a></td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/sinh/README.md">sinh</a></td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子对输入的每个元素进行余弦后输出。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1447,16 +1487,6 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/sqrt">sqrt</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
-  </tr>
-  <tr>
-    <td>math</td>
-    <td><a href="../../math/square">square</a></td>
     <td>×</td>
     <td>×</td>
     <td>×</td>
@@ -1580,16 +1610,6 @@
     <td>×</td>
     <td>×</td>
     <td>×</td>
-    <td>√</td>
-    <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
-  </tr>
-  <tr>
-    <td>conversion</td>
-    <td><a href="../../conversion/clip_by_value_v2">clip_by_value_v2</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>√</td>
     <td>√</td>
     <td>AI Core</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
@@ -1842,6 +1862,46 @@
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/inv_grad">inv_grad</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/cross/README.md">cross</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子对输入Tensor完成linear_cross运算。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/sqrt_grad/README.md">sqrt_grad</a></td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子用于完成梯度平方根计算。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/squared_difference">squared_difference</a></td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
 </tbody>
