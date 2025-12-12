@@ -58,7 +58,6 @@ private:
     __aicore__ inline void Calculate(AscendC::LocalTensor<float> &y, AscendC::LocalTensor<float> &x, uint32_t length);
 
 private:
-    // AscendC::TPipe pipe;
     AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueX;
     AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueY;
     AscendC::TBuf<AscendC::QuePosition::VECCALC> tmpBuf, calcBuf;
