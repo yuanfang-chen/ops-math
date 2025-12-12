@@ -216,8 +216,8 @@ aclnnStatus aclnnCircularPad3dBackward(
 ## 约束说明
 
 gradOutput的最后一维在不同类型下的大小需满足如下约束：
-float16/bfloat16：(0， 16362)
-float32：(0， 24544)
+float16/bfloat16：(0，16362)
+float32：(0，24544)
 
 ## 调用示例
 

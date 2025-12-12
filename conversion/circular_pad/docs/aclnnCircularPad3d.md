@@ -235,9 +235,9 @@ aclnnStatus aclnnCircularPad3d(
 ## 约束说明
 
 out的最后一维在不同类型下的大小需满足如下约束：
-int8：(0， 98176)
-float16/bfloat16：(0， 49088)
-int32/float32：(0， 24544)
+int8：(0，98176)
+float16/bfloat16：(0，9088)
+int32/float32：(0，24544)
 
 ## 调用示例
 
