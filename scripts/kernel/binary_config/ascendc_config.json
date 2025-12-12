@@ -590,5 +590,6 @@
     {"name":"Bincount", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"Addr", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
     {"name": "Roll", "compute_units": ["ascend910_95"], "auto_sync": false},
-    {"name": "DropOutDoMask", "compute_units": ["ascend910_95"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend910_95": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}}
+    {"name": "DropOutDoMask", "compute_units": ["ascend910_95"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend910_95": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
+    {"name":"Expandv", "compute_units": ["ascend910b"], "auto_sync" : true}
 ]
