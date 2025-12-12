@@ -48,7 +48,7 @@
     ./cann-ops-math-${vendor_name}_linux-${arch}.run
     ```
     
-    自定义算子包安装路径为`${ASCEND_HOME_PATH}/vendors`，\$\{ASCEND\_HOME\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径，一般为\$\{install\_path\}/latest。注意自定义算子包不支持卸载。
+    自定义算子包安装路径为`${ASCEND_HOME_PATH}/vendors`，\$\{ASCEND\_HOME\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径，一般为\$\{install\_path\}/cann。注意自定义算子包不支持卸载。
 
 3. **（可选）卸载自定义算子包**
 
@@ -94,7 +94,7 @@
 
     ```bash
     # 卸载命令
-    ./${install_path}/latest/ops_math/script/uninstall.sh
+    ./${install_path}/cann/share/info/ops_math/script/uninstall.sh
     ```
 
 
@@ -183,14 +183,14 @@
     执行算子样例后会打印执行结果，以Abs算子为例，结果如下：
 
     ```
-    mean result[0] is: 1.000000
-    mean result[1] is: 1.000000
-    mean result[2] is: 1.000000
-    mean result[3] is: 2.000000
-    mean result[4] is: 2.000000
-    mean result[5] is: 2.000000
-    mean result[6] is: 3.000000
-    mean result[7] is: 3.000000
+    abs result[0] is: 1.000000
+    abs result[1] is: 1.000000
+    abs result[2] is: 1.000000
+    abs result[3] is: 2.000000
+    abs result[4] is: 2.000000
+    abs result[5] is: 2.000000
+    abs result[6] is: 3.000000
+    abs result[7] is: 3.000000
     ```
 - **执行算子UT**
 
