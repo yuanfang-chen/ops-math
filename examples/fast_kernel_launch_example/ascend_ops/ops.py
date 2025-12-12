@@ -21,6 +21,7 @@ def isfinite(x: Tensor) -> Tensor:
     """Performs isfinite(x) in an efficient fused kernel"""
     return torch.ops.ascend_ops.isfinite.default(x)
 
+
 def add(x: Tensor, y: Tensor) -> Tensor:
     """ add kernel """
     return torch.ops.ascend_ops.add.default(x, y)

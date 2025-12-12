@@ -48,6 +48,7 @@ std::tuple<int64_t, int64_t, int64_t> calc_tiling_params(int64_t totalLength)
     uint64_t ubSize;
     ascendcPlatform->GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     int64_t coreNum = ascendcPlatform->GetCoreNumAiv();
+    TORCH_CHECK(coreNum > 0, "coreNum must be greater than zero.");
     int64_t blockDim = std::min(coreNum, (totalLength + MIN_ELEMS_PER_CORE - 1) / MIN_ELEMS_PER_CORE);
     int64_t blockLength = (totalLength + blockDim - 1) / blockDim;
     int64_t tileSize = ubSize / PIPELINE_DEPTH / BUFFER_NUM;
