@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-* 算子功能：逐元素比较两个输入Tensor是否不相等
+* 算子功能：逐元素比较两个输入张量是否不相等
 * 计算公式：
 
 $$
@@ -46,14 +46,14 @@ $$
     <tr>
       <td>x1</td>
       <td>输入</td>
-      <td>输入Tensor</td>
+      <td>输入张量</td>
       <td>DOUBLE、FLOAT16、FLOAT、BFLOAT16、INT64、INT32、INT8、UINT8、BOOL、INT16、COMPLEX64、COMPLEX128、UINT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
       <td>输入</td>
-      <td>与x1比较的输入Tensor</td>
+      <td>与x1比较的输入张量</td>
       <td>与x1相同</td>
       <td>ND</td>
     </tr>
@@ -67,13 +67,9 @@ $$
 
   </tbody></table>
 
-## 约束说明
-
-无
-
 ## 调用说明
 
 | 调用方式 | 调用样例                                                                   | 说明                                                             |
 |--------------|------------------------------------------------------------------------|----------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_ne_tensor](./examples/test_aclnn_ne_tensor.cpp) | 通过[aclnnNeTensor](./docs/aclnnNeTensor&aclnnInplaceNeTensor.md)接口方式调用NotEqual算子。    |
-| 图模式调用 | [test_geir_not_equal](./examples/test_geir_not_equal.cpp)   | 通过[算子IR](./op_graph/not_equal_proto.h)构图方式调用NotEqual算子。 |
+| aclnn调用 | [test_aclnn_ne_tensor](./examples/test_aclnn_ne_tensor.cpp) | 通过[aclnnNeTensor](./docs/aclnnNeTensor&aclnnInplaceNeTensor.md)接口方式调用NotEqual算子    |
+| 图模式调用 | [test_geir_not_equal](./examples/test_geir_not_equal.cpp)   | 通过[算子IR](./op_graph/not_equal_proto.h)构图方式调用NotEqual算子 |
