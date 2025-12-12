@@ -100,14 +100,6 @@ namespace optiling {
         info.inputBytes = inputLength / info.inputNum;
         auto dataType = context->GetInputDesc(0)->GetDataType();
         uint64_t ubDataNumber = UB_DATA_NUMBER_DEFAULT;
-        switch (dataType) {
-            case ge::DT_FLOAT16:
-            case ge::DT_INT32:
-                ubDataNumber = UB_DATA_NUMBER_DEFAULT;
-                break;
-            default:
-                break;
-        }
        
         info.tileBlockNum = (ubSize / BUFFER_NUM / BLOCK_SIZE) / ubDataNumber;
         if (info.inputBytes == 0) {
@@ -235,6 +227,22 @@ namespace optiling {
             tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
         }else if(context->GetInputDesc(0)->GetDataType() == ge::DT_INT32){
             tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
+        }else if(context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT16){
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
+        }else if(context->GetInputDesc(0)->GetDataType() == ge::DT_BF16){
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_3);
+        }else if(context->GetInputDesc(0)->GetDataType() == ge::DT_INT8){
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_4);
+        }else if(context->GetInputDesc(0)->GetDataType() == ge::DT_UINT8){
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_5);
+        }else if(context->GetInputDesc(0)->GetDataType() == ge::DT_BOOL){
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_6);
+        }else if(context->GetInputDesc(0)->GetDataType() == ge::DT_INT16){
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_7);
+        }else if(context->GetInputDesc(0)->GetDataType() == ge::DT_UINT16){
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_8);
+        }else if(context->GetInputDesc(0)->GetDataType() == ge::DT_UINT32){
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_9);
         }
         context->SetTilingKey(tilingKey);
         return ge::GRAPH_SUCCESS;
