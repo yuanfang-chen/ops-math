@@ -53,7 +53,7 @@ aclnnStatus aclnnFloor(
 
 ### 返回值
 
-`aclnnStatus`：返回状态码，具体参见 [aclnn返回码](https://poe.com/docs/context/aclnn%E8%BF%94%E5%9B%9E%E7%A0%81.md)。
+`aclnnStatus`：返回状态码，具体参见 [aclnn返回码](../../../docs/context/aclnn%E8%BF%94%E5%9B%9E%E7%A0%81.md)。
 
 **第一段接口** 会完成入参检查，如以下场景时报错：
 
