@@ -25,10 +25,10 @@ namespace NsAtan {
 
 using namespace AscendC;
 
-#define TAN_PI_BY_EIGHT 0.4142135623730950f
-#define NEG_TAN_PI_BY_EIGHT -0.4142135623730950f
-#define CONST_PI_BY_FOUR 0.78539816339744830961566084581988f
-#define CONST_PI_BY_EIGHT 0.39269908169872415480783042290994f
+#define TAN_PI_BY_EIGHT 4.142135623730950e-1f
+#define NEG_TAN_PI_BY_EIGHT -4.142135623730950e-1f
+#define CONST_PI_BY_FOUR 7.8539816339744830961566084581988e-1f
+#define CONST_PI_BY_EIGHT 3.9269908169872415480783042290994e-1f
 
 constexpr int32_t BUFFER_NUM = 2;
 constexpr float  CONST_POS_ONE = 1.0f;
@@ -36,8 +36,6 @@ constexpr float  CONST_POS_NEG_ONE = -1.0f;
 constexpr float TAYLOR[] = {
     1.0f, -1.0f/3, 1.0f/5, -1.0f/7, 1.0f/9, -1.0f/11, 1.0f/13
 };
-
-
 
 template <typename T>
 class Atan {
