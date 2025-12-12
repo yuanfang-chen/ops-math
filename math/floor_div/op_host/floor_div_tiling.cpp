@@ -28,6 +28,10 @@ const uint32_t BUFFER_NUM = 2;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 const int32_t DIMS_LIMIT = 4;
+#define UBDataNumberForBf16AndHalf 10
+#define UBDataNumberForFloat 6
+#define UBDataNumberForInt8AndUint8 18
+#define UBDataNumberForInt32 8
 
 struct FloorDivCompileInfo {};
 
@@ -140,13 +144,13 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
     // ub-based tileBlockNum guard (避免为0)
     uint32_t ubDataNumber = 0;
     if(context->GetInputDesc(0)->GetDataType() == ge::DT_BF16 || context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT16) {
-        ubDataNumber = 10;
+        ubDataNumber = UBDataNumberForBf16AndHalf;
     } else if(context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
-        ubDataNumber = 6;
+        ubDataNumber = UBDataNumberForFloat;
     } else if(context->GetInputDesc(0)->GetDataType() == ge::DT_INT8 || context->GetInputDesc(0)->GetDataType() == ge::DT_UINT8) {
-        ubDataNumber = 10 + 2 * 4;
+        ubDataNumber = UBDataNumberForInt8AndUint8;
     } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT32) {
-        ubDataNumber = 8;
+        ubDataNumber = UBDataNumberForInt32;
     } else {
         OP_LOGE(context, "not support datatype");
         return ge::GRAPH_FAILED;
