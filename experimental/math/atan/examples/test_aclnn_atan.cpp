@@ -99,8 +99,8 @@ int main()
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
     std::vector<int64_t> selfXShape = {32, 4, 4, 4};
-    uint64_t XHOSTDATA_X = 2048;
-    uint64_t XHOSTDATA_Y = 1;a
+    uint64_t HOSTDATA_X = 2048;
+    uint64_t HOSTDATA_Y = 1;a
 
     std::vector<float> selfXHostData(XHOSTDATA_X, XHOSTDATA_Y);
     ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
@@ -109,7 +109,7 @@ int main()
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
     std::vector<int64_t> outShape = {32, 4, 4, 4};
-    std::vector<float> outHostData(2048, 1);
+    std::vector<float> outHostData(HOSTDATA_X, HOSTDATA_Y);
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
