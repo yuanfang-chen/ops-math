@@ -27,8 +27,8 @@ using namespace AscendC;
 
 #define TAN_PI_BY_EIGHT 0.4142135623730950f
 #define NEG_TAN_PI_BY_EIGHT -0.4142135623730950f
-#define const_pi_by_four 0.78539816339744830961566084581988f
-#define const_pi_by_eight 0.39269908169872415480783042290994f
+#define CONST_PI_BY_FOUR 0.78539816339744830961566084581988f
+#define CONST_PI_BY_EIGHT 0.39269908169872415480783042290994f
 
 constexpr int32_t BUFFER_NUM = 2;
 constexpr float  CONST_POS_ONE = 1.0f;
@@ -182,7 +182,7 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[0], this->processDataNum);
         Mul(p3, p3, p4, this->processDataNum);
-        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res
+        Adds(p4, p3, CONST_PI_BY_EIGHT, this->processDataNum);  //p4 = res
 
         Mul(p2, p1, p1, this->processDataNum);  //p2 = square_data = input_data * input_data
         Duplicate(p3, static_cast<float>(TAYLOR[4]), this->processDataNum);
@@ -220,7 +220,7 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[0], this->processDataNum);
         Mul(p3, p3, p4, this->processDataNum);
-        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res
+        Adds(p4, p3, CONST_PI_BY_EIGHT, this->processDataNum);  //p4 = res
 
         Mul(p2, xLocal_f, xLocal_f, this->processDataNum);  //p2 = square_data = input_data * input_data
         Duplicate(p3, static_cast<float>(TAYLOR[4]), this->processDataNum);
@@ -236,8 +236,8 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         //res = tbe.vmin(res, res2)
         Min(xLocal_f, p4, p3, this->processDataNum);   //xLocal_f = _do_taylor(xLocal_f) 
 
-        //res_mt_one = tbe.vadds(res_mt_one, const_pi_by_four)
-        Adds(xLocal_f, xLocal_f, const_pi_by_four, this->processDataNum);
+        //res_mt_one = tbe.vadds(res_mt_one, CONST_PI_BY_FOUR)
+        Adds(xLocal_f, xLocal_f, CONST_PI_BY_FOUR, this->processDataNum);
         Min(p1, p1, xLocal_f, this->processDataNum);
         Mul(yLocal_f, p1, sign, this->processDataNum);        
         Cast(yLocal, yLocal_f, RoundMode::CAST_RINT, this->processDataNum);
@@ -284,7 +284,7 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[0], this->processDataNum);
         Mul(p3, p3, p4, this->processDataNum);
-        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res
+        Adds(p4, p3, CONST_PI_BY_EIGHT, this->processDataNum);  //p4 = res
 
         Mul(p2, p1, p1, this->processDataNum);  //p2 = square_data = input_data * input_data
         Duplicate(p3, static_cast<float>(TAYLOR[4]), this->processDataNum);
@@ -322,7 +322,7 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Mul(p3, p3, p2, this->processDataNum);
         Adds(p3, p3, TAYLOR[0], this->processDataNum);
         Mul(p3, p3, p4, this->processDataNum);
-        Adds(p4, p3, const_pi_by_eight, this->processDataNum);  //p4 = res
+        Adds(p4, p3, CONST_PI_BY_EIGHT, this->processDataNum);  //p4 = res
 
         Mul(p2, xLocal, xLocal, this->processDataNum);  //p2 = square_data = input_data * input_data
         Duplicate(p3, static_cast<float>(TAYLOR[4]), this->processDataNum);
@@ -338,8 +338,8 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         //res = tbe.vmin(res, res2)
         Min(xLocal, p4, p3, this->processDataNum);   //xLocal = _do_taylor(xLocal) 
 
-        //res_mt_one = tbe.vadds(res_mt_one, const_pi_by_four)
-        Adds(xLocal, xLocal, const_pi_by_four, this->processDataNum);
+        //res_mt_one = tbe.vadds(res_mt_one, CONST_PI_BY_FOUR)
+        Adds(xLocal, xLocal, CONST_PI_BY_FOUR, this->processDataNum);
         Min(p1, p1, xLocal, this->processDataNum);
         Mul(yLocal, p1, sign, this->processDataNum);        
     }
