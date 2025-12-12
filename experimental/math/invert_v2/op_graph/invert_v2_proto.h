@@ -35,10 +35,10 @@ namespace ge {
 *@brief Returns invert (x)
 *@par Inputs:
 *Two inputs, including:
-* @li x1: A NCHW or NHWC Tensor. Must be one of the following types: float32.
+* @li x1: A NCHW or NHWC Tensor. Must be one of the following types: DT_INT16.
 
 *@par Outputs:
-*y: A NCHW or NHWC Tensor. Must be one of the following types: float32.
+*y: A NCHW or NHWC Tensor. Must be one of the following types: DT_INT16.
 *@par Third-party framework compatibility
 *Compatible with the TensorFlow operator InvertV2.
 */

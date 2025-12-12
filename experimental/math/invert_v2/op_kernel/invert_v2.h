@@ -40,13 +40,13 @@ constexpr int32_t BUFFER_NUM = 2;
 
 template <typename T>
 class InvertV2 {
-static_assert(std::is_same<T, int32_t>::value || std::is_same<T, short>::value,
-"InvertV2 only supports int32 and int16 types.");
+static_assert(std::is_same<T, short>::value,
+"InvertV2 only supports int16 types.");
 
 public:
     __aicore__ inline InvertV2(){};
 
-    __aicore__ inline void Init(GM_ADDR x,  GM_ADDR z, const InvertV2TilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x,  GM_ADDR z, GM_ADDR workspace,const InvertV2TilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -69,7 +69,7 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void InvertV2<T>::Init(GM_ADDR x,  GM_ADDR z, const InvertV2TilingData* tilingData)
+__aicore__ inline void InvertV2<T>::Init(GM_ADDR x,  GM_ADDR z, GM_ADDR workspace,const InvertV2TilingData* tilingData)
 {
         ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
         uint32_t coreNum = AscendC::GetBlockIdx();

@@ -10,4 +10,3 @@
 # ----------------------------------------------------------------------------
 
 add_modules_sources(OPTYPE invert_v2 ACLNNTYPE aclnn)
-set(SUPPORT_DTYPE_LIST "int32;int16")
