@@ -72,8 +72,8 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1300px"><colgroup>
-  <col style="width: 101px">
+  <table style="undefined;table-layout: fixed; width: 1370px"><colgroup>
+  <col style="width: 171px">
   <col style="width: 115px">
   <col style="width: 220px">
   <col style="width: 200px">
@@ -253,9 +253,12 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
 
 ## 约束说明
 
-  - 输入qkv、qkvBias和输出qOut、kOut、vOut的数据类型需要保持一致。
-  - 输入值为NaN，输出也为NaN，输入是Inf，输出也是Inf。
-  - 输入是-Inf，输出也是-Inf。
+- 确定性计算：
+  - aclnnTransformBiasRescaleQkv默认确定性实现。
+
+- 输入qkv、qkvBias和输出qOut、kOut、vOut的数据类型需要保持一致。
+- 输入值为NaN，输出也为NaN，输入是Inf，输出也是Inf。
+- 输入是-Inf，输出也是-Inf。
 
 ## 调用示例
 
