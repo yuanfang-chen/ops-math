@@ -1,4 +1,4 @@
-# Aran'ge
+# Arange
 
 ##  产品支持情况
 
@@ -67,9 +67,9 @@ $$
 
 ## 约束说明
 
-1. 需要满足在step大于0时输入的start小于end，或者step小于0时输入的start大于end。
-2. 需要满足step不等于0。
-3. start、end、step、out的数据类型只支持FLOAT16、FLOAT、INT32、INT64、BFLOAT16，数据格式只支持ND
+- 需要满足在step大于0时输入的start小于end，或者step小于0时输入的start大于end。
+- 需要满足step不等于0。
+- start、end、step、out的数据类型只支持FLOAT16、FLOAT、INT32、INT64、BFLOAT16，数据格式只支持ND
 
 ## 调用说明
 
