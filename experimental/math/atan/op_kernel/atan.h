@@ -25,15 +25,18 @@ namespace NsAtan {
 
 using namespace AscendC;
 
+#define TAN_PI_BY_EIGHT 0.4142135623730950f
+#define NEG_TAN_PI_BY_EIGHT -0.4142135623730950f
+#define const_pi_by_four 0.78539816339744830961566084581988f
+#define const_pi_by_eight 0.39269908169872415480783042290994f
+
 constexpr int32_t BUFFER_NUM = 2;
 constexpr float  CONST_POS_ONE = 1.0f;
 constexpr float  CONST_POS_NEG_ONE = -1.0f;
-constexpr float  TAN_PI_BY_EIGHT = 0.4142135623730950;
-constexpr float  NEG_TAN_PI_BY_EIGHT = -0.4142135623730950;
 constexpr float TAYLOR[] = {
     1.0f, -1.0f/3, 1.0f/5, -1.0f/7, 1.0f/9, -1.0f/11, 1.0f/13
 };
-constexpr float const_pi_by_four = 0.78539816339744830961566084581988;
+
 
 
 template <typename T>
@@ -157,7 +160,6 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Abs(xLocal_f, xLocal_f, this->processDataNum); //xLocal_f = abs_data2
 
         //res = _do_taylor(abs_data)  
-        float const_pi_by_eight = 0.39269908169872415480783042290994;
 
         Muls(p3, p1, TAN_PI_BY_EIGHT, this->processDataNum);
         Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
@@ -260,7 +262,6 @@ __aicore__ inline void Atan<T>::Compute(int32_t progress)
         Abs(xLocal, xLocal, this->processDataNum); //xLocal = abs_data2
 
         //res = _do_taylor(abs_data)  
-        float const_pi_by_eight = 0.39269908169872415480783042290994;
 
         Muls(p3, p1, TAN_PI_BY_EIGHT, this->processDataNum);
         Adds(p3, p3, CONST_POS_ONE, this->processDataNum);
