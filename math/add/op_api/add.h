@@ -16,7 +16,7 @@
 
 namespace l0op {
 const aclTensor* Add(const aclTensor* self, const aclTensor* other, aclOpExecutor* executor);
-
+    bool IsAddSupportNonContiguous(const aclTensor* self, const aclTensor *other);
 }
 
 #endif  // OP_API_INC_LEVEL0_OP_ADD_OP_H_

@@ -342,7 +342,7 @@ aclnnStatus aclnnAddGetWorkspaceSize(const aclTensor* self, const aclTensor* oth
     // 进行非混合输入类型的Add计算分支判断
     if (IsEqualToOne(promoteType, alpha)) {
       if (promoteType == self->GetDataType() && promoteType == other->GetDataType()) {
-        if (isSupportNonContiguous) {
+        if (l0op::IsAddSupportNonContiguous(self, other)) {
           addOpOut = l0op::Add(selfWithStride, otherWithStride, uniqueExecutor.get());
         } else {
           // 固定写法，将输入self转换成连续的tensor

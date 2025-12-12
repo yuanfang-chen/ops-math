@@ -62,6 +62,11 @@ static inline bool IsAiCoreSupport(const aclTensor* self) {
   return CheckType(self->GetDataType(), GetAiCoreDtypeSupportListBySocVersion());
 }
 
+bool IsAddSupportNonContiguous(const aclTensor* self, const aclTensor *other) {
+  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
+  return isSupportNonContiguous && IsAiCoreSupport(self) && IsAiCoreSupport(other);
+}
+
 // AICORE算子kernel
 static const aclTensor* AddAiCore(const aclTensor* self, const aclTensor* other, aclTensor* addOut,
                                   aclOpExecutor* executor) {

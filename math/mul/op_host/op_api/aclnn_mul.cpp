@@ -384,7 +384,6 @@ aclnnStatus aclnnMulsGetWorkspaceSize(const aclTensor *self, const aclScalar *ot
   auto selfWithStride = uniqueExecutor.get()->CreateView(
       self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
   CHECK_RET(selfWithStride != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
 
   const aclTensor* resTensor = nullptr;
   auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
@@ -404,7 +403,7 @@ aclnnStatus aclnnMulsGetWorkspaceSize(const aclTensor *self, const aclScalar *ot
   } else {
     // 将other转换为aclTensor
     auto otherTensor = uniqueExecutor.get()->ConvertToTensor(other, inferDtype);
-    if (self->GetDataType() == inferDtype && isSupportNonContiguous) {
+    if (self->GetDataType() == inferDtype && l0op::IsMulSupportNonContiguous(self, otherTensor)) {
       resTensor = l0op::Mul(selfWithStride, otherTensor, uniqueExecutor.get());
     } else {
       // 固定写法，将输入self转换成连续的tensor
@@ -483,7 +482,7 @@ aclnnStatus aclnnMulGetWorkspaceSize(const aclTensor *self, const aclTensor *oth
     auto promoteType = op::PromoteType(self->GetDataType(), other->GetDataType());
 
     // 调用主体计算函数
-    if (self->GetDataType() == promoteType && other->GetDataType() == promoteType && isSupportNonContiguous) {
+    if (self->GetDataType() == promoteType && other->GetDataType() == promoteType && l0op::IsMulSupportNonContiguous(self, other)) {
       resTensor = l0op::Mul(selfWithStride, otherWithStride, uniqueExecutor.get());
     } else {
       // 固定写法，将输入self转换成连续的tensor

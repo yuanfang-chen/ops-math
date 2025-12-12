@@ -13,7 +13,7 @@
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "math/floor_div/op_host/op_api/floordiv.h"
-#include "math/real_div/op_host/op_api/realdiv.h"
+#include "../../../real_div/op_api/realdiv.h"
 #include "math/trunc/op_host/op_api/trunc.h"
 #include "math/muls/op_host/op_api/muls.h"
 #include "common/op_api_def.h"
@@ -370,11 +370,9 @@ aclnnStatus aclnnDivGetWorkspaceSize(const aclTensor* self, const aclTensor* oth
                          CompatibleInferDivDtype(self->GetDataType(), other->GetDataType()) :
                          InferDivModeDtype(self->GetDataType(), other->GetDataType(), MODE_REAL_DIV);
 
-  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
-
   // 处理self输入
   const aclTensor* selfProcessed = nullptr;
-  if (self->GetDataType() == promoteType && isSupportNonContiguous) {
+  if (self->GetDataType() == promoteType && l0op::IsRealDivSupportNonContiguous(self)) {
     selfProcessed = uniqueExecutor.get()->CreateView(
         self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
   } else {
@@ -389,7 +387,7 @@ aclnnStatus aclnnDivGetWorkspaceSize(const aclTensor* self, const aclTensor* oth
 
   // 处理other输入
   const aclTensor* otherProcessed = nullptr;
-  if (other->GetDataType() == promoteType && isSupportNonContiguous) {
+  if (other->GetDataType() == promoteType && l0op::IsRealDivSupportNonContiguous(other)) {
     otherProcessed = uniqueExecutor.get()->CreateView(
         other, other->GetViewShape(), other->GetStorageShape(), other->GetViewStrides(), other->GetViewOffset());
   } else {
@@ -540,7 +538,7 @@ aclnnStatus aclnnDivsGetWorkspaceSize(const aclTensor* self, const aclScalar* ot
                   ? op::PromoteType(promoteType, other->GetDataType())
                   : promoteType;
     bool canUseMuls = CanUseMuls(self, other);
-    if (self->GetDataType() == promoteType && isSupportNonContiguous && !canUseMuls) {
+    if (self->GetDataType() == promoteType && l0op::IsRealDivSupportNonContiguous(self) && !canUseMuls) {
       // aclScalar转aclTensor
       auto otherConvert = uniqueExecutor.get()->ConvertToTensor(other, promoteType);
       CHECK_RET(otherConvert != nullptr, ACLNN_ERR_INNER_NULLPTR);
