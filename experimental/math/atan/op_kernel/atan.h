@@ -65,7 +65,6 @@ private:
     int32_t tileDataNum = 0;
     int32_t tailDataNum = 0;
     int32_t processDataNum = 0;
-
 };
 
 template <typename T>

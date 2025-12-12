@@ -28,7 +28,9 @@ using namespace Ops::Math::OpTiling;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U; // Workspace 大小 16MB
 const uint32_t BLOCK_SIZE = 256;      //256数据对齐
-
+const uint64_t UB_DATA_NUMBER_BF16 =   19;
+const uint64_t UB_DATA_NUMBER_FLOAT =  10;
+const uint64_t UB_DATA_NUMBER_FLOAT16 = 19;
 
 struct AtanCompileInfo {};
 
@@ -75,13 +77,13 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, ge::DataType& da
 
     //数据块数
     if (dataType == ge::DT_BF16) {      
-        dataNumber = 19;    
+        dataNumber = UB_DATA_NUMBER_BF16;    
     }         
     else if (dataType == ge::DT_FLOAT){
-        dataNumber = 10;    
+        dataNumber = UB_DATA_NUMBER_FLOAT;    
     }
     else if (dataType == ge::DT_FLOAT16){  
-        dataNumber = 19;    
+        dataNumber = UB_DATA_NUMBER_FLOAT16;    
     }  
     return ge::GRAPH_SUCCESS;
 }
@@ -100,23 +102,17 @@ static ge::graphStatus AtanTilingFunc(gert::TilingContext* context)
     // 1、获取平台运行信息
     uint64_t ubSize;
     int64_t coreNum;
-    OP_CHECK_IF(
-        GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),return ge::GRAPH_FAILED);
 
     // 2、获取shape、属性信息
     ge::DataType dataType;
     int64_t inputLength;
     int32_t inputBytes;
     int32_t dataNumber;
-    OP_CHECK_IF(
-        GetShapeAttrsInfo(context, dataType, inputLength, inputBytes, dataNumber) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetShapeAttrsInfo(context, dataType, inputLength, inputBytes, dataNumber) != ge::GRAPH_SUCCESS,OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
     
     // 3、获取WorkspaceSize信息
-    OP_CHECK_IF(
-        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),return ge::GRAPH_FAILED);
 
     // 4、设置tiling信息
     AtanTilingData* tiling = context->GetTilingData<AtanTilingData>();
@@ -145,9 +141,7 @@ static ge::graphStatus AtanTilingFunc(gert::TilingContext* context)
     bigTailDataNum = bigTailDataNum == 0 ? tileDataNum : bigTailDataNum; //最后一次需要处理的数据量
 
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(
-        memset_s(tiling, sizeof(AtanTilingData), 0, sizeof(AtanTilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(memset_s(tiling, sizeof(AtanTilingData), 0, sizeof(AtanTilingData)) != EOK,OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
     tiling->smallCoreDataNum = smallCoreDataNum; // 小核输入字段，小核数据的最小大小
     tiling->bigCoreDataNum = bigCoreDataNum;   // 大核输入字段，大核数据的最小大小
