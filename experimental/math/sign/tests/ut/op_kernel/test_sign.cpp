@@ -23,24 +23,24 @@
 #include "tikicpulib.h"
 #include "data_utils.h"
 #include "tiling_case_executor.h"
-#include "../op_host/sqrt_tiling.h"
+#include "../op_host/sign_tiling.h"
 
 using namespace std;
 
-extern "C" __global__ __aicore__ void sqrt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
+extern "C" __global__ __aicore__ void sign(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
 
-class SqrtTest : public testing::Test {
+class SignTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        std::cout << "sqrt_test SetUp" << std::endl;
+        std::cout << "sign_test SetUp" << std::endl;
         const string cmd = "cp -rf " + dataPath + " ./";
         system(cmd.c_str());
-        system("chmod -R 755 ./sqrt_data/");
+        system("chmod -R 755 ./sign_data/");
     }
     static void TearDownTestCase()
     {
-        std::cout << "sqrt_test TearDown" << std::endl;
+        std::cout << "sign_test TearDown" << std::endl;
     }
 
 private:
@@ -48,8 +48,8 @@ private:
     const static std::string dataPath;
 };
 
-const std::string SqrtTest::rootPath = "../../../../";
-const std::string SqrtTest::dataPath = rootPath + "math/sqrt/tests/ut/op_kernel/sqrt_data";
+const std::string SignTest::rootPath = "../../../../";
+const std::string SignTest::dataPath = rootPath + "math/sign/tests/ut/op_kernel/sign_data";
 
 template <typename T1, typename T2>
 inline T1 CeilAlign(T1 a, T2 b)
@@ -57,11 +57,11 @@ inline T1 CeilAlign(T1 a, T2 b)
     return (a + b - 1) / b * b;
 }
 
-TEST_F(SqrtTest, test_case_float16_1)
+TEST_F(SignTest, test_case_float16_1)
 {
-    optiling::SqrtCompileInfo compileInfo = {64, 262144, false};
+    optiling::SignCompileInfo compileInfo = {64, 262144, false};
     gert::TilingContextPara tilingContextPara(
-        "Sqrt",
+        "Sign",
         {
             {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
@@ -73,10 +73,10 @@ TEST_F(SqrtTest, test_case_float16_1)
     auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_EQ(tilingRet, true);
 
-    system("cd ./sqrt_data/ && python3 gen_data.py '(128, 64)' 'float16'");
+    system("cd ./sign_data/ && python3 gen_data.py '(128, 64)' 'float16'");
     uint32_t dataCount = 128 * 64;
     size_t inputByteSize = dataCount * sizeof(half);
-    std::string fileName = "./sqrt_data/float16_input_t_sqrt.bin";
+    std::string fileName = "./sign_data/float16_input_t_sign.bin";
     ;
     uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
     ReadFile(fileName, inputByteSize, x, inputByteSize);
@@ -88,9 +88,9 @@ TEST_F(SqrtTest, test_case_float16_1)
     std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
     ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(sqrt, tilingInfo.blockNum, x, y, workspace, tiling);
+    ICPU_RUN_KF(sign, tilingInfo.blockNum, x, y, workspace, tiling);
 
-    fileName = "./sqrt_data/float16_output_t_sqrt.bin";
+    fileName = "./sign_data/float16_output_t_sign.bin";
     WriteFile(fileName, y, outputByteSize);
 
     AscendC::GmFree((void*)(x));
@@ -98,14 +98,14 @@ TEST_F(SqrtTest, test_case_float16_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./sqrt_data/ && python3 compare_data.py 'float16'");
+    system("cd ./sign_data/ && python3 compare_data.py 'float16'");
 }
 
-TEST_F(SqrtTest, test_case_float32_1)
+TEST_F(SignTest, test_case_float32_1)
 {
-    optiling::SqrtCompileInfo compileInfo = {64, 262144, false};
+    optiling::SignCompileInfo compileInfo = {64, 262144, false};
     gert::TilingContextPara tilingContextPara(
-        "Sqrt",
+        "Sign",
         {
             {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
@@ -117,10 +117,10 @@ TEST_F(SqrtTest, test_case_float32_1)
     auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_EQ(tilingRet, true);
 
-    system("cd ./sqrt_data/ && python3 gen_data.py '(256, 33)' 'float32'");
+    system("cd ./sign_data/ && python3 gen_data.py '(256, 33)' 'float32'");
     uint32_t dataCount = 256 * 33;
     size_t inputByteSize = dataCount * sizeof(float);
-    std::string fileName = "./sqrt_data/float32_input_t_sqrt.bin";
+    std::string fileName = "./sign_data/float32_input_t_sign.bin";
     ;
     uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
     ReadFile(fileName, inputByteSize, x, inputByteSize);
@@ -132,9 +132,9 @@ TEST_F(SqrtTest, test_case_float32_1)
     std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
     ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(sqrt, tilingInfo.blockNum, x, y, workspace, tiling);
+    ICPU_RUN_KF(sign, tilingInfo.blockNum, x, y, workspace, tiling);
 
-    fileName = "./sqrt_data/float32_output_t_sqrt.bin";
+    fileName = "./sign_data/float32_output_t_sign.bin";
     WriteFile(fileName, y, outputByteSize);
 
     AscendC::GmFree((void*)(x));
@@ -142,5 +142,5 @@ TEST_F(SqrtTest, test_case_float32_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./sqrt_data/ && python3 compare_data.py 'float32'");
+    system("cd ./sign_data/ && python3 compare_data.py 'float32'");
 }
