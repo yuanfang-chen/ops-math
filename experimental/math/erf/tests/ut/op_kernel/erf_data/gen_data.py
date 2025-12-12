@@ -27,7 +27,6 @@ def gen_data_and_golden(shape_str, d_type="float32"):
     d_type_dict = {
         "float32": np.float32,
         "float16": np.float16,
-        # "bfloat16": tf.bfloat16.as_numpy_dtype
     }
     np_type = d_type_dict[d_type]
     shape = parse_str_to_shape_list(shape_str)
