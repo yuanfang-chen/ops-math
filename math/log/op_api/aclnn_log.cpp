@@ -74,6 +74,13 @@ static bool CheckPromoteType(const aclTensor *self, const aclTensor *out) {
   return true;
 }
 
+static void CheckFormat(const aclTensor* self){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  if (selfStorageFormat != ge::Format::FORMAT_ND){
+    OP_LOGW("aclnnLog only support format ND.");
+  }
+}
+
 static aclnnStatus CheckParams(const aclTensor *self, const aclTensor *out) {
   // 1. 检查参数是否为空指针
   CHECK_RET(CheckNotNull2Tensor(self, out), ACLNN_ERR_PARAM_NULLPTR);
@@ -103,6 +110,8 @@ aclnnStatus aclnnLogGetWorkspaceSize(const aclTensor *self, aclTensor *out,
   // 固定写法，创建OpExecutor
   auto uniqueExecutor = CREATE_EXECUTOR();
   CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
+
+  CheckFormat(self);
 
   // log算子的空tensor在kernel中支持，对标竞品根据算子实际情况补充
   if (self->IsEmpty()) {

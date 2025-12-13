@@ -359,6 +359,13 @@ inline static bool IsMulMixDtypeSupport(const aclTensor *self, const aclTensor *
          (self->GetDataType() == DataType::DT_FLOAT && other->GetDataType() == DataType::DT_BF16);
 }
 
+static void MulsCheckFormat(const aclTensor* self){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  if (selfStorageFormat != ge::Format::FORMAT_ND){
+    OP_LOGW("aclnnMuls only support format ND.");
+  }
+}
+
 aclnnStatus aclnnMulsGetWorkspaceSize(const aclTensor *self, const aclScalar *other, aclTensor *out,
                                       uint64_t *workspaceSize, aclOpExecutor **executor) {
   L2_DFX_PHASE_1(aclnnMuls, DFX_IN(self, other), DFX_OUT(out));
@@ -370,6 +377,8 @@ aclnnStatus aclnnMulsGetWorkspaceSize(const aclTensor *self, const aclScalar *ot
   // 固定写法，参数检查
   auto ret = CheckMulsParams(self, other, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
+  MulsCheckFormat(self);
 
   // 空tensor处理
   if (self->IsEmpty()) {
@@ -433,6 +442,14 @@ aclnnStatus aclnnMulsGetWorkspaceSize(const aclTensor *self, const aclScalar *ot
   return ACLNN_SUCCESS;
 }
 
+static void MulCheckFormat(const aclTensor* self, const aclTensor* target){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  ge::Format targetStorageFormat = target->GetStorageFormat();
+  if (selfStorageFormat != ge::Format::FORMAT_ND || targetStorageFormat != ge::Format::FORMAT_ND){
+    OP_LOGW("aclnnMul only support format ND.");
+  }
+}
+
 aclnnStatus aclnnMulGetWorkspaceSize(const aclTensor *self, const aclTensor *other, aclTensor *out,
                                      uint64_t *workspaceSize, aclOpExecutor **executor) {
   L2_DFX_PHASE_1(aclnnMul, DFX_IN(self, other), DFX_OUT(out));
@@ -444,6 +461,8 @@ aclnnStatus aclnnMulGetWorkspaceSize(const aclTensor *self, const aclTensor *oth
   // 固定写法，参数检查
   auto ret = CheckMulParams(self, other, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
+  MulCheckFormat(self, other);
 
   // 空tensor处理
   if (self->IsEmpty() || other->IsEmpty()) {

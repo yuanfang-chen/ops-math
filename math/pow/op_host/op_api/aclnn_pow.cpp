@@ -355,6 +355,13 @@ static bool CheckSupportPows(const aclTensor *selfCast, const aclScalar *exponen
   return true;
 }
 
+static void CheckFormat(const aclTensor* self){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  if (selfStorageFormat != ge::Format::FORMAT_ND){
+    OP_LOGW("aclnnPowTensorScalar only support format ND.");
+  }
+}
+
 aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor *self,
                                                  const aclScalar *exponent,
                                                  const aclTensor *out,
@@ -369,6 +376,8 @@ aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor *self,
   // 固定写法，参数检查
   auto ret = CheckPowTensorScalarParams(self, exponent, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
+  CheckFormat(self);
 
   // pow算子的空tensor在kernel中支持，对标竞品根据算子实际情况补充
   if (self->IsEmpty()) {

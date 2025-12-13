@@ -67,6 +67,14 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* target, const a
   return true;
 }
 
+static void CheckFormat(const aclTensor* self, const aclTensor* target){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  ge::Format targetStorageFormat = target->GetStorageFormat();
+  if (selfStorageFormat != ge::Format::FORMAT_ND || targetStorageFormat != ge::Format::FORMAT_ND){
+    OP_LOGW("aclnnKlDiv only support format ND.");
+  }
+}
+
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
       GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
@@ -163,6 +171,8 @@ aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor* self, const aclTensor* t
   // 固定写法，参数检查
   auto ret = CheckParams(self, target, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
+  CheckFormat(self, target);
 
   if (self->IsEmpty() || target->IsEmpty()) {
     // 根据实际支持情况补充
