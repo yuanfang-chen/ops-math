@@ -27,7 +27,7 @@ function get_binary_config_file() {
   local op_type="$3"
   local op_file_name="$4"
   local topdir=$(readlink -f ${workdir}/../../..)
-  local binary_config_dir=${topdir}/build/tbe/config  #build dir
+  local binary_config_dir=${topdir}/build/tbe/config #build dir
 
   # 检查并处理以 "_apt" 结尾的 op_file_name
   if [[ "$op_file_name" == *_apt ]]; then
@@ -64,7 +64,7 @@ function get_simplified_key_config_file() {
   local op_file_name="$3"
   local soc_version_lower="$4"
   local topdir=$(readlink -f ${workdir}/../../..)
-  local binary_config_dir=${topdir}/build/tbe/config  #build dir
+  local binary_config_dir=${topdir}/build/tbe/config #build dir
 
   # 检查并处理以 "_apt" 结尾的 op_file_name
   if [[ "$op_file_name" == *_apt ]]; then
@@ -182,13 +182,14 @@ main() {
   # step 4: get simplified_key_mode from binary_simplified_key_mode.ini
   local simplified_key_file=$(get_simplified_key_config_file ${workdir} ${op_type} ${op_file_name_prefix} ${soc_version_lower})
   local key_mode_default=0
-  if [ -z ${simplified_key_file} ];then
+  if [ -z ${simplified_key_file} ]; then
     key_mode_default=""
   else
     if [ -f ${simplified_key_file} ]; then
-      dos2unix $simplified_key_file > /dev/null 2>&1
+      dos2unix $simplified_key_file >/dev/null 2>&1
       # if no file binary_simplified_key_mode.ini use mode=0
       key_mode_default=$(awk -F "=" '/\['${op_type}'\]/{flag=1;next}/\[/{flag=0} flag && /default/{print $2}' $simplified_key_file)
+      key_mode_default=$(echo $key_mode_default | tr -d '[:space:]')
     fi
   fi
   local ascendc_config_file="${workdir}/../binary_config/ascendc_config.json"
@@ -276,10 +277,10 @@ main() {
         fi
 
         echo "[INFO] op:${op_type} do opc cmd is ${cmd}"
-        echo ${cmd} >> ${opc_task_cmd_file}
+        echo ${cmd} >>${opc_task_cmd_file}
         cmd="${python_arg} gen_output_json.py ${new_file} ${binary_bin_path} ${binary_compile_json_file}"
         echo "[INFO] op:${op_type} gen compile json cmd is ${cmd}"
-        echo ${cmd} >> ${out_task_cmd_file}
+        echo ${cmd} >>${out_task_cmd_file}
       }
     done
   done
