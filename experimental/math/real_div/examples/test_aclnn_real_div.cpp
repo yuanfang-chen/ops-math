@@ -70,7 +70,6 @@ int CreateAclTensor(
 
 int main()
 {
-    LOG_PRINT("Test for Fp32\n");
     // 1. （固定写法）device/stream初始化，参考acl API手册
     // 根据自己的实际device填写deviceId
     int32_t deviceId = 0;
@@ -79,24 +78,24 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     std::vector<int64_t> selfShape = {2, 2};
-    std::vector<int64_t> x2Shape = {2, 2};
+    std::vector<int64_t> otherShape = {2, 2};
     std::vector<int64_t> outShape = {2, 2};
     void* selfDeviceAddr = nullptr;
-    void* x2DeviceAddr = nullptr;
+    void* otherDeviceAddr = nullptr;
     void* outDeviceAddr = nullptr;
     aclTensor* self = nullptr;
-    aclTensor* x2 = nullptr;
+    aclTensor* other = nullptr;
     aclTensor* out = nullptr;
     std::vector<float> selfHostData = { 7.0f, -7.0f,  0.0f,  1.0f };
-    std::vector<float> x2HostData  = { 2.0f,  2.0f,  3.0f,  0.0f };   // 第4个除零
+    std::vector<float> otherHostData  = { 2.0f,  2.0f,  3.0f,  0.0f };   // 第4个除零
     std::vector<float> outHostData = { 0.0f,  0.0f,  0.0f,  0.0f };
     std::vector<float> expectData = { 3.5f, 3.5f, 0.f,  0.0f};
     // 期望: 3.5, -3.5, 0, +INF
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    // 创建threshold aclScalar
-    ret = CreateAclTensor(x2HostData, x2Shape, &x2DeviceAddr, aclDataType::ACL_FLOAT, &x2);
+    // 创建other aclTensor
+    ret = CreateAclTensor(otherHostData, otherShape, &otherDeviceAddr, aclDataType::ACL_FLOAT, &other);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建out aclTensor
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
@@ -106,7 +105,7 @@ int main()
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 调用aclnnRealDiv第一段接口
-    ret = aclnnRealDivGetWorkspaceSize(self, x2, out, &workspaceSize, &executor);
+    ret = aclnnRealDivGetWorkspaceSize(self, other, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRealDivGetWorkspaceSize failed. ERROR: %d\n", ret);
               return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
@@ -131,16 +130,16 @@ int main()
         ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
     for (int64_t i = 0; i < size; i++) {
-        LOG_PRINT("expect result[%ld] is: %f\n", i, expectData[i]);
+        LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
     }
     // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
     aclDestroyTensor(self);
-    aclDestroyTensor(x2);
+    aclDestroyTensor(other);
     aclDestroyTensor(out);
 
     // 7. 释放device资源，需要根据具体API的接口定义修改
     aclrtFree(selfDeviceAddr);
-    aclrtFree(x2DeviceAddr);
+    aclrtFree(otherDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > 0) {
         aclrtFree(workspaceAddr);
