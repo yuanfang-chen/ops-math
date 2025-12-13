@@ -27,7 +27,7 @@ using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
 
-template <typename TYPE_Y, typename TYPE_DY, typename TYPE_DX>
+template <typename TYPE_Y>
 class KernelTanhGrad {
 public:
     __aicore__ inline KernelTanhGrad(){};
@@ -50,9 +50,10 @@ private:
     AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueDX;
     AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp1;
     AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp2;
+    AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp3;
     AscendC::GlobalTensor<TYPE_Y> yGm;
-    AscendC::GlobalTensor<TYPE_DY> dyGm;
-    AscendC::GlobalTensor<TYPE_DX> dxGm;
+    AscendC::GlobalTensor<TYPE_Y> dyGm;
+    AscendC::GlobalTensor<TYPE_Y> dxGm;
     uint64_t coreDataNum;
     uint64_t tileNum;
     uint64_t tileDataNum;
@@ -60,8 +61,8 @@ private:
     uint64_t processDataNum;
 };
 
-template <typename TYPE_Y, typename TYPE_DY, typename TYPE_DX>
-__aicore__ inline void KernelTanhGrad<TYPE_Y, TYPE_DY, TYPE_DX>::Init(
+template <typename TYPE_Y>
+__aicore__ inline void KernelTanhGrad<TYPE_Y>::Init(
     GM_ADDR y, GM_ADDR dy, GM_ADDR dx, uint64_t smallCoreDataNum, uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
     uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum,
     uint64_t tailBlockNum)
@@ -80,47 +81,53 @@ __aicore__ inline void KernelTanhGrad<TYPE_Y, TYPE_DY, TYPE_DX>::Init(
         this->tailDataNum = smallTailDataNum;
         globalBufferIndex -= (bigCoreDataNum - smallCoreDataNum) * (coreId - tailBlockNum);
     }
+
     yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + globalBufferIndex, this->coreDataNum);
-    dyGm.SetGlobalBuffer((__gm__ TYPE_DY*)dy + globalBufferIndex, this->coreDataNum);
-    dxGm.SetGlobalBuffer((__gm__ TYPE_DX*)dx + globalBufferIndex, this->coreDataNum);
+    dyGm.SetGlobalBuffer((__gm__ TYPE_Y*)dy + globalBufferIndex, this->coreDataNum);
+    dxGm.SetGlobalBuffer((__gm__ TYPE_Y*)dx + globalBufferIndex, this->coreDataNum);
     pipe.InitBuffer(inQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
-    pipe.InitBuffer(inQueueDY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_DY));
-    pipe.InitBuffer(outQueueDX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_DX));
+    pipe.InitBuffer(inQueueDY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
+    pipe.InitBuffer(outQueueDX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
     
     // 参数类型不为float32时需要为中间计算分配临时缓冲区
     if constexpr (!std::is_same_v<TYPE_Y, float32_t>) {
         pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(float));
+        pipe.InitBuffer(tmp3, this->tileDataNum * sizeof(float));
     }
 }
 
-template <typename TYPE_Y, typename TYPE_DY, typename TYPE_DX>
-__aicore__ inline void KernelTanhGrad<TYPE_Y, TYPE_DY, TYPE_DX>::CopyIn(int32_t progress)
+template <typename TYPE_Y>
+__aicore__ inline void KernelTanhGrad<TYPE_Y>::CopyIn(int32_t progress)
 {
+    uint32_t offset = progress * this->tileDataNum;
+    uint32_t remain = this->coreDataNum - offset;
+    uint32_t cpSize = (this->processDataNum < remain) ? this->processDataNum : remain;
     AscendC::LocalTensor<TYPE_Y> yLocal = inQueueY.AllocTensor<TYPE_Y>();
-    AscendC::LocalTensor<TYPE_DY> dyLocal = inQueueDY.AllocTensor<TYPE_DY>();
-    
-    AscendC::DataCopy(yLocal, yGm[progress * this->tileDataNum], this->processDataNum);
-    AscendC::DataCopy(dyLocal, dyGm[progress * this->tileDataNum], this->processDataNum);
-    
+    AscendC::LocalTensor<TYPE_Y> dyLocal = inQueueDY.AllocTensor<TYPE_Y>();
+    AscendC::DataCopy(yLocal, yGm[offset], cpSize);
+    AscendC::DataCopy(dyLocal, dyGm[offset], cpSize);
     inQueueY.EnQue(yLocal);
     inQueueDY.EnQue(dyLocal);
 }
 
-template <typename TYPE_Y, typename TYPE_DY, typename TYPE_DX>
-__aicore__ inline void KernelTanhGrad<TYPE_Y, TYPE_DY, TYPE_DX>::CopyOut(int32_t progress)
+template <typename TYPE_Y>
+__aicore__ inline void KernelTanhGrad<TYPE_Y>::CopyOut(int32_t progress)
 {
-    AscendC::LocalTensor<TYPE_DX> dxLocal = outQueueDX.DeQue<TYPE_DX>();
-    AscendC::DataCopy(dxGm[progress * this->tileDataNum], dxLocal, this->processDataNum);
+    uint32_t offset = progress * this->tileDataNum;
+    uint32_t remain = this->coreDataNum - offset;
+    uint32_t cpSize = (this->processDataNum < remain) ? this->processDataNum : remain;
+    AscendC::LocalTensor<TYPE_Y> dxLocal = outQueueDX.DeQue<TYPE_Y>();
+    AscendC::DataCopy(dxGm[offset], dxLocal, cpSize);
     outQueueDX.FreeTensor(dxLocal);
 }
 
-template <typename TYPE_Y, typename TYPE_DY, typename TYPE_DX>
-__aicore__ inline void KernelTanhGrad<TYPE_Y, TYPE_DY, TYPE_DX>::Compute(int32_t progress)
+template <typename TYPE_Y>
+__aicore__ inline void KernelTanhGrad<TYPE_Y>::Compute(int32_t progress)
 {
     AscendC::LocalTensor<TYPE_Y> yLocal = inQueueY.DeQue<TYPE_Y>();
-    AscendC::LocalTensor<TYPE_DY> dyLocal = inQueueDY.DeQue<TYPE_DY>();
-    AscendC::LocalTensor<TYPE_DX> dxLocal = outQueueDX.AllocTensor<TYPE_DX>();
+    AscendC::LocalTensor<TYPE_Y> dyLocal = inQueueDY.DeQue<TYPE_Y>();
+    AscendC::LocalTensor<TYPE_Y> dxLocal = outQueueDX.AllocTensor<TYPE_Y>();
 
     if constexpr (std::is_same_v<TYPE_Y, float32_t>) {
         // float32类型直接计算
@@ -135,32 +142,34 @@ __aicore__ inline void KernelTanhGrad<TYPE_Y, TYPE_DY, TYPE_DX>::Compute(int32_t
         // 非float32类型
         AscendC::LocalTensor<float> yFloat = tmp1.Get<float>();
         AscendC::LocalTensor<float> dyFloat = tmp2.Get<float>();
+        AscendC::LocalTensor<float> dxFloat = tmp3.Get<float>();
         
         // 转换为float32进行计算
         AscendC::Cast(yFloat, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();
         AscendC::Cast(dyFloat, dyLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::PipeBarrier<PIPE_V>();
-        
-        AscendC::Muls(yFloat, yFloat, -1.0f, this->processDataNum);  // -y
+
+        AscendC::Muls(dxFloat, yFloat, -1.0f, this->processDataNum);  // -y
         AscendC::PipeBarrier<PIPE_V>();
-        AscendC::Mul(yFloat, yFloat, yFloat, this->processDataNum);  // -y²
+        AscendC::Mul(dxFloat, dxFloat, yFloat, this->processDataNum);  // -y²
         AscendC::PipeBarrier<PIPE_V>();
-        AscendC::Adds(yFloat, yFloat, 1.0f, this->processDataNum);   // 1 - y²
+        AscendC::Adds(dxFloat, dxFloat, 1.0f, this->processDataNum);   // 1 - y²
         AscendC::PipeBarrier<PIPE_V>();
-        AscendC::Mul(yFloat, yFloat, dyFloat, this->processDataNum); // dy * (1 - y²)
+        AscendC::Mul(dxFloat, dxFloat, dyFloat, this->processDataNum); // dy * (1 - y²)
         AscendC::PipeBarrier<PIPE_V>();
-        
+
         // 转换回目标类型
-        AscendC::Cast(dxLocal, yFloat, AscendC::RoundMode::CAST_RINT, this->processDataNum);
+        AscendC::Cast(dxLocal, dxFloat, AscendC::RoundMode::CAST_RINT, this->processDataNum);
     }
 
-    outQueueDX.EnQue<TYPE_DX>(dxLocal);
+    outQueueDX.EnQue<TYPE_Y>(dxLocal);
     inQueueY.FreeTensor(yLocal);
     inQueueDY.FreeTensor(dyLocal);
 }
 
-template <typename TYPE_Y, typename TYPE_DY, typename TYPE_DX>
-__aicore__ inline void KernelTanhGrad<TYPE_Y, TYPE_DY, TYPE_DX>::Process()
+template <typename TYPE_Y>
+__aicore__ inline void KernelTanhGrad<TYPE_Y>::Process()
 {
     int32_t loopCount = this->tileNum;
     this->processDataNum = this->tileDataNum;
