@@ -27,8 +27,8 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 #define BLOCK_SIZE 32U
-#define UB_DATA_NUM_FLOAT 4U // 对应DT_FLOAT类型的ub分块数量
-#define UB_DATA_NUM_OTHER 6U // 对应DT_FLOAT16, DT_BF16类型的ub分块数量
+#define UB_DATA_NUM_FLOAT 10U // 对应DT_FLOAT类型的ub分块数量
+#define UB_DATA_NUM_OTHER 16U // 对应DT_FLOAT16, DT_BF16类型的ub分块数量
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
 struct TanhGradCompileInfo {};
@@ -42,6 +42,7 @@ static ge::graphStatus TilingParseForTanhGrad([[maybe_unused]] gert::TilingParse
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    // 获取ubsize coreNum
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     coreNum = ascendcPlatform.GetCoreNum();
@@ -56,6 +57,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     size_t usrSize = 0;
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+    // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     currentWorkspace[0] = usrSize + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
