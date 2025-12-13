@@ -19,7 +19,8 @@
 enum class TanhGradTilingKey : uint32_t
 {
     TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_OTHER = 1,
+    TILING_KEY_EXAMPLE_HALF = 1,
+    TILING_KEY_EXAMPLE_BF16 = 2,
 };
 
 template <uint32_t schMode>
@@ -27,7 +28,7 @@ __global__ __aicore__ void tanh_grad(GM_ADDR y, GM_ADDR dy, GM_ADDR dx, GM_ADDR 
 {
      REGISTER_TILING_DEFAULT(TanhGradTilingData);
      GET_TILING_DATA_WITH_STRUCT(TanhGradTilingData, tilingData, tiling);
-     MyTanhGrad::KernelTanhGrad<DTYPE_Y, DTYPE_DY, DTYPE_DX> op; 
+     MyTanhGrad::KernelTanhGrad<DTYPE_Y> op; 
      op.Init(y, dy, dx, tilingData.smallCoreDataNum, tilingData.bigCoreDataNum, tilingData.finalBigTileNum, 
              tilingData.finalSmallTileNum, tilingData.tileDataNum, tilingData.smallTailDataNum, 
              tilingData.bigTailDataNum, tilingData.tailBlockNum);
