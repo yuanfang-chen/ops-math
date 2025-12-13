@@ -27,7 +27,7 @@
 
 using namespace std;
 
-// extern "C" __global__ __aicore__ void erf(GM_ADDR self, GM_ADDR out, GM_ADDR workspace, GM_ADDR tiling);
+constexpr uint32_t INPUT_DATA_NUM = 1024;
 
 class ErfTest : public testing::Test {
 protected:
@@ -35,14 +35,17 @@ protected:
     {
         std::cout << "erf_test SetUp" << std::endl;
         const string cmd = "cp -rf " + dataPath + " ./";   
-        system(cmd.c_str());
-        system("chmod -R 755 ./erf_data/");
+        ExecuteSystemCommand(cmd.c_str());
+        ExecuteSystemCommand("chmod -R 755 ./erf_data/");
     }
     static void TearDownTestCase()
     {
         std::cout << "erf_test TearDown" << std::endl;
     }
-
+    static int ExecuteSystemCommand(const std::string& cmd) {
+        // 这里先用system，以后统一替换
+        return system(cmd.c_str());
+    }    
 private:
     const static std::string rootPath;
     const static std::string dataPath;
@@ -54,18 +57,18 @@ const std::string ErfTest::dataPath = rootPath + "math/erf/tests/ut/op_kernel/er
 template <typename T1, typename T2>
 inline T1 CeilAlign(T1 a, T2 b)
 {
+    assert(b != 0 && "Divisor b should not be zero");
     return (a + b - 1) / b * b;
 }
 
 TEST_F(ErfTest, test_case_float32_1)
 {
-    
-    system("pwd");  
-    system("ls -la erf_data 2>/dev/null || echo 'erf_data not found'");
+    ExecuteSystemCommand("pwd");  
+    ExecuteSystemCommand("ls -la erf_data 2>/dev/null || echo 'erf_data not found'");
     
     uint32_t blockDim = 1;
-    system("cd ./erf_data/ && python3 gen_data.py '(1024)' 'float32'");
-    uint32_t dataCount = 1024;
+    ExecuteSystemCommand("cd ./erf_data/ && python3 gen_data.py '(1024)' 'float32'");
+    uint32_t dataCount = INPUT_DATA_NUM;
     size_t inputByteSize = dataCount * sizeof(float);
 
     std::string self_fileName = "./erf_data/float32_input_self_erf.bin";
@@ -84,12 +87,12 @@ TEST_F(ErfTest, test_case_float32_1)
     ErfTilingData* tilingData = reinterpret_cast<ErfTilingData*>(tiling);
 
     tilingData->smallCoreDataNum = 0 ;
-    tilingData->bigCoreDataNum = 1024;
+    tilingData->bigCoreDataNum = INPUT_DATA_NUM;
     tilingData->finalBigTileNum = 1;
     tilingData->finalSmallTileNum = 0;
-    tilingData->tileDataNum = 1024;
+    tilingData->tileDataNum = INPUT_DATA_NUM;
     tilingData->smallTailDataNum = 0;
-    tilingData->bigTailDataNum = 1024;
+    tilingData->bigTailDataNum = INPUT_DATA_NUM;
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     auto func = erf<ELEMENTWISE_TPL_SCH_MODE_0>;
@@ -103,5 +106,5 @@ TEST_F(ErfTest, test_case_float32_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./erf_data/ && python3 compare_data.py 'float32'");
+    ExecuteSystemCommand("cd ./erf_data/ && python3 compare_data.py 'float32'");
 }

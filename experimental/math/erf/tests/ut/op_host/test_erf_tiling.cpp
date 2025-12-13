@@ -20,6 +20,8 @@
 using namespace std;
 using namespace optiling;
 
+const std::string EXPECT_TILING_DATA_TEST2 = "16384 16384 12884901891 17592186050560 4096 ";
+
 class ErfTiling : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -64,7 +66,7 @@ TEST_F(ErfTiling, ascend9101_test_tiling_fp32_002)
         },
         &compileInfo);
     uint64_t expectTilingKey = 1;
-    string expectTilingData = "16384 16384 12884901891 17592186050560 4096 ";
+    string expectTilingData = EXPECT_TILING_DATA_TEST2;
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

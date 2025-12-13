@@ -12,9 +12,17 @@
 # ----------------------------------------------------------------------------
 import sys
 import os
-import numpy as np
+import glob
+import logging
 import re
+import numpy as np
 from scipy.special import erf
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(levelname)s: %(message)s'
+)
 
 
 def parse_str_to_shape_list(shape_str):
@@ -41,10 +49,15 @@ def gen_data_and_golden(shape_str, d_type="float32"):
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
-        print("Param num must be 3.")
+        logging.error("Param num must be 3.")
         exit(1)
     # 清理bin文件
-    os.system("rm -rf *.bin")
+    for f in glob.glob("*.bin"):
+        if os.path.isfile(f):
+            try:
+                os.remove(f)
+            except OSError:
+                pass  
     gen_data_and_golden(sys.argv[1], sys.argv[2])
 
 

@@ -12,9 +12,17 @@
 # ----------------------------------------------------------------------------
 
 import sys
-import numpy as np
-import glob
 import os
+import logging
+import glob
+import numpy as np
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(levelname)s: %(message)s',
+    stream=sys.stdout
+)
 
 curr_dir = os.path.dirname(os.path.realpath(__file__))
 
@@ -37,11 +45,11 @@ def compare_data(golden_file_lists, output_file_lists, d_type):
         diff_res = np.isclose(tmp_out, tmp_gold, rtol, atol, True)
         diff_idx = np.where(diff_res != True)[0]
         if len(diff_idx) == 0:
-            print("PASSED!")
+            logging.info("PASSED!")
         else:
-            print("FAILED!")
+            logging.error("FAILED!")
             for idx in diff_idx[:5]:
-                print(f"index: {idx}, output: {tmp_out[idx]}, golden: {tmp_gold[idx]}")
+                logging.error(f"index: {idx}, output: {tmp_out[idx]}, golden: {tmp_gold[idx]}")
             data_same = False
     return data_same
 
@@ -53,7 +61,7 @@ def get_file_lists(dtype):
 def process(d_type):
     golden_file_lists, output_file_lists = get_file_lists(d_type)
     result = compare_data(golden_file_lists, output_file_lists, d_type)
-    print("compare result:", result)
+    logging.info(f"compare result: {result}")
     return result
 
 if __name__ == '__main__':

@@ -17,14 +17,13 @@
 #define _ERF_TILING_H_
 
 #include <cstdint>
-
+#include <cstring>
 #include "../../../op_kernel/erf_tiling_data.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "../../../op_kernel/erf.h"
 
 using namespace MyErf;
 
-#define __aicore__
 #ifdef __NPU_TILING__
 inline[aicore] void InitTilingData(const __gm__ uint8_t *tiling, ErfTilingData *constData)
 {
@@ -37,16 +36,19 @@ inline[aicore] void InitTilingData(const __gm__ uint8_t *tiling, ErfTilingData *
 #else
 inline void InitTilingData(uint8_t *tiling, ErfTilingData *constData)
 {
-    memcpy(constData, tiling, sizeof(ErfTilingData));
+    if (!tiling || !constData) {
+        return;  // 失败
+    }    
+    std::memcpy(constData, tiling, sizeof(ErfTilingData));
 }
 #endif // __NPU_TILING__
 
 #define CONVERT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer) \
     __ubuf__ tilingStruct *tilingDataPointer =                              \
-        reinterpret_cast<__ubuf__ tilingStruct *>((__ubuf__ uint8_t *)(tilingPointer));
+        reinterpret_cast<__ubuf__ tilingStruct *>((__ubuf__ uint8_t *)(tilingPointer))
 
 #define INIT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer) \
-    CONVERT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer);
+    CONVERT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer)
 
 #define GET_TILING_DATA_WITH_STRUCT(tilingStruct, tilingData, tilingArg) \
     tilingStruct tilingData;                                             \
