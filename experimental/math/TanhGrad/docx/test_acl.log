@@ -1,10 +1,6 @@
 start run case Test_001
 gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_001_20251213130143/input/dy.bin
 gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_001_20251213130143/input/y.bin
-保存原始数据类型
-将输入转换为float32进行计算，保证精度
-使用numpy进行计算（避免torch可能引入的额外精度损失）
-转换回原始数据类型
 gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_001_20251213130143/output/golden_dx.bin
 2025-12-13 13:01:45 [INFO]  Op profiling analysis start.
 2025-12-13 13:01:45 [INFO]  Running device task: DeviceProf
@@ -63,10 +59,6 @@ end run case Test_001
 start run case Test_002
 gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_002_20251213130143/input/dy.bin
 gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_002_20251213130143/input/y.bin
-保存原始数据类型
-将输入转换为float32进行计算，保证精度
-使用numpy进行计算（避免torch可能引入的额外精度损失）
-转换回原始数据类型
 gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_002_20251213130143/output/golden_dx.bin
 2025-12-13 13:01:57 [INFO]  Op profiling analysis start.
 2025-12-13 13:01:57 [INFO]  Running device task: DeviceProf
@@ -125,10 +117,6 @@ end run case Test_002
 start run case Test_003
 gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_003_20251213130143/input/dy.bin
 gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_003_20251213130143/input/y.bin
-保存原始数据类型
-将输入转换为float32进行计算，保证精度
-使用numpy进行计算（避免torch可能引入的额外精度损失）
-转换回原始数据类型
 gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_003_20251213130143/output/golden_dx.bin
 2025-12-13 13:02:09 [INFO]  Op profiling analysis start.
 2025-12-13 13:02:09 [INFO]  Running device task: DeviceProf
@@ -187,10 +175,6 @@ end run case Test_003
 start run case Test_004
 gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_004_20251213130143/input/dy.bin
 gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_004_20251213130143/input/y.bin
-保存原始数据类型
-将输入转换为float32进行计算，保证精度
-使用numpy进行计算（避免torch可能引入的额外精度损失）
-转换回原始数据类型
 gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_004_20251213130143/output/golden_dx.bin
 2025-12-13 13:02:22 [INFO]  Op profiling analysis start.
 2025-12-13 13:02:22 [INFO]  Running device task: DeviceProf
@@ -251,10 +235,6 @@ end run case Test_004
 start run case Test_005
 gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_005_20251213130143/input/dy.bin
 gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_005_20251213130143/input/y.bin
-保存原始数据类型
-将输入转换为float32进行计算，保证精度
-使用numpy进行计算（避免torch可能引入的额外精度损失）
-转换回原始数据类型
 gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_005_20251213130143/output/golden_dx.bin
 2025-12-13 13:02:36 [INFO]  Op profiling analysis start.
 2025-12-13 13:02:36 [INFO]  Running device task: DeviceProf
@@ -315,10 +295,6 @@ end run case Test_005
 start run case Test_006
 gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_006_20251213130143/input/dy.bin
 gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_006_20251213130143/input/y.bin
-保存原始数据类型
-将输入转换为float32进行计算，保证精度
-使用numpy进行计算（避免torch可能引入的额外精度损失）
-转换回原始数据类型
 gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_006_20251213130143/output/golden_dx.bin
 2025-12-13 13:02:49 [INFO]  Op profiling analysis start.
 2025-12-13 13:02:49 [INFO]  Running device task: DeviceProf
@@ -379,10 +355,6 @@ end run case Test_006
 start run case Test_007
 gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_007_20251213130143/input/dy.bin
 gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_007_20251213130143/input/y.bin
-保存原始数据类型
-将输入转换为float32进行计算，保证精度
-使用numpy进行计算（避免torch可能引入的额外精度损失）
-转换回原始数据类型
 gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_007_20251213130143/output/golden_dx.bin
 2025-12-13 13:03:02 [INFO]  Op profiling analysis start.
 2025-12-13 13:03:02 [INFO]  Running device task: DeviceProf
@@ -441,10 +413,6 @@ end run case Test_007
 start run case Test_008
 gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_008_20251213130143/input/dy.bin
 gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_008_20251213130143/input/y.bin
-保存原始数据类型
-将输入转换为float32进行计算，保证精度
-使用numpy进行计算（避免torch可能引入的额外精度损失）
-转换回原始数据类型
 gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_008_20251213130143/output/golden_dx.bin
 2025-12-13 13:03:14 [INFO]  Op profiling analysis start.
 2025-12-13 13:03:14 [INFO]  Running device task: DeviceProf
@@ -503,10 +471,6 @@ end run case Test_008
 start run case Test_009
 gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_009_20251213130143/input/dy.bin
 gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_009_20251213130143/input/y.bin
-保存原始数据类型
-将输入转换为float32进行计算，保证精度
-使用numpy进行计算（避免torch可能引入的额外精度损失）
-转换回原始数据类型
 gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_009_20251213130143/output/golden_dx.bin
 2025-12-13 13:03:26 [INFO]  Op profiling analysis start.
 2025-12-13 13:03:26 [INFO]  Running device task: DeviceProf
@@ -564,10 +528,6 @@ end run case Test_009
 start run case Test_010
 gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_010_20251213130143/input/dy.bin
 gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_010_20251213130143/input/y.bin
-保存原始数据类型
-将输入转换为float32进行计算，保证精度
-使用numpy进行计算（避免torch可能引入的额外精度损失）
-转换回原始数据类型
 gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_010_20251213130143/output/golden_dx.bin
 2025-12-13 13:04:42 [INFO]  Op profiling analysis start.
 2025-12-13 13:04:42 [INFO]  Running device task: DeviceProf
