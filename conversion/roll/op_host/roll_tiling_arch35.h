@@ -63,6 +63,7 @@ private:
     ge::graphStatus CheckAttr();
 
     void MergeAxes(int64_t shape[], int64_t shifts[], int64_t& dimNum);
+    void RemoveShapeOne(int64_t shape[], int64_t shifts[], int64_t& dimNum);
     void SplitCore();
     void SplitCoreforSimd();
     void SplitUb(UbParam& ubparam, bool isTail);

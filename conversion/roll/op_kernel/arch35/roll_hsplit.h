@@ -230,6 +230,12 @@ __aicore__ inline void RollHSplitSimd<T>::ComputeAllParamForFour(int64_t inputIn
         ComputeAllParam(inputIndex + lenSum[0], 1, hRe, isCount);
     }
     hRe -= countSum[0];
+    if(isCount) {
+        for(int32_t i = 0; i < 2; i++) {
+            countSum[i+2] = 0;
+            lenSum[i+2] = 0;
+        }
+    }
     if (hRe != 0 && tilingData_->shifts[tilingData_->dimNum - 2] != 0) {
         ComputeAllParam(inputIndex + countSum[0] * wShapes, 2, hRe, isCount);
         if (tilingData_->shifts[tilingData_->dimNum - 1] != 0) {
