@@ -23,10 +23,30 @@
 using namespace std;
 using namespace aicpu;
 
-class TEST_CUMSUM_UT : public testing::Test {};
-
 const std::string ktestcaseFilePath =
     "../../../../math/cumsum/tests/ut/op_kernel_aicpu/";
+	
+static void GenData() {
+  system(("cp -r " + ktestcaseFilePath + "script ./").c_str());
+  system("chmod -R 755 ./script");
+  system("cd ./script && python3 cumsum_gen_data.py");
+  char * path_ = get_current_dir_name();
+  string path(path_);
+  system(("mkdir -p " + ktestcaseFilePath + "data").c_str());
+  system(("cp -r " + path + "/cumsum/data/* " + ktestcaseFilePath + "data").c_str());
+}
+
+class TEST_CUMSUM_UT : public testing::Test {
+  protected:
+    static void SetUpTestCase() {
+      cout << "cumsum_test SetUp\n" << endl;
+      cout << "begin to gen test data\n" << endl;
+      GenData();
+    }
+    static void TearDownTestCase() {
+      cout << "cumsum_test TearDown\n" << endl;
+    }
+};
 
 template <typename T>
 void CalcExpectWithType(const NodeDef &node_def, bool exclusive, bool reverse,

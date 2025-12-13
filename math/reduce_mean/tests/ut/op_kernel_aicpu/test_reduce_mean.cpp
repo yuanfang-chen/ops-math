@@ -19,10 +19,32 @@
 
 using namespace aicpu;
 using namespace std;
-struct ReduceMeanKernelTest : public testing::Test {};
 
 const std::string ktestcaseFilePath =
     "../../../../math/reduce_mean/tests/ut/op_kernel_aicpu/";
+	
+static void GenData() {
+  system(("cp -r " + ktestcaseFilePath + "script ./").c_str());
+  system("chmod -R 755 ./script");
+  system("cd ./script && python3 reduce_mean_gen_data.py");
+  char * path_ = get_current_dir_name();
+  string path(path_);
+  system(("mkdir -p " + ktestcaseFilePath + "data").c_str());
+  system(("cp -r " + path + "/reduce_mean/data/* " + ktestcaseFilePath + "data").c_str());
+}
+
+struct ReduceMeanKernelTest : public testing::Test {
+	  protected:
+    static void SetUpTestCase() {
+      cout << "reduce_mean_test SetUp\n" << endl;
+      cout << "begin to gen test data\n" << endl;
+      GenData();
+    }
+    static void TearDownTestCase() {
+      cout << "reduce_mean_test TearDown\n" << endl;
+    }
+};
+
 
 template <typename T1, typename T2>
 void RunReduceMeanKernel(std::vector<std::string> data_files, DataType data_type1, DataType data_type2,

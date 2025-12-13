@@ -23,10 +23,30 @@
 using namespace std;
 using namespace aicpu;
 
-class TEST_LOG_UT : public testing::Test {};
-
 const std::string ktestcaseFilePath =
     "../../../../math/log/tests/ut/op_kernel_aicpu/";
+
+static void GenData() {
+  system(("cp -r " + ktestcaseFilePath + "script ./").c_str());
+  system("chmod -R 755 ./script");
+  system("cd ./script && python3 log_gen_data.py");
+  char * path_ = get_current_dir_name();
+  string path(path_);
+  system(("mkdir -p " + ktestcaseFilePath + "data").c_str());
+  system(("cp -r " + path + "/log/data/* " + ktestcaseFilePath + "data").c_str());
+}
+
+class TEST_LOG_UT : public testing::Test {
+  protected:
+    static void SetUpTestCase() {
+      cout << "log_test SetUp\n" << endl;
+      cout << "begin to gen test data\n" << endl;
+      GenData();
+    }
+    static void TearDownTestCase() {
+      cout << "log_test TearDown\n" << endl;
+    }
+};
 
 #define CREATE_NODEDEF(shapes, data_types, datas, base, shift, scale)  \
   auto node_def = CpuKernelUtils::CpuKernelUtils::CreateNodeDef();     \
@@ -37,11 +57,6 @@ const std::string ktestcaseFilePath =
       .Attr("shift", shift)                                            \
       .Attr("scale", scale)
 
-static void GenData(const std::string &dtype) {
-  system("cd " + ktestcaseFilePath);
-  std::string cmd = "cd ./script && /opt/buildtools/python3.7/bin/python3 log_gen_data.py " + dtype;
-  system(cmd.c_str());
-}
 
 template <typename Tin, typename Tout>
 void RunTestLog(char *dtype, vector<DataType> data_types, vector<vector<int64_t>>& shapes) {
@@ -68,49 +83,42 @@ void RunTestLog(char *dtype, vector<DataType> data_types, vector<vector<int64_t>
 TEST_F(TEST_LOG_UT, DT_UINT8_SUCCESS) {
   vector<DataType> data_types = {DT_UINT8, DT_FLOAT};
   vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  GenData("uint8");
   RunTestLog<uint8_t, float>((char *)"uint8", data_types, shapes);
 }
 
 TEST_F(TEST_LOG_UT, DT_INT8_SUCCESS) {
   vector<DataType> data_types = {DT_INT8, DT_FLOAT};
   vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  GenData("int8");
   RunTestLog<int8_t, float>((char *)"int8", data_types, shapes);
 }
 
 TEST_F(TEST_LOG_UT, DT_INT16_SUCCESS) {
   vector<DataType> data_types = {DT_INT16, DT_FLOAT};
   vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  GenData("int16");  
   RunTestLog<int16_t, float>((char *)"int16", data_types, shapes);
 }
 
 TEST_F(TEST_LOG_UT, DT_INT32_SUCCESS) {
   vector<DataType> data_types = {DT_INT32, DT_FLOAT};
   vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  GenData("int32");  
   RunTestLog<int32_t, float>((char *)"int32", data_types, shapes);
 }
 
 TEST_F(TEST_LOG_UT, DT_INT64_SUCCESS) {
   vector<DataType> data_types = {DT_INT64, DT_FLOAT};
   vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  GenData("int64");    
   RunTestLog<int64_t, float>((char *)"int64", data_types, shapes);
 }
 
 TEST_F(TEST_LOG_UT, DT_FLOAT_SUCCESS) {
   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
   vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  GenData("float32");  
   RunTestLog<float, float>((char *)"float32", data_types, shapes);
 }
 
 TEST_F(TEST_LOG_UT, DT_DOUBLE_SUCCESS) {
   vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE};
   vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  GenData("float64");  
   RunTestLog<double, double>((char *)"float64", data_types, shapes);
 }
 
