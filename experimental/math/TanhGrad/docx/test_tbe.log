@@ -1,0 +1,584 @@
+start run case Test_001
+gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_001_20251213133933/input/dy.bin
+gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_001_20251213133933/input/y.bin
+gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_001_20251213133933/output/golden_dx.bin
+2025-12-13 13:40:12 [INFO]  Op profiling analysis start.
+2025-12-13 13:40:12 [INFO]  Running device task: DeviceProf
+[INFO]  Running case: Test_001
+[INFO]  Input preparation success.
+[INFO]  Output preparation success.
+[INFO] <ProfData> Start profiling on device 0, kernel: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210000000
+[INFO] <WarmUp> Warm Up enabled. times:5
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[INFO]  Write output success.
+[INFO]  Successfully generated output for 'Test_001' !
+2025-12-13 13:40:21 [INFO]  Profiling running finished. All task success.
+2025-12-13 13:40:21 [INFO]  Start analyze kernel on device: device0, kernel: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210000000, name is: 0
+2025-12-13 13:40:21 [WARN]  Current Freq value invalid. Please check op_basic_info.txt
+2025-12-13 13:40:21 [INFO]  Save profiling data with metric [PipeUtilization] success.
+2025-12-13 13:40:21 [INFO]  Save profiling data with metric [ArithmeticUtilization] success.
+2025-12-13 13:40:21 [INFO]  Save profiling data with metric [L2Cache] success.
+2025-12-13 13:40:21 [INFO]  Save profiling data with metric [Memory] success.
+2025-12-13 13:40:21 [INFO]  Save profiling data with metric [ResourceConflictRatio] success.
+2025-12-13 13:40:21 [INFO]  Save profiling data with metric [MemoryL0] success.
+2025-12-13 13:40:21 [INFO]  Save profiling data with metric [MemoryUB] success.
+2025-12-13 13:40:23 [INFO]  Performance Summary Report:
+
+        1) MTE2 bandwidth utilization lower than 80% when active.
+        2) MTE3 bandwidth utilization lower than 80% when active.
+        3) aivector compute usage lower than 20%.
+
+2025-12-13 13:40:23 [INFO]  Operator Basic Information:
+
+        Op Name: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210000000
+        Op Type: vector
+        Task Duration(us): 1.960000
+        Block Dim: 8
+        Mix Block Dim: 
+        Device Id: 0
+        Pid: 5540
+        Current Freq: N/A
+        Rated Freq: 1650
+
+2025-12-13 13:40:23 [INFO]  Profiling results saved in /home/ma-user/work/ascendoptest/prof_tbe/Test_001_20251213133933/OPPROF_20251213134012_KOITOSQTMTIEHEMN
+2025-12-13 13:40:23 [INFO]  Profiling data parse finished.
+2025-12-13 13:40:23 [INFO]  Op profiling finish. Welcome to next use.
+case_name: Test_001, output_name: dx  compare passed
+************************************************************
+************************************************************
+run case Test_001 result:
+
+case_name,name,data_path,golden_path,compare_result
+Test_001, dy, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_001_20251213133933/input/dy.bin,, Test_001, y, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_001_20251213133933/input/y.bin,, Test_001, dx, op_test/tanhgrad_test_001_20251213133933/output/dx.bin, op_test/tanhgrad_test_001_20251213133933/output/golden_dx.bin,pass
+************************************************************
+************************************************************
+end run case Test_001
+start run case Test_002
+gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_002_20251213133933/input/dy.bin
+gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_002_20251213133933/input/y.bin
+gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_002_20251213133933/output/golden_dx.bin
+2025-12-13 13:40:24 [INFO]  Op profiling analysis start.
+2025-12-13 13:40:24 [INFO]  Running device task: DeviceProf
+[INFO]  Running case: Test_002
+[INFO]  Input preparation success.
+[INFO]  Output preparation success.
+[INFO] <ProfData> Start profiling on device 0, kernel: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210010000
+[INFO] <WarmUp> Warm Up enabled. times:5
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[INFO]  Write output success.
+[INFO]  Successfully generated output for 'Test_002' !
+2025-12-13 13:40:34 [INFO]  Profiling running finished. All task success.
+2025-12-13 13:40:34 [INFO]  Start analyze kernel on device: device0, kernel: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210010000, name is: 0
+2025-12-13 13:40:34 [WARN]  Current Freq value invalid. Please check op_basic_info.txt
+2025-12-13 13:40:34 [INFO]  Save profiling data with metric [PipeUtilization] success.
+2025-12-13 13:40:34 [INFO]  Save profiling data with metric [ArithmeticUtilization] success.
+2025-12-13 13:40:34 [INFO]  Save profiling data with metric [L2Cache] success.
+2025-12-13 13:40:34 [INFO]  Save profiling data with metric [Memory] success.
+2025-12-13 13:40:34 [INFO]  Save profiling data with metric [ResourceConflictRatio] success.
+2025-12-13 13:40:34 [INFO]  Save profiling data with metric [MemoryL0] success.
+2025-12-13 13:40:34 [INFO]  Save profiling data with metric [MemoryUB] success.
+2025-12-13 13:40:36 [INFO]  Performance Summary Report:
+
+        1) MTE2 bandwidth utilization lower than 80% when active.
+        2) MTE3 bandwidth utilization lower than 80% when active.
+        3) aivector compute usage lower than 20%.
+
+2025-12-13 13:40:36 [INFO]  Operator Basic Information:
+
+        Op Name: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210010000
+        Op Type: vector
+        Task Duration(us): 12.820000
+        Block Dim: 40
+        Mix Block Dim: 
+        Device Id: 0
+        Pid: 6000
+        Current Freq: N/A
+        Rated Freq: 1650
+
+2025-12-13 13:40:36 [INFO]  Profiling results saved in /home/ma-user/work/ascendoptest/prof_tbe/Test_002_20251213133933/OPPROF_20251213134024_OHWLOYQLTMXHHDVP
+2025-12-13 13:40:36 [INFO]  Profiling data parse finished.
+2025-12-13 13:40:36 [INFO]  Op profiling finish. Welcome to next use.
+case_name: Test_002, output_name: dx  compare passed
+************************************************************
+************************************************************
+run case Test_002 result:
+
+case_name,name,data_path,golden_path,compare_result
+Test_002, dy, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_002_20251213133933/input/dy.bin,, Test_002, y, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_002_20251213133933/input/y.bin,, Test_002, dx, op_test/tanhgrad_test_002_20251213133933/output/dx.bin, op_test/tanhgrad_test_002_20251213133933/output/golden_dx.bin,pass
+************************************************************
+************************************************************
+end run case Test_002
+start run case Test_003
+gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_003_20251213133933/input/dy.bin
+gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_003_20251213133933/input/y.bin
+gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_003_20251213133933/output/golden_dx.bin
+2025-12-13 13:40:38 [INFO]  Op profiling analysis start.
+2025-12-13 13:40:38 [INFO]  Running device task: DeviceProf
+[INFO]  Running case: Test_003
+[INFO]  Input preparation success.
+[INFO]  Output preparation success.
+[INFO] <ProfData> Start profiling on device 0, kernel: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210010000
+[INFO] <WarmUp> Warm Up enabled. times:5
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[INFO]  Write output success.
+[INFO]  Successfully generated output for 'Test_003' !
+2025-12-13 13:40:47 [INFO]  Profiling running finished. All task success.
+2025-12-13 13:40:47 [INFO]  Start analyze kernel on device: device0, kernel: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210010000, name is: 0
+2025-12-13 13:40:47 [WARN]  Current Freq value invalid. Please check op_basic_info.txt
+2025-12-13 13:40:47 [INFO]  Save profiling data with metric [PipeUtilization] success.
+2025-12-13 13:40:47 [INFO]  Save profiling data with metric [ArithmeticUtilization] success.
+2025-12-13 13:40:47 [INFO]  Save profiling data with metric [L2Cache] success.
+2025-12-13 13:40:47 [INFO]  Save profiling data with metric [Memory] success.
+2025-12-13 13:40:47 [INFO]  Save profiling data with metric [ResourceConflictRatio] success.
+2025-12-13 13:40:47 [INFO]  Save profiling data with metric [MemoryL0] success.
+2025-12-13 13:40:47 [INFO]  Save profiling data with metric [MemoryUB] success.
+2025-12-13 13:40:49 [INFO]  Performance Summary Report:
+
+        1) MTE2 bandwidth utilization lower than 80% when active.
+        2) MTE3 bandwidth utilization lower than 80% when active.
+        3) aivector compute usage lower than 20%.
+
+2025-12-13 13:40:49 [INFO]  Operator Basic Information:
+
+        Op Name: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210010000
+        Op Type: vector
+        Task Duration(us): 13.180000
+        Block Dim: 40
+        Mix Block Dim: 
+        Device Id: 0
+        Pid: 6503
+        Current Freq: N/A
+        Rated Freq: 1650
+
+2025-12-13 13:40:49 [INFO]  Profiling results saved in /home/ma-user/work/ascendoptest/prof_tbe/Test_003_20251213133933/OPPROF_20251213134038_OMBPGABNLJSNFEWN
+2025-12-13 13:40:49 [INFO]  Profiling data parse finished.
+2025-12-13 13:40:49 [INFO]  Op profiling finish. Welcome to next use.
+case_name: Test_003, output_name: dx  compare passed
+************************************************************
+************************************************************
+run case Test_003 result:
+
+case_name,name,data_path,golden_path,compare_result
+Test_003, dy, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_003_20251213133933/input/dy.bin,, Test_003, y, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_003_20251213133933/input/y.bin,, Test_003, dx, op_test/tanhgrad_test_003_20251213133933/output/dx.bin, op_test/tanhgrad_test_003_20251213133933/output/golden_dx.bin,pass
+************************************************************
+************************************************************
+end run case Test_003
+start run case Test_004
+gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_004_20251213133933/input/dy.bin
+gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_004_20251213133933/input/y.bin
+gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_004_20251213133933/output/golden_dx.bin
+2025-12-13 13:40:51 [INFO]  Op profiling analysis start.
+2025-12-13 13:40:51 [INFO]  Running device task: DeviceProf
+[INFO]  Running case: Test_004
+[INFO]  Input preparation success.
+[INFO]  Output preparation success.
+[INFO] <ProfData> Start profiling on device 0, kernel: TanhGrad_93b3f8e9594b4018902b635fff3a83c5_high_performance_210000000
+[INFO] <WarmUp> Warm Up enabled. times:5
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[INFO]  Write output success.
+[INFO]  Successfully generated output for 'Test_004' !
+2025-12-13 13:40:59 [INFO]  Profiling running finished. All task success.
+2025-12-13 13:40:59 [INFO]  Start analyze kernel on device: device0, kernel: TanhGrad_93b3f8e9594b4018902b635fff3a83c5_high_performance_210000000, name is: 0
+2025-12-13 13:40:59 [WARN]  Current Freq value invalid. Please check op_basic_info.txt
+2025-12-13 13:41:00 [INFO]  Save profiling data with metric [PipeUtilization] success.
+2025-12-13 13:41:00 [INFO]  Save profiling data with metric [ArithmeticUtilization] success.
+2025-12-13 13:41:00 [INFO]  Save profiling data with metric [L2Cache] success.
+2025-12-13 13:41:00 [INFO]  Save profiling data with metric [Memory] success.
+2025-12-13 13:41:00 [INFO]  Save profiling data with metric [ResourceConflictRatio] success.
+2025-12-13 13:41:00 [INFO]  Save profiling data with metric [MemoryL0] success.
+2025-12-13 13:41:00 [INFO]  Save profiling data with metric [MemoryUB] success.
+2025-12-13 13:41:01 [INFO]  Performance Summary Report:
+
+        1) MTE2 bandwidth utilization lower than 80% when active.
+        2) MTE3 bandwidth utilization lower than 80% when active.
+        3) aivector compute usage lower than 20%.
+
+2025-12-13 13:41:01 [INFO]  Operator Basic Information:
+
+        Op Name: TanhGrad_93b3f8e9594b4018902b635fff3a83c5_high_performance_210000000
+        Op Type: vector
+        Task Duration(us): 2.340000
+        Block Dim: 8
+        Mix Block Dim: 
+        Device Id: 0
+        Pid: 7002
+        Current Freq: N/A
+        Rated Freq: 1650
+
+2025-12-13 13:41:01 [INFO]  Profiling results saved in /home/ma-user/work/ascendoptest/prof_tbe/Test_004_20251213133933/OPPROF_20251213134051_OITFQOKUQIVJQZQN
+2025-12-13 13:41:01 [INFO]  Profiling data parse finished.
+2025-12-13 13:41:01 [INFO]  Op profiling finish. Welcome to next use.
+/home/ma-user/work/ascendoptest/compare/compare/compare.py:101: RuntimeWarning: invalid value encountered in true_divide
+  result_rtol = np.less_equal(result / maxmin, tolerance_value)  # 计算相对误差
+case_name: Test_004, output_name: dx  compare passed
+************************************************************
+************************************************************
+run case Test_004 result:
+
+case_name,name,data_path,golden_path,compare_result
+Test_004, dy, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_004_20251213133933/input/dy.bin,, Test_004, y, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_004_20251213133933/input/y.bin,, Test_004, dx, op_test/tanhgrad_test_004_20251213133933/output/dx.bin, op_test/tanhgrad_test_004_20251213133933/output/golden_dx.bin,pass
+************************************************************
+************************************************************
+end run case Test_004
+start run case Test_005
+gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_005_20251213133933/input/dy.bin
+gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_005_20251213133933/input/y.bin
+gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_005_20251213133933/output/golden_dx.bin
+2025-12-13 13:41:03 [INFO]  Op profiling analysis start.
+2025-12-13 13:41:03 [INFO]  Running device task: DeviceProf
+[INFO]  Running case: Test_005
+[INFO]  Input preparation success.
+[INFO]  Output preparation success.
+[INFO] <ProfData> Start profiling on device 0, kernel: TanhGrad_93b3f8e9594b4018902b635fff3a83c5_high_performance_210000000
+[INFO] <WarmUp> Warm Up enabled. times:5
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[INFO]  Write output success.
+[INFO]  Successfully generated output for 'Test_005' !
+2025-12-13 13:41:12 [INFO]  Profiling running finished. All task success.
+2025-12-13 13:41:12 [INFO]  Start analyze kernel on device: device0, kernel: TanhGrad_93b3f8e9594b4018902b635fff3a83c5_high_performance_210000000, name is: 0
+2025-12-13 13:41:12 [WARN]  Current Freq value invalid. Please check op_basic_info.txt
+2025-12-13 13:41:12 [INFO]  Save profiling data with metric [PipeUtilization] success.
+2025-12-13 13:41:12 [INFO]  Save profiling data with metric [ArithmeticUtilization] success.
+2025-12-13 13:41:12 [INFO]  Save profiling data with metric [L2Cache] success.
+2025-12-13 13:41:12 [INFO]  Save profiling data with metric [Memory] success.
+2025-12-13 13:41:12 [INFO]  Save profiling data with metric [ResourceConflictRatio] success.
+2025-12-13 13:41:12 [INFO]  Save profiling data with metric [MemoryL0] success.
+2025-12-13 13:41:12 [INFO]  Save profiling data with metric [MemoryUB] success.
+2025-12-13 13:41:14 [INFO]  Performance Summary Report:
+
+        1) MTE2 bandwidth utilization lower than 80% when active.
+        2) MTE3 bandwidth utilization lower than 80% when active.
+        3) aivector compute usage lower than 20%.
+
+2025-12-13 13:41:14 [INFO]  Operator Basic Information:
+
+        Op Name: TanhGrad_93b3f8e9594b4018902b635fff3a83c5_high_performance_210000000
+        Op Type: vector
+        Task Duration(us): 3.740000
+        Block Dim: 40
+        Mix Block Dim: 
+        Device Id: 0
+        Pid: 7440
+        Current Freq: N/A
+        Rated Freq: 1650
+
+2025-12-13 13:41:14 [INFO]  Profiling results saved in /home/ma-user/work/ascendoptest/prof_tbe/Test_005_20251213133933/OPPROF_20251213134103_GRYRKQPNHUMQDMVJ
+2025-12-13 13:41:14 [INFO]  Profiling data parse finished.
+2025-12-13 13:41:14 [INFO]  Op profiling finish. Welcome to next use.
+/home/ma-user/work/ascendoptest/compare/compare/compare.py:101: RuntimeWarning: invalid value encountered in true_divide
+  result_rtol = np.less_equal(result / maxmin, tolerance_value)  # 计算相对误差
+case_name: Test_005, output_name: dx  compare passed
+************************************************************
+************************************************************
+run case Test_005 result:
+
+case_name,name,data_path,golden_path,compare_result
+Test_005, dy, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_005_20251213133933/input/dy.bin,, Test_005, y, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_005_20251213133933/input/y.bin,, Test_005, dx, op_test/tanhgrad_test_005_20251213133933/output/dx.bin, op_test/tanhgrad_test_005_20251213133933/output/golden_dx.bin,pass
+************************************************************
+************************************************************
+end run case Test_005
+start run case Test_006
+gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_006_20251213133933/input/dy.bin
+gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_006_20251213133933/input/y.bin
+gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_006_20251213133933/output/golden_dx.bin
+2025-12-13 13:41:16 [INFO]  Op profiling analysis start.
+2025-12-13 13:41:16 [INFO]  Running device task: DeviceProf
+[INFO]  Running case: Test_006
+[INFO]  Input preparation success.
+[INFO]  Output preparation success.
+[INFO] <ProfData> Start profiling on device 0, kernel: TanhGrad_93b3f8e9594b4018902b635fff3a83c5_high_performance_210010000
+[INFO] <WarmUp> Warm Up enabled. times:5
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[INFO]  Write output success.
+[INFO]  Successfully generated output for 'Test_006' !
+2025-12-13 13:41:24 [INFO]  Profiling running finished. All task success.
+2025-12-13 13:41:24 [INFO]  Start analyze kernel on device: device0, kernel: TanhGrad_93b3f8e9594b4018902b635fff3a83c5_high_performance_210010000, name is: 0
+2025-12-13 13:41:24 [WARN]  Current Freq value invalid. Please check op_basic_info.txt
+2025-12-13 13:41:25 [INFO]  Save profiling data with metric [PipeUtilization] success.
+2025-12-13 13:41:25 [INFO]  Save profiling data with metric [ArithmeticUtilization] success.
+2025-12-13 13:41:25 [INFO]  Save profiling data with metric [L2Cache] success.
+2025-12-13 13:41:25 [INFO]  Save profiling data with metric [Memory] success.
+2025-12-13 13:41:25 [INFO]  Save profiling data with metric [ResourceConflictRatio] success.
+2025-12-13 13:41:25 [INFO]  Save profiling data with metric [MemoryL0] success.
+2025-12-13 13:41:25 [INFO]  Save profiling data with metric [MemoryUB] success.
+2025-12-13 13:41:26 [INFO]  Performance Summary Report:
+
+        1) MTE2 bandwidth utilization lower than 80% when active.
+        2) MTE3 bandwidth utilization lower than 80% when active.
+
+2025-12-13 13:41:26 [INFO]  Operator Basic Information:
+
+        Op Name: TanhGrad_93b3f8e9594b4018902b635fff3a83c5_high_performance_210010000
+        Op Type: vector
+        Task Duration(us): 6.000000
+        Block Dim: 40
+        Mix Block Dim: 
+        Device Id: 0
+        Pid: 7932
+        Current Freq: N/A
+        Rated Freq: 1650
+
+2025-12-13 13:41:26 [INFO]  Profiling results saved in /home/ma-user/work/ascendoptest/prof_tbe/Test_006_20251213133933/OPPROF_20251213134116_WRGQKEKBWEEXWXUM
+2025-12-13 13:41:26 [INFO]  Profiling data parse finished.
+2025-12-13 13:41:26 [INFO]  Op profiling finish. Welcome to next use.
+/home/ma-user/work/ascendoptest/compare/compare/compare.py:101: RuntimeWarning: invalid value encountered in true_divide
+  result_rtol = np.less_equal(result / maxmin, tolerance_value)  # 计算相对误差
+case_name: Test_006, output_name: dx  compare passed
+************************************************************
+************************************************************
+run case Test_006 result:
+
+case_name,name,data_path,golden_path,compare_result
+Test_006, dy, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_006_20251213133933/input/dy.bin,, Test_006, y, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_006_20251213133933/input/y.bin,, Test_006, dx, op_test/tanhgrad_test_006_20251213133933/output/dx.bin, op_test/tanhgrad_test_006_20251213133933/output/golden_dx.bin,pass
+************************************************************
+************************************************************
+end run case Test_006
+start run case Test_007
+gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_007_20251213133933/input/dy.bin
+gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_007_20251213133933/input/y.bin
+gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_007_20251213133933/output/golden_dx.bin
+2025-12-13 13:41:28 [INFO]  Op profiling analysis start.
+2025-12-13 13:41:28 [INFO]  Running device task: DeviceProf
+[INFO]  Running case: Test_007
+[INFO]  Input preparation success.
+[INFO]  Output preparation success.
+[INFO] <ProfData> Start profiling on device 0, kernel: TanhGrad_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_210000000
+[INFO] <WarmUp> Warm Up enabled. times:5
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[INFO]  Write output success.
+[INFO]  Successfully generated output for 'Test_007' !
+2025-12-13 13:41:37 [INFO]  Profiling running finished. All task success.
+2025-12-13 13:41:37 [INFO]  Start analyze kernel on device: device0, kernel: TanhGrad_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_210000000, name is: 0
+2025-12-13 13:41:37 [WARN]  Current Freq value invalid. Please check op_basic_info.txt
+2025-12-13 13:41:37 [INFO]  Save profiling data with metric [PipeUtilization] success.
+2025-12-13 13:41:37 [INFO]  Save profiling data with metric [ArithmeticUtilization] success.
+2025-12-13 13:41:37 [INFO]  Save profiling data with metric [L2Cache] success.
+2025-12-13 13:41:37 [INFO]  Save profiling data with metric [Memory] success.
+2025-12-13 13:41:37 [INFO]  Save profiling data with metric [ResourceConflictRatio] success.
+2025-12-13 13:41:37 [INFO]  Save profiling data with metric [MemoryL0] success.
+2025-12-13 13:41:37 [INFO]  Save profiling data with metric [MemoryUB] success.
+2025-12-13 13:41:38 [INFO]  Performance Summary Report:
+
+        1) MTE2 bandwidth utilization lower than 80% when active.
+        2) MTE3 bandwidth utilization lower than 80% when active.
+        3) aivector compute usage lower than 20%.
+
+2025-12-13 13:41:38 [INFO]  Operator Basic Information:
+
+        Op Name: TanhGrad_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_210000000
+        Op Type: vector
+        Task Duration(us): 1.960000
+        Block Dim: 8
+        Mix Block Dim: 
+        Device Id: 0
+        Pid: 8391
+        Current Freq: N/A
+        Rated Freq: 1650
+
+2025-12-13 13:41:39 [INFO]  Profiling results saved in /home/ma-user/work/ascendoptest/prof_tbe/Test_007_20251213133933/OPPROF_20251213134128_ZCEPOVMPXFZWUXCJ
+2025-12-13 13:41:39 [INFO]  Profiling data parse finished.
+2025-12-13 13:41:39 [INFO]  Op profiling finish. Welcome to next use.
+case_name: Test_007, output_name: dx  compare passed
+************************************************************
+************************************************************
+run case Test_007 result:
+
+case_name,name,data_path,golden_path,compare_result
+Test_007, dy, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_007_20251213133933/input/dy.bin,, Test_007, y, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_007_20251213133933/input/y.bin,, Test_007, dx, op_test/tanhgrad_test_007_20251213133933/output/dx.bin, op_test/tanhgrad_test_007_20251213133933/output/golden_dx.bin,pass
+************************************************************
+************************************************************
+end run case Test_007
+start run case Test_008
+gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_008_20251213133933/input/dy.bin
+gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_008_20251213133933/input/y.bin
+gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_008_20251213133933/output/golden_dx.bin
+2025-12-13 13:41:40 [INFO]  Op profiling analysis start.
+2025-12-13 13:41:40 [INFO]  Running device task: DeviceProf
+[INFO]  Running case: Test_008
+[INFO]  Input preparation success.
+[INFO]  Output preparation success.
+[INFO] <ProfData> Start profiling on device 0, kernel: TanhGrad_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_210000000
+[INFO] <WarmUp> Warm Up enabled. times:5
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[INFO]  Write output success.
+[INFO]  Successfully generated output for 'Test_008' !
+2025-12-13 13:41:49 [INFO]  Profiling running finished. All task success.
+2025-12-13 13:41:49 [INFO]  Start analyze kernel on device: device0, kernel: TanhGrad_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_210000000, name is: 0
+2025-12-13 13:41:49 [WARN]  Current Freq value invalid. Please check op_basic_info.txt
+2025-12-13 13:41:49 [INFO]  Save profiling data with metric [PipeUtilization] success.
+2025-12-13 13:41:49 [INFO]  Save profiling data with metric [ArithmeticUtilization] success.
+2025-12-13 13:41:49 [INFO]  Save profiling data with metric [L2Cache] success.
+2025-12-13 13:41:49 [INFO]  Save profiling data with metric [Memory] success.
+2025-12-13 13:41:49 [INFO]  Save profiling data with metric [ResourceConflictRatio] success.
+2025-12-13 13:41:49 [INFO]  Save profiling data with metric [MemoryL0] success.
+2025-12-13 13:41:49 [INFO]  Save profiling data with metric [MemoryUB] success.
+2025-12-13 13:41:50 [INFO]  Performance Summary Report:
+
+        1) MTE2 bandwidth utilization lower than 80% when active.
+        2) MTE3 bandwidth utilization lower than 80% when active.
+        3) aivector compute usage lower than 20%.
+
+2025-12-13 13:41:50 [INFO]  Operator Basic Information:
+
+        Op Name: TanhGrad_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_210000000
+        Op Type: vector
+        Task Duration(us): 3.000000
+        Block Dim: 32
+        Mix Block Dim: 
+        Device Id: 0
+        Pid: 8850
+        Current Freq: N/A
+        Rated Freq: 1650
+
+2025-12-13 13:41:51 [INFO]  Profiling results saved in /home/ma-user/work/ascendoptest/prof_tbe/Test_008_20251213133933/OPPROF_20251213134140_PEDHQVMTZQCMEVZS
+2025-12-13 13:41:51 [INFO]  Profiling data parse finished.
+2025-12-13 13:41:51 [INFO]  Op profiling finish. Welcome to next use.
+case_name: Test_008, output_name: dx  compare passed
+************************************************************
+************************************************************
+run case Test_008 result:
+
+case_name,name,data_path,golden_path,compare_result
+Test_008, dy, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_008_20251213133933/input/dy.bin,, Test_008, y, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_008_20251213133933/input/y.bin,, Test_008, dx, op_test/tanhgrad_test_008_20251213133933/output/dx.bin, op_test/tanhgrad_test_008_20251213133933/output/golden_dx.bin,pass
+************************************************************
+************************************************************
+end run case Test_008
+start run case Test_009
+gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_009_20251213133933/input/dy.bin
+gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_009_20251213133933/input/y.bin
+gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_009_20251213133933/output/golden_dx.bin
+2025-12-13 13:41:53 [INFO]  Op profiling analysis start.
+2025-12-13 13:41:53 [INFO]  Running device task: DeviceProf
+[INFO]  Running case: Test_009
+[INFO]  Input preparation success.
+[INFO]  Output preparation success.
+[INFO] <ProfData> Start profiling on device 0, kernel: TanhGrad_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_210010000
+[INFO] <WarmUp> Warm Up enabled. times:5
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[INFO]  Write output success.
+[INFO]  Successfully generated output for 'Test_009' !
+2025-12-13 13:42:01 [INFO]  Profiling running finished. All task success.
+2025-12-13 13:42:01 [INFO]  Start analyze kernel on device: device0, kernel: TanhGrad_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_210010000, name is: 0
+2025-12-13 13:42:01 [WARN]  Current Freq value invalid. Please check op_basic_info.txt
+2025-12-13 13:42:02 [INFO]  Save profiling data with metric [PipeUtilization] success.
+2025-12-13 13:42:02 [INFO]  Save profiling data with metric [ArithmeticUtilization] success.
+2025-12-13 13:42:02 [INFO]  Save profiling data with metric [L2Cache] success.
+2025-12-13 13:42:02 [INFO]  Save profiling data with metric [Memory] success.
+2025-12-13 13:42:02 [INFO]  Save profiling data with metric [ResourceConflictRatio] success.
+2025-12-13 13:42:02 [INFO]  Save profiling data with metric [MemoryL0] success.
+2025-12-13 13:42:02 [INFO]  Save profiling data with metric [MemoryUB] success.
+2025-12-13 13:42:03 [INFO]  Performance Summary Report:
+
+        1) MTE2 bandwidth utilization lower than 80% when active.
+        2) MTE3 bandwidth utilization lower than 80% when active.
+
+2025-12-13 13:42:03 [INFO]  Operator Basic Information:
+
+        Op Name: TanhGrad_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_210010000
+        Op Type: vector
+        Task Duration(us): 61.320000
+        Block Dim: 40
+        Mix Block Dim: 
+        Device Id: 0
+        Pid: 9325
+        Current Freq: N/A
+        Rated Freq: 1650
+
+2025-12-13 13:42:03 [INFO]  Profiling results saved in /home/ma-user/work/ascendoptest/prof_tbe/Test_009_20251213133933/OPPROF_20251213134153_TYQFWUWSCSXPSLRI
+2025-12-13 13:42:03 [INFO]  Profiling data parse finished.
+2025-12-13 13:42:03 [INFO]  Op profiling finish. Welcome to next use.
+case_name: Test_009, output_name: dx  compare passed
+************************************************************
+************************************************************
+run case Test_009 result:
+
+case_name,name,data_path,golden_path,compare_result
+Test_009, dy, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_009_20251213133933/input/dy.bin,, Test_009, y, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_009_20251213133933/input/y.bin,, Test_009, dx, op_test/tanhgrad_test_009_20251213133933/output/dx.bin, op_test/tanhgrad_test_009_20251213133933/output/golden_dx.bin,pass
+************************************************************
+************************************************************
+end run case Test_009
+start run case Test_010
+gen data dy  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_010_20251213133933/input/dy.bin
+gen data y  success, data save in  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_010_20251213133933/input/y.bin
+gen golden data to:  /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_010_20251213133933/output/golden_dx.bin
+2025-12-13 13:43:17 [INFO]  Op profiling analysis start.
+2025-12-13 13:43:17 [INFO]  Running device task: DeviceProf
+[INFO]  Running case: Test_010
+[INFO]  Input preparation success.
+[INFO]  Output preparation success.
+[INFO] <ProfData> Start profiling on device 0, kernel: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210010000
+[INFO] <WarmUp> Warm Up enabled. times:5
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[WARN] <LoadFrequency> Can not get current aicore frequency.Please check dlopen function.
+[INFO]  Write output success.
+[INFO]  Successfully generated output for 'Test_010' !
+2025-12-13 13:44:06 [INFO]  Profiling running finished. All task success.
+2025-12-13 13:44:06 [INFO]  Start analyze kernel on device: device0, kernel: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210010000, name is: 0
+2025-12-13 13:44:06 [WARN]  Current Freq value invalid. Please check op_basic_info.txt
+2025-12-13 13:44:07 [INFO]  Save profiling data with metric [PipeUtilization] success.
+2025-12-13 13:44:07 [INFO]  Save profiling data with metric [ArithmeticUtilization] success.
+2025-12-13 13:44:07 [INFO]  Save profiling data with metric [L2Cache] success.
+2025-12-13 13:44:07 [INFO]  Save profiling data with metric [Memory] success.
+2025-12-13 13:44:07 [INFO]  Save profiling data with metric [ResourceConflictRatio] success.
+2025-12-13 13:44:07 [INFO]  Save profiling data with metric [MemoryL0] success.
+2025-12-13 13:44:07 [INFO]  Save profiling data with metric [MemoryUB] success.
+2025-12-13 13:44:08 [INFO]  Performance Summary Report:
+
+        1) MTE2 bandwidth utilization lower than 80% when active.
+        2) MTE3 bandwidth utilization lower than 80% when active.
+        3) aivector compute usage lower than 20%.
+
+2025-12-13 13:44:08 [INFO]  Operator Basic Information:
+
+        Op Name: TanhGrad_ee98c6628030785f610b924ab1557b31_high_performance_210010000
+        Op Type: vector
+        Task Duration(us): 20570.621094
+        Block Dim: 40
+        Mix Block Dim: 
+        Device Id: 0
+        Pid: 11178
+        Current Freq: N/A
+        Rated Freq: 1650
+
+2025-12-13 13:44:08 [INFO]  Profiling results saved in /home/ma-user/work/ascendoptest/prof_tbe/Test_010_20251213133933/OPPROF_20251213134317_XCENMVJMOJJEMAKN
+2025-12-13 13:44:08 [INFO]  Profiling data parse finished.
+2025-12-13 13:44:08 [INFO]  Op profiling finish. Welcome to next use.
+case_name: Test_010, output_name: dx  compare passed
+************************************************************
+************************************************************
+run case Test_010 result:
+
+case_name,name,data_path,golden_path,compare_result
+Test_010, dy, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_010_20251213133933/input/dy.bin,, Test_010, y, /home/ma-user/work/ascendoptest/op_test/tanhgrad_test_010_20251213133933/input/y.bin,, Test_010, dx, op_test/tanhgrad_test_010_20251213133933/output/dx.bin, op_test/tanhgrad_test_010_20251213133933/output/golden_dx.bin,pass
+************************************************************
+************************************************************
+end run case Test_010
