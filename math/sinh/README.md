@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- 算子功能：对输入的每个元素进行反余弦操作后输出。
+- 算子功能：对输入Tensor完成sinh运算。
 
 - 计算公式：
 
@@ -64,7 +64,7 @@
 
 ## 调用说明
 
-| 调用方式 | 调用样例                                             | 说明                                                               |
-|---------|--------------------------------------------------|------------------------------------------------------------------|
-| aclnn调用 | [test_sinh_sinh](./examples/test_aclnn_sinh.cpp) | 通过[aclnnSinh](./docs/aclnnSinh&aclnnInplaceSinh.md)接口方式调用Sinh算子。 |
-| 图模式调用 | [test_geir_sinh](./examples/test_geir_sinh.cpp)  | 通过[算子IR](./op_graph/sinh_proto.h)构图方式调用Sinh算子。                   |
+| 调用方式 | 调用样例                                              | 说明                                                               |
+|---------|---------------------------------------------------|------------------------------------------------------------------|
+| aclnn调用 | [test_aclnn_sinh](./examples/test_aclnn_sinh.cpp) | 通过[aclnnSinh&aclnnInplaceSinh](./docs/aclnnSinh&aclnnInplaceSinh.md)接口方式调用Sinh算子。 |
+| 图模式调用 | [test_geir_sinh](./examples/test_geir_sinh.cpp)   | 通过[算子IR](./op_graph/sinh_proto.h)构图方式调用Sinh算子。                   |
