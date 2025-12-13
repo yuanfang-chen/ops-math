@@ -24,7 +24,7 @@
 
   2. 生成（N4,N4）类型为bool的三角矩阵A，上三角为True，下三角为False，对角线为True。
   3. 用0填充输入$out\_mul$里面与矩阵A中值为True的位置相对应的元素。
-    
+
      $$
      out\_mul_i=
      \begin{cases}out\_mul_i,\quad A_i==False
@@ -34,7 +34,7 @@
 
   4. 对out_mul的倒数第二维进行倒序生成out_flip。
   5. 以$out\_flip$的倒数第二维进行cumsum累加。从维度视角来看的某个元素（其它维度下标不变，当前维度下标依次递增），$out\_cumsum\_{i}$是输出张量中对应位置的元素。
-     
+
      $$
      out\_cumsum_{i} = out\_flip_{1} + out\_flip_{2} + out\_flip_{3} + ...... + out\_flip_{i}
      $$
@@ -42,7 +42,7 @@
   6. 对$out\_cumsum$的-2维进行倒序生成out_flip2。
   7. 生成（N4,N4）类型为bool的三角矩阵B，上三角为True，下三角为False，对角线为True。
   8. 用0填充$out\_flip2$里面与矩阵B中值为True的位置相对应的元素。
-    
+
      $$
      out\_flip2_i=
      \begin{cases}out\_flip2_i,\quad B_i==False
@@ -51,7 +51,7 @@
      $$
 
   9. 返回gradInput为out\_flip2最后一维每行的和。
-    
+
 
 ## 函数原型
 
@@ -65,6 +65,7 @@ aclnnStatus aclnnExpSegsumBackwardGetWorkspaceSize(
   uint64_t            *workspaceSize,
   aclOpExecutor      **executor)
 ```
+
 ```Cpp
 aclnnStatus aclnnExpSegsumBackward(
   void          *workspace,
@@ -77,14 +78,14 @@ aclnnStatus aclnnExpSegsumBackward(
 
 - **参数说明**：
 
-  <table style="undefined;table-layout: fixed; width: 1503px"><colgroup>
-  <col style="width: 146px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 170px">
   <col style="width: 120px">
   <col style="width: 271px">
-  <col style="width: 392px">
-  <col style="width: 228px">
+  <col style="width: 330px">
+  <col style="width: 223px">
   <col style="width: 101px">
-  <col style="width: 100px">
+  <col style="width: 190px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -158,8 +159,8 @@ aclnnStatus aclnnExpSegsumBackward(
   
   第一段接口完成入参校验，出现以下场景时报错：
 
-  <table style="undefined;table-layout: fixed;width: 1155px"><colgroup>
-  <col style="width: 253px">
+  <table style="undefined;table-layout: fixed;width: 1170px"><colgroup>
+  <col style="width: 268px">
   <col style="width: 140px">
   <col style="width: 762px">
   </colgroup>
@@ -231,7 +232,8 @@ aclnnStatus aclnnExpSegsumBackward(
 
 ## 约束说明
 
-无
+- 确定性计算：
+  - aclnnExpSegsumBackward默认确定性实现。
 
 ## 调用示例
 

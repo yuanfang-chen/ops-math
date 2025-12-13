@@ -23,7 +23,7 @@
   2. 进行广播得到（N1,N2,N3,N4,N4）。
   3. 生成（N4,N4）类型为bool的三角矩阵A，上三角为True，下三角为False，对角线为True。
   4. 用0填充输入self里面与矩阵A中值为True的位置相对应的元素。
-    
+
     $$
     self_i=
     \begin{cases}self_i,\quad A_i==False
@@ -39,15 +39,16 @@
 
   6. 生成（N4,N4）类型为bool的三角矩阵B，上三角为True，下三角为False，对角线为False。
   7. 用-inf填充selfTemp里面与矩阵B中值为True的位置相对应的元素。
-    
+
      $$
      out_i=
      \begin{cases}selfTemp_i,\quad B_i==False
      \\-inf, \quad B_i==True
      \end{cases}
      $$
+
   8. 计算selfTemp里面每个元素的指数。
-    
+
      $$
      out_i=e^{selfTemp_i}
      $$
@@ -77,14 +78,14 @@ aclnnStatus aclnnExpSegsum(
 - **参数说明**：
 
 
-  <table style="undefined;table-layout: fixed; width: 1503px"><colgroup>
-  <col style="width: 146px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 170px">
   <col style="width: 120px">
   <col style="width: 271px">
-  <col style="width: 392px">
-  <col style="width: 228px">
+  <col style="width: 330px">
+  <col style="width: 223px">
   <col style="width: 101px">
-  <col style="width: 100px">
+  <col style="width: 190px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -147,8 +148,8 @@ aclnnStatus aclnnExpSegsum(
   
   第一段接口完成入参校验，出现以下场景时报错：
 
-  <table style="undefined;table-layout: fixed;width: 1155px"><colgroup>
-  <col style="width: 253px">
+  <table style="undefined;table-layout: fixed;width: 1170px"><colgroup>
+  <col style="width: 268px">
   <col style="width: 140px">
   <col style="width: 762px">
   </colgroup>
@@ -172,7 +173,7 @@ aclnnStatus aclnnExpSegsum(
     </tr>
     <tr>
       <td>self、out的shape不满足参数要求。</td>
-    </tr>    
+    </tr>
   </tbody></table>
 
 ## aclnnExpSegsum
@@ -220,7 +221,8 @@ aclnnStatus aclnnExpSegsum(
 
 ## 约束说明
 
-无。
+- 确定性计算：
+  - aclnnExpSegsum默认确定性实现。
 
 ## 调用示例
 
