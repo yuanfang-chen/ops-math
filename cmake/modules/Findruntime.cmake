@@ -16,6 +16,7 @@ set(ACL_HEAD_SEARCH_PATHS
   ${ASCEND_DIR}/${SYSTEM_PREFIX}/include
   ${ASCEND_DIR}/${SYSTEM_PREFIX}/include/external
   ${TOP_DIR}/ace/npuruntime/acl/inc/external            # compile with ci
+  ${TOP_DIR}/runtime/pkg_inc
 )
 find_path(ACL_INC_DIR
   NAMES acl/acl.h
