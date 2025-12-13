@@ -1142,7 +1142,7 @@
     <td>√</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>该算子逐元素比较两个输入Tensor是否不相等。</td>
+    <td>该算子逐元素比较两个输入张量是否不相等。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1206,13 +1206,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/real_div">real_div</a></td>
+    <td><a href="../../math/real_div/README.md">real_div</a></td>
     <td>√</td>
     <td>√</td>
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>该算子按元素逐个返回x1/x2的结果。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1382,7 +1382,7 @@
     <td>√</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>该算子将输入的值舍入到最接近的整数，若该值与两个整数距离一样则向偶数取整。</td>
+    <td>该算子将输入张量的值舍入到最接近的整数，若该值与两个整数距离一样则向偶数取整。</td>
   </tr>
   <tr>
     <td>math</td>
