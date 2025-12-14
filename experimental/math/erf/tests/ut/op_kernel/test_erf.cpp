@@ -35,17 +35,13 @@ protected:
     {
         std::cout << "erf_test SetUp" << std::endl;
         const string cmd = "cp -rf " + dataPath + " ./";   
-        ExecuteSystemCommand(cmd.c_str());
-        ExecuteSystemCommand("chmod -R 755 ./erf_data/");
+        System(cmd.c_str());
+        System("chmod -R 755 ./erf_data/");
     }
     static void TearDownTestCase()
     {
         std::cout << "erf_test TearDown" << std::endl;
-    }
-    static int ExecuteSystemCommand(const std::string& cmd) {
-        // 这里先用system，以后统一替换
-        return system(cmd.c_str());
-    }    
+    }   
 private:
     const static std::string rootPath;
     const static std::string dataPath;
@@ -65,11 +61,11 @@ inline T1 CeilAlign(T1 a, T2 b)
 
 TEST_F(ErfTest, test_case_float32_1)
 {
-    ExecuteSystemCommand("pwd");  
-    ExecuteSystemCommand("ls -la erf_data 2>/dev/null || echo 'erf_data not found'");
+    System("pwd");  
+    System("ls -la erf_data 2>/dev/null || echo 'erf_data not found'");
     
     uint32_t blockDim = 1;
-    ExecuteSystemCommand("cd ./erf_data/ && python3 gen_data.py '(1024)' 'float32'");
+    System("cd ./erf_data/ && python3 gen_data.py '(1024)' 'float32'");
     uint32_t dataCount = INPUT_DATA_NUM;
     size_t inputByteSize = dataCount * sizeof(float);
 
@@ -108,5 +104,5 @@ TEST_F(ErfTest, test_case_float32_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    ExecuteSystemCommand("cd ./erf_data/ && python3 compare_data.py 'float32'");
+    System("cd ./erf_data/ && python3 compare_data.py 'float32'");
 }
