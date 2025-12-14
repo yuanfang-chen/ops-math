@@ -70,25 +70,31 @@ namespace ge {
 
 REG_OP(Col2Im)
     // Input: column format data [N, C*kH*kW, L]
-    .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16}))
+    .INPUT(col, TensorType({DT_FLOAT, DT_FLOAT16}))
     
     // Output: image format data [N, C, H, W]
-    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16}))
+    .OUTPUT(x, TensorType({DT_FLOAT, DT_FLOAT16}))
     
     // Required attribute: output spatial size [H, W]
-    .REQUIRED_ATTR(output_size, ListInt)
+    .ATTR(output_h, Int, 4)
+    .ATTR(output_w, Int, 4)
     
     // Required attribute: kernel size [kH, kW]
-    .REQUIRED_ATTR(kernel_size, ListInt)
-    
-    // Optional attribute: dilation [dH, dW], default [1, 1]
-    .ATTR(dilation, ListInt, {1, 1})
-    
-    // Optional attribute: padding [pH, pW], default [0, 0]
-    .ATTR(padding, ListInt, {0, 0})
-    
+    .ATTR(kernel_h, Int, 2)
+    .ATTR(kernel_w, Int, 2)
+
     // Optional attribute: stride [sH, sW], default [1, 1]
-    .ATTR(stride, ListInt, {1, 1})
+    .ATTR(stride_val, Int, 1)
+
+    // Optional attribute: padding [pH, pW], default [0, 0]
+    .ATTR(padding_val, Int, 0)
+
+    // Optional attribute: dilation [dH, dW], default [1, 1]
+    .ATTR(dilation_val, Int, 1)
+    
+    
+    
+    
     
     .OP_END_FACTORY_REG(Col2Im)
 

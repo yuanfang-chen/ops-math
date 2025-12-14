@@ -215,8 +215,6 @@ __aicore__ inline void Col2Im<T>::Compute(int32_t progress, int32_t current_tile
     // 复制结果
     AscendC::DataCopy(xLocal, accumLocal, this->aligned_tile_size);
     
-    tempBuffer.FreeTensor(tempLocal);
-    accumBuffer.FreeTensor(accumLocal);
     outQueueX.EnQue<T>(xLocal);
 }
 

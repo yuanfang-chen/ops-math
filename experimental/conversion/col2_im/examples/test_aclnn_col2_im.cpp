@@ -95,52 +95,43 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
     // 2. 构造输入与输出，需要根据API的接口自定义构造
-    // Col2Im输入: [N, C*kernel_h*kernel_w, L] 其中 L = out_H * out_W
-    // 示例: 对应im2col的输出作为col2im的输入
+    // Col2Im输入: [N, C*kernel_h*kernel_w, L]
+    // 示例: batch=1, channels=3, kernel=2x2, L=9
     
-    // 设置参数
+    // 参数定义
     int64_t N = 1;
     int64_t C = 3;
-    int64_t H = 4;  // 目标输出高度
-    int64_t W = 4;  // 目标输出宽度
+    int64_t kernel_h = 2;
+    int64_t kernel_w = 2;
+    int64_t stride = 1;
+    int64_t padding = 0;
+    int64_t dilation = 1;
     
-    // 卷积参数
-    std::vector<int64_t> kernelSizeVec = {2, 2};
-    int64_t kernel_h = kernelSizeVec[0];
-    int64_t kernel_w = kernelSizeVec[1];
+    // 输出图像尺寸 (目标)
+    int64_t H = 4;  // 输出高度
+    int64_t W = 4;  // 输出宽度
     
-    std::vector<int64_t> strideVec = {1, 1};
-    int64_t stride_val = strideVec[0];
-    
-    std::vector<int64_t> paddingVec = {0, 0};
-    int64_t padding_val = paddingVec[0];
-    
-    std::vector<int64_t> dilationVec = {1, 1};
-    int64_t dilation_val = dilationVec[0];
-    
-    // 计算输入shape (col格式)
-    // out_H = (H + 2*padding - dilation*(kernel_h-1) - 1) / stride + 1
-    // out_W = (W + 2*padding - dilation*(kernel_w-1) - 1) / stride + 1
-    int64_t out_H = (H + 2 * padding_val - dilation_val * (kernel_h - 1) - 1) / stride_val + 1;
-    int64_t out_W = (W + 2 * padding_val - dilation_val * (kernel_w - 1) - 1) / stride_val + 1;
-    int64_t input_channels = C * kernel_h * kernel_w;  // C*kH*kW
-    int64_t L = out_H * out_W;
+    // 根据输出尺寸计算输入col格式的维度
+    int64_t out_H = (H + 2 * padding - dilation * (kernel_h - 1) - 1) / stride + 1;
+    int64_t out_W = (W + 2 * padding - dilation * (kernel_w - 1) - 1) / stride + 1;
+    int64_t L = out_H * out_W;  // L = 3 * 3 = 9
+    int64_t input_channels = C * kernel_h * kernel_w;  // 3 * 2 * 2 = 12
     
     LOG_PRINT("=== Col2Im Test Parameters ===\n");
-    LOG_PRINT("Target output shape (image): [%ld, %ld, %ld, %ld]\n", N, C, H, W);
+    LOG_PRINT("Target output image: [%ld, %ld, %ld, %ld] (N, C, H, W)\n", N, C, H, W);
     LOG_PRINT("Kernel: %ldx%ld, Stride: %ld, Padding: %ld, Dilation: %ld\n", 
-              kernel_h, kernel_w, stride_val, padding_val, dilation_val);
-    LOG_PRINT("Input shape (col): [%ld, %ld, %ld] (N, C*kh*kw, L)\n", N, input_channels, L);
-    LOG_PRINT("Derived: out_H=%ld, out_W=%ld, L=%ld\n", out_H, out_W, L);
-
-    // 3. 构造输入tensor (col格式数据)
+              kernel_h, kernel_w, stride, padding, dilation);
+    LOG_PRINT("Input col shape: [%ld, %ld, %ld] (N, C*kh*kw, L)\n", N, input_channels, L);
+    LOG_PRINT("out_H=%ld, out_W=%ld, L=%ld\n\n", out_H, out_W, L);
+    
+    // 创建输入tensor (col格式)
     aclTensor* input = nullptr;
     void* inputDeviceAddr = nullptr;
-    std::vector<int64_t> inputShape = {N, input_channels, L};  // [N, C*kH*kW, L]
+    std::vector<int64_t> inputShape = {N, input_channels, L};  // [1, 12, 9]
     int64_t inputSize = GetShapeSize(inputShape);
-    std::vector<float> inputHostData(inputSize, 1.0f);
+    std::vector<float> inputHostData(inputSize);
     
-    // 为输入数据填充一些测试值
+    // 为输入数据填充测试值 (使用 Im2Col 的输出作为 Col2Im 的输入)
     for (int64_t i = 0; i < inputSize; i++) {
         inputHostData[i] = static_cast<float>(i % 10);
     }
@@ -148,47 +139,33 @@ int main()
     ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT, &input);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 4. 创建输出尺寸参数 - aclIntArray对象
-    // outputSize: [H, W] - 目标输出图像的高度和宽度
-    std::vector<int64_t> outputSizeVec = {H, W};
-    aclIntArray* outputSize = aclCreateIntArray(outputSizeVec.data(), outputSizeVec.size());
-    CHECK_RET(outputSize != nullptr, LOG_PRINT("create outputSize failed\n"); return -1);
-    
-    // kernelSize: [kernel_h, kernel_w]
-    aclIntArray* kernelSize = aclCreateIntArray(kernelSizeVec.data(), kernelSizeVec.size());
-    CHECK_RET(kernelSize != nullptr, LOG_PRINT("create kernelSize failed\n"); return -1);
-    
-    // dilation: [dilation_h, dilation_w]
-    aclIntArray* dilation = aclCreateIntArray(dilationVec.data(), dilationVec.size());
-    CHECK_RET(dilation != nullptr, LOG_PRINT("create dilation failed\n"); return -1);
-    
-    // padding: [padding_h, padding_w]
-    aclIntArray* padding = aclCreateIntArray(paddingVec.data(), paddingVec.size());
-    CHECK_RET(padding != nullptr, LOG_PRINT("create padding failed\n"); return -1);
-    
-    // stride: [stride_h, stride_w]
-    aclIntArray* stride = aclCreateIntArray(strideVec.data(), strideVec.size());
-    CHECK_RET(stride != nullptr, LOG_PRINT("create stride failed\n"); return -1);
+    // 打印输入数据（前20个）
+    LOG_PRINT("Input col data (first 20 values):\n");
+    for (int64_t i = 0; i < std::min((int64_t)20, inputSize); i++) {
+        LOG_PRINT("  input[%ld] = %.1f\n", i, inputHostData[i]);
+    }
+    LOG_PRINT("\n");
 
-    // 5. 构造输出tensor (恢复的图像格式)
+    // 4. 构造输出tensor (图像格式)
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
-    std::vector<int64_t> outShape = {N, C, H, W};  // [N, C, H, W]
+    std::vector<int64_t> outShape = {N, C, H, W};  // [1, 3, 4, 4]
     int64_t outSize = GetShapeSize(outShape);
     std::vector<float> outHostData(outSize, 0.0f);
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 6. 调用CANN算子库API
+    // 5. 调用CANN算子库API
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
 
-    // 7. 调用aclnnCol2Im第一段接口
+    // 6. 调用aclnnCol2Im第一段接口
     ret = aclnnCol2ImGetWorkspaceSize(
-        input, outputSize, kernelSize, dilation, padding, stride, out, &workspaceSize, &executor);
+        input, H, W, kernel_h, kernel_w, stride, padding, dilation, 
+        out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCol2ImGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
-    LOG_PRINT("Workspace size required: %lu bytes\n", workspaceSize);
+    LOG_PRINT("Workspace size: %lu bytes\n", workspaceSize);
 
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
@@ -197,28 +174,24 @@ int main()
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
 
-    // 8. 调用aclnnCol2Im第二段接口
+    // 7. 调用aclnnCol2Im第二段接口
     ret = aclnnCol2Im(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCol2Im failed. ERROR: %d\n", ret); return ret);
 
-    // 9. （固定写法）同步等待任务执行结束
+    // 8. （固定写法）同步等待任务执行结束
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
-    // 10. 获取输出的值，将device侧内存上的结果拷贝至host侧
+    // 9. 获取输出的值，将device侧内存上的结果拷贝至host侧
     LOG_PRINT("\n=== Col2Im Output Results ===\n");
+    LOG_PRINT("Output shape: [%ld, %ld, %ld, %ld] (N, C, H, W)\n", N, C, H, W);
     PrintOutResult(outShape, &outDeviceAddr);
 
-    // 11. 释放aclTensor和aclIntArray
+    // 10. 释放aclTensor
     aclDestroyTensor(input);
     aclDestroyTensor(out);
-    aclDestroyIntArray(outputSize);
-    aclDestroyIntArray(kernelSize);
-    aclDestroyIntArray(dilation);
-    aclDestroyIntArray(padding);
-    aclDestroyIntArray(stride);
 
-    // 12. 释放device资源
+    // 11. 释放device资源
     aclrtFree(inputDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > static_cast<uint64_t>(0)) {
@@ -227,7 +200,7 @@ int main()
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
 
-    // 13. acl去初始化
+    // 12. acl去初始化
     aclFinalize();
 
     LOG_PRINT("\n=== Col2Im execution completed successfully ===\n");

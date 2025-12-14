@@ -207,40 +207,40 @@ int CreateOppInGraph(
     
     // 输入: [N, C*kH*kW, L] = [1, 12, 9]
     std::vector<int64_t> inputShape = {N, input_channels, L};
-    ADD_INPUT(1, x, inDtype, inputShape);
+    ADD_INPUT(1, col, inDtype, inputShape);
     
-    // ADD_ATTR(output_h, 4);
-    // ADD_ATTR(output_w, 4);
-    // ADD_ATTR(kernel_h, 2);
-    // ADD_ATTR(kernel_w, 2);
-    // ADD_ATTR(stride_val, 1);
-    // ADD_ATTR(padding_val, 0);
-    // ADD_ATTR(dilation_val, 1);
+    ADD_ATTR(output_h, 4);
+    ADD_ATTR(output_w, 4);
+    ADD_ATTR(kernel_h, 2);
+    ADD_ATTR(kernel_w, 2);
+    ADD_ATTR(stride_val, 1);
+    ADD_ATTR(padding_val, 0);
+    ADD_ATTR(dilation_val, 1);
 
-    // 设置属性 - 注意: Col2Im 需要 output_size 而不是 kernel_size 作为第一个参数
-    // output_size: [H, W] = [4, 4]
-    std::vector<int64_t> outputSizeData = {H, W};
-    ADD_INT_LIST_ATTR(output_size, outputSizeData);
+    // // 设置属性 - 注意: Col2Im 需要 output_size 而不是 kernel_size 作为第一个参数
+    // // output_size: [H, W] = [4, 4]
+    // std::vector<int64_t> outputSizeData = {H, W};
+    // ADD_INT_LIST_ATTR(output_size, outputSizeData);
     
-    // kernel_size: [2, 2]
-    std::vector<int64_t> kernelSizeData = {kernel_h, kernel_w};
-    ADD_INT_LIST_ATTR(kernel_size, kernelSizeData);
+    // // kernel_size: [2, 2]
+    // std::vector<int64_t> kernelSizeData = {kernel_h, kernel_w};
+    // ADD_INT_LIST_ATTR(kernel_size, kernelSizeData);
     
-    // dilation: [1, 1]
-    std::vector<int64_t> dilationData = {dilation_val, dilation_val};
-    ADD_INT_LIST_ATTR(dilation, dilationData);
+    // // dilation: [1, 1]
+    // std::vector<int64_t> dilationData = {dilation_val, dilation_val};
+    // ADD_INT_LIST_ATTR(dilation, dilationData);
     
-    // padding: [0, 0]
-    std::vector<int64_t> paddingData = {padding_val, padding_val};
-    ADD_INT_LIST_ATTR(padding, paddingData);
+    // // padding: [0, 0]
+    // std::vector<int64_t> paddingData = {padding_val, padding_val};
+    // ADD_INT_LIST_ATTR(padding, paddingData);
     
-    // stride: [1, 1]
-    std::vector<int64_t> strideData = {stride_val, stride_val};
-    ADD_INT_LIST_ATTR(stride, strideData);
+    // // stride: [1, 1]
+    // std::vector<int64_t> strideData = {stride_val, stride_val};
+    // ADD_INT_LIST_ATTR(stride, strideData);
     
     // 输出: [N, C, H, W] = [1, 3, 4, 4]
     std::vector<int64_t> outputShape = {N, C, H, W};
-    ADD_OUTPUT(1, y, inDtype, outputShape);
+    ADD_OUTPUT(1, x, inDtype, outputShape);
     
     outputs.push_back(col2im_op);
     
