@@ -35,8 +35,8 @@ protected:
     {
         std::cout << "erf_test SetUp" << std::endl;
         const string cmd = "cp -rf " + dataPath + " ./";   
-        System(cmd.c_str());
-        System("chmod -R 755 ./erf_data/");
+        system(cmd.c_str());
+        system("chmod -R 755 ./erf_data/");
     }
     static void TearDownTestCase()
     {
@@ -61,11 +61,11 @@ inline T1 CeilAlign(T1 a, T2 b)
 
 TEST_F(ErfTest, test_case_float32_1)
 {
-    System("pwd");  
-    System("ls -la erf_data 2>/dev/null || echo 'erf_data not found'");
+    system("pwd");  
+    system("ls -la erf_data 2>/dev/null || echo 'erf_data not found'");
     
     uint32_t blockDim = 1;
-    System("cd ./erf_data/ && python3 gen_data.py '(1024)' 'float32'");
+    system("cd ./erf_data/ && python3 gen_data.py '(1024)' 'float32'");
     uint32_t dataCount = INPUT_DATA_NUM;
     size_t inputByteSize = dataCount * sizeof(float);
 
@@ -104,5 +104,5 @@ TEST_F(ErfTest, test_case_float32_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    System("cd ./erf_data/ && python3 compare_data.py 'float32'");
+    system("cd ./erf_data/ && python3 compare_data.py 'float32'");
 }
