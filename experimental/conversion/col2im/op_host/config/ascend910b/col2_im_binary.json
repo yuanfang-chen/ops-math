@@ -1,0 +1,137 @@
+{
+  "op_type": "Col2Im",
+  "op_list": [
+    {
+      "bin_filename": "Col2Im_a1532827238e1555db7b997c7bce2928",
+      "inputs": [
+        {
+          "name": "col",
+          "index": 0,
+          "dtype": "float32",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [
+            -2
+          ],
+          "format_match_mode": "FormatAgnostic"
+        }
+      ],
+      "attrs": [
+        {
+          "name": "output_h",
+          "dtype": "int",
+          "value": 4
+        },
+        {
+            "name": "output_w",
+            "dtype": "int",
+            "value": 4
+        },
+        {
+            "name": "kernel_h",
+            "dtype": "int",
+            "value": 2
+        },
+        {
+            "name": "kernel_w",
+            "dtype": "int",
+            "value": 2
+        },
+        {
+            "name": "stride_val",
+            "dtype": "int",
+            "value": 1
+        },
+        {
+            "name": "padding_val",
+            "dtype": "int",
+            "value": 0
+        },
+        {
+            "name": "dilation_val",
+            "dtype": "int",
+            "value": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "x",
+          "index": 0,
+          "dtype": "float32",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [
+            -2
+          ],
+          "format_match_mode": "FormatAgnostic"
+        }
+      ]
+    },
+    {
+      "bin_filename": "Col2Im_11132827238e1555db7b997c7bce2928",
+      "inputs": [
+        {
+          "name": "col",
+          "index": 0,
+          "dtype": "float16",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [
+            -2
+          ],
+          "format_match_mode": "FormatAgnostic"
+        }
+      ],
+      "attrs": [
+        {
+          "name": "output_h",
+          "dtype": "int",
+          "value": 4
+        },
+        {
+            "name": "output_w",
+            "dtype": "int",
+            "value": 4
+        },
+        {
+            "name": "kernel_h",
+            "dtype": "int",
+            "value": 2
+        },
+        {
+            "name": "kernel_w",
+            "dtype": "int",
+            "value": 2
+        },
+        {
+            "name": "stride_val",
+            "dtype": "int",
+            "value": 1
+        },
+        {
+            "name": "padding_val",
+            "dtype": "int",
+            "value": 0
+        },
+        {
+            "name": "dilation_val",
+            "dtype": "int",
+            "value": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "x",
+          "index": 0,
+          "dtype": "float16",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [
+            -2
+          ],
+          "format_match_mode": "FormatAgnostic"
+        }
+      ]
+    }
+  ]
+}
