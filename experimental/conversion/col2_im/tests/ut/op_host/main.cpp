@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /**
  * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
  * and is contributed to the CANN Open Software.
@@ -18,6 +19,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
 
+=======
+>>>>>>> 0fad06aa... ut
 #include <gtest/gtest.h>
 #include <iostream>
 
