@@ -19,35 +19,29 @@
  */
 
 /*!
- * \file dot_proto.h
- * \brief
-*/
-#ifndef OPS_OP_PROTO_INC_DOT_H_
-#define OPS_OP_PROTO_INC_DOT_H_
+ * \file dot_v2_graph_infer.cpp
+ * \brief dot v2 operater graph infer resource
+ */
+#include "register/op_impl_registry.h"
+#include "log/log.h"
 
-#include "graph/operator_reg.h"
-#include "graph/types.h"
+namespace ops {
+using namespace ge;
 
-namespace ge {
+static constexpr int64_t IDX_0 = 0;
 
-/**
-*@brief Returns the dot product of 'x1' and 'x2'.
-*@par Inputs:
-*Two inputs, including:
-* @li x1: A ND Tensor. Must be one of the following types: float32,float16.
-* @li x2: A ND Tensor. Must be one of the following types: float32,float16. \n
+static ge::graphStatus InferDataTypeDotV2(gert::InferDataTypeContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeDotV2");
 
-*@par Outputs:
-*y: A ND Tensor. Must be one of the following types: float32,float16.
-*@par Third-party framework compatibility
-*Compatible with the TensorFlow operator Dot.
-*/
-REG_OP(Dot)
-    .INPUT(x1, TensorType({DT_FLOAT, DT_FLOAT16}))
-    .INPUT(x2, TensorType({DT_FLOAT, DT_FLOAT16}))
-    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16}))
-    .OP_END_FACTORY_REG(Dot)
+    // 设置输出的dtype
+    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
+    context->SetOutputDataType(IDX_0, sizeDtype);
 
-} // namespace ge
+    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeDotV2");
+    return GRAPH_SUCCESS;
+}
 
-#endif // OPS_OP_PROTO_INC_Dot_H_
+IMPL_OP(DotV2).InferDataType(InferDataTypeDotV2);
+
+}; // namespace ops
