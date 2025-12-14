@@ -14,8 +14,8 @@
  * \brief
  */
 
-#ifndef ones_like_TILING_DEF_H
-#define ones_like_TILING_DEF_H
+#ifndef ONES_LIKE_TILING_DEF_H
+#define ONES_LIKE_TILING_DEF_H
 
 #include "register/tilingdata_base.h"
 
@@ -27,4 +27,4 @@ struct OnesLikeCompileInfo {
 };
 } // namespace optiling
 
-#endif // ones_like_TILING_DEF_H
+#endif // ONES_LIKE_TILING_DEF_H

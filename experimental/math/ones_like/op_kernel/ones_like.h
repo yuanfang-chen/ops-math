@@ -13,8 +13,8 @@
  * \file ones_like.h
  * \brief
  */
-#ifndef ones_like_H
-#define ones_like_H
+#ifndef ONES_LIKE_H
+#define ONES_LIKE_H
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
@@ -120,4 +120,4 @@ __aicore__ inline void OnesLike<T>::Process()
 }
 
 } // namespace NsOnesLike
-#endif // ones_like_H
+#endif // ONES_LIKE_H

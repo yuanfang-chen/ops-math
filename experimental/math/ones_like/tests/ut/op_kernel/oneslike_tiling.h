@@ -13,8 +13,8 @@
  * \brief
  */
 
-#ifndef _ones_like_TILING_H_
-#define _ones_like_TILING_H_
+#ifndef _ONES_LIKE_TILING_H_
+#define _ONES_LIKE_TILING_H_
 
 #include <cstdint>
 
@@ -55,4 +55,4 @@ inline void InitTilingData(uint8_t *tiling, OnesLikeTilingData *constData)
     OnesLikeTilingData tilingData;    \
     InitTilingData(tilingArg, &tilingData)
 
-#endif // _ones_like_TILING_H_
+#endif // _ONES_LIKE_TILING_H_

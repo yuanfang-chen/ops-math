@@ -14,8 +14,8 @@
  * \brief ones_like tiling key declare
  */
 
-#ifndef __ones_like_TILING_KEY_H__
-#define __ones_like_TILING_KEY_H__
+#ifndef __ONES_LIKE_TILING_KEY_H__
+#define __ONES_LIKE_TILING_KEY_H__
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
