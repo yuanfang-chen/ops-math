@@ -1,188 +1,334 @@
-## 需求背景	
+# aclnnInplaceOne
 
-### 需求来源			
-- 通过社区任务完成开源仓算子贡献的需求
-
-### 背景介绍
-
-- 算子功能: 创建一个与给定张量形状相同且所有元素都为 1 的新张量。
-1. ones_like算子实现优化
-   - kernel实现：
-      - /usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/dynamic/ones_like.py
-   - 算子原型：
-      - /usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_proto/inc/elewise_calculation_ops.h
-   - 算子信息库：
-      - /usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/config/ascend910b/aic-ascend910b-ops-info.json
-
-2. ones_like算子现状分析	
-   1. TBE算子支持的数据类型和数据格式
-      - ones_like算子输入数据input_data支持FLOAT16、FLOAT32、INT32、INT8、UINT8、BF16、BOOL数据类型，ND数据格式的输入。
-      - 输出数据类型与输入数据类型保持一致。
-   2. TBE算子实现描述
-      1. 对bf16数据类型，先生成fp16类型的tensor 1，然后broadcast到目标shape，再cast到float32类型，最后round到bf16类型。
-      2. 对int8、uint8数据类型，先生成fp16类型的tensor 1，然后broadcast到目标shape，再cast（使能f1628IntegerFlag）到int8/uint8类型。
-      3. 对bool数据类型，当作int8类型处理。
-      4. 对其他数据类型（int32、float16、float32），生成对应类型的tensor 1，直接broadcast到目标shape，最后进行cast。
-   3. TBE算子实现流程图	
-      - ones_like算子TBE版本的整体流程图如下图所示：
-
-```mermaid
-graph TD
-    A[开始] -->B{src_dtype}
-    B -->|bf16| C1[生成 fp16 Tensor1]
-    B -->|int8, uint8| C2[生成 fp16 Tensor1]
-    B -->|bool| C4[直接当作 int8 处理<br/>]
-    B -->|int32, float16, float32| C5[生成 int32 Tensor1]
-
-    C1 --> D1[Broadcast 到目标 shape]
-    C2 --> D2[Broadcast 到目标 shape]
-    C4 --> C2
-    C5 --> D5[Broadcast 到目标 shape]
-
-    D1 --> E1[Cast 到 float32]
-    D2 --> E2[Cast 到 int8/uint8<br/>启用 f1628IntegerFlag]
-    D5 --> E5[Cast（保持 int32/float16/float32）]
-
-    E1 --> F1[Round 到 bf16输出]
-    E2 --> F2[输出 int8/uint8]
-    E5 --> F5[输出 int32/float16/float32]
-
-    F1 --> G[结束]
-    F2 --> G
-    F5 --> G
-```
-
-## 需求分析
-
-1. 外部组件依赖
-   <!-- 根据实际情况选择已适配的外部依赖 -->
-2. 内部适配模块			
-   <!-- 根据实际情况选择已适配的内部模块 -->
-3. 需求模块设计	
-   1. AscendC算子原型		
-      <!-- 除《算子任务书》中不要求适配的部分外，其他TBE算子对齐 -->
-   2. AscendC算子相关约束		
-      <!-- 填写与TBE算子相比缺失那些功能 -->
-
-## 需求详细设计
-
-### 使能方式
-
-参考ops-math/math/ones_like已有API，使用aclnnInplaceOneGetWorkspaceSize和aclnnInplaceOne接口，使用此算子。
-
-### 需求总体设计	
-
-#### host侧设计
-
-1. 分核策略	
-   1. 优先使用满核的原则。
-   2. 如果核间能均分，可视作无大小核区分，大核小核数据块一致；
-   3. 如果核间不能均分，需要将余出的数据块分配到前几个核上。
-   4. 计算方法：
-```c
-// block_num 表示有几个核，size 表示数据量
-// 计算每个核处理的数据量
-block_size = size / block_num;
-// 大核个数
-formerNum = (size % block_num) == 0 ? block_num : (size % block_num);
-// 小核个数
-tailNum = block_num - formerNum;
-// 小核数据量
-tailLength = block_size;
-// 大核数据量
-formerLength = block_size + (tailNum == 0 ? 0 : 1);
-```
-   1. 数据量很小时，直接使用单核处理，不再用多核。
-
-1. 数据分块和内存优化策略	
-   单core内切分策略
-   1. 充分使用UB空间的原则。
-   2. 需要考虑不同硬件的UB大小不同、是否开启double buffer、kernel侧API实现过程中是否需要临时数据的储存，综合考虑单核内切分的大小。
-   3. 计算方法：
-```c
-// 计算每个tile的最大数据量
-max_tile_len = size_ub / sizeof(dtype) / 2;
-
-// 大核数据块切分
-// 大核tile长度
-formerTileLength = MIN(max_tile_len, formerLength);
-// 大核每个tile数据量
-formerTileNum = (formerLength + formerTileLength - 1) / formerTileLength;
-// 大核最后一个tile数据量
-formerLastTileLength = formerLength - (formerTileNum - 1) * formerTileLength;
-
-// 小核数据块切分
-// 小核tile长度
-tailTileLength = MIN(max_tile_len, tailLength);
-// 小核每个tile数据量
-tailTileNum = (tailLength + tailTileLength - 1) / tailTileLength;
-// 小核最后一个tile数据量
-tailLastTileLength = tailLength - (tailTileNum - 1) * tailTileLength;
-```
-
-1. tilingKey规划策略	
-   1. 对每种数据类型，设置一个tilingkey。
-
-#### kernel侧设计	
-   1. kernel侧实现描述	
-      - 进行Init和Process两个阶段，其中Process包括计算（Compute）、搬出（CopyOut）两个阶段。
-      - 使用Duplicate初始化UB，
-        - 数据类型是INT32、FLOAT16、FLOAT32时，直接使用对应类型scalar 1进行Duplicate；
-        - 数据类型是UINT8、INT8时，先将相邻元素组合成UINT16类型即0x0101，然后再将Reinterpret成UINT16类型的tensor，使用scalar 0x0101进行Duplicate。
-        - 数据类型是BOOL时，直接使用int8类型的实现。
-        - 数据类型是BF16时，将Reinterpret成UINT16类型的tensor，使用scalar 0x3F80 (BF16类型的16进制1)进行Duplicate。
-      - 将UB中的tensor搬出到Global Memory中。
-   2. AscendC实现流程图	
-   ones_like算子流程见下图。
-
-```mermaid
-graph TD
-   A[Init阶段] --> B{dtype}
-   B -->|INT32, FLOAT16, FLOAT32| C1[scalar=1]
-   B -->|UINT8, INT8| C4[tensor Reinterpret为UINT16, scalar, 使用UINT16 scalar 0x0101]
-   B -->|BOOL| H[直接跳转到INT8实现]
-   B -->|BF16| C7[tensor Reinterpret为UINT16，scalar使用0x3F80]
-
-   H --> C4
-   C1 --> D[Duplicate scalar]
-   C4 --> D
-   C7 --> D
-
-   D --> E[End]
-```
-
-#### AscendC实现流程图与TBE流程图存在的差异点和原因
-
-1. TBE的实现主要是利用已有的Broadcast算子和Cast算子间接实现的，受限于算子支持类型的限制，多了一些中间步骤。
-2. 而Ascend C算子的实现则是直接在UB中初始化一个全为1的tensor，然后进行将结果输出，可以直接支持各种数据类型，不需要Cast。
-3. 实现差异并不会带来精度变化。
-
-### 支持硬件
+## 产品支持情况
 
 | 产品                                                                            | 是否支持 |
 | :------------------------------------------------------------------------------ | :------: |
 | <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
 
+## 功能说明
 
-### 算子约束限制
+- 算子功能: 创建一个与给定张量形状相同且所有元素都为 1 的新张量。
+## 函数原型
 
-| 参数名 | 类别     | 描述                                         | 数据类型                                         | 数据格式 |
-| :----- | :------- | :------------------------------------------- | :----------------------------------------------- | :------- |
-| input  | 输入张量 | 输入张量。                                   | FLOAT16、FLOAT32、INT32、INT8、UINT8、BF16、BOOL | ND       |
-| output | 输出张量 | 与输入张量形状相同的新张量，所有元素都为 1。 | 与input一致                                      | ND       |
+每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnInplaceOneGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnInplaceOne”接口执行计算。
+
+```Cpp
+aclnnStatus aclnnInplaceOneGetWorkspaceSize(
+  const aclTensor *self, 
+  uint64_t        *workspaceSize, 
+  aclOpExecutor  **executor)
+```
+
+```Cpp
+aclnnStatus aclnnInplaceOne(
+  void              *workspace, 
+  uint64_t           workspaceSize, 
+  aclOpExecutor     *executor, 
+  const aclrtStream  stream)
+```
+
+## aclnnInplaceOneGetWorkspaceSize
+
+- **参数说明：**
+
+  <table style="undefined;table-layout: fixed; width: 1494px"><colgroup>
+  <col style="width: 146px">
+  <col style="width: 110px">
+  <col style="width: 301px">
+  <col style="width: 219px">
+  <col style="width: 328px">
+  <col style="width: 101px">
+  <col style="width: 143px">
+  <col style="width: 146px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度(shape)</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入/输出</td>
+      <td>输入/输出张量，数据类型和数据格式在支持的范围之内。</td>
+      <td>无</td>
+      <td>FLOAT16、FLOAT32、INT32、INT8、UINT8、BF16、BOOL</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
+- **返回值：**
+
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+
+  第一段接口会完成入参校验，出现以下场景时报错：
+
+  <table style="undefined;table-layout: fixed;width: 1155px"><colgroup>
+  <col style="width: 319px">
+  <col style="width: 144px">
+  <col style="width: 671px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回码</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的tensor是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="8">161002</td>
+      <td>self的数据类型和数据格式不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>self的数据维度超过了8维。</td>
+    </tr>
+    <tr>
+      <td>self的数据形状不一致。</td>
+    </tr>
+  </tbody></table>
+
+## aclnnInplaceOne
+
+- **参数说明：**
+
+  <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
+  <col style="width: 173px">
+  <col style="width: 112px">
+  <col style="width: 668px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnInplaceOneGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
+- **返回值：**
+
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
 
 
+## 调用说明
 
-## 特性交叉分析
+| 调用方式  | 样例代码                                                               | 说明                                           |
+| :-------- | :--------------------------------------------------------------------- | :--------------------------------------------- |
+| aclnn接口 | [test_ones_like](ops-math/ones_like/examples/test_aclnn_ones_like.cpp) | 通过[aclnnInplaceOne]接口方式调用ones_like算子。 |
+
+## 约束说明
 
 无
 
-## 可维可测分析	
+## 调用示例
 
-### 精度标准/性能标准
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/context/编译与运行样例.md)。
 
-精度不低于TBE，性能不低于TBE
+```Cpp
+/**
+ * This program is free software, you can redistribute it and/or modify it.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
+ * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
-### 兼容性分析
+#include <iostream>
+#include <vector>
+#include "acl/acl.h"
+#include "aclnn_ones.h"
 
-无
+#define CHECK_RET(cond, return_expr) \
+    do {                             \
+        if (!(cond)) {               \
+            return_expr;             \
+        }                            \
+    } while (0)
+
+#define LOG_PRINT(message, ...)         \
+    do {                                \
+        printf(message, ##__VA_ARGS__); \
+    } while (0)
+
+int64_t GetShapeSize(const std::vector<int64_t>& shape)
+{
+    int64_t shapeSize = 1;
+    for (auto i : shape) {
+        shapeSize *= i;
+    }
+    return shapeSize;
+}
+
+void PrintOutResult(std::vector<int64_t>& shape, void** deviceAddr)
+{
+    auto size = GetShapeSize(shape);
+    std::vector<float> resultData(size, 0);
+    auto ret = aclrtMemcpy(
+        resultData.data(), resultData.size() * sizeof(resultData[0]), *deviceAddr, size * sizeof(resultData[0]),
+        ACL_MEMCPY_DEVICE_TO_HOST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
+    LOG_PRINT("size:%d\n", size);
+    for (int64_t i = 0; i < size; i++) {
+        if(resultData[i] != 1.f) {
+            LOG_PRINT("error result[%ld] is: %f\n", i, resultData[i]);
+            break;
+        }
+    }
+}
+
+int Init(int32_t deviceId, aclrtStream* stream)
+{
+    // 固定写法，初始化
+    auto ret = aclInit(nullptr);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
+    ret = aclrtSetDevice(deviceId);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
+    ret = aclrtCreateStream(stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
+    return 0;
+}
+
+template <typename T>
+int CreateAclTensor(
+    const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr, aclDataType dataType,
+    aclTensor** tensor)
+{
+    auto size = GetShapeSize(shape) * sizeof(T);
+    // 2. 申请device侧内存
+    auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
+    // 3. 调用aclrtMemcpy将host侧数据拷贝到device侧内存上
+    ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
+
+    // 计算连续tensor的strides
+    std::vector<int64_t> strides(shape.size(), 1);
+    for (int64_t i = shape.size() - 2; i >= 0; i--) {
+        strides[i] = shape[i + 1] * strides[i + 1];
+    }
+
+    // 调用aclCreateTensor接口创建aclTensor
+    *tensor = aclCreateTensor(
+        shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
+        *deviceAddr);
+    return 0;
+}
+
+int main()
+{
+    // 1. 调用acl进行device/stream初始化
+    int32_t deviceId = 0;
+    aclrtStream stream;
+    auto ret = Init(deviceId, &stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
+
+    // 2. 构造输入与输出，需要根据API的接口自定义构造
+    aclTensor* out = nullptr;
+    void* outDeviceAddr = nullptr;
+    std::vector<int64_t> outShape = {32, 4, 4, 4};
+    std::vector<float> outHostData(2048, 1);
+    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+
+    // 3. 调用CANN算子库API，需要修改为具体的Api名称
+    uint64_t workspaceSize = 0;
+    aclOpExecutor* executor;
+
+    // 4. 调用aclnnOnesLike第一段接口
+    ret = aclnnInplaceOneGetWorkspaceSize(out, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceOneGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+
+    // 根据第一段接口计算出的workspaceSize申请device内存
+    void* workspaceAddr = nullptr;
+    if (workspaceSize > static_cast<uint64_t>(0)) {
+        ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
+    }
+
+    // 5. 调用aclnnOnesLike第二段接口
+    ret = aclnnInplaceOne(workspaceAddr, workspaceSize, executor, stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnInplaceOne failed. ERROR: %d\n", ret); return ret);
+
+    // 6. （固定写法）同步等待任务执行结束
+    ret = aclrtSynchronizeStream(stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
+
+    // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
+    PrintOutResult(outShape, &outDeviceAddr);
+
+    // 7. 释放aclTensor，需要根据具体API的接口定义修改
+    aclDestroyTensor(out);
+
+    // 8. 释放device资源
+    aclrtFree(outDeviceAddr);
+    if (workspaceSize > static_cast<uint64_t>(0)) {
+        aclrtFree(workspaceAddr);
+    }
+    aclrtDestroyStream(stream);
+    aclrtResetDevice(deviceId);
+
+    // 9. acl去初始化
+    aclFinalize();
+
+    return 0;
+}
+```
