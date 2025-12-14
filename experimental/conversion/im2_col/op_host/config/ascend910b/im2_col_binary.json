@@ -1,0 +1,107 @@
+{
+  "op_type": "Im2Col",
+  "op_list": [
+    {
+      "bin_filename": "Im2Col_a1532827238e1555db7b997c7bce2928",
+      "inputs": [
+        {
+          "name": "x",
+          "index": 0,
+          "dtype": "float32",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [
+            -2
+          ],
+          "format_match_mode": "FormatAgnostic"
+        }
+      ],
+      "attrs": [
+        {
+          "name": "kernel_h",
+          "dtype": "int",
+          "value": 2
+        },
+        {
+            "name": "kernel_w",
+            "dtype": "int",
+            "value": 2
+        },
+        {
+            "name": "stride_val",
+            "dtype": "int",
+            "value": 1
+        },
+        {
+            "name": "padding_val",
+            "dtype": "int",
+            "value": 0
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "index": 0,
+          "dtype": "float32",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [
+            -2
+          ],
+          "format_match_mode": "FormatAgnostic"
+        }
+      ]
+    },
+    {
+      "bin_filename": "Im2Col_11132827238e1555db7b997c7bce2928",
+      "inputs": [
+        {
+          "name": "x",
+          "index": 0,
+          "dtype": "float16",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [
+            -2
+          ],
+          "format_match_mode": "FormatAgnostic"
+        }
+      ],
+      "attrs": [
+        {
+          "name": "kernel_h",
+          "dtype": "int",
+          "value": 2
+        },
+        {
+            "name": "kernel_w",
+            "dtype": "int",
+            "value": 2
+        },
+        {
+            "name": "stride_val",
+            "dtype": "int",
+            "value": 1
+        },
+        {
+            "name": "padding_val",
+            "dtype": "int",
+            "value": 0
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "index": 0,
+          "dtype": "float16",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [
+            -2
+          ],
+          "format_match_mode": "FormatAgnostic"
+        }
+      ]
+    }
+  ]
+}
