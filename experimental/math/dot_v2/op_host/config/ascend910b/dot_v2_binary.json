@@ -1,8 +1,8 @@
 {
-  "op_type": "Dot",
+  "op_type": "DotV2",
   "op_list": [
     {
-      "bin_filename": "Dot_a1532827238e1555db7b997c7bce2928",
+      "bin_filename": "DotV2_a1532827238e1555db7b997c7bce2928",
       "inputs": [
         {
           "name": "x1",
@@ -44,7 +44,7 @@
       ]
     },
     {
-      "bin_filename": "Dot_11132827238e1555db7b997c7bce2931",
+      "bin_filename": "DotV2_11132827238e1555db7b997c7bce2931",
       "inputs": [
         {
           "name": "x1",
