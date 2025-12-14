@@ -19,15 +19,15 @@
  */
 
 /*!
- * \file dot.cpp
+ * \file dot_v2.cpp
  * \brief
 */
 #include "register/op_def_registry.h"
 
 namespace ops {
-class Dot : public OpDef {
+class DotV2 : public OpDef {
 public:
-    explicit Dot(const char* name) : OpDef(name)
+    explicit DotV2(const char* name) : OpDef(name)
     {
         this->Input("x1")                                       // 输入x1定义
             .ParamType(REQUIRED)                                // 必选输入
@@ -55,9 +55,9 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "dot");    // 这里制定的值会对应到kernel入口文件名.cpp
+            .ExtendCfgInfo("opFile.value", "dot_v2");    // 这里制定的值会对应到kernel入口文件名.cpp
         this->AICore().AddConfig("ascend910b", aicoreConfig);
     }
 };
-OP_ADD(Dot);
+OP_ADD(DotV2);
 } // namespace ops

@@ -37,7 +37,7 @@
 
 #include "experiment_ops.h"
 #include "nn_other.h"
-#include "../op_graph/dot_proto.h"
+#include "../op_graph/dot_v2_proto.h"
 
 #define FAILED -1
 #define SUCCESS 0
@@ -197,10 +197,10 @@ int CreateOppInGraph(
 {
     Status ret = SUCCESS;
     // 自定义代码：添加单算子定义到图中
-    auto dot1 = op::Dot("dot1");
-    std::vector<int64_t> xShape = {8, 1, 1, 1};
-    ADD_INPUT(1, x1, inDtype, xShape,0.0);
-    ADD_INPUT(2, x2, inDtype, xShape,0.0);
+    auto dot1 = op::DotV2("dot1");
+    std::vector<int64_t> xShape = {8, 3};
+    ADD_INPUT(1, x1, inDtype, xShape,1.0);
+    ADD_INPUT(2, x2, inDtype, xShape,1.0);
     //std::vector<int64_t> yShape = {1};
     ADD_OUTPUT(1, y, inDtype, xShape);
 

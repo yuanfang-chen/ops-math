@@ -19,35 +19,21 @@
  */
 
 /*!
- * \file dot_infer.cpp
- * \brief
+ * \file dot_v2_tiling_data.h
+ * \brief tiling data struct
 */
-#include "register/op_impl_registry.h"
-#include "log/log.h"
 
-using namespace ge;
+#ifndef _DOT_V2_TILING_DATA_H_
+#define _DOT_V2_TILING_DATA_H_
 
-namespace ops {
-static constexpr int64_t IDX_0 = 0;
-
-static ge::graphStatus InferShapeDot(gert::InferShapeContext* context)
-{
-    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeDot");
-
-    // get input shapes
-    const gert::Shape* xShape = context->GetInputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
-
-    // get output shapes
-    gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
-
-    // 填充输出shape大小
-    *yShape = *xShape;
-
-    OP_LOGD(context->GetNodeName(), "End to do InferShapeDot");
-    return GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(Dot).InferShape(InferShapeDot);
-} // namespace ops
+struct DotV2TilingData {
+    uint32_t smallCoreDataNum;
+    uint32_t bigCoreDataNum;
+    uint32_t finalBigTileNum;
+    uint32_t finalSmallTileNum;
+    uint32_t tileDataNum;
+    uint32_t smallTailDataNum;
+    uint32_t bigTailDataNum;
+    uint32_t tailBlockNum;
+};
+#endif

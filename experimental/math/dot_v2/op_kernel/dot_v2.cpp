@@ -19,29 +19,18 @@
  */
 
 /*!
- * \file dot_tiling_key.h
- * \brief dot tiling key declare
+ * \file dot_v2.cpp
+ * \brief
 */
 
-#ifndef __DOT_TILING_KEY_H__
-#define __DOT_TILING_KEY_H__
+#include "dot_v2.h"
 
-#include "ascendc/host_api/tiling/template_argument.h"
-
-#define ELEMENTWISE_TPL_SCH_MODE_0 0
-#define ELEMENTWISE_TPL_SCH_MODE_1 1
-
-ASCENDC_TPL_ARGS_DECL(Dot,
-    ASCENDC_TPL_UINT_DECL(schMode, 2, 
-    ASCENDC_TPL_UI_LIST, 
-    ELEMENTWISE_TPL_SCH_MODE_0, 
-    ELEMENTWISE_TPL_SCH_MODE_1));
-
-ASCENDC_TPL_SEL(
-    ASCENDC_TPL_ARGS_SEL(
-    ASCENDC_TPL_UINT_SEL(schMode, 
-    ASCENDC_TPL_UI_LIST, 
-    ELEMENTWISE_TPL_SCH_MODE_0, 
-    ELEMENTWISE_TPL_SCH_MODE_1)));
-
-#endif
+template <uint32_t schMode>
+__global__ __aicore__ void dot_v2(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
+{
+    REGISTER_TILING_DEFAULT(DotV2TilingData);
+    GET_TILING_DATA_WITH_STRUCT(DotV2TilingData, tilingData, tiling);
+    NsDotV2::DotV2<DTYPE_X1> op; // 算子kernel实例获取
+    op.Init(x, y, z,workspace,&tilingData);      // 算子kernel实例初始化
+    op.Process();                       // 算子kernel实例执行
+}
