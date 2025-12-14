@@ -18,7 +18,6 @@
 #define _ERF_TILING_H_
 
 #include <cstdint>
-#include <cstring>
 #include "../../../op_kernel/erf_tiling_data.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "../../../op_kernel/erf.h"
@@ -37,10 +36,7 @@ inline[aicore] void InitTilingData(const __gm__ uint8_t *tiling, ErfTilingData *
 #else
 inline void InitTilingData(uint8_t *tiling, ErfTilingData *constData)
 {
-    if (!tiling || !constData) {
-        return;  // 失败
-    }    
-    std::memcpy(constData, tiling, sizeof(ErfTilingData));
+    memcpy(constData, tiling, sizeof(ErfTilingData));
 }
 #endif // __NPU_TILING__
 
