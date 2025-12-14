@@ -36,6 +36,16 @@
   </tr>
   <tr>
     <td>math</td>
+    <td><a href="../../math/adjacent_difference/README.md">adjacent_difference</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>比较输入张量相邻元素的差异，若相邻元素相同，返回0，否则返回1。</td>
+  </tr>
+  <tr>
+    <td>math</td>
     <td><a href="../../math/angle_v2/README.md">angle_v2</a></td>
     <td>√</td>
     <td>√</td>
@@ -43,6 +53,36 @@
     <td>√</td>
     <td>AI Core</td>
     <td>为输入张量的每一个元素取角度（单位：弧度）。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/bias_add/README.md">bias_add</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>偏置加法。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/cumsum/README.md">cum_sum</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>对输入张量的元素，按照指定维度依次进行累加。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/diag_part/README.md">diag_part</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>获取输入张量对角线元素。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -153,6 +193,26 @@
     <td>√</td>
     <td>AI Core</td>
     <td>对input中的每个元素应用指数为exponent的幂运算。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/reduce_std_v2/README.md">reduce_std_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>计算输入张量指定维度的标准差。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/reduce_var/README.md">reduce_var</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>返回输入张量指定维度的值求得的方差。</td>
   </tr>
   <tr>
     <td>math</td>
