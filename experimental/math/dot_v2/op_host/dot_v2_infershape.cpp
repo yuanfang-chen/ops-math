@@ -19,29 +19,37 @@
  */
 
 /*!
- * \file dot_graph_infer.cpp
- * \brief dot operater graph infer resource
- */
+ * \file dot_v2_infer.cpp
+ * \brief
+*/
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 
-namespace ops {
 using namespace ge;
 
+namespace ops {
 static constexpr int64_t IDX_0 = 0;
 
-static ge::graphStatus InferDataTypeDot(gert::InferDataTypeContext* context)
+static ge::graphStatus InferShapeDotV2(gert::InferShapeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeDot");
+    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeDotV2");
 
-    // 设置输出的dtype
-    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-    context->SetOutputDataType(IDX_0, sizeDtype);
+    // get input shapes
+    const gert::Shape* xShape = context->GetInputShape(IDX_0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
 
-    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeDot");
+    // get output shapes
+    gert::Shape* yShape = context->GetOutputShape(IDX_0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+
+    // 填充输出shape大小
+    // DotV2算子输出为标量
+    yShape->SetDimNum(1);
+    yShape->SetDim(0, 1);
+
+    OP_LOGD(context->GetNodeName(), "End to do InferShapeDotV2");
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP(Dot).InferDataType(InferDataTypeDot);
-
-}; // namespace ops
+IMPL_OP_INFERSHAPE(DotV2).InferShape(InferShapeDotV2);
+} // namespace ops
