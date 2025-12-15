@@ -35,10 +35,10 @@ ge::graphStatus CeilTiling::SetTilingData()
     size_t* currentWorkspace = tilingContext->GetWorkspaceSizes(1);
     currentWorkspace[0] = ASCEND_WORKSPACE;
 
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(static_cast<uint64_t>(tiling.baseTiling.scheMode()), dType);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(static_cast<uint64_t>(tiling->baseTiling.scheMode()), dType);
     OP_LOGD(tilingContext->GetNodeName(), "[TilingData] : tilingKey=%lu", tilingKey);
     tilingContext->SetTilingKey(tilingKey);
-    tilingContext->SetBlockDim(tiling->blockNum);
+    tilingContext->SetBlockDim(tiling->baseTiling.blockNum);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -103,21 +103,17 @@ ge::graphStatus CeilTiling::RunTiling()
     OP_CHECK_IF(
         CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"), return ge::GRAPH_FAILED);
 
-    tiling_ = tilingContext->GetTilingData<CeilTilingData>();
-    OP_CHECK_IF(
-        (tiling_ == nullptr), OP_LOGE(tilingContext, "Get EleBaseTilingData from context failed"),
-        return ge::GRAPH_FAILED);
-
     ge::graphStatus baseTilingResult = ge::GRAPH_FAILED;
+    tiling = tilingContext->GetTilingData<CeilTilingData>();
     if (this->outputDtype == ge::DT_FLOAT16) {
         dType = TPL_FP16;
-        baseTilingResult = elewiseBaseTiling.DoTiling<CeilDAG<half>::OpDag>(*tiling);
+        baseTilingResult = elewiseBaseTiling.DoTiling<CeilDAG<half>::OpDag>(tiling->baseTiling);
     } else if (this->outputDtype == ge::DT_BF16) {
         dType = TPL_BF16;
-        baseTilingResult = elewiseBaseTiling.DoTiling<CeilDAG<bfloat16_t>::OpDag>(*tiling);
+        baseTilingResult = elewiseBaseTiling.DoTiling<CeilDAG<bfloat16_t>::OpDag>(tiling->baseTiling);
     } else if (this->outputDtype == ge::DT_FLOAT) {
         dType = TPL_FP32;
-        baseTilingResult = elewiseBaseTiling.DoTiling<CeilDAG<float>::OpDag>(*tiling);
+        baseTilingResult = elewiseBaseTiling.DoTiling<CeilDAG<float>::OpDag>(tiling->baseTiling);
     } else {
         OP_LOGE(
             tilingContext->GetNodeName(), "output dtype[%s] not support",

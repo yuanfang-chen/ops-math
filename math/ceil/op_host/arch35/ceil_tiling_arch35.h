@@ -30,7 +30,7 @@ class CeilTiling {
 public:
     explicit CeilTiling(gert::TilingContext* context) : tilingContext(context) {};
     ge::graphStatus RunTiling();
-    CeilTilingData tiling;
+    CeilTilingData* tiling;
 
 protected:
     ge::graphStatus CalcOutputDtype();
