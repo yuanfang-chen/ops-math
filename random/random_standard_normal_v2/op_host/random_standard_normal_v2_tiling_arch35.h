@@ -24,7 +24,6 @@
 #include "tiling/platform/platform_ascendc.h"
 #include "log/log.h"
 #include "util/math_util.h"
-#include "../op_kernel/arch35/random_standard_normal_v2_struct.h"
 
 namespace optiling {
 class RandomStandardNormalV2Tiling : public Ops::Math::OpTiling::TilingBaseClass
@@ -73,8 +72,8 @@ private:
     int64_t outputDtypeSize_{0};
     int64_t perCoreHandleRandom_{0};
 
-    void SetTilingData();
-    uint64_t New64();
+    void SetTilingData() const;
+    uint64_t New64() const;
     template <typename T>
     ge::graphStatus GetIntValue(const gert::Tensor *constTensor, gert::Shape &constShape);
     ge::graphStatus GetInputInfo();

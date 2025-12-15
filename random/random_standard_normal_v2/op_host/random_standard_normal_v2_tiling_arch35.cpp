@@ -20,6 +20,7 @@
 #include "op_common/op_host/util/platform_util.h"
 #include "random_standard_normal_v2_tiling.h"
 #include "random_standard_normal_v2_tiling_arch35.h"
+#include "../op_kernel/arch35/random_standard_normal_v2_struct.h"
 
 namespace optiling {
 
@@ -44,7 +45,7 @@ static std::mt19937_64 *InitRandomStandardNormalV2RngWithRandomSeed()
     return new std::mt19937_64(device());
 }
 
-uint64_t RandomStandardNormalV2Tiling::New64() 
+uint64_t RandomStandardNormalV2Tiling::New64() const
 {
     static std::mt19937_64 *const rng = InitRandomStandardNormalV2RngWithRandomSeed();
     return (*rng)();
@@ -207,7 +208,7 @@ bool RandomStandardNormalV2Tiling::IsCapable()
     return true;
 }
 
-void RandomStandardNormalV2Tiling::SetTilingData()
+void RandomStandardNormalV2Tiling::SetTilingData() const
 {
     RandomStandardNormalV2TilingData4RegBase* tilingData =
         context_->GetTilingData<RandomStandardNormalV2TilingData4RegBase>();

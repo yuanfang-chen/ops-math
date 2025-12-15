@@ -56,3 +56,29 @@ TEST_F(RandomStandardNormalV2Tiling, random_standard_normal_v2_tiling_910_95_flo
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+
+TEST_F(RandomStandardNormalV2Tiling, random_standard_normal_v2_tiling_910_95_float_002)
+{
+    optiling::RandomStandardNormalV2CompileInfo compileInfo = {64, 196608};
+    gert::StorageShape shape_shape = {{2}, {2}};
+    gert::StorageShape offset_shape = {{1}, {1}};
+    gert::StorageShape out_shape = {{32, 512}, {32, 512}};
+    auto seed = Ops::Math::AnyValue::CreateFrom<int64_t>(0);
+    auto seed2 = Ops::Math::AnyValue::CreateFrom<int64_t>(0);
+    auto dtype = Ops::Math::AnyValue::CreateFrom<int64_t>(0);
+
+    vector<int32_t> shape_value = {32, 512};
+    vector<int64_t> offset_value = {0};
+
+    gert::TilingContextPara tilingContextPara(
+        "RandomStandardNormalV2", {{shape_shape, ge::DT_INT32, ge::FORMAT_ND, true, shape_value.data()}, {offset_shape, ge::DT_INT64, ge::FORMAT_ND, true, offset_value.data()}},
+        {{out_shape, ge::DT_FLOAT, ge::FORMAT_ND}, {offset_shape, ge::DT_INT64, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("dtype", dtype),
+         gert::TilingContextPara::OpAttr("seed", seed),
+         gert::TilingContextPara::OpAttr("seed2", seed2)},
+        &compileInfo);
+
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    EXPECT_EQ(tilingRet, true);
+}
