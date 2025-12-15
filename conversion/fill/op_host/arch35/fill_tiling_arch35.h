@@ -41,7 +41,7 @@ protected:
 private:
     ge::graphStatus CheckInputDims();
     ge::graphStatus CheckInputValue();
-    FillStruct::FillTilingDataStruct tiling_;
+    FillStruct::FillTilingDataStruct *tilingData;
     gert::TilingContext *context_;
     ge::DataType outputDtype_;
 };

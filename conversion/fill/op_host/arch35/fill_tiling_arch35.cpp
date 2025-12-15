@@ -24,6 +24,7 @@
 #include "graph/utils/type_utils.h"
 
 using namespace ge;
+using namespace FillStruct;
 
 namespace optiling {
 constexpr uint64_t FILL_TILING_KEY_ELEMENTWISE = 101;
@@ -40,10 +41,10 @@ ge::graphStatus FillTiling::SetTilingData()
     OP_CHECK_NULL_WITH_CONTEXT(context_, rawTilingData);
 
     size_t* currentWorkspace = context_->GetWorkspaceSizes(1);
-    currentWorkspace[0] = static_cast<uint64_t>(ASCEND_WORKSPACE);
+    currentWorkspace[0] = static_cast<uint64_t>(FILL_WORKSPACE_RESERVE_BYTE);
 
     context_->SetTilingKey(FILL_TILING_KEY_ELEMENTWISE);
-    context_->SetBlockDim(tiling_->blockNum);
+    context_->SetBlockDim(tilingData->baseTiling.blockNum);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -153,19 +154,19 @@ ge::graphStatus FillTiling::RunTiling()
 
     ge::graphStatus res = ge::GRAPH_FAILED;
 
-    tiling_ = *(context_->GetTilingData<FillTilingDataStruct>());
+    tilingData = context_->GetTilingData<FillTilingDataStruct>();
     if (this->outputDtype_ == ge::DT_FLOAT16) {
-        res = elewiseBaseTiling.DoTiling<FillDag<half>::OpDag, false>(tilingData.baseTiling);
+        res = elewiseBaseTiling.DoTiling<FillDag<half>::OpDag, false>(tilingData->baseTiling);
     } else if (this->outputDtype_ == ge::DT_FLOAT) {
-        res = elewiseBaseTiling.DoTiling<FillDag<float>::OpDag, false>(tilingData.baseTiling);
+        res = elewiseBaseTiling.DoTiling<FillDag<float>::OpDag, false>(tilingData->baseTiling);
     } else if (this->outputDtype_ == ge::DT_BF16) {
-        res = elewiseBaseTiling.DoTiling<FillDag<bfloat16_t>::OpDag, false>(tilingData.baseTiling);
+        res = elewiseBaseTiling.DoTiling<FillDag<bfloat16_t>::OpDag, false>(tilingData->baseTiling);
     } else if (this->outputDtype_ == ge::DT_INT8 || this->outputDtype_ == ge::DT_BOOL) {
-        res = elewiseBaseTiling.DoTiling<FillDag<int8_t>::OpDag, false>(tilingData.baseTiling);
+        res = elewiseBaseTiling.DoTiling<FillDag<int8_t>::OpDag, false>(tilingData->baseTiling);
     } else if (this->outputDtype_ == ge::DT_INT32) {
-        res = elewiseBaseTiling.DoTiling<FillDag<int32_t>::OpDag, false>(tilingData.baseTiling);
+        res = elewiseBaseTiling.DoTiling<FillDag<int32_t>::OpDag, false>(tilingData->baseTiling);
     } else if (this->outputDtype_ == ge::DT_INT64) {
-        res = elewiseBaseTiling.DoTiling<FillDag<int64_t>::OpDag, false>(tilingData.baseTiling);
+        res = elewiseBaseTiling.DoTiling<FillDag<int64_t>::OpDag, false>(tilingData->baseTiling);
     } else {
         OP_LOGE(context_, "data type check failed. getype: %d", this->outputDtype_);
         return ge::GRAPH_FAILED;
