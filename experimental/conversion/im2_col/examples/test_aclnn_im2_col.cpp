@@ -17,6 +17,11 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
+<<<<<<< HEAD
+=======
+
+
+>>>>>>> 9d1418ab... cl compile
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
