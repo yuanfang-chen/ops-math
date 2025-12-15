@@ -107,6 +107,7 @@ int main()
     aclFloatArray *end = aclCreateFloatArray(endVec.data(), endVec.size());
     std::vector<float> stepVec = {stepValue};
     aclFloatArray *step = aclCreateFloatArray(stepVec.data(), stepVec.size());
+
     // 计算输出长度
     int64_t outputLength = static_cast<int64_t>(abs(ceil((endValue - startValue) / stepValue)));
     std::cout << "输出数据长度为：" << outputLength << endl;
@@ -124,8 +125,6 @@ int main()
     // 4. 调用aclnn第一段接口
 
     ret = aclnnRangeGetWorkspaceSize(start, end, step, out, &workspaceSize, &executor);
-
-    // ret = aclnnRangeTensorGetWorkspaceSize(selfStart, selfEnd, selfStart, out, &workspaceSize, &executor);
     if (ret != ACL_SUCCESS) {
         const char* errMsg = aclGetRecentErrMsg();
         LOG_PRINT("[ERROR] aclnnRangeGetWorkspaceSize failed: %s", errMsg ? errMsg : "nullptr");
@@ -157,21 +156,16 @@ int main()
     aclDestroyFloatArray(start);
     aclDestroyFloatArray(end);
     aclDestroyFloatArray(step);
-
     aclDestroyTensor(out);
 
     // 9. 释放device资源
-
     aclrtFree(outDeviceAddr);
-
     if (workspaceSize > static_cast<uint64_t>(0)) {
         aclrtFree(workspaceAddr);
     }
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
-
     // 10. acl去初始化
     aclFinalize();
-
     return 0;
 }
