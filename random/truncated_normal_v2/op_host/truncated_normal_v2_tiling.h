@@ -35,7 +35,7 @@ public:
 
 protected:
     ge::graphStatus GetShapeAttrsInfo() override;
-    ge::graphStatus GetPlatformInfo();
+    ge::graphStatus GetPlatformInfo() override;
     uint64_t GetTilingKey() const override;
     bool IsCapable() override;
     ge::graphStatus DoOpTiling() override;
