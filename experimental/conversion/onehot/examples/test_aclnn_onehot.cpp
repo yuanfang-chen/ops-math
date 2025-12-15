@@ -100,7 +100,6 @@ int main()
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
@@ -108,20 +107,15 @@ int main()
     std::vector<int32_t> selfXHostData(8856, 1);
     ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_INT32, &selfX);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-
-    
-
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
     std::vector<int64_t> outShape = {72, 123,47};
     std::vector<int32_t> outHostData(416232, 1);
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_INT32, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-
     // 3. 调用CANN算子库API，需要修改为具体的Api名称
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-
     int32_t depth=47;
     // 4. 调用aclnnOnehot第一段接口
     ret = aclnnOnehotGetWorkspaceSize(selfX,depth, out, &workspaceSize, &executor);
@@ -133,22 +127,17 @@ int main()
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
-
     // 5. 调用aclnnOnehot第二段接口
     ret = aclnnOnehot(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnOnehot failed. ERROR: %d\n", ret); return ret);
-
     // 6. （固定写法）同步等待任务执行结束
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-
     // 7. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     PrintOutResult(outShape, &outDeviceAddr);
-
     // 8. 释放aclTensor，需要根据具体API的接口定义修改
     aclDestroyTensor(selfX);
     aclDestroyTensor(out);
-
     // 9. 释放device资源
     aclrtFree(selfXDeviceAddr);
     aclrtFree(outDeviceAddr);
@@ -157,7 +146,6 @@ int main()
     }
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
-
     // 10. acl去初始化
     aclFinalize();
     return 0;
