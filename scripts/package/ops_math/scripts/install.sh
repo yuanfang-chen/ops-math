@@ -547,7 +547,6 @@ pre_check_only() {
 }
 
 main() {
-  check_arch
 
   get_run_path "$@"
 
