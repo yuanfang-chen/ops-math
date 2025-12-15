@@ -48,16 +48,18 @@ void CheckNull(uint32_t num){
 void TilingParamsCalc(uint32_t length, uint32_t alignNum,
                       uint32_t &tileNum, uint32_t &tileLength, uint32_t &lastTileLength)
 {
-    CheckNull(maxPerCoreElem);
-    CheckNull(alignNum);
-    CheckNull(coreNum);
+
+
     uint32_t maxPerCoreElem = alignNum * MAX_AVAILABLE_UB_BLOCK_NUM;
+    CheckNull(maxPerCoreElem);
     tileNum = length / maxPerCoreElem;
     if ((length % maxPerCoreElem == 0U) || (tileNum == 0U)) {
         if (tileNum == 0U) {
+            CheckNull(alignNum);
             tileNum = (length + alignNum - 1) / alignNum;
         }
         if (length < maxPerCoreElem) {
+            CheckNull(alignNum);
             uint32_t blockCount = (length + alignNum - 1) / alignNum;
             blockCount = (blockCount + BUFFER_NUM - 1) / BUFFER_NUM * BUFFER_NUM;
             tileLength = blockCount * alignNum;
@@ -86,7 +88,8 @@ static ge::graphStatus GetInputVal(const gert::Tensor* tensor, ge::DataType type
 }
 
 static void ComputeTiling(uint32_t totalLengthAligned, uint32_t alignNum, uint32_t coreNum, RangeTilingData* tiling)
-{
+{     CheckNull(alignNum);
+      CheckNull(coreNum);
     if ((totalLengthAligned / alignNum) % coreNum == 0U) {
         uint32_t blockLength = totalLengthAligned / coreNum;
         uint32_t tileNum, tileLength, lastTileLength;
@@ -164,6 +167,8 @@ static ge::graphStatus RangeTilingFunc(gert::TilingContext* context)
     printf("[TilingFunc] ENTER COMPUTE:startVal=%.6f, endVal=%.6f, stepVal=%.6f\n", startVal, endVal, stepVal);
     float diff = std::abs(endVal - startVal);
     float stepAbs = std::abs(stepVal);
+    CheckNull(stepAbs);
+    CheckNull(alignNum);
     int64_t totalLength = static_cast<int64_t>(std::ceil(diff / stepAbs));
     uint32_t totalLengthAligned = (totalLength % alignNum == 0U) ? totalLength : ((totalLength + alignNum - 1) / alignNum) * alignNum;
 
