@@ -174,6 +174,14 @@ static bool IsAiCoreSupport(const aclTensor* self)
     return false;
 }
 
+static void CheckFormat(const aclTensor* self, const aclTensor* target){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  ge::Format targetStorageFormat = target->GetStorageFormat();
+  if (selfStorageFormat != ge::Format::FORMAT_ND || targetStorageFormat != ge::Format::FORMAT_ND){
+    OP_LOGW("aclnnMaskedSelect only support format ND.");
+  }
+}
+
 aclnnStatus aclnnMaskedSelectGetWorkspaceSize(
     const aclTensor* self, const aclTensor* mask, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
@@ -188,6 +196,8 @@ aclnnStatus aclnnMaskedSelectGetWorkspaceSize(
     // 固定写法，参数检查
     auto ret = CheckParams(self, mask, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
+    CheckFormat(self, mask);
 
     if (self->IsEmpty() || mask->IsEmpty() || out->IsEmpty()) {
         // 根据实际支持情况补充
