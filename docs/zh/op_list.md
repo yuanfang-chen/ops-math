@@ -446,7 +446,7 @@
   </tr>
   <tr>
     <td>conversion</td>
-    <td><a href="../../conversion/invert_permutation">invert_permutation</a></td>
+    <td><a href="../../conversion/invert_permutation/README.md">invert_permutation</a></td>
     <td>√</td>
     <td>√</td>
     <td>×</td>
@@ -1936,7 +1936,7 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/inv_grad">inv_grad</a></td>
+    <td><a href="../../math/inv_grad/README.md">inv_grad</a></td>
     <td>√</td>
     <td>√</td>
     <td>×</td>
