@@ -29,7 +29,9 @@
 #include "tiling_base/tiling_templates_registry.h"
 #include "../op_kernel/range_tiling_data.h"
 #include "../op_kernel/range_tiling_key.h"
-
+const size_t startIdx=0;
+const size_t endIdx=1;
+const size_t stepIdx=2;
 namespace optiling {
 
 using namespace Ops::Math::OpTiling;
@@ -38,13 +40,17 @@ const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;                                                       
 const uint32_t UB_BLOCK_NUM = 100;
 const uint32_t MAX_AVAILABLE_UB_BLOCK_NUM = UB_BLOCK_NUM / BUFFER_NUM * BUFFER_NUM;
-
+void CheckNull(uint32_t num){
+    if(num==0){
+        return ge::GRAPH_FAILED;
+    }
+}
 void TilingParamsCalc(uint32_t length, uint32_t alignNum,
                       uint32_t &tileNum, uint32_t &tileLength, uint32_t &lastTileLength)
 {
-    if (alignNum == 0) {
-        return;
-    }
+    CheckNull(maxPerCoreElem);
+    CheckNull(alignNum);
+    CheckNull(coreNum);
     uint32_t maxPerCoreElem = alignNum * MAX_AVAILABLE_UB_BLOCK_NUM;
     tileNum = length / maxPerCoreElem;
     if ((length % maxPerCoreElem == 0U) || (tileNum == 0U)) {
@@ -72,9 +78,6 @@ static ge::graphStatus GetInputVal(const gert::Tensor* tensor, ge::DataType type
     switch (type) {
         case ge::DT_FLOAT:
             val = *tensor->GetData<float>();
-            break;
-        case ge::DT_INT64:
-            val = static_cast<float>(*tensor->GetData<int64_t>());
             break;
         default:
             return ge::GRAPH_FAILED;
@@ -139,19 +142,18 @@ static ge::graphStatus RangeTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(memset_s(tiling, sizeof(RangeTilingData), 0, sizeof(RangeTilingData)) != EOK,
         OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
-    auto tensorStart = context->GetInputTensor(0);
-    auto tensorEnd = context->GetInputTensor(1);
-    auto tensorStep = context->GetInputTensor(2);
+    auto tensorStart = context->GetInputTensor(startIdx);
+    auto tensorEnd = context->GetInputTensor(endIdx);
+    auto tensorStep = context->GetInputTensor(stepIdx);
     if (tensorStart == nullptr || tensorEnd == nullptr || tensorStep == nullptr) {
         printf("[TilingFunc] ERROR: One or more input tensors are null!\n");
         return ge::GRAPH_FAILED;
     }
     
     float startVal = 0.0f, endVal = 0.0f, stepVal = 1.0f;
-    const auto inputDataType_1 = context->GetInputDesc(0)->GetDataType();
-    const auto inputDataType_2 = context->GetInputDesc(1)->GetDataType();
-    const auto inputDataType_3 = context->GetInputDesc(2)->GetDataType();
-
+    const auto inputDataType_1 = context->GetInputDesc(startIdx)->GetDataType();
+    const auto inputDataType_2 = context->GetInputDesc(endIdx)->GetDataType();
+    const auto inputDataType_3 = context->GetInputDesc(stepIdx)->GetDataType();
     if (GetInputVal(tensorStart, inputDataType_1, startVal) != ge::GRAPH_SUCCESS ||
         GetInputVal(tensorEnd, inputDataType_2, endVal) != ge::GRAPH_SUCCESS ||
         GetInputVal(tensorStep, inputDataType_3, stepVal) != ge::GRAPH_SUCCESS) {
