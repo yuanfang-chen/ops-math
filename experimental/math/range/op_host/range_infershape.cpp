@@ -27,7 +27,10 @@
 #include "register/op_impl_registry.h"
 #include "register/op_def_registry.h"
 #include "graph/utils/type_utils.h"
-
+const size_t startIdx=0;
+const size_t endIdx=1;
+const size_t stepIdx=2;
+const size_t outputIdx=0;
 using namespace ge;
 namespace ops {
 
@@ -54,27 +57,28 @@ static ge::graphStatus InferShape(gert::InferShapeContext* context)
         return ge::GRAPH_FAILED;
     }
 
-    auto tensorStart = context->GetInputTensor(0);
-    auto tensorEnd = context->GetInputTensor(1);
-    auto tensorStep = context->GetInputTensor(2);
+    auto tensorStart = context->GetInputTensor(startIdx);
+    auto tensorEnd = context->GetInputTensor(endIdx);
+    auto tensorStep = context->GetInputTensor(stepIdx);
     if (tensorStart == nullptr || tensorEnd == nullptr || tensorStep == nullptr) {
         printf("[InferShape] ERROR: One or more input tensors are null!\n");
         return ge::GRAPH_FAILED;
     }
 
     float startVal = 0.0f, endVal = 0.0f, stepVal = 1.0f;
-    if (GetInputVal(tensorStart, context->GetInputDesc(0)->GetDataType(), startVal) != ge::GRAPH_SUCCESS ||
-        GetInputVal(tensorEnd, context->GetInputDesc(1)->GetDataType(), endVal) != ge::GRAPH_SUCCESS ||
-        GetInputVal(tensorStep, context->GetInputDesc(2)->GetDataType(), stepVal) != ge::GRAPH_SUCCESS) {
+    if (GetInputVal(tensorStart, context->GetInputDesc(startIdx)->GetDataType(), startVal) != ge::GRAPH_SUCCESS ||
+        GetInputVal(tensorEnd, context->GetInputDesc(endIdx)->GetDataType(), endVal) != ge::GRAPH_SUCCESS ||
+        GetInputVal(tensorStep, context->GetInputDesc(stepIdx)->GetDataType(), stepVal) != ge::GRAPH_SUCCESS) {
         printf("[InferShape] ERROR: Unsupported data type\n");
         return ge::GRAPH_FAILED;
     }
 
     float diff = std::abs(endVal - startVal);
     float stepAbs = std::abs(stepVal);
+    if(stepVal==0) return ge::GRAPH_FAILED;
     int64_t output_length = static_cast<int64_t>(std::ceil(diff / stepAbs));
 
-    gert::Shape* y_shape = context->GetOutputShape(0);
+    gert::Shape* y_shape = context->GetOutputShape(outputIdx);
     if (y_shape == nullptr) {
         printf("[InferShape] ERROR: Output shape is null!\n");
         return ge::GRAPH_FAILED;
