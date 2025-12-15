@@ -62,7 +62,7 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     totalIdx = inputX->GetStorageShape().GetShapeSize();
     // dtype校验
-    const std::set<ge::DataType> supportedDtype = { ge::DT_INT16};
+    const std::set<ge::DataType> supportedDtype = { ge::DT_INT16, ge::DT_UINT16};
     auto inputDesc = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
     dataType = inputDesc->GetDataType();
@@ -75,9 +75,11 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
 
 ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
+    auto ascendcPlatform = platform_ascendc:: PlatformAscendC(context->GetPlatformInfo());
+    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
-    currentWorkspace[0] = WS_SYS_SIZE;
+    currentWorkspace[0] = WS_SYS_SIZE + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
 

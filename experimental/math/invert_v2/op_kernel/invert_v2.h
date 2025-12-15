@@ -40,8 +40,6 @@ constexpr int32_t BUFFER_NUM = 2;
 
 template <typename T>
 class InvertV2 {
-static_assert(std::is_same<T, short>::value,
-"InvertV2 only supports int16 types.");
 
 public:
     __aicore__ inline InvertV2(){};
@@ -111,8 +109,8 @@ __aicore__ inline void InvertV2<T>::CopyOut(int32_t progress)
 template <typename T>
 __aicore__ inline void InvertV2<T>::Compute(int32_t progress)
 {
-    AscendC::LocalTensor<int16_t> xLocal = inputQueueX.DeQue<T>();
-    AscendC::LocalTensor<int16_t> zLocal = outputQueueZ.AllocTensor<T>();
+    AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
+    AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
 
     AscendC::Not(zLocal, xLocal, this->processDataNum);
     
