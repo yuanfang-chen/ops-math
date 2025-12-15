@@ -123,14 +123,14 @@ int main()
 
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
-    std::vector<int64_t> outShape = {1, 1, 3, 8};
-    std::vector<DataType> outHostData(24, 3);
+    std::vector<int64_t> outShape = {2, 2, 3, 4};
+    std::vector<DataType> outHostData(48, 1);
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 3. 调用CANN算子库API，需要修改为具体的Api名称
     uint64_t workspaceSize = 0;
-    int32_t axis=4;
+    int32_t axis=1;
     aclOpExecutor* executor;
 
     LOG_PRINT("Before GetWorkspaceSize: selfX=%p, selfY=%p, out=%p\n", (void*)selfX, (void*)selfY, (void*)out);
@@ -158,7 +158,7 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
     // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
-    std::vector<int64_t> outShape1 = {24};
+    std::vector<int64_t> outShape1 = {48};
     PrintOutResult(outShape1, &outDeviceAddr);
 
     // 7. 释放aclTensor，需要根据具体API的接口定义修改

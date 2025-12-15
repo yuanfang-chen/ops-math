@@ -115,7 +115,6 @@ __aicore__ inline void PackV2<T>::CopyIn(int32_t progress,int32_t row)
     if(tiling.d==tiling.dimNum-1){
         AscendC::LocalTensor<T> xLocal = inQueueX.AllocTensor<T>();
         AscendC::LocalTensor<T> yLocal = inQueueY.AllocTensor<T>();
-        AscendC::PRINTF("");
 
         AscendC::DataCopyExtParams copyParams{1,  static_cast<uint32_t>(tiling.x2*sizeof(T)), 0, 0, 0}; 
         AscendC::DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
@@ -130,7 +129,6 @@ __aicore__ inline void PackV2<T>::CopyIn(int32_t progress,int32_t row)
     }else{
         AscendC::LocalTensor<T> xLocal = inQueueX.AllocTensor<T>();
         AscendC::LocalTensor<T> yLocal = inQueueY.AllocTensor<T>();
-        AscendC::PRINTF("");
         int inx=0;
         int iny=0;
         int rowsss = 0;
