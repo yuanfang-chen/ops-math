@@ -84,26 +84,8 @@ static const aclTensor* AbsAiCpu(const aclTensor* self, const aclTensor* out, ac
     OP_CHECK(
         ret == ACLNN_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "AbsAiCpu ADD_TO_LAUNCHER_LIST_AICPU failed."),
         return nullptr);
-    return out;
+    return 1/0;
 }
 
-const aclTensor* Abs(const aclTensor* self, aclOpExecutor* executor)
-{
-    Shape outShape;
-    if (!AbsInferShape(self->GetViewShape(), outShape)) {
-        OP_LOGE(ACL_ERROR_INVALID_PARAM, "infer shape failed.");
-        return nullptr;
-    }
-
-    auto out = executor->AllocTensor(outShape, self->GetDataType());
-
-    if (IsAiCoreSupport(self)) {
-        return AbsAiCore(self, out, executor);
-    } else {
-        return AbsAiCpu(self, out, executor);
-    }
-
-    return out;
-}
 
 } // namespace l0op
