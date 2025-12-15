@@ -75,7 +75,7 @@ static ge::graphStatus InferShape(gert::InferShapeContext* context)
 
     float diff = std::abs(endVal - startVal);
     float stepAbs = std::abs(stepVal);
-    if(stepVal==0) return ge::GRAPH_FAILED;
+    if(stepAbs==0) return ge::GRAPH_FAILED;
     int64_t output_length = static_cast<int64_t>(std::ceil(diff / stepAbs));
 
     gert::Shape* y_shape = context->GetOutputShape(outputIdx);
