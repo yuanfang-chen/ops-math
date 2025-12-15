@@ -7,8 +7,8 @@
 # Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
-# the software repository for the full text of the License.
+# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
 import torch
@@ -18,10 +18,10 @@ __all__ = ["isfinite", ]
 
 
 def isfinite(x: Tensor) -> Tensor:
-    """Performs isfinite(x, beta) in an efficient fused kernel"""
+    """Performs isfinite(x) in an efficient fused kernel"""
     return torch.ops.ascend_ops.isfinite.default(x)
 
 
-@torch.library.register_fake("ascend_ops::isfinite")
-def _(x):
-    return torch.empty_like(x, dtype=torch.bool)
+def add(x: Tensor, y: Tensor) -> Tensor:
+    """ add kernel """
+    return torch.ops.ascend_ops.add.default(x, y)

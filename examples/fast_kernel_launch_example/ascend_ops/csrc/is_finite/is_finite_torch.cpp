@@ -21,11 +21,11 @@
 #include "torch_npu/csrc/core/npu/NPUStream.h"
 #include "torch_npu/csrc/core/npu/DeviceUtils.h"
 #include "torch_npu/csrc/framework/OpCommand.h"
-#include "platform/platform_ascendc.h"
+#include "tiling/platform/platform_ascendc.h"
 
 // 直接调用math目录中已经实现的算子公共逻辑
 #include "math/is_finite/op_kernel/is_finite.h"
-#include "math/is_finite/op_host/arch32/is_finite_tiling_arch32.h"
+#include "math/is_finite/op_host/is_finite_tiling_common.h"
 
 namespace ascend_ops {
 
@@ -34,8 +34,7 @@ namespace IsFinite {
 using namespace IsFiniteNs;
 
 template <typename T>
-__global__[aicore] void isfinite_kernel(
-    __gm__ uint8_t* x, __gm__ uint8_t* y, const IsFiniteTilingData tilingData)
+__global__ __aicore__ void isfinite_kernel(__gm__ uint8_t* x, __gm__ uint8_t* y, const IsFiniteTilingData tilingData)
 {
     if constexpr (std::is_same_v<T, c10::Half>) {
         IsFiniteKernelImpl<IS_FINITE_TPL_FP16, IS_FINITE_TPL_BOOL>(x, y, &tilingData);
@@ -55,12 +54,11 @@ template <typename T>
 void isfinite_api(aclrtStream stream, const at::Tensor& x, const at::Tensor& y)
 {
     int64_t num_element = x.numel();
-    auto ascendc_platform = platform_ascendc::PlatformAscendCManager::GetInstance();
-    uint32_t coreNum = ascendc_platform->GetCoreNumAiv();
-    uint64_t ubSize;
-    ascendc_platform->GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendCManager::GetInstance();
+    uint64_t ubSizePlatFrom;
+    ascendcPlatform->GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatFrom);
     IsFiniteTilingData tilingData;
-    IsFiniteTiling::IsFiniteCommonTiling<at::Tensor>(x, tilingData, coreNum, ubSize);
+    IsFiniteTiling::IsFiniteCommonTiling<at::Tensor>(x, tilingData, ascendcPlatform->GetCoreNumAiv(), ubSizePlatFrom);
     uint32_t blockDim = tilingData.needCoreNum;
     auto x_ptr = x.data_ptr<T>();
     auto y_ptr = y.data_ptr<bool>();
@@ -73,7 +71,7 @@ void isfinite_api<double>(aclrtStream stream, const at::Tensor& x, const at::Ten
     throw std::runtime_error("double is not supported on aicore!");
 }
 
-torch::Tensor isfinite_npu(torch::Tensor x)
+torch::Tensor isfinite_npu(const torch::Tensor& x)
 {
     TORCH_CHECK(torch_npu::utils::is_npu(x), "Input tensor must be on NPU device");
     TORCH_CHECK(x.scalar_type() != at::kDouble, "Double type is not supported by isfinite_npu");
@@ -88,10 +86,24 @@ torch::Tensor isfinite_npu(torch::Tensor x)
     return y;
 }
 
+torch::Tensor isfinite_meta(const torch::Tensor& x)
+{
+    TORCH_CHECK(x.defined(), "Input tensor must be defined");
+    return torch::empty(
+        x.sizes(),
+        torch::TensorOptions().dtype(torch::kBool).device(torch::kMeta).memory_format(x.suggest_memory_format()));
+}
+
 // Register Ascend implementations for isfinite
 TORCH_LIBRARY_IMPL(ascend_ops, PrivateUse1, m)
 {
     m.impl("isfinite", isfinite_npu);
+}
+
+// Register Meta Function for isfinite
+TORCH_LIBRARY_IMPL(ascend_ops, Meta, m)
+{
+    m.impl("isfinite", TORCH_FN(isfinite_meta));
 }
 
 } // namespace IsFinite

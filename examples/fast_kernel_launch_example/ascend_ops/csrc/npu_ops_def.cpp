@@ -14,6 +14,7 @@
  * \brief
  */
 
+#define Py_LIMITED_API_VERSION 0x03080000
 #include <Python.h>
 #include <ATen/Operators.h>
 #include <torch/all.h>
@@ -23,23 +24,21 @@
 #include <vector>
 
 extern "C" {
-    PyObject* PyInit__C(void)
-    {
-        static struct PyModuleDef module_def = {
-            PyModuleDef_HEAD_INIT,
-            "_C",
-            NULL,
-            -1,
-            NULL,
-        };
-        return PyModule_Create(&module_def);
-    }
+PyObject* PyInit__C(void)
+{
+    static struct PyModuleDef module_def = {
+        PyModuleDef_HEAD_INIT, "_C", NULL, -1, NULL,
+    };
+    return PyModule_Create(&module_def);
+}
 }
 
 namespace ascend_ops {
 
-TORCH_LIBRARY(ascend_ops, m) {
+TORCH_LIBRARY(ascend_ops, m)
+{
     m.def("isfinite(Tensor x) -> Tensor");
+    m.def("add(Tensor x, Tensor y) -> Tensor");
 }
 
-}
+} // namespace ascend_ops

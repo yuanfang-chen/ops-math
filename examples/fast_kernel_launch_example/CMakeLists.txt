@@ -5,12 +5,19 @@
 # Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
-# the software repository for the full text of the License.
+# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
+cmake_minimum_required(VERSION 3.18)
+project(AscendOps)
 option(BUILD_TORCH_OPS "Build torch ops project (PyTorch extension style)" OFF)
 message(STATUS "Build torch ops: ${BUILD_TORCH_OPS}")
+
+if(NOT BUILD_TORCH_OPS)
+    message(STATUS "BUILD_TORCH_OPS is OFF, exiting CMake configuration")
+    return()
+endif()
 
 #================================
 # Torch Ops 项目特定配置
@@ -72,7 +79,7 @@ set(TORCH_NPU_INCLUDE_PATH "${TORCH_NPU_PATH}/include")
 set(TORCH_NPU_LIB_PATH     "${TORCH_NPU_PATH}/lib")
 
 message(STATUS "TORCH_NPU_PATH         = ${TORCH_NPU_PATH}")
-message(STATUS "TORCH_NPU_INCLUDE_DIR = ${TORCH_NPU_INCLUDE_PATH}")
+message(STATUS "TORCH_NPU_INCLUDE_DIR  = ${TORCH_NPU_INCLUDE_PATH}")
 message(STATUS "TORCH_NPU_LIB_DIR      = ${TORCH_NPU_LIB_PATH}")
 
 # Torch Ops 公共配置
@@ -85,6 +92,7 @@ set(COMMON_INCLUDE_DIRS
     ${ASCEND_HOME}/compiler/ascendc/include/basic_api/impl
     ${ASCEND_HOME}/compiler/ascendc/include/basic_api/interface
     ${ASCEND_HOME}/compiler/ascendc/include/highlevel_api
+    ${ASCEND_HOME}/compiler/ascendc/include/highlevel_api/tiling
     ${ASCEND_HOME}/compiler/ascendc/impl/aicore/basic_api
     ${CMAKE_CURRENT_SOURCE_DIR}/../..
     ${CMAKE_CURRENT_SOURCE_DIR}/../../common/inc
@@ -127,9 +135,17 @@ foreach(OP_DIR ${OPERATOR_DIRS})
 
         # 检查目录中是否有 CMakeLists.txt
         if(EXISTS "${OP_DIR}/CMakeLists.txt")
-            message(STATUS "Found operator: ${OP_NAME}")
+            unset(OPERATOR_CONFIG)
             add_subdirectory(ascend_ops/csrc/${OP_NAME})
-            list(APPEND OPERATOR_TARGETS $<TARGET_OBJECTS:${OP_NAME}_objects>)
+            if(OPERATOR_CONFIG)
+                string(REPLACE ":" ";" CONFIG_LIST ${OPERATOR_CONFIG})
+                list(GET CONFIG_LIST 0 OP_NAME)
+                list(GET CONFIG_LIST 1 OP_TARGET)
+                message(STATUS "Found operator: ${OP_NAME}")
+                list(APPEND OPERATOR_TARGETS $<TARGET_OBJECTS:${OP_TARGET}>)
+            else()
+                message(WARNING "No operator config found in ${SUB_DIR}")
+            endif()
         endif()
     endif()
 endforeach()
