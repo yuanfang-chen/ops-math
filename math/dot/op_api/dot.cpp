@@ -13,14 +13,14 @@
  * \file dot.cpp
  * \brief
  */
-#include "dot.h"
+#include "../op_host/op_api/dot.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_def.h"
 #include "opdev/op_dfx.h"
-#include "opdev/op_executor.h"
 #include "opdev/op_log.h"
+#include "opdev/op_executor.h"
 #include "opdev/shape_utils.h"
 
 using namespace op;
