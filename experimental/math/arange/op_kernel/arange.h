@@ -62,9 +62,7 @@ public:
     this->calc_init = temp1.Get<float>();
     this->calc_step = temp2.Get<float>();
     this->calc_temp = temp3.Get<float>();
-    // AscendC::CreateVecIndex(calc_temp, (TYPE_OUT)0, this->unitNum);
-    for (int32_t idx = 0; idx < this->unitNum; idx++)
-    {
+    for (int32_t idx = 0; idx < this->unitNum; idx++) {
       calc_temp.SetValue(idx, (float)idx);
     }
     AscendC::Duplicate(calc_init, start, this->unitNum);
@@ -81,16 +79,12 @@ public:
     /*初始化第一个UNIT序列值*/
     work_init();
 
-    for (int32_t i = 0; i < this->unitLoops; i++)
-    {
+    for (int32_t i = 0; i < this->unitLoops; i++) {
       if( i == this->unitLoops -1
-        && this->tailNum > 0 )
-        {
+        && this->tailNum > 0 ) {
           Compute(i, this->tailNum);
           CopyOut(i, this->tailNum);
-        }
-        else
-        {
+        } else {
           Compute(i, this->unitNum);
           CopyOut(i, this->unitNum);
         }
@@ -105,17 +99,14 @@ private:
     AscendC::Add(outLocal, this->calc_init, this->calc_temp, calc_num);
     AscendC::Add(this->calc_temp, this->calc_temp, this->calc_step, calc_num);
     outQueue.EnQue<float>(outLocal);
-
   }
 
   __aicore__ inline void CopyOut(int32_t iter, int32_t num)
   {
       uint32_t copy_num = ALIGN_UP_32B_ELEMENTS(num, float);
       AscendC::LocalTensor<float> outLocal = outQueue.DeQue<float>();
-      // AscendC::DumpTensor(outLocal,iter, num);
       AscendC::DataCopy(outGm[iter*this->unitNum], outLocal, copy_num);
       outQueue.FreeTensor(outLocal);
-
   }
   AscendC::TPipe pipe;
   AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueue;
@@ -171,13 +162,10 @@ public:
     AscendC::LocalTensor<TYPE_START> startLocal_out = inQueue.DeQue<TYPE_START>();
     AscendC::LocalTensor<float> float_start_tensor = tempFloat.Get<float>(0);
     if constexpr ( std::is_same_v<TYPE_START, bfloat16_t>
-                  || std::is_same_v<TYPE_START, half> )
-    {
+                  || std::is_same_v<TYPE_START, half> ) {
       AscendC::Cast(float_start_tensor, startLocal_out, AscendC::RoundMode::CAST_NONE,
                     ALIGN_UP_32B_ELEMENTS(1, TYPE_START));
-    }
-    else
-    {
+    } else {
       AscendC::Cast(float_start_tensor, startLocal_out, AscendC::RoundMode::CAST_ROUND,
                     ALIGN_UP_32B_ELEMENTS(1, TYPE_START));
     }
@@ -190,13 +178,10 @@ public:
     AscendC::LocalTensor<TYPE_STEP> stepLocal_out = inQueue.DeQue<TYPE_STEP>();
     AscendC::LocalTensor<float> float_step_tensor = tempFloat.Get<float>(1);;
     if constexpr ( std::is_same_v<TYPE_STEP, bfloat16_t>
-                  || std::is_same_v<TYPE_STEP, half> )
-    {
+                  || std::is_same_v<TYPE_STEP, half> ) {
       AscendC::Cast(float_step_tensor, stepLocal_out, AscendC::RoundMode::CAST_NONE,
                     ALIGN_UP_32B_ELEMENTS(1, TYPE_STEP));
-    }
-    else
-    {
+    } else {
       AscendC::Cast(float_step_tensor, stepLocal_out, AscendC::RoundMode::CAST_ROUND,
                     ALIGN_UP_32B_ELEMENTS(1, TYPE_STEP));
     }
@@ -207,9 +192,7 @@ public:
     this->calc_step = temp2.Get<float>();
     this->calc_temp = temp3.Get<float>();
     this->calc_out  = temp4.Get<float>();
-    // AscendC::CreateVecIndex(calc_temp, (TYPE_OUT)0, this->unitNum);
-    for (int32_t idx = 0; idx < this->unitNum; idx++)
-    {
+    for (int32_t idx = 0; idx < this->unitNum; idx++) {
       calc_temp.SetValue(idx, (float)idx);
     }
     AscendC::Duplicate(calc_init, float_start, this->unitNum);
@@ -226,16 +209,12 @@ public:
     /*初始化第一个UNIT序列值*/
     work_init();
 
-    for (int32_t i = 0; i < this->unitLoops; i++)
-    {
+    for (int32_t i = 0; i < this->unitLoops; i++) {
       if( i == this->unitLoops -1
-        && this->tailNum > 0 )
-        {
+        && this->tailNum > 0 ) {
           Compute(i, this->tailNum);
           CopyOut(i, this->tailNum);
-        }
-        else
-        {
+        } else {
           Compute(i, this->unitNum);
           CopyOut(i, this->unitNum);
         }
@@ -260,7 +239,6 @@ private:
       uint32_t copy_num = ALIGN_UP_32B_ELEMENTS(num, TYPE_OUT);
 
       AscendC::LocalTensor<TYPE_OUT> outLocal = outQueue.DeQue<TYPE_OUT>();
-      // AscendC::DumpTensor(outLocal,iter, num);
       AscendC::DataCopy(outGm[iter*this->unitNum], outLocal, copy_num);
       outQueue.FreeTensor(outLocal);
   }
