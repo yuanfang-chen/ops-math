@@ -48,21 +48,20 @@ void CheckNull(uint32_t num){
 void TilingParamsCalc(uint32_t length, uint32_t alignNum,
                       uint32_t &tileNum, uint32_t &tileLength, uint32_t &lastTileLength)
 {
-
-
     uint32_t maxPerCoreElem = alignNum * MAX_AVAILABLE_UB_BLOCK_NUM;
     CheckNull(maxPerCoreElem);
     tileNum = length / maxPerCoreElem;
     if ((length % maxPerCoreElem == 0U) || (tileNum == 0U)) {
         if (tileNum == 0U) {
-            CheckNull(alignNum);
+            if(alignNum==0)return ge::GRAPH_FAILED;
             tileNum = (length + alignNum - 1) / alignNum;
         }
         if (length < maxPerCoreElem) {
-            CheckNull(alignNum);
+            if(alignNum==0)return ge::GRAPH_FAILED;
             uint32_t blockCount = (length + alignNum - 1) / alignNum;
             blockCount = (blockCount + BUFFER_NUM - 1) / BUFFER_NUM * BUFFER_NUM;
             tileLength = blockCount * alignNum;
+            if(alignNum==0)return ge::GRAPH_FAILED;
             lastTileLength = (tileNum == 1) ? length : (length % alignNum == 0 ? alignNum : length % alignNum);
         } else {
             tileLength = maxPerCoreElem;
