@@ -1,4 +1,7 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 70701343... cl compile
 /**
  * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
  * and is contributed to the CANN Open Software.
@@ -19,8 +22,11 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
 
+<<<<<<< HEAD
 =======
 >>>>>>> 0fad06aa... ut
+=======
+>>>>>>> 70701343... cl compile
 #include <gtest/gtest.h>
 #include <iostream>
 
