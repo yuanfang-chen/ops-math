@@ -299,10 +299,8 @@ int main(int argc, char* argv[])
         uint32_t data_size = output_shape * GetDataTypeSize(output[i].GetTensorDesc().GetDataType());
         WriteDataToFile((const char*)output_file.c_str(), data_size, output_data_i);
         //新加3行打印
-        //float* result = (float*)output_data_i;
         int32_t* result = (int32_t*)output_data_i;
         for (int64_t j = 0; j < 8; j++) {
-            //LOG_PRINT("result[%ld] is: %f\n", j, result[j]);
             LOG_PRINT("result[%ld] is: %d\n", j, result[j]);
         }
     }
