@@ -1,0 +1,382 @@
+[
+    {
+        "case_name": "Test_001",
+        "op_name": "TanhGrad",
+        "expect_func": "/home/ma-user/work/test_aclnn/tanh_grad.py:tanh_grad",
+        "input_desc": [
+            {
+                "name": "dy",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [1024, 8],
+                "data_path": "",
+                "value_range": [-1, 1]
+            },
+            {
+                "name": "y",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [1024, 8],
+                "data_path": "",
+                "value_range": [-1, 1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [1024, 8],
+                "data_path": "",
+                "golden_path": "",
+                "err_threshold": [0.0001, 0.0001]
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_002",
+        "op_name": "TanhGrad",
+        "expect_func": "/home/ma-user/work/test_aclnn/tanh_grad.py:tanh_grad",
+        "input_desc": [
+            {
+                "name": "dy",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [16, 64, 1024],
+                "data_path": "",
+                "value_range": [-1, 1]
+            },
+            {
+                "name": "y",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [16, 64, 1024],
+                "data_path": "",
+                "value_range": [-1, 1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [16, 64, 1024],
+                "data_path": "",
+                "golden_path": "",
+                "err_threshold": [0.0001, 0.0001]
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_003",
+        "op_name": "TanhGrad",
+        "expect_func": "/home/ma-user/work/test_aclnn/tanh_grad.py:tanh_grad",
+        "input_desc": [
+            {
+                "name": "dy",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [16, 4, 4, 4096],
+                "data_path": "",
+                "value_range": [-1, 1]
+            },
+            {
+                "name": "y",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [16, 4, 4, 4096],
+                "data_path": "",
+                "value_range": [-1, 1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [16, 4, 4, 4096],
+                "data_path": "",
+                "golden_path": "",
+                "err_threshold": [0.0001, 0.0001]
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_004",
+        "op_name": "TanhGrad",
+        "expect_func": "/home/ma-user/work/test_aclnn/tanh_grad.py:tanh_grad",
+        "input_desc": [
+            {
+                "name": "dy",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [1024, 8],
+                "data_path": "",
+                "value_range": [-1, 1]
+            },
+            {
+                "name": "y",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [1024, 8],
+                "data_path": "",
+                "value_range": [-1, 1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [1024, 8],
+                "data_path": "",
+                "golden_path": "",
+                "err_threshold": [0.001, 0.001]
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_005",
+        "op_name": "TanhGrad",
+        "expect_func": "/home/ma-user/work/test_aclnn/tanh_grad.py:tanh_grad",
+        "input_desc": [
+            {
+                "name": "dy",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [32, 64, 128],
+                "data_path": "",
+                "value_range": [-1, 1]
+            },
+            {
+                "name": "y",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [32, 64, 128],
+                "data_path": "",
+                "value_range": [-1, 1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [32, 64, 128],
+                "data_path": "",
+                "golden_path": "",
+                "err_threshold": [0.001, 0.001]
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_006",
+        "op_name": "TanhGrad",
+        "expect_func": "/home/ma-user/work/test_aclnn/tanh_grad.py:tanh_grad",
+        "input_desc": [
+            {
+                "name": "dy",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [13, 3, 8, 2048],
+                "data_path": "",
+                "value_range": [-1, 1]
+            },
+            {
+                "name": "y",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [13, 3, 8, 2048],
+                "data_path": "",
+                "value_range": [-1, 1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "format": "ND",
+                "data_type": "float16",
+                "param_type": "required",
+                "shape": [13, 3, 8, 2048],
+                "data_path": "",
+                "golden_path": "",
+                "err_threshold": [0.001, 0.001]
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_007",
+        "op_name": "TanhGrad",
+        "expect_func": "/home/ma-user/work/test_aclnn/tanh_grad.py:tanh_grad",
+        "input_desc": [
+            {
+                "name": "dy",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [1024, 8],
+                "data_path": "",
+                "value_range": [-1, 1]
+            },
+            {
+                "name": "y",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [1024, 8],
+                "data_path": "",
+                "value_range": [-1, 1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [1024, 8],
+                "data_path": "",
+                "golden_path": "",
+                "err_threshold": [0.001, 0.001]
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_008",
+        "op_name": "TanhGrad",
+        "expect_func": "/home/ma-user/work/test_aclnn/tanh_grad.py:tanh_grad",
+        "input_desc": [
+            {
+                "name": "dy",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [1024, 8, 4],
+                "data_path": "",
+                "value_range": [-1, 1]
+            },
+            {
+                "name": "y",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [1024, 8, 4],
+                "data_path": "",
+                "value_range": [-1, 1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [1024, 8, 4],
+                "data_path": "",
+                "golden_path": "",
+                "err_threshold": [0.001, 0.001]
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_009",
+        "op_name": "TanhGrad",
+        "expect_func": "/home/ma-user/work/test_aclnn/tanh_grad.py:tanh_grad",
+        "input_desc": [
+            {
+                "name": "dy",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [16, 5, 128, 1024],
+                "data_path": "",
+                "value_range": [-1, 1]
+            },
+            {
+                "name": "y",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [16, 5, 128, 1024],
+                "data_path": "",
+                "value_range": [-1, 1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "format": "ND",
+                "data_type": "bfloat16",
+                "param_type": "required",
+                "shape": [16, 5, 128, 1024],
+                "data_path": "",
+                "golden_path": "",
+                "err_threshold": [0.001, 0.001]
+            }
+        ],
+        "attr_desc": []
+    },
+    {
+        "case_name": "Test_010",
+        "op_name": "TanhGrad",
+        "expect_func": "/home/ma-user/work/test_aclnn/tanh_grad.py:tanh_grad",
+        "input_desc": [
+            {
+                "name": "dy",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [1024, 1024, 1024],
+                "data_path": "",
+                "value_range": [-1, 1]
+            },
+            {
+                "name": "y",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [1024, 1024, 1024],
+                "data_path": "",
+                "value_range": [-1, 1]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "dx",
+                "format": "ND",
+                "data_type": "float32",
+                "param_type": "required",
+                "shape": [1024, 1024, 1024],
+                "data_path": "",
+                "golden_path": "",
+                "err_threshold": [0.0001, 0.0001]
+            }
+        ],
+        "attr_desc": []
+    }
+]
