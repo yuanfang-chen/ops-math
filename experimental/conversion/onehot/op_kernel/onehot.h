@@ -55,12 +55,10 @@ private:
     AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueZ;
     AscendC::GlobalTensor<int32_t> xGm;
     AscendC::GlobalTensor<int32_t> zGm;
-
     AscendC::TBuf<AscendC::QuePosition::VECCALC> cmpBuf;
     AscendC::TBuf<AscendC::QuePosition::VECCALC> oneBuf;
     AscendC::TBuf<AscendC::QuePosition::VECCALC> zBuf;
     AscendC::TBuf<AscendC::QuePosition::VECCALC> dBuf;
-
     uint32_t coreDataNum;
     uint32_t tileNum;
     uint32_t tileDataNum;
@@ -70,7 +68,6 @@ private:
     int32_t DEPTH_align;
     uint64_t mask_cmp;
     int repeat = 1;
-
     AscendC::UnaryRepeatParams repeatParams = { 1, 1, 8, 8 };
 };
 
@@ -101,7 +98,6 @@ __aicore__ inline void Onehot<T>::Init(GM_ADDR x,  GM_ADDR z, const OnehotTiling
         pipe.InitBuffer(cmpBuf, 8*DEPTH_align * sizeof(uint8_t));
 
         pipe.InitBuffer(oneBuf, DEPTH_align * sizeof(float));
-        //pipe.InitBuffer(oneBuf, this->tileDataNum*DEPTH * sizeof(float));
         pipe.InitBuffer(zBuf, DEPTH_align * sizeof(float));
         pipe.InitBuffer(dBuf, DEPTH_align * sizeof(int32_t));
 
@@ -135,7 +131,6 @@ __aicore__ inline void Onehot<T>::Compute(int32_t progress,int32_t j)
       AscendC::LocalTensor<float> zfloat = zBuf.AllocTensor<float>();
       AscendC::LocalTensor<float> oneLocal = oneBuf.AllocTensor<float>();
       AscendC::LocalTensor<int32_t> dLocal = dBuf.AllocTensor<int32_t>();
-      //AscendC::Duplicate(oneLocal, 1.0f, this->processDataNum*DEPTH);
       AscendC::Duplicate(oneLocal, 1.0f, DEPTH_align);
       for(int i=0;i<this->DEPTH;i++){
         dLocal.SetValue(i, i);
