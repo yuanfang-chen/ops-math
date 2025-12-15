@@ -12,7 +12,7 @@
  * \file bias_add_infershape.cpp
  * \brief
  */
-#include "infershape_broadcast_util.h"
+#include "infershape_elewise_util.h"
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 
@@ -21,7 +21,7 @@ namespace ops {
 static ge::graphStatus InferShape4BiasAdd(gert::InferShapeContext* context)
 {
     OP_LOGI("Begin InferShape4BiasAdd");
-    return Ops::Base::InferShape4Broadcast(context);
+    return Ops::Base::InferShape4Elewise(context);
 }
 
 IMPL_OP_INFERSHAPE(BiasAdd).InferShape(InferShape4BiasAdd);
