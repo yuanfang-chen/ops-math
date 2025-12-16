@@ -20,7 +20,6 @@
 
 namespace optiling {
 ge::graphStatus Tiling4BiasAddGradForAscendC(gert::TilingContext* context);
-ge::graphStatus TilingPrepare4BiasAddGradForAscendC(gert::TilingParseContext* context, ReduceOpCompileInfo& opInfo);
 } // namespace optiling
 
 #endif

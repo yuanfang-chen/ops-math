@@ -20,6 +20,7 @@
 #include "arch35/ceil_tiling_struct.h"
 
 using namespace AscendC;
+using namespace Ops::Base;
 using namespace CeilNs;
 
 template <uint64_t schMode, uint64_t dType>

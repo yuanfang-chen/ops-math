@@ -101,9 +101,4 @@ ge::graphStatus Tiling4BiasAddGradForAscendC(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus TilingPrepare4BiasAddGradForAscendC()
-{
-    return ge::GRAPH_SUCCESS;
-}
-
 } // namespace optiling

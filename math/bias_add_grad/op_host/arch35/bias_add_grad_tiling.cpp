@@ -45,11 +45,9 @@ static ge::graphStatus Tiling4BiasAddGrad(gert::TilingContext* context)
     return Tiling4BiasAddGradForAscendC(context);
 }
 
-static ge::graphStatus TilingPrepare4BiasAddGrad(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepare4BiasAddGrad([[maybe_unused]] gert::TilingParseContext* context)
 {
-    auto compile_info = context->GetCompiledInfo<BiasAddGradCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
-    return TilingPrepare4BiasAddGradForAscendC(context, compile_info->opInfo);
+    return ge::GRAPH_SUCCESS;
 }
 
 // register tiling interface of the BiasAddGrad op.
