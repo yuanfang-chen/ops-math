@@ -10,16 +10,16 @@
  */
 
 /* !
- * \file is_finite_optiling_arch35.cpp
+ * \file is_finite_tiling_regbase.cpp
  * \brief
  */
 
-#include "is_finite_tiling_arch35.h"
+#include "is_finite_tiling_regbase.h"
 #include "tiling_base/tiling_util.h"
 #include "log/log.h"
 #include "graph/utils/type_utils.h"
-#include "../op_kernel/arch35/is_finite_dag.h"
-#include "../op_kernel/arch35/is_finite_struct.h"
+#include "../../op_kernel/arch35/is_finite_dag.h"
+#include "../../op_kernel/arch35/is_finite_struct.h"
 
 using namespace IsFiniteOp;
 
