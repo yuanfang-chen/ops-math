@@ -23,7 +23,7 @@
     # 2.进入项目根目录编译生成run包，默认在根目录build_out目录下
     bash build.sh
     # 3.安装编译包，${install_path}需与toolkit包指定路径一致
-    ./cann-opbase_${cann_version}_linux-${arch}.run --full --install-path=${install_path}/ascend-toolkit
+    ./cann-opbase_${cann_version}_linux-${arch}.run --full --install-path=${install_path}/cann
     ```
 
 ## 安装依赖
@@ -62,9 +62,9 @@ git clone https://gitcode.com/cann/${ops_project}.git
 
 ```bash
 # 默认路径安装，以root用户为例（非root用户，将/usr/local替换为${HOME}）
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
+source /usr/local/Ascend/cann/set_env.sh
 # 指定路径安装
-# source ${install_path}/ascend-toolkit/set_env.sh
+# source ${install_path}/cann/set_env.sh
 ```
 
 ## 编译执行
