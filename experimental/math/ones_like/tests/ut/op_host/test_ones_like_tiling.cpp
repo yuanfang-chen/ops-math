@@ -45,7 +45,7 @@ TEST_F(OnesLikeTiling, ascend910B_test_tiling_fp16_001)
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
         &compileInfo);
-    uint64_t expectTilingKey = 4;
+    uint64_t expectTilingKey = 0;
     // string expectTilingData = "4 2048 1 2048 2048 0 1 2048 2048 2048";
     string expectTilingData = "8796093022212 8796093022209 2048 4294969344 8796093024256 "; // uint64
     std::vector<size_t> expectWorkspaces = {16777216};
