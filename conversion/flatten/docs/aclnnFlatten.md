@@ -75,14 +75,14 @@ aclnnStatus aclnnFlatten(
       <td>-</td>
       <td>INT8、INT16、INT32、INT64、UINT8、UINT16、UINT32、UINT64、BOOL、BFLOAT16、FLOAT、FLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>2D~8D</td>
       <td>√</td>
     </tr>
     <tr>
       <td>axis</td>
       <td>输入</td>
       <td>输入axis，int64_t类型整数。表示flatten计算的基准轴。取值范围为[-self.dim(),self.dim()-1]</td>
-      <td>-</td>
+      <td>目前仅支持axis=1</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
