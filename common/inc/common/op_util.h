@@ -21,6 +21,14 @@
 
 namespace ops {
 
+inline int64_t GetPartShapeSize(const gert::Shape& shape, size_t begin, size_t end) {
+  int64_t size = 1;
+  for (size_t i = begin; i < end; i++) {
+    size *= shape[i];
+  }
+  return size;
+}
+
 template <typename T1, typename T2>
 bool IsDimValid(const T1 shape_size, const T2 dim_value) {
   int64_t minimum_num = static_cast<int64_t>(shape_size) * (-1);
@@ -49,7 +57,7 @@ std::string ConcatString(const T& arg, const Ts& ... arg_left) {
   return oss.str();
 }
 
-std::string GetAttrValueErrMsg(const std::string& attr_name, const std::string& wrong_val,
+inline std::string GetAttrValueErrMsg(const std::string& attr_name, const std::string& wrong_val,
                                const std::string& correct_val) {
     std::string msg =
         ConcatString("attr[", attr_name, "], has wrong value[", wrong_val, "], it should be ", correct_val);
