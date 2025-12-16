@@ -25,7 +25,7 @@ extern "C" {
 
 static const string REFLECTION_MODE = "reflect";
 static const int64_t MAX_PADDING_VALUE = 7;
-static const int64_t AICPU_SHAPE = 11000; // 正常逻辑下当大于13055会挂 所以大shape走aicpu
+static const int64_t AICPU_SHAPE = 3000;
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> dtypeSupportList = {
     op::DataType::DT_FLOAT,  op::DataType::DT_FLOAT16,   op::DataType::DT_BF16,
@@ -240,7 +240,7 @@ aclnnStatus aclnnReflectionPad1dBackwardGetWorkspaceSize(
     const aclTensor* pad1dbackwardResult = nullptr;
     auto originOutDataType = gradOutput->GetDataType();
     // cast to fp32 from fp16 or bf16
-    if (padFlag && (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
+    if (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16) {
         gradOutput = l0op::Cast(gradOutput, op::DataType::DT_FLOAT, uniqueExecutor.get());
         OP_LOGD("[PadV4Grad] FP16 or BF16 Cast to FP32: true");
     }
@@ -256,7 +256,7 @@ aclnnStatus aclnnReflectionPad1dBackwardGetWorkspaceSize(
     CHECK_RET(pad1dbackwardResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // cast to fp16 or bf16 
-    if (padFlag && (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
+    if (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16) {
         pad1dbackwardResult = l0op::Cast(pad1dbackwardResult, originOutDataType, uniqueExecutor.get());
         OP_LOGD("[PadV4Grad] FP16 or BF16 Cast to FP32: true");
     }

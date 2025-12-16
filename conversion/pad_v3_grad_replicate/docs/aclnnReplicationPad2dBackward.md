@@ -37,10 +37,10 @@
 
 - **参数说明：**
 
-  - gradOutput(aclTensor*，计算输入): Device侧的aclTensor，数据类型支持FLOAT16、FLOAT32、DOUBLE、COMPLEX64、COMPLEX128, 数据类型与self一致，[数据格式](common/数据格式.md)支持ND，shape支持3-4维且维度需要与self和gradInput一致，shape需要与replication_pad2d正向传播的output一致。
-  - self(aclTensor*，计算输入)：Device侧的aclTensor，数据类型支持FLOAT16、FLOAT32、DOUBLE、COMPLEX64、COMPLEX128, [数据格式](common/数据格式.md)支持ND，shape支持3-4维且维度需要与gradOutput和gradInput一致，shape与gradInput一致。
+  - gradOutput(aclTensor*，计算输入): Device侧的aclTensor，数据类型支持BFLOAT16、FLOAT16、FLOAT32、DOUBLE、COMPLEX64、COMPLEX128, 数据类型与self一致，[数据格式](common/数据格式.md)支持ND，shape支持3-4维且维度需要与self和gradInput一致，shape需要与replication_pad2d正向传播的output一致。
+  - self(aclTensor*，计算输入)：Device侧的aclTensor，数据类型支持BFLOAT16、FLOAT16、FLOAT32、DOUBLE、COMPLEX64、COMPLEX128, [数据格式](common/数据格式.md)支持ND，shape支持3-4维且维度需要与gradOutput和gradInput一致，shape与gradInput一致。
   - padding(aclIntArray*，计算输入)：Device侧的aclIntArray数组，数据类型为INT64，长度为4。padding前两维度的数值都需小于self最后一维度的数值，后两维度的数值需小于self倒数第二维度的数值。
-  - gradInput(aclTensor*，计算输出)：Device侧的aclTensor，数据类型支持FLOAT16、FLOAT32、DOUBLE、COMPLEX64、COMPLEX128, 数据类型与self一致，[数据格式](common/数据格式.md)支持ND，shape支持3-4维且与gradOutput和self一致，shape与self一致。
+  - gradInput(aclTensor*，计算输出)：Device侧的aclTensor，数据类型支持BFLOAT16、FLOAT16、FLOAT32、DOUBLE、COMPLEX64、COMPLEX128, 数据类型与self一致，[数据格式](common/数据格式.md)支持ND，shape支持3-4维且与gradOutput和self一致，shape与self一致。
   - workspaceSize(uint64_t*，出参)：返回需要在Device侧申请的workspace大小。
   - executor(aclOpExecutor**，出参)：返回op执行器，包含了算子计算流程。
 - **返回值：**

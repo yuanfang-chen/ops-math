@@ -195,7 +195,7 @@ void PadV3GradV2Tiling<TilingData, dataTypeLen>::GetTilingKey()
         } else if (wPad1 == 0 && wPad2 == 0 && (hPad1 != 0 || hPad2 != 0) && height > SMALL_H_LIMIT) {
             tilingKey = FLOAT_NO_W_PAD_TILING_KEY; // float, w dim no pad
             divideUbNum = CONST_VALUE_8;
-        } else if (hPad1 == 0 && hPad2 == 0 && (wPad1 != 0 || wPad2 != 0) && width > SMALL_W_LIMIT) {
+        } else if (hPad1 == 0 && hPad2 == 0 && (wPad1 != 0 || wPad2 != 0)) {
             tilingKey = FLOAT_NO_H_PAD_TILING_KEY; // float, reflect, h dim no pad
             divideUbNum = CONST_VALUE_4;
         } else if (height <= SMALL_H_LIMIT && width > FLOAT_MINI_SHAPE_MAX_WIDTH) {
@@ -382,6 +382,7 @@ static void PrintTilingData(
     OP_LOGD(tilingContext->GetNodeName(), "ncPerCore is %u.", tilingData.get_ncPerCore());
     OP_LOGD(tilingContext->GetNodeName(), "tailNC is %u.", tilingData.get_tailNC());
     OP_LOGD(tilingContext->GetNodeName(), "tilingKey is %u.", tilingData.get_tilingKey());
+    OP_LOGD(tilingContext->GetNodeName(), "wPadCopyCount is %u.", tilingData.get_wPadCopyCount());
     OP_LOGD(tilingContext->GetNodeName(), "usrWorkspace is %lu.", usrWorkspace);
     OP_LOGD(tilingContext->GetNodeName(), "End printing");
 }
