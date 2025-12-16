@@ -10,16 +10,15 @@
  */
 
 /*!
- * \file is_finite_tiling.cpp
+ * \file is_finite_tiling_arch32.cpp
  * \brief
  */
-#include "is_finite_tiling.h"
-#include "is_finite_tiling_arch35.h"
 #include "log/log.h"
 #include "platform/platform_ascendc.h"
 #include "register/op_impl_registry.h"
 #include "util/math_util.h"
-#include "is_finite_tiling_common.h"
+#include "is_finite_tiling_regbase.h"
+#include "is_finite_tiling_arch32.h"
 
 using namespace ge;
 using namespace IsFiniteNs;
@@ -28,9 +27,9 @@ namespace optiling {
 
 constexpr uint64_t WORK_SPACE_SIZE = 32 * 1024 * 1024;
 
-static ge::graphStatus TilingPrepare4IsFiniteTiling(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepare4IsFiniteArch32(gert::TilingParseContext* context)
 {
-    auto compileInfo = context->GetCompiledInfo<IsFiniteCompileInfo>();
+    auto compileInfo = context->GetCompiledInfo<IsFiniteCompileInfoArch32>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
@@ -50,11 +49,11 @@ static ge::graphStatus TilingPrepare4IsFiniteTiling(gert::TilingParseContext* co
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus IsFiniteTilingForGe(gert::TilingContext* tilingContext)
+static ge::graphStatus IsFiniteTilingArch32(gert::TilingContext* tilingContext)
 {
     OP_CHECK_IF(tilingContext == nullptr, OP_LOGE("IsFiniteTiling", "tiling context is nullptr"), return ge::GRAPH_FAILED);
-    OP_LOGD(tilingContext, "Entering IsFiniteTilingForGe");
-    auto compileInfo = reinterpret_cast<const IsFiniteCompileInfo*>(tilingContext->GetCompileInfo());
+    OP_LOGD(tilingContext, "Entering IsFiniteTilingArch32");
+    auto compileInfo = reinterpret_cast<const IsFiniteCompileInfoArch32*>(tilingContext->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, compileInfo);
     if (compileInfo->isRegbase) {
         OP_LOGD(tilingContext, "Entering IsFiniteRegbaseTiling");
@@ -92,5 +91,5 @@ static ge::graphStatus IsFiniteTilingForGe(gert::TilingContext* tilingContext)
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_OPTILING(IsFinite).Tiling(IsFiniteTilingForGe).TilingParse<IsFiniteCompileInfo>(TilingPrepare4IsFiniteTiling);
+IMPL_OP_OPTILING(IsFinite).Tiling(IsFiniteTilingArch32).TilingParse<IsFiniteCompileInfoArch32>(TilingPrepare4IsFiniteArch32);
 } // namespace optiling
