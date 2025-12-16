@@ -5,8 +5,8 @@
 # Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
-# the software repository for the full text of the License.
+# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
 """
@@ -126,7 +126,7 @@ def get_default_tiling_struct(opname: str, is_experimental):
     pattern = f"*/{opname}"
     print("new_base_path", new_base_path)
     new_paths = list(Path(new_base_path).glob(pattern))
-    asc_file_path = new_paths
+    asc_file_path = old_path
     if len(new_paths) > 0:
         asc_file_path = str(new_paths[0])
     print(f"asc_file_path:{asc_file_path}")
