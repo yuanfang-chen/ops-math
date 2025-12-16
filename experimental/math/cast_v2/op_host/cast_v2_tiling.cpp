@@ -120,8 +120,12 @@ static ge::graphStatus CastV2TilingFunc(gert::TilingContext* context)
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), XtypeLength);
     ge::TypeUtils::GetDataTypeLength(context->GetOutputDesc(0)->GetDataType(), ZtypeLength);
     //此处，ubDataNumber根据输入输出的数据类型字长确定，例如：x为int16，z为half，则ubDataNumber = 1 + sizeof(z)/sizeof(x) = 2,如果不能整除，则额外加1
-    if(ZtypeLength%XtypeLength==0) ubDataNumber = 1 + ZtypeLength/XtypeLength;
-    else                           ubDataNumber = 1 + ZtypeLength/XtypeLength + 1;
+    if(ZtypeLength%XtypeLength==0){
+        ubDataNumber = 1 + ZtypeLength/XtypeLength;
+    }
+    else{
+        ubDataNumber = 1 + ZtypeLength/XtypeLength + 1;
+    }
 
     uint64_t tmp = (ubSize / BLOCK_SIZE / BUFFER_NUM);
     uint32_t tileBlockNum = 1U;
@@ -132,8 +136,9 @@ static ge::graphStatus CastV2TilingFunc(gert::TilingContext* context)
 
     // 每个 tile 包含的元素数（至少 1）
     uint32_t tileDataNum = static_cast<uint32_t>((static_cast<uint64_t>(tileBlockNum) * BLOCK_SIZE) / inputBytes);
-    if (tileDataNum == 0U) tileDataNum = 1U;
-
+    if (tileDataNum == 0U) {
+        tileDataNum = 1U;
+    }
     // 总 block 数（向上取整）
     uint64_t blocksTotal = (inputLengthBytes + BLOCK_SIZE - 1ULL) / BLOCK_SIZE;
     uint64_t coreNum64 = static_cast<uint64_t>(coreNum);
