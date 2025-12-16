@@ -17,7 +17,7 @@
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "aclnn_lerp_tensor.h"
+#include "../../../op_api/aclnn_lerp_tensor.h"
 
 #include "op_api_ut_common/inner/types.h"
 #include "op_api_ut_common/op_api_ut.h"

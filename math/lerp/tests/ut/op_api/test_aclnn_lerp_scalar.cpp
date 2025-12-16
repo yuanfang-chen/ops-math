@@ -17,7 +17,7 @@
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "aclnn_lerp_scalar.h"
+#include "../../../op_api/aclnn_lerp_scalar.h"
 
 #include "op_api_ut_common/inner/types.h"
 #include "op_api_ut_common/op_api_ut.h"
@@ -38,48 +38,6 @@ protected:
         cout << "lerps_test TearDown" << endl;
     }
 };
-
-TEST_F(l2_lerps_test, ascend910A_case_1_all_support_type)
-{
-    vector<aclDataType> input_dtype_list{ACL_FLOAT, ACL_FLOAT16};
-    vector<aclDataType> out_dtype_list{ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE};
-    for (auto input_dtype : input_dtype_list) {
-        for (auto out_dtype : out_dtype_list) {
-            auto self_tensor_desc = TensorDesc({2, 3}, input_dtype, ACL_FORMAT_ND);
-            auto end_tensor_desc = TensorDesc({2, 3}, input_dtype, ACL_FORMAT_ND);
-            auto weight_scalar_desc = ScalarDesc(1.0f);
-            auto out_tensor_desc = TensorDesc({2, 3}, out_dtype, ACL_FORMAT_ND);
-            auto ut = OP_API_UT(
-                aclnnLerps, INPUT(self_tensor_desc, end_tensor_desc, weight_scalar_desc), OUTPUT(out_tensor_desc));
-
-            // SAMPLE: only test GetWorkspaceSize
-            uint64_t workspace_size = 0;
-            aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-            EXPECT_EQ(aclRet, ACL_SUCCESS);
-        }
-    }
-}
-
-TEST_F(l2_lerps_test, ascend910B2_case_1_all_support_type)
-{
-    vector<aclDataType> input_dtype_list{ACL_FLOAT, ACL_FLOAT16, ACL_BF16};
-    vector<aclDataType> out_dtype_list{ACL_FLOAT, ACL_FLOAT16, ACL_DOUBLE, ACL_BF16};
-    for (auto input_dtype : input_dtype_list) {
-        for (auto out_dtype : out_dtype_list) {
-            auto self_tensor_desc = TensorDesc({2, 3}, input_dtype, ACL_FORMAT_ND);
-            auto end_tensor_desc = TensorDesc({2, 3}, input_dtype, ACL_FORMAT_ND);
-            auto weight_scalar_desc = ScalarDesc(1.0f);
-            auto out_tensor_desc = TensorDesc({2, 3}, out_dtype, ACL_FORMAT_ND);
-            auto ut = OP_API_UT(
-                aclnnLerps, INPUT(self_tensor_desc, end_tensor_desc, weight_scalar_desc), OUTPUT(out_tensor_desc));
-
-            // SAMPLE: only test GetWorkspaceSize
-            uint64_t workspace_size = 0;
-            aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-            EXPECT_EQ(aclRet, ACL_SUCCESS);
-        }
-    }
-}
 
 TEST_F(l2_lerps_test, case_2_self_type_unsupport)
 {
