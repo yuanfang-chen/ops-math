@@ -344,7 +344,5 @@ int main(int argc, char **argv) {
     }
     aclrtResetDevice(deviceId);
     aclFinalize();
-
-
     return SUCCESS;
 }
