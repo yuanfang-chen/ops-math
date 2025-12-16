@@ -23,72 +23,10 @@ kernel实现：
 类型安全保证通过三重类型转换机制确保数据类型一致性：输入类型转换为计算精度类型，中间结果进行类型一致性检查，计算结果转换为输出原始类型。  
 
 ReduceLogSumExp算子TBE版本的整体流程图如下图所示：
-
-```mermaid
-graph TD
-    A["算子启动"] --> B["读取输入：x、axes、keep_dims"]
-    B --> C["保存原始类型：x_dtype = x.dtype"]
-    C --> D["初始化兼容精度：compatible_dtype = x_dtype"]
-    D --> E{"平台支持float32?"}
-    E -- 是 --> F["compatible_dtype = float32"]
-    E -- 否 --> G["compatible_dtype = float16"]
-    F & G --> H{"x_dtype ≠ compatible_dtype?"}
-    H -- 否 --> I["原精度计算：保留x类型"]
-    I --> I1["跳过数值稳定（非float16）"]
-    I1 --> I2["the_exp(x) 计算指数"]
-    I2 --> I3["the_reduce_sum(res_exp, axes, keep_dims) 归约求和"]
-    I3 --> I4["保留归约结果类型"]
-    I4 --> I5["the_log(reduced, impl_mode) 计算对数"]
-    I5 --> I6["跳过数值补偿"]
-    H -- 是 --> J["类型转换：x = the_cast(x, compatible_dtype)"]
-    J --> J1{"compatible_dtype == float16?"}
-    J1 -- 是 --> J2["数值稳定：x = x - 9"]
-    J1 -- 否 --> J3["跳过数值稳定"]
-    J2 & J3 --> J4["the_exp(x) 计算指数"]
-    J4 --> J5["the_reduce_sum(res_exp, axes, keep_dims) 归约求和"]
-    J5 --> J6{"reduced.dtype ≠ compatible_dtype?"}
-    J6 -- 是 --> J7["the_cast(reduced, compatible_dtype) 类型转换"]
-    J6 -- 否 --> J8["保留归约结果类型"]
-    J7 & J8 --> J9["the_log(reduced, impl_mode) 计算对数"]
-    J9 --> J10{"compatible_dtype == float16?"}
-    J10 -- 是 --> J11["数值补偿：res = res + 9"]
-    J10 -- 否 --> J12["跳过数值补偿"]
-    I6 & J11 & J12 --> K{"x_dtype ≠ compatible_dtype?"}
-    K -- 是 --> L["the_cast(res, x_dtype) 恢复原始类型"]
-    K -- 否 --> M["保留结果类型"]
-    L & M --> N["输出结果张量y"]
-    N --> O["算子执行结束"]
-```
-
+![exported_image (1).png](https://raw.gitcode.com/user-images/assets/7649531/4be02bf7-a82e-4160-8cdb-5bbee1921913/exported_image__1_.png 'exported_image (1).png')
 reduce_log_sum_exp_compute接口具体实现如下图所示：
+![exported_image.png](https://raw.gitcode.com/user-images/assets/7649531/233a39be-7907-4aac-a1a6-d447c348062a/exported_image.png 'exported_image.png')
 
-```mermaid
-graph TD
-    A["Compute函数启动"] --> B["获取输入类型：x_dtype = x.dtype"]
-    B --> C{"平台支持float32?"}
-    C -- 是 --> D["compatible_dtype = float32"]
-    C -- 否 --> E["compatible_dtype = float16"]
-    D & E --> F{"x_dtype ≠ compatible_dtype?"}
-    F -- 是 --> G["the_cast(x, compatible_dtype) 类型转换"]
-    F -- 否 --> H["保留原始输入类型"]
-    G & H --> I{"compatible_dtype == float16?"}
-    I -- 是 --> J["数值稳定：x = x - 9（防exp溢出）"]
-    I -- 否 --> K["跳过数值稳定"]
-    J & K --> L["the_exp(x) 计算指数"]
-    L --> M["the_reduce_sum(res_exp, axes, keep_dims) 归约求和"]
-    M --> N{"reduced.dtype ≠ compatible_dtype?"}
-    N -- 是 --> O["the_cast(reduced, compatible_dtype) 类型转换"]
-    N -- 否 --> P["保留归约结果类型"]
-    O & P --> Q["the_log(reduced, impl_mode) 计算对数"]
-    Q --> R{"compatible_dtype == float16?"}
-    R -- 是 --> S["数值补偿：res = res + 9（还原值）"]
-    R -- 否 --> T["跳过数值补偿"]
-    S & T --> U{"x_dtype ≠ compatible_dtype?"}
-    U -- 是 --> V["the_cast(res, x_dtype) 恢复类型"]
-    U -- 否 --> W["保留结果类型"]
-    V & W --> X["返回计算结果res"]
-    X --> Y["Compute函数结束"]
-```
 
 # 2需求分析
 ## 2.1 外部组件依赖
@@ -99,9 +37,9 @@ graph TD
 #### 1) 原型设计
 | 名称       | 类别       | dtype                  | format | shape                     | 介绍                                                                 |
 |:---------:|:---------:|:----------------------:|:------:|:------------------------:|:--------------------------------------------------------------------:|
-| x          | 必选输入   | float16/float32/bfloat16 | ND     | 任意形状（支持动态形状/动态秩） | 输入张量，支持动态形状、动态秩，为归约操作的数据源                   |
+| x          | 必选输入   | float16/float32 | ND     | 任意形状（支持动态形状/动态秩） | 输入张量，支持动态形状、动态秩，为归约操作的数据源                   |
 | axes       | 必选输入   | int32                  | ND     | 一维向量（支持动态形状）| 指定归约的维度，元素为归约轴索引（支持负数轴，负数轴表示从后往前数的维度） |
-| y          | 必选输出   | float16/float32/bfloat16 | ND     | 归约后形状                | 输出张量，形状由输入x的形状、axes指定的归约维度、keep_dims属性共同决定 |
+| y          | 必选输出   | float16/float32 | ND     | 归约后形状                | 输出张量，形状由输入x的形状、axes指定的归约维度、keep_dims属性共同决定 |
 | keep_dims  | 可选属性   | bool                   | ---    | ---                      | 是否保留归约维度，默认值为false；若为true，归约维度保留为1，否则剔除  |
 #### 2)相关约束
 无。
@@ -132,13 +70,12 @@ bigCoreDataNum = ((everyCoreOutputBlockNum + 1) * BLOCK_SIZE) / inputBytes // �
 核心数边界约束：若单块数据量（tileDataNum）≥输入总数据量（inputNum），强制核数=1，避免资源浪费；若核心数超过输入总块数（inputLengthAlgin32/BLOCK_SIZE），核数取输入总块数。
 #### 2)数据分块和内存优化策略
 充分使用UB空间的原则，兼顾Double Buffer机制和不同精度适配：  
-需要考虑不同硬件的UB大小不同、开启double buffer（BUFFER_NUM=2）、不同数据类型（float32/float16/bfloat16）的内存占用，综合考虑单核内切分的大小。  
+需要考虑不同硬件的UB大小不同、开启double buffer（BUFFER_NUM=2）、不同数据类型（float32/float16）的内存占用，综合考虑单核内切分的大小。  
 根据UB内存大小和数据类型，优化数据搬运和计算效率：  
 1. 获取UB内存大小：ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize)  
 2. 按数据类型分配UB分块数（保证精度要求）：
    - float32：UB_DATA_NUM_FLOAT=4U（精度1e-4）
    - float16：UB_DATA_NUM_FLOAT16=8U（精度1e-3）
-   - bfloat16：UB_DATA_NUM_BF16=8U（精度1e-3）
 3. 计算分块基础参数（兼容不同数据类型）：  
 tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber / BUFFER_NUM // 考虑Double Buffer的单核块数
 tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes // 单核单次处理元素数（inputBytes为数据类型字节数）
@@ -156,18 +93,19 @@ tilingKey = GET_TPL_TILING_KEY(0) // 基于模板的标准化TilingKey，替代�
 同时需将BlockDim设置为实际使用的核心数（coreNum），保证核数分配正确。
 
 数据检测：
-仅支持float32/float16/bfloat16，若输入其他类型（如int64/double），直接返回不支持的错误日志并终止Tiling流程。  
+仅支持float32/float16，若输入其他类型（如int64/double/bfloat16），直接返回不支持的错误日志并终止Tiling流程。  
 
 ### 3.2.2 kernel侧设计：
 #### 3.2.2.1 Kernel侧实现描述
-Kernel侧核心分为`Init`初始化阶段和`Process`计算阶段，其中`Process`阶段严格拆分为**数据搬入（CopyIn）、核心计算（Compute）、数据搬出（CopyOut）** 三个子阶段，整体逻辑与Sqrt标准算子对齐，具体实现如下：  
+Kernel侧核心分为`Init`初始化阶段和`Process`计算阶段，其中`Process`阶段严格拆分为**数据搬入（CopyIn）、核心计算（Compute）、数据搬出（CopyOut）** 三个子阶段，整体逻辑与Sqrt标准算子对齐，且完全对齐TBE版数据类型约束（仅支持float16/float32），具体实现如下：  
 
 ##### 1. Init初始化阶段
 - 核心目标：完成输入输出地址绑定、TilingData参数读取、参数合法性校验；
 - 关键操作：
   1. 校验输入X、输出Y、TilingData指针非空，若为空则返回GRAPH_FAILED并输出错误日志；
-  2. 从TilingData中读取`inputNum`（输入总元素数）、`outputDataNum`（输出总元素数）、`reduceNum`（单输出归约元素数）、`tileDataNum`（单tile元素数）、`keepDims`（是否保留归约维度）、`dataType`（数据类型）等参数，与Host侧Tiling结果完全对齐；
-  3. 绑定输入X、输出Y的Global Memory（GM）地址，为后续数据搬运做准备。
+  2. 校验输入数据类型仅为float16/float32（拒绝bf16，对齐TBE）；
+  3. 从TilingData中读取`inputNum`（输入总元素数）、`outputDataNum`（输出总元素数）、`reduceNum`（单输出归约元素数）、`tileDataNum`（单tile元素数）、`keepDims`（是否保留归约维度）、`dataType`（数据类型）等参数，与Host侧Tiling结果完全对齐；
+  4. 绑定输入X、输出Y的Global Memory（GM）地址，为后续数据搬运做准备。
 
 ##### 2. Process计算阶段
 - 核心目标：按输出元素数循环，每个输出元素对应处理`reduceNum`个输入元素（归约计算），单次处理按`tileDataNum`分块，整体循环逻辑为：  
@@ -181,24 +119,27 @@ Kernel侧核心分为`Init`初始化阶段和`Process`计算阶段，其中`Proc
   2. 按`tileDataNum`大小从GM地址`inputX_ + startIdx * sizeof(T)`读取数据到UB，生成`LocalTensor<T>`类型的tile数据；
   3. 针对不同数据类型设置专属掩码（Mask），用于过滤有效数据：
      - 输入为fp32（float）：设置mask为`0x80808080u`，通过`GatherMask`读取`tileDataNum`个有效数据；
-     - 输入为fp16（float16）：设置mask为`0x8000u`，通过`GatherMask`读取`tileDataNum`个有效数据；
-     - 输入为bf16（bfloat16）：复用fp16的mask（`0x8000u`）和读取逻辑，无额外修改。
+     - 输入为fp16（float16）：设置mask为`0x8000u`，通过`GatherMask`读取`tileDataNum`个有效数据。
 
 ###### （2）Compute核心计算阶段
-- 核心目标：基于数值稳定策略完成LogSumExp归约计算，严格保证精度要求（fp32→1e-4，fp16/bf16→1e-3）；
+- 核心目标：基于TBE版数值稳定策略完成LogSumExp归约计算，严格保证精度要求（fp32→1e-4，fp16→1e-3）；
 - 关键操作（分数据类型适配）：
-  1. **fp16/bf16类型**：
+  1. **fp16类型**（对齐TBE版数值稳定策略）：
      - 步骤1：通过`GatherMask`读取`tileDataNum`个有效数据，调用`AscendC::Cast`转换为fp32（保证中间计算精度）；
-     - 步骤2：数值稳定计算（避免exp溢出）：
+     - 步骤2：数值稳定计算（对齐TBE的-9/+9策略）：
+       - 计算`x = x - 9`（避免exp溢出）；
+       - 计算`sum(exp(x))`：遍历tile数据，计算指数并累加求和；
+       - 计算最终归约值：`result = log(sumExp) + 9`；
+     - 步骤3：精度截断（按1e-3精度）：`result = std::round(result * 1000) / 1000`；
+     - 步骤4：调用`AscendC::Cast`将fp32结果转换回fp16；
+  2. **fp32类型**：
+     - 步骤1：通过`GatherMask`读取`tileDataNum`个有效数据，无需类型转换；
+     - 步骤2：数值稳定计算（动态max偏移）：
        - 计算当前tile数据的最大值`maxVal`：`maxVal = *std::max_element(数据起始地址, 数据结束地址)`；
        - 计算`sum(exp(x - maxVal))`：遍历tile数据，对每个元素减去`maxVal`后计算指数，累加求和；
        - 计算最终归约值：`result = maxVal + log(sumExp)`；
-     - 步骤3：精度截断（按1e-3精度）：`result = std::round(result * 1000) / 1000`；
-     - 步骤4：调用`AscendC::Cast`将fp32结果转换回fp16/bf16；
-  2. **fp32类型**：
-     - 步骤1：通过`GatherMask`读取`tileDataNum`个有效数据，无需类型转换；
-     - 步骤2：数值稳定计算（同fp16步骤2），精度截断按1e-4：`result = std::round(result * 10000) / 10000`；
-     - 步骤3：直接保留fp32结果，无类型转换。
+     - 步骤3：精度截断（按1e-4精度）：`result = std::round(result * 10000) / 10000`；
+     - 步骤4：直接保留fp32结果，无类型转换。
 
 ###### （3）CopyOut数据搬出阶段
 - 核心目标：将单输出元素的归约结果写入GM的输出地址；
@@ -211,30 +152,16 @@ Kernel侧核心分为`Init`初始化阶段和`Process`计算阶段，其中`Proc
 - 基于`schMode`（调度模式）实现编译期分支选择，与Host侧TilingKey联动：
   - `schMode=0`（fp32）：实例化`ReduceLogSumExp<float>`类执行计算；
   - `schMode=1`（fp16）：实例化`ReduceLogSumExp<float16>`类执行计算；
-  - `schMode=2`（bf16）：模板特化复用`ReduceLogSumExp<float16>`的逻辑，无额外实现；
 - 核函数启动时，直接复用Host侧Tiling设置的`BlockDim`（核心数），保证核间数据分配与Host侧分核策略一致。
 
 #### 3.2.2.2 AscendC实现流程图  
-```mermaid
-graph TD
-    A["核函数入口（ReduceLogSumExpKernelEntry）"] --> B["初始化阶段（Init）"]
-    B --> B1["校验输入X/输出Y/TilingData指针非空"]
-    B1 --> B2["读取TilingData参数（inputNum/reduceNum等）"]
-    B2 --> B3["绑定输入输出GM地址"]
-    B3 --> C["计算阶段（Process）"]
-    C --> C0["循环：遍历每个输出元素（i从0到outputDataNum-1）"]
-    C0 --> C1["CopyIn：按tileDataNum从GM读取数据到UB，按类型设置Mask"]
-    C1 --> C2["Compute：数值稳定LogSumExp计算+精度截断"]
-    C2 --> C21{"判断数据类型"}
-    C21 -->|fp32| C211["GatherMask读取数据→直接数值稳定计算→1e-4精度截断"]
-    C21 -->|fp16/bf16| C212["GatherMask读取数据→Cast到fp32→数值稳定计算→1e-3精度截断→Cast回原类型"]
-    C211 & C212 --> C3["CopyOut：将1个结果写入GM输出地址"]
-    C3 --> C4{"当前输出元素是否遍历完成？"}
-    C4 -->|否| C0
-    C4 -->|是| D["核函数执行完成，返回GRAPH_SUCCESS"]
-    B1 -->|指针为空| E["返回GRAPH_FAILED，输出错误日志"]
-    C3 -->|写入失败| E
-```
+![exported_image (2).png](https://raw.gitcode.com/user-images/assets/7649531/837eaefd-935a-4b87-a859-b9c93d9d3cd8/exported_image__2_.png 'exported_image (2).png')
+#### 3.2.2.3 AscendC实现流程图与TBE流程图存在差异点和原因
+因为TBE算子reducesum是支持多维axes的reduce操作，且不会受到reduce取数的不连续的影响。因此，在Ascend C的aicore实现中，不能完全按照TBE实现。这里利用cycleNum次循环替代了多维axes的操作，每次进行最后一维的reduce，从而实现从多维降一维。
+
+因为AscendC中exp api天然支持float32，因此，当输入数据类型为float16时，不需要考虑+9的偏置，直接使用Cast转换为float32计算即可。
+
+因为TBE的vexp接口仅通过固定偏移±9（FP16_X_SUB）规避float16的exp溢出风险，无动态max偏移优化逻辑；而AscendC为提升float16计算的数值稳定性，在保留TBE±9偏置以对齐核心逻辑的基础上，额外增加了动态max偏移（x-maxVal）计算步骤，TBE版无此优化逻辑。
 
 ## 3.3支持硬件
 | 支持的芯片版本 | 涉及勾选 |
