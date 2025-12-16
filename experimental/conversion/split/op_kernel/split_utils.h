@@ -24,7 +24,6 @@
 
 constexpr uint32_t kMaxTensorDims = 8;
 constexpr uint32_t kMaxIndexPoints = 12; // include 0 and axisLen
-
 __aicore__ inline void ComputeStrides(const uint32_t shape[], uint32_t dim, uint32_t strides[]) {
     if (dim == 0) return;
     strides[dim - 1] = 1;
@@ -32,7 +31,6 @@ __aicore__ inline void ComputeStrides(const uint32_t shape[], uint32_t dim, uint
         strides[i] = strides[i + 1] * shape[i + 1];
     }
 }
-
 // NOTE: 'unit' must be computed on host as product of all dims except `axis`
 // and passed into device CalIndex. This avoids repeated multiplies on device.
 // Overload A: sections = 均分个数（必须整除）
@@ -86,9 +84,6 @@ __aicore__ inline uint32_t CalIndex(const uint32_t srcShape[], uint32_t srcdim,
     }
     return prevTotal + innerOffset;
 }
-
-
-
 // Overload B: explicit indices list (indices_or_sections array + length)
 // indices_or_sections[] contains split points (positions). Host must ensure indices_len <= 10.
 __aicore__ inline uint32_t CalIndex(const uint32_t srcShape[], uint32_t srcdim, uint32_t totalNums,
@@ -170,8 +165,6 @@ __aicore__ inline uint32_t CalIndex(const uint32_t srcShape[], uint32_t srcdim, 
     }
     return prevTotal + innerOffset;
 }
-
-
 // 函数：从tensorlist地址获取第index个tensor的实际地址
 // 参数：
 // - index：要获取的tensor在tensorlist中的索引
@@ -233,5 +226,4 @@ __aicore__ inline void DataCopyPadInAdaptive(AscendC::LocalTensor<T> dst, Ascend
         }
     }
 }
-
 #endif // CALINDEX_UNIFIED_H
