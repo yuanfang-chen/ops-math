@@ -19,14 +19,14 @@ extern "C" {
 #endif
 
 /**
- * @brief aclnnOneHot的第一段接口，根据具体的计算流程，计算workspace大小。
+ * @brief aclnnInplaceOne的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_math
  */
 ACLNN_API aclnnStatus
 aclnnInplaceOneGetWorkspaceSize(const aclTensor* selfRef, uint64_t* workspaceSize, aclOpExecutor** executor);
 
 /**
- * @brief aclnnOneHot的第二段接口，用于执行计算。
+ * @brief aclnnInplaceOne的第二段接口，用于执行计算。
  */
 ACLNN_API aclnnStatus
 aclnnInplaceOne(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);

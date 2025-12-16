@@ -21,11 +21,19 @@
 #include "ones_like_tiling_data.h"
 #include "ones_like_tiling_key.h"
 
+#define Sync(PIPE_SRC, PIPE_DST)                                                                               \
+    {                                                                                                          \
+        int32_t eventID = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::PIPE_SRC##_##PIPE_DST)); \
+        TQueSync<PIPE_##PIPE_SRC, PIPE_##PIPE_DST> queSync;                                                    \
+        queSync.SetFlag(eventID);                                                                              \
+        queSync.WaitFlag(eventID);                                                                             \
+    }
+
 namespace NsOnesLike {
 
 using namespace AscendC;
 
-constexpr int32_t BUFFER_NUM = 1;
+constexpr int32_t ALIGN_BYTE = 32;
 
 template <typename T>
 class OnesLike {
@@ -40,7 +48,7 @@ private:
     __aicore__ inline void Compute(AscendC::LocalTensor<T> yLocal, uint32_t dataLength);
 
 private:
-    TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueY;
+    TBuf<TPosition::VECOUT> yLocal_;
 
     GlobalTensor<T> outputGMY;
 
@@ -69,12 +77,12 @@ __aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR y, const OnesLikeTil
             tilingData->tailLength);
     }
 
-    pipe->InitBuffer(outputQueueY, BUFFER_NUM, tileLength_ * sizeof(T));
+    pipe->InitBuffer(yLocal_, tileLength_ * sizeof(T));
 }
 template <typename T>
 __aicore__ inline void OnesLike<T>::CopyOut(AscendC::LocalTensor<T> yLocal, uint32_t offset, uint32_t dataLength)
 {
-    if (dataLength * sizeof(T) % 32 == 0) {
+    if (dataLength * sizeof(T) % ALIGN_BYTE == 0) {
         AscendC::DataCopy(outputGMY[offset], yLocal, dataLength);
     } else {
         DataCopyExtParams copyParams = {1, (uint32_t)(dataLength * sizeof(T)), 0, 0, 0};
@@ -101,22 +109,18 @@ __aicore__ inline void OnesLike<T>::Compute(AscendC::LocalTensor<T> yLocal, uint
 template <typename T>
 __aicore__ inline void OnesLike<T>::Process()
 {
-    AscendC::LocalTensor<T> yLocal = outputQueueY.AllocTensor<T>();
-    Compute(yLocal, tileLength_);
+    Compute(yLocal_, tileLength_);
 
     uint32_t offset = 0;
     for (uint32_t i = 0; i < tileNum_ - 1; i++) {
-        outputQueueY.EnQue<T>(yLocal);
-        outputQueueY.DeQue<T>();
-        CopyOut(yLocal, offset, tileLength_);
+        Sync(V, MTE3)
+        CopyOut(yLocal_, offset, tileLength_);
         offset += tileLength_;
     }
     if (lastTileLength_ > 0) {
-        outputQueueY.EnQue<T>(yLocal);
-        outputQueueY.DeQue<T>();
-        CopyOut(yLocal, offset, lastTileLength_);
+        Sync(V, MTE3)
+        CopyOut(yLocal_, offset, lastTileLength_);
     }
-    outputQueueY.FreeTensor(yLocal);
 }
 
 } // namespace NsOnesLike

@@ -57,9 +57,9 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     OP_CHECK_NULL_WITH_CONTEXT(context, outY);
     auto outShapeY = EnsureNotScalar(outY->GetStorageShape());
 
-    int dim_num = outShapeY.GetDimNum();
+    int dimNum = outShapeY.GetDimNum();
     totalIdx = 1;
-    for (int i = 0; i < dim_num; i++) {
+    for (int i = 0; i < dimNum; i++) {
         totalIdx *= outShapeY.GetDim(i);
     }
 
@@ -88,52 +88,6 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static uint32_t GetDataTypeSize(ge::DataType dt)
-{
-    int size = DATA_SIZE_ONE;
-    switch (dt) {
-        case ge::DT_FLOAT:
-        case ge::DT_INT32:
-            size = DATA_SIZE_FOUR;
-            break;
-        case ge::DT_FLOAT16:
-        case ge::DT_BF16:
-            size = DATA_SIZE_TWO;
-            break;
-        case ge::DT_INT8:
-        case ge::DT_UINT8:
-        case ge::DT_BOOL:
-            size = DATA_SIZE_ONE;
-            break;
-        default:
-            break;
-    }
-    return size;
-}
-
-static int GetTilingKey(gert::TilingContext* context, ge::DataType dataType)
-{
-    // 区分dtype走不同得tiling key分支.
-    if (dataType == ge::DT_FLOAT) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
-    } else if (dataType == ge::DT_INT32) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
-    } else if (dataType == ge::DT_UINT8) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
-    } else if (dataType == ge::DT_INT8) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_3);
-    } else if (dataType == ge::DT_FLOAT16) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_4);
-    } else if (dataType == ge::DT_BF16) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_5);
-    } else if (dataType == ge::DT_BOOL) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_6);
-    } else {
-        OP_LOGE(context, "get dtype error");
-        return ge::GRAPH_FAILED;
-    }
-    return tilingKey;
-}
 // tiling 分发入口
 static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
 {
@@ -163,33 +117,33 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
         OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
     // 5、计算tiling信息
-    int block_num = coreNum;
-    int typeByte = GetDataTypeSize(dataType);
+    int blockNum = coreNum;
+    int typeByte = GetSizeByDataType(dataType);
     if (totalIdx * typeByte < MIN_CHUNK_SIZE * coreNum) {
-        block_num = (totalIdx * typeByte + MIN_CHUNK_SIZE - 1) / MIN_CHUNK_SIZE;
+        blockNum = (totalIdx * typeByte + MIN_CHUNK_SIZE - 1) / MIN_CHUNK_SIZE;
     }
     if (typeByte == 0) {
         OP_LOGE(context, "get dtype error");
         return ge::GRAPH_FAILED;
     }
-    uint32_t max_tile_len = ubSize / typeByte / UB_USAGE_DIV;
-    uint32_t block_size = totalIdx / block_num;
+    uint32_t maxTileLen = ubSize / typeByte / UB_USAGE_DIV;
+    uint32_t blockSize = totalIdx / blockNum;
 
-    tiling->formerNum = (totalIdx % block_num) == 0 ? block_num : (totalIdx % block_num);
-    tiling->tailNum = block_num - tiling->formerNum;
-    tiling->tailLength = block_size;
-    tiling->formerLength = block_size + (tiling->tailNum == 0 ? 0 : 1);
+    tiling->formerNum = (totalIdx % blockNum) == 0 ? blockNum : (totalIdx % blockNum);
+    tiling->tailNum = blockNum - tiling->formerNum;
+    tiling->tailLength = blockSize;
+    tiling->formerLength = blockSize + (tiling->tailNum == 0 ? 0 : 1);
 
-    tiling->formerTileLength = MIN(max_tile_len, tiling->formerLength);
+    tiling->formerTileLength = MIN(maxTileLen, tiling->formerLength);
     tiling->formerTileNum = (tiling->formerLength + tiling->formerTileLength - 1) / tiling->formerTileLength;
     tiling->formerLastTileLength = tiling->formerLength - (tiling->formerTileNum - 1) * tiling->formerTileLength;
 
-    tiling->tailTileLength = MIN(max_tile_len, tiling->tailLength);
+    tiling->tailTileLength = MIN(maxTileLen, tiling->tailLength);
     tiling->tailTileNum = (tiling->tailLength + tiling->tailTileLength - 1) / tiling->tailTileLength;
     tiling->tailLastTileLength = tiling->tailLength - (tiling->tailTileNum - 1) * tiling->tailTileLength;
 
-    context->SetBlockDim(block_num);
-    uint64_t tilingKey = GetTilingKey(context, dataType);
+    context->SetBlockDim(blockNum);
+    uint64_t tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
     context->SetTilingKey(tilingKey);
 
     return ge::GRAPH_SUCCESS;

@@ -18,13 +18,7 @@
 
 enum class OnesLikeTilingKey : uint32_t
 {
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
-    TILING_KEY_EXAMPLE_UINT8 = 2,
-    TILING_KEY_EXAMPLE_INT8 = 3,
-    TILING_KEY_EXAMPLE_FLOAT16 = 4,
-    TILING_KEY_EXAMPLE_BFLOAT16 = 5,
-    TILING_KEY_EXAMPLE_BOOL = 6,
+    TILING_KEY_0 = 0,
 };
 
 template <uint32_t schMode>
@@ -33,39 +27,14 @@ __global__ __aicore__ void ones_like(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM
     REGISTER_TILING_DEFAULT(OnesLikeTilingData);
     GET_TILING_DATA_WITH_STRUCT(OnesLikeTilingData, tilingData, tiling);
     AscendC::TPipe pipe;
-    if constexpr (schMode == static_cast<uint32_t>(OnesLikeTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
-        NsOnesLike::OnesLike<float> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData, &pipe);     // 算子kernel实例初始化
-        op.Process();                   // 算子kernel实例执行
-    }
-    if constexpr (schMode == static_cast<uint32_t>(OnesLikeTilingKey::TILING_KEY_EXAMPLE_INT32)) {
-        NsOnesLike::OnesLike<int32_t> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData, &pipe);       // 算子kernel实例初始化
-        op.Process();                     // 算子kernel实例执行
-    }
-    if constexpr (schMode == static_cast<uint32_t>(OnesLikeTilingKey::TILING_KEY_EXAMPLE_UINT8)) {
-        NsOnesLike::OnesLike<uint8_t> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData, &pipe);       // 算子kernel实例初始化
-        op.Process();                     // 算子kernel实例执行
-    }
-    if constexpr (schMode == static_cast<uint32_t>(OnesLikeTilingKey::TILING_KEY_EXAMPLE_INT8)) {
-        NsOnesLike::OnesLike<int8_t> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData, &pipe);      // 算子kernel实例初始化
-        op.Process();                    // 算子kernel实例执行
-    }
-    if constexpr (schMode == static_cast<uint32_t>(OnesLikeTilingKey::TILING_KEY_EXAMPLE_FLOAT16)) {
-        NsOnesLike::OnesLike<half> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData, &pipe);         // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
-    }
-    if constexpr (schMode == static_cast<uint32_t>(OnesLikeTilingKey::TILING_KEY_EXAMPLE_BFLOAT16)) {
-        NsOnesLike::OnesLike<bfloat16_t> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData, &pipe);          // 算子kernel实例初始化
-        op.Process();                        // 算子kernel实例执行
-    }
-    if constexpr (schMode == static_cast<uint32_t>(OnesLikeTilingKey::TILING_KEY_EXAMPLE_BOOL)) {
-        NsOnesLike::OnesLike<int8_t> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData, &pipe);    // 算子kernel实例初始化
-        op.Process();                  // 算子kernel实例执行
+
+    if constexpr (std::is_same_v<bool, DTYPE_X>) {
+        NsOnesLike::OnesLike<int8_t> op;   // 算子kernel实例获取
+        op.Init(x, y, &tilingData, &pipe); // 算子kernel实例初始化
+        op.Process();                      // 算子kernel实例执行
+    } else {
+        NsOnesLike::OnesLike<DTYPE_X> op;  // 算子kernel实例获取
+        op.Init(x, y, &tilingData, &pipe); // 算子kernel实例初始化
+        op.Process();                      // 算子kernel实例执行
     }
 }
