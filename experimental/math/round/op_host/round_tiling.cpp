@@ -67,8 +67,6 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
         const int64_t* decimals_ptr = attrs->GetInt(0);
         if (decimals_ptr != nullptr) decimals = *decimals_ptr;
     }
-
-
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo()); // 获取计算平台
     // 根据计算平台计算Ub大小，计算核一次能够处理的数据收到Ub大小的限制，因此需要根据Ub大小将每个核需要处理的数据进行批次拆分
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize); 
