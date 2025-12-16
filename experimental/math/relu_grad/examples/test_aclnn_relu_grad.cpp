@@ -12,7 +12,7 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnn_leaky_relu_grad_v2.h"
+#include "aclnn_relu_grad.h"
 // 修改测试数据类型
 // using DataType = int16_t;
 using DataType = float;
