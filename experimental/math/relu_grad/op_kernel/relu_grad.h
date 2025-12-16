@@ -126,7 +126,6 @@ __aicore__ inline void KernelReluGrad<T>::Compute(int32_t progress)
     LocalTensor<uint8_t> mask = tmp2.Get<uint8_t>();
 
     if constexpr (std::is_same_v<T, uint8_t>) {
-        // AscendC::LocalTensor<float> p1 = tmp1.Get<float>();
         AscendC::LocalTensor<float16_t> p1 = tmp1.Get<float16_t>();
         AscendC::LocalTensor<float16_t> p2 = tmp1.Get<float16_t>()+this->processDataNum;
         AscendC::LocalTensor<float16_t> p3 = tmp1.Get<float16_t>()+2*(this->processDataNum);
@@ -141,11 +140,15 @@ __aicore__ inline void KernelReluGrad<T>::Compute(int32_t progress)
         AscendC::PipeBarrier<PIPE_V>();
         AscendC::Cast(zLocal, p3, AscendC::RoundMode::CAST_CEIL, this->processDataNum);
     } else if constexpr (std::is_same_v<T, float32_t> || std::is_same_v<T, float16_t>) {
-	CompareScalar(mask, xLocal, (T)0.0f, CMPMODE::GT, this->processDataNum);
-	Select(zLocal, mask, dyLocal, (T)0.0f, SELMODE::VSEL_SCALAR_TENSOR_MODE, this->processDataNum);
+	AscendC::LocalTensor<float> p1 = tmp1.Get<float>();
+	AscendC::Cast(p1, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+	AscendC::CompareScalar(mask, p1, (float)0.0f, CMPMODE::GT, this->processDataNum);
+	// AscendC::CompareScalar(mask, xLocal, (T)0.0f, CMPMODE::GT, this->processDataNum);
+	AscendC::Select(zLocal, mask, dyLocal, (T)0.0f, SELMODE::VSEL_SCALAR_TENSOR_MODE, this->processDataNum);
     } else {
-        AscendC::Sqrt(yLocal, xLocal, this->processDataNum);
-	AscendC::CompareScalar(mask, xLocal, static_cast<T>(0), CMPMODE::GT, this->processDataNum);
+	CompareScalar(mask, xLocal, static_cast<T>(0), CMPMODE::GT, this->processDataNum);
+	Select(zLocal, mask, dyLocal, (T)0.0f, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
+	//Select(zLocal, mask, dyLocal, (T)0.0f, SELMODE::VSEL_SCALAR_TENSOR_MODE, this->processDataNum);
     }
 
     outQueueZ.EnQue<T>(zLocal);

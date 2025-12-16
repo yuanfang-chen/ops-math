@@ -16,21 +16,23 @@
 #include "graph/operator.h"
 namespace ge {
 /**
-* @brief Computes the sqrt of a tensor.
+* @brief Computes the relu grad of a tensor.
 
 *@par Inputs:
-* @li x: A tensor of type float16, float32, bf16.
+* @li x: A tensor of type float16, float32, bf16, int32, int8, uint8.
+* @li y: A tensor of type float16, float32, bf16, int32, int8, uint8.
 *@par Outputs:
-* @li y: A tensor of type float16, float32, bf16.
+* @li z: A tensor of type float16, float32, bf16, int32, int8, uint8.
 
 *@par Third-party framework compatibility
-* Compatible with the Pytorch operator Sqrt.
+* Compatible with the Pytorch operator ReluGrad.
 */
 
 REG_OP(ReluGrad)
-    .INPUT(gradients, TensorType({DT_FLOAT16, DT_FLOAT, DT_INT32, DT_INT8, DT_UINT8, DT_BF16, DT_INT64}))
-    .INPUT(features, TensorType({DT_FLOAT16, DT_FLOAT, DT_INT32, DT_INT8, DT_UINT8, DT_BF16, DT_INT64}))
-    .OUTPUT(backprops, TensorType({DT_FLOAT16, DT_FLOAT,DT_INT32, DT_INT8, DT_UINT8, DT_BF16, DT_INT64}))
+    // .INPUT(gradients, TensorType({DT_FLOAT16, DT_FLOAT, DT_INT32, DT_INT8, DT_UINT8, DT_BF16, DT_INT64}))
+    .INPUT(gradients, TensorType({DT_FLOAT16, DT_FLOAT, DT_INT32, DT_INT8, DT_UINT8, DT_BF16}))
+    .INPUT(features, TensorType({DT_FLOAT16, DT_FLOAT, DT_INT32, DT_INT8, DT_UINT8, DT_BF16}))
+    .OUTPUT(backprops, TensorType({DT_FLOAT16, DT_FLOAT,DT_INT32, DT_INT8, DT_UINT8, DT_BF16}))
     .OP_END_FACTORY_REG(ReluGrad);
 
 } // namespace ge

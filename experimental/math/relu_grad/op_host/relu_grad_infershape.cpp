@@ -10,7 +10,7 @@
  */
 
 /*!
- * \file sqrt_infershape.cpp
+ * \file relu_grad_infershape.cpp
  * \brief
 */
 #include "register/op_impl_registry.h"
@@ -21,10 +21,10 @@ using namespace ge;
 namespace ops {
 static constexpr int64_t IDX_0 = 0;
 
-static ge::graphStatus InferShapeSqrt(gert::InferShapeContext* context)
+static ge::graphStatus InferShapeReluGrad(gert::InferShapeContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
-    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeSqrt");
+    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeReluGrad");
 
     // get input shapes
     const gert::Shape* xShape = context->GetInputShape(IDX_0);
@@ -35,10 +35,18 @@ static ge::graphStatus InferShapeSqrt(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
 
     // 填充输出shape大小
-    *yShape = *xShape;
-    OP_LOGD(context->GetNodeName(), "End to do InferShapeSqrt");
+    // *yShape = *xShape;
+    auto xShapeSize = xShape->GetDimNum();
+    yShape->SetDimNum(xShapeSize);
+    for (size_t i=0; i<xShapeSize; i++) {
+	    int64_t dim=xShape->GetDim(i);
+	    yShape->SetDim(i, dim);
+    }
+
+    OP_LOGD(context->GetNodeName(), "End to do InferShapeReluGrad");
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(Sqrt).InferShape(InferShapeSqrt);
+// IMPL_OP_INFERSHAPE(Sqrt).InferShape(InferShapeSqrt);
+IMPL_OP_INFERSHAPE(ReluGrad).InferShape(InferShapeReluGrad);
 }
