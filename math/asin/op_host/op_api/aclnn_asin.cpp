@@ -50,6 +50,7 @@ static bool isSupportBf16Version()
     switch (socVersion) {
         case SocVersion::ASCEND910B:
         case SocVersion::ASCEND910_93:
+        case SocVersion::ASCEND910_95:
             return true;
         default: {
             OP_LOGD("The soc version [%s] does not support BFloat16 with input", op::ToString(socVersion).GetString());
