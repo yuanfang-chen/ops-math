@@ -48,7 +48,7 @@ private:
     __aicore__ inline void Compute(AscendC::LocalTensor<T> yLocal, uint32_t dataLength);
 
 private:
-    TBuf<TPosition::VECOUT> yLocal_;
+    TBuf<TPosition::VECOUT> yBuf;
 
     GlobalTensor<T> outputGMY;
 
@@ -77,7 +77,7 @@ __aicore__ inline void OnesLike<T>::Init(GM_ADDR x, GM_ADDR y, const OnesLikeTil
             tilingData->tailLength);
     }
 
-    pipe->InitBuffer(yLocal_, tileLength_ * sizeof(T));
+    pipe->InitBuffer(yBuf, tileLength_ * sizeof(T));
 }
 template <typename T>
 __aicore__ inline void OnesLike<T>::CopyOut(AscendC::LocalTensor<T> yLocal, uint32_t offset, uint32_t dataLength)
@@ -109,17 +109,19 @@ __aicore__ inline void OnesLike<T>::Compute(AscendC::LocalTensor<T> yLocal, uint
 template <typename T>
 __aicore__ inline void OnesLike<T>::Process()
 {
-    Compute(yLocal_, tileLength_);
+    LocalTensor<T> yLocal = yBuf.Get<T>();
+
+    Compute(yLocal, tileLength_);
 
     uint32_t offset = 0;
     for (uint32_t i = 0; i < tileNum_ - 1; i++) {
         Sync(V, MTE3)
-        CopyOut(yLocal_, offset, tileLength_);
+        CopyOut(yLocal, offset, tileLength_);
         offset += tileLength_;
     }
     if (lastTileLength_ > 0) {
         Sync(V, MTE3)
-        CopyOut(yLocal_, offset, lastTileLength_);
+        CopyOut(yLocal, offset, lastTileLength_);
     }
 }
 
