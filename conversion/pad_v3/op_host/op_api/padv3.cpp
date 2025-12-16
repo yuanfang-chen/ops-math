@@ -32,7 +32,7 @@ static const std::initializer_list<op::DataType> REPLICATION_PAD_AICORE_DTYPE_SU
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT};
 
 static const std::initializer_list<op::DataType> REPLICATION_PAD_ASCEND910B_AICORE_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT};
+    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_BF16};
 static const std::initializer_list<op::DataType> CIRCULAR_PAD_ASCEND910B_AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_BF16, op::DataType::DT_FLOAT, op::DataType::DT_INT8, op::DataType::DT_INT32};
 

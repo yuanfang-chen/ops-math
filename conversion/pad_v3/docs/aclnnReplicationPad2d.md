@@ -45,7 +45,7 @@ padding([2,2,2,2])
 
 - **参数说明：**
 
-  - self(aclTensor*, 计算输入)：待填充的原输入数据，Device侧的aclTensor。shape支持3-4维，数据类型支持FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、COMPLEX64、COMPLEX128。[数据格式](common/数据格式.md)支持ND，支持[非连续的Tensor](common/非连续的Tensor.md)。
+  - self(aclTensor*, 计算输入)：待填充的原输入数据，Device侧的aclTensor。shape支持3-4维，数据类型支持BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、COMPLEX64、COMPLEX128。[数据格式](common/数据格式.md)支持ND，支持[非连续的Tensor](common/非连续的Tensor.md)。
 
   - padding(aclIntArray*, 计算输入)：Device侧的aclIntArray数组，数据类型为INT64，长度为4。数值依次代表左右上下需要填充的值。padding前两维度的数值都需小于self最后一维度的数值，后两维度的数值需小于self倒数第二维度的数值。
 

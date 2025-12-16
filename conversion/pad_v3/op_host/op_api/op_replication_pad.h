@@ -27,7 +27,7 @@ static const std::string REPLICATION_MODE = "edge";
 static const std::initializer_list<op::DataType> dtypeSupportList = {
     op::DataType::DT_FLOAT, op::DataType::DT_INT32, op::DataType::DT_INT64, op::DataType::DT_FLOAT16,
     op::DataType::DT_INT16, op::DataType::DT_DOUBLE, op::DataType::DT_INT8, op::DataType::DT_UINT8,
-    op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128};
+    op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128, op::DataType::DT_BF16};
 
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_910_95_LIST = {
     op::DataType::DT_INT64, op::DataType::DT_UINT64, op::DataType::DT_DOUBLE, op::DataType::DT_COMPLEX64, 

@@ -26,7 +26,7 @@ extern "C" {
 static const size_t AI_CORE_REPLICATION_PAD_DIM_BOUND = 8;
 
 static const std::initializer_list<op::DataType> aicoreDtypeSupportList = {
-    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16};
+    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16};
 
 inline static bool IsAiCoreSupport(const aclTensor *self)
 {
