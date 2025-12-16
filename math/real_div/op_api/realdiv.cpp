@@ -80,7 +80,7 @@ const aclTensor* RealDiv(const aclTensor* self, const aclTensor* other, aclOpExe
   }
 
   aclTensor* divOut;
-  if (self->GetDataType() != op::DataType::DT_BOOL) {
+  if (self->GetDataType() != op::DataType::DT_BOOL && self->GetDataType() != op::DataType::DT_INT32) {
     divOut = executor->AllocTensor(broadcastShape, self->GetDataType());
   } else {
     divOut = executor->AllocTensor(broadcastShape, op::DataType::DT_FLOAT);

@@ -33,8 +33,8 @@ using namespace op;
 extern "C" {
 #endif
 
-static op::DataType PromoteIntegerAndBoolInputsToFloat(const op::DataType input) {
-  if (IsIntegralType(input) || (input == op::DataType::DT_BOOL)) {
+static op::DataType PromoteIntegerInputsToFloat(const op::DataType input) {
+  if (IsIntegralType(input)) {
     return op::DataType::DT_FLOAT;
   }
   return input;
@@ -142,9 +142,9 @@ static inline op::DataType InferDivModeDtype(const op::DataType selfDtype, const
                                              const int mode) {
   auto promoteType = op::PromoteType(selfDtype, otherDtype);
   // 下沉PTA入口操作将入参类型转化成FLOAT进行后续处理
-  if (mode == MODE_REAL_DIV) {
+  if (mode == MODE_REAL_DIV && promoteType != op::DataType::DT_INT32 && promoteType != op::DataType::DT_BOOL) {
     // IterateBase 配置特殊处理
-    promoteType = PromoteIntegerAndBoolInputsToFloat(promoteType);
+    promoteType = PromoteIntegerInputsToFloat(promoteType);
   }
   if (mode == MODE_TRUNC_DIV && promoteType == DataType::DT_DOUBLE) {
     promoteType = DataType::DT_FLOAT;
@@ -206,10 +206,9 @@ static inline op::DataType InferDivsModeDtype(const op::DataType selfDtype, cons
                                               const int mode) {
   auto scalarDefaultDtype = GetScalarDefaultDtype(otherDtype);
   auto promoteType = CombineCategoriesWithComplex(selfDtype, scalarDefaultDtype);
-  
-  if (mode == MODE_REAL_DIV) {
+  if (mode == MODE_REAL_DIV && promoteType != op::DataType::DT_INT32 && promoteType != op::DataType::DT_BOOL) {
     // IterateBase 配置特殊处理
-    promoteType = PromoteIntegerAndBoolInputsToFloat(promoteType);
+    promoteType = PromoteIntegerInputsToFloat(promoteType);
   }
 
   if (mode == MODE_TRUNC_DIV && promoteType == DataType::DT_DOUBLE) {
@@ -537,6 +536,12 @@ aclnnStatus aclnnDivsGetWorkspaceSize(const aclTensor* self, const aclScalar* ot
     promoteType = (IsComplexType(other->GetDataType()))
                   ? op::PromoteType(promoteType, other->GetDataType())
                   : promoteType;
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+      promoteType = op::PromoteType(self->GetDataType(), other->GetDataType()) == op::DataType::DT_INT32
+                    ? op::DataType::DT_INT32
+                    : promoteType;
+    }
+
     bool canUseMuls = CanUseMuls(self, other);
     if (self->GetDataType() == promoteType && l0op::IsRealDivSupportNonContiguous(self) && !canUseMuls) {
       // aclScalar转aclTensor
