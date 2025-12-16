@@ -98,7 +98,7 @@
       <td>公式中的输入self。</td>
       <td>
         <ul>
-          <li>数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)）。</li>
+          <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与other满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</li>
         <ul>
       </td>
@@ -113,7 +113,7 @@
       <td>公式中的输入other。</td>
       <td>
         <ul>
-          <li>数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)）。</li>
+          <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</li>
           <li>shape需要与other满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</li>
         <ul>
       </td>
@@ -138,7 +138,7 @@
       <td>公式中的out。</td>
       <td>
         <ul>
-          <li>数据类型需要是self与other推导之后可转换的数据类型（参见[互转换关系](../../../docs/zh/context/互转换关系.md)）。</li>
+          <li>数据类型需要是self与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</li>
           <li>shape需要是self与other broadcast之后的shape。</li>
         </ul>
       </td>
@@ -297,8 +297,8 @@
       <td>输入输出tensor，即公式中的self与out。</td>
       <td>
         <ul>
-          <li>shape需要与other满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)，且广播后的shape必须等于selfRef的shape。</li>
-          <li>数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），且需要是推导之后可转换的数据类型（参见[互转换关系](../../../docs/zh/context/互转换关系.md)）。</li>
+          <li>shape需要与other满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>，且广播后的shape必须等于selfRef的shape。</li>
+          <li>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>），且需要是推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</li>
         </ul>
       </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
@@ -312,8 +312,8 @@
       <td>公式中的输入other。</td>
       <td>
         <ul>
-          <li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)）。</li>
-          <li>shape需要与selfRef满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</li>
+          <li>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</li>
+          <li>shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
