@@ -21,7 +21,7 @@
 - 计算公式：
 
   $$
-  {y}_{i} = min({{x}_{i}},clipValuemax)
+  {y}_{i} = min({{x}_{i}},max)
   $$
 
 ## 函数原型

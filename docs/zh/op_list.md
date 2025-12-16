@@ -66,16 +66,6 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/cumsum/README.md">cum_sum</a></td>
-    <td>√</td>
-    <td>√</td>
-    <td>√</td>
-    <td>√</td>
-    <td>AI Core</td>
-    <td>对输入张量的元素，按照指定维度依次进行累加。</td>
-  </tr>
-  <tr>
-    <td>math</td>
     <td><a href="../../math/diag_part/README.md">diag_part</a></td>
     <td>√</td>
     <td>√</td>
