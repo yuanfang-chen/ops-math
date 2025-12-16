@@ -24,19 +24,19 @@
 
 ```cpp
 aclnnStatus aclnnInplaceMaskedFillTensorGetWorkspaceSize(
-  aclTensor *selfRef, 
+  aclTensor       *selfRef, 
   const aclTensor *mask, 
   const aclTensor *value, 
-  uint64_t *workspaceSize, 
-  aclOpExecutor **executor)
+  uint64_t        *workspaceSize, 
+  aclOpExecutor  **executor)
 ```
 
 ```cpp
 aclnnStatus aclnnInplaceMaskedFillTensor(
-  void* workspace, 
-  uint64_t workspace_size, 
+  void*          workspace, 
+  uint64_t       workspace_size, 
   aclOpExecutor* executor, 
-  aclrtStream stream)
+  aclrtStream    stream)
 ```
 
 ## aclnnInplaceMaskedFillTensorGetWorkspaceSize

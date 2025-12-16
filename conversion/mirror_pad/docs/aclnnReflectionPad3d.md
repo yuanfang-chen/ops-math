@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-算子功能：3D反射填充。
+3D反射填充。
 
 ```
 例：
@@ -46,15 +46,28 @@ padding([1,1,1,1,1,1])
 
 ## 函数原型
 
-每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnReflectionPad3dGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnReflectionPad3d”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnReflectionPad3dGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnReflectionPad3d”接口执行计算。
 
-- `aclnnStatus aclnnReflectionPad3dGetWorkspaceSize(const aclTensor *self, const aclIntArray *padding, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
+```cpp
+aclnnStatus aclnnReflectionPad3dGetWorkspaceSize(
+  const aclTensor   *self, 
+  const aclIntArray *padding, 
+  aclTensor         *out, 
+  uint64_t          *workspaceSize, 
+  aclOpExecutor    **executor)
+```
 
-- `aclnnStatus aclnnReflectionPad3d(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```cpp
+aclnnStatus aclnnReflectionPad3d(
+  void          *workspace, 
+  uint64_t       workspaceSize, 
+  aclOpExecutor *executor, 
+  aclrtStream    stream)
+```
 
 ## aclnnReflectionPad3dGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
   - self(aclTensor*,计算输入)。支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，维度支持四维或五维，在最后三维做pad。
      * <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128
@@ -70,39 +83,96 @@ padding([1,1,1,1,1,1])
 
   - executor(aclOpExecutor \**，出参)：返回op执行器，包含了算子计算流程。
 
+- **返回值**
 
-- **返回值：**
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
-
-  ```
   第一段接口完成入参校验，出现以下场景时报错：
-  161001(ACLNN_ERR_PARAM_NULLPTR)：1. Tensor为空指针。
-  161002(ACLNN_ERR_PARAM_INVALID)：1. self、padding和out的数据类型或数据格式不在支持的范围之内。
-                                   2. self、padding和out的输入shape在支持范围之外。
-                                   3. 五维self为空tensor且存在非batch size维度的大小为0。
-                                   4. 四维self不支持为空tensor。
-                                   5. padding的数值大于等于self对应维度的值。
-                                   6. out后三维度的值不等于self后三维度的值加对应padding。
-                                   7. out的shape与实际输出shape不匹配。
-  ```
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 256px">
+  <col style="width: 131px">
+  <col style="width: 764px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>Tensor为空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
+      <td>self、padding和out的数据类型或数据格式不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>self、padding和out的输入shape在支持范围之外。</td>
+    </tr>
+    <tr>
+      <td>五维self为空tensor且存在非batch size维度的大小为0。</td>
+    </tr>
+    <tr>
+      <td>四维self不支持为空tensor。</td>
+    </tr>
+    <tr>
+      <td>padding的数值大于等于self对应维度的值。</td>
+    </tr>
+    <tr>
+      <td>out后三维度的值不等于self后三维度的值加对应padding。</td>
+    </tr>
+    <tr>
+      <td>out的shape与实际输出shape不匹配。</td>
+    </tr>
+  </tbody>
+  </table>
 
 ## aclnnReflectionPad3d
 
-- **参数说明：**
+- **参数说明**
 
-  - workspace(void *，入参)：在Device侧申请的workspace内存地址。
-
-  - workspaceSize(uint64_t，入参)：在Device侧申请的workspace大小，由第一段接口aclnnReflectionPad3dGetWorkspaceSize获取。
-
-  - executor(aclOpExecutor *，入参)：op执行器，包含了算子计算流程。
-
-  - stream(aclrtStream，入参)：指定执行任务的Stream。
-
+  <table style="undefined;table-layout: fixed; width: 1143px"><colgroup>
+  <col style="width: 158px">
+  <col style="width: 140px">
+  <col style="width: 845px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnReflectionPad3dGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -111,7 +181,7 @@ padding([1,1,1,1,1,1])
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include "acl/acl.h"

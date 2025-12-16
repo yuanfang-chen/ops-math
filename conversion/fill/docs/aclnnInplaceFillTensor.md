@@ -27,7 +27,7 @@ aclnnStatus aclnnInplaceFillTensorGetWorkspaceSize(
   aclTensor       *selfRef, 
   const aclTensor *value, 
   uint64_t        *workspaceSize, 
-  aclOpExecutor **executor)
+  aclOpExecutor  **executor)
 ```
 
 ```cpp
@@ -42,14 +42,14 @@ aclnnStatus aclnnInplaceFillTensor(
 
 - **参数说明**
 
-    <table style="undefined;table-layout: fixed; width: 1273px"><colgroup>
-  <col style="width: 127px">
+  <table style="undefined;table-layout: fixed; width: 1376px"><colgroup>
+  <col style="width: 131px">
   <col style="width: 120px">
-  <col style="width: 227px">
-  <col style="width: 138px">
-  <col style="width: 250px">
-  <col style="width: 120px">
-  <col style="width: 146px">
+  <col style="width: 254px">
+  <col style="width: 162px">
+  <col style="width: 279px">
+  <col style="width: 125px">
+  <col style="width: 160px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -79,7 +79,7 @@ aclnnStatus aclnnInplaceFillTensor(
       <td>输入</td>
       <td>-</td>
       <td>-</td>
-      <td>FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64、DOUBLE、COMPLEX64、COMPLEX128、BOOL、BFLOAT16</td>
+      <td>与selfRef一致</td>
       <td>-</td>
       <td>0D/ size=1的1D</td>
       <td>-</td>
@@ -104,7 +104,8 @@ aclnnStatus aclnnInplaceFillTensor(
       <td>-</td>
       <td>-</td>
     </tr>
-  </tbody></table>
+  </tbody>
+  </table>
 
   - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16
 
