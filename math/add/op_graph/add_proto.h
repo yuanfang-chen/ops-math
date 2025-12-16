@@ -18,8 +18,7 @@
 
 #include "graph/operator_reg.h"
 
-namespace ge
-{
+namespace ge {
 /**
 *@brief Returns x1 + x2 element-wise. Support broadcasting operations.
 *@par Inputs:
@@ -36,15 +35,18 @@ namespace ge
 *Compatible with the TensorFlow operator Add.
 */
 REG_OP(Add)
-    .INPUT(x1, TensorType({DT_BOOL, DT_FLOAT, DT_INT32, DT_INT64, DT_FLOAT16, DT_BF16, DT_INT16,
-                           DT_INT8, DT_UINT8, DT_DOUBLE, DT_COMPLEX128,
-                           DT_COMPLEX64, DT_STRING, DT_COMPLEX32}))
-    .INPUT(x2, TensorType({DT_BOOL, DT_FLOAT, DT_INT32, DT_INT64, DT_FLOAT16, DT_BF16, DT_INT16,
-                           DT_INT8, DT_UINT8, DT_DOUBLE, DT_COMPLEX128,
-                           DT_COMPLEX64, DT_STRING, DT_COMPLEX32}))
-    .OUTPUT(y, TensorType({DT_BOOL, DT_FLOAT, DT_INT32, DT_INT64, DT_FLOAT16, DT_BF16, DT_INT16,
-                           DT_INT8, DT_UINT8, DT_DOUBLE, DT_COMPLEX128,
-                           DT_COMPLEX64, DT_STRING, DT_COMPLEX32}))
+    .INPUT(
+        x1, TensorType(
+                {DT_BOOL, DT_FLOAT, DT_INT32, DT_INT64, DT_FLOAT16, DT_BF16, DT_INT16, DT_INT8, DT_UINT8, DT_DOUBLE,
+                 DT_COMPLEX128, DT_COMPLEX64, DT_STRING, DT_COMPLEX32}))
+    .INPUT(
+        x2, TensorType(
+                {DT_BOOL, DT_FLOAT, DT_INT32, DT_INT64, DT_FLOAT16, DT_BF16, DT_INT16, DT_INT8, DT_UINT8, DT_DOUBLE,
+                 DT_COMPLEX128, DT_COMPLEX64, DT_STRING, DT_COMPLEX32}))
+    .OUTPUT(
+        y, TensorType(
+               {DT_BOOL, DT_FLOAT, DT_INT32, DT_INT64, DT_FLOAT16, DT_BF16, DT_INT16, DT_INT8, DT_UINT8, DT_DOUBLE,
+                DT_COMPLEX128, DT_COMPLEX64, DT_STRING, DT_COMPLEX32}))
     .OP_END_FACTORY_REG(Add)
 } // namespace ge
 #endif // ADD_PROTO_H_

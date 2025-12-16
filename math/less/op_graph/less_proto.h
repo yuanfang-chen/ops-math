@@ -46,4 +46,3 @@ REG_OP(Less)
 } // namespace ge
 
 #endif // OPS_OP_PROTO_INC_LESS_H_
-

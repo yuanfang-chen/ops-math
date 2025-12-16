@@ -30,36 +30,37 @@ static const std::initializer_list<DataType> ASCEND910_AICORE_DTYPE_SUPPORT_LIST
     DataType::DT_INT8,  DataType::DT_UINT8,   DataType::DT_INT64};
 
 static const std::initializer_list<DataType> ASCEND910B_AICORE_DTYPE_SUPPORT_LIST = {
-    DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_INT32, DataType::DT_INT8,
-    DataType::DT_UINT8, DataType::DT_INT64,   DataType::DT_BF16,  DataType::DT_BOOL,
-    DataType::DT_COMPLEX64};
+    DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_INT32, DataType::DT_INT8,     DataType::DT_UINT8,
+    DataType::DT_INT64, DataType::DT_BF16,    DataType::DT_BOOL,  DataType::DT_COMPLEX64};
 
 static const std::initializer_list<DataType> ASCEND610LITE_AICORE_DTYPE_SUPPORT_LIST = {
-    DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_INT32, DataType::DT_INT8,  DataType::DT_UINT8};
+    DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_INT32, DataType::DT_INT8, DataType::DT_UINT8};
 
-static inline const std::initializer_list<DataType>& GetAiCoreDtypeSupportListBySocVersion() {
-  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-  switch (socVersion) {
-    case SocVersion::ASCEND910B:
-    case SocVersion::ASCEND910_95:
-    case SocVersion::ASCEND910_93: {
-      return ASCEND910B_AICORE_DTYPE_SUPPORT_LIST;
+static inline const std::initializer_list<DataType>& GetAiCoreDtypeSupportListBySocVersion()
+{
+    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
+    switch (socVersion) {
+        case SocVersion::ASCEND910B:
+        case SocVersion::ASCEND910_95:
+        case SocVersion::ASCEND910_93: {
+            return ASCEND910B_AICORE_DTYPE_SUPPORT_LIST;
+        }
+        case SocVersion::ASCEND910: {
+            return ASCEND910_AICORE_DTYPE_SUPPORT_LIST;
+        }
+        case SocVersion::ASCEND610LITE: {
+            return ASCEND610LITE_AICORE_DTYPE_SUPPORT_LIST;
+        }
+        default: {
+            return ASCEND910_AICORE_DTYPE_SUPPORT_LIST;
+        }
     }
-    case SocVersion::ASCEND910: {
-      return ASCEND910_AICORE_DTYPE_SUPPORT_LIST;
-    }
-    case SocVersion::ASCEND610LITE: {
-      return ASCEND610LITE_AICORE_DTYPE_SUPPORT_LIST;
-    }
-    default: {
-      return ASCEND910_AICORE_DTYPE_SUPPORT_LIST;
-    }
-  }
 }
 
 // 根据芯片类型、dtype判断算子是否支持走aicore
-static inline bool IsAiCoreSupport(const aclTensor* self) {
-  return CheckType(self->GetDataType(), GetAiCoreDtypeSupportListBySocVersion());
+static inline bool IsAiCoreSupport(const aclTensor* self)
+{
+    return CheckType(self->GetDataType(), GetAiCoreDtypeSupportListBySocVersion());
 }
 
 bool IsAddSupportNonContiguous(const aclTensor* self, const aclTensor *other) {
@@ -68,49 +69,57 @@ bool IsAddSupportNonContiguous(const aclTensor* self, const aclTensor *other) {
 }
 
 // AICORE算子kernel
-static const aclTensor* AddAiCore(const aclTensor* self, const aclTensor* other, aclTensor* addOut,
-                                  aclOpExecutor* executor) {
-  L0_DFX(AddAiCore, self, other, addOut);
-  // 使用框架宏ADD_TO_LAUNCHER_LIST_AICORE，将AiCore Add算子加入任务队列
-  // Add是算子的OpType，self、other是算子的输入，addOut是算子的输出
-  auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Add, OP_INPUT(self, other), OP_OUTPUT(addOut));
-  OP_CHECK(ret ==  ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "AddAiCore ADD_TO_LAUNCHER_LIST_AICORE failed."),  return nullptr);
-  return addOut;
+static const aclTensor* AddAiCore(
+    const aclTensor* self, const aclTensor* other, aclTensor* addOut, aclOpExecutor* executor)
+{
+    L0_DFX(AddAiCore, self, other, addOut);
+    // 使用框架宏ADD_TO_LAUNCHER_LIST_AICORE，将AiCore Add算子加入任务队列
+    // Add是算子的OpType，self、other是算子的输入，addOut是算子的输出
+    auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Add, OP_INPUT(self, other), OP_OUTPUT(addOut));
+    OP_CHECK(
+        ret == ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "AddAiCore ADD_TO_LAUNCHER_LIST_AICORE failed."),
+        return nullptr);
+    return addOut;
 }
 
 // AICPU算子kernel
-static const aclTensor* AddAiCpu(const aclTensor* self, const aclTensor* other, aclTensor* addOut,
-                                 aclOpExecutor* executor) {
-  // 使用框架宏ADD_TO_LAUNCHER_LIST_AICPU，将AiCpu Add算子加入任务队列
-  // Add是算子的OpType，self、other是算子的输入，addOut是算子的输出
-  L0_DFX(AddAiCpu, self, other);
+static const aclTensor* AddAiCpu(
+    const aclTensor* self, const aclTensor* other, aclTensor* addOut, aclOpExecutor* executor)
+{
+    // 使用框架宏ADD_TO_LAUNCHER_LIST_AICPU，将AiCpu Add算子加入任务队列
+    // Add是算子的OpType，self、other是算子的输入，addOut是算子的输出
+    L0_DFX(AddAiCpu, self, other);
 
-  static internal::AicpuTaskSpace space("Add");
-  auto ret = ADD_TO_LAUNCHER_LIST_AICPU(Add, OP_ATTR_NAMES(), OP_INPUT(self, other), OP_OUTPUT(addOut));
-  OP_CHECK(ret ==  ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "AddAiCpu ADD_TO_LAUNCHER_LIST_AICPU failed."),  return nullptr);
-  return addOut;
+    static internal::AicpuTaskSpace space("Add");
+    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(Add, OP_ATTR_NAMES(), OP_INPUT(self, other), OP_OUTPUT(addOut));
+    OP_CHECK(
+        ret == ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "AddAiCpu ADD_TO_LAUNCHER_LIST_AICPU failed."),
+        return nullptr);
+    return addOut;
 }
 
-const aclTensor* Add(const aclTensor* self, const aclTensor* other, aclOpExecutor* executor) {
-  Shape broadcastShape;
-  if (!BroadcastInferShape(self->GetViewShape(), other->GetViewShape(), broadcastShape)) {
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Broadcast %s and %s failed.", op::ToString(self->GetViewShape()).GetString(),
+const aclTensor* Add(const aclTensor* self, const aclTensor* other, aclOpExecutor* executor)
+{
+    Shape broadcastShape;
+    if (!BroadcastInferShape(self->GetViewShape(), other->GetViewShape(), broadcastShape)) {
+        OP_LOGE(
+            ACLNN_ERR_PARAM_INVALID, "Broadcast %s and %s failed.", op::ToString(self->GetViewShape()).GetString(),
             op::ToString(other->GetViewShape()).GetString());
-    return nullptr;
-  }
+        return nullptr;
+    }
 
-  bool isMixDataType = (self->GetDataType() == DataType::DT_FLOAT16 && other->GetDataType() == DataType::DT_FLOAT) ||
-                       (self->GetDataType() == DataType::DT_FLOAT && other->GetDataType() == DataType::DT_FLOAT16) ||
-                       (self->GetDataType() == DataType::DT_BF16 && other->GetDataType() == DataType::DT_FLOAT) ||
-                       (self->GetDataType() == DataType::DT_FLOAT && other->GetDataType() == DataType::DT_BF16);
+    bool isMixDataType = (self->GetDataType() == DataType::DT_FLOAT16 && other->GetDataType() == DataType::DT_FLOAT) ||
+                         (self->GetDataType() == DataType::DT_FLOAT && other->GetDataType() == DataType::DT_FLOAT16) ||
+                         (self->GetDataType() == DataType::DT_BF16 && other->GetDataType() == DataType::DT_FLOAT) ||
+                         (self->GetDataType() == DataType::DT_FLOAT && other->GetDataType() == DataType::DT_BF16);
 
-  auto addOut = isMixDataType ? executor->AllocTensor(broadcastShape, DataType::DT_FLOAT)
-                              : executor->AllocTensor(broadcastShape, self->GetDataType());
-  if (isMixDataType || (IsAiCoreSupport(self) && IsAiCoreSupport(other))) {
-    return AddAiCore(self, other, addOut, executor);
-  }
+    auto addOut = isMixDataType ? executor->AllocTensor(broadcastShape, DataType::DT_FLOAT) :
+                                  executor->AllocTensor(broadcastShape, self->GetDataType());
+    if (isMixDataType || (IsAiCoreSupport(self) && IsAiCoreSupport(other))) {
+        return AddAiCore(self, other, addOut, executor);
+    }
 
-  return AddAiCpu(self, other, addOut, executor);
+    return AddAiCpu(self, other, addOut, executor);
 }
 
-}  // namespace l0op
+} // namespace l0op
