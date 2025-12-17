@@ -604,7 +604,7 @@ checkopts() {
   SHOW_HELP=""
   EXAMPLE_NAME=""
   EXAMPLE_MODE=""
-  BUILD_TYPE=""
+  BUILD_TYPE="Release"
   USE_CMD="$*"
 
   ENABLE_MSSANITIZER=FALSE
