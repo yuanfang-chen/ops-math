@@ -41,13 +41,15 @@ static ge::graphStatus InferShapeReduceSumV2(gert::InferShapeContext* context)
     // get output shapes
     gert::Shape* yShape = context->GetOutputShape(IDX_0);
     OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
-    // *yShape = *xShape;
+    
     auto attrs = context->GetAttrs();
     int32_t axes = 0;  // 默认值
     int32_t keepdims = 1;
     if(attrs) {
         if (attrs->GetInt(0)) {
             axes = *(attrs->GetInt(0));
+        }else{
+            axes = -1;
         }
         if (attrs->GetInt(1)) {
             keepdims = *(attrs->GetInt(1));
@@ -56,13 +58,20 @@ static ge::graphStatus InferShapeReduceSumV2(gert::InferShapeContext* context)
     auto xShapeSize = xShape->GetDimNum();
     if(keepdims == 1) {
         yShape->SetDimNum(xShapeSize);
-        yShape->SetDim(axes, 1);
-        if(axes == 0) yShape->SetDim(1, xShape->GetDim(1));
-        else yShape->SetDim(0,xShape->GetDim(0));
+        if(axes == -1){
+            for(size_t i = 0; i < xShapeSize; i++){
+                yShape->SetDim(i, 1);
+            }
+        }else{
+            yShape->SetDim(axes, 1);
+            if(axes == 0) yShape->SetDim(1, xShape->GetDim(1));
+            else  yShape->SetDim(0,xShape->GetDim(0));
+        }
     }else{
         yShape->SetDimNum(1);
         if(axes == 0) yShape->SetDim(0, xShape->GetDim(1));
-        else yShape->SetDim(0,xShape->GetDim(0));
+        else if(axes == 1) yShape->SetDim(0,xShape->GetDim(0));
+        else yShape->SetDim(0,1);
     }
     OP_LOGD(context->GetNodeName(), "End to do InferShapeReduceSumV2");
     return GRAPH_SUCCESS;
