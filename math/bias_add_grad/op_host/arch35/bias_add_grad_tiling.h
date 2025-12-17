@@ -19,7 +19,6 @@
 namespace optiling {
 using namespace Ops::Base;
 struct BiasAddGradCompileInfo {
-    bool is_unknown_rank;
     ReduceOpCompileInfo opInfo;
 };
 } // namespace optiling

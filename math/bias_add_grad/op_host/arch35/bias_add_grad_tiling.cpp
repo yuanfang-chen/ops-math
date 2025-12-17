@@ -20,23 +20,6 @@
 using namespace ge;
 
 namespace optiling {
-static constexpr size_t SHAPE_DIM_NUM_MIN = 2;
-static constexpr size_t SHAPE_DIM_NUM_FRACTAL_NZ1 = 4;
-static constexpr size_t SHAPE_DIM_NUM_FRACTAL_NZ2 = 5;
-// FORMAT_FRACTAL_Z C1HWNiNoC0
-static constexpr size_t SHAPE_DIM_NUM_FRACTAL_Z = 6;
-// FORMAT_FRACTAL_Z_3D DC1HWNiNoC0
-static constexpr size_t SHAPE_DIM_NUM_FRACTAL_Z_3D = 7;
-// FORMAT_NDC1HWC0
-static constexpr size_t SHAPE_DIM_NUM_NDC1HWC0 = 6;
-// FORMAT_NC1HWC0
-static constexpr size_t SHAPE_DIM_NUM_NC1HWC0 = 5;
-// FORMAT_ND c dim index
-static constexpr int32_t FORMAT_ND_C_INDEX = -1;
-// FORMAT_FRACTAL_NZ c0 index
-static constexpr int32_t FORMAT_NZ_C0_INDEX = -1;
-// FORMAT_FRACTAL_NZ c1 index
-static constexpr int32_t FORMAT_NZ_C1_INDEX = -4;
 
 static ge::graphStatus Tiling4BiasAddGrad(gert::TilingContext* context)
 {
