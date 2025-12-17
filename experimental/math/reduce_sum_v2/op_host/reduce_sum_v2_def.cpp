@@ -41,8 +41,8 @@ public:
             .Format({ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
-        this->Attr("axes").AttrType(OPTIONAL).Int(0);
-        this->Attr("keepdims").AttrType(OPTIONAL).Int(1);
+        this->Attr("axes").AttrType(OPTIONAL).Int();
+        this->Attr("keepdims").AttrType(OPTIONAL).Int();
 
         OpAICoreConfig aicoreConfig;
         aicoreConfig.DynamicCompileStaticFlag(true)
