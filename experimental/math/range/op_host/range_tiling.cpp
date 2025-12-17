@@ -126,9 +126,7 @@ static void ComputeTiling(uint32_t totalLengthAligned, uint32_t alignNum, uint32
 
 static ge::graphStatus RangeTilingFunc(gert::TilingContext* context)
 {
-    printf("[TilingFunc] ENTER\n");
     if (context == nullptr) {
-        printf("[TilingFunc] ERROR: TilingContext is null!\n");
         return ge::GRAPH_FAILED;
     }
 
@@ -148,7 +146,6 @@ static ge::graphStatus RangeTilingFunc(gert::TilingContext* context)
     auto tensorEnd = context->GetInputTensor(endIdx);
     auto tensorStep = context->GetInputTensor(stepIdx);
     if (tensorStart == nullptr || tensorEnd == nullptr || tensorStep == nullptr) {
-        printf("[TilingFunc] ERROR: One or more input tensors are null!\n");
         return ge::GRAPH_FAILED;
     }
     
@@ -159,11 +156,9 @@ static ge::graphStatus RangeTilingFunc(gert::TilingContext* context)
     if (GetInputVal(tensorStart, inputDataType_1, startVal) != ge::GRAPH_SUCCESS ||
         GetInputVal(tensorEnd, inputDataType_2, endVal) != ge::GRAPH_SUCCESS ||
         GetInputVal(tensorStep, inputDataType_3, stepVal) != ge::GRAPH_SUCCESS) {
-        printf("[TilingFunc] ERROR: Unsupported data type\n");
         return ge::GRAPH_FAILED;
     }
 
-    printf("[TilingFunc] ENTER COMPUTE:startVal=%.6f, endVal=%.6f, stepVal=%.6f\n", startVal, endVal, stepVal);
     float diff = std::abs(endVal - startVal);
     float stepAbs = std::abs(stepVal);
     CheckNull(stepAbs);
@@ -182,11 +177,9 @@ static ge::graphStatus RangeTilingFunc(gert::TilingContext* context)
 
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);
     if (currentWorkspace == nullptr) {
-        printf("[TilingFunc] ERROR: GetWorkspaceSizes returned null\n");
         return ge::GRAPH_FAILED;
     }
     currentWorkspace[0] = 0;
-    printf("[TilingFunc] EXIT\n");
 
     uint64_t tilingKey = GET_TPL_TILING_KEY(inputDataType_1, inputDataType_2, inputDataType_3);
     OP_CHECK_IF(context->SetTilingKey(tilingKey) != ge::GRAPH_SUCCESS,
