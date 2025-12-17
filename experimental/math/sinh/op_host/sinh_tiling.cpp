@@ -32,12 +32,23 @@
 namespace optiling {
 
 using namespace Ops::Math::OpTiling;
-const uint32_t BLOCK_SIZE = 32;
-const uint32_t BUFFER_NUM = 2;
-const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
+constexpr uint32_t BLOCK_SIZE = 32;
+constexpr uint32_t BUFFER_NUM = 2;
+constexpr uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
+const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16};
 
 struct SinhCompileInfo {};
-
+struct SinhShapeInfo {
+        uint32_t smallCoreDataNum{0};
+        uint32_t bigCoreDataNum{0};
+        uint32_t finalSmallTileNum{0};
+        uint32_t finalBigTileNum{0};
+        uint32_t tileDataNum{0};
+        uint32_t smallTailDataNum{0};
+        uint32_t bigTailDataNum{0};
+        uint32_t tailBlockNum{0};
+        int64_t coreNum{0};
+    };
 // 获取平台信息如ubSize, coreNum
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
 {
@@ -53,7 +64,7 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
 }
 
 // 获取属性，shape信息
-ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType)
+static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType)
 {
     // 获取输入shape信息
     auto inputX = context->GetInputShape(0);
@@ -66,50 +77,95 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
     auto outShapeZ = EnsureNotScalar(outZ->GetStorageShape());
 
     // shape校验
-    bool shapeMatch = true;
     // 校验维度数一致
     if (inputShapeX.GetDimNum() != outShapeZ.GetDimNum()) {
-        shapeMatch = false;
+        OP_LOGE(
+            context, "Sinh: inputx,outputz shape not match! dim num: x=%zu,  z=%zu",
+            inputShapeX.GetDimNum(), outShapeZ.GetDimNum());
+        return ge::GRAPH_FAILED;
     } else {
         // 校验每个维度的大小一致
         size_t dimNum = inputShapeX.GetDimNum();
         for (size_t i = 0; i < dimNum; i++) {
             if (inputShapeX.GetDim(i) != outShapeZ.GetDim(i)) {
-                shapeMatch = false;
-                break;
+                OP_LOGE(
+                    context, "Sinh: inputx,outputz shape not match! dim num: x=%zu,  z=%zu",
+                    inputShapeX.GetDimNum(), outShapeZ.GetDimNum());
+                return ge::GRAPH_FAILED;
             }
         }
     }
-
-    // 形状不匹配则报错
-     OP_CHECK_IF(
-        !shapeMatch,
-        OP_LOGE(
-            context, "Sinh: inputx,outputz shape not match! dim num: x=%zu,  z=%zu",
-            inputShapeX.GetDimNum(), outShapeZ.GetDimNum()),
-        return ge::GRAPH_FAILED);
     
     totalIdx = inputX->GetOriginShape().GetShapeSize();
     // dtype校验
-    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16};
     auto inputDesc = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
     dataType = inputDesc->GetDataType();
     if (supportedDtype.count(dataType) == 0) {
-        OP_LOGE(context, "invalid dtype");
+        OP_LOGE(context, "Sinh: invalid dtype! Current dtype: %d, supported dtypes: DT_FLOAT,DT_FLOAT16", 
+                static_cast<int>(dataType));
         return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
+static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
+    auto ascendcPlatform = platform_ascendc:: PlatformAscendC(context->GetPlatformInfo());
+    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
-    currentWorkspace[0] = WS_SYS_SIZE;
+    currentWorkspace[0] = WS_SYS_SIZE + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
+static ge::graphStatus CalculateCoreBlockNums(uint64_t ubSize, int64_t coreNum, uint32_t typeLength,int64_t totalIdx, SinhShapeInfo& info)
+{
+    if(0 == BLOCK_SIZE || 0 == coreNum ) {
+        return ge::GRAPH_FAILED;
+    }
+    uint64_t inputBytes = static_cast<uint64_t>(typeLength);
+    uint64_t inputLengthBytes = static_cast<uint64_t>(totalIdx) * inputBytes;
 
+    // ub-based tileBlockNum guard (避免为0)
+    uint32_t ubDataNumber = (inputBytes == 1ULL) ? 4U : 2U;
+    uint64_t tmp = (ubSize / BLOCK_SIZE / BUFFER_NUM);
+    uint32_t tileBlockNum = 1U;
+    if (tmp > 0) {
+        uint64_t tb = tmp / ubDataNumber;
+        tileBlockNum = (tb == 0) ? 1U : static_cast<uint32_t>(tb);
+    }
+
+    // 每个 tile 包含的元素数（至少 1）
+    info.tileDataNum = static_cast<uint32_t>((static_cast<uint64_t>(tileBlockNum) * BLOCK_SIZE) / inputBytes);
+    if (info.tileDataNum == 0U) info.tileDataNum = 1U;
+
+    // 总 block 数（向上取整）
+    uint64_t blocksTotal = (inputLengthBytes + BLOCK_SIZE - 1ULL) / BLOCK_SIZE;
+    uint64_t coreNum64 = static_cast<uint64_t>(coreNum);
+    if (coreNum64 > blocksTotal){
+        coreNum64 = blocksTotal;
+    }
+    if (coreNum64 == 0ULL) coreNum64 = 1ULL; // 最少 1 core
+    uint32_t finalCoreNum = static_cast<uint32_t>(coreNum64);
+
+    uint64_t everyCoreInputBlockNum = blocksTotal / coreNum64;
+    info.tailBlockNum = static_cast<uint32_t>(blocksTotal % coreNum64);;
+
+    info.smallCoreDataNum = static_cast<uint32_t>(everyCoreInputBlockNum * BLOCK_SIZE / inputBytes);
+    uint32_t smallTileNum = static_cast<uint32_t>(everyCoreInputBlockNum / static_cast<uint64_t>(tileBlockNum));
+    info.finalSmallTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
+    int64_t smallTailDataNum_i = static_cast<int64_t>(info.smallCoreDataNum) - static_cast<int64_t>(info.tileDataNum) * static_cast<int64_t>(smallTileNum);
+    info.smallTailDataNum = (smallTailDataNum_i == 0) ? info.tileDataNum : static_cast<uint32_t>(smallTailDataNum_i);
+
+    everyCoreInputBlockNum += 1ULL;
+    info.bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
+    uint32_t bigTileNum = everyCoreInputBlockNum / tileBlockNum;
+    info.finalBigTileNum = ((everyCoreInputBlockNum % tileBlockNum) == 0)? bigTileNum : bigTileNum + 1;
+    int64_t bigTailDataNum_i = static_cast<int64_t>(info.bigCoreDataNum) - static_cast<int64_t>(info.tileDataNum) * static_cast<int64_t>(bigTileNum);
+    info.bigTailDataNum = (bigTailDataNum_i == 0) ? info.tileDataNum : static_cast<uint32_t>(bigTailDataNum_i);
+    info.coreNum = finalCoreNum;
+    return ge::GRAPH_SUCCESS;
+}
 // tiling 分发入口
 // 可直接替换你的 SinhTilingFunc 内部实现（保留函数签名）
 static ge::graphStatus SinhTilingFunc(gert::TilingContext* context)
@@ -125,16 +181,6 @@ static ge::graphStatus SinhTilingFunc(gert::TilingContext* context)
     ge::DataType dataType;
     OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
-
-    // handle empty input
-    if (totalIdx < 0) {
-        SinhTilingData* tiling = context->GetTilingData<SinhTilingData>();
-        OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-        memset_s(tiling, sizeof(SinhTilingData), 0, sizeof(SinhTilingData));
-        context->SetBlockDim(1);
-        context->SetTilingKey(GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0));
-        return ge::GRAPH_SUCCESS;
-    }
 
     // 3. workspace
     OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
@@ -152,75 +198,24 @@ static ge::graphStatus SinhTilingFunc(gert::TilingContext* context)
         OP_LOGE(context, "typeLength is 0");
         return ge::GRAPH_FAILED;
     }
-    uint64_t inputBytes = static_cast<uint64_t>(typeLength);
-    uint64_t inputLengthBytes = static_cast<uint64_t>(totalIdx) * inputBytes;
-
-    // ub-based tileBlockNum guard (避免为0)
-    uint32_t ubDataNumber = (inputBytes == 1ULL) ? 4U : 2U;
-    uint64_t tmp = (ubSize / BLOCK_SIZE / BUFFER_NUM);
-    uint32_t tileBlockNum = 1U;
-    if (tmp > 0) {
-        uint64_t tb = tmp / ubDataNumber;
-        tileBlockNum = (tb == 0) ? 1U : static_cast<uint32_t>(tb);
+    SinhShapeInfo shapeInfo;
+    ge::graphStatus ret = CalculateCoreBlockNums(ubSize,coreNum,typeLength, totalIdx,shapeInfo);
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
     }
-
-    // 每个 tile 包含的元素数（至少 1）
-    uint32_t tileDataNum = static_cast<uint32_t>((static_cast<uint64_t>(tileBlockNum) * BLOCK_SIZE) / inputBytes);
-    if (tileDataNum == 0U) tileDataNum = 1U;
-
-    // 总 block 数（向上取整）
-    uint64_t blocksTotal = (inputLengthBytes + BLOCK_SIZE - 1ULL) / BLOCK_SIZE;
-    uint64_t coreNum64 = static_cast<uint64_t>(coreNum);
-    if (coreNum64 > blocksTotal){
-        coreNum64 = blocksTotal;
-    }
-    if (coreNum64 == 0ULL) coreNum64 = 1ULL; // 最少 1 core
-    uint32_t finalCoreNum = static_cast<uint32_t>(coreNum64);
-
-    uint64_t everyCoreInputBlockNum = blocksTotal / coreNum64; // 基本块数
-    uint32_t tailBlockNum = static_cast<uint32_t>(blocksTotal % coreNum64); // 前 tailBlockNum 个核是 big-core
-
-    // small-core 数量（元素）
-    uint64_t smallCoreDataNum_u = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
-    uint32_t smallCoreDataNum = static_cast<uint32_t>(smallCoreDataNum_u);
-
-    uint32_t smallTileNum = static_cast<uint32_t>(everyCoreInputBlockNum / static_cast<uint64_t>(tileBlockNum));
-    uint32_t finalSmallTileNum = ((everyCoreInputBlockNum % tileBlockNum) == 0) ? smallTileNum : (smallTileNum + 1);
-    int64_t smallTailDataNum_i = static_cast<int64_t>(smallCoreDataNum) - static_cast<int64_t>(tileDataNum) * static_cast<int64_t>(smallTileNum);
-    uint32_t smallTailDataNum = (smallTailDataNum_i <= 0) ? tileDataNum : static_cast<uint32_t>(smallTailDataNum_i);
-
-    // big-core（每个多一个 block）
-    uint64_t bigEveryCoreBlockNum = everyCoreInputBlockNum + 1ULL;
-    uint64_t bigCoreDataNum_u = bigEveryCoreBlockNum * BLOCK_SIZE / inputBytes;
-    uint32_t bigCoreDataNum = static_cast<uint32_t>(bigCoreDataNum_u);
-    uint32_t bigTileNum = static_cast<uint32_t>(bigEveryCoreBlockNum / static_cast<uint64_t>(tileBlockNum));
-    uint32_t finalBigTileNum = ((bigEveryCoreBlockNum % tileBlockNum) == 0) ? bigTileNum : (bigTileNum + 1);
-    int64_t bigTailDataNum_i = static_cast<int64_t>(bigCoreDataNum) - static_cast<int64_t>(tileDataNum) * static_cast<int64_t>(bigTileNum);
-    uint32_t bigTailDataNum = (bigTailDataNum_i <= 0) ? tileDataNum : static_cast<uint32_t>(bigTailDataNum_i);
 
     // write back
-    tiling->smallCoreDataNum = static_cast<int64_t>(smallCoreDataNum);
-    tiling->bigCoreDataNum = static_cast<int64_t>(bigCoreDataNum);
-    tiling->tileDataNum = static_cast<int64_t>(tileDataNum);
-    tiling->smallTailDataNum = static_cast<int64_t>(smallTailDataNum);
-    tiling->bigTailDataNum = static_cast<int64_t>(bigTailDataNum);
-    tiling->finalSmallTileNum = static_cast<int64_t>(finalSmallTileNum);
-    tiling->finalBigTileNum = static_cast<int64_t>(finalBigTileNum);
-    tiling->tailBlockNum = static_cast<int64_t>(tailBlockNum);
+    tiling->smallCoreDataNum = static_cast<int64_t>(shapeInfo.smallCoreDataNum);
+    tiling->bigCoreDataNum = static_cast<int64_t>(shapeInfo.bigCoreDataNum);
+    tiling->tileDataNum = static_cast<int64_t>(shapeInfo.tileDataNum);
+    tiling->smallTailDataNum = static_cast<int64_t>(shapeInfo.smallTailDataNum);
+    tiling->bigTailDataNum = static_cast<int64_t>(shapeInfo.bigTailDataNum);
+    tiling->finalSmallTileNum = static_cast<int64_t>(shapeInfo.finalSmallTileNum);
+    tiling->finalBigTileNum = static_cast<int64_t>(shapeInfo.finalBigTileNum);
+    tiling->tailBlockNum = static_cast<int64_t>(shapeInfo.tailBlockNum);
 
-    context->SetBlockDim(finalCoreNum);
+    context->SetBlockDim(shapeInfo.coreNum);
 
-    uint64_t tilingKey = 0;
-    if (dataType == ge::DT_FLOAT) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_FLOAT16) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
-        context->SetTilingKey(tilingKey);        
-    } else {
-        OP_LOGE(context, "get dtype error");
-        return ge::GRAPH_FAILED;
-    }
     return ge::GRAPH_SUCCESS;
 }
 
