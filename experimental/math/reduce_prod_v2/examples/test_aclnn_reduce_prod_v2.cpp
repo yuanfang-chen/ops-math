@@ -45,15 +45,14 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape)
 }
 
 void PrintOutResult(std::vector<int64_t>& shape, void** deviceAddr)
-{
+{   float srcNum=1.2;
     auto size = GetShapeSize(shape);
-    std::vector<float> resultData(size, 1.2);
+    std::vector<float> resultData(size, srcNum);
     auto ret = aclrtMemcpy(
         resultData.data(), resultData.size() * sizeof(resultData[0]), *deviceAddr, size * sizeof(resultData[0]),
         ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
     for (int64_t i = 0; i < size; i++) {
-        // LOG_PRINT("mean result[%ld] is: %d\n", i, resultData[i]);
         LOG_PRINT("mean result[%ld] is: %f\n", i, resultData[i]);
     }
 }
@@ -102,8 +101,10 @@ int main()
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
     int32_t axes=5;
+    int32_t totalLength=16384;
+    int32_t srcNum=0.99999;
     std::vector<int64_t> selfXShape = {2048,8};
-    std::vector<float> selfXHostData(16384, 0.99999);
+    std::vector<float> selfXHostData(totalLength,srcNum);
     std::vector<int64_t> outShape = {1};
     std::vector<float> outHostData(1, -1.0);   
 
@@ -115,7 +116,6 @@ int main()
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
 
-    
     int32_t keepdims = 1;
     ret = aclnnReduceProdV2GetWorkspaceSize(selfX,axes, keepdims, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceProdV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
