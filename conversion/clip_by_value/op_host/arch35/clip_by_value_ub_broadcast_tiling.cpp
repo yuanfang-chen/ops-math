@@ -17,10 +17,9 @@
 #include "clip_by_value_tiling.h"
 #include "clip_by_value_ub_broadcast_tiling.h"
 #include "tiling_base/tiling_templates_registry.h"
-#include "opdev/platform.h"
 
 using namespace ge;
-
+using namespace std;
 namespace ClipByValueUbBroadcast {
 constexpr int64_t INOUT_PARAM_NUM = 4;
 constexpr int64_t X_INDEX = 0;

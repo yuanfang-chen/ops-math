@@ -14,8 +14,6 @@
  */
 #include "add_n_tiling_arch35.h"
 #include "log/log.h"
-#include <graph/utils/type_utils.h>
-#include "tiling/tiling_api.h"
 #include "register/op_def_registry.h"
 #include <iostream>
 

@@ -21,7 +21,6 @@
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 
-using namespace AscendC;
 const int COMPARE_MODE_NE = 5;
 const int CAST_MODE_NONE = 0;
 const int CAST_MODE_RINT = 1;

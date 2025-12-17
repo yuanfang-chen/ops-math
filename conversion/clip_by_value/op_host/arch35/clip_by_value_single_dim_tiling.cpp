@@ -18,7 +18,6 @@
 #include "clip_by_value_tiling.h"
 #include "clip_by_value_single_dim_tiling.h"
 #include "register/op_def_registry.h"
-#include "opdev/platform.h"
 #include "tiling_base/tiling_templates_registry.h"
 
 using namespace ge;

@@ -28,9 +28,6 @@ ge::graphStatus Tiling4PackToConcatForAscendC(gert::TilingContext* context);
 ge::graphStatus TilingPrepareForConcat(gert::TilingParseContext* context);
 ge::graphStatus TilingCommon(gert::TilingContext* context, int64_t inputIdx, int64_t dimIdx);
 
-bool AdjustShape(gert::TilingContext* context, std::vector<gert::Shape>& input_shapes,
-                        const std::vector<gert::Shape>& input_origin_shapes, const int32_t input_num,
-                        const ge::Format& in_format, const ge::Format& ori_format);
 std::vector<gert::Shape> GetInputOriginShapes(gert::TilingContext* context, size_t ir_index);
 std::vector<gert::Shape> GetInputShapes(gert::TilingContext* context, size_t ir_index);
 void UpdateAxisForOtherFormat(const ge::Format& in_format, const ge::Format& ori_format,

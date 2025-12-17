@@ -17,9 +17,7 @@
 #include <cmath>
 #include <sstream>
 #include <cctype>
-#include "opdev/platform.h"
 #include "op_common/op_host/util/shape_util.h"
-#include <nlohmann/json.hpp>
 #include "op_common/op_host/util/platform_util.h"
 #include "common/op_util.h"
 
@@ -29,9 +27,6 @@ using namespace ge;
 namespace optiling {
 
 constexpr size_t CONCAT_DIM_IDX = 0;
-constexpr size_t INPUT_IDX = 1;
-constexpr size_t OUTPUT_IDX = 2;
-constexpr size_t ATTR_N_IDX = 3;
 constexpr int64_t INVLID_CONCAT_DIM_IDX = static_cast<int64_t>(-1);
 constexpr size_t PACK_ATTR_AXIS_IDX = 0;
 constexpr size_t PACK_INPUT_IDX = 0;
@@ -71,107 +66,8 @@ constexpr int64_t SIMT_PER_CORE_THRESHOLD = 65536; // 64k
 constexpr int64_t SIMT_TILINGKEY_PREFIX = 30000;
 constexpr int64_t SIMT_COMPARE_THRESHOLD = 1024;
 
-constexpr size_t EXPAND_HW_DIM_NUM = 2;
-constexpr int64_t FZSHAPE_INDEX_C1 = 0;
-constexpr int64_t FZSHAPE_INDEX_H = 1;
-constexpr int64_t FZSHAPE_INDEX_W = 2;
-constexpr size_t EXPAND_DHW_DIM_NUM = 3;
-constexpr int64_t FZDSHAPE_INDEX_D = 0;
-constexpr int64_t FZDSHAPE_INDEX_C1 = 1;
-constexpr int64_t FZDSHAPE_INDEX_H = 2;
-constexpr int64_t FZDSHAPE_INDEX_W = 3;
 constexpr int32_t NUM_2 = 2;
 constexpr int32_t NUM_3 = 3;
-
-struct FzdShapePos {
-  int32_t input_num;
-  int32_t pos_c;
-  int32_t pos_h;
-  int32_t pos_w;
-  int32_t pos_d;
-};
-
-static void GetNewFZShape(vector<gert::Shape>& input_shapes, const vector<gert::Shape>& input_origin_shapes,
-                          int64_t c0_size, const FzdShapePos& pos) {
-  size_t dim_num = input_shapes[0].GetDimNum() + EXPAND_HW_DIM_NUM;
-
-  for (int32_t i = 0; i < pos.input_num; i++) {
-    input_shapes[i].SetDimNum(dim_num);
-    for (size_t j = dim_num - 1; j > EXPAND_HW_DIM_NUM; j--) {
-      input_shapes[i].SetDim(j, input_shapes[i][j - EXPAND_HW_DIM_NUM]);
-    }
-    int64_t dim_c1 = (c0_size == 0) ? input_origin_shapes[i][pos.pos_c] : input_origin_shapes[i][pos.pos_c] / c0_size;
-    input_shapes[i].SetDim(FZSHAPE_INDEX_C1, dim_c1);
-    input_shapes[i].SetDim(FZSHAPE_INDEX_H, input_origin_shapes[i][pos.pos_h]);
-    input_shapes[i].SetDim(FZSHAPE_INDEX_W, input_origin_shapes[i][pos.pos_w]);
-  }
-}
-
-static void GetNewFZDShape(vector<gert::Shape>& input_shapes, const vector<gert::Shape>& input_origin_shapes,
-                           int64_t c0_size, const FzdShapePos& pos) {
-  size_t dim_num = input_shapes[0].GetDimNum() + EXPAND_DHW_DIM_NUM;
-
-  for (int32_t i = 0; i < pos.input_num; i++) {
-    input_shapes[i].SetDimNum(dim_num);
-    for (size_t j = dim_num - 1; j > EXPAND_DHW_DIM_NUM; j--) {
-      input_shapes[i].SetDim(j, input_shapes[i][j - EXPAND_DHW_DIM_NUM]);
-    }
-    input_shapes[i].SetDim(FZDSHAPE_INDEX_D, input_origin_shapes[i][pos.pos_d]);
-    int64_t dim_c1 = (c0_size == 0) ? input_origin_shapes[i][pos.pos_c] : input_origin_shapes[i][pos.pos_c] / c0_size;
-    input_shapes[i].SetDim(FZDSHAPE_INDEX_C1, dim_c1);
-    input_shapes[i].SetDim(FZDSHAPE_INDEX_H, input_origin_shapes[i][pos.pos_h]);
-    input_shapes[i].SetDim(FZDSHAPE_INDEX_W, input_origin_shapes[i][pos.pos_w]);
-  }
-}
-
-bool AdjustShape(gert::TilingContext* context, vector<gert::Shape>& input_shapes,
-                        const vector<gert::Shape>& input_origin_shapes, const int32_t input_num,
-                        const ge::Format& in_format, const ge::Format& ori_format) {
-  constexpr int32_t pos_c0 = 3;
-  constexpr size_t dim_size = 4;
-  FzdShapePos pos{input_num, 0, 0, 0, 0};
-  int64_t c0_size = 1;
-
-  // dimensions of fractal_z, fractal_z_3d should be 4
-  if (input_shapes[0].GetDimNum() != dim_size) {
-    return true;
-  } else {
-    c0_size = input_shapes[0][pos_c0];
-    OP_CHECK_IF(c0_size == 0, OP_LOGE(context->GetNodeName(), "c0 cannot be 0"),
-                    return false);
-  }
-
-  std::string origin_format = Ops::Base::ToString(ori_format);
-  pos.pos_c = std::strchr(origin_format.c_str(), 'C') - origin_format.c_str();
-  pos.pos_h = std::strchr(origin_format.c_str(), 'H') - origin_format.c_str();
-  pos.pos_w = std::strchr(origin_format.c_str(), 'W') - origin_format.c_str();
-  // for '1' in origin format, such as NC1HWC0
-  if (std::strchr(origin_format.c_str(), '1') != NULL) {
-    pos.pos_h = pos.pos_h - 1;
-    pos.pos_w = pos.pos_w - 1;
-    c0_size = 1;
-  }
-  OP_CHECK_IF(pos.pos_c < 0, OP_LOGE(context->GetNodeName(), "get c position failed"),
-                  return false);
-  OP_CHECK_IF(pos.pos_h < 0, OP_LOGE(context->GetNodeName(), "get h position failed"),
-                  return false);
-  OP_CHECK_IF(pos.pos_w < 0, OP_LOGE(context->GetNodeName(), "get w position failed"),
-                  return false);
-
-  if (in_format == ge::FORMAT_FRACTAL_Z_3D) {
-    pos.pos_d = std::strchr(origin_format.c_str(), 'D') - origin_format.c_str();
-    OP_CHECK_IF(pos.pos_d < 0, OP_LOGE(context->GetNodeName(), "get d position failed"),
-                    return false);
-    GetNewFZDShape(input_shapes, input_origin_shapes, c0_size, pos);
-  } else {
-    GetNewFZShape(input_shapes, input_origin_shapes, c0_size, pos);
-  }
-
-  OP_LOGD(context->GetNodeName(), "origin format is [%s], the c, w, h, d position is: [%d, %d, %d, %d].",
-          origin_format.c_str(), pos.pos_c, pos.pos_w, pos.pos_h, pos.pos_d);
-
-  return true;
-}
 
 vector<gert::Shape> GetInputOriginShapes(gert::TilingContext* context, size_t ir_index) {
   vector<gert::Shape> shapes;
