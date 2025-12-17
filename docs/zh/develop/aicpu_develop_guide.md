@@ -78,13 +78,13 @@ ${op_name}                              # 替换为实际算子名的小写下�
 
 开发算子前需要先确定目标算子的功能和计算逻辑。
 
-以自定义`AddExample`算子说明为例，请参考[AddExample算子说明](../../examples/add_example/README.md)。
+以自定义`AddExample`算子说明为例，请参考[AddExample算子说明](../../../examples/add_example/README.md)。
 
 **交付件2：${op_name}_def.cpp**
 
 算子信息库。
 
-以自定义`AddExample`算子说明为例，请参考[AddExample算子信息库](../../examples/add_example_aicpu/op_host/add_example_def.cpp)。
+以自定义`AddExample`算子说明为例，请参考[AddExample算子信息库](../../../examples/add_example_aicpu/op_host/add_example_def.cpp)。
 
 **交付件3：${op_name}_proto.h**
 
