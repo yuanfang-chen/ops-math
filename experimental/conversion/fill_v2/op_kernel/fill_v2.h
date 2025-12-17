@@ -40,7 +40,7 @@ class FillV2 {
 public:
     __aicore__ inline FillV2(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR fill_value, const FillV2TilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR fill_value, const FillV2TilingData* tilingData, TPipe* pipe);
     __aicore__ inline void Process();
 
 private:
@@ -49,7 +49,6 @@ private:
     __aicore__ inline void Compute(int32_t progress);
 
 private:
-    TPipe pipe;
     AscendC::TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueX; 
     AscendC::GlobalTensor<T> inputGMX;
     
@@ -62,9 +61,8 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void FillV2<T>::Init(GM_ADDR x, GM_ADDR fill_value, const FillV2TilingData* tilingData)
+__aicore__ inline void FillV2<T>::Init(GM_ADDR x, GM_ADDR fill_value, const FillV2TilingData* tilingData, TPipe* pipe)
 {
-    ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreId = AscendC::GetBlockIdx();
     
     AscendC::GlobalTensor<T> valGm;
@@ -90,7 +88,7 @@ __aicore__ inline void FillV2<T>::Init(GM_ADDR x, GM_ADDR fill_value, const Fill
     }
     
     inputGMX.SetGlobalBuffer((__gm__ T*)x + globalBufferIndex, this->coreDataNum);
-    pipe.InitBuffer(inputQueueX, BUFFER_NUM, this->tileDataNum * sizeof(T));
+    pipe->InitBuffer(inputQueueX, BUFFER_NUM, this->tileDataNum * sizeof(T));
 }
 
 template <typename T>
