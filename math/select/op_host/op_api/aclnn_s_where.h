@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-
+ 
 #ifndef OP_API_INC_SWHERE_H_
 #define OP_API_INC_SWHERE_H_
 
@@ -24,7 +24,7 @@ extern "C" {
  */
 ACLNN_API aclnnStatus aclnnSWhereGetWorkspaceSize(
     const aclTensor* condition, const aclTensor* self, const aclTensor* other, aclTensor* out, uint64_t* workspaceSize,
-    aclOpExecutor** executor);
+                                                  aclOpExecutor** executor);
 
 /**
  * @brief aclnnSWhere的第二段接口，用于执行计算。
