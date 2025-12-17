@@ -19,8 +19,9 @@
 enum class ReluGradTilingKey : uint32_t
 {
     TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
-    TILING_KEY_EXAMPLE_OTHER = 2,
+    TILING_KEY_EXAMPLE_UINT8 = 1,
+    TILING_KEY_EXAMPLE_INT32 = 2,
+    // TILING_KEY_EXAMPLE_OTHER = 2,
 };
 template <uint32_t schMode>
 __global__ __aicore__ void relu_grad(GM_ADDR gradients, GM_ADDR features, GM_ADDR backprops, GM_ADDR workspace, GM_ADDR tiling)
@@ -33,13 +34,16 @@ __global__ __aicore__ void relu_grad(GM_ADDR gradients, GM_ADDR features, GM_ADD
 	     // op.Init(dy, x, dx, &tilingData);
 	     op.Init(gradients, features, backprops, &tilingData);
 	     op.Process();
-     }
-     else if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_INT32)) {
+     }  else if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_UINT8)) {
+	     NsReluGrad::KernelReluGrad<uint8_t> op;
+	     op.Init(gradients, features, backprops, &tilingData);
+	     op.Process();
+     }  else if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_INT32)) {
 	     NsReluGrad::KernelReluGrad<int> op;
 	     op.Init(gradients, features, backprops, &tilingData);
 	     op.Process();
      } else {
-	     NsReluGrad::KernelReluGrad<half> op;
+	     NsReluGrad::KernelReluGrad<float> op;
 	     op.Init(gradients, features, backprops, &tilingData);
 	     op.Process();
      }
