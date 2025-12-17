@@ -52,7 +52,7 @@ private:
     TQue<QuePosition::VECIN, 2> inputx2Queue;
     TQue<QuePosition::VECOUT, 2> outputQueue;
 
-    TQue<TPosition::VECCALC, 1> tmpQue;
+    TBuf<TPosition::VECCALC> tmpBuff;
 
     // Computational Buffers
     TBuf<TPosition::VECCALC> ResQuotTensorBuff;
@@ -156,7 +156,7 @@ __aicore__ inline void FloorMod<T>::Init(
     pipe.InitBuffer(inputx1Queue, bufferNum, actualMaxDataCount * sizeof(T));
     pipe.InitBuffer(inputx2Queue, bufferNum, actualMaxDataCount * sizeof(T));
     pipe.InitBuffer(outputQueue, bufferNum, actualMaxDataCount * sizeof(T));
-    pipe.InitBuffer(tmpQue, 1, maxDataCount * sizeof(uint8_t));
+    pipe.InitBuffer(tmpBuff, maxDataCount * sizeof(uint8_t));
 
     // 2. 非 Int32 类型 (Float16, Bfloat16, Float32)
     if constexpr (!std::is_same_v<T, int>) {
@@ -312,7 +312,7 @@ __aicore__ inline void FloorMod<T>::Compute(const int32_t calCount)
     LocalTensor<T> x1Tensor = inputx1Queue.DeQue<T>();
     LocalTensor<T> x2Tensor = inputx2Queue.DeQue<T>();
     LocalTensor<T> dstTensor = outputQueue.AllocTensor<T>();
-    LocalTensor<uint8_t> sharedTmpBuffer = tmpQue.AllocTensor<uint8_t>();
+    LocalTensor<uint8_t> sharedTmpBuffer = tmpBuff.Get<uint8_t>();
 
     int32_t alignedCalCount = (calCount + DATA_BLOCK - 1) / DATA_BLOCK * DATA_BLOCK;
 
@@ -469,7 +469,6 @@ __aicore__ inline void FloorMod<T>::Compute(const int32_t calCount)
     inputx1Queue.FreeTensor(x1Tensor);
     inputx2Queue.FreeTensor(x2Tensor);
     outputQueue.EnQue(dstTensor);
-    tmpQue.FreeTensor(sharedTmpBuffer);
 }
 
 template <int D_T_X1, int D_T_X2, int D_T_Y>
