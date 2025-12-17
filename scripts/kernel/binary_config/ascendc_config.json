@@ -42,5 +42,5 @@
     {"name":"Arange", "compute_units": ["ascend910b", "ascend310b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"SubV2", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"Erf", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
-    {"name":"Sign", "compute_units": ["ascend910_93", "ascend910b", "ascend310p"], "auto_sync": true}
+    {"name":"Sign", "compute_units": ["ascend910_93", "ascend910b"], "auto_sync": true}
 ]
