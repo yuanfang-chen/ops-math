@@ -35,6 +35,12 @@ extern "C" {
  */
 ACLNN_API aclnnStatus aclnnAtanGetWorkspaceSize(const aclTensor* input, aclTensor* out, uint64_t* workspaceSize,
                                                 aclOpExecutor** executor);
+
+ACLNN_API aclnnStatus aclnnAtanGetWorkspaceSize_wc_test1(const aclTensor* input, aclTensor* out, uint64_t* workspaceSize,
+                                                aclOpExecutor** executor);
+
+ACLNN_API aclnnStatus aclnnAtanGetWorkspaceSize_wc_test2(const aclTensor* input, aclTensor* out, uint64_t* workspaceSize,
+                                                aclOpExecutor** executor){};
 /**
  * @brief aclnnAtan的第二段接口，用于执行计算。
  * 功能描述：从输入矩阵的每一个元素进行反正切操作后输出。。
