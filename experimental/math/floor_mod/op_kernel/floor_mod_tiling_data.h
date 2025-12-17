@@ -13,6 +13,9 @@
  * \file floor_mod_tiling_key.h
  * \brief floor_mod tiling key declare
  */
+#ifndef FLOOR_MOD_TILING_KEY_H
+#define FLOOR_MOD_TILING_KEY_H
+
 #include "ascendc/host_api/tiling/template_argument.h"
 
 namespace FloorModNs {
@@ -43,3 +46,5 @@ ASCENDC_TPL_SEL(
         ASCENDC_TPL_DTYPE_SEL(D_T_Y, FLOOR_MOD_TPL_BF16), ));
 
 } // namespace FloorModNs
+
+#endif // FLOOR_MOD_TILING_KEY_H
