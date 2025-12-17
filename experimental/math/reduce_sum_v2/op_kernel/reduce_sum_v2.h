@@ -35,7 +35,8 @@ namespace NsReduceSumV2 {
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
-constexpr int32_t SLOT_STRIDE = 64 / sizeof(float);
+constexpr int32_t DATA_CACHE_CLEAN_NEED = 64;
+constexpr int32_t SLOT_STRIDE = DATA_CACHE_CLEAN_NEED / sizeof(float);
 template <typename T>
 class ReduceSumV2 {
 public:
@@ -134,7 +135,6 @@ __aicore__ inline void ReduceSumV2<T>::Init(GM_ADDR x, GM_ADDR z,GM_ADDR workspa
             AscendC::InitGlobalMemory(workGm, workGmSize, (float)0.0f);
         }
         pipe.InitBuffer(inQueueInput, BUFFER_NUM, this->tileDataNum * sizeof(T));
-        uint32_t outputSizeAlign32 = (outputSize * sizeof(T) + 31)/32 * 32; 
 
         pipe.InitBuffer(tmpFloat, tileDataNum * sizeof(float));
         pipe.InitBuffer(tmpBase, 64 * sizeof(float));
@@ -227,7 +227,7 @@ __aicore__ inline void ReduceSumV2<T>::ReduceSumV2Axes0(){
     AscendC::DataCopy(workGm, tmpBuf, totalWorkSize);
     AscendC::SetAtomicNone();
     AscendC::SyncAll();
-    Barrier();
+
     if (this->blockIdx == 0) {
         AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);  
         for (uint32_t c = 0; c < colNum; ++c) {
@@ -294,7 +294,7 @@ __aicore__ inline void ReduceSumV2<T>::ReduceSumV2Axes1(){
     AscendC::DataCopy(workGm, tmpBuf, totalWorkSize);
     AscendC::SetAtomicNone();
     AscendC::SyncAll();
-    Barrier();
+
     if (this->blockIdx == 0) {
         AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
         for (uint32_t r = 0; r < rowNum; ++r) {
@@ -345,7 +345,7 @@ __aicore__ inline void ReduceSumV2<T>::ReduceSumV2Axes2(){
     AscendC::SetAtomicNone();
     AscendC::DataCacheCleanAndInvalid<float, AscendC::CacheLine::SINGLE_CACHE_LINE, AscendC::DcciDst::CACHELINE_OUT>(workGm[0]);
     AscendC::SyncAll();
-    Barrier();
+
     float globalSum = workGm.GetValue(0);
     if(this->blockIdx == 0){
         zGm.SetValue(0, static_cast<T>(globalSum));

@@ -35,7 +35,7 @@ namespace optiling {
     const uint32_t BLOCK_SIZE = 32;
     const uint32_t BUFFER_NUM = 2;
     const uint32_t WS_SYS_SIZE =  16U * 1024U* 1024U; // 16MB
-    const uint64_t UB_DATA_NUMBER_32 = 12;
+    const uint64_t UB_DATA_NUMBER_32 = 6;
     struct ReduceSumV2CompileInfo {};
     struct ReduceSumV2ShapeInfo {
         uint64_t inputNum{0};
@@ -94,11 +94,7 @@ namespace optiling {
             return ge::GRAPH_FAILED;
         }
         info.inputBytes = inputLength / info.inputNum;
-        auto dataType = context->GetInputDesc(0)->GetDataType();
         uint64_t ubDataNumber = UB_DATA_NUMBER_32;
-        if (dataType == ge::DT_FLOAT) {
-            ubDataNumber = UB_DATA_NUMBER_32;
-        }
        
         info.tileBlockNum = (ubSize / BUFFER_NUM / BLOCK_SIZE) / ubDataNumber;
         if (info.inputBytes == 0) {
@@ -165,8 +161,7 @@ namespace optiling {
         //计算coreNum
         if (shapeInfo.tileDataNum >= shapeInfo.inputNum) {
             coreNum = 1;
-        }
-        else {
+        }else {
             // There is at least 32B of data on each core, satisfying several settings for several cores. The maximum number of audits is the actual number of audits
             coreNum = (static_cast<uint64_t>(coreNum) < shapeInfo.inputLengthAlign32 / BLOCK_SIZE) ? coreNum : shapeInfo.inputLengthAlign32 / BLOCK_SIZE;
         }
@@ -176,19 +171,19 @@ namespace optiling {
             return ret;
         }
         //设置tiling数据
-        tiling->smallCoreDataNum = (uint32_t)shapeInfo.smallCoreDataNum;
-        tiling->bigCoreDataNum = (uint32_t)shapeInfo.bigCoreDataNum;
-        tiling->tileDataNum = (uint32_t)shapeInfo.tileDataNum;
-        tiling->smallTailDataNum = (uint32_t)shapeInfo.smallTailDataNum;
-        tiling->bigTailDataNum = (uint32_t)shapeInfo.bigTailDataNum;
-        tiling->finalSmallTileNum = (uint32_t)shapeInfo.finalSmallTileNum;
-        tiling->finalBigTileNum = (uint32_t)shapeInfo.finalBigTileNum;
-        tiling->tailBlockNum = (uint32_t)shapeInfo.tailBlockNum;
-        tiling->dataTypeId = (uint32_t)shapeInfo.dataTypeId;
-        tiling->rows = (uint32_t)shapeInfo.rows;
-        tiling->cols = (uint32_t)shapeInfo.cols;
-        tiling->axes = (uint32_t)shapeInfo.axes;
-        tiling->keepdims = (uint32_t)shapeInfo.keepdims;
+       tiling->smallCoreDataNum = static_cast<uint32_t>(shapeInfo.smallCoreDataNum);
+        tiling->bigCoreDataNum = static_cast<uint32_t>(shapeInfo.bigCoreDataNum);
+        tiling->tileDataNum = static_cast<uint32_t>(shapeInfo.tileDataNum);
+        tiling->smallTailDataNum = static_cast<uint32_t>(shapeInfo.smallTailDataNum);
+        tiling->bigTailDataNum = static_cast<uint32_t>(shapeInfo.bigTailDataNum);
+        tiling->finalSmallTileNum = static_cast<uint32_t>(shapeInfo.finalSmallTileNum);
+        tiling->finalBigTileNum = static_cast<uint32_t>(shapeInfo.finalBigTileNum);
+        tiling->tailBlockNum = static_cast<uint32_t>(shapeInfo.tailBlockNum);
+        tiling->dataTypeId = static_cast<uint32_t>(shapeInfo.dataTypeId);
+        tiling->rows = static_cast<uint32_t>(shapeInfo.rows);
+        tiling->cols = static_cast<uint32_t>(shapeInfo.cols);
+        tiling->axes = static_cast<uint32_t>(shapeInfo.axes);
+        tiling->keepdims = static_cast<uint32_t>(shapeInfo.keepdims);
         //计算workspace大小
         OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
         context->SetBlockDim(coreNum);
@@ -203,4 +198,3 @@ namespace optiling {
     // tiling注册入口.
     IMPL_OP_OPTILING(ReduceSumV2).Tiling(ReduceSumV2TilingFunc).TilingParse<ReduceSumV2CompileInfo>(TilingParseForReduceSumV2);
 } // namespace optiling
-
