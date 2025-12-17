@@ -204,7 +204,8 @@ static ge::graphStatus ReluGradTilingFunc(gert::TilingContext* context)
         tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
         context->SetTilingKey(tilingKey);
     } else if (dataType == ge::DT_INT32) { 
-	    tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
+	tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
+        context->SetTilingKey(tilingKey);
     } else {
         OP_LOGE(context, "get dtype error");
         return ge::GRAPH_FAILED;

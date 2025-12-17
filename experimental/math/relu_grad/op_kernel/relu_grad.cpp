@@ -19,7 +19,7 @@
 enum class ReluGradTilingKey : uint32_t
 {
     TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT64 = 1,
+    TILING_KEY_EXAMPLE_INT32 = 1,
     TILING_KEY_EXAMPLE_OTHER = 2,
 };
 template <uint32_t schMode>
@@ -34,7 +34,7 @@ __global__ __aicore__ void relu_grad(GM_ADDR gradients, GM_ADDR features, GM_ADD
 	     op.Init(gradients, features, backprops, &tilingData);
 	     op.Process();
      }
-     else if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_INT64)) {
+     else if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_INT32)) {
 	     NsReluGrad::KernelReluGrad<int> op;
 	     op.Init(gradients, features, backprops, &tilingData);
 	     op.Process();
