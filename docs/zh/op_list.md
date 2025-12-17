@@ -448,11 +448,11 @@
     <td>math</td>
     <td><a href="../../math/abs/README.md">abs</a></td>
     <td>√</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>该算子为输入张量的每一个元素取绝对值。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1027,12 +1027,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/lerp">lerp</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>该算子根据给定的权重，在起始和结束Tensor之间进行线性插值，返回插值后的Tensor</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1587,12 +1587,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/tanh">tanh</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>对输入tensor中的元素应用双曲正切函数，并返回响应的结果。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1707,12 +1707,12 @@
   <tr>
     <td>conversion</td>
     <td><a href="../../conversion/fill/README.md">fill</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>对输入tensor填充指定标量。</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -1973,6 +1973,16 @@
     <td>√</td>
     <td>AI CPU</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
+   <tr>
+    <td>math</td>
+    <td><a href="../../math/zero_op/README.md">zeros_like</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子将输入tensor张量填充为全零。</td>
   </tr>
 </tbody>
 </table>
