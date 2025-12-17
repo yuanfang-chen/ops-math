@@ -67,10 +67,10 @@ template <typename T>
 __aicore__ inline void Sinh<T>::Init(GM_ADDR x, GM_ADDR z, const SinhTilingData* tilingData)
 {
         ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
-        uint32_t coreNum = AscendC::GetBlockIdx();
+        uint32_t coreIdx = AscendC::GetBlockIdx();
         uint32_t globalBufferIndex = tilingData->bigCoreDataNum * AscendC::GetBlockIdx();
         this->tileDataNum = tilingData->tileDataNum;
-        if (coreNum < tilingData->tailBlockNum) { 
+        if (coreIdx < tilingData->tailBlockNum) { 
           this->coreDataNum = tilingData->bigCoreDataNum;
           this->tileNum = tilingData->finalBigTileNum;
           this->tailDataNum = tilingData->bigTailDataNum;

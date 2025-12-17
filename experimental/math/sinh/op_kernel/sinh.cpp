@@ -25,24 +25,12 @@
 
 #include "sinh.h"
 
-enum class SinhTilingKey : uint32_t
-{
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_HALF = 1,
-};
-
 template <uint32_t schMode>
 __global__ __aicore__ void sinh(GM_ADDR x, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(SinhTilingData);
     GET_TILING_DATA_WITH_STRUCT(SinhTilingData, tilingData, tiling);
-    if constexpr (schMode == static_cast<uint32_t>(SinhTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
-        NsSinh::Sinh<float> op; // 算子kernel实例获取
-        op.Init(x, z, &tilingData);      // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
-    }else if constexpr (schMode == static_cast<uint32_t>(SinhTilingKey::TILING_KEY_EXAMPLE_HALF)) {
-        NsSinh::Sinh<half> op; // 算子kernel实例获取
-        op.Init(x,z, &tilingData);        // 算子kernel实例初始化
-        op.Process();                         // 算子kernel实例执行
-    }
+    NsSinh::Sinh<DTYPE_X> op;
+    op.Init(x,z, &tilingData);
+    op.Process();
 }
