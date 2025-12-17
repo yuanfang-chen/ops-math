@@ -213,7 +213,11 @@ set(AICPU_LINK
   $<$<STREQUAL:${PRODUCT_SIDE},device>:malblas_static>
 )
 
-set(OPS_CATEGORY_LIST "math" "conversion" "random")
+set(OPS_CATEGORY_LIST
+  "math"
+  "conversion"
+  "random"
+)
 
 # mapping of soc full name and short name
 set(SHORT_NAME_LIST "ascend910_93" "ascend910_95" "ascend910b" "ascend910" "ascend310p")
