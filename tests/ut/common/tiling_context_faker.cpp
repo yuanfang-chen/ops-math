@@ -15,44 +15,42 @@ namespace gert {
 
 TilingContextFaker& TilingContextFaker::SetOpType(const std::string opType)
 {
-    OpTilingContextBuilder::MutableOpInfo().OpType(opType.c_str()).OpName(opType.c_str());
+    OpTilingContextBuilder::OpType(opType.c_str()).OpName(opType.c_str());
     return *this;
 }
 
 TilingContextFaker& TilingContextFaker::NodeIoNum(size_t inputNum, size_t outputNum)
 {
-    OpTilingContextBuilder::MutableOpInfo().IONum(inputNum, outputNum);
+    OpTilingContextBuilder::IONum(inputNum, outputNum);
     return *this;
 }
 
-TilingContextFaker& TilingContextFaker::IrInstanceNum(
-    const std::vector<uint32_t>& inputInstanceNum, const std::vector<uint32_t>& outputInstanceNum)
+TilingContextFaker& TilingContextFaker::IrInstanceNum(const std::vector<uint32_t>& inputInstanceNum,
+                                                      const std::vector<uint32_t>& outputInstanceNum)
 {
-    OpTilingContextBuilder::MutableOpInfo().IOInstanceNum(inputInstanceNum, outputInstanceNum);
+    OpTilingContextBuilder::IOInstanceNum(inputInstanceNum, outputInstanceNum);
     return *this;
 }
 
-TilingContextFaker& TilingContextFaker::NodeInputTd(
-    int32_t index, ge::DataType dtype, ge::Format originFormat, ge::Format storageFormat)
+TilingContextFaker& TilingContextFaker::NodeInputTd(int32_t index, ge::DataType dtype, ge::Format originFormat,
+                                                    ge::Format storageFormat)
 {
-    OpTilingContextBuilder::MutableOpInfo().SetInputTd(index, dtype, originFormat, storageFormat);
     return *this;
 }
 
-TilingContextFaker& TilingContextFaker::NodeOutputTd(
-    int32_t index, ge::DataType dtype, ge::Format originFormat, ge::Format storageFormat)
+TilingContextFaker& TilingContextFaker::NodeOutputTd(int32_t index, ge::DataType dtype, ge::Format originFormat,
+                                                     ge::Format storageFormat)
 {
-    OpTilingContextBuilder::MutableOpInfo().SetOutputTd(index, dtype, originFormat, storageFormat);
     return *this;
 }
 
-TilingContextFaker& TilingContextFaker::InputTensors(const std::vector<Tensor*>& inputTensors)
+TilingContextFaker& TilingContextFaker::InputTensors(const std::vector<Tensor *>& inputTensors)
 {
     OpTilingContextBuilder::InputTensors(inputTensors);
     return *this;
 }
 
-TilingContextFaker& TilingContextFaker::OutputTensors(const std::vector<Tensor*>& outputTensors)
+TilingContextFaker& TilingContextFaker::OutputTensors(const std::vector<Tensor *>& outputTensors)
 {
     OpTilingContextBuilder::OutputTensors(outputTensors);
     return *this;
@@ -78,7 +76,7 @@ TilingContextFaker& TilingContextFaker::DeterministicInfo(int32_t* deterministic
 
 TilingContextFaker& TilingContextFaker::TilingData(const void* tilingData)
 {
-    OpTilingContextBuilder::TilingData(static_cast<const gert::TilingData*>(tilingData));
+    OpTilingContextBuilder::TilingData(static_cast<const gert::TilingData *>(tilingData));
     return *this;
 }
 

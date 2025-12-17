@@ -9,7 +9,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-# 为target link依赖库 useage: add_modules(MODE SUB_LIBS EXTERNAL_LIBS) SUB_LIBS 为内部创建的target, EXTERNAL_LIBS为外部依赖的target
+# 为target link依赖库 usage: add_modules(MODE SUB_LIBS EXTERNAL_LIBS) SUB_LIBS 为内部创建的target, EXTERNAL_LIBS为外部依赖的target
 function(add_modules)
   set(oneValueArgs MODE)
   set(multiValueArgs TARGETS SUB_LIBS EXTERNAL_LIBS)
@@ -86,7 +86,7 @@ endfunction()
 function(add_opapi_modules)
   if(NOT TARGET ${OPHOST_NAME}_opapi_obj)
     if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-      npu_op_library(${OPHOST_NAME}_opapi_obj ACLNN)
+      add_library(${OPHOST_NAME}_opapi_obj OBJECT)
     else()
       add_library(${OPHOST_NAME}_opapi_obj OBJECT)
     endif()
@@ -109,7 +109,6 @@ function(add_opapi_modules)
 endfunction()
 
 function(add_aicpu_kernel_modules)
-  message(STATUS "add_aicpu_kernel_modules")
   if(NOT TARGET ${OPHOST_NAME}_aicpu_obj)
     add_library(${OPHOST_NAME}_aicpu_obj OBJECT)
     target_include_directories(${OPHOST_NAME}_aicpu_obj PRIVATE ${AICPU_INCLUDE})
@@ -130,8 +129,8 @@ function(add_aicpu_kernel_modules)
   endif()
 endfunction()
 
-function(add_aicpu_cust_kernel_modules target_name)
-  message(STATUS "add_aicpu_cust_kernel_modules for ${target_name}")
+function(add_aicpu_cust_kernel_modules op_name aicpu_sources aicpu_jsons)
+  set(target_name ${op_name}_obj)
   if(NOT TARGET ${target_name})
     add_library(${target_name} OBJECT)
     target_include_directories(${target_name} PRIVATE ${AICPU_INCLUDE})
@@ -153,6 +152,12 @@ function(add_aicpu_cust_kernel_modules target_name)
               -Wl,--no-whole-archive
               Eigen3::EigenMath
       )
+    if (NOT (UT_TEST_ALL OR OP_KERNEL_AICPU_UT))
+      set_property(TARGET ${target_name} PROPERTY 
+        CXX_COMPILER_LAUNCHER ${ASCEND_DIR}/toolkit/toolchain/hcc/bin/aarch64-target-linux-gnu-g++)
+    endif()    
+    target_sources(${target_name} PRIVATE ${aicpu_sources})
+    set_property(GLOBAL APPEND PROPERTY AICPU_JSON_FILES ${aicpu_jsons})
     if (NOT ${target_name} IN_LIST AICPU_CUST_OBJ_TARGETS)
       set(AICPU_CUST_OBJ_TARGETS ${AICPU_CUST_OBJ_TARGETS} ${target_name} CACHE INTERNAL "All aicpu cust obj targets")
     endif()
@@ -190,7 +195,7 @@ function(add_op_graph_modules)
   endif()
 endfunction()
 
-# useage: add_modules_sources(OPTYPE ACLNNTYPE) ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude OPTYPE 和 ACLNNTYPE
+# usage: add_modules_sources(OPTYPE ACLNNTYPE) ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude OPTYPE 和 ACLNNTYPE
 # 需一一对应
 macro(add_modules_sources)
   set(multiValueArgs OPTYPE ACLNNTYPE)
@@ -209,11 +214,17 @@ macro(add_modules_sources)
   # 获取算子层级目录名称，判断是否编译该算子
   get_filename_component(PARENT_DIR ${SOURCE_DIR} DIRECTORY)
   get_filename_component(OP_NAME ${PARENT_DIR} NAME)
-  list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
-  if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
-    # ASCEND_OP_NAME 为空表示全部编译
+  if(NEED_COMPILE_OPS AND (NOT OP_NAME IN_LIST NEED_COMPILE_OPS))
+    # NEED_COMPILE_OPS 为空表示全部编译
     return()
   endif()
+  
+  if(OP_NAME IN_LIST COMPILED_OPS)
+    # 已经编译过，忽略
+    message(STATUS "already compiled ${OP_NAME}, skip")
+    return()
+  endif()
+
   # 记录全局的COMPILED_OPS和COMPILED_OP_DIRS，其中COMPILED_OP_DIRS只记录到算子名，例如math/abs
   set(COMPILED_OPS
       ${COMPILED_OPS} ${OP_NAME}
@@ -225,11 +236,15 @@ macro(add_modules_sources)
     )
 
   file(GLOB OPAPI_HEADERS ${SOURCE_DIR}/op_api/aclnn_*.h)
+  file(GLOB OPAPI_HEADERS_ACL ${SOURCE_DIR}/op_api/acl_*.h)
+  list(APPEND OPAPI_HEADERS ${OPAPI_HEADERS_ACL})
   if(OPAPI_HEADERS)
     target_sources(${OPHOST_NAME}_aclnn_exclude_headers INTERFACE ${OPAPI_HEADERS})
   endif()
 
   file(GLOB OPAPI_L2_SRCS ${SOURCE_DIR}/op_api/aclnn_*.cpp)
+  file(GLOB OPAPI_HEADERS_ACL ${SOURCE_DIR}/op_api/acl_*.h)
+  list(APPEND OPAPI_HEADERS ${OPAPI_HEADERS_ACL})
   if(OPAPI_L2_SRCS)
     add_opapi_modules()
     target_sources(${OPHOST_NAME}_opapi_obj PRIVATE ${OPAPI_L2_SRCS})
@@ -290,10 +305,117 @@ macro(add_modules_sources)
   endif()
 endmacro()
 
-# useage: add_all_modules_sources(OPTYPE ACLNNTYPE) ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude OPTYPE 和 ACLNNTYPE
-# 需一一对应
+# 添加待编译算子
+function(add_need_compile_ops op_name)
+  if(NOT NEED_COMPILE_OPS)
+    # 为空则不需要更新
+    return()
+  endif()
+
+  set(NEW_OP_NAMES ${NEED_COMPILE_OPS} ${op_name})
+  list(REMOVE_DUPLICATES NEW_OP_NAMES)
+  set(NEED_COMPILE_OPS
+      ${NEW_OP_NAMES}
+      CACHE STRING "Ascend op names to compile" FORCE
+    )
+endfunction()
+
+function(add_dependent_ops dependent_ops)
+  foreach(dep_op ${dependent_ops})
+    # 查询依赖算子所在目录
+    set(dep_op_path_list "")
+    if(ENABLE_EXPERIMENTAL)
+      foreach(ops_category ${OPS_CATEGORY_LIST})
+        file(GLOB dep_op_path "${PROJECT_SOURCE_DIR}/experimental/${ops_category}/${dep_op}")
+        list(APPEND dep_op_path_list ${dep_op_path})
+      endforeach()
+    endif()
+    set(outside_experimental FALSE)
+    # 如果非 experimental，或 experimental 下没找到，则去常规目录查找
+    if(NOT dep_op_path_list)
+      foreach(ops_category ${OPS_CATEGORY_LIST})
+        file(GLOB dep_op_path "${PROJECT_SOURCE_DIR}/${ops_category}/${dep_op}")
+        list(APPEND dep_op_path_list ${dep_op_path})
+      endforeach()
+      set(outside_experimental ${ENABLE_EXPERIMENTAL})
+    endif()
+    # 检查依赖存在
+    if(NOT dep_op_path_list)
+      message(FATAL_ERROR "dependent operator(${dep_op}) not exists")
+    endif()
+    list(LENGTH ${dep_op_path_list} find_dep_ops_count)
+    if(find_dep_ops_count GREATER 1)
+      message(FATAL_ERROR "dependent operator(${dep_op}) is not unique, the found operators:${dep_op_path_list}")
+    endif()
+
+    # NEED_COMPILE_OPS 为空表示全部编译，则不需要特意添加目录；但指定experimental时未扫描常规算子，如果依赖常规算子，需要添加目录
+    # 已在待编译列表，则不需要加入
+    # 已在编译列表，则不需要重复加入
+    if((NEED_COMPILE_OPS OR outside_experimental)
+        AND (NOT (dep_op IN_LIST NEED_COMPILE_OPS))
+        AND (NOT (dep_op IN_LIST COMPILED_OPS))
+    )
+      # 加入依赖并去重
+      add_need_compile_ops("${dep_op}")
+      # 添加目录
+      get_filename_component(dep_op_path "${dep_op_path_list}" ABSOLUTE)
+      get_filename_component(dep_op_parent "${dep_op_path}" DIRECTORY)
+      get_filename_component(parent_path "${dep_op_parent}" NAME)
+      message(STATUS "add dependent operator: ${parent_path}/${dep_op}, path: ${dep_op_path}")
+      add_subdirectory("${dep_op_path}" "${CMAKE_BINARY_DIR}/dependent-ops/${parent_path}/${dep_op}")
+    endif()
+  endforeach()
+endfunction()
+
+# 从两个长度一致的列表中查找相同位置的元素
+function(find_value_by_key key_list value_list search_key result)
+  list(LENGTH key_list key_list_length)
+  list(LENGTH value_list value_list_length)
+  if(NOT ${key_list_length} EQUAL ${value_list_length})
+    message(FATAL_ERROR "key_list length is ${key_list_length}, value_list length is ${value_list_length}, not equal")
+  endif()
+  set(found_value "")
+  if(key_list_length GREATER 0)
+    list(FIND key_list ${search_key} index)
+    if(NOT ${index} EQUAL -1)
+      list(GET value_list ${index} found_value)
+    endif()
+  endif()
+  set(${result} ${found_value} PARENT_SCOPE)
+endfunction()
+
+function(add_tiling_sources tiling_dir disable_in_opp)
+  if(NOT disable_in_opp)
+    set(disable_in_opp FALSE)
+  endif()
+  if(NOT BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG AND disable_in_opp)
+    message(STATUS "don't need add tiling sources")
+    return()
+  endif()
+
+  set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+  if("${tiling_dir}" STREQUAL "")
+    file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp)
+  else()
+    file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp ${SOURCE_DIR}/op_host/${tiling_dir}/*_tiling*.cpp)
+  endif()
+
+  if(OPTILING_SRCS)
+    add_tiling_modules()
+    target_sources(${OPHOST_NAME}_tiling_obj PRIVATE ${OPTILING_SRCS})
+  endif()
+endfunction()
+
+# usage: add_all_modules_sources(OPTYPE ACLNNTYPE DEPENDENCIES COMPUTE_UNIT TILING_DIR DISABLE_IN_OPP)
+# ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude
+# OPTYPE 和 ACLNNTYPE 需一一对应
+# DEPENDENCIES 指定依赖的算子名称列表，如果开启 experimental，则会优先加载 experimental 下的算子
+# COMPUTE_UNIT 设置支持芯片版本号，必须与TILING_DIR一一对应，示例：ascend910b ascend910_95
+# TILING_DIR 设置所支持芯片类型对应的tiling文件目录，必须与COMPUTE_UNIT一一对应，示例：arch32 arch35
+# DISABLE_IN_OPP 设置是否在opp包中编译tiling文件，布尔类型：TRUE，FALSE
 macro(add_all_modules_sources)
-  set(multiValueArgs OPTYPE ACLNNTYPE)
+  set(oneValueArgs DISABLE_IN_OPP)
+  set(multiValueArgs OPTYPE ACLNNTYPE DEPENDENCIES COMPUTE_UNIT TILING_DIR)
 
   cmake_parse_arguments(MODULE "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
   set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
@@ -308,11 +430,17 @@ macro(add_all_modules_sources)
 
   # 获取算子层级目录名称，判断是否编译该算子
   get_filename_component(OP_NAME ${SOURCE_DIR} NAME)
-  list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
-  if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
-    # ASCEND_OP_NAME 为空表示全部编译
+  if(NEED_COMPILE_OPS AND (NOT OP_NAME IN_LIST NEED_COMPILE_OPS))
+    # NEED_COMPILE_OPS 为空表示全部编译
     return()
   endif()
+
+  if(OP_NAME IN_LIST COMPILED_OPS)
+    # 已经编译过，忽略
+    message(STATUS "already compiled ${OP_NAME}, skip")
+    return()
+  endif()
+
   # 记录全局的COMPILED_OPS和COMPILED_OP_DIRS，其中COMPILED_OP_DIRS只记录到算子名，例如math/abs
   set(COMPILED_OPS
       ${COMPILED_OPS} ${OP_NAME}
@@ -322,6 +450,9 @@ macro(add_all_modules_sources)
       ${COMPILED_OP_DIRS} ${SOURCE_DIR}
       CACHE STRING "Compiled Ops Dirs" FORCE
     )
+
+  # 添加依赖算子
+  add_dependent_ops("${MODULE_DEPENDENCIES}")
 
   file(GLOB OPAPI_HEADERS ${SOURCE_DIR}/op_api/aclnn_*.h)
   if(OPAPI_HEADERS)
@@ -340,16 +471,19 @@ macro(add_all_modules_sources)
     target_sources(${OPHOST_NAME}_infer_obj PRIVATE ${OPINFER_SRCS})
   endif()
 
-  file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp)
-  if(OPTILING_SRCS)
-    add_tiling_modules()
-    target_sources(${OPHOST_NAME}_tiling_obj PRIVATE ${OPTILING_SRCS})
-  endif()
+  # 添加tiling文件
+  find_value_by_key("${MODULE_COMPUTE_UNIT}" "${MODULE_TILING_DIR}" "${ASCEND_COMPUTE_UNIT}" TILING_SOC_DIR)
+  add_tiling_sources("${TILING_SOC_DIR}" "${MODULE_DISABLE_IN_OPP}")
 
   file(GLOB AICPU_SRCS ${SOURCE_DIR}/op_kernel_aicpu/*_aicpu*.cpp)
   if(AICPU_SRCS)
-    add_aicpu_kernel_modules()
-    target_sources(${OPHOST_NAME}_aicpu_obj PRIVATE ${AICPU_SRCS})
+    if(NOT BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+      add_aicpu_kernel_modules()
+      target_sources(${OPHOST_NAME}_aicpu_obj PRIVATE ${AICPU_SRCS})
+    else()
+      file(GLOB AICPU_JSON_FILE ${SOURCE_DIR}/op_kernel_aicpu/*.json)
+      add_aicpu_cust_kernel_modules(${OP_NAME} ${AICPU_SRCS} ${AICPU_JSON_FILE})
+    endif()
   endif()
 
   if(MODULE_OPTYPE)
@@ -370,8 +504,6 @@ macro(add_all_modules_sources)
         if(OPDEF_SRCS)
           target_sources(${OPHOST_NAME}_opdef_${AclnnType}_obj INTERFACE ${OPDEF_SRCS})
         endif()
-      elseif(${AclnnType} STREQUAL "no_need_alcnn")
-        message(STATUS "aicpu or host aicpu no need aclnn.")
       else()
         message(FATAL_ERROR "ACLNN TYPE UNSPPORTED, ONLY SUPPORT aclnn/aclnn_inner/aclnn_exclude")
       endif()
@@ -398,23 +530,51 @@ macro(add_all_modules_sources)
   if(OP_GRAPH_PROTO_HEADERS)
     target_sources(${GRAPH_PLUGIN_NAME}_proto_headers INTERFACE ${OP_GRAPH_PROTO_HEADERS})
   endif()
+  add_all_ut_sources(UT_TILING_DIR "${TILING_SOC_DIR}" OP_NAME ${OP_NAME})
 endmacro()
 
-# useage: add_graph_plugin_sources()
+# usage: add_all_ut_sources()
+macro(add_all_ut_sources)
+  set(oneValueArgs UT_TILING_DIR OP_NAME)
+  cmake_parse_arguments(MODULE "" "${oneValueArgs}" "" ${ARGN})
+  set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+  file(GLOB TEST_OP_API_SRCS ${SOURCE_DIR}/tests/ut/op_api/*_aclnn*.cpp)
+  if(TEST_OP_API_SRCS AND (UT_TEST_ALL OR OP_API_UT))
+    add_modules_ut_sources(UT_NAME ${OP_API_MODULE_NAME} MODE PRIVATE DIR ${SOURCE_DIR}/tests/ut/op_api TILING_DIR ${MODULE_UT_TILING_DIR})
+  endif()
+
+  file(GLOB TEST_OP_HOST_TILING_SRCS ${SOURCE_DIR}/tests/ut/op_host/*_tiling*.cpp ${SOURCE_DIR}/tests/ut/op_host/${MODULE_UT_TILING_DIR}/*_tiling*.cpp)
+  if(TEST_OP_HOST_TILING_SRCS AND (UT_TEST_ALL OR OP_HOST_UT))
+    add_modules_ut_sources(UT_NAME ${OP_TILING_MODULE_NAME} MODE PRIVATE DIR ${SOURCE_DIR}/tests/ut/op_host TILING_DIR ${MODULE_UT_TILING_DIR})
+  endif()
+
+  file(GLOB TEST_OP_HOST_SHAPE_SRCS ${SOURCE_DIR}/tests/ut/op_host/*_infershape*.cpp)
+  if(TEST_OP_HOST_SHAPE_SRCS AND (UT_TEST_ALL OR OP_HOST_UT))
+    add_modules_ut_sources(UT_NAME ${OP_INFERSHAPE_MODULE_NAME} MODE PRIVATE DIR ${SOURCE_DIR}/tests/ut/op_host TILING_DIR ${MODULE_UT_TILING_DIR})
+  endif()
+
+  if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
+    AddAicpuOpTestCase(${MODULE_OP_NAME})
+  endif()
+
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/ut/op_kernel/CMakeLists.txt")
+    add_subdirectory(${SOURCE_DIR}/tests/ut/op_kernel)
+  endif()
+
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/ut/op_kernel_aicpu/CMakeLists.txt")
+    add_subdirectory(${SOURCE_DIR}/tests/ut/op_kernel_aicpu)
+  endif()
+endmacro()
+
+# usage: add_graph_plugin_sources()
 macro(add_graph_plugin_sources)
   set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
   # 获取算子层级目录名称，判断是否编译该算子
   get_filename_component(PARENT_DIR ${SOURCE_DIR} DIRECTORY)
   get_filename_component(OP_NAME ${PARENT_DIR} NAME)
-  if(DEFINED ASCEND_OP_NAME
-     AND NOT "${ASCEND_OP_NAME}" STREQUAL ""
-     AND NOT "${ASCEND_OP_NAME}" STREQUAL "all"
-     AND NOT "${ASCEND_OP_NAME}" STREQUAL "ALL"
-    )
-    if(NOT ${OP_NAME} IN_LIST ASCEND_OP_NAME)
-      return()
-    endif()
+  if(NEED_COMPILE_OPS AND (NOT ${OP_NAME} IN_LIST NEED_COMPILE_OPS))
+    return()
   endif()
 
   file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/*_graph_*.cpp)
@@ -468,5 +628,43 @@ function(add_ops_compile_options OP_TYPE)
     message("add ops compile options info: ${EXEC_INFO}")
     message("add ops compile options error: ${EXEC_ERROR}")
     message(FATAL_ERROR "add ops compile options failed!")
+  endif()
+endfunction()
+
+# ######################################################################################################################
+# check whether the compiled operators meet expectations
+# ######################################################################################################################
+function(check_compiled_ops)
+  message(STATUS "Ops for this compilation contains: ${COMPILED_OPS}")
+  if(COMPILED_OPS STREQUAL "")
+    message(FATAL_ERROR "Specified ops not found in this depository, please check --ops paramater")
+  endif()
+
+  # 未指定算子，全部编译
+  if(NOT NEED_COMPILE_OPS)
+    return()
+  endif()
+
+  # 指定了但未参与编译的算子，即为无效算子名，应该报错
+  set(not_compiled_ops)
+  foreach(op_name IN LISTS NEED_COMPILE_OPS)
+    if(NOT op_name IN_LIST COMPILED_OPS)
+      list(APPEND not_compiled_ops ${op_name})
+    endif()
+  endforeach()
+
+  if(NOT not_compiled_ops)
+    return()
+  endif()
+
+  list(JOIN not_compiled_ops "," not_compiled_ops_str)
+  if(ENABLE_EXPERIMENTAL)
+    message(FATAL_ERROR
+      "Specified ops(${not_compiled_ops_str}) not found in experimental, please check --ops paramater"
+    )
+  else()
+    message(FATAL_ERROR
+      "Specified ops(${not_compiled_ops_str}) not found in this depository, please check --ops paramater"
+    )
   endif()
 endfunction()
