@@ -17,6 +17,7 @@
 #include <vector>
 #include "register/op_impl_registry.h"
 #include "util/platform_util.h"
+#include "util/math_util.h"
 #include "atvoss/reduce/reduce_util.h"
 #include "atvoss/reduce/reduce_tiling.h"
 #include "atvoss/reduce/reduce_tiling_data.h"
