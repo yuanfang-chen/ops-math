@@ -173,7 +173,7 @@ void ReduceVarTiling::SetReduceCntEachGroupR()
     uint64_t rCntPerCore = tilingData_->factorRCntPerCore;
     uint64_t* shape = tilingData_->shape;
     uint64_t factorR = tilingData_->ubFactorR;
-    uint64_t rStepNum = unitR_.idx < 0 ? 1 : ops::CeilDiv(shape[unitR_.idx], factorR);
+    uint64_t rStepNum = unitR_.idx < 0 ? 1 : Ops::Base::CeilDiv(shape[unitR_.idx], factorR);
     uint64_t start = 0;
     uint64_t stride = 0;
 
@@ -320,12 +320,12 @@ void ReduceVarTiling::CalcUserBasicBlock(bool patternA)
     // resultBlock_表示输出的大小, 按fp32预留
     resultBlock_ = static_cast<uint64_t>(
         static_cast<double>(tmpIn) * static_cast<double>(welfordCacheTimes) / static_cast<double>(totalReduceSize_));
-    resultBlock_ = ops::FloorAlign(resultBlock_, compileInfo_.cacheLineSize);
+    resultBlock_ = Ops::Base::FloorAlign(resultBlock_, compileInfo_.cacheLineSize);
     // 尾轴A=2，fp16场景, 计算cacheline切分时是会多切一点的，会导致尾轴pad后，ub内的A超过MAX_INNER_A
     // resultBlock_ 也作为groupreduce第一阶段的输出，要按fp32预留
     uint64_t innerASize = cBlock_.aSize * ge::GetSizeByDataType(opInput_.promoteDtpye);
     if (resultBlock_ < innerASize) {
-        resultBlock_ = ops::CeilAlign(innerASize, compileInfo_.cacheLineSize);
+        resultBlock_ = Ops::Base::CeilAlign(innerASize, compileInfo_.cacheLineSize);
     }
     if (resultBlock_ < MAX_INNER_A) {
         resultBlock_ = MAX_INNER_A;
@@ -336,7 +336,7 @@ void ReduceVarTiling::CalcUserBasicBlock(bool patternA)
     // basicBlock_表示输入的大小
     uint64_t preBufSize = ubAvilSize - resultBlock_ * BUFFER_NUM * SIZE2;
     basicBlock_ = (preBufSize * SIZE2) / (BUFFER_NUM * SIZE2 + SIZE4 * welfordCacheTimes + welfordCacheTimes * SIZE3);
-    basicBlock_ = ops::FloorAlign(basicBlock_, compileInfo_.vRegSize);
+    basicBlock_ = Ops::Base::FloorAlign(basicBlock_, compileInfo_.vRegSize);
 
     OP_LOGI(context_->GetNodeName(), "basicBlock_: %lu resultBlock_: %lu bytes", basicBlock_, resultBlock_);
 }
@@ -348,7 +348,7 @@ void ReduceVarTiling::CalcUserWorkSpace()
     uint64_t outSize = tilingData_->outSize;
     int32_t size = ge::GetSizeByDataType(opInput_.promoteDtpye);
     if (groupR > 1UL) {
-        workSpaceSize_ = compileInfo_.vectorCoreNum * ops::CeilAlign(outSize * size, compileInfo_.cacheLineSize);
+        workSpaceSize_ = compileInfo_.vectorCoreNum * Ops::Base::CeilAlign(outSize * size, compileInfo_.cacheLineSize);
     }
     workspaces[0] = Ops::Base::WORKSPACE_SIZE + workSpaceSize_ * SIZE2;
 }
@@ -564,9 +564,9 @@ void ReduceVarTiling::ComputeCacheLineBlock(const uint64_t* shape) {
         cacheLineShape *= shape[i];
         if (cacheLineShape > cacheSize) {
             cacheLineShape /= shape[i];
-            cacheLineStep = ops::CeilDiv(cacheSize, cacheLineShape);
+            cacheLineStep = Ops::Base::CeilDiv(cacheSize, cacheLineShape);
             cacheLineShape *= cacheLineStep;
-            cacheLineOuter = ops::CeilDiv(shape[i], cacheLineStep);
+            cacheLineOuter = Ops::Base::CeilDiv(shape[i], cacheLineStep);
             cBlock_.axis = i;
             break;
         } else {
@@ -578,9 +578,9 @@ void ReduceVarTiling::ComputeCacheLineBlock(const uint64_t* shape) {
     for (int32_t i = Pattern::Dim - 1; i > cBlock_.axis; --i) {
         if (i == Pattern::Dim - 1) {
             if (IsAxisA<Pattern>(i)) {
-                aInCacheLine = aInCacheLine * ops::CeilAlign(shape[i], ubBlockSize);
+                aInCacheLine = aInCacheLine * Ops::Base::CeilAlign(shape[i], ubBlockSize);
             } else {
-                rInCacheLine = rInCacheLine * ops::CeilAlign(shape[i], ubBlockSize);
+                rInCacheLine = rInCacheLine * Ops::Base::CeilAlign(shape[i], ubBlockSize);
             }
         } else {
             if (IsAxisA<Pattern>(i)) {
@@ -620,7 +620,7 @@ ge::graphStatus ReduceVarTiling::ComputeEmptyTiling(uint64_t* shape)
     }
 
     uint64_t ubAvilSize = compileInfo_.ubSize - Ops::Base::CACHE_BUF_SIZE;
-    basicBlock_ = ops::FloorAlign(ubAvilSize / Ops::Base::ReduceOpTmpl::CONST2, compileInfo_.vRegSize); // double buffer
+    basicBlock_ = Ops::Base::FloorAlign(ubAvilSize / Ops::Base::ReduceOpTmpl::CONST2, compileInfo_.vRegSize); // double buffer
     uint64_t newshape[Ops::Base::ReduceOpTmpl::MAX_DIM] = {outSize};
     // 空tensor去除R轴后，作为全A的pattern计算切分
     ComputeCacheLineBlock<Ops::Base::ReduceOpTmpl::__reducePattern::A>(newshape);
@@ -695,15 +695,15 @@ void ReduceVarTiling::ComputeUnitA(const uint64_t* shape)
         for (step = 1UL; step <= axisLen / stepLen; step++) { // 从2开始查找，1的切分没有意义
             uint64_t s = step * stepLen;
             uint64_t tmpInnerA = innerA * s;
-            uint64_t tmpOuterA = outerA / axisLen * ops::CeilDiv(axisLen, s);
+            uint64_t tmpOuterA = outerA / axisLen * Ops::Base::CeilDiv(axisLen, s);
             uint64_t aSize = tmpInnerA * cBlock_.aSize;
             if (iA == axisInCacheLine) {
                 aSize = (cBlock_.aSize / cBlock_.cacheLineStep) * std::min(cBlock_.cacheLineStep * s, shape[iA]);
             }
             if (aSize <= maxInnerA && aSize * cBlock_.rSize <= bBlockNum) {
                 uint64_t tempCoreNum =
-                    (tmpOuterA * unitR_.outer) / ops::CeilDiv(tmpOuterA * unitR_.outer, compileInfo_.vectorCoreNum);
-                tempCoreNum = tempCoreNum > tmpOuterA ? ops::FloorAlign(tempCoreNum, tmpOuterA) : tempCoreNum;
+                    (tmpOuterA * unitR_.outer) / Ops::Base::CeilDiv(tmpOuterA * unitR_.outer, compileInfo_.vectorCoreNum);
+                tempCoreNum = tempCoreNum > tmpOuterA ? Ops::Base::FloorAlign(tempCoreNum, tmpOuterA) : tempCoreNum;
                 double rate = static_cast<double>(tempCoreNum) / static_cast<double>(compileInfo_.vectorCoreNum);
                 maxStep = (Pattern::ID == Ops::Base::ReduceOpTmpl::PATTERN_A) ?
                               (rate > THRES_HOLD_PATTERN_A ? step : maxStep) :
@@ -718,7 +718,7 @@ void ReduceVarTiling::ComputeUnitA(const uint64_t* shape)
             // A轴最大、分核最大或者无法继续迭代
             step = maxStep == 0UL ? 1UL : maxStep * stepLen;
             innerA = innerA * step;
-            outerA = outerA / axisLen * ops::CeilDiv(axisLen, step);
+            outerA = outerA / axisLen * Ops::Base::CeilDiv(axisLen, step);
             break;
         }
         innerA *= axisLen;
@@ -755,9 +755,9 @@ void ReduceVarTiling::ComputeUnitR(const uint64_t* shape)
         // maybe bBlockNum not full
         step = std::min(bBlockNum / (innerA * innerR * cBlock_.aSize * cBlock_.rSize), axisLen);
         for (uint64_t s = step; s > 1UL; s--) {
-            auto tmpOuterR = outerR / axisLen * ops::CeilDiv(axisLen, s);
-            uint64_t tempCoreNum = (outerA * tmpOuterR) / ops::CeilDiv(outerA * tmpOuterR, compileInfo_.vectorCoreNum);
-            tempCoreNum = tempCoreNum > outerA ? ops::FloorAlign(tempCoreNum, outerA) : tempCoreNum;
+            auto tmpOuterR = outerR / axisLen * Ops::Base::CeilDiv(axisLen, s);
+            uint64_t tempCoreNum = (outerA * tmpOuterR) / Ops::Base::CeilDiv(outerA * tmpOuterR, compileInfo_.vectorCoreNum);
+            tempCoreNum = tempCoreNum > outerA ? Ops::Base::FloorAlign(tempCoreNum, outerA) : tempCoreNum;
             double rate = static_cast<double>(tempCoreNum) / static_cast<double>(compileInfo_.vectorCoreNum);
             if (rate > THRES_HOLD) {
                 // 找不到合适的rate，就不刷新step
@@ -766,7 +766,7 @@ void ReduceVarTiling::ComputeUnitR(const uint64_t* shape)
             }
         }
         innerR *= step;
-        outerR = outerR / axisLen * ops::CeilDiv(axisLen, step);
+        outerR = outerR / axisLen * Ops::Base::CeilDiv(axisLen, step);
         break;
     }
     AssembleUnit(unitR_, iR, innerR, outerR, step);
@@ -784,7 +784,7 @@ void ReduceVarTiling::ComputeProgressUnitA(const uint64_t* shape)
     }
     uint64_t axisLen = (unitA_.idx == cBlock_.axis ? cBlock_.cacheLineOuter : shape[unitA_.idx]);
     uint64_t innerA = unitA_.inner / unitA_.step; // restore original innerA
-    uint64_t outerA = unitA_.outer / ops::CeilDiv(axisLen, unitA_.step) * axisLen;
+    uint64_t outerA = unitA_.outer / Ops::Base::CeilDiv(axisLen, unitA_.step) * axisLen;
     uint64_t bBlockNum = basicBlock_ * Ratio() / maxInputBytes_;
     uint64_t maxInnerA = resultBlock_ / maxInputBytes_;
     uint64_t innerR = unitR_.inner;
@@ -796,9 +796,9 @@ void ReduceVarTiling::ComputeProgressUnitA(const uint64_t* shape)
         step = (iA == unitA_.idx ? unitA_.step : 1UL);
         for (uint64_t s = step + 1UL; s <= axisLen; s += 1UL) {
             uint64_t tmpInnerA = innerA * s;
-            uint64_t tmpOuterA = outerA / axisLen * ops::CeilDiv(axisLen, s);
+            uint64_t tmpOuterA = outerA / axisLen * Ops::Base::CeilDiv(axisLen, s);
             double rate = static_cast<double>(tmpOuterA) /
-                          static_cast<double>(ops::CeilAlign(tmpOuterA, compileInfo_.vectorCoreNum));
+                          static_cast<double>(Ops::Base::CeilAlign(tmpOuterA, compileInfo_.vectorCoreNum));
             bool isContinue =
                 (rate > THRES_HOLD && tmpInnerA * innerR * cBlock_.aSize * cBlock_.rSize <= bBlockNum &&
                  tmpInnerA * cBlock_.aSize <= maxInnerA);
@@ -813,7 +813,7 @@ void ReduceVarTiling::ComputeProgressUnitA(const uint64_t* shape)
         }
         if (splitHere || iA - AXES_STEP < 0) {
             innerA *= step;
-            outerA = outerA / axisLen * ops::CeilDiv(axisLen, step);
+            outerA = outerA / axisLen * Ops::Base::CeilDiv(axisLen, step);
             break;
         }
         innerA *= axisLen;
@@ -882,30 +882,30 @@ void ReduceVarTiling::SetTilingData(const uint64_t* shape)
 {
     uint64_t cacheStep = cBlock_.cacheLineStep;
     int32_t axis = cBlock_.axis;
-    uint64_t perCoreNum = ops::CeilDiv(unitA_.outer * unitR_.outer, compileInfo_.vectorCoreNum);
-    uint64_t blockDim = ops::CeilDiv(unitA_.outer * unitR_.outer, perCoreNum);
+    uint64_t perCoreNum = Ops::Base::CeilDiv(unitA_.outer * unitR_.outer, compileInfo_.vectorCoreNum);
+    uint64_t blockDim = Ops::Base::CeilDiv(unitA_.outer * unitR_.outer, perCoreNum);
     uint64_t factorA = unitA_.idx == axis ? unitA_.step * cacheStep : unitA_.step;
     uint64_t factorR = unitR_.idx == axis ? unitR_.step * cacheStep : unitR_.step;
 
     if (unitA_.outer < blockDim) {
-        auto tmpBlockDim = ops::CeilAlign(blockDim, unitA_.outer);
+        auto tmpBlockDim = Ops::Base::CeilAlign(blockDim, unitA_.outer);
         if (tmpBlockDim <= compileInfo_.vectorCoreNum) {
             blockDim = tmpBlockDim;
         } else {
-            blockDim = ops::FloorAlign(blockDim, unitA_.outer);
+            blockDim = Ops::Base::FloorAlign(blockDim, unitA_.outer);
         }
     }
 
     tilingData_->ubFactorA = factorA;
-    uint64_t factorACntPerCore = ops::CeilDiv(unitA_.outer, blockDim);
+    uint64_t factorACntPerCore = Ops::Base::CeilDiv(unitA_.outer, blockDim);
     tilingData_->factorACntPerCore = factorACntPerCore;
     tilingData_->factorATotalCnt = unitA_.outer;
 
     tilingData_->ubFactorR = factorR;
-    uint64_t factorRCntPerCore = ops::CeilDiv(unitR_.outer, ops::CeilDiv(blockDim, unitA_.outer));
+    uint64_t factorRCntPerCore = Ops::Base::CeilDiv(unitR_.outer, Ops::Base::CeilDiv(blockDim, unitA_.outer));
     tilingData_->factorRCntPerCore = factorRCntPerCore;
     tilingData_->factorRTotalCnt = unitR_.outer;
-    tilingData_->groupR = ops::CeilDiv(unitR_.outer, factorRCntPerCore);
+    tilingData_->groupR = Ops::Base::CeilDiv(unitR_.outer, factorRCntPerCore);
     OP_CHECK_IF(
         (memcpy_s(tilingData_->shape, sizeof(tilingData_->shape), shape, sizeof(tilingData_->shape)) != EOK),
         OP_LOGE(context_->GetNodeName(), "memcpy shape failed"), return);
@@ -915,7 +915,7 @@ void ReduceVarTiling::SetTilingData(const uint64_t* shape)
     tilingData_->useNddma = IsUseNddma<Pattern>(shape);
     ComputeStride<Pattern>(shape);
 
-    uint32_t realCore = ops::CeilDiv(unitA_.outer, factorACntPerCore) * ops::CeilDiv(unitR_.outer, factorRCntPerCore);
+    uint32_t realCore = Ops::Base::CeilDiv(unitA_.outer, factorACntPerCore) * Ops::Base::CeilDiv(unitR_.outer, factorRCntPerCore);
     context_->SetBlockDim(realCore);
 }
 
@@ -958,7 +958,7 @@ uint64_t ReduceVarTiling::CaculateReduceSize(const uint64_t* shape)
     uint64_t r = 1;
     for (int32_t i = dim; i > -1; i = i - AXES_STEP) {
         if (i == Pattern::Dim - 1) {
-            r = r * ops::CeilAlign(shape[i], ubBlockSize);
+            r = r * Ops::Base::CeilAlign(shape[i], ubBlockSize);
         } else {
             r = r * shape[i];
         }
@@ -968,7 +968,7 @@ uint64_t ReduceVarTiling::CaculateReduceSize(const uint64_t* shape)
 
 uint64_t ReduceVarTiling::Ratio()
 {
-    return ops::CeilDiv(maxInputBytes_, static_cast<uint64_t>(ge::GetSizeByDataType(opInput_.inputDtype)));
+    return Ops::Base::CeilDiv(maxInputBytes_, static_cast<uint64_t>(ge::GetSizeByDataType(opInput_.inputDtype)));
 }
 
 template <class Pattern>

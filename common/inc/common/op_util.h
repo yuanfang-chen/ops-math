@@ -82,35 +82,6 @@ std::string GenInvalidDimMsg(const std::string dim_name, const size_t dim_idx, c
   return GenInvalidDimMsg(invalid_dim_name, shape_size, dim_value);
 }
 
-/**
- * if y is 0, return x
- */
-template <typename T>
-typename std::enable_if <std::is_unsigned<T>::value, T>::type CeilDiv(T x, T y) {
-  if (y != 0 && x != 0) {
-    const T quotient = x / y;
-    return (x % y != 0) ? (quotient + 1) : quotient;
-  }
-
-  return x;
-}
-
-/**
- * if align is 0, return 0
- */
-template <typename T>
-typename std::enable_if <std::is_integral<T>::value, T>::type CeilAlign(T x, T align) {
-  return CeilDiv(x, align) * align;
-}
-
-/**
- * if align is 0, return 0
- */
-template <typename T>
-typename std::enable_if <std::is_integral<T>::value, T>::type FloorAlign(T x, T align) {
-  return align == 0 ? 0 : x / align * align;
-}
-
 inline bool IsConstTensor(const gert::Tensor* input_tensor) {
   if (input_tensor != nullptr) {
     if (input_tensor->GetAddr() == nullptr) {
