@@ -482,7 +482,10 @@ static bool CanUseMuls(const aclTensor* self, const aclScalar* other) {
     return false;
   }
   if (other->GetDataType() != op::DataType::DT_FLOAT16 && other->GetDataType() != op::DataType::DT_BF16 &&
-      other->GetDataType() != op::DataType::DT_FLOAT) {
+      other->GetDataType() != op::DataType::DT_FLOAT && other->GetDataType() != op::DataType::DT_DOUBLE) {
+    return false;
+  }
+  if (!op::IsContiguous(self) && other->GetDataType() == op::DataType::DT_DOUBLE) {
     return false;
   }
 
