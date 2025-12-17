@@ -54,13 +54,13 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     currentWorkspace[0] = WS_SYS_SIZE + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
-static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType)
+static ge::graphStatus GetShapeAttrsInfo(const gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType)
 {
     auto inputX = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     totalIdx = inputX->GetStorageShape().GetShapeSize();
     // dtype校验
-    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32,       // int32对应12种数据类型
+    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32,    
                 ge::DT_FLOAT16, ge::DT_INT16,
                 ge::DT_BF16,ge::DT_INT8, ge::DT_UINT8};
     auto inputDesc = context->GetInputDesc(0);
@@ -134,6 +134,8 @@ static ge::graphStatus SliceV3TilingFunc(gert::TilingContext* context)
     ComputeCumShape(outputDims, tiling->outputCumShape);
 
     // ------------- 计算 totalBlocks 和 lastDim -------------
+    // totalBlocks: 除最后一个维度外，所有输出维度的乘积
+    // 表示需要并行处理的"数据块"数量，每个数据块对应一个外层循环迭代
     int64_t totalBlocks = 1;
     for (uint32_t i = 0; i < dim - 1; ++i) {
         if (outputDims[i] <= 0) {
@@ -148,11 +150,15 @@ static ge::graphStatus SliceV3TilingFunc(gert::TilingContext* context)
     // ------------- 核分配 -------------
     uint32_t useCoreNum = std::min((uint32_t)std::max<int64_t>(totalBlocks, 1), coreNum);
     if (totalBlocks == 0) useCoreNum = 1;
-
+    
+    if (useCoreNum == 0) {
+        OP_LOGE(context, "useCoreNum cannot be zero");
+        return ge::GRAPH_FAILED;
+    }
     context->SetBlockDim(useCoreNum);
 
     // ------------- UB 切 tile 大小 -------------
-    uint64_t availUb = (ubSize * 9 / 10) / 2;
+    uint64_t availUb = (ubSize * 9 / 10) / 2; // 可用 UB 空间：使用 90% 作为安全余量，并预留一半用于双缓冲，避免 UB 溢出
     uint32_t alignNum = BLOCK_SIZE / typeLen;
     if (alignNum == 0) alignNum = 1;
 

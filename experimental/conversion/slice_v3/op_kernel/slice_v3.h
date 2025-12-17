@@ -22,7 +22,6 @@
  * \file slice_v3.h
  * \brief
  */
-
 #ifndef __SLICE_V3_H__
 #define __SLICE_V3_H__
 
@@ -42,20 +41,23 @@ template <typename T>
 class SliceV3 {
 public:
     __aicore__ inline SliceV3(){};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const SliceV3TilingData* tiling_data);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const SliceV3TilingData* tiling_data, TPipe* pipe);
     __aicore__ inline void Process();
 
 private:
     __aicore__ inline int64_t CalculateInputOffset(uint64_t outerIdx);
     __aicore__ inline int64_t CalculateOutputOffset(uint64_t currentOuterIdx);
-    __aicore__ inline void CopyIn(LocalTensor<T>& tmpUB, int64_t inputOffset, int64_t innerIdx);
-    __aicore__ inline void CopyOut(LocalTensor<T>& tmpUB, int64_t outputOffset, int64_t innerIdx);
+    __aicore__ inline void CopyIn(int64_t inputOffset, int64_t innerIdx);
+    __aicore__ inline void CopyOut(int64_t outputOffset, int64_t innerIdx);
+    __aicore__ inline void SyncMTE2ToMTE3();
+    __aicore__ inline void SyncMTE3ToMTE2();
 
 private:
-    TPipe pipe;
+    TPipe* pipe_;
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueue;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
     AscendC::TBuf<AscendC::QuePosition::VECCALC> tmp1;
+    LocalTensor<T> tmpUB;  
     GlobalTensor<T> xGm;
     GlobalTensor<T> yGm;
     DataCopyExtParams copyParams;
@@ -75,10 +77,11 @@ private:
 
 
 template <typename T>
-__aicore__ inline void SliceV3<T>::Init(GM_ADDR x, GM_ADDR y, const SliceV3TilingData* tiling_data)
+__aicore__ inline void SliceV3<T>::Init(GM_ADDR x, GM_ADDR y, const SliceV3TilingData* tiling_data, TPipe* pipe)
 {
+    this->pipe_ = pipe;;
     this->usedCoreNum = GetBlockNum();
-    ASSERT(this->usedCoreNum != 0 && "block dim can not be zero!");
+    ASSERT(usedCoreNum != 0 && "block dim can not be zero!");
     this->dim = tiling_data->dim;
     this->lastDimSize = tiling_data->lastDimSize;
     this->tileDataNum = tiling_data->tileDataNum;
@@ -98,11 +101,14 @@ __aicore__ inline void SliceV3<T>::Init(GM_ADDR x, GM_ADDR y, const SliceV3Tilin
 
     xGm.SetGlobalBuffer((__gm__ T*)x);
     yGm.SetGlobalBuffer((__gm__ T*)y);
+    
     // 初始化 UB 缓冲区
     uint32_t ubSizePerBuffer = this->tileDataNum * sizeof(T);
-    pipe.InitBuffer(inQueue, BUFFER_NUM, ubSizePerBuffer);
-    pipe.InitBuffer(outQueue, BUFFER_NUM, ubSizePerBuffer);
-    pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(T));
+    this->pipe_->InitBuffer(inQueue, BUFFER_NUM, ubSizePerBuffer);
+    this->pipe_->InitBuffer(outQueue, BUFFER_NUM, ubSizePerBuffer);
+    this->pipe_->InitBuffer(tmp1, this->tileDataNum * sizeof(T));
+    
+    this->tmpUB = tmp1.Get<T>();
 
     if (this->lastDimSize == 0) {
         this->innerRepTimes = 0;
@@ -119,20 +125,27 @@ __aicore__ inline int64_t SliceV3<T>::CalculateInputOffset(uint64_t outerIdx)
 {
     int64_t inputOffset = 0;
     uint64_t tempIdx = outerIdx;
-    int64_t outCoord[MAX_DIM]{0};
+    int64_t outCoord[MAX_DIM] = {0};
 
-    for (int i = 0; i < (int)dim - 1; ++i) {
-        outCoord[i] = tempIdx / outputCumShape[i + 1];
-        tempIdx %= outputCumShape[i + 1];
+    for (int i = 0; i < static_cast<int>(dim) - 1; ++i) {
+        outCoord[i] = static_cast<int64_t>(
+            tempIdx / static_cast<uint64_t>(outputCumShape[i + 1])
+        );
+        tempIdx %= static_cast<uint64_t>(outputCumShape[i + 1]);
     }
 
-    for (int i = 0; i < (int)dim; ++i) {
-        int64_t inCoord = (i < (int)dim - 1) ? (outCoord[i] + begin[i]) : begin[i];
+    for (int i = 0; i < static_cast<int>(dim); ++i) {
+        int64_t inCoord =
+            (i < static_cast<int>(dim) - 1)
+                ? (outCoord[i] + begin[i])
+                : begin[i];
+
         inputOffset += inCoord * inputCumShape[i];
     }
 
     return inputOffset;
 }
+
 
 template <typename T>
 __aicore__ inline int64_t SliceV3<T>::CalculateOutputOffset(uint64_t currentOuterIdx)
@@ -141,7 +154,7 @@ __aicore__ inline int64_t SliceV3<T>::CalculateOutputOffset(uint64_t currentOute
 }
 
 template <typename T>
-__aicore__ inline void SliceV3<T>::CopyIn(LocalTensor<T>& tmpUB, int64_t inputOffset, int64_t innerIdx)
+__aicore__ inline void SliceV3<T>::CopyIn(int64_t inputOffset, int64_t innerIdx)
 {
     uint32_t blockLenElements = (innerIdx == this->innerRepTimes - 1) ? 
                                 this->tailNum : this->tileDataNum;
@@ -150,11 +163,11 @@ __aicore__ inline void SliceV3<T>::CopyIn(LocalTensor<T>& tmpUB, int64_t inputOf
     copyParams.blockLen = bytesToCopy;
     DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
 
-    DataCopyPad(tmpUB, xGm[inputOffset + innerIdx * tileDataNum], copyParams, padParams);
+    DataCopyPad(this->tmpUB, xGm[inputOffset + innerIdx * tileDataNum], copyParams, padParams);
 }
 
 template <typename T>
-__aicore__ inline void SliceV3<T>::CopyOut(LocalTensor<T>& tmpUB, int64_t outputOffset, int64_t innerIdx)
+__aicore__ inline void SliceV3<T>::CopyOut(int64_t outputOffset, int64_t innerIdx)
 {
     uint32_t blockLenElements = (innerIdx == this->innerRepTimes - 1) ? 
                                 this->tailNum : this->tileDataNum;
@@ -162,9 +175,25 @@ __aicore__ inline void SliceV3<T>::CopyOut(LocalTensor<T>& tmpUB, int64_t output
     
     copyParams.blockLen = bytesToCopy;
 
-    DataCopyPad(yGm[outputOffset + innerIdx * tileDataNum], tmpUB, copyParams);
+    DataCopyPad(yGm[outputOffset + innerIdx * tileDataNum], this->tmpUB, copyParams);
+}
+template <typename T>
+__aicore__ inline void SliceV3<T>::SyncMTE2ToMTE3()
+{
+    // MTE2->MTE3: 等待从GM到UB的数据拷贝完成
+    event_t eventCopyIn = static_cast<event_t>(this->pipe_->FetchEventID(HardEvent::MTE2_MTE3));
+    SetFlag<HardEvent::MTE2_MTE3>(eventCopyIn);
+    WaitFlag<HardEvent::MTE2_MTE3>(eventCopyIn);
 }
 
+template <typename T>
+__aicore__ inline void SliceV3<T>::SyncMTE3ToMTE2()
+{
+    // MTE3->MTE2: 等待从UB到GM的数据拷贝完成
+    event_t eventCopyOut = static_cast<event_t>(this->pipe_->FetchEventID(HardEvent::MTE3_MTE2));
+    SetFlag<HardEvent::MTE3_MTE2>(eventCopyOut);
+    WaitFlag<HardEvent::MTE3_MTE2>(eventCopyOut);
+}
 
 template <typename T>
 __aicore__ inline void SliceV3<T>::Process()
@@ -176,12 +205,10 @@ __aicore__ inline void SliceV3<T>::Process()
 
         for (int64_t innerIdx = 0; innerIdx < innerRepTimes; ++innerIdx) {
 
-            LocalTensor<T> tmpUB = tmp1.Get<T>();
-            CopyIn(tmpUB, inputOffset, innerIdx);
-
-            PipeBarrier<PIPE_V>();
-
-            CopyOut(tmpUB, outputOffset, innerIdx);
+            CopyIn(inputOffset, innerIdx);
+            SyncMTE2ToMTE3();
+            CopyOut(outputOffset, innerIdx);
+            SyncMTE3ToMTE2();
         }
     }
 }
