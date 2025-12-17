@@ -69,7 +69,7 @@ namespace optiling {
         return ge::GRAPH_SUCCESS;
     }
 
-    ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
+    static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     {
         OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
         size_t usrSize = WS_SYS_SIZE;
@@ -80,7 +80,7 @@ namespace optiling {
         return ge::GRAPH_SUCCESS;
     }
 
-    ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t ubSize, ReduceSumV2ShapeInfo& info)
+    static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t ubSize, ReduceSumV2ShapeInfo& info)
     {
         OP_CHECK_IF(
             context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
@@ -118,7 +118,7 @@ namespace optiling {
         return ge::GRAPH_SUCCESS;
     }
 
-        ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, ReduceSumV2ShapeInfo& info)
+    static  ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, ReduceSumV2ShapeInfo& info)
     {
         if(0 == BLOCK_SIZE || 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes) {
             return ge::GRAPH_FAILED;
