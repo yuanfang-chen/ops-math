@@ -136,7 +136,7 @@ __aicore__ inline void KernelReluGrad<T>::Compute(int32_t progress)
         // AscendC::Sqrt(p1, p1, this->processDataNum);
         AscendC::CompareScalar(mask, p2, (float16_t)0.0f, CMPMODE::GT, this->processDataNum);
 	// AscnedC::Select(p1, mask, dyLocal, (float16_t)0.0f, SELMODE::VSEL_SCALAR_TENSOR_MODE, this->processDataNum);
-	AscnedC::Select(p3, mask, p1, (float16_t)0.0f, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
+	AscendC::Select(p3, mask, p1, (float16_t)0.0f, SELMODE::VSEL_TENSOR_TENSOR_MODE, this->processDataNum);
         AscendC::PipeBarrier<PIPE_V>();
         AscendC::Cast(zLocal, p3, AscendC::RoundMode::CAST_CEIL, this->processDataNum);
     } else if constexpr (std::is_same_v<T, float32_t> || std::is_same_v<T, float16_t>) {
