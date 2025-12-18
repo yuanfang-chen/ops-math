@@ -34,9 +34,8 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-const uint32_t BLOCK_SIZE = 32;
-const uint32_t BUFFER_NUM = 2;
-const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
+constexpr uint32_t BLOCK_SIZE = 32;
+constexpr uint32_t BUFFER_NUM = 2;
 
 struct DotV2CompileInfo {};
 
@@ -115,7 +114,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
-    currentWorkspace[0] = WS_SYS_SIZE + sysWorkspaceSize;
+    currentWorkspace[0] = sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -214,7 +213,7 @@ static ge::graphStatus DotV2TilingFunc(gert::TilingContext* context)
     tiling->finalSmallTileNum = static_cast<uint32_t>(finalSmallTileNum);
     tiling->finalBigTileNum = static_cast<uint32_t>(finalBigTileNum);
     tiling->tailBlockNum = static_cast<uint32_t>(tailBlockNum);
-
+    tiling->workGmSize = static_cast<uint32_t>(BLOCK_SIZE / typeLength);
     context->SetBlockDim(finalCoreNum);
     return ge::GRAPH_SUCCESS;
 }

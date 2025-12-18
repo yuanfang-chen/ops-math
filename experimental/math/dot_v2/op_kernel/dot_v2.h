@@ -92,7 +92,7 @@ __aicore__ inline void DotV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR w
     inputGMX.SetGlobalBuffer((__gm__ T*)x + globalBufferIndex, this->coreDataNum);
     inputGMY.SetGlobalBuffer((__gm__ T*)y + globalBufferIndex, this->coreDataNum);
     outputGMZ.SetGlobalBuffer((__gm__ T*)z, 1);
-    this->workGmSize =  32 / sizeof(T); //dataCopy最少的元素数
+    this->workGmSize =  tilingData->workGmSize; //dataCopy最少的元素数
     workGM.SetGlobalBuffer((__gm__ T*)workspace, this->workGmSize);
     if (AscendC::GetBlockIdx() == 0) {
         AscendC::InitGlobalMemory(workGM, workGmSize, (T)0.0);
@@ -139,9 +139,9 @@ __aicore__ inline void DotV2<T>::Compute(int32_t progress, AscendC::LocalTensor<
     PipeBarrier<PIPE_V>();
     AscendC::ReduceSum(zLocal, xLocal,sharedTmpBuffer, this->processDataNum);
     PipeBarrier<PIPE_V>();
-    AscendC::Add(zLocal, tmpTensor0, zLocal, this->processDataNum);
-    PipeBarrier<PIPE_V>();
-    AscendC::DataCopy(tmpTensor0, zLocal, this->processDataNum);
+    T val = zLocal.GetValue(0);
+    T accum = tmpTensor0.GetValue(0);
+    tmpTensor0.SetValue(0, static_cast<T>(static_cast<float>(accum) + static_cast<float>(val)));
     outputQueueZ.FreeTensor(zLocal);
     inputQueueX.FreeTensor(xLocal);
     inputQueueY.FreeTensor(yLocal);
