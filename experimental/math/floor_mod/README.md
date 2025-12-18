@@ -1,18 +1,20 @@
-# SelectV2
+# FloorMod
 
-##  产品支持情况
+## 产品支持情况
 
 | 产品 | 是否支持 |
-| ---- | :----:|
-|Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件|√|
+| :--- | :----:|
+| Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件 | √ |
 
 ## 功能说明
 
-- 算子功能：实现张量的条件选择功能，根据条件从两个输入张量中选择对应位置的元素。
+- 算子功能：对输入张量进行逐元素取模运算，结果的符号与除数（`x2`）一致（向下取整）。
 
 - 计算公式：
 
-$out_i=if(condition_i) ? self_i : other_i$
+$$
+y_i = x1_i - \lfloor \frac{x1_i}{x2_i} \rfloor \times x2_i
+$$
 
 ## 参数说明
 
@@ -33,48 +35,42 @@ $out_i=if(condition_i) ? self_i : other_i$
     </tr></thead>
   <tbody>
     <tr>
-      <td>condition</td>
+      <td>x1</td>
       <td>输入</td>
-      <td>待进行select_v2计算的入参，公式中的condition。</td>
-      <td>BOOL</td>
+      <td>待进行FloorMod计算的被除数入参。</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
     </tr>  
     <tr>  
     <tr>
-      <td>self</td>
+      <td>x2</td>
       <td>输入</td>
-      <td>待进行select_v2计算的入参，公式中的self。</td>
-      <td>FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT16、UINT16、INT8、UINT8、BOOL</td>
-      <td>ND</td>
-    </tr>  
-    <tr>
-      <td>other</td>
-      <td>输入</td>
-      <td>待进行select_v2计算的入参，公式中的other。</td>
-      <td>FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT16、UINT16、INT8、UINT8、BOOL</td>
+      <td>待进行FloorMod计算的除数入参。</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>输出</td>
-      <td>待进行select_v2计算的出参，公式中的out。</td>
-      <td>FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT16、UINT16、INT8、UINT8、BOOL</td>
+      <td>FloorMod计算的输出结果。</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
 ## 约束说明
 
-无
+- `x1` 和 `x2` 的 shape 需要满足广播（Broadcast）规则。
+- 数据类型需要一致，或者满足隐式类型转换规则。
 
 ## 调用说明
 
-| 调用方式 | 调用样例                                                                   | 说明                                                           |
-|--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_s_where.cpp](./examples/test_aclnn_s_where.cpp) | 通过[test_aclnn_s_where](./docs/test_aclnn_s_where.md)接口方式调用SelectV2算子。 |
+| 调用方式 | 调用样例 | 说明 |
+|---|---|---|
+| aclnn调用 | [test_aclnn_floor_mod.cpp](./examples/test_aclnn_floor_mod.cpp) | 通过[aclnnRemainder](./op_api/aclnn_remainder.h)接口方式调用FloorMod算子。 |
 
 ## 贡献说明
 
 | 贡献者 | 贡献方 | 贡献算子 | 贡献时间 | 贡献内容 |
 | ---- | ---- | ---- | ---- | ---- |
-| infinity | 个人开发者 | SelectV2 | 2025/11/25 | SelectV2算子适配开源仓 |
+| Tream | 个人开发者 | FloorMod | 2025/12/17 | FloorMod算子适配开源仓 |
