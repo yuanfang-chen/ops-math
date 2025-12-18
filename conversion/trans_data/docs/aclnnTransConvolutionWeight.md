@@ -1,6 +1,6 @@
 # aclnnTransConvolutionWeight
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/trans_data)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/trans_data)
 
 ## 产品支持情况
 
@@ -203,6 +203,9 @@ aclnnStatus aclnnTransConvolutionWeight(
   `aclnnStatus`：返回状态码，具体参见 <a href="../../../docs/zh/context/aclnn返回码.md">aclnn 返回码</a>。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnTransConvolutionWeight默认确定性实现。
 
 - 仅支持正向Conv2D场景。
 - 不支持转置卷积。

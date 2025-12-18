@@ -211,7 +211,9 @@ aclnnStatus aclnnLeftShift(
 
 ## 约束说明
 
-- aclnnLeftShift默认为确定性实现。暂不支持非确定性实现，确定性计算配置也不会生效。
+- 确定性计算：
+  - aclnnLeftShift默认确定性实现。
+
 - 只能保证shiftBits的数值小于self数据类型位宽时，精度无误差。
 
 

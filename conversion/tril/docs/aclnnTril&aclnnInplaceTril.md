@@ -120,7 +120,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
-无
+
+- 确定性计算：
+  - aclnnTril&aclnnInplaceTril默认确定性实现。
 
 ## 调用示例
 

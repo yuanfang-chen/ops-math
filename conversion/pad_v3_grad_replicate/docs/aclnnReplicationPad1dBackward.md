@@ -1,6 +1,6 @@
 # aclnnReplicationPad1dBackward
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/pad_v3_grad_replicate)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/pad_v3_grad_replicate)
 
 ## 产品支持情况
 
@@ -68,6 +68,9 @@ padding([1, 1])
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnReplicationPad1dBackward默认确定性实现。
 
 当gradOutput中元素个数大于300\*1024\*1024有运行超时风险。
 

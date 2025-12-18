@@ -1,6 +1,6 @@
 # aclnnTan&aclnnInplaceTan
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/tan)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/tan)
 
 ## 产品支持情况
 
@@ -122,6 +122,9 @@
 
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnTan&aclnnInplaceTan默认确定性实现。
 
   - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：FLOAT、FLOAT16、INT32、INT64数据类型的输入数据范围为[-65504,65504]时满足精度要求，超过数值范围无法保证，请使用CPU进行计算。
   - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：FLOAT、BFLOAT16、FLOAT16、INT32、INT64数据类型的输入数据范围为[-65504,65504]时满足精度要求，超过数值范围无法保证，请使用CPU进行计算。如果计算量过大可能会导致算子执行超时（aicore error类型报错，errorStr为：timeout or trap error），场景为最后2轴合轴小于16，前面的轴合轴超大。

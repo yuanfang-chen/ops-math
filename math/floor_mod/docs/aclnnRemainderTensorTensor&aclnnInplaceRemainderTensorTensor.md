@@ -1,6 +1,6 @@
 # aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/floor_mod)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/floor_mod)
 
 ## 产品支持情况
 
@@ -146,8 +146,11 @@
 
 ## 约束说明
 
-  * 当self的数据类型为INT32时，优先保障在范围[-2^24, 2^24]内的功能和精度；
-  * 当other为0，且self的数据类型为整型时，out的结果为self。
+- 确定性计算：
+  - aclnnRemainderTensorTensor&aclnnInplaceRemainderTensorTensor默认确定性实现。
+
+- 当self的数据类型为INT32时，优先保障在范围[-2^24, 2^24]内的功能和精度；
+- 当other为0，且self的数据类型为整型时，out的结果为self。
 
 ## 调用示例
 

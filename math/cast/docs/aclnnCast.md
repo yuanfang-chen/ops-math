@@ -1,6 +1,6 @@
 # aclnnCast
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/cast)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/cast)
 
 ## 产品支持情况
 
@@ -209,6 +209,9 @@ aclnnStatus aclnnCast(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnCast默认确定性实现。
 
 - 针对数据类型从浮点数转换为整型的场景：
   输入数据中存在nan，则将nan转换为0。

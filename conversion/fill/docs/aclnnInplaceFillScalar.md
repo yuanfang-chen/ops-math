@@ -1,6 +1,6 @@
 # aclnnInplaceFillScalar
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/fill)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/fill)
 
 ## 产品支持情况
 
@@ -188,7 +188,9 @@ aclnnStatus aclnnInplaceFillScalar(
 
 ## 约束说明
 
-无
+- 确定性计算：
+  - aclnnInplaceFillScalar默认确定性实现。
+
 
 ## 调用示例
 

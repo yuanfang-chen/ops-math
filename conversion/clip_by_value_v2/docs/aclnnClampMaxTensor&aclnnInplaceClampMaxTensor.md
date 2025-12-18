@@ -1,6 +1,6 @@
 # aclnnClampMaxTensor&aclnnInplaceClampMaxTensor
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/clip_by_value_v2)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/clip_by_value_v2)
 
 ## 产品支持情况
 
@@ -129,7 +129,9 @@
 
 ## 约束说明
 
-无
+- 确定性计算：
+  - aclnnClampMaxTensor&aclnnInplaceClampMaxTensor默认确定性实现。
+
 
 ## 调用示例
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。

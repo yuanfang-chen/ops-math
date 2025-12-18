@@ -1,6 +1,6 @@
 # aclnnGtScalar&aclnnInplaceGtScalar
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/greater)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/greater)
 
 ## 产品支持情况
 
@@ -125,7 +125,9 @@
 
  ## 约束说明
 
-无
+- 确定性计算：
+  - aclnnGtScalar&aclnnInplaceGtScalar默认确定性实现。
+
 
  ## 调用示例
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](./../../../docs/zh/context/编译与运行样例.md)。

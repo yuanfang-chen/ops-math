@@ -1,6 +1,6 @@
 # aclnnSin&aclnnInplaceSin
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/sin)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/sin)
 
 ## 产品支持情况
 
@@ -107,6 +107,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnSin&aclnnInplaceSin默认确定性实现。
 
 - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：FLOAT、FLOAT16、BFLOAT16数据类型的输入数据范围为[-10^7, 10^7]时满足精度要求，超过数值范围无法保证，请使用CPU进行计算。
 - <term>Atlas 推理系列产品</term>：FLOAT、FLOAT16数据类型的输入数据范围为[-65504, 65504]时满足精度要求，超过数值范围无法保证，请使用CPU进行计算。

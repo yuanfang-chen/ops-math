@@ -211,8 +211,8 @@ aclnnStatus aclnnRightShift(
 
 ## 约束说明
 
-- aclnnRightShift默认为确定性实现。暂不支持非确定性实现，确定性计算配置也不会生效。
-
+- 确定性计算：
+  - aclnnRightShift默认确定性实现。
 
 ## 调用示例
 

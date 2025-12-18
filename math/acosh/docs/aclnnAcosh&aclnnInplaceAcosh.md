@@ -1,6 +1,6 @@
 # aclnnAcosh&aclnnInplaceAcosh
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/acosh)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/acosh)
 
 ## 产品支持情况
 
@@ -108,7 +108,9 @@
 
 ## 约束说明
 
-无
+- 确定性计算：
+  - aclnnAcosh&aclnnInplaceAcosh默认确定性实现。
+
 
 ## 调用示例
 

@@ -1,6 +1,6 @@
 # aclnnMaskedSelect
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/masked_select_v3)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/masked_select_v3)
 
 ## 产品支持情况
 
@@ -72,6 +72,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnMaskedSelect默认确定性实现。
 
 broadcast场景功能支持，但是不保证性能，broadcast场景是通过额外插入BroadcastTo算子解决。
 

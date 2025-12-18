@@ -1,6 +1,6 @@
 # aclnnSinkhorn
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/sinkhorn)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/sinkhorn)
 
 ## 支持的产品型号
 
@@ -97,7 +97,9 @@
 
 ## 约束说明
 
-无。
+- 确定性计算：
+  - aclnnSinkhorn默认确定性实现。
+
 
 ## 调用示例
 

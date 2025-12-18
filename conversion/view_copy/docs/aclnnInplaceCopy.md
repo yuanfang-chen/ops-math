@@ -1,6 +1,6 @@
 # aclnnInplaceCopy
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/view_copy)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/view_copy)
 
 ## 产品支持情况
 
@@ -90,6 +90,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](./common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnInplaceCopy默认确定性实现。
 
 当src和selfRef的数据类型不一致时，HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN浮点类型转换规则：
  - HIFLOAT8 -> FLOAT32、BFLOAT16、FLOAT16

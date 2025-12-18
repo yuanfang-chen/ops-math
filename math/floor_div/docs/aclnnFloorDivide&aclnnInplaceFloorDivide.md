@@ -1,6 +1,6 @@
 # aclnnFloorDivide&aclnnInplaceFloorDivide
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/floor_div)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/floor_div)
 
 ## 产品支持情况
 
@@ -117,7 +117,10 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
-* 因FLOAT16/BFLOAT16数据类型精度有限，无法表示所有小数，在向下取整时存在一定误差，可以选择更高精度的数据类型如FLOAT32。
+
+- 确定性计算：
+  - aclnnFloorDivide&aclnnInplaceFloorDivide默认确定性实现。
+- 因FLOAT16/BFLOAT16数据类型精度有限，无法表示所有小数，在向下取整时存在一定误差，可以选择更高精度的数据类型如FLOAT32。
 
 ## 调用示例
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。

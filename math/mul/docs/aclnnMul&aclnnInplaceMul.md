@@ -1,6 +1,6 @@
 # aclnnMul&aclnnInplaceMul
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/mul)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/mul)
 
 ## 产品支持情况
 
@@ -140,6 +140,9 @@ $$
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnMul&aclnnInplaceMul默认确定性实现。
 
   - 针对selfRef数据类型为INT8，other数据类型为INT32的场景：
     由于cast算子将INT32转换成INT8类型时存在精度问题（具体参见[aclnnCast](aclnnCast.md)），该场景下输出结果精度无法保证。

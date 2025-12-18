@@ -215,7 +215,8 @@ aclnnStatus aclnnLinalgCholesky(
 
 ## 约束说明
 
-- 确定性说明：aclnnLinalgCholesky默认确定性实现。
+- 确定性计算：
+  - aclnnLinalgCholesky默认确定性实现。
 
 ## 调用示例
 

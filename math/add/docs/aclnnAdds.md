@@ -231,6 +231,9 @@
 
 ## 约束说明
 
+- 确定性计算：
+  - aclnnAdds默认确定性实现。
+
   other参数对于float无精度损失，int32、int64数据类型在other参数大于2^24时可能存在精度损失，推荐使用[aclnnAdd](./aclnnAdd&aclnnInplaceAdd.md)。
 
 ## 调用示例

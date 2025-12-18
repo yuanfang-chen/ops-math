@@ -1,6 +1,6 @@
 # aclnnRange
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/range)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/range)
 
 ## 产品支持情况
 
@@ -218,6 +218,9 @@ aclnnStatus aclnnRangeGetWorkspaceSize(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnRange默认确定性实现。
 
 Warning：输入数据类型为float时，受限于数据类型本身的精度误差，对out的输出大小计算请采用float。如果用户采用double计算输出, double结果可能小于float结果，此时Tiling侧会进行校验告警。
 

@@ -1,6 +1,6 @@
 # aclnnSort
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/sort)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/sort)
 
 ## 产品支持情况
 | 产品                                                         |  是否支持   |
@@ -237,6 +237,9 @@ aclnnStatus aclnnSort(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnSort默认确定性实现。
 
 - <term>Atlas 训练系列产品</term>：当输入是FLOAT32时，会将其转换成FLOAT16进行排序，然后再转换回FLOAT32。
 - self的数据类型不为FLOAT、FLOAT16、BFLOAT16时，tensor size过大可能会导致算子执行超时（aicpu error类型报错，报错 reason=[aicpu timeout]），具体类型最大size（与机器具体剩余内存强相关）限制如下：

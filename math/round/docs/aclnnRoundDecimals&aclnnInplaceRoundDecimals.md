@@ -1,6 +1,6 @@
 # aclnnRoundDecimals&aclnnInplaceRoundDecimals
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/round)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/round)
 
 ## 产品支持情况
 
@@ -83,6 +83,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnRoundDecimals&aclnnInplaceRoundDecimals默认确定性实现。
 
 - 针对decimals不为0的场景：
   输入数据超过(-347000, 347000)范围，精度可能会有影响。

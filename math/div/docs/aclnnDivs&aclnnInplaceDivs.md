@@ -395,7 +395,8 @@ aclnnStatus aclnnInplaceDivs(
 
 ## 约束说明
 
-无
+- 确定性计算：
+  - aclnnDivs&aclnnInplaceDivs默认确定性实现。
 
 ## 调用示例
 

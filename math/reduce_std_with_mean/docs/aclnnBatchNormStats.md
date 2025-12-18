@@ -1,6 +1,6 @@
 # aclnnBatchNormStats
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/reduce_std_with_mean)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/reduce_std_with_mean)
 
 本文档内容正按全新接口模板整改中，将陆续上线，如需使用该接口请访问昇腾社区[《算子库接口》](https://hiascend.com/document/redirect/CannCommunityOplist)对应的aclnnBatchNormStats章节。
 
@@ -80,7 +80,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
-无
+
+- 确定性计算：
+  - aclnnBatchNormStats默认确定性实现。
 
 ## 调用示例
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。

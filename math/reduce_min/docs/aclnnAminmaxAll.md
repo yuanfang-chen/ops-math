@@ -1,6 +1,6 @@
 # aclnnAminmaxAll
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/reduce_min)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/reduce_min)
 
 ## 产品支持情况
 
@@ -205,7 +205,9 @@ aclrtStream    stream)
 
 ## 约束说明
 
-无
+- 确定性计算：
+  - aclnnAminmaxAll默认确定性实现。
+
 
 ## 调用示例
 

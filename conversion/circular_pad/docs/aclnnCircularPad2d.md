@@ -1,6 +1,6 @@
 # aclnnCircularPad2d
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/circular_pad)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/circular_pad)
 
 ## 产品支持情况
 
@@ -222,6 +222,9 @@ aclnnStatus aclnnCircularPad2d(
    aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnCircularPad2d默认确定性实现。
 
 - out的最后一维在不同类型下的大小需满足如下约束：
 int8：(0，98176)

@@ -1,6 +1,6 @@
 # aclnnInplaceMaskedFillTensor
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/masked_fill)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/masked_fill)
 
 ## 产品支持情况
 
@@ -200,7 +200,9 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
 
 ## 约束说明
 
-无
+- 确定性计算：
+  - aclnnInplaceMaskedFillTensor默认确定性实现。
+
 
 ## 调用示例
 

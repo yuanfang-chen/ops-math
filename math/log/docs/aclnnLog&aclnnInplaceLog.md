@@ -1,6 +1,6 @@
 # aclnnLog&aclnnInplaceLog
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/log)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/log)
 
 ## 产品支持情况
 
@@ -124,6 +124,9 @@ $$
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnLog&aclnnInplaceLog默认确定性实现。
 
 如果输入shape超过1000000可能会导致算子执行超时（aicore error类型报错，errorStr为：timeout or trap error），场景为最后2轴各轴相乘的积小于16，前面的轴各轴相乘的积超大。
 

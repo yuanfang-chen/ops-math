@@ -1,6 +1,6 @@
 # aclnnReplicationPad3d
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/pad_v3)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/pad_v3)
 
 ## 产品支持情况
 
@@ -100,7 +100,9 @@ padding([1,1,1,1,1,1])
 
 ## 约束说明
 
-无。
+- 确定性计算：
+  - aclnnReplicationPad3d默认确定性实现。
+
 
 ## 调用示例
 

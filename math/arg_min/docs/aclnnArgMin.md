@@ -1,6 +1,6 @@
 # aclnnArgMin
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/arg_min)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/arg_min)
 
 ## 产品支持情况
 
@@ -217,7 +217,10 @@ aclnnStatus aclnnArgMin(
 
 ## 约束说明
 
-输入self，不支持reduce轴为0的场景
+- 确定性计算：
+  - aclnnArgMin默认确定性实现。
+
+- 输入self，不支持reduce轴为0的场景
 
 ## 调用示例
 

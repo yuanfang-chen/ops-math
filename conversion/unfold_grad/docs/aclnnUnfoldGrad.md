@@ -1,6 +1,6 @@
 # aclnnUnfoldGrad
 ## 产品支持情况
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/unfold_grad)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/unfold_grad)
 
 
 | 产品                                                         | 是否支持 |
@@ -90,6 +90,9 @@ tensor([1, 2, 3, 4, 5, 6, 0])
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnUnfoldGrad默认确定性实现。
 
 1. gradOut的shape满足约束： 
     1）gradOut的第dim维等于(inputSizes[dim]-size)/step+1

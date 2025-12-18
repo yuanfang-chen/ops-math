@@ -1,6 +1,6 @@
 # aclnnNpuFormatCast
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/npu_format_cast)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/npu_format_cast)
 
 ## 产品支持情况
 
@@ -130,6 +130,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](./common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnNpuFormatCast默认确定性实现。
 输入和输出支持以下数据类型组合：
 - <term>昇腾910_95 AI处理器</term>：
 

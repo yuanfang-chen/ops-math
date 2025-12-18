@@ -1,6 +1,6 @@
 # aclnnDiagFlat
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/diag_flat)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/diag_flat)
 
 ## 产品支持情况
 
@@ -73,6 +73,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnDiagFlat默认确定性实现。
 
 注意：当前接口aclnnDiagFlat暂不具备反向功能。
 

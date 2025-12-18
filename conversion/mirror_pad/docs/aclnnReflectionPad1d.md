@@ -1,6 +1,6 @@
 # aclnnReflectionPad1d
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/mirror_pad)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/mirror_pad)
 
 ## 产品支持情况
 
@@ -153,6 +153,9 @@ aclnnStatus aclnnReflectionPad1d(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnReflectionPad1d默认确定性实现。
 
 如果计算量过大可能会导致算子执行超时（aicore error类型报错，errorStr为:timeout or trap error），场景为最后2轴合轴小于16，前面的轴合轴超大。
 

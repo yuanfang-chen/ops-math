@@ -1,6 +1,6 @@
 # aclnnReduceSum
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/reduce_sum_op)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/reduce_sum_op)
 
 ## 产品支持情况
 
@@ -78,7 +78,9 @@
 
 ## 约束说明
 
-无
+- 确定性计算：
+  - aclnnReduceSum默认确定性实现。
+
 
 ## 调用示例
 

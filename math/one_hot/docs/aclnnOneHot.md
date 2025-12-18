@@ -1,6 +1,6 @@
 # aclnnOneHot
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/one_hot)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/one_hot)
 
 ## 产品支持情况
 
@@ -143,7 +143,9 @@
 
 ## 约束说明
 
-无。
+- 确定性计算：
+  - aclnnOneHot默认确定性实现。
+
 
 ## 调用示例
 

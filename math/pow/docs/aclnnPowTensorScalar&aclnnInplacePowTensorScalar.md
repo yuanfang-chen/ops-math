@@ -1,6 +1,6 @@
 # aclnnPowTensorScalar&aclnnInplacePowTensorScalar
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/pow)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/pow)
 
 ## 产品支持情况
 
@@ -135,6 +135,9 @@ $$
   aclnnStatus：返回状态码，具体参见[aclnn返回码](./common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnPowTensorScalar&aclnnInplacePowTensorScalar默认确定性实现。
 
 <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：该场景下，如果计算结果取值超过了设定的数据类型取值范围，则会以该数据类型的边界值作为结果返回。
 

@@ -73,7 +73,9 @@
 
 ## 约束说明
 
-无。
+- 确定性计算：
+  - aclnnNormalTensorFloat默认确定性实现。
+
 
 ## 调用示例
 

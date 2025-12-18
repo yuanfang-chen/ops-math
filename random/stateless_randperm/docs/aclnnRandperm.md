@@ -1,6 +1,6 @@
 # aclnnRandperm
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/random/stateless_randperm)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/random/stateless_randperm)
 
 ## 产品支持情况
 
@@ -73,6 +73,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnRandperm默认确定性实现。
 
 当n大于268000000时有运行超时风险，详见[超时时间设置方法](https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/API/appdevgapi/aclcppdevg_03_0132.html)。
 

@@ -1,6 +1,6 @@
 # aclnnRepeat
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/tile)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/tile)
 
 ## 产品支持情况
 
@@ -125,6 +125,9 @@ repeats中的值必须大于等于0。
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnRepeat默认确定性实现。
 
 repeat功能内部broadcast的kernel有最大8维度的限制，暂不支持扩维度后超过8维的场景，详细如下：  
   限制1. 当需要对第一根轴进行repeat时，最大支持同时对4个维度进行repeat操作（即repeats的参数非1格式不超过4）。

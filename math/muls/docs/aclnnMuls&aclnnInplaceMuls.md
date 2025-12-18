@@ -1,6 +1,6 @@
 # aclnnMuls&aclnnInplaceMuls
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/muls)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/muls)
 
 ## 产品支持情况
 
@@ -126,6 +126,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnMuls&aclnnInplaceMuls默认确定性实现。
 
   other参数对于float无精度损失，int32、int64数据类型在other参数大于2^24时可能存在精度损失，推荐使用[aclnnMul](./aclnnMul&aclnnInplaceMul.md)。
 

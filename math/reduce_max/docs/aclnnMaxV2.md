@@ -1,6 +1,6 @@
 # aclnnMaxV2
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/reduce_max)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/reduce_max)
 
 ## 产品支持情况
 
@@ -78,6 +78,9 @@
   aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
+
+- 确定性计算：
+  - aclnnMaxV2默认确定性实现。
 
 - 输入self为Tensor类型时，不支持reduce轴为0的场景
 

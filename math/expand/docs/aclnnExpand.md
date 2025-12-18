@@ -1,6 +1,6 @@
 # aclnnExpand
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/expand)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/expand)
 
 ## 产品支持情况
 
@@ -221,7 +221,9 @@ aclnnStatus aclnnExpand(
 
 ## 约束说明
 
-无
+- 确定性计算：
+  - aclnnExpand默认确定性实现。
+
 
 ## 调用示例
 

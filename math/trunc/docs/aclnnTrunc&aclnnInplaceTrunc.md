@@ -1,6 +1,6 @@
 # aclnnTrunc&aclnnInplaceTrunc
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/trunc)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/trunc)
 
 ## 产品支持情况
 
@@ -111,7 +111,9 @@
     aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
 
 ## 约束说明
-无
+
+- 确定性计算：
+  - aclnnTrunc&aclnnInplaceTrunc默认确定性实现。
 
 ## 调用示例
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
