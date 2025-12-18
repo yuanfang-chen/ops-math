@@ -31,7 +31,7 @@ static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
     NegTilingData* tiling = context->GetTilingData<NegTilingData>();
     int64_t ubPartNum = 4;
     uint64_t dataTypeLength = 4;
-    uint64_t totalLength = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
+    // uint64_t totalLength = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     auto dt = context->GetInputDesc(0)->GetDataType();
     if (dt == ge::DT_INT8) {
         dataTypeLength = 1;
