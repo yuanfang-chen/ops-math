@@ -8,10 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file greater_proto.h
- * \brief
- */
 #ifndef OPS_OP_PROTO_INC_GREATER_H_
 #define OPS_OP_PROTO_INC_GREATER_H_
 
