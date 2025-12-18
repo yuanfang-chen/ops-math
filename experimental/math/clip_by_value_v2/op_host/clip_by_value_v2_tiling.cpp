@@ -23,13 +23,16 @@
 
 namespace optiling {
 
+const uint64_t BLOCK_SIZE = 32;
+const uint64_t BUFFER_NUM = 2;
+
 // tiling 分发入口
 static ge::graphStatus ClipByValueV2TilingFunc(gert::TilingContext* context)
 {
     ClipByValueV2TilingData* tiling = context->GetTilingData<ClipByValueV2TilingData>();
     uint64_t ubPartNum = 3;
     uint64_t dataTypeLength = 4;
-    uint64_t totalLength = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
+    // uint64_t totalLength = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     auto dt = context->GetInputDesc(0)->GetDataType();
     if (dt == ge::DT_INT8) {
         dataTypeLength = 1;

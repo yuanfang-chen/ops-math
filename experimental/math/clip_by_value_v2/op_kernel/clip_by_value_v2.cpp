@@ -16,6 +16,8 @@
 
 #include "clip_by_value_v2.h"
 
+using namespace NsClipByValueV2;
+
 extern "C" __global__ __aicore__ void clip_by_value_v2(GM_ADDR x, GM_ADDR clip_value_min, GM_ADDR clip_value_max, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
     REGISTER_TILING_DEFAULT(ClipByValueV2TilingData);
     GET_TILING_DATA_WITH_STRUCT(ClipByValueV2TilingData, tiling_data, tiling);
