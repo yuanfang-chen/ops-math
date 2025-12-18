@@ -110,5 +110,5 @@ static ge::graphStatus CosTilingFunc(gert::TilingContext* context)
 }
 
 // tiling注册入口.
-IMPL_OP_OPTILING(Cos).Tiling(CosTilingFunc).TilingParse<CosCompileInfo>(TilingParseForCos);
+IMPL_OP_OPTILING(Cos).Tiling(CosTilingFunc);
 } // namespace optiling

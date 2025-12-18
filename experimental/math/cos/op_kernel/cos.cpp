@@ -16,6 +16,8 @@
 
 #include "cos.h"
 
+using namespace NsCos;
+
 extern "C" __global__ __aicore__ void cos(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(CosTilingData);
