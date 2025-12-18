@@ -118,7 +118,7 @@ __aicore__ inline void SegsumND<T, MODE>::Process()
     if (blockIdx >= needCoreNum) {
         return;
     }
-    if (MODE == 0) {
+    if constexpr (MODE == 0) {
         ComputeBase();
     } else {
         ComputeBatches();
