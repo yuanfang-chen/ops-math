@@ -16,6 +16,8 @@
 
 #include "cast.h"
 
+using namespace NsCast;
+
 extern "C" __global__ __aicore__ void cast(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(CastTilingData);
