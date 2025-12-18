@@ -24,18 +24,21 @@ def parse_str_to_shape_list(shape_str):
     shape_list = [int(x) for x in shape_str.split(",")]
     return np.array(shape_list)
 
-def gen_data_and_golden(shape_str, d_type="float32",decimals=0):
+
+def gen_data_and_golden(shape_str, d_type="float32", decimals=0):
     d_type_dict = {
         "float32": np.float32,
         "float16": np.float16,
         "bfloat16": np.float32,
     }
-    np_type = d_type_dict[d_type] # 转np格式
+    np_type = d_type_dict.get([d_type]) # 转np格式
+    if np_type is None:
+        raise ValueError(f"Unsupported data type: {d_type}. Supported types: {list(d_type_dict.keys())}")
     shape = parse_str_to_shape_list(shape_str) # 获取shape数据
     
     # 生成输入和标杆数据
     input_x = np.random.uniform(-100, 100, shape).astype(np_type)
-    golden = torch.round(torch.from_numpy(input_x),decimals=decimals).numpy()
+    golden = torch.round(torch.from_numpy(input_x), decimals=decimals).numpy()
     
     # 保存输入和标杆数据
     input_x.astype(np_type).tofile(f"{d_type}_input_round.bin")
@@ -48,49 +51,3 @@ if __name__ == "__main__":
     # 清理bin文件
     os.system("rm -rf *.bin")
     gen_data_and_golden(sys.argv[1], sys.argv[2])
-    
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-import numpy as np
-import torch
-from ml_dtypes import bfloat16
-
-def calc_expect_func( x ,decimals):
-    if x.dtype == bfloat16 or x.dtype == np.int32:
-        x_tmp = x.astype(np.float32)
-    else:
-        x_tmp = x
-    
-    result = torch.round(torch.from_numpy(x_tmp),decimals=decimals)
-    if x.dtype == bfloat16:
-        result = result.numpy().astype(bfloat16)
-    elif x.dtype == np.int32:
-        result = result.numpy().astype(np.int32)
-    else:
-        result = result.numpy().astype(x.dtype)
-
-    
-    return [result]
