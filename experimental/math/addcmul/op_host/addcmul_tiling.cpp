@@ -29,13 +29,12 @@ const uint32_t BUFFER_NUM = 2;
 // tiling 分发入口
 static ge::graphStatus AddcmulTilingFunc(gert::TilingContext* context)
 {
-    AddcmulTilingData tiling;
     AddcmulTilingData* tiling = context->GetTilingData<AddcmulTilingData>();
     uint64_t ubSize;
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     auto coreNum = ascendcPlatform.GetCoreNum();
-    auto socVersion = ascendcPlatform.GetSocVersion();
+    // auto socVersion = ascendcPlatform.GetSocVersion();
     // Based on the input length and the number of inputs, the number of bytes of the input data type is obtained
     uint64_t inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     uint32_t typeLength = 0;
