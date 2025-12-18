@@ -8,6 +8,7 @@
 开发指南以`AddExample`算子开发为例，介绍新算子开发流程以及涉及的交付件，完整样例代码请访问项目`examples`目录。
 
 1. [工程创建](#工程创建)：开发算子前，需完成环境部署并创建算子目录，方便后续算子的编译和部署。
+   
 2. [算子定义](#算子定义)：算子功能说明与原型定义
 
 3. [Tiling实现](#Tiling实现)：实现Host侧算子Tiling函数。
@@ -23,7 +24,7 @@
 ## 工程创建
 **1. 环境部署**
 
-开发算子前，请参考[环境准备](../invocation/quick_op_invocation.md#环境准备)完成环境搭建。
+开发算子前，请先参考[环境部署](../context/quick_install.md)完成基础环境搭建。
 
 **2. 目录创建**
 
@@ -217,7 +218,7 @@ graph LR
 
 ### 代码实现
 
-Kernel一个需要两个交付件：`${op_name}.cpp` `${op_name}.h`
+Kernel一共需要两个交付件：`${op_name}.cpp` `${op_name}.h`
 
 **交付件1：${op_name}.cpp**
 
@@ -351,13 +352,16 @@ __aicore__ inline void AddExample<T>::Process()
 
 2. **编译自定义算子包。**
 
-    以`AddExample`算子为例，假设开发交付件在`examples`目录，完整代码参见[add_example](../../examples/add_example)目录。
+    以`AddExample`算子为例，假设开发交付件在`examples`目录，完整代码参见[add_example](../../examples/add_example)目录。若编译`experimental`目录下用户自定义算子，编译命令需增加编译参数`--experimental`。
 
-    进入项目根目录，执行如下编译命令：
+    进入项目根目录，执行如下编译命令。build.sh编译参数参考[build参数说明](../context/build.md)。
 
     ```bash
     # 编译指定算子，如--ops=add_example
     bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list}
+
+    # 编译experimental目录下指定算子
+    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} --experimental
     ```
 
     若提示如下信息，说明编译成功：

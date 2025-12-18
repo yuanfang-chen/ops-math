@@ -31,7 +31,9 @@ public:
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
   
-        this->AICore().AddConfig("ascend910b");
+        this->AICore().AddConfig("ascend910b")
+                    .AddConfig("ascend910_93")
+                    .AddConfig("ascend910_95");
     }
 };
 OP_ADD(Sign); // 添加算子信息库
