@@ -10,22 +10,21 @@
  */
 
 /*!
- * \file is_finite_tiling_def.h
+ * \file erf_tiling_def.h
  * \brief
  */
 
-#ifndef IS_FINITE_TILING_DEF_H
-#define IS_FINITE_TILING_DEF_H
+#ifndef EFR_TILING_DEF_H
+#define EFR_TILING_DEF_H
 
 #include "register/tilingdata_base.h"
 
 namespace optiling {
-struct IsFiniteCompileInfo {
+struct ErfCompileInfo {
     int32_t totalCoreNum = 0;
     int64_t ubSize = 0;
     bool isRegbase = false;
 };
-
 } // namespace optiling
 
-#endif // IS_FINITE_TILING_DEF_H
+#endif // EFR_TILING_DEF_H
