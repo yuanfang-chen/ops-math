@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: UTF-8 -*-
 # ----------------------------------------------------------------------------
 # This program is free software, you can redistribute it and/or modify it.
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
@@ -11,17 +9,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-import torch
-from torch import Tensor
-
-__all__ = ["isfinite", ]
-
-
-def isfinite(x: Tensor) -> Tensor:
-    """Performs isfinite(x) in an efficient fused kernel"""
-    return torch.ops.ascend_ops.isfinite.default(x)
-
-
-def add(x: Tensor, y: Tensor) -> Tensor:
-    """ add kernel """
-    return torch.ops.ascend_ops.add.default(x, y)
+# find python
+find_package(Python3 REQUIRED COMPONENTS Interpreter Development REQUIRED)
+message(STATUS "Found Python3: ${Python3_EXECUTABLE} (found version ${Python3_VERSION})")
+message(STATUS "Python3 include dir: ${Python3_INCLUDE_DIRS}")
+message(STATUS "Python3 libraries: ${Python3_LIBRARIES}")

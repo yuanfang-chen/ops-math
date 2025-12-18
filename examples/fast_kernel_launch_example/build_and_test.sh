@@ -1,20 +1,29 @@
 #!/bin/bash
+# This program is free software, you can redistribute it and/or modify it.
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
+# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
+# the software repository for the full text of the License.
+# ============================================================================
 
-# set -e
-# cd examples/fast_kernel_launch_example
 
-# # Install dependencies
-# echo "Installing dependencies..."
-# pip install -r requirements.txt
+set -e
+cd examples/fast_kernel_launch_example
 
-# # Build the project
-# echo "Building the project..."
-# python3 setup.py clean
-# python3 -m build --wheel --no-isolation
-# python3 -m pip install dist/*.whl --force-reinstall --no-deps
+# Install dependencies
+echo "Installing dependencies..."
+pip install -r requirements.txt
 
-# # Run tests
-# echo "Running tests..."
-# python3 ascend_ops/csrc/is_finite/test/test_isfinite.py
-# python3 ascend_ops/csrc/add/test/test_add.py
+# Build the project
+echo "Building the project..."
+python3 setup.py clean
+python3 -m build --wheel --no-isolation
+python3 -m pip install dist/*.whl --force-reinstall --no-deps
+
+# Run tests
+echo "Running tests..."
+pytest tests/ -v
 echo "execute samples success"

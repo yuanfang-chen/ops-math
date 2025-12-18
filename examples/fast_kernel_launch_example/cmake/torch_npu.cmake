@@ -8,25 +8,10 @@
 # BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
-if (BUILD_TORCH_OPS)
-    set(OPERATOR_NAME "isfinite")
-    message(STATUS "BUILD_TORCH_OPS ON in ${OPERATOR_NAME}")
 
-    set(OPERATOR_TARGET "${OPERATOR_NAME}_objects")
-    set(OPERATOR_CONFIG "${OPERATOR_NAME}:${OPERATOR_TARGET}" PARENT_SCOPE)
-
-    file(GLOB OPERATOR_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
-
-    # Mark .cpp files with special properties
-    set_source_files_properties(
-        ${OPERATOR_SOURCES} PROPERTIES
-        LANGUAGE CXX
-        COMPILE_FLAGS "--npu-arch=dav-2201 -xasc"
-    )
-
-    add_library(${OPERATOR_TARGET} OBJECT ${OPERATOR_SOURCES})
-
-    target_compile_options(${OPERATOR_TARGET} PRIVATE ${COMMON_COMPILE_OPTIONS})
-    target_include_directories(${OPERATOR_TARGET} PRIVATE ${COMMON_INCLUDE_DIRS})
-    return()
-endif()
+# find torch_npu
+set(TORCH_NPU_INCLUDE_PATH "${TORCH_NPU_PATH}/include")
+set(TORCH_NPU_LIB_PATH "${TORCH_NPU_PATH}/lib")
+message(STATUS "Using Torch NPU path: ${TORCH_NPU_PATH}")
+message(STATUS "Torch NPU include path: ${TORCH_NPU_INCLUDE_PATH}")
+message(STATUS "Torch NPU lib path: ${TORCH_NPU_LIB_PATH}")
