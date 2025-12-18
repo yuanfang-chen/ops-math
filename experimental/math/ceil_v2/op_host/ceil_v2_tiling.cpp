@@ -98,7 +98,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     dataType = inputDesc->GetDataType();
     if (supportedDtype.count(dataType) == 0) {
         OP_LOGE(context, "invalid dtype");
-        return ge:: GRAPH_FAILED;
+        return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;
 }
