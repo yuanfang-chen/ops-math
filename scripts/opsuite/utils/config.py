@@ -15,16 +15,22 @@
 VERSION = "1.0"
 
 COMMAND_SCRIPT_MAP = {
-    "debug": ["msdebug"],
     "build": ["bash", "./build.sh"],
-    "opprof": ["msprof", "op"],
     "deploy_op": [],
-    "run_example": ["bash", "./build.sh"]
+    "run_example": ["bash", "./build.sh"],
+    "debug": ["msdebug"],
+    "opprof": ["msprof", "op"],
+    "sanitizer": ["mssanitizer"]
 }
 
 debug_help = f"""
 作用：对算子工程进行msdebug调试
-命令行举例： python opsuite.py debug
+命令行举例： python opsuite.py debug ./build/test_aclnn_abs
+"""
+
+sanitizer_help = f"""
+作用：对算子工程进行异常检测，支持单算子开发场景下的内存检测、竞争检测和未初始化检测
+命令行举例： python opsuite.py sanitizer ./build/test_aclnn_abs
 """
 
 build_help = f"""
@@ -49,11 +55,12 @@ run_example_help = f"""
 """
 
 COMMAND_HELP_MAP = {
-    "debug": debug_help,
     "build": build_help,
-    "opprof": oppprof_help,
     "deploy_op": deploy_op_help,
-    "run_example": run_example_help
+    "run_example": run_example_help,
+    "debug": debug_help,
+    "opprof": oppprof_help,
+    "sanitizer": sanitizer_help
 }
 
 SCRIPT_SUPPORTED_COMMANDS = {"build", "run_example"}
