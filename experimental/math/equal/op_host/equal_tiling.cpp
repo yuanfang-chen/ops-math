@@ -23,6 +23,8 @@
 
 namespace optiling {
 
+const uint64_t BLOCK_SIZE = 32;
+
 // tiling 分发入口
 static ge::graphStatus EqualTilingFunc(gert::TilingContext* context)
 {
@@ -42,12 +44,12 @@ static ge::graphStatus EqualTilingFunc(gert::TilingContext* context)
 
     uint32_t typeLength = 0;
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
-    uint64_t inputLength = inputNum * typeLength;
+    // uint64_t inputLength = inputNum * typeLength;
 
     if (inputNum == 0){
         return ge::GRAPH_FAILED;
     }
-    uint64_t inputBytes = inputLength / inputNum;
+    // uint64_t inputBytes = inputLength / inputNum;
 
     uint64_t ubDataNumber = 6;
     if(context->GetInputDesc(0)->GetDataType() == ge::DT_INT8 || context->GetInputDesc(0)->GetDataType() == ge::DT_UINT8)
@@ -121,5 +123,5 @@ static ge::graphStatus EqualTilingFunc(gert::TilingContext* context)
 }
 
 // tiling注册入口.
-IMPL_OP_OPTILING(Equal).Tiling(EqualTilingFunc).TilingParse<EqualCompileInfo>(TilingParseForEqual);
+IMPL_OP_OPTILING(Equal).Tiling(EqualTilingFunc);
 } // namespace optiling

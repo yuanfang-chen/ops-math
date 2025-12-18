@@ -9,4 +9,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/..)
+
 add_all_modules_sources(OPTYPE equal ACLNNTYPE aclnn)
