@@ -164,7 +164,6 @@ static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
 
     // 每个 tile 包含的元素数（至少 1）
     uint32_t tileDataNum = static_cast<uint32_t>((static_cast<uint64_t>(tileBlockNum) * BLOCK_SIZE) / inputBytes);
-    if (tileDataNum == 0U) tileDataNum = 1U;
 
     // 总 block 数（向上取整）
     uint64_t blocksTotal = (inputLengthBytes + BLOCK_SIZE - 1ULL) / BLOCK_SIZE;

@@ -44,8 +44,7 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
 static const std::initializer_list<DataType>& GetDtypeSupportList()
 {
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
-        socVersion == SocVersion::ASCEND910_95) {
+    if (socVersion == SocVersion::ASCEND910B) {
         return ASCEND910B_DTYPE_SUPPORT_LIST;
     } else {
         return ASCEND910_DTYPE_SUPPORT_LIST;
@@ -136,7 +135,7 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* other, const ac
 
 static inline op::DataType InferFloorDivTensorScalarDtype(const op::DataType selfDtype, const op::DataType otherDtype)
 {
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B) {
         auto scalarDefaultDtype = GetScalarDefaultDtype(otherDtype);
         auto promoteType = CombineCategoriesWithComplex(selfDtype, scalarDefaultDtype);
         if ((promoteType == op::DataType::DT_FLOAT16) || (promoteType == op::DataType::DT_BF16) ||

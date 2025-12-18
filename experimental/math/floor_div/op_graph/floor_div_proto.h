@@ -13,8 +13,8 @@
  * \file floor_div_proto.h
  * \brief
 */
-#ifndef OPS_OP_PROTO_INC_MULV2_H_
-#define OPS_OP_PROTO_INC_MULV2_H_
+#ifndef OPS_OP_PROTO_INC_FLOOR_DIV_H_
+#define OPS_OP_PROTO_INC_FLOOR_DIV_H_
 
 #include "graph/operator_reg.h"
 #include "graph/types.h"
@@ -22,14 +22,14 @@
 namespace ge {
 
 /**
-*@brief Returns x1 + x2.
+*@brief Returns floor(x1/x2).
 *@par Inputs:
 *Two inputs, including:
-* @li x1: A NCHW or NHWC Tensor. Must be one of the following types: float32.
-* @li x2: A NCHW or NHWC Tensor. Must be one of the following types: float32. \n
+* @li x1: A ND Tensor. Must be one of the following types: float32, half, int32, int8, uint8, bfloat16.
+* @li x2: A ND Tensor. Must be one of the following types: float32, half, int32, int8, uint8, bfloat16. \n
 
 *@par Outputs:
-*y: A NCHW or NHWC Tensor. Must be one of the following types: float32.
+*y: A ND Tensor. Must be one of the following types: float32, half, int32, int8, uint8, bfloat16.
 *@par Third-party framework compatibility
 *Compatible with the TensorFlow operator FloorDiv.
 */
