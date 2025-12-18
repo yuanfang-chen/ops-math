@@ -25,19 +25,17 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-
-const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U; // Workspace 大小 16MB
-const uint32_t BLOCK_SIZE = 256;      //256数据对齐
+const uint32_t ALIGN_SIZE = 256;      //256数据对齐
 const uint64_t UB_DATA_NUMBER_BF16 =   19;
 const uint64_t UB_DATA_NUMBER_FLOAT =  10;
 const uint64_t UB_DATA_NUMBER_FLOAT16 = 19;
 
 struct AtanCompileInfo {};
 
-// 获取平台信息如ubSize, coreNum
-static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
+// 获取平台信息如ubSize, coreNum, wsSysSize
+static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum, uint32_t& wsSysSize)
 {
-    // 获取ubsize coreNum
+    // 获取ubsize coreNum wsSysSize
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
@@ -45,6 +43,8 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    wsSysSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+    OP_CHECK_IF(wsSysSize == 0, OP_LOGE(context, "wsSysSize is 0"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -88,11 +88,11 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, ge::DataType& da
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
+ge::graphStatus GetWorkspaceSize(gert::TilingContext* context, uint32_t& wsSysSize)
 {
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
-    currentWorkspace[0] = WS_SYS_SIZE;
+    currentWorkspace[0] = wsSysSize;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -102,7 +102,8 @@ static ge::graphStatus AtanTilingFunc(gert::TilingContext* context)
     // 1、获取平台运行信息
     uint64_t ubSize;
     int64_t coreNum;
-    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),return ge::GRAPH_FAILED);
+    uint32_t wsSysSize;
+    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum, wsSysSize) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),return ge::GRAPH_FAILED);
 
     // 2、获取shape、属性信息
     ge::DataType dataType;
@@ -112,29 +113,29 @@ static ge::graphStatus AtanTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(GetShapeAttrsInfo(context, dataType, inputLength, inputBytes, dataNumber) != ge::GRAPH_SUCCESS,OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
     
     // 3、获取WorkspaceSize信息
-    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),return ge::GRAPH_FAILED);
+    OP_CHECK_IF(GetWorkspaceSize(context, wsSysSize) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),return ge::GRAPH_FAILED);
 
     // 4、设置tiling信息
     AtanTilingData* tiling = context->GetTilingData<AtanTilingData>();
-    uint32_t tileBlockNum = (ubSize / BLOCK_SIZE) / dataNumber; //每个ub段可用的空间块数，这时候还没有对齐，空间可以有一些冗余
-    uint32_t tileDataNum = tileBlockNum * (BLOCK_SIZE / inputBytes) ; //每次处理的数据量,保证数据都可以在UB里  
+    uint32_t tileBlockNum = (ubSize / ALIGN_SIZE) / dataNumber; //每个ub段可用的空间块数，这时候还没有对齐，空间可以有一些冗余
+    uint32_t tileDataNum = tileBlockNum * (ALIGN_SIZE / inputBytes) ; //每次处理的数据量,保证数据都可以在UB里  
     
     //对齐后总量
-    uint32_t inputLengthAlgin32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE); //输入长度 对齐处理
-    coreNum = (coreNum < inputLengthAlgin32 / BLOCK_SIZE) ? coreNum :  inputLengthAlgin32 / BLOCK_SIZE;
+    uint32_t inputLengthAlgin32 = (((inputLength + ALIGN_SIZE - 1) / ALIGN_SIZE) * ALIGN_SIZE); //输入长度 对齐处理
+    coreNum = (coreNum < inputLengthAlgin32 / ALIGN_SIZE) ? coreNum :  inputLengthAlgin32 / ALIGN_SIZE;
     coreNum = (coreNum >= 1) ? coreNum : 1;
-    uint32_t everyCoreInputBlockNum =  inputLengthAlgin32 / BLOCK_SIZE / coreNum;// 输入数据需要多少空间块
-    uint32_t tailBlockNum = inputLengthAlgin32 / BLOCK_SIZE % coreNum; //对齐空间后的输入数量
+    uint32_t everyCoreInputBlockNum =  inputLengthAlgin32 / ALIGN_SIZE / coreNum;// 输入数据需要多少空间块
+    uint32_t tailBlockNum = inputLengthAlgin32 / ALIGN_SIZE % coreNum; //对齐空间后的输入数量
 
     //求循环次数和尾数
-    uint32_t smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE /inputBytes; //对齐空间后的输入数量
+    uint32_t smallCoreDataNum = everyCoreInputBlockNum * ALIGN_SIZE /inputBytes; //对齐空间后的输入数量
     uint32_t smallTileNum = everyCoreInputBlockNum / tileBlockNum; 
     uint32_t finalSmallTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1; //需要循环处理几次
     uint32_t smallTailDataNum = smallCoreDataNum - (tileDataNum * smallTileNum);   //如果TileNum次处理的数据和对齐后处理的数据一样，也就是没有尾巴
     smallTailDataNum = smallTailDataNum == 0 ? tileDataNum : smallTailDataNum; //最后一次需要处理的数据量
 
     everyCoreInputBlockNum += 1;
-    uint32_t bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE /inputBytes; //对齐空间后的输入数量
+    uint32_t bigCoreDataNum = everyCoreInputBlockNum * ALIGN_SIZE /inputBytes; //对齐空间后的输入数量
     uint32_t bigTileNum = everyCoreInputBlockNum / tileBlockNum; 
     uint32_t finalBigTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1; //需要循环处理几次
     uint32_t bigTailDataNum = bigCoreDataNum - (tileDataNum * bigTileNum);   //如果TileNum次处理的数据和对齐后处理的数据一样，也就是没有尾巴
