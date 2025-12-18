@@ -16,6 +16,8 @@
 
 #include "sin.h"
 
+using namespace NsSin;
+
 extern "C" __global__ __aicore__ void sin(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(SinTilingData);

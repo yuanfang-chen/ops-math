@@ -29,7 +29,7 @@ const uint32_t BUFFER_NUM = 2;
 // tiling 分发入口
 static ge::graphStatus SinTilingFunc(gert::TilingContext* context)
 {
-    SinTilingData tiling;
+    SinTilingData* tiling = context->GetTilingData<SinTilingData>();
     uint64_t ubLength = 0;
     uint32_t bigCoreDataNum = 0;
     uint32_t bigCoreLoopNum = 0;
@@ -94,18 +94,16 @@ static ge::graphStatus SinTilingFunc(gert::TilingContext* context)
         context->SetTilingKey(0);
     }
 
-    tiling.set_smallCoreDataNum(smallCoreDataNum);
-    tiling.set_bigCoreDataNum(bigCoreDataNum);
-    tiling.set_ubPartDataNum(ubPartDataNum);
-    tiling.set_smallCoreTailDataNum(smallCoreTailDataNum);
-    tiling.set_bigCoreTailDataNum(bigCoreTailDataNum);
-    tiling.set_smallCoreLoopNum(smallCoreLoopNum);
-    tiling.set_bigCoreLoopNum(bigCoreLoopNum);
-    tiling.set_tailBlockNum(tailBlockNum);
-    context->SetBlockDim(coreNum);
+    tiling->smallCoreDataNum = (uint32_t)smallCoreDataNum;
+    tiling->bigCoreDataNum = (uint32_t)bigCoreDataNum;
+    tiling->ubPartDataNum = (uint32_t)ubPartDataNum;
+    tiling->smallCoreTailDataNum = (uint32_t)smallCoreTailDataNum;
+    tiling->bigCoreTailDataNum = (uint32_t)bigCoreTailDataNum;
+    tiling->smallCoreLoopNum = (uint32_t)smallCoreLoopNum;
+    tiling->bigCoreLoopNum = (uint32_t)bigCoreLoopNum;
+    tiling->tailBlockNum = (uint32_t)tailBlockNum;
 
-    tiling.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
-    context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
+    context->SetBlockDim(coreNum);
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);
     currentWorkspace[0] = 0;
     return ge::GRAPH_SUCCESS;
