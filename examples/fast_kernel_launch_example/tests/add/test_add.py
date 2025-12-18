@@ -1,6 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: UTF-8 -*-
-# ----------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
@@ -8,7 +5,6 @@
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ----------------------------------------------------------------------------
 
 import torch
 import torch_npu
@@ -40,7 +36,6 @@ def test_add_interface_exist():
     assert hasattr(torch.ops.ascend_ops, "add"), "The 'add' operator is not registered in the 'torch.ops.ascend_ops' namespace."
 
 
-# 定义测试参数
 SHAPES = [
     (1,),
     (3,),
@@ -70,57 +65,37 @@ DTYPES = [
 ]
 
 
-# TODO: modify the skipif condition `not torch.npu.is_available()`
+@pytest.mark.skipif(not torch.npu.is_available(), reason="NPU device not found")
 @pytest.mark.parametrize("shape", SHAPES)
 @pytest.mark.parametrize("dtype", DTYPES)
 def test_add_operator(shape, dtype):
     """
-    测试 add 操作符的功能，使用精简但覆盖广泛的形状和数据类型组合。
+    Test the functionality of the add operator, using concise but comprehensive combinations of shapes and data types.
 
-    参数:
-        shape: 张量形状
-        dtype: 数据类型
+    Parameters:
+        shape: Tensor shape
+        dtype: Data type
     """
-    # 创建输入张量
     if dtype in [torch.int32]:
-        # 整数类型使用整数随机值
         a = torch.randint(-100, 100, shape, dtype=dtype)
         b = torch.randint(-100, 100, shape, dtype=dtype)
     else:
-        # 浮点类型使用正态分布随机值
         a = torch.randn(*shape, dtype=dtype)
         b = torch.randn(*shape, dtype=dtype)
 
-    # 计算期望结果
     expected = a + b
-
-    # 将数据移动到NPU
     a_npu = a.npu()
     b_npu = b.npu()
-
-    # 同步确保数据已传输
-    torch.npu.synchronize()
-
-    # 调用自定义操作符
     result_npu = torch.ops.ascend_ops.add(a_npu, b_npu)
-
-    # 同步确保计算完成
-    torch.npu.synchronize()
-
-    # 将结果移回CPU
     result = result_npu.cpu()
 
-    # 验证结果
     if dtype in [torch.int32]:
-        # 整数类型需要精确匹配
         assert torch.equal(result, expected), \
             f"Add failed for shape {shape}, dtype {dtype}. " \
             f"Expected {expected}, but got {result}"
     else:
-        # 浮点类型使用统一容差比较
         assert torch.allclose(result, expected, rtol=1e-4, atol=1e-4), \
             f"Add failed for shape {shape}, dtype {dtype}. " \
             f"Max diff: {torch.max(torch.abs(result - expected)):.6f}"
 
-    # 可选：打印成功信息（调试用）
     print(f"✓ Test passed: shape={shape}, dtype={dtype}")
