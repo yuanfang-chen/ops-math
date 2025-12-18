@@ -16,13 +16,6 @@
 
 #include "atan.h"
 
-enum class AtanTilingKey : uint32_t
-{
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_FLOAT16 = 1,
-    TILING_KEY_EXAMPLE_BF16 = 2,
-};
-
 template <uint32_t schMode>
 __global__ __aicore__ void atan(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
@@ -31,5 +24,4 @@ __global__ __aicore__ void atan(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR
     NsAtan::Atan<DTYPE_X> op; 
     op.Init(x, y,&tilingData);      // 算子kernel实例初始化
     op.Process();                       
-}
- 
+} 
