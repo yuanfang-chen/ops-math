@@ -23,6 +23,8 @@
 
 namespace optiling {
 
+const uint32_t BLOCK_SIZE = 32;
+const uint32_t BUFFER_NUM = 1;
 
 // tiling 分发入口
 static ge::graphStatus FillTilingFunc(gert::TilingContext* context)
@@ -33,7 +35,7 @@ static ge::graphStatus FillTilingFunc(gert::TilingContext* context)
     uint32_t bigCoreLoopNum = 0;
     uint32_t bigCoreTailDataNum = 0;
 
-    uint32_t sizeofdatatype;
+    // uint32_t sizeofdatatype;
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     auto coreNum = ascendcPlatform.GetCoreNum();  // 40
     if (coreNum == 0) {
@@ -124,5 +126,5 @@ static ge::graphStatus FillTilingFunc(gert::TilingContext* context)
 }
 
 // tiling注册入口.
-IMPL_OP_OPTILING(Fill).Tiling(FillTilingFunc).TilingParse<FillCompileInfo>(TilingParseForFill);
+IMPL_OP_OPTILING(Fill).Tiling(FillTilingFunc);
 } // namespace optiling
