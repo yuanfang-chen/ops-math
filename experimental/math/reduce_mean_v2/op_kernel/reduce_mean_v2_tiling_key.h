@@ -19,27 +19,29 @@
  */
 
 /*!
- * \file reduce_mean_tiling_data.h
- * \brief tiling data struct
- */
+ * \file reduce_mean_v2_tiling_key.h
+ * \brief reduce mean v2 tiling key declare
+*/
 
-#ifndef _REDUCE_MEAN_TILING_DATA_H_
-#define _REDUCE_MEAN_TILING_DATA_H_
+#ifndef _REDUCE_MEAN_V2_TILING_KEY_H__
+#define _REDUCE_MEAN_V2_TILING_KEY_H__
 
-struct ReduceMeanTilingData {
-    uint32_t smallCoreDataNum;
-    uint32_t bigCoreDataNum;
-    uint32_t finalBigTileNum;
-    uint32_t finalSmallTileNum;
-    uint32_t tileDataNum;
-    uint32_t smallTailDataNum;
-    uint32_t bigTailDataNum;
-    uint32_t tailBlockNum;
-    
-    uint32_t dataTypeId;
-    uint32_t rows;
-    uint32_t cols;
-    uint32_t axes;
-    uint32_t keepdims;
-};
+#include "ascendc/host_api/tiling/template_argument.h"
+
+#define ELEMENTWISE_TPL_SCH_MODE_0 0
+#define ELEMENTWISE_TPL_SCH_MODE_1 1
+
+ASCENDC_TPL_ARGS_DECL(ReduceMeanV2,
+    ASCENDC_TPL_UINT_DECL(schMode, 1, 
+    ASCENDC_TPL_UI_LIST, 
+    ELEMENTWISE_TPL_SCH_MODE_0, 
+    ELEMENTWISE_TPL_SCH_MODE_1));
+
+ASCENDC_TPL_SEL(
+    ASCENDC_TPL_ARGS_SEL(
+    ASCENDC_TPL_UINT_SEL(schMode, 
+    ASCENDC_TPL_UI_LIST, 
+    ELEMENTWISE_TPL_SCH_MODE_0, 
+    ELEMENTWISE_TPL_SCH_MODE_1)));
+
 #endif
