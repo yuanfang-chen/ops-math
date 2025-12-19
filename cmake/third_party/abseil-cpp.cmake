@@ -10,11 +10,23 @@
 
 include(ExternalProject)
 
+if(EXISTS ${OPEN_SOURCE_DIR})
+  message(STATUS "OPEN_SOURCE_DIR exist, OPEN_SOURCE_DIR is ${OPEN_SOURCE_DIR}")
+elseif(EXISTS ${OPEN_SOURCE_DIR_BAK})
+  message(STATUS "OPEN_SOURCE_DIR_BAK exist, OPEN_SOURCE_DIR_BAK is ${OPEN_SOURCE_DIR_BAK}")
+  set(OPEN_SOURCE_DIR ${OPEN_SOURCE_DIR_BAK})
+endif()
+
 set(REQ_URL "${CANN_3RD_LIB_PATH}/abseil-cpp/abseil-cpp-20230802.1.tar.gz")
+set(ABSEIL_URL "${OPEN_SOURCE_DIR}/abseil-cpp/abseil-cpp-20230802.1.tar.gz")
 message(STATUS "CANN_3RD_LIB_PATH is ${CANN_3RD_LIB_PATH}")
+message(STATUS "OPEN_SOURCE_DIR is ${OPEN_SOURCE_DIR}")
 # 初始化可选参数列表
 if(EXISTS ${REQ_URL})
   message(STATUS "[ThirdPartyLib][abseil-cpp] ${REQ_URL} found.")
+elseif(EXISTS ${ABSEIL_URL})
+  message(STATUS "[ThirdPartyLib][abseil-cpp] ${ABSEIL_URL} found.")
+  set(REQ_URL ${ABSEIL_URL})
 else()
   message(STATUS "[ThirdPartyLib][abseil-cpp] ${REQ_URL} not found, need download.")
   set(REQ_URL "https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz")
