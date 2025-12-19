@@ -26,4 +26,4 @@
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | :-------- | :----------------------------------------------------------- | :----------------------------------------------------------- |
-| aclnn接口 | [test_reduce_mean](examples/test_aclnn_reduce_mean.cpp) | 通过[aclnnReduceMean]接口方式调用reduce_mean算子。 |
+| aclnn接口 | [test_reduce_mean_v2](examples/test_aclnn_reduce_mean_v2.cpp) | 通过[aclnnReduceMeanV2]接口方式调用reduce_mean算子。 |

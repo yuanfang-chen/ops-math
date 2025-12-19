@@ -19,17 +19,17 @@
  */
 
 /*!
- * \file reduce_mean.cpp
+ * \file reduce_mean_v2.cpp
  * \brief
 */
-#include "reduce_mean.h"
+#include "reduce_mean_v2.h"
 
 template <uint32_t schMode>
-__global__ __aicore__ void reduce_mean(GM_ADDR x, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
+__global__ __aicore__ void reduce_mean_v2(GM_ADDR x, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
 {
-    REGISTER_TILING_DEFAULT(ReduceMeanTilingData);
-    GET_TILING_DATA_WITH_STRUCT(ReduceMeanTilingData, tilingData, tiling);
-    NsReduceMean::ReduceMean<DTYPE_X> op; 
+    REGISTER_TILING_DEFAULT(ReduceMeanV2TilingData);
+    GET_TILING_DATA_WITH_STRUCT(ReduceMeanV2TilingData, tilingData, tiling);
+    NsReduceMeanV2::ReduceMeanV2<DTYPE_X> op; 
     op.Init(x, z,workspace, &tilingData);
     op.Process();
 }

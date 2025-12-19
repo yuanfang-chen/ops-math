@@ -19,15 +19,15 @@
  */
 
 /*!
- * \file reduce_mean_def.cpp
+ * \file reduce_mean_v2_def.cpp
  * \brief
  */
 #include "register/op_def_registry.h"
 
 namespace ops {
-class ReduceMean : public OpDef {
+class ReduceMeanV2 : public OpDef {
 public:
-    explicit ReduceMean(const char* name) : OpDef(name)
+    explicit ReduceMeanV2(const char* name) : OpDef(name)
     {
         this->Input("x")
             .ParamType(REQUIRED)
@@ -41,8 +41,8 @@ public:
             .Format({ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
-        this->Attr("axes").AttrType(OPTIONAL).Int(0);
-        this->Attr("keepdims").AttrType(OPTIONAL).Int(1);
+        this->Attr("axes").AttrType(OPTIONAL).Int();
+        this->Attr("keepdims").AttrType(OPTIONAL).Int();
 
         OpAICoreConfig aicoreConfig;
         aicoreConfig.DynamicCompileStaticFlag(true)
@@ -51,9 +51,9 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "reduce_mean");
+            .ExtendCfgInfo("opFile.value", "reduce_mean_v2");
         this->AICore().AddConfig("ascend910b", aicoreConfig);
     }
 };
-OP_ADD(ReduceMean);
+OP_ADD(ReduceMeanV2);
 } // namespace ops
