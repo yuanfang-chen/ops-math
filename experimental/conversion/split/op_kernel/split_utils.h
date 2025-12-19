@@ -21,7 +21,6 @@
 #define CALINDEX_UNIFIED_H
 
 #include <cstdint>
-
 constexpr uint32_t kMaxTensorDims = 8;
 constexpr uint32_t kMaxIndexPoints = 12; // include 0 and axisLen
 __aicore__ inline void ComputeStrides(const uint32_t shape[], uint32_t dim, uint32_t strides[]) {
@@ -117,7 +116,7 @@ __aicore__ inline uint32_t CalIndex(const uint32_t srcShape[], uint32_t srcdim, 
         if (pts[i] != pts[write - 1]) pts[write++] = pts[i];
     }
     pcount = write;
-    if (pcount < 2) return 0;
+    if (pcount < 2) return 0;// need at least [0, axisLen]
     // compute strides & coords
     uint32_t srcStrides[kMaxTensorDims];
     ComputeStrides(srcShape, srcdim, srcStrides);
