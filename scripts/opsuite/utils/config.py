@@ -19,7 +19,8 @@ COMMAND_SCRIPT_MAP = {
     "build": ["bash", "./build.sh"],
     "opprof": ["msprof", "op"],
     "deploy_op": [],
-    "run_example": ["bash", "./build.sh"]
+    "run_example": ["bash", "./build.sh"],
+    "dump": ["bash", "./build.sh", "--run_example"]
 }
 
 debug_help = f"""
@@ -48,12 +49,18 @@ run_example_help = f"""
 命令行举例： python opsuite.py run_example abs eager，其中abs是算子名称，必填项；eager则是控制模式，可选项有eager和graph，不填默认为eager
 """
 
+dump_help = f"""
+作用：运行算子并生成dumpbin目录。
+命令行举例： python opsuite.py dump abs --output=./output_path，其中abs是算子名称，必填项；
+"""
+
 COMMAND_HELP_MAP = {
     "debug": debug_help,
     "build": build_help,
     "opprof": oppprof_help,
     "deploy_op": deploy_op_help,
-    "run_example": run_example_help
+    "run_example": run_example_help,
+    "dump": dump_help,
 }
 
 SCRIPT_SUPPORTED_COMMANDS = {"build", "run_example"}
