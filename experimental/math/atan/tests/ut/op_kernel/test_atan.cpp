@@ -63,16 +63,9 @@ TEST_F(AtanTest, test_case_float16_1)
     uint32_t dataCount = 128 * 64;
     size_t inputCondByteSize = dataCount * sizeof(uint8_t);
     size_t inputByteSize = dataCount * sizeof(half);
-
     std::string x_fileName = "./atan_data/float16_input_t_atan.bin";
-
-
     uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 256));
-
-
     ReadFile(x_fileName, inputByteSize, x, inputByteSize);
-
-
     size_t outputByteSize = dataCount * sizeof(half);
     uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 256));
 
