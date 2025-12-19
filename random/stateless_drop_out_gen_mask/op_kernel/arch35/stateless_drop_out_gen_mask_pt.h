@@ -167,7 +167,7 @@ __aicore__ inline void StatelessDropOutGenMaskPt<T>::Uint32ToFloat(uint32_t calC
     LocalTensor<float> caluData = calcuDataBuf_.Get<float>();
     __ubuf__ float* ubOut = (__ubuf__ float*)caluData.GetPhyAddr();
 
-    uint32_t vfLen = platform::GetVRegSize() / sizeof(int64_t);
+    uint32_t vfLen = Ops::Base::GetVRegSize() / sizeof(int64_t);
     uint32_t repeatTimes = this->CeilDiv(calCount, vfLen);
 
     __VEC_SCOPE__

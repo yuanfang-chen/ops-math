@@ -16,7 +16,7 @@
 #define STATELESS_DROP_OUT_GEN_MASK_BASE_H
 
 #include "kernel_operator.h"
-#include "../inc/platform.h"
+#include "op_kernel/platform_util.h"
 
 namespace StatelessDropOutGenMask {
 using namespace AscendC;
