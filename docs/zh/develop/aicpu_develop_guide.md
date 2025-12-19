@@ -210,7 +210,11 @@ REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
     
 4. **（可选）卸载自定义算子包。**
 
-    待补充
+    自定义算子包安装后在`${ASCEND_HOME_PATH}/opp/vendors/custom_math/scripts`目录会生成`uninstall.sh`，通过该脚本可卸载自定义算子包，命令如下：
+    
+    ```bash
+    bash ${ASCEND_HOME_PATH}/opp/vendors/custom_math/scripts/uninstall.sh
+    ```
 
 ## 算子验证
 
