@@ -40,6 +40,6 @@ REG_OP(NotEqual)
     .INPUT(x2, TensorType::RealNumberType())
     .OUTPUT(y, TensorType({DT_BOOL}))
     .OP_END_FACTORY_REG(NotEqual)
-} // namespace ge
+}
 
 #endif
