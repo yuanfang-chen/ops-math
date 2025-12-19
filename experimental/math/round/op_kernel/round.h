@@ -28,8 +28,8 @@
  * \file round.cpp
  * \brief
 */
-#ifndef SQRT_H
-#define SQRT_H
+#ifndef ROUND_H
+#define ROUND_H
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "round_tiling_data.h"
@@ -48,11 +48,7 @@ class KernelRound
 
 public:
     __aicore__ inline KernelRound() {}
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, uint32_t smallCoreDataNum,
-                                uint32_t bigCoreDataNum, uint32_t finalBigTileNum,
-                                uint32_t finalSmallTileNum, uint32_t tileDataNum,
-                                uint32_t smallTailDataNum, uint32_t bigTailDataNum,
-                                uint32_t tailBlockNum,float decimals);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const RoundTilingData& tilingData);
     __aicore__ inline void Process();
 
     private:
@@ -75,41 +71,36 @@ public:
         float decimals;
     };
     template <typename TYPE_X, typename TYPE_Y, bool IsExistBigCore>
-    __aicore__ inline void KernelRound<TYPE_X,TYPE_Y,IsExistBigCore>::Init(
-                                GM_ADDR x, GM_ADDR y, uint32_t smallCoreDataNum,
-                                uint32_t bigCoreDataNum, uint32_t finalBigTileNum,
-                                uint32_t finalSmallTileNum, uint32_t tileDataNum,
-                                uint32_t smallTailDataNum, uint32_t bigTailDataNum,
-                                uint32_t tailBlockNum,float decimals)
+    __aicore__ inline void KernelRound<TYPE_X,TYPE_Y,IsExistBigCore>::Init(GM_ADDR x, GM_ADDR y, const RoundTilingData& tilingData)
 
     {
         ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
-        uint32_t coreNum = AscendC::GetBlockIdx();
-        uint32_t globalBufferIndex = bigCoreDataNum * AscendC::GetBlockIdx();
-        this->tileDataNum = tileDataNum;
-        this->decimals = decimals;
+        this->tileDataNum = tilingData.tileDataNum;
+        this->decimals = tilingData.decimals;
+        uint32_t blockIdx = AscendC::GetBlockIdx();
+        uint32_t globalBufferIndex = tilingData.bigCoreDataNum * AscendC::GetBlockIdx();
         // 是否存在大核
         if constexpr (IsExistBigCore)
         {
-            if (coreNum < tailBlockNum) // 与大核个数对比，小于，那就在大核里，大于就在小核里
+            if (blockIdx < tilingData.tailBlockNum) // 与大核个数对比，小于，那就在大核里，大于就在小核里
             {
-                this->coreDataNum = bigCoreDataNum;
-                this->tileNum = finalBigTileNum;
-                this->tailDataNum = bigTailDataNum;
+                this->coreDataNum = tilingData.bigCoreDataNum;
+                this->tileNum = tilingData.finalBigTileNum;
+                this->tailDataNum = tilingData.bigTailDataNum;
             } else
             {
-                this->coreDataNum = smallCoreDataNum;
-                this->tileNum = finalSmallTileNum;
-                this->tailDataNum = smallTailDataNum;
-                globalBufferIndex -= (bigCoreDataNum - smallCoreDataNum) * (AscendC::GetBlockIdx() - tailBlockNum);
+                this->coreDataNum = tilingData.smallCoreDataNum;
+                this->tileNum = tilingData.finalSmallTileNum;
+                this->tailDataNum = tilingData.smallTailDataNum;
+                globalBufferIndex -= (tilingData.bigCoreDataNum - tilingData.smallCoreDataNum) * (AscendC::GetBlockIdx() - tilingData.tailBlockNum);
             }
         }
         else
         {
-            this->coreDataNum = smallCoreDataNum;
-            this->tileNum = finalSmallTileNum;
-            this->tailDataNum = smallTailDataNum;
-            globalBufferIndex = smallCoreDataNum * AscendC::GetBlockIdx();
+            this->coreDataNum = tilingData.smallCoreDataNum;
+            this->tileNum = tilingData.finalSmallTileNum;
+            this->tailDataNum = tilingData.smallTailDataNum;
+            globalBufferIndex = tilingData.smallCoreDataNum * AscendC::GetBlockIdx();
         }
 
         xGm.SetGlobalBuffer((__gm__ TYPE_X *)x + globalBufferIndex, this->coreDataNum);
@@ -140,7 +131,6 @@ public:
         AscendC::DataCopy(yGm[progress * this->tileDataNum], yLocal, this->processDataNum);
         outQueueY.FreeTensor(yLocal);
     }
-
 
     template <typename TYPE_X, typename TYPE_Y, bool IsExistBigCore>
     __aicore__ inline void KernelRound<TYPE_X,TYPE_Y,IsExistBigCore>::Compute(int32_t progress)

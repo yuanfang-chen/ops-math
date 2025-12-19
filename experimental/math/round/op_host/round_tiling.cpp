@@ -27,19 +27,24 @@
 
 namespace optiling {
     using namespace Ops::Math::OpTiling;
-    const uint32_t BLOCK_SIZE = 32; // 固定值，数据搬运和数据计算的最小单位为block，每个block32个字节
+    #define BLOCK_SIZE 32U
+    #define UB_DATA_NUM_INT32               4U   // 对应DT_INT32类型的ub分块数量：x(x2), y(x2) --> 共4个
+    #define UB_DATA_NUM_F16_BF16_NO_DECIMAL 8U   // 对应DT_FLOAT16/DT_BF16（无decimals）的ub分块数量：x(x2), y(x2), round_temp(x2), x_as_float32(x2) --> 共8个
+    #define UB_DATA_NUM_F16_BF16_WITH_DECIMAL 10U // 对应DT_FLOAT16/DT_BF16（有decimals）的ub分块数量：x(x2), y(x2), round_temp(x2), x_as_float32(x2), x_scaled(x2) --> 共10个
+    #define UB_DATA_NUM_FLOAT_NO_DECIMAL    5U   // 对应DT_FLOAT（无decimals）的ub分块数量：x(x2), y(x2), round_temp --> 共5个
+    #define UB_DATA_NUM_FLOAT_WITH_DECIMAL  6U   // 对应DT_FLOAT（有decimals）的ub分块数量：x(x2), y(x2), round_temp, x_scaled --> 共6个
     const uint32_t BUFFER_NUM = 2; // 做double buffer，计算优化tips
     struct RoundCompileInfo {};
 
 
 static ge::graphStatus TilingParseRound([[maybe_unused]] gert::TilingParseContext* context)
 {
-    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(context,context);
     return ge::GRAPH_SUCCESS;
 }
 ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
-    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(context,context);
     size_t usrSize = 0;
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
@@ -52,7 +57,6 @@ ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 static ge::graphStatus TilingFunc(gert::TilingContext* context)
 {
     RoundTilingData* tiling = context->GetTilingData<RoundTilingData>();
-
     uint64_t ubSize = 0; // Ub大小
     uint32_t bigCoreDataNum = 0;
     uint32_t bigTileNum = 0;
@@ -72,60 +76,42 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize); 
     auto coreNum = ascendcPlatform.GetCoreNum(); //获取有几个AIcore可用，未来分配AICore核数不要超过物理核数
 
-    auto socVersion = ascendcPlatform.GetSocVersion();
-    if (socVersion != platform_ascendc::SocVersion::ASCEND910B && socVersion != platform_ascendc::SocVersion::ASCEND310B && context->GetInputDesc(0)->GetDataType() == ge::DT_BF16)
-    {
-        return ge::GRAPH_FAILED;
-    }
-
     // 从context中获取第零个输入（也就是x），获取它的形状，获取形状总尺寸，也就是x的所有分量相乘（也就是总共需要计算这么多数值）
-    uint32_t inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
+    auto inputShape = context->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context,inputShape);
+    uint32_t inputNum = inputShape->GetStorageShape().GetShapeSize();
 
     // 获取第零个输入的描述信息（GetInputDesc），获取它的数据类型（GetDataType），计算该数据类型占的内存空间，有多少字节，赋值给typeLength
     uint32_t typeLength = 0;
-    ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
+    // ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
+    auto inputDesc = context->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context,inputDesc);
+    ge::TypeUtils::GetDataTypeLength(inputDesc->GetDataType(), typeLength);
     if (inputNum == 0)
     {
         return ge::GRAPH_FAILED;
     }
     uint32_t inputLength = inputNum * typeLength; // 输入数据占内存总大小
-    uint32_t inputBytes = inputLength / inputNum;
 
     // 没有核心可用，退出
     if (coreNum == 0 || BLOCK_SIZE == 0)
     {
         return ge::GRAPH_FAILED;
     }
-
-    /*
-        根据数据类型，分配不同大小的ubDataNumber，因为Ascend api可能不支持某些数据类型，计算的时候需要进行转换，
-        因此可能存在动态的临时变量
-        float16:2个字节
-        float32:4个字节
-        int32：4个字节
-        int8：1个字节
-
-    */
-    // int32：x，y，decimals(用于缩放);float16和bf16，需要临时变量x，y，decimals，tmp（格式转换）。
-    ge::DataType dataType = context->GetInputDesc(0)->GetDataType();
+    ge::DataType dataType =inputDesc->GetDataType();
     if (dataType == ge::DT_INT32) {
-        // x, y → 2 个，因为要做doublebuffer优化，所以x(x2),y(x2) → 共4个
-        ubDataNumber =  4;
+        ubDataNumber =  UB_DATA_NUM_INT32;
     } else if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
         if (decimals) {
-            // x(x2), y(x2), round_temp (x2), x_as_float32 (x2), x_scaled (x2) → 共 10 个
-            ubDataNumber =  10;
+            ubDataNumber =  UB_DATA_NUM_F16_BF16_WITH_DECIMAL;
         } else {
-            // x(x2), y(x2), round_temp (x2), x_as_float32 (x2) → 共 8 个
-            ubDataNumber =  8;
+            ubDataNumber =  UB_DATA_NUM_F16_BF16_NO_DECIMAL;
         }
     } else if (dataType == ge::DT_FLOAT) {
         if (decimals) {
-            // x(x2), y(x2), round_temp, x_scaled → 6 个
-            ubDataNumber = 6;
+            ubDataNumber = UB_DATA_NUM_FLOAT_WITH_DECIMAL;
         } else {
-            // x(x2), y(x2), round_temp → 5 个
-            ubDataNumber =  5;
+            ubDataNumber =  UB_DATA_NUM_FLOAT_NO_DECIMAL;
         }
     } else {
         // 不支持的类型，退出
@@ -141,9 +127,9 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     /*
         计算每个分块有多少个数值：
         总共tileBlockNum个数据块，每个数据块占BLOCK_SIZE（32字节），总共能存储tileBlockNum * BLOCK_SIZE个字节
-        每个自然数据占inputBytes个字节，总共单次可计算tileDataNum个数据
+        每个自然数据占typeLength个字节，总共单次可计算tileDataNum个数据
     */ 
-    uint32_t tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes;
+    uint32_t tileDataNum = (tileBlockNum * BLOCK_SIZE) / typeLength;
 
     // 对输入数据做向上32对齐，因为最小的计算单元占32字节（一个block_size）,固定公式
     uint32_t inputLengthAlgin32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
@@ -167,7 +153,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     uint32_t tailBlockNum = (inputLengthAlgin32 / BLOCK_SIZE) % coreNum;
 
     // 小核要计算的数据
-    uint32_t smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
+    uint32_t smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / typeLength;
     uint32_t smallTileNum = everyCoreInputBlockNum / tileBlockNum;
     uint32_t finalSmallTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
     uint32_t smallTailDataNum = smallCoreDataNum - (tileDataNum * smallTileNum);
@@ -177,7 +163,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     if (0 != tailBlockNum)
     {
         everyCoreInputBlockNum += 1;
-        bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
+        bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / typeLength;
         bigTileNum = bigCoreDataNum / tileDataNum;
         finalBigTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1;
         bigTailDataNum = bigCoreDataNum - (tileDataNum * bigTileNum);
