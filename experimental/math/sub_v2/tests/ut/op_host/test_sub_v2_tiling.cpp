@@ -57,7 +57,7 @@ TEST_F(SubV2Tiling, ascend9101_test_tiling_fp32_003)
         &compileInfo);
     uint64_t expectTilingKey = 0;
     string expectTilingData = "8192 8200 1 1 10920 8192 8200 0 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {16777728};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -76,7 +76,7 @@ TEST_F(SubV2Tiling, ascend9101_test_tiling_int32_004)
         &compileInfo);
     uint64_t expectTilingKey = 1;
     string expectTilingData = "8192 8200 1 1 10920 8192 8200 0 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {16777728};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -95,7 +95,7 @@ TEST_F(SubV2Tiling, ascend9101_test_tiling_int16_002)
         &compileInfo);
     uint64_t expectTilingKey = 2;
     string expectTilingData = "8192 8208 1 1 21840 8192 8208 0 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {16777728};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -114,6 +114,6 @@ TEST_F(SubV2Tiling, ascend9101_test_tiling_fp16_001)
         &compileInfo);
     uint64_t expectTilingKey = 3;
     string expectTilingData = "8192 8208 1 1 21840 8192 8208 0 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {16777728};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
