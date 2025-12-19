@@ -13,8 +13,9 @@
 #include "opdev/op_executor.h"
 
 namespace l0op {
-const aclTensor* Addr(const aclTensor* self, const aclTensor* vec1, const aclTensor* vec2, const aclTensor* beta,
-                      const aclTensor* alpha, const op::DataType &hightDtype, aclOpExecutor* executor);
+const aclTensor* Addr(
+    const aclTensor* self, const aclTensor* vec1, const aclTensor* vec2, const aclTensor* beta, const aclTensor* alpha,
+    const op::DataType& hightDtype, aclOpExecutor* executor);
 }
 
-#endif  // OP_API_INC_LEVEL0_OP_ADDR_OP_H_
+#endif // OP_API_INC_LEVEL0_OP_ADDR_OP_H_
