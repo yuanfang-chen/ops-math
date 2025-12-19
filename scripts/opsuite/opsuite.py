@@ -16,7 +16,7 @@ import sys
 import logging
 from utils import parser_args, script, config
 from utils.logger import setup, get_logger
-from tools import build, debug, opprof, deploy_op, run_example, sanitizer
+from tools import build, debug, opprof, deploy_op, run_example, sanitizer, dump
 
 
 def main():
@@ -45,6 +45,8 @@ def main():
         debug.run(options, script.get_script_name(args.command, script_name))
     elif args.command == "opprof":
         opprof.run(options, config.COMMAND_SCRIPT_MAP.get(args.command), args.type)
+    elif args.command == "dump":
+        dump.run(options, config.COMMAND_SCRIPT_MAP.get(args.command))
     elif args.command == "sanitizer":
         sanitizer.run(options, config.COMMAND_SCRIPT_MAP.get(args.command))
     elif args.version:
