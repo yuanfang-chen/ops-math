@@ -56,6 +56,8 @@ set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled"
 set(ASCEND_OP_NAME "" CACHE STRING "operators that designated for compilation")
 set(VENDOR_NAME "custom" CACHE STRING "vendor name")
 set(ASCEND_ALL_COMPUTE_UNIT "ascend031;ascend035;ascend630;ascend610lite;ascend310b;ascend310p;ascend910;ascend910b;ascend910_93;ascend910_95")
+get_filename_component(OPEN_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../open_source" REALPATH)
+get_filename_component(OPEN_SOURCE_DIR_BAK "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../open_source" REALPATH)
 
 if("${BUILD_MODE}" STREQUAL "-O0" OR "${BUILD_MODE}" STREQUAL "-O1" OR
    "${BUILD_MODE}" STREQUAL "-O2" OR "${BUILD_MODE}" STREQUAL "-O3"
