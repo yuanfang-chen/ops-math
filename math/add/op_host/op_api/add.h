@@ -18,4 +18,4 @@ const aclTensor* Add(const aclTensor* self, const aclTensor* other, aclOpExecuto
 
 }
 
-#endif // OP_API_INC_LEVEL0_OP_ADD_OP_H_
+#endif  // OP_API_INC_LEVEL0_OP_ADD_OP_H_
