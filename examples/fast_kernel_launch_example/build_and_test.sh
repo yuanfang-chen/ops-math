@@ -10,7 +10,7 @@
 # ----------------------------------------------------------------------------
 
 set -e
-cd examples/fast_kernel_launch_example
+cd "$(dirname "$0")"
 
 # Install dependencies
 echo "Installing dependencies..."
