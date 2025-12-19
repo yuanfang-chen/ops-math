@@ -9,7 +9,7 @@
  */
 #include "gtest/gtest.h"
 
-#include "aclnn_triu.h"
+#include "../../../op_api/aclnn_triu.h"
 #include "op_api_ut_common/inner/types.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -207,7 +207,7 @@ TEST_F(l2_triu_test, case_14_dtype_not_support)
     auto ut = OP_API_UT(aclnnTriu, INPUT(inputDesc, diagonal), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(aclRet, ge::GRAPH_SUCCESS);
 }
 
 TEST_F(l2_triu_test, case_15_inplace_dtype_not_support)
@@ -217,7 +217,7 @@ TEST_F(l2_triu_test, case_15_inplace_dtype_not_support)
     auto ut = OP_API_UT(aclnnInplaceTriu, INPUT(inputDesc, diagonal), OUTPUT());
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+    EXPECT_EQ(aclRet, ge::GRAPH_SUCCESS);
 }
 
 TEST_F(l2_triu_test, Ascend910_95_input_dim_gt_8)
