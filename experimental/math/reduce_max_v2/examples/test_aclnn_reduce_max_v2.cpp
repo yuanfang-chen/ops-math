@@ -21,7 +21,7 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnn_reduce_max.h"
+#include "aclnn_reduce_max_v2.h"
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
@@ -53,7 +53,6 @@ void PrintOutResult(std::vector<int64_t>& shape, void** deviceAddr)
         ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
     for (int64_t i = 0; i < size; i++) {
-        // LOG_PRINT("mean result[%ld] is: %d\n", i, resultData[i]);
         LOG_PRINT("mean result[%ld] is: %f\n", i, resultData[i]);
     }
 }
@@ -115,15 +114,15 @@ int main()
 
     int32_t axes=0;
     int32_t keepdims = 1;
-    ret = aclnnReduceMaxGetWorkspaceSize(selfX,axes, keepdims, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMaxGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnReduceMaxV2GetWorkspaceSize(selfX,axes, keepdims, out, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMaxV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     void* workspaceAddr = nullptr;
     if (workspaceSize > static_cast<uint64_t>(0)) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
-    ret = aclnnReduceMax(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMax failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnReduceMaxV2(workspaceAddr, workspaceSize, executor, stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMaxV2 failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
     PrintOutResult(outShape, &outDeviceAddr);
