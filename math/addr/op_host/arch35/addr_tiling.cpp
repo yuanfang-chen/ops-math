@@ -22,15 +22,15 @@
 #include "register/tilingdata_base.h"
 #include "platform/platform_ascendc.h"
 #include "atvoss/broadcast/broadcast_tiling.h"
-#include "opdev/fp16_t.h"
-#include "opdev/bfloat16.h"
+#include "op_host/util/fp16.h"
+#include "common/bfloat16.hpp"
 #include "tiling_base/tiling_templates_registry.h"
 
 using namespace Ops::Math::OpTiling;
 using namespace Ops::Base;
 using namespace AscendC;
 using namespace ge;
-using namespace op;
+using namespace ops;
 
 namespace optiling {
 
