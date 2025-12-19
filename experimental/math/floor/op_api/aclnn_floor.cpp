@@ -21,15 +21,9 @@
 
 using namespace op;
 
-static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910 = {
-    DataType::DT_INT64,  DataType::DT_INT32,  DataType::DT_INT16,  DataType::DT_INT8,
-    DataType::DT_UINT64, DataType::DT_UINT32, DataType::DT_UINT16, DataType::DT_UINT8,
-    DataType::DT_DOUBLE, DataType::DT_FLOAT,  DataType::DT_FLOAT16};
+static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910 = {DataType::DT_FLOAT,  DataType::DT_FLOAT16};
 
-static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910B = {
-    DataType::DT_INT64,  DataType::DT_INT32,  DataType::DT_INT16,   DataType::DT_INT8,
-    DataType::DT_UINT64, DataType::DT_UINT32, DataType::DT_UINT16,  DataType::DT_UINT8,
-    DataType::DT_DOUBLE, DataType::DT_FLOAT,  DataType::DT_FLOAT16, DataType::DT_BF16};
+static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910B = {DataType::DT_FLOAT,  DataType::DT_FLOAT16, DataType::DT_BF16};
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {

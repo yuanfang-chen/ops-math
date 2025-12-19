@@ -36,13 +36,13 @@ struct FloorCompileInfo {};
 
 static ge::graphStatus TilingParseForFloor([[maybe_unused]] gert::TilingParseContext* context)
 {
-    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(context, context);
     return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
 {
-    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(context, context);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     coreNum = ascendcPlatform.GetCoreNum();
@@ -52,11 +52,12 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
 }
 ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
-    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(context, context);
     size_t usrSize = 0;
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
     currentWorkspace[0] = usrSize + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
@@ -65,10 +66,10 @@ ge::graphStatus GetShapeAttrsInfo(
     gert::TilingContext* context, uint64_t ubSize, uint64_t& inputNum, uint64_t& inputBytes, uint64_t& tileBlockNum,
     uint64_t& tileDataNum, uint64_t& inputLengthAlgin)
 {
-    OP_CHECK_IF(
-        context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
-        return ge::GRAPH_FAILED);
-    inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
+    OP_CHECK_NULL_WITH_CONTEXT(context, context);
+    auto inputShape = context->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputShape);
+    inputNum = inputShape->GetStorageShape().GetShapeSize();
     uint32_t typeLength = 0;
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
     uint64_t inputLength = inputNum * typeLength;
@@ -88,27 +89,27 @@ ge::graphStatus GetShapeAttrsInfo(
 }
 
 ge::graphStatus CalculateCoreBlockNums(
-    uint64_t inputLengthAlgin, int64_t coreNum, uint64_t tileBlockNum, uint64_t inputBytes, uint64_t tileDataNum,
-    uint64_t& smallCoreDataNum, uint64_t& bigCoreDataNum, uint64_t& smallTailDataNum, uint64_t& bigTailDataNum,
-    uint64_t& finalSmallTileNum, uint64_t& finalBigTileNum, uint64_t& tailBlockNum)
+    gert::TilingContext* context, uint64_t inputLengthAlgin, int64_t coreNum, uint64_t tileBlockNum,
+    uint64_t inputBytes, uint64_t tileDataNum, FloorTilingData* tiling)
 {
+    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     if (0 == BLOCK_SIZE || 0 == coreNum || 0 == tileBlockNum || 0 == inputBytes) {
         return ge::GRAPH_FAILED;
     }
     uint64_t everyCoreInputBlockNum = inputLengthAlgin / BLOCK_SIZE / coreNum;
-    tailBlockNum = (inputLengthAlgin / BLOCK_SIZE) % coreNum;
-    smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
+    tiling->tailBlockNum = (inputLengthAlgin / BLOCK_SIZE) % coreNum;
+    tiling->smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
     uint64_t smallTileNum = everyCoreInputBlockNum / tileBlockNum;
-    finalSmallTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
-    smallTailDataNum = smallCoreDataNum - (tileDataNum * smallTileNum);
-    smallTailDataNum = smallTailDataNum == 0 ? tileDataNum : smallTailDataNum;
+    tiling->finalSmallTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
+    tiling->smallTailDataNum = tiling->smallCoreDataNum - (tileDataNum * smallTileNum);
+    tiling->smallTailDataNum = tiling->smallTailDataNum == 0 ? tileDataNum : tiling->smallTailDataNum;
 
     everyCoreInputBlockNum += 1;
-    bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
+    tiling->bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
     uint64_t bigTileNum = everyCoreInputBlockNum / tileBlockNum;
-    finalBigTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1;
-    bigTailDataNum = bigCoreDataNum - tileDataNum * bigTileNum;
-    bigTailDataNum = bigTailDataNum == 0 ? tileDataNum : bigTailDataNum;
+    tiling->finalBigTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1;
+    tiling->bigTailDataNum = tiling->bigCoreDataNum - tileDataNum * bigTileNum;
+    tiling->bigTailDataNum = tiling->bigTailDataNum == 0 ? tileDataNum : tiling->bigTailDataNum;
 
     return ge::GRAPH_SUCCESS;
 }
@@ -150,22 +151,11 @@ static ge::graphStatus FloorTilingFunc(gert::TilingContext* context)
     }
 
     // 4. 计算每个core处理的数据块数
-    uint64_t smallCoreDataNum, bigCoreDataNum, smallTailDataNum, bigTailDataNum;
-    uint64_t finalSmallTileNum, finalBigTileNum, tailBlockNum;
-    ret = CalculateCoreBlockNums(
-        inputLengthAlgin, coreNum, tileBlockNum, inputBytes, tileDataNum, smallCoreDataNum, bigCoreDataNum,
-        smallTailDataNum, bigTailDataNum, finalSmallTileNum, finalBigTileNum, tailBlockNum);
+    ret = CalculateCoreBlockNums(context, inputLengthAlgin, coreNum, tileBlockNum, inputBytes, tileDataNum, tiling);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "CalculateCoreBlockNums error"), return ge::GRAPH_FAILED);
     
-    // 5. 设置tiling数据
-    tiling->smallCoreDataNum = static_cast<uint64_t>(smallCoreDataNum);
-    tiling->bigCoreDataNum = static_cast<uint64_t>(bigCoreDataNum);
+    // 5. 设置tiling数据（tileDataNum需要单独设置）
     tiling->tileDataNum = static_cast<uint64_t>(tileDataNum);
-    tiling->smallTailDataNum = static_cast<uint64_t>(smallTailDataNum);
-    tiling->bigTailDataNum = static_cast<uint64_t>(bigTailDataNum);
-    tiling->finalSmallTileNum = static_cast<uint64_t>(finalSmallTileNum);
-    tiling->finalBigTileNum = static_cast<uint64_t>(finalBigTileNum);
-    tiling->tailBlockNum = static_cast<uint64_t>(tailBlockNum);
     
     // 计算workspace大小
     OP_CHECK_IF(

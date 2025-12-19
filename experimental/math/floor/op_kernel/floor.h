@@ -26,6 +26,7 @@ namespace MyFloor {
 using namespace AscendC;
     
 constexpr int32_t BUFFER_NUM = 2;
+constexpr int32_t DATA_COPY_ALIGN_BYTES = 32;  // DataCopy需要32字节对齐
 
 template <typename TYPE_X>
 class KernelFloor {
@@ -58,6 +59,7 @@ private:
     uint64_t tileNum;
     uint64_t tileDataNum;
     uint64_t tailDataNum;
+    uint64_t tailDataNumAligned;
     uint64_t processDataNum;
 };
 
@@ -93,6 +95,11 @@ __aicore__ inline void MyFloor::KernelFloor<TYPE_X>::Init(
         pipe.InitBuffer(tmpBuf, this->tileDataNum * sizeof(float));
     }
 
+    uint64_t tailBytes = this->tailDataNum * sizeof(TYPE_X);
+    uint64_t alignBytes = (tailBytes + DATA_COPY_ALIGN_BYTES - 1) / DATA_COPY_ALIGN_BYTES * DATA_COPY_ALIGN_BYTES;
+    uint64_t maxAvailableBytes = (this->coreDataNum - (this->tileNum - 1) * this->tileDataNum) * sizeof(TYPE_X);
+    uint64_t copyBytes = (alignBytes < maxAvailableBytes) ? alignBytes : maxAvailableBytes;
+    this->tailDataNumAligned = copyBytes / sizeof(TYPE_X);
 }
 
 template <typename TYPE_X>
@@ -126,7 +133,8 @@ template <typename TYPE_X>
 __aicore__ inline void MyFloor::KernelFloor<TYPE_X>::CopyOut(int32_t progress)
 {
     AscendC::LocalTensor<TYPE_X> yLocal = outQueueY.DeQue<TYPE_X>();
-    AscendC::DataCopy(yGm[progress * this->tileDataNum], yLocal, this->processDataNum);
+    uint64_t copyDataNum = (progress == this->tileNum - 1) ? this->tailDataNumAligned : this->processDataNum;
+    AscendC::DataCopy(yGm[progress * this->tileDataNum], yLocal, copyDataNum);
     outQueueY.FreeTensor(yLocal);
 }
 
