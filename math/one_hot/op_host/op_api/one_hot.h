@@ -18,8 +18,9 @@
 #include "opdev/op_executor.h"
 
 namespace l0op {
-const aclTensor* OneHot(const aclTensor* self, const aclTensor* depth, const aclTensor* onValue,
-                        const aclTensor* offValue, int64_t axis, aclOpExecutor* executor);
-}  // namespace l0op
+const aclTensor* OneHot(
+    const aclTensor* self, const aclTensor* depth, const aclTensor* onValue, const aclTensor* offValue, int64_t axis,
+    aclOpExecutor* executor);
+} // namespace l0op
 
-#endif  // PTA_NPU_OP_API_INC_LEVEL0_OP_ONE_HOT_OP_H_
+#endif // PTA_NPU_OP_API_INC_LEVEL0_OP_ONE_HOT_OP_H_
