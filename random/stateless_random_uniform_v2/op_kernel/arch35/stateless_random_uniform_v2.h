@@ -11,7 +11,7 @@
 #pragma once
 
 #include "kernel_operator.h"
-#include "../inc/platform.h"
+#include "op_kernel/platform_util.h"
 namespace StatelessRandom {
 using namespace AscendC;
 
@@ -50,7 +50,7 @@ private:
     static constexpr uint16_t ALG_KEY_SIZE = 2;
     static constexpr uint16_t ALG_COUNTER_SIZE = 4;
     static constexpr uint16_t RESULT_ELEMENT_CNT = 4;
-    static constexpr uint32_t INT32_ONE_REPEAT = platform::GetVRegSize() / sizeof(int32_t);
+    static constexpr uint32_t INT32_ONE_REPEAT = Ops::Base::GetVRegSize() / sizeof(int32_t);
 
     GlobalTensor<T> outputGm_;
     TBuf<QuePosition::VECCALC> philoxQueBuf_;
