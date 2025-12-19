@@ -9,6 +9,23 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "gtest/gtest.h"
-#include "level2/aclnn_floor.h"
-#include "op_api_ut_common/tensor_desc.h"
+/*!
+ * \file floor_tiling_def.h
+ * \brief
+ */
+
+ #ifndef FLOOR_TILING_DEF_H
+ #define FLOOR_TILING_DEF_H
+ 
+ #include "register/tilingdata_base.h"
+ 
+ namespace optiling {
+ struct FloorCompileInfo {
+     int32_t totalCoreNum = 0;
+     int64_t ubSize = 0;
+     bool isRegbase = false;
+ };
+ } // namespace optiling
+ 
+ #endif // FLOOR_TILING_DEF_H
+ 
