@@ -226,10 +226,10 @@ __aicore__ inline void DiagFlatNDTo2D<T>::CopyOut(int64_t iter)
             int64_t rowIdx = iter * ONCE_HANDLE_NUM;
             int64_t gmOffset = width * rowIdx + (offset_ > 0 ? offset_ : 0) + (iter * ONCE_HANDLE_NUM + inputIdx_);
             uint16_t blockCount = ONCE_HANDLE_NUM;
-            uint16_t blockLen = ONCE_HANDLE_NUM * sizeof(T);
-            uint16_t srcStride = 0;
-            uint16_t dstStride = width * sizeof(T) - blockLen;
-            DataCopyParams copyParams{blockCount, blockLen, srcStride, dstStride};
+            uint32_t blockLen = ONCE_HANDLE_NUM * sizeof(T);
+            uint32_t srcStride = 0;
+            uint32_t dstStride = width * sizeof(T) - blockLen;
+            DataCopyExtParams copyParams{blockCount, blockLen, srcStride, dstStride, 0};
             DataCopyPad(gmOutput_[gmOffset], ubOutput, copyParams);
         } else {
             for (int64_t i = 0; i < ONCE_HANDLE_NUM; i++) {
