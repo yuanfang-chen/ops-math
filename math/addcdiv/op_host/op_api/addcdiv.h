@@ -14,9 +14,10 @@
 #include "opdev/op_executor.h"
 
 namespace l0op {
-const aclTensor *Addcdiv(const aclTensor *self, const aclTensor *tensor1, const aclTensor *tensor2,
-                         const aclTensor *value, aclOpExecutor *executor);
+const aclTensor* Addcdiv(
+    const aclTensor* self, const aclTensor* tensor1, const aclTensor* tensor2, const aclTensor* value,
+    aclOpExecutor* executor);
 
 }
 
-#endif  // OP_API_INC_LEVEL0_ADDCDIV_H_
+#endif // OP_API_INC_LEVEL0_ADDCDIV_H_

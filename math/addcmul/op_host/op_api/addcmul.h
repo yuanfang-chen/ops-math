@@ -14,9 +14,10 @@
 #include "opdev/op_executor.h"
 
 namespace l0op {
-const aclTensor *Addcmul(const aclTensor *self, const aclTensor *tensor1, const aclTensor *tensor2,
-                         const aclTensor *value, aclOpExecutor *executor);
+const aclTensor* Addcmul(
+    const aclTensor* self, const aclTensor* tensor1, const aclTensor* tensor2, const aclTensor* value,
+    aclOpExecutor* executor);
 
 }
 
-#endif  // PTA_NPU_OP_API_INC_LEVEL0_OP_ADD_CMUL_OP_H_
+#endif // PTA_NPU_OP_API_INC_LEVEL0_OP_ADD_CMUL_OP_H_
