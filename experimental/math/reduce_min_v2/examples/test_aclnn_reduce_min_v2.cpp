@@ -21,7 +21,7 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnn_reduce_min.h"
+#include "aclnn_reduce_min_v2.h"
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
@@ -115,15 +115,15 @@ int main()
 
     int32_t axes=0;
     int32_t keepdims = 1;
-    ret = aclnnReduceMinGetWorkspaceSize(selfX,axes, keepdims, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMinGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnReduceMinV2GetWorkspaceSize(selfX,axes, keepdims, out, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMinV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     void* workspaceAddr = nullptr;
     if (workspaceSize > static_cast<uint64_t>(0)) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
-    ret = aclnnReduceMin(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMin failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnReduceMinV2(workspaceAddr, workspaceSize, executor, stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMinV2 failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
     PrintOutResult(outShape, &outDeviceAddr);
