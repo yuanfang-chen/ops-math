@@ -489,10 +489,10 @@ aclnnStatus aclnnPowScalarTensorGetWorkspaceSize(const aclScalar *self,
 
   // fill(1) 分支
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95 &&
-      static_cast<float>(self->ToFloat()) == 1.0) {
+      static_cast<float>(self->ToFloat()) == 1.0 &&
+      !IsComplexType(exponent->GetDataType()) && !IsComplexType(out->GetDataType())) {
     FVector<int64_t> shape;
-    size_t dimNum = out->GetViewShape().GetDimNum();
-    for (size_t idx = 0; idx < dimNum; idx++) {
+    for (size_t idx = 0; idx < out->GetViewShape().GetDimNum(); idx++) {
       int64_t tmpVal = out->GetViewShape().GetDim(idx);
       shape.push_back(tmpVal);
     }
