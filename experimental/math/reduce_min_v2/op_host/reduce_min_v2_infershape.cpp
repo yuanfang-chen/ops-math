@@ -19,7 +19,7 @@
  */
 
 /*!
- * \file reduce_max_infershape.cpp
+ * \file reduce_min_v2_infershape.cpp
  * \brief
  */
 #include "register/op_impl_registry.h"
@@ -30,9 +30,9 @@ using namespace ge;
 namespace ops {
 static constexpr int64_t IDX_0 = 0;
 
-static ge::graphStatus InferShapeReduceMin(gert::InferShapeContext* context)
+static ge::graphStatus InferShapeReduceMinV2(gert::InferShapeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeReduceMin");
+    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeReduceMinV2");
 
     // get input shapes
     const gert::Shape* xShape = context->GetInputShape(IDX_0);
@@ -41,11 +41,11 @@ static ge::graphStatus InferShapeReduceMin(gert::InferShapeContext* context)
     // get output shapes
     gert::Shape* yShape = context->GetOutputShape(IDX_0);
     OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
-    // *yShape = *xShape;
+    
     auto attrs = context->GetAttrs();
-    int32_t axes = 0;  // 默认值
+    int32_t axes = -1;  // 默认值
     int32_t keepdims = 1;
-    if(attrs) {
+    if(attrs != nullptr) {
         if (attrs->GetInt(0)) {
             axes = *(attrs->GetInt(0));
         }
@@ -56,17 +56,32 @@ static ge::graphStatus InferShapeReduceMin(gert::InferShapeContext* context)
     auto xShapeSize = xShape->GetDimNum();
     if(keepdims == 1) {
         yShape->SetDimNum(xShapeSize);
-        yShape->SetDim(axes, 1);
-        if(axes == 0) yShape->SetDim(1, xShape->GetDim(1));
-        else yShape->SetDim(0,xShape->GetDim(0));
+        if(axes == -1){
+            for(size_t i = 0; i < xShapeSize; i++){
+                yShape->SetDim(i, 1);
+            }
+        }else{
+            yShape->SetDim(axes, 1);
+            if(axes == 0){
+                yShape->SetDim(1, xShape->GetDim(1));
+            }
+            else{
+                yShape->SetDim(0,xShape->GetDim(0));
+            }
+        }
     }else{
         yShape->SetDimNum(1);
-        if(axes == 0) yShape->SetDim(0, xShape->GetDim(1));
-        else yShape->SetDim(0,xShape->GetDim(0));
+        if(axes == 0){
+            yShape->SetDim(0, xShape->GetDim(1));
+        }else if(axes == 1){
+            yShape->SetDim(0,xShape->GetDim(0));
+        }else{
+            yShape->SetDim(0,1);
+        } 
     }
-    OP_LOGD(context->GetNodeName(), "End to do InferShapeReduceMin");
+    OP_LOGD(context->GetNodeName(), "End to do InferShapeReduceMinV2");
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(ReduceMin).InferShape(InferShapeReduceMin);
+IMPL_OP_INFERSHAPE(ReduceMinV2).InferShape(InferShapeReduceMinV2);
 } // namespace ops

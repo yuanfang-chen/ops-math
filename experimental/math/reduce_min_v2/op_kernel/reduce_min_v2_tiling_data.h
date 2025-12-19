@@ -19,14 +19,14 @@
  */
 
 /*!
- * \file reduce_max_tiling_data.h
+ * \file reduce_min_v2_tiling_data.h
  * \brief tiling data struct
  */
 
-#ifndef _REDUCE_MAX_TILING_DATA_H_
-#define _REDUCE_MAX_TILING_DATA_H_
+#ifndef _REDUCE_MIN_V2_TILING_DATA_H_
+#define _REDUCE_MIN_V2_TILING_DATA_H_
 
-struct ReduceMinTilingData {
+struct ReduceMinV2TilingData {
     uint32_t smallCoreDataNum;
     uint32_t bigCoreDataNum;
     uint32_t finalBigTileNum;

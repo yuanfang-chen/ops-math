@@ -19,29 +19,17 @@
  */
 
 /*!
- * \file reduce_max_tiling_key.h
- * \brief reduce max tiling key declare
+ * \file reduce_min_v2.cpp
+ * \brief
 */
+#include "reduce_min_v2.h"
 
-#ifndef __REDUCE_MAX_TILING_KEY_H__
-#define __REDUCE_MAX_TILING_KEY_H__
-
-#include "ascendc/host_api/tiling/template_argument.h"
-
-#define ELEMENTWISE_TPL_SCH_MODE_0 0
-#define ELEMENTWISE_TPL_SCH_MODE_1 1
-
-ASCENDC_TPL_ARGS_DECL(ReduceMin,
-    ASCENDC_TPL_UINT_DECL(schMode, 1, 
-    ASCENDC_TPL_UI_LIST, 
-    ELEMENTWISE_TPL_SCH_MODE_0, 
-    ELEMENTWISE_TPL_SCH_MODE_1));
-
-ASCENDC_TPL_SEL(
-    ASCENDC_TPL_ARGS_SEL(
-    ASCENDC_TPL_UINT_SEL(schMode, 
-    ASCENDC_TPL_UI_LIST, 
-    ELEMENTWISE_TPL_SCH_MODE_0, 
-    ELEMENTWISE_TPL_SCH_MODE_1)));
-
-#endif
+template <uint32_t schMode>
+__global__ __aicore__ void reduce_min_v2(GM_ADDR x, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
+{
+    REGISTER_TILING_DEFAULT(ReduceMinV2TilingData);
+    GET_TILING_DATA_WITH_STRUCT(ReduceMinV2TilingData, tilingData, tiling);
+    NsReduceMinV2::ReduceMinV2<DTYPE_X> op; 
+    op.Init(x, z,workspace, &tilingData);
+    op.Process();
+}

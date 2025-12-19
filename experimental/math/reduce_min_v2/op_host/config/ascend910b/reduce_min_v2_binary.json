@@ -1,8 +1,8 @@
 {
-  "op_type": "ReduceMin",
+  "op_type": "ReduceMinV2",
   "op_list": [
     {
-      "bin_filename": "ReduceMin_a1532827238e1555db7b997c7bce2928",
+      "bin_filename": "ReduceMinV2_a1532827238e1555db7b997c7bce2928",
       "inputs": [
         {
           "name": "x",
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "bin_filename": "ReduceMin_11132827238e1555db7b997c7bce2931",
+      "bin_filename": "ReduceMinV2_11132827238e1555db7b997c7bce2931",
       "inputs": [
         {
           "name": "x",
