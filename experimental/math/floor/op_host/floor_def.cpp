@@ -38,7 +38,7 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "floor_");    
+            .ExtendCfgInfo("opFile.value", "floor");    
         this->AICore().AddConfig("ascend910b");
     }
 };
