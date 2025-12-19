@@ -36,9 +36,10 @@ constexpr size_t GMM_MIN_FM_DIM = 1;
 constexpr size_t GMM_NORM_AXIS = -1;
 constexpr size_t ATTRPOS0 = 0;
 constexpr size_t ATTRPOS1 = 1;
+constexpr int32_t INDICES_LIMIT = 10;
 
 struct SplitSetOutputParams {
-    int64_t indices_or_sections[10];
+    int64_t indices_or_sections[INDICES_LIMIT];
     int64_t axis;
 };
 static ge::graphStatus UpdateShapeY(gert::InferShapeContext* context, size_t idxY, std::vector<int64_t> yDims) {
@@ -66,7 +67,7 @@ static ge::graphStatus UpdateMultipleShapeYNorm(gert::InferShapeContext* context
     bool isUniformSplit = true;
     int64_t splitSize = 0;
     // 检查是否是均匀切分
-    for (int i = 1; (indices_or_sections[i] != 0) && (i < 10); ++i) {
+    for (int i = 1; (indices_or_sections[i] != 0) && (i < INDICES_LIMIT); ++i) {
         if (indices_or_sections[i] != 0) {
             isUniformSplit = false;
             break;
@@ -220,12 +221,10 @@ static ge::graphStatus XSingleYSeparated(gert::InferShapeContext* context,
 }
 static ge::graphStatus SplitSetOutputShape(gert::InferShapeContext* context,
                                         const SplitSetOutputParams& outputParams) {
-    int64_t indices_or_sections[10];
-    memcpy(
-        indices_or_sections,                  // 目标数组（可写）
-        outputParams.indices_or_sections,     // 源数组（const 只读，合法访问）
-        sizeof(indices_or_sections)           // 拷贝大小：整个数组的字节数（避免计算错误）
-    );
+    int64_t indices_or_sections[INDICES_LIMIT];
+    for(int i = 0; i < INDICES_LIMIT; i ++){
+        indices_or_sections[i] = outputParams.indices_or_sections[i];
+    }
     int64_t axis = outputParams.axis;
     // X单 Y多
     if(axis == (int64_t)GMM_NORM_AXIS) {

@@ -31,10 +31,12 @@
 #include "../op_kernel/split_tiling_key.h"
 
 namespace optiling {
-    const uint32_t BLOCK_SIZE = 32;
-    const uint32_t BUFFER_NUM = 2;
-    const uint32_t WS_SYS_SIZE =  16U * 1024U* 1024U; // 16MB
-    const uint64_t  UB_DATA_NUMBER_DEFAULT = 6;   
+    constexpr uint32_t BLOCK_SIZE = 32;
+    constexpr uint32_t BUFFER_NUM = 2;
+    constexpr uint32_t WS_SYS_SIZE =  16U * 1024U* 1024U; // 16MB
+    constexpr uint64_t UB_DATA_NUMBER_DEFAULT = 6; 
+    constexpr uint32_t INDICES_LIMIT = 10; 
+    constexpr uint32_t DIM_LIMIT = 8; 
     struct SplitCompileInfo {};
     struct SplitCompileInfoShapeInfo{  
             uint64_t  inputNum{0};
@@ -51,10 +53,10 @@ namespace optiling {
             uint64_t  tailBlockNum{0};
 
             int64_t axis{0};
-            uint64_t  shape[8]{0};
-            uint64_t  indices_or_sections[10]{0};
+            uint64_t  shape[DIM_LIMIT]{0};
+            uint64_t  indices_or_sections[INDICES_LIMIT]{0};
             uint64_t  indices_len{0};
-            uint64_t  splitLen[11]{0};
+            uint64_t  splitLen[DIM_LIMIT + 1]{0};
             uint64_t  unit{0};
             bool isEven{1};
             uint64_t  srcdim{0};
@@ -186,7 +188,7 @@ namespace optiling {
                 splitLen[actual_size] = info.inputNum -  info.indices_or_sections[actual_size-1];
             }
         }
-        for(uint32_t i = 0 ; i < 11; i++){
+        for(uint32_t i = 0 ; i < INDICES_LIMIT + 1; i++){
             info.splitLen[i] = splitLen[i];
         }
         return ge::GRAPH_SUCCESS;
@@ -254,44 +256,20 @@ namespace optiling {
         tiling->finalBigTileNum = (uint32_t)shapeInfo.finalBigTileNum;
         tiling->tailBlockNum = (uint32_t)shapeInfo.tailBlockNum;
         tiling->axis = (int64_t)shapeInfo.axis;
-        for(uint32_t i = 0 ; i < 8; i++){
+        for(uint32_t i = 0 ; i < DIM_LIMIT; i++){
             tiling->shape[i] = (uint32_t)shapeInfo.shape[i];
         }
         tiling->indices_len = (uint32_t)shapeInfo.indices_len;
-        for(uint32_t i = 0 ; i < 10; i++){
+        for(uint32_t i = 0 ; i < INDICES_LIMIT; i++){
             tiling->indices_or_sections[i] = (uint32_t)shapeInfo.indices_or_sections[i];
         }
         tiling->isEven = (bool)shapeInfo.isEven;
         tiling->unit = (uint32_t)shapeInfo.unit;
-        for(uint32_t i = 0 ; i < 11; i++){
+        for(uint32_t i = 0 ; i < DIM_LIMIT + 1; i++){
             tiling->splitLen[i] = shapeInfo.splitLen[i];
         }
         tiling->totalNums = (uint32_t)shapeInfo.inputNum;
         tiling->srcdim = (uint32_t)shapeInfo.srcdim;
-
-        std::cout << "=== Split Tiling Info ===" << std::endl;
-        std::cout << "coreNum: " << coreNum << std::endl;
-        std::cout << "tileDataNum: " << tiling->tileDataNum <<
-        ", smallCoreDataNum: " << tiling->smallCoreDataNum <<
-        ", bigCoreDataNum: " << tiling->bigCoreDataNum <<
-        ", smallTailDataNum: " << tiling->smallTailDataNum <<
-        ", bigTailDataNum: " << tiling->bigTailDataNum <<
-        ", finalSmallTileNum: " << tiling->finalSmallTileNum <<
-        ", finalBigTileNum: " << tiling->finalBigTileNum <<
-        ", tailBlockNum: " << tiling->tailBlockNum << std::endl;
-        std::cout << "axis: " << tiling->axis << ", isEven: " << tiling->isEven << ", unit: " << tiling->unit << std::endl;
-        std::cout << "indices_or_sections: ";
-        for(uint32_t i = 0 ; i < 10; i++){
-            std::cout << tiling->indices_or_sections[i] << " ";
-        }
-        std::cout <<"indices_len :"<< tiling->indices_len <<  std::endl;
-        std::cout << "splitLen: ";
-        for(uint32_t i = 0 ; i < 11; i++){
-            std::cout << tiling->splitLen[i] << " ";
-        }
-        std::cout <<"totalNums :"<< tiling->totalNums <<  std::endl;
-        std::cout <<"srcdim :"<< tiling->srcdim <<  std::endl;
-        std::cout << std::endl;
 
         //计算workspace大小
         OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);

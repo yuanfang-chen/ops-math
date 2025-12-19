@@ -48,7 +48,7 @@
         printf(message, ##__VA_ARGS__); \
     } while (0)
 
-
+constexpr int32_t DIM_LIMIT = 10;
 // 计算shape总元素数
 int64_t GetShapeSize(const std::vector<int64_t> &shape) {
     int64_t shapeSize = 1;
