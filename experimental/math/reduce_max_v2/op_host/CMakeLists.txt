@@ -10,4 +10,4 @@
 # ----------------------------------------------------------------------------
 #add_modules_sources()
 
-add_modules_sources(OPTYPE reduce_max ACLNNTYPE aclnn)
+add_modules_sources(OPTYPE reduce_max_v2 ACLNNTYPE aclnn)

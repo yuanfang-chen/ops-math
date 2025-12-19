@@ -26,4 +26,4 @@
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | :-------- | :----------------------------------------------------------- | :----------------------------------------------------------- |
-| aclnn接口 | [test_reduce_max](examples/test_aclnn_reduce_max.cpp) | 通过[aclnnReduceMax]接口方式调用reduce_max算子。 |
+| aclnn接口 | [test_reduce_max_v2](examples/test_aclnn_reduce_max_v2.cpp) | 通过[aclnnReduceMaxV2]接口方式调用reduce_max_v2算子。 |

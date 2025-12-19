@@ -19,17 +19,27 @@
  */
 
 /*!
- * \file reduce_max.cpp
- * \brief
-*/
-#include "reduce_max.h"
+ * \file reduce_max_v2_tiling_data.h
+ * \brief tiling data struct
+ */
 
-template <uint32_t schMode>
-__global__ __aicore__ void reduce_max(GM_ADDR x, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling)
-{
-    REGISTER_TILING_DEFAULT(ReduceMaxTilingData);
-    GET_TILING_DATA_WITH_STRUCT(ReduceMaxTilingData, tilingData, tiling);
-    NsReduceMax::ReduceMax<DTYPE_X> op; 
-    op.Init(x, z,workspace, &tilingData);
-    op.Process();
-}
+#ifndef _REDUCE_MAX_V2_TILING_DATA_H_
+#define _REDUCE_MAX_V2_TILING_DATA_H_
+
+struct ReduceMaxV2TilingData {
+    uint32_t smallCoreDataNum;
+    uint32_t bigCoreDataNum;
+    uint32_t finalBigTileNum;
+    uint32_t finalSmallTileNum;
+    uint32_t tileDataNum;
+    uint32_t smallTailDataNum;
+    uint32_t bigTailDataNum;
+    uint32_t tailBlockNum;
+    
+    uint32_t dataTypeId;
+    uint32_t rows;
+    uint32_t cols;
+    uint32_t axes;
+    uint32_t keepdims;
+};
+#endif
