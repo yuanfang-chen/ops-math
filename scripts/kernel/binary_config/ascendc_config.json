@@ -42,7 +42,7 @@
     {"name":"Rfft1D", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
     {"name":"RingAttentionUpdate", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
     {"name":"Segsum", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
-    {"name":"ReduceMax", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
+    {"name":"ReduceMaxV2", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"Sinkhorn", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : true},
     {"name":"STFT", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
     {"name":"OnesLike", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
