@@ -1,6 +1,6 @@
 # aclnnExp2&aclnnInplaceExp2
 ## 产品支持情况
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/pow)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/pow)
 
 
 | 产品                                                         | 是否支持 |
@@ -110,9 +110,7 @@
 
 ## 约束说明
 
-- 确定性计算：
-  - aclnnExp2&aclnnInplaceExp2默认确定性实现。
-
+无
 
 ## 调用示例
 
