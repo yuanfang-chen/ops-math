@@ -26,6 +26,7 @@ INPUT_BINARY_FILE_MAX_SIZE = 100 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 
+
 def check_input_file(path, threshold=MAX_FILE_SIZE):
     if not os.path.isfile(path):
         raise OSError(f'{path} is not a valid file path.')
