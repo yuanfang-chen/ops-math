@@ -1,11 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -64,7 +63,7 @@ namespace optiling {
         OP_CHECK_IF(ubSize <= 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
         return ge::GRAPH_SUCCESS;
     }
-    ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
+    static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     {
         OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
         size_t usrSize = 0;
@@ -76,7 +75,7 @@ namespace optiling {
         return ge::GRAPH_SUCCESS;
     }
 
-    ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t ubSize, PowShapeInfo& info)
+    static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t ubSize, PowShapeInfo& info)
     {
         OP_CHECK_IF(
             context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
@@ -120,7 +119,7 @@ namespace optiling {
         return ge::GRAPH_SUCCESS;
     }
 
-    ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, PowShapeInfo& info)
+    static ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, PowShapeInfo& info)
     {
         if(0 == BLOCK_SIZE || 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes)
         {
