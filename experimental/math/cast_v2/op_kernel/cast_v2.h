@@ -110,7 +110,13 @@ __aicore__ inline void CastV2<TYPE_X,TYPE_Z>::Compute(int32_t progress)
 {
     AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.DeQue<TYPE_X>();
     AscendC::LocalTensor<TYPE_Z> zLocal = outQueueZ.AllocTensor<TYPE_Z>();
-    AscendC::Cast(zLocal, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+    if constexpr (std::is_same_v<TYPE_X, int32_t> &&std::is_same_v<TYPE_Z, half>) {
+        half scale = 1.0f;
+        AscendC::SetDeqScale(scale);
+        AscendC::Cast(zLocal, xLocal, AscendC::RoundMode::CAST_NONE,this->processDataNum);
+    } else {
+        AscendC::Cast(zLocal, xLocal, AscendC::RoundMode::CAST_NONE,this->processDataNum);
+    }
     outQueueZ.EnQue<TYPE_Z>(zLocal);
     inQueueX.FreeTensor(xLocal);
 }
