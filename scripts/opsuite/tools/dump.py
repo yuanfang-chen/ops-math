@@ -13,20 +13,22 @@
 
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from utils import tensor_dump
 
 
-
 logger = logging.getLogger(__name__)
+
+
 def run(options, cmd):
     if not options or len(options) == 0:
-        logger.error( "wrong parameter")
+        logger.error("wrong parameter")
         return
 
     op_name = options[0]
-    timestamp = datetime.now().strftime("%Y%m%d%H%M%S%f")[:-3]
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")[:-3]
     output_folder = os.path.join(os.path.abspath("."), "dump_" + timestamp)
     os.makedirs(output_folder)
-    dumpbin_file = os.path.join(output_folder,"dumpbin")
-    tensor_dump.build_and_dump(" ".join(cmd + options), op_name, dumpbin_file, output_folder)
+    dumpbin_file = os.path.join(output_folder, "dumpbin")
+    cmd += options
+    tensor_dump.build_and_dump(cmd, op_name, dumpbin_file, output_folder)

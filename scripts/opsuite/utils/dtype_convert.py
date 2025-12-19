@@ -63,7 +63,7 @@ HIF8_MANTISSA_V2B = {
 }
 
 
-def is_close(value_x: float, value_y: float, rel_tol: float=1e-10, abs_tol: float=0.0):
+def is_close(value_x: float, value_y: float, rel_tol: float = 1e-10, abs_tol: float = 0.0):
     """
     determines whether the values of two floating-point numbers
     are close or equal
@@ -141,8 +141,7 @@ class HiFloat8:
                 return
             # normal algo calculation
             self.exponent_field = ExponentField(
-                binary=self.bits[1 + len(self.dot_field)
-                                         : 1 + len(self.dot_field) + self.d_val],
+                binary=self.bits[1 + len(self.dot_field):1 + len(self.dot_field) + self.d_val],
                 fixed_msb=True
             )
             self.mantissa_field = MantissaField(
@@ -327,69 +326,26 @@ class FpNumConverter:
         # to decide first symbol bit to be '1' or '0' when float number == 0
         self.zero_symbol = zero_symbol
 
-    def convert(self, fp: float, convert_type: FpType, x_scale: int = 1):
-
-        if convert_type == FpType.HIFLOAT8:
-            return self.__convert_hif8(fp)
-        elif convert_type == FpType.FLOAT8_E8M0:
-            return self.__convert(fp, 8, 0, x_scale)
-        elif convert_type == FpType.FLOAT8_E5M2:
-            return self.__convert(fp, 5, 2, x_scale)
-        elif convert_type == FpType.FLOAT8_E4M3:
-            return self.__convert(fp, 4, 3, x_scale)
-        elif convert_type == FpType.FLOAT6_E3M2:
-            return self.__convert(fp, 3, 2, x_scale)
-        elif convert_type == FpType.FLOAT6_E2M3:
-            return self.__convert(fp, 2, 3, x_scale)
-        elif convert_type == FpType.FLOAT4_E1M2:
-            return self.__convert(fp, 1, 2, x_scale)
-        elif convert_type == FpType.FLOAT4_E2M1:
-            return self.__convert(fp, 2, 1, x_scale)
+    @staticmethod
+    def fp16_ta_round_to_hif8(fraction16_int: int, hif8_bits_num: int, exponent: int):
+        if exponent == -23:
+            return True, 0
+        # fp16 fraction is 10,keep hif8_bits_num + 1 bits
+        hif8_value_tmp = fraction16_int >> (10 - (hif8_bits_num + 1))
+        if hif8_value_tmp == pow(2, hif8_bits_num + 1) - 1:
+            # carry exponent
+            return True, 0
+        elif hif8_value_tmp == 0:
+            return False, 0
+        elif hif8_value_tmp % 2 == 1:
+            # carrys bits
+            hif8_value_tmp += 1
+            return False, hif8_value_tmp >> 1
         else:
-            return ''
-
-    def __chk_special_encoding(self, fp: float, e: int, m: int, x_scale: int=1):
-        if is_close(fp, 0):
-            return self.zero_symbol + '0' * (e + m)
-        if e == 5 and m == 2:
-            value_boundary = pow(2, 15) * x_scale * \
-                (1 + MANTISSA_B2F_MAP['1' * m])
-            exceed_bound = math.fabs(fp) > value_boundary
-            if math.isnan(fp):
-                return self.zero_symbol + '1' * (m + e)
-            if (math.isinf(fp) or exceed_bound) and fp < 0:
-                return '11111100'
-            if (math.isinf(fp) or exceed_bound) and fp > 0:
-                return '01111100'
-        if e == 4 and m == 3:
-            value_boundary = pow(2, 8) * x_scale * \
-                (1 + MANTISSA_B2F_MAP['1' * m])
-            exceed_bound = math.fabs(fp) > value_boundary
-            if math.isnan(fp):
-                return self.zero_symbol + '1' * (m + e)
-        if math.isinf(fp) or math.isinf(fp) or math.isnan(fp):
-            raise IOError(f"The fp:{fp} is not valid")
-        return ''
-
-    def __convert(self, fp: float, e: int, m: int, x_scale: int=1):
-        special_encoding = self.__chk_special_encoding(fp, e, m, x_scale)
-        if special_encoding:
-            return special_encoding
-        symbol_bit = '0'
-        if fp < 0:
-            symbol_bit = '1'
-            fp *= -1
-        exp_bias = 2 ** (e - 1) - 1
-        if e + m == 3:
-            exp_bias = 1
-        # fp is normal floats
-        if fp > MANTISSA_B2F_MAP['1' * m] * x_scale * pow(2, 1 - exp_bias):
-            return symbol_bit + self.__encode_normal(fp, e, m, x_scale)
-        else:
-            return symbol_bit + self.__encode_subnormal(fp, e, m, x_scale)
+            return False, hif8_value_tmp >> 1
 
     @classmethod
-    def __encode_subnormal(cls, fp: float, e: int, m: int, x_scale: int=1):
+    def __encode_subnormal(cls, fp: float, e: int, m: int, x_scale: int = 1):
         exp_bias = 2 ** (e - 1) - 1
         if e + m == 3:
             exp_bias = 1
@@ -403,7 +359,7 @@ class FpNumConverter:
             f"Encode for subnormal F{e + m + 1}E{e}M{m} error, input:{fp}")
 
     @classmethod
-    def __encode_normal(cls, fp: float, e: int, m: int, x_scale: int=1):
+    def __encode_normal(cls, fp: float, e: int, m: int, x_scale: int = 1):
         exp_bias = 2 ** (e - 1) - 1  # bias = 1 when fp4
         if e + m == 3:
             exp_bias = 1
@@ -435,6 +391,116 @@ class FpNumConverter:
         elif (math.isinf(fp) or exceed_bound) and fp < 0:
             return '11101111'
         return ''
+
+    @classmethod
+    def __get_d_code(cls, e_v: float):
+        if is_close(e_v, 0):
+            return '0001'
+        elif is_close(math.fabs(e_v), 1):
+            return '001'
+        elif 3 >= math.fabs(e_v) >= 2:
+            return '01'
+        elif 4 <= math.fabs(e_v) <= 7:
+            return '10'
+        else:
+            return '11'
+
+    @classmethod
+    def __get_m_code(cls, m_v: float, m_bit_num: int):
+        m_code = ''
+        min_val = float('inf')
+        for k, v in HIF8_MANTISSA_V2B.items():
+            if k[1] == m_bit_num:
+                if min_val > math.fabs(k[0] - m_v):
+                    min_val = math.fabs(k[0] - m_v)
+                    m_code = v
+        return m_code
+
+    @classmethod
+    def __chk_hif8(cls, res: str):
+        if len(res) != 8:
+            raise ValueError(
+                "Inference for HiFloat8 failed please check your float input!")
+
+    def convert(self, fp: float, convert_type: FpType, x_scale: int = 1):
+        if convert_type == FpType.HIFLOAT8:
+            return self.__convert_hif8(fp)
+        elif convert_type == FpType.FLOAT8_E8M0:
+            return self.__convert(fp, 8, 0, x_scale)
+        elif convert_type == FpType.FLOAT8_E5M2:
+            return self.__convert(fp, 5, 2, x_scale)
+        elif convert_type == FpType.FLOAT8_E4M3:
+            return self.__convert(fp, 4, 3, x_scale)
+        elif convert_type == FpType.FLOAT6_E3M2:
+            return self.__convert(fp, 3, 2, x_scale)
+        elif convert_type == FpType.FLOAT6_E2M3:
+            return self.__convert(fp, 2, 3, x_scale)
+        elif convert_type == FpType.FLOAT4_E1M2:
+            return self.__convert(fp, 1, 2, x_scale)
+        elif convert_type == FpType.FLOAT4_E2M1:
+            return self.__convert(fp, 2, 1, x_scale)
+        else:
+            return ''
+
+    def __chk_special_encoding(self, fp: float, e: int, m: int, x_scale: int = 1):
+        if is_close(fp, 0):
+            return self.zero_symbol + '0' * (e + m)
+        if e == 5 and m == 2:
+            value_boundary = pow(2, 15) * x_scale * \
+                (1 + MANTISSA_B2F_MAP['1' * m])
+            exceed_bound = math.fabs(fp) > value_boundary
+            if math.isnan(fp):
+                return self.zero_symbol + '1' * (m + e)
+            if (math.isinf(fp) or exceed_bound) and fp < 0:
+                return '11111100'
+            if (math.isinf(fp) or exceed_bound) and fp > 0:
+                return '01111100'
+        if e == 4 and m == 3:
+            value_boundary = pow(2, 8) * x_scale * \
+                (1 + MANTISSA_B2F_MAP['1' * m])
+            exceed_bound = math.fabs(fp) > value_boundary
+            if math.isnan(fp):
+                return self.zero_symbol + '1' * (m + e)
+        if math.isinf(fp) or math.isinf(fp) or math.isnan(fp):
+            raise IOError(f"The fp:{fp} is not valid")
+        return ''
+
+    def __convert(self, fp: float, e: int, m: int, x_scale: int = 1):
+        special_encoding = self.__chk_special_encoding(fp, e, m, x_scale)
+        if special_encoding:
+            return special_encoding
+        symbol_bit = '0'
+        if fp < 0:
+            symbol_bit = '1'
+            fp *= -1
+        exp_bias = 2 ** (e - 1) - 1
+        if e + m == 3:
+            exp_bias = 1
+        # fp is normal floats
+        if fp > MANTISSA_B2F_MAP['1' * m] * x_scale * pow(2, 1 - exp_bias):
+            return symbol_bit + self.__encode_normal(fp, e, m, x_scale)
+        else:
+            return symbol_bit + self.__encode_subnormal(fp, e, m, x_scale)
+
+    def __fp_round_to_hif8(self, fp: float, e_v: int):
+        if e_v < 0:
+            e_code = '1'
+
+        elif e_v > 0:
+            e_code = '0'
+        else:
+            e_code = ''
+        if e_code:
+            e_code = e_code + "{0:b}".format(abs(e_v))[1:]
+        fraction_int = int(fp * pow(2, 10) * pow(2, -e_v) - pow(2, 10))
+        d_code = self.__get_d_code(e_v)
+        mantissa_bit_num = 7 - len(e_code) - len(d_code)
+        carry_bit_flag, hif8_frac_value = self.fp16_ta_round_to_hif8(
+            fraction_int, mantissa_bit_num, e_v)
+        if carry_bit_flag:
+            e_v += 1
+            d_code = self.__get_d_code(e_v)
+        return d_code, e_v
 
     def __convert_hif8(self, fp: float):
         special_encoding = self.__chk_special_encoding_hif8(fp)
@@ -468,74 +534,6 @@ class FpNumConverter:
         self.__chk_hif8(result)
         return result
 
-    def __fp_round_to_hif8(self, fp: float, e_v: int):
-        if e_v < 0:
-            e_code = '1'
-
-        elif e_v > 0:
-            e_code = '0'
-        else:
-            e_code = ''
-        if e_code:
-            e_code = e_code + "{0:b}".format(abs(e_v))[1:]
-        fraction_int = int(fp * pow(2, 10) * pow(2, -e_v) - pow(2, 10))
-        d_code = self.__get_d_code(e_v)
-        mantissa_bit_num = 7 - len(e_code) - len(d_code)
-        carry_bit_flag, hif8_frac_value = self.fp16_ta_round_to_hif8(
-            fraction_int, mantissa_bit_num, e_v)
-        if carry_bit_flag:
-            e_v += 1
-            d_code = self.__get_d_code(e_v)
-        return d_code, e_v
-
-    @staticmethod
-    def fp16_ta_round_to_hif8(fraction16_int: int, hif8_bits_num: int, exponent: int):
-        if exponent == -23:
-            return True, 0
-        # fp16 fraction is 10,keep hif8_bits_num + 1 bits
-        hif8_value_tmp = fraction16_int >> (10 - (hif8_bits_num + 1))
-        if hif8_value_tmp == pow(2, hif8_bits_num + 1) - 1:
-            # carry exponent
-            return True, 0
-        elif hif8_value_tmp == 0:
-            return False, 0
-        elif hif8_value_tmp % 2 == 1:
-            # carrys bits
-            hif8_value_tmp += 1
-            return False, hif8_value_tmp >> 1
-        else:
-            return False, hif8_value_tmp >> 1
-
-    @classmethod
-    def __get_d_code(cls, e_v: float):
-        if is_close(e_v, 0):
-            return '0001'
-        elif is_close(math.fabs(e_v), 1):
-            return '001'
-        elif 3 >= math.fabs(e_v) >= 2:
-            return '01'
-        elif 4 <= math.fabs(e_v) <= 7:
-            return '10'
-        else:
-            return '11'
-
-    @classmethod
-    def __get_m_code(cls, m_v: float, m_bit_num: int):
-        m_code = ''
-        min_val = float('inf')
-        for k, v in HIF8_MANTISSA_V2B.items():
-            if k[1] == m_bit_num:
-                if min_val > math.fabs(k[0] - m_v):
-                    min_val = math.fabs(k[0] - m_v)
-                    m_code = v
-        return m_code
-
-    @classmethod
-    def __chk_hif8(cls, res: str):
-        if len(res) != 8:
-            raise ValueError(
-                "Inference for HiFloat8 failed please check your float input!")
-
 
 def get_bits_by_bit_num(buffer: bytes, bit_num: int):
     bits_list = []
@@ -549,12 +547,12 @@ def get_bits_by_bit_num(buffer: bytes, bit_num: int):
 
 def concat_bin_to_float(little_bits: list, big_bits: list, x_scale: str, func: Any):
     tensor_data = []
-    for i in range(len(little_bits)):
-        pre_bits = big_bits[i] if big_bits else ''
+    big_iter = big_bits if big_bits else ('' for _ in little_bits)
+    for pre_bits, little in zip(big_iter, little_bits):
         if func != HiFloat8:
-            tensor_data.append(func(pre_bits + little_bits[i], x_scale).val)
+            tensor_data.append(func(pre_bits + little, x_scale).val)
         else:
-            tensor_data.append(func(little_bits[i]).val)
+            tensor_data.append(func(little).val)
     return tensor_data
 
 
@@ -568,7 +566,7 @@ DAVID_TYPE_2_BITS = {'float8_e5m2': (8, 0, False, Fp8E5M2), 'float8_e4m3fn': (8,
                      }
 
 
-def get_david_data_offsets(little_bits: int, big_bits: int, is_mx: bool,\
+def get_david_data_offsets(little_bits: int, big_bits: int, is_mx: bool,
     bin_data_file: str, data_num: int):
     data_1_align_size = \
         math.ceil(little_bits * data_num / ONE_BYTE_BIT / BYTE_ALIGN) * BYTE_ALIGN
