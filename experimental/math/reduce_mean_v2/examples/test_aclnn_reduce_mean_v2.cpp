@@ -21,7 +21,7 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnn_reduce_mean.h"
+#include "aclnn_reduce_mean_v2.h"
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
@@ -98,32 +98,32 @@ int main()
 
     aclTensor* selfX = nullptr;
     void* selfXDeviceAddr = nullptr;
-    std::vector<int64_t> selfXShape = {4,8};
-    std::vector<float> selfXHostData(32, 2.0);
+    std::vector<int64_t> selfXShape = {4, 8};
+    std::vector<float> selfXHostData(32, 2);
     ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
-    std::vector<int64_t> outShape = {1,8};
-    std::vector<float> outHostData(8, 1.0);
+    std::vector<int64_t> outShape = {1, 8};
+    std::vector<float> outHostData(8, 1);
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
 
-    int32_t axes=0;
+    int32_t axes = 0;
     int32_t keepdims = 1;
-    ret = aclnnReduceMeanGetWorkspaceSize(selfX,axes, keepdims, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMeanGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnReduceMeanV2GetWorkspaceSize(selfX, axes, keepdims, out, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMeanV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     void* workspaceAddr = nullptr;
     if (workspaceSize > static_cast<uint64_t>(0)) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
-    ret = aclnnReduceMean(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMean failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnReduceMeanV2(workspaceAddr, workspaceSize, executor, stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceMeanV2 failed. ERROR: %d\n", ret); return ret);
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
     PrintOutResult(outShape, &outDeviceAddr);
