@@ -138,7 +138,9 @@ static ge::graphStatus OnehotTilingFunc(gert::TilingContext* context)
     uint64_t blocksTotal = (inputLengthBytes + BLOCK_SIZE - 1ULL) / BLOCK_SIZE;
     uint64_t coreNum64 = static_cast<uint64_t>(coreNum);
     if (coreNum64 > blocksTotal) coreNum64 = blocksTotal;
-    if (coreNum64 == 0ULL) coreNum64 = 1ULL; // 最少 1 core
+    OP_CHECK_IF(
+        coreNum64 == 0ULL,
+        OP_LOGE(context, "inputLengthBytes invalid"), return ge::GRAPH_FAILED);
     uint32_t finalCoreNum = static_cast<uint32_t>(coreNum64);
     uint64_t everyCoreInputBlockNum = blocksTotal / coreNum64; // 基本块数
     uint32_t tailBlockNum = static_cast<uint32_t>(blocksTotal % coreNum64); // 前 tailBlockNum 个核是 big-core
