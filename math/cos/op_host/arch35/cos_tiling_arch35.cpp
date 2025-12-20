@@ -17,6 +17,7 @@
 #include "atvoss/broadcast/broadcast_tiling.h"
 #include "math/cos/op_kernel/arch35/cos_dag.h"
 #include "math/cos/op_kernel/arch35/cos_struct.h"
+#include "tiling/platform/platform_ascendc.h"
 
 #include <iostream>
 
@@ -140,8 +141,18 @@ static ge::graphStatus TilingForCos(gert::TilingContext* tilingContextGen)
     return baseOpTiling.RunTiling();
 }
 
-ge::graphStatus TilingPrepareForCos([[maybe_unused]]gert::TilingParseContext* context)
+ge::graphStatus TilingPrepareForCos(gert::TilingParseContext* context)
 {
+    OP_LOGD(context->GetNodeName(), "TilingPrepareForCos is running.");
+    auto compileInfo = context->GetCompiledInfo<ElewiseCompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
+    uint64_t ubSize;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    compileInfo->ubSize = static_cast<int64_t>(ubSize);
     return ge::GRAPH_SUCCESS;
 }
 
