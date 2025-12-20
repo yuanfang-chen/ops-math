@@ -7,8 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
- 
- /*!
+
+/*!
  * \file clip_by_value_v2.cpp
  * \brief
  */
@@ -21,10 +21,9 @@
 namespace aicpu {
 class ClipByValueV2CpuKernel final : public CpuKernel {
 public:
-  ClipByValueV2CpuKernel() = default;
-  ~ClipByValueV2CpuKernel() override = default;
-  uint32_t Compute(CpuKernelContext &ctx) override;
+    ClipByValueV2CpuKernel() = default;
+    ~ClipByValueV2CpuKernel() override = default;
+    uint32_t Compute(CpuKernelContext& ctx) override;
 };
-}  // namespace aicpu
+} // namespace aicpu
 #endif
-

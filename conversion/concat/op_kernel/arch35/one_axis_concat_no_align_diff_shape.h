@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -27,8 +27,8 @@ using namespace Ops::Base;
 template <typename T, typename U, typename TILINGDATA = ConcatTilingData>
 class OneAxisConcatNoAlignDiffShape {
 public:
-    __aicore__ inline OneAxisConcatNoAlignDiffShape(const TILINGDATA& tilingData, TPipe &pipe) :
-        tilingData_(tilingData), pipe_(pipe) {};
+    __aicore__ inline OneAxisConcatNoAlignDiffShape(const TILINGDATA& tilingData, TPipe& pipe)
+        : tilingData_(tilingData), pipe_(pipe){};
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR dst);
     __aicore__ inline void Process();
 
@@ -41,16 +41,17 @@ private:
     __aicore__ inline void ProcessBlockSplitDim0SplitDim1();
     __aicore__ inline void ProcessBlockSplitDim1();
     __aicore__ inline int64_t GetTensorDim1(int64_t idx);
-    __aicore__ inline void ComputeSplitDim1(LocalTensor<T> dstLocal, LocalTensor<T> srcLocal, uint32_t rows,
-        uint32_t cols, uint32_t dstOffset, uint32_t curLoopHandleCols);
-    __aicore__ inline void GenScatterIndex(U curLoopHandleCols, U curTensorStartCols,
-        U curLoopHandleCurTensorCols, LocalTensor<U> &indexLocal);
-    __aicore__ inline void ScatterSplitDim1(LocalTensor<T> dstLocal, LocalTensor<T> srcLocal,
-        LocalTensor<U> indexLocal, uint32_t curLoopHandleRows, uint32_t curLoopHandleCols,
-        uint32_t curLoopHandleCurTensorCols);
+    __aicore__ inline void ComputeSplitDim1(
+        LocalTensor<T> dstLocal, LocalTensor<T> srcLocal, uint32_t rows, uint32_t cols, uint32_t dstOffset,
+        uint32_t curLoopHandleCols);
+    __aicore__ inline void GenScatterIndex(
+        U curLoopHandleCols, U curTensorStartCols, U curLoopHandleCurTensorCols, LocalTensor<U>& indexLocal);
+    __aicore__ inline void ScatterSplitDim1(
+        LocalTensor<T> dstLocal, LocalTensor<T> srcLocal, LocalTensor<U> indexLocal, uint32_t curLoopHandleRows,
+        uint32_t curLoopHandleCols, uint32_t curLoopHandleCurTensorCols);
 
 private:
-    TPipe &pipe_;
+    TPipe& pipe_;
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueue_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue_;
     TBuf<QuePosition::VECCALC> indexBuf_;
@@ -68,11 +69,11 @@ private:
     TensorDesc<T> desc_;
     ListTensorDesc inputList_;
     uint64_t buf_[ARRAY_SIZE];
-    static constexpr uint32_t SCATTER_MAX_LEN =  GetVRegSize() * DIGIT_FOUR / sizeof(U);
-    static constexpr uint32_t COLS_SIZE_UNROLL4 =  GetVRegSize() * DIGIT_THREE / sizeof(U);
-    static constexpr uint32_t COLS_SIZE_UNROLL3 =  GetVRegSize() * DIGIT_TWO / sizeof(U);
-    static constexpr uint32_t COLS_SIZE_UNROLL2 =  GetVRegSize() / sizeof(U);
-    static constexpr uint32_t COLS_SIZE_UNROLL1 =  GetVRegSize() / DIGIT_TWO / sizeof(U);
+    static constexpr uint32_t SCATTER_MAX_LEN = GetVRegSize() * DIGIT_FOUR / sizeof(U);
+    static constexpr uint32_t COLS_SIZE_UNROLL4 = GetVRegSize() * DIGIT_THREE / sizeof(U);
+    static constexpr uint32_t COLS_SIZE_UNROLL3 = GetVRegSize() * DIGIT_TWO / sizeof(U);
+    static constexpr uint32_t COLS_SIZE_UNROLL2 = GetVRegSize() / sizeof(U);
+    static constexpr uint32_t COLS_SIZE_UNROLL1 = GetVRegSize() / DIGIT_TWO / sizeof(U);
 };
 
 template <typename T, typename U, typename TILINGDATA>
@@ -139,7 +140,7 @@ template <typename T, typename U, typename TILINGDATA>
 __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::ProcessBlockSplitDim1()
 {
     GlobalTensor<T> srcGlobal;
-    DataCopyPadExtParams<T> padParams = { false, 0, 0, 0 };
+    DataCopyPadExtParams<T> padParams = {false, 0, 0, 0};
     int64_t totalCopyCols = 0;
     int64_t colsOffset = startTensorOffset_;
     int64_t tensorIdx = startTensorIdx_;
@@ -164,9 +165,9 @@ __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::ProcessB
             if (isSplit) {
                 copyCols = tilingData_.ubFactorDim1 - totalCopyCols;
             }
-            DataCopyExtParams copyInParam = {rows, static_cast<uint32_t>(copyCols * sizeof(T)),
-                static_cast<int64_t>((dim1Size - copyCols) * sizeof(T)), static_cast<int64_t>(copyCols * sizeof(T)),
-                0};
+            DataCopyExtParams copyInParam = {
+                rows, static_cast<uint32_t>(copyCols * sizeof(T)),
+                static_cast<int64_t>((dim1Size - copyCols) * sizeof(T)), static_cast<int64_t>(copyCols * sizeof(T)), 0};
             srcGlobal.SetGlobalBuffer(GetTensorAddr(tensorIdx, blockOffset_ * dim1Size + colsOffset));
             DataCopyPad<T, PaddingMode::Compact>(srcLocal[tensorStride], srcGlobal, copyInParam, padParams);
             ComputeSplitDim1(dstLocal, srcLocal[tensorStride], rows, copyCols, totalCopyCols, curLoopHandleCols);
@@ -179,8 +180,8 @@ __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::ProcessB
             totalCopyCols += copyCols;
             tensorStride += CeilAlign(rows * copyCols, numPerBlock_);
         }
-        if (tensorIdx > endTensorIdx_ || totalCopyCols == tilingData_.ubFactorDim1 ||(extraCols > 0 &&
-            extraCols < numPerBlock_)) {
+        if (tensorIdx > endTensorIdx_ || totalCopyCols == tilingData_.ubFactorDim1 ||
+            (extraCols > 0 && extraCols < numPerBlock_)) {
             inQueue_.FreeTensor(srcLocal);
             srcLocal = inQueue_.AllocTensor<T>();
             CopyOut(dstLocal, outTensorColsOffset, rows, totalCopyCols);
@@ -203,7 +204,7 @@ __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::ProcessB
     }
 
     GlobalTensor<T> srcGlobal;
-    DataCopyPadExtParams<T> padParams = { false, 0, 0, 0 };
+    DataCopyPadExtParams<T> padParams = {false, 0, 0, 0};
     uint32_t curLoopHandleCols = static_cast<uint32_t>(tilingData_.ubFactorDim1);
     for (int64_t i = 0; i < loopSizeDim0; i++) {
         int64_t totalCopyCols = 0;
@@ -227,11 +228,12 @@ __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::ProcessB
                 if (isSplit) {
                     copyCols = tilingData_.ubFactorDim1 - totalCopyCols;
                 }
-                DataCopyExtParams copyInParam = {rows, static_cast<uint32_t>(copyCols * sizeof(T)),
-                    static_cast<int64_t>((dim1Size - copyCols) * sizeof(T)),
-                    static_cast<int64_t>(copyCols * sizeof(T)), 0};
-                srcGlobal.SetGlobalBuffer(GetTensorAddr(tensorIdx,
-                    blockOffset_ * dim1Size + loopOffsetInCols * dim1Size + colsOffset));
+                DataCopyExtParams copyInParam = {
+                    rows, static_cast<uint32_t>(copyCols * sizeof(T)),
+                    static_cast<int64_t>((dim1Size - copyCols) * sizeof(T)), static_cast<int64_t>(copyCols * sizeof(T)),
+                    0};
+                srcGlobal.SetGlobalBuffer(
+                    GetTensorAddr(tensorIdx, blockOffset_ * dim1Size + loopOffsetInCols * dim1Size + colsOffset));
                 DataCopyPad<T, PaddingMode::Compact>(srcLocal[tensorStride], srcGlobal, copyInParam, padParams);
                 ComputeSplitDim1(dstLocal, srcLocal[tensorStride], rows, copyCols, totalCopyCols, curLoopHandleCols);
                 if (isSplit) {
@@ -273,7 +275,8 @@ __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::ProcessB
     }
     if (GetBlockIdx() == GetBlockNum() - 1) {
         CopyInNoSplitDim1(loopSize * tilingData_.ubFactorDim0, tilingData_.tailUbFactorDim0);
-        CopyOut(loopSize * tilingData_.ubFactorDim0 * tilingData_.catDim1,
+        CopyOut(
+            loopSize * tilingData_.ubFactorDim0 * tilingData_.catDim1,
             tilingData_.tailUbFactorDim0 * tilingData_.catDim1);
     }
 }
@@ -283,13 +286,13 @@ __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::ScatterS
     LocalTensor<T> dstLocal, LocalTensor<T> srcLocal, LocalTensor<U> indexLocal, uint32_t curLoopHandleRows,
     uint32_t curLoopHandleCols, uint32_t curLoopHandleCurTensorCols)
 {
-    constexpr uint32_t vfLen =  GetVRegSize() / sizeof(U);
+    constexpr uint32_t vfLen = GetVRegSize() / sizeof(U);
     uint16_t regFactorDim0 = vfLen / curLoopHandleCurTensorCols;
     uint16_t size0 = curLoopHandleRows / regFactorDim0;
     uint16_t tailRegFactorDim0 = curLoopHandleRows - size0 * regFactorDim0;
-    auto indexAddr = (__ubuf__ U *)indexLocal.GetPhyAddr();
-    auto dstAddr = (__ubuf__ T *)dstLocal.GetPhyAddr();
-    auto srcAddr = (__ubuf__ T *)srcLocal.GetPhyAddr();
+    auto indexAddr = (__ubuf__ U*)indexLocal.GetPhyAddr();
+    auto dstAddr = (__ubuf__ T*)dstLocal.GetPhyAddr();
+    auto srcAddr = (__ubuf__ T*)srcLocal.GetPhyAddr();
 
     __VEC_SCOPE__
     {
@@ -372,9 +375,9 @@ __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::CopyInNo
         srcGlobal.SetGlobalBuffer(GetTensorAddr(i, blockOffset_ * dim1));
         uint32_t burstLen = rows * dim1 * sizeof(T);
         DataCopyExtParams copyInParam = {1, burstLen, 0, static_cast<int64_t>(burstLen), 0};
-        DataCopyPadExtParams<T> padParams = { false, 0, 0, 0 };
-        DataCopyPad<T, PaddingMode::Compact>(srcLocal[tensorStride], srcGlobal[srcRowsOffset * dim1], copyInParam,
-            padParams);
+        DataCopyPadExtParams<T> padParams = {false, 0, 0, 0};
+        DataCopyPad<T, PaddingMode::Compact>(
+            srcLocal[tensorStride], srcGlobal[srcRowsOffset * dim1], copyInParam, padParams);
         ComputeSplitDim1(dstLocal, srcLocal[tensorStride], rows, dim1, curDim1Offset, curLoopHandleCols);
         curDim1Offset += dim1;
         tensorStride += (rows * dim1 + numPerBlock_ - 1) / numPerBlock_ * numPerBlock_;
@@ -385,10 +388,10 @@ __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::CopyInNo
 
 template <typename T, typename U, typename TILINGDATA>
 __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::GenScatterIndex(
-    U curLoopHandleCols, U curTensorStartCols, U curLoopHandleCurTensorCols, LocalTensor<U> &indexLocal)
+    U curLoopHandleCols, U curTensorStartCols, U curLoopHandleCurTensorCols, LocalTensor<U>& indexLocal)
 {
-    constexpr uint32_t vfLen =  GetVRegSize() / sizeof(U);
-    auto dstAddr = (__ubuf__ U *)indexLocal.GetPhyAddr();
+    constexpr uint32_t vfLen = GetVRegSize() / sizeof(U);
+    auto dstAddr = (__ubuf__ U*)indexLocal.GetPhyAddr();
 
     __VEC_SCOPE__
     {
@@ -418,22 +421,21 @@ __aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::GenScatt
 }
 
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::CopyOut(LocalTensor<T> dstLocal,
-    int64_t dstOffset, uint16_t rows, int64_t cols)
+__aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::CopyOut(
+    LocalTensor<T> dstLocal, int64_t dstOffset, uint16_t rows, int64_t cols)
 {
     auto mTE3WaitVEventID = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
     SetFlag<HardEvent::V_MTE3>(mTE3WaitVEventID);
     WaitFlag<HardEvent::V_MTE3>(mTE3WaitVEventID);
-    DataCopyExtParams copyOutParam = {rows, static_cast<uint32_t>(cols * sizeof(T)),
-        (tilingData_.ubFactorDim1 - cols) / numPerBlock_,
+    DataCopyExtParams copyOutParam = {
+        rows, static_cast<uint32_t>(cols * sizeof(T)), (tilingData_.ubFactorDim1 - cols) / numPerBlock_,
         static_cast<int64_t>((tilingData_.catDim1 - cols) * sizeof(T)), 0};
     DataCopyPad(dstGlobal_[dstOffset], dstLocal, copyOutParam);
     outQueue_.FreeTensor(dstLocal);
 }
 
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::CopyOut(int64_t dstOffset,
-    int64_t dataLen)
+__aicore__ inline void OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::CopyOut(int64_t dstOffset, int64_t dataLen)
 {
     LocalTensor<T> dstLocal = outQueue_.DeQue<T>();
     DataCopyExtParams copyOutParam = {0, 0, 0, 0, 0};
@@ -453,6 +455,6 @@ __aicore__ inline int64_t OneAxisConcatNoAlignDiffShape<T, U, TILINGDATA>::GetTe
     return concatDimSize_ * tilingData_.sameShapeTensorDim1;
 }
 
-}  // namespace Concat
+} // namespace Concat
 
-#endif  // ONE_AXIS_CONCAT_NO_ALIGN_DIFF_SHAPE
+#endif // ONE_AXIS_CONCAT_NO_ALIGN_DIFF_SHAPE

@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -26,8 +26,8 @@ using namespace AscendC;
 template <typename T, typename U, typename TILINGDATA = ConcatTilingData>
 class OneAxisConcatNoAlignGather {
 public:
-    __aicore__ inline OneAxisConcatNoAlignGather(const TILINGDATA& tilingData, TPipe &pipe) :
-        tilingData_(tilingData), pipe_(pipe) {};
+    __aicore__ inline OneAxisConcatNoAlignGather(const TILINGDATA& tilingData, TPipe& pipe)
+        : tilingData_(tilingData), pipe_(pipe){};
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR dst);
     __aicore__ inline void Process();
 
@@ -40,23 +40,24 @@ private:
     __aicore__ inline void ProcessBlockSplitDim0NoSplitDim1();
     __aicore__ inline void ProcessBlockSplitDim1();
     __aicore__ inline void ProcessBlockSplitDim0SplitDim1();
-    __aicore__ inline void GenGatherIndex(uint32_t cols, uint32_t tensorStride, uint32_t inputCols,
-        LocalTensor<U> &indexLocal);
+    __aicore__ inline void GenGatherIndex(
+        uint32_t cols, uint32_t tensorStride, uint32_t inputCols, LocalTensor<U>& indexLocal);
     __aicore__ inline void ComputeNoSplitDim1(uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols);
-    __aicore__ inline void ComputeNoSplitDim1B8(uint32_t rows, uint32_t cols, uint32_t tensorStride,
-    uint32_t inputCols);
-    __aicore__ inline void ComputeNoSplitDim1Norm(uint32_t rows, uint32_t cols, uint32_t tensorStride,
-    uint32_t inputCols);
- template <const bool needColAlign=true>
+    __aicore__ inline void ComputeNoSplitDim1B8(
+        uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols);
+    __aicore__ inline void ComputeNoSplitDim1Norm(
+        uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols);
+    template <const bool needColAlign = true>
     __aicore__ inline void ComputeSplitDim1(uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols);
-    template <const bool needColAlign=true>
+    template <const bool needColAlign = true>
     __aicore__ inline void ComputeSplitDim1B8(uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols);
-    template <const bool needColAlign=true>
-    __aicore__ inline void ComputeSplitDim1Norm(uint32_t rows, uint32_t cols, uint32_t tensorStride,
-        uint32_t inputCols);
+    template <const bool needColAlign = true>
+    __aicore__ inline void ComputeSplitDim1Norm(
+        uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols);
     __aicore__ inline void ProcessPerLoop(int64_t srcRowsOffset, int64_t rows, const SplitLoopParam& params);
+
 private:
-    TPipe &pipe_;
+    TPipe& pipe_;
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueue_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue_;
     TBuf<QuePosition::VECCALC> indexBuf_;
@@ -66,7 +67,7 @@ private:
     int64_t blockOffset_ = 0;
     int64_t blockIdx_ = 0;
 
-    int64_t numPerBlock_ = BYTES_PER_BLOCK /sizeof(T);
+    int64_t numPerBlock_ = BYTES_PER_BLOCK / sizeof(T);
     int64_t colsUsedCoreNum_ = 1;
     int64_t rowsUsedCoreNum_ = 1;
 
@@ -99,14 +100,14 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::Init(GM_ADD
         startTensorOffset_ = 0;
     }
     if constexpr (IsSame<TILINGDATA, ConcatTilingDataNoArray>::value) {
-      blockOffset_ = blockIdx_ * tilingData_.ubFactorDim0 * tilingData_.blockFactor;
-      dstGlobal_.SetGlobalBuffer((__gm__ T*)dst + blockOffset_ * tilingData_.catDim1);
+        blockOffset_ = blockIdx_ * tilingData_.ubFactorDim0 * tilingData_.blockFactor;
+        dstGlobal_.SetGlobalBuffer((__gm__ T*)dst + blockOffset_ * tilingData_.catDim1);
     } else {
-      rowsUsedCoreNum_ = tilingData_.uoDim0;
-      colsUsedCoreNum_ = GetBlockNum() / rowsUsedCoreNum_;
-      blockOffset_ = tilingData_.ubFactorDim0 * (blockIdx_ / colsUsedCoreNum_);
-      int64_t colOffset = (blockIdx_ % colsUsedCoreNum_) * tilingData_.blockFactor * tilingData_.ubFactorDim1;
-      dstGlobal_.SetGlobalBuffer((__gm__ T*)dst + blockOffset_ * tilingData_.catDim1 + colOffset);
+        rowsUsedCoreNum_ = tilingData_.uoDim0;
+        colsUsedCoreNum_ = GetBlockNum() / rowsUsedCoreNum_;
+        blockOffset_ = tilingData_.ubFactorDim0 * (blockIdx_ / colsUsedCoreNum_);
+        int64_t colOffset = (blockIdx_ % colsUsedCoreNum_) * tilingData_.blockFactor * tilingData_.ubFactorDim1;
+        dstGlobal_.SetGlobalBuffer((__gm__ T*)dst + blockOffset_ * tilingData_.catDim1 + colOffset);
     }
 
     pipe_.InitBuffer(inQueue_, BUFFER_NUM, tilingData_.bufferSize * sizeof(T));
@@ -117,8 +118,7 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::Init(GM_ADD
 }
 
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline __gm__ T* OneAxisConcatNoAlignGather<T, U, TILINGDATA>::GetTensorAddr(uint32_t index,
-    int64_t offset)
+__aicore__ inline __gm__ T* OneAxisConcatNoAlignGather<T, U, TILINGDATA>::GetTensorAddr(uint32_t index, int64_t offset)
 {
     return inputList_.GetDataPtr<T>(index) + offset;
 }
@@ -131,7 +131,7 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::Process()
     }
     if constexpr (IsSame<TILINGDATA, ConcatTilingData>::value) {
         ProcessBlockSplitDim1();
-    }else {
+    } else {
         if (tilingData_.ubSplitDim1 == 0) {
             ProcessBlockSplitDim0NoSplitDim1();
         } else {
@@ -139,7 +139,6 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::Process()
         }
     }
 }
-
 
 template <typename T, typename U, typename TILINGDATA>
 __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ProcessBlockSplitDim1()
@@ -153,9 +152,9 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ProcessBloc
     }
     int64_t handleTensorNum = (endTensorIdx_ - startTensorIdx_) + 1;
     int64_t perLoopDealTensorNum = (tilingData_.bufferSize - copyRowsNum * numPerBlock_) /
-        (copyRowsNum * tilingData_.sameShapeTensorDim1 + numPerBlock_);
-    int64_t tensorStride = (copyRowsNum * tilingData_.sameShapeTensorDim1 + numPerBlock_ - 1) /
-        numPerBlock_ * numPerBlock_;
+                                   (copyRowsNum * tilingData_.sameShapeTensorDim1 + numPerBlock_);
+    int64_t tensorStride =
+        (copyRowsNum * tilingData_.sameShapeTensorDim1 + numPerBlock_ - 1) / numPerBlock_ * numPerBlock_;
     int64_t dim1Loop = handleTensorNum / perLoopDealTensorNum;
     int64_t tailLoopDealTensorNum = handleTensorNum - dim1Loop * perLoopDealTensorNum;
     if (tailLoopDealTensorNum == 0) {
@@ -163,31 +162,39 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ProcessBloc
         tailLoopDealTensorNum = perLoopDealTensorNum;
     }
     LocalTensor<U> indexLocal = indexBuf_.Get<U>();
-    GenGatherIndex(perLoopDealTensorNum * tilingData_.sameShapeTensorDim1, tensorStride,
-        tilingData_.sameShapeTensorDim1, indexLocal);
-    SplitLoopParam param = {startTensorIdx_, handleTensorNum, perLoopDealTensorNum, tailLoopDealTensorNum,
-                            dim1Loop, tensorStride};
+    GenGatherIndex(
+        perLoopDealTensorNum * tilingData_.sameShapeTensorDim1, tensorStride, tilingData_.sameShapeTensorDim1,
+        indexLocal);
+    SplitLoopParam param = {startTensorIdx_,       handleTensorNum, perLoopDealTensorNum,
+                            tailLoopDealTensorNum, dim1Loop,        tensorStride};
     ProcessPerLoop(0, copyRowsNum, param);
 }
 
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ProcessPerLoop(int64_t srcRowsOffset,
-    int64_t rows, const SplitLoopParam& params)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ProcessPerLoop(
+    int64_t srcRowsOffset, int64_t rows, const SplitLoopParam& params)
 {
     for (int64_t i = 0; i < params.loopSize; i++) {
-        CopyInNoSplitDim1(srcRowsOffset, rows, params.startTensorIdx + i * params.perLoopDealTensorNum,
-                        params.startTensorIdx + (i+1) * params.perLoopDealTensorNum);
-        ComputeSplitDim1(rows, params.perLoopDealTensorNum * tilingData_.sameShapeTensorDim1, params.tensorStride,
+        CopyInNoSplitDim1(
+            srcRowsOffset, rows, params.startTensorIdx + i * params.perLoopDealTensorNum,
+            params.startTensorIdx + (i + 1) * params.perLoopDealTensorNum);
+        ComputeSplitDim1(
+            rows, params.perLoopDealTensorNum * tilingData_.sameShapeTensorDim1, params.tensorStride,
             tilingData_.sameShapeTensorDim1);
-        CopyOut(srcRowsOffset * tilingData_.catDim1 + i * params.perLoopDealTensorNum *
-            tilingData_.sameShapeTensorDim1, rows, params.perLoopDealTensorNum * tilingData_.sameShapeTensorDim1);
+        CopyOut(
+            srcRowsOffset * tilingData_.catDim1 + i * params.perLoopDealTensorNum * tilingData_.sameShapeTensorDim1,
+            rows, params.perLoopDealTensorNum * tilingData_.sameShapeTensorDim1);
     }
-    CopyInNoSplitDim1(srcRowsOffset, rows, params.startTensorIdx + params.loopSize * params.perLoopDealTensorNum,
+    CopyInNoSplitDim1(
+        srcRowsOffset, rows, params.startTensorIdx + params.loopSize * params.perLoopDealTensorNum,
         params.startTensorIdx + params.handleTensorNum);
-    ComputeSplitDim1(rows, params.tailLoopDealTensorNum * tilingData_.sameShapeTensorDim1, params.tensorStride,
+    ComputeSplitDim1(
+        rows, params.tailLoopDealTensorNum * tilingData_.sameShapeTensorDim1, params.tensorStride,
         tilingData_.sameShapeTensorDim1);
-    CopyOut(srcRowsOffset * tilingData_.catDim1 + params.loopSize * params.perLoopDealTensorNum *
-        tilingData_.sameShapeTensorDim1, rows, params.tailLoopDealTensorNum * tilingData_.sameShapeTensorDim1);
+    CopyOut(
+        srcRowsOffset * tilingData_.catDim1 +
+            params.loopSize * params.perLoopDealTensorNum * tilingData_.sameShapeTensorDim1,
+        rows, params.tailLoopDealTensorNum * tilingData_.sameShapeTensorDim1);
 }
 
 template <typename T, typename U, typename TILINGDATA>
@@ -199,9 +206,9 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ProcessBloc
     }
 
     int64_t perLoopDealTensorNum = (tilingData_.bufferSize - tilingData_.ubFactorDim0 * numPerBlock_) /
-        (tilingData_.ubFactorDim0 * tilingData_.sameShapeTensorDim1 + numPerBlock_);
-    int64_t tensorStride = (tilingData_.ubFactorDim0 * tilingData_.sameShapeTensorDim1 + numPerBlock_ - 1) /
-        numPerBlock_ * numPerBlock_;
+                                   (tilingData_.ubFactorDim0 * tilingData_.sameShapeTensorDim1 + numPerBlock_);
+    int64_t tensorStride =
+        (tilingData_.ubFactorDim0 * tilingData_.sameShapeTensorDim1 + numPerBlock_ - 1) / numPerBlock_ * numPerBlock_;
     int64_t dim1Loop = tilingData_.tensorNum / perLoopDealTensorNum;
     int64_t tailLoopDealTensorNum = tilingData_.tensorNum - dim1Loop * perLoopDealTensorNum;
     if (tailLoopDealTensorNum == 0) {
@@ -211,19 +218,21 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ProcessBloc
 
     LocalTensor<U> indexLocal = indexBuf_.Get<U>();
     if (loopSizeDim0 > 0) {
-        GenGatherIndex(perLoopDealTensorNum * tilingData_.sameShapeTensorDim1, tensorStride,
-            tilingData_.sameShapeTensorDim1, indexLocal);
+        GenGatherIndex(
+            perLoopDealTensorNum * tilingData_.sameShapeTensorDim1, tensorStride, tilingData_.sameShapeTensorDim1,
+            indexLocal);
     }
-    SplitLoopParam param = {0, tilingData_.tensorNum, perLoopDealTensorNum, tailLoopDealTensorNum, dim1Loop,
-        tensorStride};
+    SplitLoopParam param = {0,        tilingData_.tensorNum, perLoopDealTensorNum, tailLoopDealTensorNum,
+                            dim1Loop, tensorStride};
     for (int64_t i = 0; i < loopSizeDim0; i++) {
         ProcessPerLoop(i * tilingData_.ubFactorDim0, tilingData_.ubFactorDim0, param);
     }
     if (blockIdx_ == GetBlockNum() - 1) {
         tensorStride = (tilingData_.tailUbFactorDim0 * tilingData_.sameShapeTensorDim1 + numPerBlock_ - 1) /
-            numPerBlock_ * numPerBlock_;
-        GenGatherIndex(perLoopDealTensorNum * tilingData_.sameShapeTensorDim1, tensorStride,
-            tilingData_.sameShapeTensorDim1, indexLocal);
+                       numPerBlock_ * numPerBlock_;
+        GenGatherIndex(
+            perLoopDealTensorNum * tilingData_.sameShapeTensorDim1, tensorStride, tilingData_.sameShapeTensorDim1,
+            indexLocal);
         param.tensorStride = tensorStride;
         ProcessPerLoop(loopSizeDim0 * tilingData_.ubFactorDim0, tilingData_.tailUbFactorDim0, param);
     }
@@ -232,10 +241,9 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ProcessBloc
 template <typename T, typename U, typename TILINGDATA>
 __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ProcessBlockSplitDim0NoSplitDim1()
 {
-    int64_t loopSize = (blockIdx_ == GetBlockNum() - 1) ? tilingData_.tailBlockFactor - 1 :
-        tilingData_.blockFactor;
-    int64_t tensorStride = (tilingData_.ubFactorDim0 * tilingData_.sameShapeTensorDim1 + numPerBlock_ - 1) /
-        numPerBlock_ * numPerBlock_;
+    int64_t loopSize = (blockIdx_ == GetBlockNum() - 1) ? tilingData_.tailBlockFactor - 1 : tilingData_.blockFactor;
+    int64_t tensorStride =
+        (tilingData_.ubFactorDim0 * tilingData_.sameShapeTensorDim1 + numPerBlock_ - 1) / numPerBlock_ * numPerBlock_;
     LocalTensor<U> indexLocal = indexBuf_.Get<U>();
     if (loopSize > 0) {
         GenGatherIndex(tilingData_.catDim1, tensorStride, tilingData_.sameShapeTensorDim1, indexLocal);
@@ -243,49 +251,49 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ProcessBloc
     if (tilingData_.catDim1 * sizeof(U) <= GetVRegSize()) {
         for (int64_t i = 0; i < loopSize; i++) {
             CopyInNoSplitDim1(i * tilingData_.ubFactorDim0, tilingData_.ubFactorDim0, 0, tilingData_.tensorNum);
-            ComputeNoSplitDim1(tilingData_.ubFactorDim0, tilingData_.catDim1, tensorStride,
-                tilingData_.sameShapeTensorDim1);
-            CopyOut(i * tilingData_.ubFactorDim0 * tilingData_.catDim1,
-                tilingData_.ubFactorDim0 * tilingData_.catDim1);
+            ComputeNoSplitDim1(
+                tilingData_.ubFactorDim0, tilingData_.catDim1, tensorStride, tilingData_.sameShapeTensorDim1);
+            CopyOut(i * tilingData_.ubFactorDim0 * tilingData_.catDim1, tilingData_.ubFactorDim0 * tilingData_.catDim1);
         }
         tensorStride = (tilingData_.tailUbFactorDim0 * tilingData_.sameShapeTensorDim1 + numPerBlock_ - 1) /
-            numPerBlock_ * numPerBlock_;
+                       numPerBlock_ * numPerBlock_;
         if (blockIdx_ == GetBlockNum() - 1) {
             GenGatherIndex(tilingData_.catDim1, tensorStride, tilingData_.sameShapeTensorDim1, indexLocal);
-            CopyInNoSplitDim1(loopSize * tilingData_.ubFactorDim0, tilingData_.tailUbFactorDim0, 0,
-                tilingData_.tensorNum);
-            ComputeNoSplitDim1(tilingData_.tailUbFactorDim0, tilingData_.catDim1, tensorStride,
-                tilingData_.sameShapeTensorDim1);
-            CopyOut(loopSize * tilingData_.ubFactorDim0 * tilingData_.catDim1,
+            CopyInNoSplitDim1(
+                loopSize * tilingData_.ubFactorDim0, tilingData_.tailUbFactorDim0, 0, tilingData_.tensorNum);
+            ComputeNoSplitDim1(
+                tilingData_.tailUbFactorDim0, tilingData_.catDim1, tensorStride, tilingData_.sameShapeTensorDim1);
+            CopyOut(
+                loopSize * tilingData_.ubFactorDim0 * tilingData_.catDim1,
                 tilingData_.tailUbFactorDim0 * tilingData_.catDim1);
         }
     } else {
         for (int64_t i = 0; i < loopSize; i++) {
             CopyInNoSplitDim1(i * tilingData_.ubFactorDim0, tilingData_.ubFactorDim0, 0, tilingData_.tensorNum);
-            ComputeSplitDim1<false>(tilingData_.ubFactorDim0, tilingData_.catDim1, tensorStride,
-                tilingData_.sameShapeTensorDim1);
-            CopyOut(i * tilingData_.ubFactorDim0 * tilingData_.catDim1,
-                tilingData_.ubFactorDim0 * tilingData_.catDim1);
+            ComputeSplitDim1<false>(
+                tilingData_.ubFactorDim0, tilingData_.catDim1, tensorStride, tilingData_.sameShapeTensorDim1);
+            CopyOut(i * tilingData_.ubFactorDim0 * tilingData_.catDim1, tilingData_.ubFactorDim0 * tilingData_.catDim1);
         }
         tensorStride = (tilingData_.sameShapeTensorDim1 * tilingData_.tailUbFactorDim0 + numPerBlock_ - 1) /
-            numPerBlock_ * numPerBlock_;
+                       numPerBlock_ * numPerBlock_;
         if (blockIdx_ == GetBlockNum() - 1) {
             GenGatherIndex(tilingData_.catDim1, tensorStride, tilingData_.sameShapeTensorDim1, indexLocal);
-            CopyInNoSplitDim1(tilingData_.ubFactorDim0 * loopSize, tilingData_.tailUbFactorDim0, 0,
-                tilingData_.tensorNum);
-            ComputeSplitDim1<false>(tilingData_.tailUbFactorDim0, tilingData_.catDim1, tensorStride,
-                tilingData_.sameShapeTensorDim1);
-            CopyOut(loopSize * tilingData_.ubFactorDim0 * tilingData_.catDim1,
+            CopyInNoSplitDim1(
+                tilingData_.ubFactorDim0 * loopSize, tilingData_.tailUbFactorDim0, 0, tilingData_.tensorNum);
+            ComputeSplitDim1<false>(
+                tilingData_.tailUbFactorDim0, tilingData_.catDim1, tensorStride, tilingData_.sameShapeTensorDim1);
+            CopyOut(
+                loopSize * tilingData_.ubFactorDim0 * tilingData_.catDim1,
                 tilingData_.tailUbFactorDim0 * tilingData_.catDim1);
         }
     }
 }
 
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::GenGatherIndex(uint32_t cols,
-    uint32_t tensorStride, uint32_t inputCols, LocalTensor<U> &indexLocal)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::GenGatherIndex(
+    uint32_t cols, uint32_t tensorStride, uint32_t inputCols, LocalTensor<U>& indexLocal)
 {
-    auto dstAddr = (__ubuf__ U *)indexLocal.GetPhyAddr();
+    auto dstAddr = (__ubuf__ U*)indexLocal.GetPhyAddr();
 
     __VEC_SCOPE__
     {
@@ -336,12 +344,11 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::GenGatherIn
     }
 }
 
-
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSplitDim1(uint32_t rows,
-    uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSplitDim1(
+    uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
 {
-    if constexpr (sizeof(T)==1) {
+    if constexpr (sizeof(T) == 1) {
         ComputeNoSplitDim1B8(rows, cols, tensorStride, inputCols);
     } else {
         ComputeNoSplitDim1Norm(rows, cols, tensorStride, inputCols);
@@ -349,8 +356,8 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSp
 }
 
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSplitDim1Norm(uint32_t rows,
-    uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSplitDim1Norm(
+    uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
 {
     LocalTensor<T> srcLocal = inQueue_.DeQue<T>();
     LocalTensor<T> dstLocal = outQueue_.AllocTensor<T>();
@@ -359,11 +366,11 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSp
     uint16_t size0 = rows / regFactorDim0;
     uint16_t tailRegFactorDim0 = rows - size0 * regFactorDim0;
     uint32_t stride = inputCols * regFactorDim0;
-    auto dstAddr = (__ubuf__ T *)dstLocal.GetPhyAddr();
-    auto srcAddr = (__ubuf__ T *)srcLocal.GetPhyAddr();
+    auto dstAddr = (__ubuf__ T*)dstLocal.GetPhyAddr();
+    auto srcAddr = (__ubuf__ T*)srcLocal.GetPhyAddr();
     LocalTensor<U> indexLocal = indexBuf_.Get<U>();
-    auto indexAddr = (__ubuf__ U *)indexLocal.GetPhyAddr();
-     __VEC_SCOPE__
+    auto indexAddr = (__ubuf__ U*)indexLocal.GetPhyAddr();
+    __VEC_SCOPE__
     {
         AscendC::MicroAPI::RegTensor<U> vd0;
         AscendC::MicroAPI::RegTensor<U> vd1;
@@ -395,8 +402,8 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSp
 }
 
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSplitDim1B8(uint32_t rows,
-    uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSplitDim1B8(
+    uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
 {
     LocalTensor<T> srcLocal = inQueue_.DeQue<T>();
     LocalTensor<T> dstLocal = outQueue_.AllocTensor<T>();
@@ -408,8 +415,8 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSp
     auto dstAddr = reinterpret_cast<__ubuf__ uint8_t*>(dstLocal.GetPhyAddr());
     auto srcAddr = reinterpret_cast<__ubuf__ uint8_t*>(srcLocal.GetPhyAddr());
     LocalTensor<U> indexLocal = indexBuf_.Get<U>();
-    auto indexAddr = (__ubuf__ U *)indexLocal.GetPhyAddr();
-     __VEC_SCOPE__
+    auto indexAddr = (__ubuf__ U*)indexLocal.GetPhyAddr();
+    __VEC_SCOPE__
     {
         AscendC::MicroAPI::RegTensor<uint16_t> vd0;
         AscendC::MicroAPI::RegTensor<uint16_t> vd1;
@@ -420,7 +427,7 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSp
 
         AscendC::MicroAPI::UnalignReg u0;
 
-        uint32_t num =static_cast<uint32_t>(regFactorDim0 * cols);
+        uint32_t num = static_cast<uint32_t>(regFactorDim0 * cols);
         uint32_t tailNum = static_cast<uint32_t>(tailRegFactorDim0 * cols);
         uint32_t main = num;
         uint32_t tail = tailNum;
@@ -437,7 +444,7 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSp
         }
         AscendC::MicroAPI::Adds(vd1, vd0, (U)(size0 * stride), p1);
         AscendC::MicroAPI::DataCopyGather(vd4, srcAddr, vd1, p1);
-       AscendC::MicroAPI::Pack(vd5, vd4);
+        AscendC::MicroAPI::Pack(vd5, vd4);
         AscendC::MicroAPI::DataCopyUnAlign(dstAddr, vd5, u0, tail);
         AscendC::MicroAPI::DataCopyUnAlignPost(dstAddr, u0, 0);
     }
@@ -448,10 +455,10 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeNoSp
 
 template <typename T, typename U, typename TILINGDATA>
 template <const bool needColAlign>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeSplitDim1(uint32_t rows,
-    uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeSplitDim1(
+    uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
 {
-    if constexpr (sizeof(T)==1) {
+    if constexpr (sizeof(T) == 1) {
         ComputeSplitDim1B8<needColAlign>(rows, cols, tensorStride, inputCols);
     } else {
         ComputeSplitDim1Norm<needColAlign>(rows, cols, tensorStride, inputCols);
@@ -460,8 +467,8 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeSpli
 
 template <typename T, typename U, typename TILINGDATA>
 template <const bool needColAlign>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeSplitDim1Norm(uint32_t rows,
-    uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeSplitDim1Norm(
+    uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
 {
     LocalTensor<T> srcLocal = inQueue_.DeQue<T>();
     LocalTensor<T> dstLocal = outQueue_.AllocTensor<T>();
@@ -476,10 +483,10 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeSpli
     if constexpr (needColAlign) {
         padCols = (cols + numPerBlock_ - 1) / numPerBlock_ * numPerBlock_;
     }
-    auto dstAddr = (__ubuf__ T *)dstLocal.GetPhyAddr();
-    auto srcAddr = (__ubuf__ T *)srcLocal.GetPhyAddr();
+    auto dstAddr = (__ubuf__ T*)dstLocal.GetPhyAddr();
+    auto srcAddr = (__ubuf__ T*)srcLocal.GetPhyAddr();
     LocalTensor<U> indexLocal = indexBuf_.Get<U>();
-    auto indexAddr = (__ubuf__ U *)indexLocal.GetPhyAddr();
+    auto indexAddr = (__ubuf__ U*)indexLocal.GetPhyAddr();
     __ubuf__ T* curDstAddr = dstAddr;
     __VEC_SCOPE__
     {
@@ -528,8 +535,8 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeSpli
 
 template <typename T, typename U, typename TILINGDATA>
 template <const bool needColAlign>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeSplitDim1B8(uint32_t rows,
-    uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeSplitDim1B8(
+    uint32_t rows, uint32_t cols, uint32_t tensorStride, uint32_t inputCols)
 {
     LocalTensor<T> srcLocal = inQueue_.DeQue<T>();
     LocalTensor<T> dstLocal = outQueue_.AllocTensor<T>();
@@ -599,8 +606,8 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::ComputeSpli
 }
 
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::CopyInNoSplitDim1(int64_t srcRowsOffset,
-    int64_t rows, int64_t startIdx, int64_t endIdx)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::CopyInNoSplitDim1(
+    int64_t srcRowsOffset, int64_t rows, int64_t startIdx, int64_t endIdx)
 {
     int64_t curDim1Offset = 0;
     int64_t tensorStride = (rows * tilingData_.sameShapeTensorDim1 + numPerBlock_ - 1) / numPerBlock_ * numPerBlock_;
@@ -608,16 +615,17 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::CopyInNoSpl
     LocalTensor<T> srcLocal = inQueue_.AllocTensor<T>();
     for (int64_t tensorIdx = startIdx; tensorIdx < endIdx; tensorIdx++) {
         srcGlobal_.SetGlobalBuffer(GetTensorAddr(tensorIdx, blockOffset_ * tilingData_.sameShapeTensorDim1));
-        DataCopyPad(srcLocal[curDim1Offset], srcGlobal_[srcRowsOffset * tilingData_.sameShapeTensorDim1],
-            copyInParam_, padParam_);
+        DataCopyPad(
+            srcLocal[curDim1Offset], srcGlobal_[srcRowsOffset * tilingData_.sameShapeTensorDim1], copyInParam_,
+            padParam_);
         curDim1Offset += tensorStride;
     }
     inQueue_.EnQue(srcLocal);
 }
 
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::SetCopyInparam(int64_t rows, int64_t cols,
-    int64_t srcStride, int64_t dstStride)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::SetCopyInparam(
+    int64_t rows, int64_t cols, int64_t srcStride, int64_t dstStride)
 {
     copyInParam_.blockCount = rows;
     copyInParam_.blockLen = cols * sizeof(T);
@@ -626,8 +634,8 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::SetCopyInpa
 }
 
 template <typename T, typename U, typename TILINGDATA>
-__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::CopyOut(int64_t dstOffset, int64_t rows,
-    int64_t cols)
+__aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::CopyOut(
+    int64_t dstOffset, int64_t rows, int64_t cols)
 {
     LocalTensor<T> dstLocal = outQueue_.DeQue<T>();
     copyOutParam_.blockCount = rows;
@@ -650,6 +658,6 @@ __aicore__ inline void OneAxisConcatNoAlignGather<T, U, TILINGDATA>::CopyOut(int
     outQueue_.FreeTensor(dstLocal);
 }
 
-}  // namespace Concat
+} // namespace Concat
 
-#endif  // ONE_AXIS_CONCAT_NO_ALIGN_SAME_SHAPE_GATHER
+#endif // ONE_AXIS_CONCAT_NO_ALIGN_SAME_SHAPE_GATHER

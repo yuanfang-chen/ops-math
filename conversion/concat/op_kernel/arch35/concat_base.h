@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -59,24 +59,20 @@ struct VciTypeGet<uint16_t> {
     using T = int16_t;
 };
 
-template<typename Tp, Tp v>
+template <typename Tp, Tp v>
 struct IntegralConstant {
-  static constexpr Tp value = v;
+    static constexpr Tp value = v;
 };
 using trueType = IntegralConstant<bool, true>;
 using falseType = IntegralConstant<bool, false>;
-template<typename, typename>
-struct IsSame
-    : public falseType {
-};
-template<typename Tp>
-struct IsSame<Tp, Tp>
-    : public trueType {
-};
+template <typename, typename>
+struct IsSame : public falseType {};
+template <typename Tp>
+struct IsSame<Tp, Tp> : public trueType {};
 
 template <typename T>
-__aicore__ inline void Copy(const LocalTensor<T> &dstLocal, const LocalTensor<T> &srcLocal, uint32_t rows,
-    uint32_t cols, uint32_t rowStride)
+__aicore__ inline void Copy(
+    const LocalTensor<T>& dstLocal, const LocalTensor<T>& srcLocal, uint32_t rows, uint32_t cols, uint32_t rowStride)
 {
     constexpr uint32_t vfLen = GetVRegSize() / sizeof(T);
     uint16_t size0 = rows;
@@ -84,8 +80,8 @@ __aicore__ inline void Copy(const LocalTensor<T> &dstLocal, const LocalTensor<T>
     uint32_t tail = cols - size1 * vfLen;
     uint32_t main = vfLen;
 
-    auto dstAddr = (__ubuf__ T *)dstLocal.GetPhyAddr();
-    auto srcAddr = (__ubuf__ T *)srcLocal.GetPhyAddr();
+    auto dstAddr = (__ubuf__ T*)dstLocal.GetPhyAddr();
+    auto srcAddr = (__ubuf__ T*)srcLocal.GetPhyAddr();
 
     __VEC_SCOPE__
     {
@@ -107,8 +103,8 @@ __aicore__ inline void Copy(const LocalTensor<T> &dstLocal, const LocalTensor<T>
 }
 
 template <typename T, typename U, int32_t ScatterNum>
-__aicore__ inline void ScatterConcat(const LocalTensor<T> &dstLocal, const LocalTensor<T> &srcLocal, uint32_t rows,
-    uint32_t cols, uint32_t rowStride)
+__aicore__ inline void ScatterConcat(
+    const LocalTensor<T>& dstLocal, const LocalTensor<T>& srcLocal, uint32_t rows, uint32_t cols, uint32_t rowStride)
 {
     constexpr uint32_t vfLen = GetVRegSize() / sizeof(U);
     uint16_t size0 = rows;
@@ -118,8 +114,8 @@ __aicore__ inline void ScatterConcat(const LocalTensor<T> &dstLocal, const Local
     }
     uint32_t main = vfLen;
 
-    auto dstAddr = (__ubuf__ T *)dstLocal.GetPhyAddr();
-    auto srcAddr = (__ubuf__ T *)srcLocal.GetPhyAddr();
+    auto dstAddr = (__ubuf__ T*)dstLocal.GetPhyAddr();
+    auto srcAddr = (__ubuf__ T*)srcLocal.GetPhyAddr();
 
     __VEC_SCOPE__
     {
@@ -181,5 +177,5 @@ __aicore__ inline void ScatterConcat(const LocalTensor<T> &dstLocal, const Local
         }
     }
 }
-}
+} // namespace Concat
 #endif

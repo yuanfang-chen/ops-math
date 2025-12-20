@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -25,14 +25,14 @@ using namespace AscendC;
 constexpr uint32_t MAX_THREAD_NUM = 1024;
 
 template <typename T>
-__simt_vf__ __aicore__ LAUNCH_BOUND(MAX_THREAD_NUM) inline void ConcatSimt(GM_ADDR x, GM_ADDR y, uint32_t tensorIdx, uint32_t colsSize, uint32_t colsOffset,
-    uint32_t m, uint32_t n, uint32_t magic, uint32_t shift);
+__simt_vf__ __aicore__ LAUNCH_BOUND(MAX_THREAD_NUM) inline void ConcatSimt(
+    GM_ADDR x, GM_ADDR y, uint32_t tensorIdx, uint32_t colsSize, uint32_t colsOffset, uint32_t m, uint32_t n,
+    uint32_t magic, uint32_t shift);
 
 template <typename T>
 class OneAxisConcatSimt {
- public:
-    __aicore__ inline OneAxisConcatSimt(const ConcatTilingDataForSimt& tilingData) :
-        tilingData_(tilingData) {};
+public:
+    __aicore__ inline OneAxisConcatSimt(const ConcatTilingDataForSimt& tilingData) : tilingData_(tilingData){};
     __aicore__ inline void ProcessForSimt(GM_ADDR x, GM_ADDR dst);
 
 private:
@@ -40,8 +40,9 @@ private:
 };
 
 template <typename T>
-__simt_vf__ __aicore__ LAUNCH_BOUND(MAX_THREAD_NUM) inline void ConcatSimt(GM_ADDR x, GM_ADDR y, uint32_t tensorIdx, uint32_t colsSize, uint32_t colsOffset,
-    uint32_t m, uint32_t n, uint32_t magic, uint32_t shift)
+__simt_vf__ __aicore__ LAUNCH_BOUND(MAX_THREAD_NUM) inline void ConcatSimt(
+    GM_ADDR x, GM_ADDR y, uint32_t tensorIdx, uint32_t colsSize, uint32_t colsOffset, uint32_t m, uint32_t n,
+    uint32_t magic, uint32_t shift)
 {
     ListTensorDesc tensorList = ListTensorDesc(reinterpret_cast<__gm__ void*>(x));
     auto src = tensorList.GetDataPtr<T>(tensorIdx);
@@ -68,9 +69,10 @@ __aicore__ inline void OneAxisConcatSimt<T>::ProcessForSimt(GM_ADDR x, GM_ADDR y
         uint32_t shift = 0;
 
         GetUintDivMagicAndShift(magic, shift, colsSize);
-        Simt::VF_CALL<ConcatSimt<T>>(Simt::Dim3(MAX_THREAD_NUM), x, y, tensorIdx, colsSize, colsOffset,
-            tilingData_.catDim0, tilingData_.catDim1, magic, shift);
+        Simt::VF_CALL<ConcatSimt<T>>(
+            Simt::Dim3(MAX_THREAD_NUM), x, y, tensorIdx, colsSize, colsOffset, tilingData_.catDim0, tilingData_.catDim1,
+            magic, shift);
     }
 }
-}  // namespace Concat
-#endif  // ONE_AXIS_CONCAT_SIMT_H
+} // namespace Concat
+#endif // ONE_AXIS_CONCAT_SIMT_H

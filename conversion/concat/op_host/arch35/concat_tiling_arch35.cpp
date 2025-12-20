@@ -1,13 +1,13 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
- /*!
+/*!
  * \file concat_tiling_arch35.cpp
  * \brief concat tiling for ascendC impl
  */
@@ -37,9 +37,9 @@ constexpr int64_t DIM2 = 2;
 constexpr int64_t HALF = 2;
 constexpr int64_t BLOCK_SIZE = 32;
 constexpr int64_t BUFFER_NUM = 2;
-constexpr int64_t MIN_RESERVED_SIZE = 2048; // 2k
+constexpr int64_t MIN_RESERVED_SIZE = 2048;        // 2k
 constexpr size_t SYSTEM_WORKSPACE_SIZE = 16777216; // 16M
-constexpr int64_t INDEX_USE_UB = 1024; // 预留1k空间给索引
+constexpr int64_t INDEX_USE_UB = 1024;             // 预留1k空间给索引
 constexpr int64_t TENS_DIGITS = 10;
 constexpr int64_t HUNDREDS_DIGITS = 100;
 constexpr int64_t THOUSANDS_DIGITS = 1000;
@@ -58,7 +58,7 @@ constexpr int64_t GATHER_MODE = 3;
 constexpr int64_t EVERY_CORE_THRESHOLD = 2048; // 2k
 constexpr int64_t LEAST_BLOCK_BYTES = 512;
 constexpr int64_t PURECOPYCOLTHRESHOLD = 256; // 纯搬运模板的最小last轴
-constexpr int64_t BLOCK_THRESHOLD = 49152; // 48k
+constexpr int64_t BLOCK_THRESHOLD = 49152;    // 48k
 constexpr double LARGE_TENSOR_RATIO_THRESHOLD = 0.9;
 constexpr int64_t PURE_COPY_NO_SPLIT_DIM1_TILINGKEY = 20001;
 constexpr int64_t PURE_COPY_SPLIT_DIM1_TILINGKEY = 20002;
@@ -69,100 +69,104 @@ constexpr int64_t SIMT_COMPARE_THRESHOLD = 1024;
 constexpr int32_t NUM_2 = 2;
 constexpr int32_t NUM_3 = 3;
 
-vector<gert::Shape> GetInputOriginShapes(gert::TilingContext* context, size_t ir_index) {
-  vector<gert::Shape> shapes;
-  for (size_t i = 0;; i++) {
-    auto src_storage_shape = context->GetDynamicInputShape(ir_index, i);
-    if (nullptr == src_storage_shape) {
-      return shapes;
+vector<gert::Shape> GetInputOriginShapes(gert::TilingContext* context, size_t ir_index)
+{
+    vector<gert::Shape> shapes;
+    for (size_t i = 0;; i++) {
+        auto src_storage_shape = context->GetDynamicInputShape(ir_index, i);
+        if (nullptr == src_storage_shape) {
+            return shapes;
+        }
+        shapes.push_back(src_storage_shape->GetOriginShape());
     }
-    shapes.push_back(src_storage_shape->GetOriginShape());
-  }
-  return shapes;
+    return shapes;
 }
 
-vector<gert::Shape> GetInputShapes(gert::TilingContext* context, size_t ir_index) {
-  vector<gert::Shape> shapes;
-  for (size_t i = 0;; i++) {
-    auto src_storage_shape = context->GetDynamicInputShape(ir_index, i);
-    if (nullptr == src_storage_shape) {
-      return shapes;
+vector<gert::Shape> GetInputShapes(gert::TilingContext* context, size_t ir_index)
+{
+    vector<gert::Shape> shapes;
+    for (size_t i = 0;; i++) {
+        auto src_storage_shape = context->GetDynamicInputShape(ir_index, i);
+        if (nullptr == src_storage_shape) {
+            return shapes;
+        }
+        shapes.push_back(src_storage_shape->GetStorageShape());
     }
-    shapes.push_back(src_storage_shape->GetStorageShape());
-  }
-  return shapes;
+    return shapes;
 }
 
-void UpdateAxisForOtherFormat(const ge::Format& in_format, const ge::Format& ori_format,
-                                     const int32_t& ori_shape_len, int32_t& axis) {
-  std::string origin_format = Ops::Base::ToString(ori_format).c_str();
-  if (in_format == ge::FORMAT_NDC1HWC0 || in_format == ge::FORMAT_NC1HWC0) {
-    axis = axis % ori_shape_len;
-    int32_t offset_6hd = in_format == ge::FORMAT_NDC1HWC0 ? 1 : 0;
-    int32_t format_c_axis = 1 + offset_6hd;
-    std::map<char, int32_t> format_axis_map = {{'N', 0}, {'C', format_c_axis},
-                                               {'H', NUM_2 + offset_6hd}, {'W', NUM_3 + offset_6hd}, {'D', 1}};
-    char concat_dim_name = origin_format[axis];
-    auto find_str_it = format_axis_map.find(concat_dim_name);
-    if (find_str_it != format_axis_map.end()) {
-      axis = find_str_it->second;
+void UpdateAxisForOtherFormat(
+    const ge::Format& in_format, const ge::Format& ori_format, const int32_t& ori_shape_len, int32_t& axis)
+{
+    std::string origin_format = Ops::Base::ToString(ori_format).c_str();
+    if (in_format == ge::FORMAT_NDC1HWC0 || in_format == ge::FORMAT_NC1HWC0) {
+        axis = axis % ori_shape_len;
+        int32_t offset_6hd = in_format == ge::FORMAT_NDC1HWC0 ? 1 : 0;
+        int32_t format_c_axis = 1 + offset_6hd;
+        std::map<char, int32_t> format_axis_map = {
+            {'N', 0}, {'C', format_c_axis}, {'H', NUM_2 + offset_6hd}, {'W', NUM_3 + offset_6hd}, {'D', 1}};
+        char concat_dim_name = origin_format[axis];
+        auto find_str_it = format_axis_map.find(concat_dim_name);
+        if (find_str_it != format_axis_map.end()) {
+            axis = find_str_it->second;
+        }
     }
-  }
-  if (in_format == ge::FORMAT_FRACTAL_NZ) {
-    axis = axis % ori_shape_len;
-    if (axis == ori_shape_len - 1) {
-      axis = ori_shape_len - NUM_2;
-    } else if (axis == ori_shape_len - NUM_2) {
-      axis = ori_shape_len - 1;
+    if (in_format == ge::FORMAT_FRACTAL_NZ) {
+        axis = axis % ori_shape_len;
+        if (axis == ori_shape_len - 1) {
+            axis = ori_shape_len - NUM_2;
+        } else if (axis == ori_shape_len - NUM_2) {
+            axis = ori_shape_len - 1;
+        }
     }
-  }
-  if (in_format == ge::FORMAT_FRACTAL_Z || in_format == ge::FORMAT_FRACTAL_Z_3D) {
-    axis = axis % ori_shape_len;
-    int32_t offset_3d = in_format == ge::FORMAT_FRACTAL_Z_3D ? 1 : 0;
-    int32_t format_c_axis = 0 + offset_3d;
-    int32_t format_n_axis = NUM_3 + offset_3d;
-    std::map<char, int32_t> format_axis_map = {{'N', format_n_axis}, {'C', format_c_axis},
-                                               {'H', 1 + offset_3d}, {'W', NUM_2 + offset_3d}, {'D', 0}};
-    char concat_dim_name = origin_format[axis];
-    
-    auto find_str_it = format_axis_map.find(concat_dim_name);
-    if (find_str_it != format_axis_map.end()) {
-      axis = find_str_it->second;
+    if (in_format == ge::FORMAT_FRACTAL_Z || in_format == ge::FORMAT_FRACTAL_Z_3D) {
+        axis = axis % ori_shape_len;
+        int32_t offset_3d = in_format == ge::FORMAT_FRACTAL_Z_3D ? 1 : 0;
+        int32_t format_c_axis = 0 + offset_3d;
+        int32_t format_n_axis = NUM_3 + offset_3d;
+        std::map<char, int32_t> format_axis_map = {
+            {'N', format_n_axis}, {'C', format_c_axis}, {'H', 1 + offset_3d}, {'W', NUM_2 + offset_3d}, {'D', 0}};
+        char concat_dim_name = origin_format[axis];
+
+        auto find_str_it = format_axis_map.find(concat_dim_name);
+        if (find_str_it != format_axis_map.end()) {
+            axis = find_str_it->second;
+        }
     }
-  }
 }
 
-bool GetTilingParam(const vector<gert::Shape>& input_shapes, int32_t concat_dim, ConcatDTilingData* tilingdata) {
-  if (input_shapes.empty()) {
-    OP_LOGE("concat", "The input count should be more than 0");
-    return false;
-  }
+bool GetTilingParam(const vector<gert::Shape>& input_shapes, int32_t concat_dim, ConcatDTilingData* tilingdata)
+{
+    if (input_shapes.empty()) {
+        OP_LOGE("concat", "The input count should be more than 0");
+        return false;
+    }
 
-  if (concat_dim < 0) {
-    concat_dim += input_shapes[0].GetDimNum();
-  }
+    if (concat_dim < 0) {
+        concat_dim += input_shapes[0].GetDimNum();
+    }
 
-  auto input_count = input_shapes.size();
-  tilingdata->max_inner_dims = 0;
-  tilingdata->axis = 1;
-  tilingdata->input_count = input_shapes.size();
-  tilingdata->out_dims = ops::GetPartShapeSize(input_shapes[0], 0, concat_dim);
-  tilingdata->min_inner_dims = ops::GetPartShapeSize(input_shapes[0], concat_dim, input_shapes[0].GetDimNum());
-  int64_t output_index = 0;
-  for (size_t i = 0; i < input_count; i++) {
-    auto inner_dims = ops::GetPartShapeSize(input_shapes[i], concat_dim, input_shapes[0].GetDimNum());
-    tilingdata->max_inner_dims = std::max(tilingdata->max_inner_dims, inner_dims);
-    tilingdata->min_inner_dims = std::min(tilingdata->min_inner_dims, inner_dims);
+    auto input_count = input_shapes.size();
+    tilingdata->max_inner_dims = 0;
+    tilingdata->axis = 1;
+    tilingdata->input_count = input_shapes.size();
+    tilingdata->out_dims = ops::GetPartShapeSize(input_shapes[0], 0, concat_dim);
+    tilingdata->min_inner_dims = ops::GetPartShapeSize(input_shapes[0], concat_dim, input_shapes[0].GetDimNum());
+    int64_t output_index = 0;
+    for (size_t i = 0; i < input_count; i++) {
+        auto inner_dims = ops::GetPartShapeSize(input_shapes[i], concat_dim, input_shapes[0].GetDimNum());
+        tilingdata->max_inner_dims = std::max(tilingdata->max_inner_dims, inner_dims);
+        tilingdata->min_inner_dims = std::min(tilingdata->min_inner_dims, inner_dims);
 
-    tilingdata->input_info[i].inner_dims = inner_dims;
-    tilingdata->input_info[i].output_index = output_index;
+        tilingdata->input_info[i].inner_dims = inner_dims;
+        tilingdata->input_info[i].output_index = output_index;
 
-    output_index += inner_dims;
-  }
+        output_index += inner_dims;
+    }
 
-  tilingdata->output_inner_length = output_index;
+    tilingdata->output_inner_length = output_index;
 
-  return true;
+    return true;
 }
 
 template <typename T>
@@ -178,29 +182,21 @@ inline static ge::graphStatus ConcatSetTilingData(gert::TilingContext* context, 
 }
 
 template <typename T>
-static inline void PrintTilingData(T &tilingData, int64_t tilingKey, int64_t usedCoreNum)
+static inline void PrintTilingData(T& tilingData, int64_t tilingKey, int64_t usedCoreNum)
 {
-    OP_LOGI("[Concat]","ubSplitDim1: %d, dim: %d, blockFactor: %ld,tailBlockFactor: %ld,\
+    OP_LOGI(
+        "[Concat]",
+        "ubSplitDim1: %d, dim: %d, blockFactor: %ld,tailBlockFactor: %ld,\
 ubFactorDim0: %d,ubFactorDim1: %d,tailUbFactorDim0: %d, tailUbFactorDim1: %d,uoDim0: %ld,uoDim1: %ld,\
 tensorNum: %d,catDim1: %ld,tilingKey: %ld,usedCoreNum: %ld",
-            tilingData.get_ubSplitDim1(),
-            tilingData.get_dim(),
-            tilingData.get_blockFactor(),
-            tilingData.get_tailBlockFactor(),
-            tilingData.get_ubFactorDim0(),
-            tilingData.get_ubFactorDim1(),
-            tilingData.get_tailUbFactorDim0(),
-            tilingData.get_tailUbFactorDim1(),
-            tilingData.get_uoDim0(),
-            tilingData.get_uoDim1(),
-            tilingData.get_tensorNum(),
-            tilingData.get_catDim1(),
-            tilingKey,
-            usedCoreNum);
+        tilingData.get_ubSplitDim1(), tilingData.get_dim(), tilingData.get_blockFactor(),
+        tilingData.get_tailBlockFactor(), tilingData.get_ubFactorDim0(), tilingData.get_ubFactorDim1(),
+        tilingData.get_tailUbFactorDim0(), tilingData.get_tailUbFactorDim1(), tilingData.get_uoDim0(),
+        tilingData.get_uoDim1(), tilingData.get_tensorNum(), tilingData.get_catDim1(), tilingKey, usedCoreNum);
 }
 
-inline static ge::graphStatus GetTensorList(const gert::TilingContext* context, ConcatTilingParam &param,
-    int64_t inputIdx)
+inline static ge::graphStatus GetTensorList(
+    const gert::TilingContext* context, ConcatTilingParam& param, int64_t inputIdx)
 {
     auto computeNodeInfo = context->GetComputeNodeInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context, computeNodeInfo);
@@ -220,7 +216,7 @@ inline static ge::graphStatus GetTensorList(const gert::TilingContext* context, 
     return ge::GRAPH_SUCCESS;
 }
 
-inline static int64_t MergeDim(const vector<int64_t> &tensorSize, int64_t startIdx, int64_t endIdx)
+inline static int64_t MergeDim(const vector<int64_t>& tensorSize, int64_t startIdx, int64_t endIdx)
 {
     int64_t ans = 1;
     for (int64_t i = startIdx; i < endIdx; i++) {
@@ -229,10 +225,10 @@ inline static int64_t MergeDim(const vector<int64_t> &tensorSize, int64_t startI
     return ans;
 }
 
-inline static void GetTensorListDim(ConcatTilingParam &param)
+inline static void GetTensorListDim(ConcatTilingParam& param)
 {
     vector<int64_t> tmpTensor(DIM2);
-    for (const auto &tensorSize : param.tensorList) {
+    for (const auto& tensorSize : param.tensorList) {
         tmpTensor[DIM0] = MergeDim(tensorSize, 0, param.dim);
         tmpTensor[DIM1] = MergeDim(tensorSize, param.dim, tensorSize.size());
         param.mergeTensorList.push_back(tmpTensor);
@@ -244,9 +240,9 @@ inline static void GetTensorListDim(ConcatTilingParam &param)
     }
 }
 
-inline static void GetTensorSameDim1(ConcatTilingParam &param)
+inline static void GetTensorSameDim1(ConcatTilingParam& param)
 {
-    if (static_cast<int64_t>(param.tensorListDim1.size()) > 0){
+    if (static_cast<int64_t>(param.tensorListDim1.size()) > 0) {
         if (param.inputShapeSame == 1) {
             param.sameShapeTensorDim1 = param.tensorListDim1[0];
         } else {
@@ -256,18 +252,18 @@ inline static void GetTensorSameDim1(ConcatTilingParam &param)
     }
 }
 
-inline static int64_t CalcSum(const vector<int64_t> &vec)
+inline static int64_t CalcSum(const vector<int64_t>& vec)
 {
     int64_t sum = 0;
-    for (const auto &it : vec) {
+    for (const auto& it : vec) {
         sum += it;
     }
     return sum;
 }
 
-inline static void GenerateOutputShape(ConcatTilingParam &param)
+inline static void GenerateOutputShape(ConcatTilingParam& param)
 {
-    if (static_cast<int64_t>(param.tensorListDim0.size()) > 0){
+    if (static_cast<int64_t>(param.tensorListDim0.size()) > 0) {
         param.catDim0 = param.tensorListDim0[0];
     } else {
         param.catDim0 = 0;
@@ -276,7 +272,7 @@ inline static void GenerateOutputShape(ConcatTilingParam &param)
     param.isEmpty = (param.catDim0 * param.catDim1) == 0;
 }
 
-inline static void CalcNoAlignTensorNum(ConcatTilingParam &param, int64_t dtypeSize)
+inline static void CalcNoAlignTensorNum(ConcatTilingParam& param, int64_t dtypeSize)
 {
     int64_t num = 0;
     for (const auto& tensorSize : param.tensorListDim1) {
@@ -285,10 +281,10 @@ inline static void CalcNoAlignTensorNum(ConcatTilingParam &param, int64_t dtypeS
         }
     }
     param.noAlignTensorNum = num;
-    OP_LOGD("[Concat]","noAlignTensorNum: %ld", param.noAlignTensorNum);
+    OP_LOGD("[Concat]", "noAlignTensorNum: %ld", param.noAlignTensorNum);
 }
 
-inline static bool CheckCatDimAlign(vector<vector<int64_t>> &mergeTensorList, int64_t dtypeSize)
+inline static bool CheckCatDimAlign(vector<vector<int64_t>>& mergeTensorList, int64_t dtypeSize)
 {
     // 用合轴之后的1轴去判断是否对齐
     for (int64_t i = 0; i < static_cast<int64_t>(mergeTensorList.size()); i++) {
@@ -299,7 +295,7 @@ inline static bool CheckCatDimAlign(vector<vector<int64_t>> &mergeTensorList, in
     return true;
 }
 
-inline static bool CheckInputShapeSame(vector<vector<int64_t>> &tensorList)
+inline static bool CheckInputShapeSame(vector<vector<int64_t>>& tensorList)
 {
     for (int64_t i = 0; i < static_cast<int64_t>(tensorList.size()) - 1; i++) {
         if (tensorList[i] != tensorList[i + 1]) {
@@ -309,13 +305,13 @@ inline static bool CheckInputShapeSame(vector<vector<int64_t>> &tensorList)
     return true;
 }
 
-inline static ge::graphStatus CalcBaseTilingParam(const gert::TilingContext* context, ConcatTilingParam &param)
+inline static ge::graphStatus CalcBaseTilingParam(const gert::TilingContext* context, ConcatTilingParam& param)
 {
     auto compileInfo = reinterpret_cast<const ConcatDCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     param.totalCoreNum = min(static_cast<int64_t>(compileInfo->totalCoreNum), TILING_ARRAY_LENGTH);
     if (compileInfo->totalCoreNum > TILING_ARRAY_LENGTH) {
-        OP_LOGW("[Concat]","Currently, more than 72 cores are not supported, Only 72 cores are used.");
+        OP_LOGW("[Concat]", "Currently, more than 72 cores are not supported, Only 72 cores are used.");
     }
     param.ubSize = compileInfo->ubSize;
     param.tensorNum = param.tensorList.size();
@@ -326,9 +322,10 @@ inline static ge::graphStatus CalcBaseTilingParam(const gert::TilingContext* con
     param.isAllTensorAlign = CheckCatDimAlign(param.mergeTensorList, param.dtypeSize) ? 1 : 0;
     param.inputShapeSame = CheckInputShapeSame(param.mergeTensorList) ? 1 : 0;
     GetTensorSameDim1(param);
-    OP_CHECK_IF(param.dtypeSize <= 0,
-        OP_LOGE(context->GetNodeName(),
-        "param.dtypeSize must be greater than 0, param.dtypeSize: %ld", param.dtypeSize),
+    OP_CHECK_IF(
+        param.dtypeSize <= 0,
+        OP_LOGE(
+            context->GetNodeName(), "param.dtypeSize must be greater than 0, param.dtypeSize: %ld", param.dtypeSize),
         return ge::GRAPH_FAILED);
     param.leastCopyNumber = MIN_RESERVED_SIZE / param.dtypeSize;
     param.everyBlockNumber = BLOCK_SIZE / param.dtypeSize;
@@ -336,13 +333,13 @@ inline static ge::graphStatus CalcBaseTilingParam(const gert::TilingContext* con
     return ge::GRAPH_SUCCESS;
 }
 
-template<typename T>
-inline static ge::graphStatus GetConcatDimInput(const gert::TilingContext* context, ConcatTilingParam &param,
-    int64_t dimIdx)
+template <typename T>
+inline static ge::graphStatus GetConcatDimInput(
+    const gert::TilingContext* context, ConcatTilingParam& param, int64_t dimIdx)
 {
     auto concatDimTensor = context->GetRequiredInputTensor(dimIdx);
     OP_CHECK_NULL_WITH_CONTEXT(context, concatDimTensor);
-    const T *concatDimValPtr = concatDimTensor->GetData<T>();
+    const T* concatDimValPtr = concatDimTensor->GetData<T>();
     OP_CHECK_NULL_WITH_CONTEXT(context, concatDimValPtr);
     param.dim = concatDimValPtr[0];
     return ge::GRAPH_SUCCESS;
@@ -350,16 +347,16 @@ inline static ge::graphStatus GetConcatDimInput(const gert::TilingContext* conte
 
 inline static bool IsInvalidType(const DataType dtype)
 {
-    std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16,
-        ge::DT_UINT8, ge::DT_INT8, ge::DT_UINT16, ge::DT_INT16, ge::DT_UINT32, ge::DT_INT32,
-        ge::DT_UINT64, ge::DT_INT64, ge::DT_BOOL, ge::DT_DOUBLE, ge::DT_COMPLEX64};
+    std::set<ge::DataType> supportedDtype = {
+        ge::DT_FLOAT,  ge::DT_FLOAT16, ge::DT_BF16,   ge::DT_UINT8, ge::DT_INT8, ge::DT_UINT16, ge::DT_INT16,
+        ge::DT_UINT32, ge::DT_INT32,   ge::DT_UINT64, ge::DT_INT64, ge::DT_BOOL, ge::DT_DOUBLE, ge::DT_COMPLEX64};
     bool isInvalidType = (supportedDtype.count(dtype) == 0);
 
     return isInvalidType;
 }
 
-inline static ge::graphStatus GetDtypeSize(const gert::TilingContext* context, ConcatTilingParam &param,
-    size_t inputIndex)
+inline static ge::graphStatus GetDtypeSize(
+    const gert::TilingContext* context, ConcatTilingParam& param, size_t inputIndex)
 {
     auto inputDesc = context->GetDynamicInputDesc(inputIndex, 0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
@@ -368,11 +365,11 @@ inline static ge::graphStatus GetDtypeSize(const gert::TilingContext* context, C
     return ge::GRAPH_SUCCESS;
 }
 
-template<typename T>
-inline static void DupTensor(vector<T> &dst, const vector<T> &src, int64_t num)
+template <typename T>
+inline static void DupTensor(vector<T>& dst, const vector<T>& src, int64_t num)
 {
     int64_t index = 0;
-    for (int i = 0 ; i < num; i++) {
+    for (int i = 0; i < num; i++) {
         for (int64_t j = 0; (j < static_cast<int64_t>(src.size()) && index < TILING_ARRAY_LENGTH); j++) {
             dst[index] = src[j];
             index++;
@@ -380,16 +377,16 @@ inline static void DupTensor(vector<T> &dst, const vector<T> &src, int64_t num)
     }
 }
 
-inline static bool IsEnableGather(const ConcatTilingParam &param)
+inline static bool IsEnableGather(const ConcatTilingParam& param)
 {
-    if (param.isAllTensorAlign == 0 && param.inputShapeSame == 1
-        && param.sameShapeTensorDim1 * param.dtypeSize < param.gatherThreshold) {
+    if (param.isAllTensorAlign == 0 && param.inputShapeSame == 1 &&
+        param.sameShapeTensorDim1 * param.dtypeSize < param.gatherThreshold) {
         return true;
     }
     return false;
 }
 
-inline static bool IsEnableScatter(const ConcatTilingParam &param)
+inline static bool IsEnableScatter(const ConcatTilingParam& param)
 {
     if (param.isAllTensorAlign == 0 && param.inputShapeSame == 0) {
         return true;
@@ -397,7 +394,7 @@ inline static bool IsEnableScatter(const ConcatTilingParam &param)
     return false;
 }
 
-inline static bool IsEnableRowConcat(const ConcatTilingParam &param)
+inline static bool IsEnableRowConcat(const ConcatTilingParam& param)
 {
     if (param.isAllTensorAlign == 1 && param.dim == 0 && !param.isEmpty) {
         return true;
@@ -405,21 +402,21 @@ inline static bool IsEnableRowConcat(const ConcatTilingParam &param)
     return false;
 }
 
-inline static void CalcLargeTensorNum(const ConcatTilingParam &param, int64_t tensorCol, int64_t rowsUsedCoreNum,
-                                     int64_t &largeInputNum, int64_t &totalInputNum) {
-    if (tensorCol * param.ubFactorDim0 * param.dtypeSize >= BLOCK_THRESHOLD)
-    {
+inline static void CalcLargeTensorNum(
+    const ConcatTilingParam& param, int64_t tensorCol, int64_t rowsUsedCoreNum, int64_t& largeInputNum,
+    int64_t& totalInputNum)
+{
+    if (tensorCol * param.ubFactorDim0 * param.dtypeSize >= BLOCK_THRESHOLD) {
         largeInputNum += (rowsUsedCoreNum - 1);
     }
-    if (tensorCol * param.tailUbFactorDim0 * param.dtypeSize >= BLOCK_THRESHOLD)
-    {
+    if (tensorCol * param.tailUbFactorDim0 * param.dtypeSize >= BLOCK_THRESHOLD) {
         largeInputNum += 1;
     }
     totalInputNum += rowsUsedCoreNum;
 }
 
-inline static bool IsEnablePureCopyTemplate(const ConcatTilingParam &param, int64_t rowsUsedCoreNum,
-    int64_t colsUsedCoreNum)
+inline static bool IsEnablePureCopyTemplate(
+    const ConcatTilingParam& param, int64_t rowsUsedCoreNum, int64_t colsUsedCoreNum)
 {
     // last轴必须大于threshold
     for (const auto& tensorSize : param.tensorListDim1) {
@@ -441,8 +438,9 @@ inline static bool IsEnablePureCopyTemplate(const ConcatTilingParam &param, int6
                 continue;
             }
             int16_t startIdx = param.startTensorIdx[i];
-            CalcLargeTensorNum(param, param.tensorListDim1[startIdx] - param.startTensorOffset[startIdx],
-                rowsUsedCoreNum, largeInputNum, totalInputNum);
+            CalcLargeTensorNum(
+                param, param.tensorListDim1[startIdx] - param.startTensorOffset[startIdx], rowsUsedCoreNum,
+                largeInputNum, totalInputNum);
             for (int16_t k = param.startTensorIdx[i] + 1; k < param.endTensorIdx[i]; k++) {
                 CalcLargeTensorNum(param, param.tensorListDim1[k], rowsUsedCoreNum, largeInputNum, totalInputNum);
             }
@@ -460,7 +458,7 @@ inline static bool IsEnablePureCopyTemplate(const ConcatTilingParam &param, int6
     return false;
 }
 
-inline static void GenTilingKey(ConcatTilingParam &param)
+inline static void GenTilingKey(ConcatTilingParam& param)
 {
     // tilingKey按5位设计：个位->字节数(1/2/4/8),十位->input shape相同/不相同(1/2)
     // 百位->输入cat部分全对齐/不对齐/不对齐gather模板(1/2/3),千位->首轴cat/非首轴cat(1/2),万位->是否使用定制tilingData
@@ -484,11 +482,11 @@ inline static void GenTilingKey(ConcatTilingParam &param)
     int64_t isInputShapeSame = shapeSame ? 1 : 2;
     int64_t isFirstDim = DIGIT_TWO;
     int64_t isUseSpcTilingData = param.blockSplitAxis == 0 ? 1 : 0;
-    param.tilingKey = dtypeSize + isInputShapeSame * TENS_DIGITS +
-        isCatDimAlign * HUNDREDS_DIGITS + isFirstDim * THOUSANDS_DIGITS + isUseSpcTilingData * TEN_THOUSANDS_DIGITS;
+    param.tilingKey = dtypeSize + isInputShapeSame * TENS_DIGITS + isCatDimAlign * HUNDREDS_DIGITS +
+                      isFirstDim * THOUSANDS_DIGITS + isUseSpcTilingData * TEN_THOUSANDS_DIGITS;
 }
 
-inline static ge::graphStatus IsDimValid(const gert::TilingContext* context, int64_t &dim, int64_t inputIdx)
+inline static ge::graphStatus IsDimValid(const gert::TilingContext* context, int64_t& dim, int64_t inputIdx)
 {
     auto inputShapePtr = context->GetDynamicInputShape(inputIdx, 0);
     gert::Shape inputShape = inputShapePtr->GetStorageShape();
@@ -506,8 +504,8 @@ inline static ge::graphStatus IsDimValid(const gert::TilingContext* context, int
     return ge::GRAPH_SUCCESS;
 }
 
-inline static ge::graphStatus IsShapeValid(const gert::TilingContext* context, vector<vector<int64_t>> &tensorList,
-    int64_t realDim)
+inline static ge::graphStatus IsShapeValid(
+    const gert::TilingContext* context, vector<vector<int64_t>>& tensorList, int64_t realDim)
 {
     if (tensorList.size() < 1) {
         return ge::GRAPH_SUCCESS;
@@ -516,29 +514,34 @@ inline static ge::graphStatus IsShapeValid(const gert::TilingContext* context, v
     auto shape0 = tensorList[0];
     for (const auto& tensorSize : tensorList) {
         int64_t curDimSize = tensorSize.size();
-        OP_CHECK_IF(curDimSize != dimSize, OP_LOGE(context->GetNodeName(),
-            "dimSize of input tensor should be equal."),
+        OP_CHECK_IF(
+            curDimSize != dimSize, OP_LOGE(context->GetNodeName(), "dimSize of input tensor should be equal."),
             return ge::GRAPH_FAILED);
         for (int64_t j = 0; j < dimSize; j++) {
             if (realDim == j) {
                 continue;
             }
-            OP_CHECK_IF(shape0[j] != tensorSize[j], OP_LOGE(context->GetNodeName(),
-                "dim %ld of input tensor should be equal.", j),
+            OP_CHECK_IF(
+                shape0[j] != tensorSize[j],
+                OP_LOGE(context->GetNodeName(), "dim %ld of input tensor should be equal.", j),
                 return ge::GRAPH_FAILED);
         }
     }
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus TilingUbForNosplitDim1(gert::TilingContext* context, int64_t maxAvaliableUb,
-    ConcatTilingParam &param)
+static ge::graphStatus TilingUbForNosplitDim1(
+    gert::TilingContext* context, int64_t maxAvaliableUb, ConcatTilingParam& param)
 {
-    OP_CHECK_IF(param.catDim1 <= 0, OP_LOGE(context->GetNodeName(),
-        "param.catDim1 must be greater than 0, param.catDim1: %ld", param.catDim1), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        param.catDim1 <= 0,
+        OP_LOGE(context->GetNodeName(), "param.catDim1 must be greater than 0, param.catDim1: %ld", param.catDim1),
+        return ge::GRAPH_FAILED);
     param.ubFactorDim0 = min(maxAvaliableUb / param.catDim1, param.catDim0);
-    OP_CHECK_IF(param.ubFactorDim0 <= 0, OP_LOGE(context->GetNodeName(),
-        "ubFactorDim0 must be greater than 0, ubFactorDim0: %ld", param.ubFactorDim0), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        param.ubFactorDim0 <= 0,
+        OP_LOGE(context->GetNodeName(), "ubFactorDim0 must be greater than 0, ubFactorDim0: %ld", param.ubFactorDim0),
+        return ge::GRAPH_FAILED);
     param.uoDim0 = (param.catDim0 + param.ubFactorDim0 - 1) / param.ubFactorDim0;
     param.uoDim1 = 1;
     param.ubFactorDim1 = param.catDim1;
@@ -551,27 +554,37 @@ static ge::graphStatus TilingUbForNosplitDim1(gert::TilingContext* context, int6
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus TilingUbForSplitDim1(gert::TilingContext* context, int64_t maxAvaliableUb, int64_t storageAlignUsed,
-    int64_t maxDim1Factor, ConcatTilingParam &param)
+static ge::graphStatus TilingUbForSplitDim1(
+    gert::TilingContext* context, int64_t maxAvaliableUb, int64_t storageAlignUsed, int64_t maxDim1Factor,
+    ConcatTilingParam& param)
 {
     int64_t realFactorDim1 = maxDim1Factor;
     if (param.isAllTensorAlign == 0 && param.inputShapeSame == 1) {
         // tensor不对齐且需要切列的场景需要kernel侧重新进行ub切分，此处不再预留storage_align空间
         realFactorDim1 = maxAvaliableUb / std::min(LEAST_ROWS, param.catDim0);
-        OP_CHECK_IF(param.everyBlockNumber <= 0, OP_LOGE(context->GetNodeName(),
-            "everyBlockNumber must be greater than 0, everyBlockNumber: %ld", param.everyBlockNumber),
+        OP_CHECK_IF(
+            param.everyBlockNumber <= 0,
+            OP_LOGE(
+                context->GetNodeName(), "everyBlockNumber must be greater than 0, everyBlockNumber: %ld",
+                param.everyBlockNumber),
             return ge::GRAPH_FAILED);
         realFactorDim1 = realFactorDim1 / param.everyBlockNumber * param.everyBlockNumber;
     } else {
         maxAvaliableUb -= storageAlignUsed;
     }
     param.ubFactorDim1 = min(realFactorDim1, param.catDim1);
-    OP_CHECK_IF(param.ubFactorDim1 <= 0, OP_LOGE(context->GetNodeName(),
-        "param.ubFactorDim1 must be greater than 0, param.ubFactorDim1: %ld", param.ubFactorDim1),
+    OP_CHECK_IF(
+        param.ubFactorDim1 <= 0,
+        OP_LOGE(
+            context->GetNodeName(), "param.ubFactorDim1 must be greater than 0, param.ubFactorDim1: %ld",
+            param.ubFactorDim1),
         return ge::GRAPH_FAILED);
     param.ubFactorDim0 = min(maxAvaliableUb / param.ubFactorDim1, param.catDim0);
-    OP_CHECK_IF(param.ubFactorDim0 <= 0, OP_LOGE(context->GetNodeName(),
-        "param.ubFactorDim0 must be greater than 0, param.ubFactorDim0: %ld", param.ubFactorDim0),
+    OP_CHECK_IF(
+        param.ubFactorDim0 <= 0,
+        OP_LOGE(
+            context->GetNodeName(), "param.ubFactorDim0 must be greater than 0, param.ubFactorDim0: %ld",
+            param.ubFactorDim0),
         return ge::GRAPH_FAILED);
     param.uoDim1 = (param.catDim1 + param.ubFactorDim1 - 1) / param.ubFactorDim1;
     param.uoDim0 = (param.catDim0 + param.ubFactorDim0 - 1) / param.ubFactorDim0;
@@ -587,10 +600,12 @@ static ge::graphStatus TilingUbForSplitDim1(gert::TilingContext* context, int64_
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus TilingUb(gert::TilingContext* context, ConcatTilingParam &param)
+static ge::graphStatus TilingUb(gert::TilingContext* context, ConcatTilingParam& param)
 {
-    OP_CHECK_IF(param.dtypeSize <= 0, OP_LOGE(context->GetNodeName(),
-        "param.dtypeSize must be greater than 0, param.dtypeSize: %ld", param.dtypeSize),
+    OP_CHECK_IF(
+        param.dtypeSize <= 0,
+        OP_LOGE(
+            context->GetNodeName(), "param.dtypeSize must be greater than 0, param.dtypeSize: %ld", param.dtypeSize),
         return ge::GRAPH_FAILED);
     int64_t maxAvaliableUb = (param.ubSize - INDEX_USE_UB) / param.dtypeSize;
     if (param.isAllTensorAlign == 0) {
@@ -607,55 +622,74 @@ static ge::graphStatus TilingUb(gert::TilingContext* context, ConcatTilingParam 
         storageAlignUsed = param.everyBlockNumber * (param.noAlignTensorNum + 1);
         realFactorDim1 = (maxAvaliableUb - storageAlignUsed) / std::min(LEAST_ROWS, param.catDim0);
     }
-    OP_CHECK_IF(param.everyBlockNumber <= 0,
-        OP_LOGE(context->GetNodeName(),
-        "param.everyBlockNumber must be greater than 0, param.everyBlockNumber: %ld", param.everyBlockNumber),
+    OP_CHECK_IF(
+        param.everyBlockNumber <= 0,
+        OP_LOGE(
+            context->GetNodeName(), "param.everyBlockNumber must be greater than 0, param.everyBlockNumber: %ld",
+            param.everyBlockNumber),
         return ge::GRAPH_FAILED);
     realFactorDim1 = realFactorDim1 / param.everyBlockNumber * param.everyBlockNumber;
 
     if (param.catDim1 < realFactorDim1) {
         maxAvaliableUb = maxAvaliableUb - storageAlignUsed;
-        OP_CHECK_IF(TilingUbForNosplitDim1(context, maxAvaliableUb, param) != ge::GRAPH_SUCCESS,
-            OP_LOGE(context->GetNodeName(),
-            "TilingUbForNosplitDim1 failed"), return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            TilingUbForNosplitDim1(context, maxAvaliableUb, param) != ge::GRAPH_SUCCESS,
+            OP_LOGE(context->GetNodeName(), "TilingUbForNosplitDim1 failed"), return ge::GRAPH_FAILED);
     } else {
-        OP_CHECK_IF(TilingUbForSplitDim1(context, maxAvaliableUb, storageAlignUsed, realFactorDim1, param) != ge::GRAPH_SUCCESS,
-            OP_LOGE(context->GetNodeName(),
-            "TilingUbForSplitDim1 failed"), return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            TilingUbForSplitDim1(context, maxAvaliableUb, storageAlignUsed, realFactorDim1, param) != ge::GRAPH_SUCCESS,
+            OP_LOGE(context->GetNodeName(), "TilingUbForSplitDim1 failed"), return ge::GRAPH_FAILED);
     }
     return ge::GRAPH_SUCCESS;
 }
 
-inline static ge::graphStatus TilingBlock(gert::TilingContext* context, ConcatTilingParam &param)
+inline static ge::graphStatus TilingBlock(gert::TilingContext* context, ConcatTilingParam& param)
 {
     if (param.uoDim0 > (param.totalCoreNum / HALF)) {
-        OP_CHECK_IF(param.totalCoreNum <= 0, OP_LOGE(context->GetNodeName(),
-            "param.totalCoreNum must be greater than 0, param.totalCoreNum: %ld", param.totalCoreNum),
+        OP_CHECK_IF(
+            param.totalCoreNum <= 0,
+            OP_LOGE(
+                context->GetNodeName(), "param.totalCoreNum must be greater than 0, param.totalCoreNum: %ld",
+                param.totalCoreNum),
             return ge::GRAPH_FAILED);
         param.blockFactor = (param.uoDim0 + param.totalCoreNum - 1) / param.totalCoreNum;
-        OP_CHECK_IF(param.blockFactor <= 0, OP_LOGE(context->GetNodeName(),
-            "param.blockFactor must be greater than 0, param.blockFactor: %ld", param.blockFactor),
+        OP_CHECK_IF(
+            param.blockFactor <= 0,
+            OP_LOGE(
+                context->GetNodeName(), "param.blockFactor must be greater than 0, param.blockFactor: %ld",
+                param.blockFactor),
             return ge::GRAPH_FAILED);
         param.usedCoreNum = (param.uoDim0 + param.blockFactor - 1) / param.blockFactor;
         param.tailBlockFactor = param.uoDim0 - (param.usedCoreNum - 1) * param.blockFactor;
         param.blockSplitAxis = 0;
     } else {
         int64_t rowsUsedCoreNum = param.uoDim0;
-        OP_CHECK_IF(rowsUsedCoreNum <= 0, OP_LOGE(context->GetNodeName(),
-            "rowsUsedCoreNum must be greater than 0, rowsUsedCoreNum: %ld", rowsUsedCoreNum), return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            rowsUsedCoreNum <= 0,
+            OP_LOGE(
+                context->GetNodeName(), "rowsUsedCoreNum must be greater than 0, rowsUsedCoreNum: %ld",
+                rowsUsedCoreNum),
+            return ge::GRAPH_FAILED);
         int64_t leftCore = param.totalCoreNum / rowsUsedCoreNum;
         int64_t alignFactorDim1 = param.everyBlockNumber;
         if (param.inputShapeSame == 1 && param.sameShapeTensorDim1 * param.dtypeSize <= param.gatherThreshold) {
             alignFactorDim1 = param.sameShapeTensorDim1;
         }
-        OP_CHECK_IF(alignFactorDim1 <= 0, OP_LOGE(context->GetNodeName(),
-            "alignFactorDim1 must be greater than 0, alignFactorDim1: %ld", alignFactorDim1), return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            alignFactorDim1 <= 0,
+            OP_LOGE(
+                context->GetNodeName(), "alignFactorDim1 must be greater than 0, alignFactorDim1: %ld",
+                alignFactorDim1),
+            return ge::GRAPH_FAILED);
         // 核未开满时，dim1借轴
         while (param.uoDim1 < leftCore && param.ubFactorDim1 * param.dtypeSize >= LEAST_COLS &&
-            param.ubFactorDim1 * param.ubFactorDim0 >= HALF * param.leastCopyNumber) {
+               param.ubFactorDim1 * param.ubFactorDim0 >= HALF * param.leastCopyNumber) {
             param.ubFactorDim1 = (param.ubFactorDim1 / HALF) / alignFactorDim1 * alignFactorDim1;
-            OP_CHECK_IF(param.ubFactorDim1 <= 0, OP_LOGE(context->GetNodeName(),
-                "param.ubFactorDim1 must be greater than 0, param.ubFactorDim1: %ld", param.ubFactorDim1),
+            OP_CHECK_IF(
+                param.ubFactorDim1 <= 0,
+                OP_LOGE(
+                    context->GetNodeName(), "param.ubFactorDim1 must be greater than 0, param.ubFactorDim1: %ld",
+                    param.ubFactorDim1),
                 return ge::GRAPH_FAILED);
             param.uoDim1 = (param.catDim1 + param.ubFactorDim1 - 1) / param.ubFactorDim1;
             param.tailUbFactorDim1 = param.catDim1 % param.ubFactorDim1;
@@ -665,11 +699,16 @@ inline static ge::graphStatus TilingBlock(gert::TilingContext* context, ConcatTi
         }
         if (param.uoDim1 > 1) {
             param.blockSplitAxis = 1;
-            OP_CHECK_IF(leftCore <= 0, OP_LOGE(context->GetNodeName(),
-                "leftCore must be greater than 0, leftCore: %ld", leftCore), return ge::GRAPH_FAILED);
+            OP_CHECK_IF(
+                leftCore <= 0,
+                OP_LOGE(context->GetNodeName(), "leftCore must be greater than 0, leftCore: %ld", leftCore),
+                return ge::GRAPH_FAILED);
             param.blockFactor = (param.uoDim1 + leftCore - 1) / leftCore;
-            OP_CHECK_IF(param.blockFactor <= 0, OP_LOGE(context->GetNodeName(),
-                "param.blockFactor must be greater than 0, param.blockFactor: %ld", param.blockFactor),
+            OP_CHECK_IF(
+                param.blockFactor <= 0,
+                OP_LOGE(
+                    context->GetNodeName(), "param.blockFactor must be greater than 0, param.blockFactor: %ld",
+                    param.blockFactor),
                 return ge::GRAPH_FAILED);
             int64_t colsUsedCoreNum = (param.uoDim1 + param.blockFactor - 1) / param.blockFactor;
             param.usedCoreNum = rowsUsedCoreNum * colsUsedCoreNum;
@@ -684,7 +723,7 @@ inline static ge::graphStatus TilingBlock(gert::TilingContext* context, ConcatTi
     return ge::GRAPH_SUCCESS;
 }
 
-inline static void SetTensorListTilingData(ConcatTilingData &tilingData, ConcatTilingParam &param)
+inline static void SetTensorListTilingData(ConcatTilingData& tilingData, ConcatTilingParam& param)
 {
     int16_t endIdxArr[TILING_ARRAY_LENGTH];
     int64_t tilingList[TILING_ARRAY_LENGTH];
@@ -697,7 +736,7 @@ inline static void SetTensorListTilingData(ConcatTilingData &tilingData, ConcatT
 }
 
 template <typename T>
-inline static void SetTilingData(T &tilingData, ConcatTilingParam &param)
+inline static void SetTilingData(T& tilingData, ConcatTilingParam& param)
 {
     // set tiling data
     tilingData.set_ubSplitDim1(param.ubSplitDim1);
@@ -721,7 +760,7 @@ inline static void SetTilingData(T &tilingData, ConcatTilingParam &param)
     tilingData.set_preLoadDim1(tilingList);
 }
 
-inline static void CalcTensorList(ConcatTilingParam &param, int64_t everyCoreData, int64_t rowsUsedCoreNum)
+inline static void CalcTensorList(ConcatTilingParam& param, int64_t everyCoreData, int64_t rowsUsedCoreNum)
 {
     int64_t curOffset = 0;
     int64_t curTensorOffset = 0;
@@ -762,24 +801,24 @@ inline static void CalcTensorList(ConcatTilingParam &param, int64_t everyCoreDat
     DupTensor(param.endTensorOffset, param.blockEndTensorOffset, rowsUsedCoreNum);
 }
 
-inline static bool IsEnableb8ToB16(const ConcatTilingParam &param)
+inline static bool IsEnableb8ToB16(const ConcatTilingParam& param)
 {
     // b8 dim1为偶数 不对齐场景可升为b16处理
     if (param.dtypeSize != B8_BYTES || param.inputShapeSame != 1 || param.sameShapeTensorDim1 % DIGIT_TWO != 0) {
         return false;
     }
     for (const auto& tensorSize : param.tensorListDim1) {
-            if (tensorSize % DIGIT_TWO != 0) {
-                return false;
-            };
-        }
+        if (tensorSize % DIGIT_TWO != 0) {
+            return false;
+        };
+    }
     return true;
 }
 
-static ge::graphStatus PreProcessForNoAlign(ConcatTilingParam &param)
+static ge::graphStatus PreProcessForNoAlign(ConcatTilingParam& param)
 {
     if (param.isAllTensorAlign == 1) {
-         return ge::GRAPH_SUCCESS;
+        return ge::GRAPH_SUCCESS;
     }
     if (param.dtypeSize == B64_BYTES) {
         // b64 不对齐场景降为b32处理
@@ -814,7 +853,8 @@ static ge::graphStatus PreProcessForNoAlign(ConcatTilingParam &param)
     return ge::GRAPH_SUCCESS;
 }
 
-inline static std::vector<int64_t> FindUniqueCut(int64_t coreNum) {
+inline static std::vector<int64_t> FindUniqueCut(int64_t coreNum)
+{
     std::vector<int64_t> candidateSet;
     int64_t upBound = static_cast<int64_t>(std::ceil(std::sqrt(coreNum) + 1.0));
     for (int64_t m = 1; m < upBound; m++) {
@@ -825,7 +865,8 @@ inline static std::vector<int64_t> FindUniqueCut(int64_t coreNum) {
     return candidateSet;
 }
 
-static std::pair<int64_t, int64_t> AutoBlockTiling(int64_t rows, int64_t cols, int64_t coreNum) {
+static std::pair<int64_t, int64_t> AutoBlockTiling(int64_t rows, int64_t cols, int64_t coreNum)
+{
     std::vector<int64_t> candidateSet = FindUniqueCut(coreNum);
     std::vector<std::vector<int64_t>> allTiling;
     for (int64_t m : candidateSet) {
@@ -845,22 +886,23 @@ static std::pair<int64_t, int64_t> AutoBlockTiling(int64_t rows, int64_t cols, i
             } else if (rows % m == 0) {
                 delta = delta - mPart * (cols - nPart * (n - 1));
             } else if (cols % n == 0) {
-               delta = delta - nPart * (rows - mPart * (m - 1));
+                delta = delta - nPart * (rows - mPart * (m - 1));
             } else {
-               delta = delta - (cols - nPart * (n - 1)) * (rows - mPart * (m - 1));
+                delta = delta - (cols - nPart * (n - 1)) * (rows - mPart * (m - 1));
             }
         }
         allTiling.push_back({m, n, m * n, delta});
     }
-    std::sort(allTiling.begin(), allTiling.end(), [](const std::vector<int64_t> &a, const std::vector<int64_t> &b) {
-        return std::make_pair(a[DIGIT_THREE], -a[DIGIT_ONE]) < std::make_pair(b[DIGIT_THREE], -b[DIGIT_ONE]); });
+    std::sort(allTiling.begin(), allTiling.end(), [](const std::vector<int64_t>& a, const std::vector<int64_t>& b) {
+        return std::make_pair(a[DIGIT_THREE], -a[DIGIT_ONE]) < std::make_pair(b[DIGIT_THREE], -b[DIGIT_ONE]);
+    });
     if (allTiling.size() == 0) {
         return std::make_pair(0, 0);
     }
     return std::make_pair(allTiling[0][0], allTiling[0][DIGIT_ONE]);
 }
 
-static bool IsEnableUsedSimt(ConcatTilingParam &param)
+static bool IsEnableUsedSimt(ConcatTilingParam& param)
 {
     int64_t totalDataNum = param.catDim0 * param.catDim1 * param.dtypeSize;
     int64_t useCoreNum = std::min(static_cast<int64_t>(param.tensorNum), param.totalCoreNum);
@@ -888,7 +930,7 @@ static bool IsEnableUsedSimt(ConcatTilingParam &param)
     }
 
     // 数据量大于单个tensor数据量大于1024，波动在2倍以上的数据不使用simt模板
-    for (auto dim1Ptr = param.tensorListDim1.begin(); dim1Ptr != param.tensorListDim1.end(); ++dim1Ptr){
+    for (auto dim1Ptr = param.tensorListDim1.begin(); dim1Ptr != param.tensorListDim1.end(); ++dim1Ptr) {
         maxDim1 = std::max(maxDim1, *dim1Ptr);
         minDim1 = std::min(minDim1, *dim1Ptr);
         if (maxDim1 / minDim1 >= DIGIT_TWO && maxDim1 * param.catDim0 * param.dtypeSize > SIMT_COMPARE_THRESHOLD) {
@@ -899,7 +941,7 @@ static bool IsEnableUsedSimt(ConcatTilingParam &param)
     return true;
 }
 
-inline static void CalcTensorColsOffset(ConcatTilingParam &param)
+inline static void CalcTensorColsOffset(ConcatTilingParam& param)
 {
     // 计算每个tensor行方向的数据偏移个数，从第0个开始记录，即如果是tensor 1的偏移要使用tensorColsOffset[0]数值
     int32_t curConcatDimOffset = 0;
@@ -910,7 +952,7 @@ inline static void CalcTensorColsOffset(ConcatTilingParam &param)
     }
 }
 
-inline static void SetTensorColsOffset(ConcatTilingDataForSimt &tilingData, ConcatTilingParam &param)
+inline static void SetTensorColsOffset(ConcatTilingDataForSimt& tilingData, ConcatTilingParam& param)
 {
     int32_t tilingList[TILING_COLS_OFFSET_LENGTH];
 
@@ -918,33 +960,31 @@ inline static void SetTensorColsOffset(ConcatTilingDataForSimt &tilingData, Conc
     tilingData.set_tensorColsOffset(tilingList);
 }
 
-static inline void PrintSimtTilingData(ConcatTilingDataForSimt &tilingData)
+static inline void PrintSimtTilingData(ConcatTilingDataForSimt& tilingData)
 {
-    OP_LOGI("[Concat]","tensorNumPerCore: %d, get_tensorNum: %d,catDim0: %d,catDim1: %d",
-            tilingData.get_tensorNumPerCore(),
-            tilingData.get_tensorNum(),
-            tilingData.get_catDim0(),
-            tilingData.get_catDim1()
-    );
+    OP_LOGI(
+        "[Concat]", "tensorNumPerCore: %d, get_tensorNum: %d,catDim0: %d,catDim1: %d",
+        tilingData.get_tensorNumPerCore(), tilingData.get_tensorNum(), tilingData.get_catDim0(),
+        tilingData.get_catDim1());
 }
 
-static ge::graphStatus TilingForConcatDSimt(gert::TilingContext* context, ConcatTilingParam &param)
+static ge::graphStatus TilingForConcatDSimt(gert::TilingContext* context, ConcatTilingParam& param)
 {
     ConcatTilingDataForSimt tilingData;
     int64_t dtypeSize = param.dtypeSize;
     int64_t catDim1 = static_cast<int64_t>(param.catDim1);
     // 大于B64的数据类型使用B64类型计算,concat轴数据总量不变，数据个数需翻倍
-    catDim1 = dtypeSize > B64_BYTES? (dtypeSize / B64_BYTES) * catDim1 : catDim1;
+    catDim1 = dtypeSize > B64_BYTES ? (dtypeSize / B64_BYTES) * catDim1 : catDim1;
     dtypeSize = dtypeSize > B64_BYTES ? B64_BYTES : dtypeSize;
 
     // 计算simt模板使用的核数，每核处理的tensor个数，计算tilingKey
     param.usedCoreNum = std::min(static_cast<int64_t>(param.tensorNum), param.totalCoreNum);
     param.tensorNumPerCore = (static_cast<int64_t>(param.tensorNum) + param.usedCoreNum - 1) / param.usedCoreNum;
     param.tilingKey = SIMT_TILINGKEY_PREFIX + dtypeSize;
-    
+
     // 计算每个tensor行方向上的偏移
     CalcTensorColsOffset(param);
-    
+
     // 设置tilingData的值
     tilingData.set_tensorNumPerCore(param.tensorNumPerCore);
     tilingData.set_tensorNum(static_cast<int32_t>(param.tensorNum));
@@ -959,15 +999,16 @@ static ge::graphStatus TilingForConcatDSimt(gert::TilingContext* context, Concat
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
     currentWorkspace[0] = SYSTEM_WORKSPACE_SIZE;
-    OP_CHECK_IF(ConcatSetTilingData(context, tilingData) != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(),
-        "SimtSetTilingData set tiling data fail."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        ConcatSetTilingData(context, tilingData) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context->GetNodeName(), "SimtSetTilingData set tiling data fail."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
-static bool TilingForPureCopy(ConcatTilingParam &param)
+static bool TilingForPureCopy(ConcatTilingParam& param)
 {
-    param.usedCoreNum = std::min(param.totalCoreNum,
-                                (param.catDim0 * param.catDim1 + EVERY_CORE_THRESHOLD - 1) /EVERY_CORE_THRESHOLD);
+    param.usedCoreNum =
+        std::min(param.totalCoreNum, (param.catDim0 * param.catDim1 + EVERY_CORE_THRESHOLD - 1) / EVERY_CORE_THRESHOLD);
     int64_t nCols = (param.catDim1 + LEAST_BLOCK_BYTES - 1) / LEAST_BLOCK_BYTES;
     int64_t mRows = param.catDim0;
     int64_t rowsCutPart = 0;
@@ -1011,7 +1052,7 @@ static bool TilingForPureCopy(ConcatTilingParam &param)
     return isUsedPureCopy;
 }
 
-inline static ge::graphStatus DoTiling(gert::TilingContext* context, ConcatTilingParam &param)
+inline static ge::graphStatus DoTiling(gert::TilingContext* context, ConcatTilingParam& param)
 {
     if (param.isEmpty) {
         param.usedCoreNum = 0;
@@ -1022,24 +1063,21 @@ inline static ge::graphStatus DoTiling(gert::TilingContext* context, ConcatTilin
         return ge::GRAPH_SUCCESS;
     }
     if (param.isAllTensorAlign == 0 && (param.dtypeSize == B64_BYTES || param.dtypeSize == B8_BYTES)) {
-        OP_CHECK_IF(PreProcessForNoAlign(param) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(),
-                "check PreProcessForNoAlign failed"),
-                return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            PreProcessForNoAlign(param) != ge::GRAPH_SUCCESS,
+            OP_LOGE(context->GetNodeName(), "check PreProcessForNoAlign failed"), return ge::GRAPH_FAILED);
     }
     if (ENABLE_DB) {
         param.ubSize = param.ubSize / HALF;
     }
     // ub切分,不切列
-    OP_CHECK_IF(TilingUb(context, param) != ge::GRAPH_SUCCESS,
-                    OP_LOGE(context->GetNodeName(),
-                    "check tiling_ub failed"),
-                    return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        TilingUb(context, param) != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "check tiling_ub failed"),
+        return ge::GRAPH_FAILED);
     // block切分
-    OP_CHECK_IF(TilingBlock(context, param) != ge::GRAPH_SUCCESS,
-                    OP_LOGE(context->GetNodeName(),
-                    "check tiling_block failed"),
-                    return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        TilingBlock(context, param) != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "check tiling_block failed"),
+        return ge::GRAPH_FAILED);
     if (param.blockSplitAxis == 1) {
         CalcTensorList(param, param.blockFactor * param.ubFactorDim1, param.uoDim0);
     }
@@ -1047,7 +1085,7 @@ inline static ge::graphStatus DoTiling(gert::TilingContext* context, ConcatTilin
     return ge::GRAPH_SUCCESS;
 }
 
-template<typename T>
+template <typename T>
 inline static int64_t GetAxis(gert::TilingContext* context)
 {
     auto attrs = context->GetAttrs();
@@ -1057,7 +1095,7 @@ inline static int64_t GetAxis(gert::TilingContext* context)
     return *axis;
 }
 
-inline static ge::graphStatus IsPackDimValid(gert::TilingContext* context, int64_t &dim)
+inline static ge::graphStatus IsPackDimValid(gert::TilingContext* context, int64_t& dim)
 {
     auto inputShapePtr = context->GetDynamicInputShape(PACK_INPUT_IDX, 0);
     gert::Shape inputShape = inputShapePtr->GetStorageShape();
@@ -1077,9 +1115,10 @@ inline static ge::graphStatus IsPackDimValid(gert::TilingContext* context, int64
 
 bool IsInvalidTypeForPack(const DataType dtype)
 {
-    std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16,
-        ge::DT_UINT8, ge::DT_INT8, ge::DT_UINT16, ge::DT_INT16, ge::DT_UINT32, ge::DT_INT32,
-        ge::DT_UINT64, ge::DT_INT64, ge::DT_BOOL, ge::DT_DOUBLE, ge::DT_COMPLEX64, ge::DT_COMPLEX32};
+    std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT,  ge::DT_FLOAT16,   ge::DT_BF16,     ge::DT_UINT8,
+                                             ge::DT_INT8,   ge::DT_UINT16,    ge::DT_INT16,    ge::DT_UINT32,
+                                             ge::DT_INT32,  ge::DT_UINT64,    ge::DT_INT64,    ge::DT_BOOL,
+                                             ge::DT_DOUBLE, ge::DT_COMPLEX64, ge::DT_COMPLEX32};
     bool isInvalidType = (supportedDtype.count(dtype) == 0);
 
     return isInvalidType;
@@ -1116,7 +1155,7 @@ ge::graphStatus CheckInputShapeSameForPack(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-void GetTensorListForPack(gert::TilingContext* context, ConcatTilingParam &param)
+void GetTensorListForPack(gert::TilingContext* context, ConcatTilingParam& param)
 {
     auto inputTensorShapePtr = context->GetDynamicInputShape(PACK_INPUT_IDX, 0);
     gert::Shape inputTensorShape = inputTensorShapePtr->GetStorageShape();
@@ -1140,28 +1179,36 @@ ge::graphStatus Tiling4PackToConcatForAscendC(gert::TilingContext* context)
     OP_LOGD(context->GetNodeName(), "Tiling4PackToConcatForAscendC running begin");
     ConcatTilingParam param;
     param.dim = GetAxis<int64_t>(context);
-    OP_CHECK_IF(IsPackDimValid(context, param.dim) != ge::GRAPH_SUCCESS,
-                    OP_LOGE(context->GetNodeName(),
-                    "check pack_axis failed, please check pack_axis."),
-                    return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CheckInputShapeSameForPack(context) != ge::GRAPH_SUCCESS,
-                    OP_LOGE(context->GetNodeName(),
-                    "check pack input tensor shape failed, please make sure all input tensor shape same."),
-                    return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        IsPackDimValid(context, param.dim) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context->GetNodeName(), "check pack_axis failed, please check pack_axis."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CheckInputShapeSameForPack(context) != ge::GRAPH_SUCCESS,
+        OP_LOGE(
+            context->GetNodeName(),
+            "check pack input tensor shape failed, please make sure all input tensor shape same."),
+        return ge::GRAPH_FAILED);
     auto inputDesc = context->GetDynamicInputDesc(PACK_INPUT_IDX, 0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
     auto inputDataType = inputDesc->GetDataType();
-    OP_CHECK_IF(IsInvalidTypeForPack(inputDataType), OP_LOGE(context->GetNodeName(),
-    "input dtype only support uint8, int8, bool, float32, int32, uint32, int16, float16, bfloat16, uint16, int64,"
-     "uint64, doulbe, complex32, complex64 currently, please check."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(GetDtypeSize(context, param, PACK_INPUT_IDX) != ge::GRAPH_SUCCESS,
+    OP_CHECK_IF(
+        IsInvalidTypeForPack(inputDataType),
+        OP_LOGE(
+            context->GetNodeName(),
+            "input dtype only support uint8, int8, bool, float32, int32, uint32, int16, float16, bfloat16, uint16, "
+            "int64,"
+            "uint64, doulbe, complex32, complex64 currently, please check."),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        GetDtypeSize(context, param, PACK_INPUT_IDX) != ge::GRAPH_SUCCESS,
         OP_LOGE(context->GetNodeName(), "GetDtypeSize failed."), return ge::GRAPH_FAILED);
     GetTensorListForPack(context, param);
-    OP_CHECK_IF(CalcBaseTilingParam(context, param) != ge::GRAPH_SUCCESS,
-            OP_LOGE(context->GetNodeName(),
-            "CalcBaseTilingParam failed."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(DoTiling(context, param) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context->GetNodeName(), "DoTiling failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcBaseTilingParam(context, param) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context->GetNodeName(), "CalcBaseTilingParam failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        DoTiling(context, param) != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "DoTiling failed."),
+        return ge::GRAPH_FAILED);
     context->SetTilingKey(param.tilingKey);
     context->SetBlockDim(param.usedCoreNum);
     // set workspace
@@ -1180,8 +1227,9 @@ ge::graphStatus Tiling4PackToConcatForAscendC(gert::TilingContext* context)
         PrintTilingData(tilingData, param.tilingKey, param.usedCoreNum);
         ret = ConcatSetTilingData<ConcatTilingDataNoArray>(context, tilingData);
     }
-    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(),
-        "PackSetTilingData set tiling data fail."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        ret != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "PackSetTilingData set tiling data fail."),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -1192,19 +1240,19 @@ ge::graphStatus GetConcatDim(gert::TilingContext* context, ConcatTilingParam& pa
         OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
         const int64_t* axis = attrs->GetAttrPointer<int64_t>(0);
         OP_CHECK_NULL_WITH_CONTEXT(context, axis);
-        param.dim =  *axis;
+        param.dim = *axis;
     } else {
         auto concatDimPtr = context->GetRequiredInputDesc(dimIdx);
         OP_CHECK_NULL_WITH_CONTEXT(context, concatDimPtr);
         ge::DataType concatDimType = concatDimPtr->GetDataType();
         if (concatDimType == ge::DT_INT32) {
-            OP_CHECK_IF(GetConcatDimInput<int32_t>(context, param, dimIdx) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "get concat_dim failed."),
-                return ge::GRAPH_FAILED);
+            OP_CHECK_IF(
+                GetConcatDimInput<int32_t>(context, param, dimIdx) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context->GetNodeName(), "get concat_dim failed."), return ge::GRAPH_FAILED);
         } else {
-            OP_CHECK_IF(GetConcatDimInput<int64_t>(context, param, dimIdx) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context->GetNodeName(), "get concat_dim failed."),
-                return ge::GRAPH_FAILED);
+            OP_CHECK_IF(
+                GetConcatDimInput<int64_t>(context, param, dimIdx) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context->GetNodeName(), "get concat_dim failed."), return ge::GRAPH_FAILED);
         }
     }
     return ge::GRAPH_SUCCESS;
@@ -1214,32 +1262,42 @@ ge::graphStatus TilingCommon(gert::TilingContext* context, int64_t inputIdx, int
 {
     ConcatTilingParam param;
     // get dim
-    OP_CHECK_IF(GetConcatDim(context, param, dimIdx) != ge::GRAPH_SUCCESS,
+    OP_CHECK_IF(
+        GetConcatDim(context, param, dimIdx) != ge::GRAPH_SUCCESS,
         OP_LOGE(context->GetNodeName(), "get concat_dim failed."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(IsDimValid(context, param.dim, inputIdx) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context->GetNodeName(), "check concat_dim failed, please check concat_dim."),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        IsDimValid(context, param.dim, inputIdx) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context->GetNodeName(), "check concat_dim failed, please check concat_dim."), return ge::GRAPH_FAILED);
     auto inputDesc = context->GetDynamicInputDesc(inputIdx, 0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
     auto inputDataType = inputDesc->GetDataType();
-    OP_CHECK_IF(IsInvalidType(inputDataType), OP_LOGE(context->GetNodeName(),
-    "input dtype only support uint8, int8, bool, float32, int32, uint32, int16, float16, bfloat16, uint16, int64,"
-     "uint64, double, complex64 currently, please check."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(GetDtypeSize(context, param, inputIdx) != ge::GRAPH_SUCCESS,
+    OP_CHECK_IF(
+        IsInvalidType(inputDataType),
+        OP_LOGE(
+            context->GetNodeName(),
+            "input dtype only support uint8, int8, bool, float32, int32, uint32, int16, float16, bfloat16, uint16, "
+            "int64,"
+            "uint64, double, complex64 currently, please check."),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        GetDtypeSize(context, param, inputIdx) != ge::GRAPH_SUCCESS,
         OP_LOGE(context->GetNodeName(), "GetDtypeSize failed."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(GetTensorList(context, param, inputIdx) != ge::GRAPH_SUCCESS,
+    OP_CHECK_IF(
+        GetTensorList(context, param, inputIdx) != ge::GRAPH_SUCCESS,
         OP_LOGE(context->GetNodeName(), "GetTensorList failed."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(IsShapeValid(context, param.tensorList, param.dim) != ge::GRAPH_SUCCESS,
+    OP_CHECK_IF(
+        IsShapeValid(context, param.tensorList, param.dim) != ge::GRAPH_SUCCESS,
         OP_LOGE(context->GetNodeName(), "check input shape failed."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CalcBaseTilingParam(context, param) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context->GetNodeName(),
-        "CalcBaseTilingParam failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcBaseTilingParam(context, param) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context->GetNodeName(), "CalcBaseTilingParam failed."), return ge::GRAPH_FAILED);
     // 处理simt模板
     if (IsEnableUsedSimt(param)) {
         return TilingForConcatDSimt(context, param);
     }
-    OP_CHECK_IF(DoTiling(context, param) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context->GetNodeName(), "DoTiling failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        DoTiling(context, param) != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "DoTiling failed."),
+        return ge::GRAPH_FAILED);
     context->SetTilingKey(param.tilingKey);
     context->SetBlockDim(param.usedCoreNum);
     // set workspace
@@ -1258,8 +1316,8 @@ ge::graphStatus TilingCommon(gert::TilingContext* context, int64_t inputIdx, int
         PrintTilingData(tilingData, param.tilingKey, param.usedCoreNum);
         ret = ConcatSetTilingData<ConcatTilingDataNoArray>(context, tilingData);
     }
-    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS,
-        OP_LOGE(context->GetNodeName(), "ConcatSetTilingData set tiling data fail."),
+    OP_CHECK_IF(
+        ret != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "ConcatSetTilingData set tiling data fail."),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -1284,23 +1342,20 @@ ge::graphStatus TilingPrepareForConcat(gert::TilingParseContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((compileInfo->totalCoreNum <= 0),
-                    OP_LOGE(context->GetNodeName(),
-                    "TilingPrepareForConcat fail to get core num."),
-                    return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (compileInfo->totalCoreNum <= 0),
+        OP_LOGE(context->GetNodeName(), "TilingPrepareForConcat fail to get core num."), return ge::GRAPH_FAILED);
 
     uint64_t ubSize;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     compileInfo->ubSize = static_cast<int64_t>(ubSize);
-    OP_CHECK_IF((compileInfo->ubSize <= 0),
-                    OP_LOGE(context->GetNodeName(),
-                    "TilingPrepareForConcat fail to get ub size."),
-                    return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (compileInfo->ubSize <= 0), OP_LOGE(context->GetNodeName(), "TilingPrepareForConcat fail to get ub size."),
+        return ge::GRAPH_FAILED);
     compileInfo->vectorLen = static_cast<int64_t>(Ops::Base::GetVRegSize(context));
-    OP_CHECK_IF((compileInfo->vectorLen <= 0),
-                    OP_LOGE(context->GetNodeName(),
-                    "TilingPrepareForConcat fail to get vectorLen."),
-                    return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (compileInfo->vectorLen <= 0), OP_LOGE(context->GetNodeName(), "TilingPrepareForConcat fail to get vectorLen."),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -1308,4 +1363,4 @@ IMPL_OP_OPTILING(Concat)
     .TilingInputsDataDependency({CONCAT_DIM_IDX})
     .Tiling(Tiling4ConcatForAscendC)
     .TilingParse<ConcatDCompileInfo>(TilingPrepareForConcat);
-}  // namespace optiling
+} // namespace optiling
