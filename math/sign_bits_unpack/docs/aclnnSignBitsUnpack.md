@@ -1,6 +1,6 @@
 # aclnnSignBitsUnpack
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/sign_bits_unpack)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/sign_bits_unpack)
 
 ## 产品支持情况
 

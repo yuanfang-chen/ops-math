@@ -1,6 +1,6 @@
 # aclnnInplaceFillTensor
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/fill)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/fill)
 
 ## 产品支持情况
 

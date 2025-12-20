@@ -1,6 +1,6 @@
 # aclnnExpm1&aclnnInplaceExpm1
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/expm1)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/expm1)
 
 ## 产品支持情况
 

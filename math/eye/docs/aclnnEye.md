@@ -1,6 +1,6 @@
 # aclnnEye
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/eye)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/eye)
 
 ## 产品支持情况
 

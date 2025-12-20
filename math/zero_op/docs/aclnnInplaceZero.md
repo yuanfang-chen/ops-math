@@ -1,6 +1,6 @@
 # aclnnInplaceZero
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/zero_op)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/zero_op)
 
 ## 产品支持情况
 

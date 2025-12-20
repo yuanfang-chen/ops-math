@@ -1,6 +1,6 @@
 # aclnnGcd
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/gcd)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/gcd)
 
 ## 产品支持情况
 

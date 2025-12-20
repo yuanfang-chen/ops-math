@@ -1,6 +1,6 @@
 # aclnnDot
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/dot)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/dot)
 
 ## 产品支持情况
 

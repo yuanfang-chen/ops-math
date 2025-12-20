@@ -1,6 +1,6 @@
 # aclnnGroupedBiasAddGrad
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/grouped_bias_add_grad)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/grouped_bias_add_grad)
 
 ## 产品支持情况
 

@@ -1,6 +1,6 @@
 # aclnnAsin&aclnnInplaceAsin
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/asin)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/asin)
 
 ## 产品支持情况
 

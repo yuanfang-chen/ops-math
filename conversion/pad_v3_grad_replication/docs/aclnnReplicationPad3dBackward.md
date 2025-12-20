@@ -1,6 +1,6 @@
 # aclnnReplicationPad3dBackward
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/pad_v3_grad_replication)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/pad_v3_grad_replication)
 
 ## 产品支持情况
 

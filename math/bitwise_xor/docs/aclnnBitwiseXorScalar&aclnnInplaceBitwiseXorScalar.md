@@ -1,6 +1,6 @@
 # aclnnBitwiseXorScalar&aclnnInplaceBitwiseXorScalar
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/bitwise_xor)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/bitwise_xor)
 
 ## 产品支持情况
 

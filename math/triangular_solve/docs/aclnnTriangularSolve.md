@@ -1,6 +1,6 @@
 # aclnnTriangularSolve
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/triangular_solve)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/triangular_solve)
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |

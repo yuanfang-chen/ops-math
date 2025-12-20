@@ -1,6 +1,6 @@
 # aclnnMaskedScale
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/masked_scale)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/masked_scale)
 
 ## 产品支持情况
 

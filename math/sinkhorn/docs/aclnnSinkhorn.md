@@ -1,6 +1,6 @@
 # aclnnSinkhorn
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/sinkhorn)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/sinkhorn)
 
 ## 支持的产品型号
 

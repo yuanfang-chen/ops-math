@@ -1,6 +1,6 @@
 # aclnnRange
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/range)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/range)
 
 ## 产品支持情况
 

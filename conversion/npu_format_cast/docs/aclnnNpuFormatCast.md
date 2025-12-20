@@ -1,6 +1,6 @@
 # aclnnNpuFormatCast
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/npu_format_cast)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/npu_format_cast)
 
 ## 产品支持情况
 

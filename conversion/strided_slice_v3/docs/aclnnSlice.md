@@ -1,6 +1,6 @@
 # aclnnSlice
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/strided_slice_v3)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/strided_slice_v3)
 
 ## 产品支持情况
 

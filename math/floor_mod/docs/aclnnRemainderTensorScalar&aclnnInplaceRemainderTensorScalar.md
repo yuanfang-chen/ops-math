@@ -1,6 +1,6 @@
 # aclnnRemainderTensorScalar&aclnnInplaceRemainderTensorScalar
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/floor_mod)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/floor_mod)
 
 ## 产品支持情况
 

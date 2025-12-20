@@ -1,6 +1,6 @@
 # aclnnCumsumV2
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/cumsum)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/cumsum)
 
 ## 产品支持情况
 

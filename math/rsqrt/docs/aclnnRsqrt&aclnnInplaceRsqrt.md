@@ -1,6 +1,6 @@
 # aclnnRsqrt&aclnnInplaceRsqrt
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/rsqrt)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/rsqrt)
 
 ## 产品支持情况
 

@@ -1,6 +1,6 @@
 # aclnnInplaceOne
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/ones_like)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/ones_like)
 
 ## 产品支持情况
 

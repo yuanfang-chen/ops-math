@@ -1,6 +1,6 @@
 # aclnnReduceLogSum
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/reduce_log_sum)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/reduce_log_sum)
 
 ## 产品支持情况
 

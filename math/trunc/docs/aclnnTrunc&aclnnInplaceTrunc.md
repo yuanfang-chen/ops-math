@@ -1,6 +1,6 @@
 # aclnnTrunc&aclnnInplaceTrunc
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/trunc)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/trunc)
 
 ## 产品支持情况
 
