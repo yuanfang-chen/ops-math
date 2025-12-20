@@ -1,6 +1,6 @@
 # aclnnCircularPad3dBackward
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/circular_pad_grad)
+[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/circular_pad_grad)
 
 ## 产品支持情况
 
@@ -62,12 +62,12 @@
 
 - **返回值：**  
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+- 确定性计算：
+  - aclnnCircularPad3dBackward默认确定性实现。
 
-## 约束说明
 - gradOutput的最后一维在不同类型下的大小需满足如下约束：
-float16/bfloat16：(0， 16362)
-float32：(0， 24544)
+float16/bfloat16：(0，16362)
+float32：(0，24544)
 
 ## 调用示例
 
