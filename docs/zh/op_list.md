@@ -426,10 +426,20 @@
   </tr>
   <tr>
     <td>conversion</td>
-    <td><a href="../../conversion/clip_by_value_v2/README.md">clip_by_value_v2</a></td>
+    <td><a href="../../conversion/clip_by_value/README.md">clip_by_value</a></td>
     <td>√</td>
     <td>√</td>
     <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子将输入的所有元素限制在[clipValueMin,clipValueMax]范围内。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
+    <td><a href="../../conversion/clip_by_value_v2/README.md">clip_by_value_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>√</td>
     <td>AI CPU</td>
     <td>该算子将输入的所有元素限制在[clipValueMin,clipValueMax]范围内。</td>
@@ -496,6 +506,16 @@
   </tr>
   <tr>
     <td>math</td>
+    <td><a href="../../math/add_n/README.md">add_n</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子用于完成加法计算。</td>
+  </tr>
+  <tr>
+    <td>math</td>
     <td><a href="../../math/square/README.md">square</a></td>
     <td>√</td>
     <td>√</td>
@@ -507,20 +527,20 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/addcdiv">addcdiv</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
   <tr>
     <td>math</td>
     <td><a href="../../math/addcmul">addcmul</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
@@ -1087,10 +1107,10 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/logical_and">logical_and</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
@@ -1687,10 +1707,10 @@
   <tr>
     <td>conversion</td>
     <td><a href="../../conversion/concat/README.md">concat</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
@@ -1958,7 +1978,7 @@
     <td>math</td>
     <td><a href="../../math/sqrt_grad/README.md">sqrt_grad</a></td>
     <td>√</td>
-    <td>×</td>
+    <td>√</td>
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
