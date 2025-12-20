@@ -58,7 +58,7 @@
         <path value="opp/bin" install_mod="550"/>
         <path value="opp/include" install_mod="550"/>
         <path value="opp/lib64" install_mod="550"/>
-        <path value="python" install_mode="550"/>
-        <path value="python/site-packages" install_mode="550"/>
+        <path value="python" install_mode="750"/>
+        <path value="python/site-packages" install_mode="750"/>
     </dir_info>
 </config>
