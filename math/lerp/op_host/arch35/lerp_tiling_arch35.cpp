@@ -262,11 +262,11 @@ ge::graphStatus TilingPrepareForLerp(gert::TilingParseContext* context)
     auto compileInfoPtr = context->GetCompiledInfo<LerpCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-        OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
-        auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
-        compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
-        ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
-        return ge::GRAPH_SUCCESS;
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
+    compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
+    return ge::GRAPH_SUCCESS;
 }
 
 IMPL_OP_OPTILING(Lerp).Tiling(TilingForLerp).TilingParse<LerpCompileInfo>(TilingPrepareForLerp);
