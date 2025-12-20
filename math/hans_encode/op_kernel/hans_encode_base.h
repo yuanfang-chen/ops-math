@@ -413,9 +413,9 @@ class HansEncode {
     Brcb(overflowFlagBrcbLocal, overflowFlagLocal, BYTE_BIT_NUM, {1, 8});
     PipeBarrier<PIPE_V>();
     GatherMask(
-        overflowFlagBrcbReduceLocal.template ReinterpretCast<uint32_t>(),                                           //256 * int32
-        overflowFlagBrcbLocal.template ReinterpretCast<uint32_t>(),                                                 //512 * int32
-        this->reduceLowBlockMaskLocal.template ReinterpretCast<uint32_t>(), true, 8 * EACH_REPEAT_BYTES / sizeof(uint32_t),
+        overflowFlagBrcbReduceLocal.template ReinterpretCast<uint32_t>(),
+        overflowFlagBrcbLocal.template ReinterpretCast<uint32_t>(),
+        this->reduceLowBlockMaskLocal.template ReinterpretCast<uint32_t>(), true, CONST_8 * EACH_REPEAT_BYTES / sizeof(uint32_t),
         {1, 1, 8, 0}, this->rsvdCnt);
     PipeBarrier<PIPE_V>();
     Muls(overflowFlagBrcbReduceLocal, overflowFlagBrcbReduceLocal, (int32_t)INT32_LOW_16_BIT_MASK,
