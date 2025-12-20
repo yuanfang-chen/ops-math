@@ -19,6 +19,7 @@
 #include "op_common/op_host/util/platform_util.h"
 #include "random_uniform_v2_tiling.h"
 #include "random_uniform_v2_tiling_arch35.h"
+#include  "../../common/random_tiling_base.h"
 
 namespace optiling {
 
@@ -34,18 +35,6 @@ static constexpr uint64_t DEFAULT_WORKSPACE_SIZE = static_cast<uint64_t>(16 * 10
 static constexpr int64_t DOUBLE_BUFFER = 2;
 
 static const std::set<ge::DataType> RANDOM_STANDARD_NORMAL_V2_SUPPORT_DTYPE = {ge::DT_FLOAT,  ge::DT_FLOAT16, ge::DT_BF16};
-
-static std::mt19937_64 *InitRandomUniformV2RngWithRandomSeed() 
-{
-    std::random_device device("/dev/urandom");
-    return new std::mt19937_64(device());
-}
-
-uint64_t RandomUniformV2Tiling::New64() 
-{
-    static std::mt19937_64 *const rng = InitRandomUniformV2RngWithRandomSeed();
-    return (*rng)();
-}
 
 template <typename T>
 ge::graphStatus RandomUniformV2Tiling::GetIntValue(const gert::Tensor *constTensor, gert::Shape &constShape)

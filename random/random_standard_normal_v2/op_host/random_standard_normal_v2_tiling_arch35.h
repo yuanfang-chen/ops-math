@@ -72,7 +72,6 @@ private:
     int64_t perCoreHandleRandom_{0};
 
     void SetTilingData() const;
-    uint64_t New64() const;
     template <typename T>
     ge::graphStatus GetIntValue(const gert::Tensor *constTensor, gert::Shape &constShape);
     ge::graphStatus GetInputInfo();

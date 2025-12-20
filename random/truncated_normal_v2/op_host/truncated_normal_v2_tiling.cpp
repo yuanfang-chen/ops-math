@@ -19,6 +19,7 @@
 #include "tiling_base/tiling_templates_registry.h"
 #include "platform/platform_info.h"
 #include "util/math_util.h"
+#include  "../../common/random_tiling_base.h"
 
 namespace optiling {
 static constexpr uint16_t INPUT_IDX_SHAPE = 0;

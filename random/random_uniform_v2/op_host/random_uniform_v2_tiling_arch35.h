@@ -69,7 +69,6 @@ private:
     int64_t singleUbSize_{0};
 
     void SetTilingData();
-    uint64_t New64();
     template <typename T>
     ge::graphStatus GetIntValue(const gert::Tensor *constTensor, gert::Shape &constShape);
     ge::graphStatus GetInputInfo();

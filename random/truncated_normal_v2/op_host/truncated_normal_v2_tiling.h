@@ -46,15 +46,6 @@ protected:
     ge::graphStatus GetAttrInfo();
     template <typename T>
     ge::graphStatus GetIntValue(const gert::Tensor *constTensor, gert::Shape &constShape);
-    std::mt19937_64* InitRngWithRandomSeed() {
-    std::random_device device("/dev/urandom");
-        return new std::mt19937_64(device());
-    }
-
-    uint64_t New64() {
-    static std::mt19937_64 *const Rng = InitRngWithRandomSeed();
-        return (*Rng)();
-    }
 
 private:
     void SetTilingData();
