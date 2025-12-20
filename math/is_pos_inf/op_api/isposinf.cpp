@@ -26,32 +26,35 @@ OP_TYPE_REGISTER(IsPosInf);
 static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16};
 
-static bool IsAiCoreSupport(const aclTensor *self) {
-  return CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST);
+static bool IsAiCoreSupport(const aclTensor* self)
+{
+    return CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST);
 }
 
 // AiCore逻辑
-static void IsPosInfAiCore(const aclTensor *self, const aclTensor *out, aclOpExecutor *executor) {
-  L0_DFX(IsPosInfAiCore, self, out);
-  auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(IsPosInf, OP_INPUT(self), OP_OUTPUT(out));
-  if (retAicore != ACLNN_SUCCESS) {
-    OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "IsPosInf ADD_TO_LAUNCHER_LIST_AICORE failed.");
-  }
+static void IsPosInfAiCore(const aclTensor* self, const aclTensor* out, aclOpExecutor* executor)
+{
+    L0_DFX(IsPosInfAiCore, self, out);
+    auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(IsPosInf, OP_INPUT(self), OP_OUTPUT(out));
+    if (retAicore != ACLNN_SUCCESS) {
+        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "IsPosInf ADD_TO_LAUNCHER_LIST_AICORE failed.");
+    }
 }
 
-const aclTensor *IsPosInf(const aclTensor *self, aclOpExecutor *executor) {
-  L0_DFX(IsPosInf, self);
-  // 判断走AiCore还是AiCPU，目前无AiCPU实现，默认走AiCore
-  if (!IsAiCoreSupport(self)) {
-    return nullptr;
-  }
-  // 根据输入shape申请输出tensor
-  auto out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_BOOL);
-  if (out == nullptr) {
-    OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "[isposinf] alloc out tensor failed.");
+const aclTensor* IsPosInf(const aclTensor* self, aclOpExecutor* executor)
+{
+    L0_DFX(IsPosInf, self);
+    // 判断走AiCore还是AiCPU，目前无AiCPU实现，默认走AiCore
+    if (!IsAiCoreSupport(self)) {
+        return nullptr;
+    }
+    // 根据输入shape申请输出tensor
+    auto out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_BOOL);
+    if (out == nullptr) {
+        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "[isposinf] alloc out tensor failed.");
+        return out;
+    }
+    IsPosInfAiCore(self, out, executor);
     return out;
-  }
-  IsPosInfAiCore(self, out, executor);
-  return out;
 }
 } // namespace l0op
