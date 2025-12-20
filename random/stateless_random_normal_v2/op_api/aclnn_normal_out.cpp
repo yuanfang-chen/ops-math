@@ -223,8 +223,21 @@ aclnnStatus CommonLogicGeneralNormal(
     auto mulOut = l0op::Mul(stateLessOut, std, uniqueExecutor.get());
     CHECK_RET(mulOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+    // 如果类型不一致，先做类型提升，再进行ADD算子运算
+    auto meanCast = mean;
+    auto mulOutCast = mulOut;
+    auto meanType = mean->GetDataType();
+    auto mulOutType = mulOut->GetDataType();
+    if (meanType != mulOutType) {
+      auto promoteType = op::PromoteType(meanType, mulOutType);
+      meanCast = l0op::Cast(mean, promoteType, uniqueExecutor.get());
+      CHECK_RET(meanCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+      mulOutCast = l0op::Cast(mulOut, promoteType, uniqueExecutor.get());
+      CHECK_RET(mulOutCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    }
+
     // 调用add_算子kernel function(AI Core算子)
-    auto addOut = l0op::Add(mulOut, mean, uniqueExecutor.get());
+    auto addOut = l0op::Add(mulOutCast, meanCast, uniqueExecutor.get());
     CHECK_RET(addOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果转换成输出self的数据类型
