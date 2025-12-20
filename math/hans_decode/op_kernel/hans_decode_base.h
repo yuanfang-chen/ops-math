@@ -364,7 +364,7 @@ __aicore__ inline void HansDecode<IF_BF16>::GetNegativeBitNum(DecodeLoopConfig* 
     PipeBarrier<PIPE_V>();
     GatherMask(
         negativeBitTempSpace.template ReinterpretCast<uint32_t>(), constOneUb.template ReinterpretCast<uint32_t>(),
-        negativeZeroCmpBitMask.template ReinterpretCast<uint32_t>(), true, 256 / sizeof(uint32_t),
+        negativeZeroCmpBitMask.template ReinterpretCast<uint32_t>(), true, EACH_REPEAT_BYTES / sizeof(uint32_t),
         {1, 1, REPEAT_STRIDE, 0}, this->rsvdCnt);
     PipeBarrier<PIPE_V>();
     config->negativeZeroSum = AscendC::AscendCUtils::GetRsvdCnt();
@@ -564,7 +564,7 @@ __aicore__ inline void HansDecode<IF_BF16>::MoveOutFp32(
         GatherMask(
             recoverMantissaFp16GatherUb.template ReinterpretCast<uint16_t>(),
             recoverMantissaFp162s32Ub.template ReinterpretCast<uint16_t>(),
-            mantissaBitMask.template ReinterpretCast<uint16_t>(), true, 3 * mantissaRepeatTimes * 256 / sizeof(uint16_t),
+            mantissaBitMask.template ReinterpretCast<uint16_t>(), true, 3 * mantissaRepeatTimes * EACH_REPEAT_BYTES / sizeof(uint16_t),
             {1, 1, REPEAT_STRIDE, 0}, this->rsvdCnt);
         PipeBarrier<PIPE_V>();
         Cast(
@@ -726,7 +726,7 @@ __aicore__ inline void HansDecode<IF_BF16>::ProcessFp32BeforeH2D(
     SetVectorMask<uint64_t, MaskMode::NORMAL>((uint64_t)-1, (uint64_t)-1);
     GatherMask(
         deviceExpUb[index].template ReinterpretCast<uint16_t>(), recoverUb[index].template ReinterpretCast<uint16_t>(),
-        mantissaBitMask.template ReinterpretCast<uint16_t>(), true, (size * (sizeof(float) - 1) * 2) / CONST_128 * 256 / sizeof(uint16_t),
+        mantissaBitMask.template ReinterpretCast<uint16_t>(), true, (size * (sizeof(float) - 1) * 2) / CONST_128 * EACH_REPEAT_BYTES / sizeof(uint16_t),
         {1, 1, REPEAT_STRIDE, 0}, this->rsvdCnt);
     PipeBarrier<PIPE_V>();
     Cast(

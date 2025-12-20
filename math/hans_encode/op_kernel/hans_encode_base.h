@@ -291,7 +291,7 @@ class HansEncode {
           this->inputHalfLocal.template ReinterpretCast<uint16_t>(),
           this->inputHalfLocal.template ReinterpretCast<uint16_t>(),
           this->fp32MantissaMaskLocal.template ReinterpretCast<uint16_t>(), true,
-          expParams.repeatTimes * 256 / sizeof(uint16_t), {1, 1, 8, 0}, this->rsvdCnt);
+          expParams.repeatTimes * EACH_REPEAT_BYTES / sizeof(uint16_t), {1, 1, 8, 0}, this->rsvdCnt);
     } else {
       GatherMask(this->inputHalfLocal, this->inputHalfLocal, 1, false, 0, expParams, this->rsvdCnt);
     }
@@ -350,7 +350,7 @@ class HansEncode {
       GatherMask(
           this->inputHalfLocal.template ReinterpretCast<uint32_t>(),
           overflowCheckLocal.template ReinterpretCast<uint32_t>(),
-          stateBufferBitCmpLocal.template ReinterpretCast<uint32_t>(), true, 256 / sizeof(uint32_t),
+          stateBufferBitCmpLocal.template ReinterpretCast<uint32_t>(), true, EACH_REPEAT_BYTES / sizeof(uint32_t),
           {1, 1, 8, 0}, this->rsvdCnt);
       uint64_t compressBufferOffset = AscendC::AscendCUtils::GetRsvdCnt();
       this->bufOffset -= (EACH_LOOOP_REPEAT_TIMES * sizeof(int32_t) + EACH_LOOOP_REPEAT_TIMES * sizeof(int32_t));
@@ -415,7 +415,7 @@ class HansEncode {
     GatherMask(
         overflowFlagBrcbReduceLocal.template ReinterpretCast<uint32_t>(),                                           //256 * int32
         overflowFlagBrcbLocal.template ReinterpretCast<uint32_t>(),                                                 //512 * int32
-        this->reduceLowBlockMaskLocal.template ReinterpretCast<uint32_t>(), true, 8 * 256 / sizeof(uint32_t),
+        this->reduceLowBlockMaskLocal.template ReinterpretCast<uint32_t>(), true, 8 * EACH_REPEAT_BYTES / sizeof(uint32_t),
         {1, 1, 8, 0}, this->rsvdCnt);
     PipeBarrier<PIPE_V>();
     Muls(overflowFlagBrcbReduceLocal, overflowFlagBrcbReduceLocal, (int32_t)INT32_LOW_16_BIT_MASK,
@@ -425,7 +425,7 @@ class HansEncode {
 	    this->outputDeviceLocal.template ReinterpretCast<uint16_t>(),
         this->stateBufferLocal.template ReinterpretCast<uint16_t>(),
         overflowFlagBrcbReduceLocal.template ReinterpretCast<uint16_t>(), true,
-        processDataLength / BLOCK_SIZE * 256 / sizeof(uint16_t), {1, 1, 8, 0}, this->rsvdCnt);
+        processDataLength / BLOCK_SIZE * EACH_REPEAT_BYTES / sizeof(uint16_t), {1, 1, 8, 0}, this->rsvdCnt);
     this->compressBufferOffset = AscendC::AscendCUtils::GetRsvdCnt();
     GatherOutput(overflowFlagBrcbLocal, overflowFlagLocal, processDataLength);
     this->bufOffset -= (BLOCK_SIZE * sizeof(int32_t) + EACH_LOOOP_REPEAT_TIMES * sizeof(int32_t) +
@@ -633,7 +633,7 @@ class HansEncode {
         GatherMask(
             inputReaminMantissaFp16LocalList[index].template ReinterpretCast<uint16_t>(),
             inputReaminFp16LocalList[index].template ReinterpretCast<uint16_t>(),
-            this->fp32MantissaMaskLocal.template ReinterpretCast<uint16_t>(), true, expParams.repeatTimes * 256 / sizeof(uint16_t),
+            this->fp32MantissaMaskLocal.template ReinterpretCast<uint16_t>(), true, expParams.repeatTimes * EACH_REPEAT_BYTES / sizeof(uint16_t),
             {1, 1, 8, 0}, this->rsvdCnt);
       } else {
         GatherMask(inputReaminMantissaFp16LocalList[index], inputReaminFp16LocalList[index], 1, false, 0, expParams,

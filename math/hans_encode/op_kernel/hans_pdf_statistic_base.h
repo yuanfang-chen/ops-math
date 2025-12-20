@@ -144,7 +144,7 @@ protected:
                 GatherMask(
                     this->expLocal.template ReinterpretCast<intType>(),
                     this->inputLocal.template ReinterpretCast<intType>(),
-                    compareLocalInt.template ReinterpretCast<intType>(), true, repeatTimes * 256 / sizeof(intType),
+                    compareLocalInt.template ReinterpretCast<intType>(), true, repeatTimes * EACH_REPEAT_BYTES / sizeof(intType),
                     {1, 1, 8, 0}, this->rsvdCnt);
                 rsvdCnt = AscendC::AscendCUtils::GetRsvdCnt();
                 PipeBarrier<PIPE_V>();
