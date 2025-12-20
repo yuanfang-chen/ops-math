@@ -12,10 +12,9 @@
 #define OP_API_OP_API_COMMON_INC_LEVEL0_OP_BINCOUNT_OP_H_
 
 #include "opdev/op_executor.h"
-#include "opdev/make_op_executor.h"
 
 namespace l0op {
 const aclTensor* Bincount(const aclTensor* x, const aclTensor* weights, int64_t size, aclOpExecutor* executor);
 }
 
-#endif  // OP_API_OP_API_COMMON_INC_LEVEL0_OP_BINCOUNT_OP_H_
+#endif // OP_API_OP_API_COMMON_INC_LEVEL0_OP_BINCOUNT_OP_H_

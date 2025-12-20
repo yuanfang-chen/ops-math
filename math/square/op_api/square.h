@@ -11,10 +11,9 @@
 #define PTA_NPU_OP_API_INC_LEVEL0_OP_SQUARE_OP_H_
 
 #include "opdev/op_executor.h"
-#include "opdev/make_op_executor.h"
 
 namespace l0op {
-const aclTensor *Square(const aclTensor *self, aclOpExecutor *executor);
+const aclTensor* Square(const aclTensor* self, aclOpExecutor* executor);
 }
 
 #endif // PTA_NPU_OP_API_INC_LEVEL0_OP_SQUARE_OP_H_

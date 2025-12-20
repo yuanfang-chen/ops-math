@@ -28,117 +28,120 @@ const std::string squaredDifferenceTestcaseFilePath = "../../../../math/squared_
 
 class TEST_SQUAREDDIFFERENCE_UT : public testing::Test {};
 
-#define CREATE_NODEDEF(shapes, data_types, datas)                              \
-  auto node_def = CpuKernelUtils::CpuKernelUtils::CreateNodeDef();             \
-  NodeDefBuilder(node_def.get(), "SquaredDifference", "SquaredDifference")     \
-      .Input({"x1", data_types[0], shapes[0], datas[0]})                       \
-      .Input({"x2", data_types[1], shapes[1], datas[1]})                       \
-      .Output({"y", data_types[2], shapes[2], datas[2]})
+#define CREATE_NODEDEF(shapes, data_types, datas)                            \
+    auto node_def = CpuKernelUtils::CpuKernelUtils::CreateNodeDef();         \
+    NodeDefBuilder(node_def.get(), "SquaredDifference", "SquaredDifference") \
+        .Input({"x1", data_types[0], shapes[0], datas[0]})                   \
+        .Input({"x2", data_types[1], shapes[1], datas[1]})                   \
+        .Output({"y", data_types[2], shapes[2], datas[2]})
 
-TEST_F(TEST_SQUAREDDIFFERENCE_UT, BROADCAST_INPUT_SUCC) {
-  vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
-  vector<vector<int64_t>> shapes = {{4, 1024}, {1,1024}, {4, 1024}};
+TEST_F(TEST_SQUAREDDIFFERENCE_UT, BROADCAST_INPUT_SUCC)
+{
+    vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
+    vector<vector<int64_t>> shapes = {{4, 1024}, {1, 1024}, {4, 1024}};
 
-  // read data from file for input1
-  string data_path =
-      squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input1_7.txt";
-  constexpr uint64_t input1_size = 4 * 1024;
-  int32_t input1[input1_size] = {0};
-  bool status = ReadFile(data_path, input1, input1_size);
-  EXPECT_EQ(status, true);
+    // read data from file for input1
+    string data_path =
+        squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input1_7.txt";
+    constexpr uint64_t input1_size = 4 * 1024;
+    int32_t input1[input1_size] = {0};
+    bool status = ReadFile(data_path, input1, input1_size);
+    EXPECT_EQ(status, true);
 
-  // read data from file for input2
-  data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input2_7.txt";
-  constexpr uint64_t input2_size = 1024;
-  int32_t input2[input2_size] = {0};
-  status = ReadFile(data_path, input2, input2_size);
-  EXPECT_EQ(status, true);
+    // read data from file for input2
+    data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input2_7.txt";
+    constexpr uint64_t input2_size = 1024;
+    int32_t input2[input2_size] = {0};
+    status = ReadFile(data_path, input2, input2_size);
+    EXPECT_EQ(status, true);
 
-  constexpr uint64_t output_size = 4 * 1024;
-  int32_t output[output_size] = {0};
-  vector<void *> datas = {(void *)input1, (void *)input2, (void *)output};
+    constexpr uint64_t output_size = 4 * 1024;
+    int32_t output[output_size] = {0};
+    vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-  CREATE_NODEDEF(shapes, data_types, datas);
-  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+    CREATE_NODEDEF(shapes, data_types, datas);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
-  // read data from file for expect ouput
-  data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_output1_7.txt";
-  int32_t output_exp[output_size] = {0};
-  status = ReadFile(data_path, output_exp, output_size);
-  EXPECT_EQ(status, true);
+    // read data from file for expect ouput
+    data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_output1_7.txt";
+    int32_t output_exp[output_size] = {0};
+    status = ReadFile(data_path, output_exp, output_size);
+    EXPECT_EQ(status, true);
 
-  bool compare = CompareResult(output, output_exp, output_size);
-  EXPECT_EQ(compare, true);
+    bool compare = CompareResult(output, output_exp, output_size);
+    EXPECT_EQ(compare, true);
 }
 
-TEST_F(TEST_SQUAREDDIFFERENCE_UT, BROADCAST_INPUT_X_NUM_ONE_SUCC) {
-  vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
-  vector<vector<int64_t>> shapes = {{1}, {1,3}, {1,3}};
+TEST_F(TEST_SQUAREDDIFFERENCE_UT, BROADCAST_INPUT_X_NUM_ONE_SUCC)
+{
+    vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
+    vector<vector<int64_t>> shapes = {{1}, {1, 3}, {1, 3}};
 
-  // read data from file for input1
-  string data_path =
-      squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input1_8.txt";
-  constexpr uint64_t input1_size = 1;
-  int32_t input1[input1_size] = {0};
-  bool status = ReadFile(data_path, input1, input1_size);
-  EXPECT_EQ(status, true);
+    // read data from file for input1
+    string data_path =
+        squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input1_8.txt";
+    constexpr uint64_t input1_size = 1;
+    int32_t input1[input1_size] = {0};
+    bool status = ReadFile(data_path, input1, input1_size);
+    EXPECT_EQ(status, true);
 
-  // read data from file for input2
-  data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input2_8.txt";
-  constexpr uint64_t input2_size = 3;
-  int32_t input2[input2_size] = {0};
-  status = ReadFile(data_path, input2, input2_size);
-  EXPECT_EQ(status, true);
+    // read data from file for input2
+    data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input2_8.txt";
+    constexpr uint64_t input2_size = 3;
+    int32_t input2[input2_size] = {0};
+    status = ReadFile(data_path, input2, input2_size);
+    EXPECT_EQ(status, true);
 
-  constexpr uint64_t output_size = 3;
-  int32_t output[output_size] = {0};
-  vector<void *> datas = {(void *)input1, (void *)input2, (void *)output};
+    constexpr uint64_t output_size = 3;
+    int32_t output[output_size] = {0};
+    vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-  CREATE_NODEDEF(shapes, data_types, datas);
-  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+    CREATE_NODEDEF(shapes, data_types, datas);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
-  // read data from file for expect ouput
-  data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_output1_8.txt";
-  int32_t output_exp[output_size] = {0};
-  status = ReadFile(data_path, output_exp, output_size);
-  EXPECT_EQ(status, true);
+    // read data from file for expect ouput
+    data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_output1_8.txt";
+    int32_t output_exp[output_size] = {0};
+    status = ReadFile(data_path, output_exp, output_size);
+    EXPECT_EQ(status, true);
 
-  bool compare = CompareResult(output, output_exp, output_size);
-  EXPECT_EQ(compare, true);
+    bool compare = CompareResult(output, output_exp, output_size);
+    EXPECT_EQ(compare, true);
 }
 
-TEST_F(TEST_SQUAREDDIFFERENCE_UT, BROADCAST_INPUT_Y_NUM_ONESUCC) {
-  vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
-  vector<vector<int64_t>> shapes = {{1,3}, {1}, {1,3}};
+TEST_F(TEST_SQUAREDDIFFERENCE_UT, BROADCAST_INPUT_Y_NUM_ONESUCC)
+{
+    vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
+    vector<vector<int64_t>> shapes = {{1, 3}, {1}, {1, 3}};
 
-  // read data from file for input1
-  string data_path =
-      squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input1_9.txt";
-  constexpr uint64_t input1_size = 3;
-  int32_t input1[input1_size] = {0};
-  bool status = ReadFile(data_path, input1, input1_size);
-  EXPECT_EQ(status, true);
+    // read data from file for input1
+    string data_path =
+        squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input1_9.txt";
+    constexpr uint64_t input1_size = 3;
+    int32_t input1[input1_size] = {0};
+    bool status = ReadFile(data_path, input1, input1_size);
+    EXPECT_EQ(status, true);
 
-  // read data from file for input2
-  data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input2_9.txt";
-  constexpr uint64_t input2_size = 1;
-  int32_t input2[input2_size] = {0};
-  status = ReadFile(data_path, input2, input2_size);
-  EXPECT_EQ(status, true);
+    // read data from file for input2
+    data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_input2_9.txt";
+    constexpr uint64_t input2_size = 1;
+    int32_t input2[input2_size] = {0};
+    status = ReadFile(data_path, input2, input2_size);
+    EXPECT_EQ(status, true);
 
-  constexpr uint64_t output_size = 3;
-  int32_t output[output_size] = {0};
-  vector<void *> datas = {(void *)input1, (void *)input2, (void *)output};
+    constexpr uint64_t output_size = 3;
+    int32_t output[output_size] = {0};
+    vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
 
-  CREATE_NODEDEF(shapes, data_types, datas);
-  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+    CREATE_NODEDEF(shapes, data_types, datas);
+    RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
-  // read data from file for expect ouput
-  data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_output1_9.txt";
-  int32_t output_exp[output_size] = {0};
-  status = ReadFile(data_path, output_exp, output_size);
-  EXPECT_EQ(status, true);
+    // read data from file for expect ouput
+    data_path = squaredDifferenceTestcaseFilePath + "squared_difference/data/squareddifference_data_output1_9.txt";
+    int32_t output_exp[output_size] = {0};
+    status = ReadFile(data_path, output_exp, output_size);
+    EXPECT_EQ(status, true);
 
-  bool compare = CompareResult(output, output_exp, output_size);
-  EXPECT_EQ(compare, true);
+    bool compare = CompareResult(output, output_exp, output_size);
+    EXPECT_EQ(compare, true);
 }
