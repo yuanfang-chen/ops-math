@@ -15,7 +15,7 @@
 
 namespace l0op {
 
-const aclTensor *Exp(const aclTensor *self, aclOpExecutor *executor);
+const aclTensor* Exp(const aclTensor* self, aclOpExecutor* executor);
 
 }
 
