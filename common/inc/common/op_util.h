@@ -32,7 +32,7 @@ inline int64_t GetPartShapeSize(const gert::Shape& shape, size_t begin, size_t e
 }
 
 template <typename T1, typename T2>
-bool IsDimValid(const T1 shape_size, const T2 dim_value)
+inline bool IsDimValid(const T1 shape_size, const T2 dim_value)
 {
     int64_t minimum_num = static_cast<int64_t>(shape_size) * (-1);
     int64_t maximum_num = static_cast<int64_t>(shape_size) - 1;
@@ -46,7 +46,7 @@ bool IsDimValid(const T1 shape_size, const T2 dim_value)
  * return concatted string
  */
 template <typename T>
-std::string ConcatString(const T& arg)
+inline std::string ConcatString(const T& arg)
 {
     std::ostringstream oss;
     oss << arg;
@@ -54,7 +54,7 @@ std::string ConcatString(const T& arg)
 }
 
 template <typename T, typename... Ts>
-std::string ConcatString(const T& arg, const Ts&... arg_left)
+inline std::string ConcatString(const T& arg, const Ts&... arg_left)
 {
     std::ostringstream oss;
     oss << arg;
@@ -71,7 +71,7 @@ inline std::string GetAttrValueErrMsg(
 }
 
 template <typename T1, typename T2>
-std::string GenInvalidDimMsg(const std::string dim_name, const T1 shape_size, const T2 dim_value)
+inline std::string GenInvalidDimMsg(const std::string dim_name, const T1 shape_size, const T2 dim_value)
 {
     std::string wrong_val = ConcatString(static_cast<int64_t>(dim_value));
     // will be "[-rank, rank)"
@@ -82,7 +82,8 @@ std::string GenInvalidDimMsg(const std::string dim_name, const T1 shape_size, co
 }
 
 template <typename T1, typename T2>
-std::string GenInvalidDimMsg(const std::string dim_name, const size_t dim_idx, const T1 shape_size, const T2 dim_value)
+inline std::string GenInvalidDimMsg(
+    const std::string dim_name, const size_t dim_idx, const T1 shape_size, const T2 dim_value)
 {
     std::string invalid_dim_name = ConcatString(dim_name, "[", ConcatString(dim_idx), "]");
 
@@ -99,6 +100,28 @@ inline bool IsConstTensor(const gert::Tensor* input_tensor)
         return true;
     }
     return false;
+}
+
+inline std::vector<int64_t> ToVector(const gert::Shape& shape)
+{
+    size_t shape_size = shape.GetDimNum();
+    std::vector<int64_t> shape_vec(shape_size, 0);
+
+    for (size_t i = 0; i < shape_size; i++) {
+        shape_vec[i] = shape.GetDim(i);
+    }
+    return shape_vec;
+}
+
+template <typename T>
+inline std::string ToStringWithSize(const T* value, size_t size)
+{
+    std::string r = "[";
+    for (size_t i = 0; i < size; i++) {
+        r = r + std::to_string(value[i]) + ", ";
+    }
+    r = r + "]";
+    return r;
 }
 } // namespace ops
 #endif // CANN_OPS_BUILT_IN_OP_UTIL_H_

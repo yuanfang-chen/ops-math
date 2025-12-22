@@ -20,7 +20,7 @@
 
 using namespace DropOutV3;
 
-KERNEL_API void drop_out_v3(
+extern "C" __global__ __aicore__  void drop_out_v3(
     GM_ADDR x, GM_ADDR noiseShape, GM_ADDR p, GM_ADDR seed, GM_ADDR offset, GM_ADDR y, GM_ADDR mask, GM_ADDR workspace, GM_ADDR tiling)
 {
     GET_TILING_DATA(tilingData, tiling);
