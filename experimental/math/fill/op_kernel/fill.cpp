@@ -18,7 +18,8 @@
 
 using namespace NsFill;
 
-extern "C" __global__ __aicore__ void fill(GM_ADDR dims, GM_ADDR value, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+template <uint32_t schMode>
+__global__ __aicore__ void fill(GM_ADDR dims, GM_ADDR value, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(FillTilingData);
     GET_TILING_DATA_WITH_STRUCT(FillTilingData, tiling_data, tiling);
