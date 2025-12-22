@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -27,10 +27,10 @@ TILING_DATA_FIELD_DEF(int64_t, ubFormer);
 TILING_DATA_FIELD_DEF(int64_t, ubTail);
 TILING_DATA_FIELD_DEF(int64_t, blockFormer);
 TILING_DATA_FIELD_DEF(int64_t, blockTail);
-TILING_DATA_FIELD_DEF(int64_t, xDim);           // 算子级合轴后的
-TILING_DATA_FIELD_DEF(int64_t, minDim);         // 算子级合轴后的
-TILING_DATA_FIELD_DEF(int64_t, maxDim);         // 算子级合轴后的
-TILING_DATA_FIELD_DEF(int64_t, yDim);           // 算子级合轴后的，单轴目标shape
+TILING_DATA_FIELD_DEF(int64_t, xDim);   // 算子级合轴后的
+TILING_DATA_FIELD_DEF(int64_t, minDim); // 算子级合轴后的
+TILING_DATA_FIELD_DEF(int64_t, maxDim); // 算子级合轴后的
+TILING_DATA_FIELD_DEF(int64_t, yDim);   // 算子级合轴后的，单轴目标shape
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(ClipByValue_2000100, ClipByValueSigDimTilingData);
@@ -41,7 +41,7 @@ REGISTER_TILING_DATA_CLASS(ClipByValueV2_2001100, ClipByValueSigDimTilingData);
 
 class ClipByValueTilingSingleDim : public Ops::Math::OpTiling::TilingBaseClass {
 public:
-    explicit ClipByValueTilingSingleDim(gert::TilingContext *context) : TilingBaseClass(context)
+    explicit ClipByValueTilingSingleDim(gert::TilingContext* context) : TilingBaseClass(context)
     {}
 
 protected:
@@ -62,23 +62,23 @@ protected:
     ge::graphStatus PostTiling() override;
 
 private:
-    const char *opName = "ClipByValue";
-    uint32_t coreNum{ 0 };      // syscfg
-    uint64_t ubSize{ 0 };       // syscfg
-    uint64_t cacheline {128};   // syscfg Byte
+    const char* opName = "ClipByValue";
+    uint32_t coreNum{0};     // syscfg
+    uint64_t ubSize{0};      // syscfg
+    uint64_t cacheline{128}; // syscfg Byte
 
-    ge::DataType xDtype{ ge::DataType::DT_FLOAT };
-    uint32_t dTypeSize {1};
+    ge::DataType xDtype{ge::DataType::DT_FLOAT};
+    uint32_t dTypeSize{1};
 
-    bool isSigDim {false};
-    int64_t xDim {1};   // 合轴后
-    int64_t minDim {1}; // 合轴后
-    int64_t maxDim {1}; // 合轴后
-    int64_t yDim {1};   // 合轴后
-    bool isAss {false};
+    bool isSigDim{false};
+    int64_t xDim{1};   // 合轴后
+    int64_t minDim{1}; // 合轴后
+    int64_t maxDim{1}; // 合轴后
+    int64_t yDim{1};   // 合轴后
+    bool isAss{false};
 
     ClipByValueSigDimTilingData tilingData;
 };
 
-}  // namespace optiling
+} // namespace optiling
 #endif

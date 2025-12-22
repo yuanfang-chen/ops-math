@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 /*!
@@ -18,8 +18,7 @@
 #include "kernel_operator.h"
 #include "atvoss/util/broadcast_utils.h"
 using namespace Ops::Base;
-namespace ClipByValue
-{
+namespace ClipByValue {
 
 using AscendC::BroadcastTiling;
 using AscendC::GlobalTensor;
@@ -30,25 +29,25 @@ using AscendC::TPipe;
 using AscendC::TQue;
 
 template <typename T, int64_t R>
-class ClipByValueUbBroadcast
-{
+class ClipByValueUbBroadcast {
 public:
     __aicore__ inline ClipByValueUbBroadcast(){};
 
     __aicore__ inline void Process();
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR clipValueMin, GM_ADDR clipValueMax, GM_ADDR y, GM_ADDR workspace,
-                                const ClipByValueUbBrcTilingData* tilingDataPtr, TPipe* pipePtr);
+    __aicore__ inline void Init(
+        GM_ADDR x, GM_ADDR clipValueMin, GM_ADDR clipValueMax, GM_ADDR y, GM_ADDR workspace,
+        const ClipByValueUbBrcTilingData* tilingDataPtr, TPipe* pipePtr);
 
 private:
-    __aicore__ inline void CopyIn0(int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx,
-                                   uint32_t (&srcShape)[8], uint32_t (&dstShape)[8], int64_t input_ub_length,
-                                   BroadcastTiling& broadcastTiling);
-    __aicore__ inline void CopyIn1(int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx,
-                                   uint32_t (&srcShape)[8], uint32_t (&dstShape)[8], int64_t input_ub_length,
-                                   BroadcastTiling& broadcastTiling);
-    __aicore__ inline void CopyIn2(int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx,
-                                   uint32_t (&srcShape)[8], uint32_t (&dstShape)[8], int64_t input_ub_length,
-                                   BroadcastTiling& broadcastTiling);
+    __aicore__ inline void CopyIn0(
+        int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx, uint32_t (&srcShape)[8],
+        uint32_t (&dstShape)[8], int64_t input_ub_length, BroadcastTiling& broadcastTiling);
+    __aicore__ inline void CopyIn1(
+        int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx, uint32_t (&srcShape)[8],
+        uint32_t (&dstShape)[8], int64_t input_ub_length, BroadcastTiling& broadcastTiling);
+    __aicore__ inline void CopyIn2(
+        int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx, uint32_t (&srcShape)[8],
+        uint32_t (&dstShape)[8], int64_t input_ub_length, BroadcastTiling& broadcastTiling);
     __aicore__ inline void Compute3(int64_t ubSplitSize, const int64_t (&axesIndices)[8]);
     __aicore__ inline void CopyOut4(int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx);
 
@@ -93,9 +92,9 @@ private:
 };
 
 template <size_t N>
-__aicore__ inline void GetUbBroadcastShapeInfo(const int64_t (&oriShape)[N], int64_t inputUblength[2],
-                                               uint32_t (&ubFormershape)[N], uint32_t (&ubTailshape)[N],
-                                               const ClipByValueUbBrcTilingData* tilingDataPtr_)
+__aicore__ inline void GetUbBroadcastShapeInfo(
+    const int64_t (&oriShape)[N], int64_t inputUblength[2], uint32_t (&ubFormershape)[N], uint32_t (&ubTailshape)[N],
+    const ClipByValueUbBrcTilingData* tilingDataPtr_)
 {
     int64_t ubFormerLength = 1;
     int64_t ubTailLength = 1;
@@ -122,8 +121,8 @@ __aicore__ inline void GetUbBroadcastShapeInfo(const int64_t (&oriShape)[N], int
 }
 
 template <typename T1>
-__aicore__ inline void CopyInDataCopyPad(LocalTensor<T1>& inputUb, AscendC::GlobalTensor<T1>& inputGm,
-                                         const int64_t& gmOffset, const int64_t& dataLength)
+__aicore__ inline void CopyInDataCopyPad(
+    LocalTensor<T1>& inputUb, AscendC::GlobalTensor<T1>& inputGm, const int64_t& gmOffset, const int64_t& dataLength)
 {
     AscendC::DataCopyExtParams dataCopyExtParams;
     AscendC::DataCopyPadExtParams<T1> dataCopyPadExtParams;
@@ -133,12 +132,11 @@ __aicore__ inline void CopyInDataCopyPad(LocalTensor<T1>& inputUb, AscendC::Glob
 }
 
 template <typename T1, int64_t R1, size_t N>
-__aicore__ inline void CopyInAndBroadcast(AscendC::GlobalTensor<T1>& inputGm, LocalTensor<T1>& broadcastTempBuf,
-                                          TQue<QuePosition::VECIN, 1>& inputQueue, const int64_t (&inputStrides)[N],
-                                          const int64_t (&outputStrides)[N], uint32_t (&dstShape)[N],
-                                          uint32_t (&srcShape)[N], const int64_t (&axesIndices)[N], int64_t ubSplitAxis,
-                                          int64_t input_ub_length, int64_t ubSplitSize, int64_t ubFormer,
-                                          BroadcastTiling& broadcastTiling)
+__aicore__ inline void CopyInAndBroadcast(
+    AscendC::GlobalTensor<T1>& inputGm, LocalTensor<T1>& broadcastTempBuf, TQue<QuePosition::VECIN, 1>& inputQueue,
+    const int64_t (&inputStrides)[N], const int64_t (&outputStrides)[N], uint32_t (&dstShape)[N],
+    uint32_t (&srcShape)[N], const int64_t (&axesIndices)[N], int64_t ubSplitAxis, int64_t input_ub_length,
+    int64_t ubSplitSize, int64_t ubFormer, BroadcastTiling& broadcastTiling)
 {
     // 根据复原的索引信息，计算UB内broadcast的偏移地址
     int64_t gmOffset = BroadcastGetGmOffset(axesIndices, inputStrides, ubSplitAxis, ubFormer);
@@ -175,10 +173,9 @@ __aicore__ inline void CopyInAndBroadcast(AscendC::GlobalTensor<T1>& inputGm, Lo
 }
 
 template <typename T, int64_t R>
-__aicore__ inline void ClipByValueUbBroadcast<T, R>::Init(GM_ADDR x, GM_ADDR clipValueMin, GM_ADDR clipValueMax,
-                                                          GM_ADDR y, GM_ADDR workspace,
-                                                          const ClipByValueUbBrcTilingData* tilingDataPtr,
-                                                          TPipe* pipePtr)
+__aicore__ inline void ClipByValueUbBroadcast<T, R>::Init(
+    GM_ADDR x, GM_ADDR clipValueMin, GM_ADDR clipValueMax, GM_ADDR y, GM_ADDR workspace,
+    const ClipByValueUbBrcTilingData* tilingDataPtr, TPipe* pipePtr)
 {
     pipePtr_ = pipePtr;
     tilingDataPtr_ = tilingDataPtr;
@@ -197,27 +194,27 @@ __aicore__ inline void ClipByValueUbBroadcast<T, R>::Init(GM_ADDR x, GM_ADDR cli
     pipePtr_->InitBuffer(broadcastTempBuf2, tilingDataPtr_->buffSize * sizeof(T));
 
     // 根据原始shape 获取
-    GetUbBroadcastShapeInfo(tilingDataPtr->input0Dims, input0Ublength, input0UbFormershape, input0UbTailshape,
-                            tilingDataPtr_);
-    GetUbBroadcastShapeInfo(tilingDataPtr->input1Dims, input1Ublength, input1UbFormershape, input1UbTailshape,
-                            tilingDataPtr_);
-    GetUbBroadcastShapeInfo(tilingDataPtr->input2Dims, input2Ublength, input2UbFormershape, input2UbTailshape,
-                            tilingDataPtr_);
+    GetUbBroadcastShapeInfo(
+        tilingDataPtr->input0Dims, input0Ublength, input0UbFormershape, input0UbTailshape, tilingDataPtr_);
+    GetUbBroadcastShapeInfo(
+        tilingDataPtr->input1Dims, input1Ublength, input1UbFormershape, input1UbTailshape, tilingDataPtr_);
+    GetUbBroadcastShapeInfo(
+        tilingDataPtr->input2Dims, input2Ublength, input2UbFormershape, input2UbTailshape, tilingDataPtr_);
     GetUbBroadcastShapeInfo(tilingDataPtr->outputDims, dstUblength, dstUbFormershape, dstUbTailshape, tilingDataPtr_);
 
     if constexpr (R == -1) {
-        GetBroadcastTilingInfo<T>(tilingDataPtr->runningRank, dstUbFormershape, input0UbFormershape, false,
-                                  input0FormerBroadcastTiling);
-        GetBroadcastTilingInfo<T>(tilingDataPtr->runningRank, dstUbFormershape, input1UbFormershape, false,
-                                  input1FormerBroadcastTiling);
-        GetBroadcastTilingInfo<T>(tilingDataPtr->runningRank, dstUbFormershape, input2UbFormershape, false,
-                                  input2FormerBroadcastTiling);
-        GetBroadcastTilingInfo<T>(tilingDataPtr->runningRank, dstUbFormershape, input0UbTailshape, false,
-                                  input0TailBroadcastTiling);
-        GetBroadcastTilingInfo<T>(tilingDataPtr->runningRank, dstUbFormershape, input1UbTailshape, false,
-                                  input1TailBroadcastTiling);
-        GetBroadcastTilingInfo<T>(tilingDataPtr->runningRank, dstUbFormershape, input2UbTailshape, false,
-                                  input2TailBroadcastTiling);
+        GetBroadcastTilingInfo<T>(
+            tilingDataPtr->runningRank, dstUbFormershape, input0UbFormershape, false, input0FormerBroadcastTiling);
+        GetBroadcastTilingInfo<T>(
+            tilingDataPtr->runningRank, dstUbFormershape, input1UbFormershape, false, input1FormerBroadcastTiling);
+        GetBroadcastTilingInfo<T>(
+            tilingDataPtr->runningRank, dstUbFormershape, input2UbFormershape, false, input2FormerBroadcastTiling);
+        GetBroadcastTilingInfo<T>(
+            tilingDataPtr->runningRank, dstUbFormershape, input0UbTailshape, false, input0TailBroadcastTiling);
+        GetBroadcastTilingInfo<T>(
+            tilingDataPtr->runningRank, dstUbFormershape, input1UbTailshape, false, input1TailBroadcastTiling);
+        GetBroadcastTilingInfo<T>(
+            tilingDataPtr->runningRank, dstUbFormershape, input2UbTailshape, false, input2TailBroadcastTiling);
     } else {
         GetBroadcastTilingInfo<T, R>(R, dstUbFormershape, input0UbFormershape, false, input0FormerBroadcastTiling);
         GetBroadcastTilingInfo<T, R>(R, dstUbFormershape, input1UbFormershape, false, input1FormerBroadcastTiling);
@@ -234,13 +231,13 @@ __aicore__ inline void ClipByValueUbBroadcast<T, R>::Process()
     int64_t ubLoopNum =
         AscendC::GetBlockIdx() == AscendC::GetBlockNum() - 1 ? tilingDataPtr_->blockTail : tilingDataPtr_->blockFormer;
     int64_t axesIndices[8] = {0};
-    Ops::Base::BroadcastGetAxesIndices(axesIndices, tilingDataPtr_->blockFormer * AscendC::GetBlockIdx(),
-                            tilingDataPtr_->outputDims, tilingDataPtr_->ubSplitAxis,
-                            tilingDataPtr_->dimProductBeforeUbInner);
+    Ops::Base::BroadcastGetAxesIndices(
+        axesIndices, tilingDataPtr_->blockFormer * AscendC::GetBlockIdx(), tilingDataPtr_->outputDims,
+        tilingDataPtr_->ubSplitAxis, tilingDataPtr_->dimProductBeforeUbInner);
     for (int64_t ubLoopIdx = 0; ubLoopIdx < ubLoopNum; ubLoopIdx += 1) {
         if (ubLoopIdx != 0) {
-            Ops::Base::BroadcastUpdateAxesIndices(axesIndices, tilingDataPtr_->outputDims, tilingDataPtr_->ubSplitAxis,
-                                       tilingDataPtr_->ubOuter);
+            Ops::Base::BroadcastUpdateAxesIndices(
+                axesIndices, tilingDataPtr_->outputDims, tilingDataPtr_->ubSplitAxis, tilingDataPtr_->ubOuter);
         }
 
         bool isUbTail = axesIndices[tilingDataPtr_->ubSplitAxis] == tilingDataPtr_->ubOuter - 1 ? true : false;
@@ -305,56 +302,53 @@ __aicore__ inline void ClipByValueUbBroadcast<T, R>::Process()
 }
 
 template <typename T, int64_t R>
-__aicore__ inline void ClipByValueUbBroadcast<T, R>::CopyIn0(int64_t ubSplitSize, const int64_t (&axesIndices)[8],
-                                                             int64_t ubLoopIdx, uint32_t (&srcShape)[8],
-                                                             uint32_t (&dstShape)[8], int64_t input_ub_length,
-                                                             BroadcastTiling& broadcastTiling)
+__aicore__ inline void ClipByValueUbBroadcast<T, R>::CopyIn0(
+    int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx, uint32_t (&srcShape)[8],
+    uint32_t (&dstShape)[8], int64_t input_ub_length, BroadcastTiling& broadcastTiling)
 {
     LocalTensor<T> broadcastTensor0 = broadcastTempBuf0.Get<T>();
     // 如果切分在B轴，需要做缓存处理，缓存broadcast后的数据
     if ((tilingDataPtr_->input0Strides[tilingDataPtr_->ubSplitAxis] != 0) ||
         (ubLoopIdx <= 1 ||
          (AscendC::GetBlockIdx() * tilingDataPtr_->blockFormer + ubLoopIdx) % tilingDataPtr_->ubOuter <= 1)) {
-        CopyInAndBroadcast<T, R>(inputGmX_, broadcastTensor0, queIn0_, tilingDataPtr_->input0Strides,
-                                 tilingDataPtr_->outputStrides, dstShape, srcShape, axesIndices,
-                                 tilingDataPtr_->ubSplitAxis, input_ub_length, ubSplitSize, tilingDataPtr_->ubFormer,
-                                 broadcastTiling);
+        CopyInAndBroadcast<T, R>(
+            inputGmX_, broadcastTensor0, queIn0_, tilingDataPtr_->input0Strides, tilingDataPtr_->outputStrides,
+            dstShape, srcShape, axesIndices, tilingDataPtr_->ubSplitAxis, input_ub_length, ubSplitSize,
+            tilingDataPtr_->ubFormer, broadcastTiling);
     }
 }
 
 template <typename T, int64_t R>
-__aicore__ inline void ClipByValueUbBroadcast<T, R>::CopyIn1(int64_t ubSplitSize, const int64_t (&axesIndices)[8],
-                                                             int64_t ubLoopIdx, uint32_t (&srcShape)[8],
-                                                             uint32_t (&dstShape)[8], int64_t input_ub_length,
-                                                             BroadcastTiling& broadcastTiling)
+__aicore__ inline void ClipByValueUbBroadcast<T, R>::CopyIn1(
+    int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx, uint32_t (&srcShape)[8],
+    uint32_t (&dstShape)[8], int64_t input_ub_length, BroadcastTiling& broadcastTiling)
 {
     LocalTensor<T> broadcastTensor1 = broadcastTempBuf1.Get<T>();
     // 如果切分在B轴，需要做缓存处理，缓存broadcast后的数据
     if ((tilingDataPtr_->input0Strides[tilingDataPtr_->ubSplitAxis] != 0) ||
         (ubLoopIdx <= 1 ||
          (AscendC::GetBlockIdx() * tilingDataPtr_->blockFormer + ubLoopIdx) % tilingDataPtr_->ubOuter <= 1)) {
-        CopyInAndBroadcast<T, R>(inputGmClipValueMin_, broadcastTensor1, queIn1_, tilingDataPtr_->input1Strides,
-                                 tilingDataPtr_->outputStrides, dstShape, srcShape, axesIndices,
-                                 tilingDataPtr_->ubSplitAxis, input_ub_length, ubSplitSize, tilingDataPtr_->ubFormer,
-                                 broadcastTiling);
+        CopyInAndBroadcast<T, R>(
+            inputGmClipValueMin_, broadcastTensor1, queIn1_, tilingDataPtr_->input1Strides,
+            tilingDataPtr_->outputStrides, dstShape, srcShape, axesIndices, tilingDataPtr_->ubSplitAxis,
+            input_ub_length, ubSplitSize, tilingDataPtr_->ubFormer, broadcastTiling);
     }
 }
 
 template <typename T, int64_t R>
-__aicore__ inline void ClipByValueUbBroadcast<T, R>::CopyIn2(int64_t ubSplitSize, const int64_t (&axesIndices)[8],
-                                                             int64_t ubLoopIdx, uint32_t (&srcShape)[8],
-                                                             uint32_t (&dstShape)[8], int64_t input_ub_length,
-                                                             BroadcastTiling& broadcastTiling)
+__aicore__ inline void ClipByValueUbBroadcast<T, R>::CopyIn2(
+    int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx, uint32_t (&srcShape)[8],
+    uint32_t (&dstShape)[8], int64_t input_ub_length, BroadcastTiling& broadcastTiling)
 {
     LocalTensor<T> broadcastTensor2 = broadcastTempBuf2.Get<T>();
     // 如果切分在UB轴，需要做缓存处理，缓存broadcast后的数据
     if ((tilingDataPtr_->input0Strides[tilingDataPtr_->ubSplitAxis] != 0) ||
         (ubLoopIdx <= 1 ||
          (AscendC::GetBlockIdx() * tilingDataPtr_->blockFormer + ubLoopIdx) % tilingDataPtr_->ubOuter <= 1)) {
-        CopyInAndBroadcast<T, R>(inputGmClipValueMax_, broadcastTensor2, queIn2_, tilingDataPtr_->input2Strides,
-                                 tilingDataPtr_->outputStrides, dstShape, srcShape, axesIndices,
-                                 tilingDataPtr_->ubSplitAxis, input_ub_length, ubSplitSize, tilingDataPtr_->ubFormer,
-                                 broadcastTiling);
+        CopyInAndBroadcast<T, R>(
+            inputGmClipValueMax_, broadcastTensor2, queIn2_, tilingDataPtr_->input2Strides,
+            tilingDataPtr_->outputStrides, dstShape, srcShape, axesIndices, tilingDataPtr_->ubSplitAxis,
+            input_ub_length, ubSplitSize, tilingDataPtr_->ubFormer, broadcastTiling);
     }
 }
 
@@ -370,18 +364,18 @@ __aicore__ inline void ClipByValueUbBroadcast<T, R>::Compute3(int64_t ubSplitSiz
 }
 
 template <typename T, int64_t R>
-__aicore__ inline void ClipByValueUbBroadcast<T, R>::CopyOut4(int64_t ubSplitSize, const int64_t (&axesIndices)[8],
-                                                              int64_t ubLoopIdx)
+__aicore__ inline void ClipByValueUbBroadcast<T, R>::CopyOut4(
+    int64_t ubSplitSize, const int64_t (&axesIndices)[8], int64_t ubLoopIdx)
 {
     LocalTensor<T> bufferOut0_ = queOut0_.DeQue<T>();
     AscendC::DataCopyExtParams dataCopyExtParams;
     dataCopyExtParams.blockCount = 1;
     dataCopyExtParams.blockLen = ubSplitSize * tilingDataPtr_->outputStrides[tilingDataPtr_->ubSplitAxis] * sizeof(T);
-    int64_t gmOffset = Ops::Base::BroadcastGetGmOffset(axesIndices, tilingDataPtr_->outputStrides, tilingDataPtr_->ubSplitAxis,
-                                            tilingDataPtr_->ubFormer);
+    int64_t gmOffset = Ops::Base::BroadcastGetGmOffset(
+        axesIndices, tilingDataPtr_->outputStrides, tilingDataPtr_->ubSplitAxis, tilingDataPtr_->ubFormer);
     AscendC::DataCopyPad(outputGmY_[gmOffset], bufferOut0_, dataCopyExtParams);
     queOut0_.FreeTensor(bufferOut0_);
 }
 
-}  // namespace ClipByValue
-#endif  // ASCENDC_CLIP_BY_VALUEUB_BROADCAST_H_
+} // namespace ClipByValue
+#endif // ASCENDC_CLIP_BY_VALUEUB_BROADCAST_H_

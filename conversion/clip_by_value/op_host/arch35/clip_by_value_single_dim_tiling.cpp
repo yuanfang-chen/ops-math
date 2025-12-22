@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -42,7 +42,7 @@ constexpr int32_t SIG_DIM_ALIVE_NODE_NUM = 4;
 constexpr int64_t PER_CORE_MIN_UB_BYTE = 8 * 1024;
 
 constexpr uint32_t MINIMAL_WORKSPACE = 16 * 1024 * 1024;
-} // namespace
+} // namespace ClipByValueSigDim
 
 namespace optiling {
 
@@ -51,7 +51,7 @@ static constexpr uint64_t CLIP_BY_VALUE_ASS_TILING_KEY = 2001100;
 
 static constexpr uint64_t CLIP_BY_VALUE_SINGLE_DIM_TILING_PRIORITY = 1;
 
-string ClipByValueTensorDesc2String(const gert::StorageShape *shape, const gert::CompileTimeTensorDesc *tensor)
+string ClipByValueTensorDesc2String(const gert::StorageShape* shape, const gert::CompileTimeTensorDesc* tensor)
 {
     if (shape == nullptr || tensor == nullptr) {
         return "nil ";
@@ -61,16 +61,16 @@ string ClipByValueTensorDesc2String(const gert::StorageShape *shape, const gert:
     oss << "(dtype: " << ge::TypeUtils::DataTypeToSerialString(tensor->GetDataType()) << "),";
     oss << "(shape:" << Ops::Base::ToString(shape->GetStorageShape()) << "),";
     oss << "(ori_shape:" << Ops::Base::ToString(shape->GetOriginShape()) << "),";
-    oss << "(format: " <<
-        ge::TypeUtils::FormatToSerialString(
-        static_cast<ge::Format>(ge::GetPrimaryFormat(tensor->GetStorageFormat()))) <<
-        "),";
+    oss << "(format: "
+        << ge::TypeUtils::FormatToSerialString(
+               static_cast<ge::Format>(ge::GetPrimaryFormat(tensor->GetStorageFormat())))
+        << "),";
     oss << "(ori_format: " << ge::TypeUtils::FormatToSerialString(tensor->GetOriginFormat()) << ") ";
 
     return oss.str();
 }
 
-string ClipByValueDebugTilingContext(gert::TilingContext *context)
+string ClipByValueDebugTilingContext(gert::TilingContext* context)
 {
     std::ostringstream oss;
     for (size_t i = 0; i < context->GetComputeNodeInfo()->GetInputsNum(); ++i) {
@@ -92,7 +92,7 @@ bool ClipByValueTilingSingleDim::IsCapable()
 
 ge::graphStatus ClipByValueTilingSingleDim::GetPlatformInfo()
 {
-    auto compileInfo = reinterpret_cast<const ClipByValueCompileInfo *>(context_->GetCompileInfo());
+    auto compileInfo = reinterpret_cast<const ClipByValueCompileInfo*>(context_->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context_, compileInfo);
 
     opName = context_->GetNodeName();
@@ -114,8 +114,7 @@ ge::graphStatus ClipByValueTilingSingleDim::GetPlatformInfo()
 
 ge::graphStatus ClipByValueTilingSingleDim::GetShapeAttrsInfo()
 {
-    OP_LOGD(context_->GetNodeName(), "TilingContext: %s",
-        optiling::ClipByValueDebugTilingContext(context_).c_str());
+    OP_LOGD(context_->GetNodeName(), "TilingContext: %s", optiling::ClipByValueDebugTilingContext(context_).c_str());
     auto xDesc = context_->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context_, xDesc);
     xDtype = xDesc->GetDataType();
@@ -132,15 +131,14 @@ ge::graphStatus ClipByValueTilingSingleDim::GetShapeAttrsInfo()
     OP_CHECK_NULL_WITH_CONTEXT(context_, yDesc);
     auto yDtype = yDesc->GetDataType();
     if (xDtype != minDtype || xDtype != maxDtype || xDtype != yDtype) {
-        OP_LOGE(context_->GetNodeName(),
-            "xDataType: %d minDataType: %d maxDataType: %d yDataType: %d check failed.",
+        OP_LOGE(
+            context_->GetNodeName(), "xDataType: %d minDataType: %d maxDataType: %d yDataType: %d check failed.",
             xDtype, minDtype, maxDtype, yDtype);
         return ge::GRAPH_FAILED;
     }
 
-    if (xDtype != ge::DataType::DT_FLOAT && xDtype != ge::DataType::DT_INT32 &&
-        xDtype != ge::DataType::DT_FLOAT16 && xDtype != ge::DataType::DT_BF16 &&
-        xDtype != ge::DataType::DT_INT64) {
+    if (xDtype != ge::DataType::DT_FLOAT && xDtype != ge::DataType::DT_INT32 && xDtype != ge::DataType::DT_FLOAT16 &&
+        xDtype != ge::DataType::DT_BF16 && xDtype != ge::DataType::DT_INT64) {
         OP_LOGE(context_->GetNodeName(), "dataType: %d Not supported datatype.", xDtype);
         return ge::GRAPH_FAILED;
     }
@@ -169,35 +167,31 @@ ge::graphStatus ClipByValueTilingSingleDim::GetShapeAttrsInfo()
     std::vector<std::vector<int64_t>> dims;
     std::vector<std::vector<int64_t>> strides;
     ge::graphStatus res = Ops::Base::DimensionCollapse(inShapes, yStorageShape, dims, strides);
-    OP_CHECK_IF((res != ge::GRAPH_SUCCESS),
-        OP_LOGE(context_->GetNodeName(), "DimensionCollapse failed."),
-        return res);
+    OP_CHECK_IF((res != ge::GRAPH_SUCCESS), OP_LOGE(context_->GetNodeName(), "DimensionCollapse failed."), return res);
 
-    OP_CHECK_IF((dims.size() != ClipByValueSigDim::INOUT_PARAM_NUM),
-        OP_LOGE(context_->GetNodeName(),
-            "DimensionCollapse failed. check dims is illegal. dim num: %lu", dims.size()),
+    OP_CHECK_IF(
+        (dims.size() != ClipByValueSigDim::INOUT_PARAM_NUM),
+        OP_LOGE(context_->GetNodeName(), "DimensionCollapse failed. check dims is illegal. dim num: %lu", dims.size()),
         return ge::GRAPH_FAILED);
 
     isSigDim = false;
-    if (dims[ClipByValueSigDim::X_INDEX].size() == 1 &&
-        dims[ClipByValueSigDim::MIN_INDEX].size() == 1 &&
-        dims[ClipByValueSigDim::MAX_INDEX].size() == 1 &&
-        dims[ClipByValueSigDim::Y_INDEX].size() == 1) {
-            isSigDim = true;
-            xDim = dims[ClipByValueSigDim::X_INDEX].front();
-            minDim = dims[ClipByValueSigDim::MIN_INDEX].front();
-            maxDim = dims[ClipByValueSigDim::MAX_INDEX].front();
-            yDim = dims[ClipByValueSigDim::Y_INDEX].front();
+    if (dims[ClipByValueSigDim::X_INDEX].size() == 1 && dims[ClipByValueSigDim::MIN_INDEX].size() == 1 &&
+        dims[ClipByValueSigDim::MAX_INDEX].size() == 1 && dims[ClipByValueSigDim::Y_INDEX].size() == 1) {
+        isSigDim = true;
+        xDim = dims[ClipByValueSigDim::X_INDEX].front();
+        minDim = dims[ClipByValueSigDim::MIN_INDEX].front();
+        maxDim = dims[ClipByValueSigDim::MAX_INDEX].front();
+        yDim = dims[ClipByValueSigDim::Y_INDEX].front();
 
-            isAss = false;
-            if (minDim == 1 && maxDim == 1) {
-                isAss = true;
-            }
+        isAss = false;
+        if (minDim == 1 && maxDim == 1) {
+            isAss = true;
+        }
     }
 
-    OP_LOGD(context_->GetNodeName(),
-        "isSigDim: %d isAss: %d xDim: %ld minDim: %ld maxDim: %ld yDim: %ld",
-        isSigDim, isAss, xDim, minDim, maxDim, yDim);
+    OP_LOGD(
+        context_->GetNodeName(), "isSigDim: %d isAss: %d xDim: %ld minDim: %ld maxDim: %ld yDim: %ld", isSigDim, isAss,
+        xDim, minDim, maxDim, yDim);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -210,17 +204,16 @@ ge::graphStatus ClipByValueTilingSingleDim::DoOpTiling()
     int64_t ubFormerByte = dbUbSize / aliveNum;
     int64_t ubFormerByteFloorAlign = (ubFormerByte / cacheline) * cacheline;
     int64_t ubFormer = ubFormerByteFloorAlign / dTypeSize;
-    OP_CHECK_IF((ubFormer == 0),
-        OP_LOGE(context_->GetNodeName(),
-            "ub size or cacheline check failed. ubSize: %lu cacheline: %lu dTypeSize: %u",
-        ubSize, cacheline, dTypeSize),
+    OP_CHECK_IF(
+        (ubFormer == 0),
+        OP_LOGE(
+            context_->GetNodeName(), "ub size or cacheline check failed. ubSize: %lu cacheline: %lu dTypeSize: %u",
+            ubSize, cacheline, dTypeSize),
         return ge::GRAPH_FAILED);
-    OP_CHECK_IF((coreNum == 0),
-        OP_LOGE(context_->GetNodeName(), "core num check is 0, check failed"),
-        return ge::GRAPH_FAILED);
-    OP_CHECK_IF((yDim == 0),
-        OP_LOGE(context_->GetNodeName(), "tensor check is empty, check failed"),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (coreNum == 0), OP_LOGE(context_->GetNodeName(), "core num check is 0, check failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (yDim == 0), OP_LOGE(context_->GetNodeName(), "tensor check is empty, check failed"), return ge::GRAPH_FAILED);
 
     // 为方便kernel计算，减少kernel scalar，对于整除无尾场景，也认为有个整数的尾块
     int64_t ubOuter = (yDim + ubFormer - 1) / ubFormer;
@@ -240,8 +233,8 @@ ge::graphStatus ClipByValueTilingSingleDim::DoOpTiling()
         ubFormer = (ubFormer > alignDimPerCore) ? alignDimPerCore : ubFormer;
 
         // 如果分配到核数一半后，小于8k(开DB后)，则直接按照 8k 计算。进入该分支，说明前面已经判断过开db后ub大小大于8KB
-        int64_t lowestUbFormer = (((ClipByValueSigDim::PER_CORE_MIN_UB_BYTE /
-            aliveNum) / cacheline) * cacheline) / dTypeSize;
+        int64_t lowestUbFormer =
+            (((ClipByValueSigDim::PER_CORE_MIN_UB_BYTE / aliveNum) / cacheline) * cacheline) / dTypeSize;
         if (ubFormer < lowestUbFormer) {
             ubFormer = lowestUbFormer;
         }
@@ -266,12 +259,12 @@ ge::graphStatus ClipByValueTilingSingleDim::DoOpTiling()
     tilingData.set_maxDim(maxDim);
     tilingData.set_yDim(yDim);
 
-    OP_LOGI(context_->GetNodeName(),
+    OP_LOGI(
+        context_->GetNodeName(),
         "ClipByValue do tiling finish. coreNum: %u ubSize: %lu cacheline: %lu "
         "blockNum: %ld ubFormer: %ld ubTail: %ld blockFormer: %ld blockTail: %ld "
         "xDim: %ld minDim: %ld maxDim: %ld yDim: %ld",
-        coreNum, ubSize, cacheline, blockNum, ubFormer, ubTail, blockFormer, blockTail,
-        xDim, minDim, maxDim, yDim);
+        coreNum, ubSize, cacheline, blockNum, ubFormer, ubTail, blockFormer, blockTail, xDim, minDim, maxDim, yDim);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -302,7 +295,7 @@ ge::graphStatus ClipByValueTilingSingleDim::PostTiling()
     context_->SetTilingKey(tilingKey);
     context_->SetBlockDim(tilingData.get_blockNum());
 
-    size_t *currentWorkspace = context_->GetWorkspaceSizes(1);
+    size_t* currentWorkspace = context_->GetWorkspaceSizes(1);
     currentWorkspace[0] = workspaceSize_;
     tilingData.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
     context_->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
@@ -311,4 +304,4 @@ ge::graphStatus ClipByValueTilingSingleDim::PostTiling()
 
 REGISTER_OPS_TILING_TEMPLATE(ClipByValue, ClipByValueTilingSingleDim, CLIP_BY_VALUE_SINGLE_DIM_TILING_PRIORITY);
 
-}
+} // namespace optiling

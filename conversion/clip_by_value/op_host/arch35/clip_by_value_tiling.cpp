@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -40,10 +40,8 @@ ge::graphStatus ClipByValueTiling::GetPlatformInfo()
 {
     auto platformInfo = context_->GetPlatformInfo();
     if (platformInfo == nullptr) {
-        auto compileInfoPtr =
-            reinterpret_cast<const ClipByValueCompileInfo*>(context_->GetCompileInfo());
-        OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context_, "compile info is null"),
-                        return ge::GRAPH_FAILED);
+        auto compileInfoPtr = reinterpret_cast<const ClipByValueCompileInfo*>(context_->GetCompileInfo());
+        OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context_, "compile info is null"), return ge::GRAPH_FAILED);
         coreNum = compileInfoPtr->coreNum;
         ubSize = compileInfoPtr->ubSize;
     } else {
@@ -56,31 +54,31 @@ ge::graphStatus ClipByValueTiling::GetPlatformInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-uint64_t ClipByValueTiling::GetOpKey(ge::DataType dtypeX, ge::DataType clipValueMinDtype,
-    ge::DataType clipValueMaxDtype, ge::DataType dtypeY)
+uint64_t ClipByValueTiling::GetOpKey(
+    ge::DataType dtypeX, ge::DataType clipValueMinDtype, ge::DataType clipValueMaxDtype, ge::DataType dtypeY)
 {
-    bool opKey1Flag = dtypeX == DT_FLOAT16 && clipValueMinDtype == DT_FLOAT16 &&
-        clipValueMaxDtype == DT_FLOAT16 && dtypeY == DT_FLOAT16;
+    bool opKey1Flag = dtypeX == DT_FLOAT16 && clipValueMinDtype == DT_FLOAT16 && clipValueMaxDtype == DT_FLOAT16 &&
+                      dtypeY == DT_FLOAT16;
     if (opKey1Flag) {
         return OP_KEY_1;
     }
-    bool opKey2Flag = dtypeX == DT_FLOAT && clipValueMinDtype == DT_FLOAT &&
-        clipValueMaxDtype == DT_FLOAT && dtypeY == DT_FLOAT;
+    bool opKey2Flag =
+        dtypeX == DT_FLOAT && clipValueMinDtype == DT_FLOAT && clipValueMaxDtype == DT_FLOAT && dtypeY == DT_FLOAT;
     if (opKey2Flag) {
         return OP_KEY_2;
     }
-    bool opKey3Flag = dtypeX == DT_BF16 && clipValueMinDtype == DT_BF16 &&
-        clipValueMaxDtype == DT_BF16 && dtypeY == DT_BF16;
+    bool opKey3Flag =
+        dtypeX == DT_BF16 && clipValueMinDtype == DT_BF16 && clipValueMaxDtype == DT_BF16 && dtypeY == DT_BF16;
     if (opKey3Flag) {
         return OP_KEY_3;
     }
-    bool opKey4Flag = dtypeX == DT_INT32 && clipValueMinDtype == DT_INT32 &&
-        clipValueMaxDtype == DT_INT32 && dtypeY == DT_INT32;
+    bool opKey4Flag =
+        dtypeX == DT_INT32 && clipValueMinDtype == DT_INT32 && clipValueMaxDtype == DT_INT32 && dtypeY == DT_INT32;
     if (opKey4Flag) {
         return OP_KEY_4;
     }
-    bool opKey5Flag = dtypeX == DT_INT64 && clipValueMinDtype == DT_INT64 &&
-        clipValueMaxDtype == DT_INT64 && dtypeY == DT_INT64;
+    bool opKey5Flag =
+        dtypeX == DT_INT64 && clipValueMinDtype == DT_INT64 && clipValueMaxDtype == DT_INT64 && dtypeY == DT_INT64;
     if (opKey5Flag) {
         return OP_KEY_5;
     }
@@ -96,7 +94,7 @@ uint64_t ClipByValueTiling::GenerateTilingKey(uint64_t innerKey)
 std::map<uint64_t, Ops::Base::BroadcastComputeParams> ClipByValueTiling::GetComputeMap(uint64_t opKey)
 {
     Ops::Base::BroadcastComputeParams computeParams0;
-        switch (opKey) {
+    switch (opKey) {
         case OP_KEY_1:
             computeParams0.maxDtypeBits = static_cast<int64_t>(Ops::Base::BROADCAST_BITS_SIZE::BITS16_SIZE);
             computeParams0.minDtypeBits = static_cast<int64_t>(Ops::Base::BROADCAST_BITS_SIZE::BITS16_SIZE);
@@ -151,9 +149,8 @@ ge::graphStatus ClipByValueTiling::GetShapeAttrsInfo()
     auto yDtype = y->GetDataType();
 
     opKey = GetOpKey(xDtype, clipValueMinDtype, clipValueMaxDtype, yDtype);
-    OP_CHECK_IF((opKey == OP_KEY_INVALID),
-                    OP_LOGE(context_->GetNodeName(), "can not get opKey"),
-                    return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (opKey == OP_KEY_INVALID), OP_LOGE(context_->GetNodeName(), "can not get opKey"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -240,7 +237,7 @@ ge::graphStatus ClipByValueTiling::PostTiling()
     tilingData.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
     context_->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
 
-    auto ToString = [](ClipByValueTilingData &localTilingData) ->std::string {
+    auto ToString = [](ClipByValueTilingData& localTilingData) -> std::string {
         std::string str;
         str += " blockFormer:" + std::to_string(localTilingData.get_blockFormer());
         str += " ubFormer:" + std::to_string(localTilingData.get_ubFormer());
@@ -277,7 +274,7 @@ static ge::graphStatus TilingPrepareForClipByValue(gert::TilingParseContext* con
     }
     auto compileInfoPtr = context->GetCompiledInfo<ClipByValueCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
-    fe::PlatFormInfos *platformInfoPtr = context->GetPlatformInfo();
+    fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
@@ -285,11 +282,10 @@ static ge::graphStatus TilingPrepareForClipByValue(gert::TilingParseContext* con
     return ge::GRAPH_SUCCESS;
 }
 
-
 IMPL_OP_OPTILING(ClipByValue)
     .Tiling(TilingForClipByValue)
     .TilingParse<ClipByValueCompileInfo>(TilingPrepareForClipByValue);
 
 REGISTER_OPS_TILING_TEMPLATE(ClipByValue, ClipByValueTiling, CLIP_BY_VALUE_COMMON_TILING_PRIORITY);
 
-}  // namespace optiling
+} // namespace optiling

@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -14,7 +14,6 @@
  */
 #ifndef CLIP_BY_VALUE_UB_BROADCAST_TILING_H
 #define CLIP_BY_VALUE_UB_BROADCAST_TILING_H
-
 
 #include "tiling/tiling_api.h"
 #include "tiling_base/tiling_base.h"
@@ -56,68 +55,69 @@ REGISTER_TILING_DATA_CLASS(ClipByValueV2_3000004, ClipByValueUbBrcTilingData);
 REGISTER_TILING_DATA_CLASS(ClipByValueV2_3000009, ClipByValueUbBrcTilingData);
 
 class ClipByValueTilingUbBroadcast : public Ops::Math::OpTiling::TilingBaseClass {
- public:
-  explicit ClipByValueTilingUbBroadcast(gert::TilingContext* context) : TilingBaseClass(context) {
-  }
+public:
+    explicit ClipByValueTilingUbBroadcast(gert::TilingContext* context) : TilingBaseClass(context)
+    {}
 
- protected:
-  bool IsCapable() override;
-  // 1、获取平台信息比如CoreNum、UB/L1/L0C资源大小
-  ge::graphStatus GetPlatformInfo() override;
-  // 2、获取INPUT/OUTPUT/ATTR信息
-  ge::graphStatus GetShapeAttrsInfo() override;
-  // 3、计算数据切分TilingData
-  ge::graphStatus DoOpTiling() override;
-  // 4、计算高阶API的TilingData
-  ge::graphStatus DoLibApiTiling() override;
-  // 5、计算TilingKey
-  uint64_t GetTilingKey() const override;
-  // 6、计算Workspace 大小
-  ge::graphStatus GetWorkspaceSize() override;
-  // 7、保存Tiling数据
-  ge::graphStatus PostTiling() override;
+protected:
+    bool IsCapable() override;
+    // 1、获取平台信息比如CoreNum、UB/L1/L0C资源大小
+    ge::graphStatus GetPlatformInfo() override;
+    // 2、获取INPUT/OUTPUT/ATTR信息
+    ge::graphStatus GetShapeAttrsInfo() override;
+    // 3、计算数据切分TilingData
+    ge::graphStatus DoOpTiling() override;
+    // 4、计算高阶API的TilingData
+    ge::graphStatus DoLibApiTiling() override;
+    // 5、计算TilingKey
+    uint64_t GetTilingKey() const override;
+    // 6、计算Workspace 大小
+    ge::graphStatus GetWorkspaceSize() override;
+    // 7、保存Tiling数据
+    ge::graphStatus PostTiling() override;
 
- private:
-  uint64_t GetOpKey(ge::DataType xDtype, ge::DataType clipValueMinDtype, ge::DataType clipValueMaxDtype,
-                    ge::DataType yDtype);
-  std::map<uint64_t, Ops::Base::BroadcastComputeParams> GetComputeMap(uint64_t opKey);
+private:
+    uint64_t GetOpKey(
+        ge::DataType xDtype, ge::DataType clipValueMinDtype, ge::DataType clipValueMaxDtype, ge::DataType yDtype);
+    std::map<uint64_t, Ops::Base::BroadcastComputeParams> GetComputeMap(uint64_t opKey);
 
-  ge::graphStatus DoBroadcastTiling(const Ops::Base::BroadcastTilingParams& broadcastTilingParams,
-                                    Ops::Base::BroadcastTilingData& broadcastTilingData);
+    ge::graphStatus DoBroadcastTiling(
+        const Ops::Base::BroadcastTilingParams& broadcastTilingParams,
+        Ops::Base::BroadcastTilingData& broadcastTilingData);
 
-  ge::graphStatus GetDtypes();
+    ge::graphStatus GetDtypes();
 
-  ge::graphStatus DoDimensionCollapse();
+    ge::graphStatus DoDimensionCollapse();
 
-  ge::graphStatus SetTilingData(Ops::Base::BroadcastTilingData& broadcastTilingData);
+    ge::graphStatus SetTilingData(Ops::Base::BroadcastTilingData& broadcastTilingData);
 
-  const char* opName = "ClipByValue";
-  uint32_t coreNum{0};  // syscfg
-  uint64_t ubSize{0};   // syscfg
-  int64_t opKey;
-  int64_t buffSize{32};
-  int64_t blockNum;
-  int64_t input0Dims[MAX_DIM_SIZE] = {0};
-  int64_t input1Dims[MAX_DIM_SIZE] = {0};
-  int64_t input2Dims[MAX_DIM_SIZE] = {0};
-  int64_t outputDims[MAX_DIM_SIZE] = {0};
-  int64_t outputStrides[MAX_DIM_SIZE] = {0};
-  int64_t input0Strides[MAX_DIM_SIZE] = {0};
-  int64_t input1Strides[MAX_DIM_SIZE] = {0};
-  int64_t input2Strides[MAX_DIM_SIZE] = {0};
+    const char* opName = "ClipByValue";
+    uint32_t coreNum{0}; // syscfg
+    uint64_t ubSize{0};  // syscfg
+    int64_t opKey;
+    int64_t buffSize{32};
+    int64_t blockNum;
+    int64_t input0Dims[MAX_DIM_SIZE] = {0};
+    int64_t input1Dims[MAX_DIM_SIZE] = {0};
+    int64_t input2Dims[MAX_DIM_SIZE] = {0};
+    int64_t outputDims[MAX_DIM_SIZE] = {0};
+    int64_t outputStrides[MAX_DIM_SIZE] = {0};
+    int64_t input0Strides[MAX_DIM_SIZE] = {0};
+    int64_t input1Strides[MAX_DIM_SIZE] = {0};
+    int64_t input2Strides[MAX_DIM_SIZE] = {0};
 
-  ge::DataType xDtype{ge::DataType::DT_FLOAT};
-  ge::DataType minDtype{ge::DataType::DT_FLOAT};
-  ge::DataType maxDtype{ge::DataType::DT_FLOAT};
-  ge::DataType yDtype{ge::DataType::DT_FLOAT};
+    ge::DataType xDtype{ge::DataType::DT_FLOAT};
+    ge::DataType minDtype{ge::DataType::DT_FLOAT};
+    ge::DataType maxDtype{ge::DataType::DT_FLOAT};
+    ge::DataType yDtype{ge::DataType::DT_FLOAT};
 
-  uint32_t dTypeSize{1};
-  bool isUbBroadcast{false};
+    uint32_t dTypeSize{1};
+    bool isUbBroadcast{false};
 
-  std::vector<std::vector<int64_t>> dims;
-  std::vector<std::vector<int64_t>> strides;
+    std::vector<std::vector<int64_t>> dims;
+    std::vector<std::vector<int64_t>> strides;
 
-  ClipByValueUbBrcTilingData tilingData;
+    ClipByValueUbBrcTilingData tilingData;
 };
-}  // namespace optiling
+} // namespace optiling
 #endif
