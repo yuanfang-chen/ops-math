@@ -15,10 +15,8 @@
 #ifndef STATELESS_DROP_OUT_GEN_MASK_TILING_ARCH35_H
 #define STATELESS_DROP_OUT_GEN_MASK_TILING_ARCH35_H
 
-#include "exe_graph/runtime/kernel_run_context.h"
-#include "exe_graph/runtime/tiling_context.h"
-#include "register/op_def_registry.h"
-#include "tiling/tiling_api.h"
+#include "register/op_impl_registry.h"
+#include "register/tilingdata_base.h"
 #include "tiling_base/tiling_base.h"
 
 namespace optiling {
