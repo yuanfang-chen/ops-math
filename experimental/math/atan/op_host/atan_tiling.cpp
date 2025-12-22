@@ -24,10 +24,11 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-const uint32_t ALIGN_SIZE = 256;      //256数据对齐
-const uint64_t UB_DATA_NUMBER_BF16 =   19;
-const uint64_t UB_DATA_NUMBER_FLOAT =  10;
-const uint64_t UB_DATA_NUMBER_FLOAT16 = 19;
+constexpr uint32_t ALIGN_SIZE = 256;      //256数据对齐
+constexpr uint32_t UB_DATA_NUMBER_BF16 =   19;
+constexpr uint32_t UB_DATA_NUMBER_FLOAT =  10;
+constexpr uint32_t UB_DATA_NUMBER_FLOAT16 = 19;
+const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
 
 struct AtanCompileInfo {};
 
@@ -60,7 +61,6 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, ge::DataType& da
     auto inputNum = inputShapeX.GetShapeSize(); //输入数量
 
     // dtype校验
-    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
     auto inputDesc = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
     dataType = inputDesc->GetDataType();
@@ -152,7 +152,7 @@ static ge::graphStatus AtanTilingFunc(gert::TilingContext* context)
     tiling->tileDataNum = tileDataNum;       // 添加输入字段，tile数据大小
     tiling->tailBlockNum = tailBlockNum;     // 添加输入字段，大核的尾块数
 
-    context->SetBlockDim(static_cast<uint32_t>(coreNum));  //待定
+    context->SetBlockDim(static_cast<uint32_t>(coreNum));  
     uint64_t tilingKey = 0;
     tilingKey = GET_TPL_TILING_KEY(0);
     context->SetTilingKey(tilingKey);

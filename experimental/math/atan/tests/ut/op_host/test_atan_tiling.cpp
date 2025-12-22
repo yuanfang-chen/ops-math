@@ -34,7 +34,7 @@ protected:
 
 TEST_F(AtanTiling, ascend9101_test_tiling_fp16_001)
 {
-    optiling::AtanCompileInfo compileInfo = {40, 196608, false};
+    optiling::AtanCompileInfo compileInfo = {64, 262144, false};
     gert::TilingContextPara tilingContextPara(
         "Atan",
         {
@@ -45,7 +45,7 @@ TEST_F(AtanTiling, ascend9101_test_tiling_fp16_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "128 256 1 1 128 256 5120 24";
+    string expectTilingData = "1099511627904 4294967297 1099511627904 6784 "; //test框架是uint64_t读取的，读了2个uint32_t,"128 256 1 1 128 256 5120 24";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
