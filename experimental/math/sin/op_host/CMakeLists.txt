@@ -12,4 +12,4 @@
 
 
 #optiling and opapi
-add_modules_sources()
+add_modules_sources(OPTYPE sin ACLNNTYPE aclnn_exclude)
