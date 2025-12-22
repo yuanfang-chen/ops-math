@@ -125,33 +125,33 @@ static ge::graphStatus StridedSliceTilingFunc(gert::TilingContext* context)
     int64_t dim = static_cast<int64_t>(xShape.GetDimNum());
     auto attrs = context->GetAttrs();
     if (attrs) {
-        const int64_t* start11 =attrs->GetInt(0);
-        if (start11) {start1 = static_cast<uint32_t>(*start11);}
-        if(dim==1){
+        const int64_t* start1Ptr =attrs->GetInt(0);
+        if (start1Ptr) {start1 = static_cast<uint32_t>(*start1Ptr);}
+        if (dim == 1){
             start1 = static_cast<uint32_t>(0);
         }
-        const int64_t* start22 =attrs->GetInt(1);
-        if (start22) {start2 = static_cast<uint32_t>(*start22);}
-        const int64_t* end11 =attrs->GetInt(2);
-        if (end11) {end1 = static_cast<uint32_t>(*end11);}
-        if(dim==1){
+        const int64_t* start2Ptr =attrs->GetInt(1);
+        if (start2Ptr) {start2 = static_cast<uint32_t>(*start2Ptr);}
+        const int64_t* end1Ptr =attrs->GetInt(2);
+        if (end1Ptr) {end1 = static_cast<uint32_t>(*end1Ptr);}
+        if (dim == 1){
             end1 = static_cast<uint32_t>(1);
         }
-        const int64_t* end22 =attrs->GetInt(3);
-        if (end22) {end2 = static_cast<uint32_t>(*end22);}
-        const int64_t* stride11 =attrs->GetInt(4);
-        if (stride11) {stride1 = static_cast<uint32_t>(*stride11);}
-        if(dim==1){
+        const int64_t* end2Ptr =attrs->GetInt(3);
+        if (end2Ptr) {end2 = static_cast<uint32_t>(*end2Ptr);}
+        const int64_t* stride1Ptr =attrs->GetInt(4);
+        if (stride1Ptr) {stride1 = static_cast<uint32_t>(*stride1Ptr);}
+        if (dim == 1){
             stride1 = static_cast<uint32_t>(1);
         }
-        const int64_t* stride22 =attrs->GetInt(5);
-        if (stride22) {stride2 = static_cast<uint32_t>(*stride22);}
+        const int64_t* stride2Ptr =attrs->GetInt(5);
+        if (stride2Ptr) {stride2 = static_cast<uint32_t>(*stride2Ptr);}
     }
     uint32_t ubDataNumber = 9; 
     auto inputx = context->GetInputShape(0);
     auto inputShapeX = inputx->GetStorageShape();
     uint32_t rows;
-    if(dim==1){
+    if(dim == 1){
         rows=1;
     }else{
         rows = static_cast<uint32_t>(inputShapeX.GetDim(0)); 
