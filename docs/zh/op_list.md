@@ -1497,12 +1497,22 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/select">select</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>根据条件选取self或other中元素并返回（支持广播）</td>
+  </tr>
+    <tr>
+    <td>math</td>
+    <td><a href="../../math/select_v2">select_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>根据条件选取self或other中元素并返回（支持广播）</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1547,12 +1557,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/sin">sin</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>对输入Tensor完成sin运算</td>
   </tr>
   <tr>
     <td>math</td>
