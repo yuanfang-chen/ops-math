@@ -29,14 +29,6 @@ __global__ __aicore__ void floor(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADD
 
     MyFloor::KernelFloor<DTYPE_X> op;
 
-    op.Init(x, y,
-            tilingData.smallCoreDataNum,
-            tilingData.bigCoreDataNum,
-            tilingData.finalBigTileNum,
-            tilingData.finalSmallTileNum,
-            tilingData.tileDataNum,
-            tilingData.smallTailDataNum,
-            tilingData.bigTailDataNum,
-            tilingData.tailBlockNum);
+    op.Init(x, y, tilingData);
     op.Process();
 }

@@ -24,5 +24,7 @@ struct FloorTilingData{
     uint64_t smallTailDataNum;
     uint64_t bigTailDataNum;
     uint64_t tailBlockNum;
+    uint64_t smallTailDataNumAligned;
+    uint64_t bigTailDataNumAligned;
 } ;
 #endif
