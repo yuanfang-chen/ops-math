@@ -53,10 +53,9 @@ private:
     __aicore__ inline void InitTileArrays();
 private:
     AscendC::TPipe pipe;
-    AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueX;
-    AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueZ;
-    AscendC::GlobalTensor<DTYPE_X> xGm;
-    AscendC::GlobalTensor<DTYPE_X> zGm;
+    AscendC::TQueBind<TPosition::VECIN, TPosition::VECOUT, BUFFER_NUM> inQueueX;
+    AscendC::GlobalTensor<T> xGm;
+    AscendC::GlobalTensor<T> zGm;
     uint32_t tile_start_rows[MAX_TILE_NUM];                         
     uint32_t tile_end_rows[MAX_TILE_NUM];                         
     uint32_t tile_out_rows[MAX_TILE_NUM];                         
@@ -80,7 +79,6 @@ private:
     uint32_t outNum_cols;
     uint32_t core_start_row;
     uint32_t core_last_row;
-    uint32_t typeLength;
 };
 
 template <typename T>
@@ -103,7 +101,6 @@ __aicore__ inline void StridedSlice<T>::Init(GM_ADDR x, GM_ADDR z, const Strided
     this->outNum_cols = ((this->end2 - this->start2 + this->stride2 - 1) / this->stride2);
     uint32_t globalBufferIndex = bigTotalRows * this->cols * coreId;
     this->tileDataNum = tileRows * this->cols;
-    this->typeLength = sizeof(DTYPE_X);
     uint32_t coreRows;
     if (coreId < tailRows) { 
       coreRows = bigTotalRows;
@@ -124,19 +121,19 @@ __aicore__ inline void StridedSlice<T>::Init(GM_ADDR x, GM_ADDR z, const Strided
     uint32_t core_out_offset = CalcPreCoreOutTotal(coreId, totalCoreNum);
     InitTileArrays();
 
-    xGm.SetGlobalBuffer((__gm__ DTYPE_X*)x + globalBufferIndex, coreRows*this->cols);
-    zGm.SetGlobalBuffer((__gm__ DTYPE_X*)z+core_out_offset,core_out_count);
-    pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum*(32/this->typeLength) * sizeof(DTYPE_X));
+    xGm.SetGlobalBuffer((__gm__ T*)x + globalBufferIndex, coreRows*this->cols);
+    zGm.SetGlobalBuffer((__gm__ T*)z+core_out_offset,core_out_count);
+    pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum*(32/sizeof(T)) * sizeof(T));
 }
 
 template <typename T>
 __aicore__ inline void StridedSlice<T>::CopyIn(int32_t tile_idx)
 {
-    AscendC::LocalTensor<DTYPE_X> xLocal = inQueueX.AllocTensor<DTYPE_X>();
-    AscendC::DataCopyExtParams copyParams{static_cast<uint16_t>(this->outNum_cols), static_cast<uint32_t>(sizeof(DTYPE_X)), static_cast<uint32_t>((this->stride2-1)*sizeof(DTYPE_X)), 0,0};
-    AscendC::DataCopyPadExtParams<DTYPE_X> padParams{true, 0, static_cast<uint8_t>((32/this->typeLength)-1), 0};
+    AscendC::LocalTensor<T> xLocal = inQueueX.AllocTensor<T>();
+    AscendC::DataCopyExtParams copyParams{static_cast<uint16_t>(this->outNum_cols), static_cast<uint32_t>(sizeof(T)), static_cast<uint32_t>((this->stride2-1)*sizeof(T)), 0,0};
+    AscendC::DataCopyPadExtParams<T> padParams{true, 0, static_cast<uint8_t>((32/sizeof(T))-1), 0};
     for(int i=0;i<this->tileRows;i++){
-        AscendC::DataCopyPad(xLocal[i*this->outNum_cols*(32/this->typeLength)], xGm[tile_idx*this->tileDataNum+i*this->cols+this->start2],copyParams,padParams);
+        AscendC::DataCopyPad(xLocal[i*this->outNum_cols*(32/sizeof(T))], xGm[tile_idx*this->tileDataNum+i*this->cols+this->start2],copyParams,padParams);
     }
     inQueueX.EnQue(xLocal);
     AscendC::SyncAll();
@@ -148,14 +145,14 @@ __aicore__ inline void StridedSlice<T>::CopyOut(int32_t tile_idx)
     uint32_t tile_out_row_cnt = tile_out_rows[tile_idx];
     AscendC::SyncAll();
     uint32_t tile_out_start = tile_out_start_indices[tile_idx];
-    AscendC::LocalTensor<DTYPE_X> xLocal = inQueueX.DeQue<DTYPE_X>();
+    AscendC::LocalTensor<T> xLocal = inQueueX.DeQue<T>();
     if (tile_out_row_cnt == 0) {
         inQueueX.FreeTensor(xLocal);
         return;
     }
-    AscendC::DataCopyExtParams copyParams{static_cast<uint16_t>(this->outNum_cols), static_cast<uint32_t>(sizeof(DTYPE_X)), 0, 0, 0}; 
+    AscendC::DataCopyExtParams copyParams{static_cast<uint16_t>(this->outNum_cols), static_cast<uint32_t>(sizeof(T)), 0, 0, 0}; 
     for (uint32_t out_row_idx = 0; out_row_idx < tile_out_row_cnt; out_row_idx++) {
-        uint32_t local_in_offset = tile_in_row_offsets[tile_idx][out_row_idx] * this->outNum_cols*(32/this->typeLength);
+        uint32_t local_in_offset = tile_in_row_offsets[tile_idx][out_row_idx] * this->outNum_cols*(32/sizeof(T));
         uint32_t core_global_out_row = tile_out_start + out_row_idx;
         uint32_t global_out_offset = core_global_out_row * this->outNum_cols;
         AscendC::DataCopyPad(zGm[global_out_offset], xLocal[local_in_offset], copyParams);
