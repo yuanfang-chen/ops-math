@@ -40,10 +40,8 @@ constexpr int32_t BUFFER_NUM = 2;
 
 template <typename T>
 class InvertV2 {
-
 public:
     __aicore__ inline InvertV2(){};
-
     __aicore__ inline void Init(GM_ADDR x,  GM_ADDR z, GM_ADDR workspace,const InvertV2TilingData* tilingData);
     __aicore__ inline void Process();
 
