@@ -86,7 +86,7 @@ TEST_F(FloorDivTest, test_case_float16_1)
     tilingData->bigCoreDataNum = 8208;
     tilingData->finalBigTileNum = 1;
     tilingData->finalSmallTileNum = 1;
-    tilingData->tileDataNum = 13104;
+    tilingData->tileDataNum = 13088;
     tilingData->smallTailDataNum = 8192;
     tilingData->bigTailDataNum = 8208;
     tilingData->tailBlockNum = 0;
