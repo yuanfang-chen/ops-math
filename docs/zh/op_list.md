@@ -916,33 +916,33 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/floor">floor</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/floor/README.md">floor</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>返回输入Tensor中每个元素向下取整，并将结果回填到输入Tensor中。</td>
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/floor_div">floor_div</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/floor_div/README.md">floor_div</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>完成除法计算，对余数向下取整。</td>
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/floor_mod">floor_mod</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/floor_mod/README.md">floor_mod</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>将scalar self进行broadcast成和tensor other一样shape的tensor以后，其中的每个元素都转换为除以other的对应元素以后得到的余数。该结果与除数other同符号，并且该结果的绝对值是小于other的绝对值。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1006,23 +1006,23 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/is_neg_inf">is_neg_inf</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/is_neg_inf/README.md">is_neg_inf</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>判断输入张量的元素是否为负无穷。</td>
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/is_pos_inf">is_pos_inf</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/is_pos_inf/README.md">is_pos_inf</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>判断输入张量的元素是否为正无穷。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1066,13 +1066,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/less_equal">less_equal</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/less_equal/README.md">less_equal</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>判断输入self中的元素值是否小于等于other的值，并将self的每个元素的值与other值的比较结果写入out中。</td>
   </tr>
   <tr>
     <td>math</td>
