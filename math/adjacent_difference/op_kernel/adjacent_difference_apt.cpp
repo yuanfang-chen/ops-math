@@ -26,19 +26,19 @@ extern "C" __global__ __aicore__ void adjacent_difference(GM_ADDR x, GM_ADDR y, 
 
     if (TILING_KEY_IS(1)) {
         if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
-            AdjacentDifferenceKernel<int64_t, DTYPE_Y> op(&pipe);
+            AdjacentDifferenceKernel<int64_t, DTYPE_X, DTYPE_Y> op(&pipe);
             op.Init(x, y, workspace, tilingData);
             op.Process();
         } else if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-            AdjacentDifferenceKernel<int32_t, DTYPE_Y> op(&pipe);
+            AdjacentDifferenceKernel<int32_t, DTYPE_X, DTYPE_Y> op(&pipe);
             op.Init(x, y, workspace, tilingData);
             op.Process();
         } else if constexpr (sizeof(DTYPE_X) == sizeof(int16_t)) {
-            AdjacentDifferenceKernel<int16_t, DTYPE_Y> op(&pipe);
+            AdjacentDifferenceKernel<int16_t, DTYPE_X, DTYPE_Y> op(&pipe);
             op.Init(x, y, workspace, tilingData);
             op.Process();
         } else if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-            AdjacentDifferenceKernel<int8_t, DTYPE_Y> op(&pipe);
+            AdjacentDifferenceKernel<int8_t, DTYPE_X, DTYPE_Y> op(&pipe);
             op.Init(x, y, workspace, tilingData);
             op.Process();
         } 

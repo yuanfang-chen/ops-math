@@ -26,7 +26,7 @@ constexpr int32_t BUFFER_NUM = 1;
 constexpr uint32_t DOUBLE_INT32 = 2;
 constexpr uint32_t BLOCKSIZE = Ops::Base::GetUbBlockSize();
 
-template <typename EQS_TYPE, typename OUT_TYPE>
+template <typename EQS_TYPE, typename INPUT_TYPE, typename OUT_TYPE>
 class AdjacentDifferenceKernel
 {
 public:
@@ -150,7 +150,7 @@ public:
                 AscendC::MicroAPI::DataCopyUnAlignPre(u0, sourceX1 + 1 + i * vLength_);
                 AscendC::MicroAPI::DataCopyUnAlign(regX2, u0, sourceX1 + 1 + i * vLength_);
 
-                AscendC::MicroAPI::Compare<EQS_TYPE, CMPMODE::NE>(cmpMaskReg, regX1, regX2, mask);
+                AscendC::MicroAPI::Compare<INPUT_TYPE, CMPMODE::NE>(cmpMaskReg, (MicroAPI::RegTensor<INPUT_TYPE>&)regX1, (MicroAPI::RegTensor<INPUT_TYPE>&)regX2, mask);
                 AscendC::MicroAPI::MaskPack<AscendC::MicroAPI::HighLowPart::LOWEST>(lowerCmpMaskReg, cmpMaskReg);
 
                 AscendC::MicroAPI::Select(regY, regOne, regZero, lowerCmpMaskReg);
@@ -183,7 +183,7 @@ public:
                 AscendC::MicroAPI::DataCopyUnAlignPre(u0, sourceX1 + 1 + i * vLength_);
                 AscendC::MicroAPI::DataCopyUnAlign(regX2, u0, sourceX1 + 1 + i * vLength_);
 
-                AscendC::MicroAPI::Compare<EQS_TYPE, CMPMODE::NE>(cmpMaskReg, regX1, regX2, mask);
+                AscendC::MicroAPI::Compare<INPUT_TYPE, CMPMODE::NE>(cmpMaskReg, (MicroAPI::RegTensor<INPUT_TYPE>&)regX1, (MicroAPI::RegTensor<INPUT_TYPE>&)regX2, mask);
                 AscendC::MicroAPI::Select(regY, regOne, regZero, cmpMaskReg);
                 AscendC::MicroAPI::DataCopy(dstAddr + i * vLength_, regY, mask);
             }
@@ -212,7 +212,7 @@ public:
                 AscendC::MicroAPI::DataCopyUnAlignPre(u0, sourceX1 + 1 + i * vLength_);
                 AscendC::MicroAPI::DataCopyUnAlign(regX2, u0, sourceX1 + 1 + i * vLength_);
 
-                AscendC::MicroAPI::Compare<EQS_TYPE, CMPMODE::NE>(cmpMaskReg, regX1, regX2, mask);
+                AscendC::MicroAPI::Compare<INPUT_TYPE, CMPMODE::NE>(cmpMaskReg, (MicroAPI::RegTensor<INPUT_TYPE>&)regX1, (MicroAPI::RegTensor<INPUT_TYPE>&)regX2, mask);
                 AscendC::MicroAPI::MaskUnPack<AscendC::MicroAPI::HighLowPart::LOWEST>(lowerCmpMaskReg, cmpMaskReg);
                 AscendC::MicroAPI::MaskUnPack<AscendC::MicroAPI::HighLowPart::HIGHEST>(highCmpMaskReg, cmpMaskReg);
 
@@ -253,7 +253,7 @@ public:
                 AscendC::MicroAPI::DataCopyUnAlignPre(u0, sourceX1 + 1 + i * vLength_);
                 AscendC::MicroAPI::DataCopyUnAlign(regX2, u0, sourceX1 + 1 + i * vLength_);
 
-                AscendC::MicroAPI::Compare<EQS_TYPE, CMPMODE::NE>(cmpMaskReg, regX1, regX2, mask);
+                AscendC::MicroAPI::Compare<INPUT_TYPE, CMPMODE::NE>(cmpMaskReg, (MicroAPI::RegTensor<INPUT_TYPE>&)regX1, (MicroAPI::RegTensor<INPUT_TYPE>&)regX2, mask);
                 AscendC::MicroAPI::MaskUnPack<AscendC::MicroAPI::HighLowPart::LOWEST>(lowerCmpMaskReg, cmpMaskReg);
                 AscendC::MicroAPI::MaskUnPack<AscendC::MicroAPI::HighLowPart::LOWEST>(lowerLowerCmpMaskReg, lowerCmpMaskReg);
                 AscendC::MicroAPI::MaskUnPack<AscendC::MicroAPI::HighLowPart::HIGHEST>(lowerHighCmpMaskReg, lowerCmpMaskReg);
