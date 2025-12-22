@@ -45,10 +45,10 @@ def main():
         debug.run(options, script.get_script_name(args.command, script_name))
     elif args.command == "opprof":
         opprof.run(options, config.COMMAND_SCRIPT_MAP.get(args.command), args.type)
-    elif args.command == "dump":
-        dump.run(options, config.COMMAND_SCRIPT_MAP.get(args.command))
     elif args.command == "sanitizer":
         sanitizer.run(options, config.COMMAND_SCRIPT_MAP.get(args.command))
+    elif args.command == "dump":
+        dump.run(options, config.COMMAND_SCRIPT_MAP.get(args.command))
     elif args.version:
         logger.info("算子工具一站式平台版本: %s", config.VERSION)
     else:
