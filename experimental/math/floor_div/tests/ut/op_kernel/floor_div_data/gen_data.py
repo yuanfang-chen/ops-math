@@ -34,8 +34,8 @@ def gen_data_and_golden(shape_str, d_type="float32"):
     shape = parse_str_to_shape_list(shape_str)
     size = np.prod(shape)
 
-    input_x1 = np.random.uniform(-10, 0, shape).astype(np_type)
-    input_x2 = np.random.uniform(0, 10, shape).astype(np_type)
+    input_x1 = np.random.uniform(-10, 1, shape).astype(np_type)
+    input_x2 = np.random.uniform(1, 10, shape).astype(np_type)
 
     golden = np.floor_divide(input_x1, input_x2).astype(np_type)
 
