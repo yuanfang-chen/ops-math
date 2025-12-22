@@ -10,7 +10,7 @@
  */
 
 /*!
- * \file test_sqrt.cpp
+ * \file test_sign.cpp
  * \brief
  */
 
