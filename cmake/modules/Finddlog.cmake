@@ -1,11 +1,10 @@
 # ----------------------------------------------------------------------------
-# This program is free software, you can redistribute it and/or modify it.
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
@@ -57,12 +56,6 @@ find_path(dlog_MATH_INCLUDE_DIR
   NO_CMAKE_FIND_ROOT_PATH
   PATHS ${DLOG_HEAD_SEARCH_PATHS})
 
-find_library(dlog_SHARED_LIBRARY
-  NAMES libascendalog.so
-  PATH_SUFFIXES lib64
-  NO_CMAKE_SYSTEM_PATH
-  NO_CMAKE_FIND_ROOT_PATH)
-
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(dlog
   FOUND_VAR
@@ -75,16 +68,6 @@ if(dlog_FOUND)
   include(CMakePrintHelpers)
   message(STATUS "Math Variables in dlog module:")
   cmake_print_variables(dlog_MATH_INCLUDE_DIR)
-  cmake_print_variables(dlog_SHARED_LIBRARY)
-
-  if(dlog_SHARED_LIBRARY)
-    add_library(dlog SHARED IMPORTED)
-    set_target_properties(dlog PROPERTIES
-      INTERFACE_COMPILE_DEFINITIONS "LOG_CPP;PROCESS_LOG"
-      INTERFACE_LINK_LIBRARIES "dlog_headers"
-      IMPORTED_LOCATION "${dlog_SHARED_LIBRARY}"
-    )
-  endif()
 
   set(MATH_INTERFACE_INCLUDE "${dlog_MATH_INCLUDE_DIR}")
   string(FIND "${dlog_MATH_INCLUDE_DIR}" "toolchain" IDX)

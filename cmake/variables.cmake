@@ -1,16 +1,16 @@
 # ----------------------------------------------------------------------------
-# This program is free software, you can redistribute it and/or modify it.
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
 set(COMMON_NAME common_${PKG_NAME})
 set(OPHOST_NAME ophost_${PKG_NAME})
+set(OPSTATIC_NAME cann_${PKG_NAME}_static)
 set(OPAPI_NAME opapi_${PKG_NAME})
 set(OPGRAPH_NAME opgraph_${PKG_NAME})
 set(GRAPH_PLUGIN_NAME graph_plugin_${PKG_NAME})
@@ -30,6 +30,9 @@ add_library(${OPHOST_NAME}_aclnn_exclude_headers INTERFACE)
 add_library(${GRAPH_PLUGIN_NAME}_proto_headers INTERFACE)
 
 # global variables
+# 需要编译的算子
+set(NEED_COMPILE_OPS "${ASCEND_OP_NAME}" CACHE STRING "Need to be compiled Ops" FORCE)
+# 已编译的算子
 set(COMPILED_OPS CACHE STRING "Compiled Ops" FORCE)
 set(COMPILED_OP_DIRS CACHE STRING "Compiled Ops Dirs" FORCE)
 
@@ -63,9 +66,11 @@ if(ENABLE_CUSTOM)
   set(OPTILING_LIB_INSTALL_DIR        packages/vendors/${PATH_NAME}/op_impl/ai_core/tbe/op_tiling/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
   set(OPPROTO_INC_INSTALL_DIR         packages/vendors/${PATH_NAME}/op_proto/inc)
   set(OPPROTO_LIB_INSTALL_DIR         packages/vendors/${PATH_NAME}/op_proto/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
-  set(CUST_AICPU_KERNEL_IMPL          packages/vendors/${PATH_NAME}/op_impl/cpu/aicpu_kernel/impl)
-  set(CUST_AICPU_KERNEL_CONFIG        packages/vendors/${PATH_NAME}/op_impl/cpu/config)
+  set(AICPU_KERNEL_IMPL               packages/vendors/${PATH_NAME}/op_impl/cpu/aicpu_kernel/impl)
+  set(AICPU_JSON_CONFIG               packages/vendors/${PATH_NAME}/op_impl/cpu/config)
   set(CUST_AICPU_OP_PROTO             packages/vendors/${PATH_NAME}/op_proto)
+  set(ES_INC_INSTALL_DIR              packages/vendors/${PATH_NAME}/op_proto/es/include)
+  set(ES_LIB_INSTALL_DIR              packages/vendors/${PATH_NAME}/op_proto/es/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
   set(VERSION_INFO_INSTALL_DIR        packages/vendors/${PATH_NAME}/)
 else()
   # built-in package install path
@@ -73,18 +78,34 @@ else()
   set(ACLNN_INC_LEVEL2_INSTALL_DIR    ops_math/built-in/op_impl/ai_core/tbe/op_api/include/aclnnop/level2)
   set(ACLNN_LIB_INSTALL_DIR           ops_math/built-in/op_impl/ai_core/tbe/op_api/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
   set(OPS_INFO_INSTALL_DIR            ops_math/built-in/op_impl/ai_core/tbe/config)
-  set(IMPL_INSTALL_DIR                ops_math/built-in/op_impl/ai_core/tbe/impl/ascendc)
-  set(IMPL_DYNAMIC_INSTALL_DIR        ops_math/built-in/op_impl/ai_core/tbe/impl/dynamic)
+  set(IMPL_INSTALL_DIR                ops_math/built-in/op_impl/ai_core/tbe/impl/ops_math/ascendc)
+  set(IMPL_DYNAMIC_INSTALL_DIR        ops_math/built-in/op_impl/ai_core/tbe/impl/ops_math/dynamic)
   set(BIN_KERNEL_INSTALL_DIR          ops_math/built-in/op_impl/ai_core/tbe/kernel)
   set(BIN_KERNEL_CONFIG_INSTALL_DIR   ops_math/built-in/op_impl/ai_core/tbe/kernel/config)
-  set(OPHOST_INC_INSTALL_PATH         ops_math/built-in/op_impl/ai_core/tbe/op_tiling/include)
-  set(OPHOST_LIB_INSTALL_PATH         ops_math/built-in/op_impl/ai_core/tbe/op_tiling/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(OPHOST_INC_INSTALL_PATH         ops_math/built-in/op_impl/ai_core/tbe/op_host/include)
+  set(OPHOST_LIB_INSTALL_PATH         ops_math/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(AICPU_KERNEL_IMPL               ops_math/built-in/op_impl/aicpu/kernel)
+  set(AICPU_JSON_CONFIG               ops_math/built-in/op_impl/aicpu/config)
   set(OPTILING_LIB_INSTALL_DIR        ${OPHOST_LIB_INSTALL_PATH})
   set(OPGRAPH_INC_INSTALL_DIR         ops_math/built-in/op_graph/inc)
   set(OPGRAPH_LIB_INSTALL_DIR         ops_math/built-in/op_graph/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
   set(COMMON_INC_INSTALL_DIR          ops_math/include)
   set(COMMON_LIB_INSTALL_DIR          ops_math/lib)
   set(VERSION_INFO_INSTALL_DIR        ops_math)
+endif()
+
+if(ENABLE_STATIC)
+  set(STATIC_LIBRARY_FILES_DIR ${CMAKE_BINARY_DIR}/static_library_files)
+  set(STATIC_BIN_INSTALL_DIR ${CMAKE_BINARY_DIR}/static_library_files/lib64)
+  set(STATIC_ACLNN_INC_INSTALL_DIR ${CMAKE_BINARY_DIR}/static_library_files/include)
+  set(STATIC_ACLNN_INC_LEVEL2_INSTALL_DIR ${CMAKE_BINARY_DIR}/static_library_files/include)
+  set(STATIC_OPHOST_INC_INSTALL_PATH ${CMAKE_BINARY_DIR}/static_library_files/include)
+  set(STATIC_COMMON_INC_INSTALL_DIR ${CMAKE_BINARY_DIR}/static_library_files/include)
+  set(STATIC_ES_INC_INSTALL_DIR ${CMAKE_BINARY_DIR}/static_library_files/include)
+  file(REMOVE_RECURSE ${STATIC_LIBRARY_FILES_DIR})
+  file(MAKE_DIRECTORY ${STATIC_LIBRARY_FILES_DIR})
+  file(MAKE_DIRECTORY ${STATIC_BIN_INSTALL_DIR})
+  file(MAKE_DIRECTORY ${STATIC_ACLNN_INC_INSTALL_DIR})
 endif()
 
 # util path
@@ -196,3 +217,9 @@ set(AICPU_LINK
   -Wl,--as-needed
   $<$<STREQUAL:${PRODUCT_SIDE},device>:malblas_static>
 )
+
+set(OPS_CATEGORY_LIST "math" "conversion" "random")
+
+# mapping of soc full name and short name
+set(SHORT_NAME_LIST "ascend910_93" "ascend910_95" "ascend910b" "ascend910" "ascend310p")
+set(FULL_NAME_LIST "ascend910_9391" "ascend910_9599" "ascend910B1" "ascend910A" "ascend310P1")

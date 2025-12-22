@@ -8,6 +8,7 @@
 开发指南以`AddExample`算子开发为例，介绍新算子开发流程以及涉及的交付件，完整样例代码请访问项目`examples`目录。
 
 1. [工程创建](#工程创建)：开发算子前，需完成环境部署并创建算子目录，方便后续算子的编译和部署。
+   
 2. [算子定义](#算子定义)：算子功能说明与原型定义
 
 3. [Tiling实现](#Tiling实现)：实现Host侧算子Tiling函数。
@@ -23,7 +24,7 @@
 ## 工程创建
 **1. 环境部署**
 
-开发算子前，请参考[环境准备](../invocation/quick_op_invocation.md#环境准备)完成环境搭建。
+开发算子前，请先参考[环境部署](../context/quick_install.md)完成基础环境搭建。
 
 **2. 目录创建**
 
@@ -217,7 +218,7 @@ graph LR
 
 ### 代码实现
 
-Kernel一个需要两个交付件：`${op_name}.cpp` `${op_name}.h`
+Kernel一共需要两个交付件：`${op_name}.cpp` `${op_name}.h`
 
 **交付件1：${op_name}.cpp**
 
@@ -377,7 +378,13 @@ __aicore__ inline void AddExample<T>::Process()
     # 安装run包
     ./build_out/cann-ops-math-${vendor_name}_linux-${arch}.run
     ```
-     自定义算子包安装在`${ASCEND_HOME_PATH}/opp/vendors`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。自定义算子包不支持卸载。
+     自定义算子包安装在`${ASCEND_HOME_PATH}/opp/vendors`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。
+
+4. **（可选）删除自定义算子包**
+
+    注意自定义算子包不支持卸载，可通过如下操作删除：
+
+    请删除vendors\/\$\{vendor\_name}目录，并删除vendors/config.ini中load_priority对应\$\{vendor\_name\}的配置项。
     
 
 ## 算子验证
