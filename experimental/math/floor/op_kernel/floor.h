@@ -33,10 +33,7 @@ class KernelFloor {
 public:
     __aicore__ inline KernelFloor() {}
 
-    __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR y, uint64_t smallCoreDataNum, uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
-        uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum,
-        uint64_t tailBlockNum);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const FloorTilingData& tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -64,25 +61,24 @@ private:
 };
 
 template <typename TYPE_X>
-__aicore__ inline void MyFloor::KernelFloor<TYPE_X>::Init(
-    GM_ADDR x, GM_ADDR y, uint64_t smallCoreDataNum, uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
-    uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum,
-    uint64_t tailBlockNum)
+__aicore__ inline void MyFloor::KernelFloor<TYPE_X>::Init(GM_ADDR x, GM_ADDR y, const FloorTilingData& tilingData)
 {
     ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
     uint64_t coreId = AscendC::GetBlockIdx();
-    uint64_t globalBufferIndex = bigCoreDataNum * coreId;
-    this->tileDataNum = tileDataNum;
+    uint64_t globalBufferIndex = tilingData.bigCoreDataNum * coreId;
+    this->tileDataNum = tilingData.tileDataNum;
 
-    if (coreId < tailBlockNum) {
-        this->coreDataNum = bigCoreDataNum;
-        this->tileNum = finalBigTileNum;
-        this->tailDataNum = bigTailDataNum;
+    if (coreId < tilingData.tailBlockNum) {
+        this->coreDataNum = tilingData.bigCoreDataNum;
+        this->tileNum = tilingData.finalBigTileNum;
+        this->tailDataNum = tilingData.bigTailDataNum;
+        this->tailDataNumAligned = tilingData.bigTailDataNumAligned;
     } else {
-        this->coreDataNum = smallCoreDataNum;
-        this->tileNum = finalSmallTileNum;
-        this->tailDataNum = smallTailDataNum;
-        globalBufferIndex -= (bigCoreDataNum - smallCoreDataNum) * (coreId - tailBlockNum);
+        this->coreDataNum = tilingData.smallCoreDataNum;
+        this->tileNum = tilingData.finalSmallTileNum;
+        this->tailDataNum = tilingData.smallTailDataNum;
+        this->tailDataNumAligned = tilingData.smallTailDataNumAligned;
+        globalBufferIndex -= (tilingData.bigCoreDataNum - tilingData.smallCoreDataNum) * (coreId - tilingData.tailBlockNum);
     }
 
     xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + globalBufferIndex, this->coreDataNum);
@@ -94,12 +90,6 @@ __aicore__ inline void MyFloor::KernelFloor<TYPE_X>::Init(
     if constexpr (!std::is_same_v<TYPE_X, float32_t>) {
         pipe.InitBuffer(tmpBuf, this->tileDataNum * sizeof(float));
     }
-
-    uint64_t tailBytes = this->tailDataNum * sizeof(TYPE_X);
-    uint64_t alignBytes = (tailBytes + DATA_COPY_ALIGN_BYTES - 1) / DATA_COPY_ALIGN_BYTES * DATA_COPY_ALIGN_BYTES;
-    uint64_t maxAvailableBytes = (this->coreDataNum - (this->tileNum - 1) * this->tileDataNum) * sizeof(TYPE_X);
-    uint64_t copyBytes = (alignBytes < maxAvailableBytes) ? alignBytes : maxAvailableBytes;
-    this->tailDataNumAligned = copyBytes / sizeof(TYPE_X);
 }
 
 template <typename TYPE_X>

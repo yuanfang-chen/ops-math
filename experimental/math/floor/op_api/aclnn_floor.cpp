@@ -32,9 +32,7 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 
     // 获取芯片类型,判断是否为910B
     bool is910BSocVersion =
-        (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95);
+        (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B);
     const std::initializer_list<DataType> DTYPE_SUPPORT_LIST =
         is910BSocVersion ? DTYPE_SUPPORT_LIST_910B : DTYPE_SUPPORT_LIST_910;
     // 检查self的数据类型是否在支持列表内
