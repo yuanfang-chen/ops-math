@@ -17,8 +17,8 @@
 #include "util/math_util.h"
 #include "tiling_base/tiling_util.h"
 #include "tiling_base/tiling_templates_registry.h"
-#include "math/atan/op_kernel/atan_tiling_data.h"
-#include "math/atan/op_kernel/atan_tiling_key.h"
+#include "../op_kernel/atan_tiling_data.h"
+#include "../op_kernel/atan_tiling_key.h"
 
 namespace optiling {
 
