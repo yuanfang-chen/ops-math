@@ -105,7 +105,6 @@ int main()
     std::vector<uint8_t> selfStartHostData(1, startValue);
     ret = CreateAclTensor(selfStartHostData, selfStartShape, &selfStartDeviceAddr, aclDataType::ACL_UINT8, &selfStart);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    //LOG_PRINT("  startTensor: %p\n", selfStart);    // 第1个参数：start 张量
 
     aclTensor* selfEnd = nullptr;
     void* selfEndDeviceAddr = nullptr;
@@ -113,7 +112,6 @@ int main()
     std::vector<float> selfEndHostData(1, endValue);
     ret = CreateAclTensor(selfEndHostData, selfEndShape, &selfEndDeviceAddr, aclDataType::ACL_FLOAT, &selfEnd);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    //LOG_PRINT("  endTensor: %p\n", selfEnd);        // 第2个参数：end 张量
     
     aclTensor* selfNum = nullptr;
     void* selfNumDeviceAddr = nullptr;
@@ -123,7 +121,6 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     const std::vector<int64_t> numVec = {numValue};
     aclIntArray* numArray = aclCreateIntArray(numVec.data(), numVec.size());
-    //LOG_PRINT("  numArray: %p\n", numArray);      // 第3个参数：steps 数组
     
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
@@ -131,7 +128,6 @@ int main()
     std::vector<float> outHostData(numValue, 0);
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
-    //LOG_PRINT("  outTensor: %p\n", out);        // 第4个参数：out 张量
     
     // 3. 调用CANN算子库API，需要修改为具体的Api名称
     uint64_t workspaceSize = 0;
@@ -139,7 +135,6 @@ int main()
 
     // 4. 调用aclnn第一段接口
     ret = aclnnLinSpaceDGetWorkspaceSize(selfStart, selfEnd, numArray, out, &workspaceSize, &executor);
-    //ret = aclnnLinSpaceDTensorGetWorkspaceSize(selfStart, selfEnd, selfNum, out, &workspaceSize, &executor);
     if (ret != ACL_SUCCESS) {
         const char* errMsg = aclGetRecentErrMsg();
         LOG_PRINT("[ERROR] aclnnLinSpaceDGetWorkspaceSize failed: %s", errMsg ? errMsg : "nullptr");
