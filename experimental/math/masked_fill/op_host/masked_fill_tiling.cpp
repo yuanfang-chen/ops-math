@@ -38,12 +38,13 @@ static const size_t INPUT_IDX_MASK = 1;      // Input mask index
 static const size_t INPUT_IDX_VALUE = 2;     // Input value index
 static const uint32_t BLOCK_SIZE = 32;
 static const uint32_t BUFFER_NUM = 2;
-static const uint32_t WS_SYS_SIZE = 0;       // Workspace size
+static const int32_t MY_SHAPE_SIZE = 128;
+static const int32_t MY_SIZE = 0;       // Workspace size
 
 struct MaskedFillCompileInfo {};
 
 // Get platform information (ubSize, coreNum)
-static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum) {
+static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum, int32_t& wsSysSize) {
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
@@ -51,13 +52,14 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    wsSysSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     return ge::GRAPH_SUCCESS;
 }
 
 // Get shape and data type information
 static ge::graphStatus GetShapeAndTypeInfo(gert::TilingContext* context, 
                                          uint32_t& data_x, uint32_t& data_mask,
-                                         uint32_t sShape[128], uint32_t maskShape[128],
+                                         uint32_t sShape[], uint32_t maskShape[],
                                          uint32_t& xNumShapes, uint32_t& maskNumShapes,
                                          ge::DataType& x_type) {
     // Get x shape and type
@@ -139,7 +141,7 @@ static ge::graphStatus CalculateTilingData(MaskedFillTilingData* tiling,
                                          uint64_t ubSize, int64_t coreNum,
                                          uint32_t data_x, uint32_t data_mask,
                                          uint32_t xNumShapes, uint32_t maskNumShapes,
-                                         uint32_t sShape[128], uint32_t maskShape[128],
+                                         uint32_t sShape[], uint32_t maskShape[],
                                          ge::DataType x_type) {
     // Set basic shape info
     tiling->xSize = data_x;
@@ -147,7 +149,7 @@ static ge::graphStatus CalculateTilingData(MaskedFillTilingData* tiling,
     tiling->xNumShapes = xNumShapes;
     tiling->maskNumShapes = maskNumShapes;
     // 依次赋值
-    for(int i = 0; i < 128; i++) {
+    for(int i = 0; i < MY_SHAPE_SIZE; i++) {
         tiling->sShape[i] = sShape[i];
         tiling->maskShape[i] = maskShape[i];
     }
@@ -205,10 +207,10 @@ static ge::graphStatus CalculateTilingData(MaskedFillTilingData* tiling,
 }
 
 // Get workspace size information
-static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context) {
+static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context, int32_t wsSysSize, int32_t mySize) {
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
-    currentWorkspace[0] = WS_SYS_SIZE;
+    currentWorkspace[0] = wsSysSize + mySize;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -216,15 +218,17 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context) {
 static ge::graphStatus MaskedFillTilingFunc(gert::TilingContext* context) {
     uint64_t ubSize;
     int64_t coreNum;
+    int32_t wsSysSize;
+    int32_t mySize = MY_SIZE;
     OP_CHECK_IF(
-        GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
+        GetPlatformInfo(context, ubSize, coreNum, wsSysSize) != ge::GRAPH_SUCCESS,
         OP_LOGE(context, "GetPlatformInfo error"),
         return ge::GRAPH_FAILED);
 
     uint32_t data_x = 0;
     uint32_t data_mask = 0;
-    uint32_t sShape[128] = {0};
-    uint32_t maskShape[128] = {0};
+    uint32_t sShape[MY_SHAPE_SIZE] = {0};
+    uint32_t maskShape[MY_SHAPE_SIZE] = {0};
     uint32_t xNumShapes = 0;
     uint32_t maskNumShapes = 0;
     ge::DataType x_type;
@@ -233,7 +237,7 @@ static ge::graphStatus MaskedFillTilingFunc(gert::TilingContext* context) {
         OP_LOGE(context, "GetShapeAndTypeInfo error"),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
+        GetWorkspaceSize(context, wsSysSize, mySize) != ge::GRAPH_SUCCESS,
         OP_LOGE(context, "GetWorkspaceSize error"),
         return ge::GRAPH_FAILED);
 

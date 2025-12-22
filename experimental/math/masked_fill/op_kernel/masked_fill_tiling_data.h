@@ -56,7 +56,8 @@ struct MaskedFillTilingData {
         tailLastTileLength = 0;
 
         // 依次赋值
-        for(int i = 0; i < 128; i++) {
+        int count = 128;
+        for(int i = 0; i < count; i++) {
             sShape[i] = 0;
             maskShape[i] = 0;
         }
