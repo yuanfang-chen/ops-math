@@ -257,6 +257,10 @@ __aicore__ inline void MaskedFill<T>::Compute(uint32_t tileIdx)
     uint32_t xCopyCount = this->xCopyCountCache[bufIdx];
     uint32_t maxValid = this->localValidElem - offsetInCore;
     uint32_t computeCount = Std::min(xCopyCount, maxValid);
+
+    // 只支持half/float
+    // AscendC::Select(zLocal, maskLocal, xLocal, static_cast<float>(this->value), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, computeCount);
+
     for (int32_t i = computeCount - 1; i >= 0; i--)
     {
         // int16_t/uint16_t/half/int32_t/uint32_t/float/bfloat16_t 适用Duplicate接口
