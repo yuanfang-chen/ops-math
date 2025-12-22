@@ -23,6 +23,7 @@ target_include_directories(${COMMON_NAME}_obj
   PRIVATE
   ${C_SEC_INCLUDE}
   ${TILINGAPI_INC_DIRS}
+  ${PLATFORM_INC_DIRS}
   ${METADEF_INCLUDE_DIRS}
   ${OPS_MATH_DIR}/common/inc
 )
