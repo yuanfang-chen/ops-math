@@ -27,5 +27,5 @@ static ge::graphStatus InferDataType(gert::InferDataTypeContext *context)
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP(AddCustom).InferDataType(InferDataType);
+IMPL_OP(Cos).InferDataType(InferDataType);
 } // namespace ops
