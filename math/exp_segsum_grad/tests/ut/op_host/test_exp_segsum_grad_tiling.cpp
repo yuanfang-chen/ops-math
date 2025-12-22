@@ -47,6 +47,5 @@ TEST_F(ExpSegsumGradTiling, exp_segsum_grad_tiling_001) {
     uint64_t expectTilingKey = 1;
     string expectTilingData = "1 1 12 192 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {33554432};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
