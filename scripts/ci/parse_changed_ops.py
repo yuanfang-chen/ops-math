@@ -35,7 +35,9 @@ def extract_operator_name(file_path):
         operator_name = path_parts[1]
         if operator_name == "common":
             return default_name
-
+        if not os.path.exists(os.path.join(os.path.dirname(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), domain, operator_name)):
+            return default_name
         if domain in NEW_OPS_PATH:
             return operator_name
     return default_name
