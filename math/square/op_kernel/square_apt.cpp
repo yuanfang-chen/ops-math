@@ -19,7 +19,6 @@
 #include "atvoss/util/dfx.h"
 #include "arch35/square_tiling_struct.h"
 
-using namespace AscendC;
 using namespace Ops::Base;
 using namespace SquareNs;
 

@@ -20,7 +20,6 @@
 #include "atvoss/util/placeholder.h"
 namespace SquaredDifferenceOp {
 
-using namespace AscendC;
 using namespace Ops::Base;
 
 template <typename T>

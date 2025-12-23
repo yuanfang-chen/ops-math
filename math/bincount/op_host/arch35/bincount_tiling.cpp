@@ -15,7 +15,7 @@
 
 #include <iostream>
 #include <cstring>
-#include "register/op_def_registry.h"
+#include "register/op_impl_registry.h"
 #include "platform/platform_info.h"
 #include "tiling_base/tiling_util.h"
 #include "log/log.h"
