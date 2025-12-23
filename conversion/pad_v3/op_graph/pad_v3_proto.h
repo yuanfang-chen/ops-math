@@ -12,11 +12,10 @@
  * \file pad_v3_proto.h
  * \brief
  */
+#ifndef OPS_OP_PROTO_INC_PAD_V3_OPS_H_
+#define OPS_OP_PROTO_INC_PAD_V3_OPS_H_
 
-#ifndef PAD_V3_PROTO_H_
-#define PAD_V3_PROTO_H_
 #include "graph/operator_reg.h"
-#include "graph/types.h"
 
 namespace ge {
 /**
@@ -51,6 +50,7 @@ REG_OP(PadV3)
     .ATTR(mode, String, "constant")
     .ATTR(paddings_contiguous, Bool, true)
     .OP_END_FACTORY_REG(PadV3)
+
 } // namespace ge
 
 #endif
