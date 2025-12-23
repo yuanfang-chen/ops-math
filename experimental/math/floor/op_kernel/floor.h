@@ -1,11 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -24,9 +23,8 @@
 namespace MyFloor {
 
 using namespace AscendC;
-    
+
 constexpr int32_t BUFFER_NUM = 2;
-constexpr int32_t DATA_COPY_ALIGN_BYTES = 32;  // DataCopy需要32字节对齐
 
 template <typename TYPE_X>
 class KernelFloor {
@@ -52,11 +50,9 @@ private:
     AscendC::GlobalTensor<TYPE_X> xGm;
     AscendC::GlobalTensor<TYPE_X> yGm;
 
-    uint64_t coreDataNum;
     uint64_t tileNum;
     uint64_t tileDataNum;
     uint64_t tailDataNum;
-    uint64_t tailDataNumAligned;
     uint64_t processDataNum;
 };
 
@@ -67,22 +63,21 @@ __aicore__ inline void MyFloor::KernelFloor<TYPE_X>::Init(GM_ADDR x, GM_ADDR y, 
     uint64_t coreId = AscendC::GetBlockIdx();
     uint64_t globalBufferIndex = tilingData.bigCoreDataNum * coreId;
     this->tileDataNum = tilingData.tileDataNum;
+    uint64_t coreDataNum;
 
     if (coreId < tilingData.tailBlockNum) {
-        this->coreDataNum = tilingData.bigCoreDataNum;
+        coreDataNum = tilingData.bigCoreDataNum;
         this->tileNum = tilingData.finalBigTileNum;
         this->tailDataNum = tilingData.bigTailDataNum;
-        this->tailDataNumAligned = tilingData.bigTailDataNumAligned;
     } else {
-        this->coreDataNum = tilingData.smallCoreDataNum;
+        coreDataNum = tilingData.smallCoreDataNum;
         this->tileNum = tilingData.finalSmallTileNum;
         this->tailDataNum = tilingData.smallTailDataNum;
-        this->tailDataNumAligned = tilingData.smallTailDataNumAligned;
         globalBufferIndex -= (tilingData.bigCoreDataNum - tilingData.smallCoreDataNum) * (coreId - tilingData.tailBlockNum);
     }
 
-    xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + globalBufferIndex, this->coreDataNum);
-    yGm.SetGlobalBuffer((__gm__ TYPE_X*)y + globalBufferIndex, this->coreDataNum);
+    xGm.SetGlobalBuffer((__gm__ TYPE_X*)x + globalBufferIndex, coreDataNum);
+    yGm.SetGlobalBuffer((__gm__ TYPE_X*)y + globalBufferIndex, coreDataNum);
 
     pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
     pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_X));
@@ -123,8 +118,12 @@ template <typename TYPE_X>
 __aicore__ inline void MyFloor::KernelFloor<TYPE_X>::CopyOut(int32_t progress)
 {
     AscendC::LocalTensor<TYPE_X> yLocal = outQueueY.DeQue<TYPE_X>();
-    uint64_t copyDataNum = (progress == this->tileNum - 1) ? this->tailDataNumAligned : this->processDataNum;
-    AscendC::DataCopy(yGm[progress * this->tileDataNum], yLocal, copyDataNum);
+    if (progress == this->tileNum - 1) {
+        AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(this->tailDataNum * sizeof(TYPE_X)), 0, 0, 0};
+        AscendC::DataCopyPad(yGm[progress * this->tileDataNum], yLocal, copyParams);
+    } else {
+        AscendC::DataCopy(yGm[progress * this->tileDataNum], yLocal, this->processDataNum);
+    }
     outQueueY.FreeTensor(yLocal);
 }
 
@@ -133,18 +132,17 @@ __aicore__ inline void MyFloor::KernelFloor<TYPE_X>::Process()
 {
     int32_t loopCount = this->tileNum;
     this->processDataNum = this->tileDataNum;
+
     for (int32_t i = 0; i < loopCount - 1; i++) {
         CopyIn(i);
         Compute(i);
         CopyOut(i);
     }
+
     this->processDataNum = this->tailDataNum;
     CopyIn(loopCount - 1);
     Compute(loopCount - 1);
-    CopyOut(loopCount - 1);
-    
+    CopyOut(loopCount - 1); 
 }
-
 } // namespace MyFloor
-
 #endif // FLOOR_H

@@ -1,11 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -88,90 +87,109 @@
          strides[i] = shape[i + 1] * strides[i + 1];
      }
  
-     *tensor = aclCreateTensor(
-         shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
-         *deviceAddr);
-     return 0;
- }
- 
- int main()
- {
-     int32_t deviceId = 0;
-     aclrtStream stream;
-     auto ret = Init(deviceId, &stream);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
- 
-     // 简单的测试数据
-     std::vector<int64_t> shape = {4, 4};
-     int64_t totalElements = GetShapeSize(shape);
-     
-     // 生成测试数据
-     std::vector<float> selfHostData = {1.5f, -2.3f, 3.7f, -4.9f,
-                                        5.1f, -6.2f, 7.8f, -8.4f,
-                                        9.3f, -10.6f, 11.2f, -12.8f,
-                                        13.4f, -14.1f, 15.9f, -16.5f};
-     std::vector<float> outHostData(totalElements, 0);
-     std::vector<float> cpuResult(totalElements);
-     
-     // CPU参考结果
-     CpuFloor(selfHostData, cpuResult);
-     
-     // 创建tensor
-     void* selfDeviceAddr = nullptr;
-     void* outDeviceAddr = nullptr;
-     aclTensor* self = nullptr;
-     aclTensor* out = nullptr;
-     
-     ret = CreateAclTensor(selfHostData, shape, &selfDeviceAddr, ACL_FLOAT, &self);
-     CHECK_RET(ret == ACL_SUCCESS, return ret);
-     ret = CreateAclTensor(outHostData, shape, &outDeviceAddr, ACL_FLOAT, &out);
-     CHECK_RET(ret == ACL_SUCCESS, return ret);
-     
-     // 执行floor操作
-     uint64_t workspaceSize = 0;
-     aclOpExecutor* executor = nullptr;
-     void* workspaceAddr = nullptr;
-     
-     ret = aclnnFloorGetWorkspaceSize(self, out, &workspaceSize, &executor);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnFloorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-     
-     if (workspaceSize > 0) {
-         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
-     }
-     
-     ret = aclnnFloor(workspaceAddr, workspaceSize, executor, stream);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnFloor failed. ERROR: %d\n", ret); return ret);
-     
-     ret = aclrtSynchronizeStream(stream);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-     
-     // 拷贝结果回host
-     std::vector<float> gpuResult(totalElements);
-     ret = aclrtMemcpy(gpuResult.data(), gpuResult.size() * sizeof(float), 
-                      outDeviceAddr, totalElements * sizeof(float), 
+    *tensor = aclCreateTensor(
+        shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
+        *deviceAddr);
+    return 0;
+}
+
+void DestroyResource(int32_t deviceId, aclrtStream stream, void* selfDeviceAddr, void* outDeviceAddr, aclTensor* self,
+                     aclTensor* out)
+{
+    if (self != nullptr) aclDestroyTensor(self);
+    if (out != nullptr) aclDestroyTensor(out);
+    if (selfDeviceAddr != nullptr) aclrtFree(selfDeviceAddr);
+    if (outDeviceAddr != nullptr) aclrtFree(outDeviceAddr);
+    if (stream != nullptr) aclrtDestroyStream(stream);
+    aclrtResetDevice(deviceId);
+    aclFinalize();
+}
+
+int ExecuteFloorOp(aclTensor* self, aclTensor* out, aclrtStream stream)
+{
+    uint64_t workspaceSize = 0;
+    aclOpExecutor* executor = nullptr;
+    void* workspaceAddr = nullptr;
+
+    auto ret = aclnnFloorGetWorkspaceSize(self, out, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnFloorGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+
+    if (workspaceSize > 0) {
+        ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
+    }
+
+    ret = aclnnFloor(workspaceAddr, workspaceSize, executor, stream);
+    if (ret != ACL_SUCCESS) {
+        LOG_PRINT("aclnnFloor failed. ERROR: %d\n", ret);
+        if (workspaceSize > 0) aclrtFree(workspaceAddr);
+        return ret;
+    }
+
+    ret = aclrtSynchronizeStream(stream);
+    if (ret != ACL_SUCCESS) {
+        LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret);
+        if (workspaceSize > 0) aclrtFree(workspaceAddr);
+        return ret;
+    }
+
+    if (workspaceSize > 0) aclrtFree(workspaceAddr);
+    return 0;
+}
+
+int main()
+{
+    int32_t deviceId = 0;
+    aclrtStream stream = nullptr;
+    void* selfDeviceAddr = nullptr;
+    void* outDeviceAddr = nullptr;
+    aclTensor* self = nullptr;
+    aclTensor* out = nullptr;
+
+    auto ret = Init(deviceId, &stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
+
+    std::vector<int64_t> shape = {4, 4};
+    int64_t totalElements = GetShapeSize(shape);
+    std::vector<float> selfHostData = {1.5f, -2.3f, 3.7f, -4.9f, 5.1f, -6.2f, 7.8f, -8.4f,
+                                       9.3f, -10.6f, 11.2f, -12.8f, 13.4f, -14.1f, 15.9f, -16.5f};
+    std::vector<float> cpuResult(totalElements);
+    CpuFloor(selfHostData, cpuResult);
+
+    ret = CreateAclTensor(selfHostData, shape, &selfDeviceAddr, ACL_FLOAT, &self);
+    if (ret != ACL_SUCCESS) {
+        DestroyResource(deviceId, stream, selfDeviceAddr, outDeviceAddr, self, out);
+        return ret;
+    }
+
+    ret = CreateAclTensor(std::vector<float>(totalElements, 0), shape, &outDeviceAddr, ACL_FLOAT, &out);
+    if (ret != ACL_SUCCESS) {
+        DestroyResource(deviceId, stream, selfDeviceAddr, outDeviceAddr, self, out);
+        return ret;
+    }
+
+    ret = ExecuteFloorOp(self, out, stream);
+    if (ret != ACL_SUCCESS) {
+        DestroyResource(deviceId, stream, selfDeviceAddr, outDeviceAddr, self, out);
+        return ret;
+    }
+
+    std::vector<float> gpuResult(totalElements);
+    ret = aclrtMemcpy(gpuResult.data(), gpuResult.size() * sizeof(float), outDeviceAddr, totalElements * sizeof(float),
                       ACL_MEMCPY_DEVICE_TO_HOST);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result failed. ERROR: %d\n", ret); return ret);
-     
-     // 验证结果
-     if (!VerifyResult(gpuResult, cpuResult)) {
-         LOG_PRINT("ERROR: Verification failed\n");
-         return -1;
-     }
-     
-     LOG_PRINT("Test passed!\n");
-     
-     // 清理资源
-     if (workspaceSize > 0) {
-         aclrtFree(workspaceAddr);
-     }
-     aclDestroyTensor(self);
-     aclDestroyTensor(out);
-     aclrtFree(selfDeviceAddr);
-     aclrtFree(outDeviceAddr);
-     aclrtDestroyStream(stream);
-     aclrtResetDevice(deviceId);
-     aclFinalize();
-     
-     return 0;
- }
+    if (ret != ACL_SUCCESS) {
+        LOG_PRINT("copy result failed. ERROR: %d\n", ret);
+        DestroyResource(deviceId, stream, selfDeviceAddr, outDeviceAddr, self, out);
+        return ret;
+    }
+
+    if (!VerifyResult(gpuResult, cpuResult)) {
+        LOG_PRINT("ERROR: Verification failed\n");
+        ret = -1;
+    } else {
+        LOG_PRINT("Test passed!\n");
+    }
+
+    DestroyResource(deviceId, stream, selfDeviceAddr, outDeviceAddr, self, out);
+    return ret;
+}
