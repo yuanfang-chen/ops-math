@@ -27,6 +27,10 @@
 using namespace std;
 using namespace FloorModNs;
 
+constexpr uint32_t USABLE_UB_SIZE = 2048;
+constexpr uint32_t ALIGNMENT = 32;
+constexpr size_t WORKSPACE_SIZE = 32 * 1024 * 1024;
+
 class FloorModTest : public testing::Test {
 public:
     static std::string srcDir;
@@ -84,24 +88,21 @@ TEST_F(FloorModTest, test_case_float16_1)
     std::string x1_fileName = "float16_input_x1.bin";
     std::string x2_fileName = "float16_input_x2.bin";
 
-    uint8_t* x1 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
-    uint8_t* x2 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
-    uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
+    uint8_t* x1 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, ALIGNMENT));
+    uint8_t* x2 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, ALIGNMENT));
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, ALIGNMENT));
 
     ReadFile(x1_fileName, inputByteSize, x1, inputByteSize);
     ReadFile(x2_fileName, inputByteSize, x2, inputByteSize);
 
-    size_t workspaceSize = 32 * 1024 * 1024;
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(workspaceSize);
+    // 使用常量 WORKSPACE_SIZE
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(WORKSPACE_SIZE);
     
     uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(FloorModTilingData));
     FloorModTilingData* tilingData = reinterpret_cast<FloorModTilingData*>(tiling);
 
     // 配置 Tiling 数据
-    // 注意：usableUbSize 表示“可用 UB 大小”，但在 kernel 代码中通常被用作“一次处理的最大元素个数”限制
-    // 设置为 2048 (元素个数) 是安全的。如果 kernel 按照字节理解，这只有 2KB/4KB，也是安全的。
-    // 关键是要小于 UB 总容量 / (单个元素占用的所有 buffer 字节数)
-    tilingData->usableUbSize = 2048; 
+    tilingData->usableUbSize = USABLE_UB_SIZE; 
     tilingData->needCoreNum = 1;
     tilingData->totalDataCount = dataCount;
     tilingData->perCoreDataCount = dataCount;

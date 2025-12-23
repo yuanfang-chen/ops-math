@@ -171,10 +171,9 @@ int main()
     void *selfAddr = nullptr, *otherAddr = nullptr, *outAddr = nullptr;
     aclTensor *self = nullptr, *other = nullptr, *out = nullptr;
 
-    // 压缩数据定义行数
     std::vector<float> selfData = {5.5, -11.51, 36.23, 7, -10, -8, -15, -7, 10, 8, 15, 7, -10, -8, -15, -7};
     std::vector<float> otherData = {2, 3, -24.1, 2, 3, 5, 4, 2, -3, -5, -4, -2, -3, -5, -4, -2};
-    std::vector<float> outData(16, 0);
+    std::vector<float> outData(selfData.size(), 0);
 
     if (CreateAclTensor(selfData, selfShape, &selfAddr, aclDataType::ACL_FLOAT, &self) != 0) return -1;
     if (CreateAclTensor(otherData, otherShape, &otherAddr, aclDataType::ACL_FLOAT, &other) != 0) return -1;

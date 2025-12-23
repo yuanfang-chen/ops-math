@@ -10,6 +10,7 @@ import sys
 import numpy as np
 import os
 
+
 def compare(dtype):
     np_dtype = np.float16 if dtype == 'float16' else np.float32
     if dtype == 'int32':
@@ -42,6 +43,7 @@ def compare(dtype):
         return False
         
     return True
+
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:

@@ -36,7 +36,6 @@ inline[aicore] void InitTilingData(const __gm__ uint8_t *tiling, FloorModTilingD
 inline void InitTilingData(uint8_t *tiling, FloorModTilingData *constData)
 {
     if (constData != nullptr && tiling != nullptr) {
-        // Fix G.FUU.21: Use memcpy_s instead of memcpy
         memcpy_s(constData, sizeof(FloorModTilingData), tiling, sizeof(FloorModTilingData));
     }
 }
@@ -44,7 +43,7 @@ inline void InitTilingData(uint8_t *tiling, FloorModTilingData *constData)
 
 #define CONVERT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer) \
     __ubuf__ tilingStruct *tilingDataPointer =                              \
-        reinterpret_cast<__ubuf__ tilingStruct *>((__ubuf__ uint8_t *)(tilingPointer));
+        reinterpret_cast<__ubuf__ tilingStruct *>((__ubuf__ uint8_t *)(tilingPointer))
 
 #define INIT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer) \
     CONVERT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer)
