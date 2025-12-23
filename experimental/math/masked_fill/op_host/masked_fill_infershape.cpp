@@ -38,6 +38,5 @@ static ge::graphStatus InferShapeMaskedFill(gert::InferShapeContext* context)
     *y_shape = *x1_shape;
     return ge::GRAPH_SUCCESS;
 }
-
 IMPL_OP_INFERSHAPE(MaskedFill).InferShape(InferShapeMaskedFill);
 } // namespace ops
