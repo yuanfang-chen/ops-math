@@ -35,7 +35,7 @@ protected:
 
 TEST_F(RoundTiling, ascend9101_test_tiling_fp16_001)
 {
-    optiling::RoundCompileInfo compileInfo = {}; // 不知道咋填充
+    optiling::RoundCompileInfo compileInfo = {}; 
 
     gert::TilingContextPara tilingContextPara(
         "Round",
