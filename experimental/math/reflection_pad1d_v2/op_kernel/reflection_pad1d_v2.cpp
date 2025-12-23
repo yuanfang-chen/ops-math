@@ -27,18 +27,18 @@ using namespace NsReflectionPad1dV2;
 
 enum class ReflectionPad1dV2TilingKey : uint32_t
 {
-    TILING_KEY_TPL_BF16 = 27,     // bfloat16
-    TILING_KEY_TPL_UINT8 = 4,     // uint8
-    TILING_KEY_TPL_FP16 = 1,      // float16
-    TILING_KEY_TPL_FP32 = 0,      // float32
-    TILING_KEY_TPL_INT8 = 2,      // int8
-    TILING_KEY_TPL_INT16 = 6,     // int16
-    TILING_KEY_TPL_INT32 = 3,     // int32
-    TILING_KEY_TPL_FP64 = 11,     // float64
-    TILING_KEY_TPL_UINT16 = 7,    // uint16
-    TILING_KEY_TPL_UINT32 = 8,    // uint32
-    TILING_KEY_TPL_UINT64 = 10,   // uint64 
-    TILING_KEY_TPL_INT64 = 9,     // int64 
+    TILING_KEY_TPL_BF16 = 27,    
+    TILING_KEY_TPL_UINT8 = 4,   
+    TILING_KEY_TPL_FP16 = 1,      
+    TILING_KEY_TPL_FP32 = 0,     
+    TILING_KEY_TPL_INT8 = 2,     
+    TILING_KEY_TPL_INT16 = 6,    
+    TILING_KEY_TPL_INT32 = 3,  
+    TILING_KEY_TPL_FP64 = 11,     
+    TILING_KEY_TPL_UINT16 = 7,   
+    TILING_KEY_TPL_UINT32 = 8,   
+    TILING_KEY_TPL_UINT64 = 10,  
+    TILING_KEY_TPL_INT64 = 9,   
 };
 
 using BF16 = bfloat16_t;

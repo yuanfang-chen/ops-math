@@ -28,9 +28,9 @@
 using namespace ge;
 
 namespace ops {
-static constexpr size_t IDX_IN_PADDING = 1;
-static constexpr size_t PAD_W_FRONT_INDEX = 0;             // W前填充（padLeft）
-static constexpr size_t PAD_W_BACK_INDEX = 1;              // W后填充（padRight）
+constexpr size_t IDX_IN_PADDING = 1;
+constexpr size_t PAD_W_FRONT_INDEX = 0;             // W前填充（padLeft）
+constexpr size_t PAD_W_BACK_INDEX = 1;              // W后填充（padRight）
 static ge::graphStatus InferShapeReflectionPad1dV2(gert::InferShapeContext* context)
 {
     if (context == nullptr) {
