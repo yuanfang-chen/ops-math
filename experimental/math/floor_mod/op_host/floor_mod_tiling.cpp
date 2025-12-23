@@ -36,7 +36,6 @@ class FloorModTiling {
     
     template<typename T>
     static void FloorModCommonTiling(T x, FloorModTilingData& tilingData, uint32_t coreNum, uint64_t ubSize, uint32_t ubDivider) {
-      // 检查除数是否为0 (G.EXP.22-CPP)
       if (ubDivider == 0) {
           return;
       }
@@ -134,14 +133,13 @@ static void SetTilingKeyParams(ge::DataType dtype, uint32_t& dTypeX1, uint32_t& 
         dTypeX1 = FLOOR_MOD_TPL_BF16;
         dTypeX2 = FLOOR_MOD_TPL_BF16;
         dTypeY = FLOOR_MOD_TPL_BF16;
-        ubDivider = UB_DIVIDER_FP16; // BF16 使用与 FP16 相同的 divider
+        ubDivider = UB_DIVIDER_FP16;
     } else if (dtype == ge::DataType::DT_INT32) {
         dTypeX1 = FLOOR_MOD_TPL_INT32;
         dTypeX2 = FLOOR_MOD_TPL_INT32;
         dTypeY = FLOOR_MOD_TPL_INT32;
         ubDivider = UB_DIVIDER_INT32;
     } else {
-        // 默认情况，防止未初始化
         dTypeX1 = FLOOR_MOD_TPL_FP32;
         dTypeX2 = FLOOR_MOD_TPL_FP32;
         dTypeY = FLOOR_MOD_TPL_FP32;

@@ -95,7 +95,6 @@ TEST_F(FloorModTest, test_case_float16_1)
     ReadFile(x1_fileName, inputByteSize, x1, inputByteSize);
     ReadFile(x2_fileName, inputByteSize, x2, inputByteSize);
 
-    // 使用常量 WORKSPACE_SIZE
     uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(WORKSPACE_SIZE);
     
     uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(FloorModTilingData));

@@ -143,7 +143,6 @@ int PrintResult(void *outDeviceAddr, const std::vector<int64_t> &outShape)
     return 0;
 }
 
-// 抽取资源释放逻辑
 void DestroyResources(void *selfAddr, void *otherAddr, void *outAddr,
                       aclTensor *self, aclTensor *other, aclTensor *out,
                       aclrtStream stream, int32_t deviceId)

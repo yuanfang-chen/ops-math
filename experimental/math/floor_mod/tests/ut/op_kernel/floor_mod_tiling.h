@@ -49,11 +49,15 @@ inline void InitTilingData(uint8_t *tiling, FloorModTilingData *constData)
     CONVERT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer)
 
 #define GET_TILING_DATA_WITH_STRUCT(tilingStruct, tilingData, tilingArg) \
-    tilingStruct tilingData;                                             \
-    InitTilingData(tilingArg, &tilingData)
+    do {                                                                 \
+        tilingStruct tilingData;                                         \
+        InitTilingData(tilingArg, &tilingData);                          \
+    } while (0)
 
 #define GET_TILING_DATA(tilingData, tilingArg) \
-    FloorModTilingData tilingData;             \
-    InitTilingData(tilingArg, &tilingData)
+    do {                                       \
+        FloorModTilingData tilingData;         \
+        InitTilingData(tilingArg, &tilingData);\
+    } while (0)
 
 #endif // _FLOOR_MOD_TILING_H_

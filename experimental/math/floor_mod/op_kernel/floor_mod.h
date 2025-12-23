@@ -60,7 +60,6 @@ private:
 
 private:
     TPipe pipe;
-    // Updated to use constant QUEUE_DEPTH
     TQue<QuePosition::VECIN, QUEUE_DEPTH> inputx1Queue;
     TQue<QuePosition::VECIN, QUEUE_DEPTH> inputx2Queue;
     TQue<QuePosition::VECOUT, QUEUE_DEPTH> outputQueue;
