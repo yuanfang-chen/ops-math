@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -14,9 +14,7 @@
  */
 #include "add_n_tiling_arch35.h"
 #include "log/log.h"
-#include "register/op_def_registry.h"
 #include <iostream>
-
 
 namespace optiling {
 constexpr int64_t ASCEND_WORKSPACE = 16 * 1024 * 1024;
@@ -28,8 +26,7 @@ constexpr uint64_t TILINGKEY = 100ULL;
 constexpr uint64_t TILINGKEY_FULLLOAD = 101ULL;
 constexpr size_t KINPUT = 0U;
 
-class AddNTiling
-{
+class AddNTiling {
 public:
     explicit AddNTiling(gert::TilingContext* context) : tilingContext(context) {};
     ge::graphStatus RunTiling();
@@ -195,8 +192,7 @@ ge::graphStatus AddNTiling::CalcTiling()
     }
     OP_CHECK_IF(
         (WriteTilingData(elewiseTilingData) != ge::GRAPH_SUCCESS),
-        OP_LOGE(tilingContext->GetNodeName(), "Do AddNTiling WriteTilingData Failed."),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(tilingContext->GetNodeName(), "Do AddNTiling WriteTilingData Failed."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -227,13 +223,11 @@ ge::graphStatus AddNTiling::WriteTilingData(const Ops::Base::ElewiseTilingData& 
 
     OP_CHECK_IF(
         (SetTilingData() != ge::GRAPH_SUCCESS),
-        OP_LOGE(tilingContext->GetNodeName(), "Do AddNTiling SetTilingData Failed."),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(tilingContext->GetNodeName(), "Do AddNTiling SetTilingData Failed."), return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(
         (SetTilingKey() != ge::GRAPH_SUCCESS),
-        OP_LOGE(tilingContext->GetNodeName(), "Do AddNTiling SetTilingKey Failed."),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(tilingContext->GetNodeName(), "Do AddNTiling SetTilingKey Failed."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -277,13 +271,11 @@ ge::graphStatus AddNTiling::RunTiling()
 {
     OP_CHECK_IF(
         (GetCompileInfo() != ge::GRAPH_SUCCESS),
-        OP_LOGE(tilingContext->GetNodeName(), "Do AddNTiling GetCompileInfo Failed."),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(tilingContext->GetNodeName(), "Do AddNTiling GetCompileInfo Failed."), return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(
         (CheckOpParam() != ge::GRAPH_SUCCESS),
-        OP_LOGE(tilingContext->GetNodeName(), "Do AddNTiling CheckOpParam Failed."),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(tilingContext->GetNodeName(), "Do AddNTiling CheckOpParam Failed."), return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(
         CalcTiling() != ge::GRAPH_SUCCESS, OP_LOGE(tilingContext->GetNodeName(), "calculate tiling failed"),
@@ -306,11 +298,11 @@ ge::graphStatus TilingPrepareForAddN(gert::TilingParseContext* context)
     auto compileInfoPtr = context->GetCompiledInfo<AddNCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-        OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
-        auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
-        compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
-        ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
-        return ge::GRAPH_SUCCESS;
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
+    compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
+    return ge::GRAPH_SUCCESS;
 }
 
 IMPL_OP_OPTILING(AddN).Tiling(Tiling4AddN).TilingParse<AddNCompileInfo>(TilingPrepareForAddN);
