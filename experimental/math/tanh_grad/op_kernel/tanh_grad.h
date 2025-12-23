@@ -88,10 +88,10 @@ __aicore__ inline void KernelTanhGrad<TYPE_Y>::Init(
     pipe.InitBuffer(inQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
     pipe.InitBuffer(inQueueDY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
     pipe.InitBuffer(outQueueDX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
-    pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
 
     // 参数类型不为float32时需要为中间计算分配临时缓冲区
     if constexpr (!std::is_same_v<TYPE_Y, float32_t>) {
+        pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(tmp3, this->tileDataNum * sizeof(float));
     }
@@ -131,11 +131,9 @@ __aicore__ inline void KernelTanhGrad<TYPE_Y>::Compute(int32_t progress)
 
     if constexpr (std::is_same_v<TYPE_Y, float32_t>) {
         // float32类型直接计算
-        AscendC::LocalTensor<float> tmp = tmp1.Get<float>();
-        AscendC::Duplicate(tmp, 1.0f, this->processDataNum);
-
         AscendC::Mul(dxLocal, yLocal, yLocal, this->processDataNum); // y²
-        AscendC::Sub(dxLocal, tmp, dxLocal, this->processDataNum); // 1 - y²
+        AscendC::Muls(dxLocal, dxLocal, -1.0f, this->processDataNum);  // -y²
+        AscendC::Adds(dxLocal, dxLocal, 1.0f, this->processDataNum);   // 1 - y²
         AscendC::Mul(dxLocal, dxLocal, dyLocal, this->processDataNum); // dy * (1 - y²)
 
     } else {
@@ -148,8 +146,8 @@ __aicore__ inline void KernelTanhGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Cast(yFloat, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(dyFloat, dyLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
 
-        AscendC::Muls(dxFloat, yFloat, -1.0f, this->processDataNum);  // -y
-        AscendC::Mul(dxFloat, dxFloat, yFloat, this->processDataNum);  // -y²
+        AscendC::Mul(dxFloat, yFloat, yFloat, this->processDataNum);  // y²
+        AscendC::Muls(dxFloat, dxFloat, -1.0f, this->processDataNum);  // -y²
         AscendC::Adds(dxFloat, dxFloat, 1.0f, this->processDataNum);   // 1 - y²
         AscendC::Mul(dxFloat, dxFloat, dyFloat, this->processDataNum); // dy * (1 - y²)
 
