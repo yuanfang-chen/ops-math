@@ -61,6 +61,5 @@ public:
 
     }
 };
-
 OP_ADD(ReflectionPad1dV2);
 }
