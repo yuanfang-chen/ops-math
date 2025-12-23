@@ -129,12 +129,13 @@ static inline bool IsSameShape(const gert::Shape& shape1, const gert::Shape& sha
     return true;
 }
 
-static int64_t GetPartShapeSize(const gert::Shape& shape, size_t begin, size_t end) {
-  int64_t size = 1;
-  for (size_t i = begin; i < end; i++) {
-    size *= shape[i];
-  }
-  return size;
+static int64_t GetPartShapeSize(const gert::Shape& shape, size_t begin, size_t end)
+{
+    int64_t size = 1;
+    for (size_t i = begin; i < end; i++) {
+        size *= shape[i];
+    }
+    return size;
 }
 
 static inline bool IsMatchShape(const gert::Shape& shape1, const gert::Shape& shape2)
@@ -188,21 +189,25 @@ static ge::graphStatus CheckParamsShape(const gert::TilingContext* context)
 
     OP_CHECK_IF(
         (xDimNum > MAX_DIM_NUM),
-        OP_LOGE(context->GetNodeName(), "The dim of input x should be 0~8, but got %zu, please check.", xDimNum),
+        OP_LOGE(
+            context->GetNodeName(), "%s",
+            ops::ConcatString("The dim of input x should be 0~8, but got", xDimNum, "please check.").c_str()),
         return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(
         (seedShapeSize != 1) || (offsetShapeSize != 2),
         OP_LOGE(
-            context->GetNodeName(), "The seed=%zu should be 1 and offset=%zu should be 2, please check.", seedShapeSize,
-            offsetShapeSize),
+            context->GetNodeName(), "%s",
+            ops::ConcatString(
+                "The seed=", seedShapeSize, "should be 1 and offset=", offsetShapeSize, "should be 2, please check.")
+                .c_str()),
         return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(
         !IsSameShape(xInputShape, yOutputShape),
         OP_LOGE(context->GetNodeName(), "The shape of input x_size and y_size should have same shape, please check."),
         return ge::GRAPH_FAILED);
-    OP_LOGD(context->GetNodeName(), "The dim of p=%zu.", pShapeSize);
+    OP_LOGD(context->GetNodeName(), "%s", ops::ConcatString("The dim of p=", pShapeSize).c_str());
 
     return ge::GRAPH_SUCCESS;
 }
