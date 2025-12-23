@@ -45,7 +45,7 @@ tensor([1, 2, 3, 4, 5, 6, 0])
 
 每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnUnfoldGradGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnUnfoldGrad”接口执行计算。
 
-- `aclnnStatus aclnnUnfoldGradGetWorkspaceSize(const aclTensor *gradOut, const aclIntArray *inputSizes, int dim, int size, int step, aclTensor *gradIn, uint64_t *workspaceSize, aclOpExecutor **executor)`
+- `aclnnStatus aclnnUnfoldGradGetWorkspaceSize(const aclTensor *gradOut, const aclIntArray *inputSizes, int64_t dim, int64_t size, int64_t step, const aclTensor *gradIn, uint64_t *workspaceSize, aclOpExecutor **executor)`
 - `aclnnStatus aclnnUnfoldGrad(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
 
 ## aclnnUnfoldGradGetWorkspaceSize
