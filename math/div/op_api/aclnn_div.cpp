@@ -32,12 +32,11 @@ using namespace op;
 extern "C" {
 #endif
 
-static op::DataType PromoteIntegerAndBoolInputsToFloat(const op::DataType input)
-{
-    if (IsIntegralType(input) || (input == op::DataType::DT_BOOL)) {
-        return op::DataType::DT_FLOAT;
-    }
-    return input;
+op::DataType PromoteIntegerInputsToFloat(const op::DataType input) {
+  if (IsIntegralType(input)) {
+    return op::DataType::DT_FLOAT;
+  }
+  return input;
 }
 
 static op::DataType InnerTypeToComplexType(const op::DataType input)
@@ -149,9 +148,9 @@ static inline op::DataType InferDivModeDtype(
 {
     auto promoteType = op::PromoteType(selfDtype, otherDtype);
     // 下沉PTA入口操作将入参类型转化成FLOAT进行后续处理
-    if (mode == MODE_REAL_DIV) {
+    if (mode == MODE_REAL_DIV && promoteType != op::DataType::DT_INT32 && promoteType != op::DataType::DT_BOOL) {
         // IterateBase 配置特殊处理
-        promoteType = PromoteIntegerAndBoolInputsToFloat(promoteType);
+        promoteType = PromoteIntegerInputsToFloat(promoteType);
     }
     if (mode == MODE_TRUNC_DIV && promoteType == DataType::DT_DOUBLE) {
         promoteType = DataType::DT_FLOAT;
@@ -216,10 +215,9 @@ static inline op::DataType InferDivsModeDtype(
 {
     auto scalarDefaultDtype = GetScalarDefaultDtype(otherDtype);
     auto promoteType = CombineCategoriesWithComplex(selfDtype, scalarDefaultDtype);
-
-    if (mode == MODE_REAL_DIV) {
+    if (mode == MODE_REAL_DIV && promoteType != op::DataType::DT_INT32 && promoteType != op::DataType::DT_BOOL) {
         // IterateBase 配置特殊处理
-        promoteType = PromoteIntegerAndBoolInputsToFloat(promoteType);
+        promoteType = PromoteIntegerInputsToFloat(promoteType);
     }
 
     if (mode == MODE_TRUNC_DIV && promoteType == DataType::DT_DOUBLE) {
@@ -562,13 +560,15 @@ aclnnStatus aclnnDivsGetWorkspaceSize(
                                CompatibleInferDivsDtype(self->GetDataType(), other->GetDataType()) :
                                InferDivsModeDtype(self->GetDataType(), other->GetDataType(), MODE_REAL_DIV);
         promoteType = (IsFloatingType(self->GetDataType()) || IsComplexType(self->GetDataType())) ?
-                          self->GetDataType() :
-                          op::DataType::DT_FLOAT;
+                          self->GetDataType() : op::DataType::DT_FLOAT;
         promoteType = (self->GetDataType() == op::DataType::DT_BOOL && other->GetDataType() == op::DataType::DT_BOOL) ?
-                          self->GetDataType() :
-                          promoteType;
-        promoteType =
-            (IsComplexType(other->GetDataType())) ? op::PromoteType(promoteType, other->GetDataType()) : promoteType;
+                          self->GetDataType() : promoteType;
+        promoteType = (IsComplexType(other->GetDataType())) ? op::PromoteType(promoteType, other->GetDataType()) : promoteType;
+        if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+            promoteType = op::PromoteType(self->GetDataType(), other->GetDataType()) == op::DataType::DT_INT32
+                          ? op::DataType::DT_INT32 : promoteType;
+        }
+
         bool canUseMuls = CanUseMuls(self, other);
         if (self->GetDataType() == promoteType && isSupportNonContiguous && !canUseMuls) {
             // aclScalar转aclTensor
