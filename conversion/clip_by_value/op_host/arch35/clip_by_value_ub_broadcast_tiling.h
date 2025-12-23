@@ -15,7 +15,7 @@
 #ifndef CLIP_BY_VALUE_UB_BROADCAST_TILING_H
 #define CLIP_BY_VALUE_UB_BROADCAST_TILING_H
 
-#include "tiling/tiling_api.h"
+#include "register/tilingdata_base.h"
 #include "tiling_base/tiling_base.h"
 #include "atvoss/broadcast/broadcast_tiling.h"
 #include "register/op_impl_registry.h"

@@ -15,7 +15,7 @@
 #ifndef CLIP_BY_VALUE_SINGLE_DIM_TILING_H
 #define CLIP_BY_VALUE_SINGLE_DIM_TILING_H
 
-#include "tiling/tiling_api.h"
+#include "register/tilingdata_base.h"
 #include "tiling_base/tiling_base.h"
 #include "register/op_impl_registry.h"
 

@@ -17,11 +17,11 @@
 #include "atvoss/broadcast/broadcast_tiling.h"
 #include "clip_by_value_tiling.h"
 #include "clip_by_value_single_dim_tiling.h"
-#include "register/op_def_registry.h"
 #include "tiling_base/tiling_templates_registry.h"
+#include <string>
 
 using namespace ge;
-
+using namespace std;
 namespace ClipByValueSigDim {
 constexpr int64_t INOUT_PARAM_NUM = 4;
 constexpr int64_t X_INDEX = 0;

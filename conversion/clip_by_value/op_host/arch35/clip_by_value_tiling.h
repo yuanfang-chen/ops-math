@@ -17,7 +17,7 @@
 #define AIR_CXX_RUNTIME_V2_OP_IMPL_CLIP_BY_VALUE_H_
 
 #include "atvoss/broadcast/broadcast_tiling.h"
-#include "tiling/tiling_api.h"
+#include "register/tilingdata_base.h"
 #include "tiling_base/tiling_base.h"
 #include "register/op_impl_registry.h"
 

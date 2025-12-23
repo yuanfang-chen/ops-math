@@ -1,10 +1,10 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -25,15 +25,13 @@
 #include <iostream>
 
 using namespace SqrtGradNs;
-namespace optiling
-{
+namespace optiling {
 const int64_t ASCEND_WORKSPACE = 16 * 1024 * 1024;
 const uint64_t TILING_KEY_FP16 = 101UL;
 const uint64_t TILING_KEY_BF16 = 102UL;
 const uint64_t TILING_KEY_FP32 = 103UL;
 
-class SqrtGradTiling
-{
+class SqrtGradTiling {
 public:
     explicit SqrtGradTiling(gert::TilingContext* context) : tilingContext(context) {};
     ge::graphStatus RunTiling();
@@ -72,18 +70,16 @@ ge::graphStatus SqrtGradTiling::CalcInputDtype()
     this->inputDtype = inputDesc->GetDataType();
     OP_CHECK_IF(
         this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_BF16 && this->inputDtype != ge::DT_FLOAT,
-        OP_LOGE(tilingContext->GetNodeName(), "input y dtype not support"),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(tilingContext->GetNodeName(), "input y dtype not support"), return ge::GRAPH_FAILED);
     auto inputDesc1 = tilingContext->GetInputDesc(1);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc1);
     this->inputDtype1 = inputDesc1->GetDataType();
     OP_CHECK_IF(
         this->inputDtype1 != ge::DT_FLOAT16 && this->inputDtype1 != ge::DT_BF16 && this->inputDtype1 != ge::DT_FLOAT,
-        OP_LOGE(tilingContext->GetNodeName(), "input dy dtype not support"),
-        return ge::GRAPH_FAILED);
-    OP_CHECK_IF(this->inputDtype1 != this->inputDtype,
-               OP_LOGE(tilingContext->GetNodeName(), "input dy dtype not same as input y"),
-               return ge::GRAPH_FAILED);
+        OP_LOGE(tilingContext->GetNodeName(), "input dy dtype not support"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        this->inputDtype1 != this->inputDtype,
+        OP_LOGE(tilingContext->GetNodeName(), "input dy dtype not same as input y"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -100,12 +96,12 @@ ge::graphStatus SqrtGradTiling::CheckShape()
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, zStorageShape);
     const gert::Shape& outputZShape = Ops::Math::OpTiling::EnsureNotScalar(zStorageShape->GetStorageShape());
 
-    OP_CHECK_IF(inputYShape != inputDYShape,
-               OP_LOGE(tilingContext->GetNodeName(), "input y and dy shape not same"),
-               return ge::GRAPH_FAILED);
-    OP_CHECK_IF(inputYShape != outputZShape,
-               OP_LOGE(tilingContext->GetNodeName(), "input y and output z shape not same"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        inputYShape != inputDYShape, OP_LOGE(tilingContext->GetNodeName(), "input y and dy shape not same"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        inputYShape != outputZShape, OP_LOGE(tilingContext->GetNodeName(), "input y and output z shape not same"),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -117,9 +113,9 @@ ge::graphStatus SqrtGradTiling::CalcOutputDtype()
     OP_CHECK_IF(
         this->outputDtype != ge::DT_FLOAT16 && this->outputDtype != ge::DT_BF16 && this->outputDtype != ge::DT_FLOAT,
         OP_LOGE(tilingContext, "output dtype not support"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(this->outputDtype != this->inputDtype,
-               OP_LOGE(tilingContext->GetNodeName(), "output z dtype not same as input y"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        this->outputDtype != this->inputDtype,
+        OP_LOGE(tilingContext->GetNodeName(), "output z dtype not same as input y"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -128,19 +124,23 @@ ge::graphStatus SqrtGradTiling::RunTiling()
     OP_LOGD(tilingContext->GetNodeName(), "SqrtGradTiling RunTiling enter.");
     Ops::Base::ElewiseBaseTiling elewiseBaseTiling(tilingContext);
     tiling = tilingContext->GetTilingData<SqrtGradTilingData>();
-    OP_CHECK_IF(CalcInputDtype() == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "get input dtype failed"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CalcOutputDtype() == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "get output dtype failed"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcInputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get input dtype failed"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcOutputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get output dtype failed"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"), return ge::GRAPH_FAILED);
     ge::graphStatus baseTilingResult = ge::GRAPH_FAILED;
     if (this->outputDtype == ge::DT_FLOAT16) {
         dType = TPL_FP16;
-        baseTilingResult = elewiseBaseTiling.DoTiling<SqrtGradDag::SqrtGradCustom<Ops::Base::half>::OpDag>(tiling->basetiling);
+        baseTilingResult =
+            elewiseBaseTiling.DoTiling<SqrtGradDag::SqrtGradCustom<Ops::Base::half>::OpDag>(tiling->basetiling);
     } else if (this->outputDtype == ge::DT_BF16) {
         dType = TPL_BF16;
-        baseTilingResult = elewiseBaseTiling.DoTiling<SqrtGradDag::SqrtGradCustom<Ops::Base::bfloat16_t>::OpDag>(tiling->basetiling);
+        baseTilingResult =
+            elewiseBaseTiling.DoTiling<SqrtGradDag::SqrtGradCustom<Ops::Base::bfloat16_t>::OpDag>(tiling->basetiling);
     } else if (this->outputDtype == ge::DT_FLOAT) {
         dType = TPL_FP32;
         baseTilingResult = elewiseBaseTiling.DoTiling<SqrtGradDag::SqrtGradCustom<float>::OpDag>(tiling->basetiling);
@@ -148,8 +148,9 @@ ge::graphStatus SqrtGradTiling::RunTiling()
         OP_LOGE(tilingContext->GetNodeName(), "output dtype not support");
         return ge::GRAPH_FAILED;
     }
-    OP_CHECK_IF(baseTilingResult == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "elewiseBaseTiling failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        baseTilingResult == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "elewiseBaseTiling failed"),
+        return ge::GRAPH_FAILED);
     SetTilingData();
     return ge::GRAPH_SUCCESS;
 }
@@ -168,12 +169,12 @@ ge::graphStatus TilingPrepareForSqrtGrad(gert::TilingParseContext* context)
     auto compileInfoPtr = context->GetCompiledInfo<SqrtGradCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-        OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
-        auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
-        compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
-        ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
-        return ge::GRAPH_SUCCESS;
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
+    compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
+    return ge::GRAPH_SUCCESS;
 }
 
 IMPL_OP_OPTILING(SqrtGrad).Tiling(Tiling4SqrtGrad).TilingParse<SqrtGradCompileInfo>(TilingPrepareForSqrtGrad);
-}  // namespace optiling
+} // namespace optiling
