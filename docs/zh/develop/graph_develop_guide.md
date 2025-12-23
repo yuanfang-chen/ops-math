@@ -1,5 +1,7 @@
 # 图模式适配指南
-自定义算子如需运行图模式，不需要[aclnn适配]，做如下交付件适配：
+
+自定义算子如需运行图模式，整体流程与算子开发指南（[AI Core算子开发指南](aicore_develop_guide.md)/[AI CPU算子开发指南](aicpu_develop_guide.md)）一致。值得注意的是，**不需要aclnn适配**，只需做如下交付件适配。
+
 ```
 ${op_name}                              # 替换为实际算子名的小写下划线形式
 ├── op_host                             # Host侧实现
@@ -10,15 +12,17 @@ ${op_name}                              # 替换为实际算子名的小写下�
 └── └── ${op_name}_proto.h              # 算子原型定义，用于图优化和融合阶段识别算子
 ```
 
-## 图模式适配
+本文将以`AddExample`算子（假设为AI Core算子）入图为例，介绍入图交付件的实现，AI CPU算子入图实现基本类似，完整代码详见`examples`目录下`add_example`和`add_example_aicpu`。
 
-图模式需要有两个交付件 `${op_name}_graph_infer.cpp` `${op_name}_infershape.cpp`
+## Shape与DataType推导
+
+图模式需要完成两个交付件 `${op_name}_graph_infer.cpp` `${op_name}_infershape.cpp`
 
 **交付件1：${op_name}_infershape.cpp**
 
-Infershape函数的作用是根据输入的shape推导输出的shape。
+InferShape函数的作用是根据输入的shape推导输出的shape。
 
-示例如下，`AddExample`算子完整代码请参考`examples/add_example_aicpu/op_host`下[add_example_infershape.cpp](../../../examples/add_example_aicpu/op_host/add_example_infershape.cpp)。
+示例如下，`AddExample`算子完整代码请参考`examples/add_example/op_host`下[add_example_infershape.cpp](../../../examples/add_example/op_host/add_example_infershape.cpp)。
 
 ```C++
 // AddExample算子逻辑是两个数相加，因此输出shape与输入shape一致
@@ -46,9 +50,9 @@ IMPL_OP_INFERSHAPE(AddExample).InferShape(InferShapeAddExample);
 
 **交付件2：${op_name}_graph_infer.cpp**
 
-InferDataType函数的作用是根据输入的dataType推导输出的dataType。
+InferDataType函数的作用是根据输入的DataType推导输出的DataType。
 
-示例如下，`AddExample`算子完整代码请参考`examples/add_example_aicpu/op_graph`下[add_example_graph_infer.cpp](../../../examples/add_example_aicpu/op_graph/add_example_graph_infer.cpp)。
+示例如下，`AddExample`算子完整代码请参考`examples/add_example/op_graph`下[add_example_graph_infer.cpp](../../../examples/add_example/op_graph/add_example_graph_infer.cpp)。
 
 ```C++
 // AddExample算子逻辑是两个数相加，因此输出dataType与输入dataType一致
@@ -64,10 +68,10 @@ static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* conte
 
 // 注册InferDataType
 IMPL_OP(AddExample).InferDataType(InferDataTypeAddExample);
-```   
+```
 
-### 算子原型配置
-图模式调用需要将算子原型注册到[Graph Engine](https://www.hiascend.com/cann/graph-engine)（简称GE）中，以便GE能够识别该类型算子的输入、输出及属性信息。注册通过`REG_OP`接口完成，开发者需要定义算子的输入、输出张量类型及数量等基本信息。
+## 算子原型配置
+图模式调用需要将算子原型注册到[Graph Engine](https://www.hiascend.com/cann/graph-engine)（简称GE）中，以便GE能够识别该类算子的输入、输出及属性信息。注册通过`REG_OP`接口完成，开发者需定义算子输入、输出张量类型及数量等基本信息。
 
 常用张量/属性数据类型示例如下：
 |张量类型|属性类型|示例|
@@ -126,7 +130,7 @@ IMPL_OP(AddExample).InferDataType(InferDataTypeAddExample);
 |输出|OUTPUT|.OUTPUT(${name}, TensorType({output_dtype}))|
 
 示例代码如下，展示了如何注册`AddExample`算子：
- 
+
 ```CPP
 REG_OP(AddExample)
     .INPUT(x1, TensorType({DT_FLOAT}))
