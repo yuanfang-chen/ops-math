@@ -1,11 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aclnn_remainder.h"
@@ -417,6 +416,24 @@ static aclnnStatus RemainderMainProcess(
     return ACLNN_SUCCESS;
 }
 
+// 提取公共的CheckParamsTensorScalar逻辑
+static aclnnStatus CheckParamsTensorScalarCommon(const aclTensor* self, const aclScalar* other, const aclTensor* out)
+{
+    // 1. 检查参数是否为空指针
+    CHECK_RET(CheckNotNullTensorScalar(self, other, out) == ACLNN_SUCCESS, ACLNN_ERR_PARAM_NULLPTR);
+    // 2. self和out的shape一致
+    OP_CHECK_SHAPE_NOT_EQUAL(self, out, return ACLNN_ERR_PARAM_INVALID);
+    // 3. self和other没有complex + self能cast成castDtype + castDtype为算子支持的数据类型 + castDtype能cast成out
+    CHECK_RET(
+        CheckPromoteTypeTensorScalar(self->GetDataType(), other->GetDataType(), out->GetDataType()),
+        ACLNN_ERR_PARAM_INVALID);
+    // 4. 维度数不能超过8维
+    CHECK_RET(CheckTensorDimSize(self), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckTensorDimSize(out), ACLNN_ERR_PARAM_INVALID);
+
+    return ACLNN_SUCCESS;
+}
+
 // Tensor self, Tensor other
 static aclnnStatus CheckParamsTensorTensor(const aclTensor* self, const aclTensor* other, const aclTensor* out)
 {
@@ -454,37 +471,13 @@ static aclnnStatus CheckParamsInplaceTensorTensor(const aclTensor* self, const a
 // Tensor self, Scalar other
 static aclnnStatus CheckParamsTensorScalar(const aclTensor* self, const aclScalar* other, const aclTensor* out)
 {
-    // 1. 检查参数是否为空指针
-    CHECK_RET(CheckNotNullTensorScalar(self, other, out) == ACLNN_SUCCESS, ACLNN_ERR_PARAM_NULLPTR);
-    // 2. self和out的shape一致
-    OP_CHECK_SHAPE_NOT_EQUAL(self, out, return ACLNN_ERR_PARAM_INVALID);
-    // 3. self和other没有complex + self能cast成castDtype + castDtype为算子支持的数据类型 + castDtype能cast成out
-    CHECK_RET(
-        CheckPromoteTypeTensorScalar(self->GetDataType(), other->GetDataType(), out->GetDataType()),
-        ACLNN_ERR_PARAM_INVALID);
-    // 4. 维度数不能超过8维
-    CHECK_RET(CheckTensorDimSize(self), ACLNN_ERR_PARAM_INVALID);
-    CHECK_RET(CheckTensorDimSize(out), ACLNN_ERR_PARAM_INVALID);
-
-    return ACLNN_SUCCESS;
+    return CheckParamsTensorScalarCommon(self, other, out);
 }
 
 // Tensor self, Scalar other Inplace
 static aclnnStatus CheckParamsInplaceTensorScalar(const aclTensor* self, const aclScalar* other, const aclTensor* out)
 {
-    // 1. 检查参数是否为空指针
-    CHECK_RET(CheckNotNullTensorScalar(self, other, out) == ACLNN_SUCCESS, ACLNN_ERR_PARAM_NULLPTR);
-    // 2. self和out的shape一致
-    OP_CHECK_SHAPE_NOT_EQUAL(self, out, return ACLNN_ERR_PARAM_INVALID);
-    // 3. self和other没有complex + self能cast成castDtype + castDtype为算子支持的数据类型 + castDtype能cast成out
-    CHECK_RET(
-        CheckPromoteTypeTensorScalar(self->GetDataType(), other->GetDataType(), out->GetDataType()),
-        ACLNN_ERR_PARAM_INVALID);
-    // 4. 维度数不能超过8维
-    CHECK_RET(CheckTensorDimSize(self), ACLNN_ERR_PARAM_INVALID);
-    CHECK_RET(CheckTensorDimSize(out), ACLNN_ERR_PARAM_INVALID);
-
-    return ACLNN_SUCCESS;
+    return CheckParamsTensorScalarCommon(self, other, out);
 }
 
 // Scalar self, Tensor other
@@ -505,6 +498,28 @@ static aclnnStatus CheckParamsScalarTensor(const aclScalar* self, const aclTenso
     CHECK_RET(CheckTensorDimSize(out), ACLNN_ERR_PARAM_INVALID);
 
     return ACLNN_SUCCESS;
+}
+
+// 提取SetWorkspaceAndRelease逻辑
+static aclnnStatus SetWorkspaceAndRelease(
+    std::unique_ptr<op::OpExecutor>& uniqueExecutor, uint64_t* workspaceSize, aclOpExecutor** executor)
+{
+    *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+    uniqueExecutor.ReleaseTo(executor);
+    return ACLNN_SUCCESS;
+}
+
+// 提取RunRemainderProcessAndRelease逻辑，消除else分支重复
+static aclnnStatus RunRemainderProcessAndRelease(
+    const aclTensor* self, const aclTensor* other, const aclTensor* out,
+    std::unique_ptr<op::OpExecutor>& uniqueExecutor, uint64_t* workspaceSize, aclOpExecutor** executor)
+{
+    bool needUnsqueeze = (GetTensorDimNum(out) == 0);
+    auto remainderRes =
+        RemainderMainProcess(self, other, out, needUnsqueeze, uniqueExecutor.get());
+    CHECK_RET(remainderRes == ACLNN_SUCCESS, remainderRes);
+
+    return SetWorkspaceAndRelease(uniqueExecutor, workspaceSize, executor);
 }
 
 // Tensor self, Tensor other
@@ -541,6 +556,8 @@ aclnnStatus ExecRemainderTensorTensorGetWorkspaceSize(
         CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        return SetWorkspaceAndRelease(uniqueExecutor, workspaceSize, executor);
     } else {
         auto selfContiguous = InitializeTensor(self, promoteType, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -554,16 +571,9 @@ aclnnStatus ExecRemainderTensorTensorGetWorkspaceSize(
         otherContiguous = BroadcastTensor(otherContiguous, out, broadcastShape, uniqueExecutor.get());
         CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-        bool needUnsqueeze = (GetTensorDimNum(out) == 0);
-        auto remainderRes =
-            RemainderMainProcess(selfContiguous, otherContiguous, out, needUnsqueeze, uniqueExecutor.get());
-        CHECK_RET(remainderRes == ACLNN_SUCCESS, remainderRes);
+        return RunRemainderProcessAndRelease(
+            selfContiguous, otherContiguous, out, uniqueExecutor, workspaceSize, executor);
     }
-
-    *workspaceSize = uniqueExecutor->GetWorkspaceSize();
-    uniqueExecutor.ReleaseTo(executor);
-
-    return ACLNN_SUCCESS;
 }
 
 // Tensor self, Scalar other
@@ -595,6 +605,8 @@ aclnnStatus ExecRemainderTensorScalarGetWorkspaceSize(
         CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        return SetWorkspaceAndRelease(uniqueExecutor, workspaceSize, executor);
     } else {
         auto selfContiguous = InitializeTensor(self, castDtype, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -604,16 +616,9 @@ aclnnStatus ExecRemainderTensorScalarGetWorkspaceSize(
         otherContiguous = l0op::BroadcastTo(otherContiguous, selfShape, uniqueExecutor.get());
         CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-        bool needUnsqueeze = (GetTensorDimNum(out) == 0);
-        auto remainderRes =
-            RemainderMainProcess(selfContiguous, otherContiguous, out, needUnsqueeze, uniqueExecutor.get());
-        CHECK_RET(remainderRes == ACLNN_SUCCESS, remainderRes);
+        return RunRemainderProcessAndRelease(
+            selfContiguous, otherContiguous, out, uniqueExecutor, workspaceSize, executor);
     }
-
-    *workspaceSize = uniqueExecutor->GetWorkspaceSize();
-    uniqueExecutor.ReleaseTo(executor);
-
-    return ACLNN_SUCCESS;
 }
 
 // 非inplace
@@ -669,6 +674,8 @@ aclnnStatus aclnnRemainderScalarTensorGetWorkspaceSize(
         CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        return SetWorkspaceAndRelease(uniqueExecutor, workspaceSize, executor);
     } else {
         auto selfContiguous = uniqueExecutor.get()->ConvertToTensor(self, out->GetDataType());
         auto otherShape = GetTensorShape(other, uniqueExecutor.get());
@@ -678,16 +685,9 @@ aclnnStatus aclnnRemainderScalarTensorGetWorkspaceSize(
         auto otherContiguous = InitializeTensor(other, out->GetDataType(), uniqueExecutor.get());
         CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-        bool needUnsqueeze = (GetTensorDimNum(out) == 0);
-        auto remainderRes =
-            RemainderMainProcess(selfContiguous, otherContiguous, out, needUnsqueeze, uniqueExecutor.get());
-        CHECK_RET(remainderRes == ACLNN_SUCCESS, remainderRes);
+        return RunRemainderProcessAndRelease(
+            selfContiguous, otherContiguous, out, uniqueExecutor, workspaceSize, executor);
     }
-
-    *workspaceSize = uniqueExecutor->GetWorkspaceSize();
-    uniqueExecutor.ReleaseTo(executor);
-
-    return ACLNN_SUCCESS;
 }
 
 // inplace

@@ -1,11 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -29,14 +28,19 @@ using namespace ge;
 namespace FloorModNs {
 
 class FloorModTiling {
-  public:
-    constexpr static int64_t MINIMUM_ELEMENT_PER_CORE = 1024; 
+ public:
+    constexpr static int64_t MINIMUM_ELEMENT_PER_CORE = 1024;
     
     constexpr static int64_t DATA_BLOCK = 64;
     constexpr static int64_t RESERVERD_UB_SIZE = 1024;
     
     template<typename T>
     static void FloorModCommonTiling(T x, FloorModTilingData& tilingData, uint32_t coreNum, uint64_t ubSize, uint32_t ubDivider) {
+      // 检查除数是否为0 (G.EXP.22-CPP)
+      if (ubDivider == 0) {
+          return;
+      }
+
       int64_t elementCount = 1;
 
       for(uint16_t i = 0; i < TilingUtils::GetDimNum(x); i++) {
@@ -52,13 +56,12 @@ class FloorModTiling {
         blockDim = 1;
       }
 
-      uint32_t dataBlockSize = DATA_BLOCK; 
+      uint32_t dataBlockSize = DATA_BLOCK;
       uint32_t usableUbSize = uint32_t(ubSize - RESERVERD_UB_SIZE - sizeof(FloorModTilingData)) / ubDivider;
       usableUbSize = usableUbSize / dataBlockSize * dataBlockSize;
 
       uint64_t perCoreDataCount = elementCount / blockDim;
       perCoreDataCount = perCoreDataCount / DATA_BLOCK * DATA_BLOCK;
-      
       
       uint64_t tempTailDataCount = elementCount - perCoreDataCount * blockDim;
       uint64_t tailDataCoreNum = 0;
@@ -89,6 +92,9 @@ struct FloorModCompileInfo {
 };
 
 constexpr uint64_t WORK_SPACE_SIZE = 32 * 1024 * 1024;
+constexpr uint32_t UB_DIVIDER_FP32 = 50;
+constexpr uint32_t UB_DIVIDER_FP16 = 46;
+constexpr uint32_t UB_DIVIDER_INT32 = 66;
 
 static ge::graphStatus TilingPrepare4FloorModTiling(gert::TilingParseContext* context)
 {
@@ -112,6 +118,37 @@ static ge::graphStatus TilingPrepare4FloorModTiling(gert::TilingParseContext* co
     return ge::GRAPH_SUCCESS;
 }
 
+static void SetTilingKeyParams(ge::DataType dtype, uint32_t& dTypeX1, uint32_t& dTypeX2, uint32_t& dTypeY, uint32_t& ubDivider)
+{
+    if (dtype == ge::DataType::DT_FLOAT) {
+        dTypeX1 = FLOOR_MOD_TPL_FP32;
+        dTypeX2 = FLOOR_MOD_TPL_FP32;
+        dTypeY = FLOOR_MOD_TPL_FP32;
+        ubDivider = UB_DIVIDER_FP32;
+    } else if (dtype == ge::DataType::DT_FLOAT16) {
+        dTypeX1 = FLOOR_MOD_TPL_FP16;
+        dTypeX2 = FLOOR_MOD_TPL_FP16;
+        dTypeY = FLOOR_MOD_TPL_FP16;
+        ubDivider = UB_DIVIDER_FP16;
+    } else if (dtype == ge::DataType::DT_BF16) {
+        dTypeX1 = FLOOR_MOD_TPL_BF16;
+        dTypeX2 = FLOOR_MOD_TPL_BF16;
+        dTypeY = FLOOR_MOD_TPL_BF16;
+        ubDivider = UB_DIVIDER_FP16; // BF16 使用与 FP16 相同的 divider
+    } else if (dtype == ge::DataType::DT_INT32) {
+        dTypeX1 = FLOOR_MOD_TPL_INT32;
+        dTypeX2 = FLOOR_MOD_TPL_INT32;
+        dTypeY = FLOOR_MOD_TPL_INT32;
+        ubDivider = UB_DIVIDER_INT32;
+    } else {
+        // 默认情况，防止未初始化
+        dTypeX1 = FLOOR_MOD_TPL_FP32;
+        dTypeX2 = FLOOR_MOD_TPL_FP32;
+        dTypeY = FLOOR_MOD_TPL_FP32;
+        ubDivider = UB_DIVIDER_FP32;
+    }
+}
+
 static ge::graphStatus FloorModTilingForGe(gert::TilingContext* tilingContext)
 {
     OP_CHECK_IF(tilingContext == nullptr, OP_LOGE("FloorModTiling", "tiling context is nullptr"), return ge::GRAPH_FAILED);
@@ -126,34 +163,10 @@ static ge::graphStatus FloorModTilingForGe(gert::TilingContext* tilingContext)
 
     FloorModNs::FloorModTilingData* tilingData = tilingContext->GetTilingData<FloorModNs::FloorModTilingData>();
     
-    uint32_t D_T_X1 = FLOOR_MOD_TPL_FP32;
-    uint32_t D_T_X2 = FLOOR_MOD_TPL_FP32;
-    uint32_t D_T_Y = FLOOR_MOD_TPL_FP32;
+    uint32_t D_T_X1, D_T_X2, D_T_Y, ubDivider;
     ge::DataType dtype_x = tilingContext->GetInputDesc(0)->GetDataType();
     
-    uint32_t ubDivider = 50; 
-
-    if (dtype_x == ge::DataType::DT_FLOAT) {
-        D_T_X1 = FLOOR_MOD_TPL_FP32;
-        D_T_X2 = FLOOR_MOD_TPL_FP32;
-        D_T_Y = FLOOR_MOD_TPL_FP32;
-        ubDivider = 50;
-    } else if(dtype_x == ge::DataType::DT_FLOAT16) {
-        D_T_X1 = FLOOR_MOD_TPL_FP16;
-        D_T_X2 = FLOOR_MOD_TPL_FP16;
-        D_T_Y = FLOOR_MOD_TPL_FP16;
-        ubDivider = 46;
-    } else if(dtype_x == ge::DataType::DT_BF16) {
-        D_T_X1 = FLOOR_MOD_TPL_BF16;
-        D_T_X2 = FLOOR_MOD_TPL_BF16;
-        D_T_Y = FLOOR_MOD_TPL_BF16;
-        ubDivider = 46;
-    } else if(dtype_x == ge::DataType::DT_INT32) {
-        D_T_X1 = FLOOR_MOD_TPL_INT32;
-        D_T_X2 = FLOOR_MOD_TPL_INT32;
-        D_T_Y = FLOOR_MOD_TPL_INT32;
-        ubDivider = 66; 
-    }
+    SetTilingKeyParams(dtype_x, D_T_X1, D_T_X2, D_T_Y, ubDivider);
 
     FloorModNs::FloorModTiling::FloorModCommonTiling<gert::Shape>(
         shape->GetStorageShape(), 
@@ -165,7 +178,7 @@ static ge::graphStatus FloorModTilingForGe(gert::TilingContext* tilingContext)
 
     tilingContext->SetBlockDim(tilingData->needCoreNum);
     
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(D_T_X1,D_T_X2, D_T_Y);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(D_T_X1, D_T_X2, D_T_Y);
     
     tilingContext->SetTilingKey(tilingKey);
     size_t* workspaces = tilingContext->GetWorkspaceSizes(1);
