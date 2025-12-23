@@ -13,6 +13,7 @@
 #define PTA_NPU_OP_API_INC_LEVEL0_OP_NOTEQUAL_OP_H_
 
 #include "opdev/op_executor.h"
+
 namespace l0op {
 const aclTensor* NotEqual(const aclTensor* self, const aclTensor* other, aclOpExecutor* executor);
 
