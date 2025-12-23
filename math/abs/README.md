@@ -59,3 +59,10 @@ $out_i=|input_i|$
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_abs](./examples/test_aclnn_abs.cpp) | 通过[aclnnAbs](./docs/aclnnAbs.md)接口方式调用Abs算子。 |
 | 图模式调用 | [test_geir_abs](./examples/test_geir_abs.cpp)   | 通过[算子IR](./op_graph/abs_proto.h)构图方式调用Abs算子。 |
+
+## 实现说明
+
+该算子已实现Ascend C代码，包括：
+- op_host: 算子定义、Tiling策略、InferShape实现
+- op_kernel: Ascend C Kernel实现，支持float、float16、int32、int64等数据类型
+- 测试用例: 包含Kernel测试、Tiling测试和InferShape测试
