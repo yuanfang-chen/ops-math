@@ -18,6 +18,7 @@
 - 计算公式：
 
   - 当normalized=false时：
+
     $$
     X[w,m]=\sum_{k=0}^{winLength-1}window[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft})
     $$
@@ -28,7 +29,7 @@
     X[w,m]=\frac{1}{\sqrt{nFft}}(\sum_{k=0}^{winLength-1}window[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft}))
     $$
 
-  
+
   其中：
   - $w$为FFT的频点。
   - $m$为滑动窗口的index。
@@ -122,8 +123,6 @@
 
 
 ## 约束说明
-
-<!--待确认是否保留-->
 
 - n_fft <= L。
 - win_length <= n_fft。
