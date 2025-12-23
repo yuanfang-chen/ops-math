@@ -866,13 +866,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/exp">exp</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/exp/README.md">exp</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>返回一个新的张量，该张量的每个元素都是输入张量对应元素的指数。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1236,13 +1236,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/ones_like">ones_like</a></td>
+    <td><a href="../../math/ones_like/README.md">ones_like</a></td>
     <td>×</td>
     <td>×</td>
     <td>×</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>返回形状和类型相同的张量，所有元素都设置为1。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1516,13 +1516,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/sign">sign</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/sign/README.md">sign</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>对输入的tensor逐元素进行Sign符号函数的运算并输出结果tensor。</td>
   </tr>
   <tr>
     <td>math</td>
