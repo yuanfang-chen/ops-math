@@ -34,6 +34,8 @@ using namespace op;
 extern "C" {
 #endif
 
+constexpr uint32_t MAX_UINT32_NUM = 4294967295;
+
 static const std::initializer_list<op::DataType> ASCEND910_DTYPE_SUPPORT_LIST = {
     DataType::DT_FLOAT, DataType::DT_INT32, DataType::DT_INT64, DataType::DT_FLOAT16, DataType::DT_INT16,
     DataType::DT_INT8, DataType::DT_UINT8, DataType::DT_DOUBLE, DataType::DT_COMPLEX64, DataType::DT_BOOL
@@ -45,14 +47,22 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
     DataType::DT_BOOL
 };
 
+static const std::initializer_list<op::DataType> ASCEND910D_DTYPE_SUPPORT_LIST = {
+    DataType::DT_FLOAT, DataType::DT_INT32, DataType::DT_INT64, DataType::DT_FLOAT16, DataType::DT_INT16,
+    DataType::DT_INT8, DataType::DT_UINT8, DataType::DT_UINT16, DataType::DT_UINT32, DataType::DT_UINT64,
+    DataType::DT_DOUBLE, DataType::DT_COMPLEX64, DataType::DT_BF16, DataType::DT_BOOL
+};
+
 static const inline std::initializer_list<DataType>& GetSupportDtypeList(SocVersion socVersion)
 {
     static const std::initializer_list<DataType> emptyDtypes = {};
     if (socVersion == SocVersion::ASCEND310P || socVersion == SocVersion::ASCEND910) {
         return ASCEND910_DTYPE_SUPPORT_LIST;
     } else if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
-               socVersion == SocVersion::ASCEND310B || socVersion == SocVersion::ASCEND910_95) {
+               socVersion == SocVersion::ASCEND310B) {
         return ASCEND910B_DTYPE_SUPPORT_LIST;
+    } else if (socVersion == SocVersion::ASCEND910_95) {
+        return ASCEND910D_DTYPE_SUPPORT_LIST;
     } else {
         return emptyDtypes;
     }
@@ -188,8 +198,105 @@ static aclnnStatus ProcessOneTensor(const aclTensor* in, aclTensor* out, aclOpEx
     return ACLNN_SUCCESS;
 }
 
+/*
+功能：判断轴如果是第0维，那就直接false，此种场景不支持非连续
+aicore支持的场景啥意思？这里不都是aicore支持么。
+
+*/
+static bool IsContiguousSupport(op::FVector<const aclTensor*> tensors, int64_t* realDim)
+{
+    OP_LOGI("enter noncontinuous support.");
+    OP_LOGD("xd enter noncontinuous support.");
+    if (realDim == 0) {
+        return false;
+    }
+    if (tensor.size() <= 1 || tensor.size() > 64) {
+        return false;
+    }
+    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
+    auto coreNum = GetCurrentPlatformInfo().GetVectorCoreNum();
+    if (socVersion != SocVersion::ASCEND910_95) {
+        return false;
+    }
+    op::Shape shape0 = tensors[0].GetViewShape();
+    auto dimNum = (int64_t)shape0.GetDimNum();
+    op::DataType shape0Dtype = tensors[0].GetDataType();
+    int64_t strideDim = realDim - 1;
+    bool existNonCon = false;
+    vector<int64_t> tensorAllData {STRIDE_SIZE, false};
+    for (uint64_t i = 0; i < tensors.size(); i++) {
+        op::Shape shapeI = tensors[i].GetViewShape();
+        auto shapeIStride = tensors[i].GetViewStride();
+        op::DataType shapeIDtype = tensors[i].GetDataType();
+        if (shapeIDtype != shape0Dtype) {
+            return false;
+        }
+        if (static_cast<uint32_t>(shapeIStride[strideDim]) >= MAX_UINT32_NUM) {
+            return false;
+        }
+        // 先校验是否存在tensor不连续，仅stridedim不连续要记录；其他轴必须连续（即其他轴的stride[i]=shape[i+1]*stride[i+1]）；
+        if (shapeIStride[dimNum - 1] != 1) {
+            return false;
+        }
+        for (int64_t j = dimNum - 2; j >= 0 ; j--) { 
+            if (strideDim == j) {
+                if (shapeIStride[j] != shapeIStride[j + 1] * shapeI[j + 1]) {
+                    existNonCon = true;
+                }
+            } else {
+                if (shapeIStride[j] != shapeIStride[j + 1] * shapeI[j + 1]) {
+                    return false;
+                }
+            }
+        }
+        tensorAllData[i] = existNonCon ? shapeIStride[0] * shapeI[0] : shapeI.GetShapeSize();
+    }
+    if (!existNonCon) {
+        return false;
+    }
+    // 每个tensor都要校验，不满足尾轴大包；尾轴小包但stride大包；尾轴小包总体数据小包的场景，不支持非连续
+    for (uint64_t i = 0; i < tensors.size(); i++) {
+        uint64_t lastAllData = 1;
+        for (int64_t j = dimNum - 1; j >= 0 ; j--) { 
+            if (strideDim == j) {
+                break;
+            } 
+            lastAllData *= shapeI[j];
+        }
+        if (!(lastAllData * shape0Dtype >= 128) 
+            && !(shapeIStride[strideDim] * shape0Dtype > 128) 
+            && !(tensorAllData[i] * shape0Dtype < coreNum * 8192)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+static aclnnStatus ProcessNonContiguous(op::FVector<const aclTensor*> tensorList, int64_t dim, aclTensor* out, aclOpExecutor* executor)
+{
+    OP_LOGI("enter noncontinuous.");
+    OP_LOGD("xd enter noncontinuous.");
+    op::FVector<const aclTensor*> tensorListOnce;
+    for (uint64_t i = 0; i < tensorList.size(); i++) {
+        tensorListOnce[i] = executor.get()->CreateView(tensorList[i],
+                                                       tensorList[i].GetViewShape(),
+                                                       tensorList[i].GetStorageShape(),
+                                                       tensorList[i].GetViewStride(),
+                                                       tensorList[i].GetViewOffset());
+    }
+    auto tensorAllocList = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
+    auto concatTensor = l0op::ConcatD(tensorAllocList, dim, executor);
+    CHECK_RET(CheckShapeAndScalarSame(concatTensor, out), ACLNN_ERR_PARAM_INVALID);
+    auto viewCopyResult = l0op::ViewCopy(concatTensor, out, executor);
+    CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    return ACLNN_SUCCESS;
+}
+
 static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclTensor* out, aclOpExecutor* executor)
 {
+    OP_LOGI("xd enter split.");
+    OP_LOGD("xd enter split1.");
     op::FVector<const aclTensor*> tensorListA;
     auto promoteType = (*tensors)[0]->GetDataType();
     if (!(*tensors)[0]->IsEmpty()) {
@@ -200,6 +307,10 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
         if (!(*tensors)[i]->IsEmpty()) {
             tensorListA.emplace_back((*tensors)[i]);
         }
+    }
+
+    if (IsContiguousSupport(tensorListA, dim)) {
+        return ProcessNonContiguous(tensorListA, dim, out, executor);
     }
 
     if (tensorListA.size() == 1) {
@@ -277,6 +388,8 @@ static aclTensorList* EraseDim1EmptyTensor(const aclTensorList* tensors, aclOpEx
 aclnnStatus aclnnCatGetWorkspaceSize(
     const aclTensorList* tensors, int64_t dim, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
+    OP_LOGI("xd enter aclnncat.");
+    OP_LOGD("xd enter aclnncat1.");
     L2_DFX_PHASE_1(aclnnCat, DFX_IN(tensors, dim), DFX_OUT(out));
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
