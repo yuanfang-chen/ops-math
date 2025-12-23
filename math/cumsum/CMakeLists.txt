@@ -10,4 +10,3 @@
 # ----------------------------------------------------------------------------
 
 add_all_modules_sources(OPTYPE cumsum ACLNNTYPE aclnn_exclude)
-add_subdirectory(framework)
