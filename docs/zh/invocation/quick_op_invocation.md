@@ -52,10 +52,10 @@
 
 3. **（可选）卸载自定义算子包**
 
-    自定义算子包安装后在`${ASCEND_HOME_PATH}/opp/vendors/custom_math/scripts`目录会生成`uninstall.sh`，通过该脚本可卸载自定义算子包，命令如下：
+    自定义算子包安装后在`${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/scripts`目录会生成`uninstall.sh`，通过该脚本可卸载自定义算子包，命令如下：
     
     ```bash
-    bash ${ASCEND_HOME_PATH}/opp/vendors/custom_math/scripts/uninstall.sh
+    bash ${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/scripts/uninstall.sh
     ```
 
 ### ops-math包
@@ -126,7 +126,7 @@
    进入build_out目录执行解压命令：
 
     ```bash
-   tar --zxvf ./cann-${soc_name}-ops-math-static_${cann_version}_linux-${arch}.tar.gz -C ${static_lib_path}
+   tar -zxvf ./cann-${soc_name}-ops-math-static_${cann_version}_linux-${arch}.tar.gz -C ${static_lib_path}
     ```
 
    \$\{static\_lib\_path\}表示静态库解压路径。解压后目录结构如下：
