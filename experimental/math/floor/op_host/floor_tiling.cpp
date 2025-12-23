@@ -31,7 +31,6 @@ constexpr uint32_t BLOCK_SIZE = 512U;            // 操作地址512B对齐
 constexpr uint32_t UB_DATA_NUM_FLOAT = 4U;      // 对应DT_FLOAT类型的ub分块数量
 constexpr uint32_t UB_DATA_NUM_OTHER = 6U;      // 对应其他数据类型的ub分块数量
 constexpr uint32_t MIN_ELEM_PER_CORE = 512U;    // 每个核最少处理的数据量
-constexpr uint32_t DATA_COPY_ALIGN_BYTES = 32U; // DataCopy需要32字节对齐
 
 struct FloorCompileInfo {};
 
@@ -90,7 +89,7 @@ ge::graphStatus GetShapeAttrsInfo(
 
 ge::graphStatus CalculateCoreBlockNums(
     gert::TilingContext* context, uint64_t inputLengthAlgin, int64_t coreNum, uint64_t tileBlockNum,
-    uint64_t inputBytes, uint64_t tileDataNum, uint32_t typeLength, FloorTilingData* tiling)
+    uint64_t inputBytes, uint64_t tileDataNum, FloorTilingData* tiling)
 {
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     if (0 == BLOCK_SIZE || 0 == coreNum || 0 == tileBlockNum || 0 == inputBytes) {
@@ -110,19 +109,6 @@ ge::graphStatus CalculateCoreBlockNums(
     tiling->finalBigTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1;
     tiling->bigTailDataNum = tiling->bigCoreDataNum - tileDataNum * bigTileNum;
     tiling->bigTailDataNum = tiling->bigTailDataNum == 0 ? tileDataNum : tiling->bigTailDataNum;
-
-    // 计算对齐后的tail数据量
-    uint64_t smallTailBytes = tiling->smallTailDataNum * typeLength;
-    uint64_t smallAlignBytes = (smallTailBytes + DATA_COPY_ALIGN_BYTES - 1) / DATA_COPY_ALIGN_BYTES * DATA_COPY_ALIGN_BYTES;
-    uint64_t smallMaxAvailableBytes = (tiling->smallCoreDataNum - (tiling->finalSmallTileNum - 1) * tileDataNum) * typeLength;
-    uint64_t smallCopyBytes = (smallAlignBytes < smallMaxAvailableBytes) ? smallAlignBytes : smallMaxAvailableBytes;
-    tiling->smallTailDataNumAligned = smallCopyBytes / typeLength;
-
-    uint64_t bigTailBytes = tiling->bigTailDataNum * typeLength;
-    uint64_t bigAlignBytes = (bigTailBytes + DATA_COPY_ALIGN_BYTES - 1) / DATA_COPY_ALIGN_BYTES * DATA_COPY_ALIGN_BYTES;
-    uint64_t bigMaxAvailableBytes = (tiling->bigCoreDataNum - (tiling->finalBigTileNum - 1) * tileDataNum) * typeLength;
-    uint64_t bigCopyBytes = (bigAlignBytes < bigMaxAvailableBytes) ? bigAlignBytes : bigMaxAvailableBytes;
-    tiling->bigTailDataNumAligned = bigCopyBytes / typeLength;
 
     return ge::GRAPH_SUCCESS;
 }
@@ -146,9 +132,6 @@ static ge::graphStatus FloorTilingFunc(gert::TilingContext* context)
     ret = GetShapeAttrsInfo(context, ubSize, inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
-    uint32_t typeLength = 0;
-    ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
-
     const uint64_t minElemPerCore = MIN_ELEM_PER_CORE;
 
     // 3. 计算需要的core数量
@@ -167,7 +150,7 @@ static ge::graphStatus FloorTilingFunc(gert::TilingContext* context)
     }
 
     // 4. 计算每个core处理的数据块数
-    ret = CalculateCoreBlockNums(context, inputLengthAlgin, coreNum, tileBlockNum, inputBytes, tileDataNum, typeLength, tiling);
+    ret = CalculateCoreBlockNums(context, inputLengthAlgin, coreNum, tileBlockNum, inputBytes, tileDataNum, tiling);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "CalculateCoreBlockNums error"), return ge::GRAPH_FAILED);
     
     // 5. 设置tiling数据（tileDataNum需要单独设置）
