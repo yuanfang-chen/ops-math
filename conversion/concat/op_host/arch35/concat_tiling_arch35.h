@@ -18,7 +18,6 @@
 #include <cstdint>
 #include <vector>
 #include "register/tilingdata_base.h"
-#include "tiling/tiling_api.h"
 #include "register/op_impl_registry.h"
 
 namespace optiling {
