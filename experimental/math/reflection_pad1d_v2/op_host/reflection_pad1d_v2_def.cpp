@@ -53,7 +53,11 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "reflection_pad1d_v2");  
-        this->AICore().AddConfig("ascend910b", aicoreConfig);
+        this->AICore()
+            .AddConfig("ascend910b", aicoreConfig)
+            .AddConfig("ascend910", aicoreConfig)
+            .AddConfig("ascend310b", aicoreConfig)
+            .AddConfig("ascend310p", aicoreConfig);
 
     }
 };
