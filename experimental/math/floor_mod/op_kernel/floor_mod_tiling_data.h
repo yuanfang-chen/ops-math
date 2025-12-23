@@ -10,41 +10,25 @@
  */
 
 /*!
- * \file floor_mod_tiling_key.h
- * \brief floor_mod tiling key declare
+ * \file floor_mod_tiling_data.h
+ * \brief tiling data struct
  */
-#ifndef FLOOR_MOD_TILING_KEY_H
-#define FLOOR_MOD_TILING_KEY_H
+#ifndef FLOOR_MOD_TILING_DATA_H
+#define FLOOR_MOD_TILING_DATA_H
 
-#include "ascendc/host_api/tiling/template_argument.h"
+#include <cstdint>
 
 namespace FloorModNs {
 
-#define FLOOR_MOD_TPL_BF16 10
-#define FLOOR_MOD_TPL_FP16 20
-#define FLOOR_MOD_TPL_FP32 30
-#define FLOOR_MOD_TPL_INT32 40
-
-ASCENDC_TPL_ARGS_DECL(
-    FloorMod,
-    ASCENDC_TPL_DTYPE_DECL(D_T_X1, FLOOR_MOD_TPL_INT32, FLOOR_MOD_TPL_FP16, FLOOR_MOD_TPL_BF16, FLOOR_MOD_TPL_FP32),
-    ASCENDC_TPL_DTYPE_DECL(D_T_X2, FLOOR_MOD_TPL_INT32, FLOOR_MOD_TPL_FP16, FLOOR_MOD_TPL_BF16, FLOOR_MOD_TPL_FP32),
-    ASCENDC_TPL_DTYPE_DECL(D_T_Y, FLOOR_MOD_TPL_INT32, FLOOR_MOD_TPL_FP16, FLOOR_MOD_TPL_BF16, FLOOR_MOD_TPL_FP32), );
-
-ASCENDC_TPL_SEL(
-    ASCENDC_TPL_ARGS_SEL(
-        ASCENDC_TPL_DTYPE_SEL(D_T_X1, FLOOR_MOD_TPL_INT32), ASCENDC_TPL_DTYPE_SEL(D_T_X2, FLOOR_MOD_TPL_INT32),
-        ASCENDC_TPL_DTYPE_SEL(D_T_Y, FLOOR_MOD_TPL_INT32), ),
-    ASCENDC_TPL_ARGS_SEL(
-        ASCENDC_TPL_DTYPE_SEL(D_T_X1, FLOOR_MOD_TPL_FP16), ASCENDC_TPL_DTYPE_SEL(D_T_X2, FLOOR_MOD_TPL_FP16),
-        ASCENDC_TPL_DTYPE_SEL(D_T_Y, FLOOR_MOD_TPL_FP16), ),
-    ASCENDC_TPL_ARGS_SEL(
-        ASCENDC_TPL_DTYPE_SEL(D_T_X1, FLOOR_MOD_TPL_FP32), ASCENDC_TPL_DTYPE_SEL(D_T_X2, FLOOR_MOD_TPL_FP32),
-        ASCENDC_TPL_DTYPE_SEL(D_T_Y, FLOOR_MOD_TPL_FP32), ),
-    ASCENDC_TPL_ARGS_SEL(
-        ASCENDC_TPL_DTYPE_SEL(D_T_X1, FLOOR_MOD_TPL_BF16), ASCENDC_TPL_DTYPE_SEL(D_T_X2, FLOOR_MOD_TPL_BF16),
-        ASCENDC_TPL_DTYPE_SEL(D_T_Y, FLOOR_MOD_TPL_BF16), ));
+struct FloorModTilingData {
+    uint32_t usableUbSize;
+    uint32_t needCoreNum;
+    uint64_t totalDataCount;
+    uint64_t perCoreDataCount;
+    uint64_t tailDataCoreNum;
+    uint64_t lastCoreDataCount;
+};
 
 } // namespace FloorModNs
 
-#endif // FLOOR_MOD_TILING_KEY_H
+#endif // FLOOR_MOD_TILING_DATA_H
