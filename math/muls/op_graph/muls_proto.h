@@ -12,8 +12,9 @@
  * \file muls_proto.h
  * \brief
  */
-#ifndef OPS_OP_PROTO_INC_MULS_H_
-#define OPS_OP_PROTO_INC_MULS_H_
+
+#ifndef MULS_PROTO_H_
+#define MULS_PROTO_H_
 
 #include "graph/operator_reg.h"
 #include "graph/types.h"
@@ -46,7 +47,6 @@ REG_OP(Muls)
      .REQUIRED_ATTR(value, Float)
      .OP_END_FACTORY_REG(Muls)
 
-} // namespace ge
+}  // namespace ge
 
-#endif // OPS_OP_PROTO_INC_MULS_H_
-
+#endif  // MULS_PROTO_H_

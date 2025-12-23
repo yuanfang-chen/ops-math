@@ -12,8 +12,9 @@
  * \file mul_proto.h
  * \brief
  */
-#ifndef OPS_OP_PROTO_INC_MUL_H_
-#define OPS_OP_PROTO_INC_MUL_H_
+
+#ifndef MUL_PROTO_H_
+#define MUL_PROTO_H_
 
 #include "graph/operator_reg.h"
 #include "graph/types.h"
@@ -54,7 +55,6 @@ REG_OP(Mul)
     .DATATYPE(T3, Promote({"T1", "T2"}))
     .OP_END_FACTORY_REG(Mul)
 
-} // namespace ge
+}  // namespace ge
 
-#endif // OPS_OP_PROTO_INC_MUL_H_
-
+#endif  // MUL_PROTO_H_
