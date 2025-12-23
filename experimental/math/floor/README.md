@@ -4,7 +4,6 @@
 
 | 产品 | 是否支持 |
 | ---- | :----:|
-|Atlas A3 训练系列产品/Atlas A3 推理系列产品|√|
 |Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件|√|
 
 ## 功能说明
@@ -58,4 +57,3 @@ $out_i=⌊ input_i ⌋$
 | 调用方式 | 调用样例                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_floor](./examples/test_aclnn_floor.cpp) | 通过[aclnnFloor](./docs/aclnnFloor.md)接口方式调用Floor算子。 |
-| 图模式调用 | [test_geir_floor](./examples/test_geir_floor.cpp)   | 通过[算子IR](./op_graph/floor_proto.h)构图方式调用floor算子。 |
