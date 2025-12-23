@@ -9,4 +9,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
+<<<<<<<< HEAD:experimental/math/round/CMakeLists.txt
 add_all_modules_sources(OPTYPE round ACLNNTYPE aclnn_exclude)
+========
+recursive_add_subdirectory()
+>>>>>>>> upstream/master:examples/fast_kernel_launch_example/csrc/CMakeLists.txt
