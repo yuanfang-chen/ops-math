@@ -54,9 +54,7 @@ public:
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "reflection_pad1d_v2");  
         this->AICore().AddConfig("ascend910b", aicoreConfig);
-
     }
 };
-
 OP_ADD(ReflectionPad1dV2);
 }

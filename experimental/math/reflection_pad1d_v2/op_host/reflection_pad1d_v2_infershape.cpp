@@ -96,6 +96,5 @@ static ge::graphStatus InferShapeReflectionPad1dV2(gert::InferShapeContext* cont
 
     return ge::GRAPH_SUCCESS;
 }
-
 IMPL_OP_INFERSHAPE(ReflectionPad1dV2).InputsDataDependency({IDX_IN_PADDING}).InferShape(InferShapeReflectionPad1dV2);
 } // namespace ops
