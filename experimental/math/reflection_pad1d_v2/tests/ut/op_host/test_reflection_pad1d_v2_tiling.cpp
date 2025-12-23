@@ -41,7 +41,7 @@ protected:
 
 // 测试用例1：正常场景 - float32类型 + 1D输入 + 合法padding（左3，右4）
 TEST_F(ReflectionPad1dV2Tiling, test_tiling_float32_1d) {
-    // 空编译信息结构体（与LinSpaceD一致，无特殊配置）
+    // 空编译信息结构体
     optiling::ReflectionPad1dV2CompileInfo compileInfo;
     // 构造分块上下文参数
     gert::TilingContextPara tilingContextPara(
@@ -57,7 +57,7 @@ TEST_F(ReflectionPad1dV2Tiling, test_tiling_float32_1d) {
             {{{15}, {15}}, ge::DT_FLOAT, ge::FORMAT_ND}
         },
         &compileInfo);  // 编译信息指针
-    // 预期工作空间：根据tiling逻辑，大填充场景有非0工作空间（可根据实际调整，此处示例合理值）
+    // 预期工作空间：根据tiling逻辑，大填充场景有非0工作空间
     std::vector<size_t> expectWorkspaces = {15 * 1 * 4};  // outWSize * ncPerCore * dtypeBytes
     // 执行测试用例：预期分块成功（GRAPH_SUCCESS）
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, "", expectWorkspaces);

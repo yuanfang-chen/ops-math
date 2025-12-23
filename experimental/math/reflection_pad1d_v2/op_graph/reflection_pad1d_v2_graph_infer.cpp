@@ -27,8 +27,8 @@
 
 using namespace ge;
 namespace ops {
-static constexpr size_t IDX_INPUT_X = 0;
-static constexpr size_t IDX_OUT_OUTPUT = 0;
+constexpr size_t IDX_INPUT_X = 0;
+constexpr size_t IDX_OUT_OUTPUT = 0;
 
 static graphStatus InferDataTypeReflectionPad1dV2(gert::InferDataTypeContext* context)
 {

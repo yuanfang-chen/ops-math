@@ -8,7 +8,7 @@ import numpy as np
 import os
 
 def compare_data(d_type):
-    # 数据类型映射（与原有逻辑完全一致，适配ReflectionPad1dV2支持的类型）
+    # 数据类型映射
     dtype_map = {
         "float32": np.float32,
         "int32": np.int32,
@@ -17,7 +17,7 @@ def compare_data(d_type):
     }
     np_type = dtype_map[d_type]
     
-    # 读取数据（文件名与UT保存路径完全匹配）
+    # 读取数据
     output_path = f"{d_type}_output.bin"
     golden_path = f"{d_type}_golden.bin"
     if not os.path.exists(output_path) or not os.path.exists(golden_path):
@@ -32,7 +32,7 @@ def compare_data(d_type):
         print(f"FAILED! Shape mismatch: output={output.shape}, golden={golden.shape}")
         return False
     
-    # 比较逻辑（原有逻辑不变，整数精确匹配，浮点容忍误差）
+    # 比较逻辑
     if d_type in ["int32"]:
         match = np.array_equal(output, golden)
     else:

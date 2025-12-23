@@ -54,7 +54,7 @@ private:
 const std::string ReflectionPad1dV2Test::rootPath = "../../../../";
 const std::string ReflectionPad1dV2Test::dataPath = rootPath + "math/reflection_pad1d_v2/tests/ut/op_kernel/reflection_pad1d_v2_data";
 
-// 对齐内存分配大小（32字节对齐，与LinSpaceD完全一致）
+// 对齐内存分配大小
 template <typename T1, typename T2>
 inline T1 CeilAlign(T1 a, T2 b) {
     return (a + b - 1) / b * b;
@@ -62,7 +62,7 @@ inline T1 CeilAlign(T1 a, T2 b) {
 
 // 测试用例1：float32类型 + 左3右4填充 + 1D输入[8]
 TEST_F(ReflectionPad1dV2Test, test_case_float32) {
-    // 1. 构造分块上下文参数（与LinSpaceD一致流程）
+    // 1. 构造分块上下文参数
     optiling::ReflectionPad1dV2CompileInfo compileInfo;
     gert::TilingContextPara tilingContextPara(
         "ReflectionPad1dV2",
@@ -103,7 +103,7 @@ TEST_F(ReflectionPad1dV2Test, test_case_float32) {
     uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
     std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
 
-    // 7. 执行核函数（与LinSpaceD一致的核函数调用流程）
+    // 7. 执行核函数
     ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     ICPU_RUN_KF(reflection_pad1d_v2, tilingInfo.blockNum, x, padding, output, workspace, tiling);
@@ -111,7 +111,7 @@ TEST_F(ReflectionPad1dV2Test, test_case_float32) {
     // 8. 保存输出结果
     WriteFile("./reflection_pad1d_v2_data/float32_output.bin", output, outputSize);
 
-    // 9. 释放GM内存（与LinSpaceD一致的释放顺序）
+    // 9. 释放GM内存
     AscendC::GmFree(x);
     AscendC::GmFree(padding);
     AscendC::GmFree(output);
