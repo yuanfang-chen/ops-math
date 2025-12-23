@@ -1,19 +1,19 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and contiditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "aclnn_pow.h"
 #include "pow.h"
 #include "aclnn_kernels/contiguous.h"
-#include "math/pows/op_host/op_api/pows.h"
 #include "conversion/fill/op_host/op_api/fill.h"
-#include "math/square/op_host/op_api/square.h"
+#include "math/pows/op_host/op_api/pows.h"
 #include "aclnn_kernels/cast.h"
+#include "math/square/op_host/op_api/square.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "common/op_api_def.h"
 #include "aclnn/aclnn_base.h"
@@ -51,6 +51,15 @@ static const std::initializer_list<op::DataType> SQUARE_NEED_CAST_DTYPE_LIST = {
 static const std::initializer_list<op::DataType> POWS_DTYPE_SUPPORT_LIST = {
   op::DataType::DT_FLOAT16,  op::DataType::DT_FLOAT, op::DataType::DT_BF16
 };
+
+static op::DataType GetScalarDefaultDtype(const op::DataType input) {
+  if (IsComplexType(input)) {
+    return op::DataType::DT_COMPLEX64;
+  } else if (IsFloatingType(input)) {
+    return op::DataType::DT_FLOAT;
+  }
+  return input;
+}
 
 static op::DataType InnerTypeToComplexType(const op::DataType input) {
   switch (input) {
@@ -97,15 +106,6 @@ static op::DataType CombineCategoriesWithComplex(const op::DataType higher, cons
     return higher;
   }
   return lower;
-}
-
-static op::DataType GetScalarDefaultDtype(const op::DataType input) {
-  if (IsComplexType(input)) {
-    return op::DataType::DT_COMPLEX64;
-  } else if (IsFloatingType(input)) {
-    return op::DataType::DT_FLOAT;
-  }
-  return input;
 }
 
 static bool CheckPowTensorScalarNotNull(const aclTensor *self, const aclScalar *exponent, const aclTensor *out) {
@@ -354,6 +354,13 @@ static bool CheckSupportPows(const aclTensor *selfCast, const aclScalar *exponen
   return true;
 }
 
+static void CheckFormat(const aclTensor* self){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  if (selfStorageFormat != ge::Format::FORMAT_ND){
+    OP_LOGW("aclnnPowTensorScalar only support format ND.");
+  }
+}
+
 aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor *self,
                                                  const aclScalar *exponent,
                                                  const aclTensor *out,
@@ -369,15 +376,17 @@ aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor *self,
   auto ret = CheckPowTensorScalarParams(self, exponent, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+  CheckFormat(self);
+
   // pow算子的空tensor在kernel中支持，对标竞品根据算子实际情况补充
   if (self->IsEmpty()) {
     *workspaceSize = 0;
     uniqueExecutor.ReleaseTo(executor);
     return ACLNN_SUCCESS;
   }
-
+  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
   auto promoteType = InferTensorScalarDtype(self, exponent, out);
-  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+  if (socVersion == SocVersion::ASCEND910_95) {
     // promoteType为整形的情况，exponent需要大于0
     CHECK_RET(CheckPowTensorScalarExponet(promoteType, exponent), ACLNN_ERR_PARAM_INVALID);
 
@@ -392,13 +401,18 @@ aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(const aclTensor *self,
   CHECK_RET(selfCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   aclTensor* powOut = nullptr;
+  bool canUseSquare = 
+      static_cast<float>(exponent->ToFloat()) == SQUARE_EXP &&
+      (socVersion != SocVersion::ASCEND910_95 ||
+       (socVersion == SocVersion::ASCEND910_95 && (selfCast->GetDataType() == op::DataType::DT_FLOAT ||
+                                                   selfCast->GetDataType() == op::DataType::DT_BF16 ||
+                                                   selfCast->GetDataType() == op::DataType::DT_FLOAT16)));
   if (CheckSupportPows(selfCast, exponent)) {
     auto expTensor = uniqueExecutor.get()->ConvertToTensor(exponent, promoteType);
     CHECK_RET(expTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // 调用pows进行计算
     powOut = const_cast<aclTensor *>(l0op::Pows(selfCast, expTensor, uniqueExecutor.get()));
-  } else if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95 &&
-             exponent->ToFloat() == SQUARE_EXP) {
+  } else if (canUseSquare) {
     const aclTensor *squareInput = selfCast;
     if (CheckType(selfCast->GetDataType(), SQUARE_NEED_CAST_DTYPE_LIST)) {
       squareInput = l0op::Cast(selfCast, op::DataType::DT_INT32, uniqueExecutor.get());
@@ -474,10 +488,11 @@ aclnnStatus aclnnPowScalarTensorGetWorkspaceSize(const aclScalar *self,
   }
 
   // fill(1) 分支
-  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95 && self->ToFloat() == 1.0) {
+  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95 &&
+      static_cast<float>(self->ToFloat()) == 1.0 &&
+      !IsComplexType(exponent->GetDataType()) && !IsComplexType(out->GetDataType())) {
     FVector<int64_t> shape;
-    size_t dimNum = out->GetViewShape().GetDimNum();
-    for (size_t idx = 0; idx < dimNum; idx++) {
+    for (size_t idx = 0; idx < out->GetViewShape().GetDimNum(); idx++) {
       int64_t tmpVal = out->GetViewShape().GetDim(idx);
       shape.push_back(tmpVal);
     }
