@@ -501,7 +501,7 @@
       int dstFormat = 32;
       //此处修改目标format
       aclDataType srcDtype = aclDataType::ACL_INT32;
-      int additionalDtype = aclDataType::ACL_INT32;
+      int additionalDtype = -1;
 
       // std::vector<int64_t> srcShape = {srcDim0 , srcDim1};
       int64_t N = 1;
