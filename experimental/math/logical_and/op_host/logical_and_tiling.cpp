@@ -25,7 +25,7 @@ namespace optiling {
 
     using namespace Ops::Math::OpTiling;
 
-    uint32_t BLOCK_SIZE = 32;
+    #define BLOCK_SIZE 32U
     const uint32_t WS_SYS_SIZE = 0;
     const uint32_t DATA_NUM = 4;
     const uint32_t TILE_SPLIT_NUM = 2048;
