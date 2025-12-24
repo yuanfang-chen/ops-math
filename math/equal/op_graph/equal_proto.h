@@ -37,18 +37,17 @@ namespace ge {
 * Compatible with the TensorFlow operator Equal.
 */
 REG_OP(Equal)
-    .INPUT(x1, TensorType({DT_FLOAT, DT_BF16, DT_FLOAT16, DT_INT32, DT_INT8, DT_UINT8,
-                           DT_DOUBLE, DT_INT16, DT_INT64, DT_COMPLEX64,
-                           DT_COMPLEX128, DT_QUINT8, DT_QINT8, DT_QINT32,
-                           DT_STRING, DT_BOOL}))
-    .INPUT(x2, TensorType({DT_FLOAT, DT_BF16, DT_FLOAT16, DT_INT32, DT_INT8, DT_UINT8,
-                           DT_DOUBLE, DT_INT16, DT_INT64, DT_COMPLEX64,
-                           DT_COMPLEX128, DT_QUINT8, DT_QINT8, DT_QINT32,
-                           DT_STRING, DT_BOOL}))
+    .INPUT(
+        x1, TensorType(
+                {DT_FLOAT, DT_BF16, DT_FLOAT16, DT_INT32, DT_INT8, DT_UINT8, DT_DOUBLE, DT_INT16, DT_INT64,
+                 DT_COMPLEX64, DT_COMPLEX128, DT_QUINT8, DT_QINT8, DT_QINT32, DT_STRING, DT_BOOL}))
+    .INPUT(
+        x2, TensorType(
+                {DT_FLOAT, DT_BF16, DT_FLOAT16, DT_INT32, DT_INT8, DT_UINT8, DT_DOUBLE, DT_INT16, DT_INT64,
+                 DT_COMPLEX64, DT_COMPLEX128, DT_QUINT8, DT_QINT8, DT_QINT32, DT_STRING, DT_BOOL}))
     .OUTPUT(y, TensorType({DT_BOOL}))
     .OP_END_FACTORY_REG(Equal)
 
 } // namespace ge
 
 #endif // OPS_OP_PROTO_INC_EQUAL_H_
-
