@@ -24,7 +24,8 @@ using namespace ge;
 using namespace AscendC;
 
 namespace optiling {
-
+constexpr int64_t HUGE_SPLIT_NUM = 4L * 1024;
+constexpr int64_t HUGE_M = 64;
 constexpr int64_t SIZE_SPLIT_INDEX = 1;
 constexpr int64_t SPLIT_DIM_INDEX = 2;
 constexpr int64_t SPLIT_DIM_INDEX_SAME_LEN = 0;
@@ -313,7 +314,8 @@ void SplitVTiling::GetAllCutInfoNode(int64_t M, int64_t N, int64_t cores,
     int64_t n = 0;
     int64_t mFactor = 0;
     int64_t nFactor = 0;
-    int64_t delta = 0; // 获取完整切分块的大小和最小的尾块之间的差值  
+    int64_t delta = 0; // 获取完整切分块的大小和最小的尾块之间的差值
+    int64_t blockNum = BLOCK_SIZE / xDtypeSize_;
     for (int64_t m : cutCountSet) {
         if (m <= 0) {
             continue;
@@ -336,6 +338,9 @@ void SplitVTiling::GetAllCutInfoNode(int64_t M, int64_t N, int64_t cores,
                 delta = delta - (M / m) * (N / n);
             }
         }
+        if ((M / m) < blockNum && M > blockNum && splitNodeList.size() > 0) {
+            continue;
+        }
         splitNodeList.push_back({m, n, m * n, delta});
         OP_LOGD(context_->GetNodeName(), "m:%ld n:%ld delta:%ld", m, n, delta);
     }
@@ -348,6 +353,17 @@ void SplitVTiling::ChooseBestSplitInfo(std::vector<DualSplitNode>& splitNodeList
     splitInfo.n = splitNodeList.front().n;
     splitInfo.t = splitNodeList.front().t;
     splitInfo.delta = splitNodeList.front().delta;
+    for (const auto& node : splitNodeList) {
+        splitInfo.m =
+            numSplit_ > HUGE_SPLIT_NUM && fusedShape_[0] >= HUGE_M && node.m == SPLIT_DIM_INDEX ? node.m : splitInfo.m;
+        splitInfo.n =
+            numSplit_ > HUGE_SPLIT_NUM && fusedShape_[0] >= HUGE_M && node.m == SPLIT_DIM_INDEX ? node.n : splitInfo.n;
+        splitInfo.t =
+            numSplit_ > HUGE_SPLIT_NUM && fusedShape_[0] >= HUGE_M && node.m == SPLIT_DIM_INDEX ? node.t : splitInfo.t;
+        splitInfo.delta = numSplit_ > HUGE_SPLIT_NUM && fusedShape_[0] >= HUGE_M && node.m == SPLIT_DIM_INDEX ?
+                              node.delta :
+                              splitInfo.delta;
+    }
 
     OP_LOGD(context_->GetNodeName(), "choose best split m:%ld n:%ld t:%ld delta:%ld",
         splitInfo.m, splitInfo.n, splitInfo.t, splitInfo.delta);
@@ -738,6 +754,7 @@ void SplitVTiling::FillTilingData()
     tilingData_.set_negIdx(negIdx_);
     tilingData_.set_negValue(negValue_);
     tilingData_.set_isInt32(isInt32_);
+    tilingData_.set_mSize(fusedShape_[0]);
 
     tilingData_.set_nBlockSplitOffset(nBlockSplitOffsetStart_);
     tilingData_.set_nBlockSplitOffsetEnd(nBlockSplitOffsetEnd_);
@@ -942,7 +959,7 @@ void SplitVTiling::CalcSameLenTilingInfo() {
     // First cut UB
     int64_t blockEleNum = BLOCK_SIZE / xDtypeSize_;
     int64_t halfUbEleNum = static_cast<int64_t>(ubSize_ / BASE_2) / static_cast<int64_t>(xDtypeSize_);
-    int64_t quarterUbEleNum = (ubSize_ / BASE_2 - BASE_256 * numSplit_) / BASE_2 / xDtypeSize_;
+    int64_t quarterUbEleNum = ((static_cast<int64_t>(ubSize_)) / BASE_2 - BASE_256) / BASE_2 / xDtypeSize_;
     int64_t ubOutSize = 0;
     if (fusedShape_[1] > halfUbEleNum) {
         // UB only cut axisN

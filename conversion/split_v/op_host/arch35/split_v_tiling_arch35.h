@@ -18,7 +18,7 @@
 namespace optiling {
 
 constexpr int64_t BASE_2 = 2;
-constexpr int64_t MAX_CORE_COUNT = 64;
+constexpr int64_t MAX_CORE_COUNT = 72;
 constexpr int32_t MAX_COL_OFFSET_COUNT = 128;
 
 BEGIN_TILING_DATA_DEF(SplitVTilingData)
@@ -48,6 +48,7 @@ BEGIN_TILING_DATA_DEF(SplitVTilingData)
     TILING_DATA_FIELD_DEF(int64_t, negIdx);                 // sizeSplits为负数的索引
     TILING_DATA_FIELD_DEF(int64_t, negValue);               // sizeSplits为负数的实际split轴大小
     TILING_DATA_FIELD_DEF(int64_t, isInt32);                // sizeSplits是否为int32类型
+    TILING_DATA_FIELD_DEF(int64_t, mSize);                  // 整个m轴的大小, 个数
     TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_COUNT, nBlockSplitOffset); // 所有核在N轴上每个block起始位置在第几个Split块上, 从0开始
     TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_COUNT, nBlockSplitOffsetEnd); // end - start = 处理的split块数, 至少为1
     TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_COUNT, nBlockSplitPrefixStart); // 所有核在N轴上每个block起始位置在第几个Split块上, 从0开始

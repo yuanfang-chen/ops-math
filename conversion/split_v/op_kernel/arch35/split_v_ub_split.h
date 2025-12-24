@@ -22,6 +22,8 @@ const int32_t DATA_COPY_GATHER = 128; // DataCopyGather并行度
 const int32_t SPLIT_UB_NUM = 4;       // 输入输出均开db
 const int32_t INT_NUM_TWO = 2;
 const int32_t MAX_COPY_BYTE = 1024;
+const int32_t HUGE_NUM_SPLIT = 1024 * 4;
+const int32_t MORE_M = 64;
 const int32_t ONE_BLOCK_UB = Ops::Base::GetUbBlockSize(); // 一个block的ub大小
 
 template <typename T, typename U, typename Y> // T原始数据类型  U做datacopygather的数据类型 Y是做vci的数据类型
@@ -428,7 +430,6 @@ __aicore__ inline void SplitVUbSplit<T, U, Y>::AllCopyOut(int32_t mOffset,int64_
                     nowBlockEnd : (nOffset + nBlockOffset_ + curNFactor);
     int64_t splitStartOffset = nOffset + nBlockOffset_;
     int64_t preSize = 0;
-    int64_t gmOffset = 0;
     int64_t curSplitNSize = 0;
     int64_t curNFactorAlign = (curNFactor + oneUbNum_ - 1) / oneUbNum_ * oneUbNum_;
     int64_t curSplitNSizeAlign = 0;
@@ -540,6 +541,9 @@ __aicore__ inline void SplitVUbSplit<T, U, Y>::UbProcess(int32_t mTimes, int32_t
         for (int64_t nOffset = 0; nOffset < nBlockFactorNow; nOffset += curNFactor) {
             curNFactorBeginSplit = endLinePosition;
             curNFactor = nUbFactor;
+            if (nBlockOffset_ + nOffset + curNFactor > tilingData_->nSize) {
+                curNFactor = tilingData_->nSize - nBlockOffset_ - nOffset;
+            }
             LocalTensor<T> xUb = inQueueX_.AllocTensor<T>();
             yLocal_ = outQueueY_.AllocTensor<T>();
             int64_t mOffset = m *mUbFactor;
@@ -610,6 +614,9 @@ template <typename T, typename U, typename Y> __aicore__ inline void SplitVUbSpl
             (mblock - tilingData_->mBlockFactorNum) * tilingData_->mBlockFactorTail;
     }
     int32_t mUbFactor = tilingData_->mBlockFactor > oneUbNum_ ? oneUbNum_ : tilingData_->mBlockFactor;
+    if (tilingData_->gSize > HUGE_NUM_SPLIT && tilingData_->mSize >= MORE_M) {
+        mUbFactor = MORE_M;
+    }
     int32_t mUbSize = ubSizeNum_ / mUbFactor / oneUbNum_ * oneUbNum_;
     int32_t nUbFactor = mUbSize;
     if ((nblock >= tilingData_->nBlockFactorNum) && tilingData_->nBlockFactorAlign <= nUbFactor) {

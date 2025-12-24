@@ -28,7 +28,7 @@ private:
     __aicore__ inline void CopyIn(int64_t blockCount, int64_t blockLen, int64_t srcOffset,
                                   int64_t srcStride, int64_t dstStride, LocalTensor<T> &xUb);
     __aicore__ inline void ComputeIdx(int64_t processGNum, int64_t processMNNum, uint32_t gnAlignSize,
-                                      uint32_t mnAlignSize, LocalTensor<T> &srcUb);
+                                      uint32_t mnAlignSize);
     __aicore__ inline void Compute(uint32_t g, int64_t processMNNum, uint32_t gnAlignSize,
                                    uint32_t mnAlignSize, LocalTensor<T> &srcUb);
     __aicore__ inline void CopyOut(int64_t localOffset, int64_t blockCount, int64_t blockLen, int64_t dstOffset,
@@ -38,6 +38,7 @@ private:
     TPipe &pipe_;
     constexpr static int32_t BUFFER_NUM = 2;
     constexpr static int64_t BLOCK_ELENUM = Ops::Base::GetUbBlockSize() / sizeof(T);
+    constexpr static int64_t VL_LEN = Ops::Base::GetVRegSize();
     const SplitVTilingData *tilingData_;
     TQue<QuePosition::VECIN, 1> inQueueX_;
     TQue<QuePosition::VECOUT, 1> outQueueY_;
@@ -92,8 +93,8 @@ __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::Init(GM_ADDR x, GM_ADDR y,
     blockFactor_ = tilingData_->blockFactor;
     blockFactorTail_ = tilingData_->blockFactorTail;
 
-    uint32_t initInputSpace = mUBFactor_ * Ops::Base::CeilAlign(gUBFactor_ * nSize_, BLOCK_ELENUM) * dtypeSize_;
-    uint32_t initIdxSpace = Ops::Base::GetVRegSize() * gUBFactor_;
+    uint32_t initInputSpace = gUBFactor_ * Ops::Base::CeilAlign(mUBFactor_ * nSize_ * dtypeSize_, VL_LEN);
+    uint32_t initIdxSpace = Ops::Base::GetVRegSize();
     pipe_.InitBuffer(inQueueX_, BUFFER_NUM, initInputSpace);
     pipe_.InitBuffer(outQueueY_, BUFFER_NUM, initInputSpace);
     pipe_.InitBuffer(idxQueue_, BUFFER_NUM, initIdxSpace);
@@ -157,22 +158,25 @@ __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::Process() {
         // Copy in
         gmOffset_ = gIdx_ * gUBFactor_ * nSize_ + mIdx_ * mUBFactor_ * gSize_ * nSize_;
         srcStride = gSize_ * nSize_ - processGNum * nSize_;
-        LocalTensor<T> xUb = inQueueX_.AllocTensor<T>();
-        CopyIn(processMNum, processGNum * nSize_, gmOffset_, srcStride, 0, xUb);
         if (processMNum < tmpLoop_) {
             tmpLoop_ = processMNum;
         }
 
         // Comput and Copy out
-        LocalTensor<T> srcUb = inQueueX_.DeQue<T>();
         processNum = processMNum * nSize_;
         gnAlignSize = CeilDivision(processGNum * nSize_, BLOCK_ELENUM) * BLOCK_ELENUM;
         mnAlignSize = CeilDivision(processMNum * nSize_, BLOCK_ELENUM) * BLOCK_ELENUM;
         nRegSize_ = nSize_ * tmpLoop_;
+        event_t eventID1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+        SetFlag<HardEvent::MTE3_V>(eventID1);
+        WaitFlag<HardEvent::MTE3_V>(eventID1);
 
-        ComputeIdx(processGNum, processNum, gnAlignSize, mnAlignSize, srcUb);
+        ComputeIdx(processGNum, processNum, gnAlignSize, mnAlignSize);
         idxLocal_ = idxQueue_.DeQue<U>();
         yLocal_ = outQueueY_.AllocTensor<T>();
+        LocalTensor<T> xUb = inQueueX_.AllocTensor<T>();
+        CopyIn(processMNum, processGNum * nSize_, gmOffset_, srcStride, 0, xUb);
+        LocalTensor<T> srcUb = inQueueX_.DeQue<T>();
         for (uint32_t g = 0; g < processGNum; g++) {
             Compute(g, processNum, gnAlignSize, mnAlignSize, srcUb);
             gmOffset_ = mIdx_ * mUBFactor_ * nSize_;
@@ -216,8 +220,7 @@ __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::CopyOut(int64_t localOffse
 
 template <typename T, typename U, typename Y>
 __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::ComputeIdx(int64_t processGNum, int64_t processMNNum,
-                                                                 uint32_t gnAlignSize, uint32_t mnAlignSize,
-                                                                 LocalTensor<T> &srcUb)
+                                                                 uint32_t gnAlignSize, uint32_t mnAlignSize)
 {
     LocalTensor<U> idxUb = idxQueue_.AllocTensor<U>();
     uint32_t processNum = processMNNum;
@@ -244,30 +247,27 @@ __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::ComputeIdx(int64_t process
 
         __VEC_SCOPE__
         {
-            AscendC::MicroAPI::RegTensor<Y> indexReg;
-            AscendC::MicroAPI::RegTensor<U> tmp;
-            AscendC::MicroAPI::RegTensor<U> tmp1;
-            AscendC::MicroAPI::RegTensor<U> tmp2;
-            AscendC::MicroAPI::RegTensor<U> addReg;
-            AscendC::MicroAPI::RegTensor<U> niReg;
-            AscendC::MicroAPI::RegTensor<U> subReg;
-            AscendC::MicroAPI::MaskReg mask;
+            AscendC::MicroAPI::RegTensor<Y> indexRegB64;
+            AscendC::MicroAPI::RegTensor<U> tmpB64;
+            AscendC::MicroAPI::RegTensor<U> tmp1B64;
+            AscendC::MicroAPI::RegTensor<U> tmp2B64;
+            AscendC::MicroAPI::RegTensor<U> addRegB64;
+            AscendC::MicroAPI::RegTensor<U> niRegB64;
+            AscendC::MicroAPI::RegTensor<U> subRegB64;
+            AscendC::MicroAPI::MaskReg maskB64;
 
-            mask = AscendC::MicroAPI::UpdateMask<U>(processNum);
+            maskB64 = AscendC::MicroAPI::UpdateMask<U>(processNum);
 
             Y startIdx = (Y)0;
-            AscendC::MicroAPI::Arange(indexReg, startIdx);
-            AscendC::MicroAPI::Duplicate(niReg, (U)nSizeInt64, mask);
-            AscendC::MicroAPI::Div(tmp, (AscendC::MicroAPI::RegTensor<U> &)indexReg, niReg, mask);
-            AscendC::MicroAPI::Muls(tmp1, tmp, (U)gnAlignSize, mask);
-            AscendC::MicroAPI::Mul(subReg, tmp, niReg, mask);
-            AscendC::MicroAPI::Sub(tmp2, (AscendC::MicroAPI::RegTensor<U> &)indexReg, subReg, mask);
-            AscendC::MicroAPI::Add(addReg, tmp1, tmp2, mask);
+            AscendC::MicroAPI::Arange(indexRegB64, startIdx);
+            AscendC::MicroAPI::Duplicate(niRegB64, (U)nSizeInt64, maskB64);
+            AscendC::MicroAPI::Div(tmpB64, (AscendC::MicroAPI::RegTensor<U> &)indexRegB64, niRegB64, maskB64);
+            AscendC::MicroAPI::Muls(tmp1B64, tmpB64, (U)gnAlignSize, maskB64);
+            AscendC::MicroAPI::Mul(subRegB64, tmpB64, niRegB64, maskB64);
+            AscendC::MicroAPI::Sub(tmp2B64, (AscendC::MicroAPI::RegTensor<U> &)indexRegB64, subRegB64, maskB64);
+            AscendC::MicroAPI::Add(addRegB64, tmp1B64, tmp2B64, maskB64);
 
-            for (uint16_t i = 0; i < gLoopNum; i++) {
-                AscendC::MicroAPI::DataCopy(idxPtr + uVL * i, addReg, mask);
-                AscendC::MicroAPI::Adds(addReg, addReg, (U)nSizeInt64, mask);
-            }
+            AscendC::MicroAPI::DataCopy(idxPtr, addRegB64, maskB64);
         }
     } else {
         __ubuf__ U *idxPtr = (__ubuf__ U *)idxUb.GetPhyAddr();
@@ -293,10 +293,7 @@ __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::ComputeIdx(int64_t process
             AscendC::MicroAPI::Sub(tmp2, (AscendC::MicroAPI::RegTensor<U> &)indexReg, subReg, mask);
             AscendC::MicroAPI::Add(addReg, tmp1, tmp2, mask);
 
-            for (uint16_t i = 0; i < gLoopNum; i++) {
-                AscendC::MicroAPI::DataCopy(idxPtr + uVL * i, addReg, mask);
-                AscendC::MicroAPI::Adds(addReg, addReg, (U)nSize, mask);
-            }
+            AscendC::MicroAPI::DataCopy(idxPtr, addReg, mask);
         }
     }
     idxQueue_.EnQue(idxUb);
@@ -308,6 +305,7 @@ __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::Compute(uint32_t g, int64_
                                                               LocalTensor<T> &srcUb) {
     uint32_t processNum = processMNNum;
     uint16_t loopNum = CeilDivision(processNum, nRegSize_);
+    uint32_t gnSize = g * nSize_;
     uint32_t processLastNum = nRegSize_ * loopNum == processNum ? nRegSize_ : processNum % nRegSize_;
     uint32_t mnSize = tmpLoop_ * nSize_;
     uint32_t mnSizeLast = processLastNum;
@@ -320,6 +318,7 @@ __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::Compute(uint32_t g, int64_
         LocalTensor<U> srcUbU32 = srcUb.template ReinterpretCast<U>();
         // As 2 uint32 data concatenated to process
         uint32_t nSizeInt64 = nSize_ * BUFFER_NUM;
+        gnSize = g * nSizeInt64;
         mnSize = mnSize * BUFFER_NUM;
         mnSizeLast = mnSizeLast * BUFFER_NUM;
         tmpLoop = uVL / nSizeInt64;
@@ -344,7 +343,8 @@ __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::Compute(uint32_t g, int64_
 
             mask = AscendC::MicroAPI::UpdateMask<U>(processNum);
             maskTmp = AscendC::MicroAPI::UpdateMask<U>(nRegSize);
-            AscendC::MicroAPI::DataCopy(addReg, idxPtr + g * uVL);
+            AscendC::MicroAPI::DataCopy(addReg, idxPtr);
+            AscendC::MicroAPI::Adds(addReg, addReg, (U)gnSize, mask);
 
             for (uint16_t i = 0; i < loopNum; i++) {
                 AscendC::MicroAPI::DataCopyGather(dstReg, srcPtr, addReg, maskTmp);
@@ -374,7 +374,8 @@ __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::Compute(uint32_t g, int64_
 
             mask = AscendC::MicroAPI::UpdateMask<U>(processNum);
             maskTmp = AscendC::MicroAPI::UpdateMask<U>(nRegSize);
-            AscendC::MicroAPI::DataCopy(addReg, idxPtr + g * uVL);
+            AscendC::MicroAPI::DataCopy(addReg, idxPtr);
+            AscendC::MicroAPI::Adds(addReg, addReg, (U)gnSize, mask);
 
             for (uint16_t i = 0; i < loopNum; i++) {
                 AscendC::MicroAPI::DataCopyGather(dstReg, srcPtr, addReg, maskTmp);
