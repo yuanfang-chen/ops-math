@@ -62,7 +62,6 @@ namespace ops {
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "range");   
         this->AICore().AddConfig("ascend910b", aicoreConfig);
-
     }
     };
     
