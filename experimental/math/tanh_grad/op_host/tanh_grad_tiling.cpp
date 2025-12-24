@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file tanh_grad_tiling.cpp
@@ -25,7 +25,7 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-#define BLOCK_SIZE 32U
+// #define BLOCK_SIZE 32U
 #define UB_DATA_NUM_FLOAT 10U // 对应DT_FLOAT类型的ub分块数量
 #define UB_DATA_NUM_OTHER 16U // 对应DT_FLOAT16, DT_BF16类型的ub分块数量
 constexpr uint32_t BUFFER_NUM = 2;
@@ -63,12 +63,17 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 }
 
 static ge::graphStatus GetShapeAttrsInfo(
-    gert::TilingContext* context, uint64_t ubSize, uint64_t& inputNum, uint64_t& inputBytes, uint64_t& tileBlockNum,
-    uint64_t& tileDataNum, uint64_t& inputLengthAlgin32)
+    gert::TilingContext* context, uint64_t ubSize, uint64_t blockSize, 
+    uint64_t& inputNum, uint64_t& inputBytes, uint64_t& tileBlockNum,
+    uint64_t& tileDataNum, uint64_t& inputLengthAlginBlock)
 {
     OP_CHECK_IF(
         context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
         return ge::GRAPH_FAILED);
+    
+    // 检查 blockSize 的有效性
+    OP_CHECK_IF(blockSize == 0, OP_LOGE(context, "blockSize is 0"), return ge::GRAPH_FAILED);
+    
     inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     uint32_t typeLength = 0;
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
@@ -79,33 +84,46 @@ static ge::graphStatus GetShapeAttrsInfo(
     inputBytes = inputLength / inputNum;
     uint64_t ubDataNumber =
         (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) ? UB_DATA_NUM_FLOAT : UB_DATA_NUM_OTHER;
-    tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber;
+    
+    // 使用动态获取的 blockSize 计算 tileBlockNum
+    tileBlockNum = (ubSize / blockSize) / ubDataNumber;
     if (inputBytes == 0) {
         return ge::GRAPH_FAILED;
     }
-    tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes;
-    inputLengthAlgin32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
+    
+    // 使用动态获取的 blockSize 计算 tileDataNum
+    tileDataNum = (tileBlockNum * blockSize) / inputBytes;
+    
+    // 使用动态获取的 blockSize 计算对齐长度
+    inputLengthAlginBlock = (((inputLength + blockSize - 1) / blockSize) * blockSize);
+    
     return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus CalculateCoreBlockNums(
-    uint64_t inputLengthAlgin32, int64_t coreNum, uint64_t tileBlockNum, uint64_t inputBytes, uint64_t tileDataNum,
+    uint64_t inputLengthAlginBlock, int64_t coreNum, uint64_t tileBlockNum, 
+    uint64_t inputBytes, uint64_t tileDataNum, uint64_t blockSize,
     uint64_t& smallCoreDataNum, uint64_t& bigCoreDataNum, uint64_t& smallTailDataNum, uint64_t& bigTailDataNum,
     uint64_t& finalSmallTileNum, uint64_t& finalBigTileNum, uint64_t& tailBlockNum)
 {
-    if (0 == BLOCK_SIZE || 0 == coreNum || 0 == tileBlockNum || 0 == inputBytes) {
+    // 检查参数有效性
+    if (blockSize == 0 || coreNum == 0 || tileBlockNum == 0 || inputBytes == 0) {
         return ge::GRAPH_FAILED;
     }
-    uint64_t everyCoreInputBlockNum = inputLengthAlgin32 / BLOCK_SIZE / coreNum;
-    tailBlockNum = (inputLengthAlgin32 / BLOCK_SIZE) % coreNum;
-    smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
+    
+    // 使用动态获取的 blockSize 计算每个核心的输入块数
+    uint64_t everyCoreInputBlockNum = inputLengthAlginBlock / blockSize / coreNum;
+    tailBlockNum = (inputLengthAlginBlock / blockSize) % coreNum;
+    
+    // 使用动态获取的 blockSize 计算数据数量
+    smallCoreDataNum = everyCoreInputBlockNum * blockSize / inputBytes;
     uint64_t smallTileNum = everyCoreInputBlockNum / tileBlockNum;
     finalSmallTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
     smallTailDataNum = smallCoreDataNum - (tileDataNum * smallTileNum);
     smallTailDataNum = smallTailDataNum == 0 ? tileDataNum : smallTailDataNum;
 
     everyCoreInputBlockNum += 1;
-    bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / inputBytes;
+    bigCoreDataNum = everyCoreInputBlockNum * blockSize / inputBytes;
     uint64_t bigTileNum = everyCoreInputBlockNum / tileBlockNum;
     finalBigTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1;
     bigTailDataNum = bigCoreDataNum - tileDataNum * bigTileNum;
@@ -128,25 +146,30 @@ static ge::graphStatus TanhGradTilingFunc(gert::TilingContext* context)
     ge::graphStatus ret = GetPlatformInfo(context, ubSize, coreNum);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
     
-    // 获取输入数据信息
-    uint64_t inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin32;
-    ret = GetShapeAttrsInfo(context, ubSize, inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin32);
+    // 动态获取 blockSize
+    uint64_t blockSize = Ops::Base::GetUbBlockSize(context);
+    OP_CHECK_IF(blockSize == 0, OP_LOGE(context, "GetUbBlockSize returned 0"), return ge::GRAPH_FAILED);
+    
+    // 获取输入数据信息，传入动态获取的 blockSize
+    uint64_t inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlginBlock;
+    ret = GetShapeAttrsInfo(context, ubSize, blockSize, inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlginBlock);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
-    // 计算coreNum
+    // 计算coreNum，使用动态获取的 blockSize
     if (tileDataNum >= inputNum) {
         coreNum = 1;
     } else {
-        coreNum = (static_cast<uint64_t>(coreNum) < inputLengthAlgin32 / BLOCK_SIZE) ? coreNum :
-                                                                                       inputLengthAlgin32 / BLOCK_SIZE;
+        coreNum = (static_cast<uint64_t>(coreNum) < inputLengthAlginBlock / blockSize) ? 
+                  coreNum : inputLengthAlginBlock / blockSize;
     }
     
-    // 计算每个core处理的数据块数
+    // 计算每个core处理的数据块数，传入动态获取的 blockSize
     uint64_t smallCoreDataNum, bigCoreDataNum, smallTailDataNum, bigTailDataNum;
     uint64_t finalSmallTileNum, finalBigTileNum, tailBlockNum;
     ret = CalculateCoreBlockNums(
-        inputLengthAlgin32, coreNum, tileBlockNum, inputBytes, tileDataNum, smallCoreDataNum, bigCoreDataNum,
-        smallTailDataNum, bigTailDataNum, finalSmallTileNum, finalBigTileNum, tailBlockNum);
+        inputLengthAlginBlock, coreNum, tileBlockNum, inputBytes, tileDataNum, blockSize,
+        smallCoreDataNum, bigCoreDataNum, smallTailDataNum, bigTailDataNum,
+        finalSmallTileNum, finalBigTileNum, tailBlockNum);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "CalculateCoreBlockNums error"), return ge::GRAPH_FAILED);
     
     // 设置tiling数据
