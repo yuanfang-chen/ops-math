@@ -1,18 +1,18 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "aclnn_mul.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "math/logical_and/op_api/logical_and.h"
 #include "mul.h"
-#include "math/muls/op_host/op_api/muls.h"
+#include "math/muls/op_api/muls.h"
 #include "aclnn/aclnn_base.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
@@ -392,7 +392,6 @@ aclnnStatus aclnnMulsGetWorkspaceSize(const aclTensor *self, const aclScalar *ot
   auto selfWithStride = uniqueExecutor.get()->CreateView(
       self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
   CHECK_RET(selfWithStride != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
 
   const aclTensor* resTensor = nullptr;
   auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
@@ -412,7 +411,7 @@ aclnnStatus aclnnMulsGetWorkspaceSize(const aclTensor *self, const aclScalar *ot
   } else {
     // 将other转换为aclTensor
     auto otherTensor = uniqueExecutor.get()->ConvertToTensor(other, inferDtype);
-    if (self->GetDataType() == inferDtype && isSupportNonContiguous) {
+    if (self->GetDataType() == inferDtype && l0op::IsMulSupportNonContiguous(self, otherTensor)) {
       resTensor = l0op::Mul(selfWithStride, otherTensor, uniqueExecutor.get());
     } else {
       // 固定写法，将输入self转换成连续的tensor
@@ -501,7 +500,7 @@ aclnnStatus aclnnMulGetWorkspaceSize(const aclTensor *self, const aclTensor *oth
     auto promoteType = op::PromoteType(self->GetDataType(), other->GetDataType());
 
     // 调用主体计算函数
-    if (self->GetDataType() == promoteType && other->GetDataType() == promoteType && isSupportNonContiguous) {
+    if (self->GetDataType() == promoteType && other->GetDataType() == promoteType && l0op::IsMulSupportNonContiguous(self, other)) {
       resTensor = l0op::Mul(selfWithStride, otherWithStride, uniqueExecutor.get());
     } else {
       // 固定写法，将输入self转换成连续的tensor
