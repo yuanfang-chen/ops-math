@@ -46,7 +46,13 @@
     ./build_out/cann-ops-math-${vendor_name}_linux-${arch}.run
     ```
     
-    自定义算子包安装路径为`${ASCEND_HOME_PATH}/vendors`，\$\{ASCEND\_HOME\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径，一般为\$\{install\_path\}/cann。注意自定义算子包不支持卸载。
+    自定义算子包安装路径为`${ASCEND_HOME_PATH}/vendors`，\$\{ASCEND\_HOME\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径，一般为\$\{install\_path\}/cann。
+
+3. **（可选）删除自定义算子包**
+
+    注意自定义算子包不支持卸载，可通过如下操作删除：
+
+    请删除vendors\/\$\{vendor\_name}目录，并删除vendors/config.ini中load_priority对应\$\{vendor\_name\}的配置项。
 
 ### ops-math包
 
@@ -87,6 +93,10 @@
     # 卸载命令
     ./${install_path}/cann/share/info/ops_math/script/uninstall.sh
     ```
+
+4. **一键式工具执行**
+
+    上述操作也可以通过一键式工具脚本执行，具体操作参考[一键式工具命令行说明](../../scripts/opsuite/README.md)
 
 ## 本地验证 
 
