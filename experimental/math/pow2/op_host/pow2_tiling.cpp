@@ -117,9 +117,8 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t 
         ubDataNumber = INT8_UB_NUM;
     }
     info.tileBlockNum = (ubSize / BUFFER_NUM / BLOCK_SIZE) / ubDataNumber;
-    if (info.inputBytes == 0) {
-        return ge::GRAPH_FAILED;
-    }
+    OP_CHECK_IF(info.inputBytes == 0,
+        OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
     info.tileDataNum = (info.tileBlockNum * BLOCK_SIZE) / info.inputBytes;
     info.inputLengthAlign256 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
     // ======== 判断标量输入 ========
@@ -154,28 +153,26 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t 
         int idx2 = dimNum2 - 1 - i;
         uint32_t s1 = (idx1 >= 0) ? x1ShapeObj.GetDim(idx1) : 1;
         uint32_t s2 = (idx2 >= 0) ? x2ShapeObj.GetDim(idx2) : 1;
-        if (s1 != s2 && s1 != 1 && s2 != 1) {
-            std::cout << "Broadcast Fail,Please check your input shape" << std::endl;
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_IF((s1 != s2 && s1 != 1 && s2 != 1),
+            OP_LOGE(context, "Broadcast Fail,Please check your input shape"), return ge::GRAPH_FAILED);
         yShapeArr[dimMax  - 1 - i] = (s1 > s2) ? s1 : s2;
     }
     // ===============================================
     // Host 端预计算广播 stride（右对齐 + 安全补齐）
     // ===============================================
-   uint32_t alignedX1[DIMS_LIMIT] = {0};
-uint32_t alignedX2[DIMS_LIMIT] = {0};
-uint32_t alignedY[DIMS_LIMIT]  = {0};
+    uint32_t alignedX1[DIMS_LIMIT] = {0};
+    uint32_t alignedX2[DIMS_LIMIT] = {0};
+    uint32_t alignedY[DIMS_LIMIT]  = {0};
 
-for (uint32_t i = 0; i < dimMax; ++i) {
-    int idx1 = i - (dimMax - dimNum1);
-    alignedX1[i] = (idx1 >= 0) ? x1ShapeArr[idx1] : 1;
+    for (uint32_t i = 0; i < dimMax; ++i) {
+        int idx1 = i - (dimMax - dimNum1);
+        alignedX1[i] = (idx1 >= 0) ? x1ShapeArr[idx1] : 1;
 
-    int idx2 = i - (dimMax - dimNum2);
-    alignedX2[i] = (idx2 >= 0) ? x2ShapeArr[idx2] : 1;
+        int idx2 = i - (dimMax - dimNum2);
+        alignedX2[i] = (idx2 >= 0) ? x2ShapeArr[idx2] : 1;
 
-    alignedY[i] = yShapeArr[i];
-}
+        alignedY[i] = yShapeArr[i];
+    }
 
 // ===============================================
 // 计算输出 stride
@@ -221,39 +218,12 @@ for (uint32_t i = 0; i < dimMax; ++i) {
     info.isSameX1 = isSameX1;
     info.isSameX2 = isSameX2;
 
-    std::cout<<"isSameX1:"<<isSameX1<<std::endl;
-    std::cout<<"isSameX2:"<<isSameX2<<std::endl;
-    std::cout<<"is_input0_scalar:"<<is_input0_scalar<<std::endl;
-    std::cout<<"is_input1_scalar:"<<is_input1_scalar<<std::endl;
-    std::cout<<"yDim:"<<info.yDim<<std::endl;
-    std::cout<<"X1TotalNum:"<<info.X1TotalNum<<std::endl;
-    std::cout<<"X2TotalNum:"<<info.X2TotalNum<<std::endl;
-     for(uint32_t i = 0; i < info.yDim; i++){
-        std::cout<<"alignedX1 ["<<i<<"]:"<<alignedX1[i]<<std::endl;
-    }
-     for(uint32_t i = 0; i < info.yDim; i++){
-        std::cout<<"alignedX2 ["<<i<<"]:"<<alignedX2[i]<<std::endl;
-    }
-     for(uint32_t i = 0; i < info.yDim; i++){
-        std::cout<<"alignedY  ["<<i<<"]:"<<alignedY[i]<<std::endl;
-    }
-    for(uint32_t i = 0; i < info.yDim; i++){
-        std::cout<<"strideX1["<<i<<"]:"<<info.strideX1[i]<<std::endl;
-    }
-    for(uint32_t i = 0; i < info.yDim; i++){
-        std::cout<<"strideX2["<<i<<"]:"<<info.strideX2[i]<<std::endl;
-    }
-    for(uint32_t i = 0; i < info.yDim; i++){
-        std::cout<<"strideY["<<i<<"]:"<<info.strideY[i]<<std::endl;
-    }
     return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, Pow2ShapeInfo& info)
-{
-    if( 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes) {
-        return ge::GRAPH_FAILED;
-    }
+{   
+    OP_CHECK_IF(( 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes), OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
     uint64_t everyCoreInputBlockNum = info.inputLengthAlign256 / BLOCK_SIZE / coreNum;
     info.tailBlockNum = (info.inputLengthAlign256 / BLOCK_SIZE) % coreNum;
     info.smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / info.inputBytes;
@@ -300,9 +270,7 @@ static ge::graphStatus Pow2TilingFunc(gert::TilingContext* context)
     }
     //计算每个core处理的数据块数
     ret = CalculateCoreBlockNums(coreNum, shapeInfo);
-    if (ret != ge::GRAPH_SUCCESS) {
-        return ret;
-    }
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "CalculateCoreBlockNums error"), return ge::GRAPH_FAILED);
     //设置tiling数据
     tiling->smallCoreDataNum =  static_cast<uint32_t>(shapeInfo.smallCoreDataNum);
     tiling->bigCoreDataNum =  static_cast<uint32_t>(shapeInfo.bigCoreDataNum);
