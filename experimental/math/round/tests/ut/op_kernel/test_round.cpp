@@ -60,14 +60,14 @@
  
  // 定义 tiling 结构体（需与 kernel 中 RoundTilingData 一致）
  struct RoundTilingData {
-     uint32_t smallCoreDataNum;
-     uint32_t bigCoreDataNum;
-     uint32_t finalBigTileNum;
-     uint32_t finalSmallTileNum;
-     uint32_t tileDataNum;
-     uint32_t smallTailDataNum;
-     uint32_t bigTailDataNum;
-     uint32_t tailBlockNum;
+     uint64_t smallCoreDataNum;
+     uint64_t bigCoreDataNum;
+     uint64_t finalBigTileNum;
+     uint64_t finalSmallTileNum;
+     uint64_t tileDataNum;
+     uint64_t smallTailDataNum;
+     uint64_t bigTailDataNum;
+     uint64_t tailBlockNum;
      float decimals; // 新增参数：保留小数位数（如 1 表示不缩放，10 表示保留1位小数等）
  };
  

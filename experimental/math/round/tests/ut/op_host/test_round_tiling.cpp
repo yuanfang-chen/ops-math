@@ -35,7 +35,7 @@ protected:
 
 TEST_F(RoundTiling, ascend9101_test_tiling_fp16_001)
 {
-    optiling::RoundCompileInfo compileInfo = {}; 
+    optiling::RoundCompileInfo compileInfo = {16}; 
 
     gert::TilingContextPara tilingContextPara(
         "Round",
@@ -47,7 +47,7 @@ TEST_F(RoundTiling, ascend9101_test_tiling_fp16_001)
         },
         {
             gert::TilingContextPara::OpAttr("decimals", Ops::Math::AnyValue::CreateFrom<int64_t>(0))
-        }
+        },
         &compileInfo
     );
 
@@ -59,13 +59,13 @@ TEST_F(RoundTiling, ascend9101_test_tiling_fp16_001)
         bigCoreDataNum----> 0
         finalBigTileNum---> 0
         finalSmallTileNum-> 1
-        tileDataNum------->4904
+        tileDataNum------->16368
         smallTailDataNum--->16
         bigTailDataNum---> 0
         tailBlockNum------> 0
         decimals---------->1
     */
-    string expectTilingData = "16 0 0 1 4904 16 0 0 1"; // 对应round_tiling_data.h中的RoundTilingData
+    string expectTilingData = "16 0 0 1 16368 16 0 0 1 "; // 对应round_tiling_data.h中的RoundTilingData
     std::vector<size_t> expectWorkspaces = {16777216};  
 
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);

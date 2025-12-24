@@ -16,14 +16,14 @@
  #ifndef ROUND_TILING_DATA_H_
  #define ROUND_TILING_DATA_H_
  struct RoundTilingData {
-    uint32_t smallCoreDataNum; // 小核处理的总数据量大小
-    uint32_t bigCoreDataNum; // 大核处理的总数据量大小
-    uint32_t finalBigTileNum; // 大核上数据搬运次数
-    uint32_t finalSmallTileNum; // 小核上数据搬运次数
-    uint32_t tileDataNum; // 单核单次可处理的数据量大小
-    uint32_t smallTailDataNum; // 小核最后一次搬运处理的数据量大小
-    uint32_t bigTailDataNum; // 大核最后一次搬运处理数据量大小
-    uint32_t tailBlockNum; // 大核个数
+    uint64_t smallCoreDataNum; // 小核处理的总数据量大小
+    uint64_t bigCoreDataNum; // 大核处理的总数据量大小
+    uint64_t finalBigTileNum; // 大核上数据搬运次数
+    uint64_t finalSmallTileNum; // 小核上数据搬运次数
+    uint64_t tileDataNum; // 单核单次可处理的数据量大小
+    uint64_t smallTailDataNum; // 小核最后一次搬运处理的数据量大小
+    uint64_t bigTailDataNum; // 大核最后一次搬运处理数据量大小
+    uint64_t tailBlockNum; // 大核个数
     int64_t decimals;
   };
 #endif

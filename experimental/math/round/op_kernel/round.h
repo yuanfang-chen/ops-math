@@ -63,11 +63,11 @@ public:
         AscendC::TBuf<AscendC::QuePosition::VECCALC> tmpBuf,tmpBuf1; // tmpBuf用于格式转换临时存储变量，tmpBuf1用于x缩放存储变量
         AscendC::GlobalTensor<TYPE_X> xGm;
         AscendC::GlobalTensor<TYPE_Y> yGm;
-        uint32_t coreDataNum;
-        uint32_t tileNum;
-        uint32_t tileDataNum;
-        uint32_t tailDataNum;
-        uint32_t processDataNum;
+        uint64_t coreDataNum;
+        uint64_t tileNum;
+        uint64_t tileDataNum;
+        uint64_t tailDataNum;
+        uint64_t processDataNum;
         float decimals;
     };
     template <typename TYPE_X, typename TYPE_Y, bool IsExistBigCore>
@@ -77,8 +77,8 @@ public:
         ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
         this->tileDataNum = tilingData.tileDataNum;
         this->decimals = tilingData.decimals;
-        uint32_t blockIdx = AscendC::GetBlockIdx();
-        uint32_t globalBufferIndex = tilingData.bigCoreDataNum * AscendC::GetBlockIdx();
+        uint64_t blockIdx = AscendC::GetBlockIdx();
+        uint64_t globalBufferIndex = tilingData.bigCoreDataNum * AscendC::GetBlockIdx();
         // 是否存在大核
         if constexpr (IsExistBigCore)
         {
