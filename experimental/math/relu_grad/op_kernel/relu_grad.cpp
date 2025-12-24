@@ -29,22 +29,25 @@ __global__ __aicore__ void relu_grad(GM_ADDR gradients, GM_ADDR features, GM_ADD
      // REGISTER_TILING_DEFAULT(SqrtTilingData);
      REGISTER_TILING_DEFAULT(ReluGradTilingData);
      GET_TILING_DATA_WITH_STRUCT(ReluGradTilingData, tilingData, tiling);
-     if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
-	     NsReluGrad::KernelReluGrad<float> op;
-	     // op.Init(dy, x, dx, &tilingData);
-	     op.Init(gradients, features, backprops, &tilingData);
-	     op.Process();
-     }  else if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_UINT8)) {
-	     NsReluGrad::KernelReluGrad<uint8_t> op;
-	     op.Init(gradients, features, backprops, &tilingData);
-	     op.Process();
-     }  else if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_INT32)) {
-	     NsReluGrad::KernelReluGrad<int> op;
-	     op.Init(gradients, features, backprops, &tilingData);
-	     op.Process();
-     } else {
-	     NsReluGrad::KernelReluGrad<float> op;
-	     op.Init(gradients, features, backprops, &tilingData);
-	     op.Process();
-     }
+     NsReluGrad::KernelReluGrad<float> op;
+     op.Init(gradients, features, backprops, &tilingData);
+     op.Process();
+     //if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
+     //        NsReluGrad::KernelReluGrad<float> op;
+     //        // op.Init(dy, x, dx, &tilingData);
+     //        op.Init(gradients, features, backprops, &tilingData);
+     //        op.Process();
+     //}  else if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_UINT8)) {
+     //        NsReluGrad::KernelReluGrad<uint8_t> op;
+     //        op.Init(gradients, features, backprops, &tilingData);
+     //        op.Process();
+     //}  else if constexpr(schMode==static_cast<uint32_t>(ReluGradTilingKey::TILING_KEY_EXAMPLE_INT32)) {
+     //        NsReluGrad::KernelReluGrad<int> op;
+     //        op.Init(gradients, features, backprops, &tilingData);
+     //        op.Process();
+     //} else {
+     //        NsReluGrad::KernelReluGrad<float> op;
+     //        op.Init(gradients, features, backprops, &tilingData);
+     //        op.Process();
+     //}
 }
