@@ -263,3 +263,33 @@ bool ExecuteTiling(const gert::TilingContextPara& tilingContextPara, TilingInfo&
     
     return true;
 }
+
+void ExecuteTestCaseWithoutTikingkey(
+    const gert::TilingContextPara& tilingContextPara, ge::graphStatus expectResult, const string& expectTilingData,
+    const std::vector<size_t>& expectWorkspaces)
+{
+    DO_TILING(tilingContextPara);
+
+    // check tiling func
+    EXPECT_EQ(tilingRet, expectResult);
+    if (expectResult == ge::GRAPH_FAILED) {
+        return;
+    }
+
+    // check workspace
+    size_t workspaceCount = tilingContext->GetWorkspaceNum();
+    if (workspaceCount > 0) {
+        auto workspaceSizes = tilingContext->GetWorkspaceSizes(workspaceCount);
+        for (size_t i = 0; i < workspaceCount; i++) {
+            ASSERT_EQ(workspaceSizes[i], expectWorkspaces[i]);
+        }
+    }
+
+    // check tiling key
+    auto tilingKeyResult = tilingContext->GetTilingKey();
+
+    // check tiling data
+    auto rawTilingData = tilingContext->GetRawTilingData();
+    auto tilingDataResult = to_string<int64_t>(rawTilingData->GetData(), rawTilingData->GetDataSize());
+    EXPECT_EQ(tilingDataResult, expectTilingData);
+}
