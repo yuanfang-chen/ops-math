@@ -12,17 +12,13 @@
  * \file floor_div_tiling.cpp
  * \brief floor_div_tiling source file
  */
-
-#include <graph/utils/type_utils.h>
+#include "register/op_impl_registry.h"
 #include "tiling_base/tiling_templates_registry.h"
 #include "log/log.h"
 #include "atvoss/broadcast/broadcast_tiling.h"
 #include "math/floor_div/op_kernel/arch35/floor_div_dag.h"
 #include "math/floor_div/op_kernel/arch35/floor_div_struct.h"
 #include "floor_div_tiling_arch35.h"
-
-using namespace AscendC;
-using namespace ge;
 
 namespace optiling {
 

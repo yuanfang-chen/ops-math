@@ -15,9 +15,7 @@
 #ifndef OPS_BUILD_IN_OP_TILING_RUNTIME_IS_POS_INF_REGBASE_OPTILING_H
 #define OPS_BUILD_IN_OP_TILING_RUNTIME_IS_POS_INF_REGBASE_OPTILING_H
 
-#include "register/op_impl_registry.h"
-#include "atvoss/elewise/elewise_tiling.h"
-#include "atvoss/broadcast/broadcast_tiling.h"
+#include <exe_graph/runtime/tiling_context.h>
 
 namespace optiling {
 

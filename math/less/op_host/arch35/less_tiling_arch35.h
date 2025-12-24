@@ -16,12 +16,9 @@
 #ifndef OPS_BUILD_IN_OP_TILING_RUNTIME_LESS_TILING_H
 #define OPS_BUILD_IN_OP_TILING_RUNTIME_LESS_TILING_H
 
-#include "register/op_def_registry.h"
-#include "tiling/tiling_api.h"
 #include "tiling_base/tiling_base.h"
 
 using namespace Ops::Math::OpTiling;
-using namespace Ops::Base;
 
 namespace optiling {
 

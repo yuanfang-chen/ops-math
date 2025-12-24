@@ -23,9 +23,9 @@
 #define INFINITY (__builtin_inff())
 #endif
 
-namespace IsPosInfOp {
 using namespace Ops::Base;
-using namespace AscendC;
+
+namespace IsPosInfOp {
 constexpr int32_t CAST_MODE = 0;
 constexpr int32_t CMP_MODE = 2;
 constexpr int32_t SELECT_MODE = 1;

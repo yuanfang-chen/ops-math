@@ -16,12 +16,9 @@
 #ifndef OPS_MATH_ADD_OP_HOST_ADD_TILING_ARCH35_H
 #define OPS_MATH_ADD_OP_HOST_ADD_TILING_ARCH35_H
 
-#include "register/op_def_registry.h"
-#include "tiling/tiling_api.h"
 #include "tiling_base/tiling_base.h"
 
 using namespace Ops::Math::OpTiling;
-using namespace Ops::Base;
 
 namespace optiling {
 

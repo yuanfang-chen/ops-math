@@ -24,7 +24,6 @@
 #endif
 
 using namespace Ops::Base;
-using namespace AscendC;
 
 namespace IsNegInfOp {
 constexpr int32_t CAST_MODE = 0;

@@ -16,9 +16,8 @@
 #ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_FLOOR_H_
 #define AIR_CXX_RUNTIME_V2_OP_IMPL_FLOOR_H_
 
-#include "register/op_impl_registry.h"
-#include "atvoss/elewise/elewise_tiling.h"
 #include "tiling_base/tiling_base.h"
+#include "atvoss/elewise/elewise_tiling.h"
 
 using namespace Ops::Math::OpTiling;
 using namespace Ops::Base;

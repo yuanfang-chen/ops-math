@@ -13,16 +13,13 @@
  * \brief   less_equal_tiling_arch35 source file
  */
 
-#include "less_equal_tiling_arch35.h"
-#include <graph/utils/type_utils.h>
+#include "register/op_impl_registry.h"
 #include "tiling_base/tiling_templates_registry.h"
 #include "log/log.h"
 #include "atvoss/broadcast/broadcast_tiling.h"
 #include "math/less_equal/op_kernel/arch35/less_equal_dag.h"
 #include "math/less_equal/op_kernel/arch35/less_equal_struct.h"
-
-using namespace AscendC;
-using namespace ge;
+#include "less_equal_tiling_arch35.h"
 
 namespace optiling {
 

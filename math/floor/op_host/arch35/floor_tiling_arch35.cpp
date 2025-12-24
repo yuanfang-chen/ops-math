@@ -13,10 +13,10 @@
  * \brief
  */
 
-#include "floor_tiling_arch35.h"
+#include "register/op_impl_registry.h"
 #include "log/log.h"
-#include "platform/platform_info.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "atvoss/elewise/elewise_tiling.h"
+#include "floor_tiling_arch35.h"
 
 using namespace ge;
 using namespace Ops::Base;
