@@ -55,7 +55,6 @@ private:
     TBuf<QuePosition::VECCALC> absTmp;
     TBuf<QuePosition::VECCALC> maskTmp;
     TBuf<QuePosition::VECCALC> zeroTmp;
-    // TBuf<QuePosition::VECCALC> oneTmp;
     GlobalTensor<TYPE_X1> x1Gm;
     GlobalTensor<TYPE_X2> x2Gm;
     GlobalTensor<TYPE_Y> yGm;
@@ -129,7 +128,6 @@ __aicore__ inline void Pow2<TYPE_X1, TYPE_X2,  TYPE_Y>::Init(GM_ADDR x1, GM_ADDR
     // === Init Tbuf ===
     pipe.InitBuffer(absTmp, this->tileDataNum * sizeof(float));
     pipe.InitBuffer(zeroTmp, this->tileDataNum * sizeof(float));
-    // pipe.InitBuffer(oneTmp, this->tileDataNum * sizeof(float));
     pipe.InitBuffer(maskTmp, this->tileDataNum * sizeof(uint8_t));
 
     pipe.InitBuffer(x1CastTmp, this->tileDataNum * sizeof(float));
