@@ -17,10 +17,10 @@ $$
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnSWhereGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnSWhere”接口执行计算。
+每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnPow2GetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnPow2”接口执行计算。
 
 ```Cpp
-aclnnStatus aclnnSWhereGetWorkspaceSize(
+aclnnStatus aclnnPow2GetWorkspaceSize(
   const aclTensor *x1, 
   const aclTensor *x2, 
   aclTensor       *out, 
@@ -29,14 +29,14 @@ aclnnStatus aclnnSWhereGetWorkspaceSize(
 ```
 
 ```Cpp
-aclnnStatus aclnnSWhere(
+aclnnStatus aclnnPow2(
   void              *workspace, 
   uint64_t           workspaceSize, 
   aclOpExecutor     *executor, 
   const aclrtStream  stream)
 ```
 
-## aclnnSWhereGetWorkspaceSize
+## aclnnPow2GetWorkspaceSize
 
 - **参数说明：**
 
@@ -151,7 +151,7 @@ aclnnStatus aclnnSWhere(
     </tr>
   </tbody></table>
 
-## aclnnSWhere
+## aclnnPow2
 
 - **参数说明：**
 
@@ -175,7 +175,7 @@ aclnnStatus aclnnSWhere(
     <tr>
       <td>workspaceSize</td>
       <td>输入</td>
-      <td>在Device侧申请的workspace大小，由第一段接口aclnnSWhereGetWorkspaceSize获取。</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnPow2GetWorkspaceSize获取。</td>
     </tr>
     <tr>
       <td>executor</td>
