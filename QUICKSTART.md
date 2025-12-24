@@ -126,5 +126,164 @@ add_example result[7] is: 2.000000
 
 在能运行现有算子的基础上，通过修改代码并观察变化，是学习开发最有效的方式。我们将给AddExample算子的Kernel实现添加调试信息，体验开发、编译、验证的完整闭环。
 
+内置算子的工程目录结构如下，核心代码为`op_host`下`${op_name}_tiling.cpp`文件，以及`op_kernel`下`${op_name}.h`文件：
 
+```
+${op_name}                              # 替换为实际算子名的小写下划线形式
+├── examples                            # 算子调用示例
+│   ├── test_aclnn_${op_name}.cpp       # 算子aclnn调用示例
+├── op_host                             # Host侧实现
+│   ├── ${op_name}_def.cpp              # 算子信息库，定义算子基本信息，如名称、输入输出、数据类型等
+│   ├── ${op_name}_infershape.cpp       # InferShape实现，实现算子形状推导，在运行时推导输出shape
+│   **├── ${op_name}_tiling.cpp         # Tiling实现，将张量划分为多个小块，区分数据类型进行并行计算**
+│   └── CMakeLists.txt                  # Host侧cmakelist文件
+└── op_kernel                           # Device侧Kernel实现
+│   ├── ${op_name}_tiling_key.h         # Tilingkey文件，定义Tiling策略的Key，标识不同的划分方式
+│   ├── ${op_name}_tiling_data.h        # Tilingdata文件，存储Tiling策略相关的配置数据，如块大小、并行度
+│   ├── ${op_name}.cpp                  # Kernel入口文件，包含主函数和调度逻辑
+│   **└── ${op_name}.h                  # Kernel实现文件，定义Kernel头文件，包含函数声明、结构定义、逻辑实现**
+├── tests                               # UT实现
+│   ├── ut                              # tiling/kernel/aclnn UT实现
+└── CMakeLists.txt                      # 算子cmakelist入口
+```
+
+### 1. 在核心kernel实现文件中增加打印：
+找到AddExample算子的核心kernel实现文件[add_example.h](../../examples/add_example/op_kernel/add_example.h)，尝试在Init函数中增加打印：
+
+```
+__aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const AddExampleTilingData* tilingData)
+{
+    **// 在Init函数中增加打印**
+    **AscendC::PRINTF("This is AddExample.\n");**
+    blockLength_ = (tilingData->totalLength + AscendC::GetBlockNum() - 1) / AscendC::GetBlockNum();
+    tileNum_ = tilingData->tileNum;
+    tileLength_ = ((blockLength_ + tileNum_ - 1) / tileNum_ / BUFFER_NUM) ?
+        ((blockLength_ + tileNum_ - 1) / tileNum_ / BUFFER_NUM) : 1;
+        
+    ...
+}
+```
+保存修改后的kernel文件。
+
+### 2.编译、安装修改后的自定义算子包：
+
+参考[编译部署](#编译部署)章节中的第2~5步，完成自定义算子包的编译、安装，调用example进行验证。
+
+如果执行算子样例后看到你添加的“This is AddExample.”信息，说明修改已成功生效，你已完成了第一次算子代码变更。
+
+掌握了基本的修改和调试方法后，你可能会遇到更复杂的逻辑或性能问题。接下来我们介绍算子开发中的常用调试和调优手段。
+
+## 四、算子调试与调优
+### 1. 调试定位：
+算子运行过程中，如果出现算子执行失败、精度异常等问题，可以打印各阶段信息，如Kernel中间结果，进行问题分析和定位。
+
+以`AddExample`算子为例，常见调试方法如下：
+
+* **printf**
+
+  该接口支持打印Scalar类型数据，如整数、字符、布尔型等，详细介绍请参见[《Ascend C API》](https://hiascend.com/document/redirect/CannCommunityAscendCApi)中“算子调测API > printf”。
+  
+  ```c++
+  blockLength_ = (tilingData->totalLength + AscendC::GetBlockNum() - 1) / AscendC::GetBlockNum();
+  tileNum_ = tilingData->tileNum;
+  tileLength_ = ((blockLength_ + tileNum_ - 1) / tileNum_ / BUFFER_NUM) ?
+        ((blockLength_ + tileNum_ - 1) / tileNum_ / BUFFER_NUM) : 1;
+  // 打印当前核计算Block长度
+  AscendC::PRINTF("Tiling blockLength is %llu\n", blockLength_);
+  ```
+* **DumpTensor**
+
+  该接口支持Dump指定Tensor的内容，同时支持打印自定义附加信息，比如当前行号等，详细介绍请参见[《Ascend C API》](https://hiascend.com/document/redirect/CannCommunityAscendCApi)中“算子调测API > DumpTensor”。
+  
+  ```c++
+  AscendC::LocalTensor<T> zLocal = outputQueueZ.DeQue<T>();
+  // 打印zLocal Tensor信息
+  DumpTensor(zLocal, 0, 128);
+  ```
+### 2. 性能调优：
+
+算子运行过程中，如果出现执行性能较差问题，可通过[msProf](https://www.hiascend.com/document/redirect/CannCommunityToolMsprof)性能分析工具分析算子各运行阶段指标数据（如吞吐率、内存占用、耗时等），从而确定问题根源，并针对性地优化。
+
+本章以`AddExample`自定义算子为例，通过采集算子上板运行时各项流水指标分析算子Bound场景。
+
+* **生成可执行文件**：
+    ```
+    bash build.sh --run_example add_example eager cust --vendor_name=custom
+    ```
+
+    调用`AddExample`的example样例，生成算子可执行文件（test_aclnn_add_example），所在目录为本项目`examples/add_example/examples/build/bin/`。
+
+* **采集性能数据**：
+
+进入`AddExample`算子可执行文件目录`examples/add_example/examples/build/bin/`，执行如下命令：
+
+```bash
+msprof op ./test_aclnn_add_example
+```
+采集结果在本项目`examples/add_example/examples/build/bin/OPPROF_*`目录，采集完成后打印如下信息：
+
+``` text
+Op Name: AddExample_a1532827238e1555db7b997c7bce2928_high_performance_1
+Op Type: vector             
+Task Duration(us): 97.861954 
+Block Dim: 8
+Mix Block Dim:
+Device Id: 0
+Pid: 2776181
+Current Freq: 1800
+Rated Freq: 1800
+```
+其中Task Duration是当前算子Kernel耗时，Block Dim是当前算子执行核数。
+
+算子各项流水详细指标可关注`OPPROF_*`下`ArithmeticUtilization`文件，包含了当前各项流水的占比，具体介绍参见[msProf](https://www.hiascend.com/document/redirect/CannCommunityToolMsprof)中”性能数据文件 > msprof op > ArithmeticUtilization（cube及vector类型指令耗时和占比）“章节。
+
+
+## 五、算子验证
+
+开发好的算子完成编译部署后，可通过修改example中的输入验证功能。
+
+- **修改输入、输出数据**：
+修改输入、输出的shape信息，以及初始化数据，构造相应的输入、输出tensor。
+```c++
+int main()
+{
+    ...
+    // 2. 构造输入与输出，需要根据API的接口自定义构造
+    aclTensor* selfX = nullptr;
+    void* selfXDeviceAddr = nullptr;
+    std::vector<int64_t> selfXShape = {32, 4, 4, 4};
+    std::vector<float> selfXHostData(2048, 1);
+    ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+
+    aclTensor* selfY = nullptr;
+    void* selfYDeviceAddr = nullptr;
+    std::vector<int64_t> selfYShape = {32, 4, 4, 4};
+    std::vector<float> selfYHostData(2048, 1);
+    ret = CreateAclTensor(selfYHostData, selfYShape, &selfYDeviceAddr, aclDataType::ACL_FLOAT, &selfY);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+
+    aclTensor* out = nullptr;
+    void* outDeviceAddr = nullptr;
+    std::vector<int64_t> outShape = {32, 4, 4, 4};
+    std::vector<float> outHostData(2048, 1);
+    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+}
+```
+- **执行算子用例、打印输出结果**：
+```
+    bash build.sh --run_example add_example eager cust --vendor_name=custom
+```
+执行算子样例后会打印输出结果。
+
+## 总结
+通过从环境搭建、编译部署AddExample自定义算子包，到修改代码、调试调优，直至完成端到端验证的完整流程，你已初步掌握了基于ops-math仓库算子开发的核心环节。
+
+以上介绍的为快速入门算子开发的最简路径，若需进一步了解各环节内容，请参考：
+
+- [环境部署](../context/quick_install.md)：介绍项目基础环境的搭建，包括软件包和第三方依赖的获取和安装。
+- [编译部署及算子调用](docs/invocation/quick_op_invocation.md)：环境部署后，介绍如何快速编译算子包并实现算子调用。
+- [算子开发](../docs/develop/aicore_develop_guide.md)：环境部署后，介绍如何快速开发算子，包括创建算子工程、实现Tiling和Kernel核心交付件等。
+- [调试调优](docs/debug/op_debug_prof.md)：介绍常见的算子调试和调优方法，如DumpTensor、msProf等。
 
