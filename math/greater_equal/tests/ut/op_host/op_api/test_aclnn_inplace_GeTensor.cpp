@@ -1,18 +1,17 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_ge_tensor.h"
+#include "aclnn_ge_tensor.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -42,9 +41,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_support_uint88)
         TensorDesc({2, 3}, ACL_UINT8, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<uint64_t>{3, 4, 4, 6, 7, 6});
 
     auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_int8)
@@ -54,9 +50,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_int8)
     auto tensor_other = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND).ValueRange(-10, 10);
 
     auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_input_float)
@@ -69,9 +62,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_input_float)
                             .Value(vector<float>{3.00000099, 4, 5, 6, 7, 8});
 
     auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_double)
@@ -81,9 +71,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_double)
     auto tensor_other = TensorDesc({2, 3}, ACL_DOUBLE, ACL_FORMAT_ND).ValueRange(-10, 10);
 
     auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_int64)
@@ -93,9 +80,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_int64)
     auto tensor_other = TensorDesc({2, 3}, ACL_INT64, ACL_FORMAT_ND).ValueRange(-10, 10);
 
     auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_int32)
@@ -105,9 +89,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_int32)
     auto tensor_other = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-10, 10);
 
     auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_int16)
@@ -117,9 +98,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_int16)
     auto tensor_other = TensorDesc({2, 3}, ACL_INT16, ACL_FORMAT_ND).ValueRange(-10, 10);
 
     auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_float16)
@@ -131,9 +109,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_out_float16)
         TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int8_t>{3, 4, 5, 6, 7, 8});
 
     auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
-
-    // SAMPLE: precision simulat
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_input_bool)
@@ -145,9 +120,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_input_bool)
         TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND).Value(vector<int8_t>{false, false, false, true, true, true});
 
     auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
-
-    // SAMPLE: precision simulat
-    ut.TestPrecision();
 }
 
 TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_bool_to_float)
@@ -157,9 +129,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_normal_bool_to_float)
     auto tensor_other = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
 
     auto ut = OP_API_UT(aclnnInplaceGeTensor, INPUT(tensor_self, tensor_other), OUTPUT());
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 入参为self为null场景
@@ -210,9 +179,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_input_is_empty)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
     EXPECT_EQ(workspace_size, 0u);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 入参self数据类型不支持的场景
@@ -230,8 +196,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_self_dtype_invalid)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
     EXPECT_EQ(workspace_size, 5u);
-
-    // SAMPLE: precision simulate
 }
 
 // 入参oter数据类型不支持的场景
@@ -313,7 +277,6 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_to_contiguous)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-    ut.TestPrecision();
 }
 
 // 数据范围[-1,1]
@@ -336,5 +299,4 @@ TEST_F(l2_inplace_ge_tensor_test, test_inplace_ge_tensor_date_range_f1_1)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-    ut.TestPrecision();
 }

@@ -1,12 +1,11 @@
-/**	
- * This program is free software, you can redistribute it and/or modify it.	
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.	
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").	
- * Please refer to the License for details. You may not use this file except in compliance with the License.	
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING	
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.	
- * See LICENSE in the root of the software repository for the full text of the License.	
+/**
+ * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * This file is a part of the CANN Open Software.
+ * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 #include <gtest/gtest.h>
@@ -36,6 +35,7 @@ static std::vector<int64_t> ToVectorForDiagFlat(const gert::Shape& shape)
 }
 
 static void ExeTestCaseForDiagFlat(
+    std::vector<std::vector<int64_t> > expectResults,
     const std::vector<gert::StorageShape>& inputShapes,  // 存储所有输入StorageShape参数
     const std::vector<ge::DataType>& dtypes,             // 存储所有DataType参数
     gert::StorageShape& outStorageShape,
@@ -74,6 +74,9 @@ static void ExeTestCaseForDiagFlat(
 
     /* do infershape */
     EXPECT_EQ(inferShapeFunc(contextHolder.GetContext()), testCaseResult);
+    for (size_t i = 0; i < expectResults.size(); i++) {
+        EXPECT_EQ(ToVectorForDiagFlat(*contextHolder.GetContext()->GetOutputShape(i)), expectResults[i]);
+    }
 }
 
 TEST_F(diagFlatInfer, diag_flat_infershape_case_tiling_key_101)
@@ -95,6 +98,5 @@ TEST_F(diagFlatInfer, diag_flat_infershape_case_tiling_key_101)
     gert::StorageShape outStorageShape = {};
     int64_t attr = 0;
     // 简化后的函数调用
-    ExeTestCaseForDiagFlat(inputShapes, dtypes, outStorageShape, ge::GRAPH_SUCCESS, attr);
-    EXPECT_EQ(ToVectorForDiagFlat(outStorageShape.GetOriginShape()), expectResult);
+    ExeTestCaseForDiagFlat({expectResult}, inputShapes, dtypes, outStorageShape, ge::GRAPH_SUCCESS, attr);
 }

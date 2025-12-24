@@ -1,12 +1,11 @@
 #!/bin/bash
-# This program is free software, you can redistribute it and/or modify it.
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
-# the software repository for the full text of the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
 # ============================================================================
 
 set -euo pipefail
@@ -56,7 +55,7 @@ detect_os() {
                 PKG_MANAGER="yum"
             fi
         else
-            echo "Unsupported Linux version"
+            echo "自动安装脚本不支持该Linux发型版本，请手动安装依赖"
             exit 1
         fi
     elif [[ "$(uname -s)" == "Darwin" ]]; then
@@ -237,19 +236,19 @@ install_cmake() {
                 run_command wget -O - https://apt.kitware.com/keys/kitware-archive-latest.asc 2>/dev/null | gpg --dearmor - | sudo tee /usr/share/keyrings/kitware-archive-keyring.gpg >/dev/null
                 run_command echo 'deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ bionic main' | sudo tee /etc/apt/sources.list.d/kitware.list >/dev/null
                 run_command sudo apt update
-                run_command sudo apt install -y cmake
+                run_command sudo apt install -y cmake make
             else
                 run_command sudo $PKG_MANAGER update
-                run_command sudo $PKG_MANAGER install -y cmake
+                run_command sudo $PKG_MANAGER install -y cmake make
             fi
             ;;
         rhel)
             if grep -q "release 7" /etc/redhat-release; then
                 run_command sudo $PKG_MANAGER install -y epel-release
-                run_command sudo $PKG_MANAGER install -y cmake3
+                run_command sudo $PKG_MANAGER install -y cmake3 make
                 run_command sudo ln -s /usr/bin/cmake3 /usr/bin/cmake
             else
-                run_command sudo $PKG_MANAGER install -y cmake
+                run_command sudo $PKG_MANAGER install -y cmake make
             fi
             ;;
         macos)
@@ -365,7 +364,7 @@ install_googletest() {
             # Install libgtest-dev
             run_command sudo $PKG_MANAGER install -y libgtest-dev
             # Check if gtest source directory exists
-            if [ ! -d "$gtest_src_dir"]; then
+            if [ ! -d "$gtest_src_dir" ]; then
                 echo "googletest source directory not found: $gtest_src_dir"
                 echo "Attempting to reinstall libgtest-dev..."
                 run_command sudo $PKG_MANAGER purge -y libgtest-dev

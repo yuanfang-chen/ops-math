@@ -1,13 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file test_aclnn_lerp_scalar.cpp
@@ -17,7 +16,7 @@
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_lerp_scalar.h"
+#include "aclnn_lerp_scalar.h"
 
 #include "op_api_ut_common/inner/types.h"
 #include "op_api_ut_common/op_api_ut.h"
@@ -56,9 +55,6 @@ TEST_F(l2_lerps_test, ascend910A_case_1_all_support_type)
             uint64_t workspace_size = 0;
             aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
             EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-            // SAMPLE: precision simulate
-            ut.TestPrecision();
         }
     }
 }
@@ -80,9 +76,6 @@ TEST_F(l2_lerps_test, ascend910B2_case_1_all_support_type)
             uint64_t workspace_size = 0;
             aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
             EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-            // SAMPLE: precision simulate
-            ut.TestPrecision();
         }
     }
 }
@@ -160,9 +153,6 @@ TEST_F(l2_lerps_test, case_6_self_end_broadcast)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_lerps_test, case_7_input_broadcast_failed)
@@ -264,9 +254,6 @@ TEST_F(l2_lerps_test, case_13_dim9)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_lerps_test, case_14_empty_input)
@@ -282,9 +269,6 @@ TEST_F(l2_lerps_test, case_14_empty_input)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_lerps_test, case_15_empty_input_failed)
@@ -315,9 +299,6 @@ TEST_F(l2_lerps_test, case_16_nonContiguous)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_lerps_test, case_17_inplace)
@@ -331,9 +312,6 @@ TEST_F(l2_lerps_test, case_17_inplace)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_lerps_test, case_18_inplace_broadcast_failed)

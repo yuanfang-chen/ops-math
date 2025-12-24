@@ -1,37 +1,31 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_floor_divide.h"
+#include "aclnn_floor_divide.h"
 
 #include "op_api_ut_common/inner/types.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
 
+
 using namespace std;
 
 class l2_floor_divide_test : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        cout << "div_test SetUp" << endl;
-    }
+    static void SetUpTestCase() { cout << "div_test SetUp" << endl; }
 
-    static void TearDownTestCase()
-    {
-        cout << "div_test TearDown" << endl;
-    }
+    static void TearDownTestCase() { cout << "div_test TearDown" << endl; }
 };
 
 // 测试ACL_BOOL类型支持
@@ -168,8 +162,7 @@ TEST_F(l2_floor_divide_test, case_other_scalar_floor_support)
 }
 
 // 测试other为scalar超过8维的tensor
-TEST_F(l2_floor_divide_test, case_scalar_shape_dim_9)
-{
+TEST_F(l2_floor_divide_test, case_scalar_shape_dim_9) {
     auto self_tensor_desc = TensorDesc({1, 2, 3, 4, 5, 6, 7, 8, 9}, ACL_FLOAT, ACL_FORMAT_NCHW);
     auto other_tensor_desc = ScalarDesc(2.0f);
     auto out_tensor_desc = TensorDesc({1, 2, 3, 4, 5, 6, 7, 8, 9}, ACL_FLOAT, ACL_FORMAT_NCHW);
@@ -181,8 +174,7 @@ TEST_F(l2_floor_divide_test, case_scalar_shape_dim_9)
 }
 
 // 测试超过8维的tensor
-TEST_F(l2_floor_divide_test, case_shape_dim_9)
-{
+TEST_F(l2_floor_divide_test, case_shape_dim_9) {
     auto self_tensor_desc = TensorDesc({1, 2, 3, 4, 5, 6, 7, 8, 9}, ACL_FLOAT, ACL_FORMAT_NCHW);
     auto out_tensor_desc = TensorDesc({1, 2, 3, 4, 5, 6, 7, 8, 9}, ACL_FLOAT, ACL_FORMAT_NCHW);
 

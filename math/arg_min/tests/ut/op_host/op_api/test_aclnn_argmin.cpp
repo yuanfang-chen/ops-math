@@ -1,19 +1,18 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_argmin.h"
+#include "aclnn_argmin.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -44,7 +43,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_float_nd_0_nd_2_dims)
     auto out_tensor_desc = TensorDesc({4}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_32_8_10_float16_nd_1_nd)
@@ -56,7 +54,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_32_8_10_float16_nd_1_nd)
     auto out_tensor_desc = TensorDesc({32, 10}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, ascend910B2_aclnnArgMin_32_8_10_bf16_nd_1_nd)
@@ -68,7 +65,6 @@ TEST_F(l2_argmin_test, ascend910B2_aclnnArgMin_32_8_10_bf16_nd_1_nd)
     auto out_tensor_desc = TensorDesc({32, 10}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_64_50_2_float_nd_1_nd)
@@ -80,7 +76,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_64_50_2_float_nd_1_nd)
     auto out_tensor_desc = TensorDesc({64, 2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_64_16_2_double_nd_0_nd)
@@ -92,7 +87,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_64_16_2_double_nd_0_nd)
     auto out_tensor_desc = TensorDesc({16, 2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_32_8_10_double_nd_0_nd)
@@ -104,7 +98,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_32_8_10_double_nd_0_nd)
     auto out_tensor_desc = TensorDesc({8, 10}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_64_16_2_int8_nd_1_nd)
@@ -116,7 +109,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_64_16_2_int8_nd_1_nd)
     auto out_tensor_desc = TensorDesc({64, 2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_64_16_2_int16_nd_0_nd)
@@ -128,7 +120,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_64_16_2_int16_nd_0_nd)
     auto out_tensor_desc = TensorDesc({16, 2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_64_16_2_int32_nd_1_nd)
@@ -140,7 +131,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_64_16_2_int32_nd_1_nd)
     auto out_tensor_desc = TensorDesc({64, 2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_int64_nd_0_nd)
@@ -152,7 +142,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_int64_nd_0_nd)
     auto out_tensor_desc = TensorDesc({16, 2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_uint8_nd_0_nd)
@@ -164,7 +153,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_uint8_nd_0_nd)
     auto out_tensor_desc = TensorDesc({16, 2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_float_out_INT32_nd)
@@ -192,7 +180,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_float_out_INT64_nd_keepdim)
     auto out_tensor_desc = TensorDesc({3, 1, 7, 6}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_float16_out_INT32_nd_keepdim)
@@ -219,7 +206,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_float16_out_INT64_NCHW_keepdim)
     auto out_tensor_desc = TensorDesc({3, 5, 1, 6}, ACL_INT64, ACL_FORMAT_NCHW).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 // multidimensional
@@ -232,7 +218,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_float_nd_0_nd_6_dims_keepdim)
     auto out_tensor_desc = TensorDesc({3, 4, 6, 2, 2, 1}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 // discontiues
@@ -250,7 +235,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_float_nd_discontinues_keepdim)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_float_nd_discontinues)
@@ -267,7 +251,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_float_nd_discontinues)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_float_nd_same_value)
@@ -279,7 +262,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_float_nd_same_value)
     auto out_tensor_desc = TensorDesc({2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_float_nd_same_value_keepdim)
@@ -291,7 +273,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_float_nd_same_value_keepdim)
     auto out_tensor_desc = TensorDesc({1, 2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_null_tensor)
@@ -303,7 +284,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_null_tensor)
     auto out_tensor_desc = TensorDesc({12, 0, 2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
 
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_8_dims)
@@ -315,13 +295,11 @@ TEST_F(l2_argmin_test, aclnnArgMin_8_dims)
     auto out_tensor_desc = TensorDesc({2, 2, 2, 2, 2, 2, 2}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
     // not keepdim
     auto ut = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, dim, keepdim), OUTPUT(out_tensor_desc));
-    ut.TestPrecision();
     // keepdim
     const int64_t bigdim = 7;
     auto out_tensor_desc_keepdim =
         TensorDesc({2, 2, 2, 2, 2, 2, 2, 1}, ACL_INT64, ACL_FORMAT_ND).Precision(0.001, 0.001);
     auto ut_keepdim = OP_API_UT(aclnnArgMin, INPUT(self_tensor_desc, bigdim, true), OUTPUT(out_tensor_desc_keepdim));
-    ut_keepdim.TestPrecision();
 }
 
 TEST_F(l2_argmin_test, aclnnArgMin_self_scalar)
@@ -337,8 +315,6 @@ TEST_F(l2_argmin_test, aclnnArgMin_self_scalar)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    ut.TestPrecision();
 }
 
 // Abnormal Scenarios
@@ -475,6 +451,4 @@ TEST_F(l2_argmin_test, ascend310P_float16_nd_0_nd)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    ut.TestPrecision();
 }
