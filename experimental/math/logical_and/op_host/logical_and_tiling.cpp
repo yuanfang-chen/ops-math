@@ -156,9 +156,8 @@ namespace optiling {
         uint64_t ubSize;
         int64_t coreNum;
         ge::graphStatus ret = GetPlatformInfo(context, ubSize, coreNum);
-        if (ret != ge::GRAPH_SUCCESS) {
-            return ret;
-        }
+        OP_CHECK_IF(ret != ge::GRAPH_SUCCESS,
+            OP_LOGE(context, "GetPlatformInfo error"), return ret);
         
         // 获取输入数据信息和动态决定buffer数量
         uint64_t inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin32;
@@ -166,9 +165,8 @@ namespace optiling {
         
         ret = GetShapeAttrsInfo(context, ubSize, coreNum, inputNum, inputBytes, tileBlockNum,
                                tileDataNum, inputLengthAlgin32, bufferNum);
-        if (ret != ge::GRAPH_SUCCESS) {
-            return ret;
-        }
+        OP_CHECK_IF(ret != ge::GRAPH_SUCCESS,
+            OP_LOGE(context, "GetShapeAttrsInfo error"), return ret);
 
         // 计算coreNum
         uint64_t calcCoreNum = inputNum / TILE_SPLIT_NUM;
@@ -183,9 +181,9 @@ namespace optiling {
                                     tileDataNum, smallCoreDataNum, bigCoreDataNum,
                                     smallTailDataNum, bigTailDataNum, finalSmallTileNum,
                                     finalBigTileNum, tailBlockNum);
-        if (ret != ge::GRAPH_SUCCESS) {
-            return ret;
-        }
+        OP_CHECK_IF(ret != ge::GRAPH_SUCCESS,
+            OP_LOGE(context, "CalculateCoreBlockNums error"), return ret);
+
         
         // 设置tiling数据
         tiling->smallCoreDataNum = smallCoreDataNum;

@@ -21,8 +21,8 @@
 
 enum class LogicalAndTilingKey : uint32_t
 {
-    TILING_KEY_EXAMPLE_DB = 0,
-    TILING_KEY_EXAMPLE_NDB = 1,
+    TILING_KEY_DB = 0,
+    TILING_KEY_NDB = 1,
 };
 
 template <uint32_t schMode>
@@ -32,13 +32,13 @@ __global__ __aicore__ void logical_and(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADD
     GET_TILING_DATA_WITH_STRUCT(LogicalAndTilingData, tilingData, tiling);
     AscendC::TPipe pipe;
     // 场景1
-    if constexpr (schMode == static_cast<uint32_t>(LogicalAndTilingKey::TILING_KEY_EXAMPLE_DB))
+    if constexpr (schMode == static_cast<uint32_t>(LogicalAndTilingKey::TILING_KEY_DB))
     {
         NsLogicalAnd::LogicalAnd<DOUBLE_BUFFER_NUM> op; // 算子kernel实例获取
         op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
         op.Process();                       // 算子kernel实例执行
     }
-    if constexpr (schMode == static_cast<uint32_t>(LogicalAndTilingKey::TILING_KEY_EXAMPLE_NDB))
+    if constexpr (schMode == static_cast<uint32_t>(LogicalAndTilingKey::TILING_KEY_NDB))
     {
         NsLogicalAnd::LogicalAnd<SINGLE_BUFFER_NUM> op; // 算子kernel实例获取
         op.Init(x1, x2, y, &tilingData, &pipe);        // 算子kernel实例初始化
