@@ -101,6 +101,7 @@ int main()
     float startValue = 2.0;
     float endValue = 29.0;
     float stepValue = 3.0;
+<<<<<<< HEAD
     std::vector<float> startVec = {startValue};
     aclFloatArray *start = aclCreateFloatArray(startVec.data(), startVec.size());
     std::vector<float> endVec = {endValue};
@@ -111,6 +112,17 @@ int main()
     // 计算输出长度
     int64_t outputLength = static_cast<int64_t>(abs(ceil((endValue - startValue) / stepValue)));
     std::cout << "输出数据长度为：" << outputLength << endl;
+=======
+    aclScalar* start = aclCreateScalar(&startValue, aclDataType::ACL_FLOAT);
+    aclScalar* end = aclCreateScalar(&endValue, aclDataType::ACL_FLOAT);
+    aclScalar* step = aclCreateScalar(&stepValue, aclDataType::ACL_FLOAT);
+
+  
+    
+    //计算输出长度
+    int64_t outputLength=static_cast<int64_t>(abs(  ceil( (endValue-startValue)/stepValue ) )  );
+    std::cout<<"输出数据长度为："<<outputLength<<endl;
+>>>>>>> 0021a254... refine
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
     std::vector<int64_t> outShape = {outputLength};
@@ -123,6 +135,11 @@ int main()
     aclOpExecutor* executor;
 
     // 4. 调用aclnn第一段接口
+<<<<<<< HEAD
+=======
+    
+    ret = aclnnRangeGetWorkspaceSize(start,end,step,out ,&workspaceSize, &executor);
+>>>>>>> 0021a254... refine
 
     ret = aclnnRangeGetWorkspaceSize(start, end, step, out, &workspaceSize, &executor);
     if (ret != ACL_SUCCESS) {
@@ -159,6 +176,7 @@ int main()
 
     // 9. 释放device资源
     aclrtFree(outDeviceAddr);
+    
     if (workspaceSize > static_cast<uint64_t>(0)) {
         aclrtFree(workspaceAddr);
     }
