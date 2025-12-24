@@ -1,125 +1,117 @@
-# 算子开发快速入门：基于ops-math仓库
+# 算子开发快速入门：基于ops-math仓
 
-本指南旨在帮助你快速上手基于`ops-math`算子仓的算子开发。我们将从环境搭建开始，完整走通一个算子的编译、部署、开发、调试和验证的全流程。
+本指南旨在帮助你快速上手基于CANN和`ops-math`算子仓库的算子开发。通过一个从零开始的完整流程，你将学会如何将一个算子代码编译部署、运行验证，并进一步完成修改、调试和性能分析。
 
-1. [环境安装](#环境安装)：通过使用Docker镜像快速部署环境。
-   
-2. [编译部署](#编译部署)：编译自定义算子包并进行安装，快速调用算子example验证。
+## 目录导读
+1.  **[环境安装](#环境安装)**：通过Docker快速搭建算子开发环境。
+2.  **[编译部署](#编译部署)**：编译自定义算子包并进行安装，快速调用算子example验证。
+3.  **[算子开发](#算子开发)**：通过修改现有算子Kernel，体验开发、编译、验证的完整闭环。
+4.  **[算子调试与调优](#算子调试与调优)**：掌握定位逻辑错误的调试方法和分析性能瓶颈的调优工具。
+5.  **[算子验证](#算子验证)**：学习如何修改测试用例，以验证算子在不同输入下的功能正确性。
 
-3. [算子开发](#算子开发)：完成算子样例修改并重新编译部署，验证修改是否生效。
-
-4. [算子调试与调优](#算子调试与调优)：介绍printf、dumptensor2种算子调试方法，以及msprof算子性能采集方法。
-
-5. [算子验证](#算子验证)：介绍通过aclnn接口调用，完成算子基本功能验证。
+完成以上步骤，你将对自定义算子开发的全流程有一个清晰的实践认知。
 
 ## 一、环境安装
 
-在开始算子开发前，你需要一个包含CANN及前置依赖的环境，使用Docker镜像是最高效的方式。
+算子开发的第一步是准备一个包含CANN及算子仓前置依赖的环境，使用Docker镜像是最高效的方式。
 
 **前提条件**：
-*  宿主机已安装Docker引擎，docker版本必须为1.11.2及以上
-*  宿主机已安装驱动与固件，安装指导详见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》。
+*   **Docker环境**：宿主机已安装Docker引擎（版本1.11.2及以上）。
+*   **驱动与固件**：宿主机已安装昇腾NPU的驱动与固件。安装指导详见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》。
 
 ### 1. 下载镜像
-你可以从昇腾官方镜像仓库获取所需的开发环境镜像。推荐使用`[xxxxxx](https://www.hiascend.com/xxxxxx)`基础镜像，它已预集成CANN软件包及ops-math所需要的其它依赖。
+从昇腾镜像仓库拉取已预集成CANN软件包及`ops-math`所需依赖的镜像`[xxxxxx](https://www.hiascend.com/xxxxxx)`。
 
-*   **登录**：需以root登录docker所在的宿主机。
-*   **拉取镜像**：
-    ```
-    # 示例：拉取一个x86架构基于ubuntu的CANN镜像（arm架构请指定--platform=arm64）
-    docker pull --platform=amd64 swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.3.rc2-910b-ubuntu22.04-py3.11
-    ```
-    镜像文件较大，下载需要一些时间。
+*   **操作步骤**：
+    1.  以root用户登录宿主机。
+    2.  执行拉取命令（请根据你的宿主机架构选择）：
+        ```bash
+        # 示例：拉取x86架构的CANN 8.3开发镜像
+        docker pull --platform=amd64 swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.3.rc2-910b-ubuntu22.04-py3.11
+        # 如果是ARM架构，请使用 --platform=arm64
+        ```
+        > **注意**：镜像文件较大，下载需要一定时间。
 
 ### 2. Docker运行
 拉取镜像后，需要以特定参数启动容器，以便容器内能访问宿主的昇腾设备。
 
-```
-# 假设您的NPU设备安装在/dev/davinci1上，并且您的NPU驱动程序安装在/usr/local/Ascend上：
+```bash
+# 启动容器
 docker run \
-    --name cann_container \          # 为容器指定一个名称，便于后续管理
-    --device /dev/davinci0 \         # 映射指定的NPU设备到容器内（关键：/dev/davinci0对应系统中第0张NPU卡，请根据`npu-smi info`命令输出的实际设备号调整此编号）
-    --device /dev/davinci_manager \  # 映射NPU设备管理接口
+    --name cann_container \          # 为容器命名，便于管理
+    --device /dev/davinci0 \         # 映射NPU设备卡（关键：/dev/davinci0对应第0张卡，请根据`npu-smi info`输出调整编号）
+    --device /dev/davinci_manager \  # 映射设备管理接口
     --device /dev/devmm_svm \        # 映射设备内存管理接口
     --device /dev/hisi_hdc \         # 映射主机-设备通信接口
-    -v /usr/local/dcmi:/usr/local/dcmi \                    # 挂载设备容器管理接口工具和库
+    -v /usr/local/dcmi:/usr/local/dcmi \                    # 挂载设备容器管理接口
     -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \      # 挂载npu-smi工具，用于查看NPU状态
-    -v /usr/local/Ascend/driver/lib64/:/usr/local/Ascend/driver/lib64/ \  # 挂载NPU驱动库
+    -v /usr/local/Ascend/driver/lib64/:/usr/local/Ascend/driver/lib64/ \  # 挂载驱动库
     -v /usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info \  # 挂载驱动版本信息文件
     -v /etc/ascend_install.info:/etc/ascend_install.info \  # 挂载安装信息文件
     -it \  # 以交互模式运行并分配一个伪终端
-    swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.3.rc2-910b-ubuntu22.04-py3.11 \  # 使用的镜像名称和标签
-    bash  # 容器启动后执行的命令（启动bash shell）
+    swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.3.rc2-910b-ubuntu22.04-py3.11 \  # 指定镜像
+    bash  # 启动bash
 ```
-### 3. 检查环境
-成功进入容器后，请检查CANN环境是否就绪。
 
-*  **检查驱动和工具**：
-    ```
-    # 检查npu-smi工具能否识别设备
+### 3. 检查环境
+进入容器后，验证环境和驱动是否正常。
+
+*   **检查NPU设备**：
+    ```bash
+    # 运行npu-smi，若能正常显示设备信息，则驱动正常
     npu-smi info
     ```
-    如果命令正常执行并显示设备信息（如芯片名称、状态等），则驱动基础正常。
-
-*  **检查CANN安装**：
+*   **检查CANN安装**：
     ```bash
-    # 检查CANN Toolkit是否正常安装，并查看版本
-    ls /usr/local/Ascend/latest/opp/version.info
+    # 查看CANN Toolkit版本信息
+    cat /usr/local/Ascend/latest/opp/version.info
     ```
-环境准备妥当后，就可以着手进行实际的算子开发工作了。我们首先要走通从源代码到可运行算子的标准流程，以此验证整个算子工程是否正常工作。
+
+**环境就绪意味着**：你已经拥有了一个“开箱即用”的算子开发沙箱。接下来，需要在这个沙箱里验证从源码到可运行算子的完整工具链。
 
 ## 二、编译部署
 
-为快速上手基于`ops-math`算子仓的算子开发，需要验证“编码 -> 编译 -> 部署 -> 运行”这条核心路径是否通畅。选择仓库中已有的`add_example`算子进行操作，能够帮助你理解昇腾算子的工程结构、编译产出和部署方式。
+本阶段的目的是**快速走通标准流程**，验证你的开发环境能否成功地将算子源代码编译、打包、安装并运行。我们以仓库内置的`AddExample`算子作为实践对象。
 
 ### 1. 拉取ops-math仓库代码
 
-在容器内，克隆ops-math算子仓的代码。
-```
-# 下载项目源码，以master分支为例
+在容器内获取算子源代码。
+```bash
 git clone https://gitcode.com/cann/ops-math.git
+cd ops-math
 ```
 
 ### 2. 指定add_example算子编译自定义算子包
 
-以AddExample算子为例，假设开发交付件在examples目录，完整代码参见add_example目录。进入项目根目录，执行如下编译命令。
-```
-# bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op_list}]
-# 以add_example算子编译为例
+以AddExample算子为例，进入项目根目录，编译指定的AddExample算子。
+```bash
+# 编译命令格式：bash build.sh --pkg --soc=<芯片版本> --ops=<算子名>
 bash build.sh --pkg --soc=ascend910b --ops=add_example
 ```
-
-若提示如下信息，说明编译成功：
-```
-Self-extractable archive "cann-ops-math-${vendor_name}_linux-${arch}.run" successfully created.
-```
-编译成功后，run包存放于项目根目录的build_out目录下。
+> 成功标志：在build_out目录下生成名为 cann-ops-math-*_linux-*.run 的自定义算子安装包。
 
 ### 3. 安装自定义算子包
-```
-./build_out/cann-ops-math-${vendor_name}_linux-${arch}.run
+```bash
+./build_out/cann-ops-math-*_linux-*.run
 ```
 自定义算子包安装在${ASCEND_HOME_PATH}/opp/vendors路径中，${ASCEND_HOME_PATH}表示CANN软件安装目录，可提前在环境变量中配置。
 
-### 4. 设置环境路径
+### 4. 配置环境变量
 
-将自定义算子包的路径导入环境变量。
+将自定义算子包的路径加入环境变量，确保运行时能够找到。
+```bash
+export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/custom_math/op_api/lib:${LD_LIBRARY_PATH}
 ```
-export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/op_api/lib:${LD_LIBRARY_PATH}
-```
 
-### 5.快速调用算子验证
+### 5.快速验证：运行算子样例
 
-通过项目根目录build.sh脚本，可快速调用算子，验证项目功能是否正常。
+执行内置的算子样例，验证算子功能是否正常。
 
-```
-# bash build.sh --run_example ${op} ${mode} ${pkg_mode} [--vendor_name=${vendor_name}]
-# 以AddExample算子的example执行为例
+```bash
+# 运行命令格式：bash build.sh --run_example <算子名> <运行模式> <包模式>
 bash build.sh --run_example add_example eager cust --vendor_name=custom
 ```
-
-执行算子样例后会打印执行结果，以AddExample算子为例，结果如下：
-
+> 预期输出：终端将打印出加法计算结果，表明算子已成功部署并正确执行。
 ```
 add_example result[0] is: 2.000000
 add_example result[1] is: 2.000000
@@ -130,61 +122,53 @@ add_example result[5] is: 2.000000
 add_example result[6] is: 2.000000
 add_example result[7] is: 2.000000
 ```
+
 成功运行AddExample算子，意味着你已经掌握了标准流程。接下来，我们尝试修改这个算子的核函数代码，这是理解算子开发精髓、学习如何添加自定义逻辑的关键一步。
 
 ## 三、算子开发
+现在，你将从一个“使用者”变为“修改者”。通过给AddExample算子的Kernel函数添加一行简单的打印信息，来体验算子代码开发、编译验证的完整微型闭环。
 
-在能运行现有算子的基础上，通过修改代码并观察变化，是学习开发最有效的方式。我们将给AddExample算子的Kernel实现添加调试信息，体验开发、编译、验证的完整闭环。
+### 1. 了解算子工程结构
+在修改前，先快速了解add_example算子的关键文件：
 
 内置算子的工程目录结构如下，核心代码为`op_host`下`${op_name}_tiling.cpp`文件，以及`op_kernel`下`${op_name}.h`文件：
 
-```
-${op_name}                              # 替换为实际算子名的小写下划线形式
-├── examples                            # 算子调用示例
-│   ├── test_aclnn_${op_name}.cpp       # 算子aclnn调用示例
-├── op_host                             # Host侧实现
-│   ├── ${op_name}_def.cpp              # 算子信息库，定义算子基本信息，如名称、输入输出、数据类型等
-│   ├── ${op_name}_infershape.cpp       # InferShape实现，实现算子形状推导，在运行时推导输出shape
-│   **├── ${op_name}_tiling.cpp         # Tiling实现，将张量划分为多个小块，区分数据类型进行并行计算**
-│   └── CMakeLists.txt                  # Host侧cmakelist文件
-└── op_kernel                           # Device侧Kernel实现
-│   ├── ${op_name}_tiling_key.h         # Tilingkey文件，定义Tiling策略的Key，标识不同的划分方式
-│   ├── ${op_name}_tiling_data.h        # Tilingdata文件，存储Tiling策略相关的配置数据，如块大小、并行度
-│   ├── ${op_name}.cpp                  # Kernel入口文件，包含主函数和调度逻辑
-│   **└── ${op_name}.h                  # Kernel实现文件，定义Kernel头文件，包含函数声明、结构定义、逻辑实现**
-├── tests                               # UT实现
-│   ├── ut                              # tiling/kernel/aclnn UT实现
-└── CMakeLists.txt                      # 算子cmakelist入口
+``` text
+add_example/
+├── op_kernel/               # Device侧核函数实现（运行在NPU上）
+│   ├── add_example.cpp      # Kernel入口
+│   └── add_example.h        # **核心计算逻辑实现文件（本次修改目标）**
+└── op_host/                 # Host侧实现（运行在CPU上）
+    └── add_example_tiling.cpp # 数据切分策略
 ```
 
-### 1. 在核心kernel实现文件中增加打印：
+### 2. 在核心kernel实现文件中增加打印：
 找到AddExample算子的核心kernel实现文件[add_example.h](../../examples/add_example/op_kernel/add_example.h)，尝试在Init函数中增加打印：
 
 ```
 __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const AddExampleTilingData* tilingData)
 {
-    **// 在Init函数中增加打印**
-    **AscendC::PRINTF("This is AddExample.\n");**
+    // ==== 在此处添加一行调试打印 ====
+    AscendC::PRINTF("This is AddExample Kernel Init.\n");
+    
     blockLength_ = (tilingData->totalLength + AscendC::GetBlockNum() - 1) / AscendC::GetBlockNum();
-    tileNum_ = tilingData->tileNum;
-    tileLength_ = ((blockLength_ + tileNum_ - 1) / tileNum_ / BUFFER_NUM) ?
-        ((blockLength_ + tileNum_ - 1) / tileNum_ / BUFFER_NUM) : 1;
-        
-    ...
+    // ... 后续原有代码 ...
 }
 ```
-保存修改后的kernel文件。
+保存修改。
 
-### 2.编译、安装修改后的自定义算子包：
+### 3.重新编译、部署与验证：
 
-参考[编译部署](#编译部署)章节中的第2~5步，完成自定义算子包的编译、安装，调用example进行验证。
+重复[编译部署](#编译部署)章节中的第2至第5步：
+1. **重新编译**：`bash build.sh --pkg --soc=ascend910b --ops=add_example`。
+2. **重新安装**：运行新生成的.run安装包。
+3. **重新验证**：`bash build.sh --run_example add_example eager cust --vendor_name=custom`。
+4. **成功标志**：在运行结果中，除了计算结果，你应能看到打印的 “This is AddExample Kernel Init.” 信息。
 
-如果执行算子样例后看到你添加的“This is AddExample.”信息，说明修改已成功生效，你已完成了第一次算子代码变更。
-
-掌握了基本的修改和调试方法后，你可能会遇到更复杂的逻辑或性能问题。接下来我们介绍算子开发中的常用调试和调优手段。
+完成这一步，你就实现了第一次算子代码变更！ 这证明了你可以修改NPU上执行的核函数代码。当开发更复杂的算子时，你必然会遇到需要定位的逻辑问题或性能瓶颈，因此接下来需要掌握调试和调优的方法。
 
 ## 四、算子调试与调优
-### 1. 调试定位：
+### 1. 调试：定位逻辑与数据问题
 算子运行过程中，如果出现算子执行失败、精度异常等问题，可以打印各阶段信息，如Kernel中间结果，进行问题分析和定位。
 
 以`AddExample`算子为例，常见调试方法如下：
@@ -210,9 +194,9 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
   // 打印zLocal Tensor信息
   DumpTensor(zLocal, 0, 128);
   ```
-### 2. 性能调优：
+### 2. 调优：使用msprof分析性能
 
-算子运行过程中，如果出现执行性能较差问题，可通过[msProf](https://www.hiascend.com/document/redirect/CannCommunityToolMsprof)性能分析工具分析算子各运行阶段指标数据（如吞吐率、内存占用、耗时等），从而确定问题根源，并针对性地优化。
+当算子功能正确后，需要关注其在NPU上的执行效率，可通过[msProf](https://www.hiascend.com/document/redirect/CannCommunityToolMsprof)性能分析工具分析算子各运行阶段指标数据（如吞吐率、内存占用、耗时等），从而确定问题根源，并针对性地优化。
 
 本章以`AddExample`自定义算子为例，通过采集算子上板运行时各项流水指标分析算子Bound场景。
 
@@ -247,53 +231,47 @@ Rated Freq: 1800
 
 算子各项流水详细指标可关注`OPPROF_*`下`ArithmeticUtilization`文件，包含了当前各项流水的占比，具体介绍参见[msProf](https://www.hiascend.com/document/redirect/CannCommunityToolMsprof)中”性能数据文件 > msprof op > ArithmeticUtilization（cube及vector类型指令耗时和占比）“章节。
 
+掌握了调试和调优手段，你的算子开发能力将更加全面。最后，为了确保算子的通用性，需要学习如何构建不同的测试用例对其进行验证。
 
 ## 五、算子验证
 
-开发好的算子完成编译部署后，可通过修改example中的输入验证功能。
+一个健壮的算子需要应对各种合法的输入。通过修改example测试用例中的输入数据，可以验证算子在多种场景下的功能正确性。
+
+### 1. 修改测试输入
+找到并编辑`AddExample`的example（examples/add_example/examples/test_aclnn_add_example.cpp），修改输入张量的形状和数值。
 
 - **修改输入、输出数据**：
 修改输入、输出的shape信息，以及初始化数据，构造相应的输入、输出tensor。
 ```c++
-int main()
-{
-    ...
-    // 2. 构造输入与输出，需要根据API的接口自定义构造
-    aclTensor* selfX = nullptr;
-    void* selfXDeviceAddr = nullptr;
-    std::vector<int64_t> selfXShape = {32, 4, 4, 4};
-    std::vector<float> selfXHostData(2048, 1);
-    ret = CreateAclTensor(selfXHostData, selfXShape, &selfXDeviceAddr, aclDataType::ACL_FLOAT, &selfX);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-
-    aclTensor* selfY = nullptr;
-    void* selfYDeviceAddr = nullptr;
-    std::vector<int64_t> selfYShape = {32, 4, 4, 4};
-    std::vector<float> selfYHostData(2048, 1);
-    ret = CreateAclTensor(selfYHostData, selfYShape, &selfYDeviceAddr, aclDataType::ACL_FLOAT, &selfY);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-
-    aclTensor* out = nullptr;
-    void* outDeviceAddr = nullptr;
-    std::vector<int64_t> outShape = {32, 4, 4, 4};
-    std::vector<float> outHostData(2048, 1);
-    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
+int main() {
+    // ... 初始化代码 ...
+    
+    // 修改前：shape = {32, 4, 4, 4}, 数值全为1
+    // 修改后：将输入shape改为 {8, 8}，并填充不同的测试数据
+    std::vector<int64_t> selfXShape = {8, 8};
+    std::vector<float> selfXHostData(64); // 64 = 8*8
+    // 可使用循环填充更有区分度的数据，例如递增序列
+    for (int i = 0; i < 64; ++i) {
+        selfXHostData[i] = static_cast<float>(i % 10); // 填充0-9的循环值
+    }
+    // 同理修改selfY的输入...
+    
+    // ... 后续执行代码 ...
 }
 ```
-- **执行算子用例、打印输出结果**：
-```
-    bash build.sh --run_example add_example eager cust --vendor_name=custom
-```
-执行算子样例后会打印输出结果。
+### 2. 重新编译并运行验证
 
-## 总结
-通过从环境搭建、编译部署AddExample自定义算子包，到修改代码、调试调优，直至完成端到端验证的完整流程，你已初步掌握了基于ops-math仓库算子开发的核心环节。
+1. 由于只修改了example测试代码，无需重新编译算子包。
 
-以上介绍的为快速入门算子开发的最简路径，若需进一步了解各环节内容，请参考：
+2. 直接重新运行验证命令即可：`bash build.sh --run_example add_example eager cust --vendor_name=custom`
 
-- [环境部署](../context/quick_install.md)：介绍项目基础环境的搭建，包括软件包和第三方依赖的获取和安装。
-- [编译部署及算子调用](docs/invocation/quick_op_invocation.md)：环境部署后，介绍如何快速编译算子包并实现算子调用。
-- [算子开发](../docs/develop/aicore_develop_guide.md)：环境部署后，介绍如何快速开发算子，包括创建算子工程、实现Tiling和Kernel核心交付件等。
-- [调试调优](docs/debug/op_debug_prof.md)：介绍常见的算子调试和调优方法，如DumpTensor、msProf等。
+3. 观察输出结果是否符合运算的预期。
 
+## 总结与进阶
+至此，你已完整体验了基于`ops-math`仓库的算子开发入门流程：从搭建环境，到走通编译部署流程，再到亲手修改代码、调试、性能分析以及构造测试用例。
+这是一个最简化的学习路径。若需深入每个环节，请参考以下详细指南：
+
+- [环境部署](../context/quick_install.md)：更详细的环境搭建说明。
+- [编译部署及算子调用](docs/invocation/quick_op_invocation.md)：深入了解编译参数与调用方式。
+- [算子开发](../docs/develop/aicore_develop_guide.md)：学习如何从零创建算子工程，实现Tiling和Kernel。
+- [调试调优](docs/debug/op_debug_prof.md)：掌握更系统的调试技巧与性能优化方法。
