@@ -22,6 +22,7 @@
 
 #include <cstdint>
 constexpr uint32_t kMaxTensorDims = 8;
+constexpr uint32_t ALIGN32_NEED = 32;
 constexpr uint32_t kMaxIndexPoints = 12; // include 0 and axisLen
 __aicore__ inline void ComputeStrides(const uint32_t shape[], uint32_t dim, uint32_t strides[]) {
     if (dim == 0) return;
@@ -182,8 +183,8 @@ __aicore__ inline void DataCopyPadOutAdaptive(AscendC::GlobalTensor<T> dst, Asce
     const uint64_t totalByte = calCount * sizeof(T);
     uint64_t st =  reinterpret_cast<uint64_t>(src.GetPhyAddr());
     uint64_t en = st + totalByte;
-    uint32_t pre = (32 - st % 32) %32;
-    uint32_t aft = en % 32;
+    uint32_t pre = (ALIGN32_NEED - st % ALIGN32_NEED) %ALIGN32_NEED;
+    uint32_t aft = en % ALIGN32_NEED;
     uint32_t prenum = pre / sizeof(T);
     uint32_t midnum = (totalByte - pre - aft) /sizeof(T);//对齐的可直接搬运
 
@@ -207,8 +208,8 @@ __aicore__ inline void DataCopyPadInAdaptive(AscendC::LocalTensor<T> dst, Ascend
     const uint64_t totalByte = calCount * sizeof(T);
     uint64_t st =  reinterpret_cast<uint64_t>(src.GetPhyAddr());
     uint64_t en = st + totalByte;
-    uint32_t pre = (32 - st % 32) %32;
-    uint32_t aft = en % 32;
+    uint32_t pre = (ALIGN32_NEED - st % ALIGN32_NEED) %ALIGN32_NEED;
+    uint32_t aft = en % ALIGN32_NEED;
     uint32_t prenum = pre / sizeof(T);
     uint32_t midnum = (totalByte - pre - aft) /sizeof(T);//对齐的可直接搬运
     if(prenum != 0){
