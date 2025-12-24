@@ -27,6 +27,7 @@
     {"name":"LinSpace", "compute_units": ["ascend910_93", "ascend910b", "ascend910", "ascend310p"], "auto_sync" : true},
     {"name":"MulAddn", "compute_units": ["ascend910_93","ascend910b"], "auto_sync" : true},
     {"name":"NonFiniteCheck", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
+    {"name":"Pow", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"Pows", "compute_units": ["ascend910_93", "ascend910b", "ascend310p","ascend910"], "auto_sync": true},
     {"name":"Rfft1D", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
     {"name":"RingAttentionUpdate", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
@@ -37,6 +38,5 @@
     {"name":"Sqrt", "compute_units": ["ascend910b", "ascend310b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"Transposev", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"SelectV2", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
-    {"name":"TanV2", "compute_units": ["ascend910b", "ascend310b"], "auto_sync" : true, "impl_mode" : "high_performance"},
-    {"name":"Pow", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"}
+    {"name":"TanV2", "compute_units": ["ascend910b", "ascend310b"], "auto_sync" : true, "impl_mode" : "high_performance"}
 ]
