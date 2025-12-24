@@ -14,8 +14,8 @@
 #include "opdev/op_executor.h"
 
 namespace l0op {
-const aclTensor* DropoutDoMask(const aclTensor* input, const aclTensor* mask, const aclTensor* prob,
-                               aclOpExecutor* executor);
+const aclTensor* DropoutDoMask(
+    const aclTensor* input, const aclTensor* mask, const aclTensor* prob, aclOpExecutor* executor);
 }
 
-#endif  // OP_API_INC_LEVEL0_OP_DROPOUT_DO_MASK_OP_H_
+#endif // OP_API_INC_LEVEL0_OP_DROPOUT_DO_MASK_OP_H_

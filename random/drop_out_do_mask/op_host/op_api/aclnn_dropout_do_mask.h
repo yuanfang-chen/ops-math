@@ -22,15 +22,15 @@ extern "C" {
  * @brief aclnnDropoutDoMask的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_rand
  */
-ACLNN_API aclnnStatus aclnnDropoutDoMaskGetWorkspaceSize(const aclTensor* self, const aclTensor* mask, double prob,
-                                                         aclTensor* out, uint64_t* workspaceSize,
-                                                         aclOpExecutor** executor);
+ACLNN_API aclnnStatus aclnnDropoutDoMaskGetWorkspaceSize(
+    const aclTensor* self, const aclTensor* mask, double prob, aclTensor* out, uint64_t* workspaceSize,
+    aclOpExecutor** executor);
 
-ACLNN_API aclnnStatus aclnnDropoutDoMask(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
-                                         aclrtStream stream);
+ACLNN_API aclnnStatus
+aclnnDropoutDoMask(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif  // OP_API_INC_DROPOUT_DO_MASK_H_
+#endif // OP_API_INC_DROPOUT_DO_MASK_H_
