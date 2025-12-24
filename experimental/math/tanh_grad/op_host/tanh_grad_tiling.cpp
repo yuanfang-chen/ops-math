@@ -25,7 +25,6 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-// #define BLOCK_SIZE 32U
 #define UB_DATA_NUM_FLOAT 10U // 对应DT_FLOAT类型的ub分块数量
 #define UB_DATA_NUM_OTHER 16U // 对应DT_FLOAT16, DT_BF16类型的ub分块数量
 constexpr uint32_t BUFFER_NUM = 2;
