@@ -100,35 +100,10 @@
     float startValue = 2.0;
     float endValue = 29.0;
     float stepValue = 3.0;
+    aclScalar* start = aclCreateScalar(&startValue, aclDataType::ACL_FLOAT);
+    aclScalar* end = aclCreateScalar(&endValue, aclDataType::ACL_FLOAT);
+    aclScalar* step = aclCreateScalar(&stepValue, aclDataType::ACL_FLOAT);
 
-    aclTensor* selfStart = nullptr;
-    void* selfStartDeviceAddr = nullptr;
-    std::vector<int64_t> selfStartShape = {1};
-    std::vector<int64_t> selfStartHostData(1, startValue);
-    ret = CreateAclTensor(selfStartHostData, selfStartShape, &selfStartDeviceAddr, aclDataType::ACL_FLOAT, &selfStart);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    const std::vector<float> startVec = {startValue};
-    aclFloatArray* startArray = aclCreateFloatArray(startVec.data(), startVec.size());
-    
-    aclTensor* selfEnd = nullptr;
-    void* selfEndDeviceAddr = nullptr;
-    std::vector<int64_t> selfEndShape = {1};
-    std::vector<int64_t> selfEndHostData(1, endValue);
-    ret = CreateAclTensor(selfEndHostData, selfEndShape, &selfEndDeviceAddr, aclDataType::ACL_FLOAT, &selfEnd);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    const std::vector<float> endVec = {endValue};
-    aclFloatArray* endArray = aclCreateFloatArray(endVec.data(), endVec.size());
-    
-
-    
-    aclTensor* selfStep = nullptr;
-    void* selfStepDeviceAddr = nullptr;
-    std::vector<int64_t> selfStepShape = {1};
-    std::vector<int64_t> selfStepHostData(1, stepValue);
-    ret = CreateAclTensor(selfStepHostData, selfStepShape, &selfStepDeviceAddr, aclDataType::ACL_FLOAT, &selfStep);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    const std::vector<float> stepVec = {stepValue};
-    aclFloatArray* stepArray = aclCreateFloatArray(stepVec.data(), stepVec.size());
   
     
     //计算输出长度
@@ -148,7 +123,7 @@
 
     // 4. 调用aclnn第一段接口
     
-    ret = aclnnRangeGetWorkspaceSize(startArray,endArray,stepArray,out ,&workspaceSize, &executor);
+    ret = aclnnRangeGetWorkspaceSize(start,end,step,out ,&workspaceSize, &executor);
 
     //ret = aclnnRangeTensorGetWorkspaceSize(selfStart, selfEnd, selfStart, out, &workspaceSize, &executor);
     if (ret != ACL_SUCCESS) {
@@ -179,19 +154,17 @@
 
  
     // 8. 释放aclTensor，需要根据具体API的接口定义修改
-    aclDestroyTensor(selfStart);
-    aclDestroyTensor(selfEnd);
-    aclDestroyTensor(selfStep);
-    aclDestroyFloatArray(startArray);
-    aclDestroyFloatArray(endArray);
-    aclDestroyFloatArray(stepArray);
+
+    aclDestroyScalar(start);
+    aclDestroyScalar(end);
+    aclDestroyScalar(step);
+
     aclDestroyTensor(out);
     
     // 9. 释放device资源
-    aclrtFree(selfStartDeviceAddr);
-    aclrtFree(selfEndDeviceAddr);
-    aclrtFree(selfStepDeviceAddr);
+
     aclrtFree(outDeviceAddr);
+    
     if (workspaceSize > static_cast<uint64_t>(0)) {
         aclrtFree(workspaceAddr);
     }
