@@ -183,9 +183,9 @@ int CreateOppInGraph(
     // 自定义代码：添加单算子定义到图中
     auto add1 = op::DiagPart("diag_parg");
     vector<vector<int64_t>> shapes = {
-        {3, 4},
+        {4, 4},
         {
-            3,
+            4,
         }};
 
     ADD_INPUT(1, x, inDtype, shapes[0]);
