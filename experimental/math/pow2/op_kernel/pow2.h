@@ -87,19 +87,19 @@ __aicore__ inline void Pow2<TYPE_X1, TYPE_X2,  TYPE_Y>::Init(GM_ADDR x1, GM_ADDR
     uint64_t coreNum = GetBlockIdx();
     this->globalBufferIndex =tilingData->bigCoreDataNum * coreNum;
     this->tileDataNum =tilingData->tileDataNum;
-    this->is_input0_scalar =tilingData->is_input0_scalar;
+    this->is_input0_scalar = tilingData->is_input0_scalar;
     this->is_input1_scalar = tilingData->is_input1_scalar;
     this->yDim  =tilingData->yDim;
-    const uint32_t* strideX1Src =tilingData->strideX1;
-    const uint32_t* strideX2Src =tilingData->strideX2;
-    const uint32_t* strideYSrc  =tilingData->strideY;
+    const uint32_t* strideX1Src = tilingData->strideX1;
+    const uint32_t* strideX2Src = tilingData->strideX2;
+    const uint32_t* strideYSrc  = tilingData->strideY;
     for (int i = 0; i < 10; ++i) {
         this->strideX1[i] = strideX1Src[i];
         this->strideX2[i] = strideX2Src[i];
         this->strideY[i]  = strideYSrc[i];
     }
-    this->isSameX1  =tilingData->isSameX1;
-    this->isSameX2  =tilingData->isSameX2;
+    this->isSameX1  = tilingData->isSameX1;
+    this->isSameX2  = tilingData->isSameX2;
     if (coreNum <tilingData->tailBlockNum) {
         this->coreDataNum = tilingData->bigCoreDataNum;
         this->tileNum = tilingData->finalBigTileNum;
