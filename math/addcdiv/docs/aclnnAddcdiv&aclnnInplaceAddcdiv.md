@@ -99,8 +99,8 @@
       <td>公式中的self。</td>
       <td>
         <ul>
-          <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
+          <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
+          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -114,8 +114,8 @@
       <td>公式中的输入tensor1。</td>
       <td>
         <ul>
-          <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
+          <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
+          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -129,8 +129,8 @@
       <td>公式中的输入tensor2。</td>
       <td>
         <ul>
-          <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
+          <li>self与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
+          <li>self与tensor1、tensor2的shape满足<a href="../../../docs/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -142,7 +142,7 @@
       <td>value</td>
       <td>输入</td>
       <td>公式中的输入value。</td>
-      <td>数据类型需要可转换成self与tensor1、tensor2推导后的数据类型（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
+      <td>数据类型需要可转换成self与tensor1、tensor2推导后的数据类型（参见<a href="../../../docs/context/互转换关系" target="_blank">互转换关系</a>）。</td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
       <td>-</td>
       <td>-</td>
@@ -154,7 +154,7 @@
       <td>公式中的输出out。</td>
       <td>
         <ul>
-          <li>数据类型是self与tensor1、tensor2推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</li>
+          <li>数据类型是self与tensor1、tensor2推导之后可转换的数据类型（参见<a href="../../../docs/context/互转换关系" target="_blank">互转换关系</a>）。</li>
           <li>out与self、tensor1、tensor2 broadcast之后的tensor的shape一致。</li>
         </ul>
       </td>
@@ -311,8 +311,8 @@
       <td>公式中的self与out。</td>
       <td>
         <ul>
-          <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的数据类型可以转换为selfRef的数据类型（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>selfRef与tensor1和tensor2 broadcast之后的tensor的shape满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
+          <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的数据类型可以转换为selfRef的数据类型（参见<a href="../../../docs/context/互转换关系" target="_blank">互转换关系</a>），且推导后的类型需要在支持的输入类型里。</li>
+          <li>selfRef与tensor1和tensor2 broadcast之后的tensor的shape满足<a href="../../../docs/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64
@@ -327,8 +327,8 @@
       <td>公式中的输入tensor1。</td>
       <td>
         <ul>
-          <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>tensor1与tensor2的shape满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
+          <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
+          <li>tensor1与tensor2的shape满足<a href="../../../docs/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -342,8 +342,8 @@
       <td>公式中的输入tensor2。</td>
       <td>
         <ul>
-          <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
-          <li>tensor1与tensor2的shape满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
+          <li>selfRef与tensor1、tensor2的数据类型满足数据类型推导规则（参见<a href="../../../docs/context/互推导关系.md" target="_blank">互推导关系</a>），且推导后的类型需要在支持的输入类型里。</li>
+          <li>tensor1与tensor2的shape满足<a href="../../../docs/context/broadcast关系.md" target="_blank">broadcast关系</a>。</li>
         </ul>
       </td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
@@ -355,7 +355,7 @@
       <td>value</td>
       <td>输入</td>
       <td>公式中的输入value。</td>
-      <td>数据类型需要可转换成selfRef与tensor1、tensor2推导后的数据类型（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
+      <td>数据类型需要可转换成selfRef与tensor1、tensor2推导后的数据类型（参见<a href="../../../docs/context/互转换关系" target="_blank">互转换关系</a>）。</td>
       <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、INT64</td>
       <td>-</td>
       <td>-</td>
@@ -482,8 +482,7 @@
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
-aclnnAddcdiv
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/context/编译与运行样例.md)。
 
 ```Cpp
 #include <iostream>
