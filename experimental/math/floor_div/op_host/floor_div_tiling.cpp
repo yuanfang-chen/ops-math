@@ -23,7 +23,7 @@
 namespace optiling {
 
 using namespace Ops::Math::OpTiling;
-const uint32_t BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);;
+const uint32_t BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
 const uint32_t BUFFER_NUM = 2;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
