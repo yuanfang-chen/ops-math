@@ -138,7 +138,6 @@ __aicore__ inline void Pow2<TYPE_X1, TYPE_X2,  TYPE_Y>::Init(GM_ADDR x1, GM_ADDR
                 IsSameType<TYPE_X2, uint8_t>::value ||IsSameType<TYPE_X2, int8_t>::value  ){
             pipe.InitBuffer(tranCastTmp, this->tileDataNum * sizeof(half));
     }
-
 }
 
 template <typename TYPE_X1, typename TYPE_X2, typename TYPE_Y>

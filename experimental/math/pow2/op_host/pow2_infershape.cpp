@@ -49,7 +49,6 @@ static ge::graphStatus InferShapePow2(gert::InferShapeContext* context)
     for (uint32_t i = 0; i < maxDim; i++) {
         int64_t d1 = (i < dimNum1) ? x1Shape->GetDim(dimNum1 - 1 - i) : 1;
         int64_t d2 = (i < dimNum2) ? x2Shape->GetDim(dimNum2 - 1 - i) : 1;
-        
         if (d1 == d2 || d1 == 1 || d2 == 1) {
             outDims[maxDim - 1 - i] = std::max(d1, d2);
         } else {
