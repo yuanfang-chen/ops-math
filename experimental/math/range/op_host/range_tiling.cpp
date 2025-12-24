@@ -78,7 +78,8 @@ static ge::graphStatus GetInputVal(const gert::Tensor* tensor, ge::DataType type
 {
     switch (type) {
         case ge::DT_FLOAT:
-            val = *tensor->GetData<float>();
+            OP_CHECK_IF(tensor->GetData<float>()==nullptr, OP_LOGE(*tensor->GetData<float>(), "NULL Input,Please Check!"), return ge::GRAPH_FAILED),
+            val=*tensor->GetData<float>();
             break;
         default:
             return ge::GRAPH_FAILED;
