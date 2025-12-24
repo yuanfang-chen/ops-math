@@ -45,6 +45,9 @@ TEST_F(RoundTiling, ascend9101_test_tiling_fp16_001)
         {
             {{{2,8}, {2,8}}, ge::DT_FLOAT16, ge::FORMAT_ND}, // output
         },
+        {
+            gert::TilingContextPara::OpAttr("decimals", Ops::Math::AnyValue::CreateFrom<int64_t>(0))
+        }
         &compileInfo
     );
 
