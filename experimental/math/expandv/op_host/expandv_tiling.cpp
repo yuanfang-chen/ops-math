@@ -56,7 +56,6 @@ namespace optiling {
             uint64_t outShapeArr[MAX_DIMS_DEFAULT]{0};
             uint64_t inStrideArr[MAX_DIMS_DEFAULT]{0};
             uint64_t outStrideArr[MAX_DIMS_DEFAULT]{0};
-
     };
     //平台信息
     static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)

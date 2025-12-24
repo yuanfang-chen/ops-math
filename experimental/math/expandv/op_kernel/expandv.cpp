@@ -37,7 +37,6 @@ enum class ExpandvTilingKey : uint32_t
     TILING_KEY_EXAMPLE_INT16 = 7,
     TILING_KEY_EXAMPLE_UINT16 = 8,
     TILING_KEY_EXAMPLE_UINT32 = 9,
-
 };
 
 template <uint32_t schMode>
@@ -48,5 +47,4 @@ __global__ __aicore__ void expandv(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_A
     NsExpandv::Expandv<DTYPE_X> op; // 算子kernel实例获取
     op.Init(x, y, &tilingData);      // 算子kernel实例初始化
     op.Process();                       // 算子kernel实例执行
-
 }
