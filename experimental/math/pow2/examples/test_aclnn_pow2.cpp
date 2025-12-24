@@ -67,6 +67,7 @@ int CreateAclTensor(
         *deviceAddr);
     return 0;
 }
+
 int testFp32(){
     LOG_PRINT("Test for Fp32\n");
     // 1. （固定写法）device/stream初始化，参考acl API手册
@@ -566,6 +567,7 @@ int testInt8UInt8(){
     aclFinalize();
     return 0;
 }
+
 int testInt8Fp32(){
     LOG_PRINT("Test for testInt8Fp32\n");
     const aclDataType dataTypeX1 = ACL_INT8;             // 数据类型：float
@@ -654,6 +656,7 @@ int testInt8Fp32(){
     aclFinalize();
     return 0;
 }
+
 int testBroadcast(){
     LOG_PRINT("Test for Broadcast\n");
     // 1. （固定写法）device/stream初始化，参考acl API手册
