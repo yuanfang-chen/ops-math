@@ -16,12 +16,6 @@
 
 #include "pow2.h"
 
-enum class Pow2TilingKey : uint32_t
-{
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
-};
-
 template <uint32_t schMode>
 __global__ __aicore__ void pow2(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
