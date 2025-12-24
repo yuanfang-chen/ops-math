@@ -58,7 +58,6 @@ public:
             .AddConfig("ascend910", aicoreConfig)
             .AddConfig("ascend310b", aicoreConfig)
             .AddConfig("ascend310p", aicoreConfig);
-
     }
 };
 OP_ADD(ReflectionPad1dV2);
