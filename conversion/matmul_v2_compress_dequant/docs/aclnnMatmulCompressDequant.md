@@ -29,36 +29,163 @@ $$
 ## 函数原型
 
 每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnMatmulCompressDequantGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnMatmulCompressDequant”接口执行计算。
-
-- `aclnnStatus aclnnMatmulCompressDequantGetWorkspaceSize(const aclTensor* x1, const aclTensor* x2, const aclTensor* compressIndex, const aclTensor* bias, const aclTensor* deqScale, const aclTensor* offsetW, int offsetX, const aclIntArray* compressInfo, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)`
-- `aclnnStatus aclnnMatmulCompressDequant(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)`
+```cpp
+aclnnStatus aclnnMatmulCompressDequantGetWorkspaceSize(
+  const aclTensor*   x1, 
+  const aclTensor*   x2, 
+  const aclTensor*   compressIndex, 
+  const aclTensor*   bias, 
+  const aclTensor*   deqScale, 
+  const aclTensor*   offsetW, 
+  int                offsetX, 
+  const aclIntArray* compressInfo, 
+  aclTensor*         out, 
+  uint64_t*          workspaceSize, 
+  aclOpExecutor**    executor)
+```
+```cpp
+aclnnStatus aclnnMatmulCompressDequant(
+  void*           workspace, 
+  uint64_t        workspaceSize, 
+  aclOpExecutor*  executor, 
+  aclrtStream     stream)
+```
 
 ## aclnnMatmulCompressDequantGetWorkspaceSize
 
 - **参数说明：**
-
-  - x1(aclTensor*, 计算输入)：表示矩阵乘的左输入，Device侧的2维ND格式aclTensor，数据类型仅支持INT8。不支持[非连续的Tensor](common/非连续的Tensor.md)。
-
-  - x2(aclTensor*, 计算输入)：表示压缩后的矩阵乘的右输入，Device侧的1维ND格式aclTensor，为通过msModelSlim工具中weight_compression模块压缩后的输入，数据类型仅支持INT8。不支持[非连续的Tensor](common/非连续的Tensor.md)，公式中$x2\_unzip$的Reduce维度需要与x1的Reduce维度大小相等。
-
-  - compressIndex(aclTensor*, 计算输入)：表示矩阵乘右输入的压缩索引表，Device侧的1维ND格式aclTensor，数据类型支持INT8，通过示例中的msModelSlim工具中获取。
-
-  - bias(aclTensor*, 计算输入)：Device侧的2维ND格式aclTensor，数据类型仅支持INT32，支持空指针传入，shape仅支持(1, n)或者(n), 其中n为输出shape(m, n)的n。
-
-  - deqScale(aclTensor*, 计算输入)：表示反量化参数，Device侧的2维ND格式aclTensor，shape支持(1, n)或者(1, 1), 其中n为输出shape(m, n)中的n, tensor中的值为float通过下述示例中转换后的UINT64的数据，数据类型仅支持UINT64。
-
-  - offsetW(aclTensor*, 计算输入)：表示矩阵乘右输入的偏移量，Device侧的aclTensor，数据类型是INT8，维度与$x2\_unzip$一致, 当前仅支持空指针传入。
-
-  - offsetX(int32, 计算输入)：Host侧的标量，表示矩阵乘左输入的偏移量，数据类型仅支持INT32，当前仅支持0。
-
-  - compressInfo(aclIntArray*, 计算输入)：Host侧整型数据列表，数据类型为INT64。其中包括压缩块信息tilingN、tilingK（通过msModelSlim工具中weight_compression模块压缩后获取，分别表示压缩前shape(n, k)在n方向和k方向上一个基本压缩块的大小），压缩前x2矩阵原始shape（shape为2维，用(n, k)表示），以及压缩块遍历方向的标识。
-
-  - out(aclTensor*, 计算输出)：Device侧的2维aclTensor，数据类型支持FLOAT16。[数据格式](common/数据格式.md)支持ND，不支持[非连续的Tensor](common/非连续的Tensor.md)。
-
-  - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
-
-  - executor(aclOpExecutor**, 出参)：返回op执行器，包含了算子计算流程。
-
+  <table style="undefined;table-layout: fixed; width: 1587px"><colgroup>
+  <col style="width: 159px">
+  <col style="width: 127px">
+  <col style="width: 230px">
+  <col style="width: 400px">
+  <col style="width: 249px">
+  <col style="width: 117px">
+  <col style="width: 117px">
+  <col style="width: 153px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度(shape)</th>
+      <th>非连续tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>x1</td>
+      <td>输入</td>
+      <td>表示矩阵乘的左输入，Device侧的2维ND格式aclTensor。</td>
+      <td>-</td>
+      <td>INT8</td>
+      <td>ND</td>
+      <td>2</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>x2</td>
+      <td>输入</td>
+      <td>表示压缩后的矩阵乘的右输入，Device侧的1维ND格式aclTensor，为通过msModelSlim工具中weight_compression模块压缩后的输入。</td>
+      <td>-</td>
+      <td>INT8</td>
+      <td>ND</td>
+      <td>1</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>compressIndex</td>
+      <td>输入</td>
+      <td>表示矩阵乘右输入的压缩索引表，Device侧的1维ND格式aclTensor。</td>
+      <td>通过示例中的msModelSlim工具中获取</td>
+      <td>INT8</td>
+      <td>ND</td>
+      <td>1</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>bias</td>
+      <td>输入</td>
+      <td>Device侧的2维ND格式aclTensor。</td>
+      <td>支持空指针传入</td>
+      <td>INT8</td>
+      <td>ND</td>
+      <td>2维，shape仅支持(1, n)或者(n)，其中n为输出shape(m, n)的n</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>deqScale</td>
+      <td>输入</td>
+      <td>表示反量化参数，Device侧的2维ND格式aclTensor。</td>
+      <td>tensor中的值为float通过下述示例中转换后的UINT64的数据</td>
+      <td>UINT64</td>
+      <td>ND</td>
+      <td>2维，shape支持(1, n)或者(1, 1), 其中n为输出shape(m, n)中的n</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>offsetW</td>
+      <td>输入</td>
+      <td>表示矩阵乘右输入的偏移量，Device侧的aclTensor。</td>
+      <td>当前仅支持空指针传入</td>
+      <td>INT8</td>
+      <td>-</td>
+      <td>与$x2\_unzip$一致</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>offsetX</td>
+      <td>输入</td>
+      <td>Host侧的标量，表示矩阵乘左输入的偏移量。</td>
+      <td>当前仅支持0</td>
+      <td>INT32</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>compressInfo</td>
+      <td>输入</td>
+      <td>Host侧整型数据列表，数据类型为INT64。其中包括压缩块信息tilingN、tilingK（通过msModelSlim工具中weight_compression模块压缩后获取，分别表示压缩前shape(n, k)在n方向和k方向上一个基本压缩块的大小），压缩前x2矩阵原始shape（shape为2维，用(n, k)表示），以及压缩块遍历方向的标识。</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输入</td>
+      <td>Device侧的2维aclTensor</td>
+      <td>-</td>
+      <td>FLOAT16</td>
+      <td>ND</td>
+      <td>2</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>出参</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>出参</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
 
 - **返回值：**
 
@@ -71,19 +198,75 @@ $$
                                    2. x1和x2 无法做数据类型推导。
                                    3. 推导出的数据类型无法转换为指定输出out的类型。
   ```
+第一段接口完成入参校验，出现以下场景时报错：
+  <table style="undefined;table-layout: fixed; width: 887px"><colgroup>
+  <col style="width: 300px">
+  <col style="width: 200px">
+  <col style="width: 700px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的x1、x2或out是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
+      <td>x1和x2的数据类型和数据格式不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>x1和x2 无法做数据类型推导。</td>
+    </tr>
+    <tr>
+      <td>推导出的数据类型无法转换为指定输出out的类型。</td>
+    </tr>
+  </tbody>
+  </table>
 
 ## aclnnMatmulCompressDequant
 
 - **参数说明：**
-
-  - workspace(void*, 入参)：在Device侧申请的workspace内存地址。
-
-  - workspaceSize(uint64_t, 入参)：在Device侧申请的workspace大小，由第一段接口aclnnMatmulCompressDequantGetWorkspaceSize获取。
-
-  - executor(aclOpExecutor*, 入参)：op执行器，包含了算子计算流程。
-
-  - stream(aclrtStream, 入参)：指定执行任务的Stream。
-
+  <table style="undefined;table-layout: fixed; width: 1000px"><colgroup>
+  <col style="width: 230px">
+  <col style="width: 150px">
+  <col style="width: 750px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnMatmulCompressDequantGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
