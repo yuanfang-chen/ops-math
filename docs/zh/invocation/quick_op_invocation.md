@@ -113,6 +113,7 @@
         - \$\{pkg_mode\}：表示包模式，目前仅支持cust，即自定义算子包。         
         - \$\{vendor\_name\}（可选）：与构建的自定义算子包设置一致，默认名为custom。        
         - \$\{soc_version\}（可选）：表示NPU型号。
+        
         说明：\$\{mode\}为graph时，不指定\$\{pkg_mode\}和\$\{vendor\_name\}
 
     - 完成ops-math包安装后，执行命令如下：
