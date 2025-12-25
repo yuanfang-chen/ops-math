@@ -11,7 +11,7 @@
 #include <array>
 #include <vector>
 
-#include "aclnn_tril.h"
+#include "../../../op_api/aclnn_tril.h"
 
 #include "op_api_ut_common/inner/types.h"
 #include "op_api_ut_common/op_api_ut.h"
