@@ -26,7 +26,7 @@ const std::string ktestcaseFilePath =
 static void GenData() {
   system(("cp -r " + ktestcaseFilePath + "script ./").c_str());
   system("chmod -R 755 ./script");
-  system("cd ./script && python3 reduce_mean_gen_data.py");
+  system("python3 ./script/reduce_mean_gen_data.py");
   char * path_ = get_current_dir_name();
   string path(path_);
   system(("mkdir -p " + ktestcaseFilePath + "data").c_str());
@@ -44,7 +44,6 @@ struct ReduceMeanKernelTest : public testing::Test {
       cout << "reduce_mean_test TearDown\n" << endl;
     }
 };
-
 
 template <typename T1, typename T2>
 void RunReduceMeanKernel(std::vector<std::string> data_files, DataType data_type1, DataType data_type2,
