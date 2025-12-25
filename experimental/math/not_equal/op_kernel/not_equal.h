@@ -1,13 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+  * CANN Open Software License Agreement Version 2.0 (the "License").
+  * Please refer to the License for details. You may not use this file except in compliance with the License.
+  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+  * See LICENSE in the root of the software repository for the full text of the License.
+  */
 
 #include "kernel_operator.h"
 #include "not_equal_tiling_data.h"
@@ -156,7 +155,6 @@ __aicore__ inline void not_equal(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, const NotEqu
     for (int i = compute_start; i < compute_end; i += MAX_TILE_SIZE)
     {
         int _ = min(compute_end - i, MAX_TILE_SIZE);
-        //
         {
             LocalTensor<T> x1 = x1_t_que.AllocTensor<T>();
             LocalTensor<T> x2 = x2_t_que.AllocTensor<T>();
@@ -170,7 +168,6 @@ __aicore__ inline void not_equal(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, const NotEqu
             x1_t_que.EnQue(x1);
             x2_t_que.EnQue(x2);
         }
-        //
         {
             LocalTensor<U> x1 = x1_t_que.DeQue<U>();
             LocalTensor<U> x2 = x2_t_que.DeQue<U>();
@@ -180,7 +177,6 @@ __aicore__ inline void not_equal(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, const NotEqu
             x2_t_que.FreeTensor(x2);
             y_t_que.EnQue(y);
         }
-        //
         {
             LocalTensor<int8_t> y = y_t_que.DeQue<int8_t>();
             int tile_size;
