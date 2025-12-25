@@ -10,11 +10,11 @@
 
 #include "aclnn_add_v3.h"
 #include "add.h"
-#include "math/axpy/op_host/op_api/axpy.h"
+#include "math/axpy/op_api/axpy.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "math/mul/op_host/op_api/mul.h"
-#include "math/logical_and/op_host/op_api/logical_and.h"
+#include "math/logical_and/op_api/logical_and.h"
 #include "math/logical_or/op_host/op_api/logical_or.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
