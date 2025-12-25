@@ -15,7 +15,7 @@
 #include "../op_host/concat_infershape.h"
 #include "log/log.h"
 #include <cstdint>
-#include "common/op_util.h"
+#include "op_util.h"
 
 using namespace ge;
 namespace ops {
