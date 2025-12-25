@@ -21,12 +21,12 @@ template <uint32_t schMode>
 __global__ __aicore__ void round(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
     REGISTER_TILING_DEFAULT(RoundTilingData);                        
     GET_TILING_DATA_WITH_STRUCT(RoundTilingData, tiling_data, tiling); 
-    if constexpr (schMode == TILING_KEY_EXAMPLE_FLOAT) {
+    if constexpr (schMode == static_cast<uint32_t>(RoundTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
         MyRound::KernelRound<DTYPE_X, DTYPE_Y,true> op;
         op.Init(x,y,tiling_data);
         op.Process(); 
         }
-    if constexpr (schMode == TILING_KEY_EXAMPLE_OTHER){
+    if constexpr (schMode == static_cast<uint32_t>(RoundTilingKey::TILING_KEY_EXAMPLE_OTHER)){
         MyRound::KernelRound<DTYPE_X, DTYPE_Y,true> op;
         op.Init(x,y,tiling_data);
         op.Process(); 
