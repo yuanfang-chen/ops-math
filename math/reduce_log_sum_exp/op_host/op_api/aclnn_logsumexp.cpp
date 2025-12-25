@@ -11,7 +11,7 @@
 #include <bitset>
 
 #include "reduce_logsumexp.h"
-#include "../../../add/op_host/op_api/add.h"
+#include "../../../add/op_api/add.h"
 #include "../../../sub/op_host/op_api/sub.h"
 #include "conversion/squeeze/op_host/op_api/squeeze.h"
 #include "../../../reduce_max/op_host/op_api/reduce_max.h"

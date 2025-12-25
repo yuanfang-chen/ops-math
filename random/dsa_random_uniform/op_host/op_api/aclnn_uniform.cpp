@@ -12,7 +12,7 @@
 #include "dsa_random_uniform.h"
 #include "aclnn_kernels/cast.h"
 #include "math/muls/op_host/op_api/muls.h"
-#include "math/add/op_host/op_api/add.h"
+#include "math/add/op_api/add.h"
 #include "conversion/concat/op_host/op_api/concat.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/common/op_error_check.h"

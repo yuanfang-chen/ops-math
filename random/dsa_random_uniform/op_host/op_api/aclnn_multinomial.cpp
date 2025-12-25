@@ -11,7 +11,7 @@
 #include "multinomial_with_replacement.h"
 #include "math/reduce_sum_op/op_host/op_api/reduce_sum_op.h"
 #include "math/abs/op_api/abs.h"
-#include "math/add/op_host/op_api/add.h"
+#include "math/add/op_api/add.h"
 #include "math/sub/op_host/op_api/sub.h"
 #include "math/real_div/op_host/op_api/realdiv.h"
 #include "math/log/op_host/op_api/log.h"
