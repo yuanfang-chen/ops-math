@@ -17,7 +17,7 @@
 #include "conversion/broadcast_to/op_host/op_api/broadcast_to.h"
 #include "reduce_std_with_mean.h"
 #include "math/reduce_var/op_host/op_api/reduce_var.h"
-#include "math/add/op_host/op_api/add.h"
+#include "math/add/op_api/add.h"
 #include "math/pow/op_host/op_api/pow.h"
 #include "conversion/fill/op_api/fill.h"
 #include "aclnn/aclnn_base.h"
