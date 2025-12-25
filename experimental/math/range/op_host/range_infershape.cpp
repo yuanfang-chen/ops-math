@@ -27,94 +27,46 @@
 #include "register/op_impl_registry.h"
 #include "register/op_def_registry.h"
 #include "graph/utils/type_utils.h"
-
 using namespace ge;
+
 namespace ops {
+const size_t startIdx=0;
+const size_t endIdx=1;
+const size_t stepIdx=2;
+const size_t outputIdx=0;
+static ge::graphStatus GetInputVal(const gert::Tensor* tensor, ge::DataType type, float& val)
+{
+    switch (type) {
+        case ge::DT_FLOAT:
+            OP_CHECK_IF(tensor->GetData<float>()==nullptr, OP_LOGE(*tensor->GetData<float>(), "NULL Input,Please Check!"), return ge::GRAPH_FAILED),
+            val=*tensor->GetData<float>();
+            break;
+        default:
+            return ge::GRAPH_FAILED;
+    }
+    return ge::GRAPH_SUCCESS;
+}
 
 static ge::graphStatus InferShape(gert::InferShapeContext* context)
 {
-    printf("[InferShape] ENTER\n");
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    auto tensorStart = context->GetInputTensor(startIdx);
+    auto tensorEnd = context->GetInputTensor(endIdx);
+    auto tensorStep = context->GetInputTensor(stepIdx);
+    OP_CHECK_IF(tensorStart == nullptr || tensorEnd == nullptr || tensorStep == nullptr, OP_LOGE(context, "Fault context,Please Check!"), return ge::GRAPH_FAILED);
 
-    // 检查context指针是否为空
-    if (context == nullptr) {
-        printf("[InferShape] ERROR: InferShapeContext is null!\n");
-        return ge::GRAPH_FAILED;
-    }
-
-    auto tensorStart = context->GetInputTensor(0);
-    auto tensorEnd = context->GetInputTensor(1);
-    auto tensorStep = context->GetInputTensor(2);
-
-    if (tensorStart == nullptr || tensorEnd == nullptr || tensorStep == nullptr) {
-        printf("[InferShape] ERROR: One or more input tensors are null!\n");
-        return ge::GRAPH_FAILED;
-    }
-
-    // 计算Range的输出长度: ceil((end - start) / step)
     float startVal = 0.0f, endVal = 0.0f, stepVal = 1.0f;
-
-    // 根据数据类型获取值
-    const auto inputDataType_1 = context->GetInputDesc(0)->GetDataType();
-    const auto inputDataType_2 = context->GetInputDesc(1)->GetDataType();
-    const auto inputDataType_3 = context->GetInputDesc(2)->GetDataType();
-
-    // 获取start值 - 参考Range的实现，只支持float
-    switch (inputDataType_1) {
-        case ge::DT_FLOAT:
-            startVal = *reinterpret_cast<const float*>(tensorStart);
-            break;
-        case ge::DT_INT64:
-            startVal = static_cast<float>(*reinterpret_cast<const int64_t*>(tensorStart));
-            break;
-        default:
-            printf("[InferShape] ERROR: Unsupported start data type\n");
-            return ge::GRAPH_FAILED;
-    }
-
-    // 获取end值
-    switch (inputDataType_2) {
-        case ge::DT_FLOAT:
-            endVal = *reinterpret_cast<const float*>(tensorEnd);
-            break;
-        case ge::DT_INT64:
-            endVal = static_cast<float>(*reinterpret_cast<const int64_t*>(tensorEnd));
-            break;
-        default:
-            printf("[InferShape] ERROR: Unsupported end data type\n");
-            return ge::GRAPH_FAILED;
-    }
-
-    // 获取step值
-    switch (inputDataType_3) {
-        case ge::DT_FLOAT:
-            stepVal = *reinterpret_cast<const float*>(tensorStep);
-            break;
-        case ge::DT_INT64:
-            stepVal = static_cast<float>(*reinterpret_cast<const int64_t*>(tensorStep));
-            break;
-        default:
-            printf("[InferShape] ERROR: Unsupported step data type\n");
-            return ge::GRAPH_FAILED;
-    }
-
-    // 计算输出长度: ceil(abs(end - start) / abs(step))
     float diff = std::abs(endVal - startVal);
     float stepAbs = std::abs(stepVal);
+    if(stepAbs==0) return ge::GRAPH_FAILED;
     int64_t output_length = static_cast<int64_t>(std::ceil(diff / stepAbs));
 
-    gert::Shape* y_shape = context->GetOutputShape(0);
-    if (y_shape == nullptr) {
-        printf("[InferShape] ERROR: Output shape is null!\n");
-        return ge::GRAPH_FAILED;
-    }
-
+    gert::Shape* y_shape = context->GetOutputShape(outputIdx);
+    OP_CHECK_IF(y_shape==nullptr, OP_LOGE(context, "y_shape is nullptr"), return ge::GRAPH_FAILED);
     y_shape->SetDimNum(1);
     y_shape->SetDim(0, output_length);
 
-    printf("[InferShape] EXIT\n");
     return ge::GRAPH_SUCCESS;
-    
 }
-
-IMPL_OP_INFERSHAPE(Range).InputsDataDependency({0,1,2}).InferShape(InferShape);
+IMPL_OP_INFERSHAPE(Range).InputsDataDependency({0, 1, 2}).InferShape(InferShape);
 } // namespace ops

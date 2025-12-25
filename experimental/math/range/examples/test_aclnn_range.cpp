@@ -9,88 +9,89 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
- #include <iostream>
- #include <vector>
- #include "acl/acl.h"
- #include "aclnn_range.h"
- #include<cmath>
- using namespace std;
- 
- #define CHECK_RET(cond, return_expr) \
-     do {                             \
-         if (!(cond)) {               \
-             return_expr;             \
-         }                            \
-     } while (0)
- 
- #define LOG_PRINT(message, ...)         \
-     do {                                \
-         printf(message, ##__VA_ARGS__); \
-     } while (0)
- 
- int64_t GetShapeSize(const std::vector<int64_t>& shape)
- {
-     int64_t shapeSize = 1;
-     for (auto i : shape) {
-         shapeSize *= i;
-     }
-     return shapeSize;
- }
- 
- void PrintOutResult(std::vector<int64_t>& shape, void** deviceAddr)
- {
-     auto size = GetShapeSize(shape);
-     std::vector<float> resultData(size, 0);
-     auto ret = aclrtMemcpy(
-         resultData.data(), resultData.size() * sizeof(resultData[0]), *deviceAddr, size * sizeof(resultData[0]),
-         ACL_MEMCPY_DEVICE_TO_HOST);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
-     for (int64_t i = 0; i < size; i++) {
-         LOG_PRINT("mean result[%ld] is: %f\n", i, resultData[i]);
-     }
- }
- 
- int Init(int32_t deviceId, aclrtStream* stream)
- {
-     // 固定写法，初始化
-     auto ret = aclInit(nullptr);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
-     ret = aclrtSetDevice(deviceId);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
-     ret = aclrtCreateStream(stream);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
-     return 0;
- }
- 
- template <typename T>
- int CreateAclTensor(
-     const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr, aclDataType dataType,
-     aclTensor** tensor)
- {
-     auto size = GetShapeSize(shape) * sizeof(T);
-     // 2. 申请device侧内存
-     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-     // 3. 调用aclrtMemcpy将host侧数据拷贝到device侧内存上
-     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
-     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
- 
-     // 计算连续tensor的strides
-     std::vector<int64_t> strides(shape.size(), 1);
-     for (int64_t i = shape.size() - 2; i >= 0; i--) {
-         strides[i] = shape[i + 1] * strides[i + 1];
-     }
- 
-     // 调用aclCreateTensor接口创建aclTensor
-     *tensor = aclCreateTensor(
-         shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
-         *deviceAddr);
-     return 0;
- }
- 
- int main()
- {   LOG_PRINT("[TEST]hellorange");
-      // 1. 调用acl进行device/stream初始化
+#include <iostream>
+#include <vector>
+#include "acl/acl.h"
+#include "aclnn_range.h"
+#include <cmath>
+using namespace std;
+
+#define CHECK_RET(cond, return_expr) \
+    do {                             \
+        if (!(cond)) {               \
+            return_expr;             \
+        }                            \
+    } while (0)
+
+#define LOG_PRINT(message, ...)         \
+    do {                                \
+        printf(message, ##__VA_ARGS__); \
+    } while (0)
+
+int64_t GetShapeSize(const std::vector<int64_t>& shape)
+{
+    int64_t shapeSize = 1;
+    for (auto i : shape) {
+        shapeSize *= i;
+    }
+    return shapeSize;
+}
+
+void PrintOutResult(std::vector<int64_t>& shape, void** deviceAddr)
+{
+    auto size = GetShapeSize(shape);
+    std::vector<float> resultData(size, 0);
+    auto ret = aclrtMemcpy(
+        resultData.data(), resultData.size() * sizeof(resultData[0]), *deviceAddr, size * sizeof(resultData[0]),
+        ACL_MEMCPY_DEVICE_TO_HOST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
+    for (int64_t i = 0; i < size; i++) {
+        LOG_PRINT("mean result[%ld] is: %f\n", i, resultData[i]);
+    }
+}
+
+int Init(int32_t deviceId, aclrtStream* stream)
+{
+    // 固定写法，初始化
+    auto ret = aclInit(nullptr);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
+    ret = aclrtSetDevice(deviceId);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
+    ret = aclrtCreateStream(stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
+    return 0;
+}
+
+template <typename T>
+int CreateAclTensor(
+    const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr, aclDataType dataType,
+    aclTensor** tensor)
+{
+    auto size = GetShapeSize(shape) * sizeof(T);
+    // 2. 申请device侧内存
+    auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
+    // 3. 调用aclrtMemcpy将host侧数据拷贝到device侧内存上
+    ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
+
+    // 计算连续tensor的strides
+    std::vector<int64_t> strides(shape.size(), 1);
+    for (int64_t i = shape.size() - 2; i >= 0; i--) {
+        strides[i] = shape[i + 1] * strides[i + 1];
+    }
+
+    // 调用aclCreateTensor接口创建aclTensor
+    *tensor = aclCreateTensor(
+        shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND, shape.data(), shape.size(),
+        *deviceAddr);
+    return 0;
+}
+
+int main()
+{
+    LOG_PRINT("[TEST]hellorange");
+    // 1. 调用acl进行device/stream初始化
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
@@ -100,40 +101,16 @@
     float startValue = 2.0;
     float endValue = 29.0;
     float stepValue = 3.0;
+    std::vector<float> startVec = {startValue};
+    aclFloatArray *start = aclCreateFloatArray(startVec.data(), startVec.size());
+    std::vector<float> endVec = {endValue};
+    aclFloatArray *end = aclCreateFloatArray(endVec.data(), endVec.size());
+    std::vector<float> stepVec = {stepValue};
+    aclFloatArray *step = aclCreateFloatArray(stepVec.data(), stepVec.size());
 
-    aclTensor* selfStart = nullptr;
-    void* selfStartDeviceAddr = nullptr;
-    std::vector<int64_t> selfStartShape = {1};
-    std::vector<int64_t> selfStartHostData(1, startValue);
-    ret = CreateAclTensor(selfStartHostData, selfStartShape, &selfStartDeviceAddr, aclDataType::ACL_FLOAT, &selfStart);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    const std::vector<float> startVec = {startValue};
-    aclFloatArray* startArray = aclCreateFloatArray(startVec.data(), startVec.size());
-    
-    aclTensor* selfEnd = nullptr;
-    void* selfEndDeviceAddr = nullptr;
-    std::vector<int64_t> selfEndShape = {1};
-    std::vector<int64_t> selfEndHostData(1, endValue);
-    ret = CreateAclTensor(selfEndHostData, selfEndShape, &selfEndDeviceAddr, aclDataType::ACL_FLOAT, &selfEnd);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    const std::vector<float> endVec = {endValue};
-    aclFloatArray* endArray = aclCreateFloatArray(endVec.data(), endVec.size());
-    
-
-    
-    aclTensor* selfStep = nullptr;
-    void* selfStepDeviceAddr = nullptr;
-    std::vector<int64_t> selfStepShape = {1};
-    std::vector<int64_t> selfStepHostData(1, stepValue);
-    ret = CreateAclTensor(selfStepHostData, selfStepShape, &selfStepDeviceAddr, aclDataType::ACL_FLOAT, &selfStep);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-    const std::vector<float> stepVec = {stepValue};
-    aclFloatArray* stepArray = aclCreateFloatArray(stepVec.data(), stepVec.size());
-  
-    
-    //计算输出长度
-    int64_t outputLength=static_cast<int64_t>(abs(  ceil( (endValue-startValue)/stepValue ) )  );
-    std::cout<<"输出数据长度为："<<outputLength<<endl;
+    // 计算输出长度
+    int64_t outputLength = static_cast<int64_t>(abs(ceil((endValue - startValue) / stepValue)));
+    std::cout << "输出数据长度为：" << outputLength << endl;
     aclTensor* out = nullptr;
     void* outDeviceAddr = nullptr;
     std::vector<int64_t> outShape = {outputLength};
@@ -141,16 +118,13 @@
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    
     // 3. 调用CANN算子库API，需要修改为具体的Api名称
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
 
     // 4. 调用aclnn第一段接口
-    
-    ret = aclnnRangeGetWorkspaceSize(startArray,endArray,stepArray,out ,&workspaceSize, &executor);
 
-    //ret = aclnnRangeTensorGetWorkspaceSize(selfStart, selfEnd, selfStart, out, &workspaceSize, &executor);
+    ret = aclnnRangeGetWorkspaceSize(start, end, step, out, &workspaceSize, &executor);
     if (ret != ACL_SUCCESS) {
         const char* errMsg = aclGetRecentErrMsg();
         LOG_PRINT("[ERROR] aclnnRangeGetWorkspaceSize failed: %s", errMsg ? errMsg : "nullptr");
@@ -167,7 +141,7 @@
     // 5. 调用aclnn第二段接口
 
     ret = aclnnRange(workspaceAddr, workspaceSize, executor, stream);
- 
+
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRange failed. ERROR: %d\n", ret); return ret);
 
     // 6. （固定写法）同步等待任务执行结束
@@ -177,29 +151,21 @@
     // 7. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     PrintOutResult(outShape, &outDeviceAddr);
 
- 
     // 8. 释放aclTensor，需要根据具体API的接口定义修改
-    aclDestroyTensor(selfStart);
-    aclDestroyTensor(selfEnd);
-    aclDestroyTensor(selfStep);
-    aclDestroyFloatArray(startArray);
-    aclDestroyFloatArray(endArray);
-    aclDestroyFloatArray(stepArray);
+
+    aclDestroyFloatArray(start);
+    aclDestroyFloatArray(end);
+    aclDestroyFloatArray(step);
     aclDestroyTensor(out);
-    
+
     // 9. 释放device资源
-    aclrtFree(selfStartDeviceAddr);
-    aclrtFree(selfEndDeviceAddr);
-    aclrtFree(selfStepDeviceAddr);
     aclrtFree(outDeviceAddr);
     if (workspaceSize > static_cast<uint64_t>(0)) {
         aclrtFree(workspaceAddr);
     }
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
-
     // 10. acl去初始化
     aclFinalize();
-
     return 0;
- }
+}
