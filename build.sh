@@ -982,6 +982,7 @@ assemble_cmake_args() {
     found=0
     for support_unit in "${SUPPORT_COMPUTE_UNIT_SHORT[@]}"; do
       if [[ "$COMPUTE_UNIT" == "$support_unit" ]]; then
+        COMPUTE_UNIT_SHORT=$support_unit
         found=1
         break
       fi
