@@ -27,7 +27,7 @@
     # 编译experimental贡献目录下的用户算子（以Abs算子为例，编译时请以实际贡献算子为准）
     # bash build.sh --pkg --experimental --soc=ascend910b --ops=abs
     ```
-    - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
+    - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93",Ascend 950PR/Ascend 950DT产品使用"ascend950"。
     - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名，默认名为custom。
     - --ops（可选）：\$\{op\_list\}表示待编译算子，不指定时默认编译所有算子。格式形如"abs,add_lora,..."，多算子之间用英文逗号","分隔。
     - --experimental（可选）：表示编译用户保存在experimental贡献目录下的算子。
@@ -68,7 +68,7 @@
     # bash build.sh --pkg --experimental [--jit] --soc=${soc_version}
     ```
     - --jit（可选）：设置后表示不编译算子二进制文件，如需使用aclnn调用算子，该选项无需设置。
-    - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。
+    - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"。Ascend 950PR/Ascend 950DT产品使用"ascend950"。
     - --experimental（可选）：表示编译用户保存在experimental目录下的算子。
 
     若提示如下信息，说明编译成功。
@@ -97,7 +97,7 @@
 
 4. **一键式工具执行**
 
-    上述操作也可以通过一键式工具脚本执行，具体操作参考[一键式工具命令行说明](../../scripts/opsuite/README.md)
+    上述操作也可以通过一键式工具脚本执行，具体操作参考[一键式工具命令行说明](../../../scripts/opsuite/README.md)
 
 ## 本地验证 
 
@@ -121,14 +121,15 @@
 
     - 完成ops-math包安装后，执行命令如下：
         ```bash
-        bash build.sh --run_example ${op} ${mode}
+        bash build.sh --run_example ${op} ${mode} [--soc=${soc_version}]
         # 以Abs算子example执行为例
         # bash build.sh --run_example abs eager
         ```
         
         - \$\{op\}：表示待执行算子，算子名小写下划线形式，如abs。       
         - \$\{mode\}：表示算子执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
-    
+        - \$\{soc_version\}（可选）：表示NPU型号。当设置为"ascend950"时会额外运行"arch35"目录下的示例文件。
+
     执行算子样例后会打印执行结果，以Abs算子为例，结果如下：
 
     ```
@@ -158,6 +159,8 @@
   # bash build.sh -u --[opapi|ophost|opkernel]
   # 方式5: 编译对应功能的UT测试用例但不执行（选其一）
   # bash build.sh -u --noexec --[opapi|ophost|opkernel]
+  # 方式6: 执行UT测试用例时可指定soc编译
+  # bash build.sh -u --[opapi|ophost|opkernel] [--soc=${soc_version}]
     ```
 
     假设验证ophost功能是否正常，执行如下命令：
