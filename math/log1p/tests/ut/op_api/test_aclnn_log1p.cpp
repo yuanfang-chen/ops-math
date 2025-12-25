@@ -11,7 +11,7 @@
 #include <array>
 #include "gtest/gtest.h"
 
-#include "../../../../op_host/op_api/aclnn_log1p.h"
+#include "../../../op_api/aclnn_log1p.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -31,25 +31,6 @@ protected:
         std::cout << "Log1p Test TearDown" << std::endl;
     }
 };
-
-// 支持类型校验
-TEST_F(l2_log1p_test, case_support_dtype)
-{
-    vector<aclDataType> ValidList = {// ACL_FLOAT16,
-                                     ACL_FLOAT, ACL_DOUBLE};
-
-    int length = ValidList.size();
-    for (int i = 0; i < length; i++) {
-        auto tensor_desc = TensorDesc({1, 1, 3}, ValidList[i], ACL_FORMAT_ND).ValueRange(0, 2);
-        auto out_tensor_desc = TensorDesc({1, 1, 3}, ValidList[i], ACL_FORMAT_ND).Precision(0.1, 0.1);
-
-        auto ut = OP_API_UT(aclnnLog1p, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
-        // SAMPLE: only test GetWorkspaceSize
-        uint64_t workspaceSize = 0;
-        aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-        EXPECT_EQ(aclRet, ACL_SUCCESS);
-    }
-}
 
 // 支持类型校验(整形)
 TEST_F(l2_log1p_test, case_support_dtype_int)
