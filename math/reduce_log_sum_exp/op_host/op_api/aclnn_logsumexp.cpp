@@ -19,7 +19,7 @@
 #include "../../../abs/op_host/op_api/abs.h"
 #include "../../../equal/op_host/op_api/equal.h"
 #include "aclnn_kernels/cast.h"
-#include "conversion/fill/op_host/op_api/fill.h"
+#include "conversion/fill/op_api/fill.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn/aclnn_base.h"
 #include "aclnn_kernels/common/op_error_check.h"
