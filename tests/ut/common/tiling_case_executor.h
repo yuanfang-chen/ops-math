@@ -15,6 +15,8 @@
 
 using namespace std;
 
+const string EMPTY_EXPECT_TILING_DATA = "EMPTY_EXPECT_TILING_DATA";
+
 struct TilingInfo {
     int64_t tilingKey = -1;
     std::vector<int64_t> workspaceSizes;
