@@ -13,7 +13,7 @@
 #include "math/pows/op_host/op_api/pows.h"
 #include "conversion/fill/op_api/fill.h"
 #include "aclnn_kernels/cast.h"
-#include "math/square/op_host/op_api/square.h"
+#include "math/square/op_api/square.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "common/op_api_def.h"
 #include "aclnn/aclnn_base.h"
