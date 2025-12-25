@@ -1,18 +1,18 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "../../../op_api/aclnn_frac.h"
+#include "aclnn_frac.h"
 
 #include "op_api_ut_common/inner/types.h"
 #include "op_api_ut_common/op_api_ut.h"
@@ -85,7 +85,7 @@ TEST_F(l2_frac_test, frac_precision)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // ut.TestPrecision();
+    ut.TestPrecision();
 }
 
 TEST_F(l2_frac_test, frac_empty_tensor)
@@ -97,7 +97,7 @@ TEST_F(l2_frac_test, frac_empty_tensor)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // ut.TestPrecision();
+    ut.TestPrecision();
 }
 
 TEST_F(l2_frac_test, frac_non_contiguous)
@@ -109,7 +109,7 @@ TEST_F(l2_frac_test, frac_non_contiguous)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // ut.TestPrecision();
+    ut.TestPrecision();
 }
 
 TEST_F(l2_frac_test, frac_lessDim)
@@ -121,7 +121,7 @@ TEST_F(l2_frac_test, frac_lessDim)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // ut.TestPrecision();
+    ut.TestPrecision();
 }
 
 TEST_F(l2_frac_test, frac_bigDim)
@@ -143,7 +143,7 @@ TEST_F(l2_frac_test, frac_inplace)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // ut.TestPrecision();
+    ut.TestPrecision();
 }
 
 TEST_F(l2_frac_test, frac_bf16_precision)
@@ -157,7 +157,7 @@ TEST_F(l2_frac_test, frac_bf16_precision)
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
         EXPECT_EQ(aclRet, ACL_SUCCESS);
-        // ut.TestPrecision();
+        ut.TestPrecision();
     } else {
         EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
     }
