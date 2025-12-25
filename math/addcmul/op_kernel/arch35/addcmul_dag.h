@@ -9,25 +9,22 @@
  */
 
 /*!
- * \file addcdiv_dag.h
+ * \file addcmul_dag.h
  * \brief
  */
 
-#ifndef ADDCDIV_DAG_H
-#define ADDCDIV_DAG_H
+#ifndef ADDCMUL_DAG_H
+#define ADDCMUL_DAG_H
 
 #include "atvoss/util/dag.h"
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
-#include "atvoss/util/elems.h"
-
-namespace AddcdivOp {
-
+namespace AddcmulOp {
 constexpr int CAST_NONE_MODE = 0;
 constexpr int CAST_RINT_MODE = 1;
 
 template <typename T1, typename T2>
-struct AddcdivOp {
+struct AddcmulFloatOp {
     using OpInputData = Ops::Base::Bind<Ops::Base::Vec::CopyInBrc<T1>, Ops::Base::Placeholder::In0<T1>>;
     using OpInputX1 = Ops::Base::Bind<Ops::Base::Vec::CopyInBrc<T1>, Ops::Base::Placeholder::In1<T1>>;
     using OpInputX2 = Ops::Base::Bind<Ops::Base::Vec::CopyInBrc<T1>, Ops::Base::Placeholder::In2<T1>>;
@@ -38,9 +35,9 @@ struct AddcdivOp {
     using OpCastX2 = Ops::Base::Bind<Ops::Base::Vec::Cast<float, T1, CAST_NONE_MODE>, OpInputX2>;
     using OpCastVal = Ops::Base::Bind<Ops::Base::Vec::Cast<float, T2, CAST_NONE_MODE>, OpInputValue>;
 
-    using OpDivX1X2Res = Ops::Base::Bind<Ops::Base::Vec::DivHighPrecision<float>, OpCastX1, OpCastX2>;
+    using OpMulX1X2Res = Ops::Base::Bind<Ops::Base::Vec::Mul<float>, OpCastX1, OpCastX2>;
     using OpMulAddDstRes =
-        Ops::Base::Bind<Ops::Base::Vec::FusedMulAdd<float>, OpCastInputData, OpDivX1X2Res, OpCastVal>;
+        Ops::Base::Bind<Ops::Base::Vec::FusedMulAdd<float>, OpCastInputData, OpMulX1X2Res, OpCastVal>;
     using OpCastRes = Ops::Base::Bind<Ops::Base::Vec::Cast<T1, float, CAST_RINT_MODE>, OpMulAddDstRes>;
 
     using OpCopyOut = Ops::Base::Bind<Ops::Base::Vec::CopyOut<T1>, Ops::Base::Placeholder::Out0<T1>, OpCastRes>;
@@ -49,6 +46,24 @@ struct AddcdivOp {
     using MemCfg = Ops::Base::MemOptCfg<Ops::Base::MemLevel::LEVEL_2>;
     using OpDag = Ops::Base::DAGSch<Outputs, void, MemCfg>;
 };
-} // namespace AddcdivOp
 
-#endif // ADDCDIV_DAG_H
+template <typename T>
+struct AddcmulInt32Op {
+    using OpInputData = Ops::Base::Bind<Ops::Base::Vec::CopyInBrc<T>, Ops::Base::Placeholder::In0<T>>;
+    using OpInputX1 = Ops::Base::Bind<Ops::Base::Vec::CopyInBrc<T>, Ops::Base::Placeholder::In1<T>>;
+    using OpInputX2 = Ops::Base::Bind<Ops::Base::Vec::CopyInBrc<T>, Ops::Base::Placeholder::In2<T>>;
+    using OpInputValue = Ops::Base::Bind<Ops::Base::Vec::CopyInBrc<T>, Ops::Base::Placeholder::In3<T>>;
+
+    using OpMulX1X2Res = Ops::Base::Bind<Ops::Base::Vec::Mul<T>, OpInputX1, OpInputX2>;
+    using OpMulValRes = Ops::Base::Bind<Ops::Base::Vec::Mul<T>, OpMulX1X2Res, OpInputValue>;
+    using OpAddRes = Ops::Base::Bind<Ops::Base::Vec::Add<T>, OpInputData, OpMulValRes>;
+
+    using OpCopyOut = Ops::Base::Bind<Ops::Base::Vec::CopyOut<T>, Ops::Base::Placeholder::Out0<T>, OpAddRes>;
+
+    using Outputs = Ops::Base::Elems<OpCopyOut>;
+    using MemCfg = Ops::Base::MemOptCfg<Ops::Base::MemLevel::LEVEL_2>;
+    using OpDag = Ops::Base::DAGSch<Outputs, void, MemCfg>;
+};
+} // namespace AddcmulOp
+
+#endif // ADDCMUL_DAG_H

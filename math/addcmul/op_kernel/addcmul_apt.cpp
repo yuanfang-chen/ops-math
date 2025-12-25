@@ -9,22 +9,28 @@
  */
 
 /*!
- * \file addcdiv.cpp
+ * \file addcmul.cpp
  * \brief
  */
 
 #include "kernel_operator.h"
-#include "arch35/addcdiv_dag.h"
-#include "arch35/addcdiv_struct.h"
+#include "arch35/addcmul_dag.h"
+#include "arch35/addcmul_struct.h"
 #include "atvoss/broadcast/broadcast_sch.h"
 
 using namespace AscendC;
 
 template <uint64_t schMode>
-__global__ __aicore__ void addcdiv(
+__global__ __aicore__ void addcmul(
     GM_ADDR input_data, GM_ADDR x1, GM_ADDR x2, GM_ADDR value, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-    using OpDag = AddcdivOp::AddcdivOp<DTYPE_INPUT_DATA, DTYPE_VALUE>::OpDag;
-    Ops::Base::BroadcastSch<schMode, OpDag> sch(tiling);
-    sch.Process(input_data, x1, x2, value, y);
+    if constexpr (std::is_same<DTYPE_INPUT_DATA, int32_t>::value) {
+        using OpDag = AddcmulOp::AddcmulInt32Op<int32_t>::OpDag;
+        Ops::Base::BroadcastSch<schMode, OpDag> sch(tiling);
+        sch.Process(input_data, x1, x2, value, y);
+    } else {
+        using OpDag = AddcmulOp::AddcmulFloatOp<DTYPE_INPUT_DATA, DTYPE_VALUE>::OpDag;
+        Ops::Base::BroadcastSch<schMode, OpDag> sch(tiling);
+        sch.Process(input_data, x1, x2, value, y);
+    }
 }

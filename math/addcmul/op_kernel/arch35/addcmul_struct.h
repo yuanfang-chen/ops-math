@@ -9,16 +9,16 @@
  */
 
 /*!
- * \file addcdiv_struct.h
+ * \file addcmul_struct.h
  * \brief
  */
-#ifndef ADDCDIV_STRUCT_H_
-#define ADDCDIV_STRUCT_H_
+#ifndef ADDCMUL_STRUCT_H_
+#define ADDCMUL_STRUCT_H_
 
 #include "atvoss/broadcast/broadcast_base_struct.h"
 
 // 算子自定义的tiling key字段
-ASCENDC_TPL_ARGS_DECL(Addcdiv, BRC_TEMP_SCH_MODE_KEY_DECL(schMode));
+ASCENDC_TPL_ARGS_DECL(Addcmul, BRC_TEMP_SCH_MODE_KEY_DECL(schMode));
 
 ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(BRC_TEMP_SCH_MODE_KEY_SEL(schMode)));
-#endif // ADDCDIV_STRUCT_H_
+#endif // ADDCMUL_STRUCT_H_
