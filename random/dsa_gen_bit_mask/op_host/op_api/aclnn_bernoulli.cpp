@@ -21,7 +21,7 @@
 #include "dsa_gen_bit_mask.h"
 #include "math/zero_op/op_host/op_api/zero_op.h"
 #include "math/ones_like/op_host/op_api/ones_like.h"
-#include "conversion/fill/op_host/op_api/fill.h"
+#include "conversion/fill/op_api/fill.h"
 #include "aclnn/aclnn_base.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
