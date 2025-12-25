@@ -14,7 +14,7 @@
 #include "math/add/op_api/add.h"
 #include "math/sub/op_host/op_api/sub.h"
 #include "math/real_div/op_host/op_api/realdiv.h"
-#include "math/log/op_host/op_api/log.h"
+#include "math/log/op_api/log.h"
 #include "math/arg_max_v2/op_host/op_api/argmax_v2.h"
 #include "math/topk/op_host/op_api/topk.h"
 #include "math/cumsum/op_host/op_api/cumsum.h"
