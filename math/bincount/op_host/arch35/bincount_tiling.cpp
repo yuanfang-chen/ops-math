@@ -215,7 +215,7 @@ ge::graphStatus BincountTiling::ComputeTilingSimtNotDetermine()
     formerLength_ = Ops::Base::CeilDiv(arrayShapeSize_, coreNum_); // split core by input array
     OP_CHECK_IF(
         formerLength_ == 0, OP_LOGE(context_->GetNodeName(), "formerLength_ must not be 0."), return ge::GRAPH_FAILED);
-    needXCoreNum_ = Ops::Base::CeilDiv(arrayShapeSize_, formerLength_);        // we need X core number to process input
+    needXCoreNum_ = Ops::Base::CeilDiv(arrayShapeSize_, formerLength_);  // we need X core number to process input
     tailLength_ = arrayShapeSize_ - (needXCoreNum_ - 1) * formerLength_; // remained data
 
     clearYFactor_ = Ops::Base::CeilDiv(binsShapeSize_, coreNum_);

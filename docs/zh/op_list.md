@@ -667,12 +667,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/bincount">bincount</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>计算非负整数数组中每个数的频率。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1998,11 +1998,11 @@
     <td>math</td>
     <td><a href="../../math/squared_difference">squared_difference</a></td>
     <td>√</td>
-    <td>×</td>
+    <td>√</td>
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>为第一个输入张量减去第二个输入张量，并计算其平方值。</td>
   </tr>
    <tr>
     <td>math</td>
