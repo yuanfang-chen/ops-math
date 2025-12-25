@@ -50,6 +50,7 @@ void TilingParamsCalc(uint32_t length, uint32_t alignNum,
 {
     uint32_t maxPerCoreElem = alignNum * MAX_AVAILABLE_UB_BLOCK_NUM;
     CheckNull(maxPerCoreElem);
+    tileNum = length / maxPerCoreElem;
     if ((length % maxPerCoreElem == 0U) || (tileNum == 0U)) {
         if (tileNum == 0U) {
             if(alignNum==0)return ge::GRAPH_FAILED;
@@ -200,4 +201,3 @@ IMPL_OP_OPTILING(Range)
     .TilingInputsDataDependency({0,1,2})
     .TilingParse<RangeCompileInfo>(TilingParseForRange);
 } // namespace optiling
-

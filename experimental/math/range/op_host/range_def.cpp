@@ -24,7 +24,6 @@
 */
 #include "register/op_def_registry.h"
 
-
 namespace ops {
     class Range : public OpDef {
     public:
@@ -62,6 +61,7 @@ namespace ops {
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "range");   
         this->AICore().AddConfig("ascend910b", aicoreConfig);
+
     }
     };
     
