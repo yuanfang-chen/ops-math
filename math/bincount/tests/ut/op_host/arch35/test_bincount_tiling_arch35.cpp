@@ -10,7 +10,7 @@
 
 #include <iostream>
 #include <gtest/gtest.h>
-#include "../../../../op_host/arch35/bincount_tiling.h"
+#include "math/bincount/op_host/arch35/bincount_tiling.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
