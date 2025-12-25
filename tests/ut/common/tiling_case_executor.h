@@ -29,6 +29,11 @@ void ExecuteTestCase(const gert::TilingContextPara& tilingContextPara,
                      const string&                  expectTilingData = "",
                      const std::vector<size_t>&     expectWorkspaces = {});
 
+void ExecuteTestCase(const gert::TilingContextPara& tilingContextPara,
+                     ge::graphStatus                expectResult,
+                     uint64_t                       expectTilingKey,
+                     const std::vector<size_t>&     expectWorkspaces);
+
 bool ExecuteTiling(const gert::TilingContextPara& tilingContextPara, TilingInfo& tilingInfo);
 
 #endif // OPS_MATH_DEV_TESTS_UT_COMMON_TILING_CASE_EXECUTOR_H
