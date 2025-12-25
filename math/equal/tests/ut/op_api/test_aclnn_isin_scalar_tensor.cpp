@@ -10,7 +10,7 @@
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
-#include "math/equal/op_api/aclnn_isin.h"
+#include "../../../op_api/aclnn_isin.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/op_api_ut.h"

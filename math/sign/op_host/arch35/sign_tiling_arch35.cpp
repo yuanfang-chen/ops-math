@@ -17,6 +17,9 @@
 #include <graph/utils/type_utils.h>
 #include "tiling/tiling_api.h"
 #include "tiling_base/tiling_util.h"
+#include "platform/platform_ascendc.h"
+#include "platform/platform_info.h"
+#include "op_host/util/fp16.h"
 #include "log/log.h"
 #include "register/op_def_registry.h"
 #include "math/sign/op_kernel/arch35/sign.h"

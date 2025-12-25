@@ -18,7 +18,6 @@
 #include "tiling_base/tiling_util.h"
 #include "register/op_def_registry.h"
 #include "platform/platform_info.h"
-#include "atvoss/elewise/elewise_tiling.h"
 #include "log/log.h"
 #include "math/log/op_kernel/arch35/log_dag.h"
 #include "math/log/op_kernel/arch35/log_struct.h"
@@ -188,7 +187,7 @@ static ge::graphStatus Tiling4Log(gert::TilingContext* tilingContextGen)
     return baseOpTiling.RunTiling();
 }
 
-ge::graphStatus TilingPrepareForLog(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepareForLog(gert::TilingParseContext* context)
 {
     auto compileInfoPtr = context->GetCompiledInfo<ElewiseCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
