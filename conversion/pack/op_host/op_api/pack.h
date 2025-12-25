@@ -12,10 +12,9 @@
 #define OP_API_OP_API_COMMON_INC_LEVEL0_OP_PACK_H_
 
 #include "opdev/op_executor.h"
-#include "opdev/make_op_executor.h"
 
 namespace l0op {
-const aclTensor *Pack(const aclTensorList *inputs, int64_t dim, op::DataType out_dtype, aclOpExecutor *executor);
+const aclTensor* Pack(const aclTensorList* inputs, int64_t dim, op::DataType out_dtype, aclOpExecutor* executor);
 }
 
 #endif // OP_API_OP_API_COMMON_INC_LEVEL0_OP_PACK_H_

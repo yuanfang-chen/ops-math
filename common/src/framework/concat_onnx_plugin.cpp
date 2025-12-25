@@ -11,7 +11,7 @@
 #include "onnx_common.h"
 #include "stub_ops.h"
 #include "op_math_proto_extend.h"
-#include "conversion/concat/op_graph/concatd_proto.h"
+#include "conversion/concat_d/op_graph/concat_d_proto.h"
 
 using namespace std;
 using namespace ge;

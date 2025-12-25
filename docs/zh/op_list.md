@@ -1719,10 +1719,20 @@
     <td><a href="../../conversion/concat/README.md">concat</a></td>
     <td>√</td>
     <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>该算子沿指定维度将多个输入张量进行拼接。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
+    <td><a href="../../conversion/concat_d/README.md">concat_d</a></td>
+    <td>√</td>
+    <td>√</td>
     <td>√</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>该算子按指定维度将多个输入张量进行级联。</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -1807,12 +1817,12 @@
   <tr>
     <td>conversion</td>
     <td><a href="../../conversion/pack/README.md">pack</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>该算子通过沿轴维度打包，将值中的张量列表打包成一个比值中的每个张量高一维度的张量。</td>
   </tr>
   <tr>
     <td>conversion</td>

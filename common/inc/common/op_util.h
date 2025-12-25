@@ -17,6 +17,7 @@
 #ifndef CANN_OPS_BUILT_IN_OP_UTIL_H_
 #define CANN_OPS_BUILT_IN_OP_UTIL_H_
 
+#include <sstream>
 #include "runtime/shape.h"
 #include "runtime/tensor.h"
 
