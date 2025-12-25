@@ -4,13 +4,8 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>昇腾910_95 AI处理器</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
-
-
-
-
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 
 ## 功能说明
 
@@ -28,9 +23,7 @@
 - **参数说明**：
   
   - selfRef(aclTensor*, 计算输入|计算输出)：输入输出tensor，Device侧的aclTensor。支持[非连续的Tensor](./common/非连续的Tensor.md)，[数据格式](./common/数据格式.md)支持ND。
-    - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：数据类型支持FLOAT16、FLOAT32、INT32、INT64、INT16、INT8、UINT8、DOUBLE。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT16、INT8、UINT8、DOUBLE。
-    - <term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT32、INT32、INT64、BFLOAT16、FLOAT16、INT16、INT8、UINT8、BOOL、DOUBLE。
+    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT16、INT8、UINT8、DOUBLE。
   - from（double, 计算输入）：Host侧DOUBLE类型，进行离散均匀分布取值的左边界。from的值需要在selfRef的数据类型取值范围内，from的取值需要小于to。数据类型支持DOUBLE。
   - to（double, 计算输入）：Host侧DOUBLE类型，进行离散均匀分布取值的右边界。to的值需要在selfRef的数据类型取值范围内。数据类型支持DOUBLE。
   - seed（uint64_t, 计算输入）：Host侧UINT64_T类型，随机数生成器的种子,它影响生成的随机数序列。数据类型支持UINT64。
