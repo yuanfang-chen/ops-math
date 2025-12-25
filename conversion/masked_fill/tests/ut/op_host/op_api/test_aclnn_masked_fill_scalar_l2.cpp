@@ -1,17 +1,17 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "../../../op_api/aclnn_masked_fill_scalar.h"
+#include "../../../../op_host/op_api/aclnn_masked_fill_scalar.h"
 
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -95,20 +95,20 @@ TEST_F(l2_masked_fill_scalar_test, ascend910B2_support_bf16_910B)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
-// 走aicpu，暂时不支持，先注释掉
-// TEST_F(l2_masked_fill_scalar_test, case_003_INT64)
-// {
-//     auto self_tensor_desc = TensorDesc({8, 9}, ACL_INT64, ACL_FORMAT_ND).ValueRange(-10, 10);
-//     auto mask_tensor_desc = TensorDesc({8, 9}, ACL_BOOL, ACL_FORMAT_ND).ValueRange(0, 2);
-//     auto scalar_desc = ScalarDesc(8.88888f);
+// /* 走aicpu，暂时不支持，先注释掉
+TEST_F(l2_masked_fill_scalar_test, case_003_INT64)
+{
+    auto self_tensor_desc = TensorDesc({8, 9}, ACL_INT64, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto mask_tensor_desc = TensorDesc({8, 9}, ACL_BOOL, ACL_FORMAT_ND).ValueRange(0, 2);
+    auto scalar_desc = ScalarDesc(8.88888f);
 
-//     auto ut = OP_API_UT(aclnnInplaceMaskedFillScalar, INPUT(self_tensor_desc, mask_tensor_desc, scalar_desc), OUTPUT());
+    auto ut = OP_API_UT(aclnnInplaceMaskedFillScalar, INPUT(self_tensor_desc, mask_tensor_desc, scalar_desc), OUTPUT());
 
-//     // SAMPLE: only test GetWorkspaceSize
-//     uint64_t workspace_size = 0;
-//     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-//     EXPECT_EQ(aclRet, ACL_SUCCESS);
-// }
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
 
 TEST_F(l2_masked_fill_scalar_test, case_004_INT32)
 {
