@@ -16,7 +16,7 @@
 #include "conversion/squeeze/op_host/op_api/squeeze.h"
 #include "../../../reduce_max/op_host/op_api/reduce_max.h"
 #include "conversion/masked_fill/op_host/op_api/masked_fill.h"
-#include "../../../abs/op_host/op_api/abs.h"
+#include "../../../abs/op_api/abs.h"
 #include "../../../equal/op_host/op_api/equal.h"
 #include "aclnn_kernels/cast.h"
 #include "conversion/fill/op_api/fill.h"
