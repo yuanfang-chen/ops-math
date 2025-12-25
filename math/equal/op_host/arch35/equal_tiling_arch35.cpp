@@ -16,14 +16,12 @@
 #include "equal_tiling_arch35.h"
 #include <graph/utils/type_utils.h>
 #include "log/log.h"
-#include "atvoss/broadcast/broadcast_tiling.h"
 #include "math/equal/op_kernel/arch35/equal_dag.h"
 #include "math/equal/op_kernel/arch35/equal_struct.h"
 #include "tiling_base/tiling_templates_registry.h"
 
 using namespace AscendC;
 using namespace ge;
-using namespace Ops::Base;
 using namespace Ops::Math::OpTiling;
 
 namespace optiling {
@@ -130,7 +128,7 @@ ge::graphStatus EqualTiling::GetPlatformInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus TilingForEqual(gert::TilingContext* context)
+static ge::graphStatus TilingForEqual(gert::TilingContext* context)
 {
     OP_LOGD("EqualTiling", "Enter TilingForEqual");
     if (context == nullptr) {
@@ -145,7 +143,7 @@ ge::graphStatus TilingForEqual(gert::TilingContext* context)
     return TilingRegistry::GetInstance().DoTilingImpl(context);
 }
 
-ge::graphStatus TilingPrepareForEqual(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepareForEqual(gert::TilingParseContext* context)
 {
     auto compileInfoPtr = context->GetCompiledInfo<BroadcastCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
