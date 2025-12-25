@@ -221,7 +221,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t 
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, Pow2ShapeInfo& info)
+static ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, Pow2ShapeInfo& info, gert::TilingContext* context)
 {   
     OP_CHECK_IF(( 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes), OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
     uint64_t everyCoreInputBlockNum = info.inputLengthAlign256 / BLOCK_SIZE / coreNum;
@@ -269,7 +269,7 @@ static ge::graphStatus Pow2TilingFunc(gert::TilingContext* context)
         coreNum = (static_cast<uint64_t>(coreNum) < shapeInfo.inputLengthAlign256 / BLOCK_SIZE) ? coreNum : shapeInfo.inputLengthAlign256 / BLOCK_SIZE;
     }
     //计算每个core处理的数据块数
-    ret = CalculateCoreBlockNums(coreNum, shapeInfo);
+    ret = CalculateCoreBlockNums(coreNum, shapeInfo, context);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "CalculateCoreBlockNums error"), return ge::GRAPH_FAILED);
     //设置tiling数据
     tiling->smallCoreDataNum =  static_cast<uint32_t>(shapeInfo.smallCoreDataNum);
