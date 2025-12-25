@@ -21,7 +21,7 @@
 #include "aclnn_kernels/contiguous.h"
 #include "../../../eye/op_host/op_api/eye.h"
 #include "../../../mul/op_host/op_api/mul.h"
-#include "../../../ones_like/op_host/op_api/ones_like.h"
+#include "../../../ones_like/op_api/ones_like.h"
 #include "../../../sub/op_host/op_api/sub.h"
 #include "triangular_solve.h"
 #include "opdev/op_dfx.h"

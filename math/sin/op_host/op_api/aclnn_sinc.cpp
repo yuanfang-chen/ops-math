@@ -10,7 +10,7 @@
 
 #include "aclnn_sinc.h"
 #include "sin.h"
-#include "math/ones_like/op_host/op_api/ones_like.h"
+#include "math/ones_like/op_api/ones_like.h"
 #include "math/equal/op_api/equal.h"
 #include "math/select/op_host/op_api/select.h"
 #include "math/mul/op_host/op_api/mul.h"
