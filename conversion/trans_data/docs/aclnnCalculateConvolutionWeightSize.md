@@ -1,7 +1,5 @@
 # aclnnCalculateConvolutionWeightSize
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/trans_data)
-
 ## 产品支持情况
 
 <table>
