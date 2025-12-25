@@ -9,7 +9,7 @@
  */
 
 #include "aclnn_addr.h"
-#include "../../add/op_host/op_api/add.h"
+#include "../../add/op_api/add.h"
 #include "addr.h"
 #include "../../mul/op_host/op_api/mul.h"
 #include "../../logical_or/op_host/op_api/logical_or.h"
