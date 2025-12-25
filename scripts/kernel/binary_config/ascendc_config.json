@@ -487,6 +487,7 @@
     {"name":"InplaceIndexAddWithSorted", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
     {"name":"InplaceScatterAdd", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
     {"name":"InplaceIndexAdd", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
+    {"name":"PackV2", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"GemmV2", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
     {"name":"AscendQuantV2", "compute_units": ["ascend310p", "ascend910b", "ascend910_93", "ascend910_95"], "auto_sync" : false},
     {"name":"Quantize", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
