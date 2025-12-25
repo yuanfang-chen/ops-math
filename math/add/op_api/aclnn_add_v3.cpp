@@ -10,7 +10,7 @@
 
 #include "aclnn_add_v3.h"
 #include "add.h"
-#include "math/axpy/op_host/op_api/axpy.h"
+#include "math/axpy/op_api/axpy.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "math/mul/op_host/op_api/mul.h"
