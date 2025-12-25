@@ -18,7 +18,7 @@
 #include "aclnn_kernels/contiguous.h"
 #include "dropout_v3.h"
 #include "conversion/fill/op_api/fill.h"
-#include "math/zero_op/op_host/op_api/zero_op.h"
+#include "math/zero_op/op_api/zero_op.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
