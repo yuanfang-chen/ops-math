@@ -6,7 +6,7 @@
 
 | 产品                                                                            | 是否支持 |
 | :------------------------------------------------------------------------------ | :------: |
-| <term>昇腾910_95 AI处理器</term>                                                |    √     |
+| <term>Ascend 950PR/Ascend 950DT</term>                                                |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>                        |    √     |
 | <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
 
@@ -110,7 +110,7 @@ aclnnStatus aclnnAbs(
   </table>
   
   - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：不支持BFLOAT16、COMPLEX64。
-  - <term>昇腾910_95 AI处理器</term>：不支持COMPLEX64。
+  - <term>Ascend 950PR/Ascend 950DT</term>：不支持COMPLEX64。
   
 - **返回值：**
 
