@@ -105,7 +105,6 @@ __aicore__ inline void PackV2<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const Pa
     }
     pipe.InitBuffer(inQueueX, BUFFER_NUM, tiling->core_tile_s1* tiling->x2 * sizeof(T));
     pipe.InitBuffer(inQueueY, BUFFER_NUM, tiling->core_tile_s1* tiling->y2 * sizeof(T));
-
 }
 
 template <typename T>
