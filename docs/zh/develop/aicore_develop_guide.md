@@ -26,7 +26,18 @@
 
 开发算子前，请先参考[环境部署](../context/quick_install.md)完成基础环境搭建。
 
-**2. 目录创建**
+**2. 配置环境变量**
+
+	根据实际场景，选择合适的命令。
+
+    ```bash
+   # 默认路径安装，以root用户为例（非root用户，将/usr/local替换为${HOME}）
+   source /usr/local/Ascend/cann/set_env.sh
+   # 指定路径安装
+   # source ${install_path}/cann/set_env.sh
+    ```
+
+**3. 目录创建**
 
 目录创建是算子开发的重要步骤，为后续代码编写、编译构建和调试提供统一的目录结构和文件组织方式。
 
