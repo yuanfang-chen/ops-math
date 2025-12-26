@@ -976,6 +976,7 @@ assemble_cmake_args() {
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_OOM=TRUE"
   fi
   if [[ -n $COMPUTE_UNIT ]]; then
+    COMPUTE_UNIT=$(echo "$COMPUTE_UNIT" | tr '[:upper:]' '[:lower:]')
     if [[ "$COMPUTE_UNIT" == "ascend950" ]]; then
       COMPUTE_UNIT="ascend910_95"
     fi
