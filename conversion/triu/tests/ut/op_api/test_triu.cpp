@@ -45,7 +45,6 @@ TEST_F(l2_triu_test, case_1_all_dtype)
         uint64_t workspace_size = 0;
         aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
         EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-        // ut.TestPrecision();
     }
 }
 
@@ -78,7 +77,6 @@ TEST_F(l2_triu_test, case_3_all_format)
             EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
         } else {
             EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-            // ut.TestPrecision();
         }
     }
 }
@@ -138,7 +136,6 @@ TEST_F(l2_triu_test, case_8_all_diagonal)
         uint64_t workspace_size = 0;
         aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
         EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-        // ut.TestPrecision();
     }
 }
 
@@ -161,7 +158,6 @@ TEST_F(l2_triu_test, case_10_empty)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_triu_test, case_11_non_contiguous)
@@ -173,7 +169,6 @@ TEST_F(l2_triu_test, case_11_non_contiguous)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    // ut.TestPrecision();
 }
 
 // 数据范围[-1, 1]
@@ -186,7 +181,6 @@ TEST_F(l2_triu_test, case_12_data_value_between_negative_1_and_positive_1)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_triu_test, case_13_nullptr_out)

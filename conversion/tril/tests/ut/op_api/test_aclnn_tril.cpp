@@ -50,7 +50,6 @@ TEST_F(l2_tril_test, ascend910A_case_1_dtype_all_support)
             EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
         } else {
             EXPECT_EQ(aclRet, ACL_SUCCESS);
-            // ut.TestPrecision();
         }
     }
 }
@@ -72,7 +71,6 @@ TEST_F(l2_tril_test, ascend910B2_case_1_dtype_all_support)
             EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
         } else {
             EXPECT_EQ(aclRet, ACL_SUCCESS);
-            // ut.TestPrecision();
         }
     }
 }
@@ -101,7 +99,6 @@ TEST_F(l2_tril_test, case_3_all_format)
         uint64_t workspace_size = 0;
         aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
         EXPECT_EQ(aclRet, ACL_SUCCESS);
-        // ut.TestPrecision();
     }
 }
 
@@ -158,7 +155,6 @@ TEST_F(l2_tril_test, case_8_all_diagonal)
         uint64_t workspace_size = 0;
         aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
         EXPECT_EQ(aclRet, ACL_SUCCESS);
-        // ut.TestPrecision();
     }
 }
 
@@ -186,7 +182,6 @@ TEST_F(l2_tril_test, case_10_empty)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_tril_test, case_11_non_contiguous)
@@ -198,7 +193,6 @@ TEST_F(l2_tril_test, case_11_non_contiguous)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // ut.TestPrecision();
 }
 
 TEST_F(l2_tril_test, case_12_inplace)
@@ -209,5 +203,4 @@ TEST_F(l2_tril_test, case_12_inplace)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // ut.TestPrecision();
 }
