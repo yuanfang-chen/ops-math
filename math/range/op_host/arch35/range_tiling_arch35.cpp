@@ -20,7 +20,6 @@
 
 using namespace std;
 using namespace ge;
-using namespace AscendC;
 
 namespace optiling {
 
