@@ -36,17 +36,17 @@ namespace ge {
 * Three ND inputs, including:
 *@li start: A Scalar, for the first entry in the range.
 * Type must be one of the following types:
-* float32, float16, bfloat16, int32, int16, int8, uint8.
+* float32.
 *@li end: A Scalar, for the last entry in the range.
 * Type must be one of the following types:
-* float32, float16, bfloat16, int32, int16, int8, uint8.
-*@li num: A Scalar of type int64, for the common difference of the entries . \n
-
+* float32.
+*@li step: A Scalar, for the last entry in the range. \n
+* float32.
 *@par Outputs:
 *z: A 1D Tensor, Type is float32. \n
 
 *@par Third-party framework compatibility
-* Compatible with the TensorFlow operator RANGE_d.
+* Compatible with the TensorFlow operator RANGE.
 */
 REG_OP(Range)
     .INPUT(start, TensorType({ge::DT_FLOAT}))
