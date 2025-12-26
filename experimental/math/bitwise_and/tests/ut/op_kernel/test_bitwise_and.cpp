@@ -39,9 +39,9 @@ protected:
 
 TEST_F(bitwise_and_test, test_case_0)
 {
-    size_t x1ByteSize = 32 * 4 * 4 * 4 * sizeof(int_t);
-    size_t x2ByteSize = 32 * 4 * 4 * 4 * sizeof(int_t);
-    size_t yByteSize = 32 * 4 * 4 * 4 * sizeof(int_t);
+    size_t x1ByteSize = 32 * 4 * 4 * 4 * sizeof(int32_t);
+    size_t x2ByteSize = 32 * 4 * 4 * 4 * sizeof(int32_t);
+    size_t yByteSize = 32 * 4 * 4 * 4 * sizeof(int32_t);
     size_t tiling_data_size = sizeof(BitwiseAndTilingData);
     uint32_t blockDim = 1;
 
