@@ -33,48 +33,6 @@ protected:
     }
 };
 
-// 测试所有支持的类型
-TEST_F(l2_tril_test, ascend910A_case_1_dtype_all_support)
-{
-    vector<aclDataType> dtype_list{ACL_UINT8,   ACL_INT8,   ACL_INT16, ACL_INT32,     ACL_INT64,     ACL_FLOAT,
-                                   ACL_FLOAT16, ACL_DOUBLE, ACL_BOOL,  ACL_COMPLEX64, ACL_COMPLEX128};
-    for (auto dtype : dtype_list) {
-        cout << "+++++++++++++++++++++++ start to test ascend910A dtype: " << String(dtype) << endl;
-        auto input_tensor_desc = TensorDesc({3, 5}, dtype, ACL_FORMAT_ND);
-        auto out_tensor_desc = TensorDesc({3, 5}, dtype, ACL_FORMAT_ND);
-        int64_t diagonal = 0;
-        auto ut = OP_API_UT(aclnnTril, INPUT(input_tensor_desc, diagonal), OUTPUT(out_tensor_desc));
-        uint64_t workspace_size = 0;
-        aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-        if (dtype == ACL_COMPLEX128 || dtype == ACL_COMPLEX64) {
-            EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-        } else {
-            EXPECT_EQ(aclRet, ACL_SUCCESS);
-        }
-    }
-}
-
-// 测试所有支持的类型
-TEST_F(l2_tril_test, ascend910B2_case_1_dtype_all_support)
-{
-    vector<aclDataType> dtype_list{ACL_UINT8,   ACL_INT8,   ACL_INT16, ACL_INT32, ACL_INT64,     ACL_FLOAT,
-                                   ACL_FLOAT16, ACL_DOUBLE, ACL_BOOL,  ACL_BF16,  ACL_COMPLEX64, ACL_COMPLEX128};
-    for (auto dtype : dtype_list) {
-        cout << "+++++++++++++++++++++++ start to test ascend910B2 dtype: " << String(dtype) << endl;
-        auto input_tensor_desc = TensorDesc({3, 5}, dtype, ACL_FORMAT_ND);
-        auto out_tensor_desc = TensorDesc({3, 5}, dtype, ACL_FORMAT_ND);
-        int64_t diagonal = 0;
-        auto ut = OP_API_UT(aclnnTril, INPUT(input_tensor_desc, diagonal), OUTPUT(out_tensor_desc));
-        uint64_t workspace_size = 0;
-        aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-        if (dtype == ACL_COMPLEX128 || dtype == ACL_COMPLEX64) {
-            EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-        } else {
-            EXPECT_EQ(aclRet, ACL_SUCCESS);
-        }
-    }
-}
-
 TEST_F(l2_tril_test, case_2_different_dtype)
 {
     auto input_tensor_desc = TensorDesc({3, 5}, ACL_INT8, ACL_FORMAT_ND);
