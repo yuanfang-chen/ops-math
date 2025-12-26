@@ -12,7 +12,8 @@
 #include <iostream>
 
 #include "opdev/make_op_executor.h"
-#include "conversion/view_copy/op_host/op_api/view_copy.h"
+#include "level0/right_shift.h"
+#include "ut_stub.h"
 
 using namespace op;
 using namespace std;
@@ -20,40 +21,39 @@ using namespace std;
 const int64_t DATA_SIZE = 24;
 
 class RightShiftTest : public ::testing::Test {
- public:
- RightShiftTest() : exe(nullptr) {
-  }
+public:
+    RightShiftTest() : exe(nullptr) {
+    }
 
-  aclTensor* CreateAclTensor(std::vector<int64_t> shape, aclDataType dtype) {
-    return aclCreateTensor(shape.data(), shape.size(), dtype, nullptr, 0, ACL_FORMAT_ND, shape.data(), shape.size(),
-                           data);
-  }
+    aclTensor* CreateAclTensor(std::vector<int64_t> shape, aclDataType dtype) {
+        return aclCreateTensor(shape.data(), shape.size(), dtype, nullptr, 0, ACL_FORMAT_ND, shape.data(), shape.size(),
+                               data);
+    }
 
-  void Clear() {
-    exe->kernelLaunchObjList_.clear();
-  }
+    void Clear() {
+        exe->kernelLaunchObjList_.clear();
+    }
 
-  void SetUp() override {
-    auto executor = &exe;
-    auto unique_executor = CREATE_EXECUTOR();
-    unique_executor.ReleaseTo(executor);
-  }
+    void SetUp() override {
+        auto executor = &exe;
+        auto unique_executor = CREATE_EXECUTOR();
+        unique_executor.ReleaseTo(executor);
+    }
 
-  void TearDown() override {
-    delete exe;
-    exe = nullptr;
-  }
+    void TearDown() override {
+        delete exe;
+    }
 
- public:
-  aclOpExecutor* exe;
-  int64_t data[DATA_SIZE] = {1};
+public:
+    aclOpExecutor* exe;
+    int64_t data[DATA_SIZE] = {1};
 };
 
 TEST_F(RightShiftTest, RightShiftTest_SUCC) {
-  auto x = CreateAclTensor({16}, ACL_INT32);
-  auto y = CreateAclTensor({1}, ACL_INT32);
-  auto z = l0op::RightShift(x, y, exe);
-  ASSERT_NE(y, nullptr);
+    auto x = CreateAclTensor({16}, ACL_INT32);
+    auto y = CreateAclTensor({1}, ACL_INT32);
+    auto z = l0op::RightShift(x, y, exe);
+    ASSERT_NE(y, nullptr);
 }
 
 TEST_F(RightShiftTest, RightShiftTest_FAILED_1) {
@@ -70,3 +70,10 @@ TEST_F(RightShiftTest, RightShiftTest_FAILED_2) {
     ASSERT_NE(y, nullptr);
 }
 
+TEST_F(RightShiftTest, RightShiftTest_SUCC_910_95) {
+    UtMock::GetInstance().SetSocVersion("ASCEND910_9589");
+    auto x = CreateAclTensor({16}, ACL_INT32);
+    auto y = CreateAclTensor({1}, ACL_INT32);
+    auto z = l0op::RightShift(x, y, exe);
+    ASSERT_NE(y, nullptr);
+}
