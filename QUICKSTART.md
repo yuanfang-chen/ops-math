@@ -49,7 +49,7 @@ docker run \
     -v /usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info \  
     -v /etc/ascend_install.info:/etc/ascend_install.info \  
     -it \  
-    swr.cn-south-1.myhuaweicloud.com/ascendhub/8.5.0-910b-ubuntu22.04-py3.10-ops-x86 \  
+    swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.5.0-910b-ubuntu22.04-py3.10-ops-x86 \  
     bash  
 ```
 | 参数 | 说明 | 注意事项 |
