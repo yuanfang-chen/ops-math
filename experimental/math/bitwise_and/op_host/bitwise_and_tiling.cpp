@@ -40,7 +40,7 @@ static ge::graphStatus TilingParseForBitwiseAnd([[maybe_unused]] gert::TilingPar
 }
 
 // 获取平台信息如ubSize, coreNum
-static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum, int64_t& BLOCK_SIZE)
+static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum, uint64_t& BLOCK_SIZE)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
     // 获取ubsize coreNum
