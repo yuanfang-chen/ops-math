@@ -758,7 +758,27 @@ checkopts() {
           ENABLE_VALGRIND=TRUE
           ENABLE_UT_EXEC=FALSE
           ;;
-        run_example) ENABLE_RUN_EXAMPLE=TRUE ;;
+        run_example) 
+          ENABLE_RUN_EXAMPLE=TRUE
+          EXAMPLE_NAME="${!OPTIND}"
+          ((OPTIND++))
+          if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" != --* ]]; then
+            EXAMPLE_MODE="${!OPTIND}"
+            ((OPTIND++))
+          fi
+
+          if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" != --* ]]; then
+            PKG_MODE="${!OPTIND}"
+            ((OPTIND++))
+            if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" == --vendor_name* ]]; then
+              VENDOR="${!OPTIND}"
+              VENDOR="${VENDOR#*=}"
+              ((OPTIND++))
+            else 
+              VENDOR="custom"
+            fi
+          fi
+          ;;
         experimental)
           ENABLE_EXPERIMENTAL=TRUE
           ENABLE_CUSTOM=TRUE
@@ -804,19 +824,6 @@ checkopts() {
         ;;
     esac
   done
-
-  if [[ "$1" == "--run_example" ]]; then
-    EXAMPLE_NAME="$2"
-    EXAMPLE_MODE="$3"
-    if [[ -n "$4" ]]; then
-      PKG_MODE="$4"
-      VENDOR="custom"
-      if [[ -n "$5" ]]; then
-        VENDOR="$5"
-        VENDOR="${VENDOR#*=}"
-      fi
-    fi
-  fi
 
   check_param
   set_create_libs
