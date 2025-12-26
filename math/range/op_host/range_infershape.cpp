@@ -16,6 +16,7 @@
 #include <type_traits>
 
 #include "log/log.h"
+#include "op_host/util/fp16.h"
 #include "register/op_impl_registry.h"
 #include "util/math_util.h"
 
@@ -39,7 +40,7 @@ static bool IsTensorNull(const gert::InferShapeContext* context, const gert::Ten
             break;
         }
         case ge::DT_FLOAT16: {
-            const int16_t* constDataPtr = tensor->GetData<int16_t>();
+            const Ops::Base::fp16_t* constDataPtr = tensor->GetData<Ops::Base::fp16_t>();
             ret = (constDataPtr == nullptr) ? true : ret;
             break;
         }
@@ -80,7 +81,7 @@ static ge::graphStatus RangeGetConstValue(
         value.push_back(static_cast<T>(*constDataPtr));
         OP_LOGD(context->GetNodeName(), "range get const value:%f", *constDataPtr);
     } else if (tensor->GetDataType() == ge::DT_FLOAT16) {
-        const int16_t* constDataPtr = tensor->GetData<int16_t>();
+        const Ops::Base::fp16_t* constDataPtr = tensor->GetData<Ops::Base::fp16_t>();
         OP_CHECK_NULL_WITH_CONTEXT(context, constDataPtr);
         float f32 = static_cast<float>(*constDataPtr);
         value.push_back(static_cast<T>(f32));
