@@ -9,36 +9,36 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-source get_threadnum_with_op.sh
+SCRIPT_NAME_OF_GEN_OPCINFO="gen_opcinfo_for_socversion.sh"
+FILE_NAME="$(basename $0)"
+
+source build_env.sh
 
 main() {
   echo "[INFO]excute file: $0"
-  if test $# -lt 3; then
+  if [ $# -lt 1 ]; then
     echo "[ERROR]input error"
-    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {opc_info_csv}(optional)"
+    echo "[ERROR]bash $0 {soc_version}"
     exit 1
   fi
-  local op_type=$1
-  local soc_version=$2
-  local output_path=$3
-  local enable_mssanitizer=$4
-  local enable_debug=$5
-  local enable_oom=$6
   local workdir=$(
     cd $(dirname $0)
     pwd
   )
-
-  local task_path=$output_path/opc_cmd/$op_type
-  test -d "$task_path/" || mkdir -p $task_path/
-  rm -f $task_path/*
-
-  bash build_binary_single_op_gen_task.sh $op_type $soc_version $output_path $task_path $enable_mssanitizer $enable_debug $enable_oom
-
-  get_thread_num
-  thread_num=$?
-
-  bash build_binary_single_op_exe_task.sh $task_path $thread_num $output_path
+  local topdir=$(readlink -f ${workdir}/../../..)
+  local binary_param_dir=${topdir}/build/tbe
+  local soc_version=$1
+  local soc_version_lower=${soc_version,,}
+  local binary_temp_conf_dir=${binary_param_dir}/temp
+  if [ ! -d ${binary_temp_conf_dir} ]; then
+    mkdir -p "${binary_temp_conf_dir}"
+  fi
+  local opc_info_csv="${binary_temp_conf_dir}/_${soc_version_lower}_tmp.csv"
+  local gen_file="${workdir}/${SCRIPT_NAME_OF_GEN_OPCINFO}"
+  local cmd="bash ${gen_file} ${soc_version} ${opc_info_csv}"
+  ${cmd}
+  echo "[INFO] end to gen opcinfo use ${SCRIPT_NAME_OF_GEN_OPCINFO}"
+  exit 0
 }
 set -o pipefail
 main "$@" | gawk '{print strftime("[%Y-%m-%d %H:%M:%S]"), $0}'

@@ -504,7 +504,7 @@ set_create_libs() {
     return
   fi
   if [[ "$ENABLE_PACKAGE" == "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
-    BUILD_LIBS=("ophost_${REPOSITORY_NAME}" "opapi_${REPOSITORY_NAME}" "opgraph_${REPOSITORY_NAME}")
+    BUILD_LIBS=("ophost_${REPOSITORY_NAME}" "opapi_${REPOSITORY_NAME}" "opgraph_${REPOSITORY_NAME}" "op_${REPOSITORY_NAME}_onnx_plugin")
     ENABLE_CREATE_LIB=TRUE
   else
     if [[ "$OP_HOST" == "TRUE" ]]; then
@@ -746,7 +746,8 @@ checkopts() {
           ENABLE_CUSTOM=TRUE
           ;;
         build-type=*)
-          BUILD_TYPE=${OPTARG#*=} ;;
+          BUILD_TYPE=${OPTARG#*=}
+          ;;
         mssanitizer) ENABLE_MSSANITIZER=TRUE ;;
         oom) ENABLE_OOM=TRUE ;;
         cann_3rd_lib_path=*)
@@ -852,9 +853,8 @@ parse_changed_files() {
   cat $CHANGED_FILES
   echo $dotted_line
 
-
-  local related_ut=`python3 scripts/ci/parse_changed_files.py $CHANGED_FILES`
-  COMPILED_OPS=`python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES`
+  local related_ut=$(python3 scripts/ci/parse_changed_files.py $CHANGED_FILES)
+  COMPILED_OPS=$(python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES)
   echo "related ut "$related_ut
   echo "related ops "$COMPILED_OPS
 
@@ -871,7 +871,7 @@ parse_changed_files() {
     echo "ALL UT is triggered!"
     return
   fi
-  if [[ "$related_ut" =~ "OP_HOST_UT"  ||  "$related_ut" =~ "OP_GRAPH_UT" ]] ; then
+  if [[ "$related_ut" =~ "OP_HOST_UT" || "$related_ut" =~ "OP_GRAPH_UT" ]]; then
     echo "OP_HOST_UT is triggered!"
     OP_HOST_UT=TRUE
     OP_HOST=TRUE
@@ -1022,6 +1022,17 @@ clean_build_out() {
   fi
 }
 
+clean_build_binary() {
+  [ -d "${BUILD_PATH}/tbe" ] && $(rm -rf "${BUILD_PATH}/tbe/")
+  [ -d "${BUILD_PATH}/autogen" ] && $(rm -rf "${BUILD_PATH}/autogen/")
+  [ -d "${BUILD_PATH}/binary" ] && $(rm -rf "${BUILD_PATH}/binary/")
+  [ -d "${BUILD_PATH}/es_packages" ] && $(rm -rf "${BUILD_PATH}/es_packages/")
+  [ -d "${BUILD_PATH}/es_math_build" ] && $(rm -rf "${BUILD_PATH}/es_math_build/")
+  if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
+    [ -d "${BUILD_PATH}/static_library_files" ] && rm -rf "${BUILD_PATH}/static_library_files/"
+  fi
+}
+
 build_static_lib() {
   echo $dotted_line
   echo "Start to build static lib."
@@ -1030,7 +1041,7 @@ build_static_lib() {
   local all_targets=$(cmake --build . --target help)
   rm -fr ${BUILD_PATH}/bin_tmp
   mkdir -p ${BUILD_PATH}/bin_tmp
-  if grep -wq "ophost_math_static" <<< "${all_targets}"; then
+  if grep -wq "ophost_math_static" <<<"${all_targets}"; then
     cmake --build . --target ophost_math_static -- ${VERBOSE} -j $THREAD_NUM
   fi
 
@@ -1091,8 +1102,25 @@ build_binary() {
     ln -s ${cur_path}/libophost_math.so op_impl/ai_core/tbe/op_tiling/liboptiling.so
   fi
   export ASCEND_CUSTOM_OPP_PATH=${cur_path}
+
+  local UNITS=(${COMPUTE_UNIT_SHORT//;/ })
+  if [[ ${#UNITS[@]} -eq 0 ]]; then
+    UNITS+=("ascend910b")
+  fi
+  for unit in "${UNITS[@]}"; do
+    if echo "${all_targets}" | grep -wq "prepare_binary_compile_${unit}"; then
+      cmake --build . --target prepare_binary_compile_${unit} -- ${VERBOSE} -j $THREAD_NUM
+      if [ $? -ne 0 ]; then
+        echo "[ERROR] Kernel compile failed!" && exit 1
+      fi
+      local opc_list_num=$(wc -l <"${BUILD_PATH}/binary/${unit}/bin/opc_cmd/opc_cmd.sh")
+      CMAKE_ARGS="${CMAKE_ARGS} -DOPC_NUM_${unit}=${opc_list_num}"
+    fi
+  done
+  cd "$BUILD_PATH" && cmake .. ${CMAKE_ARGS}
+
   if echo "${all_targets}" | grep -wq "binary"; then
-    cmake --build . --target binary -- ${VERBOSE} -j1 # TODO: fix -j1
+    cmake --build . --target binary -- ${VERBOSE} -j $THREAD_NUM
     if [ $? -ne 0 ]; then
       echo "[ERROR] Kernel compile failed!" && exit 1
     fi
@@ -1133,7 +1161,7 @@ build_ut() {
   echo "Start to build ut"
 
   for lib in "${UT_TARGETS[@]}"; do
-    `find . -name "${lib}*" -type f -delete`
+    $(find . -name "${lib}*" -type f -delete)
     cmake --build . --target ${lib} -- ${VERBOSE} -j $THREAD_NUM
   done
   if [[ "$ENABLE_COVERAGE" =~ "TRUE" ]]; then
@@ -1211,10 +1239,10 @@ gen_op() {
 
   # 检查 python 或 python3 是否存在
   local python_cmd=""
-  if command -v python3 &> /dev/null; then
-      python_cmd="python3"
-  elif command -v python &> /dev/null; then
-      python_cmd="python"
+  if command -v python3 &>/dev/null; then
+    python_cmd="python3"
+  elif command -v python &>/dev/null; then
+    python_cmd="python"
   fi
 
   if [ -n "${python_cmd}" ]; then
@@ -1234,10 +1262,10 @@ gen_aicpu_op() {
 
   # 检查 python 或 python3 是否存在
   local python_cmd=""
-  if command -v python3 &> /dev/null; then
-      python_cmd="python3"
-  elif command -v python &> /dev/null; then
-      python_cmd="python"
+  if command -v python3 &>/dev/null; then
+    python_cmd="python3"
+  elif command -v python &>/dev/null; then
+    python_cmd="python"
   fi
 
   if [ -n "${python_cmd}" ]; then
@@ -1250,68 +1278,68 @@ gen_aicpu_op() {
 }
 
 build_package_static() {
-    # Check weather BUILD_OUT_PATH directory exists
-    if [ ! -d "$BUILD_OUT_PATH" ]; then
-        echo "Error: Directory $BUILD_OUT_PATH does not exist"
-        return 1
-    fi
+  # Check weather BUILD_OUT_PATH directory exists
+  if [ ! -d "$BUILD_OUT_PATH" ]; then
+    echo "Error: Directory $BUILD_OUT_PATH does not exist"
+    return 1
+  fi
 
-    # Check weather *.run is exists and verify the file numbers
-    local run_files=("$BUILD_OUT_PATH"/*.run)
-    if [ ${#run_files[@]} -eq 0 ]; then
-        echo "Error: No .run files found in $BUILD_OUT_PATH directory"
-        return 1
-    fi
-    if [ ${#run_files[@]} -gt 1 ]; then
-        echo "Error: Multiple .run files found in $BUILD_OUT_PATH directory:"
-        printf '%s\n' "${run_files[@]}"
-        return 1
-    fi
+  # Check weather *.run is exists and verify the file numbers
+  local run_files=("$BUILD_OUT_PATH"/*.run)
+  if [ ${#run_files[@]} -eq 0 ]; then
+    echo "Error: No .run files found in $BUILD_OUT_PATH directory"
+    return 1
+  fi
+  if [ ${#run_files[@]} -gt 1 ]; then
+    echo "Error: Multiple .run files found in $BUILD_OUT_PATH directory:"
+    printf '%s\n' "${run_files[@]}"
+    return 1
+  fi
 
-    # Get filename of *.run file and set new directory name
-    local run_file=$(basename "${run_files[0]}")
-    echo "Found .run file: $run_file"
-    if [[ "$run_file" != *"ops-math"* ]]; then
-        echo "Error: Filename '$run_file' does not contain 'ops-math'"
-        return 1
-    fi
-    local new_name="${run_file/ops-math/ops-math-static}"
-    new_name="${new_name%.run}"
+  # Get filename of *.run file and set new directory name
+  local run_file=$(basename "${run_files[0]}")
+  echo "Found .run file: $run_file"
+  if [[ "$run_file" != *"ops-math"* ]]; then
+    echo "Error: Filename '$run_file' does not contain 'ops-math'"
+    return 1
+  fi
+  local new_name="${run_file/ops-math/ops-math-static}"
+  new_name="${new_name%.run}"
 
-    # Check weather $BUILD_PATH/static_library_files directory exists and not empty
-    local static_files_dir="$BUILD_PATH/static_library_files"
-    if [ ! -d "$static_files_dir" ]; then
-        echo "Error: Directory $static_files_dir does not exist"
-        return 1
-    fi
-    if [ -z "$(ls -A "$static_files_dir")" ]; then
-        echo "Error: Directory $static_files_dir is empty"
-        return 1
-    fi
+  # Check weather $BUILD_PATH/static_library_files directory exists and not empty
+  local static_files_dir="$BUILD_PATH/static_library_files"
+  if [ ! -d "$static_files_dir" ]; then
+    echo "Error: Directory $static_files_dir does not exist"
+    return 1
+  fi
+  if [ -z "$(ls -A "$static_files_dir")" ]; then
+    echo "Error: Directory $static_files_dir is empty"
+    return 1
+  fi
 
-    # Rename directory
-    local new_dir_path="$BUILD_PATH/$new_name"
-    if mv "$static_files_dir" "$new_dir_path"; then
-        echo "Preparing for packaging: renamed $static_files_dir to $new_dir_path"
-    else
-        echo "Packaging preparation failed: directory rename failed ($static_files_dir -> $new_dir_path)"
-        return 1
-    fi
+  # Rename directory
+  local new_dir_path="$BUILD_PATH/$new_name"
+  if mv "$static_files_dir" "$new_dir_path"; then
+    echo "Preparing for packaging: renamed $static_files_dir to $new_dir_path"
+  else
+    echo "Packaging preparation failed: directory rename failed ($static_files_dir -> $new_dir_path)"
+    return 1
+  fi
 
-    # Create compressed package and restore directory name
-    local new_filename="${new_name}.tar.gz"
-    if tar -czf "$BUILD_OUT_PATH/$new_filename" -C "$BUILD_PATH" "$new_name"; then
-        echo "Successfully created compressed package: $BUILD_OUT_PATH/$new_filename"
-        # Restore original directory name
-        echo "Restoring original directory name: $new_dir_path -> $static_files_dir"
-        mv "$new_dir_path" "$static_files_dir"
-        return 0
-    else
-        echo "Error: Failed to create compressed package"
-        # Attempt to restore original directory name
-        mv "$new_dir_path" "$static_files_dir"
-        return 1
-    fi
+  # Create compressed package and restore directory name
+  local new_filename="${new_name}.tar.gz"
+  if tar -czf "$BUILD_OUT_PATH/$new_filename" -C "$BUILD_PATH" "$new_name"; then
+    echo "Successfully created compressed package: $BUILD_OUT_PATH/$new_filename"
+    # Restore original directory name
+    echo "Restoring original directory name: $new_dir_path -> $static_files_dir"
+    mv "$new_dir_path" "$static_files_dir"
+    return 0
+  else
+    echo "Error: Failed to create compressed package"
+    # Attempt to restore original directory name
+    mv "$new_dir_path" "$static_files_dir"
+    return 1
+  fi
 }
 
 main() {
@@ -1323,6 +1351,7 @@ main() {
   assemble_cmake_args
   echo "CMAKE_ARGS: ${CMAKE_ARGS}"
 
+  clean_build_binary
   cmake_init
   if [ "$ENABLE_CREATE_LIB" == "TRUE" ]; then
     build_lib

@@ -29,9 +29,15 @@ endfunction()
 function(add_infer_modules)
   if(NOT TARGET ${OPHOST_NAME}_infer_obj)
     add_library(${OPHOST_NAME}_infer_obj OBJECT)
+    if(ENABLE_CUSTOM)
+      string(TOUPPER "${VENDOR_NAME}" UPPER_VENDOR_NAME)
+      set(OP_SUBMOD_NAME "OPS_MATH_${UPPER_VENDOR_NAME}")
+    else()
+      set(OP_SUBMOD_NAME "OPS_MATH")
+    endif()
     target_include_directories(${OPHOST_NAME}_infer_obj PRIVATE ${OP_PROTO_INCLUDE})
     target_compile_definitions(
-      ${OPHOST_NAME}_infer_obj PRIVATE OPS_UTILS_LOG_SUB_MOD_NAME="OP_PROTO" OP_SUBMOD_NAME="OPS_MATH"
+      ${OPHOST_NAME}_infer_obj PRIVATE OPS_UTILS_LOG_SUB_MOD_NAME="OP_PROTO" OP_SUBMOD_NAME="${OP_SUBMOD_NAME}"
                                        $<$<BOOL:${ENABLE_TEST}>:ASCEND_OPSPROTO_UT> LOG_CPP
       )
     target_compile_options(
@@ -52,9 +58,15 @@ endfunction()
 function(add_tiling_modules)
   if(NOT TARGET ${OPHOST_NAME}_tiling_obj)
     add_library(${OPHOST_NAME}_tiling_obj OBJECT)
+    if(ENABLE_CUSTOM)
+      string(TOUPPER "${VENDOR_NAME}" UPPER_VENDOR_NAME)
+      set(OP_SUBMOD_NAME "OPS_MATH_${UPPER_VENDOR_NAME}")
+    else()
+      set(OP_SUBMOD_NAME "OPS_MATH")
+    endif()
     target_include_directories(${OPHOST_NAME}_tiling_obj PRIVATE ${OP_TILING_INCLUDE})
     target_compile_definitions(
-      ${OPHOST_NAME}_tiling_obj PRIVATE OPS_UTILS_LOG_SUB_MOD_NAME="OP_TILING" OP_SUBMOD_NAME="OPS_MATH"
+      ${OPHOST_NAME}_tiling_obj PRIVATE OPS_UTILS_LOG_SUB_MOD_NAME="OP_TILING" OP_SUBMOD_NAME="${OP_SUBMOD_NAME}"
                                         $<$<BOOL:${ENABLE_TEST}>:ASCEND_OPTILING_UT> LOG_CPP
       )
     target_compile_options(

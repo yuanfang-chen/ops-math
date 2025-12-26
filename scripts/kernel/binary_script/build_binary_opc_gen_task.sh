@@ -92,9 +92,9 @@ function get_simplified_key_config_file() {
 
 main() {
   echo "[INFO]excute file: $0"
-  if [ $# -lt 4 ]; then
+  if [ $# -lt 6 ]; then
     echo "[ERROR]input error"
-    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {task_path}"
+    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {enable_mssanitizer} {enable_debug} {enable_oom}"
     exit 1
   fi
   local workdir=$(
@@ -107,24 +107,28 @@ main() {
   local soc_version=$2
   local soc_version_lower=${soc_version,,}
   local output_path=$3
-  local task_path=$4
-  local enable_mssanitizer=$5
-  local enable_debug=$6
-  local enable_oom=$7
+  local enable_mssanitizer=$4
+  local enable_debug=$5
+  local enable_oom=$6
+  local task_path=${output_path}/opc_cmd/
   local is_need_gen_opc_info=TRUE
   local python_arg=${HI_PYTHON}
   if [ "${python_arg}" = "" ]; then
     python_arg="python3"
+  fi
+  test -d "$task_path/" || mkdir -p $task_path/
+  local lock_file="$output_path/.$soc_version.cleaned.lock"
+  if [[ ! -f "$lock_file" ]]; then
+    rm -f $task_path/*.sh
+    touch "$lock_file" || {
+      echo "[WARNING] Failed to create lock file"
+    }
   fi
   local binary_temp_conf_dir=${binary_param_dir}/temp
   if [ ! -d ${binary_temp_conf_dir} ]; then
     mkdir -p "${binary_temp_conf_dir}"
   fi
   local opc_info_csv="${binary_temp_conf_dir}/_${soc_version_lower}_tmp.csv"
-  local gen_file="${workdir}/${SCRIPT_NAME_OF_GEN_OPCINFO}"
-  local cmd="bash ${gen_file} ${soc_version} ${opc_info_csv}"
-  ${cmd}
-  echo "[INFO] end to gen opcinfo use ${SCRIPT_NAME_OF_GEN_OPCINFO}"
 
   # step0: gen task
   opc_task_cmd_file="${task_path}/${OPC_TASK_NAME}"
@@ -198,7 +202,7 @@ main() {
   if [ "$key_mode_default" != "" ]; then
     key_mode=${key_mode_default}
   else
-      key_mode=0
+    key_mode=0
   fi
 
   if [ "$key_mode" != "None" ]; then
