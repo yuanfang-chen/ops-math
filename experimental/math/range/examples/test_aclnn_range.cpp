@@ -119,8 +119,6 @@
     const std::vector<float> endVec = {endValue};
     aclFloatArray* endArray = aclCreateFloatArray(endVec.data(), endVec.size());
     
-
-    
     aclTensor* selfStep = nullptr;
     void* selfStepDeviceAddr = nullptr;
     std::vector<int64_t> selfStepShape = {1};
@@ -130,7 +128,6 @@
     const std::vector<float> stepVec = {stepValue};
     aclFloatArray* stepArray = aclCreateFloatArray(stepVec.data(), stepVec.size());
   
-    
     //计算输出长度
     int64_t outputLength=static_cast<int64_t>(abs(  ceil( (endValue-startValue)/stepValue ) )  );
     std::cout<<"输出数据长度为："<<outputLength<<endl;
@@ -141,16 +138,12 @@
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    
     // 3. 调用CANN算子库API，需要修改为具体的Api名称
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
 
     // 4. 调用aclnn第一段接口
-    
     ret = aclnnRangeGetWorkspaceSize(startArray,endArray,stepArray,out ,&workspaceSize, &executor);
-
-    //ret = aclnnRangeTensorGetWorkspaceSize(selfStart, selfEnd, selfStart, out, &workspaceSize, &executor);
     if (ret != ACL_SUCCESS) {
         const char* errMsg = aclGetRecentErrMsg();
         LOG_PRINT("[ERROR] aclnnRangeGetWorkspaceSize failed: %s", errMsg ? errMsg : "nullptr");
@@ -177,7 +170,6 @@
     // 7. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     PrintOutResult(outShape, &outDeviceAddr);
 
- 
     // 8. 释放aclTensor，需要根据具体API的接口定义修改
     aclDestroyTensor(selfStart);
     aclDestroyTensor(selfEnd);
