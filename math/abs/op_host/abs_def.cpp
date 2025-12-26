@@ -44,7 +44,6 @@ class Abs : public OpDef {
                 .PrecisionReduceFlag(true)
                 .ExtendCfgInfo("opFile.value", "abs_apt");
             this->AICore().AddConfig("ascend910_95", aicoreConfig);
-            this->AICore().AddConfig("mc62cm12a", aicoreConfig);
         }
 };
 
