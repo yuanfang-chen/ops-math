@@ -20,15 +20,16 @@
 *   **驱动与固件**：宿主机已安装昇腾NPU的驱动与固件。安装指导详见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》。
 
 ### 1. 下载镜像
-从昇腾镜像仓库拉取已预集成CANN软件包及`ops-math`所需依赖的镜像`[xxxxxx](https://www.hiascend.com/xxxxxx)`。
+从[昇腾镜像仓库](https://www.hiascend.com/developer/ascendhub/detail/17da20d1c2b6493cb38765adeba85884)拉取已预集成CANN软件包及`ops-math`所需依赖的镜像。
 
 *   **操作步骤**：
     1.  以root用户登录宿主机。
     2.  执行拉取命令（请根据你的宿主机架构选择）：
         ```bash
-        # 示例：拉取x86架构的CANN 8.3开发镜像
-        docker pull --platform=amd64 swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.3.rc2-910b-ubuntu22.04-py3.11
-        # 如果是ARM架构，请使用 --platform=arm64
+        # 示例：拉取ARM架构的CANN 8.3开发镜像
+        docker pull swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.5.0-910b-ubuntu22.04-py3.10-ops-arm
+        # 示例：拉取X86架构的CANN 8.3开发镜像
+        docker pull swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.5.0-910b-ubuntu22.04-py3.10-ops-x86
         ```
         > **注意**：镜像文件较大，下载需要一定时间。
 
@@ -36,22 +37,36 @@
 拉取镜像后，需要以特定参数启动容器，以便容器内能访问宿主的昇腾设备。
 
 ```bash
-# 启动容器
 docker run \
-    --name cann_container \          # 为容器命名，便于管理
-    --device /dev/davinci0 \         # 映射NPU设备卡（关键：/dev/davinci0对应第0张卡，请根据`npu-smi info`输出调整编号）
-    --device /dev/davinci_manager \  # 映射设备管理接口
-    --device /dev/devmm_svm \        # 映射设备内存管理接口
-    --device /dev/hisi_hdc \         # 映射主机-设备通信接口
-    -v /usr/local/dcmi:/usr/local/dcmi \                    # 挂载设备容器管理接口
-    -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \      # 挂载npu-smi工具，用于查看NPU状态
-    -v /usr/local/Ascend/driver/lib64/:/usr/local/Ascend/driver/lib64/ \  # 挂载驱动库
-    -v /usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info \  # 挂载驱动版本信息文件
-    -v /etc/ascend_install.info:/etc/ascend_install.info \  # 挂载安装信息文件
-    -it \  # 以交互模式运行并分配一个伪终端
-    swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.3.rc2-910b-ubuntu22.04-py3.11 \  # 指定镜像
-    bash  # 启动bash
+    --name cann_container \          
+    --device /dev/davinci0 \         
+    --device /dev/davinci_manager \  
+    --device /dev/devmm_svm \        
+    --device /dev/hisi_hdc \         
+    -v /usr/local/dcmi:/usr/local/dcmi \                   
+    -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \      
+    -v /usr/local/Ascend/driver/lib64/:/usr/local/Ascend/driver/lib64/ \  
+    -v /usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info \  
+    -v /etc/ascend_install.info:/etc/ascend_install.info \  
+    -it \  
+    swr.cn-south-1.myhuaweicloud.com/ascendhub/8.5.0-910b-ubuntu22.04-py3.10-ops-x86 \  
+    bash  
 ```
+| 参数 | 说明 | 注意事项 |
+| :--- | :--- | :--- |
+| `--name cann_container` | 为容器指定名称，便于管理。 | 可自定义。 |
+| `--device /dev/davinci0` | 核心：将宿主机的NPU设备卡映射到容器内，可指定映射多张NPU设备卡。 | 必须根据实际情况调整：`davinci0`对应系统中的第0张NPU卡。请先在宿主机执行 `npu-smi info`命令，根据输出显示的设备号（如`NPU 0`, `NPU 1`）来修改此编号。|
+| `--device /dev/davinci_manager` | 映射NPU设备管理接口。 |  |
+| `--device /dev/devmm_svm` | 映射设备内存管理接口。 |  |
+| `--device /dev/hisi_hdc` | 映射主机与设备间的通信接口。 |  |
+| `-v /usr/local/dcmi:/usr/local/dcmi` | 挂载设备容器管理接口（DCMI）相关工具和库。 | |
+| `-v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi` | 挂载`npu-smi`工具。 | 使容器内可以直接运行此命令来查询NPU状态和性能信息。|
+| `-v /usr/local/Ascend/driver/lib64/:/usr/local/Ascend/driver/lib64/` | 关键挂载：将宿主机的NPU驱动库映射到容器内。 | |
+| `-v /usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info` | 挂载驱动版本信息文件。 | |
+| `-v /etc/ascend_install.info:/etc/ascend_install.info` | 挂载CANN软件安装信息文件。 | |
+| `-it` | `-i`（交互式）和 `-t`（分配伪终端）的组合参数。 | |
+| `swr.cn-south-1.myhuaweicloud.com/ascendhub/8.5.0-910b-ubuntu22.04-py3.10-ops-x86` | 指定要运行的Docker镜像。 |请确保此镜像名和标签（tag）与你通过`docker pull`拉取的镜像完全一致。 |
+| `bash` | 容器启动后立即执行的命令。 | |
 
 ### 3. 检查环境
 进入容器后，验证环境和驱动是否正常。
@@ -64,7 +79,7 @@ docker run \
 *   **检查CANN安装**：
     ```bash
     # 查看CANN Toolkit版本信息
-    cat /usr/local/Ascend/latest/opp/version.info
+    cat /usr/local/Ascend/ascend-toolkit/latest/opp/version.info
     ```
 
 **环境就绪意味着**：你已经拥有了一个“开箱即用”的算子开发沙箱。接下来，需要在这个沙箱里验证从源码到可运行算子的完整工具链。
@@ -94,7 +109,7 @@ bash build.sh --pkg --soc=ascend910b --ops=add_example
 ```bash
 ./build_out/cann-ops-math-*_linux-*.run
 ```
-自定义算子包安装在${ASCEND_HOME_PATH}/opp/vendors路径中，${ASCEND_HOME_PATH}表示CANN软件安装目录，可提前在环境变量中配置。
+自定义算子包安装在`${ASCEND_HOME_PATH}/opp/vendors`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。
 
 ### 4. 配置环境变量
 
@@ -205,14 +220,14 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
     bash build.sh --run_example add_example eager cust --vendor_name=custom
     ```
 
-    调用`AddExample`的example样例，生成算子可执行文件（test_aclnn_add_example），所在目录为本项目`examples/add_example/examples/build/bin/`。
+    调用`AddExample`的example样例，生成算子可执行文件（test_aclnn_add_example），所在目录为本项目`examples/add_example/examples/build/`。
 
 * **采集性能数据**：
 
-进入`AddExample`算子可执行文件目录`examples/add_example/examples/build/bin/`，执行如下命令：
+进入`AddExample`算子可执行文件目录`examples/add_example/examples/build/`，执行如下命令：
 
 ```bash
-msprof op ./test_aclnn_add_example
+msprof --application="./test_aclnn_add_example"
 ```
 采集结果在本项目`examples/add_example/examples/build/bin/OPPROF_*`目录，采集完成后打印如下信息：
 
@@ -228,8 +243,6 @@ Current Freq: 1800
 Rated Freq: 1800
 ```
 其中Task Duration是当前算子Kernel耗时，Block Dim是当前算子执行核数。
-
-算子各项流水详细指标可关注`OPPROF_*`下`ArithmeticUtilization`文件，包含了当前各项流水的占比，具体介绍参见[msProf](https://www.hiascend.com/document/redirect/CannCommunityToolMsprof)中”性能数据文件 > msprof op > ArithmeticUtilization（cube及vector类型指令耗时和占比）“章节。
 
 掌握了调试和调优手段，你的算子开发能力将更加全面。最后，为了确保算子的通用性，需要学习如何构建不同的测试用例对其进行验证。
 
