@@ -13,12 +13,10 @@
 
 #include "atvoss/elewise/elewise_base_struct.h"
 
-// using namespace Ops::Base;
-
 namespace Log1pNs {
 
 struct Log1pTilingData {
-    Ops::Base::EleBaseTilingData  baseTiling;
+    Ops::Base::EleBaseTilingData baseTiling;
 };
 
 }

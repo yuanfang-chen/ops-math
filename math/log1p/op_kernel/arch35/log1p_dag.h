@@ -20,7 +20,6 @@
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 
-using namespace AscendC;
 using namespace Ops::Base;
 const float FP32_ONE = 1.0;
 const float FP32_NEG_ONE = -1.0;
