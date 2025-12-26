@@ -409,7 +409,6 @@ static ge::graphStatus PackV2TilingFunc(gert::TilingContext* context)
     } 
     context->SetTilingKey(tilingKey);
     return ge::GRAPH_SUCCESS;
-    
 }
 
 // tiling注册入口.
