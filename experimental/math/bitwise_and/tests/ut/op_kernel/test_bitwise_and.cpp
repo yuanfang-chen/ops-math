@@ -25,6 +25,15 @@
 
 using namespace std;
 
+constexpr uint32_t smallCoreDataNum = 2048;
+constexpr uint32_t bigCoreDataNum = 2112;
+constexpr uint32_t tileDataNum = 4032;
+constexpr uint32_t smallTailDataNum = 2048;
+constexpr uint32_t bigTailDataNum = 2112;
+constexpr uint32_t tmpTileDataNum = 8064;
+constexpr uint32_t tmpSmallTailDataNum = 4096;
+constexpr uint32_t tmpBigTailDataNum = 4224;
+
 class bitwise_and_test : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -57,17 +66,17 @@ TEST_F(bitwise_and_test, test_case_0)
 
     BitwiseAndTilingData* tilingDatafromBin = reinterpret_cast<BitwiseAndTilingData*>(tiling);
 
-    tilingDatafromBin->smallCoreDataNum = 2048;
-    tilingDatafromBin->bigCoreDataNum = 2112;
-    tilingDatafromBin->tileDataNum = 4032;
-    tilingDatafromBin->smallTailDataNum = 2048;
-    tilingDatafromBin->bigTailDataNum = 2112;
+    tilingDatafromBin->smallCoreDataNum = smallCoreDataNum;
+    tilingDatafromBin->bigCoreDataNum = bigCoreDataNum;
+    tilingDatafromBin->tileDataNum = tileDataNum;
+    tilingDatafromBin->smallTailDataNum = smallTailDataNum;
+    tilingDatafromBin->bigTailDataNum = bigTailDataNum;
     tilingDatafromBin->finalSmallTileNum = 1;
     tilingDatafromBin->finalBigTileNum = 1;
     tilingDatafromBin->tailBlockNum = 0;
-    tilingDatafromBin->tmpTileDataNum = 8064;
-    tilingDatafromBin->tmpSmallTailDataNum = 4096;
-    tilingDatafromBin->tmpBigTailDataNum = 4224;
+    tilingDatafromBin->tmpTileDataNum = tmpTileDataNum;
+    tilingDatafromBin->tmpSmallTailDataNum = tmpSmallTailDataNum;
+    tilingDatafromBin->tmpBigTailDataNum = tmpBigTailDataNum;
 
     auto KernelBitwiseAnd = [](GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
         ::bitwise_and<0>(x1, x2, y, workspace, tiling);
