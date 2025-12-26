@@ -23,6 +23,9 @@ main() {
 
   source build_env.sh
   out_cmd_file="${task_path}/${OUT_TASK_NAME}"
+  if [ ! -f ${out_cmd_file} ]; then
+    return
+  fi
 
   # step2: gen output one by one
   cat ${out_cmd_file} | while read cmd_task; do

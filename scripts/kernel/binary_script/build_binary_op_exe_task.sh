@@ -31,6 +31,9 @@ main() {
   out_cmd_file="${task_path}/${OUT_TASK_NAME}"
   echo "[INFO]exe_task: opc_cmd_file = ${opc_cmd_file}"
   echo "[INFO]exe_task: out_cmd_file = ${out_cmd_file}"
+  if [ ! -f ${opc_cmd_file} ]; then
+    return
+  fi
 
   # step1: do compile kernel
   set +e
