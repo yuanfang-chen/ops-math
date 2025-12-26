@@ -1,7 +1,5 @@
 # aclnnCalculateConvolutionWeightSize
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/trans_data)
-
 ## 产品支持情况
 
 <table>
@@ -18,7 +16,7 @@
 <td style="text-align:center">×</td>
 </tr>
 <tr>
-<td><term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term></td>
+<td><term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term></td>
 <td style="text-align:center">×</td>
 </tr>
 </table>
@@ -103,7 +101,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
 
 - **返回值：**
 
-  `aclnnStatus`：返回状态码，具体参见 <a href="../../../docs/zh/context/aclnn返回码.md">aclnn 返回码</a>。
+  `aclnnStatus`：返回状态码，具体参见 <a href="../../../docs/context/aclnn返回码.md">aclnn 返回码</a>。
 
   一段接口完成入参校验，出现以下场景时报错：
 
@@ -135,7 +133,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考<a href="../../../docs/zh/context/编译与运行样例.md">编译与运行样例</a>。
+示例代码如下，仅供参考，具体编译和执行过程请参考<a href="../../../docs/context/编译与运行样例.md">编译与运行样例</a>。
 ```Cpp
 #include <iostream>
 #include <vector>
