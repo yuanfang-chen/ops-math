@@ -38,19 +38,19 @@
 
 ```bash
 docker run \
-    --name cann_container \          
-    --device /dev/davinci0 \         
-    --device /dev/davinci_manager \  
-    --device /dev/devmm_svm \        
-    --device /dev/hisi_hdc \         
-    -v /usr/local/dcmi:/usr/local/dcmi \                   
-    -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \      
-    -v /usr/local/Ascend/driver/lib64/:/usr/local/Ascend/driver/lib64/ \  
-    -v /usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info \  
-    -v /etc/ascend_install.info:/etc/ascend_install.info \  
-    -it \  
-    swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.5.0-910b-ubuntu22.04-py3.10-ops-x86 \  
-    bash  
+    --name cann_container \
+    --device /dev/davinci0 \
+    --device /dev/davinci_manager \
+    --device /dev/devmm_svm \
+    --device /dev/hisi_hdc \
+    -v /usr/local/dcmi:/usr/local/dcmi \
+    -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi \
+    -v /usr/local/Ascend/driver/lib64/:/usr/local/Ascend/driver/lib64/ \
+    -v /usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info \
+    -v /etc/ascend_install.info:/etc/ascend_install.info \
+    -it \
+    swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.5.0-910b-ubuntu22.04-py3.10-ops-x86 \
+    bash
 ```
 | 参数 | 说明 | 注意事项 |
 | :--- | :--- | :--- |
