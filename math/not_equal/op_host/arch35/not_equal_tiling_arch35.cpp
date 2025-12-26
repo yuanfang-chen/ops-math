@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file    not_equal_tiling_arch35.cpp
- * \brief   not_equal_tiling_arch35 source file
+ * \file  not_equal_tiling_arch35.cpp
+ * \brief not_equal_tiling_arch35
  */
 
 #include "not_equal_tiling_arch35.h"
@@ -20,11 +20,9 @@
 #include "math/not_equal/op_kernel/arch35/not_equal_struct.h"
 #include "tiling_base/tiling_templates_registry.h"
 
-using namespace AscendC;
+namespace optiling {
 using namespace ge;
 using namespace Ops::Math::OpTiling;
-
-namespace optiling {
 static constexpr uint64_t NOT_EQUAL_COMMON_TILING_PRIORITY = 0;
 
 ge::graphStatus NotEqualTiling::GetShapeAttrsInfo()

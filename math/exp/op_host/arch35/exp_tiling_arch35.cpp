@@ -12,24 +12,19 @@
  * \file exp_regbase_optiling.cc
  * \brief
  */
-#include "exp_tiling_arch35.h"
 #include <graph/utils/type_utils.h>
-#include "tiling/tiling_api.h"
+#include "exp_tiling_arch35.h"
 #include "tiling_base/tiling_util.h"
 #include "platform/platform_ascendc.h"
 #include "platform/platform_info.h"
 #include "op_host/util/fp16.h"
 #include "log/log.h"
-#include "register/op_def_registry.h"
 #include "math/exp/op_kernel/arch35/exp_dag.h"
 #include "math/exp/op_kernel/arch35/exp_struct.h"
 
-#include <iostream>
-
+namespace optiling {
 using namespace ExpOp;
 using namespace Ops::Math::OpTiling;
-
-namespace optiling {
 const size_t ASCEND_WORKSPACE = 16777216; // 16 * 1024 * 1024
 
 ge::graphStatus ExpTiling::CalcInputDtype()
