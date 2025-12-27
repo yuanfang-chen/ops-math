@@ -18,8 +18,8 @@
 #include "util/math_util.h"
 #include "tiling_base/tiling_util.h"
 #include "tiling_base/tiling_templates_registry.h"
-#include "sin/op_kernel/sin_tiling_data.h"
-#include "sin/op_kernel/sin_tiling_key.h"
+#include "experimental/math/sin/op_kernel/sin_tiling_data.h"
+#include "experimental/math/sin/op_kernel/sin_tiling_key.h"
 
 namespace optiling {
 
