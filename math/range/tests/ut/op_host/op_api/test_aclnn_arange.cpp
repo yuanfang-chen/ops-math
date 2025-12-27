@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "gtest/gtest.h"
 #include <array>
 #include <vector>
@@ -24,9 +24,15 @@ using namespace std;
 
 class l2_arange_test : public testing::Test {
 protected:
-    static void SetUpTestCase() { cout << "arange_test SetUp" << endl; }
+    static void SetUpTestCase()
+    {
+        cout << "arange_test SetUp" << endl;
+    }
 
-    static void TearDownTestCase() { cout << "arange_test TearDown" << endl; }
+    static void TearDownTestCase()
+    {
+        cout << "arange_test TearDown" << endl;
+    }
 };
 
 // 输入bool
@@ -419,10 +425,10 @@ TEST_F(l2_arange_test, output_bfloat16)
 
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
-      EXPECT_EQ(aclRet, ACL_SUCCESS);
-      ut.TestPrecision();
+        EXPECT_EQ(aclRet, ACL_SUCCESS);
+        ut.TestPrecision();
     } else {
-      EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+        EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
     }
 }
 
