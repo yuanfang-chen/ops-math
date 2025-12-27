@@ -23,7 +23,7 @@
 #include "platform/platform_ascendc.h"
 #include "atvoss/broadcast/broadcast_tiling.h"
 #include "op_host/util/fp16.h"
-#include "common/bfloat16.hpp"
+#include "util/bfloat16.h"
 #include "tiling_base/tiling_templates_registry.h"
 
 using namespace Ops::Math::OpTiling;
