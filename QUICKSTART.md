@@ -198,7 +198,7 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
   ```
 ### 2. 调优：使用msprof分析性能
 
-当算子功能正确后，需要关注其在NPU上的执行效率，可通过[msProf](https://www.hiascend.com/document/redirect/CannCommunityToolMsprof)性能分析工具分析算子各运行阶段指标数据（如吞吐率、内存占用、耗时等），从而确定问题根源，并针对性地优化。
+当算子功能正确后，需要关注其在NPU上的执行效率，可通过[msProf](https://www.hiascend.com/document/detail/zh/mindstudio/83RC1/T&ITools/Profiling/atlasprofiling_16_0008.html)性能分析工具分析算子各运行阶段指标数据（如吞吐率、内存占用、耗时等），从而确定问题根源，并针对性地优化。
 
 本章以`AddExample`自定义算子为例，通过采集算子上板运行时各项流水指标分析算子Bound场景。
 
