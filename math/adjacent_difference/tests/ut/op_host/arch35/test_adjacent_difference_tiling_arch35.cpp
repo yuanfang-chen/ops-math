@@ -60,7 +60,7 @@ TEST_F(AdjacentDifferenceTilingTest, test_tiling_int32) {
                                               &compileInfo);
     // Workspace size is 1 (WORKSPACE_SIZE = 1 in tiling implementation)
     std::vector<size_t> expectWorkspaces = {1};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 1, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 1, "", expectWorkspaces);
 }
 
 // Test: adjacent_difference tiling with int64
@@ -82,5 +82,5 @@ TEST_F(AdjacentDifferenceTilingTest, test_tiling_int64) {
                                               &compileInfo);
     // Workspace size is 1 (WORKSPACE_SIZE = 1 in tiling implementation)
     std::vector<size_t> expectWorkspaces = {1};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 1, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 1, "", expectWorkspaces);
 }
