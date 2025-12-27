@@ -234,11 +234,11 @@ int main() {
     // ... 初始化代码 ...
     
     // 修改前：shape = {32, 4, 4, 4}, 数值全为1
-    // 修改后：将输入shape改为 {8, 8}，并填充不同的测试数据
-    std::vector<int64_t> selfXShape = {8, 8};
-    std::vector<float> selfXHostData(64); // 64 = 8*8
+    // 修改后：将输入shape改为 {8, 8, 8, 8}，并填充不同的测试数据
+    std::vector<int64_t> selfXShape = {8, 8, 8, 8};
+    std::vector<float> selfXHostData(4096); // 4096 = 8 * 8 * 8 *8
     // 可使用循环填充更有区分度的数据，例如递增序列
-    for (int i = 0; i < 64; ++i) {
+    for (int i = 0; i < 4096; ++i) {
         selfXHostData[i] = static_cast<float>(i % 10); // 填充0-9的循环值
     }
     // 同理修改selfY的输入...
