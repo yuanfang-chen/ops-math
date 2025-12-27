@@ -58,7 +58,7 @@ TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_0)
     }, 
     &compileInfo);
     uint64_t expectTilingKey = 1001;
-    string expectTilingData = "32 512 512 2 2 256 2 0 8";
+    string expectTilingData = "32 512 512 2 2 256 2 0 8 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
