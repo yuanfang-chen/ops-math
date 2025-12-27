@@ -207,11 +207,11 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
     bash build.sh --run_example add_example eager cust --vendor_name=custom
     ```
 
-    调用`AddExample`的example样例，生成算子可执行文件（test_aclnn_add_example），所在目录为本项目`examples/add_example/examples/build/`。
+    调用`AddExample`的example样例，生成算子可执行文件（test_aclnn_add_example），所在目录为本项目`ops-math/build/`。
 
 * **采集性能数据**：
 
-进入`AddExample`算子可执行文件目录`examples/add_example/examples/build/`，执行如下命令：
+进入`AddExample`算子可执行文件目录`ops-math/build/`，执行如下命令：
 
 ```bash
 msprof --application="./test_aclnn_add_example"
