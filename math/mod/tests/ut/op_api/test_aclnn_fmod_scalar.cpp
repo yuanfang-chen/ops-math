@@ -55,7 +55,7 @@ TEST_F(l2_fmod_scalar_test, aclnnFmodScalar_20_int32_nd_7) {
   aclDataType selfDtype = ACL_INT32;
   aclFormat selfFormat = ACL_FORMAT_ND;
   // scalar
-  int64_t scalarValue = 7;
+  int32_t scalarValue = 7;
   aclDataType scalarDtype = ACL_INT32;
   // output
   const vector<int64_t>& outShape = {20};
