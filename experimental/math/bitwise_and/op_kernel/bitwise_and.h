@@ -12,8 +12,8 @@
  * \file bitwise_and.h
  * \brief
  */
-#ifndef BITWISE_AND_H
-#define BITWISE_AND_H
+#ifndef BITWISE_AND_H_
+#define BITWISE_AND_H_
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
