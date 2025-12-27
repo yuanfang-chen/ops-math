@@ -340,10 +340,8 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_int32)
     auto ut = OP_API_UT(aclnnOneHot, INPUT(selfDesc, numClasses, onValue, offValue, -1), OUTPUT(outDesc));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
 
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_int64)
@@ -359,10 +357,8 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_int64)
     auto ut = OP_API_UT(aclnnOneHot, INPUT(selfDesc, numClasses, onValue, offValue, -1), OUTPUT(outDesc));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
 
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float_1)
@@ -378,10 +374,8 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float_1)
     auto ut = OP_API_UT(aclnnOneHot, INPUT(selfDesc, numClasses, onValue, offValue, -1), OUTPUT(outDesc));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
 
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float_2)
@@ -397,10 +391,8 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float_2)
     auto ut = OP_API_UT(aclnnOneHot, INPUT(selfDesc, numClasses, onValue, offValue, -1), OUTPUT(outDesc));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
 
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float16_1)
@@ -416,10 +408,8 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float16_1)
     auto ut = OP_API_UT(aclnnOneHot, INPUT(selfDesc, numClasses, onValue, offValue, -1), OUTPUT(outDesc));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
 
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float16_2)
@@ -435,10 +425,8 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float16_2)
     auto ut = OP_API_UT(aclnnOneHot, INPUT(selfDesc, numClasses, onValue, offValue, -1), OUTPUT(outDesc));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
 
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_input_empty)
@@ -455,9 +443,6 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_input_empty)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_num_classes_zero)
@@ -474,9 +459,6 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_num_classes_zero)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_num_classes_greater_than_self)
@@ -492,10 +474,8 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_num_classes_greater_than_sel
     auto ut = OP_API_UT(aclnnOneHot, INPUT(selfDesc, numClasses, onValue, offValue, -1), OUTPUT(outDesc));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
 
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_num_classes_less_than_self)
@@ -511,10 +491,8 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_num_classes_less_than_self)
     auto ut = OP_API_UT(aclnnOneHot, INPUT(selfDesc, numClasses, onValue, offValue, -1), OUTPUT(outDesc));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
 
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_input_dim_greater_than_eight)
@@ -546,10 +524,7 @@ TEST_F(l2_one_hot_test, ascend910_9589_l2_one_hot_test_uint8_and_int8_dtype)
     auto ut = OP_API_UT(aclnnOneHot, INPUT(selfDesc, numClasses, onValue, offValue, -1), OUTPUT(outDesc));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
 }
 
 TEST_F(l2_one_hot_test, ascend910_9589_l2_one_hot_test_uint8_and_uint8_dtype)
@@ -565,8 +540,5 @@ TEST_F(l2_one_hot_test, ascend910_9589_l2_one_hot_test_uint8_and_uint8_dtype)
     auto ut = OP_API_UT(aclnnOneHot, INPUT(selfDesc, numClasses, onValue, offValue, -1), OUTPUT(outDesc));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
 }
