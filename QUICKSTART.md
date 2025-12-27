@@ -258,7 +258,9 @@ int main() {
 至此，你已完整体验了基于`ops-math`仓库的算子开发入门流程：从搭建环境，到走通编译部署流程，再到亲手修改代码、调试、性能分析以及构造测试用例。
 这是一个最简化的学习路径。若需深入每个环节，请参考以下详细指南：
 
-- [环境部署](../context/quick_install.md)：更详细的环境搭建说明。
-- [编译部署及算子调用](docs/invocation/quick_op_invocation.md)：深入了解编译参数与调用方式。
-- [算子开发](../docs/develop/aicore_develop_guide.md)：学习如何从零创建算子工程，实现Tiling和Kernel。
-- [调试调优](docs/debug/op_debug_prof.md)：掌握更系统的调试技巧与性能优化方法。
+- [环境部署](./docs/context/quick_install.md)：更详细的环境搭建说明。
+- [编译部署及算子调用](./docs/invocation/quick_op_invocation.md)：深入了解编译参数与调用方式。
+- [算子开发](./docs/develop/aicore_develop_guide.md)：学习如何从零创建算子工程，实现Tiling和Kernel。
+- [调试调优](./docs/debug/op_debug_prof.md)：掌握更系统的调试技巧与性能优化方法。
+- [贡献指南](CONTRIBUTING.md)：开发完成算子后，基于贡献指南完成代码上库。
+
