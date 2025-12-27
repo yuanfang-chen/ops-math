@@ -83,7 +83,7 @@ git clone https://gitcode.com/cann/ops-math.git
 cd ops-math
 ```
 
-### 2. 指定add_example算子编译自定义算子包
+### 2. 指定AddExample算子编译自定义算子包
 
 以AddExample算子为例，进入项目根目录，编译指定的AddExample算子。
 ```bash
@@ -131,7 +131,7 @@ add_example result[7] is: 2.000000
 现在，你将从一个“使用者”变为“修改者”。通过给AddExample算子的Kernel函数添加一行简单的打印信息，来体验算子代码开发、编译验证的完整微型闭环。
 
 ### 1. 了解算子工程结构
-在修改前，先快速了解add_example算子的关键文件：
+在修改前，先快速了解AddExample算子的关键文件：
 
 内置算子的工程目录结构如下，核心代码为`op_host`下`${op_name}_tiling.cpp`文件，以及`op_kernel`下`${op_name}.h`文件：
 
@@ -145,7 +145,7 @@ add_example/
 ```
 
 ### 2. 在核心kernel实现文件中增加打印：
-找到AddExample算子的核心kernel实现文件[add_example.h](../../examples/add_example/op_kernel/add_example.h)，尝试在Init函数中增加打印：
+找到AddExample算子的核心kernel实现文件[add_example.h](./examples/add_example/op_kernel/add_example.h)，尝试在Init函数中增加打印：
 
 ```
 __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const AddExampleTilingData* tilingData)
@@ -225,7 +225,7 @@ msprof --application="./test_aclnn_add_example"
 一个健壮的算子需要应对各种合法的输入。通过修改example测试用例中的输入数据，可以验证算子在多种场景下的功能正确性。
 
 ### 1. 修改测试输入
-找到并编辑`AddExample`的example（examples/add_example/examples/test_aclnn_add_example.cpp），修改输入张量的形状和数值。
+找到并编辑`AddExample`的[example](./examples/add_example/examples/test_aclnn_add_example)，修改输入张量的形状和数值。
 
 - **修改输入、输出数据**：
 修改输入、输出的shape信息，以及初始化数据，构造相应的输入、输出tensor。
