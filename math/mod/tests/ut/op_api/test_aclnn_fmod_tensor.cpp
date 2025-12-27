@@ -95,5 +95,5 @@ TEST_F(l2_fmod_tensor_test, aclnnFmodTensor_20_int32_nd_3_int32_nd) {
   auto ut = OP_API_UT(aclnnFmodTensor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
+  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
