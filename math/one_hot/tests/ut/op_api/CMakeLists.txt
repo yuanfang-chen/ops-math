@@ -9,5 +9,9 @@
 # ----------------------------------------------------------------------------
 
 if(UT_TEST_ALL OR OP_API_UT)
-    add_modules_ut_sources(UT_NAME ${OP_API_MODULE_NAME} MODE PRIVATE DIR ${CMAKE_CURRENT_SOURCE_DIR})
+    # 直接添加测试源文件，绕过 add_modules_ut_sources 中的 ASCEND_OP_NAME 列表查找问题
+    # 先调用 add_opapi_ut_modules 初始化 cases_obj 目标
+    add_opapi_ut_modules(${OP_API_MODULE_NAME})
+    file(GLOB OPAPI_CASES_SRC ${CMAKE_CURRENT_SOURCE_DIR}/test_one_hot.cpp)
+    target_sources(${OP_API_MODULE_NAME}_cases_obj PRIVATE ${OPAPI_CASES_SRC})
 endif()
