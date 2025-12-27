@@ -7,6 +7,9 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
+
+# 分组编译，当前支持5个分组，需将每个算子配置到对应的分组里，此配置文件仅仅在CI上编译出包有效
+# 配置方式：math仓当前有三个子目录，分别为math、conversion、random，将对应目录内的算子按照字母表的顺序从前往后配置即可
 operator_group_1:
   - abs
   - add
@@ -47,6 +50,7 @@ operator_group_2:
   - invert
   - is_finite
   - is_inf
+  - is_nan
   - is_neg_inf
   - is_pos_inf
   - lerp
@@ -56,7 +60,9 @@ operator_group_2:
   - log
   - log1p
   - logical_and
+  - logical_not
   - logical_or
+  - masked_scale
   - maximum
   - minimum
   - mod
@@ -71,6 +77,7 @@ operator_group_2:
   - pows
   - range
   - real_div
+  - reciprocal
 operator_group_3:
   - reduce_std_v2
   - reduce_var
@@ -84,6 +91,7 @@ operator_group_4:
   - sign
   - sin
   - sinkhorn
+  - sort
   - sort_with_index
   - sqrt
   - sqrt_grad
