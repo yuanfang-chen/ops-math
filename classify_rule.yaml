@@ -285,3 +285,36 @@ math@ops-math:
         - ops/ops-math/math/zero_op/examples/
       non_delivery: null
       open_source: null
+
+HPTG2@ops-math:
+  src:
+    release:
+      huawei_style:
+        - ops/ops-math/common/
+        - ops/ops-math/scripts/
+        - ops/ops-math/cmake/
+      opensource_style: null
+      kernel_style: null
+    unrelease:
+      test_code:
+        - ops/ops-math/example/
+        - ops/ops-math/example/add_example_aicpu/examples
+        - ops/ops-math/example/add_example_aicpu/tests
+        - ops/ops-math/example/add_example/examples
+        - ops/ops-math/example/add_example/tests
+        - ops/ops-math/tests/
+        - ops/ops-math/build.sh
+      non_delivery: null
+      open_source: null
+
+HPTG5@ops-math:
+  src:
+    release:
+      huawei_style:
+        - ops/ops-math/histogram_v2/op_host
+      opensource_style: null
+      kernel_style: null
+    unrelease:
+      test_code: null
+      non_delivery: null
+      open_source: null
