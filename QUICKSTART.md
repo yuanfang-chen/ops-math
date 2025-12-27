@@ -198,7 +198,7 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
   ```
 ### 2. 调优：使用msprof分析性能
 
-当算子功能正确后，需要关注其在NPU上的执行效率，可通过[msProf](https://www.hiascend.com/document/detail/zh/mindstudio/83RC1/T&ITools/Profiling/atlasprofiling_16_0008.html)性能分析工具分析算子各运行阶段指标数据（如吞吐率、内存占用、耗时等），从而确定问题根源，并针对性地优化。
+当算子功能正确后，需要关注其在NPU上的执行效率，可通过[msProf](https://www.hiascend.com/document/detail/zh/mindstudio/82RC1/T&ITools/Profiling/atlasprofiling_16_0008.html)性能分析工具分析算子各运行阶段指标数据（如吞吐率、内存占用、耗时等），从而确定问题根源，并针对性地优化。
 
 本章以`AddExample`自定义算子为例，通过采集算子上板运行时各项流水指标分析算子Bound场景。
 
@@ -216,20 +216,7 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
 ```bash
 msprof --application="./test_aclnn_add_example"
 ```
-采集结果在本项目`examples/add_example/examples/build/bin/OPPROF_*`目录，采集完成后打印如下信息：
-
-``` text
-Op Name: AddExample_a1532827238e1555db7b997c7bce2928_high_performance_1
-Op Type: vector             
-Task Duration(us): 97.861954 
-Block Dim: 8
-Mix Block Dim:
-Device Id: 0
-Pid: 2776181
-Current Freq: 1800
-Rated Freq: 1800
-```
-其中Task Duration是当前算子Kernel耗时，Block Dim是当前算子执行核数。
+采集结果在本项目`ops-math/build/`目录，msprof命令执行完成后，会自动解析并导出性能数据结果文件，详细内容请参见：[msprof](https://www.hiascend.com/document/detail/zh/mindstudio/82RC1/T&ITools/Profiling/atlasprofiling_16_0110.html#ZH-CN_TOPIC_0000002504160251)
 
 掌握了调试和调优手段，你的算子开发能力将更加全面。最后，为了确保算子的通用性，需要学习如何构建不同的测试用例对其进行验证。
 
