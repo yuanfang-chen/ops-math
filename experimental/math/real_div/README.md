@@ -12,18 +12,8 @@
 
 - 计算公式：
 
-For float32、float16:
 $$
 y=x1/x2
-$$
-For bfloat16、int32:
-$$
-dtype=x1.dtype
-y=cast(cast(x1, float32)/cast(x2, float32), dtype)
-$$
-For bool:
-$$
-y=cast(x1, float32)/cast(x2, float32)
 $$
 
 ## 参数说明
