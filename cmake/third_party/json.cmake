@@ -27,13 +27,15 @@ find_package_handle_standard_args(json
         FOUND_VAR
         json_FOUND
         REQUIRED_VARS
-        JSON_INCLUDE)
+        JSON_INCLUDE
+        )
 
 if(json_FOUND AND NOT FORCE_REBUILD_CANN_3RD)
-    message(STATUS "Found json in ${JSON_INSTALL_PATH}, and not force rebuild cann third_party")
+    message("json found in ${JSON_INSTALL_PATH}, and not force rebuild cann third_party")
     set(JSON_INCLUDE_DIR ${JSON_INSTALL_PATH}/include)
 else()
     set(REQ_URL "https://gitcode.com/cann-src-third-party/json/releases/download/v3.11.3/include.zip")
+
     include(ExternalProject)
     ExternalProject_Add(third_party_json
             URL ${REQ_URL}
