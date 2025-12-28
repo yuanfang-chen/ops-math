@@ -46,8 +46,8 @@ TEST_F(AxpyV2Tiling, ascend9101_test_tiling_fp16_001)
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
         &compileInfo);
-    uint64_t expectTilingKey = 0;
-    string expectTilingData = "8192 8208 1 1 15856 8192 8208 0 ";
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "1024 1152 1 1 21760 1024 1152 0 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
