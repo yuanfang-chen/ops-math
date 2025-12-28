@@ -52,7 +52,7 @@ REGISTER_TILING_DATA_CLASS(OneHot, OneHotTilingData)
 
 class OneHotTilingBase : public TilingBaseClass {
 public:
-    explicit OneHotTilingBase(gert::TilingContext* context) : TilingBaseClass(context) {};
+    explicit OneHotTilingBase(gert::TilingContext* context) : TilingBaseClass(context){};
     ~OneHotTilingBase() override = default;
 
 protected:

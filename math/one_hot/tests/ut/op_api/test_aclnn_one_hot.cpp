@@ -341,7 +341,6 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_int32)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
-
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_int64)
@@ -358,7 +357,6 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_int64)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
-
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float_1)
@@ -375,7 +373,6 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float_1)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
-
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float_2)
@@ -392,7 +389,6 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float_2)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
-
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float16_1)
@@ -409,7 +405,6 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float16_1)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
-
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float16_2)
@@ -426,7 +421,6 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_dtype_float16_2)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
-
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_input_empty)
@@ -475,7 +469,6 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_num_classes_greater_than_sel
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
-
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_num_classes_less_than_self)
@@ -492,7 +485,6 @@ TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_num_classes_less_than_self)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_INNER_NULLPTR);
-
 }
 
 TEST_F(l2_one_hot_test, ascend910B2_l2_one_hot_test_input_dim_greater_than_eight)

@@ -307,49 +307,7 @@ static ge::graphStatus OneHotTiling(gert::TilingContext* context)
     OP_LOGD(context->GetNodeName(), "OneHotTiling is running");
     const OneHotCompileInfo* compile_info = reinterpret_cast<const OneHotCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
-    if (compile_info->is_regbase_soc_version) {
-        return OneHotTilingForAscendC(context);
-    }
-
-    auto x_shape_ptr = context->GetInputShape(INDEX_INPUT_X);
-    OP_CHECK_NULL_WITH_CONTEXT(context, x_shape_ptr);
-    auto depth_shape_ptr = context->GetInputShape(INDEX_INPUT_DEPTH);
-    OP_CHECK_NULL_WITH_CONTEXT(context, depth_shape_ptr);
-    auto on_value_shape_ptr = context->GetInputShape(INDEX_INPUT_ON_VALUE);
-    OP_CHECK_NULL_WITH_CONTEXT(context, on_value_shape_ptr);
-    auto off_value_shape_ptr = context->GetInputShape(INDEX_INPUT_OFF_VALUE);
-    OP_CHECK_NULL_WITH_CONTEXT(context, off_value_shape_ptr);
-    auto attrs = context->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
-
-    const gert::Shape& x_runtime_shape = Ops::Base::EnsureNotScalar(x_shape_ptr->GetStorageShape());
-    const int64_t* axis_ptr = attrs->GetAttrPointer<int64_t>(INDEX_ATTR_AXIS);
-    OP_CHECK_NULL_WITH_CONTEXT(context, axis_ptr);
-
-    int64_t axis = static_cast<int32_t>(*axis_ptr);
-
-    int64_t depth;
-    OP_CHECK_IF(
-        !Ops::Base::GetConstInt(context, INDEX_INPUT_DEPTH, depth),
-        OP_LOGE(context->GetNodeName(), "get storage_offset const data failed"), return ge::GRAPH_FAILED);
-
-    OneHotTilingParams* tiling_params = context->GetTilingData<OneHotTilingParams>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, tiling_params);
-
-    int64_t available_ub_size = compile_info->ub_size;
-    int64_t used_ub = available_ub_size / UB_PART_COUNT / ALIGN_16 * ALIGN_16;
-    int64_t one_part_used_ub = used_ub * ONE_PART_UB;
-    int64_t two_part_used_ub = used_ub * TWO_PART_UB;
-    auto input_x_data_type = context->GetInputDesc(0)->GetDataType();
-    auto input_value_data_type = context->GetInputDesc(2)->GetDataType();
-    RADIO_UB_SIZE_FIRST = one_part_used_ub / GetSizeByDataType(input_x_data_type);
-    RADIO_UB_SIZE_SCEOND = two_part_used_ub / GetSizeByDataType(input_value_data_type);
-
-    CalRunningInfo(tiling_params, compile_info->core_num, depth, axis, x_runtime_shape);
-    PrintTilingParams(context, tiling_params);
-    context->SetBlockDim(tiling_params->core_used);
-
-    return ge::GRAPH_SUCCESS;
+    return OneHotTilingForAscendC(context);
 }
 
 static ge::graphStatus TilingPrepare4OneHotForAscendc(gert::TilingParseContext* context, OneHotCompileInfo* compileInfo)

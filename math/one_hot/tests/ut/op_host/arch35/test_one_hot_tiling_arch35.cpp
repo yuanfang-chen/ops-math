@@ -37,12 +37,14 @@ protected:
 };
 
 // Helper function to create OpAttr
-static gert::TilingContextPara::OpAttr MakeAxisAttr(int64_t axis) {
+static gert::TilingContextPara::OpAttr MakeAxisAttr(int64_t axis)
+{
     return gert::TilingContextPara::OpAttr("axis", Ops::Math::AnyValue::CreateFrom(axis));
 }
 
 // Test: one_hot tiling with basic parameters
-TEST_F(OneHotTilingTest, test_tiling_basic) {
+TEST_F(OneHotTilingTest, test_tiling_basic)
+{
     optiling::OneHotCompileInfo compileInfo;
     compileInfo.core_num = 8;
     compileInfo.ub_size = 262144;
@@ -51,20 +53,21 @@ TEST_F(OneHotTilingTest, test_tiling_basic) {
     int32_t depth = 10;
 
     // Use the test framework's ExecuteTiling function
-    gert::TilingContextPara tilingContextPara("OneHot",
-                                              {
-                                                {{{4, 3, 4}, {4, 3, 4}}, ge::DT_INT32, ge::FORMAT_ND, true, nullptr},
-                                                {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &depth},
-                                                {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, nullptr},
-                                                {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, nullptr},
-                                              },
-                                              {
-                                                {{{4, 3, 4, 10}, {4, 3, 4, 10}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                              },
-                                              {
-                                                MakeAxisAttr(-1),
-                                              },
-                                              &compileInfo);
+    gert::TilingContextPara tilingContextPara(
+        "OneHot",
+        {
+            {{{4, 3, 4}, {4, 3, 4}}, ge::DT_INT32, ge::FORMAT_ND, true, nullptr},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &depth},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, nullptr},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, nullptr},
+        },
+        {
+            {{{4, 3, 4, 10}, {4, 3, 4, 10}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            MakeAxisAttr(-1),
+        },
+        &compileInfo);
 
     TilingInfo tilingInfo;
     bool success = ExecuteTiling(tilingContextPara, tilingInfo);
