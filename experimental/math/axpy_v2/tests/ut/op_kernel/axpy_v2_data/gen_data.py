@@ -35,7 +35,7 @@ def gen_data_and_golden(shape_str, d_type="float32"):
 
     input_x1 = np.random.uniform(-10, 0, shape).astype(np_type)
     input_x2 = np.random.uniform(0, 10, shape).astype(np_type)
-    input_alpha = np.random.uniform(0, 10, [1,]).astype(np_type)
+    input_alpha = np.random.uniform(0, 10, [1, ]).astype(np_type)
 
     golden = (input_x1 + input_alpha * input_x2).astype(np_type)
 

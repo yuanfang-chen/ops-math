@@ -30,6 +30,7 @@ public:
     __aicore__ inline AxpyV2(){};
 
     __aicore__ inline void Init(GM_ADDR x1, GM_ADDR x2, GM_ADDR alpha, GM_ADDR y, const AxpyV2TilingData* tilingData, TPipe* pipeIn);
+    __aicore__ inline void InitAlphaLocal();
     __aicore__ inline void Process();
 
 private:
@@ -83,6 +84,11 @@ __aicore__ inline void AxpyV2<TYPE_X1, TYPE_X2, TYPE_ALPHA, TYPE_Y, BUFFER_NUM>:
     pipe->InitBuffer(queBind, BUFFER_NUM, this->tileDataNum * sizeof(float) * 2);
     pipe->InitBuffer(alphaBuf, this->tileDataNum * sizeof(float));
     
+    InitAlphaLocal();
+}
+template <typename TYPE_X1, typename TYPE_X2, typename TYPE_ALPHA, typename TYPE_Y, uint64_t BUFFER_NUM>
+__aicore__ inline void AxpyV2<TYPE_X1, TYPE_X2, TYPE_ALPHA, TYPE_Y, BUFFER_NUM>::InitAlphaLocal()
+{
     if constexpr ( IsSameType<TYPE_X1, int32_t>::value && IsSameType<TYPE_X2, int32_t>::value && IsSameType<TYPE_ALPHA, int32_t>::value )
     {
         alphaLocalInt = alphaBuf.Get<int32_t>();
@@ -94,26 +100,22 @@ __aicore__ inline void AxpyV2<TYPE_X1, TYPE_X2, TYPE_ALPHA, TYPE_Y, BUFFER_NUM>:
         if constexpr ( IsSameType<TYPE_ALPHA, bfloat16_t>::value )
         {
             LocalTensor<bfloat16_t> tmp = alphaLocalFp.template ReinterpretCast<bfloat16_t>();
-            // alphaValueFp = ToFloat(alphaValue);
             Duplicate(tmp[this->tileDataNum], alphaValue, this->tileDataNum);
             Cast(alphaLocalFp, tmp[this->tileDataNum], RoundMode::CAST_NONE, this->tileDataNum);
         }
         else if constexpr ( IsSameType<TYPE_ALPHA, half>::value )
         {
             LocalTensor<half> tmp = alphaLocalFp.template ReinterpretCast<half>();
-            // alphaValueFp = static_cast<float>(alphaValue);
             Duplicate(tmp[this->tileDataNum], alphaValue, this->tileDataNum);
             Cast(alphaLocalFp, tmp[this->tileDataNum], RoundMode::CAST_NONE, this->tileDataNum);
         }
         else if constexpr ( IsSameType<TYPE_ALPHA, float>::value )
         {
             Duplicate(alphaLocalFp, alphaValue, this->tileDataNum);
-            // alphaValueFp = alphaValue;
         }
         else if constexpr ( IsSameType<TYPE_ALPHA, int32_t>::value )
         {
             LocalTensor<int32_t> tmp = alphaLocalFp.template ReinterpretCast<int32_t>();
-            // alphaValueFp = static_cast<float>(alphaValue);
             Duplicate(tmp, alphaValue, this->tileDataNum);
             Cast(alphaLocalFp, tmp, RoundMode::CAST_NONE, this->tileDataNum);
         }
@@ -177,7 +179,6 @@ __aicore__ inline void AxpyV2<TYPE_X1, TYPE_X2, TYPE_ALPHA, TYPE_Y, BUFFER_NUM>:
             DataCopy(x1Local, x1Gm[offset], this->processDataNum);
             SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
             WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-
         }
         if constexpr ( (IsSameType<TYPE_X1, half>::value || IsSameType<TYPE_X1, bfloat16_t>::value) && 
                       (IsSameType<TYPE_X2, half>::value || IsSameType<TYPE_X2, bfloat16_t>::value ) )
@@ -195,7 +196,6 @@ __aicore__ inline void AxpyV2<TYPE_X1, TYPE_X2, TYPE_ALPHA, TYPE_Y, BUFFER_NUM>:
             SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
             WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
             Cast(x2LocalFp, x2LocalLast, RoundMode::CAST_NONE, this->processDataNum);
-            
         }
         if constexpr ( (IsSameType<TYPE_X1, half>::value || IsSameType<TYPE_X1, bfloat16_t>::value) && 
                       IsSameType<TYPE_X2, int32_t>::value )

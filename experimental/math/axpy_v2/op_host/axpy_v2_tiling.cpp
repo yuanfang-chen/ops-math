@@ -95,6 +95,9 @@ static ge::graphStatus GetShapeAttrsInfo(
         bufferNum = DOUBLE_BUFFER_NUM;
     }
     inputLengthAlgin32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
+    if (ubDataNumber == 0) {
+        return ge::GRAPH_FAILED;
+    }
     tileBlockNum = (ubSize / BLOCK_SIZE / bufferNum) / ubDataNumber;
     if (inputBytes == 0) {
         return ge::GRAPH_FAILED;
@@ -175,7 +178,7 @@ static ge::graphStatus AxpyV2TilingFunc(gert::TilingContext* context)
         GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
         return ge::GRAPH_FAILED);
     uint64_t tilingKey = 0;
-    if(bufferNum == 2)
+    if(bufferNum == DOUBLE_BUFFER_NUM)
     {
         tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
     }
