@@ -34,6 +34,9 @@
         printf(message, ##__VA_ARGS__); \
     } while (0)
 
+// 常量定义
+constexpr int64_t MAX_TEST_VALUE = 10;  // 用于测试数据生成的模数
+
 int64_t GetShapeSize(const std::vector<int64_t>& shape)
 {
     int64_t shapeSize = 1;
@@ -109,33 +112,34 @@ int main()
     void* inputDeviceAddr = nullptr;
     std::vector<int64_t> inputShape = {1, 3, 4, 4};  // [N, C, H, W]
     int64_t inputSize = GetShapeSize(inputShape);
-    std::vector<float> inputHostData(48, 1.0f);  // 初始化为1.0
     
-    // 为输入数据填充一些测试值
+    // 为输入数据填充测试值，使用命名常量替代魔法数字
+    std::vector<float> inputHostData(inputSize, 1.0f);
     for (int64_t i = 0; i < inputSize; i++) {
-        inputHostData[i] = static_cast<float>(i % 10);
+        inputHostData[i] = static_cast<float>(i % MAX_TEST_VALUE);
     }
     
     ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT, &input);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 3. 设置Im2Col参数
-    int64_t kernel_h = 2;    // 卷积核高度
-    int64_t kernel_w = 2;    // 卷积核宽度
-    int64_t stride = 1;      // 步长
-    int64_t padding = 0;     // 填充
+    int32_t kernel_h = 2;
+    int32_t kernel_w = 2;
+    int32_t stride_h = 1;
+    int32_t stride_w = 1;
+    int32_t pad_h = 0;
+    int32_t pad_w = 0;
+    int32_t dilation_h = 1;
+    int32_t dilation_w = 1;
     
     // 计算输出shape
-    // out_H = (H + 2*padding - kernel_h) / stride + 1
-    // out_W = (W + 2*padding - kernel_w) / stride + 1
-    // output_shape = [N, C*kernel_h*kernel_w, out_H*out_W]
     int64_t N = inputShape[0];
     int64_t C = inputShape[1];
     int64_t H = inputShape[2];
     int64_t W = inputShape[3];
     
-    int64_t out_H = (H + 2 * padding - kernel_h) / stride + 1;
-    int64_t out_W = (W + 2 * padding - kernel_w) / stride + 1;
+    int64_t out_H = (H + 2 * pad_h - dilation_h * (kernel_h - 1) - 1) / stride_h + 1;
+    int64_t out_W = (W + 2 * pad_w - dilation_w * (kernel_w - 1) - 1) / stride_w + 1;
     int64_t output_channels = C * kernel_h * kernel_w;
     int64_t L = out_H * out_W;
     
@@ -148,7 +152,9 @@ int main()
     void* outDeviceAddr = nullptr;
     std::vector<int64_t> outShape = {N, output_channels, L};
     int64_t outSize = GetShapeSize(outShape);
-    std::vector<float> outHostData(108, 1.0f);
+    
+    // 使用计算出的输出大小初始化输出数据
+    std::vector<float> outHostData(outSize, 1.0f);
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
@@ -162,7 +168,7 @@ int main()
 
     // 6. 调用aclnnIm2Col第一段接口
     ret = aclnnIm2ColGetWorkspaceSize(
-        input, kernel_h, kernel_w, stride, padding, out, &workspaceSize, &executor);
+        inputX, kernel_h, kernel_w, stride_h, stride_w, pad_h, pad_w, dilation_h, dilation_w, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnIm2ColGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
     // 根据第一段接口计算出的workspaceSize申请device内存

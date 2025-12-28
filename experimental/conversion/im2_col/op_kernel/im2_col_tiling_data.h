@@ -26,32 +26,36 @@
 #ifndef _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
 #define _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
 
-constexpr int32_t MAX_USE_CORE_NUM = 32;  // 设置合理的最大核数
-
 struct Im2ColTilingData {
-    // 基础计算参数
-    int32_t N;
-    int32_t C;
-    int32_t H;
-    int32_t W;
+    // 输入输出维度
+    uint32_t N;
+    uint32_t C;
+    uint32_t H;
+    uint32_t W;
+    
+    // 卷积参数
     int32_t kernel_h;
     int32_t kernel_w;
-    int32_t stride_val;
-    int32_t padding_val;
-    int32_t out_H;
-    int32_t out_W;
-    int32_t L;
-    int32_t output_channels;
-
-    // 核间划分
-    uint64_t input_elements;
+    int32_t stride_h;
+    int32_t stride_w;
+    int32_t pad_h;
+    int32_t pad_w;
+    int32_t dilation_h;
+    int32_t dilation_w;
+    
+    // 输出维度
+    uint32_t out_H;
+    uint32_t out_W;
+    uint32_t L;
+    uint32_t output_channels;
+    
+    // 核心Tiling参数
+    uint32_t input_elements;
+    uint32_t output_elements;
     uint32_t total_output_elements;
-    int32_t core_element_start[MAX_USE_CORE_NUM];
-    int32_t core_element_count[MAX_USE_CORE_NUM];
-
-    // 核内划分（tile）
-    int32_t tile_element_num;
-    int32_t core_loop_times[MAX_USE_CORE_NUM];
-    int32_t core_tail_elements[MAX_USE_CORE_NUM];
+    uint32_t base_elements_per_core;
+    uint32_t big_core_num;
+    uint32_t tile_element_num;
+    uint32_t aligned_element_size;
 };
 #endif
