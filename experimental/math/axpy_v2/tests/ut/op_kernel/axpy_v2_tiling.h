@@ -21,7 +21,7 @@
 #include "../../../op_kernel/axpy_v2_tiling_data.h"
 #include "kernel_tiling/kernel_tiling.h"
 
-using namespace MyAxpyV2;
+using namespace NsAxpyV2;
 
 #define __aicore__
 #ifdef __NPU_TILING__
