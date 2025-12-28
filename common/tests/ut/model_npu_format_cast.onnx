@@ -1,0 +1,14 @@
+pytorch1.11.0:Ú
+N
+input_output_namesNPUFormatCast_0"NPUFormatCast*
+
+acl_format :nputorch-jit-exportZ
+input_
+
+
+b\
+output_namesL
+JF
+!NPUFormatCastoutput_names_dim_0
+!NPUFormatCastoutput_names_dim_1BB
+npu
