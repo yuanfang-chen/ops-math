@@ -19,5 +19,5 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
         # ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/tanh_grad_infershape.cpp
         # ${elewise_common_tiling_files}
         )
-    AddOpTestCase(tanh_grad "ascend910b" "-DDTYPE_SELF=half -DDTYPE_OUT=half" "${tanh_grad_tiling_files}")
+    AddOpTestCase(tanh_grad "ascend910b" "-DDTYPE_X=float -DDTYPE_Y=float -DDTYPE_Z=float" "${tanh_grad_tiling_files}")
 endif()
