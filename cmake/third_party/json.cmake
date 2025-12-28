@@ -13,15 +13,6 @@ include_guard(GLOBAL)
 unset(json_FOUND CACHE)
 unset(JSON_INCLUDE CACHE)
 
-set(JSON_DOWNLOAD_PATH ${CANN_3RD_LIB_PATH}/pkg)
-set(JSON_INSTALL_PATH ${CANN_3RD_LIB_PATH}/json)
-
-find_path(JSON_INCLUDE
-        NAMES nlohmann/json.hpp
-        NO_CMAKE_SYSTEM_PATH
-        NO_CMAKE_FIND_ROOT_PATH
-        PATHS ${JSON_INSTALL_PATH}/include)
-
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(json
         FOUND_VAR

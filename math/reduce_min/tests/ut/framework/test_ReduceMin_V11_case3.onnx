@@ -1,0 +1,15 @@
+zl-ReduceProd-onnx:t
++
+datareduced"	ReduceMin*
+keepdims 
+test-modelZ
+data
+
+
+
+b
+reduced
+
+
+
+B

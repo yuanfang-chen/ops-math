@@ -1,0 +1,17 @@
+zyw-ReduceSum-onnx:¦
+N
+data
+axesreduced"	ReduceSum*
+keepdims *
+noop_with_empty_axes 
+test-model*:BaxesZ
+data
+
+
+
+b
+reduced
+
+
+
+B
