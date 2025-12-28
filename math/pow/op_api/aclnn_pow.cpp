@@ -10,7 +10,7 @@
 #include "aclnn_pow.h"
 #include "pow.h"
 #include "aclnn_kernels/contiguous.h"
-#include "conversion/fill/op_host/op_api/fill.h"
+#include "conversion/fill/op_api/fill.h"
 #include "math/pows/op_host/op_api/pows.h"
 #include "aclnn_kernels/cast.h"
 #include "math/square/op_api/square.h"
