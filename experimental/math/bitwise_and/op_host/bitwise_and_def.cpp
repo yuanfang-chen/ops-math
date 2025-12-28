@@ -35,8 +35,7 @@ public:
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
 
-        OpAICoreConfig aicoreConfig;
-        this->AICore().AddConfig("ascend910b", aicoreConfig); // 其他的soc版本补充部分配置项
+        this->AICore().AddConfig("ascend910b"); // 其他的soc版本补充部分配置项
     }
 };
 OP_ADD(BitwiseAnd); // 添加算子信息库
