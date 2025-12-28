@@ -786,6 +786,7 @@ checkopts() {
         make_clean)
           clean_build
           clean_build_out
+          clean_third_party
           exit 0
           ;;
         *)
@@ -966,6 +967,14 @@ clean_build() {
 clean_build_out() {
   if [ -d "${BUILD_OUT_PATH}" ]; then
     rm -rf ${BUILD_OUT_PATH}/*
+  fi
+}
+
+clean_third_party() {
+  THIRD_PARTY_PATH=${BASE_PATH}/third_party
+  if [ -d "${THIRD_PARTY_PATH}" ]; then
+    rm -rf ${THIRD_PARTY_PATH}/abseil-cpp
+    rm -rf ${THIRD_PARTY_PATH}/ascend_protobuf
   fi
 }
 
