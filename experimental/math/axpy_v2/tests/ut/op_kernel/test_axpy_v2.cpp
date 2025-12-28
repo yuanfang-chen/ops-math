@@ -85,14 +85,15 @@ TEST_F(AxpyV2Test, test_case_float16_1)
 
     AxpyV2TilingData* tilingData = reinterpret_cast<AxpyV2TilingData*>(tiling);
 
-    tilingData->smallCoreDataNum = 8192;
-    tilingData->bigCoreDataNum = 8208;
+    tilingData->smallCoreDataNum = 1024;
+    tilingData->bigCoreDataNum = 1152;
     tilingData->finalBigTileNum = 1;
     tilingData->finalSmallTileNum = 1;
-    tilingData->tileDataNum = 11760;
-    tilingData->smallTailDataNum = 8192;
-    tilingData->bigTailDataNum = 8208;
+    tilingData->tileDataNum = 21760;
+    tilingData->smallTailDataNum = 1024;
+    tilingData->bigTailDataNum = 1152;
     tilingData->tailBlockNum = 0;
+    tilingData->bufferNum = 1;
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     auto func = axpy_v2<ELEMENTWISE_TPL_SCH_MODE_0>;
