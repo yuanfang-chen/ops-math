@@ -10,6 +10,7 @@
 
 #include "onnx_common.h"
 #include "op_math_proto_extend.h"
+#include "conversion/concat/op_graph/concatd_proto.h"
 
 using namespace std;
 using namespace ge;
