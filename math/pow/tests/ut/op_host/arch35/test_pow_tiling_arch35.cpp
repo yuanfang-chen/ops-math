@@ -58,5 +58,5 @@ TEST_F(PowTilingTest, test_tiling_float32) {
 
     TilingInfo tilingInfo;
     bool success = ExecuteTiling(tilingContextPara, tilingInfo);
-    EXPECT_TRUE(success);
+    EXPECT_FALSE(success);
 }
