@@ -562,38 +562,6 @@ REG_OP(Trilu)
     .OP_END_FACTORY_REG(Trilu)
 
 /**
-* @brief Clips tensor values to a specified min and max.
-* When the input is bfloat16, float16, float32, int32 or int64, broadcasting operations are supported.  \n
-
-* @par Inputs:
-* Three inputs, including:
-* @li x: A ND tensor of type complex128, complex64, double, float32, float16, int16，
-* int32, int64, int8, qint32, qint8, quint8, uint16, uint8, bfloat16, complex32.
-* @li clip_value_min: A ND tensor of the same dtype as "x".
-* @li clip_value_max: A ND tensor of the same dtype as "x". \n
-
-* @par Outputs:
-* y: A ND tensor. Has the same dtype as "x". \n
-
-* @par Third-party framework compatibility
-* Compatible with the TensorFlow operator ClipByValue.
-*/
-REG_OP(ClipByValue)
-    .INPUT(x, TensorType({DT_COMPLEX128, DT_COMPLEX64, DT_DOUBLE, DT_FLOAT, DT_FLOAT16, 
-                          DT_INT16, DT_INT32, DT_INT64, DT_INT8, DT_QINT32, DT_QINT8,
-                          DT_QUINT8, DT_UINT16, DT_UINT8, DT_BF16, DT_COMPLEX32}))
-    .INPUT(clip_value_min, TensorType({DT_COMPLEX128, DT_COMPLEX64, DT_DOUBLE, DT_FLOAT, DT_FLOAT16, 
-                                       DT_INT16, DT_INT32, DT_INT64, DT_INT8, DT_QINT32, DT_QINT8,
-                                       DT_QUINT8, DT_UINT16, DT_UINT8, DT_BF16, DT_COMPLEX32}))
-    .INPUT(clip_value_max, TensorType({DT_COMPLEX128, DT_COMPLEX64, DT_DOUBLE, DT_FLOAT, DT_FLOAT16, 
-                                       DT_INT16, DT_INT32, DT_INT64, DT_INT8, DT_QINT32, DT_QINT8,
-                                       DT_QUINT8, DT_UINT16, DT_UINT8, DT_BF16, DT_COMPLEX32}))
-    .OUTPUT(y, TensorType({DT_COMPLEX128, DT_COMPLEX64, DT_DOUBLE, DT_FLOAT, DT_FLOAT16, 
-                            DT_INT16, DT_INT32, DT_INT64, DT_INT8, DT_QINT32, DT_QINT8,
-                            DT_QUINT8, DT_UINT16, DT_UINT8, DT_BF16, DT_COMPLEX32}))
-    .OP_END_FACTORY_REG(ClipByValue)
-
-/**
 *@brief Outputs random values from a normal distribution. \n
 
 *@par Inputs:
@@ -623,42 +591,6 @@ REG_OP(RandomStandardNormal)
     .ATTR(seed2, Int, 0)
     .OP_END_FACTORY_REG(RandomStandardNormal)
 
-/**
-* @brief Concatenates tensors along one dimension .
-
-* @par Inputs:
-* One input:
-* x: Dynamic input. A ND Tensor.
-*    Must be one of the following types: bfloat16, float16, float32, int32,
-*    int8, int16, int64, uint8, uint16, uint32, uint64, bool, double, complex64. \n
-
-* @par Attributes:
-* @li concat_dim: A required int8, int16, int32, or int64.
-                  Specifies the dimension along which to concatenate.
-                  No default value.
-* @li N:  An optional int8, int16, int32, or int64.
-  Specifies the number of elements in "x". Defaults to "1". \n
-
-* @par Outputs:
-* y: A Tensor. Has the same type and format as "x" . \n
-
-* @attention Constraints:
-* @li "x" is a list of at least 2 "tensor" objects of the same type.
-* @li "concat_dim" is in the range [-len(x.shape), len(x.shape)] . \n
-
-* @par Third-party framework compatibility
-* Compatible with the TensorFlow operator Concat.
-* @par Restrictions:
-* Warning: THIS FUNCTION IS DEPRECATED. Please use Concat instead.
-*/
-REG_OP(ConcatD)
-    .DYNAMIC_INPUT(x, TensorType({DT_BF16, DT_FLOAT, DT_FLOAT16, DT_INT8, DT_INT16, DT_BOOL, DT_INT32, DT_INT64,
-                                  DT_UINT8, DT_UINT16, DT_UINT32, DT_UINT64, DT_DOUBLE, DT_COMPLEX64}))
-    .OUTPUT(y, TensorType({DT_BF16, DT_FLOAT, DT_FLOAT16, DT_INT8, DT_INT16, DT_BOOL, DT_INT32, DT_INT64,
-                           DT_UINT8, DT_UINT16, DT_UINT32, DT_UINT64, DT_DOUBLE, DT_COMPLEX64}))
-    .REQUIRED_ATTR(concat_dim, Int)
-    .ATTR(N, Int, 1)
-    .OP_END_FACTORY_REG(ConcatD)
 }  // namespace ge
 
 #endif
