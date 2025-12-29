@@ -97,6 +97,7 @@ namespace op {
     const std::initializer_list<op::DataType>& dtypeOutList)
 {
     OP_CHECK_DTYPE_NOT_SUPPORT(self, dtypeSelfList, return false);
+
     // 检查输出的数据类型是否在算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(out, dtypeOutList, return false);
 
@@ -107,6 +108,7 @@ namespace op {
     const aclTensor* self, const aclTensor* out, const std::initializer_list<op::DataType>& dtypeSelfList)
 {
     OP_CHECK_DTYPE_NOT_SUPPORT(self, dtypeSelfList, return false);
+    
     // 检查输出的数据类型是否在算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(out, dtypeSelfList, return false);
 

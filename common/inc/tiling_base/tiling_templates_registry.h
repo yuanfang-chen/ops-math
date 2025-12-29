@@ -71,6 +71,7 @@ public:
     static TilingRegistryNew& GetInstance()
     {
         static TilingRegistryNew registry_impl_;
+        
         return registry_impl_;
     }
 #endif

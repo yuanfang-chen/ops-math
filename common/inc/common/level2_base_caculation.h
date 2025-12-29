@@ -45,10 +45,12 @@ namespace op {
 
     FVector<float> valVector = {val};
     auto valTensor = executor->ConvertToTensor(valVector.data(), valVector.size(), out->GetDataType());
+
     CHECK_RET(valTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
     auto fillOut = l0op::Fill(dims, valTensor, shapeArray, executor);
     CHECK_RET(fillOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     auto viewCopyResult = l0op::ViewCopy(fillOut, out, executor);
+    
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     return ACLNN_SUCCESS;
 }

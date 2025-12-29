@@ -67,6 +67,7 @@ static inline bool CheckReduceOutShape(const aclTensor* inferOut, const aclTenso
             return false;
         }
     }
+    
     return true;
 }
 

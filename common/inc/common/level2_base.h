@@ -62,6 +62,7 @@ namespace op {
 {
     // self和out的shape必须一致
     OP_CHECK_SHAPE_NOT_EQUAL(self, out, return false);
+    
     // self的维度必须小于等于8
     OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return false);
 
