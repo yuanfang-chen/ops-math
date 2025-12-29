@@ -14,8 +14,9 @@ ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture fo
 
 若您希望快速体验算子的调用和开发过程，请访问如下文档获取简易教程。
 
+- [环境安装](docs/zh/context/docker_deploy.md)：通过Docker快速搭建算子开发环境。
 - [算子列表](docs/zh/op_list.md)：介绍项目提供的全量算子信息，方便快速查询。
-- [环境部署](docs/zh/context/quick_install.md)：介绍项目基础环境的搭建，包括软件包和第三方依赖的获取和安装。
+- [环境部署](docs/zh/context/quick_install.md)：介绍项目基础环境的搭建，包括软件包和第三方依赖的获取和安装（若通过[环境安装]步骤使用Docker部署环境，则此步骤可以跳过）。
 - [算子调用](docs/zh/invocation/quick_op_invocation.md)：环境部署后，介绍如何快速编译算子包并实现算子调用。
 - [算子开发](docs/zh/develop/aicore_develop_guide.md)：环境部署后，介绍如何快速开发算子，包括创建算子工程、实现Tiling和Kernel核心交付件等。
 
