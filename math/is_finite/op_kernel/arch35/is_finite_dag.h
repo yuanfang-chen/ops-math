@@ -40,11 +40,13 @@ struct IsFiniteDag {
     using ConstValueOne = MAKE_CONST(uint8_t, 1);
     using ConstValueZero = MAKE_CONST(uint8_t, 0);
     using ConstValueInfinify = MAKE_CONST(T, INF_CONST);
+    
     using Ones = Bind<Vec::Duplicate<uint8_t>, ConstValueOne>;
 
     using OpCopyIn = Bind<Vec::CopyIn<U>, Placeholder::In0<U>>;
     using OpCopyInCast = Bind<Vec::Cast<T, U, CAST_MODE_NONE>, OpCopyIn>;
     using OpCopyInCastAbs = Bind<Vec::Abs<T>, OpCopyInCast>;
+
     using OpIsFiniteMask = Bind<Vec::Compare<uint8_t, T, CMP_MODE_LT>, OpCopyInCastAbs, ConstValueInfinify>;
     using OpSelect = Bind<Vec::Select<uint8_t, uint8_t, SEL_MODE_TS>, OpIsFiniteMask, Ones, ConstValueZero>;
     // copy out
