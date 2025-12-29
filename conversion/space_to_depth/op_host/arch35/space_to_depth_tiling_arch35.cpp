@@ -14,6 +14,7 @@
  */
 
 #include "util/platform_util.h"
+#include "space_to_depth_tiling_arch35.h"
 #include "../../../transpose/op_host/arch35/transpose_tiling_base.h"
 #include "../../../transpose/op_host/arch35/transpose_tiling_arch35.h"
 #include "../../../transpose/op_host/arch35/transpose_tiling_with_gather_arch35.h"
@@ -56,7 +57,35 @@ static ge::graphStatus TilingPrepareForRelatedToTranspose(gert::TilingParseConte
 
 ge::graphStatus SpaceToDepthTilingForAscendC(gert::TilingContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Start SpaceToDepthTilingForAscendC.");
+    SpaceToDepthTiling tilingObject(context);
+
+    OP_CHECK_IF(tilingObject.ParametersVerifying() != ge::GRAPH_SUCCESS,
+        OP_LOGE(context->GetNodeName(),
+        "SpaceToDepthTiling failed to verify params!"),
+        return ge::GRAPH_FAILED);
+
+    // construct an equivalent Transpose inputShapeInfo
+    ShapeInfo inputShapeInfo;
+    tilingObject.ProcessShapeInfo(inputShapeInfo);
+
+    SpaceToDepthTilingData tilingData;
+    SpaceToDepthCompileInfo compileInfo;
+    compileInfo.transposeCompilerInfo.coreNum = transposeCompileInfo->coreNum;
+    compileInfo.transposeCompilerInfo.ubSize = transposeCompileInfo->ubSize;
+
+    TransposeNddmaTiling transposeTilingObject(context);
+    OP_CHECK_IF(
+        (transposeTilingObject.TilingForReleatedTranspose(context, &tilingData.transposeOpTiling,
+                                                          &compileInfo.transposeCompilerInfo,
+                                                          inputShapeInfo) == ge::GRAPH_FAILED),
+         OP_LOGE(context->GetNodeName(), "Transpose Tiling failed"),
+         return ge::GRAPH_FAILED);
+
+    tilingData.SaveToBuffer(context->GetRawTilingData()->GetData(),
+                             context->GetRawTilingData()->GetCapacity());
+    context->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
+
+    OP_LOGD(context->GetNodeName(), "SpaceToDepthTilingForAscendC success.");
     return ge::GRAPH_SUCCESS;
 }
 
