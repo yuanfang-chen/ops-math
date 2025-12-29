@@ -15,7 +15,6 @@
 #include "math/maximum/op_graph/maximum_proto.h"
 #include "conversion/clip_by_value/op_graph/clip_by_value_proto.h"
 
-
 using namespace std;
 using namespace ge;
 using ge::Operator;
