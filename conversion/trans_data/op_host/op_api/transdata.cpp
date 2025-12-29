@@ -225,7 +225,7 @@ static inline bool CheckPrimaryFormatValid(op::Format srcPrimaryFormat, op::Form
         (sizeof(kFormatIndex) / sizeof(kFormatIndex[0])) < dstPrimaryFormat || kFormatIndex[srcPrimaryFormat] == -1 ||
         kFormatIndex[dstPrimaryFormat] == -1) {
         OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "TransData not support: %s -> %s", op::ToString(srcPrimaryFormat).GetString(),
+            ACLNN_ERR_PARAM_INVALID, "TransData does not support: %s -> %s", op::ToString(srcPrimaryFormat).GetString(),
             op::ToString(dstPrimaryFormat).GetString());
         return false;
     }
@@ -252,7 +252,7 @@ static inline bool CheckTransDataSupport(op::Format srcPrimaryFormat, op::Format
     }
     if (isSupport == 0) {
         OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "TransData not support: %s -> %s", op::ToString(srcPrimaryFormat).GetString(),
+            ACLNN_ERR_PARAM_INVALID, "TransData does not support: %s -> %s", op::ToString(srcPrimaryFormat).GetString(),
             op::ToString(dstPrimaryFormat).GetString());
         return false;
     }
