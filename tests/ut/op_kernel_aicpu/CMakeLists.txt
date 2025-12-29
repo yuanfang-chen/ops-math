@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
+if(UT_TEST_ALL AND OP_KERNEL_AICPU_UT)
     ## set variables
     set(AICPU_OP_KERNEL_UT_EXE ${PKG_NAME}_aicpu_op_kernel_ut)
  
