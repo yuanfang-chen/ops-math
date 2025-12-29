@@ -14,7 +14,7 @@
  */
 #include "infershape_reduce_util.h"
 #include "log/log.h"
-#include "register/op_impl_registry.h
+#include "register/op_impl_registry.h"
 #include "op_util.h"
 
 using namespace ge;
