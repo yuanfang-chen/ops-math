@@ -35,6 +35,7 @@ operator_group_1:
   - cos
   - cumsum
   - diag_part
+operator_group_2:
   - div
   - div_no_nan
   - dot
@@ -45,7 +46,6 @@ operator_group_1:
   - floor
   - floor_div
   - floor_mod
-operator_group_2:
   - greater
   - greater_equal
   - grouped_bias_add_grad
@@ -62,6 +62,7 @@ operator_group_2:
   - lin_space
   - log
   - log1p
+operator_group_3:
   - logical_and
   - logical_not
   - logical_or
@@ -81,7 +82,6 @@ operator_group_2:
   - range
   - real_div
   - reciprocal
-operator_group_3:
   - reduce_std_v2
   - reduce_var
 operator_group_4:
@@ -107,8 +107,8 @@ operator_group_4:
   - transform_bias_rescale_qkv
   - as_strided
   - clip_by_value
-  - clip_by_value_v2
 operator_group_5:
+  - clip_by_value_v2
   - concat
   - concat_d
   - concat_v2
