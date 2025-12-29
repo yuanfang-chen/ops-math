@@ -54,7 +54,6 @@ private:
 private:
     AscendC::TPipe pipe;
     AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueInput;
-    // AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueOutput;
     
     AscendC::GlobalTensor<T> xGm;
     AscendC::GlobalTensor<T> zGm;
@@ -136,7 +135,6 @@ __aicore__ inline void ReduceProdV2<T>::Init(GM_ADDR x, GM_ADDR z,GM_ADDR worksp
         }
         pipe.InitBuffer(inQueueInput, BUFFER_NUM, this->tileDataNum * sizeof(T));
         uint32_t outputSizeAlign32 = (outputSize * sizeof(T) + 31)/32 * 32; 
-        // pipe.InitBuffer(outQueueOutput, 1, outputSizeAlign32);
 
         pipe.InitBuffer(tmpFloat, tileDataNum * sizeof(float));
         pipe.InitBuffer(tmpBase, 64 * sizeof(float));
@@ -171,7 +169,6 @@ __aicore__ inline void ReduceProdV2<T>::Process()
 
 template <typename T>
 __aicore__ inline void ReduceProdV2<T>::ReduceProdV2Axes0(){
-    AscendC::SyncAll();
     const uint32_t colNum = this->cols;
     const uint32_t rowNum = this->rows;
     const uint32_t totalElements = rowNum * colNum;
@@ -231,10 +228,12 @@ __aicore__ inline void ReduceProdV2<T>::ReduceProdV2Axes0(){
     Barrier();
    
     if (this->blockIdx == 0) {
+
         AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
-        AscendC::DumpTensor(tmpBuf, 2,totalWorkSize);
+        int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V));
+        AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
         AscendC::Exp(tmpBuf, tmpBuf, totalWorkSize);
-        AscendC::DumpTensor(tmpBuf, 3,totalWorkSize);  
         for (uint32_t c = 0; c < colNum; ++c) {
             float val = tmpBuf.GetValue(c * SLOT_STRIDE);
             zGm.SetValue(c, static_cast<T>(val));
@@ -244,7 +243,6 @@ __aicore__ inline void ReduceProdV2<T>::ReduceProdV2Axes0(){
 
 template <typename T>
 __aicore__ inline void ReduceProdV2<T>::ReduceProdV2Axes1(){
-    AscendC::SyncAll();
     const uint32_t colNum = this->cols;
     const uint32_t rowNum = this->rows;
     const uint32_t totalElements = rowNum * colNum;
@@ -304,9 +302,10 @@ __aicore__ inline void ReduceProdV2<T>::ReduceProdV2Axes1(){
     if (this->blockIdx == 0) {
 
         AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
-        AscendC::DumpTensor(tmpBuf, 0,totalWorkSize);
+        int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V));
+        AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
         AscendC::Exp(tmpBuf, tmpBuf, totalWorkSize);
-        AscendC::DumpTensor(tmpBuf, 1,totalWorkSize);
         for (uint32_t r = 0; r < rowNum; ++r) {
             float val = tmpBuf.GetValue(r * SLOT_STRIDE);
             zGm.SetValue(r, static_cast<T>(val));
@@ -359,13 +358,19 @@ __aicore__ inline void ReduceProdV2<T>::ReduceProdV2Axes2(){
     Barrier();
     
     if(this->blockIdx == 0){
-        AscendC::DumpTensor(workGm,6,totalWorkSize);
         AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
-        AscendC::DumpTensor(tmpBuf,7,totalWorkSize);
+        //手动同步MTE2_V
+        int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V));
+        AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
+     
         AscendC::Exp(tmpBuf,tmpBuf,totalWorkSize);
-        AscendC::DumpTensor(tmpBuf,8,totalWorkSize);
+        //手动同步V_MTE3
+        int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::V_MTE3));
+        AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
+        AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
         AscendC::DataCopy(workGm, tmpBuf, totalWorkSize);
-        AscendC::DumpTensor(workGm,9,totalWorkSize);
+        //MTE3_S
         float globalSum = workGm.GetValue(0);
         zGm.SetValue(0, static_cast<T>(globalSum));
     }
