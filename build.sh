@@ -900,10 +900,14 @@ parse_changed_files() {
   cat $CHANGED_FILES
   echo $dotted_line
 
-  local related_ut=$(python3 scripts/ci/parse_changed_files.py $CHANGED_FILES)
+  local script_ret=$(python3 scripts/ci/parse_changed_files.py $CHANGED_FILES)
+  IFS='&&' read -r related_ut soc_info <<< "$script_ret"
   COMPILED_OPS=$(python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES)
   echo "related ut "$related_ut
   echo "related ops "$COMPILED_OPS
+  echo "related soc_info "$soc_info
+
+  COMPUTE_UNIT=$soc_info
 
   if [[ "$related_ut" == "set()" ]]; then
     ENABLE_TEST=FALSE
