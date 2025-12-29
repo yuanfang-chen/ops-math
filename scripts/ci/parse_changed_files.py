@@ -93,9 +93,9 @@ def get_file_change_info_from_ci(changed_file_info_from_ci):
                 comm_changed_files.append(line)
             soc_match = soc_pattern.search(line)
             if soc_match:
-                matched_key = match.group(1)
+                matched_key = soc_match.group(1)
                 soc_info.add(SOC_MAPPING[matched_key])
-            
+
     return FileChangeInfo(op_host_changed_files=op_host_changed_files,
                           op_api_changed_files=op_api_changed_files,
                           op_graph_changed_files=op_graph_changed_files, 
