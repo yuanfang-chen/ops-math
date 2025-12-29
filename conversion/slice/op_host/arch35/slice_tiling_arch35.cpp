@@ -651,8 +651,6 @@ ge::graphStatus SliceTilingForAscendC(
     gert::TilingContext* context, int64_t coreNum, int64_t ubSize, int64_t cacheLineSize, SliceParasRuntime2& param,
     const ge::DataType dtype)
 {
-    OP_LOGD(context->GetNodeName(), "Enter SliceTilingForAscendC.");
-
     SliceTiling tilingImpl(context);
     SliceParametersRuntime2 sliceParam;
     sliceParam.inputShape = param.input;
@@ -663,6 +661,8 @@ ge::graphStatus SliceTilingForAscendC(
     sliceParam.tilingMode = param.tiling_mode;
     sliceParam.coreNum = param.core_num;
     sliceParam.isBeginConst = param.is_begin_const;
+    OP_LOGI(context->GetNodeName(), "slice params: %s", sliceParam.to_string().c_str());
+
     if (tilingImpl.Init(coreNum, ubSize, cacheLineSize, sliceParam, dtype) != ge::GRAPH_SUCCESS) {
         OP_LOGE(context->GetNodeName(), "SliceTilingForAscendC init failed.");
         return ge::GRAPH_FAILED;
@@ -884,6 +884,7 @@ static ge::graphStatus Tiling4Slice(gert::TilingContext* context)
     for (size_t i = 0; i < shape_size_offsets; i++) {
         sliceparam.end_list[i] += sliceparam.begin_list[i];
     }
+    sliceparam.stride_list.SetDimNum(shape_size_size);
     for (size_t i = 0; i < shape_size_size; i++) {
         sliceparam.stride_list[i] = 1;
     }
@@ -917,6 +918,7 @@ static ge::graphStatus TilingPrepare4Slice(gert::TilingParseContext* context)
         (compileInfo->ub_size <= 0), OP_LOGE(context->GetNodeName(), "ub size invalid."),
         return ge::GRAPH_FAILED);
 
+    compileInfo->isAscendc = true;
     compileInfo->cacheLineSize = Ops::Base::GetCacheLineSize(context);
     OP_CHECK_IF(
         (compileInfo->cacheLineSize == static_cast<uint32_t>(0)),
