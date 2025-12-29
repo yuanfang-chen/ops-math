@@ -28,6 +28,7 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 #define UB_NUM 6U
+#define INT32_DOUBLE_DATA 2U
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
 
@@ -168,9 +169,9 @@ static ge::graphStatus BitwiseAndTilingFunc(gert::TilingContext* context)
     tiling->finalBigTileNum = static_cast<uint64_t>(finalBigTileNum);
     tiling->tailBlockNum = static_cast<uint64_t>(tailBlockNum);
     //int32类型 tmpLocal相关数据
-    uint64_t tmpTileDataNum = 2 * tileDataNum;
-    uint64_t tmpSmallTailDataNum = 2 * smallTailDataNum;
-    uint64_t tmpBigTailDataNum = 2 * bigTailDataNum;
+    uint64_t tmpTileDataNum = INT32_DOUBLE_DATA * tileDataNum;
+    uint64_t tmpSmallTailDataNum = INT32_DOUBLE_DATA * smallTailDataNum;
+    uint64_t tmpBigTailDataNum = INT32_DOUBLE_DATA * bigTailDataNum;
     tiling->tmpTileDataNum = static_cast<uint64_t>(tmpTileDataNum);
     tiling->tmpSmallTailDataNum = static_cast<uint64_t>(tmpSmallTailDataNum);
     tiling->tmpBigTailDataNum = static_cast<uint64_t>(tmpBigTailDataNum);

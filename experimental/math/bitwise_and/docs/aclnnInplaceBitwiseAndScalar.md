@@ -4,8 +4,6 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>昇腾910_95 AI处理器</term>                             |    √     |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
 
 
@@ -33,11 +31,9 @@
 - **参数说明：**
 
   - selfRef(aclTensor*, 计算输入)：公式中的```selfRef```，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，数据维度不支持8维以上。
-    - <term>昇腾910_95 AI处理器</term>：数据类型支持INT16、UINT16、INT32、INT64、INT8、UINT8、BOOL，且数据类型与other的数据类型需满足数据类型推导规则（参见[TensorScalar互推导关系](common/TensorScalar互推导关系.md)），且需要是推导之后可转换的数据类型（参见[互转换关系](common/互转换关系.md)）
-    - <term>Atlas 训练系列产品</term>、<term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持INT16、UINT16、INT32、INT64、INT8、UINT8、BOOL，且数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），且需要是推导之后可转换的数据类型（参见[互转换关系](common/互转换关系.md)）。
+    - <term>Atlas 训练系列产品</term>、<term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>：数据类型支持INT16、UINT16、INT32、INT64、INT8、UINT8、BOOL，且数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)），且需要是推导之后可转换的数据类型（参见[互转换关系](common/互转换关系.md)）。
   - other(aclScalar*, 计算输入)：公式中的```other```。
-    - <term>昇腾910_95 AI处理器</term>：数据类型支持INT16、UINT16、INT32、INT64、INT8、UINT8、BOOL，且数据类型与selfRef的数据类型需满足数据类型推导规则（参见[TensorScalar互推导关系](common/TensorScalar互推导关系.md)）。
-    - <term>Atlas 训练系列产品</term>、<term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持INT16、UINT16、INT32、INT64、INT8、UINT8、BOOL，且数据类型与selfRef的数据类型需满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)）。
+    - <term>Atlas 训练系列产品</term>、<term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>：数据类型支持INT16、UINT16、INT32、INT64、INT8、UINT8、BOOL，且数据类型与selfRef的数据类型需满足数据类型推导规则（参见[互推导关系](common/互推导关系.md)）。
   - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
   - executor(aclOpExecutor*, 出参)：返回op执行器，包含了算子计算流程。
 
@@ -80,7 +76,7 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnnop/aclnn_bitwise_and_scalar.h"
+#include "aclnn_bitwise_and_scalar.h"
 
 #define CHECK_RET(cond, return_expr) \
   do {                               \
