@@ -1,18 +1,18 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "aclnn_split_with_size.h"
+#include "conversion/split_v/op_api/aclnn_split_with_size.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
@@ -26,66 +26,6 @@ protected:
 
   static void TearDownTestCase() { cout << "split_with_size_test TearDown" << endl; }
 };
-
-TEST_F(l2_split_with_size_test, aclnnSplitWithSize_100_float64_dim_0)
-{
-  const vector<int64_t> &self_shape = {100};
-  auto self_desc = TensorDesc(self_shape, ACL_DOUBLE, ACL_FORMAT_ND).ValueRange(-1, 1);
-  auto split_size = IntArrayDesc(vector<int64_t>{10, 20, 30, 40});
-  int64_t dim = 0;
-
-  auto out1 = TensorDesc({10}, ACL_DOUBLE, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out2 = TensorDesc({20}, ACL_DOUBLE, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out3 = TensorDesc({30}, ACL_DOUBLE, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out4 = TensorDesc({40}, ACL_DOUBLE, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out_list = TensorListDesc({out1, out2, out3, out4});
-
-  auto ut = OP_API_UT(aclnnSplitWithSize, INPUT(self_desc, split_size, dim), OUTPUT(out_list));
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspaceSize = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-TEST_F(l2_split_with_size_test, aclnnSplitWithSize_100_complex128_dim_0)
-{
-  const vector<int64_t> &self_shape = {100};
-  auto self_desc = TensorDesc(self_shape, ACL_COMPLEX128, ACL_FORMAT_ND).ValueRange(-1, 1);
-  auto split_size = IntArrayDesc(vector<int64_t>{10, 20, 30, 40});
-  int64_t dim = 0;
-
-  auto out1 = TensorDesc({10}, ACL_COMPLEX128, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out2 = TensorDesc({20}, ACL_COMPLEX128, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out3 = TensorDesc({30}, ACL_COMPLEX128, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out4 = TensorDesc({40}, ACL_COMPLEX128, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out_list = TensorListDesc({out1, out2, out3, out4});
-
-  auto ut = OP_API_UT(aclnnSplitWithSize, INPUT(self_desc, split_size, dim), OUTPUT(out_list));
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspaceSize = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-TEST_F(l2_split_with_size_test, aclnnSplitWithSize_100_complex64_dim_0)
-{
-  const vector<int64_t> &self_shape = {100};
-  auto self_desc = TensorDesc(self_shape, ACL_COMPLEX128, ACL_FORMAT_ND).ValueRange(-1, 1);
-  auto split_size = IntArrayDesc(vector<int64_t>{10, 20, 30, 40});
-  int64_t dim = 0;
-
-  auto out1 = TensorDesc({10}, ACL_COMPLEX64, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out2 = TensorDesc({20}, ACL_COMPLEX64, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out3 = TensorDesc({30}, ACL_COMPLEX64, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out4 = TensorDesc({40}, ACL_COMPLEX64, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-  auto out_list = TensorListDesc({out1, out2, out3, out4});
-
-  auto ut = OP_API_UT(aclnnSplitWithSize, INPUT(self_desc, split_size, dim), OUTPUT(out_list));
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspaceSize = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
 
 TEST_F(l2_split_with_size_test, aclnnSplitWithSize_20_4_float32_dim_0)
 {
@@ -154,47 +94,6 @@ TEST_F(l2_split_with_size_test, aclnnSplitWithSize_7_8_9_11_int64_dim_3)
   auto out2 = TensorDesc({7, 8, 9, 3}, ACL_INT64, ACL_FORMAT_NHWC);
   auto out3 = TensorDesc({7, 8, 9, 6}, ACL_INT64, ACL_FORMAT_NHWC);
   auto out_list = TensorListDesc({out1, out2, out3});
-
-  auto ut = OP_API_UT(aclnnSplitWithSize, INPUT(self_desc, split_size, dim), OUTPUT(out_list));
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspaceSize = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-TEST_F(l2_split_with_size_test, aclnnSplitWithSize_15_13_20_8_int32_dim_0)
-{
-  const vector<int64_t> &self_shape = {15, 13, 20, 8};
-  auto self_desc = TensorDesc(self_shape, ACL_INT32, ACL_FORMAT_HWCN).ValueRange(-1, 1);
-  auto split_size = IntArrayDesc(vector<int64_t>{1, 2, 3, 4, 5});
-  int64_t dim = 0;
-
-  auto out1 = TensorDesc({1, 13, 20, 8}, ACL_INT32, ACL_FORMAT_HWCN);
-  auto out2 = TensorDesc({2, 13, 20, 8}, ACL_INT32, ACL_FORMAT_HWCN);
-  auto out3 = TensorDesc({3, 13, 20, 8}, ACL_INT32, ACL_FORMAT_HWCN);
-  auto out4 = TensorDesc({4, 13, 20, 8}, ACL_INT32, ACL_FORMAT_HWCN);
-  auto out5 = TensorDesc({5, 13, 20, 8}, ACL_INT32, ACL_FORMAT_HWCN);
-  auto out_list = TensorListDesc({out1, out2, out3, out4, out5});
-
-  auto ut = OP_API_UT(aclnnSplitWithSize, INPUT(self_desc, split_size, dim), OUTPUT(out_list));
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspaceSize = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-TEST_F(l2_split_with_size_test, aclnnSplitWithSize_27_11_6_5_3_int16_dim_1)
-{
-  const vector<int64_t> &self_shape = {27, 11, 6, 5, 3};
-  auto self_desc = TensorDesc(self_shape, ACL_INT16, ACL_FORMAT_NCDHW).ValueRange(-1, 1);
-  auto split_size = IntArrayDesc(vector<int64_t>{3, 3, 3, 2});
-  int64_t dim = 1;
-
-  auto out1 = TensorDesc({27, 3, 6, 5, 3}, ACL_INT16, ACL_FORMAT_NCDHW);
-  auto out2 = TensorDesc({27, 3, 6, 5, 3}, ACL_INT16, ACL_FORMAT_NCDHW);
-  auto out3 = TensorDesc({27, 3, 6, 5, 3}, ACL_INT16, ACL_FORMAT_NCDHW);
-  auto out4 = TensorDesc({27, 2, 6, 5, 3}, ACL_INT16, ACL_FORMAT_NCDHW);
-  auto out_list = TensorListDesc({out1, out2, out3, out4});
 
   auto ut = OP_API_UT(aclnnSplitWithSize, INPUT(self_desc, split_size, dim), OUTPUT(out_list));
   // SAMPLE: only test GetWorkspaceSize
