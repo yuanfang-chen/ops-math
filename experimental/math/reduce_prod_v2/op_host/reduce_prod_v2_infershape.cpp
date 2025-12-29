@@ -45,25 +45,36 @@ static ge::graphStatus InferShapeReduceProdV2(gert::InferShapeContext* context)
     auto attrs = context->GetAttrs();
     int32_t axes = 0;  // 默认值
     int32_t keepdims = 1;
+    bool allReduce=false;
     if(attrs) {
         if (attrs->GetInt(0)) {
             axes = *(attrs->GetInt(0));
-        }
+        }else allReduce=true;
         if (attrs->GetInt(1)) {
             keepdims = *(attrs->GetInt(1));
         }
     }
     auto xShapeSize = xShape->GetDimNum();
-    if(keepdims == 1) {
+    if(allReduce){
+        yShape->SetDimNum(1);
+        yShpe->SetDim(0,1);
+    }
+    else{
+        if(keepdims == 1) {
         yShape->SetDimNum(xShapeSize);
         yShape->SetDim(axes, 1);
-        if(axes == 0) yShape->SetDim(1, xShape->GetDim(1));
-        else yShape->SetDim(0,xShape->GetDim(0));
-    }else{
-        yShape->SetDimNum(1);
-        if(axes == 0) yShape->SetDim(0, xShape->GetDim(1));
-        else yShape->SetDim(0,xShape->GetDim(0));
+        } 
+        else{
+        yShape->SetDimNum(xShapeSize-1);
+        int j=0;
+        for(int i=0;i<xShapeSize;i++){
+            if(i!=axes){
+                yShape->SetDim(j++,xShape->GetDim(i));
+            }
+        }
+      }
     }
+
     OP_LOGD(context->GetNodeName(), "End to do InferShapeReduceProdV2");
     return GRAPH_SUCCESS;
 }
