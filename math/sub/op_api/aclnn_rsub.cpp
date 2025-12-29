@@ -11,7 +11,7 @@
 #include "aclnn_rsub.h"
 #include "sub.h"
 #include "math/axpy/op_api/axpy.h"
-#include "math/axpy_v2/op_host/op_api/axpy_v2.h"
+#include "math/axpy_v2/op_api/axpy_v2.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "math/mul/op_api/mul.h"
