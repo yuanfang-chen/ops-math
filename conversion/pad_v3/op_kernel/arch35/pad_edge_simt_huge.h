@@ -63,15 +63,10 @@ __simt_vf__ LAUNCH_BOUND(EDGE_HUGE_HALF_THREAD_DIM) __aicore__ void SimtComputeE
 {
     for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
-        int64_t inIndex0Huge = static_cast<int64_t>(idx) - left0;
+        int64_t inIndex0 = static_cast<int64_t>(idx);
 
-        if (inIndex0Huge >= 0 && inIndex0Huge < inShape0) {
-            outputGM[idx] = inputGM[inIndex0Huge];
-        } else if (inIndex0Huge < 0) {
-            outputGM[idx] = inputGM[0];
-        } else {
-            outputGM[idx] = inputGM[inShape0 - 1];
-        }
+        inIndex0 = min(max(inIndex0,left0), int64_t(inShape0 +left0 - 1)) - left0;
+        outputGM[idx] = inputGM[inIndex0];
     }
 }
 
@@ -84,27 +79,15 @@ __simt_vf__ LAUNCH_BOUND(EDGE_HUGE_HALF_THREAD_DIM) __aicore__ void SimtComputeE
     for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
         uint64_t dstIdx = idx;
-        int64_t inIndexDimTwoHuge[DIM] = {0};
+        int64_t inIndex[DIM] = {0};
 
-        inIndexDimTwoHuge[0] = Simt::UintDiv(dstIdx, m0, s0);
-        inIndexDimTwoHuge[1] = dstIdx - inIndexDimTwoHuge[0] * static_cast<int64_t>(outStride0);
+        inIndex[0] = Simt::UintDiv(dstIdx, m0, s0);
+        inIndex[1] = dstIdx - inIndex[0] * static_cast<int64_t>(outStride0);
 
-        inIndexDimTwoHuge[0] -= left0;
-        inIndexDimTwoHuge[1] -= left1;
+        inIndex[0] = min(max(inIndex[0],left0), int64_t(inShape0 + left0 - 1)) - left0;
+        inIndex[1] = min(max(inIndex[1],left1), int64_t(inShape1 + left1 - 1)) - left1;
 
-        if (inIndexDimTwoHuge[0] < 0) {
-            inIndexDimTwoHuge[0] = 0;
-        } else if (inIndexDimTwoHuge[0] >= static_cast<int64_t>(inShape0)) {
-            inIndexDimTwoHuge[0] = static_cast<int64_t>(inShape0) - 1;
-        }
-
-        if (inIndexDimTwoHuge[1] < 0) {
-            inIndexDimTwoHuge[1] = 0;
-        } else if (inIndexDimTwoHuge[1] >= static_cast<int64_t>(inShape1)) {
-            inIndexDimTwoHuge[1] = static_cast<int64_t>(inShape1) - 1;
-        }
-
-        uint64_t inputOffset = uint64_t(inIndexDimTwoHuge[0]) * inShape1 + uint64_t(inIndexDimTwoHuge[1]);
+        uint64_t inputOffset = uint64_t(inIndex[0]) * inShape1 + uint64_t(inIndex[1]);
         outputGM[idx] = inputGM[inputOffset];
     }
 }
@@ -119,27 +102,22 @@ __simt_vf__ LAUNCH_BOUND(EDGE_HUGE_HALF_THREAD_DIM) __aicore__ void SimtComputeE
     for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
         uint64_t dstIdx = idx;
-        int64_t inIndexDimThreeHuge[DIM] = {0};
+        int64_t inIndex[DIM] = {0};
 
-        inIndexDimThreeHuge[0] = Simt::UintDiv(dstIdx, m0, s0);
-        dstIdx -= inIndexDimThreeHuge[0] * static_cast<int64_t>(tD->outStride[0]);
-        inIndexDimThreeHuge[1] = Simt::UintDiv(dstIdx, m1, s1);
-        dstIdx -= inIndexDimThreeHuge[1] * static_cast<int64_t>(tD->outStride[1]);
-        inIndexDimThreeHuge[DIM - 1] = dstIdx;
+        inIndex[0] = Simt::UintDiv(dstIdx, m0, s0);
+        dstIdx -= inIndex[0] * static_cast<int64_t>(tD->outStride[0]);
+        inIndex[1] = Simt::UintDiv(dstIdx, m1, s1);
+        dstIdx -= inIndex[1] * static_cast<int64_t>(tD->outStride[1]);
+        inIndex[DIM - 1] = dstIdx;
 
         for (int32_t i = 0; i < DIM; i++) {
-            if (inIndexDimThreeHuge[i] < static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimThreeHuge[i] = 0;
-            } else if (inIndexDimThreeHuge[i] >= static_cast<int64_t>(tD->inShape[i]) + static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimThreeHuge[i] = static_cast<int64_t>(tD->inShape[i]) - 1;
-            } else {
-                inIndexDimThreeHuge[i] -= static_cast<int64_t>(tD->leftPad[i]);
-            }
+            inIndex[i] = min(max(inIndex[i], static_cast<int64_t>(tD->leftPad[i])), static_cast<int64_t>(tD->inShape[i] + 
+            static_cast<int64_t>(tD->leftPad[i]) - 1)) - static_cast<int64_t>(tD->leftPad[i]);
         }
 
-        uint64_t inputOffset = static_cast<uint64_t>(inIndexDimThreeHuge[0]) * tD->inStride[0] +
-            static_cast<uint64_t>(inIndexDimThreeHuge[1]) * tD->inStride[1] +
-            static_cast<uint64_t>(inIndexDimThreeHuge[DIM - 1]);
+        uint64_t inputOffset = static_cast<uint64_t>(inIndex[0]) * tD->inStride[0] +
+            static_cast<uint64_t>(inIndex[1]) * tD->inStride[1] +
+            static_cast<uint64_t>(inIndex[DIM - 1]);
         outputGM[idx] = inputGM[inputOffset];
     }
 }
@@ -153,30 +131,25 @@ __simt_vf__ LAUNCH_BOUND(EDGE_HUGE_QUATER_THREAD_DIM) __aicore__ void SimtComput
     for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
         uint64_t dstIdx = idx;
-        int64_t inIndexDimFourHuge[DIM] = {0};
+        int64_t inIndex[DIM] = {0};
 
-        inIndexDimFourHuge[0] = Simt::UintDiv(dstIdx, m0, s0);
-        dstIdx -= inIndexDimFourHuge[0] * static_cast<int64_t>(tD->outStride[0]);
-        inIndexDimFourHuge[1] = Simt::UintDiv(dstIdx, m1, s1);
-        dstIdx -= inIndexDimFourHuge[1] * static_cast<int64_t>(tD->outStride[1]);
-        inIndexDimFourHuge[2] = Simt::UintDiv(dstIdx, m2, s2);
-        dstIdx -= inIndexDimFourHuge[2] * static_cast<int64_t>(tD->outStride[2]);
-        inIndexDimFourHuge[DIM - 1] = dstIdx;
+        inIndex[0] = Simt::UintDiv(dstIdx, m0, s0);
+        dstIdx -= inIndex[0] * static_cast<int64_t>(tD->outStride[0]);
+        inIndex[1] = Simt::UintDiv(dstIdx, m1, s1);
+        dstIdx -= inIndex[1] * static_cast<int64_t>(tD->outStride[1]);
+        inIndex[2] = Simt::UintDiv(dstIdx, m2, s2);
+        dstIdx -= inIndex[2] * static_cast<int64_t>(tD->outStride[2]);
+        inIndex[DIM - 1] = dstIdx;
 
         for (int32_t i = 0; i < DIM; i++) {
-            if (inIndexDimFourHuge[i] < static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimFourHuge[i] = 0;
-            } else if (inIndexDimFourHuge[i] >= static_cast<int64_t>(tD->inShape[i]) + static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimFourHuge[i] = static_cast<int64_t>(tD->inShape[i]) - 1;
-            } else {
-                inIndexDimFourHuge[i] -= static_cast<int64_t>(tD->leftPad[i]);
-            }
+            inIndex[i] = min(max(inIndex[i], static_cast<int64_t>(tD->leftPad[i])), static_cast<int64_t>(tD->inShape[i] + 
+            static_cast<int64_t>(tD->leftPad[i]) - 1)) - static_cast<int64_t>(tD->leftPad[i]);
         }
 
-        uint64_t inputOffset = static_cast<uint64_t>(inIndexDimFourHuge[0]) * tD->inStride[0] +
-            static_cast<uint64_t>(inIndexDimFourHuge[1]) * tD->inStride[1] +
-            static_cast<uint64_t>(inIndexDimFourHuge[2]) * tD->inStride[2] +
-            static_cast<uint64_t>(inIndexDimFourHuge[DIM - 1]);
+        uint64_t inputOffset = static_cast<uint64_t>(inIndex[0]) * tD->inStride[0] +
+            static_cast<uint64_t>(inIndex[1]) * tD->inStride[1] +
+            static_cast<uint64_t>(inIndex[2]) * tD->inStride[2] +
+            static_cast<uint64_t>(inIndex[DIM - 1]);
         outputGM[idx] = inputGM[inputOffset];
     }
 }
@@ -191,33 +164,28 @@ __simt_vf__ LAUNCH_BOUND(EDGE_HUGE_QUATER_THREAD_DIM) __aicore__ void SimtComput
     for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
         uint64_t dstIdx = idx;
-        int64_t inIndexDimFiveHuge[DIM] = {0};
+        int64_t inIndex[DIM] = {0};
 
-        inIndexDimFiveHuge[0] = Simt::UintDiv(dstIdx, m0, s0);
-        dstIdx -= inIndexDimFiveHuge[0] * static_cast<int64_t>(tD->outStride[0]);
-        inIndexDimFiveHuge[1] = Simt::UintDiv(dstIdx, m1, s1);
-        dstIdx -= inIndexDimFiveHuge[1] * static_cast<int64_t>(tD->outStride[1]);
-        inIndexDimFiveHuge[2] = Simt::UintDiv(dstIdx, m2, s2);
-        dstIdx -= inIndexDimFiveHuge[2] * static_cast<int64_t>(tD->outStride[2]);
-        inIndexDimFiveHuge[3] = Simt::UintDiv(dstIdx, m3, s3);
-        dstIdx -= inIndexDimFiveHuge[3] * static_cast<int64_t>(tD->outStride[3]);
-        inIndexDimFiveHuge[DIM - 1] = dstIdx;
+        inIndex[0] = Simt::UintDiv(dstIdx, m0, s0);
+        dstIdx -= inIndex[0] * static_cast<int64_t>(tD->outStride[0]);
+        inIndex[1] = Simt::UintDiv(dstIdx, m1, s1);
+        dstIdx -= inIndex[1] * static_cast<int64_t>(tD->outStride[1]);
+        inIndex[2] = Simt::UintDiv(dstIdx, m2, s2);
+        dstIdx -= inIndex[2] * static_cast<int64_t>(tD->outStride[2]);
+        inIndex[3] = Simt::UintDiv(dstIdx, m3, s3);
+        dstIdx -= inIndex[3] * static_cast<int64_t>(tD->outStride[3]);
+        inIndex[DIM - 1] = dstIdx;
 
         for (int32_t i = 0; i < DIM; i++) {
-            if (inIndexDimFiveHuge[i] < static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimFiveHuge[i] = 0;
-            } else if (inIndexDimFiveHuge[i] >= static_cast<int64_t>(tD->inShape[i]) + static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimFiveHuge[i] = static_cast<int64_t>(tD->inShape[i]) - 1;
-            } else {
-                inIndexDimFiveHuge[i] -= static_cast<int64_t>(tD->leftPad[i]);
-            }
+            inIndex[i] = min(max(inIndex[i], static_cast<int64_t>(tD->leftPad[i])), static_cast<int64_t>(tD->inShape[i] + 
+            static_cast<int64_t>(tD->leftPad[i]) - 1)) - static_cast<int64_t>(tD->leftPad[i]);
         }
 
-        uint64_t inputOffset = static_cast<uint64_t>(inIndexDimFiveHuge[0]) * tD->inStride[0] +
-            static_cast<uint64_t>(inIndexDimFiveHuge[1]) * tD->inStride[1] +
-            static_cast<uint64_t>(inIndexDimFiveHuge[2]) * tD->inStride[2] +
-            static_cast<uint64_t>(inIndexDimFiveHuge[3]) * tD->inStride[3] +
-            static_cast<uint64_t>(inIndexDimFiveHuge[DIM - 1]);
+        uint64_t inputOffset = static_cast<uint64_t>(inIndex[0]) * tD->inStride[0] +
+            static_cast<uint64_t>(inIndex[1]) * tD->inStride[1] +
+            static_cast<uint64_t>(inIndex[2]) * tD->inStride[2] +
+            static_cast<uint64_t>(inIndex[3]) * tD->inStride[3] +
+            static_cast<uint64_t>(inIndex[DIM - 1]);
         outputGM[idx] = inputGM[inputOffset];
     }
 }
@@ -232,36 +200,31 @@ __simt_vf__ LAUNCH_BOUND(EDGE_HUGE_QUATER_THREAD_DIM) __aicore__ void SimtComput
     for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
         uint64_t dstIdx = idx;
-        int64_t inIndexDimSixHuge[DIM] = {0};
+        int64_t inIndex[DIM] = {0};
 
-        inIndexDimSixHuge[0] = Simt::UintDiv(dstIdx, m0, s0);
-        dstIdx -= inIndexDimSixHuge[0] * static_cast<int64_t>(tD->outStride[0]);
-        inIndexDimSixHuge[1] = Simt::UintDiv(dstIdx, m1, s1);
-        dstIdx -= inIndexDimSixHuge[1] * static_cast<int64_t>(tD->outStride[1]);
-        inIndexDimSixHuge[2] = Simt::UintDiv(dstIdx, m2, s2);
-        dstIdx -= inIndexDimSixHuge[2] * static_cast<int64_t>(tD->outStride[2]);
-        inIndexDimSixHuge[3] = Simt::UintDiv(dstIdx, m3, s3);
-        dstIdx -= inIndexDimSixHuge[3] * static_cast<int64_t>(tD->outStride[3]);
-        inIndexDimSixHuge[4] = Simt::UintDiv(dstIdx, m4, s4);
-        dstIdx -= inIndexDimSixHuge[4] * static_cast<int64_t>(tD->outStride[4]);
-        inIndexDimSixHuge[DIM - 1] = dstIdx;
+        inIndex[0] = Simt::UintDiv(dstIdx, m0, s0);
+        dstIdx -= inIndex[0] * static_cast<int64_t>(tD->outStride[0]);
+        inIndex[1] = Simt::UintDiv(dstIdx, m1, s1);
+        dstIdx -= inIndex[1] * static_cast<int64_t>(tD->outStride[1]);
+        inIndex[2] = Simt::UintDiv(dstIdx, m2, s2);
+        dstIdx -= inIndex[2] * static_cast<int64_t>(tD->outStride[2]);
+        inIndex[3] = Simt::UintDiv(dstIdx, m3, s3);
+        dstIdx -= inIndex[3] * static_cast<int64_t>(tD->outStride[3]);
+        inIndex[4] = Simt::UintDiv(dstIdx, m4, s4);
+        dstIdx -= inIndex[4] * static_cast<int64_t>(tD->outStride[4]);
+        inIndex[DIM - 1] = dstIdx;
 
         for (int32_t i = 0; i < DIM; i++) {
-            if (inIndexDimSixHuge[i] < static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimSixHuge[i] = 0;
-            } else if (inIndexDimSixHuge[i] >= static_cast<int64_t>(tD->inShape[i]) + static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimSixHuge[i] = static_cast<int64_t>(tD->inShape[i]) - 1;
-            } else {
-                inIndexDimSixHuge[i] -= static_cast<int64_t>(tD->leftPad[i]);
-            }
+            inIndex[i] = min(max(inIndex[i], static_cast<int64_t>(tD->leftPad[i])), static_cast<int64_t>(tD->inShape[i] + 
+            static_cast<int64_t>(tD->leftPad[i]) - 1)) - static_cast<int64_t>(tD->leftPad[i]);
         }
 
-        uint64_t inputOffset = static_cast<uint64_t>(inIndexDimSixHuge[0]) * tD->inStride[0] +
-            static_cast<uint64_t>(inIndexDimSixHuge[1]) * tD->inStride[1] +
-            static_cast<uint64_t>(inIndexDimSixHuge[2]) * tD->inStride[2] +
-            static_cast<uint64_t>(inIndexDimSixHuge[3]) * tD->inStride[3] +
-            static_cast<uint64_t>(inIndexDimSixHuge[4]) * tD->inStride[4] +
-            static_cast<uint64_t>(inIndexDimSixHuge[DIM - 1]);
+        uint64_t inputOffset = static_cast<uint64_t>(inIndex[0]) * tD->inStride[0] +
+            static_cast<uint64_t>(inIndex[1]) * tD->inStride[1] +
+            static_cast<uint64_t>(inIndex[2]) * tD->inStride[2] +
+            static_cast<uint64_t>(inIndex[3]) * tD->inStride[3] +
+            static_cast<uint64_t>(inIndex[4]) * tD->inStride[4] +
+            static_cast<uint64_t>(inIndex[DIM - 1]);
         outputGM[idx] = inputGM[inputOffset];
     }
 }
@@ -276,39 +239,34 @@ __simt_vf__ LAUNCH_BOUND(EDGE_HUGE_QUATER_THREAD_DIM) __aicore__ void SimtComput
     for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
         uint64_t dstIdx = idx;
-        int64_t inIndexDimSevenHuge[DIM] = {0};
+        int64_t inIndex[DIM] = {0};
 
-        inIndexDimSevenHuge[0] = Simt::UintDiv(dstIdx, m0, s0);
-        dstIdx -= inIndexDimSevenHuge[0] * static_cast<int64_t>(tD->outStride[0]);
-        inIndexDimSevenHuge[1] = Simt::UintDiv(dstIdx, m1, s1);
-        dstIdx -= inIndexDimSevenHuge[1] * static_cast<int64_t>(tD->outStride[1]);
-        inIndexDimSevenHuge[2] = Simt::UintDiv(dstIdx, m2, s2);
-        dstIdx -= inIndexDimSevenHuge[2] * static_cast<int64_t>(tD->outStride[2]);
-        inIndexDimSevenHuge[3] = Simt::UintDiv(dstIdx, m3, s3);
-        dstIdx -= inIndexDimSevenHuge[3] * static_cast<int64_t>(tD->outStride[3]);
-        inIndexDimSevenHuge[4] = Simt::UintDiv(dstIdx, m4, s4);
-        dstIdx -= inIndexDimSevenHuge[4] * static_cast<int64_t>(tD->outStride[4]);
-        inIndexDimSevenHuge[5] = Simt::UintDiv(dstIdx, m5, s5);
-        dstIdx -= inIndexDimSevenHuge[5] * static_cast<int64_t>(tD->outStride[5]);
-        inIndexDimSevenHuge[DIM - 1] = dstIdx;
+        inIndex[0] = Simt::UintDiv(dstIdx, m0, s0);
+        dstIdx -= inIndex[0] * static_cast<int64_t>(tD->outStride[0]);
+        inIndex[1] = Simt::UintDiv(dstIdx, m1, s1);
+        dstIdx -= inIndex[1] * static_cast<int64_t>(tD->outStride[1]);
+        inIndex[2] = Simt::UintDiv(dstIdx, m2, s2);
+        dstIdx -= inIndex[2] * static_cast<int64_t>(tD->outStride[2]);
+        inIndex[3] = Simt::UintDiv(dstIdx, m3, s3);
+        dstIdx -= inIndex[3] * static_cast<int64_t>(tD->outStride[3]);
+        inIndex[4] = Simt::UintDiv(dstIdx, m4, s4);
+        dstIdx -= inIndex[4] * static_cast<int64_t>(tD->outStride[4]);
+        inIndex[5] = Simt::UintDiv(dstIdx, m5, s5);
+        dstIdx -= inIndex[5] * static_cast<int64_t>(tD->outStride[5]);
+        inIndex[DIM - 1] = dstIdx;
 
         for (int32_t i = 0; i < DIM; i++) {
-            if (inIndexDimSevenHuge[i] < static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimSevenHuge[i] = 0;
-            } else if (inIndexDimSevenHuge[i] >= static_cast<int64_t>(tD->inShape[i]) + static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimSevenHuge[i] = static_cast<int64_t>(tD->inShape[i]) - 1;
-            } else {
-                inIndexDimSevenHuge[i] -= static_cast<int64_t>(tD->leftPad[i]);
-            }
+            inIndex[i] = min(max(inIndex[i], static_cast<int64_t>(tD->leftPad[i])), static_cast<int64_t>(tD->inShape[i] + 
+            static_cast<int64_t>(tD->leftPad[i]) - 1)) - static_cast<int64_t>(tD->leftPad[i]);
         }
 
-        uint64_t inputOffset = static_cast<uint64_t>(inIndexDimSevenHuge[0]) * tD->inStride[0] +
-            static_cast<uint64_t>(inIndexDimSevenHuge[1]) * tD->inStride[1] +
-            static_cast<uint64_t>(inIndexDimSevenHuge[2]) * tD->inStride[2] +
-            static_cast<uint64_t>(inIndexDimSevenHuge[3]) * tD->inStride[3] +
-            static_cast<uint64_t>(inIndexDimSevenHuge[4]) * tD->inStride[4] +
-            static_cast<uint64_t>(inIndexDimSevenHuge[5]) * tD->inStride[5] +
-            static_cast<uint64_t>(inIndexDimSevenHuge[DIM - 1]);
+        uint64_t inputOffset = static_cast<uint64_t>(inIndex[0]) * tD->inStride[0] +
+            static_cast<uint64_t>(inIndex[1]) * tD->inStride[1] +
+            static_cast<uint64_t>(inIndex[2]) * tD->inStride[2] +
+            static_cast<uint64_t>(inIndex[3]) * tD->inStride[3] +
+            static_cast<uint64_t>(inIndex[4]) * tD->inStride[4] +
+            static_cast<uint64_t>(inIndex[5]) * tD->inStride[5] +
+            static_cast<uint64_t>(inIndex[DIM - 1]);
         outputGM[idx] = inputGM[inputOffset];
     }
 }
@@ -324,42 +282,37 @@ __simt_vf__ LAUNCH_BOUND(EDGE_HUGE_QUATER_THREAD_DIM) __aicore__ void SimtComput
     for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
         uint64_t dstIdx = idx;
-        int64_t inIndexDimEightHuge[DIM] = {0};
+        int64_t inIndex[DIM] = {0};
 
-        inIndexDimEightHuge[0] = Simt::UintDiv(dstIdx, m0, s0);
-        dstIdx -= inIndexDimEightHuge[0] * static_cast<int64_t>(tD->outStride[0]);
-        inIndexDimEightHuge[1] = Simt::UintDiv(dstIdx, m1, s1);
-        dstIdx -= inIndexDimEightHuge[1] * static_cast<int64_t>(tD->outStride[1]);
-        inIndexDimEightHuge[2] = Simt::UintDiv(dstIdx, m2, s2);
-        dstIdx -= inIndexDimEightHuge[2] * static_cast<int64_t>(tD->outStride[2]);
-        inIndexDimEightHuge[3] = Simt::UintDiv(dstIdx, m3, s3);
-        dstIdx -= inIndexDimEightHuge[3] * static_cast<int64_t>(tD->outStride[3]);
-        inIndexDimEightHuge[4] = Simt::UintDiv(dstIdx, m4, s4);
-        dstIdx -= inIndexDimEightHuge[4] * static_cast<int64_t>(tD->outStride[4]);
-        inIndexDimEightHuge[5] = Simt::UintDiv(dstIdx, m5, s5);
-        dstIdx -= inIndexDimEightHuge[5] * static_cast<int64_t>(tD->outStride[5]);
-        inIndexDimEightHuge[6] = Simt::UintDiv(dstIdx, m6, s6);
-        dstIdx -= inIndexDimEightHuge[6] * static_cast<int64_t>(tD->outStride[6]);
-        inIndexDimEightHuge[DIM - 1] = dstIdx;
+        inIndex[0] = Simt::UintDiv(dstIdx, m0, s0);
+        dstIdx -= inIndex[0] * static_cast<int64_t>(tD->outStride[0]);
+        inIndex[1] = Simt::UintDiv(dstIdx, m1, s1);
+        dstIdx -= inIndex[1] * static_cast<int64_t>(tD->outStride[1]);
+        inIndex[2] = Simt::UintDiv(dstIdx, m2, s2);
+        dstIdx -= inIndex[2] * static_cast<int64_t>(tD->outStride[2]);
+        inIndex[3] = Simt::UintDiv(dstIdx, m3, s3);
+        dstIdx -= inIndex[3] * static_cast<int64_t>(tD->outStride[3]);
+        inIndex[4] = Simt::UintDiv(dstIdx, m4, s4);
+        dstIdx -= inIndex[4] * static_cast<int64_t>(tD->outStride[4]);
+        inIndex[5] = Simt::UintDiv(dstIdx, m5, s5);
+        dstIdx -= inIndex[5] * static_cast<int64_t>(tD->outStride[5]);
+        inIndex[6] = Simt::UintDiv(dstIdx, m6, s6);
+        dstIdx -= inIndex[6] * static_cast<int64_t>(tD->outStride[6]);
+        inIndex[DIM - 1] = dstIdx;
 
         for (int32_t i = 0; i < DIM; i++) {
-            if (inIndexDimEightHuge[i] < static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimEightHuge[i] = 0;
-            } else if (inIndexDimEightHuge[i] >= static_cast<int64_t>(tD->inShape[i]) + static_cast<int64_t>(tD->leftPad[i])) {
-                inIndexDimEightHuge[i] = static_cast<int64_t>(tD->inShape[i]) - 1;
-            } else {
-                inIndexDimEightHuge[i] -= static_cast<int64_t>(tD->leftPad[i]);
-            }
+            inIndex[i] = min(max(inIndex[i], static_cast<int64_t>(tD->leftPad[i])), static_cast<int64_t>(tD->inShape[i] 
+                            + static_cast<int64_t>(tD->leftPad[i]) - 1)) - static_cast<int64_t>(tD->leftPad[i]);
         }
 
-        uint64_t inputOffset = static_cast<uint64_t>(inIndexDimEightHuge[0]) * tD->inStride[0] +
-            static_cast<uint64_t>(inIndexDimEightHuge[1]) * tD->inStride[1] +
-            static_cast<uint64_t>(inIndexDimEightHuge[2]) * tD->inStride[2] +
-            static_cast<uint64_t>(inIndexDimEightHuge[3]) * tD->inStride[3] +
-            static_cast<uint64_t>(inIndexDimEightHuge[4]) * tD->inStride[4] +
-            static_cast<uint64_t>(inIndexDimEightHuge[5]) * tD->inStride[5] +
-            static_cast<uint64_t>(inIndexDimEightHuge[6]) * tD->inStride[6] +
-            static_cast<uint64_t>(inIndexDimEightHuge[DIM - 1]);
+        uint64_t inputOffset = static_cast<uint64_t>(inIndex[0]) * tD->inStride[0] +
+            static_cast<uint64_t>(inIndex[1]) * tD->inStride[1] +
+            static_cast<uint64_t>(inIndex[2]) * tD->inStride[2] +
+            static_cast<uint64_t>(inIndex[3]) * tD->inStride[3] +
+            static_cast<uint64_t>(inIndex[4]) * tD->inStride[4] +
+            static_cast<uint64_t>(inIndex[5]) * tD->inStride[5] +
+            static_cast<uint64_t>(inIndex[6]) * tD->inStride[6] +
+            static_cast<uint64_t>(inIndex[DIM - 1]);
         outputGM[idx] = inputGM[inputOffset];
     }
 }
@@ -375,7 +328,9 @@ __aicore__ inline void PadEdgeSimtHuge<T>::Process(GM_ADDR tiling)
     uint32_t mDimNum = mTD_->dimNum;
 
     if (mDimNum == 1) {
-        Simt::VF_CALL<SimtComputeEdgeHugeDimOne<T>>(Simt::Dim3(EDGE_HUGE_HALF_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), mTD_->outShape[0], mBlockIdx_, blockNum, mTD_->inShape[0], mTD_->leftPad[0]);
+        Simt::VF_CALL<SimtComputeEdgeHugeDimOne<T>>(
+            Simt::Dim3(EDGE_HUGE_HALF_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),
+            mTD_->outShape[0], mBlockIdx_, blockNum, mTD_->inShape[0], mTD_->leftPad[0]);
         return;
     }
 
@@ -389,7 +344,10 @@ __aicore__ inline void PadEdgeSimtHuge<T>::Process(GM_ADDR tiling)
     }
 
     if (mDimNum == 2) {
-        Simt::VF_CALL<SimtComputeEdgeHugeDimTwo<T, 2>>(Simt::Dim3(EDGE_HUGE_HALF_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, mTD_->outStride[0], mTD_->inShape[0], mTD_->inShape[1], m[0], s[0], mTD_->leftPad[0], mTD_->leftPad[1]);
+        Simt::VF_CALL<SimtComputeEdgeHugeDimTwo<T, 2>>(
+            Simt::Dim3(EDGE_HUGE_HALF_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),
+            outputSize, mBlockIdx_, blockNum, mTD_->outStride[0], mTD_->inShape[0], mTD_->inShape[1], m[0],
+            s[0], mTD_->leftPad[0], mTD_->leftPad[1]);
     } else if (mDimNum == 3) {
         Simt::VF_CALL<SimtComputeEdgeHugeDimThree<T, 3>>(
             Simt::Dim3(EDGE_HUGE_HALF_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),

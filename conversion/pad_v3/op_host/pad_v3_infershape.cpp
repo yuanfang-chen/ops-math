@@ -14,6 +14,8 @@
  */
 #include "log/log.h"
 #include "register/op_impl_registry.h"
+#include "util/shape_util.h"
+#include "common/op_util.h"
 
 using namespace ge;
 
@@ -24,6 +26,7 @@ constexpr size_t INDEX_Y = 0;
 constexpr size_t INDEX_PADDINGS_CONTIGUOUS = 1;
 constexpr size_t INDEX_PADDINGS_VALUES = 2;
 constexpr size_t PAIR = 2;
+static constexpr int64_t UNKNOWN_DIM_VALUE_ = -1L;
 } // namespace
 
 namespace ops {
@@ -63,7 +66,11 @@ static ge::graphStatus PadV3Infershape(
     for (size_t i = 0; i < input_dim_size; ++i) {
         auto pad_front = paddings_value[index_cof * i];
         auto pad_end = paddings_value[index_cof * i + index_offset];
-        y_shape->SetDim(i, x_shape->GetDim(i) + pad_front + pad_end);
+
+        int64_t dim_value =
+            x_shape->GetDim(i) == UNKNOWN_DIM_VALUE_ ? UNKNOWN_DIM_VALUE_ : (x_shape->GetDim(i) + pad_front + pad_end);
+
+        y_shape->SetDim(i, dim_value);
     }
     OP_LOGD(context->GetNodeName(), "output y = %s", Ops::Base::ToString(*y_shape).c_str());
     OP_LOGD(context->GetNodeName(), "End to do PadV3Infershape");
@@ -108,10 +115,24 @@ static ge::graphStatus PadV3InferShapeWithPaddingsValues(
     for (size_t i = 0; i < input_dim_size; ++i) {
         auto pad_front_paddings = paddings_value[index_cof_paddings * i];
         auto pad_end_paddings = paddings_value[index_cof_paddings * i + index_offset_paddings];
-        y_shape->SetDim(i, x_shape->GetDim(i) + pad_front_paddings + pad_end_paddings);
+        int64_t dim_value = x_shape->GetDim(i) == UNKNOWN_DIM_VALUE_ ?
+                                UNKNOWN_DIM_VALUE_ :
+                                (x_shape->GetDim(i) + pad_front_paddings + pad_end_paddings);
+        y_shape->SetDim(i, dim_value);
     }
     OP_LOGD(context->GetNodeName(), "output y = %s", Ops::Base::ToString(*y_shape).c_str());
     OP_LOGD(context->GetNodeName(), "End to do PadV3InferShapeWithPaddingsValues");
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus SetAllUnknownDim(const int64_t rank, gert::Shape* output_shape)
+{
+    output_shape->SetDimNum(rank);
+    for (int64_t i = 0; i < rank; ++i) {
+        output_shape->SetDim(i, UNKNOWN_DIM_VALUE_);
+    }
+    OP_LOGD("SetAllUnknownDim", "set all dim = -1, output = %s", Ops::Base::ToString(*output_shape).c_str());
+
     return ge::GRAPH_SUCCESS;
 }
 
@@ -122,6 +143,13 @@ static ge::graphStatus InferShape4PadV3(gert::InferShapeContext* context)
     gert::Shape* y_shape = context->GetOutputShape(INDEX_Y);
     OP_CHECK_NULL_WITH_CONTEXT(context, y_shape);
 
+    // if x_shape is unknown rank [-2] that means cannot know how many ranks,
+    // which make output unknown rank.
+    if (Ops::Base::IsUnknownRank(*x_shape)) {
+        Ops::Base::SetUnknownRank(*y_shape);
+        return GRAPH_SUCCESS;
+    }
+
     const gert::Tensor* paddings_tensor = context->GetInputTensor(INDEX_PADDINGS);
     if (paddings_tensor == nullptr) {
         auto attrs = context->GetAttrs();
@@ -130,6 +158,10 @@ static ge::graphStatus InferShape4PadV3(gert::InferShapeContext* context)
             attrs->GetAttrPointer<gert::ContinuousVector>(INDEX_PADDINGS_VALUES);
         OP_CHECK_NULL_WITH_CONTEXT(context, padding_attr);
         return PadV3InferShapeWithPaddingsValues(context, x_shape, padding_attr, y_shape);
+    }
+
+    if (!IsConstTensor(paddings_tensor)) {
+        return SetAllUnknownDim(x_shape->GetDimNum(), y_shape);
     }
 
     ge::DataType paddings_dtype = paddings_tensor->GetDataType();

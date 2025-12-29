@@ -33,7 +33,7 @@ struct PadV3CompileInfo {
     // how much input data can the UB store, instead of UB's size in Bytes
     int64_t ub_size;
     // how much input data can 4Bytes store in 5HD format, instead of dtype's size.
-    // float16: 2; float32/int32: 1.
+    // float16: 2; float32/int32: 1.tring
     int64_t size;
     int64_t dtype_rate;
     bool paddings_contiguous;
@@ -48,7 +48,6 @@ struct PadV3CompileInfo {
     std::string soc_version;
 };
 
-// tiling类
 class PadACTiling {
 public:
     explicit PadACTiling(gert::TilingContext* context) : context_(context)
@@ -56,19 +55,25 @@ public:
     ge::graphStatus DoTiling();
 
 private:
+    template <typename T>
+    std::string ToString(const T* value, size_t size);
     ge::graphStatus Init();              // 获取coreNum,ubSize,vecSize,cacheLineSize,blockSize
     ge::graphStatus GetShapeAttrsInfo(); // 获取校验入参和shape信息
 
-    void DimensionCollapse();                         // 合轴
-    void EdgeDimensionCollapse();                     // edge合轴
+    ge::graphStatus DimensionCollapse();              // 合轴
+    ge::graphStatus EdgeDimensionCollapse();          // edge合轴
+    ge::graphStatus ReflectDimensionCollapse();       // reflect合轴
     void CheckReplication();                          // 检查replication
     void EmptyTensorCollapse();                       // 空tensor时合为一根轴
     void EmptyTensorCollapseEdge();                   // edge空tensor时操作
+    void EmptyTensorCollapseReflect();                // reflect空tensor时操作
     ge::graphStatus ComputeAfterPaddingsAndStrides(); // 计算合轴后的paddings和strides
 
     void DoTilingWithConstant();
     void DoTilingWithEdge();
-    void DoTilingWithSIMTEdge(); // edge模板DoTilingWithSIMT
+    void DoTilingWithReflect();
+    void DoTilingWithSIMTEdge();    // edge模板DoTilingWithSIMT
+    void DoTilingWithSIMTReflect(); // reflect模板DoTilingWithSIMT
     void DoTilingWithSIMT();
     void FillsAndPrintTilingData();
 
@@ -76,17 +81,20 @@ private:
     ge::graphStatus GetPaddings();
     template <typename T>
     void GetPaddingsToShape(const gert::Tensor* paddingsTensor);
-    void CalculateTilingKeyEdge(); // edge模板CalculateTilingKey
+    void CalculateTilingKeyReflect(); // reflect模板CalculateTilingKey
+    void CalculateTilingKeyEdge();    // edge模板CalculateTilingKey
     void CalculateTilingKey();
     uint64_t GetSizeOfBlockAlign(uint64_t inputSize, uint64_t alignBlockSize);
     void DoFindSplitAxis(bool isBigLastDim);
+    void DoFindSplitAxisReflect(bool isBigLastDim);
     void CalculateGatherOrScatter();
-    void CalculateGatherOrScatterEdge(); // edge模板CalculateGatherOrScatter
-
+    void CalculateGatherOrScatterEdge();    // edge模板CalculateGatherOrScatter
+    void CalculateGatherOrScatterReflect(); // reflect模板CalculateGatherOrScatter
     void CaculateTilingParams();
 
 public:
     bool isPadV3_{false};
+    bool isMirrorPad_{false};
 
 private:
     gert::TilingContext* context_ = nullptr;
@@ -96,8 +104,16 @@ private:
     uint64_t vectorSize_{256};
     uint32_t cacheLineSize_{256};
     PadACTilingData* tilingData_;
+    PadACTilingData* tilingDataSIMT_;
     uint64_t tilingKey_;
-    uint8_t padMode{0}; // 0为constant，1为edge
+    enum class ModeNum : uint8_t
+    {
+        CONSTANT = 0,
+        EDGE = 1,
+        REFLECT = 2,
+        SYMMETRIC = 3
+    };
+    ModeNum padMode_{ModeNum::CONSTANT}; // 0为constant，1为edge,2为reflect,3为symmetric
 
     uint8_t dimNum_{1};
     uint8_t ubAxis_{0};
@@ -108,7 +124,7 @@ private:
     uint32_t additionTileSize_{0};
 
     bool isPadAllPositive_{true};
-    bool paddingContiguous_{false};
+    bool paddingContiguous_{true};
     bool isEmptyTensor_{false};
     uint16_t inputRank_{0};
     paddingInfo paddings_;

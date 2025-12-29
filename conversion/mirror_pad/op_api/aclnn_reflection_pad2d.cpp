@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "aclnn_reflection_pad1d.h"
+#include "aclnn_reflection_pad2d.h"
 #include "aclnn_reflection_pad_common.h"
 #include "aclnn_kernels/contiguous.h"
 #include "opdev/platform.h"
@@ -30,6 +30,12 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_DTYPE_SUPPORT_
     op::DataType::DT_INT16, op::DataType::DT_DOUBLE, op::DataType::DT_INT8, op::DataType::DT_UINT8,
     op::DataType::DT_BOOL, op::DataType::DT_BF16, op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128};
 
+static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT, op::DataType::DT_INT32, op::DataType::DT_FLOAT16, op::DataType::DT_INT8,
+    op::DataType::DT_DOUBLE, op::DataType::DT_INT16, op::DataType::DT_INT64, op::DataType::DT_UINT64,
+    op::DataType::DT_UINT32, op::DataType::DT_UINT16, op::DataType::DT_UINT8, op::DataType::DT_BOOL,
+    op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128, op::DataType::DT_BF16};
+
 inline static bool CheckNotNull(const aclTensor *self, const aclIntArray *padding, const aclTensor *out)
 {
     OP_CHECK_NULL(self, return false);
@@ -40,10 +46,11 @@ inline static bool CheckNotNull(const aclTensor *self, const aclIntArray *paddin
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
     return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
-  } else {
+  } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+    return ASCEND910_95_DTYPE_DTYPE_SUPPORT_LIST;
+  }else {
     return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
   }
 }
@@ -76,29 +83,33 @@ inline static bool CheckFormat(const aclTensor *self, const aclTensor *out)
 static bool CheckShape(const aclTensor *self, const aclIntArray *padding, const aclTensor *out)
 {
     auto selfDimnum = self->GetViewShape().GetDimNum();
-    // self只支持2维和3维
-    OP_CHECK_MIN_DIM(self, 2, return false);
-    OP_CHECK_MAX_DIM(self, 3, return false);
+    // self只支持3维和4维
+    OP_CHECK_MIN_DIM(self, 3, return false);
+    OP_CHECK_MAX_DIM(self, 4, return false);
 
     // self, out维度需要一致
     OP_CHECK(selfDimnum == out->GetViewShape().GetDimNum(),
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "self, out dim should be same."),
              return false);
 
-    // padding长度为2
-    OP_CHECK(padding->Size() == 2,
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding length should be 2, but got %lu.",
+    // padding长度为4
+    OP_CHECK(padding->Size() == 4,
+             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding length should be 4, but got %lu.",
                      padding->Size()),
              return false);
 
-    // check padding value. 0, 1 are indexes
+    // check padding value. 0, 1, 2, 3 are indexes
     OP_CHECK((*padding)[0] < self->GetViewShape().GetDim(selfDimnum - 1) &&
-             (*padding)[1] < self->GetViewShape().GetDim(selfDimnum - 1),
+             (*padding)[1] < self->GetViewShape().GetDim(selfDimnum - 1) &&
+             (*padding)[2] < self->GetViewShape().GetDim(selfDimnum - 2) &&
+             (*padding)[3] < self->GetViewShape().GetDim(selfDimnum - 2),
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "padding size should be less than the corresponding self dimention."),
              return false);
 
-    // check the last dim value of out. 0, 1 are indexes
-    OP_CHECK(out->GetViewShape().GetDim(selfDimnum - 1) ==
+    // check the last 2 dim value of out. 0, 1, 2, 3 are indexes
+    OP_CHECK(out->GetViewShape().GetDim(selfDimnum - 2) ==
+             self->GetViewShape().GetDim(selfDimnum - 2) + (*padding)[2] + (*padding)[3] &&
+             out->GetViewShape().GetDim(selfDimnum - 1) ==
              self->GetViewShape().GetDim(selfDimnum - 1) + (*padding)[0] + (*padding)[1],
              OP_LOGE(ACLNN_ERR_PARAM_INVALID, "wrong out shape."),
              return false);
@@ -123,10 +134,10 @@ inline static aclnnStatus CheckParams(const aclTensor *self, const aclIntArray *
 }
 
 
-aclnnStatus aclnnReflectionPad1dGetWorkspaceSize(const aclTensor *self,
+aclnnStatus aclnnReflectionPad2dGetWorkspaceSize(const aclTensor *self,
     const aclIntArray *padding, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)
 {
-    L2_DFX_PHASE_1(aclnnReflectionPad1d, DFX_IN(self, padding), DFX_OUT(out));
+    L2_DFX_PHASE_1(aclnnReflectionPad2d, DFX_IN(self, padding), DFX_OUT(out));
     // 固定写法，创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
@@ -138,20 +149,21 @@ aclnnStatus aclnnReflectionPad1dGetWorkspaceSize(const aclTensor *self,
     // 空tensor处理
     if (self->IsEmpty() || out->IsEmpty()) {
         *workspaceSize = 0;
-        // 2 is dim number
-        if (self->GetViewShape().GetDimNum() == 2) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                    "Expected 2D or 3D tensor with possibly 0 batch size and other non-zero dimentions for input.");
-            return ACLNN_ERR_PARAM_INVALID;
-        }
         // 3 is dim number
         if (self->GetViewShape().GetDimNum() == 3) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "Expected 3D or 4D tensor with possibly 0 batch size and other non-zero dimentions for input.");
+            return ACLNN_ERR_PARAM_INVALID;
+        }
+        // 4 is dim number
+        if (self->GetViewShape().GetDimNum() == 4) {
             // 1, 2 are indexes
-            if (self->GetViewShape().GetDim(1) == 0 || self->GetViewShape().GetDim(2) == 0) {
+            if (self->GetViewShape().GetDim(1) == 0 || self->GetViewShape().GetDim(2) == 0 ||
+                // 3 is index
+                self->GetViewShape().GetDim(3) == 0) {
                 OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                    "Expected 2D or 3D tensor with possibly 0 batch size and other non-zero dimentions for input.");
-                return ACLNN_ERR_PARAM_INVALID;
-            }
+                    "Expected 3D or 4D tensor with possibly 0 batch size and other non-zero dimentions for input.");
+                return ACLNN_ERR_PARAM_INVALID;}
         }
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
@@ -165,8 +177,8 @@ aclnnStatus aclnnReflectionPad1dGetWorkspaceSize(const aclTensor *self,
     const aclTensor *padResult = nullptr;
     if (selfContiguous->GetDataType() == op::DataType::DT_COMPLEX64 ||
         selfContiguous->GetDataType() == op::DataType::DT_COMPLEX128) {
-        // 2 is limit dimension
-        ret = ProcessPadV3(selfContiguous, padding, padResult, 2, uniqueExecutor.get());
+        // 3 is limit dimension
+        ret = ProcessPadV3(selfContiguous, padding, padResult, 3, uniqueExecutor.get());
     } else {
         ret = ProcessMirrorPad(selfContiguous, padding, padResult, uniqueExecutor.get());
     }
@@ -181,12 +193,12 @@ aclnnStatus aclnnReflectionPad1dGetWorkspaceSize(const aclTensor *self,
     *workspaceSize = uniqueExecutor->GetWorkspaceSize();
     uniqueExecutor.ReleaseTo(executor);
     return ACLNN_SUCCESS;
-    }
+}
 
-aclnnStatus aclnnReflectionPad1d(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor,
+aclnnStatus aclnnReflectionPad2d(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor,
     const aclrtStream stream)
 {
-    L2_DFX_PHASE_2(aclnnReflectionPad1d);
+    L2_DFX_PHASE_2(aclnnReflectionPad2d);
     // 固定写法，调用框架能力，完成计算
     return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
 }

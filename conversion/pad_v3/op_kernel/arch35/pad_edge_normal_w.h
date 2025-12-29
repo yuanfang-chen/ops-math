@@ -44,7 +44,7 @@ private:
     TBuf<TPosition::VECCALC> inQueue_;
 
     TPipe* pipe_ = nullptr;
-    int64_t blockIdx_Edge;
+    int64_t blockIdx_;
     T constValue_{0};
     uint32_t additionOffset_{0};
     const PadACTilingData* tilingData_ = nullptr;
@@ -53,16 +53,17 @@ private:
     bool firstPad{false};
     bool lastOut_{true};
     uint32_t padHLength_{1};
-    uint32_t padWLengthEdge_{0};
+    uint32_t padWLength_{0};
     uint32_t padStride_[MAX_H_DIMS] = {0, 0, 0};
     uint32_t padHLOffset_[MAX_H_DIMS] = {0, 0, 0};
     uint32_t padHROffset_[MAX_H_DIMS] = {1, 1, 1};
     uint64_t inIndex_[PAD_MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
     uint32_t inCopyLen_[PAD_MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
     uint64_t outIndex_[PAD_MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
-    using RT = std::conditional_t<sizeof(T) != sizeof(uint64_t), T, uint32_t>;
     constexpr static int32_t CONST2 = 2;
     constexpr static int32_t CONST3 = 3;
+    constexpr static int32_t CONST4 = 4;
+    using RT = std::conditional_t<sizeof(T) != sizeof(uint64_t), T, uint32_t>;
 
 public:
     __aicore__ inline KernelPadReplWithNormalWidth(TPipe* pipe, const PadACTilingData* tilingData)
@@ -73,48 +74,47 @@ public:
 
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR paddings, GM_ADDR y)
     {
-        blockIdx_Edge = GetBlockIdx();
+        blockIdx_ = GetBlockIdx();
         additionOffset_ = tilingData_->additionTileSize / sizeof(T);
         input_.SetGlobalBuffer((__gm__ T*)x);
         output_.SetGlobalBuffer((__gm__ T*)y);
 
         pipe_->InitBuffer(inQueue_, BUFFER_NUM * (tilingData_->outTileSize + tilingData_->additionTileSize));
-
         const int8_t dimNum = tilingData_->dimNum;
         const int8_t ubAxis = tilingData_->ubAxis;
-        padWLengthEdge_ = CeilAlign(static_cast<uint32_t>(tilingData_->outShape[dimNum - 1]), BLK_ELEMS);
-
+        padWLength_ = CeilAlign(static_cast<uint32_t>(tilingData_->outShape[dimNum - 1]), BLK_ELEMS);
         for (int8_t i = dimNum - 1; i > ubAxis; i--) {
             inCopyLen_[i] = tilingData_->inShape[i];
-            if constexpr (UB_AXES > 2) {
+            if constexpr (UB_AXES > CONST2) {
                 // UB内超过两个才需赋值下标1之后的参数
                 if (i != dimNum - 1) {
-                    padStride_[i - ubAxis] = padHLength_ * padWLengthEdge_;
+                    padStride_[i - ubAxis] = padHLength_ * padWLength_;
                     padHLength_ = padHLength_ * tilingData_->outShape[i];
                     padHLOffset_[i - ubAxis] = tilingData_->leftPad[i];
                     padHROffset_[i - ubAxis] = tilingData_->inShape[i] + tilingData_->leftPad[i];
                 }
             }
         }
-        padStride_[0] = padHLength_ * padWLengthEdge_;
+        padStride_[0] = padHLength_ * padWLength_;
         padHLength_ = padHLength_ * tilingData_->ubFactor;
     }
 
     __aicore__ inline void Process()
     {
-        uint32_t startIdxEdge = blockIdx_Edge * tilingData_->ubPerCount;
-        if (startIdxEdge >= tilingData_->ubTotalCount) {
+        uint32_t startIdx = blockIdx_ * tilingData_->ubPerCount;
+        if (startIdx >= tilingData_->ubTotalCount) {
             return;
         }
-        uint32_t endIdxEdge = (blockIdx_Edge + 1L) * tilingData_->ubPerCount;
-        endIdxEdge = (endIdxEdge < tilingData_->ubTotalCount ? endIdxEdge : tilingData_->ubTotalCount);
+        uint32_t endIdx = (blockIdx_ + 1L) * tilingData_->ubPerCount;
+        endIdx = (endIdx < tilingData_->ubTotalCount ? endIdx : tilingData_->ubTotalCount);
+
         uint8_t ubAxis = tilingData_->ubAxis;
         uint64_t ubFactor = tilingData_->ubFactor;
-        for (uint32_t idx = startIdxEdge; idx < endIdxEdge; idx++) {
+        for (uint32_t idx = startIdx; idx < endIdx; idx++) {
             is2DPadding = false;
             is3DPadding = false;
             firstPad = false;
-            lastOut_ = (idx == endIdxEdge - 1);
+            lastOut_ = (idx == endIdx - 1);
             uint32_t curIdx = idx;
             for (int32_t i = ubAxis; i >= 0; i--) {
                 uint64_t factor = tilingData_->outShape[i];
@@ -123,10 +123,6 @@ public:
                     outIndex_[i] = (i == ubAxis ? curIdx % factor * ubFactor : curIdx % factor);
                 }
                 inIndex_[i] = outIndex_[i] < tilingData_->leftPad[i] ? 0 : outIndex_[i] - tilingData_->leftPad[i];
-                if (i != ubAxis && (outIndex_[i] < tilingData_->leftPad[i] ||
-                                    outIndex_[i] >= tilingData_->inShape[i] + tilingData_->leftPad[i])) {
-                    is3DPadding = true;
-                }
                 curIdx = (factor != 0) ? curIdx / factor : curIdx;
             }
             if (outIndex_[ubAxis] < tilingData_->leftPad[ubAxis] + tilingData_->inShape[ubAxis]) {
@@ -152,7 +148,7 @@ public:
                     is3DPadding = true;
                 }
             }
-            ProcessOneStep(idx - startIdxEdge);
+            ProcessOneStep(idx - startIdx);
         }
     }
 
@@ -165,7 +161,7 @@ private:
             input[(idx & 1) * (tilingData_->outTileSize + tilingData_->additionTileSize) / sizeof(T)];
         PadReplNormalParam padParam = {
             .padH = padHLength_,
-            .padW = padWLengthEdge_,
+            .padW = padWLength_,
             .padStride = {padStride_[0], padStride_[1], padStride_[2]},
             .padHLOffset = {0, padHLOffset_[1], padHLOffset_[2]},
             .padHROffset = {tilingData_->ubFactor, padHROffset_[1], padHROffset_[2]},
@@ -178,15 +174,26 @@ private:
 
     __aicore__ inline void CopyIn(const LocalTensor<T>& src, PadReplNormalParam& padParam, int32_t idx)
     {
+        if (idx >= 1) {
+            int32_t nextIdx = idx + 1;
+            if ((nextIdx & 1) == 0) {
+                WaitFlag<HardEvent::MTE2_V>(EVENT_ID0);
+            } else {
+                WaitFlag<HardEvent::MTE2_V>(EVENT_ID1);
+            }
+        }
         const int8_t ubAxis = tilingData_->ubAxis;
+
         if constexpr (UB_AXES == CONST3) {
-            CopyandProcess3D(src, padParam);
+            CopyandProcess3D(src, padParam, idx);
         } else if constexpr (UB_AXES == CONST2) {
-            CopyandProcess2D(src, padParam, inCopyLen_[ubAxis], false);
+            CopyandProcess2D(src, padParam, idx);
+        } else if constexpr (UB_AXES == CONST4) {
+            CopyandProcess4D(src, padParam, idx);
         }
     }
 
-    __aicore__ inline void CopyandProcess3D(const LocalTensor<T>& src, PadReplNormalParam& padParam)
+    __aicore__ inline void CopyandProcess4D(const LocalTensor<T>& src, PadReplNormalParam& padParam, int32_t idx)
     {
         const int8_t ubAxis = tilingData_->ubAxis;
         const int8_t dimNum = tilingData_->dimNum;
@@ -195,56 +202,129 @@ private:
         uint64_t last = outIndex_[ubAxis] + ubFactor < tilingData_->outShape[ubAxis] ? outIndex_[ubAxis] + ubFactor :
                                                                                        tilingData_->outShape[ubAxis];
         uint64_t padHW = tilingData_->outShape[dimNum - CONST2] * padParam.padW;
-        if (is3DPadding) {
-            uint32_t copyLen2D = tilingData_->inShape[ubAxis + 1];
-            CopyandProcess2D(src, padParam, copyLen2D, true);
+        uint64_t padCHW = tilingData_->outShape[dimNum - CONST3] * padHW;
+        uint64_t inAddr = 0;
+        for (uint32_t i = 0; i < dimNum; i++) {
+            inAddr += (inIndex_[i] >= tilingData_->inShape[i] ? tilingData_->inShape[i] - 1 : inIndex_[i]) *
+                      tilingData_->inStride[i];
+        }
+
+        uint32_t firstOffset =
+            tilingData_->leftPad[dimNum - CONST2] * padParam.padW + tilingData_->leftPad[dimNum - CONST3] * padHW;
+        uint32_t lastOffset = firstOffset + (inCopyLen_[dimNum - CONST2] - 1) * padParam.padW;
+
+        DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
+        DataCopyExtParams copyInParams;
+        copyInParams.blockCount = inCopyLen_[dimNum - CONST2];
+        copyInParams.blockLen = tilingData_->inShape[dimNum - 1] * sizeof(T);
+        copyInParams.srcStride = 0;
+        copyInParams.dstStride = (padParam.padW - tilingData_->inShape[dimNum - 1]) / BLK_ELEMS;
+        LoopModeParams loopParams;
+        loopParams.loop1Size = inCopyLen_[dimNum - CONST3];
+        loopParams.loop1SrcStride = tilingData_->inStride[dimNum - CONST3] * sizeof(T);
+        loopParams.loop1DstStride = tilingData_->outShape[dimNum - CONST2] * padParam.padW * sizeof(T);
+        loopParams.loop2Size = inCopyLen_[dimNum - CONST4];
+        loopParams.loop2SrcStride = tilingData_->inStride[dimNum - CONST4] * sizeof(T);
+        loopParams.loop2DstStride =
+            tilingData_->outShape[dimNum - CONST3] * tilingData_->outShape[dimNum - CONST2] * padParam.padW * sizeof(T);
+        SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
+        DataCopyPad(src[additionOffset_ + firstOffset], input_[inAddr], copyInParams, padParams);
+        ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
+        SetEvent<HardEvent::MTE2_V>(HardEvent::MTE2_V);
+        if ((idx & 1) == 0) {
+            SetFlag<HardEvent::MTE2_V>(EVENT_ID0);
         } else {
-            uint64_t inAddr = 0;
-            for (uint32_t i = 0; i < dimNum; i++) {
-                inAddr += (inIndex_[i] >= tilingData_->inShape[i] ? tilingData_->inShape[i] - 1 : inIndex_[i]) *
-                          tilingData_->inStride[i];
+            SetFlag<HardEvent::MTE2_V>(EVENT_ID1);
+        }
+        if (idx >= 1) {
+            int32_t nextIdx = idx + 1;
+            if ((nextIdx & 1) == 0) {
+                WaitFlag<HardEvent::V_MTE3>(EVENT_ID0);
+            } else {
+                WaitFlag<HardEvent::V_MTE3>(EVENT_ID1);
             }
+        }
 
-            uint32_t firstOffset =
-                first >= tilingData_->leftPad[ubAxis] ? 0 : (tilingData_->leftPad[ubAxis] - first) * padHW;
-            firstOffset = firstOffset + tilingData_->leftPad[dimNum - CONST2] * padParam.padW;
+        PadLeftSideFirst(src, padParam, firstOffset);
+        PadRightSide(src, padParam, firstOffset, inCopyLen_[dimNum - CONST2]);
+        PadLeftSideLast(src, padParam, firstOffset);
+        if (firstOffset != lastOffset) {
+            PadLeftSideLast(src, padParam, lastOffset);
+        }
+        if constexpr (sizeof(T) == B64_BYTES) {
+            PadCopyDiff<AscendC::MicroAPI::RegTraitNumTwo>(
+                src, padParam, tilingData_->leftPad[dimNum - CONST3] * padHW, ubAxis + CONST2);
+        } else {
+            PadCopyDiff<AscendC::MicroAPI::RegTraitNumOne>(
+                src, padParam, tilingData_->leftPad[dimNum - CONST3] * padHW, ubAxis + CONST2);
+        }
+        PadLeftSide(src, padParam, firstOffset + padParam.padW, false, inCopyLen_[dimNum - CONST2] - 1);
+        if constexpr (sizeof(T) == B64_BYTES) {
+            PadCopyDiff<AscendC::MicroAPI::RegTraitNumTwo>(src, padParam, 0, ubAxis + 1);
+        } else {
+            PadCopyDiff<AscendC::MicroAPI::RegTraitNumOne>(src, padParam, 0, ubAxis + 1);
+        }
+        PadLeftSide(src, padParam, padHW, true, 1);
+    }
 
-            DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
-            DataCopyExtParams copyInParams;
-            copyInParams.blockCount = inCopyLen_[dimNum - CONST2];
-            copyInParams.blockLen = tilingData_->inShape[dimNum - 1] * sizeof(T);
-            copyInParams.srcStride = 0;
-            copyInParams.dstStride = (padParam.padW - tilingData_->inShape[dimNum - 1]) / BLK_ELEMS;
-            LoopModeParams loopParams;
-            loopParams.loop2Size = 1;
-            loopParams.loop1Size = inCopyLen_[dimNum - CONST3];
-            loopParams.loop1SrcStride = tilingData_->inStride[dimNum - CONST3] * sizeof(T);
-            loopParams.loop1DstStride = tilingData_->outShape[dimNum - CONST2] * padParam.padW * sizeof(T);
+    __aicore__ inline void CopyandProcess3D(const LocalTensor<T>& src, PadReplNormalParam& padParam, int32_t idx)
+    {
+        const int8_t ubAxis = tilingData_->ubAxis;
+        const int8_t dimNum = tilingData_->dimNum;
+        const uint32_t ubFactor = tilingData_->ubFactor;
+        uint64_t first = outIndex_[ubAxis];
+        uint64_t last = outIndex_[ubAxis] + ubFactor < tilingData_->outShape[ubAxis] ? outIndex_[ubAxis] + ubFactor :
+                                                                                       tilingData_->outShape[ubAxis];
+        uint64_t padHW = tilingData_->outShape[dimNum - CONST2] * padParam.padW;
+        uint64_t inAddr = 0;
+        for (uint32_t i = 0; i < dimNum; i++) {
+            inAddr += (inIndex_[i] >= tilingData_->inShape[i] ? tilingData_->inShape[i] - 1 : inIndex_[i]) *
+                      tilingData_->inStride[i];
+        }
 
-            SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
-            DataCopyPad(src[additionOffset_ + firstOffset], input_[inAddr], copyInParams, padParams);
-            ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
-            SetEvent<HardEvent::MTE2_V>(HardEvent::MTE2_V);
-            uint32_t ubInOffset = 0;
-            uint32_t last2D = tilingData_->outShape[ubAxis + 1];
-            for (uint64_t i = first; i < last; i++) {
-                if (i >= tilingData_->leftPad[ubAxis] &&
-                    i < tilingData_->leftPad[ubAxis] + tilingData_->inShape[ubAxis]) {
-                    ProcessPad2D(src, padParam, ubInOffset, 0, last2D);
-                }
-                ubInOffset += padHW;
+        uint32_t firstOffset =
+            (first >= tilingData_->leftPad[ubAxis] || is3DPadding) ? 0 : (tilingData_->leftPad[ubAxis] - first) * padHW;
+        firstOffset = firstOffset + tilingData_->leftPad[dimNum - CONST2] * padParam.padW;
+
+        DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
+        DataCopyExtParams copyInParams;
+        copyInParams.blockCount = inCopyLen_[dimNum - CONST2];
+        copyInParams.blockLen = tilingData_->inShape[dimNum - 1] * sizeof(T);
+        copyInParams.srcStride = 0;
+        copyInParams.dstStride = (padParam.padW - tilingData_->inShape[dimNum - 1]) / BLK_ELEMS;
+        LoopModeParams loopParams;
+        loopParams.loop2Size = 1;
+        loopParams.loop1Size = is3DPadding ? 1 : inCopyLen_[dimNum - CONST3];
+        loopParams.loop1SrcStride = tilingData_->inStride[dimNum - CONST3] * sizeof(T);
+        loopParams.loop1DstStride = tilingData_->outShape[dimNum - CONST2] * padParam.padW * sizeof(T);
+
+        SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
+        DataCopyPad(src[additionOffset_ + firstOffset], input_[inAddr], copyInParams, padParams);
+        ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
+        SetEvent<HardEvent::MTE2_V>(HardEvent::MTE2_V);
+        if ((idx & 1) == 0) {
+            SetFlag<HardEvent::MTE2_V>(EVENT_ID0);
+        } else {
+            SetFlag<HardEvent::MTE2_V>(EVENT_ID1);
+        }
+        if (idx >= 1) {
+            int32_t nextIdx = idx + 1;
+            if ((nextIdx & 1) == 0) {
+                WaitFlag<HardEvent::V_MTE3>(EVENT_ID0);
+            } else {
+                WaitFlag<HardEvent::V_MTE3>(EVENT_ID1);
             }
         }
         ProcessPad3D(src, padParam, first, last);
     }
 
-    __aicore__ inline void CopyandProcess2D(
-        const LocalTensor<T>& src, PadReplNormalParam& padParam, uint32_t copyLen, bool is3D)
+    __aicore__ inline void CopyandProcess2D(const LocalTensor<T>& src, PadReplNormalParam& padParam, int32_t idx)
     {
         const int8_t ubAxis = tilingData_->ubAxis;
         const int8_t dimNum = tilingData_->dimNum;
         const uint32_t ubFactor = tilingData_->ubFactor;
         uint64_t inAddr = 0;
+        uint32_t copyLen = inCopyLen_[dimNum - CONST2] > 0 ? inCopyLen_[dimNum - CONST2] : 1;
 
         for (uint32_t i = 0; i < dimNum; i++) {
             inAddr += (inIndex_[i] >= tilingData_->inShape[i] ? tilingData_->inShape[i] - 1 : inIndex_[i]) *
@@ -252,7 +332,7 @@ private:
         }
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
         DataCopyExtParams copyInParams;
-        copyInParams.blockCount = copyLen <= 0 ? 1 : copyLen;
+        copyInParams.blockCount = copyLen;
         copyInParams.blockLen = tilingData_->inShape[dimNum - 1] * sizeof(T);
         copyInParams.srcStride = 0;
         copyInParams.dstStride = (padParam.padW - tilingData_->inShape[dimNum - 1]) / BLK_ELEMS;
@@ -266,30 +346,43 @@ private:
         }
         DataCopyPad(src[additionOffset_ + ubInOffset], input_[inAddr], copyInParams, padParams);
         // 将最上行或最下行复制到pad位
-        uint64_t first = is3D ? 0 : outIndex_[ubAxis];
+        uint64_t first = outIndex_[ubAxis];
         uint64_t last =
-            is3D ? tilingData_->outShape[ubAxis + 1] :
-                   (outIndex_[ubAxis] + ubFactor < tilingData_->outShape[ubAxis] ? outIndex_[ubAxis] + ubFactor :
-                                                                                   tilingData_->outShape[ubAxis]);
+            (outIndex_[ubAxis] + ubFactor < tilingData_->outShape[ubAxis] ? outIndex_[ubAxis] + ubFactor :
+                                                                            tilingData_->outShape[ubAxis]);
         SetEvent<HardEvent::MTE2_V>(HardEvent::MTE2_V);
-
-        ProcessPad2D(src, padParam, 0, first, last);
+        if ((idx & 1) == 0) {
+            SetFlag<HardEvent::MTE2_V>(EVENT_ID0);
+        } else {
+            SetFlag<HardEvent::MTE2_V>(EVENT_ID1);
+        }
+        if (idx >= 1) {
+            int32_t nextIdx = idx + 1;
+            if ((nextIdx & 1) == 0) {
+                WaitFlag<HardEvent::V_MTE3>(EVENT_ID0);
+            } else {
+                WaitFlag<HardEvent::V_MTE3>(EVENT_ID1);
+            }
+        }
+        ProcessPad2D(src, padParam, first, last);
     }
 
-    __aicore__ inline void ProcessPad2D(
-        LocalTensor<T> src, PadReplNormalParam& padParam, uint32_t ubOffset, uint32_t first, uint32_t last)
+    __aicore__ inline void ProcessPad2D(LocalTensor<T> src, PadReplNormalParam& padParam, uint32_t first, uint32_t last)
     {
         const int8_t ubAxis = tilingData_->ubAxis;
         const int8_t dimNum = tilingData_->dimNum;
+
         if (is2DPadding) {
             PadLeftSideFirst(src, padParam, 0);
             PadRightSide(src, padParam, 0, 1);
             PadLeftSideLast(src, padParam, 0);
             if (last > first + 1) {
                 if constexpr (sizeof(T) == B64_BYTES) {
-                    PadCopyLine2D<AscendC::MicroAPI::RegTraitNumTwo>(src, padParam, 0, padParam.padW, last - first - 1);
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumTwo>(
+                        src, padParam, 0, padParam.padW, last - first - 1, dimNum - CONST2);
                 } else {
-                    PadCopyLine2D<AscendC::MicroAPI::RegTraitNumOne>(src, padParam, 0, padParam.padW, last - first - 1);
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumOne>(
+                        src, padParam, 0, padParam.padW, last - first - 1, dimNum - CONST2);
                 }
             }
         } else {
@@ -297,54 +390,34 @@ private:
             bool needPadDown = last > tilingData_->leftPad[dimNum - CONST2] + tilingData_->inShape[dimNum - CONST2];
             uint32_t firstOffset = needPadUp ? (tilingData_->leftPad[dimNum - CONST2] - first) * padParam.padW : 0;
             uint32_t lastOffset =
-                (UB_AXES == CONST2) ?
+                (UB_AXES == 2) ?
                     firstOffset + (inCopyLen_[ubAxis] - 1) * padParam.padW :
                     (tilingData_->leftPad[dimNum - CONST2] + tilingData_->inShape[dimNum - CONST2] - 1) * padParam.padW;
-            firstOffset += ubOffset;
-            lastOffset += ubOffset;
-            uint32_t curOffset = ubOffset;
-            for (uint32_t i = first; i < last; i++) {
-                if (curOffset == firstOffset) {
-                    if (!firstPad) {
-                        PadLeftSideFirst(src, padParam, firstOffset);
-                        firstPad = true;
-                    }
-                    if (needPadUp) {
-                        PadRightSide(src, padParam, firstOffset, 1);
-                        PadLeftSideLast(src, padParam, firstOffset);
-                        if constexpr (sizeof(T) == B64_BYTES) {
-                            PadCopyLine2D<AscendC::MicroAPI::RegTraitNumTwo>(
-                                src, padParam, firstOffset, ubOffset, i - first);
-                        } else {
-                            PadCopyLine2D<AscendC::MicroAPI::RegTraitNumOne>(
-                                src, padParam, firstOffset, ubOffset, i - first);
-                        }
-                        PadRightSide(
-                            src, padParam, firstOffset + padParam.padW, (lastOffset - firstOffset) / padParam.padW);
-                        PadLeftSide(
-                            src, padParam, firstOffset + padParam.padW, (lastOffset - firstOffset) / padParam.padW);
-                    } else {
-                        PadRightSide(src, padParam, firstOffset, (lastOffset - firstOffset) / padParam.padW + 1);
-                        PadLeftSide(
-                            src, padParam, firstOffset + padParam.padW, (lastOffset - firstOffset) / padParam.padW);
-                    }
+            PadLeftSideFirst(src, padParam, firstOffset);
+            PadRightSide(src, padParam, firstOffset, inCopyLen_[dimNum - CONST2]);
+            if (needPadUp) {
+                PadLeftSideLast(src, padParam, firstOffset);
+                if constexpr (sizeof(T) == B64_BYTES) {
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumTwo>(
+                        src, padParam, firstOffset, 0, tilingData_->leftPad[dimNum - CONST2] - first, dimNum - CONST2);
+                } else {
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumOne>(
+                        src, padParam, firstOffset, 0, tilingData_->leftPad[dimNum - CONST2] - first, dimNum - CONST2);
                 }
-                if (curOffset == lastOffset) {
-                    if (needPadDown) {
-                        PadLeftSideLast(src, padParam, lastOffset);
-                        if constexpr (sizeof(T) == B64_BYTES) {
-                            PadCopyLine2D<AscendC::MicroAPI::RegTraitNumTwo>(
-                                src, padParam, lastOffset, lastOffset + padParam.padW, last - i - 1);
-                        } else {
-                            PadCopyLine2D<AscendC::MicroAPI::RegTraitNumOne>(
-                                src, padParam, lastOffset, lastOffset + padParam.padW, last - i - 1);
-                        }
-                    }
-                }
-                curOffset += padParam.padW;
             }
-            if (UB_AXES == CONST3 && ubOffset > 0) {
-                PadLeftSide(src, padParam, ubOffset, 1);
+            if (inCopyLen_[dimNum - CONST2] > 1) {
+                PadLeftSide(src, padParam, firstOffset + padParam.padW, false, inCopyLen_[dimNum - CONST2] - 1);
+            }
+            if (needPadDown) {
+                uint32_t padLen = last - tilingData_->leftPad[dimNum - CONST2] - tilingData_->inShape[dimNum - CONST2];
+                PadLeftSideLast(src, padParam, lastOffset);
+                if constexpr (sizeof(T) == B64_BYTES) {
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumTwo>(
+                        src, padParam, lastOffset, lastOffset + padParam.padW, padLen, dimNum - CONST2);
+                } else {
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumOne>(
+                        src, padParam, lastOffset, lastOffset + padParam.padW, padLen, dimNum - CONST2);
+                }
             }
         }
     }
@@ -353,62 +426,82 @@ private:
     {
         const int8_t ubAxis = tilingData_->ubAxis;
         const int8_t dimNum = tilingData_->dimNum;
-        uint64_t padHW = tilingData_->outShape[dimNum - CONST2] * padParam.padW;
-
+        uint32_t padHW = tilingData_->outShape[dimNum - CONST2] * padParam.padW;
         if (is3DPadding) {
+            ProcessPad2D(src, padParam, 0, tilingData_->outShape[dimNum - CONST2]);
             if (last > first + 1) {
                 if constexpr (sizeof(T) == B64_BYTES) {
-                    PadCopyLine3D<AscendC::MicroAPI::RegTraitNumTwo>(src, padParam, 0, padHW, last - first - 1);
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumTwo>(
+                        src, padParam, 0, padHW, last - first - 1, dimNum - CONST3);
                 } else {
-                    PadCopyLine3D<AscendC::MicroAPI::RegTraitNumOne>(src, padParam, 0, padHW, last - first - 1);
-                }
-                // 每面第一行需要添加左pad
-                for (uint32_t i = 1; i < last - first; i++) {
-                    PadLeftSide(src, padParam, i * padHW, 1);
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumOne>(
+                        src, padParam, 0, padHW, last - first - 1, dimNum - CONST3);
                 }
             }
+            // 每面第一行需要添加左pad
+            PadLeftSide(src, padParam, padHW, true, 1);
         } else {
             bool needPadUp = first < tilingData_->leftPad[dimNum - CONST3];
             bool needPadDown = last > tilingData_->leftPad[dimNum - CONST3] + tilingData_->inShape[dimNum - CONST3];
             uint32_t firstOffset = needPadUp ? (tilingData_->leftPad[dimNum - CONST3] - first) * padHW : 0;
             uint32_t lastOffset = firstOffset + (inCopyLen_[ubAxis] - 1) * padHW;
             uint32_t copyLen = tilingData_->leftPad[dimNum - CONST3] - first;
+            PadLeftSideFirst(src, padParam, firstOffset + tilingData_->leftPad[dimNum - CONST2] * padParam.padW);
+            PadRightSide(
+                src, padParam, firstOffset + tilingData_->leftPad[dimNum - CONST2] * padParam.padW,
+                inCopyLen_[dimNum - CONST2]);
+            PadLeftSideLast(src, padParam, firstOffset + tilingData_->leftPad[dimNum - CONST2] * padParam.padW);
+            PadLeftSideLast(
+                src, padParam,
+                firstOffset + (tilingData_->leftPad[dimNum - CONST2] + tilingData_->inShape[dimNum - CONST2] - 1) *
+                                  padParam.padW);
+
+            if constexpr (sizeof(T) == B64_BYTES) {
+                PadCopyDiff<AscendC::MicroAPI::RegTraitNumTwo>(src, padParam, firstOffset, ubAxis + 1);
+            } else {
+                PadCopyDiff<AscendC::MicroAPI::RegTraitNumOne>(src, padParam, firstOffset, ubAxis + 1);
+            }
+            // 补每面除第一行以外的左pad
+            PadLeftSide(
+                src, padParam, firstOffset + (tilingData_->leftPad[dimNum - CONST2] + 1) * padParam.padW, false,
+                inCopyLen_[dimNum - CONST2] - 1);
+
             if (needPadUp) {
                 if constexpr (sizeof(T) == B64_BYTES) {
-                    PadCopyLine3D<AscendC::MicroAPI::RegTraitNumTwo>(src, padParam, firstOffset, 0, copyLen);
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumTwo>(
+                        src, padParam, firstOffset, 0, copyLen, dimNum - CONST3);
                 } else {
-                    PadCopyLine3D<AscendC::MicroAPI::RegTraitNumOne>(src, padParam, firstOffset, 0, copyLen);
-                }
-                for (uint32_t i = padHW; i <= firstOffset; i += padHW) {
-                    PadLeftSide(src, padParam, i, 1);
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumOne>(
+                        src, padParam, firstOffset, 0, copyLen, dimNum - CONST3);
                 }
             }
             if (needPadDown) {
                 uint32_t padLen = last - tilingData_->leftPad[dimNum - CONST3] - tilingData_->inShape[dimNum - CONST3];
                 if constexpr (sizeof(T) == B64_BYTES) {
-                    PadCopyLine3D<AscendC::MicroAPI::RegTraitNumTwo>(
-                        src, padParam, lastOffset, lastOffset + padHW, padLen);
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumTwo>(
+                        src, padParam, lastOffset, lastOffset + padHW, padLen, dimNum - CONST3);
                 } else {
-                    PadCopyLine3D<AscendC::MicroAPI::RegTraitNumOne>(
-                        src, padParam, lastOffset, lastOffset + padHW, padLen);
-                }
-                for (uint32_t i = lastOffset + padHW; i < (last - first) * padHW; i += padHW) {
-                    PadLeftSide(src, padParam, i, 1);
+                    PadCopySame<AscendC::MicroAPI::RegTraitNumOne>(
+                        src, padParam, lastOffset, lastOffset + padHW, padLen, dimNum - CONST3);
                 }
             }
+            // 补每面第一行左pad
+            PadLeftSide(src, padParam, padHW, true, 1);
         }
     }
 
     __aicore__ inline void PadRightSide(
-        const LocalTensor<T>& dst, PadReplNormalParam& padParam, uint32_t ubOffset, uint32_t copyLen)
+        const LocalTensor<T>& dst, PadReplNormalParam& padParam, uint32_t ubOffset, uint32_t copylen)
     {
         auto dstAddr = reinterpret_cast<__local_mem__ RT*>(dst.GetPhyAddr());
-        const uint16_t sizeNum = (sizeof(T) > 4) ? 2 : 1;
+        const uint16_t sizeNum = (sizeof(T) > CONST4) ? 2 : 1;
         const int8_t dimNum = tilingData_->dimNum;
-        const int8_t ubAxis = tilingData_->ubAxis;
-        const uint32_t ubFactor = tilingData_->ubFactor;
-        const uint16_t dimCNum = copyLen;
-        const uint32_t padHW = (UB_AXES == CONST3) ? padParam.padStride[1] * sizeNum : padParam.padStride[0] * sizeNum;
+        const uint16_t dimNNum = (UB_AXES < CONST4) ? 1 : inCopyLen_[dimNum - CONST4];
+        const uint16_t dimCNum =
+            (UB_AXES < CONST3 || is3DPadding) ? 1 : (inCopyLen_[dimNum - CONST3] > 0 ? inCopyLen_[dimNum - CONST3] : 1);
+        const uint32_t padW = padParam.padStride[UB_AXES - CONST2] * sizeNum;
+        const uint32_t padHW = (UB_AXES >= CONST3) ? padParam.padStride[UB_AXES - CONST3] * sizeNum : 0;
+        const uint32_t padCHW = (UB_AXES >= CONST4) ? padParam.padStride[UB_AXES - CONST4] * sizeNum : 0;
         const uint32_t padRightFloorAlign = CeilAlign(padParam.padWROffset * sizeNum, BLK_ELEMS * sizeNum);
         const uint32_t padLeftlen =
             (padParam.padWLOffset + padParam.padW - tilingData_->outShape[dimNum - 1]) * sizeNum;
@@ -420,8 +513,9 @@ private:
         const uint16_t padRightVLNum = padRightLen / (VL_ELEMS * sizeNum);
         const uint16_t padRightBLNum =
             (padRightLen % (VL_ELEMS * sizeNum) + BLK_ELEMS * sizeNum - 1) / (BLK_ELEMS * sizeNum);
-        const uint16_t lastOffset = (padParam.padWROffset - 1) * sizeNum;
-        const uint16_t firstoffset = ubOffset * sizeNum;
+        const uint32_t lastOffset = (padParam.padWROffset - 1) * sizeNum;
+        const uint16_t firstOffset = ubOffset * sizeNum;
+        const uint16_t BLNum = padRightBLNum > 0 ? 1 : 0;
 
         __VEC_SCOPE__
         {
@@ -431,85 +525,110 @@ private:
             AscendC::MicroAPI::MaskReg outNMask;
             AscendC::MicroAPI::MaskReg maskAll =
                 AscendC::MicroAPI::CreateMask<RT, AscendC::MicroAPI::MaskPattern::ALL>();
-            AscendC::MicroAPI::RegTensor<RT> tmpIn;
-            AscendC::MicroAPI::RegTensor<RT> tmpIn1;
-            AscendC::MicroAPI::RegTensor<RT> tmpOut;
 
-            uint32_t norPadLen = VL_ELEMS * sizeNum - PadRightSize;
+            uint32_t norPadLen = BLK_ELEMS * sizeNum - PadRightSize;
             uint32_t outLen = BLK_ELEMS * sizeNum;
-            uint32_t outnLen = VL_ELEMS * sizeNum - BLK_ELEMS * sizeNum;
-            uint32_t ubInOffset = 0;
+            uint32_t outLen2 = padRightBLNum * BLK_ELEMS * sizeNum;
+
             rMask = AscendC::MicroAPI::UpdateMask<RT>(norPadLen);
             AscendC::MicroAPI::MaskNot(rMask, rMask, maskAll);
             outMask = AscendC::MicroAPI::UpdateMask<RT>(outLen);
-            outNMask = AscendC::MicroAPI::UpdateMask<RT>(outnLen);
-            AscendC::MicroAPI::MaskNot(outNMask, outNMask, maskAll);
-            if constexpr (sizeof(T) == 1) {
-                for (uint16_t n = 0; n < dimCNum; n++) {
-                    ubInOffset = firstoffset + n * padHW + additionOffset_;
-                    // 补右边pad
-                    AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B8>(
-                        vRegTmp, dstAddr + ubInOffset + lastOffset);
-                    ubInOffset += padRightFloorAlign;
-                    AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - VL_ELEMS, vRegTmp, rMask);
-                    for (uint16_t i = 0; i < padRightVLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS, vRegTmp, maskAll);
-                    }
-                    for (uint16_t i = 0; i < padRightBLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(
-                            dstAddr + ubInOffset + (padRightVLNum - 1) * VL_ELEMS + (i + 1) * BLK_ELEMS, vRegTmp,
-                            outNMask);
+            AscendC::MicroAPI::MaskAnd(outNMask, outMask, rMask, maskAll);
+            outMask = AscendC::MicroAPI::UpdateMask<RT>(outLen2);
+
+            if constexpr (UB_AXES == CONST2) {
+                PadRightSideOne(
+                    dstAddr + firstOffset + additionOffset_ * sizeNum, copylen, padW, lastOffset, padRightFloorAlign,
+                    padRightVLNum, BLNum, outMask, outNMask);
+            } else if constexpr (UB_AXES == CONST3) {
+                for (uint16_t c = 0; c < dimCNum; c++) {
+                    PadRightSideOne(
+                        dstAddr + firstOffset + additionOffset_ * sizeNum + c * padHW, copylen, padW, lastOffset,
+                        padRightFloorAlign, padRightVLNum, BLNum, outMask, outNMask);
+                }
+            } else if constexpr (UB_AXES == CONST4) {
+                for (uint16_t n = 0; n < dimNNum; n++) {
+                    for (uint16_t c = 0; c < dimCNum; c++) {
+                        PadRightSideOne(
+                            dstAddr + firstOffset + additionOffset_ * sizeNum + n * padCHW + c * padHW, copylen, padW,
+                            lastOffset, padRightFloorAlign, padRightVLNum, BLNum, outMask, outNMask);
                     }
                 }
-            } else if constexpr (sizeof(T) == 2) {
-                for (uint16_t n = 0; n < dimCNum; n++) {
-                    ubInOffset = firstoffset + n * padHW + additionOffset_;
-                    AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B16>(
-                        vRegTmp, dstAddr + ubInOffset + lastOffset);
-                    ubInOffset += padRightFloorAlign;
-                    AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - VL_ELEMS, vRegTmp, rMask);
-                    for (uint16_t i = 0; i < padRightVLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS, vRegTmp, maskAll);
-                    }
-                    for (uint16_t i = 0; i < padRightBLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(
-                            dstAddr + ubInOffset + (padRightVLNum - 1) * VL_ELEMS + (i + 1) * BLK_ELEMS, vRegTmp,
-                            outNMask);
-                    }
-                }
-            } else if constexpr (sizeof(T) == 4) {
-                for (uint16_t n = 0; n < dimCNum; n++) {
-                    ubInOffset = firstoffset + n * padHW + additionOffset_;
-                    AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B32>(
-                        vRegTmp, dstAddr + ubInOffset + lastOffset);
-                    ubInOffset += padRightFloorAlign;
-                    AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - VL_ELEMS, vRegTmp, rMask);
-                    for (uint16_t i = 0; i < padRightVLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS, vRegTmp, maskAll);
-                    }
-                    for (uint16_t i = 0; i < padRightBLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(
-                            dstAddr + ubInOffset + (padRightVLNum - 1) * VL_ELEMS + (i + 1) * BLK_ELEMS, vRegTmp,
-                            outNMask);
-                    }
-                }
-            } else if constexpr (sizeof(T) > 4) {
-                for (uint16_t n = 0; n < dimCNum; n++) {
-                    ubInOffset = firstoffset + n * padHW + additionOffset_ * 2;
+            }
+        }
+    }
+
+    __aicore__ inline void PadRightSideOne(
+        __local_mem__ RT* dstAddr, uint32_t copylen, uint32_t step, uint32_t lastOffset, uint32_t padRightFloorAlign,
+        uint16_t padRightVLNum, uint16_t padRightBLNum, MicroAPI::MaskReg outMask, MicroAPI::MaskReg outNMask)
+    {
+        __VEC_SCOPE__
+        {
+            AscendC::MicroAPI::RegTensor<RT> vRegTmp;
+            AscendC::MicroAPI::MaskReg maskAll =
+                AscendC::MicroAPI::CreateMask<RT, AscendC::MicroAPI::MaskPattern::ALL>();
+
+            if constexpr (sizeof(T) > CONST4) {
+                AscendC::MicroAPI::RegTensor<RT> tmpIn;
+                AscendC::MicroAPI::RegTensor<RT> tmpIn1;
+                AscendC::MicroAPI::RegTensor<RT> tmpOut;
+                for (uint16_t h = 0; h < copylen; h++) {
                     AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(
-                        tmpIn, dstAddr + ubInOffset + lastOffset);
+                        tmpIn, dstAddr + h * step + lastOffset);
                     AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(
-                        tmpIn1, dstAddr + ubInOffset + lastOffset + 1);
+                        tmpIn1, dstAddr + h * step + lastOffset + 1);
                     MicroAPI::Interleave(vRegTmp, tmpOut, tmpIn, tmpIn1);
-                    ubInOffset += padRightFloorAlign;
-                    AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - VL_ELEMS * 2, vRegTmp, rMask);
+                    AscendC::MicroAPI::DataCopy(
+                        dstAddr + h * step + padRightFloorAlign - BLK_ELEMS * 2, vRegTmp, outNMask);
                     for (uint16_t i = 0; i < padRightVLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS * 2, vRegTmp, maskAll);
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + h * step + padRightFloorAlign + i * VL_ELEMS * 2, vRegTmp, maskAll);
                     }
                     for (uint16_t i = 0; i < padRightBLNum; i++) {
                         AscendC::MicroAPI::DataCopy(
-                            dstAddr + ubInOffset + (padRightVLNum - 1) * VL_ELEMS * 2 + (i + 1) * BLK_ELEMS * 2,
-                            vRegTmp, outNMask);
+                            dstAddr + h * step + padRightFloorAlign + padRightVLNum * VL_ELEMS * 2, vRegTmp, outMask);
+                    }
+                }
+            } else if constexpr (sizeof(T) == CONST4) {
+                for (uint16_t h = 0; h < copylen; h++) {
+                    AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(
+                        vRegTmp, dstAddr + h * step + lastOffset);
+                    AscendC::MicroAPI::DataCopy(dstAddr + h * step + padRightFloorAlign - BLK_ELEMS, vRegTmp, outNMask);
+                    for (uint16_t i = 0; i < padRightVLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + h * step + padRightFloorAlign + i * VL_ELEMS, vRegTmp, maskAll);
+                    }
+                    for (uint16_t i = 0; i < padRightBLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + h * step + padRightFloorAlign + padRightVLNum * VL_ELEMS, vRegTmp, outMask);
+                    }
+                }
+            } else if constexpr (sizeof(T) == CONST2) {
+                for (uint16_t h = 0; h < copylen; h++) {
+                    AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B16>(
+                        vRegTmp, dstAddr + h * step + lastOffset);
+                    AscendC::MicroAPI::DataCopy(dstAddr + h * step + padRightFloorAlign - BLK_ELEMS, vRegTmp, outNMask);
+                    for (uint16_t i = 0; i < padRightVLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + h * step + padRightFloorAlign + i * VL_ELEMS, vRegTmp, maskAll);
+                    }
+                    for (uint16_t i = 0; i < padRightBLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + h * step + padRightFloorAlign + padRightVLNum * VL_ELEMS, vRegTmp, outMask);
+                    }
+                }
+            } else if constexpr (sizeof(T) == 1) {
+                for (uint16_t h = 0; h < copylen; h++) {
+                    AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B8>(
+                        vRegTmp, dstAddr + h * step + lastOffset);
+                    AscendC::MicroAPI::DataCopy(dstAddr + h * step + padRightFloorAlign - BLK_ELEMS, vRegTmp, outNMask);
+                    for (uint16_t i = 0; i < padRightVLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + h * step + padRightFloorAlign + i * VL_ELEMS, vRegTmp, maskAll);
+                    }
+                    for (uint16_t i = 0; i < padRightBLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + h * step + padRightFloorAlign + padRightVLNum * VL_ELEMS, vRegTmp, outMask);
                     }
                 }
             }
@@ -519,15 +638,21 @@ private:
     __aicore__ inline void PadLeftSideLast(const LocalTensor<T>& dst, PadReplNormalParam& padParam, uint32_t ubOffset)
     {
         auto dstAddr = reinterpret_cast<__local_mem__ RT*>(dst.GetPhyAddr());
-        const uint16_t sizeNum = (sizeof(T) > 4) ? 2 : 1;
+        const uint16_t sizeNum = (sizeof(T) > CONST4) ? 2 : 1;
         const int8_t dimNum = tilingData_->dimNum;
+        const uint16_t dimNNum = (UB_AXES < CONST4) ? 1 : inCopyLen_[dimNum - CONST4];
+        const uint16_t dimCNum =
+            (UB_AXES < CONST3 || is3DPadding) ? 1 : (inCopyLen_[dimNum - CONST3] > 0 ? inCopyLen_[dimNum - CONST3] : 1);
+        const uint32_t padHW = (UB_AXES >= CONST3) ? padParam.padStride[UB_AXES - CONST3] * sizeNum : 0;
+        const uint32_t padCHW = (UB_AXES >= CONST4) ? padParam.padStride[UB_AXES - CONST4] * sizeNum : 0;
         const uint32_t padRight = (tilingData_->outShape[dimNum - 1] - tilingData_->leftPad[dimNum - 1]) * sizeNum;
         const uint32_t padRightFloorAlign = CeilAlign(padRight, BLK_ELEMS * sizeNum);
         const uint32_t padLeftSize = padRightFloorAlign - padRight;
         const uint16_t padLeftVLNum = (padParam.padW * sizeNum - padRightFloorAlign) / (VL_ELEMS * sizeNum);
         const uint16_t padLeftBLNum =
             ((padParam.padW * sizeNum - padRightFloorAlign) % (VL_ELEMS * sizeNum)) / (BLK_ELEMS * sizeNum);
-        const uint16_t firstoffset = ubOffset * sizeNum;
+        const uint16_t firstOffset = ubOffset * sizeNum;
+        const uint16_t BLNum = padLeftBLNum > 0 ? 1 : 0;
 
         __VEC_SCOPE__
         {
@@ -541,177 +666,221 @@ private:
             AscendC::MicroAPI::RegTensor<RT> tmpIn1;
             AscendC::MicroAPI::RegTensor<RT> tmpOut;
 
-            uint32_t norPadLen = VL_ELEMS * sizeNum - padLeftSize;
+            uint32_t norPadLen = BLK_ELEMS * sizeNum - padLeftSize;
             uint32_t outLen = BLK_ELEMS * sizeNum;
-            uint32_t outnLen = VL_ELEMS * sizeNum - BLK_ELEMS * sizeNum;
+            uint32_t outnLen = padLeftBLNum * BLK_ELEMS * sizeNum;
             uint32_t ubInOffset = 0;
             rMask = AscendC::MicroAPI::UpdateMask<RT>(norPadLen);
             AscendC::MicroAPI::MaskNot(rMask, rMask, maskAll);
-            outMask = AscendC::MicroAPI::UpdateMask<RT>(outLen);
+            outNMask = AscendC::MicroAPI::UpdateMask<RT>(outLen);
+            AscendC::MicroAPI::MaskAnd(outMask, outNMask, rMask, maskAll);
             outNMask = AscendC::MicroAPI::UpdateMask<RT>(outnLen);
-            AscendC::MicroAPI::MaskNot(outNMask, outNMask, maskAll);
 
             if constexpr (sizeof(T) == 1) {
-                ubInOffset = firstoffset + additionOffset_;
-                AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B8>(vRegTmp, dstAddr + ubInOffset);
-                ubInOffset = ubInOffset + padRightFloorAlign;
-                AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - VL_ELEMS, vRegTmp, rMask);
-                for (uint16_t i = 0; i < padLeftVLNum; i++) {
-                    AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS, vRegTmp, maskAll);
+                for (uint16_t n = 0; n < dimNNum; n++) {
+                    for (uint16_t c = 0; c < dimCNum; c++) {
+                        ubInOffset = firstOffset + n * padCHW + c * padHW + additionOffset_;
+                        AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B8>(vRegTmp, dstAddr + ubInOffset);
+                        ubInOffset = ubInOffset + padRightFloorAlign;
+                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - BLK_ELEMS, vRegTmp, outMask);
+                        for (uint16_t i = 0; i < padLeftVLNum; i++) {
+                            AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS, vRegTmp, maskAll);
+                        }
+                        for (uint16_t i = 0; i < BLNum; i++) {
+                            AscendC::MicroAPI::DataCopy(
+                                dstAddr + ubInOffset + padLeftVLNum * VL_ELEMS, vRegTmp, outNMask);
+                        }
+                    }
                 }
-                for (uint16_t i = 0; i < padLeftBLNum; i++) {
-                    AscendC::MicroAPI::DataCopy(
-                        dstAddr + ubInOffset + (padLeftVLNum - 1) * VL_ELEMS + (i + 1) * BLK_ELEMS, vRegTmp, outNMask);
+            } else if constexpr (sizeof(T) == CONST2) {
+                for (uint16_t n = 0; n < dimNNum; n++) {
+                    for (uint16_t c = 0; c < dimCNum; c++) {
+                        ubInOffset = firstOffset + n * padCHW + c * padHW + additionOffset_;
+                        AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B16>(vRegTmp, dstAddr + ubInOffset);
+                        ubInOffset = ubInOffset + padRightFloorAlign;
+                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - BLK_ELEMS, vRegTmp, outMask);
+                        for (uint16_t i = 0; i < padLeftVLNum; i++) {
+                            AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS, vRegTmp, maskAll);
+                        }
+                        for (uint16_t i = 0; i < BLNum; i++) {
+                            AscendC::MicroAPI::DataCopy(
+                                dstAddr + ubInOffset + padLeftVLNum * VL_ELEMS, vRegTmp, outNMask);
+                        }
+                    }
                 }
-            } else if constexpr (sizeof(T) == 2) {
-                ubInOffset = firstoffset + additionOffset_;
-                AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B16>(vRegTmp, dstAddr + ubInOffset);
-                ubInOffset = ubInOffset + padRightFloorAlign;
-                AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - VL_ELEMS, vRegTmp, rMask);
-                for (uint16_t i = 0; i < padLeftVLNum; i++) {
-                    AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS, vRegTmp, maskAll);
+            } else if constexpr (sizeof(T) == CONST4) {
+                for (uint16_t n = 0; n < dimNNum; n++) {
+                    for (uint16_t c = 0; c < dimCNum; c++) {
+                        ubInOffset = firstOffset + n * padCHW + c * padHW + additionOffset_;
+                        AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B32>(vRegTmp, dstAddr + ubInOffset);
+                        ubInOffset = ubInOffset + padRightFloorAlign;
+                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - BLK_ELEMS, vRegTmp, outMask);
+                        for (uint16_t i = 0; i < padLeftVLNum; i++) {
+                            AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS, vRegTmp, maskAll);
+                        }
+                        for (uint16_t i = 0; i < BLNum; i++) {
+                            AscendC::MicroAPI::DataCopy(
+                                dstAddr + ubInOffset + padLeftVLNum * VL_ELEMS, vRegTmp, outNMask);
+                        }
+                    }
                 }
-                for (uint16_t i = 0; i < padLeftBLNum; i++) {
-                    AscendC::MicroAPI::DataCopy(
-                        dstAddr + ubInOffset + (padLeftVLNum - 1) * VL_ELEMS + (i + 1) * BLK_ELEMS, vRegTmp, outNMask);
-                }
-            } else if constexpr (sizeof(T) == 4) {
-                ubInOffset = firstoffset + additionOffset_;
-                AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B32>(vRegTmp, dstAddr + ubInOffset);
-                ubInOffset = ubInOffset + padRightFloorAlign;
-                AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - VL_ELEMS, vRegTmp, rMask);
-                for (uint16_t i = 0; i < padLeftVLNum; i++) {
-                    AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS, vRegTmp, maskAll);
-                }
-                for (uint16_t i = 0; i < padLeftBLNum; i++) {
-                    AscendC::MicroAPI::DataCopy(
-                        dstAddr + ubInOffset + (padLeftVLNum - 1) * VL_ELEMS + (i + 1) * BLK_ELEMS, vRegTmp, outNMask);
-                }
-            } else if constexpr (sizeof(T) > 4) {
-                ubInOffset = firstoffset + additionOffset_ * 2;
-                AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(tmpIn, dstAddr + ubInOffset);
-                AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(tmpIn1, dstAddr + ubInOffset + 1);
-                MicroAPI::Interleave(vRegTmp, tmpOut, tmpIn, tmpIn1);
-                ubInOffset = ubInOffset + padRightFloorAlign;
-                AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - VL_ELEMS * 2, vRegTmp, rMask);
-                for (uint16_t i = 0; i < padLeftVLNum; i++) {
-                    AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS * 2, vRegTmp, maskAll);
-                }
-                for (uint16_t i = 0; i < padLeftBLNum; i++) {
-                    AscendC::MicroAPI::DataCopy(
-                        dstAddr + ubInOffset + (padLeftVLNum - 1) * VL_ELEMS * 2 + (i + 1) * BLK_ELEMS * 2, vRegTmp,
-                        outNMask);
+            } else if constexpr (sizeof(T) > CONST4) {
+                for (uint16_t n = 0; n < dimNNum; n++) {
+                    for (uint16_t c = 0; c < dimCNum; c++) {
+                        ubInOffset = firstOffset + n * padCHW + c * padHW + additionOffset_ * 2;
+                        AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(tmpIn, dstAddr + ubInOffset);
+                        AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(
+                            tmpIn1, dstAddr + ubInOffset + 1);
+                        MicroAPI::Interleave(vRegTmp, tmpOut, tmpIn, tmpIn1);
+                        ubInOffset = ubInOffset + padRightFloorAlign;
+                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - BLK_ELEMS * 2, vRegTmp, outMask);
+                        for (uint16_t i = 0; i < padLeftVLNum; i++) {
+                            AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset + i * VL_ELEMS * 2, vRegTmp, maskAll);
+                        }
+                        for (uint16_t i = 0; i < BLNum; i++) {
+                            AscendC::MicroAPI::DataCopy(
+                                dstAddr + ubInOffset + padLeftVLNum * VL_ELEMS * 2, vRegTmp, outNMask);
+                        }
+                    }
                 }
             }
         }
     }
 
     __aicore__ inline void PadLeftSide(
-        const LocalTensor<T>& dst, PadReplNormalParam& padParam, uint32_t ubOffset, uint32_t copyLen)
+        const LocalTensor<T>& dst, PadReplNormalParam& padParam, uint32_t ubOffset, bool isFirst, uint32_t copylen)
     {
         auto dstAddr = reinterpret_cast<__local_mem__ RT*>(dst.GetPhyAddr());
-        const uint16_t sizeNum = (sizeof(T) > 4) ? 2 : 1;
-        const int8_t dimNum = tilingData_->dimNum;
+        const uint16_t sizeNum = (sizeof(T) > CONST4) ? 2 : 1;
         const int8_t ubAxis = tilingData_->ubAxis;
-        const uint32_t ubFactor = tilingData_->ubFactor;
-        const uint16_t dimCNum = copyLen;
-        const uint32_t padHW = (UB_AXES == CONST3) ? padParam.padStride[1] * sizeNum : padParam.padStride[0] * sizeNum;
+        const uint64_t ubFactor = tilingData_->ubFactor;
+        const int8_t dimNum = tilingData_->dimNum;
+        const uint16_t dim3D = dimNum - CONST3;
+        const uint16_t totalLen =
+            (UB_AXES < CONST3) ? 1 :
+                                 ((outIndex_[dim3D] + ubFactor < tilingData_->outShape[dim3D] && UB_AXES == CONST3) ?
+                                      ubFactor :
+                                      tilingData_->outShape[dim3D] - outIndex_[dim3D]);
+        const uint16_t tempNNum = UB_AXES < CONST4 ? 1 : inCopyLen_[dimNum - CONST4];
+        const uint16_t dimNNum = (UB_AXES < CONST4 || isFirst) ? 1 : inCopyLen_[dimNum - CONST4];
+        const uint16_t dimCNum = (UB_AXES < CONST3 || (is3DPadding && !isFirst)) ?
+                                     1 :
+                                     (isFirst ? totalLen * tempNNum - 1 : inCopyLen_[dimNum - CONST3]);
+        const uint32_t padW = padParam.padStride[UB_AXES - CONST2] * sizeNum;
+        const uint32_t padHW = (UB_AXES >= CONST3) ? padParam.padStride[UB_AXES - CONST3] * sizeNum : 0;
+        const uint32_t padCHW = (UB_AXES >= CONST4) ? padParam.padStride[UB_AXES - CONST4] * sizeNum : 0;
         const uint32_t padLeftlen =
             (padParam.padWLOffset + padParam.padW - tilingData_->outShape[dimNum - 1]) * sizeNum;
         const uint16_t padLeftVLNum = padLeftlen / (VL_ELEMS * sizeNum);
-        const uint16_t padLeftBLNum = (padLeftlen % (VL_ELEMS * sizeNum)) / (BLK_ELEMS * sizeNum);
-        const uint32_t PadLeftSize =
-            padLeftlen - padLeftVLNum * VL_ELEMS * sizeNum - padLeftBLNum * BLK_ELEMS * sizeNum;
-        const uint16_t lastOffset = (padParam.padWROffset - 1) * sizeNum;
-        const uint16_t firstoffset = ubOffset * sizeNum;
+        const uint32_t PadLeftSize = padLeftlen - padLeftVLNum * VL_ELEMS * sizeNum;
+        const uint16_t BLNum = PadLeftSize > 0 ? 1 : 0;
+        const uint16_t firstOffset = ubOffset * sizeNum;
 
         __VEC_SCOPE__
         {
             AscendC::MicroAPI::RegTensor<RT> vRegTmp;
-            AscendC::MicroAPI::MaskReg outMask;
             AscendC::MicroAPI::MaskReg lMask;
-            AscendC::MicroAPI::MaskReg outNMask;
             AscendC::MicroAPI::MaskReg maskAll =
                 AscendC::MicroAPI::CreateMask<RT, AscendC::MicroAPI::MaskPattern::ALL>();
             AscendC::MicroAPI::RegTensor<RT> tmpIn;
             AscendC::MicroAPI::RegTensor<RT> tmpIn1;
             AscendC::MicroAPI::RegTensor<RT> tmpOut;
 
-            uint32_t outLen = BLK_ELEMS * sizeNum;
-            uint32_t outnLen = VL_ELEMS * sizeNum - BLK_ELEMS * sizeNum;
             uint32_t nolPadLen = VL_ELEMS * sizeNum - PadLeftSize;
-            uint32_t ubInOffset = 0;
             lMask = AscendC::MicroAPI::UpdateMask<RT>(nolPadLen);
             AscendC::MicroAPI::MaskNot(lMask, lMask, maskAll);
-            outMask = AscendC::MicroAPI::UpdateMask<RT>(outLen);
-            outNMask = AscendC::MicroAPI::UpdateMask<RT>(outnLen);
-            AscendC::MicroAPI::MaskNot(outNMask, outNMask, maskAll);
-            if constexpr (sizeof(T) == 1) {
-                for (uint16_t n = 0; n < dimCNum; n++) {
-                    ubInOffset = firstoffset + n * padHW + additionOffset_;
-                    AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B8>(vRegTmp, dstAddr + ubInOffset);
-                    // 先逐个vreg，再逐个32B
-                    for (uint16_t i = 0; i < padLeftVLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - (i + 1) * VL_ELEMS, vRegTmp, maskAll);
-                    }
-                    for (uint16_t i = 0; i < padLeftBLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(
-                            dstAddr + ubInOffset - padLeftVLNum * VL_ELEMS - (i + 1) * BLK_ELEMS, vRegTmp, outMask);
-                    }
-                    AscendC::MicroAPI::DataCopy(
-                        dstAddr + ubInOffset - (padLeftVLNum + 1) * VL_ELEMS - padLeftBLNum * BLK_ELEMS, vRegTmp,
-                        lMask);
+            if constexpr (UB_AXES == CONST2) {
+                PadLeftSideOne(
+                    dstAddr, firstOffset + additionOffset_ * sizeNum, copylen, padW, padLeftVLNum, BLNum, lMask);
+            } else if constexpr (UB_AXES == CONST3) {
+                for (uint16_t c = 0; c < dimCNum; c++) {
+                    PadLeftSideOne(
+                        dstAddr, firstOffset + additionOffset_ * sizeNum + c * padHW, copylen, padW, padLeftVLNum,
+                        BLNum, lMask);
                 }
-            } else if constexpr (sizeof(T) == 2) {
-                for (uint16_t n = 0; n < dimCNum; n++) {
-                    ubInOffset = firstoffset + n * padHW + additionOffset_;
-                    AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B16>(vRegTmp, dstAddr + ubInOffset);
-                    // 先逐个vreg，再逐个32B
-                    for (uint16_t i = 0; i < padLeftVLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - (i + 1) * VL_ELEMS, vRegTmp, maskAll);
+            } else if constexpr (UB_AXES == CONST4) {
+                for (uint16_t n = 0; n < dimNNum; n++) {
+                    for (uint16_t c = 0; c < dimCNum; c++) {
+                        PadLeftSideOne(
+                            dstAddr, firstOffset + additionOffset_ * sizeNum + n * padCHW + c * padHW, copylen, padW,
+                            padLeftVLNum, BLNum, lMask);
                     }
-                    for (uint16_t i = 0; i < padLeftBLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(
-                            dstAddr + ubInOffset - padLeftVLNum * VL_ELEMS - (i + 1) * BLK_ELEMS, vRegTmp, outMask);
-                    }
-                    AscendC::MicroAPI::DataCopy(
-                        dstAddr + ubInOffset - (padLeftVLNum + 1) * VL_ELEMS - padLeftBLNum * BLK_ELEMS, vRegTmp,
-                        lMask);
                 }
-            } else if constexpr (sizeof(T) == 4) {
-                for (uint16_t n = 0; n < dimCNum; n++) {
-                    ubInOffset = firstoffset + n * padHW + additionOffset_;
-                    AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B32>(vRegTmp, dstAddr + ubInOffset);
-                    // 先逐个vreg，再逐个32B
-                    for (uint16_t i = 0; i < padLeftVLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - (i + 1) * VL_ELEMS, vRegTmp, maskAll);
-                    }
-                    for (uint16_t i = 0; i < padLeftBLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(
-                            dstAddr + ubInOffset - padLeftVLNum * VL_ELEMS - (i + 1) * BLK_ELEMS, vRegTmp, outMask);
-                    }
-                    AscendC::MicroAPI::DataCopy(
-                        dstAddr + ubInOffset - (padLeftVLNum + 1) * VL_ELEMS - padLeftBLNum * BLK_ELEMS, vRegTmp,
-                        lMask);
-                }
-            } else if constexpr (sizeof(T) > 4) {
-                for (uint16_t n = 0; n < dimCNum; n++) {
-                    ubInOffset = firstoffset + n * padHW + additionOffset_ * 2;
-                    AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(tmpIn, dstAddr + ubInOffset);
-                    AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(tmpIn1, dstAddr + ubInOffset + 1);
+            }
+        }
+    }
+
+    __aicore__ inline void PadLeftSideOne(
+        __local_mem__ RT* dstAddr, uint32_t firstOffset, uint32_t copylen, uint32_t step, uint16_t padLeftVLNum,
+        uint16_t BLNum, MicroAPI::MaskReg lMask)
+    {
+        __VEC_SCOPE__
+        {
+            AscendC::MicroAPI::RegTensor<RT> vRegTmp;
+            AscendC::MicroAPI::MaskReg maskAll =
+                AscendC::MicroAPI::CreateMask<RT, AscendC::MicroAPI::MaskPattern::ALL>();
+
+            if constexpr (sizeof(T) > CONST4) {
+                AscendC::MicroAPI::RegTensor<RT> tmpIn;
+                AscendC::MicroAPI::RegTensor<RT> tmpIn1;
+                AscendC::MicroAPI::RegTensor<RT> tmpOut;
+                for (uint16_t h = 0; h < copylen; h++) {
+                    AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(
+                        tmpIn, dstAddr + firstOffset + h * step);
+                    AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(
+                        tmpIn1, dstAddr + firstOffset + h * step + 1);
                     MicroAPI::Interleave(vRegTmp, tmpOut, tmpIn, tmpIn1);
                     // 先逐个vreg，再逐个32B
                     for (uint16_t i = 0; i < padLeftVLNum; i++) {
-                        AscendC::MicroAPI::DataCopy(dstAddr + ubInOffset - (i + 1) * VL_ELEMS * 2, vRegTmp, maskAll);
-                    }
-                    for (uint16_t i = 0; i < padLeftBLNum; i++) {
                         AscendC::MicroAPI::DataCopy(
-                            dstAddr + ubInOffset - padLeftVLNum * VL_ELEMS * 2 - (i + 1) * BLK_ELEMS * 2, vRegTmp,
-                            outMask);
+                            dstAddr + firstOffset + h * step - (i + 1) * VL_ELEMS * 2, vRegTmp, maskAll);
                     }
-                    AscendC::MicroAPI::DataCopy(
-                        dstAddr + ubInOffset - (padLeftVLNum + 1) * VL_ELEMS * 2 - padLeftBLNum * BLK_ELEMS * 2,
-                        vRegTmp, lMask);
+                    for (uint16_t i = 0; i < BLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + firstOffset + h * step - (padLeftVLNum + 1) * VL_ELEMS * 2, vRegTmp, lMask);
+                    }
+                }
+            } else if constexpr (sizeof(T) == CONST4) {
+                for (uint16_t h = 0; h < copylen; h++) {
+                    AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(
+                        vRegTmp, dstAddr + firstOffset + h * step);
+                    // 先逐个vreg，再逐个32B
+                    for (uint16_t i = 0; i < padLeftVLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + firstOffset + h * step - (i + 1) * VL_ELEMS, vRegTmp, maskAll);
+                    }
+                    for (uint16_t i = 0; i < BLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + firstOffset + h * step - (padLeftVLNum + 1) * VL_ELEMS, vRegTmp, lMask);
+                    }
+                }
+            } else if constexpr (sizeof(T) == CONST2) {
+                for (uint16_t h = 0; h < copylen; h++) {
+                    AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B16>(
+                        vRegTmp, dstAddr + firstOffset + h * step);
+                    // 先逐个vreg，再逐个32B
+                    for (uint16_t i = 0; i < padLeftVLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + firstOffset + h * step - (i + 1) * VL_ELEMS, vRegTmp, maskAll);
+                    }
+                    for (uint16_t i = 0; i < BLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + firstOffset + h * step - (padLeftVLNum + 1) * VL_ELEMS, vRegTmp, lMask);
+                    }
+                }
+            } else if constexpr (sizeof(T) == 1) {
+                for (uint16_t h = 0; h < copylen; h++) {
+                    AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B8>(
+                        vRegTmp, dstAddr + firstOffset + h * step);
+                    // 先逐个vreg，再逐个32B
+                    for (uint16_t i = 0; i < padLeftVLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + firstOffset + h * step - (i + 1) * VL_ELEMS, vRegTmp, maskAll);
+                    }
+                    for (uint16_t i = 0; i < BLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            dstAddr + firstOffset + h * step - (padLeftVLNum + 1) * VL_ELEMS, vRegTmp, lMask);
+                    }
                 }
             }
         }
@@ -720,55 +889,51 @@ private:
     __aicore__ inline void PadLeftSideFirst(const LocalTensor<T>& dst, PadReplNormalParam& padParam, uint32_t ubOffset)
     {
         auto dstAddr = reinterpret_cast<__local_mem__ RT*>(dst.GetPhyAddr());
-        const uint16_t sizeNum = (sizeof(T) > 4) ? 2 : 1;
+        const uint16_t sizeNum = (sizeof(T) > CONST4) ? 2 : 1;
         const int8_t dimNum = tilingData_->dimNum;
         const uint32_t padRightFloorAlign = CeilAlign(padParam.padWROffset * sizeNum, BLK_ELEMS * sizeNum);
         const uint32_t padLeftlen =
             (padParam.padWLOffset + padParam.padW - tilingData_->outShape[dimNum - 1]) * sizeNum;
         const uint16_t padLeftVLNum = padLeftlen / (VL_ELEMS * sizeNum);
         const uint16_t padLeftBLNum = (padLeftlen % (VL_ELEMS * sizeNum)) / (BLK_ELEMS * sizeNum);
-        const uint16_t firstoffset = ubOffset * sizeNum;
+        const uint16_t firstOffset = ubOffset * sizeNum;
 
         __VEC_SCOPE__
         {
             AscendC::MicroAPI::RegTensor<RT> vRegTmp;
             AscendC::MicroAPI::MaskReg rMask;
             AscendC::MicroAPI::MaskReg outMask;
-            AscendC::MicroAPI::MaskReg outNMask;
 
             AscendC::MicroAPI::MaskReg maskAll =
                 AscendC::MicroAPI::CreateMask<RT, AscendC::MicroAPI::MaskPattern::ALL>();
 
             uint32_t outLen = BLK_ELEMS * sizeNum;
-            uint32_t outnLen = VL_ELEMS * sizeNum - BLK_ELEMS * sizeNum;
 
             outMask = AscendC::MicroAPI::UpdateMask<RT>(outLen);
-            outNMask = AscendC::MicroAPI::UpdateMask<RT>(outnLen);
-            AscendC::MicroAPI::MaskNot(outNMask, outNMask, maskAll);
             AscendC::MicroAPI::RegTensor<RT> tmpIn;
             AscendC::MicroAPI::RegTensor<RT> tmpIn1;
             AscendC::MicroAPI::RegTensor<RT> tmpOut;
 
             if constexpr (sizeof(T) == 1) {
                 AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B8>(
-                    vRegTmp, dstAddr + firstoffset + additionOffset_);
+                    vRegTmp, dstAddr + firstOffset + additionOffset_);
                 // 第一行左pad，写到临时空间
                 AscendC::MicroAPI::DataCopy(dstAddr, vRegTmp, outMask);
-            } else if constexpr (sizeof(T) == 2) {
+            } else if constexpr (sizeof(T) == CONST2) {
                 AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B16>(
-                    vRegTmp, dstAddr + firstoffset + additionOffset_);
+                    vRegTmp, dstAddr + firstOffset + additionOffset_);
                 // 第一行左pad，写到临时空间
                 AscendC::MicroAPI::DataCopy(dstAddr, vRegTmp, outMask);
-            } else if constexpr (sizeof(T) == 4) {
+            } else if constexpr (sizeof(T) == CONST4) {
                 AscendC::MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B32>(
-                    vRegTmp, dstAddr + firstoffset + additionOffset_);
+                    vRegTmp, dstAddr + firstOffset + additionOffset_);
                 // 第一行左pad，写到临时空间
                 AscendC::MicroAPI::DataCopy(dstAddr, vRegTmp, outMask);
-            } else if constexpr (sizeof(T) > 4) {
+            } else if constexpr (sizeof(T) > CONST4) {
                 AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(
-                    tmpIn, dstAddr + firstoffset + 2 * additionOffset_);
+                    tmpIn, dstAddr + firstOffset + 2 * additionOffset_);
                 AscendC::MicroAPI::DataCopy<RT, MicroAPI::LoadDist::DIST_BRC_B32>(
-                    tmpIn1, dstAddr + firstoffset + 2 * additionOffset_ + 1);
+                    tmpIn1, dstAddr + firstOffset + 2 * additionOffset_ + 1);
                 MicroAPI::Interleave(vRegTmp, tmpOut, tmpIn, tmpIn1);
                 AscendC::MicroAPI::DataCopy(dstAddr, vRegTmp, outMask);
             }
@@ -776,30 +941,28 @@ private:
     }
 
     template <const AscendC::MicroAPI::RegTrait& Trait>
-    __aicore__ inline void PadCopyLine2D(
+    __aicore__ inline void PadCopySame(
         const LocalTensor<T>& dst, PadReplNormalParam& padParam, uint32_t inOffset, uint32_t outOffset,
-        uint32_t copyLen)
+        uint32_t copyLen, int8_t curAxis)
     {
         auto dstAddr = reinterpret_cast<__local_mem__ RT*>(dst.GetPhyAddr());
-        const uint16_t sizeNum = (sizeof(T) > 4) ? 2 : 1;
+        const int8_t ubAxis = tilingData_->ubAxis;
+        const uint16_t sizeNum = (sizeof(T) > CONST4) ? 2 : 1;
         const uint16_t dimHNum = copyLen;
-        const uint16_t totalNum = padParam.padW * sizeNum;
+        const uint16_t totalNum = padParam.padStride[curAxis - ubAxis] * sizeNum;
         const uint16_t padVLNum = totalNum / (VL_ELEMS * sizeNum);
         const uint16_t padBLNum = (totalNum % (VL_ELEMS * sizeNum) + (BLK_ELEMS * sizeNum) - 1) / (BLK_ELEMS * sizeNum);
+        const uint16_t BLNum = padBLNum > 0 ? 1 : 0;
 
         __VEC_SCOPE__
         {
             AscendC::MicroAPI::RegTensor<RT> vRegTmp;
-            AscendC::MicroAPI::MaskReg outNMask;
             AscendC::MicroAPI::MaskReg outMask;
             AscendC::MicroAPI::MaskReg maskAll =
                 AscendC::MicroAPI::CreateMask<RT, AscendC::MicroAPI::MaskPattern::ALL>();
 
-            uint32_t outnLen = VL_ELEMS * sizeNum - BLK_ELEMS * sizeNum;
-            uint32_t outLen = BLK_ELEMS * sizeNum;
+            uint32_t outLen = BLK_ELEMS * sizeNum * padBLNum;
             outMask = AscendC::MicroAPI::UpdateMask<T, Trait>(outLen);
-            outNMask = AscendC::MicroAPI::UpdateMask<T, Trait>(outnLen);
-            AscendC::MicroAPI::MaskNot(outNMask, outNMask, maskAll);
 
             for (uint16_t i = 0; i < padVLNum; i++) {
                 AscendC::MicroAPI::DataCopy(vRegTmp, dstAddr + (inOffset + i * VL_ELEMS + additionOffset_) * sizeNum);
@@ -809,63 +972,84 @@ private:
                         maskAll);
                 }
             }
-            for (uint16_t i = 0; i < padBLNum; i++) {
+            for (uint16_t i = 0; i < BLNum; i++) {
                 AscendC::MicroAPI::DataCopy(
-                    vRegTmp, dstAddr + (inOffset + additionOffset_ + padVLNum * VL_ELEMS + i * BLK_ELEMS) * sizeNum);
+                    vRegTmp, dstAddr + (inOffset + additionOffset_ + padVLNum * VL_ELEMS) * sizeNum);
                 for (uint16_t n = 0; n < dimHNum; n++) {
                     AscendC::MicroAPI::DataCopy(
-                        dstAddr + (outOffset + additionOffset_ + padVLNum * VL_ELEMS + i * BLK_ELEMS) * sizeNum +
-                            n * totalNum,
-                        vRegTmp, outMask);
+                        dstAddr + (outOffset + additionOffset_ + padVLNum * VL_ELEMS) * sizeNum + n * totalNum, vRegTmp,
+                        outMask);
                 }
             }
         }
     }
 
     template <const AscendC::MicroAPI::RegTrait& Trait>
-    __aicore__ inline void PadCopyLine3D(
-        const LocalTensor<T>& dst, PadReplNormalParam& padParam, uint32_t inOffset, uint32_t outOffset,
-        uint32_t copyLen)
+    __aicore__ inline void PadCopyDiff(
+        const LocalTensor<T>& dst, PadReplNormalParam& padParam, uint32_t ubOffset, int8_t curAxis)
     {
         auto dstAddr = reinterpret_cast<__local_mem__ RT*>(dst.GetPhyAddr());
-        const uint16_t sizeNum = (sizeof(T) > 4) ? 2 : 1;
-        const uint16_t dimCNum = copyLen;
-        const uint16_t totalNum =
-            (UB_AXES > CONST3) ? (padParam.padStride[1] * sizeNum) : (padParam.padStride[0] * sizeNum);
-        const uint16_t padVLNum = totalNum / (VL_ELEMS * sizeNum);
-        const uint16_t padBLNum3D =
-            (totalNum % (VL_ELEMS * sizeNum) + (BLK_ELEMS * sizeNum) - 1) / (BLK_ELEMS * sizeNum);
+        const int8_t dimNum = tilingData_->dimNum;
+        const int8_t ubAxis = tilingData_->ubAxis;
+        const uint16_t sizeNum = (sizeof(T) > CONST4) ? 2 : 1;
+        const uint16_t dimNNum = (curAxis - ubAxis <= 1) ? 1 : inCopyLen_[curAxis - CONST2];
+        const uint16_t dimCNum = inCopyLen_[curAxis - 1];
+        const uint32_t padHW = padParam.padStride[curAxis - ubAxis - 1] * sizeNum;
+        const uint32_t padCHW = (curAxis - ubAxis <= 1) ? 0 : padParam.padStride[curAxis - ubAxis - 2] * sizeNum;
+        const uint16_t oneLen = padParam.padStride[curAxis - ubAxis] * sizeNum;
+        const uint16_t dimUp = tilingData_->leftPad[curAxis];
+        const uint16_t dimDown = tilingData_->outShape[curAxis] - padParam.padHROffset[curAxis - ubAxis];
+        if (dimUp == 0 && dimDown == 0) {
+            return;
+        }
+        const uint16_t firstOffset = dimUp * oneLen;
+        const uint16_t lastOffset = firstOffset + (inCopyLen_[curAxis] - 1) * oneLen;
+        const uint16_t padVLNum = oneLen / (VL_ELEMS * sizeNum);
+        const uint16_t padBLNum = (oneLen % (VL_ELEMS * sizeNum) + (BLK_ELEMS * sizeNum) - 1) / (BLK_ELEMS * sizeNum);
+        const uint16_t BLNum = padBLNum > 0 ? 1 : 0;
 
         __VEC_SCOPE__
         {
             AscendC::MicroAPI::RegTensor<RT> vRegTmp;
-            AscendC::MicroAPI::MaskReg outNMask;
             AscendC::MicroAPI::MaskReg outMask;
             AscendC::MicroAPI::MaskReg maskAll =
                 AscendC::MicroAPI::CreateMask<RT, AscendC::MicroAPI::MaskPattern::ALL>();
 
-            uint32_t outnLen3D = VL_ELEMS * sizeNum - BLK_ELEMS * sizeNum;
-            uint32_t outLen3D = BLK_ELEMS * sizeNum;
-            outMask = AscendC::MicroAPI::UpdateMask<T, Trait>(outLen3D);
-            outNMask = AscendC::MicroAPI::UpdateMask<T, Trait>(outnLen3D);
-            AscendC::MicroAPI::MaskNot(outNMask, outNMask, maskAll);
+            uint32_t outLen = BLK_ELEMS * sizeNum * padBLNum;
+            uint32_t inOffset = 0;
+            outMask = AscendC::MicroAPI::UpdateMask<T, Trait>(outLen);
 
-            for (uint16_t i = 0; i < padVLNum; i++) {
-                AscendC::MicroAPI::DataCopy(vRegTmp, dstAddr + (inOffset + i * VL_ELEMS + additionOffset_) * sizeNum);
-                for (uint16_t n = 0; n < dimCNum; n++) {
-                    AscendC::MicroAPI::DataCopy(
-                        dstAddr + (outOffset + i * VL_ELEMS + additionOffset_) * sizeNum + n * totalNum, vRegTmp,
-                        maskAll);
-                }
-            }
-            for (uint16_t i = 0; i < padBLNum3D; i++) {
-                AscendC::MicroAPI::DataCopy(
-                    vRegTmp, dstAddr + (inOffset + additionOffset_ + padVLNum * VL_ELEMS + i * BLK_ELEMS) * sizeNum);
-                for (uint16_t n = 0; n < dimCNum; n++) {
-                    AscendC::MicroAPI::DataCopy(
-                        dstAddr + (outOffset + additionOffset_ + padVLNum * VL_ELEMS + i * BLK_ELEMS) * sizeNum +
-                            n * totalNum,
-                        vRegTmp, outMask);
+            for (uint16_t n = 0; n < dimNNum; n++) {
+                for (uint16_t c = 0; c < dimCNum; c++) {
+                    inOffset = (ubOffset + additionOffset_) * sizeNum + c * padHW + n * padCHW;
+                    for (uint16_t i = 0; i < padVLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(vRegTmp, dstAddr + inOffset + i * VL_ELEMS * sizeNum + firstOffset);
+                        for (uint16_t h = 0; h < dimUp; h++) {
+                            AscendC::MicroAPI::DataCopy(
+                                dstAddr + inOffset + i * VL_ELEMS * sizeNum + h * oneLen, vRegTmp, maskAll);
+                        }
+                        AscendC::MicroAPI::DataCopy(vRegTmp, dstAddr + inOffset + i * VL_ELEMS * sizeNum + lastOffset);
+                        for (uint16_t h = 0; h < dimDown; h++) {
+                            AscendC::MicroAPI::DataCopy(
+                                dstAddr + inOffset + i * VL_ELEMS * sizeNum + lastOffset + (h + 1) * oneLen, vRegTmp,
+                                maskAll);
+                        }
+                    }
+                    for (uint16_t i = 0; i < BLNum; i++) {
+                        AscendC::MicroAPI::DataCopy(
+                            vRegTmp, dstAddr + inOffset + padVLNum * sizeNum * VL_ELEMS + firstOffset);
+                        for (uint16_t h = 0; h < dimUp; h++) {
+                            AscendC::MicroAPI::DataCopy(
+                                dstAddr + inOffset + padVLNum * VL_ELEMS * sizeNum + h * oneLen, vRegTmp, outMask);
+                        }
+                        AscendC::MicroAPI::DataCopy(
+                            vRegTmp, dstAddr + inOffset + padVLNum * sizeNum * VL_ELEMS + lastOffset);
+                        for (uint16_t h = 0; h < dimDown; h++) {
+                            AscendC::MicroAPI::DataCopy(
+                                dstAddr + inOffset + padVLNum * VL_ELEMS * sizeNum + lastOffset + (h + 1) * oneLen,
+                                vRegTmp, outMask);
+                        }
+                    }
                 }
             }
         }
@@ -878,6 +1062,19 @@ private:
         const uint32_t ubFactor = tilingData_->ubFactor;
         uint64_t outAddr = 0;
         SetEvent<HardEvent::V_MTE3>(HardEvent::V_MTE3);
+        if ((idx & 1) == 0) {
+            SetFlag<HardEvent::V_MTE3>(EVENT_ID0);
+        } else {
+            SetFlag<HardEvent::V_MTE3>(EVENT_ID1);
+        }
+        if (idx >= 1) {
+            int32_t nextIdx = idx + 1;
+            if ((nextIdx & 1) == 0) {
+                WaitFlag<HardEvent::MTE3_MTE2>(EVENT_ID0);
+            } else {
+                WaitFlag<HardEvent::MTE3_MTE2>(EVENT_ID1);
+            }
+        }
         for (uint32_t i = 0; i < dimNum; i++) {
             outAddr += outIndex_[i] * tilingData_->outStride[i];
         }
@@ -932,15 +1129,21 @@ private:
                      copyOutParams.blockCount * tilingData_->outShape[dimNum - 1]],
                 src[additionOffset_ + copyOutParams.blockCount * padParam.padW], copyOutParams1);
         }
-        SetEvent<HardEvent::MTE3_MTE2>(HardEvent::MTE3_MTE2);
+        if (!lastOut_) {
+            if ((idx & 1) == 0) {
+                SetFlag<HardEvent::MTE3_MTE2>(EVENT_ID0);
+            } else {
+                SetFlag<HardEvent::MTE3_MTE2>(EVENT_ID1);
+            }
+        }
     }
 
     template <HardEvent EVENT>
     __aicore__ inline void SetEvent(HardEvent evt)
     {
-        event_t eventIdEdgeNormal = static_cast<event_t>(GetTPipePtr()->FetchEventID(evt));
-        SetFlag<EVENT>(eventIdEdgeNormal);
-        WaitFlag<EVENT>(eventIdEdgeNormal);
+        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(evt));
+        SetFlag<EVENT>(eventId);
+        WaitFlag<EVENT>(eventId);
     }
 };
 } // namespace PadV3

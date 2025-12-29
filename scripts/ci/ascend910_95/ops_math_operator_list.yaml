@@ -118,6 +118,7 @@ operator_group_5:
   - masked_select_v3
   - matrix_diag
   - mem_set_v2
+  - mirror_pad
   - pack
   - pad_v3
   - reflection_pad3d_grad
