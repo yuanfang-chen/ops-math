@@ -7,18 +7,15 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#ifndef OP_API_INC_LEVEL0_OP_ADDR_OP_H_
+#define OP_API_INC_LEVEL0_OP_ADDR_OP_H_
 
-/*!
- * \file square_sum_v1_tiling_key.h
- * \brief square_sum_v1 tiling key
- */
+#include "opdev/op_executor.h"
 
-#ifndef _SQUARE_SUM_V1_TILING_KEY_H_
-#define _SQUARE_SUM_V1_TILING_KEY_H_
+namespace l0op {
+const aclTensor* Addr(
+    const aclTensor* self, const aclTensor* vec1, const aclTensor* vec2, const aclTensor* beta, const aclTensor* alpha,
+    const op::DataType& hightDtype, aclOpExecutor* executor);
+}
 
-#include "atvoss/reduce/reduce_tiling_key_decl.h"
-#include "atvoss/reduce/reduce_tiling_key_sel.h"
-
-ASCENDC_TPL_ARGS_DECL(SquareSumV1, REDUCE_TPL_KEY_DECL());
-
-#endif
+#endif // OP_API_INC_LEVEL0_OP_ADDR_OP_H_
