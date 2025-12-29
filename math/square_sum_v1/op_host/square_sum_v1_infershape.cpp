@@ -39,7 +39,7 @@ static ge::graphStatus ReduceDimsWithKeepDims(
         T dim = axesDims[i] < 0 ? axesDims[i] + dimNum : axesDims[i];
         outputShape->SetDim(dim, 1);
     }
-    OP_LOGD("ReduceDimsWithKeepDims", "after reduce output shape is %s.", ToString(*outputShape).c_str());
+    OP_LOGD("ReduceDimsWithKeepDims", "after reduce output shape is %s.", Ops::Base::ToString(*outputShape).c_str());
     return ge::GRAPH_SUCCESS;
 }
 
@@ -66,7 +66,7 @@ static ge::graphStatus ReduceDimsWithoutKeepDims(
         }
     }
 
-    OP_LOGD("ReduceDimsWithoutKeepDims", "after reduce output shape is %s.", ToString(*outputShape).c_str());
+    OP_LOGD("ReduceDimsWithoutKeepDims", "after reduce output shape is %s.", Ops::Base::ToString(*outputShape).c_str());
     return ge::GRAPH_SUCCESS;
 }
 
