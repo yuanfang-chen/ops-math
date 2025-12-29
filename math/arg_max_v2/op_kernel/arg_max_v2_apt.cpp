@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file arg_max_v2.cpp
- * \brief arg_max_v2
+ * \file arg_max_v2_apt.cpp
+ * \brief arg_max_v2_apt
  */
 #define TILING_KEY_AR 10001
 #define TILING_KEY_ARA 10002

@@ -19,6 +19,9 @@ operator_group_1:
   - addr
   - adjacent_difference
   - arg_max_v2
+  - arg_max_with_value
+  - arg_min
+  - arg_min_with_value
   - assign_add
   - assign_sub
   - axpy
