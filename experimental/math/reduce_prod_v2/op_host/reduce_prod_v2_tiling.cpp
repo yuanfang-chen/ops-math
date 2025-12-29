@@ -34,7 +34,8 @@
 namespace optiling {
     const uint32_t BLOCK_SIZE = 32;
     const uint32_t BUFFER_NUM = 2;
-    const uint32_t WS_SYS_SIZE =  16U * 1024U* 1024U; // 16MB
+    const uint32_t CACHELINESIZE=64;
+    const uint32_t MINITYPESIZE=2;
     const uint64_t UB_DATA_NUMBER_32 = 12;
     struct ReduceProdV2CompileInfo {};
     struct ReduceProdV2ShapeInfo {
@@ -69,10 +70,16 @@ namespace optiling {
         return ge::GRAPH_SUCCESS;
     }
 
-    static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
+    static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context,uint32_t rows,uint32_t cols,uint32_t axes)
     {
         OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
-        size_t usrSize = WS_SYS_SIZE;
+        size_t userSize = 0;  // 统一变量名
+        if (axes == 0) {
+        userSize = static_cast<size_t>(CACHELINESIZE / MINITYPESIZE * cols);
+        } 
+        else {
+        userSize = static_cast<size_t>(CACHELINESIZE / MINITYPESIZE * rows);
+        }
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
         uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
         size_t* currentWorkspace = context->GetWorkspaceSizes(1); // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
@@ -82,17 +89,15 @@ namespace optiling {
 
     static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, uint64_t ubSize, ReduceProdV2ShapeInfo& info)
     {
-        OP_CHECK_IF(
-            context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
+        OP_CHECK_IF(context == nullptr,OP_LOGE(context, "context is nullptr"),return ge::GRAPH_FAILED);
+        OP_CHECK_IF(context->GetInputShape(0) == nullptr, OP_LOGE(context, "Input Tensor X is nullptr"),
             return ge::GRAPH_FAILED);
         info.inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
         uint32_t typeLength = 0;
         info.dataTypeId = context->GetInputDesc(0)->GetDataType();
         ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
         uint64_t inputLength = info.inputNum * typeLength;
-        if (info.inputNum == 0) {
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_IF(info.inputNum == 0,OP_LOGE(context, "inputNum is zero"),return ge::GRAPH_FAILED);
         info.inputBytes = inputLength / info.inputNum;
         auto dataType = context->GetInputDesc(0)->GetDataType();
         uint64_t ubDataNumber = UB_DATA_NUMBER_32;
@@ -101,9 +106,7 @@ namespace optiling {
         }
        
         info.tileBlockNum = (ubSize / BUFFER_NUM / BLOCK_SIZE) / ubDataNumber;
-        if (info.inputBytes == 0) {
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_IF(info.inputBytes == 0,OP_LOGE(context, "inputBytes is zero"),return ge::GRAPH_FAILED);
         info.tileDataNum = (info.tileBlockNum * BLOCK_SIZE) / info.inputBytes;
         info.inputLengthAlign32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
         info.rows = context->GetInputShape(0)->GetStorageShape().GetDim(0);
@@ -124,9 +127,7 @@ namespace optiling {
 
     static ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, ReduceProdV2ShapeInfo& info)
     {
-        if(0 == BLOCK_SIZE || 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes) {
-            return ge::GRAPH_FAILED;
-        }
+        OP_CHECK_IF(info.inputBytes == 0,OP_LOGE(context, "inputBytes is zero"),return ge::GRAPH_FAILED);
         uint64_t everyCoreInputBlockNum = info.inputLengthAlign32 / BLOCK_SIZE / coreNum;
         info.tailBlockNum = (info.inputLengthAlign32 / BLOCK_SIZE) % coreNum;
         info.smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / info.inputBytes;
@@ -190,7 +191,7 @@ namespace optiling {
         tiling->axes = (uint32_t)shapeInfo.axes;
         tiling->keepdims = (uint32_t)shapeInfo.keepdims;
         //计算workspace大小
-        OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
+        OP_CHECK_IF(GetWorkspaceSize(context,tiling->rows,tiling->cols,tiling->axes) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
         context->SetBlockDim(coreNum);
         return ge::GRAPH_SUCCESS;
     }
