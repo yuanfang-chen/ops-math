@@ -1,6 +1,6 @@
 # 算子开发快速入门：基于ops-math仓
 
-本指南旨在帮助你快速上手基于CANN和`ops-math`算子仓库的算子开发。通过一个从零开始的完整流程，你将学会如何编译部署、运行验证一个算子，并进一步完成修改、调试和性能分析。
+本指南旨在帮助你快速上手基于CANN和`ops-math`算子仓的算子开发。通过一个从零开始的完整流程，你将学会如何编译部署、运行验证一个算子，并进一步完成修改、调试和性能分析。
 
 ## 目录导读
 1.  **[环境安装](#一环境安装)**：通过Docker快速搭建算子开发环境。
@@ -167,7 +167,7 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
 3. **重新验证**：`bash build.sh --run_example add_example eager cust --vendor_name=custom`。
 4. **成功标志**：在运行结果中，除了计算结果，你应能看到打印的 “This is AddExample Kernel Init.” 信息。
 
-完成这一步，你就实现了第一次算子代码变更！ 这证明了你可以修改NPU上执行的核函数代码。当开发更复杂的算子时，你必然会遇到需要定位的逻辑问题或性能瓶颈，因此接下来需要掌握调试和调优的方法。
+完成这一步，你就实现了第一次算子代码变更！ 这证明了你可以修改NPU上执行的核函数代码。当开发更复杂的算子时，你可能会遇到需要定位的逻辑问题或性能瓶颈，因此接下来需要掌握调试和调优的方法。
 
 ## 四、算子调试与调优
 ### 1. 调试：定位逻辑与数据问题
@@ -177,7 +177,7 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
 
 * **printf**
 
-  该接口支持打印Scalar类型数据，如整数、字符、布尔型等，详细介绍请参见[《Ascend C API》](https://hiascend.com/document/redirect/CannCommunityAscendCApi)中“算子调测API > printf”。
+  该接口支持打印Scalar类型数据，如整数、字符型、布尔型等，详细介绍请参见[《Ascend C API》](https://hiascend.com/document/redirect/CannCommunityAscendCApi)中“算子调测API > printf”。
   
   ```c++
   blockLength_ = (tilingData->totalLength + AscendC::GetBlockNum() - 1) / AscendC::GetBlockNum();
@@ -198,7 +198,7 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
   ```
 ### 2. 调优：使用msprof分析性能
 
-当算子功能正确后，需要关注其在NPU上的执行效率，可通过[msProf](https://www.hiascend.com/document/detail/zh/mindstudio/82RC1/T&ITools/Profiling/atlasprofiling_16_0008.html)性能分析工具分析算子各运行阶段指标数据（如吞吐率、内存占用、耗时等），从而确定问题根源，并针对性地优化。
+当算子功能正确后，需要关注其在NPU上的执行效率，可通过[msprof](https://www.hiascend.com/document/detail/zh/mindstudio/82RC1/T&ITools/Profiling/atlasprofiling_16_0008.html)性能分析工具分析算子各运行阶段指标数据（如吞吐率、内存占用、耗时等），从而确定问题根源，并针对性地优化。
 
 本章以`AddExample`自定义算子为例，通过采集算子上板运行时各项流水指标分析算子Bound场景。
 
@@ -207,7 +207,7 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
     bash build.sh --run_example add_example eager cust --vendor_name=custom
     ```
 
-    调用`AddExample`的example样例，生成算子可执行文件（test_aclnn_add_example），所在目录为本项目`ops-math/build/`。
+    调用`AddExample`的example样例，生成算子可执行文件（test_aclnn_add_example）。该文件位于本项目的`ops-math/build/`目录。
 
 * **采集性能数据**：
 
