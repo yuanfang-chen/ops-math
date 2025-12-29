@@ -13,6 +13,7 @@
  * \brief
  */
 
+#include <sstream>
 #include <cinttypes>
 #include "common/op_util.h"
 #include "log/log.h"
