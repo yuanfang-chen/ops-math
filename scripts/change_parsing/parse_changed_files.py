@@ -21,16 +21,19 @@ NEW_OPS_PATH = [
     "conversion"
     # 添加更多算子路径
 ]
-
+SOC_MAPPING = {
+    "arch35": "ascend910_95"
+}
 
 class FileChangeInfo:
     def __init__(self, op_api_changed_files=None, op_host_changed_files=None, op_graph_changed_files=None,
-                 op_kernel_changed_files=None, other_changed_files=None):
+                 op_kernel_changed_files=None, other_changed_files=None, soc_info=None):
         self.op_api_changed_files = [] if op_api_changed_files is None else op_api_changed_files
         self.op_host_changed_files = [] if op_host_changed_files is None else op_host_changed_files
         self.op_graph_changed_files = [] if op_graph_changed_files is None else op_graph_changed_files
         self.op_kernel_changed_files = [] if op_kernel_changed_files is None else op_kernel_changed_files
         self.other_changed_files = [] if other_changed_files is None else other_changed_files
+        self.soc_info = set() if soc_info is None else soc_info
 
 
 def get_file_change_info_from_ci(changed_file_info_from_ci):
@@ -50,6 +53,7 @@ def get_file_change_info_from_ci(changed_file_info_from_ci):
         op_graph_changed_files = []
         op_kernel_changed_files = []
         other_changed_files = []
+        soc_info = set()
 
         host_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/op_host/.*\.(cc|cpp|h)$")
         api_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/op_host/op_api/.*\.(cc|cpp|h)$")
@@ -59,6 +63,7 @@ def get_file_change_info_from_ci(changed_file_info_from_ci):
         api_test_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/tests/ut/op_host/op_api/.*\.(cc|cpp|txt|py)$")
         graph_test_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/tests/ut/op_graph/.*\.(cc|cpp|txt)$")
         kernel_test_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/tests/ut/op_kernel/.*\.(cc|cpp|txt)$")
+        soc_pattern = re.compile(rf"({'|'.join(re.escape(key) for key in SOC_MAPPING)})")
 
         for line in lines:
             line = line.strip()
@@ -75,11 +80,16 @@ def get_file_change_info_from_ci(changed_file_info_from_ci):
                 op_graph_changed_files.append(line)
             else:
                 other_changed_files.append(line)
+            soc_match = soc_pattern.search(line)
+            if soc_match:
+                matched_key = match.group(1)
+                soc_info.add(SOC_MAPPING[matched_key])
     return FileChangeInfo(op_host_changed_files=op_host_changed_files,
                           op_api_changed_files=op_api_changed_files,
                           op_graph_changed_files=op_graph_changed_files, 
                           op_kernel_changed_files=op_kernel_changed_files,
-                          other_changed_files=other_changed_files)
+                          other_changed_files=other_changed_files,
+                          soc_info=soc_info)
 
 
 def get_change_relate_ut_dir_list(changed_file_info_from_ci):
@@ -108,7 +118,7 @@ def get_change_relate_ut_dir_list(changed_file_info_from_ci):
     except BaseException as e:
         print(e.args)
         return None
-    return str(relate_uts)
+    return f'{str(relate_uts)}&{",".join(file_change_info.soc_info)}'
 
 
 if __name__ == '__main__':

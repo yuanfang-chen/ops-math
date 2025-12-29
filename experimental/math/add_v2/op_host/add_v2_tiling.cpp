@@ -31,7 +31,6 @@
 #include "../op_kernel/add_v2_tiling_key.h"
 
 namespace optiling {
-
 using namespace Ops::Math::OpTiling;
 const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
