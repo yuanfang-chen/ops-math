@@ -20,33 +20,8 @@
 using namespace ge;
 namespace ops {
 
-static ge::graphStatus InferShape4SquareSumV1(gert::InferShapeContext* context)
-{
-    auto attrs = context->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
-
-    auto axis = attrs->GetAttrPointer<gert::ContinuousVector>(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, axis);
-    auto axes_size = static_cast<int32_t>(axis->GetSize());
-    OP_CHECK_IF(
-        axes_size < 1, OP_LOGE(context->GetNodeName(), "axes size must greater than 0!"), return ge::GRAPH_FAILED);
-    auto axes_dims = static_cast<const int64_t*>(axis->GetData());
-
-    const bool* keep_dims = attrs->GetAttrPointer<bool>(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, keep_dims);
-
-    auto in_shape = context->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, in_shape);
-    auto out_shape = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, out_shape);
-    if (*keep_dims) {
-        return ReduceDimsWithKeepDims<int64_t>(in_shape, axes_dims, axes_size, out_shape);
-    }
-    return ReduceDimsWithoutKeepDims<int64_t>(in_shape, axes_dims, axes_size, out_shape);
-}
-
 template <typename T>
-ge::graphStatus ReduceDimsWithKeepDims(
+static ge::graphStatus ReduceDimsWithKeepDims(
     const gert::Shape *xShape, const T *axesDims, int32_t axesSize, gert::Shape *outputShape)
 {
     T dimNum = xShape->GetDimNum();
@@ -69,7 +44,7 @@ ge::graphStatus ReduceDimsWithKeepDims(
 }
 
 template <typename T>
-ge::graphStatus ReduceDimsWithoutKeepDims(
+static ge::graphStatus ReduceDimsWithoutKeepDims(
     const gert::Shape *xShape, const T *axesDims, int32_t axesSize, gert::Shape *outputShape)
 {
     T dimNum = xShape->GetDimNum();
@@ -93,6 +68,31 @@ ge::graphStatus ReduceDimsWithoutKeepDims(
 
     OP_LOGD("ReduceDimsWithoutKeepDims", "after reduce output shape is %s.", ToString(*outputShape).c_str());
     return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus InferShape4SquareSumV1(gert::InferShapeContext* context)
+{
+    auto attrs = context->GetAttrs();
+    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+
+    auto axis = attrs->GetAttrPointer<gert::ContinuousVector>(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, axis);
+    auto axes_size = static_cast<int32_t>(axis->GetSize());
+    OP_CHECK_IF(
+        axes_size < 1, OP_LOGE(context->GetNodeName(), "axes size must greater than 0!"), return ge::GRAPH_FAILED);
+    auto axes_dims = static_cast<const int64_t*>(axis->GetData());
+
+    const bool* keep_dims = attrs->GetAttrPointer<bool>(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, keep_dims);
+
+    auto in_shape = context->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, in_shape);
+    auto out_shape = context->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, out_shape);
+    if (*keep_dims) {
+        return ReduceDimsWithKeepDims<int64_t>(in_shape, axes_dims, axes_size, out_shape);
+    }
+    return ReduceDimsWithoutKeepDims<int64_t>(in_shape, axes_dims, axes_size, out_shape);
 }
 
 IMPL_OP_INFERSHAPE(SquareSumV1).InferShape(InferShape4SquareSumV1);
