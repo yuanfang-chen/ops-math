@@ -144,7 +144,7 @@ add_example/
 ```
 
 ### 2. 修改kernel实现中计算逻辑
-找到AddExample算子的核心kernel实现文件[add_example.h](./examples/add_example/op_kernel/add_example.h)，尝试在compute函数中增加打印：
+找到AddExample算子的核心kernel实现文件[add_example.h](./examples/add_example/op_kernel/add_example.h)，尝试在compute函数中增加打印和Add指令：
 
 ```
 __aicore__ inline void AddExample<T>::Compute(int32_t progress)
@@ -154,7 +154,7 @@ __aicore__ inline void AddExample<T>::Compute(int32_t progress)
     AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
     AscendC::Add(zLocal, xLocal, yLocal, tileLength_);
 
-    // ==== 添加一行Add指令 ====
+    // ==== 添加打印和Add指令 ====
     AscendC::PRINTF("z = x + y + y\n");
     AscendC::Add(zLocal, zLocal, yLocal, tileLength_);
 
