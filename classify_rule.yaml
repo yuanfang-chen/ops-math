@@ -318,3 +318,33 @@ HPTG5@ops-math:
       test_code: null
       non_delivery: null
       open_source: null
+
+HPTG3@ops-math:
+  src:
+    release:
+      huawei_style:
+        - ops/ops-math/math/adjacent_difference/CMakeLists.txt
+        - ops/ops-math/math/adjacent_difference/op_api/adjacent_difference.cpp
+        - ops/ops-math/math/adjacent_difference/op_api/adjacent_difference.h
+        - ops/ops-math/math/adjacent_difference/op_graph/adjacent_difference_graph_infer.cpp
+        - ops/ops-math/math/adjacent_difference/op_graph/adjacent_difference_proto.h
+        - ops/ops-math/math/adjacent_difference/op_graph/fusion_pass/.gitkeep
+        - ops/ops-math/math/adjacent_difference/op_host/arch35/
+        - ops/ops-math/math/adjacent_difference/op_host/config/ascend910_95/
+        - ops/ops-math/math/adjacent_difference/op_host/op_api/adjacent_difference.h
+        - ops/ops-math/math/adjacent_difference/op_host/adjacent_difference_def.cpp
+        - ops/ops-math/math/adjacent_difference/op_host/adjacent_difference_infershape.cpp
+        - ops/ops-math/math/adjacent_difference/op_kernel/arch35/
+        - ops/ops-math/math/adjacent_difference/op_kernel/adjacent_difference_apt.cpp
+        - ops/ops-math/math/adjacent_difference/README.md
+        - ops/ops-math/math/bincount/op_host/arch35/
+        - ops/ops-math/math/bincount/op_host/config/ascend910_95/
+        - ops/ops-math/math/bincount/op_kernel/arch35/
+        - ops/ops-math/math/bincount/op_kernel/bincount.cpp
+      opensource_style: null
+      kernel_style: null
+    unrelease:
+      test_code:
+        - ops/ops-math/math/bincount/tests/ut/op_host/arch35/test_bincount_tiling_arch35.cpp
+      non_delivery: null
+      open_source: null
