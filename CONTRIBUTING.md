@@ -41,31 +41,13 @@
     │   └── tests                                        
     │   │   ├── test_${op_name}.py                       # 算子测试文件
     │   ├── CMakeLists.txt                               # 算子编译配置文件
+    │   ├── README.md                                    # 算子README文档
     ```
-  
-  *   **商用主干算子**：
-  ```
-    ${op_class}                                          # 算子分类
-    ├── ${op_name}                                       # 算子名
-    │   ├── op_host                                      # 算子定义、Tiling相关实现
-    │   │   ├── ${op_name}_def.cpp                       # 算子定义文件
-    │   │   ├── ${op_name}_tiling.cpp                    # 算子Tiling实现文件
-    │   │   └── CMakeLists.txt
-    │   ├── op_kernel                                    # 算子Kernel目录
-    │   │   ├── ${op_name}.cpp                           # Kernel入口文件，包含主函数和调度逻辑
-    │   │   ├── ${op_name}.h                             # Kernel实现文件，定义Kernel头文件，包含函数说明、结构定义、逻辑实现
-    │   │   ├── ${op_name}_tiling_data.h                 # TilingData文件，存储Tiling策略相关配置信息
-    │   │   └── ${op_name}_tiling_key.h                  # TilingKey文件，定义Tiling策略的key，标识不同划分方式
-    │   ├── CMakeLists.txt                               # 算子编译配置文件，保留原文件即可
-    │   └── README.md                                    # 算子说明文档
-    │   └── tests                                        # 算子测试文件
-    │   │   ├── ut                                       # 算子ut测试文件
-  ```
 
   开发完成提交PR后，请检查以下内容：
-  - 代码交付件完整性（含测试用例代码）  
-  - PR 是否已关联对应 Issue  
+  - 代码交付件完整性：需包含算子kernel实现、算子测试文件、算子README文档（文档中说明算子提交人、功能、参数说明）
   - 是否签署 CLA  
+  - PR 是否已关联对应 Issue
 
   #### 4. CI门禁
   通过评论 `compile` 指令触发开源仓门禁，并依据 CI 检测结果进行修改，目前CI门禁包含以下检查项：
@@ -83,6 +65,25 @@
 
   #### 6. Maintainer检视合入
   Committer 检视通过后，标注 `/lgtm`标签。Maintainer 将在1天内进行最终审核，确认无问题后，将标注 `/approve` 标签合入PR。
+
+  #### 合入标准算子
+  ```
+    ${op_class}                                          # 算子分类
+    ├── ${op_name}                                       # 算子名
+    │   ├── op_host                                      # 算子定义、Tiling相关实现
+    │   │   ├── ${op_name}_def.cpp                       # 算子定义文件
+    │   │   ├── ${op_name}_tiling.cpp                    # 算子Tiling实现文件
+    │   │   └── CMakeLists.txt
+    │   ├── op_kernel                                    # 算子Kernel目录
+    │   │   ├── ${op_name}.cpp                           # Kernel入口文件，包含主函数和调度逻辑
+    │   │   ├── ${op_name}.h                             # Kernel实现文件，定义Kernel头文件，包含函数说明、结构定义、逻辑实现
+    │   │   ├── ${op_name}_tiling_data.h                 # TilingData文件，存储Tiling策略相关配置信息
+    │   │   └── ${op_name}_tiling_key.h                  # TilingKey文件，定义Tiling策略的key，标识不同划分方式
+    │   ├── CMakeLists.txt                               # 算子编译配置文件，保留原文件即可
+    │   └── README.md                                    # 算子说明文档
+    │   └── tests                                        # 算子测试文件
+    │   │   ├── ut                                       # 算子ut测试文件
+  ```
 
 ### 算子Bug修复
 
