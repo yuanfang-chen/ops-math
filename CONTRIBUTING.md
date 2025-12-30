@@ -88,7 +88,7 @@
     - 代码交付件完整性：需包含op_host算子tiling实现、op_kernel算子kernel实现、算子UT测试文件以及标准README文档。   
     - 是否签署 CLA   
     - PR 是否已关联对应 Issue    
-    - 代码是否符合《C++ 编程规范(https://gitcode.com/cann/community/blob/master/contributor/coding-standards/C++%20Coding%20standards.md)》   
+    - 代码是否符合《[C++ 编程规范](https://gitcode.com/cann/community/blob/master/contributor/coding-standards/C++%20Coding%20standards.md)》  
     - 代码是否编译通过  
     - 代码是否符合标准算子基础编程规范
 
