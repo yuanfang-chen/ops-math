@@ -19,7 +19,7 @@
 
 **前提条件**：
 *   **Docker环境**：宿主机已安装Docker引擎（版本1.11.2及以上）。
-*   **驱动与固件**：宿主机已安装昇腾NPU的[驱动与固件]（https://www.hiascend.com/hardware/firmware-drivers/community?product=1&model=30&cann=8.0.RC3.alpha002&driver=1.0.26.alpha）Ascend HDK 24.1.0版本以上。安装指导详见《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850alpha002/softwareinst/instg/instg_0005.html?Mode=PmIns&OS=openEuler&Software=cannToolKit)》。
+*   **驱动与固件**：宿主机已安装昇腾NPU的[驱动与固件](https://www.hiascend.com/hardware/firmware-drivers/community?product=1&model=30&cann=8.0.RC3.alpha002&driver=1.0.26.alpha)Ascend HDK 24.1.0版本以上。安装指导详见《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850alpha002/softwareinst/instg/instg_0005.html?Mode=PmIns&OS=openEuler&Software=cannToolKit)》。
 
 ### 1. 下载镜像
 拉取已预集成CANN软件包及`ops-math`所需依赖的镜像。
@@ -134,10 +134,10 @@ add_example result[7] is: 2.000000
 
 ``` text
 add_example/
-├── op_kernel/               # Device侧核函数实现（运行在NPU上）
+├── op_kernel/               # 运行在NPU上
 │   ├── add_example.cpp      # Kernel入口
-│   └── add_example.h        # **核心计算逻辑实现文件（本次修改目标）**
-└── op_host/                 # Host侧实现（运行在CPU上）
+│   └── add_example.h        # 核心计算逻辑实现文件（本次修改目标）
+└── op_host/                 # 运行在CPU上
     └── add_example_tiling.cpp # 数据切分策略
 ```
 
