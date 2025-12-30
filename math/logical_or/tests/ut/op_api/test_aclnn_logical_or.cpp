@@ -34,34 +34,6 @@ protected:
     }
 };
 
-// TEST_F(l2_logical_or_test, aclnnLogicalOr_1_11_34_22_19_6_5_1_float_nd_23_11_34_22_1_1_5_5_float_nd_testcase001) {
-//   // left input
-//   const vector<int64_t>& selfShape = {1,11,34,22,19,6,5,1};
-//   aclDataType selfDtype = ACL_FLOAT;
-//   aclFormat selfFormat = ACL_FORMAT_ND;
-//   // right input
-//   const vector<int64_t>& otherShape = {23,11,34,22,1,1,5,5};
-//   aclDataType otherDtype = ACL_FLOAT;
-//   aclFormat otherFormat = ACL_FORMAT_ND;
-//   // output
-//   const vector<int64_t>& outShape = {23,11,34,22,19,6,5,5};
-//   aclDataType outDtype = ACL_FLOAT;
-//   aclFormat outFormat = ACL_FORMAT_ND;
-
-//   auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-//   auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-//   auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
-
-//   auto ut = OP_API_UT(aclnnLogicalOr, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-//   // SAMPLE: only test GetWorkspaceSize
-//   uint64_t workspaceSize = 0;
-//   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-//   // SAMPLE: precision simulate
-//   ut.TestPrecision();
-// }
-
 TEST_F(l2_logical_or_test, aclnnLogicalOr_223_32_17_17_float16_nchw_223_1_1_17_float16_nchw_testcase002)
 {
     // left input
@@ -324,64 +296,6 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_23_71_16_5_1_bool_nd_1_1_16_5_23_bool_
     // SAMPLE: precision simulate
     // ut.TestPrecision(); // comment bcz of timeout in model tests (64132 ms)
 }
-
-// //TODO: COMPLEX64 NOT SUPPORT NOW
-// TEST_F(l2_logical_or_test, aclnnLogicalOr_23_71_complex64_nd_23_1_complex64_nd_testcase011) {
-//   // left input
-//   const vector<int64_t>& selfShape = {23,71};
-//   aclDataType selfDtype = ACL_COMPLEX64;
-//   aclFormat selfFormat = ACL_FORMAT_ND;
-//   // right input
-//   const vector<int64_t>& otherShape = {23,1};
-//   aclDataType otherDtype = ACL_COMPLEX64;
-//   aclFormat otherFormat = ACL_FORMAT_ND;
-//   // output
-//   const vector<int64_t>& outShape = {23,71};
-//   aclDataType outDtype = ACL_COMPLEX64;
-//   aclFormat outFormat = ACL_FORMAT_ND;
-
-//   auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-//   auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-//   auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
-
-//   auto ut = OP_API_UT(aclnnLogicalOr, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-//   // SAMPLE: only test GetWorkspaceSize
-//   uint64_t workspaceSize = 0;
-//   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-//   // SAMPLE: precision simulate
-//   ut.TestPrecision();
-// }
-
-// //TODO: COMPLEX128 NOT SUPPORT NOW
-// TEST_F(l2_logical_or_test, aclnnLogicalOr_1_65_23_complex128_nd_55_1_1_complex128_nd_testcase012) {
-//   // left input
-//   const vector<int64_t>& selfShape = {1,65,23};
-//   aclDataType selfDtype = ACL_COMPLEX128;
-//   aclFormat selfFormat = ACL_FORMAT_ND;
-//   // right input
-//   const vector<int64_t>& otherShape = {55,1,1};
-//   aclDataType otherDtype = ACL_COMPLEX128;
-//   aclFormat otherFormat = ACL_FORMAT_ND;
-//   // output
-//   const vector<int64_t>& outShape = {55,65,23};
-//   aclDataType outDtype = ACL_COMPLEX128;
-//   aclFormat outFormat = ACL_FORMAT_ND;
-
-//   auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-//   auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-//   auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
-
-//   auto ut = OP_API_UT(aclnnLogicalOr, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-//   // SAMPLE: only test GetWorkspaceSize
-//   uint64_t workspaceSize = 0;
-//   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-//   // SAMPLE: precision simulate
-//   ut.TestPrecision();
-// }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_64_31_31_16_uint8_nhwc_64_31_1_1_uint8_nhwc_float16_testcase013)
 {
