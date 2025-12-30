@@ -230,7 +230,7 @@ msprof --application="./test_aclnn_add_example"
 一个健壮的算子需要应对各种合法的输入。通过修改example测试用例中的输入数据，可以验证算子在多种场景下的功能正确性。
 
 ### 1. 修改测试输入
-找到并编辑`AddExample`的[example](./examples/add_example/examples/test_aclnn_add_example)，修改输入张量的形状和数值。
+找到并编辑`AddExample`的[example](./examples/add_example/examples/test_aclnn_add_example.cpp)，修改输入张量的形状和数值。
 
 - **修改输入、输出数据**：
 修改输入、输出的shape信息，以及初始化数据，构造相应的输入、输出tensor。
