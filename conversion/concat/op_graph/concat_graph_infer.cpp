@@ -12,29 +12,20 @@
  * \brief concat operater graph infer resource
  */
 
-#include "../op_host/concat_infershape.h"
+#include "register/op_impl_registry.h"
 #include "log/log.h"
-#include <cstdint>
-#include "op_util.h"
 
 using namespace ge;
 namespace ops {
-
-ge::graphStatus InferDataTypeForConcatAndConcatD(gert::InferDataTypeContext* context, int64_t inputIndex)
+static ge::graphStatus InferDataTypeForConcat(gert::InferDataTypeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeForConcatAndConcatD");
-    auto inputDesc = context->GetDynamicInputDesc(inputIndex, 0);
+    OP_LOGD(context->GetNodeName(), "Begin to do InferDataTypeForConcat");
+    auto inputDesc = context->GetDynamicInputDesc(1, 0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
     auto inputDataType = inputDesc->GetDataType();
-
     context->SetOutputDataType(0, inputDataType);
-    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeForConcatAndConcatD");
+    OP_LOGD(context->GetNodeName(), "End to do InferDataTypeForConcat");
     return ge::GRAPH_SUCCESS;
-}
-
-ge::graphStatus InferDataTypeForConcat(gert::InferDataTypeContext* context)
-{
-    return InferDataTypeForConcatAndConcatD(context, INPUT_IDX);
 }
 
 IMPL_OP(Concat).InferDataType(InferDataTypeForConcat);
