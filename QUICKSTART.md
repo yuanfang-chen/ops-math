@@ -143,7 +143,7 @@ add_example/
     └── add_example_tiling.cpp # 数据切分策略
 ```
 
-### 2. 修改kernel实现中计算逻辑：
+### 2. 修改kernel实现中计算逻辑
 找到AddExample算子的核心kernel实现文件[add_example.h](./examples/add_example/op_kernel/add_example.h)，尝试在compute函数中增加打印：
 
 ```
@@ -165,7 +165,7 @@ __aicore__ inline void AddExample<T>::Compute(int32_t progress)
 ```
 保存修改。
 
-### 3.重新编译、部署与验证：
+### 3.重新编译、部署与验证
 
 重复[编译部署](#二编译部署)章节中的第2至第5步：
 1. **重新编译**：回到根目录，`bash build.sh --pkg --soc=ascend910b --ops=add_example`。
