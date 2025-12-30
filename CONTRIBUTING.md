@@ -47,7 +47,7 @@
   - 代码交付件：需包含算子kernel实现、算子测试文件、算子README文档（文档中说明算子提交人、功能、参数说明）
   - 是否签署 CLA  
   - PR 是否已关联对应 Issue
-  - 代码是否符合《C++ 编程规范(https://gitcode.com/cann/community/blob/master/contributor/coding-standards/C++%20Coding%20standards.md)》
+  - 代码是否符合《[C++ 编程规范](https://gitcode.com/cann/community/blob/master/contributor/coding-standards/C++%20Coding%20standards.md)》
   - 代码是否编译通过
 
   ### 4. CI门禁
