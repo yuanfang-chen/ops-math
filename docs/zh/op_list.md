@@ -36,6 +36,16 @@
   </tr>
   <tr>
     <td>math</td>
+    <td><a href="../../math/add_n/README.md">add_n</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>对输入进行主元素相加求和操作。</td>
+  </tr>
+  <tr>
+    <td>math</td>
     <td><a href="../../math/adjacent_difference/README.md">adjacent_difference</a></td>
     <td>√</td>
     <td>√</td>
@@ -143,6 +153,16 @@
     <td>√</td>
     <td>AI Core</td>
     <td>判断张量中哪些元素是无限大值，即为inf、-inf。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/is_nan/README.md">is_nan</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>判断张量中哪些元素是nan。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -413,6 +433,16 @@
     <td>√</td>
     <td>AI CPU</td>
     <td>该算子沿指定维度将多个输入张量进行拼接。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
+    <td><a href="../../conversion/clip_by_value/README.md">clip_by_value</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子将输入的所有元素限制在[clipValueMin,clipValueMax]范围内。</td>
   </tr>
   <tr>
     <td>conversion</td>
