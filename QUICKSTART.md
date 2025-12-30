@@ -27,10 +27,12 @@
 *   **操作步骤**：
     1.  以root用户登录宿主机。
     2.  执行拉取命令（请根据你的宿主机架构选择）：
+        * ARM架构：
         ```bash
-        # 示例：拉取ARM架构的CANN开发镜像
         docker pull --platform=arm64 swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.5.0-910b-ubuntu22.04-py3.10-ops
-        # 示例：拉取X86架构的CANN开发镜像
+        ```
+        * X86架构：
+        ```bash
         docker pull --platform=amd64 swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.5.0-910b-ubuntu22.04-py3.10-ops
         ```
         > **注意**：正常网速下，镜像下载时间约为5-10分钟。
