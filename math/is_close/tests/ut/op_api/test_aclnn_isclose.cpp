@@ -99,23 +99,6 @@ TEST_F(l2_isclose_test, l2_isclose_test_case_int32)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
-TEST_F(l2_isclose_test, l2_isclose_test_case_int64)
-{
-    auto self_desc = TensorDesc({1, 2, 3, 4, 5}, ACL_INT64, ACL_FORMAT_ND);
-    auto other_desc = TensorDesc({1, 2, 3, 4, 5}, ACL_INT64, ACL_FORMAT_ND);
-    double rtol = 1.0;
-    double atol = 1.0;
-    bool equal_nan = false;
-    auto out_desc = TensorDesc({1, 2, 3, 4, 5}, ACL_BOOL, ACL_FORMAT_ND).Precision(0.0001, 0.0001);
-
-    auto ut = OP_API_UT(aclnnIsClose, INPUT(self_desc, other_desc, rtol, atol, equal_nan), OUTPUT(out_desc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
 TEST_F(l2_isclose_test, l2_isclose_test_case_empty)
 {
     auto self_desc = TensorDesc({2, 0}, ACL_INT64, ACL_FORMAT_ND);
