@@ -11,7 +11,7 @@
 开发者贡献场景主要包括：
 ### 贡献新算子
   算子开发贡献流程如下：
-  ![算子开发贡献流程](./docs/figures/算子开发贡献流程.png "算子开发贡献流程图")
+  ![算子开发贡献流程](./docs/zh/figures/算子开发贡献流程.png "算子开发贡献流程图")
 
   如果您有全新的算子希望基于 NPU 进行设计与实现，欢迎在 Issue 中提出您的想法与设计方案。完整的贡献流程如下：
 
@@ -88,12 +88,12 @@
     │   │   ├── ut                                       # 算子UT测试文件
   ```
   开发完成提交PR后，需满足代码上库**专业标准**：
-    - 代码交付件完整性：需包含op_host算子tiling实现、op_kernel算子kernel实现、算子UT测试文件以及标准README文档。
-    - 是否签署 CLA  
-    - PR 是否已关联对应 Issue
-    - 代码是否符合《C++ 编程规范(https://gitcode.com/cann/community/blob/master/contributor/coding-standards/C++%20Coding%20standards.md)》
-    - 代码是否编译通过
-    - 代码是否符合《标准算子基础编程规范》
+    - 代码交付件完整性：需包含op_host算子tiling实现、op_kernel算子kernel实现、算子UT测试文件以及标准README文档。   
+    - 是否签署 CLA   
+    - PR 是否已关联对应 Issue    
+    - 代码是否符合《C++ 编程规范(https://gitcode.com/cann/community/blob/master/contributor/coding-standards/C++%20Coding%20standards.md)》   
+    - 代码是否编译通过  
+    - 代码是否符合《标准算子基础编程规范》  
 
 
 ### 算子Bug修复
