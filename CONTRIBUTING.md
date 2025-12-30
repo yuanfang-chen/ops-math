@@ -32,8 +32,8 @@
   若需求被接纳，sig成员将为您分配合适的算子分类路径（如：`experimental/math`），以便您将新增算子提交至对应目录。
 
   #### 3. 提交 PR  
-  在方案确定后，即可开始开发工作。新增算子的交付内容可基于最小交付件结构调整，请参考以下最小交付件进行检查。其中 `${op_name}` 为新增算子名称。
-  *   **生态实验性算子（experimental目录下）**：
+  在方案确定后，即可开始开发工作。新增生态实验性算子的交付内容可基于最小交付件结构调整，请参考以下最小交付件开发。其中 `${op_name}` 为新增算子名称。
+
     ```
     ${op_class}                                          # 算子分类
     ├── ${op_name}                                       # 算子名
@@ -44,10 +44,12 @@
     │   ├── README.md                                    # 算子README文档
     ```
 
-  开发完成提交PR后，请检查以下内容：
+  开发完成提交PR后，需满足代码上库**基础标准**：
   - 代码交付件完整性：需包含算子kernel实现、算子测试文件、算子README文档（文档中说明算子提交人、功能、参数说明）
   - 是否签署 CLA  
   - PR 是否已关联对应 Issue
+  - 代码是否符合《C++ 编程规范(https://gitcode.com/cann/community/blob/master/contributor/coding-standards/C++%20Coding%20standards.md)》
+  - 代码是否编译通过
 
   #### 4. CI门禁
   通过评论 `compile` 指令触发开源仓门禁，并依据 CI 检测结果进行修改，目前CI门禁包含以下检查项：
@@ -66,7 +68,8 @@
   #### 6. Maintainer检视合入
   Committer 检视通过后，标注 `/lgtm`标签。Maintainer 将在1天内进行最终审核，确认无问题后，将标注 `/approve` 标签合入PR。
 
-  #### 合入标准算子
+  #### 附：合入标准算子
+  新增标准算子的最小交付件如下，请参考以下交付件开发。
   ```
     ${op_class}                                          # 算子分类
     ├── ${op_name}                                       # 算子名
@@ -82,8 +85,16 @@
     │   ├── CMakeLists.txt                               # 算子编译配置文件，保留原文件即可
     │   └── README.md                                    # 算子说明文档
     │   └── tests                                        # 算子测试文件
-    │   │   ├── ut                                       # 算子ut测试文件
+    │   │   ├── ut                                       # 算子UT测试文件
   ```
+  开发完成提交PR后，需满足代码上库**专业标准**：
+    - 代码交付件完整性：需包含op_host算子tiling实现、op_kernel算子kernel实现、算子UT测试文件以及标准README文档。
+    - 是否签署 CLA  
+    - PR 是否已关联对应 Issue
+    - 代码是否符合《C++ 编程规范(https://gitcode.com/cann/community/blob/master/contributor/coding-standards/C++%20Coding%20standards.md)》
+    - 代码是否编译通过
+    - 代码是否符合《标准算子基础编程规范》
+
 
 ### 算子Bug修复
 
