@@ -25,12 +25,12 @@
 
   同时，请在提交的 Issue 中评论`/assign @yourself` 认领该任务。
 
-  #### 2. 需求评审
+  ### 2. 需求评审
   Sig组将在1天内指派Committer对您提交的 Issue 进行评审并给出修改意见。请在完成修改后，于 Issue 中@对应Committer。
 
   若需求被接纳，sig成员将为您分配合适的算子分类路径（如：`experimental/math`），以便您将贡献的算子提交至对应目录。
 
-  #### 3. 提交 PR  
+  ### 3. 提交 PR  
   算子交付件如下：
 
     ```
@@ -50,7 +50,7 @@
   - 代码是否符合《C++ 编程规范(https://gitcode.com/cann/community/blob/master/contributor/coding-standards/C++%20Coding%20standards.md)》
   - 代码是否编译通过
 
-  #### 4. CI门禁
+  ### 4. CI门禁
   通过评论 `compile` 指令触发开源仓门禁，并依据 CI 检测结果进行修改，目前CI门禁包含以下检查项：
   - 代码编译
   - 静态检查（如涉及codecheck误报，请提交给sig成员屏蔽）
@@ -59,13 +59,13 @@
 
   门禁通过后，请在关联的 Issue 中@指派的Committer。
 
-  #### 5. Committer检视
+  ### 5. Committer检视
   Committer检视后将在2天内反馈检视意见，请完成所有修改后@指派的Committer。
 
-  #### 6. Maintainer检视合入
+  ### 6. Maintainer检视合入
   Committer 检视通过后，标注 `/lgtm`标签。Maintainer 将在1天内进行最终审核，确认无问题后，将标注 `/approve` 标签合入PR。
 
-  #### 7. 标准算子
+  ### 7. 标准算子
   生态贡献算子交付件已尽可能简化，以下为标准算子交付件：
   ```
     ${op_class}                                          # 算子分类
