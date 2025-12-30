@@ -12,7 +12,7 @@ include_guard(GLOBAL)
 
 if(json_FOUND)
     return()
-endif
+endif()
 
 unset(json_FOUND CACHE)
 unset(JSON_INCLUDE CACHE)
