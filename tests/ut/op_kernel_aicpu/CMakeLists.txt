@@ -12,6 +12,8 @@ if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
     ## set variables
     set(AICPU_OP_KERNEL_UT_EXE ${PKG_NAME}_aicpu_op_kernel_ut)
  
+
+ 
     ## add opkernel ut cases dynamic lib: libmath_op_kernel_ut_cases.so
     add_aicpu_opkernel_ut_modules(${AICPU_OP_KERNEL_MODULE_NAME})
  
