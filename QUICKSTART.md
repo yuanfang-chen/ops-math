@@ -167,8 +167,8 @@ __aicore__ inline void AddExample<T>::Compute(int32_t progress)
 
 ### 3.重新编译、部署与验证：
 
-重复[编译部署](#编译部署)章节中的第2至第5步：
-1. **重新编译**：`bash build.sh --pkg --soc=ascend910b --ops=add_example`。
+重复[编译部署](#二编译部署)章节中的第2至第5步：
+1. **重新编译**：回到根目录，`bash build.sh --pkg --soc=ascend910b --ops=add_example`。
 2. **重新安装**：`./build_out/cann-ops-math-*linux*.run`
 3. **重新验证**：`bash build.sh --run_example add_example eager cust --vendor_name=custom`。
 4. **成功标志**：在运行结果中，打印"z = x + y + y"的计算逻辑，且计算结果从`2.000000`变为`3.000000`。
