@@ -114,7 +114,7 @@ if(UT_TEST_ALL OR OP_API_UT)
   endfunction()
 endif()
 
-if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
+if(UT_TEST_ALL AND OP_KERNEL_AICPU_UT)
   set(AICPU_OP_KERNEL_MODULE_NAME ${PKG_NAME}_aicpu_op_kernel_ut CACHE STRING "aicpu_op_kernel ut module name" FORCE)
   message("******************* AICPU_OP_KERNEL_MODULE_NAME is  ${AICPU_OP_KERNEL_MODULE_NAME}" )
   function(add_aicpu_opkernel_ut_modules AICPU_OP_KERNEL_MODULE_NAME)
@@ -442,7 +442,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
   endfunction()
 endif()
 
-if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
+if(UT_TEST_ALL AND OP_KERNEL_AICPU_UT)
   include(${PROJECT_SOURCE_DIR}/cmake/third_party/gtest.cmake)
   function(AddAicpuOpTestCase opName)
     get_filename_component(UT_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
@@ -451,9 +451,12 @@ if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
     file(GLOB KernelFile "${PROJECT_SOURCE_DIR}/*/${opName}/op_kernel_aicpu/${opName}_aicpu.cpp")
 
     ## add object: ${opName}_cases_obj
-    file(GLOB OPKERNEL_CASES_SRC ${UT_DIR}/${opName}/tests/ut/op_kernel_aicpu/test_${opName}*.cpp)
+    file(GLOB OPKERNEL_CASES_SRC ${UT_DIR}/tests/ut/op_kernel_aicpu/test_${opName}*.cpp)
     
     message(STATUS "aicpu kernel info: ${opName}, ${KernelFile}, ${OPKERNEL_CASES_SRC}")
+    if(NOT KernelFile OR NOT OPKERNEL_CASES_SRC)
+      return()
+    endif()
 
     add_library(${opName}_cases_obj OBJECT
             ${KernelFile}
