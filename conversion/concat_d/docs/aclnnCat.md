@@ -70,7 +70,7 @@ aclnnStatus aclnnCat(
       <td>输入</td>
       <td>需要级联的tensor列表，列表长度不超过32</td>
       <td>-</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
       <td>ND</td>
       <td>1-8</td>
       <td>√</td>
@@ -90,7 +90,7 @@ aclnnStatus aclnnCat(
       <td>输出</td>
       <td>输出tensor，且数据类型需要是tensors内部推导之后可转换的类型。</td>
       <td>-</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、BFLOAT16</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
       <td>ND</td>
       <td>-</td>
       <td>-</td>
