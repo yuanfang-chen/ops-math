@@ -144,7 +144,7 @@ add_example/
 ```
 
 ### 2. 修改kernel实现中计算逻辑：
-找到AddExample算子的核心kernel实现文件[add_example.h](./examples/add_example/op_kernel/add_example.h)，尝试在Init函数中增加打印：
+找到AddExample算子的核心kernel实现文件[add_example.h](./examples/add_example/op_kernel/add_example.h)，尝试在compute函数中增加打印：
 
 ```
 __aicore__ inline void AddExample<T>::Compute(int32_t progress)
