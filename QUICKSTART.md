@@ -8,20 +8,21 @@
 1.  **[环境安装](#一环境安装)**：通过Docker快速搭建算子开发环境。
 2.  **[编译部署](#二编译部署)**：编译自定义算子包并进行安装，快速调用算子样例验证。
 3.  **[算子开发](#三算子开发)**：通过修改现有算子Kernel，体验开发、编译、验证的完整闭环。
-4.  **[算子打印与性能采集](#四算子打印与性能采集)**：掌握算子打印和性能采集方法。
+4.  **[算子调试能力](#四算子调试能力)**：掌握算子打印和性能采集方法。
 5.  **[算子验证](#五算子验证)**：学习如何修改样例，以验证算子在不同输入下的功能正确性。
 
 完成以上步骤，你将对算子开发的全流程有一个基础实践认知。
 
 ## 一、环境安装
+### 1. 有环境：Docker安装
 
-算子开发的第一步是获取Atlas A2产品（910B）对应的CANN镜像。
-
+Docker安装环境以Atlas A2产品（910B）为例。
 **前提条件**：
 *   **Docker环境**：宿主机已安装Docker引擎（版本1.11.2及以上）。
 *   **驱动与固件**：宿主机已安装昇腾NPU的[驱动与固件](https://www.hiascend.com/hardware/firmware-drivers/community?product=1&model=30&cann=8.0.RC3.alpha002&driver=1.0.26.alpha)Ascend HDK 24.1.0版本以上。安装指导详见《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850alpha002/softwareinst/instg/instg_0005.html?Mode=PmIns&OS=openEuler&Software=cannToolKit)》。
+    > **注意**：使用`npu-smi info`查看对应的驱动与固件版本。
 
-### 1. 下载镜像
+#### 下载镜像
 拉取已预集成CANN软件包及`ops-math`所需依赖的镜像。
 
 *   **操作步骤**：
@@ -37,12 +38,13 @@
         ```
         > **注意**：正常网速下，镜像下载时间约为5-10分钟。
 
-### 2. Docker运行
+#### Docker运行
 请根据以下命令运行docker：
 
 ```bash
 docker run --name cann_container --device /dev/davinci0 --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc -v /usr/local/dcmi:/usr/local/dcmi -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi -v /usr/local/Ascend/driver/lib64/:/usr/local/Ascend/driver/lib64/ -v /usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info -v /etc/ascend_install.info:/etc/ascend_install.info -it swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.5.0-910b-ubuntu22.04-py3.10-ops bash
 ```
+以下为用户需关注的参数说明：
 | 参数 | 说明 | 注意事项 |
 | :--- | :--- | :--- |
 | `--name cann_container` | 为容器指定名称，便于管理。 | 可自定义。 |
@@ -63,7 +65,7 @@ docker run --name cann_container --device /dev/davinci0 --device /dev/davinci_ma
     cat /usr/local/Ascend/ascend-toolkit/latest/opp/version.info
     ```
 
-**环境就绪意味着**：你已经拥有了一个“开箱即用”的算子开发沙箱。接下来，需要在这个沙箱里验证从源码到可运行算子的完整工具链。
+你已经拥有了一个“开箱即用”的算子开发环境。接下来，需要在这个环境里验证从源码到可运行算子的完整工具链。
 
 ## 二、编译部署
 
@@ -127,63 +129,31 @@ add_example result[7] is: 2.000000
 成功运行AddExample算子后，我们尝试修改这个算子的核函数代码。
 
 ## 三、算子开发
-修改`AddExample`的计算逻辑从`z = x + y`为`z = x + y + y`。
 
-### 1. 了解算子工程结构
-在修改前，先快速了解`AddExample`算子的关键文件：
-
-`AddExample`算子的代码路径为`examples/add_example`，算子核心交付件为`kernel（算子计算逻辑）`和`tiling（算子切分策略）`，分别在`op_kernel`及`op_host`目录下：
-
-``` text
-add_example/
-├── op_kernel/               # 运行在NPU上
-│   ├── add_example.cpp      # Kernel入口
-│   └── add_example.h        # 核心计算逻辑实现文件（本次修改目标）
-└── op_host/                 # 运行在CPU上
-    └── add_example_tiling.cpp # 数据切分策略
-```
-
-### 2. 修改kernel实现中计算逻辑
-找到AddExample算子的核心kernel实现文件[add_example.h](./examples/add_example/op_kernel/add_example.h)，尝试在compute函数中增加打印和Add指令：
+### 1. 修改kernel实现
+找到AddExample算子的核心kernel实现文件`ops-math/examples/add_example/op_kernel/add_example.h`，尝试在Init函数中增加打印：
 
 ```
-__aicore__ inline void AddExample<T>::Compute(int32_t progress)
+__aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const AddExampleTilingData* tilingData)
 {
-    AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
-    AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
-    AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
-    AscendC::Add(zLocal, xLocal, yLocal, tileLength_);
+    // === 在此处添加一行调试打印 ===
+    AscendC::PRINTF("This is AddExample Kernel Init.\n");
 
-    // ==== 添加打印和Add指令 ====
-    AscendC::PRINTF("z = x + y + y\n");
-    AscendC::Add(zLocal, zLocal, yLocal, tileLength_);
-
-    outputQueueZ.EnQue<T>(zLocal);
-    inputQueueX.FreeTensor(xLocal);
-    inputQueueY.FreeTensor(yLocal);
+    blockLength_ = (tilingData->totalLength + AscendC::GetBlockNum() - 1) / AscendC::GetBlockNum();
+    // ... 后续原有代码 ...
 }
 ```
 保存修改。
 
-### 3.重新编译、部署与验证
+### 2.重新编译、部署与验证
 
 重复[编译部署](#二编译部署)章节中的第2至第5步：
 1. **重新编译**：回到根目录，`bash build.sh --pkg --soc=ascend910b --ops=add_example`。
 2. **重新安装**：`./build_out/cann-ops-math-*linux*.run`
 3. **重新验证**：`bash build.sh --run_example add_example eager cust --vendor_name=custom`。
-4. **成功标志**：在运行结果中，打印"z = x + y + y"的计算逻辑，且计算结果从`2.000000`变为`3.000000`。
-```
-add_example result[0] is: 3.000000
-add_example result[1] is: 3.000000
-add_example result[2] is: 3.000000
-add_example result[3] is: 3.000000
-add_example result[4] is: 3.000000
-add_example result[5] is: 3.000000
-add_example result[6] is: 3.000000
-add_example result[7] is: 3.000000
-```
+4. **成功标志**：在运行结果中，除了计算结果，你应能看到打印的"This is AddExample Kernel Init."信息。
 
-## 四、算子打印与性能采集
+## 四、算子调试能力
 以`AddExample`算子为例，在算子中添加打印和采集性能数据。
 
 ### 1. 打印
@@ -232,14 +202,14 @@ add_example result[7] is: 3.000000
     ```
 采集结果在本项目`ops-math/build/`目录，msprof命令执行完成后，会自动解析并导出性能数据结果文件，详细内容请参见：[msprof](https://www.hiascend.com/document/detail/zh/mindstudio/82RC1/T&ITools/Profiling/atlasprofiling_16_0110.html#ZH-CN_TOPIC_0000002504160251)
 
-掌握了调试和调优手段，你的算子开发能力将更加全面。最后，为了确保算子的通用性，需要学习如何构建不同的测试用例对其进行验证。
+掌握了调试手段，你的算子开发能力将更加全面。最后，为了确保算子的通用性，需要学习如何构建不同的测试用例对其进行验证。
 
 ## 五、算子验证
 
 通过修改example样例中的输入数据，可以验证算子在多种场景下的功能正确性。
 
 ### 1. 修改测试输入
-找到并编辑`AddExample`的test_aclnn_add_example.cpp，修改输入张量的形状和数值。
+找到并编辑`AddExample`的`ops-math/examples/add_example/examples/test_aclnn_add_example.cpp`，修改输入张量的形状和数值。
 
 - **修改输入、输出数据**：
 修改输入、输出的shape信息，以及初始化数据，构造相应的输入、输出tensor。
@@ -268,7 +238,7 @@ int main() {
 
 3. 观察输出结果是否符合运算的预期。
 
-## 总结与进阶
+## 开发贡献
 
 开发完成后，可以将完成的算子贡献到算子仓，以下为贡献流程：[贡献指南](CONTRIBUTING.md)。
 
