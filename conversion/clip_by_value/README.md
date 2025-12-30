@@ -79,4 +79,4 @@ $$
 
 | 调用方式   | 样例代码           | 说明                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |
-| 图模式调用 | [](./examples/test_geir_clip_by_value.cpp)   | 通过[算子IR](./op_graph/clip_by_value_proto.h)构图方式调用clip_by_value算子。 |
+| 图模式调用 | [test_geir_clip_by_value](./examples/test_geir_clip_by_value.cpp)   | 通过[算子IR](./op_graph/clip_by_value_proto.h)构图方式调用clip_by_value算子。 |
