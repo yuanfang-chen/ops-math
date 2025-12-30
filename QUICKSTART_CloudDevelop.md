@@ -24,7 +24,7 @@
     -   **检查CANN安装**：
     ```bash
     # 查看CANN Toolkit版本信息，是否为对应的8.5.0版本
-    cat /home/workspace/Ascend/ascend-toolkit/latest/opp/version.info
+    cat /home/developer/Ascend/ascend-toolkit/latest/opp/version.info
     ```
 
 ## 二、编译部署
