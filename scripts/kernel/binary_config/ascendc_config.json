@@ -583,6 +583,7 @@
     {"name":"NonZero", "compute_units": ["ascend910_95"], "auto_sync" : false},
     {"name":"ArgMin", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"FusedMulAddN", "compute_units": ["ascend910_95"], "auto_sync" : false},
+    {"name": "Cdist", "compute_units": ["ascend910_95"], "auto_sync": false},
     {"name":"QuantizedBatchNorm", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false},
     {"name":"UnfoldGrad", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync": true},
     {"name":"SimThreadExponential", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync": false},

@@ -106,6 +106,7 @@ operator_group_4:
   - tanh_grad
   - transform_bias_rescale_qkv
   - as_strided
+  - cdist
   - clip_by_value
 operator_group_5:
   - clip_by_value_v2
