@@ -14,7 +14,7 @@
 完成以上步骤，你将对算子开发的全流程有一个基础实践认知。
 
 ## 一、环境安装
-### 1. 有环境：Docker安装
+### 1. 有环境场景：Docker安装
 
 Docker安装环境以Atlas A2产品（910B）为例。
 **前提条件**：
@@ -51,7 +51,7 @@ docker run --name cann_container --device /dev/davinci0 --device /dev/davinci_ma
 | `--device /dev/davinci0` | 核心：将宿主机的NPU设备卡映射到容器内，可指定映射多张NPU设备卡。 | 必须根据实际情况调整：`davinci0`对应系统中的第0张NPU卡。请先在宿主机执行 `npu-smi info`命令，根据输出显示的设备号（如`NPU 0`, `NPU 1`）来修改此编号。|
 | `-v /usr/local/Ascend/driver/lib64/:/usr/local/Ascend/driver/lib64/` | 关键挂载：将宿主机的NPU驱动库映射到容器内。 | |
 
-### 3. 检查环境
+#### 检查环境
 进入容器后，验证环境和驱动是否正常。
 
 *   **检查NPU设备**：
@@ -66,6 +66,9 @@ docker run --name cann_container --device /dev/davinci0 --device /dev/davinci_ma
     ```
 
 你已经拥有了一个“开箱即用”的算子开发环境。接下来，需要在这个环境里验证从源码到可运行算子的完整工具链。
+
+### 2. 无环境场景：WebIDE开发（建设中）
+对于无环境的用户，提供WebIDE开发方式，目前本方式正在建设中。
 
 ## 二、编译部署
 
