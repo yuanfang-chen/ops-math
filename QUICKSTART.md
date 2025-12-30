@@ -27,10 +27,12 @@
 *   **操作步骤**：
     1.  以root用户登录宿主机。
     2.  执行拉取命令（请根据你的宿主机架构选择）：
+        * ARM架构：
         ```bash
-        # 示例：拉取ARM架构的CANN开发镜像
         docker pull --platform=arm64 swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.5.0-910b-ubuntu22.04-py3.10-ops
-        # 示例：拉取X86架构的CANN开发镜像
+        ```
+        * X86架构：
+        ```bash
         docker pull --platform=amd64 swr.cn-south-1.myhuaweicloud.com/ascendhub/cann:8.5.0-910b-ubuntu22.04-py3.10-ops
         ```
         > **注意**：正常网速下，镜像下载时间约为5-10分钟。
@@ -141,8 +143,8 @@ add_example/
     └── add_example_tiling.cpp # 数据切分策略
 ```
 
-### 2. 修改kernel实现中计算逻辑：
-找到AddExample算子的核心kernel实现文件[add_example.h](./examples/add_example/op_kernel/add_example.h)，尝试在Init函数中增加打印：
+### 2. 修改kernel实现中计算逻辑
+找到AddExample算子的核心kernel实现文件[add_example.h](./examples/add_example/op_kernel/add_example.h)，尝试在compute函数中增加打印和Add指令：
 
 ```
 __aicore__ inline void AddExample<T>::Compute(int32_t progress)
@@ -152,7 +154,8 @@ __aicore__ inline void AddExample<T>::Compute(int32_t progress)
     AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
     AscendC::Add(zLocal, xLocal, yLocal, tileLength_);
 
-    // ==== 添加一行Add指令 ====
+    // ==== 添加打印和Add指令 ====
+    AscendC::PRINTF("z = x + y + y\n");
     AscendC::Add(zLocal, zLocal, yLocal, tileLength_);
 
     outputQueueZ.EnQue<T>(zLocal);
@@ -162,13 +165,13 @@ __aicore__ inline void AddExample<T>::Compute(int32_t progress)
 ```
 保存修改。
 
-### 3.重新编译、部署与验证：
+### 3.重新编译、部署与验证
 
-重复[编译部署](#编译部署)章节中的第2至第5步：
-1. **重新编译**：`bash build.sh --pkg --soc=ascend910b --ops=add_example`。
+重复[编译部署](#二编译部署)章节中的第2至第5步：
+1. **重新编译**：回到根目录，`bash build.sh --pkg --soc=ascend910b --ops=add_example`。
 2. **重新安装**：`./build_out/cann-ops-math-*linux*.run`
 3. **重新验证**：`bash build.sh --run_example add_example eager cust --vendor_name=custom`。
-4. **成功标志**：在运行结果中，计算结果从`2.000000`变为`3.000000`。
+4. **成功标志**：在运行结果中，打印"z = x + y + y"的计算逻辑，且计算结果从`2.000000`变为`3.000000`。
 ```
 add_example result[0] is: 3.000000
 add_example result[1] is: 3.000000
