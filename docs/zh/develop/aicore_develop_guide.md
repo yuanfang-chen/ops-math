@@ -33,9 +33,9 @@
 可通过`build.sh`快速创建算子目录，进入项目根目录，执行如下命令：
 
 ```bash
-# 创建指定算子目录，如bash build.sh --genop=examples/add_example
+# 创建指定算子目录，如bash build.sh --genop=examples/example_ops。
 # ${op_class}表示算子类型，如math类。
-# ${op_name}表示算子名的小写下划线形式，如`AddExample`算子对应为add_example。
+# ${op_name}表示算子名的小写下划线形式，如`ExampleOps`算子对应为example_ops。
 bash build.sh --genop=${op_class}/${op_name}
 ```
 
@@ -334,7 +334,7 @@ __aicore__ inline void AddExample<T>::Process()
 
 为实现该调用方式，需提前生成算子对应的二进制包，配置二进制编译json文件。
 
-以`AddExample`算子为例，在`scripts/kernel/binary_config`目录[ascendc_config.json](../../scripts/kernel/binary_config/ascendc_config.json)中，注册算子的NPU型号和实现模式，示例如下，输入实际name和compute_units即可。
+以`AddExample`算子为例，在`scripts/kernel/binary_config`目录[ascendc_config.json](../../../scripts/kernel/binary_config/ascendc_config.json)中，注册算子的NPU型号和实现模式，示例如下，输入实际name和compute_units即可。
 
 ```json
 {"name":"AddExample", "compute_units": ["${soc_version}"], "auto_sync":true, "impl_mode" : "high_performance"}
@@ -355,7 +355,7 @@ __aicore__ inline void AddExample<T>::Process()
     > 说明：编译过程依赖第三方开源软件，联网场景会自动下载，离线编译场景需要自行安装，具体参考[离线编译](../context/build_offline.md)。
 
     ```bash
-    # 编译指定算子，如--ops=add_example
+    # 编译指定算子，如bash build.sh --pkg --ops=add_example
     bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list}
     ```
    
