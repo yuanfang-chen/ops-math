@@ -155,6 +155,7 @@ __aicore__ inline void AddExample<T>::Compute(int32_t progress)
     AscendC::Add(zLocal, xLocal, yLocal, tileLength_);
 
     // ==== 添加一行Add指令 ====
+    AscendC::PRINTF("z = x + y + y\n");
     AscendC::Add(zLocal, zLocal, yLocal, tileLength_);
 
     outputQueueZ.EnQue<T>(zLocal);
@@ -170,7 +171,7 @@ __aicore__ inline void AddExample<T>::Compute(int32_t progress)
 1. **重新编译**：`bash build.sh --pkg --soc=ascend910b --ops=add_example`。
 2. **重新安装**：`./build_out/cann-ops-math-*linux*.run`
 3. **重新验证**：`bash build.sh --run_example add_example eager cust --vendor_name=custom`。
-4. **成功标志**：在运行结果中，计算结果从`2.000000`变为`3.000000`。
+4. **成功标志**：在运行结果中，打印"z = x + y + y"的计算逻辑，且计算结果从`2.000000`变为`3.000000`。
 ```
 add_example result[0] is: 3.000000
 add_example result[1] is: 3.000000
