@@ -60,6 +60,12 @@ static bool IsAiCoreSupport(const aclTensor* self)
     return CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_910_LIST);
 }
 
+// 判断tensor是否支持非连续
+bool IsGreaterSupportNonContiguous(const aclTensor* self) {
+  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
+  return isSupportNonContiguous && IsAiCoreSupport(self);
+}
+
 // AICORE算子kernel
 static const aclTensor* GreaterAiCore(
     const aclTensor* self, const aclTensor* other, aclTensor* gtOut, aclOpExecutor* executor)

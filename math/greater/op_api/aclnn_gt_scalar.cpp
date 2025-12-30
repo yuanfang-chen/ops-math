@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
- 
+
 #include "aclnn_gt_scalar.h"
 #include "greater.h"
 #include "aclnn_kernels/cast.h"
@@ -250,20 +250,27 @@ aclnnStatus aclnnGtScalarCommon(
         return ACLNN_SUCCESS;
     }
 
-    // self如果非连续，需要转连续
-    auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
-    CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    const aclTensor* selfProcessed = nullptr;
+    if (self->GetDataType() == promoteType && l0op::IsGreaterSupportNonContiguous(self)) {
+        selfProcessed = uniqueExecutor.get()->CreateView(
+            self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+    } else {
+        // self如果非连续，需要转连续
+        auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    // 将输入self的数据类型转换成推导后的数据类型
-    auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
-    CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        // 将输入self的数据类型转换成推导后的数据类型
+        selfProcessed = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
+    }
+
+    CHECK_RET(selfProcessed != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 将other转换为tensor，并且数据类型转换为推导后的数据类型
     auto otherTensor = uniqueExecutor.get()->ConvertToTensor(other, promoteType);
     CHECK_RET(otherTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 调用l0算子GreaterEqual进行计算
-    auto GreaterEqualResult = l0op::Greater(selfCasted, otherTensor, uniqueExecutor.get());
+    auto GreaterEqualResult = l0op::Greater(selfProcessed, otherTensor, uniqueExecutor.get());
     CHECK_RET(GreaterEqualResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 将输入self的数据类型转换成推导后的数据类型

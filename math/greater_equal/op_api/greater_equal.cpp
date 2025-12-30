@@ -54,6 +54,12 @@ static inline bool IsAiCoreSupport(const aclTensor *self) {
   return op::CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST);
 }
 
+// 判断tensor是否支持非连续
+bool IsGreaterEqualSupportNonContiguous(const aclTensor* self) {
+  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
+  return isSupportNonContiguous && IsAiCoreSupport(self);
+}
+
 const aclTensor *GreaterEqual(const aclTensor *self, const aclTensor *other, aclOpExecutor *executor) {
   L0_DFX(GreaterEqual, self, other);
 

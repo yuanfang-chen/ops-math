@@ -17,6 +17,8 @@ namespace l0op {
 
 const aclTensor* Greater(const aclTensor* self, const aclTensor* other, aclOpExecutor* executor);
 
+// 判断tensor是否支持非连续
+bool IsGreaterSupportNonContiguous(const aclTensor* self);
 }
 
 #endif // PTA_NPU_OP_API_INC_LEVEL0_OP_GTTENSOR_OP_H_

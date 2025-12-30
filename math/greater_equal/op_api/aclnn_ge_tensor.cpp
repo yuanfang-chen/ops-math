@@ -181,27 +181,41 @@ static aclnnStatus aclnnGeTensorCommon(const aclTensor *self, const aclTensor *o
     return ACLNN_SUCCESS;
   }
 
-  // self如果非连续，需要转连续
-  auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
-  CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  // 处理self输入
+  const aclTensor* selfProcessed = nullptr;
+  if (promoteType == self->GetDataType() && l0op::IsGreaterEqualSupportNonContiguous(self)) {
+      selfProcessed = uniqueExecutor.get()->CreateView(
+          self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+  } else {
+      // self如果非连续，需要转连续
+      auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+      CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 将输入self的数据类型转换成推导后的数据类型
-  auto selfCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
-  CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+      // 将输入self的数据类型转换成推导后的数据类型
+      selfProcessed = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
+  }
+  CHECK_RET(selfProcessed != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  
+  // 处理other输入
+  const aclTensor* otherProcessed = nullptr;
+  if (promoteType == other->GetDataType() && l0op::IsGreaterEqualSupportNonContiguous(other)) {
+      otherProcessed = uniqueExecutor.get()->CreateView(
+          other, other->GetViewShape(), other->GetStorageShape(), other->GetViewStrides(), other->GetViewOffset());
+  } else {
+      // other如果非连续，需要转连续
+      auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
+      CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // other如果非连续，需要转连续
-  auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
-  CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-  // 将输入other的数据类型转换成推导后的数据类型
-  auto otherCasted = l0op::Cast(otherContiguous, promoteType, uniqueExecutor.get());
-  CHECK_RET(otherCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+      // 将输入other的数据类型转换成推导后的数据类型
+      otherProcessed = l0op::Cast(otherContiguous, promoteType, uniqueExecutor.get());
+  }
+  CHECK_RET(otherProcessed != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 调用l0算子GreaterEqual进行计算
-  auto greaterEqualResult = l0op::GreaterEqual(selfCasted, otherCasted, uniqueExecutor.get());
+  auto greaterEqualResult = l0op::GreaterEqual(selfProcessed, otherProcessed, uniqueExecutor.get());
   CHECK_RET(greaterEqualResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 将输入self的数据类型转换成推导后的数据类型
+  // 将输出的数据类型转换成推导后的数据类型
   auto greaterEqualResultCasted = l0op::Cast(greaterEqualResult, out->GetDataType(), uniqueExecutor.get());
   CHECK_RET(greaterEqualResultCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
