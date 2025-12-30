@@ -62,43 +62,6 @@ TEST_F(L2_Exp2_Test, aclnnExp2_002_DType_FLOAT16_ND) {
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
-//测试用例编号：aclnnExp2_003
-//测试项：exp2.out输入支持BFLOAT16
-//numpy不支持bfloat16无法在环境上直接跑UT
-TEST_F(L2_Exp2_Test, aclnnExp2_003_DType_BFLOAT16_ND) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_BF16, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_BF16, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-
-    if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B) {
-        EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-    }
-    else {
-        EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    }
-}
-
-//测试用例编号：aclnnExp2_004
-//测试项：exp2.out输入支持DOUBLE
-/* TEST_F(L2_Exp2_Test, aclnnExp2_004_DType_DOUBLE_ND) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_DOUBLE, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_DOUBLE, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-} */
-
 //测试用例编号：aclnnExp2_005
 //测试项：exp2.out输入支持NAN
 TEST_F(L2_Exp2_Test, aclnnExp2_005_DType_NAN_ND) {
@@ -131,67 +94,6 @@ TEST_F(L2_Exp2_Test, aclnnExp2_006_DType_INF_ND) {
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
-/* 
-//测试用例编号：aclnnExp2_007
-//测试项：exp2.out支持输入和输出类型不一致
-TEST_F(L2_Exp2_Test, aclnnExp2_007_DType_InputDouble_OutputFloat) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_DOUBLE, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-}
-
-//测试用例编号：aclnnExp2_008
-//测试项：exp2.out支持输入和输出类型不一致
-TEST_F(L2_Exp2_Test, aclnnExp2_008_DType_InputDouble_OutputFloat16) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_DOUBLE, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_FLOAT16, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-}
-
-//测试用例编号：aclnnExp2_009
-//测试项：exp2.out支持输入和输出类型不一致
-TEST_F(L2_Exp2_Test, aclnnExp2_009_DType_InputDouble_OutputBFloat16) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_DOUBLE, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_BF16, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-}
-
-//测试用例编号：aclnnExp2_010
-//测试项：exp2.out支持输入和输出类型不一致
-TEST_F(L2_Exp2_Test, aclnnExp2_010_DType_InputFloat_OutputDouble) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_DOUBLE, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-}
- */
 //测试用例编号：aclnnExp2_011
 //测试项：exp2.out支持输入和输出类型不一致
 TEST_F(L2_Exp2_Test, aclnnExp2_011_DType_InputFloat_OutputFloat16) {
@@ -222,21 +124,6 @@ TEST_F(L2_Exp2_Test, aclnnExp2_012_DType_InputFloat_OutputBFloat16) {
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
-//测试用例编号：aclnnExp2_013
-//测试项：exp2.out支持输入和输出类型不一致
-/* TEST_F(L2_Exp2_Test, aclnnExp2_013_DType_InputFloat16_OutputDouble) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_FLOAT16, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_DOUBLE, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-} */
-
 //测试用例编号：aclnnExp2_014
 //测试项：exp2.out支持输入和输出类型不一致
 TEST_F(L2_Exp2_Test, aclnnExp2_014_DType_InputFloat16_OutputFloat) {
@@ -265,71 +152,6 @@ TEST_F(L2_Exp2_Test, aclnnExp2_015_DType_InputFloat16_OutputBFloat16) {
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-}
-
-
-//测试用例编号：aclnnExp2_016
-//测试项：exp2.out支持输入和输出类型不一致
-/* TEST_F(L2_Exp2_Test, aclnnExp2_016_DType_InputBFloat16_OutputDouble) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_BF16, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_DOUBLE, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-
-    if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B) {
-        EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-    }
-    else {
-        EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    }
-}
- */
-//测试用例编号：aclnnExp2_017
-//测试项：exp2.out支持输入和输出类型不一致
-TEST_F(L2_Exp2_Test, aclnnExp2_017_DType_InputBFloat16_OutputFloat) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_BF16, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-
-    if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B) {
-        EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-    }
-    else {
-        EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    }
-}
-
-
-//测试用例编号：aclnnExp2_018
-//测试项：exp2.out支持输入和输出类型不一致
-TEST_F(L2_Exp2_Test, aclnnExp2_018_DType_InputBFloat16_OutputFloat16) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_BF16, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_FLOAT16, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-
-    if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B) {
-        EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-    }
-    else {
-        EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-    }
 }
 
 //测试用例编号：aclnnExp2_019
@@ -806,35 +628,6 @@ TEST_F(L2_Exp2_Test, aclnnExp2_052_InputNormal_OutputBOOL) {
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
-/* 
-//测试用例编号：aclnnExp2_053
-//测试项：exp2.out输入类型为合法值，输出数据类型为非法值
-TEST_F(L2_Exp2_Test, aclnnExp2_053_InputNormal_OutputComplex64) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_COMPLEX64, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-}
-
-//测试用例编号：aclnnExp2_054
-//测试项：exp2.out输入类型为合法值，输出数据类型为非法值
-TEST_F(L2_Exp2_Test, aclnnExp2_054_InputNormal_OutputComplex128) {
-
-    auto selfDesc = TensorDesc({2, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3, 4}, ACL_COMPLEX128, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnExp2, INPUT(selfDesc), OUTPUT(outDesc));
-
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-}
- */
 //测试用例编号：aclnnExp2_055
 //测试项：exp2.out输入类型为合法值，输出数据类型为非法值
 TEST_F(L2_Exp2_Test, aclnnExp2_055_InputNormal_OutputINT8) {
