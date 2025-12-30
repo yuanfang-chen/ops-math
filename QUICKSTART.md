@@ -90,7 +90,12 @@ cd ops-math
 # 编译命令格式：bash build.sh --pkg --soc=<芯片版本> --ops=<算子名>
 bash build.sh --pkg --soc=ascend910b --ops=add_example
 ```
-> 成功标志：在build_out目录下生成名为 cann-ops-math-*_linux-*.run 的自定义算子安装包。
+
+若提示如下信息，说明编译成功。
+```bash
+Self-extractable archive "cann-ops-math-custom_linux-${arch}.run" successfully created.
+```
+编译成功后，run包存放于项目根目录的build_out目录下。
 
 ### 3. 安装自定义算子包
 ```bash
