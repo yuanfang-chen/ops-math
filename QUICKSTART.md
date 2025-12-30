@@ -93,7 +93,7 @@ bash build.sh --pkg --soc=ascend910b --ops=add_example
 
 若提示如下信息，说明编译成功。
 ```bash
-Self-extractable archive "cann-ops-math-custom_linux-${arch}.run" successfully created.
+Self-extractable archive "cann-ops-math-custom-linux.${arch}.run" successfully created.
 ```
 编译成功后，run包存放于项目根目录的build_out目录下。
 
@@ -138,7 +138,7 @@ add_example result[7] is: 2.000000
 ### 1. 了解算子工程结构
 在修改前，先快速了解[AddExample算子](./examples/add_example/)的关键文件：
 
-内置算子的工程目录结构如下，核心代码为`op_host`下`${op_name}_tiling.cpp`文件，以及`op_kernel`下`${op_name}.h`文件：
+内置算子的工程目录结构如下，核心代码为`op_host`下`${op_name}_tiling.cpp`文件，以及`op_kernel`下`${op_name}.cpp`和`${op_name}.h`文件：
 
 ``` text
 add_example/
