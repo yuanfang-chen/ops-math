@@ -28,7 +28,7 @@ namespace ge {
 * qint8, quint8, qint32, qint16, quint16, uint16, complex128, uint32, uint64, bool.
 * @li paddings: A Tensor of type int32 or int64, specify the padding sizes.
 * The size of paddings should be twice of the x shape size.
-* @li constant_values: A optional Tensor, dtype same as "x". 
+* @li constant_values: A optional Tensor, dtype same as "x".
 * Is used only in "constant" mode.
 
 * @par Attributes:
@@ -39,16 +39,19 @@ namespace ge {
 * In reflect mode the padded value do not include the borders,
 * while in symmetric mode the padded value do include the borders.
 * @li paddings_contiguous: An optional bool value, Defaults to true.
-* If true, paddings is arranged as [[leftpad0, rightpad0], [leftpad1, rightpad1], ...]
-* If false, paddings is arranged as [[leftpad0, leftpad1, ...], [rightpad0, rightpad1, ...]]
+* If true, paddings is arranged as [[leftpad_0, rightpad_0], [leftpad_1, rightpad_1], ...]
+* If false, paddings is arranged as [[leftpad_0, leftpad_1, ...], [rightpad_0, rightpad_1, ...]]
 
 * @par Outputs:
 * y: A Tensor of the same type as "x".
+* y.shape[i] = x.shape[i] + leftpad_i + rightpad_i, where y.shape[i] >= 0.
 
 * @attention Constraints:
 * "symmetric" mode is supported since arch35.
-* "symmetric" mode: the ith leftpad and rightpad should be less equal than shape[i] of x.
-* "reflect" mode: the ith leftpad and rightpad should be less than shape[i] of x.
+* "symmetric" mode: the leftpad_i and rightpad_i should be in [-x.shape[i], x.shape[i]]
+* "reflect" mode: the leftpad_i and rightpad_i should be in [-x.shape[i], x.shape[i])
+* "constant" mode: the leftpad_i and rightpad_i should be greater than or equal to -x.shape[i].
+* "edge" mode: the leftpad_i and rightpad_i should be greater than or equal to -x.shape[i].
 
 * @par Third-party framework compatibility:
 * Compatible with ONNX operator Pad.
