@@ -348,3 +348,52 @@ HPTG3@ops-math:
         - ops/ops-math/math/bincount/tests/ut/op_host/arch35/test_bincount_tiling_arch35.cpp
       non_delivery: null
       open_source: null
+
+VC1@ops-math:
+  src:
+    release:
+      huawei_style:
+        - ops/ops-math/math/abs/
+      opensource_style: null
+      kernel_style: null
+    unrelease:
+      test_code:
+        - ops/ops-math/build/tbe/ascendc/
+      non_delivery: null
+      open_source: null
+
+VC2@ops-math:
+  src:
+    release:
+      huawei_style:
+        - ops/ops-math/math/reduce_mean/op_host/
+      opensource_style: null
+      kernel_style: null
+    unrelease:
+      test_code: null
+      non_delivery: null
+      open_source: null
+
+VC6@ops-math:
+  src:
+    release:
+      huawei_style:
+        - ops/ops-math/random/truncated_normal_v2/op_host/
+      opensource_style: null
+      kernel_style: null
+    unrelease:
+      test_code: null
+      non_delivery: null
+      open_source: null
+
+VC8@ops-math:
+  src:
+    release:
+      huawei_style:
+        - ops/ops-math/random/random_standard_normal_v2/op_host/
+      opensource_style: null
+      kernel_style: null
+    unrelease:
+      test_code: null
+      non_delivery: null
+      open_source: null
