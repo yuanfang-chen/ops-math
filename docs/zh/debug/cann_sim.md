@@ -41,7 +41,7 @@ CANN Simulator集成在CANN toolkit包里，参考[环境部署](../context/quic
 cannsim record ./test_aclnn_add_example -s Ascend950 --gen-report
 ```
 
-仿真工具执行日志文件在add_example/build/cannsim_*目录，执行日志文件为
+仿真工具执行日志文件在examples/add_example/examples/build/bin/cannsim_*目录，执行日志文件为
 
 ```
 cannsim.log
@@ -65,7 +65,7 @@ add_example result[2021] is: 2.000000
 
 ## 查看性能流水
 
-仿真性能流水文件在本项目`examples/add_example/build/cannsim_*/report目录，流水相关文件为：
+仿真性能流水文件在本项目`examples/add_example/examples/build/bin/cannsim_*/report目录，流水相关文件为：
 
 ```
 trace_core0.json
