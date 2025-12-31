@@ -12,22 +12,19 @@
  * \file zeros_like_tiling_arch35.cpp
  * \brief
  */
-#include "zeros_like_tiling_arch35.h"
 #include <graph/utils/type_utils.h>
-#include "tiling/tiling_api.h"
+#include "zeros_like_tiling_arch35.h"
 #include "tiling_base/tiling_util.h"
+#include "platform/platform_ascendc.h"
+#include "platform/platform_info.h"
+#include "op_host/util/fp16.h"
 #include "log/log.h"
-#include "register/op_def_registry.h"
 #include "conversion/zeros_like/op_kernel/arch35/zeros_like_dag.h"
 #include "conversion/zeros_like/op_kernel/arch35/zeros_like_tiling_key.h"
 
-#include <iostream>
-
-using namespace Ops::Math::OpTiling;
-using namespace ZerosLikeNs;
-
 namespace optiling
 {
+using namespace Ops::Math::OpTiling;
 static const size_t ASCEND_WORKSPACE = 16 * 1024 * 1024;
 
 ge::graphStatus ZerosLikeTiling::SetTilingData()
