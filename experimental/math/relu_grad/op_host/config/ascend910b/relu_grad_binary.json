@@ -1,8 +1,8 @@
 {
-    "op_type": "TanV2",
+    "op_type": "ReluGrad",
     "op_list": [
       {
-        "bin_filename": "TanV2_a1532827238e1555db7b997c7bce2928",
+        "bin_filename": "ReluGrad_a1532827238e1555db7b997c7bce2929",
         "inputs": [
           {
             "name": "gradients",
@@ -44,7 +44,7 @@
         ]
       },
       {
-        "bin_filename": "TanV2_11132827238e1555db7b997c7bce2930",
+        "bin_filename": "ReluGrad_11132827238e1555db7b997c7bce2930",
         "inputs": [
           {
             "name": "gradients",

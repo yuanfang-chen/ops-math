@@ -113,8 +113,10 @@ __aicore__ inline void ReluGrad<T>::CopyOut(int32_t progress)
 template <typename T>
 __aicore__ inline void ReluGrad<T>::Compute(int32_t progress)
 {
-    AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
-    AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
+    // AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
+    AscendC::LocalTensor<T> dyLocal = inputQueueX.DeQue<T>();
+    // AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
+    AscendC::LocalTensor<T> xLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
     AscendC::LocalTensor<T> mask = tmp1.Get<T>();
 

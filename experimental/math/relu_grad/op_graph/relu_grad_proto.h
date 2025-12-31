@@ -42,7 +42,7 @@ namespace ge {
 *@par Third-party framework compatibility
 *Compatible with the TensorFlow operator TanV2.
 */
-REG_OP(TanV2)
+REG_OP(ReluGrad)
     .INPUT(gradients, TensorType({DT_FLOAT, DT_FLOAT16}))
     .INPUT(features, TensorType({DT_FLOAT, DT_FLOAT16}))
     .OUTPUT(backprops, TensorType({DT_FLOAT, DT_FLOAT16}))

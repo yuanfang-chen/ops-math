@@ -29,7 +29,8 @@ __global__ __aicore__ void relu_grad(GM_ADDR gradients, GM_ADDR features, GM_ADD
 {
     REGISTER_TILING_DEFAULT(ReluGradTilingData);
     GET_TILING_DATA_WITH_STRUCT(ReluGradTilingData, tilingData, tiling);
-    NsReluGrad::ReluGrad<DTYPE_X, DTYPE_Y> op; // 算子kernel实例获取
+    // NsReluGrad::ReluGrad<DTYPE_X, DTYPE_Y> op; // 算子kernel实例获取
+    NsReluGrad::ReluGrad<DTYPE_GRADIENTS> op; // 算子kernel实例获取
     // op.Init(x, z, workspace,&tilingData);      // 算子kernel实例初始化
     op.Init(gradients, features, backprops, workspace, &tilingData);      // 算子kernel实例初始化
     op.Process();                       // 算子kernel实例执行
