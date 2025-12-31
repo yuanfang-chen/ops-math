@@ -28,6 +28,11 @@ protected:
     {
         std::cout << "l2_ones_test TearDown" << std::endl;
     }
+
+    void TearDown() override
+    {
+        op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
+    }
 };
 
 // self为空tensor
@@ -61,20 +66,26 @@ TEST_F(l2_ones_test, l2_ones_test_dtype_complex128)
 }
 
 // 测试bfloat16
-// TEST_F(l2_ones_test, l2_ones_test_dtype_bfloat16)
-// {
-//     auto selfDesc = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND);
-//     auto ut = OP_API_UT(aclnnInplaceOne, INPUT(selfDesc), OUTPUT());
-//     uint64_t workspaceSize = 0;
-//     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-//     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-//         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
-//         EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
-//         // // ut.TestPrecision();
-//     } else {
-//         EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
-//     }
-// }
+TEST_F(l2_ones_test, ascend910b_l2_ones_test_dtype_bfloat16)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
+    auto selfDesc = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnInplaceOne, INPUT(selfDesc), OUTPUT());
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// 测试bfloat16
+TEST_F(l2_ones_test, ascend910_l2_ones_test_dtype_bfloat16)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND910);
+    auto selfDesc = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND);
+    auto ut = OP_API_UT(aclnnInplaceOne, INPUT(selfDesc), OUTPUT());
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
 
 // 用例不支持，shape=9
 TEST_F(l2_ones_test, l2_ones_test_shape9)
