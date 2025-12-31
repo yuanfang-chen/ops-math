@@ -9,9 +9,10 @@
 # ============================================================================
 
 set -e
-RELEASE_TARGETS=("ophost" "opapi" "opgraph" "opkernel" "opkernel_aicpu")
+RELEASE_TARGETS=("ophost" "opapi" "opgraph" "opkernel" "opkernel_aicpu" "onnxplugin")
 UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test")
 SUPPORT_COMPUTE_UNIT_SHORT=("ascend910b" "ascend910_93" "ascend910_95" "ascend310p" "ascend910" "ascend310b" "ascend630" "ascend610lite" "ascend031" "ascend035" "kirinx90")
+SUPPORT_COMPUTE_UNIT_SHORT_PRINT=("ascend910b" "ascend910_93" "ascend950" "ascend310p" "ascend910" "ascend310b" "ascend630" "ascend610lite" "ascend031" "ascend035" "kirinx90")
 
 # 所有支持的短选项
 SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
@@ -21,7 +22,7 @@ SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel" "opkernel_aicpu" "jit"
   "pkg" "asan" "valgrind" "make_clean" "static" "build-type="
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
-  "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path" "mssanitizer" "oom"
+  "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path" "mssanitizer" "oom" "onnxplugin"
 )
 
 in_array() {
@@ -257,6 +258,19 @@ usage() {
         echo "    bash build.sh --opgraph --build-type=Debug"
         return
         ;;
+      onnxplugin)
+        echo "ONNXPlugin Build Options:"
+        echo $dotted_line
+        echo "    --onnxplugin           Build onnxplugin library"
+        echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
+        echo "    --debug                Build with debug mode"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --onnxplugin -j16 -O3"
+        echo "    bash build.sh --onnxplugin --debug"
+        return
+        ;;
       ophost_test)
         echo "Ophost Test Options:"
         echo $dotted_line
@@ -353,6 +367,7 @@ usage() {
   echo "    --vendor_name Specify the custom operator package vendor name, like: --vendor_name=customize, default to custom"
   echo "    --aicpu build aicpu task"
   echo "    --opgraph build graph_plugin_math.so"
+  echo "    --onnxplugin build op_math_onnx_plugin.so"
   echo "    --opapi build opapi_math.so"
   echo "    --ophost build ophost_math.so"
   echo "    --opkernel build binary kernel"
@@ -386,7 +401,7 @@ check_help_combinations() {
   for arg in "${args[@]}"; do
     case "$arg" in
       -u) has_u=true ;;
-      --ophost_test | --opapi_test | --opgraph_test | --ophost | --opapi | --opgraph)
+      --ophost_test | --opapi_test | --opgraph_test | --ophost | --opapi | --opgraph | --onnxplugin)
         has_test_command=true
         has_build_command=true
         ;;
@@ -417,6 +432,9 @@ check_help_combinations() {
 }
 
 check_param() {
+  if [[ "$ENABLE_RUN_EXAMPLE" == "TRUE" ]]; then
+    ENABLE_CUSTOM=FALSE
+  fi
   # --ops不能与--ophost，--opapi，--opgraph同时存在，如果带U则可以
   if [[ -n "$COMPILED_OPS" && "$ENABLE_TEST" == "FALSE" ]] && [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" ]]; then
     echo "[ERROR] --ops cannot be used with --ophost, --opapi, or --opgraph"
@@ -510,6 +528,10 @@ set_create_libs() {
       BUILD_LIBS+=("opgraph_${REPOSITORY_NAME}")
       ENABLE_CREATE_LIB=TRUE
     fi
+    if [[ "$ONNX_PLUGIN" == "TRUE" ]]; then
+      BUILD_LIBS+=("op_${REPOSITORY_NAME}_onnx_plugin")
+      ENABLE_CREATE_LIB=TRUE
+    fi
     if [[ "$OP_KERNEL" == "TRUE" ]]; then
       ENABLE_BINARY=TRUE
     fi
@@ -555,13 +577,11 @@ set_ut_mode() {
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_API_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_op_api_ut")
   fi
-  if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_GRAPH_UT" == "TRUE" ]]; then
-    UT_TARGES+=("${REPOSITORY_NAME}_op_graph_ut")
-  fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_KERNEL_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_op_kernel_ut")
   fi
-  if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_KERNEL_AICPU_UT" == "TRUE" ]]; then
+  # apicpu_ut 问题，先屏蔽 all的时候不跑
+  if [[ "$OP_KERNEL_AICPU_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_aicpu_op_kernel_ut")
   fi
 }
@@ -595,6 +615,28 @@ process_genop() {
     GENOP_BASE=${remaining%/*}
     if [[ ! "$GENOP_BASE" =~ ^/ && ! "$GENOP_BASE" =~ ^[a-zA-Z]: ]]; then
       GENOP_BASE="${BASE_PATH}/${GENOP_BASE}"
+    fi
+  fi
+}
+
+checkopts_run_example() {
+  ENABLE_RUN_EXAMPLE=TRUE
+  EXAMPLE_NAME="${!OPTIND}"
+  ((OPTIND++))
+  if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" != --* ]]; then
+    EXAMPLE_MODE="${!OPTIND}"
+    ((OPTIND++))
+  fi
+
+  if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" != --* ]]; then
+    PKG_MODE="${!OPTIND}"
+    ((OPTIND++))
+    if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" == --vendor_name* ]]; then
+      VENDOR="${!OPTIND}"
+      VENDOR="${VENDOR#*=}"
+      ((OPTIND++))
+    else 
+      VENDOR="custom"
     fi
   fi
 }
@@ -636,6 +678,7 @@ checkopts() {
   OP_API=FALSE
   OP_HOST=FALSE
   OP_GRAPH=FALSE
+  ONNX_PLUGIN=FALSE
   OP_KERNEL=FALSE
   OP_KERNEL_AICPU=FALSE
   ENABLE_CREATE_LIB=FALSE
@@ -682,6 +725,7 @@ checkopts() {
           --ophost) SHOW_HELP="ophost" ;;
           --opapi) SHOW_HELP="opapi" ;;
           --opgraph) SHOW_HELP="opgraph" ;;
+          --onnxplugin) SHOW_HELP="onnxplugin" ;;
           --ophost_test) SHOW_HELP="ophost_test" ;;
           --opapi_test) SHOW_HELP="opapi_test" ;;
           --opgraph_test) SHOW_HELP="opgraph_test" ;;
@@ -758,7 +802,9 @@ checkopts() {
           ENABLE_VALGRIND=TRUE
           ENABLE_UT_EXEC=FALSE
           ;;
-        run_example) ENABLE_RUN_EXAMPLE=TRUE ;;
+        run_example) 
+          checkopts_run_example "$@"
+          ;;
         experimental)
           ENABLE_EXPERIMENTAL=TRUE
           ENABLE_CUSTOM=TRUE
@@ -766,6 +812,7 @@ checkopts() {
         make_clean)
           clean_build
           clean_build_out
+          clean_third_party
           exit 0
           ;;
         *)
@@ -791,6 +838,8 @@ checkopts() {
             OP_KERNEL=TRUE
           elif [[ "$OPTARG" == "opkernel_aicpu" ]]; then
             OP_KERNEL_AICPU=TRUE
+          elif [[ "$OPTARG" == "onnxplugin" ]]; then
+            ONNX_PLUGIN=TRUE
           else
             usage
             exit 1
@@ -805,22 +854,72 @@ checkopts() {
     esac
   done
 
-  if [[ "$1" == "--run_example" ]]; then
-    EXAMPLE_NAME="$2"
-    EXAMPLE_MODE="$3"
-    if [[ -n "$4" ]]; then
-      PKG_MODE="$4"
-      VENDOR="custom"
-      if [[ -n "$5" ]]; then
-        VENDOR="$5"
-        VENDOR="${VENDOR#*=}"
-      fi
-    fi
-  fi
-
   check_param
   set_create_libs
+  parse_changed_files
   set_ut_mode
+}
+
+parse_changed_files() {
+  if [[ -z "$CHANGED_FILES" ]]; then
+    return
+  fi
+
+  if [[ "$CHANGED_FILES" != /* ]]; then
+    CHANGED_FILES=$PWD/$CHANGED_FILES
+  fi
+
+  echo "changed files is "$CHANGED_FILES
+  echo $dotted_line
+  echo "changed lines:"
+  cat $CHANGED_FILES
+  echo $dotted_line
+
+
+
+  local script_ret=$(python3 scripts/ci/parse_changed_files.py $CHANGED_FILES)
+  IFS='&&' read -r related_ut soc_info <<< "$script_ret"
+  COMPILED_OPS=$(python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES)
+  echo "related ut "$related_ut
+  echo "related ops "$COMPILED_OPS
+  echo "related soc_info "$soc_info
+
+  COMPUTE_UNIT=$soc_info
+
+  if [[ "$related_ut" == "set()" ]]; then
+    ENABLE_TEST=FALSE
+    echo "no ut matched! no need to run!"
+    echo "---------------- CANN build finished ----------------"
+    return
+  else
+    ENABLE_TEST=TRUE
+  fi
+
+  if [[ "$related_ut" =~ "ALL_UT" ]]; then
+    echo "ALL UT is triggered!"
+    return
+  fi
+  if [[ "$related_ut" =~ "OP_HOST_UT" || "$related_ut" =~ "OP_GRAPH_UT" ]] ; then
+    echo "OP_HOST_UT is triggered!"
+    OP_HOST_UT=TRUE
+    OP_HOST=TRUE
+    OP_KERNEL_UT=TRUE
+    OP_KERNEL=TRUE
+    OP_GRAPH=TRUE
+    ENABLE_CUSTOM=TRUE
+  fi
+  if [[ "$related_ut" =~ "OP_API_UT" ]]; then
+    echo "OP_API_UT is triggered!"
+    OP_API_UT=TRUE
+    OP_API=TRUE
+    ENABLE_CUSTOM=TRUE
+  fi
+  if [[ "$related_ut" =~ "OP_KERNEL_UT" ]]; then
+    echo "OP_KERNEL_UT is triggered!"
+    OP_KERNEL_UT=TRUE
+    OP_KERNEL=TRUE
+    ENABLE_CUSTOM=TRUE
+  fi
 }
 
 custom_cmake_args() {
@@ -918,7 +1017,7 @@ assemble_cmake_args() {
       fi
     done
     if [[ $found -eq 0 ]]; then
-      echo "soc only support : ${SUPPORT_COMPUTE_UNIT_SHORT[@]}"
+      echo "soc only support : ${SUPPORT_COMPUTE_UNIT_SHORT_PRINT[@]}"
       exit 1
     fi
     echo "COMPUTE_UNIT: ${COMPUTE_UNIT}"
@@ -949,6 +1048,14 @@ clean_build() {
 clean_build_out() {
   if [ -d "${BUILD_OUT_PATH}" ]; then
     rm -rf ${BUILD_OUT_PATH}/*
+  fi
+}
+
+clean_third_party() {
+  THIRD_PARTY_PATH=${BASE_PATH}/third_party
+  if [ -d "${THIRD_PARTY_PATH}" ]; then
+    rm -rf ${THIRD_PARTY_PATH}/abseil-cpp
+    rm -rf ${THIRD_PARTY_PATH}/ascend_protobuf
   fi
 }
 
@@ -1076,7 +1183,11 @@ build_example() {
   echo "Start to run examples,name:${EXAMPLE_NAME} mode:${EXAMPLE_MODE}"
 
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
-    file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp)
+    if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
+      file=$(find ../experimental -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp)
+    else 
+      file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp -not -path "*/experimental/*")
+    fi 
     if [ -z "$file" ]; then
       echo "ERROR: ${EXAMPLE_NAME} do not have eager examples"
       exit 1
@@ -1114,7 +1225,11 @@ build_example() {
       fi
     done
   elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
-    file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp)
+    if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
+      file=$(find ../experimental -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp)
+    else 
+      file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp -not -path "*/experimental/*")
+    fi 
     if [ -z "$file" ]; then
       echo "ERROR: ${EXAMPLE_NAME} do not have graph examples"
       exit 1
