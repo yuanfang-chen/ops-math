@@ -36,21 +36,21 @@
     <td>dims</td>
     <td>输入</td>
     <td>一维张量。表示输出张量的形状。</td>
-    <td>FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64、DOUBLE、COMPLEX64、COMPLEX128、BOOL、BFLOAT16</td>
+    <td>INT32、INT64</td>
     <td>ND</td>
   </tr>
   <tr>
     <td>value</td>
     <td>输入</td>
-    <td>零维标量。指定用于填充返回张量的值。</td>
-    <td>FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64、DOUBLE、COMPLEX64、COMPLEX128、BOOL、BFLOAT16</td>
+    <td>零维标量。指定用于填充返回张量的值。数据类型需要与dims的数据类型满足数据类型推导规则</td>
+    <td>INT8、INT32、INT64、FLOAT、FLOAT16、BOOL、BFLOAT16</td>
     <td>-</td>
   </tr>
   <tr>
     <td>y</td>
     <td>输出</td>
-    <td>输出张量，数据类型需要与value的数据类型满足数据类型推导规则。</td>
-    <td>FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64、DOUBLE、COMPLEX64、COMPLEX128、BOOL、BFLOAT16</td>
+    <td>输出张量。</td>
+    <td>INT8、INT32、INT64、FLOAT、FLOAT16、BOOL、BFLOAT16</td>
     <td>ND</td>
   </tr>
 </tbody>
