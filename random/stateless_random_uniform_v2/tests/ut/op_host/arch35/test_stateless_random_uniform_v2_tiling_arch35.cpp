@@ -15,7 +15,7 @@
 
 #include <iostream>
 #include <gtest/gtest.h>
-#include "../../../op_host/arch35/stateless_random_uniform_v2_tiling_arch35.h"
+#include "../../../../op_host/arch35/stateless_random_uniform_v2_tiling_arch35.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
