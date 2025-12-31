@@ -46,7 +46,6 @@ TEST_F(OneHotTilingTest, test_tiling_basic) {
     optiling::OneHotCompileInfo compileInfo;
     compileInfo.core_num = 8;
     compileInfo.ub_size = 262144;
-    compileInfo.is_regbase_soc_version = false;
 
     int32_t depth = 10;
 

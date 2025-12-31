@@ -21,7 +21,6 @@ namespace optiling {
 struct OneHotCompileInfo {
     int64_t core_num;
     int64_t ub_size;
-    bool is_regbase_soc_version;
 };
 
 struct OneHotTilingParams {
