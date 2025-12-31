@@ -79,20 +79,18 @@
     <tr>
       <td>x</td>
       <td>输入</td>
-      <td>待进行sign计算的入参。</td>
+      <td>待进行sign计算的入参，公式中的input_i。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
-      <td>进行sign计算的出参。</td>
+      <td>进行sign计算的出参，公式中的resultput_i。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>
-
-- Atlas 训练系列产品、Atlas 推理系列产品: 不支持BFLOAT16。
 
 ## 约束说明
 
