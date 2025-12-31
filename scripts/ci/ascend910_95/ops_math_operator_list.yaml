@@ -51,6 +51,7 @@ operator_group_2:
   - grouped_bias_add_grad
   - histogram_v2
   - invert
+  - is_close
   - is_finite
   - is_inf
   - is_nan
