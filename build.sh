@@ -1083,13 +1083,25 @@ clean_third_party() {
 }
 
 clean_build_binary() {
-  [ -d "${BUILD_PATH}/tbe" ] && $(rm -rf "${BUILD_PATH}/tbe/")
-  [ -d "${BUILD_PATH}/autogen" ] && $(rm -rf "${BUILD_PATH}/autogen/")
-  [ -d "${BUILD_PATH}/binary" ] && $(rm -rf "${BUILD_PATH}/binary/")
-  [ -d "${BUILD_PATH}/es_packages" ] && $(rm -rf "${BUILD_PATH}/es_packages/")
-  [ -d "${BUILD_PATH}/es_math_build" ] && $(rm -rf "${BUILD_PATH}/es_math_build/")
+  if [ -d "${BUILD_PATH}/tbe" ]; then
+    rm -rf ${BUILD_PATH}/tbe/
+  fi
+  if [ -d "${BUILD_PATH}/autogen" ]; then
+    rm -rf ${BUILD_PATH}/autogen/
+  fi
+  if [ -d "${BUILD_PATH}/binary" ]; then
+    rm -rf ${BUILD_PATH}/binary/
+  fi
+  if [ -d "${BUILD_PATH}/es_packages" ]; then
+    rm -rf ${BUILD_PATH}/es_packages/
+  fi
+  if [ -d "${BUILD_PATH}/es_math_build" ]; then
+    rm -rf ${BUILD_PATH}/es_math_build/
+  fi
   if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
-    [ -d "${BUILD_PATH}/static_library_files" ] && rm -rf "${BUILD_PATH}/static_library_files/"
+    if [ -d "${BUILD_PATH}/static_library_files" ]; then
+      rm -rf ${BUILD_PATH}/static_library_files/
+    fi
   fi
 }
 
