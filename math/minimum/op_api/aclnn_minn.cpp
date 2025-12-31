@@ -68,6 +68,12 @@ static inline bool CheckDtypeValid(const aclTensorList* tensors, const aclTensor
     const auto& DTYPE_SUPPORT_LIST = GetDtypeSupportList();
     for (uint64_t i = 0; i < tensors->Size(); i++) {
         OP_CHECK_DTYPE_NOT_SUPPORT((*tensors)[i], DTYPE_SUPPORT_LIST, return false);
+        // 检查Format
+        if((*tensors)[i]->GetStorageFormat() != Format::FORMAT_ND){
+            OP_LOGW("Format only support ND");
+        }
+        // self和out数据类型必须一样
+        OP_CHECK_DTYPE_NOT_SAME((*tensors)[i], out, return false);
     }
     OP_CHECK_DTYPE_NOT_SUPPORT(out, DTYPE_SUPPORT_LIST, return false);
     return true;
@@ -130,7 +136,6 @@ aclnnStatus aclnnMinNGetWorkspaceSize(
     // 固定写法，创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
-
     // 固定写法，参数检查
     auto ret = CheckParams(tensors, out, workspaceSize);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);

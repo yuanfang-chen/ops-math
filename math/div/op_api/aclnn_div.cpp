@@ -171,8 +171,8 @@ static aclnnStatus CompatibleInferDivModeDtype(
 {
     promoteType = op::PromoteType(selfDtype, otherDtype);
     if (mode == MODE_TRUNC_DIV || mode == MODE_FLOOR_DIV) {
-        CHECK_RET(promoteType != op::DataType::DT_COMPLEX128, ACLNN_ERR_PARAM_INVALID);
-        CHECK_RET(promoteType != op::DataType::DT_COMPLEX64, ACLNN_ERR_PARAM_INVALID);
+        CHECK_RET(selfDtype != op::DataType::DT_COMPLEX128, ACLNN_ERR_PARAM_INVALID);
+        CHECK_RET(selfDtype != op::DataType::DT_COMPLEX64, ACLNN_ERR_PARAM_INVALID);
     }
     // 根据mode分三种场景调用算子计算
     if (mode == MODE_FLOOR_DIV) {
