@@ -294,7 +294,7 @@ TEST_F(l2_lerp_test, case_16_dim9)
     // SAMPLE: only test GetWorkspaceSize
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
+    EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
 }
 
 TEST_F(l2_lerp_test, case_17_empty_input)

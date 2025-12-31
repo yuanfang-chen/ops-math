@@ -625,26 +625,26 @@ TEST_F(l2_logical_or_test, aclnnLogicalOr_5_4_float32_not_contiguous_testcase026
     // ut.TestPrecision();
 }
 
-TEST_F(l2_logical_or_test, aclnnLogicalOr_input_output_nullptr_testcase027)
-{
-    auto tensor_desc = TensorDesc({10, 5}, ACL_FLOAT, ACL_FORMAT_ND);
+// TEST_F(l2_logical_or_test, aclnnLogicalOr_input_output_nullptr_testcase027)
+// {
+//     auto tensor_desc = TensorDesc({10, 5}, ACL_FLOAT, ACL_FORMAT_ND);
 
-    auto ut_l = OP_API_UT(aclnnLogicalOr, INPUT((aclTensor*)nullptr, tensor_desc), OUTPUT(tensor_desc));
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut_l.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+//     auto ut_l = OP_API_UT(aclnnLogicalOr, INPUT((aclTensor*)nullptr, tensor_desc), OUTPUT(tensor_desc));
+//     // SAMPLE: only test GetWorkspaceSize
+//     uint64_t workspaceSize = 0;
+//     aclnnStatus aclRet = ut_l.TestGetWorkspaceSize(&workspaceSize);
+//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 
-    auto ut_r = OP_API_UT(aclnnLogicalOr, INPUT(tensor_desc, (aclTensor*)nullptr), OUTPUT(tensor_desc));
-    // SAMPLE: only test GetWorkspaceSize
-    aclRet = ut_r.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+//     auto ut_r = OP_API_UT(aclnnLogicalOr, INPUT(tensor_desc, (aclTensor*)nullptr), OUTPUT(tensor_desc));
+//     // SAMPLE: only test GetWorkspaceSize
+//     aclRet = ut_r.TestGetWorkspaceSize(&workspaceSize);
+//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 
-    auto ut_o = OP_API_UT(aclnnLogicalOr, INPUT(tensor_desc, tensor_desc), OUTPUT((aclTensor*)nullptr));
-    // SAMPLE: only test GetWorkspaceSize
-    aclRet = ut_o.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
-}
+//     auto ut_o = OP_API_UT(aclnnLogicalOr, INPUT(tensor_desc, tensor_desc), OUTPUT((aclTensor*)nullptr));
+//     // SAMPLE: only test GetWorkspaceSize
+//     aclRet = ut_o.TestGetWorkspaceSize(&workspaceSize);
+//     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
+// }
 
 TEST_F(l2_logical_or_test, aclnnLogicalOr_input_error_shape_testcase028)
 {

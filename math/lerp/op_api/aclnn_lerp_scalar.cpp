@@ -145,6 +145,11 @@ static aclnnStatus CalculateResult(const aclTensor* self, const aclTensor* end, 
   auto selfContiguous = l0op::Contiguous(self, executor);
   CHECK_COND(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR, "InitializeTensor self failed!");
 
+  if (self->GetStorageFormat() != Format::FORMAT_ND) {
+    OP_LOGW("Format only support ND");
+  }
+  OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return ACLNN_ERR_INNER_NULLPTR);
+  
   // end如果非连续，需要转连续
   auto endContiguous = l0op::Contiguous(end, executor);
   CHECK_COND(endContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR, "InitializeTensor end failed!");

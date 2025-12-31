@@ -128,7 +128,11 @@ static aclnnStatus CalculateResult(const aclTensor* self, const aclTensor* end, 
   // self如果非连续，需要转连续
   auto selfContiguous = l0op::Contiguous(self, executor);
   CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
+  
+  if (self->GetStorageFormat() != Format::FORMAT_ND) {
+    OP_LOGW("Format only support ND");
+  }
+  OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return ACLNN_ERR_INNER_NULLPTR);
   // end如果非连续，需要转连续
   auto endContiguous = l0op::Contiguous(end, executor);
   CHECK_RET(endContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -156,7 +160,7 @@ aclnnStatus aclnnLerpGetWorkspaceSize(const aclTensor* self, const aclTensor* en
   // 固定写法，创建OpExecutor
   auto uniqueExecutor = CREATE_EXECUTOR();
   CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
-
+  
   auto ret = CalculateResult(self, end, weight, out, uniqueExecutor.get());
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
