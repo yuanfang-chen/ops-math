@@ -997,10 +997,10 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/invert">invert</a></td>
+    <td>√</td>
+    <td>√</td>
     <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
     <td>AI Core</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
@@ -1717,8 +1717,8 @@
   <tr>
     <td>conversion</td>
     <td><a href="../../conversion/as_strided">as_strided</a></td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
@@ -2043,6 +2043,36 @@
     <td>√</td>
     <td>AI CPU</td>
     <td>该算子将输入tensor张量填充为全零。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/assign_add/README.md">zeros_like</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子完成在原有tensor上的加法计算。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/assign_sub/README.md">zeros_like</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>该算子完成在原有tensor上的减法计算。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/square_sum_v1/README.md">zeros_like</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI CPU</td>
+    <td>用于计算输入张量在指定轴上的平方和。</td>
   </tr>
 </tbody>
 </table>
