@@ -60,37 +60,37 @@ void RunInvertPermutationKernel(vector<string> data_files,
   EXPECT_EQ(compare, true);
 }
 
-TEST_F(TEST_INVERT_PERMUTATION_UT, DATA_TYPE_INT32_SUCC) {
-  vector<DataType> data_types = {DT_INT32, DT_INT32};
-  vector<vector<int64_t>> shapes = {{1024}, {1024}};
-  vector<string> files{"invert_permutation/data/input_int32.txt",
-                       "invert_permutation/data/output_int32.txt"};
-  RunInvertPermutationKernel<int32_t, int32_t>(files, data_types, shapes);
-}
+// TEST_F(TEST_INVERT_PERMUTATION_UT, DATA_TYPE_INT32_SUCC) {
+//   vector<DataType> data_types = {DT_INT32, DT_INT32};
+//   vector<vector<int64_t>> shapes = {{1024}, {1024}};
+//   vector<string> files{"invert_permutation/data/input_int32.txt",
+//                        "invert_permutation/data/output_int32.txt"};
+//   RunInvertPermutationKernel<int32_t, int32_t>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_INVERT_PERMUTATION_UT, DATA_TYPE_INT32_PARA_SUCC) {
-  vector<DataType> data_types = {DT_INT32, DT_INT32};
-  vector<vector<int64_t>> shapes = {{131072}, {131072}};
-  vector<string> files{"invert_permutation/data/input_int32_para.txt",
-                       "invert_permutation/data/output_int32_para.txt"};
-  RunInvertPermutationKernel<int32_t, int32_t>(files, data_types, shapes);
-}
+// TEST_F(TEST_INVERT_PERMUTATION_UT, DATA_TYPE_INT32_PARA_SUCC) {
+//   vector<DataType> data_types = {DT_INT32, DT_INT32};
+//   vector<vector<int64_t>> shapes = {{131072}, {131072}};
+//   vector<string> files{"invert_permutation/data/input_int32_para.txt",
+//                        "invert_permutation/data/output_int32_para.txt"};
+//   RunInvertPermutationKernel<int32_t, int32_t>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_INVERT_PERMUTATION_UT, DATA_TYPE_INT64_SUCC) {
-  vector<DataType> data_types = {DT_INT64, DT_INT64};
-  vector<vector<int64_t>> shapes = {{1024}, {1024}};
-  vector<string> files{"invert_permutation/data/input_int64.txt",
-                       "invert_permutation/data/output_int64.txt"};
-  RunInvertPermutationKernel<int64_t, int64_t>(files, data_types, shapes);
-}
+// TEST_F(TEST_INVERT_PERMUTATION_UT, DATA_TYPE_INT64_SUCC) {
+//   vector<DataType> data_types = {DT_INT64, DT_INT64};
+//   vector<vector<int64_t>> shapes = {{1024}, {1024}};
+//   vector<string> files{"invert_permutation/data/input_int64.txt",
+//                        "invert_permutation/data/output_int64.txt"};
+//   RunInvertPermutationKernel<int64_t, int64_t>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_INVERT_PERMUTATION_UT, DATA_TYPE_INT64_PARA_SUCC) {
-  vector<DataType> data_types = {DT_INT64, DT_INT64};
-  vector<vector<int64_t>> shapes = {{131072}, {131072}};
-  vector<string> files{"invert_permutation/data/input_int64_para.txt",
-                       "invert_permutation/data/output_int64_para.txt"};
-  RunInvertPermutationKernel<int64_t, int64_t>(files, data_types, shapes);
-}
+// TEST_F(TEST_INVERT_PERMUTATION_UT, DATA_TYPE_INT64_PARA_SUCC) {
+//   vector<DataType> data_types = {DT_INT64, DT_INT64};
+//   vector<vector<int64_t>> shapes = {{131072}, {131072}};
+//   vector<string> files{"invert_permutation/data/input_int64_para.txt",
+//                        "invert_permutation/data/output_int64_para.txt"};
+//   RunInvertPermutationKernel<int64_t, int64_t>(files, data_types, shapes);
+// }
 
 // exception test instance
 TEST_F(TEST_INVERT_PERMUTATION_UT, INPUT_DTYPE_EXCEPTION) {

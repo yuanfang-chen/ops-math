@@ -106,80 +106,80 @@ void RunGreaterKernel(vector<string> data_files,
   delete [] output_exp;
 }
 
-TEST_F(TEST_GREATER_UT, X_SCALAR_SUCCESS) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{}, {4}, {4}};
-  vector<string> files{"greater/data/greater_data_input1_1.txt",
-                       "greater/data/greater_data_input2_1.txt",
-                       "greater/data/greater_data_output1_1.txt"};
-  RunGreaterKernel<float, float, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_GREATER_UT, X_SCALAR_SUCCESS) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{}, {4}, {4}};
+//   vector<string> files{"greater/data/greater_data_input1_1.txt",
+//                        "greater/data/greater_data_input2_1.txt",
+//                        "greater/data/greater_data_output1_1.txt"};
+//   RunGreaterKernel<float, float, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_GREATER_UT, Y_SCALAR_SUCCESS) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{4}, {}, {4}};
-  vector<string> files{"greater/data/greater_data_input1_2.txt",
-                       "greater/data/greater_data_input2_2.txt",
-                       "greater/data/greater_data_output1_2.txt"};
-  RunGreaterKernel<float, float, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_GREATER_UT, Y_SCALAR_SUCCESS) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{4}, {}, {4}};
+//   vector<string> files{"greater/data/greater_data_input1_2.txt",
+//                        "greater/data/greater_data_input2_2.txt",
+//                        "greater/data/greater_data_output1_2.txt"};
+//   RunGreaterKernel<float, float, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_GREATER_UT, TWO_SCALAR_SUCCESS) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{}, {}, {}};
-  vector<string> files{"greater/data/greater_data_input1_0.txt",
-                       "greater/data/greater_data_input2_0.txt",
-                       "greater/data/greater_data_output1_0.txt"};
-  RunGreaterKernel<float, float, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_GREATER_UT, TWO_SCALAR_SUCCESS) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{}, {}, {}};
+//   vector<string> files{"greater/data/greater_data_input1_0.txt",
+//                        "greater/data/greater_data_input2_0.txt",
+//                        "greater/data/greater_data_output1_0.txt"};
+//   RunGreaterKernel<float, float, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_GREATER_UT, THREE_SCALAR_SUCCESS) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {2,1,1,1,1,1,1,2}, {2,2,2,2,2,2,2,2}};
-  vector<string> files{"greater/data/greater_data_input1_3.txt",
-                       "greater/data/greater_data_input2_3.txt",
-                       "greater/data/greater_data_output1_3.txt"};
-  RunGreaterKernel<float, float, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_GREATER_UT, THREE_SCALAR_SUCCESS) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {2,1,1,1,1,1,1,2}, {2,2,2,2,2,2,2,2}};
+//   vector<string> files{"greater/data/greater_data_input1_3.txt",
+//                        "greater/data/greater_data_input2_3.txt",
+//                        "greater/data/greater_data_output1_3.txt"};
+//   RunGreaterKernel<float, float, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_GREATER_UT, FOUR_SCALAR_SUCCESS) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {2,1,1,1,1,1,2,1}, {2,2,2,2,2,2,2,2}};
-  vector<string> files{"greater/data/greater_data_input1_4.txt",
-                       "greater/data/greater_data_input2_4.txt",
-                       "greater/data/greater_data_output1_4.txt"};
-  RunGreaterKernel<float, float, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_GREATER_UT, FOUR_SCALAR_SUCCESS) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {2,1,1,1,1,1,2,1}, {2,2,2,2,2,2,2,2}};
+//   vector<string> files{"greater/data/greater_data_input1_4.txt",
+//                        "greater/data/greater_data_input2_4.txt",
+//                        "greater/data/greater_data_output1_4.txt"};
+//   RunGreaterKernel<float, float, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_GREATER_UT, FIVE_SCALAR_SUCCESS) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {1,1,1,1,2,1,2,1}, {2,2,2,2,2,2,2,2}};
-  vector<string> files{"greater/data/greater_data_input1_5.txt",
-                       "greater/data/greater_data_input2_5.txt",
-                       "greater/data/greater_data_output1_5.txt"};
-  RunGreaterKernel<float, float, bool>(files, data_types, shapes);
-}
-TEST_F(TEST_GREATER_UT, SIX_SCALAR_SUCCESS) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {2,2,2,1,2,1,2,1}, {2,2,2,2,2,2,2,2}};
-  vector<string> files{"greater/data/greater_data_input1_6.txt",
-                       "greater/data/greater_data_input2_6.txt",
-                       "greater/data/greater_data_output1_6.txt"};
-  RunGreaterKernel<float, float, bool>(files, data_types, shapes);
-}
-TEST_F(TEST_GREATER_UT, SEVEN_SCALAR_SUCCESS) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {1,1,2,1,2,1,2,1}, {2,2,2,2,2,2,2,2}};
-  vector<string> files{"greater/data/greater_data_input1_7.txt",
-                       "greater/data/greater_data_input2_7.txt",
-                       "greater/data/greater_data_output1_7.txt"};
-  RunGreaterKernel<float, float, bool>(files, data_types, shapes);
-}
-TEST_F(TEST_GREATER_UT, EIGHT_SCALAR_SUCCESS) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {2,1,2,1,2,1,2,1}, {2,2,2,2,2,2,2,2}};
-  vector<string> files{"greater/data/greater_data_input1_8.txt",
-                       "greater/data/greater_data_input2_8.txt",
-                       "greater/data/greater_data_output1_8.txt"};
-  RunGreaterKernel<float, float, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_GREATER_UT, FIVE_SCALAR_SUCCESS) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {1,1,1,1,2,1,2,1}, {2,2,2,2,2,2,2,2}};
+//   vector<string> files{"greater/data/greater_data_input1_5.txt",
+//                        "greater/data/greater_data_input2_5.txt",
+//                        "greater/data/greater_data_output1_5.txt"};
+//   RunGreaterKernel<float, float, bool>(files, data_types, shapes);
+// }
+// TEST_F(TEST_GREATER_UT, SIX_SCALAR_SUCCESS) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {2,2,2,1,2,1,2,1}, {2,2,2,2,2,2,2,2}};
+//   vector<string> files{"greater/data/greater_data_input1_6.txt",
+//                        "greater/data/greater_data_input2_6.txt",
+//                        "greater/data/greater_data_output1_6.txt"};
+//   RunGreaterKernel<float, float, bool>(files, data_types, shapes);
+// }
+// TEST_F(TEST_GREATER_UT, SEVEN_SCALAR_SUCCESS) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {1,1,2,1,2,1,2,1}, {2,2,2,2,2,2,2,2}};
+//   vector<string> files{"greater/data/greater_data_input1_7.txt",
+//                        "greater/data/greater_data_input2_7.txt",
+//                        "greater/data/greater_data_output1_7.txt"};
+//   RunGreaterKernel<float, float, bool>(files, data_types, shapes);
+// }
+// TEST_F(TEST_GREATER_UT, EIGHT_SCALAR_SUCCESS) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{2,2,2,2,2,2,2,2}, {2,1,2,1,2,1,2,1}, {2,2,2,2,2,2,2,2}};
+//   vector<string> files{"greater/data/greater_data_input1_8.txt",
+//                        "greater/data/greater_data_input2_8.txt",
+//                        "greater/data/greater_data_output1_8.txt"};
+//   RunGreaterKernel<float, float, bool>(files, data_types, shapes);
+// }

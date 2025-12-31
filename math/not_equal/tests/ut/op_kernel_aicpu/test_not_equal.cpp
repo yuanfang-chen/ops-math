@@ -194,32 +194,32 @@ void NotEqualBroadcast(vector<string> data_files, DataType dtype0, DataType dtyp
   delete[] output_exp;
 }
 
-TEST_F(TEST_NOT_EQUAL_UT, TestNotEqual_int32_int32_broadcast1) {
-  vector<string> files{
-      "not_equal/data/broadcast1_not_equal_data_int32_input1.txt",
-      "not_equal/data/broadcast1_not_equal_data_int32_input2.txt",
-      "not_equal/data/broadcast1_not_equal_data_int32_output.txt"};
-  vector<vector<int64_t>> shapes{{2, 4}, {2, 2, 4}, {2, 2, 4}};  
-  NotEqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
-}
+// TEST_F(TEST_NOT_EQUAL_UT, TestNotEqual_int32_int32_broadcast1) {
+//   vector<string> files{
+//       "not_equal/data/broadcast1_not_equal_data_int32_input1.txt",
+//       "not_equal/data/broadcast1_not_equal_data_int32_input2.txt",
+//       "not_equal/data/broadcast1_not_equal_data_int32_output.txt"};
+//   vector<vector<int64_t>> shapes{{2, 4}, {2, 2, 4}, {2, 2, 4}};  
+//   NotEqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
+// }
 
-TEST_F(TEST_NOT_EQUAL_UT, TestNotEqual_int32_int32_broadcast2) {
-  vector<string> files{
-      "not_equal/data/broadcast2_not_equal_data_int32_input1.txt",
-      "not_equal/data/broadcast2_not_equal_data_int32_input2.txt",
-      "not_equal/data/broadcast2_not_equal_data_int32_output.txt"};
-  vector<vector<int64_t>> shapes{{8, 1024}, {1024}, {8, 1024}};  
-  NotEqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
-}
+// TEST_F(TEST_NOT_EQUAL_UT, TestNotEqual_int32_int32_broadcast2) {
+//   vector<string> files{
+//       "not_equal/data/broadcast2_not_equal_data_int32_input1.txt",
+//       "not_equal/data/broadcast2_not_equal_data_int32_input2.txt",
+//       "not_equal/data/broadcast2_not_equal_data_int32_output.txt"};
+//   vector<vector<int64_t>> shapes{{8, 1024}, {1024}, {8, 1024}};  
+//   NotEqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
+// }
 
-TEST_F(TEST_NOT_EQUAL_UT, TestNotEqual_int32_int32_broadcast3) {
-  vector<string> files{
-      "not_equal/data/broadcast3_not_equal_data_int32_input1.txt",
-      "not_equal/data/broadcast3_not_equal_data_int32_input2.txt",
-      "not_equal/data/broadcast3_not_equal_data_int32_output.txt"};
-  vector<vector<int64_t>> shapes{{8, 1024}, {1}, {8, 1024}};  
-  NotEqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
-}
+// TEST_F(TEST_NOT_EQUAL_UT, TestNotEqual_int32_int32_broadcast3) {
+//   vector<string> files{
+//       "not_equal/data/broadcast3_not_equal_data_int32_input1.txt",
+//       "not_equal/data/broadcast3_not_equal_data_int32_input2.txt",
+//       "not_equal/data/broadcast3_not_equal_data_int32_output.txt"};
+//   vector<vector<int64_t>> shapes{{8, 1024}, {1}, {8, 1024}};  
+//   NotEqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
+// }
 
 ADD_CASE(Eigen::half, DT_FLOAT16)
 

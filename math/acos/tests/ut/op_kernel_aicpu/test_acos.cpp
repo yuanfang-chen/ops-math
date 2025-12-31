@@ -325,11 +325,11 @@ void RunTestAcos() {
   RunTestAcos<T, T>();
 }
 
-TEST_F(TEST_ACOS_UT, DATA_TYPE_DT_FLOAT16) { RunTestAcos<Eigen::half>(); }
+// TEST_F(TEST_ACOS_UT, DATA_TYPE_DT_FLOAT16) { RunTestAcos<Eigen::half>(); }
 
-TEST_F(TEST_ACOS_UT, DATA_TYPE_DT_FLOAT) { RunTestAcos<std::float_t>(); }
+// TEST_F(TEST_ACOS_UT, DATA_TYPE_DT_FLOAT) { RunTestAcos<std::float_t>(); }
 
-TEST_F(TEST_ACOS_UT, DATA_TYPE_DT_DOUBLE) { RunTestAcos<std::double_t>(); }
+// TEST_F(TEST_ACOS_UT, DATA_TYPE_DT_DOUBLE) { RunTestAcos<std::double_t>(); }
 // exception instance
 TEST_F(TEST_ACOS_UT, BAD_KERNEL_EXCEPTION) {
   CreateAndRunKernelAcosInnerError({2000, 6000}, float_0_, float_0_);

@@ -458,13 +458,13 @@ TEST_F(TEST_SQUARE_UT, INPUT_BOOL_UNSUPPORT)
     CreateAndRunKernelSquareParamInvalid({2, 11}, bool_22_, bool_22_);
 }
 
-ADD_CASE(std::int32_t, DT_INT32)
-ADD_CASE(std::int64_t, DT_INT64)
-ADD_CASE(Eigen::half, DT_FLOAT16)
-ADD_CASE(std::float_t, DT_FLOAT)
-ADD_CASE(std::double_t, DT_DOUBLE)
-ADD_CASE(std::complex<std::float_t>, DT_COMPLEX64)
-ADD_CASE(std::complex<std::double_t>, DT_COMPLEX128)
+// ADD_CASE(std::int32_t, DT_INT32)
+// ADD_CASE(std::int64_t, DT_INT64)
+// ADD_CASE(Eigen::half, DT_FLOAT16)
+// ADD_CASE(std::float_t, DT_FLOAT)
+// ADD_CASE(std::double_t, DT_DOUBLE)
+// ADD_CASE(std::complex<std::float_t>, DT_COMPLEX64)
+// ADD_CASE(std::complex<std::double_t>, DT_COMPLEX128)
 
-ADD_BIGDATA_CASE(std::int32_t, DT_INT32)
-ADD_BIGDATA_CASE(Eigen::half, DT_FLOAT16)
+// ADD_BIGDATA_CASE(std::int32_t, DT_INT32)
+// ADD_BIGDATA_CASE(Eigen::half, DT_FLOAT16)

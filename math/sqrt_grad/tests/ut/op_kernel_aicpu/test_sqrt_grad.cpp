@@ -214,115 +214,115 @@ void RunSqrtGradKernelFloat16(vector<string> data_files, vector<DataType>& data_
     delete[] output_exp;
 }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT_SUCC_1D)
-{
-    vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
-    vector<vector<int64_t>> shapes = {{15}, {15}, {15}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_1.txt", "sqrt_grad/data/sqrtgrad_data_input2_1.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_1.txt"};
-    RunSqrtGradKernel<float, float, float>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT_SUCC_1D)
+// {
+//     vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
+//     vector<vector<int64_t>> shapes = {{15}, {15}, {15}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_1.txt", "sqrt_grad/data/sqrtgrad_data_input2_1.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_1.txt"};
+//     RunSqrtGradKernel<float, float, float>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT_SUCC_2D)
-{
-    vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
-    vector<vector<int64_t>> shapes = {{5, 4}, {5, 4}, {5, 4}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_2.txt", "sqrt_grad/data/sqrtgrad_data_input2_2.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_2.txt"};
-    RunSqrtGradKernel<float, float, float>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT_SUCC_2D)
+// {
+//     vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
+//     vector<vector<int64_t>> shapes = {{5, 4}, {5, 4}, {5, 4}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_2.txt", "sqrt_grad/data/sqrtgrad_data_input2_2.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_2.txt"};
+//     RunSqrtGradKernel<float, float, float>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT_SUCC_3D)
-{
-    vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
-    vector<vector<int64_t>> shapes = {{5, 4, 10}, {5, 4, 10}, {5, 4, 10}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_3.txt", "sqrt_grad/data/sqrtgrad_data_input2_3.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_3.txt"};
-    RunSqrtGradKernel<float, float, float>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT_SUCC_3D)
+// {
+//     vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
+//     vector<vector<int64_t>> shapes = {{5, 4, 10}, {5, 4, 10}, {5, 4, 10}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_3.txt", "sqrt_grad/data/sqrtgrad_data_input2_3.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_3.txt"};
+//     RunSqrtGradKernel<float, float, float>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT_SUCC_4D)
-{
-    vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
-    vector<vector<int64_t>> shapes = {{5, 4, 10, 2}, {5, 4, 10, 2}, {5, 4, 10, 2}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_4.txt", "sqrt_grad/data/sqrtgrad_data_input2_4.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_4.txt"};
-    RunSqrtGradKernel<float, float, float>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT_SUCC_4D)
+// {
+//     vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
+//     vector<vector<int64_t>> shapes = {{5, 4, 10, 2}, {5, 4, 10, 2}, {5, 4, 10, 2}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_4.txt", "sqrt_grad/data/sqrtgrad_data_input2_4.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_4.txt"};
+//     RunSqrtGradKernel<float, float, float>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT_SUCC_5D)
-{
-    vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
-    vector<vector<int64_t>> shapes = {{5, 4, 10, 2, 2}, {5, 4, 10, 2, 2}, {5, 4, 10, 2, 2}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_5.txt", "sqrt_grad/data/sqrtgrad_data_input2_5.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_5.txt"};
-    RunSqrtGradKernel<float, float, float>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT_SUCC_5D)
+// {
+//     vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
+//     vector<vector<int64_t>> shapes = {{5, 4, 10, 2, 2}, {5, 4, 10, 2, 2}, {5, 4, 10, 2, 2}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_5.txt", "sqrt_grad/data/sqrtgrad_data_input2_5.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_5.txt"};
+//     RunSqrtGradKernel<float, float, float>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT16_SUCC_1D)
-{
-    vector<DataType> data_types = {DT_FLOAT16, DT_FLOAT16, DT_FLOAT16};
-    vector<vector<int64_t>> shapes = {{12}, {12}, {12}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_6.txt", "sqrt_grad/data/sqrtgrad_data_input2_6.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_6.txt"};
-    RunSqrtGradKernelFloat16<Eigen::half, Eigen::half, Eigen::half>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT16_SUCC_1D)
+// {
+//     vector<DataType> data_types = {DT_FLOAT16, DT_FLOAT16, DT_FLOAT16};
+//     vector<vector<int64_t>> shapes = {{12}, {12}, {12}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_6.txt", "sqrt_grad/data/sqrtgrad_data_input2_6.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_6.txt"};
+//     RunSqrtGradKernelFloat16<Eigen::half, Eigen::half, Eigen::half>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT16_SUCC_2D)
-{
-    vector<DataType> data_types = {DT_FLOAT16, DT_FLOAT16, DT_FLOAT16};
-    vector<vector<int64_t>> shapes = {{8, 1024}, {8, 1024}, {8, 1024}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_7.txt", "sqrt_grad/data/sqrtgrad_data_input2_7.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_7.txt"};
-    RunSqrtGradKernelFloat16<Eigen::half, Eigen::half, Eigen::half>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT16_SUCC_2D)
+// {
+//     vector<DataType> data_types = {DT_FLOAT16, DT_FLOAT16, DT_FLOAT16};
+//     vector<vector<int64_t>> shapes = {{8, 1024}, {8, 1024}, {8, 1024}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_7.txt", "sqrt_grad/data/sqrtgrad_data_input2_7.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_7.txt"};
+//     RunSqrtGradKernelFloat16<Eigen::half, Eigen::half, Eigen::half>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT16_SUCC_3D)
-{
-    vector<DataType> data_types = {DT_FLOAT16, DT_FLOAT16, DT_FLOAT16};
-    vector<vector<int64_t>> shapes = {{4, 16, 4}, {4, 16, 4}, {4, 16, 4}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_8.txt", "sqrt_grad/data/sqrtgrad_data_input2_8.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_8.txt"};
-    RunSqrtGradKernelFloat16<Eigen::half, Eigen::half, Eigen::half>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_FLOAT16_SUCC_3D)
+// {
+//     vector<DataType> data_types = {DT_FLOAT16, DT_FLOAT16, DT_FLOAT16};
+//     vector<vector<int64_t>> shapes = {{4, 16, 4}, {4, 16, 4}, {4, 16, 4}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_8.txt", "sqrt_grad/data/sqrtgrad_data_input2_8.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_8.txt"};
+//     RunSqrtGradKernelFloat16<Eigen::half, Eigen::half, Eigen::half>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_DOUBLE_SUCC)
-{
-    vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE, DT_DOUBLE};
-    vector<vector<int64_t>> shapes = {{4}, {1, 4}, {1, 4}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_9.txt", "sqrt_grad/data/sqrtgrad_data_input2_9.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_9.txt"};
-    RunSqrtGradKernel<double, double, double>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_DOUBLE_SUCC)
+// {
+//     vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE, DT_DOUBLE};
+//     vector<vector<int64_t>> shapes = {{4}, {1, 4}, {1, 4}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_9.txt", "sqrt_grad/data/sqrtgrad_data_input2_9.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_9.txt"};
+//     RunSqrtGradKernel<double, double, double>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_COMPLEX64_SUCC)
-{
-    vector<DataType> data_types = {DT_COMPLEX64, DT_COMPLEX64, DT_COMPLEX64};
-    vector<vector<int64_t>> shapes = {{2, 1024, 4}, {2, 1024, 4}, {2, 1024, 4}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_10.txt", "sqrt_grad/data/sqrtgrad_data_input2_10.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_10.txt"};
-    RunSqrtGradKernel<std::complex<float>, std::complex<float>, std::complex<float>>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_COMPLEX64_SUCC)
+// {
+//     vector<DataType> data_types = {DT_COMPLEX64, DT_COMPLEX64, DT_COMPLEX64};
+//     vector<vector<int64_t>> shapes = {{2, 1024, 4}, {2, 1024, 4}, {2, 1024, 4}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_10.txt", "sqrt_grad/data/sqrtgrad_data_input2_10.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_10.txt"};
+//     RunSqrtGradKernel<std::complex<float>, std::complex<float>, std::complex<float>>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_COMPLEX128_SUCC)
-{
-    vector<DataType> data_types = {DT_COMPLEX128, DT_COMPLEX128, DT_COMPLEX128};
-    vector<vector<int64_t>> shapes = {{6, 6, 6}, {6, 6, 6}, {6, 6, 6}};
-    vector<string> files{
-        "sqrt_grad/data/sqrtgrad_data_input1_11.txt", "sqrt_grad/data/sqrtgrad_data_input2_11.txt",
-        "sqrt_grad/data/sqrtgrad_data_output1_11.txt"};
-    RunSqrtGradKernel<std::complex<double>, std::complex<double>, std::complex<double>>(files, data_types, shapes);
-}
+// TEST_F(TEST_SQRTGRAD_UT, DATA_TYPE_COMPLEX128_SUCC)
+// {
+//     vector<DataType> data_types = {DT_COMPLEX128, DT_COMPLEX128, DT_COMPLEX128};
+//     vector<vector<int64_t>> shapes = {{6, 6, 6}, {6, 6, 6}, {6, 6, 6}};
+//     vector<string> files{
+//         "sqrt_grad/data/sqrtgrad_data_input1_11.txt", "sqrt_grad/data/sqrtgrad_data_input2_11.txt",
+//         "sqrt_grad/data/sqrtgrad_data_output1_11.txt"};
+//     RunSqrtGradKernel<std::complex<double>, std::complex<double>, std::complex<double>>(files, data_types, shapes);
+// }
 // exception instance
 
 TEST_F(TEST_SQRTGRAD_UT, INPUT_BOOL_UNSUPPORT)

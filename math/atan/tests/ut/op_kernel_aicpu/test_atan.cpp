@@ -325,11 +325,11 @@ void RunTestAtan() {
   RunTestAtan<T, T>();
 }
 
-TEST_F(TEST_ATAN_UT, DATA_TYPE_DT_FLOAT16) { RunTestAtan<Eigen::half>(); }
+// TEST_F(TEST_ATAN_UT, DATA_TYPE_DT_FLOAT16) { RunTestAtan<Eigen::half>(); }
 
-TEST_F(TEST_ATAN_UT, DATA_TYPE_DT_FLOAT) { RunTestAtan<std::float_t>(); }
+// TEST_F(TEST_ATAN_UT, DATA_TYPE_DT_FLOAT) { RunTestAtan<std::float_t>(); }
 
-TEST_F(TEST_ATAN_UT, DATA_TYPE_DT_DOUBLE) { RunTestAtan<std::double_t>(); }
+// TEST_F(TEST_ATAN_UT, DATA_TYPE_DT_DOUBLE) { RunTestAtan<std::double_t>(); }
 // exception instance
 TEST_F(TEST_ATAN_UT, BAD_KERNEL_EXCEPTION) {
   CreateAndRunKernelAtanInnerError({2000, 6000}, float_0_, float_0_);

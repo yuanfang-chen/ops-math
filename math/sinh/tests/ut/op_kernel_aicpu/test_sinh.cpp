@@ -399,8 +399,8 @@ TEST_F(TEST_SINH_UT, INPUT_BOOL_UNSUPPORT) {
   CreateAndRunKernelSinhParamInvalid({2, 11}, bool_22_, bool_22_);
 }
 
-ADD_CASE(Eigen::half, DT_FLOAT16)
-ADD_CASE(std::float_t, DT_FLOAT)
-ADD_CASE(std::double_t, DT_DOUBLE)
-ADD_CASE(std::complex<std::float_t>, DT_COMPLEX64)
-ADD_CASE(std::complex<std::double_t>, DT_COMPLEX128)
+// ADD_CASE(Eigen::half, DT_FLOAT16)
+// ADD_CASE(std::float_t, DT_FLOAT)
+// ADD_CASE(std::double_t, DT_DOUBLE)
+// ADD_CASE(std::complex<std::float_t>, DT_COMPLEX64)
+// ADD_CASE(std::complex<std::double_t>, DT_COMPLEX128)

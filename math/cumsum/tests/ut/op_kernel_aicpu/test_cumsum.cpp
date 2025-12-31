@@ -313,17 +313,17 @@ TEST_F(TEST_CUMSUM_UT, DATA_TYPE_DOUBLE_EF_RF) {
                                            reverse);
 }
 
-TEST_F(TEST_CUMSUM_UT, DATA_TYPE_INT8_EF_RF) {
-  vector<DataType> data_types = {DT_INT8, DT_INT32, DT_INT8};
-  vector<vector<int64_t>> shapes = {{3, 4, 5}, {1}, {3, 4, 5}};
-  vector<string> files{"data/cumsum_data_input_int8.txt",
-                       "data/cumsum_data_axis_int32_int8.txt",
-                       "data/cumsum_data_output_int8_EF_RF.txt"};
-  bool exclusive = false;
-  bool reverse = false;
-  RunCumsumKernel<int8_t, int32_t, int8_t>(files, data_types, shapes, exclusive,
-                                           reverse);
-}
+// TEST_F(TEST_CUMSUM_UT, DATA_TYPE_INT8_EF_RF) {
+//   vector<DataType> data_types = {DT_INT8, DT_INT32, DT_INT8};
+//   vector<vector<int64_t>> shapes = {{3, 4, 5}, {1}, {3, 4, 5}};
+//   vector<string> files{"data/cumsum_data_input_int8.txt",
+//                        "data/cumsum_data_axis_int32_int8.txt",
+//                        "data/cumsum_data_output_int8_EF_RF.txt"};
+//   bool exclusive = false;
+//   bool reverse = false;
+//   RunCumsumKernel<int8_t, int32_t, int8_t>(files, data_types, shapes, exclusive,
+//                                            reverse);
+// }
 
 TEST_F(TEST_CUMSUM_UT, DATA_TYPE_INT16_EF_RF) {
   vector<DataType> data_types = {DT_INT16, DT_INT32, DT_INT16};

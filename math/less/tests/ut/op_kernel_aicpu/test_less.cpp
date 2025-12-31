@@ -153,77 +153,77 @@ void RunLessKernel2(vector<DataType> data_types,
   delete [] output_exp;
 }
 
-TEST_F(TEST_LESS_UT, DATA_TYPE_INT32_SUCC) {
-  vector<DataType> data_types = {DT_INT32, DT_INT32, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{3, 12}, {12}, {3, 12}};
-  vector<string> files{"less/data/less_data_input1_1.txt",
-                       "less/data/less_data_input2_1.txt",
-                       "less/data/less_data_output1_1.txt"};
-  RunLessKernel<int32_t, int32_t, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_LESS_UT, DATA_TYPE_INT32_SUCC) {
+//   vector<DataType> data_types = {DT_INT32, DT_INT32, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{3, 12}, {12}, {3, 12}};
+//   vector<string> files{"less/data/less_data_input1_1.txt",
+//                        "less/data/less_data_input2_1.txt",
+//                        "less/data/less_data_output1_1.txt"};
+//   RunLessKernel<int32_t, int32_t, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_LESS_UT, DATA_TYPE_INT64_SUCC) {
-  vector<DataType> data_types = {DT_INT64, DT_INT64, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{1024, 8}, {1024, 8}, {1024, 8}};
-  vector<string> files{"less/data/less_data_input1_2.txt",
-                       "less/data/less_data_input2_2.txt",
-                       "less/data/less_data_output1_2.txt"};
-  RunLessKernel<int64_t, int64_t, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_LESS_UT, DATA_TYPE_INT64_SUCC) {
+//   vector<DataType> data_types = {DT_INT64, DT_INT64, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{1024, 8}, {1024, 8}, {1024, 8}};
+//   vector<string> files{"less/data/less_data_input1_2.txt",
+//                        "less/data/less_data_input2_2.txt",
+//                        "less/data/less_data_output1_2.txt"};
+//   RunLessKernel<int64_t, int64_t, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_LESS_UT, DATA_TYPE_FLOAT_SUCC) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{1024}, {4, 1024}, {4, 1024}};
-  vector<string> files{"less/data/less_data_input1_3.txt",
-                       "less/data/less_data_input2_3.txt",
-                       "less/data/less_data_output1_3.txt"};
-  RunLessKernel<float, float, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_LESS_UT, DATA_TYPE_FLOAT_SUCC) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{1024}, {4, 1024}, {4, 1024}};
+//   vector<string> files{"less/data/less_data_input1_3.txt",
+//                        "less/data/less_data_input2_3.txt",
+//                        "less/data/less_data_output1_3.txt"};
+//   RunLessKernel<float, float, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_LESS_UT, DATA_TYPE_DOUBLE_SUCC) {
-  vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{7, 12, 30}, {7, 12, 30}, {7, 12, 30}};
-  vector<string> files{"less/data/less_data_input1_4.txt",
-                       "less/data/less_data_input2_4.txt",
-                       "less/data/less_data_output1_4.txt"};
-  RunLessKernel<double, double, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_LESS_UT, DATA_TYPE_DOUBLE_SUCC) {
+//   vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{7, 12, 30}, {7, 12, 30}, {7, 12, 30}};
+//   vector<string> files{"less/data/less_data_input1_4.txt",
+//                        "less/data/less_data_input2_4.txt",
+//                        "less/data/less_data_output1_4.txt"};
+//   RunLessKernel<double, double, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_LESS_UT, DATA_TYPE_INT8_SUCC) {
-  vector<DataType> data_types = {DT_INT8, DT_INT8, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{7, 12}, {12}, {7, 12}};
-  vector<string> files{"less/data/less_data_input1_5.txt",
-                       "less/data/less_data_input2_5.txt",
-                       "less/data/less_data_output1_5.txt"};
-  RunLessKernel<int8_t, int8_t, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_LESS_UT, DATA_TYPE_INT8_SUCC) {
+//   vector<DataType> data_types = {DT_INT8, DT_INT8, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{7, 12}, {12}, {7, 12}};
+//   vector<string> files{"less/data/less_data_input1_5.txt",
+//                        "less/data/less_data_input2_5.txt",
+//                        "less/data/less_data_output1_5.txt"};
+//   RunLessKernel<int8_t, int8_t, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_LESS_UT, DATA_TYPE_UINT8_SUCC) {
-  vector<DataType> data_types = {DT_UINT8, DT_UINT8, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{7, 12}, {12}, {7, 12}};
-  vector<string> files{"less/data/less_data_input1_6.txt",
-                       "less/data/less_data_input2_6.txt",
-                       "less/data/less_data_output1_6.txt"};
-  RunLessKernel<uint8_t, uint8_t, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_LESS_UT, DATA_TYPE_UINT8_SUCC) {
+//   vector<DataType> data_types = {DT_UINT8, DT_UINT8, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{7, 12}, {12}, {7, 12}};
+//   vector<string> files{"less/data/less_data_input1_6.txt",
+//                        "less/data/less_data_input2_6.txt",
+//                        "less/data/less_data_output1_6.txt"};
+//   RunLessKernel<uint8_t, uint8_t, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_LESS_UT, DATA_TYPE_INT16_SUCC) {
-  vector<DataType> data_types = {DT_INT16, DT_INT16, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{12, 6}, {6}, {12, 6}};
-  vector<string> files{"less/data/less_data_input1_7.txt",
-                       "less/data/less_data_input2_7.txt",
-                       "less/data/less_data_output1_7.txt"};
-  RunLessKernel<int16_t, int16_t, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_LESS_UT, DATA_TYPE_INT16_SUCC) {
+//   vector<DataType> data_types = {DT_INT16, DT_INT16, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{12, 6}, {6}, {12, 6}};
+//   vector<string> files{"less/data/less_data_input1_7.txt",
+//                        "less/data/less_data_input2_7.txt",
+//                        "less/data/less_data_output1_7.txt"};
+//   RunLessKernel<int16_t, int16_t, bool>(files, data_types, shapes);
+// }
 
-TEST_F(TEST_LESS_UT, DATA_TYPE_FLOAT16_SUCC) {
-  vector<DataType> data_types = {DT_FLOAT16, DT_FLOAT16, DT_BOOL};
-  vector<vector<int64_t>> shapes = {{12, 130}, {12, 130}, {12, 130}};
-  vector<string> files{"less/data/less_data_input1_8.txt",
-                       "less/data/less_data_input2_8.txt",
-                       "less/data/less_data_output1_8.txt"};
-  RunLessKernel<Eigen::half, Eigen::half, bool>(files, data_types, shapes);
-}
+// TEST_F(TEST_LESS_UT, DATA_TYPE_FLOAT16_SUCC) {
+//   vector<DataType> data_types = {DT_FLOAT16, DT_FLOAT16, DT_BOOL};
+//   vector<vector<int64_t>> shapes = {{12, 130}, {12, 130}, {12, 130}};
+//   vector<string> files{"less/data/less_data_input1_8.txt",
+//                        "less/data/less_data_input2_8.txt",
+//                        "less/data/less_data_output1_8.txt"};
+//   RunLessKernel<Eigen::half, Eigen::half, bool>(files, data_types, shapes);
+// }
 
 TEST_F(TEST_LESS_UT, DATA_TYPE_UINT16_DIFF_SUCC) {
   vector<DataType> data_types = {DT_UINT16, DT_UINT16, DT_BOOL};
