@@ -23,5 +23,8 @@ static ge::graphStatus InferShape4IsFinite(gert::InferShapeContext* context)
 }
 
 
+
+
+
 IMPL_OP_INFERSHAPE(IsFinite).InferShape(InferShape4IsFinite);
 } // namespace ops
