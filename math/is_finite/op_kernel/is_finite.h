@@ -231,18 +231,15 @@ __aicore__ inline void IsFiniteKernelImpl(__gm__ uint8_t* x, __gm__ uint8_t* y,
 
     if constexpr (D_T_X == IS_FINITE_TPL_FP16 && D_T_Y == IS_FINITE_TPL_BOOL) {
         IsFiniteNs::IsFinite<half, HALF_TYPE_MASK> op;
-        
         op.Init(x, y, userWS, tilingData);
         op.Process();
     } else if constexpr (D_T_X == IS_FINITE_TPL_FP32 && D_T_Y == IS_FINITE_TPL_BOOL) {
         IsFiniteNs::IsFinite<float, BF16_TYPE_MASK> op;
-
         op.Init(x, y, userWS, tilingData);
         op.Process();
 #if !(defined(__NPU_ARCH__) && __NPU_ARCH__ == 3003)
     } else if constexpr (D_T_X == IS_FINITE_TPL_BF16 && D_T_Y == IS_FINITE_TPL_BOOL) {
         IsFiniteNs::IsFinite<half, BF16_TYPE_MASK> op;
-
         op.Init(x, y, userWS, tilingData);
         op.Process();
 #endif

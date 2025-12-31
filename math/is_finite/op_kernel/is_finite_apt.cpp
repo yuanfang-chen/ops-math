@@ -46,7 +46,6 @@ __global__ __aicore__ void is_finite(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM
         sch.Init(x, y);
         sch.Process();
     }
-    
     return;
 }
 // fixme: this comment is added for incremental build opp_kernel, please delete before submit to master.
