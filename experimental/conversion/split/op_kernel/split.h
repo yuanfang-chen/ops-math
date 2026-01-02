@@ -52,7 +52,6 @@ private:
 
 private:
     TPipe pipe;
-    TQue<QuePosition::VECIN, BUFFER_NUM> inQueue;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
     TBuf<QuePosition::VECCALC> WorkBuf;
     GlobalTensor<T> xGm;
@@ -114,7 +113,6 @@ __aicore__ inline void Split<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, S
     xGm.SetGlobalBuffer((__gm__ T*)x );
     workGm.SetGlobalBuffer((__gm__ T*)workspace);
     // 分配本地缓冲区（双缓冲）
-    pipe.InitBuffer(inQueue, BUFFER_NUM, this->tileDataNum * sizeof(T));
     pipe.InitBuffer(outQueue, BUFFER_NUM, this->tileDataNum * sizeof(T));
     pipe.InitBuffer(WorkBuf, this->tileDataNum * sizeof(T));
 }
