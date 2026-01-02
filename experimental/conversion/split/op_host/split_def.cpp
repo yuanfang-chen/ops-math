@@ -34,7 +34,7 @@ public:
             .UnknownShapeFormat({
                 ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, 
                 ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND
-                });
+                })
             .AutoContiguous();                                  // 内存自动连续化
         this->Output("y") // 输出y定义
             .ParamType(DYNAMIC)
@@ -49,7 +49,7 @@ public:
             .UnknownShapeFormat({
                 ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, 
                 ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND
-                });
+                })
             .AutoContiguous();
             
         this->Attr("indices_or_sections")
@@ -60,13 +60,6 @@ public:
             .Int(-1);
 
         OpAICoreConfig aicoreConfig;
-        aicoreConfig.DynamicCompileStaticFlag(true)
-            .DynamicFormatFlag(false)
-            .DynamicRankSupportFlag(true)
-            .DynamicShapeSupportFlag(true)
-            .NeedCheckSupportFlag(false)
-            .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "split"); 
         this->AICore().AddConfig("ascend910b", aicoreConfig);
     }
 };

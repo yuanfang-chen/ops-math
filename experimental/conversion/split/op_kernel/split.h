@@ -46,7 +46,6 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void CopyIn(int32_t progress);
     __aicore__ inline void CopyWorkIn(uint32_t calCount,  uint32_t WorkOffIndex);
     __aicore__ inline void CopyOut(uint32_t calCount);
     __aicore__ inline void Compute(int32_t progress);
@@ -55,7 +54,7 @@ private:
     TPipe pipe;
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueue;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
-    TBuf<QuePosition::VECCALC> Tmp;
+    TBuf<QuePosition::VECCALC> WorkBuf;
     GlobalTensor<T> xGm;
     GlobalTensor<T> yGm;
     GlobalTensor<T> workGm;
@@ -70,13 +69,13 @@ private:
 
     uint32_t indices_or_sections[10];
     uint32_t splitLen[11];
-    int64_t axis;
-    bool isEven;
     uint32_t shape[8];
     uint32_t srcdim;
     uint32_t totalNums;
     uint32_t unit;
     uint32_t indices_len;
+    int64_t axis;
+    bool isEven;
     GM_ADDR ybase;
 };
 
@@ -112,21 +111,14 @@ __aicore__ inline void Split<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, S
         this->tailDataNum = tilingData->smallTailDataNum;
         globalBufferIndex -= (tilingData->bigCoreDataNum - tilingData->smallCoreDataNum) * (coreIdx - tilingData->tailBlockNum);
     }
-    xGm.SetGlobalBuffer((__gm__ T*)x + globalBufferIndex, this->coreDataNum);
-    workGm.SetGlobalBuffer((__gm__ T*)workspace, this->totalNums);
+    xGm.SetGlobalBuffer((__gm__ T*)x );
+    workGm.SetGlobalBuffer((__gm__ T*)workspace);
     // 分配本地缓冲区（双缓冲）
     pipe.InitBuffer(inQueue, BUFFER_NUM, this->tileDataNum * sizeof(T));
     pipe.InitBuffer(outQueue, BUFFER_NUM, this->tileDataNum * sizeof(T));
-    pipe.InitBuffer(Tmp, 4 * sizeof(T));
+    pipe.InitBuffer(WorkBuf, this->tileDataNum * sizeof(T));
 }
 
-template <typename T>
-__aicore__ inline void Split<T>::CopyIn(int32_t progress)
-{
-    LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
-    DataCopy(xLocal, xGm[progress * this->tileDataNum], this->processDataNum);
-    inQueue.EnQue(xLocal);
-}
 
 template <typename T>
 __aicore__ inline void Split<T>::CopyWorkIn(uint32_t calCount,  uint32_t WorkOffIndex)
@@ -140,7 +132,6 @@ template <typename T>
 __aicore__ inline void Split<T>::CopyOut(uint32_t calCount)
 {
     LocalTensor<T> yLocal = outQueue.DeQue<T>();  
-    DumpTensor(yLocal, 0, calCount);
     DataCopyPadOutAdaptive(yGm, yLocal, calCount);
     outQueue.FreeTensor(yLocal);
 }
@@ -148,29 +139,50 @@ __aicore__ inline void Split<T>::CopyOut(uint32_t calCount)
 template <typename T>
 __aicore__ inline void Split<T>::Compute(int32_t progress)
 {
-    LocalTensor<T> xLocal = inQueue.DeQue<T>();
-    if(axis < 0){
-        AscendC::DataCopy(workGm[progress * this->tileDataNum], xLocal ,this->processDataNum);
-    }
-    else{
-        if(isEven){
-            uint32_t section = static_cast<uint32_t>(indices_or_sections[0]);
-            for (uint32_t i = 0; i < this->processDataNum; ++i) {
-                uint32_t globalIdx = globalBufferIndex + progress * this->tileDataNum + i;
-                uint32_t outputOffset = CalIndex(this->shape, this->srcdim, this->totalNums, this->axis, section, globalIdx, this->unit);
-                T origalValue = xLocal.GetValue(i);
-                workGm.SetValue(outputOffset,origalValue);
-            }
+    LocalTensor<T> workLocal = WorkBuf.Get<T>();
+    uint32_t linearBase = globalBufferIndex + progress * tileDataNum;
+    for (uint32_t i = 0; i < processDataNum; ++i) {
+        uint32_t globalIdx = linearBase + i;
+        if (globalIdx >= totalNums) break; // 防越界
+        uint32_t relIdx = globalIdx;
+        uint32_t InOffset = 0;
+
+        uint32_t sliceIdx = 0;
+        uint32_t localIndex = 0;
+        if (isEven) {
+            uint32_t section = indices_or_sections[0];
+            uint32_t sliceLen = (shape[axis] / section) * unit;
+            sliceIdx = relIdx / sliceLen;
+            localIndex = relIdx % sliceLen;
+            InOffset = CalIndexEven(shape, srcdim, axis, section, localIndex, sliceIdx, unit);
         }else{
-            for (uint32_t i = 0; i < this->processDataNum; ++i) {
-                uint32_t globalIdx = globalBufferIndex + progress * this->tileDataNum + i;
-                uint32_t outputOffset = CalIndex(this->shape, this->srcdim , this->totalNums, this->axis,this->indices_or_sections, indices_len,globalIdx, this->unit);
-                T origalValue = xLocal.GetValue(i);
-                workGm.SetValue(outputOffset,origalValue);
+            uint32_t acc = 0;
+            bool found = false;
+            for (uint32_t s = 0; s <= indices_len; ++s) {
+                uint32_t len = splitLen[s];
+                if (len == 0) {
+                    continue; // 跳过长度为0的slice
+                }
+                if (relIdx < acc + len) {
+                    sliceIdx = s;
+                    localIndex = relIdx - acc;
+                    found = true;
+                    break;
+                }
+                acc += len;
             }
+            if (!found) {
+                sliceIdx = indices_len; // 最后一个 slice
+                localIndex = 0;
+            }
+            InOffset = CalIndexByIndices(shape, srcdim, axis, indices_or_sections, indices_len, localIndex, sliceIdx, unit);
         }
+        T origalValue = xGm.GetValue(InOffset);
+        workLocal.SetValue(i, origalValue);
     }
-    inQueue.FreeTensor(xLocal);
+    AscendC::SetAtomicAdd<T>();
+    AscendC::DataCopy(workGm[linearBase], workLocal, processDataNum);
+    AscendC::SetAtomicNone();
 }
 
 template <typename T>
@@ -179,15 +191,13 @@ __aicore__ inline void Split<T>::Process()
     uint32_t loopCount = this->tileNum;
     this->processDataNum = this->tileDataNum;
     for (uint32_t i = 0; i < loopCount - 1; i++) {
-        CopyIn(i);
         Compute(i);
     }
     this->processDataNum = this->tailDataNum;
-    CopyIn(loopCount - 1);
     Compute(loopCount - 1);
 
     SyncAll();
-    Barrier();
+    PipeBarrier<PIPE_V>();
     
     if(AscendC::GetBlockIdx() == 0){
         //将数据从workgm搬入ygm
@@ -209,6 +219,5 @@ __aicore__ inline void Split<T>::Process()
         }
     }
 }
-
 } // namespace NsSplit
 #endif // SPLIT_H

@@ -35,13 +35,15 @@ struct SplitTilingData {
     uint32_t smallTailDataNum;
     uint32_t bigTailDataNum;
     uint32_t tailBlockNum;
-
+    // ===== Split 语义 =====
     int64_t axis;
+    bool isEven;//判断是否是均分
+    uint32_t indices_len;//切分数量
+    uint32_t splitLen[11];//切片长度
+    // ===== Shape / 参数 =====
     uint32_t shape[8];//输入张量的形状信息
     uint32_t indices_or_sections[10];//支持数组形式的切分参数
-    uint32_t indices_len;//实际长度
-    uint32_t splitLen[11];//切片长度
-    bool isEven;//判断是否是均分
+    // ===== 辅助 =====
     uint32_t unit;
     uint32_t totalNums;
     uint32_t srcdim;
