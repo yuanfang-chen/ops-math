@@ -12,6 +12,7 @@
 #include "op_math_proto_extend.h"
 #include "conversion/squeeze/op_graph/squeeze_proto.h"
 #include "math/cast/op_graph/cast_proto.h"
+#include "conversion/split/op_graph/split_proto.h"
 #include "conversion/fill/op_graph/fill_proto.h"
 
 using namespace std;
@@ -86,7 +87,7 @@ static Status ParseOpToGraphEyeLike(const ge::Operator& op, Graph& graph)
 
     auto shape_op = op::Shape((ori_name + "_shape").c_str()).set_input_x(data0).set_attr_dtype(ge::DT_INT32);
     auto const_op_split = op::Const((ori_name + "_const3").c_str()).set_attr_value(scalar_split_dim);
-    auto split_op = op::Split((ori_name + "_split").c_str()).create_dynamic_output_y(2).set_input_x(shape_op)
+    auto split_op = ge::Split((ori_name + "_split").c_str()).create_dynamic_output_y(2).set_input_x(shape_op)
                         .set_input_split_dim(const_op_split).set_attr_num_split(2);
 
     auto add_op = op::Adds((ori_name + "_add").c_str()).set_input_x(split_op, 0).set_attr_value(k);

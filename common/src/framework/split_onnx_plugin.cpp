@@ -11,6 +11,7 @@
 #include "onnx_common.h"
 #include "op_math_proto_extend.h"
 #include "conversion/split_v/op_graph/split_v_proto.h"
+#include "conversion/split/op_graph/split_proto.h"
 
 using namespace std;
 using namespace ge;
@@ -123,7 +124,7 @@ Status SingleSizeParse(const ge::Operator& op, const SplitNewProp& prop, ge::Ope
     }
     auto input_x_0 = op::Data((prop.ori_name + "_x").c_str()).set_attr_index(0);
     if (prop.num_outputs == 0 && size_splits.empty()) {
-        split_op = op::Split((prop.ori_name + "_Split").c_str())
+        split_op = ge::Split((prop.ori_name + "_Split").c_str())
                        .create_dynamic_output_y(prop.num_split).set_input_x(input_x_0)
                        .set_input_split_dim(const_split_dim_2).set_attr_num_split(prop.num_split);
     } else {
