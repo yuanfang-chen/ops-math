@@ -57,10 +57,9 @@ public:
             .ListInt({2});
         this->Attr("axis")
             .AttrType(REQUIRED)
-            .Int(-1);
+            .Int(0);
 
-        OpAICoreConfig aicoreConfig;
-        this->AICore().AddConfig("ascend910b", aicoreConfig);
+        this->AICore().AddConfig("ascend910b");
     }
 };
 OP_ADD(Split); // 添加算子信息库

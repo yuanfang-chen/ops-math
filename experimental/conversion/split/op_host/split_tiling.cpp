@@ -103,16 +103,6 @@ namespace optiling {
         }
         info.inputBytes = typeLength;
         info.BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
-        auto dataType = context->GetInputDesc(0)->GetDataType();
-        uint64_t ubDataNumber = UB_DATA_NUMBER_DEFAULT;
-        switch (dataType) {
-            case ge::DT_FLOAT16:
-            case ge::DT_INT32:
-                ubDataNumber = UB_DATA_NUMBER_DEFAULT;
-                break;
-            default:
-                break;
-        }
        
         info.tileBlockNum = (ubSize / BUFFER_NUM / info.BLOCK_SIZE) / ubDataNumber;
         if (info.inputBytes == 0) {
@@ -250,29 +240,29 @@ namespace optiling {
             return ret;
         }
         //设置tiling数据
-        tiling->smallCoreDataNum = (uint32_t)shapeInfo.smallCoreDataNum;
-        tiling->bigCoreDataNum = (uint32_t)shapeInfo.bigCoreDataNum;
-        tiling->tileDataNum = (uint32_t)shapeInfo.tileDataNum;
-        tiling->smallTailDataNum = (uint32_t)shapeInfo.smallTailDataNum;
-        tiling->bigTailDataNum = (uint32_t)shapeInfo.bigTailDataNum;
-        tiling->finalSmallTileNum = (uint32_t)shapeInfo.finalSmallTileNum;
-        tiling->finalBigTileNum = (uint32_t)shapeInfo.finalBigTileNum;
-        tiling->tailBlockNum = (uint32_t)shapeInfo.tailBlockNum;
-        tiling->axis = (int64_t)shapeInfo.axis;
+        tiling->smallCoreDataNum = static_cast<uint32_t>(shapeInfo.smallCoreDataNum);
+        tiling->bigCoreDataNum = static_cast<uint32_t>(shapeInfo.bigCoreDataNum);
+        tiling->tileDataNum = static_cast<uint32_t>(shapeInfo.tileDataNum);
+        tiling->smallTailDataNum = static_cast<uint32_t>(shapeInfo.smallTailDataNum);
+        tiling->bigTailDataNum = static_cast<uint32_t>(shapeInfo.bigTailDataNum);
+        tiling->finalSmallTileNum = static_cast<uint32_t>(shapeInfo.finalSmallTileNum);
+        tiling->finalBigTileNum = static_cast<uint32_t>(shapeInfo.finalBigTileNum);
+        tiling->tailBlockNum = static_cast<uint32_t>(shapeInfo.tailBlockNum);
+        tiling->axis = static_cast<int64_t>(shapeInfo.axis);
         for(uint32_t i = 0 ; i < DIM_LIMIT; i++){
-            tiling->shape[i] = (uint32_t)shapeInfo.shape[i];
+            tiling->shape[i] = static_cast<uint32_t>(shapeInfo.shape[i]);
         }
-        tiling->indices_len = (uint32_t)shapeInfo.indices_len;
+        tiling->indices_len = static_cast<uint32_t>(shapeInfo.indices_len);
         for(uint32_t i = 0 ; i < INDICES_LIMIT; i++){
-            tiling->indices_or_sections[i] = (uint32_t)shapeInfo.indices_or_sections[i];
+            tiling->indices_or_sections[i] = static_cast<uint32_t>(shapeInfo.indices_or_sections[i]);
         }
-        tiling->isEven = (bool)shapeInfo.isEven;
-        tiling->unit = (uint32_t)shapeInfo.unit;
+        tiling->isEven = static_cast<bool>(shapeInfo.isEven);
+        tiling->unit = static_cast<uint32_t>(shapeInfo.unit);
         for(uint32_t i = 0 ; i < INDICES_LIMIT + 1; i++){
             tiling->splitLen[i] = shapeInfo.splitLen[i];
         }
-        tiling->totalNums = (uint32_t)shapeInfo.inputNum;
-        tiling->srcdim = (uint32_t)shapeInfo.srcdim;
+        tiling->totalNums = static_cast<uint32_t>(shapeInfo.inputNum);
+        tiling->srcdim = static_cast<uint32_t>(shapeInfo.srcdim);
 
         //计算workspace大小
         OP_CHECK_IF(GetWorkspaceSize(context, shapeInfo) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);

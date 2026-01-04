@@ -90,7 +90,7 @@ __aicore__ inline void Split<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, S
     this->unit = tilingData->unit;
     this->indices_len = tilingData->indices_len;
     this->ybase = y;//标记tensorlist起始地址
-    this->axis = tilingData->axis;//-1默认展成一维切分
+    this->axis = tilingData->axis;
     this->isEven = tilingData->isEven;
     for (int i = 0; i < 10; ++i) {
         this->indices_or_sections[i] = tilingData->indices_or_sections[i];
