@@ -124,5 +124,6 @@ inline std::string ToStringWithSize(const T* value, size_t size)
     r = r + "]";
     return r;
 }
+
 } // namespace ops
 #endif // CANN_OPS_BUILT_IN_OP_UTIL_H_

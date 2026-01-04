@@ -37,6 +37,9 @@ static const std::initializer_list<DataType> ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST
     op::DataType::DT_INT16,  op::DataType::DT_INT32,   op::DataType::DT_INT64, op::DataType::DT_BOOL,
     op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
 
+static const std::initializer_list<DataType> NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT, op::DataType::DT_BOOL};
+
 static const std::initializer_list<DataType> out_dtype_support_list = {op::DataType::DT_UINT8, op::DataType::DT_BOOL};
 
 static bool CheckNotNull(const aclTensor* self, const aclIntArray* dim, const aclTensor* out)
@@ -134,6 +137,18 @@ static const aclTensor* GetTensorWithValueFalse(aclTensor* out, aclOpExecutor* e
     return viewCopyResult;
 }
 
+static bool IsNonContiguousSupport(const aclTensor* self)
+{
+    if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95){
+        return false;
+    }
+    OP_CHECK_DTYPE_NOT_SUPPORT(self, NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST, return false);
+    if (!op::IsReduceNonContiguousSupport(self)){
+        return false;
+    }
+    return true;
+}
+
 aclnnStatus aclnnAnyGetWorkspaceSize(
     const aclTensor* self, const aclIntArray* dim, bool keepdim, aclTensor* out, uint64_t* workspaceSize,
     aclOpExecutor** executor)
@@ -159,25 +174,35 @@ aclnnStatus aclnnAnyGetWorkspaceSize(
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
+    if (IsNonContiguousSupport(self)) {
+        auto selfContiguous = uniqueExecutor.get()->CreateView(
+            self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+        auto anyResult = l0op::ReduceAny(selfContiguous, dim, keepdim, uniqueExecutor.get());
+        CHECK_RET(anyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        CHECK_RET(CheckShapeAndScalarSame(anyResult, out), ACLNN_ERR_PARAM_INVALID);
 
-    auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
-    CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto viewCopyResult = l0op::ViewCopy(anyResult, out, uniqueExecutor.get());
+        CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    } else {
+        auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto selfCasted = l0op::Cast(selfContiguous, DataType::DT_BOOL, uniqueExecutor.get());
-    CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto selfCasted = l0op::Cast(selfContiguous, DataType::DT_BOOL, uniqueExecutor.get());
+        CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto anyResult = l0op::ReduceAny(selfCasted, dim, keepdim, uniqueExecutor.get());
-    CHECK_RET(anyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    CHECK_RET(CheckShapeAndScalarSame(anyResult, out), ACLNN_ERR_PARAM_INVALID);
+        auto anyResult = l0op::ReduceAny(selfCasted, dim, keepdim, uniqueExecutor.get());
+        CHECK_RET(anyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        CHECK_RET(CheckShapeAndScalarSame(anyResult, out), ACLNN_ERR_PARAM_INVALID);
 
-    auto anyResultCasted = l0op::Cast(anyResult, out->GetDataType(), uniqueExecutor.get());
-    CHECK_RET(anyResultCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto anyResultCasted = l0op::Cast(anyResult, out->GetDataType(), uniqueExecutor.get());
+        CHECK_RET(anyResultCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto anyResultFormat = l0op::ReFormat(anyResultCasted, out->GetStorageFormat());
-    CHECK_RET(anyResultFormat != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto anyResultFormat = l0op::ReFormat(anyResultCasted, out->GetStorageFormat());
+        CHECK_RET(anyResultFormat != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto viewCopyResult = l0op::ViewCopy(anyResultFormat, out, uniqueExecutor.get());
-    CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto viewCopyResult = l0op::ViewCopy(anyResultFormat, out, uniqueExecutor.get());
+        CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    }
 
     // 固定写法，获取计算过程中需要使用的workspace大小
     *workspaceSize = uniqueExecutor->GetWorkspaceSize();

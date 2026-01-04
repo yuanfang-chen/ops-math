@@ -17,6 +17,7 @@
 #define MATH_COMMON_ACLNN_CHECK_H
 
 #include "aclnn_kernels/common/op_error_check.h"
+#include "opdev/tensor_view_utils.h"
 
 #define OP_CONCAT(a, b) a##b
 
@@ -128,5 +129,42 @@ namespace op {
         op::ToString(t0Shape).GetString(), op::ToString(t1Shape).GetString());
     return false;
 }
+
+//IsReduceNonContiguousSupport 判断Tensor是否只是silce和stride_silce场景
+inline bool IsReduceNonContiguousSupport(const aclTensor* x)
+{
+    constexpr int MAX_DIM_SUPPORT = 4;
+    if (!op::Validate(x)) { // 校验偏移是否越界
+        OP_LOGE(ACL_ERROR_INVALID_PARAM, "INvalid input tensor: %s", x->ToString().GetString());
+        return false;
+    }
+
+    auto viewShape = x->GetViewShape();
+    auto viewStrides = x->GetViewStrides();
+    auto storageShape = x->GetStorageShape();
+    int64_t storageStride = 1;
+
+    if (viewShape.GetDimNum() > MAX_DIM_SUPPORT) { // 不支持大于4维
+        return false;
+    }
+
+    if (storageShape.GetDimNum() != viewShape.GetDimNum()) { //不支持维度不同
+        return false;
+    }
+
+    for (int i = viewShape.GetDimNum() - 1; i >= 0; i--) {
+        if (viewStrides[i] <= 0 ||
+            viewStrides[i] % storageStride != 0) { // 不支持负步长和broadcast 合轴，拆轴，保证了步长大于0且能整除
+            return false;
+        }
+        storageStride *= storageShape[i];
+        if ((viewShape[i] * viewStrides[i] > storageStride)) {
+            return false; // 不支持as_stride,transpose
+        }
+    }
+
+    return true;
+}
+
 } // namespace op
 #endif
