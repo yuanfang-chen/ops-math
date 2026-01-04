@@ -433,5 +433,5 @@ static ge::graphStatus TilingParseForIm2ColCustom([[maybe_unused]] gert::TilingP
 }
 
 // Tiling注册入口
-IMPL_OP_OPTILING(Im2ColCustom).Tiling(Im2ColCustomTilingFunc).TilingParse<Im2ColCustomCompileInfo>(TilingParseForIm2ColCustom);
+IMPL_OP_OPTILING(Im2Col).Tiling(Im2ColCustomTilingFunc).TilingParse<Im2ColCustomCompileInfo>(TilingParseForIm2ColCustom);
 } // namespace optiling

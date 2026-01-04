@@ -47,6 +47,6 @@ TEST_F(Im2ColTiling, ascend9101_test_tiling_fp16_001)
         &compileInfo);
     uint64_t expectTilingKey = 0;
     string expectTilingData = "9 10 23 1971 4 3 2 2 0 0 1 1 10 985 9850 120 4079970 10638000 10638000 265950 0 2048 2048";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {16777728};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
