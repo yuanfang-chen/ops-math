@@ -101,6 +101,7 @@ tensor([1, 2, 3, 4, 5, 6, 0])
     1）dim大于等于0且dim小于inputSizes的size
     2）size大于0且size小于等于inputSizes的第dim维
     3）step大于0
+    4）step、size小于等于100
 
 ## 调用示例
 
