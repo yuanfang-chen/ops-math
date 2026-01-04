@@ -360,7 +360,10 @@ aclnnStatus aclnnSortGetWorkspaceSize(const aclTensor *self, bool stable, int64_
     // 排序轴为1
     if (selfShape[dimPositive] == 1) {
         OP_LOGI("The size of selfShape[%ld] is 1.", dimPositive);
-        auto viewCopyValues = l0op::ViewCopy(self, valuesOut, uniqueExecutor.get());
+        // self 如果非连续，需要转换
+        auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto viewCopyValues = l0op::ViewCopy(selfContiguous, valuesOut, uniqueExecutor.get());
         CHECK_RET(viewCopyValues != nullptr, ACLNN_ERR_PARAM_NULLPTR);
         auto zeroTensor = GetTensorWithValueZero(indicesOut, uniqueExecutor.get());
         CHECK_RET(zeroTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
