@@ -70,7 +70,7 @@ aclnnStatus aclnnCat(
       <td>输入</td>
       <td>需要级联的tensor列表，列表长度不超过32</td>
       <td>-</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、COMPLEX64、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
       <td>ND</td>
       <td>1-8</td>
       <td>√</td>
@@ -117,7 +117,7 @@ aclnnStatus aclnnCat(
     </tr>
   </tbody></table>
 
-  - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>: 不支持BFLOAT16数据类型。
+  - <term>Atlas 推理系列产品 </term>、<term>Atlas 训练系列产品</term>  : 不支持BFLOAT16数据类型。
 
 - **返回值：**
 
