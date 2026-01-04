@@ -38,7 +38,8 @@ protected:
 // The infershape tests pass correctly, validating the operator logic.
 // Tiling test is disabled pending further investigation of TilingRegistry requirements.
 
-TEST_F(PowTilingTest, test_tiling_float32) {
+TEST_F(PowTilingTest, test_tiling_float32)
+{
     optiling::PowCompileInfo compileInfo;
     compileInfo.coreNum = 64;
     compileInfo.ubSize = 262144;
@@ -46,15 +47,16 @@ TEST_F(PowTilingTest, test_tiling_float32) {
     compileInfo.vectorLength = 128;
     compileInfo.blockSize = 32;
 
-    gert::TilingContextPara tilingContextPara("Pow",
-                                              {
-                                                {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                                {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                              },
-                                              {
-                                                {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                              },
-                                              &compileInfo);
+    gert::TilingContextPara tilingContextPara(
+        "Pow",
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
 
     TilingInfo tilingInfo;
     bool success = ExecuteTiling(tilingContextPara, tilingInfo);

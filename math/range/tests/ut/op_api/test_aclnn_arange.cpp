@@ -17,6 +17,7 @@
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
 
+using namespace op;
 using namespace std;
 
 class l2_arange_test : public testing::Test {
