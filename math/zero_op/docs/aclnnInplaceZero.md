@@ -112,6 +112,9 @@ aclnnStatus aclnnInplaceZero(
     </tr>
   </tbody>
   </table>
+- <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型支持INT8、INT32、INT64、UINT8、FLOAT16、FLOAT32、BOOL、DOUBLE、INT16、UINT16、COMPLEX128、COMPLEX64。
+- <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持INT8、INT32、INT64、UINT8、FLOAT16、FLOAT32、BOOL、DOUBLE、INT16、UINT16、COMPLEX128、COMPLEX64、BFLOAT16。
+- <term>昇腾910_95 AI处理器</term>：数据类型支持INT8、INT32、INT64、UINT8、FLOAT16、FLOAT32、BOOL、DOUBLE、INT16、UINT16、COMPLEX128、COMPLEX64、BFLOAT16、FLOAT8_E5M2、FLOAT8_E4M3FN、HIFLOAT8、FLOAT4_E1M2、FLOAT4_E2M1。
 
    - <term>Atlas 推理系列产品 </term>、<term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
 
@@ -193,6 +196,7 @@ aclnnStatus aclnnInplaceZero(
 
 - 确定性计算：
   - aclnnInplaceZero默认确定性实现。
+
 
 
 ## 调用示例

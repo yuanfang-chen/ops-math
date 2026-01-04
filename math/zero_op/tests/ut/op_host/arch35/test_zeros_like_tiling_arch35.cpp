@@ -43,7 +43,7 @@ TEST_F(ZerosLikeTilingTest, test_tiling_fp32_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 1;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -60,7 +60,7 @@ TEST_F(ZerosLikeTilingTest, test_tiling_fp16_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 1;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -77,7 +77,7 @@ TEST_F(ZerosLikeTilingTest, test_tiling_bf16_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 1;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -94,7 +94,7 @@ TEST_F(ZerosLikeTilingTest, test_tiling_int8_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 1;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -111,7 +111,7 @@ TEST_F(ZerosLikeTilingTest, test_tiling_uint8_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 1;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -128,7 +128,7 @@ TEST_F(ZerosLikeTilingTest, test_tiling_int32_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 1;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -145,7 +145,7 @@ TEST_F(ZerosLikeTilingTest, test_tiling_bool_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 1;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -162,6 +162,91 @@ TEST_F(ZerosLikeTilingTest, test_tiling_int64_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 1;
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(ZerosLikeTilingTest, test_tiling_float8_e5m2_001)
+{
+    optiling::ElewiseCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara(
+        "ZerosLike",
+        {
+            {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_FLOAT8_E5M2, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_FLOAT8_E5M2, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 1;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(ZerosLikeTilingTest, test_tiling_float8_e4m3fn_001)
+{
+    optiling::ElewiseCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara(
+        "ZerosLike",
+        {
+            {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_FLOAT8_E4M3FN, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 1;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(ZerosLikeTilingTest, test_tiling_hifloat8_001)
+{
+    optiling::ElewiseCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara(
+        "ZerosLike",
+        {
+            {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_HIFLOAT8, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_HIFLOAT8, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 1;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(ZerosLikeTilingTest, test_tiling_float4_e1m2_001)
+{
+    optiling::ElewiseCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara(
+        "ZerosLike",
+        {
+            {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_FLOAT4_E1M2, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_FLOAT4_E1M2, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 1;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+}
+
+TEST_F(ZerosLikeTilingTest, test_tiling_float4_e2m1_001)
+{
+    optiling::ElewiseCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara(
+        "ZerosLike",
+        {
+            {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_FLOAT4_E2M1, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 32}, {1, 64, 2, 32}}, ge::DT_FLOAT4_E2M1, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 1;
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
