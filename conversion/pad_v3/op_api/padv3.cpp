@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "padv3.h"
 #include "opdev/op_log.h"
@@ -35,10 +35,28 @@ static const std::initializer_list<op::DataType> REPLICATION_PAD_ASCEND910B_AICO
 static const std::initializer_list<op::DataType> CIRCULAR_PAD_ASCEND910B_AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_BF16, op::DataType::DT_FLOAT, op::DataType::DT_INT8, op::DataType::DT_INT32};
 
-static const std::initializer_list<op::DataType> CONSTANT_PAD_ASCEND910D_AICORE_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> REFLECTION_PAD_AICORE_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT};
+
+static const std::initializer_list<op::DataType> REFLECTION_PAD_ASCEND910B_AICORE_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_BF16};
+    
+static const std::initializer_list<op::DataType> CONSTANT_PAD_ASCEND910_95_AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_INT8,  op::DataType::DT_UINT8,   op::DataType::DT_INT16, op::DataType::DT_UINT16,
     op::DataType::DT_INT32, op::DataType::DT_UINT32,  op::DataType::DT_INT64, op::DataType::DT_UINT64,
     op::DataType::DT_BF16,  op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT};
+
+static const std::initializer_list<op::DataType> REPLICATION_PAD_ASCEND910_95_AICORE_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_INT64, op::DataType::DT_UINT64, op::DataType::DT_DOUBLE, op::DataType::DT_COMPLEX64, 
+    op::DataType::DT_INT32, op::DataType::DT_UINT32, op::DataType::DT_FLOAT,
+    op::DataType::DT_INT16, op::DataType::DT_UINT16, op::DataType::DT_FLOAT16, op::DataType::DT_BF16,
+    op::DataType::DT_INT8,  op::DataType::DT_UINT8,  op::DataType::DT_BOOL};
+
+static const std::initializer_list<op::DataType> REFLECTION_PAD_ASCEND910_95_AICORE_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_INT64, op::DataType::DT_UINT64, op::DataType::DT_DOUBLE, op::DataType::DT_COMPLEX64, 
+    op::DataType::DT_INT32, op::DataType::DT_UINT32, op::DataType::DT_FLOAT,
+    op::DataType::DT_INT16, op::DataType::DT_UINT16, op::DataType::DT_FLOAT16, op::DataType::DT_BF16,
+    op::DataType::DT_INT8,  op::DataType::DT_UINT8,  op::DataType::DT_BOOL};
 
 static const string CONSTANT_MODE = "constant";
 static const string REFLECTION_MODE = "reflect";
@@ -47,6 +65,7 @@ static const string CIRCULAR_MODE = "circular";
 static const std::unordered_set<std::string> VALID_MODES = {CONSTANT_MODE, REFLECTION_MODE, REPLICATION_MODE};
 static const size_t AI_CORE_CONSTANT_PAD_DIM_BOUND = 8;
 static const size_t AI_CORE_REPLICATION_PAD_DIM_BOUND = 5;
+static const size_t AI_CORE_REFLECTION_PAD_DIM_BOUND = 5;
 
 inline static bool IsAiCoreSupport(const aclTensor *self, const std::string& mode)
 {
@@ -61,7 +80,7 @@ inline static bool IsAiCoreSupport(const aclTensor *self, const std::string& mod
             GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
             return CheckType(self->GetDataType(), CONSTANT_PAD_ASCEND910B_AICORE_DTYPE_SUPPORT_LIST);
         } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
-            return CheckType(self->GetDataType(), CONSTANT_PAD_ASCEND910D_AICORE_DTYPE_SUPPORT_LIST);
+            return CheckType(self->GetDataType(), CONSTANT_PAD_ASCEND910_95_AICORE_DTYPE_SUPPORT_LIST);
         }
         return CheckType(self->GetDataType(), CONSTANT_PAD_AICORE_DTYPE_SUPPORT_LIST);
     } else if (mode == REPLICATION_MODE){
@@ -71,8 +90,21 @@ inline static bool IsAiCoreSupport(const aclTensor *self, const std::string& mod
         if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
             GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
             return CheckType(self->GetDataType(), REPLICATION_PAD_ASCEND910B_AICORE_DTYPE_SUPPORT_LIST);
+        } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+            return CheckType(self->GetDataType(), REPLICATION_PAD_ASCEND910_95_AICORE_DTYPE_SUPPORT_LIST);
         }
         return CheckType(self->GetDataType(), REPLICATION_PAD_AICORE_DTYPE_SUPPORT_LIST);
+    } else if (mode == REFLECTION_MODE) {
+        if (self->GetViewShape().GetDimNum() > AI_CORE_REFLECTION_PAD_DIM_BOUND) {
+            return false;
+        }
+        if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
+            GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+            return CheckType(self->GetDataType(), REFLECTION_PAD_ASCEND910B_AICORE_DTYPE_SUPPORT_LIST);
+        } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+            return CheckType(self->GetDataType(), REFLECTION_PAD_ASCEND910_95_AICORE_DTYPE_SUPPORT_LIST);
+        }
+        return CheckType(self->GetDataType(), REFLECTION_PAD_AICORE_DTYPE_SUPPORT_LIST);
     }
     return false;
 }
