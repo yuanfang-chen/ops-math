@@ -24,7 +24,6 @@ enum class TanhGradTilingKey : uint32_t
 template <uint32_t schMode>
 __global__ __aicore__ void tanh_grad(GM_ADDR x, GM_ADDR dx, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-     AscendC::printf("TanhGradKernel calledok\n");
      REGISTER_TILING_DEFAULT(TanhGradTilingData);
      GET_TILING_DATA_WITH_STRUCT(TanhGradTilingData, tilingData, tiling);
      MyTanhGrad::KernelTanhGrad<DTYPE_X, DTYPE_Y> op; 

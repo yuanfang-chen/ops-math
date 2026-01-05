@@ -67,16 +67,10 @@ __aicore__ inline void KernelTanhGrad<TYPE_X, TYPE_Y>::Init(
     uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum,
     uint64_t tailBlockNum)
 {   
-        // 调试信息
-    AscendC::printf("SqrtGrad Kernel Init with 2 inputs\n");
-    //
-    AscendC::printf("INIT information2\n");
     ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
     uint64_t coreId = AscendC::GetBlockIdx();
     uint64_t globalBufferIndex = bigCoreDataNum * coreId;
     this->tileDataNum = tileDataNum;
-    //
-    AscendC::printf("INIT information3\n");
     if (coreId < tailBlockNum) {
         this->coreDataNum = bigCoreDataNum;
         this->tileNum = finalBigTileNum;
@@ -95,30 +89,19 @@ __aicore__ inline void KernelTanhGrad<TYPE_X, TYPE_Y>::Init(
     pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
     if constexpr (!std::is_same_v<TYPE_X, float32_t>) {
       pipe.InitBuffer(tmp1, this->tileDataNum * sizeof(float));
-      pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(float)); //增加输入变量dx的类型转换需要缓冲区
-     
-    }
-    //
-     printf("bigCoreDataNum=%lu, finalBigTileNum=%lu， bigTailDataNum=%lu, smallCoreDataNum=%lu, finalSmallTileNum=%lu, smallTailDataNum=%lu\n", bigCoreDataNum, finalBigTileNum, bigTailDataNum, smallCoreDataNum, finalSmallTileNum, smallTailDataNum);  
+      pipe.InitBuffer(tmp2, this->tileDataNum * sizeof(float));
+     }
 }
 
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelTanhGrad<TYPE_X, TYPE_Y>::CopyIn(int32_t progress)
     { 
-    if(0==AscendC::GetBlockIdx())
-    printf("Progress=%d\n",progress);
-    printf("CopyIn is work start!\n");
-    AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.AllocTensor<TYPE_X>();
+     AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.AllocTensor<TYPE_X>();
     AscendC::DataCopy(xLocal, xGm[progress * this->tileDataNum], this->processDataNum);
-     if(0==AscendC::GetBlockIdx())
-     AscendC::DumpTensor(xLocal,5, 4);    //
     AscendC::LocalTensor<TYPE_X> dxLocal = inQueueX.AllocTensor<TYPE_X>();    
     AscendC::DataCopy(dxLocal, dxGm[progress * this->tileDataNum], this->processDataNum); 
-        if(0==AscendC::GetBlockIdx())
-          AscendC::DumpTensor(dxLocal,5, 8);//
     inQueueX.EnQue(xLocal);
     inQueueDX.EnQue(dxLocal);
-    printf("CopyIn is work end!\n");
 }
 
 template <typename TYPE_X, typename TYPE_Y>
@@ -133,60 +116,37 @@ template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelTanhGrad<TYPE_X, TYPE_Y>::Compute(int32_t progress)
 {
     AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.DeQue<TYPE_X>();
-     //xLocal.Print();
-    // printf("xLocal print\n");
     AscendC::LocalTensor<TYPE_X> dxLocal = inQueueDX.DeQue<TYPE_X>();
     AscendC::LocalTensor<TYPE_Y> yLocal = outQueueY.AllocTensor<TYPE_Y>();    
     if constexpr (!std::is_same_v<TYPE_X, float32_t>) {
         AscendC::LocalTensor<float> p1 = tmp1.Get<float>();
         AscendC::Cast(p1, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::PipeBarrier<PIPE_V>();
-        AscendC::LocalTensor<float> p2 = tmp2.Get<float>();//转换增加变量dx
-        AscendC::Cast(p2, dxLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);//
-        AscendC::PipeBarrier<PIPE_V>();   //        
+        AscendC::LocalTensor<float> p2 = tmp2.Get<float>();
+        AscendC::Cast(p2, dxLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::PipeBarrier<PIPE_V>();      
         AscendC::Mul(p1, p1, p1, this->processDataNum);
-        AscendC::Muls(p1, p1, -1.0f, this->processDataNum);  
-        AscendC::Adds(p1, p1, 1.0f, this->processDataNum);          
-        AscendC::Mul(p1, p1, p2, this->processDataNum);    
-       //AscendC::Add(p1, p1, dxLocal, this->processDataNum);
-        //AscendC::Abs(p1, p1, this->processDataNum);
+        AscendC::Muls(p1, p1, -1.0f, this->processDataNum); 
+        AscendC::Adds(p1, p1, 1.0f, this->processDataNum);  
+        AscendC::Mul(p1, p1, p2, this->processDataNum);
         AscendC::PipeBarrier<PIPE_V>();
-        AscendC::Cast(yLocal, p1, AscendC::RoundMode::CAST_CEIL, this->processDataNum);
-                printf("compute is not else  end!\n");
+        AscendC::Cast(yLocal, p1, AscendC::RoundMode::CAST_RINT, this->processDataNum);
     } else {
-        AscendC::Mul(yLocal, xLocal, xLocal, this->processDataNum);
-        AscendC::Muls(yLocal, yLocal, -1.0f, this->processDataNum);  
-        AscendC::Adds(yLocal, yLocal, 1.0f, this->processDataNum);          
-        AscendC::Mul(yLocal, yLocal, dxLocal, this->processDataNum);             
-      //  AscendC::Abs(yLocal, dxLocal, this->processDataNum);
-       // AscendC::Abs(yLocal, xLocal, this->processDataNum);  
-        // AscendC::Abs(yLocal, xLocal, this->processDataNum);  
-         // AscendC::Abs(yLocal, dxLocal, this->processDataNum);
-           if(0==AscendC::GetBlockIdx())
-           { AscendC::DumpTensor(xLocal,5, 6);
-        printf("compute is else  end!\n");}
+         AscendC::Mul(xLocal, xLocal, xLocal, this->processDataNum);  
+         AscendC::Mul(xLocal, xLocal, dxLocal, this->processDataNum);  
+         AscendC::Sub(yLocal, dxLocal, xLocal, this->processDataNum); 
     }
-    
-     // AscendC::Sqrt(yLocal, xLocal, this->processDataNum);
-    //AscendC::Add(yLocal, xLocal, dxLocal, this->processDataNum);
     outQueueY.EnQue<TYPE_Y>(yLocal);
     inQueueX.FreeTensor(xLocal);
-    //inQueueDX.FreeTensor(dxLocal);
+    inQueueDX.FreeTensor(dxLocal);
 }
 
 template <typename TYPE_X, typename TYPE_Y>
 __aicore__ inline void KernelTanhGrad<TYPE_X, TYPE_Y>::Process()
 {
-   
-        // 添加调试输出
-    printf("KernelTanhGrad: Process started ok\n");
- 
     int32_t loopCount = this->tileNum;
     this->processDataNum = this->tileDataNum;
-    printf("loopCount=%lu, processDataNum=%lu\n", loopCount, processDataNum);  
-   
     for (int32_t i = 0; i < loopCount - 1; i++) {
-        printf("KernelTanhGrad for loop work well\n");  
         CopyIn(i);
         Compute(i);
         CopyOut(i);
@@ -199,4 +159,4 @@ __aicore__ inline void KernelTanhGrad<TYPE_X, TYPE_Y>::Process()
 }
 
 } // namespace MyTanhGrad
-#endif // SQRT_H
+#endif // TANH_GRAD.H
