@@ -1,5 +1,8 @@
 /**
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> cd13c8133 ([add][normal]1.更新copyright；2.解决codecheck问题)
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -8,6 +11,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+<<<<<<< HEAD
 =======
  * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
@@ -19,6 +23,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 >>>>>>> 43bc66545 ([add][normal]1.提交Ascend C实现的Rsqrt算子)
+=======
+>>>>>>> cd13c8133 ([add][normal]1.更新copyright；2.解决codecheck问题)
 
 /*!
  * \file rsqrt_tiling_data.h
