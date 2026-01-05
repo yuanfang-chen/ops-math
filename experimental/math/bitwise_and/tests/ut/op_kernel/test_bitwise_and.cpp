@@ -12,16 +12,16 @@
 #include <vector>
 #include "gtest/gtest.h"
 
-#ifdef __CCE_KT_TEST__
-#include "tikicpulib.h"
-#include "data_utils.h"
-#include "string.h"
+#include <array>
+#include <vector>
 #include <iostream>
 #include <string>
-#endif
-#include "../../../op_kernel/bitwise_and.cpp"
-#include "../../../op_kernel/bitwise_and_tiling_data.h"
 #include <cstdint>
+#include "gtest/gtest.h"
+#include "tikicpulib.h"
+#include "data_utils.h"
+
+#include "../../../op_kernel/bitwise_and.cpp"
 
 using namespace std;
 
@@ -34,62 +34,85 @@ constexpr uint32_t tmpTileDataNum = 8064;
 constexpr uint32_t tmpSmallTailDataNum = 4096;
 constexpr uint32_t tmpBigTailDataNum = 4224;
 
-class bitwise_and_test : public testing::Test {
+extern "C" __global__ __aicore__ void bitwise_and(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
+
+class BitwiseAndTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        cout << "bitwise_and_test SetUp\n" << endl;
+        std::cout << "bitwise_and_test SetUp" << std::endl;
+        const string cmd = "cp -rf " + dataPath + " ./";
+        system(cmd.c_str());
+        system("chmod -R 755 ./bitwise_and_data/");
     }
     static void TearDownTestCase()
     {
-        cout << "bitwise_and_test TearDown\n" << endl;
+        std::cout << "bitwise_and_test TearDown" << std::endl;
     }
+
+private:
+    const static std::string rootPath;
+    const static std::string dataPath;
 };
 
-TEST_F(bitwise_and_test, test_case_0)
+const std::string BitwiseAndTest::rootPath = "../../../../";
+const std::string BitwiseAndTest::dataPath = rootPath + "math/bitwise_and/tests/ut/op_kernel/bitwise_and_data";
+
+template <typename T1, typename T2>
+inline T1 CeilAlign(T1 a, T2 b)
 {
-    size_t x1ByteSize = 32 * 4 * 4 * 4 * sizeof(int32_t);
-    size_t x2ByteSize = 32 * 4 * 4 * 4 * sizeof(int32_t);
-    size_t yByteSize = 32 * 4 * 4 * 4 * sizeof(int32_t);
-    size_t tiling_data_size = sizeof(BitwiseAndTilingData);
+    return (a + b - 1) / b * b;
+}
+
+TEST_F(BitwiseAndTest, test_case_int32_1)
+{
     uint32_t blockDim = 1;
+    system("cd ./bitwise_and_data/ && python3 gen_data.py '(1024)' 'int'");
+    uint32_t dataCount = 2048;
+    size_t inputByteSize = dataCount * sizeof(int32_t);
 
-    uint8_t* x1 = (uint8_t*)AscendC::GmAlloc(x1ByteSize);
-    uint8_t* x2 = (uint8_t*)AscendC::GmAlloc(x2ByteSize);
-    uint8_t* y = (uint8_t*)AscendC::GmAlloc(yByteSize);
+    std::string x1_fileName = "./bitwise_and_data/int_input_t1_bitwise_and.bin";
+    std::string x2_fileName = "./bitwise_and_data/int_input_t2_bitwise_and.bin";
 
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(1024 * 1024 * 16);
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tiling_data_size);
+    uint8_t* x1 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
+    uint8_t* x2 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
 
-    char* path_ = get_current_dir_name();
-    string path(path_);
+    ReadFile(x1_fileName, inputByteSize, x1, inputByteSize);
+    ReadFile(x2_fileName, inputByteSize, x2, inputByteSize);
 
-    BitwiseAndTilingData* tilingDatafromBin = reinterpret_cast<BitwiseAndTilingData*>(tiling);
+    size_t outputByteSize = dataCount * sizeof(int32_t);
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
 
-    tilingDatafromBin->smallCoreDataNum = smallCoreDataNum;
-    tilingDatafromBin->bigCoreDataNum = bigCoreDataNum;
-    tilingDatafromBin->tileDataNum = tileDataNum;
-    tilingDatafromBin->smallTailDataNum = smallTailDataNum;
-    tilingDatafromBin->bigTailDataNum = bigTailDataNum;
-    tilingDatafromBin->finalSmallTileNum = 1;
-    tilingDatafromBin->finalBigTileNum = 1;
-    tilingDatafromBin->tailBlockNum = 0;
-    tilingDatafromBin->tmpTileDataNum = tmpTileDataNum;
-    tilingDatafromBin->tmpSmallTailDataNum = tmpSmallTailDataNum;
-    tilingDatafromBin->tmpBigTailDataNum = tmpBigTailDataNum;
+    size_t workspaceSize = 32 * 1024 * 1024;
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(workspaceSize);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(BitwiseAndTilingData));
 
-    auto KernelBitwiseAnd = [](GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
-        ::bitwise_and<0>(x1, x2, y, workspace, tiling);
-    };
+    BitwiseAndTilingData* tilingData = reinterpret_cast<BitwiseAndTilingData*>(tiling);
 
-    ICPU_SET_TILING_KEY(0);
+    tilingData->smallCoreDataNum = smallCoreDataNum;
+    tilingData->bigCoreDataNum = bigCoreDataNum;
+    tilingData->tileDataNum = tileDataNum;
+    tilingData->smallTailDataNum = smallTailDataNum;
+    tilingData->bigTailDataNum = bigTailDataNum;
+    tilingData->finalSmallTileNum = 1;
+    tilingData->finalBigTileNum = 1;
+    tilingData->tailBlockNum = 0;
+    tilingData->tmpTileDataNum = tmpTileDataNum;
+    tilingData->tmpSmallTailDataNum = tmpSmallTailDataNum;
+    tilingData->tmpBigTailDataNum = tmpBigTailDataNum;
+
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(KernelBitwiseAnd, blockDim, x1, x2, y, workspace, (uint8_t *)(tilingDatafromBin));
+    auto func = bitwise_and<ELEMENTWISE_TPL_SCH_MODE_0>;
+    ICPU_RUN_KF(func, blockDim, x1, x2, y, workspace, (uint8_t*)(tilingData));
 
-    AscendC::GmFree(x1);
-    AscendC::GmFree(x2);
-    AscendC::GmFree(y);
-    AscendC::GmFree(workspace);
-    AscendC::GmFree(tiling);
-    free(path_);
+    std::string fileName = "./bitwise_and_data/int_output_t_bitwise_and.bin";
+    WriteFile(fileName, y, outputByteSize);
+
+    AscendC::GmFree((void*)(x1));
+    AscendC::GmFree((void*)(x2));
+    AscendC::GmFree((void*)(y));
+    AscendC::GmFree((void*)workspace);
+    AscendC::GmFree((void*)tiling);
+
+    system("cd ./bitwise_and_data/ && python3 compare_data.py 'int'");
 }
