@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-- 算子功能：
+- 接口功能：
 
   将输入x根据输入索引indices，分别和对应的weightA，weightB相乘，然后将结果累加到输入y上并输出。
 
@@ -309,8 +309,6 @@ aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/co
 - 确定性计算：
   - aclnnAddLora默认确定性实现。
 
-- 确定性计算：
-  - aclnnAddLora默认确定性实现。
 
 ## 调用示例
 

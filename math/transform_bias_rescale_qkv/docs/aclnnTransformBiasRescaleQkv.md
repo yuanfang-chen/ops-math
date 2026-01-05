@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-- 算子功能：
+- 接口功能：
   TransformBiasRescaleQkv算子是一个用于处理多头注意力机制中查询（Query）、键（Key）、值（Value）向量的接口。它用于调整这些向量的偏置（Bias）和缩放（Rescale）因子，以优化注意力计算过程。
 
 - 计算公式：  
