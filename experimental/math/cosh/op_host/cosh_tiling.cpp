@@ -64,7 +64,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_FLOAT16};
     auto inputDesc = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
-    dataType = context->GetInputDataType(0);
+    dataType = inputDesc->GetDataType();
     if (supportedDtype.count(dataType) == 0) {
         OP_LOGE(context, "invalid dtype: %d", dataType);
         return ge::GRAPH_FAILED;
@@ -82,7 +82,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus CalculateCoreNum(gert::TilingContext* context, CoshTilingData* tiling, int64_t coreNum, uint32_t blockSize)
+static ge::graphStatus CalculateCoreNum(gert::TilingContext* context, CoshTilingData* tiling, int64_t coreNum, uint32_t blockSize, uint64_t ubSize, int64_t totalIdx)
 {
 // --- safer numeric types ---
     uint32_t typeLength = 0;
@@ -161,7 +161,8 @@ static ge::graphStatus CoshTilingFunc(gert::TilingContext* context)
     // 1. platform
     uint64_t ubSize = 0;
     int64_t coreNum = 0;
-    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
+    uint32_t blockSize = 0;
+    OP_CHECK_IF(GetPlatformInfo(context, ubSize, coreNum, blockSize) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
 
     // 2. shapes & dtype
@@ -191,7 +192,7 @@ static ge::graphStatus CoshTilingFunc(gert::TilingContext* context)
                 OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
     // 4. CoreNum & Tiling Calculation
-    OP_CHECK_IF(CalculateCoreNum(context, tiling, coreNum, blockSize) != ge::GRAPH_SUCCESS,
+    OP_CHECK_IF(CalculateCoreNum(context, tiling, coreNum, blockSize, ubSize, totalIdx) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "CalculateCoreNum error"), return ge::GRAPH_FAILED);
     context->GetRawTilingData()->SetDataSize(sizeof(CoshTilingData));
 
