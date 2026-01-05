@@ -879,7 +879,7 @@ parse_changed_files() {
 
   local script_ret=$(python3 scripts/ci/parse_changed_files.py $CHANGED_FILES)
   IFS='&&' read -r related_ut soc_info <<< "$script_ret"
-  COMPILED_OPS=$(python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES)
+  COMPILED_OPS=$(python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES "$ENABLE_EXPERIMENTAL")
   echo "related ut "$related_ut
   echo "related ops "$COMPILED_OPS
   echo "related soc_info "$soc_info
