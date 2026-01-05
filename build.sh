@@ -720,7 +720,7 @@ checkopts() {
   for arg in "$@"; do
     if [[ "$arg" =~ ^- ]]; then # 只检查以-开头的参数
       if ! check_option_validity "$arg"; then
-        echo "Use 'bash build.sh --help' for more information."
+        echo "Invalid param $arg, Use 'bash build.sh --help' for more information."
         exit 1
       fi
     fi
@@ -877,6 +877,12 @@ checkopts() {
         ;;
     esac
   done
+  shift $((OPTIND-1))
+  if [[ "x$@" != "x" ]]; then
+    echo "unparsed param: $@"
+    usage
+    exit
+  fi
 
   check_param
   set_create_libs
