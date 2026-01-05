@@ -35,11 +35,11 @@ protected:
     }
 };
 
-TEST_F(RealDivTiling, floor_div_test_0)
+TEST_F(RealDivTiling, real_div_test_bf16)
 {
-    optiling::FloorDivCompileInfo compileInfo = {64, 245760};
+    optiling::RealDivCompileInfo compileInfo = {64, 245760};
     gert::TilingContextPara tilingContextPara(
-        "FloorDiv",
+        "RealDiv",
         {
             {{{1, 1, 1, 1, 1}, {1, 1, 1, 1, 1}}, ge::DT_BF16, ge::FORMAT_ND},
             {{{16, 1, 4, 4, 8}, {16, 1, 4, 4, 8}}, ge::DT_BF16, ge::FORMAT_ND},
@@ -54,17 +54,93 @@ TEST_F(RealDivTiling, floor_div_test_0)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(RealDivTiling, floor_div_test_2)
+TEST_F(RealDivTiling, real_div_test_float16)
 {
-    optiling::FloorDivCompileInfo compileInfo = {64, 245760};
+    optiling::RealDivCompileInfo compileInfo = {64, 245760};
     gert::TilingContextPara tilingContextPara(
-        "FloorDiv",
+        "RealDiv",
         {
             {{{8, 11, 12, 14, 6}, {8, 11, 12, 14, 6}}, ge::DT_FLOAT16, ge::FORMAT_ND},
             {{{8, 11, 12, 14, 6}, {8, 11, 12, 14, 6}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
         {
             {{{8, 11, 12, 14, 6}, {8, 11, 12, 14, 6}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "88704 150323856640 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(RealDivTiling, real_div_test_bool)
+{
+    optiling::RealDivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "RealDiv",
+        {
+            {{{1, 139 1 ,31}, {1, 139 1 ,31}}, ge::DT_BOOL, ge::FORMAT_ND},
+            {{{1, 139 1 ,31}, {1, 139 1 ,31}}, ge::DT_BOOL, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 139 1 ,31}, {1, 139 1 ,31}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "88704 150323856640 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(RealDivTiling, real_div_test_float)
+{
+    optiling::RealDivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "RealDiv",
+        {
+            {{{3, 256, 1024}, {3, 256, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1,}, {1,}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{3, 256, 1024}, {3, 256, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "88704 150323856640 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(RealDivTiling, real_div_test_int32_0)
+{
+    optiling::RealDivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "RealDiv",
+        {
+            {{{1, 139 1 ,31}, {1, 139 1 ,31}}, ge::DT_BOOL, ge::FORMAT_ND},
+            {{{1, 139 1 ,31}, {1, 139 1 ,31}}, ge::DT_BOOL, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 139 1 ,31}, {1, 139 1 ,31}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "88704 150323856640 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(RealDivTiling, real_div_test_int32_1)
+{
+    optiling::RealDivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "RealDiv",
+        {
+            {{{1, 139 1 ,31}, {1, 139 1 ,31}}, ge::DT_BOOL, ge::FORMAT_ND},
+            {{{1, 139 1 ,31}, {1, 139 1 ,31}}, ge::DT_BOOL, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 139 1 ,31}, {1, 139 1 ,31}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &compileInfo);
     uint64_t expectTilingKey = 8;

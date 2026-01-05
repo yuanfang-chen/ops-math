@@ -147,7 +147,7 @@ ge::graphStatus TilingPrepareForRealDiv([[maybe_unused]] gert::TilingParseContex
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_OPTILING(RealDiv).Tiling(TilingForRealDiv).TilingParse<BroadcastCompileInfo>(TilingPrepareForRealDiv);
+IMPL_OP_OPTILING(RealDiv).Tiling(TilingForRealDiv).TilingParse<RealDivCompileInfo>(TilingPrepareForRealDiv);
 
 REGISTER_OPS_TILING_TEMPLATE(RealDiv, RealDivTiling, REAL_DIV_COMMON_TILING_PRIORITY);
 }  // namespace optiling
