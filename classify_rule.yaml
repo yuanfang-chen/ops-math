@@ -397,3 +397,17 @@ VC8@ops-math:
       test_code: null
       non_delivery: null
       open_source: null
+
+VC5@ops-math:
+  src:
+    release:
+      huawei_style:
+        - ops/ops-math/math/neg/
+      opensource_style: null
+      kernel_style: null
+    unrelease:
+      test_code:
+        - ops/ops-math/math/neg/examples
+        - ops/ops-math/math/neg/tests
+      non_delivery: null
+      open_source: null
