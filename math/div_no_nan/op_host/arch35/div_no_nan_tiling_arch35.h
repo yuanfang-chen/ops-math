@@ -29,7 +29,7 @@ namespace optiling {
 struct DivNoNanCompileInfo{
     uint64_t coreNum = 0;
     uint64_t ubSize = 0;
-}
+};
 
 class DivNoNanTiling : public Ops::Math::OpTiling::TilingBaseClass {
 public:
