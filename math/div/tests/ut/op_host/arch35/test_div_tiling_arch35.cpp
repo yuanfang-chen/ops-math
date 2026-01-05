@@ -1,3 +1,4 @@
+
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
@@ -9,7 +10,7 @@
  */
 
 /*!
- * \file test_floor_div_tiling.cpp
+ * \file test_div_tiling_arch35.cpp
  * \brief
  */
 
@@ -27,6 +28,7 @@ struct DivCompileInfo{
     uint64_t ubSize;
 };
 
+
 class DivTiling : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -42,38 +44,172 @@ protected:
 
 TEST_F(DivTiling, div_test_0)
 {
-    optiling::DivCompileInfo compileInfo = {64, 245760};
+    DivCompileInfo compileInfo = {64, 245760};
     gert::TilingContextPara tilingContextPara(
         "Div",
         {
-            {{{1, 1, 1, 1, 1}, {1, 1, 1, 1, 1}}, ge::DT_BF16, ge::FORMAT_ND},
-            {{{16, 1, 4, 4, 8}, {16, 1, 4, 4, 8}}, ge::DT_BF16, ge::FORMAT_ND},
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_BF16, ge::FORMAT_ND},
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_BF16, ge::FORMAT_ND},
         },
         {
-            {{{16, 1, 4, 4, 8}, {16, 1, 4, 4, 8}}, ge::DT_BF16, ge::FORMAT_ND},
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_BF16, ge::FORMAT_ND},
         },
         &compileInfo);
     uint64_t expectTilingKey = 8;
-    string expectTilingData = "2048 281492156580096 ";
+    string expectTilingData = "204800 137438956672 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(DivTiling, div_test_2)
+TEST_F(DivTiling, floor_div_test_1)
 {
-    optiling::DivCompileInfo compileInfo = {64, 245760};
+    DivCompileInfo compileInfo = {64, 245760};
     gert::TilingContextPara tilingContextPara(
         "Div",
         {
-            {{{8, 11, 12, 14, 6}, {8, 11, 12, 14, 6}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-            {{{8, 11, 12, 14, 6}, {8, 11, 12, 14, 6}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
         {
-            {{{8, 11, 12, 14, 6}, {8, 11, 12, 14, 6}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
         &compileInfo);
     uint64_t expectTilingKey = 8;
-    string expectTilingData = "88704 150323856640 ";
+    string expectTilingData = "204800 137438956672 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+TEST_F(DivTiling, div_test_2)
+{
+    DivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "Div",
+        {
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "204800 137438956672 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(DivTiling, div_test_3)
+{
+    DivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "Div",
+        {
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_UINT8, ge::FORMAT_ND},
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_UINT8, ge::FORMAT_ND},
+        },
+        {
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_UINT8, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "204800 146028891136 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+
+TEST_F(DivTiling, div_test_4)
+{
+    DivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "Div",
+        {
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_INT8, ge::FORMAT_ND},
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_INT8, ge::FORMAT_ND},
+        },
+        {
+            {{{5, 5, 64, 128}, {5, 5, 64, 128}}, ge::DT_INT8, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "204800 146028891136 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(DivTiling, div_test_5)
+{
+    DivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "Div",
+        {
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_INT8, ge::FORMAT_ND},
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_INT8, ge::FORMAT_ND},
+        },
+        {
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_INT8, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "25872 111669150208 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(DivTiling, div_test_6)
+{
+    DivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "Div",
+        {
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_COMPLEX32, ge::FORMAT_ND},
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_COMPLEX32, ge::FORMAT_ND},
+        },
+        {
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_COMPLEX32, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "25872 146028888448 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+
+TEST_F(DivTiling, div_test_7)
+{
+    DivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "Div",
+        {
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_COMPLEX64, ge::FORMAT_ND},
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_COMPLEX64, ge::FORMAT_ND},
+        },
+        {
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_COMPLEX64, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "25872 146028888448 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(DivTiling, div_test_8)
+{
+    DivCompileInfo compileInfo = {64, 245760};
+    gert::TilingContextPara tilingContextPara(
+        "Div",
+        {
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            {{{7, 56, 2, 3, 11}, {7, 56, 2, 3, 11}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "25872 111669150208 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
