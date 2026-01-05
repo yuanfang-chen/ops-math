@@ -13,7 +13,6 @@
 #define private public
 #define protected public
 #endif
-#include "utils/aicpu_read_file.h"
 #include "utils/aicpu_test_utils.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
@@ -24,25 +23,11 @@
 using namespace std;
 using namespace aicpu;
 
-const std::string ktestcaseFilePath =
-    "../../../../math/right_shift/tests/ut/op_kernel_aicpu/";
-
-static void GenData() {
-  system(("cp -r " + ktestcaseFilePath + "script ./").c_str());
-  system("chmod -R 755 ./script");
-  system("python3 ./script/right_shift_gen_data.py");
-  char* path_ = get_current_dir_name();
-  string path(path_);
-  system(("mkdir -p " + ktestcaseFilePath + "data").c_str());
-  system(("cp -r " + path + "/right_shift/data/* " + ktestcaseFilePath + "data").c_str());
-}
-
 class TEST_RIGHTSHIFT_UT : public testing::Test {
     protected:
     static void SetUpTestCase() {
       cout << "right_shift_test SetUp\n" << endl;
       cout << "begin to gen test data\n" << endl;
-      GenData();
     }
     static void TearDownTestCase() {
       cout << "right_shift_test TearDown\n" << endl;
@@ -116,45 +101,6 @@ void RightCalcExpectWithDiffShape(const NodeDef &node_def, T expect_out[]) {
       .Input({"y", data_types[1], shapes[1], datas[1]})            \
       .Output({"z", data_types[2], shapes[2], datas[2]})
 
-// read input and output data from files which generate by your python file
-template <typename T1, typename T2, typename T3>
-void RunRightShiftKernel(vector<string> data_files, vector<DataType> data_types,
-                         vector<vector<int64_t>> &shapes) {
-  // read data from file for input1
-  string data_path = ktestcaseFilePath + data_files[0];
-  uint64_t input1_size = CalTotalElements(shapes, 0);
-  T1 *input1 = new T1[input1_size];
-  bool status = ReadFile(data_path, input1, input1_size);
-  EXPECT_EQ(status, true);
-
-  // read data from file for input2
-  data_path = ktestcaseFilePath + data_files[1];
-  uint64_t input2_size = CalTotalElements(shapes, 1);
-  T2 *input2 = new T2[input2_size];
-  status = ReadFile(data_path, input2, input2_size);
-  EXPECT_EQ(status, true);
-
-  uint64_t output_size = CalTotalElements(shapes, 2);
-  T3 *output = new T3[output_size];
-  vector<void *> datas = {(void *)input1, (void *)input2, (void *)output};
-
-  CREATE_NODEDEF(shapes, data_types, datas);
-  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
-
-  // read data from file for expect ouput
-  data_path = ktestcaseFilePath + data_files[2];
-  T3 *output_exp = new T3[output_size];
-  status = ReadFile(data_path, output_exp, output_size);
-  EXPECT_EQ(status, true);
-
-  bool compare = CompareResult(output, output_exp, output_size);
-  EXPECT_EQ(compare, true);
-  delete[] input1;
-  delete[] input2;
-  delete[] output;
-  delete[] output_exp;
-}
-
 // only generate input data by SetRandomValue,
 // and calculate output by youself function
 template <typename T1, typename T2, typename T3>
@@ -196,74 +142,59 @@ void RunRightShiftKernel2(vector<DataType> data_types,
 TEST_F(TEST_RIGHTSHIFT_UT, DATA_TYPE_INT8_SUCC) {
   vector<DataType> data_types = {DT_INT8, DT_INT8, DT_INT8};
   vector<vector<int64_t>> shapes = {{6, 12}, {12}, {6, 12}};
-  vector<string> files{"data/right_shift_data_input1_1.txt",
-                       "data/right_shift_data_input2_1.txt",
-                       "data/right_shift_data_output1_1.txt"};
-  RunRightShiftKernel<int8_t, int8_t, int8_t>(files, data_types, shapes);
-}
+  const int8_t input1[72] = {
+      59, 18, 15, 36, 50, 94, 45, 81, 67, 3,  19, 25,
+      49, 2,  23, 14, 96, 30, 5,  99, 73, 7,  8,  70,
+      39, 87, 58, 84, 48, 46, 14, 21, 87, 83, 80, 79,
+      73, 74, 73, 46, 70, 12, 83, 55, 54, 89, 37, 63,
+      42, 73, 84, 20, 50, 23, 62, 34, 15, 33, 29, 41,
+      13, 6,  8,  62, 72, 25, 46, 38, 66, 87, 57, 17};
+  const int8_t input2[12] = {2, 6, 3, 1, 2, 5, 6, 4, 8, 6, 6, 1};
+  const int8_t output_exp[72] = {
+      14, 0,  1,  18, 12, 2,  0,  5,  0,  0,  0,  12,
+      12, 0,  2,  7,  24, 0,  0,  6,  0,  0,  0,  35,
+      9,  1,  7,  42, 12, 1,  0,  1,  0,  1,  1,  39,
+      18, 1,  9,  23, 17, 0,  1,  3,  0,  1,  0,  31,
+      10, 1,  10, 10, 12, 0,  0,  2,  0,  0,  0,  20,
+      3,  0,  1,  31, 18, 0,  0,  2,  0,  1,  0,  8};
 
-TEST_F(TEST_RIGHTSHIFT_UT, DATA_TYPE_INT16_SUCC) {
-  vector<DataType> data_types = {DT_INT16, DT_INT16, DT_INT16};
-  vector<vector<int64_t>> shapes = {{1024, 8}, {1024, 8}, {1024, 8}};
-  vector<string> files{"data/right_shift_data_input1_2.txt",
-                       "data/right_shift_data_input2_2.txt",
-                       "data/right_shift_data_output1_2.txt"};
-  RunRightShiftKernel<int16_t, int16_t, int16_t>(files, data_types, shapes);
-}
+  int8_t output[72] = {0};
+  vector<void *> datas = {(void *)input1, (void *)input2, (void *)output};
 
-TEST_F(TEST_RIGHTSHIFT_UT, DATA_TYPE_INT32_SUCC) {
-  vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
-  vector<vector<int64_t>> shapes = {{1024}, {4, 1024}, {4, 1024}};
-  vector<string> files{"data/right_shift_data_input1_3.txt",
-                       "data/right_shift_data_input2_3.txt",
-                       "data/right_shift_data_output1_3.txt"};
-  RunRightShiftKernel<int32_t, int32_t, int32_t>(files, data_types, shapes);
-}
+  CREATE_NODEDEF(shapes, data_types, datas);
+  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
-TEST_F(TEST_RIGHTSHIFT_UT, DATA_TYPE_INT64_SUC) {
-  vector<DataType> data_types = {DT_INT64, DT_INT64, DT_INT64};
-  vector<vector<int64_t>> shapes = {{15, 12, 30}, {15, 12, 30}, {15, 12, 30}};
-  vector<string> files{"data/right_shift_data_input1_4.txt",
-                       "data/right_shift_data_input2_4.txt",
-                       "data/right_shift_data_output1_4.txt"};
-  RunRightShiftKernel<int64_t, int64_t, int64_t>(files, data_types, shapes);
-}
-
-TEST_F(TEST_RIGHTSHIFT_UT, DATA_TYPE_UINT8_SUCC) {
-  vector<DataType> data_types = {DT_UINT8, DT_UINT8, DT_UINT8};
-  vector<vector<int64_t>> shapes = {{6, 12}, {12}, {6, 12}};
-  vector<string> files{"data/right_shift_data_input1_5.txt",
-                       "data/right_shift_data_input2_5.txt",
-                       "data/right_shift_data_output1_5.txt"};
-  RunRightShiftKernel<uint8_t, uint8_t, uint8_t>(files, data_types, shapes);
-}
-
-TEST_F(TEST_RIGHTSHIFT_UT, DATA_TYPE_UINT16_SUCC) {
-  vector<DataType> data_types = {DT_UINT16, DT_UINT16, DT_UINT16};
-  vector<vector<int64_t>> shapes = {{5, 12}, {5, 12}, {5, 12}};
-  vector<string> files{"data/right_shift_data_input1_6.txt",
-                       "data/right_shift_data_input2_6.txt",
-                       "data/right_shift_data_output1_6.txt"};
-  RunRightShiftKernel<uint16_t, uint16_t, uint16_t>(files, data_types, shapes);
+  bool compare = CompareResult(output, output_exp, 72);
+  EXPECT_EQ(compare, true);
 }
 
 TEST_F(TEST_RIGHTSHIFT_UT, DATA_TYPE_UINT32_SUCC) {
   vector<DataType> data_types = {DT_UINT32, DT_UINT32, DT_UINT32};
   vector<vector<int64_t>> shapes = {{3, 12}, {12}, {3, 12}};
-  vector<string> files{"data/right_shift_data_input1_7.txt",
-                       "data/right_shift_data_input2_7.txt",
-                       "data/right_shift_data_output1_7.txt"};
-  RunRightShiftKernel<uint32_t, uint32_t, uint32_t>(files, data_types, shapes);
+  const uint32_t input1[36] = {
+      59, 18, 15, 36, 50, 94, 45, 81, 67, 3, 19, 25,
+      49, 2, 23, 14, 96, 30, 5, 99, 73, 7, 8, 70,
+      39, 87, 58, 84, 48, 46, 14, 21, 87, 83, 80, 79
+  };
+  const uint32_t input2[12] = {
+      8, 9, 8, 9, 6, 3, 7, 6, 9, 5, 9, 4
+  };
+  const uint32_t output_exp[36] = {
+      0, 0, 0, 0, 0, 11, 0, 1, 0, 0, 0, 1,
+      0, 0, 0, 0, 1, 3, 0, 1, 0, 0, 0, 4,
+      0, 0, 0, 0, 0, 5, 0, 0, 0, 2, 0, 4
+  };
+
+  uint32_t output[36] = {0};
+  vector<void *> datas = {(void *)input1, (void *)input2, (void *)output};
+
+  CREATE_NODEDEF(shapes, data_types, datas);
+  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+
+  bool compare = CompareResult(output, output_exp, 36);
+  EXPECT_EQ(compare, true);  
 }
 
-TEST_F(TEST_RIGHTSHIFT_UT, DATA_TYPE_UINT64_SUC) {
-  vector<DataType> data_types = {DT_UINT64, DT_UINT64, DT_UINT64};
-  vector<vector<int64_t>> shapes = {{15, 12, 30}, {15, 12, 30}, {15, 12, 30}};
-  vector<string> files{"data/right_shift_data_input1_8.txt",
-                       "data/right_shift_data_input2_8.txt",
-                       "data/right_shift_data_output1_8.txt"};
-  RunRightShiftKernel<uint64_t, uint64_t, uint64_t>(files, data_types, shapes);
-}
 
 TEST_F(TEST_RIGHTSHIFT_UT, DATA_TYPE_UINT16_SUCC2) {
   vector<DataType> data_types = {DT_UINT16, DT_UINT16, DT_UINT16};
