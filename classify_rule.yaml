@@ -374,6 +374,20 @@ VC2@ops-math:
       non_delivery: null
       open_source: null
 
+VC3@ops-math:
+  src:
+    release:
+      huawei_style:
+        - ops/ops-math/math/abs/
+      opensource_style: null
+      kernel_style: null
+    unrelease:
+      test_code:
+        - ops/ops-math/math/abs/examples/
+        - ops/ops-math/math/abs/tests/
+      non_delivery: null
+      open_source: null
+
 VC6@ops-math:
   src:
     release:
