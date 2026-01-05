@@ -8,12 +8,11 @@
 * See LICENSE in the root of the software repository for the full text of the License.
 */
 
-#include "../../../../op_host/arch35/div_no_nan_tiling.h"
+#include "../../../../op_host/arch35/div_no_nan_tiling_arch35.h"
 #include <iostream>
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
-#include "atvoss/broadcast/broadcast_tiling_base.h"
 
 using namespace std;
 
@@ -31,7 +30,7 @@ protected:
 };
 
 TEST_F(DivNoNanTilingTest, test_tiling_int32) {
-    optiling::BroadcastCompileInfo compileInfo;
+    optiling::DivNoNanCompileInfo compileInfo;
     compileInfo.coreNum = 64;
     compileInfo.ubSize = 262144;
 
@@ -41,12 +40,12 @@ TEST_F(DivNoNanTilingTest, test_tiling_int32) {
             {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND},
         },
         {
-            {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND},
         },
         &compileInfo);
 
-    uint64_t expectTilingKey = 2;
-    string expectTilingData = "8192 70368744177672 1065353216 1065353216 ";
+    uint64_t expectTilingKey = 8;
+    string expectTilingData = "4 4294967808 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
