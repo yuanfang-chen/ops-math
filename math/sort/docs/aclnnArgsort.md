@@ -4,6 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 
@@ -32,6 +33,7 @@
   aclOpExecutor *executor, 
   aclrtStream    stream)
 ```
+
 
 ## aclnnArgsortGetWorkspaceSize
 
@@ -122,9 +124,10 @@
   </tbody>
   </table>
 
-  - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
+  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
     - 数据类型不支持UINT16、UINT32、UINT64。
     - 当self数据类型为BFLOAT16时，不支持排序轴为1。
+
 
 - **返回值：**
 
@@ -212,6 +215,7 @@
 
 - 确定性计算：
   - aclnnArgsort默认确定性实现。
+
 
 ## 调用示例
 

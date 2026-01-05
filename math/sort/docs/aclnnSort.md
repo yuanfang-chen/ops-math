@@ -3,6 +3,7 @@
 ## 产品支持情况
 | 产品                                                         |  是否支持   |
 | :----------------------------------------------------------- |:-------:|
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √    |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √    |
 
@@ -143,10 +144,12 @@ aclnnStatus aclnnSort(
   </tbody>
   </table>
 
-  - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
+  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
     - self数据类型不支持UINT16、UINT32、UINT64。
     - 当self的数据类型为BFLOAT16时，参数dim指定的轴不能等于1。
     - valuesOut数据类型不支持UINT16、UINT32、UINT64。
+  - <term>Ascend 950PR/Ascend 950DT</term>：valuesOut数据类型不支持DOUBLE、BOOL。
+
 - **返回值**：
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)
