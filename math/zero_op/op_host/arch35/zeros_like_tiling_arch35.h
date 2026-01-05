@@ -24,8 +24,7 @@ namespace optiling {
 using namespace Ops::Base;
 using namespace ZerosLikeNs;
 
-class ZerosLikeTiling
-{
+class ZerosLikeTiling {
 public:
     explicit ZerosLikeTiling(gert::TilingContext* context) : tilingContext(context) {};
     ge::graphStatus RunTiling();
@@ -43,5 +42,5 @@ private:
     ge::DataType inputDtype;
     ZerosLikeTilingData* tiling;
 };
-}  // namespace optiling
-#endif  // OPS_BUILD_IN_OP_TILING_RUNTIME_ZEROS_LIKE_TILING_H
+} // namespace optiling
+#endif // OPS_BUILD_IN_OP_TILING_RUNTIME_ZEROS_LIKE_TILING_H

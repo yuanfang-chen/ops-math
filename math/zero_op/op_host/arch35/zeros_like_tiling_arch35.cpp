@@ -22,8 +22,7 @@
 #include "conversion/zeros_like/op_kernel/arch35/zeros_like_dag.h"
 #include "conversion/zeros_like/op_kernel/arch35/zeros_like_tiling_key.h"
 
-namespace optiling
-{
+namespace optiling {
 using namespace Ops::Math::OpTiling;
 static const size_t ASCEND_WORKSPACE = 0;
 
@@ -34,18 +33,12 @@ static constexpr size_t ZL_DTYPE_SIZE_4 = 3;
 static constexpr size_t ZL_DTYPE_SIZE_8 = 4;
 
 std::map<ge::DataType, size_t> ZLDtypeNormalize = {
-    {ge::DT_FLOAT4_E1M2, ZL_DTYPE_SIZE_0_5},
-    {ge::DT_FLOAT4_E2M1, ZL_DTYPE_SIZE_0_5},
-    {ge::DT_BOOL, ZL_DTYPE_SIZE_1},
-    {ge::DT_INT8, ZL_DTYPE_SIZE_1},
-    {ge::DT_UINT8, ZL_DTYPE_SIZE_1},
-    {ge::DT_FLOAT8_E5M2, ZL_DTYPE_SIZE_1},
-    {ge::DT_FLOAT8_E4M3FN, ZL_DTYPE_SIZE_1},
-    {ge::DT_HIFLOAT8, ZL_DTYPE_SIZE_1},
-    {ge::DT_FLOAT16, ZL_DTYPE_SIZE_2},
-    {ge::DT_BF16, ZL_DTYPE_SIZE_2},   
-    {ge::DT_FLOAT, ZL_DTYPE_SIZE_4},
-    {ge::DT_INT32, ZL_DTYPE_SIZE_4},
+    {ge::DT_FLOAT4_E1M2, ZL_DTYPE_SIZE_0_5}, {ge::DT_FLOAT4_E2M1, ZL_DTYPE_SIZE_0_5},
+    {ge::DT_BOOL, ZL_DTYPE_SIZE_1},          {ge::DT_INT8, ZL_DTYPE_SIZE_1},
+    {ge::DT_UINT8, ZL_DTYPE_SIZE_1},         {ge::DT_FLOAT8_E5M2, ZL_DTYPE_SIZE_1},
+    {ge::DT_FLOAT8_E4M3FN, ZL_DTYPE_SIZE_1}, {ge::DT_HIFLOAT8, ZL_DTYPE_SIZE_1},
+    {ge::DT_FLOAT16, ZL_DTYPE_SIZE_2},       {ge::DT_BF16, ZL_DTYPE_SIZE_2},
+    {ge::DT_FLOAT, ZL_DTYPE_SIZE_4},         {ge::DT_INT32, ZL_DTYPE_SIZE_4},
     {ge::DT_INT64, ZL_DTYPE_SIZE_8},
 };
 
@@ -75,9 +68,9 @@ ge::graphStatus ZerosLikeTiling::CheckShape()
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputStorageShape);
     const gert::Shape& outputYShape = EnsureNotScalar(outputStorageShape->GetStorageShape());
 
-    OP_CHECK_IF(inputXShape.GetShapeSize() != outputYShape.GetShapeSize(),
-               OP_LOGE(tilingContext->GetNodeName(), "input x and output y shape not same"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        inputXShape.GetShapeSize() != outputYShape.GetShapeSize(),
+        OP_LOGE(tilingContext->GetNodeName(), "input x and output y shape not same"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -93,9 +86,9 @@ ge::graphStatus ZerosLikeTiling::CalcOutputDtype()
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputDesc);
     this->outputDtype = outputDesc->GetDataType();
 
-    OP_CHECK_IF(this->outputDtype != this->inputDtype,
-               OP_LOGE(tilingContext->GetNodeName(), "output y dtype not same as input x"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        this->outputDtype != this->inputDtype,
+        OP_LOGE(tilingContext->GetNodeName(), "output y dtype not same as input x"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -103,44 +96,50 @@ ge::graphStatus ZerosLikeTiling::RunTiling()
 {
     OP_LOGD(tilingContext->GetNodeName(), "ZerosLikeTiling RunTiling enter.");
     ElewiseBaseTiling elewiseBaseTiling(tilingContext);
-    OP_CHECK_IF(CalcOutputDtype() == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "get output dtype failed"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcOutputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get output dtype failed"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"), return ge::GRAPH_FAILED);
 
     ge::graphStatus baseTilingResult = ge::GRAPH_FAILED;
     tiling = tilingContext->GetTilingData<ZerosLikeTilingData>();
-    
+
     auto it = ZLDtypeNormalize.find(this->outputDtype);
-    if (it != ZLDtypeNormalize.end()){
-        switch (it->second){
+    if (it != ZLDtypeNormalize.end()) {
+        switch (it->second) {
             case ZL_DTYPE_SIZE_1:
-                baseTilingResult = elewiseBaseTiling.DoTiling<ZerosLikeOp::ZerosLikeDAG<int8_t>::OpDag>(tiling->baseTiling);
+                baseTilingResult =
+                    elewiseBaseTiling.DoTiling<ZerosLikeOp::ZerosLikeDAG<int8_t>::OpDag>(tiling->baseTiling);
                 break;
             case ZL_DTYPE_SIZE_2:
-                baseTilingResult = elewiseBaseTiling.DoTiling<ZerosLikeOp::ZerosLikeDAG<int16_t>::OpDag>(tiling->baseTiling);
+                baseTilingResult =
+                    elewiseBaseTiling.DoTiling<ZerosLikeOp::ZerosLikeDAG<int16_t>::OpDag>(tiling->baseTiling);
                 break;
             case ZL_DTYPE_SIZE_4:
-                baseTilingResult = elewiseBaseTiling.DoTiling<ZerosLikeOp::ZerosLikeDAG<int32_t>::OpDag>(tiling->baseTiling);
+                baseTilingResult =
+                    elewiseBaseTiling.DoTiling<ZerosLikeOp::ZerosLikeDAG<int32_t>::OpDag>(tiling->baseTiling);
                 break;
             case ZL_DTYPE_SIZE_8:
-                baseTilingResult = elewiseBaseTiling.DoTiling<ZerosLikeOp::ZerosLikeDAG<int64_t>::OpDag>(tiling->baseTiling);
+                baseTilingResult =
+                    elewiseBaseTiling.DoTiling<ZerosLikeOp::ZerosLikeDAG<int64_t>::OpDag>(tiling->baseTiling);
                 break;
             default: // ZL_DTYPE_SIZE_0_5
-                baseTilingResult = elewiseBaseTiling.DoTiling4Bits<ZerosLikeOp::ZerosLikeDAG<int8_t>::OpDag>(tiling->baseTiling);
+                baseTilingResult =
+                    elewiseBaseTiling.DoTiling4Bits<ZerosLikeOp::ZerosLikeDAG<int8_t>::OpDag>(tiling->baseTiling);
                 break;
         }
-    }else{
+    } else {
         OP_LOGE(tilingContext->GetNodeName(), "output dtype not support");
         return ge::GRAPH_FAILED;
     }
 
-    OP_CHECK_IF(baseTilingResult == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "elewiseBaseTiling failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        baseTilingResult == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "elewiseBaseTiling failed"),
+        return ge::GRAPH_FAILED);
 
     return SetTilingData();
 }
-
 
 static ge::graphStatus Tiling4ZerosLike(gert::TilingContext* tilingContextGen)
 {
@@ -164,4 +163,4 @@ ge::graphStatus TilingPrepareForZerosLike(gert::TilingParseContext* context)
 }
 
 IMPL_OP_OPTILING(ZerosLike).Tiling(Tiling4ZerosLike).TilingParse<ElewiseCompileInfo>(TilingPrepareForZerosLike);
-}  // namespace optiling
+} // namespace optiling
