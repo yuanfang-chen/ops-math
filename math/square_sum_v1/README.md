@@ -1,5 +1,7 @@
 # SquareSumV1
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/square_sum_v1)
+
 ##  产品支持情况
 
 | 产品                                                         | 是否支持 |
@@ -52,7 +54,7 @@ $$
       <td>axis</td>
       <td>属性</td>
       <td>一个整数列表，指定在哪些轴上进行求和。</td>
-      <td>INT64</td>
+      <td>INT32_ARRAY</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -64,10 +66,14 @@ $$
     </tr>
   </tbody></table>
 
-- Atlas 训练系列产品、Atlas 推理系列产品: 不支持BFLOAT16。
-
 ## 约束说明
 
 无
+
+## 调用说明
+| 调用方式 | 调用样例                                                | 说明                                                             |
+|--------------|-----------------------------------------------------|----------------------------------------------------------------|
+| 图模式调用 | [test_geir_square_sum_v1.cpp](examples/test_geir_square_sum_v1.cpp)   | 通过[算子IR](op_graph/square_sum_v1_proto.h)构图方式调用SquareSumV1算子。                   |
+
 
 

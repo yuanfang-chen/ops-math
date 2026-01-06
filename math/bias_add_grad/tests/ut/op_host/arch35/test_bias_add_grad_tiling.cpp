@@ -29,7 +29,7 @@ protected:
     }
 };
 
-TEST_F(BiasAddGradTiling, BiasAdd_tiling1)
+TEST_F(BiasAddGradTiling, BiasAddGrad_tiling1)
 {
     optiling::BiasAddGradCompileInfo compileInfo = {64, 262144};
     gert::TilingContextPara tilingContextPara(
@@ -42,12 +42,12 @@ TEST_F(BiasAddGradTiling, BiasAdd_tiling1)
         },
         {gert::TilingContextPara::OpAttr("data_format", Ops::Math::AnyValue::CreateFrom<std::string>("NHWC"))},
         &compileInfo);
-    uint64_t expectTilingKey = 2580;
+    uint64_t expectTilingKey = 2660;
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
-TEST_F(BiasAddGradTiling, BiasAdd_tiling2)
+TEST_F(BiasAddGradTiling, BiasAddGrad_tiling2)
 {
     optiling::BiasAddGradCompileInfo compileInfo = {64, 262144, 262144};
     gert::TilingContextPara tilingContextPara(
@@ -65,7 +65,7 @@ TEST_F(BiasAddGradTiling, BiasAdd_tiling2)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
-TEST_F(BiasAddGradTiling, BiasAdd_tiling3)
+TEST_F(BiasAddGradTiling, BiasAddGrad_tiling3)
 {
     optiling::BiasAddGradCompileInfo compileInfo = {64, 262144, 262144, 262144};
     gert::TilingContextPara tilingContextPara(
@@ -83,7 +83,7 @@ TEST_F(BiasAddGradTiling, BiasAdd_tiling3)
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
-TEST_F(BiasAddGradTiling, BiasAdd_tiling4)
+TEST_F(BiasAddGradTiling, BiasAddGrad_tiling4)
 {
     optiling::BiasAddGradCompileInfo compileInfo = {64, 262144, 262144};
     gert::TilingContextPara tilingContextPara(

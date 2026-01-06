@@ -1,5 +1,7 @@
 # AssignAdd
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/assign_add)
+
 ##  产品支持情况
 
 | 产品                                                         | 是否支持 |
@@ -62,10 +64,13 @@ $$out_i = ref_i + value_i$$
     </tr>
   </tbody></table>
 
-- Atlas 训练系列产品、Atlas 推理系列产品: 不支持BFLOAT16。
 
 ## 约束说明
 
 无
 
+## 调用说明
+| 调用方式 | 调用样例                                                | 说明                                                             |
+|--------------|-----------------------------------------------------|----------------------------------------------------------------|
+| 图模式调用 | [test_geir_assign_add.cpp](examples/test_geir_assign_add.cpp)   | 通过[算子IR](op_graph/assign_add_proto.h)构图方式调用AssignAdd算子。                   |
 
