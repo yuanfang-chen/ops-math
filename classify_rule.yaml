@@ -375,7 +375,7 @@ VC2@ops-math:
         - ops/ops-math/math/reduce_var/
         - ops/ops-math/math/reduce_std_v2_update/
         - ops/ops-math/math/reduce_std_with_mean/
-        - ops/ops-math/math/slice/
+        - ops/ops-math/conversion/slice/
         - ops/ops-math/conversion/split/
         - ops/ops-math/conversion/split_v/
         - ops/ops-math/math/square_sum_v1/
@@ -421,8 +421,6 @@ VC2@ops-math:
         - ops/ops-math/math/reduce_var/examples/
         - ops/ops-math/math/reduce_var/tests/
         - ops/ops-math/math/reduce_std_with_mean/tests/
-        - ops/ops-math/math/slice/examples/
-        - ops/ops-math/math/slice/tests/
         - ops/ops-math/conversion/split_v/examples/
         - ops/ops-math/conversion/split_v/tests/
         - ops/ops-math/math/square_sum_v1/examples/
