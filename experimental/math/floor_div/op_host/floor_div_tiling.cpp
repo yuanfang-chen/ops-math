@@ -18,11 +18,12 @@
 #include "tiling_base/tiling_templates_registry.h"
 #include "../op_kernel/floor_div_tiling_data.h"
 #include "../op_kernel/floor_div_tiling_key.h"
+#include "util/platform_util.h"
 
 namespace optiling {
 
 using namespace Ops::Math::OpTiling;
-const uint32_t BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
+
 const uint32_t BUFFER_NUM = 2;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
@@ -98,6 +99,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 // 可直接替换你的FloorDivTilingFunc 内部实现（保留函数签名）
 static ge::graphStatus FloorDivTilingFunc(gert::TilingContext* context)
 {
+    uint32_t BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
     // 1. platform
     uint64_t ubSize = 0;
     int64_t coreNum = 0;
