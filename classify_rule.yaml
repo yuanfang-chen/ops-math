@@ -488,7 +488,89 @@ VC6@ops-math:
   src:
     release:
       huawei_style:
-        - ops/ops-math/random/truncated_normal_v2/op_host/
+        # stateless_bernoulli
+        - ops/ops-math/random/stateless_bernoulli/op_host/
+        - ops/ops-math/random/stateless_bernoulli/op_kernel/
+        # drop_out_v3
+        - ops/ops-math/random/drop_out_v3/op_host/
+        - ops/ops-math/random/drop_out_v3/op_kernel/
+        # drop_out_do_mask
+        - ops/ops-math/random/drop_out_do_mask/op_host/
+        - ops/ops-math/random/drop_out_do_mask/op_kernel/
+        # stateless_drop_out_gen_mask
+        - ops/ops-math/random/stateless_drop_out_gen_mask/op_host/
+        - ops/ops-math/random/stateless_drop_out_gen_mask/op_kernel/
+        # stateless_random_normal_v2
+        - ops/ops-math/random/stateless_random_normal_v2/op_host/
+        - ops/ops-math/random/stateless_random_normal_v2/op_kernel/
+        # stateless_random_uniform_v2u
+        - ops/ops-math/random/stateless_random_uniform_v2/op_host/
+        - ops/ops-math/random/stateless_random_uniform_v2/op_kernel/
+        # strided_slice_grad
+        - ops/ops-math/conversion/strided_slice_grad/op_host/
+        - ops/ops-math/conversion/strided_slice_grad/op_kernel/
+        # tril
+        - ops/ops-math/conversion/tril/op_host/
+        - ops/ops-math/conversion/tril/op_kernel/
+        # triu
+        - ops/ops-math/conversion/triu/op_host/
+        - ops/ops-math/conversion/triu/op_kernel/
+        # pack
+        - ops/ops-math/conversion/pack/op_host/
+        - ops/ops-math/conversion/pack/op_kernel/
+        # concat_d
+        - ops/ops-math/conversion/concat_d/op_host/
+        - ops/ops-math/conversion/concat_d/op_kernel/
+        # concat_v2
+        - ops/ops-math/conversion/concat_v2/op_host/
+        - ops/ops-math/conversion/concat_v2/op_kernel/
+        # concat
+        - ops/ops-math/conversion/concat/op_host/
+        - ops/ops-math/conversion/concat/op_kernel/
+      opensource_style: null
+      kernel_style: null
+    unrelease:
+      test_code: 
+        # stateless_bernoulli
+        - ops/ops-math/random/stateless_bernoulli/examples/
+        - ops/ops-math/random/stateless_bernoulli/tests/
+        # drop_out_v3
+        - ops/ops-math/random/drop_out_v3/examples/
+        - ops/ops-math/random/drop_out_v3/tests/
+        # drop_out_do_mask
+        - ops/ops-math/random/drop_out_do_mask/examples/
+        - ops/ops-math/random/drop_out_do_mask/tests/
+        # stateless_drop_out_gen_mask
+        - ops/ops-math/random/stateless_drop_out_gen_mask/tests/
+        # stateless_random_normal_v2
+        - ops/ops-math/random/stateless_random_normal_v2/examples/
+        - ops/ops-math/random/stateless_random_normal_v2/tests/
+        # stateless_random_uniform_v2u
+        - ops/ops-math/random/stateless_random_uniform_v2/tests/
+        # tril
+        - ops/ops-math/conversion/tril/examples/
+        - ops/ops-math/conversion/tril/tests/
+        # triu
+        - ops/ops-math/conversion/triu/examples/
+        - ops/ops-math/conversion/triu/tests/
+        # pack
+        - ops/ops-math/conversion/pack/examples/
+        - ops/ops-math/conversion/pack/tests/
+        # concat
+        - ops/ops-math/conversion/concat/tests/
+        # concat_d
+        - ops/ops-math/conversion/concat_d/examples/
+        - ops/ops-math/conversion/concat_d/tests/
+        # concat_v2
+        - ops/ops-math/conversion/concat_v2/examples/
+        - ops/ops-math/conversion/concat_v2/tests/
+      non_delivery: null
+      open_source: null
+
+VC7@ops-math:
+  src:
+    release:
+      huawei_style: null
       opensource_style: null
       kernel_style: null
     unrelease:
@@ -500,11 +582,12 @@ VC8@ops-math:
   src:
     release:
       huawei_style:
-        - ops/ops-math/random/random_standard_normal_v2/op_host/
+        - ops/ops-math/conversion/view_copy/op_host/
       opensource_style: null
       kernel_style: null
     unrelease:
-      test_code: null
+      test_code: 
+        - ops/ops-math/conversion/view_copy/examples/
       non_delivery: null
       open_source: null
 
