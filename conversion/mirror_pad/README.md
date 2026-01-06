@@ -10,11 +10,19 @@
 
 ## 功能说明
 
-- 算子功能：为输入张量的每一个元素取绝对值。
+- 算子功能：以镜像方式填充输入tensor的边界。
+- 示例：
 
-- 计算公式：
+  ```
+  输入tensor([[0,1,2]])
+  padding([2,2])
 
-$out_i=|input_i|$
+  1.mode("REFLECT")
+  输出为([[2,1,0,1,2,1,0]])
+
+  2.mode("SYMMETRIC")
+  输出为([[1,0,0,1,2,2,1]])
+  ```
 
 ## 参数说明
 
@@ -35,28 +43,51 @@ $out_i=|input_i|$
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>x</td>
       <td>输入</td>
-      <td>待进行abs计算的入参，公式中的input_i。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
+      <td>待进行镜像扩充的原始tensor。</td>
+      <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BF16, FLOAT16, FLOAT, DOUBLE, BOOL</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>paddings</td>
+      <td>输入</td>
+      <td>扩充的配置。</td>
+      <td>INT32、INT64</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>mode</td>
+      <td>属性</td>
+      <td>填充模式，可以是反射"REFLECT"或对称"SYMMETRIC"。</td>
+      <td>string</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>y</td>
       <td>输出</td>
-      <td>待进行abs计算的出参，公式中的out_i。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
+      <td>进行扩充后的tensor。</td>
+      <td>INT8, UINT8, INT16, UINT16, INT32, UINT32, INT64, UINT64, BF16, FLOAT16, FLOAT, DOUBLE, BOOL</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
+- paddings  
+  paddings的第0维表示对输入x第0维的扩充配置，以此类推。每一行表示对应维度上的填充数量（左/右、前/后、上/下等）。对于每一行[a, b]，a表示在该维度的开头填充的元素数，b表示在该维度的末尾填充的元素数。
+
+- mode  
+  REFLECT模式下，镜像时不会包括边界本身。
+  SYMMETRIC模式下，镜像时会包含边界本身，示例中可见。
+
 ## 约束说明
 
-无
+paddings的形状需要为[rank, 2]，其中rank为输入x的维度数。
+对于每一行paddings[i]，填充元素数不得超过其对应x[i]的元素数。即在反射模式下，paddings[i][0]和paddings[i][1] <= x[i].length-1；在对称模式下，paddings[i][0]和paddings[i][1] <= x[i].length。
 
 ## 调用说明
 
-| 调用方式 | 调用样例                                                                   | 说明                                                           |
-|--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_abs](./examples/test_aclnn_abs.cpp) | 通过[aclnnAbs](./docs/aclnnAbs.md)接口方式调用Abs算子。 |
-| 图模式调用 | [test_geir_abs](./examples/test_geir_abs.cpp)   | 通过[算子IR](./op_graph/abs_proto.h)构图方式调用Abs算子。 |
+| 调用方式 | 调用样例 | 说明 |
+|----|----|----|
+| aclnn调用 | [test_aclnn_reflection_pad_1d](./examples/test_aclnn_reflection_pad_1d.cpp) | 通过[aclnnReflectionPad1d](./docs/aclnnReflectionPad1d.md)接口方式调用一维输入，REFLECT情况下的mirror_pad算子。 |
+| aclnn调用 | [test_aclnn_reflection_pad_2d](./examples/test_aclnn_reflection_pad_2d.cpp) | 通过[aclnnReflectionPad2d](./docs/aclnnReflectionPad2d.md)接口方式调用二维输入，REFLECT情况下的mirror_pad算子。 |
+| aclnn调用 | [test_aclnn_reflection_pad_3d](./examples/test_aclnn_reflection_pad_3d.cpp) | 通过[aclnnReflectionPad3d](./docs/aclnnReflectionPad3d.md)接口方式调用三维输入，REFLECT情况下的mirror_pad算子。 |
