@@ -200,7 +200,7 @@ aclnnStatus aclnnRepeat(
       <td>参数repeats的参数个数小于输入tensor的维度。</td>
     </tr>
     <tr>
-      <td>参数repeats中含有小于0的值。</td>
+      <td>参数repeats中含有小于等于0的值。</td>
     </tr>
     <tr>
       <td>self的维度数超过8。</td>

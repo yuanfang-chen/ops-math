@@ -802,7 +802,9 @@ aclnnStatus aclRfft1DGetWorkspaceSize(
         OP_LOGD("self: nullptr, return");
         return ACLNN_SUCCESS;
     }
-
+    if (self->GetStorageFormat() != Format::FORMAT_ND) {
+        OP_LOGW("Format only support ND");
+    }
     op::Shape inputShape = self->GetViewShape();
     int64_t dims = inputShape.GetDimNum();
 
