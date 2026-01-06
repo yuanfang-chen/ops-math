@@ -367,10 +367,108 @@ VC2@ops-math:
     release:
       huawei_style:
         - ops/ops-math/math/reduce_mean/op_host/
+        - ops/ops-math/math/bias_add_grad/
+        - ops/ops-math/math/cumsum/
+        - ops/ops-math/math/diag_part/
+        - ops/ops-math/math/dot/
+        - ops/ops-math/math/reduce_std_v2/
+        - ops/ops-math/math/reduce_var/
+        - ops/ops-math/math/reduce_std_v2_update/
+        - ops/ops-math/math/reduce_std_with_mean/
+        - ops/ops-math/math/slice/
+        - ops/ops-math/conversion/split/
+        - ops/ops-math/conversion/split_v/
+        - ops/ops-math/math/square_sum_v1/
+        - ops/ops-math/conversion/strided_slice/
+        - ops/ops-math/conversion/unpack/
+        - ops/ops-math/conversion/matrix_diag/
+        - ops/ops-math/math/cdist/
+        - ops/ops-math/math/addr/
+        - ops/ops-math/math/arg_common_base/
+        - ops/ops-math/math/arg_max_v2/
+        - ops/ops-math/math/arg_max_with_value/
+        - ops/ops-math/math/arg_min/
+        - ops/ops-math/math/arg_min_with_value/
+        - ops/ops-math/math/invert/
+        - ops/ops-math/conversion/masked_select_v3/
+        - ops/ops-math/math/reduce_log_sum_exp/
+        - ops/ops-math/conversion/roll/
+        - ops/ops-math/conversion/transpose/
+        - ops/ops-math/conversion/mirror_pad/
+        - ops/ops-math/conversion/pad/
+        - ops/ops-math/conversion/pad_v3/
+        - ops/ops-math/conversion/fill/
+        - ops/ops-math/conversion/fills/
+        - ops/ops-math/conversion/masked_fill/
+        - ops/ops-math/math/ones_like/
+        - ops/ops-math/math/zero_op/
+        - ops/ops-math/conversion/zeros_like/
+        - ops/ops-math/conversion/as_strided/
       opensource_style: null
       kernel_style: null
     unrelease:
-      test_code: null
+      test_code:
+        - ops/ops-math/math/bias_add_grad/examples/
+        - ops/ops-math/math/bias_add_grad/tests/
+        - ops/ops-math/math/cumsum/examples/
+        - ops/ops-math/math/cumsum/tests/
+        - ops/ops-math/math/diag_part/examples/
+        - ops/ops-math/math/diag_part/ut/
+        - ops/ops-math/math/dot/examples/
+        - ops/ops-math/math/dot/tests/
+        - ops/ops-math/math/reduce_std_v2/examples/
+        - ops/ops-math/math/reduce_std_v2/tests/
+        - ops/ops-math/math/reduce_var/examples/
+        - ops/ops-math/math/reduce_var/tests/
+        - ops/ops-math/math/reduce_std_with_mean/tests/
+        - ops/ops-math/math/slice/examples/
+        - ops/ops-math/math/slice/tests/
+        - ops/ops-math/conversion/split_v/examples/
+        - ops/ops-math/conversion/split_v/tests/
+        - ops/ops-math/math/square_sum_v1/examples/
+        - ops/ops-math/math/square_sum_v1/tests/
+        - ops/ops-math/conversion/strided_slice/examples/
+        - ops/ops-math/conversion/strided_slice/tests/
+        - ops/ops-math/conversion/matrix_diag/tests/
+        - ops/ops-math/math/cdist/examples/
+        - ops/ops-math/math/cdist/tests/
+        - ops/ops-math/math/addr/examples/
+        - ops/ops-math/math/addr/tests/
+        - ops/ops-math/math/arg_max_v2/examples/
+        - ops/ops-math/math/arg_max_v2/tests/
+        - ops/ops-math/math/arg_max_with_value/examples/
+        - ops/ops-math/math/arg_max_with_value/tests/
+        - ops/ops-math/math/arg_min/examples/
+        - ops/ops-math/math/arg_min/tests/
+        - ops/ops-math/math/arg_min_with_value/examples/
+        - ops/ops-math/math/arg_min_with_value/tests/
+        - ops/ops-math/math/invert/tests/
+        - ops/ops-math/conversion/masked_select_v3/examples/
+        - ops/ops-math/conversion/masked_select_v3/tests/
+        - ops/ops-math/math/reduce_log_sum_exp/examples/
+        - ops/ops-math/conversion/roll/examples/
+        - ops/ops-math/conversion/roll/tests/
+        - ops/ops-math/conversion/transpose/examples/
+        - ops/ops-math/conversion/transpose/tests/
+        - ops/ops-math/conversion/mirror_pad/examples/
+        - ops/ops-math/conversion/mirror_pad/tests/
+        - ops/ops-math/conversion/pad/examples/
+        - ops/ops-math/conversion/pad/tests/
+        - ops/ops-math/conversion/pad_v3/examples/
+        - ops/ops-math/conversion/pad_v3/tests/
+        - ops/ops-math/conversion/fills/examples/
+        - ops/ops-math/conversion/fills/tests/
+        - ops/ops-math/conversion/fill/examples/
+        - ops/ops-math/conversion/fill/tests/
+        - ops/ops-math/conversion/masked_fill/examples/
+        - ops/ops-math/conversion/masked_fill/tests/
+        - ops/ops-math/math/ones_like/tests/
+        - ops/ops-math/math/ones_like/examples/
+        - ops/ops-math/math/zero_op/tests/
+        - ops/ops-math/math/zero_op/examples/
+        - ops/ops-math/conversion/zeros_like/examples/
+        - ops/ops-math/conversion/zeros_like/tests/
+        - ops/ops-math/conversion/as_strided/tests/
       non_delivery: null
       open_source: null
 
