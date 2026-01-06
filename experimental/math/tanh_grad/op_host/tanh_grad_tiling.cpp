@@ -77,25 +77,40 @@ static ge::graphStatus GetShapeAttrsInfo(
     inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     uint32_t typeLength = 0;
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
-    uint64_t inputLength = inputNum * typeLength;
+    inputBytes = typeLength;  // 修改：直接使用 typeLength 而不是 inputLength/inputNum
+    OP_CHECK_IF(inputBytes == 0, OP_LOGE(context, "inputBytes is 0"), return ge::GRAPH_FAILED);
+    
     if (inputNum == 0) {
         return ge::GRAPH_FAILED;
     }
-    inputBytes = inputLength / inputNum;
+    
     uint64_t ubDataNumber =
         (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) ? UB_DATA_NUM_FLOAT : UB_DATA_NUM_OTHER;
     
-    // 使用动态获取的 blockSize 计算 tileBlockNum
-    tileBlockNum = (ubSize / blockSize) / ubDataNumber;
-    if (inputBytes == 0) {
-        return ge::GRAPH_FAILED;
+    // 检查 ubDataNumber 不为 0
+    OP_CHECK_IF(ubDataNumber == 0, OP_LOGE(context, "ubDataNumber is 0"), return ge::GRAPH_FAILED);
+    
+    // 计算 tileBlockNum，确保不为 0
+    uint64_t blockPerUb = ubSize / blockSize;
+    tileBlockNum = blockPerUb / ubDataNumber;
+    // 确保 tileBlockNum 至少为 1，避免后续除零错误
+    if (tileBlockNum == 0) {
+        tileBlockNum = 1;
     }
     
-    // 使用动态获取的 blockSize 计算 tileDataNum
-    tileDataNum = (tileBlockNum * blockSize) / inputBytes;
+    // 计算 tileDataNum
+    uint64_t blockBytes = tileBlockNum * blockSize;
+    tileDataNum = blockBytes / inputBytes;
+    // 确保 tileDataNum 至少为 1
+    if (tileDataNum == 0) {
+        tileDataNum = 1;
+    }
     
-    // 使用动态获取的 blockSize 计算对齐长度
-    inputLengthAlginBlock = (((inputLength + blockSize - 1) / blockSize) * blockSize);
+    // 计算输入数据总字节数
+    uint64_t inputLength = inputNum * inputBytes;
+    
+    // 计算对齐长度，确保 blockSize 不为 0
+    inputLengthAlginBlock = ((inputLength + blockSize - 1) / blockSize) * blockSize;
     
     return ge::GRAPH_SUCCESS;
 }
@@ -111,24 +126,68 @@ static ge::graphStatus CalculateCoreBlockNums(
         return ge::GRAPH_FAILED;
     }
     
-    // 使用动态获取的 blockSize 计算每个核心的输入块数
-    uint64_t everyCoreInputBlockNum = inputLengthAlginBlock / blockSize / coreNum;
-    tailBlockNum = (inputLengthAlginBlock / blockSize) % coreNum;
+    // 检查 tileDataNum 不为 0
+    if (tileDataNum == 0) {
+        tileDataNum = 1;
+    }
     
-    // 使用动态获取的 blockSize 计算数据数量
-    smallCoreDataNum = everyCoreInputBlockNum * blockSize / inputBytes;
-    uint64_t smallTileNum = everyCoreInputBlockNum / tileBlockNum;
-    finalSmallTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
-    smallTailDataNum = smallCoreDataNum - (tileDataNum * smallTileNum);
-    smallTailDataNum = smallTailDataNum == 0 ? tileDataNum : smallTailDataNum;
-
-    everyCoreInputBlockNum += 1;
-    bigCoreDataNum = everyCoreInputBlockNum * blockSize / inputBytes;
-    uint64_t bigTileNum = everyCoreInputBlockNum / tileBlockNum;
-    finalBigTileNum = (everyCoreInputBlockNum % tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1;
-    bigTailDataNum = bigCoreDataNum - tileDataNum * bigTileNum;
-    bigTailDataNum = bigTailDataNum == 0 ? tileDataNum : bigTailDataNum;
-
+    // 计算总块数
+    uint64_t totalBlocks = inputLengthAlginBlock / blockSize;
+    
+    // 计算每个核心的基础块数和尾块数
+    uint64_t baseBlocksPerCore = totalBlocks / coreNum;
+    tailBlockNum = totalBlocks % coreNum;
+    
+    // 计算小核心数据
+    if (baseBlocksPerCore > 0) {
+        smallCoreDataNum = baseBlocksPerCore * blockSize / inputBytes;
+        // 确保 smallCoreDataNum 有效
+        if (smallCoreDataNum == 0) {
+            smallCoreDataNum = 1;
+        }
+        
+        uint64_t smallTileNum = baseBlocksPerCore / tileBlockNum;
+        if (tileBlockNum > 0) {
+            finalSmallTileNum = (baseBlocksPerCore % tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
+            smallTailDataNum = smallCoreDataNum - (tileDataNum * smallTileNum);
+            if (smallTailDataNum == 0) {
+                smallTailDataNum = tileDataNum;
+            }
+        } else {
+            finalSmallTileNum = 1;
+            smallTailDataNum = smallCoreDataNum;
+        }
+    } else {
+        smallCoreDataNum = 0;
+        smallTailDataNum = 0;
+        finalSmallTileNum = 0;
+    }
+    
+    // 计算大核心数据（处理额外一个块的核心）
+    if (baseBlocksPerCore + 1 > 0) {
+        bigCoreDataNum = (baseBlocksPerCore + 1) * blockSize / inputBytes;
+        // 确保 bigCoreDataNum 有效
+        if (bigCoreDataNum == 0) {
+            bigCoreDataNum = 1;
+        }
+        
+        uint64_t bigTileNum = (baseBlocksPerCore + 1) / tileBlockNum;
+        if (tileBlockNum > 0) {
+            finalBigTileNum = ((baseBlocksPerCore + 1) % tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1;
+            bigTailDataNum = bigCoreDataNum - tileDataNum * bigTileNum;
+            if (bigTailDataNum == 0) {
+                bigTailDataNum = tileDataNum;
+            }
+        } else {
+            finalBigTileNum = 1;
+            bigTailDataNum = bigCoreDataNum;
+        }
+    } else {
+        bigCoreDataNum = 0;
+        bigTailDataNum = 0;
+        finalBigTileNum = 0;
+    }
+    
     return ge::GRAPH_SUCCESS;
 }
 
