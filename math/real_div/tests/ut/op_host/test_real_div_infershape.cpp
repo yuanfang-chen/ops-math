@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file test_floor_div_infershape.cpp
+ * \file test_real_div_infershape.cpp
  * \brief
  */
 
@@ -34,7 +34,7 @@ protected:
     }
 };
 
-TEST_F(RealDivInfershape, floor_div_infershape_test_0)
+TEST_F(RealDivInfershape, real_div_infershape_test_0)
 {
     gert::InfershapeContextPara infershapeContextPara(
         "RealDiv",
@@ -51,7 +51,7 @@ TEST_F(RealDivInfershape, floor_div_infershape_test_0)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(RealDivInfershape, floor_div_infershape_test_1)
+TEST_F(RealDivInfershape, real_div_infershape_test_1)
 {
     gert::InfershapeContextPara infershapeContextPara(
         "RealDiv",
