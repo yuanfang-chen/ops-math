@@ -23,6 +23,7 @@
 #include "acl/acl.h"
 #include "aclnn_broadcast_v2.h"
 using DataType = float;
+
 #define CHECK_RET(cond, return_expr) \
     do {                             \
         if (!(cond)) {               \
