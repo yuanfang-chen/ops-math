@@ -92,9 +92,9 @@ function get_simplified_key_config_file() {
 
 main() {
   echo "[INFO]excute file: $0"
-  if [ $# -lt 6 ]; then
+  if [ $# -lt 7 ]; then
     echo "[ERROR]input error"
-    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {enable_mssanitizer} {enable_debug} {enable_oom}"
+    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {enable_mssanitizer} {enable_debug} {enable_oom} {enable_dump_cce}"
     exit 1
   fi
   local workdir=$(
@@ -110,6 +110,7 @@ main() {
   local enable_mssanitizer=$4
   local enable_debug=$5
   local enable_oom=$6
+  local enable_dump_cce=$7
   local task_path=${output_path}/opc_cmd/
   local is_need_gen_opc_info=TRUE
   local python_arg=${HI_PYTHON}
@@ -265,11 +266,23 @@ main() {
         else
           cmd="asc_opc ${op_python_path} --main_func=${op_func} --input_param=${new_file} --soc_version=${opc_soc_version} --output=${binary_bin_path} --impl_mode=${impl_mode} ${simplified_key_param} --op_mode=dynamic"
         fi
+
+        op_debug_configs=()
         if [ "${enable_mssanitizer}" = "TRUE" ]; then
-          cmd="${cmd} --op_debug_config=sanitizer"
+          op_debug_configs+=("sanitizer")
         fi
         if [ "${enable_oom}" = "TRUE" ]; then
-          cmd="${cmd} --op_debug_config=oom"
+          op_debug_configs+=("oom")
+        fi
+        if [ "${enable_dump_cce}" = "TRUE" ]; then
+          op_debug_configs+=("dump_cce")
+          cmd="${cmd} --debug_dir=${output_path}/kernel_metas"
+        fi
+        if [ ${#op_debug_configs[@]} -gt 0 ]; then
+            OLD_IFS="${IFS}"
+            IFS=','
+            cmd="${cmd} --op_debug_config=${op_debug_configs[*]}"
+            IFS="$OLD_IFS" 
         fi
 
         echo "[INFO] op:${op_type} do opc cmd is ${cmd}"
