@@ -881,6 +881,10 @@ parse_changed_files() {
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]];then
     return
   fi
+  # disable incremental ut currently
+  COMPILED_OPS=''
+  UT_TEST_ALL=TRUE
+  return
 
   local script_ret=$(python3 scripts/ci/parse_changed_files.py $CHANGED_FILES "$ENABLE_EXPERIMENTAL")
   IFS='&&' read -r related_ut soc_info <<< "$script_ret"
