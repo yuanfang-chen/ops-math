@@ -56,6 +56,9 @@ const std::string TanhGradTest::dataPath = rootPath + "math/tanh_grad/tests/ut/o
 template <typename T1, typename T2>
 inline T1 CeilAlign(T1 a, T2 b)
 {
+    if (b == 0) {
+        return a;
+    }
     return (a + b - 1) / b * b;
 }
 
