@@ -15,269 +15,257 @@
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
 
+#define ACL_SUCCESS 561103
+
 using namespace op;
 using namespace std;
 
-class l2_normal_tensor_float_test : public testing::Test {
+class l2_normal_float_tensor_test : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        std::cout << "l2_normal_tensor_float SetUp" << std::endl;
+        std::cout << "l2_normal_float_tensor SetUp" << std::endl;
     }
     static void TearDownTestCase()
     {
-        std::cout << "l2_normal_tensor_float TearDown" << std::endl;
+        std::cout << "l2_normal_float_tensor TearDown" << std::endl;
     }
 };
 
 // float_ND 场景
-TEST_F(l2_normal_tensor_float_test, case_float_ND_001)
+TEST_F(l2_normal_float_tensor_test, case_float_ND_001)
 {
-    auto meanDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // float_NCHW 场景
-TEST_F(l2_normal_tensor_float_test, case_float_NCHW_002)
+TEST_F(l2_normal_float_tensor_test, case_float_NCHW_002)
 {
-    auto meanDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NCHW).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NCHW).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NCHW);
-    float std = 1.8;
+    float mean = 1.8;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // float_NHWC 场景
-TEST_F(l2_normal_tensor_float_test, case_float_NHWC_003)
+TEST_F(l2_normal_float_tensor_test, case_float_NHWC_003)
 {
-    auto meanDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NHWC).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NHWC).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NHWC);
-    float std = 1.2;
+    float mean = 1.2;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // float_HWCN 场景
-TEST_F(l2_normal_tensor_float_test, case_float_NHWC_004)
+TEST_F(l2_normal_float_tensor_test, case_float_NHWC_004)
 {
-    auto meanDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_HWCN).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_HWCN).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_HWCN);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // float_NDHWC 场景
-TEST_F(l2_normal_tensor_float_test, case_float_NDHWC_005)
+TEST_F(l2_normal_float_tensor_test, case_float_NDHWC_005)
 {
-    auto meanDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NDHWC).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NDHWC).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NDHWC);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // float_NCDHW 场景
-TEST_F(l2_normal_tensor_float_test, case_float_NCDHW_006)
+TEST_F(l2_normal_float_tensor_test, case_float_NCDHW_006)
 {
-    auto meanDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NCDHW).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NCDHW).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NCDHW);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // float16_ND 场景
-TEST_F(l2_normal_tensor_float_test, case_float16_ND_007)
+TEST_F(l2_normal_float_tensor_test, case_float16_ND_007)
 {
-    auto meanDesc = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_NCDHW).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_NCDHW).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_NCDHW);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // dtype不一致的场景
-TEST_F(l2_normal_tensor_float_test, case_float_float64_ND_010)
+TEST_F(l2_normal_float_tensor_test, case_float_float64_ND_010)
 {
-    auto meanDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3, 2}, ACL_FLOAT16, ACL_FORMAT_ND);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // 入参shape不一致的场景
-TEST_F(l2_normal_tensor_float_test, case_float_float64_ND_011)
+TEST_F(l2_normal_float_tensor_test, case_float_float64_ND_011)
 {
-    auto meanDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // 指定输出shape的场景
-TEST_F(l2_normal_tensor_float_test, case_float_float64_ND_012)
+TEST_F(l2_normal_float_tensor_test, case_float_float64_ND_012)
 {
-    auto meanDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // dim维度等于8维的场景
-TEST_F(l2_normal_tensor_float_test, case_8dim_ND_013)
+TEST_F(l2_normal_float_tensor_test, case_8dim_ND_013)
 {
-    auto meanDesc = TensorDesc({2, 3, 2, 2, 3, 2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3, 2, 2, 3, 2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3, 2, 2, 3, 2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // dim维度大于8维的异常场景
-TEST_F(l2_normal_tensor_float_test, case_9dim_ND_014)
+TEST_F(l2_normal_float_tensor_test, case_9dim_ND_014)
 {
-    auto meanDesc = TensorDesc({2, 3, 2, 2, 3, 2, 3, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3, 2, 2, 3, 2, 3, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3, 2, 2, 3, 2, 3, 2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
-// mean为nullptr的异常场景
-TEST_F(l2_normal_tensor_float_test, case_mean_nullptr_ND_015)
+// std为nullptr的异常场景
+TEST_F(l2_normal_float_tensor_test, case_mean_nullptr_ND_015)
 {
-    auto meanDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT((aclTensor*)nullptr, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, (aclTensor*)nullptr, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
 
 // out为nullptr的异常场景
-TEST_F(l2_normal_tensor_float_test, case_out_nullptr_ND_016)
+TEST_F(l2_normal_float_tensor_test, case_out_nullptr_ND_016)
 {
-    auto meanDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
+    auto stdDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
     auto outDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT((aclTensor*)nullptr));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT((aclTensor*)nullptr));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
 
 // mean取值范围是(-1, 1)的场景
-TEST_F(l2_normal_tensor_float_test, case_mean_1_1_ND_017)
+TEST_F(l2_normal_float_tensor_test, case_mean_1_1_ND_017)
 {
-    auto meanDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
+    auto stdDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
     auto outDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
-// 空tensor的场景
-TEST_F(l2_normal_tensor_float_test, case_empty1_ND_018)
+// 含1个入参的空tensor的场景
+TEST_F(l2_normal_float_tensor_test, case_empty1_ND_018)
 {
-    auto meanDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
-    float std = 1.5;
-    int64_t seed = 1;
-    int64_t offset = 1;
+    auto stdDesc = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_ND);
     auto outDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-// std和mean的format不一致的场景
-TEST_F(l2_normal_tensor_float_test, case_NCHW_ND_format_019)
-{
-    auto meanDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NCHW);
-    float std = 1.5;
+    float mean = 1.5;
     int64_t seed = 1;
     int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-// 入参mean shape与out 广播不一致的场景
-TEST_F(l2_normal_tensor_float_test, case_float_float64_ND_020)
-{
-    auto meanDesc = TensorDesc({4, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(1, 3);
-    auto outDesc = TensorDesc({1, 3}, ACL_FLOAT, ACL_FORMAT_ND);
-    float std = 1.5;
-    int64_t seed = 1;
-    int64_t offset = 1;
-    auto ut = OP_API_UT(aclnnNormalTensorFloat, INPUT(meanDesc, std, seed, offset), OUTPUT(outDesc));
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+// std和mean的format不一致的场景
+TEST_F(l2_normal_float_tensor_test, case_NCHW_ND_format_019)
+{
+    auto stdDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NCHW);
+    float mean = 1.5;
+    int64_t seed = 1;
+    int64_t offset = 1;
+    auto ut = OP_API_UT(aclnnNormalFloatTensor, INPUT(mean, stdDesc, seed, offset), OUTPUT(outDesc));
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
 }

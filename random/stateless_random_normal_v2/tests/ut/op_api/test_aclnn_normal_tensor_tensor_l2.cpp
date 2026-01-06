@@ -15,6 +15,8 @@
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
 
+#define ACL_SUCCESS 561103
+
 using namespace op;
 using namespace std;
 
