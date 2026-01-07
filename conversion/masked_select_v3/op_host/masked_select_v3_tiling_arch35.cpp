@@ -119,6 +119,9 @@ ge::graphStatus MaskedSelectV3IsRegbaseSocVersionTiling::Init()
     tilingContext->SetBlockDim(blockDim);
     tilingKey = sizeOfDataType;
     tilingContext->SetTilingKey(tilingKey);
+    OP_CHECK_IF(tilingContext->SetScheduleMode(1) != ge::GRAPH_SUCCESS,
+                OP_LOGE(tilingContext->GetNodeName(), "Failed to set ScheduleMode!"),
+                return ge::GRAPH_FAILED);
     // 切分流程
     formerNum = totalLength % blockDim;
     if (formerNum == 0UL) {
