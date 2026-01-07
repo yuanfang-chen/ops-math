@@ -21,7 +21,7 @@
 #include "../../../op_kernel/bitwise_and_tiling_data.h"
 #include "kernel_tiling/kernel_tiling.h"
 
-using namespace MyBitwiseAnd;
+using namespace NsBitwiseAnd;
 
 #define __aicore__
 #ifdef __NPU_TILING__
