@@ -1002,7 +1002,7 @@
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>为输入张量的每一个元素取反。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1722,7 +1722,7 @@
     <td>×</td>
     <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>允许用户通过制定新的形状和步长来创建一个与原张量共享相同数据内存的张量视图。</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2046,7 +2046,7 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/assign_add/README.md">zeros_like</a></td>
+    <td><a href="../../math/assign_add/README.md">assign_add</a></td>
     <td>√</td>
     <td>√</td>
     <td>×</td>
@@ -2056,7 +2056,7 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/assign_sub/README.md">zeros_like</a></td>
+    <td><a href="../../math/assign_sub/README.md">assign_sub</a></td>
     <td>√</td>
     <td>√</td>
     <td>×</td>
@@ -2066,13 +2066,23 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/square_sum_v1/README.md">zeros_like</a></td>
+    <td><a href="../../math/square_sum_v1/README.md">square_sum_v1</a></td>
     <td>√</td>
     <td>√</td>
     <td>×</td>
     <td>√</td>
     <td>AI CPU</td>
     <td>用于计算输入张量在指定轴上的平方和。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/bias_add_grad/README.md">bias_add_grad</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>计算偏置的梯度。</td>
   </tr>
 </tbody>
 </table>
