@@ -18,8 +18,8 @@ curr_dir = os.path.dirname(os.path.realpath(__file__))
 def compare_data(golden_file_lists, output_file_lists, d_type):
     if d_type == "int16":
         np_dtype = np.int16
-    elif d_type == "int":
-        np_dtype = np.int
+    elif d_type == "int32":
+        np_dtype = np.int32
     elif d_type == "uint16":
         np_dtype = np.uint16
     else:
