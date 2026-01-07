@@ -102,6 +102,9 @@ static bool CheckShape(const aclTensor* self, const aclTensor* end, const aclTen
   }
 
   if (IsContiguous(self) && IsContiguous(end) && IsContiguous(y)) {
+    if(self->GetViewShape().GetDimNum() > static_cast<int64_t>(MAX_SUPPORT_DIMS_NUMS))  {
+      OP_LOGW("The dimension of the self tensor is greater than 8");
+    }
     return true;
   }
 
@@ -148,7 +151,6 @@ static aclnnStatus CalculateResult(const aclTensor* self, const aclTensor* end, 
   if (self->GetStorageFormat() != Format::FORMAT_ND) {
     OP_LOGW("Format only support ND");
   }
-  OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return ACLNN_ERR_INNER_NULLPTR);
   
   // end如果非连续，需要转连续
   auto endContiguous = l0op::Contiguous(end, executor);

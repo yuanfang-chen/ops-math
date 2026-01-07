@@ -121,7 +121,6 @@ aclnnStatus aclnnCoshGetWorkspaceSize(const aclTensor *self,
   if (self->GetStorageFormat() != Format::FORMAT_ND) {
     OP_LOGW("Format only support ND");
   }
-  OP_CHECK_MAX_DIM(self, MAX_SUPPORT_DIMS_NUMS, return ACLNN_ERR_INNER_NULLPTR);
   
   // 调用cosh进行计算
   auto coshOut = l0op::Cosh(selfContiguous, uniqueExecutor.get());
