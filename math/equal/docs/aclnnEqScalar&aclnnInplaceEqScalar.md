@@ -6,13 +6,9 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>昇腾910_95 AI处理器</term>                             |    √     |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
-| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
-| <term>Atlas 推理系列产品 </term>                             |    ×     |
-| <term>Atlas 训练系列产品</term>                              |    √     |
-| <term>Atlas 200/300/500 推理产品</term>                      |    ×     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 
 ## 功能说明
 
@@ -144,10 +140,10 @@ aclnnStatus aclnnInplaceEqScalar(
   </tbody>
   </table>
   
-  - <term>昇腾910_95 AI处理器</term>：
+  - <term>Ascend 950PR/Ascend 950DT</term>：
     - self与other满足[TensorScalar互推导关系](../../../docs/zh/context/TensorScalar互推导关系.md)。
     - self、other不支持UINT32数据类型。
-  - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
+  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
     - self与other满足[互推导关系](../../../docs/zh/context/互推导关系.md)。
     - self、other不支持UINT32、UINT64数据类型
     - out不支持UINT64、UINT32、UINT16数据类型。
@@ -309,10 +305,10 @@ aclnnStatus aclnnInplaceEqScalar(
   </table>
 
 
-  - <term>昇腾910_95 AI处理器</term>：
+  - <term>Ascend 950PR/Ascend 950DT</term>：
     - selfRef与other满足[TensorScalar互推导关系](../../../docs/zh/context/TensorScalar互推导关系.md)。
     - selfRef、other不支持UINT32数据类型。
-  - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
+  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
     - selfRef与other满足[互推导关系](../../../docs/zh/context/互推导关系.md)。
     - selfRef、other不支持UINT32、UINT64数据类型。
   - <term>Atlas 训练系列产品</term>：
@@ -403,7 +399,6 @@ aclnnStatus aclnnInplaceEqScalar(
 
 - 确定性计算：
   - aclnnEqScalar&aclnnInplaceEqScalar默认确定性实现。
-
 
 ## 调用示例
 
@@ -764,5 +759,4 @@ int main()
 }
 
 ```
-
 

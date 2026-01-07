@@ -1247,10 +1247,10 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/ones_like/README.md">ones_like</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
     <td>返回形状和类型相同的张量，所有元素都设置为1。</td>
   </tr>
@@ -1706,13 +1706,13 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../math/zero_op">zero_op</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td><a href="../../math/zero_op/README.md">zeros_like</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>将张量填充为全零。</td>
   </tr>
   <tr>
     <td>conversion</td>
