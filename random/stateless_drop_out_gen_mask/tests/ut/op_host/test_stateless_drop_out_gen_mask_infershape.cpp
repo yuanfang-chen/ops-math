@@ -52,3 +52,25 @@ TEST_F(stateless_drop_out_gen_mask, stateless_drop_out_gen_mask_infershape_test1
     std::vector<std::vector<int64_t>> expectOutputShape = {{2048}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+TEST_F(stateless_drop_out_gen_mask, stateless_drop_out_gen_mask_infershape_test2)
+{
+    vector<int32_t> shapeValue = {8, 512, 10};
+    vector<float> probValue = {0.6};
+    vector<int32_t> seedValue = {24};
+    vector<int32_t> seed1Value = {8};
+    vector<int64_t> offsetValue = {36};
+    gert::InfershapeContextPara infershapeContextPara("StatelessDropOutGenMask",
+                                                      {
+                                                        {{{3},{3}}, ge::DT_INT32, ge::FORMAT_ND, true, shapeValue.data()},
+                                                        {{{1},{1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, probValue.data()},
+                                                        {{{1},{1}}, ge::DT_INT32, ge::FORMAT_ND, true, seedValue.data()},
+                                                        {{{1},{1}}, ge::DT_INT32, ge::FORMAT_ND, true, seed1Value.data()},
+                                                        {{{1},{1}}, ge::DT_INT64, ge::FORMAT_ND, true, offsetValue.data()},
+                                                      },
+                                                      {
+                                                        {{{}, {}}, ge::DT_UINT8, ge::FORMAT_ND},
+                                                      });
+    std::vector<std::vector<int64_t>> expectOutputShape = {{5120}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
