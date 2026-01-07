@@ -32,7 +32,7 @@ def gen_data_and_golden(shape_str, d_type="int32"):
     input_x1 = np.random.uniform(-10, 0, shape).astype(np_type)
     input_x2 = np.random.uniform(0, 10, shape).astype(np_type)
 
-    golden = np.logical_and(input_x1, input_x2).astype(np_type)
+    golden = np.bitwise_and(input_x1, input_x2).astype(np_type)
 
     input_x1.astype(np_type).tofile(f"{d_type}_input_t1_bitwise_and.bin")
     input_x2.astype(np_type).tofile(f"{d_type}_input_t2_bitwise_and.bin")
