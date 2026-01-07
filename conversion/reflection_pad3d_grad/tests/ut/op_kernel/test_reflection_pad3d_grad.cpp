@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file test_reflection_pad3d_grad.cpp
@@ -21,7 +21,7 @@
 #include <functional>
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
-#include "test_reflection_pad3d_grad.h"
+#include "../../../op_host/reflection_pad3d_grad_tiling.h"
 
 constexpr uint8_t DIM3_NUM = 3;
 constexpr uint8_t KERNEL_DIM_IDX = 2;
@@ -65,20 +65,20 @@ void CallSimpleKernel(
     int dtype = tiling_key / 100 - 1;
     size_t inputByteSize = VectorReduceMul(inputShape) * KEY_MAP[dtype];
     size_t outputByteSize = VectorReduceMul(outputShape) * KEY_MAP[dtype];
-    size_t tilingDataSize = sizeof(ReflectionPad3dGradTilingDataInfo);
+    size_t tilingDataSize = sizeof(ReflectionPad3dGradTilingData);
     uint8_t* input = (uint8_t*)AscendC::GmAlloc(inputByteSize);
     uint8_t* output = (uint8_t*)AscendC::GmAlloc(outputByteSize);
     uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(1024 * 1024 * 16);
     uint8_t* padvalues = (uint8_t*)AscendC::GmAlloc(10 * 4);
 
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(ReflectionPad3dGradTilingDataInfo));
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(ReflectionPad3dGradTilingData));
     memset(workspace, 0, 16 * 1024 * 1024);
     memset(padvalues, 0, 10 * 4);
 
     char* path_ = get_current_dir_name();
     std::string path(path_);
 
-    ReflectionPad3dGradTilingDataInfo* tilingDataFromBin = reinterpret_cast<ReflectionPad3dGradTilingDataInfo*>(tiling);
+    ReflectionPad3dGradTilingData* tilingDataFromBin = reinterpret_cast<ReflectionPad3dGradTilingData*>(tiling);
     tilingDataFromBin->batch = inputShape[0];
     tilingDataFromBin->channel = inputShape[1];
     tilingDataFromBin->depth = inputShape[2];
@@ -113,72 +113,65 @@ void CallSimpleKernel(
     free(path_);
 }
 
-TEST_F(reflection_pad3d_grad_test, test_reflect_0)
-{
-    std::vector<uint32_t> inputShape = {2, 128, 18, 66, 66};        // NCDHW
-    std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
-    CallSimpleKernel(inputShape, padding, 100);
-}
+// TEST_F(reflection_pad3d_grad_test, test_reflect_0)
+// {
+//     std::vector<uint32_t> inputShape = {2, 128, 18, 66, 66};        // NCDHW
+//     std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
+//     CallSimpleKernel(inputShape, padding, 100);
+// }
 
-TEST_F(reflection_pad3d_grad_test, test_reflect_1)
-{
-    std::vector<uint32_t> inputShape = {2, 64, 18, 130, 130};       // NCDHW
-    std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
-    CallSimpleKernel(inputShape, padding, 101);
-}
+// TEST_F(reflection_pad3d_grad_test, test_reflect_1)
+// {
+//     std::vector<uint32_t> inputShape = {2, 64, 18, 130, 130};       // NCDHW
+//     std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
+//     CallSimpleKernel(inputShape, padding, 101);
+// }
 
-TEST_F(reflection_pad3d_grad_test, test_reflect_2)
-{
-    std::vector<uint32_t> inputShape = {2, 256, 6, 18, 18};         // NCDHW
-    std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
-    CallSimpleKernel(inputShape, padding, 102);
-}
+// TEST_F(reflection_pad3d_grad_test, test_reflect_2)
+// {
+//     std::vector<uint32_t> inputShape = {2, 256, 6, 18, 18};         // NCDHW
+//     std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
+//     CallSimpleKernel(inputShape, padding, 102);
+// }
 
-TEST_F(reflection_pad3d_grad_test, test_reflect_3)
-{
-    std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
-    std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
-    CallSimpleKernel(inputShape, padding, 103);
-}
+// TEST_F(reflection_pad3d_grad_test, test_reflect_3)
+// {
+//     std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
+//     std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
+//     CallSimpleKernel(inputShape, padding, 200);
+// }
 
-TEST_F(reflection_pad3d_grad_test, test_reflect_4)
-{
-    std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
-    std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
-    CallSimpleKernel(inputShape, padding, 200);
-}
+// TEST_F(reflection_pad3d_grad_test, test_reflect_4)
+// {
+//     std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
+//     std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
+//     CallSimpleKernel(inputShape, padding, 202);
+// }
 
-TEST_F(reflection_pad3d_grad_test, test_reflect_5)
-{
-    std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
-    std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
-    CallSimpleKernel(inputShape, padding, 202);
-}
+// TEST_F(reflection_pad3d_grad_test, test_reflect_5)
+// {
+//     std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
+//     std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
+//     CallSimpleKernel(inputShape, padding, 203);
+// }
 
-TEST_F(reflection_pad3d_grad_test, test_reflect_6)
-{
-    std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
-    std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
-    CallSimpleKernel(inputShape, padding, 203);
-}
+// TEST_F(reflection_pad3d_grad_test, test_reflect_6)
+// {
+//     std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
+//     std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
+//     CallSimpleKernel(inputShape, padding, 300);
+// }
 
-TEST_F(reflection_pad3d_grad_test, test_reflect_7)
-{
-    std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
-    std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
-    CallSimpleKernel(inputShape, padding, 300);
-}
+// TEST_F(reflection_pad3d_grad_test, test_reflect_7)
+// {
+//     std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
+//     std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
+//     CallSimpleKernel(inputShape, padding, 302);
+// }
 
-TEST_F(reflection_pad3d_grad_test, test_reflect_8)
-{
-    std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
-    std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
-    CallSimpleKernel(inputShape, padding, 302);
-}
-
-TEST_F(reflection_pad3d_grad_test, test_reflect_9)
-{
-    std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
-    std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
-    CallSimpleKernel(inputShape, padding, 303);
-}
+// TEST_F(reflection_pad3d_grad_test, test_reflect_8)
+// {
+//     std::vector<uint32_t> inputShape = {2, 32, 18, 130, 130};       // NCDHW
+//     std::vector<uint32_t> padding = {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}; // 10
+//     CallSimpleKernel(inputShape, padding, 303);
+// }

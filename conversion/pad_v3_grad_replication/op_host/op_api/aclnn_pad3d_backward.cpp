@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "../../../reflection_pad3d_grad/op_host/op_api/aclnn_reflection_pad3d_backward.h"
 #include "aclnn_replication_pad3d_backward.h"
@@ -243,7 +243,8 @@ static aclnnStatus CommonPad3dBackward(const aclTensor *gradOutput, const aclTen
     bool padSupport = isPadSupport(padding);
     auto originOutDataType = gradOutput->GetDataType();
     // cast to f32
-    if (mode == "reflect" && originOutDataType == op::DataType::DT_FLOAT16 && padSupport==false) {
+    if (padSupport==false &&
+        (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
         gradOutput = l0op::Cast(gradOutput, op::DataType::DT_FLOAT, uniqueExecutor.get());
         OP_LOGD("[PadV3GradReflect] F16 Cast to F32: true");
     }
@@ -260,8 +261,9 @@ static aclnnStatus CommonPad3dBackward(const aclTensor *gradOutput, const aclTen
         CHECK_RET(pad3dbackwardResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
     // cast to f16
-    if (mode == "reflect" && originOutDataType == op::DataType::DT_FLOAT16 && padSupport==false) {
-        pad3dbackwardResult = l0op::Cast(pad3dbackwardResult, op::DataType::DT_FLOAT16, uniqueExecutor.get());
+    if (padSupport==false &&
+        (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
+        pad3dbackwardResult = l0op::Cast(pad3dbackwardResult, originOutDataType, uniqueExecutor.get());
         OP_LOGD("[PadV3GradReflect] F32 Cast to F16: true");
     }
 

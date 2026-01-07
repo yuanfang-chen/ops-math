@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file aclnn_triangular_solve.cpp
@@ -15,14 +15,14 @@
 
 #include "aclnn_triangular_solve.h"
 #include "aclnn_kernels/common/op_error_check.h"
-#include "../../../add/op_host/op_api/add.h"
+#include "../../../add/op_api/add.h"
 #include "conversion/broadcast_to/op_host/op_api/broadcast_to.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
-#include "../../../eye/op_host/op_api/eye.h"
-#include "../../../mul/op_host/op_api/mul.h"
-#include "../../../ones_like/op_host/op_api/ones_like.h"
-#include "../../../sub/op_host/op_api/sub.h"
+#include "../../../eye/op_api/eye.h"
+#include "../../../mul/op_api/mul.h"
+#include "../../../ones_like/op_api/ones_like.h"
+#include "../../../sub/op_api/sub.h"
 #include "triangular_solve.h"
 #include "opdev/op_dfx.h"
 

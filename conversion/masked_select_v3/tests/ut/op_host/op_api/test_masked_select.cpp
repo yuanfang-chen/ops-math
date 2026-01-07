@@ -1,17 +1,17 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_masked_select.h"
+#include "aclnn_masked_select.h"
 
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -591,100 +591,6 @@ TEST_F(l2_masked_select_test, aclnnMaskedSelect_2_4_bool_nd_and_2_4_bool_nd)
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
-/*框架暂未支持
-TEST_F(l2_masked_select_test, aclnnMaskedSelect_2_4_complex64_nd_and_2_4_bool_nd) {
- // left input
- const vector<int64_t>& selfShape = {2,4};
- aclDataType selfDtype = ACL_COMPLEX64;
- aclFormat selfFormat = ACL_FORMAT_ND;
- // right input
- const vector<int64_t>& maskShape = {2,4};
- vector<bool> boolMask= genRandomBoolVector(maskShape);
- aclDataType maskDtype = ACL_BOOL;
- aclFormat maskFormat = ACL_FORMAT_ND;
- // output
- int64_t shapeSize= getTrueNumInVector(boolMask);
- const vector<int64_t>& outShape = {sizes(selfShape)};
- aclDataType outDtype = ACL_COMPLEX64;
- aclFormat outFormat = ACL_FORMAT_ND;
-
- auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
- auto maskTensorDesc = TensorDesc(maskShape, maskDtype, maskFormat).Value(boolMask);
- auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).ValidCount(shapeSize);
-
- auto ut = OP_API_UT(aclnnMaskedSelect, INPUT(selfTensorDesc, maskTensorDesc), OUTPUT(outTensorDesc));
- // SAMPLE: only test GetWorkspaceSize
- uint64_t workspaceSize = 0;
- aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
- EXPECT_EQ(aclRet, ACL_SUCCESS);
-
- // SAMPLE: precision simulate
- ut.TestPrecision();
-}
- */
-/*框架暂未支持
-TEST_F(l2_masked_select_test, aclnnMaskedSelect_2_4_complex128_nd_and_2_4_bool_nd) {
- // left input
- const vector<int64_t>& selfShape = {2,4};
- aclDataType selfDtype = ACL_COMPLEX128;
- aclFormat selfFormat = ACL_FORMAT_ND;
- // right input
- const vector<int64_t>& maskShape = {2,4};
- vector<bool> boolMask= genRandomBoolVector(maskShape);
- aclDataType maskDtype = ACL_BOOL;
- aclFormat maskFormat = ACL_FORMAT_ND;
- // output
- int64_t shapeSize= getTrueNumInVector(boolMask);
- const vector<int64_t>& outShape = {sizes(selfShape)};
- aclDataType outDtype = ACL_COMPLEX128;
- aclFormat outFormat = ACL_FORMAT_ND;
-
- auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
- auto maskTensorDesc = TensorDesc(maskShape, maskDtype, maskFormat).Value(boolMask);
- auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).ValidCount(shapeSize);
-
- auto ut = OP_API_UT(aclnnMaskedSelect, INPUT(selfTensorDesc, maskTensorDesc), OUTPUT(outTensorDesc));
- // SAMPLE: only test GetWorkspaceSize
- uint64_t workspaceSize = 0;
- aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
- EXPECT_EQ(aclRet, ACL_SUCCESS);
-
- // SAMPLE: precision simulate
- ut.TestPrecision();
-}
- */
-/* 框架暂未支持
-TEST_F(l2_masked_select_test, aclnnMaskedSelect_2_4_bfloat16_nd_and_2_4_bool_nd) {
- // left input
- const vector<int64_t>& selfShape = {2,4};
- aclDataType selfDtype = ACL_BF16;
- aclFormat selfFormat = ACL_FORMAT_ND;
- // right input
- const vector<int64_t>& maskShape = {2,4};
- vector<bool> boolMask= genRandomBoolVector(maskShape);
- aclDataType maskDtype = ACL_BOOL;
- aclFormat maskFormat = ACL_FORMAT_ND;
- // output
- int64_t shapeSize= getTrueNumInVector(boolMask);
- const vector<int64_t>& outShape = {sizes(selfShape)};
- aclDataType outDtype = ACL_BF16;
- aclFormat outFormat = ACL_FORMAT_ND;
-
- auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
- auto maskTensorDesc = TensorDesc(maskShape, maskDtype, maskFormat).Value(boolMask);
- auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001).ValidCount(shapeSize);
-
- auto ut = OP_API_UT(aclnnMaskedSelect, INPUT(selfTensorDesc, maskTensorDesc), OUTPUT(outTensorDesc));
- // SAMPLE: only test GetWorkspaceSize
- uint64_t workspaceSize = 0;
- aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
- EXPECT_EQ(aclRet, ACL_SUCCESS);
-
- // SAMPLE: precision simulate
- ut.TestPrecision();
-}
- */
-
 /* 各元素特殊类型覆盖用例
  * 空tensor
  * 溢出值
@@ -746,36 +652,6 @@ TEST_F(l2_masked_select_test, aclnnMaskedSelect_1_2_float16_nd_and_2_2_bool_nd_b
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
-
-// TEST_F(l2_masked_select_test, aclnnMaskedSelect_2_4_float32_nd_and_2_4_bool_nd_special_value) {
-//  // left input
-//  const vector<int64_t>& selfShape = {2,4};
-//  aclDataType selfDtype = ACL_FLOAT;
-//  aclFormat selfFormat = ACL_FORMAT_ND;
-//  // right input
-//  const vector<int64_t>& maskShape = {2,4};
-//  vector<bool> boolMask=genRandomBoolVector(maskShape);
-//  aclDataType maskDtype = ACL_BOOL;
-//  aclFormat maskFormat = ACL_FORMAT_ND;
-//  // output
-//  int64_t shapeSize= getTrueNumInVector(boolMask);
-//  const vector<int64_t>& outShape = {sizes(selfShape)};
-//  aclDataType outDtype = ACL_FLOAT;
-//  aclFormat outFormat = ACL_FORMAT_ND;
-//
-//  auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat).Value(vector<float>{float("inf"), float("-inf"),
-//  float("nan"), 0, 1, -1}); auto maskTensorDesc = TensorDesc(maskShape, maskDtype, maskFormat).Value(boolMask); auto
-//  outTensorDesc = TensorDesc(outShape, outDtype, outFormat).ValidCount(shapeSize);
-//
-//  auto ut = OP_API_UT(aclnnMaskedSelect, INPUT(selfTensorDesc, maskTensorDesc), OUTPUT(outTensorDesc));
-//  // SAMPLE: only test GetWorkspaceSize
-//  uint64_t workspaceSize = 0;
-//  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-//  EXPECT_EQ(aclRet, ACL_SUCCESS);
-//
-//  // SAMPLE: precision simulate
-//  ut.TestPrecision();
-// }
 
 TEST_F(l2_masked_select_test, aclnnMaskedSelect_5_4_float_nd_and_5_4_bool_nd_not_contiguous)
 {

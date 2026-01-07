@@ -1,25 +1,25 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include <bitset>
 
 #include "reduce_logsumexp.h"
-#include "../../../add/op_host/op_api/add.h"
-#include "../../../sub/op_host/op_api/sub.h"
+#include "../../../add/op_api/add.h"
+#include "../../../sub/op_api/sub.h"
 #include "conversion/squeeze/op_host/op_api/squeeze.h"
 #include "../../../reduce_max/op_host/op_api/reduce_max.h"
-#include "conversion/masked_fill/op_host/op_api/masked_fill.h"
-#include "../../../abs/op_host/op_api/abs.h"
-#include "../../../equal/op_host/op_api/equal.h"
+#include "conversion/masked_fill/op_api/masked_fill.h"
+#include "../../../abs/op_api/abs.h"
+#include "../../../equal/op_api/equal.h"
 #include "aclnn_kernels/cast.h"
-#include "conversion/fill/op_host/op_api/fill.h"
+#include "conversion/fill/op_api/fill.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn/aclnn_base.h"
 #include "aclnn_kernels/common/op_error_check.h"
@@ -120,6 +120,31 @@ static bool CheckDimValid(const aclTensor* self, const aclIntArray* dim) {
         }
     }
     return true;
+}
+
+static void ExpectShapeInferWithDimMask(
+    const op::Shape& selfShape, const aclIntArray* dim, bool keepDim, op::Shape& expectShape)
+{
+    bitset<MAX_MASK_LEN64> dimMask = bitset<MAX_MASK_LEN64>();
+
+    // dim为空时，所有轴都视为mask，与竞品一致
+    if (dim->Size() == 0) {
+        dimMask.flip();
+    }
+    for (size_t i = 0; i < dim->Size(); i++) {
+        int64_t index = GetPosDimWithStd(dim->operator[](i), selfShape.GetDimNum());
+        // 前序已校验，此处dim不会重复
+        dimMask.set(index);
+    }
+
+    for (size_t i = 0; i < selfShape.GetDimNum(); i++) {
+        if (!dimMask[i]) {
+            expectShape.AppendDim(selfShape.GetDim(i));
+        } else if (keepDim) {
+            // dim为空时 所有轴reduce
+            expectShape.AppendDim(1);
+        }
+    }
 }
 
 static bool CheckShape(const aclTensor* self, aclTensor* out, const aclIntArray* dim, bool keepDim) {

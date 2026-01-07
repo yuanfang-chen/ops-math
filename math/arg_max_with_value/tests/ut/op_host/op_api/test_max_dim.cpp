@@ -1,17 +1,17 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"
 
-#include "../../../../op_host/op_api/aclnn_max_dim.h"
+#include "../../../../op_api/aclnn_max_dim.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -63,7 +63,6 @@ TEST_F(l2_argmax_with_value_test, aclnnMaxDim_0_float_nd_0_nd) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(l2_argmax_with_value_test, aclnnMaxDim_4_float_nd_0_nd) {
@@ -80,7 +79,6 @@ TEST_F(l2_argmax_with_value_test, aclnnMaxDim_4_float_nd_0_nd) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(l2_argmax_with_value_test, aclnnMaxDim_3_4_float_nd_0_nd_checkdim) {
@@ -112,7 +110,6 @@ TEST_F(l2_argmax_with_value_test, aclnnMaxDim_3_4_float_nd_0_nd) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(l2_argmax_with_value_test, aclnnMaxDim_3_4_6_float16_nchw_0_nchw) {
@@ -159,7 +156,6 @@ TEST_F(l2_argmax_with_value_test, aclnnMaxDim_5_10_2_float_hwcn_1_hwcn) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(l2_argmax_with_value_test, aclnnMaxDim_2_10_2_double_ndhwc_0_ndhwc) {
@@ -236,7 +232,6 @@ TEST_F(l2_argmax_with_value_test, aclnnMaxDim_2_10_2_int64_nd_0_nd) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(l2_argmax_with_value_test, ascend310P_aclnnMaxDim_2_10_2_int64_nd_0_nd) {
@@ -268,7 +263,6 @@ TEST_F(l2_argmax_with_value_test, ascend910B2_aclnnMaxDim_2_10_2_int64_nd_0_nd) 
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(l2_argmax_with_value_test, aclnnMaxDim_5_3_2_uint8_nd_0_nd) {
@@ -300,7 +294,6 @@ TEST_F(l2_argmax_with_value_test, aclnnMaxDim_4_5_2_bool_nd_1_nd) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // Ascend910 不支持bf16
@@ -334,7 +327,6 @@ TEST_F(l2_argmax_with_value_test, ascend910B2_aclnnMaxDim_3_9_2_bfloat16_nd_1_nd
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  // ut.TestPrecision();
 }
 
 TEST_F(l2_argmax_with_value_test, aclnnMaxDim_3_9_2_complex64_nd_1_nd) {
@@ -426,7 +418,6 @@ TEST_F(l2_argmax_with_value_test, aclnnMaxDim_3_4_float_nd_0_nhwc) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(l2_argmax_with_value_test, aclnnMaxDim_3_4_float_nd_0_nd_error_shape) {

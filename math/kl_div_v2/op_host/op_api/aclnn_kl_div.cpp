@@ -1,21 +1,18 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "aclnn_kl_div.h"
+#include "kl_div.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
-#include "../../../../conversion/fill/op_host/op_api/fill.h"
-#include "../../../../conversion/unsqueeze/op_host/op_api/unsqueeze.h"
-#include "kl_div.h"
-#include "../../../real_div/op_host/op_api/realdiv.h"
-#include "../../../../conversion/broadcast_to/op_host/op_api/broadcast_to.h"
+#include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
@@ -24,8 +21,12 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
-#include "aclnn_kernels/common/op_error_check.h"
+#include "conversion/fill/op_api/fill.h"
+#include "conversion/unsqueeze/op_host/op_api/unsqueeze.h"
+#include "conversion/broadcast_to/op_host/op_api/broadcast_to.h"
+#include "math/real_div/op_host/op_api/realdiv.h"
 #include "opdev/platform.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -37,14 +38,17 @@ enum Reduction
     None = 0,
     Mean = 1,
     Sum = 2,
+    BatchMean = 3,
     End
 };
 
 static std::string REDUCTION_NONE = "none";
-static std::string REDUCTION_MEAN = "batchmean";
+static std::string REDUCTION_MEAN = "mean";
 static std::string REDUCTION_SUM = "sum";
+static std::string REDUCTION_BATCHMEAN = "batchmean";
 
 constexpr size_t MAX_DIM_LEN = 8;
+constexpr size_t BATCH_INDEX = 0;
 
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> ASCEND910_DTYPE_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
@@ -62,9 +66,18 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* target, const a
   return true;
 }
 
+static void CheckFormat(const aclTensor* self, const aclTensor* target){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  ge::Format targetStorageFormat = target->GetStorageFormat();
+  if (selfStorageFormat != ge::Format::FORMAT_ND || targetStorageFormat != ge::Format::FORMAT_ND){
+    OP_LOGW("aclnnKlDiv only support format ND.");
+  }
+}
+
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
     return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
   } else {
     return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
@@ -121,6 +134,8 @@ static std::string &GetReductionStr(int64_t reduction) {
     return REDUCTION_MEAN;
   } else if (reduction == Sum) {
     return REDUCTION_SUM;
+  } else if (reduction == BatchMean) {
+    return REDUCTION_BATCHMEAN;
   }
   return REDUCTION_NONE;
 }
@@ -156,6 +171,8 @@ aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor* self, const aclTensor* t
   auto ret = CheckParams(self, target, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+  CheckFormat(self, target);
+
   if (self->IsEmpty() || target->IsEmpty()) {
     // 根据实际支持情况补充
     if (reduction == Mean) {
@@ -168,6 +185,18 @@ aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor* self, const aclTensor* t
       CHECK_RET(ret == ACLNN_SUCCESS, ret);
       // 固定写法，获取计算过程中需要使用的workspace大小
       *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+    } else if(reduction == BatchMean) {
+      if (self->GetViewShape().GetDim(BATCH_INDEX) == 0) {
+        ret = FillScalar(out, NAN, uniqueExecutor.get());
+        CHECK_RET(ret == ACLNN_SUCCESS, ret);
+        // 固定写法，获取计算过程中需要使用的workspace大小
+        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+      } else {
+        ret = FillScalar(out, 0, uniqueExecutor.get());
+        CHECK_RET(ret == ACLNN_SUCCESS, ret);
+        // 固定写法，获取计算过程中需要使用的workspace大小
+        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+      }
     } else {
       *workspaceSize = 0;
     }
@@ -215,7 +244,7 @@ aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor* self, const aclTensor* t
   auto targetBroadcast = targetUnsqueeze;
   OP_CHECK_BROADCAST_AND_INFER_SHAPE(selfUnsqueeze, targetUnsqueeze, broadcastShape,
                                      return ACLNN_ERR_PARAM_INVALID);
-  if (reduction != Mean && reduction != Sum) {
+  if (reduction == None) {
     // reduction为none的场景，检查out和broadcast的shape是否一致
     OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, broadcastShape,
                                                 return ACLNN_ERR_PARAM_INVALID);
@@ -235,25 +264,8 @@ aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor* self, const aclTensor* t
   auto klResCasted = l0op::Cast(klRes, out->GetDataType(), uniqueExecutor.get());
   CHECK_RET(klResCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  const aclTensor* res = nullptr;
-  if (reduction == Mean && selfDimNum > 1) {
-    const op::Shape selfShape = selfBroadcast->GetViewShape();
-    int64_t cnt = 1;
-    for (size_t i = 1; i < selfDimNum; i++) {  // 算子仅作batchmean运算，l2层除以其他维度，以还原mean语义
-      cnt *= selfShape.GetDim(i);
-    }
-
-    auto cntTensor = uniqueExecutor->ConvertToTensor(uniqueExecutor->AllocScalar(cnt), klResCasted->GetDataType());
-    CHECK_RET(cntTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    res = l0op::RealDiv(klResCasted, cntTensor, uniqueExecutor.get());
-    CHECK_RET(res != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  } else {
-    res = klResCasted;
-  }
-
   // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
-  auto viewCopyResult = l0op::ViewCopy(res, out, uniqueExecutor.get());
+  auto viewCopyResult = l0op::ViewCopy(klResCasted, out, uniqueExecutor.get());
   CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 固定写法，获取计算过程中需要使用的workspace大小

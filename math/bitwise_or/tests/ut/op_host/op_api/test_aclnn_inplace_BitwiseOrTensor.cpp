@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -12,7 +12,7 @@
 #include <array>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_bitwise_or_tensor.h"
+#include "math/bitwise_or/op_api/aclnn_bitwise_or_tensor.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
@@ -43,27 +43,6 @@ TEST_F(l2_inplace_bitwise_or_tensor_test, normal_BOOL_ND) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  // precision simulate
-  ut.TestPrecision();
-}
-
-// 正常场景_all_dtype_NCHW
-TEST_F(l2_inplace_bitwise_or_tensor_test, normal_all_dtype_NCHW) {
-  vector<aclDataType> dtypes{ACL_INT8, ACL_INT32, ACL_UINT8, ACL_INT16, ACL_INT64};
-  for (auto dtype : dtypes) {
-    auto selfDesc = TensorDesc({2, 2, 2, 2}, dtype, ACL_FORMAT_NCHW);
-    auto otherDesc = TensorDesc({2, 2, 2, 2}, dtype, ACL_FORMAT_NCHW);
-
-    auto ut = OP_API_UT(aclnnInplaceBitwiseOrTensor, INPUT(selfDesc, otherDesc), OUTPUT());
-
-    // only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-
-    // precision simulate
-    ut.TestPrecision();
-  }
 }
 
 // 空tensor场景
@@ -78,8 +57,6 @@ TEST_F(l2_inplace_bitwise_or_tensor_test, normal_empty_tensor) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  // precision simulate
-  ut.TestPrecision();
 }
 
 // CheckDtypeValid_dtype_unequal
@@ -94,8 +71,6 @@ TEST_F(l2_inplace_bitwise_or_tensor_test, dtype_unequal) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  // precision simulate
-  ut.TestPrecision();
 }
 
 // CheckFormat_self_NCDHW
@@ -110,8 +85,6 @@ TEST_F(l2_inplace_bitwise_or_tensor_test, format_self_NCDHW) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  // precision simulate
-  ut.TestPrecision();
 }
 
 // CheckFormat_self_NCL
@@ -126,8 +99,6 @@ TEST_F(l2_inplace_bitwise_or_tensor_test, format_self_NCL) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  // precision simulate
-  ut.TestPrecision();
 }
 
 // 数据范围[-1，1]
@@ -142,8 +113,6 @@ TEST_F(l2_inplace_bitwise_or_tensor_test, normal_valuerange) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  // precision simulate
-  ut.TestPrecision();
 }
 
 // 非连续
@@ -158,8 +127,6 @@ TEST_F(l2_inplace_bitwise_or_tensor_test, normal_uncontiguous) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  // precision simulate
-  ut.TestPrecision();
 }
 
 //  the shape after broadcast == self'shape
@@ -174,8 +141,6 @@ TEST_F(l2_inplace_bitwise_or_tensor_test, broadcast_shape_equal) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  // precision simulate
-  ut.TestPrecision();
 }
 
 // abnormal

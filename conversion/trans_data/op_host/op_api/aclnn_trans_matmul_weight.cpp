@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "aclnn_trans_matmul_weight.h"
 
 #include "util/math_util.h"
@@ -31,6 +31,13 @@ static const int MIN_DIM_NUM_ND = 2;
 static const int MAX_DIM_NUM_ND = 6;
 static const int64_t MIN_SIZE_PER_BLOCK_FLOAT16 = 16;
 static const int64_t MIN_SIZE_PER_BLOCK_INT8 = 32;
+
+namespace {
+static const int MIN_INT8_DIM_NUM_ND = 2;
+static const int MAX_INT8_DIM_NUM_ND = 6;
+static const int MIN_FLOAT16_DIM_NUM_ND = 2;
+static const int MAX_FLOAT16_DIM_NUM_ND = 3;  
+}
 
 #ifdef __cplusplus
 extern "C" {
@@ -65,19 +72,28 @@ static inline bool NeedToCovertToPravateFormat() {
 
 static inline bool CheckShapeDim(const aclIntArray *tensorShape) {
   uint64_t dimSize = tensorShape->Size();
-  // Only support matmul whoes dimSize is 2
-  if (dimSize != 2) {
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected that tensorShape has 2, but got size %lu.", dimSize);
-    return false;
+  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
+      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+    // Only support matmul operations with dimSize is 2 or 3
+    if (dimSize < MIN_FLOAT16_DIM_NUM_ND || dimSize > MAX_FLOAT16_DIM_NUM_ND) {
+      OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected that tensorShape has 2-3 dimensions, but got dimensions %lu.", dimSize);
+      return false;
+    }
+  } else {
+    // Only support matmul operation with dimSize is 2
+    if (dimSize != MIN_FLOAT16_DIM_NUM_ND) {
+      OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected that tensorShape has 2 dimensions, but got dimensions %lu.", dimSize);
+      return false;
+    }
   }
   return true;
 }
 
 static inline bool CheckShapeDimV2(const aclIntArray *tensorShape) {
   uint64_t dimSize = tensorShape->Size();
-  // Only support matmul whoes dimSize is between 2 and 6
-  if (dimSize < MIN_DIM_NUM_ND || dimSize > MAX_DIM_NUM_ND) {
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected that tensorShape has 2-6, but got size %lu.", dimSize);
+  // Only support matmul operations with dimSize is between 2 and 6
+  if (dimSize < MIN_INT8_DIM_NUM_ND || dimSize > MAX_INT8_DIM_NUM_ND) {
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected that tensorShape has 2-6 dimensions, but got dimensions %lu.", dimSize);
     return false;
   }
   return true;

@@ -4,8 +4,9 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 
 ## 功能说明
 
@@ -46,7 +47,7 @@
   <tr>
     <td>out</td>
     <td>输出张量</td>
-    <td>输出一维张量，元素个数为mask和self广播后的shapesize，不支持非连续的Tensor。</td>
+    <td>输出一维张量，元素个数为mask和self广播后的维度大小，不支持非连续的Tensor。</td>
     <td>BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
     <td>ND</td>
   </tr>
@@ -56,7 +57,7 @@
 ## 约束说明
 
 - self和mask的shape必须能够进行broadcast操作。
-- out的shape必须是一维，且元素个数等于self和mask广播后的shapesize。
+- out的shape必须是一维，且元素个数等于self和mask广播后的维度大小。
 
 ## 调用说明
 

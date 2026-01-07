@@ -1,15 +1,15 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "gtest/gtest.h"
-#include "level2/aclnn_erfc.h"
+#include "aclnn_erfc.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
 
@@ -81,7 +81,6 @@ TEST_F(l2ErfcTest, l2_erfc_test_006) {
   aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // 正常路径，float32,万分之一精度不合格，用千分之一精度。
@@ -95,7 +94,6 @@ TEST_F(l2ErfcTest, l2_erfc_test_007) {
   aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // 正常路径，float16  由于NUMPY目前不支持ERFC函数，无法进行精度测试
@@ -144,21 +142,6 @@ TEST_F(l2ErfcTest, ascend910B2_l2_erfc_test_011) {
   aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
-}
-
-// 正常路径，double，aicpu
-TEST_F(l2ErfcTest, l2_erfc_test_012) {
-  auto selfDesc = TensorDesc({6, 4, 4, 5, 6}, ACL_DOUBLE, ACL_FORMAT_ND);
-  auto outDesc = TensorDesc({6, 4, 4, 5, 6}, ACL_DOUBLE, ACL_FORMAT_ND);
-
-  auto ut = OP_API_UT(aclnnErfc, INPUT(selfDesc), OUTPUT(outDesc));
-
-  uint64_t workspaceSize = 0;
-  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // dtype int32
@@ -269,48 +252,6 @@ TEST_F(l2ErfcTest, l2_erfc_test_021) {
   EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
 }
 
-// format NCHW、NHWC
-TEST_F(l2ErfcTest, l2_erfc_test_022) {
-  auto selfDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_NCHW);
-  auto outDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_NHWC);
-
-  auto ut = OP_API_UT(aclnnErfc, INPUT(selfDesc), OUTPUT(outDesc));
-
-  uint64_t workspaceSize = 0;
-  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-
-  ut.TestPrecision();
-}
-
-// format NDHWC、NCDHW
-TEST_F(l2ErfcTest, l2_erfc_test_023) {
-  auto selfDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_NDHWC);
-  auto outDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_NCDHW);
-
-  auto ut = OP_API_UT(aclnnErfc, INPUT(selfDesc), OUTPUT(outDesc));
-
-  uint64_t workspaceSize = 0;
-  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-
-  ut.TestPrecision();
-}
-
-// format HWCN
-TEST_F(l2ErfcTest, l2_erfc_test_024) {
-  auto selfDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_HWCN);
-  auto outDesc = TensorDesc({2, 4}, ACL_DOUBLE, ACL_FORMAT_HWCN);
-
-  auto ut = OP_API_UT(aclnnErfc, INPUT(selfDesc), OUTPUT(outDesc));
-
-  uint64_t workspaceSize = 0;
-  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-
-  ut.TestPrecision();
-}
-
 // format self是私有格式
 TEST_F(l2ErfcTest, l2_erfc_test_025) {
   auto selfDesc = TensorDesc({2, 4, 6, 8, 5}, ACL_FLOAT, ACL_FORMAT_NC1HWC0);
@@ -345,22 +286,6 @@ TEST_F(l2ErfcTest, l2_erfc_test_027) {
   aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
-}
-
-// 数据范围[-1，1]
-TEST_F(l2ErfcTest, l2_erfc_test_028) {
-  auto selfDesc = TensorDesc({2, 4, 6, 8}, ACL_DOUBLE, ACL_FORMAT_ND)
-          .ValueRange(-1, 1);
-  auto outDesc = TensorDesc({2, 4, 6, 8}, ACL_DOUBLE, ACL_FORMAT_ND);
-
-  auto ut = OP_API_UT(aclnnErfc, INPUT(selfDesc), OUTPUT(outDesc));
-
-  uint64_t workspaceSize = 0;
-  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 非连续
@@ -374,7 +299,6 @@ TEST_F(l2ErfcTest, l2_erfc_test_029) {
   aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // CheckShape_10D

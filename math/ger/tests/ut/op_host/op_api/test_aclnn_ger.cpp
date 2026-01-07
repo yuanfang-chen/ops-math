@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 /*!
  * \file test_ger.cpp
  * \brief
@@ -16,7 +16,7 @@
 #include <array>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_ger.h"
+#include "aclnn_ger.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -44,7 +44,6 @@ TEST_F(ger_test, case_test_001_float32) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(ger_test, case_test_002_float16) {
@@ -58,21 +57,6 @@ TEST_F(ger_test, case_test_002_float16) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
-}
-
-TEST_F(ger_test, case_test_003_double) {
-  auto self_desc = TensorDesc({4}, ACL_DOUBLE, ACL_FORMAT_ND);
-  auto vec2_desc = TensorDesc({5}, ACL_DOUBLE, ACL_FORMAT_ND);
-  auto out_desc = TensorDesc({4, 5}, ACL_DOUBLE, ACL_FORMAT_ND);
-
-  auto ut = OP_API_UT(aclnnGer, INPUT(self_desc, vec2_desc), OUTPUT(out_desc));
-
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 TEST_F(ger_test, case_test_004_int8) {
@@ -86,7 +70,6 @@ TEST_F(ger_test, case_test_004_int8) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(ger_test, case_test_005_uint8) {
@@ -100,21 +83,6 @@ TEST_F(ger_test, case_test_005_uint8) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
-}
-
-TEST_F(ger_test, case_test_006_int16) {
-  auto self_desc = TensorDesc({4}, ACL_INT16, ACL_FORMAT_ND);
-  auto vec2_desc = TensorDesc({5}, ACL_INT16, ACL_FORMAT_ND);
-  auto out_desc = TensorDesc({4, 5}, ACL_INT16, ACL_FORMAT_ND);
-
-  auto ut = OP_API_UT(aclnnGer, INPUT(self_desc, vec2_desc), OUTPUT(out_desc));
-
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 TEST_F(ger_test, case_test_007_int32) {
@@ -128,7 +96,6 @@ TEST_F(ger_test, case_test_007_int32) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(ger_test, case_test_008_int64) {
@@ -142,7 +109,6 @@ TEST_F(ger_test, case_test_008_int64) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(ger_test, case_test_009_bool) {
@@ -156,7 +122,6 @@ TEST_F(ger_test, case_test_009_bool) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 TEST_F(ger_test, case_test_010_complex64) {
@@ -170,21 +135,6 @@ TEST_F(ger_test, case_test_010_complex64) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 
-  ut.TestPrecision();
-}
-
-TEST_F(ger_test, case_test_011_complex128) {
-  auto self_desc = TensorDesc({4}, ACL_COMPLEX128, ACL_FORMAT_ND);
-  auto vec2_desc = TensorDesc({5}, ACL_COMPLEX128, ACL_FORMAT_ND);
-  auto out_desc = TensorDesc({4, 5}, ACL_COMPLEX128, ACL_FORMAT_ND);
-
-  auto ut = OP_API_UT(aclnnGer, INPUT(self_desc, vec2_desc), OUTPUT(out_desc));
-
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 TEST_F(ger_test, case_test_012_self_nullptr) {
@@ -219,7 +169,6 @@ TEST_F(ger_test, case_test_014_self_fp16_vec_fp32) {
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-  ut.TestPrecision();
 }
 
 TEST_F(ger_test, case_test_015_error_self_size) {

@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file angle_v2_base.h
@@ -15,7 +15,6 @@
 #ifndef _ANGLE_V2_BASE_H_
 #define _ANGLE_V2_BASE_H_
 
-#include <cmath>
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
 
@@ -24,9 +23,18 @@ using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
 constexpr int32_t COEFFICENT = 2;
+const double PI = 3.14159265358979323846;
+
+#ifndef INFINITY
+#define INFINITY (__builtin_inff())
+#endif
+
+#ifndef NAN
+#define NAN (__builtin_nanf(""))
+#endif
 
 struct ConstData {
-    const float const_pi = M_PI;
+    const float const_pi = PI;
     const float const_pi_by_two = const_pi / 2;
     const float const_pi_by_four = const_pi / 4;
     const float const_pi_by_three_quarters = const_pi * 3 / 4;
@@ -53,7 +61,7 @@ public:
         tailLength = tilingData->tailLength;
         totalLengthAligned = tilingData->totalLengthAligned;
         tileLength = tilingData->tileLength;
-        mask = tilingData->dataPerRepeat;
+        mask = static_cast<uint64_t>(tilingData->dataPerRepeat);
 
         if (GetBlockIdx() < formerNum) {
             blockLength = formerLength;
@@ -95,18 +103,18 @@ public:
     }
 
 protected:
-    uint32_t totalLength;
-    uint32_t alignNum;
-    uint32_t totalLengthAligned;
-    uint32_t formerNum;
-    uint32_t formerLength;
-    uint32_t tailNum;
-    uint32_t tailLength;
-    uint32_t blockLength;
-    uint32_t offset;
-    uint32_t tileNum;
-    uint32_t lastTileLength;
-    uint32_t tileLength = 64;
+    int64_t totalLength;
+    int64_t alignNum;
+    int64_t totalLengthAligned;
+    int64_t formerNum;
+    int64_t formerLength;
+    int64_t tailNum;
+    int64_t tailLength;
+    int64_t blockLength;
+    int64_t offset;
+    int64_t tileNum;
+    int64_t lastTileLength;
+    int64_t tileLength = 64;
     uint64_t mask = 64;
     BinaryRepeatParams repeatParams = {1, 1, 1, 8, 8, 8};
     UnaryRepeatParams CastDownParams = {1, 1, 4, 8};

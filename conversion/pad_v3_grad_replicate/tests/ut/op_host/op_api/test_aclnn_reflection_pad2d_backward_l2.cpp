@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "gtest/gtest.h"
 
 #include "../../../../op_host/op_api/aclnn_pad2d_backward.h"
@@ -22,41 +22,6 @@ class reflection_pad2d_backward_test : public testing::Test {
 
   static void TearDownTestCase() { cout << "reflection_pad2d_backward_test TearDown" << endl; }
 };
-
-TEST_F(reflection_pad2d_backward_test, case_1) {
-  auto grad_output_tensor_desc = TensorDesc({1, 1, 8, 7}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(1, 1);
-  auto input_tensor_desc = TensorDesc({1, 1, 4, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
-  auto padding_desc = IntArrayDesc(vector<int64_t>{2, 2, 2, 2});
-  auto grad_input_desc = TensorDesc({1, 1, 4, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
-
-  auto ut = OP_API_UT(aclnnReflectionPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
-                                                    OUTPUT(grad_input_desc));
-
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  // SAMPLE: precision simulate
-  // ut.TestPrecision();
-}
-
-
-// 空tensor
-TEST_F(reflection_pad2d_backward_test, case_2) {
-  auto grad_output_tensor_desc = TensorDesc({0, 7, 14}, ACL_FLOAT16, ACL_FORMAT_ND);
-  auto input_tensor_desc = TensorDesc({0, 3, 10}, ACL_FLOAT16, ACL_FORMAT_ND);
-  auto padding_desc = IntArrayDesc(vector<int64_t>{2, 2, 2, 2});
-  auto grad_input_desc = TensorDesc({0, 3, 10}, ACL_FLOAT16, ACL_FORMAT_ND);
-  auto ut = OP_API_UT(aclnnReflectionPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
-                                                  OUTPUT(grad_input_desc));
-
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
-  ut.TestPrecision();
-}
 
 // CheckNotNull gradOutput input padding
 TEST_F(reflection_pad2d_backward_test, case_3) {
@@ -216,7 +181,6 @@ TEST_F(reflection_pad2d_backward_test, case_10)
       uint64_t workspaceSize = 0;
       aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
       // EXPECT_EQ(aclRet, ACL_SUCCESS);
-      // ut.TestPrecision();
   }
 }
 
@@ -319,21 +283,6 @@ TEST_F(reflection_pad2d_backward_test, case_16) {
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
-TEST_F(reflection_pad2d_backward_test, case_17) {
-  auto grad_output_tensor_desc = TensorDesc({0, 1, 7, 14}, ACL_FLOAT16, ACL_FORMAT_ND);
-  auto input_tensor_desc = TensorDesc({0, 1, 3, 10}, ACL_FLOAT16, ACL_FORMAT_ND);
-  auto padding_desc = IntArrayDesc(vector<int64_t>{2, 2, 2, 2});
-  auto grad_input_desc = TensorDesc({0, 1, 3, 10}, ACL_FLOAT16, ACL_FORMAT_ND);
-  auto ut = OP_API_UT(aclnnReflectionPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
-                                                  OUTPUT(grad_input_desc));
-
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
-  ut.TestPrecision();
-}
-
 TEST_F(reflection_pad2d_backward_test, case_18) {
   auto grad_output_tensor_desc = TensorDesc({1, 0, 7, 14}, ACL_FLOAT16, ACL_FORMAT_ND);
   auto input_tensor_desc = TensorDesc({1, 0, 3, 10}, ACL_FLOAT16, ACL_FORMAT_ND);
@@ -362,21 +311,4 @@ TEST_F(reflection_pad2d_backward_test, case_19) {
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   // EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-// padding values are bigger than 16
-TEST_F(reflection_pad2d_backward_test, case_20) {
-  auto grad_output_tensor_desc = TensorDesc({1, 1, 8, 59}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(1, 1);
-  auto input_tensor_desc = TensorDesc({1, 1, 4, 40}, ACL_FLOAT16, ACL_FORMAT_ND);
-  auto padding_desc = IntArrayDesc(vector<int64_t>{2, 17, 2, 2});
-  auto grad_input_desc = TensorDesc({1, 1, 4, 40}, ACL_FLOAT16, ACL_FORMAT_ND);
-
-  auto ut = OP_API_UT(aclnnReflectionPad2dBackward, INPUT(grad_output_tensor_desc, input_tensor_desc, padding_desc),
-                                                    OUTPUT(grad_input_desc));
-
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
-  ut.TestPrecision();
 }

@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "aclnn_replication_pad1d_backward.h"
 #include "../../../pad_v3_grad/op_host/op_api/padv3grad.h"
@@ -14,6 +14,7 @@
 #include "../../../squeeze/op_host/op_api/squeeze.h"
 #include "../../../unsqueeze/op_host/op_api/unsqueeze.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "aclnn_kernels/cast.h"
 #include "opdev/op_dfx.h"
 
 using namespace op;
@@ -56,6 +57,13 @@ inline static bool CheckDtypeValid(const aclTensor *gradOutput, const aclTensor 
 
 inline static bool CheckFormat(const aclTensor *gradOutput, const aclTensor *self, const aclTensor *gradInput)
 {
+    // 如果输入格式是私有格式，记录日志，直接报错
+    if (op::IsPrivateFormat(gradOutput->GetStorageFormat()) || op::IsPrivateFormat(self->GetStorageFormat()) ||
+        op::IsPrivateFormat(gradInput->GetStorageFormat())) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND.");
+        return false;
+    }
+
     OP_CHECK(gradOutput->GetViewFormat() == self->GetViewFormat() &&
         gradOutput->GetViewFormat() == gradInput->GetViewFormat(),
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -213,6 +221,13 @@ aclnnStatus aclnnReplicationPad1dBackwardGetWorkspaceSize(const aclTensor *gradO
     auto paddingsTensor = GetPaddingTensor(dim, padding, uniqueExecutor.get());
     auto padFlag = CheckPaddingValue(padding);
     const aclTensor *pad1dbackwardResult = nullptr;
+    auto originOutDataType = gradOutput->GetDataType();
+    // cast to fp32 from fp16 or bf16
+    if (padFlag && (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
+        gradOutput = l0op::Cast(gradOutput, op::DataType::DT_FLOAT, uniqueExecutor.get());
+        OP_LOGD("[PadV3Grad] FP16 or BF16 Cast to FP32: true");
+    }
+
     pad1dbackwardResult = l0op::PadV3Grad(gradOutput, paddingsTensor,
         REPLICATION_MODE, true, padFlag, uniqueExecutor.get());
     CHECK_RET(pad1dbackwardResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -222,6 +237,13 @@ aclnnStatus aclnnReplicationPad1dBackwardGetWorkspaceSize(const aclTensor *gradO
         pad1dbackwardResult = l0op::SqueezeNd(pad1dbackwardResult, dimArray, uniqueExecutor.get());
     }
     CHECK_RET(pad1dbackwardResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    
+    // cast to fp16 or bf16 
+    if (padFlag && (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
+        pad1dbackwardResult = l0op::Cast(pad1dbackwardResult, originOutDataType, uniqueExecutor.get());
+        OP_LOGD("[PadV3Grad] FP16 or BF16 Cast to FP32: true");
+    }
+
     // 如果出参gradInput是非连续Tensor，需要把计算完的连续Tensor转非连续
     auto viewCopyResult = l0op::ViewCopy(pad1dbackwardResult, gradInput, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);

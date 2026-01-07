@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "aclnn_pad2d_backward.h"
 #include "../../../pad_v3_grad/op_host/op_api/padv3grad.h"
@@ -62,6 +62,13 @@ inline static bool CheckDtypeValid(const aclTensor *gradOutput, const aclTensor 
 
 inline static bool CheckFormat(const aclTensor *gradOutput, const aclTensor *self, const aclTensor *gradInput)
 {
+    // 如果输入格式是私有格式，记录日志，直接报错
+    if (op::IsPrivateFormat(gradOutput->GetStorageFormat()) || op::IsPrivateFormat(self->GetStorageFormat()) ||
+        op::IsPrivateFormat(gradInput->GetStorageFormat())) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND.");
+        return false;
+    }
+
     OP_CHECK(gradOutput->GetViewFormat() == self->GetViewFormat() &&
         gradOutput->GetViewFormat() == gradInput->GetViewFormat(),
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -253,8 +260,7 @@ static aclnnStatus commonPad2dBackward(const aclTensor *gradOutput, const aclTen
     const aclTensor *pad2dbackwardResult = nullptr;
     auto originOutDataType = gradOutput->GetDataType();
     // cast to fp32
-    if (mode == REPLICATION_MODE && padFlag &&
-        (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
+    if (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16) {
         gradOutput = l0op::Cast(gradOutput, op::DataType::DT_FLOAT, uniqueExecutor.get());
         OP_LOGD("[PadV3Grad] FP16 or BF16 Cast to FP32: true");
     }
@@ -272,8 +278,7 @@ static aclnnStatus commonPad2dBackward(const aclTensor *gradOutput, const aclTen
     }
 
     // cast to fp16 or bf16
-    if (mode == REPLICATION_MODE && padFlag &&
-        (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
+    if (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16) {
         pad2dbackwardResult = l0op::Cast(pad2dbackwardResult, originOutDataType, uniqueExecutor.get());
         OP_LOGD("[PadV3Grad] FP32 Cast to FP16 or BF16: true");
     }

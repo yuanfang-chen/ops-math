@@ -1,25 +1,25 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "aclnn_batch_norm_stats.h"
 #include "aclnn_kernels/cast.h"
-#include "conversion/concat/op_host/op_api/concat.h"
+#include "conversion/concat_d/op_api/concat_d.h"
 #include "aclnn_kernels/transdata.h"
 #include "aclnn_kernels/contiguous.h"
 #include "math/reduce_mean/op_host/op_api/reduce_mean.h"
 #include "conversion/unsqueeze/op_host/op_api/unsqueeze.h"
 #include "conversion/broadcast_to/op_host/op_api/broadcast_to.h"
 #include "reduce_std_with_mean.h"
-#include "math/reduce_var/op_host/op_api/reduce_var.h"
-#include "math/add/op_host/op_api/add.h"
-#include "math/pow/op_host/op_api/pow.h"
-#include "conversion/fill/op_host/op_api/fill.h"
+#include "math/reduce_var/op_api/reduce_var.h"
+#include "math/add/op_api/add.h"
+#include "math/pow/op_api/pow.h"
+#include "conversion/fill/op_api/fill.h"
 #include "aclnn/aclnn_base.h"
 #include "common/op_api_def.h"
 #include "aclnn_kernels/common/op_error_check.h"

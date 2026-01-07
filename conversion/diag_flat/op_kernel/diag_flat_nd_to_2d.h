@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file diag_flat_nd_to_2d.h
@@ -40,7 +40,7 @@ private:
     __aicore__ inline void CopyOut(int64_t iter);
     __aicore__ inline static constexpr bool IsDataCopyPadSupport()
     {
-#if __CCE_AICORE__ == 220
+#if __CCE_AICORE__ == 220 || (defined(__NPU_ARCH__) && __NPU_ARCH__ == 3003)
         return true;
 #else
         return false;
@@ -226,10 +226,10 @@ __aicore__ inline void DiagFlatNDTo2D<T>::CopyOut(int64_t iter)
             int64_t rowIdx = iter * ONCE_HANDLE_NUM;
             int64_t gmOffset = width * rowIdx + (offset_ > 0 ? offset_ : 0) + (iter * ONCE_HANDLE_NUM + inputIdx_);
             uint16_t blockCount = ONCE_HANDLE_NUM;
-            uint16_t blockLen = ONCE_HANDLE_NUM * sizeof(T);
-            uint16_t srcStride = 0;
-            uint16_t dstStride = width * sizeof(T) - blockLen;
-            DataCopyParams copyParams{blockCount, blockLen, srcStride, dstStride};
+            uint32_t blockLen = ONCE_HANDLE_NUM * sizeof(T);
+            uint32_t srcStride = 0;
+            uint32_t dstStride = width * sizeof(T) - blockLen;
+            DataCopyExtParams copyParams{blockCount, blockLen, srcStride, dstStride, 0};
             DataCopyPad(gmOutput_[gmOffset], ubOutput, copyParams);
         } else {
             for (int64_t i = 0; i < ONCE_HANDLE_NUM; i++) {

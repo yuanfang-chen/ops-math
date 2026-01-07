@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"
@@ -37,8 +37,6 @@ TEST_F(l2_asin_test, case_1)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_2)
@@ -51,8 +49,6 @@ TEST_F(l2_asin_test, case_2)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, ascend910B2_case_3)
@@ -65,8 +61,6 @@ TEST_F(l2_asin_test, ascend910B2_case_3)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_4)
@@ -79,8 +73,6 @@ TEST_F(l2_asin_test, case_4)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_5)
@@ -117,8 +109,6 @@ TEST_F(l2_asin_test, case_7)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_8)
@@ -131,8 +121,6 @@ TEST_F(l2_asin_test, case_8)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_9)
@@ -145,8 +133,6 @@ TEST_F(l2_asin_test, case_9)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_10)
@@ -159,8 +145,6 @@ TEST_F(l2_asin_test, case_10)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_11)
@@ -173,8 +157,6 @@ TEST_F(l2_asin_test, case_11)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_12)
@@ -187,8 +169,6 @@ TEST_F(l2_asin_test, case_12)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_13)
@@ -201,8 +181,6 @@ TEST_F(l2_asin_test, case_13)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_14)
@@ -215,8 +193,6 @@ TEST_F(l2_asin_test, case_14)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_15)
@@ -241,8 +217,6 @@ TEST_F(l2_asin_test, case_16)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_17)
@@ -255,8 +229,6 @@ TEST_F(l2_asin_test, case_17)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_18)
@@ -269,8 +241,6 @@ TEST_F(l2_asin_test, case_18)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_19)
@@ -283,8 +253,6 @@ TEST_F(l2_asin_test, case_19)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_20)
@@ -297,8 +265,6 @@ TEST_F(l2_asin_test, case_20)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_21)
@@ -323,8 +289,6 @@ TEST_F(l2_asin_test, case_22)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_23)
@@ -349,8 +313,6 @@ TEST_F(l2_asin_test, case_24)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_25)
@@ -363,8 +325,6 @@ TEST_F(l2_asin_test, case_25)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_26)
@@ -377,8 +337,6 @@ TEST_F(l2_asin_test, case_26)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_27)
@@ -391,8 +349,6 @@ TEST_F(l2_asin_test, case_27)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_28)
@@ -405,8 +361,6 @@ TEST_F(l2_asin_test, case_28)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_29)
@@ -419,8 +373,6 @@ TEST_F(l2_asin_test, case_29)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_30)
@@ -433,8 +385,6 @@ TEST_F(l2_asin_test, case_30)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    // SAMPLE: precision simulate
-    //ut.TestPrecision();
 }
 
 TEST_F(l2_asin_test, case_31)

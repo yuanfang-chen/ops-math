@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
@@ -38,8 +38,6 @@ TEST_F(l2_polar_test, case_fp32) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_mismatch_dtype) {
@@ -54,8 +52,6 @@ TEST_F(l2_polar_test, case_mismatch_dtype) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_empty) {
@@ -70,8 +66,6 @@ TEST_F(l2_polar_test, case_empty) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_empty2) {
@@ -86,8 +80,6 @@ TEST_F(l2_polar_test, case_empty2) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_unsupport1) {
@@ -102,8 +94,6 @@ TEST_F(l2_polar_test, case_unsupport1) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_max_dim1) {
@@ -118,8 +108,6 @@ TEST_F(l2_polar_test, case_max_dim1) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_max_dim2) {
@@ -134,8 +122,6 @@ TEST_F(l2_polar_test, case_max_dim2) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_broadcast_failed) {
@@ -150,8 +136,6 @@ TEST_F(l2_polar_test, case_broadcast_failed) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 
@@ -167,8 +151,6 @@ TEST_F(l2_polar_test, case_max_dim3) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_dim_not_match1) {
@@ -183,8 +165,6 @@ TEST_F(l2_polar_test, case_dim_not_match1) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_dim_not_match2) {
@@ -199,8 +179,6 @@ TEST_F(l2_polar_test, case_dim_not_match2) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_dim_not_match3) {
@@ -215,8 +193,6 @@ TEST_F(l2_polar_test, case_dim_not_match3) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_empty_input_1) {
@@ -231,8 +207,6 @@ TEST_F(l2_polar_test, case_empty_input_1) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_empty_input_2) {
@@ -247,8 +221,6 @@ TEST_F(l2_polar_test, case_empty_input_2) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }
 
 TEST_F(l2_polar_test, case_empty_input_3) {
@@ -263,6 +235,4 @@ TEST_F(l2_polar_test, case_empty_input_3) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 
-  // SAMPLE: precision simulate
-//   ut.TestPrecision();
 }

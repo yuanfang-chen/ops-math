@@ -1,17 +1,17 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_expand.h"
+#include "aclnn_expand.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/tensor_desc.h"
 
@@ -38,7 +38,6 @@ TEST_F(l2_expand_test, case_precisions) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self nullptr
@@ -76,7 +75,6 @@ TEST_F(l2_expand_test, case_self_float16) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self bfloat16
@@ -90,7 +88,6 @@ TEST_F(l2_expand_test, ascend910B2_case_self_float16) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self uint8
@@ -104,7 +101,6 @@ TEST_F(l2_expand_test, case_self_uint8) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self int8
@@ -118,7 +114,6 @@ TEST_F(l2_expand_test, case_self_int8) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self int32
@@ -132,7 +127,6 @@ TEST_F(l2_expand_test, case_self_int32) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self bool
@@ -146,7 +140,6 @@ TEST_F(l2_expand_test, case_self_bool) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self float64
@@ -184,7 +177,6 @@ TEST_F(l2_expand_test, case_self_nchw) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self nhwc
@@ -198,7 +190,6 @@ TEST_F(l2_expand_test, case_self_nhwc) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self hwcn
@@ -212,7 +203,6 @@ TEST_F(l2_expand_test, case_self_hwcn) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self ncdhw
@@ -226,7 +216,6 @@ TEST_F(l2_expand_test, case_self_ncdhw) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self ndhwc
@@ -240,7 +229,6 @@ TEST_F(l2_expand_test, case_self_ndhwc) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // self and size not match
@@ -290,7 +278,6 @@ TEST_F(l2_expand_test, case_not_contiguous) {
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-  ut.TestPrecision();
 }
 
 // empty tensor

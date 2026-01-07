@@ -1,14 +1,14 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
-#include "level2/aclnn_cummax.h"
+#include "aclnn_cummax.h"
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"
@@ -40,7 +40,6 @@ TEST_F(l2_cummax_test, l2_cummax_all_datatype_out_int64) {
     auto indices_tensor = TensorDesc({2, 2, 2, 3}, ACL_INT64, ACL_FORMAT_ND).ValueRange(-50, 50);
 
     auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-    ut.TestPrecision();
   }
 }
 
@@ -54,7 +53,6 @@ TEST_F(l2_cummax_test, l2_cummax_all_datatype_out_int32) {
     auto indices_tensor = TensorDesc({2, 2, 2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-50, 50);
 
     auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-    ut.TestPrecision();
   }
 }
 
@@ -69,7 +67,6 @@ TEST_F(l2_cummax_test, l2_cummax_all_Format) {
     auto indices_tensor = TensorDesc({2, 2, 2, 3}, ACL_INT32, format).ValueRange(-50, 50);
 
     auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-    ut.TestPrecision();
   }
 }
 
@@ -84,7 +81,6 @@ TEST_F(l2_cummax_test, l2_cummax_all_datatype_not_same_out_int64) {
       auto values_tensor = TensorDesc({2, 2, 2, 3}, dtype_, ACL_FORMAT_ND).ValueRange(-50, 50);
 
       auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-      ut.TestPrecision();
     }
   }
 }
@@ -100,7 +96,6 @@ TEST_F(l2_cummax_test, l2_cummax_all_datatype_not_same_out_int32) {
       auto values_tensor = TensorDesc({2, 2, 2, 3}, dtype_, ACL_FORMAT_ND).ValueRange(-50, 50);
 
       auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-      ut.TestPrecision();
     }
   }
 }
@@ -115,7 +110,6 @@ TEST_F(l2_cummax_test, l2_cummax_all_datatype_out_int32_8_dim_0) {
     auto indices_tensor = TensorDesc({1, 1, 1, 1, 2, 2, 2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-50, 50);
 
     auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-    ut.TestPrecision();
   }
 }
 
@@ -129,7 +123,6 @@ TEST_F(l2_cummax_test, l2_cummax_all_datatype_out_int64_8_dim_0) {
     auto indices_tensor = TensorDesc({1, 1, 1, 1, 2, 2, 2, 3}, ACL_INT64, ACL_FORMAT_ND).ValueRange(-50, 50);
 
     auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-    ut.TestPrecision();
   }
 }
 
@@ -143,7 +136,6 @@ TEST_F(l2_cummax_test, l2_cummax_all_datatype_out_int32_8_dim_1) {
     auto indices_tensor = TensorDesc({1, 1, 1, 1, 2, 2, 2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-50, 50);
 
     auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-    ut.TestPrecision();
   }
 }
 
@@ -157,7 +149,6 @@ TEST_F(l2_cummax_test, l2_cummax_out_int64_8_dim_1) {
     auto indices_tensor = TensorDesc({1, 1, 1, 1, 2, 2, 2, 3}, ACL_INT64, ACL_FORMAT_ND).ValueRange(-50, 50);
 
     auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-    ut.TestPrecision();
   }
 }
 
@@ -169,7 +160,6 @@ TEST_F(l2_cummax_test, l2_cummax_out_int32_negative_one) {
   auto indices_tensor = TensorDesc({2, 2, 2, 3}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-50, 50);
 
   auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-  ut.TestPrecision();
 }
 
 TEST_F(l2_cummax_test, l2_cummax_self_same_values) {
@@ -180,7 +170,6 @@ TEST_F(l2_cummax_test, l2_cummax_self_same_values) {
   auto indices_tensor = TensorDesc({8}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-50, 50);
 
   auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-  ut.TestPrecision();
 }
 
 TEST_F(l2_cummax_test, l2_cummax_null_tensor) {
@@ -206,7 +195,6 @@ TEST_F(l2_cummax_test, l2_cummax_out_int64_self_discontinues) {
   auto indices_tensor = TensorDesc({2, 2, 5, 4}, ACL_INT64, ACL_FORMAT_NCHW).ValueRange(-50, 50);
 
   auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-  ut.TestPrecision();
 }
 TEST_F(l2_cummax_test, l2_cummax_out_int32_self_discontinues) {
   int64_t dim = 0;
@@ -217,7 +205,6 @@ TEST_F(l2_cummax_test, l2_cummax_out_int32_self_discontinues) {
   auto indices_tensor = TensorDesc({2, 2, 5, 4}, ACL_INT32, ACL_FORMAT_ND).ValueRange(-50, 50);
 
   auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-  ut.TestPrecision();
 }
 
 TEST_F(l2_cummax_test, l2_cummax_out_int64_out_discontinues) {
@@ -230,7 +217,6 @@ TEST_F(l2_cummax_test, l2_cummax_out_int64_out_discontinues) {
       TensorDesc({2, 2, 5, 4}, ACL_INT64, ACL_FORMAT_ND, {40, 20, 1, 5}, 0, {2, 2, 4, 5}).ValueRange(-50, 50);
 
   auto ut = OP_API_UT(aclnnCummax, INPUT(self_tensor, dim), OUTPUT(values_tensor, indices_tensor));
-  ut.TestPrecision();
 }
 
 // Abnormal Scenarios

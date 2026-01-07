@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "aclnn_max.h"
 #include "reduce_max.h"
@@ -22,6 +22,7 @@
 #include "opdev/op_executor.h"
 #include "opdev/shape_utils.h"
 #include "opdev/platform.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 
@@ -128,7 +129,7 @@ aclnnStatus aclnnMaxGetWorkspaceSize(const aclTensor *self, aclTensor *out, uint
   // 调用l0算子Max进行计算
   auto maxResult = l0op::ReduceMax(selfCast, dim, false, true, uniqueExecutor.get());
   CHECK_RET(maxResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  CHECK_RET(CheckReduceOutShape(maxResult, out), ACLNN_ERR_PARAM_INVALID);
+  CHECK_RET(CheckShapeAndScalarSame(maxResult, out), ACLNN_ERR_PARAM_INVALID);
 
   auto castMaxOut = l0op::Cast(maxResult, out->GetDataType(), uniqueExecutor.get());
   CHECK_RET(castMaxOut != nullptr, ACLNN_ERR_INNER_NULLPTR);

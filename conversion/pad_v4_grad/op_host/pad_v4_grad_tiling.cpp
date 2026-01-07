@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file pad_v4_grad_tiling.cpp
@@ -194,7 +194,7 @@ void PadV3GradV2Tiling<TilingData, dataTypeLen>::GetTilingKey()
         } else if (wPad1 == 0 && wPad2 == 0 && (hPad1 != 0 || hPad2 != 0) && height > SMALL_H_LIMIT) {
             tilingKey = FLOAT_NO_W_PAD_TILING_KEY; // float, w dim no pad
             divideUbNum = CONST_VALUE_8;
-        } else if (hPad1 == 0 && hPad2 == 0 && (wPad1 != 0 || wPad2 != 0) && width > SMALL_W_LIMIT) {
+        } else if (hPad1 == 0 && hPad2 == 0 && (wPad1 != 0 || wPad2 != 0)) {
             tilingKey = FLOAT_NO_H_PAD_TILING_KEY; // float, reflect, h dim no pad
             divideUbNum = CONST_VALUE_4;
         } else if (height <= SMALL_H_LIMIT && width > FLOAT_MINI_SHAPE_MAX_WIDTH) {
@@ -381,6 +381,7 @@ static void PrintTilingData(
     OP_LOGD(tilingContext->GetNodeName(), "ncPerCore is %u.", tilingData.get_ncPerCore());
     OP_LOGD(tilingContext->GetNodeName(), "tailNC is %u.", tilingData.get_tailNC());
     OP_LOGD(tilingContext->GetNodeName(), "tilingKey is %u.", tilingData.get_tilingKey());
+    OP_LOGD(tilingContext->GetNodeName(), "wPadCopyCount is %u.", tilingData.get_wPadCopyCount());
     OP_LOGD(tilingContext->GetNodeName(), "usrWorkspace is %lu.", usrWorkspace);
     OP_LOGD(tilingContext->GetNodeName(), "End printing");
 }

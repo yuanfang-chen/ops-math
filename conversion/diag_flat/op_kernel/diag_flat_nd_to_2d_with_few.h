@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file diag_flat_nd_to_2d_with_few.h
@@ -44,7 +44,7 @@ private:
     __aicore__ inline void GmSetZero(GM_ADDR output);
     __aicore__ inline static constexpr bool IsDataCopyPadSupport()
     {
-#if __CCE_AICORE__ == 220
+#if __CCE_AICORE__ == 220 || (defined(__NPU_ARCH__) && __NPU_ARCH__ == 3003)
         return true;
 #else
         return false;
@@ -185,9 +185,7 @@ __aicore__ inline void DiagFlatNDTo2DWithFew<T>::Init(
     gmOutputInt32_.SetGlobalBuffer((__gm__ int32_t*)output);
     gmOutputInt16_.SetGlobalBuffer((__gm__ int16_t*)output);
     // init output
-    if (inputNum_ + offset_ != 1) {
-        InitGm(output, workspace);
-    }
+    InitGm(output, workspace);
 
     // init gmInput_ gmOutput_
     gmInput_.SetGlobalBuffer((__gm__ T*)input);
@@ -257,14 +255,16 @@ __aicore__ inline void DiagFlatNDTo2DWithFew<T>::CopyOutTail(int64_t iter)
                 DataCopyPad(gmOutput_[gmOffset], ubOutput, copyParams);
             } else {
                 LocalTensor<int32_t> ubOutputCast = ubOutput.template ReinterpretCast<int32_t>();
-                DataCopyPad(gmOutputInt32_[gmOffset * 2], ubOutputCast, copyParams);
+                DataCopyPad(
+                    gmOutputInt32_[((offset_ > 0 ? 0 : abs(offset_)) * (inputNum_ + abs(offset_)) + gmOffset) * 2],
+                    ubOutputCast, copyParams);
             }
         } else {
             int64_t rowBack = iter == 0 ? 0 : ONCE_HANDLE_NUM - inputNum_ % ONCE_HANDLE_NUM;
             int64_t iterBack = iter - 1 < 0 ? 0 : iter - 1;
             int64_t offset = iter == 0 ? 0 : inputNum_ % ONCE_HANDLE_NUM;
             for (int64_t i = 0; i < ONCE_HANDLE_NUM; i++) {
-                PipeBarrier<PIPE_MTE3>();;
+                PipeBarrier<PIPE_MTE3>();
                 int64_t rowIdx = iter * ONCE_HANDLE_NUM + i - rowBack;
                 gmOffset = width * rowIdx + (offset_ > 0 ? offset_ : 0) + iterBack * ONCE_HANDLE_NUM + offset;
                 DataCopy(gmOutput_[gmOffset], ubOutput[ONCE_HANDLE_NUM * i], ONCE_HANDLE_NUM);
@@ -272,7 +272,7 @@ __aicore__ inline void DiagFlatNDTo2DWithFew<T>::CopyOutTail(int64_t iter)
         }
     } else {
         for (int64_t i = 0; i < ONCE_HANDLE_NUM; i++) {
-            PipeBarrier<PIPE_MTE3>();;
+            PipeBarrier<PIPE_MTE3>();
             int64_t rowIdx = iter * ONCE_HANDLE_NUM + i;
             gmOffset = width * rowIdx + (offset_ > 0 ? offset_ : 0) + iter * ONCE_HANDLE_NUM;
             DataCopy(gmOutput_[gmOffset], ubOutput[ONCE_HANDLE_NUM * i], ONCE_HANDLE_NUM);
