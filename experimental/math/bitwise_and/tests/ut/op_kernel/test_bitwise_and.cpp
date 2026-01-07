@@ -55,7 +55,7 @@ private:
     const static std::string dataPath;
 };
 
-const std::string BitwiseAndTest::rootPath = "../../../../";
+const std::string BitwiseAndTest::rootPath = "../../../../experimental/";
 const std::string BitwiseAndTest::dataPath = rootPath + "math/bitwise_and/tests/ut/op_kernel/bitwise_and_data";
 
 template <typename T1, typename T2>
@@ -67,12 +67,12 @@ inline T1 CeilAlign(T1 a, T2 b)
 TEST_F(BitwiseAndTest, test_case_int32_1)
 {
     uint32_t blockDim = 1;
-    system("cd ./bitwise_and_data/ && python3 gen_data.py '(1024)' 'int'");
-    uint32_t dataCount = 2048;
+    system("cd ./bitwise_and_data/ && python3 gen_data.py '(1024)' 'int32'");
+    uint32_t dataCount = 1024;
     size_t inputByteSize = dataCount * sizeof(int32_t);
 
-    std::string x1_fileName = "./bitwise_and_data/int_input_t1_bitwise_and.bin";
-    std::string x2_fileName = "./bitwise_and_data/int_input_t2_bitwise_and.bin";
+    std::string x1_fileName = "./bitwise_and_data/int32_input_t1_bitwise_and.bin";
+    std::string x2_fileName = "./bitwise_and_data/int32_input_t2_bitwise_and.bin";
 
     uint8_t* x1 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
     uint8_t* x2 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
@@ -105,7 +105,7 @@ TEST_F(BitwiseAndTest, test_case_int32_1)
     auto func = bitwise_and<ELEMENTWISE_TPL_SCH_MODE_0>;
     ICPU_RUN_KF(func, blockDim, x1, x2, y, workspace, (uint8_t*)(tilingData));
 
-    std::string fileName = "./bitwise_and_data/int_output_t_bitwise_and.bin";
+    std::string fileName = "./bitwise_and_data/int32_output_t_bitwise_and.bin";
     WriteFile(fileName, y, outputByteSize);
 
     AscendC::GmFree((void*)(x1));
@@ -114,5 +114,5 @@ TEST_F(BitwiseAndTest, test_case_int32_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./bitwise_and_data/ && python3 compare_data.py 'int'");
+    system("cd ./bitwise_and_data/ && python3 compare_data.py 'int32'");
 }
