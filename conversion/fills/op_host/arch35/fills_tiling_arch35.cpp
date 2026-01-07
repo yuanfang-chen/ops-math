@@ -19,11 +19,11 @@
 #include "platform/platform_ascendc.h"
 #include "log/log.h"
 #include "util/fp16.h"
-#include "common/bfloat16.hpp"
 #include "atvoss/elewise/elewise_tiling.h"
 #include "atvoss/broadcast/broadcast_tiling.h"
 #include "conversion/fills/op_kernel/arch35/fills_dag.h"
 #include "conversion/fills/op_kernel/arch35/fills_tiling_key.h"
+#include "util/bfloat16.h"
 
 namespace optiling {
 const int64_t ASCEND_WORKSPACE = 16777216; // 16 * 1024 * 1024
@@ -35,7 +35,7 @@ union FillsValue {
     int64_t vI64;
     float vF32;
     Ops::Base::fp16_t vF16;
-    ops::bfloat16 vBf16;
+    Ops::Base::bfloat16 vBf16;
 
     explicit FillsValue(uint8_t u8) : vU8(u8)
     {}
@@ -49,7 +49,7 @@ union FillsValue {
     {}
     explicit FillsValue(Ops::Base::fp16_t f16) : vF16(f16)
     {}
-    explicit FillsValue(ops::bfloat16 bf16) : vBf16(bf16)
+    explicit FillsValue(Ops::Base::bfloat16 bf16) : vBf16(bf16)
     {}
 };
 
@@ -151,7 +151,7 @@ ge::graphStatus FillsTiling::SetAttr()
             v.vF16 = Ops::Base::fp16_t(value);
             break;
         case ge::DT_BF16:
-            v.vBf16 = ops::bfloat16(value);
+            v.vBf16 = Ops::Base::bfloat16(value);
             break;
         case ge::DT_FLOAT:
             v.vF32 = static_cast<float>(value);

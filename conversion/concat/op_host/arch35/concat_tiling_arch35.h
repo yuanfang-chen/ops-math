@@ -19,7 +19,7 @@
 #include <vector>
 #include "register/tilingdata_base.h"
 #include "register/op_impl_registry.h"
-#include "tiling_base/tiling_util.h"
+#include "op_host/tiling_util.h"
 
 namespace optiling {
 ge::graphStatus Tiling4PackToConcatForAscendC(gert::TilingContext* context);

@@ -28,6 +28,7 @@ ops_math:
       - "*/*/op_api/**/*.h"
       - "*/*/op_graph/**/*.h"
       - "random/drop_out_v3"
+      - "random/stateless_random_uniform_v2"
   llt:
     ut_check: true
     st_check: false
