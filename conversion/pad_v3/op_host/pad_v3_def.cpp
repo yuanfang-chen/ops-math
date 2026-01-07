@@ -53,7 +53,6 @@ public:
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "pad_v3_apt");
         this->AICore().AddConfig("ascend910_95", aicore_config);
-        this->AICore().AddConfig("mc62cm12a", aicore_config);
     }
 };
 

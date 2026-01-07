@@ -53,7 +53,6 @@ public:
             .ExtendCfgInfo("opFile.value", "arg_max_with_value_apt");
 
         this->AICore().AddConfig("ascend910_95", aicore_config);
-        this->AICore().AddConfig("mc62cm12a", aicore_config);
     }
 };
 

@@ -85,7 +85,6 @@ public:
             .NeedCheckSupportFlag(false)
             .ExtendCfgInfo("opFile.value", "one_hot_apt");
         this->AICore().AddConfig("ascend910_95", aicoreConfig);
-        this->AICore().AddConfig("mc62cm12a", aicoreConfig);
     }
 };
 OP_ADD(OneHot);

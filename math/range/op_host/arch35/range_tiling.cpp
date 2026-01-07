@@ -67,8 +67,7 @@ protected:
 
     bool IsCapable() override
     {
-        if (socVersion_ == platform_ascendc::SocVersion::ASCEND910_95 ||
-            socVersion_ == platform_ascendc::SocVersion::MC62CM12A) {
+        if (socVersion_ == platform_ascendc::SocVersion::ASCEND910_95) {
             return false;
         }
         return true;
