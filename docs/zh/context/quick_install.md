@@ -83,10 +83,6 @@ docker run --name cann_container --device /dev/davinci0 --device /dev/davinci_ma
 
 ### 手动安装CANN包
 
-> **说明：**
-> - 编译态场景：如果您只希望编译项目不运行，只需安装toolkit包。
-> - 运行态场景：如果您算子文件比较大，下载需要一定时间，请您耐心等待。
-
 #### 1. 下载软件包
 
 根据实际产品型号和环境架构，获取`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`、`Ascend-cann-${soc_name}-ops_${cann_version}_linux-${arch}.run`。其中ops包是运行态依赖，若仅编译算子，可以不安装此包。

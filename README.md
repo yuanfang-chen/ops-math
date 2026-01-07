@@ -14,9 +14,9 @@ ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture fo
 
 若您希望**从零到一了解并快速体验项目**，请访问如下文档。可以先了解项目算子信息，再尝试算子调用、开发、贡献等操作。
 
-- [算子列表](docs/zh/op_list.md)：项目全量算子信息，方便快速查询。
+1. [算子列表](docs/zh/op_list.md)：项目全量算子信息，方便快速查询。
 
-- [QuickStart](QUICKSTART.md)：端到端快速上手指南，包括搭建环境、编译部署、算子调用/开发/调试调优、贡献等过程。
+2. [QuickStart](QUICKSTART.md)：端到端快速上手指南，包括搭建环境、编译部署、算子调用/开发/调试调优、贡献等过程。
 
 ## 📖学习教程
 
