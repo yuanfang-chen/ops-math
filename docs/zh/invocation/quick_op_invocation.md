@@ -25,8 +25,8 @@
     bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op_list}]
     # 以Abs算子编译为例
     # bash build.sh --pkg --soc=ascend910b --ops=abs
-    # 编译experimental贡献目录下的用户算子（以Abs算子为例，编译时请以实际贡献算子为准）
-    # bash build.sh --pkg --experimental --soc=ascend910b --ops=abs
+    # 编译experimental贡献目录下的用户算子（以sinh算子为例，编译时请以实际贡献算子为准）
+    # bash build.sh --pkg --experimental --soc=ascend910b --ops=sinh
     ```
     - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2 训练系列产品/Atlas A2 推理系列产品使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"，Ascend 950PR/Ascend 950DT产品使用"ascend950"。
     - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名，默认名为custom。
@@ -109,6 +109,8 @@
         bash build.sh --run_example ${op} ${mode} ${pkg_mode} [--vendor_name=${vendor_name}] [--soc=${soc_version}]
         # 以Abs算子example执行为例
         # bash build.sh --run_example abs eager cust --vendor_name=custom
+        # 以sinh算子experimental执行为例
+        # bash build.sh --experimental --run_example sinh eager cust --vendor_name=custom
         ```
     
         - \$\{op\}：表示待执行算子，算子名小写下划线形式，如abs。
@@ -116,6 +118,7 @@
         - \$\{pkg_mode\}：表示包模式，目前仅支持cust，即自定义算子包。         
         - \$\{vendor\_name\}（可选）：与构建的自定义算子包设置一致，默认名为custom。        
         - \$\{soc_version\}（可选）：表示NPU型号。
+        - \$\--experimental（可选）：表示执行用户保存在experimental贡献目录下的算子。
         
         说明：\$\{mode\}为graph时，不指定\$\{pkg_mode\}和\$\{vendor\_name\}
 
@@ -124,11 +127,14 @@
         bash build.sh --run_example ${op} ${mode} [--soc=${soc_version}]
         # 以Abs算子example执行为例
         # bash build.sh --run_example abs eager
+        # 以sinh算子experimental执行为例
+        # bash build.sh --experimental --run_example sinh eager
         ```
         
         - \$\{op\}：表示待执行算子，算子名小写下划线形式，如abs。       
         - \$\{mode\}：表示算子执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
         - \$\{soc_version\}（可选）：表示NPU型号。
+        - \$\--experimental（可选）：表示执行用户保存在experimental贡献目录下的算子。
 
     执行算子样例后会打印执行结果，以Abs算子为例，结果如下：
 
