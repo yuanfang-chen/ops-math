@@ -26,7 +26,6 @@ class TEST_LOG_UT : public testing::Test {
   protected:
     static void SetUpTestCase() {
       cout << "log_test SetUp\n" << endl;
-      cout << "begin to gen test data\n" << endl;
     }
     static void TearDownTestCase() {
       cout << "log_test TearDown\n" << endl;
@@ -48,9 +47,9 @@ void RunTestLog(char *dtype, vector<DataType> data_types, vector<vector<int64_t>
                 const Tin *input_data,   // 本地输入数据
                 const Tout *output_exp_data) { // 本地期望输出
   uint64_t data_size = CalTotalElements(shapes, 0);
-  Tin *input = new Tin[data_size];
-  Tout *output = new Tout[data_size];
-  Tout *output_exp = new Tout[data_size];
+  Tin input[data_size];
+  Tout output_exp[data_size];
+  Tout output[data_size];
 
   for (uint64_t i = 0; i < data_size; ++i) {
     input[i] = input_data[i];
@@ -60,16 +59,11 @@ void RunTestLog(char *dtype, vector<DataType> data_types, vector<vector<int64_t>
     output_exp[i] = output_exp_data[i];
   }
 
-  vector<void *> datas = {reinterpret_cast<void *>(input),
-                          reinterpret_cast<void *>(output)};
+  vector<void*> datas = {(void*)input, (void*)output};
   CREATE_NODEDEF(shapes, data_types, datas, -1.0, 0.0, 1.0);
   RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
   bool compare = CompareResult(output, output_exp, data_size);
   EXPECT_EQ(compare, true);
-
-  delete[] input;
-  delete[] output;
-  delete[] output_exp;
 }
 
 

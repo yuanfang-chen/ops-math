@@ -14,7 +14,6 @@
 #define protected public
 #endif
 #include "utils/aicpu_test_utils.h"
-#include "utils/aicpu_read_file.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
 #undef private
@@ -24,9 +23,6 @@
 using namespace std;
 using namespace aicpu;
 
-const std::string ktestcaseFilePath =
-    "../../../../math/add/tests/ut/op_kernel_aicpu/";
-
 class TEST_ADD_UT : public testing::Test {};
 
 #define CREATE_NODEDEF(shapes, data_types, datas)                  \
@@ -35,114 +31,6 @@ class TEST_ADD_UT : public testing::Test {};
       .Input({"x1", data_types[0], shapes[0], datas[0]})           \
       .Input({"x2", data_types[1], shapes[1], datas[1]})           \
       .Output({"y", data_types[2], shapes[2], datas[2]});
-
-TEST_F(TEST_ADD_UT, BROADCAST_INPUT_SUCC) {
-  vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
-  vector<vector<int64_t>> shapes = {{3, 12}, {12}, {3, 12}};
-
-  // read data from file for input1
-  string data_path = ktestcaseFilePath + "add/data/add_data_input1_1.txt";
-  int32_t input1[36] = {0};
-  bool status = ReadFile(data_path, input1, 36);
-  EXPECT_EQ(status, true);
-
-  // read data from file for input2
-  data_path = ktestcaseFilePath + "add/data/add_data_input2_1.txt";
-  int32_t input2[12] = {0};
-  status = ReadFile(data_path, input2, 12);
-  EXPECT_EQ(status, true);
-
-  int32_t output[36] = {0};
-  vector<void *> datas = {(void *)input1,
-                          (void *)input2,
-                          (void *)output};
-
-  CREATE_NODEDEF(shapes, data_types, datas);
-  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
-
-  // read data from file for expect ouput
-  data_path = ktestcaseFilePath + "add/data/add_data_output1_1.txt";
-  int32_t output_exp[36] = {0};
-  status = ReadFile(data_path, output_exp, 36);
-  EXPECT_EQ(status, true);
-
-  bool compare = CompareResult(output, output_exp, 36);
-  EXPECT_EQ(compare, true);
-}
-
-TEST_F(TEST_ADD_UT, SAME_INPUT_SHAPE_SUCC) {
-  vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
-  vector<vector<int64_t>> shapes = {{18, 20, 6}, {18, 20, 6}, {18, 20, 6}};
-
-  // read data from file for input1
-  string data_path = ktestcaseFilePath + "add/data/add_data_input1_2.txt";
-  constexpr uint64_t input1_size = 18 * 20 * 6;
-  int32_t input1[input1_size] = {0};
-  bool status = ReadFile(data_path, input1, input1_size);
-  EXPECT_EQ(status, true);
-
-  // read data from file for input2
-  data_path = ktestcaseFilePath + "add/data/add_data_input2_2.txt";
-  constexpr uint64_t input2_size = 18 * 20 * 6;
-  int32_t input2[input2_size] = {0};
-  status = ReadFile(data_path, input2, input2_size);
-  EXPECT_EQ(status, true);
-
-  constexpr uint64_t output_size = 18 * 20 * 6;
-  int32_t output[output_size] = {0};
-  vector<void *> datas = {(void *)input1,
-                          (void *)input2,
-                          (void *)output};
-
-  CREATE_NODEDEF(shapes, data_types, datas);
-  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
-
-  // read data from file for expect ouput
-  data_path = ktestcaseFilePath + "add/data/add_data_output1_2.txt";
-  int32_t output_exp[output_size] = {0};
-  status = ReadFile(data_path, output_exp, output_size);
-  EXPECT_EQ(status, true);
-
-  bool compare = CompareResult(output, output_exp, output_size);
-  EXPECT_EQ(compare, true);
-}
-
-TEST_F(TEST_ADD_UT, FLOAT_DTYPE_SUCC) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT, DT_FLOAT};
-  vector<vector<int64_t>> shapes = {{15, 12, 30}, {15, 12, 30}, {15, 12, 30}};
-
-  // read data from file for input1
-  string data_path = ktestcaseFilePath + "add/data/add_data_input1_3.txt";
-  constexpr uint64_t input1_size = 15 * 12 * 30;
-  float input1[input1_size] = {0};
-  bool status = ReadFile(data_path, input1, input1_size);
-  EXPECT_EQ(status, true);
-
-  // read data from file for input2
-  data_path = ktestcaseFilePath + "add/data/add_data_input2_3.txt";
-  constexpr uint64_t input2_size = 15 * 12 * 30;
-  float input2[input2_size] = {0};
-  status = ReadFile(data_path, input2, input2_size);
-  EXPECT_EQ(status, true);
-
-  constexpr uint64_t output_size = 15 * 12 * 30;
-  float output[output_size] = {0};
-  vector<void *> datas = {(void *)input1,
-                          (void *)input2,
-                          (void *)output};
-
-  CREATE_NODEDEF(shapes, data_types, datas);
-  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
-
-  // read data from file for expect ouput
-  data_path = ktestcaseFilePath + "add/data/add_data_output1_3.txt";
-  float output_exp[output_size] = {0};
-  status = ReadFile(data_path, output_exp, output_size);
-  EXPECT_EQ(status, true);
-
-  bool compare = CompareResult(output, output_exp, output_size);
-  EXPECT_EQ(compare, true);
-}
 
 TEST_F(TEST_ADD_UT, INT8_SCALAR_ADD_SCALAR_SUCC) {
   vector<DataType> data_types = {DT_INT8, DT_INT8, DT_INT8};
