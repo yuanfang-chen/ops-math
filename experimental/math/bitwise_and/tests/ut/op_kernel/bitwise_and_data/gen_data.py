@@ -19,7 +19,7 @@ def parse_str_to_shape_list(shape_str):
     return np.array(shape_list)
 
 
-def gen_data_and_golden(shape_str, d_type="int32"):
+def gen_data_and_golden(shape_str, d_type="int16"):
     d_type_dict = {
         "int16": np.int16,
         "uint16": np.uint16,
@@ -29,10 +29,10 @@ def gen_data_and_golden(shape_str, d_type="int32"):
     shape = parse_str_to_shape_list(shape_str)
     size = np.prod(shape)
     
-    input_x1 = np.random.uniform(-10, 0, shape).astype(np_type)
-    input_x2 = np.random.uniform(0, 10, shape).astype(np_type)
+    input_x1 = np.random.randint(-5, 5, shape).astype(np_type)
+    input_x2 = np.random.randint(-5, 5, shape).astype(np_type)
 
-    golden = np.logical_and(input_x1, input_x2).astype(np_type)
+    golden = np.bitwise_and(input_x1, input_x2).astype(np_type)
 
     input_x1.astype(np_type).tofile(f"{d_type}_input_t1_bitwise_and.bin")
     input_x2.astype(np_type).tofile(f"{d_type}_input_t2_bitwise_and.bin")
