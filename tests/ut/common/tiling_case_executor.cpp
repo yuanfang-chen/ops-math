@@ -103,9 +103,10 @@
     string compileInfoStringPrefix = R"({"hardware_info": {"BT_SIZE": 0, "load3d_constraints": "1", "Intrinsic_fix_pipe_l0c2out": false, "Intrinsic_data_move_l12ub": true, "Intrinsic_data_move_l0c2ub": true, "Intrinsic_data_move_out2l1_nd2nz": false, "UB_SIZE": )";\
     string compileInfoStringMiddle = R"(, "L2_SIZE": 33554432, "L1_SIZE": 524288, "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072, "CORE_NUM": )";\
     std::string buildSocVersion = STR(BUILD_SOC_VERSION);                                                              \
-    if (!buildSocVersion.empty())                                                                                      \
+    if (!buildSocVersion.empty() && buildSocVersion.length() > 9)                                                                                      \
     {                                                                                                                  \
         buildSocVersion[0] = std::toupper(static_cast<unsigned char>(buildSocVersion[0]));                             \
+        buildSocVersion[9] = std::toupper(static_cast<unsigned char>(buildSocVersion[9]));                             \
     }                                                                                                                  \
     string compileInfoStringSuffix = R"(, "socVersion":)" R"(")" + buildSocVersion + R"("} })";                        \
     string compileInfoString = compileInfoStringPrefix +                                                               \
@@ -272,4 +273,80 @@ bool ExecuteTiling(const gert::TilingContextPara& tilingContextPara, TilingInfo&
     std::memcpy(tilingInfo.tilingData.get(), rawTilingData->GetData(), rawTilingData->GetDataSize());
     
     return true;
+}
+
+/* EleBaseTilingData struct format
+    {
+        int64_t dim0;
+        int32_t coreNum;
+        int32_t ubFormer;
+        int64_t blockFormer;
+        int64_t blockNum;
+        int64_t ubLoopOfFormerBlock;
+        int64_t ubLoopOfTailBlock;
+        int64_t ubTailOfFormerBlock;
+        int64_t ubTailOfTailBlock;
+        int64_t elemNum;
+        uint64_t scheMode;
+    };
+*/
+static string eleToString(void* buf) {
+    string result;
+    const int64_t* dataInt64 = reinterpret_cast<const int64_t*>(buf);
+    result += std::to_string(dataInt64[0]);
+    result += " ";
+
+    const int32_t* dataInt32 = reinterpret_cast<const int32_t*>(buf + 8);
+    result += std::to_string(dataInt32[0]);
+    result += " ";
+    result += std::to_string(dataInt32[1]);
+    result += " ";
+
+    dataInt64 = reinterpret_cast<const int64_t*>(buf + 16);
+    for (size_t i = 0; i < 7; i++) {
+        result += std::to_string(dataInt64[i]);
+        result += " ";
+    }
+
+    const uint64_t* dataUint64 = reinterpret_cast<const uint64_t*>(buf + 72);
+    result += std::to_string(dataUint64[0]);
+    result += " ";
+
+    return result;
+}
+
+void ExecuteTestCaseForEle(
+    const gert::TilingContextPara& tilingContextPara, ge::graphStatus expectResult, bool needCheckTilingKey,
+    uint64_t expectTilingKey, bool needCheckTilingData, const string& expectTilingData,
+    const std::vector<size_t>& expectWorkspaces)
+{
+    DO_TILING(tilingContextPara);
+
+    // check tiling func
+    EXPECT_EQ(tilingRet, expectResult);
+    if (expectResult == ge::GRAPH_FAILED) {
+        return;
+    }
+
+    // check workspace
+    size_t workspaceCount = tilingContext->GetWorkspaceNum();
+    if (workspaceCount > 0) {
+        auto workspaceSizes = tilingContext->GetWorkspaceSizes(workspaceCount);
+        for (size_t i = 0; i < workspaceCount; i++) {
+            ASSERT_EQ(workspaceSizes[i], expectWorkspaces[i]);
+        }
+    }
+
+    // check tiling key
+    if (needCheckTilingKey) {
+        auto tilingKeyResult = tilingContext->GetTilingKey();
+        ASSERT_EQ(tilingKeyResult, expectTilingKey);
+    }
+
+    // check tiling data
+    if (needCheckTilingKey) {
+        auto rawTilingData = tilingContext->GetRawTilingData();
+        auto tilingDataResult = eleToString(rawTilingData->GetData());
+        EXPECT_EQ(tilingDataResult, expectTilingData);
+    }
 }
