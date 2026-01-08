@@ -65,11 +65,11 @@ ${op_name}                              # 替换为实际算子名的小写下�
  	 if(ENABLE_EXPERIMENTAL)
  	   # genop新增experimental算子分类
  	   # add_subdirectory(${op_class})
- 	   add_subdirectory(experimental/image)
+ 	   add_subdirectory(experimental/math)
  	 else()
  	   # genop新增非experimental算子分类
  	   # add_subdirectory(${op_class})
- 	   add_subdirectory(image)
+ 	   add_subdirectory(math)
  	 endif()
  	 ```
 
