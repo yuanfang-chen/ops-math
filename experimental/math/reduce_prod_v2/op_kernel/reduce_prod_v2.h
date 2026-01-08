@@ -54,6 +54,7 @@ private:
 private:
     AscendC::TPipe pipe;
     AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueInput;
+    // AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueOutput;
     
     AscendC::GlobalTensor<T> xGm;
     AscendC::GlobalTensor<T> zGm;
@@ -228,12 +229,11 @@ __aicore__ inline void ReduceProdV2<T>::ReduceProdV2Axes0(){
     Barrier();
    
     if (this->blockIdx == 0) {
-
-        AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
-        int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V));
-        AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
-        AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
-        AscendC::Exp(tmpBuf, tmpBuf, totalWorkSize);
+ 	    AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
+ 	    int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V));
+ 	    AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
+ 	    AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
+ 	    AscendC::Exp(tmpBuf, tmpBuf, totalWorkSize); 
         for (uint32_t c = 0; c < colNum; ++c) {
             float val = tmpBuf.GetValue(c * SLOT_STRIDE);
             zGm.SetValue(c, static_cast<T>(val));
@@ -300,12 +300,11 @@ __aicore__ inline void ReduceProdV2<T>::ReduceProdV2Axes1(){
     Barrier();
 
     if (this->blockIdx == 0) {
-
-        AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
-        int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V));
-        AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
-        AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
-        AscendC::Exp(tmpBuf, tmpBuf, totalWorkSize);
+ 	    AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
+ 	    int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V));
+ 	    AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
+ 	    AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
+ 	    AscendC::Exp(tmpBuf, tmpBuf, totalWorkSize); 
         for (uint32_t r = 0; r < rowNum; ++r) {
             float val = tmpBuf.GetValue(r * SLOT_STRIDE);
             zGm.SetValue(r, static_cast<T>(val));
@@ -347,7 +346,7 @@ __aicore__ inline void ReduceProdV2<T>::ReduceProdV2Axes2(){
         inQueueInput.FreeTensor(tileLocal);
     }
     AscendC::LocalTensor<float> tmpBuf = tmpBuffer.Get<float>();
-     uint32_t totalWorkSize = SLOT_STRIDE;
+    uint32_t totalWorkSize = SLOT_STRIDE;
     AscendC::Duplicate(tmpBuf, 0.0f, totalWorkSize);
     tmpBuf.SetValue(0, localSum.GetValue(0));
     AscendC::SetAtomicAdd<float>();
@@ -359,18 +358,16 @@ __aicore__ inline void ReduceProdV2<T>::ReduceProdV2Axes2(){
     
     if(this->blockIdx == 0){
         AscendC::DataCopy(tmpBuf, workGm, totalWorkSize);
-        //手动同步MTE2_V
-        int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V));
-        AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
-        AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
-     
+        //MTE2_V  GM->UB --vector
+ 	    int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V));
+ 	    AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
+ 	    AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
         AscendC::Exp(tmpBuf,tmpBuf,totalWorkSize);
-        //手动同步V_MTE3
-        int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::V_MTE3));
-        AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
-        AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
+        //V_MTE3 vector --UB->GM
+ 	    int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::V_MTE3));
+ 	    AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
+ 	    AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
         AscendC::DataCopy(workGm, tmpBuf, totalWorkSize);
-        //MTE3_S
         float globalSum = workGm.GetValue(0);
         zGm.SetValue(0, static_cast<T>(globalSum));
     }
