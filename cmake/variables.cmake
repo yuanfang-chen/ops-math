@@ -135,6 +135,9 @@ execute_process(
 set(CMAKE_INSTALL_PREFIX ${CMAKE_SOURCE_DIR}/build_out)
 
 set(OPAPI_INCLUDE
+  ${OPS_MATH_DIR}/common/inc
+  ${OPS_MATH_DIR}/common/inc/op_api
+  ${OPS_MATH_DIR}/common/inc/external
   ${C_SEC_INCLUDE}
   ${PLATFORM_INC_DIRS}
   ${METADEF_INCLUDE_DIRS}
@@ -143,9 +146,6 @@ set(OPAPI_INCLUDE
   ${AICPU_INC_DIRS}
   ${OPBASE_INC_DIRS}
   ${OPS_MATH_DIR}/
-  ${OPS_MATH_DIR}/common/inc
-  ${OPS_MATH_DIR}/common/inc/op_api
-  ${OPS_MATH_DIR}/common/inc/external
   ${TOP_DIR}/output/${PRODUCT}/aclnnop_resource
 )
 

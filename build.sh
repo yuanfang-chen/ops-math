@@ -1200,9 +1200,12 @@ build_binary() {
       CMAKE_ARGS="${CMAKE_ARGS} -DOPC_NUM_${unit}=${opc_list_num}"
     fi
   done
+
+  echo "[INFO] CMAKE_ARGS is: ${CMAKE_ARGS}"
   cd "$BUILD_PATH" && cmake .. ${CMAKE_ARGS}
 
   if echo "${all_targets}" | grep -wq "binary"; then
+    echo "[INFO] Start compile kernel binary."
     cmake --build . --target binary -- ${VERBOSE} -j $THREAD_NUM
     if [ $? -ne 0 ]; then
       echo "[ERROR] Kernel compile failed!" && exit 1
