@@ -275,6 +275,7 @@ int main() {
   std::vector<float> x2HostData = {-2.1763, -0.4713, -0.6986, 1.3702};
   std::vector<float> outHostData = {3.1193, 2.0959, 2.7138, 3.8322, 2.2830, 0.3791};
   float p = 2.0f;
+  int64_t compute_mode = 0;
 
   // 创建x1 aclTensor
   ret = CreateAclTensor(x1HostData, x1Shape, &x1DeviceAddr, aclDataType::ACL_FLOAT, &x1);
@@ -290,7 +291,7 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnCdist第一段接口
-  ret = aclnnCdistGetWorkspaceSize(x1, x2, p, out, &workspaceSize, &executor);
+  ret = aclnnCdistGetWorkspaceSize(x1, x2, p, compute_mode, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCdistGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;
