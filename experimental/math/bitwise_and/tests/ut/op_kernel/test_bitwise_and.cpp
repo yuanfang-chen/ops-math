@@ -64,7 +64,7 @@ inline T1 CeilAlign(T1 a, T2 b)
     return (a + b - 1) / b * b;
 }
 
-TEST_F(BitwiseAndTest, test_case_int32_1)
+TEST_F(BitwiseAndTest, test_case_int16_1)
 {
     uint32_t blockDim = 1;
     system("cd ./bitwise_and_data/ && python3 gen_data.py '(1024)' 'int16'");
