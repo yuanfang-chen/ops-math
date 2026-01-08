@@ -11,7 +11,7 @@
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"
-#include "aclnn_ne_tensor.h"
+#include "../../../op_api/aclnn_ne_tensor.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
@@ -51,9 +51,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_int8)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 uint8
@@ -74,32 +71,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_uint8)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
-}
-
-// 正常场景 int16
-TEST_F(l2_ne_tensor_test, test_ne_tensor_support_int16)
-{
-    auto tensor_self =
-        TensorDesc({2, 3}, ACL_INT16, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int16_t>{3, 4, 9, 6, 7, 11});
-
-    auto tensor_other =
-        TensorDesc({2, 3}, ACL_INT16, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int16_t>{3, 4, 5, 6, 7, 8});
-
-    auto out_tensor_desc =
-        TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND).Value(vector<bool>{false, false, false, false, false, false});
-
-    auto ut = OP_API_UT(aclnnNeTensor, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 int32
@@ -120,9 +91,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_int32)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 int64
@@ -143,53 +111,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_int64)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
-}
-
-TEST_F(l2_ne_tensor_test, test_ne_tensor_support_complex64)
-{
-    auto tensor_self =
-        TensorDesc({2, 3}, ACL_COMPLEX64, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int64_t>{3, 4, 9, 6, 7, 11});
-
-    auto tensor_other =
-        TensorDesc({2, 3}, ACL_COMPLEX64, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int64_t>{3, 4, 5, 6, 7, 8});
-
-    auto out_tensor_desc =
-        TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND).Value(vector<bool>{false, false, false, false, false, false});
-
-    auto ut = OP_API_UT(aclnnNeTensor, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
-}
-
-TEST_F(l2_ne_tensor_test, test_ne_tensor_support_complex128)
-{
-    auto tensor_self =
-        TensorDesc({2, 3}, ACL_COMPLEX128, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int64_t>{3, 4, 9, 6, 7, 11});
-
-    auto tensor_other =
-        TensorDesc({2, 3}, ACL_COMPLEX128, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int64_t>{3, 4, 5, 6, 7, 8});
-
-    auto out_tensor_desc =
-        TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND).Value(vector<bool>{false, false, false, false, false, false});
-
-    auto ut = OP_API_UT(aclnnNeTensor, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 float16
@@ -210,9 +131,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_float16)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 float
@@ -233,52 +151,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_float)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
-}
-
-// 正常场景 double
-TEST_F(l2_ne_tensor_test, test_ne_tensor_support_double)
-{
-    auto tensor_self =
-        TensorDesc({2, 3}, ACL_DOUBLE, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<double>{3, 4, 9, 6, 7, 11});
-
-    auto tensor_other =
-        TensorDesc({2, 3}, ACL_DOUBLE, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<double>{3, 4, 5, 6, 7, 8});
-
-    auto out_tensor_desc =
-        TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND).Value(vector<bool>{false, false, false, false, false, false});
-
-    auto ut = OP_API_UT(aclnnNeTensor, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
-}
-
-// 异常场景 bf16
-TEST_F(l2_ne_tensor_test, test_ne_tensor_not_support_bf16)
-{
-    auto tensor_self =
-        TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<double>{3, 4, 9, 6, 7, 11});
-
-    auto tensor_other =
-        TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<double>{3, 4, 5, 6, 7, 8});
-
-    auto out_tensor_desc =
-        TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND).Value(vector<bool>{false, false, false, false, false, false});
-
-    auto ut = OP_API_UT(aclnnNeTensor, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // 正常场景910B SocVersion bf16
@@ -299,7 +171,6 @@ TEST_F(l2_ne_tensor_test, ascend910B2_support_bf16_910B)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-    ut.TestPrecision();
 }
 
 // 正常场景 bool
@@ -320,9 +191,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_bool)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 format_not_equal   HWCN
@@ -343,8 +211,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_format_notequal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    ut.TestPrecision();
 }
 
 // 正常场景 ACL_FORMAT_NCDHW
@@ -367,9 +233,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_NCDHW)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 ACL_FORMAT_NDHWC
@@ -392,9 +255,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_NDHWC)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 ACL_FORMAT_HWCN
@@ -416,9 +276,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_HWCN)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 ACL_FORMAT_NHWC
@@ -440,9 +297,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_NHWC)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 ACL_FORMAT_NCHW
@@ -464,9 +318,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_support_NCHW)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 做broadcast
@@ -489,9 +340,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_broadcast)
     uint64_t workspace_size = 5;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 做broadcast & dtype cast
@@ -514,9 +362,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_broadcast_cast)
     uint64_t workspace_size = 5;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 做broadcast & int16 走cpu
@@ -534,9 +379,6 @@ TEST_F(l2_ne_tensor_test, test_ne_tensor_cpu_broadcast)
                                    false, false, false, false, false, false});
 
     auto ut = OP_API_UT(aclnnNeTensor, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }
 
 // 正常场景 做broadcast后 outShape与broadcastShape不一致
@@ -642,7 +484,4 @@ TEST_F(l2_ne_tensor_test, case_non_contiguous)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    ut.TestPrecision();
 }

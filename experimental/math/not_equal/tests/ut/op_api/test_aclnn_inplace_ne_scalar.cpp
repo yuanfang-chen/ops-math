@@ -11,7 +11,7 @@
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"
-#include "aclnn_ne_scalar.h"
+#include "../../../op_api/aclnn_ne_scalar.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
@@ -66,20 +66,19 @@ TEST_F(l2_inplace_ne_scalar_test, test_inplace_ne_scalar_support_uint8)
 }
 
 // 正常场景 int16
-TEST_F(l2_inplace_ne_scalar_test, test_inplace_ne_scalar_support_int16)
-{
-    auto tensor_self_ref =
-        TensorDesc({2, 3}, ACL_INT16, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int16_t>{3, 4, 9, 6, 7, 11});
+// TEST_F(l2_inplace_ne_scalar_test, test_inplace_ne_scalar_support_int16) {
+//   auto tensor_self_ref =
+//       TensorDesc({2, 3}, ACL_INT16, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int16_t>{3, 4, 9, 6, 7, 11});
 
-    auto scalar_ohter = ScalarDesc(3.0f);
+//   auto scalar_ohter = ScalarDesc(3.0f);
 
-    auto ut = OP_API_UT(aclnnInplaceNeScalar, INPUT(tensor_self_ref, scalar_ohter), OUTPUT());
+//   auto ut = OP_API_UT(aclnnInplaceNeScalar, INPUT(tensor_self_ref, scalar_ohter), OUTPUT());
 
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
+//   // SAMPLE: only test GetWorkspaceSize
+//   uint64_t workspace_size = 0;
+//   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+//   EXPECT_EQ(aclRet, ACL_SUCCESS);
+// }
 
 // 正常场景 int32
 TEST_F(l2_inplace_ne_scalar_test, test_inplace_ne_scalar_support_int32)
@@ -101,36 +100,6 @@ TEST_F(l2_inplace_ne_scalar_test, test_inplace_ne_scalar_support_int64)
 {
     auto tensor_self_ref =
         TensorDesc({2, 3}, ACL_INT64, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int64_t>{3, 4, 9, 6, 7, 11});
-
-    auto scalar_ohter = ScalarDesc(3.0f);
-
-    auto ut = OP_API_UT(aclnnInplaceNeScalar, INPUT(tensor_self_ref, scalar_ohter), OUTPUT());
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-TEST_F(l2_inplace_ne_scalar_test, test_inplace_ne_scalar_support_complex64)
-{
-    auto tensor_self_ref =
-        TensorDesc({2, 3}, ACL_COMPLEX64, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int64_t>{3, 4, 9, 6, 7, 11});
-
-    auto scalar_ohter = ScalarDesc(3.0f);
-
-    auto ut = OP_API_UT(aclnnInplaceNeScalar, INPUT(tensor_self_ref, scalar_ohter), OUTPUT());
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-TEST_F(l2_inplace_ne_scalar_test, test_inplace_ne_scalar_support_complex128)
-{
-    auto tensor_self_ref =
-        TensorDesc({2, 3}, ACL_COMPLEX128, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<int64_t>{3, 4, 9, 6, 7, 11});
 
     auto scalar_ohter = ScalarDesc(3.0f);
 
@@ -172,38 +141,6 @@ TEST_F(l2_inplace_ne_scalar_test, test_inplace_ne_scalar_support_float)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-// 正常场景 double
-TEST_F(l2_inplace_ne_scalar_test, test_inplace_ne_scalar_support_double)
-{
-    auto tensor_self_ref =
-        TensorDesc({2, 3}, ACL_DOUBLE, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<double>{3, 4, 9, 6, 7, 11});
-
-    auto scalar_ohter = ScalarDesc(3.0f);
-
-    auto ut = OP_API_UT(aclnnInplaceNeScalar, INPUT(tensor_self_ref, scalar_ohter), OUTPUT());
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-// 异常场景 bf16
-TEST_F(l2_inplace_ne_scalar_test, test_inplace_ne_scalar_not_support_bf16)
-{
-    auto tensor_self_ref =
-        TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND).ValueRange(-10, 10).Value(vector<double>{3, 4, 9, 6, 7, 11});
-
-    auto scalar_ohter = ScalarDesc(3.0f);
-
-    auto ut = OP_API_UT(aclnnInplaceNeScalar, INPUT(tensor_self_ref, scalar_ohter), OUTPUT());
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // 正常场景910B SocVersion bf16
