@@ -35,6 +35,8 @@
     - --experimental（可选）：表示编译用户保存在experimental贡献目录下的算子。
     
     若\$\{vendor\_name\}和\$\{op\_list\}都不传入编译的是ops-math包；若编译所有算子的自定义算子包，需传入\$\{vendor\_name\}；编译自定义算子包不支持--jit。当提示如下信息，说明编译成功。
+    
+    kernel编译日志存放在 ops-math/build/binary/${soc_version}/bin/build_logs下，需要用户自行查看。
     ```bash
     Self-extractable archive "cann-ops-math-${vendor_name}_linux-${arch}.run" successfully created.
     ```
