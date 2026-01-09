@@ -77,7 +77,7 @@
       <td>输入</td>
       <td>待填充的原输入数据。</td>
       <td>-</td>
-      <td>FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、COMPLEX64、COMPLEX128</td>
+      <td>BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>2-3</td>
       <td>√</td>
@@ -216,7 +216,7 @@
 
 - 确定性计算：
   - aclnnReplicationPad1d默认确定性实现。
-gi
+  
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。

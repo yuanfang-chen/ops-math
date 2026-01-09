@@ -95,7 +95,7 @@ aclnnStatus aclnnReplicationPad3d(
       <td>输入</td>
       <td>待填充的原输入数据。</td>
       <td>-</td>
-      <td>FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、COMPLEX64、COMPLEX128</td>
+      <td>BFLOAT16、FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>4-5</td>
       <td>√</td>
