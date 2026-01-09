@@ -10,21 +10,28 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
+import numpy as np
 import torch
 import tensorflow as tf
 from atk.configs.dataset_config import InputDataset
 from atk.configs.results_config import TaskResult
 from atk.tasks.api_execute import register
 from atk.tasks.api_execute.base_api import BaseApi
-from atk.tasks.dataset.base_dataset import OpsDataset
-import numpy as np
 
 
-@register("function_aclnnMaximum")
-class aclnnMaximumExecutor(BaseApi):
+@register("function_aclnnCumsumV2")
+class aclnnCumsumV2Executor(BaseApi):
 
     def __call__(self, input_data: InputDataset, with_output: bool = False):
-        x1 = input_data.kwargs["x1"]
-        x2 = input_data.kwargs["x2"]
-        
-        return torch.from_numpy(tf.math.maximum(x1.numpy(), x2.numpy()).numpy())
+        """
+        :param input_data:
+        :param with_output:
+        :return:
+        """
+        x_x = input_data.kwargs.get("x")
+        x_axis = input_data.kwargs.get("axis")
+        x_exclusive = input_data.kwargs.get("exclusive")
+        x_reverse = input_data.kwargs.get("reverse")
+
+        output = torch.from_numpy(tf.math.cumsum(x_x.numpy(), axis=x_axis, exclusive=x_exclusive, reverse=x_reverse).numpy())
+        return output

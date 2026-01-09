@@ -21,15 +21,6 @@ from atk.tasks.backends.lib_interface.acl_wrapper import AclFormat
 from atk.tasks.api_execute.aclnn_base_api import AclnnBaseApi
 from atk.tasks.backends.lib_interface.acl_wrapper import TensorPtr
 
-
-@register("function_aclnn_max_dim")
-class FunctionApi(BaseApi):
-    def __call__(self, input_data: InputDataset, with_output: bool = False):
-        if self.device == "cpu":
-            output = torch.max(input_data.kwargs["input"], input_data.kwargs["dim"], input_data.kwargs["keepdim"])
-        return output
-
-
 @register("aclnn_max_dim")
 class exec_max(AclnnBaseApi):
     def get_format(self, input_data:InputDataset, index=None, name=None):
@@ -42,6 +33,3 @@ class exec_max(AclnnBaseApi):
         if input_data.kwargs["format"] == "ND":
             return AclFormat.ACL_FORMAT_ND
         return AclFormat.ACL_FORMAT_ND
-
-    def get_cpp_func_signature_type(self):
-        return "aclStatus aclnnMaxDimGetWorkspaceSize(const aclTensor *self, int64_t dim, bool keepdim, aclTensor *out, aclTensor *indices, uint64_t *workspaceSize, aclOpExecutor **executor)"
