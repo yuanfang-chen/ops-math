@@ -21,12 +21,11 @@ class FunctionApi(BaseApi):
     def __call__(self, input_data: InputDataset, with_output: bool = False):
         if self.device == "cpu":
             mode = input_data.kwargs["mode"]
-            str_mode = None
-            if mode == 0:
-                str_mode = None
-            if mode == 1:
-                str_mode = "trunc"
-            if mode == 2:
-                str_mode = "floor"
+            mode_map ={
+                0: None,
+                1: "trunc",
+                2: "floor"
+            }
+            str_mode = mode_map.get(mode,None)
             output = torch.div(input_data.kwargs["self"], input_data.kwargs["other"], rounding_mode=str_mode)
         return output
