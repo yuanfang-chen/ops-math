@@ -17,7 +17,6 @@
 #include "math/zero_op/op_host/op_api/zero_op.h"
 #include "conversion/fill/op_host/op_api/fill.h"
 
-#include "op_api/op_api_def.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/op_dfx.h"
 #include "opdev/op_executor.h"
@@ -40,11 +39,11 @@ static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_VALUE = {
     op::DataType::DT_BF16, op::DataType::DT_BOOL};
 // Sort的indices支持的dtype
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_INT = {op::DataType::DT_INT64};
-// 910D Sort的self/value支持的dtype
-static const std::initializer_list<op::DataType> ASCEND910D_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT,  op::DataType::DT_BF16, op::DataType::DT_UINT8,
-    op::DataType::DT_INT8,    op::DataType::DT_INT16,  op::DataType::DT_INT32, op::DataType::DT_INT64,
-    op::DataType::DT_UINT16,  op::DataType::DT_UINT32, op::DataType::DT_UINT64};
+// 910_95 Sort的self/value支持的dtype
+static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT,  op::DataType::DT_BF16,   op::DataType::DT_UINT8,
+    op::DataType::DT_INT8,    op::DataType::DT_INT16,  op::DataType::DT_INT32,  op::DataType::DT_INT64,
+    op::DataType::DT_UINT16,  op::DataType::DT_UINT32, op::DataType::DT_UINT64, op::DataType::DT_BOOL};
 static const int64_t DIM_MAX = 8;
 
 
@@ -62,8 +61,8 @@ static inline bool CheckNotNull(const aclTensor *self, const aclTensor *values, 
 static inline bool CheckDtypeValid(const aclTensor *self, const aclTensor *values, const aclTensor *indices)
 {
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
-        OP_CHECK_DTYPE_NOT_SUPPORT(self, ASCEND910D_DTYPE_SUPPORT_LIST, return false);
-        OP_CHECK_DTYPE_NOT_SUPPORT(values, ASCEND910D_DTYPE_SUPPORT_LIST, return false);
+        OP_CHECK_DTYPE_NOT_SUPPORT(self, ASCEND910_95_DTYPE_SUPPORT_LIST, return false);
+        OP_CHECK_DTYPE_NOT_SUPPORT(values, ASCEND910_95_DTYPE_SUPPORT_LIST, return false);
         OP_CHECK_DTYPE_NOT_SUPPORT(indices, DTYPE_SUPPORT_LIST_INT, return false);
         return true;
     } else {
@@ -392,7 +391,7 @@ aclnnStatus aclnnSortGetWorkspaceSize(const aclTensor *self, bool stable, int64_
     }
 
     // kernel暂不支持bool输入，转为uint8进行计算
-    if (self->GetDataType() == op::DataType::DT_BOOL && GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
+    if (self->GetDataType() == op::DataType::DT_BOOL) {
         selfContiguous = l0op::Cast(selfContiguous, op::DataType::DT_UINT8, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_PARAM_NULLPTR);
     }
