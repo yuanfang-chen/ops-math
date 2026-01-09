@@ -33,13 +33,12 @@ SigmoidCrossEntropyWithLogitsV2算子TBE版本的整体流程图如下图所示�
 #### 1） 原型设计
 | 名称 | 类别 | dtype | format | shape | 介绍 |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| predict | 必选输入 | float16/float32/bfloat16* | ND/NC1HWC0/NDC1HWC0 | 任意形状（支持动态形状/动态秩） | 预测logits张量 |
-| target | 必选输入 | float16/float32/bfloat16* | 同predict | 同predict | 目标张量，与predict对齐 |
-| weight | 可选输入 | float16/float32/bfloat16* | 标量或可广播形状 | 与predict可广播 | 样本权重，可按元素广播 |
+| predict | 必选输入 | float16/float32/bfloat16 | ND/NC1HWC0/NDC1HWC0 | 任意形状（支持动态形状/动态秩） | 预测logits张量 |
+| target | 必选输入 | float16/float32/bfloat16 | 同predict | 同predict | 目标张量，与predict对齐 |
+| weight | 可选输入 | float16/float32/bfloat16 | 标量或可广播形状 | 与predict可广播 | 样本权重，可按元素广播 |
 | pos_weight | 可选输入 | float16/float32/bfloat16* | 标量或可广播形状 | 与predict可广播 | 正样本权重，仅作用于target=1分量 |
 | loss | 必选输出 | float16/float32 | 同predict | 与predict同shape | 逐元素交叉熵loss |
 | reduction | 可选属性 | str | --- | --- | none/sum/mean，AscendC核输出逐元素，最终规约由框架完成 |
-\* bfloat16视平台vcopy支持情况开启。
 #### 2）相关约束
 - predict/target形状必须一致；weight/pos_weight需可广播到predict形状。  
 - reduction仅影响框架侧后处理，AscendC核不在内核内做规约。
