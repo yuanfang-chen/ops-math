@@ -276,6 +276,7 @@ private:
 
         T padRightValue = prv;
         const uint16_t needPadRight = npr;
+        const uint16_t needPadRightSurplus = (prl != 0);
         const uint32_t padRightLen = prl;
         const uint16_t repeatTimes = rt;
         const uint32_t padWROffset = padParam.padWROffset;
@@ -300,7 +301,7 @@ private:
                     AscendC::MicroAPI::DataCopyUnAlign(outAddr, vReg, uReg, additionLen);
                 }
 
-                for (uint16_t k = 0; k < 1; k++) {
+                for (uint16_t k = 0; k < needPadRightSurplus; k++) {
                     outAddr = dstAddr + padWROffset + repeatTimes * additionLen;
                     AscendC::MicroAPI::DataCopyUnAlign(outAddr, vReg, uReg, padRightLen);
                 }

@@ -35,7 +35,6 @@ private:
     constexpr static uint32_t VL_RANGE_CNT = VL_SIZE / sizeof(RangeType);
     constexpr static uint32_t UB_AXES = (KEY / KEY_BASE) % KEY_BASE; // TilingKey倒数第二维为UB内轴个数
     constexpr static bool IS_REFLECT = (KEY / 1000) % KEY_BASE == 1; // TilingKey倒数第四维标识reflect还是symmetric
-    constexpr static uint32_t VL_SIZE = Ops::Base::GetVRegSize();
     constexpr static uint32_t VL_CNT = VL_SIZE / sizeof(T);
     constexpr static uint32_t BLOCK_SIZE = Ops::Base::GetUbBlockSize();
     constexpr static uint32_t BLOCK_NUM = BLOCK_SIZE / sizeof(T);
