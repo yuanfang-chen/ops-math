@@ -19,8 +19,8 @@ using namespace AscendC;
 namespace optiling {
 
 graphStatus Tiling4Split(TilingContext* context) {
-  OP_LOGD(context->GetNodeName(), "begin to do Tiling4Split");
-  auto compile_info = reinterpret_cast<const SplitVCompileInfo*>(context->GetCompileInfo());
+    OP_LOGD(context->GetNodeName(), "begin to do Tiling4Split");
+    auto compile_info = reinterpret_cast<const SplitVCompileInfo*>(context->GetCompileInfo());
 
     OP_LOGD(context->GetNodeName(), "DSL/TIK Tiling4Split is Null! Running AscendC tiling!");
     uint32_t maxCoreNum = compile_info->maxCoreNum;
@@ -37,8 +37,8 @@ graphStatus Tiling4Split(TilingContext* context) {
 }
 
 graphStatus TilingPrepare4Split(TilingParseContext* context) {
-  auto compile_info = context->GetCompiledInfo<SplitVCompileInfo>();
-  OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
+    auto compile_info = context->GetCompiledInfo<SplitVCompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
 
     OP_LOGD(context->GetNodeName(), "AscendC Tiling Starting!");
     auto platformInfo = context->GetPlatformInfo();
@@ -58,5 +58,5 @@ graphStatus TilingPrepare4Split(TilingParseContext* context) {
 }
 
 IMPL_OP_OPTILING(Split).Tiling(Tiling4Split)
-              .TilingParse<SplitVCompileInfo>(TilingPrepare4Split);
+                .TilingParse<SplitVCompileInfo>(TilingPrepare4Split);
 }  // namespace optiling
