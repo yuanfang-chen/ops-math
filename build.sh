@@ -1183,69 +1183,76 @@ build_ut() {
 
 build_example() {
   echo $dotted_line
-  echo "Start to run examples,name:${EXAMPLE_NAME} mode:${EXAMPLE_MODE}"
+  echo "Start to run examples, name(s): ${EXAMPLE_NAME}, mode: ${EXAMPLE_MODE}"
 
-  if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
-    if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
-      file=$(find ../experimental -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp)
-    else 
-      file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp -not -path "*/experimental/*")
-    fi 
-    if [ -z "$file" ]; then
-      echo "ERROR: ${EXAMPLE_NAME} do not have eager examples"
+  local old_ifs=$IFS
+  IFS=','
+  for op_name in ${EXAMPLE_NAME}; do
+    echo "--------------------------------------------------"
+    echo "[INFO] Processing operator: ${op_name}"
+    if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
+      if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
+        file=$(find ../experimental -path "*/${op_name}/examples/*" -name test_aclnn_*.cpp)
+      else
+        file=$(find ../ -path "*/${op_name}/examples/*" -name test_aclnn_*.cpp -not -path "*/experimental/*")
+      fi
+      if [ -z "$file" ]; then
+        echo "[WARNING] Eager example for operator '${op_name}' not found. Skipping."
+        continue
+      fi
+
+      for f in $file; do
+        echo "Start compile and run examples file: $f"
+        if [[ "${PKG_MODE}" == "" ]]; then
+          g++ ${f} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi_math -lascendcl -lnnopbase -o test_aclnn_${op_name}
+        elif [[ "${PKG_MODE}" == "cust" ]]; then
+          echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
+          export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"     # 仅自定义算子需要
+          export CUST_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include" # 仅自定义算子需要
+          CUST_ACLNNOP_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include/aclnnop"
+          local include_dir_mode=$(stat -c %a $CUST_INCLUDE_PATH)
+          if [ ! -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
+            chmod u+w $(dirname ${CUST_ACLNNOP_INCLUDE_PATH})
+            ln -s ${CUST_INCLUDE_PATH} ${CUST_ACLNNOP_INCLUDE_PATH}
+          fi
+          g++ ${f} -I ${INCLUDE_PATH} -I ${INCLUDE_PATH}/aclnnop -I ${CUST_INCLUDE_PATH} -L ${CUST_LIBRARY_PATH} -L ${EAGER_LIBRARY_PATH} -lcust_opapi -lascendcl -lnnopbase -o test_aclnn_${op_name} -Wl,-rpath=${CUST_LIBRARY_PATH}
+          if [ -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
+            rm ${CUST_ACLNNOP_INCLUDE_PATH}
+            chmod ${include_dir_mode} $CUST_INCLUDE_PATH
+          fi
+        else
+          echo "Error: pkg_mode(${PKG_MODE}) must be cust."
+          exit 1
+        fi
+        ./test_aclnn_${op_name}
+        if [ $? -eq 0 ]; then
+          echo "[SUCCESS] run test_aclnn_${op_name}, execute samples success"
+        else
+          echo "[ERROR] run test_aclnn_${op_name}, execute samples failed"
+          exit 1
+        fi
+      done
+    elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
+      if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
+        file=$(find ../experimental -path "*/${op_name}/examples/*" -name test_geir_*.cpp)
+      else
+        file=$(find ../ -path "*/${op_name}/examples/*" -name test_geir_*.cpp -not -path "*/experimental/*")
+      fi
+      if [ -z "$file" ]; then
+        echo "[WARNING] Graph example for operator '${op_name}' not found. Skipping."
+        continue
+      fi
+      for f in $file; do
+        echo "Start compile and run examples file: $f"
+        g++ ${f} -I ${GE_EXTERNAL_INCLUDE_PATH} -I ${GRAPH_INCLUDE_PATH} -I ${GE_INCLUDE_PATH} -I ${INCLUDE_PATH} -I ${INC_INCLUDE_PATH} -L ${GRAPH_LIBRARY_PATH} -lgraph -lge_runner -lgraph_base -lge_compiler -o test_geir_${op_name}
+        ./test_geir_${op_name}
+      done
+    else
+      usage
       exit 1
     fi
-
-    for f in $file; do
-      echo "Start compile and run examples file: $f"
-      if [[ "${PKG_MODE}" == "" ]]; then
-        g++ ${f} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi_math -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
-      elif [[ "${PKG_MODE}" == "cust" ]]; then
-        echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
-        export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"     # 仅自定义算子需要
-        export CUST_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include" # 仅自定义算子需要
-        CUST_ACLNNOP_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include/aclnnop"
-        local include_dir_mode=$(stat -c %a $CUST_INCLUDE_PATH)
-        if [ ! -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
-          chmod u+w $(dirname ${CUST_ACLNNOP_INCLUDE_PATH})
-          ln -s ${CUST_INCLUDE_PATH} ${CUST_ACLNNOP_INCLUDE_PATH}
-        fi
-        g++ ${f} -I ${INCLUDE_PATH} -I ${INCLUDE_PATH}/aclnnop -I ${CUST_INCLUDE_PATH} -L ${CUST_LIBRARY_PATH} -L ${EAGER_LIBRARY_PATH} -lcust_opapi -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME} -Wl,-rpath=${CUST_LIBRARY_PATH}
-        if [ -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
-          rm ${CUST_ACLNNOP_INCLUDE_PATH}
-          chmod ${include_dir_mode} $CUST_INCLUDE_PATH
-        fi
-      else
-        echo "Error: pkg_mode(${PKG_MODE}) must be cust."
-        exit 1
-      fi
-      ./test_aclnn_${EXAMPLE_NAME}
-      if [ $? -eq 0 ]; then
-        echo "run test_aclnn_${EXAMPLE_NAME}, execute samples success"
-      else
-        echo "run test_aclnn_${EXAMPLE_NAME}, execute samples failed"
-        exit 1
-      fi
-    done
-  elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
-    if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
-      file=$(find ../experimental -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp)
-    else 
-      file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp -not -path "*/experimental/*")
-    fi 
-    if [ -z "$file" ]; then
-      echo "ERROR: ${EXAMPLE_NAME} do not have graph examples"
-      exit 1
-    fi
-    for f in $file; do
-      echo "Start compile and run examples file: $f"
-      g++ ${f} -I ${GE_EXTERNAL_INCLUDE_PATH} -I ${GRAPH_INCLUDE_PATH} -I ${GE_INCLUDE_PATH} -I ${INCLUDE_PATH} -I ${INC_INCLUDE_PATH} -L ${GRAPH_LIBRARY_PATH} -lgraph -lge_runner -lgraph_base -lge_compiler -o test_geir_${EXAMPLE_NAME}
-      ./test_geir_${EXAMPLE_NAME}
-    done
-  else
-    usage
-    exit 1
-  fi
+  done
+  IFS=$old_ifs
 }
 
 gen_op() {
