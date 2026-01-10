@@ -136,10 +136,6 @@ static aclnnStatus GetWorkspaceSizeCommon(
     auto ret = CheckParams(self, other, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
-    if (self->GetStorageFormat() != Format::FORMAT_ND) {
-        OP_LOGW("Format only support ND");
-    }
-    
     // Mod算子的空tensor在kernel中支持，对标竞品根据算子实际情况补充
     if (self->IsEmpty() || other->IsEmpty()) {
         *workspaceSize = 0;
