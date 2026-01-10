@@ -21,6 +21,7 @@ constexpr int64_t MOVE_ALIGN_CACHE_LINE_FACTOR = 4;
 constexpr int64_t NDDMA_CACHE_LINE_FACTOR = 2;
 constexpr int64_t DOUBLE_BUFFER = 2;
 constexpr int64_t UNCONST_BEGIN_VALUE = -10; // unconst场景下，用-10标识需要从kernel获取
+constexpr int64_t GATHER_MAX_IDX = 65536;
 
 static const int INDEX_X = 0;
 static const int INDEX_BEGIN = 1;
@@ -101,7 +102,7 @@ void StrideSliceTiling::CalInputOutputSize()
         inputProd *= inputShape.GetDim(i);
         inputShapeProd_[i] = inputProd;
     }
-    if (outputShapeProd_[0] > MAX_UINT32_NUM || (dimNum_ > 1 && inputShapeProd_[1] > MAX_UINT32_NUM)) {
+    if (outputShapeProd_[0] > MAX_UINT32_NUM || inputShapeProd_[0] > MAX_UINT32_NUM) {
         isShapeExceedUint32_ = true;
     }
     if (outputShapeProd_[0] <= SIMT_MIN_OUTPUT_SIZE) {
@@ -253,11 +254,19 @@ void StrideSliceTiling::CalcUbSplitInfo()
 void StrideSliceTiling::CalcUbSplitInfoNeg()
 {
     int32_t ubInFactor = isNddma_ ? 1 : std::abs(lastOneStride_);
+    ubInFactor = std::max(ubInFactor, 1);
     // 开启db： 2*UbIn + 2*UbOut = 2*UbOut*ubInFactor + 2*UbOut = ubSize_
     int32_t ubOutBase = static_cast<int32_t>(
         (ubSize_ - UB_RESERVE_SIZE) / DOUBLE_BUFFER / (ubInFactor + 1) / cacheLineSize_ * cacheLineSize_);
-    ubElementNum_ = ubOutBase / xDtypeSize_;
+    ubOutBase = std::max(ubOutBase, static_cast<int32_t>(cacheLineSize_));
     ubSizeInput_ = static_cast<int64_t>(ubOutBase * ubInFactor);
+    // B8/B16使用uint16作为gather的索引，这里限制一下，保证不超过uint16的最大值。限制输入大小不超过64KB
+    if (ubSizeInput_ > GATHER_MAX_IDX) {
+        ubOutBase = GATHER_MAX_IDX / ubInFactor / cacheLineSize_ * cacheLineSize_;
+        ubOutBase = std::max(ubOutBase, static_cast<int32_t>(cacheLineSize_));
+        ubSizeInput_ = static_cast<int64_t>(ubOutBase * ubInFactor);
+    }
+    ubElementNum_ = ubOutBase / xDtypeSize_;
     ubSizeOutput_ = ubOutBase;
 
     // moveAlign和nddma、gather/ub2ub，都要求最后一维ub内按block对齐
