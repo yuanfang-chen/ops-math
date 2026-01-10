@@ -69,7 +69,7 @@
 ## 约束说明
 
 - 确定性计算：
-  - aclnnReduceMeanV2默认确定性实现。
+  - aclnnMeanV2默认确定性实现。
 
 ## 调用示例
 

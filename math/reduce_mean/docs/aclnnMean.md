@@ -85,7 +85,7 @@
 ## 约束说明
 
 - 确定性计算：
-  - aclnnReduceMean默认确定性实现。
+  - aclnnMean默认确定性实现。
 
 
 ## 调用示例
