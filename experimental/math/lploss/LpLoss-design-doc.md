@@ -6,7 +6,7 @@
 
 ## 1.2背景介绍
 
-### 1.2.1 ReduceLogSumExp算子实现优化
+### 1.2.1 LpLoss算子实现优化
 
 基于LpLoss算子历史TBE版本使用Ascend C编程语言进行优化。
 
