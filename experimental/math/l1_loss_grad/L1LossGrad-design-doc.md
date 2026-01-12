@@ -19,7 +19,7 @@ kernel实现：
 ### 1.2.2 L1LossGrad算子现状分析
 
 基于 L1LossGrad 算子 TBE 版本的功能分析，当前支持的能力如下：
-输入 `predict`、`label`、`grads` 均支持 float16**、**float32 和 bfloat16 三种数据格式。算子信息库配置显示其支持动态形状（Dynamic Shape）和动态秩（Dynamic Rank）输入。
+输入 `predict`、`label`、`grads` 均支持 float16、float32 和 bfloat16 三种数据格式。算子信息库配置显示其支持动态形状（Dynamic Shape）和动态秩（Dynamic Rank）输入。
 
 平台自适应与精度处理内部计算精度根据平台能力自适应选择策略：
 
