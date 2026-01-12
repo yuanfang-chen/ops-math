@@ -119,14 +119,15 @@ bash build.sh --run_example add_example eager cust --vendor_name=custom
 ```
 > 预期输出：打印算子`AddExample`的加法计算结果，表明算子已成功部署并正确执行。
 ```
-add_example result[0] is: 2.000000
-add_example result[1] is: 2.000000
-add_example result[2] is: 2.000000
-add_example result[3] is: 2.000000
-add_example result[4] is: 2.000000
-add_example result[5] is: 2.000000
-add_example result[6] is: 2.000000
-add_example result[7] is: 2.000000
+add_example first input[0] is: 1.000000, second input[0] is: 1.000000, result[0] is: 2.000000
+add_example first input[1] is: 1.000000, second input[1] is: 1.000000, result[1] is: 2.000000
+add_example first input[2] is: 1.000000, second input[2] is: 1.000000, result[2] is: 2.000000
+add_example first input[3] is: 1.000000, second input[3] is: 1.000000, result[3] is: 2.000000
+add_example first input[4] is: 1.000000, second input[4] is: 1.000000, result[4] is: 2.000000
+add_example first input[5] is: 1.000000, second input[5] is: 1.000000, result[5] is: 2.000000
+add_example first input[6] is: 1.000000, second input[6] is: 1.000000, result[6] is: 2.000000
+add_example first input[7] is: 1.000000, second input[7] is: 1.000000, result[7] is: 2.000000
+...
 ```
 
 成功运行AddExample算子后，我们尝试修改这个算子的核函数代码。
@@ -134,16 +135,20 @@ add_example result[7] is: 2.000000
 ## 三、算子开发
 
 ### 1. 修改kernel实现
-找到AddExample算子的核心kernel实现文件`ops-math/examples/add_example/op_kernel/add_example.h`，尝试在Init函数中增加打印：
+找到AddExample算子的核心kernel实现文件`ops-math/examples/add_example/op_kernel/add_example.h`，尝试将算子中的Add操作改为Mul操作：
 
 ```
-__aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const AddExampleTilingData* tilingData)
+__aicore__ inline void AddExample<T>::Compute(int32_t progress)
 {
-    // === 在此处添加一行调试打印 ===
-    AscendC::PRINTF("This is AddExample Kernel Init.\n");
-
-    blockLength_ = (tilingData->totalLength + AscendC::GetBlockNum() - 1) / AscendC::GetBlockNum();
-    // ... 后续原有代码 ...
+    AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
+    AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
+    AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
+    // === 在此处将Add替换为Mul ===
+    // AscendC::Add(zLocal, xLocal, yLocal, tileLength_);
+    AscendC::Mul(zLocal, xLocal, yLocal, tileLength_);
+    outputQueueZ.EnQue<T>(zLocal);
+    inputQueueX.FreeTensor(xLocal);
+    inputQueueY.FreeTensor(yLocal);
 }
 ```
 保存修改。
@@ -154,7 +159,18 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
 1. **重新编译**：回到根目录，`bash build.sh --pkg --soc=ascend910b --ops=add_example`。
 2. **重新安装**：`./build_out/cann-ops-math-*linux*.run`
 3. **重新验证**：`bash build.sh --run_example add_example eager cust --vendor_name=custom`。
-4. **成功标志**：在运行结果中，除了计算结果，你应能看到打印的"This is AddExample Kernel Init."信息。
+4. **成功标志**：输出结果变成乘法结果。
+```
+add_example first input[0] is: 1.000000, second input[0] is: 1.000000, result[0] is: 1.000000
+add_example first input[1] is: 1.000000, second input[1] is: 1.000000, result[1] is: 1.000000
+add_example first input[2] is: 1.000000, second input[2] is: 1.000000, result[2] is: 1.000000
+add_example first input[3] is: 1.000000, second input[3] is: 1.000000, result[3] is: 1.000000
+add_example first input[4] is: 1.000000, second input[4] is: 1.000000, result[4] is: 1.000000
+add_example first input[5] is: 1.000000, second input[5] is: 1.000000, result[5] is: 1.000000
+add_example first input[6] is: 1.000000, second input[6] is: 1.000000, result[6] is: 1.000000
+add_example first input[7] is: 1.000000, second input[7] is: 1.000000, result[7] is: 1.000000
+...
+```
 
 ## 四、算子调试能力
 以`AddExample`算子为例，在算子中添加打印和采集性能数据。
