@@ -43,7 +43,7 @@ kernel实现：
 
 L1LossGrad算子TBE版本的整体流程图如下图所示：
 
-![TBE流程图](https://raw.gitcode.com/user-images/assets/8957366/30dae107-e3f2-4069-bf09-0be0226726bd/TBE流程图.png 'TBE流程图.png')
+![TBE流程图](C:\Users\27720\Desktop\算子设计文档\TBE流程图.png)
 
 
 
@@ -61,13 +61,13 @@ L1LossGrad算子TBE版本的整体流程图如下图所示：
 
 #### 1) 原型设计
 
-| **名称**  | **类别** | **dtype**                | **format** | **shape**                      | **介绍**                                                     |
-| --------- | -------- | ------------------------ | ---------- | ------------------------------ | ------------------------------------------------------------ |
-| grads     | 必选输入 | float16/float32/bfloat16 | ND         | 任意形状 (支持动态形状/动态秩) | 输入的梯度张量，表示上一层传回的梯度，形状需与` predict `保持一致。 |
-| predict   | 必选输入 | float16/float32/bfloat16 | ND         | 任意形状 (支持动态形状/动态秩) | 预测值张量，数据类型需与 `grads` 一致。                      |
-| label     | 必选输入 | float16/float32/bfloat16 | ND         | 任意形状 (支持动态形状/动态秩) | 真实标签张量，数据类型需与 `grads` 一致。                    |
-| y         | 必选输出 | float16/float32/bfloat16 | ND         | 与输入 `predict` 形状一致      | 输出梯度张量。计算公式为 $dx = \text{grads} \times \text{sign}(\text{predict} - \text{label}) \\$ |
-| reduction | 可选属性 | String                   | ---        | ---                            | 指定归约模式，支持 "none"、"mean"、"sum"。默认为 "mean"。若为 "mean"，输出结果会除以输入元素总数 $N$ 进行缩放。 |
+|   **名称**    | **类别** |        **dtype**         | **format** |           **shape**            |                           **介绍**                           |
+| :-----------: | :------: | :----------------------: | :--------: | :----------------------------: | :----------------------------------------------------------: |
+|   **grads**   | 必选输入 | float16/float32/bfloat16 |     ND     | 任意形状 (支持动态形状/动态秩) | 输入的梯度张量，表示上一层传回的梯度，形状需与` predict `保持一致。 |
+|  **predict**  | 必选输入 | float16/float32/bfloat16 |     ND     | 任意形状 (支持动态形状/动态秩) |           预测值张量，数据类型需与 `grads` 一致。            |
+|   **label**   | 必选输出 | float16/float32/bfloat16 |     ND     | 任意形状 (支持动态形状/动态秩) |          真实标签张量，数据类型需与 `grads` 一致。           |
+|     **y**     | 必选属性 | loat16/float32/bfloat16  |     ND     |   与输入 `predict` 形状一致    | 输出梯度张量。计算公式为 $dx = \text{grads} \times \text{sign}(\text{predict} - \text{label}) \\$ |
+| **reduction** | 可选属性 |          string          |     -      |               -                | 指定归约模式，支持 "none"、"mean"、"sum"。默认为 "mean"。若为 "mean"，输出结果会除以输入元素总数 $N$ 进行缩放。 |
 
 #### 2)相关约束
 
@@ -233,7 +233,7 @@ Kernel侧核心分为 Init 初始化阶段和 Process 计算阶段，其中 Proc
 
 #### 3.2.2.2 AscendC实现流程图
 
-![AscendC流程图](https://raw.gitcode.com/user-images/assets/8957366/2e5a828f-0d2d-40a9-ac59-543ca02db2c4/AscendC流程图.png 'AscendC流程图.png')
+![AscendC流程图](C:\Users\27720\Desktop\算子设计文档\AscendC流程图.png)
 
 #### 3.2.2.3 AscendC实现流程图与TBE流程图存在差异点和原因
 
