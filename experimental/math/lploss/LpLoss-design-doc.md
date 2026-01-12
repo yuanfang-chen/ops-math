@@ -36,7 +36,7 @@ LpLoss算子（TBE）实现路径和相关API路径
 
 LpLoss算子TBE版本的整体流程图如下图所示：
 
-![Lp_loss算子tbe整体流程图](C:\Users\leiya\Desktop\华为\流程图\Lp_loss算子tbe整体流程图.png)
+![Lp_loss算子tbe整体流程图](https://raw.gitcode.com/user-images/assets/8957047/f70eea4e-b965-46be-b435-c2878719e2ff/Lp_loss算子tbe整体流程图.png 'Lp_loss算子tbe整体流程图.png')
 
 
 
@@ -134,7 +134,7 @@ LpLoss算子TBE版本的整体流程图如下图所示：
 
 #### 3.2.2.2 AscendC实现流程图
 
-![lp_lossAscend c流程图](C:\Users\leiya\Desktop\华为\流程图\lp_lossAscend c流程图.png)
+![lp_lossAscend c流程图](https://raw.gitcode.com/user-images/assets/8957047/21bcd1ee-af90-469c-9259-096383843f5d/lp_lossAscend_c流程图.png 'lp_lossAscend c流程图.png')
 
 
 
