@@ -110,7 +110,7 @@ private:
     int64_t coreOutputNum_;
 
     // ========== LargeSingle 模式状态 ==========
-    float partialMin_;          // 跨 tile 的部分最小值 (使用 float 避免 half 比较限制)
+    float partialMin_;          // 跨 tile 的最小值
     int32_t currentReduceIdx_;  // 当前正在处理的归约索引
     int32_t tileInReduceIdx_;   // 当前 tile 在归约中的索引
 };
@@ -392,20 +392,34 @@ __aicore__ inline void KernelReduceAll::CopyOutContiguous(int32_t tileIdx)
     LocalTensor<int8_t> yLocal = outQueueY_.DeQue<int8_t>();
 
     int64_t outOffset;
-    int64_t copyLen;
+    int64_t actualNum;  // 实际需要写入的元素数量
 
     if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::BATCH)) {
         // Batch 模式：输出多个结果
         int64_t batchNum = curTileSize_ / reduceSize_;
         outOffset = tileIdx * tileBatchNum_;
-        copyLen = ((batchNum * sizeof(int8_t) + BLOCK_SIZE - 1) / BLOCK_SIZE) * (BLOCK_SIZE / sizeof(int8_t));
+        actualNum = batchNum;
     } else {
         // LargeSingle 模式：输出一个结果
         outOffset = currentReduceIdx_ - 1;  // currentReduceIdx_ 已经加1了
-        copyLen = ((1 * sizeof(int8_t) + BLOCK_SIZE - 1) / BLOCK_SIZE) * (BLOCK_SIZE / sizeof(int8_t));
+        actualNum = 1;
     }
 
-    DataCopy(yGm_[outOffset], yLocal, static_cast<uint32_t>(copyLen));
+    // 检查是否可以安全使用 DataCopy（需要满足 32B 对齐且不会越界）
+    // 计算剩余输出空间
+    int64_t remainingOutput = coreOutputNum_ - outOffset;
+    int64_t copyLen = ((actualNum * sizeof(int8_t) + BLOCK_SIZE - 1) / BLOCK_SIZE) * (BLOCK_SIZE / sizeof(int8_t));
+
+    if (copyLen <= remainingOutput) {
+        // 有足够空间，可以使用 DataCopy
+        DataCopy(yGm_[outOffset], yLocal, static_cast<uint32_t>(copyLen));
+    } else {
+        // 空间不足，逐个写入避免越界
+        for (int64_t i = 0; i < actualNum; i++) {
+            yGm_.SetValue(outOffset + i, yLocal.GetValue(i));
+        }
+    }
+
     outQueueY_.FreeTensor(yLocal);
 }
 
@@ -415,21 +429,35 @@ __aicore__ inline void KernelReduceAll::CopyOutStrided(int32_t tileIdx)
     LocalTensor<int8_t> yLocal = outQueueY_.DeQue<int8_t>();
 
     int64_t outOffset;
+    int64_t actualNum;
+
     if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::BATCH)) {
         int64_t batchNum = curTileSize_ / reduceSize_;
         outOffset = tileIdx * tileBatchNum_;
+        actualNum = batchNum;
 
-        DataCopyParams copyParams;
-        copyParams.blockCount = static_cast<uint16_t>(batchNum);
-        copyParams.blockLen = 1;
-        copyParams.srcStride = 0;
-        copyParams.dstStride = static_cast<uint16_t>(dstStride_ / BLOCK_SIZE);
+        // 检查剩余输出空间
+        int64_t remainingOutput = coreOutputNum_ - outOffset;
+        int64_t copyLen = ((actualNum * sizeof(int8_t) + BLOCK_SIZE - 1) / BLOCK_SIZE) * (BLOCK_SIZE / sizeof(int8_t));
 
-        DataCopy(yGm_[outOffset], yLocal, copyParams);
+        if (copyLen <= remainingOutput && dstStride_ == 0) {
+            // 有足够空间且无跳步，可以使用简单 DataCopy
+            DataCopy(yGm_[outOffset], yLocal, static_cast<uint32_t>(copyLen));
+        } else if (dstStride_ > 0) {
+            // 跳步模式，逐个写入
+            for (int64_t i = 0; i < actualNum; i++) {
+                yGm_.SetValue(outOffset + i * (dstStride_ / sizeof(int8_t)), yLocal.GetValue(i));
+            }
+        } else {
+            // 空间不足，逐个写入
+            for (int64_t i = 0; i < actualNum; i++) {
+                yGm_.SetValue(outOffset + i, yLocal.GetValue(i));
+            }
+        }
     } else {
         outOffset = currentReduceIdx_ - 1;
-        int64_t copyLen = ((1 * sizeof(int8_t) + BLOCK_SIZE - 1) / BLOCK_SIZE) * (BLOCK_SIZE / sizeof(int8_t));
-        DataCopy(yGm_[outOffset], yLocal, static_cast<uint32_t>(copyLen));
+        // LargeSingle 模式：只写一个元素
+        yGm_.SetValue(outOffset, yLocal.GetValue(0));
     }
 
     outQueueY_.FreeTensor(yLocal);
