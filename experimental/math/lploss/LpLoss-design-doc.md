@@ -36,7 +36,7 @@ LpLoss算子（TBE）实现路径和相关API路径
 
 LpLoss算子TBE版本的整体流程图如下图所示：
 
-![Lp_loss算子tbe整体流程图](https://raw.gitcode.com/user-images/assets/8957047/f70eea4e-b965-46be-b435-c2878719e2ff/Lp_loss算子tbe整体流程图.png 'Lp_loss算子tbe整体流程图.png')
+![Lp_loss算子tbe整体流程图](C:\Users\leiya\Desktop\华为\流程图\Lp_loss算子tbe整体流程图.png)
 
 
 
@@ -54,13 +54,13 @@ LpLoss算子TBE版本的整体流程图如下图所示：
 
 **1) 原型设计**
 
-| **名称**      | **类别** | **dtype**                  | **format** | **shape**                      | **介绍**                                                     |
-| ------------- | -------- | -------------------------- | ---------- | ------------------------------ | ------------------------------------------------------------ |
-| **predict**   | 必选输入 | float16, float32, bfloat16 | ND         | 任意形状 (支持动态形状/动态秩) | 预测值张量，作为损失计算的被减数。                           |
-| **label**     | 必选输入 | float16, float32, bfloat16 | ND         | 与 predict 形状一致            | 真实标签张量，作为损失计算的减数。                           |
-| **y**         | 必选输出 | float16, float32, bfloat16 | ND         | 由 reduction 属性决定          | 输出张量。若 reduction 为 'none'，形状与输入一致；若为 'mean' 或 'sum'，则输出为标量 (全归约)。 |
-| **p**         | 必选属性 | int                        | -          | -                              | 范数阶数。当前仅支持取值为 1，即计算 L1 Loss。               |
-| **reduction** | 可选属性 | string                     | -          | -                              | 指定输出的归约模式。可选值为 'none', 'mean', 'sum'，默认值为 'mean'。 |
+|   **名称**    | **类别** |         **dtype**          | **format** |           **shape**            |                           **介绍**                           |
+| :-----------: | :------: | :------------------------: | :--------: | :----------------------------: | :----------------------------------------------------------: |
+|  **predict**  | 必选输入 | float16, float32, bfloat16 |     ND     | 任意形状 (支持动态形状/动态秩) |              预测值张量，作为损失计算的被减数。              |
+|   **label**   | 必选输入 | float16, float32, bfloat16 |     ND     |      与 predict 形状一致       |              真实标签张量，作为损失计算的减数。              |
+|     **y**     | 必选输出 | float16, float32, bfloat16 |     ND     |     由 reduction 属性决定      | 输出张量。若 reduction 为 'none'，形状与输入一致；若为 'mean' 或 'sum'，则输出为标量 (全归约)。 |
+|     **p**     | 必选属性 |            int             |     -      |               -                |        范数阶数。当前仅支持取值为 1，即计算 L1 Loss。        |
+| **reduction** | 可选属性 |           string           |     -      |               -                | 指定输出的归约模式。可选值为 'none', 'mean', 'sum'，默认值为 'mean'。 |
 
 **2) 相关约束**
 
@@ -134,7 +134,7 @@ LpLoss算子TBE版本的整体流程图如下图所示：
 
 #### 3.2.2.2 AscendC实现流程图
 
-![lp_lossAscend c流程图](https://raw.gitcode.com/user-images/assets/8957047/21bcd1ee-af90-469c-9259-096383843f5d/lp_lossAscend_c流程图.png 'lp_lossAscend c流程图.png')
+![lp_lossAscend c流程图](C:\Users\leiya\Desktop\华为\流程图\lp_lossAscend c流程图.png)
 
 
 
