@@ -16,6 +16,7 @@
 #include <type_traits>
 #include "arch35/im2col_tilingdata.h"
 #include "arch35/im2col_tilingkey.h"
+#include "arch35/im2col_gather_cut_hw.h"
 
 using namespace AscendC;
 using namespace Im2col;
@@ -38,6 +39,23 @@ __aicore__ inline void Im2colNCHWCutHW(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, 
     TPipe pipe;
 
     GET_TILING_DATA_WITH_STRUCT(Im2ColNCHWTilingData, tilingData, tiling);
+    if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
+        Im2colGatherCutHw<uint8_t, uint16_t, int16_t, isPadding> op(pipe);
+        op.Init(x, y, &tilingData);
+        op.Process();
+    } else if constexpr (sizeof(DTYPE_X) == sizeof(int16_t)) {
+        Im2colGatherCutHw<uint16_t, uint16_t, int16_t, isPadding> op(pipe);
+        op.Init(x, y, &tilingData);
+        op.Process();
+    } else if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
+        Im2colGatherCutHw<uint32_t, uint32_t, int32_t, isPadding> op(pipe);
+        op.Init(x, y, &tilingData);
+        op.Process();
+    } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
+        Im2colGatherCutHw<uint64_t, uint64_t, int64_t, isPadding> op(pipe);
+        op.Init(x, y, &tilingData);
+        op.Process();
+    }
 }
 
 template <bool isPadding, uint8_t ubAxis>
