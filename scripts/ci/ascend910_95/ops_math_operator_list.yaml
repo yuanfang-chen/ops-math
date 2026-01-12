@@ -29,10 +29,12 @@ operator_group_1:
   - bias_add
   - bias_add_grad
   - bincount
+  - broadcast_to
   - bitwise_and
   - bitwise_or
   - ceil
   - cos
+  - cast
   - cumsum
   - diag_part
 operator_group_2:
