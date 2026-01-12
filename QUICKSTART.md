@@ -132,7 +132,7 @@ docker run --name cann_container --device /dev/davinci0 --device /dev/davinci_ma
 以AddExample算子为例，编译命令如下：
 
 ```bash
-bash build.sh --pkg --soc=ascend910b --ops=add_example
+bash build.sh --pkg --soc=ascend910b --ops=add_example -j16
 ```
 
 若提示如下信息，说明编译成功。
