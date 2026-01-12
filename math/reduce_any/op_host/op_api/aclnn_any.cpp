@@ -142,7 +142,9 @@ static bool IsNonContiguousSupport(const aclTensor* self)
     if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95){
         return false;
     }
-    OP_CHECK_DTYPE_NOT_SUPPORT(self, NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST, return false);
+    if(!CheckType(self->GetDataType(), NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST)){
+        return false;
+    }
     if (!op::IsReduceNonContiguousSupport(self)){
         return false;
     }
@@ -175,6 +177,7 @@ aclnnStatus aclnnAnyGetWorkspaceSize(
         return ACLNN_SUCCESS;
     }
     if (IsNonContiguousSupport(self)) {
+        OP_LOGI("Entering NonContiguous Reduce Any");
         auto selfContiguous = uniqueExecutor.get()->CreateView(
             self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
         auto anyResult = l0op::ReduceAny(selfContiguous, dim, keepdim, uniqueExecutor.get());
@@ -184,6 +187,7 @@ aclnnStatus aclnnAnyGetWorkspaceSize(
         auto viewCopyResult = l0op::ViewCopy(anyResult, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
+        OP_LOGI("Entering Contiguous Reduce Any");
         auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 

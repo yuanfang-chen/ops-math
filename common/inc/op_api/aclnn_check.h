@@ -130,7 +130,7 @@ namespace op {
     return false;
 }
 
-//IsReduceNonContiguousSupport 判断Tensor是否只是silce和stride_silce场景
+// IsReduceNonContiguousSupport 判断Tensor是否只是silce和stride_silce场景
 inline bool IsReduceNonContiguousSupport(const aclTensor* x)
 {
     constexpr int MAX_DIM_SUPPORT = 4;
@@ -141,24 +141,18 @@ inline bool IsReduceNonContiguousSupport(const aclTensor* x)
 
     auto viewShape = x->GetViewShape();
     auto viewStrides = x->GetViewStrides();
-    auto storageShape = x->GetStorageShape();
-    int64_t storageStride = 1;
 
     if (viewShape.GetDimNum() > MAX_DIM_SUPPORT) { // 不支持大于4维
+        OP_LOGD(" NonContiguous not Support dim > 4");
         return false;
     }
-
-    if (storageShape.GetDimNum() != viewShape.GetDimNum()) { //不支持维度不同
+    if(viewStrides[viewShape.GetDimNum() - 1] <= 0){
+        OP_LOGD("NonContiguous not Support strides <= 0");
         return false;
     }
-
-    for (int i = viewShape.GetDimNum() - 1; i >= 0; i--) {
-        if (viewStrides[i] <= 0 ||
-            viewStrides[i] % storageStride != 0) { // 不支持负步长和broadcast 合轴，拆轴，保证了步长大于0且能整除
-            return false;
-        }
-        storageStride *= storageShape[i];
-        if ((viewShape[i] * viewStrides[i] > storageStride)) {
+    for (int i = viewShape.GetDimNum() - 1; i > 0; i--) {
+        if ((viewShape[i] - 1) * viewStrides[i] >= viewStrides[i - 1]) {
+            OP_LOGD("as_stride,transpose NonContiguous not Support");
             return false; // 不支持as_stride,transpose
         }
     }
