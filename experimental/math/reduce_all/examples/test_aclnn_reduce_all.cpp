@@ -102,8 +102,7 @@ int main()
     };
 
     // axes: 沿最后一维归约
-    std::vector<int64_t> axesShape = {1};
-    std::vector<int32_t> axesData = {-1};
+    std::vector<int64_t> axesData = {-1};  // 使用 int64_t 作为 aclIntArray
 
     // 输出 y: shape [2] (keep_dims=false)
     std::vector<int64_t> yShape = {2};
@@ -118,40 +117,40 @@ int main()
         }
         LOG_PRINT("\n");
     }
-    LOG_PRINT("  Axes: [%d] (reduce along last dimension)\n", axesData[0]);
+    LOG_PRINT("  Axes: [%ld] (reduce along last dimension)\n", axesData[0]);
     LOG_PRINT("  Output y shape: [%ld]\n", yShape[0]);
     LOG_PRINT("  keep_dims: false\n\n");
 
-    // 3. 创建 aclTensor
+    // 3. 创建 aclTensor 和 aclIntArray
     LOG_PRINT("[Step 3] Creating aclTensors and copying data to device...\n");
-    void* xAddr = nullptr;
-    void* axesAddr = nullptr;
-    void* yAddr = nullptr;
-    aclTensor* x = nullptr;
-    aclTensor* axes = nullptr;
-    aclTensor* y = nullptr;
+    void* selfAddr = nullptr;
+    void* outAddr = nullptr;
+    aclTensor* self = nullptr;
+    aclTensor* out = nullptr;
+    aclIntArray* dim = nullptr;
 
-    ret = CreateAclTensor(xData, xShape, &xAddr, aclDataType::ACL_INT8, &x);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for x failed\n"); return ret);
-    LOG_PRINT("  Created tensor x, device addr: %p\n", xAddr);
+    ret = CreateAclTensor(xData, xShape, &selfAddr, aclDataType::ACL_INT8, &self);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for self failed\n"); return ret);
+    LOG_PRINT("  Created tensor self, device addr: %p\n", selfAddr);
 
-    ret = CreateAclTensor(axesData, axesShape, &axesAddr, aclDataType::ACL_INT32, &axes);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for axes failed\n"); return ret);
-    LOG_PRINT("  Created tensor axes, device addr: %p\n", axesAddr);
+    // 创建 dim 作为 aclIntArray
+    dim = aclCreateIntArray(axesData.data(), axesData.size());
+    CHECK_RET(dim != nullptr, LOG_PRINT("aclCreateIntArray for dim failed\n"); return -1);
+    LOG_PRINT("  Created aclIntArray dim\n");
 
-    ret = CreateAclTensor(yData, yShape, &yAddr, aclDataType::ACL_INT8, &y);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for y failed\n"); return ret);
-    LOG_PRINT("  Created tensor y, device addr: %p\n", yAddr);
+    ret = CreateAclTensor(yData, yShape, &outAddr, aclDataType::ACL_INT8, &out);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensor for out failed\n"); return ret);
+    LOG_PRINT("  Created tensor out, device addr: %p\n", outAddr);
     LOG_PRINT("[Step 3] All tensors created successfully.\n\n");
 
-    // 4. 调用 aclnnReduceAll
-    LOG_PRINT("[Step 4] Calling aclnnReduceAllGetWorkspaceSize...\n");
-    bool keepDims = false;
+    // 4. 调用 aclnnAll
+    LOG_PRINT("[Step 4] Calling aclnnAllGetWorkspaceSize...\n");
+    bool keepdim = false;
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
 
-    ret = aclnnReduceAllGetWorkspaceSize(x, axes, keepDims, y, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceAllGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnAllGetWorkspaceSize(self, dim, keepdim, out, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAllGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     LOG_PRINT("  Workspace size: %lu bytes\n", workspaceSize);
     LOG_PRINT("  Executor created: %p\n", executor);
 
@@ -165,10 +164,10 @@ int main()
     }
     LOG_PRINT("[Step 4] GetWorkspaceSize completed.\n\n");
 
-    LOG_PRINT("[Step 5] Executing aclnnReduceAll...\n");
-    ret = aclnnReduceAll(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceAll failed. ERROR: %d\n", ret); return ret);
-    LOG_PRINT("[Step 5] aclnnReduceAll submitted to stream.\n\n");
+    LOG_PRINT("[Step 5] Executing aclnnAll...\n");
+    ret = aclnnAll(workspaceAddr, workspaceSize, executor, stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAll failed. ERROR: %d\n", ret); return ret);
+    LOG_PRINT("[Step 5] aclnnAll submitted to stream.\n\n");
 
     // 5. 同步等待
     LOG_PRINT("[Step 6] Synchronizing stream...\n");
@@ -179,7 +178,7 @@ int main()
     // 6. 读取结果
     LOG_PRINT("[Step 7] Reading result from device...\n");
     std::vector<int8_t> resultData(GetShapeSize(yShape));
-    ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(int8_t), yAddr,
+    ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(int8_t), outAddr,
                       resultData.size() * sizeof(int8_t), ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy result failed. ERROR: %d\n", ret); return ret);
     LOG_PRINT("[Step 7] Result copied to host.\n\n");
@@ -199,9 +198,9 @@ int main()
         LOG_PRINT("]\n");
     }
 
-    LOG_PRINT("\nAxes: [%d] (last dimension)\n", axesData[0]);
-    LOG_PRINT("Operation: ReduceAll (logical AND reduction)\n");
-    LOG_PRINT("keep_dims: %s\n\n", keepDims ? "true" : "false");
+    LOG_PRINT("\nAxes: [%ld] (last dimension)\n", axesData[0]);
+    LOG_PRINT("Operation: All (logical AND reduction)\n");
+    LOG_PRINT("keepdim: %s\n\n", keepdim ? "true" : "false");
 
     LOG_PRINT("Output y (shape [%ld]):\n", yShape[0]);
     LOG_PRINT("  Actual:   [");
@@ -238,12 +237,11 @@ int main()
 
     // 8. 清理资源
     LOG_PRINT("[Step 8] Cleaning up resources...\n");
-    aclDestroyTensor(x);
-    aclDestroyTensor(axes);
-    aclDestroyTensor(y);
-    aclrtFree(xAddr);
-    aclrtFree(axesAddr);
-    aclrtFree(yAddr);
+    aclDestroyTensor(self);
+    aclDestroyIntArray(dim);
+    aclDestroyTensor(out);
+    aclrtFree(selfAddr);
+    aclrtFree(outAddr);
     if (workspaceAddr != nullptr) {
         aclrtFree(workspaceAddr);
     }

@@ -49,59 +49,40 @@ constexpr uint32_t REDUCE_ALL_COMPUTE_LARGE_SINGLE = 1;
 struct ReduceAllCompileInfo {};
 
 /**
- * @brief 从输入 tensor 读取 axes 数据
+ * @brief 从属性读取 dim 数据
  */
-static ge::graphStatus ReadAxesFromInput(
+static ge::graphStatus ReadDimFromAttr(
     gert::TilingContext* context,
     const gert::Shape& inputShape,
     std::vector<int64_t>& normalizedAxes)
 {
-    // 获取 axes 输入 tensor
-    auto axesTensor = context->GetInputTensor(1);
-    OP_CHECK_IF(axesTensor == nullptr, OP_LOGE(context, "axes tensor is nullptr"), return ge::GRAPH_FAILED);
-
-    const gert::StorageShape* axesShape = context->GetInputShape(1);
-    OP_CHECK_IF(axesShape == nullptr, OP_LOGE(context, "axes shape is nullptr"), return ge::GRAPH_FAILED);
-
-    int64_t axesNum = 1;
-    for (size_t i = 0; i < axesShape->GetStorageShape().GetDimNum(); i++) {
-        axesNum *= axesShape->GetStorageShape().GetDim(i);
-    }
-
+    // 获取 dim 属性
+    const int64_t* dimData = nullptr;
+    size_t dimNum = 0;
+    auto ret = context->GetAttrs()->GetListInt("dim", &dimData, &dimNum);
+    
     int64_t rank = static_cast<int64_t>(inputShape.GetDimNum());
     normalizedAxes.clear();
-    normalizedAxes.reserve(axesNum);
-
-    // 获取 axes 的数据类型
-    ge::DataType axesDtype = context->GetInputDesc(1)->GetDataType();
-
-    if (axesDtype == ge::DT_INT32) {
-        const int32_t* axesData = axesTensor->GetData<int32_t>();
-        for (int64_t i = 0; i < axesNum; i++) {
-            int64_t axis = static_cast<int64_t>(axesData[i]);
-            if (axis < 0) {
-                axis += rank;
-            }
-            OP_CHECK_IF(axis < 0 || axis >= rank,
-                OP_LOGE(context, "axis %ld out of range [0, %ld)", axis, rank),
-                return ge::GRAPH_FAILED);
-            normalizedAxes.push_back(axis);
+    
+    // 如果 dim 为空或获取失败，默认全归约
+    if (ret != ge::GRAPH_SUCCESS || dimNum == 0 || dimData == nullptr) {
+        for (int64_t i = 0; i < rank; i++) {
+            normalizedAxes.push_back(i);
         }
-    } else if (axesDtype == ge::DT_INT64) {
-        const int64_t* axesData = axesTensor->GetData<int64_t>();
-        for (int64_t i = 0; i < axesNum; i++) {
-            int64_t axis = axesData[i];
-            if (axis < 0) {
-                axis += rank;
-            }
-            OP_CHECK_IF(axis < 0 || axis >= rank,
-                OP_LOGE(context, "axis %ld out of range [0, %ld)", axis, rank),
-                return ge::GRAPH_FAILED);
-            normalizedAxes.push_back(axis);
+        return ge::GRAPH_SUCCESS;
+    }
+
+    normalizedAxes.reserve(dimNum);
+
+    for (size_t i = 0; i < dimNum; i++) {
+        int64_t axis = dimData[i];
+        if (axis < 0) {
+            axis += rank;
         }
-    } else {
-        OP_LOGE(context, "Unsupported axes dtype");
-        return ge::GRAPH_FAILED;
+        OP_CHECK_IF(axis < 0 || axis >= rank,
+            OP_LOGE(context, "axis %ld out of range [0, %ld)", axis, rank),
+            return ge::GRAPH_FAILED);
+        normalizedAxes.push_back(axis);
     }
 
     // 排序并去重
@@ -270,10 +251,10 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     // int8 类型大小
     constexpr uint32_t typeSize = sizeof(int8_t);
 
-    // ========== 从输入 tensor 读取 axes ==========
+    // ========== 从属性读取 dim ==========
     std::vector<int64_t> normalizedAxes;
-    ge::graphStatus ret = ReadAxesFromInput(context, shape, normalizedAxes);
-    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "ReadAxesFromInput failed"), return ge::GRAPH_FAILED);
+    ge::graphStatus ret = ReadDimFromAttr(context, shape, normalizedAxes);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "ReadDimFromAttr failed"), return ge::GRAPH_FAILED);
 
     // ========== 计算逻辑形状 ==========
     int64_t outerSize, reduceSize, innerSize;

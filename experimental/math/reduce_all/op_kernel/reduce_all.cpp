@@ -21,14 +21,15 @@
 /**
  * @brief Kernel 入口函数
  * @tparam schMode 数据类型模式 (0=int8)
- * @param x 输入布尔张量 (GM_ADDR)
- * @param axes 归约轴 (GM_ADDR, 未使用，在 tiling 阶段已处理)
- * @param y 输出结果 (GM_ADDR)
+ * @param self 输入布尔张量 (GM_ADDR)
+ * @param out 输出结果 (GM_ADDR)
  * @param workspace 工作空间 (GM_ADDR)
  * @param tiling tiling 数据 (GM_ADDR)
+ * 
+ * 注意: dim 属性在 tiling 阶段已处理，不需要传给 kernel
  */
 template <uint32_t schMode>
-__global__ __aicore__ void reduce_all(GM_ADDR x, GM_ADDR axes, GM_ADDR y,
+__global__ __aicore__ void reduce_all(GM_ADDR self, GM_ADDR out,
                                        GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(ReduceAllTilingData);
@@ -37,7 +38,7 @@ __global__ __aicore__ void reduce_all(GM_ADDR x, GM_ADDR axes, GM_ADDR y,
     // schMode = 0 表示 int8 (bool) 类型
     if constexpr (schMode == REDUCE_ALL_KEY_INT8) {
         NsReduceAll::KernelReduceAll op;
-        op.Init(x, y, &tilingData);
+        op.Init(self, out, &tilingData);
         op.Process();
     }
 }

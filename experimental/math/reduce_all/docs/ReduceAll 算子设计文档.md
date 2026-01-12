@@ -14,9 +14,9 @@ TBE 算子信息库（910B 配置）：/usr/local/Ascend/ascend-toolkit/latest/o
 ## 2. 算子概述
 ReduceAll 算子沿指定轴对布尔张量执行逻辑与（AND）归约操作。当指定轴上所有元素均为 True 时，输出 True；否则输出 False。
 
-设输入张量为 $ x $，归约轴为 $ axes $，则输出 $ y $ 的计算公式为：
+设输入张量为 $ self $，归约轴为 $ dim $，则输出 $ out $ 的计算公式为：
 
-$ y = \bigwedge_{axes} x $
+$ out = \bigwedge_{dim} self $
 
 其中 $ \bigwedge $ 表示逻辑与操作。
 
@@ -37,24 +37,24 @@ $ y = \bigwedge_{axes} x $
 ```yaml
 算子名称: ReduceAll
 输入:
-  - name: x
+  - name: self
     dtype: int8 (bool)
     format: ND (动态)
     shape: 动态，任意维度
-    
-  - name: axes
-    dtype: int32, int64
-    format: ND
-    shape: 1D，指定归约的轴
 
 输出:
-  - name: y
+  - name: out
     dtype: int8 (bool)
     format: ND
-    shape: 根据 keepdims 决定
+    shape: 根据 keepdim 决定
 
 属性:
-  - name: keep_dims
+  - name: dim
+    type: ListInt
+    default: [] (空列表表示全归约)
+    description: 指定归约的轴
+
+  - name: keepdim
     type: bool
     default: False
     description: 是否保留归约后的维度
@@ -66,20 +66,20 @@ ReduceAll 需要支持**任意维度张量**上的**任意轴组合**进行归�
 
 ```plain
 shape = [2, 3, 4, 5]
-可能的 axes:
-  - axes = [-1]      → 沿最后一维归约，输出 [2, 3, 4]
-  - axes = [1]       → 沿第二维归约，输出 [2, 4, 5]
-  - axes = [1, 2]    → 沿中间两维归约，输出 [2, 5]
-  - axes = [0, 2]    → 沿不连续的维度归约，输出 [3, 5]
-  - axes = [0,1,2,3] → 全归约，输出 [] 或 [1,1,1,1] (keepdims=True)
+可能的 dim:
+  - dim = [-1]      → 沿最后一维归约，输出 [2, 3, 4]
+  - dim = [1]       → 沿第二维归约，输出 [2, 4, 5]
+  - dim = [1, 2]    → 沿中间两维归约，输出 [2, 5]
+  - dim = [0, 2]    → 沿不连续的维度归约，输出 [3, 5]
+  - dim = [0,1,2,3] → 全归约，输出 [] 或 [1,1,1,1] (keepdim=True)
 ```
 
 ### 3.2 访存模式分类
 根据数据在内存中的实际布局，将所有场景归纳为三类访存模式：
 
-1. 第一类是 2D 连续访存， axes 包含最后若干个连续维度,就可以合并为连续访存。例如：axes = [-1]，axes = [-2, -1]
-2. 第二类是 3D 跳步访存，axes 是中间的连续维度，抽象为 [outer, reduce, inner]，可以使用跳步访存的模式
-3. 第三类是任意访存，axes 不连续，无法形成规则的跳步模式，例如axes = [0, 2]，此时选择随机访存模式
+1. 第一类是 2D 连续访存， dim 包含最后若干个连续维度,就可以合并为连续访存。例如：dim = [-1]，dim = [-2, -1]
+2. 第二类是 3D 跳步访存，dim 是中间的连续维度，抽象为 [outer, reduce, inner]，可以使用跳步访存的模式
+3. 第三类是任意访存，dim 不连续，无法形成规则的跳步模式，例如 dim = [0, 2]，此时选择随机访存模式
 
 
 
@@ -179,7 +179,7 @@ workBuffer  不参与流水，仅作为计算临时区，用于向量计算与�
 
 
 ## 7.测试
-<font style="color:rgb(37, 43, 58);">采用 AscendOpTest 做</font>精度<font style="color:rgb(37, 43, 58);">和</font>性能<font style="color:rgb(37, 43, 58);">测试</font>
+采用 AscendOpTest 做精度和性能测试
 
 
 
