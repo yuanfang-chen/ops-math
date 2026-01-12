@@ -13,6 +13,7 @@
  * \brief
  */
 #include "slice_tiling_arch35.h"
+#include "atvoss/broadcast/broadcast_tiling.h"
 
 namespace optiling {
 
@@ -800,7 +801,7 @@ static ge::graphStatus Tiling4Slice(gert::TilingContext* context)
 {
     auto compile_info = reinterpret_cast<const SliceCompileParam*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
-    const gert::Shape& in_shape = Ops::Math::OpTiling::EnsureNotScalar(context->GetInputShape(0)->GetStorageShape());
+    const gert::Shape& in_shape = Ops::Base::EnsureNotScalar(context->GetInputShape(0)->GetStorageShape());
     OP_CHECK_IF(
         compile_info->block_dim == 0,
         OP_LOGE(context->GetNodeName(), "core num = 0 is not support"),
