@@ -169,9 +169,6 @@ __aicore__ inline void SplitVUbSplitSameLen<T, U, Y>::Process() {
         gnAlignSize = CeilDivision(processGNum * nSize_, BLOCK_ELENUM) * BLOCK_ELENUM;
         mnAlignSize = CeilDivision(processMNum * nSize_, BLOCK_ELENUM) * BLOCK_ELENUM;
         nRegSize_ = nSize_ * tmpLoop_;
-        event_t eventID1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
-        SetFlag<HardEvent::MTE3_V>(eventID1);
-        WaitFlag<HardEvent::MTE3_V>(eventID1);
 
         ComputeIdx(processGNum, processNum, gnAlignSize, mnAlignSize);
         idxLocal_ = idxQueue_.DeQue<U>();
