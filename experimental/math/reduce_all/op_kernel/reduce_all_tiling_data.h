@@ -18,6 +18,9 @@
 
 #include <cstdint>
 
+// 支持的最大维度数
+constexpr int32_t MAX_DIM_NUM = 8;
+
 /**
  * @brief 访存模式枚举
  * 根据数据在内存中的实际布局分类
@@ -78,6 +81,21 @@ struct ReduceAllTilingData {
 
     // ========== 对齐参数 ==========
     int64_t alignSize;         // 对齐大小（32B 对齐）
+
+    // ========== 任意模式参数 (ARBITRARY 模式使用) ==========
+    int32_t rank;                           // 原始张量维度数
+    int64_t shape[MAX_DIM_NUM];             // 原始张量各维度大小
+    int64_t strides[MAX_DIM_NUM];           // 原始张量各维度 stride（元素为单位）
+    
+    int32_t reduceAxisNum;                  // reduce 轴数量
+    int32_t reduceAxes[MAX_DIM_NUM];        // reduce 轴索引（已排序）
+    int64_t reduceShape[MAX_DIM_NUM];       // reduce 轴对应的维度大小
+    int64_t reduceStrides[MAX_DIM_NUM];     // reduce 轴对应的 stride
+    
+    int32_t outputAxisNum;                  // 输出轴数量（非 reduce 轴）
+    int32_t outputAxes[MAX_DIM_NUM];        // 输出轴索引（已排序）
+    int64_t outputShape[MAX_DIM_NUM];       // 输出轴对应的维度大小
+    int64_t outputStrides[MAX_DIM_NUM];     // 输出轴对应的 stride
 };
 
 #endif // __REDUCE_ALL_TILING_DATA_H__

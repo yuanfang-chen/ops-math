@@ -71,6 +71,10 @@ private:
     __aicore__ inline void ReduceAllBatch();
     __aicore__ inline void ReduceAllLargeSingle(int32_t tileIdx);
 
+    // ========== 任意模式辅助函数 ==========
+    __aicore__ inline int64_t ComputeOutputBaseOffset(int64_t outputIdx);
+    __aicore__ inline int64_t ComputeReduceOffset(int64_t r);
+
 private:
     TPipe pipe_;
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueueX_;
@@ -113,6 +117,18 @@ private:
     float partialMin_;          // 跨 tile 的最小值
     int32_t currentReduceIdx_;  // 当前正在处理的归约索引
     int32_t tileInReduceIdx_;   // 当前 tile 在归约中的索引
+
+    // ========== 任意模式参数 ==========
+    int32_t rank_;                           // 原始张量维度数
+    int64_t strides_[MAX_DIM_NUM];           // 原始张量各维度 stride
+    
+    int32_t reduceAxisNum_;                  // reduce 轴数量
+    int64_t reduceShape_[MAX_DIM_NUM];       // reduce 轴对应的维度大小
+    int64_t reduceStrides_[MAX_DIM_NUM];     // reduce 轴对应的 stride
+    
+    int32_t outputAxisNum_;                  // 输出轴数量
+    int64_t outputShape_[MAX_DIM_NUM];       // 输出轴对应的维度大小
+    int64_t outputStrides_[MAX_DIM_NUM];     // 输出轴对应的 stride
 };
 
 __aicore__ inline void KernelReduceAll::Init(
@@ -155,10 +171,17 @@ __aicore__ inline void KernelReduceAll::Init(
     }
 
     // 设置 GM tensor
-    // 输入起始位置：根据核心分配的输出元素计算
-    int64_t inputOffset = coreOutputStart_ * reduceSize_;
-    int64_t inputDataNum = coreOutputNum_ * reduceSize_;
-    xGm_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(x) + inputOffset, inputDataNum);
+    if (memoryMode_ == static_cast<uint32_t>(ReduceAllMemoryMode::ARBITRARY)) {
+        // 任意模式：需要访问完整的输入数据（不连续访问）
+        // xGm_ 指向原始数据开始，在 CopyInArbitrary 中计算全局偏移
+        int64_t totalInputNum = outerSize_ * reduceSize_ * innerSize_;
+        xGm_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(x), totalInputNum);
+    } else {
+        // 连续/跳步模式：输入数据可以按核心分配的区域访问
+        int64_t inputOffset = coreOutputStart_ * reduceSize_;
+        int64_t inputDataNum = coreOutputNum_ * reduceSize_;
+        xGm_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(x) + inputOffset, inputDataNum);
+    }
     yGm_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(y) + coreOutputStart_, coreOutputNum_);
 
     // 初始化 Buffer
@@ -183,6 +206,25 @@ __aicore__ inline void KernelReduceAll::Init(
     partialMin_ = 65504.0f;  // FP16 最大值
     currentReduceIdx_ = 0;
     tileInReduceIdx_ = 0;
+
+    // 初始化任意模式参数
+    if (memoryMode_ == static_cast<uint32_t>(ReduceAllMemoryMode::ARBITRARY)) {
+        rank_ = tilingData->rank;
+        reduceAxisNum_ = tilingData->reduceAxisNum;
+        outputAxisNum_ = tilingData->outputAxisNum;
+
+        for (int32_t i = 0; i < rank_ && i < MAX_DIM_NUM; i++) {
+            strides_[i] = tilingData->strides[i];
+        }
+        for (int32_t i = 0; i < reduceAxisNum_ && i < MAX_DIM_NUM; i++) {
+            reduceShape_[i] = tilingData->reduceShape[i];
+            reduceStrides_[i] = tilingData->reduceStrides[i];
+        }
+        for (int32_t i = 0; i < outputAxisNum_ && i < MAX_DIM_NUM; i++) {
+            outputShape_[i] = tilingData->outputShape[i];
+            outputStrides_[i] = tilingData->outputStrides[i];
+        }
+    }
 }
 
 __aicore__ inline int64_t KernelReduceAll::GetTileSize(int32_t tileIdx)
@@ -255,11 +297,127 @@ __aicore__ inline void KernelReduceAll::CopyInStrided(int32_t tileIdx)
 }
 
 // ========== 任意访存模式 ==========
+
+/**
+ * @brief 将线性输出索引转换为 GM 偏移的基础部分（非 reduce 轴贡献）
+ * 
+ * 对于输出索引 outputIdx，计算各非 reduce 轴的索引，
+ * 然后根据这些索引和对应的 stride 计算 GM 偏移的基础部分。
+ * 
+ * 例如：shape=[2,3,4,5], reduce_axes=[1,3]
+ *   输出 shape = [2,4], outputIdx=5 对应 (i0=1, i2=1)
+ *   baseOffset = i0 * stride[0] + i2 * stride[2] = 1*60 + 1*5 = 65
+ */
+__aicore__ inline int64_t KernelReduceAll::ComputeOutputBaseOffset(int64_t outputIdx)
+{
+    int64_t baseOffset = 0;
+    int64_t remaining = outputIdx;
+
+    // 从高维到低维依次计算各输出轴的索引
+    for (int32_t i = 0; i < outputAxisNum_; i++) {
+        // 计算当前轴之后所有输出轴的乘积（用于取模）
+        int64_t dimProduct = 1;
+        for (int32_t j = i + 1; j < outputAxisNum_; j++) {
+            dimProduct *= outputShape_[j];
+        }
+        
+        int64_t axisIdx = remaining / dimProduct;
+        remaining = remaining % dimProduct;
+        
+        baseOffset += axisIdx * outputStrides_[i];
+    }
+
+    return baseOffset;
+}
+
+/**
+ * @brief 将线性 reduce 索引转换为 GM 偏移的 reduce 部分
+ * 
+ * 对于 reduce 索引 r，计算各 reduce 轴的索引，
+ * 然后根据这些索引和对应的 stride 计算 GM 偏移的 reduce 部分。
+ * 
+ * 例如：shape=[2,3,4,5], reduce_axes=[1,3]
+ *   reduce shape = [3,5], r=7 对应 (i1=1, i3=2)
+ *   reduceOffset = i1 * stride[1] + i3 * stride[3] = 1*20 + 2*1 = 22
+ */
+__aicore__ inline int64_t KernelReduceAll::ComputeReduceOffset(int64_t r)
+{
+    int64_t reduceOffset = 0;
+    int64_t remaining = r;
+
+    // 从高维到低维依次计算各 reduce 轴的索引
+    for (int32_t i = 0; i < reduceAxisNum_; i++) {
+        // 计算当前轴之后所有 reduce 轴的乘积（用于取模）
+        int64_t dimProduct = 1;
+        for (int32_t j = i + 1; j < reduceAxisNum_; j++) {
+            dimProduct *= reduceShape_[j];
+        }
+        
+        int64_t axisIdx = remaining / dimProduct;
+        remaining = remaining % dimProduct;
+        
+        reduceOffset += axisIdx * reduceStrides_[i];
+    }
+
+    return reduceOffset;
+}
+
 __aicore__ inline void KernelReduceAll::CopyInArbitrary(int32_t tileIdx)
 {
-    // 任意模式：逐元素拷贝（效率较低但灵活）
-    // 简化处理：假设数据可以按连续方式加载
-    CopyInContiguous(tileIdx);
+    // 任意模式：使用 GetValue 逐元素读取，支持不连续的归约轴
+    // 使用多维索引正确计算 GM 偏移
+    // 注意：xGm_ 指向完整的原始数据
+    LocalTensor<int8_t> xLocal = inQueueX_.AllocTensor<int8_t>();
+
+    if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::BATCH)) {
+        // Batch 模式：每个 tile 处理若干个完整的归约
+        int64_t numBatches = curTileSize_ / reduceSize_;
+        int64_t localIdx = 0;
+
+        for (int64_t b = 0; b < numBatches; b++) {
+            // 计算当前 batch 的全局输出索引（包含核心偏移）
+            int64_t localBatchIdx = static_cast<int64_t>(tileIdx) * tileBatchNum_ + b;
+            int64_t globalOutputIdx = coreOutputStart_ + localBatchIdx;
+            
+            // 计算输出索引对应的 GM 基础偏移（非 reduce 轴贡献）
+            int64_t baseOffset = ComputeOutputBaseOffset(globalOutputIdx);
+
+            // 对于每个 reduce 元素，计算其在原始数据中的位置
+            for (int64_t r = 0; r < reduceSize_; r++) {
+                // 计算 reduce 索引对应的 GM 偏移（reduce 轴贡献）
+                int64_t reduceOffset = ComputeReduceOffset(r);
+                
+                // 总 GM 偏移 = 基础偏移 + reduce 偏移
+                int64_t gmOffset = baseOffset + reduceOffset;
+                int8_t val = xGm_.GetValue(gmOffset);
+                xLocal.SetValue(localIdx++, val);
+            }
+        }
+    } else {
+        // LargeSingle 模式：处理一个归约的一部分
+        int64_t localReduceIdx = tileIdx / numTilesPerReduce_;
+        int64_t tileInReduce = tileIdx % numTilesPerReduce_;
+        int64_t reduceStartOffset = tileInReduce * tileReduceNum_;
+
+        // 计算全局输出索引（包含核心偏移）
+        int64_t globalOutputIdx = coreOutputStart_ + localReduceIdx;
+        
+        // 计算输出索引对应的 GM 基础偏移（非 reduce 轴贡献）
+        int64_t baseOffset = ComputeOutputBaseOffset(globalOutputIdx);
+
+        for (int64_t i = 0; i < curTileSize_; i++) {
+            int64_t r = reduceStartOffset + i;
+            // 计算 reduce 索引对应的 GM 偏移（reduce 轴贡献）
+            int64_t reduceOffset = ComputeReduceOffset(r);
+            
+            // 总 GM 偏移 = 基础偏移 + reduce 偏移
+            int64_t gmOffset = baseOffset + reduceOffset;
+            int8_t val = xGm_.GetValue(gmOffset);
+            xLocal.SetValue(i, val);
+        }
+    }
+
+    inQueueX_.EnQue(xLocal);
 }
 
 __aicore__ inline void KernelReduceAll::Compute(int32_t tileIdx)
@@ -466,8 +624,31 @@ __aicore__ inline void KernelReduceAll::CopyOutStrided(int32_t tileIdx)
 // ========== 任意访存模式输出 ==========
 __aicore__ inline void KernelReduceAll::CopyOutArbitrary(int32_t tileIdx)
 {
-    // 简化处理：使用连续输出
-    CopyOutContiguous(tileIdx);
+    // 任意模式：使用 SetValue 逐元素写入，支持不连续的输出位置
+    LocalTensor<int8_t> yLocal = outQueueY_.DeQue<int8_t>();
+
+    int64_t outOffset;
+    int64_t actualNum;
+
+    if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::BATCH)) {
+        // Batch 模式：输出多个结果
+        int64_t batchNum = curTileSize_ / reduceSize_;
+        outOffset = static_cast<int64_t>(tileIdx) * tileBatchNum_;
+        actualNum = batchNum;
+    } else {
+        // LargeSingle 模式：输出一个结果
+        outOffset = currentReduceIdx_ - 1;  // currentReduceIdx_ 已经加1了
+        actualNum = 1;
+    }
+
+    // 任意模式：使用 SetValue 逐元素写入
+    // 输出数据按线性方式存储（输出形状已经被展平）
+    for (int64_t i = 0; i < actualNum; i++) {
+        int8_t val = yLocal.GetValue(i);
+        yGm_.SetValue(outOffset + i, val);
+    }
+
+    outQueueY_.FreeTensor(yLocal);
 }
 
 __aicore__ inline void KernelReduceAll::Process()

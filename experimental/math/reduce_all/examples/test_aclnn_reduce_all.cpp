@@ -143,14 +143,14 @@ int main()
     LOG_PRINT("  Created tensor out, device addr: %p\n", outAddr);
     LOG_PRINT("[Step 3] All tensors created successfully.\n\n");
 
-    // 4. 调用 aclnnAll
-    LOG_PRINT("[Step 4] Calling aclnnAllGetWorkspaceSize...\n");
+    // 4. 调用 aclnnReduceAll
+    LOG_PRINT("[Step 4] Calling aclnnReduceAllGetWorkspaceSize...\n");
     bool keepdim = false;
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
 
-    ret = aclnnAllGetWorkspaceSize(self, dim, keepdim, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAllGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    ret = aclnnReduceAllGetWorkspaceSize(self, dim, keepdim, out, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceAllGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     LOG_PRINT("  Workspace size: %lu bytes\n", workspaceSize);
     LOG_PRINT("  Executor created: %p\n", executor);
 
@@ -164,10 +164,10 @@ int main()
     }
     LOG_PRINT("[Step 4] GetWorkspaceSize completed.\n\n");
 
-    LOG_PRINT("[Step 5] Executing aclnnAll...\n");
-    ret = aclnnAll(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAll failed. ERROR: %d\n", ret); return ret);
-    LOG_PRINT("[Step 5] aclnnAll submitted to stream.\n\n");
+    LOG_PRINT("[Step 5] Executing aclnnReduceAll...\n");
+    ret = aclnnReduceAll(workspaceAddr, workspaceSize, executor, stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReduceAll failed. ERROR: %d\n", ret); return ret);
+    LOG_PRINT("[Step 5] aclnnReduceAll submitted to stream.\n\n");
 
     // 5. 同步等待
     LOG_PRINT("[Step 6] Synchronizing stream...\n");

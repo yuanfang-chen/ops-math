@@ -19,6 +19,7 @@
  * 4. 按输出元素数量进行多核划分
  */
 
+#include <set>
 #include "log/log.h"
 #include "util/math_util.h"
 #include "tiling_base/tiling_util.h"
@@ -50,32 +51,45 @@ struct ReduceAllCompileInfo {};
 
 /**
  * @brief 从属性读取 dim 数据
+ * 
+ * 属性索引（根据 reduce_all_def.cpp 中的定义顺序）:
+ *   0 - dim (ListInt)
+ *   1 - keepdim (bool)
  */
 static ge::graphStatus ReadDimFromAttr(
     gert::TilingContext* context,
     const gert::Shape& inputShape,
     std::vector<int64_t>& normalizedAxes)
 {
-    // 获取 dim 属性
-    const int64_t* dimData = nullptr;
-    size_t dimNum = 0;
-    auto ret = context->GetAttrs()->GetListInt("dim", &dimData, &dimNum);
-    
     int64_t rank = static_cast<int64_t>(inputShape.GetDimNum());
     normalizedAxes.clear();
     
-    // 如果 dim 为空或获取失败，默认全归约
-    if (ret != ge::GRAPH_SUCCESS || dimNum == 0 || dimData == nullptr) {
+    // 通过索引获取 dim 属性（索引 0）
+    const auto* attrs = context->GetAttrs();
+    if (attrs == nullptr) {
+        // 没有属性，默认全归约
+        for (int64_t i = 0; i < rank; i++) {
+            normalizedAxes.push_back(i);
+        }
+        return ge::GRAPH_SUCCESS;
+    }
+    
+    // GetListInt 返回 TypedContinuousVector<int64_t>*
+    const auto* dimVector = attrs->GetListInt(0);  // dim 是第 0 个属性
+    
+    // 如果 dim 为空或为 nullptr，默认全归约
+    if (dimVector == nullptr || dimVector->GetSize() == 0) {
         for (int64_t i = 0; i < rank; i++) {
             normalizedAxes.push_back(i);
         }
         return ge::GRAPH_SUCCESS;
     }
 
+    size_t dimNum = dimVector->GetSize();
     normalizedAxes.reserve(dimNum);
 
     for (size_t i = 0; i < dimNum; i++) {
-        int64_t axis = dimData[i];
+        int64_t axis = dimVector->GetData()[i];
         if (axis < 0) {
             axis += rank;
         }
@@ -94,8 +108,14 @@ static ge::graphStatus ReadDimFromAttr(
 }
 
 /**
- * @brief 计算 outerSize, reduceSize, innerSize
- * 将任意维度张量重新解释为三维张量
+ * @brief 计算 outerSize, reduceSize, innerSize (outputSize)
+ * 
+ * 对于不连续的 reduce 轴，需要正确计算：
+ * - reduceSize: 所有 reduce 轴的维度乘积
+ * - outputSize: 所有非 reduce 轴的维度乘积（而不是简单的 outerSize * innerSize）
+ * 
+ * 注意：对于不连续的 reduce 轴，outerSize 和 innerSize 的概念不再适用，
+ * 但为了兼容连续模式，仍然计算它们。
  */
 static ge::graphStatus ComputeLogicalShape(
     [[maybe_unused]] gert::TilingContext* context,
@@ -103,41 +123,99 @@ static ge::graphStatus ComputeLogicalShape(
     const std::vector<int64_t>& axes,
     int64_t& outerSize,
     int64_t& reduceSize,
-    int64_t& innerSize)
+    int64_t& innerSize,
+    int64_t& outputSize)
 {
     int64_t rank = static_cast<int64_t>(shape.GetDimNum());
 
     outerSize = 1;
     reduceSize = 1;
     innerSize = 1;
+    outputSize = 1;
 
     if (axes.empty()) {
         // 没有指定 axes，则所有维度都是 reduce 维度（全归约）
         for (int64_t i = 0; i < rank; i++) {
             reduceSize *= shape.GetDim(i);
         }
+        outputSize = 1;  // 全归约输出标量
         return ge::GRAPH_SUCCESS;
     }
+
+    // 创建一个集合来快速查找 reduce 轴
+    std::set<int64_t> reduceAxisSet(axes.begin(), axes.end());
 
     int64_t minAxis = axes.front();
     int64_t maxAxis = axes.back();
 
-    // 计算 outerSize: axes 之前的维度乘积
+    // 计算 outerSize: 最小 reduce 轴之前的维度乘积（用于连续模式）
     for (int64_t i = 0; i < minAxis; i++) {
         outerSize *= shape.GetDim(i);
     }
 
-    // 计算 reduceSize: axes 中的维度乘积
+    // 计算 reduceSize: 所有 reduce 轴的维度乘积
     for (int64_t axis : axes) {
         reduceSize *= shape.GetDim(axis);
     }
 
-    // 计算 innerSize: axes 之后的维度乘积
+    // 计算 innerSize: 最大 reduce 轴之后的维度乘积（用于连续模式）
     for (int64_t i = maxAxis + 1; i < rank; i++) {
         innerSize *= shape.GetDim(i);
     }
 
+    // 计算 outputSize: 所有非 reduce 轴的维度乘积
+    for (int64_t i = 0; i < rank; i++) {
+        if (reduceAxisSet.find(i) == reduceAxisSet.end()) {
+            outputSize *= shape.GetDim(i);
+        }
+    }
+
     return ge::GRAPH_SUCCESS;
+}
+
+/**
+ * @brief 填充任意模式（ARBITRARY）所需的详细形状和 stride 信息
+ */
+static void FillArbitraryModeData(
+    const gert::Shape& shape,
+    const std::vector<int64_t>& axes,
+    ReduceAllTilingData* tiling)
+{
+    int64_t rank = static_cast<int64_t>(shape.GetDimNum());
+    tiling->rank = static_cast<int32_t>(rank);
+
+    // 创建 reduce 轴集合
+    std::set<int64_t> reduceAxisSet(axes.begin(), axes.end());
+
+    // 计算原始张量的 strides（按行主序，最后一维 stride = 1）
+    // stride[i] = shape[i+1] * shape[i+2] * ... * shape[rank-1]
+    int64_t stride = 1;
+    for (int64_t i = rank - 1; i >= 0; i--) {
+        tiling->shape[i] = shape.GetDim(i);
+        tiling->strides[i] = stride;
+        stride *= shape.GetDim(i);
+    }
+
+    // 填充 reduce 轴信息
+    tiling->reduceAxisNum = static_cast<int32_t>(axes.size());
+    for (size_t i = 0; i < axes.size() && i < MAX_DIM_NUM; i++) {
+        int64_t axis = axes[i];
+        tiling->reduceAxes[i] = static_cast<int32_t>(axis);
+        tiling->reduceShape[i] = shape.GetDim(axis);
+        tiling->reduceStrides[i] = tiling->strides[axis];
+    }
+
+    // 填充输出轴（非 reduce 轴）信息
+    int32_t outputIdx = 0;
+    for (int64_t i = 0; i < rank && outputIdx < MAX_DIM_NUM; i++) {
+        if (reduceAxisSet.find(i) == reduceAxisSet.end()) {
+            tiling->outputAxes[outputIdx] = static_cast<int32_t>(i);
+            tiling->outputShape[outputIdx] = shape.GetDim(i);
+            tiling->outputStrides[outputIdx] = tiling->strides[i];
+            outputIdx++;
+        }
+    }
+    tiling->outputAxisNum = outputIdx;
 }
 
 /**
@@ -257,11 +335,9 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "ReadDimFromAttr failed"), return ge::GRAPH_FAILED);
 
     // ========== 计算逻辑形状 ==========
-    int64_t outerSize, reduceSize, innerSize;
-    ret = ComputeLogicalShape(context, shape, normalizedAxes, outerSize, reduceSize, innerSize);
+    int64_t outerSize, reduceSize, innerSize, outputSize;
+    ret = ComputeLogicalShape(context, shape, normalizedAxes, outerSize, reduceSize, innerSize, outputSize);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "ComputeLogicalShape failed"), return ge::GRAPH_FAILED);
-
-    int64_t outputSize = outerSize * innerSize;
 
     // ========== 获取平台信息 ==========
     uint64_t ubSize;
@@ -379,6 +455,11 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     tiling->lastTileReduceNum = lastTileReduceNum;
 
     tiling->alignSize = BLOCK_SIZE;
+
+    // ========== 填充任意模式数据 ==========
+    if (memMode == REDUCE_ALL_MEM_ARBITRARY) {
+        FillArbitraryModeData(shape, normalizedAxes, tiling);
+    }
 
     // ========== 设置 workspace ==========
     ret = GetWorkspaceSize(context);
