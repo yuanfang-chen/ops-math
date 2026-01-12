@@ -35,6 +35,46 @@ __aicore__ inline constexpr T ceil_round(T x, T y)
     return ceil_div(x, y) * y;
 }
 
+#define NotEqual_0()                                                    \
+        if (i == 0)                                                     \
+        {                                                               \
+            PipeBarrier<PIPE_V>();                                      \
+            Duplicate(x1, static_cast<U>(0), mask);                     \
+            PipeBarrier<PIPE_V>();                                      \
+            Duplicate(x2, static_cast<U>(1), mask);                     \
+        }                                                               \
+        PipeBarrier<PIPE_V>();                                          \
+        Select<U, SELMODE::VSEL_CMPMASK_SPR>(y_U[i], x1, x2, 1, {});    \
+    }                                                                   \
+    PipeBarrier<PIPE_V>();                                              \
+    Cast(y_half, y_U, RoundMode::CAST_RINT, _);                         \
+    PipeBarrier<PIPE_V>();                                              \
+    Cast(y, y_half, RoundMode::CAST_TRUNC, _);                          \
+    {
+
+#define not_equal_0()                                                                                       \
+    int block_index = GetBlockIdx();                                                                        \
+    int block_dim = GetBlockNum();                                                                          \
+    constexpr int MTE_BLOCK_SIZE = 512 / sizeof(uint8_t);                                                   \
+    int compute_blocks = ceil_div(tiling.size, MTE_BLOCK_SIZE);                                             \
+    int compute_start = compute_blocks * block_index / block_dim * MTE_BLOCK_SIZE;                          \
+    int compute_end = min(compute_blocks * (block_index + 1) / block_dim * MTE_BLOCK_SIZE, tiling.size);    \
+                                                                                                            \
+    GlobalTensor<T> x1_global_tensor, x2_global_tensor;                                                     \
+    GlobalTensor<int8_t> y_global_tensor;                                                                   \
+    x1_global_tensor.SetGlobalBuffer(reinterpret_cast<__gm__ T *>(x1));                                     \
+    x2_global_tensor.SetGlobalBuffer(reinterpret_cast<__gm__ T *>(x2));                                     \
+    y_global_tensor.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t *>(y));                                  \
+                                                                                                            \
+    TPipe t_pipe;                                                                                           \
+    TQue<TPosition::VECIN, 1> x1_t_que, x2_t_que;                                                           \
+    TQue<TPosition::VECOUT, 1> y_t_que;                                                                     \
+                                                                                                            \
+    constexpr int MAX_TILE_SIZE = (30 << 10) / sizeof(U);                                                   \
+    t_pipe.InitBuffer(x1_t_que, 2, MAX_TILE_SIZE * sizeof(U));                                              \
+    t_pipe.InitBuffer(x2_t_que, 2, MAX_TILE_SIZE * sizeof(U));                                              \
+    t_pipe.InitBuffer(y_t_que, 2, MAX_TILE_SIZE * sizeof(U));
+
 template<typename T, typename U>
 __aicore__ inline std::enable_if_t<std::is_same_v<T, half>> NotEqual(LocalTensor<int8_t> &y, LocalTensor<U> &x1, LocalTensor<U> &x2, int _)
 {
@@ -55,20 +95,8 @@ __aicore__ inline std::enable_if_t<std::is_same_v<T, float>> NotEqual(LocalTenso
     {
         int mask = min(_ - i, static_cast<int>(256 / sizeof(U)));
         Compare<U, false>(x1[i], x2[i], CMPMODE::EQ, MASK_PLACEHOLDER, {});
-        if (i == 0)
-        {
-            PipeBarrier<PIPE_V>();
-            Duplicate(x1, static_cast<U>(0), mask);
-            PipeBarrier<PIPE_V>();
-            Duplicate(x2, static_cast<U>(1), mask);
-        }
-        PipeBarrier<PIPE_V>();
-        Select<U, SELMODE::VSEL_CMPMASK_SPR>(y_U[i], x1, x2, 1, {});
+        NotEqual_0()
     }
-    PipeBarrier<PIPE_V>();
-    Cast(y_half, y_U, RoundMode::CAST_RINT, _);
-    PipeBarrier<PIPE_V>();
-    Cast(y, y_half, RoundMode::CAST_TRUNC, _);
 }
 
 template<typename T, typename U>
@@ -111,46 +139,14 @@ __aicore__ inline std::enable_if_t<std::is_same_v<T, bfloat16_t>> NotEqual(Local
     {
         int mask = min(_ - i, static_cast<int>(256 / sizeof(U)));
         Compare<U, false>(y_U[i], x1[i], CMPMODE::EQ, MASK_PLACEHOLDER, {});
-        if (i == 0)
-        {
-            PipeBarrier<PIPE_V>();
-            Duplicate(x1, static_cast<U>(0), mask);
-            PipeBarrier<PIPE_V>();
-            Duplicate(x2, static_cast<U>(1), mask);
-        }
-        PipeBarrier<PIPE_V>();
-        Select<U, SELMODE::VSEL_CMPMASK_SPR>(y_U[i], x1, x2, 1, {});
+        NotEqual_0()
     }
-    PipeBarrier<PIPE_V>();
-    Cast(y_half, y_U, RoundMode::CAST_RINT, _);
-    PipeBarrier<PIPE_V>();
-    Cast(y, y_half, RoundMode::CAST_TRUNC, _);
 }
 
 template<typename T, typename U>
 __aicore__ inline void not_equal(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, const NotEqualTilingData &tiling)
 {
-    int block_index = GetBlockIdx();
-    int block_dim = GetBlockNum();
-    constexpr int MTE_BLOCK_SIZE = 512 / sizeof(uint8_t);
-    int compute_blocks = ceil_div(tiling.size, MTE_BLOCK_SIZE);
-    int compute_start = compute_blocks * block_index / block_dim * MTE_BLOCK_SIZE;
-    int compute_end = min(compute_blocks * (block_index + 1) / block_dim * MTE_BLOCK_SIZE, tiling.size);
-
-    GlobalTensor<T> x1_global_tensor, x2_global_tensor;
-    GlobalTensor<int8_t> y_global_tensor;
-    x1_global_tensor.SetGlobalBuffer(reinterpret_cast<__gm__ T *>(x1));
-    x2_global_tensor.SetGlobalBuffer(reinterpret_cast<__gm__ T *>(x2));
-    y_global_tensor.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t *>(y));
-
-    TPipe t_pipe;
-    TQue<TPosition::VECIN, 1> x1_t_que, x2_t_que;
-    TQue<TPosition::VECOUT, 1> y_t_que;
-
-    constexpr int MAX_TILE_SIZE = (30 << 10) / sizeof(U);
-    t_pipe.InitBuffer(x1_t_que, 2, MAX_TILE_SIZE * sizeof(U));
-    t_pipe.InitBuffer(x2_t_que, 2, MAX_TILE_SIZE * sizeof(U));
-    t_pipe.InitBuffer(y_t_que, 2, MAX_TILE_SIZE * sizeof(U));
+    not_equal_0()
 
     for (int i = compute_start; i < compute_end; i += MAX_TILE_SIZE)
     {

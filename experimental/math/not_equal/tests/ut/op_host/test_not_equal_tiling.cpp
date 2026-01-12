@@ -8,9 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include <iostream>
 #include <gtest/gtest.h>
-#include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 #include "../../../op_kernel/not_equal_tiling_data.h"
 
