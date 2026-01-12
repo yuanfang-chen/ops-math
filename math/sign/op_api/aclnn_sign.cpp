@@ -49,7 +49,6 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* result)
                     ACLNN_ERR_PARAM_INVALID, "On Ascend910 self dtype [%s] should be in dtype support list [%s].",
                     op::ToString(self->GetDataType()).GetString(), op::ToString(DTYPE_SUPPORT_LIST).GetString());
                 return false;
-                break;
             }
             case SocVersion::ASCEND910_93:
             case SocVersion::ASCEND910_95:
@@ -57,8 +56,9 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* result)
                 if (self->GetDataType() != op::DataType::DT_BF16) {
                     OP_LOGE(
                         ACLNN_ERR_PARAM_INVALID,
-                        "On Ascend910B, self dtype [%s] should be in dtype support list [%s] or be BF16.",
-                        op::ToString(self->GetDataType()).GetString(), op::ToString(DTYPE_SUPPORT_LIST).GetString());
+                        "On %s, self dtype [%s] should be in dtype support list [%s] or be BF16.",
+                        op::ToString(socVersion).GetString(), op::ToString(self->GetDataType()).GetString(),
+                        op::ToString(DTYPE_SUPPORT_LIST).GetString());
                     return false;
                 }
                 break;
