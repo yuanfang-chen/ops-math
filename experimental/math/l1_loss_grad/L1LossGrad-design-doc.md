@@ -43,7 +43,7 @@ kernel实现：
 
 L1LossGrad算子TBE版本的整体流程图如下图所示：
 
-![TBE流程图](https://raw.gitcode.com/user-images/assets/8957366/30dae107-e3f2-4069-bf09-0be0226726bd/TBE流程图.png'TBE流程图.png')
+![TBE流程图.png](https://raw.gitcode.com/user-images/assets/8957366/30dae107-e3f2-4069-bf09-0be0226726bd/TBE流程图.png 'TBE流程图.png')
 
 
 
@@ -233,7 +233,7 @@ Kernel侧核心分为 Init 初始化阶段和 Process 计算阶段，其中 Proc
 
 #### 3.2.2.2 AscendC实现流程图
 
-![AscendC流程图](https://raw.gitcode.com/user-images/assets/8957366/2e5a828f-0d2d-40a9-ac59-543ca02db2c4/AscendC流程图.png'AscendC流程图.png')
+![AscendC流程图.png](https://raw.gitcode.com/user-images/assets/8957366/2e5a828f-0d2d-40a9-ac59-543ca02db2c4/AscendC流程图.png 'AscendC流程图.png')
 
 #### 3.2.2.3 AscendC实现流程图与TBE流程图存在差异点和原因
 
