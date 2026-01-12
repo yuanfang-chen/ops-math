@@ -96,7 +96,6 @@ void PadACTiling::DoFindSplitAxisReflect(bool isBigLastDim)
     OP_LOGD(context_, "Start PadACTiling CalculateTilingKey DoFindSplitAxis.");
     uint64_t dimSizeInUb = dtypeBytes_;
     uint64_t dimSizeInLast4Axis = dimSizeInUb;
-    uint64_t dimSizeInLast3Axis = dimSizeInUb;
     // 找到切分轴
     for (int64_t i = dimNum_ - 1; i >= 0; i--) {
         if (isBigLastDim && i == static_cast<int64_t>(dimNum_ - 1)) {
@@ -108,22 +107,13 @@ void PadACTiling::DoFindSplitAxisReflect(bool isBigLastDim)
         if (i == dimNum_ - PAD_DIM_INDEX_FOURTH) {
             dimSizeInLast4Axis = dimSizeInUb;
         }
-        if (!isBigLastDim && i == dimNum_ - PAD_DIM_INDEX_THIRD) {
-            dimSizeInLast3Axis = dimSizeInUb;
-        }
         if (dimSizeInUb >= bufferSize_) {
             ubAxis_ = i;
             break;
         }
     }
     // 维度超过4，满载后4个轴
-    if (!isBigLastDim && dimNum_ - ubAxis_ > PAD_DIM_INDEX_THIRD) {
-        ubAxis_ = dimNum_ - PAD_DIM_INDEX_THIRD;
-        ubFactor_ = tilingData_->inShape[dimNum_ - PAD_DIM_INDEX_THIRD];
-        dimSizeInUb = dimSizeInLast3Axis / tilingData_->outShape[dimNum_ - PAD_DIM_INDEX_THIRD] *
-                      tilingData_->inShape[dimNum_ - PAD_DIM_INDEX_THIRD];
-        outTileSize_ = GetSizeOfBlockAlign(dimSizeInUb, blockSize_);
-    } else if (dimNum_ - ubAxis_ > PAD_DIM_INDEX_FOURTH) {
+    if (dimNum_ - ubAxis_ > PAD_DIM_INDEX_FOURTH) {
         ubAxis_ = dimNum_ - PAD_DIM_INDEX_FOURTH;
         ubFactor_ = tilingData_->inShape[dimNum_ - PAD_DIM_INDEX_FOURTH];
         dimSizeInUb = dimSizeInLast4Axis / tilingData_->outShape[dimNum_ - PAD_DIM_INDEX_FOURTH] *
@@ -298,14 +288,6 @@ void PadACTiling::CalculateTilingKeyReflect()
             return;
         }
     } else {
-        if (dimNum_ > PAD_DIM_INDEX_FOURTH ||
-            (dimNum_ == PAD_DIM_INDEX_FOURTH && (tilingData_->leftPad[0] != 0 || rightPad_[0] != 0))) {
-            tilingKey_ = REFLECT_SIMT_BRANCH;
-            if (padMode_ == ModeNum::SYMMETRIC) {
-                tilingKey_ = SYMMETRIC_SIMT_BRANCH;
-            }
-            return;
-        }
         bufferSize_ = GetSizeOfBlockAlign(
             (ubSize_ - vectorSize_ * EXPANSION_FACTOR - blockSize_ * PAD_DIM_INDEX_FOURTH) / UB_DIVIDER - vectorSize_,
             vectorSize_);
