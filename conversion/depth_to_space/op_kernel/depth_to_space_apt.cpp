@@ -13,12 +13,12 @@
  * \brief depth_to_space
  */
 
-#include "../transpose/arch35/transpose_tensor_move.h"
-#include "../transpose/arch35/transpose_cut_one_axis.h"
-#include "../transpose/arch35/transpose_cut_two_axis.h"
-#include "../transpose/arch35/transpose_small_shape.h"
-#include "../transpose/arch35/transpose_big_dim.h"
-#include "../transpose/arch35/transpose_n_last.h"
+#include "conversion/transpose/op_kernel/arch35/transpose_tensor_move.h"
+#include "conversion/transpose/op_kernel/arch35/transpose_cut_one_axis.h"
+#include "conversion/transpose/op_kernel/arch35/transpose_cut_two_axis.h"
+#include "conversion/transpose/op_kernel/arch35/transpose_small_shape.h"
+#include "conversion/transpose/op_kernel/arch35/transpose_big_dim.h"
+#include "conversion/transpose/op_kernel/arch35/transpose_n_last.h"
 
 #define TENSOR_MOVE 10000
 #define SMALL_SHAPE 10001
