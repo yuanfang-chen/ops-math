@@ -19,15 +19,13 @@
 
 ## 参数说明
 
-  <table style="undefined;table-layout: fixed; width: 1549px"><colgroup>
+<table style="undefined;table-layout: fixed; width: 1549px"><colgroup>
   <col style="width: 168px">
   <col style="width: 136px">
   <col style="width: 258px">
   <col style="width: 271px">
   <col style="width: 311px">
   <col style="width: 116px">
-  <col style="width: 142px">
-  <col style="width: 147px">
   </colgroup>
   <thead>
     <tr>
@@ -37,8 +35,6 @@
       <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
-      <th>维度(shape)</th>
-      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
@@ -48,8 +44,6 @@
       <td>self与other的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</td>
       <td>FLOAT16、FLOAT、INT32、INT8、UINT8、BOOL、DOUBLE、INT64、INT16、UINT16、UINT32、UINT64、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
-      <td>√</td>
     </tr>
     <tr>
       <td>other</td>
@@ -58,15 +52,11 @@
       <td>other与self的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</td>
       <td>FLOAT16、FLOAT、INT32、INT8、UINT8、BOOL、DOUBLE、INT64、INT16、UINT16、UINT32、UINT64、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
-      <td>√</td>
     </tr>
     <tr>
       <td>out</td>
       <td>输出</td>
       <td>表示输出。输出一个数据类型为BOOL，一维包含一个元素的Tensor。</td>
-      <td>-</td>
-      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
