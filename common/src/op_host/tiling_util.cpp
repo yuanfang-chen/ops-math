@@ -33,7 +33,6 @@ bool IsRegbaseSocVersion(const gert::TilingParseContext* context)
 {
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     auto arch = ascendcPlatform.GetCurNpuArch();
-    std::cout<<"COMMON_TILING npuArch is "<<static_cast<uint32_t>(arch)<<std::endl;
     return IsRegbaseSocVersion(arch);
 }
 
@@ -41,7 +40,6 @@ bool IsRegbaseSocVersion(const gert::TilingContext* context)
 {
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     auto arch = ascendcPlatform.GetCurNpuArch();
-    std::cout<<"COMMON_TILING npuArch is "<<static_cast<uint32_t>(arch)<<std::endl;
     return IsRegbaseSocVersion(arch);
 }
 

@@ -101,8 +101,6 @@ namespace op {
 [[maybe_unused]] static const std::initializer_list<DataType>& GetDtypeSupportListV1(
     const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2)
 {
-    auto arch = GetCurrentPlatformInfo().GetCurNpuArch();
-    printf("enter math GetDtypeSupportListV1 and arch is %u",static_cast<uint32_t>(arch));
     if (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201) {
         return l1;
     } else {
@@ -118,7 +116,6 @@ namespace op {
     const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2)
 {
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
-    printf("enter math GetDtypeSupportListV2 and arch is %u",static_cast<uint32_t>(curArch));
     if(curArch == NpuArch::DAV_2201 || IsRegBase(curArch)) {
         return l1;
     } else {
@@ -130,7 +127,6 @@ namespace op {
     const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2)
 {
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
-    printf("enter math GetDtypeSupportListV3 and arch is %u",static_cast<uint32_t>(curArch));
     switch (curArch) {
         case NpuArch::DAV_2201:
         case NpuArch::DAV_3510: {
