@@ -79,7 +79,7 @@ inline static bool IsAiCoreSupport(const aclTensor *self) {
 
 bool IsMulSupportNonContiguous(const aclTensor* self, const aclTensor *other) {
   bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
-  return isSupportNonContiguous && IsAiCoreSupport(self) && IsAiCoreSupport(other);
+  return isSupportNonContiguous && ((IsAiCoreSupport(self) && IsAiCoreSupport(other)) || IsDoubleSupport(self, other));
 }
 
 // AICORE算子kernel
