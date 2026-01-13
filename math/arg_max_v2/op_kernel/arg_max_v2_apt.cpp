@@ -20,6 +20,7 @@
 #define TILING_KEY_ARA_GATHER 20002
 #define TILING_KEY_RA 20003
 #define TILING_KEY_GROUP_REDUCE 30001
+#define MODIFY_TEST 123
 
 #include "../arg_common_base/arch35/arg_max_with_value_ar.h"
 #include "../arg_common_base/arch35/arg_max_with_value_ara.h"
