@@ -26,7 +26,7 @@ template <typename T>
 class DiagFlatND2To2DB16Less64
 {
 public:
-    __aicore__ inline DiagFlatND2To2DB16Less64(AscendC::TPipe p) : pipe(p){};
+    __aicore__ inline DiagFlatND2To2DB16Less64(AscendC::TPipe *p) : pipe(p){};
     __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* tilingData);
     __aicore__ inline void Process();
 

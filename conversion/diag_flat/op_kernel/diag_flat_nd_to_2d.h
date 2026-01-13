@@ -25,7 +25,7 @@ template <typename T>
 class DiagFlatNDTo2D
 {
 public:
-    __aicore__ inline DiagFlatNDTo2D(AscendC::TPipe p) : pipe(p){};
+    __aicore__ inline DiagFlatNDTo2D(AscendC::TPipe *p) : pipe(p){};
     __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* tilingData);
     __aicore__ inline void Process();
 
