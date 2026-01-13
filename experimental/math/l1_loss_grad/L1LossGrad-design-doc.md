@@ -10,7 +10,7 @@
 
 L1LossGrad算子（TBE）实现路径和相关API路径
 
-kernel实现：
+算子原型：
 /usr/local/Ascend/8.5.0.alpha001/opp_legacy/built-in/op_impl/ai_core/tbe/impl/dynamic/l1_loss_grad.py 
 
 算子信息库：
