@@ -30,6 +30,7 @@ ops_math:
       - "random/drop_out_v3"
       - "random/stateless_random_uniform_v2"
       - "random/random_standard_normal_v2"
+      - "random/random_uniform_v2"
   llt:
     ut_check: true
     st_check: false
