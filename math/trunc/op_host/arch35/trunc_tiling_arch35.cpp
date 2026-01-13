@@ -131,7 +131,7 @@ static ge::graphStatus TilingForTrunc(gert::TilingContext* tilingContextGen)
     return baseOpTiling.RunTiling();
 }
 
-ge::graphStatus TilingPrepareForTrunc(gert::TilingParseContext* context)
+ge::graphStatus TilingPrepareForTrunc([[maybe_unused]] gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
 }
