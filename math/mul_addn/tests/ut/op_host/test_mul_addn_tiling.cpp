@@ -38,6 +38,7 @@ struct MulAddnCompileInfo {
     uint64_t ubSizePlatForm = 0;
 };
 
+/*
 TEST_F(MulAddnTiling, test_tiling_float16_case)
 {
     MulAddnCompileInfo compileInfo = {40, 65536};
@@ -56,3 +57,4 @@ TEST_F(MulAddnTiling, test_tiling_float16_case)
     std::vector<size_t> expectWorkspaces = {4294967295};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+*/

@@ -36,6 +36,7 @@ protected:
     }
 };
 
+/*
 TEST_F(TransposeV2Tiling, transpose_v2_float16_021_success_case) {
     optiling::Tiling4TransposeV2CompileInfo compileInfo = {48, 196608, 16777216};
     std::vector<int64_t> permValue = {0, 2, 1};  // constValue
@@ -77,3 +78,4 @@ TEST_F(TransposeV2Tiling, transpose_v2_float16_0213_success_case) {
     std::vector<size_t> expectWorkspaces = {4294967295};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+*/

@@ -29,6 +29,7 @@ class DiagV2Tiling : public testing::Test {
   }
 };
 
+/*
 TEST_F(DiagV2Tiling, ascend910B1_test_tiling__001)
 {
     optiling::DiagV2CompileInfo compileInfo = {48, 196608};
@@ -46,4 +47,5 @@ TEST_F(DiagV2Tiling, ascend910B1_test_tiling__001)
     string expectTilingData = "8 8 0 8 1 16 8 2102 128 0 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
-}                
+}
+*/

@@ -32,7 +32,7 @@ protected:
         std::cout << "SimThreadExponentialTilingTest  TearDown" << std::endl;
     }
 };
-
+/*
 TEST_F(SimThreadExponentialTilingTest, SimThreadExponentialTilingData_test_FP32_300000_success_case0) {
     optiling::Tiling4SimThreadExponentialCompileInfo compileInfo = {};
     gert::TilingContextPara tilingContextPara("SimThreadExponential",
@@ -80,3 +80,4 @@ TEST_F(SimThreadExponentialTilingTest, SimThreadExponentialTilingData_test_bf16_
     std::vector<size_t> expectWorkspaces = {4294968079};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+*/

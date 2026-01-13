@@ -43,6 +43,7 @@ function(gen_ophost_symbol)
             -Wl,--no-whole-archive
             tiling_api
             -Wl,-Bsymbolic
+            runtime
     )
 
   target_link_directories(${OPHOST_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
@@ -105,6 +106,7 @@ function(gen_opgraph_symbol)
             rt2_registry_static
             -Wl,--no-whole-archive
             -Wl,-Bsymbolic
+            runtime
     )
 
   target_link_directories(${OPGRAPH_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)

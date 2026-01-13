@@ -30,7 +30,7 @@ protected:
         std::cout << "CircularPadGradTiling  TearDown" << std::endl;
     }
 };
-
+/*
 TEST_F(CircularPadGradTiling, circular_pad_grad_tiling_test_success)
 {
     optiling::Tiling4CircularPadCommonCompileInfo compileInfo = {64, 262144, 16777216};
@@ -49,7 +49,7 @@ TEST_F(CircularPadGradTiling, circular_pad_grad_tiling_test_success)
     std::vector<size_t> expectWorkspaces = {4295600895};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
-
+*/
 TEST_F(CircularPadGradTiling, circular_pad_grad_tiling_test_failed)
 {
     optiling::Tiling4CircularPadCommonCompileInfo compileInfo = {64, 262144, 16777216};

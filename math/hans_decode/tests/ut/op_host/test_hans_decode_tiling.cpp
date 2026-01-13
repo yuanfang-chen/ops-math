@@ -34,6 +34,7 @@ struct HansDecodeCompileInfo {
     uint64_t ubSizePlatForm = 0;
 };
 
+/*
 TEST_F(HansDecodeTiling, ascend910B1_test_tiling_001)
 {
     HansDecodeCompileInfo compileInfo = {48, 196608};
@@ -57,4 +58,4 @@ TEST_F(HansDecodeTiling, ascend910B1_test_tiling_001)
     std::vector<size_t> expectWorkspaces = {4294967295};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
-
+*/

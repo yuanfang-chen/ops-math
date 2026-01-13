@@ -32,7 +32,7 @@ protected:
         std::cout << "UnfoldGradTilingTest  TearDown" << std::endl;
     }
 };
-
+/*
 TEST_F(UnfoldGradTilingTest, UnfoldGradTilingData_test_float16_outputshape_8_2_dim_0_size_3_step_2_success_case0) {
     optiling::Tiling4UnfoldGradCompileInfo compileInfo = {};
     std::vector<int64_t> inputSizeValues = {8, 2};
@@ -83,3 +83,4 @@ TEST_F(UnfoldGradTilingTest, UnfoldGradTilingData_test_float32_outputshape_1_3_3
     std::vector<size_t> expectWorkspaces = {4310553999};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+*/

@@ -168,6 +168,7 @@ set(OP_PROTO_INCLUDE
   ${NPURUNTIME_INCLUDE_DIRS}
   ${OPS_MATH_DIR}/common/inc/
   ${OPS_MATH_DIR}/common/inc/op_api
+  ${TOP_DIR}/runtime/pkg_inc
 )
 
 set(AICPU_INCLUDE

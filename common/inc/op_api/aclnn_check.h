@@ -16,6 +16,8 @@
 #ifndef MATH_COMMON_ACLNN_CHECK_H
 #define MATH_COMMON_ACLNN_CHECK_H
 
+#include <set>
+#include "opdev/platform.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/tensor_view_utils.h"
 
@@ -160,5 +162,19 @@ inline bool IsReduceNonContiguousSupport(const aclTensor* x)
     return true;
 }
 
+static inline bool IsRegBase()
+{
+    const static std::set<NpuArch> regbaseArch = {NpuArch::DAV_3510};
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    std::cout<<"math ACLNN_COMMON_REGBASE arch is "<<static_cast<uint32_t>(curArch)<<std::endl;
+    return regbaseArch.find(curArch) != regbaseArch.end();
+}
+
+static inline bool IsRegBase(NpuArch arch)
+{
+    const static std::set<NpuArch> regbaseArch = {NpuArch::DAV_3510};
+    std::cout<<"math ACLNN_COMMON_REGBASE arch is "<<static_cast<uint32_t>(arch)<<std::endl;
+    return regbaseArch.find(arch) != regbaseArch.end();
+}
 } // namespace op
 #endif
