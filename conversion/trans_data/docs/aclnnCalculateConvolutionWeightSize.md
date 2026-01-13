@@ -10,7 +10,7 @@
 <th style="text-align:center; width:100px">是否支持</th>
 </tr>
 <tr>
-<td><term>昇腾 910_95 AI 处理器</term></td>
+<td><term>Ascend 950PR/Ascend 950DT</term></td>
 <td style="text-align:center">×</td>
 </tr>
 <tr>
@@ -18,7 +18,7 @@
 <td style="text-align:center">×</td>
 </tr>
 <tr>
-<td><term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term></td>
+<td><term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term></td>
 <td style="text-align:center">×</td>
 </tr>
 <tr>
@@ -26,7 +26,7 @@
 <td style="text-align:center">×</td>
 </tr>
 <tr>
-<td><term>Atlas 推理系列产品 </term></td>
+<td><term>Atlas 推理系列产品</term></td>
 <td style="text-align:center">√</td>
 </tr>
 <tr>
