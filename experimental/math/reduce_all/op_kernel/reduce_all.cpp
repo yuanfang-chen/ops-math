@@ -26,7 +26,6 @@
  * @param workspace 工作空间 (GM_ADDR)
  * @param tiling tiling 数据 (GM_ADDR)
  * 
- * 注意: dim 属性在 tiling 阶段已处理，不需要传给 kernel
  */
 template <uint32_t schMode>
 __global__ __aicore__ void reduce_all(GM_ADDR self, GM_ADDR out,
@@ -35,7 +34,6 @@ __global__ __aicore__ void reduce_all(GM_ADDR self, GM_ADDR out,
     REGISTER_TILING_DEFAULT(ReduceAllTilingData);
     GET_TILING_DATA_WITH_STRUCT(ReduceAllTilingData, tilingData, tiling);
 
-    // schMode = 0 表示 int8 (bool) 类型
     if constexpr (schMode == REDUCE_ALL_KEY_INT8) {
         NsReduceAll::KernelReduceAll op;
         op.Init(self, out, &tilingData);

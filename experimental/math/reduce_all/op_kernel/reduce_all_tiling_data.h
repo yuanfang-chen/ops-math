@@ -49,10 +49,8 @@ struct ReduceAllTilingData {
     int64_t outerSize;      // axes 之前的维度乘积
     int64_t reduceSize;     // axes 中的维度乘积（归约维度）
     int64_t innerSize;      // axes 之后的维度乘积
-    int64_t outputSize;     // 输出元素数量 = outerSize * innerSize
 
     // ========== 多核划分参数 ==========
-    int64_t coreNum;           // 使用的核心数量
     int64_t coreOutputNum;     // 每个核心处理的输出元素数量（均匀分配部分）
     int64_t tailCoreNum;       // 需要额外处理一个输出元素的核心数量（余数分配）
 
@@ -65,11 +63,10 @@ struct ReduceAllTilingData {
     uint32_t memoryMode;       // 访存模式：0-连续，1-跳步，2-任意
     uint32_t computeMode;      // 计算模式：0-批量，1-大单块
 
-    // ========== 跳步模式参数 (STRIDED 模式使用) ==========
+    // ========== 跳步模式参数 ==========
     int64_t blockCount;        // 跳步次数
     int64_t blockLen;          // 每次连续搬运长度（字节）
     int64_t srcStride;         // 源数据跳步（字节）
-    int64_t dstStride;         // 目标数据跳步（字节）
 
     // ========== Batch 模式参数 ==========
     int64_t tileBatchNum;      // 每个 tile 处理的完整 reduce 向量数量
@@ -79,21 +76,12 @@ struct ReduceAllTilingData {
     int64_t numTilesPerReduce; // 处理一个完整归约需要的 tile 数量
     int64_t lastTileReduceNum; // 最后一个 tile 处理的 reduce 元素数量
 
-    // ========== 对齐参数 ==========
-    int64_t alignSize;         // 对齐大小（32B 对齐）
-
-    // ========== 任意模式参数 (ARBITRARY 模式使用) ==========
-    int32_t rank;                           // 原始张量维度数
-    int64_t shape[MAX_DIM_NUM];             // 原始张量各维度大小
-    int64_t strides[MAX_DIM_NUM];           // 原始张量各维度 stride（元素为单位）
-    
+    // ========== 任意模式参数 ==========
     int32_t reduceAxisNum;                  // reduce 轴数量
-    int32_t reduceAxes[MAX_DIM_NUM];        // reduce 轴索引（已排序）
     int64_t reduceShape[MAX_DIM_NUM];       // reduce 轴对应的维度大小
     int64_t reduceStrides[MAX_DIM_NUM];     // reduce 轴对应的 stride
     
     int32_t outputAxisNum;                  // 输出轴数量（非 reduce 轴）
-    int32_t outputAxes[MAX_DIM_NUM];        // 输出轴索引（已排序）
     int64_t outputShape[MAX_DIM_NUM];       // 输出轴对应的维度大小
     int64_t outputStrides[MAX_DIM_NUM];     // 输出轴对应的 stride
 };

@@ -182,17 +182,17 @@ static void FillArbitraryModeData(
     ReduceAllTilingData* tiling)
 {
     int64_t rank = static_cast<int64_t>(shape.GetDimNum());
-    tiling->rank = static_cast<int32_t>(rank);
 
     // 创建 reduce 轴集合
     std::set<int64_t> reduceAxisSet(axes.begin(), axes.end());
 
     // 计算原始张量的 strides（按行主序，最后一维 stride = 1）
     // stride[i] = shape[i+1] * shape[i+2] * ... * shape[rank-1]
+    // 使用局部数组，不存储到 tilingData 中
+    int64_t strides[MAX_DIM_NUM] = {0};
     int64_t stride = 1;
     for (int64_t i = rank - 1; i >= 0; i--) {
-        tiling->shape[i] = shape.GetDim(i);
-        tiling->strides[i] = stride;
+        strides[i] = stride;
         stride *= shape.GetDim(i);
     }
 
@@ -200,18 +200,16 @@ static void FillArbitraryModeData(
     tiling->reduceAxisNum = static_cast<int32_t>(axes.size());
     for (size_t i = 0; i < axes.size() && i < MAX_DIM_NUM; i++) {
         int64_t axis = axes[i];
-        tiling->reduceAxes[i] = static_cast<int32_t>(axis);
         tiling->reduceShape[i] = shape.GetDim(axis);
-        tiling->reduceStrides[i] = tiling->strides[axis];
+        tiling->reduceStrides[i] = strides[axis];
     }
 
     // 填充输出轴（非 reduce 轴）信息
     int32_t outputIdx = 0;
     for (int64_t i = 0; i < rank && outputIdx < MAX_DIM_NUM; i++) {
         if (reduceAxisSet.find(i) == reduceAxisSet.end()) {
-            tiling->outputAxes[outputIdx] = static_cast<int32_t>(i);
             tiling->outputShape[outputIdx] = shape.GetDim(i);
-            tiling->outputStrides[outputIdx] = tiling->strides[i];
+            tiling->outputStrides[outputIdx] = strides[i];
             outputIdx++;
         }
     }
@@ -417,23 +415,19 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     int64_t blockCount = 1;
     int64_t blockLen = tileSize * typeSize;
     int64_t srcStride = 0;
-    int64_t dstStride = 0;
 
     if (memMode == REDUCE_ALL_MEM_STRIDED && !normalizedAxes.empty()) {
         // 跳步访存参数计算
         blockCount = reduceSize;
         blockLen = innerSize * typeSize;
         srcStride = innerSize * typeSize;
-        dstStride = 0;
     }
 
     // ========== 填充 tiling 数据 ==========
     tiling->outerSize = outerSize;
     tiling->reduceSize = reduceSize;
     tiling->innerSize = innerSize;
-    tiling->outputSize = outputSize;
 
-    tiling->coreNum = coreNum;
     tiling->coreOutputNum = coreOutputNum;
     tiling->tailCoreNum = tailCoreNum;
 
@@ -447,14 +441,11 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     tiling->blockCount = blockCount;
     tiling->blockLen = blockLen;
     tiling->srcStride = srcStride;
-    tiling->dstStride = dstStride;
 
     tiling->tileBatchNum = tileBatchNum;
     tiling->tileReduceNum = tileReduceNum;
     tiling->numTilesPerReduce = numTilesPerReduce;
     tiling->lastTileReduceNum = lastTileReduceNum;
-
-    tiling->alignSize = BLOCK_SIZE;
 
     // ========== 填充任意模式数据 ==========
     if (memMode == REDUCE_ALL_MEM_ARBITRARY) {
