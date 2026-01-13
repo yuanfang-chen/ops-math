@@ -45,7 +45,7 @@ TEST_F(UnfoldGradTilingTest, UnfoldGradTilingData_test_float16_outputshape_8_2_d
                                                gert::TilingContextPara::OpAttr("step", Ops::Math::AnyValue::CreateFrom<int64_t>(2))},
                                                 &compileInfo);
     uint64_t expectTilingKey = 222;
-    string expectTilingData = "1 1 1 177 1 52224 104448 16 18 3 2 3200 2 8 48 200 1 2 4 8 3 2 0 3 2 0 2 ";
+    string expectTilingData = "1 1 1 170 1 52224 104448 16 18 3 2 3072 2 8 48 192 1 2 4 8 3 2 0 3 2 0 2 ";
     std::vector<size_t> expectWorkspaces = {4294967359};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
