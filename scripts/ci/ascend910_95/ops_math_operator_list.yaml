@@ -120,6 +120,7 @@ operator_group_5:
   - concat_d
   - concat_v2
   - confusion_transpose_d
+  - depth_to_space
   - fill
   - fills
   - masked_fill
