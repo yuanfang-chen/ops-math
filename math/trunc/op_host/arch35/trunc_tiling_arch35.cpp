@@ -13,12 +13,9 @@
  * \brief
  */
 #include "trunc_tiling_arch35.h"
-#include <graph/utils/type_utils.h>
-#include "tiling/tiling_api.h"
 #include "tiling/platform/platform_ascendc.h"
-#include "register/op_def_registry.h"
+#include "register/op_impl_registry.h"
 #include "log/log.h"
-#include "register/tilingdata_base.h"
 #include "atvoss/broadcast/broadcast_tiling.h"
 #include "math/trunc/op_kernel/arch35/trunc_dag.h"
 #include "math/trunc/op_kernel/arch35/trunc_struct.h"
@@ -136,16 +133,8 @@ static ge::graphStatus TilingForTrunc(gert::TilingContext* tilingContextGen)
 
 ge::graphStatus TilingPrepareForTrunc(gert::TilingParseContext* context)
 {
-    auto compileInfoPtr = context->GetCompiledInfo<TruncCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
-    fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
-    compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
     return ge::GRAPH_SUCCESS;
 }
-
 
 IMPL_OP_OPTILING(Trunc).Tiling(TilingForTrunc).TilingParse<TruncCompileInfo>(TilingPrepareForTrunc);
 }  // namespace optiling

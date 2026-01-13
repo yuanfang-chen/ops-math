@@ -15,7 +15,6 @@
 #ifndef OPS_BUILD_IN_OP_TILING_RUNTIME_TRUNC_TILING_H
 #define OPS_BUILD_IN_OP_TILING_RUNTIME_TRUNC_TILING_H
 
-#include "register/tilingdata_base.h"
 #include "atvoss/elewise/elewise_tiling.h"
 #include "../../op_kernel/arch35/trunc_tilingdata.h"
 
