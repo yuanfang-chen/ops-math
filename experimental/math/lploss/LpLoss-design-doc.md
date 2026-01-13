@@ -11,8 +11,10 @@
 基于LpLoss算子历史TBE版本使用Ascend C编程语言进行优化。
 
 LpLoss算子（TBE）实现路径和相关API路径  
+
 算子原型：
 /usr/local/Ascend/8.5.0.alpha001/opp_legacy/built-in/op_impl/ai_core/tbe/impl/dynamic/lp_loss.py 
+
 算子信息库：
 /usr/local/Ascend/8.5.0.alpha001/opp_legacy/built-in/op_impl/ai_core/tbe/config/ascend910b/aic-ascend910b-ops-info-legacy.json
 
@@ -36,7 +38,7 @@ LpLoss算子（TBE）实现路径和相关API路径
 
 LpLoss算子TBE版本的整体流程图如下图所示：
 
-![Lp_loss算子tbe整体流程图](https://raw.gitcode.com/user-images/assets/8957047/f70eea4e-b965-46be-b435-c2878719e2ff/Lp_loss算子tbe整体流程图.png 'Lp_loss算子tbe整体流程图.png')
+![Lp_loss算子tbe整体流程图.png](https://raw.gitcode.com/user-images/assets/8957047/f70eea4e-b965-46be-b435-c2878719e2ff/Lp_loss算子tbe整体流程图.png 'Lp_loss算子tbe整体流程图.png')
 
 
 
@@ -71,80 +73,80 @@ LpLoss算子TBE版本的整体流程图如下图所示：
 
 
 
-- ### 3 需求详细设计
+# 3 需求详细设计
 
-  #### 3.1 使能方式
+## 3.1 使能方式
 
-  Aclnn直调。
+ Aclnn直调。
 
-  #### 3.2 需求总体设计
+## 3.2 需求总体设计
 
-  ##### 3.2.1 host侧设计：
+### 3.2.1 host侧设计：
 
-  **tiling策略：** 在逐元素计算的情况下，在 host 侧获取输入 `predict` 和 `label` 的 shape 和 dtype。由于 `lp_loss` 算子要求 `predict` 与 `label` 形状严格一致且不支持广播，直接获取各维度大小 shapeNum[i]，维度数量 dimNum，计算元素总数 `elem_num = ∏(shapeNum[i])`。`reduction` 属性仅透传，用于控制 Kernel 侧计算流（若为 none 则输出向量，若为 sum/mean 则需后续处理）。
+**tiling策略：** 在逐元素计算的情况下，在 host 侧获取输入 `predict` 和 `label` 的 shape 和 dtype。由于 `lp_loss` 算子要求 `predict` 与 `label` 形状严格一致且不支持广播，直接获取各维度大小 shapeNum[i]，维度数量 dimNum，计算元素总数 `elem_num = ∏(shapeNum[i])`。`reduction` 属性仅透传，用于控制 Kernel 侧计算流（若为 none 则输出向量，若为 sum/mean 则需后续处理）。
 
-  **1）分核策略** 遵循满核优先并结合 32B 内存对齐：
+**1）分核策略** 遵循满核优先并结合 32B 内存对齐：
 
-  - `totalBlockNum = (elem_num * inputBytes + BLOCK_SIZE - 1) / BLOCK_SIZE` // 32B对齐的总块数
-  - `everyCoreBlockNum = totalBlockNum / coreNum` // 基础块数
-  - `tailBlockNum = totalBlockNum % coreNum` // 需要多处理1块的核心数
-  - `smallCoreDataNum = (everyCoreBlockNum * BLOCK_SIZE) / inputBytes` // 小核元素数
-  - `bigCoreDataNum = ((everyCoreBlockNum + 1) * BLOCK_SIZE) / inputBytes` // 大核元素数
+- `totalBlockNum = (elem_num * inputBytes + BLOCK_SIZE - 1) / BLOCK_SIZE` // 32B对齐的总块数
+- `everyCoreBlockNum = totalBlockNum / coreNum` // 基础块数
+- `tailBlockNum = totalBlockNum % coreNum` // 需要多处理1块的核心数
+- `smallCoreDataNum = (everyCoreBlockNum * BLOCK_SIZE) / inputBytes` // 小核元素数
+- `bigCoreDataNum = ((everyCoreBlockNum + 1) * BLOCK_SIZE) / inputBytes` // 大核元素数
 
-  前 `tailBlockNum` 个核心处理 `bigCoreDataNum` 个元素，其余核心处理 `smallCoreDataNum` 个元素；若单块覆盖全部数据或总块数小于核心数，则强制 `coreNum=1` 防止空转。
+前 `tailBlockNum` 个核心处理 `bigCoreDataNum` 个元素，其余核心处理 `smallCoreDataNum` 个元素；若单块覆盖全部数据或总块数小于核心数，则强制 `coreNum=1` 防止空转。
 
-  **2）数据分块和内存优化策略** 充分利用 UB 并兼顾 Double Buffer（BUFFER_NUM=2）和 dtype 占用。由于 `lp_loss` 在计算时需将 float16/bfloat16 转换为 float32 进行高精度计算，需预留足够的 UB 空间。
+**2）数据分块和内存优化策略** 充分利用 UB 并兼顾 Double Buffer（BUFFER_NUM=2）和 dtype 占用。由于 `lp_loss` 在计算时需将 float16/bfloat16 转换为 float32 进行高精度计算，需预留足够的 UB 空间。
 
-  - **获取UB大小**：`ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize)`。
-  - **依据dtype确定每块数据量**：
-    - 若输入为 `float32`，计算涉及 `predict`、`label` 和 `output`，使用 `UB_DATA_NUM_FLOAT = 3U`（或根据实际临时变量调整）。
-    - 若输入为 `float16/bfloat16`，需考虑 Cast 带来的空间膨胀，使用 `UB_DATA_NUM_MIX = 6U`（输入2个FP16，转为2个FP32计算，输出1个FP16/BF16及中间Buffer）。
-  - **计算分块参数**：`tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber / BUFFER_NUM`，`tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes`。
-  - **计算对齐长度**：`inputLengthAlign32 = (((elem_num * inputBytes) + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE`。
-  - **每核分块数**：`smallTileNum = smallCoreDataNum / tileDataNum`，`finalSmallTileNum = (smallCoreDataNum % tileDataNum == 0) ? smallTileNum : smallTileNum + 1`；big 核同理。各核按 `tileDataNum` 循环搬运 `predict` 和 `label` 参与计算。
+- **获取UB大小**：`ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize)`。
+- **依据dtype确定每块数据量**：
+  - 若输入为 `float32`，计算涉及 `predict`、`label` 和 `output`，使用 `UB_DATA_NUM_FLOAT = 3U`（或根据实际临时变量调整）。
+  - 若输入为 `float16/bfloat16`，需考虑 Cast 带来的空间膨胀，使用 `UB_DATA_NUM_MIX = 6U`（输入2个FP16，转为2个FP32计算，输出1个FP16/BF16及中间Buffer）。
+- **计算分块参数**：`tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber / BUFFER_NUM`，`tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes`。
+- **计算对齐长度**：`inputLengthAlign32 = (((elem_num * inputBytes) + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE`。
+- **每核分块数**：`smallTileNum = smallCoreDataNum / tileDataNum`，`finalSmallTileNum = (smallCoreDataNum % tileDataNum == 0) ? smallTileNum : smallTileNum + 1`；big 核同理。各核按 `tileDataNum` 循环搬运 `predict` 和 `label` 参与计算。
 
-  **3）tilingkey规划策略** 采用标准化模板：`tilingKey = GET_TPL_TILING_KEY(0)`，BlockDim 设置为最终核心数，保证核间分配一致。 **数据检测**：支持 `float32`/`float16`/`bfloat16`；`predict` 与 `label` 形状必须严格一致；属性 `p` 必须为 1，否则返回不支持。
+**3）tilingkey规划策略** 采用标准化模板：`tilingKey = GET_TPL_TILING_KEY(0)`，BlockDim 设置为最终核心数，保证核间分配一致。 **数据检测**：支持 `float32`/`float16`/`bfloat16`；`predict` 与 `label` 形状必须严格一致；属性 `p` 必须为 1，否则返回不支持。
 
-  ##### 3.2.2 kernel侧设计：
+### 3.2.2 kernel侧设计：
 
-  **3.2.2.1 Kernel侧实现描述** Kernel 分为 Init 与 Process 阶段，Process 包含数据搬入（CopyIn）、核心计算（Compute）、数据搬出（CopyOut）。
+**3.2.2.1 Kernel侧实现描述** Kernel 分为 Init 与 Process 阶段，Process 包含数据搬入（CopyIn）、核心计算（Compute）、数据搬出（CopyOut）。
 
-  **Init初始化阶段**
+**Init初始化阶段**
 
-  - 校验 `predict`/`label` GM 指针和 tilingData 非空；dtype 仅允许 `fp16`/`fp32`/`bf16`。
-  - 从 tilingData 读取 `elem_num`、`tileDataNum`、`core` 范围、`reduction` mode。
-  - 绑定 `predict`/`label` 和输出 `y` 的 GM 地址。
+- 校验 `predict`/`label` GM 指针和 tilingData 非空；dtype 仅允许 `fp16`/`fp32`/`bf16`。
+- 从 tilingData 读取 `elem_num`、`tileDataNum`、`core` 范围、`reduction` mode。
+- 绑定 `predict`/`label` 和输出 `y` 的 GM 地址。
 
-  **Process计算阶段**
+**Process计算阶段**
 
-  - **CopyIn**：按 `tileDataNum` 从 GM 搬运 `predict` 和 `label` 到 UB；开启双 Buffer 交替加速。
-  - **Compute**：
-    - **精度提升**：若输入为 `fp16` 或 `bf16`，首先调用 Cast 指令将其转换为 `fp32`，以保证差值计算的数值稳定性。
-    - **L1 Loss计算**：在 `fp32` 精度下执行核心公式：
-      1. 计算差值：`diff = Sub(predict, label)`
-      2. 计算绝对值：`res_fp32 = Abs(diff)`
-    - **类型回转**：
-      - 若原输入为 `float32`，保持结果不变。
-      - 若原输入为 `float16`，将 `res_fp32` Cast 回 `float16`。
-      - 若原输入为 `bfloat16`，必须使用 Round 指令将 `res_fp32` 舍入回 `bfloat16`。
-    - **归约处理 (根据 reduction)**：
-      - 若 `reduction == 'none'`：直接进入 CopyOut 阶段。
-      - 若 `reduction == 'sum'/'mean'`：在 Kernel 内进行 Block 级规约（ReduceSum），并将结果输出到 Workspace 或通过原子累加实现全局规约（视具体实现架构而定，此处描述基础计算流）。
-  - **CopyOut**：将计算完成的当前 tile 的 loss 结果写回 GM。
+- **CopyIn**：按 `tileDataNum` 从 GM 搬运 `predict` 和 `label` 到 UB；开启双 Buffer 交替加速。
+- **Compute**：
+  - **精度提升**：若输入为 `fp16` 或 `bf16`，首先调用 Cast 指令将其转换为 `fp32`，以保证差值计算的数值稳定性。
+  - **L1 Loss计算**：在 `fp32` 精度下执行核心公式：
+    1. 计算差值：`diff = Sub(predict, label)`
+    2. 计算绝对值：`res_fp32 = Abs(diff)`
+  - **类型回转**：
+    - 若原输入为 `float32`，保持结果不变。
+    - 若原输入为 `float16`，将 `res_fp32` Cast 回 `float16`。
+    - 若原输入为 `bfloat16`，必须使用 Round 指令将 `res_fp32` 舍入回 `bfloat16`。
+  - **归约处理 (根据 reduction)**：
+    - 若 `reduction == 'none'`：直接进入 CopyOut 阶段。
+    - 若 `reduction == 'sum'/'mean'`：在 Kernel 内进行 Block 级规约（ReduceSum），并将结果输出到 Workspace 或通过原子累加实现全局规约（视具体实现架构而定，此处描述基础计算流）。
+- **CopyOut**：将计算完成的当前 tile 的 loss 结果写回 GM。
 
 #### 3.2.2.2 AscendC实现流程图
 
-![lp_lossAscend c流程图](https://raw.gitcode.com/user-images/assets/8957047/21bcd1ee-af90-469c-9259-096383843f5d/lp_lossAscend_c流程图.png 'lp_lossAscend c流程图.png')
+![lp_lossAscend c流程图.png](https://raw.gitcode.com/user-images/assets/8957047/21bcd1ee-af90-469c-9259-096383843f5d/lp_lossAscend_c流程图.png 'lp_lossAscend c流程图.png')
 
 
 
-### 3.2.2.3 AscendC实现与TBE差异
+#### 3.2.2.3 AscendC实现与TBE差异
 
 - **调度方式**：AscendC 采用显式流水线编程，需开发者手动管理 Tiling 切分、内存搬运（CopyIn/CopyOut）及同步队列，实现精细化的流水并行；TBE 基于声明式 DSL（Domain Specific Language）描述计算逻辑，依赖编译器进行自动调度和代码生成。
 - **精度处理**：两者在数值稳定性策略上保持一致。针对 float16 和 bfloat16 输入，AscendC 与 TBE 均采用 **float32** 作为中间计算精度（$res = |predict - label|$），计算完成后再转换回原类型，以避免低精度下的溢出或误差积累。
 - **接口实现**：TBE 通过组合 `vsub`、`vabs` 等高级语义接口实现；AscendC 则需要在 Kernel 侧显式调用 `Sub`、`Abs` 指令，并针对 bfloat16 类型手动处理 `Round` 舍入逻辑，逻辑控制更为底层。
 
-### 3.3 支持硬件
+## 3.3 支持硬件
 
 | **支持的芯片版本**        | **涉及勾选** |
 | ------------------------- | ------------ |
@@ -152,7 +154,7 @@ LpLoss算子TBE版本的整体流程图如下图所示：
 | Atlas 200I/500 A2推理产品 | √            |
 | Atlas 800I/T A2           | √            |
 
-### 3.4 算子约束限制
+## 3.4 算子约束限制
 
 - **广播机制**：算子不支持 `predict` 与 `label` 之间的自动广播操作，两者的 Shape 必须严格一致。
 - **属性限制**：`p` 值仅支持取整数 **1**，即当前仅实现 L1 Loss 计算逻辑。
