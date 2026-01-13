@@ -50,7 +50,7 @@ SmoothL1LossV2算子TBE版本的整体流程图如下图所示：
 
 适配 Aclnn 接口和图模式调用，基于 TBE (Tensor Boost Engine) 开发，支持动态形状（Dynamic Shape）及动态秩（Unknown Rank）场景。
 
-## 2.3.1 算子原型
+### 2.2.1 算子原型
 
 **1) 原型设计**
 
@@ -71,15 +71,15 @@ SmoothL1LossV2算子TBE版本的整体流程图如下图所示：
 
 
 
-- ### 3 需求详细设计
+- # 3 需求详细设计
 
-  #### 3.1 使能方式
+  ## 3.1 使能方式
 
   Aclnn直调。
 
-  #### 3.2 需求总体设计
+  ## 3.2 需求总体设计
 
-  ##### 3.2.1 host侧设计：
+  ### 3.2.1 host侧设计：
 
   **tiling策略：** 在逐元素计算场景下，在 host 侧获取输入 `predict` 和 `label` 的 shape 与 dtype。由于 SmoothL1LossV2 算子要求 `predict` 与 `label` 形状严格一致且不支持广播，直接读取各维度大小 `shapeNum[i]`、维度数量 `dimNum`，并计算元素总数  
 `elem_num = ∏(shapeNum[i])`。  
@@ -120,7 +120,7 @@ SmoothL1LossV2算子TBE版本的整体流程图如下图所示：
   `tilingKey = GET_TPL_TILING_KEY(0)`，BlockDim 设置为最终参与计算的核心数，以保证核间负载分配一致。  
   在 Host 侧完成基础数据检测，包括输入 dtype 是否为 `float16` / `float32` / `bfloat16`，`predict` 与 `label` 形状一致性校验，以及 `sigma` 与 `reduction` 属性的合法性检查。
   
-  ##### 3.2.2 kernel侧设计：
+  ### 3.2.2 kernel侧设计：
   
   SmoothL1LossV2 算子 Kernel 侧实现遵循 Ascend C 编程模型，整体计算流程划分为 Init 与 Process 两个阶段，其中 Process 阶段进一步包含 CopyIn、Compute 和 CopyOut 三个子阶段。Kernel 侧主要负责完成逐元素 Smooth L1 Loss 的核心计算逻辑，并根据 `reduction` 属性执行相应的归约操作。
   
@@ -144,11 +144,11 @@ SmoothL1LossV2算子TBE版本的整体流程图如下图所示：
   
   Kernel 在完成所有 tile 的处理后结束执行，最终输出由 Host 侧或后续 Kernel 完成全局归约与结果整理（适用于 `sum` / `mean` 模式）。
 
-#### 3.3 AscendC实现流程图
+## 3.3 AscendC实现流程图
 
 ![Untitled diagram-2026-01-13-072743.png](https://raw.gitcode.com/user-images/assets/8957801/c11a90ee-aec0-44c1-b9ff-cbc1dd22cbcb/Untitled_diagram-2026-01-13-072743.png'Untitled diagram-2026-01-13-072743.png')
 
-### 3.2.2.3 AscendC实现与TBE差异
+## 3.4 AscendC实现与TBE差异
 
 SmoothL1LossV2 算子在 Ascend 平台上同时支持基于 TBE 的图模式实现与基于 Ascend C 的 Kernel 级实现，两种实现方式在设计目标、执行粒度及性能控制能力等方面存在明显差异。
 
@@ -164,7 +164,7 @@ Ascend C 实现则工作在 Kernel 执行层，开发者需要显式管理计算
 
 总体而言，TBE 实现适合作为 SmoothL1LossV2 算子的基础实现方案，保证算子功能正确性、接口一致性与平台兼容性；Ascend C 实现则面向高性能场景，通过精细化的内存与计算调度，在大规模张量和高并发执行条件下具备更优的性能潜力。两种实现方式相互补充，共同满足算子在功能性与性能方面的需求。
 
-### 3.3 支持硬件
+## 3.5 支持硬件
 
 | **支持的芯片版本**        | **涉及勾选** |
 | ------------------------- | ------------ |
@@ -172,7 +172,7 @@ Ascend C 实现则工作在 Kernel 执行层，开发者需要显式管理计算
 | Atlas 200I/500 A2推理产品 | √            |
 | Atlas 800I/T A2           | √            |
 
-### 3.4 算子约束限制
+## 3.6 算子约束限制
 
 - **广播机制**：算子不支持 `predict` 与 `label` 之间的自动广播操作，二者的 Shape 必须严格一致。
 - **属性限制**：`sigma` 为平滑因子，用于控制 Smooth L1 Loss 的分段阈值，仅支持正数取值。
