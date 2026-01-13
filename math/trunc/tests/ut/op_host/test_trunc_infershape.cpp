@@ -27,7 +27,6 @@ protected:
     }
 };
 
-// Test: DivNoNan infershape with same shape
 TEST_F(TruncInfershape, Trunc_test_infershape) {
     gert::InfershapeContextPara infershapeContextPara("Trunc",
         {
