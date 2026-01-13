@@ -119,6 +119,7 @@ operator_group_5:
   - concat
   - concat_d
   - concat_v2
+  - confusion_transpose_d
   - fill
   - fills
   - masked_fill
