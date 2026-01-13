@@ -22,6 +22,8 @@ SmoothL1LossV2算子（TBE）实现路径和相关API路径
 
 基于SmoothL1LossV2算子TBE版本的功能分析，当前支持的能力如下：
 
+### SmoothL1LossV2 算子现状分析
+
 SmoothL1LossV2 算子用于计算预测值 `predict` 与真实标签 `label` 之间的平滑 L1 损失，当前在昇腾平台上以 TBE（Tensor Boost Engine）方式实现。算子支持输入 `predict` 和 `label` 为 **float16**、**float32** 和 **bfloat16** 三种数据类型，且二者的形状和数据类型必须保持一致。算子通过属性 `sigma` 控制分段函数的阈值，并支持 `none`、`sum` 和 `mean` 三种归约模式。
 
 在 TBE 实现中，算子通过组合基础算子完成上述计算流程。首先使用 `vsub` 计算 `predict` 与 `label` 的差值，并在此基础上分别构造平方分支与绝对值分支。平方分支通过 `vmul` 与 `vmuls` 完成 $(x^2 / 2\sigma)$ 的计算，线性分支通过 `vabs` 与常数偏移完成 $|x| - 0.5\sigma$ 的计算，最终借助 `vcmpsel` 指令根据 $|x|$ 与 `sigma` 的大小关系选择对应的计算结果。
@@ -36,61 +38,7 @@ SmoothL1LossV2 算子用于计算预测值 `predict` 与真实标签 `label` 之
 
 SmoothL1LossV2算子TBE版本的整体流程图如下图所示：
 
-**flowchart** TD
-
-​    A[Start] **-->** B[Parse input predict, label and attributes]
-
-​    B **-->** C[Check shape and dtype consistency]
-
-​    C **-->** D{Input dtype}
-
-​    D **-->**|float16 or bfloat16| E[Cast predict and label to float32]
-
-​    D **-->**|float32| F[Keep float32 for computation]
-
-​    E **-->** G[Compute diff = predict - label]
-
-​    F **-->** G
-
-​    G **-->** H[Compute abs（diff）]
-
-​    H **-->** I{abs（diff）< sigma}
-
-​    I **-->**|True| J[Compute diff^2 / （2 * sigma）]
-
-​    I **-->**|False| K[Compute abs（diff）- 0.5 * sigma]
-
-​    J **-->** L[Select result via vcmpsel]
-
-​    K **-->** L
-
-​    L **-->** M{Reduction mode}
-
-​    M **-->**|none| N[Keep element-wise result]
-
-​    M **-->**|sum| O[ReduceSum over all axes]
-
-​    M **-->**|mean| P[ReduceSum and divide by element count]
-
-​    N **-->** Q{Output dtype convert}
-
-​    O **-->** Q
-
-​    P **-->** Q
-
-​    Q **-->**|bfloat16| R[Round to bfloat16]
-
-​    Q **-->**|float16| S[Cast to float16]
-
-​    Q **-->**|float32| T[Keep float32]
-
-​    R **-->** U[Write output to GM]
-
-​    S **-->** U
-
-​    T **-->** U
-
-​    U **-->** V[End]
+![Untitled diagram-2026-01-13-073046.png](https://raw.gitcode.com/user-images/assets/8957801/583a882b-cbca-4324-a18a-a4e36ac907e9/Untitled_diagram-2026-01-13-073046.png'Untitled diagram-2026-01-13-073046.png')
 
 # 2 需求分析
 
@@ -102,7 +50,7 @@ SmoothL1LossV2算子TBE版本的整体流程图如下图所示：
 
 适配 Aclnn 接口和图模式调用，基于 TBE (Tensor Boost Engine) 开发，支持动态形状（Dynamic Shape）及动态秩（Unknown Rank）场景。
 
-### 2.3.1 算子原型
+## 2.3.1 算子原型
 
 **1) 原型设计**
 
@@ -123,146 +71,84 @@ SmoothL1LossV2算子TBE版本的整体流程图如下图所示：
 
 
 
-- # 3 需求详细设计
+- ### 3 需求详细设计
 
-  ## 3.1 使能方式
+  #### 3.1 使能方式
 
   Aclnn直调。
 
-  ## 3.2 需求总体设计
+  #### 3.2 需求总体设计
 
-  ### 3.2.1 host侧设计：
+  ##### 3.2.1 host侧设计：
 
   **tiling策略：** 在逐元素计算场景下，在 host 侧获取输入 `predict` 和 `label` 的 shape 与 dtype。由于 SmoothL1LossV2 算子要求 `predict` 与 `label` 形状严格一致且不支持广播，直接读取各维度大小 `shapeNum[i]`、维度数量 `dimNum`，并计算元素总数  
-  `elem_num = ∏(shapeNum[i])`。  
+`elem_num = ∏(shapeNum[i])`。  
   属性 `sigma` 作为平滑系数仅透传至 Kernel 侧参与计算逻辑控制，`reduction` 属性用于控制 Kernel 侧执行路径（当为 `none` 时输出逐元素结果，当为 `sum` 或 `mean` 时需执行归约处理）。
 
   **1）分核策略** 遵循满核优先并结合 32B 内存对齐原则进行核间划分：
-
+  
   - `totalBlockNum = (elem_num * inputBytes + BLOCK_SIZE - 1) / BLOCK_SIZE`  // 32B 对齐后的总块数  
   - `everyCoreBlockNum = totalBlockNum / coreNum`  // 每个核心的基础块数  
   - `tailBlockNum = totalBlockNum % coreNum`  // 需要多处理 1 个块的核心数  
-  - `smallCoreDataNum = (everyCoreBlockNum * BLOCK_SIZE) / inputBytes`  // 小核处理的元素数  
+- `smallCoreDataNum = (everyCoreBlockNum * BLOCK_SIZE) / inputBytes`  // 小核处理的元素数  
   - `bigCoreDataNum = ((everyCoreBlockNum + 1) * BLOCK_SIZE) / inputBytes`  // 大核处理的元素数  
 
   前 `tailBlockNum` 个核心处理 `bigCoreDataNum` 个元素，其余核心处理 `smallCoreDataNum` 个元素；当单块即可覆盖全部数据或总块数小于核心数时，强制设置 `coreNum = 1`，避免核心空转。
 
   **2）数据分块和内存优化策略** 充分利用 UB 空间并兼顾 Double Buffer（`BUFFER_NUM = 2`）与不同 dtype 的内存占用情况。由于 SmoothL1LossV2 在计算过程中涉及差值、平方、绝对值以及条件选择操作，且在 `float16` / `bfloat16` 输入场景下需提升至 `float32` 进行高精度计算，因此需预留足够的 UB 空间用于中间计算结果存储。
-
+  
   - **获取 UB 大小**：  
     `ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize)`  
+  
   - **依据 dtype 确定每块数据量**：  
     - 当输入为 `float32` 时，计算过程涉及 `predict`、`label` 及中间结果和输出，UB 中需同时容纳多个 `float32` Buffer，设定 `UB_DATA_NUM_FLOAT = 3U`（可根据实际临时变量数量调整）。  
-    - 当输入为 `float16` / `bfloat16` 时，需考虑 Cast 到 `float32` 带来的空间膨胀，UB 中同时存在输入低精度数据、提升后的 `float32` 数据以及输出 Buffer，设定 `UB_DATA_NUM_MIX = 6U`。  
-  - **计算分块参数**：  
+  - 当输入为 `float16` / `bfloat16` 时，需考虑 Cast 到 `float32` 带来的空间膨胀，UB 中同时存在输入低精度数据、提升后的 `float32` 数据以及输出 Buffer，设定 `UB_DATA_NUM_MIX = 6U`。  
+  
+- **计算分块参数**：  
     `tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber / BUFFER_NUM`  
-    `tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes`  
-  - **计算对齐长度**：  
+  `tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes`  
+  
+- **计算对齐长度**：  
     `inputLengthAlign32 = (((elem_num * inputBytes) + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE`  
+
   - **每核分块数计算**：  
     `smallTileNum = smallCoreDataNum / tileDataNum`  
     `finalSmallTileNum = (smallCoreDataNum % tileDataNum == 0) ? smallTileNum : smallTileNum + 1`  
-    大核分块数计算方式与小核一致。各核心按 `tileDataNum` 为单位循环搬运 `predict` 和 `label` 数据参与计算。
-
-  **3）tilingKey 规划策略** 采用标准化模板方式生成：  
+  大核分块数计算方式与小核一致。各核心按 `tileDataNum` 为单位循环搬运 `predict` 和 `label` 数据参与计算。
+  
+**3）tilingKey 规划策略** 采用标准化模板方式生成：  
   `tilingKey = GET_TPL_TILING_KEY(0)`，BlockDim 设置为最终参与计算的核心数，以保证核间负载分配一致。  
   在 Host 侧完成基础数据检测，包括输入 dtype 是否为 `float16` / `float32` / `bfloat16`，`predict` 与 `label` 形状一致性校验，以及 `sigma` 与 `reduction` 属性的合法性检查。
-
-  ### 3.2.2 kernel侧设计：
-
+  
+  ##### 3.2.2 kernel侧设计：
+  
   SmoothL1LossV2 算子 Kernel 侧实现遵循 Ascend C 编程模型，整体计算流程划分为 Init 与 Process 两个阶段，其中 Process 阶段进一步包含 CopyIn、Compute 和 CopyOut 三个子阶段。Kernel 侧主要负责完成逐元素 Smooth L1 Loss 的核心计算逻辑，并根据 `reduction` 属性执行相应的归约操作。
-
+  
   **Init 初始化阶段：**  
   Kernel 在启动后首先完成基础运行环境的初始化工作，包括校验 `predict`、`label` 和输出 `y` 的 GM 指针有效性，以及从 tilingData 中读取 Host 侧下发的 tiling 参数信息。初始化阶段会获取当前核心的处理范围（起始偏移与处理元素数量）、每次分块处理的 `tileDataNum`、输入数据类型、`sigma` 参数以及 `reduction` 模式。同时完成 GM 地址与 UB Buffer 的绑定，为后续计算阶段做准备。
-
+  
   **Process 计算阶段：**  
   Process 阶段以 tile 为单位循环执行计算流程，充分利用 Double Buffer 机制实现数据搬运与计算的流水并行。
-
+  
   - **CopyIn 阶段**  
     按照 Host 侧规划的 `tileDataNum`，将当前 tile 对应的 `predict` 与 `label` 数据从 GM 搬运至 UB。若启用 Double Buffer，则在一个 Buffer 进行计算的同时，另一个 Buffer 预取下一 tile 数据，以减少访存等待时间。
+  
   - **Compute 阶段**  
     在 UB 中完成 SmoothL1LossV2 的核心计算逻辑。首先对 `predict` 与 `label` 执行逐元素差值计算，得到中间结果 `diff`。当输入数据类型为 `float16` 或 `bfloat16` 时，先将其 Cast 为 `float32` 以保证后续计算的数值稳定性。  
     随后计算 `diff` 的绝对值，并基于 `sigma` 执行条件判断：当 `abs(diff) < sigma` 时，计算平方分支结果 `diff^2 / (2 * sigma)`；否则计算线性分支结果 `abs(diff) - 0.5 * sigma`。条件分支通过向量条件选择指令完成，避免显式分支跳转带来的性能损失。  
     在完成逐元素 Smooth L1 Loss 计算后，根据 `reduction` 属性决定后续处理流程：当 `reduction` 为 `none` 时，直接进入输出阶段；当为 `sum` 或 `mean` 时，在 Kernel 内对当前 tile 的结果执行局部求和，并将中间结果累加到对应的归约 Buffer 中，为最终全局归约做准备。
+  
   - **CopyOut 阶段**  
     对于 `reduction = none` 的场景，将当前 tile 的逐元素损失结果从 UB 写回 GM 输出地址；对于 `sum` 或 `mean` 场景，将当前核心的局部归约结果写回 GM 或 Workspace，用于后续跨核心归约。  
     在输出前，根据输入数据类型执行必要的类型回转操作：若原始输入为 `float16`，将结果 Cast 回 `float16`；若为 `bfloat16`，则使用 Round 指令完成舍入回转；`float32` 类型则保持不变。
-
+  
   Kernel 在完成所有 tile 的处理后结束执行，最终输出由 Host 侧或后续 Kernel 完成全局归约与结果整理（适用于 `sum` / `mean` 模式）。
 
-## 3.3 AscendC实现流程图
+#### 3.3 AscendC实现流程图
 
-**flowchart** TD
+![Untitled diagram-2026-01-13-072743.png](https://raw.gitcode.com/user-images/assets/8957801/c11a90ee-aec0-44c1-b9ff-cbc1dd22cbcb/Untitled_diagram-2026-01-13-072743.png'Untitled diagram-2026-01-13-072743.png')
 
-​    A[Kernel 启动] **-->** B[初始化阶段]
-
-​    B **-->** B1[读取 tilingData 参数]
-
-​    B1 **-->** B2[校验 GM 指针与数据类型]
-
-​    B2 **-->** B3[获取当前核心编号与数据范围]
-
-​    B3 **-->** B4[绑定 GM 与 UB Buffer]
-
-​    B4 **-->** C[处理阶段]
-
-​    C **-->** D{是否还有未处理的 tile}
-
-​    D **-->**|是| E[数据搬运 CopyIn]
-
-​    E **-->** E1[从 GM 拷贝 predict 到 UB]
-
-​    E1 **-->** E2[从 GM 拷贝 label 到 UB]
-
-​    E2 **-->** F[计算阶段 Compute]
-
-​    F **-->** F1{输入数据类型}
-
-​    F1 **-->**|float16 或 bfloat16| F2[Cast 为 float32]
-
-​    F1 **-->**|float32| F3[保持 float32]
-
-​    F2 **-->** G[计算差值 diff = predict - label]
-
-​    F3 **-->** G
-
-​    G **-->** H[计算绝对值 abs（diff）]
-
-​    H **-->** I{abs（diff） < sigma}
-
-​    I **-->**|成立| J[平方分支 diff^2 / （2 * sigma）]
-
-​    I **-->**|不成立| K[线性分支 abs（diff） - 0.5 * sigma]
-
-​    J **-->** L[向量条件选择合并结果]
-
-​    K **-->** L
-
-​    L **-->** M{归约模式 reduction}
-
-​    M **-->**|none| N[保持逐元素结果]
-
-​    M **-->**|sum 或 mean| O[累计局部归约结果]
-
-​    N **-->** P[结果类型回转]
-
-​    O **-->** P
-
-​    P **-->** Q[数据回写 CopyOut]
-
-​    Q **-->** Q1[写回输出或局部归约结果到 GM]
-
-​    Q1 **-->** D
-
-​    D **-->**|否| R{是否需要最终归约}
-
-​    R **-->**|是| S[完成 sum 或 mean 归约]
-
-​    R **-->**|否| T[Kernel 结束]
-
-​    S **-->** T
-
-## 3.4 AscendC实现与TBE差异
+### 3.2.2.3 AscendC实现与TBE差异
 
 SmoothL1LossV2 算子在 Ascend 平台上同时支持基于 TBE 的图模式实现与基于 Ascend C 的 Kernel 级实现，两种实现方式在设计目标、执行粒度及性能控制能力等方面存在明显差异。
 
@@ -278,7 +164,7 @@ Ascend C 实现则工作在 Kernel 执行层，开发者需要显式管理计算
 
 总体而言，TBE 实现适合作为 SmoothL1LossV2 算子的基础实现方案，保证算子功能正确性、接口一致性与平台兼容性；Ascend C 实现则面向高性能场景，通过精细化的内存与计算调度，在大规模张量和高并发执行条件下具备更优的性能潜力。两种实现方式相互补充，共同满足算子在功能性与性能方面的需求。
 
-## 3.5 支持硬件
+### 3.3 支持硬件
 
 | **支持的芯片版本**        | **涉及勾选** |
 | ------------------------- | ------------ |
@@ -286,7 +172,7 @@ Ascend C 实现则工作在 Kernel 执行层，开发者需要显式管理计算
 | Atlas 200I/500 A2推理产品 | √            |
 | Atlas 800I/T A2           | √            |
 
-## 3.6 算子约束限制
+### 3.4 算子约束限制
 
 - **广播机制**：算子不支持 `predict` 与 `label` 之间的自动广播操作，二者的 Shape 必须严格一致。
 - **属性限制**：`sigma` 为平滑因子，用于控制 Smooth L1 Loss 的分段阈值，仅支持正数取值。
