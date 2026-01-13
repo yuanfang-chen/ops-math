@@ -9,16 +9,23 @@
  */
 
 /*!
- * \file hypot.cpp
+ * \file hypot_tiling.cpp
  * \brief
  */
+#include <algorithm>
+#include "register/op_impl_registry.h"
+#include "../op_kernel/hypot_tiling_data.h"
+#include "../op_kernel/hypot_tiling_key.h"
 
-#include "hypot_tiling.h"
-#include "register/op_def_registry.h"
-#include <iostream>
 namespace optiling {
-static ge::graphStatus TilingFunc(gert::TilingContext* context) {
-    HypotTilingData tiling;
+
+const uint64_t BUFFER_NUM = 2;
+
+struct HypotCompileInfo {};
+
+// tiling 分发入口
+static ge::graphStatus HypotTilingFunc(gert::TilingContext* context) {
+    HypotTilingData* tiling = context->GetTilingData<HypotTilingData>();
     const auto shape0 = context->GetInputTensor(0)->GetOriginShape();
     const auto shape1 = context->GetInputTensor(1)->GetOriginShape();
 
@@ -84,11 +91,11 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context) {
         arr[i] = std::max(arr0[i], arr1[i]);
         outputSize *= arr[i];
     }
-    tiling.set_mmInputDims(arr0);
-    tiling.set_mmOtherDims(arr1);
-    tiling.set_totalSize(outputSize);
-    tiling.set_nOutputDims(nOutputDims);
-    tiling.set_mmOutputDims(arr);
+    std::copy(std::begin(arr0), std::end(arr0), tiling->mmInputDims);
+    std::copy(std::begin(arr1), std::end(arr1), tiling->mmOtherDims);
+    std::copy(std::begin(arr), std::end(arr), tiling->mmOutputDims);
+    tiling->totalSize = outputSize;
+    tiling->nOutputDims = nOutputDims;
 
     uint32_t size = outputSize;
     uint32_t aivNum = 40; // Ascend910B
@@ -101,8 +108,9 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context) {
     }
     uint32_t blockSize = 512;
     int max_size_per_iter = DataTypeSize == 4 ? 15 * 1024 : 13 * 1024;
+    uint64_t tilingKey = 0;
     if (!isBroadcast) {
-        context->SetTilingKey(1);
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
     } else if (need_broadcast_dims == 1) {
         bool use_sca = true;
         if (nOutputDims == 2) {
@@ -111,12 +119,12 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context) {
             if (arr0[0] == 1 || arr1[0] == 1) {
                 size = W;
                 use_sca = false;
-                context->SetTilingKey(4);
+                tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_3);
             } else {
                 use_sca = false;
                 size = H;
                 blockSize = DataTypeSize;
-                context->SetTilingKey(5);
+                tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_4);
             }
         } else if (nOutputDims == 3) {
             int D = arr[0];
@@ -126,74 +134,37 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context) {
                 use_sca = false;
                 size = D;
                 blockSize = DataTypeSize;
-                context->SetTilingKey(6);
+                tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_5);
             }
         }
         if (use_sca) {
-            context->SetTilingKey(3);
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
         }
     } else {
-        context->SetTilingKey(3);
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
     }
+    context->SetTilingKey(tilingKey);
 
     uint32_t blockNum = (size * DataTypeSize + blockSize - 1) / blockSize;
     aivNum = std::min(aivNum, blockNum);
-
+    if (aivNum == 0) {
+        aivNum = 1;
+    }
     uint32_t smallSize = blockNum / aivNum * blockSize / DataTypeSize;
     uint32_t incSize = blockSize / DataTypeSize;
     uint16_t formerNum = blockNum % aivNum;
-    tiling.set_smallSize(smallSize);
-    tiling.set_incSize(incSize);
-    tiling.set_formerNum(formerNum);
+    tiling->smallSize = smallSize;
+    tiling->incSize = incSize;
+    tiling->formerNum = formerNum;
     context->SetBlockDim(aivNum);
 
-    tiling.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
-    context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
-
     return ge::GRAPH_SUCCESS;
 }
+
+static ge::graphStatus TilingParseForHypot([[maybe_unused]] gert::TilingParseContext* context) {
+    return ge::GRAPH_SUCCESS;
+}
+
+// tiling注册入口.
+IMPL_OP_OPTILING(Hypot).Tiling(HypotTilingFunc).TilingParse<HypotCompileInfo>(TilingParseForHypot);
 } // namespace optiling
-
-namespace ge {
-static ge::graphStatus InferShape(gert::InferShapeContext* context) {
-    const gert::Shape* x1_shape = context->GetInputShape(0);
-    gert::Shape* y_shape = context->GetOutputShape(0);
-    *y_shape = *x1_shape;
-    return GRAPH_SUCCESS;
-}
-static ge::graphStatus InferDataType(gert::InferDataTypeContext* context) {
-    const auto inputDataType = context->GetInputDataType(0);
-    context->SetOutputDataType(0, inputDataType);
-    return ge::GRAPH_SUCCESS;
-}
-} // namespace ge
-
-namespace ops {
-class Hypot : public OpDef {
-public:
-    explicit Hypot(const char* name) : OpDef(name) {
-        this->Input("input")
-            .ParamType(REQUIRED)
-            .DataType({ge::DT_BF16, ge::DT_FLOAT, ge::DT_FLOAT16})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
-        this->Input("other")
-            .ParamType(REQUIRED)
-            .DataType({ge::DT_BF16, ge::DT_FLOAT, ge::DT_FLOAT16})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
-        this->Output("out")
-            .ParamType(REQUIRED)
-            .DataType({ge::DT_BF16, ge::DT_FLOAT, ge::DT_FLOAT16})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
-
-        this->SetInferShape(ge::InferShape).SetInferDataType(ge::InferDataType);
-
-        this->AICore().SetTiling(optiling::TilingFunc);
-        this->AICore().AddConfig("ascend910b");
-    }
-};
-
-OP_ADD(Hypot);
-} // namespace ops
