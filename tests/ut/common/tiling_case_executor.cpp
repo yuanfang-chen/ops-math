@@ -352,7 +352,7 @@ void ExecuteTestCaseForEle(
     }
 
     // check tiling data
-    if (needCheckTilingKey) {
+    if (needCheckTilingData) {
         auto rawTilingData = tilingContext->GetRawTilingData();
         auto tilingDataResult = eleToString(rawTilingData->GetData());
         EXPECT_EQ(tilingDataResult, expectTilingData);
