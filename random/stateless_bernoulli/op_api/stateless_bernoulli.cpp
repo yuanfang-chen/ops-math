@@ -81,7 +81,13 @@ const aclTensor *StatelessBernoulli(const aclTensor *input, const aclTensor *pro
                                     aclOpExecutor *executor) {
   auto inputShape = op::ToShapeVector(input->GetViewShape());
   auto sizeArr = executor->AllocIntArray(inputShape.data(), inputShape.size());
-  auto shapeTensor = executor->ConvertToTensor(sizeArr, DataType::DT_INT32);
+  const aclTensor *shapeTensor = nullptr;
+  if (sizeArr->Size() > 0 && (*sizeArr)[0] > INT32_MAX) {
+    shapeTensor = executor->ConvertToTensor(sizeArr, DataType::DT_INT64);
+  } else {
+    shapeTensor = executor->ConvertToTensor(sizeArr, DataType::DT_INT32);
+  }
+  
   auto seedTensor = executor->ConvertToTensor(executor->AllocScalar(seed), op::DataType::DT_INT64);
   auto offsetTensor = executor->ConvertToTensor(executor->AllocScalar(offset), op::DataType::DT_INT64);
 

@@ -82,3 +82,44 @@
 
     aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
+## aclnnInplaceBernoulliTensorGetWorkspaceSize
+
+  - **参数说明：**
+    - selfRef（aclTensor*，计算输入/输出）：公式中的out，Device侧的aclTensor，shape支持0-8维，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
+      - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL。
+      - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16。
+    - prob（aclTensor*，计算输入）：公式中的prob，Device侧的aclTensor，满足0≤prob≤1，shape支持0-8维，支持[非连续的Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND。
+      - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT16、FLOAT、DOUBLE。
+      - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT16、FLOAT、DOUBLE、BFLOAT16。
+    - seed（int64_t，计算输入）：Host侧的整型，设置随机数偏移量。
+    - offset（int64_t，计算输入）：Host侧的整型，设置随机数偏移量。
+    - workspaceSize（uint64_t*，出参）：返回需要在Device侧申请的workspace大小。
+    - executor（aclOpExecutor**，出参）：返回op执行器，包含了算子计算流程。
+
+  - **返回值：**
+
+    aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+
+    ```
+    第一段接口完成入参校验，出现如下场景时报错：
+    返回161001（ACLNN_ERR_PARAM_NULLPTR）：1. 传入的selfRef或prob是空指针。
+    返回161002（ACLNN_ERR_PARAM_INVALID）：1. selfRef或prob的数据类型和数据格式不在支持的范围之内。
+                                          2. selfRef或prob的维度大于8。
+    ```
+
+## aclnnInplaceBernoulliTensor
+
+  - **参数说明：**
+    - workspace（void*，入参）: 在Device侧申请的workspace内存地址。
+    - workspaceSize（uint64_t，入参）: 在Device侧申请的workspace大小，由第一段接口aclnnInplaceBernoulliTensorGetWorkspaceSize获取。
+    - executor（aclOpExecutor*，入参）: op执行器，包含了算子计算流程。
+    - stream（aclrtStream，入参）: 指定执行任务的Stream。
+
+  - **返回值：**
+
+    aclnnStatus: 返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+
+## 约束说明
+
+ - 输入prob的元素值域必须为[0, 1]。
+ - 当输入prob的shape与输入self/selfRef的shape不一致时，只计算两者可对应元素的数据，其余数据的行为未定义。例如：当prob的shape为[4, 2]，self的shape为[4, 4]时，只计算前8个元素，输出的shape为[4, 4]；当prob的shape为[4, 4, 2], self的shape为[4, 4]时，只计算前16个元素，输出的shape为[4, 4]。
