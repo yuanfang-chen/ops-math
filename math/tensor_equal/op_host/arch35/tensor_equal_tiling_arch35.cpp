@@ -242,8 +242,26 @@ ge::graphStatus Tiling4TensorEqual(gert::TilingContext* context)
     return tilingObj.DoTiling();
 }
 
-ge::graphStatus TilingPrepare4TensorEqual([[maybe_unused]] gert::TilingParseContext* context)
+ge::graphStatus TilingPrepare4TensorEqual(gert::TilingParseContext* context)
 {
+    if (context == nullptr) {
+        OP_LOGE("TensorEqual", "The context is nullptr.");
+        return ge::GRAPH_FAILED;
+    }
+
+    OP_LOGD(context->GetNodeName(), "Tiling Prepare For TensorEqual start");
+
+    auto compileInfoPtr = context->GetCompiledInfo<TensorEqualCompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    compileInfoPtr->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
+    uint64_t ubSizePlatForm = 0;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
+    compileInfoPtr->ubSizePlatForm = static_cast<int64_t>(ubSizePlatForm);
+    OP_CHECK_IF((compileInfoPtr->ubSizePlatForm <= 0),
+        OP_LOGE(context->GetNodeName(), "Failed to get ub size"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
