@@ -16,6 +16,8 @@
 #include "util/math_util.h"
 #include "op_host/input_util.h"
 #include "exe_graph/runtime/runtime_attrs.h"
+#include <algorithm>
+#include <cmath>
 
 namespace optiling {
 // 属性索引
@@ -28,6 +30,7 @@ static constexpr size_t ATTR_IDX_PADS = 4U;
 // NCHW 常量
 
 // NHWC 常量
+static constexpr uint64_t NHWC_BUFFER_NUM = 2;
 
 // SIMT 常量
 static constexpr int64_t MAX_UINT32_NUM = std::numeric_limits<uint32_t>::max();
@@ -102,6 +105,7 @@ private:
     inline T AlignBlock(T elementCount);
     // NCHW
     // NHWC
+    void NHWCSetTilingData(Im2ColNHWCTilingData* tilingData, const int64_t (&ubfactor)[4]);
     // SIMT
 
     // 打印
@@ -193,6 +197,15 @@ void Im2ColTiling::ShowNCHWTilingData()
 void Im2ColTiling::ShowNHWCTilingData()
 {
     ShowBaseTilingData();
+    auto tilingData = context_->GetTilingData<Im2ColNHWCTilingData>();
+    OP_LOGI(
+        context_, "tiling data: ubFactorC %d, ubFactorW %d, ubFactorH %d, ubFactorN %d", tilingData->ubFactorC,
+        tilingData->ubFactorW, tilingData->ubFactorH, tilingData->ubFactorN);
+    OP_LOGI(
+        context_, "\t: convKernelNumInWidth %ld, convKernelNumInHeight %ld", tilingData->convKernelNumInWidth,
+        tilingData->convKernelNumInHeight);
+    OP_LOGI(context_, "\t: totalLines %ld, linesPerCore %d", tilingData->totalLines, tilingData->linesPerCore);
+    OP_LOGI(context_, "\t: outputBufferSize %d", tilingData->outputBufferSize);
 }
 
 void Im2ColTiling::ShowSIMTTilingData()
@@ -332,8 +345,71 @@ ge::graphStatus Im2ColTiling::Tiling4NCHW()
     return ge::GRAPH_SUCCESS;
 }
 
+void Im2ColTiling::NHWCSetTilingData(Im2ColNHWCTilingData* tilingData, const int64_t (&ubfactor)[4])
+{
+    tilingData->input = input_;
+    tilingData->convKernelNumInHeight = convKernelNumInHeight_;
+    tilingData->convKernelNumInWidth = convKernelNumInWidth_;
+    tilingData->ubFactorN = ubfactor[0];
+    tilingData->ubFactorH = ubfactor[1];
+    tilingData->ubFactorW = ubfactor[2];
+    tilingData->ubFactorC = ubfactor[3];
+    // 4. 计算每个核处理的行数（基于N×HW总维度）
+    tilingData->linesPerCore = Ops::Base::CeilDiv(tilingData->totalLines, static_cast<int64_t>(coreNum_));
+    realCoreNum_ = static_cast<uint32_t>(
+        Ops::Base::CeilDiv(tilingData->totalLines, static_cast<int64_t>(tilingData->linesPerCore)));
+
+    // 5. 计算输出缓冲区大小（适配新维度：N×HW×K×C）
+    tilingData->outputBufferSize = static_cast<int64_t>(
+        tilingData->ubFactorN * tilingData->ubFactorH * tilingData->ubFactorW * tilingData->ubFactorC * dSize_ *
+        NHWC_BUFFER_NUM);
+}
+
 ge::graphStatus Im2ColTiling::Tiling4NHWC()
 {
+    auto tilingData = context_->GetTilingData<Im2ColNHWCTilingData>();
+    uint64_t UB_SIZE_LIMIT = std::min(ubSize_ / NHWC_BUFFER_NUM, static_cast<uint64_t>(64 * 1024)); // 64KB
+    auto remainingElem = static_cast<int64_t>(UB_SIZE_LIMIT / dSize_); // 剩余UB元素数，初始为最大值
+
+    int64_t ubfactorAlign[4] = {1, convKernelNumInWidth_, input_.wKernelSize, ubBlockElements_}; // 0:N 1:W 2:Kw 3:C 32b
+    int64_t ubfactor[4] = {1, 1, 1, 1}; // 对应索引：0=N 1=HW 2=Kw 3=C，初始全为1
+    int64_t dimValuesAlign[4] = {input_.N, convKernelNum_, convKernelSize_, AlignBlock(input_.C)}; // 各维度判断条件
+    size_t dim = std::size(dimValuesAlign);
+    int64_t ubAxises[4] = {
+        TPL_UB_AXIS_NHWC_N, TPL_UB_AXIS_NHWC_H, TPL_UB_AXIS_NHWC_W, TPL_UB_AXIS_NHWC_C}; // 各维度对应的ubAxis_值
+    tilingData->totalLines = 1;
+
+    for (int i = dim - 1; i >= 0; i--) { //    3=C→2=Kw→1=HW→0=N
+        auto currDimValue = dimValuesAlign[i];
+        auto currAlign = ubfactorAlign[i];
+        auto currUbAxis = ubAxises[i]; // 当前维度ubAxis_标识
+
+        // 核心切分逻辑：剩余空间是否大于当前维度值
+        if (remainingElem >= currDimValue) {
+            // 情况1：剩余空间充足，按维度值对齐后赋值
+            ubfactor[i] = currDimValue;
+        } else {
+            if (remainingElem >= currAlign) {
+                ubfactor[i] = Ops::Base::FloorAlign(remainingElem, currAlign);
+                tilingData->totalLines = Ops::Base::CeilDiv(currDimValue, ubfactor[i]);
+            } else {
+                ubfactor[i] = remainingElem;
+                tilingData->totalLines =
+                    Ops::Base::CeilDiv(currAlign, ubfactor[i]) * Ops::Base::CeilDiv(currDimValue, currAlign);
+            }
+            ubAxis_ = currUbAxis; // 替换为ubAxis_
+            for (int j = 0; j < i; j++) {
+                tilingData->totalLines *= dimValuesAlign[j];
+            }
+            break;
+        }
+        remainingElem /= ubfactor[i];
+    }
+    NHWCSetTilingData(tilingData, ubfactor);
+    if (static_cast<int64_t>(tilingData->ubFactorW * input_.C) * dSize_ < 128) {
+        return Tiling4SIMT();
+    }
+    ShowNHWCTilingData();
     return ge::GRAPH_SUCCESS;
 }
 
