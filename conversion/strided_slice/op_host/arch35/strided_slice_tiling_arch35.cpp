@@ -128,7 +128,7 @@ void StrideSliceTiling::SetTwoDimTilingInfo()
 {
     // 计算分核 整尾块切分  moveAlignv2参数
     if (lastOneInputDim_ * xDtypeSize_ >= VL_SIZE) {
-        outBlockLen_ = Ops::Base::CeilAlign((uint32_t)(lastOneOutputDim_ * xDtypeSize_), (uint32_t)BLOCK_SIZE);
+        outBlockLen_ = static_cast<uint32_t>(lastOneOutputDim_ * xDtypeSize_);
     } else {
         outBlockLen_ = static_cast<uint32_t>(lastOneInputDim_ * xDtypeSize_); // 全量搬入
     }
