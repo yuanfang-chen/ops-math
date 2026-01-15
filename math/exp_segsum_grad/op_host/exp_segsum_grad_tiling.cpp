@@ -175,6 +175,7 @@ void ExpSegsumGradTiling::FillTilingData()
     tilingData.set_needCoreNum(needCoreNum);
 
     tilingContext->SetBlockDim(needCoreNum);
+    tilingContext->SetScheduleMode(1);
     tilingContext->SetTilingKey(tilingKey);
 
     tilingData.SaveToBuffer(

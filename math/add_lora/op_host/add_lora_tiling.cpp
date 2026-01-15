@@ -21,6 +21,9 @@
 #include "tiling_base/tiling_templates_registry.h"
 
 namespace optiling {
+constexpr uint64_t TILING_KEY_310 = 200000;
+constexpr uint64_t TILING_KEY_SPARSE_310 = 200001;
+constexpr uint64_t TILING_KEY_BGMV_310 = 200010;
 void AddLoraTiling::Reset()
 {
     tilingData_.SetDataPtr(context_->GetRawTilingData()->GetData());
@@ -371,8 +374,12 @@ ge::graphStatus AddLoraTiling::PostTiling()
     
     tilingData_.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
     auto blockDim = tilingData_.get_usedCoreNum();
+    uint64_t tilingKey = GetTilingKey();
     context_->SetBlockDim(blockDim);
-    context_->SetTilingKey(GetTilingKey());
+    if (tilingKey == TILING_KEY_310 || tilingKey == TILING_KEY_BGMV_310 || tilingKey == TILING_KEY_SPARSE_310) {
+        context_->SetScheduleMode(1);
+    }
+    context_->SetTilingKey(tilingKey);
     context_->GetRawTilingData()->SetDataSize(tilingData_.GetDataSize());
     return ge::GRAPH_SUCCESS;
 }

@@ -76,6 +76,8 @@ private:
     int64_t tailTileDataLength = 0;
     int64_t tailTileLeftDataLength = 0;
     int64_t tailTileLeftDataLengthAligned = 0;
+
+    bool is310Soc = false;
 };
 
 inline void HistogramV2Tiling::SetTilingKeyMode(ge::DataType dType) const
@@ -171,6 +173,7 @@ ge::graphStatus HistogramV2Tiling::Init()
     tilingContext->SetNeedAtomic(true);
     TilingDataForCore();
     if (compileInfo->socVersion == platform_ascendc::SocVersion::ASCEND310P) {
+        is310Soc = true;
         ubSelfLength = UB_SELF_LENGTH_310P;
         ubBinsLength = UB_BINS_LENGTH_310P;
     }
@@ -189,7 +192,9 @@ ge::graphStatus HistogramV2Tiling::Init()
 ge::graphStatus HistogramV2Tiling::SetKernelTiling()
 {
     tilingContext->SetBlockDim(coreNum);
-
+    if (is310Soc) {
+        tilingContext->SetScheduleMode(1);
+    }
     tilingData.set_bins(bins);
     tilingData.set_ubBinsLength(ubBinsLength);
 

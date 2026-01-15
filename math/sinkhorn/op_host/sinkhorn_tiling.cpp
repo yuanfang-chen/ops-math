@@ -210,6 +210,7 @@ ge::graphStatus SinkhornTiling::RunKernelTiling()
     // context传递
     tilingContext->SetTilingKey(tilingKey);
     tilingContext->SetBlockDim(blockDim);
+    tilingContext->SetScheduleMode(1);
 
     // tiling data传递
     tiling.set_formerNum(formerNum);
