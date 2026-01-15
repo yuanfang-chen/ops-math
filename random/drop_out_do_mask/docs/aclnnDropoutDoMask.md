@@ -38,7 +38,7 @@ $$
   - self(aclTensor\*, 计算输入)：公式中的输入`self`，shape支持0-8维, 支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md),  [数据格式](../../../docs/zh/context/数据格式.md)支持ND。
     - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16。
     - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Ascend 950PR/Ascend 950DT</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16。	
-  - mask(aclTensor\*, 计算输入)：bit类型并使用UINT8类型存储的mask数据。数据类型支持UINT8，shape支持1-8维, shape需要为(align(self的元素个数,128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)。 [数据格式](../../../docs/zh/context/数据格式.md)支持ND。
+  - mask(aclTensor\*, 计算输入)：bit类型并使用UINT8类型存储的mask数据。数据类型支持UINT8，shape支持1-8维, mask的元素个数需要为(align(self的元素个数,128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)。 [数据格式](../../../docs/zh/context/数据格式.md)支持ND。
   - prob(double, 计算输入)：公式中的输入`prob`，用于计算输出数据缩放比例。
   - out(aclTensor\*, 计算输出)：公式中的`out`，数据类型需要是self可转换的数据类型，shape需要与self一致，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)。 [数据格式](../../../docs/zh/context/数据格式.md)支持ND。
     - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16。
