@@ -14,14 +14,6 @@
  * 
  * ReduceAll 算子沿指定轴对布尔张量执行逻辑与（AND）归约操作。
  * 当指定轴上所有元素均为 True 时，输出 True；否则输出 False。
- * 
- * 实现方式:
- * 1. 将 int8 (bool) 转换为 float16
- * 2. 取绝对值 (确保 True=1, False=0 都为非负)
- * 3. 沿指定轴求最小值 (reduce_min)
- * 4. 将结果转回 int8
- * 
- * 原理：如果所有值都是 1 (True)，最小值为 1；如果有任何 0 (False)，最小值为 0
  */
 
 #ifndef __REDUCE_ALL_H__
@@ -54,26 +46,18 @@ private:
     __aicore__ inline void CopyIn(int32_t tileIdx);
     __aicore__ inline void Compute(int32_t tileIdx);
     __aicore__ inline void CopyOut(int32_t tileIdx);
-
-    __aicore__ inline int64_t GetTileSize(int32_t tileIdx);
-    __aicore__ inline int64_t GetTileOffset(int32_t tileIdx);
-
-private:
-    // ========== CopyIn/CopyOut 按访存模式分派 ==========
-    __aicore__ inline void CopyInContiguous(int32_t tileIdx);
-    __aicore__ inline void CopyInStrided(int32_t tileIdx);
-    __aicore__ inline void CopyInArbitrary(int32_t tileIdx);
-    __aicore__ inline void CopyOutContiguous(int32_t tileIdx);
-    __aicore__ inline void CopyOutStrided(int32_t tileIdx);
-    __aicore__ inline void CopyOutArbitrary(int32_t tileIdx);
-
-    // ========== Compute 按计算模式分派 ==========
-    __aicore__ inline void ReduceAllBatch();
-    __aicore__ inline void ReduceAllLargeSingle(int32_t tileIdx);
-
-    // ========== 任意模式辅助函数 ==========
-    __aicore__ inline int64_t ComputeOutputBaseOffset(int64_t outputIdx);
-    __aicore__ inline int64_t ComputeReduceOffset(int64_t r);
+    
+    /**
+     * @brief 一维索引转多维坐标
+     */
+    __aicore__ inline void IndexToCoords(int64_t index, const int64_t* shape, 
+                                       int32_t ndim, int64_t* coords);
+    
+    /**
+     * @brief 多维坐标转一维偏移
+     */
+    __aicore__ inline int64_t CoordsToOffset(const int64_t* coords, 
+                                            const int64_t* strides, int32_t ndim);
 
 private:
     TPipe pipe_;
@@ -84,70 +68,48 @@ private:
     GlobalTensor<int8_t> xGm_;
     GlobalTensor<int8_t> yGm_;
 
-    int64_t outerSize_;
-    int64_t reduceSize_;
-    int64_t innerSize_;
+    // ========== 基础参数 ==========
+    int64_t totalOutputElements_;
+    int64_t reduceElements_;
 
     int64_t tileSize_;
     int64_t tileNum_;
     int64_t tailTileSize_;
-    int64_t curTileSize_;
-    int64_t curTileOffset_;
-
-    // ========== 访存模式参数 ==========
-    uint32_t memoryMode_;
-    uint32_t computeMode_;
-    int64_t blockCount_;
-    int64_t blockLen_;
-    int64_t srcStride_;
-
-    // ========== Batch/LargeSingle 模式参数 ==========
     int64_t tileBatchNum_;
-    int64_t tileReduceNum_;
-    int64_t numTilesPerReduce_;
-    int64_t lastTileReduceNum_;
 
     // ========== 核心分配参数 ==========
     int64_t coreOutputStart_;
     int64_t coreOutputNum_;
 
-    // ========== LargeSingle 模式状态 ==========
-    float partialMin_;          // 跨 tile 的最小值
-    int32_t currentReduceIdx_;  // 当前正在处理的归约索引
-    int32_t tileInReduceIdx_;   // 当前 tile 在归约中的索引
+    // ========== 跨 tile 状态 ==========
+    float partialMin_;              // 当前部分最小值
+    int64_t processedReduceCount_;  // 当前已处理的 reduce 元素数量
 
-    // ========== 任意模式参数 ==========
-    int32_t reduceAxisNum_;                  // reduce 轴数量
-    int64_t reduceShape_[MAX_DIM_NUM];       // reduce 轴对应的维度大小
-    int64_t reduceStrides_[MAX_DIM_NUM];     // reduce 轴对应的 stride
-    
-    int32_t outputAxisNum_;                  // 输出轴数量
-    int64_t outputShape_[MAX_DIM_NUM];       // 输出轴对应的维度大小
-    int64_t outputStrides_[MAX_DIM_NUM];     // 输出轴对应的 stride
+    // ========== 保留轴参数（用于计算 base_offset）==========
+    int32_t keptAxisNum_;
+    int64_t keptShape_[MAX_DIM_NUM];
+    int64_t keptStrides_[MAX_DIM_NUM];
+
+    // ========== 聚合轴参数（用于计算 relative_offset）==========
+    int32_t reducedAxisNum_;
+    int64_t reducedShape_[MAX_DIM_NUM];
+    int64_t reducedStrides_[MAX_DIM_NUM];
+
+    // ========== 当前 tile 状态 ==========
+    int64_t curTileSize_;
 };
 
 __aicore__ inline void KernelReduceAll::Init(
     GM_ADDR x, GM_ADDR y,
     const ReduceAllTilingData* tilingData)
 {
-    outerSize_ = tilingData->outerSize;
-    reduceSize_ = tilingData->reduceSize;
-    innerSize_ = tilingData->innerSize;
+    totalOutputElements_ = tilingData->totalOutputElements;
+    reduceElements_ = tilingData->reduceElements;
 
     tileSize_ = tilingData->tileSize;
     tileNum_ = tilingData->tileNum;
     tailTileSize_ = tilingData->tailTileSize;
-
-    memoryMode_ = tilingData->memoryMode;
-    computeMode_ = tilingData->computeMode;
-    blockCount_ = tilingData->blockCount;
-    blockLen_ = tilingData->blockLen;
-    srcStride_ = tilingData->srcStride;
-
     tileBatchNum_ = tilingData->tileBatchNum;
-    tileReduceNum_ = tilingData->tileReduceNum;
-    numTilesPerReduce_ = tilingData->numTilesPerReduce;
-    lastTileReduceNum_ = tilingData->lastTileReduceNum;
 
     // 计算当前核心的输出范围
     int64_t blockIdx = GetBlockIdx();
@@ -164,210 +126,148 @@ __aicore__ inline void KernelReduceAll::Init(
     }
 
     // 设置 GM tensor
-    if (memoryMode_ == static_cast<uint32_t>(ReduceAllMemoryMode::ARBITRARY)) {
-        // 任意模式需要访问完整的输入数据, 所以 xGm_ 指向原始数据开始，在 CopyInArbitrary 中计算全局偏移
-        int64_t totalInputNum = outerSize_ * reduceSize_ * innerSize_;
-        xGm_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(x), totalInputNum);
-    } else {
-        // 连续/跳步模式输入数据可以按核心分配的区域访问
-        int64_t inputOffset = coreOutputStart_ * reduceSize_;
-        int64_t inputDataNum = coreOutputNum_ * reduceSize_;
-        xGm_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(x) + inputOffset, inputDataNum);
-    }
+    int64_t totalInputNum = totalOutputElements_ * reduceElements_;
+    xGm_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(x), totalInputNum);
     yGm_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(y) + coreOutputStart_, coreOutputNum_);
 
-    // input Buffer : tileSize × sizeof(int8)
+    // 初始化 buffer
     int64_t tileDataNumAlign = ((tileSize_ * sizeof(int8_t) + BLOCK_SIZE - 1) / BLOCK_SIZE) * (BLOCK_SIZE / sizeof(int8_t));
     pipe_.InitBuffer(inQueueX_, BUFFER_NUM, tileDataNumAlign * sizeof(int8_t));
 
-    // output buffer
-    int64_t outBufSize = tileBatchNum_;
-    if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::LARGE_SINGLE)) {
-        // LargeSingle 模式 每次只输出一个值
-        outBufSize = 1;
-    }
-    // Batch 模式每次输出tileBatchNum个值
-    int64_t outDataNumAlign = ((outBufSize * sizeof(int8_t) + BLOCK_SIZE - 1) / BLOCK_SIZE) * (BLOCK_SIZE / sizeof(int8_t));
+    // 输出 buffer：每个 tile 最多输出 tileBatchNum 个结果
+    int64_t outDataNumAlign = ((tileBatchNum_ * sizeof(int8_t) + BLOCK_SIZE - 1) / BLOCK_SIZE) * (BLOCK_SIZE / sizeof(int8_t));
     pipe_.InitBuffer(outQueueY_, BUFFER_NUM, outDataNumAlign * sizeof(int8_t));
 
-    // work buffer有输入转换reduce 工作区两块，tileSize × sizeof(half) × 2
+    // 计算 buffer 布局: [xFp16] [reduceDst] [workBuf]
+    // - xFp16: tileSize 个 half，用于存储转换后的数据
+    // - reduceDst: 32B 对齐的小块，用于存储 ReduceMin 结果
+    // - workBuf: ReduceMin 需要的临时空间，大小与 xFp16 相当
     int64_t fp16AlignLen = ((tileSize_ + BLOCK_SIZE / sizeof(half) - 1) / (BLOCK_SIZE / sizeof(half))) * (BLOCK_SIZE / sizeof(half));
-    int64_t calcBufSize = 2 * fp16AlignLen * sizeof(half);
+    int64_t reduceDstLen = BLOCK_SIZE / sizeof(half);  // 16 个 half = 32B
+    int64_t calcBufSize = (fp16AlignLen + reduceDstLen + fp16AlignLen) * sizeof(half);
     pipe_.InitBuffer(calcBuf_, calcBufSize);
 
-    // LargeSingle 计算辅助变量
+    // 初始化跨 tile 状态
     partialMin_ = 65504.0f;  // FP16 最大值
-    currentReduceIdx_ = 0;
-    tileInReduceIdx_ = 0;
+    processedReduceCount_ = 0;
 
-    // 任意模式参数
-    if (memoryMode_ == static_cast<uint32_t>(ReduceAllMemoryMode::ARBITRARY)) {
-        reduceAxisNum_ = tilingData->reduceAxisNum;
-        outputAxisNum_ = tilingData->outputAxisNum;
-
-        for (int32_t i = 0; i < reduceAxisNum_ && i < MAX_DIM_NUM; i++) {
-            reduceShape_[i] = tilingData->reduceShape[i];
-            reduceStrides_[i] = tilingData->reduceStrides[i];
-        }
-        for (int32_t i = 0; i < outputAxisNum_ && i < MAX_DIM_NUM; i++) {
-            outputShape_[i] = tilingData->outputShape[i];
-            outputStrides_[i] = tilingData->outputStrides[i];
-        }
+    // 复制轴参数
+    keptAxisNum_ = tilingData->keptAxisNum;
+    reducedAxisNum_ = tilingData->reducedAxisNum;
+    for (int32_t i = 0; i < MAX_DIM_NUM; i++) {
+        keptShape_[i] = tilingData->keptShape[i];
+        keptStrides_[i] = tilingData->keptStrides[i];
+        reducedShape_[i] = tilingData->reducedShape[i];
+        reducedStrides_[i] = tilingData->reducedStrides[i];
     }
 }
 
-__aicore__ inline int64_t KernelReduceAll::GetTileSize(int32_t tileIdx)
+/**
+ * @brief 一维索引转多维坐标 
+ */
+__aicore__ inline void KernelReduceAll::IndexToCoords(
+    int64_t index, const int64_t* shape, int32_t ndim, int64_t* coords)
 {
-    if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::BATCH)) {
-        if (tileIdx == tileNum_ - 1) {
-            return tailTileSize_;
-        }
-        return tileSize_;
-    } else {
-        // LargeSingle 模式
-        int32_t tileInReduce = tileIdx % numTilesPerReduce_;
-        if (tileInReduce == numTilesPerReduce_ - 1) {
-            return lastTileReduceNum_;
-        }
-        return tileReduceNum_;
+    for (int32_t d = ndim - 1; d >= 0; --d) {
+        coords[d] = index % shape[d];
+        index /= shape[d];
     }
 }
 
-__aicore__ inline int64_t KernelReduceAll::GetTileOffset(int32_t tileIdx)
+/**
+ * @brief 多维坐标转一维偏移
+ */
+__aicore__ inline int64_t KernelReduceAll::CoordsToOffset(
+    const int64_t* coords, const int64_t* strides, int32_t ndim)
 {
-    if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::BATCH)) {
-        return static_cast<int64_t>(tileIdx) * tileSize_;
-    } else {
-        // LargeSingle 模式，这里计算tileIdx在当前归约内的偏移
-        int32_t reduceIdx = tileIdx / numTilesPerReduce_;
-        int32_t tileInReduce = tileIdx % numTilesPerReduce_;
-        return reduceIdx * reduceSize_ + tileInReduce * tileReduceNum_;
+    int64_t offset = 0;
+    for (int32_t i = 0; i < ndim; ++i) {
+        offset += coords[i] * strides[i];
     }
+    return offset;
 }
 
 __aicore__ inline void KernelReduceAll::CopyIn(int32_t tileIdx)
 {
-    curTileSize_ = GetTileSize(tileIdx);
-    curTileOffset_ = GetTileOffset(tileIdx);
-
-    // 根据访存模式分派
-    if (memoryMode_ == static_cast<uint32_t>(ReduceAllMemoryMode::CONTIGUOUS)) {
-        CopyInContiguous(tileIdx);
-    } else if (memoryMode_ == static_cast<uint32_t>(ReduceAllMemoryMode::STRIDED)) {
-        CopyInStrided(tileIdx);
-    } else {
-        CopyInArbitrary(tileIdx);
-    }
-}
-
-__aicore__ inline void KernelReduceAll::CopyInContiguous(int32_t tileIdx)
-{
-    int64_t copyLen = ((curTileSize_ * sizeof(int8_t) + BLOCK_SIZE - 1) / BLOCK_SIZE) * (BLOCK_SIZE / sizeof(int8_t));
-
-    LocalTensor<int8_t> xLocal = inQueueX_.AllocTensor<int8_t>();
-    DataCopy(xLocal, xGm_[curTileOffset_], static_cast<uint32_t>(copyLen));
-    inQueueX_.EnQue(xLocal);
-}
-
-__aicore__ inline void KernelReduceAll::CopyInStrided(int32_t tileIdx)
-{
     LocalTensor<int8_t> xLocal = inQueueX_.AllocTensor<int8_t>();
 
-    DataCopyExtParams copyParams;
-    copyParams.blockCount = static_cast<uint16_t>(blockCount_);
-    copyParams.blockLen = static_cast<uint32_t>(blockLen_);            // 单位：字节，精确访存
-    copyParams.srcStride = static_cast<uint32_t>(srcStride_);          // GM 侧单位：字节
-    copyParams.dstStride = 0;                                          // UB 侧单位：32字节
-
-    DataCopyPadExtParams<int8_t> padParams{false, 0, 0, 0};
-    DataCopyPad(xLocal, xGm_[curTileOffset_], copyParams, padParams);
-    inQueueX_.EnQue(xLocal);
-}
-
-
-/**
- * @brief 计算输出索引对应的 GM 基础偏移
- */
-__aicore__ inline int64_t KernelReduceAll::ComputeOutputBaseOffset(int64_t outputIdx)
-{
-    int64_t baseOffset = 0;
-    int64_t remaining = outputIdx;
-
-    // 从高维到低维依次计算各输出轴的索引
-    for (int32_t i = 0; i < outputAxisNum_; i++) {
-        // 计算当前轴之后所有输出轴的乘积
-        int64_t dimProduct = 1;
-        for (int32_t j = i + 1; j < outputAxisNum_; j++) {
-            dimProduct *= outputShape_[j];
+    if (reduceElements_ <= tileSize_) {
+        // ========== 正常情况：一个 tile 处理多个完整聚合 ==========
+        // 计算当前 tile 实际大小
+        if (tileIdx == tileNum_ - 1) {
+            curTileSize_ = tailTileSize_;
+        } else {
+            curTileSize_ = tileSize_;
         }
-        
-        int64_t axisIdx = remaining / dimProduct;
-        remaining = remaining % dimProduct;
-        
-        baseOffset += axisIdx * outputStrides_[i];
-    }
 
-    return baseOffset;
-}
-
-/**
- * @brief 计算 reduce 索引对应的 GM 偏移
- */
-__aicore__ inline int64_t KernelReduceAll::ComputeReduceOffset(int64_t r)
-{
-    int64_t reduceOffset = 0;
-    int64_t remaining = r;
-
-    for (int32_t i = 0; i < reduceAxisNum_; i++) {
-        int64_t dimProduct = 1;
-        for (int32_t j = i + 1; j < reduceAxisNum_; j++) {
-            dimProduct *= reduceShape_[j];
-        }
-        
-        int64_t axisIdx = remaining / dimProduct;
-        remaining = remaining % dimProduct;
-        
-        reduceOffset += axisIdx * reduceStrides_[i];
-    }
-
-    return reduceOffset;
-}
-
-__aicore__ inline void KernelReduceAll::CopyInArbitrary(int32_t tileIdx)
-{
-    LocalTensor<int8_t> xLocal = inQueueX_.AllocTensor<int8_t>();
-
-    if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::BATCH)) {
-        // Batch 情况
-        int64_t numBatches = curTileSize_ / reduceSize_;
+        int64_t numBatches = curTileSize_ / reduceElements_;
         int64_t localIdx = 0;
 
-        for (int64_t b = 0; b < numBatches; b++) {
-            int64_t localBatchIdx = static_cast<int64_t>(tileIdx) * tileBatchNum_ + b;
-            int64_t globalOutputIdx = coreOutputStart_ + localBatchIdx;
-            
-            int64_t baseOffset = ComputeOutputBaseOffset(globalOutputIdx);
+        // 外层循环：遍历每个输出元素（一次聚合）
+        for (int64_t i = 0; i < numBatches; i++) {
+            // 计算全局输出索引
+            int64_t globalOutputIdx = coreOutputStart_ + 
+                                      static_cast<int64_t>(tileIdx) * tileBatchNum_ + i;
 
-            for (int64_t r = 0; r < reduceSize_; r++) {
-                int64_t reduceOffset = ComputeReduceOffset(r);
-                int64_t gmOffset = baseOffset + reduceOffset;
+            // 计算第 i 个输出元素的保留轴坐标 
+            int64_t keptCoords[MAX_DIM_NUM] = {0};
+            IndexToCoords(globalOutputIdx, keptShape_, keptAxisNum_, keptCoords);
+
+            // 计算 base_offset (unravel_index)
+            int64_t baseOffset = CoordsToOffset(keptCoords, keptStrides_, keptAxisNum_);
+
+            // 内层循环：遍历本次聚合的每个元素
+            for (int64_t j = 0; j < reduceElements_; j++) {
+                // 计算聚合轴坐标 (ravel_index)
+                int64_t reducedCoords[MAX_DIM_NUM] = {0};
+                IndexToCoords(j, reducedShape_, reducedAxisNum_, reducedCoords);
+
+                // 计算 relative_offset (unravel_index)
+                int64_t relativeOffset = CoordsToOffset(reducedCoords, reducedStrides_, reducedAxisNum_);
+
+                // 使用 base_offset + relative_offset 访问 GM
+                int64_t gmOffset = baseOffset + relativeOffset;
                 int8_t val = xGm_.GetValue(gmOffset);
                 xLocal.SetValue(localIdx++, val);
             }
         }
     } else {
-        // LargeSingle 情况
-        int64_t localReduceIdx = tileIdx / numTilesPerReduce_;
-        int64_t tileInReduce = tileIdx % numTilesPerReduce_;
-        int64_t reduceStartOffset = tileInReduce * tileReduceNum_;
+        // ========== 大 reduce 情况：多个 tile 处理一个聚合 ==========
+        int64_t tilesPerOutput = (reduceElements_ + tileSize_ - 1) / tileSize_;
+        int64_t localOutputIdx = tileIdx / tilesPerOutput;
+        int64_t tileInOutput = tileIdx % tilesPerOutput;
+        int64_t reduceStart = tileInOutput * tileSize_;
 
-        int64_t globalOutputIdx = coreOutputStart_ + localReduceIdx;
-        int64_t baseOffset = ComputeOutputBaseOffset(globalOutputIdx);
+        // 计算当前 tile 实际大小
+        if (tileInOutput == tilesPerOutput - 1) {
+            curTileSize_ = tailTileSize_;
+        } else {
+            curTileSize_ = tileSize_;
+        }
 
+        // 计算全局输出索引
+        int64_t globalOutputIdx = coreOutputStart_ + localOutputIdx;
+
+        // 计算保留轴坐标 (ravel_index)
+        int64_t keptCoords[MAX_DIM_NUM] = {0};
+        IndexToCoords(globalOutputIdx, keptShape_, keptAxisNum_, keptCoords);
+
+        // 计算 base_offset (unravel_index)
+        int64_t baseOffset = CoordsToOffset(keptCoords, keptStrides_, keptAxisNum_);
+
+        // 遍历当前 tile 对应的聚合元素
         for (int64_t i = 0; i < curTileSize_; i++) {
-            int64_t r = reduceStartOffset + i;
-            int64_t reduceOffset = ComputeReduceOffset(r);
-            int64_t gmOffset = baseOffset + reduceOffset;
+            int64_t j = reduceStart + i;
+
+            // 计算聚合轴坐标 (ravel_index)
+            int64_t reducedCoords[MAX_DIM_NUM] = {0};
+            IndexToCoords(j, reducedShape_, reducedAxisNum_, reducedCoords);
+
+            // 计算 relative_offset (unravel_index)
+            int64_t relativeOffset = CoordsToOffset(reducedCoords, reducedStrides_, reducedAxisNum_);
+
+            // 使用 base_offset + relative_offset 访问 GM
+            int64_t gmOffset = baseOffset + relativeOffset;
             int8_t val = xGm_.GetValue(gmOffset);
             xLocal.SetValue(i, val);
         }
@@ -378,147 +278,112 @@ __aicore__ inline void KernelReduceAll::CopyInArbitrary(int32_t tileIdx)
 
 __aicore__ inline void KernelReduceAll::Compute(int32_t tileIdx)
 {
-    if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::BATCH)) {
-        ReduceAllBatch();
-    } else {
-        ReduceAllLargeSingle(tileIdx);
-    }
-}
-
-__aicore__ inline void KernelReduceAll::ReduceAllBatch()
-{
-    LocalTensor<int8_t> xLocal = inQueueX_.DeQue<int8_t>();
-    LocalTensor<int8_t> yLocal = outQueueY_.AllocTensor<int8_t>();
-
-    int64_t fp16AlignLen = ((curTileSize_ + BLOCK_SIZE / sizeof(half) - 1) / (BLOCK_SIZE / sizeof(half))) * (BLOCK_SIZE / sizeof(half));
-
-    LocalTensor<half> xFp16 = calcBuf_.Get<half>();
-    LocalTensor<half> workBuf = xFp16[fp16AlignLen];
-
-    Cast(xFp16, xLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(fp16AlignLen));
-
-    Abs(xFp16, xFp16, static_cast<uint32_t>(fp16AlignLen));
-
-    int64_t numBatches = curTileSize_ / reduceSize_;
-    for (int64_t b = 0; b < numBatches; b++) {
-        int64_t offset = b * reduceSize_;
-        int64_t batchSize = reduceSize_;
-        if (offset + batchSize > curTileSize_) {
-            batchSize = curTileSize_ - offset;
-        }
-
-        float minVal = 65504.0f;  // FP16 最大值
-        for (int64_t i = 0; i < batchSize; i++) {
-            float val = static_cast<float>(xFp16.GetValue(offset + i));
-            if (val < minVal) {
-                minVal = val;
-            }
-        }
-
-        int8_t result = static_cast<int8_t>(minVal);
-        yLocal.SetValue(b, result);
-    }
-
-    outQueueY_.EnQue(yLocal);
-    inQueueX_.FreeTensor(xLocal);
-}
-
-__aicore__ inline void KernelReduceAll::ReduceAllLargeSingle(int32_t tileIdx)
-{
     LocalTensor<int8_t> xLocal = inQueueX_.DeQue<int8_t>();
 
+    // 准备计算 buffer
+    // calcBuf_ 布局: [xFp16 (fp16AlignLen)] [reduceDst (BLOCK_SIZE/sizeof(half))] [workBuf (剩余空间)]
     int64_t fp16AlignLen = ((curTileSize_ + BLOCK_SIZE / sizeof(half) - 1) / (BLOCK_SIZE / sizeof(half))) * (BLOCK_SIZE / sizeof(half));
-
+    int64_t reduceDstLen = BLOCK_SIZE / sizeof(half);  // ReduceMin 结果只需要几个元素，对齐到 32B
+    
     LocalTensor<half> xFp16 = calcBuf_.Get<half>();
+    LocalTensor<half> reduceDst = calcBuf_.Get<half>(fp16AlignLen);
+    LocalTensor<half> workBuf = calcBuf_.Get<half>(fp16AlignLen + reduceDstLen);
 
+    // int8 -> float16
     Cast(xFp16, xLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(fp16AlignLen));
 
+    // 取绝对值
     Abs(xFp16, xFp16, static_cast<uint32_t>(fp16AlignLen));
 
-    float chunkMin = 65504.0f;
-    for (int64_t i = 0; i < curTileSize_; i++) {
-        float val = static_cast<float>(xFp16.GetValue(i));
-        if (val < chunkMin) {
-            chunkMin = val;
-        }
-    }
-
-    if (chunkMin < partialMin_) {
-        partialMin_ = chunkMin;
-    }
-
-    inQueueX_.FreeTensor(xLocal);
-
-    // 检查是否完成一个完整的归约
-    tileInReduceIdx_++;
-    if (tileInReduceIdx_ >= numTilesPerReduce_) {
+    if (reduceElements_ <= tileSize_) {
+        // ========== 正常情况：一个 tile 处理多个完整聚合 ==========
         LocalTensor<int8_t> yLocal = outQueueY_.AllocTensor<int8_t>();
-        int8_t result = static_cast<int8_t>(partialMin_);
-        yLocal.SetValue(0, result);
+
+        int64_t actualBatchNum = curTileSize_ / reduceElements_;
+
+        for (int64_t b = 0; b < actualBatchNum; b++) {
+            int64_t offset = b * reduceElements_;
+
+            // 创建子 tensor 视图，从 offset 开始
+            LocalTensor<half> batchData = xFp16[offset];
+            
+            // ReduceMin: 对整块数据求全局最小值
+            // 参数: dst, src, workBuf, srcLen
+            // dst 和 workBuf 必须是不同的空间
+            ReduceMin(reduceDst, batchData, workBuf, static_cast<int32_t>(reduceElements_));
+            half minVal = reduceDst.GetValue(0);
+
+            int8_t result = static_cast<int8_t>(minVal);
+            yLocal.SetValue(b, result);
+        }
+
         outQueueY_.EnQue(yLocal);
+    } else {
+        // ========== 大 reduce 情况：维护跨 tile 的 partial result ==========
+        // 使用 ReduceMin 计算当前 tile 的全局最小值
+        ReduceMin(reduceDst, xFp16, workBuf, static_cast<int32_t>(curTileSize_));
+        float chunkMin = static_cast<float>(reduceDst.GetValue(0));
 
-        // 重置状态
-        partialMin_ = 65504.0f;
-        currentReduceIdx_++;
-        tileInReduceIdx_ = 0;
+        // 更新 partial result
+        if (chunkMin < partialMin_) {
+            partialMin_ = chunkMin;
+        }
+        processedReduceCount_ += curTileSize_;
+
+        // 检查是否完成一个完整的聚合
+        if (processedReduceCount_ >= reduceElements_) {
+            LocalTensor<int8_t> yLocal = outQueueY_.AllocTensor<int8_t>();
+            int8_t result = static_cast<int8_t>(partialMin_);
+            yLocal.SetValue(0, result);
+            outQueueY_.EnQue(yLocal);
+
+            // 重置状态
+            partialMin_ = 65504.0f;
+            processedReduceCount_ = 0;
+        }
     }
-}
 
+    inQueueX_.FreeTensor(xLocal);
+}
 
 __aicore__ inline void KernelReduceAll::CopyOut(int32_t tileIdx)
 {
-    if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::LARGE_SINGLE)) {
-        // 只有完成一个归约时才输出
-        if (tileInReduceIdx_ != 0) {
+    if (reduceElements_ > tileSize_) {
+        // 大 reduce 情况：只有完成一个聚合时才输出
+        if (processedReduceCount_ != 0) {
+            // 还没完成当前聚合，不输出
             return;
         }
     }
 
-    // 根据访存模式分派
-    if (memoryMode_ == static_cast<uint32_t>(ReduceAllMemoryMode::CONTIGUOUS)) {
-        CopyOutContiguous(tileIdx);
-    } else if (memoryMode_ == static_cast<uint32_t>(ReduceAllMemoryMode::STRIDED)) {
-        CopyOutStrided(tileIdx);
-    } else {
-        CopyOutArbitrary(tileIdx);
-    }
-}
-
-__aicore__ inline void KernelReduceAll::CopyOutContiguous(int32_t tileIdx)
-{
     LocalTensor<int8_t> yLocal = outQueueY_.DeQue<int8_t>();
 
     int64_t outOffset;
     int64_t actualNum;
 
-    if (computeMode_ == static_cast<uint32_t>(ReduceAllComputeMode::BATCH)) {
-        int64_t batchNum = curTileSize_ / reduceSize_;
+    if (reduceElements_ <= tileSize_) {
+        // 正常情况
+        int64_t batchNum = curTileSize_ / reduceElements_;
         outOffset = static_cast<int64_t>(tileIdx) * tileBatchNum_;
         actualNum = batchNum;
     } else {
-        outOffset = currentReduceIdx_ - 1;
+        // 大 reduce 情况：刚完成一个聚合
+        int64_t tilesPerOutput = (reduceElements_ + tileSize_ - 1) / tileSize_;
+        int64_t localOutputIdx = tileIdx / tilesPerOutput;
+        outOffset = localOutputIdx;
         actualNum = 1;
     }
 
+    // 使用 DataCopyPad 处理非对齐情况
     DataCopyExtParams copyParams;
     copyParams.blockCount = 1;
-    copyParams.blockLen = static_cast<uint32_t>(actualNum * sizeof(int8_t));  // 精确字节数
+    copyParams.blockLen = static_cast<uint32_t>(actualNum * sizeof(int8_t));
     copyParams.srcStride = 0;
     copyParams.dstStride = 0;
 
     DataCopyPad(yGm_[outOffset], yLocal, copyParams);
 
     outQueueY_.FreeTensor(yLocal);
-}
-
-__aicore__ inline void KernelReduceAll::CopyOutStrided(int32_t tileIdx)
-{
-    CopyOutContiguous(tileIdx);   //输出总是连续的，直接复用连续模式
-}
-
-__aicore__ inline void KernelReduceAll::CopyOutArbitrary(int32_t tileIdx)
-{
-    CopyOutContiguous(tileIdx);   //输出总是连续的，直接复用连续模式
 }
 
 __aicore__ inline void KernelReduceAll::Process()

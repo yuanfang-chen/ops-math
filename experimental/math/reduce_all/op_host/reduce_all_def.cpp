@@ -12,13 +12,7 @@
  * \file reduce_all_def.cpp
  * \brief ReduceAll operator definition
  * 
- * 算子原型定义：
- * - 输入: self (布尔张量，用 int8 表示)
- * - 输出: out (布尔结果)
- * - 属性: dim (归约轴), keepdim (是否保留归约后的维度)
- * 
- * 计算公式: out = ∧_dim self (逻辑与归约)
- * 实现方式: int8 → float16 → abs → reduce_min → int8
+ * out = ∧_axes self (逻辑与归约)
  */
 
 #include "register/op_def_registry.h"
@@ -31,31 +25,33 @@ public:
     {
         // ========== 输入定义 ==========
         
-        // 输入: self - 布尔张量 (用 int8 表示)
+        // 输入0: self - 布尔张量
         this->Input("self")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_INT8})
-            .Format({ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND})
+            .DataType({ge::DT_INT8, ge::DT_INT8})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
+
+        // 输入1: axes - 归约轴
+        this->Input("axes")
+            .ParamType(REQUIRED)
+            .DataType({ge::DT_INT32, ge::DT_INT64})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND});
 
         // ========== 输出定义 ==========
         
-        // 输出: out - 归约结果 (布尔值，用 int8 表示)
+        // 输出: out - 归约结果
         this->Output("out")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_INT8})
-            .Format({ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND})
+            .DataType({ge::DT_INT8, ge::DT_INT8})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
 
         // ========== 属性定义 ==========
         
-        // 属性: dim - 指定归约的轴 (对应 aclIntArray)
-        this->Attr("dim")
-            .AttrType(OPTIONAL)
-            .ListInt({});  // 默认为空，表示全归约
-
         // 属性: keepdim - 是否保留归约后的维度
         this->Attr("keepdim")
             .AttrType(OPTIONAL)
