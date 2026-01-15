@@ -801,7 +801,7 @@ private:
     __aicore__ inline void VlPaddingCopyProc(
         uint16_t gatherLoops, uint16_t padLoops, uint16_t lastPadLoops, uint32_t maskValue, uint32_t lastPadMaskValue,
         __local_mem__ T* curPadInAddr, __local_mem__ T* curPadOutAddr, MicroAPI::RegTensor<RangeType>& regIdxPad,
-        uint32_t idxPadOffset, RangeType idxOffset, uint16_t lastPadExcessIdx = 0, uint16_t avoidNegIdxLoops = 0)
+        uint32_t idxPadOffset, RangeType idxOffset, uint16_t lastPadExcessIdx = 0)
     {
         MicroAPI::RegTensor<T> regData;
         MicroAPI::RegTensor<T> regDataT;
@@ -812,10 +812,13 @@ private:
         MicroAPI::MaskReg zeroMask;
         MicroAPI::UnalignReg uReg;
         uint32_t validMask = maskValue;
+        uint32_t validLastMask = lastPadMaskValue;
         if constexpr (sizeof(T) == 8) {
             validMask = maskValue * 2;
+            validLastMask = lastPadMaskValue * 2;
         }
         MicroAPI::MaskReg maskIdx = MicroAPI::UpdateMask<RangeType>(validMask);
+        MicroAPI::MaskReg maskLastIdx = MicroAPI::UpdateMask<RangeType>(validLastMask);
 
         for (uint16_t gIdx = 0; gIdx < gatherLoops; gIdx++) {
             MicroAPI::Adds(regIdxBk, regIdxPad, idxPadOffset, maskIdx);
@@ -838,15 +841,10 @@ private:
             // vl 剩余的循环
             for (uint16_t pTaiIdx = 0; pTaiIdx < lastPadLoops; pTaiIdx++) {
                 outAddrTmp = curPadOutAddr;
-                MicroAPI::Adds(regNewIdx, regIdxBk, padLoops * idxOffset - lastPadExcessIdx, maskIdx);
-                // 防止regNewIdx的高位数值为负数时引发AIC eror
-                for (uint16_t avoidLoopIdx = 0; avoidLoopIdx < avoidNegIdxLoops; avoidLoopIdx++) {
-                    MicroAPI::CompareScalar<RangeType, CMPMODE::LT>(zeroMask, regNewIdx, 0, maskIdx);
-                    MicroAPI::Copy<RangeType, MicroAPI::MaskMergeMode::MERGING>(regNewIdx, zeroIdxReg, zeroMask);
-                }
+                MicroAPI::Adds(regNewIdx, regIdxBk, padLoops * idxOffset - lastPadExcessIdx, maskLastIdx);
                 MicroAPI::DataCopyGather(
                     (MicroAPI::RegTensor<CastType>&)regData, curPadInAddr, (MicroAPI::RegTensor<IdxType>&)regNewIdx,
-                    maskIdx);
+                    maskLastIdx);
                 if constexpr (sizeof(T) != 1) {
                     MicroAPI::DataCopyUnAlign(outAddrTmp, regData, uReg, lastPadMaskValue);
                 } else {
@@ -918,7 +916,6 @@ private:
                                         0 :
                                         (maskValue - lastCopyInMaskValue) * tdPtr_->inStride[dimNum_ - CONST2] /
                                             tdPtr_->outStride[dimNum_ - CONST2];
-        uint16_t avoidNegIdxLoops = (copyInPadLoops == 0 && lastPadExcessIdx > 0) ? 1 : 0;
 
         __VEC_SCOPE__
         {
@@ -927,7 +924,7 @@ private:
 
             VlPaddingCopyProc(
                 1, copyInPadLoops, lastCopyInPadLoops, maskValue, lastCopyInMaskValue, inAddr, outAddr, regIdxPad, 0,
-                idxOffset, lastPadExcessIdx, avoidNegIdxLoops);
+                idxOffset, lastPadExcessIdx);
         }
     }
 
@@ -984,7 +981,6 @@ private:
                                             0 :
                                             (maskValue - lastLeftPadMaskValue) * tdPtr_->inStride[dimNum_ - CONST2] /
                                                 tdPtr_->outStride[dimNum_ - CONST2];
-        uint16_t avoidLeftNegIdxLoops = (leftPadLoops == 0 && lastLeftPadExcessIdx > 0) ? 1 : 0;
 
         uint16_t copyInPadLoops = static_cast<uint16_t>(vlInNum / vlSplitLoopIn);
         uint16_t lastCopyInPadNum = static_cast<uint16_t>(vlInNum - copyInPadLoops * vlSplitLoopIn);
@@ -1000,7 +996,6 @@ private:
                                              0 :
                                              (maskValue - lastrightPadMaskValue) * tdPtr_->inStride[dimNum_ - CONST2] /
                                                  tdPtr_->outStride[dimNum_ - CONST2];
-        uint16_t avoidRightNegIdxLoops = (rightPadLoops == 0 && lastRightPadExcessIdx > 0) ? 1 : 0;
 
         uint32_t modeOffset = 0; // fw需要全量输入的反向，故idx带了边界，按mode增加处理
         if constexpr (IS_REFLECT) {
@@ -1045,7 +1040,7 @@ private:
                 __local_mem__ T* curInOutAddr = outAddr + fixedIdx * strideOutVlO1;
                 VlPaddingCopyProc(
                     leftGatherLoops, leftPadLoops, lastLeftPadLoops, maskValue, lastLeftPadMaskValue, inAddr,
-                    curInOutAddr, regIdxPadFixed, idxPadOffset, idxOffset, lastLeftPadExcessIdx, avoidLeftNegIdxLoops);
+                    curInOutAddr, regIdxPadFixed, idxPadOffset, idxOffset, lastLeftPadExcessIdx);
 
                 // copyInPad -- gather多次 copy多次
                 curInOutAddr = outAddr + fixedIdx * strideOutVlO1 + vlLeftPadNum * strideOutVl;
@@ -1058,7 +1053,7 @@ private:
                 idxPadOffset = uiIdx * strideInVlO1 + rightPadInVlOffset;
                 VlPaddingCopyProc(
                     rightGatherLoops, rightPadLoops, lastrightPadLoops, maskValue, lastrightPadMaskValue, inAddr,
-                    curInOutAddr, regIdxPad, idxPadOffset, idxOffset, lastRightPadExcessIdx, avoidRightNegIdxLoops);
+                    curInOutAddr, regIdxPad, idxPadOffset, idxOffset, lastRightPadExcessIdx);
             }
         }
     }
@@ -1141,7 +1136,6 @@ private:
                                             0 :
                                             (maskValue - lastLeftPadMaskValue) * tdPtr_->inStride[dimNum_ - CONST2] /
                                                 tdPtr_->outStride[dimNum_ - CONST2];
-        uint16_t avoidLeftNegIdxLoops = (leftPadLoops == 0 && lastLeftPadExcessIdx > 0) ? 1 : 0;
 
         uint16_t copyInPadLoops = static_cast<uint16_t>(vlInNum / vlSplitLoopIn);
         uint16_t lastCopyInPadNum = static_cast<uint16_t>(vlInNum - copyInPadLoops * vlSplitLoopIn);
@@ -1157,7 +1151,6 @@ private:
                                              0 :
                                              (maskValue - lastrightPadMaskValue) * tdPtr_->inStride[dimNum_ - CONST2] /
                                                  tdPtr_->outStride[dimNum_ - CONST2];
-        uint16_t avoidRightNegIdxLoops = (rightPadLoops == 0 && lastRightPadExcessIdx > 0) ? 1 : 0;
 
         uint32_t modeHOffset = 0; // 适配fw index包含边界，实际使用时在reflect下需要做处理
         uint32_t modeCOffset = 0;
@@ -1196,8 +1189,7 @@ private:
                     __local_mem__ T* curPadOutAddr = outAddr + curOutOffset + (vlO1LeftPadNum - 1 - i) * strideOutVlO1;
                     VlPaddingCopyProc(
                         leftGatherLoops, leftPadLoops, lastLeftPadLoops, maskValue, lastLeftPadMaskValue, inAddr,
-                        curPadOutAddr, regIdxPadFixed, idxPadOffset, idxOffset, lastLeftPadExcessIdx,
-                        avoidLeftNegIdxLoops);
+                        curPadOutAddr, regIdxPadFixed, idxPadOffset, idxOffset, lastLeftPadExcessIdx);
 
                     // H轴输入个数, VL切3维时退化为C轴输入个数
                     __local_mem__ T* curOutAddr =
@@ -1212,8 +1204,7 @@ private:
                                     vlLeftPadNum * strideOutVl + vlInNum * strideOutVl;
                     VlPaddingCopyProc(
                         rightGatherLoops, rightPadLoops, lastrightPadLoops, maskValue, lastrightPadMaskValue, inAddr,
-                        curPadOutAddr, regIdxPad, idxPadOffset, idxOffset, lastRightPadExcessIdx,
-                        avoidRightNegIdxLoops);
+                        curPadOutAddr, regIdxPad, idxPadOffset, idxOffset, lastRightPadExcessIdx);
                 }
                 // C轴上的输入个数，VL切3维时退化为0
                 curInOffset = nIdx * strideInN;
@@ -1224,8 +1215,7 @@ private:
                     __local_mem__ T* curPadOutAddr = outAddr + curOutOffset + i * strideOutVlO1;
                     VlPaddingCopyProc(
                         leftGatherLoops, leftPadLoops, lastLeftPadLoops, maskValue, lastLeftPadMaskValue, inAddr,
-                        curPadOutAddr, regIdxPadFixed, idxPadOffset, idxOffset, lastLeftPadExcessIdx,
-                        avoidLeftNegIdxLoops);
+                        curPadOutAddr, regIdxPadFixed, idxPadOffset, idxOffset, lastLeftPadExcessIdx);
 
                     // H轴输入有效个数
                     __local_mem__ T* curOutAddr =
@@ -1240,8 +1230,7 @@ private:
                         outAddr + curOutOffset + i * strideOutVlO1 + vlLeftPadNum * strideOutVl + vlInNum * strideOutVl;
                     VlPaddingCopyProc(
                         rightGatherLoops, rightPadLoops, lastrightPadLoops, maskValue, lastrightPadMaskValue, inAddr,
-                        curPadOutAddr, regIdxPad, idxPadOffset, idxOffset, lastRightPadExcessIdx,
-                        avoidRightNegIdxLoops);
+                        curPadOutAddr, regIdxPad, idxPadOffset, idxOffset, lastRightPadExcessIdx);
                 }
                 // C轴右pad，VL切3维时退化为0
                 curInOffset = nIdx * strideInN + rightPadInVlO1Offset;
@@ -1251,8 +1240,7 @@ private:
                     __local_mem__ T* curPadOutAddr = outAddr + curOutOffset + (vlO1RightPadNum - 1 - i) * strideOutVlO1;
                     VlPaddingCopyProc(
                         leftGatherLoops, leftPadLoops, lastLeftPadLoops, maskValue, lastLeftPadMaskValue, inAddr,
-                        curPadOutAddr, regIdxPadFixed, idxPadOffset, idxOffset, lastLeftPadExcessIdx,
-                        avoidLeftNegIdxLoops);
+                        curPadOutAddr, regIdxPadFixed, idxPadOffset, idxOffset, lastLeftPadExcessIdx);
 
                     __local_mem__ T* curOutAddr =
                         outAddr + curOutOffset + (vlO1RightPadNum - 1 - i) * strideOutVlO1 + vlLeftPadNum * strideOutVl;
@@ -1265,8 +1253,7 @@ private:
                                     vlLeftPadNum * strideOutVl + vlInNum * strideOutVl;
                     VlPaddingCopyProc(
                         rightGatherLoops, rightPadLoops, lastrightPadLoops, maskValue, lastrightPadMaskValue, inAddr,
-                        curPadOutAddr, regIdxPad, idxPadOffset, idxOffset, lastRightPadExcessIdx,
-                        avoidRightNegIdxLoops);
+                        curPadOutAddr, regIdxPad, idxPadOffset, idxOffset, lastRightPadExcessIdx);
                 }
             }
         }
