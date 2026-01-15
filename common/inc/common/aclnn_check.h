@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file aclnn_check.h
@@ -16,6 +16,8 @@
 #ifndef MATH_COMMON_ACLNN_CHECK_H
 #define MATH_COMMON_ACLNN_CHECK_H
 
+#include <set>
+#include "opdev/platform.h"
 #include "aclnn_kernels/common/op_error_check.h"
 
 #define OP_CONCAT(a, b) a##b
@@ -127,6 +129,19 @@ namespace op {
         ACLNN_ERR_PARAM_INVALID, "The tensor's shape[%s] is not equal with shape[%s].",
         op::ToString(t0Shape).GetString(), op::ToString(t1Shape).GetString());
     return false;
+}
+
+static inline bool IsRegBase()
+{
+    const static std::set<NpuArch> regbaseArch = {NpuArch::DAV_3510};
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    return regbaseArch.find(curArch) != regbaseArch.end();
+}
+
+static inline bool IsRegBase(NpuArch arch)
+{
+    const static std::set<NpuArch> regbaseArch = {NpuArch::DAV_3510};
+    return regbaseArch.find(arch) != regbaseArch.end();
 }
 } // namespace op
 #endif

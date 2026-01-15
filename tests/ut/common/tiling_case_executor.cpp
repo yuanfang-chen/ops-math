@@ -114,10 +114,18 @@
                                compileInfoStringMiddle +                                                               \
                                std::to_string(tilingContextPara.coreNum_) +                                            \
                                compileInfoStringSuffix;                                                                \
+    map<string, string> socToArch = {                                                                                  \
+        {"Ascend310P", "2002"},                                                                                        \
+        {"Ascend910B", "2201"},                                                                                        \
+        {"Ascend910_93", "2201"},                                                                                      \
+        {"Ascend910_95", "3510"},                                                                                      \
+        {"Ascend910", "1001"}                                                                                          \
+    };                                                                                                                 \
     map<string, string> socInfos;                                                                                      \
     map<string, string> aicoreSpec;                                                                                    \
     map<string, string> intrinsics;                                                                                    \
-    map<string, string> socversions = {{"Short_SoC_version", buildSocVersion}};                                        \
+    map<string, string> socversions = {                                                                                \
+        {"NpuArch", socToArch[buildSocVersion]}, {"Short_SoC_version", buildSocVersion}};                \
     GetPlatFormInfos(compileInfoString.c_str(), socInfos, aicoreSpec, intrinsics);                                     \
     auto tilingContext = contextHolder.GetContext();                                                                   \
     tilingContext->GetPlatformInfo()->SetPlatformRes("SoCInfo", socInfos);                                             \
@@ -127,14 +135,7 @@
     tilingContext->GetPlatformInfo()->SetPlatformRes("version", socversions);                                          \
     /* 3. get tiling func */                                                                                           \
     auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();                         \
-    if (spaceRegistry == nullptr) {                                                                                   \
-        throw std::invalid_argument("not found spaceRegistry");                                           \
-    }                                                                                                                  \
-    auto functionStruct = spaceRegistry->GetOpImpl(tilingContextPara.opName_.c_str());                                 \
-    if (functionStruct == nullptr) {                                                                                   \
-        throw std::invalid_argument("not found "+tilingContextPara.opName_);                                           \
-    }                                                                                                                  \
-    auto tilingFunc =functionStruct->tiling; /* 4. check tiling func */                                                \
+    auto tilingFunc = spaceRegistry->GetOpImpl(tilingContextPara.opName_.c_str())->tiling;                             \
     /* 4. check tiling func */                                                                                         \
     auto tilingRet = tilingFunc(tilingContext);
 
@@ -351,7 +352,7 @@ void ExecuteTestCaseForEle(
     }
 
     // check tiling data
-    if (needCheckTilingKey) {
+    if (needCheckTilingData) {
         auto rawTilingData = tilingContext->GetRawTilingData();
         auto tilingDataResult = eleToString(rawTilingData->GetData());
         EXPECT_EQ(tilingDataResult, expectTilingData);
