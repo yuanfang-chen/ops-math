@@ -1,10 +1,12 @@
-
+#ifndef LP_LOSS_TILING_DEF_H
+#define LP_LOSS_TILING_DEF_H
 #include "register/tilingdata_base.h"
 
 namespace optiling {
-BEGIN_TILING_DATA_DEF(LpLossTilingData)
-  TILING_DATA_FIELD_DEF(uint32_t, size);
-END_TILING_DATA_DEF;
-
-REGISTER_TILING_DATA_CLASS(LpLoss, LpLossTilingData)
-}
+struct LpLossCompileInfo {
+    int32_t totalCoreNum = 0;
+    int64_t ubSize = 0;
+    bool isRegbase = false;
+};
+} 
+#endif
