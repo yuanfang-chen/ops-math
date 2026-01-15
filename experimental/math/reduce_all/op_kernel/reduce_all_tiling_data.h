@@ -35,9 +35,15 @@ struct ReduceAllTilingData {
 
     // ========== Tile 分块参数 ==========
     int64_t tileSize;               // 每个 tile 的大小（元素数）= tileBatchNum * reduceElements
-    int64_t tileNum;                // 每个核心的 tile 数量
-    int64_t tailTileSize;           // 最后一个 tile 的大小
     int64_t tileBatchNum;           // 每个 tile 处理的完整聚合数量（>= 1）
+
+    // 小核的 tile 参数（blockIdx >= tailCoreNum）
+    int64_t tileNum;                // 小核的 tile 数量
+    int64_t tailTileSize;           // 小核最后一个 tile 的大小
+
+    // 大核的 tile 参数（blockIdx < tailCoreNum）
+    int64_t bigCoreTileNum;         // 大核的 tile 数量
+    int64_t bigCoreTailTileSize;    // 大核最后一个 tile 的大小
 
     // ========== 保留轴参数（用于计算 base_offset）==========
     int32_t keptAxisNum;                    // 保留轴数量

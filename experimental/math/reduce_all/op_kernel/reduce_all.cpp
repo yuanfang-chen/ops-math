@@ -22,14 +22,13 @@
  * @brief Kernel 入口函数
  * @tparam schMode 数据类型模式 (0=int8)
  * @param self 输入布尔张量 (GM_ADDR)
- * @param axes 归约轴张量 (GM_ADDR)
  * @param out 输出结果 (GM_ADDR)
  * @param workspace 工作空间 (GM_ADDR)
  * @param tiling tiling 数据 (GM_ADDR)
  * 
  */
 template <uint32_t schMode>
-__global__ __aicore__ void reduce_all(GM_ADDR self, GM_ADDR axes, GM_ADDR out,
+__global__ __aicore__ void reduce_all(GM_ADDR self, GM_ADDR out,
                                        GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(ReduceAllTilingData);

@@ -28,29 +28,27 @@ public:
         // 输入0: self - 布尔张量
         this->Input("self")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_INT8, ge::DT_INT8})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
+            .DataType({ge::DT_INT8})
+            .Format({ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND})
             .AutoContiguous();
-
-        // 输入1: axes - 归约轴
-        this->Input("axes")
-            .ParamType(REQUIRED)
-            .DataType({ge::DT_INT32, ge::DT_INT64})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND});
 
         // ========== 输出定义 ==========
         
         // 输出: out - 归约结果
         this->Output("out")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_INT8, ge::DT_INT8})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
+            .DataType({ge::DT_INT8})
+            .Format({ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND})
             .AutoContiguous();
 
         // ========== 属性定义 ==========
+        
+        // 属性: axes - 归约轴列表
+        this->Attr("axes")
+            .AttrType(REQUIRED)
+            .ListInt({});  // 默认为空列表，表示全归约
         
         // 属性: keepdim - 是否保留归约后的维度
         this->Attr("keepdim")

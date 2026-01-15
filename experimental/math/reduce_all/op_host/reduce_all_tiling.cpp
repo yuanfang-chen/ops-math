@@ -20,6 +20,7 @@
  */
 
 #include <set>
+#include <cstdio>
 #include "log/log.h"
 #include "util/math_util.h"
 #include "tiling_base/tiling_util.h"
@@ -40,12 +41,13 @@ constexpr uint32_t RESERVED_UB_SIZE = 8 * 1024; // UB 固定预留 8KB
 
 struct ReduceAllCompileInfo {};
 
+
 /**
- * @brief 从输入 tensor 读取 axes 数据
+ * @brief 从属性读取 axes 数据
  * 
- * axes 是第二个输入 (input1)，可以是 int32 或 int64 类型
+ * axes 作为属性传入，可以在 host 侧直接读取
  */
-static ge::graphStatus ReadAxesFromInput(
+static ge::graphStatus ReadAxesFromAttr(
     gert::TilingContext* context,
     const gert::Shape& inputShape,
     std::vector<int64_t>& normalizedAxes)
@@ -53,63 +55,35 @@ static ge::graphStatus ReadAxesFromInput(
     int64_t rank = static_cast<int64_t>(inputShape.GetDimNum());
     normalizedAxes.clear();
     
-    OP_LOGI(context, "[ReduceAll] ReadAxesFromInput: rank=%ld", rank);
+    OP_LOGI(context, "[ReduceAll] ReadAxesFromAttr: rank=%ld", rank);
 
-    // 获取 axes 输入 tensor 的 shape（input1）
-    const gert::StorageShape* axesShape = context->GetInputShape(1);
-    if (axesShape == nullptr) {
-        // 没有 axes 输入，默认全归约
-        OP_LOGI(context, "[ReduceAll] axesShape is nullptr, use full reduce");
-        for (int64_t i = 0; i < rank; i++) {
-            normalizedAxes.push_back(i);
-        }
-        return ge::GRAPH_SUCCESS;
-    }
-
-    // 获取 axes tensor 的元素数量
-    const gert::Shape& axesStorageShape = axesShape->GetStorageShape();
-    int64_t axesNum = 1;
-    for (size_t i = 0; i < axesStorageShape.GetDimNum(); i++) {
-        axesNum *= axesStorageShape.GetDim(i);
-    }
-    OP_LOGI(context, "[ReduceAll] axesNum=%ld", axesNum);
+    // 从属性获取 axes (使用 ContinuousVector 获取 ListInt 类型)
+    auto attrs = context->GetAttrs();
+    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    
+    auto axesVec = attrs->GetAttrPointer<gert::ContinuousVector>(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, axesVec);
+    
+    size_t axesNum = axesVec->GetSize();
+    OP_LOGI(context, "[ReduceAll] axesNum=%zu", axesNum);
 
     // 如果 axes 为空，默认全归约
     if (axesNum == 0) {
-        OP_LOGI(context, "[ReduceAll] axesNum is 0, use full reduce");
+        OP_LOGI(context, "[ReduceAll] axes is empty, use full reduce");
         for (int64_t i = 0; i < rank; i++) {
             normalizedAxes.push_back(i);
         }
         return ge::GRAPH_SUCCESS;
     }
 
-    // 获取 axes tensor 的数据指针
-    const gert::Tensor* axesTensor = context->GetInputTensor(1);
-    OP_LOGI(context, "[ReduceAll] axesTensor ptr=%p", (void*)axesTensor);
-    OP_CHECK_IF(axesTensor == nullptr, OP_LOGE(context, "axes tensor is nullptr"), return ge::GRAPH_FAILED);
-    
-    const void* axesData = static_cast<const void*>(axesTensor->GetData<uint8_t>());
-    OP_LOGI(context, "[ReduceAll] axesData ptr=%p", axesData);
-    OP_CHECK_IF(axesData == nullptr, OP_LOGE(context, "axes data is nullptr"), return ge::GRAPH_FAILED);
-
-    // 获取 axes 的数据类型
-    ge::DataType axesDtype = axesTensor->GetDataType();
-    OP_LOGI(context, "[ReduceAll] axesDtype=%d (INT32=2, INT64=9)", static_cast<int>(axesDtype));
-
+    // 获取 axes 数据指针
+    const int64_t* axesData = static_cast<const int64_t*>(axesVec->GetData());
     normalizedAxes.reserve(axesNum);
 
-    // 根据数据类型读取 axes 值
-    for (int64_t i = 0; i < axesNum; i++) {
-        int64_t axis;
-        if (axesDtype == ge::DT_INT32) {
-            axis = static_cast<int64_t>(reinterpret_cast<const int32_t*>(axesData)[i]);
-        } else if (axesDtype == ge::DT_INT64) {
-            axis = reinterpret_cast<const int64_t*>(axesData)[i];
-        } else {
-            OP_LOGE(context, "unsupported axes dtype");
-            return ge::GRAPH_FAILED;
-        }
-        OP_LOGI(context, "[ReduceAll] read axis[%ld]=%ld", i, axis);
+    // 读取 axes 值
+    for (size_t i = 0; i < axesNum; i++) {
+        int64_t axis = axesData[i];
+        OP_LOGI(context, "[ReduceAll] read axis[%zu]=%ld", i, axis);
 
         // 处理负索引
         if (axis < 0) {
@@ -126,7 +100,7 @@ static ge::graphStatus ReadAxesFromInput(
     normalizedAxes.erase(std::unique(normalizedAxes.begin(), normalizedAxes.end()),
                          normalizedAxes.end());
 
-    OP_LOGI(context, "[ReduceAll] ReadAxesFromInput done, normalizedAxes.size=%zu", normalizedAxes.size());
+    OP_LOGI(context, "[ReduceAll] ReadAxesFromAttr done, normalizedAxes.size=%zu", normalizedAxes.size());
     return ge::GRAPH_SUCCESS;
 }
 
@@ -206,11 +180,10 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
 
     constexpr uint32_t typeSize = sizeof(int8_t);
 
-    // ========== 从输入 tensor 读取 axes ==========
-    // input1: axes (归约轴)
+    // ========== 从属性读取 axes ==========
     std::vector<int64_t> reduceAxes;
-    ge::graphStatus ret = ReadAxesFromInput(context, inShape, reduceAxes);
-    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "ReadAxesFromInput failed"), return ge::GRAPH_FAILED);
+    ge::graphStatus ret = ReadAxesFromAttr(context, inShape, reduceAxes);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "ReadAxesFromAttr failed"), return ge::GRAPH_FAILED);
 
 
     // 计算原始数据的完整步长 (compute_strides)
@@ -303,27 +276,47 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
 
     // ========== 多核划分 ==========
     int64_t coreNum = (maxCoreNum < totalOutputElements) ? maxCoreNum : totalOutputElements;
+    // int64_t coreNum = 1;
     if (coreNum <= 0) coreNum = 1;
 
-    int64_t coreOutputNum = totalOutputElements / coreNum;
-    int64_t tailCoreNum = totalOutputElements % coreNum;
+    int64_t coreOutputNum = totalOutputElements / coreNum;    //  小核的输出数量
+    int64_t tailCoreNum = totalOutputElements % coreNum;      //  大核多处理一个输出
 
-    // ========== 计算每个核心的 tile 数量 ==========
-    int64_t tileNum;
-    int64_t tailTileSize;
+    // ========== 计算大核和小核的 tile 参数 ==========
+    // 小核: coreOutputNum 个输出元素
+    // 大核: coreOutputNum + 1 个输出元素
+    int64_t tileNum;           // 小核的 tile 数量
+    int64_t tailTileSize;      // 小核最后一个 tile 的大小
+    int64_t bigCoreTileNum;    // 大核的 tile 数量
+    int64_t bigCoreTailTileSize; // 大核最后一个 tile 的大小
 
     if (reduceElements <= tileCapacity) {
-        // 正常情况
+        // 正常情况：一个 tile 可以处理多个完整聚合
+        // 小核
         int64_t coreDataNum = coreOutputNum * reduceElements;
         tileNum = (coreDataNum + tileSize - 1) / tileSize;
         tailTileSize = coreDataNum - (tileNum - 1) * tileSize;
         if (tailTileSize <= 0) tailTileSize = tileSize;
+
+        // 大核（多处理一个输出元素）
+        int64_t bigCoreDataNum = (coreOutputNum + 1) * reduceElements;
+        bigCoreTileNum = (bigCoreDataNum + tileSize - 1) / tileSize;
+        bigCoreTailTileSize = bigCoreDataNum - (bigCoreTileNum - 1) * tileSize;
+        if (bigCoreTailTileSize <= 0) bigCoreTailTileSize = tileSize;
     } else {
         // 大 reduce 情况：每个输出需要多个 tile
         int64_t tilesPerOutput = (reduceElements + tileSize - 1) / tileSize;
+        // tailTileSize 是单个聚合最后一个 tile 的大小，与核心无关
+        int64_t singleOutputTailTileSize = reduceElements - (tilesPerOutput - 1) * tileSize;
+        if (singleOutputTailTileSize <= 0) singleOutputTailTileSize = tileSize;
+
+        // 小核
         tileNum = coreOutputNum * tilesPerOutput;
-        tailTileSize = reduceElements - (tilesPerOutput - 1) * tileSize;
-        if (tailTileSize <= 0) tailTileSize = tileSize;
+        tailTileSize = singleOutputTailTileSize;
+
+        // 大核
+        bigCoreTileNum = (coreOutputNum + 1) * tilesPerOutput;
+        bigCoreTailTileSize = singleOutputTailTileSize;
     }
 
     // ========== 填充 tiling 数据 ==========
@@ -334,9 +327,11 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     tiling->tailCoreNum = tailCoreNum;
 
     tiling->tileSize = tileSize;
+    tiling->tileBatchNum = tileBatchNum;
     tiling->tileNum = tileNum;
     tiling->tailTileSize = tailTileSize;
-    tiling->tileBatchNum = tileBatchNum;
+    tiling->bigCoreTileNum = bigCoreTileNum;
+    tiling->bigCoreTailTileSize = bigCoreTailTileSize;
 
     tiling->keptAxisNum = keptAxisNum;
     tiling->reducedAxisNum = reducedAxisNum;
@@ -348,23 +343,24 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     }
 
     // ========== 打印关键 tiling 参数 ==========
-    OP_LOGI(context, "[ReduceAll] ====== Tiling Parameters ======");
-    OP_LOGI(context, "[ReduceAll] totalOutputElements=%ld, reduceElements=%ld", 
+    printf("[ReduceAll] ====== Tiling Parameters ======\n");
+    printf("[ReduceAll] totalOutputElements=%ld, reduceElements=%ld\n", 
             totalOutputElements, reduceElements);
-    OP_LOGI(context, "[ReduceAll] coreNum=%ld, coreOutputNum=%ld, tailCoreNum=%ld", 
+    printf("[ReduceAll] coreNum=%ld, coreOutputNum=%ld, tailCoreNum=%ld\n", 
             coreNum, coreOutputNum, tailCoreNum);
-    OP_LOGI(context, "[ReduceAll] tileSize=%ld, tileNum=%ld, tailTileSize=%ld, tileBatchNum=%ld",
-            tileSize, tileNum, tailTileSize, tileBatchNum);
-    OP_LOGI(context, "[ReduceAll] keptAxisNum=%d, reducedAxisNum=%d", keptAxisNum, reducedAxisNum);
+    printf("[ReduceAll] tileSize=%ld, tileBatchNum=%ld\n", tileSize, tileBatchNum);
+    printf("[ReduceAll] 小核: tileNum=%ld, tailTileSize=%ld\n", tileNum, tailTileSize);
+    printf("[ReduceAll] 大核: bigCoreTileNum=%ld, bigCoreTailTileSize=%ld\n", bigCoreTileNum, bigCoreTailTileSize);
+    printf("[ReduceAll] keptAxisNum=%d, reducedAxisNum=%d\n", keptAxisNum, reducedAxisNum);
     for (int32_t i = 0; i < keptAxisNum; i++) {
-        OP_LOGI(context, "[ReduceAll] keptShape[%d]=%ld, keptStrides[%d]=%ld", 
+        printf("[ReduceAll] keptShape[%d]=%ld, keptStrides[%d]=%ld\n", 
                 i, keptShape[i], i, keptStrides[i]);
     }
     for (int32_t i = 0; i < reducedAxisNum; i++) {
-        OP_LOGI(context, "[ReduceAll] reducedShape[%d]=%ld, reducedStrides[%d]=%ld", 
+        printf("[ReduceAll] reducedShape[%d]=%ld, reducedStrides[%d]=%ld\n", 
                 i, reducedShape[i], i, reducedStrides[i]);
     }
-    OP_LOGI(context, "[ReduceAll] ================================");
+    printf("[ReduceAll] ================================\n");
 
     // ========== 设置 workspace ==========
     ret = GetWorkspaceSize(context);
@@ -382,7 +378,6 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
 // ========== Tiling 注册入口 ==========
 IMPL_OP_OPTILING(ReduceAll)
     .Tiling(ReduceAllTilingFunc)
-    .TilingParse<ReduceAllCompileInfo>(TilingParseForReduceAll)
-    .TilingInputsDataDependency({1});  // axes 输入(index=1)在 tiling 阶段需要访问
+    .TilingParse<ReduceAllCompileInfo>(TilingParseForReduceAll);
 
 } // namespace optiling
