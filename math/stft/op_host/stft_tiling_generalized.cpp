@@ -751,6 +751,7 @@ ge::graphStatus STFTGeneralizedTiling::PostTiling()
     tilingData.set_tilingKey(GetTilingKey());
     context_->SetTilingKey(GetTilingKey());
     context_->SetBlockDim(aicCoreNum);
+    context_->SetScheduleMode(1); // 设置为batch mode模式，所有核同时启动
     size_t* workspaces = context_->GetWorkspaceSizes(1);
     workspaces[0] = workspaceSize_;
     tilingData.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
