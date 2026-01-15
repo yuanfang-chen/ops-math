@@ -109,9 +109,9 @@ operator_group_4:
   - sub
   - tanh
   - tanh_grad
-  - tensor_equal
   - transform_bias_rescale_qkv
   - as_strided
+  - tensor_equal
   - cdist
   - clip_by_value
 operator_group_5:
