@@ -122,7 +122,7 @@ void UnfoldGradTiling::PrintInfo()
     OP_LOGD(nodeName, "step = %ld.", tiling.get_step());
     OP_LOGD(nodeName, "loop = %ld.", tiling.get_loop());
     OP_LOGD(nodeName, "tail = %ld.", tiling.get_tail());
-    OP_LOGD(nodeName, "isBigSize = %ld.", tiling.get_isBigSize());
+    OP_LOGD(nodeName, "sizeLevel = %ld.", tiling.get_sizeLevel());
     OP_LOGD(nodeName, "----------------print UnfoldGradTiling tiling data end.----------------");
 }
 
@@ -156,7 +156,7 @@ void UnfoldGradTiling::SetTilingData()
     tiling.set_step(step);
     tiling.set_loop(loop);
     tiling.set_tail(tail);
-    tiling.set_isBigSize(isBigSize);
+    tiling.set_sizeLevel(sizeLevel);
 }
 
 ge::graphStatus UnfoldGradTiling::GetPlatformInfo()
@@ -288,11 +288,11 @@ ge::graphStatus UnfoldGradTiling::Tiling4Block()
     // 计算ub使用Trans的上限
     int64_t colHandleNum = ubSizeT2 / (TRANS_BLOCK * FP32_TYPESIZE) /neededAmountForOneSize * size;
     // 判断size是否超出
-    isBigSize = neededAmountForOneSize > colHandleNum ? 1 : 0;
+    sizeLevel = neededAmountForOneSize > colHandleNum ? 1 : 0;
 
     if (dim == inputSizeLength - 1) {
         // 最后一轴的情况下：对BigSize进行处理
-        if (isBigSize){
+        if (sizeLevel){
             handleNUMOnceIterationPerCore = gradOutSizeDim * size;
             // 计算size对齐32占用空间
             int64_t neededSpaceForOnePaddedSize = (size * FP32_TYPESIZE + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE;
@@ -375,7 +375,7 @@ void UnfoldGradTiling::SetTilingKey()
         tilingKey_ = NONOVERLAPPING + DATA_TYPE * dataTypeTilingKey;
     }
     if (dim == inputSizeLength - 1) {
-        if (isBigSize) {
+        if (sizeLevel) {
             tilingKey_ += BIG_SIZE;
         }
         tilingKey_ += FINALAXE;

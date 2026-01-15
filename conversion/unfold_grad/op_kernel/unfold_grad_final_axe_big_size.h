@@ -28,7 +28,6 @@ public:
         GM_ADDR srcGm, GM_ADDR dstGm, GM_ADDR workspace, const UnfoldGradTilingData* tiling_data)
     {
         this->Init(tiling_data);
-        AscendC::printf("***liuyy***UnfoldGradFinalAxeBigSize \n");
         blockIdx = AscendC::GetBlockIdx();
         gradOutBlockOffset = this->batchNumPerCore * blockIdx * this->inputNumPerCore;
         gradInBlockOffset = this->batchNumPerCore * blockIdx * this->outputNumPerCore;
@@ -51,7 +50,7 @@ public:
 
             if (ISCAST){
                 SumFP32ResInGMFinalAxeBigSize<T2>(curDstStart, i, this->tasksOnce, this->workspaceT2SumRes); 
-            }else{
+            } else {
                 SumFP32ResInGMFinalAxeBigSize<T1>(curDstStart, i, this->tasksOnce, this->dstGlobal);
             }
                 
@@ -62,7 +61,7 @@ public:
 
             if (ISCAST){
                 SumFP32ResInGMFinalAxeBigSize<T2>(curDstStart, this->loop, this->tasksOnce, this->workspaceT2SumRes); 
-            }else{
+            } else {
                 SumFP32ResInGMFinalAxeBigSize<T1>(curDstStart, this->loop, this->tasksOnce, this->dstGlobal);
             }
         }
@@ -94,8 +93,6 @@ public:
 private:
     __aicore__ inline void CopyInFinalAxeBigSize(int64_t curSrcStart, int64_t index, int64_t curHandleNum)
     {
-        AscendC::printf("***liuyy***CopyInFinalAxeBigSize: index is %ld \n", index);
-
         AscendC::LocalTensor<T1> srcLocal =
             ISCAST ? this->inQueueSrc.template AllocTensor<T1>() : this->computeInQueueSrc.template AllocTensor<T1>();
         AscendC::DataCopyPadExtParams<T1> padParams{false, 0, 0, 0};
@@ -142,7 +139,6 @@ private:
         int64_t curDstStart, int64_t index, int64_t curHandleNum, AscendC::GlobalTensor<T> dstGlobal)
     {
         AscendC::LocalTensor<T> computeSrcLocal = this->computeInQueueSrc.template DeQue<T>();
-
         // 每核处理数据数量包含的step数量
         uint64_t stepNumOnceMax = this->tasksOnceMaxPerCore / this->size;
         int64_t neededSpaceForOnePaddedSize = (this->size * FP32_TYPESIZE + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE; 
@@ -154,6 +150,7 @@ private:
         }
         
         uint16_t blockCount = curHandleNum / this->size;
+        AscendC::PipeBarrier<PIPE_ALL>();
         //与padded后的size无重叠：non-overlap DataCopyPad自动连续搬
         if (this->step >= neededSpaceForOnePaddedSize / FP32_TYPESIZE){ 
             uint32_t srcStride = 0;
