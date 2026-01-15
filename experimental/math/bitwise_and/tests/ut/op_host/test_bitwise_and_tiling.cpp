@@ -46,7 +46,7 @@ TEST_F(BitwiseAndTiling, ascend9101_test_tiling_INT32_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "8192 8208 1 1 15856 8192 8208 0 ";
+    string expectTilingData = "8192 8200 1 1 10912 8192 8200 0 21824 16384 16400";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
