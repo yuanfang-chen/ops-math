@@ -128,7 +128,7 @@
     </tbody>
     </table>
   
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：self与other数据类型满足[互推导关系](../../../docs/zh/context/互推导关系.md)。  
+    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：self与other数据类型满足[互推导关系](../../../docs/zh/context/互推导关系.md)。  
     - <term>Ascend 950PR/Ascend 950DT</term>：other数据类型与与self满足[TensorScalar互推导关系](../../../docs/zh/context/TensorScalar互推导关系.md)。
 
 - **返回值：**

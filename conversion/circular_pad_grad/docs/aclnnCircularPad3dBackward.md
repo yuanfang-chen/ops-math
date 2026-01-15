@@ -9,7 +9,7 @@
 
 ## 功能说明
 
-算子功能：计算[aclnnCircularPad3d](aclnnCircularPad3d.md)的反向传播。
+算子功能：计算[aclnnCircularPad3d](../../circular_pad/docs/aclnnCircularPad3d.md)的反向传播。
 
 ## 函数原型
 

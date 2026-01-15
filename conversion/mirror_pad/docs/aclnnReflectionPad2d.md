@@ -41,11 +41,11 @@
 - **参数说明：**
 
   - self(aclTensor*,计算输入)：Device侧的aclTensor，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，维度支持三维或四维。
-     * <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：FLOAT16、FLOAT32、BFLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128
+     * <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：FLOAT16、FLOAT32、BFLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128
   - padding(aclIntArray*,计算输入)：Device侧的aclIntArray数组，数据类型为INT64，长度为4，数值依次代表左右上下需要填充的值。padding前两个数值需小于self最后一维度的数值，后两个数值需小于self倒数第二维度的数值。
 
   - out(aclTensor*,计算输出)：Device侧的aclTensor，数据类型、[数据格式](../../../docs/zh/context/数据格式.md)、维度与self一致，out倒数第二维度的数值等于self倒数第二维度的数值加padding后两个值，out最后一维度的数值等于self最后一维度的数值加padding前两个值，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)。
-     * <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：FLOAT16、FLOAT32、BFLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128
+     * <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：FLOAT16、FLOAT32、BFLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128
   - workspaceSize(uint64_t *，出参)：返回需要在Device侧申请的workspace大小。
 
   - executor(aclOpExecutor \**，出参)：返回op执行器，包含了算子计算流程。

@@ -69,7 +69,7 @@ extern "C" {
  * Atlas 训练系列产品，Atlas 推理系列产品：数据类型支持BOOL，INT8，INT16，UINT16，INT32，INT64，UINT8，FLOAT，FLOAT16，DOUBLE。
  * Atlas A2 训练系列产品/Atlas A2 推理系列产品、Atlas A3 训练系列产品/Atlas A3 推理系列产品：
  * 数据类型支持BOOL，INT8，INT16，UINT16，INT32，INT64，UINT8，FLOAT，FLOAT16，DOUBLE，BFLOAT16。
- * 昇腾910_95 AI处理器：数据类型支持BOOL，INT8，INT16，UINT16，INT32，UINT32，INT64，UINT64，UINT8，FLOAT，FLOAT16，DOUBLE，
+ * Ascend 950PR/Ascend 950DT：数据类型支持BOOL，INT8，INT16，UINT16，INT32，UINT32，INT64，UINT64，UINT8，FLOAT，FLOAT16，DOUBLE，
  * BFLOAT16，COMPLEX64，COMPLEX128。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含了算子计算流程。

@@ -23,12 +23,12 @@
 - **参数说明：**
 
   - shape(aclIntArray*, 计算输入)：支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md),  [数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16。
+    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16。
   - prob(double, 计算输入)：元素置零的概率。
   - seed(int64_t, 计算输入)：随机数的种子，影响生成的随机数序列。
   - offset(int64_t, 计算输入)：随机数的偏移量，它影响生成的随机数序列的位置。
   - probDataType(aclDataType, 计算输入)：Host侧的数据类型枚举，表示输入张量的数据类型。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16。
+    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16。
   - out(aclTensor*, 计算输出)：bit类型并使用UINT8类型存储的mask数据。数据类型支持UINT8，shape需要为(align(input的元素个数,128)/8)。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)。 [数据格式](../../../docs/zh/context/数据格式.md)支持ND。
   - workspaceSize(uint64_t*, 出参)：返回用户需要在Device侧申请的workspace大小。
   - executor(aclOpExecutor**, 出参)：返回op执行器，包含了算子计算流程。

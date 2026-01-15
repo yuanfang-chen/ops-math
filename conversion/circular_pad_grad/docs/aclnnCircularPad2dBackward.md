@@ -9,7 +9,7 @@
 
 ## 功能说明
 
-- 算子功能：circular_pad2d的反向传播，前向计算参考[[aclnnCircularPad2d](aclnnCircularPad2d.md)]。
+- 算子功能：circular_pad2d的反向传播，前向计算参考[[aclnnCircularPad2d](../../circular_pad/docs/aclnnCircularPad2d.md)]。
 - 示例：
 
   ```

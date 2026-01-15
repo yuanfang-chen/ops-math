@@ -31,7 +31,7 @@
 - **参数说明：**
 
   - self（aclTensor*，计算输入）：公式中的`self`Device侧的aclTensor，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，dtype与other的dtype必须一致，shape需要与other满足broadcast关系。[数据格式](../../../docs/zh/context/数据格式.md)支持ND，数据维度不高于8维。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、BFLOAT16。
+    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、BFLOAT16。
   - other（aclTensor*，计算输入）：Device侧的aclTensor，数据类型支持FLOAT、FLOAT16、INT32、BFLOAT16，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，dtype与self的dtype必须一致，shape需要与self满足broadcast关系。[数据格式](../../../docs/zh/context/数据格式.md)支持ND，数据维度不高于8维。
   - rtol（double，计算输入）：公式中的`rtol`，相对公差。数据类型支持DOUBLE。
   - atol（double，计算输入）：公式中的`atol`，绝对差值。数据类型支持DOUBLE。

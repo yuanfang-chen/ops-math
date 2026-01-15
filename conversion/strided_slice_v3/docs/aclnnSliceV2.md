@@ -45,7 +45,7 @@ $$
 - **参数说明：**
 
   - self(aclTensor*, 计算输入)：Device侧的aclTensor，公式中的$self$。shape支持1到8维，self和out的数据类型一致，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL、BFLOAT16。
+    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL、BFLOAT16。
 
   - starts(aclIntArray*, 计算输入)：Host侧的aclIntArray，公式中的$starts$，切片位置的起始索引。starts、ends、axes、steps的元素个数相同。
 
@@ -56,7 +56,7 @@ $$
   - steps(aclIntArray*, 计算输入)：Host侧的aclIntArray，公式中的$steps$，切片的步长。starts、ends、axes、steps的元素个数相同，steps的元素均为正整数。
 
   - out(aclTensor*, 计算输出)：Device侧的aclTensor，公式中的$out$。shape支持0到8维，shape满足功能说明中的推导规则，self和out的数据类型一致，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL、BFLOAT16。
+    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL、BFLOAT16。
 
   - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
 
