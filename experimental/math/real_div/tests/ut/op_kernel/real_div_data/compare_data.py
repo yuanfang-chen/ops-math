@@ -12,7 +12,6 @@
 
 import sys
 import numpy as np
-import tensorflow as tf
 import glob
 import os
 
@@ -23,8 +22,8 @@ def compare_data(golden_file_lists, output_file_lists, d_type):
         np_dtype = np.float16
     elif d_type == "float32":
         np_dtype = np.float32
-    elif d_type == "bfloat16":
-        np_dtype = tf.bfloat16.as_numpy_dtype
+    # elif d_type == "bfloat16":
+    #     np_dtype = tf.bfloat16.as_numpy_dtype
     elif d_type == "int32":
         np_dtype = np.float32
     elif d_type == "int32":

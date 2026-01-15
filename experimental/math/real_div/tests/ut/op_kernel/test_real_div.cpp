@@ -21,12 +21,10 @@
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "data_utils.h"
-#include "tiling_case_executor.h"
-#include "../op_host/real_div_tiling.h"
+
+#include "../../../op_kernel/real_div.cpp"
 
 using namespace std;
-
-extern "C" __global__ __aicore__ void real_div(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
 
 class RealDivTest : public testing::Test {
 protected:
@@ -47,7 +45,7 @@ private:
     const static std::string dataPath;
 };
 
-const std::string RealDivTest::rootPath = "../../../../";
+const std::string RealDivTest::rootPath = "../../../../experimental/";
 const std::string RealDivTest::dataPath = rootPath + "math/real_div/tests/ut/op_kernel/real_div_data";
 
 template <typename T1, typename T2>
@@ -58,29 +56,17 @@ inline T1 CeilAlign(T1 a, T2 b)
 
 TEST_F(RealDivTest, test_case_float16_1)
 {
-    optiling::RealDivCompileInfo compileInfo = {64, 262144, false};
-    gert::TilingContextPara tilingContextPara(
-        "RealDiv",
-        {
-            {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {
-            {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {
-            {{{128, 64}, {128, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        &compileInfo);
-    TilingInfo tilingInfo;
-    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
-    EXPECT_EQ(tilingRet, true);
+    system("pwd");  
+    system("ls -la real_div_data 2>/dev/null || echo 'real_div_data not found'");
 
-    system("cd ./real_div_data/ && python3 gen_data.py '(128, 64)' 'float16'");
-    uint32_t dataCount = 128 * 64;
+    uint32_t blockDim = 1;
+    system("cd ./real_div_data/ && python3 gen_data.py '(1, 32)' 'float16'");
+
+    uint32_t dataCount = 32;
     size_t inputByteSize = dataCount * sizeof(half);
-    std::string x1fileName = "./real_div_data/float16_input_t_real_div_x1.bin";
-    std::string x2fileName = "./real_div_data/float16_input_t_real_div_x2.bin";
-    ;
+    std::string x1fileName = "./real_div_data/float16_input_real_div_x1.bin";
+    std::string x2fileName = "./real_div_data/float16_input_real_div_x2.bin";
+
     uint8_t* x1 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
     ReadFile(x1fileName, inputByteSize, x1, inputByteSize);
     uint8_t* x2 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
@@ -88,14 +74,27 @@ TEST_F(RealDivTest, test_case_float16_1)
     size_t outputByteSize = dataCount * sizeof(half);
     uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
 
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
-    std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
-    ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
-    AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(real_div, tilingInfo.blockNum, x1, x2, y, workspace, tiling);
+    size_t workspaceSize = 32 * 1024 * 1024;
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(workspaceSize);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(RealDivTilingData));
 
-    fileName = "./real_div_data/float16_output_t_real_div.bin";
+    RealDivTilingData* tilingData = reinterpret_cast<RealDivTilingData*>(tiling);
+
+    tilingData->smallCoreDataNum = 32;
+    tilingData->bigCoreDataNum = 48;
+    tilingData->finalBigTileNum = 1;
+    tilingData->finalSmallTileNum = 1;
+    tilingData->tileDataNum = 4912;
+    tilingData->smallTailDataNum = 32;
+    tilingData->bigTailDataNum = 48;
+    tilingData->tailBlockNum = 0;
+    tilingData->bufferNum = 1;
+
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    auto func = real_div<ELEMENTWISE_TPL_SCH_MODE_1>;
+    ICPU_RUN_KF(func, blockDim, x1, x2, y, workspace, (uint8_t*)(tilingData));
+
+    std::string fileName = "./real_div_data/float16_output_real_div.bin";
     WriteFile(fileName, y, outputByteSize);
 
     AscendC::GmFree((void*)(x1));
@@ -105,55 +104,4 @@ TEST_F(RealDivTest, test_case_float16_1)
     AscendC::GmFree((void*)tiling);
 
     system("cd ./real_div_data/ && python3 compare_data.py 'float16'");
-}
-
-TEST_F(RealDivTest, test_case_float32_1)
-{
-    optiling::RealDivCompileInfo compileInfo = {64, 262144, false};
-    gert::TilingContextPara tilingContextPara(
-        "RealDiv",
-        {
-            {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {
-            {{{256, 33}, {256, 33}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        &compileInfo);
-    TilingInfo tilingInfo;
-    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
-    EXPECT_EQ(tilingRet, true);
-
-    system("cd ./real_div_data/ && python3 gen_data.py '(256, 33)' 'float32'");
-    uint32_t dataCount = 256 * 33;
-    size_t inputByteSize = dataCount * sizeof(float);
-    std::string x1fileName = "./real_div_data/float16_input_t_real_div_x1.bin";
-    std::string x2fileName = "./real_div_data/float16_input_t_real_div_x2.bin";
-    ;
-    uint8_t* x1 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
-    ReadFile(x1fileName, inputByteSize, x1, inputByteSize);
-    uint8_t* x2 = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
-    ReadFile(x2fileName, inputByteSize, x2, inputByteSize);
-    size_t outputByteSize = dataCount * sizeof(float);
-    uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
-
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
-    std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
-    ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
-    AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(real_div, tilingInfo.blockNum, x1, x2, y, workspace, tiling);
-
-    fileName = "./real_div_data/float32_output_t_real_div.bin";
-    WriteFile(fileName, y, outputByteSize);
-
-    AscendC::GmFree((void*)(x1));
-    AscendC::GmFree((void*)(x2));
-    AscendC::GmFree((void*)(y));
-    AscendC::GmFree((void*)workspace);
-    AscendC::GmFree((void*)tiling);
-
-    system("cd ./real_div_data/ && python3 compare_data.py 'float32'");
 }

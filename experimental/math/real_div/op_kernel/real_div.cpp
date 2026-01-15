@@ -33,13 +33,13 @@ __global__ __aicore__ void real_div(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR w
     
     if constexpr (schMode == static_cast<uint32_t>(RealDivTilingKey::TILING_KEY_DB))
     {
-        MyRealDiv::KernelRealDiv<DTYPE_X1,DTYPE_Y, DOUBLE_BUFFER_NUM> op;
+        MyRealDiv::KernelRealDiv<DTYPE_X1, DTYPE_Y, DOUBLE_BUFFER_NUM> op;
         op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
         op.Process();
     }
     if constexpr (schMode == static_cast<uint32_t>(RealDivTilingKey::TILING_KEY_NDB))
     {
-        MyRealDiv::KernelRealDiv<DTYPE_X1,DTYPE_Y, SINGLE_BUFFER_NUM> op;
+        MyRealDiv::KernelRealDiv<DTYPE_X1, DTYPE_Y, SINGLE_BUFFER_NUM> op;
         op.Init(x1, x2, y, &tilingData, &pipe);      // 算子kernel实例初始化
         op.Process();
     }

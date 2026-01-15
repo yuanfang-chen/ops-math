@@ -34,7 +34,7 @@ protected:
 
 TEST_F(RealDivTiling, ascend9101_test_tiling_fp16_001)
 {
-    optiling::RealDivCompileInfo compileInfo = {64, 262144, true};
+    optiling::RealDivCompileInfo compileInfo = {64, 196608, true};
     gert::TilingContextPara tilingContextPara(
         "RealDiv",
         {
@@ -44,15 +44,15 @@ TEST_F(RealDivTiling, ascend9101_test_tiling_fp16_001)
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
         &compileInfo);
-    uint64_t expectTilingKey = 0;
-    string expectTilingData = "1024 1040 1 1 26208 1024 1040 0 1 ";
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "1024 1040 1 1 26176 1024 1040 0 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(RealDivTiling, ascend9101_test_tiling_bf16_002)
 {
-    optiling::RealDivCompileInfo compileInfo = {64, 262144, true};
+    optiling::RealDivCompileInfo compileInfo = {64, 196608, true};
     gert::TilingContextPara tilingContextPara(
         "RealDiv",
         {
@@ -62,15 +62,15 @@ TEST_F(RealDivTiling, ascend9101_test_tiling_bf16_002)
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_BF16, ge::FORMAT_ND},
         },
         &compileInfo);
-    uint64_t expectTilingKey = 0;
-    string expectTilingData = "1024 1040 1 1 26208 1024 1040 0 1 ";
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "1024 1040 1 1 26176 1024 1040 0 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(RealDivTiling, ascend9101_test_tiling_fp32_003)
 {
-    optiling::RealDivCompileInfo compileInfo = {64, 262144, true};
+    optiling::RealDivCompileInfo compileInfo = {64, 196608, true};
     gert::TilingContextPara tilingContextPara(
         "RealDiv",
         {
@@ -80,8 +80,8 @@ TEST_F(RealDivTiling, ascend9101_test_tiling_fp32_003)
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &compileInfo);
-    uint64_t expectTilingKey = 0;
-    string expectTilingData = "1024 1088 1 1 21824 1024 1088 0 1 ";
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "1024 1032 1 1 21824 1024 1032 0 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

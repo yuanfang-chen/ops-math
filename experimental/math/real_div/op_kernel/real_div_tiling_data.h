@@ -12,6 +12,10 @@
  * \file real_div_tiling_data.h
  * \brief tiling data struct
 */
+
+#ifndef _REAL_DIV_TILING_DATA_H_
+#define _REAL_DIV_TILING_DATA_H_
+
 struct RealDivTilingData{
     uint64_t smallCoreDataNum;
     uint64_t bigCoreDataNum;
@@ -23,3 +27,5 @@ struct RealDivTilingData{
     uint64_t tailBlockNum;
     uint64_t bufferNum;
 } ;
+
+#endif
