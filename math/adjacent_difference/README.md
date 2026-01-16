@@ -69,6 +69,6 @@ $$
 
 ## 调用说明
 
-| 调用方式 | 调用样例 |   说明    |
+| 调用方式 | 样例代码 |   说明    |
 | :-------- | :---------- | :------------------------ |
-|  图模式  |[test_geir_adjacent_difference](examples/test_geir_adjacent_difference.cpp) | 通过[算子IR](./op_graph/adjacent_difference_proto.h)构图方式调用depth_to_space算子。 |
+|  图模式  |[test_geir_adjacent_difference](examples/test_geir_adjacent_difference.cpp) | 通过[算子IR](./op_graph/adjacent_difference_proto.h)构图方式调用AdjacentDifference算子。 |

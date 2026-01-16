@@ -76,6 +76,7 @@ $$
 
 ## 调用说明
 
-| 调用方式 | 调用样例                                                                   | 说明                                                           |
+| 调用方式 | 样例代码  | 说明     |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_exp2](./examples/test_aclnn_exp2.cpp) | 通过[aclnnExp2](./docs/aclnnExp2&aclnnInplaceExp2.md)接口方式调用Pow算子。 |
+| aclnn调用 | [test_aclnn_pow_tensor_tensor](./examples/test_aclnn_pow_tensor_tensor.cpp) | 通过[aclnnPowTensorTensor](./docs/aclnnPowTensorTensor&aclnnInplacePowTensorTensor.md)接口方式调用Pow算子。 |
