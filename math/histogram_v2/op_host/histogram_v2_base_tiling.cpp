@@ -23,7 +23,7 @@ ge::graphStatus HistogramV2BaseClass::GetPlatformInfo()
     auto platformInfo = context_->GetPlatformInfo();
     if (platformInfo != nullptr) {
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-        socVersion = ascendcPlatform.GetSocVersion();
+        npuArch = ascendcPlatform.GetCurNpuArch();
         uint64_t ubSizePlatform;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatform);
         aicoreParams_.ubSize = ubSizePlatform;
@@ -32,7 +32,7 @@ ge::graphStatus HistogramV2BaseClass::GetPlatformInfo()
         OP_CHECK_IF(
             compileInfoPtr == nullptr, OP_LOGE(context_->GetNodeName(), "compile info is null"),
             return ge::GRAPH_FAILED);
-        socVersion = compileInfoPtr->socVersion;
+        npuArch = compileInfoPtr->npuArch;
         aicoreParams_.ubSize = compileInfoPtr->ubSizePlatForm;
     }
     return ge::GRAPH_SUCCESS;

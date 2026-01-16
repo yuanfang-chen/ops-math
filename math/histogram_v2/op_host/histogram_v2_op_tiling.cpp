@@ -16,6 +16,7 @@
 #include "log/log.h"
 #include "platform/platform_info.h"
 #include "op_host/tiling_templates_registry.h"
+#include "op_host/tiling_util.h"
 
 namespace optiling {
 constexpr int64_t SIZE_OF_FP32 = 4L;
@@ -170,13 +171,13 @@ ge::graphStatus HistogramV2Tiling::Init()
     SetTilingKeyMode(dType);
     tilingContext->SetNeedAtomic(true);
     TilingDataForCore();
-    if (compileInfo->socVersion == platform_ascendc::SocVersion::ASCEND310P) {
+    if (compileInfo->npuArch == NpuArch::DAV_2002) {
         ubSelfLength = UB_SELF_LENGTH_310P;
         ubBinsLength = UB_BINS_LENGTH_310P;
     }
     TilingDataInCore(dType);
     // Sync workspace size and kernel result size
-    if (compileInfo->socVersion == platform_ascendc::SocVersion::ASCEND310P) {
+    if (compileInfo->npuArch == NpuArch::DAV_2002) {
         int64_t alignNum = BYTE_BLOCK / SIZE_OF_FP32;
         userWorkspaceSize = coreNum * BYTE_BLOCK + coreNum * (bins + alignNum) * SIZE_OF_FP32;
     }
@@ -249,7 +250,7 @@ public:
 protected:
     bool IsCapable() override
     {
-        if (socVersion == platform_ascendc::SocVersion::ASCEND910_95) {
+        if (Ops::Math::OpTiling::IsRegbaseSocVersion(context_)) {
             return false;
         }
         return true;

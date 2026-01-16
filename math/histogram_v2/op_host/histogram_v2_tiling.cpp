@@ -44,7 +44,7 @@ ge::graphStatus TilingPrepareForHistogramV2(gert::TilingParseContext* context)
     OP_LOGD(context->GetNodeName(), "ub_size_platform is %lu.", compileInfo->ubSizePlatForm);
     compileInfo->sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     OP_LOGD(context->GetNodeName(), "sysWorkspaceSize is %ld.", compileInfo->sysWorkspaceSize);
-    compileInfo->socVersion = ascendcPlatform.GetSocVersion();
+    compileInfo->npuArch = ascendcPlatform.GetCurNpuArch();
     uint64_t totalUbSize = 0;
     platformInfo->GetLocalMemSize(fe::LocalMemType::UB, totalUbSize);
     OP_LOGD(context->GetNodeName(), "total_ub_size is %lu.", totalUbSize);

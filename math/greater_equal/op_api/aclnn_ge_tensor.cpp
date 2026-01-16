@@ -23,6 +23,7 @@
 #include "opdev/platform.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/platform.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -70,18 +71,17 @@ static bool CheckNotNull(const aclTensor *self, const aclTensor *other, const ac
 }
 
 static bool CheckSocExtraType(const DataType dtype) {
-  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
+  auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
   if (dtype == op::DataType::DT_BF16 && 
-      (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_95)) {
+      (npuArch == NpuArch::DAV_2201 || IsRegBase(npuArch))) {
     return true;
   }
   return false;
 }
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
-  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-  if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_95 ||
-      socVersion == SocVersion::ASCEND910_93) {
+  auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+  if (npuArch == NpuArch::DAV_2201 || IsRegBase(npuArch)) {
     return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
   } else {
     return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
@@ -120,7 +120,8 @@ static bool CheckPromoteType(const aclTensor *self, const aclTensor *other,
             ToString(promoteType).GetString());
     return false;
   }
-  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+  auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+  if (IsRegBase(npuArch)) {
     OP_CHECK_RESULT_DTYPE_CAST_FAILED(self->GetDataType(), promoteType, return false);
     OP_CHECK_RESULT_DTYPE_CAST_FAILED(other->GetDataType(), promoteType, return false);
   }

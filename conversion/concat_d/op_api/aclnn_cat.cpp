@@ -51,23 +51,22 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
     DataType::DT_COMPLEX64, DataType::DT_BF16,  DataType::DT_BOOL};
 
 // todo:应该就剩concatd的算子信息库还没搞完
-static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> REGBASE_DTYPE_SUPPORT_LIST = {
     DataType::DT_FLOAT,  DataType::DT_INT32,     DataType::DT_INT64,  DataType::DT_FLOAT16, DataType::DT_INT16,
     DataType::DT_INT8,   DataType::DT_UINT8,     DataType::DT_UINT16, DataType::DT_UINT32,  DataType::DT_UINT64,
     DataType::DT_DOUBLE, DataType::DT_COMPLEX64, DataType::DT_BF16,   DataType::DT_BOOL,    DataType::DT_FLOAT8_E4M3FN,
     DataType::DT_FLOAT8_E5M2,                    DataType::DT_HIFLOAT8,                     DataType::DT_FLOAT8_E8M0};
 
-static const inline std::initializer_list<DataType>& GetSupportDtypeList(SocVersion socVersion)
+static const inline std::initializer_list<DataType>& GetSupportDtypeList(NpuArch npuArch)
 {
     static const std::initializer_list<DataType> emptyDtypes = {};
-    if (socVersion == SocVersion::ASCEND310P || socVersion == SocVersion::ASCEND910) {
+    if (npuArch == NpuArch::DAV_2002 || npuArch == NpuArch::DAV_1001) {
         return ASCEND910_DTYPE_SUPPORT_LIST;
     } else if (
-        socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
-        socVersion == SocVersion::ASCEND310B) {
+        npuArch == NpuArch::DAV_2201 || npuArch == NpuArch::DAV_3002) {
         return ASCEND910B_DTYPE_SUPPORT_LIST;
-    } else if (socVersion == SocVersion::ASCEND910_95) {
-        return ASCEND910_95_DTYPE_SUPPORT_LIST;
+    } else if (IsRegBase(npuArch)) {
+        return REGBASE_DTYPE_SUPPORT_LIST;
     } else {
         return emptyDtypes;
     }
@@ -75,8 +74,8 @@ static const inline std::initializer_list<DataType>& GetSupportDtypeList(SocVers
 
 static bool CheckDtypeValid(const aclTensorList* tensors, const aclTensor* y)
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    const auto& dTypeSupportList = GetSupportDtypeList(socVersion);
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    const auto& dTypeSupportList = GetSupportDtypeList(npuArch);
     for (uint64_t i = 0; i < tensors->Size(); i++) {
         if (!CheckType((*tensors)[i]->GetDataType(), dTypeSupportList)) {
             OP_LOGE(
@@ -203,10 +202,10 @@ static aclnnStatus ProcessOneTensor(const aclTensor* in, aclTensor* out, aclOpEx
     return ACLNN_SUCCESS;
 }
 
-static bool CheckSocAndNonConBasic(op::FVector<const aclTensor*> tensors, int64_t realDim) 
+static bool CheckSocAndNonConBasic(op::FVector<const aclTensor*> tensors, int64_t realDim)
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion != SocVersion::ASCEND910_95) {
+    auto npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (!IsRegBase(npuArch)) {
         return false;
     }
     if (realDim == 0) {
@@ -218,7 +217,7 @@ static bool CheckSocAndNonConBasic(op::FVector<const aclTensor*> tensors, int64_
     return true;
 }
 
-static bool IsNonConCases(op::FVector<const aclTensor*> tensors, int64_t realDim, int64_t dimNum) 
+static bool IsNonConCases(op::FVector<const aclTensor*> tensors, int64_t realDim, int64_t dimNum)
 {
     // 每个tensor都要校验，不满足尾轴大包；尾轴小包但stride大包；尾轴小包总体数据小包的场景，不支持非连续
     op::DataType shape0Dtype = tensors[0]->GetDataType();
@@ -229,14 +228,14 @@ static bool IsNonConCases(op::FVector<const aclTensor*> tensors, int64_t realDim
         op::Shape shapeI = tensors[i]->GetViewShape();
         auto shapeIStride = tensors[i]->GetViewStrides();
         uint64_t lastAllData = 1;
-        for (int64_t j = dimNum - 1; j >= 0 ; j--) { 
+        for (int64_t j = dimNum - 1; j >= 0 ; j--) {
             if (strideDim == j) {
                 break;
-            } 
+            }
             lastAllData *= shapeI[j];
         }
-        if (!(lastAllData * shape0DtypeSize >= SMALL_BAG) 
-            && !(shapeIStride[strideDim] * shape0DtypeSize > SMALL_BAG) 
+        if (!(lastAllData * shape0DtypeSize >= SMALL_BAG)
+            && !(shapeIStride[strideDim] * shape0DtypeSize > SMALL_BAG)
             && !(shapeI.GetShapeSize() * shape0DtypeSize < coreNum * SINGLE_CORE_PROCESS_SIZE)) {
             return false;
         }
@@ -268,7 +267,7 @@ static bool IsNonContiguousSupport(op::FVector<const aclTensor*> tensors, int64_
         if (shapeIStride[dimNum - 1] != 1) {
             return false;
         }
-        for (int64_t j = dimNum - DIM_TWO; j >= 0 ; j--) { 
+        for (int64_t j = dimNum - DIM_TWO; j >= 0 ; j--) {
             if (strideDim == j) {
                 if (shapeIStride[j] != shapeIStride[j + 1] * shapeI[j + 1]) {
                     existNonCon = true;
@@ -331,8 +330,8 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
         return ProcessOneTensor(tensorListA[0], out, executor);
     }
 
-    auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
-    size_t catMaxInputs = (socVersion == op::SocVersion::ASCEND910_95) ? 512 : 32;
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    size_t catMaxInputs = (IsRegBase(npuArch)) ? 512 : 32;
     bool firstLoop = true;
     while (tensorListA.size() > 1) {
         op::FVector<const aclTensor*> tensorListOnce;

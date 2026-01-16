@@ -34,7 +34,7 @@ struct HistogramV2CompileInfo {
     int32_t totalCoreNum = 0;
     uint64_t ubSizePlatform = 0;
     int64_t sysWorkspaceSize = 0;
-    platform_ascendc::SocVersion socVersion = platform_ascendc::SocVersion::ASCEND310P;
+    NpuArch npuArch = NpuArch::DAV_2002;
 };
 
 TEST_F(HistogramV2Tiling, ascend910B1_test_tiling__001)

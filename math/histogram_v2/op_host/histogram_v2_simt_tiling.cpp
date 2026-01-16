@@ -16,6 +16,7 @@
 #include "op_host/tiling_templates_registry.h"
 #include "log/log.h"
 #include "util/math_util.h"
+#include "op_host/tiling_util.h"
 
 namespace optiling {
 static const std::unordered_map<ge::DataType, uint32_t> INPUT_DATA_TYPE_TO_INT{
@@ -46,7 +47,7 @@ public:
 protected:
     bool IsCapable() override
     {
-        if (socVersion != platform_ascendc::SocVersion::ASCEND910_95) {
+        if (!Ops::Math::OpTiling::IsRegbaseSocVersion(context_)) {
             return false;
         }
         return true;

@@ -46,7 +46,7 @@ REGISTER_TILING_DATA_CLASS(LinSpace, LinSpaceTilingData)
 struct LinSpaceCompileInfo {
     int32_t totalCoreNum = 0;
     uint64_t ubSizePlatForm = 0;
-    platform_ascendc::SocVersion socVersion = platform_ascendc::SocVersion::ASCEND910B;
+    NpuArch npuArch = NpuArch::DAV_2201;
 };
 
 enum class LinSpaceTilingKey : int64_t

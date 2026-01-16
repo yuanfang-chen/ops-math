@@ -17,6 +17,7 @@
 #include "opdev/op_dfx.h"
 #include "opdev/platform.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 namespace {
@@ -40,10 +41,9 @@ static inline bool CheckNotNull(const aclTensor* self, const aclTensor* out)
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {
-    auto curSocVersion = GetCurrentPlatformInfo().GetSocVersion();
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
     bool is910BSocVersion =
-        (curSocVersion == SocVersion::ASCEND910B || curSocVersion == SocVersion::ASCEND910_93 ||
-         curSocVersion == SocVersion::ASCEND910_95);
+        (npuArch == NpuArch::DAV_2201 || IsRegBase(npuArch));
     const std::initializer_list<DataType> DTYPE_SUPPORT_LIST =
         is910BSocVersion ? DTYPE_SUPPORT_LIST_910B : DTYPE_SUPPORT_LIST_910;
 

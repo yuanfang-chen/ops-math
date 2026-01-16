@@ -29,6 +29,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
+#include "op_api/aclnn_check.h"
 using namespace op;
 #ifdef __cplusplus
 extern "C" {
@@ -163,8 +164,8 @@ static bool CheckShape(const aclTensor* self, int64_t bins, const aclTensor* out
 
 static bool NeedComputeMinMax(const aclScalar* min, const aclScalar* max, op::DataType selfDType)
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (!(socVersion >= SocVersion::ASCEND910B && socVersion <= SocVersion::ASCEND910E)) {
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    if (npuArch == NpuArch::DAV_2201 || IsRegBase(npuArch)) {
         return false;
     }
 

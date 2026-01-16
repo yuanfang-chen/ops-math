@@ -13,6 +13,7 @@
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/op_dfx.h"
 #include "opdev/platform.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -52,12 +53,12 @@ const aclTensor* IsFiniteAiCpu(const aclTensor* self, aclTensor* out, aclOpExecu
 const aclTensor* IsFinite(const aclTensor* self, aclOpExecutor* executor)
 {
     auto out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_BOOL, op::Format::FORMAT_ND);
-    auto socVer = GetCurrentPlatformInfo().GetSocVersion();
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
     bool socSupported =
-        (socVer == SocVersion::ASCEND910B || socVer == SocVersion::ASCEND910_93 || socVer == SocVersion::ASCEND910_95);
+        (npuArch == NpuArch::DAV_2201 || IsRegBase(npuArch));
     if (socSupported && CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST)) {
         return IsFiniteAiCore(self, out, executor);
-    } else if ((socVer == SocVersion::ASCEND310P) && CheckType(self->GetDataType(), AICORE_310P_DTYPE_SUPPORT_LIST)) {
+    } else if ((npuArch == NpuArch::DAV_2002) && CheckType(self->GetDataType(), AICORE_310P_DTYPE_SUPPORT_LIST)) {
         return IsFiniteAiCore(self, out, executor);
     } else {
         return IsFiniteAiCpu(self, out, executor);
