@@ -85,7 +85,7 @@ aclnnStatus aclnnInplaceZero(
       <td>输出/输出</td>
       <td>公式中的selfRef</td>
       <td>-</td>
-      <td>INT8、INT32、INT64、UINT8、FLOAT16、FLOAT32、BOOL、DOUBLE、INT16、UINT16、COMPLEX128、COMPLEX64、BFLOAT16</td>
+      <td>INT8、INT32、INT64、UINT8、FLOAT16、FLOAT32、BOOL、DOUBLE、INT16、UINT16、COMPLEX128、COMPLEX64、BFLOAT16、FLOAT8_E5M2、FLOAT8_E4M3FN、HIFLOAT8、FLOAT4_E1M2、FLOAT4_E2M1</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
