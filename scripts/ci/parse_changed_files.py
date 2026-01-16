@@ -100,7 +100,7 @@ def get_file_change_info_from_ci(changed_file_info_from_ci, ops_path):
             if soc_match:
                 matched_key = soc_match.group(1)
                 soc_info.add(SOC_MAPPING[matched_key])
-            
+
     return FileChangeInfo(op_host_changed_files=op_host_changed_files,
                           op_api_changed_files=op_api_changed_files,
                           op_graph_changed_files=op_graph_changed_files, 
@@ -113,7 +113,7 @@ def get_change_relate_ut_dir_list(changed_file_info_from_ci, is_experimental):
     if is_experimental == "TRUE":
         ops_path = NEW_EXPERIMENTAL_OPS_PATH
     else:
-        ops_path = NEW_OPS_PATH
+        ops_path = NEW_OPS_MATH
     file_change_info = get_file_change_info_from_ci(changed_file_info_from_ci, ops_path)
     if not file_change_info:
         logging.info("[INFO] not found file change info, run all c++.")
