@@ -23,10 +23,6 @@ using namespace Ops::Base;
 
 namespace optiling {
 
-// the minimum num for one core
-constexpr int64_t core_minimum_num = 4;
-constexpr int64_t block_size = 32; // one block size is 32Bytes
-
 constexpr int64_t INDEX_INPUT_X = 0;
 constexpr int64_t UB_FACTOR_MIN_BETY = 2048;
 constexpr int64_t N_BUFFER = 2;
@@ -185,8 +181,8 @@ static ge::graphStatus AssignTilingForAscendC(gert::TilingContext* context)
     auto compileInfo = reinterpret_cast<const AssignCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
 
-    tilingParam.totalCoreNum = compileInfo->core_num;
-    tilingParam.ubSize = compileInfo->ub_size;
+    tilingParam.totalCoreNum = compileInfo->coreNum;
+    tilingParam.ubSize = compileInfo->ubSize;
 
     OP_CHECK_IF(DoTiling(context, tilingParam) != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "Dotiling failed."),
         return ge::GRAPH_FAILED);
@@ -212,11 +208,6 @@ static ge::graphStatus AssignTilingForAscendC(gert::TilingContext* context)
 
 static ge::graphStatus Tiling4Assign(gert::TilingContext* context)
 {
-    auto ref_shape = context->GetInputShape(0);
-    auto value_shape = context->GetInputShape(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, ref_shape);
-    OP_CHECK_NULL_WITH_CONTEXT(context, value_shape);
-
     return AssignTilingForAscendC(context);
 }
 
@@ -228,12 +219,12 @@ static ge::graphStatus TilingPrepare4Assign(gert::TilingParseContext* context)
     auto platformInfo = context->GetPlatformInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-    compileInfo->core_num = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((compileInfo->core_num <= 0), OP_LOGE(context->GetNodeName(), "Failed to core num."), return ge::GRAPH_FAILED);
+    compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
+    OP_CHECK_IF((compileInfo->coreNum <= 0), OP_LOGE(context->GetNodeName(), "Failed to get core num."), return ge::GRAPH_FAILED);
     uint64_t ubSize;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    compileInfo->ub_size = static_cast<int64_t>(ubSize);
-    OP_CHECK_IF((compileInfo->ub_size <= 0), OP_LOGE(context->GetNodeName(), "Failed to get ub size."), return ge::GRAPH_FAILED);
+    compileInfo->ubSize = static_cast<int64_t>(ubSize);
+    OP_CHECK_IF((compileInfo->ubSize <= 0), OP_LOGE(context->GetNodeName(), "Failed to get ub size."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 

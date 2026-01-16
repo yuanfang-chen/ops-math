@@ -37,8 +37,8 @@ struct AssignTilingParam {
 };
 
 struct AssignCompileInfo {
-  int64_t core_num;
-  int64_t ub_size;
+  int64_t coreNum;
+  int64_t ubSize;
 };
 
 } // namespace optiling
