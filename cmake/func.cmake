@@ -199,7 +199,7 @@ macro(add_modules_sources)
 
   # opapi l0 默认全部编译
   file(GLOB OPAPI_L0_SRCS ${SOURCE_DIR}/op_api/*.cpp)
-  list(FILTER OPAPI_L0_SRCS EXCLUDE REGEX "aclnn_")
+  list(FILTER OPAPI_L0_SRCS EXCLUDE REGEX ".*/aclnn_[^/]*$")
   if(OPAPI_L0_SRCS)
     add_opapi_modules()
     target_sources(${OPHOST_NAME}_opapi_obj PRIVATE ${OPAPI_L0_SRCS})
@@ -416,7 +416,7 @@ macro(add_all_modules_sources)
 
   # opapi l0 默认全部编译
   file(GLOB OPAPI_L0_SRCS ${SOURCE_DIR}/op_api/*.cpp)
-  list(FILTER OPAPI_L0_SRCS EXCLUDE REGEX "aclnn_")
+  list(FILTER OPAPI_L0_SRCS EXCLUDE REGEX ".*/aclnn_[^/]*$")
   if(OPAPI_L0_SRCS)
     add_opapi_modules()
     target_sources(${OPHOST_NAME}_opapi_obj PRIVATE ${OPAPI_L0_SRCS})
