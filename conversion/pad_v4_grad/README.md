@@ -10,7 +10,7 @@
 | <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
 | <term>Atlas 推理系列产品</term>                             |    ×     |
 | <term>Atlas 训练系列产品</term>                              |    ×     |
-| <term>Atlas 200/300/500 推理产品</term>                      |    ×     |
+
 
 ## 功能说明
 
@@ -18,7 +18,6 @@
 
 ## 参数说明
 
-</style>
 <table class="tg" style="undefined;table-layout: fixed; width: 922px"><colgroup>
 <col style="width: 168.333333px">
 <col style="width: 116.666666px">
