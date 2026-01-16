@@ -35,39 +35,58 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 // ========== 常量定义 ==========
-constexpr uint32_t BLOCK_SIZE = 32U;            // 32B 对齐
-constexpr uint32_t BUFFER_NUM = 2U;             // Ping-Pong buffer
-constexpr uint32_t RESERVED_UB_SIZE = 8 * 1024; // UB 固定预留 8KB
+constexpr uint32_t BLOCK_SIZE = 32U;              // 32B 对齐
+constexpr int32_t HALF_BLOCK_LEN = 16;             // BLOCK_SIZE / sizeof(half);
+constexpr uint32_t BUFFER_NUM = 2U;               // Ping-Pong buffer
+constexpr uint32_t RESERVED_UB_SIZE = 8 * 1024;   // UB 固定预留 8KB
+constexpr uint32_t REDUCE_DST_SIZE = 32U;         // 存放聚合结果
 
 struct ReduceAllCompileInfo {};
 
 
 /**
- * @brief 从属性读取 axes 数据
- * 
- * axes 作为属性传入，可以在 host 侧直接读取
+ * @brief 向上取整除法：计算 ceil(a / b)
  */
-static ge::graphStatus ReadAxesFromAttr(
+inline int64_t DivCeil(int64_t a, int64_t b)
+{
+    return (a + b - 1) / b;
+}
+
+/**
+ * @brief 向上对齐：将 value 向上对齐到 align 的倍数
+ */
+inline int64_t RoundUp(int64_t value, int64_t align)
+{
+    return (value + align - 1) / align * align;
+}
+
+/**
+ * @brief 读取 axes 数据
+ */
+static ge::graphStatus GetReduceAxes(
     gert::TilingContext* context,
     const gert::Shape& inputShape,
     std::vector<int64_t>& normalizedAxes)
 {
+    constexpr int64_t AXES_INPUT_IDX = 1;
+
     int64_t rank = static_cast<int64_t>(inputShape.GetDimNum());
     normalizedAxes.clear();
     
-    OP_LOGI(context, "[ReduceAll] ReadAxesFromAttr: rank=%ld", rank);
+    OP_LOGI(context, "[ReduceAll] GetReduceAxes: rank=%ld", rank);
 
-    // 从属性获取 axes (使用 ContinuousVector 获取 ListInt 类型)
-    auto attrs = context->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    // 1 取 axes 输入 tensor
+    auto axesTensor = context->GetRequiredInputTensor(AXES_INPUT_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, axesTensor);
     
-    auto axesVec = attrs->GetAttrPointer<gert::ContinuousVector>(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, axesVec);
-    
-    size_t axesNum = axesVec->GetSize();
-    OP_LOGI(context, "[ReduceAll] axesNum=%zu", axesNum);
+    // 2 计算 axes 元素个数
+    auto axesShape = axesTensor->GetShape().GetStorageShape();
+    int64_t axesNum = 1;
+    for (size_t i = 0; i < axesShape.GetDimNum(); ++i) {
+        axesNum *= axesShape.GetDim(i);
+    }
 
-    // 如果 axes 为空，默认全归约
+    // 3 如果 axes 为空，默认全归约
     if (axesNum == 0) {
         OP_LOGI(context, "[ReduceAll] axes is empty, use full reduce");
         for (int64_t i = 0; i < rank; i++) {
@@ -76,31 +95,36 @@ static ge::graphStatus ReadAxesFromAttr(
         return ge::GRAPH_SUCCESS;
     }
 
-    // 获取 axes 数据指针
-    const int64_t* axesData = static_cast<const int64_t*>(axesVec->GetData());
-    normalizedAxes.reserve(axesNum);
+    // 4 根据 dtype 读取
+    auto axesDesc = context->GetRequiredInputDesc(AXES_INPUT_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context, axesDesc);
+    ge::DataType axesType = axesDesc->GetDataType();
 
-    // 读取 axes 值
-    for (size_t i = 0; i < axesNum; i++) {
-        int64_t axis = axesData[i];
-        OP_LOGI(context, "[ReduceAll] read axis[%zu]=%ld", i, axis);
+    normalizedAxes.reserve(static_cast<size_t>(axesNum));
 
-        // 处理负索引
-        if (axis < 0) {
-            axis += rank;
+    if (axesType == ge::DT_INT64) {
+        const int64_t* p = axesTensor->GetData<int64_t>();
+        OP_CHECK_NULL_WITH_CONTEXT(context, p);
+        for (int64_t i = 0; i < axesNum; ++i) {
+            int64_t axis = p[i];
+            OP_LOGI(context, "[ReduceAll] read axis[%ld]=%ld", i, axis);
+
+            if (axis < 0) axis += rank;
+            OP_CHECK_IF(axis < 0 || axis >= rank,
+                OP_LOGE(context, "[ReduceAll] axis %ld out of range [0, %ld)", axis, rank),
+                return ge::GRAPH_FAILED);
+            normalizedAxes.push_back(axis);
         }
-        OP_CHECK_IF(axis < 0 || axis >= rank,
-            OP_LOGE(context, "axis %ld out of range [0, %ld)", axis, rank),
-            return ge::GRAPH_FAILED);
-        normalizedAxes.push_back(axis);
+    } else {
+        OP_LOGE(context, "[ReduceAll] axes dtype not supported: %d", static_cast<int>(axesType));
+        return ge::GRAPH_FAILED;
     }
 
-    // 排序并去重
+    // 5 排序去重
     std::sort(normalizedAxes.begin(), normalizedAxes.end());
-    normalizedAxes.erase(std::unique(normalizedAxes.begin(), normalizedAxes.end()),
-                         normalizedAxes.end());
+    normalizedAxes.erase(std::unique(normalizedAxes.begin(), normalizedAxes.end()), normalizedAxes.end());
 
-    OP_LOGI(context, "[ReduceAll] ReadAxesFromAttr done, normalizedAxes.size=%zu", normalizedAxes.size());
+    OP_LOGI(context, "[ReduceAll] done, normalizedAxes.size=%zu", normalizedAxes.size());
     return ge::GRAPH_SUCCESS;
 }
 
@@ -178,12 +202,11 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     const gert::Shape& inShape = inputShape->GetStorageShape();
     int64_t ndim = static_cast<int64_t>(inShape.GetDimNum());
 
-    constexpr uint32_t typeSize = sizeof(int8_t);
-
-    // ========== 从属性读取 axes ==========
+    // ========== 读取 axes ==========
+    // input1: axes (int32, int64)
     std::vector<int64_t> reduceAxes;
-    ge::graphStatus ret = ReadAxesFromAttr(context, inShape, reduceAxes);
-    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "ReadAxesFromAttr failed"), return ge::GRAPH_FAILED);
+    ge::graphStatus ret = GetReduceAxes(context, inShape, reduceAxes);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetReduceAxes failed"), return ge::GRAPH_FAILED);
 
 
     // 计算原始数据的完整步长 (compute_strides)
@@ -238,85 +261,93 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     }
 
     // ========== 获取平台信息 ==========
-    uint64_t ubSize;
+    uint64_t ubSize_u64;
     int64_t maxCoreNum;
-    ret = GetPlatformInfo(context, ubSize, maxCoreNum);
+    ret = GetPlatformInfo(context, ubSize_u64, maxCoreNum);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo failed"), return ge::GRAPH_FAILED);
+    int64_t ubSize = static_cast<int64_t>(ubSize_u64);
 
-    uint64_t availableUbSize = ubSize - RESERVED_UB_SIZE;
 
-    // ========== 计算 tile 容量 ==========
+
+    // ========== 计算 tileSize ==========
     // UB 布局:
-    // - 输入 buffer: tileSize × sizeof(int8) × 2 (Ping-Pong)
-    // - 计算 buffer: tileSize × sizeof(float16) × 2 (xFp16 + workBuf) + 32B (reduceDst)
-    // - 输出 buffer: tileBatchNum × sizeof(int8) × 2 (Ping-Pong)
-    constexpr int64_t REDUCE_DST_SIZE = 32;  // reduceDst 固定 32B
-    int64_t bytesPerElement = typeSize * BUFFER_NUM + sizeof(uint16_t) * 2;  // int8×2 + fp16×2
-    int64_t fixedOverhead = REDUCE_DST_SIZE;  // reduceDst 固定开销
-    int64_t tileCapacity = static_cast<int64_t>(availableUbSize - fixedOverhead) / bytesPerElement;
+    // - 输入 buffer: tileSize × sizeof(int8) × 2   (Ping-Pong)
+    // - 计算 buffer: tileSize × sizeof(float16) + 2 * 32B (reduceDst)  (workBuf)  // x2方便对齐
+    // - 输出 buffer: tileBatchNum × sizeof(int8) × 2   (Ping-Pong)
+    // - 输入buffer + 输出buffer + 计算buffer <= UB_SIZE
+    // 约束：
+    // - tileSize > tileBatchNum * reduceElementsAlign
+    // - ubSize > 输入buffer + 输出buffer + 计算buffer
 
-    // 对齐到 32B
-    int64_t elementsPerBlock = BLOCK_SIZE / typeSize;
-    tileCapacity = (tileCapacity / elementsPerBlock) * elementsPerBlock;
-    OP_CHECK_IF(tileCapacity <= 0, OP_LOGE(context, "tileCapacity is 0"), return ge::GRAPH_FAILED);
+    // 计算 tileBatchNum
+    int64_t reduceElementsAlign = RoundUp(reduceElements, HALF_BLOCK_LEN);
+    int64_t tmpTileBatchNum = (ubSize - 2 * REDUCE_DST_SIZE) / ( 32 * reduceElementsAlign);  //预估一个tileBatchNum
+    int64_t outputBufferSize = tmpTileBatchNum * sizeof(int8_t) * 2;    // 计算输出占用
+    int64_t tileBatchNum = (ubSize - 2 * REDUCE_DST_SIZE - outputBufferSize) / ( 32 * reduceElementsAlign);
+    bool isLargeReduceMode = (tileBatchNum < 2); // 计算模式
 
-    // ========== 计算 tileBatchNum 和 tileSize ==========
-    int64_t tileBatchNum;
-    int64_t tileSize;
-
-    if (reduceElements <= tileCapacity) {
-        // 正常情况：一次 tile 可以处理多个完整聚合
-        tileBatchNum = tileCapacity / reduceElements;
-        tileSize = tileBatchNum * reduceElements;
+    // 计算 tileSize
+    int64_t tileSize;    // tile大小
+    int64_t tileDataNum; // tile中的实际元素个数
+    if (!isLargeReduceMode) {
+        // 正常模式：一个 tile 处理 tileBatchNum 个完整的聚合
+        tileSize = tileBatchNum * reduceElementsAlign;
+        tileDataNum = tileBatchNum * reduceElements;
     } else {
-        // 大 reduce 情况：每个 tile 只能处理一个聚合的一部分
+        // 大 reduce 模式：单个聚合太大，一个 tile 只能处理聚合的一部分
         tileBatchNum = 1;
-        tileSize = tileCapacity;
+        tileSize = (ubSize - REDUCE_DST_SIZE) / 32;
+        tileDataNum = tileSize;
     }
 
-    // ========== 多核划分 ==========
-    int64_t coreNum = (maxCoreNum < totalOutputElements) ? maxCoreNum : totalOutputElements;
-    // int64_t coreNum = 1;
-    if (coreNum <= 0) coreNum = 1;
+    // 多核任务划分
+    int64_t coreNum = std::min(maxCoreNum, totalOutputElements);
+    if (coreNum <= 0) coreNum = 1;  // 至少 1 个核心
 
-    int64_t coreOutputNum = totalOutputElements / coreNum;    //  小核的输出数量
-    int64_t tailCoreNum = totalOutputElements % coreNum;      //  大核多处理一个输出
+    int64_t coreOutputNum = totalOutputElements / coreNum;   // 将 totalOutputElements 个输出均匀分配到各核心
+    int64_t tailCoreNum   = totalOutputElements % coreNum;   // 前 tailCoreNum 个核心（大核）：每核处理 coreOutputNum + 1 个输出
 
-    // ========== 计算大核和小核的 tile 参数 ==========
-    // 小核: coreOutputNum 个输出元素
-    // 大核: coreOutputNum + 1 个输出元素
-    int64_t tileNum;           // 小核的 tile 数量
-    int64_t tailTileSize;      // 小核最后一个 tile 的大小
-    int64_t bigCoreTileNum;    // 大核的 tile 数量
-    int64_t bigCoreTailTileSize; // 大核最后一个 tile 的大小
+    // 计算各核心的 Tile 参数
+    int64_t tileNum;              // 小核的 tile 数量
+    int64_t tailTileSize;         // 小核最后一个 tile 的数据量
+    int64_t bigCoreTileNum;       // 大核的 tile 数量
+    int64_t bigCoreTailTileSize;  // 大核最后一个 tile 的数据量
 
-    if (reduceElements <= tileCapacity) {
-        // 正常情况：一个 tile 可以处理多个完整聚合
-        // 小核
-        int64_t coreDataNum = coreOutputNum * reduceElements;
-        tileNum = (coreDataNum + tileSize - 1) / tileSize;
-        tailTileSize = coreDataNum - (tileNum - 1) * tileSize;
-        if (tailTileSize <= 0) tailTileSize = tileSize;
-
-        // 大核（多处理一个输出元素）
+    if (!isLargeReduceMode) {
+        // ---- 正常模式：一个 tile 可处理多个完整聚合 ----
+        // 小核参数
+        int64_t smallCoreDataNum = coreOutputNum * reduceElements;
+        tileNum = DivCeil(smallCoreDataNum, tileDataNum);  // 使用 tileDataNum
+        
+        // tailTileSize 需要转换为对齐后的大小
+        int64_t remainingData = smallCoreDataNum - (tileNum - 1) * tileDataNum;
+        int64_t remainingBatch = DivCeil(remainingData, reduceElements);
+        tailTileSize = remainingBatch * reduceElementsAlign;  // 对齐后的大小
+        
+        // 大核参数类似处理
         int64_t bigCoreDataNum = (coreOutputNum + 1) * reduceElements;
-        bigCoreTileNum = (bigCoreDataNum + tileSize - 1) / tileSize;
-        bigCoreTailTileSize = bigCoreDataNum - (bigCoreTileNum - 1) * tileSize;
-        if (bigCoreTailTileSize <= 0) bigCoreTailTileSize = tileSize;
+        bigCoreTileNum = DivCeil(bigCoreDataNum, tileDataNum);
+        int64_t bigRemainingData = bigCoreDataNum - (bigCoreTileNum - 1) * tileDataNum;
+        int64_t bigRemainingBatch = DivCeil(bigRemainingData, reduceElements);
+        bigCoreTailTileSize = bigRemainingBatch * reduceElementsAlign;
+
     } else {
-        // 大 reduce 情况：每个输出需要多个 tile
-        int64_t tilesPerOutput = (reduceElements + tileSize - 1) / tileSize;
-        // tailTileSize 是单个聚合最后一个 tile 的大小，与核心无关
-        int64_t singleOutputTailTileSize = reduceElements - (tilesPerOutput - 1) * tileSize;
-        if (singleOutputTailTileSize <= 0) singleOutputTailTileSize = tileSize;
+        // ---- 大 reduce 模式：单个输出需要多个 tile ----
+        
+        // 每个输出需要的 tile 数
+        int64_t tilesPerOutput = DivCeil(reduceElements, tileSize);
+        
+        // 最后一个 tile 的大小
+        int64_t lastTileSizePerOutput = reduceElements - (tilesPerOutput - 1) * tileSize;
+        if (lastTileSizePerOutput <= 0) lastTileSizePerOutput = tileSize;
 
-        // 小核
+        // 小核参数
         tileNum = coreOutputNum * tilesPerOutput;
-        tailTileSize = singleOutputTailTileSize;
+        tailTileSize = lastTileSizePerOutput;
 
-        // 大核
-        bigCoreTileNum = (coreOutputNum + 1) * tilesPerOutput;
-        bigCoreTailTileSize = singleOutputTailTileSize;
+        // 大核参数
+        bigCoreTileNum      = (coreOutputNum + 1) * tilesPerOutput;
+        bigCoreTailTileSize = lastTileSizePerOutput;
     }
 
     // ========== 填充 tiling 数据 ==========
@@ -344,6 +375,8 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
 
     // ========== 打印关键 tiling 参数 ==========
     printf("[ReduceAll] ====== Tiling Parameters ======\n");
+    printf("[ReduceAll] ubSize=%ld, reduceElementsAlign=%ld\n", ubSize, reduceElementsAlign);
+
     printf("[ReduceAll] totalOutputElements=%ld, reduceElements=%ld\n", 
             totalOutputElements, reduceElements);
     printf("[ReduceAll] coreNum=%ld, coreOutputNum=%ld, tailCoreNum=%ld\n", 
