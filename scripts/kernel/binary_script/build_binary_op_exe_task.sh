@@ -41,12 +41,23 @@ main() {
   key=$(echo "${cmd_task}" | grep -oP '\w*\.json_\d*')
   echo "[INFO]exe_task: begin to build kernel with cmd: ${cmd_task}."
   start_time=$(date +%s)
-
-  echo ${cmd_task} >"${output_path}/build_logs/${key}.log"
-  timeout 7200 ${cmd_task} >>"${output_path}/build_logs/${key}.log" 2>&1
+  log_file="${output_path}/build_logs/${key}.log"
+  echo ${cmd_task} > "${log_file}"
+  timeout 7200 ${cmd_task} >> "${log_file}" 2>&1
+  compile_rc=$?
+  set -e  
 
   end_time=$(date +%s)
   exe_time=$((end_time - start_time))
+  if [ ${compile_rc} -ne 0 ]; then
+    cat ${log_file}
+    if [ ${compile_rc} -eq 124 ]; then
+      echo "[ERROR]exe_task: build kernel TIMEOUT, exe_time: ${exe_time}. Run this command again for debug: ${cmd_task}."
+    else
+      echo "[ERROR]exe_task: build kernel FAILED, exe_time: ${exe_time}. Run this command again for debug: ${cmd_task}."
+    fi
+    exit ${compile_rc}
+  fi
   echo "[INFO]exe_task: end to build kernel with cmd: ${cmd_task} --exe_time=${exe_time}"
 }
 set -o pipefail
