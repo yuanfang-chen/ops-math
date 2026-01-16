@@ -16,15 +16,48 @@
 #include <type_traits>
 #include "arch35/im2col_tilingdata.h"
 #include "arch35/im2col_tilingkey.h"
+#include "arch35/im2col_tiling_data_struct.h"
+#include "arch35/im2col_simt_NCHW.h"
+#include "arch35/im2col_simt_NHWC.h"
 #include "arch35/im2col_gather_cut_hw.h"
 #include "arch35/im2col_gather_cut_nc.h"
 
 using namespace AscendC;
 using namespace Im2col;
+using namespace Im2ColAsc;
 
 template <uint8_t format>
 __aicore__ inline void Im2colSimt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
-{}
+{
+    constexpr auto b8 = sizeof(uint8_t);
+    constexpr auto b16 = sizeof(uint16_t);
+    constexpr auto b32 = sizeof(uint32_t);
+    constexpr auto b64 = sizeof(uint64_t);
+    constexpr auto tSize = sizeof(DTYPE_X);
+    using DTYPE_X_ = std::conditional_t<
+        tSize != b32,
+        std::conditional_t<
+            tSize == b8, uint8_t,
+            std::conditional_t<tSize == b16, uint16_t, std::conditional_t<tSize == b64, uint64_t, DTYPE_X>>>,
+        uint32_t>;
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+    REGISTER_TILING_DEFAULT(Im2ColSimtTilingData);
+
+    SetSysWorkspace(workspace);
+
+    TPipe pipe;
+    if (TILING_KEY_IS(TILING_KEY_SIMT_NCHW)) {
+        GET_TILING_DATA_WITH_STRUCT(Im2ColSimtTilingData, tilingData, tiling);
+        Im2ColSIMT_NCHW<DTYPE_X_> op;
+        op.Init(x, y, &tilingData, &pipe);
+        op.Process();
+    } else if (TILING_KEY_IS(TILING_KEY_SIMT_NHWC)) {
+        GET_TILING_DATA_WITH_STRUCT(Im2ColSimtTilingData, tilingData, tiling);
+        Im2ColSIMT_NHWC<DTYPE_X_> op;
+        op.Init(x, y, &tilingData, &pipe);
+        op.Process();
+    }
+}
 
 template <bool isPadding>
 __aicore__ inline void Im2colNCHWCutNC(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
