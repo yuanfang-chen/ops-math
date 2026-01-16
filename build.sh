@@ -889,6 +889,11 @@ parse_changed_files() {
   COMPILED_OPS=$(python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES "$ENABLE_EXPERIMENTAL")
   echo "related ops "$COMPILED_OPS
 
+  if [[ -z $COMPILED_OPS ]] && [[ "$ENABLE_EXPERIMENTAL" == "TRUE"]];then
+    COMPILED_OPS='log'
+	echo "no experimental ops changed, set op log as default"
+  fi
+
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]];then
     return
   fi
