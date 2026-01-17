@@ -1,0 +1,186 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+#include "conversion/im2col/op_kernel/arch35/im2col_tilingdata.h"
+#include <iostream>
+#include <vector>
+#include <gtest/gtest.h>
+#include "tiling_context_faker.h"
+#include "tiling_case_executor.h"
+
+class Im2colTilingNCHWTest : public testing::Test {
+protected:
+    static void SetUpTestCase()
+    {
+        std::cout << "Im2colTilingNCHWTest SetUp" << std::endl;
+    }
+
+    static void TearDownTestCase()
+    {
+        std::cout << "Im2colTilingNCHWTest TearDown" << std::endl;
+    }
+
+    template <typename T>
+    inline T AlignBlockSize(T size)
+    {
+        return (size + 31) / 32 * 32;
+    }
+
+    void CheckFullLoadBuf(Im2ColNCHWTilingData* data, ge::DataType dataType)
+    {
+        int dSize = ge::GetSizeByDataType(dataType);
+        // 检查输入buf是否够用
+        int64_t needInputBufSize = AlignBlockSize(data->w4ubFactorW * dSize) * data->ubFactorNC;
+        EXPECT_GE(data->inputBufferSize, needInputBufSize);
+        // 检查输出buf是否够用
+        int64_t needOutputBufSize = data->ubFactorH * data->ubFactorW * data->ubFactorNC * dSize;
+        EXPECT_GE(data->outputBufferSize, needOutputBufSize);
+        // 检查输入元素数量是否不超过64K
+        int64_t inputElementCount = (data->input.H + data->input.hPaddingBefore + data->input.hPaddingAfter) *
+                                    (data->input.W + data->input.wPaddingBefore + data->input.wPaddingAfter) *
+                                    data->ubFactorNC;
+        EXPECT_LE(inputElementCount, 64 * 1024);
+        // 检查输出元素数量是否不超过64K
+        int64_t outputElementCount = data->ubFactorH * data->ubFactorW * data->ubFactorNC;
+        EXPECT_LE(outputElementCount, 64 * 1024);
+    }
+
+    void CheckUnFullLoadBuf(Im2ColNCHWTilingData* data, ge::DataType dataType)
+    {
+        int dSize = ge::GetSizeByDataType(dataType);
+        // 检查输入buf是否够用
+        int64_t needInputBufSize =
+            AlignBlockSize(data->w4ubFactorW * dSize) * data->lines4ubFactorW * data->lines4ubFactorH;
+        EXPECT_GE(data->inputBufferSize, needInputBufSize);
+        // 检查输出buf是否够用
+        int64_t needOutputBufSize = data->ubFactorH * data->ubFactorW * data->ubFactorNC * dSize;
+        EXPECT_GE(data->outputBufferSize, needOutputBufSize);
+        // 检查输入元素数量是否不超过64K
+        int64_t inputElementCount = data->w4ubFactorW * data->lines4ubFactorW * data->lines4ubFactorH;
+        EXPECT_LE(inputElementCount, 64 * 1024);
+        // 检查输出元素数量是否不超过64K
+        int64_t outputElementCount = data->ubFactorH * data->ubFactorW * data->ubFactorNC;
+        EXPECT_LE(outputElementCount, 64 * 1024);
+    }
+};
+
+namespace {
+Im2ColCompileInfo compileInfo;
+}
+
+TEST_F(Im2colTilingNCHWTest, Im2colTilingNCHWTest_nopad_small_cutnc)
+{
+    gert::TilingContextPara tilingContextPara(
+        "Im2col",
+        {
+            {{{1, 2, 3, 5}, {1, 2, 3, 5}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
+        },
+        {
+            {"ksizes", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({2, 2})},
+            {"strides", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({1, 1})},
+            {"dilations", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({1, 2})},
+            {"padding_mode", Ops::Math::AnyValue::CreateFrom<std::string>("CALCULATED")},
+            {"pads", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({0})},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b00000000'0'0'0'00000000);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(Im2ColNCHWTilingData));
+    Im2ColNCHWTilingData* data = reinterpret_cast<Im2ColNCHWTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->ubFactorH, 4);
+    EXPECT_EQ(data->ubFactorW, 6);
+    EXPECT_EQ(data->ubFactorNC, 2);
+    EXPECT_EQ(data->w4ubFactorW, 15);
+    EXPECT_EQ(data->convKernelNumInWidth, 3);
+    EXPECT_EQ(data->convKernelNumInHeight, 2);
+    EXPECT_EQ(data->totalRectAngles, 1);
+    EXPECT_EQ(data->rectAnglesPerCore, 1);
+    EXPECT_EQ(tilingInfo.blockNum, 1);
+    CheckFullLoadBuf(data, ge::DT_FLOAT);
+}
+
+TEST_F(Im2colTilingNCHWTest, Im2colTilingNCHWTest_nopad_bigH_cutnc)
+{
+    gert::TilingContextPara tilingContextPara(
+        "Im2col",
+        {
+            {{{10, 1, 62, 1}, {10, 1, 62, 1}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
+        },
+        {
+            {"ksizes", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({6, 1})},
+            {"strides", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({1})},
+            {"dilations", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({8})},
+            {"padding_mode", Ops::Math::AnyValue::CreateFrom<std::string>("CALCULATED")},
+            {"pads", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({0})},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b00000000'0'0'0'00000000);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(Im2ColNCHWTilingData));
+    Im2ColNCHWTilingData* data = reinterpret_cast<Im2ColNCHWTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->ubFactorH, 6);
+    EXPECT_EQ(data->ubFactorW, 22);
+    EXPECT_EQ(data->ubFactorNC, 10);
+    EXPECT_EQ(data->w4ubFactorW, 62);
+    EXPECT_EQ(data->convKernelNumInWidth, 1);
+    EXPECT_EQ(data->convKernelNumInHeight, 22);
+    EXPECT_EQ(data->totalRectAngles, 1);
+    EXPECT_EQ(data->rectAnglesPerCore, 1);
+    EXPECT_EQ(tilingInfo.blockNum, 1);
+    CheckFullLoadBuf(data, ge::DT_FLOAT);
+}
+
+TEST_F(Im2colTilingNCHWTest, Im2colTilingNCHWTest_nopad_bigw_cuthw)
+{
+    gert::TilingContextPara tilingContextPara(
+        "Im2col",
+        {
+            {{{56, 1, 66, 1901}, {56, 1, 66, 1901}}, ge::DT_FLOAT16, ge::FORMAT_NCHW},
+        },
+        {
+            {{{56, 20, 32, 16}, {56, 20, 32, 16}}, ge::DT_FLOAT16, ge::FORMAT_NCHW},
+        },
+        {
+            {"ksizes", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({4, 5})},
+            {"strides", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({2, 100})},
+            {"dilations", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({1, 100})},
+            {"padding_mode", Ops::Math::AnyValue::CreateFrom<std::string>("CALCULATED")},
+            {"pads", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({0})},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b00000001'0'0'0'00000000);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(Im2ColNCHWTilingData));
+    Im2ColNCHWTilingData* data = reinterpret_cast<Im2ColNCHWTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->ubFactorH, 20);
+    EXPECT_EQ(data->ubFactorW, 128);
+    EXPECT_EQ(data->ubFactorNC, 1);
+    EXPECT_EQ(data->w4ubFactorW, 1901);
+    EXPECT_EQ(data->convKernelNumInWidth, 16);
+    EXPECT_EQ(data->convKernelNumInHeight, 32);
+    EXPECT_EQ(data->totalRectAngles, 224);
+    EXPECT_EQ(data->rectAnglesPerCore, 4);
+    EXPECT_EQ(tilingInfo.blockNum, 56);
+    CheckUnFullLoadBuf(data, ge::DT_FLOAT16);
+}
