@@ -38,7 +38,7 @@ aclnnStatus aclnnRangeGetWorkspaceSize(
 ```
 
 ```Cpp
-  aclnnStatus aclnnRange(
+aclnnStatus aclnnRange(
   void          *workspace, 
   uint64_t       workspaceSize, 
   aclOpExecutor *executor, 

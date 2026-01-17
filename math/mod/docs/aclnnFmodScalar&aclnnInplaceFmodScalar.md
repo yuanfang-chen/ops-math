@@ -92,17 +92,17 @@ aclnnStatus aclnnInplaceFmodScalar(
       <td>self</td>
       <td>输入</td>
       <td>Device侧的aclTensor。</td>
-      <td>支持ND，数据维度不支持8维以上。</td>
+      <td>无</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
-      <td>-</td>
-      <td>-</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>other</td>
       <td>输入</td>
       <td>Host侧的aclScalar。</td>
-      <td>支持ND</td>
+      <td>无</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>-</td>
@@ -112,10 +112,10 @@ aclnnStatus aclnnInplaceFmodScalar(
       <td>out</td>
       <td>输出</td>
       <td>Device侧的aclTensor。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型。shape需要与self一致，数据格式支持ND，数据维度不支持8维以上。</td>
+      <td>数据类型需要是self与other推导之后可转换的数据类型。shape需要与self一致。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
-      <td>-</td>
+      <td>0-8</td>
       <td>-</td>
     </tr>
     <tr>
@@ -251,30 +251,20 @@ aclnnStatus aclnnInplaceFmodScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>selfRet</td>
       <td>输入</td>
       <td>Device侧的aclTensor。</td>
-      <td>支持ND，数据维度不支持8维以上。</td>
+      <td>无</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
-      <td>-</td>
-      <td>-</td>
+      <td>0-8</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>other</td>
       <td>输入</td>
       <td>Host侧的aclScalar。</td>
-      <td>支持ND</td>
-      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
-      <td>ND</td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-    <tr>
-      <td>out</td>
-      <td>输出</td>
-      <td>Device侧的aclTensor。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型。shape需要与self一致，数据格式支持ND，数据维度不支持8维以上。</td>
+      <td>无</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>-</td>
