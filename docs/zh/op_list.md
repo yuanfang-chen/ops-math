@@ -2165,6 +2165,26 @@
     <td>生成均匀分布随机数。</td>
   </tr>
   <tr>
+    <td>random</td>
+    <td><a href="../../random/stateless_randperm/README.md">stateless_randperm</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>生成均匀分布随机数。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/random_standard_normal_v2/README.md">random_standard_normal_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>返回标准正态分布的随机数列。</td>
+  </tr>
+  <tr>
     <td>math</td>
     <td><a href="../../math/assign_add/README.md">assign_add</a></td>
     <td>√</td>
