@@ -77,7 +77,9 @@ static bool CheckDtypeValid(const aclTensor *self, const aclTensor *out) {
   OP_CHECK_DTYPE_NOT_SUPPORT(self, CURRENT_DTYPE_SUPPORT_LIST, return false);
 
   // 检查out的数据类型是否在tanh算子的支持列表内
-  OP_CHECK_DTYPE_NOT_SUPPORT(out, CURRENT_DTYPE_SUPPORT_LIST, return false);
+  const std::initializer_list<op::DataType> OUT_DTYPE_SUPPORT_LIST =
+    isAscend910BSocVersion ? ASCEND910B_DTYPE_OUT_LIST : ASCEND910_DTYPE_OUT_LIST;
+  OP_CHECK_DTYPE_NOT_SUPPORT(out, OUT_DTYPE_SUPPORT_LIST, return false);
 
   auto castType = (IsIntegralType(self->GetDataType(), true)) ?
                    op::DataType::DT_FLOAT : self->GetDataType();
@@ -123,7 +125,7 @@ static aclnnStatus CheckParams(const aclTensor *self, const aclTensor *out) {
   return ACLNN_SUCCESS;
 }
 
-static bool CheckInplaceDtypeValid(aclTensor *selfRef) {
+static bool CheckInplaceDtypeValid(const aclTensor *selfRef) {
     auto inplaceSupportList = GetOutDtypeSupportList();
     // 检查selfRef的数据类型是否在inplace tanh算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(selfRef, inplaceSupportList, return false);
