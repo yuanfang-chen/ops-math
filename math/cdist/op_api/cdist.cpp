@@ -38,6 +38,7 @@ const aclTensor* Cdist(const aclTensor *x1, const aclTensor *x2, float p, int64_
 
     auto out = executor->AllocTensor(outShape, x1->GetDataType(), op::Format::FORMAT_ND);
     CHECK_RET(out != nullptr, nullptr);
+    INFER_SHAPE(Cdist, OP_INPUT(x1, x2), OP_OUTPUT(out), OP_ATTR(p, compute_mode));
     auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Cdist, 
                                            OP_INPUT(x1, x2), 
                                            OP_ATTR(p, compute_mode), 

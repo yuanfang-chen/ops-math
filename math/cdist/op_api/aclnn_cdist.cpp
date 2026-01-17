@@ -75,6 +75,7 @@ static bool CheckShape(const aclTensor* x1, const aclTensor* x2, const aclTensor
     int64_t x1LastDim = static_cast<int64_t>(x1->GetViewShape().GetDim(x1DimNum - 1));
     int64_t x2LastDim = static_cast<int64_t>(x2->GetViewShape().GetDim(x2DimNum - 1));
     if(x1LastDim != x2LastDim) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The dim num of X1 and X2 must be the same. X1 got: %ld, X2 got: %ld.", x1LastDim, x2LastDim);
         return false;
     }
     return true;
@@ -83,6 +84,7 @@ static bool CheckShape(const aclTensor* x1, const aclTensor* x2, const aclTensor
 static bool CheckParamsLogic(float p) {
     // p范数为非负数
     if(p < 0 || std::isnan(p)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "cdist only supports non-negative p values.");
         return false;
     }
     return true;
@@ -90,18 +92,29 @@ static bool CheckParamsLogic(float p) {
 
 static aclnnStatus CheckParams(const aclTensor* x1, const aclTensor* x2, float p, aclTensor* out) {
     // 1. 检查参数是否为空指针
-    CHECK_RET(CheckNotNull(x1, x2, out), ACLNN_ERR_PARAM_NULLPTR);
+    CHECK_COND(CheckNotNull(x1, x2, out), ACLNN_ERR_PARAM_NULLPTR, "CheckNotNull failed!");
 
     // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
-    CHECK_RET(CheckDtypeValid(x1, x2, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_COND(CheckDtypeValid(x1, x2, out), ACLNN_ERR_PARAM_INVALID, "CheckDtypeValid failed!");
 
     // 3. 检查输入输出的shape，双输入shape能否做broadcast
-    CHECK_RET(CheckShape(x1, x2, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_COND(CheckShape(x1, x2, out), ACLNN_ERR_PARAM_INVALID, "CheckShape failed!");
 
     // 4. 检查输入数据的值是否合理
-    CHECK_RET(CheckParamsLogic(p), ACLNN_ERR_PARAM_INVALID);
+    CHECK_COND(CheckParamsLogic(p), ACLNN_ERR_PARAM_INVALID, "CheckParamsLogic failed!");
 
     return ACLNN_SUCCESS;
+}
+
+static bool CheckBatchDimNum(const aclTensor* x) {
+    // 检查batch轴是否为0
+    auto xDimNum = x->GetViewShape().GetDimNum();
+    for(int64_t i = 0; i < static_cast<int64_t>(xDimNum - 1); i++) {
+        if(x->GetViewShape().GetDim(i) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // 定义aclnnCdist的第一段接口
@@ -124,9 +137,9 @@ aclnnStatus aclnnCdistGetWorkspaceSize(const aclTensor* x1, const aclTensor* x2,
     
     auto x1DimNum = x1->GetViewShape().GetDimNum();
     auto x2DimNum = x2->GetViewShape().GetDimNum();
-    // 处理特殊情况，如果输入tensor为两维，第一维为0，输出0维空tensor
-    if((x1DimNum == MIN_DIM_LEN && x1->GetViewShape().GetDim(0) == 0) ||
-       (x2DimNum == MIN_DIM_LEN && x2->GetViewShape().GetDim(0) == 0)) {
+
+    // batch为0的时候，输出空tensor
+    if(CheckBatchDimNum(x1) || CheckBatchDimNum(x2)) {
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
@@ -154,6 +167,8 @@ aclnnStatus aclnnCdistGetWorkspaceSize(const aclTensor* x1, const aclTensor* x2,
         // 判断是否符合广播规则
         if(dim1 != dim2) {
             if(dim1 != 1 && dim2 != 1) {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "X1 shape: %s and X2 shape: %s cannot broadcast!", 
+                        op::ToString(x1->GetViewShape()).GetString(), op::ToString(x2->GetViewShape()).GetString());
                 return ACLNN_ERR_PARAM_INVALID; // 无法广播
             }
         }
@@ -166,20 +181,37 @@ aclnnStatus aclnnCdistGetWorkspaceSize(const aclTensor* x1, const aclTensor* x2,
         x2BroadcastShape.AppendDim(x2Contiguous->GetViewShape().GetDim(x2DimNum - i - 1));
     }
 
-    // 将广播后的形状转换为数组
-    op::FVector<int64_t, op::MAX_DIM_NUM> x1BroadcastDims = op::ToShapeVector(x1BroadcastShape);
-    auto x1BroadcastShapeArray = uniqueExecutor.get()->AllocIntArray(x1BroadcastDims.data(), x1BroadcastDims.size());
-    op::FVector<int64_t, op::MAX_DIM_NUM> x2BroadcastDims = op::ToShapeVector(x2BroadcastShape);
-    auto x2BroadcastShapeArray = uniqueExecutor.get()->AllocIntArray(x2BroadcastDims.data(), x2BroadcastDims.size());
-    
-    // 执行广播操作
-    auto x1Broadcast = l0op::BroadcastTo(x1Contiguous, x1BroadcastShapeArray, uniqueExecutor.get());
-    CHECK_RET(x1Broadcast != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    auto x2Broadcast = l0op::BroadcastTo(x2Contiguous, x2BroadcastShapeArray, uniqueExecutor.get());
-    CHECK_RET(x2Broadcast != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    
-    // 进行计算
-    CdistOutRet = l0op::Cdist(x1Broadcast, x2Broadcast, p, compute_mode, uniqueExecutor.get());
+    if(x1Contiguous->GetViewShape().GetDim(x1DimNum - 1) == 0) {
+        // 执行L0 Fill算子
+        aclScalar* scalar = uniqueExecutor.get()->AllocScalar(0);
+        auto valueTensor = uniqueExecutor.get()->ConvertToTensor(scalar, out->GetDataType());
+        op::Shape outShape;
+        for(int64_t i = 0; i < static_cast<int64_t>(maxRank - 1); i++) {
+            int64_t dim = x1BroadcastShape.GetDim(i);
+            outShape.AppendDim(dim);
+        }
+        outShape.AppendDim(x2BroadcastShape.GetDim(maxRank - MIN_DIM_LEN));
+        auto outputDims = op::ToShapeVector(outShape);
+        aclIntArray* dimArray = uniqueExecutor.get()->AllocIntArray(outputDims.data(), outputDims.size());
+        CHECK_RET(dimArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto dimTensor = uniqueExecutor.get()->ConvertToTensor(dimArray, op::DataType::DT_INT64);
+        CdistOutRet = l0op::Fill(dimTensor, valueTensor, dimArray, uniqueExecutor.get());
+    } else {
+        // 将广播后的形状转换为数组
+        op::FVector<int64_t, op::MAX_DIM_NUM> x1BroadcastDims = op::ToShapeVector(x1BroadcastShape);
+        auto x1BroadcastShapeArray = uniqueExecutor.get()->AllocIntArray(x1BroadcastDims.data(), x1BroadcastDims.size());
+        op::FVector<int64_t, op::MAX_DIM_NUM> x2BroadcastDims = op::ToShapeVector(x2BroadcastShape);
+        auto x2BroadcastShapeArray = uniqueExecutor.get()->AllocIntArray(x2BroadcastDims.data(), x2BroadcastDims.size());
+
+        // 执行广播操作
+        auto x1Broadcast = l0op::BroadcastTo(x1Contiguous, x1BroadcastShapeArray, uniqueExecutor.get());
+        CHECK_RET(x1Broadcast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto x2Broadcast = l0op::BroadcastTo(x2Contiguous, x2BroadcastShapeArray, uniqueExecutor.get());
+        CHECK_RET(x2Broadcast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 进行计算
+        CdistOutRet = l0op::Cdist(x1Broadcast, x2Broadcast, p, compute_mode, uniqueExecutor.get());
+    }
     CHECK_RET(CdistOutRet != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出out上，out支持非连续的tensor
