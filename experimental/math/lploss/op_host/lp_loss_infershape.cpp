@@ -1,32 +1,25 @@
-#include "register/op_impl_registry.h"
-#include <string>
+#include "register/op_def_registry.h"
+#include "tiling/platform/platform_ascendc.h"
 
-namespace ops {
-static ge::graphStatus InferShape(gert::InferShapeContext* context)
+namespace optiling {
+
+static ge::graphStatus LpLossInferShape(gert::InferShapeContext* context)
 {
-    const gert::Shape* xShape = context->GetInputShape(0);
-    gert::Shape* yShape = context->GetOutputShape(0);
+    const gert::Shape* x1_shape = context->GetInputShape(0);
+    gert::Shape* y_shape = context->GetOutputShape(0);
+    *y_shape = *x1_shape;
     
-    // 获取 reduction 属性
-    const char* reduction = nullptr;
-    context->GetAttrs()->GetStr("reduction", &reduction);
-    std::string reductionStr = (reduction == nullptr) ? "mean" : reduction;
-
-    if (reductionStr == "none") {
-        *yShape = *xShape;
-    } else {
-        // mean 或 sum，输出为标量 (Rank 0)
-        yShape->SetDimNum(0);
+    // [修复] 使用 Index 1 获取 reduction 属性 (p 是 0)
+    const char* reduction = context->GetAttrs()->GetStr(1);
+    
+    if (reduction != nullptr) {
+        std::string reduction_str(reduction);
+        if (reduction_str == "sum" || reduction_str == "mean") {
+             // 标量输出
+             y_shape->SetDimNum(0); 
+             // 或者 y_shape->SetDimNum(1); y_shape->SetDim(0, 1);
+        }
     }
     return ge::GRAPH_SUCCESS;
 }
-
-static ge::graphStatus InferDataType(gert::InferDataTypeContext* context)
-{
-    ge::DataType inputDtype = context->GetInputDataType(0);
-    context->SetOutputDataType(0, inputDtype);
-    return ge::GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(LpLoss).InferShape(InferShape).InferDataType(InferDataType);
-}
+} // namespace optiling

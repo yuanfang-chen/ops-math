@@ -1,5 +1,5 @@
-#ifndef LP_LOSS_TILING_DATA_H_
-#define LP_LOSS_TILING_DATA_H_
+#ifndef LP_LOSS_TILING_DATA_H
+#define LP_LOSS_TILING_DATA_H
 #include "register/tilingdata_base.h"
 
 namespace optiling {
