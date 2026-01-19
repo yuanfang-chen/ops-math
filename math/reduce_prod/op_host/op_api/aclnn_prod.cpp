@@ -81,7 +81,7 @@ static bool CheckDimValid(const aclTensor *self, int64_t dim, bool isCheckDim) {
   auto selfViewShape = self->GetViewShape();
   auto selfDimNum = static_cast<int64_t>(selfViewShape.GetDimNum());
   // 检查指定dim是否在self的维度范围内
-  if (dim == 0 && selfDimNum == 0) {
+  if ((dim == 0 || dim == -1) && selfDimNum == 0) {
     return true;
   }
   if (dim >= selfDimNum || dim < (-selfDimNum)) {
@@ -145,7 +145,7 @@ static aclnnStatus ExecuteProd(const aclTensor *self, const aclTensor *axes, boo
   CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // ReduceProd算子不支持bool类型计算，将bool转为float
-  auto selfCast = [&]()->const aclTensor* {
+  auto selfCast = [&dtype, &selfContiguous, &out, &executor]()->const aclTensor* {
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
       if (selfContiguous->GetDataType() == op::DataType::DT_FLOAT16 &&
           op::ToOpDataType(dtype) == op::DataType::DT_FLOAT16) {
