@@ -76,7 +76,7 @@ using std::vector;
         graph.AddOp(placeholder##inputIndex);                                                                \
         stridedSliceGradOps.set_input_##inputName(placeholder##inputIndex);                                  \
         stridedSliceGradOps.update_input_desc_##inputName(placeholder##inputIndex##_desc);                   \
-        inputs.push_back(placeholder##inputIndex)                                                            \
+        inputs.push_back(placeholder##inputIndex);                                                           \
     } while (0)
 
 #define ADD_OUTPUT(outputIndex, outputName, outputDtype, outputShape)                                           \

@@ -7,6 +7,9 @@
 | <term>Ascend 950PR/Ascend 950DT</term>                     |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                     |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    √     |
+| <term>Atlas 训练系列产品</term>                             |    √     |
 
 ## 功能说明
 
@@ -82,4 +85,3 @@ $$
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_drop_out_do_mask](./examples/test_aclnn_drop_out_do_mask.cpp) | 通过aclnnDropoutDoMask接口方式调用DropOutDoMask算子。 |
 | aclnn调用 | [test_aclnn_drop_out_backward](./examples/test_aclnn_drop_out_backward.cpp) | 通过aclnnDropoutBackward接口方式调用DropOutBackward算子。 |
-| 图模式调用 | [算子IR](./op_graph/drop_out_do_mask_proto.h)   | 通过算子IR构图方式调用DropOutDoMask算子。 |

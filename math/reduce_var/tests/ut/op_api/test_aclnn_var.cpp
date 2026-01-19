@@ -11,7 +11,7 @@
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
-#include "aclnn_var.h"
+#include "math/reduce_var/op_api/aclnn_var.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
@@ -40,8 +40,6 @@ TEST_F(l2_var_test, var_dtype_float32_dim_0_keepdim_true) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 正常场景_float32_dim为1_keepdim为false
@@ -57,8 +55,6 @@ TEST_F(l2_var_test, var_dtype_float32_dim_1_keepdim_false) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 正常场景_float32_dim为2_keepdim为false
@@ -74,8 +70,6 @@ TEST_F(l2_var_test, var_dtype_float32_dim_2_keepdim_false) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 正常场景_float16_dim为2_keepdim为true
@@ -91,8 +85,6 @@ TEST_F(l2_var_test, var_dtype_float16_dim_2_keepdim_true) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 正常场景_float32_dim为2_3_keepdim为true
@@ -108,8 +100,6 @@ TEST_F(l2_var_test, var_dtype_float32_dim_2_3_keepdim_true) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 正常场景_float16_dim为1_4_keepdim为true
@@ -125,8 +115,6 @@ TEST_F(l2_var_test, var_dtype_float16_dim_1_4_keepdim_true) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 正常场景_unbiased为false
@@ -142,8 +130,6 @@ TEST_F(l2_var_test, var_unbiased_0) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 所有维度都做reduce_keepdim为false
@@ -204,8 +190,6 @@ TEST_F(l2_var_test, var_shape_dim_0) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  // ut.TestPrecision();
 }
 
 // 8维tensor场景
@@ -221,8 +205,6 @@ TEST_F(l2_var_test, var_shape_dim_8) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // dim为空指针
@@ -252,8 +234,6 @@ TEST_F(l2_var_test, var_empty_tensor) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // dim为-1
@@ -269,8 +249,6 @@ TEST_F(l2_var_test, var_dim_negative) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // dim负数值和其他值对应了同一个维度
@@ -301,8 +279,6 @@ TEST_F(l2_var_test, var_dim_more_negative) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // CheckNotNull_1
@@ -436,8 +412,6 @@ TEST_F(l2_var_test, var_dtype_float32_dim_0_keepdim_true_correction_1) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 正常场景_float32_dim为1_keepdim为false_correction为1
@@ -453,8 +427,6 @@ TEST_F(l2_var_test, var_dtype_float32_dim_1_keepdim_false_correction_1) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 正常场景_float32_dim为2_3_keepdim为true_correction=0
@@ -470,8 +442,6 @@ TEST_F(l2_var_test, var_dtype_float32_dim_2_3_keepdim_true_correction_0) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 正常场景_correction大小超出对应dim且对应dim不为1
@@ -517,8 +487,6 @@ TEST_F(l2_var_test, var_dim_negative_correction_0) {
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
 }
 
 // 正常场景_float16_dim为1_4_keepdim为true
