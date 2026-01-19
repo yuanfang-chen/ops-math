@@ -42,7 +42,7 @@ class Split {
 public:
     __aicore__ inline Split(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, SplitTilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, SplitTilingData* tilingData,TPipe* pipe);
     __aicore__ inline void Process();
 
 private:
@@ -51,7 +51,7 @@ private:
     __aicore__ inline void Compute(int32_t progress);
 
 private:
-    TPipe pipe;
+    TPipe* pipe_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
     TBuf<QuePosition::VECCALC> WorkBuf;
     GlobalTensor<T> xGm;
@@ -79,9 +79,10 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void Split<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, SplitTilingData* tilingData)
+__aicore__ inline void Split<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, SplitTilingData* tilingData,TPipe* pipe)
 {
     ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
+    pipe_ = pipe;
     uint32_t coreIdx = GetBlockIdx();
     this-> globalBufferIndex = tilingData->bigCoreDataNum * coreIdx;
     this->tileDataNum = tilingData->tileDataNum;
@@ -113,8 +114,8 @@ __aicore__ inline void Split<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, S
     xGm.SetGlobalBuffer((__gm__ T*)x );
     workGm.SetGlobalBuffer((__gm__ T*)workspace);
     // 分配本地缓冲区（双缓冲）
-    pipe.InitBuffer(outQueue, BUFFER_NUM, this->tileDataNum * sizeof(T));
-    pipe.InitBuffer(WorkBuf, this->tileDataNum * sizeof(T));
+    pipe_->InitBuffer(outQueue, BUFFER_NUM, this->tileDataNum * sizeof(T));
+    pipe_->InitBuffer(WorkBuf, this->tileDataNum * sizeof(T));
 }
 
 
@@ -141,7 +142,9 @@ __aicore__ inline void Split<T>::Compute(int32_t progress)
     uint32_t linearBase = globalBufferIndex + progress * tileDataNum;
     for (uint32_t i = 0; i < processDataNum; ++i) {
         uint32_t globalIdx = linearBase + i;
-        if (globalIdx >= totalNums) break; // 防越界
+        if (globalIdx >= totalNums) {
+            break;// 防越界
+        } 
         uint32_t relIdx = globalIdx;
         uint32_t InOffset = 0;
 

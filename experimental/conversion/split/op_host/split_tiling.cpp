@@ -26,12 +26,12 @@
 #include "log/log.h"
 #include "util/math_util.h"
 #include "util/platform_util.h"
-#include "tiling_base/tiling_util.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "graph/utils/type_utils.h"
 #include "tiling/platform/platform_ascendc.h"
+#include "register/op_impl_registry.h"
+#include "register/op_def_registry.h"
 #include "../op_kernel/split_tiling_data.h"
 #include "../op_kernel/split_tiling_key.h"
-
 namespace optiling {
     constexpr uint32_t BUFFER_NUM = 2;
     constexpr uint64_t UB_DATA_NUMBER_DEFAULT = 6; 
@@ -104,7 +104,7 @@ namespace optiling {
         info.inputBytes = typeLength;
         info.BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
        
-        info.tileBlockNum = (ubSize / BUFFER_NUM / info.BLOCK_SIZE) / ubDataNumber;
+        info.tileBlockNum = (ubSize / BUFFER_NUM / info.BLOCK_SIZE) / UB_DATA_NUMBER_DEFAULT;
         if (info.inputBytes == 0) {
             return ge::GRAPH_FAILED;
         }
@@ -278,7 +278,6 @@ namespace optiling {
     {   
         return ge::GRAPH_SUCCESS;
     }
-
     // tiling注册入口.
     IMPL_OP_OPTILING(Split).Tiling(SplitTilingFunc).TilingParse<SplitCompileInfo>(TilingParseForSplit);
 } // namespace optiling

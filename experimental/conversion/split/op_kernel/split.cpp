@@ -25,18 +25,16 @@
 
 #include "split.h"
 
-enum class SplitTilingKey : uint32_t
-{
-    TILING_KEY_EXAMPLE_FLOAT = 0,
-    TILING_KEY_EXAMPLE_INT32 = 1,
-};
+using namespace AscendC;
 
 template <uint32_t schMode>
 __global__ __aicore__ void split(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(SplitTilingData);
     GET_TILING_DATA_WITH_STRUCT(SplitTilingData, tilingData, tiling);
+    TPipe tPipe;
     NsSplit::Split<DTYPE_X> op; // 算子kernel实例获取
-    op.Init(x, y, workspace, &tilingData);      // 算子kernel实例初始化
+    op.Init(x, y, workspace, &tilingData, &tPipe);      // 算子kernel实例初始化
     op.Process();                       // 算子kernel实例执行
+    tPipe.Destroy();
 }
