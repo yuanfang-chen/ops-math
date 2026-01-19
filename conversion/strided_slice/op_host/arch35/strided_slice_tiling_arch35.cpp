@@ -127,10 +127,11 @@ void StrideSliceTiling::SetAllInUbSplitInfo()
 void StrideSliceTiling::SetTwoDimTilingInfo()
 {
     // 计算分核 整尾块切分  moveAlignv2参数
-    if (lastOneInputDim_ * xDtypeSize_ >= VL_SIZE) {
-        outBlockLen_ = static_cast<uint32_t>(lastOneOutputDim_ * xDtypeSize_);
-    } else {
+    if (lastOneInputDim_ * xDtypeSize_ < VL_SIZE && sliceParam_.isBeginConst == 1 && 
+             sliceParam_.beginList.GetDim(1) == 0) {
         outBlockLen_ = static_cast<uint32_t>(lastOneInputDim_ * xDtypeSize_); // 全量搬入
+    } else {
+        outBlockLen_ = static_cast<uint32_t>(lastOneOutputDim_ * xDtypeSize_);
     }
 
     uint32_t perCoreRowNum = ubSize_ / NUMBER_FOUR / Ops::Base::CeilAlign(outBlockLen_, (uint32_t)BLOCK_SIZE);
