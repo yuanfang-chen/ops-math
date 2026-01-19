@@ -1,0 +1,73 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/*!
+ * \file im2col_apt.cpp
+ * \brief Im2col implementation
+ */
+
+#include <type_traits>
+#include "arch35/im2col_tilingdata.h"
+#include "arch35/im2col_tilingkey.h"
+
+using namespace AscendC;
+using namespace Im2col;
+
+template <uint8_t format>
+__aicore__ inline void Im2colSimt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+{}
+
+template <bool isPadding>
+__aicore__ inline void Im2colNCHWCutNC(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+{
+    TPipe pipe;
+
+    GET_TILING_DATA_WITH_STRUCT(Im2ColNCHWTilingData, tilingData, tiling);
+}
+
+template <bool isPadding>
+__aicore__ inline void Im2colNCHWCutHW(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+{
+    TPipe pipe;
+
+    GET_TILING_DATA_WITH_STRUCT(Im2ColNCHWTilingData, tilingData, tiling);
+}
+
+template <bool isPadding, uint8_t ubAxis>
+__aicore__ inline void Im2colNHWC(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+{
+    TPipe pipe;
+
+    GET_TILING_DATA_WITH_STRUCT(Im2ColNHWCTilingData, tilingData, tiling);
+}
+
+template <uint8_t format, bool isSIMT, bool isPadding, uint8_t ubAxis>
+__global__ __aicore__ void im2col(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+{
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+    REGISTER_TILING_DEFAULT(Im2ColNCHWTilingData);
+
+    if constexpr (isSIMT) {
+        Im2colSimt<format>(x, y, workspace, tiling);
+        return;
+    }
+    if constexpr (format == TPL_FORMAT_NCHW && ubAxis == TPL_UB_AXIS_NCHW_NC) {
+        Im2colNCHWCutNC<isPadding>(x, y, workspace, tiling);
+        return;
+    }
+    if constexpr (format == TPL_FORMAT_NCHW && ubAxis == TPL_UB_AXIS_NCHW_HW) {
+        Im2colNCHWCutHW<isPadding>(x, y, workspace, tiling);
+        return;
+    }
+    if constexpr (format == TPL_FORMAT_NHWC) {
+        Im2colNHWC<isPadding, ubAxis>(x, y, workspace, tiling);
+        return;
+    }
+}
