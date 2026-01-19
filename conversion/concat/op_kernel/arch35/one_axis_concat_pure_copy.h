@@ -89,11 +89,11 @@ __aicore__ inline void OneAxisConcatPureCopy<TILINGDATA>::Init(GM_ADDR x, GM_ADD
         endTensorIdx_ = tilingData_.endTensorIdx[blockIdx_];
     }
     if constexpr (IsSame<TILINGDATA, ConcatTilingDataNoArray>::value) {
-        blockOffset_ = blockIdx_ * tilingData_.ubFactorDim0;
-        dstGlobal_.SetGlobalBuffer((__gm__ int8_t*)dst + tilingData_.catDim1 * tilingData_.dtypeSize * blockOffset_);
+        blockOffset_ = static_cast<int64_t>(blockIdx_) * tilingData_.ubFactorDim0;
+        dstGlobal_.SetGlobalBuffer((__gm__ int8_t*)dst + tilingData_.catDim1 * tilingData_.dtypeSize * static_cast<int64_t>(blockOffset_));
     } else {
         blockOffset_ = blockIdxInRow_ * tilingData_.ubFactorDim0;
-        int64_t colOffset = blockIdxInCol_ * tilingData_.ubFactorDim1 * tilingData_.dtypeSize;
+        int64_t colOffset = static_cast<int64_t>(blockIdxInCol_) * tilingData_.ubFactorDim1 * tilingData_.dtypeSize;
         dstGlobal_.SetGlobalBuffer(
             (__gm__ int8_t*)dst + blockOffset_ * tilingData_.catDim1 * tilingData_.dtypeSize + colOffset);
     }
