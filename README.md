@@ -2,7 +2,7 @@
 
 ## 🔥Latest News
 
-- [2025/12] 开源算子支持Ascend 950PR/Ascend 950DT，可以通过CANN Simulator仿真工具开发调试；支持了add算子<<<>>>调用示例，方便用户自定义使用；experimental工程支持。
+- [2025/12] 开源算子支持Ascend 950PR/Ascend 950DT，可以通过CANN Simulator仿真工具开发调试；在add算子中增加了[<<<>>>内核调用符](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850/opdevg/Ascendcopdevg/atlas_ascendc_10_00049.html)调用示例，方便用户自定义算子时参考使用；experimental工程支持。
 - [2025/09] ops-math项目首次上线。
 
 ## 🚀概述
