@@ -75,8 +75,9 @@ public:
         if (ISCAST) {
             pipe->InitBuffer(inQueueSrc, 1, ubSizeT1);
         }
-
-        pipe->InitBuffer(computeInQueueSrc, 1, T2SrcDataSize);
+        if (sizeLevel == 0) {
+            pipe->InitBuffer(computeInQueueSrc, 1, T2SrcDataSize);
+        }
         pipe->InitBuffer(computeOutQueueDst, 1, T2DstDataSize);
     }
 
@@ -211,6 +212,7 @@ public:
         step = tilingData->step;
         loop = tilingData->loop;
         tail = tilingData->tail;
+        sizeLevel = tilingData->sizeLevel;   
     }
 
 protected:
@@ -233,6 +235,7 @@ protected:
     int tasksOnce = 0;
     int loop = 0;
     int tail = 0;
+    int sizeLevel = 0;
     int ubSizeT1 = 0;
     int ubSizeT2 = 0;
     int workspaceLen_ = 0;

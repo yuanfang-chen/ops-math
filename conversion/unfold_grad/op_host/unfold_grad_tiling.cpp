@@ -292,10 +292,26 @@ ge::graphStatus UnfoldGradTiling::Tiling4Block()
 
     if (dim == inputSizeLength - 1) {
         // 最后一轴的情况下：对BigSize进行处理
-        if (sizeLevel){
+        if (sizeLevel == 1){
             handleNUMOnceIterationPerCore = gradOutSizeDim * size;
             // 计算size对齐32占用空间
-            int64_t neededSpaceForOnePaddedSize = (size * FP32_TYPESIZE + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE;
+            int64_t neededSpaceForOnePaddedSize = 0;
+            
+            // 重新划分UB空间
+            if (gardInDType == ge::DT_FLOAT16 || gardInDType == ge::DT_BF16) {
+                ubSizeT2 = ubSize / (TOTAL_SIZE - DOUBLE) * DOUBLE;
+                ubSizeT1 = ubSize / (TOTAL_SIZE - DOUBLE);
+                neededSpaceForOnePaddedSize = (size * typeSizeT1 + BLOCK_SIZE - 1) 
+                                                    / BLOCK_SIZE * BLOCK_SIZE
+                                                    / typeSizeT1 * FP32_TYPESIZE;
+            } else if (gardInDType == ge::DT_FLOAT) {
+                ubSizeT2 = ubSize;
+                neededSpaceForOnePaddedSize = (size * FP32_TYPESIZE + BLOCK_SIZE - 1) 
+                                                    / BLOCK_SIZE * BLOCK_SIZE;
+            } else {
+                return ge::GRAPH_FAILED;
+            }
+            
             tasksOnceMaxPerCore = ubSizeT2 / neededSpaceForOnePaddedSize * size;
 
             OP_CHECK_IF(
