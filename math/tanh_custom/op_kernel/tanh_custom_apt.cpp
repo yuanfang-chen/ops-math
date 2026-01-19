@@ -14,7 +14,7 @@
  */
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "arch35/tanh_dag.h"
+#include "arch35/tanh_custom_dag.h"
 #include "arch35/tanh_custom_struct.h"
 #include "arch35/tanh_custom_tiling_struct.h"
 #include "atvoss/elewise/elewise_sch.h"
