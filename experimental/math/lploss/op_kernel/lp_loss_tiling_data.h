@@ -4,6 +4,10 @@
 
 namespace optiling {
 BEGIN_TILING_DATA_DEF(LpLossTilingData)
+// [新增] 添加测试代码和 Kernel 代码中缺少的字段
+  TILING_DATA_FIELD_DEF(uint64_t, totalNum);
+  TILING_DATA_FIELD_DEF(uint64_t, coreNum);
+
   TILING_DATA_FIELD_DEF(uint64_t, smallCoreDataNum);
   TILING_DATA_FIELD_DEF(uint64_t, bigCoreDataNum);
   TILING_DATA_FIELD_DEF(uint64_t, finalBigTileNum);
