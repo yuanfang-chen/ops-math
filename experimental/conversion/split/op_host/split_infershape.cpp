@@ -39,10 +39,10 @@ constexpr size_t ATTRPOS1 = 1;
 constexpr int32_t INDICES_LIMIT = 10;
 
 struct SplitSetOutputParams {
-    int64_t indices_or_sections[INDICES_LIMIT];
+    int64_t indicesOrSections[INDICES_LIMIT];
     int64_t axis;
 };
-static ge::graphStatus updateShapeY(gert::InferShapeContext* context, size_t idxY, std::vector<int64_t> yDims) {
+static ge::graphStatus UpdateShapeY(gert::InferShapeContext* context, size_t idxY, std::vector<int64_t> yDims) {
     gert::Shape* yShape = context->GetOutputShape(idxY);
     OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
     yShape->SetDimNum(yDims.size());
@@ -51,8 +51,8 @@ static ge::graphStatus updateShapeY(gert::InferShapeContext* context, size_t idx
     }
     return GRAPH_SUCCESS;
 }
-static ge::graphStatus updateMultipleShapeYNorm(gert::InferShapeContext* context,
-                                                int64_t* indices_or_sections) {
+static ge::graphStatus UpdateMultipleShapeYNorm(gert::InferShapeContext* context,
+                                                int64_t* indicesOrSections) {
     const gert::Shape* xShape = context->GetDynamicInputShape(GMM_INDEX_IN_X, 0);
     OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
     int64_t xAxisLen = 1;
@@ -62,14 +62,14 @@ static ge::graphStatus updateMultipleShapeYNorm(gert::InferShapeContext* context
     int64_t groupNum = 0;
     bool isUniformSplit = true;
     int64_t splitSize = 0;
-    for (int i = 1; (indices_or_sections[i] != 0) && (i < INDICES_LIMIT); ++i) {
-        if (indices_or_sections[i] != 0) {
+    for (int i = 1; (indicesOrSections[i] != 0) && (i < INDICES_LIMIT); ++i) {
+        if (indicesOrSections[i] != 0) {
             isUniformSplit = false;
             break;
         }
     }
     if (isUniformSplit) {
-        groupNum = indices_or_sections[0]; // indices_or_sections[0] is the number of splits when uniform
+        groupNum = indicesOrSections[0]; // indicesOrSections[0] is the number of splits when uniform
         if(groupNum == 0) {
             OP_LOGE(context->GetNodeName(), "groupNum must be greater than 0.");
             return GRAPH_FAILED;
@@ -82,9 +82,9 @@ static ge::graphStatus updateMultipleShapeYNorm(gert::InferShapeContext* context
     } 
     else {
         int numIndices = 0;
-        for (int i = 0; indices_or_sections[i] != 0; ++i) {
-            if (indices_or_sections[i] > xAxisLen) {
-                OP_LOGE(context->GetNodeName(), "Index %ld exceeds xAxisLen %ld.", indices_or_sections[i], xAxisLen);
+        for (int i = 0; indicesOrSections[i] != 0; ++i) {
+            if (indicesOrSections[i] > xAxisLen) {
+                OP_LOGE(context->GetNodeName(), "Index %ld exceeds xAxisLen %ld.", indicesOrSections[i], xAxisLen);
                 return GRAPH_FAILED;
             }
             
@@ -99,37 +99,37 @@ static ge::graphStatus updateMultipleShapeYNorm(gert::InferShapeContext* context
             currentSize = splitSize;
         } else {
             if (idx == groupNum - 1) {
-                currentSize = xAxisLen - indices_or_sections[idx - 1];
+                currentSize = xAxisLen - indicesOrSections[idx - 1];
             } else {
-                currentSize = indices_or_sections[idx] - preOffset;
-                preOffset = indices_or_sections[idx];
+                currentSize = indicesOrSections[idx] - preOffset;
+                preOffset = indicesOrSections[idx];
             }
         }
         std::vector<int64_t> yDims;
         yDims.push_back(currentSize);
-        OP_CHECK_IF(updateShapeY(context, GMM_INDEX_OUT_Y + idx, yDims) != GRAPH_SUCCESS,
+        OP_CHECK_IF(UpdateShapeY(context, GMM_INDEX_OUT_Y + idx, yDims) != GRAPH_SUCCESS,
                 OP_LOGE(context->GetNodeName(), "Failed to update shape of y[%d].", idx),
                 return GRAPH_FAILED);
     }
     return GRAPH_SUCCESS;
 }
 
-static ge::graphStatus updateMultipleShapeY(gert::InferShapeContext* context, 
-                                                int64_t* indices_or_sections, int64_t axis) {                         
+static ge::graphStatus UpdateMultipleShapeY(gert::InferShapeContext* context, 
+                                                int64_t* indicesOrSections, int64_t axis) {                         
     const gert::Shape* xShape = context->GetDynamicInputShape(GMM_INDEX_IN_X, 0);
     OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
     int64_t xAxisLen = xShape->GetDim(axis);
     int64_t groupNum = 0;
     bool isUniformSplit = true;
     int64_t splitSize = 0;
-    for (int i = 1; indices_or_sections[i] != 0; ++i) {
-        if (indices_or_sections[i] != 0) {
+    for (int i = 1; indicesOrSections[i] != 0; ++i) {
+        if (indicesOrSections[i] != 0) {
             isUniformSplit = false;
             break;
         }
     }
     if (isUniformSplit) {
-        groupNum = indices_or_sections[0]; // indices_or_sections[0] is the number of splits when uniform
+        groupNum = indicesOrSections[0]; // indicesOrSections[0] is the number of splits when uniform
         if(groupNum == 0) {
             OP_LOGE(context->GetNodeName(), "groupNum must be greater than 0.");
             return GRAPH_FAILED;
@@ -142,9 +142,9 @@ static ge::graphStatus updateMultipleShapeY(gert::InferShapeContext* context,
     } 
     else {
         int numIndices = 0;
-        for (int i = 0; indices_or_sections[i] != 0; ++i) {
-            if (indices_or_sections[i] > xAxisLen) {
-                OP_LOGE(context->GetNodeName(), "Index %ld exceeds xAxisLen %ld.", indices_or_sections[i], xAxisLen);
+        for (int i = 0; indicesOrSections[i] != 0; ++i) {
+            if (indicesOrSections[i] > xAxisLen) {
+                OP_LOGE(context->GetNodeName(), "Index %ld exceeds xAxisLen %ld.", indicesOrSections[i], xAxisLen);
                 return GRAPH_FAILED;
             }
             numIndices++;
@@ -158,10 +158,10 @@ static ge::graphStatus updateMultipleShapeY(gert::InferShapeContext* context,
             currentSize = splitSize;
         } else {
             if (idx == groupNum - 1) {
-                currentSize = xAxisLen - indices_or_sections[idx - 1];
+                currentSize = xAxisLen - indicesOrSections[idx - 1];
             } else {
-                currentSize = indices_or_sections[idx] - preOffset;
-                preOffset = indices_or_sections[idx];
+                currentSize = indicesOrSections[idx] - preOffset;
+                preOffset = indicesOrSections[idx];
             }
         }
         std::vector<int64_t> yDims;
@@ -172,44 +172,44 @@ static ge::graphStatus updateMultipleShapeY(gert::InferShapeContext* context,
                 yDims.push_back(xShape->GetDim(i));
             }
         }
-        OP_CHECK_IF(updateShapeY(context, GMM_INDEX_OUT_Y + idx, yDims) != GRAPH_SUCCESS,
+        OP_CHECK_IF(UpdateShapeY(context, GMM_INDEX_OUT_Y + idx, yDims) != GRAPH_SUCCESS,
                 OP_LOGE(context->GetNodeName(), "Failed to update shape of y[%d].", idx),
                 return GRAPH_FAILED);
     }
     return GRAPH_SUCCESS;
 }
-static ge::graphStatus xSingleYSeparatedNorm(gert::InferShapeContext* context,
-                                        int64_t* indices_or_sections) {
-    OP_CHECK_IF(updateMultipleShapeYNorm(context,  indices_or_sections) != GRAPH_SUCCESS,
+static ge::graphStatus XSingleYSeparatedNorm(gert::InferShapeContext* context,
+                                        int64_t* indicesOrSections) {
+    OP_CHECK_IF(UpdateMultipleShapeYNorm(context,  indicesOrSections) != GRAPH_SUCCESS,
             OP_LOGE(context->GetNodeName(), "Failed to update shape of y."),
             return GRAPH_FAILED);
     return GRAPH_SUCCESS;
 }
-static ge::graphStatus xSingleYSeparated(gert::InferShapeContext* context,
-                                        int64_t* indices_or_sections, int64_t axis) {
+static ge::graphStatus XSingleYSeparated(gert::InferShapeContext* context,
+                                        int64_t* indicesOrSections, int64_t axis) {
 
-    OP_CHECK_IF(updateMultipleShapeY(context,  indices_or_sections, axis) != GRAPH_SUCCESS,
+    OP_CHECK_IF(UpdateMultipleShapeY(context,  indicesOrSections, axis) != GRAPH_SUCCESS,
             OP_LOGE(context->GetNodeName(), "Failed to update shape of y."),
             return GRAPH_FAILED);
     return GRAPH_SUCCESS;
 }
-static ge::graphStatus splitSetOutputShape(gert::InferShapeContext* context,
+static ge::graphStatus SplitSetOutputShape(gert::InferShapeContext* context,
                                         const SplitSetOutputParams& outputParams) {
-    int64_t indices_or_sections[INDICES_LIMIT];
+    int64_t indicesOrSections[INDICES_LIMIT];
     for(int i = 0; i < INDICES_LIMIT; i ++){
-        indices_or_sections[i] = outputParams.indices_or_sections[i];
+        indicesOrSections[i] = outputParams.indicesOrSections[i];
     }
     int64_t axis = outputParams.axis;
     if(axis == (int64_t)GMM_NORM_AXIS) {
-        OP_CHECK_IF(xSingleYSeparatedNorm(context, indices_or_sections) != GRAPH_SUCCESS,
+        OP_CHECK_IF(XSingleYSeparatedNorm(context, indicesOrSections) != GRAPH_SUCCESS,
         OP_LOGE(context->GetNodeName(), "Failed to update shape of y."), return GRAPH_FAILED);
     } else {
-        OP_CHECK_IF(xSingleYSeparated(context,  indices_or_sections, axis ) != GRAPH_SUCCESS,
+        OP_CHECK_IF(XSingleYSeparated(context,  indicesOrSections, axis ) != GRAPH_SUCCESS,
         OP_LOGE(context->GetNodeName(), "Failed to update shape of y."), return GRAPH_FAILED);
     }
     return GRAPH_SUCCESS;
 }
-static ge::graphStatus inferShapeSplit(gert::InferShapeContext* context) {
+static ge::graphStatus InferShapeSplit(gert::InferShapeContext* context) {
     auto attrs = context->GetAttrs();
     int64_t axis = -1; // 默认值
     int64_t* src_indices = nullptr;
@@ -224,16 +224,16 @@ static ge::graphStatus inferShapeSplit(gert::InferShapeContext* context) {
         }
     }
     SplitSetOutputParams outputParams;
-    uint32_t len = sizeof(outputParams.indices_or_sections) / sizeof(outputParams.indices_or_sections[0]);
+    uint32_t len = sizeof(outputParams.indicesOrSections) / sizeof(outputParams.indicesOrSections[0]);
     for(uint32_t i = 0; i < len ; i ++){
-        outputParams.indices_or_sections[i] = src_indices[i];
+        outputParams.indicesOrSections[i] = src_indices[i];
     }
     outputParams.axis = axis;
     
-    OP_CHECK_IF(splitSetOutputShape(context, outputParams) != GRAPH_SUCCESS,
-            OP_LOGE(context->GetNodeName(), "splitSetOutputShape failed"), return GRAPH_FAILED);
+    OP_CHECK_IF(SplitSetOutputShape(context, outputParams) != GRAPH_SUCCESS,
+            OP_LOGE(context->GetNodeName(), "SplitSetOutputShape failed"), return GRAPH_FAILED);
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(Split).InferShape(inferShapeSplit);
+IMPL_OP_INFERSHAPE(Split).InferShape(InferShapeSplit);
 }
