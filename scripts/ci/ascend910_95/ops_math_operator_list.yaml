@@ -50,6 +50,7 @@ operator_group_2:
   - floor
   - floor_div
   - floor_mod
+  - fused_mul_add_n
   - greater
   - greater_equal
   - grouped_bias_add_grad
