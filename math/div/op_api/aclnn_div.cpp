@@ -15,7 +15,7 @@
 #include "math/real_div/op_api/realdiv.h"
 #include "math/trunc/op_api/trunc.h"
 #include "math/muls/op_api/muls.h"
-#include "common/op_api_def.h"
+#include "op_api/op_api_def.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
@@ -170,9 +170,10 @@ static aclnnStatus CompatibleInferDivModeDtype(
     const op::DataType selfDtype, const op::DataType otherDtype, const int mode, op::DataType& promoteType)
 {
     promoteType = op::PromoteType(selfDtype, otherDtype);
-    if (mode == MODE_TRUNC_DIV || mode == MODE_FLOOR_DIV) {
-        CHECK_RET(selfDtype != op::DataType::DT_COMPLEX128, ACLNN_ERR_PARAM_INVALID);
-        CHECK_RET(selfDtype != op::DataType::DT_COMPLEX64, ACLNN_ERR_PARAM_INVALID);
+    if ((mode == MODE_TRUNC_DIV || mode == MODE_FLOOR_DIV) &&
+        (promoteType == op::DataType::DT_COMPLEX128 || promoteType == op::DataType::DT_COMPLEX64)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "promoteType do not support DT_COMPLEX128 or DT_COMPLEX64.");
+        return ACLNN_ERR_PARAM_INVALID;
     }
     // 根据mode分三种场景调用算子计算
     if (mode == MODE_FLOOR_DIV) {
