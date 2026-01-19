@@ -105,7 +105,7 @@ aclnnStatus aclnnPowScalarTensor(
         <td>输出</td>
         <td>输出aclTensor*</td>
       <td>数据类型需要是self的数据类型与exponent的数据类型推导之后可转换的数据类型（参见<a href ="../../../docs/zh/context/互转换关系.md">互转换关系</a>）。</td>
-        <td></td>
+        <td>FLOAT、FLOAT16、DOUBLE、INT16、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16、UINT16、UINT32、UINT64</td>
         <td>ND</td>
         <td>与exponent保持一致</td>
         <td>√</td>
@@ -132,7 +132,7 @@ aclnnStatus aclnnPowScalarTensor(
       </tr>
     </tbody></table>
 
-    - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Ascend 950PR/Ascend 950DT</term> ：数据类型不支持BFLOAT16。
+    - <term>Atlas 200I/500 A2 推理产品</term>、<term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
     
 - **返回值**
 

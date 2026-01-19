@@ -99,7 +99,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>输入</td>
       <td>公式中的输入self，Device侧的aclTensor。</td>
       <td>需要满足在step大于0时输入的start小于end，或者step小于0时输入的start大于end。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、BOOL、INT8、UINT8、INT16、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、BOOL、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>输入</td>
       <td>公式中的输入exponent，Device侧的aclScalar。</td>
       <td>数据类型不能和self的数据类型同时为BOOL。self和exponent推导后的数据类型为整型时，exponent需要大于等于0。exponent的值需要在self和exponent推导后的数据类型的取值范围内。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、BOOL、INT8、UINT8、INT16、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、BOOL、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -119,7 +119,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>输出</td>
       <td>公式中的输出`out`，Device侧的aclTensor。</td>
       <td>shape需要与self一致, 数据类型需要是self的数据类型与exponent的数据类型推导之后可转换的数据类型</td>
-      <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、BOOL、INT8、UINT8、INT16、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>FLOAT、FLOAT16、DOUBLE、BOOL、INT16、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16、UINT16、UINT32、UINT64</td>
       <td>ND</td>
       <td>-</td>
       <td>-</td>
@@ -146,6 +146,8 @@ aclnnStatus aclnnInplacePowTensorScalar(
     </tr>
   </tbody>
   </table>
+
+  - <term>Atlas 200I/500 A2 推理产品</term>、<term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
 
 - **返回值**
 
