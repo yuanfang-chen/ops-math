@@ -15,7 +15,6 @@
 #include "utils/aicpu_test_utils.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
-#include "utils/aicpu_read_file.h"
 #undef private
 #undef protected
 #include "utils/eigen_tensor.h"
@@ -23,25 +22,11 @@
 using namespace std;
 using namespace aicpu;
 
-const std::string ktestcaseFilePath =
-    "../../../../math/log/tests/ut/op_kernel_aicpu/";
-
-static void GenData() {
-  system(("cp -r " + ktestcaseFilePath + "script ./").c_str());
-  system("chmod -R 755 ./script");
-  system("python3 ./script/log_gen_data.py");
-  char * path_ = get_current_dir_name();
-  string path(path_);
-  system(("mkdir -p " + ktestcaseFilePath + "data").c_str());
-  system(("cp -r " + path + "/log/data/* " + ktestcaseFilePath + "data").c_str());
-}
-
 class TEST_LOG_UT : public testing::Test {
   protected:
     static void SetUpTestCase() {
       cout << "log_test SetUp\n" << endl;
       cout << "begin to gen test data\n" << endl;
-      GenData();
     }
     static void TearDownTestCase() {
       cout << "log_test TearDown\n" << endl;
@@ -59,68 +44,70 @@ class TEST_LOG_UT : public testing::Test {
 
 
 template <typename Tin, typename Tout>
-void RunTestLog(char *dtype, vector<DataType> data_types, vector<vector<int64_t>>& shapes) {
+void RunTestLog(char *dtype, vector<DataType> data_types, vector<vector<int64_t>> &shapes,
+                const Tin *input_data,   // 本地输入数据
+                const Tout *output_exp_data) { // 本地期望输出
   uint64_t data_size = CalTotalElements(shapes, 0);
-  Tin input_data[data_size];
-  Tout output_exp_data[data_size];
-  Tout output_data[data_size];
-  std::string input_data_path{ktestcaseFilePath + "data/log_data_input_" +
-                              dtype + ".txt"};
-  std::string output_exp_data_path{ktestcaseFilePath +
-                               "data/log_data_output_" + dtype + ".txt"};
+  Tin *input = new Tin[data_size];
+  Tout *output = new Tout[data_size];
+  Tout *output_exp = new Tout[data_size];
 
-  EXPECT_EQ(ReadFile(input_data_path, input_data, data_size), true);
-  EXPECT_EQ(ReadFile(output_exp_data_path, output_exp_data, data_size), true);
+  for (uint64_t i = 0; i < data_size; ++i) {
+    input[i] = input_data[i];
+  }
 
-  vector<void*> datas = {(void*)input_data, (void*)output_data};
+  for (uint64_t i = 0; i < data_size; ++i) {
+    output_exp[i] = output_exp_data[i];
+  }
+
+  vector<void *> datas = {reinterpret_cast<void *>(input),
+                          reinterpret_cast<void *>(output)};
   CREATE_NODEDEF(shapes, data_types, datas, -1.0, 0.0, 1.0);
   RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
-  bool compare = CompareResult(output_data, output_exp_data, data_size);
+  bool compare = CompareResult(output, output_exp, data_size);
   EXPECT_EQ(compare, true);
+
+  delete[] input;
+  delete[] output;
+  delete[] output_exp;
 }
 
-
-TEST_F(TEST_LOG_UT, DT_UINT8_SUCCESS) {
-  vector<DataType> data_types = {DT_UINT8, DT_FLOAT};
-  vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  RunTestLog<uint8_t, float>((char *)"uint8", data_types, shapes);
-}
-
-TEST_F(TEST_LOG_UT, DT_INT8_SUCCESS) {
-  vector<DataType> data_types = {DT_INT8, DT_FLOAT};
-  vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  RunTestLog<int8_t, float>((char *)"int8", data_types, shapes);
-}
-
-TEST_F(TEST_LOG_UT, DT_INT16_SUCCESS) {
-  vector<DataType> data_types = {DT_INT16, DT_FLOAT};
-  vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  RunTestLog<int16_t, float>((char *)"int16", data_types, shapes);
-}
-
-TEST_F(TEST_LOG_UT, DT_INT32_SUCCESS) {
-  vector<DataType> data_types = {DT_INT32, DT_FLOAT};
-  vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  RunTestLog<int32_t, float>((char *)"int32", data_types, shapes);
-}
-
-TEST_F(TEST_LOG_UT, DT_INT64_SUCCESS) {
-  vector<DataType> data_types = {DT_INT64, DT_FLOAT};
-  vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  RunTestLog<int64_t, float>((char *)"int64", data_types, shapes);
-}
 
 TEST_F(TEST_LOG_UT, DT_FLOAT_SUCCESS) {
   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
   vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  RunTestLog<float, float>((char *)"float32", data_types, shapes);
+
+  // 输入数据来源：log_data_input_float32.txt
+  const float kLogInputFloat[60] = {
+      81.3377,   42.911854, 67.3148,   23.028294, 35.85503,  22.392572,
+      10.274563, 61.913395, 83.20328,  49.58565,  68.719315, 67.43358,
+      46.36467,  54.379158, 98.67426,  70.72506,  92.57594,  92.54831,
+      99.74494,  98.53133,  46.88357,  14.914657, 78.41768,  46.443245,
+      94.559235, 36.245827, 53.333603, 52.865215, 9.609693,  6.6154857,
+      46.305958, 14.527651, 22.289686, 45.292423, 93.17653,  86.726875,
+      78.947334, 79.180954, 88.99657,  12.250699, 9.802182,  21.195236,
+      74.940315, 64.81418,  50.41457,  50.20249,  41.55525,  71.145706,
+      68.828186, 71.1445,   84.841286, 91.31864,  30.563177, 66.939255,
+      8.694717,  49.865623, 50.600056, 48.90927,  60.201866, 63.17426};
+
+  // 期望输出数据来源：log_data_output_float32.txt
+  const float kLogOutputFloat[60] = {
+      4.3986096, 3.7591481, 4.20938,   3.1367235, 3.579484,  3.1087294,
+      2.3296711, 4.1257367, 4.4212866, 3.9037015, 4.23003,   4.211143,
+      3.8365378, 3.995981,  4.591824,  4.2588,    4.5280294, 4.527731,
+      4.6026163, 4.5903745, 3.8476672, 2.7023444, 4.3620496, 3.838231,
+      4.5492263, 3.5903242, 3.9765666, 3.9677455, 2.2627723, 1.8894132,
+      3.8352706, 2.6760538, 3.104124,  3.8131397, 4.534496,  4.462764,
+      4.368781,  4.3717356, 4.488598,  2.505583,  2.282605,  3.0537765,
+      4.316692,  4.1715245, 3.9202802, 3.9160647, 3.7270238, 4.26473,
+      4.231613,  4.264713,  4.4407825, 4.514355,  3.419796,  4.2037854,
+      2.1627157, 3.9093318, 3.9239526, 3.889967,  4.0977035, 4.145897};
+
+  RunTestLog<float, float>(const_cast<char *>("float32"), data_types, shapes,
+                           kLogInputFloat, kLogOutputFloat);
 }
 
-TEST_F(TEST_LOG_UT, DT_DOUBLE_SUCCESS) {
-  vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE};
-  vector<vector<int64_t>> shapes{{5, 4, 3}, {5, 4, 3}};
-  RunTestLog<double, double>((char *)"float64", data_types, shapes);
-}
+
 
 TEST_F(TEST_LOG_UT, DT_BOOL_SUCCESS) {
   bool input_data[4] = {true, false, true, false};

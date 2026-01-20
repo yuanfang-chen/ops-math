@@ -299,18 +299,22 @@ bool WriteFile(std::string file_name, T buf[], std::size_t size) {
 }
 
 template <typename T>
-void RunTestSquare(int flag) {
-  const auto data_name{ToDataName<T>()};
+void RunTestSquare(int flag, const std::uint64_t *dim_data, const std::uint64_t *shape_data, const T *input_data, const T *output_exp_data) {
+  // const auto data_name{ToDataName<T>()};
   if (flag == 0) {
     std::uint64_t dim[1];
-    std::string data_dim_path{squareTestcaseFilePath + "square/data/square_data_" +
-                              data_name + "_dim.txt"};
-    EXPECT_EQ(ReadFile(data_dim_path, dim, 1), true);
+    dim[0] = dim_data[0];
+    // std::string data_dim_path{squareTestcaseFilePath + "square/data/square_data_" +
+    //                           data_name + "_dim.txt"};
+    // EXPECT_EQ(ReadFile(data_dim_path, dim, 1), true);
 
     std::uint64_t shape[dim[0]];
-    std::string data_shape_path{squareTestcaseFilePath + "square/data/square_data_" +
-                                data_name + "_shape.txt"};
-    EXPECT_EQ(ReadFile(data_shape_path, shape, dim[0]), true);
+    for (std::uint64_t i = 0; i < dim[0]; i++) {
+      shape[i] = shape_data[i];
+   }
+    // std::string data_shape_path{squareTestcaseFilePath + "square/data/square_data_" +
+    //                             data_name + "_shape.txt"};
+    // EXPECT_EQ(ReadFile(data_shape_path, shape, dim[0]), true);
 
     std::vector<std::int64_t> dims(shape, shape + dim[0]);
     auto input1_size{SizeOf(dims)};
@@ -318,9 +322,12 @@ void RunTestSquare(int flag) {
     // T data1[input1_size];
     // T* data1 = new T[input1_size];
     T *data1 = (T *)malloc(input1_size * sizeof(T));
-    std::string data_path{squareTestcaseFilePath + "square/data/square_data_input_" +
-                          data_name + ".bin"};
-    EXPECT_EQ(ReadBinFile(data_path, data1, input1_size), true);
+    for (std::uint64_t i = 0; i < input1_size; i++) {
+      data1[i] = input_data[i];
+    }
+    // std::string data_path{squareTestcaseFilePath + "square/data/square_data_input_" +
+    //                       data_name + ".bin"};
+    // EXPECT_EQ(ReadBinFile(data_path, data1, input1_size), true);
     // T output[input1_size];
     // T* output = new T[input1_size];
     T *output = (T *)malloc(input1_size * sizeof(T));
@@ -333,10 +340,13 @@ void RunTestSquare(int flag) {
     // T expect_out[input1_size];
     // T* expect_out = new T[input1_size];
     T *expect_out = (T *)malloc(input1_size * sizeof(T));
-    std::string out_data_path{squareTestcaseFilePath +
-                              "square/data/square_data_output_" + data_name +
-                              ".bin"};
-    EXPECT_EQ(ReadBinFile(out_data_path, expect_out, input1_size), true);
+    for (std::uint64_t i = 0; i < input1_size; i++) {
+      expect_out[i] = output_exp_data[i];
+    }
+    // std::string out_data_path{squareTestcaseFilePath +
+    //                           "square/data/square_data_output_" + data_name +
+    //                           ".bin"};
+    // EXPECT_EQ(ReadBinFile(out_data_path, expect_out, input1_size), true);
     EXPECT_EQ(CompareResult(output, expect_out, input1_size), true);
     free(data1);
     free(output);
@@ -442,6 +452,26 @@ ADD_CASE(std::float_t, DT_FLOAT)
 ADD_CASE(std::double_t, DT_DOUBLE)
 ADD_CASE(std::complex<std::float_t>, DT_COMPLEX64)
 ADD_CASE(std::complex<std::double_t>, DT_COMPLEX128)
+
+TEST_F(TEST_SQUARE_UT, INPUT_DOUBLE_SUCC) {
+  onst std::uint64_t dim_data[] = {3};
+  const std::uint64_t shape_data[] = {3, 2, 3};
+  const std::double_t input_data[] = { 
+    -16402.371557568098,31184.491305749427,20654.268657188688,-99896.5374553138,-78771.8193964102,
+    10158.863572535221,66828.98600681915,81997.93141635446,35223.615180814,-54309.72660861235,
+    -16453.66222489126,-52077.48775084444,1879.8105129145988,60066.19899461744,-98088.152813315,
+    -16334.09901193701,98939.76615307,5456.29496717015
+  };
+
+  const std::double_t output_exp_data[] = {
+    269037792.71251893,972472497.9983616,426598813.763327,9979318195.560911,6204999531.020665,
+    103202509.08538309,4466113370.69963,6723660756.561171,1240703066.4060705,2949546404.302216,
+    270723000.6108136,2712064730.439353,3533687.564464247,3607948261.6609817,9621285722.328236,
+    266802790.53176165,9789077326.424175,29771154.768766306
+  }; 
+
+  RunTestSquare<std::double_t>(0, dim_data, shape_data, input_data, output_exp_data);
+}
 
 ADD_BIGDATA_CASE(std::int32_t, DT_INT32)
 ADD_BIGDATA_CASE(Eigen::half, DT_FLOAT16)
