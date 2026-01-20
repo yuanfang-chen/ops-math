@@ -724,7 +724,7 @@ __aicore__ inline void CastTwo<ST, MT, DT>::Process()
 // CAST_TEMPLATE_MIRCRO_CAST_DEINTER_CAST
 // CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER_CAST
 // CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST_CAST
-// CAST_TEMPLATE_MIRCRO_DEINTER_SHIFT
+// CAST_TEMPLATE_MICRO_DEINTER_SHIFT
 template <int id, typename ST, typename DT, typename MST, typename MMT, typename MDT,
     LoadDist ldDist, StoreDist stDist, RoundMode castMode1, RoundMode castMode2>
 class CastMicro {
@@ -843,7 +843,7 @@ __aicore__ inline void CastMicro<id, ST, DT, MST, MMT, MDT,
         ComputeCastCastDeinterCast(len, regLoop);
     } else if constexpr (id == CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST_CAST) {
         ComputeCastInterCastCast(len, regLoop);
-    } else if constexpr (id == CAST_TEMPLATE_MIRCRO_DEINTER_SHIFT) {
+    } else if constexpr (id == CAST_TEMPLATE_MICRO_DEINTER_SHIFT) {
         ComputeDeinterShift(len, regLoop);
     }
 }
