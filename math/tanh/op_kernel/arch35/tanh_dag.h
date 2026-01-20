@@ -15,7 +15,7 @@
 
 #ifndef CANN_CUSTOM_OPS_TANH_DAG_H
 #define CANN_CUSTOM_OPS_TANH_DAG_H
-
+ 
 #include "atvoss/util/dag.h"
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
@@ -140,7 +140,7 @@ struct TanhCustom : public Vec::ElemwiseUnaryOP<T, T> {
 template <typename U, typename T=float>
 struct TanhDAG {
     using OpCopyIn0 = Bind<Vec::CopyIn<U>, Placeholder::In0<U>>;
-
+    
     using OpCopyIn0Cast = Bind<Vec::Cast<T, U, CAST_MODE_NONE>, OpCopyIn0>;
     using OpResult1 = Bind<TanhDag1::TanhCustom<T>, OpCopyIn0Cast>;
     using OpResultCast = Bind<Vec::Cast<U, T, CAST_MODE_RINT>, OpResult1>;

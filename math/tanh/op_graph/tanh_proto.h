@@ -41,3 +41,4 @@ REG_OP(Tanh)
 } // namespace ge
 
 #endif // OPS_OP_PROTO_INC_TANH_H_
+
