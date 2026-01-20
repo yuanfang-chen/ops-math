@@ -136,6 +136,7 @@ namespace op {
 inline bool IsReduceNonContiguousSupport(const aclTensor* x)
 {
     constexpr int MAX_DIM_SUPPORT = 4;
+    constexpr int MIN_DIM_SUPPORT = 1;
     if (!op::Validate(x)) { // 校验偏移是否越界
         OP_LOGE(ACL_ERROR_INVALID_PARAM, "INvalid input tensor: %s", x->ToString().GetString());
         return false;
@@ -144,8 +145,8 @@ inline bool IsReduceNonContiguousSupport(const aclTensor* x)
     auto viewShape = x->GetViewShape();
     auto viewStrides = x->GetViewStrides();
 
-    if (viewShape.GetDimNum() > MAX_DIM_SUPPORT) { // 不支持大于4维
-        OP_LOGD(" NonContiguous not Support dim > 4");
+    if (viewShape.GetDimNum() > MAX_DIM_SUPPORT || viewShape.GetDimNum() < MIN_DIM_SUPPORT) { // 不支持大于4维和标量
+        OP_LOGD(" NonContiguous only Support 1<=dim<=4, but the current dimnum is %d", viewShape.GetDimNum());
         return false;
     }
     if(viewStrides[viewShape.GetDimNum() - 1] <= 0){
