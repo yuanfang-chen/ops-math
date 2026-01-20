@@ -54,7 +54,6 @@ private:
 
 private:
     TPipe* pipe_;
-    // TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
     TQueBind<TPosition::VECOUT, TPosition::GM, BUFFER_NUM> outQueue;
     TBuf<TPosition::VECCALC> WorkBuf;
     GlobalTensor<T> xGm;
