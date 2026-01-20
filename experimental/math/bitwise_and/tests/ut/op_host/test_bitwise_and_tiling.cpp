@@ -32,17 +32,17 @@ protected:
     }
 };
 
-TEST_F(BitwiseAndTiling, ascend9101_test_tiling_INT32_001)
+TEST_F(BitwiseAndTiling, ascend9101_test_tiling_INT16_001)
 {
     optiling::BitwiseAndCompileInfo compileInfo = {40, 196608, false};
     gert::TilingContextPara tilingContextPara(
         "BitwiseAnd",
         {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_INT32, ge::FORMAT_ND},
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1024, 1024}, {1024, 1024}}, ge::DT_INT16, ge::FORMAT_ND},
+            {{{1024, 1024}, {1024, 1024}}, ge::DT_INT16, ge::FORMAT_ND},
         },
         {
-            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1024, 1024}, {1024, 1024}}, ge::DT_INT16, ge::FORMAT_ND},
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
