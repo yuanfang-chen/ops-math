@@ -4,7 +4,12 @@
 
 | 产品 | 是否支持 |
 | ---- | :----:|
-|Ascend 950PR/Ascend 950DT</term>|√|
+|Ascend 950PR/Ascend 950DT|√|
+|Atlas A3 训练系列产品/Atlas A3 推理系列产品|√|
+|Atlas A2 训练系列产品/Atlas A2 推理系列产品|√|
+|Atlas 200I/500 A2推理产品|×|
+|Atlas 推理系列产品|√|
+|Atlas 训练系列产品|√|
 
 ## 功能说明
 
@@ -68,4 +73,4 @@
 
 | 调用方式 | 调用样例                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| 图模式调用 | [test_geir_sort_with_index](./examples/test_geir_sort_with_index.cpp) | 通过[算子IR](./op_graph/less_proto.h)构图方式调用SortWithIndex算子。 |
+| aclnn调用 | [test_aclnn_sort_with_index](./examples/test_aclnn_sort_with_index.cpp) | 通过[aclnnTopK](./docs/aclnnTopK.md)接口方式调用SortWithIndex算子。 |
