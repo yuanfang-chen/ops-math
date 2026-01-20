@@ -135,7 +135,7 @@ __global__ __aicore__ void cast(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR
         templateId == CAST_TEMPLATE_MIRCRO_CAST_DEINTER || templateId == CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER ||
         templateId == CAST_TEMPLATE_MIRCRO_CAST_CAST || templateId == CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST ||
         templateId == CAST_TEMPLATE_MIRCRO_CAST_DEINTER_CAST || templateId == CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER_CAST ||
-        templateId == CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST_CAST || templateId == CAST_TEMPLATE_MIRCRO_DEINTER_SHIFT) {
+        templateId == CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST_CAST || templateId == CAST_TEMPLATE_MICRO_DEINTER_SHIFT) {
         constexpr AscendC::MicroAPI::LoadDist ldDist = AscendcCast::ToLoadDist<regCopyInMode>();
         constexpr AscendC::MicroAPI::StoreDist stDist = AscendcCast::ToStoreDist<regCopyOutMode>();
         constexpr AscendC::RoundMode rMode1 = AscendcCast::ToRoundMode<castMode1>();
