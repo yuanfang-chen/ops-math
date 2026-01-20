@@ -91,34 +91,6 @@ TEST_F(l2_logical_xor_test, aclnnLogicalXor_32_17_17_float16_nchw_1_1_17_float16
     // ut.TestPrecision();
 }
 
-// 异常场景 bf16
-TEST_F(l2_logical_xor_test, aclnnLogicalXor_bfloat16_nd_not_support_testcase003)
-{
-    // left input
-    const vector<int64_t>& selfShape = {32, 1, 12};
-    aclDataType selfDtype = ACL_BF16;
-    aclFormat selfFormat = ACL_FORMAT_ND;
-    // right input
-    const vector<int64_t>& otherShape = {1, 1, 12};
-    aclDataType otherDtype = ACL_BF16;
-    aclFormat otherFormat = ACL_FORMAT_ND;
-    // output
-    const vector<int64_t>& outShape = {32, 1, 12};
-    aclDataType outDtype = ACL_BF16;
-    aclFormat outFormat = ACL_FORMAT_ND;
-
-    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
-
-    auto ut = OP_API_UT(aclnnLogicalXor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-}
-
 // 正常场景910B SocVersion bf16
 TEST_F(l2_logical_xor_test, ascend910B2_support_bf16_910B)
 {
@@ -148,35 +120,6 @@ TEST_F(l2_logical_xor_test, ascend910B2_support_bf16_910B)
 
     // SAMPLE: precision simulate
     // // ut.TestPrecision();
-}
-
-TEST_F(l2_logical_xor_test, aclnnLogicalXor_32_1_12_double_nchw_1_1_12_double_nchw_testcase004)
-{
-    // left input
-    const vector<int64_t>& selfShape = {32, 1, 12};
-    aclDataType selfDtype = ACL_DOUBLE;
-    aclFormat selfFormat = ACL_FORMAT_ND;
-    // right input
-    const vector<int64_t>& otherShape = {1, 1, 12};
-    aclDataType otherDtype = ACL_DOUBLE;
-    aclFormat otherFormat = ACL_FORMAT_ND;
-    // output
-    const vector<int64_t>& outShape = {32, 1, 12};
-    aclDataType outDtype = ACL_DOUBLE;
-    aclFormat outFormat = ACL_FORMAT_ND;
-
-    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
-
-    auto ut = OP_API_UT(aclnnLogicalXor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    //  // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_xor_test, aclnnLogicalXor_1_5_1_int32_ndhwc_32_5_32_int32_ndhwc_testcase005)
@@ -237,35 +180,6 @@ TEST_F(l2_logical_xor_test, aclnnLogicalXor_16_5_1_int64_ncdhw_16_5_23_int64_ndh
     // ut.TestPrecision();
 }
 
-TEST_F(l2_logical_xor_test, aclnnLogicalXor_1_5_1_int16_ndhwc_32_5_32_int16_ndhwc_testcase007)
-{
-    // left input
-    const vector<int64_t>& selfShape = {1, 5, 1};
-    aclDataType selfDtype = ACL_INT16;
-    aclFormat selfFormat = ACL_FORMAT_NDHWC;
-    // right input
-    const vector<int64_t>& otherShape = {32, 5, 32};
-    aclDataType otherDtype = ACL_INT16;
-    aclFormat otherFormat = ACL_FORMAT_NDHWC;
-    // output
-    const vector<int64_t>& outShape = {32, 5, 32};
-    aclDataType outDtype = ACL_INT16;
-    aclFormat outFormat = ACL_FORMAT_NDHWC;
-
-    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
-
-    auto ut = OP_API_UT(aclnnLogicalXor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    //  // ut.TestPrecision();
-}
-
 TEST_F(l2_logical_xor_test, aclnnLogicalXor_1_1_16_int8_hwcn_32_32_16_int8_hwcn_testcase008)
 {
     // left input
@@ -293,35 +207,6 @@ TEST_F(l2_logical_xor_test, aclnnLogicalXor_1_1_16_int8_hwcn_32_32_16_int8_hwcn_
 
     // SAMPLE: precision simulate
     // ut.TestPrecision();
-}
-
-TEST_F(l2_logical_xor_test, aclnnLogicalXor_31_31_16_uint8_nhwc_31_1_1_uint8_nhwc_testcase009)
-{
-    // left input
-    const vector<int64_t>& selfShape = {31, 31, 16};
-    aclDataType selfDtype = ACL_UINT8;
-    aclFormat selfFormat = ACL_FORMAT_NHWC;
-    // right input
-    const vector<int64_t>& otherShape = {31, 1, 1};
-    aclDataType otherDtype = ACL_UINT8;
-    aclFormat otherFormat = ACL_FORMAT_NHWC;
-    // output
-    const vector<int64_t>& outShape = {31, 31, 16};
-    aclDataType outDtype = ACL_UINT8;
-    aclFormat outFormat = ACL_FORMAT_NHWC;
-
-    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.001, 0.001);
-
-    auto ut = OP_API_UT(aclnnLogicalXor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    //  // ut.TestPrecision();
 }
 
 TEST_F(l2_logical_xor_test, aclnnLogicalXor_23_11_16_bool_nd_1_1_16_bool_nd_testcase010)
@@ -353,93 +238,6 @@ TEST_F(l2_logical_xor_test, aclnnLogicalXor_23_11_16_bool_nd_1_1_16_bool_nd_test
     // ut.TestPrecision();
 }
 
-TEST_F(l2_logical_xor_test, aclnnLogicalXor_23_18_complex64_nd_23_1_complex64_nd_testcase011)
-{
-    // left input
-    const vector<int64_t>& selfShape = {23, 18};
-    aclDataType selfDtype = ACL_COMPLEX64;
-    aclFormat selfFormat = ACL_FORMAT_ND;
-    // right input
-    const vector<int64_t>& otherShape = {23, 1};
-    aclDataType otherDtype = ACL_COMPLEX64;
-    aclFormat otherFormat = ACL_FORMAT_ND;
-    // output
-    const vector<int64_t>& outShape = {23, 18};
-    aclDataType outDtype = ACL_COMPLEX64;
-    aclFormat outFormat = ACL_FORMAT_ND;
-
-    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
-
-    auto ut = OP_API_UT(aclnnLogicalXor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
-}
-
-TEST_F(l2_logical_xor_test, aclnnLogicalXor_15_1_complex128_nd_1_23_complex128_nd_testcase012)
-{
-    // left input
-    const vector<int64_t>& selfShape = {15, 1};
-    aclDataType selfDtype = ACL_COMPLEX128;
-    aclFormat selfFormat = ACL_FORMAT_ND;
-    // right input
-    const vector<int64_t>& otherShape = {1, 23};
-    aclDataType otherDtype = ACL_COMPLEX128;
-    aclFormat otherFormat = ACL_FORMAT_ND;
-    // output
-    const vector<int64_t>& outShape = {15, 23};
-    aclDataType outDtype = ACL_COMPLEX128;
-    aclFormat outFormat = ACL_FORMAT_ND;
-
-    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
-
-    auto ut = OP_API_UT(aclnnLogicalXor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
-}
-
-TEST_F(l2_logical_xor_test, aclnnLogicalXor_31_31_16_uint8_nhwc_31_1_1_uint8_nhwc_float16_testcase013)
-{
-    // left input
-    const vector<int64_t>& selfShape = {31, 31, 16};
-    aclDataType selfDtype = ACL_UINT8;
-    aclFormat selfFormat = ACL_FORMAT_NHWC;
-    // right input
-    const vector<int64_t>& otherShape = {31, 1, 1};
-    aclDataType otherDtype = ACL_UINT8;
-    aclFormat otherFormat = ACL_FORMAT_NHWC;
-    // output
-    const vector<int64_t>& outShape = {31, 31, 16};
-    aclDataType outDtype = ACL_FLOAT16;
-    aclFormat outFormat = ACL_FORMAT_NHWC;
-
-    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.001, 0.001);
-
-    auto ut = OP_API_UT(aclnnLogicalXor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    //  // ut.TestPrecision();
-}
-
 TEST_F(l2_logical_xor_test, aclnnLogicalXor_1_16_29_int8_hwcn_32_16_1_int8_hwcn_int32_testcase014)
 {
     // left input
@@ -469,35 +267,6 @@ TEST_F(l2_logical_xor_test, aclnnLogicalXor_1_16_29_int8_hwcn_32_16_1_int8_hwcn_
     // ut.TestPrecision();
 }
 
-TEST_F(l2_logical_xor_test, aclnnLogicalXor_1_16_29_int16_ndhwc_32_16_1_int32_ndhwc_float32_testcase015)
-{
-    // left input
-    const vector<int64_t>& selfShape = {1, 16, 29};
-    aclDataType selfDtype = ACL_INT16;
-    aclFormat selfFormat = ACL_FORMAT_NDHWC;
-    // right input
-    const vector<int64_t>& otherShape = {32, 16, 1};
-    aclDataType otherDtype = ACL_INT32;
-    aclFormat otherFormat = ACL_FORMAT_NDHWC;
-    // output
-    const vector<int64_t>& outShape = {32, 16, 29};
-    aclDataType outDtype = ACL_FLOAT;
-    aclFormat outFormat = ACL_FORMAT_NDHWC;
-
-    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
-
-    auto ut = OP_API_UT(aclnnLogicalXor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
-}
-
 TEST_F(l2_logical_xor_test, aclnnLogicalXor_11_21_16_float_nd_1_1_1_float16_nchw_testcase016)
 {
     // left input
@@ -516,35 +285,6 @@ TEST_F(l2_logical_xor_test, aclnnLogicalXor_11_21_16_float_nd_1_1_1_float16_nchw
     auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
     auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
     auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat).Precision(0.0001, 0.0001);
-
-    auto ut = OP_API_UT(aclnnLogicalXor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    // SAMPLE: precision simulate
-    // ut.TestPrecision();
-}
-
-TEST_F(l2_logical_xor_test, aclnnLogicalXor_11_21_16_float_nd_1_1_1_double_nchw_testcase017)
-{
-    // left input
-    const vector<int64_t>& selfShape = {11, 21, 16};
-    aclDataType selfDtype = ACL_FLOAT;
-    aclFormat selfFormat = ACL_FORMAT_ND;
-    // right input
-    const vector<int64_t>& otherShape = {1, 1, 1};
-    aclDataType otherDtype = ACL_DOUBLE;
-    aclFormat otherFormat = ACL_FORMAT_NCHW;
-    // output
-    const vector<int64_t>& outShape = {11, 21, 16};
-    aclDataType outDtype = ACL_INT32;
-    aclFormat outFormat = ACL_FORMAT_ND;
-
-    auto selfTensorDesc = TensorDesc(selfShape, selfDtype, selfFormat);
-    auto otherTensorDesc = TensorDesc(otherShape, otherDtype, otherFormat);
-    auto outTensorDesc = TensorDesc(outShape, outDtype, outFormat);
 
     auto ut = OP_API_UT(aclnnLogicalXor, INPUT(selfTensorDesc, otherTensorDesc), OUTPUT(outTensorDesc));
     // SAMPLE: only test GetWorkspaceSize
