@@ -1986,6 +1986,26 @@
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/tril/README.md">tril</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>将输入的self张量的最后二维（按shape从左向右数）沿对角线的右上部分置零。参数diagonal可正可负，默认为零，正数表示主对角线向右上方向移动，负数表示主对角线向左下方向移动。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
+    <td><a href="../../conversion/triu/README.md">triu</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>将输入的self张量的最后二维（按shape从左向右数）沿对角线的左下部分置零。参数diagonal可正可负，默认为零，正数表示主对角线向右上方向移动，负数表示主对角线向左下方向移动。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/unsqueeze">unsqueeze</a></td>
     <td>×</td>
     <td>×</td>
@@ -2003,6 +2023,96 @@
     <td>√</td>
     <td>AI Core</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/drop_out_do_mask/README.md">drop_out_do_mask</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>训练过程中，按照概率prob随机将输入中的元素置零，并将输出按照1/(1-prob)的比例放大。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/random_standard_normal_v2/README.md">random_standard_normal_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>返回标准正态分布的随机数列。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/random_uniform_v2/README.md">random_uniform_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>返回均匀分布的随机数列。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/stateless_bernoulli/README.md">stateless_bernoulli</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>从伯努利分布中提取二进制随机数（0 或 1），prob为生成二进制随机数的概率，输入的张量用于指定shape。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/stateless_drop_out_gen_mask/README.md">stateless_drop_out_gen_mask</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>根据seed、seed1和offset，计算随机数输入参数key和counter，其次调用philox_random算法生成随机数，在调用uniform算法完成uint32类型随机数的归一化，最后调用compare_scalar比较函数完成mask结果输出。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/stateless_random_normal_v2/README.md">stateless_random_normal_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>返回一个随机数张量，该随机数是从独立正态分布中获取。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/stateless_random_uniform_v2/README.md">stateless_random_uniform_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>返回一个随机数张量，该随机数是从独立均匀分布中获取。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/stateless_randperm/README.md">stateless_randperm</a></td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/truncated_normal_v2/README.md">truncated_normal_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>返回标准正态分布的随机数列。</td>
   </tr>
   <tr>
     <td>math</td>
