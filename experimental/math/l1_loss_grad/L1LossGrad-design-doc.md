@@ -248,13 +248,13 @@ Kernel侧核心分为 Init 初始化阶段和 Process 计算阶段，其中 Proc
 |      支持的芯片版本       | 涉及勾选 |
 | :-----------------------: | :------: |
 |   香橙派OrangePi AIpro    |          |
-| Atlas 200I/500 A2推理产品 |    √     |
+| Atlas 200I/500 A2推理产品 |          |
 |      Atlas 800I/T A2      |    √     |
 
 ### 3.4 算子约束限制
 
 - 不支持广播：输入张量 `grads`、`predict` 和 `label` 的形状必须完全一致，不支持通过广播机制对齐形状。
-- 数据类型一致性：输入参数 `grads`、`predict` 和 `label` 的数据类型必须保持一致，且仅支持 `float16`、`float32`、`bfloat16`。
+- 数据类型一致性：输入参数 `grads`、`predict` 和 `label` 的数据类型必须保持一致并且仅支持 `float16`、`float32`、`bfloat16`。
 - 属性取值限制：`reduction` 属性仅支持字符串 `"mean"`、`"sum"` 或 `"none"`，若传入其他值将报错。
 
 # 4特性交叉分析
@@ -272,5 +272,5 @@ Kernel侧核心分为 Init 初始化阶段和 Process 计算阶段，其中 Proc
 
 ## 5.2兼容性分析
 
-新算子，不涉及兼容性分析
+新算子,不涉及兼容性分析
 
