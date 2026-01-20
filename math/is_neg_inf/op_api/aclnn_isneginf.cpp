@@ -25,7 +25,7 @@
 #include "opdev/op_dfx.h"
 #include "opdev/op_log.h"
 #include "opdev/platform.h"
-#include "conversion/fill/op_api/fill.h"
+#include "conversion/fill/op_host/op_api/fill.h"
 
 using namespace op;
 #ifdef __cplusplus
