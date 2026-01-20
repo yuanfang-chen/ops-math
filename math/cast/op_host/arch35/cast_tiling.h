@@ -99,7 +99,7 @@ private:
     int64_t GetDtypeBitSize(uint8_t dtype);
     int64_t GetGeDtypeBitSize(ge::DataType dtype);
     int64_t GetUbFormer(int64_t inputTypeBitSize, int64_t outputTypeBitSize);
-    bool IsSimt();
+    bool isSimt();
     ge::DataType TransAclToGeDataType(int32_t aclType);
 
     int64_t coreNum_{ 0 };      // syscfg
