@@ -241,7 +241,7 @@ Kernel侧核心分为 Init 初始化阶段和 Process 计算阶段，其中 Proc
 
 归约系数（Mean Reduction）的计算位置不同：因为TBE算子是在图构建阶段（Python端）分析Shape并计算归约系数（`cof = 1/N`），同时在DSL中混入了针对$N \approx 0$的数值保护分支逻辑（构造`inf_data`）。因此，AscendC采用Host与Device分离的设计，将归约系数`scaleValue`的计算以及输入Shape的合法性校验完全移至Host侧Tiling阶段完成，Kernel侧不再包含分支判断逻辑，仅需执行单纯的标量乘法（`Muls`），提升了流水线效率。
 
-流水线调度的控制方式不同：因为TBE依赖`auto_schedule`自动生成数据搬运和计算的流水线，开发者在DSL中只关注计算逻辑。因此，AscendC实现中，开发者需显式构建`CopyIn` -> `Compute` -> `CopyOut`的三阶段流水线，通过手动管理`TQue`队列和内存同步，实现了对数据搬运粒度（Tile）和双缓冲（Double Buffer）机制的精确控制。
+流水线调度的控制方式不同：因为TBE依赖`auto_schedule`自动生成数据搬运和计算的流水线，开发者在DSL中只关注计算逻辑。因此，AscendC实现中，开发者需显式构建`CopyIn` -> `Compute` -> `CopyOut`的三阶段流水线，通过手动管理`TQue`队列和内存同步，实现了对数据搬运粒度（Tile）和双缓冲（Double Buffer）机制的精确控制.
 
 ## 3.3支持硬件
 
