@@ -196,6 +196,12 @@ void Im2ColTiling::ShowNHWCTilingData()
 void Im2ColTiling::ShowSIMTTilingData()
 {
     ShowBaseTilingData();
+    auto tilingData = context_->GetTilingData<Im2ColSIMTTilingData>();
+    OP_LOGI(context_, "tiling data: convHSize %ld, convWSize %ld", tilingData->convHSize, tilingData->convWSize);
+    OP_LOGI(
+        context_, "\t: realCoreNum %ld, blockFactor %d, blockTailFactor: %u, mainCoreNum %d, threadNum %d",
+        tilingData->realCoreNum, tilingData->blockFactor, tilingData->blockTailFactor, tilingData->mainCoreNum,
+        tilingData->threadNum);
 }
 
 ge::graphStatus Im2ColTiling::CheckKSizes(const gert::RuntimeAttrs* attrs)
@@ -335,6 +341,28 @@ ge::graphStatus Im2ColTiling::Tiling4SIMT()
     isPadding_ = false;
     ubAxis_ = 0;
 
+    // 输入信息
+    auto tilingData = context_->GetTilingData<Im2ColSIMTTilingData>();
+    tilingData->input = input_;
+    tilingData->convWSize = convKernelNumInWidth_;
+    tilingData->convHSize = convKernelNumInHeight_;
+
+    // 分核信息
+    uint64_t totalElement = static_cast<uint64_t>(input_.N) * input_.C * input_.hKernelSize * input_.wKernelSize *
+                            convKernelNumInHeight_ * convKernelNumInWidth_;
+    // SIMT只关注element，所以分核简化为一维，和纯搬运一致
+    uint32_t sideLengthFactor = Ops::Base::GetVRegSize(context_) / 2 / dSize_;
+    uint32_t alignEleBlockCount = Ops::Base::CeilDiv(totalElement, static_cast<uint64_t>(sideLengthFactor));
+    uint32_t cores = std::min(coreNum_, alignEleBlockCount);
+    tilingData->realCoreNum = cores;
+    tilingData->blockFactor = Ops::Base::CeilDiv(alignEleBlockCount, cores) * sideLengthFactor;
+    tilingData->mainCoreNum = (alignEleBlockCount % cores == 0) ? cores : (alignEleBlockCount % cores);
+    tilingData->blockTailFactor = tilingData->blockFactor - sideLengthFactor;
+    OP_LOGI(context_->GetNodeName(), "Get block split alignEleBlockCount: %ld", alignEleBlockCount);
+    tilingData->threadNum = Ops::Base::GetSimtMaxThreadNum(context_) / 2;
+
+    // 打印 tiling data
+    ShowSIMTTilingData();
     return ge::GRAPH_SUCCESS;
 }
 
