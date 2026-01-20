@@ -285,13 +285,12 @@ ge::graphStatus UnfoldGradTiling::Tiling4Block()
         neededAmountForOneSize = step;
     }
 
-    // 计算ub使用Trans的上限
-    int64_t colHandleNum = ubSizeT2 / (TRANS_BLOCK * FP32_TYPESIZE) /neededAmountForOneSize * size;
-    // 判断size是否超出
-    sizeLevel = neededAmountForOneSize > colHandleNum ? 1 : 0;
-
     if (dim == inputSizeLength - 1) {
         // 最后一轴的情况下：对BigSize进行处理
+        // 计算ub使用Trans的上限
+        int64_t colHandleNum = ubSizeT2 / (TRANS_BLOCK * FP32_TYPESIZE) /neededAmountForOneSize * size;
+        // 判断size是否超出
+        sizeLevel = neededAmountForOneSize > colHandleNum ? 1 : 0;
         if (sizeLevel == 1){
             handleNUMOnceIterationPerCore = gradOutSizeDim * size;
             // 计算size对齐32占用空间
