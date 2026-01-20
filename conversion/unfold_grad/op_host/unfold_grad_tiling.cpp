@@ -44,8 +44,8 @@ constexpr int32_t TYPE_MODE3 = 3; // 为bf16
 constexpr uint32_t ONE_OPERATION_TQUE_NUM = 2;
 constexpr uint32_t ONE_OPERATION_TQUE_SIZE = 17;
 constexpr uint32_t BIG_SIZE = 1000;
-constexpr uint32_t SIZE_LEVEL_NORMAL = 0 // under the limit of UB Trans
-constexpr uint32_t SIZE_LEVEL_BIG = 1 // beyond the limit of UB Trans
+constexpr uint32_t SIZE_LEVEL_NORMAL = 0; // under the limit of UB Trans
+constexpr uint32_t SIZE_LEVEL_BIG = 1; // beyond the limit of UB Trans
 } // namespace
 
 namespace optiling {

@@ -65,6 +65,7 @@ public:
     ge::graphStatus GetPlatformInfo();
     ge::graphStatus GetInputTensorInfo();
     ge::graphStatus SetAttrParams();
+    ge::graphStatus TilingBlock4SizeLevelBig();
     ge::graphStatus Tiling4Block();
     uint64_t GetTilingKey();
     bool GetDataTypeKey(ge::DataType dataType);
