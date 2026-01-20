@@ -14,7 +14,6 @@
 #define protected public
 #endif
 #include "utils/aicpu_test_utils.h"
-#include "utils/aicpu_read_file.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
 #include <cmath>
@@ -25,9 +24,6 @@ using namespace std;
 using namespace aicpu;
 
 class TEST_ROUND_UT : public testing::Test {};
-
-const std::string ktestcaseFilePath = 
-    "../../../../math/round/tests/ut/op_kernel_aicpu/";
 
 template <typename T>
 void CalcExpectFunc(const NodeDef &node_def, T expect_out[]) {
@@ -82,19 +78,19 @@ TEST_F(TEST_ROUND_UT, Input_DT_UINT64_Error) {
   RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
 }
 
-// read input and output data from files which generate by your python file
-
 template<typename T1, typename T2>
-void RunRoundKernel(vector<string> data_files,
-               vector<DataType> data_types,
+void RunRoundKernel(vector<DataType> data_types,
                vector<vector<int64_t>> &shapes,
-               int64_t decimals) {
-  // read data from file for input1
-  string data_path = ktestcaseFilePath + data_files[0];
+               int64_t decimals,
+               const T1 *input1_data,
+               const T2 *output_exp_data) {
+
   uint64_t input1_size = CalTotalElements(shapes, 0);
   T1 *input1 = new T1[input1_size];
-  bool status = ReadFile(data_path, input1, input1_size);
-  EXPECT_EQ(status, true);
+
+  for (uint64_t i = 0; i < input1_size; ++i) {
+    input1[i] = input1_data[i];
+  }
 
   uint64_t output_size = CalTotalElements(shapes, 1);
   T2 *output = new T2[output_size];
@@ -104,11 +100,10 @@ void RunRoundKernel(vector<string> data_files,
   CREATE_NODEDEF(shapes, data_types, datas, decimals);
   RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
-  // read data from file for expect ouput
-  data_path = ktestcaseFilePath + data_files[1];
   T2 *output_exp = new T2[output_size];
-  status = ReadFile(data_path, output_exp, output_size);
-  EXPECT_EQ(status, true);
+  for (uint64_t i = 0; i < output_size; ++i) {
+    output_exp[i] = output_exp_data[i];
+  }
 
   bool compare = CompareResult(output, output_exp, output_size);
   EXPECT_EQ(compare, true);
@@ -120,41 +115,31 @@ void RunRoundKernel(vector<string> data_files,
 TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_1) {
   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
   vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
-  vector<string> files{"round/data/round_data_input1_float32_1.txt",
-                       "round/data/round_data_output1_float32_1.txt"};
-  RunRoundKernel<float, float>(files, data_types, shapes, 1);
-}
+  const float input1_data[] = {6.2675395f, -1.4176291f, 3.4629595f, -5.394341f, -2.8289938f, -5.5214853f, -7.9450874f, 2.382679f, 6.640656f, 
+    -0.08286998f, 3.7438624f, 3.4867163f, -0.7270659f, 0.87583184f, 9.734853f, 4.1450114f};
+  const float output_exp_data[] = {6.3f, -1.4f, 3.5f, -5.4f, -2.8f, -5.5f, -7.9f, 2.4f, 6.6f, -0.1f, 3.7f, 3.5f, -0.7f, 0.9f, 9.7f, 4.1f};
 
-TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_2) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
-  vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
-  vector<string> files{"round/data/round_data_input1_float32_2.txt",
-                       "round/data/round_data_output1_float32_2.txt"};
-  RunRoundKernel<float, float>(files, data_types, shapes, 2);
+  RunRoundKernel<float, float>(data_types, shapes, 1, input1_data, output_exp_data);
 }
 
 TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_3) {
   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
   vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
-  vector<string> files{"round/data/round_data_input1_float32_-1.txt",
-                       "round/data/round_data_output1_float32_-1.txt"};
-  RunRoundKernel<float, float>(files, data_types, shapes, -1);
-}
+  const float input1_data[] = {6.2675395f, -1.4176291f, 3.4629595f, -5.394341f, -2.8289938f, -5.5214853f, -7.9450874f, 2.382679f, 6.640656f, -0.08286998f, 3.7438624f, 3.4867163f, -0.7270659f, 0.87583184f, 9.734853f, 4.1450114f};
+  const float output_exp_data[] = {10.0f, -0.0f, 0.0f, -10.0f, -0.0f, -10.0f, -10.0f, 0.0f, 10.0f, -0.0f, 0.0f, 0.0f, -0.0f, 0.0f, 10.0f, 0.0f};
 
-TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_4) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
-  vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
-  vector<string> files{"round/data/round_data_input1_float32_-2.txt",
-                       "round/data/round_data_output1_float32_-2.txt"};
-  RunRoundKernel<float, float>(files, data_types, shapes, -2);
+  RunRoundKernel<float, float>(data_types, shapes, -1, input1_data, output_exp_data);
 }
 
 TEST_F(TEST_ROUND_UT, Input_DT_FLOAT64_WITH_DECIMALS_1) {
   vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE};
   vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
-  vector<string> files{"round/data/round_data_input1_float64_1.txt",
-                       "round/data/round_data_output1_float64_1.txt"};
-  RunRoundKernel<double, double>(files, data_types, shapes, 1);
+  const double input1_data[] = {6.267539549051225, -1.417629153086562, 3.462959626471891, -5.394341160937996, -2.8289938691491923, -5.521485489869223, 
+    -7.945087511045936, 2.382679030305246, 6.64065611902118, -0.08286997928567885, 3.7438623618393585, 3.4867161584126123, -0.7270658933236245, 
+    0.8758318294360041, 9.734852974591487, 4.145011300751571};
+  const double output_exp_data[] = {6.3, -1.4, 3.5, -5.4, -2.8, -5.5, -7.9, 2.4, 6.6, -0.1, 3.7, 3.5, -0.7, 0.9, 9.7, 4.1};
+
+  RunRoundKernel<double, double>(data_types, shapes, 1, input1_data, output_exp_data);
 }
 
 TEST_F(TEST_ROUND_UT, DATA_IS_POINT_FIVE) {

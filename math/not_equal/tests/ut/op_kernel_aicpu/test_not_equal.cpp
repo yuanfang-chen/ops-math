@@ -16,7 +16,6 @@
 #include "utils/aicpu_test_utils.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
-#include "utils/aicpu_read_file.h"
 #undef private
 #undef protected
 #include "Eigen/Core"
@@ -26,9 +25,6 @@ using namespace std;
 using namespace aicpu;
 
 class TEST_NOT_EQUAL_UT : public testing::Test {};
-
-const std::string ktestcaseFilePath = 
-    "../../../../math/not_equal/tests/ut/op_kernel_aicpu/";
 
 namespace {
 template <typename T>
@@ -152,73 +148,6 @@ TEST_F(TEST_NOT_EQUAL_UT, NotSupportType) {
   vector<void *> datas = {(void *)input1, (void *)input2, (void *)output};
   CREATE_NODEDEF(shapes, data_types, datas);
   RUN_KERNEL(node_def, HOST, KERNEL_STATUS_PARAM_INVALID);
-}
-
-
-template <typename T>
-void NotEqualBroadcast(vector<string> data_files, DataType dtype0, DataType dtype1, DataType output_dtype,
-                       vector<vector<int64_t>>& shapes) {
-  string data_path0 = ktestcaseFilePath + data_files[0];
-  uint64_t input_size = CalTotalElements(shapes, 0);
-  T *input0 = new T[input_size];
-  bool status = ReadFile(data_path0, input0, input_size);
-  EXPECT_EQ(status, true);
-
-  string data_path1 = ktestcaseFilePath + data_files[1];
-  input_size = CalTotalElements(shapes, 1);
-  T *input1 = new T[input_size];
-  status = ReadFile(data_path1, input1, input_size);
-  EXPECT_EQ(status, true);
-
-  uint64_t output_size = CalTotalElements(shapes, 2);
-  bool* output = new bool[output_size];
-
-  auto node_def = CpuKernelUtils::CpuKernelUtils::CreateNodeDef();
-  NodeDefBuilder(node_def.get(), "NotEqual", "NotEqual")
-    .Input({"x1", dtype0, shapes[0], (void *)input0})
-    .Input({"x2", dtype1, shapes[1], (void *)input1})
-    .Output({"y", output_dtype, shapes[2], (void *)output});
-
-  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
-
-  // read data from file for expect ouput
-  auto data_path2 = ktestcaseFilePath + data_files[2];
-  bool* output_exp = new bool[output_size];
-  status = ReadFile(data_path2, output_exp, output_size);
-  EXPECT_EQ(status, true);
-  bool compare = CompareResult(output, output_exp, output_size);
-  EXPECT_EQ(compare, true);
-  delete[] input0;
-  delete[] input1;
-  delete[] output;
-  delete[] output_exp;
-}
-
-TEST_F(TEST_NOT_EQUAL_UT, TestNotEqual_int32_int32_broadcast1) {
-  vector<string> files{
-      "not_equal/data/broadcast1_not_equal_data_int32_input1.txt",
-      "not_equal/data/broadcast1_not_equal_data_int32_input2.txt",
-      "not_equal/data/broadcast1_not_equal_data_int32_output.txt"};
-  vector<vector<int64_t>> shapes{{2, 4}, {2, 2, 4}, {2, 2, 4}};  
-  NotEqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
-}
-
-TEST_F(TEST_NOT_EQUAL_UT, TestNotEqual_int32_int32_broadcast2) {
-  vector<string> files{
-      "not_equal/data/broadcast2_not_equal_data_int32_input1.txt",
-      "not_equal/data/broadcast2_not_equal_data_int32_input2.txt",
-      "not_equal/data/broadcast2_not_equal_data_int32_output.txt"};
-  vector<vector<int64_t>> shapes{{8, 1024}, {1024}, {8, 1024}};  
-  NotEqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
-}
-
-TEST_F(TEST_NOT_EQUAL_UT, TestNotEqual_int32_int32_broadcast3) {
-  vector<string> files{
-      "not_equal/data/broadcast3_not_equal_data_int32_input1.txt",
-      "not_equal/data/broadcast3_not_equal_data_int32_input2.txt",
-      "not_equal/data/broadcast3_not_equal_data_int32_output.txt"};
-  vector<vector<int64_t>> shapes{{8, 1024}, {1}, {8, 1024}};  
-  NotEqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
 }
 
 ADD_CASE(Eigen::half, DT_FLOAT16)

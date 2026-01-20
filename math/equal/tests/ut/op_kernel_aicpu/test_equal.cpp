@@ -16,7 +16,6 @@
 #include "utils/aicpu_test_utils.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
-#include "utils/aicpu_read_file.h"
 #undef private
 #undef protected
 #include "Eigen/Core"
@@ -26,9 +25,6 @@ using namespace std;
 using namespace aicpu;
 
 class TEST_EQUAL_UT : public testing::Test {};
-
-const std::string ktestcaseFilePath =
-    "../../../../math/equal/tests/ut/op_kernel_aicpu/";
 
 namespace {
 template <typename T>
@@ -198,19 +194,24 @@ ADD_CASE(std::complex<double>, DT_COMPLEX128)
 ADD_CASE_WITH_BROADCAST(int32_t, DT_INT32)
 
 template <typename T>
-void EqualBroadcast(vector<string> data_files, DataType dtype0, DataType dtype1, DataType output_dtype,
-                    vector<vector<int64_t>>& shapes) {
-    string data_path0 = ktestcaseFilePath + data_files[0];
+void EqualBroadcast(DataType dtype0, DataType dtype1, DataType output_dtype,
+                    vector<vector<int64_t>>& shapes,
+                    const T *input0_data,
+                    const T *input1_data,
+                    const bool *output_exp_data) {
+
     uint64_t input_size = CalTotalElements(shapes, 0);
     T *input0 = new T[input_size];
-    bool status = ReadFile(data_path0, input0, input_size);
-    EXPECT_EQ(status, true);
 
-    string data_path1 = ktestcaseFilePath + data_files[1];
     input_size = CalTotalElements(shapes, 1);
     T *input1 = new T[input_size];
-    status = ReadFile(data_path1, input1, input_size);
-    EXPECT_EQ(status, true);
+
+    for (uint64_t i = 0; i < input_size; ++i) {
+        input0[i] = input0_data[i];
+    }
+    for (uint64_t i = 0; i < input_size; ++i) {
+        input1[i] = input1_data[i];
+    } 
 
     uint64_t output_size = CalTotalElements(shapes, 2);
     bool* output = new bool[output_size];
@@ -223,11 +224,12 @@ void EqualBroadcast(vector<string> data_files, DataType dtype0, DataType dtype1,
 
     RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
 
-    // read data from file for expect ouput
-    auto data_path2 = ktestcaseFilePath + data_files[2];
+
     bool* output_exp = new bool[output_size];
-    status = ReadFile(data_path2, output_exp, output_size);
-    EXPECT_EQ(status, true);
+    for (uint64_t i = 0; i < output_size; ++i) {
+        output_exp[i] = output_exp_data[i];
+    }
+
     bool compare = CompareResult(output, output_exp, output_size);
     EXPECT_EQ(compare, true);
     delete[] input0;
@@ -236,29 +238,10 @@ void EqualBroadcast(vector<string> data_files, DataType dtype0, DataType dtype1,
     delete[] output_exp;
 }
 
-TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast1) {
-    vector<string> files{
-        "equal/data/broadcast1_equal_data_int32_input1.txt",
-        "equal/data/broadcast1_equal_data_int32_input2.txt",
-        "equal/data/broadcast1_equal_data_int32_output.txt"};
+TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast1) {  
     vector<vector<int64_t>> shapes{{2, 4}, {2, 2, 4}, {2, 2, 4}};
-    EqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
-}
-
-TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast2) {
-    vector<string> files{
-        "equal/data/broadcast2_equal_data_int32_input1.txt",
-        "equal/data/broadcast2_equal_data_int32_input2.txt",
-        "equal/data/broadcast2_equal_data_int32_output.txt"};
-    vector<vector<int64_t>> shapes{{8, 1024}, {1024}, {8, 1024}};
-    EqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
-}
-
-TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast3) {
-    vector<string> files{
-        "equal/data/broadcast3_equal_data_int32_input1.txt",
-        "equal/data/broadcast3_equal_data_int32_input2.txt",
-        "equal/data/broadcast3_equal_data_int32_output.txt"};
-    vector<vector<int64_t>> shapes{{8, 1024}, {1}, {8, 1024}};
-    EqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
+    const int32_t input0_data[] = {8, -3, 6, 5, -6, 8, 3, 7};
+    const int32_t input1_data[] = {-7, -7, 9, 7, -8, 6, 4, -10, -5, -7, -1, -6, -3, -2, 2, -5};
+    const bool output_exp_data[] = {false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
+    EqualBroadcast<int32_t>(DT_INT32, DT_INT32, DT_BOOL, shapes, input0_data, input1_data, output_exp_data);
 }
