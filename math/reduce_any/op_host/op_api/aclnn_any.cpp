@@ -184,7 +184,13 @@ aclnnStatus aclnnAnyGetWorkspaceSize(
         CHECK_RET(anyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
         CHECK_RET(CheckShapeAndScalarSame(anyResult, out), ACLNN_ERR_PARAM_INVALID);
 
-        auto viewCopyResult = l0op::ViewCopy(anyResult, out, uniqueExecutor.get());
+        auto anyResultCasted = l0op::Cast(anyResult, out->GetDataType(), uniqueExecutor.get());
+        CHECK_RET(anyResultCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto anyResultFormat = l0op::ReFormat(anyResultCasted, out->GetStorageFormat());
+        CHECK_RET(anyResultFormat != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto viewCopyResult = l0op::ViewCopy(anyResultFormat, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
         OP_LOGI("Entering Contiguous Reduce Any");
