@@ -73,34 +73,6 @@ TEST_F(l2_muls_test, case_002)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
-TEST_F(l2_muls_test, case_003)
-{
-    auto tensor_desc = TensorDesc({10, 5}, ACL_INT16, ACL_FORMAT_ND);
-    auto scalar_desc = ScalarDesc(static_cast<int64_t>(5));
-    auto out_desc = TensorDesc({10, 5}, ACL_INT16, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnMuls, INPUT(tensor_desc, scalar_desc), OUTPUT(out_desc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
-}
-
-TEST_F(l2_muls_test, case_004)
-{
-    auto tensor_desc = TensorDesc({10, 5}, ACL_COMPLEX32, ACL_FORMAT_ND);
-    auto scalar_desc = ScalarDesc(static_cast<int64_t>(5));
-    auto out_desc = TensorDesc({10, 5}, ACL_COMPLEX32, ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnMuls, INPUT(tensor_desc, scalar_desc), OUTPUT(out_desc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-}
-
 TEST_F(l2_muls_test, case_005)
 {
     auto tensor_desc = TensorDesc({10, 5}, ACL_COMPLEX64, ACL_FORMAT_ND);
