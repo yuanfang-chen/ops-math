@@ -149,6 +149,7 @@ struct ParamInfo {
 };
 
 ge::graphStatus TransposeTilingForAscendC(gert::TilingContext* context, const int64_t& coreNum, const int64_t& ubSize);
+ge::graphStatus TilingPrepareTransposeForAscendC(gert::TilingParseContext* context);
 
 class TransposeNddmaTiling {
 public:

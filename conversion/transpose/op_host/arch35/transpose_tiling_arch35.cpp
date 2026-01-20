@@ -1169,7 +1169,7 @@ static ge::graphStatus TransposeTilingForAscendC(gert::TilingContext* context)
     return tilingObject.RunTranposelTiling();
 }
 
-static ge::graphStatus TilingPrepareTransposeForAscendC(gert::TilingParseContext* context)
+ge::graphStatus TilingPrepareTransposeForAscendC(gert::TilingParseContext* context)
 {
     OP_LOGD(context->GetNodeName(), "Start TilingPrepareTransposeForAscendC");
     auto ci = context->GetCompiledInfo<TransposeCompilerInfo>();

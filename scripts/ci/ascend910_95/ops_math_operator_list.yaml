@@ -134,6 +134,7 @@ operator_group_5:
   - reflection_pad3d_grad
   - roll
   - slice
+  - space_to_depth
   - split
   - split_v
   - strided_slice
