@@ -9,7 +9,7 @@
   */
 
 #include "tiling/platform/platform_ascendc.h"
-#include "tiling_base/tiling_util.h"
+#include "op_host/tiling_util.h"
 #include "../op_kernel/not_equal_tiling_data.h"
 #include "../op_kernel/not_equal_tiling_key.h"
 
