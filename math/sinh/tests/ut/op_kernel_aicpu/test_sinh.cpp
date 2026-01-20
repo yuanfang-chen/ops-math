@@ -13,12 +13,9 @@
 #include <Eigen/Core>
 #include <complex>
 #include <iostream>
-#include "utils/aicpu_read_file.h"
 #include "utils/aicpu_test_utils.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
-
-const std::string sinhTestcaseFilePath = "../../../../math/sinh/tests/ut/op_kernel_aicpu/";
 
 class TEST_SINH_UT : public testing::Test {
 protected:
@@ -253,102 +250,6 @@ void CreateAndRunKernelSinhInnerError(const std::vector<std::int64_t> &dims,
                                       Tin *input, Tout *output) {
   CreateAndRunKernelSinhInnerError(dims, dims, input, output);
 }
-
-template <typename T>
-bool ReadBinFile(std::string file_name, T buf[], std::size_t size) {
-  try {
-    std::ifstream in_file{file_name};
-    if (!in_file.is_open()) {
-      std::cout << "open file: " << file_name << " failed." << std::endl;
-      return false;
-    }
-    in_file.read(reinterpret_cast<char *>(buf), size * sizeof(buf[0]));
-    in_file.close();
-  } catch (std::exception &e) {
-    std::cout << "read file " << file_name << " failed, " << e.what()
-              << std::endl;
-    return false;
-  }
-  return true;
-}
-
-template <typename T>
-bool WriteBinFile(std::string file_name, T buf[], std::size_t size) {
-  try {
-    std::ofstream out_file{file_name};
-    if (!out_file.is_open()) {
-      std::cout << "open file: " << file_name << " failed." << std::endl;
-      return false;
-    }
-    out_file.write(reinterpret_cast<char *>(buf), size * sizeof(buf[0]));
-    out_file.close();
-  } catch (std::exception &e) {
-    std::cout << "write file " << file_name << " failed, " << e.what()
-              << std::endl;
-    return false;
-  }
-  return true;
-}
-
-template <typename T>
-bool WriteFile(std::string file_name, T buf[], std::size_t size) {
-  try {
-    std::ofstream out_file{file_name};
-    if (!out_file.is_open()) {
-      std::cout << "open file: " << file_name << " failed." << std::endl;
-      return false;
-    }
-    out_file << std::setprecision(std::numeric_limits<T>::digits10 + 1);
-    for (auto index{0}; index < size; index++) {
-      out_file << buf[index] << '\n';
-    }
-    out_file.close();
-  } catch (std::exception &e) {
-    std::cout << "write file " << file_name << " failed, " << e.what()
-              << std::endl;
-    return false;
-  }
-  return true;
-}
-
-template <typename T>
-void RunTestSinh() {
-  const auto data_name{ToDataName<T>()};
-
-  std::uint64_t dim[1];
-  std::string data_dim_path{sinhTestcaseFilePath + "sinh/data/sinh_data_" +
-                            data_name + "_dim.txt"};
-  EXPECT_EQ(ReadFile(data_dim_path, dim, 1), true);
-
-  std::uint64_t shape[dim[0]];
-  std::string data_shape_path{sinhTestcaseFilePath + "sinh/data/sinh_data_" +
-                              data_name + "_shape.txt"};
-  EXPECT_EQ(ReadFile(data_shape_path, shape, dim[0]), true);
-
-  std::vector<std::int64_t> dims(shape, shape + dim[0]);
-  auto input1_size{SizeOf(dims)};
-
-  T data1[input1_size];
-  std::string data_path{sinhTestcaseFilePath + "sinh/data/sinh_data_input_" +
-                        data_name + ".bin"};
-  EXPECT_EQ(ReadBinFile(data_path, data1, input1_size), true);
-
-  T output[input1_size];
-  CreateAndRunKernelSinh(dims, data1, output);
-  std::string out_data_actual_path{sinhTestcaseFilePath +
-                                   "sinh/data/sinh_data_output_" + data_name +
-                                   "_actual.txt"};
-  EXPECT_EQ(WriteFile(out_data_actual_path, output, input1_size), true);
-
-  T expect_out[input1_size];
-  std::string out_data_path{sinhTestcaseFilePath + "sinh/data/sinh_data_output_" +
-                            data_name + ".bin"};
-  EXPECT_EQ(ReadBinFile(out_data_path, expect_out, input1_size), true);
-  EXPECT_EQ(CompareResult(output, expect_out, input1_size), true);
-}
-
-#define ADD_CASE(base_type, aicpu_type) \
-  TEST_F(TEST_SINH_UT, DATA_TYPE_##aicpu_type) { RunTestSinh<base_type>(); }
 
 // exception inssinhce
 TEST_F(TEST_SINH_UT, BAD_KERNEL_EXCEPTION) {
