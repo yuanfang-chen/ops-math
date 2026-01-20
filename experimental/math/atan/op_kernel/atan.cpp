@@ -21,5 +21,6 @@ extern "C" __global__ __aicore__ void atan(GM_ADDR x, GM_ADDR y, GM_ADDR workspa
     GET_TILING_DATA_WITH_STRUCT(AtanTilingData, tilingData, tiling);
     NsAtan::Atan<DTYPE_X> op; 
     op.Init(x, y,&tilingData);      // 算子kernel实例初始化
+    //test
     op.Process();                       
 } 
