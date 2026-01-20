@@ -70,7 +70,7 @@ $$
   </tbody></table>
 
 ## 约束说明
-无
+end、weight的dtype需要与self一致。
 
 ## 调用说明
 
