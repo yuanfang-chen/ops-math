@@ -94,7 +94,7 @@ private:
     __aicore__ inline void CopyInFinalAxeBigSize(int64_t curSrcStart, int64_t index, int64_t curHandleNum)
     {
         AscendC::LocalTensor<T1> srcLocal =
-            ISCAST ? this->inQueueSrc.template AllocTensor<T1>() : this->computeOutQueueSrc.template AllocTensor<T1>();
+            ISCAST ? this->inQueueSrc.template AllocTensor<T1>() : this->computeOutQueueDst.template AllocTensor<T1>();
         AscendC::DataCopyPadExtParams<T1> padParams{false, 0, 0, 0};
         AscendC::PipeBarrier<PIPE_V>();
         T1 zeroVal(0.0);
@@ -124,13 +124,13 @@ private:
             this->inQueueSrc.template EnQue(srcLocal);
             // fp16转fp32
             srcLocal = this->inQueueSrc.template DeQue<T1>();
-            AscendC::LocalTensor<T2> computeDstLocal = this->computeOutQueueSrc.template AllocTensor<T2>();
+            AscendC::LocalTensor<T2> computeDstLocal = this->computeOutQueueDst.template AllocTensor<T2>();
             AscendC::Cast(
                 computeDstLocal, srcLocal, AscendC::RoundMode::CAST_NONE, srcDataSize / this->typeSizeT1);
-            this->computeOutQueueSrc.template EnQue(computeDstLocal);
+            this->computeOutQueueDst.template EnQue(computeDstLocal);
             this->inQueueSrc.template FreeTensor(srcLocal);
         } else { // T1与T2为相同类型
-            this->computeOutQueueSrc.template EnQue(srcLocal);
+            this->computeOutQueueDst.template EnQue(srcLocal);
         }
     }
 
@@ -138,7 +138,7 @@ private:
     __aicore__ inline void SumFP32ResInGMFinalAxeBigSize(
         int64_t curDstStart, int64_t index, int64_t curHandleNum, AscendC::GlobalTensor<T> dstGlobal)
     {
-        AscendC::LocalTensor<T> computeDstLocal = this->computeOutQueueSrc.template DeQue<T>();
+        AscendC::LocalTensor<T> computeDstLocal = this->computeOutQueueDst.template DeQue<T>();
         // 每核处理数据数量包含的step数量
         uint64_t stepNumOnceMax = this->tasksOnceMaxPerCore / this->size;
         int64_t neededSpaceForOnePaddedSize = (this->size * FP32_TYPESIZE + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE; 
@@ -174,7 +174,7 @@ private:
             }
         }
         AscendC::PipeBarrier<PIPE_ALL>();
-        this->computeOutQueueSrc.template FreeTensor(computeDstLocal);
+        this->computeOutQueueDst.template FreeTensor(computeDstLocal);
     }
 
 private:
