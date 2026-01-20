@@ -2,7 +2,7 @@
  * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
  * and is contributed to the CANN Open Software.
  *
- * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
+ * Copyright (c) 2026 AISS Group, Harbin Institute of Technology (HIT).
  * All Rights Reserved.
  *
  * Authors (accounts):

@@ -1,6 +1,6 @@
 /**
  * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This file is a part of the CANN Open Software.
  * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -24,31 +24,25 @@ public:
         this->Input("x")                                       // 输入x1定义
             .ParamType(REQUIRED)                                // 必选输入
             .DataType({
-                ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16, ge::DT_INT8, ge::DT_UINT8, 
-                ge::DT_BOOL, ge::DT_INT16, ge::DT_UINT16, ge::DT_INT32, ge::DT_UINT32                 
+                ge::DT_FLOAT, ge::DT_INT32                
                 })
             .Format({
-                ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, 
-                ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND
+                ge::FORMAT_ND, ge::FORMAT_ND
                 })
             .UnknownShapeFormat({
-                ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, 
-                ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND
+                ge::FORMAT_ND, ge::FORMAT_ND
                 })
             .AutoContiguous();                                  // 内存自动连续化
         this->Output("y") // 输出y定义
             .ParamType(DYNAMIC)
             .DataType({
-                ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16, ge::DT_INT8, ge::DT_UINT8, 
-                ge::DT_BOOL, ge::DT_INT16, ge::DT_UINT16, ge::DT_INT32, ge::DT_UINT32                 
+                ge::DT_FLOAT, ge::DT_INT32                
                 })
             .Format({
-                ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, 
-                ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND
+                ge::FORMAT_ND, ge::FORMAT_ND
                 })
             .UnknownShapeFormat({
-                ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, 
-                ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND
+                ge::FORMAT_ND, ge::FORMAT_ND
                 })
             .AutoContiguous();
             

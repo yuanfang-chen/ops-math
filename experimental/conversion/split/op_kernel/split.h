@@ -2,7 +2,7 @@
  * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
  * and is contributed to the CANN Open Software.
  *
- * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
+ * Copyright (c) 2026 AISS Group, Harbin Institute of Technology (HIT).
  * All Rights Reserved.
  *
  * Authors (accounts):
@@ -36,6 +36,8 @@ namespace NsSplit {
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
+constexpr uint32_t INDICES_LIMIT = 10; 
+constexpr uint32_t DIM_LIMIT = 8; 
 
 template <typename T>
 class Split {
@@ -52,8 +54,9 @@ private:
 
 private:
     TPipe* pipe_;
-    TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
-    TBuf<QuePosition::VECCALC> WorkBuf;
+    // TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
+    TQueBind<TPosition::VECOUT, TPosition::GM, BUFFER_NUM> outQueue;
+    TBuf<TPosition::VECCALC> WorkBuf;
     GlobalTensor<T> xGm;
     GlobalTensor<T> yGm;
     GlobalTensor<T> workGm;
@@ -66,9 +69,9 @@ private:
 
     uint32_t globalBufferIndex;
 
-    uint32_t indices_or_sections[10];
-    uint32_t splitLen[11];
-    uint32_t shape[8];
+    uint32_t indices_or_sections[INDICES_LIMIT];
+    uint32_t splitLen[INDICES_LIMIT + 1];
+    uint32_t shape[DIM_LIMIT];
     uint32_t srcdim;
     uint32_t totalNums;
     uint32_t unit;
@@ -181,6 +184,11 @@ __aicore__ inline void Split<T>::Compute(int32_t progress)
         T origalValue = xGm.GetValue(InOffset);
         workLocal.SetValue(i, origalValue);
     }
+
+    int32_t eventIDSToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::S_MTE3));
+    AscendC::SetFlag<AscendC::HardEvent::S_MTE3>(eventIDSToMTE3);
+    AscendC::WaitFlag<AscendC::HardEvent::S_MTE3>(eventIDSToMTE3);
+
     AscendC::SetAtomicAdd<T>();
     AscendC::DataCopy(workGm[linearBase], workLocal, processDataNum);
     AscendC::SetAtomicNone();
@@ -198,7 +206,6 @@ __aicore__ inline void Split<T>::Process()
     Compute(loopCount - 1);
 
     SyncAll();
-    PipeBarrier<PIPE_V>();
     
     if(AscendC::GetBlockIdx() == 0){
         //将数据从workgm搬入ygm
