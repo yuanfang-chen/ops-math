@@ -65,8 +65,8 @@ L1LossGrad算子TBE版本的整体流程图如下图所示：
 | :-----------: | :------: | :----------------------: | :--------: | :----------------------------: | :----------------------------------------------------------: |
 |   **grads**   | 必选输入 | float16/float32/bfloat16 |     ND     | 任意形状 (支持动态形状/动态秩) | 输入的梯度张量，表示上一层传回的梯度，形状需与` predict `保持一致。 |
 |  **predict**  | 必选输入 | float16/float32/bfloat16 |     ND     | 任意形状 (支持动态形状/动态秩) |           预测值张量，数据类型需与 `grads` 一致。            |
-|   **label**   | 必选输出 | float16/float32/bfloat16 |     ND     | 任意形状 (支持动态形状/动态秩) |          真实标签张量，数据类型需与 `grads` 一致。           |
-|     **y**     | 必选属性 | loat16/float32/bfloat16  |     ND     |   与输入 `predict` 形状一致    | 输出梯度张量。计算公式为 $dx = \text{grads} \times \text{sign}(\text{predict} - \text{label}) \\$ |
+|   **label**   | 必选输入 | float16/float32/bfloat16 |     ND     | 任意形状 (支持动态形状/动态秩) |          真实标签张量，数据类型需与 `grads` 一致。           |
+|     **y**     | 必选输出 | float16/float32/bfloat16  |     ND     |   与输入 `predict` 形状一致    | 输出梯度张量。计算公式为 $dx = \text{grads} \times \text{sign}(\text{predict} - \text{label}) \\$ |
 | **reduction** | 可选属性 |          string          |     -      |               -                | 指定归约模式，支持 "none"、"mean"、"sum"。默认为 "mean"。若为 "mean"，输出结果会除以输入元素总数 $N$ 进行缩放。 |
 
 #### 2)相关约束
