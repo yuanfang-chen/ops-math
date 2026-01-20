@@ -13,6 +13,8 @@
 #include "gtest/gtest.h"
 
 #include "../../../op_api/aclnn_bitwise_and_scalar.h"
+#include "op_api_ut_common/scalar_desc.h"
+#include "opdev/platform.h"
 
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/tensor_desc.h"
@@ -34,10 +36,10 @@ protected:
 
 TEST_F(l2_bitwise_and_scalar_test, case_int16)
 {
-    auto self_tensor_desc = TensorDesc({2, 3, 4, 5}, ACL_INT16, ACL_FORMAT_ND);
+    auto self_tensor_desc = TensorDesc({2, 2}, ACL_INT16, ACL_FORMAT_ND).Value(vector<int16_t>{1, 1, 1, 1});
     int16_t value = 1;
     auto other_tensor_desc = ScalarDesc(value);
-    auto out_tensor_desc = TensorDesc(self_tensor_desc);
+    auto out_tensor_desc = TensorDesc({2, 2}, ACL_INT16, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnBitwiseAndScalar, INPUT(self_tensor_desc, other_tensor_desc), OUTPUT(out_tensor_desc));
 
