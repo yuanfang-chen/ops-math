@@ -24,6 +24,8 @@ constexpr int32_t TRANS_BLOCK = 16;
 constexpr int32_t FP32_TYPESIZE = 4;
 constexpr int32_t MAX_REPEATTIME = 255;
 constexpr int32_t DOUBLE = 2;
+constexpr uint32_t SIZE_LEVEL_NORMAL = 0 
+constexpr uint32_t SIZE_LEVEL_BIG = 1 
 
 struct sDataCopyExtParams {
     AscendC::DataCopyExtParams paramsIn = {0, 0, 0, 0, 0};
@@ -75,7 +77,7 @@ public:
         if (ISCAST) {
             pipe->InitBuffer(inQueueSrc, 1, ubSizeT1);
         }
-        if (sizeLevel == 0) {
+        if (sizeLevel == SIZE_LEVEL_NORMAL) {
             pipe->InitBuffer(computeInQueueSrc, 1, T2SrcDataSize);
         }
         pipe->InitBuffer(computeOutQueueDst, 1, T2DstDataSize);

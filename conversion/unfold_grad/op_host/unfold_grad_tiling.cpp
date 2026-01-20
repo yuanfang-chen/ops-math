@@ -44,6 +44,8 @@ constexpr int32_t TYPE_MODE3 = 3; // 为bf16
 constexpr uint32_t ONE_OPERATION_TQUE_NUM = 2;
 constexpr uint32_t ONE_OPERATION_TQUE_SIZE = 17;
 constexpr uint32_t BIG_SIZE = 1000;
+constexpr uint32_t SIZE_LEVEL_NORMAL = 0 // under the limit of UB Trans
+constexpr uint32_t SIZE_LEVEL_BIG = 1 // beyond the limit of UB Trans
 } // namespace
 
 namespace optiling {
@@ -262,6 +264,39 @@ ge::graphStatus UnfoldGradTiling::GetInputTensorInfo()
     return ge::GRAPH_SUCCESS;
 }
 
+ge::graphStatus UnfoldGradTiling::TilingBlock4SizeLevelBig()
+{
+    auto nodeName = context->GetNodeName();
+
+    handleNUMOnceIterationPerCore = gradOutSizeDim * size;
+    // 计算size对齐32占用空间
+    int64_t neededSpaceForOnePaddedSize = 0;
+    
+    // 重新划分UB空间
+    if (gardInDType == ge::DT_FLOAT16 || gardInDType == ge::DT_BF16) {
+        ubSizeT2 = ubSize / (TOTAL_SIZE - DOUBLE) * DOUBLE;
+        ubSizeT1 = ubSize / (TOTAL_SIZE - DOUBLE);
+        neededSpaceForOnePaddedSize = (size * typeSizeT1 + BLOCK_SIZE - 1) 
+                                            / BLOCK_SIZE * BLOCK_SIZE
+                                            / typeSizeT1 * FP32_TYPESIZE;
+    } else if (gardInDType == ge::DT_FLOAT) {
+        ubSizeT2 = ubSize;
+        neededSpaceForOnePaddedSize = (size * FP32_TYPESIZE + BLOCK_SIZE - 1) 
+                                            / BLOCK_SIZE * BLOCK_SIZE;
+    } else {
+        return ge::GRAPH_FAILED;
+    }
+    
+    tasksOnceMaxPerCore = ubSizeT2 / neededSpaceForOnePaddedSize * size;
+
+    OP_CHECK_IF(
+        tasksOnceMaxPerCore <= 0,
+        OP_LOGE(nodeName, "TasksOnceMaxPerCore %ld must be greater than 0. This is because size should be less than %ld.", tasksOnceMaxPerCore, ubSizeT2 / FP32_TYPESIZE),
+        return ge::GRAPH_FAILED);
+    
+    return ge::GRAPH_SUCCESS;
+}
+
 ge::graphStatus UnfoldGradTiling::Tiling4Block()
 {
     auto nodeName = context->GetNodeName();
@@ -290,32 +325,10 @@ ge::graphStatus UnfoldGradTiling::Tiling4Block()
         // 计算ub使用Trans的上限
         int64_t colHandleNum = ubSizeT2 / (TRANS_BLOCK * FP32_TYPESIZE) /neededAmountForOneSize * size;
         // 判断size是否超出
-        sizeLevel = neededAmountForOneSize > colHandleNum ? 1 : 0;
-        if (sizeLevel == 1){
-            handleNUMOnceIterationPerCore = gradOutSizeDim * size;
-            // 计算size对齐32占用空间
-            int64_t neededSpaceForOnePaddedSize = 0;
-            
-            // 重新划分UB空间
-            if (gardInDType == ge::DT_FLOAT16 || gardInDType == ge::DT_BF16) {
-                ubSizeT2 = ubSize / (TOTAL_SIZE - DOUBLE) * DOUBLE;
-                ubSizeT1 = ubSize / (TOTAL_SIZE - DOUBLE);
-                neededSpaceForOnePaddedSize = (size * typeSizeT1 + BLOCK_SIZE - 1) 
-                                                    / BLOCK_SIZE * BLOCK_SIZE
-                                                    / typeSizeT1 * FP32_TYPESIZE;
-            } else if (gardInDType == ge::DT_FLOAT) {
-                ubSizeT2 = ubSize;
-                neededSpaceForOnePaddedSize = (size * FP32_TYPESIZE + BLOCK_SIZE - 1) 
-                                                    / BLOCK_SIZE * BLOCK_SIZE;
-            } else {
-                return ge::GRAPH_FAILED;
-            }
-            
-            tasksOnceMaxPerCore = ubSizeT2 / neededSpaceForOnePaddedSize * size;
-
+        sizeLevel = neededAmountForOneSize > colHandleNum ? SIZE_LEVEL_BIG : SIZE_LEVEL_NORMAL;
+        if (sizeLevel == SIZE_LEVEL_BIG){
             OP_CHECK_IF(
-                tasksOnceMaxPerCore <= 0,
-                OP_LOGE(nodeName, "TasksOnceMaxPerCore %ld must be greater than 0. This is because size should be less than %ld.", tasksOnceMaxPerCore, ubSizeT2 / FP32_TYPESIZE),
+                TilingBlock4SizeLevelBig() != ge::GRAPH_SUCCESS, OP_LOGE(nodeName, "TilingBlock4SizeLevelBig failed."),
                 return ge::GRAPH_FAILED);
         }else{
             handleNUMOnceIterationPerCore = gradOutSizeDim * size;
@@ -390,7 +403,7 @@ void UnfoldGradTiling::SetTilingKey()
         tilingKey_ = NONOVERLAPPING + DATA_TYPE * dataTypeTilingKey;
     }
     if (dim == inputSizeLength - 1) {
-        if (sizeLevel == 1) {
+        if (sizeLevel == SIZE_LEVEL_BIG) {
             tilingKey_ += BIG_SIZE;
         }
         tilingKey_ += FINALAXE;
