@@ -116,7 +116,10 @@ static aclnnStatus GetWorkspaceSizeCommon(
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
-
+    // 检查Format
+    if(self->GetStorageFormat() != Format::FORMAT_ND){
+        OP_LOGW("Format only support ND");
+    }
     // 固定写法，将输入self转换成连续的Tensor
     auto contiguousSelf = l0op::Contiguous(self, uniqueExecutor.get());
     CHECK_RET(contiguousSelf != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -163,10 +166,7 @@ aclnnStatus aclnnInplaceExpGetWorkspaceSize(aclTensor* selfRef, uint64_t* worksp
     L2_DFX_PHASE_1(aclnnInplaceExp, DFX_IN(selfRef), DFX_OUT(selfRef));
     auto ret = CheckInplaceParamsExp(selfRef);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
-    // 检查Format
-    if(selfRef->GetStorageFormat() != Format::FORMAT_ND){
-        OP_LOGW("Format only support ND");
-    }
+    
     return GetWorkspaceSizeCommon(selfRef, selfRef, workspaceSize, executor);
 }
 

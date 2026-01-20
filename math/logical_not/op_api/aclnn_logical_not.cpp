@@ -82,14 +82,15 @@ static aclnnStatus CalculateResult(const aclTensor* self, aclTensor* out, aclOpE
   // 固定写法，参数检查
   auto ret = CheckParams(self, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
-  if(self->GetStorageFormat() != Format::FORMAT_ND){
-    OP_LOGW("Format only support ND");
-  }
+  
   // 空Tensor处理
   if (self->IsEmpty()) {
     return ACLNN_SUCCESS;
   }
-
+  
+  if(self->GetStorageFormat() != Format::FORMAT_ND){
+    OP_LOGW("Format only support ND");
+  }
   // self如果非连续，需要转连续
   auto selfContiguous = l0op::Contiguous(self, executor);
   CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);

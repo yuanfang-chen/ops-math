@@ -200,10 +200,7 @@ aclnnStatus aclnnLogSumExpGetWorkspaceSize(const aclTensor* self, const aclIntAr
     // 创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
-    // 检查Format
-    if(self->GetStorageFormat() != Format::FORMAT_ND){
-        OP_LOGW("Format only support ND");
-    }
+    
     // 参数检查
     auto ret = CheckParams(self, dim, out, keepDim);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
@@ -218,6 +215,11 @@ aclnnStatus aclnnLogSumExpGetWorkspaceSize(const aclTensor* self, const aclIntAr
         return ret;
     }
 
+    // 检查Format
+    if(self->GetStorageFormat() != Format::FORMAT_ND){
+        OP_LOGW("Format only support ND");
+    }
+    
     // 将输入self转换成连续的tensor
     auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
