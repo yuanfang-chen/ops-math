@@ -70,6 +70,13 @@ struct Im2ColNHWCTilingData {
 
 struct Im2ColSIMTTilingData {
     Im2ColInputInfo input;
+    uint32_t convHSize{0};
+    uint32_t convWSize{0};
+    uint32_t realCoreNum{0};
+    uint32_t blockFactor{0};
+    uint32_t blockTailFactor{0};
+    uint32_t mainCoreNum{0};
+    uint32_t threadNum{0};
 };
 
 #endif // _IM2COL_TILINGDATA_

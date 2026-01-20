@@ -17,7 +17,7 @@
 
 #include <type_traits>
 #include "kernel_operator.h"
-#include "im2col_tiling_data_struct.h"
+#include "im2col_tilingdata.h"
 
 namespace Im2ColAsc {
 using namespace AscendC;
@@ -26,7 +26,7 @@ template <typename T>
 class Im2ColSIMT_NHWC {
 public:
     __aicore__ inline Im2ColSIMT_NHWC(){};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const Im2ColSimtTilingData* tilingData, TPipe* pipe);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const Im2ColSIMTTilingData* tilingData, TPipe* pipe);
     __aicore__ inline void Process();
 
 private:
@@ -66,7 +66,7 @@ private:
 
     uint64_t n_;
 
-    __aicore__ inline void ParseSIMTTilingData(const Im2ColSimtTilingData* tilingData);
+    __aicore__ inline void ParseSIMTTilingData(const Im2ColSIMTTilingData* tilingData);
 };
 
 template <typename T>
@@ -99,7 +99,8 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void Im2ColSIM
 }
 
 template <typename T>
-__aicore__ inline void Im2ColSIMT_NHWC<T>::Init(GM_ADDR x, GM_ADDR y, const Im2ColSimtTilingData* tilingData, TPipe* pipe)
+__aicore__ inline void Im2ColSIMT_NHWC<T>::Init(
+    GM_ADDR x, GM_ADDR y, const Im2ColSIMTTilingData* tilingData, TPipe* pipe)
 {
     blockIdx_ = GetBlockIdx();
     pipe_ = pipe;
@@ -110,23 +111,23 @@ __aicore__ inline void Im2ColSIMT_NHWC<T>::Init(GM_ADDR x, GM_ADDR y, const Im2C
 }
 
 template <typename T>
-__aicore__ inline void Im2ColSIMT_NHWC<T>::ParseSIMTTilingData(const Im2ColSimtTilingData* tilingData)
+__aicore__ inline void Im2ColSIMT_NHWC<T>::ParseSIMTTilingData(const Im2ColSIMTTilingData* tilingData)
 {
     // shape 信息
-    batchSize_ = tilingData->batchSize;
-    channel_ = tilingData->channel;
-    height_ = tilingData->height;
-    width_ = tilingData->width;
+    batchSize_ = tilingData->input.N;
+    channel_ = tilingData->input.C;
+    height_ = tilingData->input.H;
+    width_ = tilingData->input.W;
 
     // kernel 信息
-    hKSize_ = tilingData->hKSize;
-    wKSize_ = tilingData->wKSize;
-    hDilation_ = tilingData->hDilation;
-    wDilation_ = tilingData->wDilation;
-    hStride_ = tilingData->hStride;
-    wStride_ = tilingData->wStride;
-    hPadding_ = tilingData->hPaddingBefore;
-    wPadding_ = tilingData->wPaddingBefore;
+    hKSize_ = tilingData->input.hKernelSize;
+    wKSize_ = tilingData->input.wKernelSize;
+    hDilation_ = tilingData->input.hDilation;
+    wDilation_ = tilingData->input.wDilation;
+    hStride_ = tilingData->input.hStride;
+    wStride_ = tilingData->input.wStride;
+    hPadding_ = tilingData->input.hPaddingBefore;
+    wPadding_ = tilingData->input.wPaddingBefore;
 
     // 卷积输出shape
     convHSize_ = tilingData->convHSize;
