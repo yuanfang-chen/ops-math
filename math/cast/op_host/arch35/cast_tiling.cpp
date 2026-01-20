@@ -189,7 +189,7 @@ ge::graphStatus CastTiling::GetShapeAttrsInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-bool CastTiling::IsSimt()
+bool CastTiling::isSimt()
 {
     if (policy_.id_ != CAST_TEMPLATE_DIRECT_CAST) {
         return false;
@@ -207,7 +207,7 @@ int64_t CastTiling::GetUbFormer(int64_t inputTypeBitSize, int64_t outputTypeBitS
         OP_LOGE(context_, "vl is too small, tempid: %u ubsize: %ld vlBitsize: %ld",
             static_cast<uint8_t>(policy_.id_), ubSize_, vlBitSize_),
         return 0);
-    if (IsSimt()) {
+    if (isSimt()) {
         OP_LOGI(context_->GetNodeName(), "is SIMT, ub reserve 32k");
         ubSize_ = ubSize_ - SIMT_RESERVED_SIZE;
         context_->SetLocalMemorySize(ubSize_);
@@ -218,7 +218,7 @@ int64_t CastTiling::GetUbFormer(int64_t inputTypeBitSize, int64_t outputTypeBitS
             policy_.id_ == CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER || policy_.id_ == CAST_TEMPLATE_MIRCRO_CAST_CAST ||
             policy_.id_ == CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST || policy_.id_ == CAST_TEMPLATE_MIRCRO_CAST_DEINTER_CAST ||
             policy_.id_ == CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER_CAST || policy_.id_ == CAST_TEMPLATE_MIRCRO_CAST_INTER_CAST_CAST ||
-            policy_.id_ == CAST_TEMPLATE_MIRCRO_DEINTER_SHIFT) {
+            policy_.id_ == CAST_TEMPLATE_MICRO_DEINTER_SHIFT) {
         OP_CHECK_IF(ubSize_ <= UB_ALIGN_RESERVE_TYPE4,
             OP_LOGE(context_, "ub is too small, tempid: %u ubsize: %ld",
                 static_cast<uint8_t>(policy_.id_), ubSize_),
@@ -404,7 +404,7 @@ ge::graphStatus CastTiling::DoOpTiling()
     int64_t ubTailOfTailRegLoop = 0;
     if (oneLoopCopyInBitSize != 0) {
         if (policy_.id_ == CAST_TEMPLATE_MIRCRO_CAST_DEINTER || policy_.id_ == CAST_TEMPLATE_MIRCRO_CAST_DEINTER_CAST ||
-            policy_.id_ == CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER_CAST || policy_.id_ == CAST_TEMPLATE_MIRCRO_DEINTER_SHIFT) {
+            policy_.id_ == CAST_TEMPLATE_MIRCRO_CAST_CAST_DEINTER_CAST || policy_.id_ == CAST_TEMPLATE_MICRO_DEINTER_SHIFT) {
             // once load two reg len
             int64_t doubleCopyInBitSize = oneLoopCopyInBitSize + oneLoopCopyInBitSize;
             ubFormerRegLoop = (ubFormer * inputTypeBitSize + doubleCopyInBitSize - 1) / doubleCopyInBitSize;
