@@ -390,7 +390,7 @@ void UnfoldGradTiling::SetTilingKey()
         tilingKey_ = NONOVERLAPPING + DATA_TYPE * dataTypeTilingKey;
     }
     if (dim == inputSizeLength - 1) {
-        if (sizeLevel) {
+        if (sizeLevel == 1) {
             tilingKey_ += BIG_SIZE;
         }
         tilingKey_ += FINALAXE;
