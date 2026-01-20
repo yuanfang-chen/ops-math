@@ -9,7 +9,7 @@
  */
 
 #include "aclnn_bitwiseand.h"
-#include "logical_and.h"
+#include "math/logical_and/op_api/logical_and.h"
 #include "bitwiseand.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
