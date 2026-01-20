@@ -26,6 +26,7 @@
 #include "opdev/tensor_view_utils.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "op_api/op_api_def.h"
+#include "op_api/aclnn_check.h"
 #include "opdev/platform.h"
 #include "opdev/op_log.h"
 #include "op_api/level2_base_caculation.h"
@@ -56,8 +57,8 @@ static bool CheckDtypeValid(const aclTensor *self, const aclTensor *stdOut, cons
   OP_CHECK_DTYPE_NOT_SUPPORT(stdOut, supportList, return false);
   OP_CHECK_DTYPE_NOT_SUPPORT(meanOut, supportList, return false);
 
-  // Ascend910_95支持输入、输出数据类型不一致
-  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+  // Ascend950支持输入、输出数据类型不一致
+  if (IsRegBase()) {
     return true;
   }
 
@@ -310,7 +311,7 @@ aclnnStatus aclnnStdMeanCorrectionGetWorkspaceSize(const aclTensor *self, const 
   auto selfReformat = l0op::ReFormat(selfContiguous, Format::FORMAT_ND);
   CHECK_RET(selfReformat != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+  if (IsRegBase()) {
       return aclnnStdMeanCorrectionImplUnify(selfReformat, dimArray, correction, keepdim, stdOut, meanOut,
                                              workspaceSize, uniqueExecutor, executor);
   }

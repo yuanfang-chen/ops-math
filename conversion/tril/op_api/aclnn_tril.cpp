@@ -17,6 +17,7 @@
 #include "aclnn_kernels/reshape.h"
 #include "aclnn_tril.h"
 #include "op_api/op_api_def.h"
+#include "op_api/aclnn_check.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
@@ -41,7 +42,7 @@ static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910B = {
     op::DataType::DT_BOOL,  op::DataType::DT_BF16,    op::DataType::DT_UINT16, op::DataType::DT_UINT32,
     op::DataType::DT_UINT64};
 
-static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910_95 = {
+static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_REGBASE = {
     op::DataType::DT_UINT8,  op::DataType::DT_INT8,      op::DataType::DT_INT16,    op::DataType::DT_INT32,
     op::DataType::DT_INT64,  op::DataType::DT_FLOAT16,   op::DataType::DT_FLOAT,    op::DataType::DT_DOUBLE,
     op::DataType::DT_BOOL,   op::DataType::DT_BF16,      op::DataType::DT_UINT16,   op::DataType::DT_UINT32,
@@ -52,8 +53,8 @@ static inline const std::initializer_list<DataType>& GetDtypeSupportList()
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
         return DTYPE_SUPPORT_LIST_910B;
-    } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
-        return DTYPE_SUPPORT_LIST_910_95;
+    } else if (IsRegBase()) {
+        return DTYPE_SUPPORT_LIST_REGBASE;
     }
     return DTYPE_SUPPORT_LIST_910;
 }

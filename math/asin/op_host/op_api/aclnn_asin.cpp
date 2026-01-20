@@ -45,13 +45,13 @@ static const std::initializer_list<op::DataType> DTYPE_OUT_LIST_V100 = {
 
 static bool isSupportBf16Version()
 {
-    auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
-    switch (socVersion) {
-        case SocVersion::ASCEND910B:
-        case SocVersion::ASCEND910_93:
-        case SocVersion::ASCEND910_95:
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    switch (curArch) {
+        case NpuArch::DAV_2201:
+ 	    case NpuArch::DAV_3510:
             return true;
         default: {
+            auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
             OP_LOGD("The soc version [%s] does not support BFloat16 with input", op::ToString(socVersion).GetString());
             return false;
         }

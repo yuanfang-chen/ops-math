@@ -13,6 +13,7 @@
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "aclnn/aclnn_base.h"
+#include "op_api/aclnn_check.h"
 #include "opdev/common_types.h"
 #include "opdev/shape_utils.h"
 #include "opdev/data_type_utils.h"
@@ -64,8 +65,8 @@ static bool CheckDtypeValid(const aclTensor *self, const aclTensor *out, aclData
     // 检查芯片类型是否支持
     if(GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND310P && 
         GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B &&
-        GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95 &&
-        GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_93) {
+        GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_93 &&
+        !IsRegBase()) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "SignBitsUnpack is not supported on this device.");
         return false;
     }

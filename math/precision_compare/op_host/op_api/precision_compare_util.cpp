@@ -17,6 +17,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -53,8 +54,9 @@ static bool CheckShape(const aclTensor *golden, const aclTensor *realdata, const
 }
 
 aclnnStatus PrecisionCompareCheckParams(const aclTensor *golden, const aclTensor *realdata, const aclTensor *out) {
-  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-  if (socVersion != SocVersion::ASCEND910B && socVersion != SocVersion::ASCEND910_93 && socVersion != SocVersion::ASCEND910_95) {
+  auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+  if (curArch != NpuArch::DAV_2201 && curArch != NpuArch::DAV_3510) {
+    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The function is unsupported by the current SOC version [%s] ",
             op::ToString(socVersion).GetString());
     return ACLNN_ERR_PARAM_INVALID;

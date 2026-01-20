@@ -30,7 +30,7 @@ static const std::initializer_list<op::DataType> ASCEND610LITE_DTYPE_SUPPORT_LIS
     op::DataType::DT_FLOAT, op::DataType::DT_INT32, op::DataType::DT_INT64, op::DataType::DT_FLOAT16,
     op::DataType::DT_INT8,  op::DataType::DT_UINT8, op::DataType::DT_UINT64};
 
-// 910_95支持类型
+// 950支持类型
 static const std::initializer_list<op::DataType> REGBASE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT,  op::DataType::DT_INT32,
     op::DataType::DT_INT64,   op::DataType::DT_INT8,   op::DataType::DT_UINT8,

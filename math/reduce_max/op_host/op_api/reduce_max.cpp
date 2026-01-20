@@ -16,6 +16,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/platform.h"
+#include "op_api/aclnn_check.h"
 #include "aclnn_kernels/common/op_error_check.h"
 
 using namespace op;
@@ -34,7 +35,7 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST_GE910
 static inline bool CheckSocVersionGe910B(void) {
   return (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
          GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E) ||
-         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
+         IsRegBase();
 }
 
 static bool IsAiCoreSupport(const aclTensor *self) {

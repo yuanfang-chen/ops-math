@@ -14,6 +14,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/platform.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 namespace l0op {
@@ -34,7 +35,7 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST  = {
 // 根据芯片类型和数据类型判断算子是否支持走aicore
 static bool IsAiCoreSupport(const aclTensor *self) {
   // ReduceProd算子只需要判断数据类型
-  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+  if (IsRegBase()) {
     return CheckType(self->GetDataType(), AICORE_910_95_DTYPE_SUPPORT_LIST);
   } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
              GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {

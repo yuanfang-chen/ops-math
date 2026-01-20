@@ -19,6 +19,7 @@
 #include "opdev/shape_utils.h"
 #include "opdev/platform.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -38,25 +39,24 @@ static const std::initializer_list<op::DataType> AICORE910B_DTYPE_SUPPORT_LIST =
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_INT32,
     op::DataType::DT_INT64, op::DataType::DT_BF16};
 
-static const std::initializer_list<op::DataType> AICORE910_95_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> ARCH3510_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_INT32,
     op::DataType::DT_BF16, op::DataType::DT_INT64};
 
 // 根据芯片类型、dtype判断算子是否支持走aicore
 static bool IsAiCoreSupport(const aclTensor *self) {
   // 获取芯片类型，判断是910还是910B
-  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-  switch (socVersion) {
-    case SocVersion::ASCEND910B:
-    case SocVersion::ASCEND910_93:
+  auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+  switch (curArch) {
+    case NpuArch::DAV_2201:
       return CheckType(self->GetDataType(), AICORE910B_DTYPE_SUPPORT_LIST);
-    case SocVersion::ASCEND910_95:
-      return CheckType(self->GetDataType(), AICORE910_95_DTYPE_SUPPORT_LIST);
-    case SocVersion::ASCEND310P:
+    case NpuArch::DAV_3510:
+      return CheckType(self->GetDataType(), ARCH3510_DTYPE_SUPPORT_LIST);
+    case NpuArch::DAV_2002:
       return CheckType(self->GetDataType(), AICORE310P_DTYPE_SUPPORT_LIST);
-    case SocVersion::ASCEND910:
+    case NpuArch::DAV_1001:
       return CheckType(self->GetDataType(), AICORE910_DTYPE_SUPPORT_LIST);
-    case SocVersion::ASCEND610LITE:
+    case NpuArch::DAV_3102:
       return CheckType(self->GetDataType(), AICORE610LITE_DTYPE_SUPPORT_LIST);
     default:
       return CheckType(self->GetDataType(), AICORE910_DTYPE_SUPPORT_LIST);

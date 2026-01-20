@@ -66,11 +66,7 @@ protected:
 
     bool IsCapable() override
     {
-        if (socVersion_ == platform_ascendc::SocVersion::ASCEND910_95 ||
-            socVersion_ == platform_ascendc::SocVersion::MC62CM12A) {
-            return false;
-        }
-        return true;
+        return !Ops::Math::OpTiling::IsRegbaseSocVersion(context_);
     }
 
     // 3、计算数据切分TilingData

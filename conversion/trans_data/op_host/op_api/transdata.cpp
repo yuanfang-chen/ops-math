@@ -15,6 +15,7 @@
 #include "opdev/op_dfx.h"
 #include "opdev/platform.h"
 #include "opdev/shape_utils.h"
+#include "op_api/aclnn_check.h"
 
 namespace l0op {
 static constexpr int32_t kDataTypeSizeBitOffset = 1000;
@@ -235,7 +236,7 @@ static inline bool CheckPrimaryFormatValid(op::Format srcPrimaryFormat, op::Form
 static inline bool CheckTransDataSupport(op::Format srcPrimaryFormat, op::Format dstPrimaryFormat)
 {
     int8_t isSupport = 0;
-    if (op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_95) {
+    if (op::IsRegBase()) {
         if ((srcPrimaryFormat == op::Format::FORMAT_ND || srcPrimaryFormat == op::Format::FORMAT_NCL) &&
             (dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ ||
              dstPrimaryFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 ||

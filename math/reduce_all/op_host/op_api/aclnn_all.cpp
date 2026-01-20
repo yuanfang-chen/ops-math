@@ -18,6 +18,7 @@
 #include "aclnn_kernels/reshape.h"
 #include "conversion/fill/op_host/op_api/fill.h"
 #include "op_api/op_api_def.h"
+#include "op_api/aclnn_check.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
@@ -54,7 +55,7 @@ static const std::initializer_list<DataType> Ascend910B_self_dtype_support_list 
 static const std::initializer_list<DataType>& GetSelfDtypeSupportList() {
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
       GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+      IsRegBase()) {
     return Ascend910B_self_dtype_support_list;
   }
   return Ascend910_self_dtype_support_list;

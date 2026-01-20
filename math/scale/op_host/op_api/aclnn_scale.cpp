@@ -19,6 +19,7 @@
 #include "opdev/format_utils.h"
 #include "opdev/make_op_executor.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -33,16 +34,16 @@ static const std::initializer_list<DataType> X_DTYPE_SUPPORT_LIST_ASCEND310P = {
 static const std::initializer_list<DataType> EMPTY_LIST = {};
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
-  SocVersion socVersion = GetCurrentPlatformInfo().GetSocVersion();
-  switch (socVersion) {
-    case SocVersion::ASCEND910_93:
-    case SocVersion::ASCEND910_95:
-    case SocVersion::ASCEND910B: {
+  auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+  switch (curArch) {
+    case NpuArch::DAV_2201:
+    case NpuArch::DAV_3510: {
       return X_DTYPE_SUPPORT_LIST_ASCEND910B;
     }
-    case SocVersion::ASCEND310P:
+    case NpuArch::DAV_2002:
       return X_DTYPE_SUPPORT_LIST_ASCEND310P;
     default: {
+      SocVersion socVersion = GetCurrentPlatformInfo().GetSocVersion();
       OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "support for %s is not implemented", op::ToString(socVersion).GetString());
       return EMPTY_LIST;
     }

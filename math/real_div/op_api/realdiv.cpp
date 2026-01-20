@@ -16,6 +16,7 @@
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -36,7 +37,7 @@ static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST
 static bool IsAiCoreSupport(const aclTensor* self) {
   // 根据dtype返回决定是否走aicore：true则走aicore
   auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-  if (socVersion == SocVersion::ASCEND910_95) {
+  if (IsRegBase()) {
     return CheckType(self->GetDataType(), ASCEND910_95_DTYPE_SUPPORT_LIST);
   }
   if (socVersion == SocVersion::ASCEND610LITE) {
@@ -46,7 +47,7 @@ static bool IsAiCoreSupport(const aclTensor* self) {
 }
 
 bool IsRealDivSupportNonContiguous(const aclTensor* self) {
-  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
+  bool isSupportNonContiguous = IsRegBase();
   return isSupportNonContiguous && IsAiCoreSupport(self);
 }
 

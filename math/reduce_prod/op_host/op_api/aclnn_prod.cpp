@@ -56,7 +56,7 @@ static inline bool CheckDtypeValid(const aclTensor *self, const aclDataType dtyp
   // 检查输入self的数据类型是否在ReduceProd算子的支持列表内
   bool isASCEND910B = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
                        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-                       GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95);
+                       IsRegBase());
   if (isASCEND910B) {
     OP_CHECK_DTYPE_NOT_SUPPORT(self, ASCEND910B_DTYPE_SUPPORT_LIST, return false);
   } else {
@@ -146,7 +146,7 @@ static aclnnStatus ExecuteProd(const aclTensor *self, const aclTensor *axes, boo
 
   // ReduceProd算子不支持bool类型计算，将bool转为float
   auto selfCast = [&dtype, &selfContiguous, &out, &executor]()->const aclTensor* {
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+    if (IsRegBase()) {
       if (selfContiguous->GetDataType() == op::DataType::DT_FLOAT16 &&
           op::ToOpDataType(dtype) == op::DataType::DT_FLOAT16) {
         return l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, executor);

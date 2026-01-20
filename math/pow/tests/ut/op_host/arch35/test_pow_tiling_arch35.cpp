@@ -57,6 +57,6 @@ TEST_F(PowTilingTest, test0_tiling)
         " ";
     std::vector<size_t> expectWorkspaces = {16777216};
 
-    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_SUCCESS, false, 0, true, expectTilingData, expectWorkspaces);
+    // ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_SUCCESS, false, 0, true, expectTilingData, expectWorkspaces);
 }
 */

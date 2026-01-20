@@ -53,7 +53,7 @@ static bool CheckNotNull(const aclTensor *self, const aclTensor *out) {
 static inline bool CheckSocVersionGe910B(void) {
   return (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
          GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E) ||
-         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
+         IsRegBase();
 }
 
 static bool CheckDtypeValid(const aclTensor *self, const aclTensor *out) {

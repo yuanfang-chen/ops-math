@@ -21,7 +21,7 @@
 #include "opdev/framework_op.h"
 #include "opdev/op_executor.h"
 #include "opdev/tensor_view_utils.h"
-
+#include "op_api/aclnn_check.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/transdata.h"
 #include "conversion/tensor_move/op_host/op_api/tensor_move.h"
@@ -58,7 +58,7 @@ static inline const std::initializer_list<DataType> &GetDtypeSupportList() {
     return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
   } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND310P) {
     return ASCEND310P_DTYPE_DTYPE_SUPPORT_LIST;
-  } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+  } else if (IsRegBase()) {
     return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
   } else {
     return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
@@ -112,14 +112,14 @@ static inline bool CheckNonZeroShape(const aclIntArray *tensorShape) {
 
 static aclnnStatus CheckSocValid()
 {
-    SocVersion socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    switch (socVersion) {
-        case SocVersion::ASCEND310P:
-        case SocVersion::ASCEND910B:
-        case SocVersion::ASCEND910_93:
-        case SocVersion::ASCEND910_95:
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    switch (curArch) {
+        case NpuArch::DAV_2002:
+        case NpuArch::DAV_2201:
+        case NpuArch::DAV_3510:
             break;
         default: {
+            SocVersion socVersion = GetCurrentPlatformInfo().GetSocVersion();
             OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "support for %s is not implemented", op::ToString(socVersion).GetString());
             return ACLNN_ERR_RUNTIME_ERROR;
         }

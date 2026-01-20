@@ -18,6 +18,7 @@
 #include "opdev/make_op_executor.h"
 #include "opdev/platform.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -41,7 +42,7 @@ static const std::initializer_list<std::pair<DataType, DataType>> DTYPE_SUPPORT_
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
       GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+      IsRegBase()) {
     return ASCEND910B_DTYPE_SUPPORT_LIST;
   } else {
     return OTHER_DTYPE_SUPPORT_LIST;

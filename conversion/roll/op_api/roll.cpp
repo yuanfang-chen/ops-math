@@ -18,6 +18,7 @@
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_dfx.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -27,11 +28,9 @@ OP_TYPE_REGISTER(Roll);
 
 static bool IsAiCoreSupport()
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    // 只有以下5种芯片支持aicore
-    if (socVersion == SocVersion::ASCEND310P || socVersion == SocVersion::ASCEND910 ||
-        socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
-        socVersion == SocVersion::ASCEND910_95) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2002 || curArch == NpuArch::DAV_1001 ||
+        curArch == NpuArch::DAV_2201 || IsRegBase(curArch)) {
         return true;
     }
 

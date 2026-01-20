@@ -9,6 +9,7 @@
  */
 
 #include "acos.h"
+#include "op_api/aclnn_check.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_def.h"
@@ -30,7 +31,7 @@ static const std::initializer_list<DataType> AICORE_910B_DTYPE_SUPPORT_LIST = {D
 static inline bool IsAiCoreSupport(DataType inputDtype) {
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
       GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+      IsRegBase()) {
     return CheckType(inputDtype, AICORE_910B_DTYPE_SUPPORT_LIST);
   }
   return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST);

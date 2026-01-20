@@ -11,6 +11,7 @@
 #include "topk.h"
 #include "math/sort_with_index/op_host/op_api/sort_with_index.h"
 #include "aclnn_kernels/cast.h"
+#include "op_api/aclnn_check.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_def.h"
@@ -48,9 +49,9 @@ static const std::initializer_list<op::DataType> FUTURE_DTYPE_SUPPORT_LIST = {
 // 根据芯片类型、dtype判断算子是否支持走AiCore
 static bool IsAiCoreSupport(const aclTensor* self, int64_t k)
 {
-    SocVersion version = GetCurrentPlatformInfo().GetSocVersion();
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     // 在1980上，需要判断inputsize和k的大小，因为在k较小时，aicpu性能比aicore更好；但1971无此场景；
-    if (version == SocVersion::ASCEND910) {
+    if (curArch == NpuArch::DAV_1001) {
         auto inputShape = self->GetViewShape();
         int64_t tmpDim = static_cast<int64_t>(inputShape.GetDimNum());
         int64_t inputSize = 1;
@@ -62,17 +63,17 @@ static bool IsAiCoreSupport(const aclTensor* self, int64_t k)
         }
     }
 
-    switch (version) {
-        case SocVersion::ASCEND310P: {
+    SocVersion version = GetCurrentPlatformInfo().GetSocVersion();
+    switch (curArch) {
+        case NpuArch::DAV_2002: {
             OP_LOGW("l0op::TopK use ANCIENT_DTYPE_SUPPORT_LIST for socVerison[%d]", static_cast<int32_t>(version));
             return CheckType(self->GetDataType(), ANCIENT_DTYPE_SUPPORT_LIST);
         }
-        case SocVersion::ASCEND910B:
-        case SocVersion::ASCEND910_93: {
+        case NpuArch::DAV_2201: {
             OP_LOGW("l0op::TopK use CURRENT_DTYPE_SUPPORT_LIST for socVerison[%d]", static_cast<int32_t>(version));
             return CheckType(self->GetDataType(), CURRENT_DTYPE_SUPPORT_LIST);
         }
-        case SocVersion::ASCEND910_95: {
+        case NpuArch::DAV_3510: {
             OP_LOGW("l0op::TopK use FUTURE_DTYPE_SUPPORT_LIST for socVerison[%d]", static_cast<int32_t>(version));
             return CheckType(self->GetDataType(), FUTURE_DTYPE_SUPPORT_LIST);
         }
@@ -105,8 +106,7 @@ static bool IsAscendCSupport(const aclTensor* self, int64_t k)
 // 根据芯片类型、k 和 sotrd 判断是否需要额外增加 SortWithIndex
 static bool IsSortWithIndex(int64_t k, bool sorted)
 {
-    SocVersion version = GetCurrentPlatformInfo().GetSocVersion();
-    return (version == SocVersion::ASCEND910_95) && (k > TWO_THOUSAND) && (sorted == true);
+    return (IsRegBase()) && (k > TWO_THOUSAND) && (sorted == true);
 }
 
 // AICORE算子kernel
@@ -130,7 +130,7 @@ std::tuple<aclTensor*, aclTensor*> TopkV2AiCoreForDavid(
     return std::tuple<aclTensor*, aclTensor*>(values, indices);
 }
 
-// 910_95 TopK + SortWithIndex
+// ARCH3510 TopK + SortWithIndex
 std::tuple<aclTensor*, aclTensor*> TopKAndSort(
     const aclTensor* self, const aclTensor* k, int64_t dim, bool largest, bool sorted, aclTensor* values,
     aclTensor* indices, aclOpExecutor* executor)
@@ -183,7 +183,7 @@ std::tuple<aclTensor*, aclTensor*> Topk(
     const aclTensor* kTensor = executor->ConvertToTensor(kScalar, op::ToOpDataType(ACL_INT32));
     auto valuesOut = executor->AllocTensor(outShape, self->GetDataType(), self->GetStorageFormat());
     aclTensor* indicesOut = nullptr;
-    if ((GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) && !IsSortWithIndex(k, sorted)) {
+    if ((IsRegBase()) && !IsSortWithIndex(k, sorted)) {
         indicesOut = executor->AllocTensor(outShape, indicesDType, self->GetStorageFormat());
     } else {
         indicesOut = executor->AllocTensor(outShape, op::DataType::DT_INT32, self->GetStorageFormat());
@@ -195,7 +195,7 @@ std::tuple<aclTensor*, aclTensor*> Topk(
         } else if (IsSortWithIndex(k, sorted)) {
             return TopKAndSort(self, kTensor, dim, largest, sorted, valuesOut, indicesOut, executor);
         } else {
-            if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+            if (IsRegBase()) {
                 return TopkV2AiCoreForDavid(
                     self, kTensor, dim, largest, sorted, valuesOut, indicesOut, indicesDType, executor);
             } else {

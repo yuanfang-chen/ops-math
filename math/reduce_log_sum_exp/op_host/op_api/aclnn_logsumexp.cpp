@@ -32,7 +32,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/op_errno.h"
-
+#include "op_api/aclnn_check.h"
 #include "aclnn_logsumexp.h"
 #include "op_api/level2_base_caculation.h"
 
@@ -71,7 +71,7 @@ static bool CheckDtypeValid(const aclTensor* self, aclTensor* out) {
     // 检查self的数据类型是否支持
     if (op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910B ||
         op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_93 ||
-        op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_95) {
+        IsRegBase()) {
         OP_CHECK_DTYPE_NOT_SUPPORT(self, INPUT_DTYPE_SUPPORT_LIST_910B, return false);
         OP_CHECK_DTYPE_NOT_SUPPORT(out, OUTPUT_DTYPE_SUPPORT_LIST_910B, return false);
     } else {
