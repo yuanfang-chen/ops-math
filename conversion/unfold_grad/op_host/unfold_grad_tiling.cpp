@@ -1,13 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /* !
  * \file unfold_grad_tiling.cpp
@@ -285,20 +284,30 @@ ge::graphStatus UnfoldGradTiling::Tiling4Block()
     if (dim == inputSizeLength - 1) {
         handleNUMOnceIterationPerCore = gradOutSizeDim * size;
         tasksOnceMaxPerCore = ubSizeT2 / (TRANS_BLOCK * FP32_TYPESIZE) / neededAmountForOneSize * size * TRANS_BLOCK;
+
+        OP_CHECK_IF(
+            tasksOnceMaxPerCore <= 0,
+            OP_LOGE(nodeName, "TasksOnceMaxPerCore %ld must be greater than 0. This is because max(size, step) should be less or equal than %ld.", tasksOnceMaxPerCore, ubSizeT2 / (TRANS_BLOCK * FP32_TYPESIZE)),
+            return ge::GRAPH_FAILED);
     } else {
         iterationNumPerCore = gradOutSizeDim;
         handleNUMOnceIterationPerCore = inputSizeLastDim;
         rowAvailableLengthSrc = (size + width - 1) / width * width;
         lowestCommonMultiple = getLowestCommonMultiple(size, TRANS_BLOCK);
         int64_t rowT2NeededLength = lowestCommonMultiple / size * rowAvailableLengthSrc;
-        colOnceMaxPerUB = ubSizeT2 / FP32_TYPESIZE / rowT2NeededLength / width * width;
+        colOnceMaxPerUB = ubSizeT2 / FP32_TYPESIZE / rowT2NeededLength / TRANS_BLOCK * TRANS_BLOCK;
         tasksOnceMaxPerCore = colOnceMaxPerUB * lowestCommonMultiple / neededAmountForOneSize;
+
+        int32_t maxSize = 73;
+        if(typeSizeT1 == 4) {
+            maxSize = 89;
+        }
+        OP_CHECK_IF(
+            tasksOnceMaxPerCore <= 0,
+            OP_LOGE(nodeName, "TasksOnceMaxPerCore %ld must be greater than 0. This is because size should be less than %d.", tasksOnceMaxPerCore, maxSize),
+            return ge::GRAPH_FAILED);
     }
 
-    OP_CHECK_IF(
-        tasksOnceMaxPerCore <= 0,
-        OP_LOGE(nodeName, "TasksOnceMaxPerCore %ld must be greater than 0.", tasksOnceMaxPerCore),
-        return ge::GRAPH_FAILED);
     loop = handleNUMOnceIterationPerCore / tasksOnceMaxPerCore;
     tail = handleNUMOnceIterationPerCore % tasksOnceMaxPerCore;
     OP_CHECK_IF(

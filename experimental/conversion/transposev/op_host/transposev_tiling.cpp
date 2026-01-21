@@ -29,8 +29,8 @@
 
 #include "log/log.h"
 #include "util/math_util.h"
-#include "tiling_base/tiling_util.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "op_host/tiling_util.h"
+#include "op_host/tiling_templates_registry.h"
 #include "../op_kernel/transposev_tiling_data.h"
 #include "../op_kernel/transposev_tiling_key.h"
 
@@ -196,7 +196,7 @@ static ge::graphStatus TransposevTilingFunc(gert::TilingContext* context)
     const auto xShape = context->GetInputTensor(0)->GetOriginShape();  
     int64_t dim = static_cast<int64_t>(xShape.GetDimNum());   
     tiling->dims = static_cast<int64_t>(dim);
-    for(int32_t i=0;i<MAX_DIM;i++){                                          
+    for(uint32_t i=0;i<MAX_DIM;i++){                                          
         tiling->shape[i] = static_cast<int64_t>(0);
     }
     for(int32_t i=0;i<dim;i++){                                           

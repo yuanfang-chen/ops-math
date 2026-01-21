@@ -5,7 +5,7 @@
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
-|  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
+|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
 
 ## 功能说明
 
@@ -20,11 +20,13 @@
  		q_o=(q_i+q_{bias})/\sqrt{dim\_per\_head}\\
 
   $$
+
   $$
   
 		k_o=k_i+k_{bias}\\
 
   $$
+
   $$
   
     v_o=v_i+v_{bias} 
@@ -39,7 +41,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnTransformBiasRescaleQkvGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnTransformBiasRescaleQkv”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnTransformBiasRescaleQkvGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnTransformBiasRescaleQkv”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnTransformBiasRescaleQkvGetWorkspaceSize(
@@ -65,8 +67,8 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1300px"><colgroup>
-  <col style="width: 101px">
+  <table style="undefined;table-layout: fixed; width: 1370px"><colgroup>
+  <col style="width: 171px">
   <col style="width: 115px">
   <col style="width: 220px">
   <col style="width: 200px">
@@ -172,7 +174,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
   第一段接口会完成入参校验，出现以下场景时报错：
   <table style="undefined;table-layout: fixed;width: 979px"><colgroup>
   <col style="width: 272px">
@@ -195,7 +197,7 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
     <tr>
       <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="8">161002</td>
-      <td><ul><li>qkv和qkvBias的数据类型和数据格式不在支持的范围之内。</li><li>qkv和qkvBias的数据类型不一致。</li><li>qkv和qkvBias的shape不满足参数说明的要求。</li></td>
+      <td><ul><li>qkv和qkvBias的数据类型和数据格式不在支持的范围之内。</li><li>qkv和qkvBias的数据类型不一致。</li><li>qkv和qkvBias的shape不满足参数说明的要求。</li></ul></td>
     </tr>
   </tbody></table>
 
@@ -238,20 +240,22 @@ aclnnStatus aclnnTransformBiasRescaleQkv(
   </tbody>
   </table>
 
-
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
-  - 输入qkv、qkvBias和输出qOut、kOut、vOut的数据类型需要保持一致。
-  - 输入值为NaN，输出也为NaN，输入是Inf，输出也是Inf。
-  - 输入是-Inf，输出也是-Inf。
+- 确定性计算：
+  - aclnnTransformBiasRescaleQkv默认确定性实现。
+
+- 输入qkv、qkvBias和输出qOut、kOut、vOut的数据类型需要保持一致。
+- 输入值为NaN，输出也为NaN，输入是Inf，输出也是Inf。
+- 输入是-Inf，输出也是-Inf。
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/context/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include <iostream>
@@ -436,7 +440,6 @@ PrintOutResult(outShape, &outQDeviceAddr);
 
 LOG_PRINT("k output=====");
 PrintOutResult(outShape, &outKDeviceAddr);
-
 
 LOG_PRINT("v output=====");
 PrintOutResult(outShape, &outVDeviceAddr);

@@ -4,8 +4,9 @@
 
 | 产品 | 是否支持 |
 | ---- | :----:|
+|Ascend 950PR/Ascend 950DT|√|
 |Atlas A3 训练系列产品/Atlas A3 推理系列产品|√|
-|Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件|√|
+|Atlas A2 训练系列产品/Atlas A2 推理系列产品|√|
 
 ## 功能说明
 
@@ -34,17 +35,17 @@ $out_i=|input_i|$
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>x</td>
       <td>输入</td>
       <td>待进行abs计算的入参，公式中的input_i。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>y</td>
       <td>输出</td>
       <td>待进行abs计算的出参，公式中的out_i。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>

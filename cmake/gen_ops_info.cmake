@@ -1,11 +1,10 @@
 # ----------------------------------------------------------------------------
-# This program is free software, you can redistribute it and/or modify it.
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
@@ -89,6 +88,7 @@ function(add_ops_info_target)
       ${OPINFO_OPS_INFO_DIR}/aic-${OPINFO_COMPUTE_UNIT}-ops-info.ini
       ${OPINFO_OPS_INFO_DIR}/inner/aic-${OPINFO_COMPUTE_UNIT}-ops-info.ini
       ${OPINFO_OPS_INFO_DIR}/exc/aic-${OPINFO_COMPUTE_UNIT}-ops-info.ini ${OPINFO_OUTPUT}
+      DEPENDS opbuild_custom_gen_aclnn_all
     )
   add_custom_target(${OPINFO_TARGET} ALL DEPENDS ${OPINFO_OUTPUT})
 
@@ -118,6 +118,7 @@ function(merge_ini_files)
       ${MGINI_OPS_INFO_DIR}/inner/aic-${MGINI_COMPUTE_UNIT}-ops-info.ini
       ${MGINI_OPS_INFO_DIR}/exc/aic-${MGINI_COMPUTE_UNIT}-ops-info.ini --output-file
       ${ASCEND_KERNEL_CONF_DST}/aic-${MGINI_COMPUTE_UNIT}-ops-info.ini
+      DEPENDS opbuild_custom_gen_aclnn_all
     )
   add_custom_target(${MGINI_TARGET} ALL DEPENDS ${ASCEND_KERNEL_CONF_DST}/aic-${MGINI_COMPUTE_UNIT}-ops-info.ini)
 endfunction()
@@ -149,7 +150,7 @@ function(generate_bin_scripts)
     COMMAND
       ${ASCEND_PYTHON_EXECUTABLE} ${OPS_KERNEL_BINARY_SCRIPT}/merge_ops_config_json.py
           ${GENBIN_OUT_DIR}/gen/${GENBIN_OP_NAME}
-    DEPENDS ascendc_impl_gen  # this target depend ascendc_impl_gen to gen asc-xxx-ops-info.ini
+      DEPENDS ascendc_impl_gen  # this target depend ascendc_impl_gen to gen asc-xxx-ops-info.ini
     )
   if(NOT TARGET ${GENBIN_TARGET})
     add_custom_target(${GENBIN_TARGET})
@@ -157,20 +158,16 @@ function(generate_bin_scripts)
   add_dependencies(${GENBIN_TARGET} generate_bin_scripts_${GENBIN_COMPUTE_UNIT}_${GENBIN_OP_NAME})
 endfunction()
 
+
 # ######################################################################################################################
 # get op_type from *_def.cpp
 # ######################################################################################################################
-function(get_op_type_from_op_name OP_NAME OP_TYPE)
-  if(ENABLE_EXPERIMENTAL)
-    set(cmd "find ${CMAKE_CURRENT_SOURCE_DIR} -name ${OP_NAME}_def.cpp -path '*/experimental/*' -exec grep OP_ADD {} \;")
-  else()
-    set(cmd "find ${CMAKE_CURRENT_SOURCE_DIR} -name ${OP_NAME}_def.cpp ! -path '*/experimental/*' -exec grep OP_ADD {} \;")
-  endif()
+function(get_op_type_from_op_name OP_NAME OP_DIR OP_TYPE)
   execute_process(
-      COMMAND
-        bash -c "${cmd}"
-      OUTPUT_VARIABLE op_type
-      )
+    COMMAND
+      find ${OP_DIR} -name ${OP_NAME}_def.cpp -exec grep OP_ADD {} \;
+    OUTPUT_VARIABLE op_type
+    )
   if(NOT op_type)
     set(op_type "")
   else()
@@ -186,12 +183,8 @@ endfunction()
 # ######################################################################################################################
 # get op_type from *_def.cpp
 # ######################################################################################################################
-function(check_op_supported OP_NAME COMPUTE_UNIT OP_SUPPORTED_COMPUTE_UNIT)
-  if(ENABLE_EXPERIMENTAL)
-    set(cmd "find ${CMAKE_CURRENT_SOURCE_DIR} -name ${OP_NAME}_def.cpp -path '*/experimental/*' -exec grep '\.AddConfig(\\s*\"${COMPUTE_UNIT}\"' {} \;")
-  else()
-    set(cmd "find ${CMAKE_CURRENT_SOURCE_DIR} -name ${OP_NAME}_def.cpp ! -path '*/experimental/*' -exec grep '\.AddConfig(\\s*\"${COMPUTE_UNIT}\"' {} \;")
-  endif()
+function(check_op_supported OP_NAME OP_DIR COMPUTE_UNIT OP_SUPPORTED_COMPUTE_UNIT)
+  set(cmd "find ${OP_DIR} -name ${OP_NAME}_def.cpp -exec grep '\.AddConfig(\\s*\"${COMPUTE_UNIT}\"' {} \;")
   execute_process(
     COMMAND bash -c "${cmd}"
     OUTPUT_VARIABLE op_supported_compute_unit
@@ -223,25 +216,23 @@ function(binary_config_copy)
     )
 endfunction()
 
-# ######################################################################################################################
-# compile binary from op_host/config binary json files generate outpath: ${CMAKE_BINARY_DIR}/binary/${compute_unit}/bin
+###################################################################################################
+# compile binary from op_host/config binary json files
+# generate outpath: ${CMAKE_BINARY_DIR}/binary/${compute_unit}/bin
 # install path: ${BIN_KERNEL_INSTALL_DIR}/${compute_unit}
-# ######################################################################################################################
-function(compile_from_config)
-  set(oneValueArgs TARGET OP_NAME OP_TYPE BINARY_JSON OPS_INFO_DIR IMPL_DIR CONFIG_DIR OP_PYTHON_DIR OUT_DIR INSTALL_DIR
-                   COMPUTE_UNIT
-    )
+###################################################################################################
+function(prepare_compile_from_config)
+  set(oneValueArgs TARGET OP_NAME OP_TYPE BINARY_JSON OPS_INFO_DIR IMPL_DIR CONFIG_DIR OP_PYTHON_DIR OUT_DIR INSTALL_DIR COMPUTE_UNIT PY_COPY_TARGET)
   cmake_parse_arguments(CONFCMP "" "${oneValueArgs}" "" ${ARGN})
   file(MAKE_DIRECTORY ${CONFCMP_OUT_DIR}/src)
   file(MAKE_DIRECTORY ${CONFCMP_OUT_DIR}/bin)
   file(MAKE_DIRECTORY ${CONFCMP_OUT_DIR}/gen)
-  message(STATUS "start to compile op:${CONFCMP_OP_NAME}, op_type:${CONFCMP_OP_TYPE}.")
   # add Environment Variable Configurations of python & ccache
   set(_ASCENDC_ENV_VAR)
   list(APPEND _ASCENDC_ENV_VAR export HI_PYTHON=${ASCEND_PYTHON_EXECUTABLE} &&)
   # whether need judging CMAKE_C_COMPILER_LAUNCHER
-  if(${CMAKE_CXX_COMPILER_LAUNCHER} MATCHES "ccache$")
-    list(APPEND _ASCENDC_ENV_VAR export ASCENDC_CCACHE_EXECUTABLE=${CMAKE_CXX_COMPILER_LAUNCHER} &&)
+  if(CCACHE_PROGRAM)
+    list(APPEND _ASCENDC_ENV_VAR export ASCENDC_CCACHE_EXECUTABLE=${CCACHE_PROGRAM} &&)
   endif()
 
   if (EXISTS ${CONFCMP_BINARY_JSON})
@@ -258,40 +249,112 @@ function(compile_from_config)
     )
   endif()
 
+<<<<<<< HEAD
   add_custom_target(
     config_compile_${CONFCMP_COMPUTE_UNIT}_${CONFCMP_OP_NAME}
     COMMAND
       ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_single_op.sh ${CONFCMP_OP_TYPE} ${CONFCMP_COMPUTE_UNIT}
       ${CONFCMP_OUT_DIR}/bin ${ENABLE_MSSANITIZER} ${ENABLE_DEBUG}
-    WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
-    DEPENDS ${ASCEND_KERNEL_CONF_DST}/aic-${CONFCMP_COMPUTE_UNIT}-ops-info.ini ascendc_kernel_src_copy
-            bin_conf_${CONFCMP_OP_NAME}_${CONFCMP_COMPUTE_UNIT}_copy
+=======
+  if(NOT TARGET gen_opc_info_${CONFCMP_COMPUTE_UNIT})
+    add_custom_target(gen_opc_info_${CONFCMP_COMPUTE_UNIT}
+      COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_gen_opc_info.sh
+              ${CONFCMP_COMPUTE_UNIT}
+      WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
+      DEPENDS ${ASCEND_KERNEL_CONF_DST}/aic-${CONFCMP_COMPUTE_UNIT}-ops-info.ini
     )
-
-  if(NOT TARGET binary)
-    add_custom_target(binary)
   endif()
+
+  add_custom_target(config_compile_${CONFCMP_COMPUTE_UNIT}_${CONFCMP_OP_NAME}
+    COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_opc_gen_task.sh
+            ${CONFCMP_OP_TYPE}
+            ${CONFCMP_COMPUTE_UNIT}
+            ${CONFCMP_OUT_DIR}/bin ${ENABLE_MSSANITIZER} ${CMAKE_BUILD_TYPE} ${ENABLE_OOM} ${ENABLE_DUMP_CCE}
+>>>>>>> upstream/master
+    WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
+    DEPENDS ${ASCEND_KERNEL_CONF_DST}/aic-${CONFCMP_COMPUTE_UNIT}-ops-info.ini
+            ascendc_kernel_src_copy
+            bin_conf_${CONFCMP_OP_NAME}_${CONFCMP_COMPUTE_UNIT}_copy
+            gen_opc_info_${CONFCMP_COMPUTE_UNIT}
+  )
+
+  if(NOT TARGET prepare_binary_compile_${CONFCMP_COMPUTE_UNIT})
+    add_custom_target(prepare_binary_compile_${CONFCMP_COMPUTE_UNIT})
+  endif()
+
   add_custom_target(
     ${CONFCMP_TARGET}
     COMMAND
       cp -r ${CONFCMP_IMPL_DIR}/*.* ${CONFCMP_OUT_DIR}/src
-    COMMAND
-      cp ${CONFCMP_OP_PYTHON_DIR}/${CONFCMP_OP_NAME}*.py ${CONFCMP_OUT_DIR}/src
     )
-  add_dependencies(binary config_compile_${CONFCMP_COMPUTE_UNIT}_${CONFCMP_OP_NAME} ${CONFCMP_TARGET})
+  add_dependencies(prepare_binary_compile_${CONFCMP_COMPUTE_UNIT}
+    config_compile_${CONFCMP_COMPUTE_UNIT}_${CONFCMP_OP_NAME} ${CONFCMP_TARGET} ${CONFCMP_PY_COPY_TARGET})
 
   if(ENABLE_PACKAGE)
+    if(ENABLE_CUSTOM)
+      set(_KERNEL_BIN_INSTALL_DIR ${BIN_KERNEL_INSTALL_DIR}/${CONFCMP_COMPUTE_UNIT})
+      set(_KERNEL_CONFIG_INSTALL_DIR ${BIN_KERNEL_CONFIG_INSTALL_DIR}/${CONFCMP_COMPUTE_UNIT})
+    else()
+      set(_KERNEL_BIN_INSTALL_DIR ${BIN_KERNEL_INSTALL_DIR}/${CONFCMP_COMPUTE_UNIT}/ops_math)
+      set(_KERNEL_CONFIG_INSTALL_DIR ${BIN_KERNEL_CONFIG_INSTALL_DIR}/${CONFCMP_COMPUTE_UNIT}/ops_math)
+    endif()
     install(
       DIRECTORY ${CONFCMP_OUT_DIR}/bin/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}
-      DESTINATION ${BIN_KERNEL_INSTALL_DIR}/${CONFCMP_COMPUTE_UNIT}
+      DESTINATION ${_KERNEL_BIN_INSTALL_DIR}
       OPTIONAL
       )
     install(
       FILES ${CONFCMP_OUT_DIR}/bin/config/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}.json
-      DESTINATION ${BIN_KERNEL_CONFIG_INSTALL_DIR}/${CONFCMP_COMPUTE_UNIT}
+      DESTINATION ${_KERNEL_CONFIG_INSTALL_DIR}
+      OPTIONAL
+      )
+    install(
+      DIRECTORY ${CONFCMP_OUT_DIR}/bin/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}_apt
+      DESTINATION ${_KERNEL_BIN_INSTALL_DIR}
+      OPTIONAL
+      )
+    install(
+      FILES ${CONFCMP_OUT_DIR}/bin/config/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}_apt.json
+      DESTINATION ${_KERNEL_CONFIG_INSTALL_DIR}
       OPTIONAL
       )
   endif()
+endfunction()
+
+# ######################################################################################################################
+# compile binary from op_host/config binary json files generate outpath: ${CMAKE_BINARY_DIR}/binary/${compute_unit}/bin
+# install path: ${BIN_KERNEL_INSTALL_DIR}/${compute_unit}
+# ######################################################################################################################
+function(compile_from_config)
+  set(oneValueArgs TARGET OUT_DIR INSTALL_DIR COMPUTE_UNIT)
+  cmake_parse_arguments(CONFCMP "" "${oneValueArgs}" "" ${ARGN})
+  message(STATUS "start to compile unit: ${CONFCMP_COMPUTE_UNIT}")
+  set(_ASCENDC_ENV_VAR)
+  list(APPEND _ASCENDC_ENV_VAR export HI_PYTHON=${ASCEND_PYTHON_EXECUTABLE} &&)
+
+  add_custom_target(exe_compile_${CONFCMP_COMPUTE_UNIT}_out
+    COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_op_exe_task_out.sh ${CONFCMP_OUT_DIR}/bin
+    WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
+  )
+
+  set(OPC_NUM_UNIT "OPC_NUM_${CONFCMP_COMPUTE_UNIT}")
+  foreach(idx RANGE 1 ${${OPC_NUM_UNIT}})
+    set(_BUILD_COMMAND)
+    List(APPEND _BUILD_COMMAND export TILINGKEY_PAR_COMPILE=1 &&)
+    List(APPEND _BUILD_COMMAND export BIN_FILENAME_HASHED=1 &&)
+    List(APPEND _BUILD_COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_op_exe_task.sh ${CONFCMP_OUT_DIR}/bin ${idx})
+    List(APPEND _BUILD_COMMAND && echo $(MAKE))
+    add_custom_target(exe_compile_${CONFCMP_COMPUTE_UNIT}_${idx}
+      COMMAND ${_BUILD_COMMAND}
+      WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
+    )
+    add_dependencies(exe_compile_${CONFCMP_COMPUTE_UNIT}_out exe_compile_${CONFCMP_COMPUTE_UNIT}_${idx})
+  endforeach()
+
+  if(NOT TARGET binary)
+    add_custom_target(binary)
+  endif()
+  add_dependencies(binary exe_compile_${CONFCMP_COMPUTE_UNIT}_out)
 endfunction()
 
 # ######################################################################################################################
@@ -320,9 +383,14 @@ function(gen_binary_info_config_json)
   add_dependencies(gen_bin_info_config ${GENBIN_INFOCFG_TARGET})
 
   if(ENABLE_PACKAGE)
+    if(ENABLE_CUSTOM)
+      set(_KERNEL_CONFIG_INSTALL_DIR ${BIN_KERNEL_CONFIG_INSTALL_DIR}/${GENBIN_INFOCFG_COMPUTE_UNIT})
+    else()
+      set(_KERNEL_CONFIG_INSTALL_DIR ${BIN_KERNEL_CONFIG_INSTALL_DIR}/${GENBIN_INFOCFG_COMPUTE_UNIT}/ops_math)
+    endif()
     install(
       FILES ${GENBIN_INFOCFG_BIN_DIR}/bin/config/${GENBIN_INFOCFG_COMPUTE_UNIT}/binary_info_config.json
-      DESTINATION ${BIN_KERNEL_CONFIG_INSTALL_DIR}/${GENBIN_INFOCFG_COMPUTE_UNIT}
+      DESTINATION ${_KERNEL_CONFIG_INSTALL_DIR}
       OPTIONAL
       )
   endif()
@@ -368,17 +436,26 @@ function(gen_ops_info_and_python)
 
   if(ENABLE_BINARY OR ENABLE_CUSTOM)
     foreach(compute_unit ${ASCEND_COMPUTE_UNIT})
+      if(NOT TARGET ascendc_impl_python_copy_${compute_unit})
+        add_custom_target(
+          ascendc_impl_python_copy_${compute_unit}
+          COMMAND
+            cp -f ${ASCEND_TBE_BUILD_PATH}/dynamic/*.py ${CMAKE_BINARY_DIR}/binary/${compute_unit}/src
+        )
+      endif()
       set(HAS_OP_COMPILE_OF_COMPUTE_UNIT FALSE)
       foreach(OP_DIR ${COMPILED_OP_DIRS})
         get_filename_component(op_name ${OP_DIR} NAME)
+
         set(op_type)
-        get_op_type_from_op_name("${op_name}" op_type)
+        get_op_type_from_op_name("${op_name}" "${OP_DIR}" op_type)
         if(NOT op_type)
+          message(STATUS "[INFO] op type undefined, skip binary compile. op name=${op_name}")
           continue()
         endif()
 
         set(check_op_supported_result)
-        check_op_supported("${op_name}" "${compute_unit}" check_op_supported_result)
+        check_op_supported("${op_name}" "${OP_DIR}" "${compute_unit}" check_op_supported_result)
         if(NOT check_op_supported_result)
           message(STATUS "[INFO] On [${compute_unit}], [${op_name}] not supported.")
           continue()
@@ -398,7 +475,7 @@ function(gen_ops_info_and_python)
         else()
           message(STATUS "[INFO] On [${compute_unit}], [${op_name}] compile binary with auto gen config.")
         endif()
-        compile_from_config(
+        prepare_compile_from_config(
               TARGET
               ascendc_bin_${compute_unit}_${op_name}
               OP_NAME
@@ -421,11 +498,20 @@ function(gen_ops_info_and_python)
               ${BIN_KERNEL_INSTALL_DIR}
               COMPUTE_UNIT
               ${compute_unit}
+              PY_COPY_TARGET
+              ascendc_impl_python_copy_${compute_unit}
         )
         add_dependencies(ascendc_bin_${compute_unit}_${op_name} merge_ini_${compute_unit} ascendc_impl_gen
                          gen_bin_scripts # auto gen binary config
                         )
       endforeach()
+      # binary compile from binary json config
+      compile_from_config(
+        TARGET ascendc_bin_${compute_unit}_${op_name}
+        OUT_DIR ${CMAKE_BINARY_DIR}/binary/${compute_unit}
+        INSTALL_DIR ${BIN_KERNEL_INSTALL_DIR}
+        COMPUTE_UNIT ${compute_unit}
+      )
 
       if(HAS_OP_COMPILE_OF_COMPUTE_UNIT)
         # generate binary_info_config.json
@@ -433,8 +519,6 @@ function(gen_ops_info_and_python)
           TARGET gen_bin_info_config_${compute_unit} BIN_DIR ${CMAKE_BINARY_DIR}/binary/${compute_unit} COMPUTE_UNIT
           ${compute_unit}
           )
-      else()
-        message(FATAL_ERROR "[ERROR] There is no operator support for ${compute_unit}.")
       endif()
     endforeach()
   endif()

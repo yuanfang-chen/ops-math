@@ -4,21 +4,18 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>昇腾910_95 AI处理器</term>                             |    ×     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
-| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
-| <term>Atlas 推理系列产品 </term>                             |    ×     |
-| <term>Atlas 训练系列产品</term>                              |    ×     |
-| <term>Atlas 200/300/500 推理产品</term>                      |    ×     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 
 ## 功能说明
 
 - 算子功能：对输入张量进行RFFT（傅里叶变换）计算，输出是一个包含非负频率的复数张量。
 - 计算公式：
+
   $$
   y = W \cdot x
   $$
+
   其中W为DFT矩阵，其定义为$W_{jk}=e^{-ij2\pi{\tfrac{k}{N}}n}$
 - 示例：
   假设x为 {1, 2, 3, 4} 则y = {10, 0, -2, 2, -2, 0} = {10 + 0j, -2 + 2j, -2 + 0j} （自定义）
@@ -87,6 +84,6 @@
 
 | 调用方式 | 调用样例                                                                   | 说明                                                             |
 |--------------|------------------------------------------------------------------------|----------------------------------------------------------------|
-| aclnn调用 | [test_acl_rfft1_d](./examples/test_acl_rfft1_d.cpp) | 通过[aclRfft1d](./docs/aclRfft1D.md)接口方式调用Rfft1D算子。    |
+| aclnn调用 | [test_acl_rfft1_d](./examples/test_acl_rfft1_d.cpp) | 通过[aclRfft1D](./docs/aclRfft1D.md)接口方式调用Rfft1D算子。    |
 
 

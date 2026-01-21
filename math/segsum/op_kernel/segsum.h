@@ -1,13 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file segsum.h
@@ -18,8 +17,11 @@
 #define SEGSUM
 
 #include <type_traits>
-#include <cmath>
 #include "kernel_operator.h"
+
+#ifndef INFINITY
+#define INFINITY (__builtin_inff())
+#endif
 
 namespace Segsum {
 using namespace AscendC;
@@ -27,12 +29,13 @@ constexpr int32_t NO_BUFFER_NUM = 1;
 
 constexpr float INF_FLOAT = -INFINITY;
 template <typename T, int32_t MODE>
-class SegsumND {
+class SegsumND
+{
 public:
     TPipe pipe;
 
     __aicore__ inline SegsumND(){};
-    __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, SegsumTilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const SegsumTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -60,7 +63,7 @@ private:
         }
     }
 
-    __aicore__ inline void ParseTilingData(SegsumTilingData* tilingData);
+    __aicore__ inline void ParseTilingData(const SegsumTilingData* tilingData);
     __aicore__ inline void ComputeBase();
     __aicore__ inline void ComputeBatches();
     __aicore__ inline void Compute(int64_t batchIdx, int64_t colIdx);
@@ -96,7 +99,7 @@ private:
 
 template <typename T, int32_t MODE>
 __aicore__ inline void SegsumND<T, MODE>::Init(
-    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, SegsumTilingData* tilingData)
+    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const SegsumTilingData* tilingData)
 {
     blockIdx = GetBlockIdx();
     ParseTilingData(tilingData);
@@ -118,11 +121,17 @@ __aicore__ inline void SegsumND<T, MODE>::Process()
     if (blockIdx >= needCoreNum) {
         return;
     }
-    if (MODE == 0) {
-        ComputeBase();
-    } else {
-        ComputeBatches();
+#if !(defined(__NPU_ARCH__) && __NPU_ARCH__ == 3003)
+    if ASCEND_IS_AIV {
+#endif
+        if constexpr (MODE == 0) {
+            ComputeBase();
+        } else {
+            ComputeBatches();
+        }
+#if !(defined(__NPU_ARCH__) && __NPU_ARCH__ == 3003)
     }
+#endif
 }
 
 template <typename T, int32_t MODE>
@@ -223,11 +232,13 @@ __aicore__ inline void SegsumND<T, MODE>::processCurrent(
     int64_t dataIdx, LocalTensor<float> currentRow, LocalTensor<T> xTensor, int64_t batchesEachCopy,
     int64_t blockNumData)
 {
-    for (int64_t i = 0; i < batchesEachCopy; i++) {
-        if constexpr (std::is_same<T, bfloat16_t>::value) {
+    if constexpr (std::is_same<T, bfloat16_t>::value) {
+        for (int64_t i = 0; i < batchesEachCopy; i++) {
             Duplicate(currentRow[i * blockNumData], ToFloat(xTensor.GetValue(dataIdx + i * blockNumData)), dataIdx);
             PipeBarrier<PIPE_V>();
-        } else {
+        }
+    } else {
+        for (int64_t i = 0; i < batchesEachCopy; i++) {
             Duplicate(
                 currentRow[i * blockNumData], static_cast<float>(xTensor.GetValue(dataIdx + i * blockNumData)),
                 dataIdx);
@@ -296,7 +307,7 @@ __aicore__ inline void SegsumND<T, MODE>::CopyOutBatch(
 }
 
 template <typename T, int32_t MODE>
-__aicore__ inline void SegsumND<T, MODE>::ParseTilingData(SegsumTilingData* tilingData)
+__aicore__ inline void SegsumND<T, MODE>::ParseTilingData(const SegsumTilingData* tilingData)
 {
     slideSize = tilingData->slideSize;
     tailDimSize = tilingData->tailDimSize;

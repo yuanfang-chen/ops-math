@@ -1,13 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file diag_flat_nd_to_2d.h
@@ -23,9 +22,10 @@ using namespace AscendC;
 
 namespace DiagFlat {
 template <typename T>
-class DiagFlatNDTo2D {
+class DiagFlatNDTo2D
+{
 public:
-    __aicore__ inline DiagFlatNDTo2D(){};
+    __aicore__ inline DiagFlatNDTo2D(AscendC::TPipe *p) : pipe(p){};
     __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* tilingData);
     __aicore__ inline void Process();
 
@@ -40,7 +40,7 @@ private:
     __aicore__ inline void CopyOut(int64_t iter);
     __aicore__ inline static constexpr bool IsDataCopyPadSupport()
     {
-#if __CCE_AICORE__ == 220
+#if __CCE_AICORE__ == 220 || (defined(__NPU_ARCH__) && __NPU_ARCH__ == 3003)
         return true;
 #else
         return false;
@@ -48,7 +48,7 @@ private:
     };
 
 private:
-    TPipe pipe;
+    TPipe *pipe;
     TQue<QuePosition::VECIN, 1> inputQueue_;
     TQue<QuePosition::VECOUT, 1> outputQueue_;
     TBuf<QuePosition::VECCALC> assistBuf_;
@@ -104,7 +104,7 @@ __aicore__ inline void DiagFlatNDTo2D<T>::InitGm(GM_ADDR output, GM_ADDR workspa
     MemSetZero<int32_t>(syncGlobal_, totalCoreNum_ * EACH_CORE_HANDLE_NUM);
 
     // set workspace for sync
-    pipe.InitBuffer(workQueue_, 1, totalCoreNum_ * 8 * sizeof(int32_t));
+    pipe->InitBuffer(workQueue_, 1, totalCoreNum_ * 8 * sizeof(int32_t));
 
     int64_t inputSumNum = (inputNum_ + abs(offset_)) * (inputNum_ + abs(offset_));
     int64_t minCleanNum = 256 / sizeof(T);
@@ -158,8 +158,8 @@ __aicore__ inline void DiagFlatNDTo2D<T>::Init(
         (inputNum_ + abs(offset_)) * (inputNum_ + abs(offset_)));
 
     // init ub buffer
-    pipe.InitBuffer(inputQueue_, 1, ONCE_HANDLE_NUM * sizeof(T));
-    pipe.InitBuffer(outputQueue_, 1, ONCE_HANDLE_NUM * ONCE_HANDLE_NUM * sizeof(T));
+    pipe->InitBuffer(inputQueue_, 1, ONCE_HANDLE_NUM * sizeof(T));
+    pipe->InitBuffer(outputQueue_, 1, ONCE_HANDLE_NUM * ONCE_HANDLE_NUM * sizeof(T));
 }
 
 template <typename T>
@@ -226,10 +226,10 @@ __aicore__ inline void DiagFlatNDTo2D<T>::CopyOut(int64_t iter)
             int64_t rowIdx = iter * ONCE_HANDLE_NUM;
             int64_t gmOffset = width * rowIdx + (offset_ > 0 ? offset_ : 0) + (iter * ONCE_HANDLE_NUM + inputIdx_);
             uint16_t blockCount = ONCE_HANDLE_NUM;
-            uint16_t blockLen = ONCE_HANDLE_NUM * sizeof(T);
-            uint16_t srcStride = 0;
-            uint16_t dstStride = width * sizeof(T) - blockLen;
-            DataCopyParams copyParams{blockCount, blockLen, srcStride, dstStride};
+            uint32_t blockLen = ONCE_HANDLE_NUM * sizeof(T);
+            uint32_t srcStride = 0;
+            uint32_t dstStride = width * sizeof(T) - blockLen;
+            DataCopyExtParams copyParams{blockCount, blockLen, srcStride, dstStride, 0};
             DataCopyPad(gmOutput_[gmOffset], ubOutput, copyParams);
         } else {
             for (int64_t i = 0; i < ONCE_HANDLE_NUM; i++) {
@@ -260,7 +260,7 @@ template <typename T>
 __aicore__ inline void DiagFlatNDTo2D<T>::ConstructAssistMatrix()
 {
     // init buffer according to inputBytesSize
-    pipe.InitBuffer(assistBuf_, ONCE_HANDLE_NUM * ONCE_HANDLE_NUM * sizeof(T));
+    pipe->InitBuffer(assistBuf_, ONCE_HANDLE_NUM * ONCE_HANDLE_NUM * sizeof(T));
 
     // construct zeor matrix
     LocalTensor<int16_t> ubAssist = assistBuf_.Get<int16_t>();
