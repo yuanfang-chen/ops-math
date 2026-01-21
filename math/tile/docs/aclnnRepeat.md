@@ -1,18 +1,11 @@
 # aclnnRepeat
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/math/tile)
-
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>昇腾910_95 AI处理器</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
-
-
-
-
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 
 ## 功能说明
 算子功能：对输入tensor沿着repeats中对每个维度指定的复制次数进行复制。示例：
@@ -64,7 +57,7 @@ repeats中的值必须大于等于0。
 
 ## 函数原型
 
-每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnRepeatGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnRepeat”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnRepeatGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnRepeat”接口执行计算。
 
 * `aclnnStatus aclnnRepeatGetWorkspaceSize(const aclTensor *self, const aclIntArray *repeats, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
 * `aclnnStatus aclnnRepeat(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
@@ -73,39 +66,69 @@ repeats中的值必须大于等于0。
 
 - **参数说明：**
 
-  * self(aclTensor*,计算输入)：Device侧的aclTensor。支持[非连续Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，维度不大于8。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL、BFLOAT16
-    - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：数据类型支持FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL
-    - <term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN
-
+  * self(aclTensor*,计算输入)：Device侧的aclTensor。支持[非连续Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，维度不大于8。
+    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL、BFLOAT16
   * repeats(aclIntArray*,计算输入)：Host侧的aclIntArray，数据类型支持INT64，表示沿每个维度重复输入tensor的次数，参数个数不大于8, 当前不支持对超过4个维度同时做repeat的场景，详细约束请见[约束说明](#约束说明)。
 
-  * out(aclTensor \*，计算输出)：Device侧的aclTensor。支持[非连续Tensor](common/非连续的Tensor.md)，[数据格式](common/数据格式.md)支持ND，维度不大于8，且类型需要与self一致。
-    - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL、BFLOAT16
-    - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：数据类型支持FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL
-    - <term>昇腾910_95 AI处理器</term>：数据类型支持FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN
-
+  * out(aclTensor \*，计算输出)：Device侧的aclTensor。支持[非连续Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，维度不大于8，且类型需要与self一致。
+    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL、BFLOAT16
   * workspaceSize(uint64_t \*，出参)：返回需要在Device侧申请的workspace大小。
 
   * executor(aclOpExecutor \*\*，出参)：返回op执行器，包含了算子计算流程。
 
-
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   ```
   第一段接口完成入参校验，出现以下场景时报错：
-  返回161001(ACLNN_ERR_PARAM_NULLPTR)：1.传入的self或out是空指针。
-  返回161002(ACLNN_ERR_PARAM_INVALID)：1.self和out的数据类型和数据格式不在支持的范围内。
-                                       2.self和out的type不匹配。
-                                       3.参数repeats的参数个数小于输入tensor的维度。
-                                       4.参数repeats中含有小于0的值。
-                                       5.self的维度数超过8。
-                                       6.repeats的参数个数超过8。
-  返回561103(ACLNN_ERR_INNER_NULLPTR): 1.kernel执行失败, 中间结果为null。
-                                       2.同时对超过4个维度做repeat。
-  ```
+  <table style="undefined;table-layout: fixed; width: 1207px"><colgroup>
+  <col style="width: 268px">
+  <col style="width: 138px">
+  <col style="width: 801px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的self或out是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
+      <td>self和out的数据类型和数据格式不在支持的范围内。</td>
+    </tr>
+    <tr>
+      <td>self和out的type不匹配。</td>
+    </tr>
+    <tr>
+      <td>参数repeats的参数个数小于输入tensor的维度。</td>
+    </tr>
+    <tr>
+      <td>参数repeats中含有小于等于0的值。</td>
+    </tr>
+    <tr>
+      <td>self的维度数超过8。</td>
+    </tr>
+    <tr>
+      <td>repeats的参数个数超过8。</td>
+    </tr>
+    <tr>
+      <td rowspan="2">ACLNN_ERR_INNER_NULLPTR</td>
+      <td rowspan="2">561103</td>
+      <td>kernel执行失败, 中间结果为null。</td>
+    </tr>
+    <tr>
+      <td>同时对超过4个维度做repeat。</td>
+    </tr>
+  </tbody>
+  </table>
 
 ## aclnnRepeat
 
@@ -119,10 +142,9 @@ repeats中的值必须大于等于0。
 
   * stream(aclrtStream，入参)：指定执行任务的Stream。
 
-
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -143,7 +165,7 @@ repeat功能内部broadcast的kernel有最大8维度的限制，暂不支持扩�
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include <iostream>

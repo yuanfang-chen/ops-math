@@ -4,13 +4,8 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
-|  <term>昇腾910_95 AI处理器</term>   |     ×    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
-|  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
-
-
-
-
+|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
 
 ## 功能说明
 
@@ -18,6 +13,7 @@
 - 计算公式（以5D输入为例）：
 
   1. 输入gradOutput（N1,N2,N3,N4,N4）与输入gradSelf（正向的输出）相乘。
+
      $$
      out\_mul = gradOutput * gradSelf
      $$
@@ -105,7 +101,7 @@ aclnnStatus aclnnExpSegsumBackward(
       <td>输入</td>
       <td>表示进行反向计算的梯度。对应公式中的`gradOutput`。</td>
       <td><ul><li>支持空Tensor。</li><li>shape最后两维的维度大小相同。</li></ul></td>
-      <td>FLOAT32、BFLOAT16、FLOAT16</td>
+      <td>FLOAT32、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>4-5</td>
       <td>√</td>
@@ -228,7 +224,7 @@ aclnnStatus aclnnExpSegsumBackward(
 
 - **返回值：**
 
-  **aclnnStatus**：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
