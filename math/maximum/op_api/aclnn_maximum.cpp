@@ -10,7 +10,7 @@
 
 #include "aclnn_maximum.h"
 #include "maximum.h"
-#include "math/logical_or/op_api/logical_or.h"
+#include "math/logical_or/op_host/op_api/logical_or.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/common/op_error_check.h"
@@ -147,11 +147,16 @@ aclnnStatus aclnnMaximumGetWorkspaceSize(
     // 固定写法，创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
-
+    
     // 固定写法，参数检查
     auto ret = CheckParams(self, other, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+    // 检查Format
+    if(self->GetStorageFormat() != Format::FORMAT_ND){
+        OP_LOGW("Format only support ND");
+    }
+    
     // Maximum算子的空tensor在kernel中支持，对标竞品根据算子实际情况补充
     if (self->IsEmpty() || other->IsEmpty()) {
         // 根据实际支持情况补充

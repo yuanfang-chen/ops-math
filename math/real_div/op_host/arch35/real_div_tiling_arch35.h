@@ -22,11 +22,6 @@
 namespace optiling
 {
 
-struct RealDivCompileInfo {
-    uint64_t coreNum;
-    uint64_t ubSize;
-};
-
 class RealDivTiling : public Ops::Math::OpTiling::TilingBaseClass
 {
 public:
