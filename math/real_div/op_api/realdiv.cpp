@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "realdiv.h"
 #include "opdev/aicpu/aicpu_task.h"
@@ -16,6 +16,7 @@
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -36,13 +37,18 @@ static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST
 static bool IsAiCoreSupport(const aclTensor* self) {
   // 根据dtype返回决定是否走aicore：true则走aicore
   auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-  if (socVersion == SocVersion::ASCEND910_95) {
+  if (IsRegBase()) {
     return CheckType(self->GetDataType(), ASCEND910_95_DTYPE_SUPPORT_LIST);
   }
   if (socVersion == SocVersion::ASCEND610LITE) {
     return CheckType(self->GetDataType(), ASCEND610LITE_DTYPE_SUPPORT_LIST);
   }
   return CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST);
+}
+
+bool IsRealDivSupportNonContiguous(const aclTensor* self) {
+  bool isSupportNonContiguous = IsRegBase();
+  return isSupportNonContiguous && IsAiCoreSupport(self);
 }
 
 // AICORE算子kernel
@@ -74,7 +80,7 @@ const aclTensor* RealDiv(const aclTensor* self, const aclTensor* other, aclOpExe
   }
 
   aclTensor* divOut;
-  if (self->GetDataType() != op::DataType::DT_BOOL) {
+  if (self->GetDataType() != op::DataType::DT_BOOL && self->GetDataType() != op::DataType::DT_INT32) {
     divOut = executor->AllocTensor(broadcastShape, self->GetDataType());
   } else {
     divOut = executor->AllocTensor(broadcastShape, op::DataType::DT_FLOAT);
