@@ -3,8 +3,8 @@
 #include "tiling/platform/platform_ascendc.h"
 #include "graph/utils/type_utils.h"
 #include "../op_kernel/lp_loss_tiling_data.h"
-// [新增] 引入 Tiling Key 头文件
 #include "../op_kernel/lp_loss_tiling_key.h"
+#include <cstring>
 
 namespace optiling {
 
@@ -17,58 +17,81 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
         return ge::GRAPH_FAILED;
     }
 
+    // 1. 安全地获取 reduction 属性
+    // 对应原型定义：Attr("p").Int(1); Attr("reduction").String("mean");
+    // p 是 index 0, reduction 是 index 1
+    uint32_t reductionMode = 1; // 默认 mean
+    auto attrs = context->GetAttrs();
+    if (attrs != nullptr) {
+        const char* reductionStr = attrs->GetStr(1);
+        if (reductionStr != nullptr) {
+            if (strcmp(reductionStr, "none") == 0) reductionMode = 0;
+            else if (strcmp(reductionStr, "mean") == 0) reductionMode = 1;
+            else if (strcmp(reductionStr, "sum") == 0) reductionMode = 2;
+        }
+    }
+    tiling->reduction = reductionMode;
+
+    // 2. 获取平台信息
     uint64_t ubSize;
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     uint32_t coreNum = ascendcPlatform.GetCoreNumAiv();
-    if (coreNum == 0) {
-        coreNum = 1;
-    }
+    if (coreNum == 0) coreNum = 1;
 
+    // 3. 获取输入形状信息
     uint64_t inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
+    tiling->totalNum = inputNum;
+    
+    ge::DataType dtype = context->GetInputDesc(0)->GetDataType();
     uint32_t typeLength = 0;
-    ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
-    if (typeLength == 0) {
-        return ge::GRAPH_FAILED;
-    }
+    ge::TypeUtils::GetDataTypeLength(dtype, typeLength);
+    if (typeLength == 0) return ge::GRAPH_FAILED;
 
-    // 最大可容纳元素数，防止 UB 溢出
-    uint64_t maxDataNumPerCore = ubSize / typeLength / 2;
+    // 4. 内存容量估算 (修正系数)
+    // FP32: Input(4) + Label(4) + Out(4) = 12 Bytes. 
+    // FP16/BF16: Input(2) + Label(2) + Out(2) + CalcBuf(4*3 = 12) = 18 Bytes.
+    uint32_t divFactor = (dtype == ge::DT_FLOAT) ? 16 : 24; 
+    uint64_t maxDataNumPerCore = ubSize / divFactor;
 
-    // 计算均分策略
+    // 5. 计算分核策略
     uint64_t dataPerCore = (inputNum + coreNum - 1) / coreNum;
-
-    // 32字节对齐 (AscendC 要求)
+    
+    // 32字节对齐
     uint64_t align = 32 / typeLength;
-    if (align == 0) {
-        align = 1;
-    }
+    if (align == 0) align = 1;
     dataPerCore = (dataPerCore + align - 1) / align * align;
 
-    // 确保不超过 UB 估算容量
-    if (dataPerCore > maxDataNumPerCore && maxDataNumPerCore > 0) {
-        dataPerCore = maxDataNumPerCore;
+    // 限制单核最大处理量 (截断保护)
+    uint64_t tileDataNum = dataPerCore;
+    if (tileDataNum > maxDataNumPerCore) {
+        tileDataNum = maxDataNumPerCore;
+        // 重新对齐
+        tileDataNum = (tileDataNum / align) * align;
     }
 
-    tiling->totalNum = inputNum;
+    // 6. 填充 TilingData
     tiling->coreNum = coreNum;
     tiling->smallCoreDataNum = dataPerCore;
-    tiling->bigCoreDataNum = dataPerCore;
-    tiling->finalBigTileNum = 1;
-    tiling->finalSmallTileNum = 1;
-    tiling->tileDataNum = dataPerCore;
-    tiling->smallTailDataNum = dataPerCore;
-    tiling->bigTailDataNum = dataPerCore;
-    tiling->tailBlockNum = 0; // 简单起见，不区分大小核
+    tiling->bigCoreDataNum = dataPerCore; // 简化为均匀分配
+    tiling->tileDataNum = tileDataNum;
+    
+    // 计算循环次数
+    if (tileDataNum == 0) tileDataNum = 1; 
+    uint64_t loopCount = (dataPerCore + tileDataNum - 1) / tileDataNum;
+    
+    tiling->finalBigTileNum = loopCount;
+    tiling->finalSmallTileNum = loopCount;
+    tiling->smallTailDataNum = dataPerCore - (loopCount - 1) * tileDataNum;
+    tiling->bigTailDataNum = tiling->smallTailDataNum;
+    tiling->tailBlockNum = 0;
 
     context->SetBlockDim(coreNum);
-
-    // [修改] 使用宏设置 TilingKey，对标 sqrt
-    // 使用模式 1 (对应 LPLOSS_TPL_SCH_MODE_1) 以匹配原代码逻辑
     context->SetTilingKey(GET_TPL_TILING_KEY(LPLOSS_TPL_SCH_MODE_1));
 
     return ge::GRAPH_SUCCESS;
 }
+
 static ge::graphStatus TilingParseForLpLoss([[maybe_unused]] gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;

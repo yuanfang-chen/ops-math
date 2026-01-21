@@ -3,7 +3,6 @@
 
 #include <cstdint>
 
-// 与 sqrt 算子的写法保持一致，使用纯 C++ 结构体描述 tiling 数据
 struct LpLossTilingData {
     uint64_t totalNum;
     uint64_t coreNum;
@@ -15,6 +14,7 @@ struct LpLossTilingData {
     uint64_t smallTailDataNum;
     uint64_t bigTailDataNum;
     uint64_t tailBlockNum;
+    uint32_t reduction; // [新增] 0: none, 1: mean, 2: sum
 };
 
 #endif

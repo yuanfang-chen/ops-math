@@ -2,7 +2,6 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-// 安装包导出的 ACLNN 接口头（按 op_api 约定命名）
 #include "aclnn_lp_loss.h"
 
 #define CHECK_RET(cond, return_expr) \
@@ -76,8 +75,8 @@ int main() {
     ret = CreateAclTensor(outHostData, inputShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    int64_t p = 1;  // L1 损失
-    const char* reduction = "none";  // 输出同形状，便于打印验证
+    int64_t p = 1;  
+    const char* reduction = "mean"; // 测试归约模式
 
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
@@ -88,6 +87,16 @@ int main() {
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
+    }
+
+    // [新增] 归约模式下必须手动清零输出内存 (因为Kernel使用AtomicAdd)
+    if (strcmp(reduction, "none") != 0) {
+        auto size = GetShapeSize(inputShape) * sizeof(float); // out tensor size
+        // 如果 output shape 变了(scalar)，应使用 correct size，此处 inputShape 是 {2,2} 
+        // 但 reduction=mean 时 output 实际只有 1 个元素有效，不过 deviceAddr 分配了足够空间
+        // 为了安全，清零整个分配的 buffer
+        ret = aclrtMemset(outDeviceAddr, size, 0, size);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemset failed. ERROR: %d\n", ret); return ret);
     }
 
     ret = aclnnLpLoss(workspaceAddr, workspaceSize, executor, stream);

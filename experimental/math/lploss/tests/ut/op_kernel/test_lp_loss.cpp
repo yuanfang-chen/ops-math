@@ -2,10 +2,6 @@
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -23,10 +19,12 @@
 #include "data_utils.h"
 #include "tiling_case_executor.h"
 #include "../op_host/lp_loss_tiling.h"
+// [新增] 引入 TilingData 定义，以便手动修改
+#include "../../../op_kernel/lp_loss_tiling_data.h"
 
 using namespace std;
 
-// 定义内核入口
+// 声明 Kernel 入口
 extern "C" __global__ __aicore__ void lp_loss(GM_ADDR predict, GM_ADDR label, GM_ADDR output, GM_ADDR workspace, GM_ADDR tiling);
 
 class LpLossTest : public testing::Test {
@@ -49,7 +47,7 @@ private:
 };
 
 const std::string LpLossTest::rootPath = "../../../../";
-const std::string LpLossTest::dataPath = rootPath + "custom_op/lploss/tests/ut/op_kernel/lp_loss_data"; // 路径需根据实际工程调整
+const std::string LpLossTest::dataPath = rootPath + "custom_op/lploss/tests/ut/op_kernel/lp_loss_data"; 
 
 template <typename T1, typename T2>
 inline T1 CeilAlign(T1 a, T2 b)
@@ -74,6 +72,15 @@ TEST_F(LpLossTest, test_case_float32_1)
     TilingInfo tilingInfo;
     auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
     EXPECT_EQ(tilingRet, true);
+
+    // [关键修正] 手动覆盖 TilingData 中的 reduction 属性
+    // 因为 UT 环境未传递 attributes，Tiling 默认设为 mean(1)
+    // 但 gen_data.py 生成的是 element-wise 的向量结果，所以这里强制改为 none(0)
+    if (tilingInfo.tilingDataSize >= sizeof(LpLossTilingData)) {
+        LpLossTilingData* data = (LpLossTilingData*)tilingInfo.tilingData.get();
+        data->reduction = 0; // Force "none"
+        // totalNum 应该已经在 Tiling 中正确设置，无需修改
+    }
 
     // 生成数据
     system("cd ./lp_loss_data/ && python3 gen_data.py '(256, 32)' 'float32'");
