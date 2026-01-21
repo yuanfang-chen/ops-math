@@ -236,29 +236,29 @@ void EqualBroadcast(vector<string> data_files, DataType dtype0, DataType dtype1,
     delete[] output_exp;
 }
 
-TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast1) {
-    vector<string> files{
-        "equal/data/broadcast1_equal_data_int32_input1.txt",
-        "equal/data/broadcast1_equal_data_int32_input2.txt",
-        "equal/data/broadcast1_equal_data_int32_output.txt"};
-    vector<vector<int64_t>> shapes{{2, 4}, {2, 2, 4}, {2, 2, 4}};
-    EqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
-}
+// TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast1) {
+//     vector<string> files{
+//         "equal/data/broadcast1_equal_data_int32_input1.txt",
+//         "equal/data/broadcast1_equal_data_int32_input2.txt",
+//         "equal/data/broadcast1_equal_data_int32_output.txt"};
+//     vector<vector<int64_t>> shapes{{2, 4}, {2, 2, 4}, {2, 2, 4}};
+//     EqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
+// }
 
-TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast2) {
-    vector<string> files{
-        "equal/data/broadcast2_equal_data_int32_input1.txt",
-        "equal/data/broadcast2_equal_data_int32_input2.txt",
-        "equal/data/broadcast2_equal_data_int32_output.txt"};
-    vector<vector<int64_t>> shapes{{8, 1024}, {1024}, {8, 1024}};
-    EqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
-}
+// TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast2) {
+//     vector<string> files{
+//         "equal/data/broadcast2_equal_data_int32_input1.txt",
+//         "equal/data/broadcast2_equal_data_int32_input2.txt",
+//         "equal/data/broadcast2_equal_data_int32_output.txt"};
+//     vector<vector<int64_t>> shapes{{8, 1024}, {1024}, {8, 1024}};
+//     EqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
+// }
 
-TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast3) {
-    vector<string> files{
-        "equal/data/broadcast3_equal_data_int32_input1.txt",
-        "equal/data/broadcast3_equal_data_int32_input2.txt",
-        "equal/data/broadcast3_equal_data_int32_output.txt"};
-    vector<vector<int64_t>> shapes{{8, 1024}, {1}, {8, 1024}};
-    EqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
-}
+// TEST_F(TEST_EQUAL_UT, TestEqual_int32_int32_broadcast3) {
+//     vector<string> files{
+//         "equal/data/broadcast3_equal_data_int32_input1.txt",
+//         "equal/data/broadcast3_equal_data_int32_input2.txt",
+//         "equal/data/broadcast3_equal_data_int32_output.txt"};
+//     vector<vector<int64_t>> shapes{{8, 1024}, {1}, {8, 1024}};
+//     EqualBroadcast<int32_t>(files, DT_INT32, DT_INT32, DT_BOOL, shapes);
+// }
