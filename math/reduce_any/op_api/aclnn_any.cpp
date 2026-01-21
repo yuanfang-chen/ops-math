@@ -137,15 +137,15 @@ static const aclTensor* GetTensorWithValueFalse(aclTensor* out, aclOpExecutor* e
     return viewCopyResult;
 }
 
-static bool IsNonContiguousSupport(const aclTensor* self)
+static bool IsNonContiguousSupport(const aclTensor* self, const aclIntArray* dim)
 {
-    if (!IsRegBase()){
+    if (!IsRegBase()) {
         return false;
     }
-    if(!CheckType(self->GetDataType(), NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST)){
+    if(!CheckType(self->GetDataType(), NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST)) {
         return false;
     }
-    if (!op::IsReduceNonContiguousSupport(self)){
+    if (!op::IsReduceNonContiguousSupport(self, dim)) {
         return false;
     }
     return true;
@@ -176,7 +176,7 @@ aclnnStatus aclnnAnyGetWorkspaceSize(
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
-    if (IsNonContiguousSupport(self)) {
+    if (IsNonContiguousSupport(self, dim)) {
         OP_LOGI("Entering NonContiguous Reduce Any");
         auto selfContiguous = uniqueExecutor.get()->CreateView(
             self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());

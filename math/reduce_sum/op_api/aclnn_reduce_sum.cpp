@@ -164,6 +164,17 @@ static aclnnStatus FillScalar(aclTensor *out, float val, aclOpExecutor *executor
   return ACLNN_SUCCESS;
 }
 
+static bool IsNonContiguousSupport(const aclTensor* self, const aclIntArray *dims)
+{
+    if (!IsRegBase()) {
+        return false;
+    }
+    if (!op::IsReduceNonContiguousSupport(self, dims)) {
+        return false;
+    }
+    return true;
+}
+
 aclnnStatus aclnnReduceSumGetWorkspaceSize(const aclTensor *self, const aclIntArray *dims, bool keepDims,
                                            aclDataType dtype, aclTensor *out, uint64_t *workspaceSize,
                                            aclOpExecutor **executor) {
@@ -230,32 +241,55 @@ aclnnStatus aclnnReduceSumGetWorkspaceSize(const aclTensor *self, const aclIntAr
     }
     promoteType = (reduceDims < maxDim) ? op::DataType::DT_FLOAT : op::DataType::DT_INT64;
   }
- 
-  // 固定写法，将输入self转换成连续的tensor
-  auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
-  CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  if(IsNonContiguousSupport(self, dims)) {
+    OP_LOGD("Enter NonContigous");
+    auto selfContiguous = uniqueExecutor.get()->CreateView(
+        self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+    auto selfContiguousCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
+    CHECK_RET(selfContiguousCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 将输入self的数据类型进行转换
-  auto selfContiguousCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
-  CHECK_RET(selfContiguousCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    // 调用ReduceSum算子kernel,将输入self的数据类型转换成指定的数据类型
+    const aclTensor *reduceSumOut = nullptr;
+    if (dataType == op::DataType::DT_BOOL) {
+      reduceSumOut = l0op::ReduceAny(selfContiguousCasted, dims, keepDims, uniqueExecutor.get());
+    } else {
+      reduceSumOut = l0op::ReduceSumOp(selfContiguousCasted, dims, keepDims, uniqueExecutor.get());
+    }
+    CHECK_RET(reduceSumOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(CheckShapeAndScalarSame(reduceSumOut, out), ACLNN_ERR_PARAM_INVALID);
 
-  // 调用ReduceSum算子kernel,将输入self的数据类型转换成指定的数据类型
-  const aclTensor *reduceSumOut = nullptr;
-  if (dataType == op::DataType::DT_BOOL) {
-    reduceSumOut = l0op::ReduceAny(selfContiguousCasted, dims, keepDims, uniqueExecutor.get());
+    // 将计算结果转换成输出out的数据类型
+    reduceSumOut = l0op::Cast(reduceSumOut, out->GetDataType(), uniqueExecutor.get());
+
+    auto viewCopyResult = l0op::ViewCopy(reduceSumOut, out, uniqueExecutor.get());
+    CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
   } else {
-    reduceSumOut = l0op::ReduceSumOp(selfContiguousCasted, dims, keepDims, uniqueExecutor.get());
+    OP_LOGD("Enter Contigous");
+    // 固定写法，将输入self转换成连续的tensor
+    auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+    CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    // 将输入self的数据类型进行转换
+    auto selfContiguousCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
+    CHECK_RET(selfContiguousCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    // 调用ReduceSum算子kernel,将输入self的数据类型转换成指定的数据类型
+    const aclTensor *reduceSumOut = nullptr;
+    if (dataType == op::DataType::DT_BOOL) {
+      reduceSumOut = l0op::ReduceAny(selfContiguousCasted, dims, keepDims, uniqueExecutor.get());
+    } else {
+      reduceSumOut = l0op::ReduceSumOp(selfContiguousCasted, dims, keepDims, uniqueExecutor.get());
+    }
+    CHECK_RET(reduceSumOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(CheckShapeAndScalarSame(reduceSumOut, out), ACLNN_ERR_PARAM_INVALID);
+
+    // 将计算结果转换成输出out的数据类型
+    reduceSumOut = l0op::Cast(reduceSumOut, out->GetDataType(), uniqueExecutor.get());
+
+    // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
+    auto viewCopyResult = l0op::ViewCopy(reduceSumOut, out, uniqueExecutor.get());
+    CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
   }
-  CHECK_RET(reduceSumOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  CHECK_RET(CheckShapeAndScalarSame(reduceSumOut, out), ACLNN_ERR_PARAM_INVALID);
-
-  // 将计算结果转换成输出out的数据类型
-  reduceSumOut = l0op::Cast(reduceSumOut, out->GetDataType(), uniqueExecutor.get());
-
-  // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
-  auto viewCopyResult = l0op::ViewCopy(reduceSumOut, out, uniqueExecutor.get());
-  CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
   // 固定写法，获取计算过程中需要使用的workspace大小
   *workspaceSize = uniqueExecutor->GetWorkspaceSize();
   uniqueExecutor.ReleaseTo(executor);

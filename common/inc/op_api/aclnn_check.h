@@ -132,8 +132,8 @@ namespace op {
     return false;
 }
 
-// IsReduceNonContiguousSupport 判断Tensor是否只是silce和stride_silce场景
-inline bool IsReduceNonContiguousSupport(const aclTensor* x)
+// 判断Tensor是否只是silce和stride_silce场景
+inline bool IsReduceNonContiguousSupport(const aclTensor* x, const aclIntArray* dims)
 {
     constexpr int MAX_DIM_SUPPORT = 4;
     constexpr int MIN_DIM_SUPPORT = 1;
@@ -149,6 +149,24 @@ inline bool IsReduceNonContiguousSupport(const aclTensor* x)
         OP_LOGD(" NonContiguous only Support 1<=dim<=4, but the current dimnum is %d", viewShape.GetDimNum());
         return false;
     }
+    bool allReduceAxisIsDimOne{true};
+    uint64_t size = 0;
+    aclGetIntArraySize(dims, &size);
+    for (size_t i = 0; i < size; i++) {
+        int64_t dim = (*dims)[i];
+        if (dim < 0) {
+            dim = dim + viewShape.GetDimNum();
+        }
+        if (viewShape.GetDim(dim) != 1) {
+            allReduceAxisIsDimOne = false;
+            break;
+        }
+    }
+    if (allReduceAxisIsDimOne) {    // 不支持非连续的纯搬运
+        OP_LOGD("NonContiguous not Support tensorMoving");
+        return false;
+    }
+
     if(viewStrides[viewShape.GetDimNum() - 1] <= 0){
         OP_LOGD("NonContiguous not Support strides <= 0");
         return false;
