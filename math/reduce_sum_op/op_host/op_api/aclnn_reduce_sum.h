@@ -10,27 +10,29 @@
 #ifndef OP_API_INC_REDUCE_SUM_H_
 #define OP_API_INC_REDUCE_SUM_H_
 
-#include "aclnn/aclnn_base.h"
-#include "aclnn_util.h"
-#ifdef __cplusplus
-extern "C" {
-#endif
-/**
- * @brief aclnnReduceSum的第一段接口，根据具体的计算流程，计算workspace大小。
- * @domain aclnn_math
- */
-ACLNN_API aclnnStatus aclnnReduceSumGetWorkspaceSize(const aclTensor* self, const aclIntArray* dims, bool keepDims,
-                                                     aclDataType dtype, aclTensor* out, uint64_t* workspaceSize,
-                                                     aclOpExecutor** executor);
+#include "aclnn/aclnn_base.h" 
+#include "aclnn_util.h" 
+#ifdef __cplusplus 
+extern "C" { 
+#endif 
+/** 
+* @brief aclnnReduceSum的第一段接口，根据具体的计算流程，计算workspace大小。 
+* @domain aclnn_math 
+*/ 
+ACLNN_API aclnnStatus aclnnReduceSumGetWorkspaceSize(const aclTensor* self, const aclIntArray* dims, bool keepDims, 
+                                                    aclDataType dtype, aclTensor* out, uint64_t* workspaceSize, 
+                                                    aclOpExecutor** executor); 
 
-/**
- * @brief aclnnReduceSum的第二段接口，用于执行计算。
- */
-ACLNN_API aclnnStatus aclnnReduceSum(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
-                                     aclrtStream stream);
 
-#ifdef __cplusplus
-}
-#endif
+/** 
+* @brief aclnnReduceSum的第二段接口，用于执行计算。 
+*/ 
+ACLNN_API aclnnStatus aclnnReduceSum(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, 
+                                    aclrtStream stream); 
+
+
+#ifdef __cplusplus 
+} 
+#endif 
 
 #endif  // OP_API_INC_REDUCE_SUM_H_

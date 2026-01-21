@@ -39,6 +39,8 @@ operator_group_1:
   - cumsum
   - diag_part
   - tensor_move
+  - reduce_prod
+  - reduce_sum
 operator_group_2:
   - div
   - div_no_nan
