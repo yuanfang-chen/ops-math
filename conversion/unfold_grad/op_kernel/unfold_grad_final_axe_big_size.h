@@ -150,6 +150,7 @@ private:
         }
         
         uint16_t blockCount = curHandleNum / this->size;
+        AscendC::PipeBarrier<PIPE_ALL>();
         //与padded后的size无重叠：non-overlap DataCopyPad自动连续搬
         if (this->step >= neededSpaceForOnePaddedSize / FP32_TYPESIZE){ 
             uint32_t srcStride = 0;
