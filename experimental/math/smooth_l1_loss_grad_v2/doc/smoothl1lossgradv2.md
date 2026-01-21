@@ -22,7 +22,7 @@ SmoothL1LossGradV2算子（TBE）实现路径和相关API路径：  
   /usr/local/Ascend/8.5.0.alpha001/opp_legacy/built-in/op_impl/ai_core/tbe/config/ascend910b/aic-ascend910b-ops-info-legacy.json
 
 - 算子功能：
-  计算aclnnSmoothL1Loss api的反向传播，支持mean、sum、none三种reduction方式。
+  计算aclnnSmoothL1Loss api的反向传播，支持mean、sum、none三种reduction方式
 
 ### 1.2.2 smooth_l1_loss_grad_v2算子现状分析
 
