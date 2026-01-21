@@ -75,7 +75,7 @@
       <td>ND</td>
     </tr>
     <tr>
-      <td>y</td>
+      <td>mask</td>
       <td>输出</td>
       <td>bit类型并使用UINT8类型存储的mask数据。</td>
       <td>UINT8</td>

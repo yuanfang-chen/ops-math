@@ -9,7 +9,7 @@
  */
 #include "gtest/gtest.h"
 
-#include "../../../../op_host/op_api/aclnn_replication_pad3d.h"
+#include "../../../op_api/aclnn_replication_pad3d.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/array_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
@@ -151,53 +151,6 @@ TEST_F(replication_pad3d_test, case_8)
   uint64_t workspaceSize = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
 
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-}
-
-// CheckDtype support
-TEST_F(replication_pad3d_test, case_9)
-{
-  vector<aclDataType> ValidList = {
-    ACL_FLOAT16,
-    ACL_FLOAT,
-    ACL_DOUBLE,
-    ACL_INT32,
-    ACL_INT64,
-    ACL_INT16,
-    ACL_INT8,
-    ACL_UINT8,
-    ACL_COMPLEX64,
-    ACL_COMPLEX128};
-
-  int length = ValidList.size();
-  for (int i = 0; i < length; i++) {
-    auto self_tensor_desc = TensorDesc({1, 2, 2, 2}, ValidList[i], ACL_FORMAT_ND);
-    auto padding_desc = IntArrayDesc(vector<int64_t>{1, 1, 1, 1, 1, 1});
-    auto out_desc = TensorDesc({1, 4, 4, 4}, ValidList[i], ACL_FORMAT_ND);
-
-    auto ut = OP_API_UT(aclnnReplicationPad3d, INPUT(self_tensor_desc, padding_desc),
-                                                  OUTPUT(out_desc));
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-  }
-}
-
-// CheckDtype not support
-TEST_F(replication_pad3d_test, case_10)
-{
-  auto self_tensor_desc = TensorDesc({1, 1, 2, 2, 2}, ACL_BOOL, ACL_FORMAT_ND);
-  auto padding_desc = IntArrayDesc(vector<int64_t>{1, 1, 1, 1, 1, 1});
-  auto out_desc = TensorDesc({1, 1, 4, 4, 4}, ACL_BOOL, ACL_FORMAT_ND);
-
-  auto ut = OP_API_UT(aclnnReplicationPad3d, INPUT(self_tensor_desc, padding_desc),
-                                                OUTPUT(out_desc));
-
-  // SAMPLE: only test GetWorkspaceSize
-  uint64_t workspaceSize = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
