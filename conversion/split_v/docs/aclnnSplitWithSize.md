@@ -13,7 +13,6 @@
 | <term>Atlas 推理系列产品</term>                             |    ×      |
 | <term>Atlas 训练系列产品</term>                              |    √     |
 
-
 ## 功能说明
 
 将输入self沿dim轴切分至splitSize中每个元素的大小。

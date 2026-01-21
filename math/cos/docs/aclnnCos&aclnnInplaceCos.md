@@ -13,7 +13,6 @@
 | <term>Atlas 推理系列产品</term>                             |    √     |
 | <term>Atlas 训练系列产品</term>                              |    √     |
 
-
 ## 功能说明
 
 - 接口功能：对输入矩阵的每个元素进行余弦操作后输出。
@@ -26,10 +25,8 @@ $$
 
 ## 函数原型
 
-- aclnnCos和aclnnInplaceCos实现相同的功能，使用区别如下，请根据自身实际场景选择合适的算子。
-  - aclnnCos：需新建一个输出张量对象存储计算结果。
-  - aclnnInplaceCos：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
-- 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnCosGetWorkspaceSize”或者“aclnnInplaceCosGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCos”或者“aclnnInplaceCos”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnCosGetWorkspaceSize”或者“aclnnInplaceCosGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCos”或者“aclnnInplaceCos”接口执行计算。
+
 ```Cpp
 aclnnStatus aclnnCosGetWorkspaceSize(
   const aclTensor *input, 
@@ -91,7 +88,7 @@ aclnnStatus aclnnInplaceCos(
       <td>input</td>
       <td>输入</td>
       <td>输入Tensor。</td>
-      <td><ul><li>当类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，会转换为float数据类型做计算，计算结果转化成out的数据类型。</li><li>非连续的Tensor维度不大于8，且shape需要与out一致。</li></ul></td>
+      <td>当类型为INT8、INT16、INT32、INT64、UINT8、BOOL时，会转换为float数据类型做计算，计算结果转化成out的数据类型。非连续的Tensor维度不大于8，且shape需要与out一致。</td>
       <td>INT8、INT16、INT32、INT64、UINT8、BOOL、FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>

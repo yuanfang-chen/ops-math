@@ -13,7 +13,6 @@
 | <term>Atlas 推理系列产品</term>                             |    √     |
 | <term>Atlas 训练系列产品</term>                              |    √     |
 
-
 ## 功能说明
 
 将输入self沿dim轴按照splitSections大小均匀切分。若dim轴无法被整除，则非最后一块的大小等于splitSections，最后一块小于splitSections。
@@ -89,7 +88,7 @@ aclnnStatus aclnnSplitTensor(
     <tr>
       <td>dim</td>
       <td>输入</td>
-      <td>表示输入tensor被split的维度，取值范围在[-self.dim(), self.dim())<br></td>
+      <td>表示输入tensor被split的维度，取值范围在[-self.dim(), self.dim()]<br></td>
       <td>starts、ends、axes、steps的元素个数相同，steps的元素均为正整数。</td>
       <td>INT64</td>
       <td>-</td>

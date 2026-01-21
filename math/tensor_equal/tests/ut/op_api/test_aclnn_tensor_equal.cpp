@@ -47,9 +47,9 @@ TEST_F(l2_tensor_equal_test, test_tensor_equal_normal_float16) {
   auto ut = OP_API_UT(aclnnEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
 
   // SAMPLE: precision simulate
-    uint64_t workspaceSize = 0;
-    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
 
 // 正常场景 true
