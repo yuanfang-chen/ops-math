@@ -17,8 +17,8 @@
 #include "util/math_util.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "register/op_impl_registry.h"
-#include "tiling_base/tiling_util.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "op_host/tiling_util.h"
+#include "op_host/tiling_templates_registry.h"
 #include "experimental/math/ones_like/op_kernel/ones_like_tiling_data.h"
 #include "experimental/math/ones_like/op_kernel/ones_like_tiling_key.h"
 
@@ -98,7 +98,7 @@ static ge::graphStatus OnesLikeTilingFunc(gert::TilingContext* context)
         return ge::GRAPH_FAILED);
     // 2、获取shape、属性信息
     int64_t totalIdx;
-    ge::DataType dataType;
+    ge::DataType dataType = ge::DT_FLOAT;
 
     OP_CHECK_IF(
         GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,

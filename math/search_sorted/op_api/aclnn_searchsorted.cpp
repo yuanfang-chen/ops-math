@@ -11,7 +11,7 @@
 #include "aclnn_searchsorted.h"
 #include "searchsorted.h"
 #include "aclnn_kernels/cast.h"
-#include "math/zero_op/op_host/op_api/zero_op.h"
+#include "math/zero_op/op_api/zero_op.h"
 #include "aclnn_kernels/reshape.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn/aclnn_base.h"
@@ -24,7 +24,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "aclnn_kernels/common/op_error_check.h"
-#include "common/op_api_def.h"
+#include "op_api/op_api_def.h"
 
 using namespace op;
 #ifdef __cplusplus

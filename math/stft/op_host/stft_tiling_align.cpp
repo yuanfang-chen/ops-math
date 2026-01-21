@@ -15,7 +15,7 @@
 #include "log/log.h"
 #include "platform/platform_info.h"
 #include "register/op_def_registry.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "op_host/tiling_templates_registry.h"
 #include "stft_tiling_base.h"
 
 using namespace AscendC;
@@ -308,6 +308,6 @@ ge::graphStatus STFTTiling::PostTiling()
     return ge::GRAPH_SUCCESS;
 }
 
-REGISTER_TILING_TEMPLATE("STFT", STFTTiling, 10000);
+REGISTER_OPS_TILING_TEMPLATE(STFT, STFTTiling, 10000);
 
 } // namespace optiling
