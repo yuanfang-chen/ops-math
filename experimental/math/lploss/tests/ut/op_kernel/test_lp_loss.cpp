@@ -1,80 +1,119 @@
-#include "tikicpulib.h"
-#include <gtest/gtest.h>
-#include <iostream>
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/*!
+ * \file test_lp_loss.cpp
+ * \brief
+ */
+
+#include <array>
 #include <vector>
-#include <cstring>
+#include <iostream>
+#include <string>
+#include <cstdint>
+#include "gtest/gtest.h"
+#include "tikicpulib.h"
+#include "data_utils.h"
+#include "tiling_case_executor.h"
+#include "../op_host/lp_loss_tiling.h"
 
-#include "../../../op_kernel/lp_loss_tiling_data.h"
+using namespace std;
 
-// [CPU仿真补丁] 
-#ifndef GET_TILING_DATA
-#define GET_TILING_DATA(tiling_data, tiling_arg)           \
-    optiling::LpLossTilingData tiling_data;                \
-    if (tiling_arg != nullptr) {                           \
-        uint8_t* _ptr = (uint8_t*)tiling_arg;              \
-        memcpy(&tiling_data, _ptr, sizeof(optiling::LpLossTilingData)); \
-    }
-#endif
-
-#include "../../../op_kernel/lp_loss.cpp"
-
-using namespace AscendC;
-using namespace optiling;
+// 定义内核入口
+extern "C" __global__ __aicore__ void lp_loss(GM_ADDR predict, GM_ADDR label, GM_ADDR output, GM_ADDR workspace, GM_ADDR tiling);
 
 class LpLossTest : public testing::Test {
 protected:
-    void SetUp() override {}
-    void TearDown() override {}
+    static void SetUpTestCase()
+    {
+        std::cout << "lp_loss_test SetUp" << std::endl;
+        const string cmd = "cp -rf " + dataPath + " ./";
+        system(cmd.c_str());
+        system("chmod -R 755 ./lp_loss_data/");
+    }
+    static void TearDownTestCase()
+    {
+        std::cout << "lp_loss_test TearDown" << std::endl;
+    }
+
+private:
+    const static std::string rootPath;
+    const static std::string dataPath;
 };
 
-TEST_F(LpLossTest, Process) {
-    uint32_t totalNum = 128; 
-    uint32_t totalSize = totalNum * sizeof(float);
+const std::string LpLossTest::rootPath = "../../../../";
+const std::string LpLossTest::dataPath = rootPath + "custom_op/lploss/tests/ut/op_kernel/lp_loss_data"; // 路径需根据实际工程调整
+
+template <typename T1, typename T2>
+inline T1 CeilAlign(T1 a, T2 b)
+{
+    return (a + b - 1) / b * b;
+}
+
+TEST_F(LpLossTest, test_case_float32_1)
+{
+    optiling::LpLossCompileInfo compileInfo = {64, 262144, false};
+    gert::TilingContextPara tilingContextPara(
+        "LpLoss",
+        {
+            {{{256, 32}, {256, 32}}, ge::DT_FLOAT, ge::FORMAT_ND}, // predict
+            {{{256, 32}, {256, 32}}, ge::DT_FLOAT, ge::FORMAT_ND}, // label
+        },
+        {
+            {{{256, 32}, {256, 32}}, ge::DT_FLOAT, ge::FORMAT_ND}, // output
+        },
+        &compileInfo);
     
-    LpLossTilingData tilingData;
-    tilingData.set_totalNum(totalNum);
-    tilingData.set_coreNum(1); 
-    tilingData.set_finalBigTileNum(1);
-    tilingData.set_tileDataNum(totalNum);
-    tilingData.set_smallCoreDataNum(totalNum);
-    tilingData.set_bigCoreDataNum(totalNum);
-    tilingData.set_finalSmallTileNum(0);
-    tilingData.set_smallTailDataNum(0);
-    tilingData.set_bigTailDataNum(0);
-    tilingData.set_tailBlockNum(0);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    EXPECT_EQ(tilingRet, true);
 
-    uint8_t* tilingDevice = (uint8_t*)AscendC::GmAlloc(tilingData.GetDataSize());
-    tilingData.SaveToBuffer(tilingDevice, tilingData.GetDataSize());
+    // 生成数据
+    system("cd ./lp_loss_data/ && python3 gen_data.py '(256, 32)' 'float32'");
+    
+    uint32_t dataCount = 256 * 32;
+    size_t inputByteSize = dataCount * sizeof(float);
+    
+    std::string fileNamePredict = "./lp_loss_data/float32_input1_predict.bin";
+    std::string fileNameLabel = "./lp_loss_data/float32_input2_label.bin";
 
-    uint8_t* predict = (uint8_t*)AscendC::GmAlloc(totalSize);
-    uint8_t* label = (uint8_t*)AscendC::GmAlloc(totalSize);
-    uint8_t* y = (uint8_t*)AscendC::GmAlloc(totalSize); 
-    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(1024 * 1024); 
+    uint8_t* predict = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
+    uint8_t* label = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
+    
+    ReadFile(fileNamePredict, inputByteSize, predict, inputByteSize);
+    ReadFile(fileNameLabel, inputByteSize, label, inputByteSize);
 
-    float* hostPredict = new float[totalNum];
-    float* hostLabel = new float[totalNum];
-    for(uint32_t i=0; i<totalNum; i++) {
-        hostPredict[i] = 2.0f;
-        hostLabel[i] = 1.0f; 
+    size_t outputByteSize = dataCount * sizeof(float);
+    uint8_t* output = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
+
+    uint8_t* workspace = nullptr;
+    if (tilingInfo.workspaceSizes.size() > 0 && tilingInfo.workspaceSizes[0] > 0) {
+        workspace = (uint8_t*)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
     }
     
-    std::memcpy(predict, hostPredict, totalSize);
-    std::memcpy(label, hostLabel, totalSize);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
+    std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
+    
+    ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    
+    ICPU_RUN_KF(lp_loss, tilingInfo.blockNum, predict, label, output, workspace, tiling);
 
-    ICPU_RUN_KF(lp_loss, 1, predict, label, y, workspace, tilingDevice);
-
-    float* hostY = new float[totalNum];
-    std::memcpy(hostY, y, sizeof(float) * totalNum);
-
-    printf("[INFO] Input Size: %d, Result[0]: %f\n", totalNum, hostY[0]);
-    EXPECT_NEAR(hostY[0], 1.0f, 0.001f);
+    std::string fileNameOut = "./lp_loss_data/float32_output_y.bin";
+    WriteFile(fileNameOut, output, outputByteSize);
 
     AscendC::GmFree((void*)predict);
     AscendC::GmFree((void*)label);
-    AscendC::GmFree((void*)y);
-    AscendC::GmFree((void*)workspace);
-    AscendC::GmFree((void*)tilingDevice);
-    delete[] hostPredict;
-    delete[] hostLabel;
-    delete[] hostY;
+    AscendC::GmFree((void*)output);
+    if(workspace) AscendC::GmFree((void*)workspace);
+    AscendC::GmFree((void*)tiling);
+
+    system("cd ./lp_loss_data/ && python3 compare_data.py 'float32'");
 }

@@ -1,7 +1,7 @@
-#include "register/op_def_registry.h"
+#include "register/op_impl_registry.h"
 #include "tiling/platform/platform_ascendc.h"
 
-namespace optiling {
+namespace ops {
 
 static ge::graphStatus LpLossInferShape(gert::InferShapeContext* context)
 {
@@ -22,4 +22,5 @@ static ge::graphStatus LpLossInferShape(gert::InferShapeContext* context)
     }
     return ge::GRAPH_SUCCESS;
 }
-} // namespace optiling
+IMPL_OP_INFERSHAPE(LpLoss).InferShape(LpLossInferShape);
+} // namespace ops

@@ -33,9 +33,10 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "lp_loss");    
-        this->AICore().AddConfig("ascend910b")
-                    .AddConfig("ascend310b");
+            .ExtendCfgInfo("opFile.value", "lp_loss");
+        
+        // [修改] 仅保留 ascend910b 配置，删除 ascend310b
+        this->AICore().AddConfig("ascend910b");
     }
 };
 OP_ADD(LpLoss);

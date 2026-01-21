@@ -4,6 +4,8 @@
 // [关键修复] 必须先引用 TilingData，再引用 KernelOperator
 #include "lp_loss_tiling_data.h"
 #include "kernel_operator.h"
+// 【关键修改】新增引用
+#include "lp_loss_tiling_key.h"
 
 namespace MyLpLoss {
 using namespace AscendC;
