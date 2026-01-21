@@ -36,8 +36,7 @@ $$
       <th>描述</th>
       <th>数据类型</th>
       <th>数据格式</th>
-    </tr>
-  </thead>
+    </tr></thead>
   <tbody>
     <tr>
       <td>x</td>
@@ -53,9 +52,11 @@ $$
       <td>FLOAT、FLOAT16、BFLOAT16、INT8、INT32、UINT8</td>
       <td>ND</td>
     </tr>
-  </tbody>
-</table>
+  </tbody></table>
 
+  - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16。
+  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16。
+  - <term>Ascend 950PR/Ascend 950DT</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16、INT32、INT8、UINT8。
 ## 约束说明
 
 无
@@ -64,5 +65,4 @@ $$
 
 | 调用方式   | 调用样例                                                                                     | 说明                                                                         |
 | ---------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| aclnn调用  | [test_aclnn_trunc](./examples/test_aclnn_trunc.cpp)                                         | 通过[aclnnTrunc](./docs/aclnnTrunc.md)或[aclnnInplaceTrunc](./docs/aclnnInplaceTrunc.md)接口方式调用Trunc算子。 |
-| 图模式调用 | [test_geir_trunc](./examples/test_geir_trunc.cpp)                                           | 通过[算子IR](./op_graph/trunc_proto.h)构图方式调用Trunc算子。                |
+| aclnn调用  | [test_aclnn_trunc](./examples/test_aclnn_trunc.cpp)                                         | 通过[aclnnTrunc&aclnnInplaceTrunc](./docs/aclnnTrunc&aclnnInplaceTrunc.md)接口方式调用Trunc算子。 |      

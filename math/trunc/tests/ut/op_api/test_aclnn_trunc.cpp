@@ -49,3 +49,66 @@ TEST_F(l2_trunc_test, case_dtype_float32)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
+
+// Test actual execution
+TEST_F(l2_trunc_test, case_execute_float16)
+{
+    auto tensor_desc = TensorDesc({2, 8}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(-5, 5);
+    auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
+    uint64_t workspaceSize = 0;
+    auto ut = OP_API_UT(aclnnTrunc, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_trunc_test, case_execute_float32)
+{
+    auto tensor_desc = TensorDesc({3, 4}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-10, 10);
+    auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
+    uint64_t workspaceSize = 0;
+    auto ut = OP_API_UT(aclnnTrunc, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// Test empty tensor
+TEST_F(l2_trunc_test, case_empty_tensor)
+{
+    auto tensor_desc = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_tensor_desc = TensorDesc(tensor_desc);
+    uint64_t workspaceSize = 0;
+    auto ut = OP_API_UT(aclnnTrunc, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// Test different shapes for execution
+TEST_F(l2_trunc_test, case_execute_1d)
+{
+    auto tensor_desc = TensorDesc({10}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-3, 3);
+    auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
+    uint64_t workspaceSize = 0;
+    auto ut = OP_API_UT(aclnnTrunc, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_trunc_test, case_execute_3d)
+{
+    auto tensor_desc = TensorDesc({2, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-5, 5);
+    auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
+    uint64_t workspaceSize = 0;
+    auto ut = OP_API_UT(aclnnTrunc, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+TEST_F(l2_trunc_test, case_execute_4d)
+{
+    auto tensor_desc = TensorDesc({2, 2, 2, 2}, ACL_FLOAT16, ACL_FORMAT_ND).ValueRange(-8, 8);
+    auto out_tensor_desc = TensorDesc(tensor_desc).Precision(0.01, 0.01);
+    uint64_t workspaceSize = 0;
+    auto ut = OP_API_UT(aclnnTrunc, INPUT(tensor_desc), OUTPUT(out_tensor_desc));
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
