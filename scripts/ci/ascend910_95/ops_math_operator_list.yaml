@@ -88,6 +88,9 @@ operator_group_3:
   - range
   - real_div
   - reciprocal
+  - reduce_all
+  - reduce_any
+  - reduce_log_sum_exp
   - reduce_std_v2
   - reduce_var
 operator_group_4:
