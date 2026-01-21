@@ -13,7 +13,7 @@
  * \brief
  */
 
-#include "math/add/op_api/add.h"
+#include "math/add/op_host/op_api/add.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_def.h"
