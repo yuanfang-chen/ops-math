@@ -140,13 +140,19 @@ usage() {
         echo "    --build-type=<Type>    Specify build-type (Type options: Release/Debug), Default:Release"
         echo "    --experimental         Build experimental version"
 <<<<<<< HEAD
+<<<<<<< HEAD
         echo "    --mssanitizer          Build with mssanitizer mode, with options: '-g --cce-enable-sanitizer'"
 =======
+=======
+>>>>>>> upstream/master
         echo "    --cann_3rd_lib_path=<PATH>"
         echo "                           Set ascend third_party package install path, default ./third_party"
         echo "    --mssanitizer          Build with mssanitizer mode on the kernel side, with options: '-g --cce-enable-sanitizer'"
         echo "    --oom                  Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
         echo "    --dump_cce             Dump kernel precompiled files"
+<<<<<<< HEAD
+>>>>>>> upstream/master
+=======
 >>>>>>> upstream/master
         echo $dotted_line
         echo "Examples:"
@@ -156,6 +162,11 @@ usage() {
         echo "    bash build.sh --pkg --experimental --soc=ascend910b"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --mssanitizer"
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+        echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --oom"
+        echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --dump_cce"
+>>>>>>> upstream/master
 =======
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --oom"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --dump_cce"
@@ -169,6 +180,7 @@ usage() {
         echo "    --soc=soc_version      Compile for specified Ascend SoC"
         echo "    --ops=op1,op2,...      Compile specified operators (comma-separated for multiple)"
 <<<<<<< HEAD
+<<<<<<< HEAD
         echo "    --debug                Build with debug mode"
         echo "    --mssanitizer          Build with mssanitizer mode, with options: '-g --cce-enable-sanitizer'"
         echo $dotted_line
@@ -177,6 +189,8 @@ usage() {
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --debug"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --mssanitizer"
 =======
+=======
+>>>>>>> upstream/master
         echo "    --build-type=<Type>    Specify build-type (Type options: Release/Debug), Default:Release"
         echo "    --mssanitizer          Build with mssanitizer mode on the kernel side, with options: '-g --cce-enable-sanitizer'"
         echo "    --oom                  Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
@@ -205,6 +219,9 @@ usage() {
         echo "    bash build.sh --opkernel_aicpu --soc=ascend910b --ops=add,sub --build-type=Debug"
         echo "    bash build.sh --opkernel_aicpu --soc=ascend910b --ops=add,sub --mssanitizer"
         echo "    bash build.sh --opkernel_aicpu --soc=ascend910b --ops=add,sub --oom"
+<<<<<<< HEAD
+>>>>>>> upstream/master
+=======
 >>>>>>> upstream/master
         return
         ;;
@@ -409,8 +426,14 @@ usage() {
   echo "    --genop Create the initial directory for op"
   echo "    --genop_aicpu Create the initial directory for AI CPU op"
 <<<<<<< HEAD
+<<<<<<< HEAD
   echo "    --torch_extension Create torch extension wheel package"
   echo "    --mssanitizer Build with mssanitizer mode, with options: '-g --cce-enable-sanitizer'"
+=======
+  echo "    --mssanitizer Build with mssanitizer mode on the kernel side, with options: '-g --cce-enable-sanitizer'"
+  echo "    --oom Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
+  echo "    --dump_cce Dump kernel precompiled files"
+>>>>>>> upstream/master
 =======
   echo "    --mssanitizer Build with mssanitizer mode on the kernel side, with options: '-g --cce-enable-sanitizer'"
   echo "    --oom Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
@@ -499,12 +522,15 @@ check_param() {
   fi
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   if [[ "$ENABLE_DEBUG" == "TRUE" && "$ENABLE_MSSANITIZER" == "TRUE" ]]; then
     echo "[ERROR] --debug cannot be used with --mssanitizer"
     exit 1
   fi
   
 =======
+=======
+>>>>>>> upstream/master
   if [[ -n "${BUILD_TYPE}" ]]; then
     if [[ "${BUILD_TYPE}" != "Release" && "${BUILD_TYPE}" != "Debug" ]]; then
       echo "[ERROR] --build-type only support Release/Debug Mode"
@@ -534,6 +560,9 @@ check_param() {
     exit 1
   fi
 
+<<<<<<< HEAD
+>>>>>>> upstream/master
+=======
 >>>>>>> upstream/master
   if $(echo ${USE_CMD} | grep -wq "opkernel") && $(echo ${USE_CMD} | grep -wq "jit"); then
     echo "[ERROR] --opkernel cannot be used with --jit"
@@ -726,14 +755,20 @@ checkopts() {
   USE_CMD="$*"
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   ENABLE_DEBUG=FALSE
   ENABLE_MSSANITIZER=FALSE
   ENABLE_CONVERAGE=FALSE
 =======
+=======
+>>>>>>> upstream/master
   ENABLE_MSSANITIZER=FALSE
   ENABLE_OOM=FALSE
   ENABLE_DUMP_CCE=FALSE
   ENABLE_COVERAGE=FALSE
+<<<<<<< HEAD
+>>>>>>> upstream/master
+=======
 >>>>>>> upstream/master
   ENABLE_UT_EXEC=TRUE
   ENABLE_ASAN=FALSE
@@ -853,11 +888,14 @@ checkopts() {
           ENABLE_CUSTOM=TRUE
           ;;
 <<<<<<< HEAD
+<<<<<<< HEAD
         debug) ENABLE_DEBUG=TRUE ;;
         mssanitizer)
           ENABLE_MSSANITIZER=TRUE ;;
         cov) ENABLE_CONVERAGE=TRUE ;;
 =======
+=======
+>>>>>>> upstream/master
         build-type=*)
           BUILD_TYPE=${OPTARG#*=}
           ;;
@@ -868,6 +906,9 @@ checkopts() {
           CANN_3RD_LIB_PATH="$(realpath ${OPTARG#*=})"
           ;;
         cov) ENABLE_COVERAGE=TRUE ;;
+<<<<<<< HEAD
+>>>>>>> upstream/master
+=======
 >>>>>>> upstream/master
         noexec) ENABLE_UT_EXEC=FALSE ;;
         aicpu) AICPU_ONLY=TRUE ;;
@@ -976,11 +1017,19 @@ parse_changed_files() {
     fi
     echo "No ops changed found, set op $COMPILED_OPS as default."
   fi
+<<<<<<< HEAD
 
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]];then
     return
   fi
 
+=======
+
+  if [[ "$ENABLE_PACKAGE" == "TRUE" ]];then
+    return
+  fi
+
+>>>>>>> upstream/master
   local script_ret=$(python3 scripts/ci/parse_changed_files.py $CHANGED_FILES "$ENABLE_EXPERIMENTAL")
   IFS='&&' read -r related_ut soc_info <<< "$script_ret"
   echo "related ut "$related_ut

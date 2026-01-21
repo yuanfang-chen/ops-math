@@ -34,7 +34,11 @@ main() {
   rm -f $task_path/*
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   bash build_binary_single_op_gen_task.sh $op_type $soc_version $output_path $task_path $enable_mssanitizer $enable_debug
+=======
+  bash build_binary_single_op_gen_task.sh $op_type $soc_version $output_path $task_path $enable_mssanitizer $enable_debug $enable_oom
+>>>>>>> upstream/master
 =======
   bash build_binary_single_op_gen_task.sh $op_type $soc_version $output_path $task_path $enable_mssanitizer $enable_debug $enable_oom
 >>>>>>> upstream/master

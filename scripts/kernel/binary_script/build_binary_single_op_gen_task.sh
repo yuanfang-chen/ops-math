@@ -111,6 +111,10 @@ main() {
   local enable_mssanitizer=$5
   local enable_debug=$6
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+  local enable_oom=$7
+>>>>>>> upstream/master
 =======
   local enable_oom=$7
 >>>>>>> upstream/master

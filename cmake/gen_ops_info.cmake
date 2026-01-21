@@ -250,12 +250,15 @@ function(prepare_compile_from_config)
   endif()
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   add_custom_target(
     config_compile_${CONFCMP_COMPUTE_UNIT}_${CONFCMP_OP_NAME}
     COMMAND
       ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_single_op.sh ${CONFCMP_OP_TYPE} ${CONFCMP_COMPUTE_UNIT}
       ${CONFCMP_OUT_DIR}/bin ${ENABLE_MSSANITIZER} ${ENABLE_DEBUG}
 =======
+=======
+>>>>>>> upstream/master
   if(NOT TARGET gen_opc_info_${CONFCMP_COMPUTE_UNIT})
     add_custom_target(gen_opc_info_${CONFCMP_COMPUTE_UNIT}
       COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_gen_opc_info.sh
@@ -270,6 +273,9 @@ function(prepare_compile_from_config)
             ${CONFCMP_OP_TYPE}
             ${CONFCMP_COMPUTE_UNIT}
             ${CONFCMP_OUT_DIR}/bin ${ENABLE_MSSANITIZER} ${CMAKE_BUILD_TYPE} ${ENABLE_OOM} ${ENABLE_DUMP_CCE}
+<<<<<<< HEAD
+>>>>>>> upstream/master
+=======
 >>>>>>> upstream/master
     WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
     DEPENDS ${ASCEND_KERNEL_CONF_DST}/aic-${CONFCMP_COMPUTE_UNIT}-ops-info.ini
