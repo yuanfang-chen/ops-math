@@ -4,13 +4,9 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>昇腾910_95 AI处理器</term>                             |    ×     |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    ×     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
-
-| 
-
-
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 
 ## 功能说明
 
@@ -44,26 +40,24 @@
       <td>x1</td>
       <td>输入1</td>
       <td>公式中的输入张量x1。</td>
-      <td>DT_DOUBLE、 DT_FLOAT16、 DT_FLOAT、 DT_BF16、 DT_INT32、 DT_INT64、 DT_COMPLEX64、 DT_COMPLEX128</td>
+      <td>BFLOAT16、FLOAT16、FLOAT、INT32、INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>x2</td>
       <td>输入2</td>
       <td>公式中的输入张量x2。</td>
-      <td>DT_DOUBLE、 DT_FLOAT16、 DT_FLOAT、 DT_BF16、 DT_INT32、 DT_INT64、 DT_COMPLEX64、 DT_COMPLEX128</td>
+      <td>BFLOAT16、FLOAT16、FLOAT、INT32、INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
       <td>公式中的输出张量y。</td>
-      <td>DT_DOUBLE、 DT_FLOAT16、 DT_FLOAT、 DT_BF16、 DT_INT32、 DT_INT64、 DT_COMPLEX64、 DT_COMPLEX128</td>
+      <td>BFLOAT16、FLOAT16、FLOAT、INT32、INT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>
-
-- <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：不支持BFLOAT16。
 
 ## 调用说明
 

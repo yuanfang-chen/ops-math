@@ -1,7 +1,5 @@
 # aclnnCalculateConvolutionWeightSize
 
-[📄 查看源码](https://gitcode.com/cann/ops-math-dev/tree/master/conversion/trans_data)
-
 ## 产品支持情况
 
 <table>
@@ -10,7 +8,7 @@
 <th style="text-align:center; width:100px">是否支持</th>
 </tr>
 <tr>
-<td><term>昇腾 910_95 AI 处理器</term></td>
+<td><term>Ascend 950PR/Ascend 950DT</term> </td>
 <td style="text-align:center">×</td>
 </tr>
 <tr>
@@ -18,7 +16,7 @@
 <td style="text-align:center">×</td>
 </tr>
 <tr>
-<td><term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term></td>
+<td><term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term></td>
 <td style="text-align:center">×</td>
 </tr>
 </table>
@@ -58,7 +56,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
   <td>tensorShape</td>
   <td>输入</td>
   <td>用于表达该次Convolution载入权重矩阵的Shape.</td>
-  <td>仅支持NCHW格式的shape。</td>
+  <td>仅支持NCHW格式的4维shape，且各维度需&gt;=0。支持空Tensor，返回weightTensorSize为0。</td>
   <td>INT64</td>
   <td>-</td>
   <td>-</td>
@@ -103,7 +101,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
 
 - **返回值：**
 
-  `aclnnStatus`：返回状态码，具体参见 <a href="../../../docs/zh/context/aclnn返回码.md">aclnn 返回码</a>。
+  `aclnnStatus`：返回状态码，具体参见 <a href="../../../docs/context/aclnn返回码.md">aclnn 返回码</a>。
 
   一段接口完成入参校验，出现以下场景时报错：
 
@@ -132,10 +130,11 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
 
 - 仅支持正向Conv2D场景。
 - 不支持转置卷积。
+- 支持空Tensor：返回weightTensorSize为0。
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考<a href="../../../docs/zh/context/编译与运行样例.md">编译与运行样例</a>。
+示例代码如下，仅供参考，具体编译和执行过程请参考<a href="../../../docs/context/编译与运行样例.md">编译与运行样例</a>。
 ```Cpp
 #include <iostream>
 #include <vector>
@@ -252,7 +251,7 @@ int main() {
   std::vector<float> biasHostData(2, 1);
   std::vector<float> outHostData(162, 0);
   uint64_t transWeightSize = 0;
-  
+
   // 创建self aclTensor
   ret = CreateAclTensor(inputHostData, inputShape, &inputDeviceAddr, aclDataType::ACL_FLOAT16, &input);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -266,7 +265,7 @@ int main() {
   // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT16, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
-  
+
   // 创建Transweight acltensor
   void* transWeightDeviceAddr = nullptr;
   uint64_t size = transWeightSize * sizeof(float) / 2;
@@ -312,7 +311,7 @@ int main() {
   // 调用aclnnTransConvolutionWeight第二段接口
   ret = aclnnTransConvolutionWeight(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnTransConvolutionWeight failed. ERROR: %d\n", ret); return ret);
-    
+
   std::vector<int64_t> convStrides = {1, 1, 1, 1};
   std::vector<int64_t> convPads = {0, 0, 0, 0};
   std::vector<int64_t> convOutPads = {1, 1, 1, 1};

@@ -22,8 +22,8 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
-#include "conversion/fill/op_host/op_api/fill.h"
-#include "common/aclnn_check.h"
+#include "conversion/fill/op_api/fill.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
