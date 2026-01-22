@@ -92,7 +92,7 @@ public:
 
 private:
     template <AscendC::HardEvent hardEvent>
-    aicore inline void PipeSync()
+    __aicore__ inline void PipeSync()
     {
         int32_t eventID = static_cast<int32_t>(GetTPipePtr()->FetchEventID(hardEvent));
         AscendC::SetFlag(eventID);
