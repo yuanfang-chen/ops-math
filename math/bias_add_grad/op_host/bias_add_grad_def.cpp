@@ -12,7 +12,7 @@
  * \file bias_add_grad_def.cpp
  * \brief aicore info for bias add grad op
  */
-#include "register/op_def_registry.h"
+#include "register/op_def_registry.h" 
 
 namespace ops {
 static const std::vector<ge::DataType> dataType = {
