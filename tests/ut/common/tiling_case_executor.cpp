@@ -114,10 +114,18 @@
                                compileInfoStringMiddle +                                                               \
                                std::to_string(tilingContextPara.coreNum_) +                                            \
                                compileInfoStringSuffix;                                                                \
+    map<string, string> socToArch = {                                                                                  \
+        {"Ascend310P", "2002"},                                                                                        \
+        {"Ascend910B", "2201"},                                                                                        \
+        {"Ascend910_93", "2201"},                                                                                      \
+        {"Ascend910_95", "3510"},                                                                                      \
+        {"Ascend910", "1001"}                                                                                          \
+    };                                                                                                                 \
     map<string, string> socInfos;                                                                                      \
     map<string, string> aicoreSpec;                                                                                    \
     map<string, string> intrinsics;                                                                                    \
-    map<string, string> socversions = {{"Short_SoC_version", buildSocVersion}};                                        \
+    map<string, string> socversions = {                                                                                \
+        {"NpuArch", socToArch[buildSocVersion]}, {"Short_SoC_version", buildSocVersion}};                              \
     GetPlatFormInfos(compileInfoString.c_str(), socInfos, aicoreSpec, intrinsics);                                     \
     auto tilingContext = contextHolder.GetContext();                                                                   \
     tilingContext->GetPlatformInfo()->SetPlatformRes("SoCInfo", socInfos);                                             \
@@ -127,7 +135,14 @@
     tilingContext->GetPlatformInfo()->SetPlatformRes("version", socversions);                                          \
     /* 3. get tiling func */                                                                                           \
     auto spaceRegistry = gert::DefaultOpImplSpaceRegistryV2::GetInstance().GetSpaceRegistry();                         \
-    auto tilingFunc = spaceRegistry->GetOpImpl(tilingContextPara.opName_.c_str())->tiling;                             \
+    if (spaceRegistry == nullptr) {                                                                                   \
+        throw std::invalid_argument("not found spaceRegistry");                                           \
+    }                                                                                                                  \
+    auto functionStruct = spaceRegistry->GetOpImpl(tilingContextPara.opName_.c_str());                                 \
+    if (functionStruct == nullptr) {                                                                                   \
+        throw std::invalid_argument("not found "+tilingContextPara.opName_);                                           \
+    }                                                                                                                  \
+    auto tilingFunc =functionStruct->tiling; /* 4. check tiling func */                                                \
     /* 4. check tiling func */                                                                                         \
     auto tilingRet = tilingFunc(tilingContext);
 
@@ -223,6 +238,7 @@ void ExecuteTestCase(const gert::TilingContextPara& tilingContextPara,
     // check workspace
     size_t workspaceCount = tilingContext->GetWorkspaceNum();
     if (workspaceCount > 0) {
+        ASSERT_EQ(workspaceCount, expectWorkspaces.size());
         auto workspaceSizes = tilingContext->GetWorkspaceSizes(workspaceCount);
         for (size_t i = 0; i < workspaceCount; i++) {
             ASSERT_EQ(workspaceSizes[i], expectWorkspaces[i]);
@@ -234,9 +250,20 @@ void ExecuteTestCase(const gert::TilingContextPara& tilingContextPara,
     ASSERT_EQ(tilingKeyResult, expectTilingKey);
 
     // check tiling data
+    if (expectTilingData == EMPTY_EXPECT_TILING_DATA) {
+        return;
+    }
     auto rawTilingData = tilingContext->GetRawTilingData();
     auto tilingDataResult = to_string<int64_t>(rawTilingData->GetData(), rawTilingData->GetDataSize());
     EXPECT_EQ(tilingDataResult, expectTilingData);
+}
+
+void ExecuteTestCase(const gert::TilingContextPara& tilingContextPara,
+                     ge::graphStatus                expectResult,
+                     uint64_t                       expectTilingKey,
+                     const std::vector<size_t>&     expectWorkspaces)
+{
+    ExecuteTestCase(tilingContextPara, expectResult, expectTilingKey, EMPTY_EXPECT_TILING_DATA, expectWorkspaces);
 }
 
 bool ExecuteTiling(const gert::TilingContextPara& tilingContextPara, TilingInfo& tilingInfo)
@@ -262,4 +289,80 @@ bool ExecuteTiling(const gert::TilingContextPara& tilingContextPara, TilingInfo&
     std::memcpy(tilingInfo.tilingData.get(), rawTilingData->GetData(), rawTilingData->GetDataSize());
     
     return true;
+}
+
+/* EleBaseTilingData struct format
+    {
+        int64_t dim0;
+        int32_t coreNum;
+        int32_t ubFormer;
+        int64_t blockFormer;
+        int64_t blockNum;
+        int64_t ubLoopOfFormerBlock;
+        int64_t ubLoopOfTailBlock;
+        int64_t ubTailOfFormerBlock;
+        int64_t ubTailOfTailBlock;
+        int64_t elemNum;
+        uint64_t scheMode;
+    };
+*/
+static string eleToString(void* buf) {
+    string result;
+    const int64_t* dataInt64 = reinterpret_cast<const int64_t*>(buf);
+    result += std::to_string(dataInt64[0]);
+    result += " ";
+
+    const int32_t* dataInt32 = reinterpret_cast<const int32_t*>(buf + 8);
+    result += std::to_string(dataInt32[0]);
+    result += " ";
+    result += std::to_string(dataInt32[1]);
+    result += " ";
+
+    dataInt64 = reinterpret_cast<const int64_t*>(buf + 16);
+    for (size_t i = 0; i < 7; i++) {
+        result += std::to_string(dataInt64[i]);
+        result += " ";
+    }
+
+    const uint64_t* dataUint64 = reinterpret_cast<const uint64_t*>(buf + 72);
+    result += std::to_string(dataUint64[0]);
+    result += " ";
+
+    return result;
+}
+
+void ExecuteTestCaseForEle(
+    const gert::TilingContextPara& tilingContextPara, ge::graphStatus expectResult, bool needCheckTilingKey,
+    uint64_t expectTilingKey, bool needCheckTilingData, const string& expectTilingData,
+    const std::vector<size_t>& expectWorkspaces)
+{
+    DO_TILING(tilingContextPara);
+
+    // check tiling func
+    EXPECT_EQ(tilingRet, expectResult);
+    if (expectResult == ge::GRAPH_FAILED) {
+        return;
+    }
+
+    // check workspace
+    size_t workspaceCount = tilingContext->GetWorkspaceNum();
+    if (workspaceCount > 0) {
+        auto workspaceSizes = tilingContext->GetWorkspaceSizes(workspaceCount);
+        for (size_t i = 0; i < workspaceCount; i++) {
+            ASSERT_EQ(workspaceSizes[i], expectWorkspaces[i]);
+        }
+    }
+
+    // check tiling key
+    if (needCheckTilingKey) {
+        auto tilingKeyResult = tilingContext->GetTilingKey();
+        ASSERT_EQ(tilingKeyResult, expectTilingKey);
+    }
+
+    // check tiling data
+    if (needCheckTilingData) {
+        auto rawTilingData = tilingContext->GetRawTilingData();
+        auto tilingDataResult = eleToString(rawTilingData->GetData());
+        EXPECT_EQ(tilingDataResult, expectTilingData);
+    }
 }

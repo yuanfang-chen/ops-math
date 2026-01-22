@@ -20,7 +20,6 @@
     </generate_info>
     <file_info value="ops_math_script" copy_type="source" src_path="" dst_path="share/info/ops_math" install_path="share/info/ops_math">
         <file value="script" entity="true"/>
-        <file value="bin" entity="true"/>
         <file value="version.info"/>
     </file_info>
     <block_info dependtree="false" dst_path="ops_math" block_conf_path="ascend">
@@ -30,10 +29,9 @@
         <block name="OpsMathInc"/>
     </block_info>
     <dir_info value="ops_math" install_path="ops_math" install_type="all">
-        <path value="share" install_mod="550"/>
+        <path value="share" install_mod="750"/>
         <path value="share/info" install_mod="750"/>
         <path value="share/info/ops_math" install_mod="550"/>
-        <path value="share/info/ops_math/bin" install_mod="550"/>
         <path value="share/info/ops_math/script" install_mod="550"/>
     </dir_info>
     <dir_info value="opp" install_path="opp" install_type="all">
@@ -54,11 +52,13 @@
         <path value="opp/built-in/op_impl/ai_core/tbe/impl" install_mode="550"/>
         <path value="opp/built-in/op_impl/ai_core/tbe/kernel" install_mode="550"/>
         <path value="opp/built-in/op_impl/aicpu" install_mode="550"/>
+        <path value="opp/built-in/framework" install_mode="550"/>
+        <path value="opp/built-in/framework/onnx" install_mode="550"/>
         <path value="opp/script" install_mod="550"/>
         <path value="opp/bin" install_mod="550"/>
         <path value="opp/include" install_mod="550"/>
         <path value="opp/lib64" install_mod="550"/>
-        <path value="python" install_mode="550"/>
-        <path value="python/site-packages" install_mode="550"/>
+        <path value="python" install_mode="750"/>
+        <path value="python/site-packages" install_mode="750"/>
     </dir_info>
 </config>
