@@ -28,7 +28,7 @@
 #include "../arg_common_base/arch35/arg_max_with_value_ara_gather.h"
 #include "../arg_common_base/arch35/arg_max_with_value_ra.h"
 #include "../arg_common_base/arch35/arg_max_with_value_group_reduce.h"
-#include "../arg_common_base/arch35/arg_max_with_value_ara_cut_a_and_next_a.h"
+#include "../arg_common_base/arch35/arg_max_with_value_ara_cut_a_and_next_a.h" 
 
 using namespace ArgMaxWithValue;
 
