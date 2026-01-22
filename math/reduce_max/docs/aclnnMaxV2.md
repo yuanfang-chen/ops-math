@@ -1,11 +1,18 @@
 # aclnnMaxV2
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/reduce_max)
+
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    √     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
+
 
 ## 功能说明
 
@@ -23,7 +30,9 @@
 - **参数说明：**
 
   - self（aclTensor*, 计算输入）：参与计算的输入tensor。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-     * <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL、BFLOAT16
+     * <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Ascend 950PR/Ascend 950DT</term>：FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL、BFLOAT16
+     * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL
+
   - dims（aclIntArray*, 计算输入）：参与计算的维度，取值范围为[-self.dim(), self.dim()-1]，数据类型支持INT64。
 
   - keepDims（bool, 计算输入）：是否保留reduce轴的维度，数据类型支持BOOL。
@@ -31,10 +40,13 @@
   - noopWithEmptyDims（bool, 计算输入）：定义dims为空时的行为，为true时，dims为空输入tensor不会reduce，即输出tensor和输入tensor一致；为false时，dims为空输入tensor会reduce所有轴，数据类型支持BOOL。
 
   - out（aclTensor*, 计算输出）：输出tensor，out数据类型与self保持一致。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-     * <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL、BFLOAT16
+     * <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Ascend 950PR/Ascend 950DT</term>：FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL、BFLOAT16
+     * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：FLOAT、FLOAT16、INT8、INT16、INT32、INT64、UINT8、DOUBLE、BOOL
+
   - workspaceSize（uint64_t*, 出参）：返回需要在Device侧申请的workspace大小。
 
   - executor（aclOpExecutor**, 出参）：返回op执行器，包含了算子计算流程。
+
 
 - **返回值：**
 
@@ -59,6 +71,7 @@
   - executor（aclOpExecutor*, 入参）：op执行器，包含了算子计算流程。
 
   - stream（aclrtStream, 入参）: 指定执行任务的Stream。
+
 
 - **返回值：**
 

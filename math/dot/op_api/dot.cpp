@@ -12,7 +12,7 @@
  * \file dot.cpp
  * \brief
  */
-#include "dot.h"
+#include "../op_host/op_api/dot.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
 #include "opdev/make_op_executor.h"
