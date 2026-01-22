@@ -93,6 +93,9 @@ operator_group_3:
   - reduce_all
   - reduce_any
   - reduce_log_sum_exp
+  - reduce_max
+  - reduce_mean
+  - reduce_min
   - reduce_std_v2
   - reduce_var
 operator_group_4:
