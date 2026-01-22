@@ -75,4 +75,4 @@ $$
 
 | 调用方式 | 样例代码                                                                   | 说明                                                             |
 |--------------|------------------------------------------------------------------------|----------------------------------------------------------------|
-| aclnn调用 | [test_slice](./examples/test_slice.cpp) | 通过[aclnnSlice](docs/aclnnSlice.md)方式调用Slice算子    |
+| aclnn调用 | [test_aclnn_slice](examples/test_aclnn_slice.cpp) | 通过[aclnnSlice](docs/aclnnSlice.md)方式调用Slice算子    |

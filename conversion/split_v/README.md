@@ -84,4 +84,4 @@
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
 | aclnn接口 | [test_aclnn_split_tensor](examples/test_aclnn_split_tensor.cpp) | 通过[aclnnSplitTensor](docs/aclnnSplitTensor.md)接口方式调用SplitV算子。 |
-
+| aclnn接口 | [test_aclnn_split_with_size](examples/test_aclnn_split_with_size.cpp) | 通过[aclnnSplitWithSize](docs/aclnnSplitWithSize.md)接口方式调用SplitV算子。 |

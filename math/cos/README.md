@@ -65,4 +65,4 @@ $$
 
 | 调用方式 | 样例代码                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_cos](./examples/test_aclnn_cos.cpp) | 通过[aclnnAbs](./docs/aclnnCos&aclnnInplaceCos.md)接口方式调用Cos算子。 |
+| aclnn调用 | [test_aclnn_cos](./examples/test_aclnn_cos.cpp) | 通过[aclnnCos](./docs/aclnnCos&aclnnInplaceCos.md)接口方式调用Cos算子。 |
