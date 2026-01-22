@@ -17,7 +17,7 @@
 #include "../concat/arch35/one_axis_concat_no_align_same_shape_copy.h"
 #include "../concat/arch35/one_axis_concat_no_align_same_shape_gather.h"
 #include "../concat/arch35/one_axis_concat_no_align_diff_shape.h"
-#include "../concat/arch35/one_axis_concat_pure_copy.h"
+#include "../concat/arch35/one_axis_concat_pure_copy.h" 
 #include "../concat/arch35/one_axis_concat_simt.h"
 
 #define NOTFIRST_ALIGN_SAME_BITWIDTH_1 2111

@@ -13,7 +13,7 @@
  * \brief
  */
 
-#include "sim_thread_exponential.h"
+#include "sim_thread_exponential.h" 
 
 extern "C" __global__ __aicore__ void sim_thread_exponential(GM_ADDR self, GM_ADDR self_ref, GM_ADDR workspace, GM_ADDR tiling) {
     GET_TILING_DATA(tiling_data, tiling);
