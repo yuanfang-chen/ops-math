@@ -496,6 +496,16 @@
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/space_to_depth/README.md ">space_to_depth</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>通过对输入张量的空间维度（高度和宽度）进行重新排列，将其转换为深度（通道）维度。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/unpack/README.md">unpack</a></td>
     <td>√</td>
     <td>√</td>
