@@ -45,13 +45,13 @@
   - 进入到仓库目录
 
     ```bash
-    cd ${git_clone_path}/lploss
+    cd ${git_clone_path}/lp_loss
     ```
 
   - 执行编译
 
     ```bash
-    bash build.sh --pkg --experimental --soc=ascend910b --ops=lploss
+    bash build.sh --pkg --experimental --soc=ascend910b --ops=lp_loss
     ```
 
   - 部署算子包
@@ -64,7 +64,7 @@
   - 执行调用
 
     ```bash
-    bash build.sh --run_example lploss eager cust --vendor_name=custom
+    bash build.sh --run_example lp_loss eager cust --vendor_name=custom
     ```    
 
 ## 调用说明

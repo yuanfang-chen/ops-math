@@ -17,13 +17,11 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
         return ge::GRAPH_FAILED;
     }
 
-    // 1. 安全地获取 reduction 属性
-    // 对应原型定义：Attr("p").Int(1); Attr("reduction").String("mean");
-    // p 是 index 0, reduction 是 index 1
+    // 1. 获取 reduction 属性
     uint32_t reductionMode = 1; // 默认 mean
     auto attrs = context->GetAttrs();
     if (attrs != nullptr) {
-        const char* reductionStr = attrs->GetStr(1);
+        const char* reductionStr = attrs->GetStr(1); // reduction is index 1
         if (reductionStr != nullptr) {
             if (strcmp(reductionStr, "none") == 0) reductionMode = 0;
             else if (strcmp(reductionStr, "mean") == 0) reductionMode = 1;
@@ -48,10 +46,14 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     ge::TypeUtils::GetDataTypeLength(dtype, typeLength);
     if (typeLength == 0) return ge::GRAPH_FAILED;
 
-    // 4. 内存容量估算 (修正系数)
-    // FP32: Input(4) + Label(4) + Out(4) = 12 Bytes. 
-    // FP16/BF16: Input(2) + Label(2) + Out(2) + CalcBuf(4*3 = 12) = 18 Bytes.
-    uint32_t divFactor = (dtype == ge::DT_FLOAT) ? 16 : 24; 
+    // 4. [关键修正] 内存容量估算
+    // Float32: Input(4)*2 + Label(4)*2 + Out(4)*2 + Calc(8) = 32 Bytes
+    // Float16: Input(2)*2 + Label(2)*2 + Out(2)*2 + Calc(16) = 28 Bytes
+    // 使用安全的除数因子防止溢出
+    uint32_t divFactor = (dtype == ge::DT_FLOAT) ? 32 : 28; 
+    
+    // 如果是 reduction 模式，不需要 Output Queue (节省 Out(type)*2 的空间)，可以适当放宽，
+    // 但为了逻辑简单且安全，统一使用最大占用量计算。
     uint64_t maxDataNumPerCore = ubSize / divFactor;
 
     // 5. 计算分核策略
@@ -62,7 +64,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     if (align == 0) align = 1;
     dataPerCore = (dataPerCore + align - 1) / align * align;
 
-    // 限制单核最大处理量 (截断保护)
+    // 限制单核最大处理量 (防止 UB 溢出)
     uint64_t tileDataNum = dataPerCore;
     if (tileDataNum > maxDataNumPerCore) {
         tileDataNum = maxDataNumPerCore;
@@ -73,7 +75,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     // 6. 填充 TilingData
     tiling->coreNum = coreNum;
     tiling->smallCoreDataNum = dataPerCore;
-    tiling->bigCoreDataNum = dataPerCore; // 简化为均匀分配
+    tiling->bigCoreDataNum = dataPerCore; 
     tiling->tileDataNum = tileDataNum;
     
     // 计算循环次数

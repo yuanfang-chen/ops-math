@@ -47,7 +47,7 @@ private:
 };
 
 const std::string LpLossTest::rootPath = "../../../../";
-const std::string LpLossTest::dataPath = rootPath + "custom_op/lploss/tests/ut/op_kernel/lp_loss_data"; 
+const std::string LpLossTest::dataPath = rootPath + "custom_op/lp_loss/tests/ut/op_kernel/lp_loss_data"; 
 
 template <typename T1, typename T2>
 inline T1 CeilAlign(T1 a, T2 b)
