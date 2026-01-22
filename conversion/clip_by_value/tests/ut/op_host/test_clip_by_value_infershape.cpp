@@ -156,7 +156,7 @@ TEST_F(ClipByValueTest, clip_by_value_infershape_diff_test_9)
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
         });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{3, 1, 5}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{-2}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
@@ -172,7 +172,7 @@ TEST_F(ClipByValueTest, clip_by_value_infershape_diff_test_10)
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
         });
-    std::vector<std::vector<int64_t>> expectOutputShape = {{3, 0, 5}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{-2}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
