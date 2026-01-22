@@ -9,11 +9,11 @@
  */
 
 #include "aclnn_addr.h"
-#include "../../add/op_api/add.h"
+#include "../../add/op_host/op_api/add.h"
 #include "addr.h"
-#include "../../mul/op_api/mul.h"
-#include "../../logical_or/op_api/logical_or.h"
-#include "../../logical_and/op_api/logical_and.h"
+#include "../../mul/op_host/op_api/mul.h"
+#include "../../logical_or/op_host/op_api/logical_or.h"
+#include "../../logical_and/op_host/op_api/logical_and.h"
 #include "aclnn_kernels/cast.h"
 #include "conversion/unsqueeze/op_host/op_api/unsqueeze.h"
 #include "aclnn_kernels/contiguous.h"
@@ -23,6 +23,7 @@
 #include "opdev/data_type_utils.h"
 #include "opdev/make_op_executor.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -64,7 +65,7 @@ static const std::initializer_list<DataType>& GetDtypeSupportList()
 
 static bool IsSupportAddr(op::DataType hightDtype)
 {
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+    if (IsRegBase()) {
         return CheckType(hightDtype, ASCEND910_95_ADDR_DTYPE_SUPPORT_LIST);
     }
     return false;
