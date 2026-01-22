@@ -25,7 +25,7 @@ using namespace AscendC;
 using namespace Im2col;
 using namespace Im2ColAsc;
 
-template <uint8_t format>
+template <uint8_t format, bool isBigShape>
 __aicore__ inline void Im2colSimt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     constexpr auto b8 = sizeof(uint8_t);
@@ -43,16 +43,26 @@ __aicore__ inline void Im2colSimt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_AD
     SetSysWorkspace(workspace);
 
     TPipe pipe;
-    if constexpr (format == TPL_FORMAT_NCHW) {
+    if constexpr (format == TPL_FORMAT_NCHW && isBigShape == false) {
         GET_TILING_DATA_WITH_STRUCT(Im2ColSIMTTilingData, tilingData, tiling);
-        Im2ColSIMT_NCHW<DTYPE_X_> op;
-        op.Init(x, y, &tilingData, &pipe);
-        op.Process();
-    } else if constexpr (format == TPL_FORMAT_NHWC) {
+        Im2ColSIMT_NCHW<DTYPE_X_, uint32_t> op;
+        op.Init(x, y, &tilingData);
+        op.Process(tiling);
+    } else if constexpr (format == TPL_FORMAT_NCHW && isBigShape == true) {
         GET_TILING_DATA_WITH_STRUCT(Im2ColSIMTTilingData, tilingData, tiling);
-        Im2ColSIMT_NHWC<DTYPE_X_> op;
-        op.Init(x, y, &tilingData, &pipe);
-        op.Process();
+        Im2ColSIMT_NCHW<DTYPE_X_, uint64_t> op;
+        op.Init(x, y, &tilingData);
+        op.Process(tiling);
+    } else if constexpr (format == TPL_FORMAT_NHWC && isBigShape == false) {
+        GET_TILING_DATA_WITH_STRUCT(Im2ColSIMTTilingData, tilingData, tiling);
+        Im2ColSIMT_NHWC<DTYPE_X_, uint32_t> op;
+        op.Init(x, y, &tilingData);
+        op.Process(tiling);
+    } else if constexpr (format == TPL_FORMAT_NHWC && isBigShape == true) {
+        GET_TILING_DATA_WITH_STRUCT(Im2ColSIMTTilingData, tilingData, tiling);
+        Im2ColSIMT_NHWC<DTYPE_X_, uint64_t> op;
+        op.Init(x, y, &tilingData);
+        op.Process(tiling);
     }
 }
 
@@ -114,14 +124,14 @@ __aicore__ inline void Im2colNHWC(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_AD
     GET_TILING_DATA_WITH_STRUCT(Im2ColNHWCTilingData, tilingData, tiling);
 }
 
-template <uint8_t format, bool isSIMT, bool isPadding, uint8_t ubAxis>
+template <uint8_t format, bool isSIMT, bool isPadding, bool IsBigShape, uint8_t ubAxis>
 __global__ __aicore__ void im2col(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(Im2ColNCHWTilingData);
 
     if constexpr (isSIMT) {
-        Im2colSimt<format>(x, y, workspace, tiling);
+        Im2colSimt<format, IsBigShape>(x, y, workspace, tiling);
         return;
     }
     if constexpr (format == TPL_FORMAT_NCHW && ubAxis == TPL_UB_AXIS_NCHW_NC) {
