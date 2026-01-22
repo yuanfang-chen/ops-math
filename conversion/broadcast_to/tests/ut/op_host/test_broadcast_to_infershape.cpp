@@ -18,7 +18,7 @@
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 
-class BroadcastToInferShapeTest : public testing::Test {
+class broadcast_to : public testing::Test {
  protected:
   static void SetUpTestCase() {
     std::cout << "broadcast_to Proto Test SetUp" << std::endl;
@@ -29,20 +29,19 @@ class BroadcastToInferShapeTest : public testing::Test {
   }
 };
 
-TEST_F(BroadcastToInferShapeTest, broadcast_to_infershape_test_case_1){
-    gert::StorageShape shape = {{1,7,2}, {1,7,2}};
-    gert::StorageShape shape1 = {{3}, {3}};
-    int64_t shapes[4] = {6, 7, 2};
+TEST_F(broadcast_to, broadcast_to_infershape_failed){
+    gert::StorageShape shape = {{6,7,2}, {6,7,2}};
+    gert::StorageShape shape1 = {{1}, {1}};
     gert::InfershapeContextPara::TensorDescription x(shape, ge::DT_INT32, ge::FORMAT_ND);
-    gert::InfershapeContextPara::TensorDescription shapeParams(shape1, ge::DT_INT64, ge::FORMAT_ND, true, &shapes);
+    gert::InfershapeContextPara::TensorDescription shapeParams(shape1, ge::DT_INT32, ge::FORMAT_ND);
     gert::InfershapeContextPara::TensorDescription y(shape, ge::DT_INT32, ge::FORMAT_ND);
     gert::InfershapeContextPara infershapeContextPara(
         "BroadcastTo",
         { x, shapeParams },
         { y });
     std::vector<std::vector<int64_t>> expectOutputShape = {
-        {{6,7,2}},
+        {},
     };
-    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
 }
 
