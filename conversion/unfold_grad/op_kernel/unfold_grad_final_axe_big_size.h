@@ -157,7 +157,7 @@ private:
         }
         
         uint16_t blockCount = curHandleNum / this->size;
-        PipeSyncAscendC::HardEvent::MTE2_MTE3();
+        PipeSync<AscendC::HardEvent::MTE2_MTE3>();
         //与padded后的size无重叠：non-overlap DataCopyPad自动连续搬
         if (this->step >= neededSpaceForOnePaddedSize / FP32_TYPESIZE){ 
             uint32_t srcStride = 0;
@@ -180,7 +180,7 @@ private:
                 AscendC::SetAtomicNone();
             }
         }
-        PipeSyncAscendC::HardEvent::MTE3_S();
+        PipeSync<AscendC::HardEvent::MTE3_S>();
         this->computeOutQueueDst.template FreeTensor(computeDstLocal);
     }
 
