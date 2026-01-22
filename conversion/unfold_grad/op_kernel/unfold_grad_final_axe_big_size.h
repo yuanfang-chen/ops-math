@@ -95,8 +95,8 @@ private:
     __aicore__ inline void PipeSync()
     {
         int32_t eventID = static_cast<int32_t>(GetTPipePtr()->FetchEventID(hardEvent));
-        AscendC::SetFlag(eventID);
-        AscendC::WaitFlag(eventID);
+        AscendC::SetFlag<hardEvent>(eventID);
+        AscendC::WaitFlag<hardEvent>(eventID);
     }
     __aicore__ inline void CopyInFinalAxeBigSize(int64_t curSrcStart, int64_t index, int64_t curHandleNum)
     {
