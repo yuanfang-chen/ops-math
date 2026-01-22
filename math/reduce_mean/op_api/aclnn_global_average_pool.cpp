@@ -47,6 +47,10 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
     op::DataType::DT_BF16
 };
 
+static const std::initializer_list<op::DataType> NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT
+};
+
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
   if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
       GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E) {
@@ -131,6 +135,9 @@ static bool IsNonContiguousSupport(const aclTensor* self, const aclIntArray *dim
     if (!IsRegBase()) {
         return false;
     }
+    if(!CheckType(self->GetDataType(), NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST)) {
+        return false;
+    }
     if (!op::IsReduceNonContiguousSupport(self, dims)) {
         return false;
     }
@@ -169,6 +176,7 @@ aclnnStatus aclnnGlobalAveragePoolGetWorkspaceSize(const aclTensor *self, aclTen
         auto viewCopyResult = l0op::ViewCopy(meanOpOut, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
+        OP_LOGD("Enter Contigous");
         // 固定写法，将输入self转换成连续的tensor
         auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);

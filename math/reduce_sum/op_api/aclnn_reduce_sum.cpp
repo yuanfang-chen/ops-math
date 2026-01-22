@@ -51,6 +51,9 @@ static const std::initializer_list<op::DataType> EMPTY_INPUT_DTYPE_SUPPORT_LIST 
     op::DataType::DT_INT32, op::DataType::DT_INT64, op::DataType::DT_UINT8, op::DataType::DT_BOOL,
     op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
 
+static const std::initializer_list<op::DataType> NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT};
+
 static bool CheckNotNull(const aclTensor *self, const aclIntArray *dims, const aclTensor *out) {
   OP_CHECK_NULL(self, return false);
   OP_CHECK_NULL(dims, return false);
@@ -164,9 +167,13 @@ static aclnnStatus FillScalar(aclTensor *out, float val, aclOpExecutor *executor
   return ACLNN_SUCCESS;
 }
 
-static bool IsNonContiguousSupport(const aclTensor* self, const aclIntArray *dims)
+static bool IsNonContiguousSupport(const aclTensor* self, const DataType promoteType, const aclIntArray *dims)
 {
     if (!IsRegBase()) {
+        return false;
+    }
+    if(!CheckType(self->GetDataType(), NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST) &&
+        self->GetDataType() != promoteType) {
         return false;
     }
     if (!op::IsReduceNonContiguousSupport(self, dims)) {
@@ -241,26 +248,17 @@ aclnnStatus aclnnReduceSumGetWorkspaceSize(const aclTensor *self, const aclIntAr
     }
     promoteType = (reduceDims < maxDim) ? op::DataType::DT_FLOAT : op::DataType::DT_INT64;
   }
-  if(IsNonContiguousSupport(self, dims)) {
+  if(IsNonContiguousSupport(self, promoteType, dims)) {
     OP_LOGD("Enter NonContigous");
     auto selfContiguous = uniqueExecutor.get()->CreateView(
         self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
-    auto selfContiguousCasted = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
-    CHECK_RET(selfContiguousCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 调用ReduceSum算子kernel,将输入self的数据类型转换成指定的数据类型
     const aclTensor *reduceSumOut = nullptr;
-    if (dataType == op::DataType::DT_BOOL) {
-      reduceSumOut = l0op::ReduceAny(selfContiguousCasted, dims, keepDims, uniqueExecutor.get());
-    } else {
-      reduceSumOut = l0op::ReduceSumOp(selfContiguousCasted, dims, keepDims, uniqueExecutor.get());
-    }
+    reduceSumOut = l0op::ReduceSumOp(selfContiguous, dims, keepDims, uniqueExecutor.get());
     CHECK_RET(reduceSumOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     CHECK_RET(CheckShapeAndScalarSame(reduceSumOut, out), ACLNN_ERR_PARAM_INVALID);
-
-    // 将计算结果转换成输出out的数据类型
     reduceSumOut = l0op::Cast(reduceSumOut, out->GetDataType(), uniqueExecutor.get());
-
     auto viewCopyResult = l0op::ViewCopy(reduceSumOut, out, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
   } else {
