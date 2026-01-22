@@ -21,7 +21,7 @@
 #define TF_BF16_TILING_KEY 1006
 
 #include "arch35/stateless_drop_out_gen_mask_tf.h"
-#include "arch35/stateless_drop_out_gen_mask_pt.h"
+#include "arch35/stateless_drop_out_gen_mask_pt.h" 
 
 using namespace AscendC;
 

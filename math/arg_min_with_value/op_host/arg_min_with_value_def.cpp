@@ -12,7 +12,7 @@
  * \file arg_min_with_value_def.cpp
  * \brief arg_min_with_value_def op host
  */
-#include "register/op_def_registry.h"
+#include "register/op_def_registry.h" 
 
 namespace ops {
 class ArgMinWithValue : public OpDef {

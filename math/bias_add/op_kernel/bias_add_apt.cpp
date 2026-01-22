@@ -15,7 +15,7 @@
 
 #include "kernel_operator.h"
 #include "arch35/bias_add_dag.h"
-#include "arch35/bias_add_struct.h"
+#include "arch35/bias_add_struct.h" 
 #include "atvoss/broadcast/broadcast_sch.h"
 
 using namespace AscendC;

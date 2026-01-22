@@ -14,7 +14,7 @@
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/make_op_executor.h"
-#include "opdev/platform.h"
+#include "opdev/platform.h" 
 #include "aclnn_kernels/common/op_error_check.h"
 #include "op_api/aclnn_check.h"
 
