@@ -185,7 +185,7 @@ void CircularPadCommonTiling::SetTilingData()
     context_->SetBlockDim(useCoreNum);
 }
 
-int64_t CircularPadCommonTiling::DoDumpTilingInfo()
+int32_t CircularPadCommonTiling::DoDumpTilingInfo()
 {
     auto buf = (int64_t*)context_->GetRawTilingData()->GetData();
     auto bufLen = context_->GetRawTilingData()->GetDataSize();
@@ -205,6 +205,6 @@ int64_t CircularPadCommonTiling::DoDumpTilingInfo()
 
 void CircularPadCommonTiling::DumpTilingInfo()
 {
-    OP_LOGD(context_, "%ld", DoDumpTilingInfo());
+    OP_LOGD(context_, "%d", DoDumpTilingInfo());
 }
 } // namespace optiling
