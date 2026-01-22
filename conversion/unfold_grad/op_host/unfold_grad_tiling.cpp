@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /* !
  * \file unfold_grad_tiling.cpp
@@ -32,6 +32,8 @@ constexpr int32_t TRANS_BLOCK = 16;
 constexpr int32_t ONCE_TRANSDATATO5HD_SIZE = 512;
 constexpr int32_t DOUBLE = 2;
 constexpr int32_t TOTAL_SIZE = 5;
+constexpr int32_t FP16BF16_SIZE_CEIL = 73;
+constexpr int32_t FP32_SIZE_CEIL = 89;
 
 constexpr int32_t DATA_TYPE = 10;
 constexpr int32_t OVERLAPPED = 200;
@@ -321,11 +323,11 @@ ge::graphStatus UnfoldGradTiling::Tiling4Block()
     }
 
     if (dim == inputSizeLength - 1) {
-        // 最后一轴的情况下：对BigSize进行处理
         // 计算ub使用Trans的上限
         int64_t colHandleNum = ubSizeT2 / (TRANS_BLOCK * FP32_TYPESIZE) /neededAmountForOneSize * size;
         // 判断size是否超出
         sizeLevel = neededAmountForOneSize > colHandleNum ? SIZE_LEVEL_BIG : SIZE_LEVEL_NORMAL;
+        // 最后一轴的情况下：对BigSize进行处理
         if (sizeLevel == SIZE_LEVEL_BIG){
             OP_CHECK_IF(
                 TilingBlock4SizeLevelBig() != ge::GRAPH_SUCCESS, OP_LOGE(nodeName, "TilingBlock4SizeLevelBig failed."),
@@ -343,9 +345,9 @@ ge::graphStatus UnfoldGradTiling::Tiling4Block()
         colOnceMaxPerUB = ubSizeT2 / FP32_TYPESIZE / rowT2NeededLength / TRANS_BLOCK * TRANS_BLOCK;
         tasksOnceMaxPerCore = colOnceMaxPerUB * lowestCommonMultiple / neededAmountForOneSize;
 
-        int32_t maxSize = 73;
-        if(typeSizeT1 == 4) {
-            maxSize = 89;
+        int32_t maxSize = FP16BF16_SIZE_CEIL;
+        if(typeSizeT1 == FP32_TYPESIZE) {
+            maxSize = FP32_SIZE_CEIL;
         }
         OP_CHECK_IF(
             tasksOnceMaxPerCore <= 0,
