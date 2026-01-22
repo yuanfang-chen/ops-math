@@ -37,7 +37,7 @@ protected:
     ge::graphStatus SetTilingData();
 
 private:
-    gert::TilingContext* tilingContext = nullptr;
+    gert::TilingContext* tilingContext;
     uint64_t dType = 0;
     uint64_t schMode = 0;
     ge::DataType outputDtype;
