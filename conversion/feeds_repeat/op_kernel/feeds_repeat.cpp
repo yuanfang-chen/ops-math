@@ -12,7 +12,7 @@
  * \file feeds_repeat.cpp
  * \brief
  */
-#include "feeds_repeat.h"
+#include "feeds_repeat.h" 
 using namespace AscendC;
 using namespace FeedsRepeat;
 extern "C" __global__ __aicore__ void feeds_repeat(GM_ADDR feeds, GM_ADDR feeds_repeat_times, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
