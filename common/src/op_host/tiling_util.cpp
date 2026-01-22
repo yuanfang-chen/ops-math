@@ -15,6 +15,7 @@
  */
 
 #include "op_host/tiling_util.h"
+#include "platform/soc_spec.h"
 #include "platform/platform_ascendc.h"
 
 namespace Ops {
