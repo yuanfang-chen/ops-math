@@ -14,7 +14,7 @@
 #include "aclnn_kernels/reshape.h"
 #include "sort.h"
 #include "aclnn_kernels/transpose.h"
-#include "math/zero_op/op_host/op_api/zero_op.h"
+#include "math/zero_op/op_api/zero_op.h"
 #include "conversion/fill/op_host/op_api/fill.h"
 
 #include "aclnn_kernels/common/op_error_check.h"
