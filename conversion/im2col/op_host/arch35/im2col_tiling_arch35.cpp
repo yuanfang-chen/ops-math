@@ -30,6 +30,7 @@ static constexpr size_t ATTR_IDX_PADS = 4U;
 // NHWC 常量
 
 // SIMT 常量
+static constexpr int64_t MAX_UINT32_NUM = std::numeric_limits<uint32_t>::max();
 
 class Im2ColTiling {
 private:
@@ -46,6 +47,7 @@ private:
     ge::Format inputFormat_;
     bool isSIMT_{false};
     bool isPadding_{false};
+    bool isBigShape_{false};
     uint64_t ubAxis_{0};
 
     // 输入参数
@@ -129,10 +131,10 @@ ge::graphStatus Im2ColTiling::DoTiling()
     ret = Tiling4Format();
     OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
 
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(inputFormat_, isSIMT_, isPadding_, ubAxis_);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(inputFormat_, isSIMT_, isPadding_, isBigShape_, ubAxis_);
     OP_LOGI(
-        context_->GetNodeName(), "tilingKey is %lu, inputFormat %d, isSIMT %d, isPadding %d, ubAxis %d", tilingKey,
-        inputFormat_, isSIMT_, isPadding_, ubAxis_);
+        context_->GetNodeName(), "tilingKey is %lu, inputFormat %d, isSIMT %d, isPadding %d, isBigShape %d, ubAxis %d",
+        tilingKey, inputFormat_, isSIMT_, isPadding_, isBigShape_, ubAxis_);
     context_->SetTilingKey(tilingKey);
     context_->SetBlockDim(realCoreNum_);
     size_t* workSpaceSize = context_->GetWorkspaceSizes(1);
@@ -197,7 +199,9 @@ void Im2ColTiling::ShowSIMTTilingData()
 {
     ShowBaseTilingData();
     auto tilingData = context_->GetTilingData<Im2ColSIMTTilingData>();
-    OP_LOGI(context_, "tiling data: convHSize %ld, convWSize %ld", tilingData->convHSize, tilingData->convWSize);
+    OP_LOGI(
+        context_, "tiling data: convKernelNumInHeight %ld, convKernelNumInWidth %ld", tilingData->convKernelNumInHeight,
+        tilingData->convKernelNumInWidth);
     OP_LOGI(
         context_, "\t: realCoreNum %ld, blockFactor %d, blockTailFactor: %u, mainCoreNum %d, threadNum %d",
         tilingData->realCoreNum, tilingData->blockFactor, tilingData->blockTailFactor, tilingData->mainCoreNum,
@@ -335,26 +339,29 @@ ge::graphStatus Im2ColTiling::Tiling4NHWC()
 
 ge::graphStatus Im2ColTiling::Tiling4SIMT()
 {
-    // 设置 tiling key 参数
-    isSIMT_ = true;
     // 未使用 tiling key 参数置为默认值
     isPadding_ = false;
     ubAxis_ = 0;
+    // 设置 tiling key 参数
+    isSIMT_ = true;
+    uint64_t inputTotalElement = static_cast<uint64_t>(input_.N) * input_.C * input_.H * input_.W;
+    uint64_t outputTotalElement = static_cast<uint64_t>(input_.N) * input_.C * input_.hKernelSize * input_.wKernelSize *
+                                  convKernelNumInHeight_ * convKernelNumInWidth_;
+    isBigShape_ = inputTotalElement >= MAX_UINT32_NUM || outputTotalElement >= MAX_UINT32_NUM;
 
     // 输入信息
     auto tilingData = context_->GetTilingData<Im2ColSIMTTilingData>();
     tilingData->input = input_;
-    tilingData->convWSize = convKernelNumInWidth_;
-    tilingData->convHSize = convKernelNumInHeight_;
+    tilingData->convKernelNumInWidth = convKernelNumInWidth_;
+    tilingData->convKernelNumInHeight = convKernelNumInHeight_;
 
     // 分核信息
-    uint64_t totalElement = static_cast<uint64_t>(input_.N) * input_.C * input_.hKernelSize * input_.wKernelSize *
-                            convKernelNumInHeight_ * convKernelNumInWidth_;
     // SIMT只关注element，所以分核简化为一维，和纯搬运一致
     uint32_t sideLengthFactor = Ops::Base::GetVRegSize(context_) / 2 / dSize_;
-    uint32_t alignEleBlockCount = Ops::Base::CeilDiv(totalElement, static_cast<uint64_t>(sideLengthFactor));
-    uint32_t cores = std::min(coreNum_, alignEleBlockCount);
-    tilingData->realCoreNum = cores;
+    uint64_t alignEleBlockCount = Ops::Base::CeilDiv(outputTotalElement, static_cast<uint64_t>(sideLengthFactor));
+    uint64_t cores = std::min(static_cast<uint64_t>(coreNum_), alignEleBlockCount);
+    OP_CHECK_IF((cores == 0), OP_LOGE(context_, "cores is 0."), return ge::GRAPH_FAILED);
+    tilingData->realCoreNum = static_cast<uint64_t>(cores);
     tilingData->blockFactor = Ops::Base::CeilDiv(alignEleBlockCount, cores) * sideLengthFactor;
     tilingData->mainCoreNum = (alignEleBlockCount % cores == 0) ? cores : (alignEleBlockCount % cores);
     tilingData->blockTailFactor = tilingData->blockFactor - sideLengthFactor;
