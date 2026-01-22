@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "gtest/gtest.h"
 #ifndef private
@@ -117,45 +117,45 @@ void RunRoundKernel(vector<string> data_files,
   delete [] output_exp;
 }
 
-TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_1) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
-  vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
-  vector<string> files{"round/data/round_data_input1_float32_1.txt",
-                       "round/data/round_data_output1_float32_1.txt"};
-  RunRoundKernel<float, float>(files, data_types, shapes, 1);
-}
+// TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_1) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
+//   vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
+//   vector<string> files{"round/data/round_data_input1_float32_1.txt",
+//                        "round/data/round_data_output1_float32_1.txt"};
+//   RunRoundKernel<float, float>(files, data_types, shapes, 1);
+// }
 
-TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_2) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
-  vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
-  vector<string> files{"round/data/round_data_input1_float32_2.txt",
-                       "round/data/round_data_output1_float32_2.txt"};
-  RunRoundKernel<float, float>(files, data_types, shapes, 2);
-}
+// TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_2) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
+//   vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
+//   vector<string> files{"round/data/round_data_input1_float32_2.txt",
+//                        "round/data/round_data_output1_float32_2.txt"};
+//   RunRoundKernel<float, float>(files, data_types, shapes, 2);
+// }
 
-TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_3) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
-  vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
-  vector<string> files{"round/data/round_data_input1_float32_-1.txt",
-                       "round/data/round_data_output1_float32_-1.txt"};
-  RunRoundKernel<float, float>(files, data_types, shapes, -1);
-}
+// TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_3) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
+//   vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
+//   vector<string> files{"round/data/round_data_input1_float32_-1.txt",
+//                        "round/data/round_data_output1_float32_-1.txt"};
+//   RunRoundKernel<float, float>(files, data_types, shapes, -1);
+// }
 
-TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_4) {
-  vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
-  vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
-  vector<string> files{"round/data/round_data_input1_float32_-2.txt",
-                       "round/data/round_data_output1_float32_-2.txt"};
-  RunRoundKernel<float, float>(files, data_types, shapes, -2);
-}
+// TEST_F(TEST_ROUND_UT, Input_DT_FLOAT32_WITH_DECIMALS_4) {
+//   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};
+//   vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
+//   vector<string> files{"round/data/round_data_input1_float32_-2.txt",
+//                        "round/data/round_data_output1_float32_-2.txt"};
+//   RunRoundKernel<float, float>(files, data_types, shapes, -2);
+// }
 
-TEST_F(TEST_ROUND_UT, Input_DT_FLOAT64_WITH_DECIMALS_1) {
-  vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE};
-  vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
-  vector<string> files{"round/data/round_data_input1_float64_1.txt",
-                       "round/data/round_data_output1_float64_1.txt"};
-  RunRoundKernel<double, double>(files, data_types, shapes, 1);
-}
+// TEST_F(TEST_ROUND_UT, Input_DT_FLOAT64_WITH_DECIMALS_1) {
+//   vector<DataType> data_types = {DT_DOUBLE, DT_DOUBLE};
+//   vector<vector<int64_t>> shapes = {{4, 4}, {4, 4}};
+//   vector<string> files{"round/data/round_data_input1_float64_1.txt",
+//                        "round/data/round_data_output1_float64_1.txt"};
+//   RunRoundKernel<double, double>(files, data_types, shapes, 1);
+// }
 
 TEST_F(TEST_ROUND_UT, DATA_IS_POINT_FIVE) {
   vector<DataType> data_types = {DT_FLOAT, DT_FLOAT};

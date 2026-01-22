@@ -116,12 +116,6 @@ check_installed_files() {
   check_file_exist "${FILELIST_FILE}"
 
   check_file_exist "${COMMON_PARSER_FILE}"
-
-  check_file_exist "${TARGET_SHARED_INFO_DIR}/${OPP_PLATFORM_DIR}/bin/setenv.bash"
-
-  check_file_exist "${TARGET_SHARED_INFO_DIR}/${OPP_PLATFORM_DIR}/bin/setenv.csh"
-
-  check_file_exist "${TARGET_SHARED_INFO_DIR}/${OPP_PLATFORM_DIR}/bin/setenv.fish"
 }
 
 check_installed_type() {
@@ -238,7 +232,6 @@ uninstall_es_whl() {
     chmod u+w -R "${whl_install_dir_path}"/es_math 2> /dev/null
     chmod u+w -R "${whl_install_dir_path}"/es_math-*.dist-info 2> /dev/null
     whl_uninstall_package "${python_es_whl_name}" "${whl_install_dir_path}"
-    chmod u-w "${whl_install_dir_path}" 2> /dev/null
 }
 
 logandprint "[INFO]: Begin uninstall the opp module."

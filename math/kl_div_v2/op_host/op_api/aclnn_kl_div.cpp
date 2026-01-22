@@ -21,12 +21,12 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
-#include "conversion/fill/op_host/op_api/fill.h"
+#include "conversion/fill/op_api/fill.h"
 #include "conversion/unsqueeze/op_host/op_api/unsqueeze.h"
-#include "conversion/broadcast_to/op_host/op_api/broadcast_to.h"
-#include "math/real_div/op_host/op_api/realdiv.h"
+#include "conversion/broadcast_to/op_api/broadcast_to.h"
+#include "math/real_div/op_api/realdiv.h"
 #include "opdev/platform.h"
-#include "common/aclnn_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus

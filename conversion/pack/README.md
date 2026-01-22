@@ -3,9 +3,9 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| 昇腾910_95 AI处理器                             |    √     |
-| Atlas A3 训练系列产品/Atlas A3 推理系列产品     |    √     |
-| Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件 |    √     |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 
 ## 功能说明
 
@@ -33,19 +33,19 @@
       <td>x</td>
       <td>输入</td>
       <td>需要级联的tensor列表。</td>
-      <td>COMPLEX128、COMPLEX64、DOUBLE、FLOAT32、FLOAT16、BFLOAT16、INT16、INT32、INT64、INT8、UINT8、UINT64</td>
+      <td>COMPLEX128、COMPLEX64、BOOL、DOUBLE、FLOAT32、FLOAT16、BFLOAT16、INT16、INT32、INT64、INT8、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>axis</td>
-      <td>属性</td>
+      <td>可选属性</td>
       <td>指定沿其打包的维度。</td>
       <td>INT</td>
       <td>-</td>
     </tr>
     <tr>
       <td>N</td>
-      <td>属性</td>
+      <td>可选属性</td>
       <td>指定要打包的tensor个数。</td>
       <td>INT</td>
       <td>-</td>
@@ -54,12 +54,11 @@
       <td>y</td>
       <td>输出</td>
       <td>输出结果。</td>
-      <td>COMPLEX128、COMPLEX64、DOUBLE、FLOAT32、FLOAT16、BFLOAT16、INT16、INT32、INT64、INT8、UINT8、UINT64</td>
+      <td>COMPLEX128、COMPLEX64、BOOL、DOUBLE、FLOAT32、FLOAT16、BFLOAT16、INT16、INT32、INT64、INT8、UINT8、UINT16、UINT32、UINT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
-* Atlas 训练系列产品、Atlas 推理系列产品：不支持BFLOAT16。
 
 ## 约束说明
 
