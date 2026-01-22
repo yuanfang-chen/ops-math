@@ -173,7 +173,7 @@ private:
                 AscendC::SetAtomicNone();
             }
         }
-        AscendC::PipeBarrier<PIPE_MTE3>();
+        AscendC::PipeBarrier<PIPE_ALL>();
         this->computeOutQueueDst.template FreeTensor(computeDstLocal);
     }
 
