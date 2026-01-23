@@ -7,12 +7,11 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-
 #ifndef ACLNN_REFLECTION_PAD_COMMON_H_
 #define ACLNN_REFLECTION_PAD_COMMON_H_
 
 #include "mirrorpad.h"
-#include "conversion/pad_v3/op_api/padv3.h"
+#include "conversion/pad_v3/op_host/op_api/padv3.h"
 #include "conversion/unsqueeze/op_host/op_api/unsqueeze.h"
 #include "conversion/squeeze/op_host/op_api/squeeze.h"
 #include "aclnn_kernels/reshape.h"
