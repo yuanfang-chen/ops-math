@@ -24,6 +24,9 @@ namespace l0op {
 
 OP_TYPE_REGISTER(RealDiv);
 
+static const int MODE_REAL_DIV = 0;
+static const int MODE_TRUNC_DIV = 1;
+
 static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
     op::DataType::DT_FLOAT16, op::DataType::DT_BF16, op::DataType::DT_BOOL};
 
@@ -31,7 +34,8 @@ static const std::initializer_list<op::DataType> ASCEND610LITE_DTYPE_SUPPORT_LIS
     op::DataType::DT_FLOAT16, op::DataType::DT_INT8, op::DataType::DT_UINT8, op::DataType::DT_INT32};
 
 static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
-    op::DataType::DT_FLOAT16, op::DataType::DT_BF16, op::DataType::DT_BOOL, op::DataType::DT_INT32};
+    op::DataType::DT_FLOAT16, op::DataType::DT_BF16, op::DataType::DT_BOOL, op::DataType::DT_INT32,
+    op::DataType::DT_INT64};
 
 // 根据芯片类型、dtype判断算子是否支持走aicore
 static bool IsAiCoreSupport(const aclTensor* self) {
@@ -80,10 +84,43 @@ const aclTensor* RealDiv(const aclTensor* self, const aclTensor* other, aclOpExe
   }
 
   aclTensor* divOut;
-  if (self->GetDataType() != op::DataType::DT_BOOL && self->GetDataType() != op::DataType::DT_INT32) {
+  if (self->GetDataType() != op::DataType::DT_BOOL) {
     divOut = executor->AllocTensor(broadcastShape, self->GetDataType());
   } else {
     divOut = executor->AllocTensor(broadcastShape, op::DataType::DT_FLOAT);
+  }
+
+  if (IsAiCoreSupport(self)) {
+    return RealDivAiCore(self, other, divOut, executor);
+  } else {
+    return RealDivAiCpu(self, other, divOut, executor);
+  }
+  return divOut;
+}
+
+const aclTensor* RealDiv(const aclTensor* self, const aclTensor* other, const int mode, aclOpExecutor* executor) {
+  op::Shape broadcastShape;
+  if (!BroadcastInferShape(self->GetViewShape(), other->GetViewShape(), broadcastShape)) {
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Broadcast %s and %s failed.", op::ToString(self->GetViewShape()).GetString(),
+            op::ToString(other->GetViewShape()).GetString());
+    return nullptr;
+  }
+
+  bool isOutDtypeFloat = false;
+  if (mode == MODE_REAL_DIV &&
+      (self->GetDataType() == op::DataType::DT_BOOL || self->GetDataType() == op::DataType::DT_INT32)) {
+    isOutDtypeFloat = true;
+  }
+
+  if (mode == MODE_TRUNC_DIV && self->GetDataType() == op::DataType::DT_BOOL) {
+    isOutDtypeFloat = true;
+  }
+
+  aclTensor* divOut;
+  if (isOutDtypeFloat) {
+    divOut = executor->AllocTensor(broadcastShape, op::DataType::DT_FLOAT);
+  } else {
+    divOut = executor->AllocTensor(broadcastShape, self->GetDataType());
   }
 
   if (IsAiCoreSupport(self)) {
