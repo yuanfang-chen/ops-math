@@ -1,11 +1,18 @@
 # aclnnGlobalMaxPool
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/math/reduce_max)
+
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    √     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
+
 
 ## 功能说明
 
@@ -28,6 +35,7 @@
   - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
 
   - executor(aclOpExecutor**, 出参)：返回op执行器，包含了算子计算流程。
+
 
 - **返回码：**
 
@@ -59,6 +67,7 @@
 
   - stream(aclrtStream, 入参)：指定执行任务的Stream。
 
+
 - **返回码：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
@@ -67,6 +76,7 @@
 
 - 确定性计算：
   - aclnnGlobalMaxPool默认确定性实现。
+
 
 ## 调用示例
 
