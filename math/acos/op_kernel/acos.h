@@ -22,9 +22,7 @@
 namespace NsAcos {
 
 using namespace AscendC;
-
 constexpr int32_t BUFFER_NUM = 2;
-
 template <typename T>
 class Acos {
 public:
@@ -46,18 +44,17 @@ private:
     GlobalTensor<T> inputGMX;
     GlobalTensor<T> outputGMY;
 
-    int64_t blockLength_ = 0;
-    int64_t tileNum_ = 0;
+    uint32_t blockLength_ = 0;
+    uint64_t tileNum_ = 0;
     uint32_t tileLength_ = 0;
 };
 
 template <typename T>
 __aicore__ inline void Acos<T>::Init(GM_ADDR x, GM_ADDR y, const AcosTilingData* tilingData)
 {
-    blockLength_ = (tilingData->totalLength + AscendC::GetBlockNum() - 1) / AscendC::GetBlockNum();
+    blockLength_ = tilingData->blockLength;
     tileNum_ = tilingData->tileNum;
-    tileLength_ = ((blockLength_ + tileNum_ - 1) / tileNum_ / BUFFER_NUM) ?
-        ((blockLength_ + tileNum_ - 1) / tileNum_ / BUFFER_NUM) : 1;
+    tileLength_ = tilingData->tileLength;
 
     inputGMX.SetGlobalBuffer((__gm__ T*)x + blockLength_ * AscendC::GetBlockIdx(), blockLength_);
     outputGMY.SetGlobalBuffer((__gm__ T*)y + blockLength_ * AscendC::GetBlockIdx(), blockLength_);

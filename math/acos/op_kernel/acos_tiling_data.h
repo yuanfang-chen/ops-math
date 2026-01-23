@@ -17,7 +17,9 @@
 #define _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
 
 struct AcosTilingData {
-    int64_t totalLength = 0;
-    int64_t tileNum = 0;
+    uint64_t totalLength = 0;
+    uint64_t blockLength = 0;
+    uint32_t tileNum = 0;    
+    uint32_t tileLength = 0;
 };
 #endif

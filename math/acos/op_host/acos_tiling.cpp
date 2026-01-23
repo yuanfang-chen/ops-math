@@ -24,17 +24,8 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-const uint32_t BLOCK_DIM = 8;
-const int64_t TILE_NUM = 8;
+constexpr int32_t BUFFER_NUM = 2;
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-const int32_t DIMS_LIMIT = 4;
-constexpr int32_t ATTRPOS0 = 0;
-constexpr uint32_t INDEXZERO = 0;
-constexpr uint32_t INDEXONE = 1;
-constexpr uint32_t INDEXTWO = 2;
-constexpr uint32_t INDEXTHREE = 3;
-
-struct AddExampleCompileInfo {};
 
 // 获取平台信息如ubSize, coreNum
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
@@ -50,48 +41,6 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     return ge::GRAPH_SUCCESS;
 }
 
-// 获取属性，shape信息
-static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType)
-{
-    // 获取输入shape信息
-    auto inputX = context->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
-    // 如果输入shape 是标量 转换为{1}，否则保持原 shape 不变
-    auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
-    auto inputY = context->GetInputShape(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputY);
-    auto inputShapeY = EnsureNotScalar(inputY->GetStorageShape());
-    auto outZ = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outZ);
-    auto outShapeZ = EnsureNotScalar(outZ->GetStorageShape());
-
-    // shape校验
-    OP_CHECK_IF(
-        inputShapeX.GetDimNum() != DIMS_LIMIT || inputShapeY.GetDimNum() != DIMS_LIMIT ||
-            outShapeZ.GetDimNum() != DIMS_LIMIT,
-        OP_LOGE(
-            context, "AddExample: inputx,inputy,outputz shape dim = %zu, %zu, %zu, should be equal 4",
-            inputShapeX.GetDimNum(), inputShapeY.GetDimNum(), outShapeZ.GetDimNum()),
-        return ge::GRAPH_FAILED);
-
-    // 获取shape dim值
-    auto nDim = inputShapeX.GetDim(INDEXZERO);
-    auto cDim = inputShapeX.GetDim(INDEXONE);
-    auto hDim = inputShapeX.GetDim(INDEXTWO);
-    auto wDim = inputShapeX.GetDim(INDEXTHREE);
-    totalIdx = nDim * cDim * hDim * wDim;
-    // dtype校验
-    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32};
-    auto inputDesc = context->GetInputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
-    dataType = inputDesc->GetDataType();
-    if (supportedDtype.count(dataType) == 0) {
-        OP_LOGE(context, "invalid dtype");
-        return ge::GRAPH_FAILED;
-    }
-    return ge::GRAPH_SUCCESS;
-}
-
 static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
@@ -101,7 +50,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 }
 
 // tiling 分发入口
-static ge::graphStatus AddExampleTilingFunc(gert::TilingContext* context)
+static ge::graphStatus AcosTilingFunc(gert::TilingContext* context)
 {
     // 1、获取平台运行信息
     uint64_t ubSize;
@@ -110,12 +59,14 @@ static ge::graphStatus AddExampleTilingFunc(gert::TilingContext* context)
         GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),
         return ge::GRAPH_FAILED);
     // 2、获取shape、属性信息
-    int64_t totalIdx;
-    ge::DataType dataType;
+    uint64_t totalLength = context->GetInputShape(0)->GetOriginShape().GetShapeSize();
+    uint64_t blockLength = (totalLength + coreNum - 1) / coreNum;
+    uint32_t tileNum = ((blockLength + ubSize - 1) / ubSize) * BUFFER_NUM; // 根据ubsize计算
+    uint32_t tileLength =
+        ((blockLength + tileNum - 1) / tileNum / BUFFER_NUM) ? ((blockLength + tileNum - 1) / tileNum / BUFFER_NUM) : 1;
 
-    OP_CHECK_IF(
-        GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
+    ge::DataType dtype_x = context->GetInputDesc(0)->GetDataType();
+    uint32_t D_T_X = static_cast<int>(dtype_x);
     // 3、获取WorkspaceSize信息
     OP_CHECK_IF(
         GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
@@ -124,33 +75,17 @@ static ge::graphStatus AddExampleTilingFunc(gert::TilingContext* context)
     // 4、设置tiling信息
     AcosTilingData* tiling = context->GetTilingData<AcosTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
-    OP_CHECK_IF(
-        memset_s(tiling, sizeof(AcosTilingData), 0, sizeof(AcosTilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
-    tiling->totalLength = totalIdx;
-    tiling->tileNum = TILE_NUM;
+    tiling->totalLength = totalLength;
+    tiling->tileNum = tileNum;
+    tiling->blockLength = blockLength;
+    tiling->tileLength = tileLength;
 
-    context->SetBlockDim(BLOCK_DIM);
-    uint64_t tilingKey = 0;
-    // 区分dtype走不同得tiling key分支.
-    if (dataType == ge::DT_FLOAT) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_INT32) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
-        context->SetTilingKey(tilingKey);
-    } else {
-        OP_LOGE(context, "get dtype error");
-        return ge::GRAPH_FAILED;
-    }
-    return ge::GRAPH_SUCCESS;
-}
-
-static ge::graphStatus TilingParseForAddExample([[maybe_unused]] gert::TilingParseContext* context)
-{
+    context->SetBlockDim(coreNum);
+    context->GetRawTilingData()->SetDataSize(sizeof(AcosTilingData));
+    ASCENDC_TPL_SEL_PARAM(context, D_T_X); // 模板参数tilingkey配置
     return ge::GRAPH_SUCCESS;
 }
 
 // tiling注册入口.
-IMPL_OP_OPTILING(AddExample).Tiling(AddExampleTilingFunc).TilingParse<AddExampleCompileInfo>(TilingParseForAddExample);
+IMPL_OP_OPTILING(Acos).Tiling(AcosTilingFunc);
 } // namespace optiling
