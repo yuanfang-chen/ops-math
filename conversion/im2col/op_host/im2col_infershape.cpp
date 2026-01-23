@@ -16,6 +16,8 @@
 #include <climits>
 #include "log/log.h"
 #include "register/op_impl_registry.h"
+#include "op_host/input_util.h"
+#include "op_host/util/shape_util.h"
 
 using namespace ge;
 using namespace std;
@@ -33,162 +35,118 @@ static constexpr size_t ATTR_IDX_PADS = 4;
 // support information
 static constexpr size_t SUPPORTED_DIM_NUM = 4;
 
-static void InferHWDynamic(
-    int64_t in_hw, const string& padding, int64_t effective_filter, int64_t stride, int64_t& out_hw)
+static const std::map<char, size_t> NHWC_INPUT_IDX_MAP{{'N', 0}, {'H', 1}, {'W', 2}, {'C', 3}};
+static const std::map<char, size_t> NCHW_INPUT_IDX_MAP{{'N', 0}, {'C', 1}, {'H', 2}, {'W', 3}};
+
+static inline bool IsOutShapeInvalid(int64_t in, int64_t out)
 {
-    if (in_hw == -1) {
-        out_hw = -1;
+    return (in > 0) && (out <= 0);
+}
+
+static ge::graphStatus InferShape4Im2colCalcOut(
+    gert::InferShapeContext* context, const gert::Shape* shapeIn, gert::Shape* shapeOut, const Format dataFormat,
+    const std::array<int64_t, 2>& ksizes, const std::array<int64_t, 2>& strides,
+    const std::array<int64_t, 2>& dilations, const std::string_view paddingMode)
+{
+    auto [ret, shapeNCHW] = Ops::Math::GetImgDataDimsByNCHWOrder(context, *shapeIn, dataFormat);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "Get input shape failed"), return ret);
+
+    auto [inN, inC, inH, inW] = shapeNCHW;
+    auto [kernelH, kernelW] = ksizes;
+    auto [strideH, strideW] = strides;
+    auto [dilationH, dilationW] = dilations;
+
+    int64_t effectiveH = (kernelH - 1) * dilationH + 1;
+    int64_t effectiveW = (kernelW - 1) * dilationW + 1;
+    int64_t outH{0};
+    int64_t outW{0};
+    int64_t outC{0};
+
+    if (paddingMode == "CALCULATED") {
+        // Get attr pads
+        auto attrPads = context->GetAttrs()->GetListInt(ATTR_IDX_PADS);
+        auto [ret4, pads] =
+            Ops::Math::UnpackAdaptDimListIntAttr<4>(context, "pads", attrPads, [](int64_t val) { return val >= 0; });
+        OP_CHECK_IF(ret4 != ge::GRAPH_SUCCESS, OP_LOGE(context, "pads check failed"), return ret4);
+        outH = (inH == -1) ? -1 : (inH + pads[0] + pads[1] - effectiveH) / strideH + 1;
+        outW = (inW == -1) ? -1 : (inW + pads[2] + pads[3] - effectiveW) / strideW + 1;
+    } else if (paddingMode == "SAME") {
+        outH = (inH == -1) ? -1 : (inH + strideH - 1) / strideH;
+        outW = (inW == -1) ? -1 : (inW + strideW - 1) / strideW;
     } else {
-        if (padding == "VALID") {
-            out_hw = (stride > 1) ? (in_hw - effective_filter + stride) / stride : (in_hw - effective_filter + 1);
-        } else if (padding == "SAME") {
-            out_hw = (stride > 1) ? (in_hw + stride - 1) / stride : in_hw;
-        }
+        outH = (inH == -1) ? -1 : (inH - effectiveH + strideH) / strideH;
+        outW = (inW == -1) ? -1 : (inW - effectiveW + strideW) / strideW;
     }
+
+    OP_CHECK_IF(
+        (IsOutShapeInvalid(inH, outH) || IsOutShapeInvalid(inW, outW)),
+        OP_LOGE(
+            context, "The calculated shape of the array of sliding blocks is (%ld, %ld), which must be positive", outH,
+            outW),
+        return ge::GRAPH_FAILED);
+
+    outC = (inC == -1) ? -1 : inC * kernelH * kernelW;
+
+    const std::map<char, size_t>& idxMap = dataFormat == FORMAT_NCHW ? NCHW_INPUT_IDX_MAP : NHWC_INPUT_IDX_MAP;
+    shapeOut->SetDimNum(SUPPORTED_DIM_NUM);
+    shapeOut->SetDim(idxMap.at('N'), inN);
+    shapeOut->SetDim(idxMap.at('C'), outC);
+    shapeOut->SetDim(idxMap.at('H'), outH);
+    shapeOut->SetDim(idxMap.at('W'), outW);
+    return ge::GRAPH_SUCCESS;
 }
 
 static graphStatus InferShape4Im2col(gert::InferShapeContext* context)
 {
-    OP_LOGI(context->GetNodeName(), "Im2col infershape funtion start!");
+    OP_LOGD(context, "Im2col infershape funtion start!");
     // Get input desc
     const gert::CompileTimeTensorDesc* tensorDescIn = context->GetInputDesc(X_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, tensorDescIn);
-
     // Get output desc
     const gert::CompileTimeTensorDesc* tensorDescOutput = context->GetOutputDesc(Y_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, tensorDescOutput);
 
-    // Define runtime attrs
+    // Get runtime attrs
     const gert::RuntimeAttrs* attrs = context->GetAttrs();
-    OP_CHECK_IF(attrs == nullptr, OP_LOGE(context->GetNodeName(), "Get attrs failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(attrs == nullptr, OP_LOGE(context, "Get attrs failed."), return ge::GRAPH_FAILED);
 
     // Get attr ksizes
-    const gert::ContinuousVector* ksizePtr = attrs->GetAttrPointer<gert::ContinuousVector>(ATTR_IDX_KSIZE);
-    OP_CHECK_IF(ksizePtr == nullptr, OP_LOGE(context->GetNodeName(), "Get ksizes failed."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        ksizePtr->GetSize() != 2,
-        OP_LOGE(context->GetNodeName(), "The size of ksizes must be 2 when x_format only support NHWC, NCHW."),
-        return ge::GRAPH_FAILED);
-    const int64_t* ksizeArray = reinterpret_cast<const int64_t*>(ksizePtr->GetData());
-    OP_CHECK_IF(ksizeArray == nullptr, OP_LOGE(context->GetNodeName(), "ksizes is null"), return ge::GRAPH_FAILED);
+    auto attrKsizes = attrs->GetListInt(ATTR_IDX_KSIZE);
+    auto [ret1, ksizes] =
+        Ops::Math::UnpackFixedDimListIntAttr<2>(context, "ksizes", attrKsizes, [](int64_t val) { return val > 0; });
+    OP_CHECK_IF(ret1 != ge::GRAPH_SUCCESS, OP_LOGE(context, "ksizes check failed"), return ret1);
 
     // Get attr strides
-    const gert::ContinuousVector* stridesPtr = attrs->GetAttrPointer<gert::ContinuousVector>(ATTR_IDX_STRIDES);
-    OP_CHECK_IF(stridesPtr == nullptr, OP_LOGE(context->GetNodeName(), "Get strides failed."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        stridesPtr->GetSize() != 2 && stridesPtr->GetSize() != 1,
-        OP_LOGE(context->GetNodeName(), "The size of strides must be 1 or 2 when x_format only support NHWC, NCHW."),
-        return ge::GRAPH_FAILED);
-    const int64_t* stridesArray = reinterpret_cast<const int64_t*>(stridesPtr->GetData());
-    OP_CHECK_IF(stridesArray == nullptr, OP_LOGE(context->GetNodeName(), "strides is null"), return ge::GRAPH_FAILED);
+    auto attrStrides = attrs->GetListInt(ATTR_IDX_STRIDES);
+    auto [ret2, strides] =
+        Ops::Math::UnpackAdaptDimListIntAttr<2>(context, "strides", attrStrides, [](int64_t val) { return val > 0; });
+    OP_CHECK_IF(ret2 != ge::GRAPH_SUCCESS, OP_LOGE(context, "strides check failed"), return ret2);
 
     // Get attr dilations
-    const gert::ContinuousVector* dilationsPtr = attrs->GetAttrPointer<gert::ContinuousVector>(ATTR_IDX_DILATIONS);
-    OP_CHECK_IF(
-        dilationsPtr == nullptr, OP_LOGE(context->GetNodeName(), "Get dilations failed."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        dilationsPtr->GetSize() != 2 && dilationsPtr->GetSize() != 1,
-        OP_LOGE(context->GetNodeName(), "The size of dilations must be 1 or 2 when x_format only support NHWC, NCHW."),
-        return ge::GRAPH_FAILED);
-
-    const int64_t* dilationsArray = reinterpret_cast<const int64_t*>(dilationsPtr->GetData());
-    OP_CHECK_IF(
-        dilationsArray == nullptr, OP_LOGE(context->GetNodeName(), "dilations is null"), return ge::GRAPH_FAILED);
+    auto attrDilations = attrs->GetListInt(ATTR_IDX_DILATIONS);
+    auto [ret3, dilations] = Ops::Math::UnpackAdaptDimListIntAttr<2>(
+        context, "dilations", attrDilations, [](int64_t val) { return val > 0; });
+    OP_CHECK_IF(ret3 != ge::GRAPH_SUCCESS, OP_LOGE(context, "dilations check failed"), return ret3);
 
     // Get attr padding_mode
-    const char* paddingModePtr = attrs->GetAttrPointer<char>(ATTR_IDX_PADDING_MODE);
-    OP_CHECK_IF(
-        paddingModePtr == nullptr, OP_LOGE(context->GetNodeName(), "Get padding_mode failed."),
-        return ge::GRAPH_FAILED);
-    string paddingMode = paddingModePtr;
+    const char* attrPaddingMode = attrs->GetStr(ATTR_IDX_PADDING_MODE);
+    OP_CHECK_NULL_WITH_CONTEXT(context, attrPaddingMode);
+    const std::string_view paddingMode = std::string_view(attrPaddingMode);
     OP_CHECK_IF(
         paddingMode != "VALID" && paddingMode != "SAME" && paddingMode != "CALCULATED",
-        OP_LOGE(context->GetNodeName(), "The padding_mode only support VALID, SAME and CALCULATED."),
-        return ge::GRAPH_FAILED);
-
-    // Get attr pads
-    const gert::ContinuousVector* padsPtr = attrs->GetAttrPointer<gert::ContinuousVector>(ATTR_IDX_PADS);
-    OP_CHECK_IF(padsPtr == nullptr, OP_LOGE(context->GetNodeName(), "Get pads failed."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        padsPtr->GetSize() != 1 && padsPtr->GetSize() != 2 && padsPtr->GetSize() != 4,
-        OP_LOGE(context->GetNodeName(), "The size of pads must be 1, 2 or 4 when x_format only support NHWC, NCHW."),
-        return ge::GRAPH_FAILED);
-    const int64_t* padsArray = reinterpret_cast<const int64_t*>(padsPtr->GetData());
-    OP_CHECK_IF(padsArray == nullptr, OP_LOGE(context->GetNodeName(), "pads is null"), return ge::GRAPH_FAILED);
-
-    // Get input format
-    const Format dataFormat = tensorDescIn->GetOriginFormat();
+        OP_LOGE(context, "The padding_mode only support VALID, SAME and CALCULATED."), return ge::GRAPH_FAILED);
 
     // Get input shape
     const gert::Shape* shapeIn = context->GetInputShape(X_IDX);
-
-    std::map<char, int> idx_map{{'N', 0}, {'H', 1}, {'W', 2}, {'C', 3}};
-    if (dataFormat == FORMAT_NCHW) {
-        idx_map = {{'N', 0}, {'C', 1}, {'H', 2}, {'W', 3}};
-    }
-    int64_t in_n = shapeIn->GetDim(idx_map['N']);
-    int64_t in_h = shapeIn->GetDim(idx_map['H']);
-    int64_t in_w = shapeIn->GetDim(idx_map['W']);
-    int64_t in_c = shapeIn->GetDim(idx_map['C']);
-
-    int64_t filter_h = ksizeArray[0];
-    int64_t filter_w = ksizeArray[1];
-    int64_t stride_h = stridesArray[0];
-    int64_t stride_w = stridesArray[0];
-    if (stridesPtr->GetSize() == 2) {
-        stride_w = stridesArray[1];
-    }
-    OP_CHECK_IF(
-        stride_h == 0 || stride_w == 0, OP_LOGE(context->GetNodeName(), "The stride_h or stride_w should not 0"),
-        return ge::GRAPH_FAILED);
-    int64_t dilation_h = dilationsArray[0];
-    int64_t dilation_w = dilationsArray[0];
-    if (dilationsPtr->GetSize() == 2) {
-        dilation_w = dilationsArray[1];
-    }
-
-    int64_t effective_filter_h = (filter_h - 1) * dilation_h + 1;
-    int64_t effective_filter_w = (filter_w - 1) * dilation_w + 1;
-    int64_t out_h{0};
-    int64_t out_w{0};
-    int64_t out_c{0};
-
-    if (paddingMode == "CALCULATED") {
-        int64_t pad_h_top;
-        int64_t pad_h_bottom;
-        int64_t pad_w_before;
-        int64_t pad_w_after;
-        if (padsPtr->GetSize() == 1) {
-            pad_h_top = padsArray[0];
-            pad_h_bottom = padsArray[0];
-            pad_w_before = padsArray[0];
-            pad_w_after = padsArray[0];
-        } else if (padsPtr->GetSize() == 2) {
-            pad_h_top = padsArray[0];
-            pad_h_bottom = padsArray[0];
-            pad_w_before = padsArray[1];
-            pad_w_after = padsArray[1];
-        } else {
-            pad_h_top = padsArray[0];
-            pad_h_bottom = padsArray[1];
-            pad_w_before = padsArray[2];
-            pad_w_after = padsArray[3];
-        }
-        out_h = (in_h == -1) ? -1 : (in_h + pad_h_top + pad_h_bottom - effective_filter_h) / stride_h + 1;
-        out_w = (in_w == -1) ? -1 : (in_w + pad_w_before + pad_w_after - effective_filter_w) / stride_w + 1;
-    } else {
-        InferHWDynamic(in_h, paddingModePtr, effective_filter_h, stride_h, out_h);
-        InferHWDynamic(in_w, paddingModePtr, effective_filter_w, stride_w, out_w);
-    }
-
-    out_c = (in_c == -1) ? -1 : in_c * filter_h * filter_w;
     auto shapeOut = context->GetOutputShape(Y_IDX);
-    shapeOut->SetDimNum(SUPPORTED_DIM_NUM);
-    shapeOut->SetDim(idx_map['N'], in_n);
-    shapeOut->SetDim(idx_map['C'], out_c);
-    shapeOut->SetDim(idx_map['H'], out_h);
-    shapeOut->SetDim(idx_map['W'], out_w);
-    return GRAPH_SUCCESS;
+    if (Ops::Base::IsUnknownRank(*shapeIn)) {
+        Ops::Base::SetUnknownRank(*shapeOut);
+        return ge::GRAPH_SUCCESS;
+    }
+    // Get input format
+    const Format dataFormat = tensorDescIn->GetOriginFormat();
+
+    return InferShape4Im2colCalcOut(context, shapeIn, shapeOut, dataFormat, ksizes, strides, dilations, paddingMode);
 }
 
 IMPL_OP_INFERSHAPE(Im2col).InferShape(InferShape4Im2col);
