@@ -15,9 +15,10 @@
 
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/tensor_desc.h"
+#include "opdev/platform.h"
 
+using namespace op;
 using namespace std;
-
 class l2_im2col_test : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -31,6 +32,27 @@ protected:
     }
 };
 
+TEST_F(l2_im2col_test, case_BF16)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_BF16, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_BF16, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
 TEST_F(l2_im2col_test, case_FLOAT)
 {
     auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
@@ -43,6 +65,7 @@ TEST_F(l2_im2col_test, case_FLOAT)
     auto dilation_desc = IntArrayDesc(dilation);
     auto padding_desc = IntArrayDesc(padding);
     auto stride_desc = IntArrayDesc(stride);
+
     auto ut = OP_API_UT(
         aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
     // SAMPLE: only test GetWorkspaceSize
@@ -63,6 +86,7 @@ TEST_F(l2_im2col_test, case_FLOAT16)
     auto dilation_desc = IntArrayDesc(dilation);
     auto padding_desc = IntArrayDesc(padding);
     auto stride_desc = IntArrayDesc(stride);
+
     auto ut = OP_API_UT(
         aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
     // SAMPLE: only test GetWorkspaceSize
@@ -71,7 +95,204 @@ TEST_F(l2_im2col_test, case_FLOAT16)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
-TEST_F(l2_im2col_test, case_BFLOAT16)
+TEST_F(l2_im2col_test, case_INT8)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_INT8, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_INT8, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_INT8)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_INT8, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_INT8, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_UINT8)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_UINT8, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_UINT8, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_INT16)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_INT16, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_INT16, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_UINT16)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_UINT16, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_UINT16, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_INT32)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_INT32, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_INT32, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_UINT32)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_UINT32, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_UINT32, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_INT64)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_INT64, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_INT64, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_UINT64)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_UINT64, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_UINT64, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_BF16)
 {
     auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_BF16, ACL_FORMAT_ND);
     auto out_desc = TensorDesc({1, 8, 4}, ACL_BF16, ACL_FORMAT_ND);
@@ -83,6 +304,8 @@ TEST_F(l2_im2col_test, case_BFLOAT16)
     auto dilation_desc = IntArrayDesc(dilation);
     auto padding_desc = IntArrayDesc(padding);
     auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
     auto ut = OP_API_UT(
         aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
     // SAMPLE: only test GetWorkspaceSize
@@ -91,7 +314,51 @@ TEST_F(l2_im2col_test, case_BFLOAT16)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
-TEST_F(l2_im2col_test, case_Double)
+TEST_F(l2_im2col_test, ascend910_95_case_FLOAT)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_FLOAT, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_FLOAT16)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_FLOAT16, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_DOUBLE)
 {
     auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_DOUBLE, ACL_FORMAT_ND);
     auto out_desc = TensorDesc({1, 8, 4}, ACL_DOUBLE, ACL_FORMAT_ND);
@@ -103,6 +370,96 @@ TEST_F(l2_im2col_test, case_Double)
     auto dilation_desc = IntArrayDesc(dilation);
     auto padding_desc = IntArrayDesc(padding);
     auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_BOOL)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_BOOL, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_BOOL, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_COMPLEX32)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_COMPLEX32, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_COMPLEX32, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_COMPLEX64)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_COMPLEX64, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_COMPLEX64, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    auto ut = OP_API_UT(
+        aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
+    // SAMPLE: only test GetWorkspaceSize
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+TEST_F(l2_im2col_test, ascend910_95_case_COMPLEX128)
+{
+    auto tensor_desc = TensorDesc({1, 2, 2, 3}, ACL_COMPLEX128, ACL_FORMAT_ND);
+    auto out_desc = TensorDesc({1, 8, 4}, ACL_COMPLEX128, ACL_FORMAT_ND);
+    vector<int64_t> kernel = {2, 2};
+    vector<int64_t> dilation = {1, 1};
+    vector<int64_t> padding = {1, 1};
+    vector<int64_t> stride = {2, 2};
+    auto kernel_desc = IntArrayDesc(kernel);
+    auto dilation_desc = IntArrayDesc(dilation);
+    auto padding_desc = IntArrayDesc(padding);
+    auto stride_desc = IntArrayDesc(stride);
+
+    SetPlatformSocVersion(SocVersion::ASCEND910_95);
     auto ut = OP_API_UT(
         aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
     // SAMPLE: only test GetWorkspaceSize
@@ -123,6 +480,7 @@ TEST_F(l2_im2col_test, case_range_value)
     auto dilation_desc = IntArrayDesc(dilation);
     auto padding_desc = IntArrayDesc(padding);
     auto stride_desc = IntArrayDesc(stride);
+
     auto ut = OP_API_UT(
         aclnnIm2col, INPUT(tensor_desc, kernel_desc, dilation_desc, padding_desc, stride_desc), OUTPUT(out_desc));
     // SAMPLE: only test GetWorkspaceSize
