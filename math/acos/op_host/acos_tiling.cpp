@@ -34,7 +34,7 @@ constexpr uint32_t INDEXONE = 1;
 constexpr uint32_t INDEXTWO = 2;
 constexpr uint32_t INDEXTHREE = 3;
 
-struct AddExampleCompileInfo {};
+struct AcosCompileInfo {};
 
 // 获取平台信息如ubSize, coreNum
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
@@ -101,7 +101,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 }
 
 // tiling 分发入口
-static ge::graphStatus AddExampleTilingFunc(gert::TilingContext* context)
+static ge::graphStatus AcosTilingFunc(gert::TilingContext* context)
 {
     // 1、获取平台运行信息
     uint64_t ubSize;
@@ -146,7 +146,7 @@ static ge::graphStatus AddExampleTilingFunc(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus TilingParseForAddExample([[maybe_unused]] gert::TilingParseContext* context)
+static ge::graphStatus TilingParseForAcos([[maybe_unused]] gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
 }
