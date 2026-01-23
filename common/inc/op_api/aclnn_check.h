@@ -131,6 +131,36 @@ namespace op {
     return false;
 }
 
+// IsReduceNonContiguousSupport 判断Tensor是否只是silce和stride_silce场景
+inline bool IsReduceNonContiguousSupport(const aclTensor* x)
+{
+    constexpr int MAX_DIM_SUPPORT = 4;
+    if (!op::Validate(x)) { // 校验偏移是否越界
+        OP_LOGE(ACL_ERROR_INVALID_PARAM, "INvalid input tensor: %s", x->ToString().GetString());
+        return false;
+    }
+
+    auto viewShape = x->GetViewShape();
+    auto viewStrides = x->GetViewStrides();
+
+    if (viewShape.GetDimNum() > MAX_DIM_SUPPORT) { // 不支持大于4维
+        OP_LOGD(" NonContiguous not Support dim > 4");
+        return false;
+    }
+    if(viewStrides[viewShape.GetDimNum() - 1] <= 0){
+        OP_LOGD("NonContiguous not Support strides <= 0");
+        return false;
+    }
+    for (int i = viewShape.GetDimNum() - 1; i > 0; i--) {
+        if ((viewShape[i] - 1) * viewStrides[i] >= viewStrides[i - 1]) {
+            OP_LOGD("as_stride,transpose NonContiguous not Support");
+            return false; // 不支持as_stride,transpose
+        }
+    }
+
+    return true;
+}
+
 static inline bool IsRegBase(NpuArch arch)
 {
     const static std::set<NpuArch> regbaseArch = {NpuArch::DAV_3510};
