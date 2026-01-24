@@ -14,19 +14,10 @@
 #include "platform/platform_ascendc.h"
 #include "util/platform_util.h"
 #include "util/math_util.h"
+#include "op_host/input_util.h"
 #include "exe_graph/runtime/runtime_attrs.h"
 
 namespace optiling {
-// NCHW格式维度索引
-static constexpr size_t NCHW_N_DIM = 0U;
-static constexpr size_t NCHW_C_DIM = 1U;
-static constexpr size_t NCHW_H_DIM = 2U;
-static constexpr size_t NCHW_W_DIM = 3U;
-// NHWC格式维度索引
-static constexpr size_t NHWC_N_DIM = 0U;
-static constexpr size_t NHWC_H_DIM = 1U;
-static constexpr size_t NHWC_W_DIM = 2U;
-static constexpr size_t NHWC_C_DIM = 3U;
 // 属性索引
 static constexpr size_t ATTR_IDX_KSIZES = 0U;
 static constexpr size_t ATTR_IDX_STRIDES = 1U;
@@ -95,8 +86,7 @@ private:
     ge::graphStatus CheckStrides(const gert::RuntimeAttrs* attrs);
     ge::graphStatus CheckDilations(const gert::RuntimeAttrs* attrs);
     ge::graphStatus CheckPadding(const gert::RuntimeAttrs* attrs);
-    ge::graphStatus CheckCalcuatedPadding(const gert::RuntimeAttrs* attrs);
-    void InferOut();
+    ge::graphStatus InferOut();
     ge::graphStatus GetSocInfo();
 
     // tiling 计算
@@ -129,7 +119,8 @@ ge::graphStatus Im2ColTiling::DoTiling()
     OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
 
     // 输出宽高推导
-    InferOut();
+    ret = InferOut();
+    OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
 
     // soc信息获取
     ret = GetSocInfo();
@@ -207,93 +198,28 @@ void Im2ColTiling::ShowSIMTTilingData()
     ShowBaseTilingData();
 }
 
-static ge::graphStatus GetImgDataDims(
-    gert::TilingContext* context, const gert::Shape& shape, const ge::Format& format, Im2ColInputInfo& inputInfo)
-{
-    int64_t dimNum = shape.GetDimNum();
-    OP_CHECK_IF(
-        dimNum != 4, OP_LOGE(context, "input shape dim num should be 4, but got %ld", dimNum), return ge::GRAPH_FAILED);
-
-    if (format == ge::Format::FORMAT_NCHW) {
-        inputInfo.N = shape.GetDim(NCHW_N_DIM);
-        inputInfo.C = shape.GetDim(NCHW_C_DIM);
-        inputInfo.H = shape.GetDim(NCHW_H_DIM);
-        inputInfo.W = shape.GetDim(NCHW_W_DIM);
-        return ge::GRAPH_SUCCESS;
-    }
-    if (format == ge::Format::FORMAT_NHWC) {
-        inputInfo.N = shape.GetDim(NHWC_N_DIM);
-        inputInfo.H = shape.GetDim(NHWC_H_DIM);
-        inputInfo.W = shape.GetDim(NHWC_W_DIM);
-        inputInfo.C = shape.GetDim(NHWC_C_DIM);
-        return ge::GRAPH_SUCCESS;
-    }
-    OP_LOGE(context, "unsupport format %d", format);
-    return ge::GRAPH_FAILED;
-}
-
 ge::graphStatus Im2ColTiling::CheckKSizes(const gert::RuntimeAttrs* attrs)
 {
     auto ksizes = attrs->GetListInt(ATTR_IDX_KSIZES);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, ksizes);
-    auto size = ksizes->GetSize();
-    OP_CHECK_IF((size != 2), OP_LOGE(context_, "ksizes size should be 2, but got %lu", size), return ge::GRAPH_FAILED);
-
-    // kernel_size <= 0
-    for (size_t i = 0; i < size; ++i) {
-        OP_CHECK_IF(
-            (ksizes->GetData()[i] <= 0),
-            OP_LOGE(context_, "ksizes should > 0, but got %ld at index %lu", ksizes->GetData()[i], i),
-            return ge::GRAPH_FAILED);
-    }
-
-    input_.hKernelSize = ksizes->GetData()[0];
-    input_.wKernelSize = ksizes->GetData()[1];
-    return ge::GRAPH_SUCCESS;
+    return Ops::Math::UnpackFixedDimListIntAttr<2>(
+        context_, "ksizes", ksizes, [](int64_t v) { return v > 0; }, input_.hKernelSize, input_.wKernelSize);
 }
 
 ge::graphStatus Im2ColTiling::CheckStrides(const gert::RuntimeAttrs* attrs)
 {
     auto strides = attrs->GetListInt(ATTR_IDX_STRIDES);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, strides);
-    auto size = strides->GetSize();
-    OP_CHECK_IF(
-        (size < 1 || size > 2), OP_LOGE(context_, "strides size should be 1 or 2, but got %lu", size),
-        return ge::GRAPH_FAILED);
-
-    // strides <= 0
-    for (size_t i = 0; i < size; ++i) {
-        OP_CHECK_IF(
-            (strides->GetData()[i] <= 0),
-            OP_LOGE(context_, "strides should > 0, but got %ld at index %lu", strides->GetData()[i], i),
-            return ge::GRAPH_FAILED);
-    }
-
-    input_.hStride = strides->GetData()[0];
-    input_.wStride = strides->GetData()[size == 1 ? 0 : 1];
-
-    return ge::GRAPH_SUCCESS;
+    return Ops::Math::UnpackAdaptDimListIntAttr<2>(
+        context_, "strides", strides, [](int64_t v) { return v > 0; }, input_.hStride, input_.wStride);
 }
 
 ge::graphStatus Im2ColTiling::CheckDilations(const gert::RuntimeAttrs* attrs)
 {
     auto dilations = attrs->GetListInt(ATTR_IDX_DILATIONS);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, dilations);
-    auto size = dilations->GetSize();
-    OP_CHECK_IF(
-        (size < 1 || size > 2), OP_LOGE(context_, "dilations size should be 1 or 2, but got %lu", size),
-        return ge::GRAPH_FAILED);
-
-    // dilations <= 0
-    for (size_t i = 0; i < size; ++i) {
-        OP_CHECK_IF(
-            (dilations->GetData()[i] <= 0),
-            OP_LOGE(context_, "dilations should > 0, but got %ld at index %lu", dilations->GetData()[i], i),
-            return ge::GRAPH_FAILED);
+    auto ret = Ops::Math::UnpackAdaptDimListIntAttr<2>(
+        context_, "dilations", dilations, [](int64_t v) { return v > 0; }, input_.hDilation, input_.wDilation);
+    if (unlikely(ret != ge::GRAPH_SUCCESS)) {
+        return ret;
     }
-
-    input_.hDilation = dilations->GetData()[0];
-    input_.wDilation = dilations->GetData()[size == 1 ? 0 : 1];
 
     // 相对于KernelSize，受影响的宽、高
     effectH_ = (input_.hKernelSize - 1) * input_.hDilation + 1;
@@ -312,44 +238,6 @@ static int64_t CalcNeedPadding(
     return outputSize;
 }
 
-ge::graphStatus Im2ColTiling::CheckCalcuatedPadding(const gert::RuntimeAttrs* attrs)
-{
-    auto pads = attrs->GetListInt(ATTR_IDX_PADS);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, pads);
-    auto size = pads->GetSize();
-    // pads <= 0
-    for (size_t i = 0; i < size; ++i) {
-        OP_CHECK_IF(
-            (pads->GetData()[i] < 0),
-            OP_LOGE(context_, "pads should >= 0, but got %ld at index %lu", pads->GetData()[i], i),
-            return ge::GRAPH_FAILED);
-    }
-    if (size == 1U) {
-        input_.hPaddingBefore = pads->GetData()[0];
-        input_.hPaddingAfter = pads->GetData()[0];
-        input_.wPaddingBefore = pads->GetData()[0];
-        input_.wPaddingAfter = pads->GetData()[0];
-        return ge::GRAPH_SUCCESS;
-    }
-    if (size == 2U) {
-        input_.hPaddingBefore = pads->GetData()[0];
-        input_.hPaddingAfter = pads->GetData()[0];
-        input_.wPaddingBefore = pads->GetData()[1];
-        input_.wPaddingAfter = pads->GetData()[1];
-        return ge::GRAPH_SUCCESS;
-    }
-    if (size == 4U) {
-        input_.hPaddingBefore = pads->GetData()[0];
-        input_.hPaddingAfter = pads->GetData()[1];
-        input_.wPaddingBefore = pads->GetData()[2];
-        input_.wPaddingAfter = pads->GetData()[3];
-        return ge::GRAPH_SUCCESS;
-    }
-
-    OP_LOGE(context_, "pads size should be 1, 2, or 4, but got %lu", size);
-    return ge::GRAPH_FAILED;
-}
-
 ge::graphStatus Im2ColTiling::CheckPadding(const gert::RuntimeAttrs* attrs)
 {
     auto paddingMode = attrs->GetStr(ATTR_IDX_PADDING_MODE);
@@ -357,22 +245,30 @@ ge::graphStatus Im2ColTiling::CheckPadding(const gert::RuntimeAttrs* attrs)
     std::string_view mode = std::string_view(paddingMode);
 
     if (mode == "CALCULATED") {
-        return CheckCalcuatedPadding(attrs);
-    }
-    if (mode == "VALID") {
+        auto pads = attrs->GetListInt(ATTR_IDX_PADS);
+        auto ret = Ops::Math::UnpackAdaptDimListIntAttr<4>(
+            context_, "pads", pads, [](int64_t v) { return v >= 0; }, input_.hPaddingBefore, input_.hPaddingAfter,
+            input_.wPaddingBefore, input_.wPaddingAfter);
+        if (unlikely(ret != ge::GRAPH_SUCCESS)) {
+            return ret;
+        }
+    } else if (mode == "VALID") {
         input_.hPaddingBefore = 0;
         input_.hPaddingAfter = 0;
         input_.wPaddingBefore = 0;
         input_.wPaddingAfter = 0;
-        return ge::GRAPH_SUCCESS;
-    }
-    if (mode == "SAME") {
+    } else if (mode == "SAME") {
         CalcNeedPadding(input_.H, effectH_, input_.hStride, input_.hPaddingBefore, input_.hPaddingAfter);
         CalcNeedPadding(input_.W, effectW_, input_.wStride, input_.wPaddingBefore, input_.wPaddingAfter);
-        return ge::GRAPH_SUCCESS;
+    } else {
+        OP_LOGE(context_, "padding_mode should be \"CALCULATED\", \"SAME\", or \"VALID\", but got %s", paddingMode);
+        return ge::GRAPH_FAILED;
     }
-    OP_LOGE(context_, "padding_mode should be \"CALCULATED\", \"SAME\", or \"VALID\", but got %s", paddingMode);
-    return ge::GRAPH_FAILED;
+
+    // padding 后的HW
+    paddedH_ = input_.H + input_.hPaddingBefore + input_.hPaddingAfter;
+    paddedW_ = input_.W + input_.wPaddingBefore + input_.wPaddingAfter;
+    return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus Im2ColTiling::ParamCheck()
@@ -391,7 +287,8 @@ ge::graphStatus Im2ColTiling::ParamCheck()
     // 获取 N/C/H/W
     auto storageShape = inputShape->GetStorageShape();
     inputFormat_ = inputValueDesc->GetStorageFormat();
-    auto ret = GetImgDataDims(context_, storageShape, inputFormat_, input_);
+    auto ret = Ops::Math::GetImgDataDimsByNCHWOrder(
+        context_, storageShape, inputFormat_, input_.N, input_.C, input_.H, input_.W);
     OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "Param check failed"), return ge::GRAPH_FAILED);
 
     // 校验属性值是否合法
@@ -408,17 +305,6 @@ ge::graphStatus Im2ColTiling::ParamCheck()
     isPadding_ =
         input_.hPaddingBefore > 0 || input_.hPaddingAfter > 0 || input_.wPaddingBefore > 0 || input_.wPaddingAfter > 0;
 
-    // padding 后的HW
-    paddedH_ = input_.H + input_.hPaddingBefore + input_.hPaddingAfter;
-    paddedW_ = input_.W + input_.wPaddingBefore + input_.wPaddingAfter;
-
-    // 校验 dilation * kernelsize 与输入 shape + padding 关系
-    OP_CHECK_IF(
-        (effectH_ > paddedH_ || effectW_ > paddedW_),
-        OP_LOGE(
-            context_, "dilation * kernelsize (%ld, %ld) should be less than input shape + padding (%ld, %ld)", effectH_,
-            effectW_, paddedH_, paddedW_),
-        return ge::GRAPH_FAILED);
     OP_LOGI(context_, "effect HW is (%ld, %ld), padded HW is (%ld, %ld)", effectH_, effectW_, paddedH_, paddedW_);
     return ge::GRAPH_SUCCESS;
 }
@@ -485,12 +371,19 @@ ge::graphStatus Im2ColTiling::GetSocInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-void Im2ColTiling::InferOut()
+ge::graphStatus Im2ColTiling::InferOut()
 {
     convKernelNumInWidth_ = (paddedW_ - effectW_) / input_.wStride + 1;
     convKernelNumInHeight_ = (paddedH_ - effectH_) / input_.hStride + 1;
+    OP_CHECK_IF(
+        (convKernelNumInWidth_ <= 0 || convKernelNumInHeight_ <= 0),
+        OP_LOGE(
+            context_, "The calculated shape of the array of sliding blocks is (%ld, %ld), which must be positive",
+            convKernelNumInHeight_, convKernelNumInWidth_),
+        return ge::GRAPH_FAILED);
     convKernelNum_ = convKernelNumInWidth_ * convKernelNumInHeight_; // 输出W
     convKernelSize_ = input_.wKernelSize * input_.hKernelSize;       // 输出H
+    return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus Tiling4Im2Col(gert::TilingContext* context)
