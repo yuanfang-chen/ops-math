@@ -79,12 +79,21 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init failed. ERROR: %d\n", ret); return ret);
 
   // 2. 构造输入与输出，需要根据API的接口自定义构造
-  std::vector<int64_t> selfShape = {4, 2};
-  std::vector<int64_t> outShape = {4, 2};
+  std::vector<int64_t> selfShape = {8, 8};
+  std::vector<int64_t> outShape = {8, 8};
   void* selfDeviceAddr = nullptr;
   aclTensor* self = nullptr;
-  std::vector<double> selfHostData = {1, -1, 0, 0.5, -1.732/2, 12, NAN, -INFINITY};
-  std::vector<double> outHostData = {0, 0, 0, 0, 0, 0, 0, 0};
+  std::vector<double> selfHostData = {
+        -INFINITY, -12,      -1.000001, -1.00001,  -1.0001,  -1.001,  -1.01,   -1.0,     -0.99999,  -0.9999,
+        -0.999,    -0.99,    -0.9,      -0.8,      -0.71,    -0.705,  -0.7,    -0.65,    -0.6,      -0.5,
+        -0.4,      -0.3,     -0.2,      -0.1,      -0.01,    -0.001,  -0.0001, -0.00001, -0.000001, -0.0000001,
+        0,         NAN,      0.0000001, 0.0000001, 0.000001, 0.00001, 0.0001,  0.01,     0.1,       0.2,
+        0.2,       0.3,      0.4,       0.5,       0.5,      0.6,     0.65,    0.7,      0.705,     0.71,
+        0.8,       0.9,      0.99,      0.999,     0.9999,   0.99999, 1,       1.01,     1.001,     1.0001,
+        1.00001,   1.000001, 12,        INFINITY};
+  std::vector<double> outHostData = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
   // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_DOUBLE, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
