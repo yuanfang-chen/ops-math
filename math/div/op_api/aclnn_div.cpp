@@ -269,14 +269,11 @@ static bool CheckPromoteType(const aclTensor* self, const aclTensor* other, cons
     }
 
     // 检查推导后的数据类型能否转换为输出的数据类型
-    if (mode == MODE_REAL_DIV && (promoteType == op::DataType::DT_INT32 || promoteType == op::DataType::DT_BOOL)) {
-        auto computeDtype = (IsRegBase())
-                            ? op::DataType::DT_FLOAT
-                            : promoteType;
-        OP_CHECK_RESULT_DTYPE_CAST_FAILED(computeDtype, y->GetDataType(), return false);
-    } else {
-        OP_CHECK_RESULT_DTYPE_CAST_FAILED(promoteType, y->GetDataType(), return false);
-    }
+    bool outDtypeToFloat = IsRegBase()
+                           && mode == MODE_REAL_DIV
+                           && (promoteType == op::DataType::DT_INT32 || promoteType == op::DataType::DT_BOOL);
+    auto computeDtype = outDtypeToFloat ? op::DataType::DT_FLOAT : promoteType;
+    OP_CHECK_RESULT_DTYPE_CAST_FAILED(computeDtype, y->GetDataType(), return false);
     return true;
 }
 
