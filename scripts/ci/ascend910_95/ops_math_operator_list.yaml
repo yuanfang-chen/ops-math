@@ -87,9 +87,16 @@ operator_group_3:
   - range
   - real_div
   - reciprocal
+  - reduce_max
   - reduce_std_v2
   - reduce_var
   - reduce_min
+  - reduce_all
+  - reduce_any
+  - reduce_log_sum_exp
+  - reduce_mean
+  - reduce_prod
+  - reduce_sum
 operator_group_4:
   - rfft1_d
   - round
