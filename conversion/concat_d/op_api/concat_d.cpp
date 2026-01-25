@@ -52,7 +52,7 @@ aclTensor* ConcatD(const aclTensorList* inputs, int64_t dim, aclOpExecutor* exec
 {
     L0_DFX(ConcatD, inputs, dim);
     auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
-    size_t catMaxInputSize = (socVersion == op::SocVersion::ASCEND910_95) ? 512 : 32;
+    size_t catMaxInputSize = (socVersion == op::SocVersion::ASCEND950) ? 512 : 32;
     if (inputs->Size() == 0 || inputs->Size() > catMaxInputSize) {
         OP_LOGE(
             ACLNN_ERR_INNER, "Inputs tensor list's size should be (0, %zu]) but current size is %zu.", catMaxInputSize,

@@ -34,7 +34,7 @@ static inline const std::initializer_list<op::DataType>& GetAiCoreDtypeSupportLi
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     switch (socVersion) {
         case SocVersion::ASCEND910B:
-        case SocVersion::ASCEND910_95:
+        case SocVersion::ASCEND950:
         case SocVersion::ASCEND910_93: {
             return ASCEND910B_AICORE_DTYPE_SUPPORT_LIST;
         }

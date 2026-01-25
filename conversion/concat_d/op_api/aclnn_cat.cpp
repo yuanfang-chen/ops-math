@@ -43,7 +43,7 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
     DataType::DT_INT16,     DataType::DT_INT8,  DataType::DT_UINT8, DataType::DT_DOUBLE,
     DataType::DT_COMPLEX64, DataType::DT_BF16,  DataType::DT_BOOL};
 
-static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> ASCEND950_DTYPE_SUPPORT_LIST = {
     DataType::DT_FLOAT,  DataType::DT_INT32,     DataType::DT_INT64,  DataType::DT_FLOAT16, DataType::DT_INT16,
     DataType::DT_INT8,   DataType::DT_UINT8,     DataType::DT_UINT16, DataType::DT_UINT32,  DataType::DT_UINT64,
     DataType::DT_DOUBLE, DataType::DT_COMPLEX64, DataType::DT_BF16,   DataType::DT_BOOL};
@@ -57,8 +57,8 @@ static const inline std::initializer_list<DataType>& GetSupportDtypeList(SocVers
         socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
         socVersion == SocVersion::ASCEND310B) {
         return ASCEND910B_DTYPE_SUPPORT_LIST;
-    } else if (socVersion == SocVersion::ASCEND910_95) {
-        return ASCEND910_95_DTYPE_SUPPORT_LIST;
+    } else if (socVersion == SocVersion::ASCEND950) {
+        return ASCEND950_DTYPE_SUPPORT_LIST;
     } else {
         return emptyDtypes;
     }
@@ -213,7 +213,7 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
     }
 
     auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
-    size_t catMaxInputs = (socVersion == op::SocVersion::ASCEND910_95) ? 512 : 32;
+    size_t catMaxInputs = (socVersion == op::SocVersion::ASCEND950) ? 512 : 32;
     bool firstLoop = true;
     while (tensorListA.size() > 1) {
         op::FVector<const aclTensor*> tensorListOnce;

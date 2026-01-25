@@ -32,7 +32,7 @@ static const std::initializer_list<DataType> AICORE_DTYPE_SUPPORT_LIST = {
 static inline bool IsAiCoreSupport(DataType inputDtype)
 {
     auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == op::SocVersion::ASCEND910_95) {
+    if (socVersion == op::SocVersion::ASCEND950) {
         return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST);
     }
     return false;
