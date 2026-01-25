@@ -1,13 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file stack_ball_query.cpp
@@ -17,7 +16,7 @@
 #include "log/log.h"
 #include "platform/platform_infos_def.h"
 #include "register/op_impl_registry.h"
-#include "tiling/platform/platform_ascendc.h"
+#include "platform/platform_ascendc.h"
 #include "util/math_util.h"
 
 using namespace ge;
@@ -43,7 +42,7 @@ static int32_t GetCeilInt(int32_t num1, int32_t num2)
 
 class StackBallQueryTiling {
 public:
-    explicit StackBallQueryTiling(gert::TilingContext* context) : tilingContext(context) {};
+    explicit StackBallQueryTiling(gert::TilingContext* context) : tilingContext(context){};
 
     void Init() const;
 
@@ -190,6 +189,34 @@ static ge::graphStatus TilingStackBallQuery(gert::TilingContext* context)
     return tilingObject.RunKernelTiling();
 }
 
-IMPL_OP_OPTILING(StackBallQuery).Tiling(TilingStackBallQuery);
+static ge::graphStatus TilingPrepare4StackBallQuery(gert::TilingParseContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "TilingPrepare4StackBallQuery enter.");
+    auto compileInfo = context->GetCompiledInfo<StackBallQueryCompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    compileInfo->aicore_num = static_cast<uint32_t>(ascendcPlatform.GetCoreNumAiv());
+    OP_CHECK_IF(
+        (compileInfo->aicore_num <= 0),
+        OP_LOGE(
+            context->GetNodeName(), "Get core num failed, core num: %u", static_cast<uint32_t>(compileInfo->aicore_num)),
+        return ge::GRAPH_FAILED);
+
+    uint64_t ubSizePlatForm;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
+    compileInfo->ub_platform_byte_size = static_cast<int64_t>(ubSizePlatForm);
+    OP_CHECK_IF(
+        (compileInfo->ub_platform_byte_size <= 0),
+        OP_LOGE(context->GetNodeName(), "Get ub size failed, ub size: %u", static_cast<uint32_t>(compileInfo->ub_platform_byte_size)),
+        return ge::GRAPH_FAILED);
+
+    return ge::GRAPH_SUCCESS;
+}
+
+IMPL_OP_OPTILING(StackBallQuery)
+    .Tiling(TilingStackBallQuery)
+    .TilingParse<StackBallQueryCompileInfo>(TilingPrepare4StackBallQuery);
 
 } // namespace optiling

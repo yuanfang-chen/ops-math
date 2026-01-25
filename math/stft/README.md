@@ -5,8 +5,7 @@
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
-|  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
-
+|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
 
 ## 功能说明
 
@@ -14,6 +13,7 @@
 - 计算公式：
 
   - 当normalized=false时：
+
     $$
     X[w,m]=\sum_{k=0}^{winLength-1}window[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft})
     $$
@@ -24,7 +24,7 @@
     X[w,m]=\frac{1}{\sqrt{nFft}}(\sum_{k=0}^{winLength-1}window[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft}))
     $$
 
-  
+
   其中：
   - $w$为FFT的频点。
   - $m$为滑动窗口的index。
@@ -54,29 +54,29 @@
     <tr>
       <td>x</td>
       <td>输入</td>
-      <td>待计算的输入，对应公式中的`self`。要求是一个1D/2D的Tensor，shape为(L)/(B, L)，其中，L为时序采样序列的长度，B为时序采样序列的个数。</td>
+      <td>待计算的输入，对应公式中的`self`。要求是一个1D/2D的Tensor，shape为[L]/[B, L]，其中，L为时序采样序列的长度，B为时序采样序列的个数。</td>
       <td>FLOAT32、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>window</td>
       <td>可选输入</td>
-      <td>要求是一个1D的Tensor，对应公式中的`window`。shape为(winLength)，winLength为STFT窗函数的长度，且数据类型与`x`保持一致，</td>
+      <td>要求是一个1D的Tensor，对应公式中的`window`。shape为[winLength]，winLength为STFT窗函数的长度，且数据类型与`x`保持一致，</td>
       <td>FLOAT32、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>hop_length</td>
       <td>可选属性</td>
-      <td><ul><li>滑动窗口的间隔（大于0），对应公式中的`hopLength`。</li><li>默认值为n_fft/4。</li></ul></td>
-      <td>INT</td>
+      <td><ul><li>滑动窗口的间隔（大于等于0），对应公式中的`hopLength`。</li><li>默认值为n_fft/4。</li></ul></td>
+      <td>INT64</td>
       <td>-</td>
     </tr>
     <tr>
       <td>win_length</td>
       <td>可选属性</td>
-      <td><ul><li>window的大小（大于0），对应公式中的`winLength`。</li><li>默认值为n_fft。</li></ul></td>
-      <td>INT</td>
+      <td><ul><li>window的大小（大于等于0），对应公式中的`winLength`。</li><li>默认值为n_fft。</li></ul></td>
+      <td>INT64</td>
       <td>-</td>
     </tr>
     <tr>
@@ -104,7 +104,7 @@
       <td>n_fft</td>
       <td>属性</td>
       <td>FFT的点数（大于0），对应公式中的`nFft`。</td>
-      <td>INT</td>
+      <td>INT64</td>
       <td>-</td>
     </tr>
     <tr>
@@ -118,8 +118,6 @@
 
 
 ## 约束说明
-
-<!--待确认是否保留-->
 
 - n_fft <= L。
 - win_length <= n_fft。

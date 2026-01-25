@@ -6,8 +6,13 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term> |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    ×     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
+
 
 
 ## 功能说明
@@ -16,7 +21,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnAminmaxDimGetWorkspaceSize”接口获取入参并根据流程计算所需workspace大小，再调用“aclnnAminmaxDim”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnAminmaxDimGetWorkspaceSize”接口获取入参并根据流程计算所需workspace大小，再调用“aclnnAminmaxDim”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnAminmaxDimGetWorkspaceSize(
@@ -77,7 +82,7 @@ aclnnStatus aclnnAminmaxDim(
         <td>dim</td>
         <td>输入</td>
         <td>指定要缩减的维度。</td>
-        <td>取值范围为[-self.dim(), self.dim()]。</td>
+        <td>取值范围为[-self.dim(), self.dim()-1]。</td>
         <td>INT64</td>
         <td>-</td>
         <td>-</td>
@@ -135,10 +140,12 @@ aclnnStatus aclnnAminmaxDim(
       </tr>
     </tbody>
     </table>
+  
+  - <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
 
@@ -220,13 +227,15 @@ aclnnStatus aclnnAminmaxDim(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
-无
+
+- 确定性计算：
+  - aclnnAminmaxDim默认确定性实现。
 
 ## 调用示例
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/context/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 ```Cpp
 #include <iostream>
 #include <vector>

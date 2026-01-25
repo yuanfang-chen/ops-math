@@ -1,11 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 /*!
@@ -17,9 +16,9 @@
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_histc.h"
 #include "histogram.h"
-#include "../../../zero_op/op_host/op_api/zero_op.h"
-#include "../../../reduce_min/op_host/op_api/reduce_min.h"
-#include "../../../reduce_max/op_host/op_api/reduce_max.h"
+#include "../../../zero_op/op_api/zero_op.h"
+#include "../../../reduce_min/op_api/reduce_min.h"
+#include "../../../reduce_max/op_api/reduce_max.h"
 #include "aclnn/aclnn_base.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
@@ -30,6 +29,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
+#include "op_api/aclnn_check.h"
 using namespace op;
 #ifdef __cplusplus
 extern "C" {
@@ -37,7 +37,7 @@ extern "C" {
 
 constexpr size_t MAX_DIM = 8;
 
-static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_A2 = {
+static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_910B = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_INT64, op::DataType::DT_INT32,
     op::DataType::DT_INT16, op::DataType::DT_INT8,    op::DataType::DT_UINT8};
 
@@ -68,9 +68,9 @@ static bool SelfDTypeInt(op::DataType selfDType)
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {
     // 检查self的数据类型是否在Histogram算子的支持列表内
-    OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST_A2, return false);
+    OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST_910B, return false);
 
-    OP_CHECK_DTYPE_NOT_SUPPORT(out, DTYPE_SUPPORT_LIST_A2, return false);
+    OP_CHECK_DTYPE_NOT_SUPPORT(out, DTYPE_SUPPORT_LIST_910B, return false);
 
     return true;
 }
@@ -164,8 +164,8 @@ static bool CheckShape(const aclTensor* self, int64_t bins, const aclTensor* out
 
 static bool NeedComputeMinMax(const aclScalar* min, const aclScalar* max, op::DataType selfDType)
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (!(socVersion >= SocVersion::ASCEND910B && socVersion <= SocVersion::ASCEND910E)) {
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    if (npuArch == NpuArch::DAV_2201 || IsRegBase(npuArch)) {
         return false;
     }
 

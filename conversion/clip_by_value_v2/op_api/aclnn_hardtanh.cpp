@@ -1,11 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -18,7 +17,7 @@
 #include "opdev/platform.h"
 #include "opdev/common_types.h"
 #include "aclnn_kernels/common/op_error_check.h"
-#include "common/aclnn_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -34,13 +33,12 @@ static const std::initializer_list<DataType> ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST
 
 static const std::initializer_list<DataType>& GetDtypeSupportList()
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
-        socVersion == SocVersion::ASCEND910_95) {
-        return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
-    } else {
-        return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
-    }
+  auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+  if (curArch == NpuArch::DAV_2201 || IsRegBase(curArch)) {
+    return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
+  } else {
+    return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
+  }
 }
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out, const aclScalar* min, const aclScalar* max)
@@ -97,6 +95,15 @@ static bool CheckShape(const aclTensor* self, const aclTensor* out)
     return true;
 }
 
+static void CheckFormat(const aclTensor* self)
+{
+    // 检查format，若是NZ格式，则添加警告
+    if (self->GetStorageFormat() == Format::FORMAT_FRACTAL_NZ) {
+        OP_LOGW("Format of self gets [%s], this format may lead to precision failure.", 
+        op::ToString(self->GetStorageFormat()).GetString());
+    }
+}
+
 static aclnnStatus CheckParams(
     const aclTensor* self, const aclScalar* clipValueMin, const aclScalar* clipValueMax, const aclTensor* out)
 {
@@ -108,6 +115,9 @@ static aclnnStatus CheckParams(
 
     // 检查min是否小于max
     CHECK_RET(CheckMinMaxValue(clipValueMin, clipValueMax), ACLNN_ERR_PARAM_INVALID);
+
+    // 检查format，若是NZ格式，则添加警告
+    CheckFormat(self);
 
     return ACLNN_SUCCESS;
 }

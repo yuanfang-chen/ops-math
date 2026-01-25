@@ -1,13 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file unfold_grad.h
@@ -25,6 +24,8 @@ constexpr int32_t TRANS_BLOCK = 16;
 constexpr int32_t FP32_TYPESIZE = 4;
 constexpr int32_t MAX_REPEATTIME = 255;
 constexpr int32_t DOUBLE = 2;
+constexpr uint32_t SIZE_LEVEL_NORMAL = 0;
+constexpr uint32_t SIZE_LEVEL_BIG = 1;
 
 struct sDataCopyExtParams {
     AscendC::DataCopyExtParams paramsIn = {0, 0, 0, 0, 0};
@@ -58,7 +59,8 @@ struct TransDataTo5HDParams {
 };
 
 template <typename T1, typename T2, bool ISCAST = false>
-class UnfoldGrad {
+class UnfoldGrad
+{
 public:
     __aicore__ inline UnfoldGrad(AscendC::TPipe* p) : pipe(p){};
 
@@ -75,8 +77,9 @@ public:
         if (ISCAST) {
             pipe->InitBuffer(inQueueSrc, 1, ubSizeT1);
         }
-
-        pipe->InitBuffer(computeInQueueSrc, 1, T2SrcDataSize);
+        if (sizeLevel == SIZE_LEVEL_NORMAL) {
+            pipe->InitBuffer(computeInQueueSrc, 1, T2SrcDataSize);
+        }
         pipe->InitBuffer(computeOutQueueDst, 1, T2DstDataSize);
     }
 
@@ -211,6 +214,7 @@ public:
         step = tilingData->step;
         loop = tilingData->loop;
         tail = tilingData->tail;
+        sizeLevel = tilingData->sizeLevel;   
     }
 
 protected:
@@ -233,6 +237,7 @@ protected:
     int tasksOnce = 0;
     int loop = 0;
     int tail = 0;
+    int sizeLevel = 0;
     int ubSizeT1 = 0;
     int ubSizeT2 = 0;
     int workspaceLen_ = 0;

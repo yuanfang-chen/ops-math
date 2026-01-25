@@ -1,11 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -23,8 +22,9 @@
 #include "aclnn_kernels/transdata.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/common/op_error_check.h"
-#include "common/op_api_def.h"
-#include "conversion/broadcast_to/op_host/op_api/broadcast_to.h"
+#include "op_api/op_api_def.h"
+#include "op_api/aclnn_check.h"
+#include "conversion/broadcast_to/op_api/broadcast_to.h"
 #include "clip_by_value.h"
 
 using namespace op;
@@ -115,9 +115,8 @@ static op::DataType GetScalarDefaultDtype(const op::DataType input)
 
 static const std::initializer_list<DataType>& GetDtypeSupportList()
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
-        socVersion == SocVersion::ASCEND910_95) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2201 || IsRegBase(curArch)) {
         return Ascend910B_dtype_support_list;
     } else {
         return Ascend910_dtype_support_list;
@@ -346,8 +345,8 @@ aclnnStatus aclnnClampCommon(
         return ACLNN_SUCCESS;
     }
     op::DataType promoteType = self->GetDataType();
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND910_95) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (IsRegBase(curArch)) {
         CHECK_RET(ClampPromoteType(clipValueMin, clipValueMax, out, promoteType), ACLNN_ERR_PARAM_INVALID);
     } else {
         promoteType = out->GetDataType();
@@ -369,8 +368,8 @@ aclnnStatus aclnnClampCommon(
     auto ceilResult = l0op::ClipByValueV2(selfCasted, minTensor, maxTensor, uniqueExecutor.get());
     CHECK_RET(ceilResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    // 针对910_95芯片进行处理
-    if (socVersion == SocVersion::ASCEND910_95) {
+    // 针对Arch3510芯片进行处理
+    if (IsRegBase(curArch)) {
         auto ceilCastResult = l0op::Cast(ceilResult, out->GetDataType(), uniqueExecutor.get());
         CHECK_RET(ceilCastResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto viewCopyResult = l0op::ViewCopy(ceilCastResult, out, uniqueExecutor.get());

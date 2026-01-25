@@ -5,15 +5,15 @@
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
-|  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
-
+|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
 
 ## 功能说明
 
-- 算子功能：计算输入在滑动窗口内的傅里叶变换。
+- 接口功能：计算输入在滑动窗口内的傅里叶变换。
 - 计算公式：
 
   - 当normalized=false时：
+
     $$
     X[w,m]=\sum_{k=0}^{winLength-1}window[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft})
     $$
@@ -24,7 +24,6 @@
     X[w,m]=\frac{1}{\sqrt{nFft}}(\sum_{k=0}^{winLength-1}window[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft}))
     $$
 
-  
   其中：
   - $w$为FFT的频点。
   - $m$为滑动窗口的index。
@@ -35,7 +34,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclStftGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclStft”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclStftGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclStft”接口执行计算。
 
 ```Cpp
 aclnnStatus aclStftGetWorkspaceSize(
@@ -65,14 +64,14 @@ aclnnStatus aclnnExpSegsum(
 - **参数说明：**
 
 
-  <table style="undefined;table-layout: fixed; width: 1503px"><colgroup>
-  <col style="width: 146px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 170px">
   <col style="width: 120px">
   <col style="width: 271px">
-  <col style="width: 392px">
-  <col style="width: 228px">
+  <col style="width: 330px">
+  <col style="width: 223px">
   <col style="width: 101px">
-  <col style="width: 100px">
+  <col style="width: 190px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -91,7 +90,7 @@ aclnnStatus aclnnExpSegsum(
       <td>self</td>
       <td>输入</td>
       <td>待计算的输入，对应公式中的`self`。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape为(L)/(B, L)。其中，L为时序采样序列的长度，B为时序采样序列的个数。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape为[L]/[B, L]。其中，L为时序采样序列的长度，B为时序采样序列的个数。</li></ul></td>
       <td>FLOAT32、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>1-2</td>
@@ -101,7 +100,7 @@ aclnnStatus aclnnExpSegsum(
       <td>windowOptional</td>
       <td>输入</td>
       <td>要求是一个1D的Tensor，对应公式中的`window`。</td>
-      <td><ul><li>不支持空Tensor。</li><li>数据类型与`self`保持一致。</li><li>shape为(winLength)，winLength为STFT窗函数的长度。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>数据类型与`self`保持一致。</li><li>shape为[winLength]，winLength为STFT窗函数的长度。</li></ul></td>
       <td>FLOAT32、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>1</td>
@@ -132,7 +131,7 @@ aclnnStatus aclnnExpSegsum(
       <td>输入</td>
       <td>表示滑动窗口的间隔（大于0），对应公式中的`hopLength`。</td>
       <td>-</td>
-      <td>INT</td>
+      <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -142,7 +141,7 @@ aclnnStatus aclnnExpSegsum(
       <td>输入</td>
       <td>表示window的大小（大于0），对应公式中的`winLength`。</td>
       <td>-</td>
-      <td>INT</td>
+      <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -161,7 +160,7 @@ aclnnStatus aclnnExpSegsum(
       <td>onesided</td>
       <td>输入</td>
       <td>表示是否返回全部的结果或者一半结果。</td>
-      <td>-</td>
+      <td>当输入`self`的数据类型为COMPLEX64、COMPLEX128时，只支持配置为False。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -202,12 +201,12 @@ aclnnStatus aclnnExpSegsum(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
   
   第一段接口完成入参校验，出现以下场景时报错：
 
-  <table style="undefined;table-layout: fixed;width: 1155px"><colgroup>
-  <col style="width: 253px">
+  <table style="undefined;table-layout: fixed;width: 1170px"><colgroup>
+  <col style="width: 268px">
   <col style="width: 140px">
   <col style="width: 762px">
   </colgroup>
@@ -225,12 +224,11 @@ aclnnStatus aclnnExpSegsum(
       <td>传入的self、out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="5">161002</td>
+      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="6">161002</td>
       <td>self的数据格式不在支持的范围之内。</td>
     <tr>
       <td>self、windowOptional的数据类型不一致。</td>
-    </tr>
     </tr>
     <tr>
       <td>self、windowOptional、out的数据类型不在平台的支持范围之内。</td>
@@ -239,6 +237,9 @@ aclnnStatus aclnnExpSegsum(
       <td>nFft、hopLength、winLength输入无效值。</tr>
     <tr>
       <td>self、windowOptional、out的维度不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>当输入self的数据类型为COMPLEX64、COMPLEX128时，onesided的值为True。</td>
     </tr>
   </tbody></table>
 
@@ -283,12 +284,17 @@ aclnnStatus aclnnExpSegsum(
 
 - **返回值：**
 
-  aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
 - 输入self与PyTorch接口的不同：PyTorch接口的输入self为原始输入；aclStftGetWorkspaceSize的入参self是原始输入经过前端PyTorch补pad后得到的结果。
-- PyTorch接口调用STFT时，self数据类型仅支持FLOAT32、DOUBLE。
+- 当输入self的shpe为[B, L]时，如下公式的计算结果较大时，当前接口的计算可能会超时。
+  
+  $$
+  B * ((L - nFft) / hopLength + 1) * nFft
+  $$
+
 - nFft <= L。
 - winLength <= nFft。
 - 当normalized=True时，
@@ -310,10 +316,12 @@ aclnnStatus aclnnExpSegsum(
   |COMPLEX64|COMPLEX64|False|FLOAT32|
   |COMPLEX128|COMPLEX128|False|DOUBLE|
 
+- 确定性计算：
+  - aclStft默认确定性实现。
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/context/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include <iostream>

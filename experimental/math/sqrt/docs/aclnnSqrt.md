@@ -5,8 +5,6 @@
 | 产品                                                                            | 是否支持 |
 | :------------------------------------------------------------------------------ | :------: |
 | <term>Atlas A2 训练系列产品</term>                        |    √     |
-| <term>Atlas 200I/500 A2推理产品</term> |    √     |
-
 
 ## 功能描述
 
@@ -23,7 +21,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../../docs/context/两段式接口.md)，必须先调用“aclnnAbsGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnAbs”接口执行计算。
+每个算子分为[两段式接口](../../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnAbsGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnAbs”接口执行计算。
 ```Cpp
 aclnnStatus aclnnSqrtGetWorkspaceSize(
   const aclTensor *self, 
@@ -112,7 +110,7 @@ aclnnStatus aclnnSqrt(
   </table>
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../../docs/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口会完成入参校验，出现以下场景时报错：
   
@@ -188,7 +186,7 @@ aclnnStatus aclnnSqrt(
 
 - **返回值：**
 
-aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../../docs/context/aclnn返回码.md)。
+aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../../docs/zh/context/aclnn返回码.md)。
 
 
 ## 约束与限制

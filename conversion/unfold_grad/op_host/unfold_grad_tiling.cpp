@@ -1,13 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /* !
  * \file unfold_grad_tiling.cpp
@@ -25,6 +24,7 @@ constexpr uint32_t INPUT_GRADOUT_IDX = 0;
 constexpr uint32_t INPUT_INPUTSIZE_IDX = 1;
 constexpr uint32_t FP16BF16_TYPESIZE = 2;
 constexpr uint32_t FP32_TYPESIZE = 4;
+constexpr uint32_t BLOCK_SIZE = 32;
 constexpr uint64_t ATTR_0 = 0;
 constexpr uint64_t ATTR_1 = 1;
 constexpr uint64_t ATTR_2 = 2;
@@ -32,6 +32,8 @@ constexpr int32_t TRANS_BLOCK = 16;
 constexpr int32_t ONCE_TRANSDATATO5HD_SIZE = 512;
 constexpr int32_t DOUBLE = 2;
 constexpr int32_t TOTAL_SIZE = 5;
+constexpr int32_t FP16BF16_SIZE_CEIL = 73;
+constexpr int32_t FP32_SIZE_CEIL = 89;
 
 constexpr int32_t DATA_TYPE = 10;
 constexpr int32_t OVERLAPPED = 200;
@@ -43,6 +45,9 @@ constexpr int32_t TYPE_MODE2 = 2; // 为fp16
 constexpr int32_t TYPE_MODE3 = 3; // 为bf16
 constexpr uint32_t ONE_OPERATION_TQUE_NUM = 2;
 constexpr uint32_t ONE_OPERATION_TQUE_SIZE = 17;
+constexpr uint32_t BIG_SIZE = 1000;
+constexpr uint32_t SIZE_LEVEL_NORMAL = 0; // under the limit of UB Trans
+constexpr uint32_t SIZE_LEVEL_BIG = 1; // beyond the limit of UB Trans
 } // namespace
 
 namespace optiling {
@@ -121,6 +126,7 @@ void UnfoldGradTiling::PrintInfo()
     OP_LOGD(nodeName, "step = %ld.", tiling.get_step());
     OP_LOGD(nodeName, "loop = %ld.", tiling.get_loop());
     OP_LOGD(nodeName, "tail = %ld.", tiling.get_tail());
+    OP_LOGD(nodeName, "sizeLevel = %ld.", tiling.get_sizeLevel());
     OP_LOGD(nodeName, "----------------print UnfoldGradTiling tiling data end.----------------");
 }
 
@@ -154,6 +160,7 @@ void UnfoldGradTiling::SetTilingData()
     tiling.set_step(step);
     tiling.set_loop(loop);
     tiling.set_tail(tail);
+    tiling.set_sizeLevel(sizeLevel);
 }
 
 ge::graphStatus UnfoldGradTiling::GetPlatformInfo()
@@ -259,6 +266,39 @@ ge::graphStatus UnfoldGradTiling::GetInputTensorInfo()
     return ge::GRAPH_SUCCESS;
 }
 
+ge::graphStatus UnfoldGradTiling::TilingBlock4SizeLevelBig()
+{
+    auto nodeName = context->GetNodeName();
+
+    handleNUMOnceIterationPerCore = gradOutSizeDim * size;
+    // 计算size对齐32占用空间
+    int64_t neededSpaceForOnePaddedSize = 0;
+    
+    // 重新划分UB空间
+    if (gardInDType == ge::DT_FLOAT16 || gardInDType == ge::DT_BF16) {
+        ubSizeT2 = ubSize / (TOTAL_SIZE - DOUBLE) * DOUBLE;
+        ubSizeT1 = ubSize / (TOTAL_SIZE - DOUBLE);
+        neededSpaceForOnePaddedSize = (size * typeSizeT1 + BLOCK_SIZE - 1) 
+                                            / BLOCK_SIZE * BLOCK_SIZE
+                                            / typeSizeT1 * FP32_TYPESIZE;
+    } else if (gardInDType == ge::DT_FLOAT) {
+        ubSizeT2 = ubSize;
+        neededSpaceForOnePaddedSize = (size * FP32_TYPESIZE + BLOCK_SIZE - 1) 
+                                            / BLOCK_SIZE * BLOCK_SIZE;
+    } else {
+        return ge::GRAPH_FAILED;
+    }
+    
+    tasksOnceMaxPerCore = ubSizeT2 / neededSpaceForOnePaddedSize * size;
+
+    OP_CHECK_IF(
+        tasksOnceMaxPerCore <= 0,
+        OP_LOGE(nodeName, "TasksOnceMaxPerCore %ld must be greater than 0. This is because size should be less than %ld.", tasksOnceMaxPerCore, ubSizeT2 / FP32_TYPESIZE),
+        return ge::GRAPH_FAILED);
+    
+    return ge::GRAPH_SUCCESS;
+}
+
 ge::graphStatus UnfoldGradTiling::Tiling4Block()
 {
     auto nodeName = context->GetNodeName();
@@ -283,22 +323,38 @@ ge::graphStatus UnfoldGradTiling::Tiling4Block()
     }
 
     if (dim == inputSizeLength - 1) {
-        handleNUMOnceIterationPerCore = gradOutSizeDim * size;
-        tasksOnceMaxPerCore = ubSizeT2 / (TRANS_BLOCK * FP32_TYPESIZE) / neededAmountForOneSize * size * TRANS_BLOCK;
+        // 计算ub使用Trans的上限
+        int64_t colHandleNum = ubSizeT2 / (TRANS_BLOCK * FP32_TYPESIZE) /neededAmountForOneSize * size;
+        // 判断size是否超出
+        sizeLevel = neededAmountForOneSize > colHandleNum ? SIZE_LEVEL_BIG : SIZE_LEVEL_NORMAL;
+        // 最后一轴的情况下：对BigSize进行处理
+        if (sizeLevel == SIZE_LEVEL_BIG){
+            OP_CHECK_IF(
+                TilingBlock4SizeLevelBig() != ge::GRAPH_SUCCESS, OP_LOGE(nodeName, "TilingBlock4SizeLevelBig failed."),
+                return ge::GRAPH_FAILED);
+        }else{
+            handleNUMOnceIterationPerCore = gradOutSizeDim * size;
+            tasksOnceMaxPerCore = ubSizeT2 / (TRANS_BLOCK * FP32_TYPESIZE) / neededAmountForOneSize * size * TRANS_BLOCK; 
+        }
     } else {
         iterationNumPerCore = gradOutSizeDim;
         handleNUMOnceIterationPerCore = inputSizeLastDim;
         rowAvailableLengthSrc = (size + width - 1) / width * width;
         lowestCommonMultiple = getLowestCommonMultiple(size, TRANS_BLOCK);
         int64_t rowT2NeededLength = lowestCommonMultiple / size * rowAvailableLengthSrc;
-        colOnceMaxPerUB = ubSizeT2 / FP32_TYPESIZE / rowT2NeededLength / width * width;
+        colOnceMaxPerUB = ubSizeT2 / FP32_TYPESIZE / rowT2NeededLength / TRANS_BLOCK * TRANS_BLOCK;
         tasksOnceMaxPerCore = colOnceMaxPerUB * lowestCommonMultiple / neededAmountForOneSize;
+
+        int32_t maxSize = FP16BF16_SIZE_CEIL;
+        if(typeSizeT1 == FP32_TYPESIZE) {
+            maxSize = FP32_SIZE_CEIL;
+        }
+        OP_CHECK_IF(
+            tasksOnceMaxPerCore <= 0,
+            OP_LOGE(nodeName, "TasksOnceMaxPerCore %ld must be greater than 0. This is because size should be less than %d.", tasksOnceMaxPerCore, maxSize),
+            return ge::GRAPH_FAILED);
     }
 
-    OP_CHECK_IF(
-        tasksOnceMaxPerCore <= 0,
-        OP_LOGE(nodeName, "TasksOnceMaxPerCore %ld must be greater than 0.", tasksOnceMaxPerCore),
-        return ge::GRAPH_FAILED);
     loop = handleNUMOnceIterationPerCore / tasksOnceMaxPerCore;
     tail = handleNUMOnceIterationPerCore % tasksOnceMaxPerCore;
     OP_CHECK_IF(
@@ -349,6 +405,9 @@ void UnfoldGradTiling::SetTilingKey()
         tilingKey_ = NONOVERLAPPING + DATA_TYPE * dataTypeTilingKey;
     }
     if (dim == inputSizeLength - 1) {
+        if (sizeLevel == SIZE_LEVEL_BIG) {
+            tilingKey_ += BIG_SIZE;
+        }
         tilingKey_ += FINALAXE;
     } else {
         tilingKey_ += FINALSECONDAXE;

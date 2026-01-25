@@ -1,13 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file circular_pad_common_tiling.cpp
@@ -27,6 +26,7 @@ constexpr int64_t DIM_3 = 3;
 constexpr int64_t DIM_4 = 4;
 constexpr int64_t DIM_5 = 5;
 constexpr int64_t DIM_6 = 6;
+constexpr int64_t MAX_LOG_LEN = 64;
 
 namespace optiling {
 // CircularPadCommonTiling
@@ -186,12 +186,8 @@ void CircularPadCommonTiling::SetTilingData()
     context_->SetBlockDim(useCoreNum);
 }
 
-void CircularPadCommonTiling::DumpTilingInfo()
+int32_t CircularPadCommonTiling::DoDumpTilingInfo()
 {
-    int32_t enable = CheckLogLevel(static_cast<int32_t>(OP), DLOG_DEBUG);
-    if (enable != 1) {
-        return;
-    }
     auto buf = (int64_t*)context_->GetRawTilingData()->GetData();
     auto bufLen = context_->GetRawTilingData()->GetDataSize();
     std::ostringstream oss;
@@ -199,11 +195,17 @@ void CircularPadCommonTiling::DumpTilingInfo()
         << ", content:";
     for (size_t i = 0; i < bufLen / sizeof(int64_t); i++) {
         oss << *(buf + i) << ",";
-        if (oss.str().length() > 640) { // Split according to 640 to avoid truncation
+        if (oss.str().length() > MAX_LOG_LEN) { // Split according to 640 to avoid truncation
             OP_LOGD(context_, "%s", oss.str().c_str());
             oss.str("");
         }
     }
     OP_LOGD(context_, "%s", oss.str().c_str());
+    return 0;
+}
+
+void CircularPadCommonTiling::DumpTilingInfo()
+{
+    OP_LOGD(context_, "%d", DoDumpTilingInfo());
 }
 } // namespace optiling
