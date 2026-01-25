@@ -59,13 +59,13 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
 static const std::initializer_list<op::DataType> ASCEND910B_PROB_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
 
-static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> ASCEND950_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT,  op::DataType::DT_INT32,  op::DataType::DT_INT64, op::DataType::DT_FLOAT16,
     op::DataType::DT_INT16,  op::DataType::DT_INT8,   op::DataType::DT_UINT8, op::DataType::DT_UINT16,
     op::DataType::DT_UINT32, op::DataType::DT_DOUBLE, op::DataType::DT_BOOL,  op::DataType::DT_UINT64,
     op::DataType::DT_BF16};
 
-static const std::initializer_list<op::DataType> ASCEND910_95_PROB_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> ASCEND950_PROB_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
 
 static const std::initializer_list<DataType> EMPTY_LIST = {};
@@ -93,8 +93,8 @@ static const std::initializer_list<DataType>& GetOutDtypeSupportList()
         return ASCEND910_DTYPE_SUPPORT_LIST;
     } else if (socVersion >= SocVersion::ASCEND910B && socVersion <= SocVersion::ASCEND910_93) {
         return ASCEND910B_DTYPE_SUPPORT_LIST;
-    } else if (socVersion == SocVersion::ASCEND910_95) {
-        return ASCEND910_95_DTYPE_SUPPORT_LIST;
+    } else if (socVersion == SocVersion::ASCEND950) {
+        return ASCEND950_DTYPE_SUPPORT_LIST;
     } else {
         OP_LOGW("Unknown SocVersion.");
         return EMPTY_LIST;
@@ -108,8 +108,8 @@ static const std::initializer_list<DataType>& GetProbDtypeSupportList()
         return ASCEND910_PROB_DTYPE_SUPPORT_LIST;
     } else if (socVersion >= SocVersion::ASCEND910B && socVersion <= SocVersion::ASCEND910_93) {
         return ASCEND910B_PROB_DTYPE_SUPPORT_LIST;
-    } else if (socVersion == SocVersion::ASCEND910_95) {
-        return ASCEND910_95_PROB_DTYPE_SUPPORT_LIST;
+    } else if (socVersion == SocVersion::ASCEND950) {
+        return ASCEND950_PROB_DTYPE_SUPPORT_LIST;
     } else {
         OP_LOGW("Unknown SocVersion.");
         return EMPTY_LIST;
@@ -384,8 +384,8 @@ aclnnStatus aclnnBernoulliGetWorkspaceSize(
         }
         CHECK_RET(doMaskOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
         opOut = l0op::Cast(doMaskOut, out->GetDataType(), uniqueExecutor.get());
-    } else if (socversion == SocVersion::ASCEND910_95) {
-        // 调用StatelessBernoulli算子kernel，910_95统一转成float
+    } else if (socversion == SocVersion::ASCEND950) {
+        // 调用StatelessBernoulli算子kernel，950统一转成float
         auto probScalar = uniqueExecutor->AllocScalar(static_cast<float>(prob->ToDouble()));
         CHECK_RET(probScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto probTensor = uniqueExecutor.get()->ConvertToTensor(probScalar, probScalar->GetDataType());

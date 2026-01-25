@@ -35,7 +35,7 @@ static const std::initializer_list<DataType> AICORE_DTYPE_SUPPORT_LIST = {
 // 根据芯片型号，dtype 判断AICore 是否支持
 static inline bool IsAiCoreSupport(DataType dType)
 {
-    if (GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_95) {
+    if (GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND950) {
         return CheckType(dType, AICORE_DTYPE_SUPPORT_LIST);
     }
     return false;
