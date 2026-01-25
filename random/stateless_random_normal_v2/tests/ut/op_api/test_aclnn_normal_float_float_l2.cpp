@@ -34,7 +34,7 @@ protected:
 // float_ND 场景
 TEST_F(l2_normal_float_float_test, case_float_ND_001)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
     float mean = 1.5f;
     float std = 2.5f;
@@ -49,7 +49,7 @@ TEST_F(l2_normal_float_float_test, case_float_ND_001)
 // float_NCHW 场景
 TEST_F(l2_normal_float_float_test, case_float_NCHW_002)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NCHW);
     float mean = 1.8f;
     float std = 2.5f;
@@ -64,7 +64,7 @@ TEST_F(l2_normal_float_float_test, case_float_NCHW_002)
 // float_NHWC 场景
 TEST_F(l2_normal_float_float_test, case_float_NHWC_003)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NHWC);
     float mean = 1.2f;
     float std = 2.5f;
@@ -79,7 +79,7 @@ TEST_F(l2_normal_float_float_test, case_float_NHWC_003)
 // float_HWCN 场景
 TEST_F(l2_normal_float_float_test, case_float_NHWC_004)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_HWCN);
     float mean = 1.5f;
     float std = 2.5f;
@@ -94,7 +94,7 @@ TEST_F(l2_normal_float_float_test, case_float_NHWC_004)
 // float_NDHWC 场景
 TEST_F(l2_normal_float_float_test, case_float_NDHWC_005)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NDHWC);
     float mean = 1.5f;
     float std = 2.5f;
@@ -109,7 +109,7 @@ TEST_F(l2_normal_float_float_test, case_float_NDHWC_005)
 // float_NCDHW 场景
 TEST_F(l2_normal_float_float_test, case_float_NCDHW_006)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_NCDHW);
     float mean = 1.5f;
     float std = 2.5f;
@@ -124,7 +124,7 @@ TEST_F(l2_normal_float_float_test, case_float_NCDHW_006)
 // float16_ND 场景
 TEST_F(l2_normal_float_float_test, case_float16_ND_007)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_NCDHW);
     float mean = 1.5f;
     float std = 2.5f;
@@ -139,7 +139,7 @@ TEST_F(l2_normal_float_float_test, case_float16_ND_007)
 // 指定输出shape的场景
 TEST_F(l2_normal_float_float_test, case_float_float64_ND_009)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({2, 2, 6}, ACL_FLOAT, ACL_FORMAT_ND);
     float mean = 1.5f;
     float std = 2.5f;
@@ -154,7 +154,7 @@ TEST_F(l2_normal_float_float_test, case_float_float64_ND_009)
 // dim维度等于8维的场景
 TEST_F(l2_normal_float_float_test, case_8dim_ND_010)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({2, 3, 2, 2, 3, 2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND);
     float mean = 1.5f;
     float std = 2.5f;
@@ -169,7 +169,7 @@ TEST_F(l2_normal_float_float_test, case_8dim_ND_010)
 // mean取值范围是(-1, 1)的场景
 TEST_F(l2_normal_float_float_test, case_mean_1_1_ND_011)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({2, 3, 2}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(-1, 1);
     float mean = 1.5f;
     float std = 2.5f;
@@ -184,7 +184,7 @@ TEST_F(l2_normal_float_float_test, case_mean_1_1_ND_011)
 // 空tensor的场景
 TEST_F(l2_normal_float_float_test, case_empty1_ND_012)
 {
-    op::SetPlatformSocVersion(SocVersion::ASCEND910_95);
+    op::SetPlatformSocVersion(SocVersion::ASCEND950);
     auto outDesc = TensorDesc({}, ACL_FLOAT, ACL_FORMAT_ND);
     float mean = 1.5f;
     float std = 2.5f;

@@ -153,7 +153,7 @@ const aclTensor *GetRandomUniformReplaceMent(const aclTensor *selfContiguous, in
   const int64_t randAShape[] = {numsamples};
   auto randAShapeArray = executor->AllocIntArray(randAShape, 1);
   const aclTensor* randomUniform = nullptr;
-  if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
+  if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND950) {
     auto low = executor->AllocScalar(0.0f);
     auto high = executor->AllocScalar(1.0f);
     randomUniform = l0op::DSARandomUniform(randAShapeArray, *randomParams, *(randomParams + 1), low, high, executor);
@@ -249,7 +249,7 @@ const aclTensor *GetRandomUniformNoReplaceMent(const aclTensor *selfContiguous, 
 {
   // exponentialOne = torch.exponential_(1)
   const aclTensor* randomUniform = nullptr;
-  if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
+  if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND950) {
     auto inputShape = op::ToShapeVector(selfContiguous->GetViewShape());
     auto inputShapeArray = executor->AllocIntArray(inputShape.data(), inputShape.size());
     CHECK_RET(inputShapeArray != nullptr, nullptr);
