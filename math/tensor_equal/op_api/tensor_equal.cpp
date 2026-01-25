@@ -33,7 +33,7 @@ static const std::initializer_list<op::DataType> AICORE910_DTYPE_SUPPORT_LIST = 
     op::DataType::DT_FLOAT, op::DataType::DT_INT32, op::DataType::DT_FLOAT16, op::DataType::DT_INT8,
     op::DataType::DT_UINT8, op::DataType::DT_BOOL,  op::DataType::DT_BF16};
 
-static const std::initializer_list<op::DataType> AICORE_910_95_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> AICORE_950_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16,  op::DataType::DT_BOOL,
     op::DataType::DT_INT8,  op::DataType::DT_UINT8,   op::DataType::DT_INT16, op::DataType::DT_UINT16,
     op::DataType::DT_INT32, op::DataType::DT_UINT32,  op::DataType::DT_INT64, op::DataType::DT_UINT64};
@@ -42,8 +42,8 @@ static const std::initializer_list<op::DataType> AICORE_910_95_DTYPE_SUPPORT_LIS
 static bool IsAiCoreSupport(const aclTensor* self)
 {
   auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
-  if (socVersion == op::SocVersion::ASCEND910_95) {
-    return CheckType(self->GetDataType(), AICORE_910_95_DTYPE_SUPPORT_LIST);
+  if (socVersion == op::SocVersion::ASCEND950) {
+    return CheckType(self->GetDataType(), AICORE_950_DTYPE_SUPPORT_LIST);
   } else {
     return CheckType(self->GetDataType(), AICORE910_DTYPE_SUPPORT_LIST);
   }

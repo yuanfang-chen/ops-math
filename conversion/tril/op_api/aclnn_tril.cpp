@@ -41,7 +41,7 @@ static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910B = {
     op::DataType::DT_BOOL,  op::DataType::DT_BF16,    op::DataType::DT_UINT16, op::DataType::DT_UINT32,
     op::DataType::DT_UINT64};
 
-static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910_95 = {
+static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_950 = {
     op::DataType::DT_UINT8,  op::DataType::DT_INT8,      op::DataType::DT_INT16,    op::DataType::DT_INT32,
     op::DataType::DT_INT64,  op::DataType::DT_FLOAT16,   op::DataType::DT_FLOAT,    op::DataType::DT_DOUBLE,
     op::DataType::DT_BOOL,   op::DataType::DT_BF16,      op::DataType::DT_UINT16,   op::DataType::DT_UINT32,
@@ -52,8 +52,8 @@ static inline const std::initializer_list<DataType>& GetDtypeSupportList()
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
         return DTYPE_SUPPORT_LIST_910B;
-    } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
-        return DTYPE_SUPPORT_LIST_910_95;
+    } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
+        return DTYPE_SUPPORT_LIST_950;
     }
     return DTYPE_SUPPORT_LIST_910;
 }

@@ -44,7 +44,7 @@ static const int8_t MAX_MASK_NUM = -1;
 static const std::initializer_list<op::DataType> ASCEND910_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16};
 
-static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> ASCEND950_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16};
 
 static const std::initializer_list<op::DataType> MASK_DTYPE_SUPPORT_LIST = {op::DataType::DT_UINT8};
@@ -70,10 +70,10 @@ static inline const std::initializer_list<op::DataType>& GetDtypeSupportListBySo
 {
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     switch (socVersion) {
-        case SocVersion::ASCEND910_95:
+        case SocVersion::ASCEND950:
         case SocVersion::ASCEND910B:
         case SocVersion::ASCEND910_93: {
-            return ASCEND910_95_DTYPE_SUPPORT_LIST;
+            return ASCEND950_DTYPE_SUPPORT_LIST;
         }
         case SocVersion::ASCEND910: {
             return ASCEND910_DTYPE_SUPPORT_LIST;
@@ -91,7 +91,7 @@ static bool CheckDtypeValid(const aclTensor* input, const aclTensor* out, const 
     const std::initializer_list<op::DataType> dtypeSupportList = GetDtypeSupportListBySocVersion();
     OP_CHECK_DTYPE_NOT_SUPPORT(input, dtypeSupportList, return false);
     // 检查input的数据类型是否在支持列表内
-    OP_CHECK_DTYPE_NOT_SUPPORT(input, ASCEND910_95_DTYPE_SUPPORT_LIST, return false);
+    OP_CHECK_DTYPE_NOT_SUPPORT(input, ASCEND950_DTYPE_SUPPORT_LIST, return false);
 
     // 检查mask的数据类型是否在支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(maskOut, MASK_DTYPE_SUPPORT_LIST, return false);
