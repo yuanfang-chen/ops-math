@@ -13,7 +13,7 @@
 #include "random/dsa_gen_bit_mask/op_host/op_api/dsa_gen_bit_mask.h"
 #include "aclnn_kernels/contiguous.h"
 #include "dropout_do_mask.h"
-#include "random/stateless_drop_out_gen_mask/op_api/stateless_dropout_gen_mask.h"
+#include "random/stateless_drop_out_gen_mask/op_host/op_api/stateless_dropout_gen_mask.h"
 #include "math/zero_op/op_api/zero_op.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
@@ -56,14 +56,13 @@ static inline bool CheckNotNull(const aclTensor* self, const aclTensor* mask, co
 
 static inline const std::initializer_list<op::DataType>& GetDtypeSupportListBySocVersion()
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    switch (socVersion) {
-        case SocVersion::ASCEND910B:
-        case SocVersion::ASCEND910_95:
-        case SocVersion::ASCEND910_93: {
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    switch (npuArch) {
+        case NpuArch::DAV_2201:
+        case NpuArch::DAV_3510: {
             return ASCEND910B_DTYPE_SUPPORT_LIST;
         }
-        case SocVersion::ASCEND910: {
+        case NpuArch::DAV_1001: {
             return ASCEND910_DTYPE_SUPPORT_LIST;
         }
         default: {
@@ -163,15 +162,21 @@ aclnnStatus aclnnDropoutDoMaskGetWorkspaceSize(
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
-    // 固定写法，参数检查
-    auto ret = CheckParams(self, mask, prob, out);
-    CHECK_RET(ret == ACLNN_SUCCESS, ret);
-
     if (self->IsEmpty()) {
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
+    
+    if (mask->IsEmpty()) {
+        *workspaceSize = 0;
+        uniqueExecutor.ReleaseTo(executor);
+        return ACLNN_SUCCESS;
+    }
+    
+    // 固定写法，参数检查
+    auto ret = CheckParams(self, mask, prob, out);
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     // 固定写法，将输入input转换成连续的tensor
     auto inputContiguous = l0op::Contiguous(self, uniqueExecutor.get());
