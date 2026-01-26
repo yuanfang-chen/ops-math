@@ -10,50 +10,54 @@
 
 /*!
  * \file reduce_all_tiling_data.h
- * \brief tiling data struct for ReduceAll operator
+ * \brief ReduceAll tiling data structure definition
+ *
+ * TilingData 是 Host 与 Device 之间的"契约"，包含 Kernel 执行所需的全部信息。
  */
 
-#ifndef __REDUCE_ALL_TILING_DATA_H__
-#define __REDUCE_ALL_TILING_DATA_H__
+#ifndef REDUCE_ALL_TILING_DATA_H_
+#define REDUCE_ALL_TILING_DATA_H_
 
 #include <cstdint>
 
-// 支持的最大维度数
-constexpr int32_t MAX_DIM_NUM = 8;
-
-/**
- * @brief ReduceAll Tiling 
- */
 struct ReduceAllTilingData {
-    // ========== 基础形状参数 ==========
-    int64_t totalOutputElements;    // 输出元素总数 = 所有保留轴维度的乘积
-    int64_t reduceElements;    // 每次聚合的元素数 = 所有聚合轴维度的乘积
+    // ========== 基础信息 ==========
+    uint64_t totalInputSize;   // 输入张量总元素数
+    uint64_t totalOutputSize;  // 输出张量总元素数
+    uint64_t reduceSize;       // 每个 output 需要聚合的元素数
 
-    // ========== 多核划分参数 ==========
-    int64_t coreOutputNum;          // 每个核心处理的输出元素数量（均匀分配部分）
-    int64_t tailCoreNum;            // 需要额外处理一个输出元素的核心数量（余数分配）
+    // ========== 8D 规范化 Shape ==========
+    uint32_t dims[8];
 
-    // ========== Tile 分块参数 ==========
-    int64_t tileSize;               // 每个 tile 的大小（元素数）= tileBatchNum * reduceElements
-    int64_t tileBatchNum;           // 每个 tile 处理的完整聚合数量（>= 1）
+    // 格式标志
+    uint32_t isKRKR;  // 1: KRKRKRKR 格式, 0: RKRKRKRK 格式
 
-    // 小核的 tile 参数（blockIdx >= tailCoreNum）
-    int64_t tileNum;                // 小核的 tile 数量
-    int64_t tailTileSize;           // 小核最后一个 tile 的大小
+    // ========== 切分信息 ==========
+    uint32_t tileSize;         // 每个 Tile 的元素数量
+    uint32_t splitAxisIndex;   // 切分轴在 dims 中的索引（0-7）
+    uint32_t splitAxisOuter;   // 切分轴分解后的外层大小 C1
+    uint32_t splitAxisInner;   // 切分轴分解后的内层大小 C2
+    uint32_t totalTileCount;   // 总 Tile 数量
 
-    // 大核的 tile 参数（blockIdx < tailCoreNum）
-    int64_t bigCoreTileNum;         // 大核的 tile 数量
-    int64_t bigCoreTailTileSize;    // 大核最后一个 tile 的大小
+    // ========== Tile 内部结构 ==========
+    uint32_t tileKSize;  // 每个 Tile 内的 K 维度乘积（输出元素数）
+    uint32_t tileRSize;  // 每个 Tile 内的 R 维度乘积（每个输出的聚合数）
 
-    // ========== 保留轴参数（用于计算 base_offset）==========
-    int32_t keptAxisNum;                    // 保留轴数量
-    int64_t keptShape[MAX_DIM_NUM];         // 保留轴的形状
-    int64_t keptStrides[MAX_DIM_NUM];       // 保留轴的步长（在原始张量中）
+    // 切分点左侧的信息
+    uint32_t leftKSize;  // 切分点左侧 K 维度乘积（独立的 Tile 组数）
+    uint32_t leftRSize;  // 切分点左侧 R 维度乘积（同组 Tile 需聚合次数）
 
-    // ========== 聚合轴参数（用于计算 relative_offset）==========
-    int32_t reducedAxisNum;                 // 聚合轴数量
-    int64_t reducedShape[MAX_DIM_NUM];      // 聚合轴的形状
-    int64_t reducedStrides[MAX_DIM_NUM];    // 聚合轴的步长（在原始张量中）
+    // ========== 核间分配 ==========
+    uint32_t coreNum;    // 使用的核心数
+
+    // ========== 特殊情况标志 ==========
+    uint32_t isAllReduce;   // 全规约模式
+    uint32_t isEmptyInput;  // 输入 shape 包含 0
+
+    // ========== 对齐信息 ==========
+    uint32_t tileSizeAligned;    // 对齐到 32 字节后的 Tile 大小
+    uint32_t rightPadding;       // 右侧填充元素数
+    uint32_t outputSizeAligned;  // 输出大小对齐到 32
 };
 
-#endif // __REDUCE_ALL_TILING_DATA_H__
+#endif  // REDUCE_ALL_TILING_DATA_H_

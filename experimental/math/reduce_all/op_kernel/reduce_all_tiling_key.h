@@ -13,25 +13,20 @@
  * \brief ReduceAll tiling key declaration
  */
 
-#ifndef __REDUCE_ALL_TILING_KEY_H__
-#define __REDUCE_ALL_TILING_KEY_H__
+#ifndef REDUCE_ALL_TILING_KEY_H_
+#define REDUCE_ALL_TILING_KEY_H_
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
-/**
- * @brief Tiling Key 定义
- * ReduceAll 只支持 int8 (bool) 类型，因此 tiling key 只有一个值
- */
-
-#define REDUCE_ALL_KEY_INT8   0   // int8 (bool)
+#define REDUCE_ALL_KEY_INT8 0
 
 ASCENDC_TPL_ARGS_DECL(
     ReduceAll,
-    ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST,
-        REDUCE_ALL_KEY_INT8));
+    ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, REDUCE_ALL_KEY_INT8));
 
-ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(
-    ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST,
-        REDUCE_ALL_KEY_INT8)));
+ASCENDC_TPL_SEL(
+    ASCENDC_TPL_ARGS_SEL(
+        ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, REDUCE_ALL_KEY_INT8)),
+);
 
-#endif // __REDUCE_ALL_TILING_KEY_H__
+#endif  // REDUCE_ALL_TILING_KEY_H_
