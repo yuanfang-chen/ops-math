@@ -16,6 +16,7 @@
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 #include "op_util.h"
+#include "util/shape_util.h"
 
 using namespace ge;
 namespace ops {
@@ -65,8 +66,20 @@ ge::graphStatus InfershapeForDropOutV3(gert::InferShapeContext* context)
     gert::Shape* maskOutputShape = context->GetOutputShape(DropOutV3_OUT_MASK_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, maskOutputShape);
 
+    // unknown rank & shape
+    if (Ops::Base::IsUnknownRank(*xInputShape)) {
+        Ops::Base::SetUnknownRank(*yOutputShape);
+        Ops::Base::SetUnknownRank(*maskOutputShape);
+        return ge::GRAPH_SUCCESS;
+    }
+    int64_t xDimNum = xInputShape->GetDimNum();
+    if (Ops::Base::IsUnknownShape(*xInputShape)) {
+        Ops::Base::SetUnknownShape(xDimNum, *yOutputShape);
+        Ops::Base::SetUnknownShape(1, *maskOutputShape);
+        return ge::GRAPH_SUCCESS;
+    }
+
     // 设置out输出
-    int64_t xDimNum = static_cast<int64_t>(xInputShape->GetDimNum());
     yOutputShape->SetDimNum(xDimNum);
     for (int64_t i = 0; i < xDimNum; i++) {
         yOutputShape->SetDim(i, xInputShape->GetDim(i));
@@ -77,16 +90,6 @@ ge::graphStatus InfershapeForDropOutV3(gert::InferShapeContext* context)
     int64_t maskSize = (xShapeSize + MASK_ALIGN_SIZE - 1) / MASK_ALIGN_SIZE * MASK_ALIGN_SIZE / MASK_BIT_TO_UINT8;
     maskOutputShape->SetDimNum(1);
     maskOutputShape->SetDim(0, maskSize);
-
-    // 输入输出校验
-    OP_CHECK_IF(
-        xInputShape->GetDimNum() != yOutputShape->GetDimNum(),
-        OP_LOGE(
-            context->GetNodeName(), "%s",
-            ConcatString(
-                "Shape of input [", xInputShape->GetDimNum(), "] should be be match with output [",
-                yOutputShape->GetDimNum(), "]").c_str()),
-        return GRAPH_FAILED);
 
     OP_LOGI(context->GetNodeName(), "xInputShape = %s.", Ops::Base::ToString(*xInputShape).c_str());
     OP_LOGI(context->GetNodeName(), "yOutputShape = %s.", Ops::Base::ToString(*yOutputShape).c_str());
