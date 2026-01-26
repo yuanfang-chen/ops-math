@@ -73,7 +73,7 @@ aclnnStatus aclnnTanhBackward(
       <td>gradOutput</td>
       <td>输入</td>
       <td>公式中的输入<code>gradOutput</code>，Device侧的aclTensor。</td>
-      <td>shape需要与output一致或满足<a href="../../../docs/zh/context/broadcast关系.md">broadcast关系</a>。</td>
+      <td><ul><li>与output、gradInput的数据格式一致。</li><li>与output、gradInput的shape一致或满足<a href="../../../docs/zh/context/broadcast关系.md">broadcast关系</a>。</li><li>与output、gradInput的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -83,7 +83,7 @@ aclnnStatus aclnnTanhBackward(
       <td>output</td>
       <td>输入</td>
       <td>公式中的输入<code>output</code>，Device侧的aclTensor。</td>
-      <td>shape需要与gradOutput一致或满足<a href="../../../docs/zh/context/broadcast关系.md">broadcast关系</a>。</td>
+      <td><ul><li>与gradOutput、gradInput的数据格式一致。</li><li>与gradOutput、gradInput的shape一致或满足<a href="../../../docs/zh/context/broadcast关系.md">broadcast关系</a>。</li><li>与gradOutput、gradInput的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -93,7 +93,7 @@ aclnnStatus aclnnTanhBackward(
       <td>gradInput</td>
       <td>输出</td>
       <td>公式中的<code>gradInput</code>，Device侧的aclTensor。</td>
-      <td>shape需要与gradOutput，output一致或是gradOutput与output broadcast之后的shape。</td>
+      <td><ul><li>与gradOutput、output的数据格式一致。</li><li>与gradOutput、output的shape一致或是gradOutput与output broadcast之后的shape。</li><li>与gradOutput、output的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
