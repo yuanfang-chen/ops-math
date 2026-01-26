@@ -33,6 +33,7 @@ operator_group_1:
   - broadcast_to
   - bitwise_and
   - bitwise_or
+  - bitwise_xor
   - ceil
   - cos
   - cast
