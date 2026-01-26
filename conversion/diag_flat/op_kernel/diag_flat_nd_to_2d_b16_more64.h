@@ -26,7 +26,7 @@ template <typename T>
 class DiagFlatND2To2DB16More64
 {
 public:
-    __aicore__ inline DiagFlatND2To2DB16More64() = default;
+    __aicore__ inline DiagFlatND2To2DB16More64(AscendC::TPipe *p) : pipe(p){};
     __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* tilingData);
     __aicore__ inline void Process();
 
@@ -48,7 +48,7 @@ private:
     };
 
 private:
-    TPipe pipe;
+    TPipe *pipe;
     TQue<QuePosition::VECIN, 1> inputQueue_;
     TQue<QuePosition::VECOUT, 1> outputQueue_;
     TBuf<QuePosition::VECCALC> assistBuf_;
@@ -107,7 +107,7 @@ __aicore__ inline void DiagFlatND2To2DB16More64<T>::Init(
 
     // 核间同步
     syncGlobal_.SetGlobalBuffer((__gm__ int32_t*)workspace, 1024 * sizeof(int32_t));
-    pipe.InitBuffer(workQueue_, 1, totalCoreNum_ * 8 * sizeof(int32_t));
+    pipe->InitBuffer(workQueue_, 1, totalCoreNum_ * 8 * sizeof(int32_t));
 
     // gm输出进行清零
     int32_t coreNum = totalCoreNum_;
@@ -146,8 +146,8 @@ __aicore__ inline void DiagFlatND2To2DB16More64<T>::Init(
         (inputNum_ + abs(offset_)) * (inputNum_ + abs(offset_)) * 2);
 
     // 申请内存空间
-    pipe.InitBuffer(inputQueue_, 1, 128 * sizeof(int64_t));
-    pipe.InitBuffer(outputQueue_, 1, 64 * 128 * sizeof(int64_t));
+    pipe->InitBuffer(inputQueue_, 1, 128 * sizeof(int64_t));
+    pipe->InitBuffer(outputQueue_, 1, 64 * 128 * sizeof(int64_t));
 }
 
 template <typename T>
@@ -257,7 +257,7 @@ __aicore__ inline void DiagFlatND2To2DB16More64<T>::Process()
 template <typename T>
 __aicore__ inline void DiagFlatND2To2DB16More64<T>::CreateAuxMatrix()
 {
-    pipe.InitBuffer(assistBuf_, 64 * 128 * sizeof(int64_t));
+    pipe->InitBuffer(assistBuf_, 64 * 128 * sizeof(int64_t));
     LocalTensor<int16_t> ubAssist = assistBuf_.Get<int16_t>();
 
     constexpr int64_t loops = 64 * 4;
@@ -295,7 +295,7 @@ __aicore__ inline void DiagFlatND2To2DB16More64<T>::MemSetZero(GlobalTensor<U> g
     uint32_t round = int16Size / popSize;
     uint32_t tail = int16Size % popSize;
     uint32_t roundSize = round != 0 ? popSize : 0;
-    DuplicateImpl<int16_t>((__ubuf__ int16_t*)popBuffer.GetPhyAddr(), 0, popSize);
+    AscendC::Duplicate<int16_t>(popBuffer, static_cast<int16_t>(0), popSize);
     event_t eventIDVToMTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
     SetFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
     WaitFlag<HardEvent::V_MTE3>(eventIDVToMTE3);

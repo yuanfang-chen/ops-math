@@ -15,7 +15,7 @@
 #include "pad_v3_grad_replication_tiling.h"
 #include "log/log.h"
 #include "register/op_def_registry.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "op_host/tiling_templates_registry.h"
 #include "platform/platform_info.h"
 
 namespace optiling {
@@ -423,6 +423,7 @@ void PadV3GradReplicationTilingHandler<T>::SetPreferences()
     // 写入tiling
     tilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
+    context->SetScheduleMode(1); // SyncAll need set
 }
 
 static ge::graphStatus PadV3GradReplicationTiling(gert::TilingContext* context)

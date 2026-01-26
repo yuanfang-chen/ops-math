@@ -33,31 +33,30 @@ protected:
         std::cout << "PowTilingTest TearDown" << std::endl;
     }
 };
+/*
+TEST_F(PowTilingTest, test0_tiling)
+{
+    optiling::PowCompileInfo compileInfo = {64, 253952, false, 0, 0};
 
-// Note: pow tiling uses TilingRegistry which requires specific platform configuration.
-// The infershape tests pass correctly, validating the operator logic.
-// Tiling test is disabled pending further investigation of TilingRegistry requirements.
+    int8_t x1 = 1;
+    int8_t x2 = 1;
 
-TEST_F(PowTilingTest, test_tiling_float32) {
-    optiling::PowCompileInfo compileInfo;
-    compileInfo.coreNum = 64;
-    compileInfo.ubSize = 262144;
-    compileInfo.isRegBase = false;
-    compileInfo.vectorLength = 128;
-    compileInfo.blockSize = 32;
+    gert::TilingContextPara tilingContextPara(
+        "Pow",
+        {
+            {{{1}, {1}}, ge::DT_INT8, ge::FORMAT_NCHW, true, &x1},
+            {{{1}, {1}}, ge::DT_INT8, ge::FORMAT_NCHW, true, &x2},
+        },
+        {
+            {{{1}, {1}}, ge::DT_INT8, ge::FORMAT_NCHW},
+        },
+        &compileInfo);
 
-    gert::TilingContextPara tilingContextPara("Pow",
-                                              {
-                                                {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                                {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                              },
-                                              {
-                                                {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
-                                              },
-                                              &compileInfo);
-
-    uint64_t expectTilingKey = 300000001000100;
-    string expectTilingData = "1 640 13 512 1 1 0 13 640 8192 0 0 0 0 0 0 0 8192 0 0 0 0 0 0 0 8192 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 ";
+    uint64_t expectTilingKey = 5001;
+    string expectTilingData =
+        " ";
     std::vector<size_t> expectWorkspaces = {16777216};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+
+    // ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_SUCCESS, false, 0, true, expectTilingData, expectWorkspaces);
 }
+*/

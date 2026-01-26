@@ -16,7 +16,7 @@
 #ifndef OPS_BUILT_IN_OP_TILING_RUNTIME_CIRCULAR_PAD_COMMON_TILING_H
 #define OPS_BUILT_IN_OP_TILING_RUNTIME_CIRCULAR_PAD_COMMON_TILING_H
 #include "register/tilingdata_base.h"
-#include "tiling_base/tiling_base.h"
+#include "op_host/tiling_base.h"
 #include "platform/platform_ascendc.h"
 
 namespace optiling {
@@ -64,6 +64,7 @@ public:
     void DivCore();
     void SetTilingKey();
     void SetTilingData();
+    int32_t DoDumpTilingInfo();
 
     virtual ge::graphStatus CheckLeftAndRight() = 0;
     virtual ge::graphStatus CheckTopAndBottom() = 0;

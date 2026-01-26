@@ -15,7 +15,7 @@ else()
   add_library(${COMMON_NAME}_obj OBJECT)
 endif()
 
-file(GLOB CPP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/tiling_base/*.cpp")
+file(GLOB CPP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/op_host/*.cpp")
 
 target_sources(${COMMON_NAME}_obj PRIVATE ${CPP_SOURCES})
 
@@ -26,6 +26,7 @@ target_include_directories(${COMMON_NAME}_obj
   ${PLATFORM_INC_DIRS}
   ${METADEF_INCLUDE_DIRS}
   ${OPS_MATH_DIR}/common/inc
+  ${ASCEND_DIR}/pkg_inc
 )
 
 target_link_libraries(${COMMON_NAME}_obj
@@ -34,9 +35,11 @@ target_link_libraries(${COMMON_NAME}_obj
   tiling_api
 )
 
-file(GLOB CURRENT_DIRS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
-foreach(SUB_DIR ${CURRENT_DIRS})
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${SUB_DIR}/framework/CMakeLists.txt")
-        add_subdirectory(${SUB_DIR}/framework)
-    endif()
-endforeach()
+if(NOT ENABLE_EXPERIMENTAL)
+  file(GLOB CURRENT_DIRS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
+  foreach(SUB_DIR ${CURRENT_DIRS})
+      if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${SUB_DIR}/framework/CMakeLists.txt")
+          add_subdirectory(${SUB_DIR}/framework)
+      endif()
+  endforeach()
+endif()
