@@ -950,22 +950,25 @@ parse_changed_files() {
     echo "ALL UT is triggered!"
     return
   fi
-  if [[ ("$related_ut" =~ "OP_HOST_UT" || "$related_ut" =~ "OP_GRAPH_UT") && "$OP_HOST" == "TRUE" ]] ; then
+  if [[ "$related_ut" =~ "OP_HOST_UT" || "$related_ut" =~ "OP_GRAPH_UT" ]]; then
     echo "OP_HOST_UT is triggered!"
     OP_HOST_UT=TRUE
+    OP_HOST=TRUE
     OP_KERNEL_UT=TRUE
     OP_KERNEL=TRUE
     OP_GRAPH=TRUE
     ENABLE_CUSTOM=TRUE
   fi
-  if [[ "$related_ut" =~ "OP_API_UT" && "$OP_API" == "TRUE" ]]; then
+  if [[ "$related_ut" =~ "OP_API_UT" ]]; then
     echo "OP_API_UT is triggered!"
     OP_API_UT=TRUE
+    OP_API=TRUE
     ENABLE_CUSTOM=TRUE
   fi
-  if [[ "$related_ut" =~ "OP_KERNEL_UT" && "$OP_KERNEL" == "TRUE" ]]; then
+  if [[ "$related_ut" =~ "OP_KERNEL_UT" ]]; then
     echo "OP_KERNEL_UT is triggered!"
     OP_KERNEL_UT=TRUE
+    OP_KERNEL=TRUE
     ENABLE_CUSTOM=TRUE
   fi
 }
