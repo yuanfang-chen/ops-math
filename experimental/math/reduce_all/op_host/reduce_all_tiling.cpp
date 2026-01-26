@@ -11,6 +11,11 @@
 /*!
  * \file reduce_all_tiling.cpp
  * \brief ReduceAll tiling function implementation
+ *
+ * 实现基于基本块的切分策略：
+ * 1. 轴融合：合并连续的 R 轴和 K 轴
+ * 2. 确定基本块：从右向左扫描找到切分轴
+ * 3. 按基本块均匀分核
  */
 
 #include <algorithm>
@@ -27,51 +32,24 @@
 namespace optiling {
 
 const uint32_t BLOCK_SIZE = 32;
-const uint32_t MAX_DIMS = 8;
-const uint32_t BUFFER_FACTOR = 6;
+const uint32_t UB_BUFFER_FACTOR = 48;  // 根据设计文档: (8+8)*2 + 16 = 48
 const uint32_t MIN_TILE_SIZE = 256;
 
 struct ReduceAllCompileInfo {};
-
-struct Segment {
-    char type;
-    uint64_t size;
-};
 
 static inline uint32_t AlignUp(uint32_t value, uint32_t alignment)
 {
     return ((value + alignment - 1) / alignment) * alignment;
 }
 
-static uint32_t ComputeOptimalInnerSize(uint32_t D, uint32_t targetInner)
+static inline uint32_t AlignDown(uint32_t value, uint32_t alignment)
 {
-    if (D <= targetInner) {
-        return D;
-    }
-
-    uint32_t bestFactor = 1;
-    uint32_t sqrtD = static_cast<uint32_t>(std::sqrt(static_cast<double>(D)));
-
-    for (uint32_t factor = 1; factor <= sqrtD; ++factor) {
-        if (D % factor == 0) {
-            if (factor <= targetInner && factor > bestFactor) {
-                if (factor % BLOCK_SIZE == 0 || bestFactor % BLOCK_SIZE != 0) {
-                    bestFactor = factor;
-                }
-            }
-
-            uint32_t complementFactor = D / factor;
-            if (complementFactor <= targetInner && complementFactor > bestFactor) {
-                if (complementFactor % BLOCK_SIZE == 0 || bestFactor % BLOCK_SIZE != 0) {
-                    bestFactor = complementFactor;
-                }
-            }
-        }
-    }
-
-    return bestFactor;
+    return (value / alignment) * alignment;
 }
 
+/**
+ * @brief 解析并验证输入参数
+ */
 static bool ParseAndValidate(const gert::Shape& inputShape,
                              const int64_t* axesData,
                              size_t axesCount,
@@ -92,6 +70,7 @@ static bool ParseAndValidate(const gert::Shape& inputShape,
         totalInputSize *= static_cast<uint64_t>(dimVal);
     }
 
+    // 空 axes 表示全规约
     if (axesCount == 0) {
         isFullReduce = true;
         normalizedAxes.clear();
@@ -107,6 +86,7 @@ static bool ParseAndValidate(const gert::Shape& inputShape,
     for (size_t i = 0; i < axesCount; ++i) {
         int64_t axis = axesData[i];
 
+        // 处理负数索引
         if (axis < 0) {
             axis += ndim;
         }
@@ -115,6 +95,7 @@ static bool ParseAndValidate(const gert::Shape& inputShape,
             return false;
         }
 
+        // 检查重复
         if (std::find(normalizedAxes.begin(), normalizedAxes.end(), axis) != normalizedAxes.end()) {
             return false;
         }
@@ -128,267 +109,195 @@ static bool ParseAndValidate(const gert::Shape& inputShape,
     return true;
 }
 
-static void BuildSegments(const gert::Shape& inputShape,
-                          const std::vector<int64_t>& normalizedAxes,
-                          std::vector<Segment>& segments,
-                          char& innermostType)
+/**
+ * @brief 轴融合：将连续的 R 轴和 K 轴合并
+ *
+ * 例如:
+ * shape=[2,3,4,5,6] axes=[1,2,3,4] -> fusedShape=[2, 360] fusedAxes=[0, 1]（第1轴是R）
+ * shape=[2,3,4,5,6] axes=[1,2,4]   -> fusedShape=[2, 12, 5, 6] fusedAxes=[0, 1, 0, 1]
+ */
+static void FuseAxes(const gert::Shape& inputShape,
+                     const std::vector<int64_t>& normalizedAxes,
+                     std::vector<uint32_t>& fusedDims,
+                     std::vector<uint32_t>& fusedIsReduce)
 {
     size_t ndim = inputShape.GetDimNum();
-
     if (ndim == 0) {
-        segments.clear();
-        innermostType = 'K';
+        fusedDims.clear();
+        fusedIsReduce.clear();
         return;
     }
 
-    std::vector<char> axisTypes(ndim, 'K');
+    // 标记每个轴是 R 还是 K
+    std::vector<bool> isReduceAxis(ndim, false);
     for (int64_t axis : normalizedAxes) {
-        axisTypes[static_cast<size_t>(axis)] = 'R';
+        isReduceAxis[static_cast<size_t>(axis)] = true;
     }
 
-    segments.clear();
+    fusedDims.clear();
+    fusedIsReduce.clear();
 
-    char currentType = axisTypes[ndim - 1];
+    // 从最内层(右侧)向外扫描，合并连续同类型轴
+    bool currentIsReduce = isReduceAxis[ndim - 1];
     uint64_t currentSize = static_cast<uint64_t>(inputShape.GetDim(ndim - 1));
 
     for (int64_t i = static_cast<int64_t>(ndim) - 2; i >= 0; --i) {
         size_t idx = static_cast<size_t>(i);
-        if (axisTypes[idx] == currentType) {
+        if (isReduceAxis[idx] == currentIsReduce) {
             currentSize *= static_cast<uint64_t>(inputShape.GetDim(idx));
         } else {
-            segments.insert(segments.begin(), Segment{currentType, currentSize});
-            currentType = axisTypes[idx];
+            // 类型变化，保存当前段
+            fusedDims.insert(fusedDims.begin(), static_cast<uint32_t>(currentSize));
+            fusedIsReduce.insert(fusedIsReduce.begin(), currentIsReduce ? 1 : 0);
+
+            currentIsReduce = isReduceAxis[idx];
             currentSize = static_cast<uint64_t>(inputShape.GetDim(idx));
         }
     }
 
-    segments.insert(segments.begin(), Segment{currentType, currentSize});
-    innermostType = segments.empty() ? 'K' : segments.back().type;
+    // 保存最后一段
+    fusedDims.insert(fusedDims.begin(), static_cast<uint32_t>(currentSize));
+    fusedIsReduce.insert(fusedIsReduce.begin(), currentIsReduce ? 1 : 0);
 }
 
-static void NormalizeTo8D(const std::vector<Segment>& segments,
-                          char innermostType,
-                          ReduceAllTilingData* tiling)
+/**
+ * @brief 计算 TileSize 上限
+ *
+ * 根据设计文档：
+ * UB 分配：输入 R*K 个 int8，输出 K 个 int8（双缓冲）
+ * innerR 模式需要 R*K 个 fp16 的 workBuffer
+ * (tileSize * 8 + tileSize * 8) * 2 + tileSize * 16 <= ubSize
+ * tileSize = ubSize / 48
+ */
+static uint32_t ComputeMaxTileSize(uint64_t ubSize)
 {
-    std::vector<char> targetTypes(MAX_DIMS);
-    if (innermostType == 'R') {
-        tiling->isKRKR = 1;
-        for (uint32_t i = 0; i < MAX_DIMS; ++i) {
-            targetTypes[i] = (i % 2 == 0) ? 'R' : 'K';
-        }
-    } else {
-        tiling->isKRKR = 0;
-        for (uint32_t i = 0; i < MAX_DIMS; ++i) {
-            targetTypes[i] = (i % 2 == 0) ? 'K' : 'R';
-        }
-    }
-
-    for (uint32_t i = 0; i < MAX_DIMS; ++i) {
-        tiling->dims[i] = 1;
-    }
-
-    if (!segments.empty()) {
-        int64_t segIdx = static_cast<int64_t>(segments.size()) - 1;
-        uint32_t dimIdx = 0;
-
-        while (segIdx >= 0 && dimIdx < MAX_DIMS) {
-            const Segment& seg = segments[static_cast<size_t>(segIdx)];
-            char expectedType = targetTypes[dimIdx];
-
-            if (seg.type == expectedType) {
-                tiling->dims[dimIdx] = static_cast<uint32_t>(seg.size);
-                --segIdx;
-                ++dimIdx;
-            } else {
-                ++dimIdx;
-            }
-        }
-    }
-
-    uint64_t productK = 1;
-    uint64_t productR = 1;
-
-    for (uint32_t i = 0; i < MAX_DIMS; ++i) {
-        if (targetTypes[i] == 'K') {
-            productK *= tiling->dims[i];
-        } else {
-            productR *= tiling->dims[i];
-        }
-    }
-
-    tiling->totalOutputSize = productK;
-    tiling->reduceSize = productR;
-}
-
-static void ComputeTileStructure(ReduceAllTilingData* tiling)
-{
-    uint32_t splitAxisIndex = tiling->splitAxisIndex;
-
-    auto getType = [tiling](uint32_t i) -> char {
-        if (tiling->isKRKR) {
-            return (i % 2 == 0) ? 'R' : 'K';
-        } else {
-            return (i % 2 == 0) ? 'K' : 'R';
-        }
-    };
-
-    uint32_t tileK = 1;
-    uint32_t tileR = 1;
-
-    for (uint32_t i = 0; i < splitAxisIndex; ++i) {
-        if (getType(i) == 'K') {
-            tileK *= tiling->dims[i];
-        } else {
-            tileR *= tiling->dims[i];
-        }
-    }
-
-    if (getType(splitAxisIndex) == 'K') {
-        tileK *= tiling->splitAxisInner;
-    } else {
-        tileR *= tiling->splitAxisInner;
-    }
-
-    tiling->tileKSize = tileK;
-    tiling->tileRSize = tileR;
-
-    uint32_t leftK = 1;
-    uint32_t leftR = 1;
-
-    if (getType(splitAxisIndex) == 'K') {
-        leftK = tiling->splitAxisOuter;
-    } else {
-        leftR = tiling->splitAxisOuter;
-    }
-
-    for (uint32_t i = splitAxisIndex + 1; i < MAX_DIMS; ++i) {
-        if (getType(i) == 'K') {
-            leftK *= tiling->dims[i];
-        } else {
-            leftR *= tiling->dims[i];
-        }
-    }
-
-    tiling->leftKSize = leftK;
-    tiling->leftRSize = leftR;
-}
-
-static void ComputeTilingSplit(ReduceAllTilingData* tiling, uint64_t ubSize)
-{
-    uint32_t maxTileSize = static_cast<uint32_t>(ubSize / BUFFER_FACTOR);
-    maxTileSize = (maxTileSize / BLOCK_SIZE) * BLOCK_SIZE;
+    uint32_t maxTileSize = static_cast<uint32_t>(ubSize / UB_BUFFER_FACTOR);
+    maxTileSize = AlignDown(maxTileSize, BLOCK_SIZE);
 
     if (maxTileSize < MIN_TILE_SIZE) {
         maxTileSize = MIN_TILE_SIZE;
     }
 
-    uint64_t accumSize = 1;
-    int32_t splitAxisIndex = -1;
-
-    for (uint32_t i = 0; i < MAX_DIMS; ++i) {
-        uint64_t newSize = accumSize * tiling->dims[i];
-
-        if (newSize <= maxTileSize) {
-            accumSize = newSize;
-        } else {
-            splitAxisIndex = static_cast<int32_t>(i);
-            break;
-        }
-    }
-
-    if (splitAxisIndex == -1) {
-        splitAxisIndex = MAX_DIMS - 1;
-        tiling->splitAxisIndex = static_cast<uint32_t>(splitAxisIndex);
-        tiling->splitAxisOuter = 1;
-        tiling->splitAxisInner = tiling->dims[splitAxisIndex];
-        tiling->tileSize = static_cast<uint32_t>(tiling->totalInputSize);
-    } else {
-        tiling->splitAxisIndex = static_cast<uint32_t>(splitAxisIndex);
-
-        uint32_t D = tiling->dims[splitAxisIndex];
-        uint32_t targetInner = static_cast<uint32_t>(maxTileSize / accumSize);
-
-        uint32_t C2 = ComputeOptimalInnerSize(D, targetInner);
-        uint32_t C1 = D / C2;
-
-        tiling->splitAxisOuter = C1;
-        tiling->splitAxisInner = C2;
-        tiling->tileSize = static_cast<uint32_t>(C2 * accumSize);
-    }
-
-    uint64_t leftProduct = 1;
-    for (uint32_t i = tiling->splitAxisIndex + 1; i < MAX_DIMS; ++i) {
-        leftProduct *= tiling->dims[i];
-    }
-    tiling->totalTileCount = static_cast<uint32_t>(tiling->splitAxisOuter * leftProduct);
-
-    ComputeTileStructure(tiling);
-
-    tiling->tileSizeAligned = AlignUp(tiling->tileSize, BLOCK_SIZE);
-    tiling->rightPadding = tiling->tileSizeAligned - tiling->tileSize;
-    tiling->outputSizeAligned = AlignUp(static_cast<uint32_t>(tiling->totalOutputSize), BLOCK_SIZE);
+    return maxTileSize;
 }
 
-static void ComputeCoreAllocation(ReduceAllTilingData* tiling, uint32_t availableCores)
+/**
+ * @brief 确定基本块：从右向左扫描，找到第一个累积大小超过 TileSize 的轴
+ *
+ * 切分轴右侧的所有维度构成基本块
+ */
+static void DetermineBasicBlock(const std::vector<uint32_t>& fusedDims,
+                                const std::vector<uint32_t>& fusedIsReduce,
+                                uint32_t maxTileSize,
+                                uint32_t& splitAxisIndex,
+                                uint32_t& basicBlockSize,
+                                uint32_t& innerK,
+                                uint32_t& innerR)
 {
-    if (tiling->isAllReduce) {
-        if (tiling->totalInputSize >= static_cast<uint64_t>(tiling->tileSize) * availableCores) {
-            tiling->coreNum = availableCores;
-        } else {
-            uint32_t neededCores = static_cast<uint32_t>(tiling->totalInputSize / tiling->tileSize);
-            tiling->coreNum = (neededCores > 0) ? neededCores : 1;
-        }
-    } else {
-        uint32_t groupCount = tiling->leftKSize;
+    size_t dimCount = fusedDims.size();
 
-        if (groupCount >= availableCores) {
-            tiling->coreNum = availableCores;
-        } else {
-            tiling->coreNum = (groupCount > 0) ? groupCount : 1;
-        }
-    }
-
-    if (tiling->coreNum == 0) {
-        tiling->coreNum = 1;
-    }
-}
-
-static void HandleEdgeCases(ReduceAllTilingData* tiling, bool hasZeroDim, bool isFullReduce)
-{
-    if (hasZeroDim || tiling->totalInputSize == 0) {
-        tiling->isEmptyInput = 1;
-        if (isFullReduce) {
-            tiling->totalOutputSize = 1;
-        }
-        tiling->outputSizeAligned = AlignUp(static_cast<uint32_t>(tiling->totalOutputSize), BLOCK_SIZE);
+    if (dimCount == 0) {
+        splitAxisIndex = 0;
+        basicBlockSize = 1;
+        innerK = 1;
+        innerR = 1;
         return;
     }
 
-    if (isFullReduce) {
-        tiling->isAllReduce = 1;
-        tiling->totalOutputSize = 1;
-        tiling->outputSizeAligned = AlignUp(1, BLOCK_SIZE);
+    uint64_t accumSize = 1;
+    splitAxisIndex = static_cast<uint32_t>(dimCount);  // 默认不切分
+
+    // 从右(index 0)向左扫描
+    for (size_t i = 0; i < dimCount; ++i) {
+        uint64_t newSize = accumSize * fusedDims[i];
+
+        if (newSize > maxTileSize) {
+            splitAxisIndex = static_cast<uint32_t>(i);
+            break;
+        }
+        accumSize = newSize;
     }
 
-    tiling->isEmptyInput = 0;
+    // 计算基本块大小和 innerK/innerR
+    basicBlockSize = 1;
+    innerK = 1;
+    innerR = 1;
+
+    for (size_t i = 0; i < splitAxisIndex && i < dimCount; ++i) {
+        basicBlockSize *= fusedDims[i];
+        if (fusedIsReduce[i]) {
+            innerR *= fusedDims[i];
+        } else {
+            innerK *= fusedDims[i];
+        }
+    }
+
+    // 如果 splitAxisIndex == dimCount，说明整个张量都能装入一个 tile
+    if (splitAxisIndex >= dimCount) {
+        splitAxisIndex = static_cast<uint32_t>(dimCount - 1);
+        basicBlockSize = static_cast<uint32_t>(accumSize);
+    }
 }
 
-static ge::graphStatus TilingParseForReduceAll([[maybe_unused]] gert::TilingParseContext* context)
+/**
+ * @brief 计算输出地址辅助信息
+ *
+ * 用于从 blockGlobalIdx 计算 output 的 GM 偏移
+ */
+static void ComputeOutputAddressInfo(const std::vector<uint32_t>& fusedDims,
+                                     const std::vector<uint32_t>& fusedIsReduce,
+                                     uint32_t splitAxisIndex,
+                                     ReduceAllTilingData* tiling)
 {
-    return ge::GRAPH_SUCCESS;
+    size_t dimCount = fusedDims.size();
+
+    // 计算基本块外的 K 轴信息
+    tiling->numOuterKAxes = 0;
+
+    uint64_t divisor = 1;
+    uint64_t outputStride = 1;
+
+    // 从切分轴开始向左（高维）遍历
+    for (size_t i = splitAxisIndex; i < dimCount; ++i) {
+        if (!fusedIsReduce[i]) {
+            // 这是一个 K 轴
+            uint32_t idx = tiling->numOuterKAxes;
+            tiling->outerKDivisors[idx] = static_cast<uint32_t>(divisor);
+            tiling->outerKModulos[idx] = fusedDims[i];
+            tiling->outerKStrides[idx] = static_cast<uint32_t>(outputStride);
+
+            outputStride *= fusedDims[i];
+            tiling->numOuterKAxes++;
+        }
+        divisor *= fusedDims[i];
+    }
 }
 
-static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
+/**
+ * @brief 按基本块均匀分核
+ */
+static void ComputeCoreAllocation(ReduceAllTilingData* tiling, uint32_t availableCores)
 {
-    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
-    size_t usrSize = 0;
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
-    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
-    size_t* currentWorkspace = context->GetWorkspaceSizes(1);
-    currentWorkspace[0] = usrSize + sysWorkspaceSize;
-    return ge::GRAPH_SUCCESS;
+    uint32_t totalBlocks = tiling->totalBasicBlocks;
+
+    if (totalBlocks == 0) {
+        tiling->coreNum = 1;
+        tiling->blocksPerCore = 0;
+        tiling->largeCoreCount = 0;
+        return;
+    }
+
+    // 使用的核心数不超过基本块数
+    tiling->coreNum = (totalBlocks < availableCores) ? totalBlocks : availableCores;
+
+    // 均匀分配
+    tiling->blocksPerCore = totalBlocks / tiling->coreNum;
+    tiling->largeCoreCount = totalBlocks % tiling->coreNum;
 }
 
+/**
+ * @brief 主 Tiling 函数
+ */
 static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
@@ -413,13 +322,7 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
         memset_s(tiling, sizeof(ReduceAllTilingData), 0, sizeof(ReduceAllTilingData)) != EOK,
         OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
-    tiling->isAllReduce = 0;
-    tiling->isEmptyInput = 0;
-    tiling->isKRKR = 1;
-    for (uint32_t i = 0; i < MAX_DIMS; ++i) {
-        tiling->dims[i] = 1;
-    }
-
+    // 解析输入参数
     uint64_t totalInputSize = 0;
     std::vector<int64_t> normalizedAxes;
     bool hasZeroDim = false;
@@ -430,15 +333,16 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
         OP_LOGE(context, "ParseAndValidate failed");
         return ge::GRAPH_FAILED;
     }
-    tiling->totalInputSize = totalInputSize;
 
+    tiling->totalInputSize = totalInputSize;
+    tiling->isAllReduce = isFullReduce ? 1 : 0;
+
+    // 处理空输入
     if (hasZeroDim || totalInputSize == 0) {
         tiling->isEmptyInput = 1;
-        tiling->isAllReduce = isFullReduce ? 1 : 0;
+        tiling->totalOutputSize = isFullReduce ? 1 : 0;
 
-        if (isFullReduce) {
-            tiling->totalOutputSize = 1;
-        } else {
+        if (!isFullReduce) {
             uint64_t outputSize = 1;
             for (size_t i = 0; i < inputShape.GetDimNum(); ++i) {
                 bool isReduceAxis = std::find(normalizedAxes.begin(), normalizedAxes.end(),
@@ -457,31 +361,98 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
         uint32_t tilingKey = GET_TPL_TILING_KEY(REDUCE_ALL_KEY_INT8);
         context->SetTilingKey(tilingKey);
 
-        OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
-                    OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
+        // 获取 workspace 大小
+        size_t usrSize = 0;
+        uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+        size_t* currentWorkspace = context->GetWorkspaceSizes(1);
+        currentWorkspace[0] = usrSize + sysWorkspaceSize;
+
         return ge::GRAPH_SUCCESS;
     }
 
-    std::vector<Segment> segments;
-    char innermostType;
-    BuildSegments(inputShape, normalizedAxes, segments, innermostType);
+    // 轴融合
+    std::vector<uint32_t> fusedDims;
+    std::vector<uint32_t> fusedIsReduce;
+    FuseAxes(inputShape, normalizedAxes, fusedDims, fusedIsReduce);
 
-    NormalizeTo8D(segments, innermostType, tiling);
+    // 保存融合结果
+    tiling->fusedDimCount = static_cast<uint32_t>(fusedDims.size());
+    for (size_t i = 0; i < fusedDims.size() && i < REDUCE_ALL_MAX_FUSED_DIMS; ++i) {
+        tiling->fusedDims[i] = fusedDims[i];
+        tiling->fusedAxes[i] = fusedIsReduce[i];
+    }
 
-    ComputeTilingSplit(tiling, ubSize);
+    // 计算输出大小
+    uint64_t totalOutputSize = 1;
+    for (size_t i = 0; i < fusedDims.size(); ++i) {
+        if (!fusedIsReduce[i]) {
+            totalOutputSize *= fusedDims[i];
+        }
+    }
+    tiling->totalOutputSize = totalOutputSize;
 
-    HandleEdgeCases(tiling, hasZeroDim, isFullReduce);
+    // 计算最大 TileSize
+    uint32_t maxTileSize = ComputeMaxTileSize(ubSize);
 
+    // 确定基本块
+    uint32_t splitAxisIndex, basicBlockSize, innerK, innerR;
+    DetermineBasicBlock(fusedDims, fusedIsReduce, maxTileSize,
+                        splitAxisIndex, basicBlockSize, innerK, innerR);
+
+    tiling->splitAxisIndex = splitAxisIndex;
+    tiling->basicBlockSize = basicBlockSize;
+    tiling->innerK = innerK;
+    tiling->innerR = innerR;
+    tiling->splitAxisIsReduce = (splitAxisIndex < fusedDims.size()) ? fusedIsReduce[splitAxisIndex] : 0;
+
+    // 计算总基本块数
+    uint64_t totalBlocks = 1;
+    for (size_t i = splitAxisIndex; i < fusedDims.size(); ++i) {
+        totalBlocks *= fusedDims[i];
+    }
+    tiling->totalBasicBlocks = static_cast<uint32_t>(totalBlocks);
+
+    // 计算每个 Tile 能装多少基本块
+    tiling->blocksPerTile = maxTileSize / basicBlockSize;
+    if (tiling->blocksPerTile == 0) {
+        tiling->blocksPerTile = 1;
+    }
+
+    tiling->tileSize = tiling->blocksPerTile * basicBlockSize;
+    tiling->tileSizeAligned = AlignUp(tiling->tileSize, BLOCK_SIZE);
+
+    // 计算 Tile 内的 K/R 结构
+    tiling->tileInnerK = innerK * ((tiling->splitAxisIsReduce == 0 && splitAxisIndex < fusedDims.size()) ?
+                                   tiling->blocksPerTile : 1);
+    tiling->tileInnerR = innerR * ((tiling->splitAxisIsReduce == 1 && splitAxisIndex < fusedDims.size()) ?
+                                   tiling->blocksPerTile : 1);
+
+    // 计算输出地址辅助信息
+    ComputeOutputAddressInfo(fusedDims, fusedIsReduce, splitAxisIndex, tiling);
+
+    // 核间分配
     ComputeCoreAllocation(tiling, availableCores);
+
+    // 对齐信息
+    tiling->innerKAligned = AlignUp(tiling->innerK, BLOCK_SIZE);
+    tiling->outputSizeAligned = AlignUp(static_cast<uint32_t>(tiling->totalOutputSize), BLOCK_SIZE);
 
     context->SetBlockDim(tiling->coreNum);
 
     uint32_t tilingKey = GET_TPL_TILING_KEY(REDUCE_ALL_KEY_INT8);
     context->SetTilingKey(tilingKey);
 
-    OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
+    // 获取 workspace 大小
+    size_t usrSize = 0;
+    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+    size_t* currentWorkspace = context->GetWorkspaceSizes(1);
+    currentWorkspace[0] = usrSize + sysWorkspaceSize;
 
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus TilingParseForReduceAll([[maybe_unused]] gert::TilingParseContext* context)
+{
     return ge::GRAPH_SUCCESS;
 }
 
