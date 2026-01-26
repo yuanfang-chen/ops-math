@@ -98,6 +98,8 @@ operator_group_3:
   - reduce_min
   - reduce_std_v2
   - reduce_var
+  - diag_flat
+  - diag_v2
 operator_group_4:
   - rfft1_d
   - round
