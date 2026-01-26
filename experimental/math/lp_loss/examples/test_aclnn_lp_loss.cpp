@@ -52,6 +52,10 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   // 调用aclCreateTensor接口创建aclTensor
   *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
                             shape.data(), shape.size(), *deviceAddr);
+  if (*tensor == nullptr) {
+    LOG_PRINT("aclCreateTensor returned nullptr.\n");
+    return -1;
+  }
   return 0;
 }
 
@@ -80,11 +84,11 @@ int main() {
   
   // 根据 reduction 模式决定 Output Shape
   std::vector<int64_t> outShape;
-  if (strcmp(reduction, "none") == 0) {
+    if (strcmp(reduction, "none") == 0) {
       outShape = inputShape;
-  } else {
-      outShape = {}; // 标量
-  }
+    } else {
+      outShape = {1}; // 标量输出形状
+    }
   std::vector<float> outHostData(GetShapeSize(outShape), 0.0f);
 
   // 创建 predict aclTensor
@@ -150,4 +154,5 @@ int main() {
   aclrtResetDevice(deviceId);
   aclFinalize();
   return 0;
+  
 }

@@ -14,7 +14,8 @@ struct LpLossTilingData {
     uint64_t smallTailDataNum;
     uint64_t bigTailDataNum;
     uint64_t tailBlockNum;
-    uint32_t reduction; // [新增] 0: none, 1: mean, 2: sum
+    uint64_t reduction; // [修改] 改为 uint64_t 以保证内存对齐
+    uint64_t bufferNum;
 };
 
 #endif

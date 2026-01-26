@@ -122,21 +122,23 @@ LpLoss算子TBE版本的整体流程图如下图所示：
 - **CopyIn**：按 `tileDataNum` 从 GM 搬运 `predict` 和 `label` 到 UB；开启双 Buffer 交替加速。
 - **Compute**：
   - **精度提升**：若输入为 `fp16` 或 `bf16`，首先调用 Cast 指令将其转换为 `fp32`，以保证差值计算的数值稳定性。
-  - **L1 Loss计算**：在 `fp32` 精度下执行核心公式：
-    1. 计算差值：`diff = Sub(predict, label)`
-    2. 计算绝对值：`res_fp32 = Abs(diff)`
-  - **类型回转**：
-    - 若原输入为 `float32`，保持结果不变。
-    - 若原输入为 `float16`，将 `res_fp32` Cast 回 `float16`。
-    - 若原输入为 `bfloat16`，必须使用 Round 指令将 `res_fp32` 舍入回 `bfloat16`。
   - **归约处理 (根据 reduction)**：
-    - 若 `reduction == 'none'`：直接进入 CopyOut 阶段。
-    - 若 `reduction == 'sum'/'mean'`：在 Kernel 内进行 Block 级规约（ReduceSum），并将结果输出到 Workspace 或通过原子累加实现全局规约（视具体实现架构而定，此处描述基础计算流）。
+    - **路径A：若 reduction == 'none'**
+      - **类型回转**：
+        - 若原输入为 `float32`，保持结果不变。
+        - 若原输入为 `float16`，将 `res_fp32` Cast 回 `float16` 。
+        - 若原输入为 `bfloat16`，使用 Round 指令将 `res_fp32` 舍入回 `bfloat16` 。
+      - 直接进入 CopyOut 阶段。
+    - **路径B：若 reduction == 'sum'/'mean'**
+      - **高精度归约**：必须在 fp32 精度下进行 Block 级规约（ReduceSum），防止低精度累加导致的溢出 。
+      - **Mean处理**：若 `reduction == 'mean'`，需将归约后的结果执行除法操作：`res_fp32 = Div(res_fp32, elem_num)` 。
+      - **类型回转**：
+        - 归约（及平均）完成后，将最终的 scalar 结果从 `float32` 转换回原输入类型（bfloat16 使用 Round，float16 使用 Cast）。
 - **CopyOut**：将计算完成的当前 tile 的 loss 结果写回 GM。
 
 #### 3.2.2.2 AscendC实现流程图
 
-![lp_lossAscend c流程图.png](https://raw.gitcode.com/user-images/assets/8957047/21bcd1ee-af90-469c-9259-096383843f5d/lp_lossAscend_c流程图.png 'lp_lossAscend c流程图.png')
+[![lp_lossAscend c流程图.png](https://raw.gitcode.com/user-images/assets/8957047/e8c08c9c-f8a8-4e2e-b854-b25e025dcad7/lp_lossAscend_c流程图.png 'lp_lossAscend c流程图.png')](
 
 
 

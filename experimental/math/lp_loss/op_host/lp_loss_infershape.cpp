@@ -14,11 +14,11 @@ static ge::graphStatus LpLossInferShape(gert::InferShapeContext* context)
     
     if (reduction != nullptr) {
         std::string reduction_str(reduction);
-        if (reduction_str == "sum" || reduction_str == "mean") {
-             // 标量输出
-             y_shape->SetDimNum(0); 
-             // 或者 y_shape->SetDimNum(1); y_shape->SetDim(0, 1);
-        }
+           if (reduction_str == "sum" || reduction_str == "mean") {
+               // 标量输出：使用 1 维且维度为 1，避免 0 维带来的尺寸歧义
+               y_shape->SetDimNum(1);
+               y_shape->SetDim(0, 1);
+           }
     }
     return ge::GRAPH_SUCCESS;
 }

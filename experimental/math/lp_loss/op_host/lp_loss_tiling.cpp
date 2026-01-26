@@ -9,6 +9,8 @@
 namespace optiling {
 
 const uint32_t BLOCK_SIZE = 32;
+const uint32_t SINGLE_BUFFER_NUM = 1;
+const uint32_t DOUBLE_BUFFER_NUM = 2;
 
 static ge::graphStatus TilingFunc(gert::TilingContext* context)
 {
@@ -46,29 +48,25 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     ge::TypeUtils::GetDataTypeLength(dtype, typeLength);
     if (typeLength == 0) return ge::GRAPH_FAILED;
 
-    // 4. [关键修正] 内存容量估算
-    // Float32: Input(4)*2 + Label(4)*2 + Out(4)*2 + Calc(8) = 32 Bytes
-    // Float16: Input(2)*2 + Label(2)*2 + Out(2)*2 + Calc(16) = 28 Bytes
-    // 使用安全的除数因子防止溢出
+    // reduction 模式下为保证标量结果正确性，强制单核处理（避免多核原子写回的不确定性）
+    if (reductionMode != 0) {
+        coreNum = 1;
+    }
+
+    // 4. 内存容量估算
     uint32_t divFactor = (dtype == ge::DT_FLOAT) ? 32 : 28; 
-    
-    // 如果是 reduction 模式，不需要 Output Queue (节省 Out(type)*2 的空间)，可以适当放宽，
-    // 但为了逻辑简单且安全，统一使用最大占用量计算。
     uint64_t maxDataNumPerCore = ubSize / divFactor;
 
     // 5. 计算分核策略
     uint64_t dataPerCore = (inputNum + coreNum - 1) / coreNum;
     
-    // 32字节对齐
     uint64_t align = 32 / typeLength;
     if (align == 0) align = 1;
     dataPerCore = (dataPerCore + align - 1) / align * align;
 
-    // 限制单核最大处理量 (防止 UB 溢出)
     uint64_t tileDataNum = dataPerCore;
     if (tileDataNum > maxDataNumPerCore) {
         tileDataNum = maxDataNumPerCore;
-        // 重新对齐
         tileDataNum = (tileDataNum / align) * align;
     }
 
@@ -78,7 +76,6 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     tiling->bigCoreDataNum = dataPerCore; 
     tiling->tileDataNum = tileDataNum;
     
-    // 计算循环次数
     if (tileDataNum == 0) tileDataNum = 1; 
     uint64_t loopCount = (dataPerCore + tileDataNum - 1) / tileDataNum;
     
@@ -88,8 +85,18 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     tiling->bigTailDataNum = tiling->smallTailDataNum;
     tiling->tailBlockNum = 0;
 
+    // 粗略估算 UB 需求，选择单/双 buffer，保持与 real_div 样例一致的调度分支
+    uint64_t approxUbNeed = static_cast<uint64_t>(tileDataNum) * typeLength;
+    // 两个输入 + 可选输出 + 中间 float 缓冲（约 3 倍输入大小）
+    approxUbNeed = approxUbNeed * 2 + approxUbNeed + approxUbNeed * 3;
+    uint32_t bufferNum = (approxUbNeed * DOUBLE_BUFFER_NUM <= ubSize) ? DOUBLE_BUFFER_NUM : SINGLE_BUFFER_NUM;
+    tiling->bufferNum = bufferNum;
+
     context->SetBlockDim(coreNum);
-    context->SetTilingKey(GET_TPL_TILING_KEY(LPLOSS_TPL_SCH_MODE_1));
+    uint64_t tilingKey = (bufferNum == DOUBLE_BUFFER_NUM)
+        ? GET_TPL_TILING_KEY(LPLOSS_TPL_SCH_MODE_0)
+        : GET_TPL_TILING_KEY(LPLOSS_TPL_SCH_MODE_1);
+    context->SetTilingKey(tilingKey);
 
     return ge::GRAPH_SUCCESS;
 }
