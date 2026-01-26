@@ -138,7 +138,7 @@ LpLoss算子TBE版本的整体流程图如下图所示：
 
 #### 3.2.2.2 AscendC实现流程图
 
-[![lp_lossAscend c流程图.png](https://raw.gitcode.com/user-images/assets/8957047/e8c08c9c-f8a8-4e2e-b854-b25e025dcad7/lp_lossAscend_c流程图.png 'lp_lossAscend c流程图.png')](
+![lp_lossAscend c流程图.png](https://raw.gitcode.com/user-images/assets/8957047/e8c08c9c-f8a8-4e2e-b854-b25e025dcad7/lp_lossAscend_c流程图.png 'lp_lossAscend c流程图.png')
 
 
 
