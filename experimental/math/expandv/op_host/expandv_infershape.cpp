@@ -58,24 +58,24 @@ static ge::graphStatus InferShapeExpandv(gert::InferShapeContext* context)
     const int64_t inRank = xShape->GetDimNum();
     const int64_t outRank = shape_list->GetSize();
     // 从后往前对齐广播
-    int64_t in_idx  = inRank  - 1;
-    int64_t out_idx = outRank - 1;
+    int64_t inIdx  = inRank  - 1;
+    int64_t outIdx = outRank - 1;
 
-    while (in_idx >= 0 && out_idx >= 0) {
-        int64_t in_dim  = xShape->GetDim(in_idx);
-        int64_t out_dim = shape[out_idx];
+    while (inIdx >= 0 && outIdx >= 0) {
+        int64_t in_dim  = xShape->GetDim(inIdx);
+        int64_t out_dim = shape[outIdx];
         // 只有 in_dim == out_dim 或 in_dim == 1 才能广播
         if (!(in_dim == out_dim || in_dim == 1)) {
             // 违反 numpy 广播规则
             return GRAPH_FAILED;
         }
-        in_idx--;
-        out_idx--;
+        inIdx--;
+        outIdx--;
     }
     // 剩下的更高维（只存在 out 侧）必须 >=1
     // 因为输入缺省相当于 1
-    for (; out_idx >= 0; --out_idx) {
-        if (shape[out_idx] <= 0) {
+    for (; outIdx >= 0; --outIdx) {
+        if (shape[outIdx] <= 0) {
             return GRAPH_FAILED;
         }
     }
