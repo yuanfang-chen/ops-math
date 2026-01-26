@@ -105,7 +105,7 @@ private:
     // tiling 计算
     ge::graphStatus Tiling4Format();
     ge::graphStatus Tiling4NCHW();
-    ge::graphStatus Tiling4NHWC();
+    [[maybe_unused]] ge::graphStatus Tiling4NHWC();
     ge::graphStatus Tiling4SIMT();
 
     // 辅助函数
@@ -641,7 +641,7 @@ ge::graphStatus Im2ColTiling::Tiling4Format()
         return Tiling4NCHW();
     }
     if (inputFormat_ == ge::FORMAT_NHWC) {
-        return Tiling4NHWC();
+        return Tiling4SIMT();
     }
     OP_LOGE(context_, "unsupport format %d", inputFormat_);
     return ge::GRAPH_FAILED;
