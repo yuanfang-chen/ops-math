@@ -25,7 +25,7 @@
 using namespace ge;
 using namespace AbsNs;
 
-
+// test
 namespace optiling {
 constexpr uint64_t ABS_TILING_KEY_ELEMENTWISE_BF16 = 101;
 constexpr uint64_t ABS_TILING_KEY_ELEMENTWISE_OTHER = 102;
