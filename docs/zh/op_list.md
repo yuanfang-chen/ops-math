@@ -249,7 +249,7 @@
     <td><a href="../../math/segsum/README.md">segsum</a></td>
     <td>√</td>
     <td>√</td>
-    <td>×</td>
+    <td>√</td>
     <td>×</td>
     <td>AI Core</td>
     <td>进行分段和计算。生成对角线为0的半可分矩阵，且上三角为-inf。</td>
