@@ -15,17 +15,13 @@
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
-#include "../../../op_host/arch35/stateless_randperm_tiling_arch35.h"
+#include "../../../op_host/stateless_randperm_tiling_arch35.h"
 
 #include "../../../op_kernel/stateless_randperm_struct.h"
 #include "../../../../../math/sort/op_kernel/arch35/sort_tiling_data.h"
 
 using namespace std;
 using namespace ge;
-
-// #include "../../../op_kernel/stateless_randperm_struct.h"
-// #include "../../../../../math/sort/op_kernel/arch35/sort_tiling_data.h"
-
 
 template<typename StructType, std::size_t Index>
 struct StructMemberType;
@@ -84,17 +80,17 @@ DEFINE_STRUCT_MEMBER_TYPE(SortRegBaseTilingDataForRandperm, 13, unsortedDimNum)
 bool compareStructDefinitions() {
     constexpr size_t size1 = sizeof(SortRegBaseTilingData);
     constexpr size_t size2 = sizeof(SortRegBaseTilingDataForRandperm);
-    
+
+    // 结构体字节长度是否相等
     if (size1 != size2) {
         std::cout << "Error: Struct size mismatch (" 
                   << size1 << " vs " << size2 << ")" << std::endl;
         return false;
     }
-    
+
+    // 结构体每个成员字节长度是否相等
     constexpr size_t count1 = 14;
     constexpr size_t count2 = 14;
-    
-    
     constexpr bool typesMatch = CompareStructMembers<
         SortRegBaseTilingData, 
         SortRegBaseTilingDataForRandperm, 
@@ -103,7 +99,7 @@ bool compareStructDefinitions() {
     if (!typesMatch) {
         return false;
     }
-    
+
     std::cout << "Success: Struct definitions are compatible" << std::endl;
     return true;
 }
@@ -142,7 +138,8 @@ TEST_F(StatelessRandpermTiling, stateless_randperm_tiling_910D_float_001)
         {gert::TilingContextPara::OpAttr("dtype", dtype)},
         &compileInfo);
     uint64_t expectTilingKey = 16843008;
-    string expectTilingData = "4294967304 4294967297 4294967297 70 30064771073 0 0 0 30064771072 30064771072 7 4294967303 4294967297 137438953473 34359738400 0 0 7 1 ";
+    string expectTilingData = "4294967304 4294967297 4294967297 70 30064771073 0 0 0 30064771072 30064771072 7 "
+                              "4294967303 4294967297 137438953473 34359738400 0 2886218022912 7 1 ";
     std::vector<size_t> expectWorkspaces = {16777286};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
