@@ -218,23 +218,9 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
 
     auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
     size_t catMaxInputs = (socVersion == op::SocVersion::ASCEND910_95) ? 512 : 32;
-    if (socVersion == op::SocVersion::ASCEND910_93 || socVersion == op::SocVersion::ASCEND910B) {
-        bool all_tail_dim_multiple_of_32 = true;
-        if (dim == 0) {
-            for (const auto& tensor : tensorListA) {
-                op::Shape shape = tensor->GetViewShape();
-                int64_t dim_num = shape.GetDimNum();
-                int64_t tail_dim = shape.GetDim(dim_num - 1); // 获取尾轴维度
-                if (tail_dim * type_size[promoteType] % 32 != 0) {
-                    all_tail_dim_multiple_of_32 = false;
-                    break;
-                    }
-            }
-            // 如果满足条件，设置catMaxInputs为512
-            if (all_tail_dim_multiple_of_32) {
-                catMaxInputs = 512;
-            }
-        }
+    auto tensorListV2 = executor->AllocTensorList(tensorListA.data(), tensorListA.size());
+    if (l0op::IsSupportConcatDV2(tensorListV2, dim)) {
+        catMaxInputs = 512;
     }
     bool firstLoop = true;
     while (tensorListA.size() > 1) {
