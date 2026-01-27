@@ -23,8 +23,30 @@
 using namespace op;
 namespace l0op {
 
-OP_TYPE_REGISTER(ConcatD);
+std::map<op::DataType, int64_t> type_size = {
+    {DataType::DT_FLOAT, 4},      {DataType::DT_INT32, 4},  {DataType::DT_INT64, 8},  {DataType::DT_FLOAT16, 2},
+    {DataType::DT_INT16, 2},      {DataType::DT_INT8, 1},   {DataType::DT_UINT8, 1},  {DataType::DT_DOUBLE, 8},
+    {DataType::DT_COMPLEX64, 8},  {DataType::DT_BF16 ,2},   {DataType::DT_BOOL, 1}};
 
+OP_TYPE_REGISTER(ConcatD);
+OP_TYPE_REGISTER(ConcatDV2);
+
+bool SupportConcatDV2(const aclTensorList* inputs)
+{
+    auto promoteType = (*inputs)[0]->GetDataType();
+    bool zero_dim_and_tail_dim_multiple_of_32 = true;
+    for (uint64_t i = 1; i < inputs->Size(); i++) {
+        op::Shape shape = (*inputs)[i]->GetViewShape();
+        int64_t dim_num = shape.GetDimNum();
+        int64_t tail_dim = shape.GetDim(dim_num - 1); // 获取尾轴维度
+        if (tail_dim * type_size[promoteType] % 32 != 0) {
+            zero_dim_and_tail_dim_multiple_of_32 = false;
+            break;
+            }
+    }
+
+    return zero_dim_and_tail_dim_multiple_of_32;
+}
 static op::Shape ConcatDInferShape(const aclTensorList* inputs, int64_t dim)
 {
     op::Shape concatShape = (*inputs)[0]->GetViewShape();
@@ -53,6 +75,14 @@ aclTensor* ConcatD(const aclTensorList* inputs, int64_t dim, aclOpExecutor* exec
     L0_DFX(ConcatD, inputs, dim);
     auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
     size_t catMaxInputSize = (socVersion == op::SocVersion::ASCEND910_95) ? 512 : 32;
+
+    bool zero_dim_and_tail_dim_multiple_of_32 = false;
+    if ((socVersion == op::SocVersion::ASCEND910_93 || socVersion == op::SocVersion::ASCEND910B) && dim==0){
+        zero_dim_and_tail_dim_multiple_of_32 = SupportConcatDV2(inputs);
+    }
+    if (zero_dim_and_tail_dim_multiple_of_32) {
+        catMaxInputSize = 512;
+    }
     if (inputs->Size() == 0 || inputs->Size() > catMaxInputSize) {
         OP_LOGE(
             ACLNN_ERR_INNER, "Inputs tensor list's size should be (0, %zu]) but current size is %zu.", catMaxInputSize,
@@ -62,7 +92,12 @@ aclTensor* ConcatD(const aclTensorList* inputs, int64_t dim, aclOpExecutor* exec
     op::Shape concatShape = ConcatDInferShape(inputs, dim);
     auto out = executor->AllocTensor(concatShape, (*inputs)[0]->GetDataType(), (*inputs)[0]->GetViewFormat());
 
-    auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(ConcatD, OP_INPUT(inputs), OP_OUTPUT(out), OP_ATTR(dim));
+    aclnnStatus retAicore;
+    if (zero_dim_and_tail_dim_multiple_of_32 && socVersion != op::SocVersion::ASCEND910_95) {
+        retAicore = ADD_TO_LAUNCHER_LIST_AICORE(ConcatDV2, OP_INPUT(inputs), OP_OUTPUT(out), OP_ATTR(dim));
+    } else {
+        retAicore = ADD_TO_LAUNCHER_LIST_AICORE(ConcatD, OP_INPUT(inputs), OP_OUTPUT(out), OP_ATTR(dim));
+    }
     OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
         retAicore != ACLNN_SUCCESS, return nullptr, "ConcatD ADD_TO_LAUNCHER_LIST_AICORE failed.");
     return out;

@@ -48,6 +48,10 @@ static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST
     DataType::DT_INT8,   DataType::DT_UINT8,     DataType::DT_UINT16, DataType::DT_UINT32,  DataType::DT_UINT64,
     DataType::DT_DOUBLE, DataType::DT_COMPLEX64, DataType::DT_BF16,   DataType::DT_BOOL};
 
+std::map<op::DataType, int64_t> type_size = {
+    {DataType::DT_FLOAT, 4},      {DataType::DT_INT32, 4},  {DataType::DT_INT64, 8},  {DataType::DT_FLOAT16, 2},
+    {DataType::DT_INT16, 2},      {DataType::DT_INT8, 1},   {DataType::DT_UINT8, 1},  {DataType::DT_DOUBLE, 8},
+    {DataType::DT_COMPLEX64, 8},  {DataType::DT_BF16 ,2},   {DataType::DT_BOOL, 1}};
 static const inline std::initializer_list<DataType>& GetSupportDtypeList(SocVersion socVersion)
 {
     static const std::initializer_list<DataType> emptyDtypes = {};
@@ -214,6 +218,24 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
 
     auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
     size_t catMaxInputs = (socVersion == op::SocVersion::ASCEND910_95) ? 512 : 32;
+    if (socVersion == op::SocVersion::ASCEND910_93 || socVersion == op::SocVersion::ASCEND910B) {
+        bool all_tail_dim_multiple_of_32 = true;
+        if (dim == 0) {
+            for (const auto& tensor : tensorListA) {
+                op::Shape shape = tensor->GetViewShape();
+                int64_t dim_num = shape.GetDimNum();
+                int64_t tail_dim = shape.GetDim(dim_num - 1); // 获取尾轴维度
+                if (tail_dim * type_size[promoteType] % 32 != 0) {
+                    all_tail_dim_multiple_of_32 = false;
+                    break;
+                    }
+            }
+            // 如果满足条件，设置catMaxInputs为512
+            if (all_tail_dim_multiple_of_32) {
+                catMaxInputs = 512;
+            }
+        }
+    }
     bool firstLoop = true;
     while (tensorListA.size() > 1) {
         op::FVector<const aclTensor*> tensorListOnce;
