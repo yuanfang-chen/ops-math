@@ -35,7 +35,7 @@ bool SupportConcatDV2(const aclTensorList* inputs)
 {
     auto promoteType = (*inputs)[0]->GetDataType();
     bool zero_dim_and_tail_dim_multiple_of_32 = true;
-    for (uint64_t i = 1; i < inputs->Size(); i++) {
+    for (uint64_t i = 0; i < inputs->Size(); i++) {
         op::Shape shape = (*inputs)[i]->GetViewShape();
         int64_t dim_num = shape.GetDimNum();
         int64_t tail_dim = shape.GetDim(dim_num - 1); // 获取尾轴维度
