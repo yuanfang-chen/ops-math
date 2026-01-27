@@ -153,8 +153,19 @@ void StrideSliceTiling::SetTwoDimTilingInfo()
 void StrideSliceTiling::CalcBlockSplitInfo()
 {
     const auto& outputShape = sliceParam_.outputShape;
-    // 每个核最少处理1KB的数据，小shape场景下减少开核个数
-    int64_t rightDiv = std::min(coreNum_, Ops::Base::CeilDiv(totalOutputSize_, LAST_DIM_MIN_DATA_SIZE));
+    int64_t minCoreProcessSize = 0;
+    if (dimNum_ > NUMBER_SIX && maxSplitDim_ == MAX_NDDMA_UB_SPLIT_AXIS_NUM) {
+        int64_t lastFourDimProd = 1L;
+        for (int32_t i = 0; i < NUMBER_FOUR; i++) {
+            lastFourDimProd *= outputShape.GetDim(dimNum_ - 1 - i);
+        }
+        // 每个核最少处理4个轴的数据
+        minCoreProcessSize = std::min(lastFourDimProd * xDtypeSize_, LAST_DIM_MIN_DATA_SIZE);
+    } else {
+        // 每个核最少处理1KB的数据，小shape场景下减少开核个数
+        minCoreProcessSize = LAST_DIM_MIN_DATA_SIZE;
+    }
+    int64_t rightDiv = std::min(coreNum_, Ops::Base::CeilDiv(totalOutputSize_, minCoreProcessSize));
     if (dimNum_ == NUMBER_TWO && ((lastOneOutputDim_ - 1) * std::abs(lastOneStride_) + 1) * xDtypeSize_ <=
                                      LAST_DIM_MIN_DATA_SIZE * NUMBER_FOUR) {
         rightDiv = std::min(rightDiv, outputShape.GetDim(0));
@@ -1706,6 +1717,9 @@ static void ReconstructSliceParamByInferShape(
 
 static void MakePerformanceParamsNeg(SliceParametersRuntime2& param)
 {
+    if (!param.isBeginConst || !param.isEndConst) {
+        return;
+    }
     OP_LOGI("", "before handle negative perf slice params: %s", param.to_string().c_str());
     SliceParametersRuntime2 perfParams;
     perfParams.isBeginConst = param.isBeginConst;
@@ -1799,7 +1813,8 @@ static void MakePerformanceParams(SliceParametersRuntime2& param, bool isAdjustL
         const auto beginI = param.beginList[i];
         const auto endI = param.endList[i];
         const auto stride_i = endI > beginI ? std::min(param.strideList[i], endI - beginI) : param.strideList[i];
-        if (i == 0 || inputShapeI != outputShapeI || stride_i != 1 || perfParams.strideList[perfSize - 1] != 1) {
+        if (i == 0 || inputShapeI != outputShapeI || stride_i != 1 || perfParams.strideList[perfSize - 1] != 1 ||
+            (!param.isBeginConst && (beginI < 0 || (i > 0 && param.beginList[i - 1] < 0)))) {
             int64_t realBeginValue =
                 (!param.isBeginConst && beginI < 0) ? (UNCONST_BEGIN_VALUE - static_cast<int64_t>(i)) : beginI;
             perfParams.inputShape.AppendDim(inputShapeI);
