@@ -207,7 +207,7 @@ ge::graphStatus MemSetTilingClass::GetShapeAttrsInfo()
     OP_LOGD(
         context_->GetNodeName(), "sizesdim %d and typedim %d and valuesint %d and valueFloatDim %d", sizesDim,
         dataTypesDim, valueIntDim, valueFloatDim);
-    if (sizesDim != dataTypesDim || sizesDim != dataTypesDim || sizesDim != valueIntDim || sizesDim != valueFloatDim) {
+    if (sizesDim != dataTypesDim || sizesDim != valueIntDim || sizesDim != valueFloatDim) {
         OP_LOGW(context_, "sizesdim and typedim and valuesint and valueFloatDim is Not equal");
     }
     inputCount_ = sizesDim;
@@ -220,7 +220,7 @@ ge::graphStatus MemSetTilingClass::GetShapeAttrsInfo()
             return ge::GRAPH_FAILED;
         }
         listType_[i] = static_cast<uint16_t>(dtype);
-        floatValue_[i] = valueFloatPtr->GetData()[i * 2];//这里传进来的参数为64B保存，用float32读取，因此*2
+        floatValue_[i] = valueFloatPtr->GetData()[i * 2]; //这里传进来的参数为64B保存，用float32读取，因此*2
         intValue_[i] = valueIntPtr->GetData()[i];
         sizes_[i] = sizesPtr->GetData()[i];
         OP_LOGI(context_, "sizes[%u] is %ld", i, sizes_[i]);
@@ -256,14 +256,12 @@ ge::graphStatus TilingPrepare4MemSetArch35(gert::TilingParseContext* context)
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF(
-        ubSize <= 0,
-        OP_LOGE(context->GetNodeName(), "MemSetOp GetHardwareInfo Failed, ubSize:%u.", compileInfo->ubSize),
+        ubSize == 0, OP_LOGE(context->GetNodeName(), "MemSetOp GetHardwareInfo Failed, ubSize:%lu.", ubSize),
         return ge::GRAPH_FAILED);
     compileInfo->ubSize = ubSize;
-
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF(
-        (compileInfo->coreNum <= 0),
+        (compileInfo->coreNum == 0),
         OP_LOGE(context->GetNodeName(), "MemSetOp GetHardwareInfo Failed, coreNum:%u", compileInfo->coreNum),
         return ge::GRAPH_FAILED);
 
