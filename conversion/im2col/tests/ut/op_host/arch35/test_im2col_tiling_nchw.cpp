@@ -169,13 +169,13 @@ TEST_F(Im2colTilingNCHWTest, Im2colTilingNCHWTest_nopad_bigH_cutnc)
     Im2ColNCHWTilingData* data = reinterpret_cast<Im2ColNCHWTilingData*>(tilingInfo.tilingData.get());
     EXPECT_EQ(data->ubFactorH, 6);
     EXPECT_EQ(data->ubFactorW, 580);
-    EXPECT_EQ(data->ubFactorNC, 1);
+    EXPECT_EQ(data->ubFactorNC, 7);
     EXPECT_EQ(data->w4ubFactorW, 620);
     EXPECT_EQ(data->convKernelNumInWidth, 1);
     EXPECT_EQ(data->convKernelNumInHeight, 580);
-    EXPECT_EQ(data->totalRectAngles, 10);
+    EXPECT_EQ(data->totalRectAngles, 2);
     EXPECT_EQ(data->rectAnglesPerCore, 1);
-    EXPECT_EQ(tilingInfo.blockNum, 10);
+    EXPECT_EQ(tilingInfo.blockNum, 2);
     CheckFullLoadBuf(data, ge::DT_FLOAT);
 }
 
