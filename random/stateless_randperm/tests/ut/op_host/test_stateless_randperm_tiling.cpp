@@ -15,17 +15,13 @@
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
-#include "../../../op_host/arch35/stateless_randperm_tiling_arch35.h"
+#include "../../../op_host/stateless_randperm_tiling_arch35.h"
 
 #include "../../../op_kernel/stateless_randperm_struct.h"
 #include "../../../../../math/sort/op_kernel/arch35/sort_tiling_data.h"
 
 using namespace std;
 using namespace ge;
-
-// #include "../../../op_kernel/stateless_randperm_struct.h"
-// #include "../../../../../math/sort/op_kernel/arch35/sort_tiling_data.h"
-
 
 template<typename StructType, std::size_t Index>
 struct StructMemberType;
@@ -81,30 +77,30 @@ DEFINE_STRUCT_MEMBER_TYPE(SortRegBaseTilingDataForRandperm, 11, tmpUbSize)
 DEFINE_STRUCT_MEMBER_TYPE(SortRegBaseTilingDataForRandperm, 12, lastAxisNum)
 DEFINE_STRUCT_MEMBER_TYPE(SortRegBaseTilingDataForRandperm, 13, unsortedDimNum)
 
-bool compareStructDefinitions() {
+bool CheckTilingDataDefinitions() {
     constexpr size_t size1 = sizeof(SortRegBaseTilingData);
     constexpr size_t size2 = sizeof(SortRegBaseTilingDataForRandperm);
-    
+
+    // 结构体字节长度是否相等
     if (size1 != size2) {
-        std::cout << "Error: Struct size mismatch (" 
+        std::cout << "Error: Struct size is not equal (" 
                   << size1 << " vs " << size2 << ")" << std::endl;
         return false;
     }
-    
+
+    // 结构体每个成员数据类型是否相等
     constexpr size_t count1 = 14;
-    constexpr size_t count2 = 14;
-    
-    
     constexpr bool typesMatch = CompareStructMembers<
         SortRegBaseTilingData, 
         SortRegBaseTilingDataForRandperm, 
         count1 - 1>::value;
     
     if (!typesMatch) {
+        std::cout << "Error: Struct member type is not same." << std::endl;
         return false;
     }
-    
-    std::cout << "Success: Struct definitions are compatible" << std::endl;
+
+    std::cout << "Success: Struct definitions are compatible." << std::endl;
     return true;
 }
 
@@ -121,7 +117,7 @@ class StatelessRandpermTiling : public testing::Test {
   }
 };
 
-TEST_F(StatelessRandpermTiling, stateless_randperm_tiling_910D_float_001)
+TEST_F(StatelessRandpermTiling, stateless_randperm_tiling_950_001)
 {
     optiling::StatelessRandpermCompileInfo compileInfo = {64, 196608};
     gert::StorageShape n_shape = {{1}, {1}};
@@ -142,14 +138,15 @@ TEST_F(StatelessRandpermTiling, stateless_randperm_tiling_910D_float_001)
         {gert::TilingContextPara::OpAttr("dtype", dtype)},
         &compileInfo);
     uint64_t expectTilingKey = 16843008;
-    string expectTilingData = "4294967304 4294967297 4294967297 70 30064771073 0 0 0 30064771072 30064771072 7 4294967303 4294967297 137438953473 34359738400 0 0 7 1 ";
+    string expectTilingData = "4294967304 4294967297 4294967297 70 30064771073 0 0 0 30064771072 30064771072 7 "
+                              "4294967303 4294967297 137438953473 34359738400 0 0 7 1 ";
     std::vector<size_t> expectWorkspaces = {16777286};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-
-TEST_F(StatelessRandpermTiling, stateless_randperm_tiling_910D_struct_check)
+// 该用例拦截Sort单方面修改tilingdata，防止StatelessRandperm功能异常
+TEST_F(StatelessRandpermTiling, stateless_randperm_tiling_950_struct_check)
 {
-    bool result = compareStructDefinitions();
+    bool result = CheckTilingDataDefinitions();
     EXPECT_TRUE(result);
 }
