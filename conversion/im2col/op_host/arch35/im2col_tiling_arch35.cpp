@@ -501,6 +501,9 @@ void Im2ColTiling::NCHWUnFullLoad(Im2ColNCHWTilingData* tilingData)
 
 ge::graphStatus Im2ColTiling::Tiling4NCHW()
 {
+    if (isPadding_) {
+        return Tiling4SIMT();
+    }
     int32_t inputBufSize = 0;
     int32_t outputBufSize = 0;
     NCHWCalcBufSize(inputBufSize, outputBufSize);
