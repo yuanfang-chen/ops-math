@@ -37,18 +37,17 @@
             ]
         },
         {
-            "bin_filename": "AdjacentDifference_b16_v_int32_i",
+            "bin_filename": "AdjacentDifference_bf16_v_int32_i",
             "inputs": [
                 {
                     "name": "x",
                     "index": 0,
-                    "dtype": "int16",
+                    "dtype": "bfloat16",
                     "format": "ND",
                     "paramType": "required",
                     "shape": [
                         -2
-                    ],
-                    "dtype_match_mode": "DtypeByte"
+                    ]
                 }
             ],
             "outputs": [
@@ -72,7 +71,109 @@
             ]
         },
         {
-            "bin_filename": "AdjacentDifference_b32_v_int32_i",
+            "bin_filename": "AdjacentDifference_fp16_v_int32_i",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "float16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "int32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+                {
+                  "name": "y_dtype",
+                  "dtype": "int",
+                  "value": 3
+                }
+            ]
+        },
+        {
+            "bin_filename": "AdjacentDifference_int16_v_int32_i",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "int16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "int32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+                {
+                  "name": "y_dtype",
+                  "dtype": "int",
+                  "value": 3
+                }
+            ]
+        },
+        {
+            "bin_filename": "AdjacentDifference_uint16_v_int32_i",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "uint16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "int32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+                {
+                  "name": "y_dtype",
+                  "dtype": "int",
+                  "value": 3
+                }
+            ]
+        },
+        {
+            "bin_filename": "AdjacentDifference_int32_v_int32_i",
             "inputs": [
                 {
                     "name": "x",
@@ -82,8 +183,75 @@
                     "paramType": "required",
                     "shape": [
                         -2
-                    ],
-                    "dtype_match_mode": "DtypeByte"
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "int32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+                {
+                  "name": "y_dtype",
+                  "dtype": "int",
+                  "value": 3
+                }
+            ]
+        },
+        {
+            "bin_filename": "AdjacentDifference_fp32_v_int32_i",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "float32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "int32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+                {
+                  "name": "y_dtype",
+                  "dtype": "int",
+                  "value": 3
+                }
+            ]
+        },
+        {
+            "bin_filename": "AdjacentDifference_uint32_v_int32_i",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "uint32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
                 }
             ],
             "outputs": [
@@ -177,7 +345,7 @@
             ]
         },
         {
-            "bin_filename": "AdjacentDifference_b16_v_int64_i",
+            "bin_filename": "AdjacentDifference_int16_v_int64_i",
             "inputs": [
                 {
                     "name": "x",
@@ -187,8 +355,7 @@
                     "paramType": "required",
                     "shape": [
                         -2
-                    ],
-                    "dtype_match_mode": "DtypeByte"
+                    ]
                 }
             ],
             "outputs": [
@@ -212,7 +379,109 @@
             ]
         },
         {
-            "bin_filename": "AdjacentDifference_b32_v_int64_i",
+            "bin_filename": "AdjacentDifference_uint16_v_int64_i",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "uint16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "int64",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+                {
+                  "name": "y_dtype",
+                  "dtype": "int",
+                  "value": 9
+                }
+            ]
+        },
+        {
+            "bin_filename": "AdjacentDifference_bf16_v_int64_i",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "bfloat16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "int64",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+                {
+                  "name": "y_dtype",
+                  "dtype": "int",
+                  "value": 9
+                }
+            ]
+        },
+        {
+            "bin_filename": "AdjacentDifference_fp16_v_int64_i",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "float16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "int64",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+                {
+                  "name": "y_dtype",
+                  "dtype": "int",
+                  "value": 9
+                }
+            ]
+        },
+        {
+            "bin_filename": "AdjacentDifference_int32_v_int64_i",
             "inputs": [
                 {
                     "name": "x",
@@ -222,8 +491,75 @@
                     "paramType": "required",
                     "shape": [
                         -2
-                    ],
-                    "dtype_match_mode": "DtypeByte"
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "int64",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+                {
+                  "name": "y_dtype",
+                  "dtype": "int",
+                  "value": 9
+                }
+            ]
+        },
+        {
+            "bin_filename": "AdjacentDifference_uint32_v_int64_i",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "uint32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "y",
+                    "index": 0,
+                    "dtype": "int64",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
+                }
+            ],
+            "attrs": [
+                {
+                  "name": "y_dtype",
+                  "dtype": "int",
+                  "value": 9
+                }
+            ]
+        },
+        {
+            "bin_filename": "AdjacentDifference_fp32_v_int64_i",
+            "inputs": [
+                {
+                    "name": "x",
+                    "index": 0,
+                    "dtype": "float32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [
+                        -2
+                    ]
                 }
             ],
             "outputs": [
