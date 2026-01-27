@@ -29,34 +29,47 @@
 #define TPL_UB_AXIS_NHWC_C 3
 
 ASCENDC_TPL_ARGS_DECL(
-    Im2col, ASCENDC_TPL_FORMAT_DECL(Format, TPL_FORMAT_NCHW, TPL_FORMAT_NHWC),
-    ASCENDC_TPL_BOOL_DECL(IsSIMT, 0, 1),
-    ASCENDC_TPL_BOOL_DECL(IsPadding, 0, 1),
-    ASCENDC_TPL_BOOL_DECL(IsBigShape, 0, 1),
+    Im2col,
+    // data format
+    ASCENDC_TPL_FORMAT_DECL(Format, TPL_FORMAT_NCHW, TPL_FORMAT_NHWC),
+    // 切哪根轴
     ASCENDC_TPL_UINT_DECL(UbAxis, 8, ASCENDC_TPL_UI_RANGE, 1, 0, 3),
+    // 是否有pad
+    ASCENDC_TPL_BOOL_DECL(IsPadding, 0, 1),
+    // 是否为simt
+    ASCENDC_TPL_BOOL_DECL(IsSIMT, 0, 1),
+    // 是否为大shape
+    ASCENDC_TPL_BOOL_DECL(IsBigShape, 0, 1),
 );
 
 ASCENDC_TPL_SEL(
     ASCENDC_TPL_ARGS_SEL(
+        // NCHW
         ASCENDC_TPL_FORMAT_SEL(Format, TPL_FORMAT_NCHW),
-        ASCENDC_TPL_BOOL_SEL(IsSIMT, 0),
-        ASCENDC_TPL_BOOL_SEL(IsPadding, 0, 1),
-        ASCENDC_TPL_BOOL_SEL(IsBigShape, 0),
         ASCENDC_TPL_UINT_SEL(UbAxis, ASCENDC_TPL_UI_RANGE, 1, 0, 1),
-    ),
-    ASCENDC_TPL_ARGS_SEL(
-        ASCENDC_TPL_FORMAT_SEL(Format, TPL_FORMAT_NHWC),
-        ASCENDC_TPL_BOOL_SEL(IsSIMT, 0),
         ASCENDC_TPL_BOOL_SEL(IsPadding, 0, 1),
+        // 忽略 SIMT 参数
+        ASCENDC_TPL_BOOL_SEL(IsSIMT, 0),
         ASCENDC_TPL_BOOL_SEL(IsBigShape, 0),
-        ASCENDC_TPL_UINT_SEL(UbAxis, ASCENDC_TPL_UI_RANGE, 1, 0, 3),
     ),
     ASCENDC_TPL_ARGS_SEL(
+        // NHWC
+        ASCENDC_TPL_FORMAT_SEL(Format, TPL_FORMAT_NHWC),
+        ASCENDC_TPL_UINT_SEL(UbAxis, ASCENDC_TPL_UI_RANGE, 1, 0, 3),
+        ASCENDC_TPL_BOOL_SEL(IsPadding, 0, 1),
+        // 忽略 SIMT 参数
+        ASCENDC_TPL_BOOL_SEL(IsSIMT, 0),
+        ASCENDC_TPL_BOOL_SEL(IsBigShape, 0),
+    ),
+    ASCENDC_TPL_ARGS_SEL(
+        // 数据格式
         ASCENDC_TPL_FORMAT_SEL(Format, TPL_FORMAT_NCHW, TPL_FORMAT_NHWC),
-        ASCENDC_TPL_BOOL_SEL(IsSIMT, 1),
-        ASCENDC_TPL_BOOL_SEL(IsPadding, 0),
-        ASCENDC_TPL_BOOL_SEL(IsBigShape, 0, 1),
+        // 忽略
         ASCENDC_TPL_UINT_SEL(UbAxis, ASCENDC_TPL_UI_LIST, 0),
+        ASCENDC_TPL_BOOL_SEL(IsPadding, 0),
+        // SIMT 参数
+        ASCENDC_TPL_BOOL_SEL(IsSIMT, 1),
+        ASCENDC_TPL_BOOL_SEL(IsBigShape, 0, 1),
     ),
 );
 
