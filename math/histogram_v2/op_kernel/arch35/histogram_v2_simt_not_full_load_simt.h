@@ -72,9 +72,9 @@ __aicore__ inline void HistogramV2SimtNotFullLoadGmAtomicAdd<X_TYPE, COMPUTE_TYP
     this->clearYCoreNum_ = tilingData->clearYCoreNum;
     this->clearYTail_ = tilingData->clearYTail;
 
-    this->xGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(x));
+    this->xGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(x))
     this->minGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(min));
-    this->maxGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(max));
+    this->maxGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(max))
     this->yGm_.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t*>(y));
 }
 
