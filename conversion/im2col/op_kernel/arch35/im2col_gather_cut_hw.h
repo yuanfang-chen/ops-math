@@ -645,10 +645,11 @@ __aicore__ inline void Im2colGatherCutHw<T, U, Y, isPadding>::NoPadOutWInH()
     int64_t wUbCountOffset =
         blockUbCount - ncIdx * tilingData_->outHWrectAngles - hUbCountOffset * wUbCount; // W方向上UB块偏移
     int64_t ubCountOffset = 0;                                                           // 当前HW的ub块索引
-    int64_t matrixWUbCntOffset = 0;                                                      // 当前HW的矩阵块W方向索引
-    int64_t matrixHUbCntOffset = 0;                                                      // 当前HW的矩阵块H方向索引
-    int64_t nowMatrixHUbOffset = 0;                                                      // 矩阵块内H方向UB索引
-    int64_t inKernelHOffset = 0;                                                         // 输入H方向上卷积核所在行数
+    int64_t matrixWUbCntOffset = 0; // 当前HW的矩阵块W方向索引
+    int64_t matrixHUbCntOffset = 0; // 当前HW的矩阵块H方向索引
+    int64_t nowMatrixHUbOffset = 0; // 矩阵块内H方向UB索引
+    int64_t inKernelHOffset = 0;    // 输入H方向上卷积核所在行数
+    int64_t perWUbMatrixCntReal = 0;
     inKernelW_ = inputInfo_->W - (kernelNumW_ - 1) * inputInfo_->wStride;
     inKernelH_ = inputInfo_->H - (kernelNumH_ - 1) * inputInfo_->hStride;
     while (procUbCount > 0) {
@@ -657,7 +658,7 @@ __aicore__ inline void Im2colGatherCutHw<T, U, Y, isPadding>::NoPadOutWInH()
         ubCountOffset = hUbCountOffset * wUbCount + wUbCountOffset;
         matrixWUbCntOffset = wUbCountOffset * perWUbMatrixCnt;
         matrixHUbCntOffset = hUbCountOffset / perMatrixHUbCnt;
-        perWUbMatrixCnt =
+        perWUbMatrixCntReal =
             kernelNumH_ - matrixWUbCntOffset >= perWUbMatrixCnt ? perWUbMatrixCnt : kernelNumH_ - matrixWUbCntOffset;
         nowMatrixHUbOffset = (hUbCountOffset - matrixHUbCntOffset * perMatrixHUbCnt) * ubFactorH;
         outWOffset_ = matrixWUbCntOffset * kernelNumW_;
@@ -676,7 +677,7 @@ __aicore__ inline void Im2colGatherCutHw<T, U, Y, isPadding>::NoPadOutWInH()
                         ubFactorH;
         int64_t srcStride = (inputInfo_->hStride - 1) * inputInfo_->W + inputInfo_->W - blockLen;
         int64_t dstStride = 0;
-        int64_t blockCount = perWUbMatrixCnt;
+        int64_t blockCount = perWUbMatrixCntReal;
         LocalTensor<T> xUb = inQueueX_.AllocTensor<T>();
         DataCopyIn(blockCount, blockLen, xGmOffset_, srcStride, dstStride, xUb);
         LocalTensor<T> srcUb = inQueueX_.DeQue<T>();
@@ -721,6 +722,7 @@ __aicore__ inline void Im2colGatherCutHw<T, U, Y, isPadding>::NoPadInWOutH()
     int64_t matrixWUbCntOffset = 0; // 当前HW的矩阵块W方向索引
     int64_t matrixHUbCntOffset = 0; // 当前HW的矩阵块H方向索引
     int64_t nowMatrixWUbOffset = 0; // 矩阵块内W方向UB索引
+    int64_t perHUbMatrixCntReal = 0;
     inKernelW_ = inputInfo_->W - (kernelNumW_ - 1) * inputInfo_->wStride;
     inKernelH_ = inputInfo_->H - (kernelNumH_ - 1) * inputInfo_->hStride;
     while (procUbCount > 0) {
@@ -730,9 +732,9 @@ __aicore__ inline void Im2colGatherCutHw<T, U, Y, isPadding>::NoPadInWOutH()
         matrixWUbCntOffset = wUbCountOffset / perMatrixWUbCnt;
         matrixHUbCntOffset = hUbCountOffset * perHUbMatrixCnt;
         nowMatrixWUbOffset = (wUbCountOffset - matrixWUbCntOffset * perMatrixWUbCnt) * ubFactorW;
-        perHUbMatrixCnt = inputInfo_->hKernelSize - matrixHUbCntOffset >= perHUbMatrixCnt ?
-                              perHUbMatrixCnt :
-                              inputInfo_->hKernelSize - matrixHUbCntOffset;
+        perHUbMatrixCntReal = inputInfo_->hKernelSize - matrixHUbCntOffset >= perHUbMatrixCnt ?
+                                  perHUbMatrixCnt :
+                                  inputInfo_->hKernelSize - matrixHUbCntOffset;
         outWOffset_ = matrixWUbCntOffset * kernelNumW_ + nowMatrixWUbOffset;
         outHOffset_ = matrixHUbCntOffset * inputInfo_->wKernelSize;
         inWOffset_ = (outWOffset_ - outWOffset_ / kernelNumW_ * kernelNumW_) * inputInfo_->wStride;
@@ -747,7 +749,7 @@ __aicore__ inline void Im2colGatherCutHw<T, U, Y, isPadding>::NoPadInWOutH()
         ubFactorH = hUbCountOffset == hUbCount - 1 ? outH_ - outHOffset_ : ubFactorH;
         int64_t srcStride = (inputInfo_->hDilation - 1) * inputInfo_->W + inputInfo_->W - blockLen;
         int64_t dstStride = 0;
-        int64_t blockCount = perHUbMatrixCnt;
+        int64_t blockCount = perHUbMatrixCntReal;
         LocalTensor<T> xUb = inQueueX_.AllocTensor<T>();
         DataCopyIn(blockCount, blockLen, xGmOffset_, srcStride, dstStride, xUb);
         LocalTensor<T> srcUb = inQueueX_.DeQue<T>();
@@ -785,16 +787,18 @@ __aicore__ inline void Im2colGatherCutHw<T, U, Y, isPadding>::NoPadOutWOutH()
     int64_t ubCountOffset = 0;      // 当前HW的ub块索引
     int64_t matrixWUbCntOffset = 0; // 当前HW的矩阵块W方向索引
     int64_t matrixHUbCntOffset = 0; // 当前HW的矩阵块H方向索引
+    int64_t perHUbMatrixCntReal = 0;
+    int64_t perWUbMatrixCntReal = 0;
     while (procUbCount > 0) {
         ubFactorW = tilingData_->ubFactorW;
         ubFactorH = tilingData_->ubFactorH;
         ubCountOffset = hUbCountOffset * wUbCount + wUbCountOffset;
         matrixWUbCntOffset = wUbCountOffset * perWUbMatrixCnt;
         matrixHUbCntOffset = hUbCountOffset * perHUbMatrixCnt;
-        perHUbMatrixCnt = inputInfo_->hKernelSize - matrixHUbCntOffset >= perHUbMatrixCnt ?
-                              perHUbMatrixCnt :
-                              inputInfo_->hKernelSize - matrixHUbCntOffset;
-        perWUbMatrixCnt =
+        perHUbMatrixCntReal = inputInfo_->hKernelSize - matrixHUbCntOffset >= perHUbMatrixCnt ?
+                                  perHUbMatrixCnt :
+                                  inputInfo_->hKernelSize - matrixHUbCntOffset;
+        perWUbMatrixCntReal =
             kernelNumH_ - matrixWUbCntOffset >= perWUbMatrixCnt ? perWUbMatrixCnt : kernelNumH_ - matrixWUbCntOffset;
         outWOffset_ = matrixWUbCntOffset * kernelNumW_;
         outHOffset_ = matrixHUbCntOffset * inputInfo_->wKernelSize;
@@ -809,20 +813,21 @@ __aicore__ inline void Im2colGatherCutHw<T, U, Y, isPadding>::NoPadOutWOutH()
         ubFactorH = hUbCountOffset == hUbCount - 1 ? outH_ - outHOffset_ : ubFactorH;
         int64_t blockLenAlign = (blockLen + BLOCK_ELENUM - 1) / BLOCK_ELENUM * BLOCK_ELENUM;
         int64_t srcStride = (inputInfo_->hStride - 1) * inputInfo_->W + inputInfo_->W - blockLen;
-        int64_t dstStride = blockLenAlign * (perHUbMatrixCnt - 1);
-        int64_t blockCount = perWUbMatrixCnt;
-        loopMode_.loop1Size = perHUbMatrixCnt;
+        int64_t dstStride = blockLenAlign * (perHUbMatrixCntReal - 1);
+        int64_t blockCount = perWUbMatrixCntReal;
+        loopMode_.loop1Size = perHUbMatrixCntReal;
         loopMode_.loop1SrcStride = inputInfo_->W * inputInfo_->hDilation * dtypeSize_;
         loopMode_.loop1DstStride = blockLenAlign * dtypeSize_;
         LocalTensor<T> xUb = inQueueX_.AllocTensor<T>();
         DataCopyIn(blockCount, blockLen, xGmOffset_, srcStride, dstStride, xUb);
         LocalTensor<T> srcUb = inQueueX_.DeQue<T>();
         if (wUbCount == 1 && outW_ <= maxGatherNum_) {
-            CalcOneUBIdxAndGather(1, perHUbMatrixCnt, blockLen, kernelNumW_, inputInfo_->wKernelSize, srcUb);
+            CalcOneUBIdxAndGather(1, perHUbMatrixCntReal, blockLen, kernelNumW_, inputInfo_->wKernelSize, srcUb);
             yUb_ = outQueueY_.DeQue<T>();
             DataCopyOut(0, 1, ubFactorW * ubFactorH, yGmOffset_, 0, 0, yUb_);
         } else {
-            CalcIdxAndGather(perWUbMatrixCnt, perHUbMatrixCnt, blockLen, kernelNumW_, inputInfo_->wKernelSize, srcUb);
+            CalcIdxAndGather(
+                perWUbMatrixCntReal, perHUbMatrixCntReal, blockLen, kernelNumW_, inputInfo_->wKernelSize, srcUb);
             yUb_ = outQueueY_.DeQue<T>();
             DataCopyOut(0, ubFactorH, ubFactorW, yGmOffset_, 0, outW_ - ubFactorW, yUb_);
         }
@@ -937,10 +942,10 @@ __aicore__ inline void Im2colGatherCutHw<T, U, Y, isPadding>::PadOutWInH()
     int64_t wUbCountOffset =
         blockUbCount - ncIdx * tilingData_->outHWrectAngles - hUbCountOffset * wUbCount; // W方向上UB块偏移
     int64_t ubCountOffset = 0;                                                           // 当前HW的ub块索引
-    int64_t matrixWUbCntOffset = 0;                                                      // 当前HW的矩阵块W方向索引
-    int64_t matrixHUbCntOffset = 0;                                                      // 当前HW的矩阵块H方向索引
-    int64_t nowMatrixHUbOffset = 0;                                                      // 矩阵块内H方向UB索引
-    int64_t inKernelHOffset = 0;                                                         // 输入H方向上卷积核所在行数
+    int64_t matrixWUbCntOffset = 0; // 当前HW的矩阵块W方向索引
+    int64_t matrixHUbCntOffset = 0; // 当前HW的矩阵块H方向索引
+    int64_t nowMatrixHUbOffset = 0; // 矩阵块内H方向UB索引
+    int64_t inKernelHOffset = 0;    // 输入H方向上卷积核所在行数
     int64_t wPadTopAlign = 0;
 
     while (procUbCount > 0) {
