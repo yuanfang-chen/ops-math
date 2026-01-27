@@ -124,7 +124,7 @@ __aicore__ inline void Im2colNHWC(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_AD
     GET_TILING_DATA_WITH_STRUCT(Im2ColNHWCTilingData, tilingData, tiling);
 }
 
-template <uint8_t format, bool isSIMT, bool isPadding, bool IsBigShape, uint8_t ubAxis>
+template <uint8_t format, uint8_t ubAxis, bool isPadding, bool isSIMT, bool IsBigShape>
 __global__ __aicore__ void im2col(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
