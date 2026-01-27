@@ -18,7 +18,7 @@
 #include "graph/operator_reg.h"
 namespace ge {
 /**
-* @brief Set initial values for memory of sizes list . \n
+* @brief Initializes memory regions with specified sizes and initial values. \n
 
 * @par Attributes:
 * @li sizes: sizes of workspaces. \n
@@ -37,4 +37,4 @@ REG_OP(MemSet)
     .OP_END_FACTORY_REG(MemSet)
 
 } // namespace ge
-#endif // OPS_BUILT_IN_OP_PROTO_INC_EXPERIMENT_OPS_H_
+#endif // OPS_BUILT_IN_OP_PROTO_INC_MEM_SET_H_
