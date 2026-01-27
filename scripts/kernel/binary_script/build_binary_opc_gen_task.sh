@@ -98,7 +98,7 @@ main() {
     exit 1
   fi
   if [ $# -eq 8 ]; then
-    local bisheng_config=$8
+    local bisheng_flags=$8
   fi
   local workdir=$(
     cd $(dirname $0)
@@ -270,9 +270,9 @@ main() {
           cmd="asc_opc ${op_python_path} --main_func=${op_func} --input_param=${new_file} --soc_version=${opc_soc_version} --output=${binary_bin_path} --impl_mode=${impl_mode} ${simplified_key_param} --op_mode=dynamic"
         fi
 
-        echo "bisheng_config is: ${bisheng_config}"
-        if [[ -n "$bisheng_config" ]]; then
-          cmd="${cmd} --op_debug_config=${bisheng_config}"
+        echo "bisheng_flags is: ${bisheng_flags}"
+        if [[ -n "$bisheng_flags" ]]; then
+          cmd="${cmd} --op_debug_config=${bisheng_flags}"
         else
           op_debug_configs=()
           if [ "${enable_mssanitizer}" = "TRUE" ]; then
