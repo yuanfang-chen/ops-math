@@ -41,6 +41,7 @@ static constexpr int32_t MAX_UB_GATHER_ELEMENT_NUM = std::numeric_limits<uint16_
 static constexpr uint64_t NHWC_BUFFER_NUM = 2;
 
 // SIMT 常量
+static constexpr int64_t MAX_SHAPE_SIZE_FOR_SIMT = 1024;
 static constexpr int64_t MAX_UINT32_NUM = std::numeric_limits<uint32_t>::max();
 
 class Im2ColTiling {
@@ -644,6 +645,11 @@ ge::graphStatus Im2ColTiling::Tiling4Format()
 {
     cacheLineElements_ = cacheLineSize_ / dSize_;
     ubBlockElements_ = ubBlockSize_ / dSize_;
+
+    int64_t shapeSize = input_.N * input_.C * input_.H * input_.W;
+    if (shapeSize <= MAX_SHAPE_SIZE_FOR_SIMT) {
+        return Tiling4SIMT();
+    }
 
     if (inputFormat_ == ge::FORMAT_NCHW) {
         return Tiling4NCHW();
