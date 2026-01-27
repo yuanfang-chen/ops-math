@@ -411,7 +411,7 @@ static aclnnStatus HandleMixDataTypeDiv(
     CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     *divOpOut = l0op::RealDiv(selfContiguous, otherContiguous, false, executor);
-    CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(*divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     return ACLNN_SUCCESS;
 }
@@ -457,7 +457,7 @@ static aclnnStatus HandleNotMixDataTypeDiv(
 
     // 调用l0算子RealDiv进行计算
     *divOpOut = l0op::RealDiv(selfProcessed, otherProcessed, MODE_REAL_DIV, executor);
-    CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(*divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     return ACLNN_SUCCESS;
 }
