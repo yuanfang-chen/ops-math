@@ -67,8 +67,6 @@ TEST_F(l2_cdist_test, case_02_float16)
 
 TEST_F(l2_cdist_test, case_03_bfloat16)
 {
-    op::SetPlatformSocVersion(op::SocVersion::ASCEND910_95);
-    
     auto x1Desc = TensorDesc({2, 2}, ACL_BF16, ACL_FORMAT_ND);
     auto x2Desc = TensorDesc({2, 2}, ACL_BF16, ACL_FORMAT_ND);
     auto outDesc = TensorDesc({2, 2}, ACL_BF16, ACL_FORMAT_ND);
