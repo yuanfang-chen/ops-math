@@ -120,6 +120,7 @@ operator_group_4:
   - tanh_grad
   - tensor_equal
   - top_k_v2
+  - stateless_randperm  # 复用sort。要写在同一分组下，否则CI编译kernel报错。
 operator_group_5:
   - transform_bias_rescale_qkv
   - trunc
