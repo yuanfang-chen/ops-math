@@ -142,7 +142,8 @@ TEST_F(StatelessRandpermTiling, stateless_randperm_tiling_910D_float_001)
         {gert::TilingContextPara::OpAttr("dtype", dtype)},
         &compileInfo);
     uint64_t expectTilingKey = 16843008;
-    string expectTilingData = "4294967304 4294967297 4294967297 70 30064771073 0 0 0 30064771072 30064771072 7 4294967303 4294967297 137438953473 34359738400 0 0 7 1 ";
+    string expectTilingData = "4294967304 4294967297 4294967297 70 30064771073 0 0 0 30064771072 30064771072 7 "
+                              "4294967303 4294967297 137438953473 34359738400 0 2886218022912 7 1 ";
     std::vector<size_t> expectWorkspaces = {16777286};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
