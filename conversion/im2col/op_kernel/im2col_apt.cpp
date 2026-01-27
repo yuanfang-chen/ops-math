@@ -110,7 +110,7 @@ __aicore__ inline void Im2colNCHWCutHW(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, 
         op.Init(x, y, &tilingData);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
-        Im2colGatherCutHw<uint64_t, uint64_t, int64_t, isPadding> op(pipe);
+        Im2colGatherCutHw<uint64_t, uint32_t, int32_t, isPadding> op(pipe);
         op.Init(x, y, &tilingData);
         op.Process();
     }
