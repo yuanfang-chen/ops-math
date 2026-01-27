@@ -114,9 +114,9 @@ private:
     inline T AlignBlock(T elementCount);
     // NCHW
     inline int64_t NCHWCalcBurstLen(int64_t rectW, int64_t rectH);
-    void NCHWCalcBufSize(int32_t& inputBufSize, int32_t& outputBufSize);
-    bool NCHWTryFullLoad(Im2ColNCHWTilingData* tilingData);
-    void NCHWUnFullLoad(Im2ColNCHWTilingData* tilingData);
+    std::tuple<int32_t, int32_t> NCHWCalcBufSize(int32_t validBufSize);
+    bool NCHWTryFullLoad(int32_t validBufSize);
+    bool NCHWTryUnFullLoad(int32_t validBufSize);
     // NHWC
     void NHWCSetTilingData(Im2ColNHWCTilingData* tilingData, const int64_t (&ubfactor)[4]);
     // SIMT
@@ -354,17 +354,16 @@ inline int64_t Im2ColTiling::NCHWCalcBurstLen(int64_t rectW, int64_t rectH)
     return inputW;
 }
 
-void Im2ColTiling::NCHWCalcBufSize(int32_t& inputBufSize, int32_t& outputBufSize)
+std::tuple<int32_t, int32_t> Im2ColTiling::NCHWCalcBufSize(int32_t validBufSize)
 {
-    // 按照输入输出比例划分UB空间, (UB - 索引) / 2
-    int32_t bufSize = static_cast<int32_t>(ubSize_ - NCHW_GATHER_INDEX_SIZE) / NCHW_BUFFER_NUM;
+    // 按照输入输出比例划分UB空间
     int64_t groupH = input_.wKernelSize;
     int64_t groupW = convKernelNumInWidth_;
 
     // 为防止H过大，先假设最小输入buffer大小1K，保证输入大小
     int64_t tmpInBufSize = 1024;
     // 根据最小输入大小，折算出最大输出大小
-    int64_t tmpOutBufSize = bufSize - tmpInBufSize;
+    int64_t tmpOutBufSize = validBufSize - tmpInBufSize;
     // 使用最大输出大小，换算为 (?, cacheLine) 的矩阵，去切输出
     int64_t rectW = cacheLineElements_;
     int64_t rectH = tmpOutBufSize / dSize_ / rectW;
@@ -388,11 +387,12 @@ void Im2ColTiling::NCHWCalcBufSize(int32_t& inputBufSize, int32_t& outputBufSize
     tmpInBufSize = alignBurstLen * dSize_ * groupCnt;
     // 计算比例
     double ratio = static_cast<double>(tmpOutBufSize) / (tmpInBufSize + tmpOutBufSize);
+    OP_LOGD(context_, "The ratio of the output buffer size to total size is %f", ratio);
     // 分配 buffsize
-    tmpOutBufSize = bufSize * ratio;
+    tmpOutBufSize = validBufSize * ratio;
     // 向下对齐VLEN
     tmpOutBufSize = Ops::Base::FloorAlign(tmpOutBufSize, static_cast<int64_t>(Ops::Base::GetVRegSize(context_)));
-    tmpInBufSize = bufSize - tmpOutBufSize;
+    tmpInBufSize = validBufSize - tmpOutBufSize;
     // 估算元素个数，限制 buff 大小
     int32_t maxInOutBufSize = MAX_UB_GATHER_ELEMENT_NUM * dSize_;
     if (tmpInBufSize > tmpOutBufSize) {
@@ -410,19 +410,20 @@ void Im2ColTiling::NCHWCalcBufSize(int32_t& inputBufSize, int32_t& outputBufSize
     }
 
     // 不会超过int64
-    inputBufSize = static_cast<int32_t>(tmpInBufSize);
-    outputBufSize = static_cast<int32_t>(tmpOutBufSize);
+    return {static_cast<int32_t>(tmpInBufSize), static_cast<int32_t>(tmpOutBufSize)};
 }
 
-bool Im2ColTiling::NCHWTryFullLoad(Im2ColNCHWTilingData* tilingData)
+bool Im2ColTiling::NCHWTryFullLoad(int32_t validBufSize)
 {
     // 1个HW输入需要大小，按HW整体对齐
-    int64_t inHWNeedSize = AlignBlock(input_.H * input_.W) * dSize_;
+    int64_t inputHW = input_.H * input_.W;
+    int64_t inHWNeedSize = AlignBlock(inputHW) * dSize_;
     // 1个HW输出需要大小，按HW整体对齐
-    int64_t outHWNeedSize = AlignBlock(convKernelNum_ * convKernelSize_) * dSize_;
-    // 输入输出buf是否满足全载条件
-    if (static_cast<int64_t>(tilingData->inputBufferSize) < inHWNeedSize ||
-        static_cast<int64_t>(tilingData->outputBufferSize) < outHWNeedSize) {
+    int64_t outputHW = convKernelNum_ * convKernelSize_;
+    int64_t outHWNeedSize = AlignBlock(outputHW) * dSize_;
+    // 输入输出大小是否满足全载条件
+    int64_t allNeedSize = inHWNeedSize + outHWNeedSize;
+    if (allNeedSize > validBufSize) {
         return false;
     }
     // 输入1个补pad后的HW的元素个数不能超出gather索引大小
@@ -430,34 +431,52 @@ bool Im2ColTiling::NCHWTryFullLoad(Im2ColNCHWTilingData* tilingData)
     if (inHWElements > MAX_UB_GATHER_ELEMENT_NUM) {
         return false;
     }
+    // 1个输入元素个数不能超出gather索引大小
+    int64_t& outHWElements = outputHW;
+    if (outHWElements > MAX_UB_GATHER_ELEMENT_NUM) {
+        return false;
+    }
 
     // 满足全载条件，则此时 HW 相关的参数较小，不会有溢出风险
     // 切 NC
     ubAxis_ = TPL_UB_AXIS_NCHW_NC;
+    auto tilingData = context_->GetTilingData<Im2ColNCHWTilingData>();
     // rect_h = out_h
     tilingData->ubFactorH = static_cast<int32_t>(convKernelSize_);
     // rect_w = out_w = L
     tilingData->ubFactorW = static_cast<int32_t>(convKernelNum_);
-    // 取输入倍数和输出倍数的最小值，防止空洞
-    tilingData->ubFactorNC =
-        std::min(tilingData->inputBufferSize / inHWNeedSize, tilingData->outputBufferSize / outHWNeedSize);
-    int64_t nc = input_.N * input_.C;
-    tilingData->ubFactorNC = std::min(static_cast<int64_t>(tilingData->ubFactorNC), nc);
-    tilingData->w4ubFactorW = input_.H * input_.W;
+    // 计算NC
+    tilingData->ubFactorNC = validBufSize / allNeedSize;
+    int64_t inputNC = input_.N * input_.C;
+    tilingData->ubFactorNC = std::min(static_cast<int64_t>(tilingData->ubFactorNC), inputNC);
+    // 计算buffer size
+    tilingData->inputBufferSize = inHWNeedSize * tilingData->ubFactorNC;
+    tilingData->outputBufferSize = outHWNeedSize * tilingData->ubFactorNC;
+    // 矩阵数量 ceil(N * C / rect_nc)
+    tilingData->totalRectAngles = Ops::Base::CeilDiv(inputNC, static_cast<int64_t>(tilingData->ubFactorNC));
+    tilingData->outHWrectAngles = 0;
+    // 其他参数
+    tilingData->w4ubFactorW = inputHW;
     tilingData->lines4ubFactorW = input_.H;
     tilingData->lines4ubFactorH = input_.H;
-    // ceil(N * C / rect_nc)
-    tilingData->totalRectAngles = Ops::Base::CeilDiv(nc, static_cast<int64_t>(tilingData->ubFactorNC));
-    tilingData->outHWrectAngles = 0;
     return true;
 }
 
-void Im2ColTiling::NCHWUnFullLoad(Im2ColNCHWTilingData* tilingData)
+bool Im2ColTiling::NCHWTryUnFullLoad(int32_t validBufSize)
 {
+    auto [inputBufSize, outputBufSize] = NCHWCalcBufSize(validBufSize);
+    // 稀疏率较大，回退给SIMT
+    if (outputBufSize < NCHW_MIN_OUTPUT_BUFFER) {
+        return false;
+    }
+
     int64_t groupH = input_.wKernelSize;
     int64_t groupW = convKernelNumInWidth_;
     // 切HW
     ubAxis_ = TPL_UB_AXIS_NCHW_HW;
+    auto tilingData = context_->GetTilingData<Im2ColNCHWTilingData>();
+    tilingData->inputBufferSize = inputBufSize;
+    tilingData->outputBufferSize = outputBufSize;
     // 用 (?, cacheline) 的矩阵，去切输出
     tilingData->ubFactorW = static_cast<int32_t>(std::min(static_cast<int64_t>(cacheLineElements_), convKernelNum_));
     // 对齐 group，防止产生跨行搬运
@@ -498,6 +517,7 @@ void Im2ColTiling::NCHWUnFullLoad(Im2ColNCHWTilingData* tilingData)
     tilingData->lines4ubFactorH = Ops::Base::CeilDiv(static_cast<int64_t>(tilingData->ubFactorH), groupH);
     tilingData->outHWrectAngles = rectCntW * rectCntH;
     tilingData->totalRectAngles = tilingData->outHWrectAngles * input_.N * input_.C;
+    return true;
 }
 
 ge::graphStatus Im2ColTiling::Tiling4NCHW()
@@ -505,27 +525,28 @@ ge::graphStatus Im2ColTiling::Tiling4NCHW()
     if (isPadding_) {
         return Tiling4SIMT();
     }
-    int32_t inputBufSize = 0;
-    int32_t outputBufSize = 0;
-    NCHWCalcBufSize(inputBufSize, outputBufSize);
-    // 稀疏率较大，回退给SIMT
-    if (outputBufSize < NCHW_MIN_OUTPUT_BUFFER) {
-        return Tiling4SIMT();
-    }
 
-    // 设置 tiling data
+    // 可用UB空间, (UB - 索引) / 2
+    int32_t validBufSize = static_cast<int32_t>(ubSize_ - NCHW_GATHER_INDEX_SIZE) / NCHW_BUFFER_NUM;
+
+    do {
+        // 尝试全载
+        if (NCHWTryFullLoad(validBufSize)) {
+            break;
+        }
+        // 不满足要求则走非全载
+        if (NCHWTryUnFullLoad(validBufSize)) {
+            break;
+        }
+        // SIMT兜底
+        return Tiling4SIMT();
+    } while (false);
+
+    // 设置 tiling data 公共参数
     auto tilingData = context_->GetTilingData<Im2ColNCHWTilingData>();
     tilingData->input = input_;
     tilingData->convKernelNumInWidth = convKernelNumInWidth_;
     tilingData->convKernelNumInHeight = convKernelNumInHeight_;
-    tilingData->inputBufferSize = inputBufSize;
-    tilingData->outputBufferSize = outputBufSize;
-
-    // 尝试全载，不满足要求则走非全载
-    if (!NCHWTryFullLoad(tilingData)) {
-        NCHWUnFullLoad(tilingData);
-    }
-
     // 设置核数
     tilingData->rectAnglesPerCore =
         static_cast<int32_t>(Ops::Base::CeilDiv(tilingData->totalRectAngles, static_cast<int64_t>(coreNum_)));
