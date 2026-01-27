@@ -14,8 +14,8 @@
 #         ${CANN_ROOT}/ops/built-in/op_tiling/runtime/elewise_tiling.cc
 #         )
 # 算子自己的tiling文件路径
-set(concat_d_v2_tiling_files
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/concat_d_v2_tiling.cpp
+set(concat_dv2_tiling_files
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/concat_dv2_tiling.cpp
     )
 # 使用AddOpTestCase
 # param1：算子名称，以kernel方式命名
@@ -23,5 +23,5 @@ set(concat_d_v2_tiling_files
 # param3：自定义编译选项，一般填写测试的一种典型数据类型组合，不需要则传入空字符串，例如："-DDTYPE_X=float"，多个使用空格分隔，例如："-DDTYPE_X=float -DDTYPE_Y=float"
 # param4：该算子依赖的所有tiling源码文件
 if ((UT_TEST_ALL OR OP_KERNEL_UT) AND NOT UT_DONE)
-    AddOpTestCase(concat_d_v2 "ascend910b" "" "${concat_d_v2_tiling_files}")
+    AddOpTestCase(concat_dv2 "ascend910b" "" "${concat_dv2_tiling_files}")
 endif()

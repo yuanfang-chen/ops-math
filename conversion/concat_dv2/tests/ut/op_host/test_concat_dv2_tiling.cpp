@@ -8,13 +8,13 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 /*!
-* \file test_concat_d_v2_infershape.cpp
+* \file test_concat_dv2_tiling.cpp
 * \brief
 */
 
 #include <iostream>
 #include <gtest/gtest.h>
-#include "conversion/concat_d_v2/op_host/concat_d_v2_tiling.h"
+#include "conversion/concat_dv2/op_host/concat_dv2_tiling.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
@@ -30,7 +30,7 @@ protected:
     }
 };
 
-TEST_F(ConcatDV2Tiling, concat_d_v2_tiling_test_success)
+TEST_F(ConcatDV2Tiling, concat_dv2_tiling_test_success)
 {
     optiling::Tiling4ConcatDV2CompileInfo compileInfo = {48, 196608, 16777216};
     gert::TilingContextPara tilingContextPara(

@@ -9,4 +9,4 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-add_modules_sources(OPTYPE concat_d_v2 ACLNNTYPE aclnn_exclude)
+add_modules_sources(OPTYPE concat_dv2 ACLNNTYPE aclnn_exclude)

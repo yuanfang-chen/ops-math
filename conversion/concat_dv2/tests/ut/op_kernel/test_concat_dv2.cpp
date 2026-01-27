@@ -9,7 +9,7 @@
  */
 
 #define __aicore__
-#include "concat_d_v2_tiling_data.h"
+#include "concat_dv2_tiling_data.h"
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
@@ -25,21 +25,21 @@
 using namespace std;
 
 
-extern "C" __global__ __aicore__ void concat_d_v2(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
+extern "C" __global__ __aicore__ void concat_dv2(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
 
-class concat_d_v2_test : public testing::Test {
+class concat_dv2_test : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        cout << "concat_d_v2_test SetUp\n" << endl;
+        cout << "concat_dv2_test SetUp\n" << endl;
     }
     static void TearDownTestCase()
     {
-        cout << "concat_d_v2_test TearDown\n" << endl;
+        cout << "concat_dv2_test TearDown\n" << endl;
     }
 };
 
-TEST_F(concat_d_v2_test, test_case_fp32_smallshape_2d)
+TEST_F(concat_dv2_test, test_case_fp32_smallshape_2d)
 {
     uint32_t x1_shape = 1 * 32;
     uint32_t y_shape = 1 * 32;
@@ -65,7 +65,7 @@ TEST_F(concat_d_v2_test, test_case_fp32_smallshape_2d)
     tilingData->endTensorOffset[0] = 0;
 
     ICPU_SET_TILING_KEY(0);
-    ICPU_RUN_KF(concat_d_v2, blockDim, x1, y, workspace, (uint8_t*)tilingData);
+    ICPU_RUN_KF(concat_dv2, blockDim, x1, y, workspace, (uint8_t*)tilingData);
 
     AscendC::GmFree(x1);
     AscendC::GmFree(y);
