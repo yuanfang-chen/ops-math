@@ -32,6 +32,9 @@
 #include "math/ones_like/op_api/ones_like.h"
 #include "stft.h"
 #include "acl_stft.h"
+#include "acl/acl.h"
+#include <vector>
+#include <iostream>
 
 using namespace op;
 
@@ -363,7 +366,8 @@ static bool CheckShape(
 static bool CheckPlatform()
 {
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
         return true;
     } else {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "STFT is not supported on this platform");
@@ -516,12 +520,14 @@ aclnnStatus aclStftGetWorkspaceSize(
     }
 
     int nfftAlignBytes = NfftAlignBytes(nFft, hopLength, normalized, onesided, returnComplex);
+    prinf("nfftAlignBytes:%d",nfftAlignBytes);
 
     auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     if (!l0op::IsStftAiCoreSupported(
             selfContiguous, windowOptional, nFft, hopLength, winLength, normalized, onesided, returnComplex)) {
+        prinf("======================aicpu===========================");
         // aicpu
         OP_LOGD("Stft: aicpu");
         auto stftResult = l0op::Stft(
@@ -532,16 +538,30 @@ aclnnStatus aclStftGetWorkspaceSize(
         auto viewCopyResult = l0op::ViewCopy(stftResult, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
+        prinf("======================aicore===========================");
         // window length < nFft, need to pad window
         OP_LOGD("Stft: aicore");
         const aclTensor* windowPad;
         int64_t nFftAlign = nFftToAlign(self, nFft, nfftAlignBytes);
+        prinf("nFftAlign:%d",nFftAlign);
         if (winLength < nFftAlign) {
+            prinf("===============windowPad=========================");
             windowPad =
                 GeneratePadWindow(self, windowOptional, winLength, nFft, nfftAlignBytes, uniqueExecutor.get());
         } else {
+            prinf("===============windowOptional=========================");
             windowPad = windowOptional;
         }
+        if (windowPad!=nullptr) {
+ 	        int64_t size=windowPad->GetViewShape().GetDim(0);
+ 	        printf("==================windowPad size = %ld===================\n",size);
+ 	        std::vector<float> windowPadResult(size,0);
+ 	        aclrtMemcpy(windowPadResult.data(),size*sizeof(windowPadResult[0]),windowPad->GetStorageAddr(),size*sizeof(windowPadResult[0]),ACL_MEMCPY_DEVICE_TO_HOST);
+ 	        printf("==================windowPad 输出结果：===================\n");
+ 	        for (int64_t i=0; i<size;i+=4) {
+ 	            printf("%ld: %.8f  %.8f  %.8f  %.8f\n",i,windowPadResult[i],windowPadResult[i+1],windowPadResult[i+2],windowPadResult[i+3]);
+ 	        }
+ 	    }
 
         // 生成辅助矩阵W：w_real（K，N）+ w_imag（K，N）
         const int64_t K = onesided ? (nFft / 2) + 1 : nFft;
@@ -549,18 +569,40 @@ aclnnStatus aclStftGetWorkspaceSize(
         const aclTensor* dftMatrix = GenerateDftMatrix(
             self, K, N, hopLength, winLength, normalized, onesided, returnComplex, nfftAlignBytes,
             uniqueExecutor.get());
+        if (dftMatrix!=nullptr) {
+ 	        int64_t size=dftMatrix->GetViewShape().GetDim(0);
+ 	        printf("==================dftMatrix size = %ld===================\n",size);
+ 	        std::vector<float> dftMatrixResult(size,0);
+ 	        aclrtMemcpy(dftMatrixResult.data(),size*sizeof(dftMatrixResult[0]),dftMatrix->GetStorageAddr(),size*sizeof(dftMatrixResult[0]),ACL_MEMCPY_DEVICE_TO_HOST);
+ 	        printf("==================dftMatrix 输出结果：===================\n");
+ 	        for (int64_t i=0; i<size;i+=4) {
+ 	             printf("%ld: %.8f  %.8f  %.8f  %.8f\n",i,dftMatrixResult[i],dftMatrixResult[i+1],dftMatrixResult[i+2],dftMatrixResult[i+3]);
+ 	            }
+ 	      }
 
         const aclTensor* stftResult;
         if (nFft == X1_NFFT && hopLength == X1_HOP && normalized == false && onesided == true &&
             returnComplex == false) {
+            printf("==================window pad branch===================\n");
             // mul(dftMatrix, windowPad)
             const aclTensor* w =
                 windowPad == nullptr ? dftMatrix : l0op::Mul(dftMatrix, windowPad, uniqueExecutor.get());
+            if (w!=nullptr) {
+ 	            int64_t size=w->GetViewShape().GetDim(0);
+ 	            printf("==================w size = %ld===================\n",size);
+ 	            std::vector<float> wResult(size,0);
+ 	            aclrtMemcpy(wResult.data(),size*sizeof(wResult[0]),w->GetStorageAddr(),size*sizeof(wResult[0]),ACL_MEMCPY_DEVICE_TO_HOST);
+ 	            printf("==================w 输出结果：===================\n");
+ 	            for (int64_t i=0; i<size;i+=4) {
+ 	                 printf("%ld: %.8f  %.8f  %.8f  %.8f\n",i,wResult[i],wResult[i+1],wResult[i+2],wResult[i+3]);
+ 	                 }
+ 	        }
             // stft
             stftResult = l0op::Stft(
                 selfContiguous, w, nullptr, nFft, hopLength, winLength, normalized, onesided, returnComplex,
                 uniqueExecutor.get());
         } else {
+            printf("==================stft branch===================\n");
             // stft
             stftResult = l0op::Stft(
                 selfContiguous, dftMatrix, windowPad, nFft, hopLength, winLength, normalized, onesided, returnComplex,
