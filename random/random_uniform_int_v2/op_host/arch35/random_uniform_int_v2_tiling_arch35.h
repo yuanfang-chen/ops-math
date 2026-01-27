@@ -33,6 +33,7 @@ static constexpr int64_t CORE_ALIGN_SIZE = 512;
 static constexpr uint32_t MIN_TILING_SIZE = 256;
 static constexpr uint64_t DEFAULT_WORKSPACE_SIZE = 0;
 static constexpr int64_t DOUBLE_BUFFER = 2;
+constexpr static int64_t DCACHE_SIZE = 32 * 1024;
 
 class RandomUniformIntV2Tiling : public Ops::Math::OpTiling::TilingBaseClass
 {

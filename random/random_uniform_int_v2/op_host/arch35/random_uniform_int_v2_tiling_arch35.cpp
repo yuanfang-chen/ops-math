@@ -267,7 +267,7 @@ void RandomUniformIntV2Tiling::UbTiling()
 {
   // quarterUbSize: 2 for double buffer; coefVal for temp RNG, philox temp buff need uint32 to int32/int64
   int64_t coefVal = DOUBLE_BUFFER;
-  auto quarterUbSize = ubSize_ / (DOUBLE_BUFFER + coefVal);
+  auto quarterUbSize = (ubSize_ - DCACHE_SIZE) / (DOUBLE_BUFFER + coefVal);
   auto ubBlockSize = static_cast<int32_t>(Ops::Base::GetUbBlockSize(context_));
   auto alignFactor = ubBlockSize / outputDtypeSize_;
   singleUbSize_ = quarterUbSize / outputDtypeSize_ / alignFactor * alignFactor;
@@ -310,6 +310,7 @@ ge::graphStatus RandomUniformIntV2Tiling::PostTiling()
     OP_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
     workspaces[0] = workspaceSize_;
     context_->SetBlockDim(blockNum_);
+    context_->SetLocalMemorySize(ubSize_ - DCACHE_SIZE);
     context_->SetTilingKey(GetTilingKey());
     context_->SetScheduleMode(1);
     return ge::GRAPH_SUCCESS;
