@@ -51,8 +51,8 @@ extern "C" __global__ __aicore__ void abs(GM_ADDR x, GM_ADDR y, GM_ADDR workspac
             sch.Process();
         } else if constexpr (std::is_same<DTYPE_X, int32_t>::value) {
             ElementwiseSch<0UL, AbsDag<int32_t, int32_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-            sch.Init(x, y);
-            sch.Process();
+            sch.Init(x, y)
+            sch.Process()
         } else if constexpr (std::is_same<DTYPE_X, int64_t>::value) {
             ElementwiseSch<0UL, AbsDag<int64_t, int64_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
             sch.Init(x, y);
