@@ -31,7 +31,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_DIM) inline void CopyOut(__local_mem_
                                                                     uint32_t curLoopBlockNum, uint32_t blockIdx, uint32_t normalCoreProcessNum,
                                                                     uint32_t loopNum, uint32_t normalLoopBlockNum, uint32_t inputDimNum)
 {
-    for (int32_t i = threadIdx.x; i < curLoopBlockNum; i += blockDim.x) {
+    for (int32_t i = threadIdx.x; i < curLoopBlockNum; i += numBlocks.x) {
         int32_t idx = blockIdx * normalCoreProcessNum + loopNum * normalLoopBlockNum + i;
         int32_t srcIndex = i;
         int64_t dstIndex = 0;
