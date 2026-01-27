@@ -416,6 +416,52 @@ static aclnnStatus HandleMixDataTypeDiv(
     return ACLNN_SUCCESS;
 }
 
+static aclnnStatus HandleNotMixDataTypeDiv(
+    const aclTensor* self, const aclTensor* other, aclOpExecutor* executor, const aclTensor** divOpOut
+) {
+    // RealDiv算子需要对self和other两个输入做隐式数据类型转换，根据具体算子语义按需调用
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    auto promoteType = (!IsRegBase(npuArch)) ?
+                        CompatibleInferDivDtype(self->GetDataType(), other->GetDataType()) :
+                        InferDivModeDtype(self->GetDataType(), other->GetDataType(), MODE_REAL_DIV);
+
+    // 处理self输入
+    const aclTensor* selfProcessed = nullptr;
+    if (self->GetDataType() == promoteType && l0op::IsRealDivSupportNonContiguous(self)) {
+        selfProcessed = executor->CreateView(
+            self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+    } else {
+        // 固定写法，将输入self转换成连续的tensor
+        auto selfContiguous = l0op::Contiguous(self, executor);
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+        selfProcessed = l0op::Cast(selfContiguous, promoteType, executor);
+    }
+    CHECK_RET(selfProcessed != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    // 处理other输入
+    const aclTensor* otherProcessed = nullptr;
+    if (other->GetDataType() == promoteType && l0op::IsRealDivSupportNonContiguous(self)) {
+        otherProcessed = executor->CreateView(
+            other, other->GetViewShape(), other->GetStorageShape(), other->GetViewStrides(), other->GetViewOffset());
+    } else {
+        // 固定写法，将输入other转换成连续的tensor
+        auto otherContiguous = l0op::Contiguous(other, executor);
+        CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将输入other的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+        otherProcessed = l0op::Cast(otherContiguous, promoteType, executor);
+    }
+    CHECK_RET(otherProcessed != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    // 调用l0算子RealDiv进行计算
+    *divOpOut = l0op::RealDiv(selfProcessed, otherProcessed, MODE_REAL_DIV, executor);
+    CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    return ACLNN_SUCCESS;
+}
+
 aclnnStatus aclnnDivGetWorkspaceSize(
     const aclTensor* self, const aclTensor* other, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
@@ -442,45 +488,8 @@ aclnnStatus aclnnDivGetWorkspaceSize(
         auto mixResult = HandleMixDataTypeDiv(self, other, uniqueExecutor.get(), &divOpOut);
         CHECK_RET(mixResult == ACLNN_SUCCESS, mixResult);
     } else {
-        // RealDiv算子需要对self和other两个输入做隐式数据类型转换，根据具体算子语义按需调用
-        auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
-        auto promoteType = (!IsRegBase(npuArch)) ?
-                            CompatibleInferDivDtype(self->GetDataType(), other->GetDataType()) :
-                            InferDivModeDtype(self->GetDataType(), other->GetDataType(), MODE_REAL_DIV);
-
-        // 处理self输入
-        const aclTensor* selfProcessed = nullptr;
-        if (self->GetDataType() == promoteType && l0op::IsRealDivSupportNonContiguous(self)) {
-            selfProcessed = uniqueExecutor.get()->CreateView(
-                self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
-        } else {
-            // 固定写法，将输入self转换成连续的tensor
-            auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
-            CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-            // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
-            selfProcessed = l0op::Cast(selfContiguous, promoteType, uniqueExecutor.get());
-        }
-        CHECK_RET(selfProcessed != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // 处理other输入
-        const aclTensor* otherProcessed = nullptr;
-        if (other->GetDataType() == promoteType && l0op::IsRealDivSupportNonContiguous(self)) {
-            otherProcessed = uniqueExecutor.get()->CreateView(
-                other, other->GetViewShape(), other->GetStorageShape(), other->GetViewStrides(), other->GetViewOffset());
-        } else {
-            // 固定写法，将输入other转换成连续的tensor
-            auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
-            CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-            // 将输入other的数据类型转换成隐式数据类型，根据具体算子语义按需调用
-            otherProcessed = l0op::Cast(otherContiguous, promoteType, uniqueExecutor.get());
-        }
-        CHECK_RET(otherProcessed != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // 调用l0算子RealDiv进行计算
-        divOpOut = l0op::RealDiv(selfProcessed, otherProcessed, MODE_REAL_DIV, uniqueExecutor.get());
-        CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto notMixResult = HandleNotMixDataTypeDiv(self, other, uniqueExecutor.get(), &divOpOut);
+        CHECK_RET(notMixResult == ACLNN_SUCCESS, notMixResult);
     }
 
     // 固定写法，将计算结果转换成输出out的数据类型
