@@ -131,10 +131,10 @@ ge::graphStatus Im2ColTiling::DoTiling()
     ret = Tiling4Format();
     OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
 
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(inputFormat_, isSIMT_, isPadding_, isBigShape_, ubAxis_);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(inputFormat_, ubAxis_, isPadding_, isSIMT_, isBigShape_);
     OP_LOGI(
-        context_->GetNodeName(), "tilingKey is %lu, inputFormat %d, isSIMT %d, isPadding %d, isBigShape %d, ubAxis %d",
-        tilingKey, inputFormat_, isSIMT_, isPadding_, isBigShape_, ubAxis_);
+        context_->GetNodeName(), "tilingKey is %lu, inputFormat %d, ubAxis %d, isPadding %d, isSIMT %d, isBigShape %d",
+        tilingKey, inputFormat_, ubAxis_, isPadding_, isSIMT_, isBigShape_);
     context_->SetTilingKey(tilingKey);
     context_->SetBlockDim(realCoreNum_);
     size_t* workSpaceSize = context_->GetWorkspaceSizes(1);
