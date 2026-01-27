@@ -30,8 +30,8 @@ struct AbsDag {
     using OpResultCast = Bind<Vec::Cast<U, T, 1>, OpResult>;
     using OpCopyOut = Bind<Vec::CopyOut<U>, Placeholder::Out0<U>, OpResultCast>;
 
-    using Outputs = Elems<OpCopyOut>;
-    using MemCfg = MemOptCfg<MemLevel::LEVEL_2>;
+    using Outputs = Elems<OpCopyOut>
+    using MemCfg = MemOptCfg<MemLevel::LEVEL_2>
     using OpDag = DAGSch<Outputs, void, MemCfg>;
 };
 
