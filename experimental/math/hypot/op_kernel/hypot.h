@@ -18,6 +18,27 @@
 #include "hypot_tiling_key.h"
 #include "hypot_tiling_data.h"
 using namespace AscendC;
+
+template <typename T>
+__aicore__ inline uint32_t CalcSpace(uint32_t count, uint32_t kb_limit, uint32_t buffer_num, uint32_t &n_elems, uint32_t &loops) {
+    uint32_t space = min((uint32_t)(count * sizeof(T)), (uint32_t)(kb_limit * 1024 / buffer_num));
+    n_elems = space / sizeof(T);
+    loops = (count + n_elems - 1) / n_elems;
+    return space;
+}
+
+__aicore__ inline void Parse3Dims(uint8_t nOutputDims, uint32_t *mmOutputDims, int &D, int &H, int &W) {
+    if (nOutputDims == 2) {
+        D = 1;
+        H = mmOutputDims[0];
+        W = mmOutputDims[1];
+    } else if (nOutputDims == 3) {
+        D = mmOutputDims[0];
+        H = mmOutputDims[1];
+        W = mmOutputDims[2];
+    }
+}
+
 __aicore__ inline uint32_t FindClosestPowerOfTwo(uint32_t n) {
     constexpr uint32_t totalShiftBits = 63;
     return totalShiftBits - ScalarCountLeadingZero(n);
@@ -58,6 +79,59 @@ __aicore__ inline void Compute_iter(const LocalTensor<float> &outLocal, const Lo
     Sqrt(minLocal, minLocal, iterSize);
     Mul(outLocal, maxLocal, minLocal, iterSize);
 }
+
+__aicore__ inline void GetTilingOffset(uint32_t smallSize, uint32_t incSize, uint32_t formerNum, uint32_t &size, uint32_t &beginIndex) {
+    if (GetBlockIdx() < formerNum) {
+        size = smallSize + incSize;
+        beginIndex = size * GetBlockIdx();
+    } else {
+        size = smallSize;
+        beginIndex = size * GetBlockIdx() + formerNum * incSize;
+    }
+}
+
+template <typename T>
+__aicore__ inline void ComputeWithCast(LocalTensor<T> &outLocal, LocalTensor<T> &inputLocal, LocalTensor<T> &otherLocal, TQue<QuePosition::VECCALC, 1> &tmpBuf,
+                                       uint32_t iterSize) {
+    if constexpr (std::is_same<T, float>::value) {
+        Compute_iter(outLocal, inputLocal, otherLocal, iterSize);
+    } else {
+        LocalTensor<float> inputLocal_fp32 = tmpBuf.AllocTensor<float>();
+        LocalTensor<float> otherLocal_fp32 = inputLocal_fp32[iterSize];
+        LocalTensor<float> outLocal_fp32 = inputLocal.template ReinterpretCast<float>();
+        Cast(inputLocal_fp32, inputLocal, RoundMode::CAST_NONE, iterSize);
+        Cast(otherLocal_fp32, otherLocal, RoundMode::CAST_NONE, iterSize);
+        Compute_iter(outLocal_fp32, inputLocal_fp32, otherLocal_fp32, iterSize);
+        tmpBuf.FreeTensor<float>(inputLocal_fp32);
+        Cast(outLocal, outLocal_fp32, RoundMode::CAST_RINT, iterSize);
+    }
+}
+
+template <typename T>
+__aicore__ inline void ComputeWithCastSplit(LocalTensor<T> &outLocal, LocalTensor<T> &inputLocal, LocalTensor<T> &otherLocal,
+                                            TQue<QuePosition::VECCALC, 1> &tmpBuf, uint32_t iterSize) {
+    if constexpr (std::is_same<T, float>::value) {
+        Compute_iter(outLocal, inputLocal, otherLocal, iterSize);
+    } else {
+        uint32_t half_iterSize = iterSize / 2 / 16 * 16;
+        LocalTensor<float> inputLocal_fp32 = tmpBuf.AllocTensor<float>();
+        LocalTensor<float> otherLocal_fp32 = inputLocal_fp32[(iterSize + 7) / 8 * 8];
+
+        LocalTensor<float> outLocal_fp32 = inputLocal.template ReinterpretCast<float>();
+
+        Cast(inputLocal_fp32, inputLocal, RoundMode::CAST_NONE, iterSize);
+        Cast(otherLocal_fp32, otherLocal, RoundMode::CAST_NONE, iterSize);
+
+        Compute_iter(outLocal_fp32, inputLocal_fp32, otherLocal_fp32, half_iterSize);
+        Cast(outLocal, outLocal_fp32, RoundMode::CAST_RINT, half_iterSize);
+
+        Compute_iter(outLocal_fp32, inputLocal_fp32[half_iterSize], otherLocal_fp32[half_iterSize], iterSize - half_iterSize);
+        Cast(outLocal[half_iterSize], outLocal_fp32, RoundMode::CAST_RINT, iterSize - half_iterSize);
+
+        tmpBuf.FreeTensor<float>(inputLocal_fp32);
+    }
+}
+
 constexpr uint32_t BufferNum = 1;
 constexpr uint32_t BufferNum_spec = 1;
 template <typename T, bool isBroadcast = false>
@@ -66,28 +140,18 @@ public:
     __aicore__ inline KernelHypot() {}
     __aicore__ inline void Init(GM_ADDR input, GM_ADDR other, GM_ADDR out, uint32_t smallSize, uint32_t incSize, uint32_t formerNum, TPipe *pipeIn) {
         this->pipe = pipeIn;
-
         uint32_t srcBeginIndex = 0;
-        if (GetBlockIdx() < formerNum) {
-            this->size = smallSize + incSize;
-            srcBeginIndex = this->size * GetBlockIdx();
-        } else {
-            this->size = smallSize;
-            srcBeginIndex = this->size * GetBlockIdx() + formerNum * incSize;
-        }
+        GetTilingOffset(smallSize, incSize, formerNum, this->size, srcBeginIndex);
+
         inputGm.SetGlobalBuffer((__gm__ T *)input + srcBeginIndex, size);
         otherGm.SetGlobalBuffer((__gm__ T *)other + srcBeginIndex, size);
         outGm.SetGlobalBuffer((__gm__ T *)out + srcBeginIndex, size);
         if constexpr (std::is_same<T, float>::value) {
-            uint32_t spaceSize = min((uint32_t)(size * sizeof(T)), (uint32_t)(63) * 1024 / BufferNum);
-            this->n_elements_per_iter = spaceSize / sizeof(T);
-            this->smallLoopTimes = (size + n_elements_per_iter - 1) / n_elements_per_iter;
+            uint32_t spaceSize = CalcSpace<T>(size, 63, BufferNum, this->n_elements_per_iter, this->smallLoopTimes);
             pipe->InitBuffer(inputBuf, BufferNum, spaceSize * 2);
             pipe->InitBuffer(outBuf, BufferNum, spaceSize + 32);
         } else {
-            uint32_t spaceSize = min((uint32_t)(size * sizeof(T)), (uint32_t)(27) * 1024 / BufferNum);
-            this->n_elements_per_iter = spaceSize / sizeof(T);
-            this->smallLoopTimes = (size + n_elements_per_iter - 1) / n_elements_per_iter;
+            uint32_t spaceSize = CalcSpace<T>(size, 27, BufferNum, this->n_elements_per_iter, this->smallLoopTimes);
             pipe->InitBuffer(inputBuf, BufferNum, spaceSize * 2);
             pipe->InitBuffer(outBuf, BufferNum, spaceSize + 32);
             pipe->InitBuffer(tmpBuf, BufferNum, spaceSize * 4);
@@ -103,13 +167,8 @@ public:
         this->nOutputDims = nOutputDims;
         this->totalSize = totalSize;
         this->beginIndex = 0;
-        if (GetBlockIdx() < formerNum) {
-            this->size = smallSize + incSize;
-            beginIndex = this->size * GetBlockIdx();
-        } else {
-            this->size = smallSize;
-            beginIndex = this->size * GetBlockIdx() + formerNum * incSize;
-        }
+        GetTilingOffset(smallSize, incSize, formerNum, this->size, this->beginIndex);
+
         this->inputSize = 1;
         this->otherSize = 1;
         for (int i = 0; i < nOutputDims; i++) {
@@ -249,18 +308,8 @@ public:
             PipeBarrier<PIPE_ALL>();
         }
         // 计算
-        if constexpr (std::is_same<T, float>::value) {
-            Compute_iter(outLocal, inputLocal, otherLocal, iterSize);
-        } else {
-            LocalTensor<float> inputLocal_fp32 = tmpBuf.AllocTensor<float>();
-            LocalTensor<float> otherLocal_fp32 = inputLocal_fp32[iterSize];
-            LocalTensor<float> outLocal_fp32 = inputLocal.template ReinterpretCast<float>();
-            Cast(inputLocal_fp32, inputLocal, RoundMode::CAST_NONE, iterSize);
-            Cast(otherLocal_fp32, otherLocal, RoundMode::CAST_NONE, iterSize);
-            Compute_iter(outLocal_fp32, inputLocal_fp32, otherLocal_fp32, iterSize);
-            tmpBuf.FreeTensor<float>(inputLocal_fp32);
-            Cast(outLocal, outLocal_fp32, RoundMode::CAST_RINT, iterSize);
-        }
+        ComputeWithCast(outLocal, inputLocal, otherLocal, tmpBuf, iterSize);
+
         inputBuf.FreeTensor<T>(inputLocal);
 
         outBuf.EnQue<T>(outLocal);
@@ -292,9 +341,7 @@ private:
     GlobalTensor<T> inputGm;
     GlobalTensor<T> otherGm;
     GlobalTensor<T> outGm;
-    TQue<QuePosition::VECIN, 1> inputBuf;
-    TQue<QuePosition::VECOUT, 1> outBuf;
-    TQue<QuePosition::VECCALC, 1> tmpBuf;
+
     uint32_t size;
     uint32_t smallLoopTimes;
     uint32_t n_elements_per_iter;
@@ -309,6 +356,9 @@ private:
     int nOutputDims;
     uint32_t beginIndex;
     uint32_t max_size_for_broadcast;
+    TQue<QuePosition::VECIN, 1> inputBuf;
+    TQue<QuePosition::VECOUT, 1> outBuf;
+    TQue<QuePosition::VECCALC, 1> tmpBuf;
 };
 constexpr uint32_t BufferNum_broadcast_3 = 1;
 template <typename T>
@@ -318,24 +368,14 @@ public:
     __aicore__ inline void Init(GM_ADDR input, GM_ADDR other, GM_ADDR out, uint32_t smallSize, uint32_t incSize, uint32_t formerNum, uint32_t totalSize,
                                 uint32_t *mmInputDims, uint32_t *mmOtherDims, uint32_t *mmOutputDims, uint8_t nOutputDims, TPipe *pipeIn) {
         this->pipe = pipeIn;
-        this->mmInputDims = mmInputDims;
-        this->mmOtherDims = mmOtherDims;
-        this->mmOutputDims = mmOutputDims;
-        this->nOutputDims = nOutputDims;
-        this->totalSize = totalSize;
 
         this->D = mmOutputDims[0];
         this->H = mmOutputDims[1];
         this->W = mmOutputDims[2];
 
         this->beginIndex = 0;
-        if (GetBlockIdx() < formerNum) {
-            this->size = smallSize + incSize;
-            beginIndex = this->size * GetBlockIdx();
-        } else {
-            this->size = smallSize;
-            beginIndex = this->size * GetBlockIdx() + formerNum * incSize;
-        }
+        GetTilingOffset(smallSize, incSize, formerNum, this->size, this->beginIndex);
+
         if (beginIndex + size > D) {
             this->size = D - beginIndex;
         }
@@ -399,20 +439,7 @@ public:
             inputBuf.EnQue<T>(inputLocal);
             inputLocal = inputBuf.DeQue<T>();
             LocalTensor<T> outLocal = outBuf.AllocTensor<T>();
-            if constexpr (std::is_same<T, float>::value) {
-                Compute_iter(outLocal, inputLocal, otherLocal, iterSize);
-            } else {
-                LocalTensor<float> inputLocal_fp32 = tmpBuf.AllocTensor<float>();
-                LocalTensor<float> otherLocal_fp32 = inputLocal_fp32[(iterSize + 7) / 8 * 8];
-                LocalTensor<float> outLocal_fp32 = inputLocal.template ReinterpretCast<float>();
-                Cast(inputLocal_fp32, inputLocal, RoundMode::CAST_NONE, iterSize);
-                Cast(otherLocal_fp32, otherLocal, RoundMode::CAST_NONE, iterSize);
-                Compute_iter(outLocal_fp32, inputLocal_fp32, otherLocal_fp32, half_iterSize);
-                Cast(outLocal, outLocal_fp32, RoundMode::CAST_RINT, half_iterSize);
-                Compute_iter(outLocal_fp32, inputLocal_fp32[half_iterSize], otherLocal_fp32[half_iterSize], iterSize - half_iterSize);
-                Cast(outLocal[half_iterSize], outLocal_fp32, RoundMode::CAST_RINT, iterSize - half_iterSize);
-                tmpBuf.FreeTensor<float>(inputLocal_fp32);
-            }
+            ComputeWithCastSplit(outLocal, inputLocal, otherLocal, tmpBuf, iterSize);
 
             inputBuf.FreeTensor<T>(inputLocal);
             outBuf.EnQue<T>(outLocal);
@@ -437,21 +464,13 @@ private:
     GlobalTensor<T> outGm;
     TQue<QuePosition::VECIN, 1> inputBuf;
     TQue<QuePosition::VECIN, 1> otherBuf;
-    TQue<QuePosition::VECOUT, 1> outBuf;
     TQue<QuePosition::VECCALC, 1> tmpBuf;
+    TQue<QuePosition::VECOUT, 1> outBuf;
     uint32_t size;
     uint32_t bigLoopTimes;
     uint32_t smallLoopTimes;
     uint32_t n_elements_per_iter;
 
-    uint32_t totalSize;
-    uint32_t inputSize;
-    uint32_t otherSize;
-
-    uint32_t *mmInputDims;
-    uint32_t *mmOtherDims;
-    uint32_t *mmOutputDims;
-    int nOutputDims;
     uint32_t beginIndex;
     uint32_t max_size_for_broadcast;
     int D;
@@ -468,30 +487,13 @@ public:
     __aicore__ inline void Init(GM_ADDR input, GM_ADDR other, GM_ADDR out, uint32_t smallSize, uint32_t incSize, uint32_t formerNum, uint32_t totalSize,
                                 uint32_t *mmInputDims, uint32_t *mmOtherDims, uint32_t *mmOutputDims, uint8_t nOutputDims, TPipe *pipeIn) {
         this->pipe = pipeIn;
-        this->mmInputDims = mmInputDims;
-        this->mmOtherDims = mmOtherDims;
-        this->mmOutputDims = mmOutputDims;
-        this->nOutputDims = nOutputDims;
         this->totalSize = totalSize;
 
-        if (nOutputDims == 2) {
-            this->D = 1;
-            this->H = mmOutputDims[0];
-            this->W = mmOutputDims[1];
-        } else if (nOutputDims == 3) {
-            this->D = mmOutputDims[0];
-            this->H = mmOutputDims[1];
-            this->W = mmOutputDims[2];
-        }
+        Parse3Dims(nOutputDims, mmOutputDims, this->D, this->H, this->W);
 
         this->beginIndex = 0;
-        if (GetBlockIdx() < formerNum) {
-            this->size = smallSize + incSize;
-            beginIndex = this->size * GetBlockIdx();
-        } else {
-            this->size = smallSize;
-            beginIndex = this->size * GetBlockIdx() + formerNum * incSize;
-        }
+        GetTilingOffset(smallSize, incSize, formerNum, this->size, this->beginIndex);
+
         if (beginIndex + size > H) {
             this->size = H - beginIndex;
         }
@@ -500,16 +502,12 @@ public:
         outGm.SetGlobalBuffer((__gm__ T *)out + beginIndex * W, totalSize);
 
         if constexpr (std::is_same<T, float>::value) {
-            uint32_t spaceSize = min((uint32_t)(W * sizeof(T)), (uint32_t)(63) * 1024 / BufferNum_broadcast_cols);
-            this->n_elements_per_iter = spaceSize / sizeof(T);
-            this->smallLoopTimes = (W + n_elements_per_iter - 1) / n_elements_per_iter;
+            uint32_t spaceSize = CalcSpace<T>(W, 63, BufferNum_broadcast_cols, this->n_elements_per_iter, this->smallLoopTimes);
             pipe->InitBuffer(inputBuf, BufferNum_broadcast_cols, spaceSize);
             pipe->InitBuffer(otherBuf, BufferNum_broadcast_cols, spaceSize);
             pipe->InitBuffer(outBuf, BufferNum_broadcast_cols, spaceSize + 32);
         } else {
-            uint32_t spaceSize = min((uint32_t)(W * sizeof(T)), (uint32_t)(27) * 1024 / BufferNum_broadcast_cols);
-            this->n_elements_per_iter = spaceSize / sizeof(T);
-            this->smallLoopTimes = (W + n_elements_per_iter - 1) / n_elements_per_iter;
+            uint32_t spaceSize = CalcSpace<T>(W, 27, BufferNum_broadcast_cols, this->n_elements_per_iter, this->smallLoopTimes);
             pipe->InitBuffer(inputBuf, BufferNum_broadcast_cols, spaceSize + 256);
             pipe->InitBuffer(otherBuf, BufferNum_broadcast_cols, spaceSize + 256);
             pipe->InitBuffer(outBuf, BufferNum_broadcast_cols, spaceSize + 256);
@@ -536,20 +534,8 @@ public:
             inputBuf.EnQue<T>(inputLocal);
             inputLocal = inputBuf.DeQue<T>();
             LocalTensor<T> outLocal = outBuf.AllocTensor<T>();
-            if constexpr (std::is_same<T, float>::value) {
-                Compute_iter(outLocal, inputLocal, otherLocal, iterSize);
-            } else {
-                LocalTensor<float> inputLocal_fp32 = tmpBuf.AllocTensor<float>();
-                LocalTensor<float> otherLocal_fp32 = inputLocal_fp32[(iterSize + 7) / 8 * 8];
-                LocalTensor<float> outLocal_fp32 = inputLocal.template ReinterpretCast<float>();
-                Cast(inputLocal_fp32, inputLocal, RoundMode::CAST_NONE, iterSize);
-                Cast(otherLocal_fp32, otherLocal, RoundMode::CAST_NONE, iterSize);
-                Compute_iter(outLocal_fp32, inputLocal_fp32, otherLocal_fp32, half_iterSize);
-                Cast(outLocal, outLocal_fp32, RoundMode::CAST_RINT, half_iterSize);
-                Compute_iter(outLocal_fp32, inputLocal_fp32[half_iterSize], otherLocal_fp32[half_iterSize], iterSize - half_iterSize);
-                Cast(outLocal[half_iterSize], outLocal_fp32, RoundMode::CAST_RINT, iterSize - half_iterSize);
-                tmpBuf.FreeTensor<float>(inputLocal_fp32);
-            }
+            ComputeWithCastSplit(outLocal, inputLocal, otherLocal, tmpBuf, iterSize);
+
             inputBuf.FreeTensor<T>(inputLocal);
             outBuf.EnQue<T>(outLocal);
             outLocal = outBuf.DeQue<T>();
@@ -574,8 +560,8 @@ private:
     GlobalTensor<T> outGm;
     TQue<QuePosition::VECIN, 1> inputBuf;
     TQue<QuePosition::VECIN, 1> otherBuf;
-    TQue<QuePosition::VECOUT, 1> outBuf;
     TQue<QuePosition::VECCALC, 1> tmpBuf;
+    TQue<QuePosition::VECOUT, 1> outBuf;
     uint32_t size;
     uint32_t smallLoopTimes;
     uint32_t n_elements_per_iter;
@@ -602,30 +588,10 @@ public:
     __aicore__ inline void Init(GM_ADDR input, GM_ADDR other, GM_ADDR out, uint32_t smallSize, uint32_t incSize, uint32_t formerNum, uint32_t totalSize,
                                 uint32_t *mmInputDims, uint32_t *mmOtherDims, uint32_t *mmOutputDims, uint8_t nOutputDims, TPipe *pipeIn) {
         this->pipe = pipeIn;
-        this->mmInputDims = mmInputDims;
-        this->mmOtherDims = mmOtherDims;
-        this->mmOutputDims = mmOutputDims;
-        this->nOutputDims = nOutputDims;
-        this->totalSize = totalSize;
 
-        if (nOutputDims == 2) {
-            this->D = 1;
-            this->H = mmOutputDims[0];
-            this->W = mmOutputDims[1];
-        } else if (nOutputDims == 3) {
-            this->D = mmOutputDims[0];
-            this->H = mmOutputDims[1];
-            this->W = mmOutputDims[2];
-        }
-
+        Parse3Dims(nOutputDims, mmOutputDims, this->D, this->H, this->W);
         this->beginIndex = 0;
-        if (GetBlockIdx() < formerNum) {
-            this->size = smallSize + incSize;
-            beginIndex = this->size * GetBlockIdx();
-        } else {
-            this->size = smallSize;
-            beginIndex = this->size * GetBlockIdx() + formerNum * incSize;
-        }
+        GetTilingOffset(smallSize, incSize, formerNum, this->size, this->beginIndex);
         if (beginIndex + size > W) {
             this->size = W - beginIndex;
         }
@@ -634,16 +600,12 @@ public:
         outGm.SetGlobalBuffer((__gm__ T *)out + beginIndex, totalSize);
 
         if constexpr (std::is_same<T, float>::value) {
-            uint32_t spaceSize = min((uint32_t)(size * sizeof(T)), (uint32_t)(63) * 1024 / BufferNum_broadcast);
-            this->n_elements_per_iter = spaceSize / sizeof(T);
-            this->smallLoopTimes = (size + n_elements_per_iter - 1) / n_elements_per_iter;
+            uint32_t spaceSize = CalcSpace<T>(size, 63, BufferNum_broadcast, this->n_elements_per_iter, this->smallLoopTimes);
             pipe->InitBuffer(inputBuf, BufferNum_broadcast, spaceSize);
             pipe->InitBuffer(otherBuf, BufferNum_broadcast, spaceSize);
             pipe->InitBuffer(outBuf, BufferNum_broadcast, spaceSize + 32);
         } else {
-            uint32_t spaceSize = min((uint32_t)(size * sizeof(T)), (uint32_t)(27) * 1024 / BufferNum_broadcast);
-            this->n_elements_per_iter = spaceSize / sizeof(T);
-            this->smallLoopTimes = (size + n_elements_per_iter - 1) / n_elements_per_iter;
+            uint32_t spaceSize = CalcSpace<T>(size, 27, BufferNum_broadcast, this->n_elements_per_iter, this->smallLoopTimes);
             pipe->InitBuffer(inputBuf, BufferNum_broadcast, spaceSize + 256);
             pipe->InitBuffer(otherBuf, BufferNum_broadcast, spaceSize + 256);
             pipe->InitBuffer(outBuf, BufferNum_broadcast, spaceSize + 256);
@@ -669,20 +631,7 @@ public:
             inputBuf.EnQue<T>(inputLocal);
             inputLocal = inputBuf.DeQue<T>();
             LocalTensor<T> outLocal = outBuf.AllocTensor<T>();
-            if constexpr (std::is_same<T, float>::value) {
-                Compute_iter(outLocal, inputLocal, otherLocal, iterSize);
-            } else {
-                LocalTensor<float> inputLocal_fp32 = tmpBuf.AllocTensor<float>();
-                LocalTensor<float> otherLocal_fp32 = inputLocal_fp32[(iterSize + 7) / 8 * 8];
-                LocalTensor<float> outLocal_fp32 = inputLocal.template ReinterpretCast<float>();
-                Cast(inputLocal_fp32, inputLocal, RoundMode::CAST_NONE, iterSize);
-                Cast(otherLocal_fp32, otherLocal, RoundMode::CAST_NONE, iterSize);
-                Compute_iter(outLocal_fp32, inputLocal_fp32, otherLocal_fp32, half_iterSize);
-                Cast(outLocal, outLocal_fp32, RoundMode::CAST_RINT, half_iterSize);
-                Compute_iter(outLocal_fp32, inputLocal_fp32[half_iterSize], otherLocal_fp32[half_iterSize], iterSize - half_iterSize);
-                Cast(outLocal[half_iterSize], outLocal_fp32, RoundMode::CAST_RINT, iterSize - half_iterSize);
-                tmpBuf.FreeTensor<float>(inputLocal_fp32);
-            }
+            ComputeWithCastSplit(outLocal, inputLocal, otherLocal, tmpBuf, iterSize);
 
             inputBuf.FreeTensor<T>(inputLocal);
             outBuf.EnQue<T>(outLocal);
@@ -708,27 +657,20 @@ private:
     GlobalTensor<T> inputGm;
     GlobalTensor<T> otherGm;
     GlobalTensor<T> outGm;
-    TQue<QuePosition::VECIN, 1> inputBuf;
-    TQue<QuePosition::VECIN, 1> otherBuf;
-    TQue<QuePosition::VECOUT, 1> outBuf;
-    TQue<QuePosition::VECCALC, 1> tmpBuf;
+
     uint32_t size;
     uint32_t smallLoopTimes;
     uint32_t n_elements_per_iter;
 
-    uint32_t totalSize;
-    uint32_t inputSize;
-    uint32_t otherSize;
-
-    uint32_t *mmInputDims;
-    uint32_t *mmOtherDims;
-    uint32_t *mmOutputDims;
-    int nOutputDims;
     uint32_t beginIndex;
     uint32_t max_size_for_broadcast;
     int D;
     int H;
     int W;
+    TQue<QuePosition::VECIN, 1> inputBuf;
+    TQue<QuePosition::VECIN, 1> otherBuf;
+    TQue<QuePosition::VECOUT, 1> outBuf;
+    TQue<QuePosition::VECCALC, 1> tmpBuf;
 };
 constexpr uint32_t BufferNum_sca = 1;
 template <typename T>
@@ -740,18 +682,14 @@ public:
         this->pipe = pipeIn;
         this->mmInputDims = mmInputDims;
         this->mmOtherDims = mmOtherDims;
-        this->mmOutputDims = mmOutputDims;
         this->nOutputDims = nOutputDims;
         this->totalSize = totalSize;
+        this->mmOutputDims = mmOutputDims;
+
         this->beginIndex = 0;
 
-        if (GetBlockIdx() < formerNum) {
-            this->size = smallSize + incSize;
-            beginIndex = this->size * GetBlockIdx();
-        } else {
-            this->size = smallSize;
-            beginIndex = this->size * GetBlockIdx() + formerNum * incSize;
-        }
+        GetTilingOffset(smallSize, incSize, formerNum, this->size, this->beginIndex);
+
         this->inputSize = 1;
         this->otherSize = 1;
         for (int i = 0; i < nOutputDims; i++) {
@@ -762,15 +700,11 @@ public:
         otherGm.SetGlobalBuffer((__gm__ T *)other, totalSize);
         outGm.SetGlobalBuffer((__gm__ T *)out, totalSize);
         if constexpr (std::is_same<T, float>::value) {
-            uint32_t spaceSize = min((uint32_t)(size * sizeof(T)), (uint32_t)(63) * 1024 / BufferNum_sca);
-            this->n_elements_per_iter = spaceSize / sizeof(T);
-            this->smallLoopTimes = (size + n_elements_per_iter - 1) / n_elements_per_iter;
+            uint32_t spaceSize = CalcSpace<T>(size, 63, BufferNum_sca, this->n_elements_per_iter, this->smallLoopTimes);
             pipe->InitBuffer(inputBuf, BufferNum_sca, spaceSize * 2);
             pipe->InitBuffer(outBuf, BufferNum_sca, spaceSize + 32);
         } else {
-            uint32_t spaceSize = min((uint32_t)(size * sizeof(T)), (uint32_t)(27) * 1024 / BufferNum_sca);
-            this->n_elements_per_iter = spaceSize / sizeof(T);
-            this->smallLoopTimes = (size + n_elements_per_iter - 1) / n_elements_per_iter;
+            uint32_t spaceSize = CalcSpace<T>(size, 27, BufferNum_sca, this->n_elements_per_iter, this->smallLoopTimes);
             pipe->InitBuffer(inputBuf, BufferNum_sca, spaceSize * 2);
             pipe->InitBuffer(outBuf, BufferNum_sca, spaceSize + 32);
             pipe->InitBuffer(tmpBuf, BufferNum_sca, spaceSize * 4);
@@ -818,18 +752,8 @@ public:
         inputLocal = inputBuf.DeQue<T>();
 
         LocalTensor<T> outLocal = outBuf.AllocTensor<T>();
-        if constexpr (std::is_same<T, float>::value) {
-            Compute_iter(outLocal, inputLocal, otherLocal, iterSize);
-        } else {
-            LocalTensor<float> inputLocal_fp32 = tmpBuf.AllocTensor<float>();
-            LocalTensor<float> otherLocal_fp32 = inputLocal_fp32[iterSize];
-            LocalTensor<float> outLocal_fp32 = inputLocal.template ReinterpretCast<float>();
-            Cast(inputLocal_fp32, inputLocal, RoundMode::CAST_NONE, iterSize);
-            Cast(otherLocal_fp32, otherLocal, RoundMode::CAST_NONE, iterSize);
-            Compute_iter(outLocal_fp32, inputLocal_fp32, otherLocal_fp32, iterSize);
-            tmpBuf.FreeTensor<float>(inputLocal_fp32);
-            Cast(outLocal, outLocal_fp32, RoundMode::CAST_RINT, iterSize);
-        }
+        ComputeWithCast(outLocal, inputLocal, otherLocal, tmpBuf, iterSize);
+
         inputBuf.FreeTensor<T>(inputLocal);
 
         outBuf.EnQue<T>(outLocal);
@@ -853,9 +777,7 @@ private:
     GlobalTensor<T> inputGm;
     GlobalTensor<T> otherGm;
     GlobalTensor<T> outGm;
-    TQue<QuePosition::VECIN, 1> inputBuf;
-    TQue<QuePosition::VECOUT, 1> outBuf;
-    TQue<QuePosition::VECCALC, 1> tmpBuf;
+
     uint32_t size;
     uint32_t smallLoopTimes;
     uint32_t n_elements_per_iter;
@@ -870,5 +792,9 @@ private:
     int nOutputDims;
     uint32_t beginIndex;
     uint32_t max_size_for_broadcast;
+
+    TQue<QuePosition::VECIN, 1> inputBuf;
+    TQue<QuePosition::VECOUT, 1> outBuf;
+    TQue<QuePosition::VECCALC, 1> tmpBuf;
 };
 #endif  // HYPOT_H_
