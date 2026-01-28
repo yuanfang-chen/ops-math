@@ -36,6 +36,12 @@ static const std::initializer_list<DataType> ASCEND910B_AICORE_DTYPE_SUPPORT_LIS
 static const std::initializer_list<DataType> ASCEND610LITE_AICORE_DTYPE_SUPPORT_LIST = {
     DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_INT32, DataType::DT_INT8, DataType::DT_UINT8};
 
+static constexpr int64_t CACHE_LINE_SIZE = 128;
+static constexpr int64_t DATA_SIZE_LIMIT = 8192 * 1024 * 64;
+static constexpr int64_t DIM_TWO = 2;
+static constexpr int64_t DIM_THREE = 3;
+static constexpr int64_t DIM_FOUR = 4;
+
 static inline const std::initializer_list<DataType>& GetAiCoreDtypeSupportListBySocVersion()
 {
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
@@ -57,15 +63,107 @@ static inline const std::initializer_list<DataType>& GetAiCoreDtypeSupportListBy
     }
 }
 
+static bool isOnlyLastTwoAxesTransposed(const op::Shape& viewShape, const op::Strides& strides)
+{
+    size_t shapeDim = viewShape.GetDimNum();
+    size_t stridesDim = strides.size();
+    if (viewShape.GetDimNum() < DIM_TWO || shapeDim != stridesDim) {
+        return false;
+    }
+    size_t lastDim = shapeDim - 1;
+    size_t secondLastDim = stridesDim - DIM_TWO;
+    bool transposedStride = (strides[lastDim] == viewShape[secondLastDim]) && (strides[secondLastDim] == 1);
+    bool othersContiguous = true;
+    if (shapeDim > 2) {
+        int64_t expectedStride = viewShape[lastDim] * viewShape[secondLastDim];
+        for (int64_t i = shapeDim - DIM_THREE; i >= 0; i--) {
+            if (strides[i] != expectedStride) {
+                othersContiguous = false;
+                break;
+            }
+            expectedStride = expectedStride * viewShape[i];
+        }
+    }
+    return transposedStride && othersContiguous;
+}
+
+static bool isBroadcastTemplateNonContiguousSupport(const aclTensor* input)
+{
+    auto viewShape = input->GetViewShape();
+    auto viewStrides = input->GetViewStrides();
+    size_t shapeDim = viewShape.GetDimNum();
+    size_t stridesDim = strides.size();
+    size_t typeSize = op::TypeSize(input->GetDataType());
+    size_t cacheLineDim = CACHE_LINE_SIZE / typeSize;
+    // 防御性校验
+    if (viewShape.GetDimNum() < 1 || shapeDim != stridesDim) {
+        OP_LOGI(
+            "AddL0", "Broadcast Template NonContiguous UnSupported. shapeDim: %d stridesDim: %d", shapeDim, stridesDim);
+        return false;
+    }
+    // dim > 4 不支持
+    if (shapeDim > DIM_FOUR) {
+        OP_LOGI(
+            "AddL0", "Broadcast Template NonContiguous UnSupported. shapeDim: %d > 4", shapeDim);
+        return false;   
+    }
+    if (!IsRegBase()) {
+        OP_LOGI(
+            "AddL0", "Broadcast Template NonContiguous UnSupported. not RegBase");
+        return false;    
+    }
+    // last轴128B连续场景
+    if ((viewShape[shapeDim - 1] >= cacheLineDim) && (strides[stridesDim - 1] == 1)) {
+        OP_LOGI(
+            "AddL0", "Broadcast Template NonContiguous Supported. Shape[-1]: %d > %d and Stride[-1]: 1 Case",
+            viewShape[shapeDim - 1], cacheLineDim);
+        return true;
+    }
+    // -1轴stride != 1 只能单点取元素且stride > cacheLineDim
+    if (strides[stridesDim - 1] > cacheLineDim) {
+        OP_LOGI(
+            "AddL0", "Broadcast Template NonContiguous Supported. Stride[-1]: %d > %d Case",
+            strides[stridesDim - 1], cacheLineDim);
+        return true;
+    }
+    // -1轴stride == 1且shape < cacheLineDim 且 -2轴stride > cacheLineDim
+    if (stridesDim > 1 && strides[stridesDim - 1] == 1 && viewShape[shapeDim - 1] < cacheLineDim &&
+        strides[stridesDim - DIM_TWO] > cacheLineDim) {
+        OP_LOGI(
+            "AddL0",
+            "Broadcast Template NonContiguous Supported. Stride[-1]: 1 and Stride[-2] > %d and Shape[-1]: %d < %d Case",
+            strides[stridesDim - DIM_TWO], viewShape[shapeDim - 1], cacheLineDim);
+        return true;
+    }
+    // 尾轴小包的小shape场景
+    if ((strides[stridesDim - 1] > 1 || (strides[stridesDim - 1] == 1 && viewShape[shapeDim - 1] < cacheLineDim)) &&
+        (viewShape.GetShapeSize() * typeSize < DATA_SIZE_LIMIT)) {
+        OP_LOGI(
+            "AddL0",
+            "Broadcast Template NonContiguous Supported. Stride[-1]: %d Shape[-1] > %d and Tensor DataSize: %d < %d "
+            "Case",
+            strides[stridesDim - 1], viewShape[shapeDim - 1], viewShape.GetShapeSize() * typeSize, DATA_SIZE_LIMIT);
+        return true;
+    }
+    // last轴转置场景
+    if (isOnlyLastTwoAxesTransposed(viewShape, viewStrides)) {
+        OP_LOGI("AddL0", "BroadcastTemplateNonContiguousSupport is True, LastTwoAxesTransposed Case");
+        return true;
+    }
+
+    return false;
+}
+
 // 根据芯片类型、dtype判断算子是否支持走aicore
 static inline bool IsAiCoreSupport(const aclTensor* self)
 {
     return CheckType(self->GetDataType(), GetAiCoreDtypeSupportListBySocVersion());
 }
 
-bool IsAddSupportNonContiguous(const aclTensor* self, const aclTensor *other) {
-  bool isSupportNonContiguous = IsRegBase();
-  return isSupportNonContiguous && IsAiCoreSupport(self) && IsAiCoreSupport(other);
+bool IsAddSupportNonContiguous(const aclTensor* self, const aclTensor* other)
+{
+    return isBroadcastTemplateNonContiguousSupport(self) && isBroadcastTemplateNonContiguousSupport(other) &&
+           IsAiCoreSupport(self) && IsAiCoreSupport(other);
 }
 
 // AICORE算子kernel
