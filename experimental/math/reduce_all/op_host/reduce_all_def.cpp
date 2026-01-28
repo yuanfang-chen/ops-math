@@ -33,13 +33,13 @@ public:
             .UnknownShapeFormat({ge::FORMAT_ND})
             .AutoContiguous();
 
-        this->Input("axes")
-            .ParamType(REQUIRED)
-            .DataType({ge::DT_INT64})
-            .Format({ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND})
-            .AutoContiguous()
-            .ValueDepend(REQUIRED);
+        // this->Input("axes")
+        //     .ParamType(REQUIRED)
+        //     .DataType({ge::DT_INT64})
+        //     .Format({ge::FORMAT_ND})
+        //     .UnknownShapeFormat({ge::FORMAT_ND})
+        //     .AutoContiguous()
+        //     .ValueDepend(REQUIRED);
 
         // ========== 输出定义 ==========
         
@@ -52,6 +52,10 @@ public:
             .AutoContiguous();
 
         // ========== 属性定义 ==========
+        // 属性: dim - 指定归约的轴 (对应 aclIntArray)
+        this->Attr("dim")
+            .AttrType(OPTIONAL)
+            .ListInt({});
         
         // 属性: keepdim - 是否保留归约后的维度
         this->Attr("keepdim")

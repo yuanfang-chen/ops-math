@@ -50,13 +50,84 @@ static inline uint64_t AlignUp64(uint64_t value, uint64_t alignment)
 }
 
 /**
+ * @brief 从 dim 属性读取 axes 数据
+ */
+static ge::graphStatus GetReduceAxesFromAttr(
+    gert::TilingContext* context,
+    const gert::Shape& inputShape,
+    std::vector<int64_t>& normalizedAxes)
+{
+    int64_t rank = static_cast<int64_t>(inputShape.GetDimNum());
+    normalizedAxes.clear();
+
+    // 获取属性
+    auto attrs = context->GetAttrs();
+    if (attrs == nullptr) {
+        // 属性不存在，默认全归约
+        for (int64_t i = 0; i < rank; i++) {
+            normalizedAxes.push_back(i);
+        }
+        return ge::GRAPH_SUCCESS;
+    }
+
+    // 获取 dim 属性（ListInt 类型，索引为 0）
+    auto dimListPtr = attrs->GetListInt(0);
+    if (dimListPtr == nullptr) {
+        // dim 属性不存在，默认全归约
+        for (int64_t i = 0; i < rank; i++) {
+            normalizedAxes.push_back(i);
+        }
+        return ge::GRAPH_SUCCESS;
+    }
+
+    size_t axesNum = dimListPtr->GetSize();
+
+    // 如果 dim 为空，默认全归约
+    if (axesNum == 0) {
+        for (int64_t i = 0; i < rank; i++) {
+            normalizedAxes.push_back(i);
+        }
+        return ge::GRAPH_SUCCESS;
+    }
+
+    // 获取数据指针
+    const int64_t* axesData = dimListPtr->GetData();
+    if (axesData == nullptr) {
+        // 数据为空，默认全归约
+        for (int64_t i = 0; i < rank; i++) {
+            normalizedAxes.push_back(i);
+        }
+        return ge::GRAPH_SUCCESS;
+    }
+
+    // 读取 dim 属性中的各个轴
+    normalizedAxes.reserve(axesNum);
+
+    for (size_t i = 0; i < axesNum; ++i) {
+        int64_t axis = axesData[i];
+
+        if (axis < 0) {
+            axis += rank;
+        }
+        OP_CHECK_IF(axis < 0 || axis >= rank,
+            OP_LOGE(context, "[ReduceAll] axis %ld out of range [0, %ld)", axis, rank),
+            return ge::GRAPH_FAILED);
+        normalizedAxes.push_back(axis);
+    }
+
+    // 排序去重
+    std::sort(normalizedAxes.begin(), normalizedAxes.end());
+    normalizedAxes.erase(std::unique(normalizedAxes.begin(), normalizedAxes.end()), normalizedAxes.end());
+
+    return ge::GRAPH_SUCCESS;
+}
+
+/**
  * @brief 解析并验证 axes；计算 totalInputSize；输出规范化 axes；标记空/全规约
  */
 static bool ParseAndValidate(const gert::Shape& inputShape,
-                             const int64_t* axesData,
-                             size_t axesCount,
+                             const std::vector<int64_t>& normalizedAxes,
                              uint64_t& totalInputSize,
-                             std::vector<int64_t>& normalizedAxes,
                              bool& hasZeroDim,
                              bool& isFullReduce)
 {
@@ -72,34 +143,6 @@ static bool ParseAndValidate(const gert::Shape& inputShape,
         totalInputSize *= static_cast<uint64_t>(dimVal);
     }
 
-    // 空 axes 表示全规约（保持你现有语义）
-    if (axesCount == 0) {
-        isFullReduce = true;
-        normalizedAxes.clear();
-        for (int64_t i = 0; i < ndim; ++i) {
-            normalizedAxes.push_back(i);
-        }
-        return true;
-    }
-
-    normalizedAxes.clear();
-    normalizedAxes.reserve(axesCount);
-
-    for (size_t i = 0; i < axesCount; ++i) {
-        int64_t axis = axesData[i];
-        if (axis < 0) {
-            axis += ndim;
-        }
-        if (axis < 0 || axis >= ndim) {
-            return false;
-        }
-        if (std::find(normalizedAxes.begin(), normalizedAxes.end(), axis) != normalizedAxes.end()) {
-            return false;
-        }
-        normalizedAxes.push_back(axis);
-    }
-
-    std::sort(normalizedAxes.begin(), normalizedAxes.end());
     isFullReduce = (normalizedAxes.size() == static_cast<size_t>(ndim));
     return true;
 }
@@ -284,10 +327,12 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(selfShape == nullptr, OP_LOGE(context, "selfShape is nullptr"), return ge::GRAPH_FAILED);
     const gert::Shape& inputShape = selfShape->GetStorageShape();
 
-    const gert::Tensor* axesTensor = context->GetInputTensor(1);
-    OP_CHECK_IF(axesTensor == nullptr, OP_LOGE(context, "axesTensor is nullptr"), return ge::GRAPH_FAILED);
-    const int64_t* axesData = axesTensor->GetData<int64_t>();
-    size_t axesCount = static_cast<size_t>(axesTensor->GetShapeSize());
+    // 从 dim 属性获取 axes
+    std::vector<int64_t> normalizedAxes;
+    ge::graphStatus axesStatus = GetReduceAxesFromAttr(context, inputShape, normalizedAxes);
+    OP_CHECK_IF(axesStatus != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "GetReduceAxesFromAttr failed"),
+                return ge::GRAPH_FAILED);
 
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint64_t ubSize = 0;
@@ -301,12 +346,10 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
 
     // 解析输入参数
     uint64_t totalInputSize = 0;
-    std::vector<int64_t> normalizedAxes;
     bool hasZeroDim = false;
     bool isFullReduce = false;
 
-    if (!ParseAndValidate(inputShape, axesData, axesCount, totalInputSize,
-                          normalizedAxes, hasZeroDim, isFullReduce)) {
+    if (!ParseAndValidate(inputShape, normalizedAxes, totalInputSize, hasZeroDim, isFullReduce)) {
         OP_LOGE(context, "ParseAndValidate failed");
         return ge::GRAPH_FAILED;
     }
@@ -375,7 +418,7 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     // tileSize
     tiling->tileSize = ComputeMaxTileSize(ubSize);
 
-    // 核间分配按“输入元素”均匀切分（kernel 以 globalIdx 线性扫描）
+    // 核间分配按"输入元素"均匀切分（kernel 以 globalIdx 线性扫描）
     ComputeCoreAllocation(totalInputSize, tiling->tileSize, availableCores,
                           tiling->coreNum, tiling->elementsPerCore, tiling->largeCoreCount);
 
