@@ -39,6 +39,7 @@ const uint32_t SINGLE_CORE_THRESHOLD =
     10000000; // 网络case，测试结果发现singlecore时间为2600，而老模板性能为9000，因此调整走SingleCore的阈值
 const uint32_t CONST_SIMT_SPACE = 32768; // 获取到的UB大小需要预留32KB给simt
 const uint32_t SUPPORT_SORT_MAX_BYTE_SIZE = 8000;
+const float LAST_LOOP_CORE_UTILIZATION = 0.5;
 
 constexpr size_t SYS_WORK_SPACE_SIZE = static_cast<size_t>(16 * 1024 * 1024);
 struct TopkTileInfo {
