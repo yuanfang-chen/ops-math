@@ -170,7 +170,7 @@ uint32_t ComputeTopkTileData(
 }
 
 // 判断尾loop的核数利用率是否达标
-bool IsLastLoopCoreUtilizationSuccess(uint32_t unsortedDimNum, uint32_t tmpOneCoreRowNum)
+bool IsLastLoopCoreUtilizationSuccess(uint32_t unsortedDimNum, uint32_t tmpOneCoreRowNum, uint32_t maxCoreNum)
 {
     uint32_t virUnsortedDimNeedCoreNum = (unsortedDimNum + tmpOneCoreRowNum - 1) / tmpOneCoreRowNum;
     uint32_t sortLoopTimes = (virUnsortedDimNeedCoreNum + maxCoreNum - 1) / maxCoreNum;
