@@ -31,14 +31,14 @@ public:
         randomdef::RandomDtypeFmtGen gen({
             {"inputDataType", inputDataType}, {"probDataType", probDataType}, {"baseDataType", baseDataType},
             {"outputDataType", outputDataType}, {"baseFormat", baseFormat}});
-		const auto baseFormatSeq = gen.GetSequence<ge::Format>("baseFormat");
-		
-		this->Input("shape")
-			.ParamType(REQUIRED)
-			.DataType(gen.GetSequence("inputDataType"))
-			.Format(baseFormatSeq)
-			.UnknownShapeFormat(baseFormatSeq)
-			.ValueDepend(OPTIONAL);
+        const auto baseFormatSeq = gen.GetSequence<ge::Format>("baseFormat");
+
+        this->Input("shape")
+            .ParamType(REQUIRED)
+            .DataType(gen.GetSequence("inputDataType"))
+            .Format(baseFormatSeq)
+            .UnknownShapeFormat(baseFormatSeq)
+            .ValueDepend(OPTIONAL);
         this->Input("prob")
             .ParamType(REQUIRED)
             .DataType(gen.GetSequence("probDataType"))
