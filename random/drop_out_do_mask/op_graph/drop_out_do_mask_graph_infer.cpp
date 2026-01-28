@@ -19,11 +19,11 @@
 
 using namespace ge;
 namespace ops {
-static ge::graphStatus InferDataTypeDropOutDoMask(gert::InferDataTypeContext* context)
+static ge::graphStatus InferDataType4DropOutDoMask(gert::InferDataTypeContext* context)
 {
-    int32_t mode = ops::graphCommon::MODE_INPUT_EQUAL_OUTOUT;
+    int32_t mode = ops::graphCommon::MODE_INPUT_EQUAL_OUTPUT;
     return ops::graphCommon::CommonInferType(context, mode);
 }
 
-IMPL_OP(DropOutDoMask).InferDataType(InferDataTypeDropOutDoMask);
+IMPL_OP(DropOutDoMask).InferDataType(InferDataType4DropOutDoMask);
 } // namespace ops

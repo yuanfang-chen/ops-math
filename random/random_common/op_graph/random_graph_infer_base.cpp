@@ -45,7 +45,7 @@ ge::graphStatus CommonInferType(
                 return ge::GRAPH_FAILED;
             }
             break;
-        case MODE_INPUT_EQUAL_OUTOUT:
+        case MODE_INPUT_EQUAL_OUTPUT:
             OutDtype = context->GetInputDataType(0);
             break;
         case MODE_ONE_TYPE:

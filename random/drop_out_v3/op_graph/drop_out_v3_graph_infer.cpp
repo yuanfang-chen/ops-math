@@ -22,7 +22,7 @@ static constexpr size_t DropOutV3_MASK_IDX = 1;
 
 static ge::graphStatus InferDataTypeDropOutV3(gert::InferDataTypeContext* context)
 {
-    int32_t mode = ops::graphCommon::MODE_INPUT_EQUAL_OUTOUT;
+    int32_t mode = ops::graphCommon::MODE_INPUT_EQUAL_OUTPUT;
     int32_t dtypeIndex = 0;
     const std::vector<ops::graphCommon::OutputSpec>& extraOutputMap = {{"mask", DropOutV3_MASK_IDX, ge::DT_INT8}};
     return ops::graphCommon::CommonInferType(context, mode, dtypeIndex, extraOutputMap);
