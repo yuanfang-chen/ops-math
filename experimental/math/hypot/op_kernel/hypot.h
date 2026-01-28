@@ -130,20 +130,19 @@ private:
     uint32_t smallLoopTimes;
     uint32_t n_elements_per_iter;
 
-    uint32_t inputSize;
     uint32_t totalSize;
     uint32_t otherSize;
 
     uint32_t *mmInputDims;
-    uint32_t *mmOtherDims;
     uint32_t *mmOutputDims;
+    uint32_t *mmOtherDims;
     int nOutputDims;
     uint32_t beginIndex;
-    uint32_t max_size_for_broadcast;
+    uint32_t inputSize;
 
     TQue<QuePosition::VECIN, 1> inputBuf;
-    TQue<QuePosition::VECOUT, 1> outBuf;
     TQue<QuePosition::VECCALC, 1> tmpBuf;
+    TQue<QuePosition::VECOUT, 1> outBuf;
 };
 constexpr uint32_t BufferNum_broadcast_3 = 1;
 template <typename T>
@@ -218,8 +217,8 @@ public:
             uint16_t blockCount = iterSize / real_W;
             uint32_t blockLen = W * sizeof(T);
             DataCopyExtParams copyParams{blockCount, blockLen, 0, 0, 0};
-            DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-            DataCopyPad(inputLocal, inputGm[outputIdx], copyParams, padParams);
+            DataCopyPadExtParams<T> pad3Params{false, 0, 0, 0};
+            DataCopyPad(inputLocal, inputGm[outputIdx], copyParams, pad3Params);
 
             inputBuf.EnQue<T>(inputLocal);
             inputLocal = inputBuf.DeQue<T>();
@@ -244,13 +243,14 @@ public:
 
 private:
     TPipe *pipe;
+    TQue<QuePosition::VECIN, 1> inputBuf;
     GlobalTensor<T> inputGm;
     GlobalTensor<T> otherGm;
-    GlobalTensor<T> outGm;
-    TQue<QuePosition::VECIN, 1> inputBuf;
     TQue<QuePosition::VECIN, 1> otherBuf;
-    TQue<QuePosition::VECCALC, 1> tmpBuf;
     TQue<QuePosition::VECOUT, 1> outBuf;
+    GlobalTensor<T> outGm;
+    TQue<QuePosition::VECCALC, 1> tmpBuf;
+
     uint32_t bigLoopTimes;
     uint32_t size;
     uint32_t n_elements_per_iter;
@@ -340,23 +340,24 @@ public:
 
 private:
     TPipe *pipe;
-    GlobalTensor<T> inputGm;
-    GlobalTensor<T> otherGm;
-    GlobalTensor<T> outGm;
     TQue<QuePosition::VECIN, 1> inputBuf;
     TQue<QuePosition::VECIN, 1> otherBuf;
+
+    GlobalTensor<T> outGm;
+
     TQue<QuePosition::VECCALC, 1> tmpBuf;
     TQue<QuePosition::VECOUT, 1> outBuf;
     uint32_t smallLoopTimes;
     uint32_t n_elements_per_iter;
     uint32_t size;
 
-    uint32_t totalSize;
     uint32_t inputSize;
     uint32_t otherSize;
 
     uint32_t *mmInputDims;
     uint32_t *mmOtherDims;
+    GlobalTensor<T> inputGm;
+    GlobalTensor<T> otherGm;
     uint32_t *mmOutputDims;
     int nOutputDims;
     uint32_t beginIndex;
@@ -364,6 +365,7 @@ private:
     int D;
     int H;
     int W;
+    uint32_t totalSize;
 };
 constexpr uint32_t BufferNum_broadcast = 1;
 template <typename T>
@@ -397,21 +399,30 @@ public:
             pipe->InitBuffer(tmpBuf, BufferNum_broadcast, spaceSize * 4 + 256);
         }
     }
+
+    __aicore__ inline void Process() {
+        uint32_t blockBeginIndex = 0;
+        for (uint32_t i = 0; i < smallLoopTimes - 1; ++i) {
+            Process_iter(blockBeginIndex, n_elements_per_iter);
+            blockBeginIndex += n_elements_per_iter;
+        }
+        uint32_t iterSize = min(n_elements_per_iter, size - blockBeginIndex);
+        Process_iter(blockBeginIndex, iterSize);
+    }
     __aicore__ inline void Process_iter(uint32_t offset, uint32_t iterSize) {
         uint16_t blockCount = 1;
         uint32_t blockLen = iterSize * sizeof(T);
         DataCopyExtParams copyParams{blockCount, blockLen, 0, 0, 0};
-        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-
+        DataCopyPadExtParams<T> pad2Params{false, 0, 0, 0};
         LocalTensor<T> otherLocal = otherBuf.AllocTensor<T>();
-        DataCopyPad(otherLocal, otherGm[offset], copyParams, padParams);
+        DataCopyPad(otherLocal, otherGm[offset], copyParams, pad2Params);
         otherBuf.EnQue<T>(otherLocal);
         otherLocal = otherBuf.DeQue<T>();
         uint32_t half_iterSize = iterSize / 2 / 16 * 16;
         for (int32_t i = 0; i < H; i++) {
             LocalTensor<T> inputLocal = inputBuf.AllocTensor<T>();
             uint32_t outputIdx = i * W + offset;
-            DataCopyPad(inputLocal, inputGm[outputIdx], copyParams, padParams);
+            DataCopyPad(inputLocal, inputGm[outputIdx], copyParams, pad2Params);
 
             inputBuf.EnQue<T>(inputLocal);
             inputLocal = inputBuf.DeQue<T>();
@@ -426,15 +437,6 @@ public:
             outBuf.FreeTensor<T>(outLocal);
         }
         otherBuf.FreeTensor<T>(otherLocal);
-    }
-    __aicore__ inline void Process() {
-        uint32_t blockBeginIndex = 0;
-        for (uint32_t i = 0; i < smallLoopTimes - 1; ++i) {
-            Process_iter(blockBeginIndex, n_elements_per_iter);
-            blockBeginIndex += n_elements_per_iter;
-        }
-        uint32_t iterSize = min(n_elements_per_iter, size - blockBeginIndex);
-        Process_iter(blockBeginIndex, iterSize);
     }
 
 private:
