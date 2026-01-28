@@ -316,8 +316,6 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
 
     // 处理空输入
     if (hasZeroDim || totalInputSize == 0) {
-        tiling->isEmptyInput = 1;
-
         // kernel 对 empty + allreduce：输出单元素 1
         // 其他情况：这里按 fused K 维输出大小（但空 dim 下通常为 0），统一给 kernel 一个合理的 totalOutputSize
         tiling->totalOutputSize = isFullReduce ? 1 : 0;
@@ -370,8 +368,6 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     for (size_t i = 0; i < outputStridesByFused.size(); ++i) {
         tiling->outputStrides[i] = outputStridesByFused[i];
     }
-
-    tiling->isEmptyInput = 0;
 
     // 模式选择
     tiling->reduceMode = DetermineReduceMode(fusedIsReduce, isFullReduce);

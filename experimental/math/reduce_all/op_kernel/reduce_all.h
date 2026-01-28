@@ -59,7 +59,7 @@ private:
     uint64_t myCount_;
     uint32_t tileSize_;
 
-    __aicore__ inline void InitOutputAndWorkGm();
+    __aicore__ inline void InitOutputAndWorkGm(GM_ADDR workGM, GM_ADDR outGM);
     __aicore__ inline void ComputeCoreRange();
 
     __aicore__ inline uint32_t AlignUp(uint32_t value, uint32_t alignment);
@@ -89,7 +89,8 @@ __aicore__ inline void KernelReduceAll::Init(GM_ADDR selfGM, GM_ADDR outGM, GM_A
     uint64_t totalOutputSize = tiling_->totalOutputSize;
     uint64_t workGmSize = tiling_->workGmSize;
     uint64_t alignedWorkspace = ((reinterpret_cast<uint64_t>(workspace) + 63) / 64) * 64;
-    uint64_t workGmAddr = alignedWorkspace + coreId_ * workGmSize;
+    uint64_t workGmAddrU64 = alignedWorkspace + coreId_ * workGmSize;
+    GM_ADDR workGmAddr = reinterpret_cast<GM_ADDR>(workGmAddrU64);
     
     inputGM_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(selfGM), totalInputSize);
     outputGM_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(outGM), totalOutputSize);
@@ -98,23 +99,23 @@ __aicore__ inline void KernelReduceAll::Init(GM_ADDR selfGM, GM_ADDR outGM, GM_A
     inputGM_.SetL2CacheHint(CacheMode::CACHE_MODE_DISABLE);
     outputGM_.SetL2CacheHint(CacheMode::CACHE_MODE_DISABLE);
     
-    InitOutputAndWorkGm();
+    InitOutputAndWorkGm(workGmAddr, outGM);
 
     tileSize_ = tiling_->tileSize;
     pipe_.InitBuffer(inputQueue_, BUFFER_NUM, tileSize_ * sizeof(int8_t));
     pipe_.InitBuffer(workBuf_, tileSize_ * sizeof(half));
 
-    pipe_.InitBuffer(singleQueue_, BUFFER_NUM, 32));
+    pipe_.InitBuffer(singleQueue_, BUFFER_NUM, 32);
     pipe_.InitBuffer(singleBuf_, 32);
 
     ComputeCoreRange();
 }
 
-__aicore__ inline void KernelReduceAll::InitOutputAndWorkGm() {
+__aicore__ inline void KernelReduceAll::InitOutputAndWorkGm(GM_ADDR workGM, GM_ADDR outGM) {
     uint64_t totalOutputSize = tiling_->totalOutputSize;
 
     if (coreId_ >= coreNum_ || totalOutputSize == 0) {
-        SyncAll();
+        // SyncAll();
         return;
     }
 
@@ -123,8 +124,8 @@ __aicore__ inline void KernelReduceAll::InitOutputAndWorkGm() {
     uint64_t workInt16Count = workGmSize / 2;
     if (workInt16Count > 0) {
         GlobalTensor<int16_t> workGmInt16;
-        workGmInt16.SetGlobalBuffer(reinterpret_cast<__gm__ int16_t*>(workGm_.GetPhyAddr()), workInt16Count);
-        Fill(workGmInt16[0], workInt16Count, static_cast<int16_t>(0x0101));
+        workGmInt16.SetGlobalBuffer(reinterpret_cast<__gm__ int16_t*>(workGM), workInt16Count);
+        Fill(workGmInt16, workInt16Count, static_cast<int16_t>(0x0101));
     }
 
     // 初始化 outputGM_ 为全1
@@ -135,14 +136,14 @@ __aicore__ inline void KernelReduceAll::InitOutputAndWorkGm() {
             outputGM_.SetValue(0, static_cast<int8_t>(1));
             DataCacheCleanAndInvalid<int8_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(outputGM_);
         }
-        SyncAll();
+        // SyncAll();
         return;
     }
 
     if (totalInt16Count > 0 && coreId_ == 0) {
         GlobalTensor<int16_t> outputGMInt16;
-        outputGMInt16.SetGlobalBuffer(reinterpret_cast<__gm__ int16_t*>(outputGM_.GetPhyAddr()), totalInt16Count);
-        Fill(outputGMInt16[0], totalInt16Count, static_cast<int16_t>(0x0101));
+        outputGMInt16.SetGlobalBuffer(reinterpret_cast<__gm__ int16_t*>(outGM), totalInt16Count);
+        Fill(outputGMInt16, totalInt16Count, static_cast<int16_t>(0x0101));
 
         if (totalOutputSize & 1) {
             outputGM_.SetValue(totalOutputSize - 1, static_cast<int8_t>(1));
@@ -151,7 +152,7 @@ __aicore__ inline void KernelReduceAll::InitOutputAndWorkGm() {
         }
     }
 
-    SyncAll();
+    // SyncAll();
 }
 
 __aicore__ inline void KernelReduceAll::ComputeCoreRange() {
