@@ -28,6 +28,8 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 std::set<ge::DataType> SUPPORT_TYPE_LIST = {ge::DT_INT8,   ge::DT_INT32, ge::DT_UINT8,  ge::DT_INT16, ge::DT_UINT16,
                                             ge::DT_UINT32, ge::DT_INT64, ge::DT_UINT64, ge::DT_FLOAT, ge::DT_FLOAT16};
+std::set<ge::DataType> SUPPORT_TYPE_INT_LIST = {ge::DT_INT8,   ge::DT_INT32,  ge::DT_UINT8, ge::DT_INT16,
+                                                ge::DT_UINT16, ge::DT_UINT32, ge::DT_INT64, ge::DT_UINT64};
 constexpr uint64_t BLOCK_SIZE = 512;
 
 template <uint16_t Count>
@@ -38,23 +40,25 @@ void MemSetTilingClass::CheckTilingData(MemSetTilingData<Count>* tilingDataPostA
         OP_LOGD(context_, "floatValue %f", tilingDataPostAtr->floatValue[i]);
         OP_LOGD(context_, "perCoreSizes %ld", tilingDataPostAtr->perCoreSizes[i]);
         OP_LOGD(context_, "lastCoreSizes %ld", tilingDataPostAtr->lastCoreSizes[i]);
-        OP_LOGD(context_, "listType %ld", tilingDataPostAtr->listType[i]);
-        OP_LOGD(context_, "useCore %d", tilingDataPostAtr->useCore[i]);
+        OP_LOGD(context_, "listType %u", tilingDataPostAtr->listType[i]);
+        OP_LOGD(context_, "useCore %u", tilingDataPostAtr->useCore[i]);
     }
     OP_LOGD(context_, "halfUbSize %d", tilingDataPostAtr->halfUbSize);
+    OP_LOGD(context_, "inputCount %u", tilingDataPostAtr->inputCount);
 }
 
 uint64_t MemSetTilingClass::GetTilingKey() const
 {
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(inputCount_);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(TilingKey_);
     return tilingKey;
 }
 
 template <uint16_t Count>
 void MemSetTilingClass::PostDo()
 {
+    TilingKey_ = Count;
     auto* tilingDataPostAtr = context_->GetTilingData<MemSetTilingData<Count>>();
-    for (int32_t i = 0; i < Count; i++) {
+    for (int32_t i = 0; i < inputCount_; i++) {
         tilingDataPostAtr->intValue[i] = intValue_[i];
         tilingDataPostAtr->floatValue[i] = floatValue_[i];
         tilingDataPostAtr->lastCoreSizes[i] = lastCoreSizes_[i];
@@ -63,60 +67,32 @@ void MemSetTilingClass::PostDo()
         tilingDataPostAtr->useCore[i] = useCore_[i];
     }
     tilingDataPostAtr->halfUbSize = halfUbSize_;
+    tilingDataPostAtr->inputCount = inputCount_;
     CheckTilingData<Count>(tilingDataPostAtr);
 }
 
 ge::graphStatus MemSetTilingClass::PostTiling()
 {
-    switch (inputCount_) {
-        case 1:
-            PostDo<1>();
-            break;
-        case 2:
-            PostDo<2>();
-            break;
-        case 3:
-            PostDo<3>();
-            break;
-        case 4:
-            PostDo<4>();
-            break;
-        case 5:
-            PostDo<5>();
-            break;
-        case 6:
-            PostDo<6>();
-            break;
-        case 7:
-            PostDo<7>();
-            break;
-        case 8:
-            PostDo<8>();
-            break;
-        case 9:
-            PostDo<9>();
-            break;
-        case 10:
-            PostDo<10>();
-            break;
-        case 11:
-            PostDo<11>();
-            break;
-        case 12:
-            PostDo<12>();
-            break;
-        case 13:
-            PostDo<13>();
-            break;
-        case 14:
-            PostDo<14>();
-            break;
-        case 15:
-            PostDo<15>();
-            break;
-        case 16:
-            PostDo<16>();
-            break;
+    const std::vector<int> validNums = {2, 4, 6, 8, 10, 12, 14, 16, 32, 64, 128, 192};
+    if (inputCount_ > validNums.back()) {
+        OP_LOGE(context_, "TensorNum is %d unsupported", inputCount_);
+        return ge::GRAPH_FAILED;
+    }
+    auto it = std::lower_bound(validNums.begin(), validNums.end(), inputCount_);
+    int targetNum = *it;
+    switch (targetNum) {
+        case 2: PostDo<2>();break;
+        case 4: PostDo<4>();break;
+        case 6: PostDo<6>();break;
+        case 8: PostDo<8>();break;
+        case 10: PostDo<10>();break;
+        case 12: PostDo<12>();break;
+        case 14: PostDo<14>();break;
+        case 16: PostDo<16>();break;
+        case 32: PostDo<32>();break;
+        case 64: PostDo<64>();break;
+        case 128: PostDo<128>();break;
+        case 196: PostDo<196>();break;
     }
     context_->SetBlockDim(aicoreParams_.blockDim);
     return ge::GRAPH_SUCCESS;
@@ -207,28 +183,43 @@ ge::graphStatus MemSetTilingClass::GetShapeAttrsInfo()
     OP_LOGD(
         context_->GetNodeName(), "sizesdim %d and typedim %d and valuesint %d and valueFloatDim %d", sizesDim,
         dataTypesDim, valueIntDim, valueFloatDim);
+    bool isGE = false;
     if (sizesDim != dataTypesDim || sizesDim != valueIntDim || sizesDim != valueFloatDim) {
         OP_LOGW(context_, "sizesdim and typedim and valuesint and valueFloatDim is Not equal");
+        isGE = true;
     }
     inputCount_ = sizesDim;
     AllocTilingStruct();
 
     for (uint16_t i = 0; i < inputCount_; i++) {
+        uint16_t valueIntIndex = 0;
+        uint16_t valueFloatIndex = 0;
         ge::DataType dtype = static_cast<ge::DataType>(dataTypesPtr->GetData()[i]);
         if (SUPPORT_TYPE_LIST.find(dtype) == SUPPORT_TYPE_LIST.end()) {
             OP_LOGE(context_->GetNodeName(), "Not Support Type");
             return ge::GRAPH_FAILED;
         }
         listType_[i] = static_cast<uint16_t>(dtype);
-        floatValue_[i] = valueFloatPtr->GetData()[i * 2]; //这里传进来的参数为64B保存，用float32读取，因此*2
-        intValue_[i] = valueIntPtr->GetData()[i];
+        if (isGE) {
+            if (SUPPORT_TYPE_INT_LIST.find(dtype) != SUPPORT_TYPE_INT_LIST.end()) {
+                intValue_[i] = valueIntPtr->GetData()[valueIntIndex];
+                floatValue_[i] = 0.0f;
+                valueIntIndex++;
+            } else {
+                floatValue_[i] = valueFloatPtr->GetData()[valueFloatIndex];
+                intValue_[i] = 0;
+                valueFloatIndex++;
+            }
+        } else {
+            floatValue_[i] = valueFloatPtr->GetData()[i * 2]; //这里传进来的参数为64B保存，用float32读取，因此*2
+            intValue_[i] = valueIntPtr->GetData()[i];
+        }
         sizes_[i] = sizesPtr->GetData()[i];
         OP_LOGI(context_, "sizes[%u] is %ld", i, sizes_[i]);
         OP_CHECK_IF(
             sizes_[i] % ge::GetSizeByDataType(static_cast<ge::DataType>(listType_[i])) != 0,
             OP_LOGE(
-                context_->GetNodeName(),
-                "memory size for memset must be a multiple of the type size, check the initvalue type"),
+                context_->GetNodeName(), "memory size must be a multiple of the type size, check the initvalue type"),
             return ge::GRAPH_FAILED);
     }
     return ge::GRAPH_SUCCESS;

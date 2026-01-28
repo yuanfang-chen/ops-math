@@ -25,7 +25,8 @@ __global__ __aicore__ void mem_set(GM_ADDR workspace, GM_ADDR tiling)
     TPipe pipe;
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     GM_ADDR* param_base = (GM_ADDR*)get_para_base();
-    REGISTER_TILING_DEFAULT(MemSetTilingData<MAX_MEM_SET_COUNT>);
+    REGISTER_TILING_DEFAULT(MemSetTilingData<192>);
+    //192为最大支持tensor数量
     GET_TILING_DATA_WITH_STRUCT(MemSetTilingData<inputCount>, tilingData, param_base[inputCount]);
     MemSet<inputCount> op(tilingData, pipe, param_base);
     op.Init();

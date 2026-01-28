@@ -76,6 +76,7 @@ private:
     uint16_t needCore_;
     int halfUbSize_;
     uint16_t inputCount_;
+    uint16_t TilingKey_;
 };
 
 } // namespace optiling
