@@ -44,7 +44,7 @@ bool IsStftAiCoreSupported(
     (void)winLength;
     bool res = false;
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion != SocVersion::ASCEND910B && socVersion != SocVersion::ASCEND910_93) {
+    if (socVersion != SocVersion::ASCEND910B && socVersion != SocVersion::ASCEND910_93 && socVersion != SocVersion::ASCEND910_95) {
         return res;
     }
     op::Shape shape = self->GetViewShape();
