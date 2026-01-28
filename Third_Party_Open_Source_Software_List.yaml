@@ -1,5 +1,5 @@
 eigen:
-  version: 3.4.0
+  version: 5.0.0
 googletest:
   version: v1.14.0
 makeself:
