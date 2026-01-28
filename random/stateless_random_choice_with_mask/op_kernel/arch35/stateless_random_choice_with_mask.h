@@ -326,13 +326,16 @@ __aicore__ inline void StatelessRandomChoiceWithMask::Process()
     SyncAll();
 
     if (blockIdx_ == 0) {
-        int64_t loopCount = Ops::Base::CeilDiv(tiling_->m, PER_LOOP_ROWS);
+        int64_t loopCount = Ops::Base::CeilDiv(tiling_->n, PER_LOOP_ROWS);
         for (int64_t i=0;i<loopCount; i ++) {
-            int64_t offset = i * PER_LOOP_ROWS * tiling_->n;
-            int64_t dataCount = PER_LOOP_ROWS * tiling_->n;
-            CopyInCount(offset, dataCount);
-            ComputePrefixSum(PER_LOOP_ROWS, tiling_->n);
-            CopyOutCount(offset, dataCount);
+            int64_t rows = PER_LOOP_ROWS;
+            if (i == loopCount - 1) {
+                rows = tiling_->n % PER_LOOP_ROWS;
+            }
+            int64_t offset = i * PER_LOOP_ROWS * tiling_->m;
+            CopyInCount(offset, tiling_->m * rows);
+            ComputePrefixSum(rows, tiling_->m);
+            CopyOutCount(offset, tiling_->m * rows);
         }
         Simt::VF_CALL<SimtPrefixSum>(
             Simt::Dim3{1}, (__gm__ int64_t*)(workspaceNoZeroCount_.GetPhyAddr()), tiling_->noZeroCalcCount);
