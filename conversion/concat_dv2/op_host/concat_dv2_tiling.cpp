@@ -59,8 +59,9 @@ static std::tuple<std::vector<int64_t>, int64_t, int64_t> CalculatePrefixSumAndS
     outputSize = prefixSum[inputNum];
     return std::make_tuple(prefixSum, sameDimSize, outputSize);
 }
-static auto CalculateCoreDistribution(
-    gert::TilingContext* context, int64_t outputSize, int32_t coreNum, uint32_t elePerUbBlock)
+static ge::graphStatus CalculateCoreDistribution(
+    gert::TilingContext* context, ConcatDV2Tiling& tilingdata, int64_t outputSize, int32_t coreNum,
+    uint32_t elePerUbBlock)
 {
     if (coreNum == 0) {
         OP_LOGD(context, "coreNum should not be equal to 0.");
@@ -72,24 +73,29 @@ static auto CalculateCoreDistribution(
         return ge::GRAPH_FAILED;
     }
 
-    int64_t elePercore = (outputSize + coreNum - 1) / coreNum;
-    int64_t elePercoreAlign = (elePercore + elePerUbBlock - 1) / elePerUbBlock * elePerUbBlock;
+    tilingdata.elePercore = (outputSize + coreNum - 1) / coreNum;
+    int64_t elePercoreAlign = (tilingdata.elePercore + elePerUbBlock - 1) / elePerUbBlock * elePerUbBlock;
     int64_t usedCoreNum = (outputSize + elePercoreAlign - 1) / elePercoreAlign;
     int64_t eleTailCore = outputSize - (usedCoreNum - 1) * elePercoreAlign;
-    return std::make_tuple(elePercoreAlign, usedCoreNum, eleTailCore);
+    tilingdata.elePercore = elePercoreAlign;
+    tilingdata.usedCoreNum = usedCoreNum;
+    tilingdata.eleTailCore = eleTailCore;
+    return ge::GRAPH_SUCCESS;
 }
-static auto CalculateBlockDistribution(
-    gert::TilingContext* context, int64_t elePercoreAlign, int64_t eleTailCore, uint64_t ubSize, uint32_t dtypeSize,
-    uint32_t elePerUbBlock)
+static ge::graphStatus CalculateBlockDistribution(
+    gert::TilingContext* context, ConcatDV2Tiling& tilingdata, uint32_t elePerUbBlock, uint64_t ubSize)
 {
     if (elePerUbBlock == 0) {
         OP_LOGD(context, "elePerUbBlock should not be equal to 0.");
         return ge::GRAPH_FAILED;
     }
-    uint32_t elePerLoop = (ubSize / dtypeSize + elePerUbBlock - 1) / elePerUbBlock * elePerUbBlock;
-    int64_t ubLoop = (elePercoreAlign + elePerLoop - 1) / elePerLoop;
-    uint32_t ubLoopTail = (eleTailCore + elePerLoop - 1) / elePerLoop;
-    return std::make_tuple(elePerLoop, ubLoop, ubLoopTail);
+    uint32_t elePerLoop = (ubSize / tilingdata.dtypeSize + elePerUbBlock - 1) / elePerUbBlock * elePerUbBlock;
+    int64_t ubLoop = (tilingdata.elePercore + elePerLoop - 1) / elePerLoop;
+    uint32_t ubLoopTail = (tilingdata.eleTailCore + elePerLoop - 1) / elePerLoop;
+    tilingdata.elePerLoop = elePerLoop;
+    tilingdata.ubLoop = ubLoop;
+    tilingdata.ubLoopTail = ubLoopTail;
+    return ge::GRAPH_SUCCESS;
 }
 static ge::graphStatus Tiling4ConcatDV2(gert::TilingContext* context)
 {
@@ -103,38 +109,37 @@ static ge::graphStatus Tiling4ConcatDV2(gert::TilingContext* context)
     // 获取数据类型
     auto inputDesc = context->GetDynamicInputDesc(0, 0);
     auto inputDataType = inputDesc->GetDataType();
-    uint32_t dtypeSize = ge::GetSizeByDataType(inputDataType);
-    if (dtypeSize == 0) {
+    ConcatDV2Tiling tilingdata;
+    tilingdata.dtypeSize = ge::GetSizeByDataType(inputDataType);
+    if (tilingdata.dtypeSize == 0) {
         OP_LOGD(context, "dtypeSize should not be equal to 0.");
         return ge::GRAPH_FAILED;
     }
-    uint32_t elePerUbBlock = UB_BLOCK_SIZE / dtypeSize;
+    uint32_t elePerUbBlock = UB_BLOCK_SIZE / tilingdata.dtypeSize;
     // 分核分块
-    auto [elePercoreAlign, usedCoreNum, eleTailCore] =
-        CalculateCoreDistribution(context, outputSize, coreNum, elePerUbBlock);
-    auto [elePerLoop, ubLoop, ubLoopTail] =
-        CalculateBlockDistribution(context, elePercoreAlign, eleTailCore, ubSize, dtypeSize, elePerUbBlock);
+    CalculateCoreDistribution(context, tilingdata, outputSize, coreNum, elePerUbBlock);
+    CalculateBlockDistribution(context, tilingdata, elePerUbBlock, ubSize);
     // 计算偏移
     uint32_t inputNum = prefixSum.size() - 1;
     int64_t endTensorIdx[TILING_ARRAY_LENGTH];
     int64_t endTensorOffset[TILING_ARRAY_LENGTH];
-    for (int64_t i = 1; i < usedCoreNum; i++) {
+    for (int64_t i = 1; i < tilingdata.usedCoreNum; i++) {
         for (int64_t j = 1; j < inputNum + 1; j++) {
-            if (prefixSum[j] >= i * elePercoreAlign) {
+            if (prefixSum[j] >= i * tilingdata.elePercore) {
                 endTensorIdx[i - 1] = j - 1;
                 break;
             }
         }
-        endTensorOffset[i - 1] = i * elePercoreAlign - prefixSum[endTensorIdx[i - 1]];
+        endTensorOffset[i - 1] = i * tilingdata.elePercore - prefixSum[endTensorIdx[i - 1]];
     }
-    endTensorIdx[usedCoreNum - 1] = inputNum - 1;
-    endTensorOffset[usedCoreNum - 1] = prefixSum[inputNum] - prefixSum[inputNum - 1];
+    endTensorIdx[tilingdata.usedCoreNum - 1] = inputNum - 1;
+    endTensorOffset[tilingdata.usedCoreNum - 1] = prefixSum[inputNum] - prefixSum[inputNum - 1];
     ConcatDV2TilingData tiling;
-    tiling.set_elePerLoop(elePerLoop);
-    tiling.set_elePercore(elePercoreAlign);
-    tiling.set_ubLoop(ubLoop);
-    tiling.set_eleTailCore(eleTailCore);
-    tiling.set_ubLoopTail(ubLoopTail);
+    tiling.set_elePerLoop(tilingdata.elePerLoop);
+    tiling.set_elePercore(tilingdata.elePercore);
+    tiling.set_ubLoop(tilingdata.ubLoop);
+    tiling.set_eleTailCore(tilingdata.eleTailCore);
+    tiling.set_ubLoopTail(tilingdata.ubLoopTail);
     tiling.set_sameDimSize(sameDimSize);
     tiling.set_endTensorIdx(endTensorIdx);
     tiling.set_endTensorOffset(endTensorOffset);
@@ -142,7 +147,7 @@ static ge::graphStatus Tiling4ConcatDV2(gert::TilingContext* context)
     ConcatDV2PrintParam(context, tiling);
     size_t* workspaceSize = context->GetWorkspaceSizes(1);
     *workspaceSize = sysWorkspaceSize;
-    context->SetBlockDim(usedCoreNum);
+    context->SetBlockDim(tilingdata.usedCoreNum);
     tiling.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
     return ge::GRAPH_SUCCESS;

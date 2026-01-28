@@ -43,5 +43,16 @@ struct Tiling4ConcatDV2CompileInfo {
     uint64_t ubSize;
     uint32_t sysWorkspaceSize;
 };
+
+struct ConcatDV2Tiling {
+    uint32_t elePerLoop;
+    int64_t elePercore;
+    int64_t ubLoop;
+    int64_t eleTailCore;
+    int64_t ubLoopTail;
+    int64_t usedCoreNum;
+    uint32_t dtypeSize;
+};
+
 }// namespace optiling
 #endif
