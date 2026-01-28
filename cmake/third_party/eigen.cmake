@@ -10,7 +10,7 @@
 if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)
 endif()
-set(EIGEN_VERSION_PKG eigen-3.4.0.tar.gz)
+set(EIGEN_VERSION_PKG eigen-5.0.0.tar.gz)
 
 unset(eigen_FOUND CACHE)
 unset(EIGEN_INCLUDE CACHE)
@@ -29,13 +29,14 @@ find_package_handle_standard_args(eigen
         EIGEN_INCLUDE
         )
 
-if(eigen_FOUND)
+if(false)#eigen_FOUND
   message(STATUS "Found eigen in ${CANN_3RD_LIB_PATH}/eigen")
 else()
-  if(EXISTS "${CANN_3RD_LIB_PATH}/pkg/${EIGEN_VERSION_PKG}")
+  if(false)#EXISTS "${CANN_3RD_LIB_PATH}/pkg/${EIGEN_VERSION_PKG}"
     set(REQ_URL "file://${CANN_3RD_LIB_PATH}/pkg/${EIGEN_VERSION_PKG}")
   else()
-    set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/3.4.0/${EIGEN_VERSION_PKG}")
+    message("eigen need download math jlm")
+    set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/5.0.0/${EIGEN_VERSION_PKG}")
   endif()
 
   include(ExternalProject)
