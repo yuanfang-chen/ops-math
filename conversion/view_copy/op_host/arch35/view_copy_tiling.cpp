@@ -99,37 +99,11 @@ int64_t GetBytePerData(const ge::DataType& dtype) {
   return BYTE_PER_DATA_8;
 }
 
-int64_t GetMaxData(int64_t avail_ub_size, int64_t byte_per_data, int64_t data_each_block) {
-  int64_t max_data = GetDiv((avail_ub_size - UB_USED), byte_per_data);
-  max_data = GetDiv(max_data, data_each_block) * data_each_block;
-  return max_data;
-}
-
-int64_t GetMaxDataAlign(int64_t avail_ub_size, int64_t move_per_task, int64_t total_per_task, int64_t byte_per_data) {
-  int64_t max_align = GetDiv((avail_ub_size - UB_USED), byte_per_data * (move_per_task + total_per_task));
-  return max_align;
-}
-
-int64_t GetMaxDataAlignConv(int64_t avail_ub_size, int64_t move_per_task, int64_t total_per_task) {
-  int64_t max_align = GetDiv((avail_ub_size - UB_USED),
-                             BLOCK * BLOCK * (move_per_task + total_per_task));
-  return max_align;
-}
-
 int64_t GetDataAlignConv(int64_t all_num, int64_t core_num, int64_t max_align, int64_t data_each_block) {
   int64_t data_num = GetDiv(all_num, CONV_LEN);
   int64_t data_align = GetCeilInt(data_num, core_num * data_each_block);
   if (data_align > max_align) {
     return max_align;
-  }
-  return data_align;
-}
-
-int64_t GetDataAlignFullCore(int64_t times, int64_t all_num, int64_t max_align, int64_t core_num) {
-  int64_t task_per_core = GetCeilInt(all_num, core_num);
-  int64_t data_align = GetCeilInt(task_per_core, times) * times;
-  if (data_align > max_align) {
-    data_align = GetDiv(max_align, times) * times;
   }
   return data_align;
 }
@@ -417,7 +391,7 @@ namespace optiling {
 static ge::graphStatus ViewCopyTiling(gert::TilingContext* context) {
   OP_LOGD(context->GetNodeName(), "ViewCopyTiling running begin.");
   // get compile info.
-  const ViewCopyCompileInfo* compile_info = static_cast<const ViewCopyCompileInfo*>(context->GetCompileInfo());
+  const auto compile_info = static_cast<const ViewCopyCompileInfo*>(context->GetCompileInfo());
   OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
   
   return ViewCopyTilingForAscendC(context);
