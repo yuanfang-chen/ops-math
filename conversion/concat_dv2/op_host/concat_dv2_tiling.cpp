@@ -109,11 +109,10 @@ static ge::graphStatus Tiling4ConcatDV2(gert::TilingContext* context)
     // 获取数据类型
     auto inputDesc = context->GetDynamicInputDesc(0, 0);
     auto inputDataType = inputDesc->GetDataType();
-    ConcatDV2Tiling tilingdata{};
+    ConcatDV2Tiling tilingdata;
     tilingdata.dtypeSize = ge::GetSizeByDataType(inputDataType);
     if (tilingdata.dtypeSize == 0) {
-        OP_LOGD(context, "dtypeSize should not be equal to 0.");
-        return ge::GRAPH_FAILED;
+        OP_LOGD(context, "dtypeSize should not be equal to 0."); return ge::GRAPH_FAILED;
     }
     uint32_t elePerUbBlock = UB_BLOCK_SIZE / tilingdata.dtypeSize;
     // 分核分块

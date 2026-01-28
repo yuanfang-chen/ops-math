@@ -45,13 +45,13 @@ struct Tiling4ConcatDV2CompileInfo {
 };
 
 struct ConcatDV2Tiling {
-    uint32_t elePerLoop;
-    int64_t elePercore;
-    int64_t ubLoop;
-    int64_t eleTailCore;
-    int64_t ubLoopTail;
-    int64_t usedCoreNum;
-    uint32_t dtypeSize;
+    uint32_t elePerLoop = 0;
+    int64_t elePercore = 0;
+    int64_t ubLoop = 0;
+    int64_t eleTailCore = 0;
+    int64_t ubLoopTail = 0;
+    int64_t usedCoreNum = 0;
+    uint32_t dtypeSize = 0;
 };
 
 }// namespace optiling
