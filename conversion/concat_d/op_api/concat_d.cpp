@@ -42,7 +42,7 @@ bool IsSupportConcatDV2(const aclTensorList* inputs, int64_t dim)
     if (dim != 0){
         return false;
     }
-    if (inputs->Size() > 512 && inputs->Size() < 33) {
+    if (inputs->Size() > 512 || inputs->Size() < 33) {
         return false;
     }
 
