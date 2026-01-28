@@ -59,39 +59,6 @@ const int32_t PARTIALTRANS_LIMIT = 12288;
 const int32_t TRANS_LIMIT = 8192;
 const int32_t SMALL_UB_SIZE = 196608;
 
-int64_t GetCeilInt(int64_t value1, int64_t value2) {
-  if (value2 == 0) {
-    return value2;
-  }
-  return (value1 + value2 - 1) / value2;
-}
-
-int64_t GetDiv(int64_t value1, int64_t value2) {
-  if (value2 == 0) {
-    return value2;
-  }
-  return value1 / value2;
-}
-
-bool CheckStride(int64_t byte_per_data, int64_t size_dim_three,
-                 int64_t stride)
-{
-  return (stride >= size_dim_three && stride - size_dim_three < STRIDE_LIMIT * BLOCK / byte_per_data);
-}
-
-int64_t GetBytePerData(const ge::DataType& dtype) {
-  if (dtype == ge::DT_FLOAT || dtype == ge::DT_INT32 || dtype == ge::DT_UINT32) {
-    return BYTE_PER_DATA_4;
-  }
-  if (dtype == ge::DT_UINT8 || dtype == ge::DT_INT8 || dtype == ge::DT_BOOL) {
-    return BYTE_PER_DATA_1;
-  }
-  if (dtype == ge::DT_FLOAT16 || dtype == ge::DT_INT16 || dtype == ge::DT_UINT16 || dtype == ge::DT_BF16) {
-    return BYTE_PER_DATA_2;
-  }
-  return BYTE_PER_DATA_8;
-}
-
 template <typename T>
 ge::graphStatus GetVectorValue(const gert::TilingContext* context, std::vector<int64_t> &dst_size_vec,
                     std::vector<int64_t> &dst_stride_vec, int64_t &dst_offset, int64_t dst_size_len) {
@@ -116,22 +83,6 @@ ge::graphStatus GetVectorValue(const gert::TilingContext* context, std::vector<i
 
   dst_offset = dst_offset_val[0];
   return ge::GRAPH_SUCCESS;
-}
-
-std::pair<int64_t, int64_t> CalIndex(std::vector<int64_t> &max_rep, int64_t dim) {
-  int64_t max_rep_time = 0;
-  int64_t rep_times_index = 0;
-  int64_t rep_block_index = 1;
-  for (int i = 0; i < dim; ++i) {
-    for (int j = 0; j < dim; ++j) {
-      if (i != j && (max_rep[i * DIM_THREE] * max_rep[j * DIM_THREE + 1] >= max_rep_time)) {
-        max_rep_time = max_rep[i * DIM_THREE] * max_rep[j * DIM_THREE + 1];
-        rep_times_index = i;
-        rep_block_index = j;
-      }
-    }
-  }
-  return std::make_pair(rep_times_index, rep_block_index);
 }
 }
 
