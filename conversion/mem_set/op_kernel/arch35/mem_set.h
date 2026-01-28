@@ -63,7 +63,7 @@ __aicore__ inline void MemSet<inputCount>::Init()
 template <uint16_t inputCount>
 __aicore__ inline void MemSet<inputCount>::Process()
 {
-    for (uint16_t i = 0; i < inputCount; i++) {
+    for (uint16_t i = 0; i < tilingData_.inputCount; i++) {
         if (blockIdx_ >= tilingData_.useCore[i]) {
             continue;
         }
