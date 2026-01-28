@@ -23,10 +23,8 @@
 namespace StatelessRandomChoiceWithMask {
 using namespace AscendC;
 
-constexpr uint64_t DOUBLE_UNIFORM_RESULT = 2;
 constexpr uint32_t RIGHT_SHIFT = 32;
-constexpr uint16_t BUFFER_NUM = 2;
-constexpr uint16_t BLOCK_SIZE = 32;
+constexpr uint16_t QUE_NUM = 2;
 constexpr uint16_t ALG_KEY_SIZE = 2;
 constexpr uint16_t ALG_COUNTER_SIZE = 4;
 constexpr uint16_t MAX_INPUT_DIM = 5;
@@ -34,6 +32,7 @@ constexpr int64_t CORE_ALIGN_SIZE = 512;
 constexpr uint16_t CORE_THREAD_NUM = 1024;
 constexpr uint16_t RESULT_ELEMENT_CNT = 4;
 static constexpr int64_t DOUBLE_BUFFER = 2;
+static constexpr int64_t PER_LOOP_ROWS = 32;
 
 class StatelessRandomChoiceWithMask {
 public:
@@ -47,6 +46,9 @@ public:
     __aicore__ inline void FisherYatesShuffleAndSplit(int64_t outputNonzeroCount, int64_t outputLength);
     __aicore__ inline void Skip(const uint64_t count);
     __aicore__ inline void CopyRandomToWorkspace(const int64_t offset, const int64_t count);
+    __aicore__ inline void  CopyInCount(const int64_t offset, const int64_t count);
+    __aicore__ inline void  ComputePrefixSum(const int64_t rows, const int64_t cols);
+    __aicore__ inline void  CopyOutCount(const int64_t offset, const int64_t count);
 
 private:
     TPipe* pipe_;
@@ -59,7 +61,8 @@ private:
     GlobalTensor<int64_t> workspaceNoZeroCount_;
     GlobalTensor<int32_t> workSpaceOutput_;
     GlobalTensor<uint32_t> workspaceRandomData_;
-    TQue<QuePosition::VECOUT, DOUBLE_BUFFER> outRandomQue_;
+    TQue<QuePosition::VECOUT, DOUBLE_BUFFER> queOut_;
+    TQue<QuePosition::VECIN, DOUBLE_BUFFER> queIn_;
     const StatelessRandomChoiceWithMaskSimtTilingData* tiling_;
     int64_t threadProNum_ = 0;
     uint32_t blockIdx_ = 0;
@@ -209,7 +212,8 @@ __aicore__ inline void StatelessRandomChoiceWithMask::Init(
         tiling_->randomWorkspaceSize);
 
     count_ = countGM_.GetValue(0);
-    pipe_->InitBuffer(outRandomQue_, DOUBLE_BUFFER, tiling_->ubSize / DOUBLE_BUFFER);
+    pipe_->InitBuffer(queOut_, DOUBLE_BUFFER, tiling_->ubSize / DOUBLE_BUFFER / QUE_NUM);
+    pipe_->InitBuffer(queIn_, DOUBLE_BUFFER, tiling_->ubSize / DOUBLE_BUFFER / QUE_NUM);
 }
 
 __aicore__ inline void StatelessRandomChoiceWithMask::InitKeyAndCounter()
@@ -237,7 +241,7 @@ __aicore__ inline void StatelessRandomChoiceWithMask::GenRandomData(int64_t outp
     }
 
     auto alignFactor = Ops::Base::GetUbBlockSize() / valueSize;
-    int64_t ubFactor = Ops::Base::FloorAlign(tiling_->ubSize / valueSize, alignFactor);
+    int64_t ubFactor = Ops::Base::FloorAlign(tiling_->ubSize / (valueSize * DOUBLE_BUFFER * QUE_NUM), alignFactor);
     int64_t blockFactor = Ops::Base::CeilDiv(perCoreHandleRandomAlign, ubFactor);
     int64_t tailUbFactor = perCoreHandleRandomAlign - (blockFactor - 1) * ubFactor;
     auto tailCoreHandleRandom = outputNonzeroCount - (simdBlockNum - 1) * perCoreHandleRandomAlign;
@@ -255,11 +259,11 @@ __aicore__ inline void StatelessRandomChoiceWithMask::GenRandomData(int64_t outp
             currUbTilingSize = tailUbFactor;
         }
 
-        LocalTensor<uint32_t> philoxRes = outRandomQue_.AllocTensor<uint32_t>();
+        LocalTensor<uint32_t> philoxRes = queOut_.AllocTensor<uint32_t>();
 
         PhiloxRandom<10>(
             philoxRes, {key_[0], key_[1]}, {counter_[0], counter_[1], counter_[2], counter_[3]}, currUbTilingSize);
-        outRandomQue_.EnQue(philoxRes);
+        queOut_.EnQue(philoxRes);
         CopyRandomToWorkspace(blockOffSet + idx * ubFactor, currUbTilingSize);
         groupCnt = currUbTilingSize / RESULT_ELEMENT_CNT;
         Skip(groupCnt);
@@ -310,6 +314,7 @@ __aicore__ inline void StatelessRandomChoiceWithMask::FisherYatesShuffleAndSplit
     }
 }
 
+
 __aicore__ inline void StatelessRandomChoiceWithMask::Process()
 {
     if (blockIdx_ >= tiling_->blockNum) {
@@ -321,6 +326,14 @@ __aicore__ inline void StatelessRandomChoiceWithMask::Process()
     SyncAll();
 
     if (blockIdx_ == 0) {
+        int64_t loopCount = Ops::Base::CeilDiv(tiling_->m, PER_LOOP_ROWS);
+        for (int64_t i=0;i<loopCount; i ++) {
+            int64_t offset = i * PER_LOOP_ROWS * tiling_->n;
+            int64_t dataCount = PER_LOOP_ROWS * tiling_->n;
+            CopyInCount(offset, dataCount);
+            ComputePrefixSum(PER_LOOP_ROWS, tiling_->n);
+            CopyOutCount(offset, dataCount);
+        }
         Simt::VF_CALL<SimtPrefixSum>(
             Simt::Dim3{1}, (__gm__ int64_t*)(workspaceNoZeroCount_.GetPhyAddr()), tiling_->noZeroCalcCount);
     }
@@ -354,14 +367,50 @@ __aicore__ inline void StatelessRandomChoiceWithMask::Skip(const uint64_t count)
         }
     }
 }
+
+__aicore__ inline void StatelessRandomChoiceWithMask::CopyInCount(const int64_t offset, const int64_t count)
+{
+    LocalTensor<int64_t> countLocal = queIn_.AllocTensor<int64_t>();
+    DataCopyExtParams copyParams;
+    copyParams.blockCount = 1;
+    copyParams.blockLen = static_cast<uint32_t>(count * sizeof(int64_t));
+    DataCopyPadExtParams<int64_t> padParams = {false, 0, 0, 0};
+    DataCopyPad(countLocal, workspaceNoZeroCount_[offset], copyParams, padParams);
+    queIn_.EnQue(countLocal);
+}
+
+__aicore__ inline void StatelessRandomChoiceWithMask::ComputePrefixSum(const int64_t rows, const int64_t cols)
+{
+    LocalTensor<int64_t> countLocal = queIn_.DeQue<int64_t>();
+    __local_mem__ int64_t* countLocalAddr = (__local_mem__ int64_t*)countLocal.GetPhyAddr();
+
+    LocalTensor<int64_t> outCountLocal = queOut_.AllocTensor<int64_t>();
+    __local_mem__ int64_t* outCountLocalAddr = (__local_mem__ int64_t*)outCountLocal.GetPhyAddr();
+
+    AscendC::DataCopy(outCountLocal, countLocal, rows* cols);
+    // xxx计算，countLocalAddr  作为输入，   outCountLocalAddr 作为输出
+    queIn_.FreeTensor(countLocal);
+    queOut_.EnQue(outCountLocal);
+}
+
+__aicore__ inline void StatelessRandomChoiceWithMask::CopyOutCount(const int64_t offset, const int64_t count)
+{
+    LocalTensor<int64_t> countLocal = queOut_.DeQue<int64_t>();
+    DataCopyExtParams copyParams;
+    copyParams.blockCount = 1;
+    copyParams.blockLen = static_cast<uint32_t>(count * sizeof(int64_t));
+    DataCopyPad(workspaceNoZeroCount_[offset], countLocal, copyParams);
+    queOut_.FreeTensor(countLocal);
+}
+
 __aicore__ inline void StatelessRandomChoiceWithMask::CopyRandomToWorkspace(const int64_t offset, const int64_t count)
 {
-    LocalTensor<uint32_t> yOutput = outRandomQue_.DeQue<uint32_t>();
+    LocalTensor<uint32_t> yOutput = queOut_.DeQue<uint32_t>();
     DataCopyExtParams copyParams;
     copyParams.blockCount = 1;
     copyParams.blockLen = static_cast<uint32_t>(count * sizeof(uint32_t));
     DataCopyPad(workspaceRandomData_[offset], yOutput, copyParams);
-    outRandomQue_.FreeTensor(yOutput);
+    queOut_.FreeTensor(yOutput);
 }
 } // namespace StatelessRandomChoiceWithMask
 
