@@ -22,29 +22,26 @@ const uint64_t BUFFER_NUM = 2;
 
 struct HypotCompileInfo {};
 
-// tiling 分发入口
-static ge::graphStatus HypotTilingFunc(gert::TilingContext* context) {
-    HypotTilingData* tiling = context->GetTilingData<HypotTilingData>();
-    const auto shape0 = context->GetInputTensor(0)->GetOriginShape();
-    const auto shape1 = context->GetInputTensor(1)->GetOriginShape();
+// Helper to align and compress shapes
+static void AlignAndCompressShapes(const gert::Shape& shape0, const gert::Shape& shape1, uint32_t (&arr0)[8], uint32_t (&arr1)[8], uint8_t& nOutputDims) {
+    nOutputDims = std::max(shape0.GetDimNum(), shape1.GetDimNum());
 
-    uint8_t nOutputDims = std::max(shape0.GetDimNum(), shape1.GetDimNum());
-    uint32_t arr0[8];
+    // Align shapes to max dimensions
     for (int i = 0; i < nOutputDims; i++) {
         if (shape0.GetDimNum() + i >= nOutputDims) {
             arr0[i] = shape0.GetDim(shape0.GetDimNum() - nOutputDims + i);
         } else {
             arr0[i] = 1;
         }
-    }
-    uint32_t arr1[8];
-    for (int i = 0; i < nOutputDims; i++) {
+
         if (shape1.GetDimNum() + i >= nOutputDims) {
             arr1[i] = shape1.GetDim(shape1.GetDimNum() - nOutputDims + i);
         } else {
             arr1[i] = 1;
         }
     }
+
+    // Compress shapes by merging consecutive dimensions
     uint32_t tmp0[8], tmp1[8];
     int wp = 0;
     auto flush = [&](uint32_t& p0, uint32_t& p1, int& cnt) {
@@ -77,11 +74,14 @@ static ge::graphStatus HypotTilingFunc(gert::TilingContext* context) {
         arr0[i] = tmp0[nOutputDims - 1 - i];
         arr1[i] = tmp1[nOutputDims - 1 - i];
     }
+}
 
-    uint32_t arr[8];
-    uint32_t outputSize = 1;
-    bool isBroadcast = false;
-    int need_broadcast_dims = 0;
+// Helper to compute output shape and broadcast info
+static void ComputeOutputShape(uint32_t (&arr0)[8], uint32_t (&arr1)[8], uint8_t nOutputDims, uint32_t (&arr)[8], uint32_t& outputSize, bool& isBroadcast,
+                               int& need_broadcast_dims, HypotTilingData* tiling) {
+    outputSize = 1;
+    isBroadcast = false;
+    need_broadcast_dims = 0;
     for (int i = 0; i < nOutputDims; i++) {
         if (arr0[i] != arr1[i]) {
             isBroadcast = true;
@@ -95,17 +95,11 @@ static ge::graphStatus HypotTilingFunc(gert::TilingContext* context) {
     std::copy(std::begin(arr), std::end(arr), tiling->mmOutputDims);
     tiling->totalSize = outputSize;
     tiling->nOutputDims = nOutputDims;
+}
 
-    uint32_t size = outputSize;
-    uint32_t aivNum = 40; // Ascend910B
-    auto dt = context->GetInputTensor(0)->GetDataType();
-    int DataTypeSize = 0;
-    if (dt == ge::DT_FLOAT) {
-        DataTypeSize = 4;
-    } else {
-        DataTypeSize = 2;
-    }
-    uint32_t blockSize = 512;
+// Helper to calculate tiling key
+static uint64_t CalcTilingKey(bool isBroadcast, int need_broadcast_dims, uint8_t nOutputDims, const uint32_t (&arr)[8], const uint32_t (&arr0)[8],
+                              const uint32_t (&arr1)[8], int DataTypeSize, uint32_t& size, uint32_t& blockSize) {
     int max_size_per_iter = DataTypeSize == 4 ? 15 * 1024 : 13 * 1024;
     uint64_t tilingKey = 0;
     if (!isBroadcast) {
@@ -142,8 +136,11 @@ static ge::graphStatus HypotTilingFunc(gert::TilingContext* context) {
     } else {
         tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
     }
-    context->SetTilingKey(tilingKey);
+    return tilingKey;
+}
 
+// Helper to compute block dim and tiling data
+static void ComputeTilingData(gert::TilingContext* context, HypotTilingData* tiling, uint32_t size, int DataTypeSize, uint32_t blockSize, uint32_t aivNum) {
     uint32_t blockNum = (size * DataTypeSize + blockSize - 1) / blockSize;
     aivNum = std::min(aivNum, blockNum);
     if (aivNum == 0) {
@@ -156,6 +153,41 @@ static ge::graphStatus HypotTilingFunc(gert::TilingContext* context) {
     tiling->incSize = incSize;
     tiling->formerNum = formerNum;
     context->SetBlockDim(aivNum);
+}
+
+// tiling 分发入口
+static ge::graphStatus HypotTilingFunc(gert::TilingContext* context) {
+    HypotTilingData* tiling = context->GetTilingData<HypotTilingData>();
+    const auto shape0 = context->GetInputTensor(0)->GetOriginShape();
+    const auto shape1 = context->GetInputTensor(1)->GetOriginShape();
+
+    uint8_t nOutputDims = 0;
+    uint32_t arr0[8] = {0};
+    uint32_t arr1[8] = {0};
+
+    // 1. Align and Compress Shapes
+    AlignAndCompressShapes(shape0, shape1, arr0, arr1, nOutputDims);
+
+    uint32_t arr[8] = {0};
+    uint32_t outputSize = 1;
+    bool isBroadcast = false;
+    int need_broadcast_dims = 0;
+
+    // 2. Compute Output Shape and Broadcast Info
+    ComputeOutputShape(arr0, arr1, nOutputDims, arr, outputSize, isBroadcast, need_broadcast_dims, tiling);
+
+    uint32_t size = outputSize;
+    uint32_t aivNum = 40; // Ascend910B
+    auto dt = context->GetInputTensor(0)->GetDataType();
+    int DataTypeSize = (dt == ge::DT_FLOAT) ? 4 : 2;
+    uint32_t blockSize = 512;
+
+    // 3. Tiling Key Selection
+    uint64_t tilingKey = CalcTilingKey(isBroadcast, need_broadcast_dims, nOutputDims, arr, arr0, arr1, DataTypeSize, size, blockSize);
+    context->SetTilingKey(tilingKey);
+
+    // 4. Block Dim Calculation
+    ComputeTilingData(context, tiling, size, DataTypeSize, blockSize, aivNum);
 
     return ge::GRAPH_SUCCESS;
 }
