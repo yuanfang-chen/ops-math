@@ -23,6 +23,6 @@ __global__ __aicore__ void reduce_all(GM_ADDR self, GM_ADDR axes, GM_ADDR out,
     GET_TILING_DATA_WITH_STRUCT(ReduceAllTilingData, tilingData, tiling);
 
     NsReduceAll::KernelReduceAll op;
-    op.Init(self, out, &tilingData);
+    op.Init(self, out, workspace, &tilingData);
     op.Process();
 }
