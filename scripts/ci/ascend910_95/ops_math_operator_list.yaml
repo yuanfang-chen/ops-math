@@ -39,6 +39,8 @@ operator_group_1:
   - cumsum
   - diag_part
   - tensor_move
+  - reduce_prod
+  - reduce_sum
 operator_group_2:
   - div
   - div_no_nan
@@ -50,6 +52,7 @@ operator_group_2:
   - floor
   - floor_div
   - floor_mod
+  - fused_mul_add_n
   - greater
   - greater_equal
   - grouped_bias_add_grad
@@ -87,16 +90,14 @@ operator_group_3:
   - range
   - real_div
   - reciprocal
-  - reduce_max
-  - reduce_std_v2
-  - reduce_var
-  - reduce_min
   - reduce_all
   - reduce_any
   - reduce_log_sum_exp
+  - reduce_max
   - reduce_mean
-  - reduce_prod
-  - reduce_sum
+  - reduce_min
+  - reduce_std_v2
+  - reduce_var
 operator_group_4:
   - rfft1_d
   - round
@@ -122,8 +123,6 @@ operator_group_4:
   - tensor_equal
   - cdist
   - clip_by_value
-  - fused_mul_add_n
-  - space_to_depth
 operator_group_5:
   - clip_by_value_v2
   - concat
@@ -143,6 +142,7 @@ operator_group_5:
   - reflection_pad3d_grad
   - roll
   - slice
+  - space_to_depth
   - split
   - split_v
   - strided_slice
@@ -164,3 +164,4 @@ operator_group_5:
   - stateless_random_normal_v2
   - stateless_random_uniform_v2
   - truncated_normal_v2
+  - view_copy
