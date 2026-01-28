@@ -169,6 +169,20 @@ uint32_t ComputeTopkTileData(
     return tileData;
 }
 
+// 判断尾loop的核数利用率是否达标
+bool IsLastLoopCoreUtilizationSuccess(uint32_t unsortedDimNum, uint32_t tmpOneCoreRowNum)
+{
+    uint32_t virUnsortedDimNeedCoreNum = (unsortedDimNum + tmpOneCoreRowNum - 1) / tmpOneCoreRowNum;
+    uint32_t sortLoopTimes = (virUnsortedDimNeedCoreNum + maxCoreNum - 1) / maxCoreNum;
+    uint32_t lastLoopDimNum = unsortedDimNum % (maxCoreNum * tmpOneCoreRowNum);
+    uint32_t lastLoopDimNeedCoreNum = lastLoopDimNum / tmpOneCoreRowNum;
+    // 最后一次loop剩余待处理的轴数量/每个核处理的dim要大于0.5，确保最后一个loop有超过一半的核在处理，尽可能提高利用率
+    if (sortLoopTimes != 1 && lastLoopDimNeedCoreNum < maxCoreNum * topkV2DataInfo::LAST_LOOP_CORE_UTILIZATION) {
+        return false;
+    }
+    return true;
+}
+
 uint32_t ComputeMergeSortTileData(
     TopKV2TilingDataSimd& topkTilingData, ge::DataType dataType, ge::DataType indicesDType, int64_t lastAxisNum,
     uint32_t maxCoreNum, uint32_t unsortedDimNum, uint64_t ubSizePlatForm)
@@ -215,6 +229,7 @@ uint32_t ComputeMergeSortTileData(
             oneCoreRowNum = (tileData / topkV2DataInfo::CONST_TWO) / aglinNum;
             oneCoreRowNum = (oneCoreRowNum == 0 ? 1 : oneCoreRowNum);
             virUnsortedDimNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
+            OP_LOGI("TopKV2TilingForAscendC", "merge sort tileData=%u, oneCoreRowNum=%u, virUnsortedDimNum=%u, tileMaxData=%u", tileData, oneCoreRowNum, virUnsortedDimNum, tileMaxData);
         }
     }
 
