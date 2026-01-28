@@ -386,6 +386,7 @@ void CalRunningInfoViewCopyThreeDim(const optiling::ViewCopyCompileInfo* compile
                                        dst_stride_vec, src_stride_vec, byte_per_data,
                                        index.first, max_vector[index.first * DIM_THREE + DIM_TWO]);
 }
+}
 
 namespace optiling {
 static ge::graphStatus ViewCopyTiling(gert::TilingContext* context) {
