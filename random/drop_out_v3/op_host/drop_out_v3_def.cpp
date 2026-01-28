@@ -31,7 +31,9 @@ public:
             {"seedType", seedType}, {"probType", probType},  {"inOutType", inOutType}, 
             {"offsetType", offsetType}, {"maskType", maskType}, {"baseFormat", baseFormat}});
         const auto baseFormatSeq = gen.GetSequence<ge::Format>("baseFormat");
-        
+        gen.Print("inOutType");
+        gen.Print("probType");
+        gen.Print<ge::Format>("baseFormat");
         this->Input("x")
             .ParamType(REQUIRED)
             .DataType({gen.GetSequence("inOutType")})
