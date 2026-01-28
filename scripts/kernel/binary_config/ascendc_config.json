@@ -84,7 +84,6 @@
     {"name":"MaskedScatter", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"Concat", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"ConcatD", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
-    {"name":"concatDV2", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"ConcatV2", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"ConfusionTransposeD", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : "", "compile_options": {"ascend910_95": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"Pack", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
@@ -634,5 +633,6 @@
     {"name":"Bincount", "compute_units": ["ascend910_95"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"Addr", "compute_units": ["ascend910_95"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend910_95": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name": "Roll", "compute_units": ["ascend910_95"], "auto_sync": false},
+    {"name":"concatDV2", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : false, "impl_mode" : ""},
     {"name": "DropOutDoMask", "compute_units": ["ascend910_95"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend910_95": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}}
 ]
