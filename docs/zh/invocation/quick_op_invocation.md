@@ -195,6 +195,9 @@
             以Abs算子执行test_aclnn_abs.cpp为例，示例如下:
 
             ```bash
+            # 静态库文件路径
+            static_lib_path=""
+
             # 环境变量生效
             if [ -n "$ASCEND_INSTALL_PATH" ]; then
                 _ASCEND_INSTALL_PATH=$ASCEND_INSTALL_PATH
@@ -207,18 +210,28 @@
             source ${_ASCEND_INSTALL_PATH}/bin/setenv.bash
 
             # 编译可执行文件
-            g++ test_aclnn_abs.cpp -I ${static_lib_path}/include -L ${static_lib_path}/lib64 -L ${ASCEND_HOME_PATH}/lib64 -Wl,--allow-multiple-definition \
+            g++ test_aclnn_abs.cpp \
+            -I ${static_lib_path}/include \
+            -L ${static_lib_path}/lib64 \
+            -I ${_ASCEND_INSTALL_PATH}/include \
+            -I ${_ASCEND_INSTALL_PATH}/include/aclnnop \
+            -L ${_ASCEND_INSTALL_PATH}/lib64 \
+            -Wl,--allow-multiple-definition \
             -Wl,--start-group -lcann_math_static -lcann_legacy_static -Wl,--end-group -lgraph -lgraph_base \
             -lpthread -lmmpa -lmetadef -lascendalog -lregister -lopp_registry -lops_base -lascendcl -ltiling_api -lplatform \
-            -ldl -lc_sec -lnnopbase -lruntime -lerror_manager -lunified_dlog -o test_aclnn_abs   # 替换为实际算子可执行文件名
+            -ldl -lc_sec -lnnopbase -lruntime -lerror_manager -lunified_dlog \
+            -o test_aclnn_abs   # 替换为实际算子可执行文件名
 
             # 执行程序
             ./test_aclnn_abs
             ```
 
-            \$\{static\_lib\_path\}表示静态库统一放置路径；\$\{ASCEND\_HOME\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径，一般为\$\{install\_path\}/cann；最终可执行文件名请替换为实际算子可执行文件名。
+            \$\{static\_lib\_path\}表示静态库统一放置路径；  
+            \$\{ASCEND\_INSTALL\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径；  
+            最终可执行文件名请替换为**实际算子可执行文件名**。  
             
-            其中lcann\_math\_static、lcann\_legacy\_static表示算子依赖的静态库文件，从静态库统一放置路径\$\{static\_lib\_path\}中获取；lgraph、lmetadef等表示算子依赖的底层库文件，可在CANN toolkit包获取。
+            其中lcann\_math\_static、lcann\_legacy\_static表示算子依赖的静态库文件，从静态库统一放置路径\$\{static\_lib\_path\}中获取；  
+            lgraph、lmetadef等表示算子依赖的底层库文件，可在CANN toolkit包获取。 
 
         3. **执行run.sh**
 
@@ -243,32 +256,32 @@
 	> 说明：执行UT用例依赖googletest单元测试框架，详细介绍参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
 
     ```bash
-  # 安装根目录下test相关requirements.txt依赖
-  pip3 install -r tests/requirements.txt
-  # 方式1: 编译并执行指定算子和对应功能的UT测试用例（选其一）
-  bash build.sh -u --[opapi|ophost|opkernel] --ops=abs
-  # 方式2: 编译并执行所有的UT测试用例
-  # bash build.sh -u
-  # 方式3: 编译所有的UT测试用例但不执行
-  # bash build.sh -u --noexec
-  # 方式4: 编译并执行对应功能的UT测试用例（选其一）
-  # bash build.sh -u --[opapi|ophost|opkernel]
-  # 方式5: 编译对应功能的UT测试用例但不执行（选其一）
-  # bash build.sh -u --noexec --[opapi|ophost|opkernel]
-  # 方式6: 执行UT测试用例时可指定soc编译
-  # bash build.sh -u --[opapi|ophost|opkernel] [--soc=${soc_version}]
+    # 安装根目录下test相关requirements.txt依赖
+    pip3 install -r tests/requirements.txt
+    # 方式1: 编译并执行指定算子和对应功能的UT测试用例（选其一）
+    bash build.sh -u --[opapi|ophost|opkernel] --ops=abs
+    # 方式2: 编译并执行所有的UT测试用例
+    # bash build.sh -u
+    # 方式3: 编译所有的UT测试用例但不执行
+    # bash build.sh -u --noexec
+    # 方式4: 编译并执行对应功能的UT测试用例（选其一）
+    # bash build.sh -u --[opapi|ophost|opkernel]
+    # 方式5: 编译对应功能的UT测试用例但不执行（选其一）
+    # bash build.sh -u --noexec --[opapi|ophost|opkernel]
+    # 方式6: 执行UT测试用例时可指定soc编译
+    # bash build.sh -u --[opapi|ophost|opkernel] [--soc=${soc_version}]
     ```
 
     假设验证ophost功能是否正常，执行如下命令：
     ```bash
-  bash build.sh -u --ophost
+    bash build.sh -u --ophost
     ```
 
     执行完成后出现如下内容，表示执行成功。
     ```bash
-  Global Environment TearDown
-  [==========] ${n} tests from ${m} test suites ran. (${x} ms total)
-  [  PASSED  ] ${n} tests.
-  [100%] Built target math_op_host_ut
+    Global Environment TearDown
+    [==========] ${n} tests from ${m} test suites ran. (${x} ms total)
+    [  PASSED  ] ${n} tests.
+    [100%] Built target math_op_host_ut
     ```
     \$\{n\}表示执行了n个用例，\$\{m\}表示m项测试，\$\{x\}表示执行用例消耗的时间，单位为毫秒。
