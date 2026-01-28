@@ -23,7 +23,6 @@
 
 namespace optiling {
 using namespace Ops::Math::OpTiling;
-constexpr int MaxNum = 16;
 
 struct MemSetCompileInfoArch35 {
     uint32_t coreNum = 0;
@@ -76,6 +75,7 @@ private:
     uint16_t needCore_;
     int halfUbSize_;
     uint16_t inputCount_;
+    uint16_t TilingKey_;
 };
 
 } // namespace optiling
