@@ -34,6 +34,7 @@ std::map<op::DataType, int64_t> type_size = {
 
 bool IsSupportConcatDV2(const aclTensorList* inputs, int64_t dim)
 {
+    CHECK_RET(inputs != nullptr, ACLNN_ERR_INNER_NULLPTR);
     auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
     if (socVersion != op::SocVersion::ASCEND910_93 && socVersion != op::SocVersion::ASCEND910B) {
         return false;
