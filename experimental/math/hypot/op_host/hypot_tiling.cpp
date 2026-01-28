@@ -141,6 +141,15 @@ static uint64_t CalcTilingKey(bool isBroadcast, int need_broadcast_dims, uint8_t
 
 // Helper to compute block dim and tiling data
 static void ComputeTilingData(gert::TilingContext* context, HypotTilingData* tiling, uint32_t size, int DataTypeSize, uint32_t blockSize, uint32_t aivNum) {
+    if (blockSize == 0) {
+        blockSize = 512;
+    }
+    if (DataTypeSize == 0) {
+        DataTypeSize = 4;
+    }
+    if (aivNum == 0) {
+        aivNum = 40; // Ascend910B
+    }
     uint32_t blockNum = (size * DataTypeSize + blockSize - 1) / blockSize;
     aivNum = std::min(aivNum, blockNum);
     if (aivNum == 0) {
