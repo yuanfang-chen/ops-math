@@ -18,4 +18,6 @@ set(SUPPORT_TILING_DIR "arch32" "arch32" "arch32" "arch35")
 add_all_modules_sources(OPTYPE drop_out_do_mask ACLNNTYPE aclnn_exclude
     COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT}
     TILING_DIR ${SUPPORT_TILING_DIR}
+    DEPENDENCIES random_common
     DISABLE_IN_OPP TRUE)  # 关键：只用于子包构建
+    
