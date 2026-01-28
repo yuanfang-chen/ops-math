@@ -20,13 +20,13 @@
 #include <cstdint>
 #include <vector>
 
-#include "register/tilingdata_base.h"
-#include "tiling_base/tiling_base.h"
 #include "register/op_impl_registry.h"
+#include "tiling/tiling_api.h"
 #include "util/math_util.h"
 #include "log/log.h"
 #include "util/platform_util.h"
-#include "common/op_util.h"
+#include "op_host/tiling_util.h"
+#include "op_api/op_util.h"
 #include "../strided_slice_util.h"
 
 
@@ -51,6 +51,7 @@ constexpr uint64_t WORK_SPACE_SIZE = 16777216; // 16 * 1024 * 1024
 constexpr int64_t NUMBER_TWO = 2;
 constexpr int64_t NUMBER_THREE = 3;
 constexpr int64_t NUMBER_FOUR = 4;
+constexpr int64_t NUMBER_SIX = 6;
 constexpr int64_t STRIDED_SLICE_KEY_MOVE_ALIGN = 100;
 constexpr int64_t STRIDED_SLICE_KEY_MOVE_ALIGN_LAST_DIM = 101;
 constexpr int64_t STRIDED_SLICE_KEY_NDDMA = 102;
@@ -104,8 +105,8 @@ struct SliceParametersRuntime2 {
         result += " stride:" + Ops::Base::ToString(strideList);
         result += " tilingMode:" + std::to_string(tilingMode);
         result += " coreNum:" + std::to_string(coreNum);
-        result += " isBeginConst:" + isBeginConst ? "true" : "false";
-        result += " isEndConst:" + isEndConst ? "true" : "false";
+        result += " isBeginConst:" + std::string(isBeginConst ? "true" : "false");
+        result += " isEndConst:" + std::string(isEndConst ? "true" : "false");
         return result;
     }
 };

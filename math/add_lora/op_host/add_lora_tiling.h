@@ -14,7 +14,7 @@
  */
 #ifndef ADD_LORA_TILING_H
 #define ADD_LORA_TILING_H
-#include "tiling_base/tiling_base.h"
+#include "op_host/tiling_base.h"
 #include "register/tilingdata_base.h"
 #include "platform/platform_ascendc.h"
 
@@ -44,6 +44,7 @@ constexpr uint32_t MAX_RANK_SIZE = 128;
 constexpr uint32_t MAX_WEIGHT_NUM = 32;
 constexpr uint32_t MAX_LAYER_NUM = 32;
 constexpr uint32_t MAX_HIDDEN_SIZE = 131072;
+constexpr uint32_t BATCH_MODE = 1;
 
 namespace optiling {
 enum class TilingKeyInfo : int {

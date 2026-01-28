@@ -11,7 +11,7 @@
 
 #include "util/math_util.h"
 #include "aclnn_kernels/common/op_error_check.h"
-#include "common/op_api_def.h"
+#include "op_api/op_api_def.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/make_op_executor.h"
@@ -24,7 +24,7 @@
 
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/transdata.h"
-#include "conversion/tensor_move/op_host/op_api/tensor_move.h"
+#include "conversion/tensor_move/op_api/tensor_move.h"
 using namespace op;
 
 static const int MIN_DIM_NUM_ND = 2;

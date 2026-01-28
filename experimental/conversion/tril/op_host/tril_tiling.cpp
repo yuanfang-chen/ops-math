@@ -24,12 +24,13 @@
  */
 #include "log/log.h"
 #include "util/math_util.h"
-#include "tiling_base/tiling_util.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "op_host/tiling_util.h"
+#include "op_host/tiling_templates_registry.h"
 #include "../op_kernel/tril_tiling_data.h"
 #include "../op_kernel/tril_tiling_key.h"
 namespace optiling {
 using namespace Ops::Math::OpTiling;
+namespace {
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 const uint32_t minNum = 1;
 const uint32_t keyOne = 1;
@@ -54,6 +55,8 @@ uint32_t total_Length_Aligned = VAL_ZRRO;
 uint64_t loop_Cnt = VAL_ZRRO, full_Tile_Length = VAL_ZRRO, last_Tile_Length = VAL_ZRRO;
 int32_t full_Cnt = VAL_ZRRO, last_Cnt = VAL_ZRRO;
 struct TrilCompileInfo {};
+}
+
 // 获取平台信息如ubSize, coreNum
 static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
 {

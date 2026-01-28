@@ -24,10 +24,10 @@
  */
 #include "log/log.h"
 #include "util/math_util.h"
-#include "tiling_base/tiling_util.h"
+#include "op_host/tiling_util.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "register/op_impl_registry.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "op_host/tiling_templates_registry.h"
 #include "../op_kernel/reduce_max_v2_tiling_data.h"
 #include "../op_kernel/reduce_max_v2_tiling_key.h"
 
@@ -123,7 +123,7 @@ namespace optiling {
     static ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, ReduceMaxV2ShapeInfo& info)
     {
         if(0 == coreNum || 0 == info.tileBlockNum) {
-            OP_LOGE(context, "coreNum or tileBlockNum is 0,vaild number");
+            OP_LOGE("ReduceMax", "coreNum or tileBlockNum is 0,vaild number");
             return ge::GRAPH_FAILED;
         }
         uint64_t everyCoreInputBlockNum = info.inputLengthAlign32 / BLOCK_SIZE / coreNum;

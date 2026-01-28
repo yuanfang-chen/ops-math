@@ -10,7 +10,7 @@
 #include "aclnn_isin.h"
 #include "aclnn_kernels/contiguous.h"
 #include "equal.h"
-#include "math/reduce_any/op_host/op_api/reduce_any.h"
+#include "math/reduce_any/op_api/reduce_any.h"
 #include "math/logical_not/op_api/logical_not.h"
 #include "aclnn_kernels/cast.h"
 #include "conversion/fill/op_api/fill.h"
@@ -187,6 +187,9 @@ aclnnStatus aclnnIsInScalarTensorGetWorkspaceSize(
         return ret;
     }
 
+    if (testElements->GetStorageFormat() != Format::FORMAT_ND) {
+        OP_LOGW("Format only support ND");
+    }
     // testElement如果非连续，需要转连续
     auto testElementsContiguous = l0op::Contiguous(testElements, uniqueExecutor.get());
     CHECK_RET(testElementsContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);

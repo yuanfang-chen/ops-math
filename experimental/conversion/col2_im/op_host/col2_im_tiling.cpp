@@ -25,8 +25,8 @@
 
 #include "log/log.h"
 #include "util/math_util.h"
-#include "tiling_base/tiling_util.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "op_host/tiling_util.h"
+#include "op_host/tiling_templates_registry.h"
 #include "../op_kernel/col2_im_tiling_data.h"
 #include "../op_kernel/col2_im_tiling_key.h"
 
@@ -337,7 +337,7 @@ static ge::graphStatus Col2ImCustomTilingFunc(gert::TilingContext* context)
     ComputeOutputFeatureSize(H, W, kernelH, kernelW, stride, padding, dilation, outH, outW);
 
     // 6. 获取数据类型大小
-    uint32_t typeSize;
+    uint32_t typeSize = 1;
     if (GetDataTypeSize(context, typeSize) != ge::GRAPH_SUCCESS) {
         return ge::GRAPH_FAILED;
     }

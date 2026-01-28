@@ -32,7 +32,7 @@
 #include "opdev/framework_op.h"
 #include "conversion/concat_d/op_api/concat_d.h"
 #include "math/mul/op_api/mul.h"
-#include "common/aclnn_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -46,12 +46,15 @@ static const uint32_t MAX_FACTORS_LEN = 3;
 static const uint32_t DFT_BORDER_VALUE = 4096;
 static const uint32_t RFFT_BORDER_VALUE = 262144;
 static const uint32_t DEFAULT_MEMORY_SIZE = 100000;
-static const uint32_t HASH_KEY_CONSTANT = 1000000;
+static const uint32_t HASH_KEY_DEVICE_CONSTANT = 10000000;
+static const uint32_t HASH_KEY_NORM_CONSTANT = 1000000;
 static const uint32_t FIRST_FACTOR = 2;
 static const uint32_t LAST_FACTOR = 64;
 static const double INIT_VALUE = 0.;
 static const std::string PAD_MODE = "constant";
 static const int64_t PAD_VALUE = 0;
+static const size_t MIN_INPUT_DIM_NUM = 1;
+static const size_t MAX_INPUT_DIM_NUM = 7;
 
 enum NORM_VALUES
 {
@@ -92,15 +95,15 @@ public:
         return deviceCacheNum[deviceId];
     }
 
-    void AddPlanCache(int64_t len, int32_t deviceId, void* planDevice)
+    void AddPlanCache(int64_t len, int32_t deviceId, void* planDevice, int64_t norm)
     {
-        int64_t key = len + HASH_KEY_CONSTANT * deviceId;
+        int64_t key = len + HASH_KEY_DEVICE_CONSTANT * deviceId + HASH_KEY_NORM_CONSTANT * norm;
         planCache[key] = planDevice;
     }
 
-    void* FindPlanCache(int64_t len, int32_t deviceId)
+    void* FindPlanCache(int64_t len, int32_t deviceId, int64_t norm)
     {
-        int64_t key = len + HASH_KEY_CONSTANT * deviceId;
+        int64_t key = len + HASH_KEY_DEVICE_CONSTANT * deviceId + HASH_KEY_NORM_CONSTANT * norm;
         return planCache[key];
     }
 
@@ -155,8 +158,10 @@ static bool CheckDtypeValid(const aclTensor* self)
     return true;
 }
 
-static bool CheckParamsValid(int64_t n, int64_t dim, int64_t norm, int64_t dims)
+static bool CheckParamsValid(const aclTensor* self, int64_t n, int64_t dim, int64_t norm, int64_t dims)
 {
+    OP_CHECK_MIN_DIM(self, MIN_INPUT_DIM_NUM, return false);
+    OP_CHECK_MAX_DIM(self, MAX_INPUT_DIM_NUM, return false);
     if (!((n > 0 && n <= RFFT_BORDER_VALUE) || n == -1)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "'n' should be in [1, 262144] or -1");
         return false;
@@ -189,11 +194,10 @@ static bool CheckPlatform()
 }
 
 static aclnnStatus CheckParams(
-    const aclTensor* self, const aclTensor* out, int64_t n, int64_t dim, int64_t norm, int64_t dims)
+    const aclTensor* self, int64_t n, int64_t dim, int64_t norm, int64_t dims)
 {
-    CHECK_RET(CheckNotNull(self, out), ACLNN_ERR_PARAM_NULLPTR);
     CHECK_RET(CheckDtypeValid(self), ACLNN_ERR_PARAM_INVALID);
-    CHECK_RET(CheckParamsValid(n, dim, norm, dims), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckParamsValid(self, n, dim, norm, dims), ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
 }
 
@@ -395,7 +399,7 @@ static const aclTensor* GenerateDftMatrix(int64_t len, int64_t norm, aclOpExecut
 {
     auto deviceId = GetCurrentPlatformInfo().GetDeviceId();
 
-    void* planDevice = Rfft1DSingleton::GetInstance().FindPlanCache(len, deviceId);
+    void* planDevice = Rfft1DSingleton::GetInstance().FindPlanCache(len, deviceId, norm);
     if (planDevice != nullptr) {
         int64_t tensorLen = Rfft1DSingleton::GetInstance().FindTensorLen(len);
         auto dft = executor->AllocTensor({tensorLen}, op::DataType::DT_FLOAT);
@@ -420,7 +424,7 @@ static const aclTensor* GenerateDftMatrix(int64_t len, int64_t norm, aclOpExecut
         Rfft1DSingleton::GetInstance().AddCacheNum(deviceId);
         deviceTensor = op::CopyToNpuSync(dftMatrix, executor);
         CHECK_RET(deviceTensor != nullptr, nullptr);
-        Rfft1DSingleton::GetInstance().AddPlanCache(len, deviceId, deviceTensor->GetData());
+        Rfft1DSingleton::GetInstance().AddPlanCache(len, deviceId, deviceTensor->GetData(), norm);
     } else {
         deviceTensor = op::CopyToNpu(dftMatrix, executor);
         CHECK_RET(deviceTensor != nullptr, nullptr);
@@ -625,7 +629,7 @@ static const aclTensor* FinalCalculation(
 static const aclTensor* GenerateTerminatorMatrix(int64_t len, int64_t norm, aclOpExecutor* executor)
 {
     auto deviceId = GetCurrentPlatformInfo().GetDeviceId();
-    void* planDevice = Rfft1DSingleton::GetInstance().FindPlanCache(len, deviceId);
+    void* planDevice = Rfft1DSingleton::GetInstance().FindPlanCache(len, deviceId, norm);
     if (planDevice != nullptr) {
         int64_t tensorLen = Rfft1DSingleton::GetInstance().FindTensorLen(len);
         auto dft = executor->AllocTensor({tensorLen}, op::DataType::DT_FLOAT);
@@ -679,7 +683,7 @@ static const aclTensor* GenerateTerminatorMatrix(int64_t len, int64_t norm, aclO
         Rfft1DSingleton::GetInstance().AddCacheNum(deviceId);
         deviceTensor = op::CopyToNpuSync(dftMatrix, executor);
         CHECK_RET(deviceTensor != nullptr, nullptr);
-        Rfft1DSingleton::GetInstance().AddPlanCache(len, deviceId, deviceTensor->GetData());
+        Rfft1DSingleton::GetInstance().AddPlanCache(len, deviceId, deviceTensor->GetData(), norm);
     } else {
         deviceTensor = op::CopyToNpu(dftMatrix, executor);
         CHECK_RET(deviceTensor != nullptr, nullptr);
@@ -796,17 +800,23 @@ aclnnStatus aclRfft1DGetWorkspaceSize(
     bool result = CheckPlatform();
     CHECK_RET(result == true, ACLNN_ERR_PARAM_INVALID);
 
+    if (!CheckNotNull(self, out)) {
+        return ACLNN_ERR_PARAM_NULLPTR;
+    }
+
     if (HasEmptyTensor(self)) {
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         OP_LOGD("self: nullptr, return");
         return ACLNN_SUCCESS;
     }
-
+    if (self->GetStorageFormat() != Format::FORMAT_ND) {
+        OP_LOGW("Format only support ND");
+    }
     op::Shape inputShape = self->GetViewShape();
     int64_t dims = inputShape.GetDimNum();
 
-    auto ret = CheckParams(self, out, n, dim, norm, dims);
+    auto ret = CheckParams(self, n, dim, norm, dims);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     dim = dim < 0 ? dim + dims : dim;

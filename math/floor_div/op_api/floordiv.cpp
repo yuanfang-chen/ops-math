@@ -27,16 +27,16 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_INT32,
     op::DataType::DT_INT8,    op::DataType::DT_UINT8, op::DataType::DT_BF16};
 
-static const std::initializer_list<op::DataType> ASCEND910_95_AICORE_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> REGBASE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_INT32, op::DataType::DT_INT8,
     op::DataType::DT_UINT8,   op::DataType::DT_BF16,  op::DataType::DT_INT64};
 
 static inline const std::initializer_list<op::DataType>& GetAiCoreDtypeSupportListBySocVersion()
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    switch (socVersion) {
-        case SocVersion::ASCEND910_95: {
-            return ASCEND910_95_AICORE_DTYPE_SUPPORT_LIST;
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    switch (npuArch) {
+        case NpuArch::DAV_3510: {
+            return REGBASE_DTYPE_SUPPORT_LIST;
         }
         default: {
             return AICORE_DTYPE_SUPPORT_LIST;
@@ -85,6 +85,30 @@ const aclTensor* FloorDiv(const aclTensor* self, const aclTensor* other, aclOpEx
         return nullptr;
     }
     auto out = executor->AllocTensor(broadcastShape, self->GetDataType());
+    if (IsAiCoreSupport(self)) {
+        return FloorDivAiCore(self, other, out, executor);
+    } else {
+        return FloorDivAiCpu(self, other, out, executor);
+    }
+}
+
+const aclTensor* FloorDiv(const aclTensor* self, const aclTensor* other, bool isScalar, aclOpExecutor* executor)
+{
+    op::Shape broadcastShape;
+    if (!BroadcastInferShape(self->GetViewShape(), other->GetViewShape(), broadcastShape)) {
+        OP_LOGE(
+            ACLNN_ERR_PARAM_INVALID, "Broadcast %s and %s failed.", op::ToString(self->GetViewShape()).GetString(),
+            op::ToString(other->GetViewShape()).GetString());
+        return nullptr;
+    }
+    
+    aclTensor* out;
+    if (isScalar || self->GetDataType() == other->GetDataType()) {
+        out = executor->AllocTensor(broadcastShape, self->GetDataType());
+    } else {
+        out = executor->AllocTensor(broadcastShape, op::DataType::DT_FLOAT);
+    }
+
     if (IsAiCoreSupport(self)) {
         return FloorDivAiCore(self, other, out, executor);
     } else {

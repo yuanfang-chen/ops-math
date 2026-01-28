@@ -13,7 +13,6 @@
  * \brief
  */
 #include "strided_slice_tiling_arch35.h"
-#include "atvoss/broadcast/broadcast_tiling.h"
 
 namespace optiling {
 static const std::string OP_NAME = "StridedSlice";
@@ -21,6 +20,8 @@ constexpr int64_t MAX_GATHER_STRIDE = 16;
 constexpr int64_t MOVE_ALIGN_CACHE_LINE_FACTOR = 4;
 constexpr int64_t NDDMA_CACHE_LINE_FACTOR = 2;
 constexpr int64_t DOUBLE_BUFFER = 2;
+constexpr int64_t UNCONST_BEGIN_VALUE = -10; // unconst场景下，用-10标识需要从kernel获取
+constexpr int64_t GATHER_MAX_IDX = 65536;
 
 static const int INDEX_X = 0;
 static const int INDEX_BEGIN = 1;
@@ -101,7 +102,7 @@ void StrideSliceTiling::CalInputOutputSize()
         inputProd *= inputShape.GetDim(i);
         inputShapeProd_[i] = inputProd;
     }
-    if (outputShapeProd_[0] > MAX_UINT32_NUM || (dimNum_ > 1 && inputShapeProd_[1] > MAX_UINT32_NUM)) {
+    if (outputShapeProd_[0] > MAX_UINT32_NUM || inputShapeProd_[0] > MAX_UINT32_NUM) {
         isShapeExceedUint32_ = true;
     }
     if (outputShapeProd_[0] <= SIMT_MIN_OUTPUT_SIZE) {
@@ -126,10 +127,11 @@ void StrideSliceTiling::SetAllInUbSplitInfo()
 void StrideSliceTiling::SetTwoDimTilingInfo()
 {
     // 计算分核 整尾块切分  moveAlignv2参数
-    if (lastOneInputDim_ * xDtypeSize_ >= VL_SIZE) {
-        outBlockLen_ = Ops::Base::CeilAlign((uint32_t)(lastOneOutputDim_ * xDtypeSize_), (uint32_t)BLOCK_SIZE);
-    } else {
+    if (lastOneInputDim_ * xDtypeSize_ < VL_SIZE && sliceParam_.isBeginConst == 1 && 
+             sliceParam_.beginList.GetDim(1) == 0) {
         outBlockLen_ = static_cast<uint32_t>(lastOneInputDim_ * xDtypeSize_); // 全量搬入
+    } else {
+        outBlockLen_ = static_cast<uint32_t>(lastOneOutputDim_ * xDtypeSize_);
     }
 
     uint32_t perCoreRowNum = ubSize_ / NUMBER_FOUR / Ops::Base::CeilAlign(outBlockLen_, (uint32_t)BLOCK_SIZE);
@@ -151,8 +153,19 @@ void StrideSliceTiling::SetTwoDimTilingInfo()
 void StrideSliceTiling::CalcBlockSplitInfo()
 {
     const auto& outputShape = sliceParam_.outputShape;
-    // 每个核最少处理1KB的数据，小shape场景下减少开核个数
-    int64_t rightDiv = std::min(coreNum_, Ops::Base::CeilDiv(totalOutputSize_, LAST_DIM_MIN_DATA_SIZE));
+    int64_t minCoreProcessSize = 0;
+    if (dimNum_ > NUMBER_SIX && maxSplitDim_ == MAX_NDDMA_UB_SPLIT_AXIS_NUM) {
+        int64_t lastFourDimProd = 1L;
+        for (int32_t i = 0; i < NUMBER_FOUR; i++) {
+            lastFourDimProd *= outputShape.GetDim(dimNum_ - 1 - i);
+        }
+        // 每个核最少处理4个轴的数据
+        minCoreProcessSize = std::min(lastFourDimProd * xDtypeSize_, LAST_DIM_MIN_DATA_SIZE);
+    } else {
+        // 每个核最少处理1KB的数据，小shape场景下减少开核个数
+        minCoreProcessSize = LAST_DIM_MIN_DATA_SIZE;
+    }
+    int64_t rightDiv = std::min(coreNum_, Ops::Base::CeilDiv(totalOutputSize_, minCoreProcessSize));
     if (dimNum_ == NUMBER_TWO && ((lastOneOutputDim_ - 1) * std::abs(lastOneStride_) + 1) * xDtypeSize_ <=
                                      LAST_DIM_MIN_DATA_SIZE * NUMBER_FOUR) {
         rightDiv = std::min(rightDiv, outputShape.GetDim(0));
@@ -253,11 +266,19 @@ void StrideSliceTiling::CalcUbSplitInfo()
 void StrideSliceTiling::CalcUbSplitInfoNeg()
 {
     int32_t ubInFactor = isNddma_ ? 1 : std::abs(lastOneStride_);
+    ubInFactor = std::max(ubInFactor, 1);
     // 开启db： 2*UbIn + 2*UbOut = 2*UbOut*ubInFactor + 2*UbOut = ubSize_
     int32_t ubOutBase = static_cast<int32_t>(
         (ubSize_ - UB_RESERVE_SIZE) / DOUBLE_BUFFER / (ubInFactor + 1) / cacheLineSize_ * cacheLineSize_);
-    ubElementNum_ = ubOutBase / xDtypeSize_;
+    ubOutBase = std::max(ubOutBase, static_cast<int32_t>(cacheLineSize_));
     ubSizeInput_ = static_cast<int64_t>(ubOutBase * ubInFactor);
+    // B8/B16使用uint16作为gather的索引，这里限制一下，保证不超过uint16的最大值。限制输入大小不超过64KB
+    if (ubSizeInput_ > GATHER_MAX_IDX) {
+        ubOutBase = GATHER_MAX_IDX / ubInFactor / cacheLineSize_ * cacheLineSize_;
+        ubOutBase = std::max(ubOutBase, static_cast<int32_t>(cacheLineSize_));
+        ubSizeInput_ = static_cast<int64_t>(ubOutBase * ubInFactor);
+    }
+    ubElementNum_ = ubOutBase / xDtypeSize_;
     ubSizeOutput_ = ubOutBase;
 
     // moveAlign和nddma、gather/ub2ub，都要求最后一维ub内按block对齐
@@ -1571,7 +1592,7 @@ static bool ConstructSliceList(
 
 static void ConstructSliceShape(const gert::StorageShape* storage, gert::Shape& param)
 {
-    const gert::Shape& shape = Ops::Base::EnsureNotScalar(storage->GetStorageShape());
+    const gert::Shape& shape = Ops::Math::OpTiling::EnsureNotScalar(storage->GetStorageShape());
     int32_t dimNum = static_cast<int32_t>(shape.GetDimNum());
     param.SetDimNum(dimNum);
     for (int32_t i = 0; i < dimNum; i++) {
@@ -1634,47 +1655,46 @@ static ge::graphStatus ConstructSliceParam(
 }
 
 static ge::graphStatus ProcBeginEndUnconst(
-    const gert::TilingContext* context, SliceParametersRuntime2& sliceParam, int64_t maskEllipsis, int64_t maskNewAxis)
+    const gert::TilingContext* context, SliceParametersRuntime2& sliceParam)
 {
     if (sliceParam.isBeginConst && sliceParam.isEndConst) {
         return ge::GRAPH_SUCCESS;
     }
-
-    OP_CHECK_IF(
-        (sliceParam.isBeginConst || sliceParam.isEndConst), OP_LOGE(OP_NAME, "begin and end only support all nonconst"),
-        return ge::GRAPH_FAILED);
-
-    OP_CHECK_IF(
-        maskEllipsis != 0, OP_LOGE(OP_NAME, "maskEllipsis need be 0 while begin and end nonconst"),
-        return ge::GRAPH_FAILED);
-
-    OP_CHECK_IF(
-        maskNewAxis != 0, OP_LOGE(OP_NAME, "maskNewAxis need be 0 while begin and end nonconst"),
-        return ge::GRAPH_FAILED);
 
     const gert::Tensor* tensorBegin = context->GetInputTensor(INDEX_BEGIN);
     OP_CHECK_NULL_WITH_CONTEXT(context, tensorBegin);
     const gert::Tensor* tensorEnd = context->GetInputTensor(INDEX_END);
     OP_CHECK_NULL_WITH_CONTEXT(context, tensorEnd);
 
-    OP_CHECK_IF(
-        tensorBegin->GetShapeSize() != tensorEnd->GetShapeSize(),
-        OP_LOGE(OP_NAME, "begin and end shape should be equal while nonconst"), return ge::GRAPH_FAILED);
+    int64_t beginLen = -1;
+    beginLen = std::max(tensorBegin->GetShapeSize(), beginLen);
+    beginLen = std::max(tensorEnd->GetShapeSize(), beginLen);
+    beginLen = std::max(static_cast<int64_t>(sliceParam.strideList.GetDimNum()), beginLen);
 
     OP_CHECK_IF(
-        tensorBegin->GetShapeSize() != static_cast<int64_t>(sliceParam.strideList.GetDimNum()),
-        OP_LOGE(OP_NAME, "begin and stride shape should be equal while nonconst"), return ge::GRAPH_FAILED);
+        beginLen == -1, OP_LOGE(OP_NAME, "beginLen invalid while nonconst"),
+        return ge::GRAPH_FAILED);
 
-    OP_CHECK_IF(
-        tensorBegin->GetShapeSize() > static_cast<int64_t>(sliceParam.inputShape.GetDimNum()),
-        OP_LOGE(OP_NAME, "begin shapeSize should be less than input while nonconst"), return ge::GRAPH_FAILED);
+    // begin or end被mask掉的话，infershape会依据strides的正负重新给begin/end赋值
+    // 此处只需要考虑strides为正
+    if (!sliceParam.isBeginConst) {
+        sliceParam.beginList.SetDimNum(beginLen);
+        for (int32_t i = 0; i < beginLen; i++) {
+            sliceParam.beginList[i] = 0;
+        }
+    }
 
-    int32_t dimNum = tensorBegin->GetShapeSize();
-    sliceParam.beginList.SetDimNum(dimNum);
-    sliceParam.endList.SetDimNum(dimNum);
-    for (int32_t i = 0; i < dimNum; i++) {
-        sliceParam.beginList[i] = 0;
-        sliceParam.endList[i] = sliceParam.inputShape.GetDim(i);
+    // 参考rt1.0 infershape
+    if (!sliceParam.isEndConst) {
+        sliceParam.endList.SetDimNum(beginLen);
+        int64_t inputDims = sliceParam.inputShape.GetDimNum();
+        int64_t minLen = std::min(beginLen, inputDims);
+        for (int32_t i = 0; i < minLen; i++) {
+            sliceParam.endList[i] = sliceParam.inputShape.GetDim(i);
+        }
+        for (int32_t i = minLen; i < beginLen; i++) {
+            sliceParam.endList[i] = sliceParam.inputShape.GetDim(inputDims - 1);
+        }
     }
 
     return ge::GRAPH_SUCCESS;
@@ -1697,8 +1717,13 @@ static void ReconstructSliceParamByInferShape(
 
 static void MakePerformanceParamsNeg(SliceParametersRuntime2& param)
 {
+    if (!param.isBeginConst || !param.isEndConst) {
+        return;
+    }
     OP_LOGI("", "before handle negative perf slice params: %s", param.to_string().c_str());
     SliceParametersRuntime2 perfParams;
+    perfParams.isBeginConst = param.isBeginConst;
+    perfParams.isEndConst = param.isEndConst;
     size_t perfSize = 0;
     for (size_t i = 0; i < param.inputShape.GetDimNum(); i++) {
         const auto inputShapeI = param.inputShape[i];
@@ -1741,7 +1766,7 @@ static void MakePerformanceParamsNeg(SliceParametersRuntime2& param)
 
 static void MakePerformanceParams(SliceParametersRuntime2& param, bool isAdjustLastStride)
 {
-    if (param.outputShape.GetDimNum() == 0 || !param.isBeginConst) {
+    if (param.outputShape.GetDimNum() == 0) {
         return;
     }
 
@@ -1754,7 +1779,7 @@ static void MakePerformanceParams(SliceParametersRuntime2& param, bool isAdjustL
     }
 
     // Adjust params while input[-1] can be divided by stride[-1]
-    if (isAdjustLastStride && !hasNegStride) {
+    if (isAdjustLastStride && !hasNegStride && param.isBeginConst && param.isEndConst) {
         size_t th = param.inputShape.GetDimNum();
         const auto inputLastDim = param.inputShape[th - 1U];
         const auto beginLastDim = param.beginList[th - 1U];
@@ -1779,6 +1804,8 @@ static void MakePerformanceParams(SliceParametersRuntime2& param, bool isAdjustL
     }
 
     SliceParametersRuntime2 perfParams;
+    perfParams.isBeginConst = param.isBeginConst;
+    perfParams.isEndConst = param.isEndConst;
     size_t perfSize = 0;
     for (size_t i = 0; i < param.inputShape.GetDimNum(); i++) {
         const auto inputShapeI = param.inputShape[i];
@@ -1786,10 +1813,13 @@ static void MakePerformanceParams(SliceParametersRuntime2& param, bool isAdjustL
         const auto beginI = param.beginList[i];
         const auto endI = param.endList[i];
         const auto stride_i = endI > beginI ? std::min(param.strideList[i], endI - beginI) : param.strideList[i];
-        if (i == 0 || inputShapeI != outputShapeI || stride_i != 1 || perfParams.strideList[perfSize - 1] != 1) {
+        if (i == 0 || inputShapeI != outputShapeI || stride_i != 1 || perfParams.strideList[perfSize - 1] != 1 ||
+            (!param.isBeginConst && (beginI < 0 || (i > 0 && param.beginList[i - 1] < 0)))) {
+            int64_t realBeginValue =
+                (!param.isBeginConst && beginI < 0) ? (UNCONST_BEGIN_VALUE - static_cast<int64_t>(i)) : beginI;
             perfParams.inputShape.AppendDim(inputShapeI);
             perfParams.outputShape.AppendDim(outputShapeI);
-            perfParams.beginList.AppendDim(beginI);
+            perfParams.beginList.AppendDim(realBeginValue);
             perfParams.endList.AppendDim(endI);
             perfParams.strideList.AppendDim(stride_i);
             perfSize++;
@@ -1853,6 +1883,7 @@ ge::graphStatus TilingPrepare4StridedSlice(gert::TilingParseContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     ci->coreNum = ascendcPlatform.GetCoreNumAiv();
+    ci->isAscendc = true;
     OP_CHECK_IF((ci->coreNum <= 0), OP_LOGE(context->GetNodeName(), "Failed to core num."), return ge::GRAPH_FAILED);
     uint64_t ubSize;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
@@ -1892,14 +1923,14 @@ ge::graphStatus Tiling4StridedSlice(gert::TilingContext* context)
     const int64_t* maskShrinkAxis = attrs->GetAttrPointer<int64_t>(IDX_MASK_SHRINK_AXIS);
     OP_CHECK_NULL_WITH_CONTEXT(context, maskShrinkAxis);
 
-    if (ProcBeginEndUnconst(context, sliceParam, *maskEllipsis, *maskNewAxis) != ge::GRAPH_SUCCESS) {
+    if (ProcBeginEndUnconst(context, sliceParam) != ge::GRAPH_SUCCESS) {
         return ge::GRAPH_FAILED;
     }
 
     // infer shape
     const gert::StorageShape* xStorage = context->GetInputShape(INDEX_X);
     OP_CHECK_NULL_WITH_CONTEXT(context, xStorage);
-    const gert::Shape& shapeInput = Ops::Base::EnsureNotScalar(xStorage->GetStorageShape());
+    const gert::Shape& shapeInput = Ops::Math::OpTiling::EnsureNotScalar(xStorage->GetStorageShape());
     ops::StridedSliceParams inputParams = {
         shapeInput,
         sliceParam.beginList,

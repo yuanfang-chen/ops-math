@@ -25,8 +25,8 @@
 
 #include "log/log.h"
 #include "util/math_util.h"
-#include "tiling_base/tiling_util.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "op_host/tiling_util.h"
+#include "op_host/tiling_templates_registry.h"
 #include "../op_kernel/ger_v2_tiling_data.h"
 #include "../op_kernel/ger_v2_tiling_key.h"
 
@@ -125,8 +125,8 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context,int64_t& m
         OP_LOGE(
             context,
             "Ger: shape check failed. "
-            "x(rank=%zu, m=%lld), y(rank=%zu, n=%lld), "
-            "A(rank=%zu, [%lld,%lld]), Z(rank=%zu, [%lld,%lld]) | "
+            "x(rank=%zu, m=%ld), y(rank=%zu, n=%ld), "
+            "A(rank=%zu, [%ld,%ld]), Z(rank=%zu, [%ld,%ld]) | "
             "expected x(1-D), y(1-D), A/Z(2-D [m,n]).",
             inputShapeX.GetDimNum(), m,
             inputShapeY.GetDimNum(), n,

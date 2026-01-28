@@ -1,12 +1,13 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License")
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+ 
 /*!
  * \file cast_proto.h
  * \brief
@@ -45,7 +46,7 @@ namespace ge
 *     It can only guarantee that the input data has no precision errors within the range of (-2147483648, 2147483583).
 * @li Atlas Inference Series Product in the scenarios where the data type is converted from INT64 to FLOAT32: \n
 *     It can only guarantee that the input data has no precision errors within the range of (-2147483648, 2147483647).
-* @li Ascend 910_95 AI Processor in the scenario where the data type is converted from INT32 to INT4: \n
+* @li Ascend 950 AI Processor in the scenario where the data type is converted from INT32 to INT4: \n
 *     The last dim of x must be an even number.
 */
 REG_OP(Cast)
