@@ -68,7 +68,7 @@ public:
     uint32_t lastDimRealCore_ = 0;
     uint32_t topKApiTmpSize_ = 0;
     uint32_t topkValueInput_ = 0;
-    uint32_t tailDataSize = 0;
+    uint32_t tailDataSize_ = 0;
     GlobalTensor<T> inputValueGm_;
     // output
     GlobalTensor<T> topkValueGm_;
@@ -141,7 +141,7 @@ __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT
     uint32_t inputXUnsortedAxisOffset = unsortedAxisId * totalDataNum_;
     LocalTensor<bool> emptyFinishLocal;
     TopkTiling emptyTopkTiling;
-    tailDataSize = totalDataNum_ % numTileData_;
+    tailDataSize_ = totalDataNum_ % numTileData_;
 
     if (inUnsortedDimRange) {
         for (uint32_t tileId = startTileId; tileId < tileCount; tileId += lastDimRealCore_) {
@@ -214,8 +214,8 @@ __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT
             TopKInfo topKInfo;
             topKInfo.outter = 1;
             topKInfo.inner = aglinNum;
-            topKInfo.n = topkValueInput_ * (lastDimTileNum_ - 1) + (tailDataSize != 0 && 
-                tailDataSize < topkValueInput_ ? tailDataSize : topkValueInput_);
+            topKInfo.n = topkValueInput_ * (lastDimTileNum_ - 1) + (tailDataSize_ != 0 && 
+                tailDataSize_ < topkValueInput_ ? tailDataSize_ : topkValueInput_);
 
             AscendC::TopK<T, true, false, false, TopKMode::TOPK_NORMAL, topkConfig>(
                 topkOutValue, topkOutIndexValue, xLocal, xIndexLocal, emptyFinishLocal, shareTmpBuffer,
