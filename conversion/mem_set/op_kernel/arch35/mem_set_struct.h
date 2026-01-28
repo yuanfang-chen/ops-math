@@ -12,7 +12,6 @@
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
-
 template <int len>
 struct MemSetTilingData {
     int64_t perCoreSizes[len];
@@ -22,12 +21,12 @@ struct MemSetTilingData {
     int16_t listType[len];
     int16_t useCore[len];
     int halfUbSize;
+    int inputCount;
 };
 namespace MemSetTpl {
-#define MAX_MEM_SET_COUNT 16
-ASCENDC_TPL_ARGS_DECL(
-    MemSet, ASCENDC_TPL_UINT_DECL(inputCount, MAX_MEM_SET_COUNT, ASCENDC_TPL_UI_RANGE, 1, 1, MAX_MEM_SET_COUNT));
-ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(inputCount, ASCENDC_TPL_UI_RANGE, 1, 1, MAX_MEM_SET_COUNT)));
+ASCENDC_TPL_ARGS_DECL(MemSet, ASCENDC_TPL_UINT_DECL(inputCount, 8, ASCENDC_TPL_UI_RANGE, 1, 1, 192));
+ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(ASCENDC_TPL_UINT_SEL(inputCount, ASCENDC_TPL_UI_RANGE, 1, 1, 192)));
+//支持tensor范围为1-16， 32 64 128 192
 } // namespace MemSetTpl
 
 #endif
