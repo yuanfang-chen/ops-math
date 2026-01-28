@@ -41,8 +41,7 @@ private:
     __aicore__ inline void CopyFinalResultToGm(
         GlobalTensor<T> dataTensor, uint64_t dataOffset, GlobalTensor<T_INDEX_TO> indexTensor, uint64_t indexOffset);
     __aicore__ inline void CopyIndexOutWithOffset(
-        GlobalTensor<T> dataTensor, uint64_t dataOffset, GlobalTensor<int32_t> indexTensor, uint64_t indexOffset,
-        uint64_t indexValueOffset);
+        GlobalTensor<T> dataTensor, uint64_t dataOffset, GlobalTensor<int32_t> indexTensor, uint64_t indexOffset);
 
 public:
     TPipe pipe;
@@ -178,13 +177,17 @@ __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT
                     topkOutValue, topkOutIndexValue, xLocal, srcIndexLocal, emptyFinishLocal, shareTmpBuffer,
                     aglinMinTopkValue, emptyTopkTiling, topKInfo, IS_LARGEST);
             }
+
+            int32_t offsetValue = static_cast<int32_t>(tileOffset);
+            AscendC::Adds(topkOutIndexValue, topkOutIndexValue, offsetValue, this->topkValueInput_);     
+
             topkOutValueQueue_.EnQue<T>(topkOutValue);
             topkOutIndexQueue_.EnQue<int32_t>(topkOutIndexValue);
 
             uint64_t outPutInlineOffset = tileId * this->topkValueInput_;
             uint64_t outPutInterLineOffset = unsortedAxisId * topkValueInput_ * lastDimTileNum_;
             uint64_t outOffset = outPutInterLineOffset + outPutInlineOffset;
-            CopyIndexOutWithOffset(tempSortResultDataGm_, outOffset, tempSortIndexDataGm_, outOffset, tileOffset);
+            CopyIndexOutWithOffset(tempSortResultDataGm_, outOffset, tempSortIndexDataGm_, outOffset);
             inQueueX_.FreeTensor(xLocal);
             topkOutValueQueue_.FreeTensor(topkOutValue);
             topkOutIndexQueue_.FreeTensor(topkOutIndexValue);
@@ -332,8 +335,7 @@ __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT
  */
 template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO>
 __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT, T_INDEX_TO>::CopyIndexOutWithOffset(
-    GlobalTensor<T> valueGm, uint64_t valueOffset, GlobalTensor<int32_t> indexGm, uint64_t indexOffset,
-    uint64_t indexValueOffset)
+    GlobalTensor<T> valueGm, uint64_t valueOffset, GlobalTensor<int32_t> indexGm, uint64_t indexOffset)
 {
     // copy sorted value
     AscendC::LocalTensor<T> valuesLocal = topkOutValueQueue_.DeQue<T>();
@@ -346,10 +348,7 @@ __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT
     topkOutValueQueue_.FreeTensor(valuesLocal);
 
     // copy sorted value index
-    int32_t offsetValue = static_cast<int32_t>(indexValueOffset);
     AscendC::LocalTensor<int32_t> indexLocal = topkOutIndexQueue_.DeQue<int32_t>();
-    AscendC::Adds(indexLocal, indexLocal, offsetValue, topkValueInput_);
-    AscendC::PipeBarrier<PIPE_ALL>();
     DataCopyExtParams dataCopyParamIndex;
     dataCopyParamIndex.blockCount = 1;
     dataCopyParamIndex.blockLen = topkValueInput_ * sizeof(int32_t);
