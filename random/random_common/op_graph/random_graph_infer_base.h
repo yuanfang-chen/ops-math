@@ -24,14 +24,14 @@
 #include "op_api/op_util.h"
 namespace ops {
 namespace graphCommon {
-static constexpr size_t MODE_ATTR = 0;
-static constexpr size_t MODE_INPUT_EQUAL_OUTOUT = 1;
-static constexpr size_t MODE_ONE_TYPE = 2;
+static constexpr size_t MODE_ATTR = 0;               // 模式：attr作为输出类型。
+static constexpr size_t MODE_INPUT_EQUAL_OUTPUT = 1; // 模式：输入输出数据类型相同。
+static constexpr size_t MODE_ONE_TYPE = 2;           // 模式：固定一种输出类型。
 
 using OutputSpec = std::tuple<std::string, size_t, ge::DataType>;
 
-// 默认输入输出的位置为0。mode = 0：attr作为输出类型的情况,需要dtypeIndex。mode = 1：无attr且输入输出类型保持一致。mode
-// = 2：固定一种输出类型。
+// 默认输入输出的位置为0。mode = 0：attr作为输出类型的情况,需要dtypeIndex。mode = 1：无attr且输入输出类型保持一致。
+// mode = 2：固定一种输出类型。
 ge::graphStatus CommonInferType(
     gert::InferDataTypeContext* context, int32_t mode, int32_t dtypeIndex = 0,
     const std::vector<OutputSpec>& extraOutputMap = {}, const std::set<ge::DataType>& supportDtype = {},

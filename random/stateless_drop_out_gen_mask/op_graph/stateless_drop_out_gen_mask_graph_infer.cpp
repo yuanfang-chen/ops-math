@@ -23,7 +23,7 @@ static constexpr size_t STATELESS_DROP_OUT_GEN_OUT_ATTR_IDX = 0;
 
 static ge::graphStatus InferDataTypeStatelessDropOutGenMask(gert::InferDataTypeContext* context)
 {
-    int32_t mode = ops::graphCommon::MODE_INPUT_EQUAL_OUTOUT;
+    int32_t mode = ops::graphCommon::MODE_INPUT_EQUAL_OUTPUT;
     int32_t dtypeIndex = STATELESS_DROP_OUT_GEN_OUT_ATTR_IDX;
     const std::vector<ops::graphCommon::OutputSpec>& extraOutputMap = {};
     const std::set<ge::DataType>& supportDtype = {ge::DT_UINT8};
