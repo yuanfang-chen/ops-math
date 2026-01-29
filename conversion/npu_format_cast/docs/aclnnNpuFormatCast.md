@@ -36,14 +36,14 @@
 - **参数说明**
 
   - srcTensor(aclTensor*, 计算输入)：输入张量，Device侧的aclTensor，输入数据支持连续和[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)
-    - <term>Ascend 950PR/Ascend 950DT</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持ND、NCL，数据类型支持INT8、INT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN，支持的shape维度为[2, 6]。
+    - <term>Ascend 950PR/Ascend 950DT</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL，数据类型支持INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN。支持的shape维度为[2, 6]。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D。数据类型支持INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32。当数据格式为ND时，支持的shape维度为[2, 6]。
   - dstFormat(int, 计算输入)：输出张量的数据格式。
-    - <term>Ascend 950PR/Ascend 950DT</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持：ACL_FORMAT_FRACTAL_NZ(29)。
+    - <term>Ascend 950PR/Ascend 950DT</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持：ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、ACL_FORMAT_FRACTAL_NZ(29)。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持：ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D。
 
   - additionalDtype(int, 计算输入)：转换为FRACTAL_NZ数据格式时，推断C0大小所使用的基本数据类型。
-    - <term>Ascend 950PR/Ascend 950DT</term>：支持的数据类型为ACL_FLOAT16(1)、ACL_BF16(27)、INT8(2)、ACL_FLOAT8_E4M3FN(36)。
+    - <term>Ascend 950PR/Ascend 950DT</term>：该参数仅支持取值srcTensor的数据类型。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：该参数仅支持取值srcTensor的数据类型。
 
   - dstShape(int64_t**, 出参)：用于输出dstTensor的shape数组的指针。该指针指向的内存由本接口申请，调用者释放。
@@ -51,7 +51,7 @@
   - dstShapeSize(uint64_t*, 出参)：用于输出dstTensor的shape数组大小的指针。
 
   - actualFormat(int*, 出参)：用于输出dstTensor实际数据格式的指针。
-    - <term>Ascend 950PR/Ascend 950DT</term>：当前输出为ACL_FORMAT_FRACTAL_NZ(29)、ACL_FORMAT_FRACTAL_NZ_C0_16(50)和ACL_FORMAT_FRACTAL_NZ_C0_32(51)。
+    - <term>Ascend 950PR/Ascend 950DT</term>：当前输出为ACL_FORMAT_ND(2)、ACL_FORMAT_FRACTAL_NZ(29)、ACL_FORMAT_NCDHW(30)、ACL_FORMAT_NDC1HWC0(32)、ACL_FRACTAL_Z_3D(33)、ACL_FORMAT_FRACTAL_NZ_C0_16(50)、ACL_FORMAT_FRACTAL_NZ_C0_32(51)。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：当前输出[数据格式](../../../docs/zh/context/数据格式.md)为ACL_FORMAT_ND(2)、ACL_FORMAT_FRACTAL_NZ(29)、ACL_FORMAT_NCDHW(30)、ACL_FORMAT_NDC1HWC0(32)、ACL_FRACTAL_Z_3D(33)。
 
 
@@ -65,10 +65,10 @@
     - 1、传入的srcTensor是空指针。
   - 161002 (ACLNN_ERR_PARAM_INVALID)：
     - <term>Ascend 950PR/Ascend 950DT</term>：
-      - 1、srcTensor的数据格式非ND、NCL，数据类型非INT8、INT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN。
-      - 2、dstFormat的数据格式非ACL_FORMAT_FRACTAL_NZ(29)。
-      - 3、additionalDtype的数据类型非ACL_FLOAT16(1)、ACL_BF16(27)、INT8(2)、ACL_FLOAT8_E4M3FN(36)。
-    4、srcTensor的view shape维度不在[2, 6]的范围。
+      - 1、srcTensor的数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL，数据类型非INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN。
+      - 2、dstFormat的数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、ACL_FORMAT_FRACTAL_NZ(29)。
+      - 3、additionalDtype的数据类型非srcTensor的数据类型。
+      - 4、srcTensor的view shape维度不在[2, 6]的范围。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：
       - 1、srcTensor的数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D，数据类型非INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32。
       - 2、dstFormat的数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D，数据类型非INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32。
@@ -83,10 +83,10 @@
 
 - **参数说明**
   - srcTensor(aclTensor*, 计算输入)：输入张量，Device侧的aclTensor，输入的数据只支持连续的Tensor。
-    - <term>Ascend 950PR/Ascend 950DT</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持ND、NCL。数据类型支持：INT8、INT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN，支持的shape维度为[2, 6]。
+    - <term>Ascend 950PR/Ascend 950DT</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL。数据类型支持：INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN。支持的shape维度为[2, 6]。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D。数据类型支持：INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32。
   - dstTensor(aclTensor*, 计算输入)：转换后的目标张量，Device侧的aclTensor，只支持连续的Tensor。
-    - <term>Ascend 950PR/Ascend 950DT</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持ACL_FORMAT_FRACTAL_NZ(29)、ACL_FORMAT_FRACTAL_NZ_C0_16(50)和ACL_FORMAT_FRACTAL_NZ_C0_32(51)。数据类型支持INT8、INT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN，支持的shape维度为[4, 8]，实际为srcTensor的shape维度加2。
+    - <term>Ascend 950PR/Ascend 950DT</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、ACL_FORMAT_FRACTAL_NZ(29)、ACL_FORMAT_FRACTAL_NZ_C0_16(50)、ACL_FORMAT_FRACTAL_NZ_C0_32(51)。数据类型支持INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN，支持的shape维度为[4, 8]，实际为srcTensor的shape维度加2。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：[数据格式](../../../docs/zh/context/数据格式.md)支持ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D。数据类型支持INT8, UINT8, FLOAT, FLOAT16, BF16, INT32, UINT32。
   - workspaceSize(uint64_t*, 出参)：需要在Device侧申请的workspace的大小。
   - executor(aclOpExecutor**, 出参)：包含算子计算流程的op执行器。
@@ -100,8 +100,8 @@
     - 1、传入的srcTensor、dstTensor是空指针。
   - 161002 (ACLNN_ERR_PARAM_INVALID)：
     - <term>Ascend 950PR/Ascend 950DT</term>：
-      - 1、srcTensor的数据类型非INT8、INT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN，数据格式非ND。
-      - 2、dstTensor的数据类型非INT8、INT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN，数据格式非ACL_FORMAT_FRACTAL_NZ(29)、ACL_FORMAT_FRACTAL_NZ_C0_16(50)、ACL_FORMAT_FRACTAL_NZ_C0_32(51)。
+      - 1、srcTensor的数据类型非INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN，数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL。
+      - 2、dstTensor的数据类型非INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN，数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、ACL_FORMAT_FRACTAL_NZ(29)、ACL_FORMAT_FRACTAL_NZ_C0_16(50)、ACL_FORMAT_FRACTAL_NZ_C0_32(51)。
       - 3、srcTensor、dstTensor传入非连续的Tensor。
       - 4、srcTensor的view shape维度不在[2, 6]的范围，dstTensor的storage shape维度不在[4, 8]的范围。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：
