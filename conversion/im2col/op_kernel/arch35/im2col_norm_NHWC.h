@@ -142,7 +142,7 @@ public:
         for (int64_t idx = startIdx; idx < endIdx; idx++) {
             int64_t curIdx = idx;
             for (int8_t i = ubAxis; i >= 0; i--) {
-                CalculateOutIndex(curIdx);
+                CalculateOutIndex(curIdx, i);
             }
             inIndex_[C_AXIS] = outIndex_[C_AXIS];
             inIndex_[N_AXIS] = outIndex_[N_AXIS];
@@ -159,37 +159,37 @@ public:
         }
     }
 
-    __aicore__ inline void CalculateOutIndex(int64_t curIdx)
+    __aicore__ inline void CalculateOutIndex(int64_t curIdx, int8_t curUbAxis)
     {
-        int64_t factorNum = outShape_[i];
-        if (i == ubAxis) {
-            if (ubAxis == W_AXIS && ubFactor_[i] < wKernelSize_) {
-                int64_t wFactorNum = CeilDiv(wKernelSize_, ubFactor_[i]);
+        int64_t factorNum = outShape_[curUbAxis];
+        if (curUbAxis == ubAxis) {
+            if (ubAxis == W_AXIS && ubFactor_[curUbAxis] < wKernelSize_) {
+                int64_t wFactorNum = CeilDiv(wKernelSize_, ubFactor_[curUbAxis]);
                 factorNum = wFactorNum * hKernelSize_;
                 if (wFactorNum != 0) {
-                    ubRealFactor_ = (curIdx % wFactorNum + 1) * ubFactor_[i] <= wKernelSize_ ?
-                        ubFactor_[i] : wKernelSize_ % ubFactor_[i];
-                    outIndex_[i] = ((curIdx % wFactorNum) * ubFactor_[i] +
-                        wKernelSize_ * (curIdx / wFactorNum)) % outShape_[i];
+                    ubRealFactor_ = (curIdx % wFactorNum + 1) * ubFactor_[curUbAxis] <= wKernelSize_ ?
+                        ubFactor_[curUbAxis] : wKernelSize_ % ubFactor_[curUbAxis];
+                    outIndex_[curUbAxis] = ((curIdx % wFactorNum) * ubFactor_[curUbAxis] +
+                        wKernelSize_ * (curIdx / wFactorNum)) % outShape_[curUbAxis];
                 }
-            } else if (ubAxis == H_AXIS && ubFactor_[i] < convKernelNumInWidth_) {
-                int64_t hFactorNum = CeilDiv(convKernelNumInWidth_, ubFactor_[i]);
+            } else if (ubAxis == H_AXIS && ubFactor_[curUbAxis] < convKernelNumInWidth_) {
+                int64_t hFactorNum = CeilDiv(convKernelNumInWidth_, ubFactor_[curUbAxis]);
                 factorNum = hFactorNum * convKernelNumInHeight_;
                 if (hFactorNum != 0) {
-                    ubRealFactor_ = (curIdx % hFactorNum + 1) * ubFactor_[i] <= convKernelNumInWidth_ ?
-                        ubFactor_[i] : convKernelNumInWidth_ % ubFactor_[i];
-                    outIndex_[i] = ((curIdx % hFactorNum) * ubFactor_[i] +
-                        convKernelNumInWidth_ * (curIdx / hFactorNum)) % outShape_[i];
+                    ubRealFactor_ = (curIdx % hFactorNum + 1) * ubFactor_[curUbAxis] <= convKernelNumInWidth_ ?
+                        ubFactor_[curUbAxis] : convKernelNumInWidth_ % ubFactor_[curUbAxis];
+                    outIndex_[curUbAxis] = ((curIdx % hFactorNum) * ubFactor_[curUbAxis] +
+                        convKernelNumInWidth_ * (curIdx / hFactorNum)) % outShape_[curUbAxis];
                 }
             } else {
-                factorNum = CeilDiv(outShape_[i], ubFactor_[i]);
+                factorNum = CeilDiv(outShape_[curUbAxis], ubFactor_[curUbAxis]);
                 if (factorNum != 0) {
-                    outIndex_[i] = curIdx % factorNum * ubFactor_[i];
+                    outIndex_[curUbAxis] = curIdx % factorNum * ubFactor_[curUbAxis];
                 }
-                ubRealFactor_ = Std::min(ubFactor_[i], outShape_[i] - outIndex_[i]);
+                ubRealFactor_ = Std::min(ubFactor_[curUbAxis], outShape_[curUbAxis] - outIndex_[curUbAxis]);
             }
         } else {
-            outIndex_[i] = curIdx % factorNum;
+            outIndex_[curUbAxis] = curIdx % factorNum;
         }
         curIdx = (factorNum != 0) ? curIdx / factorNum : curIdx;
     }
