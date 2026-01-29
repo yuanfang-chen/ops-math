@@ -76,7 +76,7 @@ aclnnStatus aclnnReflectionPad1d(
       <td>输入</td>
       <td>Device侧的aclTensor。</td>
       <td>维度支持二维或三维，在最后一维做pad。</td>
-      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128</td>
+      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT32、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>2-3</td>
       <td>√</td>
@@ -86,7 +86,7 @@ aclnnStatus aclnnReflectionPad1d(
       <td>输入</td>
       <td>Device侧的aclIntArray数组。</td>
       <td>长度为2，两个数值依次代表左右两边需要填充的值，且均需小于self最后一维度的数值。</td>
-      <td>INT32、INT64</td>
+      <td>INT64</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnReflectionPad1d(
       <td>输出</td>
       <td>Device侧的aclTensor。</td>
       <td>维度与self一致，out最后一维度的数值等于self最后一维度的数值加padding前两个值。</td>
-      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128</td>
+      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT32、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>2-3</td>
       <td>√</td>

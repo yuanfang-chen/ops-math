@@ -96,7 +96,7 @@ aclnnStatus aclnnReflectionPad3d(
       <td>输入</td>
       <td>Device侧的aclTensor。</td>
       <td>维度支持四维或五维，在最后三维做pad。</td>
-      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128</td>
+      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT32、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>4-5</td>
       <td>√</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnReflectionPad3d(
       <td>输入</td>
       <td>Device侧的aclIntArray数组。</td>
       <td>长度为6，数值依次代表左右上下前后需要填充的值。padding前两个数值需小于self最后一维度的数值，中间两个数值需小于self倒数第二维度的数值，后两个数值需小于self倒数第三维度的数值。</td>
-      <td>INT32、INT64</td>
+      <td>INT64</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnReflectionPad3d(
       <td>输出</td>
       <td>Device侧的aclTensor。</td>
       <td>维度与self一致，out倒数第三维度的数值等于self倒数第三维度的数值加padding后两个值，out倒数第二维度的数值等于self倒数第二维度的数值加padding中间两个值，out最后一维度的数值等于self最后一维度的数值加padding前两个值。</td>
-      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128</td>
+      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT32、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>4-5</td>
       <td>√</td>

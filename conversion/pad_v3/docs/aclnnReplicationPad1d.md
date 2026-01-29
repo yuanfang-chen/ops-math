@@ -77,7 +77,7 @@
       <td>输入</td>
       <td>待填充的原输入数据。</td>
       <td>-</td>
-      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128</td>
+      <td>BOOL、INT8、UINT8、INT16、UINT16、FLOAT16、BFLOAT16、INT32、UINT32、FLOAT32、INT64、UINT64、DOUBLE、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>2-3</td>
       <td>√</td>
@@ -87,7 +87,7 @@
       <td>输入</td>
       <td>输入中需要填充的维度。</td>
       <td>长度为2，两个数值依次代表左右两边需要填充的值。</td>
-      <td>INT32、INT64</td>
+      <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
