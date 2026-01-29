@@ -15,7 +15,7 @@
 #include "util/shape_util.h"
 #include "log/log.h"
 #include "register/op_impl_registry.h"
-#include "../../random_common/op_graph/random_graph_infer_base.h"
+#include "random/random_common/op_graph/random_graph_infer_base.h"
 
 using namespace ge;
 namespace ops {
@@ -23,12 +23,12 @@ static constexpr size_t STATELESS_DROP_OUT_GEN_OUT_ATTR_IDX = 0;
 
 static ge::graphStatus InferDataTypeStatelessDropOutGenMask(gert::InferDataTypeContext* context)
 {
-    int32_t mode = ops::graphCommon::MODE_INPUT_EQUAL_OUTPUT;
+    int32_t mode = ops::GraphCommon::MODE_INPUT_EQUAL_OUTPUT;
     int32_t dtypeIndex = STATELESS_DROP_OUT_GEN_OUT_ATTR_IDX;
-    const std::vector<ops::graphCommon::OutputSpec>& extraOutputMap = {};
+    const std::vector<ops::GraphCommon::OutputSpec>& extraOutputMap = {};
     const std::set<ge::DataType>& supportDtype = {ge::DT_UINT8};
     bool isCheck = true;
-    return ops::graphCommon::CommonInferType(context, mode, dtypeIndex, extraOutputMap, supportDtype, isCheck);
+    return ops::GraphCommon::CommonInferType(context, mode, dtypeIndex, extraOutputMap, supportDtype, isCheck);
 }
 
 IMPL_OP(StatelessDropOutGenMask).InferDataType(InferDataTypeStatelessDropOutGenMask);

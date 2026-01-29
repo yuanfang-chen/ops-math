@@ -18,8 +18,8 @@
 namespace RandomKernelBase {
 using namespace AscendC;
 
-static constexpr MicroAPI::CastTrait castTraitTf = {MicroAPI::RegLayout::ZERO, MicroAPI::SatMode::NO_SAT,
-                                                        MicroAPI::MaskMergeMode::ZEROING};
+static constexpr MicroAPI::CastTrait castTraitTf = {
+    MicroAPI::RegLayout::ZERO, MicroAPI::SatMode::NO_SAT, MicroAPI::MaskMergeMode::ZEROING};
 
 static constexpr uint16_t ALG_KEY_SIZE = 2;
 static constexpr uint16_t ALG_COUNTER_SIZE = 4;
@@ -31,7 +31,8 @@ static constexpr uint32_t INT32_FLOAT32_ONE_REPEAT = Ops::Base::GetVRegSize() / 
 static constexpr float DOUBLE_MULTIPLE = 2.0f;
 
 template <typename T>
-__aicore__ inline void CopyOut(LocalTensor<T> yLocal, GlobalTensor<T> yGm, uint32_t burstNum, uint32_t busrtLength,int64_t gmOffset)
+__aicore__ inline void CopyOut(
+    LocalTensor<T> yLocal, GlobalTensor<T> yGm, uint32_t burstNum, uint32_t busrtLength, int64_t gmOffset)
 {
     DataCopyExtParams copyParams;
     copyParams.blockCount = burstNum;
@@ -40,7 +41,7 @@ __aicore__ inline void CopyOut(LocalTensor<T> yLocal, GlobalTensor<T> yGm, uint3
 }
 
 template <typename T>
-__aicore__ inline void Uint32ToFloat(LocalTensor<T>& yOutput, LocalTensor<uint32_t>& philoxRes,const uint32_t calCount)
+__aicore__ inline void Uint32ToFloat(LocalTensor<T>& yOutput, LocalTensor<uint32_t>& philoxRes, const uint32_t calCount)
 {
     __ubuf__ int32_t* ubPhilox = (__ubuf__ int32_t*)philoxRes.GetPhyAddr();
     __ubuf__ float* ubOut = (__ubuf__ float*)yOutput.GetPhyAddr();
@@ -57,14 +58,14 @@ __aicore__ inline void Uint32ToFloat(LocalTensor<T>& yOutput, LocalTensor<uint32
         MicroAPI::RegTensor<float> vReg6;
         MicroAPI::MaskReg mask;
 
-        uint32_t sReg1 = static_cast<uint32_t>(calCount);   // x
-        uint32_t sReg2 = static_cast<uint32_t>(0x7fffffu);  // 23 bit mantissa
+        uint32_t sReg1 = static_cast<uint32_t>(calCount);  // x
+        uint32_t sReg2 = static_cast<uint32_t>(0x7fffffu); // 23 bit mantissa
         uint32_t exp = static_cast<uint32_t>(127);
         uint32_t sReg3 = exp << 23;
 
         MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<int32_t, MicroAPI::MaskPattern::ALL>();
-        MicroAPI::Duplicate<int32_t, MicroAPI::MaskMergeMode::ZEROING>(vReg1, sReg2, maskAll);  //  1 = 0x7fffffu
-        MicroAPI::Duplicate<int32_t, MicroAPI::MaskMergeMode::ZEROING>(vReg3, sReg3, maskAll);  // 3 = 127 << 23
+        MicroAPI::Duplicate<int32_t, MicroAPI::MaskMergeMode::ZEROING>(vReg1, sReg2, maskAll); //  1 = 0x7fffffu
+        MicroAPI::Duplicate<int32_t, MicroAPI::MaskMergeMode::ZEROING>(vReg3, sReg3, maskAll); // 3 = 127 << 23
         float sReg4 = static_cast<float>(-1.0);
         int32_t offSet = static_cast<int32_t>(INT32_ONE_REPEAT);
         for (uint16_t i = 0; i < static_cast<uint16_t>(repeatTimes); ++i) {
@@ -88,7 +89,7 @@ __aicore__ inline void Uint16ToHalf(LocalTensor<T>& yOutput, LocalTensor<uint32_
     __ubuf__ half* ubOut = (__ubuf__ half*)yOutput.GetPhyAddr();
     uint32_t repeatTimes = Ops::Base::CeilDiv(calCount, static_cast<uint32_t>(INT32_ONE_REPEAT));
 
-    SetCtrlSpr<60,60>(0);
+    SetCtrlSpr<60, 60>(0);
     __VEC_SCOPE__
     {
         MicroAPI::RegTensor<int32_t> vRegT;
@@ -127,17 +128,18 @@ __aicore__ inline void Uint16ToHalf(LocalTensor<T>& yOutput, LocalTensor<uint32_
         }
     }
 
-    SetCtrlSpr<60,60>(1);
+    SetCtrlSpr<60, 60>(1);
 }
 
 template <typename T>
-__aicore__ inline void Uint16ToBfloat16(LocalTensor<T>& yOutput, LocalTensor<uint32_t>& philoxRes, const uint32_t calCount)
+__aicore__ inline void Uint16ToBfloat16(
+    LocalTensor<T>& yOutput, LocalTensor<uint32_t>& philoxRes, const uint32_t calCount)
 {
     __ubuf__ int32_t* ubPhilox = (__ubuf__ int32_t*)philoxRes.GetPhyAddr();
     __ubuf__ bfloat16_t* ubOut = (__ubuf__ bfloat16_t*)yOutput.GetPhyAddr();
     uint32_t repeatTimes = Ops::Base::CeilDiv(calCount, static_cast<uint32_t>(INT32_ONE_REPEAT));
 
-    SetCtrlSpr<60,60>(0);
+    SetCtrlSpr<60, 60>(0);
     __VEC_SCOPE__
     {
         MicroAPI::RegTensor<int32_t> vRegT;
@@ -150,7 +152,7 @@ __aicore__ inline void Uint16ToBfloat16(LocalTensor<T>& yOutput, LocalTensor<uin
         MicroAPI::RegTensor<bfloat16_t> vReg6;
 
         uint32_t sReg1 = static_cast<uint32_t>(calCount);
-        uint16_t sReg2 = static_cast<uint16_t>(0x7fu);  // 7 bit mantissa
+        uint16_t sReg2 = static_cast<uint16_t>(0x7fu); // 7 bit mantissa
         uint16_t exp = static_cast<uint16_t>(127);
         uint16_t sReg3 = exp << 7;
 
@@ -174,7 +176,7 @@ __aicore__ inline void Uint16ToBfloat16(LocalTensor<T>& yOutput, LocalTensor<uin
         }
     }
 
-    SetCtrlSpr<60,60>(1);
+    SetCtrlSpr<60, 60>(1);
 }
 
 template <typename T>
@@ -190,7 +192,8 @@ __aicore__ inline void U32Conversion(LocalTensor<T>& yOutput, LocalTensor<uint32
 }
 
 template <typename T>
-__aicore__ inline void Float32Conversion(LocalTensor<T> yOutput, LocalTensor<float> normalFloatResult, const uint32_t calCount)
+__aicore__ inline void Float32Conversion(
+    LocalTensor<T> yOutput, LocalTensor<float> normalFloatResult, const uint32_t calCount)
 {
     if constexpr (AscendC::IsSameType<T, float>::value) {
         DataCopy(yOutput, normalFloatResult, Ops::Base::CeilAlign(calCount, static_cast<uint32_t>(BLOCK_SIZE)));
@@ -213,7 +216,8 @@ __aicore__ inline void BoxMullerFloatSIMD(
     __ubuf__ float* uniformRes = (__ubuf__ float*)yOutputTmp.GetPhyAddr();
     __ubuf__ float* ubV1Out = (__ubuf__ float*)v1Result.GetPhyAddr();
     __ubuf__ float* ubU2Out = (__ubuf__ float*)u2Result.GetPhyAddr();
-    uint32_t repeatTimes = Ops::Base::CeilDiv(calCount / DOUBLE_UNIFORM_RESULT, static_cast<uint32_t>(INT32_FLOAT32_ONE_REPEAT));
+    uint32_t repeatTimes =
+        Ops::Base::CeilDiv(calCount / DOUBLE_UNIFORM_RESULT, static_cast<uint32_t>(INT32_FLOAT32_ONE_REPEAT));
     uint32_t sreg1 = calCount;
 
     __VEC_SCOPE__
@@ -246,12 +250,14 @@ __aicore__ inline void BoxMullerFloatSIMD(
 }
 
 template <typename T>
-__aicore__ inline void BoxMullerMulSIMD(LocalTensor<float>& yOutputTmp,  LocalTensor<float> v1Result, 
-    LocalTensor<float> u2Result, LocalTensor<float> yOutput, const uint32_t calCount)
+__aicore__ inline void BoxMullerMulSIMD(
+    LocalTensor<float>& yOutputTmp, LocalTensor<float> v1Result, LocalTensor<float> u2Result,
+    LocalTensor<float> yOutput, const uint32_t calCount)
 {
     Cos<float, false>(yOutputTmp, v1Result);
     Sin<float, false>(yOutput, v1Result);
-    uint32_t repeatTimes = Ops::Base::CeilDiv(calCount / DOUBLE_UNIFORM_RESULT, static_cast<uint32_t>(INT32_FLOAT32_ONE_REPEAT));
+    uint32_t repeatTimes =
+        Ops::Base::CeilDiv(calCount / DOUBLE_UNIFORM_RESULT, static_cast<uint32_t>(INT32_FLOAT32_ONE_REPEAT));
 
     __ubuf__ float* ubSinResult = (__ubuf__ float*)yOutput.GetPhyAddr();
     __ubuf__ float* ubCosResult = (__ubuf__ float*)yOutputTmp.GetPhyAddr();
@@ -286,10 +292,10 @@ __aicore__ inline void BoxMullerMulSIMD(LocalTensor<float>& yOutputTmp,  LocalTe
     }
 }
 
-class RandomKernelBaseOp
-{
+class RandomKernelBaseOp {
 public:
-    __aicore__ inline RandomKernelBaseOp(const RandomUnifiedTilingDataStruct* __restrict tilingData): tiling_(tilingData){};
+    __aicore__ inline RandomKernelBaseOp(const RandomUnifiedTilingDataStruct* __restrict tilingData)
+        : tiling_(tilingData){};
     __aicore__ inline void VarsInit();
 
     __aicore__ inline void Skip(const uint64_t count);
@@ -323,7 +329,7 @@ __aicore__ inline void RandomKernelBaseOp::VarsInit()
         curCoreProNum_ = tiling_->normalCoreProNum;
     }
 
-    ubRepeatimes_ = Ops::Base::CeilDiv(curCoreProNum_, tiling_->singleBufferSize) ;
+    ubRepeatimes_ = Ops::Base::CeilDiv(curCoreProNum_, tiling_->singleBufferSize);
     // InitKeyAndCounter
     for (uint32_t i = 0; i < ALG_KEY_SIZE; i++) {
         key_[i] = tiling_->key[i];
@@ -332,11 +338,10 @@ __aicore__ inline void RandomKernelBaseOp::VarsInit()
         counter_[i] = tiling_->counter[i];
     }
 
-/*    算子自管理
-    GlobalTensor   SetGlobalBuffer
-    Que  InitBuffer
-*/
-
+    /*    算子自管理
+        GlobalTensor   SetGlobalBuffer
+        Que  InitBuffer
+    */
 }
 
 __aicore__ inline void RandomKernelBaseOp::Skip(const uint64_t count)

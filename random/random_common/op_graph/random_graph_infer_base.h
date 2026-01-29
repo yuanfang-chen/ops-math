@@ -21,9 +21,8 @@
 #include <string>
 #include "log/log.h"
 #include "op_util.h"
-#include "op_api/op_util.h"
 namespace ops {
-namespace graphCommon {
+namespace GraphCommon {
 static constexpr size_t MODE_ATTR = 0;               // 模式：attr作为输出类型。
 static constexpr size_t MODE_INPUT_EQUAL_OUTPUT = 1; // 模式：输入输出数据类型相同。
 static constexpr size_t MODE_ONE_TYPE = 2;           // 模式：固定一种输出类型。

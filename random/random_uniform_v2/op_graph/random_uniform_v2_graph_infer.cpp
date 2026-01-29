@@ -14,7 +14,7 @@
 
 #include "log/log.h"
 #include "register/op_impl_registry.h"
-#include "../../random_common/op_graph/random_graph_infer_base.h"
+#include "random/random_common/op_graph/random_graph_infer_base.h"
 
 using namespace ge;
 namespace ops {
@@ -23,12 +23,12 @@ static constexpr size_t RANDOM_UNIFORM_V2_OUT_ATTR_IDX = 0;
 
 static ge::graphStatus InferDataTypeRandomUniformV2(gert::InferDataTypeContext* context)
 {
-    int32_t mode = ops::graphCommon::MODE_ATTR;
+    int32_t mode = ops::GraphCommon::MODE_ATTR;
     int32_t dtypeIndex = RANDOM_UNIFORM_V2_OUT_ATTR_IDX;
-    const std::vector<ops::graphCommon::OutputSpec>& extraOutputMap = {{"offset", RANDOM_UNIFORM_V2_OFFSET, ge::DT_INT64}};
+    const std::vector<ops::GraphCommon::OutputSpec>& extraOutputMap = {{"offset", RANDOM_UNIFORM_V2_OFFSET, ge::DT_INT64}};
     const std::set<ge::DataType>& supportDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
     bool isCheck = true;
-    return ops::graphCommon::CommonInferType(context, mode, dtypeIndex, extraOutputMap, supportDtype, isCheck);
+    return ops::GraphCommon::CommonInferType(context, mode, dtypeIndex, extraOutputMap, supportDtype, isCheck);
 }
 
 IMPL_OP(RandomUniformV2).InferDataType(InferDataTypeRandomUniformV2);
