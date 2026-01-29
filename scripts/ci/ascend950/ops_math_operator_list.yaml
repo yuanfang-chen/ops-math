@@ -61,6 +61,7 @@ operator_group_1:
   - is_nan
   - is_neg_inf
   - is_pos_inf
+  - stft
 operator_group_2:
   - lerp
   - less
