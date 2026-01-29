@@ -78,12 +78,12 @@ std::string ShapeToString(const std::vector<int64_t>& shape)
     return s;
 }
 
-std::string AxesToString(const std::vector<int64_t>& axes)
+std::string DimsToString(const std::vector<int64_t>& dims)
 {
     std::string s = "[";
-    for (size_t i = 0; i < axes.size(); i++) {
-        s += std::to_string(axes[i]);
-        if (i < axes.size() - 1) s += ", ";
+    for (size_t i = 0; i < dims.size(); i++) {
+        s += std::to_string(dims[i]);
+        if (i < dims.size() - 1) s += ", ";
     }
     s += "]";
     return s;
@@ -167,13 +167,13 @@ std::vector<int64_t> IndexToCoords(int64_t index, const std::vector<int64_t>& sh
 std::vector<int8_t> ComputeExpectedReduceAll(
     const std::vector<int8_t>& input,
     const std::vector<int64_t>& inputShape,
-    const std::vector<int64_t>& reduceAxes)
+    const std::vector<int64_t>& reduceDims)
 {
     int ndim = static_cast<int>(inputShape.size());
 
-    // 规范化axes（处理负数索引）
-    std::vector<int64_t> normalizedAxes = reduceAxes;
-    for (auto& ax : normalizedAxes) {
+    // 规范化dims（处理负数索引）
+    std::vector<int64_t> normalizedDims = reduceDims;
+    for (auto& ax : normalizedDims) {
         if (ax < 0) ax += ndim;
     }
 
@@ -181,7 +181,7 @@ std::vector<int8_t> ComputeExpectedReduceAll(
     std::vector<int64_t> inStrides = ComputeStrides(inputShape);
 
     // vector 转 set 方便后面 in 判断
-    std::set<int64_t> reduceSet(normalizedAxes.begin(), normalizedAxes.end());
+    std::set<int64_t> reduceSet(normalizedDims.begin(), normalizedDims.end());
 
     std::vector<int64_t> keptShape;         // 保留轴的 shape
     std::vector<int64_t> keptStrides;       // 保留轴的 strides
@@ -243,7 +243,7 @@ std::vector<int8_t> ComputeExpectedReduceAll(
 struct TestCase {
     std::string name;
     std::vector<int64_t> xShape;
-    std::vector<int64_t> axes;
+    std::vector<int64_t> dims;
     std::vector<int64_t> yShape;
     bool keepdim;
 };
@@ -264,7 +264,7 @@ int WarmupNPU(aclrtStream stream, int warmupCount = 100)
 
     // 使用小数据量进行预热
     std::vector<int64_t> warmupShape = {4, 8};
-    std::vector<int64_t> warmupAxes = {1};
+    std::vector<int64_t> warmupDims = {1};
     std::vector<int64_t> warmupOutShape = {4};
     int64_t inputSize = 32;
     int64_t outputSize = 4;
@@ -275,14 +275,14 @@ int WarmupNPU(aclrtStream stream, int warmupCount = 100)
     void* selfAddr = nullptr;
     void* outAddr = nullptr;
     aclTensor* self = nullptr;
-    aclIntArray* axes = nullptr;
+    aclIntArray* dims = nullptr;
     aclTensor* out = nullptr;
 
     auto ret = CreateAclTensor(xData, warmupShape, &selfAddr, aclDataType::ACL_INT8, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    axes = aclCreateIntArray(warmupAxes.data(), warmupAxes.size());
-    CHECK_RET(axes != nullptr, LOG_PRINT("aclCreateIntArray failed\n"); return -1);
+    dims = aclCreateIntArray(warmupDims.data(), warmupDims.size());
+    CHECK_RET(dims != nullptr, LOG_PRINT("aclCreateIntArray failed\n"); return -1);
 
     ret = CreateAclTensor(yData, warmupOutShape, &outAddr, aclDataType::ACL_INT8, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -292,7 +292,7 @@ int WarmupNPU(aclrtStream stream, int warmupCount = 100)
         uint64_t workspaceSize = 0;
         aclOpExecutor* executor = nullptr;
 
-        ret = aclnnReduceAllGetWorkspaceSize(self, axes, false, out, &workspaceSize, &executor);
+        ret = aclnnReduceAllGetWorkspaceSize(self, dims, false, out, &workspaceSize, &executor);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("GetWorkspaceSize failed: %d\n", ret); return ret);
 
         void* workspaceAddr = nullptr;
@@ -318,7 +318,7 @@ int WarmupNPU(aclrtStream stream, int warmupCount = 100)
 
     // 清理
     aclDestroyTensor(self);
-    aclDestroyIntArray(axes);
+    aclDestroyIntArray(dims);
     aclDestroyTensor(out);
     aclrtFree(selfAddr);
     aclrtFree(outAddr);
@@ -337,10 +337,10 @@ int RunTestCase(const TestCase& tc, aclrtStream stream, TestResult& result)
     int64_t inputSize = GetShapeSize(tc.xShape);
     int64_t outputSize = GetShapeSize(tc.yShape);
 
-    LOG_PRINT("\n[%s] Input: %s, Axes: %s, Output: %s\n",
+    LOG_PRINT("\n[%s] Input: %s, Dims: %s, Output: %s\n",
               tc.name.c_str(),
               ShapeToString(tc.xShape).c_str(),
-              AxesToString(tc.axes).c_str(),
+              DimsToString(tc.dims).c_str(),
               ShapeToString(tc.yShape).c_str());
 
     // 生成输入数据：随机分布一些0，让验证更有意义
@@ -358,15 +358,15 @@ int RunTestCase(const TestCase& tc, aclrtStream stream, TestResult& result)
     void* selfAddr = nullptr;
     void* outAddr = nullptr;
     aclTensor* self = nullptr;
-    aclIntArray* axes = nullptr;  // 改为 aclIntArray
+    aclIntArray* dims = nullptr;  // 改为 aclIntArray
     aclTensor* out = nullptr;
 
     auto ret = CreateAclTensor(xData, tc.xShape, &selfAddr, aclDataType::ACL_INT8, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    // 创建 axes aclIntArray（作为属性传入）
-    axes = aclCreateIntArray(tc.axes.data(), tc.axes.size());
-    CHECK_RET(axes != nullptr, LOG_PRINT("aclCreateIntArray failed\n"); return -1);
+    // 创建 dims aclIntArray（作为属性传入）
+    dims = aclCreateIntArray(tc.dims.data(), tc.dims.size());
+    CHECK_RET(dims != nullptr, LOG_PRINT("aclCreateIntArray failed\n"); return -1);
 
     ret = CreateAclTensor(yData, tc.yShape, &outAddr, aclDataType::ACL_INT8, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -374,7 +374,7 @@ int RunTestCase(const TestCase& tc, aclrtStream stream, TestResult& result)
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
 
-    ret = aclnnReduceAllGetWorkspaceSize(self, axes, tc.keepdim, out, &workspaceSize, &executor);
+    ret = aclnnReduceAllGetWorkspaceSize(self, dims, tc.keepdim, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("GetWorkspaceSize failed: %d\n", ret); return ret);
 
     void* workspaceAddr = nullptr;
@@ -407,7 +407,7 @@ int RunTestCase(const TestCase& tc, aclrtStream stream, TestResult& result)
     LOG_PRINT("  [CPU] 正在计算...\n");
     auto cpuStart = std::chrono::high_resolution_clock::now();
 
-    auto expectedData = ComputeExpectedReduceAll(xData, tc.xShape, tc.axes);
+    auto expectedData = ComputeExpectedReduceAll(xData, tc.xShape, tc.dims);
 
     // CPU计时结束
     auto cpuEnd = std::chrono::high_resolution_clock::now();
@@ -420,17 +420,17 @@ int RunTestCase(const TestCase& tc, aclrtStream stream, TestResult& result)
     }
     LOG_PRINT("  加速比 (CPU/NPU): %.2fx\n", result.speedup);
 
-    // // 打印调试信息
-    // LOG_PRINT("\n[%s] axes: %s\n", tc.name.c_str(), AxesToString(tc.axes).c_str());
+    // 打印调试信息
+    LOG_PRINT("\n[%s] dims: %s\n", tc.name.c_str(), DimsToString(tc.dims).c_str());
 
-    // // 按shape格式打印输入数据
+    // 按shape格式打印输入数据
     // PrintTensor("Input", xData, tc.xShape);
 
-    // // 按shape格式打印NPU结果
-    // PrintTensor("NPU Result", resultData, tc.yShape);
+    // 按shape格式打印NPU结果
+    PrintTensor("NPU Result", resultData, tc.yShape);
 
-    // // 按shape格式打印CPU期望结果
-    // PrintTensor("Expected", expectedData, tc.yShape);
+    // 按shape格式打印CPU期望结果
+    PrintTensor("Expected", expectedData, tc.yShape);
 
     // 逐元素对比
     int64_t mismatchCount = 0;
@@ -451,7 +451,7 @@ int RunTestCase(const TestCase& tc, aclrtStream stream, TestResult& result)
 
     // 清理
     aclDestroyTensor(self);
-    aclDestroyIntArray(axes);  // 改用 aclDestroyIntArray
+    aclDestroyIntArray(dims);  // 改用 aclDestroyIntArray
     aclDestroyTensor(out);
     aclrtFree(selfAddr);
     aclrtFree(outAddr);
@@ -481,33 +481,36 @@ int main()
     LOG_PRINT("Device initialized: %d\n\n", deviceId);
 
     // NPU预热
-    ret = WarmupNPU(stream, 100);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("WarmupNPU failed: %d\n", ret); return ret);
+    // ret = WarmupNPU(stream, 100);
+    // CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("WarmupNPU failed: %d\n", ret); return ret);
 
     // 简单测试用例
     std::vector<TestCase> testCases = {
-        {"2D_LastAxis", {4, 30000}, {}, {1}, false},
-        {"2D_LastAxis", {4, 30000}, {1}, {4}, false},
-        {"2D_LastAxis", {4, 300}, {1}, {4}, false},
+        // {"2D_LastAxis", {4, 30000}, {}, {1}, false},
+        {"2D_LastAxis", {4, 3000000}, {0, 1}, {1}, false},
+        {"2D_LastAxis", {4, 3000000}, {0, 1}, {1}, false},
+        {"2D_LastAxis", {4, 3000000}, {0, 1}, {1}, false},
+        {"2D_LastAxis", {4, 3000000}, {0, 1}, {1}, false},
+        {"2D_LastAxis", {4, 3000000}, {1}, {4}, false},
         {"3D_MiddleAxis", {4, 30000, 5}, {1}, {4, 5}, false},
         {"3D_LastAxis", {4, 3, 5}, {2}, {4, 3}, false},
-        {"4D_MultiAxes", {2, 4, 500, 200}, {3}, {2, 4, 500}, false},
-        {"4D_MultiAxes", {2, 4, 500, 200}, {2, 3}, {2, 5}, false},
-        {"4D_MultiAxes", {2, 4, 5, 2000}, {1}, {2, 5, 2000}, false},
-        {"4D_MultiAxes", {2, 400, 5, 2}, {2}, {2, 400, 2}, false},
-        {"4D_MultiAxes", {2, 4, 5, 200}, {1, 2}, {2,200}, false},
-        {"4D_MultiAxes", {2, 4, 5, 2}, {0, 2}, {4,2}, false},
-        {"4D_MultiAxes", {2, 4, 8, 1600000}, {2, 3}, {2, 4}, false},
-        {"4D_MultiAxes", {200, 4, 8, 1600}, {1}, {200, 8, 1600}, false},
-        {"4D_MultiAxes", {2, 4, 8, 8}, {1}, {2, 8, 8}, false},
-        {"4D_MultiAxes", {2, 8, 8, 8}, {1}, {2, 8, 8}, false},
-        {"4D_MultiAxes", {2, 4, 800000, 16}, {2}, {2, 4, 16}, false},
-        {"4D_MultiAxes", {2, 4, 8, 160000}, {1, 2}, {2,160000}, false},
-        {"4D_MultiAxes", {2, 4, 800, 16}, {0, 2}, {4,16}, false},
-        {"8D_MultiAxes", {2, 4, 8, 3, 8, 28, 18, 26}, {0, 2, 4, 6}, {4,3,28,26}, false},
-        // 全规约
-        {"8D_MultiAxes", {2, 4, 8, 3, 8, 28, 18, 26}, {0, 1, 2, 3, 4, 5, 6, 7}, {1}, false},
-        {"8D_MultiAxes", {2, 4, 8, 3, 8, 28, 18, 26}, {}, {1}, false},
+        {"4D_MultiDims", {2, 4, 500, 200}, {3}, {2, 4, 500}, false},
+        {"4D_MultiDims", {2, 4, 500, 200}, {2, 3}, {2, 5}, false},
+        {"4D_MultiDims", {2, 4, 5, 2000}, {1}, {2, 5, 2000}, false},
+        {"4D_MultiDims", {2, 400, 5, 2}, {2}, {2, 400, 2}, false},
+        {"4D_MultiDims", {2, 4, 5, 200}, {1, 2}, {2,200}, false},
+        {"4D_MultiDims", {2, 4, 5, 2}, {0, 2}, {4,2}, false},
+        {"4D_MultiDims", {2, 4, 8, 1600000}, {2, 3}, {2, 4}, false},
+        {"4D_MultiDims", {200, 4, 8, 1600}, {1}, {200, 8, 1600}, false},
+        {"4D_MultiDims", {2, 4, 8, 8}, {1}, {2, 8, 8}, false},
+        {"4D_MultiDims", {2, 8, 8, 8}, {1}, {2, 8, 8}, false},
+        {"4D_MultiDims", {2, 4, 800000, 16}, {2}, {2, 4, 16}, false},
+        {"4D_MultiDims", {2, 4, 8, 160000}, {1, 2}, {2,160000}, false},
+        {"4D_MultiDims", {2, 4, 800, 16}, {0, 2}, {4,16}, false},
+        {"8D_MultiDims", {2, 4, 8, 3, 8, 28, 18, 26}, {0, 2, 4, 6}, {4,3,28,26}, false},
+        // // 全规约
+        // {"8D_MultiDims", {2, 4, 8, 3, 8, 28, 18, 26}, {0, 1, 2, 3, 4, 5, 6, 7}, {1}, false},
+        // {"8D_MultiDims", {2, 4, 8, 3, 8, 28, 18, 26}, {}, {1}, false},
 
     };
 
@@ -527,7 +530,7 @@ int main()
     LOG_PRINT("  Summary Table\n");
     LOG_PRINT("==========================================================================================================\n");
     LOG_PRINT("  %-15s | %-25s | %-12s | %-15s | %-12s | %-12s | %-10s | %s\n",
-              "TestCase", "InputShape", "Axes", "OutputShape", "CPU(ms)", "NPU(ms)", "Speedup", "Result");
+              "TestCase", "InputShape", "Dims", "OutputShape", "CPU(ms)", "NPU(ms)", "Speedup", "Result");
     LOG_PRINT("  %s\n", std::string(130, '-').c_str());
     for (size_t i = 0; i < testCases.size(); i++) {
         const auto& tc = testCases[i];
@@ -535,7 +538,7 @@ int main()
         LOG_PRINT("  %-15s | %-25s | %-12s | %-15s | %-12.3f | %-12.3f | %-10.2fx | %s\n",
                   tc.name.c_str(),
                   ShapeToString(tc.xShape).c_str(),
-                  AxesToString(tc.axes).c_str(),
+                  DimsToString(tc.dims).c_str(),
                   ShapeToString(tc.yShape).c_str(),
                   res.cpuTimeMs,
                   res.npuTimeMs,

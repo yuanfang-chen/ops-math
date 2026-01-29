@@ -21,11 +21,11 @@
 #include <cstdint>
 
 // 常量定义
-constexpr uint32_t UB_BUFFER_FACTOR = 3;    // UB布局 每个元素 input 占一个字节  workBuffer 占两个字节
+constexpr uint32_t BUFFER_NUM = 2;          // double buffer
+constexpr uint32_t UB_BUFFER_FACTOR = 4;    // UB布局 每个元素 input 占一个字节，开double buffer  workBuffer 占两个字节
 constexpr uint32_t FIXED_EXPENSES = 128;    // 固定开销 128 字节
 constexpr uint32_t MIN_TILE_SIZE = 256;     // 最小 tile 大小 256 字节
 constexpr uint32_t BLOCK_SIZE = 32;         // dataBlock 32 字节对齐
-constexpr uint32_t BUFFER_NUM = 2;          // 开启 double buffer
 constexpr uint32_t MAX_DIMS = 8;            // 最大支持 8 维规约
 
 // 规约模式

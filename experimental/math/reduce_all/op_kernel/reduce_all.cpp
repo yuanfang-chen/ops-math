@@ -16,8 +16,7 @@
 #include "reduce_all.h"
 
 template <uint32_t schMode>
-__global__ __aicore__ void reduce_all(GM_ADDR self, GM_ADDR axes, GM_ADDR out,
-                                       GM_ADDR workspace, GM_ADDR tiling)
+__global__ __aicore__ void reduce_all(GM_ADDR self, GM_ADDR out, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(ReduceAllTilingData);
     GET_TILING_DATA_WITH_STRUCT(ReduceAllTilingData, tilingData, tiling);
