@@ -11,7 +11,8 @@
 ## 功能说明
 
 - 算子功能：
-    根据seed、seed1和offset，计算随机数输入参数key和counter，其次调用philox_random算法生成随机数，在调用uniform算法完成uint32类型随机数的归一化，最后调用compare_scalar比较函数完成mask结果输出。
+    根据输入x中值为true，选择出对应索引列表，其次根据seed, offset调用philox_random生成索引列表长度个随机数，利用随机数对索引列表做洗牌算法，得到随机交换后得索引列表，返回count个。
+    如果count为0，输出实际索引列表个。如果列表不足count个，填充0，补充至count个。输出mask标记该索引是否为有效索引。
 
 ## 参数说明
 
@@ -32,31 +33,24 @@
     </tr></thead>
   <tbody>
     <tr>
-      <td>shape</td>
+      <td>x</td>
       <td>输入</td>
-      <td>获取输入shape的大小。</td>
-      <td>INT32、INT64</td>
+      <td>输入x值。</td>
+      <td>BOOL</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>prob</td>
+      <td>count</td>
       <td>输入</td>
-      <td>获取保活系数。</td>
-      <td>FLOAT16、BF16、FLOAT</td>
+      <td>期望输出索引个数。</td>
+      <td>INT32</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>seed</td>
       <td>输入</td>
       <td>获取随机种子。</td>
-      <td>INT32、INT64</td>
-      <td>ND</td>
-    </tr>
-    <tr>
-      <td>seed1</td>
-      <td>输入</td>
-      <td>获取随机种子。</td>
-      <td>INT32、INT64</td>
+      <td>INT64</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -69,8 +63,15 @@
     <tr>
       <td>out</td>
       <td>输出</td>
-      <td>获取输出的tensor。</td>
-      <td>UINT8</td>
+      <td>洗牌后的输入x值为true的索引。</td>
+      <td>INT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>mask</td>
+      <td>输出</td>
+      <td>标记该位置的索引是否为有效索引。</td>
+      <td>BOOL</td>
       <td>ND</td>
     </tr>
   </tbody></table>
@@ -80,6 +81,5 @@
 无
 
 ## 调用说明
-| 调用方式 | 调用样例                                                                   | 说明                                                           |
-|--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| aclnn调用 | [aclnn_dropout_gen_mask](../dsa_gen_bit_mask/op_host/op_api/aclnn_dropout_gen_mask.cpp) | 通过[StatelessRandomChoiceWithMask](../dsa_gen_bit_mask/docs/aclnnDropoutGenMask.md)接口方式调用stateless_random_choice_with_mask算子。 |
+
+无
