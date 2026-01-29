@@ -106,6 +106,16 @@ aclnnStatus aclnnIsCloseGetWorkspaceSize(
     auto ret = CheckParams(self, other, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+    if (rtol < 0.0) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "rtol must be greater than or equal to zero, but got %g", rtol);
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+
+    if (atol < 0.0) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "atol must be greater than or equal to zero, but got %g", atol);
+        return ACLNN_ERR_PARAM_INVALID;
+    }
+
     // 将rtol转为float32
     auto rtol_fp32 = static_cast<float>(rtol);
 

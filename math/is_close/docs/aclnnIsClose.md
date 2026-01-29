@@ -60,6 +60,7 @@
                                         3. self和other的shape无法做broadcast。
                                         4. self和other的其中一个shape超过了8维。
                                         5. out的shape与other经broadcast后的shape不一致。
+                                        6. rtol或者atol的值小于0。
   ```
 
 ## aclnnIsClose
