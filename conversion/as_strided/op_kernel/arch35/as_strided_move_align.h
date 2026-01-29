@@ -216,9 +216,6 @@ class KernelAsStridedMoveAlign {
                 (static_cast<int64_t>(totalIdx) / static_cast<int64_t>(outerAxisFactor_)) * static_cast<int64_t>(tileOffset_) + 
                 (static_cast<int64_t>(totalIdx) % static_cast<int64_t>(outerAxisFactor_)) * static_cast<int64_t>(ubFactor_);
             CopyOut(dstOffset, totalIdx);
-            int32_t eventIdMTE32MTE2 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
-            SetFlag<HardEvent::MTE3_MTE2>(eventIdMTE32MTE2);
-            WaitFlag<HardEvent::MTE3_MTE2>(eventIdMTE32MTE2);
         }
     }
 
