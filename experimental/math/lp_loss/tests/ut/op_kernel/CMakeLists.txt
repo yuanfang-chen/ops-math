@@ -19,5 +19,5 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
     # param2：soc版本
     # param3：自定义编译选项
     # param4：该算子依赖的所有tiling源码文件
-    AddOpTestCase(lp_loss "ascend910b" "" "${lp_loss_tiling_files}")
+    AddOpTestCase(lp_loss "ascend910b" "-DDTYPE_PREDICT=float -DDTYPE_Y=float" "${lp_loss_tiling_files}")
 endif()

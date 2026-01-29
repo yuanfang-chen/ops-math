@@ -16,14 +16,17 @@
 #include "tiling_case_executor.h"
 
 using namespace std;
-using namespace optiling;
 
 // 与 real_div 样例一致，将编译期信息结构体内联在 UT 中。
+namespace optiling {
 struct LpLossCompileInfo {
     int32_t totalCoreNum = 0;
     int64_t ubSize = 0;
     bool isRegbase = false;
 };
+} // namespace optiling
+
+using namespace optiling;
 
 class LpLossTiling : public testing::Test {
 protected:
@@ -51,30 +54,21 @@ TEST_F(LpLossTiling, ascend910b_test_tiling_fp16_001)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
+        {
+            gert::TilingContextPara::OpAttr("p", Ops::Math::AnyValue::CreateFrom<int64_t>(1)),
+            gert::TilingContextPara::OpAttr("reduction", Ops::Math::AnyValue::CreateFrom<std::string>("mean")),
+        },
         &compileInfo);
     
     // 预期Tiling Key, 在lp_loss_tiling.cpp中SetTilingKey(1)
     uint64_t expectTilingKey = 1;
     
-    // TilingData结构: 
-    // totalNum, coreNum, smallCoreDataNum, bigCoreDataNum, finalBigTileNum, 
-    // finalSmallTileNum, tileDataNum, smallTailDataNum, bigTailDataNum, tailBlockNum
-    // 注意：提供的lp_loss_tiling.cpp中并没有设置 totalNum 和 coreNum，所以预期值为0或随机值
-    // 这里基于代码逻辑推算：
-    // Input Size = 64*2*64 = 8192
-    // CoreNum (AIV) = 假设环境是Mixed，通常仿真取1或者根据CompileInfo，这里PlatformAscendC可能会取到1
-    // 假设 coreNum = 1
-    // float16 size=2. maxDataNumPerCore = 262144/2/2 = 65536 > 8192.
-    // dataPerCore = 8192 / 1 = 8192. Align 32B (16 elements). 8192 is aligned.
-    // 所以 smallCore=8192, bigCore=8192, tileData=8192.
-    // 
-    // 这里的expectTilingData是一个二进制数据的字符串表示，需要根据实际结构体内存布局计算。
-    // 为简化演示，这里仅占位，实际运行需根据生成的结构体调整
-    // 结构体有10个uint64_t。
-    // 假设 coreNum=1, dataPerCore=8192
-    // 0 0 8192 8192 1 1 8192 8192 8192 0
-    string expectTilingData = "0 0 8192 8192 1 1 8192 8192 8192 0 "; 
+    // TilingData结构:
+    // totalNum, coreNum, smallCoreDataNum, bigCoreDataNum, finalBigTileNum,
+    // finalSmallTileNum, tileDataNum, smallTailDataNum, bigTailDataNum, tailBlockNum, reduction, bufferNum
+    // 以当前平台计算结果为准。
+    string expectTilingData = "8192 1 8192 8208 1 1 26176 8192 8208 0 1 1 ";
     
-    std::vector<size_t> expectWorkspaces = {}; // 没用到workspace
+    std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

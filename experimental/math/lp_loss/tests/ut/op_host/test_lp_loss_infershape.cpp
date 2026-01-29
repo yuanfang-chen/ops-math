@@ -36,11 +36,13 @@ TEST_F(LpLossInfershape, lp_loss_infershape_test1)
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND}, // output y
+        },
+        {
+            gert::InfershapeContextPara::OpAttr("p", Ops::Math::AnyValue::CreateFrom<int64_t>(1)),
+            gert::InfershapeContextPara::OpAttr("reduction", Ops::Math::AnyValue::CreateFrom<std::string>("mean")),
         });
     std::vector<std::vector<int64_t>> expectOutputShape = {
-        {3, 4},
+        {1},
     };
-    // 注意：实际算子的InferShape可能根据reduction属性返回scalar，这里假设与Sqrt类似保持shape
-    // 如果实现中reduction="mean"导致shape变化，需相应调整expectOutputShape
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }

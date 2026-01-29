@@ -17,27 +17,16 @@
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "data_utils.h"
-#include "tiling_case_executor.h"
 // lp_loss 不再提供独立 tiling 头文件，测试内联编译期信息定义。
 #include "../../../op_kernel/lp_loss_tiling_data.h"
-
-using namespace std;
-
-struct LpLossCompileInfo {
-    int32_t totalCoreNum = 0;
-    int64_t ubSize = 0;
-    bool isRegbase = false;
-};
-
-// 声明 Kernel 入口
-extern "C" __global__ __aicore__ void lp_loss(GM_ADDR predict, GM_ADDR label, GM_ADDR output, GM_ADDR workspace, GM_ADDR tiling);
+#include "../../../op_kernel/lp_loss.cpp"
 
 class LpLossTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
         std::cout << "lp_loss_test SetUp" << std::endl;
-        const string cmd = "cp -rf " + dataPath + " ./";
+        const std::string cmd = "cp -rf " + dataPath + " ./";
         system(cmd.c_str());
         system("chmod -R 755 ./lp_loss_data/");
     }
@@ -51,8 +40,8 @@ private:
     const static std::string dataPath;
 };
 
-const std::string LpLossTest::rootPath = "../../../../";
-const std::string LpLossTest::dataPath = rootPath + "custom_op/lp_loss/tests/ut/op_kernel/lp_loss_data"; 
+const std::string LpLossTest::rootPath = "../../../../experimental/";
+const std::string LpLossTest::dataPath = rootPath + "math/lp_loss/tests/ut/op_kernel/lp_loss_data";
 
 template <typename T1, typename T2>
 inline T1 CeilAlign(T1 a, T2 b)
@@ -62,31 +51,6 @@ inline T1 CeilAlign(T1 a, T2 b)
 
 TEST_F(LpLossTest, test_case_float32_1)
 {
-    optiling::LpLossCompileInfo compileInfo = {64, 262144, false};
-    gert::TilingContextPara tilingContextPara(
-        "LpLoss",
-        {
-            {{{256, 32}, {256, 32}}, ge::DT_FLOAT, ge::FORMAT_ND}, // predict
-            {{{256, 32}, {256, 32}}, ge::DT_FLOAT, ge::FORMAT_ND}, // label
-        },
-        {
-            {{{256, 32}, {256, 32}}, ge::DT_FLOAT, ge::FORMAT_ND}, // output
-        },
-        &compileInfo);
-    
-    TilingInfo tilingInfo;
-    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
-    EXPECT_EQ(tilingRet, true);
-
-    // [关键修正] 手动覆盖 TilingData 中的 reduction 属性
-    // 因为 UT 环境未传递 attributes，Tiling 默认设为 mean(1)
-    // 但 gen_data.py 生成的是 element-wise 的向量结果，所以这里强制改为 none(0)
-    if (tilingInfo.tilingDataSize >= sizeof(LpLossTilingData)) {
-        LpLossTilingData* data = (LpLossTilingData*)tilingInfo.tilingData.get();
-        data->reduction = 0; // Force "none"
-        // totalNum 应该已经在 Tiling 中正确设置，无需修改
-    }
-
     // 生成数据
     system("cd ./lp_loss_data/ && python3 gen_data.py '(256, 32)' 'float32'");
     
@@ -106,17 +70,28 @@ TEST_F(LpLossTest, test_case_float32_1)
     uint8_t* output = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
 
     uint8_t* workspace = nullptr;
-    if (tilingInfo.workspaceSizes.size() > 0 && tilingInfo.workspaceSizes[0] > 0) {
-        workspace = (uint8_t*)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
-    }
-    
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
-    std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
-    
-    ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
+
+    // 手动构造 tiling 数据（参考 real_div 样例）
+    LpLossTilingData tilingData = {};
+    tilingData.totalNum = dataCount;
+    tilingData.coreNum = 1;
+    tilingData.smallCoreDataNum = dataCount;
+    tilingData.bigCoreDataNum = dataCount;
+    tilingData.finalBigTileNum = 1;
+    tilingData.finalSmallTileNum = 1;
+    tilingData.tileDataNum = dataCount;
+    tilingData.smallTailDataNum = dataCount;
+    tilingData.bigTailDataNum = dataCount;
+    tilingData.tailBlockNum = 0;
+    tilingData.reduction = 0; // element-wise
+    tilingData.bufferNum = 1;
+
+    uint32_t blockDim = 1;
+    ICPU_SET_TILING_KEY(LPLOSS_TPL_SCH_MODE_1);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    
-    ICPU_RUN_KF(lp_loss, tilingInfo.blockNum, predict, label, output, workspace, tiling);
+
+    auto func = lp_loss<LPLOSS_TPL_SCH_MODE_1>;
+    ICPU_RUN_KF(func, blockDim, predict, label, output, workspace, (uint8_t*)(&tilingData));
 
     std::string fileNameOut = "./lp_loss_data/float32_output_y.bin";
     WriteFile(fileNameOut, output, outputByteSize);
@@ -125,7 +100,6 @@ TEST_F(LpLossTest, test_case_float32_1)
     AscendC::GmFree((void*)label);
     AscendC::GmFree((void*)output);
     if(workspace) AscendC::GmFree((void*)workspace);
-    AscendC::GmFree((void*)tiling);
 
     system("cd ./lp_loss_data/ && python3 compare_data.py 'float32'");
 }
