@@ -404,7 +404,7 @@ endfunction()
 # ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude
 # OPTYPE 和 ACLNNTYPE 需一一对应
 # DEPENDENCIES 指定依赖的算子名称列表，如果开启 experimental，则会优先加载 experimental 下的算子
-# COMPUTE_UNIT 设置支持芯片版本号，必须与TILING_DIR一一对应，示例：ascend910b ascend910_95
+# COMPUTE_UNIT 设置支持芯片版本号，必须与TILING_DIR一一对应，示例：ascend910b ascend950
 # TILING_DIR 设置所支持芯片类型对应的tiling文件目录，必须与COMPUTE_UNIT一一对应，示例：arch32 arch35
 # DISABLE_IN_OPP 设置是否在opp包中编译tiling文件，布尔类型：TRUE，FALSE
 macro(add_all_modules_sources)
@@ -767,6 +767,17 @@ function(add_onnx_plugin_modules)
       )
   endif()
 endfunction()
+
+
+function(get_op_type_from_binary_json BINARY_JSON OP_TYPE)
+  execute_process(COMMAND grep -w op_type ${BINARY_JSON} OUTPUT_VARIABLE op_type)
+  string(REGEX REPLACE "\"op_type\"" "" op_type ${op_type})
+  string(REGEX MATCH "\".+\"" op_type ${op_type})
+  string(REGEX REPLACE "\"" "" op_type ${op_type})
+
+  set(${OP_TYPE} ${op_type} PARENT_SCOPE)
+endfunction()
+
 
 macro(add_onnx_plugin_sources)
   set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
