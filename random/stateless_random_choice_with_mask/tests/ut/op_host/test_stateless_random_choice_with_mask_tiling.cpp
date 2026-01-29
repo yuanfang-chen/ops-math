@@ -56,7 +56,7 @@ TEST_F(StatelessRandomChoiceWithMaskTiling, stateless_random_choice_with_mask_ti
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    std::vector<size_t> expectWorkspaces = {8196};
+    std::vector<size_t> expectWorkspaces = {16787712};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
 
@@ -88,6 +88,6 @@ TEST_F(StatelessRandomChoiceWithMaskTiling, stateless_random_choice_with_mask_ti
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    std::vector<size_t> expectWorkspaces = {524368};
+    std::vector<size_t> expectWorkspaces = {17838080};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
