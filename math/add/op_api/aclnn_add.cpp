@@ -312,13 +312,27 @@ inline static bool isAddMixDtypeSupport(const aclTensor* self, const aclTensor* 
            (self->GetDataType() == DataType::DT_FLOAT && other->GetDataType() == DataType::DT_BF16);
 }
 
+static void PrintAclTensor(const aclTensor *tensor, const char *str){
+  std::cout << str << " aclTensor is: " << tensor << std::endl;
+  std::cout << str << " tensor_ is: " << tensor->GetTensor() << std::endl;
+  std::cout << str << " storage_ is: " << tensor->GetStorage() << std::endl;
+  std::cout << str << " data is: " << tensor->GetData() << std::endl;
+  std::cout << str << " storageAddr_ is: " << tensor->GetStorageAddr() << std::endl;
+  std::cout << str << " tensor_->GetTensorData().GetAddr() is: " << tensor->GetTensor()->GetTensorData().GetAddr() << std::endl;
+  std::cout << str << " isworkSpace: " << tensor->IsFromWorkspace() << std::endl;
+  std::cout << str << " =========================" << std::endl;
+}
+
 aclnnStatus aclnnAddGetWorkspaceSize(
     const aclTensor* self, const aclTensor* other, const aclScalar* alpha, aclTensor* out, uint64_t* workspaceSize,
     aclOpExecutor** executor)
 {
+    std::cout << "==========start aclnnAddGetWorkspaceSize ===================" << std::endl;
     L2_DFX_PHASE_1(aclnnAdd, DFX_IN(self, other, alpha), DFX_OUT(out));
     // 固定写法，创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
+    std::cout << "uniqueExecutor.get() is: " << uniqueExecutor.get() << std::endl;
+    
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
     // 固定写法，参数检查
@@ -334,23 +348,32 @@ aclnnStatus aclnnAddGetWorkspaceSize(
     }
 
     bool isSupportNonContiguous = IsRegBase();
+
+    std::cout << "isSupportNonContiguous is: " << isSupportNonContiguous << std::endl;
     auto selfWithStride = uniqueExecutor.get()->CreateView(
         self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
     CHECK_RET(selfWithStride != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+    PrintAclTensor(selfWithStride, "selfWithStride");
+
     auto otherWithStride = uniqueExecutor.get()->CreateView(
         other, other->GetViewShape(), other->GetStorageShape(), other->GetViewStrides(), other->GetViewOffset());
     CHECK_RET(otherWithStride != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    PrintAclTensor(otherWithStride, "otherWithStride");
 
     // 申请add的输出tensor
     const aclTensor* addOpOut = nullptr;
     // 判断输入是否符合kernel支持的混合输入类型
     bool isMixDataType = isAddMixDtypeSupport(self, other);
     if (isMixDataType && !(alpha->ToFloat() > 1 || alpha->ToFloat() < 1)) {
+        std::cout << "1111111111111111111111111111111111111111111" << std::endl;
         // 无需调用Cast，直接调用L0带混合数据类型的kernel
         if (isSupportNonContiguous) {
+            std::cout << "333333333333333333333333333333333333333" << std::endl;
             addOpOut = l0op::Add(selfWithStride, otherWithStride, uniqueExecutor.get());
         } else {
+            std::cout << "4444444444444444444444444444444444444444" << std::endl;
             // 固定写法，将输入self转换成连续的tensor
             auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
             CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -361,11 +384,13 @@ aclnnStatus aclnnAddGetWorkspaceSize(
             addOpOut = l0op::Add(selfContiguous, otherContiguous, uniqueExecutor.get());
         }
     } else {
+        std::cout << "222222222222222222222222222222222222222" << std::endl;
         // 对self和other两个输入做隐式数据类型转换，根据具体算子语义按需调用
         auto promoteType = op::PromoteType(self->GetDataType(), other->GetDataType());
 
         // 进行非混合输入类型的Add计算分支判断
         if (IsEqualToOne(promoteType, alpha)) {
+            std::cout << "55555555555555555555555555555555555555555555555555555555555" << std::endl;
             if (promoteType == self->GetDataType() && promoteType == other->GetDataType()) {
                 if (l0op::IsAddSupportNonContiguous(self, other)) {
                     addOpOut = l0op::Add(selfWithStride, otherWithStride, uniqueExecutor.get());
@@ -399,6 +424,7 @@ aclnnStatus aclnnAddGetWorkspaceSize(
                 addOpOut = l0op::Add(selfCasted, otherCasted, uniqueExecutor.get());
             }
         } else if (IsSupportAxpy(promoteType)) {
+            std::cout << "6666666666666666666666666666666666666666666666666666" << std::endl;
             // 固定写法，将输入self转换成连续的tensor
             auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
             CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -417,6 +443,7 @@ aclnnStatus aclnnAddGetWorkspaceSize(
 
             addOpOut = l0op::Axpy(selfCasted, otherCasted, alpha->ToFloat(), uniqueExecutor.get());
         } else if (IsSupportAxpyV2(promoteType)) {
+            std::cout << "777777777777777777777777777777777777777777777777777777777777777" << std::endl;
             // 固定写法，将输入self转换成连续的tensor
             auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
             CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -438,6 +465,7 @@ aclnnStatus aclnnAddGetWorkspaceSize(
 
             addOpOut = l0op::AxpyV2(selfCasted, otherCasted, alphaTensor, uniqueExecutor.get());
         } else {
+            std::cout << "8888888888888888888888888888888888888888888888888888888888888" << std::endl;
             // 固定写法，将输入self转换成连续的tensor
             auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
             CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -468,13 +496,23 @@ aclnnStatus aclnnAddGetWorkspaceSize(
     auto castOut = l0op::Cast(addOpOut, out->GetDataType(), uniqueExecutor.get());
     CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+    std::cout << "before ViewCopy: castOut" << std::endl;
+    PrintAclTensor(castOut, "castOut before ViewCopy");
     // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
     auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
+    std::cout << "after ViewCopy: castOut" << std::endl;
+    PrintAclTensor(castOut, "castOut after ViewCopy");
+
+
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，获取计算过程中需要使用的workspace大小
     *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+
+    std::cout << "workspaceSize is: " << *workspaceSize << std::endl;
     uniqueExecutor.ReleaseTo(executor); // 需要把 uniqueExecutor持有executor转移给executor
+
+    std::cout << "==========end aclnnAddGetWorkspaceSize ===================" << std::endl;
     return ACLNN_SUCCESS;
 }
 

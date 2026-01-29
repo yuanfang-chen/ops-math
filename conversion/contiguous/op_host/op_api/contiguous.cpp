@@ -653,9 +653,26 @@ inline bool CheckViewCopyParams(const aclTensor* x, const aclTensor* y)
     return true;
 }
 
+static void PrintAclTensor(const aclTensor *tensor, const char *str){
+  std::cout << str << " aclTensor is: " << tensor << std::endl;
+  std::cout << str << " tensor_ is: " << tensor->GetTensor() << std::endl;
+  std::cout << str << " storage_ is: " << tensor->GetStorage() << std::endl;
+  std::cout << str << " data is: " << tensor->GetData() << std::endl;
+  std::cout << str << " storageAddr_ is: " << tensor->GetStorageAddr() << std::endl;
+  std::cout << str << " tensor_->GetTensorData().GetAddr() is: " << tensor->GetTensor()->GetTensorData().GetAddr() << std::endl;
+  std::cout << str << " isworkSpace: " << tensor->IsFromWorkspace() << std::endl;
+  std::cout << str << " =========================" << std::endl;
+}
+
 const aclTensor* ViewCopy(const aclTensor* x, const aclTensor* y, aclOpExecutor* executor)
 {
     L0_DFX(ViewCopy, x, y);
+    std::cout << "start ViewCopy(const aclTensor* x, const aclTensor* y, aclOpExecutor* executor)" << std::endl;
+    std::cout << "before viewCopy x: " << std::endl;
+    PrintAclTensor(x, "x");
+    std::cout << "before viewCopy y: " << std::endl;
+    PrintAclTensor(y, "y");
+
     OP_LOGD("ViewCopy data addr: %p", y->GetData());
     if (!CheckViewCopyParams(x, y)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Params check failed.");
@@ -663,6 +680,7 @@ const aclTensor* ViewCopy(const aclTensor* x, const aclTensor* y, aclOpExecutor*
     }
 
     if (op::IsContiguous(x) && op::IsContiguous(y)) {
+        std::cout << "777777777777777777777777777777777777777" << std::endl;
         // If the input is not workspace, copy data from x to y.
         if (!x->IsFromWorkspace()) {
             // x and y point to the same tensor.
@@ -676,8 +694,10 @@ const aclTensor* ViewCopy(const aclTensor* x, const aclTensor* y, aclOpExecutor*
             OP_LOGD("The input and output are created by the user.");
             return TensorMove(x, yView, executor);
         }
+        std::cout << "888888888888888888888888888888888888888" << std::endl;
         if (SupportMoveAlign() ||
             y->GetStorageShape().GetShapeSize() == (y->GetViewShape().GetShapeSize() + y->GetViewOffset())) {
+            std::cout << "9999999999999999999999999999999999999999" << std::endl;
             // If the input is workspace, change the input to the output address and modify the workspace flag.
             auto viewOut = const_cast<aclTensor*>(x);
             viewOut->SetFromWorkspace(y->IsFromWorkspace());
@@ -686,6 +706,7 @@ const aclTensor* ViewCopy(const aclTensor* x, const aclTensor* y, aclOpExecutor*
             executor->AddTensorRelation(y, viewOut);
             return y;
         }
+        std::cout << "101010101010101010101010101010101010" << std::endl;
         OP_LOGD("Contiguous copy with move align.");
         // For some platform that do not support move align.
         auto yView = (x->GetStorageShape() == y->GetStorageShape()) ? y : UnSafeReshape(y, y->GetViewShape(), executor);
@@ -697,6 +718,8 @@ const aclTensor* ViewCopy(const aclTensor* x, const aclTensor* y, aclOpExecutor*
     if (!IsContiguous(x)) {
         return ViewCopyToView(x, y, executor);
     }
+
+    std::cout << "12121212121212121212121212121212121212" << std::endl;
 
     ContiguousParam param;
     auto viewShape = y->GetViewShape();
