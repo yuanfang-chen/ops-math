@@ -72,6 +72,78 @@ def parse_ini_to_obj(ini_file, tbe_ops_info):
                 op[key1_0][key1_1] = key2
 
 
+def is_cpu_engine(op_engine):
+    return op_engine == "DNN_VM_AICPU"
+
+
+def _check_required_keys(op_info, required_keys, op_engine):
+    """
+    Check if required keys exist in op_info, skipping paramType for CPU engine.
+    
+    Args:
+        op_info: The operation info dictionary to check
+        required_keys: List of required keys
+        op_engine: The operation engine type
+        
+    Returns:
+        List of missing keys
+    """
+    missing_keys = []
+    for required_key in required_keys:
+        if is_cpu_engine(op_engine) and required_key == "paramType":
+            continue
+        if required_key not in op_info:
+            missing_keys.append(required_key)
+    return missing_keys
+
+
+def _check_param_type(op_info, op_engine, param_type_valid_value, error_message):
+    """
+    Check if paramType is valid for non-CPU engines.
+    
+    Args:
+        op_info: The operation info dictionary
+        op_engine: The operation engine type
+        param_type_valid_value: List of valid paramType values
+        error_message: Error message to print if invalid
+        
+    Returns:
+        True if valid or skipped, False if invalid
+    """
+    if is_cpu_engine(op_engine):
+        return True
+    if op_info.get("paramType") not in param_type_valid_value:
+        print(error_message)
+        return False
+    return True
+
+
+def _validate_io_info(op_key, op_info_key, op_info, op_engine, required_keys, 
+                      param_type_valid_value, error_message_template):
+    """
+    Validate input or output information for an operation.
+    
+    Args:
+        op_key: Operation key name
+        op_info_key: Input/output info key (e.g., "input0", "output1")
+        op_info: The input/output info dictionary
+        op_engine: The operation engine type
+        required_keys: List of required keys
+        param_type_valid_value: List of valid paramType values
+        error_message_template: Template for paramType error message
+        
+    Returns:
+        True if valid, False otherwise
+    """
+    missing_keys = _check_required_keys(op_info, required_keys, op_engine)
+    if missing_keys:
+        print(f"op: {op_key} {op_info_key} missing: {','.join(missing_keys)}")
+        return False
+    
+    error_message = f"op: {op_key} {op_info_key} {error_message_template}"
+    return _check_param_type(op_info, op_engine, param_type_valid_value, error_message)
+
+
 def check_op_info(tbe_ops):
     """
     Check info info
@@ -84,39 +156,38 @@ def check_op_info(tbe_ops):
     need_compile_valid_value = ["true", "false"]
     param_type_valid_value = ["dynamic", "optional", "required"]
     required_attr_key = ["type", "value", "paramType"]
+    
+    # Map IO prefixes to their required keys
+    io_required_keys_map = {
+        "input": required_op_input_info_keys,
+        "output": required_op_output_info_keys
+    }
+    
     is_valid = True
+    
     for op_key in tbe_ops:
         op = tbe_ops[op_key]
+        op_engine = (
+            op.get("opInfo", {}).get("engine", "") if isinstance(op, dict) else ""
+        )
 
         for op_info_key in op:
+            # Check if it's an input or output key
             if op_info_key.startswith("input"):
-                op_input_info = op[op_info_key]
-                missing_keys = []
-                for  required_op_input_info_key in required_op_input_info_keys:
-                    if not required_op_input_info_key in op_input_info:
-                        missing_keys.append(required_op_input_info_key)
-                if len(missing_keys) > 0:
-                    print("op: " + op_key + " " + op_info_key + " missing: " + ",".join(missing_keys))
-                    is_valid = False
-                else:
-                    if not op_input_info["paramType"] in param_type_valid_value:
-                        print("op: " + op_key + " " + op_info_key + \
-                              " paramType not valid, valid key:[dynamic, optional, required]")
-                        is_valid = False
-            if op_info_key.startswith("output"):
-                op_input_info = op[op_info_key]
-                missing_keys = []
-                for  required_op_input_info_key in required_op_output_info_keys:
-                    if not required_op_input_info_key in op_input_info:
-                        missing_keys.append(required_op_input_info_key)
-                if len(missing_keys) > 0:
-                    print("op: " + op_key + " " + op_info_key + " missing: " + ",".join(missing_keys))
-                    is_valid = False
-                else:
-                    if not op_input_info["paramType"] in param_type_valid_value:
-                        print("op: " + op_key + " " + op_info_key + \
-                              " paramType not valid, valid key:[fix, range, list]")
-                        is_valid = False
+                io_prefix = "input"
+            elif op_info_key.startswith("output"):
+                io_prefix = "output"
+            else:
+                continue
+            
+            op_info = op[op_info_key]
+            if not _validate_io_info(
+                op_key, op_info_key, op_info, op_engine,
+                io_required_keys_map[io_prefix], param_type_valid_value,
+                "paramType not valid, valid key:[dynamic, optional, required]"
+            ):
+                is_valid = False
+    
     print("==============check valid for ops info end================\n\n")
     return is_valid
 
