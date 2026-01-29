@@ -28,7 +28,7 @@ class RandomUniformIntV2Tiling : public testing::Test {
   }
 };
 
-TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_910_95_int32_int32)
+TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int32_int32)
 {
     optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
     gert::StorageShape shape_shape = {{2}, {2}};
@@ -68,7 +68,7 @@ TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_910_95_int32_int32
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_910_95_int32_int64)
+TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int32_int64)
 {
     optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
     gert::StorageShape shape_shape = {{2}, {2}};
@@ -108,7 +108,7 @@ TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_910_95_int32_int64
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_910_95_int64_int32)
+TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int64_int32)
 {
     optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
     gert::StorageShape shape_shape = {{2}, {2}};
@@ -148,7 +148,7 @@ TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_910_95_int64_int32
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_910_95_int64_int64)
+TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int64_int64)
 {
     optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
     gert::StorageShape shape_shape = {{2}, {2}};
