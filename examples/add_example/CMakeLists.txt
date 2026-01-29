@@ -9,3 +9,5 @@
 # ----------------------------------------------------------------------------
 
 add_all_modules_sources(OPTYPE add_example ACLNNTYPE aclnn)
+# 建议增加如下一行配置，避免某些情况下创建的自定义算子编译错误
+# include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../)
