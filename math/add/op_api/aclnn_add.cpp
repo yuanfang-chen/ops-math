@@ -566,7 +566,7 @@ aclnnStatus aclnnAddsGetWorkspaceSize(
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     if (self->GetStorageFormat() != Format::FORMAT_ND) {
-      OP_LOGW("Format only support ND.");
+        OP_LOGW("Format only support ND.");
     }
 
     // add算子的空tensor在kernel中支持，对标竞品根据算子实际情况补充
