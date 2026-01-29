@@ -390,10 +390,8 @@ public:
                 }
 
                 // 计算出最后一个有效采样点所在的H索引和W索引
-                int64_t hBound = inHLast >= inH ? inH - 1 : inHLast;
-                int64_t endValidHIndex = inIndex_[H_AXIS] + (hBound - inIndex_[H_AXIS]) / hDilation_ * hDilation_;
-                int64_t wBound = inWLast >= inW ? inW - 1 : inWLast;
-                int64_t endValidWIndex = inIndex_[W_AXIS] + (wBound - inIndex_[W_AXIS]) / wDilation_ * wDilation_;
+                int64_t endValidHIndex = inIndex_[H_AXIS] + (Std::min(inHLast, inH - 1) - inIndex_[H_AXIS]) / hDilation_ * hDilation_;
+                int64_t endValidWIndex = inIndex_[W_AXIS] + (Std::min(inWLast, inW - 1) - inIndex_[W_AXIS]) / wDilation_ * wDilation_;
 
                 // 更新去除前pad后首个需要拷贝数据的坐标位置
                 uint64_t inAddr = startValidHIndex * inStride_[H_AXIS] + startValidWIndex * inStride_[W_AXIS];
