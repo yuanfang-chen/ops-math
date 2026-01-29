@@ -300,7 +300,7 @@ public:
     {
         if constexpr (isPadding) {
             DoCopyInAxisHWithPad(src);
-        } else constexpr {
+        } else {
             DoCopyInAxisHWithoutPad(src);
         }
     }
