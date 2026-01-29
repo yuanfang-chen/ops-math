@@ -18,6 +18,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/platform.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -62,14 +63,20 @@ const aclTensor* RightShiftAiCpu(const aclTensor* x, const aclTensor* y, const a
 }
 
 const aclTensor* RightShift(const aclTensor* x, const aclTensor* y, aclOpExecutor* executor) {
-   auto z = executor->AllocTensor(x->GetViewShape(), x->GetDataType());
+   Shape broadcastShape;
+   if (!BroadcastInferShape(x->GetViewShape(), y->GetViewShape(), broadcastShape)) {
+       OP_LOGE(
+           ACLNN_ERR_PARAM_INVALID, "Broadcast %s and %s failed.",
+           op::ToString(x->GetViewShape()).GetString(), op::ToString(y->GetViewShape()).GetString());
+       return nullptr;
+   }
+   auto z = executor->AllocTensor(broadcastShape, x->GetDataType());
    CHECK_RET(z != nullptr, nullptr);
    if (!IsSupported(x, y)) {
        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The input dtype for rightshift is not supported.");
        return nullptr;
    }
-   auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-   if (socVersion != SocVersion::ASCEND910_95) {
+   if (!IsRegBase()) {
        return RightShiftAiCpu(x, y, z, executor);
    } else {
        return RightShiftAiCore(x, y, z, executor);
