@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -26,28 +26,28 @@ __global__ __aicore__ void mem_set(GM_ADDR workspace, GM_ADDR tiling)
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     GM_ADDR* param_base = (GM_ADDR*)get_para_base();
     REGISTER_TILING_DEFAULT(MemSetTilingData<192>);
-    //192为最大支持tensor数量
-    if constexpr (inputCount <= 16){
+    // 192为最大支持tensor数量
+    if constexpr (inputCount <= 16) {
         GET_TILING_DATA_WITH_STRUCT(MemSetTilingData<inputCount>, tilingData, param_base[inputCount]);
         MemSet<inputCount> op(tilingData, pipe, param_base);
         op.Init();
         op.Process();
-    } else if constexpr (inputCount <= 32){
+    } else if constexpr (inputCount <= 32) {
         GET_TILING_DATA_WITH_STRUCT(MemSetTilingData<32>, tilingData, param_base[inputCount]);
         MemSet<32> op(tilingData, pipe, param_base);
         op.Init();
         op.Process();
-    } else if constexpr (inputCount <= 64){
+    } else if constexpr (inputCount <= 64) {
         GET_TILING_DATA_WITH_STRUCT(MemSetTilingData<64>, tilingData, param_base[inputCount]);
         MemSet<64> op(tilingData, pipe, param_base);
         op.Init();
         op.Process();
-    } else if constexpr (inputCount <= 128){
+    } else if constexpr (inputCount <= 128) {
         GET_TILING_DATA_WITH_STRUCT(MemSetTilingData<128>, tilingData, param_base[inputCount]);
         MemSet<128> op(tilingData, pipe, param_base);
         op.Init();
         op.Process();
-    } else if constexpr (inputCount <= 192){
+    } else if constexpr (inputCount <= 192) {
         GET_TILING_DATA_WITH_STRUCT(MemSetTilingData<192>, tilingData, param_base[inputCount]);
         MemSet<192> op(tilingData, pipe, param_base);
         op.Init();
