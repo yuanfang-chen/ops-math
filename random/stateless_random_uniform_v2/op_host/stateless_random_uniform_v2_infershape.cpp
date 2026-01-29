@@ -54,9 +54,15 @@ namespace ops {
 static graphStatus RandomOpCommonInferShapeByDependIndex(
     gert::InferShapeContext* context, const size_t depend_shape_index = 0)
 {
+    OP_LOGE(context->GetNodeName(), "RandomOpCommonInferShapeByDependIndex begin.");
     if (context == nullptr) {
         return GRAPH_FAILED;
     }
+    auto out_shape = context->GetOutputShape(kOutputIndex0);
+    OPS_CHECK_NULL_WITH_CONTEXT(context, out_shape);
+    out_shape->SetScalar();
+    OP_LOGE(context->GetNodeName(), "SetScalar out_shape:%uD.", out_shape->GetDimNum());
+    return GRAPH_SUCCESS;
 
     OP_LOGI(context->GetNodeName(), "Infer shape by depend index begin. index is %zu", depend_shape_index);
     const gert::Tensor* x_shape_tensor = context->GetInputTensor(depend_shape_index);
