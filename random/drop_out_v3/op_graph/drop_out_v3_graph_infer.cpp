@@ -14,7 +14,7 @@
  */
 #include <cmath>
 #include "register/op_impl_registry.h"
-#include "../../random_common/op_graph/random_graph_infer_base.h"
+#include "random/random_common/op_graph/random_graph_infer_base.h"
 
 using namespace ge;
 namespace ops {
@@ -22,10 +22,10 @@ static constexpr size_t DropOutV3_MASK_IDX = 1;
 
 static ge::graphStatus InferDataTypeDropOutV3(gert::InferDataTypeContext* context)
 {
-    int32_t mode = ops::graphCommon::MODE_INPUT_EQUAL_OUTPUT;
+    int32_t mode = ops::GraphCommon::MODE_INPUT_EQUAL_OUTPUT;
     int32_t dtypeIndex = 0;
-    const std::vector<ops::graphCommon::OutputSpec>& extraOutputMap = {{"mask", DropOutV3_MASK_IDX, ge::DT_INT8}};
-    return ops::graphCommon::CommonInferType(context, mode, dtypeIndex, extraOutputMap);
+    const std::vector<ops::GraphCommon::OutputSpec>& extraOutputMap = {{"mask", DropOutV3_MASK_IDX, ge::DT_INT8}};
+    return ops::GraphCommon::CommonInferType(context, mode, dtypeIndex, extraOutputMap);
 }
 
 IMPL_OP(DropOutV3).InferDataType(InferDataTypeDropOutV3);

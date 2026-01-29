@@ -14,16 +14,16 @@
  */
 #include "random_graph_infer_base.h"
 namespace ops {
-namespace graphCommon {
+namespace GraphCommon {
 ge::graphStatus InferDataTypeByAttr(
-    gert::InferDataTypeContext* context, const int32_t dtypeIndex, ge::DataType& OutDtype)
+    gert::InferDataTypeContext* context, const int32_t dtypeIndex, ge::DataType& outDtype)
 {
     auto* attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
 
     const int64_t* attrDtype = attrs->GetAttrPointer<int64_t>(dtypeIndex);
     OP_CHECK_NULL_WITH_CONTEXT(context, attrDtype);
-    OutDtype = static_cast<ge::DataType>(*attrDtype);
+    outDtype = static_cast<ge::DataType>(*attrDtype);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -32,40 +32,40 @@ ge::graphStatus CommonInferType(
     const std::vector<OutputSpec>& extraOutputMap, const std::set<ge::DataType>& supportDtype, bool isCheck)
 {
     if (context == nullptr) {
-        OP_LOGE("CommonInferType", "Null context pointer");
+        OP_LOGE(context, "Null context pointer");
         return ge::GRAPH_FAILED;
     }
 
-    ge::DataType OutDtype = ge::DT_UNDEFINED;
+    ge::DataType outDtype = ge::DT_UNDEFINED;
     OP_LOGD(context->GetNodeName(), "Begin to do infer data type.");
 
     switch (mode) {
         case MODE_ATTR:
-            if (InferDataTypeByAttr(context, dtypeIndex, OutDtype) != ge::GRAPH_SUCCESS) {
+            if (InferDataTypeByAttr(context, dtypeIndex, outDtype) != ge::GRAPH_SUCCESS) {
                 return ge::GRAPH_FAILED;
             }
             break;
         case MODE_INPUT_EQUAL_OUTPUT:
-            OutDtype = context->GetInputDataType(0);
+            outDtype = context->GetInputDataType(0);
             break;
         case MODE_ONE_TYPE:
             if (supportDtype.empty()) {
                 OP_LOGE(context->GetNodeName(), "Support_dtype is empty for MODE_ONE_TYPE");
                 return ge::GRAPH_FAILED;
             }
-            OutDtype = *supportDtype.begin();
+            outDtype = *supportDtype.begin();
             break;
         default:
             OP_LOGE(context->GetNodeName(), "Invalid mode value: %d", mode);
             return ge::GRAPH_FAILED;
     }
-    
+
     OP_CHECK_IF(
-        isCheck && supportDtype.count(OutDtype) == 0,
-        OP_LOGE(context->GetNodeName(), "Unsupported dtype: %s", Ops::Base::ToString(OutDtype).c_str()),
+        isCheck && supportDtype.count(outDtype) == 0,
+        OP_LOGE(context->GetNodeName(), "Unsupported dtype: %s", Ops::Base::ToString(outDtype).c_str()),
         return ge::GRAPH_FAILED);
 
-    context->SetOutputDataType(0, OutDtype);
+    context->SetOutputDataType(0, outDtype);
 
     for (const auto& spec : extraOutputMap) {
         ge::DataType extraOutputType = std::get<2>(spec);
@@ -76,5 +76,5 @@ ge::graphStatus CommonInferType(
     OP_LOGD(context->GetNodeName(), "END to do infer data type.");
     return ge::GRAPH_SUCCESS;
 }
-} // namespace graphCommon
+} // namespace GraphCommon
 } // namespace ops

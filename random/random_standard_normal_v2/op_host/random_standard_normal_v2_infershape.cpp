@@ -14,7 +14,7 @@
  */
 #include "log/log.h"
 #include "register/op_impl_registry.h"
-#include "../../random_common/op_host/random_infershape_base.h"
+#include "random/random_common/op_host/random_infershape_base.h"
 
 using namespace ge;
 namespace ops {

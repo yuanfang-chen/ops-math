@@ -16,7 +16,7 @@
 #include "register/op_impl_registry.h"
 #include "op_host/util/math_util.h"
 #include "op_host/util/const_util.h"
-#include "../../random_common/op_graph/random_graph_infer_base.h"
+#include "random/random_common/op_graph/random_graph_infer_base.h"
 
 using namespace ge;
 namespace ops {
@@ -24,9 +24,9 @@ static constexpr size_t STATELESS_BERNOULLI_OUT_ATTR_IDX = 0;
 
 static ge::graphStatus InferDataTypeStatelessBernoulli(gert::InferDataTypeContext* context)
 {
-    int32_t mode = ops::graphCommon::MODE_ATTR;
+    int32_t mode = ops::GraphCommon::MODE_ATTR;
     int32_t dtypeIndex = STATELESS_BERNOULLI_OUT_ATTR_IDX;
-    return ops::graphCommon::CommonInferType(context, mode, dtypeIndex);
+    return ops::GraphCommon::CommonInferType(context, mode, dtypeIndex);
 }
 
 IMPL_OP(StatelessBernoulli).InferDataType(InferDataTypeStatelessBernoulli);
