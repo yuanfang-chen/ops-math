@@ -24,17 +24,18 @@
 
 #include "log/log.h"
 #include "util/math_util.h"
+#include "util/platform_util.h"
 #include "tiling_base/tiling_util.h"
 #include "tiling_base/tiling_templates_registry.h"
+#include "tiling/platform/platform_ascendc.h"
 #include "../op_kernel/expandv_tiling_data.h"
 #include "../op_kernel/expandv_tiling_key.h"
 
 namespace optiling {
-    const uint32_t BLOCK_SIZE = 32;
-    const uint32_t BUFFER_NUM = 2;
-    const uint32_t WS_SYS_SIZE =  16U * 1024U * 1024U; 
-    const uint64_t UB_DATA_NUMBER_DEFAULT = 4; 
-    const uint64_t MAX_DIMS_DEFAULT = 10; 
+    constexpr uint64_t BUFFER_NUM = 2;
+    constexpr uint64_t WS_SYS_SIZE = 0U; 
+    constexpr uint64_t UB_DATA_NUMBER_DEFAULT = 4; 
+    constexpr uint64_t MAX_DIMS_DEFAULT = 10; 
     struct ExpandvCompileInfo {};
     struct ExpandvCompileInfoShapeInfo{  
             uint64_t  inputNum{0};
@@ -49,6 +50,7 @@ namespace optiling {
             uint64_t  finalSmallTileNum{0};
             uint64_t  finalBigTileNum{0};
             uint64_t  tailBlockNum{0};
+            uint64_t  blockSize{0};
 
             uint64_t in_rank{0};
             uint64_t out_rank{0};
@@ -75,8 +77,7 @@ namespace optiling {
         OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
         // 系统workspace大小
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
-        uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
-        // 用户workspace大小（64B 对齐，每个范数一个slot）
+        uint64_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
         size_t usrSize = WS_SYS_SIZE; // 用户部分
         size_t* currentWorkspace = context->GetWorkspaceSizes(
             1); // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
@@ -97,15 +98,14 @@ namespace optiling {
             return ge::GRAPH_FAILED;
         }
         info.inputBytes = inputLength / info.inputNum;
-        auto dataType = context->GetInputDesc(0)->GetDataType();
+        
         uint64_t ubDataNumber = UB_DATA_NUMBER_DEFAULT;
-       
-        info.tileBlockNum = (ubSize / BUFFER_NUM / BLOCK_SIZE) / ubDataNumber;
+        info.tileBlockNum = (ubSize / BUFFER_NUM / info.blockSize) / ubDataNumber;
         if (info.inputBytes == 0) {
             return ge::GRAPH_FAILED;
         }
-        info.tileDataNum = (info.tileBlockNum * BLOCK_SIZE) / info.inputBytes;
-        info.inputLengthAlign32 = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
+        info.tileDataNum = (info.tileBlockNum * info.blockSize) / info.inputBytes;
+        info.inputLengthAlign32 = (((inputLength + info.blockSize - 1) / info.blockSize) * info.blockSize);
         
         const gert::Shape x1ShapeObj = context->GetInputShape(0)->GetStorageShape();
         uint64_t  dimNum1 = static_cast<uint64_t>(x1ShapeObj.GetDimNum()); 
@@ -132,13 +132,13 @@ namespace optiling {
         }
         if (dimNum1 > 0) {
             info.inStrideArr[dimNum1 - 1] = 1;
-            for (int i = (int)dimNum1 - 2; i >= 0; --i) {
+            for (int i = static_cast<int64_t>(dimNum1) - 2; i >= 0; --i) {
                 info.inStrideArr[i] = info.inStrideArr[i + 1] * static_cast<uint64_t>(info.inShapeArr[i + 1]);
             }
         }
         if (dims > 0) {
              info.outStrideArr[dims - 1] = 1;
-            for (int i = (int)dims - 2; i >= 0; --i) {
+            for (int i = static_cast<int64_t>(dims) - 2; i >= 0; --i) {
                  info.outStrideArr[i] =  info.outStrideArr[i + 1] * static_cast<uint64_t>(info.outShapeArr[i + 1]);
             }
         }
@@ -148,19 +148,19 @@ namespace optiling {
      //分块信息
     static ge::graphStatus CalculateCoreBlockNums(int64_t coreNum, ExpandvCompileInfoShapeInfo& info)
     {
-        if(0 == BLOCK_SIZE || 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes) {
+        if(0 == info.blockSize || 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes) {
             return ge::GRAPH_FAILED;
         }
-        uint64_t everyCoreInputBlockNum = info.inputLengthAlign32 / BLOCK_SIZE / coreNum;
-        info.tailBlockNum = (info.inputLengthAlign32 / BLOCK_SIZE) % coreNum;
-        info.smallCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / info.inputBytes;
+        uint64_t everyCoreInputBlockNum = info.inputLengthAlign32 / info.blockSize / coreNum;
+        info.tailBlockNum = (info.inputLengthAlign32 / info.blockSize) % coreNum;
+        info.smallCoreDataNum = everyCoreInputBlockNum * info.blockSize / info.inputBytes;
         uint64_t smallTileNum = everyCoreInputBlockNum / info.tileBlockNum;
         info.finalSmallTileNum = (everyCoreInputBlockNum % info.tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
         info.smallTailDataNum = info.smallCoreDataNum - (info.tileDataNum * smallTileNum);
         info.smallTailDataNum = info.smallTailDataNum == 0 ? info.tileDataNum : info.smallTailDataNum;
 
         everyCoreInputBlockNum += 1;
-        info.bigCoreDataNum = everyCoreInputBlockNum * BLOCK_SIZE / info.inputBytes;
+        info.bigCoreDataNum = everyCoreInputBlockNum * info.blockSize / info.inputBytes;
         uint64_t bigTileNum = everyCoreInputBlockNum / info.tileBlockNum;
         info.finalBigTileNum = (everyCoreInputBlockNum % info.tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1;
         info.bigTailDataNum = info.bigCoreDataNum - info.tileDataNum * bigTileNum;
@@ -183,6 +183,7 @@ namespace optiling {
         OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
         //获取输入数据信息
         ExpandvCompileInfoShapeInfo shapeInfo;
+        shapeInfo.blockSize = Ops::Base::GetUbBlockSize(context);
         ret = GetShapeAttrsInfo(context, ubSize, shapeInfo);
         OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
         //计算coreNum
@@ -191,7 +192,7 @@ namespace optiling {
         }
         else {
             // There is at least 32B of data on each core, satisfying several settings for several cores. The maximum number of audits is the actual number of audits
-            coreNum = (static_cast<uint64_t>(coreNum )< shapeInfo.inputLengthAlign32 / BLOCK_SIZE) ? coreNum : shapeInfo.inputLengthAlign32 / BLOCK_SIZE;
+            coreNum = (static_cast<uint64_t>(coreNum)< shapeInfo.inputLengthAlign32 / shapeInfo.blockSize) ? coreNum : shapeInfo.inputLengthAlign32 / shapeInfo.blockSize;
         }
         //计算每个core处理的数据块数
         ret = CalculateCoreBlockNums(coreNum, shapeInfo);
@@ -199,29 +200,29 @@ namespace optiling {
             return ret;
         }
         //设置tiling数据
-        tiling->smallCoreDataNum = (uint32_t)shapeInfo.smallCoreDataNum;
-        tiling->bigCoreDataNum = (uint32_t)shapeInfo.bigCoreDataNum;
-        tiling->tileDataNum = (uint32_t)shapeInfo.tileDataNum;
-        tiling->smallTailDataNum = (uint32_t)shapeInfo.smallTailDataNum;
-        tiling->bigTailDataNum = (uint32_t)shapeInfo.bigTailDataNum;
-        tiling->finalSmallTileNum = (uint32_t)shapeInfo.finalSmallTileNum;
-        tiling->finalBigTileNum = (uint32_t)shapeInfo.finalBigTileNum;
-        tiling->tailBlockNum = (uint32_t)shapeInfo.tailBlockNum;
+        tiling->smallCoreDataNum = static_cast<uint64_t>(shapeInfo.smallCoreDataNum);
+        tiling->bigCoreDataNum = static_cast<uint64_t>(shapeInfo.bigCoreDataNum);
+        tiling->tileDataNum = static_cast<uint64_t>(shapeInfo.tileDataNum);
+        tiling->smallTailDataNum = static_cast<uint64_t>(shapeInfo.smallTailDataNum);
+        tiling->bigTailDataNum = static_cast<uint64_t>(shapeInfo.bigTailDataNum);
+        tiling->finalSmallTileNum = static_cast<uint64_t>(shapeInfo.finalSmallTileNum);
+        tiling->finalBigTileNum = static_cast<uint64_t>(shapeInfo.finalBigTileNum);
+        tiling->tailBlockNum = static_cast<uint64_t>(shapeInfo.tailBlockNum);
 
-        tiling->in_rank = (uint32_t)shapeInfo.in_rank;
-        tiling->out_rank = (uint32_t)shapeInfo.out_rank;
+        tiling->in_rank = static_cast<uint64_t>(shapeInfo.in_rank);
+        tiling->out_rank = static_cast<uint64_t>(shapeInfo.out_rank);
         for(uint64_t i = 0 ; i < MAX_DIMS_DEFAULT ; i++ ){
-            tiling->inShapeArr[i] = (uint32_t)shapeInfo.inShapeArr[i];
-            tiling->outShapeArr[i] = (uint32_t)shapeInfo.outShapeArr[i];
-            tiling->inStrideArr[i] = (uint32_t)shapeInfo.inStrideArr[i];
-            tiling->outStrideArr[i] = (uint32_t)shapeInfo.outStrideArr[i];
+            tiling->inShapeArr[i] = static_cast<uint64_t>(shapeInfo.inShapeArr[i]);
+            tiling->outShapeArr[i] = static_cast<uint64_t>(shapeInfo.outShapeArr[i]);
+            tiling->inStrideArr[i] = static_cast<uint64_t>(shapeInfo.inStrideArr[i]);
+            tiling->outStrideArr[i] = static_cast<uint64_t>(shapeInfo.outStrideArr[i]);
         }
 
         //计算workspace大小
         OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
         context->SetBlockDim(coreNum);
         // 设置tilingKey.
-        uint32_t tilingKey = 0;
+        uint64_t tilingKey = 0;
         if (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
             tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
         }else if(context->GetInputDesc(0)->GetDataType() == ge::DT_INT32){

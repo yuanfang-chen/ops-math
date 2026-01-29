@@ -104,8 +104,8 @@ int main()
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     std::vector<int64_t> selfShape = {4, 1, 3};
-    std::vector<int64_t> outShape = {4,5,3};
-    const std::vector<int64_t> expandSections = {4,5,3};
+    std::vector<int64_t> outShape = {4, 5, 3};
+    const std::vector<int64_t> expandSections = {4, 5, 3};
     void* selfDeviceAddr = nullptr;
     void* outDeviceAddr = nullptr;
     aclTensor* self = nullptr;

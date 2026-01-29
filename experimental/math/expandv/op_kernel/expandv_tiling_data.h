@@ -27,21 +27,21 @@
 #define __EXPANDV_TILLING_DATA_H__
 
 struct ExpandvTilingData {
-    uint32_t smallCoreDataNum;
-    uint32_t bigCoreDataNum;
-    uint32_t finalBigTileNum;
-    uint32_t finalSmallTileNum;
-    uint32_t tileDataNum;
-    uint32_t smallTailDataNum;
-    uint32_t bigTailDataNum;
-    uint32_t tailBlockNum;
+    uint64_t smallCoreDataNum;
+    uint64_t bigCoreDataNum;
+    uint64_t finalBigTileNum;
+    uint64_t finalSmallTileNum;
+    uint64_t tileDataNum;
+    uint64_t smallTailDataNum;
+    uint64_t bigTailDataNum;
+    uint64_t tailBlockNum;
 
-    //广播
-    uint32_t in_rank;
-    uint32_t out_rank;
-    uint32_t inShapeArr[10];
-    uint32_t outShapeArr[10];
-    uint32_t inStrideArr[10];
-    uint32_t outStrideArr[10];
+    // shape and stride info
+    uint64_t in_rank;
+    uint64_t out_rank;
+    uint64_t inShapeArr[10];
+    uint64_t outShapeArr[10];
+    uint64_t inStrideArr[10];
+    uint64_t outStrideArr[10];
 };
 #endif
