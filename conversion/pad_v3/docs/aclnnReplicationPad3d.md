@@ -105,7 +105,7 @@ aclnnStatus aclnnReplicationPad3d(
       <td>输入</td>
       <td>输入中需要填充的维度。</td>
       <td>长度为6，数值依次代表左右上下前后需要填充的值。</td>
-      <td>INT64</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -141,8 +141,8 @@ aclnnStatus aclnnReplicationPad3d(
       <td>-</td>
     </tr>
   </tbody></table>
-  - <term>Atlas 系列</term>：数据类型不支持 BOOL、UINT16、UINT32、UINT64。
-
+  
+  - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型不支持 BOOL、UINT16、UINT32、UINT64。
 - **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
