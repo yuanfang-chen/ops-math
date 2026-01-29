@@ -7,23 +7,15 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#ifndef OP_API_INC_LEVEL0_OP_IM2COL_H_
+#define OP_API_INC_LEVEL0_OP_IM2COL_H_
 
-/*!
- * \file as_strided_tiling.h
- * \brief as_strided
- */
+#include "opdev/op_executor.h"
 
-#ifndef OPS_BUILT_IN_OP_TILING_RUNTIME_AS_STRIDED_H_
-#define OPS_BUILT_IN_OP_TILING_RUNTIME_AS_STRIDED_H_
+namespace l0op {
+const aclTensor* Im2col(
+    const aclTensor* self, const aclIntArray* kernelSize, const aclIntArray* dilation, const aclIntArray* padding,
+    const aclIntArray* stride, aclOpExecutor* executor);
+}
 
-#include "op_host/tiling_base.h"
-
-namespace optiling {
-
-struct AsStridedCompileInfo {
-    uint32_t ubSizePlatform{0};
-    uint32_t maxCoreNum{0};
-};
-
-} // namespace optiling
-#endif // OPS_BUILT_IN_OP_TILING_RUNTIME_AS_STRIDED_H_
+#endif
