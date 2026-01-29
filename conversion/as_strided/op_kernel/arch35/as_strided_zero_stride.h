@@ -110,7 +110,11 @@ __aicore__ inline void StridedIsZero<T>::Compute()
 {
     LocalTensor<T> tempInTensor = tempInQue_.DeQue<T>();
     LocalTensor<T> xTensor = xInQue_.AllocTensor<T>();
-    AscendC::Duplicate<T>(xTensor, tempInTensor[0], curCorePerLoopElements_);
+    PipeBarrier<PIPE_ALL>();
+    inX_ = tempInTensor.GetValue(0);
+    curCorePerLoopElements_ = curCoreElements_ < curCorePerLoopElements_ ? curCoreElements_ : curCorePerLoopElements_;
+    AscendC::Duplicate<T>(xTensor, inX_, curCorePerLoopElements_);
+    PipeBarrier<PIPE_ALL>();
     xInQue_.EnQue<T>(xTensor);
     tempInQue_.FreeTensor<T>(tempInTensor);
 }
@@ -135,13 +139,7 @@ template <typename T>
 __aicore__ inline void StridedIsZero<T>::Process()
 {
     CopyIn();
-    int32_t eventIdMTE22V = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-    SetFlag<HardEvent::MTE2_V>(eventIdMTE22V);
-    WaitFlag<HardEvent::MTE2_V>(eventIdMTE22V);
     Compute();
-    int32_t eventIdV2MTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-    SetFlag<HardEvent::V_MTE3>(eventIdV2MTE3);
-    WaitFlag<HardEvent::V_MTE3>(eventIdV2MTE3);
     CopyOut();
 }
 
