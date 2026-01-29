@@ -62,6 +62,11 @@ set(COMPILE_OPTIONS
     -DEXTENSION_MODULE_NAME=${EXTENSION_MODULE_NAME}
 )
 
+#for debug
+if(ENABLE_MS_SANITIZER)
+    list(APPEND COMPILE_OPTIONS -O2 -g --cce-enable-sanitizer)
+endif()
+
 # define a LIST variable to hold object files
 set(OBJECTS_LIST "" CACHE INTERNAL "List of objects")
 message(STATUS "OBJECTS_LIST before adding sources: ${OBJECTS_LIST}")
