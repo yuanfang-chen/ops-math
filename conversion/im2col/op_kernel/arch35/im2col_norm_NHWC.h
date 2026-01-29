@@ -159,7 +159,7 @@ public:
         }
     }
 
-    __aicore__ inline void CalculateOutIndex(int64_t curIdx, int8_t curUbAxis)
+    __aicore__ inline void CalculateOutIndex(int64_t& curIdx, int8_t curUbAxis)
     {
         int64_t factorNum = outShape_[curUbAxis];
         if (curUbAxis == ubAxis) {
