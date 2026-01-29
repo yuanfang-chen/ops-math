@@ -57,6 +57,16 @@ static const aclTensor *AxpyAiCpu(const aclTensor *self, const aclTensor *other,
   return axpyOut;
 }
 
+static void PrintAclTensor(const aclTensor *tensor, const char *str){
+  std::cout << str << " aclTensor is: " << tensor << std::endl;
+  std::cout << str << " tensor_ is: " << tensor->GetTensor() << std::endl;
+  std::cout << str << " storage_ is: " << tensor->GetStorage() << std::endl;
+  std::cout << str << " data is: " << tensor->GetData() << std::endl;
+  std::cout << str << " storageAddr_ is: " << tensor->GetStorageAddr() << std::endl;
+  std::cout << str << " tensor_->GetTensorData().GetAddr() is: " << tensor->GetTensor()->GetTensorData().GetAddr() << std::endl;
+  std::cout << str << " =========================" << std::endl;
+}
+
 const aclTensor *Axpy(const aclTensor *self, const aclTensor *other, float alpha, aclOpExecutor *executor) {
   op::Shape broadcastShape;
   if (!BroadcastInferShape(self->GetViewShape(), other->GetViewShape(), broadcastShape)) {
@@ -66,6 +76,8 @@ const aclTensor *Axpy(const aclTensor *self, const aclTensor *other, float alpha
   }
 
   auto axpyOut = executor->AllocTensor(broadcastShape, self->GetDataType());
+
+  PrintAclTensor(axpyOut, "axpyOut");
 
   if (IsAiCoreSupport(self)) {
     return AxpyAiCore(self, other, alpha, axpyOut, executor);
