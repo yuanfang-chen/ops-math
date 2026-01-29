@@ -16,7 +16,7 @@
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 #include "op_util.h"
-#include "../../random_common/op_host/random_infershape_base.h"
+#include "random/random_common/op_host/random_infershape_base.h"
 using namespace ge;
 namespace ops {
 static constexpr size_t DropOutV3_X = 0;
