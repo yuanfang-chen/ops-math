@@ -26,24 +26,24 @@
 namespace optiling {
 static constexpr int64_t MIN_CORE_PRO = 256;
 
-ge::graphStatus RandomTilingParseArch35(gert::TilingParseContext* context, const std::string & operatorName)
+ge::graphStatus RandomTilingParseArch35(gert::TilingParseContext* context, const std::string& operatorName)
 {
     OP_LOGD(context, "Entering RandomTilingArch35  operator name : %s", operatorName);
-        auto compileInfo = context->GetCompiledInfo<RandomOperatorCompileInfo>();
-        OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    auto compileInfo = context->GetCompiledInfo<RandomOperatorCompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
-        auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-        compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
-        uint64_t ubSizePlatForm;
-        ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
-        compileInfo->ubSize = static_cast<int64_t>(ubSizePlatForm);
-        OP_CHECK_IF(
-            (compileInfo->totalCoreNum <= 0 || compileInfo->ubSize <= 0),
-            OP_LOGE(
-                context, "GetHardwareInfo Failed, vectorCoreNum:%ld, ubSize:%ld.", compileInfo->totalCoreNum,
-                compileInfo->ubSize),
-            return ge::GRAPH_FAILED);
-        OP_LOGD(context, "Get totalCoreNum:%d, ubSize:%ld", compileInfo->totalCoreNum, compileInfo->ubSize);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
+    uint64_t ubSizePlatForm;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
+    compileInfo->ubSize = static_cast<int64_t>(ubSizePlatForm);
+    OP_CHECK_IF(
+        (compileInfo->totalCoreNum <= 0 || compileInfo->ubSize <= 0),
+        OP_LOGE(
+            context, "GetHardwareInfo Failed, vectorCoreNum:%ld, ubSize:%ld.", compileInfo->totalCoreNum,
+            compileInfo->ubSize),
+        return ge::GRAPH_FAILED);
+    OP_LOGD(context, "Get totalCoreNum:%d, ubSize:%ld", compileInfo->totalCoreNum, compileInfo->ubSize);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -97,7 +97,7 @@ RandomTilingArch35::RandomTilingArch35(gert::TilingContext* context, const OpTil
 ge::graphStatus RandomTilingArch35::DoTiling()
 {
     opName_ = context_->GetNodeName();
-     OP_LOGD(opName_, "Start tiling for op: %s", opName_.c_str());
+    OP_LOGD(opName_, "Start tiling for op: %s", opName_.c_str());
     // 步骤1：校验输入输出和属性
     auto ret = CheckInputsOutputsAndAttrs();
     if (ret != ge::GRAPH_SUCCESS) {
@@ -206,8 +206,7 @@ ge::graphStatus RandomTilingArch35::GetPlatformInfo()
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
         auto aivNum = ascendcPlatform.GetCoreNumAiv();
         OP_CHECK_IF(
-            (aivNum <= 0), OP_LOGE(opName_, "RandomTilingArch35 fail to get coreNum."),
-            return ge::GRAPH_FAILED);
+            (aivNum <= 0), OP_LOGE(opName_, "RandomTilingArch35 fail to get coreNum."), return ge::GRAPH_FAILED);
         totalCoreNum_ = aivNum;
         uint64_t ubSizePlatForm = 0;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
@@ -215,7 +214,8 @@ ge::graphStatus RandomTilingArch35::GetPlatformInfo()
     }
     ubSize_ -= config_.DcacheSize;
 
-    OP_CHECK_IF((ubSize_ <= 0), OP_LOGE(opName_, "ub size less than Dcache Size. please check."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (ubSize_ <= 0), OP_LOGE(opName_, "ub size less than Dcache Size. please check."), return ge::GRAPH_FAILED);
     OP_LOGI(opName_, "RandomTilingArch35::GetPlatformInfo ubSize_=%d, totalCoreNum_=%d", ubSize_, totalCoreNum_);
     return ge::GRAPH_SUCCESS;
 }
@@ -228,7 +228,9 @@ ge::graphStatus RandomTilingArch35::FillUnifiedTilingData()
         return ret;
     }
 
-    OP_CHECK_IF((tilingData_.outputSize <= 0), OP_LOGE(opName_, "outputSize is less than or equal to 0. please check."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (tilingData_.outputSize <= 0), OP_LOGE(opName_, "outputSize is less than or equal to 0. please check."),
+        return ge::GRAPH_FAILED);
     ret = config_.getKeyAndCounter(context_, tilingData_.key, tilingData_.counter);
     if (ret != ge::GRAPH_SUCCESS) {
         return ret;
@@ -244,13 +246,13 @@ ge::graphStatus RandomTilingArch35::FillUnifiedTilingData()
     if (ret != ge::GRAPH_SUCCESS) {
         return ret;
     }
-        
+
     // 3. 通用分UB计算
     ret = DoUbTiling();
     if (ret != ge::GRAPH_SUCCESS) {
         return ret;
     }
-    
+
     // 4. 填充其他字段
     tilingData_.sharedTmpBufSize = config_.sharedTmpBufSize;
     return ge::GRAPH_SUCCESS;
@@ -259,14 +261,18 @@ ge::graphStatus RandomTilingArch35::FillUnifiedTilingData()
 ge::graphStatus RandomTilingArch35::DoBlockTiling()
 {
     // 通用分核逻辑：按outputSize均分
-    OP_CHECK_IF((totalCoreNum_ <= 0), OP_LOGE(opName_, "totalCoreNum is less than or equal to 0. please check."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (totalCoreNum_ <= 0), OP_LOGE(opName_, "totalCoreNum is less than or equal to 0. please check."),
+        return ge::GRAPH_FAILED);
     tilingData_.normalCoreProNum = Ops::Base::CeilDiv(tilingData_.outputSize, totalCoreNum_);
-    OP_CHECK_IF((config_.coreAlignSize == 0), OP_LOGE(opName_, "coreAlignSize is  equal to 0. please check."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (config_.coreAlignSize == 0), OP_LOGE(opName_, "coreAlignSize is  equal to 0. please check."),
+        return ge::GRAPH_FAILED);
     tilingData_.normalCoreProNum =
         (tilingData_.normalCoreProNum + config_.coreAlignSize - 1) / config_.coreAlignSize * config_.coreAlignSize;
     tilingData_.normalCoreProNum = std::max(tilingData_.normalCoreProNum, MIN_CORE_PRO);
     tilingData_.usedCoreNum = Ops::Base::CeilDiv(tilingData_.outputSize, tilingData_.normalCoreProNum);
-    tilingData_.tailCoreProNum  = tilingData_.outputSize - tilingData_.normalCoreProNum * (tilingData_.usedCoreNum - 1);
+    tilingData_.tailCoreProNum = tilingData_.outputSize - tilingData_.normalCoreProNum * (tilingData_.usedCoreNum - 1);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -277,7 +283,8 @@ ge::graphStatus RandomTilingArch35::DoUbTiling()
     OP_CHECK_IF((bufNum_ == 0), OP_LOGE(opName_, "bufNum_ is equal to 0. please check."), return ge::GRAPH_FAILED);
     tilingData_.singleBufferSize = ubSize_ / bufNum_;
     auto ubBlockSize = Ops::Base::GetUbBlockSize(context_);
-    OP_CHECK_IF((ubBlockSize == 0), OP_LOGE(opName_, "ubBlockSize is equal to 0. please check."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (ubBlockSize == 0), OP_LOGE(opName_, "ubBlockSize is equal to 0. please check."), return ge::GRAPH_FAILED);
     tilingData_.singleBufferSize = tilingData_.singleBufferSize / ubBlockSize * ubBlockSize;
     return ge::GRAPH_SUCCESS;
 }
@@ -313,7 +320,7 @@ ge::graphStatus RandomTilingArch35::WriteBackToContext()
     }
 
     // 填充tilingData
-    RandomUnifiedTilingDataStruct* tilingData  = context_->GetTilingData<RandomUnifiedTilingDataStruct>();
+    RandomUnifiedTilingDataStruct* tilingData = context_->GetTilingData<RandomUnifiedTilingDataStruct>();
     OP_CHECK_IF(tilingData == nullptr, OP_LOGE(opName_, "tilingData ptr is null"), return ge::GRAPH_FAILED);
     *tilingData = tilingData_;
 
@@ -321,7 +328,8 @@ ge::graphStatus RandomTilingArch35::WriteBackToContext()
 }
 
 ge::graphStatus RandomTilingArch35::CheckTensor(
-    const gert::CompileTimeTensorDesc* tensorDesc, const gert::Shape& tensorShape, const TensorCheckRule& rule, const std::string& tensorName)
+    const gert::CompileTimeTensorDesc* tensorDesc, const gert::Shape& tensorShape, const TensorCheckRule& rule,
+    const std::string& tensorName)
 {
     // 校验dtype
     if (!rule.dtypeSet.empty() && rule.dtypeSet.count(tensorDesc->GetDataType()) == 0) {
@@ -343,8 +351,7 @@ ge::graphStatus RandomTilingArch35::CheckTensor(
     // 校验维度数
     auto dimNum = tensorShape.GetDimNum();
     if (!rule.dimNumSet.empty() && rule.dimNumSet.count(dimNum) == 0) {
-        OP_LOGE(
-            context_->GetNodeName(), "Tensor %s dim num %lu not in allowed set", tensorName.c_str(), dimNum);
+        OP_LOGE(context_->GetNodeName(), "Tensor %s dim num %lu not in allowed set", tensorName.c_str(), dimNum);
         return ge::GRAPH_FAILED;
     }
 

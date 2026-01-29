@@ -19,7 +19,7 @@
 #include <vector>
 #include <string>
 #include <set>
-#include "../../op_kernel/arch35/random_unified_tiling_data_arch35.h"
+#include "random/random_common/op_kernel/arch35/random_unified_tiling_data_arch35.h"
 namespace optiling {
 
 struct RandomOperatorCompileInfo {
