@@ -143,9 +143,9 @@ aclnnStatus aclnnReflectionPad3d(
     </tr>
   </tbody>
   </table>
-  - <term>Atlas A3系列、A2系列</term>：数据类型不支持 UINT16、UINT32、UINT64。<br>
+  
+  - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：数据类型不支持 UINT16、UINT32、UINT64。
   - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型不支持 BFLOAT16、UINT16、UINT32、UINT64、COMPLEX64、COMPLEX128。
-
 - **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
