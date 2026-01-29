@@ -72,6 +72,9 @@ def parse_ini_to_obj(ini_file, tbe_ops_info):
                 op[key1_0][key1_1] = key2
 
 
+def is_cpu_engine(op_engine):
+    return op_engine == "DNN_VM_AICPU"
+
 def check_op_info(tbe_ops):
     """
     Check info info
@@ -87,33 +90,40 @@ def check_op_info(tbe_ops):
     is_valid = True
     for op_key in tbe_ops:
         op = tbe_ops[op_key]
+        op_engine = (
+            op.get("opInfo", {}).get("engine", "") if isinstance(op, dict) else ""
+        )
 
         for op_info_key in op:
             if op_info_key.startswith("input"):
                 op_input_info = op[op_info_key]
                 missing_keys = []
                 for  required_op_input_info_key in required_op_input_info_keys:
+                    if is_cpu_engine(op_engine) and required_op_input_info_key == "paramType":
+                        continue
                     if not required_op_input_info_key in op_input_info:
                         missing_keys.append(required_op_input_info_key)
                 if len(missing_keys) > 0:
                     print("op: " + op_key + " " + op_info_key + " missing: " + ",".join(missing_keys))
                     is_valid = False
                 else:
-                    if not op_input_info["paramType"] in param_type_valid_value:
+                    if not is_cpu_engine(op_engine) and not op_input_info["paramType"] in param_type_valid_value:
                         print("op: " + op_key + " " + op_info_key + \
                               " paramType not valid, valid key:[dynamic, optional, required]")
                         is_valid = False
             if op_info_key.startswith("output"):
                 op_input_info = op[op_info_key]
                 missing_keys = []
-                for  required_op_input_info_key in required_op_output_info_keys:
-                    if not required_op_input_info_key in op_input_info:
-                        missing_keys.append(required_op_input_info_key)
+                for  required_op_output_info_key in required_op_output_info_keys:
+                    if is_cpu_engine(op_engine) and required_op_output_info_key == "paramType":
+                        continue
+                    if not required_op_output_info_key in op_input_info:
+                        missing_keys.append(required_op_output_info_key)
                 if len(missing_keys) > 0:
                     print("op: " + op_key + " " + op_info_key + " missing: " + ",".join(missing_keys))
                     is_valid = False
                 else:
-                    if not op_input_info["paramType"] in param_type_valid_value:
+                    if not is_cpu_engine(op_engine) and not op_input_info["paramType"] in param_type_valid_value:
                         print("op: " + op_key + " " + op_info_key + \
                               " paramType not valid, valid key:[fix, range, list]")
                         is_valid = False
