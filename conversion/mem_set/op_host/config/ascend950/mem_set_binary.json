@@ -2,7 +2,7 @@
   "op_type": "MemSet",
   "op_list": [
     {
-      "bin_filename": "MemSet_dc5b657cd704f42b752e7188e02d5743",
+      "bin_filename": "MemSet_all",
       "inputs": [],
       "outputs": [],
       "attrs": [
