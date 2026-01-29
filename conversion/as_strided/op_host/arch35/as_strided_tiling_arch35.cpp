@@ -165,7 +165,7 @@ void AsStridedTilingClass::SetZeroStrideTilingData(gert::TilingContext* context,
     zeroStrideTilingData_->mainBlockFactor = tilingParam.mainBlockFactor;
     zeroStrideTilingData_->tailBlockFactor = tilingParam.tailBlockFactor;
 
-    OP_LOGI("As_Strided", "[SetZeroStrideTilingData]blockNum:%u, ubSizePlatForm:%lu, storageOffset:%ld, \
+    OP_LOGI(context->GetNodeName(), "[SetZeroStrideTilingData]blockNum:%u, ubSizePlatForm:%lu, storageOffset:%ld, \
         mainBlockFactor:%ld, tailBlockFactor:%ld.",
         tilingParam.blockNum, tilingParam.ubSizePlatForm, tilingParam.storageOffset,
         tilingParam.mainBlockFactor, tilingParam.tailBlockFactor);
@@ -186,7 +186,7 @@ void AsStridedTilingClass::SetSimtTilingData(gert::TilingContext* context, AsStr
         simtTilingData_->outSizeStride[i] = tilingParam.outSizeStride[i];
     }
 
-    OP_LOGI("As_Strided", "[SetSimtTilingData]outDimNum:%u, blockNum:%u, storageOffset:%ld, \
+    OP_LOGI(context->GetNodeName(), "[SetSimtTilingData]outDimNum:%u, blockNum:%u, storageOffset:%ld, \
         mainBlockFactor:%ld, tailBlockFactor:%ld.",
         tilingParam.outDimNum, tilingParam.blockNum, tilingParam.storageOffset,
         tilingParam.mainBlockFactor, tilingParam.tailBlockFactor);
@@ -226,15 +226,15 @@ void AsStridedTilingClass::SetWithGatherTilingData(gert::TilingContext* context,
         gatherTilingData_->idxStrideArr[i] = ubGatherParam.idxStrideArr[i];
     }
 
-    OP_LOGI("As_Strided", "[SetWithGatherTilingData]outDimNum:%u, blockNum:%u, mainBlockCnt:%u, storageOffset:%ld, \
+    OP_LOGI(context->GetNodeName(), "[SetWithGatherTilingData]outDimNum:%u, blockNum:%u, mainBlockCnt:%u, storageOffset:%ld, \
         ubSizePlatForm:%lu, inUbSize:%u.",
         ubGatherParam.outDimNum, ubGatherParam.blockNum, ubGatherParam.mainBlockCnt, ubGatherParam.storageOffset,
         ubGatherParam.ubSizePlatForm, ubGatherParam.inUbSize);
 }
 
-void AsStridedTilingClass::NoTilingMergeAxis(AsStridedTilingData& tiling, AsStridedTilingParam& tilingParam, gert::Shape outSize)
+void AsStridedTilingClass::NoTilingMergeAxis(gert::TilingContext* context, AsStridedTilingData& tiling, AsStridedTilingParam& tilingParam, gert::Shape outSize)
 {
-    OP_LOGD("As_Strided", "NoTilingMergeAxis");
+    OP_LOGD(context->GetNodeName(), "NoTilingMergeAxis");
     tilingParam.ubUseFactor = 1;
     tilingParam.loopsPerCore = 1;
 
@@ -256,10 +256,10 @@ void AsStridedTilingClass::NoTilingMergeAxis(AsStridedTilingData& tiling, AsStri
     tiling.ubFactor = tilingParam.ubUseFactor;
 }
 
-void AsStridedTilingClass::MergeAxisAfterTiling(
-    [[maybe_unused]] const AsStridedTilingData& tiling, AsStridedTilingParam& tilingParam, gert::Shape outSize)
+static void AsStridedTilingClass::MergeAxisAfterTiling(
+    [[maybe_unused]] const AsStridedTilingData& tiling, AsStridedTilingParam& tilingParam, gert::Shape outSize, gert::TilingContext* context)
 {
-    OP_LOGD("As_Strided", "Start fusing");
+    OP_LOGD(context->GetNodeName(), "Start fusing");
     tilingParam.axisOutTotalFactor = tilingParam.outerAxisFactor;
     for (uint32_t i = 0; i < tilingParam.tilingAxisIdx; i++) {
         tilingParam.axisOutTotalFactor *= outSize[i];
@@ -302,10 +302,10 @@ void AsStridedTilingClass::MergeAxisAfterTiling(
     }
 }
 
-void MergeAxis4MoveAlign(
+static void MergeAxis4MoveAlign(gert::TilingContext* context, 
     AsStridedTilingParam& tilingParam, gert::Shape outSize, gert::Shape outStride, AsStridedTilingData& tiling)
 {
-    OP_LOGD("As_Strided", "MergeAxis4MoveAlign");
+    OP_LOGD(context->GetNodeName(), "MergeAxis4MoveAlign");
     tilingParam.axisOutTotalFactor = 1;
     tilingParam.ubUseFactor = 1;
     if (tilingParam.innerAxisNum > MOVEALIGN_DIM5) {
@@ -317,7 +317,7 @@ void MergeAxis4MoveAlign(
     }
     tilingParam.blockNum =
         tilingParam.axisOutTotalFactor > tilingParam.numCore ? tilingParam.numCore : tilingParam.axisOutTotalFactor;
-    OP_LOGD("As_Strided", "BlockNum: %u", tilingParam.blockNum);
+    OP_LOGD(context->GetNodeName(), "BlockNum: %u", tilingParam.blockNum);
 
     tilingParam.loopsPerCore = (tilingParam.axisOutTotalFactor + tilingParam.blockNum - 1) / tilingParam.blockNum;
 
@@ -395,28 +395,28 @@ inline static bool CheckLastDim(gert::Shape outSize, gert::Shape outStride, cons
  * 2. The outStride range is larger than 32B.
  * 3. The outStride doesn' t have duplicate value.
  */
-inline static bool IsMoveAlign(gert::Shape outSize, gert::Shape outStride, AsStridedTilingParam& tilingParam)
+inline static bool IsMoveAlign(gert::TilingContext* context, gert::Shape outSize, gert::Shape outStride, AsStridedTilingParam& tilingParam)
 {
     if (CheckLastDim(outSize, outStride, tilingParam) && CalStrideRange(outStride, tilingParam) &&
         (!HasDuplicate(outStride))) {
-        OP_LOGD("As_Strided", "Need MoveAlign");
+        OP_LOGD(context->GetNodeName(), "Need MoveAlign");
         return true;
     }
     return false;
 }
 
-inline static bool IsAllStridesZero(gert::Shape outStride)
+inline static bool IsAllStridesZero(gert::TilingContext* context, gert::Shape outStride)
 {
     for (uint32_t i = 0; i < outStride.GetDimNum(); i++) {
         if (outStride[i] != 0) {
             return false;
         }
     }
-    OP_LOGD("As_Strided", "All Strides Are Zero.");
+    OP_LOGD(context->GetNodeName(), "All Strides Are Zero.");
     return true;
 }
 
-inline static bool IsSmallShape(gert::Shape outSize, uint32_t sizeofDtype)
+inline static bool IsSmallShape(gert::TilingContext* context, gert::Shape outSize, uint32_t sizeofDtype)
 {
     uint64_t totalOutElement = 1;
     for (uint32_t i = 0; i < outSize.GetDimNum(); i++) {
@@ -424,7 +424,7 @@ inline static bool IsSmallShape(gert::Shape outSize, uint32_t sizeofDtype)
     }
     if (totalOutElement * sizeofDtype <= SMALL_SHAPE_BYTES_THRESHOLD) {
         return true;
-        OP_LOGD("As_Strided", "Need SIMT.");
+        OP_LOGD(context->GetNodeName(), "Need SIMT.");
     }
     return false;
 }
@@ -467,11 +467,11 @@ inline static bool CalLastThreeAxesRange(gert::Shape outSize, const AsStridedTil
     return false;
 }
 
-inline static bool IsUbGather(gert::Shape outSize, const AsStridedTilingParam& tilingParam)
+inline static bool IsUbGather(gert::TilingContext* context, gert::Shape outSize, const AsStridedTilingParam& tilingParam)
 {
     if ((static_cast<uint64_t>(tilingParam.inputSize) * static_cast<uint64_t>(tilingParam.sizeofDtype) < tilingParam.ubSizePlatForm / CONST_FOUR) &&
         CalLastThreeAxesRange(outSize, tilingParam)) {
-        OP_LOGD("As_Strided", "Need UbGather.");
+        OP_LOGD(context->GetNodeName(), "Need UbGather.");
         return true;
     }
     return false;
@@ -481,7 +481,7 @@ inline static uint32_t CalcblockNum(const gert::TilingContext* context, uint64_t
                                     const AsStridedTilingParam& tilingParam)
 {
     uint32_t cacheLineSize = Ops::Base::GetCacheLineSize(context);
-    OP_LOGD("As_Strided", "[CalcblockNum]cacheLineSize:%u.", cacheLineSize);
+    OP_LOGD(context->GetNodeName(), "[CalcblockNum]cacheLineSize:%u.", cacheLineSize);
     return std::min(tilingParam.numCore,
                     static_cast<uint32_t>(Ops::Base::CeilDiv(totalOutElement * tilingParam.sizeofDtype,
                     static_cast<uint64_t>(cacheLineSize))));
@@ -520,7 +520,7 @@ inline static void SetSimtTilingParam(const gert::TilingContext* context, gert::
     }
 }
 
-inline static void CalcTilingCore(gert::Shape outSize, AsStridedUbGatherParam& ubGatherParam)
+inline static void CalcTilingCore(gert::TilingContext* context, gert::Shape outSize, AsStridedUbGatherParam& ubGatherParam)
 {
     uint32_t preSize = 1;
     if (ubGatherParam.blockNum == 1) {
@@ -545,9 +545,9 @@ inline static void CalcTilingCore(gert::Shape outSize, AsStridedUbGatherParam& u
                                                          static_cast<int64_t>(ubGatherParam.coreInnerAxisFactor)));
     }
 
-    OP_LOGD("As_Strided", "[CalcTilingCore]blockAxisIdx:%u, blockNum:%u.",
+    OP_LOGD(context->GetNodeName(), "[CalcTilingCore]blockAxisIdx:%u, blockNum:%u.",
         ubGatherParam.blockAxisIdx, ubGatherParam.blockNum);
-    OP_LOGD("As_Strided", "[CalcTilingCore]coreInnerAxisFactor:%u, coreInnerAxisTailFactor:%u, coreOuterAxisFactor:%u",
+    OP_LOGD(context->GetNodeName(), "[CalcTilingCore]coreInnerAxisFactor:%u, coreInnerAxisTailFactor:%u, coreOuterAxisFactor:%u",
         ubGatherParam.coreInnerAxisFactor, ubGatherParam.coreInnerAxisTailFactor, ubGatherParam.coreOuterAxisFactor);
 }
 
@@ -607,7 +607,7 @@ inline static void SetubParamWhenAxesSame(uint32_t coreInnerAxisFactor, uint32_t
     ubParam.loopsPerCore = ubParam.outerAxisFactor;
 }
 
-inline static void CalctilingCoreWithInAxis(gert::Shape outSize, uint32_t maxUbFactor,
+inline static void CalctilingCoreWithInAxis(gert::TilingContext* context, gert::Shape outSize, uint32_t maxUbFactor,
                                             AsStridedUbGatherParam& ubGatherParam)
 {
     if (ubGatherParam.tilingAxisIdx == 0) {
@@ -646,7 +646,7 @@ inline static void CalctilingCoreWithInAxis(gert::Shape outSize, uint32_t maxUbF
         ubGatherParam.coreInnerAxisTailFactor = outSize[ubGatherParam.blockAxisIdx] -
                                                 (innerCoreNum - 1) * ubGatherParam.coreInnerAxisFactor;
         if (ubGatherParam.coreInnerAxisTailFactor > ubGatherParam.coreInnerAxisFactor) {
-            OP_LOGE("As_Strided",
+            OP_LOGE(context->GetNodeName(),
                 "[CalctilingCoreWithInAxis]coreInnerAxisTailFactor is larger than coreInnerAxisFactor, unexpected!!");
         }
         SetubParamWhenAxesSame(ubGatherParam.coreInnerAxisTailFactor, maxUbFactor, ubGatherParam,
@@ -671,28 +671,28 @@ inline static void SetubParamWhenAxesDiff(gert::Shape outSize, uint32_t coreInne
     }
 }
 
-inline static void PrintUbGatherParam(AsStridedUbGatherParam& ubGatherParam)
+inline static void PrintUbGatherParam(const gert::TilingContext* context, AsStridedUbGatherParam& ubGatherParam)
 {
-    OP_LOGI("As_Strided", "[CalcTilingUb]tilingAxisIdx:%u, blockAxisIdx:%u, preSize:%u.",
+    OP_LOGI(context->GetNodeName(), "[CalcTilingUb]tilingAxisIdx:%u, blockAxisIdx:%u, preSize:%u.",
         ubGatherParam.tilingAxisIdx, ubGatherParam.blockAxisIdx, ubGatherParam.preSize);
-    OP_LOGI("As_Strided", "[CalcTilingUb]mainBlockUbParam, innerAxisFactor:%u, innerAxisFactorTail:%u, \
+    OP_LOGI(context->GetNodeName(), "[CalcTilingUb]mainBlockUbParam, innerAxisFactor:%u, innerAxisFactorTail:%u, \
         outerAxisFactor:%u, ubFactor:%u, ubFactorTail:%u, loopsPerCore:%u.",
         ubGatherParam.mainBlockUbParam.innerAxisFactor, ubGatherParam.mainBlockUbParam.innerAxisFactorTail,
         ubGatherParam.mainBlockUbParam.outerAxisFactor, ubGatherParam.mainBlockUbParam.ubFactor,
         ubGatherParam.mainBlockUbParam.ubFactorTail, ubGatherParam.mainBlockUbParam.loopsPerCore);
-    OP_LOGI("As_Strided", "[CalcTilingUb]tailBlockUbParam, innerAxisFactor:%u, innerAxisFactorTail:%u, \
+    OP_LOGI(context->GetNodeName(), "[CalcTilingUb]tailBlockUbParam, innerAxisFactor:%u, innerAxisFactorTail:%u, \
         outerAxisFactor:%u, ubFactor:%u, ubFactorTail:%u, loopsPerCore:%u.",
         ubGatherParam.tailBlockUbParam.innerAxisFactor, ubGatherParam.tailBlockUbParam.innerAxisFactorTail,
         ubGatherParam.tailBlockUbParam.outerAxisFactor, ubGatherParam.tailBlockUbParam.ubFactor,
         ubGatherParam.tailBlockUbParam.ubFactorTail, ubGatherParam.tailBlockUbParam.loopsPerCore);
 }
 
-inline static void CalcTilingUb(gert::Shape outSize, gert::Shape outStride, AsStridedTilingParam& tilingParam,
+inline static void CalcTilingUb(const gert::TilingContext* context, gert::Shape outSize, gert::Shape outStride, AsStridedTilingParam& tilingParam,
                                 AsStridedUbGatherParam& ubGatherParam)
 {
     uint32_t maxUbFactor = 0;
     CalcMaxUbFactor(tilingParam, ubGatherParam, maxUbFactor, outSize, outStride);
-    OP_LOGD("As_Strided", "[CalcTilingUb]maxUbFactor:%u.", maxUbFactor);
+    OP_LOGD(context->GetNodeName(), "[CalcTilingUb]maxUbFactor:%u.", maxUbFactor);
 
     ubGatherParam.preSize = 1;
     uint32_t curAxisFactor = 0;
@@ -717,7 +717,7 @@ inline static void CalcTilingUb(gert::Shape outSize, gert::Shape outStride, AsSt
     if (ubGatherParam.tilingFlag == 0) {
         if (ubGatherParam.tilingAxisIdx == ubGatherParam.blockAxisIdx) {
             // 切ub与切核在同一根轴，ub存在跨轴处理风险，需重新分核
-            CalctilingCoreWithInAxis(outSize, maxUbFactor, ubGatherParam);
+            CalctilingCoreWithInAxis(context, outSize, maxUbFactor, ubGatherParam);
         } else {
             SetubParamWhenAxesDiff(outSize, ubGatherParam.coreInnerAxisFactor, maxUbFactor, ubGatherParam,
                                    ubGatherParam.mainBlockUbParam);
@@ -727,7 +727,7 @@ inline static void CalcTilingUb(gert::Shape outSize, gert::Shape outStride, AsSt
         ubGatherParam.tilingFlag = 1;
     }
 
-    PrintUbGatherParam(ubGatherParam);
+    PrintUbGatherParam(context, ubGatherParam);
 }
 
 inline static void ComputeUbGatherParam(const gert::TilingContext* context, gert::Shape outSize, gert::Shape outStride,
@@ -738,8 +738,8 @@ inline static void ComputeUbGatherParam(const gert::TilingContext* context, gert
     ubGatherParam.blockNumMin = ubGatherParam.blockNum;
     ubGatherParam.outDimNum = outSize.GetDimNum();
 
-    CalcTilingCore(outSize, ubGatherParam);
-    CalcTilingUb(outSize, outStride, tilingParam, ubGatherParam);
+    CalcTilingCore(context, outSize, ubGatherParam);
+    CalcTilingUb(context, outSize, outStride, tilingParam, ubGatherParam);
 }
 
 inline static void SetUbGatherTilingParam(gert::Shape outSize, gert::Shape outStride,
@@ -761,7 +761,7 @@ inline static void SetUbGatherTilingParam(gert::Shape outSize, gert::Shape outSt
     }
 }
 
-inline static void MoveAlignForAsStrided(
+inline static void MoveAlignForAsStrided(gert::TilingContext* context, 
     AsStridedTilingParam& tilingParam, gert::Shape outSize, gert::Shape outStride, AsStridedTilingData& tiling)
 {
     if (tilingParam.innerAxisNum == MOVEALIGN_DIM3) {
@@ -789,7 +789,7 @@ inline static void MoveAlignForAsStrided(
             tilingParam.en32BAligned = 1;
         }
     } else if (tilingParam.innerAxisNum >= MOVEALIGN_DIM5) {
-        MergeAxis4MoveAlign(tilingParam, outSize, outStride, tiling);
+        MergeAxis4MoveAlign(context, tilingParam, outSize, outStride, tiling);
     }
 }
 
@@ -897,7 +897,7 @@ void ProcessB64Data(gert::Shape& outSize, gert::Shape& outStride, AsStridedTilin
     return;
 }
 
-static bool IsStrideAffect(const AsStridedTilingParam& tilingParam, gert::Shape outStride, const DualCutAxisSeeker& seeker) 
+static bool IsStrideAffect(gert::TilingContext* context, const AsStridedTilingParam& tilingParam, gert::Shape outStride, const DualCutAxisSeeker& seeker) 
 {
     // 条件一，双切分后的stride小于64B的多于单切分
     // 条件二，单切分轴的右侧大的stride更靠近尾轴，假设尾轴之前存在stride小于尾轴，排序的影响
@@ -909,7 +909,7 @@ static bool IsStrideAffect(const AsStridedTilingParam& tilingParam, gert::Shape 
 
     OP_CHECK_IF(
         (outStride.GetDimNum() == 0),
-        OP_LOGE("as_trided", "the outStride is empty"), return false);
+        OP_LOGE(context->GetNodeName(), "the outStride is empty"), return false);
 
     if((outStride[outStride.GetDimNum() - 1] * tilingParam.sizeofDtype) > DUAL_CUT_CONDITION1) {
         singleConditionTailMore64 = true;
@@ -930,13 +930,13 @@ static bool IsStrideAffect(const AsStridedTilingParam& tilingParam, gert::Shape 
     }
     
     OP_LOGD(
-        "As_Strided", "dualStrideMore64: %d, singleStrideMore64 : %d, singleConditionTailMore64 : %d, singleConditionNotTailLess64 : %d", 
+        context->GetNodeName(), "dualStrideMore64: %d, singleStrideMore64 : %d, singleConditionTailMore64 : %d, singleConditionNotTailLess64 : %d", 
             dualStrideMore64, singleStrideMore64, singleConditionTailMore64, singleConditionNotTailLess64);
     
     return ( (dualStrideMore64 < singleStrideMore64) || (singleConditionTailMore64 && singleConditionNotTailLess64) );
 }
 
-ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTilingParam& tilingParam, gert::Shape outSize, gert::Shape outStride,
+ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(gert::TilingContext* context, AsStridedTilingParam& tilingParam, gert::Shape outSize, gert::Shape outStride,
     AsStridedTilingData& tiling)
 {
     auto outShapeSize = outSize.GetDimNum();
@@ -959,7 +959,7 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
             tilingParam.outerAxisNum = i + 1;
             tilingParam.innerAxisNum = outShapeSize - tilingParam.outerAxisNum + 1;
             if (tilingParam.innerAxisNum > TILING_NDDMA_LEN) {
-                OP_LOGD("As_Strided", "NDDMA max axis is 5! So there is no need to tile!");
+                OP_LOGD(context->GetNodeName(), "NDDMA max axis is 5! So there is no need to tile!");
                 tilingParam.outerAxisNum = outShapeSize - TILING_NDDMA_LEN;
                 tilingParam.axisOutTotalFactor = 1;
                 for (uint32_t j = 0; j < tilingParam.outerAxisNum; j++) {
@@ -970,7 +970,7 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
                 tilingParam.blockNum = tilingParam.axisOutTotalFactor > tilingParam.numCore ?
                                            tilingParam.numCore :
                                            tilingParam.axisOutTotalFactor;
-                NoTilingMergeAxis(tiling, tilingParam, outSize);
+                NoTilingMergeAxis(context, tiling, tilingParam, outSize);
                 tilingParam.tilingFlag = 1;
                 break;
             }
@@ -979,7 +979,7 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
                 if ((tilingParam.curAxisFactor % j) == 0) {
                     tilingParam.outerAxisFactor = tilingParam.curAxisFactor / j;
                     if (outSize[i] % tilingParam.outerAxisFactor == 0) {
-                        OP_LOGD("As_Strided", "Can be total tiling");
+                        OP_LOGD(context->GetNodeName(), "Can be total tiling");
                         tilingParam.innerAxisFactor = outSize[i] / tilingParam.outerAxisFactor;
                         tilingParam.tilingFlag = 1;
                         tilingParam.ubFactor = j;
@@ -990,7 +990,7 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
             }
 
             if (tilingParam.tilingFlag == 0) {
-                OP_LOGD("As_Strided", "There is no total tiling!");
+                OP_LOGD(context->GetNodeName(), "There is no total tiling!");
                 tilingParam.innerAxisFactor = tilingParam.ubSize / tilingParam.preSize;
                 tilingParam.outerAxisFactor =
                     (outSize[i] + tilingParam.innerAxisFactor - 1) / tilingParam.innerAxisFactor;
@@ -1010,7 +1010,7 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
             tilingParam.blockNum = tilingParam.axisOutTotalFactor > tilingParam.numCore ?
                                        tilingParam.numCore :
                                        tilingParam.axisOutTotalFactor;
-            MergeAxisAfterTiling(tiling, tilingParam, outSize);
+            MergeAxisAfterTiling(tiling, tilingParam, outSize, context);
 
             for (uint32_t j = 0; j <= tilingParam.tilingAxisIdx; j++) {
                 tilingParam.outStrideArr[TILING_ARRAY_LEN - tilingParam.tilingAxisIdx - 1 + j] = outStride[j];
@@ -1026,7 +1026,7 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
 
     if (tilingParam.tilingFlag == 0) {
         if (outShapeSize > TILING_NDDMA_LEN) {
-            OP_LOGD("As_Strided", "NDDMA max axis is 5! So all is no need to tile!");
+            OP_LOGD(context->GetNodeName(), "NDDMA max axis is 5! So all is no need to tile!");
             tilingParam.outerAxisNum = outShapeSize - TILING_NDDMA_LEN;
             tilingParam.axisOutTotalFactor = 1;
             for (uint32_t i = 0; i <= tilingParam.outerAxisNum - 1; i++) {
@@ -1038,9 +1038,9 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
             tilingParam.blockNum = tilingParam.axisOutTotalFactor > tilingParam.numCore ?
                                        tilingParam.numCore :
                                        tilingParam.axisOutTotalFactor;
-            NoTilingMergeAxis(tiling, tilingParam, outSize);
+            NoTilingMergeAxis(context, tiling, tilingParam, outSize);
         } else {
-            OP_LOGD("As_Strided", "No need to tile!");
+            OP_LOGD(context->GetNodeName(), "No need to tile!");
             tilingParam.axisOutTotalFactor = 1;
             tilingParam.outerAxisFactor = 1;
             tilingParam.outerAxisNum = 1;
@@ -1048,7 +1048,7 @@ ge::graphStatus AsStridedTilingClass::SingleCutOfNDDMAForAsStrided(AsStridedTili
             tilingParam.tilingAxisIdx = 0;
             tilingParam.innerAxisNum = outShapeSize;
             tilingParam.blockNum = 1;
-            MergeAxisAfterTiling(tiling, tilingParam, outSize);
+            MergeAxisAfterTiling(tiling, tilingParam, outSize, context);
             tiling.ubFactor = tilingParam.curAxisFactor;
         }
     }
@@ -1060,25 +1060,25 @@ ge::graphStatus AsStridedTilingClass::NDDMAForAsStrided(
     gert::TilingContext* context, AsStridedTilingParam& tilingParam, gert::Shape outSize, gert::Shape outStride,
     AsStridedTilingData& tiling)
 {
-    OP_LOGD(context, "Enter SingleTilingForAsStrided");
+    OP_LOGD(context->GetNodeName(), "Enter SingleTilingForAsStrided");
 
     AsStridedTilingParam tempTilingParam = tilingParam; //先保存
 
     // stride all zero
-    if (IsAllStridesZero(outStride)) {
+    if (IsAllStridesZero(context, outStride)) {
         SetAllStridesZeroTilingParam(context, outSize, tilingParam);
         SetZeroStrideTilingData(context, tilingParam);
         tilingParam.tilingKey = ALL_STRIDES_ZERO_KEY;
         return ge::GRAPH_SUCCESS; 
     }
 
-    SingleCutOfNDDMAForAsStrided(tilingParam, outSize,  outStride, tiling);
+    SingleCutOfNDDMAForAsStrided(context, tilingParam, outSize,  outStride, tiling);
 
     // move_align
-    tilingParam.movealignFlag = IsMoveAlign(outSize, outStride, tilingParam);
-    OP_LOGD("As_Strided", "MovealignFlag: %u", tilingParam.movealignFlag);
+    tilingParam.movealignFlag = IsMoveAlign(context, outSize, outStride, tilingParam);
+    OP_LOGD(context->GetNodeName(), "MovealignFlag: %u", tilingParam.movealignFlag);
     if (tilingParam.movealignFlag) {
-        MoveAlignForAsStrided(tilingParam, outSize, outStride, tiling);
+        MoveAlignForAsStrided(context, tilingParam, outSize, outStride, tiling);
         tilingParam.tilingKey += MOVEALIGN_KEY;
         return ge::GRAPH_SUCCESS;
     }
@@ -1094,12 +1094,12 @@ ge::graphStatus AsStridedTilingClass::NDDMAForAsStrided(
             tilingParam.tilingKey = WITH_GATHER_KEY;
             return ge::GRAPH_SUCCESS;
         } else {
-            OP_LOGD("As_Strided", "Exit ubGather template, because atgher index exceeds uint16 boundary.");
+            OP_LOGD(context->GetNodeName(), "Exit ubGather template, because gather index exceeds uint16 boundary.");
         }
     }
 
     // simt
-    if (IsSmallShape(outSize, tilingParam.sizeofDtype)) {
+    if (IsSmallShape(context, outSize, tilingParam.sizeofDtype)) {
         SetSimtTilingParam(context, outSize, outStride, tilingParam);
         SetSimtTilingData(context, tilingParam);
         tilingParam.tilingKey = SIMT_KEY;
@@ -1114,7 +1114,7 @@ ge::graphStatus AsStridedTilingClass::NDDMAForAsStrided(
         tilingParam = tempTilingParam;
         ProcessB64Data(outSize, outStride, tilingParam);
         // 重新进行单切分
-        SingleCutOfNDDMAForAsStrided(tilingParam, outSize,  outStride, tiling);
+        SingleCutOfNDDMAForAsStrided(context, tilingParam, outSize,  outStride, tiling);
         return ge::GRAPH_SUCCESS;
     }
 
@@ -1125,7 +1125,7 @@ ge::graphStatus AsStridedTilingClass::NDDMAForAsStrided(
     tilingParam.dualCutFlag = CheckDualCut(outStride, tilingParam);
     bool dualFlag = (tilingParam.dualCutFlag) && (tilingParam.numCore > 0) && (tilingParam.tilingFlag != 0);
     OP_LOGD(
-        "As_Strided", "dualFlag: %d, dualCutFlag = %d, numCore = %u, tilingFlag = %u", dualFlag,
+        context->GetNodeName(), "dualFlag: %d, dualCutFlag = %d, numCore = %u, tilingFlag = %u", dualFlag,
         tilingParam.dualCutFlag, tilingParam.numCore, tilingParam.tilingFlag);
     
     if (dualFlag) {
@@ -1139,7 +1139,7 @@ ge::graphStatus AsStridedTilingClass::NDDMAForAsStrided(
         DualCutAxisSeeker seeker(shape, strides, outShapeSize, tilingParam.sizeofDtype);
         bool cutSuccess = seeker.FindDualCutAxis(tilingParam.ubSizePlatForm, BUFFER_NUM);
         OP_LOGD(
-        "As_Strided", "DualCutSuccess: %d", cutSuccess);
+        context->GetNodeName(), "DualCutSuccess: %d", cutSuccess);
         if (cutSuccess) {
             seeker.GenTilingData();
             seeker.ComputeBlockTiling(tilingParam.numCore);
@@ -1156,18 +1156,18 @@ ge::graphStatus AsStridedTilingClass::NDDMAForAsStrided(
             }
 
             bool singleTailMoreDualTail = static_cast<int32_t>(tilingParam.nddmaLoop[TILING_NDDMA_LEN - 1]) > seeker.ubShape[TILING_NDDMA_LEN - 1];   // 单切分尾轴大于双切分尾轴，否则只可能相等
-            bool isStrideAffect = IsStrideAffect(tilingParam, outStride, seeker); // stride对单双切分是否有影响
+            bool isStrideAffect = IsStrideAffect(context, tilingParam, outStride, seeker); // stride对单双切分是否有影响
             bool dualTileSizeSatifyCondition = dualTileSize >= singleTileSize || dualTileSize >= DUAL_CUT_CONDITION3; // 双切分是否满足基本的搬运tileSize，更好的利用搬运带宽
 
             if(!dualTileSizeSatifyCondition) {
                 OP_LOGD(
-                    "As_Strided", "dualTileSizeSatifyCondition: %d, dualTileSize = %ld, singleTileSize = %ld", dualTileSizeSatifyCondition, dualTileSize, singleTileSize);
+                    context->GetNodeName(), "dualTileSizeSatifyCondition: %d, dualTileSize = %ld, singleTileSize = %ld", dualTileSizeSatifyCondition, dualTileSize, singleTileSize);
                 return ge::GRAPH_SUCCESS;
             }
             
             if(!isStrideAffect && !singleTailMoreDualTail) { // stride对搬运无影响并且单切分的尾轴不大于双切分，考虑连续搬出，走单切分方式
                 OP_LOGD(
-                    "As_Strided", "isStrideAffect: %d, singleTailMoreDualTail = %d", isStrideAffect, singleTailMoreDualTail);
+                    context->GetNodeName(), "isStrideAffect: %d, singleTailMoreDualTail = %d", isStrideAffect, singleTailMoreDualTail);
                 return ge::GRAPH_SUCCESS;
             }
 
@@ -1214,7 +1214,7 @@ bool CheckInputInfo(gert::TilingContext *context, gert::Shape outSize, gert::Sha
 }
 
 ge::graphStatus AsStridedTilingClass::TilingForAsStridedOfAsc(gert::TilingContext *context, uint32_t maxCoreNum, uint32_t ubSizePlatform,
-                                        AsStridedRunInfo& run_info, int64_t storageOffset)
+                                        AsStridedRunInfo& runInfo, int64_t storageOffset)
 {
     OP_LOGD("TilingForAsStridedOfAsc", "Enter TilingForAsStridedOfAsc");
 
@@ -1227,18 +1227,18 @@ ge::graphStatus AsStridedTilingClass::TilingForAsStridedOfAsc(gert::TilingContex
     auto xTensorShape = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, xTensorShape);
     const gert::Shape& xShape = xTensorShape->GetStorageShape();
-    OP_CHECK_IF(run_info.out_size.GetDimNum() > VALID_DIM, OP_LOGE(context->GetNodeName(), 
+    OP_CHECK_IF(runInfo.outputSize.GetDimNum() > VALID_DIM, OP_LOGE(context->GetNodeName(), 
                                     "The output size dim is larger than 8, the max dim is 8!"), return ge::GRAPH_FAILED);
 
     // To check input data can cover output
-    OP_CHECK_IF(!CheckInputInfo(context, run_info.out_size, run_info.out_stride, xShape, tilingParam),
+    OP_CHECK_IF(!CheckInputInfo(context, runInfo.outputSize, runInfo.outputStride, xShape, tilingParam),
                     OP_LOGE(context->GetNodeName(),
                     "The input info check failed!"), return ge::GRAPH_FAILED);
 
-    if (run_info.out_size.GetShapeSize() == 0) {
+    if (runInfo.outputSize.GetShapeSize() == 0) {
         context->SetBlockDim(1);
         context->SetTilingKey(EMPTY_TENSOR_KEY);
-        OP_LOGI("As_Strided", "Output is an empty tensor, return.");
+        OP_LOGI(context->GetNodeName(), "Output is an empty tensor, return.");
         return ge::GRAPH_SUCCESS;
     }
     auto xTensorType = context->GetInputDesc(0);
@@ -1252,7 +1252,7 @@ ge::graphStatus AsStridedTilingClass::TilingForAsStridedOfAsc(gert::TilingContex
     tilingParam.tilingKey = tilingTypeKeyMap[dataType];
 
     ge::graphStatus resOfTiling = ge::GRAPH_FAILED;
-    resOfTiling = NDDMAForAsStrided(context, tilingParam, run_info.out_size, run_info.out_stride, tilingData);
+    resOfTiling = NDDMAForAsStrided(context, tilingParam, runInfo.outputSize, runInfo.outputStride, tilingData);
     OP_CHECK_IF(
         resOfTiling != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "Tiling fail."), return ge::GRAPH_FAILED);
 
@@ -1266,7 +1266,7 @@ ge::graphStatus AsStridedTilingClass::TilingForAsStridedOfAsc(gert::TilingContex
     currentWorkspace[0] = usrSize + sysWorkspaceSize;
     context->SetBlockDim(tilingParam.blockNum);
     context->SetTilingKey(tilingParam.tilingKey);
-    OP_LOGI("As_Strided", "TilingForAsStridedOfAsc success, blockNum:%u, tilingKey:%u.",
+    OP_LOGI(context->GetNodeName(), "TilingForAsStridedOfAsc success, blockNum:%u, tilingKey:%u.",
             tilingParam.blockNum, tilingParam.tilingKey);
     return ge::GRAPH_SUCCESS;
 }
@@ -1295,25 +1295,25 @@ static ge::graphStatus TilingForAsStridedArch35(gert::TilingContext* context)
       storage_offset = 0;
     }
 
-    AsStridedRunInfo run_info;
-    OP_CHECK_IF(!GetSizeAndStride(context, run_info),
+    AsStridedRunInfo runInfo;
+    OP_CHECK_IF(!GetSizeAndStride(context, runInfo),
                     OP_LOGE(context->GetNodeName(), "get const of Size/Stride failed"),
                     return ge::GRAPH_FAILED);
     
-    OP_LOGI("AsStridedOutSizeInfoMath", "the out size is:[%s].", Ops::Base::ToString(run_info.out_size).c_str());
-    OP_LOGI("AsStridedOutStridedInfoMath", "the out strided is:[%s].", Ops::Base::ToString(run_info.out_stride).c_str());
+    OP_LOGI("AsStridedOutSizeInfoMath", "the out size is:[%s].", Ops::Base::ToString(runInfo.outputSize).c_str());
+    OP_LOGI("AsStridedOutStridedInfoMath", "the out strided is:[%s].", Ops::Base::ToString(runInfo.outputStride).c_str());
     OP_LOGI("AsStridedStorageOffset", "the storage offset is:[%ld].", storage_offset);
 
     // do merge
-    MergeAxis(run_info);
+    MergeAxis(runInfo);
     OP_LOGI(context->GetNodeName(), "the input shape is:[%s].", Ops::Base::ToString(x_shape).c_str());
-    OP_LOGI(context->GetNodeName(), "the adjusted output shape is:[%s].", Ops::Base::ToString(run_info.out_size).c_str());
-    OP_LOGI(context->GetNodeName(), "the adjusted output stride is:[%s].", Ops::Base::ToString(run_info.out_stride).c_str());
+    OP_LOGI(context->GetNodeName(), "the adjusted output shape is:[%s].", Ops::Base::ToString(runInfo.outputSize).c_str());
+    OP_LOGI(context->GetNodeName(), "the adjusted output stride is:[%s].", Ops::Base::ToString(runInfo.outputStride).c_str());
 
     uint32_t maxCoreNum = compile_info->maxCoreNum;
     uint32_t ubSizePlatform = compile_info->ubSizePlatform;
     AsStridedTilingClass tiling;
-    return tiling.TilingForAsStridedOfAsc(context, maxCoreNum, ubSizePlatform, run_info, storage_offset);
+    return tiling.TilingForAsStridedOfAsc(context, maxCoreNum, ubSizePlatform, runInfo, storage_offset);
 }
 
 static ge::graphStatus TilingPrepareForAsStridedArch35(gert::TilingParseContext* context)
