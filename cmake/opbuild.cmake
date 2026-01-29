@@ -191,3 +191,59 @@ function(gen_aclnn_with_opdef)
     target_include_directories(opbuild_gen_aclnn_all PRIVATE ${OPAPI_INCLUDE})
   endif()
 endfunction()
+
+
+function(opbuild_aicpu_ini)
+ 	   message(STATUS "Opbuild generating sources")
+     message("ARGN: ${ARGN}")
+ 	   cmake_parse_arguments(OPBUILD "" "OUT_DIR;PROJECT_NAME;ACCESS_PREFIX;ENABLE_SOURCE" "OPS_SRC" ${ARGN})
+ 	   message("param CMAKE_CXX_COMPILER ${CMAKE_CXX_COMPILER}")
+ 	   message("==zq== ASCEND_CANN_PACKAGE_PATH :${ASCEND_CANN_PACKAGE_PATH}")
+ 	   message("param CMAKE_CURRENT_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}")
+ 	   message("param OPBUILD_OPS_SRC ${OPBUILD_OPS_SRC}")
+ 	   message("param OPBUILD_OUT_DIR ${OPBUILD_OUT_DIR}")
+ 	 
+ 	   execute_process(COMMAND ${CMAKE_CXX_COMPILER} -g -fPIC -shared -std=c++11 ${OPBUILD_OPS_SRC} -D_GLIBCXX_USE_CXX11_ABI=0
+ 	                   -I ${ASCEND_CANN_PACKAGE_PATH}/include -I ${CMAKE_CURRENT_SOURCE_DIR}/op_kernel -L ${ASCEND_CANN_PACKAGE_PATH}/lib64 -lexe_graph -lregister -ltiling_api
+ 	                   -o ${OPBUILD_OUT_DIR}/libaicpu_ops.so
+ 	                   RESULT_VARIABLE EXEC_RESULT
+ 	                   OUTPUT_VARIABLE EXEC_INFO
+ 	                   ERROR_VARIABLE  EXEC_ERROR
+ 	   )
+ 	 
+ 	   if (${EXEC_RESULT})
+ 	     message("build ops lib info: ${EXEC_INFO}")
+ 	     message("build ops lib error: ${EXEC_ERROR}")
+ 	     message(FATAL_ERROR "opbuild run failed!")
+ 	   endif()
+ 	   set(proj_env "")
+ 	   set(prefix_env "")
+ 	   if (NOT "${OPBUILD_PROJECT_NAME}x" STREQUAL "x")
+ 	     set(proj_env "OPS_PROJECT_NAME=${OPBUILD_PROJECT_NAME}")
+ 	   endif()
+ 	   if (NOT "${OPBUILD_ACCESS_PREFIX}x" STREQUAL "x")
+ 	     set(prefix_env "OPS_DIRECT_ACCESS_PREFIX=${OPBUILD_ACCESS_PREFIX}")
+ 	   endif()
+ 	 
+ 	   set(ENV{ENABLE_SOURCE_PACAKGE} ${OPBUILD_ENABLE_SOURCE})
+ 	 
+ 	   message("===zq=== op_build dir: ${ASCEND_CANN_PACKAGE_PATH}/tools/opbuild/op_build ")
+ 	   message("===zq=== proj_env: ${proj_env} ")
+ 	   message("===zq=== prefix_env: ${prefix_env} ")
+     message("===zq=== OPBUILD_PROJECT_NAME: ${OPBUILD_PROJECT_NAME} ")
+ 	 
+ 	   execute_process(COMMAND ${proj_env} ${prefix_env} ${ASCEND_CANN_PACKAGE_PATH}/toolkit/tools/opbuild/op_build
+ 	                           ${OPBUILD_OUT_DIR}/libaicpu_ops.so ${OPBUILD_OUT_DIR}  --aicpu
+ 	                   RESULT_VARIABLE EXEC_RESULT
+ 	                   OUTPUT_VARIABLE EXEC_INFO
+ 	                   ERROR_VARIABLE  EXEC_ERROR
+ 	   )
+ 	 
+ 	   unset(ENV{ENABLE_SOURCE_PACAKGE})
+ 	   message("===zq==== EXEC_RESULT: ${EXEC_RESULT}")
+ 	   if (${EXEC_RESULT})
+ 	     message("opbuild ops info: ${EXEC_INFO}")
+ 	     message("opbuild ops error: ${EXEC_ERROR}")
+ 	   endif()
+ 	   message(STATUS "Opbuild generating sources - done")
+ 	 endfunction()
