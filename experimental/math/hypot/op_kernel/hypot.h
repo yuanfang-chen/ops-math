@@ -228,8 +228,8 @@ public:
             inputBuf.FreeTensor<T>(inputLocal);
             outBuf.EnQue<T>(outLocal);
             outLocal = outBuf.DeQue<T>();
-            DataCopyExtParams storeParams{blockCount, blockLen, 0, 0, 0};
-            DataCopyPad(outGm[outputIdx], outLocal, storeParams);
+            DataCopyExtParams store3Params{blockCount, blockLen, 0, 0, 0};
+            DataCopyPad(outGm[outputIdx], outLocal, store3Params);
             outBuf.FreeTensor<T>(outLocal);
             currLine += n_lines_per_iter;
         }
@@ -414,6 +414,7 @@ public:
         uint32_t blockLen = iterSize * sizeof(T);
         DataCopyExtParams copyParams{blockCount, blockLen, 0, 0, 0};
         DataCopyPadExtParams<T> pad2Params{false, 0, 0, 0};
+        DataCopyExtParams storeRowParams{blockCount, blockLen, 0, 0, 0};
         LocalTensor<T> otherLocal = otherBuf.AllocTensor<T>();
         DataCopyPad(otherLocal, otherGm[offset], copyParams, pad2Params);
         otherBuf.EnQue<T>(otherLocal);
@@ -430,10 +431,11 @@ public:
             ComputeWithCastSplit(outLocal, inputLocal, otherLocal, tmpBuf, iterSize);
 
             inputBuf.FreeTensor<T>(inputLocal);
+
             outBuf.EnQue<T>(outLocal);
             outLocal = outBuf.DeQue<T>();
-            DataCopyExtParams storeParams{blockCount, blockLen, 0, 0, 0};
-            DataCopyPad(outGm[outputIdx], outLocal, storeParams);
+
+            DataCopyPad(outGm[outputIdx], outLocal, storeRowParams);
             outBuf.FreeTensor<T>(outLocal);
         }
         otherBuf.FreeTensor<T>(otherLocal);
