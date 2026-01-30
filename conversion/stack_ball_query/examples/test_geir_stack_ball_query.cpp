@@ -26,7 +26,7 @@
 #include "ge_ir_build.h"
 
 #include "nn_other.h"
-#include "../op_graph/is_finite_proto.h"
+#include "../op_graph/stack_ball_query_proto.h"
 
 #define FAILED -1
 #define SUCCESS 0
