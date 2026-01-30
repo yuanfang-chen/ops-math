@@ -48,3 +48,4 @@ drop_out_v3([#539](https://gitcode.com/cann/ops-math/pull/539))等。
 - experimental目录算子使用代码仓自带op_api执行时报错。([Issue143](https://gitcode.com/cann/ops-math/issues/143))
 - 算子部署路径与指定vendor_name不一致。([Issue86](https://gitcode.com/cann/ops-math/issues/86))
 - 算子配置文件及文件夹无法自动创建。([Issue82](https://gitcode.com/cann/ops-math/issues/82))
+
