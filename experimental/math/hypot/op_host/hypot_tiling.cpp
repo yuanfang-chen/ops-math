@@ -121,7 +121,6 @@ static uint64_t CalcTilingKey(bool isBroadcast, int need_broadcast_dims, uint8_t
             }
         } else if (nOutputDims == 3) {
             int D = arr[0];
-            int H = arr[1];
             int W = arr[2];
             if (W < max_size_per_iter) {
                 use_sca = false;
