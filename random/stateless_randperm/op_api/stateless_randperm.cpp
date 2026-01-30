@@ -35,12 +35,28 @@ static const aclTensor *StatelessRandpermAiCpu(const aclTensor *n, const aclTens
   CHECK_RET(ret == ACLNN_SUCCESS, nullptr);
   return out;
 }
+
+// AICORE算子kernel
+static const aclTensor *StatelessRandpermAiCore(const aclTensor *n, const aclTensor *seed,
+                                 const aclTensor *offset, int64_t layout, op::DataType dstDtype, aclTensor *out,
+                                 aclOpExecutor *executor) {
+  L0_DFX(StatelessRandpermAiCore, n, seed, offset, layout, dstDtype, out);
+  auto ret = ADD_TO_LAUNCHER_LIST_AICORE(StatelessRandperm, OP_ATTR_NAMES({"layout", "dtype"}),
+                                        OP_INPUT(n, seed, offset),
+                                        OP_OUTPUT(out), OP_ATTR(layout, dstDtype));
+  CHECK_RET(ret == ACLNN_SUCCESS, nullptr);
+  return out;
+}
  
 const aclTensor *StatelessRandperm(op::Shape shape, const aclTensor *n, const aclTensor *seed,
                                  const aclTensor *offset, int64_t layout, op::DataType dtype,
                                  aclOpExecutor *executor) {
   auto out = executor->AllocTensor(shape, dtype);
-  return StatelessRandpermAiCpu(n, seed, offset, layout, dtype, out, executor);
+  if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+    return StatelessRandpermAiCore(n, seed, offset, layout, dtype, out, executor);
+  } else {
+    return StatelessRandpermAiCpu(n, seed, offset, layout, dtype, out, executor);
+  }
 }
 
 }  // namespace l0op
