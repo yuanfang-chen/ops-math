@@ -1137,6 +1137,30 @@ ge::graphStatus PadACTiling::Init()
     return ge::GRAPH_SUCCESS;
 }
 
+ge::graphStatus PadACTiling::ConstantFp8ValidatePaddings()
+{
+    OP_LOGD(constant_, "Start PadACTiling ConstantFp8ValidatePaddings.");
+    // fp8 输入数据类型时，pad数组中不能有负数
+    size_t frontDimNum = paddings_.padFront.GetDimNum();
+    for (size_t i = 0; i < frontDimNum; i++) {
+        int64_t frontValue = paddings_.padFront.GetDim(i);
+        if (frontValue < 0) {
+            OP_LOGD(context_, "ConstantFp8ValidatePaddings padFront contains negative value at index %zu: %ld", i, frontValue);
+            return ge::GRAPH_FAILED;
+        }
+    }
+
+    size_t backDimNum = paddings_.padBack.GetDimNum();
+    for (size_t i = 0; i < backDimNum; i++) {
+        int64_t backValue = paddings_.padBack.GetDim(i);
+        if (backValue < 0) {
+            OP_LOGD(context_, "ConstantFp8ValidatePaddings padBack contains negative value at index %zu: %ld", i, backValue);
+            return ge::GRAPH_FAILED;
+        }
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
 ge::graphStatus PadACTiling::DoTilingModeEdge()
 {
     OP_CHECK_IF(
@@ -1217,6 +1241,11 @@ ge::graphStatus PadACTiling::DoTilingModeCircular()
 
 ge::graphStatus PadACTiling::DoTilingModeConstant()
 {
+    if (paramsDtype_ == ge::DT_HIFLOAT8 || paramsDtype_ == ge::DT_FLOAT8_E5M2 ||
+        paramsDtype_ == ge::DT_FLOAT8_E4M3FN || paramsDtype_ == ge::DT_FLOAT8_E8M0) {
+            OP_CHECK_IF(ConstantFp8ValidatePaddings() == ge::GRAPH_FAILED, OP_LOGE(context_, "PadACTiling Constant Fp8ValidatePaddings error"),
+                        return ge::GRAPH_FAILED);
+        }
     OP_CHECK_IF(
         DimensionCollapse() == ge::GRAPH_FAILED, OP_LOGE(context_, "PadACTiling Constant Collapse error."),
         return ge::GRAPH_FAILED);

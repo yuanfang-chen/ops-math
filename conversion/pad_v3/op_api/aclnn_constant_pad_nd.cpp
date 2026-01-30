@@ -51,7 +51,12 @@ static const std::initializer_list<DataType> DTYPE_SUPPORT_910D_LIST = {DataType
                                                                           DataType::DT_UINT32, DataType::DT_UINT16,
                                                                           DataType::DT_UINT8, DataType::DT_BOOL,
                                                                           DataType::DT_COMPLEX64, DataType::DT_COMPLEX128,
-                                                                          DataType::DT_BF16};
+                                                                          DataType::DT_BF16, DataType::DT_HIFLOAT8,
+                                                                          DataType::DT_FLOAT8_E5M2, DataType::DT_FLOAT8_E4M3FN,
+                                                                          DataType::DT_FLOAT8_E8M0};
+
+static const std::initializer_list<DataType> DTYPE_SUPPORT_FP8_LIST = {DataType::DT_HIFLOAT8, DataType::DT_FLOAT8_E5M2,
+                                                                        DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT8_E8M0}
 
 static const size_t DIM_BOUND = 8;
 static const size_t SIZE_T_TWICE = 2;
@@ -163,6 +168,21 @@ static bool Checkformat(const aclTensor *self, const aclTensor *out) {
   return true;
 }
 
+static bool CheckPadForFp8(const aclTensor *self, const aclIntArray *pad) {
+  size_t padLen = pad->Size();
+  // self的数据类型为fp8时，pad数组中不能有负数
+  if (CheckType(self->GetDataType, DTYPE_SUPPORT_FP8_LIST)) {
+    for (size_t i = 0; i < padLen; i++) {
+      if((*pad)[i] < 0) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "For fp8 data type, pad array cannot contain negative values.");
+        return false;
+      }
+    }
+    return true;  // 校验通过
+  }
+  return true;  //非fp8
+}
+
 static aclnnStatus CheckParams(const aclTensor *self, const aclIntArray *pad,
                                const aclScalar *value, const aclTensor *out, int &signSymbol) {
   // 1. 检查参数是否为空指针
@@ -173,6 +193,9 @@ static aclnnStatus CheckParams(const aclTensor *self, const aclIntArray *pad,
 
   // 3. 检查format是否满足约束
   CHECK_COND(Checkformat(self, out), ACLNN_ERR_PARAM_INVALID, "CheckFormat failed!");
+
+  // 4. 检查pad是否满足约束
+  CHECK_COND(CheckPadForFp8(self, pad), ACLNN_ERR_PARAM_INVALID, "CheckPadForFp8 failed!");
 
   // 4. 检查shape是否满足约束
   CHECK_COND(CheckShape(self, pad, out, signSymbol), ACLNN_ERR_PARAM_INVALID, "CheckShape failed!");
@@ -275,6 +298,19 @@ static aclnnStatus DoPadV3(const aclTensor* self, const aclIntArray* noneNegPad,
     // 将bool类型承输入self的转换成int8的数据类型
     selfCasted = l0op::Cast(selfContiguous, dataType, executor);
     CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  }
+
+  if (CheckType(self->GetDataType(), DTYPE_SUPPORT_FP8_LIST)) {
+    const uint8_t* valueData = reinterpret_cast<const uint8_t*>(value->GetData());
+    size_t valueDataSize = op::TypeSize(value->GetDataType());
+    for (size_t i = 0; i < valueDataSize; i++) {
+      uint8_t valueDataIdx = valueData[i];
+      CHECK_COND(valueDataIdx == 0, ACLNN_ERR_PARAM_INVALID, "Fp8 only support pad constant value 0.");
+    }
+    // 调用l0算子PadV3进行计算
+    (*padV3Result) = l0op::PadV3(selfCasted, padTensor, nullptr, MODE, true, executor);
+    CHECK_RET(padV3Result != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    return ACLNN_SUCCESS;
   }
 
   // 将value转换为tensor，并且数据类型转换为self的数据类型
