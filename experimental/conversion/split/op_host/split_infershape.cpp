@@ -42,7 +42,7 @@ struct SplitSetOutputParams {
     int64_t indicesOrSections[INDICES_LIMIT];
     int64_t axis;
 };
-static ge::graphStatus UpdateShapeY(gert::InferShapeContext* context, size_t idxY, std::vector<int64_t> yDims) {
+static ge::graphStatus UpdateShapeY(gert::InferShapeContext* context, size_t idxY, const std::vector<int64_t>& yDims) {
     gert::Shape* yShape = context->GetOutputShape(idxY);
     OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
     yShape->SetDimNum(yDims.size());
