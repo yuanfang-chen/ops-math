@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file add_example.cpp
+ * \file acos_def.cpp
  * \brief
  */
 #include "register/op_def_registry.h"

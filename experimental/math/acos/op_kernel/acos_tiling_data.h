@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file add_example_tiling_data.h
- * \brief tiling data struct
+ * \file acos_tiling_data.h
+ * \brief
  */
 
 #ifndef _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
