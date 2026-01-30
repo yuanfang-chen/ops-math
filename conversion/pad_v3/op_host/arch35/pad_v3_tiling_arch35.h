@@ -69,6 +69,7 @@ private:
     std::string ToString(const T* value, size_t size);
     ge::graphStatus Init();              // 获取coreNum,ubSize,vecSize,cacheLineSize,blockSize
     ge::graphStatus GetShapeAttrsInfo(); // 获取校验入参和shape信息
+    ge::graphStatus ConstantFp8ValidatePaddings();
 
     ge::graphStatus CheckModeInputParam(int64_t inShapeV, int64_t padFront, int64_t padBack);
     ge::graphStatus DimensionCollapse();              // constant合轴
