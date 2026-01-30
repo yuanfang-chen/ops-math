@@ -32,7 +32,7 @@ using namespace Ops::Math::OpTiling;
 constexpr uint32_t BLOCK_SIZE = 32;
 constexpr uint32_t TILE_SPLIT_NUM = 1024;
 constexpr uint32_t DATA_NUM_32B = 3;
-constexpr uint32_t DATA_NUM_16B = 5;
+constexpr uint32_t DATA_NUM_16B = 12;
 constexpr uint32_t DATA_NUM_8B = 12;
 constexpr uint32_t SINGLE_BUFFER_NUM = 1;
 constexpr uint32_t DOUBLE_BUFFER_NUM = 2;
