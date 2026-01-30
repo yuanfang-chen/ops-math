@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file add_example_tiling_key.h
- * \brief add_example tiling key declare
+ * \file acos_tiling_key.h
+ * \brief acos tiling key declare
  */
 
 #ifndef __ACOS_TILING_KEY_H__

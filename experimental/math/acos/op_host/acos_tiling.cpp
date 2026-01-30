@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file add_example_tiling.cpp
+ * \file acos_tiling.cpp
  * \brief
  */
 
@@ -25,8 +25,8 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 constexpr int32_t BUFFER_NUM = 2;
-static const int64_t MULTI_CORE_SHAPE_SIZE_LIMIT = 2048; // 2k x 8字节 * OP_COEXISTING_NUM小于192k
-static const uint32_t OP_COEXISTING_NUM = 8;             // 算子计算过程中需要用到的Tensor内存数量
+static const int64_t MULTI_CORE_SHAPE_SIZE_LIMIT = 2048;             // 2k x 8字节 * OP_COEXISTING_NUM小于192k
+static const uint32_t OP_COEXISTING_NUM = 8;                         // 算子计算过程中需要用到的Tensor内存数量
 constexpr uint32_t g_dataSize[] = {4, 2, 1, 4, 1, 2, 2, 8, 4, 1, 4}; // 数据类型占用字节数，数组下标参考ge::DataType
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
@@ -60,6 +60,9 @@ static void CalcTilingData(
     AcosTilingData& tiling)
 {
     if (dtype_x > ge::DataType::DT_DOUBLE) {
+        return;
+    }
+    if (coreNum == 0) {
         return;
     }
     uint64_t tileBufferLen = ubSize / (g_dataSize[dtype_x] * OP_COEXISTING_NUM);

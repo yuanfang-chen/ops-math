@@ -12,6 +12,7 @@
  * \file acos.h
  * \brief
  */
+
 #ifndef ACOS_H
 #define ACOS_H
 
@@ -142,7 +143,7 @@ __aicore__ inline void Acos<T>::Compute(uint64_t progress, uint64_t tileLength)
     LocalTensor<T> outputTempTensor = outputTempBuf.Get<T>();
     LocalTensor<uint8_t> xSign = xSignMask.Get<uint8_t>();
     LocalTensor<uint8_t> xBoudryMark = xBoudryMarkMask.Get<uint8_t>();
-
+    
     // 提取正负值标记，小于0标记符号位，然后取绝对值进行计算
     CompareScalar(xSign, xLocal, (T)0.0, AscendC::CMPMODE::LT, tileLength);
     Abs(xLocal, xLocal, tileLength);
@@ -162,11 +163,11 @@ __aicore__ inline void Acos<T>::Compute(uint64_t progress, uint64_t tileLength)
     Adds(outputTempTensor, outputTempTensor, (T)halfPi, tileLength);
 
     // 根据边界值掩码小于Boudry取yLocal计算结果，大于Boudry取outputTempTensor结果
-    Select(yLocal, xBoudryMark, yLocal, outputTempTensor, SELMODE::VSEL_CMPMASK_SPR, tileLength);
+    Select(yLocal, xBoudryMark, yLocal, outputTempTensor, SELMODE::VSEL_TENSOR_TENSOR_MODE, tileLength);
 
     // arcsin(-x) = -arcsin(x), 根据符号标记合并还原计算负值情况
     Muls(outputTempTensor, yLocal, (T)(-1.0), tileLength);
-    Select(yLocal, xSign, outputTempTensor, yLocal, SELMODE::VSEL_CMPMASK_SPR, tileLength);
+    Select(yLocal, xSign, outputTempTensor, yLocal, SELMODE::VSEL_TENSOR_TENSOR_MODE, tileLength);
 
     // arccos(x) = halfPi - arcsin(x)
     Muls(yLocal, yLocal, (T)(-1.0), tileLength);

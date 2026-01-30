@@ -71,12 +71,12 @@ TEST_F(AcosTest, test_case_0)
     tilingDatafromBin->tailCoreNum = 4;
     tilingDatafromBin->formerCoreDataNum = 1600;
     tilingDatafromBin->tailCoreDataNum = 1536;
-    tilingDatafromBin->formerCoreLoopCount = 25;
-    tilingDatafromBin->formerCoreFormerDataNum = 64; // 测试发现CPU上做Select选择的时候如果单片数据超过256字节会出错
-    tilingDatafromBin->formerCoreTailDataNum = 64; // 测试发现CPU上做Select选择的时候如果单片数据超过256字节会出错
-    tilingDatafromBin->tailCoreLoopCount = 24;
-    tilingDatafromBin->tailCoreFormerDataNum = 64;
-    tilingDatafromBin->tailCoreTailDataNum = 64;
+    tilingDatafromBin->formerCoreLoopCount = 1;
+    tilingDatafromBin->formerCoreFormerDataNum = 1600; // 测试发现CPU上做Select选择的时候如果单片数据超过256字节会出错
+    tilingDatafromBin->formerCoreTailDataNum = 1600; // 测试发现CPU上做Select选择的时候如果单片数据超过256字节会出错
+    tilingDatafromBin->tailCoreLoopCount = 1;
+    tilingDatafromBin->tailCoreFormerDataNum = 1536;
+    tilingDatafromBin->tailCoreTailDataNum = 1536;
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
 
