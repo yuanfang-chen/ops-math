@@ -8,7 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#pragma once
+#ifndef RANDOM_UNIFORM_V2_H
+#define RANDOM_UNIFORM_V2_H
 
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
@@ -92,3 +93,4 @@ __aicore__ inline void RandomUniformV2Op<T>::Process()
     }
 }
 } // namespace RandomUniformV2
+#endif

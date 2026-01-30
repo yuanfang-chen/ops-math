@@ -14,10 +14,8 @@
  */
 
 #include <algorithm>
-#include "exe_graph/runtime/shape.h"
 #include "platform/platform_infos_def.h"
 #include "op_host/tiling_templates_registry.h"
-#include "register/op_def_registry.h"
 #include "log/log.h"
 #include "util/math_util.h"
 #include "op_common/op_host/util/platform_util.h"

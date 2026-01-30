@@ -8,7 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#pragma once
+#ifndef RANDOM_KERNEL_BASE_H
+#define RANDOM_KERNEL_BASE_H
 
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
@@ -367,3 +368,4 @@ __aicore__ inline void RandomKernelBaseOp::GenRandomSIMD(LocalTensor<uint32_t> r
 }
 
 } // namespace RandomKernelBase
+#endif 
