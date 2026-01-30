@@ -20,7 +20,7 @@ __global__ __aicore__ void asinh(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADD
 {
     REGISTER_TILING_DEFAULT(AsinhTilingData);
     GET_TILING_DATA_WITH_STRUCT(AsinhTilingData, tilingData, tiling);
-    NsAsinh::Asinh<D_T_X> op; // 算子kernel实例获取
-    op.Init(x, y, &tilingData);      // 算子kernel实例初始化
-    op.Process();                       // 算子kernel实例执行
+    NsAsinh::Asinh<D_T_X> op;   // 算子kernel实例获取
+    op.Init(x, y, &tilingData); // 算子kernel实例初始化
+    op.Process();               // 算子kernel实例执行
 }

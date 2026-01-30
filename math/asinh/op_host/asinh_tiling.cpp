@@ -112,7 +112,7 @@ static ge::graphStatus AsinhTilingFunc(gert::TilingContext* context)
         return ge::GRAPH_FAILED);
 
     // 4、设置tiling信息
-    AsinhTilingData* tiling = context->GetTilingData<AcosTilingData>();
+    AsinhTilingData* tiling = context->GetTilingData<AsinhTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     CalcTilingData(totalLength, dtype_x, coreNum, ubSize, *tiling);
     context->SetBlockDim(tiling->formerCoreNum + tiling->tailCoreNum);

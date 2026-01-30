@@ -9,10 +9,18 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-file(GLOB CURRENT_DIRS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
-list(REMOVE_ITEM CURRENT_DIRS tests)
-foreach(SUB_DIR ${CURRENT_DIRS})
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${SUB_DIR}/CMakeLists.txt")
-        add_subdirectory(${SUB_DIR})
-    endif()
+add_all_modules_sources(OPTYPE asinh ACLNNTYPE aclnn_exclude)
+ 	 
+file(GLOB SUBDIRECTORIES LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
+# 遍历子目录
+foreach(SUBDIR ${SUBDIRECTORIES})
+# 检查是否跳过目录
+if("${SUBDIR}" STREQUAL "fast_kernel_launch_example")
+    continue()
+endif()
+
+# 检查子目录中是否存在 CMakeLists.txt
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SUBDIR}/CMakeLists.txt)
+    add_subdirectory(${SUBDIR})
+endif()
 endforeach()

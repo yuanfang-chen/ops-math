@@ -19,7 +19,7 @@ class Asinh : public OpDef {
 public:
     explicit Asinh(const char* name) : OpDef(name)
     {
-        this->Input("x")                                       // 输入x1定义
+        this->Input("x")                                        // 输入x定义
             .ParamType(REQUIRED)                                // 必选输入
             .DataType({ge::DT_FLOAT})             // 支持数据类型
             .Format({ge::FORMAT_ND})             // 支持format格式
