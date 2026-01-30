@@ -501,11 +501,6 @@ void PadACTiling::CalculateTilingKeyCircular()
 
         TilingInfoTuneForNormal(lastShapeSizeAlign);
     } else {
-        if (dimNum_ > PAD_DIM_INDEX_FOURTH ||
-            (dimNum_ == PAD_DIM_INDEX_FOURTH && (tilingData_->leftPad[0] != 0 || rightPad_[0] != 0))) {
-            tilingKey_ = CIRCULAR_SIMT_BRANCH;
-            return;
-        }
         // (inputUb + outputUb + 2*blockSize) * 2 + VL
         additionTileSize_ = vectorSize_;
         bufferSize_ = GetSizeOfBlockAlign(
