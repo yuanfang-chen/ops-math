@@ -20,6 +20,8 @@
 
 #include <cstdint>
 
+namespace optiling {
+
 // 常量定义
 constexpr uint32_t BUFFER_NUM = 2;          // double buffer
 constexpr uint32_t UB_BUFFER_FACTOR = 4;    // UB布局 每个元素 input 占一个字节，开double buffer  workBuffer 占两个字节
@@ -37,12 +39,12 @@ constexpr uint32_t MODE_KRK = 4;
 constexpr uint32_t MODE_GENERAL = 5;
 
 struct ReduceAllTilingData {
-    // ========== Gm信息 ==========
     uint64_t totalInputSize;
     uint64_t totalOutputSize;
     uint64_t workGmSize;
     uint32_t fusedDimCount;
     uint32_t reduceMode;
+    uint32_t ubSize;
     uint32_t tileSize;
     uint32_t coreNum;
     uint64_t elementsPerCore;
@@ -52,5 +54,7 @@ struct ReduceAllTilingData {
     uint32_t inputStrides[MAX_DIMS];
     uint32_t outputStrides[MAX_DIMS];
 };
+
+}
 
 #endif  // REDUCE_ALL_TILING_DATA_H_

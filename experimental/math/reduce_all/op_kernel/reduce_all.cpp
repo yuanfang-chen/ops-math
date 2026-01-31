@@ -14,6 +14,7 @@
  */
 
 #include "reduce_all.h"
+using namespace optiling;
 
 template <uint32_t schMode>
 __global__ __aicore__ void reduce_all(GM_ADDR self, GM_ADDR out, GM_ADDR workspace, GM_ADDR tiling)

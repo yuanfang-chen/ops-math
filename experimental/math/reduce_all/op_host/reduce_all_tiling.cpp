@@ -377,6 +377,7 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
         tiling->workGmSize = AlignUp64(static_cast<uint64_t>(tiling->totalOutputSize), 64);
 
         tiling->coreNum = 1;
+        tiling->ubSize = ubSize;
         tiling->tileSize = ComputeMaxTileSize(ubSize);
         tiling->elementsPerCore = 0;
         tiling->largeCoreCount = 0;
@@ -432,6 +433,9 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
 
     // 模式选择
     tiling->reduceMode = DetermineReduceMode(fusedIsReduce, isFullReduce);
+    
+    // ubSize
+    tiling->ubSize = ubSize;
 
     // tileSize
     tiling->tileSize = ComputeMaxTileSize(ubSize);

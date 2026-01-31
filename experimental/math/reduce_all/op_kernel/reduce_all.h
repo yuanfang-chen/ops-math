@@ -30,6 +30,7 @@
 namespace NsReduceAll {
 
 using namespace AscendC;
+using namespace optiling;
 
 class KernelReduceAll {
 public:
@@ -55,20 +56,25 @@ private:
     uint32_t coreNum_;
     uint64_t myStart_;
     uint64_t myCount_;
+    uint32_t ubSize_;
     uint32_t tileSize_;
     uint64_t workGmSize_;
     uint64_t totalOutputSize_;
     uint64_t totalInputSize_;
+    uint64_t alignedWorkspace_;
 
     __aicore__ inline void InitOutputAndWorkGm(GM_ADDR workGM, GM_ADDR outGM);
     __aicore__ inline void ComputeCoreRange();
     __aicore__ inline void FillOneInt8(LocalTensor<int8_t>& dst, uint32_t count);
+    __aicore__ inline void FillOneHalf(LocalTensor<half>& dst, uint32_t count);
 
     __aicore__ inline uint32_t AlignUp(uint32_t value, uint32_t alignment);
+    __aicore__ inline uint32_t AlignDown(uint32_t value, uint32_t alignment);
     __aicore__ inline uint32_t GlobalIdxToOutputIdx(uint64_t globalIdx);
 
     __aicore__ inline void TileCopyIn(uint64_t gmOffset, uint32_t copySize);
     __aicore__ inline void CopyWorkGmToOutput();
+    __aicore__ inline void CopyWorkGmToOutputV2();
 
     __aicore__ inline void ProcessAllReduce();
     __aicore__ inline void ProcessRK();
@@ -81,14 +87,18 @@ private:
 
 __aicore__ inline void KernelReduceAll::Init(GM_ADDR selfGM, GM_ADDR outGM, GM_ADDR workspace,
                                               const ReduceAllTilingData* tilingData) {
+
     tiling_ = tilingData;
+    ubSize_ = tiling_->ubSize;
     coreId_ = GetBlockIdx();
     coreNum_ = tiling_->coreNum;
     tileSize_ = tiling_->tileSize;
+    workGmSize_ = tiling_->workGmSize;
+    totalInputSize_  = tiling_->totalInputSize;
     totalOutputSize_ = tiling_->totalOutputSize;
+    alignedWorkspace_ = ((reinterpret_cast<uint64_t>(workspace) + 63) / 64) * 64;
 
-    uint64_t alignedWorkspace = ((reinterpret_cast<uint64_t>(workspace) + 63) / 64) * 64;
-    uint64_t workGmAddrU64 = alignedWorkspace + coreId_ * workGmSize_;
+    uint64_t workGmAddrU64 = alignedWorkspace_ + coreId_ * workGmSize_;
     GM_ADDR workGmAddr = reinterpret_cast<GM_ADDR>(workGmAddrU64);
     
     inputGM_.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(selfGM), totalInputSize_);
@@ -97,17 +107,19 @@ __aicore__ inline void KernelReduceAll::Init(GM_ADDR selfGM, GM_ADDR outGM, GM_A
 
     inputGM_.SetL2CacheHint(CacheMode::CACHE_MODE_DISABLE);
     outputGM_.SetL2CacheHint(CacheMode::CACHE_MODE_DISABLE);
-    
+
     InitOutputAndWorkGm(workGmAddr, outGM);
 
     pipe_.InitBuffer(inputQueue_, BUFFER_NUM, tileSize_ * sizeof(int8_t));
     pipe_.InitBuffer(workBuf_, tileSize_ * sizeof(half));
 
     ComputeCoreRange();
+
 }
 
 __aicore__ inline void KernelReduceAll::InitOutputAndWorkGm(GM_ADDR workGM, GM_ADDR outGM) {
     // 初始化 outputGM_ 为全1
+    uint64_t totalInt16Count = totalOutputSize_ / 2;
     if (totalInt16Count == 0) {
         outputGM_.SetValue(0, static_cast<int8_t>(1));
         DataCacheCleanAndInvalid<int8_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(outputGM_);
@@ -118,6 +130,8 @@ __aicore__ inline void KernelReduceAll::InitOutputAndWorkGm(GM_ADDR workGM, GM_A
         GlobalTensor<int16_t> outputGMInt16;
         outputGMInt16.SetGlobalBuffer(reinterpret_cast<__gm__ int16_t*>(outGM), totalInt16Count);
         Fill(outputGMInt16, totalInt16Count, static_cast<int16_t>(0x0101));
+        SetFlag<AscendC::HardEvent::MTE3_MTE2>(0);    
+        WaitFlag<AscendC::HardEvent::MTE3_MTE2>(0);
 
         if (totalOutputSize_ & 1) {
             outputGM_.SetValue(totalOutputSize_ - 1, static_cast<int8_t>(1));
@@ -131,6 +145,8 @@ __aicore__ inline void KernelReduceAll::InitOutputAndWorkGm(GM_ADDR workGM, GM_A
         GlobalTensor<int16_t> workGmInt16;
         workGmInt16.SetGlobalBuffer(reinterpret_cast<__gm__ int16_t*>(workGM), workInt16Count);
         Fill(workGmInt16, workInt16Count, static_cast<int16_t>(0x0101));
+        SetFlag<AscendC::HardEvent::MTE3_MTE2>(0);
+        WaitFlag<AscendC::HardEvent::MTE3_MTE2>(0);
     }
 
     SyncAll();
@@ -159,11 +175,19 @@ __aicore__ inline uint32_t KernelReduceAll::AlignUp(uint32_t value, uint32_t ali
     return ((value + alignment - 1) / alignment) * alignment;
 }
 
+__aicore__ inline uint32_t KernelReduceAll::AlignDown(uint32_t value, uint32_t alignment) {
+    return (value / alignment) * alignment;
+}
+
 __aicore__ inline void KernelReduceAll::FillOneInt8(LocalTensor<int8_t>& dst, uint32_t count) {
     constexpr int16_t packedValue = static_cast<int16_t>(0x0101);
     LocalTensor<int16_t> dstInt16 = dst.ReinterpretCast<int16_t>();
     uint32_t countInt16 = (count + 1) / 2;
     Duplicate(dstInt16, packedValue, countInt16);
+}
+
+__aicore__ inline void KernelReduceAll::FillOneHalf(LocalTensor<half>& dst, uint32_t count) {
+    Duplicate(dst, (half)1.0f, count);
 }
 
 __aicore__ inline uint32_t KernelReduceAll::GlobalIdxToOutputIdx(uint64_t globalIdx) {
@@ -203,28 +227,51 @@ __aicore__ inline void KernelReduceAll::TileCopyIn(uint64_t gmOffset, uint32_t c
     inputQueue_.EnQue(inputLocal);
 }
 
-__aicore__ inline void KernelReduceAll::CopyWorkGmToOutput() {
+__aicore__ inline void KernelReduceAll::CopyWorkGmToOutputV2() {
+
+    DataCacheCleanAndInvalid<int8_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(workGm_);
+
+    SyncAll();
 
     if (totalOutputSize_ == 0) {
         return;
     }
 
-    // 重新初始化缓冲区用于搬运
+    // 仅 core0 做汇总与写回，避免多核原子写
+    if (coreId_ != 0) {
+        return;
+    }
+
+    // 重新初始化缓冲区
+    TQue<QuePosition::VECIN, BUFFER_NUM> inputQueue;    // int8
+    TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueue;  // int8
+    TBuf<QuePosition::VECCALC> workBuf;                 // half
+    TBuf<QuePosition::VECCALC> resultBuf;               // half
+
+    uint32_t tileSize = AlignDown(ubSize_ / 8, 32);
+
     pipe_.Destroy();
-    pipe_.InitBuffer(inputQueue_, BUFFER_NUM, 3 * tileSize_ * sizeof(int8_t));
+    pipe_.InitBuffer(inputQueue,  BUFFER_NUM, tileSize * sizeof(int8_t));  // 1/8
+    pipe_.InitBuffer(outputQueue, BUFFER_NUM, tileSize * sizeof(int8_t));  // 1/8
+    pipe_.InitBuffer(workBuf,                 tileSize * sizeof(half));    // 1/4
+    pipe_.InitBuffer(resultBuf,               tileSize * sizeof(half));    // 1/4
 
     uint64_t processedCount = 0;
+    LocalTensor<half> workLocal = workBuf.Get<half>();
+    LocalTensor<half> resultLocal = resultBuf.Get<half>();
+
     while (processedCount < totalOutputSize_) {
         uint64_t remaining = totalOutputSize_ - processedCount;
-        uint32_t currentBatchSize = (remaining < tileSize_) ? static_cast<uint32_t>(remaining) : tileSize_;
+        uint32_t currentTileSize = (remaining < tileSize) ? static_cast<uint32_t>(remaining) : tileSize;
 
-        LocalTensor<int8_t> transferLocal = inputQueue_.AllocTensor<int8_t>();
-        
-        DataCopyExtParams readParams;
-        readParams.blockCount = 1;
-        readParams.blockLen = currentBatchSize;
-        readParams.srcStride = 0;
-        readParams.dstStride = 0;
+        // result 初始化为全 1（half）
+        FillOneHalf(resultLocal, currentTileSize);
+
+        DataCopyExtParams copyParams;
+        copyParams.blockCount = 1;
+        copyParams.blockLen = currentTileSize;
+        copyParams.srcStride = 0;
+        copyParams.dstStride = 0;
 
         DataCopyPadExtParams<int8_t> padParams;
         padParams.isPad = false;
@@ -232,24 +279,85 @@ __aicore__ inline void KernelReduceAll::CopyWorkGmToOutput() {
         padParams.rightPadding = 0;
         padParams.paddingValue = 1;
 
-        DataCopyPad(transferLocal, workGm_[processedCount], readParams, padParams);
-        inputQueue_.EnQue(transferLocal);
+        // Min 合并：result = min(result, abs(cast(workGm)))
+        for (uint32_t cid = 0; cid < coreNum_; ++cid) {
+            GM_ADDR workGmAddr = reinterpret_cast<GM_ADDR>(alignedWorkspace_ + cid * workGmSize_);
+            GlobalTensor<int8_t> targetWorkGm;
+            targetWorkGm.SetGlobalBuffer(reinterpret_cast<__gm__ int8_t*>(workGmAddr), workGmSize_);
 
-        LocalTensor<int8_t> outData = inputQueue_.DeQue<int8_t>();
+            // 搬入 inputLocal：Alloc -> DataCopyPad -> EnQue -> DeQue
+            LocalTensor<int8_t> inputLocal = inputQueue.AllocTensor<int8_t>();
+            DataCopyPad(inputLocal, targetWorkGm[processedCount], copyParams, padParams);
+            inputQueue.EnQue(inputLocal);
 
-        DataCopyExtParams writeParams;
-        writeParams.blockCount = 1;
-        writeParams.blockLen = currentBatchSize;
-        writeParams.srcStride = 0;
-        writeParams.dstStride = 0;
+            LocalTensor<int8_t> inData = inputQueue.DeQue<int8_t>();
+            Cast(workLocal, inData, RoundMode::CAST_NONE, currentTileSize);
+            Abs(workLocal, workLocal, currentTileSize);
+            Min(resultLocal, workLocal, resultLocal, static_cast<int32_t>(currentTileSize));
+            inputQueue.FreeTensor(inData);
+        }
 
-        SetAtomicMin<int8_t>();
-        DataCopyPad(outputGM_[processedCount], outData, writeParams);
-        inputQueue_.FreeTensor(outData);
-        SetAtomicNone();
+        // 写回 outputGM：Alloc -> Cast -> EnQue -> DeQue -> DataCopyPad -> Free
+        LocalTensor<int8_t> outLocal = outputQueue.AllocTensor<int8_t>();
+        Cast(outLocal, resultLocal, RoundMode::CAST_NONE, currentTileSize);
+        outputQueue.EnQue(outLocal);
 
-        processedCount += currentBatchSize;
+        LocalTensor<int8_t> outData = outputQueue.DeQue<int8_t>();
+        DataCopyPad(outputGM_[processedCount], outData, copyParams);
+        outputQueue.FreeTensor(outData);
+
+        processedCount += currentTileSize;
     }
+}
+
+__aicore__ inline void KernelReduceAll::CopyWorkGmToOutput() {
+
+    DataCacheCleanAndInvalid<int8_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(workGm_);
+    SyncAll();
+
+    if (totalOutputSize_ == 0) {
+        return;
+    }
+
+    // 重新初始化缓冲区
+    TQue<QuePosition::VECIN, BUFFER_NUM> workQueue;    // int8
+
+    uint32_t tileSize = AlignDown(ubSize_, 32);
+
+    pipe_.Destroy();
+    pipe_.InitBuffer(workQueue,  BUFFER_NUM, tileSize * sizeof(int8_t));
+
+    uint64_t processedCount = 0;
+    while (processedCount < totalOutputSize_) {
+        uint64_t remaining = totalOutputSize_ - processedCount;
+        uint32_t currentTileSize = (remaining < tileSize) ? static_cast<uint32_t>(remaining) : tileSize;
+        
+        LocalTensor<int8_t> inputLocal = workQueue.AllocTensor<int8_t>();
+        
+        DataCopyExtParams copyParams;
+        copyParams.blockCount = 1;
+        copyParams.blockLen = currentTileSize;
+        copyParams.srcStride = 0;
+        copyParams.dstStride = 0;
+        
+        DataCopyPadExtParams<int8_t> padParams;
+        padParams.isPad = false;
+        padParams.leftPadding = 0;
+        padParams.rightPadding = 0;
+        padParams.paddingValue = 1;
+        
+        DataCopyPad(inputLocal, workGm_[processedCount], copyParams, padParams);
+        workQueue.EnQue(inputLocal);
+        
+        LocalTensor<int8_t> outLocal = workQueue.DeQue<int8_t>();
+        SetAtomicMin<int8_t>();
+        DataCopyPad(outputGM_[processedCount], outLocal, copyParams);
+        SetAtomicNone();
+        workQueue.FreeTensor(outLocal);
+        
+        processedCount += currentTileSize;
+    }
+    
 }
 
 // ======================== Process 主流程 ========================
@@ -257,30 +365,31 @@ __aicore__ inline void KernelReduceAll::CopyWorkGmToOutput() {
 __aicore__ inline void KernelReduceAll::Process() {
     
     switch (tiling_->reduceMode) {
-        // case MODE_FULL_REDUCE:
-        //     ProcessAllReduce();
-        //     break;
-        // case MODE_KR:
-        //     ProcessKR();
-        //     break;
-        // case MODE_RK:
-        //     ProcessRK();
-        //     break;
-        // case MODE_RKR:
-        //     ProcessRKR();
-        //     break;
-        // case MODE_KRK:
-        //     ProcessKRK();
-        //     break;
-        // case MODE_GENERAL:
+        case MODE_FULL_REDUCE:
+            ProcessAllReduce();
+            break;
+        case MODE_KR:
+            ProcessKR();
+            break;
+        case MODE_RK:
+            ProcessRK();
+            break;
+        case MODE_RKR:
+            ProcessRKR();
+            break;
+        case MODE_KRK:
+            ProcessKRK();
+            break;
+        case MODE_GENERAL:
         default:
             ProcessGeneral();
             break;
     }
 
-    SyncAll();
+    ProcessGeneral();
+    CopyWorkGmToOutput();
+    // CopyWorkGmToOutputV2();
 }
-
 
 __aicore__ inline void KernelReduceAll::ProcessAllReduce() {
     if (myCount_ == 0) {
@@ -405,8 +514,6 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
         inputQueue_.FreeTensor(inputLocal);
         processedCount += currentTileSize;
     }
-
-    CopyWorkGmToOutput();
 }
 
 // ======================== ProcessRK ========================
@@ -502,8 +609,6 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
         inputQueue_.FreeTensor(inputLocal);
         processedCount += currentTileSize;
     }
-
-    CopyWorkGmToOutput();
 }
 
 // ======================== ProcessRKR ========================
@@ -611,8 +716,6 @@ __aicore__ inline void KernelReduceAll::ProcessRKR() {
         inputQueue_.FreeTensor(inputLocal);
         processedCount += currentTileSize;
     }
-
-    CopyWorkGmToOutput();
 }
 
 // ======================== ProcessKRK ========================
@@ -750,8 +853,6 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
         inputQueue_.FreeTensor(inputLocal);
         processedCount += currentTileSize;
     }
-
-    CopyWorkGmToOutput();
 }
 
 // ======================== ProcessGeneral ========================
@@ -814,8 +915,6 @@ __aicore__ inline void KernelReduceAll::ProcessGeneral() {
         inputQueue_.FreeTensor(inputLocal);
         processedCount += currentTileSize;
     }
-
-    CopyWorkGmToOutput();
 }
 
 }  // namespace NsReduceAll
