@@ -14,7 +14,7 @@
  */
 
 #include "log/log.h"
-#include "infershape_reduce_util.h"
+#include "op_api/infershape_reduce_util.h"
 #include "arg_common_base_infershape.h"
 
 using namespace ge;
@@ -32,10 +32,10 @@ static ge::graphStatus ArgMaxInfer(const gert::InferShapeContext* context, const
   auto dtype = context->GetInputTensor(INPUT_IDX_AXIS)->GetDataType();
   if (dtype == ge::DT_INT32) {
     auto* data = context->GetInputTensor(INPUT_IDX_AXIS)->GetData<int32_t>();
-    return Ops::Base::ReduceDimsWithoutKeepDims<int32_t>(x_shape, data, 1, out_shape);
+    return Ops::Math::ReduceDimsWithoutKeepDims<int32_t>(x_shape, data, 1, out_shape);
   }
   auto* data = context->GetInputTensor(INPUT_IDX_AXIS)->GetData<int64_t>();
-  return Ops::Base::ReduceDimsWithoutKeepDims<int64_t>(x_shape, data, 1, out_shape);
+  return Ops::Math::ReduceDimsWithoutKeepDims<int64_t>(x_shape, data, 1, out_shape);
 }
 
 static ge::graphStatus ArgMaxWithValueInfer(const gert::InferShapeContext* context, const gert::Shape* x_shape,
@@ -56,11 +56,11 @@ static ge::graphStatus ArgMaxWithValueInfer(const gert::InferShapeContext* conte
 
   if (keep_dims) {
     *value_shape = *x_shape;
-    OP_CHECK_IF(Ops::Base::ReduceDimsWithKeepDims<int64_t>(x_shape, attr_dimension, 1, value_shape) != GRAPH_SUCCESS,
+    OP_CHECK_IF(Ops::Math::ReduceDimsWithKeepDims<int64_t>(x_shape, attr_dimension, 1, value_shape) != GRAPH_SUCCESS,
                 OP_LOGE(context->GetNodeName(), "infershape failed"), return ge::GRAPH_FAILED);
   } else {
     value_shape->SetDimNum(0);
-    OP_CHECK_IF(Ops::Base::ReduceDimsWithoutKeepDims<int64_t>(x_shape, attr_dimension, 1, value_shape) != GRAPH_SUCCESS,
+    OP_CHECK_IF(Ops::Math::ReduceDimsWithoutKeepDims<int64_t>(x_shape, attr_dimension, 1, value_shape) != GRAPH_SUCCESS,
                 OP_LOGE(context->GetNodeName(), "infershape failed"), return ge::GRAPH_FAILED);
     }
   *indice_shape = *value_shape;

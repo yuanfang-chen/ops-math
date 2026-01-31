@@ -13,7 +13,7 @@
  * \brief
  */
 
-#include "infershape_reduce_util.h"
+#include "op_api/infershape_reduce_util.h"
 #include "register/op_impl_registry.h"
 #include "util/shape_util.h"
 
@@ -71,9 +71,9 @@ static ge::graphStatus InferShape4ReduceVar(gert::InferShapeContext* context) {
     bool keepDims = (attrKeepDims == nullptr) ? false : (*attrKeepDims);
     ge::graphStatus inferStat;
     if (keepDims) {
-        inferStat = Ops::Base::ReduceDimsWithKeepDims<int64_t>(inShape, &axes[0], static_cast<int32_t>(axes.size()), varShape);
+        inferStat = Ops::Math::ReduceDimsWithKeepDims<int64_t>(inShape, &axes[0], static_cast<int32_t>(axes.size()), varShape);
     } else {
-        inferStat = Ops::Base::ReduceDimsWithoutKeepDims<int64_t>(inShape, &axes[0], static_cast<int32_t>(axes.size()), varShape);
+        inferStat = Ops::Math::ReduceDimsWithoutKeepDims<int64_t>(inShape, &axes[0], static_cast<int32_t>(axes.size()), varShape);
     }
 
     if (inferStat == ge::GRAPH_SUCCESS) {
