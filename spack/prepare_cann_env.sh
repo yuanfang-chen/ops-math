@@ -57,9 +57,7 @@ create_spack_env_and_activate() {
     local dir_environment="$spack_dir/var/spack/environments/$env_name"
 
     if [ ! -d "$dir_environment" ]; then
-        spack env create "$env_name"
-	    rm -rf "$dir_environment/spack.yaml"
-        mv "$script_dir/spack.yaml" "$dir_environment"
+        spack env create "$env_name" "$script_dir/spack.yaml"
     else
         echo "$dir_environment is already existed"
     fi
