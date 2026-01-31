@@ -178,7 +178,7 @@ bool IsLastLoopCoreUtilizationSuccess(uint32_t unsortedDimNum, uint32_t tmpOneCo
     uint32_t lastLoopDimNum = unsortedDimNum % (maxCoreNum * tmpOneCoreRowNum);
     uint32_t lastLoopDimNeedCoreNum = lastLoopDimNum / tmpOneCoreRowNum;
     // 最后一次loop剩余待处理的轴数量/每个核处理的dim要大于0.5，确保最后一个loop有超过一半的核在处理，尽可能提高利用率
-    if (sortLoopTimes != 1 && lastLoopDimNeedCoreNum < maxCoreNum * topkV2DataInfo::LAST_LOOP_CORE_UTILIZATION) {
+    if (sortLoopTimes > 1 && lastLoopDimNeedCoreNum < maxCoreNum * topkV2DataInfo::LAST_LOOP_CORE_UTILIZATION) {
         return false;
     }
     return true;
