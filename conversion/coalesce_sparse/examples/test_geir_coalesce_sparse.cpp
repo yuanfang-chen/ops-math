@@ -271,12 +271,12 @@ int CreateOppInGraph(DataType inDtype, DataType inDtype1,std::vector<ge::Tensor>
     std::vector<int64_t> values_shape = {4}; // [2,2,2,2]
     std::vector<int64_t> new_inidces_shape = {1};
     std::vector<int64_t> new_values_shape = {1};
-    ADD_INPUT_UNIQUELEN(1, unique_len, inDtype, unique_len_shape);
-    ADD_INPUT_UNIQUEINDICES(2, unique_indices, inDtype, unique_indices_shape);
-    ADD_INPUT_INDICES(3, indices, inDtype, indices_shape);
-    ADD_INPUT_VALUES(4, values, inDtype, values_shape);
-    ADD_OUTPUT(1, new_inidces, inDtype, new_inidces_shape);
-    ADD_OUTPUT(2, new_values, inDtype, new_values_shape);
+    ADD_INPUT_UNIQUELEN(1, unique_len, inDtype1, unique_len_shape);
+    ADD_INPUT_UNIQUEINDICES(2, unique_indices, inDtype1, unique_indices_shape);
+    ADD_INPUT_INDICES(3, indices, inDtype1, indices_shape);
+    ADD_INPUT_VALUES(4, values, inDtype1, values_shape);
+    ADD_OUTPUT(1, new_inidces, inDtype1, new_inidces_shape);
+    ADD_OUTPUT(2, new_values, inDtype1, new_values_shape);
 
     outputs.push_back(add1);
     // 添加完毕
