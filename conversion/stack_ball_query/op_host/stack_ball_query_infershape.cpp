@@ -12,7 +12,6 @@
  * \file stack_ball_query_infershape.cpp
  * \brief stack_ball_query operater graph infer resource
  */
-#include <cmath>
 #include "log/log.h"
 #include "register/op_impl_registry.h"
 #include "util/shape_util.h"
