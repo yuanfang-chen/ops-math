@@ -58,6 +58,7 @@ REG_OP(ArgMaxWithValue)
     .OUTPUT(values, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16, DT_INT64, DT_INT32}))
     .REQUIRED_ATTR(dimension, Int)
     .ATTR(keep_dims, Bool, false)
+    .ATTR(indice_dtype, Type, DT_INT32)
     .OP_END_FACTORY_REG(ArgMaxWithValue)
 
 } // namespace ge
