@@ -17,7 +17,7 @@
 #include "op_host/util/shape_util.h"
 #include "op_api/op_util.h"
 #include "util/math_util.h"
-#include "op_common/op_host/infershape_reduce_util.h"
+#include "op_api/infershape_reduce_util.h"
 
 using namespace ge;
 using namespace Ops::Base;
@@ -53,9 +53,9 @@ static ge::graphStatus InferShape4ReduceAll(gert::InferShapeContext* context) {
                 context->GetNodeName(), "axes datatype %s must in (int32, int64)", ToString(dtype).c_str()),
            return ge::GRAPH_FAILED);
   if (dtype == ge::DT_INT32) {
-    return ReduceDims<int32_t>(in_shape, axes_tensor, axes_size, *keep_dims, out_shape);
+    return Ops::Math::ReduceDims<int32_t>(in_shape, axes_tensor, axes_size, *keep_dims, out_shape);
   }
-  return ReduceDims<int64_t>(in_shape, axes_tensor, axes_size, *keep_dims, out_shape);
+  return Ops::Math::ReduceDims<int64_t>(in_shape, axes_tensor, axes_size, *keep_dims, out_shape);
 }
 
 

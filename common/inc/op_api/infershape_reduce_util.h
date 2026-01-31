@@ -13,8 +13,8 @@
  * \file runtime_util.h
  * \brief
  */
-#ifndef OP_COMMON_OP_HOST_INFERSHAPE_ELEWISE_UTIL_H
-#define OP_COMMON_OP_HOST_INFERSHAPE_ELEWISE_UTIL_H
+#ifndef OP_MATH_OP_HOST_INFERSHAPE_ELEWISE_UTIL_H
+#define OP_MATH_OP_HOST_INFERSHAPE_ELEWISE_UTIL_H
 
 #include "exe_graph/runtime/infer_shape_context.h"
 #include "op_common/op_host/util/shape_util.h"
@@ -22,7 +22,7 @@
 #include "op_common/op_host/util/opbase_export.h"
 
 namespace Ops {
-namespace Base {
+namespace Math {
 
 template <typename T>
 ge::graphStatus ReduceDimsWithKeepDims(
@@ -33,7 +33,7 @@ ge::graphStatus ReduceDimsWithKeepDims(
     dimNum = isScalar ? 1 : dimNum;
     *outputShape = *xShape;
     for (int32_t i = 0; i < axesSize; i++) {
-        OP_CHECK_IF((!CheckAxisBounds<T, T>(dimNum, axesDims[i])),
+        OP_CHECK_IF((!Ops::Base::CheckAxisBounds<T, T>(dimNum, axesDims[i])),
             OP_LOGE("reduce", "axesDims is invalid"),
             return ge::GRAPH_FAILED);
         if (isScalar) {
@@ -43,7 +43,7 @@ ge::graphStatus ReduceDimsWithKeepDims(
         T dim = axesDims[i] < 0 ? axesDims[i] + dimNum : axesDims[i];
         outputShape->SetDim(dim, 1);
     }
-    OP_LOGD("ReduceDimsWithKeepDims", "after reduce output shape is %s.", ToString(*outputShape).c_str());
+    OP_LOGD("ReduceDimsWithKeepDims", "after reduce output shape is %s.", Ops::Base::ToString(*outputShape).c_str());
     return ge::GRAPH_SUCCESS;
 }
 
@@ -56,7 +56,7 @@ ge::graphStatus ReduceDimsWithoutKeepDims(
     for (T j = 0; j < dimNum; j++) {
         bool reduceFlag = false;
         for (int32_t i = 0; i < axesSize; i++) {
-            OP_CHECK_IF((!CheckAxisBounds<T, T>(dimNum, axesDims[i])),
+            OP_CHECK_IF((!Ops::Base::CheckAxisBounds<T, T>(dimNum, axesDims[i])),
                 OP_LOGE("reduce", "axesDims is invalid"),
                 return ge::GRAPH_FAILED);
             T dim = axesDims[i] < 0 ? axesDims[i] + dimNum : axesDims[i];
@@ -70,7 +70,7 @@ ge::graphStatus ReduceDimsWithoutKeepDims(
         }
     }
 
-    OP_LOGD("ReduceDimsWithoutKeepDims", "after reduce output shape is %s.", ToString(*outputShape).c_str());
+    OP_LOGD("ReduceDimsWithoutKeepDims", "after reduce output shape is %s.", Ops::Base::ToString(*outputShape).c_str());
     return ge::GRAPH_SUCCESS;
 }
 
@@ -85,8 +85,8 @@ ge::graphStatus ReduceDims(const gert::Shape *xShape, const gert::Tensor *axesTe
     return ReduceDimsWithoutKeepDims<T>(xShape, axesDims, axesSize, outputShape);
 }
 // Do infershape for OP which is single-input single-output and in-shape equal out-shape.
-OPBASE_API ge::graphStatus InferShape4Reduce(gert::InferShapeContext *context);
+ge::graphStatus InferShape4Reduce(gert::InferShapeContext *context);
 }  // namespace Base
 } // namespace Ops
 
-#endif  // OP_COMMON_OP_HOST_INFERSHAPE_ELEWISE_UTIL_H
+#endif  // OP_MATH_OP_HOST_INFERSHAPE_ELEWISE_UTIL_H

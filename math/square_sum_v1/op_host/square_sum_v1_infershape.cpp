@@ -12,7 +12,7 @@
  * \file square_sum_v1_infershape.cpp
  * \brief
  */
-#include "infershape_reduce_util.h"
+#include "op_api/infershape_reduce_util.h"
 #include "log/log.h"
 #include "register/op_impl_registry.h"
 
@@ -39,9 +39,9 @@ static ge::graphStatus InferShape4SquareSumV1(gert::InferShapeContext* context)
     auto out_shape = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, out_shape);
     if (*keep_dims) {
-        return Ops::Base::ReduceDimsWithKeepDims<int64_t>(in_shape, axes_dims, axes_size, out_shape);
+        return Ops::Math::ReduceDimsWithKeepDims<int64_t>(in_shape, axes_dims, axes_size, out_shape);
     }
-    return Ops::Base::ReduceDimsWithoutKeepDims<int64_t>(in_shape, axes_dims, axes_size, out_shape);
+    return Ops::Math::ReduceDimsWithoutKeepDims<int64_t>(in_shape, axes_dims, axes_size, out_shape);
 }
 
 IMPL_OP_INFERSHAPE(SquareSumV1).InferShape(InferShape4SquareSumV1);
