@@ -28,6 +28,12 @@ find_package_handle_standard_args(eigen
         REQUIRED_VARS
         EIGEN_INCLUDE
         )
+message("1111111111111111111111test eigen")
+if(EXISTS "${CANN_3RD_LIB_PATH}/eigen-5.0.0")
+  message("1111111111111111111111have 5.0")
+else()
+  message("11111111111111111111111111dont have")
+endif()
 
 if(eigen_FOUND)
   message(STATUS "Found eigen in ${CANN_3RD_LIB_PATH}/eigen")
