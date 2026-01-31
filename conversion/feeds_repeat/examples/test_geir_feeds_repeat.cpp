@@ -59,7 +59,7 @@ using std::vector;
     add1.set_input_##intputName(placeholder##intputIndex);                                   \
     inputs.push_back(placeholder##intputIndex);
 
-#define ADD_INPUT_INT(intputIndex, intputName, intputDtype, inputShape)                          \
+#define ADD_INPUT_INT(intputIndex, intputName, intputDtype, inputShape)                      \
     vector<int64_t> placeholder##intputIndex##_shape = inputShape;                           \
     auto placeholder##intputIndex = op::Data("placeholder" + intputIndex).set_attr_index(0); \
     TensorDesc placeholder##intputIndex##_desc =                                             \
@@ -67,9 +67,10 @@ using std::vector;
     placeholder##intputIndex##_desc.SetPlacement(ge::kPlacementHost);                        \
     placeholder##intputIndex##_desc.SetFormat(FORMAT_ND);                                    \
     Tensor tensor_placeholder##intputIndex;                                                  \
-    ret = GenOnesData(placeholder##intputIndex##_shape,                               \
+    ret = GenOnesData(placeholder##intputIndex##_shape,                                      \
         tensor_placeholder##intputIndex,                                                     \
         placeholder##intputIndex##_desc,                                                     \
+        intputDtype,                                                                         \
         2);                                                                                  \
     if (ret != SUCCESS) {                                                                    \
         printf("%s - ERROR - [XIR]: Generate input data failed\n", GetTime().c_str());       \
