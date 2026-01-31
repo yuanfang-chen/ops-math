@@ -12,6 +12,7 @@
 # 配置方式：math仓当前有三个子目录，分别为math、conversion、random，将对应目录内的算子按照字母表的顺序从前往后配置即可
 operator_group_1:
   - abs
+  - acos
   - add
   - addcdiv
   - addcmul
