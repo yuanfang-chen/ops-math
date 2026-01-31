@@ -203,7 +203,7 @@ int32_t WriteDataToFile(string bin_file, uint64_t data_size, uint8_t *inputData)
     return SUCCESS;
 }
 
-int CreateOppInGraph(DataType inDtype, std::vector<ge::Tensor> &input, std::vector<Operator> &inputs,
+int CreateOppInGraph(DataType inDtype, DataType inDtype1,std::vector<ge::Tensor> &input, std::vector<Operator> &inputs,
     std::vector<Operator> &outputs, Graph &graph)
 {
     Status ret = SUCCESS;
@@ -245,8 +245,10 @@ int main(int argc, char *argv[])
 
     DataType inDtype = DT_FLOAT;
     std::cout << inDtype << std::endl;
+    DataType inDtype1 = DT_INT32;
+    std::cout << inDtype1 << std::endl;
 
-    ret = CreateOppInGraph(inDtype, input, inputs, outputs, graph);
+    ret = CreateOppInGraph(inDtype, inDtype1, input, inputs, outputs, graph);
     if (ret != SUCCESS) {
         printf("%s - ERROR - [XIR]: Create ir session using build options failed\n", GetTime().c_str());
         return FAILED;
