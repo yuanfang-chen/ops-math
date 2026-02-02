@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+ 
 /*!
  * \file radix_sort_with_index_vf.h
  * \brief radix_sort_with_index Vector Fuction
@@ -14,7 +15,6 @@
 
 #ifndef RADIX_SORT_WITH_INDEX_VF_H
 #define RADIX_SORT_WITH_INDEX_VF_H
-
 
 template <int32_t NUM_PASS, typename T_INDEX, typename T_INDEX_TO>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM) __aicore__ void CopyExcusiveSumToGmB64(uint32_t excusiveBinOffset,

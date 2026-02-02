@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
 /*!
  * \file radix_sort_with_index.h
  * \brief radix_sort_with_index kernel entry
@@ -29,15 +30,12 @@ using namespace AscendC;
 template <typename T, typename CONVERT_TYPE, typename UNSINGED_TYPE, int32_t NUM_PASS, bool IS_DESCEND, typename T_INDEX, typename T_INDEX_TO>
 struct RadixSortWithIndex {
 public:
-    __aicore__ inline RadixSortWithIndex()
-    {
-    }
+    __aicore__ inline RadixSortWithIndex(){}
     __aicore__ inline void Init(GM_ADDR inputValue, GM_ADDR presetIndices, GM_ADDR sortedInputValue, GM_ADDR sortIndex,
                                 GM_ADDR workspace, const SortWithIndexTilingDataSimt* tilingData);
     __aicore__ inline void ProcessSort();
-    
 
-protected:
+private:
     __aicore__ inline void InitPara(GM_ADDR inputValue, GM_ADDR sortedInputValue, GM_ADDR sortIndex, GM_ADDR workspace,
                                 const SortWithIndexTilingDataSimt* tilingData);
     __aicore__ inline void ProcessRadixSort(GlobalTensor<T> inputX, GlobalTensor<int32_t> presetIndices);
@@ -143,7 +141,6 @@ __aicore__ inline void RadixSortWithIndex<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PA
     sortedValueGm_.SetGlobalBuffer((__gm__ T*)(sortedInputValue));
     sortedValueIndexGm_.SetGlobalBuffer((__gm__ T_INDEX_TO*)(sortIndex));
 }
-
 
 template <typename T, typename CONVERT_TYPE, typename UNSINGED_TYPE, int32_t NUM_PASS, bool IS_DESCEND, typename T_INDEX, typename T_INDEX_TO>
 __aicore__ inline void RadixSortWithIndex<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, IS_DESCEND, T_INDEX, T_INDEX_TO>::Init(
@@ -913,4 +910,5 @@ __aicore__ inline void RadixSortWithIndex<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PA
         (__gm__ volatile uint32_t*)(indexDoubleBufferGm_.Alternate().GetPhyAddr()),
         (__gm__ volatile T*)(inputXDoubleBuffer_.Alternate().GetPhyAddr()));
 }
-#endif
+
+#endif // RADIX_SORT_WITH_INDEX_H
