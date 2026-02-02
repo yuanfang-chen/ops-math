@@ -80,7 +80,8 @@ static aclnnStatus GetWorkspaceSizeCommon(
     // 固定写法，创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
-
+    OP_LOGE(
+        ACLNN_ERR_PARAM_INVALID, "xxxxxxx");
     // 固定写法，参数检查
     auto ret = CheckParamsFloor(self, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
@@ -99,6 +100,8 @@ static aclnnStatus GetWorkspaceSizeCommon(
     const aclTensor* floorResult = nullptr;
     if (IsIntegralType(self->GetDataType())) {
         floorResult = selfContiguous;
+        OP_LOGE(
+            ACLNN_ERR_PARAM_INVALID, "yyyyyyyyyy");
     } else {
         // 调用l0算子Floor进行计算
         floorResult = l0op::Floor(selfContiguous, uniqueExecutor.get());
