@@ -21,6 +21,7 @@
 #ifndef OPS_BUILT_IN_OP_TILING_RUNTIME_DYNAMIC_PARTITION_TILING_H_
 #define OPS_BUILT_IN_OP_TILING_RUNTIME_DYNAMIC_PARTITION_TILING_H_
 
+#include "register/tilingdata_base.h"
 #include "conversion/dynamic_partition/op_kernel/v35/dynamic_partition_tiling_data_struct.h"
 
 namespace optiling
