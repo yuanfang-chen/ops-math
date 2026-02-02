@@ -49,7 +49,7 @@ public:
             .DataType(gen.GetSequence("yDataType"))
             .Format(baseFormatSeq)
             .UnknownShapeFormat(baseFormatSeq);
-        this->Attr("keep_prob").AttrType(REQUIRED).Int(0);
+        this->Attr("keep_prob").AttrType(REQUIRED).Float();
 
         OpAICoreConfig aicoreConfig;
         aicoreConfig.DynamicCompileStaticFlag(true)

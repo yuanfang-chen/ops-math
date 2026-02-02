@@ -21,7 +21,7 @@
 namespace ge {
 
 /**
-* @brief Return "output" according to the algorithm of dropout_do_mask:  \n
+* @brief Return "output" according to the algorithm of dropout_do_mask_v3:  \n
 *  scale_x = x *(1 / keep_prob)  \n
 *  output = select(mask == 1, scale_x, 0)  \n
 

@@ -21,7 +21,7 @@
 namespace ge {
 
 /**
-* @brief Return "output" according to the algorithm of dropout_do_mask:  \n
+* @brief Return "output" according to the algorithm of dropout_do_mask_v3_d:  \n
 *  scale_x = x *(1 / keep_prob)  \n
 *  output = select(mask == 1, scale_x, 0)  \n
 
@@ -45,7 +45,7 @@ REG_OP(DropOutDoMaskV3D)
     .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
     .INPUT(mask, TensorType({DT_UINT8, DT_BOOL}))
     .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
-    .REQUIRED_ATTR(keep_prob, FLOAT)
+    .REQUIRED_ATTR(keep_prob, Float)
     .OP_END_FACTORY_REG(DropOutDoMaskV3D)
 
 } // namespace ge
