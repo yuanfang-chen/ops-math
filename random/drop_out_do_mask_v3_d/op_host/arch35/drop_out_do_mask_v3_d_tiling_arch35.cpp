@@ -83,6 +83,6 @@ static ge::graphStatus TilingDropOutDoMaskV3D(gert::TilingContext* tilingContext
 
 IMPL_OP_OPTILING(DropOutDoMaskV3D)
     .Tiling(TilingDropOutDoMaskV3D)
-    .TilingParse<RandomOperatorCompileInfo>(TilingPrepare4DropOutDoMaskV3DTiling)
+    .TilingParse<RandomOperatorCompileInfo>(TilingPrepare4DropOutDoMaskV3DTiling);
 
 } // namespace optiling
