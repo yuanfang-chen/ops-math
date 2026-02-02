@@ -51,6 +51,50 @@ static ge::graphStatus UpdateShapeY(gert::InferShapeContext* context, size_t idx
     }
     return GRAPH_SUCCESS;
 }
+static ge::graphStatus ComputeSplitGroups(gert::InferShapeContext* context,
+                                          int64_t xAxisLen,
+                                          int64_t* indicesOrSections,
+                                          bool& isUniformSplit,
+                                          int64_t& groupNum,
+                                          int64_t& splitSize) {
+    isUniformSplit = true;
+    groupNum = 0;
+    splitSize = 0;
+
+    for (int i = 1; (indicesOrSections[i] != 0) && (i < INDICES_LIMIT); ++i) {
+        if (indicesOrSections[i] != 0) {
+            isUniformSplit = false;
+            break;
+        }
+    }
+
+    if (isUniformSplit) {
+        groupNum = indicesOrSections[0];
+        if (groupNum == 0) {
+            OP_LOGE(context->GetNodeName(), "groupNum must be greater than 0.");
+            return GRAPH_FAILED;
+        }
+        if (xAxisLen % groupNum != 0) {
+            OP_LOGE(context->GetNodeName(),
+                    "When splitting uniformly, xAxisLen %ld must be divisible by groupNum %ld.",
+                    xAxisLen, groupNum);
+            return GRAPH_FAILED;
+        }
+        splitSize = xAxisLen / groupNum;
+    } else {
+        int numIndices = 0;
+        for (int i = 0; indicesOrSections[i] != 0; ++i) {
+            if (indicesOrSections[i] > xAxisLen) {
+                OP_LOGE(context->GetNodeName(), "Index %ld exceeds xAxisLen %ld.", indicesOrSections[i], xAxisLen);
+                return GRAPH_FAILED;
+            }
+            numIndices++;
+        }
+        groupNum = numIndices + 1;
+    }
+    return GRAPH_SUCCESS;
+}
+
 static ge::graphStatus UpdateMultipleShapeYNorm(gert::InferShapeContext* context,
                                                 int64_t* indicesOrSections) {
     const gert::Shape* xShape = context->GetDynamicInputShape(GMM_INDEX_IN_X, 0);
@@ -62,36 +106,11 @@ static ge::graphStatus UpdateMultipleShapeYNorm(gert::InferShapeContext* context
     int64_t groupNum = 0;
     bool isUniformSplit = true;
     int64_t splitSize = 0;
-    for (int i = 1; (indicesOrSections[i] != 0) && (i < INDICES_LIMIT); ++i) {
-        if (indicesOrSections[i] != 0) {
-            isUniformSplit = false;
-            break;
-        }
-    }
-    if (isUniformSplit) {
-        groupNum = indicesOrSections[0]; // indicesOrSections[0] is the number of splits when uniform
-        if(groupNum == 0) {
-            OP_LOGE(context->GetNodeName(), "groupNum must be greater than 0.");
-            return GRAPH_FAILED;
-        }
-        if (xAxisLen % groupNum != 0) {
-            OP_LOGE(context->GetNodeName(), "When splitting uniformly, xAxisLen %ld must be divisible by groupNum %ld.", xAxisLen, groupNum);
-            return GRAPH_FAILED;
-        }
-        splitSize = xAxisLen / groupNum; // splitSize is the size per split
-    } 
-    else {
-        int numIndices = 0;
-        for (int i = 0; indicesOrSections[i] != 0; ++i) {
-            if (indicesOrSections[i] > xAxisLen) {
-                OP_LOGE(context->GetNodeName(), "Index %ld exceeds xAxisLen %ld.", indicesOrSections[i], xAxisLen);
-                return GRAPH_FAILED;
-            }
-            
-            numIndices++;
-        }
-        groupNum = numIndices + 1;
-    }
+
+    OP_CHECK_IF(ComputeSplitGroups(context, xAxisLen, indicesOrSections, isUniformSplit, groupNum, splitSize) != GRAPH_SUCCESS,
+                OP_LOGE(context->GetNodeName(), "ComputeSplitGroups failed."),
+                return GRAPH_FAILED);
+
     int64_t preOffset = 0;
     for (int idx = 0; idx < groupNum; ++idx) {
         int64_t currentSize = 0;
@@ -115,42 +134,18 @@ static ge::graphStatus UpdateMultipleShapeYNorm(gert::InferShapeContext* context
 }
 
 static ge::graphStatus UpdateMultipleShapeY(gert::InferShapeContext* context, 
-                                                int64_t* indicesOrSections, int64_t axis) {                         
+                                            int64_t* indicesOrSections, int64_t axis) {                         
     const gert::Shape* xShape = context->GetDynamicInputShape(GMM_INDEX_IN_X, 0);
     OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
     int64_t xAxisLen = xShape->GetDim(axis);
     int64_t groupNum = 0;
     bool isUniformSplit = true;
     int64_t splitSize = 0;
-    for (int i = 1; indicesOrSections[i] != 0; ++i) {
-        if (indicesOrSections[i] != 0) {
-            isUniformSplit = false;
-            break;
-        }
-    }
-    if (isUniformSplit) {
-        groupNum = indicesOrSections[0]; // indicesOrSections[0] is the number of splits when uniform
-        if(groupNum == 0) {
-            OP_LOGE(context->GetNodeName(), "groupNum must be greater than 0.");
-            return GRAPH_FAILED;
-        }
-        if (xAxisLen % groupNum != 0) {
-            OP_LOGE(context->GetNodeName(), "When splitting uniformly, xAxisLen %ld must be divisible by groupNum %ld.", xAxisLen, groupNum);
-            return GRAPH_FAILED;
-        }
-        splitSize = xAxisLen / groupNum; // splitSize is the size per split
-    } 
-    else {
-        int numIndices = 0;
-        for (int i = 0; indicesOrSections[i] != 0; ++i) {
-            if (indicesOrSections[i] > xAxisLen) {
-                OP_LOGE(context->GetNodeName(), "Index %ld exceeds xAxisLen %ld.", indicesOrSections[i], xAxisLen);
-                return GRAPH_FAILED;
-            }
-            numIndices++;
-        }
-        groupNum = numIndices + 1;
-    }
+
+    OP_CHECK_IF(ComputeSplitGroups(context, xAxisLen, indicesOrSections, isUniformSplit, groupNum, splitSize) != GRAPH_SUCCESS,
+                OP_LOGE(context->GetNodeName(), "ComputeSplitGroups failed."),
+                return GRAPH_FAILED);
+
     int64_t preOffset = 0;
     for (int idx = 0; idx < groupNum; ++idx) {
         int64_t currentSize = 0;

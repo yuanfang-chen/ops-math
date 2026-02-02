@@ -34,7 +34,7 @@
 #include "../op_kernel/split_tiling_key.h"
 namespace optiling {
     constexpr uint32_t BUFFER_NUM = 2;
-    constexpr uint64_t UB_DATA_NUMBER_DEFAULT = 6; 
+    constexpr uint64_t UB_DATA_NUMBER_DEFAULT = 4; //结合kernel侧tbuf和tque数量设置
     constexpr uint32_t INDICES_LIMIT = 10; 
     constexpr uint32_t DIM_LIMIT = 8; 
     struct SplitCompileInfo {};
@@ -51,7 +51,7 @@ namespace optiling {
             uint32_t  finalSmallTileNum{0};
             uint32_t  finalBigTileNum{0};
             uint32_t  tailBlockNum{0};
-            uint32_t  BLOCK_SIZE{0};
+            uint32_t  blockSize{0};
             uint64_t  dimNum1{0};
 
             int64_t axis{0};
@@ -186,14 +186,14 @@ namespace optiling {
             return ge::GRAPH_FAILED;
         }
         info.inputBytes = typeLength;
-        info.BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
+        info.blockSize = Ops::Base::GetUbBlockSize(context);
        
-        info.tileBlockNum = (ubSize / BUFFER_NUM / info.BLOCK_SIZE) / UB_DATA_NUMBER_DEFAULT;
+        info.tileBlockNum = (ubSize / BUFFER_NUM / info.blockSize) / UB_DATA_NUMBER_DEFAULT;
         if (info.inputBytes == 0) {
             return ge::GRAPH_FAILED;
         }
-        info.tileDataNum = (info.tileBlockNum * info.BLOCK_SIZE) / info.inputBytes;
-        info.inputLengthAlign32 = (((inputLength + info.BLOCK_SIZE - 1) / info.BLOCK_SIZE) * info.BLOCK_SIZE);
+        info.tileDataNum = (info.tileBlockNum * info.blockSize) / info.inputBytes;
+        info.inputLengthAlign32 = (((inputLength + info.blockSize - 1) / info.blockSize) * info.blockSize);
         
         const gert::Shape x1ShapeObj = context->GetInputShape(0)->GetStorageShape();
         size_t  dimNum1 = x1ShapeObj.GetDimNum(); 
@@ -220,19 +220,19 @@ namespace optiling {
     static ge::graphStatus CalculateCoreBlockNums(gert::TilingContext* context, int64_t coreNum, SplitCompileInfoShapeInfo& info)
     {
         OP_CHECK_IF(
-            0 == info.BLOCK_SIZE || 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes, OP_LOGE(context, "input is error"),
+            0 == info.blockSize || 0 == coreNum || 0 == info.tileBlockNum || 0 == info.inputBytes, OP_LOGE(context, "input is error"),
             return ge::GRAPH_FAILED);
 
-        uint64_t everyCoreInputBlockNum = info.inputLengthAlign32 / info.BLOCK_SIZE / coreNum;
-        info.tailBlockNum = (info.inputLengthAlign32 / info.BLOCK_SIZE) % coreNum;
-        info.smallCoreDataNum = everyCoreInputBlockNum * info.BLOCK_SIZE / info.inputBytes;
+        uint64_t everyCoreInputBlockNum = info.inputLengthAlign32 / info.blockSize / coreNum;
+        info.tailBlockNum = (info.inputLengthAlign32 / info.blockSize) % coreNum;
+        info.smallCoreDataNum = everyCoreInputBlockNum * info.blockSize / info.inputBytes;
         uint64_t smallTileNum = everyCoreInputBlockNum / info.tileBlockNum;
         info.finalSmallTileNum = (everyCoreInputBlockNum % info.tileBlockNum) == 0 ? smallTileNum : smallTileNum + 1;
         info.smallTailDataNum = info.smallCoreDataNum - (info.tileDataNum * smallTileNum);
         info.smallTailDataNum = info.smallTailDataNum == 0 ? info.tileDataNum : info.smallTailDataNum;
 
         everyCoreInputBlockNum += 1;
-        info.bigCoreDataNum = everyCoreInputBlockNum * info.BLOCK_SIZE / info.inputBytes;
+        info.bigCoreDataNum = everyCoreInputBlockNum * info.blockSize / info.inputBytes;
         uint64_t bigTileNum = everyCoreInputBlockNum / info.tileBlockNum;
         info.finalBigTileNum = (everyCoreInputBlockNum % info.tileBlockNum) == 0 ? bigTileNum : bigTileNum + 1;
         info.bigTailDataNum = info.bigCoreDataNum - info.tileDataNum * bigTileNum;
@@ -240,6 +240,39 @@ namespace optiling {
 
         return ge::GRAPH_SUCCESS;
     }
+
+    static ge::graphStatus TilingSetCommonData(gert::TilingContext* context, SplitCompileInfoShapeInfo& shapeInfo,SplitTilingData* tiling)
+    {
+        OP_CHECK_IF(context == nullptr || tiling == nullptr, OP_LOGE(context, "context or tilingData is nullptr"), return ge::GRAPH_FAILED);
+        // 设置tiling公共数据
+        //设置tiling数据
+        tiling->smallCoreDataNum = static_cast<uint32_t>(shapeInfo.smallCoreDataNum);
+        tiling->bigCoreDataNum = static_cast<uint32_t>(shapeInfo.bigCoreDataNum);
+        tiling->tileDataNum = static_cast<uint32_t>(shapeInfo.tileDataNum);
+        tiling->smallTailDataNum = static_cast<uint32_t>(shapeInfo.smallTailDataNum);
+        tiling->bigTailDataNum = static_cast<uint32_t>(shapeInfo.bigTailDataNum);
+        tiling->finalSmallTileNum = static_cast<uint32_t>(shapeInfo.finalSmallTileNum);
+        tiling->finalBigTileNum = static_cast<uint32_t>(shapeInfo.finalBigTileNum);
+        tiling->tailBlockNum = static_cast<uint32_t>(shapeInfo.tailBlockNum);
+        tiling->blockSize = static_cast<uint32_t>(shapeInfo.blockSize);
+        tiling->axis = static_cast<int64_t>(shapeInfo.axis);
+        for(uint32_t i = 0 ; i < DIM_LIMIT; i++){
+            tiling->shape[i] = static_cast<uint32_t>(shapeInfo.shape[i]);
+        }
+        tiling->indices_len = static_cast<uint32_t>(shapeInfo.indices_len);
+        for(uint32_t i = 0 ; i < INDICES_LIMIT; i++){
+            tiling->indices_or_sections[i] = static_cast<uint32_t>(shapeInfo.indices_or_sections[i]);
+        }
+        tiling->isEven = static_cast<bool>(shapeInfo.isEven);
+        tiling->unit = static_cast<uint32_t>(shapeInfo.unit);
+        for(uint32_t i = 0 ; i < INDICES_LIMIT + 1; i++){
+            tiling->splitLen[i] = shapeInfo.splitLen[i];
+        }
+        tiling->totalNums = static_cast<uint32_t>(shapeInfo.inputNum);
+        tiling->srcdim = static_cast<uint32_t>(shapeInfo.srcdim);
+        return ge::GRAPH_SUCCESS;
+    }
+
     // tiling 分发入口
     static ge::graphStatus SplitTilingFunc(gert::TilingContext* context)
     {
@@ -263,38 +296,13 @@ namespace optiling {
         }
         else {
             // There is at least 32B of data on each core, satisfying several settings for several cores. The maximum number of audits is the actual number of audits
-            coreNum = (static_cast<uint32_t>(coreNum) < shapeInfo.inputLengthAlign32 / shapeInfo.BLOCK_SIZE) ? coreNum : shapeInfo.inputLengthAlign32 / shapeInfo.BLOCK_SIZE;
+            coreNum = (static_cast<uint32_t>(coreNum) < shapeInfo.inputLengthAlign32 / shapeInfo.blockSize) ? coreNum : shapeInfo.inputLengthAlign32 / shapeInfo.blockSize;
         }
         //计算每个core处理的数据块数
         ret = CalculateCoreBlockNums(context, coreNum, shapeInfo);
-        if (ret != ge::GRAPH_SUCCESS) {
-            return ret;
-        }
-        //设置tiling数据
-        tiling->smallCoreDataNum = static_cast<uint32_t>(shapeInfo.smallCoreDataNum);
-        tiling->bigCoreDataNum = static_cast<uint32_t>(shapeInfo.bigCoreDataNum);
-        tiling->tileDataNum = static_cast<uint32_t>(shapeInfo.tileDataNum);
-        tiling->smallTailDataNum = static_cast<uint32_t>(shapeInfo.smallTailDataNum);
-        tiling->bigTailDataNum = static_cast<uint32_t>(shapeInfo.bigTailDataNum);
-        tiling->finalSmallTileNum = static_cast<uint32_t>(shapeInfo.finalSmallTileNum);
-        tiling->finalBigTileNum = static_cast<uint32_t>(shapeInfo.finalBigTileNum);
-        tiling->tailBlockNum = static_cast<uint32_t>(shapeInfo.tailBlockNum);
-        tiling->axis = static_cast<int64_t>(shapeInfo.axis);
-        for(uint32_t i = 0 ; i < DIM_LIMIT; i++){
-            tiling->shape[i] = static_cast<uint32_t>(shapeInfo.shape[i]);
-        }
-        tiling->indices_len = static_cast<uint32_t>(shapeInfo.indices_len);
-        for(uint32_t i = 0 ; i < INDICES_LIMIT; i++){
-            tiling->indices_or_sections[i] = static_cast<uint32_t>(shapeInfo.indices_or_sections[i]);
-        }
-        tiling->isEven = static_cast<bool>(shapeInfo.isEven);
-        tiling->unit = static_cast<uint32_t>(shapeInfo.unit);
-        for(uint32_t i = 0 ; i < INDICES_LIMIT + 1; i++){
-            tiling->splitLen[i] = shapeInfo.splitLen[i];
-        }
-        tiling->totalNums = static_cast<uint32_t>(shapeInfo.inputNum);
-        tiling->srcdim = static_cast<uint32_t>(shapeInfo.srcdim);
-
+        OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "CalculateCoreBlockNums error"), return ge::GRAPH_FAILED);
+        ret = TilingSetCommonData(context, shapeInfo, tiling);
+        OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "TilingSetCommonData error"), return ge::GRAPH_FAILED);
         //计算workspace大小
         OP_CHECK_IF(GetWorkspaceSize(context, shapeInfo) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
         context->SetBlockDim(coreNum);

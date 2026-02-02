@@ -27,25 +27,26 @@
 #define __SPLIT_TILLING_DATA_H__
 
 struct SplitTilingData {
-    uint32_t smallCoreDataNum;
-    uint32_t bigCoreDataNum;
-    uint32_t finalBigTileNum;
-    uint32_t finalSmallTileNum;
-    uint32_t tileDataNum;
-    uint32_t smallTailDataNum;
-    uint32_t bigTailDataNum;
-    uint32_t tailBlockNum;
+    uint32_t smallCoreDataNum{0};
+    uint32_t bigCoreDataNum{0};
+    uint32_t finalBigTileNum{0};
+    uint32_t finalSmallTileNum{0};
+    uint32_t tileDataNum{0};
+    uint32_t smallTailDataNum{0};
+    uint32_t bigTailDataNum{0};
+    uint32_t tailBlockNum{0};
+    uint32_t blockSize{0};
     // ===== Split 语义 =====
-    int64_t axis;
-    bool isEven;//判断是否是均分
-    uint32_t indices_len;//切分数量
-    uint32_t splitLen[11];//切片长度
+    int64_t axis{0};
+    bool isEven{0};//判断是否是均分
+    uint32_t indices_len{0};//切分数量
+    uint32_t splitLen[11]{0};//切片长度
     // ===== Shape / 参数 =====
-    uint32_t shape[8];//输入张量的形状信息
-    uint32_t indices_or_sections[10];//支持数组形式的切分参数
+    uint32_t shape[8]{0};//输入张量的形状信息
+    uint32_t indices_or_sections[10]{0};//支持数组形式的切分参数
     // ===== 辅助 =====
-    uint32_t unit;
-    uint32_t totalNums;
-    uint32_t srcdim;
+    uint32_t unit{0};
+    uint32_t totalNums{0};
+    uint32_t srcdim{0};
 };
 #endif

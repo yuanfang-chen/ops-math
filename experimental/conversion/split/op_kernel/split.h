@@ -44,16 +44,17 @@ class Split {
 public:
     __aicore__ inline Split(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, SplitTilingData* tilingData,TPipe* pipe);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, SplitTilingData* tilingData, TPipe* pipe_);
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void CopyWorkIn(uint32_t calCount,  uint32_t WorkOffIndex);
-    __aicore__ inline void CopyOut(uint32_t calCount);
+    __aicore__ inline void CopyWorkIn(int32_t progress);
+    __aicore__ inline void CopyOutIsEven(int32_t progress);
+    __aicore__ inline void CopyOutNotEven(int32_t progress);
     __aicore__ inline void Compute(int32_t progress);
 
 private:
-    TPipe* pipe_;
+    TPipe* pipe;
     TQueBind<TPosition::VECOUT, TPosition::GM, BUFFER_NUM> outQueue;
     TBuf<TPosition::VECCALC> WorkBuf;
     GlobalTensor<T> xGm;
@@ -65,6 +66,7 @@ private:
     uint32_t tileDataNum;
     uint32_t tailDataNum;
     uint32_t processDataNum;
+    uint32_t blockSize;
 
     uint32_t globalBufferIndex;
 
@@ -81,13 +83,14 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void Split<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, SplitTilingData* tilingData,TPipe* pipe)
+__aicore__ inline void Split<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, SplitTilingData* tilingData, TPipe* pipe_)
 {
     ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
-    pipe_ = pipe;
+    pipe = pipe_;
     uint32_t coreIdx = GetBlockIdx();
     this-> globalBufferIndex = tilingData->bigCoreDataNum * coreIdx;
     this->tileDataNum = tilingData->tileDataNum;
+    this->blockSize = tilingData->blockSize;
     this->srcdim = tilingData->srcdim;
     this->totalNums = tilingData->totalNums;
     this->unit = tilingData->unit;
@@ -95,12 +98,12 @@ __aicore__ inline void Split<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, S
     this->ybase = y;//标记tensorlist起始地址
     this->axis = tilingData->axis;
     this->isEven = tilingData->isEven;
-    for (int i = 0; i < 10; ++i) {
+    for (int i = 0; i < INDICES_LIMIT; ++i) {
         this->indices_or_sections[i] = tilingData->indices_or_sections[i];
         this->splitLen[i] = tilingData->splitLen[i];
     }
-    this->splitLen[10] = tilingData->splitLen[10];
-    for (int i = 0; i < 8; ++i) {
+    this->splitLen[INDICES_LIMIT] = tilingData->splitLen[INDICES_LIMIT];
+    for (int i = 0; i < DIM_LIMIT; ++i) {
         this->shape[i] = tilingData->shape[i];
     }
     if (coreIdx < tilingData->tailBlockNum) {
@@ -116,26 +119,100 @@ __aicore__ inline void Split<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, S
     xGm.SetGlobalBuffer((__gm__ T*)x );
     workGm.SetGlobalBuffer((__gm__ T*)workspace);
     // 分配本地缓冲区（双缓冲）
-    pipe_->InitBuffer(outQueue, BUFFER_NUM, this->tileDataNum * sizeof(T));
-    pipe_->InitBuffer(WorkBuf, this->tileDataNum * sizeof(T));
+    pipe->InitBuffer(outQueue, BUFFER_NUM, this->tileDataNum * sizeof(T));
+    pipe->InitBuffer(WorkBuf, this->tileDataNum * sizeof(T));
 }
 
 
 template <typename T>
-__aicore__ inline void Split<T>::CopyWorkIn(uint32_t calCount,  uint32_t WorkOffIndex)
+__aicore__ inline void Split<T>::CopyWorkIn(int32_t progress)
 {
     LocalTensor<T> yLocal = outQueue.AllocTensor<T>();
-    DataCopyPadInAdaptive(yLocal, workGm[WorkOffIndex], calCount);
+
+    AscendC::DataCopyParams copyParams;
+    copyParams.blockCount = 1;
+    copyParams.blockLen = processDataNum * sizeof(T);
+    copyParams.srcStride = 0;
+    copyParams.dstStride = 0;
+    AscendC::DataCopyPad(yLocal, workGm[progress * tileDataNum], copyParams, {false, 0, 0, 0});
+
     outQueue.EnQue(yLocal);
 }
 
 template <typename T>
-__aicore__ inline void Split<T>::CopyOut(uint32_t calCount)
+__aicore__ inline void Split<T>::CopyOutIsEven(int32_t progress)
 {
     LocalTensor<T> yLocal = outQueue.DeQue<T>();  
-    DataCopyPadOutAdaptive(yGm, yLocal, calCount);
+    uint32_t tileStart = globalBufferIndex + static_cast<uint32_t>(progress) * tileDataNum;
+    uint32_t remaining = processDataNum;
+
+    uint32_t outIdx = 0;
+    uint32_t acc = 0;
+    uint32_t perLen = splitLen[0];
+    uint32_t outCount = indices_or_sections[0];
+
+    while (outIdx < outCount && tileStart >= acc + perLen) {
+        acc += perLen;
+        ++outIdx;
+    }
+
+    uint32_t srcOff = 0;
+    uint32_t dstOff = (tileStart >= acc) ? (tileStart - acc) : 0;
+
+    while (remaining > 0 && outIdx < outCount) {
+        uint32_t space = (perLen > dstOff) ? (perLen - dstOff) : 0;
+        uint32_t toCopy = (remaining < space) ? remaining : space;
+
+        yGm.SetGlobalBuffer(GetTensorAddr<T>(outIdx, ybase), perLen);
+        CopyOutRange(yLocal, srcOff, yGm, dstOff, toCopy, blockSize);
+
+        remaining -= toCopy;
+        srcOff += toCopy;
+        ++outIdx;
+        dstOff = 0;
+    }
     outQueue.FreeTensor(yLocal);
 }
+
+template <typename T>
+__aicore__ inline void Split<T>::CopyOutNotEven(int32_t progress)
+{
+    LocalTensor<T> yLocal = outQueue.DeQue<T>();  
+    uint32_t tileStart = globalBufferIndex + static_cast<uint32_t>(progress) * tileDataNum;
+    uint32_t remaining = processDataNum;
+
+    uint32_t outIdx = 0;
+    uint32_t acc = 0;
+    while (outIdx <= indices_len) {
+        uint32_t len = splitLen[outIdx];
+        if (tileStart < acc + len) break;
+        acc += len;
+        ++outIdx;
+    }
+
+    uint32_t srcOff = 0;
+    uint32_t dstOff = (tileStart >= acc) ? (tileStart - acc) : 0;
+
+    while (remaining > 0 && outIdx <= indices_len) {
+        uint32_t len = splitLen[outIdx];
+        if (len == 0) {
+            ++outIdx;
+            continue;
+        }
+        uint32_t space = (len > dstOff) ? (len - dstOff) : 0;
+        uint32_t toCopy = (remaining < space) ? remaining : space;
+
+        yGm.SetGlobalBuffer(GetTensorAddr<T>(outIdx, ybase), len);
+        CopyOutRange(yLocal, srcOff, yGm, dstOff, toCopy, blockSize);
+
+        remaining -= toCopy;
+        srcOff += toCopy;
+        ++outIdx;
+        dstOff = 0;
+    }
+    outQueue.FreeTensor(yLocal);
+}
+
 
 template <typename T>
 __aicore__ inline void Split<T>::Compute(int32_t progress)
@@ -188,9 +265,7 @@ __aicore__ inline void Split<T>::Compute(int32_t progress)
     AscendC::SetFlag<AscendC::HardEvent::S_MTE3>(eventIDSToMTE3);
     AscendC::WaitFlag<AscendC::HardEvent::S_MTE3>(eventIDSToMTE3);
 
-    AscendC::SetAtomicAdd<T>();
     AscendC::DataCopy(workGm[linearBase], workLocal, processDataNum);
-    AscendC::SetAtomicNone();
 }
 
 template <typename T>
@@ -205,25 +280,22 @@ __aicore__ inline void Split<T>::Process()
     Compute(loopCount - 1);
 
     SyncAll();
-    
-    if(AscendC::GetBlockIdx() == 0){
-        //将数据从workgm搬入ygm
-        int64_t WorkOffIndex = 0;
-        if(this->isEven){
-            for(int32_t i = 0; i < this->indices_or_sections[0] ; i++){
-                yGm.SetGlobalBuffer(GetTensorAddr<T>(i,this->ybase), this->splitLen[0]);
-                CopyWorkIn(this->splitLen[0],WorkOffIndex);
-                CopyOut(this->splitLen[0]);
-                WorkOffIndex += this->splitLen[0];
-            }
-        }else{
-            for(int32_t i = 0; i < this->indices_len + 1 ; i++){
-                yGm.SetGlobalBuffer(GetTensorAddr<T>(i,this->ybase), this->splitLen[i]);
-                CopyWorkIn(this->splitLen[i], WorkOffIndex);
-                CopyOut(this->splitLen[i]);
-                WorkOffIndex += this->splitLen[i];
-            }
+
+    this->processDataNum = this->tileDataNum;
+    for (uint32_t i = 0; i < loopCount - 1; i++) {
+        CopyWorkIn(i);
+        if (this->isEven) {
+            CopyOutIsEven(i);
+        } else {
+            CopyOutNotEven(i);
         }
+    }
+    this->processDataNum = this->tailDataNum;
+    CopyWorkIn(loopCount - 1);
+    if (this->isEven) {
+        CopyOutIsEven(loopCount - 1);
+    } else {
+        CopyOutNotEven(loopCount - 1);
     }
 }
 } // namespace NsSplit
