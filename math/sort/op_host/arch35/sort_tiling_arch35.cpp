@@ -34,7 +34,7 @@ const uint32_t SIMT_UB = 32768;                 // 预留了32k给simt使用
 const uint32_t TILE_DATA_NUM = 4096;            // merge_sort一次ub处理的数据量
 const uint32_t UB_CONST_INT32 = 4096;           // 输出idx为int32时kernel侧需要的固定ub大小
 const uint32_t UB_CONST_INT64 = 7168;           // 输出idx为int64时kernel侧需要的固定ub大小
-const uint32_t SMALL_SORT_MAX_DATA_SIZE_FP32 = 2048; // fp32 走merge sort条件
+const uint32_t SMALL_SORT_MAX_DATA_SIZE_FP32 = 4096; // fp32 走merge sort条件
 const uint32_t SMALL_SORT_MAX_DATA_SIZE_FP16 = 1024; // fp16 或者 bf16 走merge sort条件
 const uint32_t CONST_10 = 10;
 const uint32_t CONST_14 = 14;
@@ -362,6 +362,7 @@ uint32_t ComputeTileData(SortTileInfo &sortTileInfo)
 }
 
 void GetMergeSortMultiCore(gert::TilingContext *context, SortTileInfo &sortTileInfo) {
+    // 支持B>1需要更新逻辑
     uint32_t coreNumNeed = static_cast<uint32_t>((sortTileInfo.sortAxisNum + ONE_CORE_DATA_SIZE - 1) / ONE_CORE_DATA_SIZE);
     uint32_t tileNum = static_cast<uint32_t>(sortTileInfo.sortAxisNum) / coreNumNeed;
     sortTileInfo.lastDimTileNum = static_cast<uint32_t>(sortTileInfo.sortAxisNum);
@@ -371,9 +372,11 @@ void GetMergeSortMultiCore(gert::TilingContext *context, SortTileInfo &sortTileI
 
     uint32_t byteNum = MERGE_SORT_DEALING_LIST_NUM * MERGE_SORT_DATASIZE * 2;//4list 8byte 2input/output
     byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(uint32_t));//extract index
+    // 如果索引类型是int64，则需要多出一份空间用于存储cast后的索引
     if (sortTileInfo.y2DtypeSize == sizeof(int64_t)) {
         byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(int64_t));
     }
+    // BF16当前不会走进来
     if (sortTileInfo.dataType == ge::DT_BF16) {
         byteNum += MERGE_SORT_DEALING_LIST_NUM * mergeType.find(ge::DT_BF16)->second;
 		byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(float));//extract value
@@ -599,15 +602,9 @@ ge::graphStatus RadixSortTiling(gert::TilingContext *context, int32_t maxCoreNum
     if (IsMergeSort(sortTileInfo)) {
         schId = static_cast<uint64_t>(0);
         GetMergeSort(context, sortTileInfo);
-    } else if (IsMergeSortMultiCore(sortTileInfo)) {
+    } else {
         schId = SCH_ID_3;
         GetMergeSortMultiCore(context, sortTileInfo);
-    } else if (IsRadixSortOneCore(sortTileInfo)) {
-        schId = static_cast<uint64_t>(1);
-        GetRadixSortOneCore(context, sortTileInfo);
-    } else {
-        schId = SCH_ID_2;
-        GetRadixSortMoreCore(context, sortTileInfo);
     }
     const uint64_t tilingKey = GET_TPL_TILING_KEY(schId, isInt32, isDescend);
     OP_LOGI(context->GetNodeName(), "tilingKey is %lu, maxCoreNum %d, schId %lu", tilingKey, maxCoreNum, schId);
