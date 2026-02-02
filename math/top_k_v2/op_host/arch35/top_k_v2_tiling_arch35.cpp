@@ -188,6 +188,7 @@ uint32_t ComputeMergeSortTileData(
     TopKV2TilingDataSimd& topkTilingData, ge::DataType dataType, ge::DataType indicesDType, int64_t lastAxisNum,
     uint32_t maxCoreNum, uint32_t unsortedDimNum, uint64_t ubSizePlatForm)
 {
+    maxCoreNum = 56;
     uint32_t xDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(dataType)->second);
     uint32_t indexToDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(indicesDType)->second);
     uint32_t convertTypeSize = (dataType == ge::DT_BF16) ?
@@ -204,6 +205,8 @@ uint32_t ComputeMergeSortTileData(
         oneCoreRowNumSize / (aglinNum * topkV2DataInfo::CONST_TWO *
                              (topkV2DataInfo::CONST_TWO * xDtypeSize + indexToDtypeSize + convertTypeSize));
     uint32_t tileMaxData = oneCoreRowNumMax * aglinNum * 2;
+    OP_LOGI("TopKV2TilingForAscendC", "tileMaxData=%u, maxCoreNum=%u", tileMaxData, maxCoreNum);
+
 
     // 思路：1.占满核,均匀分核 2.循环数尽可能小
     uint32_t tileData = topkV2DataInfo::TMP_DATA_NUM;
@@ -216,22 +219,16 @@ uint32_t ComputeMergeSortTileData(
         oneCoreRowNum = (unsortedDimNum + maxCoreNum - 1) / maxCoreNum;
         oneCoreRowNum = (oneCoreRowNum == 0 ? 1 : oneCoreRowNum);
         virUnsortedDimNeedCoreNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
-        // 取整误差可能致使大于满核,应去除这种情况导致的性能降低
-        while (!IsLastLoopCoreUtilizationSuccess(unsortedDimNum, oneCoreRowNum, maxCoreNum)) {
-            oneCoreRowNum += 1;
-            virUnsortedDimNeedCoreNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
-        }
         tileData = oneCoreRowNum * topkV2DataInfo::CONST_TWO * aglinNum;
         tileData = std::min(tileData, tileMaxData - topkV2DataInfo::BIN_NUM);
     } else {
         // 原先占满了核则增大tileData，但必须使核占满
-        while (virUnsortedDimNeedCoreNum >= maxCoreNum && tileData < tileMaxData - topkV2DataInfo::BIN_NUM && 
-            !IsLastLoopCoreUtilizationSuccess(unsortedDimNum, oneCoreRowNum, maxCoreNum)) {
+        while (virUnsortedDimNeedCoreNum >= maxCoreNum && tileData < tileMaxData - topkV2DataInfo::BIN_NUM) {
             tileData += topkV2DataInfo::BIN_NUM;
             oneCoreRowNum = (tileData / topkV2DataInfo::CONST_TWO) / aglinNum;
             oneCoreRowNum = (oneCoreRowNum == 0 ? 1 : oneCoreRowNum);
             virUnsortedDimNeedCoreNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
-            OP_LOGI("TopKV2TilingForAscendC", "merge sort tileData=%u, oneCoreRowNum=%u, virUnsortedDimNeedCoreNum=%u, tileMaxData=%u", tileData, oneCoreRowNum, virUnsortedDimNeedCoreNum, tileMaxData);
+            OP_LOGI("TopKV2TilingForAscendC", "merge sort tileData=%u, oneCoreRowNum=%u, virUnsortedDimNeedCoreNum=%u", tileData, oneCoreRowNum, virUnsortedDimNeedCoreNum);
         }
     }
 
