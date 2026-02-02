@@ -26,6 +26,7 @@ using namespace ge;
 namespace optiling {
 
 constexpr int64_t RESERVED_UB_SIZE = 8192;
+constexpr int64_t ALIGN256 = 256;
 
 // ========== 仅需配置校验规则+特定字段回调函数 ==========
 OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
@@ -47,6 +48,7 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
     };
 
     config.DcacheSize = RESERVED_UB_SIZE + GetUbBlockSize(context_);
+    config.coreAlignSize = ALIGN256;
 
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
         auto inDesc = ctx->GetInputDesc(0);
