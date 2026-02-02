@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file stateless_drop_out_gen_mask_def.cpp
+ * \file drop_out_do_mask_v3_d_def.cpp
  * \brief
  */
 #include "register/op_def_registry.h"
@@ -18,7 +18,7 @@
 namespace ops {
 class DropOutDoMaskV3D : public OpDef {
 public:
-    const std::vector<ge::DataType> shapeDataType = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
+    const std::vector<ge::DataType> xDataType = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
     const std::vector<ge::DataType> maskDataType = {ge::DT_UINT8, ge::DT_BOOL};
     const std::vector<ge::DataType> yDataType = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
     const std::vector<ge::Format> baseFormat = {ge::FORMAT_ND};
@@ -26,15 +26,15 @@ public:
     explicit DropOutDoMaskV3D(const char* name) : OpDef(name)
     {
         randomdef::RandomDtypeFmtGen gen(
-            {{"shapeDataType", shapeDataType},
+            {{"xDataType", xDataType},
              {"maskDataType", maskDataType},
              {"yDataType", yDataType},
              {"baseFormat", baseFormat}});
         const auto baseFormatSeq = gen.GetSequence<ge::Format>("baseFormat");
 
-        this->Input("shape")
+        this->Input("x")
             .ParamType(REQUIRED)
-            .DataType(gen.GetSequence("shapeDataType"))
+            .DataType(gen.GetSequence("xDataType"))
             .Format(baseFormatSeq)
             .UnknownShapeFormat(baseFormatSeq)
             .ValueDepend(OPTIONAL);

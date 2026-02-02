@@ -26,7 +26,7 @@ static constexpr size_t DROP_OUT_DO_MASK_V3_Y = 0;
 static graphStatus InferShapeDropOutDoMaskV3(gert::InferShapeContext* context)
 {
     const std::unordered_map<std::string, size_t>& inputMap = {
-        {"shape", DROP_OUT_DO_MASK_V3_X},
+        {"x", DROP_OUT_DO_MASK_V3_X},
         {"mask", DROP_OUT_DO_MASK_V3_MASK},
         {"keep_prob", DropOutV3_DO_MASK_V3_KEEP_PROB}};
     const std::unordered_map<std::string, size_t>& outputMap = {{"y", DROP_OUT_DO_MASK_V3_Y}};
