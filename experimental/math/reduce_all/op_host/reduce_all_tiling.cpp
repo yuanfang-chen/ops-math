@@ -62,7 +62,6 @@ static ge::graphStatus GetReduceAxesFromAttr(
 
     // 获取属性
     auto attrs = context->GetAttrs();
-    printf("006attrs: %p\n", attrs);
     if (attrs == nullptr) {
         // 属性不存在，默认全归约
         for (int64_t i = 0; i < rank; i++) {
@@ -70,7 +69,6 @@ static ge::graphStatus GetReduceAxesFromAttr(
         }
         return ge::GRAPH_SUCCESS;
     }
-    printf("007attrs->GetListInt(0): %p\n", attrs->GetListInt(0));
 
     // 获取 dim 属性（ListInt 类型，索引为 0）
     auto dimListPtr = attrs->GetListInt(0);
@@ -81,10 +79,8 @@ static ge::graphStatus GetReduceAxesFromAttr(
         }
         return ge::GRAPH_SUCCESS;
     }
-    printf("008attrs->GetListInt(0)->GetSize(): %lu\n", dimListPtr->GetSize());
 
     size_t axesNum = dimListPtr->GetSize();
-    printf("009axesNum: %lu\n", axesNum);
 
     // 如果 dim 为空，默认全归约
     if (axesNum == 0) {
@@ -93,7 +89,6 @@ static ge::graphStatus GetReduceAxesFromAttr(
         }
         return ge::GRAPH_SUCCESS;
     }
-    printf("010axesNum: %lu\n", axesNum);
 
     // 获取数据指针
     const int64_t* axesData = dimListPtr->GetData();
@@ -104,7 +99,6 @@ static ge::graphStatus GetReduceAxesFromAttr(
         }
         return ge::GRAPH_SUCCESS;
     }
-    printf("011axesData: %p\n", axesData);
 
     // 读取 dim 属性中的各个轴
     normalizedAxes.reserve(axesNum);
@@ -120,7 +114,6 @@ static ge::graphStatus GetReduceAxesFromAttr(
             return ge::GRAPH_FAILED);
         normalizedAxes.push_back(axis);
     }
-    printf("012normalizedAxes: %p\n", normalizedAxes.data());
 
     // 排序去重
     std::sort(normalizedAxes.begin(), normalizedAxes.end());
@@ -328,18 +321,15 @@ static void ComputeCoreAllocation(uint64_t totalElements,
 
 static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
 {
-    printf("000context->GetInputShape(0): %p\n", context->GetInputShape(0));
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
 
     const gert::StorageShape* selfShape = context->GetInputShape(0);
-    printf("001selfShape: %p\n", selfShape);
     OP_CHECK_IF(selfShape == nullptr, OP_LOGE(context, "selfShape is nullptr"), return ge::GRAPH_FAILED);
     const gert::Shape& inputShape = selfShape->GetStorageShape();
 
     // 从 dim 属性获取 axes
     std::vector<int64_t> normalizedAxes;
     ge::graphStatus axesStatus = GetReduceAxesFromAttr(context, inputShape, normalizedAxes);
-    printf("002normalizedAxes: %p\n", normalizedAxes.data());
     OP_CHECK_IF(axesStatus != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetReduceAxesFromAttr failed"),
                 return ge::GRAPH_FAILED);
@@ -350,7 +340,6 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     uint32_t availableCores = ascendcPlatform.GetCoreNum();
 
     ReduceAllTilingData* tiling = context->GetTilingData<ReduceAllTilingData>();
-    printf("003tiling: %p\n", tiling);
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(memset_s(tiling, sizeof(ReduceAllTilingData), 0, sizeof(ReduceAllTilingData)) != EOK,
                 OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
@@ -364,7 +353,6 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
         OP_LOGE(context, "ParseAndValidate failed");
         return ge::GRAPH_FAILED;
     }
-    printf("004totalInputSize: %lu\n", totalInputSize);
 
     tiling->totalInputSize = totalInputSize;
 
@@ -394,23 +382,19 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
         currentWorkspace[0] = sysWorkspaceSize + workGmSize + 64;
         return ge::GRAPH_SUCCESS;
     }
-    printf("005totalInputSize: %lu\n", totalInputSize);
 
     // 轴融合
     std::vector<uint32_t> fusedDims;
     std::vector<uint32_t> fusedIsReduce;
     FuseAxes(inputShape, normalizedAxes, fusedDims, fusedIsReduce);
-    printf("006fusedDims: %p\n", fusedDims.data());
 
     tiling->fusedDimCount = static_cast<uint32_t>(fusedDims.size());
     OP_CHECK_IF(tiling->fusedDimCount > MAX_DIMS, OP_LOGE(context, "fusedDimCount overflow"), return ge::GRAPH_FAILED);
-    printf("007fusedIsReduce: %p\n", fusedIsReduce.data());
     
     for (size_t i = 0; i < fusedDims.size(); ++i) {
         tiling->fusedDims[i] = fusedDims[i];
         tiling->fusedAxes[i] = fusedIsReduce[i];
     }
-    printf("008fusedAxes: %p\n", tiling->fusedAxes);
 
     // fused input strides（kernel General 必须）
     std::vector<uint32_t> inputStrides;
@@ -418,13 +402,11 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     for (size_t i = 0; i < inputStrides.size(); ++i) {
         tiling->inputStrides[i] = inputStrides[i];
     }
-    printf("009inputStrides: %p\n", tiling->inputStrides);
 
     // output meta（totalOutputSize + outputStridesByFused）
     uint64_t totalOutputSize = 0;
     std::vector<uint32_t> outputStridesByFused;
     ComputeOutputMetaByFused(fusedDims, fusedIsReduce, totalOutputSize, outputStridesByFused);
-    printf("010outputStridesByFused: %p\n", outputStridesByFused.data());
 
     tiling->totalOutputSize = totalOutputSize;
     for (size_t i = 0; i < outputStridesByFused.size(); ++i) {
@@ -443,7 +425,6 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     // 核间分配按"输入元素"均匀切分（kernel 以 globalIdx 线性扫描）
     ComputeCoreAllocation(totalInputSize, tiling->tileSize, availableCores,
                           tiling->coreNum, tiling->elementsPerCore, tiling->largeCoreCount);
-    printf("011elementsPerCore: %lu\n", tiling->elementsPerCore);
 
     // workGM：kernel 按 byte 写 int8 标记，且用 int16 Fill 初始化；这里保证 64B 对齐更安全
     tiling->workGmSize = AlignUp64(totalOutputSize, 64);
@@ -456,7 +437,6 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
     currentWorkspace[0] = usrSize + sysWorkspaceSize + static_cast<size_t>(tiling->coreNum) * tiling->workGmSize;
-    printf("012currentWorkspace: %p\n", currentWorkspace);
 
 
     // 在这里 直接使用 printf 打印所有的 tilingdata 
