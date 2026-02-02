@@ -81,7 +81,3 @@ $$
 
 ## 调用说明
 
-| 调用方式 | 调用样例                                                                   | 说明                                                           |
-|--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_drop_out_do_mask](./examples/test_aclnn_drop_out_do_mask.cpp) | 通过[aclnnDropoutDoMask](docs/aclnnDropoutDoMask.md)接口方式调用DropOutDoMask算子。 |
-| aclnn调用 | [test_aclnn_drop_out_backward](./examples/test_aclnn_drop_out_backward.cpp) | 通过[aclnnDropoutBackward](docs/aclnnDropoutBackward.md)接口方式调用DropOutBackward算子。 |
