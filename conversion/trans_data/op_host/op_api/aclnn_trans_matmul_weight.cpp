@@ -11,6 +11,7 @@
 
 #include "util/math_util.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 #include "op_api/op_api_def.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
@@ -58,7 +59,7 @@ static inline const std::initializer_list<DataType> &GetDtypeSupportList() {
     return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
   } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND310P) {
     return ASCEND310P_DTYPE_DTYPE_SUPPORT_LIST;
-  } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
+  } else if (IsRegBase()) {
     return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
   } else {
     return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
