@@ -43,6 +43,7 @@ operator_group_1:
   - div
   - div_no_nan
   - dot
+  - dynamic_partition
   - equal
   - exp
   - exp_segsum_grad
