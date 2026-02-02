@@ -19,6 +19,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/platform.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -105,8 +106,7 @@ static bool IsAscendCSupport(const aclTensor* self, int64_t k)
 // 根据芯片类型、k 和 sotrd 判断是否需要额外增加 SortWithIndex
 static bool IsSortWithIndex(int64_t k, bool sorted)
 {
-    SocVersion version = GetCurrentPlatformInfo().GetSocVersion();
-    return (version == SocVersion::ASCEND950) && (k > TWO_THOUSAND) && (sorted == true);
+    return (IsRegBase()) && (k > TWO_THOUSAND) && (sorted == true);
 }
 
 // AICORE算子kernel
@@ -183,7 +183,7 @@ std::tuple<aclTensor*, aclTensor*> Topk(
     const aclTensor* kTensor = executor->ConvertToTensor(kScalar, op::ToOpDataType(ACL_INT32));
     auto valuesOut = executor->AllocTensor(outShape, self->GetDataType(), self->GetStorageFormat());
     aclTensor* indicesOut = nullptr;
-    if ((GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) && !IsSortWithIndex(k, sorted)) {
+    if ((IsRegBase()) && !IsSortWithIndex(k, sorted)) {
         indicesOut = executor->AllocTensor(outShape, indicesDType, self->GetStorageFormat());
     } else {
         indicesOut = executor->AllocTensor(outShape, op::DataType::DT_INT32, self->GetStorageFormat());
@@ -195,7 +195,7 @@ std::tuple<aclTensor*, aclTensor*> Topk(
         } else if (IsSortWithIndex(k, sorted)) {
             return TopKAndSort(self, kTensor, dim, largest, sorted, valuesOut, indicesOut, executor);
         } else {
-            if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
+            if (IsRegBase()) {
                 return TopkV2AiCoreForDavid(
                     self, kTensor, dim, largest, sorted, valuesOut, indicesOut, indicesDType, executor);
             } else {
