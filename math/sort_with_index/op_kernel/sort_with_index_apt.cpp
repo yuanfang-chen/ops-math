@@ -13,7 +13,7 @@
  * \brief sort_with_index cc impl
  */
 
-#include "arch35/radix_sort_with_index_simd_entry.h"
+#include "arch35/radix_sort_with_index.h"
 #include "arch35/merge_sort_with_index.h"
 
 using namespace AscendC;
@@ -26,11 +26,11 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR sorted
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
     bool isDescend = tilingData.isDescend > 0 ? true : false;
     if (isDescend) {
-        RadixSortWithIndexSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, true, int32_t, int32_t> radixSort;
+        RadixSortWithIndex<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, true, int32_t, int32_t> radixSort;
         radixSort.Init(x, index, sortedX, sortedIndex, globalWorkGm, &tilingData);
         radixSort.ProcessSort();
     } else {
-        RadixSortWithIndexSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, false, int32_t, int32_t> radixSort;
+        RadixSortWithIndex<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, false, int32_t, int32_t> radixSort;
         radixSort.Init(x, index, sortedX, sortedIndex, globalWorkGm, &tilingData);
         radixSort.ProcessSort();
     }
