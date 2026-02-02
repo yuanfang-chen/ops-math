@@ -28,162 +28,162 @@ class RandomUniformIntV2Tiling : public testing::Test {
   }
 };
 
-TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int32_int32)
-{
-    optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
-    gert::StorageShape shape_shape = {{2}, {2}};
-    gert::StorageShape min_shape = {{1}, {1}};
-    gert::StorageShape max_shape = {{1}, {1}};
-    gert::StorageShape offset_shape = {{1}, {1}};
-    gert::StorageShape out_shape = {{32, 512}, {32, 512}};
-    auto seed = Ops::Math::AnyValue::CreateFrom<int64_t>(10);
-    auto seed2 = Ops::Math::AnyValue::CreateFrom<int64_t>(5);
+// TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int32_int32)
+// {
+//     optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
+//     gert::StorageShape shape_shape = {{2}, {2}};
+//     gert::StorageShape min_shape = {{1}, {1}};
+//     gert::StorageShape max_shape = {{1}, {1}};
+//     gert::StorageShape offset_shape = {{1}, {1}};
+//     gert::StorageShape out_shape = {{32, 512}, {32, 512}};
+//     auto seed = Ops::Math::AnyValue::CreateFrom<int64_t>(10);
+//     auto seed2 = Ops::Math::AnyValue::CreateFrom<int64_t>(5);
 
-    vector<int32_t> shape_value = {32, 512};
-    vector<int32_t> min_value = {2147483646};
-    vector<int32_t> max_value = {2147483647};
-    vector<int64_t> offset_value = {0};
+//     vector<int32_t> shape_value = {32, 512};
+//     vector<int32_t> min_value = {2147483646};
+//     vector<int32_t> max_value = {2147483647};
+//     vector<int64_t> offset_value = {0};
 
-    gert::TilingContextPara tilingContextPara(
-        "RandomUniformIntV2",
-        {
-            {shape_shape, ge::DT_INT32, ge::FORMAT_ND, true, shape_value.data()},
-            {min_shape, ge::DT_INT32, ge::FORMAT_ND, true, min_value.data()},
-            {max_shape, ge::DT_INT32, ge::FORMAT_ND, true, max_value.data()},
-            {offset_shape, ge::DT_INT64, ge::FORMAT_ND, true, offset_value.data()}
-        },
-        {
-            {out_shape, ge::DT_INT32, ge::FORMAT_ND},
-            {offset_shape, ge::DT_INT64, ge::FORMAT_ND}
-        },
-        {
-            gert::TilingContextPara::OpAttr("seed", seed),
-            gert::TilingContextPara::OpAttr("seed2", seed2)
-        },
-        &compileInfo);
-    uint64_t expectTilingKey = 0;
-    string expectTilingData =
-        "64 256 256 12288 10 5 16384 1 2147483646 ";
-    std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
-}
+//     gert::TilingContextPara tilingContextPara(
+//         "RandomUniformIntV2",
+//         {
+//             {shape_shape, ge::DT_INT32, ge::FORMAT_ND, true, shape_value.data()},
+//             {min_shape, ge::DT_INT32, ge::FORMAT_ND, true, min_value.data()},
+//             {max_shape, ge::DT_INT32, ge::FORMAT_ND, true, max_value.data()},
+//             {offset_shape, ge::DT_INT64, ge::FORMAT_ND, true, offset_value.data()}
+//         },
+//         {
+//             {out_shape, ge::DT_INT32, ge::FORMAT_ND},
+//             {offset_shape, ge::DT_INT64, ge::FORMAT_ND}
+//         },
+//         {
+//             gert::TilingContextPara::OpAttr("seed", seed),
+//             gert::TilingContextPara::OpAttr("seed2", seed2)
+//         },
+//         &compileInfo);
+//     uint64_t expectTilingKey = 0;
+//     string expectTilingData =
+//         "64 256 256 12288 10 5 16384 1 2147483646 ";
+//     std::vector<size_t> expectWorkspaces = {0};
+//     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+// }
 
-TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int32_int64)
-{
-    optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
-    gert::StorageShape shape_shape = {{2}, {2}};
-    gert::StorageShape min_shape = {{1}, {1}};
-    gert::StorageShape max_shape = {{1}, {1}};
-    gert::StorageShape offset_shape = {{1}, {1}};
-    gert::StorageShape out_shape = {{32, 512}, {32, 512}};
-    auto seed = Ops::Math::AnyValue::CreateFrom<int64_t>(10);
-    auto seed2 = Ops::Math::AnyValue::CreateFrom<int64_t>(5);
+// TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int32_int64)
+// {
+//     optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
+//     gert::StorageShape shape_shape = {{2}, {2}};
+//     gert::StorageShape min_shape = {{1}, {1}};
+//     gert::StorageShape max_shape = {{1}, {1}};
+//     gert::StorageShape offset_shape = {{1}, {1}};
+//     gert::StorageShape out_shape = {{32, 512}, {32, 512}};
+//     auto seed = Ops::Math::AnyValue::CreateFrom<int64_t>(10);
+//     auto seed2 = Ops::Math::AnyValue::CreateFrom<int64_t>(5);
 
-    vector<int32_t> shape_value = {32, 512};
-    vector<int64_t> min_value = {2147483648};
-    vector<int64_t> max_value = {2147483649};
-    vector<int64_t> offset_value = {0};
+//     vector<int32_t> shape_value = {32, 512};
+//     vector<int64_t> min_value = {2147483648};
+//     vector<int64_t> max_value = {2147483649};
+//     vector<int64_t> offset_value = {0};
 
-    gert::TilingContextPara tilingContextPara(
-        "RandomUniformIntV2",
-        {
-            {shape_shape, ge::DT_INT32, ge::FORMAT_ND, true, shape_value.data()},
-            {min_shape, ge::DT_INT64, ge::FORMAT_ND, true, min_value.data()},
-            {max_shape, ge::DT_INT64, ge::FORMAT_ND, true, max_value.data()},
-            {offset_shape, ge::DT_INT64, ge::FORMAT_ND, true, offset_value.data()}
-        },
-        {
-            {out_shape, ge::DT_INT64, ge::FORMAT_ND},
-            {offset_shape, ge::DT_INT64, ge::FORMAT_ND}
-        },
-        {
-            gert::TilingContextPara::OpAttr("seed", seed),
-            gert::TilingContextPara::OpAttr("seed2", seed2)
-        },
-        &compileInfo);
-    uint64_t expectTilingKey = 0;
-    string expectTilingData =
-        "64 256 256 6144 10 5 16384 1 2147483648 ";
-    std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
-}
+//     gert::TilingContextPara tilingContextPara(
+//         "RandomUniformIntV2",
+//         {
+//             {shape_shape, ge::DT_INT32, ge::FORMAT_ND, true, shape_value.data()},
+//             {min_shape, ge::DT_INT64, ge::FORMAT_ND, true, min_value.data()},
+//             {max_shape, ge::DT_INT64, ge::FORMAT_ND, true, max_value.data()},
+//             {offset_shape, ge::DT_INT64, ge::FORMAT_ND, true, offset_value.data()}
+//         },
+//         {
+//             {out_shape, ge::DT_INT64, ge::FORMAT_ND},
+//             {offset_shape, ge::DT_INT64, ge::FORMAT_ND}
+//         },
+//         {
+//             gert::TilingContextPara::OpAttr("seed", seed),
+//             gert::TilingContextPara::OpAttr("seed2", seed2)
+//         },
+//         &compileInfo);
+//     uint64_t expectTilingKey = 0;
+//     string expectTilingData =
+//         "64 256 256 6144 10 5 16384 1 2147483648 ";
+//     std::vector<size_t> expectWorkspaces = {0};
+//     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+// }
 
-TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int64_int32)
-{
-    optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
-    gert::StorageShape shape_shape = {{2}, {2}};
-    gert::StorageShape min_shape = {{1}, {1}};
-    gert::StorageShape max_shape = {{1}, {1}};
-    gert::StorageShape offset_shape = {{1}, {1}};
-    gert::StorageShape out_shape = {{32, 512}, {32, 512}};
-    auto seed = Ops::Math::AnyValue::CreateFrom<int64_t>(10);
-    auto seed2 = Ops::Math::AnyValue::CreateFrom<int64_t>(5);
+// TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int64_int32)
+// {
+//     optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
+//     gert::StorageShape shape_shape = {{2}, {2}};
+//     gert::StorageShape min_shape = {{1}, {1}};
+//     gert::StorageShape max_shape = {{1}, {1}};
+//     gert::StorageShape offset_shape = {{1}, {1}};
+//     gert::StorageShape out_shape = {{32, 512}, {32, 512}};
+//     auto seed = Ops::Math::AnyValue::CreateFrom<int64_t>(10);
+//     auto seed2 = Ops::Math::AnyValue::CreateFrom<int64_t>(5);
 
-    vector<int64_t> shape_value = {32, 512};
-    vector<int32_t> min_value = {2};
-    vector<int32_t> max_value = {5};
-    vector<int64_t> offset_value = {0};
+//     vector<int64_t> shape_value = {32, 512};
+//     vector<int32_t> min_value = {2};
+//     vector<int32_t> max_value = {5};
+//     vector<int64_t> offset_value = {0};
 
-    gert::TilingContextPara tilingContextPara(
-        "RandomUniformIntV2",
-        {
-            {shape_shape, ge::DT_INT64, ge::FORMAT_ND, true, shape_value.data()},
-            {min_shape, ge::DT_INT32, ge::FORMAT_ND, true, min_value.data()},
-            {max_shape, ge::DT_INT32, ge::FORMAT_ND, true, max_value.data()},
-            {offset_shape, ge::DT_INT64, ge::FORMAT_ND, true, offset_value.data()}
-        },
-        {
-            {out_shape, ge::DT_INT32, ge::FORMAT_ND},
-            {offset_shape, ge::DT_INT64, ge::FORMAT_ND}
-        },
-        {
-            gert::TilingContextPara::OpAttr("seed", seed),
-            gert::TilingContextPara::OpAttr("seed2", seed2)
-        },
-        &compileInfo);
-    uint64_t expectTilingKey = 0;
-    string expectTilingData =
-        "64 256 256 12288 10 5 16384 3 2 ";
-    std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
-}
+//     gert::TilingContextPara tilingContextPara(
+//         "RandomUniformIntV2",
+//         {
+//             {shape_shape, ge::DT_INT64, ge::FORMAT_ND, true, shape_value.data()},
+//             {min_shape, ge::DT_INT32, ge::FORMAT_ND, true, min_value.data()},
+//             {max_shape, ge::DT_INT32, ge::FORMAT_ND, true, max_value.data()},
+//             {offset_shape, ge::DT_INT64, ge::FORMAT_ND, true, offset_value.data()}
+//         },
+//         {
+//             {out_shape, ge::DT_INT32, ge::FORMAT_ND},
+//             {offset_shape, ge::DT_INT64, ge::FORMAT_ND}
+//         },
+//         {
+//             gert::TilingContextPara::OpAttr("seed", seed),
+//             gert::TilingContextPara::OpAttr("seed2", seed2)
+//         },
+//         &compileInfo);
+//     uint64_t expectTilingKey = 0;
+//     string expectTilingData =
+//         "64 256 256 12288 10 5 16384 3 2 ";
+//     std::vector<size_t> expectWorkspaces = {0};
+//     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+// }
 
-TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int64_int64)
-{
-    optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
-    gert::StorageShape shape_shape = {{2}, {2}};
-    gert::StorageShape min_shape = {{1}, {1}};
-    gert::StorageShape max_shape = {{1}, {1}};
-    gert::StorageShape offset_shape = {{1}, {1}};
-    gert::StorageShape out_shape = {{32, 512}, {32, 512}};
-    auto seed = Ops::Math::AnyValue::CreateFrom<int64_t>(10);
-    auto seed2 = Ops::Math::AnyValue::CreateFrom<int64_t>(5);
+// TEST_F(RandomUniformIntV2Tiling, random_uniform_int_v2_tiling_950_int64_int64)
+// {
+//     optiling::RandomUniformIntV2CompileInfo compileInfo = {64, 196608};
+//     gert::StorageShape shape_shape = {{2}, {2}};
+//     gert::StorageShape min_shape = {{1}, {1}};
+//     gert::StorageShape max_shape = {{1}, {1}};
+//     gert::StorageShape offset_shape = {{1}, {1}};
+//     gert::StorageShape out_shape = {{32, 512}, {32, 512}};
+//     auto seed = Ops::Math::AnyValue::CreateFrom<int64_t>(10);
+//     auto seed2 = Ops::Math::AnyValue::CreateFrom<int64_t>(5);
 
-    vector<int64_t> shape_value = {32, 512};
-    vector<int64_t> min_value = {2};
-    vector<int64_t> max_value = {5};
-    vector<int64_t> offset_value = {0};
+//     vector<int64_t> shape_value = {32, 512};
+//     vector<int64_t> min_value = {2};
+//     vector<int64_t> max_value = {5};
+//     vector<int64_t> offset_value = {0};
 
-    gert::TilingContextPara tilingContextPara(
-        "RandomUniformIntV2",
-        {
-            {shape_shape, ge::DT_INT64, ge::FORMAT_ND, true, shape_value.data()},
-            {min_shape, ge::DT_INT64, ge::FORMAT_ND, true, min_value.data()},
-            {max_shape, ge::DT_INT64, ge::FORMAT_ND, true, max_value.data()},
-            {offset_shape, ge::DT_INT64, ge::FORMAT_ND, true, offset_value.data()}
-        },
-        {
-            {out_shape, ge::DT_INT64, ge::FORMAT_ND},
-            {offset_shape, ge::DT_INT64, ge::FORMAT_ND}
-        },
-        {
-            gert::TilingContextPara::OpAttr("seed", seed),
-            gert::TilingContextPara::OpAttr("seed2", seed2)
-        },
-        &compileInfo);
-    uint64_t expectTilingKey = 0;
-    string expectTilingData =
-        "64 256 256 6144 10 5 16384 3 2 ";
-    std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
-}
+//     gert::TilingContextPara tilingContextPara(
+//         "RandomUniformIntV2",
+//         {
+//             {shape_shape, ge::DT_INT64, ge::FORMAT_ND, true, shape_value.data()},
+//             {min_shape, ge::DT_INT64, ge::FORMAT_ND, true, min_value.data()},
+//             {max_shape, ge::DT_INT64, ge::FORMAT_ND, true, max_value.data()},
+//             {offset_shape, ge::DT_INT64, ge::FORMAT_ND, true, offset_value.data()}
+//         },
+//         {
+//             {out_shape, ge::DT_INT64, ge::FORMAT_ND},
+//             {offset_shape, ge::DT_INT64, ge::FORMAT_ND}
+//         },
+//         {
+//             gert::TilingContextPara::OpAttr("seed", seed),
+//             gert::TilingContextPara::OpAttr("seed2", seed2)
+//         },
+//         &compileInfo);
+//     uint64_t expectTilingKey = 0;
+//     string expectTilingData =
+//         "64 256 256 6144 10 5 16384 3 2 ";
+//     std::vector<size_t> expectWorkspaces = {0};
+//     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+// }

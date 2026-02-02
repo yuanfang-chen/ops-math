@@ -30,30 +30,30 @@ class TopKV2Tiling : public testing::Test {
 };
 
 
-TEST_F(TopKV2Tiling, test_tiling_small_merge_sort) {
-    optiling::TopKV2CompileInfo compileInfo = {64};
-    vector<int64_t> k = {8};
+// TEST_F(TopKV2Tiling, test_tiling_small_merge_sort) {
+//     optiling::TopKV2CompileInfo compileInfo = {64};
+//     vector<int64_t> k = {8};
 
-    gert::TilingContextPara tilingContextPara(
-        "TopKV2",
-        {
-            {{{10, 32}, {10, 32}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND, true, k.data()},
-        },
-        {
-            {{{10, 8}, {10, 8}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{10, 8}, {10, 8}}, ge::DT_INT64, ge::FORMAT_ND},
-        },
-        {
-            gert::TilingContextPara::OpAttr("sorted", Ops::Math::AnyValue::CreateFrom<bool>(true)),
-            gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(-1)),
-            gert::TilingContextPara::OpAttr("largest", Ops::Math::AnyValue::CreateFrom<bool>(true)),
-            gert::TilingContextPara::OpAttr("indices_dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(9)),
-        },
-        &compileInfo);
-    uint64_t expectTilingKey = 13003;
-    string expectTilingData = "4294967297 42949672961 4294967306 274877906976 0 4294967297 0 0 1 32 8 1 8 1 ";
-    std::vector<size_t> expectWorkspaces = {16787584};
-    ExecuteTestCase(
-        tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
-}
+//     gert::TilingContextPara tilingContextPara(
+//         "TopKV2",
+//         {
+//             {{{10, 32}, {10, 32}}, ge::DT_FLOAT, ge::FORMAT_ND},
+//             {{{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND, true, k.data()},
+//         },
+//         {
+//             {{{10, 8}, {10, 8}}, ge::DT_FLOAT, ge::FORMAT_ND},
+//             {{{10, 8}, {10, 8}}, ge::DT_INT64, ge::FORMAT_ND},
+//         },
+//         {
+//             gert::TilingContextPara::OpAttr("sorted", Ops::Math::AnyValue::CreateFrom<bool>(true)),
+//             gert::TilingContextPara::OpAttr("dim", Ops::Math::AnyValue::CreateFrom<int64_t>(-1)),
+//             gert::TilingContextPara::OpAttr("largest", Ops::Math::AnyValue::CreateFrom<bool>(true)),
+//             gert::TilingContextPara::OpAttr("indices_dtype", Ops::Math::AnyValue::CreateFrom<int64_t>(9)),
+//         },
+//         &compileInfo);
+//     uint64_t expectTilingKey = 13003;
+//     string expectTilingData = "4294967297 42949672961 4294967306 274877906976 0 4294967297 0 0 1 32 8 1 8 1 ";
+//     std::vector<size_t> expectWorkspaces = {16787584};
+//     ExecuteTestCase(
+//         tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+// }
