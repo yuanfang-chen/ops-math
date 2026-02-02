@@ -47,7 +47,8 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
         return RandomUtils::GetAndCheckOutputSize<0, 0>(ctx, shapeSize);
     };
 
-    config.DcacheSize = RESERVED_UB_SIZE + GetUbBlockSize(context_);
+    int64_t UbBlockSize = GetUbBlockSize(context_);
+    config.DcacheSize = RESERVED_UB_SIZE + UbBlockSize;
     config.coreAlignSize = ALIGN256;
 
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {

@@ -36,7 +36,7 @@ OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
         // 输入索引:  dtype列表，shapeSize，dim_num
         {0, {{ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}, -1, {1, 2, 3, 4, 5, 6, 7, 8}, nullptr}}, // shape
         {1, {{ge::DT_UINT8, ge::BOOL}, -1, {1}, nullptr}},                                         // mask
-        {1, {{ge::DT_FLOAT, ge::DT_FLOAT16}, 1, {1}, nullptr}},                                    // keep_prob
+        {2, {{ge::DT_FLOAT, ge::DT_FLOAT16}, 1, {1}, nullptr}},                                    // keep_prob
     };
 
     config.outputCheckRules = {
@@ -48,7 +48,8 @@ OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
         return RandomUtils::GetAndCheckOutputSize<0, 0>(ctx, shapeSize);
     };
 
-    config.DcacheSize = RESERVED_UB_SIZE + GetUbBlockSize(context_);
+    int64_t UbBlockSize = GetUbBlockSize(context_);
+    config.DcacheSize = RESERVED_UB_SIZE + UbBlockSize;
     config.coreAlignSize = ALIGN256;
 
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
