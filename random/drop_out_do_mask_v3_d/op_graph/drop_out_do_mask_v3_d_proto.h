@@ -45,7 +45,7 @@ REG_OP(DropOutDoMaskV3D)
     .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
     .INPUT(mask, TensorType({DT_UINT8, DT_BOOL}))
     .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
-    .REQUIRED_ATTR(keep_prob, TensorType({DT_FLOAT}))
+    .REQUIRED_ATTR(keep_prob, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
     .OP_END_FACTORY_REG(DropOutDoMaskV3D)
 
 } // namespace ge
