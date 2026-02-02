@@ -48,12 +48,11 @@ OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
         return RandomUtils::GetAndCheckOutputSize<0, 0>(ctx, shapeSize);
     };
 
-    config.DcacheSize = RESERVED_UB_SIZE + [](gert::TilingContext* ctx) -> int64_t {
+    config.DcacheSize = [](gert::TilingContext* ctx) -> int64_t {
         if (!ctx)
-            return 0;
-        return Ops::Base::GetUbBlockSize(ctx);
+            return RESERVED_UB_SIZE;
+        return RESERVED_UB_SIZE + Ops::Base::GetUbBlockSize(ctx);
     };
-    (nullptr);
 
     config.coreAlignSize = ALIGN256;
 
