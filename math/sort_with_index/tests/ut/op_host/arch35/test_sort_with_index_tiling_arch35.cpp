@@ -36,8 +36,7 @@ protected:
 
 TEST_F(SortWithIndexTilingTest, test_tiling_int32) {
     optiling::SortWithIndexCompileInfo compileInfo;
-    compileInfo.coreNum = 64;
-    compileInfo.ubSize = 262144;
+    compileInfo.core_Num = 64;
 
     gert::TilingContextPara tilingContextPara("SortWithIndex",
         {
