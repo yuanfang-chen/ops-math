@@ -44,22 +44,16 @@ static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_COMPLEX = {
 
 static const std::initializer_list<DataType>& GetDtypeSupportList(SocVersion socVersion)
 {
-    switch (socVersion) {
-        case SocVersion::ASCEND910B:
-        case SocVersion::ASCEND910_93:
-        case SocVersion::ASCEND950: {
-            return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
-        }
-        case SocVersion::ASCEND910: {
-            return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
-        }
-        case SocVersion::ASCEND310P: {
-            return ASCEND310P_DTYPE_DTYPE_SUPPORT_LIST;
-        }
-        default: {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "support for %s is not implemented", op::ToString(socVersion).GetString());
-            return emptyDtypes;
-        }
+    if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
+    IsRegBase()) {
+        return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
+    } else if (socVersion == SocVersion::ASCEND910) {
+        return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
+    } else if (socVersion == SocVersion::ASCEND310P) {
+        return ASCEND310P_DTYPE_DTYPE_SUPPORT_LIST;
+    } else {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "support for %s is not implemented", op::ToString(socVersion).GetString());
+        return emptyDtypes;
     }
 }
 
