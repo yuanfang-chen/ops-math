@@ -13,7 +13,7 @@
  * \brief
  */
 #include "register/op_def_registry.h"
-#include "random/random_common/op_host/random_dtype_fmt_gen.h"
+#include "../../random_common/op_host/random_dtype_fmt_gen.h"
 
 namespace ops {
 class DropOutDoMaskV3 : public OpDef {
