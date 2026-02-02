@@ -81,3 +81,6 @@ $$
 
 ## 调用说明
 
+| 调用方式  | 样例代码                                                     | 说明                                                         |
+| --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| 图模式调用 | [test_geir_drop_out_do_mask_v3](./examples/test_geir_drop_out_do_mask_v3.cpp)   | 通过[算子IR](./op_graph/drop_out_do_mask_v3_proto.h)构图方式调用TruncatedNormalV2算子。 |
