@@ -44,22 +44,16 @@ static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_COMPLEX = {
 
 static const std::initializer_list<DataType>& GetDtypeSupportList(SocVersion socVersion)
 {
-    switch (socVersion) {
-        case SocVersion::ASCEND910B:
-        case SocVersion::ASCEND910_93:
-        case SocVersion::ASCEND950: {
-            return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
-        }
-        case SocVersion::ASCEND910: {
-            return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
-        }
-        case SocVersion::ASCEND310P: {
-            return ASCEND310P_DTYPE_DTYPE_SUPPORT_LIST;
-        }
-        default: {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "support for %s is not implemented", op::ToString(socVersion).GetString());
-            return emptyDtypes;
-        }
+    if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
+    IsRegBase()) {
+        return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
+    } else if (socVersion == SocVersion::ASCEND910) {
+        return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
+    } else if (socVersion == SocVersion::ASCEND310P) {
+        return ASCEND310P_DTYPE_DTYPE_SUPPORT_LIST;
+    } else {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "support for %s is not implemented", op::ToString(socVersion).GetString());
+        return emptyDtypes;
     }
 }
 
@@ -132,7 +126,6 @@ static inline DataType PromoteTypeScalarV35(const op::DataType tensorDtype, cons
 // tensor + scalar混合场景下，推导出应该cast的dtype (并不是promoteType)
 static inline DataType PromoteTypeScalar(const op::DataType selfDtype, const op::DataType otherDtype)
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     if (IsRegBase()) {
         return PromoteTypeScalarV35(selfDtype, otherDtype);
     }
@@ -538,7 +531,6 @@ aclnnStatus ExecRemainderTensorTensorGetWorkspaceSize(
     }
 
     auto promoteType = op::PromoteType(self->GetDataType(), other->GetDataType());
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     if (IsRegBase() && promoteType != op::DataType::DT_DOUBLE) {
         auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -591,7 +583,6 @@ aclnnStatus ExecRemainderTensorScalarGetWorkspaceSize(
         return ACLNN_SUCCESS;
     }
     auto castDtype = PromoteTypeScalar(self->GetDataType(), other->GetDataType());
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     if (IsRegBase() && castDtype != op::DataType::DT_DOUBLE) {
         auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -658,7 +649,6 @@ aclnnStatus aclnnRemainderScalarTensorGetWorkspaceSize(
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     if (IsRegBase() &&
         PromoteTypeScalarV35(other->GetDataType(), self->GetDataType()) != op::DataType::DT_DOUBLE) {
         auto castDtype = PromoteTypeScalarV35(other->GetDataType(), self->GetDataType());
