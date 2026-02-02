@@ -22,7 +22,7 @@
 #include "util_type_simd.h"
 #include "constant_var_simd.h"
 using namespace AscendC;
-template <typename T, typename CONVERT_TYPE, typename UNSINGED_TYPE, int32_t NUM_PASS, bool IS_DESCEND, typename T_INDEX, typename T_INDEX_TO>
+template <typename T, typename CONVERT_TYPE, typename UNSINGED_TYPE, int32_t NUM_PASS, bool IS_DESCEND, typename T_INDEX, typename T_INDEX_TO, typename T3>
 struct RadixSortSimdEntry {
 public:
     __aicore__ inline RadixSortSimdEntry() {}
@@ -47,7 +47,7 @@ public:
         uint64_t tileOffset,
         uint32_t currTileSize);
     __aicore__ inline void CopyGlobalDataIn(
-        GlobalTensor<uint32_t> inputX,
+        GlobalTensor<T3> inputX,
         uint64_t tileOffset,
         uint32_t currTileSize);
     __aicore__ inline void ProcessSort();
@@ -164,8 +164,8 @@ public:
             MicroAPI::MaskMergeMode::ZEROING, RoundMode::UNKNOWN };
 };
 
-template <typename T, typename CONVERT_TYPE, typename UNSINGED_TYPE, int32_t NUM_PASS, bool IS_DESCEND, typename T_INDEX, typename T_INDEX_TO>
-__aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, IS_DESCEND, T_INDEX, T_INDEX_TO>::Init(
+template <typename T, typename CONVERT_TYPE, typename UNSINGED_TYPE, int32_t NUM_PASS, bool IS_DESCEND, typename T_INDEX, typename T_INDEX_TO, typename T3>
+__aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, IS_DESCEND, T_INDEX, T_INDEX_TO, T3>::Init(
     GM_ADDR inputValue,
     GM_ADDR sortedInputValue,
     GM_ADDR sortIndex,
@@ -175,41 +175,41 @@ __aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PA
     // init para
     InitPara(inputValue, sortedInputValue, sortIndex, workspace, tilingData);
     // resue with getGlobalexcusive
-    pipe.InitBuffer(blockExcusiveTbuf_, ROUND_UP_AGLIN(RADIX_SORT_BIN_NUM * sizeof(T_INDEX) * NUM_PASS));
+    pipe.InitBuffer(blockExcusiveTbuf_, ROUND_UP_AGLIN(RADIX_SORT_BIN_NUM * sizeof(T3) * NUM_PASS));
     pipe.InitBuffer(blockHistTbuf_, ROUND_UP_AGLIN(RADIX_SORT_BIN_NUM * sizeof(uint16_t)));
-    pipe.InitBuffer(blockHistWithFlagTbuf_, ROUND_UP_AGLIN(RADIX_SORT_BIN_NUM * sizeof(uint32_t)));
+    pipe.InitBuffer(blockHistWithFlagTbuf_, ROUND_UP_AGLIN(RADIX_SORT_BIN_NUM * sizeof(T3)));
     pipe.InitBuffer(inputX8BitValueTbuf_, ROUND_UP_AGLIN(numTileData_ * sizeof(uint8_t)));
     pipe.InitBuffer(inputX8BitValueCopyTbuf_, ROUND_UP_AGLIN(numTileData_ * sizeof(uint8_t)));
     pipe.InitBuffer(inputXCopyTbuf_, ROUND_UP_AGLIN(numTileData_ * sizeof(UNSINGED_TYPE)));
     pipe.InitBuffer(blockUbFlagTbuf_, ROUND_UP_AGLIN(RADIX_SORT_BIN_NUM * sizeof(uint32_t)));
-    pipe.InitBuffer(blockDataInGlobalPosTbuf_, ROUND_UP_AGLIN(RADIX_SORT_BIN_NUM * sizeof(T_INDEX)));
+    pipe.InitBuffer(blockDataInGlobalPosTbuf_, ROUND_UP_AGLIN(RADIX_SORT_BIN_NUM * sizeof(T3)));
     inputXCopy_ = inputXCopyTbuf_.Get<UNSINGED_TYPE>();
     blockHist_ = blockHistTbuf_.Get<uint16_t>();
-    blockHistFlag_ = blockHistWithFlagTbuf_.Get<uint32_t>();
-    blockDataInGlobalPos_ = blockDataInGlobalPosTbuf_.Get<T_INDEX>();
+    blockHistFlag_ = blockHistWithFlagTbuf_.Get<T3>();
+    blockDataInGlobalPos_ = blockDataInGlobalPosTbuf_.Get<T3>();
     // new ac api
     pipe.InitBuffer(sortedValueQueue_, 1, ROUND_UP_AGLIN(numTileData_ * sizeof(T)));
     pipe.InitBuffer(sortedValueIndexQueue_, 1, ROUND_UP_AGLIN(numTileData_ * sizeof(T_INDEX_TO)));
     pipe.InitBuffer(sortedShareMemTbuf_, ROUND_UP_AGLIN(sortAcApiNeedTmpBufferSize_));
     // excusive gm
-    excusiveBinsGm_.SetGlobalBuffer((__gm__ T_INDEX*)workspace_,
+    excusiveBinsGm_.SetGlobalBuffer((__gm__ T3*)workspace_,
                                     RADIX_SORT_BIN_NUM * NUM_PASS * unsortedDimParallel_);
     // global hist gm
-    uint32_t workSpaceOffset = RADIX_SORT_BIN_NUM * NUM_PASS * unsortedDimParallel_ * sizeof(T_INDEX);
-    globalHistGm_.SetGlobalBuffer((__gm__ uint32_t*)workspace_ + workSpaceOffset / sizeof(uint32_t),
+    uint32_t workSpaceOffset = RADIX_SORT_BIN_NUM * NUM_PASS * unsortedDimParallel_ * sizeof(T3);
+    globalHistGm_.SetGlobalBuffer((__gm__ uint32_t*)workspace_ + workSpaceOffset / sizeof(T3),
                                   RADIX_SORT_BIN_NUM * lastDimTileNum_ * unsortedDimParallel_);
     // index copy buffer
-    workSpaceOffset += RADIX_SORT_BIN_NUM * lastDimTileNum_ * unsortedDimParallel_ * sizeof(uint32_t);
-    inputIndexCopyGm_.SetGlobalBuffer((__gm__ T_INDEX_TO*)workspace_ + workSpaceOffset / sizeof(T_INDEX_TO),
+    workSpaceOffset += RADIX_SORT_BIN_NUM * lastDimTileNum_ * unsortedDimParallel_ * sizeof(T_INDEX);
+    inputIndexCopyGm_.SetGlobalBuffer((__gm__ T_INDEX*)workspace_ + workSpaceOffset / sizeof(T_INDEX),
                                       totalDataNum_ * unsortedDimParallel_);
     // input data copy
-    workSpaceOffset += ROUND_UP_AGLIN(totalDataNum_ * unsortedDimParallel_ * sizeof(T_INDEX_TO));
+    workSpaceOffset += ROUND_UP_AGLIN(totalDataNum_ * unsortedDimParallel_ * sizeof(T));
     sortedValueCopyGm_.SetGlobalBuffer((__gm__ T*)workspace_ + workSpaceOffset / sizeof(T),
                                         totalDataNum_ * unsortedDimParallel_);
     // pip init
     pipe.InitBuffer(inQueueX_, 1, ROUND_UP_AGLIN(numTileData_ * sizeof(T)));
     pipe.InitBuffer(inQueueIndex_, 1, ROUND_UP_AGLIN(numTileData_ * sizeof(T_INDEX)));
-    pipe.InitBuffer(inQueueGlobalHist_, 1, ROUND_UP_AGLIN(RADIX_SORT_BIN_NUM * sizeof(uint32_t)));
+    pipe.InitBuffer(inQueueGlobalHist_, 1, ROUND_UP_AGLIN(RADIX_SORT_BIN_NUM * sizeof(T3)));
 }
 
 template <typename T, typename CONVERT_TYPE, typename UNSINGED_TYPE, int32_t NUM_PASS, bool IS_DESCEND, typename T_INDEX, typename T_INDEX_TO>
@@ -511,21 +511,22 @@ __aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PA
     inQueueIndex_.EnQue(xLocal);
 }
 
+// CopyGlobalDataIn 仅仅用在拷贝前缀和信息
 template <typename T, typename CONVERT_TYPE, typename UNSINGED_TYPE, int32_t NUM_PASS, bool IS_DESCEND, typename T_INDEX, typename T_INDEX_TO>
-__aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, IS_DESCEND, T_INDEX, T_INDEX_TO>::CopyGlobalDataIn(
-    GlobalTensor<uint32_t> inputX,
+__aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, IS_DESCEND, T_INDEX, T_INDEX_TO, T3>::CopyGlobalDataIn(
+    GlobalTensor<T3> inputX,
     uint64_t tileOffset,
     uint32_t currTileSize)
 {
-    LocalTensor<uint32_t> xLocal = inQueueGlobalHist_.AllocTensor<uint32_t>();
-    uint32_t currTileSizeAlign = ROUND_UP_AGLIN(currTileSize * sizeof(uint32_t)) / sizeof(uint32_t);
+    LocalTensor<T3> xLocal = inQueueGlobalHist_.AllocTensor<T3>();
+    uint32_t currTileSizeAlign = ROUND_UP_AGLIN(currTileSize * sizeof(T3)) / sizeof(T3);
     DataCopyPadExtParams<uint32_t> padParams;
     padParams.isPad = true;
     padParams.rightPadding = currTileSizeAlign - currTileSize;
-    padParams.paddingValue = static_cast<uint32_t>(0);
+    padParams.paddingValue = static_cast<T3>(0);
     DataCopyExtParams dataCopyParam;
     dataCopyParam.blockCount = 1;
-    dataCopyParam.blockLen = currTileSize * sizeof(uint32_t);
+    dataCopyParam.blockLen = currTileSize * sizeof(T3);
     dataCopyParam.srcStride = 0;
     dataCopyParam.dstStride = 0;
     DataCopyPad(xLocal, inputX[tileOffset], dataCopyParam, padParams);
@@ -941,21 +942,29 @@ __aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PA
     WaitFlag<HardEvent::MTE3_V>(eventIdMte3);
 }
 
-template <typename T, typename CONVERT_TYPE, typename UNSINGED_TYPE, int32_t NUM_PASS, bool IS_DESCEND, typename T_INDEX, typename T_INDEX_TO>
-__aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, IS_DESCEND, T_INDEX, T_INDEX_TO>::LookbackGlobal(
-    LocalTensor<uint32_t> nowTileHistBuffer,
-    GlobalTensor<uint32_t> allTileHistBuffer,
+template <typename T, typename CONVERT_TYPE, typename UNSINGED_TYPE, int32_t NUM_PASS, bool IS_DESCEND, typename T_INDEX, typename T_INDEX_TO, typename T3>
+__aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, IS_DESCEND, T_INDEX, T_INDEX_TO, T3>::LookbackGlobal(
+    LocalTensor<T3> nowTileHistBuffer,
+    GlobalTensor<T3> allTileHistBuffer,
     LocalTensor<uint32_t> ubFlagTensor,
-    int32_t tileId,
-    uint32_t numTileData)
+    uint64_t tileId,
+    uint64_t tileCount)
 {
     uint32_t unsortedAxisId = GetBlockIdx() / lastDimRealCore_;
     uint32_t unsortedAxisIdOffset = unsortedAxisId * lastDimTileNum_ * RADIX_SORT_BIN_NUM;
-    __local_mem__ uint32_t* nowTileHistBufferPtr = (__ubuf__ uint32_t*)nowTileHistBuffer.GetPhyAddr();
+    __local_mem__ T3* nowTileHistBufferPtr = (__ubuf__ T3*)nowTileHistBuffer.GetPhyAddr();
+
+    uint16_t repeatTime;
+    if constexpr (IsSameType<T3, uint32_t>::value) {
+        repeatTime = RADIX_SORT_BIN_NUM / ONE_TIMES_B32_NUM;
+    } else {
+        repeatTime = RADIX_SORT_BIN_NUM / ONE_TIMES_B64_NUM;
+    }
+
     for(int i = tileId - 1; i >= 0; --i) {
         int mode = -1;
         uint64_t histTileOffset = RADIX_SORT_BIN_NUM * i;
-        uint16_t repateTime = RADIX_SORT_BIN_NUM / ONE_TIMES_B32_NUM;
+
         __local_mem__ uint32_t* ubFlagTensorPtr = (__ubuf__ uint32_t*)ubFlagTensor.GetPhyAddr();
         __local_mem__ uint32_t* ubFlagTensorPtrCopy = ubFlagTensorPtr;
         __local_mem__ uint32_t* tilePrevHistValuePtrCopy = nullptr;
@@ -963,8 +972,8 @@ __aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PA
         while(true) {
             ubFlagTensorPtrCopy = ubFlagTensorPtr;
             CopyGlobalDataIn(allTileHistBuffer[unsortedAxisIdOffset], histTileOffset, RADIX_SORT_BIN_NUM);
-            LocalTensor<uint32_t> tilePrevHistValue = inQueueGlobalHist_.DeQue<uint32_t>();
-            __local_mem__ uint32_t* tilePrevHistValuePtr = (__ubuf__ uint32_t*)tilePrevHistValue.GetPhyAddr();
+            LocalTensor<T3> tilePrevHistValue = inQueueGlobalHist_.DeQue<T3>();
+            __local_mem__ T3* tilePrevHistValuePtr = (__ubuf__ T3*)tilePrevHistValue.GetPhyAddr();
             tilePrevHistValuePtrCopy = tilePrevHistValuePtr;
             // highest 2bit is state bits
             // 0 not inited, should retry
@@ -972,6 +981,7 @@ __aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PA
             // 2 prefix ready accumlaye and stop
             // 3 undefined
             __VEC_SCOPE__ {
+                MicroAPI::MaskReg pRegSelect;
                 MicroAPI::MaskReg predicateDefault = MicroAPI::CreateMask<uint32_t>();
                 // notInit/aggReady/prefixReady flag
                 MicroAPI::RegTensor<uint32_t> notInitCount, aggReadyCount, prefixReadyCount;
@@ -985,33 +995,45 @@ __aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PA
                 // count notInit/aggReady/prefixReady number
                 for (uint16_t i = 0; i < repateTime; i++) {
                     MicroAPI::RegTensor<uint32_t> prevTileHistValue;
-                    // load pre tile hist
-                    MicroAPI::DataCopy<uint32_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(prevTileHistValue,
-                                                                                          tilePrevHistValuePtr,
-                                                                                          ONE_TIMES_B32_NUM);
-                    // get highest 2bit
-                    MicroAPI::RegTensor<uint32_t> stateBitValue;
-                    MicroAPI::ShiftRights<uint32_t, int16_t>(stateBitValue, prevTileHistValue,
-                                                             STATE_BIT_SHF_VALUE, predicateDefault);
+                    MicroAPI::RegTensor<uint32_t> stateBitValue;                    
+                    if constexpr (IsSameType<T3, uint32_t>::value) {
+                        // load pre tile hist
+                        MicroAPI::DataCopy<uint32_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(prevTileHistValue,
+                                                                                            tilePrevHistValuePtr,
+                                                                                            ONE_TIMES_B32_NUM);
+                        // get highest 2bit
+                        MicroAPI::ShiftRights<uint32_t, int16_t>(stateBitValue, prevTileHistValue,
+                                                                STATE_BIT_SHF_VALUE_B32, predicateDefault);
+                        pRegSelect = predicateDefault;
+                    }
+                    else {
+                        // 此处通过逻辑位移，得到最高两位的状态位
+                        MicroAPI::DataCopy<int64_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(prevTileHistValue,
+                            tilePrevHistValuePtr, ONE_TIMES_B64_NUM);
+                        MicroAPI::MaskReg maskB64 = MicroAPI::CreateMask<int64_t>();
+                        MicroAPI::RegTensor<uint64_t> stateTmp;
+                        MicroAPI::ShiftRights<uint64_t, int16_t>(stateTmp, (MicroAPI::RegTensor<uint64_t> &)prevTileHistValue,
+                                                                STATE_BIT_SHF_VALUE_B64, maskB64);
+                        MicroAPI::Pack(stateBitValue, stateTmp);
+                        pRegSelect = MicroAPI::CreateMask<uint32_t, MicroAPI::MaskPattern::H>();
+                    }
+                    
                     // get not init cnt
                     MicroAPI::MaskReg maskNotInit;
                     MicroAPI::RegTensor<uint32_t> maskNotInitCount;
-                    MicroAPI::CompareScalar<uint32_t, CMPMODE::EQ>(maskNotInit, stateBitValue,
-                                                                   NOT_INIT_MODE, predicateDefault);
+                    MicroAPI::CompareScalar<uint32_t, CMPMODE::EQ>(maskNotInit, stateBitValue, NOT_INIT_MODE, pRegSelect);
                     MicroAPI::Select(maskNotInitCount, onesVector, zerosVector, maskNotInit);
                     MicroAPI::Add(notInitCount, notInitCount, maskNotInitCount, maskNotInit);
                     // get aggrefate ready cnt
                     MicroAPI::MaskReg maskAggReady;
                     MicroAPI::RegTensor<uint32_t> maskAggReadyCount;
-                    MicroAPI::CompareScalar<uint32_t, CMPMODE::EQ>(maskAggReady, stateBitValue,
-                                                                   AGG_READY_MODE, predicateDefault);
+                    MicroAPI::CompareScalar<uint32_t, CMPMODE::EQ>(maskAggReady, stateBitValue, AGG_READY_MODE, pRegSelect);
                     MicroAPI::Select(maskAggReadyCount, onesVector, zerosVector, maskAggReady);
                     MicroAPI::Add(aggReadyCount, aggReadyCount, maskAggReadyCount, maskAggReady);
                     // get prefix ready cnt
                     MicroAPI::MaskReg maskPrefixReady;
                     MicroAPI::RegTensor<uint32_t> maskPrefixReadyCount;
-                    MicroAPI::CompareScalar<uint32_t, CMPMODE::EQ>(maskPrefixReady, stateBitValue,
-                                                                   PREFIX_READY_MODE, predicateDefault);
+                    MicroAPI::CompareScalar<uint32_t, CMPMODE::EQ>(maskPrefixReady, stateBitValue, PREFIX_READY_MODE, pRegSelect);
                     MicroAPI::Select(maskPrefixReadyCount, onesVector, zerosVector, maskPrefixReady);
                     MicroAPI::Add(prefixReadyCount, prefixReadyCount, maskPrefixReadyCount, maskPrefixReady);
                 }
@@ -1046,42 +1068,65 @@ __aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PA
             uint32_t PrefixReadyCountScalar = ubFlagTensorPtr[PREFIX_READY_COUNT_INDEX];
             if (aggReadyCountScalar == RADIX_SORT_BIN_NUM) {
                 mode = AGGREGATE_READY_FLAG;
-                inQueueGlobalHist_.FreeTensor( tilePrevHistValue);
+                inQueueGlobalHist_.FreeTensor(tilePrevHistValue);
                 break;
             }
             if (PrefixReadyCountScalar == RADIX_SORT_BIN_NUM) {
                 mode = PREFIX_READY_FLAG;
-                inQueueGlobalHist_.FreeTensor( tilePrevHistValue);
+                inQueueGlobalHist_.FreeTensor(tilePrevHistValue);
                 break;
             }
-            inQueueGlobalHist_.FreeTensor( tilePrevHistValue);
-        }
-        __local_mem__ uint32_t* nowTileHistBufferPtrCopy = nowTileHistBufferPtr;
+            inQueueGlobalHist_.FreeTensor(tilePrevHistValue);
+        } // end for while
+        __local_mem__ T3* nowTileHistBufferPtrCopy = nowTileHistBufferPtr;
         event_t eventIdWaitV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_V));
         SetFlag<HardEvent::S_V>(eventIdWaitV);
         WaitFlag<HardEvent::S_V>(eventIdWaitV);
         __VEC_SCOPE__ {
             MicroAPI::MaskReg predicateDefault = MicroAPI::CreateMask<uint16_t>();
             MicroAPI::RegTensor<uint32_t> histMask;
-            MicroAPI::Duplicate(histMask, VALUE_MASK, predicateDefault);
-            for (uint16_t i = 0; i < repateTime; i++) {
-                MicroAPI::RegTensor<uint32_t> nowTileHistVal, prevTileHistVal;
-                MicroAPI::DataCopy<uint32_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(nowTileHistVal,
-                                                                                      nowTileHistBufferPtr,
-                                                                                      ONE_TIMES_B32_NUM);
-                MicroAPI::DataCopy<uint32_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(prevTileHistVal,
-                                                                                      tilePrevHistValuePtrCopy,
-                                                                                      ONE_TIMES_B32_NUM);
-                // remove mask and get value
-                MicroAPI::And(nowTileHistVal, nowTileHistVal, histMask, predicateDefault);
-                MicroAPI::And(prevTileHistVal, prevTileHistVal, histMask, predicateDefault);
-                // add prev hist value
-                // get value key same which tile id less and equal now
-                MicroAPI::Add(nowTileHistVal, nowTileHistVal, prevTileHistVal, predicateDefault);
-                MicroAPI::DataCopy<uint32_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(nowTileHistBufferPtrCopy,
-                                                                                      nowTileHistVal,
-                                                                                      ONE_TIMES_B32_NUM,
-                                                                                      predicateDefault);
+            if constexpr (IsSameType<T3, uint32_t>::value) {
+                MicroAPI::Duplicate(histMask, VALUE_MASK, predicateDefault);
+                for (uint16_t i = 0; i < repateTime; i++) {
+                    MicroAPI::RegTensor<uint32_t> nowTileHistVal, prevTileHistVal;
+                    MicroAPI::DataCopy<uint32_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(nowTileHistVal,
+                                                                                        nowTileHistBufferPtr,
+                                                                                        ONE_TIMES_B32_NUM);
+                    MicroAPI::DataCopy<uint32_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(prevTileHistVal,
+                                                                                        tilePrevHistValuePtrCopy,
+                                                                                        ONE_TIMES_B32_NUM);
+                    // remove mask and get value
+                    MicroAPI::And(nowTileHistVal, nowTileHistVal, histMask, predicateDefault);
+                    MicroAPI::And(prevTileHistVal, prevTileHistVal, histMask, predicateDefault);
+                    // add prev hist value
+                    // get value key same which tile id less and equal now
+                    MicroAPI::Add(nowTileHistVal, nowTileHistVal, prevTileHistVal, predicateDefault);
+                    MicroAPI::DataCopy<uint32_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(nowTileHistBufferPtrCopy,
+                                                                                        nowTileHistVal,
+                                                                                        ONE_TIMES_B32_NUM,
+                                                                                        predicateDefault);
+                }
+            } else {
+                MicroAPI::Duplicate(histMask, VALUE_MASK_B64, predicateDefault);
+                for (uint16_t i = 0; i < repeatTime; i++) {
+                    MicroAPI::RegTensor<int64_t> nowTileHistVal, prevTileHistVal;
+                    MicroAPI::DataCopy<int64_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(nowTileHistVal,
+                                                                                        nowTileHistBufferPtr,
+                                                                                        ONE_TIMES_B64_NUM);
+                    MicroAPI::DataCopy<int64_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(prevTileHistVal,
+                                                                                        tilePrevHistValuePtrCopy,
+                                                                                        ONE_TIMES_B64_NUM);
+                    // remove mask and get value
+                    MicroAPI::And(nowTileHistVal, nowTileHistVal, histMask, predicateDefault);
+                    MicroAPI::And(prevTileHistVal, prevTileHistVal, histMask, predicateDefault);
+                    // add prev hist value
+                    // get value key same which tile id less and equal now
+                    MicroAPI::Add(nowTileHistVal, nowTileHistVal, prevTileHistVal, predicateDefault);
+                    MicroAPI::DataCopy<int64_t, MicroAPI::PostLiteral::POST_MODE_UPDATE>(nowTileHistBufferPtrCopy,
+                                                                                        nowTileHistVal,
+                                                                                        ONE_TIMES_B64_NUM,
+                                                                                        predicateDefault);
+                }                
             }
         }
         event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
@@ -1090,6 +1135,6 @@ __aicore__ inline void RadixSortSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PA
         if (mode == PREFIX_READY_FLAG) {
             break;
         }
-    }
+    } // end for handle every tile
 }
 #endif

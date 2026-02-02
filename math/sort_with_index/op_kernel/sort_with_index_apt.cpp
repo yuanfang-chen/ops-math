@@ -25,14 +25,27 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR sorted
     GET_TILING_DATA(tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
     bool isDescend = tilingData.isDescend > 0 ? true : false;
-    if (isDescend) {
-        RadixSortWithIndexSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, true, int32_t, int32_t> radixSort;
-        radixSort.Init(x, index, sortedX, sortedIndex, globalWorkGm, &tilingData);
-        radixSort.ProcessSort();
+    bool isInInt32Range = tilingData.isInInt32Range;
+    if (isInInt32Range) {
+        if (isDescend) {
+            RadixSortWithIndexSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, true, int32_t, int32_t, uint32_t> radixSort;
+            radixSort.Init(x, index, sortedX, sortedIndex, globalWorkGm, &tilingData);
+            radixSort.ProcessSort();
+        } else {
+            RadixSortWithIndexSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, false, int32_t, int32_t, int32_t> radixSort;
+            radixSort.Init(x, index, sortedX, sortedIndex, globalWorkGm, &tilingData);
+            radixSort.ProcessSort();
+        }
     } else {
-        RadixSortWithIndexSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, false, int32_t, int32_t> radixSort;
-        radixSort.Init(x, index, sortedX, sortedIndex, globalWorkGm, &tilingData);
-        radixSort.ProcessSort();
+        if (isDescend) {
+            RadixSortWithIndexSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, true, int32_t, int32_t, int64_t> radixSort;
+            radixSort.Init(x, index, sortedX, sortedIndex, globalWorkGm, &tilingData);
+            radixSort.ProcessSort();
+        } else {
+            RadixSortWithIndexSimdEntry<T, CONVERT_TYPE, UNSINGED_TYPE, NUM_PASS, false, int32_t, int32_t, int64_t> radixSort;
+            radixSort.Init(x, index, sortedX, sortedIndex, globalWorkGm, &tilingData);
+            radixSort.ProcessSort();
+        } 
     }
 }
 

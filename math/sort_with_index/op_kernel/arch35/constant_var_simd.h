@@ -64,4 +64,7 @@ const int16_t XOR_OP_VALUE_HALF = 0x8000;
 const int32_t SMALL_SORT_MAX_DATA_SIZE = 128;
 const uint32_t CONCAT_AGLIN_VALUE = 16;
 const uint32_t DOUBLE_BUFFER = 2;
+const int16_t STATE_BIT_SHF_VALUE_B32 = 30;
+const int16_t STATE_BIT_SHF_VALUE_B64 = 62;
+const uint64_t VALUE_MASK_B64 = 0x3fffffffffffffff;
 #endif
