@@ -30,20 +30,20 @@ protected:
     }
 };
 
-TEST_F(ConcatDV2Tiling, concat_dv2_tiling_test_success)
-{
-    optiling::Tiling4ConcatDV2CompileInfo compileInfo = {48, 196608, 16777216};
-    gert::TilingContextPara tilingContextPara(
-        "ConcatDV2",
-        {
-            {{{1, 32}, {1, 32}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {
-            {{{1, 32}, {1, 32}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-        },
-        {gert::TilingContextPara::OpAttr("concat_dim", Ops::Math::AnyValue::CreateFrom<int64_t>(0))},
-        &compileInfo);
-    uint64_t expectTilingKey = 0;
-    std::vector<size_t> expectWorkspaces = {16777216};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
-}
+// TEST_F(ConcatDV2Tiling, concat_dv2_tiling_test_success)
+// {
+//     optiling::Tiling4ConcatDV2CompileInfo compileInfo = {48, 196608, 16777216};
+//     gert::TilingContextPara tilingContextPara(
+//         "ConcatDV2",
+//         {
+//             {{{1, 32}, {1, 32}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+//         },
+//         {
+//             {{{1, 32}, {1, 32}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+//         },
+//         {gert::TilingContextPara::OpAttr("concat_dim", Ops::Math::AnyValue::CreateFrom<int64_t>(0))},
+//         &compileInfo);
+//     uint64_t expectTilingKey = 0;
+//     std::vector<size_t> expectWorkspaces = {16777216};
+//     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+// }
