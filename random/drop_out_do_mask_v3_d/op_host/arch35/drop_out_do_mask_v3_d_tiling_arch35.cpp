@@ -43,17 +43,17 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
         {0, {{ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}, -1, {1, 2, 3, 4, 5, 6, 7, 8}, nullptr}}}; // y
 
     // 获取output_size：输入0(shape)的shapeSize
-    config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
-        return RandomUtils::GetAndCheckOutputSize<0, 0>(ctx, shapeSize);
+    config.getOutputSize = [](gert::TilingContext* context, int64_t& shapeSize) -> ge::graphStatus {
+        return RandomUtils::GetAndCheckOutputSize<0, 0>(context, shapeSize);
     };
 
-    int64_t UbBlockSize = GetUbBlockSize(context_);
+    int64_t UbBlockSize = GetUbBlockSize(context);
     config.DcacheSize = RESERVED_UB_SIZE + UbBlockSize;
     config.coreAlignSize = ALIGN256;
 
-    config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
-        auto inDesc = ctx->GetInputDesc(0);
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, inDesc);
+    config.getBufferNum = [](gert::TilingContext* context, int64_t& bufNum) -> ge::graphStatus {
+        auto inDesc = context->GetInputDesc(0);
+        OP_CHECK_NULL_WITH_CONTEXT(context, inDesc);
 
         auto inDtype = inDesc->GetDataType();
         auto inputDtypeSize = ge::GetSizeByDataType(inDtype);
@@ -66,7 +66,7 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
     return config;
 }
 
-DropOutDoMaskV3DTiling::DropOutDoMaskV3DTiling(gert::TilingContext* ctx) : RandomTilingArch35(ctx, BuildOpConfig())
+DropOutDoMaskV3DTiling::DropOutDoMaskV3DTiling(gert::TilingContext* context) : RandomTilingArch35(context, BuildOpConfig())
 {}
 
 static ge::graphStatus TilingPrepare4DropOutDoMaskV3DTiling(gert::TilingParseContext* context)
