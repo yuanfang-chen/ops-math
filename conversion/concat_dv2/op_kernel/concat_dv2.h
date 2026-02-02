@@ -74,6 +74,9 @@ public:
                 if (j == endTensorIdx_) {
                     inputSize = endTensorOffset_;
                 }
+                if (startTensorIdx_ == endTensorIdx_) {
+                    inputSize = endTensorOffset_ - startTensorOffset_;
+                }
                 if (inputSize == 0) {
                     continue;
                 }
