@@ -55,7 +55,7 @@ static graphStatus InferFirstOutputRange(gert::InferShapeRangeContext* context, 
 {
     auto xDimNum = ptrXMaxShape->GetDimNum();
     auto pDimNum = ptrPartMaxShape->GetDimNum();
-    OP_CHECK(pDimNum > xDimNum,
+    OP_CHECK_IF(pDimNum > xDimNum,
              OP_LOGE(context->GetNodeName(), "The partitions dim num %zu is larger than x's %zu!", pDimNum, xDimNum),
              return GRAPH_FAILED);
 
@@ -94,7 +94,7 @@ static graphStatus InferShapeRange4DynamicPartition(gert::InferShapeRangeContext
     OP_CHECK_NULL_WITH_CONTEXT(context, ptrYShapeRange);
 
     int64_t numParts = 1;
-    OP_CHECK(GetNumPartitions<gert::InferShapeRangeContext>(context, numParts) != GRAPH_SUCCESS,
+    OP_CHECK_IF(GetNumPartitions<gert::InferShapeRangeContext>(context, numParts) != GRAPH_SUCCESS,
              OP_LOGE(context->GetNodeName(), "Failed to get attr num_partitions!"), return GRAPH_FAILED);
 
     auto ptrXMaxShape = ptrXShapeRange->GetMax();
@@ -108,7 +108,7 @@ static graphStatus InferShapeRange4DynamicPartition(gert::InferShapeRangeContext
     OP_CHECK_NULL_WITH_CONTEXT(context, ptrYMaxShape);
     OP_CHECK_NULL_WITH_CONTEXT(context, ptrYMinShape);
 
-    OP_CHECK(InferFirstOutputRange(context, ptrXMaxShape, ptrXMinShape, ptrPartMaxShape, ptrYMaxShape, ptrYMinShape) !=
+    OP_CHECK_IF(InferFirstOutputRange(context, ptrXMaxShape, ptrXMinShape, ptrPartMaxShape, ptrYMaxShape, ptrYMinShape) !=
                  GRAPH_SUCCESS,
              OP_LOGE(context->GetNodeName(), "Failed to infer range for first output!"), return GRAPH_FAILED);
 
