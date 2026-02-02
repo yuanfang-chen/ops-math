@@ -170,7 +170,7 @@ static bool Checkformat(const aclTensor *self, const aclTensor *out) {
 
 static bool CheckPadForFp8(const aclTensor *self, const aclIntArray *pad) {
   size_t padLen = pad->Size();
-  // self的数据类型为fp8时，pad数组中不能有负数
+  // self的数据类型为fp8时，pad数组中不能有负数，StridedSlice不支持FLOAT8_E8M0类型
   if (CheckType(self->GetDataType(), DTYPE_SUPPORT_FP8_LIST)) {
     for (size_t i = 0; i < padLen; i++) {
       if((*pad)[i] < 0) {
@@ -178,7 +178,6 @@ static bool CheckPadForFp8(const aclTensor *self, const aclIntArray *pad) {
         return false;
       }
     }
-    return true;  // 校验通过
   }
   return true;  //非fp8
 }
@@ -194,7 +193,7 @@ static aclnnStatus CheckParams(const aclTensor *self, const aclIntArray *pad,
   // 3. 检查format是否满足约束
   CHECK_COND(Checkformat(self, out), ACLNN_ERR_PARAM_INVALID, "CheckFormat failed!");
 
-  // 4. 检查pad是否满足约束
+  // 4. 检查pad是否满足约束，StridedSlice不支持FLOAT8_E8M0类型，所以限制pad数组中不能有负数
   CHECK_COND(CheckPadForFp8(self, pad), ACLNN_ERR_PARAM_INVALID, "CheckPadForFp8 failed!");
 
   // 4. 检查shape是否满足约束

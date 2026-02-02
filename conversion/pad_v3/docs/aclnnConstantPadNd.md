@@ -173,7 +173,7 @@
 
     - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：数据类型不支持BFLOAT16。
     - value与self的数据类型满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)）。
-    - value与self的数据类型为fp8(HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0)时，仅支持value是正0。
+    - self的数据类型为HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0时，仅支持value的bit值全为0。
 
 - **返回值**
 
@@ -228,7 +228,7 @@
  	      <td>当self的数据类型为fp8时，pad中元素不能为负数。</td>
  	    </tr>
       <tr>
- 	      <td>当self的数据类型为fp8时，value不为0。</td>
+ 	      <td>当self的数据类型为HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0时，value不为0。</td>
  	    </tr>
     </tbody>
     </table>
