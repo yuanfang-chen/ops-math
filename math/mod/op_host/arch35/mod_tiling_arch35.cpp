@@ -105,10 +105,15 @@ ge::graphStatus ModTiling::DoOpTiling()
             context_, static_cast<uint32_t>(BROADCAST_KERNEL_TYPE::KERNEL_TYPE_NDDMA));
         ret = brcBaseTiling.DoTiling(extraBuf, maxLiveNodeCnt);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
+    } else if (input0Dtype == ge::DT_INT64) {
+        BroadcastBaseTiling<ModOp::ModIntOp<int64_t>::OpDag> brcBaseTiling(
+            context_, static_cast<uint32_t>(BROADCAST_KERNEL_TYPE::KERNEL_TYPE_NDDMA));
+        ret = brcBaseTiling.DoTiling(extraBuf, maxLiveNodeCnt);
+        tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else {
         OP_LOGE(
             context_->GetNodeName(),
-            "Input dtype is only support fp16, bf16, fp32, int8, uint8, int32, "
+            "Input dtype is only support fp16, bf16, fp32, int8, uint8, int32, int64"
             "while got %s!",
             ge::TypeUtils::DataTypeToSerialString(input0Dtype).c_str());
         return ge::GRAPH_FAILED;
@@ -116,7 +121,6 @@ ge::graphStatus ModTiling::DoOpTiling()
 
     return ret;
 }
-
 ge::graphStatus ModTiling::DoLibApiTiling()
 {
     return ge::GRAPH_SUCCESS;
