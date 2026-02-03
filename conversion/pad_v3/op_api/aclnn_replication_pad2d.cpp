@@ -135,11 +135,16 @@ aclnnStatus aclnnReplicationPad2dGetWorkspaceSize(const aclTensor *self,
 
     dim = self->GetViewShape().GetDimNum();
     auto paddingsTensor = GetPaddingTensor(dim, padding, uniqueExecutor.get());
-    aclScalar* constantValueScalar = (uniqueExecutor.get())->AllocScalar(0);
-    CHECK_RET(constantValueScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    auto constantValueTensor = (uniqueExecutor.get())->ConvertToTensor(constantValueScalar, self->GetDataType());
     const aclTensor *pad2dResult = nullptr;
-    pad2dResult = l0op::PadV3(self, paddingsTensor, constantValueTensor, REPLICATION_MODE, true, uniqueExecutor.get());
+    if (IsRegBase()) {
+        pad2dResult = l0op::PadV3(self, paddingsTensor, nullptr, REPLICATION_MODE, true, uniqueExecutor.get());
+    } else {
+        aclScalar* constantValueScalar = (uniqueExecutor.get())->AllocScalar(0);
+        CHECK_RET(constantValueScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto constantValueTensor = (uniqueExecutor.get())->ConvertToTensor(constantValueScalar, self->GetDataType());
+        pad2dResult = l0op::PadV3(self, paddingsTensor, constantValueTensor, REPLICATION_MODE, true, uniqueExecutor.get());
+    }
+
     CHECK_RET(pad2dResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // 3 is dim num
     if (dimCp == 3) {
