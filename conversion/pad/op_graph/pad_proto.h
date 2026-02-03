@@ -38,9 +38,9 @@ namespace ge {
 * Compatible with TensorFlow operator Pad.
 */
 REG_OP(Pad)
-    .INPUT(x, TensorType({TensorType::BasicType(), DT_BOOL}))
+    .INPUT(x, TensorType({TensorType::BasicType(), DT_BOOL, DT_HIFLOAT8, DT_FLOAT8_E5M2, DT_FLOAT8_E4M3FN, DT_FLOAT8_E8M0}))
     .INPUT(paddings, TensorType::IndexNumberType())
-    .OUTPUT(y, TensorType({TensorType::BasicType(), DT_BOOL}))
+    .OUTPUT(y, TensorType({TensorType::BasicType(), DT_BOOL, DT_HIFLOAT8, DT_FLOAT8_E5M2, DT_FLOAT8_E4M3FN, DT_FLOAT8_E8M0}))
     .OP_END_FACTORY_REG(Pad)
 
 } // namespace ge
