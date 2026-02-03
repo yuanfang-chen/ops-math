@@ -21,6 +21,7 @@
 #include "register/op_def_registry.h"
 #include "register/tilingdata_base.h"
 #include "../../op_kernel/arch35/abs_dag.h"
+#include "../../op_kernel/arch35/abs_complex64_dag.h"
 
 using namespace ge;
 using namespace AbsNs;
@@ -29,6 +30,7 @@ using namespace AbsNs;
 namespace optiling {
 constexpr uint64_t ABS_TILING_KEY_ELEMENTWISE_BF16 = 101;
 constexpr uint64_t ABS_TILING_KEY_ELEMENTWISE_OTHER = 102;
+constexpr uint64_t ABS_TILING_KEY_ELEMENTWISE_COMPLEX64 = 103;
 constexpr uint64_t ABS_WORKSPACE_RESERVE_BYTE = 16777216; // 16 * 1024 * 1024
 
 ge::graphStatus AbsTiling::SetTilingData()
@@ -37,6 +39,8 @@ ge::graphStatus AbsTiling::SetTilingData()
     currentWorkspace[0] = ABS_WORKSPACE_RESERVE_BYTE;
     if (this->outputDtype == ge::DT_BF16) {
         tilingContext->SetTilingKey(ABS_TILING_KEY_ELEMENTWISE_BF16);
+    } else if (this->outputDtype == ge::DT_COMPLEX64) { // 新增complex64分支
+        tilingContext->SetTilingKey(ABS_TILING_KEY_ELEMENTWISE_COMPLEX64);
     } else {
         tilingContext->SetTilingKey(ABS_TILING_KEY_ELEMENTWISE_OTHER);
     }
@@ -49,14 +53,23 @@ ge::graphStatus AbsTiling::CalcOutputDtype()
     auto inputDesc = tilingContext->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc);
     ge::DataType inputDtype = inputDesc->GetDataType();
+    this->inputDtype = inputDtype;
 
     auto outputDesc = tilingContext->GetOutputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputDesc);
     this->outputDtype = outputDesc->GetDataType();
-
-    OP_CHECK_IF(inputDtype != this->outputDtype,
-        OP_LOGE(tilingContext, "input and output dtype is diff, check failed"),
-        return ge::GRAPH_FAILED);
+    
+    if (this->inputDtype != ge::DT_COMPLEX64) {
+        OP_CHECK_IF(inputDtype != this->outputDtype,
+                    OP_LOGE(tilingContext, "Abs op input and output dtype not match! input_dtype=%d, output_dtype=%d",
+                            static_cast<int>(inputDtype), static_cast<int>(this->outputDtype)),
+                    return ge::GRAPH_FAILED);
+    } else {
+        OP_CHECK_IF(this->outputDtype != ge::DT_FLOAT, 
+                    OP_LOGE(tilingContext, "Abs op complex64 input must output float! current_output_dtype=%d",
+                            static_cast<int>(this->outputDtype)),
+                    return ge::GRAPH_FAILED); 
+    }
     return ge::GRAPH_SUCCESS;
 }
 
@@ -71,6 +84,8 @@ ge::graphStatus AbsTiling::RunTiling()
     tiling = tilingContext->GetTilingData<AbsTilingData>();
     if (this->outputDtype == ge::DT_FLOAT16) {
         res = elewiseBaseTiling.DoTiling<AbsDag<half, half>::OpDag>(tiling->baseTiling);
+    } else if (this->outputDtype == ge::DT_COMPLEX64) {
+        res = elewiseBaseTiling.DoTiling<Abscomplex64Dag<int64_t, float>::OpDag>(tiling->baseTiling);
     } else if (this->outputDtype == ge::DT_FLOAT) {
         res = elewiseBaseTiling.DoTiling<AbsDag<float, float>::OpDag>(tiling->baseTiling);
     } else if (this->outputDtype == ge::DT_BF16) {
