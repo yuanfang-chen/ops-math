@@ -22,7 +22,7 @@
 #ifndef OP_KERNEL_DYNAMIC_PARTITION_BASE_H_
 #define OP_KERNEL_DYNAMIC_PARTITION_BASE_H_
 
-#include "../inc/platform.h"
+#include "op_kernel/platform_util.h"
 #include "dynamic_partition_tiling_data_struct.h"
 #include "kernel_operator.h"
 #include "kernel_operator_list_tensor_intf.h"
