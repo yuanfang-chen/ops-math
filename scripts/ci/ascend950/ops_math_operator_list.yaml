@@ -35,6 +35,7 @@ operator_group_1:
   - cast
   - cdist
   - ceil
+  - cholesky
   - cos
   - cumsum
   - diag_flat
