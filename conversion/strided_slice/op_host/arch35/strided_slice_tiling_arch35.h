@@ -20,12 +20,12 @@
 #include <cstdint>
 #include <vector>
 
-#include "register/tilingdata_base.h"
-#include "op_host/tiling_base.h"
 #include "register/op_impl_registry.h"
+#include "tiling/tiling_api.h"
 #include "util/math_util.h"
 #include "log/log.h"
 #include "util/platform_util.h"
+#include "op_host/tiling_util.h"
 #include "op_api/op_util.h"
 #include "../strided_slice_util.h"
 
@@ -51,6 +51,7 @@ constexpr uint64_t WORK_SPACE_SIZE = 16777216; // 16 * 1024 * 1024
 constexpr int64_t NUMBER_TWO = 2;
 constexpr int64_t NUMBER_THREE = 3;
 constexpr int64_t NUMBER_FOUR = 4;
+constexpr int64_t NUMBER_SIX = 6;
 constexpr int64_t STRIDED_SLICE_KEY_MOVE_ALIGN = 100;
 constexpr int64_t STRIDED_SLICE_KEY_MOVE_ALIGN_LAST_DIM = 101;
 constexpr int64_t STRIDED_SLICE_KEY_NDDMA = 102;
@@ -71,14 +72,14 @@ constexpr int64_t SIMT_MIN_OUTPUT_SIZE = 1024;
 constexpr int64_t TWO_DIM_MIN_OUTPUT_SIZE = 4096; // 4 * 1024
 
 struct StridedSliceCompileInfo {
-    int32_t blockDim{-1};
+    int32_t numBlocks{-1};
     int32_t ubSize{0};
     int32_t coreNum{0};
     uint32_t cacheLineSize{0};
     bool isAscendc{false};
     std::string to_string() const
     {
-        std::string str = "blockDim: " + std::to_string(blockDim);
+        std::string str = "numBlocks: " + std::to_string(numBlocks);
         str += " ubSize: " + std::to_string(ubSize);
         return str;
     }

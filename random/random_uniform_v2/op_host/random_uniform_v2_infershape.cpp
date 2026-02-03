@@ -1,12 +1,11 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
- * the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -15,44 +14,23 @@
  */
 #include "log/log.h"
 #include "register/op_impl_registry.h"
+#include "random/random_common/op_host/random_infershape_base.h"
 
 using namespace ge;
 namespace ops {
-template <typename T>
-ge::graphStatus RandomUniformV2InferShapeImpl(const T *shape_dims, gert::Shape &outputShape,
-                                            size_t shape_size) {
-    outputShape.SetDimNum(shape_size);
-    for (size_t i = 0U; i < shape_size; i++) {
-        outputShape.SetDim(i, shape_dims[i]);
-    }
-    return ge::GRAPH_SUCCESS;
+static constexpr size_t RANDOM_UNIFORM_V2_X = 0;
+static constexpr size_t RANDOM_UNIFORM_V2_OFFSET = 1;
+static constexpr size_t RANDOM_UNIFORM_V2_Y = 0;
+
+static graphStatus InferShapeRandomUniformV2(gert::InferShapeContext* context)
+{
+    const std::unordered_map<std::string, size_t>& inputMap = {
+        {"shape", RANDOM_UNIFORM_V2_X}, {"offset", RANDOM_UNIFORM_V2_OFFSET}};
+    const std::unordered_map<std::string, size_t>& outputMap = {
+        {"y", RANDOM_UNIFORM_V2_Y}, {"offset", RANDOM_UNIFORM_V2_OFFSET}};
+    int32_t mode = ops::randomCommon::MODE_DEPENDENCY;
+    return ops::randomCommon::CommonInferShape(context, inputMap, outputMap, mode);
 }
+IMPL_OP_INFERSHAPE(RandomUniformV2).InputsDataDependency({0}).InferShape(InferShapeRandomUniformV2);
 
-static ge::graphStatus InferShapeForRandomUniformV2(gert::InferShapeContext *context) {
-    auto x_shape_tensor = context->GetInputTensor(0);
-    auto outputShape = context->GetOutputShape(0);
-    auto const_shape = context->GetOutputShape(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, x_shape_tensor);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outputShape);
-    OP_CHECK_NULL_WITH_CONTEXT(context, const_shape);
-
-    const_shape->SetDimNum(1);
-    const_shape->SetDim(0, 1);
-
-    auto x_shape_size = x_shape_tensor->GetShapeSize();
-    if (x_shape_size < 0) {
-        return ge::GRAPH_FAILED;
-    }
-    if (x_shape_tensor->GetDataType() == ge::DT_INT32) {
-        auto xShapeData = x_shape_tensor->GetData<int32_t>();
-        return RandomUniformV2InferShapeImpl<int32_t>(xShapeData, *outputShape, static_cast<size_t>(x_shape_size));
-    } else {
-        auto xShapeData = x_shape_tensor->GetData<int64_t>();
-        return RandomUniformV2InferShapeImpl<int64_t>(xShapeData, *outputShape, static_cast<size_t>(x_shape_size));
-    }
-
-    return ge::GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(RandomUniformV2).InputsDataDependency({0}).InferShape(InferShapeForRandomUniformV2);
 } // namespace ops

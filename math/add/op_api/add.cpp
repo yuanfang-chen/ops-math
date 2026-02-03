@@ -9,6 +9,7 @@
  */
 
 #include "add.h"
+#include "op_api/aclnn_check.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_log.h"
@@ -37,17 +38,17 @@ static const std::initializer_list<DataType> ASCEND610LITE_AICORE_DTYPE_SUPPORT_
 
 static inline const std::initializer_list<DataType>& GetAiCoreDtypeSupportListBySocVersion()
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    switch (socVersion) {
-        case SocVersion::ASCEND910B:
-        case SocVersion::ASCEND910_95:
-        case SocVersion::ASCEND910_93: {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    OP_LOGI("AddL0", "curArch is %u", static_cast<uint32_t>(curArch));
+    switch (curArch) {
+        case NpuArch::DAV_2201:
+        case NpuArch::DAV_3510: {
             return ASCEND910B_AICORE_DTYPE_SUPPORT_LIST;
         }
-        case SocVersion::ASCEND910: {
+        case NpuArch::DAV_1001: {
             return ASCEND910_AICORE_DTYPE_SUPPORT_LIST;
         }
-        case SocVersion::ASCEND610LITE: {
+        case NpuArch::DAV_3102: {
             return ASCEND610LITE_AICORE_DTYPE_SUPPORT_LIST;
         }
         default: {
@@ -63,7 +64,7 @@ static inline bool IsAiCoreSupport(const aclTensor* self)
 }
 
 bool IsAddSupportNonContiguous(const aclTensor* self, const aclTensor *other) {
-  bool isSupportNonContiguous = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95;
+  bool isSupportNonContiguous = IsRegBase();
   return isSupportNonContiguous && IsAiCoreSupport(self) && IsAiCoreSupport(other);
 }
 
@@ -114,6 +115,43 @@ const aclTensor* Add(const aclTensor* self, const aclTensor* other, aclOpExecuto
 
     auto addOut = isMixDataType ? executor->AllocTensor(broadcastShape, DataType::DT_FLOAT) :
                                   executor->AllocTensor(broadcastShape, self->GetDataType());
+    if (isMixDataType || (IsAiCoreSupport(self) && IsAiCoreSupport(other))) {
+        return AddAiCore(self, other, addOut, executor);
+    }
+
+    return AddAiCpu(self, other, addOut, executor);
+}
+
+const aclTensor* AddInplace(const aclTensor* self, const aclTensor* other, aclOpExecutor* executor)
+{
+    Shape broadcastShape;
+    if (!BroadcastInferShape(self->GetViewShape(), other->GetViewShape(), broadcastShape)) {
+        OP_LOGE(
+            ACLNN_ERR_PARAM_INVALID, "Broadcast %s and %s failed.", op::ToString(self->GetViewShape()).GetString(),
+            op::ToString(other->GetViewShape()).GetString());
+        return nullptr;
+    }
+
+    // 校验输出tensor的shape和other tensor一致
+    if (broadcastShape != other->GetViewShape()) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "self and other broadcastShape [%s] not equal to other shape [%s], do no support inplace from the 'other' tensor!", 
+            op::ToString(broadcastShape).GetString(), op::ToString(other->GetViewShape()).GetString());
+        return nullptr;
+    }
+
+    // 校验输出tensor的dtype和other tensor一致
+    bool isMixDataType = (self->GetDataType() == DataType::DT_FLOAT16 && other->GetDataType() == DataType::DT_FLOAT) ||
+                         (self->GetDataType() == DataType::DT_FLOAT && other->GetDataType() == DataType::DT_FLOAT16) ||
+                         (self->GetDataType() == DataType::DT_BF16 && other->GetDataType() == DataType::DT_FLOAT) ||
+                         (self->GetDataType() == DataType::DT_FLOAT && other->GetDataType() == DataType::DT_BF16);
+    if (isMixDataType && (other->GetDataType() == DataType::DT_FLOAT16 || other->GetDataType() == DataType::DT_BF16)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "out dtype DataType::DT_FLOAT not equal to other dtype [%s], do no support inplace from the 'other' tensor!", 
+            op::ToString(other->GetDataType()).GetString());
+        return nullptr;
+    }
+
+    auto addOut = const_cast<aclTensor *>(other);
+
     if (isMixDataType || (IsAiCoreSupport(self) && IsAiCoreSupport(other))) {
         return AddAiCore(self, other, addOut, executor);
     }

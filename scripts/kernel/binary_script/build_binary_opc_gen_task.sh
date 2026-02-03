@@ -92,11 +92,12 @@ function get_simplified_key_config_file() {
 
 main() {
   echo "[INFO]excute file: $0"
-  if [ $# -lt 7 ]; then
+  if [ $# -lt 9 ]; then
     echo "[ERROR]input error"
-    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {enable_mssanitizer} {enable_debug} {enable_oom} {enable_dump_cce}"
+    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {enable_mssanitizer} {enable_debug} {enable_oom} {enable_dump_cce} bisheng_flags={bisheng_flags} tiling_key={tiling_key}"
     exit 1
   fi
+
   local workdir=$(
     cd $(dirname $0)
     pwd
@@ -111,6 +112,8 @@ main() {
   local enable_debug=$5
   local enable_oom=$6
   local enable_dump_cce=$7
+  local bisheng_flags="${8#*=}"
+  local tiling_key="${9#*=}"
   local task_path=${output_path}/opc_cmd/
   local is_need_gen_opc_info=TRUE
   local python_arg=${HI_PYTHON}
@@ -267,22 +270,35 @@ main() {
           cmd="asc_opc ${op_python_path} --main_func=${op_func} --input_param=${new_file} --soc_version=${opc_soc_version} --output=${binary_bin_path} --impl_mode=${impl_mode} ${simplified_key_param} --op_mode=dynamic"
         fi
 
-        op_debug_configs=()
-        if [ "${enable_mssanitizer}" = "TRUE" ]; then
-          op_debug_configs+=("sanitizer")
+        echo "bisheng_flags is: ${bisheng_flags}"
+        if [[ -n "$bisheng_flags" ]]; then
+          cmd="${cmd} --op_debug_config=${bisheng_flags}"
+        else
+          op_debug_configs=()
+          if [ "${enable_mssanitizer}" = "TRUE" ]; then
+            op_debug_configs+=("sanitizer")
+          fi
+          if [ "${enable_oom}" = "TRUE" ]; then
+            op_debug_configs+=("oom")
+          fi
+          if [ "${enable_dump_cce}" = "TRUE" ]; then
+            op_debug_configs+=("dump_cce")
+          fi
+          if [ ${#op_debug_configs[@]} -gt 0 ]; then
+              OLD_IFS="${IFS}"
+              IFS=','
+              cmd="${cmd} --op_debug_config=${op_debug_configs[*]}"
+              IFS="$OLD_IFS" 
+          fi
         fi
-        if [ "${enable_oom}" = "TRUE" ]; then
-          op_debug_configs+=("oom")
+        if [[ "$cmd" == *"dump_cce"* ]]; then
+          cmd="${cmd} --debug_dir=${output_path}/kernel_metas" 
         fi
-        if [ "${enable_dump_cce}" = "TRUE" ]; then
-          op_debug_configs+=("dump_cce")
-          cmd="${cmd} --debug_dir=${output_path}/kernel_metas"
-        fi
-        if [ ${#op_debug_configs[@]} -gt 0 ]; then
-            OLD_IFS="${IFS}"
-            IFS=','
-            cmd="${cmd} --op_debug_config=${op_debug_configs[*]}"
-            IFS="$OLD_IFS" 
+
+        
+        if [[ -n "$tiling_key" ]]; then
+          echo "tiling_key is: ${tiling_key}"
+          cmd="${cmd} --tiling_key=${tiling_key}"
         fi
 
         echo "[INFO] op:${op_type} do opc cmd is ${cmd}"

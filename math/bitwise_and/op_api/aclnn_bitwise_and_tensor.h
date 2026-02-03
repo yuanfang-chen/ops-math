@@ -65,9 +65,9 @@ extern "C" {
  * @param [in] out: npu
  * device侧的aclTensor，数据类型需要是self与other推导之后可转换的数据类型，shape需要是self与other broadcast之后的shape，
  * 数据格式支持ND，且数据格式需要与self一致。
- * Atlas 训练系列产品，Atlas A2 训练系列产品/Atlas A2 推理系列产品、Atlas A3 训练系列产品/Atlas A3 推理系列产品，Atlas 推理系列产品：
+ * Atlas 训练系列产品，Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件、Atlas A3 训练系列产品/Atlas A3 推理系列产品，Atlas 推理系列产品：
  * 数据类型支持BOOL，INT8，INT16，INT32，INT64，UINT8，UINT16，UINT32，UINT64。
- * 昇腾910_95 AI处理器：数据类型支持BOOL，INT8，INT16，UINT16，INT32，UINT32，INT64，UINT64，UINT8，FLOAT，FLOAT16，DOUBLE，BFLOAT16，COMPLEX64，COMPLEX128。
+ * 昇腾950 AI处理器：数据类型支持BOOL，INT8，INT16，UINT16，INT32，UINT32，INT64，UINT64，UINT8，FLOAT，FLOAT16，DOUBLE，BFLOAT16，COMPLEX64，COMPLEX128。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
  * @return aclnnStatus: 返回状态码。
@@ -175,7 +175,7 @@ ACLNN_API aclnnStatus aclnnInplaceBitwiseAndTensorGetWorkspaceSize(const aclTens
                                                                    uint64_t* workspaceSize, aclOpExecutor** executor);
 
 /**
- * @brief aclnnInplaceBitwiseAndTenosr的第二段接口，用于执行计算。
+ * @brief aclnnInplaceBitwiseAndTensor的第二段接口，用于执行计算。
  *
  * 算子功能：完成位与或者逻辑与计算
  * 计算公式：
@@ -213,7 +213,7 @@ ACLNN_API aclnnStatus aclnnInplaceBitwiseAndTensorGetWorkspaceSize(const aclTens
  *
  * @param [in] workspace: 在npu device侧申请的workspace内存起址。
  * @param [in] workspaceSize: 在npu
- * device侧申请的workspace大小，由第一段接口aclnnInplaceBitwiseAndTensorOutGetWorkspaceSize获取。
+ * device侧申请的workspace大小，由第一段接口aclnnInplaceBitwiseAndTensorGetWorkspaceSize获取。
  * @param [in] executor: op执行器，包含了算子计算流程。
  * @param [in] stream: acl stream流。
  * @return aclnnStatus: 返回状态码。

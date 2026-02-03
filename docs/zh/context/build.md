@@ -37,11 +37,12 @@ bash build.sh --help
 | --ops            | 可选     | 指定待编译的算子，如：add,add_lora，多个算子用英文逗号“,”分隔，不可与--ophost、--opapi、--opgraph同时使用。 |
 | --soc            | 可选     | 指定NPU型号，每次编译只支持1个NPU型号。                                           |
 | --jit            | 可选     | 配置后，表示不编译算子的二进制文件。                                                           |
+| --static         | 可选     | 配置后，表示生成静态库文件，包含libcann_math_static.a和aclnn接口头文件，搭配--pkg参数，生成静态库压缩包。|
 | --vendor_name    | 可选     | 指定自定义算子包的名称，默认值为custom。                                                      |
 | --debug          | 可选     | 启用调试模式。                                                                      |
 | --cov            | 可选     | 预留参数，开发者暂不需要关注。                                                              |
 | --noexec         | 可选     | 仅编译单元测试二进制文件，不自动执行编译后的UT可执行文件。                                               |
-| --opkernel       | 可选     | 编译二进制内核(kernel日志存放在build/binary/${soc}/bin/build_log下)。                                                                     |
+| --opkernel       | 可选     | 编译二进制内核(kernel日志存放在build/binary/${soc}/bin/build_log下)。                       |
 | --pkg            | 可选     | 生成安装包，不可与-u（UT模式）或--ophost、--opapi、--opgraph同时使用。                            |
 | --disable_asan   | 可选     | 禁用ASAN（AddressSanitizer）内存检测功能。                                              |
 | --valgrind       | 可选     | 预留参数，开发者暂不需要关注。                                                              |
@@ -56,5 +57,10 @@ bash build.sh --help
 | --run_example    | 可选     | 编译指定算子及模式的样例并执行编译后的可执行文件。                                                    |
 | --genop          | 可选     | 创建AI Core自定义算子初始目录。                                                          |
 | --genop_aicpu    | 可选     | 创建AI CPU自定义算子初始目录。                                                           |
-| --experimental  | 可选      | 编译experimental目录下的用户算子。                                                           |
+| --experimental   | 可选     | 编译experimental目录下的用户算子。                                                           |
+| --mssanitizer    | 可选     | 开启kernel侧mssanitizer内存检测功能，不可与--bisheng_flags同时使用。                                    |
+| --oom            | 可选     | 开启kernel侧oom内存检测功能，不可与--bisheng_flags同时使用。                                            |
+| --dump_cce       | 可选     | 开启kernel侧dump预编译文件功能，不可与--bisheng_flags同时使用。                                         |
+| --bisheng_flags  | 可选     | 指定毕昇编译器编译参数，多个编译参数用英文逗号“,”分隔，不可与--mssanitizer、--oom、--dump_cce同时使用。     |
+| --tiling-key     | 可选     | 指定编译kernel时的tilingkey，多个tilingkey用英文逗号“,”分隔，与--ops同时使用且只能指定一个算子。     |
 | --cann_3rd_lib_path         | 可选     | 离线编译场景下第三方库存放的目录。                                                   |

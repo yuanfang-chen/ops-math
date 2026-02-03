@@ -9,8 +9,8 @@
  */
 
 /* !
- * \file mirror_pad_def.cpp
- * \brief mirror_pad_def op host
+ * \file mirror_pad.cpp
+ * \brief mirror_pad op host
  */
 #include "register/op_def_registry.h"
 
@@ -71,7 +71,7 @@ public:
             .DynamicRankSupportFlag(true)
             .DynamicShapeSupportFlag(true)
             .ExtendCfgInfo("opFile.value", "mirror_pad_apt");
-        this->AICore().AddConfig("ascend910_95", aicore_config);
+        this->AICore().AddConfig("ascend950", aicore_config);
     }
 };
 

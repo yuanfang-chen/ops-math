@@ -45,6 +45,7 @@ protected:
         uint64_t workspaceSize = 0;
         aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
         EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+        // ut.TestPrecision();
     }
 
     void test_run_invalid(
@@ -322,6 +323,7 @@ TEST_F(l2_remainder_scalar_tensor_test, l2_remainder_scalar_tensor_test_12)
     auto ut = OP_API_UT(aclnnRemainderScalarTensor, INPUT(self_desc, otherT), OUTPUT(out));
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+    // ut.TestPrecision();
 }
 
 ///////////////////////////////////////
@@ -374,7 +376,7 @@ TEST_F(l2_remainder_scalar_tensor_test, l2_remainder_scalar_tensor_test_15)
         ACL_FLOAT, ACL_FORMAT_ND);
 }
 
-TEST_F(l2_remainder_scalar_tensor_test, Ascend910_9599_l2_remainder_scalar_tensor_test_01)
+TEST_F(l2_remainder_scalar_tensor_test, Ascend950PR_99_l2_remainder_scalar_tensor_test_01)
 {
     int32_t value = 3;
     auto self_desc = ScalarDesc(value);

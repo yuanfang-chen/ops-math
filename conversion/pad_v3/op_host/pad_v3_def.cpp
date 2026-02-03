@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file pad_v3_def.cpp
- * \brief pad_v3_def ophost
+ * \file pad_v3.cpp
+ * \brief PadV3 ophost
  */
 #include "register/op_def_registry.h"
 
@@ -52,7 +52,7 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "pad_v3_apt");
-        this->AICore().AddConfig("ascend910_95", aicore_config);
+        this->AICore().AddConfig("ascend950", aicore_config);
         this->AICore().AddConfig("mc62cm12a", aicore_config);
     }
 };

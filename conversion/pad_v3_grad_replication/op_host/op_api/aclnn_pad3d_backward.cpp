@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "../../../reflection_pad3d_grad/op_host/op_api/aclnn_reflection_pad3d_backward.h"
+#include "../../../reflection_pad3d_grad/op_api/aclnn_reflection_pad3d_backward.h"
 #include "aclnn_replication_pad3d_backward.h"
 #include "../../../pad_v3_grad/op_host/op_api/padv3grad.h"
 #include "aclnn_kernels/contiguous.h"
@@ -243,7 +243,7 @@ static aclnnStatus CommonPad3dBackward(const aclTensor *gradOutput, const aclTen
     bool padSupport = isPadSupport(padding);
     auto originOutDataType = gradOutput->GetDataType();
     // cast to f32
-    if (padSupport==false &&
+    if (!padSupport && mode == REFLECTION_PAD_MODE &&
         (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
         gradOutput = l0op::Cast(gradOutput, op::DataType::DT_FLOAT, uniqueExecutor.get());
         OP_LOGD("[PadV3GradReflect] F16 Cast to F32: true");
@@ -261,7 +261,7 @@ static aclnnStatus CommonPad3dBackward(const aclTensor *gradOutput, const aclTen
         CHECK_RET(pad3dbackwardResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
     // cast to f16
-    if (padSupport==false &&
+    if (!padSupport && mode == REFLECTION_PAD_MODE &&
         (originOutDataType == op::DataType::DT_FLOAT16 || originOutDataType == op::DataType::DT_BF16)) {
         pad3dbackwardResult = l0op::Cast(pad3dbackwardResult, originOutDataType, uniqueExecutor.get());
         OP_LOGD("[PadV3GradReflect] F32 Cast to F16: true");
@@ -284,7 +284,7 @@ aclnnStatus aclnnReflectionPad3dBackwardGetWorkspaceSize(const aclTensor *gradOu
 
     L2_DFX_PHASE_1(aclnnReflectionPad3dBackward, DFX_IN(gradOutput, self, padding), DFX_OUT(gradInput));
     return CommonPad3dBackward(gradOutput, self, padding, REFLECTION_PAD_MODE, gradInput, workspaceSize, executor);
-    }
+}
 
 aclnnStatus aclnnReflectionPad3dBackward(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor,
     const aclrtStream stream)

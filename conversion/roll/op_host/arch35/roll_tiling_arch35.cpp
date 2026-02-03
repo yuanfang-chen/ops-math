@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /* !
  * \file roll_tiling_arch35.cpp
@@ -60,7 +60,7 @@ ge::graphStatus RollTilingClass::GetPlatformInfo()
     auto platformInfo = context_->GetPlatformInfo();
     if (platformInfo != nullptr) {
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-        aicoreParams_.blockDim = ascendcPlatform.GetCoreNumAiv();
+        aicoreParams_.numBlocks = ascendcPlatform.GetCoreNumAiv();
         uint64_t ubSizePlatForm;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
         aicoreParams_.ubSize = ubSizePlatForm;
@@ -69,7 +69,7 @@ ge::graphStatus RollTilingClass::GetPlatformInfo()
         OP_CHECK_IF(
             compileInfoPtr == nullptr, OP_LOGE(context_->GetNodeName(), "compile info is null"),
             return ge::GRAPH_FAILED);
-        aicoreParams_.blockDim = compileInfoPtr->core_num;
+        aicoreParams_.numBlocks = compileInfoPtr->core_num;
         aicoreParams_.ubSize = compileInfoPtr->ub_size;
     }
     cacheLineSize_ = Ops::Base::GetCacheLineSize(context_);
@@ -171,6 +171,7 @@ ge::graphStatus RollTilingClass::CheckAttr()
         }
     }
     MergeAxes(shapes_, shifts_, dimNum_); // 合并连续的0轴
+    RemoveShapeOne(shapes_, shifts_, dimNum_); // 移除为1的shape
     strides_[dimNum_ - 1] = 1;
     for (int32_t i = dimNum_ - CONSTANT_TWO; i >= 0; --i) {
         strides_[i] = strides_[i + 1] * shapes_[i + 1];
@@ -232,11 +233,36 @@ void RollTilingClass::MergeAxes(int64_t shape[], int64_t shifts[], int64_t& dimN
     dimNum = new_size;
 }
 
+void RollTilingClass::RemoveShapeOne(int64_t shape[], int64_t shifts[], int64_t& dimNum)
+{
+    if(dimNum <= 1) {
+        return;
+    }
+
+    int64_t new_shape[dimNum];
+    int64_t new_shift[dimNum];
+    int64_t new_size = 0;
+
+    for(int32_t i = 0; i < dimNum; ++i) {
+        if(shape[i] > 1) {
+            new_shape[new_size] = shape[i];
+            new_shift[new_size] = shifts[i];
+            new_size++;
+        }
+    }
+
+    for(int32_t i = 0; i < new_size; ++i) {
+        shape[i] = new_shape[i];
+        shifts[i] = new_shift[i];
+    }
+    dimNum = new_size;
+}
+
 void RollTilingClass::SplitCore()
 {
     int64_t cacheLineLen = cacheLineSize_ / dtypeSize_; // 切核最小长度
     // 找切核的轴
-    int64_t useBlockDim_ = aicoreParams_.blockDim; // 设备可用的核数
+    int64_t useBlockDim_ = aicoreParams_.numBlocks; // 设备可用的核数
     OP_LOGD(context_, "useBlockDim_ is: %ld", useBlockDim_);
     int64_t currentProd = 1;
     blockSplitAxis_ = 0;    // 默认在0轴
@@ -410,7 +436,7 @@ void RollTilingClass::SplitCoreforSimd()
     maxElements_ = aicoreParams_.ubSize / BUFFER_NUM / dtypeSize_;
     maxElements_ = maxElements_ / ALIGN_COUNT * ALIGN_COUNT;
     OP_LOGD(context_, "basicElements is: %ld", basicElements_);
-    perCoreElements_ = (totalEmelents_ + aicoreParams_.blockDim - 1) / aicoreParams_.blockDim;
+    perCoreElements_ = (totalEmelents_ + aicoreParams_.numBlocks - 1) / aicoreParams_.numBlocks;
     needCoreNum_ = (totalEmelents_ + perCoreElements_ - 1) / perCoreElements_;
     lastCoreElements_ = totalEmelents_ - (needCoreNum_ - 1) * perCoreElements_;
 }
