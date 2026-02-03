@@ -37,7 +37,7 @@ REG_OP(Abs)
     .INPUT(x, "T")
     .OUTPUT(y, "T")
     .DATATYPE(T, TensorType({DT_UINT8, DT_BOOL, DT_FLOAT16, DT_BF16, DT_FLOAT, DT_DOUBLE, DT_INT8, DT_INT16,
-                             DT_INT32, DT_INT64}))
+                             DT_INT32, DT_INT64, DT_COMPLEX64}))
     .OP_END_FACTORY_REG(Abs)
 
 } // namespace ge
