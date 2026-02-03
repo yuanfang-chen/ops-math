@@ -333,26 +333,17 @@ inline static void CalcLargeTensorNum(
 inline static bool IsEnablePureCopyTemplate(
     const ConcatTilingParam& param, int64_t rowsUsedCoreNum, int64_t colsUsedCoreNum)
 {
-    // last轴必须大于threshold
-    if (param.isAllTensorAlign == 1 && param.inputShapeSame == 1) { 
-        for (const auto& tensorSize : param.tensorListDim1) {
-            if (tensorSize * param.dtypeSize < PURE_COPY_COL_THRESHOLD_BASE) {
-                return false;
-            }
-        }
+    int64_t threshold = 0;
+    if (param.isAllTensorAlign == 1 && param.inputShapeSame == 1) {
+        threshold = PURE_COPY_COL_THRESHOLD_BASE;
+    } else if (param.isAllTensorAlign == 1 || param.inputShapeSame == 1) {
+        threshold = PURE_COPY_COL_THRESHOLD_ALIGN;
+    } else {
+        threshold = PURE_COPY_COL_THRESHOLD_NOALIGN;
     }
-    if ((param.isAllTensorAlign == 1 && param.inputShapeSame == 0) || (param.isAllTensorAlign == 0 && param.inputShapeSame == 1)) { 
-        for (const auto& tensorSize : param.tensorListDim1) {
-            if (tensorSize * param.dtypeSize < PURE_COPY_COL_THRESHOLD_ALIGN) {
-                return false;
-            }
-        }
-    }
-    if (param.isAllTensorAlign == 0 && param.inputShapeSame == 0) { 
-        for (const auto& tensorSize : param.tensorListDim1) {
-            if (tensorSize * param.dtypeSize < PURE_COPY_COL_THRESHOLD_NOALIGN) {
-                return false;
-            }
+    for (const auto& tensorSize : param.tensorListDim1) {
+        if (tensorSize * param.dtypeSize < threshold) {
+            return false;
         }
     }
     int64_t totalInputNum = 0;
