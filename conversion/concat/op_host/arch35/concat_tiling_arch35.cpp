@@ -58,6 +58,8 @@ constexpr int64_t GATHER_MODE = 3;
 constexpr int64_t EVERY_CORE_THRESHOLD = 2048; // 2k
 constexpr int64_t LEAST_BLOCK_BYTES = 512;
 constexpr int64_t PURECOPYCOLTHRESHOLD = 256; // 纯搬运模板的最小last轴
+constexpr int64_t PURE_COPY_COL_ALIGN_THRESHOLD = 1024;
+constexpr int64_t PURE_COPY_COL_NOALIGN_THRESHOLD = 2048;
 constexpr int64_t BLOCK_THRESHOLD = 49152;    // 48k
 constexpr double LARGE_TENSOR_RATIO_THRESHOLD = 0.9;
 constexpr int64_t PURE_COPY_NO_SPLIT_DIM1_TILINGKEY = 20001;
@@ -335,6 +337,20 @@ inline static bool IsEnablePureCopyTemplate(
     for (const auto& tensorSize : param.tensorListDim1) {
         if (tensorSize * param.dtypeSize < PURECOPYCOLTHRESHOLD) {
             return false;
+        }
+    }
+    if (param.isAllTensorAlign == 1 && param.inputShapeSame == 0 || param.isAllTensorAlign == 0 && param.inputShapeSame == 1) { 
+        for (const auto& tensorSize : param.tensorListDim1) {
+            if (tensorSize * param.dtypeSize < PURE_COPY_COL_ALIGN_THRESHOLD) {
+                return false;
+            }
+        }
+    }
+    if (param.isAllTensorAlign == 0 && param.inputShapeSame == 0) { 
+        for (const auto& tensorSize : param.tensorListDim1) {
+            if (tensorSize * param.dtypeSize < PURE_COPY_COL_NOALIGN_THRESHOLD) {
+                return false;
+            }
         }
     }
     int64_t totalInputNum = 0;
