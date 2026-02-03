@@ -25,6 +25,7 @@ namespace NsAcos {
 using namespace AscendC;
 constexpr int32_t BUFFER_NUM = 2;
 constexpr int32_t BYTE_TO_BIT = 8;
+
 template <typename T>
 class Acos {
 public:
@@ -37,7 +38,7 @@ public:
                                                       35.0 / 1152, 63.0 / 2816, 231.0 / 13312, 143.0 / 10240};
     inline static constexpr T halfPi = 1.5707963267948996192313216916398;
     inline static constexpr T Boudry = 0.70710678118654752440084436210485;
-
+    inline static constexpr int32_t ELEMTENT_ALIGN = 256 / sizeof(T);
 private:
     __aicore__ inline void CopyIn(uint64_t progress, uint64_t tileLength);
     __aicore__ inline void CopyOut(uint64_t progress, uint64_t tileLength);
@@ -144,6 +145,8 @@ __aicore__ inline void Acos<T>::Compute(uint64_t progress, uint64_t tileLength)
     LocalTensor<uint8_t> xSign = xSignMask.Get<uint8_t>();
     LocalTensor<uint8_t> xBoudryMark = xBoudryMarkMask.Get<uint8_t>();
     
+    //计算的时候必须保证tensor大小是256字节整数倍
+    tileLength = (tileLength + ELEMTENT_ALIGN - 1) / ELEMTENT_ALIGN * ELEMTENT_ALIGN;
     // 提取正负值标记，小于0标记符号位，然后取绝对值进行计算
     CompareScalar(xSign, xLocal, (T)0.0, AscendC::CMPMODE::LT, tileLength);
     Abs(xLocal, xLocal, tileLength);
