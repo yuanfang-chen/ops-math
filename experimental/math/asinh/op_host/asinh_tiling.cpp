@@ -26,9 +26,9 @@ using namespace Ops::Math::OpTiling;
 
 constexpr int32_t BUFFER_NUM = 2;
 static const int64_t MULTI_CORE_SHAPE_SIZE_LIMIT = 2048; // 2k x 8字节 * OP_COEXISTING_NUM小于192k
-static const uint32_t OP_COEXISTING_NUM = 8;             // 算子计算过程中需要用到的Tensor内存数量
+static const uint32_t OP_COEXISTING_NUM = 8;             // 算子计算过程中需要用到的Tensor内存数量（基于Asinh类中TQue+TBuf占用的空间来的）
 constexpr uint32_t g_dataSize[] = {4, 2, 1, 4, 1, 2, 2, 8, 4, 1, 4}; // 数据类型占用字节数，数组下标参考ge::DataType
-
+static const uint32_t BUFFER_ALIGN = 256;                            // kernel侧计算的时候必须用256字节对齐
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 
 struct AsinhCompileInfo {};
@@ -68,7 +68,11 @@ static void CalcTilingData(
     }
 
     uint64_t tileBufferLen = ubSize / (g_dataSize[dtype_x] * OP_COEXISTING_NUM);
-    if (totalLength <= MULTI_CORE_SHAPE_SIZE_LIMIT) {
+    // tileBufferLen必须保证占用字节数是256整数倍
+    uint64_t align_len = BUFFER_ALIGN / g_dataSize[dtype_x];
+ 	tileBufferLen = (tileBufferLen + align_len - 1) / align_len * align_len;
+
+    if (totalLength <= MULTI_CORE_SHAPE_SIZE_LIMIT) { /* 数据量小用单核即可 */
         tiling.formerCoreNum = 1;
         tiling.tailCoreNum = 0;
         tiling.formerCoreDataNum = totalLength;
@@ -82,14 +86,17 @@ static void CalcTilingData(
         return;
     } else {
         tiling.formerCoreNum = totalLength % coreNum == 0 ? coreNum : totalLength % coreNum;
-        tiling.tailCoreNum = coreNum - tiling.formerCoreNum;
+        tiling.tailCoreNum = coreNum - tiling.formerCoreNum; /* 不能均分的场景时，后核比前核少处理一个 */
+
         tiling.formerCoreDataNum = (totalLength + coreNum - 1) / coreNum;
         tiling.tailCoreDataNum = tiling.tailCoreNum == 0 ? 0 : totalLength / coreNum;
+
         tiling.formerCoreLoopCount = (tiling.formerCoreDataNum + tileBufferLen - 1) / tileBufferLen;
         tiling.formerCoreFormerDataNum =
             tiling.formerCoreDataNum > tileBufferLen ? tileBufferLen : tiling.formerCoreDataNum;
         tiling.formerCoreTailDataNum =
             tiling.formerCoreDataNum % tileBufferLen == 0 ? tileBufferLen : tiling.formerCoreDataNum % tileBufferLen;
+
         tiling.tailCoreLoopCount = (tiling.tailCoreDataNum + tileBufferLen - 1) / tileBufferLen;
         tiling.tailCoreFormerDataNum = tiling.tailCoreDataNum > tileBufferLen ? tileBufferLen : tiling.tailCoreDataNum;
         tiling.tailCoreTailDataNum =

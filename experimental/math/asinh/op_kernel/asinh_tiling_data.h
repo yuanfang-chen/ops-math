@@ -17,15 +17,15 @@
 #define _ASINH_TILING_DATA_H_
 
 struct AsinhTilingData {
-    uint64_t formerCoreNum = 0;         // 大核数量
-    uint64_t tailCoreNum = 0;           // 小核数量
-    uint64_t formerCoreDataNum = 0;     // 大核分配总的数据量
-    uint64_t tailCoreDataNum = 0;       // 小核分配总的数据量
-    uint64_t formerCoreLoopCount = 0;   // 大核总共需要搬运次数
-    uint64_t formerCoreFormerDataNum = 0; // 大核中每次搬运的数据量（除最后一次搬运）
-    uint64_t formerCoreTailDataNum = 0; // 大核中Uzi后一次搬运的数据量（整除情况下等于formerCoreFormerDataNum）
-    uint64_t tailCoreLoopCount = 0;     // 小核总共需要搬运次数
-    uint64_t tailCoreFormerDataNum = 0; // 小核中每次搬运的数据量（除最后一次搬运）
-    uint64_t tailCoreTailDataNum = 0;   // 小核中Uzi后一次搬运的数据量（整除情况下等于tailCoreFormerDataNum）
+    uint64_t formerCoreNum = 0;         // 前核数量
+    uint64_t tailCoreNum = 0;           // 后核数量
+    uint64_t formerCoreDataNum = 0;     // 前核分配总的数据量
+    uint64_t tailCoreDataNum = 0;       // 后核分配总的数据量
+    uint64_t formerCoreLoopCount = 0;   // 前核总共需要搬运次数
+    uint64_t formerCoreFormerDataNum = 0; // 前核中每次搬运的数据量（除最后一次搬运）
+    uint64_t formerCoreTailDataNum = 0; // 前核中Uzi后一次搬运的数据量（整除情况下等于formerCoreFormerDataNum）
+    uint64_t tailCoreLoopCount = 0;     // 后核总共需要搬运次数
+    uint64_t tailCoreFormerDataNum = 0; // 后核中每次搬运的数据量（除最后一次搬运）
+    uint64_t tailCoreTailDataNum = 0;   // 后核中Uzi后一次搬运的数据量（整除情况下等于tailCoreFormerDataNum）
 };
 #endif

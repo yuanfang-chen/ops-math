@@ -35,7 +35,7 @@ public:
     inline static constexpr T taylorCoefficients[] = {1.0, -1.0 / 6, 3.0 / 40, -5.0 / 112,
                                                      35.0 / 1152, -63.0 / 2816, 231.0 / 13312, -143.0 / 10240};
     inline static constexpr T Boudry = 0.70710678118654752440084436210485;
-    inline static constexpr int32_t ELEMTENT_ALIGN = 256 / sizeof(T);
+    inline static constexpr int32_t ELEMTENT_ALIGN = 256 / sizeof(T); /* 和BUFFER_ALIGN的大小保持一致 */
 
 private:
     __aicore__ inline void CopyIn(uint64_t progress, uint64_t tileLength);
@@ -52,8 +52,8 @@ private:
     TBuf<TPosition::VECCALC> outputTempBuf;             // 占用1个tileBufferLen_内存
     TBuf<TPosition::VECCALC> xPowTempBuf;               // 占用1个tileBufferLen_内存
     TBuf<TPosition::VECCALC> calcTempBuf;               // 占用1个tileBufferLen_内存
-    TBuf<TPosition::VECCALC> xBoudryMarkMask;           // 占用1/8个tileBufferLen_内存
-    TBuf<TPosition::VECCALC> xSignMask;                 // 占用1/8个tileBufferLen_内存
+    TBuf<TPosition::VECCALC> xBoudryMarkMask;           // 占用1/8（转换成bit使用 BYTE_TO_BIT）个tileBufferLen_内存
+    TBuf<TPosition::VECCALC> xSignMask;                 // 占用1/8（转换成bit使用 BYTE_TO_BIT）个tileBufferLen_内存
 
     uint64_t loopCount_ = 0;
     uint64_t blockLength_ = 0;
@@ -147,8 +147,6 @@ __aicore__ inline void Asinh<T>::Compute(uint64_t progress, uint64_t tileLength)
     LocalTensor<uint8_t> xSign = xSignMask.Get<uint8_t>();
     LocalTensor<uint8_t> xBoudryMark = xBoudryMarkMask.Get<uint8_t>();
 
-    tileLength = (tileLength + ELEMTENT_ALIGN - 1) / ELEMTENT_ALIGN * ELEMTENT_ALIGN;
-    
     // 提取正负值标记，小于0标记符号位，然后取绝对值进行计算
     CompareScalar(xSign, xLocal, (T)0.0, AscendC::CMPMODE::LT, tileLength);
     Abs(xLocal, xLocal, tileLength);
@@ -186,7 +184,8 @@ __aicore__ inline void Asinh<T>::Process()
         CopyOut(i, tileBufferLen_);
     }
     CopyIn(loopCount_ - 1, tailTileLen_);
-    Compute(loopCount_ - 1, tailTileLen_);
+    // 计算的时候必须保证tensor大小是256字节整数倍
+ 	Compute(loopCount_ - 1, (tailTileLen_ + ELEMTENT_ALIGN - 1) / ELEMTENT_ALIGN * ELEMTENT_ALIGN);
     CopyOut(loopCount_ - 1, tailTileLen_);
 }
 
