@@ -20,7 +20,7 @@ using namespace AscendC;
 using namespace DropOutDoMaskV3;
 
 extern "C" __global__ __aicore__ void drop_out_do_mask_v3_d(
-    GM_ADDR x, GM_ADDR mask, GM_ADDR prob, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+    GM_ADDR x, GM_ADDR mask, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
 
     REGISTER_TILING_DEFAULT(RandomUnifiedTilingDataStruct);

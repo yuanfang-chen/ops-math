@@ -167,12 +167,19 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Init(GM_ADDR x, GM_ADDR mask, GM_AD
     pipePtr_->InitBuffer(maskInputQueue_, DOUBLE_BUFFER, tiling_->singleBufferSize * sizeof(uint8_t));
     pipePtr_->InitBuffer(yOutputQueue_, DOUBLE_BUFFER, tiling_->singleBufferSize * sizeof(T));
 
+    // if constexpr (AscendC::IsSameType<T, float>::value) {
+    //     prob_ = probInputGm_.GetValue(0);
+    // } else if constexpr (AscendC::IsSameType<T, half>::value) {
+    //     prob_ = static_cast<float>(probInputGm_.GetValue(0));
+    // } else if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
+    //     prob_ = AscendC::ToFloat(probInputGm_.GetValue(0));
+    // }
     if constexpr (AscendC::IsSameType<T, float>::value) {
-        prob_ = probInputGm_.GetValue(0);
+        prob_ = tiling_->keepProb;
     } else if constexpr (AscendC::IsSameType<T, half>::value) {
-        prob_ = static_cast<float>(probInputGm_.GetValue(0));
+        prob_ = static_cast<float>(tiling_->keepProb);
     } else if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
-        prob_ = AscendC::ToFloat(probInputGm_.GetValue(0));
+        prob_ = AscendC::ToFloat(tiling_->keepProb);
     }
 }
 
