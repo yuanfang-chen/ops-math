@@ -501,7 +501,8 @@ void BroadcastToTilingAscendC::CalcTensorSize()
     auto aDims = inShapePtr_->GetShapeSize() / inLastDim;
     auto bDims = outShapePtr_->GetShapeSize() / aDims / outLastDim;
     bool isBrwd = false;
-
+    OP_LOGI("maxTensorSize_1", "maxTensorSize_1: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_1", "minTensorSize_1: %ld",minTensorSize_);
     int64_t ubGate = maxTensorSize_ / nTwo / nTwo;
     isDMABrcA_ =
         (dimNum > 1 && (nTwo * outLastDim <= LAST_DIM_GATE || (outLastDim == LAST_DIM_GATE / nTwo + 1 &&
@@ -513,13 +514,15 @@ void BroadcastToTilingAscendC::CalcTensorSize()
         tmpTensorSize = std::min(ubGate * nTwo, MAX_TENSOR_SIZE);
     }
     maxTensorSize_ = tmpTensorSize;
-
+    OP_LOGI("maxTensorSize_2", "maxTensorSize_2: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_2", "minTensorSize_2: %ld",minTensorSize_);
     if (dimNum == 1) {
         tmpTensorSize = Ops::Base::CeilDiv(Ops::Base::CeilDiv(outLastDim, minTensorSize_), coreNum_) * minTensorSize_;
         tensorSize_ = UpdateTensorSize(tmpTensorSize);
         return;
     }
-
+    OP_LOGI("maxTensorSize_3", "maxTensorSize_3: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_3", "minTensorSize_3: %ld",minTensorSize_);
     int64_t brwAxis = int64_t(dimNum) - 1;
     UpdateDimSize(aDims, bDims, brwAxis, outLastDim);
     if (outLastDim >= minTensorSize_) {
@@ -532,6 +535,8 @@ void BroadcastToTilingAscendC::CalcTensorSize()
         tensorSize_ = UpdateTensorSize(tmpTensorSize);
         return;
     }
+    OP_LOGI("maxTensorSize_4", "maxTensorSize_4: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_4", "minTensorSize_4: %ld",minTensorSize_);
     tensorSize_ = minTensorSize_;
 }
 
