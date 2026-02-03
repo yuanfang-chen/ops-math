@@ -4,19 +4,132 @@
 
 ## 一、本地快速构建
 
-### 1. 运行脚本一键式搭建本地开发调试环境
+### 1. 搭建本地开发调试环境
 
+#### 方法一、运行一键式脚本快速搭建开发环境
 prepare_cann_env.sh会一键式搭建spack环境并安装ops-math的全部依赖
 ```bash
 # 进入代码根目录
 cd ${local_repo_path}/ops-math
 source spack/prepare_cann_env.sh
 ```
+#### 方法二：手动配置环境（适合高级用户或自定义配置）
+如果您希望更精细地控制环境配置，可以按照以下步骤手动配置：
 
-### 2. 执行构建
+步骤 1：检查并安装 Git（如未安装）
+```
+# 检查 Git 是否已安装
+git --version
+
+# 如未安装，根据您的操作系统安装 Git
+# Ubuntu/Debian:
+sudo apt-get update && sudo apt-get install git -y
+
+# CentOS/RHEL:
+sudo yum install git -y
 
 ```
+步骤 2：下载并安装 Spack
+```
+# 选择安装目录（默认为 $HOME）
+export SPACK_INSTALL_DIR="$HOME"
+
+# 下载 Spack v1.1.0
+cd $SPACK_INSTALL_DIR
+git clone https://gitcode.com/GitHub_Trending/sp/spack.git -b v1.1.0 --depth=2
+
+# 激活 Spack 环境
+source $SPACK_INSTALL_DIR/spack/share/spack/setup-env.sh
+
+# 验证 Spack 安装
+spack --version
+```
+步骤 3：配置 Spack 基本设置
+```
+bash
+# 配置安装路径（普通用户）
+spack config --scope user add "config:install_tree:root:$HOME/.spack"
+
+# 如果是 root 用户，使用全局路径
+# spack config --scope user add "config:install_tree:root:/opt/spack"
+
+# 配置编译器
+spack compiler find
+```
+步骤 4：配置 Spack 仓库
+```
+# 创建配置目录
+mkdir -p ~/.spack
+
+# 复制 repos.yaml 配置文件
+# 请确保从项目目录复制正确的配置文件
+cp ${local_repo_path}/ops-math/spack/repos.yaml ~/.spack/
+
+# 验证仓库配置
+spack repo list
+```
+步骤 5：下载并添加 CANN Spack 包仓库
+```
+# 克隆 CANN Spack 包仓库
+cd $SPACK_INSTALL_DIR
+git clone --depth=1 https://gitcode.com/opencann/cann-spack-package.git
+
+# 添加到 Spack 仓库列表
+spack repo add $SPACK_INSTALL_DIR/cann-spack-package
+
+# 验证添加成功
+spack repo list | grep cann
+```
+步骤 6：创建并激活 Spack 环境
+```
+bash
+# 创建名为 cann-8-5-0 的环境
+spack env create cann-8-5-0 ${local_repo_path}/ops-math/spack/spack.yaml
+
+# 激活环境
+spack env activate cann-8-5-0
+
+# 验证环境激活
+spack env status
+```
+步骤 7：设置终端自动加载（可选）
+```
+bash
+# 将 Spack 环境配置添加到 .bashrc
+echo "source $SPACK_INSTALL_DIR/spack/share/spack/setup-env.sh" >> ~/.bashrc
+
+# 立即生效
+source ~/.bashrc
+```
+步骤 8：配置开发模式并安装依赖
+```
+bash
+# 设置 ops-math 为开发模式（指向本地代码）
+spack develop -p ${local_repo_path}/ops-math cann-ops-math
+
+# 添加包到环境（根据需要调整变体）
+spack add cann-ops-math+pkg+jit
+
+# 解析依赖关系
+spack concretize -f
+
+# 安装所有依赖包（不包括 ops-math 本身）
+spack install --only dependencies cann-ops-math
+```
+### 2. 执行构建
+
+执行构建有两种方式可以选择
+
+#### 方法一、使用spack的构建方式：
+```
 spack install
+```
+
+#### 方法二、只使用spack的构建环境，构建脚本依旧使用build.sh：
+```
+spack build-env cann-ops-math -- bash    # 将ops-math的构建环境导入子进程
+bash build.sh --pkg --jit    # 调用构建脚本，参数可自定义
+exit    # 退出子进程
 ```
 
 ### 3. 查看产物位置
