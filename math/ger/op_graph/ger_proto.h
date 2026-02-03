@@ -32,12 +32,9 @@ namespace ge {
 
 
 REG_OP(Ger)
-    .INPUT(x1, TensorType({DT_BOOL, DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_UINT8, DT_INT8,
-                           DT_INT16, DT_INT32, DT_INT64, DT_BF16, DT_COMPLEX64, DT_COMPLEX128}))
-    .INPUT(x2, TensorType({DT_BOOL, DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_UINT8, DT_INT8,
-                           DT_INT16, DT_INT32, DT_INT64, DT_BF16, DT_COMPLEX64, DT_COMPLEX128}))
-    .OUTPUT(z, TensorType({DT_BOOL, DT_FLOAT16, DT_FLOAT, DT_DOUBLE, DT_UINT8, DT_INT8,
-                           DT_INT16, DT_INT32, DT_INT64, DT_BF16, DT_COMPLEX64, DT_COMPLEX128}))
+    .INPUT(x1, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
+    .INPUT(x2, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
+    .OUTPUT(z, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
     .OP_END_FACTORY_REG(Ger)
 } // namespace ge
 

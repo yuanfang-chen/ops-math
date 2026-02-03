@@ -35,6 +35,9 @@ constexpr static std::size_t HASH_PRIME = 31;
 constexpr static std::size_t HASH_INIT = 17;
 constexpr static std::size_t HASH_SHIFT_3 = 3;
 constexpr static std::size_t HASH_SHIFT_5 = 5;
+constexpr static uint32_t INPUT_IDX_X1 = 0;
+constexpr static uint32_t INPUT_IDX_X2 = 1;
+constexpr static uint32_t OUTPUT_IDX_Y = 0;
 
 // 封装分块操作逻辑，将参数类型改为 gert::TilingContext*
 template <typename OpDag>
@@ -42,6 +45,22 @@ ge::graphStatus DoTiling(gert::TilingContext* context, uint64_t& tilingKey,
                          int64_t extraSize = 0, int64_t extraBufferNum = 0)
 {
     BroadcastBaseTiling<OpDag> brcBaseTiling(context);
+    auto x1StorageShape = context_->GetInputShape(INPUT_IDX_X1);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, x1StorageShape);
+    gert::Shape x1Shape_ = EnsureNotScalar(x1StorageShape->GetStorageShape());
+    auto x2StorageShape = context_->GetInputShape(INPUT_IDX_X2);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, x2StorageShape);
+    gert::Shape x2Shape_ = EnsureNotScalar(x2StorageShape->GetStorageShape());
+
+    gert::Shape x1ReShape_;
+    x1ReShape_.AppendDim(x1Shape_.GetDim(0));
+    x1ReShape_.AppendDim(1);
+
+    vector<gert::Shape> inputShapes;
+    inputShapes.push_back(x1ReShape_);
+    inputShapes.push_back(x2Shape_);
+
+    brcBaseTiling.SetOpInputStorageShapes(inputShapes);
     OP_CHECK_IF((brcBaseTiling.DoTiling(extraSize, extraBufferNum) != ge::GRAPH_SUCCESS),
         OP_LOGE(context->GetNodeName(), "Broadcast template do base tiling failed."),
         return ge::GRAPH_FAILED);
@@ -100,7 +119,40 @@ bool GerTiling::IsCapable() {
     return true;
 }
 
+bool GerTiling::CheckShapes()
+{
+    auto x1StorageShape = context_->GetInputShape(INPUT_IDX_X1);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, x1StorageShape);
+    gert::Shape x1Shape_ = EnsureNotScalar(x1StorageShape->GetStorageShape());
+    auto x2StorageShape = context_->GetInputShape(INPUT_IDX_X2);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, x2StorageShape);
+    gert::Shape x2Shape_ = EnsureNotScalar(x2StorageShape->GetStorageShape());
+    auto yStorageShape = context_->GetOutputShape(OUTPUT_IDX_Y);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, yStorageShape);
+    gert::Shape yShape_ = EnsureNotScalar(yStorageShape->GetStorageShape());
+    // 校验空tensor
+    if (x1Shape_.GetShapeSize() <= 0L || x2Shape_.GetShapeSize() <= 0L || yShape_.GetShapeSize() <= 0L) {
+        OP_LOGE(context_->GetNodeName(), "The input x1, input x2, output y shape should not be empty.");
+        return false;
+    }
+    // 校验x1，x2为1维
+    OP_CHECK_IF(
+        x1Shape_.GetDimNum() != 1, OP_LOGE(context_->GetNodeName(), "the input x1 shape rank must be 1."), return false);
+    OP_CHECK_IF(
+        x2Shape_.GetDimNum() != 1, OP_LOGE(context_->GetNodeName(), "the input x2 shape rank must be 1."), return false);
+
+    // 校验y
+    OP_CHECK_IF(
+        yShape_.GetDimNum() != nTwo ||
+            (yShape_.GetDim(0) != x2Shape_.GetDim(0) || yShape_.GetDim(1) != x3Shape_.GetDim(0)),
+        OP_LOGE(context_->GetNodeName(), "y Shape must be [%ld, %ld].", x2Shape_.GetDim(0), x3Shape_.GetDim(0)),
+        return false);
+    return true;
+}
+
 ge::graphStatus GerTiling::DoOpTiling() {
+    OP_CHECK_IF(!CheckShapes(), OP_LOGE(context_->GetNodeName(), "CheckShapes error!"), return ge::GRAPH_FAILED);
+    
     auto input0Desc = context_->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context_, input0Desc);
     ge::DataType input0DType = input0Desc->GetDataType();

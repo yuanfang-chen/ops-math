@@ -52,6 +52,7 @@ operator_group_1:
   - floor_mod
   - fused_mul_add_n
   - greater
+  - ger
   - greater_equal
   - grouped_bias_add_grad
   - histogram_v2
