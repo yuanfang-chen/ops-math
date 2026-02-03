@@ -315,6 +315,8 @@ static void ComputeCoreAllocation(uint64_t totalElements,
         coreNum = 1;
     }
 
+    // coreNum = 1;
+
     elementsPerCore = totalElements / coreNum;
     largeCoreCount = static_cast<uint32_t>(totalElements % coreNum);
 }
@@ -453,6 +455,7 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
         printf("fusedDims[%lu]: %u\n", i, tiling->fusedDims[i]);
         printf("fusedAxes[%lu]: %u\n", i, tiling->fusedAxes[i]);
     }
+    fflush(stdout);
 
     return ge::GRAPH_SUCCESS;
 }

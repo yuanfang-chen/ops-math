@@ -11,12 +11,6 @@
 /*!
  * \file reduce_all.h
  * \brief ReduceAll kernel implementation
- *
- * 优化设计：
- * 1. 按元素均匀切分到各核心
- * 2. 使用坐标公式直接定位元素，避免遍历
- * 3. 利用 DataCache 的高速随机访问特性
- * 4. 发现 0 立即标记并跳过
  */
 
 #ifndef REDUCE_ALL_H_
@@ -51,6 +45,7 @@ private:
     TPipe pipe_;
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueue_;
     TBuf<QuePosition::VECCALC> workBuf_;
+    TBuf<QuePosition::VECCALC> minBuf_;
 
     uint32_t coreId_;
     uint32_t coreNum_;
@@ -79,7 +74,6 @@ private:
     __aicore__ inline void ProcessRKR();
     __aicore__ inline void ProcessKRK();
     __aicore__ inline void ProcessGeneral();
-
 };
 
 __aicore__ inline void KernelReduceAll::Init(GM_ADDR selfGM, GM_ADDR outGM, GM_ADDR workspace,
@@ -110,8 +104,8 @@ __aicore__ inline void KernelReduceAll::Init(GM_ADDR selfGM, GM_ADDR outGM, GM_A
     InitOutputAndWorkGm(workGmAddr, outGM);
 
     pipe_.InitBuffer(inputQueue_, BUFFER_NUM, tileSize_ * sizeof(int8_t));
-    pipe_.InitBuffer(workBuf_, tileSize_ * sizeof(half));
-
+    pipe_.InitBuffer(workBuf_, tileSize_  * sizeof(half));
+    pipe_.InitBuffer(minBuf_, 32 * sizeof(half));
 
 }
 
@@ -149,7 +143,7 @@ __aicore__ inline void KernelReduceAll::Process() {
 
 
 __aicore__ inline void KernelReduceAll::InitOutputAndWorkGm(GM_ADDR workGM, GM_ADDR outGM) {
-    // 初始化 outputGM_ 为全1（仅 core0 执行）
+    // core0 初始化 outputGM_ 为全1
     if (coreId_ == 0) {
         uint64_t totalInt16Count = totalOutputSize_ / 2;
         if (totalInt16Count > 0) {
@@ -292,14 +286,14 @@ __aicore__ inline void KernelReduceAll::ProcessAllReduce() {
 
         LocalTensor<int8_t> inputLocal = inputQueue_.DeQue<int8_t>();
         LocalTensor<half> workLocal = workBuf_.Get<half>();
+        LocalTensor<half> minLocal = minBuf_.Get<half>();
         
         Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
         Abs(workLocal, workLocal, currentTileSize);
-        ReduceMin(workLocal, workLocal, workLocal, currentTileSize);
+        ReduceMin(minLocal, workLocal, workLocal, currentTileSize);
 
-        // 更新全局最小值
-        half minVal = workLocal.GetValue(0);
+        half minVal = minLocal.GetValue(0);
         if ((float)minVal < (float)localMin) {
             localMin = 0;
             break;  // 提前退出：发现小于1的值
@@ -314,95 +308,80 @@ __aicore__ inline void KernelReduceAll::ProcessAllReduce() {
     }
 }
 
-// ======================== ProcessKR ========================
-/**
- * KR 模式：数据布局 [K][R]
- * - 输入线性索引: globalIdx = k * R + r
- * - 输出索引: outputIdx = k
- * - 对于给定的 k，其所有 R 个元素的全局索引范围是 [k*R, k*R + R - 1]
- * 
- * 坐标公式：
- * - k = globalIdx / R
- * - r = globalIdx % R
- * - 给定 k，第 r 个元素的全局索引 = k * R + r
- */
 __aicore__ inline void KernelReduceAll::ProcessKR() {
+    if (myCount_ == 0) {
+        return;
+    }
 
-    uint32_t outerK = tiling_->fusedDims[0];
-    uint32_t innerR = tiling_->fusedDims[1];
-    
+    // KR: [K][R]
+    const uint32_t outerK = tiling_->fusedDims[0];
+    const uint32_t innerR = tiling_->fusedDims[1];
+
     uint64_t processedCount = 0;
-    
+
     while (processedCount < myCount_) {
         uint32_t remaining = static_cast<uint32_t>(myCount_ - processedCount);
         uint32_t currentTileSize = (remaining < tileSize_) ? remaining : tileSize_;
-        
-        uint64_t gmOffset = myStart_ + processedCount;
+
+        const uint64_t gmOffset = myStart_ + processedCount;
         TileCopyIn(gmOffset, currentTileSize);
-        
+
         LocalTensor<int8_t> inputLocal = inputQueue_.DeQue<int8_t>();
         LocalTensor<half> workLocal = workBuf_.Get<half>();
-        
+        LocalTensor<half> minLocal  = minBuf_.Get<half>();
+
         Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
         Abs(workLocal, workLocal, currentTileSize);
 
-        // 当前 tile 的全局索引范围
-        uint64_t globalStart = myStart_ + processedCount;
-        uint64_t globalEnd = globalStart + currentTileSize - 1;
-        
-        // 计算涉及的 K 范围
-        uint32_t startK = static_cast<uint32_t>(globalStart / innerR);
-        uint32_t endK = static_cast<uint32_t>(globalEnd / innerR);
+        const uint64_t globalStart = myStart_ + processedCount;
+        const uint64_t globalEnd   = globalStart + currentTileSize - 1;
 
-        // 遍历每个 K 位置
+        uint32_t startK = static_cast<uint32_t>(globalStart / innerR);
+        uint32_t endK   = static_cast<uint32_t>(globalEnd   / innerR);
+        if (endK >= outerK) {
+            endK = outerK - 1;
+        }
+
         for (uint32_t k = startK; k <= endK; ++k) {
-            // 检查 workGm_ 中该位置是否已经为 0
             if (workGm_.GetValue(k) == 0) {
                 continue;
             }
 
-            // 计算 k 对应的全局索引范围 [k*R, k*R + R - 1]
-            uint64_t kGlobalStart = static_cast<uint64_t>(k) * innerR;
-            uint64_t kGlobalEnd = kGlobalStart + innerR - 1;
-            
-            // 与当前 tile 取交集
-            uint64_t intersectStart = (kGlobalStart > globalStart) ? kGlobalStart : globalStart;
-            uint64_t intersectEnd = (kGlobalEnd < globalEnd) ? kGlobalEnd : globalEnd;
-            
-            // 转换为 tile 内的局部索引
-            uint32_t localStart = static_cast<uint32_t>(intersectStart - globalStart);
-            uint32_t localEnd = static_cast<uint32_t>(intersectEnd - globalStart);
+            const uint64_t kGlobalStart = static_cast<uint64_t>(k) * innerR;
+            const uint64_t kGlobalEnd   = kGlobalStart + innerR - 1;
 
-            // 直接遍历连续的局部索引范围
-            for (uint32_t localIdx = localStart; localIdx <= localEnd; ++localIdx) {
-                half val = workLocal.GetValue(localIdx);
-                if (static_cast<float>(val) == 0.0f) {
-                    workGm_.SetValue(k, static_cast<int8_t>(0));
-                    break;
-                }
+            const uint64_t segStartG = (kGlobalStart > globalStart) ? kGlobalStart : globalStart;
+            const uint64_t segEndG   = (kGlobalEnd   < globalEnd)   ? kGlobalEnd   : globalEnd;
+
+            if (segStartG > segEndG) {
+                continue;
+            }
+
+            const uint32_t segStartL = static_cast<uint32_t>(segStartG - globalStart);
+            const uint32_t segLen    = static_cast<uint32_t>(segEndG - segStartG + 1);
+
+            const uint32_t alignedStartL = AlignDown(segStartL, 32 / sizeof(half));
+            const uint32_t prefix = segStartL - alignedStartL;
+
+            if (prefix > 0) {
+                Duplicate(workLocal[alignedStartL], static_cast<half>(1.0f), prefix);
+            }
+
+            const uint32_t reduceLen = prefix + segLen;
+
+            ReduceMin(minLocal, workLocal[alignedStartL], workLocal[alignedStartL], reduceLen);
+
+            half minVal = minLocal.GetValue(0);
+            if (static_cast<float>(minVal) == 0.0f) {
+                workGm_.SetValue(k, static_cast<int8_t>(0));
             }
         }
 
         processedCount += currentTileSize;
     }
-
 }
 
-// ======================== ProcessRK ========================
-/**
- * RK 模式：数据布局 [R][K]
- * - 输入线性索引: globalIdx = r * K + k
- * - 输出索引: outputIdx = k
- * - 对于给定的 k，其元素分布在每个 R 层的相同位置
- * 
- * 坐标公式：
- * - r = globalIdx / K
- * - k = globalIdx % K
- * - 给定 k 和 r，全局索引 = r * K + k
- * 
- * 优化：对于给定 k，在 tile 中的元素是等间距的（间距为 K）
- */
 __aicore__ inline void KernelReduceAll::ProcessRK() {
     if (myCount_ == 0) {
         return;
@@ -430,20 +409,17 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
         uint64_t globalStart = myStart_ + processedCount;
         uint64_t globalEnd = globalStart + currentTileSize - 1;
         
-        // 计算涉及的 R 和 K 范围
+        // R 和 K 范围
         uint32_t startR = static_cast<uint32_t>(globalStart / innerK);
         uint32_t endR = static_cast<uint32_t>(globalEnd / innerK);
         uint32_t startK = static_cast<uint32_t>(globalStart % innerK);
         uint32_t endK = static_cast<uint32_t>(globalEnd % innerK);
         
-        // 确定需要检查的 K 范围
         uint32_t kRangeStart, kRangeEnd;
         if (startR == endR) {
-            // tile 在同一个 R 层内
             kRangeStart = startK;
             kRangeEnd = endK;
         } else {
-            // tile 跨越多个 R 层，所有 K 位置都可能受影响
             kRangeStart = 0;
             kRangeEnd = innerK - 1;
         }
@@ -457,7 +433,6 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
             bool foundZero = false;
             
             // 计算 k 在当前 tile 中第一次出现的位置
-            // 给定 globalStart，找到第一个 >= globalStart 且 % K == k 的索引
             uint32_t firstK = static_cast<uint32_t>(globalStart % innerK);
             uint32_t firstLocalIdx;
             if (firstK <= k) {
@@ -466,7 +441,7 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
                 firstLocalIdx = innerK - firstK + k;
             }
             
-            // 从 firstLocalIdx 开始，以 innerK 为步长遍历
+            // 以 innerK 为步长遍历
             for (uint32_t localIdx = firstLocalIdx; localIdx < currentTileSize; localIdx += innerK) {
                 half val = workLocal.GetValue(localIdx);
                 if (static_cast<float>(val) == 0.0f) {
@@ -486,21 +461,6 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
 
 }
 
-// ======================== ProcessRKR ========================
-/**
- * RKR 模式：数据布局 [R1][K][R2]
- * - 输入线性索引: globalIdx = r1 * (K * R2) + k * R2 + r2
- * - 输出索引: outputIdx = k
- * - 对于给定的 k，其元素是：每个 R1 层中的连续 R2 个元素
- * 
- * 坐标公式：
- * - r1 = globalIdx / (K * R2)
- * - k = (globalIdx / R2) % K
- * - r2 = globalIdx % R2
- * - 给定 r1, k, r2，全局索引 = r1 * (K * R2) + k * R2 + r2
- * 
- * 对于给定 k，在每个 R1 层中有连续 R2 个元素
- */
 __aicore__ inline void KernelReduceAll::ProcessRKR() {
     if (myCount_ == 0) {
         return;
@@ -595,159 +555,68 @@ __aicore__ inline void KernelReduceAll::ProcessRKR() {
 
 }
 
-// ======================== ProcessKRK ========================
-/**
- * KRK 模式：数据布局 [K1][R][K2]
- * - 输入线性索引: globalIdx = k1 * (R * K2) + r * K2 + k2
- * - 输出索引: outputIdx = k1 * K2 + k2
- * - 对于给定的输出索引 outIdx，k1 = outIdx / K2, k2 = outIdx % K2
- * - 该输出位置的元素分布在 R 个不同的位置
- * 
- * 坐标公式：
- * - k1 = globalIdx / (R * K2)
- * - r = (globalIdx / K2) % R
- * - k2 = globalIdx % K2
- * - 给定 k1, r, k2，全局索引 = k1 * (R * K2) + r * K2 + k2
- * 
- * 优化：对于给定 (k1, k2)，其元素以 K2 为间距分布在该 K1 块内
- */
 __aicore__ inline void KernelReduceAll::ProcessKRK() {
     if (myCount_ == 0) {
         return;
     }
-
-    uint32_t outerK1 = tiling_->fusedDims[0];
-    uint32_t middleR = tiling_->fusedDims[1];
-    uint32_t innerK2 = tiling_->fusedDims[2];
-    uint32_t rK2Stride = middleR * innerK2;  // 一个 K1 块的大小
-    uint32_t totalOutput = outerK1 * innerK2;
 
     uint64_t processedCount = 0;
 
     while (processedCount < myCount_) {
         uint32_t remaining = static_cast<uint32_t>(myCount_ - processedCount);
         uint32_t currentTileSize = (remaining < tileSize_) ? remaining : tileSize_;
-        
-        uint64_t gmOffset = myStart_ + processedCount;
+
+        const uint64_t gmOffset = myStart_ + processedCount;
         TileCopyIn(gmOffset, currentTileSize);
 
         LocalTensor<int8_t> inputLocal = inputQueue_.DeQue<int8_t>();
         LocalTensor<half> workLocal = workBuf_.Get<half>();
-        
+
         Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
         Abs(workLocal, workLocal, currentTileSize);
 
-        uint64_t globalStart = myStart_ + processedCount;
-        uint64_t globalEnd = globalStart + currentTileSize - 1;
-        
-        // 计算涉及的 K1 范围
-        uint32_t startK1 = static_cast<uint32_t>(globalStart / rK2Stride);
-        uint32_t endK1 = static_cast<uint32_t>(globalEnd / rK2Stride);
-        
-        // 计算涉及的 K2 范围（tile 起止位置的 K2）
-        uint32_t startK2 = static_cast<uint32_t>(globalStart % innerK2);
-        uint32_t endK2 = static_cast<uint32_t>(globalEnd % innerK2);
+        const uint64_t globalStart = myStart_ + processedCount;
 
-        // 遍历每个 K1 块
-        for (uint32_t k1 = startK1; k1 <= endK1; ++k1) {
-            // 该 K1 块的全局索引范围
-            uint64_t k1BlockStart = static_cast<uint64_t>(k1) * rK2Stride;
-            uint64_t k1BlockEnd = k1BlockStart + rK2Stride - 1;
-            
-            // 与 tile 取交集
-            uint64_t blockIntersectStart = (k1BlockStart > globalStart) ? k1BlockStart : globalStart;
-            uint64_t blockIntersectEnd = (k1BlockEnd < globalEnd) ? k1BlockEnd : globalEnd;
-            
-            if (blockIntersectStart > blockIntersectEnd) {
+        uint32_t lastOutputIdx = 0xFFFFFFFFu;
+        bool lastOutAlreadyZero = false;
+
+        for (uint32_t localIdx = 0; localIdx < currentTileSize; ++localIdx) {
+            half v = workLocal.GetValue(localIdx);
+            if (static_cast<float>(v) != 0.0f) {
                 continue;
             }
-            
-            // 确定该 K1 块内需要检查的 K2 范围
-            uint32_t k2Start, k2End;
-            if (k1 == startK1 && k1 == endK1) {
-                // tile 完全在一个 K1 块内
-                k2Start = startK2;
-                k2End = endK2;
-            } else if (k1 == startK1) {
-                k2Start = startK2;
-                k2End = innerK2 - 1;
-            } else if (k1 == endK1) {
-                k2Start = 0;
-                k2End = endK2;
-            } else {
-                k2Start = 0;
-                k2End = innerK2 - 1;
+
+            const uint64_t globalIdx = globalStart + static_cast<uint64_t>(localIdx);
+
+            const uint32_t outputIdx = GlobalIdxToOutputIdx(globalIdx);
+
+            if (outputIdx == lastOutputIdx && lastOutAlreadyZero) {
+                continue;
             }
 
-            // 遍历该 K1 块内的每个 K2 位置
-            for (uint32_t k2 = k2Start; k2 <= k2End; ++k2) {
-                uint32_t outputIdx = k1 * innerK2 + k2;
-                
-                if (workGm_.GetValue(outputIdx) == 0) {
-                    continue;
-                }
-
-                bool foundZero = false;
-                
-                // (k1, k2) 对应的元素在该 K1 块内以 K2 为间距分布
-                // 第 r 个元素的块内偏移 = r * K2 + k2
-                // 其全局索引 = k1BlockStart + r * K2 + k2
-                
-                // 找到第一个在 tile 交集范围内的 r
-                // k1BlockStart + r * K2 + k2 >= blockIntersectStart
-                // r >= (blockIntersectStart - k1BlockStart - k2) / K2
-                
-                int64_t firstRCalc = static_cast<int64_t>(blockIntersectStart - k1BlockStart) - 
-                                     static_cast<int64_t>(k2);
-                uint32_t firstR = 0;
-                if (firstRCalc > 0) {
-                    firstR = static_cast<uint32_t>((firstRCalc + innerK2 - 1) / innerK2);
-                }
-                
-                for (uint32_t r = firstR; r < middleR; ++r) {
-                    uint64_t elemGlobal = k1BlockStart + static_cast<uint64_t>(r) * innerK2 + k2;
-                    
-                    if (elemGlobal > blockIntersectEnd) {
-                        break;
-                    }
-                    
-                    if (elemGlobal >= blockIntersectStart) {
-                        uint32_t localIdx = static_cast<uint32_t>(elemGlobal - globalStart);
-                        half val = workLocal.GetValue(localIdx);
-                        if (static_cast<float>(val) == 0.0f) {
-                            foundZero = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (foundZero) {
-                    workGm_.SetValue(outputIdx, static_cast<int8_t>(0));
-                }
+            if (workGm_.GetValue(outputIdx) == 0) {
+                lastOutputIdx = outputIdx;
+                lastOutAlreadyZero = true;
+                continue;
             }
+            workGm_.SetValue(outputIdx, static_cast<int8_t>(0));
+            lastOutputIdx = outputIdx;
+            lastOutAlreadyZero = true;
         }
 
-        
         processedCount += currentTileSize;
     }
 }
 
-
-// ======================== ProcessGeneral ========================
-/**
- * General 模式：处理任意 K-R 交错模式
- * 
- * 直接遍历所有元素，检查是否存在 0
- */
 __aicore__ inline void KernelReduceAll::ProcessGeneral() {
 
     LocalTensor<half> workLocal = workBuf_.Get<half>();
+    LocalTensor<half> minLocal = minBuf_.Get<half>();
 
     const uint32_t fusedDimCount = tiling_->fusedDimCount;
     const uint32_t lastDim = (fusedDimCount == 0) ? 0 : (fusedDimCount - 1);
 
-    // 最后一轴是否是 R 轴
     const bool lastIsR = (fusedDimCount > 0) && (tiling_->fusedAxes[lastDim] != 0);
     const uint32_t innerR = lastIsR ? tiling_->fusedDims[lastDim] : 1;
 
@@ -761,39 +630,35 @@ __aicore__ inline void KernelReduceAll::ProcessGeneral() {
         TileCopyIn(gmOffset, currentTileSize);
 
         LocalTensor<int8_t> inputLocal = inputQueue_.DeQue<int8_t>();
-
+        
         Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
+        inputQueue_.FreeTensor(inputLocal);
+
         Abs(workLocal, workLocal, currentTileSize);
-
+        
         const uint64_t globalStart = myStart_ + processedCount;
-
-        // 逐元素扫描：只处理 ==0 的情况
         for (uint32_t localIdx = 0; localIdx < currentTileSize; ++localIdx) {
-            // 1 直接跳过（Abs 后 1 还是 1，0 还是 0）
             half v = workLocal.GetValue(localIdx);
-            if (static_cast<float>(v) != 0.0f) {
-                continue;
-            }
+            if (static_cast<float>(v) != 0.0f) continue;
 
             const uint64_t globalIdx = globalStart + static_cast<uint64_t>(localIdx);
             const uint32_t outputIdx = GlobalIdxToOutputIdx(globalIdx);
-
             workGm_.SetValue(outputIdx, static_cast<int8_t>(0));
 
-            // 如果最后一轴是 R：可以跳过本段剩余元素
             if (lastIsR && innerR > 1) {
-                // 计算 globalIdx 在该 R 段内的偏移
                 uint32_t offsetInR = static_cast<uint32_t>(globalIdx % innerR);
-                uint32_t skip = (innerR - 1 - offsetInR);
-                localIdx += skip - 1;  // for 循环末尾还会 ++localIdx
+                uint32_t remainInR = innerR - 1 - offsetInR;
+                if (remainInR > 0) {
+                    uint32_t maxRemainInTile = currentTileSize - 1 - localIdx;
+                    uint32_t jump = (remainInR < maxRemainInTile) ? remainInR : maxRemainInTile;
+                    localIdx += jump;
+                }
             }
         }
 
-        inputQueue_.FreeTensor(inputLocal);
         processedCount += currentTileSize;
     }
     workBuf_.FreeTensor(workLocal);
-    DataCacheCleanAndInvalid<int8_t, CacheLine::ENTIRE_DATA_CACHE, DcciDst::CACHELINE_OUT>(workGm_);
 }
 
 }  // namespace NsReduceAll
