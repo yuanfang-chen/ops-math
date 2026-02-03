@@ -71,7 +71,7 @@ RandomStandardNormalV2Tiling::RandomStandardNormalV2Tiling(gert::TilingContext* 
 
 static ge::graphStatus TilingPrepare4RandomStandardNormalV2Tiling(gert::TilingParseContext* context)
 {
-    auto compileInfo = context->GetCompiledInfo<RandomStandardNormCompileInfo>();
+    auto compileInfo = context->GetCompiledInfo<RandomStandardNormalV2CompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
@@ -98,6 +98,6 @@ static ge::graphStatus TilingRandomStandardNormalV2(gert::TilingContext* tilingC
 
 IMPL_OP_OPTILING(RandomStandardNormalV2)
     .Tiling(TilingRandomStandardNormalV2)
-    .TilingParse<RandomStandardNormCompileInfo>(TilingPrepare4RandomStandardNormalV2Tiling)
+    .TilingParse<RandomStandardNormalV2CompileInfo>(TilingPrepare4RandomStandardNormalV2Tiling)
     .TilingInputsDataDependency({0});
 } // namespace optiling

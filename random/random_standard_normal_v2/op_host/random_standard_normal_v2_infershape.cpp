@@ -14,21 +14,23 @@
  */
 #include "log/log.h"
 #include "register/op_impl_registry.h"
-#include "../../random_common/op_host/random_infershape_base.h"
+#include "random/random_common/op_host/random_infershape_base.h"
 
 using namespace ge;
 namespace ops {
 static constexpr size_t RANDOM_STANDARD_NORMAL_V2_X = 0;
 static constexpr size_t RANDOM_STANDARD_NORMAL_V2_OFFSET = 1;
 static constexpr size_t RANDOM_STANDARD_NORMAL_V2_Y = 0;
-static constexpr size_t RANDOM_STANDARD_NORMAL_V2_MODE_TYPE = 0;
 
-static graphStatus InferShapeRandomStandardNormalV2(gert::InferShapeContext* context){
-    const std::unordered_map<std::string, size_t>& input_map = {{"shape", RANDOM_STANDARD_NORMAL_V2_X}, {"offset", RANDOM_STANDARD_NORMAL_V2_OFFSET}};
-    const std::unordered_map<std::string, size_t>& output_map = {{"y", RANDOM_STANDARD_NORMAL_V2_Y}, {"offset", RANDOM_STANDARD_NORMAL_V2_OFFSET}};
-    int32_t mode = RANDOM_STANDARD_NORMAL_V2_MODE_TYPE;
-    return ops::common::CommonInferShape(context, input_map, output_map, mode);
+static graphStatus InferShapeRandomStandardNormalV2(gert::InferShapeContext* context)
+{
+    const std::unordered_map<std::string, size_t>& inputMap = {
+        {"shape", RANDOM_STANDARD_NORMAL_V2_X}, {"offset", RANDOM_STANDARD_NORMAL_V2_OFFSET}};
+    const std::unordered_map<std::string, size_t>& outputMap = {
+        {"y", RANDOM_STANDARD_NORMAL_V2_Y}, {"offset", RANDOM_STANDARD_NORMAL_V2_OFFSET}};
+    int32_t mode = ops::randomCommon::MODE_DEPENDENCY;
+    return ops::randomCommon::CommonInferShape(context, inputMap, outputMap, mode);
 }
-IMPL_OP_INFERSHAPE(RandomStandardNormalV2).InferShape(InferShapeRandomStandardNormalV2);
+IMPL_OP_INFERSHAPE(RandomStandardNormalV2).InputsDataDependency({0}).InferShape(InferShapeRandomStandardNormalV2);
 
 } // namespace ops

@@ -37,9 +37,9 @@ private:
     // 构建当前算子的配置（仅需配置规则+字段映射）
     static OpTilingConfig BuildOpConfig();
 };
-struct RandomStandardNormCompileInfo {
+struct RandomStandardNormalV2CompileInfo {
     int64_t totalCoreNum = 0;
     int64_t ubSize = 0;
 };
 } // namespace optiling
-#endif // Random_Standard_Normal_V2_TILING_ARCH35_H
+#endif // RANDOM_STANDARD_NORMAL_V2_TILING_ARCH35_H

@@ -30,7 +30,7 @@ class RandomStandardNormalV2Tiling : public testing::Test {
 
 TEST_F(RandomStandardNormalV2Tiling, random_standard_normal_v2_tiling_950_float_001)
 {
-    optiling::RandomStandardNormCompileInfo compileInfo = {64, 196608};
+    optiling::RandomStandardNormalV2CompileInfo compileInfo = {64, 196608};
     gert::StorageShape shape_shape = {{2}, {2}};
     gert::StorageShape offset_shape = {{1}, {1}};
     gert::StorageShape out_shape = {{32, 512}, {32, 512}};
@@ -57,7 +57,7 @@ TEST_F(RandomStandardNormalV2Tiling, random_standard_normal_v2_tiling_950_float_
 
 TEST_F(RandomStandardNormalV2Tiling, random_standard_normal_v2_tiling_950_float_002)
 {
-    optiling::RandomStandardNormCompileInfo compileInfo = {64, 196608};
+    optiling::RandomStandardNormalV2CompileInfo compileInfo = {64, 196608};
     gert::StorageShape shape_shape = {{2}, {2}};
     gert::StorageShape offset_shape = {{1}, {1}};
     gert::StorageShape out_shape = {{32, 512}, {32, 512}};
