@@ -121,7 +121,7 @@ __aicore__ inline void DynPartWithHMC<T, isSingleW>::InnerProcess4CalcPartCnt(ui
     __local_mem__ uint64_t* ptrPartBase = (__local_mem__ uint64_t*)ubPartBase.GetPhyAddr();
     __local_mem__ int32_t* ptrPartMid = reinterpret_cast<__local_mem__ int32_t*>(ptrPartBase);
     constexpr auto dFactor = sizeof(uint64_t) / sizeof(int32_t);
-    uint16_t pLpCntVF = static_cast<uint16_t>(ops::CeilDiv(ubPartLen, this->b32VLSize_));
+    uint16_t pLpCntVF = static_cast<uint16_t>(Ops::Base::CeilDiv(ubPartLen, this->b32VLSize_));
 
     for (int32_t partIdx = begPart; partIdx < endPart; ++partIdx) {
         uint32_t partSize = ubPartLen;

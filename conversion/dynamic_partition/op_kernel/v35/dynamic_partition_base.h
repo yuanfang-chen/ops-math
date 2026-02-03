@@ -23,6 +23,7 @@
 #define OP_KERNEL_DYNAMIC_PARTITION_BASE_H_
 
 #include "op_kernel/platform_util.h"
+#include "op_kernel/math_util.h"
 #include "dynamic_partition_tiling_data_struct.h"
 #include "kernel_operator.h"
 #include "kernel_operator_list_tensor_intf.h"
@@ -276,7 +277,7 @@ __aicore__ inline void DynPartBase<T>::MultiplePartCopyOutX(LocalTensor<uint64_t
     __local_mem__ T* ptrXOut = (__local_mem__ T*)ubXOut.GetPhyAddr();
     __local_mem__ T* ptrXIn = (__local_mem__ T*)ubXIn.GetPhyAddr();
     uint32_t ubOffset = 0;
-    uint16_t partLpCnt = static_cast<uint16_t>(ops::CeilDiv(partLen, b32VLSize_));
+    uint16_t partLpCnt = static_cast<uint16_t>(Ops::Base::CeilDiv(partLen, b32VLSize_));
     int32_t int32VL = static_cast<int32_t>(b32VLSize_);
     for (int32_t partID = begPart; partID < endPart; ++partID) {
         __local_mem__ int32_t* ptrPartIn = (__local_mem__ int32_t*)ubPartIn.GetPhyAddr();
@@ -308,7 +309,7 @@ __aicore__ inline void DynPartBase<T>::MultiplePartCopyOutX(LocalTensor<uint64_t
             uint32_t wLen =
                 static_cast<uint32_t>((blockIdx_ != tdPtr_->usedCoreCnt - 1) ? tdPtr_->wMSize : tdPtr_->wTSize);
             uint32_t wAlign = Ops::Base::CeilAlign(wLen, elePerBlock_);
-            uint16_t wLpCnt = ops::CeilDiv(wLen, vlSize_);
+            uint16_t wLpCnt = Ops::Base::CeilDiv(wLen, vlSize_);
             for (uint32_t vPIdx = 0; vPIdx < vPartCnt; ++vPIdx) {
                 uint32_t curWIdx = static_cast<uint32_t>(ubPartMid.GetValue(vPIdx));
                 uint32_t wSize = wLen;
