@@ -144,7 +144,6 @@ __aicore__ inline void DropOutDoMaskImpl<T>::Init(GM_ADDR x, GM_ADDR mask, GM_AD
 {
     //Parsetiling data
     VarsInit();
-    // ParseTilingData(tilingDataPtr_);
     xInputGm_.SetGlobalBuffer((__gm__ T*)x);
     maskInputGm_.SetGlobalBuffer((__gm__ uint8_t*)mask);
     probInputGm_.SetGlobalBuffer((__gm__ T*)prob);
@@ -222,7 +221,6 @@ __aicore__ inline void DropOutDoMaskImpl<T>::Compute(uint32_t loopIdx, uint32_t 
 
     constexpr uint16_t vRegSize = GetVRegSize();
     uint16_t vfLoopNum = CeilDiv(static_cast<uint32_t>(dataCount * sizeof(float)), static_cast<uint32_t>(vRegSize));
-    // uint16_t vfLoopNumMask = CeilDiv(static_cast<uint32_t>(vfLoopNum), MASK_LOOP);
     __ubuf__ T* xInputUbPtr = (__ubuf__ T*)xInputUb_.GetPhyAddr();
     __ubuf__ T* yOutputUbPtr = (__ubuf__ T*)yOutputUb_.GetPhyAddr();
     __ubuf__ uint8_t* maskInputUbPtr = (__ubuf__ uint8_t*)maskInputUb_.GetPhyAddr();
