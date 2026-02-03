@@ -23,8 +23,8 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_INT16,      op::DataType::DT_INT32,      op::DataType::DT_UINT8};
 
 static const std::initializer_list<op::DataType> V2_AICORE_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT,      op::DataType::DT_FLOAT16,
-    op::DataType::DT_INT16,      op::DataType::DT_INT32,
+    op::DataType::DT_FLOAT,      op::DataType::DT_FLOAT16,    op::DataType::DT_INT8,
+    op::DataType::DT_INT16,      op::DataType::DT_INT32,      op::DataType::DT_UINT8,
     op::DataType::DT_BF16};
 
 // 根据芯片类型、dtype判断算子是否支持走aicore
@@ -38,7 +38,8 @@ inline static bool IsAiCoreSupport(const aclTensor *self)
 static inline bool IsV2AiCoreSupport(const aclTensor *self) {
     // 获取芯片类型
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
         return CheckType(self->GetDataType(), V2_AICORE_DTYPE_SUPPORT_LIST);
     }
     return false;

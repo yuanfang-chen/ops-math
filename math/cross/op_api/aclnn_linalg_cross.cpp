@@ -44,7 +44,8 @@ static bool CheckDtypeValid(const aclTensor *self, const aclTensor *other, const
 {
     // 检查self的数据类型是否在linalg cross算子的支持列表内
     if (op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910B ||
-        op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_93) {
+        op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_93 ||
+        op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND950) {
         OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST_910B, return false);
     } else {
         OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST, return false);
@@ -191,7 +192,8 @@ static aclnnStatus ExecLinalgCrossGetWorkspaceSize(const aclTensor *self, const 
 
     if (self->GetDataType() == op::DataType::DT_BF16 &&
         GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B &&
-        GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_93) {
+        GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_93 &&
+        GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND950) {
         selfBroadCast = l0op::Cast(selfBroadCast, op::DataType::DT_FLOAT, uniqueExecutor.get());
         CHECK_RET(selfBroadCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
         otherBroadCast = l0op::Cast(otherBroadCast, op::DataType::DT_FLOAT, uniqueExecutor.get());
@@ -204,7 +206,8 @@ static aclnnStatus ExecLinalgCrossGetWorkspaceSize(const aclTensor *self, const 
 
     if (self->GetDataType() == op::DataType::DT_BF16 &&
         GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B &&
-        GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_93) {
+        GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_93 &&
+        GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND950) {
         crossOpOut = l0op::Cast(crossOpOut, op::DataType::DT_BF16, uniqueExecutor.get());
         CHECK_RET(crossOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
