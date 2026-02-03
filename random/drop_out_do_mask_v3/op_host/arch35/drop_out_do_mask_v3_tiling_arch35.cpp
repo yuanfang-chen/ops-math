@@ -27,6 +27,7 @@ namespace optiling {
 
 constexpr int64_t RESERVED_UB_SIZE = 8192;
 constexpr int64_t ALIGN256 = 256;
+constexpr int64_t KEEPIDX = 2;
 
 // ========== 仅需配置校验规则+特定字段回调函数 ==========
 OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
@@ -69,6 +70,14 @@ OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
 
 DropOutDoMaskV3Tiling::DropOutDoMaskV3Tiling(gert::TilingContext* ctx) : RandomTilingArch35(ctx, BuildOpConfig())
 {}
+
+ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
+{
+    auto keepTensor = context_->GetInputTensor(KEEPIDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, keepTensor);
+    float keepProb = keepTensor->GetData<float>();
+    tilingData_.keepProbNum = keepProb;
+}
 
 static ge::graphStatus TilingPrepare4DropOutDoMaskV3Tiling(gert::TilingParseContext* context)
 {

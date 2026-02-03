@@ -31,7 +31,7 @@ public:
     ~DropOutDoMaskV3DTiling() override = default;
 
 protected:
-
+    ge::graphStatus UniqueProcess() override; 
 private:
     static OpTilingConfig BuildOpConfig();
 };
