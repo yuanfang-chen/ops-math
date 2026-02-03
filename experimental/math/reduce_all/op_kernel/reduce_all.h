@@ -430,8 +430,6 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
                 continue;
             }
 
-            bool foundZero = false;
-            
             // 计算 k 在当前 tile 中第一次出现的位置
             uint32_t firstK = static_cast<uint32_t>(globalStart % innerK);
             uint32_t firstLocalIdx;
@@ -445,17 +443,11 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
             for (uint32_t localIdx = firstLocalIdx; localIdx < currentTileSize; localIdx += innerK) {
                 half val = workLocal.GetValue(localIdx);
                 if (static_cast<float>(val) == 0.0f) {
-                    foundZero = true;
+                    workGm_.SetValue(k, static_cast<int8_t>(0));
                     break;
                 }
             }
-
-            if (foundZero) {
-                workGm_.SetValue(k, static_cast<int8_t>(0));
-            }
         }
-
-        
         processedCount += currentTileSize;
     }
 
@@ -489,16 +481,12 @@ __aicore__ inline void KernelReduceAll::ProcessRKR() {
 
         uint64_t globalStart = myStart_ + processedCount;
         uint64_t globalEnd = globalStart + currentTileSize - 1;
-        
-        // 计算涉及的 R1 范围
         uint32_t startR1 = static_cast<uint32_t>(globalStart / kR2Stride);
         uint32_t endR1 = static_cast<uint32_t>(globalEnd / kR2Stride);
-        
-        // 计算涉及的 K 范围
         uint32_t startK = static_cast<uint32_t>((globalStart % kR2Stride) / innerR2);
         uint32_t endK = static_cast<uint32_t>((globalEnd % kR2Stride) / innerR2);
         
-        // 如果跨越 R1 层，所有 K 都可能受影响
+        // 是否跨越 R1 层
         uint32_t kRangeStart, kRangeEnd;
         if (startR1 == endR1) {
             kRangeStart = startK;
@@ -508,7 +496,7 @@ __aicore__ inline void KernelReduceAll::ProcessRKR() {
             kRangeEnd = middleK - 1;
         }
 
-        // 遍历每个 K 位置
+        // 遍历 K
         for (uint32_t k = kRangeStart; k <= kRangeEnd; ++k) {
             if (workGm_.GetValue(k) == 0) {
                 continue;
@@ -516,17 +504,12 @@ __aicore__ inline void KernelReduceAll::ProcessRKR() {
 
             bool foundZero = false;
             
-            // 遍历 tile 覆盖的每个 R1 层
+            // 遍历 R1 层
             for (uint32_t r1 = startR1; r1 <= endR1; ++r1) {
-
                 if (foundZero) break;
 
-                // k 在该 R1 层中的全局索引范围
-                uint64_t kBlockStart = static_cast<uint64_t>(r1) * kR2Stride + 
-                                       static_cast<uint64_t>(k) * innerR2;
+                uint64_t kBlockStart = static_cast<uint64_t>(r1) * kR2Stride + static_cast<uint64_t>(k) * innerR2;
                 uint64_t kBlockEnd = kBlockStart + innerR2 - 1;
-                
-                // 与 tile 取交集
                 uint64_t intersectStart = (kBlockStart > globalStart) ? kBlockStart : globalStart;
                 uint64_t intersectEnd = (kBlockEnd < globalEnd) ? kBlockEnd : globalEnd;
                 
