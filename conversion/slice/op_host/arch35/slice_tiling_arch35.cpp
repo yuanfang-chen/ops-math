@@ -894,6 +894,31 @@ static ge::graphStatus Tiling4Slice(gert::TilingContext* context)
         shape_size_offsets != in_shape.GetDimNum(),
         OP_LOGE(context->GetNodeName(), "length of input_shape, offsets and size must be equal."),
         return ge::GRAPH_FAILED);
+    
+    ge::DataType inputDtype = shape_tensor_x->GetDataType();
+    if (paramsDtype_ == ge::DT_FLOAT4_E2M1 || paramsDtype_ == ge::DT_FLOAT4_E1M2) 
+    {
+        
+        OP_CHECK_IF(
+            shape_tensor_x[in_shape.GetDimNum() - 1] % 2 != 0,
+            OP_LOGE(context->GetNodeName(), "the last dimension length of input_shape must be a even numbler."),
+            return ge::GRAPH_FAILED);
+        
+        OP_CHECK_IF(
+            shape_tensor_offsets[in_shape.GetDimNum() - 1] % 2 != 0,
+            OP_LOGE(context->GetNodeName(), "the last dimension length of offset must be a even numbler."),
+            return ge::GRAPH_FAILED);
+
+        OP_CHECK_IF(
+            shape_tensor_size[in_shape.GetDimNum() - 1] % 2 != 0,
+            OP_LOGE(context->GetNodeName(), "the last dimension length of size must be a even numbler."),
+            return ge::GRAPH_FAILED);
+        
+        sliceparam.input[in_shape.GetDimNum() - 1] /= 2;
+        shape_tensor_x[in_shape.GetDimNum() - 1] /= 2;
+        shape_tensor_offsets[in_shape.GetDimNum() - 1] /= 2;
+        shape_tensor_size[in_shape.GetDimNum() - 1] /= 2;
+    }
 
     ge::DataType offset_dtype = shape_tensor_offsets->GetDataType();
     if (offset_dtype == ge::DT_INT32) {

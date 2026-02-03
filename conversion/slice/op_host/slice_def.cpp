@@ -21,25 +21,42 @@ namespace ops {
                                                         ge::DT_INT32, ge::DT_UINT32, ge::DT_INT64, ge::DT_UINT64,
                                                         ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16, ge::DT_BOOL,
                                                         ge::DT_HIFLOAT8, ge::DT_FLOAT8_E5M2, ge::DT_FLOAT8_E4M3FN,
+
+                                                        ge::DT_FLOAT8_E8M0, ge::DT_FLOAT4_E2M1, ge::DT_FLOAT4_E1M2,
+
                                                         ge::DT_INT8, ge::DT_UINT8, ge::DT_INT16, ge::DT_UINT16,
                                                         ge::DT_INT32, ge::DT_UINT32, ge::DT_INT64, ge::DT_UINT64,
                                                         ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16, ge::DT_BOOL,
-                                                        ge::DT_HIFLOAT8, ge::DT_FLOAT8_E5M2, ge::DT_FLOAT8_E4M3FN};
+                                                        ge::DT_HIFLOAT8, ge::DT_FLOAT8_E5M2, ge::DT_FLOAT8_E4M3FN,
+                                                    
+                                                        ge::DT_FLOAT8_E8M0, ge::DT_FLOAT4_E2M1, ge::DT_FLOAT4_E1M2};
+
         const std::vector<ge::Format> baseFormat = {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
                                                     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
                                                     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+                                                    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, 
+
+                                                    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+
                                                     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
                                                     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
                                                     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
-                                                    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
-                                                    ge::FORMAT_ND, ge::FORMAT_ND};
+                                                    ge::FORMAT_ND, ge::FORMAT_ND,
+
+                                                    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
+                                                    
         const std::vector<ge::DataType> attrDataType = {ge::DT_INT32, ge::DT_INT32, ge::DT_INT32, ge::DT_INT32,
                                                          ge::DT_INT32, ge::DT_INT32, ge::DT_INT32, ge::DT_INT32,
                                                          ge::DT_INT32, ge::DT_INT32, ge::DT_INT32, ge::DT_INT32,
                                                          ge::DT_INT32, ge::DT_INT32, ge::DT_INT32,
+
+                                                         ge::DT_INT32, ge::DT_INT32, ge::DT_INT32,
+
                                                          ge::DT_INT64, ge::DT_INT64, ge::DT_INT64, ge::DT_INT64,
                                                          ge::DT_INT64, ge::DT_INT64, ge::DT_INT64, ge::DT_INT64,
                                                          ge::DT_INT64, ge::DT_INT64, ge::DT_INT64, ge::DT_INT64,
+                                                         ge::DT_INT64, ge::DT_INT64, ge::DT_INT64,
+
                                                          ge::DT_INT64, ge::DT_INT64, ge::DT_INT64};
         explicit Slice(const char* name) : OpDef(name)
         {
