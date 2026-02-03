@@ -71,6 +71,7 @@ private:
     float prob_ = 0.0f;
     uint64_t ubTailLoopSize_ = 0;      // 当前coreUB尾循环搬运数据量
     uint64_t currLoopCount_ = 0;       // 当前core循环搬运数据次数
+    double epsilonValue = std::numeric_limits<double>::epsilon();
 
     static constexpr AscendC::MicroAPI::CastTrait castTraitB16ToB32 = {
         AscendC::MicroAPI::RegLayout::ZERO, AscendC::MicroAPI::SatMode::UNKNOWN,
@@ -99,7 +100,8 @@ private:
 template <typename T>
 __aicore__ inline bool DropOutDoMaskV3Op<T>::IsProbEqual(float a, float b)
 {
-    return std::abs(a - b) <= std::numeric_limits<double>::epsilon();
+    // return std::abs(a - b) <= std::numeric_limits<double>::epsilon();
+    return std::abs(a - b) <= epsilonValue;
 }
 
 template <typename T>
