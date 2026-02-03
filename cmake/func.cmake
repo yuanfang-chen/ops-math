@@ -572,7 +572,12 @@ macro(add_graph_plugin_sources)
     return()
   endif()
 
-  file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/*_graph_*.cpp)
+  if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/*_graph_*.cpp ${SOURCE_DIR}/fussion_pass/*_pass.cpp)
+  else()
+    file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/*_graph_*.cpp)
+  endif()
+  
   if(OP_GRAPH_SRCS)
     add_op_graph_modules()
     target_sources(${GRAPH_PLUGIN_NAME}_obj PRIVATE ${OP_GRAPH_SRCS})

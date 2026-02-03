@@ -114,6 +114,66 @@ if(UT_TEST_ALL OR OP_API_UT)
   endfunction()
 endif()
 
+if(UT_TEST_ALL OR OP_GRAPH_UT)
+  set(OP_GRAPH_MODULE_NAME
+    ${PKG_NAME}_op_graph_ut
+    CACHE STRING "op_graph ut module name" FORCE
+  )
+  function(add_op_graph_ut_modules OP_GRAPH_MODULE_NAME)
+    # set variables
+    set(UT_COMMON_INC ${PROJECT_SOURCE_DIR}/tests/ut/common)
+
+    if(TARGET ${GRAPH_PLUGIN_NAME}_obj)
+      add_dependencies(${GRAPH_PLUGIN_NAME}_obj build_es_math)
+      target_link_libraries(${GRAPH_PLUGIN_NAME}_obj PRIVATE es_math)
+    endif()
+
+    message("zxx add_op_graph_ut_modules")
+    # add op graph ut test cases obj
+    add_library(${OP_GRAPH_MODULE_NAME}_cases_obj OBJECT)
+    
+    target_include_directories(${OP_GRAPH_MODULE_NAME}_cases_obj PRIVATE
+            ${UT_COMMON_INC}
+            ${JSON_INCLUDE}
+            ${GTEST_INCLUDE}
+            ${OPBASE_INC_DIRS}
+            ${PROJECT_SOURCE_DIR}/common/inc
+            ${ASCEND_DIR}/include
+            ${ASCEND_DIR}/include/external
+            ${ASCEND_DIR}/include/exe_graph
+            ${ASCEND_DIR}/include/base/context_builder
+            ${ASCEND_DIR}/include/ge/
+            ${CMAKE_BINARY_DIR}/es_packages/include/es_math/
+    )
+    target_link_libraries(${OP_GRAPH_MODULE_NAME}_cases_obj PRIVATE
+            $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+            $<BUILD_INTERFACE:dlog_headers>
+            -Wl,--no-as-needed
+            metadef
+            graph
+            gtest
+            register
+            ge_compiler
+            dlog
+    )
+
+    target_compile_options(${OP_GRAPH_MODULE_NAME}_cases_obj PRIVATE
+            -fno-access-control
+    )
+
+
+    # add infershape ut static lib
+    add_library(${OP_GRAPH_MODULE_NAME}_static_lib STATIC)
+    target_link_libraries(${OP_GRAPH_MODULE_NAME}_static_lib PRIVATE
+            ${OP_GRAPH_MODULE_NAME}_cases_obj
+            ${GRAPH_PLUGIN_NAME}_obj
+            es_math
+    )
+    add_dependencies(${OP_GRAPH_MODULE_NAME}_static_lib build_es_math)
+    target_link_libraries(${OP_GRAPH_MODULE_NAME}_static_lib PRIVATE es_math)
+  endfunction()
+endif()
+
 if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
   set(AICPU_OP_KERNEL_MODULE_NAME ${PKG_NAME}_aicpu_op_kernel_ut CACHE STRING "aicpu_op_kernel ut module name" FORCE)
   message("******************* AICPU_OP_KERNEL_MODULE_NAME is  ${AICPU_OP_KERNEL_MODULE_NAME}" )
@@ -216,7 +276,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
   endfunction()
 endif()
 
-if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT)
+if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT OR OP_GRAPH_UT)
   function(add_modules_ut_sources)
     set(options OPTION_RESERVED)
     set(oneValueArgs UT_NAME MODE DIR TILING_DIR)
@@ -294,6 +354,35 @@ if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT)
       endif()
       target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE} ${OPAPI_CASES_SRC})
     endif()
+
+    if("${MODULE_UT_NAME}" STREQUAL "${OP_GRAPH_MODULE_NAME}")
+      get_filename_component(OP_GRAPH_DIR ${MODULE_DIR} DIRECTORY)
+      get_filename_component(OP_GRAPH_NAME ${OP_GRAPH_DIR} NAME)
+      if("${OP_GRAPH_NAME}" STREQUAL "op_graph")
+        get_filename_component(UT_DIR ${OP_GRAPH_DIR} DIRECTORY)
+      else()
+        get_filename_component(UT_DIR ${MODULE_DIR} DIRECTORY)
+      endif()
+      get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
+      get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
+      get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
+      list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
+      # if "--ops" is not NULL, opName not include, jump over. if "--ops" is NULL, include all.
+      if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
+        return()
+      endif()
+
+      file(GLOB OPAPI_CASES_SRC ${MODULE_DIR}/test_*_pass.cpp)
+      if(NOT OPAPI_CASES_SRC)
+        return()
+      endif()
+
+      if(NOT TARGET ${MODULE_UT_NAME}_cases_obj)
+        add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
+      endif()
+      target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE} ${OPAPI_CASES_SRC})
+    endif()
+
   endfunction()
 endif()
 

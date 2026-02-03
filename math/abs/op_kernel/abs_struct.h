@@ -26,5 +26,5 @@ struct AbsTilingData {
     EleBaseTilingData baseTiling;
 };
 
-}
+} // namespace AbsNs
 #endif // ABS_STRUCT_H

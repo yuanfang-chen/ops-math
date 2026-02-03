@@ -81,21 +81,60 @@ function(merge_graph_headers)
   add_custom_target(${MGPROTO_TARGET} ALL DEPENDS ${MGPROTO_OUT_DIR}/ops_proto_math.h ${MGPROTO_OUT_DIR}/ops_proto_math.cpp)
 endfunction()
 
+function(gen_es_math_lib_ready)
+# 合并proto.h生成ops_proto_math.h和ops_proto_math.cpp 
+merge_graph_headers(TARGET merge_ops_proto_${PKG_NAME} OUT_DIR ${ASCEND_GRAPH_CONF_DST})
+add_library(
+  proto_${PKG_NAME} SHARED
+  ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp
+)
+add_dependencies(proto_${PKG_NAME} merge_ops_proto_${PKG_NAME})
+target_link_libraries(
+      proto_${PKG_NAME}
+      PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
+              c_sec
+              -Wl,--no-as-needed
+              register
+              $<$<TARGET_EXISTS:opsbase>:opsbase>
+              -Wl,--as-needed
+      )
+target_link_directories(proto_${PKG_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
+
+# 生成 es_math 
+add_es_library_and_whl(
+  ES_LINKABLE_AND_ALL_TARGET es_${PKG_NAME}
+  OPP_PROTO_TARGET proto_${PKG_NAME}
+  OUTPUT_PATH ${CMAKE_BINARY_DIR}/es_packages
+
+)
+install(
+  DIRECTORY ${CMAKE_BINARY_DIR}/es_packages
+  DESTINATION ${VERSION_INFO_INSTALL_DIR}
+  OPTIONAL
+  )
+endfunction()
+
 # graph_plugin shared
 function(gen_opgraph_symbol)
+  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/op_graph_empty.cpp "")
+  set(OPGRAPH_BASE_SRCS ${CMAKE_CURRENT_BINARY_DIR}/op_graph_empty.cpp)
+
   add_library(
     ${OPGRAPH_NAME} SHARED
+    ${OPGRAPH_BASE_SRCS}
     $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
     )
   merge_graph_headers(TARGET merge_ops_proto OUT_DIR ${ASCEND_GRAPH_CONF_DST})
   add_dependencies(${OPGRAPH_NAME} merge_ops_proto)
 
-  target_sources(
-    ${OPGRAPH_NAME} PRIVATE ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp
-    )
+  add_library(
+    proto_${PKG_NAME} SHARED
+    ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp
+  )
+  add_dependencies(proto_${PKG_NAME} merge_ops_proto)
 
   target_link_libraries(
-    ${OPGRAPH_NAME}
+    proto_${PKG_NAME}
     PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
             c_sec
             -Wl,--no-as-needed
