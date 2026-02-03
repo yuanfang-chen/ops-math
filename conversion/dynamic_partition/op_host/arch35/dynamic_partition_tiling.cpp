@@ -19,8 +19,7 @@
  * \brief implemention of DynamicPartition tiling
  */
 #include "dynamic_partition_tiling.h"
-#include "platform/platform_info.h"
-#include "platform/platform_ascendc.h"
+#include "util/platform_util.h"
 #include "util/math_util.h"
 #include "log/log.h"
 
@@ -35,7 +34,7 @@ inline static T* GetCompileInfoPtr(gert::TilingParseContext* context)
 {
     return context->GetCompiledInfo<T>();
 }
-    
+
 namespace DynPart
 {
 static constexpr int64_t MC_TIMES = 2;
@@ -388,13 +387,13 @@ static ge::graphStatus TilingPrepare4DynamicPartitionAscendC(gert::TilingParseCo
         OP_LOGE(context->GetNodeName(), "The ub size is invalid, %u.", compileInfo->ubSize),
         return ge::GRAPH_FAILED);
 
-    compileInfo->clSize = platform::GetCacheLineSize(context);
+    compileInfo->clSize = Ops::Base::GetCacheLineSize(context);
     OP_CHECK_IF((compileInfo->clSize < 1),
                     OP_LOGE(context->GetNodeName(), "The cache line size is invalid, %u.",
                                                     compileInfo->clSize),
                     return ge::GRAPH_FAILED);
 
-    compileInfo->blockSize = platform::GetUbBlockSize(context);
+    compileInfo->blockSize = Ops::Base::GetUbBlockSize(context);
     OP_CHECK_IF((compileInfo->blockSize < 1),
                     OP_LOGE(context->GetNodeName(), "The block size is invalid, %u.",
                                                     compileInfo->blockSize),
