@@ -47,7 +47,7 @@ TEST_F(AbsTilingTest, test_tiling_fp16_001)
                                               &compileInfo);
     uint64_t expectTilingKey = 102;
     string expectTilingData = "8192 140737488355332 2048 4 1 1 2048 2048 32768 1 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -64,7 +64,7 @@ TEST_F(AbsTilingTest, test_tiling_fp32_002)
                                               &compileInfo);
     uint64_t expectTilingKey = 102;
     string expectTilingData = "8192 70368744177672 1024 8 1 1 1024 1024 16384 1 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -81,7 +81,7 @@ TEST_F(AbsTilingTest, test_tiling_int8_003)
                                               &compileInfo);
     uint64_t expectTilingKey = 102;
     string expectTilingData = "8192 281474976710658 4096 2 1 1 4096 4096 65536 1 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -98,7 +98,7 @@ TEST_F(AbsTilingTest, test_tiling_int16_004)
                                               &compileInfo);
     uint64_t expectTilingKey = 102;
     string expectTilingData = "8192 140737488355332 2048 4 1 1 2048 2048 32768 1 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -115,7 +115,7 @@ TEST_F(AbsTilingTest, test_tiling_int32_005)
                                               &compileInfo);
     uint64_t expectTilingKey = 102;
     string expectTilingData = "8192 70368744177672 1024 8 1 1 1024 1024 16384 1 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -132,7 +132,7 @@ TEST_F(AbsTilingTest, test_tiling_int64_006)
                                               &compileInfo);
     uint64_t expectTilingKey = 102;
     string expectTilingData = "8192 35184372088848 512 16 1 1 512 512 8192 1 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -149,7 +149,7 @@ TEST_F(AbsTilingTest, test_tiling_bf16_007)
                                               &compileInfo);
     uint64_t expectTilingKey = 101;
     string expectTilingData = "8192 46729244180484 2048 4 1 1 2048 2048 10880 1 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
+    std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -202,4 +202,38 @@ optiling::AbsCompileInfo compileInfo = {64, 262144};
     string expectTilingData = "";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(AbsTilingTest, test_tiling_complex64_011)
+{
+    optiling::AbsCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara("Abs",
+                                              {
+                                                {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_COMPLEX64, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    uint64_t expectTilingKey = 103;
+    string expectTilingData = "8192 35184372088840 1024 8 1 1 1024 1024 8192 1 ";
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(AbsTilingTest, test_tiling_complex32_012)
+{
+    optiling::AbsCompileInfo compileInfo = {64, 262144};
+    gert::TilingContextPara tilingContextPara("Abs",
+                                              {
+                                                {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_COMPLEX32, ge::FORMAT_ND},
+                                              },
+                                              {
+                                                {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                              },
+                                              &compileInfo);
+    uint64_t expectTilingKey = 103;
+    string expectTilingData = "8192 140737488355332 2048 4 1 1 2048 2048 32768 1 ";
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
