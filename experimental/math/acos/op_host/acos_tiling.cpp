@@ -28,7 +28,7 @@ constexpr int32_t BUFFER_NUM = 2;
 static const int64_t MULTI_CORE_SHAPE_SIZE_LIMIT = 2048;             // 2k x 8字节 * OP_COEXISTING_NUM小于192k
 static const uint32_t OP_COEXISTING_NUM = 8;                         // 算子计算过程中需要用到的Tensor内存数量
 constexpr uint32_t g_dataSize[] = {4, 2, 1, 4, 1, 2, 2, 8, 4, 1, 4}; // 数据类型占用字节数，数组下标参考ge::DataType
-
+static const uint32_t BYTE_ALIGN = 256;                              // kernel侧计算的时候必须用256字节对齐
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 
 struct AcosCompileInfo {};
@@ -66,6 +66,8 @@ static void CalcTilingData(
         return;
     }
     uint64_t tileBufferLen = ubSize / (g_dataSize[dtype_x] * OP_COEXISTING_NUM);
+    // tileBufferLen必须保证占用字节数是256整数倍
+    tileBufferLen = (tileBufferLen + BYTE_ALIGN / g_dataSize[dtype_x] - 1) / (BYTE_ALIGN / g_dataSize[dtype_x]);
     if (totalLength <= MULTI_CORE_SHAPE_SIZE_LIMIT) {
         tiling.formerCoreNum = 1;
         tiling.tailCoreNum = 0;
