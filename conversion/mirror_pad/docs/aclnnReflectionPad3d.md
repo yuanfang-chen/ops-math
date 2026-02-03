@@ -96,7 +96,7 @@ aclnnStatus aclnnReflectionPad3d(
       <td>输入</td>
       <td>Device侧的aclTensor。</td>
       <td>维度支持四维或五维，在最后三维做pad。</td>
-      <td>FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16、COMPLEX64、COMPLEX128</td>
+      <td>FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16、COMPLEX64、COMPLEX128、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
       <td>ND</td>
       <td>4-5</td>
       <td>√</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnReflectionPad3d(
       <td>输出</td>
       <td>Device侧的aclTensor。</td>
       <td>维度与self一致，out倒数第三维度的数值等于self倒数第三维度的数值加padding后两个值，out倒数第二维度的数值等于self倒数第二维度的数值加padding中间两个值，out最后一维度的数值等于self最后一维度的数值加padding前两个值。</td>
-      <td>FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16、COMPLEX64、COMPLEX128</td>
+      <td>FLOAT16、FLOAT32、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16、COMPLEX64、COMPLEX128、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
       <td>ND</td>
       <td>4-5</td>
       <td>√</td>
