@@ -38,7 +38,8 @@ inline static bool IsAiCoreSupport(const aclTensor *self)
 static inline bool IsV2AiCoreSupport(const aclTensor *self) {
     // 获取芯片类型
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
         return CheckType(self->GetDataType(), V2_AICORE_DTYPE_SUPPORT_LIST);
     }
     return false;
