@@ -116,7 +116,7 @@ __aicore__ inline void DynPartBase<T>::BaseInit(GM_ADDR x, GM_ADDR partitions, G
     gmXInBlockOffset_ = CalcBlockInOffset();
 
     coreWS_ = (tdPtr_->numPartitions > NUM_PARTITION_UNIT) ? NUM_PARTITION_UNIT : tdPtr_->numPartitions;
-    coreWSAlign_ = ops::CeilAlign(coreWS_, b64PerBlock);
+    coreWSAlign_ = Ops::Base::CeilAlign(coreWS_, b64PerBlock);
     uint32_t wsUBSize = static_cast<uint32_t>(coreWSAlign_ * sizeof(uint64_t));
     pipe_->InitBufPool(bufPool_, tdPtr_->totalUBSize);
     bufPool_.InitBuffer(pCntQue_, 1, wsUBSize);
@@ -138,11 +138,11 @@ __aicore__ inline void DynPartBase<T>::InitProcessBuffer()
     uint32_t xUBSize = 1;
     if(tdPtr_->tilingKey == TILING_H_MC_UB_CAN_HOLD_SPLIT_W ||
        tdPtr_->tilingKey == TILING_W_MC_UB_CAN_HOLD_SPLIT_W) {
-        xUBSize = static_cast<uint32_t>(tdPtr_->hLpUnit * ops::CeilAlign(tdPtr_->wLpUnit, int64_t(elePerBlock_)) * sizeof(T));
+        xUBSize = static_cast<uint32_t>(tdPtr_->hLpUnit * Ops::Base::CeilAlign(tdPtr_->wLpUnit, int64_t(elePerBlock_)) * sizeof(T));
     } 
     else if(tdPtr_->tilingKey == TILING_H_MC_UB_CANNOT_HOLD_SPLIT_W ||
             tdPtr_->tilingKey == TILING_W_MC_UB_CANNOT_HOLD_SPLIT_W || tdPtr_->tilingKey == TILING_XP_SCALAR) {
-            xUBSize = static_cast<uint32_t>(ops::CeilAlign(tdPtr_->wLpUnit, int64_t(elePerBlock_)) * sizeof(T));
+            xUBSize = static_cast<uint32_t>(Ops::Base::CeilAlign(tdPtr_->wLpUnit, int64_t(elePerBlock_)) * sizeof(T));
     }
     bufPoolProcess_.InitBuffer(xInQue_, NUM_TWO, xUBSize);
     bufPoolProcess_.InitBuffer(pR2InQue_, NUM_TWO, tdPtr_->hLpUnit * sizeof(int32_t));
@@ -307,7 +307,7 @@ __aicore__ inline void DynPartBase<T>::MultiplePartCopyOutX(LocalTensor<uint64_t
         if (vPartCnt > 0) {
             uint32_t wLen =
                 static_cast<uint32_t>((blockIdx_ != tdPtr_->usedCoreCnt - 1) ? tdPtr_->wMSize : tdPtr_->wTSize);
-            uint32_t wAlign = ops::CeilAlign(wLen, elePerBlock_);
+            uint32_t wAlign = Ops::Base::CeilAlign(wLen, elePerBlock_);
             uint16_t wLpCnt = ops::CeilDiv(wLen, vlSize_);
             for (uint32_t vPIdx = 0; vPIdx < vPartCnt; ++vPIdx) {
                 uint32_t curWIdx = static_cast<uint32_t>(ubPartMid.GetValue(vPIdx));
