@@ -73,7 +73,7 @@ private:
     const DynPartTilingData* tdPtr_ = nullptr;
     TPipe* pipe_ = nullptr;
     int64_t gmXInBlockOffset_ = 0;
-    uint32_t vlSize_ = static_cast<uint32_t>(platform::GetVRegSize() / sizeof(T));
+    uint32_t vlSize_ = static_cast<uint32_t>(Ops::Base::GetVRegSize() / sizeof(T));
     uint32_t elePerBlock_ = static_cast<uint32_t>(BLOCK_SIZE / sizeof(T));
     int32_t b64PerBlock = static_cast<int32_t>(BLOCK_SIZE / sizeof(int64_t));
 
@@ -101,7 +101,7 @@ protected:
     int32_t coreWS_ = 0;
     int32_t coreWSAlign_ = 0;
     int64_t blockIdx_ = 0;
-    uint32_t b32VLSize_ = static_cast<uint32_t>(platform::GetVRegSize() / sizeof(int32_t));
+    uint32_t b32VLSize_ = static_cast<uint32_t>(Ops::Base::GetVRegSize() / sizeof(int32_t));
     TBufPool<QuePosition::VECCALC, MAX_BUFFER_NUM> bufPoolSync_;
     TQue<QuePosition::VECCALC, 1> pCntQue_;
     TQue<QuePosition::VECCALC, 1> pBaseQue_;
