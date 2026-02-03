@@ -20,6 +20,7 @@
  */
 #include "dynamic_partition_tiling.h"
 #include "platform/platform_info.h"
+#include "platform/platform_ascendc.h"
 #include "util/math_util.h"
 #include "log/log.h"
 
