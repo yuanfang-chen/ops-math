@@ -8,17 +8,28 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-
 /*!
  * \file abs_infershape.cpp
  * \brief
  */
-#include "register/op_impl_registry.h" 
+#include "register/op_impl_registry.h"
 #include "infershape_elewise_util.h"
 
 using namespace ge;
 using namespace Ops::Base;
-namespace ops
-{
-IMPL_OP_INFERSHAPE(Abs).InferShape(InferShape4Elewise);
-}  // namespace ops
+namespace ops {
+    static graphStatus InferDataType4Abs(gert::InferDataTypeContext* context){
+        OP_LOGD(context->GetNodeName(), "InferDataType4Abs enter");
+        auto input_x_dtype =context->GetInputDataType(0);
+        DataType output_dtype =input_x_dtype;
+        if(input_x_dtype==DT_COMPLEX64){
+            output_dtype = DT_FLOAT;
+        } else if (input_x_dtype == DT_COMPLEX32){
+            output_dtype = DT_FLOAT16;
+        }
+        context->SetOutputDataType(0, output_dtype);
+        OP_LOGD(context->GetNodeName(), "InferDataType4Abs end");
+        return GRAPH_SUCCESS:
+    }
+IMPL_OP_INFERSHAPE(Abs).InferShape(InferShape4Elewise).inferDataType(InferDataType4Abs);
+} // namespace ops
