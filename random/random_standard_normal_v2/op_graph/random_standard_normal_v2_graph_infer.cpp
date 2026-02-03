@@ -14,21 +14,22 @@
 
 #include "log/log.h"
 #include "register/op_impl_registry.h"
-#include "random/random_common/op_graph/random_graph_infer_base.h"
+#include "../../random_common/op_graph/random_graph_infer_base.h"
 
 using namespace ge;
 namespace ops {
 static constexpr size_t RANDOM_STANDARD_NORMAL_V2_OFFSET = 1;
+static constexpr size_t RANDOM_STANDARD_NORMAL_V2_MODE_TYPE = 0;
 static constexpr size_t RANDOM_STANDARD_NORMAL_V2_OUT_ATTR_IDX = 0;
 
 static ge::graphStatus InferDataTypeRandomStandardNormalV2(gert::InferDataTypeContext* context)
 {
-    int32_t mode = ops::GraphCommon::MODE_ATTR;
-    int32_t dtypeIndex = RANDOM_STANDARD_NORMAL_V2_OUT_ATTR_IDX;
-    const std::vector<ops::GraphCommon::OutputSpec>& extraOutputMap = {{"offset", RANDOM_STANDARD_NORMAL_V2_OFFSET, ge::DT_INT16}};
-    const std::set<ge::DataType>& supportDtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
-    bool isCheck = true;
-    return ops::GraphCommon::CommonInferType(context, mode, dtypeIndex, extraOutputMap, supportDtype, isCheck);
+    int32_t mode = RANDOM_STANDARD_NORMAL_V2_MODE_TYPE;
+    int32_t dtype_index = RANDOM_STANDARD_NORMAL_V2_OUT_ATTR_IDX;
+    const std::vector<ops::common::OutputSpec>& optional_map = {{"offset", RANDOM_STANDARD_NORMAL_V2_OFFSET, ge::DT_INT16}};
+    const std::set<ge::DataType>& support_dtype = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
+    bool is_check = true;
+    return ops::common::CommonInferType(context, mode, dtype_index, optional_map, support_dtype, is_check);
 }
 
 IMPL_OP(RandomStandardNormalV2).InferDataType(InferDataTypeRandomStandardNormalV2);
