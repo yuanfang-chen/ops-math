@@ -76,21 +76,6 @@ struct DtypeCombinationHash {
 using TilingFunc = std::function<ge::graphStatus(GerTiling*)>;
 
 const std::unordered_map<DtypeCombination, TilingFunc, DtypeCombinationHash> DTYPE_MAP = {
-    {{ge::DT_INT8, ge::DT_INT8, ge::DT_INT8},
-     [](GerTiling* tiling) {
-         OP_LOGD("GerTiling", "Enter int8 branch.");
-         return DoTiling<GerInt8Op::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
-    {{ge::DT_UINT8, ge::DT_UINT8, ge::DT_UINT8},
-     [](GerTiling* tiling) {
-         OP_LOGD("GerTiling", "Enter uint8 branch.");
-         return DoTiling<GerUint8Op::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
-    {{ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL},
-     [](GerTiling* tiling) {
-         OP_LOGD("GerTiling", "Enter bool branch.");
-         return DoTiling<GerBoolOp::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
     {{ge::DT_BF16, ge::DT_BF16, ge::DT_BF16},
      [](GerTiling* tiling) {
          OP_LOGD("GerTiling", "Enter bf16 branch.");
@@ -105,35 +90,6 @@ const std::unordered_map<DtypeCombination, TilingFunc, DtypeCombinationHash> DTY
      [](GerTiling* tiling) {
          OP_LOGD("GerTiling", "Enter no cast branch.");
          return DoTiling<GerOp<float>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
-    {{ge::DT_INT32, ge::DT_INT32, ge::DT_INT32},
-     [](GerTiling* tiling) {
-         OP_LOGD("GerTiling", "Enter no cast branch.");
-         return DoTiling<GerOp<int32_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
-    {{ge::DT_INT64, ge::DT_INT64, ge::DT_INT64},
-     [](GerTiling* tiling) {
-         OP_LOGD("GerTiling", "Enter no cast branch.");
-         return DoTiling<GerOp<int64_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
-    {{ge::DT_INT16, ge::DT_INT16, ge::DT_INT16},
-     [](GerTiling* tiling) {
-         OP_LOGD("GerTiling", "Enter no cast branch.");
-         return DoTiling<GerOp<int16_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
-    {{ge::DT_DOUBLE, ge::DT_DOUBLE, ge::DT_DOUBLE},
-     [](GerTiling* tiling) {
-         OP_LOGD("GerTiling", "Enter double branch.");
-         return DoTiling<GerDoubleOp<double>::OpDag>(tiling->GetContext(), tiling->tilingKey_, DCACHE_SIZE, 0);
-     }},
-    {{ge::DT_COMPLEX32, ge::DT_COMPLEX32, ge::DT_COMPLEX32},
-     [](GerTiling* tiling) {
-         OP_LOGD("GerTiling", "Enter complex32 branch.");
-         return DoTiling<GerComplex32Op<int32_t, int64_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
-    {{ge::DT_COMPLEX64, ge::DT_COMPLEX64, ge::DT_COMPLEX64}, [](GerTiling* tiling) {
-         OP_LOGD("GerTiling", "Enter complex64 branch.");
-         return DoTiling<GerOp<int64_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
      }}};
 
 ge::graphStatus GerTiling::GetShapeAttrsInfo() {
@@ -187,7 +143,6 @@ ge::graphStatus GerTiling::GetWorkspaceSize() {
 }
 
 ge::graphStatus GerTiling::PostTiling() {
-    context_->SetLocalMemorySize(static_cast<uint32_t>(ubSize_ - DCACHE_SIZE));
     return ge::GRAPH_SUCCESS;
 }
 
