@@ -13,6 +13,7 @@
  * \brief real_div_tiling source file
  */
 
+#include "register/op_impl_registry.h"
 #include <graph/utils/type_utils.h>
 #include "real_div_tiling_arch35.h"
 #include "op_host/tiling_templates_registry.h"
@@ -28,6 +29,7 @@ using namespace Ops::Base;
 namespace optiling
 {
 constexpr static uint64_t REAL_DIV_COMMON_TILING_PRIORITY = 0;
+constexpr static int64_t DCACHE_SIZE = 32 * 1024;
 
 ge::graphStatus RealDivTiling::GetShapeAttrsInfo()
 {
@@ -74,7 +76,10 @@ ge::graphStatus RealDivTiling::DoOpTiling()
                 ge::TypeUtils::DataTypeToSerialString(outputDType).c_str());
         return ge::GRAPH_FAILED;
     }
-
+	
+	int64_t maxLiveNodeCnt = 0;
+    int64_t extraBuf = DCACHE_SIZE;
+	
     ge::graphStatus ret = ge::GRAPH_SUCCESS;
     if (input0DType == ge::DT_INT32 && outputDType == ge::DT_INT32) {
         BroadcastBaseTiling<RealDivOp::RealDivIntegerWithoutCast<int32_t>::OpDag> brcBaseTiling(context_);
@@ -86,11 +91,11 @@ ge::graphStatus RealDivTiling::DoOpTiling()
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0DType == ge::DT_FLOAT16 || input0DType == ge::DT_BF16) {
         BroadcastBaseTiling<RealDivOp::RealDivFloatWithCast<half, float>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
+        ret = brcBaseTiling.DoTiling(extraBuf, maxLiveNodeCnt);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0DType == ge::DT_FLOAT) {
         BroadcastBaseTiling<RealDivOp::RealDivFloatWithoutCast<float>::OpDag> brcBaseTiling(context_);
-        ret = brcBaseTiling.DoTiling();
+        ret = brcBaseTiling.DoTiling(extraBuf, maxLiveNodeCnt);
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else if (input0DType == ge::DT_BOOL) {
         BroadcastBaseTiling<RealDivOp::RealDivWithBool<int8_t>::OpDag> brcBaseTiling(context_);
@@ -126,11 +131,25 @@ ge::graphStatus RealDivTiling::GetWorkspaceSize()
 
 ge::graphStatus RealDivTiling::PostTiling()
 {
+	context_->SetLocalMemorySize(static_cast<uint32_t>(ubSize_ - DCACHE_SIZE));
     return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus RealDivTiling::GetPlatformInfo()
 {
+	auto platformInfo = context_->GetPlatformInfo();
+    if (platformInfo == nullptr) {
+        auto compileInfoPtr = reinterpret_cast<const BroadcastCompileInfo*>(context_->GetCompileInfo());
+        OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context_, "compile info is null"), return ge::GRAPH_FAILED);
+        ubSize_ = compileInfoPtr->ubSize;
+        OP_LOGD(context_->GetNodeName(), "Get ubSize form compileInfo is: %ld", ubSize_);
+    } else {
+        auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+        uint64_t ubSizePlatform;
+        ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatform);
+        ubSize_ = static_cast<int64_t>(ubSizePlatform);
+        OP_LOGD(context_->GetNodeName(), "Get ubSize form ascendcPlatform is: %ld", ubSize_);
+    }
     return ge::GRAPH_SUCCESS;
 }
 
