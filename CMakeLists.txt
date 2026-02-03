@@ -103,8 +103,11 @@ else()
   endforeach()
 endif()
 
-if("${ASCEND_OP_NAME}" STREQUAL "add_example")
-  add_subdirectory(examples)
+list(LENGTH ASCEND_OP_NAME _orig_len)
+list(FILTER ASCEND_OP_NAME INCLUDE REGEX "^add_example($|_)")
+list(LENGTH ASCEND_OP_NAME _filtered_len)
+if(_filtered_len EQUAL _orig_len)
+    add_subdirectory(examples)
 endif()
 
 if(ENABLE_TEST)
