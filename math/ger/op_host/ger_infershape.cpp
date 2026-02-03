@@ -21,15 +21,6 @@ using namespace ge;
 namespace ops {
 static constexpr size_t EXPECT_DIM = 2;
 
-static std::string ShapeCannotBroadcastMsg(const gert::Shape& shape1, const gert::Shape& shape2) {
-  std::string res = "shape ";
-  res += Ops::Base::ToString(shape1);
-  res += " and ";
-  res += Ops::Base::ToString(shape2);
-  res += " cannot broadcast!";
-  return res;
-}
-
 static ge::graphStatus InferShape4Broadcast(gert::InferShapeContext* context) {
   auto in_shape1 = context->GetInputShape(0);
   OP_CHECK_NULL_WITH_CONTEXT(context, in_shape1);

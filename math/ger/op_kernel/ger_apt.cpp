@@ -24,38 +24,13 @@ using namespace Ops::Base;
 template <uint64_t schMode>
 __global__ __aicore__ void ger(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-    if constexpr (std::is_same<DTYPE_X1, int8_t>::value) {
-        // int8
-        using OpDag = GerDag::GerInt8Op::OpDag;
-        BroadcastSch<schMode, OpDag> sch(tiling);
-        sch.Process(x1, x2, y);
-    } else if constexpr (std::is_same<DTYPE_X1, uint8_t>::value) {
-        // uint8
-        using OpDag = GerDag::GerUint8Op::OpDag;
-        BroadcastSch<schMode, OpDag> sch(tiling);
-        sch.Process(x1, x2, y);
-    } else if constexpr (std::is_same<DTYPE_X1, bool>::value) {
-        // bool
-        using OpDag = GerDag::GerBoolOp::OpDag;
-        BroadcastSch<schMode, OpDag> sch(tiling);
-        sch.Process(x1, x2, y);
-    } else if constexpr (std::is_same<DTYPE_X1, double>::value) {
-        // double
-        using OpDag = GerDag::GerDoubleOp<DTYPE_X1>::OpDag;
-        BroadcastSch<schMode, OpDag> sch(tiling);
-        sch.Process(x1, x2, y);
-    } else if constexpr (std::is_same<DTYPE_X1, complex32>::value) {
-        // complex32
-        using OpDag = GerDag::GerComplex32Op<complex32, complex64>::OpDag;
-        BroadcastSch<schMode, OpDag> sch(tiling);
-        sch.Process(x1, x2, y);
-    } else if constexpr (std::is_same<DTYPE_X1, half>::value || std::is_same<DTYPE_X1, bfloat16_t>::value) {
+    if constexpr (std::is_same<DTYPE_X1, half>::value || std::is_same<DTYPE_X1, bfloat16_t>::value) {
         // bfloat16, float16
         using OpDag = GerDag::GerXfp16Op<DTYPE_X1>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x1, x2, y);
     } else {
-        // float, int32, int64, int16, complex64
+        // float
         using OpDag = GerDag::GerOp<DTYPE_X1>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x1, x2, y);
