@@ -57,9 +57,9 @@ constexpr int64_t DIGIT_THREE = 3;
 constexpr int64_t GATHER_MODE = 3;
 constexpr int64_t EVERY_CORE_THRESHOLD = 2048; // 2k
 constexpr int64_t LEAST_BLOCK_BYTES = 512;
-constexpr int64_t PURECOPYCOLTHRESHOLD = 256; // 纯搬运模板的最小last轴
-constexpr int64_t PURE_COPY_COL_ALIGN_THRESHOLD = 1024;
-constexpr int64_t PURE_COPY_COL_NOALIGN_THRESHOLD = 2048;
+constexpr int64_t PURE_COPY_COL_THRESHOLD_BASE = 256;
+constexpr int64_t PURE_COPY_COL_THRESHOLD_ALIGN = 1024;
+constexpr int64_t PURE_COPY_COL_THRESHOLD_NOALIGN = 2048;
 constexpr int64_t BLOCK_THRESHOLD = 49152;    // 48k
 constexpr double LARGE_TENSOR_RATIO_THRESHOLD = 0.9;
 constexpr int64_t PURE_COPY_NO_SPLIT_DIM1_TILINGKEY = 20001;
@@ -334,21 +334,23 @@ inline static bool IsEnablePureCopyTemplate(
     const ConcatTilingParam& param, int64_t rowsUsedCoreNum, int64_t colsUsedCoreNum)
 {
     // last轴必须大于threshold
-    for (const auto& tensorSize : param.tensorListDim1) {
-        if (tensorSize * param.dtypeSize < PURECOPYCOLTHRESHOLD) {
-            return false;
+    if (param.isAllTensorAlign == 1 && param.inputShapeSame == 1) { 
+        for (const auto& tensorSize : param.tensorListDim1) {
+            if (tensorSize * param.dtypeSize < PURE_COPY_COL_THRESHOLD_BASE) {
+                return false;
+            }
         }
     }
-    if (param.isAllTensorAlign == 1 && param.inputShapeSame == 0 || param.isAllTensorAlign == 0 && param.inputShapeSame == 1) { 
+    if ((param.isAllTensorAlign == 1 && param.inputShapeSame == 0) || (param.isAllTensorAlign == 0 && param.inputShapeSame == 1)) { 
         for (const auto& tensorSize : param.tensorListDim1) {
-            if (tensorSize * param.dtypeSize < PURE_COPY_COL_ALIGN_THRESHOLD) {
+            if (tensorSize * param.dtypeSize < PURE_COPY_COL_THRESHOLD_ALIGN) {
                 return false;
             }
         }
     }
     if (param.isAllTensorAlign == 0 && param.inputShapeSame == 0) { 
         for (const auto& tensorSize : param.tensorListDim1) {
-            if (tensorSize * param.dtypeSize < PURE_COPY_COL_NOALIGN_THRESHOLD) {
+            if (tensorSize * param.dtypeSize < PURE_COPY_COL_THRESHOLD_NOALIGN) {
                 return false;
             }
         }
