@@ -241,24 +241,189 @@ function(add_modules_ut_sources)
     if(NOT OPHOST_TILING_CASES_SRC)
       return()
     endif()
+    target_sources(${OP_API_MODULE_NAME}_cases_obj PRIVATE ${UT_PATH}/op_api/stub/opdev/platform.cpp)
+    target_include_directories(
+      ${OP_API_MODULE_NAME}_cases_obj
+      PRIVATE ${JSON_INCLUDE_DIR} ${HI_PYTHON_INC_TEMP} ${UT_PATH}/op_api/stub ${OP_API_UT_COMMON_INC}
+              ${ASCEND_DIR}/include ${ASCEND_DIR}/include/aclnn ${OPS_MATH_DIR}/common/inc/external
+              ${OPAPI_INCLUDE}
+      )
+    target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> json gtest)
+  endfunction()
+endif()
+
+if(UT_TEST_ALL OR OP_GRAPH_UT)
+  set(OP_GRAPH_MODULE_NAME
+    ${PKG_NAME}_op_graph_ut
+    CACHE STRING "op_graph ut module name" FORCE
+  )
+  function(add_op_graph_ut_modules OP_GRAPH_MODULE_NAME)
+    if(TARGET ${GRAPH_PLUGIN_NAME}_obj)
+      add_dependencies(${GRAPH_PLUGIN_NAME}_obj build_es_math)
+      target_link_libraries(${GRAPH_PLUGIN_NAME}_obj PRIVATE es_math)
+    endif()
+
+    add_library(${OP_GRAPH_MODULE_NAME}_cases_obj OBJECT)
+    
+    target_include_directories(${OP_GRAPH_MODULE_NAME}_cases_obj PRIVATE
+            ${UT_COMMON_INC}
+            ${OP_PROTO_INCLUDE}
+            ${CMAKE_BINARY_DIR}/es_packages/include/es_math/
+    )
+    target_link_libraries(${OP_GRAPH_MODULE_NAME}_cases_obj PRIVATE
+            $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+            $<BUILD_INTERFACE:dlog_headers>
+            -Wl,--no-as-needed
+            metadef
+            graph
+            gtest
+            register
+            ge_compiler
+    )
+
+    target_compile_options(${OP_GRAPH_MODULE_NAME}_cases_obj PRIVATE
+            -fno-access-control
+    )
+
+    # add infershape ut static lib
+    add_library(${OP_GRAPH_MODULE_NAME}_static_lib STATIC)
+    target_link_libraries(${OP_GRAPH_MODULE_NAME}_static_lib PRIVATE
+            ${OP_GRAPH_MODULE_NAME}_cases_obj
+            ${GRAPH_PLUGIN_NAME}_obj
+            es_math
+    )
+    add_dependencies(${OP_GRAPH_MODULE_NAME}_static_lib build_es_math)
+    target_link_libraries(${OP_GRAPH_MODULE_NAME}_static_lib PRIVATE es_math)
+  endfunction()
+endif()
+
+if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
+  set(AICPU_OP_KERNEL_MODULE_NAME ${PKG_NAME}_aicpu_op_kernel_ut CACHE STRING "aicpu_op_kernel ut module name" FORCE)
+  message("******************* AICPU_OP_KERNEL_MODULE_NAME is  ${AICPU_OP_KERNEL_MODULE_NAME}" )
+  function(add_aicpu_opkernel_ut_modules AICPU_OP_KERNEL_MODULE_NAME)
+    ## add opkernel ut common object: math_aicpu_op_kernel_ut_common_obj
+    add_library(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj OBJECT)
+    file(GLOB OP_KERNEL_UT_COMMON_SRC
+        ./stub/*.cpp
+    )
+    file(GLOB OP_KERNEL_AICPU_UT_UTILS_SRC
+        utils/*.cpp
+    )
+    target_sources(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj PRIVATE ${OP_KERNEL_UT_COMMON_SRC})
+    target_include_directories(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj PRIVATE
+        ${ASCEND_DIR}/pkg_inc/base
+        ${GTEST_INCLUDE}
+    )
+    target_compile_definitions(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj PRIVATE _GLIBCXX_USE_CXX11_ABI=1)
+    target_link_libraries(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj PRIVATE
+        $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+        gtest
+        c_sec
+        Eigen3::EigenMath
+    )
 
     if(NOT TARGET ${MODULE_UT_NAME}_cases_obj)
       add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
     endif()
-    target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE}
-                                               ${OPHOST_TILING_CASES_SRC})
-  endif()
+    target_link_libraries(${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj PRIVATE
+      Eigen3::EigenMath gcov -ldl
+    )
+    target_sources(${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj PRIVATE ${OP_KERNEL_AICPU_UT_UTILS_SRC})
 
-  if("${MODULE_UT_NAME}" STREQUAL "${OP_INFERSHAPE_MODULE_NAME}")
-    get_filename_component(UT_DIR ${MODULE_DIR} DIRECTORY)
-    get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
-    get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
-    get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
-    list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
-    # if "--ops" is not NULL, opName not include, jump over. if "--ops" is NULL,
-    # include all.
-    if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
-      return()
+    ## add opkernel ut cases shared lib: libmath_aicpu_op_kernel_ut_cases.so
+    add_library(${AICPU_OP_KERNEL_MODULE_NAME}_cases SHARED
+        $<TARGET_OBJECTS:${AICPU_OP_KERNEL_MODULE_NAME}_common_obj>
+        $<TARGET_OBJECTS:${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj>
+    )
+
+    # 链接静态库时使用 whole-archive，保证 RegistCpuKernel 被拉入
+    target_link_libraries(${AICPU_OP_KERNEL_MODULE_NAME}_cases PRIVATE
+        $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+        gtest
+        c_sec
+        -ldl
+        -Wl,--whole-archive
+            ${ASCEND_DIR}/lib64/libaicpu_context_host.a
+            ${ASCEND_DIR}/lib64/libaicpu_nodedef_host.a
+            ${ASCEND_DIR}/lib64/libhost_ascend_protobuf.a
+        -Wl,--no-whole-archive
+        -Wl,-Bsymbolic
+        -Wl,--exclude-libs=libhost_ascend_protobuf.a
+        Eigen3::EigenMath
+        ${AICPU_OP_KERNEL_MODULE_NAME}_common_obj
+        ${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj
+    )
+  endfunction()
+endif()
+
+if(UT_TEST_ALL OR OP_KERNEL_UT)
+  set(OP_KERNEL_MODULE_NAME
+      ${PKG_NAME}_op_kernel_ut
+      CACHE STRING "op_kernel ut module name" FORCE
+    )
+  function(add_opkernel_ut_modules OP_KERNEL_MODULE_NAME)
+    # add opkernel ut common object: math_op_kernel_ut_common_obj
+    add_library(${OP_KERNEL_MODULE_NAME}_common_obj OBJECT)
+    file(GLOB OP_KERNEL_UT_COMMON_SRC ${UT_COMMON_INC}/tiling_context_faker.cpp
+         ${UT_COMMON_INC}/tiling_case_executor.cpp ${PROJECT_SOURCE_DIR}/tests/ut/op_kernel/data_utils.cpp
+      )
+    target_sources(${OP_KERNEL_MODULE_NAME}_common_obj PRIVATE ${OP_KERNEL_UT_COMMON_SRC})
+    target_include_directories(
+      ${OP_KERNEL_MODULE_NAME}_common_obj PRIVATE ${JSON_INCLUDE_DIR} ${GTEST_INCLUDE}
+                                                  ${ASCEND_DIR}/include/base/context_builder ${ASCEND_DIR}/pkg_inc
+      )
+    target_link_libraries(
+      ${OP_KERNEL_MODULE_NAME}_common_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> json gtest c_sec
+      )
+
+    foreach(socVersion ${fastOpTestSocVersions})
+      # add op kernel ut cases obj: math_op_tiling_ut_${socVersion}_cases
+      if(NOT TARGET ${OP_KERNEL_MODULE_NAME}_${socVersion}_cases_obj)
+        add_library(${OP_KERNEL_MODULE_NAME}_${socVersion}_cases_obj OBJECT)
+      endif()
+      target_link_libraries(${OP_KERNEL_MODULE_NAME}_${socVersion}_cases_obj PRIVATE gcov)
+
+      # add op kernel ut cases dynamic lib: libmath_op_tiling_ut_${socVersion}_cases.so
+      add_library(
+        ${OP_KERNEL_MODULE_NAME}_${socVersion}_cases SHARED
+        $<TARGET_OBJECTS:${OP_KERNEL_MODULE_NAME}_common_obj>
+        $<TARGET_OBJECTS:${OP_KERNEL_MODULE_NAME}_${socVersion}_cases_obj>
+        )
+      target_link_libraries(
+        ${OP_KERNEL_MODULE_NAME}_${socVersion}_cases
+        PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> ${OP_KERNEL_MODULE_NAME}_common_obj
+                ${OP_KERNEL_MODULE_NAME}_${socVersion}_cases_obj
+        )
+    endforeach()
+  endfunction()
+endif()
+
+if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT OR OP_GRAPH_UT)
+  function(add_modules_ut_sources)
+    set(options OPTION_RESERVED)
+    set(oneValueArgs UT_NAME MODE DIR TILING_DIR)
+    set(multiValueArgs MULIT_RESERVED)
+    cmake_parse_arguments(MODULE "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+
+    if("${MODULE_UT_NAME}" STREQUAL "${OP_TILING_MODULE_NAME}")
+      get_filename_component(UT_DIR ${MODULE_DIR} DIRECTORY)
+      get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
+      get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
+      get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
+      list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
+      if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
+        return()
+      endif()
+
+      file(GLOB OPHOST_TILING_CASES_SRC ${MODULE_DIR}/test_*_tiling.cpp ${MODULE_DIR}/${MODULE_TILING_DIR}/test_*_tiling*.cpp)
+      if(NOT OPHOST_TILING_CASES_SRC)
+        return()
+      endif()
+
+      if(NOT TARGET ${MODULE_UT_NAME}_cases_obj)
+        add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
+      endif()
+      target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE} ${OPHOST_TILING_CASES_SRC})
     endif()
 
     file(GLOB OPHOST_INFERSHAPE_CASES_SRC ${MODULE_DIR}/test_*_infershape.cpp)
@@ -269,17 +434,49 @@ function(add_modules_ut_sources)
     if(NOT TARGET ${MODULE_UT_NAME}_cases_obj)
       add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
     endif()
-    target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE}
-                                               ${OPHOST_INFERSHAPE_CASES_SRC})
-  endif()
 
-  if("${MODULE_UT_NAME}" STREQUAL "${OP_API_MODULE_NAME}")
-    get_filename_component(OP_HOST_DIR ${MODULE_DIR} DIRECTORY)
-    get_filename_component(OP_HOST_NAME ${OP_HOST_DIR} NAME)
-    if("${OP_HOST_NAME}" STREQUAL "op_host")
-      get_filename_component(UT_DIR ${OP_HOST_DIR} DIRECTORY)
-    else()
-      get_filename_component(UT_DIR ${MODULE_DIR} DIRECTORY)
+    if("${MODULE_UT_NAME}" STREQUAL "${OP_GRAPH_MODULE_NAME}")
+      get_filename_component(OP_GRAPH_DIR ${MODULE_DIR} DIRECTORY)
+      get_filename_component(OP_GRAPH_NAME ${OP_GRAPH_DIR} NAME)
+      get_filename_component(UT_DIR ${OP_GRAPH_DIR} DIRECTORY)
+      get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
+      get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
+      get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
+      list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
+      # if "--ops" is not NULL, opName not include, jump over. if "--ops" is NULL, include all.
+      if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
+        return()
+      endif()
+
+      file(GLOB OPGRAPH_CASES_SRC ${MODULE_DIR}/test_*_pass.cpp)
+      if(NOT OPGRAPH_CASES_SRC)
+        return()
+      endif()
+
+      if(NOT TARGET ${MODULE_UT_NAME}_cases_obj)
+        add_op_graph_ut_modules(${OP_GRAPH_MODULE_NAME})
+      endif()
+      target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE} ${OPGRAPH_CASES_SRC})
+    endif()
+
+  endfunction()
+endif()
+
+if(UT_TEST_ALL OR OP_KERNEL_UT)
+  include(${PROJECT_SOURCE_DIR}/cmake/third_party/gtest.cmake)
+  set(fastOpTestSocVersions
+      ""
+      CACHE STRING "fastOp Test SocVersions"
+    )
+  function(AddOpsTestCase)
+    set(options OPTION_RESERVED)
+    set(oneValueArgs OP_NAME OTHER_COMPILE_OPTIONS)
+    set(multiValueArgs SOC_VERSION TILING_SRC_FILES UT_SRC_FILES)
+    cmake_parse_arguments(MODULE "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    message("my_MODULE_SOC_VERSION=${MODULE_SOC_VERSION}")
+    # check if the case should be executed according to soc
+    if(NOT ${ASCEND_COMPUTE_UNIT} IN_LIST MODULE_SOC_VERSION)
+      return()
     endif()
     get_filename_component(TESTS_DIR ${UT_DIR} DIRECTORY)
     get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)

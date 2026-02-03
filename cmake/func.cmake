@@ -250,56 +250,13 @@ function(add_op_graph_modules)
       ${GRAPH_PLUGIN_NAME}_obj
       PRIVATE $<BUILD_INTERFACE:$<IF:$<BOOL:${ENABLE_TEST}>,intf_llt_pub_asan_cxx17,intf_pub_cxx17>>
               $<BUILD_INTERFACE:dlog_headers>
-              $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>> 
-              $<$<TARGET_EXISTS:opbase_infer_objs>:$<TARGET_OBJECTS:opbase_infer_objs>>
-      )
-  endif()
-endfunction()
-
-function(add_onnx_plugin_modules)
-  if (NOT TARGET ${ONNX_PLUGIN_NAME}_obj)
-    set(ge_onnx_proto_srcs
-      ${ASCEND_DIR}/include/proto/ge_onnx.proto)
-    
-    protobuf_generate_external(onnx ge_onnx_proto_cc ge_onnx_proto_h ${ge_onnx_proto_srcs})
-
-    add_library(${ONNX_PLUGIN_NAME}_obj OBJECT ${ge_onnx_proto_h})
-    # 为特定目标设置C++14标准
-    set_target_properties(${ONNX_PLUGIN_NAME}_obj PROPERTIES
-      CXX_STANDARD 14
-      CXX_STANDARD_REQUIRED ON
-      CXX_EXTENSIONS OFF
+              $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>
+              $<$<TARGET_EXISTS:ops_base_infer_objs>:$<TARGET_OBJECTS:ops_base_infer_objs>>
+              metadef
+              graph
+              register
+              ge_compiler
     )
-    target_include_directories(${ONNX_PLUGIN_NAME}_obj
-      PRIVATE
-      ${OP_PROTO_INCLUDE}
-      ${Protobuf_INCLUDE}
-      ${Protobuf_PATH}
-      ${CMAKE_BINARY_DIR}/proto
-      ${ONNX_PLUGIN_COMMON_INCLUDE}
-      ${JSON_INCLUDE_DIR}
-      ${ABSL_SOURCE_DIR}
-    )
-    target_compile_definitions(${ONNX_PLUGIN_NAME}_obj PRIVATE OPS_UTILS_LOG_SUB_MOD_NAME="ONNX_PLUGIN")
-
-    if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-      target_compile_options(
-        ${ONNX_PLUGIN_NAME}_obj PRIVATE -Dgoogle=ascend_private -fvisibility=hidden -Wno-shadow -Wno-unused-parameter
-      )
-    else()
-      target_compile_options(
-        ${ONNX_PLUGIN_NAME}_obj PRIVATE $<$<NOT:$<BOOL:${ENABLE_TEST}>>:-DDISABLE_COMPILE_V1> -Dgoogle=ascend_private
-                                       -fvisibility=hidden -Wno-shadow -Wno-unused-parameter
-      )
-    endif()
-
-    target_link_libraries(
-      ${ONNX_PLUGIN_NAME}_obj
-      PRIVATE $<BUILD_INTERFACE:$<IF:$<BOOL:${ENABLE_TEST}>,intf_llt_pub_asan_cxx14,intf_pub_cxx14>>
-              $<BUILD_INTERFACE:dlog_headers>
-              $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>> 
-              json
-      )
   endif()
 endfunction()
 
@@ -688,7 +645,12 @@ macro(add_graph_plugin_sources)
     return()
   endif()
 
-  file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/*_graph_*.cpp)
+  if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/*_graph_*.cpp ${SOURCE_DIR}/fusion_pass/*_pass.cpp)
+  else()
+    file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/*_graph_*.cpp)
+  endif()
+  
   if(OP_GRAPH_SRCS)
     add_op_graph_modules()
     target_sources(${GRAPH_PLUGIN_NAME}_obj PRIVATE ${OP_GRAPH_SRCS})
