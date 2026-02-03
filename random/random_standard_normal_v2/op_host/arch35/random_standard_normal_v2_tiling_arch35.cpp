@@ -13,7 +13,6 @@
  * \brief
  */
 #include <random>
-#include <iostream>
 #include "platform/platform_infos_def.h"
 #include "platform/platform_ascendc.h"
 #include "op_common/op_host/util/platform_util.h"
