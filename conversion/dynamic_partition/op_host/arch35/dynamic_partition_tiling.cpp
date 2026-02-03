@@ -19,6 +19,7 @@
  * \brief implemention of DynamicPartition tiling
  */
 #include "dynamic_partition_tiling.h"
+#include "platform/platform_info.h"
 #include "util/math_util.h"
 #include "log/log.h"
 
@@ -170,7 +171,7 @@ void DynamicPartitionTiling::CalcTilingHWLpUnit()
         auto wMSize = tilingData_.wMSize;
 
         // first two xIn and xOut, second two partition and partition seq
-        
+
         if (Ops::Base::CeilAlign(wMSize * dtypeSize_, blockSize) * NUM_TWO + blockSize * NUM_TWO >= availUBSize) {
             tilingData_.hLpUnit = blockSize / INT32_BYTES;
             tilingData_.wLpUnit = Ops::Base::CeilAlign((availUBSize - blockSize * NUM_TWO) / NUM_TWO / tilingData_.hLpUnit, clSize);
