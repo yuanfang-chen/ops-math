@@ -19,8 +19,8 @@
 using namespace AscendC;
 using namespace DropOutDoMaskV3;
 
-extern "C" __global__ __aicore__  void drop_out_v3(
-    GM_ADDR x, GM_ADDR noiseShape, GM_ADDR p, GM_ADDR seed, GM_ADDR offset, GM_ADDR y, GM_ADDR mask, GM_ADDR workspace, GM_ADDR tiling)
+extern "C" __global__ __aicore__ void drop_out_do_mask_v3(
+    GM_ADDR x, GM_ADDR mask, GM_ADDR prob, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
 
     REGISTER_TILING_DEFAULT(RandomUnifiedTilingDataStruct);
@@ -29,8 +29,8 @@ extern "C" __global__ __aicore__  void drop_out_v3(
 
     AscendC::TPipe pipe;
     if (TILING_KEY_IS(DROP_OUT_GEN_MASK_V3_TILING_KEY)) {
-        DropOutDoMaskV3::DropOutDoMaskV3Op<DTYPE_X, DTYPE_P> op(&pipe, &tilingData);
-        op.Init(x, noiseShape, p, seed, offset, y, mask);
-        op.Process(&tilingData);
+        DropOutDoMaskV3::DropOutDoMaskV3Op<DTYPE_X> op(&pipe, &tilingData);
+        op.Init(x, mask, prob, y);
+        op.Process();
     }
 }

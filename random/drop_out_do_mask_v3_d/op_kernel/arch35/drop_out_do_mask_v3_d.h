@@ -27,7 +27,7 @@ template <typename T>
 class DropOutDoMaskV3Op : public RandomKernelBaseOp
 {
 public:
-    __aicore__ inline DropOutDoMaskV3Op(TPipe* pipe, const RandomUnifiedTilingDataStruct* __restrict tilingData) : RandomKernelBaseOp(tilingData),pipe_(pipe){};
+    __aicore__ inline DropOutDoMaskV3Op(TPipe* pipe, const RandomUnifiedTilingDataStruct* __restrict tilingData) : RandomKernelBaseOp(tilingData),pipePtr_(pipe){};
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR mask, GM_ADDR prob, GM_ADDR y);
     __aicore__ inline void Process();
 
@@ -97,13 +97,13 @@ private:
 // }
 
 template <typename T>
-__aicore__ inline bool DropOutDoMaskImpl<T>::IsProbEqual(float a, float b)
+__aicore__ inline bool DropOutDoMaskV3Op<T>::IsProbEqual(float a, float b)
 {
     return std::abs(a - b) <= std::numeric_limits<double>::epsilon();
 }
 
 template <typename T>
-__aicore__ inline void DropOutDoMaskImpl<T>::doMaskB32(
+__aicore__ inline void DropOutDoMaskV3Op<T>::doMaskB32(
     AscendC::MicroAPI::MaskReg& preg0, AscendC::MicroAPI::MaskReg maskInputVf_n,
     AscendC::MicroAPI::RegTensor<T> xInputVf, AscendC::MicroAPI::RegTensor<T> yOutputVf,
     AscendC::MicroAPI::RegTensor<float> select0, __ubuf__ T* xInputUbPtr, __ubuf__ T* yOutputUbPtr, uint32_t& size,
@@ -120,7 +120,7 @@ __aicore__ inline void DropOutDoMaskImpl<T>::doMaskB32(
 }
 
 template <typename T>
-__aicore__ inline void DropOutDoMaskImpl<T>::doMaskB16(
+__aicore__ inline void DropOutDoMaskV3Op<T>::doMaskB16(
     AscendC::MicroAPI::MaskReg& preg0, AscendC::MicroAPI::MaskReg maskInputVf_n,
     AscendC::MicroAPI::RegTensor<T> xInputVf, AscendC::MicroAPI::RegTensor<T> yOutputVf,
     AscendC::MicroAPI::RegTensor<float> select0, __ubuf__ T* xInputUbPtr, __ubuf__ T* yOutputUbPtr, uint32_t& size,
@@ -140,10 +140,11 @@ __aicore__ inline void DropOutDoMaskImpl<T>::doMaskB16(
 }
 
 template <typename T>
-__aicore__ inline void DropOutDoMaskImpl<T>::Init(GM_ADDR x, GM_ADDR mask, GM_ADDR prob, GM_ADDR y)
+__aicore__ inline void DropOutDoMaskV3Op<T>::Init(GM_ADDR x, GM_ADDR mask, GM_ADDR prob, GM_ADDR y)
 {
     //Parsetiling data
     VarsInit();
+    // ParseTilingData(tilingDataPtr_);
     xInputGm_.SetGlobalBuffer((__gm__ T*)x);
     maskInputGm_.SetGlobalBuffer((__gm__ uint8_t*)mask);
     probInputGm_.SetGlobalBuffer((__gm__ T*)prob);
@@ -177,7 +178,7 @@ __aicore__ inline void DropOutDoMaskImpl<T>::Init(GM_ADDR x, GM_ADDR mask, GM_AD
 
 template <typename T>
 template <bool COPY_MASK>
-__aicore__ inline void DropOutDoMaskImpl<T>::CopyIn(uint32_t loopIdx, uint32_t dataCount)
+__aicore__ inline void DropOutDoMaskV3Op<T>::CopyIn(uint32_t loopIdx, uint32_t dataCount)
 {
     AscendC::LocalTensor<T> xInputUb_ = xInputQueue_.AllocTensor<T>();
     AscendC::DataCopyExtParams xCopyParams{1, (uint32_t)(dataCount * sizeof(T)), 0, 0, 0};
@@ -194,7 +195,7 @@ __aicore__ inline void DropOutDoMaskImpl<T>::CopyIn(uint32_t loopIdx, uint32_t d
     if constexpr (COPY_MASK) {
         AscendC::LocalTensor<uint8_t> maskInputUb_ = maskInputQueue_.AllocTensor<uint8_t>();
         AscendC::DataCopyExtParams maskCopyParams{
-            1, (uint32_t)(CeilAlign(dataCount, ALIGN_128) * sizeof(uint8_t)), 0, 0, 0};
+            1, (uint32_t)(Ops::Base::CeilAlign(dataCount, ALIGN_128) * sizeof(uint8_t)), 0, 0, 0};
         AscendC::DataCopyPadExtParams<uint8_t> maskPadParams{false, 0, 0, 0};
         AscendC::DataCopyPad(
             maskInputUb_,
@@ -205,7 +206,7 @@ __aicore__ inline void DropOutDoMaskImpl<T>::CopyIn(uint32_t loopIdx, uint32_t d
 }
 
 template <typename T>
-__aicore__ inline void DropOutDoMaskImpl<T>::Compute_Prob0(uint32_t loopIdx, uint32_t dataCount)
+__aicore__ inline void DropOutDoMaskV3Op<T>::Compute_Prob0(uint32_t loopIdx, uint32_t dataCount)
 {
     AscendC::LocalTensor<T> yOutputUb_ = yOutputQueue_.AllocTensor<T>();
     AscendC::Duplicate(yOutputUb_, static_cast<T>(0), dataCount);
@@ -213,14 +214,15 @@ __aicore__ inline void DropOutDoMaskImpl<T>::Compute_Prob0(uint32_t loopIdx, uin
 }
 
 template <typename T>
-__aicore__ inline void DropOutDoMaskImpl<T>::Compute(uint32_t loopIdx, uint32_t dataCount)
+__aicore__ inline void DropOutDoMaskV3Op<T>::Compute(uint32_t loopIdx, uint32_t dataCount)
 {
     AscendC::LocalTensor<T> xInputUb_ = xInputQueue_.DeQue<T>();
     AscendC::LocalTensor<uint8_t> maskInputUb_ = maskInputQueue_.DeQue<uint8_t>();
     AscendC::LocalTensor<T> yOutputUb_ = yOutputQueue_.AllocTensor<T>();
 
-    constexpr uint16_t vRegSize = GetVRegSize();
+    constexpr uint16_t vRegSize = Ops::Base::GetVRegSize();
     uint16_t vfLoopNum = CeilDiv(static_cast<uint32_t>(dataCount * sizeof(float)), static_cast<uint32_t>(vRegSize));
+    // uint16_t vfLoopNumMask = CeilDiv(static_cast<uint32_t>(vfLoopNum), MASK_LOOP);
     __ubuf__ T* xInputUbPtr = (__ubuf__ T*)xInputUb_.GetPhyAddr();
     __ubuf__ T* yOutputUbPtr = (__ubuf__ T*)yOutputUb_.GetPhyAddr();
     __ubuf__ uint8_t* maskInputUbPtr = (__ubuf__ uint8_t*)maskInputUb_.GetPhyAddr();
@@ -287,7 +289,7 @@ __aicore__ inline void DropOutDoMaskImpl<T>::Compute(uint32_t loopIdx, uint32_t 
 // }
 
 template <typename T>
-__aicore__ inline void DropOutDoMaskImpl<T>::CopyOutProb1(uint32_t loopIdx, uint32_t dataCount)
+__aicore__ inline void DropOutDoMaskV3Op<T>::CopyOutProb1(uint32_t loopIdx, uint32_t dataCount)
 {
     AscendC::LocalTensor<T> xInputUb_ = xInputQueue_.DeQue<T>();
     int64_t yOffset = blockIdx_ * tiling_->normalCoreProNum + loopIdx * tiling_->singleBufferSize;
@@ -308,7 +310,7 @@ __aicore__ inline void DropOutDoMaskImpl<T>::CopyOutProb1(uint32_t loopIdx, uint
 //     yOutputQueue_.FreeTensor(yOutputUb_);
 // }
 template <typename T>
-__aicore__ inline void DropOutDoMaskImpl<T>::CopyOut(uint32_t loopIdx, uint32_t dataCount)
+__aicore__ inline void DropOutDoMaskV3Op<T>::CopyOut(uint32_t loopIdx, uint32_t dataCount)
 {
     AscendC::LocalTensor<T> yOutputUb_ = yOutputQueue_.DeQue<T>();
     int64_t yOffset = blockIdx_ * tiling_->normalCoreProNum + loopIdx * tiling_->singleBufferSize;
@@ -318,7 +320,7 @@ __aicore__ inline void DropOutDoMaskImpl<T>::CopyOut(uint32_t loopIdx, uint32_t 
 
 
 template <typename T>
-__aicore__ inline void DropOutDoMaskImpl<T>::Process()
+__aicore__ inline void DropOutDoMaskV3Op<T>::Process()
 {
     if (blockIdx_ >=  tiling_->usedCoreNum) {
         return;
