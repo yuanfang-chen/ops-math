@@ -454,6 +454,7 @@ int64_t BroadcastToTilingAscendC::CalcTensorSize4Brwd(int64_t aDims, int64_t bDi
     auto dimNum = outShapePtr_->GetDimNum();
     auto lastDimSize = outShapePtr_->GetDim(dimNum - 1);
     int64_t rDimSize = CalcDimSize(outShapePtr_, brwAxis + 1, dimNum);
+    OP_LOGI("rDimSize", "rDimSize: %ld",rDimSize);
     if (rDimSize >= maxTensorSize_) {
         tmpTensorSize = maxTensorSize_;
     } else if (!abInfo_[dimNum - 1] && lastDimSize > ubSize_ / dtypeSize_ / nTwo / nTwo) {
@@ -466,8 +467,11 @@ int64_t BroadcastToTilingAscendC::CalcTensorSize4Brwd(int64_t aDims, int64_t bDi
         } else {
             brwSize = Ops::Base::CeilDiv(aDims * uAxis, coreNum_);
         }
+        OP_LOGI("brwSize", "brwSize: %ld",brwSize);
         brwSize = std::min(maxTensorSize_ / rDimSize, brwSize);
+        OP_LOGI("brwSize1", "brwSize1: %ld",brwSize);
         AdjustBrwdSize(brwSize, uAxis);
+        OP_LOGI("brwSize2", "brwSize2: %ld",brwSize);
         tmpTensorSize = Ops::Base::CeilAlign(brwSize * rDimSize, minTensorSize_);
     }
     return tmpTensorSize;
@@ -501,7 +505,8 @@ void BroadcastToTilingAscendC::CalcTensorSize()
     auto aDims = inShapePtr_->GetShapeSize() / inLastDim;
     auto bDims = outShapePtr_->GetShapeSize() / aDims / outLastDim;
     bool isBrwd = false;
-
+    OP_LOGI("maxTensorSize_1", "maxTensorSize_1: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_1", "minTensorSize_1: %ld",minTensorSize_);
     int64_t ubGate = maxTensorSize_ / nTwo / nTwo;
     isDMABrcA_ =
         (dimNum > 1 && (nTwo * outLastDim <= LAST_DIM_GATE || (outLastDim == LAST_DIM_GATE / nTwo + 1 &&
@@ -513,25 +518,32 @@ void BroadcastToTilingAscendC::CalcTensorSize()
         tmpTensorSize = std::min(ubGate * nTwo, MAX_TENSOR_SIZE);
     }
     maxTensorSize_ = tmpTensorSize;
-
+    OP_LOGI("maxTensorSize_2", "maxTensorSize_2: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_2", "minTensorSize_2: %ld",minTensorSize_);
     if (dimNum == 1) {
         tmpTensorSize = Ops::Base::CeilDiv(Ops::Base::CeilDiv(outLastDim, minTensorSize_), coreNum_) * minTensorSize_;
         tensorSize_ = UpdateTensorSize(tmpTensorSize);
         return;
     }
-
+    OP_LOGI("maxTensorSize_3", "maxTensorSize_3: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_3", "minTensorSize_3: %ld",minTensorSize_);
     int64_t brwAxis = int64_t(dimNum) - 1;
     UpdateDimSize(aDims, bDims, brwAxis, outLastDim);
     if (outLastDim >= minTensorSize_) {
         CheckBrwd(aDims, bDims, brwAxis, isBrwd);
+        OP_LOGI("aDims, bDims, brwAxis, isBrwd", "aDims: %ld, bDims: %ld, brwAxis: %ld, isBrwd: %ld",aDims, bDims, brwAxis, isBrwd);
         if (isBrwd) {
             tmpTensorSize = CalcTensorSize4Brwd(aDims, bDims, brwAxis);
+            OP_LOGI("aDims, bDims, brwAxis, isBrwd1", "aDims: %ld, bDims: %ld, brwAxis: %ld, isBrwd: %ld",aDims, bDims, brwAxis, isBrwd);
         } else {
             tmpTensorSize = CalcTensorSize4NBrwd(aDims, bDims, outLastDim);
+            OP_LOGI("aDims, bDims, brwAxis, isBrwd2", "aDims: %ld, bDims: %ld, brwAxis: %ld, isBrwd: %ld",aDims, bDims, brwAxis, isBrwd);
         }
         tensorSize_ = UpdateTensorSize(tmpTensorSize);
         return;
     }
+    OP_LOGI("maxTensorSize_4", "maxTensorSize_4: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_4", "minTensorSize_4: %ld",minTensorSize_);
     tensorSize_ = minTensorSize_;
 }
 
