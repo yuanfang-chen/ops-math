@@ -30,6 +30,12 @@ using namespace ge;
 
 namespace optiling
 {
+template <typename T>
+inline static T* GetCompileInfoPtr(gert::TilingParseContext* context)
+{
+    return context->GetCompiledInfo<T>();
+}
+    
 namespace DynPart
 {
 static constexpr int64_t MC_TIMES = 2;
