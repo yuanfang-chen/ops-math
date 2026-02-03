@@ -17,6 +17,7 @@
     {"name":"DequantBias", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : true},
     {"name":"MultiHeadAttentionScore", "compute_units": ["ascend910b"], "auto_sync" : false},
     {"name":"ApplyCamePart4", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : true},
+    {"name":"Cholesky", "compute_units": ["ascend910b", "ascend910_93", "ascend950"], "auto_sync" : true},
     {"name":"DropOutV3", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"Cast", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"Abs", "compute_units": ["ascend950"], "auto_sync": false, "compile_options": {"ascend950": ["--cce-simd-vf-fusion=true", "-mllvm -cce-aicore-dcci-before-kernel-end=false"]}, "impl_mode": ""},
