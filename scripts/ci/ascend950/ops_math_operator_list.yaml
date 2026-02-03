@@ -31,6 +31,7 @@ operator_group_1:
   - bincount
   - bitwise_and
   - bitwise_or
+  - bitwise_xor
   - cast
   - cdist
   - ceil
@@ -55,6 +56,8 @@ operator_group_1:
   - grouped_bias_add_grad
   - histogram_v2
   - invert
+  - pad
+  - tile
   - is_close
   - is_finite
   - is_inf
@@ -163,8 +166,10 @@ operator_group_5:
   - drop_out_v3
   - random_standard_normal_v2
   - random_uniform_v2
+  - random_uniform_int_v2
   - stateless_bernoulli
   - stateless_drop_out_gen_mask
   - stateless_random_normal_v2
   - stateless_random_uniform_v2
   - truncated_normal_v2
+  - stateless_random_choice_with_mask
