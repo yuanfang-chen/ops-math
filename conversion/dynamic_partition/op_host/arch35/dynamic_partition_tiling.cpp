@@ -19,7 +19,7 @@
  * \brief implemention of DynamicPartition tiling
  */
 #include "dynamic_partition_tiling.h"
-#include "register/op_impl_registry.h"
+#include "util/math_util.h"
 #include "log/log.h"
 
 #include <cstring>
@@ -124,9 +124,9 @@ void DynamicPartitionTiling::CalcTilingMCHWSize()
         tilingData_.usedCoreCnt = 1L;
         if (!partShape_.IsScalar()) {
             auto pSize = partShape_.GetDim(0);
-            auto pUnitCnt = ops::CeilDiv(pSize, clSize);
-            tilingData_.usedCoreCnt = (pSize == 0) ? 1L : ops::CeilDiv(pUnitCnt, ops::CeilDiv(pUnitCnt, coreNum));
-            tilingData_.hMSize = ops::CeilDiv(pUnitCnt, tilingData_.usedCoreCnt) * clSize;
+            auto pUnitCnt = Ops::Base::CeilDiv(pSize, clSize);
+            tilingData_.usedCoreCnt = (pSize == 0) ? 1L : Ops::Base::CeilDiv(pUnitCnt, Ops::Base::CeilDiv(pUnitCnt, coreNum));
+            tilingData_.hMSize = Ops::Base::CeilDiv(pUnitCnt, tilingData_.usedCoreCnt) * clSize;
             tilingData_.hTSize = pSize - tilingData_.hMSize * (tilingData_.usedCoreCnt - 1);
         }
         return;
@@ -135,14 +135,14 @@ void DynamicPartitionTiling::CalcTilingMCHWSize()
     auto hSize = xShape_.GetDim(0);
     auto wSize = xShape_.GetDim(1);
     tilingData_.hOffset = wSize;
-    auto minHSize = std::min(ops::CeilDiv(clSize, wSize), hSize);
-    auto newHSize = ops::CeilDiv(hSize, minHSize);
-    auto newWSize = ops::CeilDiv(wSize, clSize);
+    auto minHSize = std::min(Ops::Base::CeilDiv(clSize, wSize), hSize);
+    auto newHSize = Ops::Base::CeilDiv(hSize, minHSize);
+    auto newWSize = Ops::Base::CeilDiv(wSize, clSize);
 
-    auto hMCores = ops::CeilDiv(newHSize, ops::CeilDiv(newHSize, coreNum));
-    auto wMCores = ops::CeilDiv(newWSize, ops::CeilDiv(newWSize, coreNum));
+    auto hMCores = Ops::Base::CeilDiv(newHSize, Ops::Base::CeilDiv(newHSize, coreNum));
+    auto wMCores = Ops::Base::CeilDiv(newWSize, Ops::Base::CeilDiv(newWSize, coreNum));
     if (wMCores * MC_TIMES  < hMCores) {
-        tilingData_.hMSize = ops::CeilDiv(newHSize, hMCores) * minHSize;
+        tilingData_.hMSize = Ops::Base::CeilDiv(newHSize, hMCores) * minHSize;
         tilingData_.hTSize = hSize - tilingData_.hMSize * (hMCores - 1);
         tilingData_.wMSize = wSize;
         tilingData_.wTSize = wSize;
@@ -151,7 +151,7 @@ void DynamicPartitionTiling::CalcTilingMCHWSize()
     } else {
         tilingData_.hMSize = hSize;
         tilingData_.hTSize = hSize;
-        tilingData_.wMSize = ops::CeilDiv(newWSize, wMCores) * clSize;
+        tilingData_.wMSize = Ops::Base::CeilDiv(newWSize, wMCores) * clSize;
         tilingData_.wTSize = wSize - tilingData_.wMSize * (wMCores - 1);
         tilingData_.usedCoreCnt = wMCores;
     }
@@ -163,25 +163,26 @@ void DynamicPartitionTiling::CalcTilingHWLpUnit()
     if (xShape_.GetShapeSize() > 1L && partShape_.GetShapeSize() > 1L) {
         // ping pong
         int64_t blockSize = static_cast<int64_t>(compileInfo_->blockSize);
-        int64_t coreWSAlign_ = ops::CeilAlign(static_cast<int64_t>(coreWS_), blockSize);
+        int64_t coreWSAlign_ = Ops::Base::CeilAlign(static_cast<int64_t>(coreWS_), blockSize);
         int64_t availUBSize = static_cast<int64_t>(compileInfo_->ubSize - coreWSAlign_ * NUM_TWO) / NUM_TWO;
         int64_t clSize = static_cast<int64_t>(compileInfo_->clSize / dtypeSize_);
         auto hMSize = tilingData_.hMSize;
         auto wMSize = tilingData_.wMSize;
 
         // first two xIn and xOut, second two partition and partition seq
-        if (ops::CeilAlign(wMSize * dtypeSize_, blockSize) * NUM_TWO + blockSize * NUM_TWO >= availUBSize) {
+        
+        if (Ops::Base::CeilAlign(wMSize * dtypeSize_, blockSize) * NUM_TWO + blockSize * NUM_TWO >= availUBSize) {
             tilingData_.hLpUnit = blockSize / INT32_BYTES;
-            tilingData_.wLpUnit = ops::CeilAlign((availUBSize - blockSize * NUM_TWO) / NUM_TWO / tilingData_.hLpUnit, clSize);
+            tilingData_.wLpUnit = Ops::Base::CeilAlign((availUBSize - blockSize * NUM_TWO) / NUM_TWO / tilingData_.hLpUnit, clSize);
             return;
         }
-        if ((ops::CeilAlign(wMSize * dtypeSize_, blockSize) * hMSize * NUM_TWO +
-             ops::CeilAlign(hMSize * INT32_BYTES, blockSize) * NUM_TWO) <= availUBSize) {
+        if ((Ops::Base::CeilAlign(wMSize * dtypeSize_, blockSize) * hMSize * NUM_TWO +
+             Ops::Base::CeilAlign(hMSize * INT32_BYTES, blockSize) * NUM_TWO) <= availUBSize) {
             tilingData_.hLpUnit = hMSize;
             tilingData_.wLpUnit = wMSize;
         } else {
-            while ((ops::CeilAlign(wMSize * dtypeSize_, blockSize) * hMSize * NUM_TWO +
-                    ops::CeilAlign(hMSize * INT32_BYTES, blockSize) * NUM_TWO) > availUBSize) {
+            while ((Ops::Base::CeilAlign(wMSize * dtypeSize_, blockSize) * hMSize * NUM_TWO +
+                    Ops::Base::CeilAlign(hMSize * INT32_BYTES, blockSize) * NUM_TWO) > availUBSize) {
                 --hMSize;
             }
             tilingData_.hLpUnit = hMSize;
@@ -194,7 +195,7 @@ void DynamicPartitionTiling::CalcTilingUB()
 {
     tilingData_.totalUBSize = compileInfo_->ubSize;
     int64_t blockSize = static_cast<int64_t>(compileInfo_->blockSize);
-    int64_t wLpUnitAlign_ = ops::CeilAlign(static_cast<int64_t>(tilingData_.wLpUnit * dtypeSize_), blockSize);
+    int64_t wLpUnitAlign_ = Ops::Base::CeilAlign(static_cast<int64_t>(tilingData_.wLpUnit * dtypeSize_), blockSize);
     tilingData_.dataUBSize = static_cast<uint32_t>(tilingData_.hLpUnit * wLpUnitAlign_);
     tilingData_.partUBSize = static_cast<uint32_t>(tilingData_.hLpUnit * INT32_BYTES);
 }
