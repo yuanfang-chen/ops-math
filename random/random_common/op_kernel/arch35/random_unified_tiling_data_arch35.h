@@ -42,7 +42,7 @@ public:
         info << " outputSize: " << outputSize;
         info << " probTensorSize: " << probTensorSize;
         info << " sharedTmpBufSize: " << sharedTmpBufSize;
-        info << " keepProbNum: " << keepProb;
+        info << " keepProb: " << keepProb;
 
         return info;
     }

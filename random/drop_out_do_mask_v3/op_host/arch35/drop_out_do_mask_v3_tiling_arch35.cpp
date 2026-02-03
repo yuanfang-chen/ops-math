@@ -75,7 +75,9 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
 {
     auto keepProbTensor = context_->GetInputTensor(KEEP_PROB_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, keepProbTensor);
-    float keepProb = keepProbTensor->GetData<float>();
+    const float* const_data_ptr = keepProbTensor->GetData<float>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
+    float keepProb = static_cast<float>(*const_data_ptr);
     tilingData_.keepProb = keepProb;
 }
 
