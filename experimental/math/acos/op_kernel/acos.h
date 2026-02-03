@@ -143,7 +143,11 @@ __aicore__ inline void Acos<T>::Compute(uint64_t progress, uint64_t tileLength)
     LocalTensor<T> outputTempTensor = outputTempBuf.Get<T>();
     LocalTensor<uint8_t> xSign = xSignMask.Get<uint8_t>();
     LocalTensor<uint8_t> xBoudryMark = xBoudryMarkMask.Get<uint8_t>();
+<<<<<<< HEAD
     
+=======
+
+>>>>>>> baad1867e50c236a95d583c769172afc3a444a9d
     // 提取正负值标记，小于0标记符号位，然后取绝对值进行计算
     CompareScalar(xSign, xLocal, (T)0.0, AscendC::CMPMODE::LT, tileLength);
     Abs(xLocal, xLocal, tileLength);
