@@ -458,88 +458,13 @@ __aicore__ inline void KernelReduceAll::ProcessRKR() {
         return;
     }
 
-    uint32_t outerR1 = tiling_->fusedDims[0];
-    uint32_t middleK = tiling_->fusedDims[1];
-    uint32_t innerR2 = tiling_->fusedDims[2];
-    uint32_t kR2Stride = middleK * innerR2;  // 一个 R1 层的大小
+    const uint32_t outerR1  = tiling_->fusedDims[0];
+    const uint32_t middleK  = tiling_->fusedDims[1];
+    const uint32_t innerR2  = tiling_->fusedDims[2];
 
-    uint64_t processedCount = 0;
+    const uint64_t kR2Stride = static_cast<uint64_t>(middleK) * static_cast<uint64_t>(innerR2);
 
-    while (processedCount < myCount_) {
-        uint32_t remaining = static_cast<uint32_t>(myCount_ - processedCount);
-        uint32_t currentTileSize = (remaining < tileSize_) ? remaining : tileSize_;
-        
-        uint64_t gmOffset = myStart_ + processedCount;
-        TileCopyIn(gmOffset, currentTileSize);
-
-        LocalTensor<int8_t> inputLocal = inputQueue_.DeQue<int8_t>();
-        LocalTensor<half> workLocal = workBuf_.Get<half>();
-        
-        Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
-        inputQueue_.FreeTensor(inputLocal);
-        Abs(workLocal, workLocal, currentTileSize);
-
-        uint64_t globalStart = myStart_ + processedCount;
-        uint64_t globalEnd = globalStart + currentTileSize - 1;
-        uint32_t startR1 = static_cast<uint32_t>(globalStart / kR2Stride);
-        uint32_t endR1 = static_cast<uint32_t>(globalEnd / kR2Stride);
-        uint32_t startK = static_cast<uint32_t>((globalStart % kR2Stride) / innerR2);
-        uint32_t endK = static_cast<uint32_t>((globalEnd % kR2Stride) / innerR2);
-        
-        // 是否跨越 R1 层
-        uint32_t kRangeStart, kRangeEnd;
-        if (startR1 == endR1) {
-            kRangeStart = startK;
-            kRangeEnd = endK;
-        } else {
-            kRangeStart = 0;
-            kRangeEnd = middleK - 1;
-        }
-
-        // 遍历 K
-        for (uint32_t k = kRangeStart; k <= kRangeEnd; ++k) {
-            if (workGm_.GetValue(k) == 0) {
-                continue;
-            }
-
-            bool foundZero = false;
-            
-            // 遍历 R1 层
-            for (uint32_t r1 = startR1; r1 <= endR1; ++r1) {
-                if (foundZero) break;
-
-                uint64_t kBlockStart = static_cast<uint64_t>(r1) * kR2Stride + static_cast<uint64_t>(k) * innerR2;
-                uint64_t kBlockEnd = kBlockStart + innerR2 - 1;
-                uint64_t intersectStart = (kBlockStart > globalStart) ? kBlockStart : globalStart;
-                uint64_t intersectEnd = (kBlockEnd < globalEnd) ? kBlockEnd : globalEnd;
-                
-                if (intersectStart <= intersectEnd) {
-                    uint32_t localStart = static_cast<uint32_t>(intersectStart - globalStart);
-                    uint32_t localEnd = static_cast<uint32_t>(intersectEnd - globalStart);
-                    
-                    for (uint32_t localIdx = localStart; localIdx <= localEnd; ++localIdx) {
-                        half val = workLocal.GetValue(localIdx);
-                        if (static_cast<float>(val) == 0.0f) {
-                            foundZero = true;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (foundZero) {
-                workGm_.SetValue(k, static_cast<int8_t>(0));
-            }
-        }
-
-        
-        processedCount += currentTileSize;
-    }
-
-}
-
-__aicore__ inline void KernelReduceAll::ProcessKRK() {
-    if (myCount_ == 0) {
+    if (middleK == 0 || innerR2 == 0 || kR2Stride == 0) {
         return;
     }
 
@@ -561,7 +486,7 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
 
         const uint64_t globalStart = myStart_ + processedCount;
 
-        uint32_t lastOutputIdx = 0xFFFFFFFFu;
+        uint32_t lastK = 0xFFFFFFFFu;
         bool lastOutAlreadyZero = false;
 
         for (uint32_t localIdx = 0; localIdx < currentTileSize; ++localIdx) {
@@ -572,19 +497,99 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
 
             const uint64_t globalIdx = globalStart + static_cast<uint64_t>(localIdx);
 
-            const uint32_t outputIdx = GlobalIdxToOutputIdx(globalIdx);
+            // globalIdx = r1*(K*R2) + k*R2 + r2
+            // k = (globalIdx % (K*R2)) / R2
+            const uint64_t r1 = globalIdx / kR2Stride;
+            if (r1 >= static_cast<uint64_t>(outerR1)) {
+                continue;
+            }
 
-            if (outputIdx == lastOutputIdx && lastOutAlreadyZero) {
+            const uint64_t inR1Offset = globalIdx - r1 * kR2Stride;
+            const uint32_t k = static_cast<uint32_t>(inR1Offset / static_cast<uint64_t>(innerR2));
+
+            if (k == lastK && lastOutAlreadyZero) {
+                continue;
+            }
+
+            if (workGm_.GetValue(k) == 0) {
+                lastK = k;
+                lastOutAlreadyZero = true;
+                continue;
+            }
+
+            workGm_.SetValue(k, static_cast<int8_t>(0));
+
+            lastK = k;
+            lastOutAlreadyZero = true;
+        }
+
+        processedCount += currentTileSize;
+    }
+}
+
+__aicore__ inline void KernelReduceAll::ProcessKRK() {
+    if (myCount_ == 0) {
+        return;
+    }
+
+    const uint32_t outerK1  = tiling_->fusedDims[0];
+    const uint32_t middleR  = tiling_->fusedDims[1];
+    const uint32_t innerK2  = tiling_->fusedDims[2];
+
+    const uint64_t rK2Stride = static_cast<uint64_t>(middleR) * static_cast<uint64_t>(innerK2);
+
+    uint64_t processedCount = 0;
+
+    while (processedCount < myCount_) {
+        uint32_t remaining = static_cast<uint32_t>(myCount_ - processedCount);
+        uint32_t currentTileSize = (remaining < tileSize_) ? remaining : tileSize_;
+
+        const uint64_t gmOffset = myStart_ + processedCount;
+        TileCopyIn(gmOffset, currentTileSize);
+
+        LocalTensor<int8_t> inputLocal = inputQueue_.DeQue<int8_t>();
+        LocalTensor<half> workLocal = workBuf_.Get<half>();
+
+        Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
+        inputQueue_.FreeTensor(inputLocal);
+        Abs(workLocal, workLocal, currentTileSize);
+
+        const uint64_t globalStart = myStart_ + processedCount;
+
+        uint32_t lastK1 = 0xFFFFFFFFu;
+        uint32_t lastK2 = 0xFFFFFFFFu;
+        bool lastOutAlreadyZero = false;
+
+        for (uint32_t localIdx = 0; localIdx < currentTileSize; ++localIdx) {
+            half v = workLocal.GetValue(localIdx);
+            if (static_cast<float>(v) != 0.0f) {
+                continue;
+            }
+
+            const uint64_t globalIdx = globalStart + static_cast<uint64_t>(localIdx);
+
+            const uint32_t k1 = static_cast<uint32_t>(globalIdx / rK2Stride);
+            if (k1 >= outerK1) {
+                continue;
+            }
+            const uint32_t k2 = static_cast<uint32_t>(globalIdx % innerK2);
+            const uint32_t outputIdx = k1 * innerK2 + k2;
+
+            if (k1 == lastK1 && k2 == lastK2 && lastOutAlreadyZero) {
                 continue;
             }
 
             if (workGm_.GetValue(outputIdx) == 0) {
-                lastOutputIdx = outputIdx;
+                lastK1 = k1;
+                lastK2 = k2;
                 lastOutAlreadyZero = true;
                 continue;
             }
+
             workGm_.SetValue(outputIdx, static_cast<int8_t>(0));
-            lastOutputIdx = outputIdx;
+
+            lastK1 = k1;
+            lastK2 = k2;
             lastOutAlreadyZero = true;
         }
 

@@ -315,8 +315,6 @@ static void ComputeCoreAllocation(uint64_t totalElements,
         coreNum = 1;
     }
 
-    // coreNum = 1;
-
     elementsPerCore = totalElements / coreNum;
     largeCoreCount = static_cast<uint32_t>(totalElements % coreNum);
 }
@@ -442,21 +440,19 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
 
 
     // 在这里 直接使用 printf 打印所有的 tilingdata 
-    printf("totalInputSize: %lu\n", tiling->totalInputSize);
-    printf("totalOutputSize: %lu\n", tiling->totalOutputSize);
-    printf("workGmSize: %lu\n", tiling->workGmSize);
-    printf("fusedDimCount: %u\n", tiling->fusedDimCount);
-    printf("reduceMode: %u\n", tiling->reduceMode);
-    printf("tileSize: %u\n", tiling->tileSize);
-    printf("coreNum: %u\n", tiling->coreNum);
-    printf("elementsPerCore: %lu\n", tiling->elementsPerCore);
-    printf("largeCoreCount: %u\n", tiling->largeCoreCount);
-    for (size_t i = 0; i < fusedDims.size(); ++i) {
-        printf("fusedDims[%lu]: %u\n", i, tiling->fusedDims[i]);
-        printf("fusedAxes[%lu]: %u\n", i, tiling->fusedAxes[i]);
-    }
-    fflush(stdout);
-
+    // printf("totalInputSize: %lu\n", tiling->totalInputSize);
+    // printf("totalOutputSize: %lu\n", tiling->totalOutputSize);
+    // printf("workGmSize: %lu\n", tiling->workGmSize);
+    // printf("fusedDimCount: %u\n", tiling->fusedDimCount);
+    // printf("reduceMode: %u\n", tiling->reduceMode);
+    // printf("tileSize: %u\n", tiling->tileSize);
+    // printf("coreNum: %u\n", tiling->coreNum);
+    // printf("elementsPerCore: %lu\n", tiling->elementsPerCore);
+    // printf("largeCoreCount: %u\n", tiling->largeCoreCount);
+    // for (size_t i = 0; i < fusedDims.size(); ++i) {
+    //     printf("fusedDims[%lu]: %u\n", i, tiling->fusedDims[i]);
+    //     printf("fusedAxes[%lu]: %u\n", i, tiling->fusedAxes[i]);
+    // }
     return ge::GRAPH_SUCCESS;
 }
 
