@@ -51,6 +51,7 @@ operator_group_1:
   - floor_div
   - floor_mod
   - fused_mul_add_n
+  - gcd
   - greater
   - greater_equal
   - grouped_bias_add_grad
