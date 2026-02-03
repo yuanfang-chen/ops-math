@@ -49,7 +49,7 @@ private:
     __aicore__ inline void CopyIn(uint32_t loopIdx, uint32_t dataCount);
     __aicore__ inline void Compute(uint32_t loopIdx, uint32_t dataCount);
     __aicore__ inline void Compute_Prob0(uint32_t loopIdx, uint32_t dataCount);
-    __aicore__ inline void CopyOut(uint32_t loopIdx, uint32_t dataCount);
+    __aicore__ inline void CopyOutY(uint32_t loopIdx, uint32_t dataCount);
     __aicore__ inline void CopyOutProb1(uint32_t loopIdx, uint32_t dataCount);
 
 private:
