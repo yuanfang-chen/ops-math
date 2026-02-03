@@ -122,7 +122,7 @@ static DataType PromoteTypeScalar(const aclScalar* self, const aclTensor* other,
         return op::PromoteType(other->GetDataType(), self->GetDataType());
     }
     if (IsFloatingType(other->GetDataType())) {
-        return op::DataType::DT_FLOAT;
+        return other->GetDataType();
     }
 
     if (self->GetDataType() == op::DataType::DT_DOUBLE && out->GetDataType() == op::DataType::DT_FLOAT) {
