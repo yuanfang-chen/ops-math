@@ -21,6 +21,7 @@
 #include "register/op_def_registry.h"
 #include "register/tilingdata_base.h"
 #include "../../op_kernel/arch35/abs_dag.h"
+#include "../../op_kernel/arch35/abs_complex64_dag.h"
 
 using namespace ge;
 using namespace AbsNs;
@@ -29,6 +30,7 @@ using namespace AbsNs;
 namespace optiling {
 constexpr uint64_t ABS_TILING_KEY_ELEMENTWISE_BF16 = 101;
 constexpr uint64_t ABS_TILING_KEY_ELEMENTWISE_OTHER = 102;
+constexpr uint64_t ABS_TILING_KEY_ELEMENTWISE_COMPLEX64 = 103;
 constexpr uint64_t ABS_WORKSPACE_RESERVE_BYTE = 16777216; // 16 * 1024 * 1024
 
 ge::graphStatus AbsTiling::SetTilingData()
@@ -37,6 +39,8 @@ ge::graphStatus AbsTiling::SetTilingData()
     currentWorkspace[0] = ABS_WORKSPACE_RESERVE_BYTE;
     if (this->outputDtype == ge::DT_BF16) {
         tilingContext->SetTilingKey(ABS_TILING_KEY_ELEMENTWISE_BF16);
+    } else if (this->outputDtype == ge::DT_COMPLEX64) { // 新增complex64分支
+        tilingContext->SetTilingKey(ABS_TILING_KEY_ELEMENTWISE_COMPLEX64);
     } else {
         tilingContext->SetTilingKey(ABS_TILING_KEY_ELEMENTWISE_OTHER);
     }
@@ -71,6 +75,8 @@ ge::graphStatus AbsTiling::RunTiling()
     tiling = tilingContext->GetTilingData<AbsTilingData>();
     if (this->outputDtype == ge::DT_FLOAT16) {
         res = elewiseBaseTiling.DoTiling<AbsDag<half, half>::OpDag>(tiling->baseTiling);
+    } else if (this->outputDtype == ge::DT_COMPLEX64) {
+        res = elewiseBaseTiling.DoTiling<Abscomplex64Dag<int64_t, float>::OpDag>(tiling->baseTiling);
     } else if (this->outputDtype == ge::DT_FLOAT) {
         res = elewiseBaseTiling.DoTiling<AbsDag<float, float>::OpDag>(tiling->baseTiling);
     } else if (this->outputDtype == ge::DT_BF16) {
