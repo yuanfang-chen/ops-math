@@ -26,14 +26,31 @@ ge::graphStatus HandleShapeTensor(gert::Shape& outShape, size_t xShapeSize, cons
     return ge::GRAPH_SUCCESS;
 }
 
-bool InferShapeForUnknow(const gert::Shape& inShape, gert::Shape& outShape)
+bool InferShapeForUnknow(gert::InferShapeContext* context, const gert::Shape& inShape, gert::Shape& outShape,
+    int64_t& maskIndex, int64_t& offsetIndex)
 {
     if (Ops::Base::IsUnknownRank(inShape)) {
         Ops::Base::SetUnknownRank(outShape);
+        if (maskIndex >= 0) {
+            gert::Shape* maskOutputShape = context->GetOutputShape(maskIndex);
+            Ops::Base::SetUnknownRank(maskOutputShape);
+        }
+        if (offsetIndex >= 0) {
+            gert::Shape* offsetOutputShape = context->GetOutputShape(offsetIndex);
+            Ops::Base::SetUnknownRank(offsetOutputShape);
+        }
         return true;
     }
     if (Ops::Base::IsUnknownShape(inShape)) {
         Ops::Base::SetUnknownShape(inShape.GetDimNum(), outShape);
+        if (maskIndex >= 0) {
+            gert::Shape* maskOutputShape = context->GetOutputShape(maskIndex);
+            Ops::Base::SetUnknownShape(1, maskOutputShape);
+        }
+        if (offsetIndex >= 0) {
+            gert::Shape* offsetOutputShape = context->GetOutputShape(offsetIndex);
+            Ops::Base::SetUnknownShape(1, offsetOutputShape);;
+        }
         return true;
     }
     return false;
@@ -96,39 +113,36 @@ ge::graphStatus CommonInferShape(
     if (context == nullptr) {
         return ge::GRAPH_FAILED;
     }
+    const gert::Shape* inShape = context->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inShape);
+    auto* outShape = context->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, outShape);
+
     int64_t maskIndex = -1;
     int64_t offsetIndex = -1;
     if (!InputAndOutputCheck(context, inputMap, outputMap, maskIndex, offsetIndex)) {
         return ge::GRAPH_FAILED;
     }
-    const gert::Shape* inShape = context->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inShape);
-    auto* outShape = context->GetOutputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, outShape);
-    int64_t xShapeSize = inShape->GetShapeSize();
-    if (xShapeSize < 0) {
-        return ge::GRAPH_FAILED;
+    
+    if (InferShapeForUnknow(context, inShape, outShape, maskIndex, offsetIndex)) {
+        return ge::GRAPH_SUCCESS;
     }
+    int64_t xShapeSize = inShape->GetShapeSize();
+
     if (maskIndex >= 0) {
         static constexpr int64_t MASK_ALIGN_SIZE = 128;
         static constexpr int64_t MASK_BIT_TO_UINT8 = 8;
         gert::Shape* maskOutputShape = context->GetOutputShape(maskIndex);
-        if (!InferShapeForUnknow(*inShape, *maskOutputShape)) {
-            int64_t maskSize = (xShapeSize + MASK_ALIGN_SIZE - 1) / MASK_ALIGN_SIZE * MASK_ALIGN_SIZE / MASK_BIT_TO_UINT8;
-            maskOutputShape->SetDimNum(1);
-            maskOutputShape->SetDim(0, maskSize);
-        }
+        int64_t maskSize = (xShapeSize + MASK_ALIGN_SIZE - 1) / MASK_ALIGN_SIZE * MASK_ALIGN_SIZE / MASK_BIT_TO_UINT8;
+        maskOutputShape->SetDimNum(1);
+        maskOutputShape->SetDim(0, maskSize);
     }
     if (offsetIndex >= 0) {
         gert::Shape* offsetOutputShape = context->GetOutputShape(offsetIndex);
-        if (!InferShapeForUnknow(*inShape, *offsetOutputShape)) {
-            offsetOutputShape->SetDimNum(1);
-            offsetOutputShape->SetDim(0, 1);
-        }
+        offsetOutputShape->SetDimNum(1);
+        offsetOutputShape->SetDim(0, 1);
     }
-    if (InferShapeForUnknow(*inShape, *outShape)) {
-        return ge::GRAPH_SUCCESS;
-    }
+
     if (mode == MODE_NO_DEPENDENCY) {
         *outShape = *inShape;
         return ge::GRAPH_SUCCESS;
