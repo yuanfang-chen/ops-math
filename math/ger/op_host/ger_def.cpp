@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file mul.cpp
+ * \file ger.cpp
  * \brief
  */
 #include "register/op_def_registry.h"
@@ -45,7 +45,6 @@ public:
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "ger_apt");
         this->AICore().AddConfig("ascend950", aicoreConfig);
-        this->AICore().AddConfig("mc62cm12a", aicoreConfig);
     }
 };
 
