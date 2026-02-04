@@ -79,6 +79,7 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
     OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
     float keepProb = static_cast<float>(*const_data_ptr);
     tilingData_.keepProb = keepProb;
+    return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus TilingPrepare4DropOutDoMaskV3Tiling(gert::TilingParseContext* context)

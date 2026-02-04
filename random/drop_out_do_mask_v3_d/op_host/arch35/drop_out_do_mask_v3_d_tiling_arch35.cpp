@@ -74,6 +74,7 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
     const auto* keepProbAttr = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
     float keepProb = *keepProbAttr;
     tilingData_.keepProb = keepProb;
+    return ge::GRAPH_SUCCESS;
 }
 
 DropOutDoMaskV3DTiling::DropOutDoMaskV3DTiling(gert::TilingContext* ctx) : RandomTilingArch35(ctx, BuildOpConfig())
