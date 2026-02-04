@@ -30,18 +30,18 @@ static ge::graphStatus InferShape4Broadcast(gert::InferShapeContext* context) {
   OP_CHECK_NULL_WITH_CONTEXT(context, out_shape);
 
   // 校验输入shape必须只有一根轴
-  if (in_shape1.getDimNum() != 1 || in_shape2.getDimNum() != 1) {
+  if (in_shape1->getDimNum() != 1 || in_shape2->getDimNum() != 1) {
         OP_LOGE(
             context->GetNodeName(),
             "Expected 1-D argument for both input, but got %zu-D for input0 and  %zu-D for input1",
-            in_shape1.getDimNum(), in_shape2.getDimNum());
+            in_shape1->getDimNum(), in_shape2->getDimNum());
         return ge::GRAPH_FAILED;
   }
 
   // 输出shape 0维取第一个输入的轴， 1维取第二个输入的轴
-  out_shape.SetDimNum(EXPECT_DIM);
-  out_shape.SetDim(0, in_shape1->GetDim(0));
-  out_shape.SetDim(1, in_shape2->GetDim(0));
+  out_shape->SetDimNum(EXPECT_DIM);
+  out_shape->SetDim(0, in_shape1->GetDim(0));
+  out_shape->SetDim(1, in_shape2->GetDim(0));
 
   return ge::GRAPH_SUCCESS;
 }
