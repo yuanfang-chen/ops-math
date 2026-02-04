@@ -9,7 +9,7 @@
  */
 
 #include "less_aicpu.h"
-
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
@@ -24,14 +24,14 @@ const int64_t kParallelDataNumMid = 16 * 1024;
 const int64_t kParallelDataNumSameShape = 7 * 1024;
 const int64_t kParallelDataNumSameShapeMid = 35 * 1024;
 
-#define LESS_COMPUTE_CASE(DTYPE, TYPE, CTX)              \
-  case (DTYPE): {                                        \
-    uint32_t result = LessCompute<TYPE>(CTX);            \
-    if (result != KERNEL_STATUS_OK) {                    \
-      KERNEL_LOG_ERROR("Less kernel compute failed.");   \
-      return result;                                     \
-    }                                                    \
-    break;                                               \
+#define LESS_COMPUTE_CASE(DTYPE, TYPE, CTX)               \
+  case (DTYPE): {                                         \
+    uint32_t result = LessCompute<TYPE>(CTX);             \
+    if (result != KERNEL_STATUS_OK) {                     \
+      OP_LOGE(kLess, "Less kernel compute failed.");      \
+      return result;                                      \
+    }                                                     \
+    break;                                                \
   }
 }
 
@@ -55,8 +55,8 @@ uint32_t LessCpuKernel::Compute(CpuKernelContext &ctx) {
     LESS_COMPUTE_CASE(DT_FLOAT, float, ctx)
     LESS_COMPUTE_CASE(DT_DOUBLE, double, ctx)
     default:
-      KERNEL_LOG_ERROR("Less kernel data type [%s] not support.",
-                       DTypeStr(data_type).c_str());
+      OP_LOGE(kLess, "Less kernel data type [%s] not support.",
+        DTypeStr(data_type).c_str());
       return KERNEL_STATUS_PARAM_INVALID;
   }
 
@@ -80,7 +80,7 @@ uint32_t LessCpuKernel::LessParamCheck(const CpuKernelContext &ctx) const {
                      "The data type of input0 [%s] need be same with "
                      "input1 [%s].", DTypeStr(input0_type).c_str(),
                      DTypeStr(input1_type).c_str())
-  KERNEL_LOG_DEBUG(
+  OP_LOGD(kLess,
       "LessCpuKernel[%s], input0: size[%lu];"
       "input1: size[%lu], output: size[%lu].",
       ctx.GetOpType().c_str(), input_0->GetDataSize(),
@@ -117,7 +117,7 @@ void LessCpuKernel::SpecialCompute(BcastShapeType type, int64_t start,
       }
       break;
     default:
-      KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+      OP_LOGW(kLess, "Invalid type [%d]", static_cast<int32_t>(type));
       break;
   }
 }
@@ -219,7 +219,7 @@ uint32_t LessCpuKernel::LessCompute(const CpuKernelContext &ctx) {
   } else {
     Bcast bcast(input0_shape, input1_shape);
     if (!bcast.IsValid()) {
-      KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+      OP_LOGE(kLess, "[%s] broadcast failed.", ctx.GetOpType().c_str());
       return KERNEL_STATUS_PARAM_INVALID;
     }
 
