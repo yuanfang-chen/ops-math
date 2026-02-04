@@ -20,65 +20,61 @@ namespace aicpu {
 uint32_t ConcatV2CpuKernel::CheckConcatV2Params(const CpuKernelContext& ctx)
 {
     AttrValue* n_ptr = ctx.GetAttr("N");
-    KERNEL_CHECK_NULLPTR(n_ptr, KERNEL_STATUS_PARAM_INVALID, "Get attr N failed.");
+    OP_CHECK_IF((n_ptr != nullptr), OP_LOGE(ConcatV2, "Get attr N failed."), KERNEL_STATUS_PARAM_INVALID);
     n_ = n_ptr->GetInt();
     // "x" is a list of at least 1 "tensor" objects of the same type
-    KERNEL_CHECK_FALSE((n_ >= 1), KERNEL_STATUS_PARAM_INVALID, "Attr N must >= 1, but got attr N[%ld]", n_);
+    OP_CHECK_IF((n_ >= 1), OP_LOGE(ConcatV2, "Attr N must >= 1, but got attr N[%ld]", n_), KERNEL_STATUS_PARAM_INVALID);
 
     uint32_t input_num = ctx.GetInputsSize();
 
     // input_num is n_(concat tensor num) + 1(concat_dim)
-    KERNEL_CHECK_FALSE(
-        (static_cast<int64_t>(input_num) - 1 == n_), KERNEL_STATUS_PARAM_INVALID,
-        "Input num must equal attr N[%ld + 1],"
-        "but got input num[%u]",
-        n_, input_num);
+    OP_CHECK_IF((static_cast<int64_t>(input_num) - 1 == n_),
+        OP_LOGE(ConcatV2, "Input num must equal attr N[%ld + 1] but got input num[%u]", n_, input_num),
+        KERNEL_STATUS_PARAM_INVALID);
     return KERNEL_STATUS_OK;
 }
 
 uint32_t ConcatV2CpuKernel::InitConcatV2Params(const CpuKernelContext& ctx)
 {
     auto concat_dim_ptr = ctx.Input(static_cast<uint32_t>(n_));
-    KERNEL_CHECK_NULLPTR(concat_dim_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input concat_dim failed.");
+    OP_CHECK_IF((concat_dim_ptr != nullptr), OP_LOGE(ConcatV2, "Get input concat_dim failed."), KERNEL_STATUS_PARAM_INVALID);
     auto concat_dim_shape_ptr = concat_dim_ptr->GetTensorShape();
-    KERNEL_CHECK_NULLPTR(concat_dim_shape_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input concat_dim shape failed.");
+    OP_CHECK_IF((concat_dim_shape_ptr != nullptr), OP_LOGE(ConcatV2, "Get input concat_dim shape failed."), KERNEL_STATUS_PARAM_INVALID);
     int32_t concat_dim_dims = concat_dim_shape_ptr->GetDims();
-    KERNEL_CHECK_FALSE(
-        (concat_dim_dims == 0) || ((concat_dim_dims == 1) && (concat_dim_shape_ptr->NumElements() == 1)),
-        KERNEL_STATUS_PARAM_INVALID, "Input concat_dim should be a scalar integer, but got rank[%d].", concat_dim_dims);
+    OP_CHECK_IF((concat_dim_dims == 0) || ((concat_dim_dims == 1) && (concat_dim_shape_ptr->NumElements() == 1)),
+        OP_LOGE(ConcatV2, "Input concat_dim should be a scalar integer, but got rank[%d].", concat_dim_dims),
+        KERNEL_STATUS_PARAM_INVALID);
     int64_t concat_dim = 0;
     auto concat_dim_data_type = concat_dim_ptr->GetDataType();
-    KERNEL_CHECK_FALSE(
-        (concat_dim_data_type == DT_INT32 || concat_dim_data_type == DT_INT64), KERNEL_STATUS_PARAM_INVALID,
-        "Input concat_dim data type must DT_INT32 or DT_INT64, but got data type[%d].", concat_dim_data_type);
+    OP_CHECK_IF((concat_dim_data_type == DT_INT32 || concat_dim_data_type == DT_INT64),
+        OP_LOGE(ConcatV2, "Input concat_dim data type must DT_INT32 or DT_INT64, but got data type[%d].", concat_dim_data_type),
+        KERNEL_STATUS_PARAM_INVALID);
     auto concat_dim_data_ptr = concat_dim_ptr->GetData();
-    KERNEL_CHECK_NULLPTR(concat_dim_data_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input concat_dim data failed.");
+    OP_CHECK_IF((concat_dim_data_ptr != nullptr), OP_LOGE(ConcatV2, "Get input concat_dim data failed."), KERNEL_STATUS_PARAM_INVALID);
 
     if (concat_dim_data_type == DT_INT32) {
         int32_t temp_val = 0;
-        KERNEL_CHECK_FALSE(
-            memcpy_s(&temp_val, sizeof(int32_t), concat_dim_data_ptr, sizeof(int32_t)) == EOK,
-            KERNEL_STATUS_PARAM_INVALID, "memcpy concat_dim failed.");
+        OP_CHECK_IF(memcpy_s(&temp_val, sizeof(int32_t), concat_dim_data_ptr, sizeof(int32_t)) == EOK,
+            OP_LOGE(ConcatV2, "memcpy concat_dim failed."), KERNEL_STATUS_PARAM_INVALID);
         concat_dim = static_cast<int64_t>(temp_val);
     } else if (concat_dim_data_type == DT_INT64) {
-        KERNEL_CHECK_FALSE(
-            memcpy_s(&concat_dim, sizeof(int64_t), concat_dim_data_ptr, sizeof(int64_t)) == EOK,
-            KERNEL_STATUS_PARAM_INVALID, "memcpy concat_dim failed.");
+        OP_CHECK_IF(memcpy_s(&concat_dim, sizeof(int64_t), concat_dim_data_ptr, sizeof(int64_t)) == EOK,
+            OP_LOGE(ConcatV2, "memcpy concat_dim failed."), KERNEL_STATUS_PARAM_INVALID);
     } else {
-        KERNEL_LOG_ERROR("Unsupported concat_dim data type: %d", concat_dim_data_type);
+        OP_LOGE(ConcatV2, "Unsupported concat_dim data type: %d", concat_dim_data_type);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     auto input0_ptr = ctx.Input(0);
-    KERNEL_CHECK_NULLPTR(input0_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input x0 failed.");
+    OP_CHECK_IF((input0_ptr != nullptr), OP_LOGE(ConcatV2, "Get input x0 failed."), KERNEL_STATUS_PARAM_INVALID);
     auto input0_shape_ptr = input0_ptr->GetTensorShape();
-    KERNEL_CHECK_NULLPTR(input0_shape_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input x0 shape failed.");
+    OP_CHECK_IF((input0_shape_ptr != nullptr), OP_LOGE(ConcatV2, "Get input x0 shape failed."), KERNEL_STATUS_PARAM_INVALID);
     input_dims_ = input0_shape_ptr->GetDims();
     data_type_ = input0_ptr->GetDataType();
-    KERNEL_LOG_INFO("data type[%d]", data_type_);
+    OP_LOGI(ConcatV2, "data type[%d]", data_type_);
     axis_ = concat_dim < 0 ? concat_dim + input_dims_ : concat_dim;
-    KERNEL_CHECK_FALSE(
-        (axis_ >= 0 && axis_ < input_dims_), KERNEL_STATUS_PARAM_INVALID,
-        "Input concat_dim need in the range[%d, %d), but got %ld.", -input_dims_, input_dims_, concat_dim);
+    OP_CHECK_IF((axis_ >= 0 && axis_ < input_dims_),
+        OP_LOGE(ConcatV2, "Input concat_dim need in the range[%d, %d), but got %ld.", -input_dims_, input_dims_, concat_dim),
+        KERNEL_STATUS_PARAM_INVALID);
     inputs_flat_dim0_ = 1;
     for (int32_t d = 0; d < axis_; ++d)
         inputs_flat_dim0_ *= input0_shape_ptr->GetDimSize(d);
@@ -87,16 +83,21 @@ uint32_t ConcatV2CpuKernel::InitConcatV2Params(const CpuKernelContext& ctx)
 
 uint32_t ConcatV2CpuKernel::CheckAndInitParams(const CpuKernelContext& ctx)
 {
-    KERNEL_HANDLE_ERROR(this->CheckConcatV2Params(ctx), "CheckConcatV2Params failed.");
-    KERNEL_HANDLE_ERROR(this->InitConcatV2Params(ctx), "InitConcatV2Params failed.");
+    auto ret = this->CheckConcatV2Params(ctx);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(ConcatV2, "CheckConcatV2Params failed."),
+        KERNEL_STATUS_PARAM_INVALID);
+    ret = this->InitConcatV2Params(ctx);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(ConcatV2, "InitConcatV2Params failed."),
+        KERNEL_STATUS_PARAM_INVALID);
     return KERNEL_STATUS_OK;
 }
 
 uint32_t ConcatV2CpuKernel::Compute(CpuKernelContext& ctx)
 {
-    KERNEL_LOG_INFO("ConcatV2CpuKernel start.");
-    KERNEL_CHECK_FALSE(
-        (CheckAndInitParams(ctx) == KERNEL_STATUS_OK), KERNEL_STATUS_PARAM_INVALID, "CheckAndInitParams failed.");
+    OP_LOGI(ConcatV2, "ConcatV2CpuKernel start.");
+    OP_CHECK_IF((CheckAndInitParams(ctx) == KERNEL_STATUS_OK),
+        OP_LOGE(ConcatV2, "CheckAndInitParams failed."), KERNEL_STATUS_PARAM_INVALID);
+
     using ComputeFunc = uint32_t (ConcatV2CpuKernel::*)(CpuKernelContext&);
     static const std::unordered_map<DataType, ComputeFunc> calls_map = {
         {DT_FLOAT16, &ConcatV2CpuKernel::DoCompute<Eigen::half>},
@@ -118,7 +119,7 @@ uint32_t ConcatV2CpuKernel::Compute(CpuKernelContext& ctx)
 
     auto iter = calls_map.find(data_type_);
     if (iter == calls_map.end()) {
-        KERNEL_LOG_ERROR("Unsupported datatype[%d]", data_type_);
+        OP_LOGE(ConcatV2, "Unsupported datatype[%d]", data_type_);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     ComputeFunc fn = iter->second;

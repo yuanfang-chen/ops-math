@@ -16,7 +16,7 @@
 
 #include "cpu_kernel.h"
 #include "cpu_kernel_utils.h"
-#include "log.h"
+#include "log/log.h"
 #include "securec.h"
 #include "status.h"
 #include "unsupported/Eigen/CXX11/Tensor"
@@ -68,17 +68,16 @@ private:
         auto input0_shape_ptr = ctx.Input(0)->GetTensorShape();
         for (int64_t i = 0; i < n_; ++i) {
             Tensor* input_i_ptr = ctx.Input(static_cast<uint32_t>(i));
-            KERNEL_CHECK_NULLPTR(input_i_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input x%u failed.", i);
+            OP_CHECK_IF(input_i_ptr != nullptr, OP_LOGE("ConcatV2", "Get input x%u failed.", i), KERNEL_STATUS_PARAM_INVALID);
             int64_t input_i_num = input_i_ptr->NumElements();
             if (input_i_num == 0) {
                 continue;
             }
             auto input_i_shape_ptr = input_i_ptr->GetTensorShape();
-            KERNEL_CHECK_NULLPTR(input_i_shape_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input x%u shape failed.", i);
+            OP_CHECK_IF(input_i_shape_ptr != nullptr, OP_LOGE("ConcatV2", "Get input x%u shape failed.", i), KERNEL_STATUS_PARAM_INVALID);
             int32_t input_i_dims = input_i_shape_ptr->GetDims();
-            KERNEL_CHECK_FALSE(
-                (input_i_dims == input_dims_), KERNEL_STATUS_PARAM_INVALID,
-                "Ranks of inputs should match: shape[0]=%d vs. shape[%u]=%d", input_dims_, i, input_i_dims);
+            OP_CHECK_IF((input_i_dims == input_dims_), OP_LOGE("ConcatV2", "Ranks of inputs should match: shape[0]=%d vs. shape[%u]=%d",
+                input_dims_, i, input_i_dims), KERNEL_STATUS_PARAM_INVALID);
             for (int32_t j = 0; j < input_dims_; ++j) {
                 int64_t dim_ij = input_i_shape_ptr->GetDimSize(j);
                 if (j == axis_) {
@@ -87,18 +86,16 @@ private:
                     continue;
                 }
                 int64_t dim_0j = input0_shape_ptr->GetDimSize(j);
-                KERNEL_CHECK_FALSE(
-                    (dim_0j == dim_ij), KERNEL_STATUS_PARAM_INVALID,
-                    "Dimensions of inputs should match: shape[0][%d]=%ld vs. shape[%u][%d]=%ld", j, dim_0j, i, j,
-                    dim_ij);
+                OP_CHECK_IF((dim_0j == dim_ij), OP_LOGE("ConcatV2", "Dimensions of inputs should match: shape[0][%d]=%ld vs. shape[%u][%d]=%ld",
+                    j, dim_0j, i, j, dim_ij), KERNEL_STATUS_PARAM_INVALID);
             }
 
             int64_t inputs_flat_dim1 = input_i_num / inputs_flat_dim0_;
             auto input_i_data_ptr = input_i_ptr->GetData();
-            KERNEL_CHECK_NULLPTR(input_i_data_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input x%u data failed.", i);
+            OP_CHECK_IF(input_i_data_ptr != nullptr, OP_LOGE("ConcatV2", "Get input x%u data failed.", i), KERNEL_STATUS_PARAM_INVALID);
             auto input_i = std::make_shared<typename TTypes<T>::ConstMatrix>(
                 static_cast<T*>(input_i_data_ptr), inputs_flat_dim0_, inputs_flat_dim1);
-            KERNEL_CHECK_NULLPTR(input_i, KERNEL_STATUS_PARAM_INVALID, "Create input x%u failed!", i);
+            OP_CHECK_IF(input_i != nullptr, OP_LOGE("ConcatV2", "Create input x%u failed!.", i), KERNEL_STATUS_PARAM_INVALID);
             inputs.emplace_back(std::move(input_i));
         }
 
@@ -112,14 +109,14 @@ private:
     uint32_t PrepareOutput(CpuKernelContext& ctx, std::shared_ptr<typename TTypes<T>::Matrix>& output)
     {
         Tensor* output_ptr = ctx.Output(0);
-        KERNEL_CHECK_NULLPTR(output_ptr, KERNEL_STATUS_PARAM_INVALID, "Get output failed.");
+        OP_CHECK_IF(output_ptr != nullptr, OP_LOGE("ConcatV2", "Get output failed."), KERNEL_STATUS_PARAM_INVALID);
         auto output_data_ptr = output_ptr->GetData();
-        KERNEL_CHECK_NULLPTR(output_data_ptr, KERNEL_STATUS_PARAM_INVALID, "Get output data failed.");
+        OP_CHECK_IF(output_data_ptr != nullptr, OP_LOGE("ConcatV2", "Get output data failed."), KERNEL_STATUS_PARAM_INVALID);
         int64_t output_num = output_ptr->NumElements();
         int64_t output_dim1 = output_num / inputs_flat_dim0_;
         output = std::make_shared<typename TTypes<T>::Matrix>(
             static_cast<T*>(output_data_ptr), inputs_flat_dim0_, output_dim1);
-        KERNEL_CHECK_NULLPTR(output, KERNEL_STATUS_PARAM_INVALID, "Create output matrix failed.");
+        OP_CHECK_IF(output != nullptr, OP_LOGE("ConcatV2", "Create output matrix failed."), KERNEL_STATUS_PARAM_INVALID);
         return KERNEL_STATUS_OK;
     }
 
@@ -127,15 +124,15 @@ private:
     uint32_t DoCompute(CpuKernelContext& ctx)
     {
         std::vector<std::shared_ptr<typename TTypes<T>::ConstMatrix>> inputs;
-        KERNEL_CHECK_FALSE(
-            (PrepareInput<T>(ctx, inputs) == KERNEL_STATUS_OK), KERNEL_STATUS_PARAM_INVALID, "PrepareInput failed.");
+        OP_CHECK_IF((PrepareInput<T>(ctx, inputs) == KERNEL_STATUS_OK),
+            OP_LOGE("ConcatV2", "PrepareInput failed."), KERNEL_STATUS_PARAM_INVALID);
         std::shared_ptr<typename TTypes<T>::Matrix> output = nullptr;
-        KERNEL_CHECK_FALSE(
-            (PrepareOutput<T>(ctx, output) == KERNEL_STATUS_OK), KERNEL_STATUS_PARAM_INVALID, "PrepareOutput failed.");
+        OP_CHECK_IF((PrepareOutput<T>(ctx, output) == KERNEL_STATUS_OK),
+            OP_LOGE("ConcatV2", "PrepareOutput failed."), KERNEL_STATUS_PARAM_INVALID);
         if (inputs.size() > 0) {
             return ConcatV2Compute<T>(ctx, inputs, output);
         }
-        KERNEL_LOG_INFO("ConcatV2CpuKernel success.");
+        OP_LOGI("ConcatV2", "ConcatV2CpuKernel success.");
         return KERNEL_STATUS_OK;
     }
 
@@ -175,11 +172,13 @@ private:
                 size -= offset;
             }
             size = std::min(size, rows_ctx.out_end - rows_ctx.out);
-            KERNEL_CHECK_FALSE_EXEC((size > 0), break)
+            if (size <= 0) {
+                break;
+            }
             size_t copy_size = static_cast<size_t>(size) * sizeof(T);
             auto mem_ret = memcpy_s(rows_ctx.out, copy_size, inp, copy_size);
             if (mem_ret != EOK) {
-                KERNEL_LOG_ERROR("Memcpy size[%zu] from inp[%p] to out[%p] failed.", copy_size, rows_ctx.out, inp);
+                OP_LOGE("ConcatV2", "Memcpy size[%zu] from inp[%p] to out[%p] failed.", copy_size, rows_ctx.out, inp);
                 ret = KERNEL_STATUS_INNER_ERROR;
                 return KERNEL_STATUS_INNER_ERROR;
             }
@@ -204,14 +203,16 @@ private:
                 size_t copy_size = static_cast<size_t>(size) * sizeof(T);
                 auto mem_ret = memcpy_s(rows_ctx.out, copy_size, inp[j], copy_size);
                 if (mem_ret != EOK) {
-                    KERNEL_LOG_ERROR(
+                    OP_LOGE("ConcatV2",
                         "Memcpy size[%zu] from inp[%p] to out[%p] failed.", copy_size, inp[j], rows_ctx.out);
                     ret = KERNEL_STATUS_INNER_ERROR;
                     return KERNEL_STATUS_INNER_ERROR;
                 }
                 rows_ctx.out += size;
                 inp[j] += size;
-                KERNEL_CHECK_FALSE_EXEC((rows_ctx.out != rows_ctx.out_end), return KERNEL_STATUS_OK);
+                if (rows_ctx.out == rows_ctx.out_end) {
+                    return KERNEL_STATUS_OK;
+                }
             }
         }
         return KERNEL_STATUS_OK;
@@ -242,10 +243,11 @@ private:
         };
         uint32_t result = CpuKernelUtils::ParallelFor(
             ctx, static_cast<int64_t>(output->size()), static_cast<int64_t>(sizeof(T)), work);
-        KERNEL_CHECK_FALSE(
-            (result == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR, "ParallelFor exec failed, result[%u].", result);
-        KERNEL_CHECK_FALSE((ret == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR, "ConcatV2CpuKernel failed.");
-        KERNEL_LOG_INFO("ConcatV2CpuKernel success.");
+        OP_CHECK_IF((result == KERNEL_STATUS_OK),
+            OP_LOGE("ConcatV2", "ParallelFor exec failed, result[%u].", result), KERNEL_STATUS_INNER_ERROR);
+        OP_CHECK_IF((ret == KERNEL_STATUS_OK),
+            OP_LOGE("ConcatV2", "ConcatV2CpuKernel failed."), KERNEL_STATUS_INNER_ERROR);
+        OP_LOGI("ConcatV2", "ConcatV2CpuKernel success.");
         return KERNEL_STATUS_OK;
     }
 
@@ -257,7 +259,9 @@ private:
         std::vector<ptrdiff_t> sizes;
         int64_t row_size = 0;
         uint32_t ret = PrepareConcatV2Sizes<T>(inputs, sizes, row_size);
-        KERNEL_CHECK_FALSE_EXEC((ret == KERNEL_STATUS_OK), return ret)
+        if (ret != KERNEL_STATUS_OK) {
+            return ret;
+        }
         ret = ExecConcatV2Tasks<T>(ctx, inputs, output, sizes, row_size);
         return ret;
     }
