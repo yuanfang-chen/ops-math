@@ -12,7 +12,7 @@
 
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 #include "utils/kernel_util.h"
 
@@ -43,8 +43,8 @@ uint32_t InvertPermutation::Compute(CpuKernelContext &ctx) {
     case (DT_INT64):
       return InvertPermutationCompute<int64_t>(x, num, ctx);
     default:
-      KERNEL_LOG_ERROR("InvertPermutation kernel data type [%s] not support.",
-                       DTypeStr(data_type).c_str());
+      OP_LOGE(kInvertPermutation, "InvertPermutation kernel data type [%s] not support.",
+        DTypeStr(data_type).c_str());
       return KERNEL_STATUS_PARAM_INVALID;
   }
 }

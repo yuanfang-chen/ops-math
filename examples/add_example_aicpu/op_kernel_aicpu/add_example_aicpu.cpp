@@ -19,6 +19,7 @@
 
 #include <cmath>
 #include <string>
+#include "log/log.h"
 #include "cust_cpu_utils.h"
 
 namespace {
@@ -38,7 +39,7 @@ uint32_t AddExampleCpuKernel::Compute(CpuKernelContext& ctx) {
   Tensor* output = ctx.Output(0);
 
   if (input0 == nullptr || input1 == nullptr || output == nullptr) {
-    KERNEL_LOG_ERROR("Invalid argument");
+    OP_LOGE(kAddExample, "Invalid argument");
     return kParamInvalid;
   }
 
@@ -78,7 +79,7 @@ uint32_t AddExampleCpuKernel::AddCompute(CpuKernelContext& ctx) {
   }
 
   int64_t num_elements = input0->NumElements();
-  KERNEL_LOG_INFO("Num of elements: %ld", num_elements);
+  OP_LOGI(kAddExample, "Num of elements: %ld", num_elements);
   for (int64_t i = 0; i < num_elements; i++) {
     y[i] = x0[i] + x1[i];
   }

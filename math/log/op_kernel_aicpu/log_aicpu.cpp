@@ -12,7 +12,7 @@
 #include <cfloat>
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 #include "utils/kernel_util.h"
 #include "utils/eigen_tensor.h"
@@ -245,8 +245,8 @@ uint32_t LogCpuKernel::LogOpCheck(CpuKernelContext &ctx) {
   AttrValue *scale_attr = ctx.GetAttr("scale");
   scale_ = (scale_attr == nullptr) ? 1.0f : (scale_attr->GetFloat());
 
-  KERNEL_LOG_DEBUG("Log op check params successed. base = %f, shift = %f, scale = %f.",
-                   base_, shift_, scale_);
+  OP_LOGD(kLog, "Log op check params successed. base = %f, shift = %f, scale = %f.",
+    base_, shift_, scale_);
   return KERNEL_STATUS_OK;
 }
 
@@ -257,7 +257,7 @@ std::uint32_t LogCpuKernel::Compute(CpuKernelContext &ctx) {
 
   // empty tensor
   if (ctx.Output(0)->NumElements() == 0) {
-    KERNEL_LOG_DEBUG("log op output shape element number is zero.");
+    OP_LOGD(kLog, "log op output shape element number is zero.");
     return KERNEL_STATUS_OK;
   }
 
@@ -267,9 +267,9 @@ std::uint32_t LogCpuKernel::Compute(CpuKernelContext &ctx) {
   try {
       ret = log_calls.at(input_type).at(output_type)(ctx, base_, shift_, scale_);
   } catch (const std::out_of_range &e) {
-      KERNEL_LOG_ERROR("Log op params input x and output y doesn't support tensor "
-                       "types: [%s][%s], e.what:[%s]", DTypeStr(input_type).c_str(),
-                       DTypeStr(output_type).c_str(), e.what());
+      OP_LOGE(kLog, "Log op params input x and output y doesn't support tensor "
+        "types: [%s][%s], e.what:[%s]", DTypeStr(input_type).c_str(),
+        DTypeStr(output_type).c_str(), e.what());
       ret = static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
   }
 
