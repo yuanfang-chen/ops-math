@@ -106,7 +106,6 @@ ge::graphStatus CommonInferShape(
     int64_t maskIndex = -1;
     int64_t offsetIndex = -1;
     if (!InputAndOutputCheck(context, inputMap, outputMap, maskIndex, offsetIndex)) {
-        OP_LOGE(context->GetNodeName(), "InputAndOutputCheck failed");
         return ge::GRAPH_FAILED;
     }
     const gert::Shape* inShape = context->GetInputShape(0);
