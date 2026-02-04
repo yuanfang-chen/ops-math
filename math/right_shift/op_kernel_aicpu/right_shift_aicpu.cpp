@@ -9,7 +9,7 @@
  */
 
 #include "right_shift_aicpu.h"
-
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
@@ -24,22 +24,23 @@ const int64_t kParallelDataNumMid = 16 * 1024;
 const int64_t kParallelDataNumSameShape = 7 * 1024;
 const int64_t kParallelDataNumSameShapeMid = 35 * 1024;
 
-#define RIGHTSHIFT_COMPUTE_CASE(DTYPE, TYPE, CTX)             \
-  case (DTYPE): {                                             \
-    uint32_t result = RightShiftCompute<TYPE>(CTX);           \
-    if (result != KERNEL_STATUS_OK) {                         \
-      KERNEL_LOG_ERROR("RightShift kernel compute failed.");  \
-      return result;                                          \
-    }                                                         \
-    break;                                                    \
+#define RIGHTSHIFT_COMPUTE_CASE(DTYPE, TYPE, CTX)                 \
+  case (DTYPE): {                                                 \
+    uint32_t result = RightShiftCompute<TYPE>(CTX);               \
+    if (result != KERNEL_STATUS_OK) {                             \
+      OP_LOGE(kRightShift, "RightShift kernel compute failed.");  \
+      return result;                                              \
+    }                                                             \
+    break;                                                        \
   }
 }  // namespace
 
 namespace aicpu {
 uint32_t RightShiftCpuKernel::Compute(CpuKernelContext &ctx) {
-  // check params
-  KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum), "RightShift check input and output number failed.");
-  KERNEL_HANDLE_ERROR(RightShiftParamCheck(ctx), "RightShift check params or bcast failed.");
+  auto ret = NormalCheck(ctx, kInputNum, kOutputNum);
+  OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kRightShift, "check input and output number failed."), ret);
+  ret = RightShiftParamCheck(ctx);
+  OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kRightShift, "check params or bcast failed."), ret);
   auto data_type = ctx.Input(0)->GetDataType();
   switch (data_type) {
     RIGHTSHIFT_COMPUTE_CASE(DT_INT8, int8_t, ctx)
@@ -51,7 +52,8 @@ uint32_t RightShiftCpuKernel::Compute(CpuKernelContext &ctx) {
     RIGHTSHIFT_COMPUTE_CASE(DT_UINT32, uint32_t, ctx)
     RIGHTSHIFT_COMPUTE_CASE(DT_UINT64, uint64_t, ctx)
     default:
-      KERNEL_LOG_ERROR("RightShift kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+      OP_LOGE(kRightShift, "RightShift kernel data type [%s] not support.",
+        DTypeStr(data_type).c_str());
       return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
   }
 
@@ -62,15 +64,14 @@ uint32_t RightShiftCpuKernel::RightShiftParamCheck(const CpuKernelContext &ctx) 
   Tensor *input_0 = ctx.Input(0);
   Tensor *input_1 = ctx.Input(1);
   Tensor *output = ctx.Output(0);
-  KERNEL_CHECK_NULLPTR(input_0->GetData(), KERNEL_STATUS_PARAM_INVALID, "Get input 0 data failed.")
-  KERNEL_CHECK_NULLPTR(input_1->GetData(),  KERNEL_STATUS_PARAM_INVALID, "Get input 1 data failed.")
-  KERNEL_CHECK_NULLPTR(output->GetData(), KERNEL_STATUS_PARAM_INVALID, "Get output data failed")
+  OP_CHECK_IF(input_0->GetData() == nullptr, OP_LOGE(kRightShift, "Get input 0 data failed."), KERNEL_STATUS_PARAM_INVALID);
+  OP_CHECK_IF(input_1->GetData() == nullptr, OP_LOGE(kRightShift, "Get input 1 data failed."), KERNEL_STATUS_PARAM_INVALID);
+  OP_CHECK_IF(output->GetData() == nullptr, OP_LOGE(kRightShift, "Get output data failed"), KERNEL_STATUS_PARAM_INVALID);
   DataType input0_type = input_0->GetDataType();
   DataType input1_type = input_1->GetDataType();
-  KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                     "The data type of input1 [%d] need be same with input0 [%d].",
-                     static_cast<int32_t>(input0_type), static_cast<int32_t>(input1_type))
-  KERNEL_LOG_INFO(
+  OP_CHECK_IF((input0_type != input1_type), OP_LOGE(kRightShift, "The data type of input1 [%d] need be same with input0 [%d].",
+    static_cast<int32_t>(input0_type), static_cast<int32_t>(input1_type)), KERNEL_STATUS_PARAM_INVALID);
+  OP_LOGI(kRightShift,
       "RightShiftCpuKernel[%s], input0: size[%lu];"
       "input1: size[%lu], output: size[%lu].",
       ctx.GetOpType().c_str(), input_0->GetDataSize(),
@@ -104,7 +105,7 @@ void RightShiftCpuKernel::SpecialCompute(BcastShapeType type, int64_t start, int
       }
       break;
     default:
-      KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+      OP_LOGW(kRightShift, "Invalid type [%d]", static_cast<int32_t>(type));
       break;
   }
 }
@@ -122,7 +123,7 @@ uint32_t RightShiftCpuKernel::NoBcastCompute(const CpuKernelContext &ctx) {
       (in0_elements_nums == 1 ? BcastShapeType::X_ONE_ELEMENT : BcastShapeType::Y_ONE_ELEMENT);
 
   T *in1_clamped = new (std::nothrow) T[in1_elements_nums];
-  KERNEL_CHECK_NULLPTR(in1_clamped, KERNEL_STATUS_INNER_ERROR, "Failed to allocate in1_clamped.");
+  OP_CHECK_IF(in1_clamped == nullptr, OP_LOGE(kRightShift, "Failed to allocate in1_clamped."), KERNEL_STATUS_INNER_ERROR);
 
   for (int64_t i = 0; i < in1_elements_nums; i++) {
     in1_clamped[i] = in1[i];
@@ -149,11 +150,11 @@ uint32_t RightShiftCpuKernel::NoBcastCompute(const CpuKernelContext &ctx) {
       SpecialCompute<T>(type, start, end, in0, in1_clamped, out);
     };
     if (max_core_num == 0) {
-      KERNEL_LOG_ERROR("max_core_num could not be 0.");
+      OP_LOGE(kRightShift, "max_core_num could not be 0.");
     }
     uint32_t flag = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_less);
     delete[] in1_clamped;
-    KERNEL_HANDLE_ERROR(flag, "RightShift Compute failed.")
+    OP_CHECK_IF(flag != KERNEL_STATUS_OK, OP_LOGE(kRightShift, "RightShift Compute failed."), flag);
   } else {
     SpecialCompute<T>(type, 0, data_num, in0, in1_clamped, out);
     delete[] in1_clamped;
@@ -171,7 +172,7 @@ uint32_t RightShiftCpuKernel::BcastCompute(const CpuKernelContext &ctx, const Bc
 
   int64_t in1_elements_nums = ctx.Input(1)->NumElements();
   T *in1_clamped = new (std::nothrow) T[in1_elements_nums];
-  KERNEL_CHECK_NULLPTR(in1_clamped, KERNEL_STATUS_INNER_ERROR, "Fail to allocate in1_clamped.");
+  OP_CHECK_IF(in1_clamped == nullptr, OP_LOGE(kRightShift, "Fail to allocate in1_clamped."), KERNEL_STATUS_INNER_ERROR);
 
   for (int64_t i = 0; i < in1_elements_nums; i++) {
     in1_clamped[i] = in1[i];
@@ -200,11 +201,11 @@ uint32_t RightShiftCpuKernel::BcastCompute(const CpuKernelContext &ctx, const Bc
       }
     };
     if (max_core_num == 0) {
-      KERNEL_LOG_ERROR("max_core_num could not be 0.");
+      OP_LOGE(kRightShift, "max_core_num could not be 0.");
     }
     uint32_t flag = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_less);
     delete[] in1_clamped;
-    KERNEL_HANDLE_ERROR(flag, "RightShift Compute failed.")
+    OP_CHECK_IF(flag != KERNEL_STATUS_OK, OP_LOGE(kRightShift, "RightShift Compute failed."), flag);
   } else {
     for (int64_t i = 0; i < data_num; ++i) {
       *(out + i) = *(in0 + bcast.GetBroadcastXIndex(i)) >> *(in1_clamped + bcast.GetBroadcastYIndex(i));
@@ -232,7 +233,7 @@ uint32_t RightShiftCpuKernel::RightShiftCompute(const CpuKernelContext &ctx) {
   } else {
     Bcast bcast(input0_shape, input1_shape);
     if (!bcast.IsValid()) {
-      KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+      OP_LOGE(kRightShift, "[%s] broadcast failed.", ctx.GetOpType().c_str());
       return KERNEL_STATUS_PARAM_INVALID;
     }
     return BcastCompute<T>(ctx, bcast);

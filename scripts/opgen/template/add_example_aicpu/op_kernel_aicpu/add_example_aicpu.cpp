@@ -29,7 +29,7 @@ uint32_t AddExampleCpuKernel::Compute(CpuKernelContext& ctx) {
   Tensor* output = ctx.Output(0);
 
   if (input0 == nullptr || input1 == nullptr || output == nullptr) {
-    KERNEL_LOG_ERROR("Invalid argument");
+    OP_LOGE(kAddExample, "Invalid argument");
     return kParamInvalid;
   }
 

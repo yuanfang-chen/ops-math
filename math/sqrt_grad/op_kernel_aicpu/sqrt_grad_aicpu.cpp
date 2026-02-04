@@ -19,7 +19,7 @@
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
 #include "kernel_util.h"
-#include "log.h"
+#include "log/log.h"
 #include "securec.h"
 #include "status.h"
 
@@ -30,33 +30,34 @@ const char* kSqrtGrad = "SqrtGrad";
 const int64_t kParallelDataNumSameShape = static_cast<int64_t>(7 * 1024);
 const int64_t kParallelDataNumSameShapeMid = static_cast<int64_t>(35 * 1024);
 
-#define SQRTGRAD_COMPUTE_CASE(DTYPE, TYPE, CTX)                  \
-    case (DTYPE): {                                              \
-        uint32_t result = SqrtGradCompute<TYPE>(CTX);            \
-        if (result != KERNEL_STATUS_OK) {                        \
-            KERNEL_LOG_ERROR("SqrtGrad kernel compute failed."); \
-            return result;                                       \
-        }                                                        \
-        break;                                                   \
+#define SQRTGRAD_COMPUTE_CASE(DTYPE, TYPE, CTX)                     \
+    case (DTYPE): {                                                 \
+        uint32_t result = SqrtGradCompute<TYPE>(CTX);               \
+        if (result != KERNEL_STATUS_OK) {                           \
+            OP_LOGE(kSqrtGrad, "SqrtGrad kernel compute failed.");  \
+            return result;                                          \
+        }                                                           \
+        break;                                                      \
     }
 
-#define SQRTGRAD_COMPUTE_COMPLEX_CASE(DTYPE, TYPE, CTX)          \
-    case (DTYPE): {                                              \
-        uint32_t result = SqrtGradComputeComplex<TYPE>(CTX);     \
-        if (result != KERNEL_STATUS_OK) {                        \
-            KERNEL_LOG_ERROR("SqrtGrad kernel compute failed."); \
-            return result;                                       \
-        }                                                        \
-        break;                                                   \
+#define SQRTGRAD_COMPUTE_COMPLEX_CASE(DTYPE, TYPE, CTX)             \
+    case (DTYPE): {                                                 \
+        uint32_t result = SqrtGradComputeComplex<TYPE>(CTX);        \
+        if (result != KERNEL_STATUS_OK) {                           \
+            OP_LOGE(kSqrtGrad, "SqrtGrad kernel compute failed.");  \
+            return result;                                          \
+        }                                                           \
+        break;                                                      \
     }
 } // namespace
 
 namespace aicpu {
 uint32_t SqrtGradCpuKernel::Compute(CpuKernelContext& ctx)
 {
-    // check params
-    KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum), "[%s] check input and output failed.", kSqrtGrad);
-    KERNEL_HANDLE_ERROR(SqrtGradParamCheck(ctx), "[%s] check params failed.", kSqrtGrad);
+    auto ret = NormalCheck(ctx, kInputNum, kOutputNum);
+    OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kSqrtGrad, "check input and output failed."), ret);
+    ret = SqrtGradParamCheck(ctx);
+    OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kSqrtGrad, "check params failed."), ret);
     auto data_type = ctx.Input(0)->GetDataType();
     switch (data_type) {
         SQRTGRAD_COMPUTE_COMPLEX_CASE(DT_COMPLEX64, std::complex<float>, ctx)
@@ -66,7 +67,8 @@ uint32_t SqrtGradCpuKernel::Compute(CpuKernelContext& ctx)
         SQRTGRAD_COMPUTE_CASE(DT_DOUBLE, double, ctx)
 
         default:
-            KERNEL_LOG_ERROR("SqrtGrad kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            OP_LOGE(kSqrtGrad, "SqrtGrad kernel data type [%s] not support.",
+                DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
 
@@ -82,12 +84,10 @@ uint32_t SqrtGradCpuKernel::SqrtGradParamCheck(CpuKernelContext& ctx)
 
     DataType input0_type = input_0->GetDataType();
     DataType input1_type = input_1->GetDataType();
-    KERNEL_CHECK_FALSE(
-        (input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-        "The data type of input0 [%s] need be same with "
-        "input1 [%s].",
-        DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str())
-    KERNEL_LOG_DEBUG(
+    OP_CHECK_IF((input0_type != input1_type),
+        OP_LOGE(kSqrtGrad, "The data type of input0 [%s] need be same with input1 [%s].",
+        DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str()), KERNEL_STATUS_PARAM_INVALID);
+    OP_LOGD(kSqrtGrad,
         "SqrtGradCpuKernel[%s], input0: size[%lu];"
         "input1: size[%lu], output: size[%lu].",
         ctx.GetOpType().c_str(), input_0->GetDataSize(), input_1->GetDataSize(), output->GetDataSize());
@@ -153,9 +153,8 @@ uint32_t SqrtGradCpuKernel::NoBcastCompute(CpuKernelContext& ctx)
         if (static_cast<int>(max_core_num) == 0) {
             return KERNEL_STATUS_PARAM_INVALID;
         }
-        KERNEL_HANDLE_ERROR(
-            CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_sqrtgrad),
-            "SqrtGrad Compute failed.")
+        auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_sqrtgrad);
+        OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kSqrtGrad, "SqrtGrad Compute failed."), ret);
     } else {
         SpecialCompute<T>(0, data_num, in0, in1, out);
     }
@@ -190,9 +189,8 @@ uint32_t SqrtGradCpuKernel::NoBcastComputeComplex(CpuKernelContext& ctx)
         if (static_cast<int>(max_core_num) == 0) {
             return KERNEL_STATUS_PARAM_INVALID;
         }
-        KERNEL_HANDLE_ERROR(
-            CpuKernelUtils::ParallelFor(ctx, data_nums, data_nums / max_core_num, sharder_sqrtgrad),
-            "SqrtGrad Compute failed.")
+        auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_sqrtgrad);
+        OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kSqrtGrad, "SqrtGrad Compute failed."), ret);
     } else {
         SpecialComputeComplex<T>(0, data_nums, input0, input1, out);
     }
@@ -209,7 +207,7 @@ uint32_t SqrtGradCpuKernel::SqrtGradCompute(CpuKernelContext& ctx)
     auto input1_shape = input1_tensor->GetTensorShape()->GetDimSizes();
     int64_t input1_elements_nums = input1_tensor->NumElements();
     if (input0_elements_nums != input1_elements_nums) {
-        KERNEL_LOG_WARN(
+        OP_LOGW(kSqrtGrad,
             "Invalid element numbers, got[%d] and [%d]", static_cast<int32_t>(input0_elements_nums),
             static_cast<int32_t>(input1_elements_nums));
         return KERNEL_STATUS_PARAM_INVALID;
@@ -229,7 +227,7 @@ uint32_t SqrtGradCpuKernel::SqrtGradComputeComplex(CpuKernelContext& ctx)
     auto input1_shape = input1_tensor->GetTensorShape()->GetDimSizes();
     int64_t input1_elements_nums = input1_tensor->NumElements();
     if (input0_elements_nums != input1_elements_nums) {
-        KERNEL_LOG_WARN(
+        OP_LOGW(kSqrtGrad,
             "Invalid element numbers, got[%d] and [%d]", static_cast<int32_t>(input0_elements_nums),
             static_cast<int32_t>(input1_elements_nums));
         return KERNEL_STATUS_PARAM_INVALID;
