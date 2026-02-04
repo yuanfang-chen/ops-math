@@ -132,8 +132,8 @@ ge::graphStatus CommonInferShape(
     auto* outShape = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, outShape);
     int64_t xShapeSize = inShape->GetShapeSize();
-    if (!InputAndOutputCheck(context, inputMap, outputMap, maskIndex, offsetIndex)) {
-        return ge::GRAPH_FAILED;
+    if (InferShapeForUnknow(context, *inShape, *outShape, maskIndex, offsetIndex)) {
+        return ge::GRAPH_SUCCESS;
     }
     if (maskIndex >= 0) {
         static constexpr int64_t MASK_ALIGN_SIZE = 128;
