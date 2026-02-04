@@ -11,7 +11,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 if(UT_TEST_ALL OR OP_GRAPH_UT)
-    gen_es_nn_lib_ready()
+    gen_es_math_lib_ready()
     if(TARGET ${OP_GRAPH_MODULE_NAME}_cases_obj)
         add_dependencies(${OP_GRAPH_MODULE_NAME}_cases_obj json build_es_math)
         target_link_libraries(${OP_GRAPH_MODULE_NAME}_cases_obj PRIVATE es_math)
@@ -76,7 +76,6 @@ if(UT_TEST_ALL OR OP_GRAPH_UT)
         opp_registry
         c_sec
         mmpa
-        dlog
         dl
         ascend_protobuf
     )

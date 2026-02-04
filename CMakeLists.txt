@@ -108,7 +108,7 @@ if("${ASCEND_OP_NAME}" STREQUAL "add_example")
 endif()
 
 if(ENABLE_TEST)
-  if(UT_TEST_ALL OT OP_GRAPH_UT)
+  if(UT_TEST_ALL OR OP_GRAPH_UT)
     include(cmake/opbuild.cmake)
     include(cmake/gen_ops_info.cmake)
     include(cmake/symbol.cmake)

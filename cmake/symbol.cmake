@@ -125,7 +125,6 @@ function(gen_opgraph_symbol)
     $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
     )
   merge_graph_headers(TARGET merge_ops_proto OUT_DIR ${ASCEND_GRAPH_CONF_DST})
-  add_dependencies(${OPGRAPH_NAME} merge_ops_proto)
 
   add_library(
     proto_${PKG_NAME} SHARED

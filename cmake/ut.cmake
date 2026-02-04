@@ -154,7 +154,6 @@ if(UT_TEST_ALL OR OP_GRAPH_UT)
             gtest
             register
             ge_compiler
-            dlog
     )
 
     target_compile_options(${OP_GRAPH_MODULE_NAME}_cases_obj PRIVATE
@@ -372,15 +371,15 @@ if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT OR OP_GRAPH_UT)
         return()
       endif()
 
-      file(GLOB OPAPI_CASES_SRC ${MODULE_DIR}/test_*_pass.cpp)
-      if(NOT OPAPI_CASES_SRC)
+      file(GLOB OPGRAPH_CASES_SRC ${MODULE_DIR}/test_*_pass.cpp)
+      if(NOT OPGRAPH_CASES_SRC)
         return()
       endif()
 
       if(NOT TARGET ${MODULE_UT_NAME}_cases_obj)
-        add_library(${MODULE_UT_NAME}_cases_obj OBJECT)
+        add_op_graph_ut_modules(${OP_GRAPH_MODULE_NAME})
       endif()
-      target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE} ${OPAPI_CASES_SRC})
+      target_sources(${MODULE_UT_NAME}_cases_obj ${MODULE_MODE} ${OPGRAPH_CASES_SRC})
     endif()
 
   endfunction()

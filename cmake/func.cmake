@@ -179,13 +179,27 @@ function(add_op_graph_modules)
       )
     endif()
 
-    target_link_libraries(
-      ${GRAPH_PLUGIN_NAME}_obj
-      PRIVATE $<BUILD_INTERFACE:$<IF:$<BOOL:${ENABLE_TEST}>,intf_llt_pub_asan_cxx17,intf_pub_cxx17>>
-              $<BUILD_INTERFACE:dlog_headers>
-              $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>
-              $<$<TARGET_EXISTS:ops_base_infer_objs>:$<TARGET_OBJECTS:ops_base_infer_objs>>
-      )
+    if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+        target_link_libraries(
+        ${GRAPH_PLUGIN_NAME}_obj
+        PRIVATE $<BUILD_INTERFACE:$<IF:$<BOOL:${ENABLE_TEST}>,intf_llt_pub_asan_cxx17,intf_pub_cxx17>>
+                $<BUILD_INTERFACE:dlog_headers>
+                $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>
+                $<$<TARGET_EXISTS:ops_base_infer_objs>:$<TARGET_OBJECTS:ops_base_infer_objs>>
+                metadef
+                graph
+                register
+                ge_compiler
+        )
+      else()
+        target_link_libraries(
+        ${GRAPH_PLUGIN_NAME}_obj
+        PRIVATE $<BUILD_INTERFACE:$<IF:$<BOOL:${ENABLE_TEST}>,intf_llt_pub_asan_cxx17,intf_pub_cxx17>>
+                $<BUILD_INTERFACE:dlog_headers>
+                $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>
+                $<$<TARGET_EXISTS:ops_base_infer_objs>:$<TARGET_OBJECTS:ops_base_infer_objs>>
+        )
+      endif()
   endif()
 endfunction()
 
