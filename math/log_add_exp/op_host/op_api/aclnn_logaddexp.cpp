@@ -53,8 +53,9 @@ static const std::initializer_list<op::DataType> INPUT_DTYPE_SUPPORT_LIST_910B =
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other, const aclTensor* out)
 {
-    auto outDtypeSupportList = GetDtypeSupportListV1(ASCEND910B_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_SUPPORT_LIST);
-    auto inputDtypeSupportList = GetDtypeSupportListV2(INPUT_DTYPE_SUPPORT_LIST_910B, INPUT_DTYPE_SUPPORT_LIST_910);
+    OP_LOGD("CheckDtypeValid CheckDtypeValid start! SocVersion is", GetCurrentPlatformInfo().GetSocVersion());
+    auto outDtypeSupportList = GetDtypeSupportListV3(ASCEND910B_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_SUPPORT_LIST);
+    auto inputDtypeSupportList = GetDtypeSupportListV3(INPUT_DTYPE_SUPPORT_LIST_910B, INPUT_DTYPE_SUPPORT_LIST_910);
 
     // 检查self和other的数据类型是否为支持的数据类型
     OP_CHECK_DTYPE_NOT_SUPPORT(self, inputDtypeSupportList, return false);
