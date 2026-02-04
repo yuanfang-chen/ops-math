@@ -45,6 +45,7 @@ private:
     TPipe pipe_;
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueue_;
     TBuf<QuePosition::VECCALC> workBuf_;
+    TBuf<QuePosition::VECCALC> tmpBuf_;
     TBuf<QuePosition::VECCALC> minBuf_;
 
     uint32_t coreId_;
@@ -103,8 +104,9 @@ __aicore__ inline void KernelReduceAll::Init(GM_ADDR selfGM, GM_ADDR outGM, GM_A
 
     InitOutputAndWorkGm(workGmAddr, outGM);
 
-    pipe_.InitBuffer(inputQueue_, BUFFER_NUM, tileSize_ * sizeof(int8_t));
-    pipe_.InitBuffer(workBuf_, tileSize_  * sizeof(half));
+    pipe_.InitBuffer(inputQueue_, BUFFER_NUM, tileSize_ * sizeof(int8_t));   // 2
+    pipe_.InitBuffer(workBuf_, tileSize_  * sizeof(half));                   // 2 
+    pipe_.InitBuffer(tmpBuf_, tileSize_  * sizeof(half));                    // 2
     pipe_.InitBuffer(minBuf_, 32 * sizeof(half));
 
 }
@@ -138,6 +140,9 @@ __aicore__ inline void KernelReduceAll::Process() {
     }
 
     DataCacheCleanAndInvalid<int8_t, CacheLine::ENTIRE_DATA_CACHE, DcciDst::CACHELINE_OUT>(workGm_);
+
+    DataSyncBarrier<MemDsbT::ALL>();
+
     CopyWorkGmToOutput();
 }
 
@@ -275,8 +280,8 @@ __aicore__ inline void KernelReduceAll::CopyWorkGmToOutput() {
 __aicore__ inline void KernelReduceAll::ProcessAllReduce() {
 
     LocalTensor<half> workLocal = workBuf_.Get<half>();
-    LocalTensor<half> minLocal = minBuf_.Get<half>();
-    
+    LocalTensor<half> reduceLocal = minBuf_.Get<half>();
+
     int8_t localMin = 1;
     uint64_t processedCount = 0;
 
@@ -292,9 +297,9 @@ __aicore__ inline void KernelReduceAll::ProcessAllReduce() {
         Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
         Abs(workLocal, workLocal, currentTileSize);
-        ReduceMin(minLocal, workLocal, workLocal, currentTileSize);
+        ReduceMin(reduceLocal, workLocal, workLocal, currentTileSize);
 
-        half minVal = minLocal.GetValue(0);
+        half minVal = reduceLocal.GetValue(0);
         if ((float)minVal < (float)localMin) {
             localMin = 0;
             break;  // 提前退出：发现小于1的值
@@ -315,7 +320,8 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
     }
 
     LocalTensor<half> workLocal = workBuf_.Get<half>();
-    LocalTensor<half> minLocal = minBuf_.Get<half>();
+    LocalTensor<int8_t> tmpLocal = tmpBuf_.Get<int8_t>();
+    LocalTensor<half> reduceLocal = minBuf_.Get<half>();
 
     // KR: [K][R]
     const uint32_t outerK = tiling_->fusedDims[0];
@@ -334,18 +340,41 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
 
         Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
         Abs(workLocal, workLocal, currentTileSize);
+        inputQueue_.FreeTensor(inputLocal);
 
-        ReduceMin(minLocal, workLocal, workLocal, currentTileSize);
-        half minVal = minLocal.GetValue(0);
-        if ((float)minVal < (float)localMin) {
-            localMin = 0;
-            break;  // 提前退出：发现小于1的值
+        ReduceSum(reduceLocal, workLocal, tmpLocal, currentTileSize);
+        half sum = reduceLocal.GetValue(0);
+        if ((float)sum >= (float)currentTileSize) {
+            processedCount += currentTileSize;
+            continue;
         }
 
-        Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
-        Abs(workLocal, workLocal, currentTileSize);
-        inputQueue_.FreeTensor(inputLocal);
+        // if (sum  很大 但是小于 currentTileSize ) {
+        //     说明 是稀疏 0 
+        //     把 workGM 的 这部分 Fill 写成 1
+        //     直接gather 0 的索引 出来  然后 setvalue =0
+        // }
+
+        // if (sum  很小 但是大于 0 ) {
+        //     说明 是稠密0 ，我们改为操作 1 
+        //     先把 workGM 的 这部分  都改写成0
+        //     直接gather 1 的索引 出来  然后 setvalue =1
+        // }
+
+
+        // if (sum  ==  0 ) {
+        //     说明 全是 0
+        //     把 workGM 的 这部分 Fill 写成 0 就结束了
+        // }
         
+        //  例如： 
+        //  每个tile 进来之后，  直接使用gather 找出 min==0 的k位置
+        //  找的方法是 现在 tmpLocal 里面制造 0123   然后使用 workLocal 做mask, 
+        //  gathermask 就能得到  0 的原始位置，怎么再过滤到  唯一的k位置呢 ： 使用 遍历 + 跳跃的方式
+        //  同时在循环内  完成这些 k位置 setvalue =0
+        //  这样就能极大的压缩计算量
+        //  我们再扫描 聚合后的值
+
         const uint64_t globalStart = myStart_ + processedCount;
         const uint64_t globalEnd   = globalStart + currentTileSize - 1;
 
@@ -354,6 +383,7 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
         if (endK >= outerK) {
             endK = outerK - 1;
         }
+
 
         for (uint32_t k = startK; k <= endK; ++k) {
             if (workGm_.GetValue(k) == 0) {
@@ -382,9 +412,9 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
 
             const uint32_t reduceLen = prefix + segLen;
 
-            ReduceMin(minLocal, workLocal[alignedStartL], workLocal[alignedStartL], reduceLen);
+            ReduceMin(reduceLocal, workLocal[alignedStartL], workLocal[alignedStartL], reduceLen);
 
-            half minVal = minLocal.GetValue(0);
+            half minVal = reduceLocal.GetValue(0);
             if (static_cast<float>(minVal) == 0.0f) {
                 workGm_.SetValue(k, static_cast<int8_t>(0));
             }
@@ -400,7 +430,8 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
     }
 
     LocalTensor<half> workLocal = workBuf_.Get<half>();
-    LocalTensor<half> minLocal = minBuf_.Get<half>();
+    LocalTensor<half> tmpLocal = tmpBuf_.Get<half>();
+    LocalTensor<half> reduceLocal = minBuf_.Get<half>();
 
     uint32_t outerR = tiling_->fusedDims[0];
     uint32_t innerK = tiling_->fusedDims[1];
@@ -418,17 +449,14 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
         
         Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
         Abs(workLocal, workLocal, currentTileSize);
-
-        ReduceMin(minLocal, workLocal, workLocal, currentTileSize);
-        half minVal = minLocal.GetValue(0);
-        if ((float)minVal < (float)localMin) {
-            localMin = 0;
-            break;  // 提前退出：发现小于1的值
-        }
-
-        Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
-        Abs(workLocal, workLocal, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
+
+        ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
+        half minVal = reduceLocal.GetValue(0);
+        if ((float)minVal == 1.0f) {
+            processedCount += currentTileSize;
+            continue;
+        }
 
         uint64_t globalStart = myStart_ + processedCount;
         uint64_t globalEnd = globalStart + currentTileSize - 1;
@@ -483,7 +511,8 @@ __aicore__ inline void KernelReduceAll::ProcessRKR() {
     }
 
     LocalTensor<half> workLocal = workBuf_.Get<half>();
-    LocalTensor<half> minLocal = minBuf_.Get<half>();
+    LocalTensor<half> tmpLocal = tmpBuf_.Get<half>();
+    LocalTensor<half> reduceLocal = minBuf_.Get<half>();
 
     const uint32_t outerR1  = tiling_->fusedDims[0];
     const uint32_t middleK  = tiling_->fusedDims[1];
@@ -508,17 +537,14 @@ __aicore__ inline void KernelReduceAll::ProcessRKR() {
 
         Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
         Abs(workLocal, workLocal, currentTileSize);
-
-        ReduceMin(minLocal, workLocal, workLocal, currentTileSize);
-        half minVal = minLocal.GetValue(0);
-        if ((float)minVal < (float)localMin) {
-            localMin = 0;
-            break;  // 提前退出：发现小于1的值
-        }
-
-        Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
-        Abs(workLocal, workLocal, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
+
+        ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
+        half minVal = reduceLocal.GetValue(0);
+        if ((float)minVal == 1.0f) {
+            processedCount += currentTileSize;
+            continue;
+        }
 
         const uint64_t globalStart = myStart_ + processedCount;
 
@@ -569,7 +595,8 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
     }
 
     LocalTensor<half> workLocal = workBuf_.Get<half>();
-    LocalTensor<half> minLocal = minBuf_.Get<half>();
+    LocalTensor<half> tmpLocal = tmpBuf_.Get<half>();
+    LocalTensor<half> reduceLocal = minBuf_.Get<half>();
 
     const uint32_t outerK1  = tiling_->fusedDims[0];
     const uint32_t middleR  = tiling_->fusedDims[1];
@@ -590,17 +617,14 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
 
         Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
         Abs(workLocal, workLocal, currentTileSize);
-
-        ReduceMin(minLocal, workLocal, workLocal, currentTileSize);
-        half minVal = minLocal.GetValue(0);
-        if ((float)minVal < (float)localMin) {
-            localMin = 0;
-            break;  // 提前退出：发现小于1的值
-        }
-
-        Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
-        Abs(workLocal, workLocal, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
+
+        ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
+        half minVal = reduceLocal.GetValue(0);
+        if ((float)minVal == 1.0f) {
+            processedCount += currentTileSize;
+            continue;
+        }
 
         const uint64_t globalStart = myStart_ + processedCount;
 
@@ -615,11 +639,12 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
             }
 
             const uint64_t globalIdx = globalStart + static_cast<uint64_t>(localIdx);
-
             const uint32_t k1 = static_cast<uint32_t>(globalIdx / rK2Stride);
+            
             if (k1 >= outerK1) {
                 continue;
             }
+
             const uint32_t k2 = static_cast<uint32_t>(globalIdx % innerK2);
             const uint32_t outputIdx = k1 * innerK2 + k2;
 
@@ -633,12 +658,13 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
                 lastOutAlreadyZero = true;
                 continue;
             }
-
+            
             workGm_.SetValue(outputIdx, static_cast<int8_t>(0));
 
             lastK1 = k1;
             lastK2 = k2;
             lastOutAlreadyZero = true;
+
         }
 
         processedCount += currentTileSize;
@@ -648,7 +674,8 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
 __aicore__ inline void KernelReduceAll::ProcessGeneral() {
 
     LocalTensor<half> workLocal = workBuf_.Get<half>();
-    LocalTensor<half> minLocal = minBuf_.Get<half>();
+    LocalTensor<half> tmpLocal = tmpBuf_.Get<half>();
+    LocalTensor<half> reduceLocal = minBuf_.Get<half>();
 
     const uint32_t fusedDimCount = tiling_->fusedDimCount;
     const uint32_t lastDim = (fusedDimCount == 0) ? 0 : (fusedDimCount - 1);
@@ -669,17 +696,14 @@ __aicore__ inline void KernelReduceAll::ProcessGeneral() {
         
         Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
         Abs(workLocal, workLocal, currentTileSize);
-
-        ReduceMin(minLocal, workLocal, workLocal, currentTileSize);
-        half minVal = minLocal.GetValue(0);
-        if ((float)minVal < (float)localMin) {
-            localMin = 0;
-            break;  // 提前退出：发现小于1的值
-        }
-
-        Cast(workLocal, inputLocal, RoundMode::CAST_NONE, currentTileSize);
-        Abs(workLocal, workLocal, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
+
+        ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
+        half minVal = reduceLocal.GetValue(0);
+        if ((float)minVal == 1.0f) {
+            processedCount += currentTileSize;
+            continue;
+        }
         
         const uint64_t globalStart = myStart_ + processedCount;
         for (uint32_t localIdx = 0; localIdx < currentTileSize; ++localIdx) {
