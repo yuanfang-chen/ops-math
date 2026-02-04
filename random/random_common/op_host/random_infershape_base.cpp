@@ -19,6 +19,7 @@ namespace randomCommon {
 template <typename T>
 ge::graphStatus HandleShapeTensor(gert::Shape& outShape, size_t xShapeSize, const T* xShapeData)
 {
+    std::cerr << "[DEBUG] HandleShapeTensor with type: " << typeid(T).name() << ", dims " << xShapeSize << std::endl;
     outShape.SetDimNum(xShapeSize);
     for (size_t i = 0U; i < xShapeSize; i++) {
         outShape.SetDim(i, xShapeData[i]);
@@ -45,6 +46,7 @@ bool DependencyMode(const gert::Tensor* inTensor, gert::Shape& outShape, size_t 
     if (shapeDtype == ge::DT_INT32) {
         auto xShapeData = inTensor->GetData<int32_t>();
         if (xShapeData == nullptr) {
+            std::cerr << "[WARN] Empty DT_INT32 shape tensor, set 0-dim output" << std::endl;
             outShape.SetDimNum(0);
             return true;
         }
@@ -54,6 +56,7 @@ bool DependencyMode(const gert::Tensor* inTensor, gert::Shape& outShape, size_t 
     } else if (shapeDtype == ge::DT_INT64) {
         auto xShapeData = inTensor->GetData<int64_t>();
         if (xShapeData == nullptr) {
+            std::cerr << "[WARN] Empty DT_INT64 shape tensor, set 0-dim output" << std::endl;
             outShape.SetDimNum(0);
             return true;
         }
@@ -61,6 +64,7 @@ bool DependencyMode(const gert::Tensor* inTensor, gert::Shape& outShape, size_t 
             return true;
         }
     }
+    std::cerr << "[ERROR] Unsupported dtype: " << static_cast<int>(shapeDtype) << std::endl;
     return false;
 }
 
@@ -68,6 +72,7 @@ bool InputAndOutputCheck(
     gert::InferShapeContext* context, const std::unordered_map<std::string, size_t>& inputMap,
     const std::unordered_map<std::string, size_t>& outputMap, int64_t& maskIndex, int64_t& offsetIndex)
 {
+    OP_LOGD(context->GetNodeName(), "InputAndOutputCheck start");
     for (const auto& item : inputMap) {
         size_t inputIndex = item.second;
         auto input = context->GetInputTensor(inputIndex);
@@ -86,6 +91,8 @@ bool InputAndOutputCheck(
             offsetIndex = outputIndex;
         }
     }
+    OP_LOGD(
+        context->GetNodeName(), "InputAndOutputCheck end, maskIndex = %ld, offsetIndex = %ld", maskIndex, offsetIndex);
     return true;
 }
 
@@ -99,6 +106,7 @@ ge::graphStatus CommonInferShape(
     int64_t maskIndex = -1;
     int64_t offsetIndex = -1;
     if (!InputAndOutputCheck(context, inputMap, outputMap, maskIndex, offsetIndex)) {
+        OP_LOGE(context->GetNodeName(), "InputAndOutputCheck failed");
         return ge::GRAPH_FAILED;
     }
     const gert::Shape* inShape = context->GetInputShape(0);
@@ -124,10 +132,12 @@ ge::graphStatus CommonInferShape(
         }
     }
     if (InferShapeForUnknow(*inShape, *outShape)) {
+        OP_LOGI(context->GetNodeName(), "Success unknown shape");
         return ge::GRAPH_SUCCESS;
     }
     if (mode == MODE_NO_DEPENDENCY) {
         *outShape = *inShape;
+        OP_LOGI(context->GetNodeName(), "Success no dependency Mode");
         return ge::GRAPH_SUCCESS;
     }
     if (mode == MODE_DEPENDENCY) {
@@ -137,6 +147,7 @@ ge::graphStatus CommonInferShape(
             return ge::GRAPH_SUCCESS;
         }
     }
+    OP_LOGE(context->GetNodeName(), "Failed to infer shape! mode = %d, xShapeSize=%ld", mode, xShapeSize);
     return ge::GRAPH_FAILED;
 }
 } // namespace randomCommon
