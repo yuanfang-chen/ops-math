@@ -52,10 +52,28 @@ static const std::initializer_list<op::DataType> INPUT_DTYPE_SUPPORT_LIST_910B =
     op::DataType::DT_INT64, op::DataType::DT_UINT64, op::DataType::DT_BOOL, op::DataType::DT_BF16};
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
+  std::cout << GetCurrentPlatformInfo().GetSocVersion() << std::endl;
+  OP_LOGD("testDtypeError SocVersion is", GetCurrentPlatformInfo().GetSocVersion());
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
       GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+    AscendC::PRINTF("testDtypeError SocVersion is ASCEND910B or ASCEND910_93");
+    std::cout << "cout testDtypeError SocVersion is ASCEND910B or ASCEND910_93" << std::endl;
+    OP_LOGD("OP_LOGD testDtypeError SocVersion is ASCEND910B or ASCEND910_93");
     return ASCEND910B_DTYPE_SUPPORT_LIST;
+  } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
+    AscendC::PRINTF("testDtypeError SocVersion is ASCEND950");
+    std::cout << "cout  SocVersion is ASCEND950" << std::endl;
+    OP_LOGD("OP_LOGD testDtypeError SocVersion is ASCEND950");
+    return ASCEND910B_DTYPE_SUPPORT_LIST;
+  } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+      AscendC::PRINTF("testDtypeError SocVersion is ASCEND910_95");
+      std::cout << "cout testDtypeError SocVersion is ASCEND910_95" << std::endl;
+      OP_LOGD("OP_LOGD testDtypeError SocVersion is ASCEND910_95");
+      return ASCEND910B_DTYPE_SUPPORT_LIST;
   } else {
+    AscendC::PRINTF("testDtypeError SocVersion not ASCEND950");
+    std::cout << "cout testDtypeError SocVersion not ASCEND950" << std::endl;
+    OP_LOGD("OP_LOGD testDtypeError SocVersion not ASCEND950");
     return ASCEND910_DTYPE_SUPPORT_LIST;
   }
 }
