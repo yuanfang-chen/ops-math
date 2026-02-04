@@ -10,6 +10,7 @@
 
 #include "cumsum_aicpu.h"
 #include <iostream>
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
@@ -23,7 +24,7 @@ const char* const kCumsum = "Cumsum";
     case (DTYPE): {                                            \
         uint32_t result = CumsumCompute<TYPE>(CTX);            \
         if (result != KERNEL_STATUS_OK) {                      \
-            KERNEL_LOG_ERROR("Cumsum kernel compute failed."); \
+            OP_LOGE(kCumsum, "Cumsum kernel compute failed."); \
             return result;                                     \
         }                                                      \
         break;                                                 \
@@ -33,7 +34,7 @@ const char* const kCumsum = "Cumsum";
     case (DTYPE): {                                            \
         uint32_t result = CumsumCompute2<TYPE, IN_TYPE>(CTX);  \
         if (result != KERNEL_STATUS_OK) {                      \
-            KERNEL_LOG_ERROR("Cumsum kernel compute failed."); \
+            OP_LOGE(kCumsum, "Cumsum kernel compute failed."); \
             return result;                                     \
         }                                                      \
         break;                                                 \
@@ -79,7 +80,8 @@ uint32_t CumsumCpuKernel::Compute(CpuKernelContext& ctx)
         CUMSUM_COMPUTE_CASE_COMPLEX(DT_COMPLEX64, std::complex<float>, float, ctx)
         CUMSUM_COMPUTE_CASE_COMPLEX(DT_COMPLEX128, std::complex<double>, double, ctx)
         default:
-            KERNEL_LOG_ERROR("Cumsum kernel data type [%s] not support.", DTypeStr(input_data_type).c_str());
+            OP_LOGE(kCumsum, "Cumsum kernel data type [%s] not support.",
+                DTypeStr(input_data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;

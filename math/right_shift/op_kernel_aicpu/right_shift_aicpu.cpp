@@ -9,7 +9,7 @@
  */
 
 #include "right_shift_aicpu.h"
-
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
@@ -24,14 +24,14 @@ const int64_t kParallelDataNumMid = 16 * 1024;
 const int64_t kParallelDataNumSameShape = 7 * 1024;
 const int64_t kParallelDataNumSameShapeMid = 35 * 1024;
 
-#define RIGHTSHIFT_COMPUTE_CASE(DTYPE, TYPE, CTX)             \
-  case (DTYPE): {                                             \
-    uint32_t result = RightShiftCompute<TYPE>(CTX);           \
-    if (result != KERNEL_STATUS_OK) {                         \
-      KERNEL_LOG_ERROR("RightShift kernel compute failed.");  \
-      return result;                                          \
-    }                                                         \
-    break;                                                    \
+#define RIGHTSHIFT_COMPUTE_CASE(DTYPE, TYPE, CTX)                 \
+  case (DTYPE): {                                                 \
+    uint32_t result = RightShiftCompute<TYPE>(CTX);               \
+    if (result != KERNEL_STATUS_OK) {                             \
+      OP_LOGE(kRightShift, "RightShift kernel compute failed.");  \
+      return result;                                              \
+    }                                                             \
+    break;                                                        \
   }
 }  // namespace
 
@@ -51,7 +51,8 @@ uint32_t RightShiftCpuKernel::Compute(CpuKernelContext &ctx) {
     RIGHTSHIFT_COMPUTE_CASE(DT_UINT32, uint32_t, ctx)
     RIGHTSHIFT_COMPUTE_CASE(DT_UINT64, uint64_t, ctx)
     default:
-      KERNEL_LOG_ERROR("RightShift kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+      OP_LOGE(kRightShift, "RightShift kernel data type [%s] not support.",
+        DTypeStr(data_type).c_str());
       return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
   }
 
@@ -70,7 +71,7 @@ uint32_t RightShiftCpuKernel::RightShiftParamCheck(const CpuKernelContext &ctx) 
   KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
                      "The data type of input1 [%d] need be same with input0 [%d].",
                      static_cast<int32_t>(input0_type), static_cast<int32_t>(input1_type))
-  KERNEL_LOG_INFO(
+  OP_LOGI(kRightShift,
       "RightShiftCpuKernel[%s], input0: size[%lu];"
       "input1: size[%lu], output: size[%lu].",
       ctx.GetOpType().c_str(), input_0->GetDataSize(),
@@ -104,7 +105,7 @@ void RightShiftCpuKernel::SpecialCompute(BcastShapeType type, int64_t start, int
       }
       break;
     default:
-      KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+      OP_LOGW(kRightShift, "Invalid type [%d]", static_cast<int32_t>(type));
       break;
   }
 }
@@ -149,7 +150,7 @@ uint32_t RightShiftCpuKernel::NoBcastCompute(const CpuKernelContext &ctx) {
       SpecialCompute<T>(type, start, end, in0, in1_clamped, out);
     };
     if (max_core_num == 0) {
-      KERNEL_LOG_ERROR("max_core_num could not be 0.");
+      OP_LOGE(kRightShift, "max_core_num could not be 0.");
     }
     uint32_t flag = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_less);
     delete[] in1_clamped;
@@ -200,7 +201,7 @@ uint32_t RightShiftCpuKernel::BcastCompute(const CpuKernelContext &ctx, const Bc
       }
     };
     if (max_core_num == 0) {
-      KERNEL_LOG_ERROR("max_core_num could not be 0.");
+      OP_LOGE(kRightShift, "max_core_num could not be 0.");
     }
     uint32_t flag = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_less);
     delete[] in1_clamped;
@@ -232,7 +233,7 @@ uint32_t RightShiftCpuKernel::RightShiftCompute(const CpuKernelContext &ctx) {
   } else {
     Bcast bcast(input0_shape, input1_shape);
     if (!bcast.IsValid()) {
-      KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+      OP_LOGE(kRightShift, "[%s] broadcast failed.", ctx.GetOpType().c_str());
       return KERNEL_STATUS_PARAM_INVALID;
     }
     return BcastCompute<T>(ctx, bcast);
