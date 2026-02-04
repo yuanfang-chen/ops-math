@@ -16,6 +16,7 @@
 #ifndef MATRIX_SET_DIAG_SIMT_H
 #define MATRIX_SET_DIAG_SIMT_H
 
+#include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
 #include "matrix_set_diag_tilingdata.h"
 
