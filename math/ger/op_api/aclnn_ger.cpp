@@ -25,6 +25,7 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -189,7 +190,6 @@ aclnnStatus aclnnGerGetWorkspaceSize(
         calcOut = selfNd->GetDataType() == op::DataType::DT_BOOL ?
                     l0op::LogicalAnd(selfNd, vec2Casted, uniqueExecutor.get()) :
                     l0op::Mul(selfNd, vec2Casted, uniqueExecutor.get());
-        }
     }
 
     CHECK_RET(calcOut != nullptr, ACLNN_ERR_PARAM_NULLPTR);
