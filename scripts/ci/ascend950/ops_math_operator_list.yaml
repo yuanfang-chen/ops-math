@@ -140,7 +140,8 @@ operator_group_5:
   - fills
   - masked_fill
   - masked_select_v3
-  - matrix_diag
+  - matrix_
+  - matrix_set_diag
   - im2col
   - mem_set
   - mem_set_v2
