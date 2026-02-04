@@ -319,7 +319,7 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
     }
 
     LocalTensor<half> workLocal = workBuf_.Get<half>();
-    LocalTensor<int8_t> tmpLocal = tmpBuf_.Get<int8_t>();
+    LocalTensor<half> tmpLocal = tmpBuf_.Get<half>();
     LocalTensor<half> reduceLocal = minBuf_.Get<half>();
 
     // KR: [K][R]
@@ -343,18 +343,31 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
 
         ReduceSum(reduceLocal, workLocal, tmpLocal, currentTileSize);
         half sum = reduceLocal.GetValue(0);
-        if ((float)sum >= (float)currentTileSize) {
+        float sumF = static_cast<float>(sum);
+        float tileSizeF = static_cast<float>(1.0f * currentTileSize);
+
+        // 全是 1，跳过
+        if (sumF >= tileSizeF) {
             processedCount += currentTileSize;
             continue;
         }
 
         const uint64_t globalStart = myStart_ + processedCount;
-        const uint64_t globalEnd   = globalStart + currentTileSize - 1;
+        const uint64_t globalEnd = globalStart + currentTileSize - 1;
 
         uint32_t startK = static_cast<uint32_t>(globalStart / innerR);
-        uint32_t endK   = static_cast<uint32_t>(globalEnd   / innerR);
+        uint32_t endK = static_cast<uint32_t>(globalEnd / innerR);
         if (endK >= outerK) {
             endK = outerK - 1;
+        }
+
+        // 全是 0，批量写
+        if (sumF == 0.0f) {
+            for (uint32_t k = startK; k <= endK; ++k) {
+                workGm_.SetValue(k, static_cast<int8_t>(0));
+            }
+            processedCount += currentTileSize;
+            continue;
         }
 
 
@@ -424,9 +437,13 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
         Abs(workLocal, workLocal, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
 
-        ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
-        half minVal = reduceLocal.GetValue(0);
-        if ((float)minVal == 1.0f) {
+        ReduceSum(reduceLocal, workLocal, tmpLocal, currentTileSize);
+        half sum = reduceLocal.GetValue(0);
+        float sumF = static_cast<float>(sum);
+        float tileSizeF = static_cast<float>(1.0f * currentTileSize);
+
+        // 全是 1，跳过
+        if (sumF >= tileSizeF) {
             processedCount += currentTileSize;
             continue;
         }
@@ -447,6 +464,15 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
         } else {
             kRangeStart = 0;
             kRangeEnd = innerK - 1;
+        }
+
+        // 全是 0，批量写
+        if (sumF == 0.0f) {
+            for (uint32_t k = kRangeStart; k <= kRangeEnd; ++k) {
+                workGm_.SetValue(k, static_cast<int8_t>(0));
+            }
+            processedCount += currentTileSize;
+            continue;
         }
 
         // 遍历每个 K 位置
@@ -512,14 +538,36 @@ __aicore__ inline void KernelReduceAll::ProcessRKR() {
         Abs(workLocal, workLocal, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
 
-        ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
-        half minVal = reduceLocal.GetValue(0);
-        if ((float)minVal == 1.0f) {
+        ReduceSum(reduceLocal, workLocal, tmpLocal, currentTileSize);
+        half sum = reduceLocal.GetValue(0);
+        float sumF = static_cast<float>(sum);
+        float tileSizeF = static_cast<float>(1.0f * currentTileSize);
+
+        // 全是 1，跳过
+        if (sumF >= tileSizeF) {
             processedCount += currentTileSize;
             continue;
         }
 
         const uint64_t globalStart = myStart_ + processedCount;
+        const uint64_t globalEnd = globalStart + currentTileSize - 1;
+        uint32_t startK = static_cast<uint32_t>((globalStart % kR2Stride) / innerR2);
+        uint32_t endK = static_cast<uint32_t>((globalEnd % kR2Stride) / innerR2);
+        uint64_t startR1 = globalStart / kR2Stride;
+        uint64_t endR1 = globalEnd / kR2Stride;
+        if (startR1 != endR1) {
+            startK = 0;
+            endK = middleK - 1;
+        }
+
+        // 全是 0，批量写
+        if (sumF == 0.0f) {
+            for (uint32_t k = startK; k <= endK; ++k) {
+                workGm_.SetValue(k, static_cast<int8_t>(0));
+            }
+            processedCount += currentTileSize;
+            continue;
+        }
 
         uint32_t lastK = 0xFFFFFFFFu;
         bool lastOutAlreadyZero = false;
@@ -592,14 +640,47 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
         Abs(workLocal, workLocal, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
 
-        ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
-        half minVal = reduceLocal.GetValue(0);
-        if ((float)minVal == 1.0f) {
+        ReduceSum(reduceLocal, workLocal, tmpLocal, currentTileSize);
+        half sum = reduceLocal.GetValue(0);
+        float sumF = static_cast<float>(sum);
+        float tileSizeF = static_cast<float>(1.0f * currentTileSize);
+
+        // 全是 1，跳过
+        if (sumF >= tileSizeF) {
             processedCount += currentTileSize;
             continue;
         }
 
         const uint64_t globalStart = myStart_ + processedCount;
+        const uint64_t globalEnd = globalStart + currentTileSize - 1;
+        uint32_t startK1 = static_cast<uint32_t>(globalStart / rK2Stride);
+        uint32_t endK1 = static_cast<uint32_t>(globalEnd / rK2Stride);
+        uint32_t startK2 = static_cast<uint32_t>(globalStart % innerK2);
+        uint32_t endK2 = static_cast<uint32_t>(globalEnd % innerK2);
+
+        uint32_t startK, endK;
+        if (startK1 == endK1 && (globalEnd - globalStart + 1) <= innerK2) {
+            // 同一个 K1，且没有跨越完整的 K2
+            startK = startK1 * innerK2 + startK2;
+            endK = endK1 * innerK2 + endK2;
+        } else {
+            // 跨越了多个 K1 或完整的 K2 范围
+            startK = startK1 * innerK2;
+            endK = endK1 * innerK2 + innerK2 - 1;
+            if (endK >= outerK1 * innerK2) {
+                endK = outerK1 * innerK2 - 1;
+            }
+        }
+
+        // 全是 0，批量写
+        if (sumF == 0.0f) {
+            for (uint32_t k = startK; k <= endK; ++k) {
+                workGm_.SetValue(k, static_cast<int8_t>(0));
+            }
+            processedCount += currentTileSize;
+            continue;
+        }
+    
 
         uint32_t lastK1 = 0xFFFFFFFFu;
         uint32_t lastK2 = 0xFFFFFFFFu;
@@ -671,14 +752,19 @@ __aicore__ inline void KernelReduceAll::ProcessGeneral() {
         Abs(workLocal, workLocal, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
 
-        ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
-        half minVal = reduceLocal.GetValue(0);
-        if ((float)minVal == 1.0f) {
+        ReduceSum(reduceLocal, workLocal, tmpLocal, currentTileSize);
+        half sum = reduceLocal.GetValue(0);
+        float sumF = static_cast<float>(sum);
+        float tileSizeF = static_cast<float>(1.0f * currentTileSize);
+
+        // 全是 1，跳过
+        if (sumF >= tileSizeF) {
             processedCount += currentTileSize;
             continue;
         }
         
         const uint64_t globalStart = myStart_ + processedCount;
+
         for (uint32_t localIdx = 0; localIdx < currentTileSize; ++localIdx) {
             half v = workLocal.GetValue(localIdx);
             if (static_cast<float>(v) != 0.0f) continue;
