@@ -18,7 +18,7 @@
 #include "Eigen/Core"
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
-#include "log.h"
+#include "log/log.h"
 #include "utils/kernel_util.h"
 
 namespace {
@@ -83,7 +83,7 @@ inline KernelStatus CheckShape(const std::vector<int64_t> &sequence_shape,
   // 除过最后一个维度的dims可以不相等，其它的应该都相等
   if (!(dim_num == 1 ||
         matched_before_last_dim(sequence_shape, values_shape))) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kSearchSorted,
         "sequence should be 1D tensor or the first N-1 dims of sequence and "
         "value must match, but we got sequence shape is [%s], value shape is "
         "[%s].",
@@ -96,34 +96,30 @@ inline KernelStatus CheckShape(const std::vector<int64_t> &sequence_shape,
 
 KernelStatus SearchSortedKernel::GetInputAndCheck(const CpuKernelContext &ctx) {
   AttrValue *right = ctx.GetAttr("right");
-  KERNEL_CHECK_NULLPTR(right, KERNEL_STATUS_PARAM_INVALID,
-                       "Get attr:[right] failed.");
+  OP_CHECK_IF(right == nullptr, OP_LOGE(kSearchSorted, "Get attr:[right] failed."), KERNEL_STATUS_PARAM_INVALID);
   right_ = right->GetBool();
   sequence_t_ = ctx.Input(0);
-  KERNEL_CHECK_NULLPTR(sequence_t_, KERNEL_STATUS_PARAM_INVALID,
-                       "Get input:[0] failed");
+  OP_CHECK_IF(sequence_t_ == nullptr, OP_LOGE(kSearchSorted, "Get input:[0] failed"), KERNEL_STATUS_PARAM_INVALID);
   sequence_dtype_ = static_cast<DataType>(sequence_t_->GetDataType());
   auto sequence_shape = sequence_t_->GetTensorShape();
   auto sequence_dims = sequence_shape->GetDimSizes();
 
   values_t_ = ctx.Input(1);
-  KERNEL_CHECK_NULLPTR(values_t_, KERNEL_STATUS_PARAM_INVALID,
-                       "Get input:[1] failed");
+  OP_CHECK_IF(values_t_ == nullptr, OP_LOGE(kSearchSorted, "Get input:[1] failed"), KERNEL_STATUS_PARAM_INVALID);
   values_dtype_ = static_cast<DataType>(values_t_->GetDataType());
   auto values_shape = values_t_->GetTensorShape();
   auto values_dims = values_shape->GetDimSizes();
-  KERNEL_LOG_DEBUG("sequence shape is [%s], value shape is [%s].",
-                   VectorToString(sequence_dims).c_str(),
-                   VectorToString(values_dims).c_str());
+  OP_LOGD(kSearchSorted, "sequence shape is [%s], value shape is [%s].",
+    VectorToString(sequence_dims).c_str(), VectorToString(values_dims).c_str());
   sorter_t_ = ctx.Input(2);  // 2 is for sorter
   if (sorter_t_ != nullptr) {
     if (sorter_t_->GetDataType() != DT_INT64) {
-      KERNEL_LOG_ERROR("sorter type muse be DT_INT64, but got %s",
-                       DTypeStr(sorter_t_->GetDataType()).c_str());
+      OP_LOGE(kSearchSorted, "sorter type muse be DT_INT64, but got %s",
+        DTypeStr(sorter_t_->GetDataType()).c_str());
       return KERNEL_STATUS_PARAM_INVALID;
     }
     if (sorter_t_->NumElements() != sequence_t_->NumElements()) {
-      KERNEL_LOG_ERROR(
+      OP_LOGE(kSearchSorted,
           "sorted_sequence and sorter must have the same size, but got "
           "sorted_sequence size is [%ld], sorter size is [%ld]",
           sequence_t_->NumElements(), sorter_t_->NumElements());
@@ -137,30 +133,29 @@ KernelStatus SearchSortedKernel::GetInputAndCheck(const CpuKernelContext &ctx) {
         *(std::min_element(sorter, sorter + sorter_t_->NumElements()));
     int64_t last_dim = sequence_dims.back();
     if (!(sorter_min >= 0 && sorter_max < last_dim)) {
-      KERNEL_LOG_ERROR(
+      OP_LOGE(kSearchSorted,
           "sorter index out of range, sorter_max is [%ld], sorter_min is "
           "[%ld], sequence last dim is [%ld]",
           sorter_max, sorter_min, last_dim);
       return KERNEL_STATUS_PARAM_INVALID;
     }
   } else {
-    KERNEL_LOG_DEBUG("optional input sorter is nullptr.");
+    OP_LOGD(kSearchSorted, "optional input sorter is nullptr.");
   }
 
   output_t_ = ctx.Output(0);
-  KERNEL_CHECK_NULLPTR(output_t_, KERNEL_STATUS_PARAM_INVALID,
-                       "Get output:[1] failed");
+  OP_CHECK_IF(output_t_ == nullptr, OP_LOGE(kSearchSorted, "Get output:[1] failed"), KERNEL_STATUS_PARAM_INVALID);
   output_dtype_ = static_cast<DataType>(output_t_->GetDataType());
   // outputs: positions
   if (ctx.GetOutputsSize() != kOutputSize) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kSearchSorted,
         "Output number is: [%d], but SearchSorted needs [%zu] outputs.",
         ctx.GetOutputsSize(), kOutputSize);
     return KERNEL_STATUS_PARAM_INVALID;
   }
 
   if (output_t_->NumElements() != values_t_->NumElements()) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kSearchSorted,
         "The output size should be same with values size, but got output "
         "numelements is [%ld], values output numelements is [%ld]",
         output_t_->NumElements(), values_t_->NumElements());
@@ -177,11 +172,11 @@ KernelStatus CalSearchSorted(bool right, const Tensor *sequence_t,
                              const CpuKernelContext &ctx) {
   // Empty tensor
   if (sequence_t->NumElements() == 0) {
-    KERNEL_LOG_DEBUG("sequence size is zero.");
+    OP_LOGD(kSearchSorted, "sequence size is zero.");
     return KERNEL_STATUS_OK;
   }
   if (values_t->NumElements() == 0) {
-    KERNEL_LOG_DEBUG("values size is zero.");
+    OP_LOGD(kSearchSorted, "values size is zero.");
     return KERNEL_STATUS_OK;
   }
   auto sequence = PtrToPtr<void, S>(sequence_t->GetData());
@@ -191,7 +186,7 @@ KernelStatus CalSearchSorted(bool right, const Tensor *sequence_t,
   auto values_dims = values_shape->GetDimSizes();
   int64_t search_repeat = values_dims.back();
   if (search_repeat == 0) {
-    KERNEL_LOG_ERROR("values last dim can't be zero");
+    OP_LOGE(kSearchSorted, "values last dim can't be zero");
     return KERNEL_STATUS_PARAM_INVALID;
   }
   auto sequence_shape = sequence_t->GetTensorShape();
@@ -199,7 +194,7 @@ KernelStatus CalSearchSorted(bool right, const Tensor *sequence_t,
   size_t seq_dim = sequence_dims.size();
   int64_t search_len = sequence_dims.back();
   if (search_len <= 0) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kSearchSorted,
         "sequence last dim should be larger than zero, but got [%ld]",
         search_len);
     return KERNEL_STATUS_PARAM_INVALID;
@@ -224,7 +219,7 @@ KernelStatus CalSearchSorted(bool right, const Tensor *sequence_t,
     auto per_unit_size = CeilMultiple(elem_num, max_core_num);
     auto ret = CpuKernelUtils::ParallelFor(ctx, elem_num, per_unit_size, task);
     if (ret != KERNEL_STATUS_OK) {
-      KERNEL_LOG_ERROR("CpuKernelUtils::ParallelFor failed.");
+      OP_LOGE(kSearchSorted, "CpuKernelUtils::ParallelFor failed.");
       return ret;
     }
   } else {
@@ -235,8 +230,8 @@ KernelStatus CalSearchSorted(bool right, const Tensor *sequence_t,
 
 uint32_t SearchSortedKernel::Compute(CpuKernelContext &ctx) {
   KernelStatus res = GetInputAndCheck(ctx);
-  KERNEL_CHECK_FALSE((res == KERNEL_STATUS_OK), static_cast<uint32_t>(res),
-                     "GetInputAndCheck failed, result = [%u].", res);
+  OP_CHECK_IF((res != KERNEL_STATUS_OK), OP_LOGE(kSearchSorted, "GetInputAndCheck failed, result = [%u].", res),
+    static_cast<uint32_t>(res));
 
   std::map<DataType, std::map<DataType, std::function<KernelStatus(
                                             bool, Tensor *, Tensor *, Tensor *,
@@ -261,14 +256,14 @@ uint32_t SearchSortedKernel::Compute(CpuKernelContext &ctx) {
 
   auto iter = calls.find(sequence_dtype_);
   if (iter == calls.end()) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kSearchSorted,
         "SearchSorted op doesn't support input[0] and input[1] tensor types: "
         "[%s]",
         DTypeStr(sequence_dtype_).c_str());
     return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
   } else {
     if (iter->second.find(output_dtype_) == iter->second.end()) {
-      KERNEL_LOG_ERROR(
+      OP_LOGE(kSearchSorted,
           "SearchSorted op doesn't support output[0] tensor types: [%s]",
           DTypeStr(output_dtype_).c_str());
     }

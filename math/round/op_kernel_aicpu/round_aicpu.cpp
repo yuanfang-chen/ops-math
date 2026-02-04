@@ -14,7 +14,7 @@
 #include "cpu_kernel_utils.h"
 #include "utils/kernel_util.h"
 #include "cpu_types.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 
 namespace {
@@ -105,20 +105,20 @@ bool RoundCpuKernel::CheckSupported(DataType input_type) const {
     case DT_INT64:
       return true;
     default:
-      KERNEL_LOG_ERROR("Unsupported input data type[%d]", static_cast<int32_t>(input_type));
+      OP_LOGE(kRound, "Unsupported input data type[%d]", static_cast<int32_t>(input_type));
       return false;
   }
 }
 
 uint32_t RoundCpuKernel::Compute(CpuKernelContext &ctx) {
   Tensor *input_tensor = ctx.Input(0);
-  KERNEL_CHECK_NULLPTR(input_tensor, KERNEL_STATUS_PARAM_INVALID, "Get input[0] failed")
+  OP_CHECK_IF(input_tensor == nullptr, OP_LOGE(kRound, "Get input[0] failed"), KERNEL_STATUS_PARAM_INVALID);
   Tensor *output_tensor = ctx.Output(0);
-  KERNEL_CHECK_NULLPTR(output_tensor, KERNEL_STATUS_PARAM_INVALID, "Get output[0] failed")
+  OP_CHECK_IF(output_tensor == nullptr, OP_LOGE(kRound, "Get output[0] failed"), KERNEL_STATUS_PARAM_INVALID);
   auto inputdata = input_tensor->GetData();
-  KERNEL_CHECK_NULLPTR(inputdata, KERNEL_STATUS_PARAM_INVALID, "Get input[0] data failed")
+  OP_CHECK_IF(inputdata == nullptr, OP_LOGE(kRound, "Get input[0] data failed"), KERNEL_STATUS_PARAM_INVALID);
   auto outputdata = output_tensor->GetData();
-  KERNEL_CHECK_NULLPTR(outputdata, KERNEL_STATUS_PARAM_INVALID, "Get output[0] data failed")
+  OP_CHECK_IF(outputdata == nullptr, OP_LOGE(kRound, "Get output[0] data failed"), KERNEL_STATUS_PARAM_INVALID);
   auto decimals_attr = ctx.GetAttr("decimals");
   int64_t decimals = 0;
   if (decimals_attr != nullptr) {
@@ -151,7 +151,7 @@ uint32_t RoundCpuKernel::Compute(CpuKernelContext &ctx) {
                        static_cast<int64_t *>(outputdata), decimals);
       break;
     default:
-      KERNEL_LOG_ERROR("Unsupported input data type[%d]", static_cast<int32_t>(inputtype));
+      OP_LOGE(kRound, "Unsupported input data type[%d]", static_cast<int32_t>(inputtype));
       return KERNEL_STATUS_PARAM_INVALID;
   }
   return ret;

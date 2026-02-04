@@ -60,13 +60,13 @@ static std::map<
 }  // namespace
 
 uint32_t ReduceMeanCpuKernel::Compute(CpuKernelContext &ctx) {
-  KERNEL_HANDLE_ERROR(NormalCheck(ctx, kReduceMeanInputNum, kReduceMeanOutputNum),
-                      "[%s] check input and output failed.", kReduceMean);
+  auto ret = NormalCheck(ctx, kReduceMeanInputNum, kReduceMeanOutputNum);
+  OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kReduceMean, "check input and output failed."), ret);
 
   auto axes_tensor = ctx.Input(kAxesIdx);
   auto axes_type = axes_tensor->GetDataType();
   auto axes_shape = axes_tensor->GetTensorShape();
-  KERNEL_CHECK_NULLPTR(axes_shape, KERNEL_STATUS_PARAM_INVALID, "get axes_shape failed.");
+  OP_CHECK_IF(axes_shape == nullptr, OP_LOGE(kReduceMean, "get axes_shape failed."), KERNEL_STATUS_PARAM_INVALID);
   QuickVector axes;
   if (axes_type == DT_INT32) {
     auto axes_data = static_cast<int32_t *>(axes_tensor->GetData());
@@ -75,7 +75,7 @@ uint32_t ReduceMeanCpuKernel::Compute(CpuKernelContext &ctx) {
     auto axes_data = static_cast<int64_t *>(axes_tensor->GetData());
     GetValueFromData<int64_t>(axes_data, axes_tensor->NumElements(), axes);
   } else {
-    KERNEL_LOG_ERROR("axes type[%d] not support, only support DT_INT32 or DT_INT64.", axes_type);
+    OP_LOGE(kReduceMean, "axes type[%d] not support, only support DT_INT32 or DT_INT64.", axes_type);
     return KERNEL_STATUS_PARAM_INVALID;
   }
   auto input_dtype = ctx.Input(kXIdx)->GetDataType();
@@ -83,7 +83,7 @@ uint32_t ReduceMeanCpuKernel::Compute(CpuKernelContext &ctx) {
   if (func != kreduce_mean_calls.end()) {
     return (func->second)(&ctx, axes);
   } else {
-    KERNEL_LOG_ERROR("input[0] type[%d] not support", input_dtype);
+    OP_LOGE(kReduceMean, "input[0] type[%d] not support", input_dtype);
     return KERNEL_STATUS_PARAM_INVALID;
   }
 }
