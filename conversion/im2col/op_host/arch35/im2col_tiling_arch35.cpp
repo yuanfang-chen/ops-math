@@ -522,10 +522,6 @@ bool Im2ColTiling::NCHWTryUnFullLoad(int32_t validBufSize)
 
 ge::graphStatus Im2ColTiling::Tiling4NCHW()
 {
-    if (isPadding_) {
-        return Tiling4SIMT();
-    }
-
     // 可用UB空间, (UB - 索引) / 2
     int32_t validBufSize = static_cast<int32_t>(ubSize_ - NCHW_GATHER_INDEX_SIZE) / NCHW_BUFFER_NUM;
 
