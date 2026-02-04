@@ -12,7 +12,7 @@
 #include <cfloat>
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 #include "utils/kernel_util.h"
 #include "utils/eigen_tensor.h"
@@ -143,9 +143,8 @@ uint32_t LogCompute(CpuKernelContext &ctx, float base, float shift, float scale)
   DataType dtype = ctx.Input(0)->GetDataType();
   if (NeedParallel(data_num, dtype)) {
     uint32_t max_core_num = std::max(1U, aicpu::CpuKernelUtils::GetCPUNum(ctx) - kResvCpuNum);
-    KERNEL_HANDLE_ERROR(CpuKernelUtils::ParallelFor(ctx, data_num,
-                        CeilMultiple(data_num, max_core_num), shard_log),
-                        "Log Compute failed.")
+    auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, CeilMultiple(data_num, max_core_num), shard_log);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kLog, "Log Compute failed."), ret);
   } else {
       shard_log(0, data_num);
   }
@@ -189,9 +188,8 @@ uint32_t LogComputeIntegr(CpuKernelContext &ctx, float base, float shift, float 
   int64_t data_num = ctx.Input(0)->NumElements();
   if (data_num > kFloat16AndIntParallelNum) {
     uint32_t max_core_num = std::max(1U, aicpu::CpuKernelUtils::GetCPUNum(ctx) - kResvCpuNum);
-    KERNEL_HANDLE_ERROR(CpuKernelUtils::ParallelFor(ctx, data_num,
-                        CeilMultiple(data_num, max_core_num), shard_log),
-                        "Log Compute failed.")
+    auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, CeilMultiple(data_num, max_core_num), shard_log);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kLog, "Log Compute failed."), ret);
   } else {
       shard_log(0, data_num);
   }
@@ -223,53 +221,51 @@ uint32_t LogCpuKernel::LogOpCheck(CpuKernelContext &ctx) {
 
   if (input_type == DT_UINT8 || input_type == DT_INT8 || input_type == DT_INT16 ||
       input_type == DT_INT32 || input_type == DT_INT64 || input_type == DT_BOOL) {
-    KERNEL_CHECK_FALSE((output_type == DT_FLOAT), KERNEL_STATUS_PARAM_INVALID,
-                       "When the log op input data is [%s], the output type"
-                       " must be [DT_FLOAT32]. Current ouput tye is [%s].",
-                       DTypeStr(input_type).c_str(), DTypeStr(output_type).c_str())
+    OP_CHECK_IF((output_type != DT_FLOAT), OP_LOGE(kLog, "When the log op input data is [%s], the output type"
+      " must be [DT_FLOAT32]. Current ouput tye is [%s].", DTypeStr(input_type).c_str(),
+      DTypeStr(output_type).c_str()), KERNEL_STATUS_PARAM_INVALID);
   } else {
-    KERNEL_CHECK_FALSE((input_type == output_type), KERNEL_STATUS_PARAM_INVALID,
-                       "The data type of output [%s] need be same with input [%s].",
-                       DTypeStr(output_type).c_str(), DTypeStr(input_type).c_str())
+    OP_CHECK_IF((input_type != output_type), OP_LOGE(kLog,
+      "The data type of output [%s] need be same with input [%s].", DTypeStr(output_type).c_str(),
+      DTypeStr(input_type).c_str()), KERNEL_STATUS_PARAM_INVALID);
   }
 
   AttrValue *base_attr = ctx.GetAttr("base");
   base_ = (base_attr == nullptr) ? -1.0f : (base_attr->GetFloat());
-  KERNEL_CHECK_FALSE((IsValueEqual<float>(base_, -1.0f) || (base_ > 0 && !IsValueEqual<float>(base_, 1.0f))),
-                     KERNEL_STATUS_PARAM_INVALID, "The Log op base attribute "
-                     "[%f] is invaild, please user -1.0, (0, 1) and (1, inf).", base_)
-
+  OP_CHECK_IF(!(IsValueEqual<float>(base_, -1.0f) || (base_ > 0 && !IsValueEqual<float>(base_, 1.0f))),
+    OP_LOGE(kLog, "The Log op base attribute [%f] is invaild, please user -1.0, (0, 1) and (1, inf).", base_),
+    KERNEL_STATUS_PARAM_INVALID);
   AttrValue *shift_attr = ctx.GetAttr("shift");
   shift_ = (shift_attr == nullptr) ? 0.0f : (shift_attr->GetFloat());
 
   AttrValue *scale_attr = ctx.GetAttr("scale");
   scale_ = (scale_attr == nullptr) ? 1.0f : (scale_attr->GetFloat());
 
-  KERNEL_LOG_DEBUG("Log op check params successed. base = %f, shift = %f, scale = %f.",
-                   base_, shift_, scale_);
+  OP_LOGD(kLog, "Log op check params successed. base = %f, shift = %f, scale = %f.",
+    base_, shift_, scale_);
   return KERNEL_STATUS_OK;
 }
 
 std::uint32_t LogCpuKernel::Compute(CpuKernelContext &ctx) {
-  KERNEL_HANDLE_ERROR(NormalCheck(ctx, kLogInputNum, kLogOutputNum),
-                      "Check Log op input and output failed.");
-  KERNEL_HANDLE_ERROR(LogOpCheck(ctx), "Check Log op params failed.");
+  auto ret = NormalCheck(ctx, kLogInputNum, kLogOutputNum);
+  OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kLog, "Check Log op input and output failed."), ret);
+  ret = LogOpCheck(ctx);
+  OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kLog, "Check Log op params failed."), ret);
 
   // empty tensor
   if (ctx.Output(0)->NumElements() == 0) {
-    KERNEL_LOG_DEBUG("log op output shape element number is zero.");
+    OP_LOGD(kLog, "log op output shape element number is zero.");
     return KERNEL_STATUS_OK;
   }
 
   auto input_type = ctx.Input(0)->GetDataType();
   auto output_type = ctx.Output(0)->GetDataType();
-  uint32_t ret;
   try {
       ret = log_calls.at(input_type).at(output_type)(ctx, base_, shift_, scale_);
   } catch (const std::out_of_range &e) {
-      KERNEL_LOG_ERROR("Log op params input x and output y doesn't support tensor "
-                       "types: [%s][%s], e.what:[%s]", DTypeStr(input_type).c_str(),
-                       DTypeStr(output_type).c_str(), e.what());
+      OP_LOGE(kLog, "Log op params input x and output y doesn't support tensor "
+        "types: [%s][%s], e.what:[%s]", DTypeStr(input_type).c_str(),
+        DTypeStr(output_type).c_str(), e.what());
       ret = static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
   }
 

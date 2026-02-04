@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "squared_difference_aicpu.h"
-
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
@@ -23,23 +23,26 @@ const int64_t kParallelDataNumMid = 32 * 1024;
 const int64_t kParallelDataNumSameShape = 7 * 1024;
 const int64_t kParallelDataNumSameShapeMid = 35 * 1024;
 
-#define SQUAREDDIFFERENCE_COMPUTE_CASE(DTYPE, TYPE, CTX)                  \
-    case (DTYPE): {                                                       \
-        uint32_t result = SquaredDifferenceCompute<TYPE>(CTX);            \
-        if (result != KERNEL_STATUS_OK) {                                 \
-            KERNEL_LOG_ERROR("SquaredDifference kernel compute failed."); \
-            return result;                                                \
-        }                                                                 \
-        break;                                                            \
+#define SQUAREDDIFFERENCE_COMPUTE_CASE(DTYPE, TYPE, CTX)                             \
+    case (DTYPE): {                                                                  \
+        uint32_t result = SquaredDifferenceCompute<TYPE>(CTX);                       \
+        if (result != KERNEL_STATUS_OK) {                                            \
+            OP_LOGE(kSquaredDifference, "SquaredDifference kernel compute failed."); \
+            return result;                                                           \
+        }                                                                            \
+        break;                                                                       \
     }
 } // namespace
 
 namespace aicpu {
 uint32_t SquaredDifferenceCpuKernel::Compute(CpuKernelContext& ctx)
 {
-    KERNEL_HANDLE_ERROR(
-        NormalCheck(ctx, kInputNum, kOutputNum), "SquaredDifference check input and output number failed.");
-    KERNEL_HANDLE_ERROR(SquaredDifferenceCheck(ctx), "SquaredDifference check params failed.");
+    auto ret = NormalCheck(ctx, kInputNum, kOutputNum);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kSquaredDifference,
+        "SquaredDifference check input and output number failed."), ret);
+    ret = SquaredDifferenceCheck(ctx);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kSquaredDifference,
+        "SquaredDifference check params failed."), ret);
     DataType data_type = ctx.Input(0)->GetDataType();
     switch (data_type) {
         SQUAREDDIFFERENCE_COMPUTE_CASE(DT_FLOAT16, Eigen::half, ctx)
@@ -50,7 +53,8 @@ uint32_t SquaredDifferenceCpuKernel::Compute(CpuKernelContext& ctx)
         SQUAREDDIFFERENCE_COMPUTE_CASE(DT_COMPLEX64, std::complex<float>, ctx)
         SQUAREDDIFFERENCE_COMPUTE_CASE(DT_COMPLEX128, std::complex<double>, ctx)
         default:
-            KERNEL_LOG_ERROR("SquaredDifference kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            OP_LOGE(kSquaredDifference, "SquaredDifference kernel data type [%s] not support.",
+                DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;
@@ -80,17 +84,15 @@ uint32_t SquaredDifferenceCpuKernel::SquaredDifferenceCheck(const CpuKernelConte
     Tensor* input_0 = ctx.Input(0);
     Tensor* input_1 = ctx.Input(1);
     Tensor* output = ctx.Output(0);
-    KERNEL_CHECK_NULLPTR(input_0->GetData(), KERNEL_STATUS_PARAM_INVALID, "Get input 0 data failed.")
-    KERNEL_CHECK_NULLPTR(input_1->GetData(), KERNEL_STATUS_PARAM_INVALID, "Get input 1 data failed.")
-    KERNEL_CHECK_NULLPTR(output->GetData(), KERNEL_STATUS_PARAM_INVALID, "Get output data failed")
+    OP_CHECK_IF(input_0->GetData() == nullptr, OP_LOGE(kSquaredDifference, "Get input 0 data failed."), KERNEL_STATUS_PARAM_INVALID);
+    OP_CHECK_IF(input_1->GetData() == nullptr, OP_LOGE(kSquaredDifference, "Get input 1 data failed."), KERNEL_STATUS_PARAM_INVALID);
+    OP_CHECK_IF(output->GetData() == nullptr, OP_LOGE(kSquaredDifference, "Get output data failed"), KERNEL_STATUS_PARAM_INVALID);
     DataType input0_type = input_0->GetDataType();
     DataType input1_type = input_1->GetDataType();
-    KERNEL_CHECK_FALSE(
-        (input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-        "The data type of input0 [%s] need be same with "
-        "input1 [%s].",
-        DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str())
-    KERNEL_LOG_DEBUG(
+    OP_CHECK_IF((input0_type != input1_type), OP_LOGE(kSquaredDifference,
+        "The data type of input0 [%s] need be same with input1 [%s].",
+        DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str()), KERNEL_STATUS_PARAM_INVALID);
+    OP_LOGD(kSquaredDifference,
         "SquaredDifferenceCpuKernel[%s], input0: size[%lu];"
         "input1: size[%lu], output: size[%lu].",
         ctx.GetOpType().c_str(), input_0->GetDataSize(), input_1->GetDataSize(), output->GetDataSize());
@@ -129,7 +131,7 @@ void SquaredDifferenceCpuKernel::SpecialCompute(
             }
             break;
         default:
-            KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+            OP_LOGW(kSquaredDifference, "Invalid type [%d]", static_cast<int32_t>(type));
             break;
     }
 }
@@ -166,9 +168,8 @@ uint32_t SquaredDifferenceCpuKernel::NoBcastCompute(const CpuKernelContext& ctx)
         if (static_cast<int>(max_core_num) == 0) {
             return KERNEL_STATUS_PARAM_INVALID;
         }
-        KERNEL_HANDLE_ERROR(
-            CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_squareddifference),
-            "SquaredDifference Compute failed.")
+        auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_squareddifference);
+        OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kSquaredDifference, "SquaredDifference Compute failed."), ret);
     } else {
         SpecialCompute<T>(type, 0, data_num, in0, in1, out);
     }
@@ -205,9 +206,8 @@ uint32_t SquaredDifferenceCpuKernel::BcastCompute(const CpuKernelContext& ctx, c
         if (static_cast<int>(max_core_num) == 0) {
             return KERNEL_STATUS_PARAM_INVALID;
         }
-        KERNEL_HANDLE_ERROR(
-            CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_squareddifference),
-            "SquaredDifference Compute failed.")
+        auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_squareddifference);
+        OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kSquaredDifference, "SquaredDifference Compute failed."), ret);
     } else {
         for (int64_t i = 0; i < data_num; ++i) {
             auto diff = *(in0 + bcast.GetBroadcastXIndex(i)) - *(in1 + bcast.GetBroadcastYIndex(i));
@@ -235,7 +235,7 @@ uint32_t SquaredDifferenceCpuKernel::SquaredDifferenceCompute(const CpuKernelCon
     } else {
         Bcast bcast(input0_shape, input1_shape);
         if (!bcast.IsValid()) {
-            KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+            OP_LOGE(kSquaredDifference, "[%s] broadcast failed.", ctx.GetOpType().c_str());
             return KERNEL_STATUS_PARAM_INVALID;
         }
 

@@ -9,7 +9,7 @@
  */
 
 #include "add_aicpu.h"
-
+#include "log/log.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
 #include "cpu_kernel_utils.h"
@@ -23,7 +23,7 @@ uint32_t CheckPermissionType(const CpuKernelContext &ctx) {
   const DataType input1_data_type = ctx.Input(kSecondInputIndex)->GetDataType();
   const DataType output_data_type = ctx.Output(kFirstOutputIndex)->GetDataType();
   if (input0_data_type != output_data_type) {
-    KERNEL_LOG_ERROR("Output must have the same type as input, but got input0[%s] input1[%s] output[%s].",
+    OP_LOGE(kAdd, "Output must have the same type as input, but got input0[%s] input1[%s] output[%s].",
                      DTypeStr(input0_data_type).c_str(), DTypeStr(input1_data_type).c_str(),
                      DTypeStr(output_data_type).c_str());
     return KERNEL_STATUS_PARAM_INVALID;
@@ -32,12 +32,14 @@ uint32_t CheckPermissionType(const CpuKernelContext &ctx) {
 }
 
 uint32_t AddCpuKernel::Compute(CpuKernelContext &ctx) {
-  KERNEL_HANDLE_ERROR(NormalMathCheck(ctx), "Normal match check params failed.");
-  KERNEL_HANDLE_ERROR(CheckPermissionType(ctx), "Type permission check failed.");
+  auto ret = NormalMathCheck(ctx);
+  OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kAdd, "Normal match check params failed."), ret);
+  ret = CheckPermissionType(ctx);
+  OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kAdd, "Type permission check failed."), ret);
   Tensor *input0 = ctx.Input(kFirstInputIndex);
   Tensor *input1 = ctx.Input(kSecondInputIndex);
   if ((input0->GetDataSize() == 0) || (input1->GetDataSize() == 0)) {
-    KERNEL_LOG_INFO("[%s] Input is empty tensor.", ctx.GetOpType().c_str());
+    OP_LOGI(kAdd, "[%s] Input is empty tensor.", ctx.GetOpType().c_str());
     return KERNEL_STATUS_OK;
   }
 
@@ -71,7 +73,7 @@ uint32_t AddCpuKernel::Compute(CpuKernelContext &ctx) {
     case DT_COMPLEX128:
       return AddCompute<std::complex<double>>(ctx);
     default:
-      KERNEL_LOG_ERROR("[%s] Data type of input is not support, input data type is [%s].",
+      OP_LOGE(kAdd, "[%s] Data type of input is not support, input data type is [%s].",
                        ctx.GetOpType().c_str(), DTypeStr(input0_data_type).c_str());
       return KERNEL_STATUS_PARAM_INVALID;
   }
@@ -84,16 +86,13 @@ uint32_t AddCpuKernel::AddCompute(const CpuKernelContext &ctx) const{
   calc_info.input_1 = ctx.Input(kSecondInputIndex);
   calc_info.output = ctx.Output(kFirstOutputIndex);
 
-  KERNEL_CHECK_NULLPTR(calc_info.input_0->GetData(),
-                       KERNEL_STATUS_PARAM_INVALID, "[%s] Get input[0] data failed",
-                       ctx.GetOpType().c_str())
-  KERNEL_CHECK_NULLPTR(calc_info.input_1->GetData(),
-                       KERNEL_STATUS_PARAM_INVALID, "[%s] Get input[1] data failed",
-                       ctx.GetOpType().c_str())
-  KERNEL_CHECK_NULLPTR(calc_info.output->GetData(), KERNEL_STATUS_PARAM_INVALID,
-                       "[%s] Get output data failed", ctx.GetOpType().c_str())
-
-  KERNEL_LOG_INFO(
+  OP_CHECK_IF((calc_info.input_0->GetData() == nullptr),
+    OP_LOGE(kAdd, "Get input[0] data failed."), KERNEL_STATUS_PARAM_INVALID);
+  OP_CHECK_IF((calc_info.input_1->GetData() == nullptr),
+    OP_LOGE(kAdd, "Get input[1] data failed."), KERNEL_STATUS_PARAM_INVALID);
+  OP_CHECK_IF((calc_info.output->GetData() == nullptr),
+    OP_LOGE(kAdd, "Get output data failed."), KERNEL_STATUS_PARAM_INVALID);
+  OP_LOGI(kAdd,
       "[%s] Input[0] data size is [%lu], input[1] data size is [%lu], "
       "output data size is [%lu].",
       ctx.GetOpType().c_str(), calc_info.input_0->GetDataSize(),
@@ -101,7 +100,7 @@ uint32_t AddCpuKernel::AddCompute(const CpuKernelContext &ctx) const{
   // broadcast input
   Bcast bcast;
   if (bcast.GenerateBcastInfo(calc_info) != KERNEL_STATUS_OK) {
-    KERNEL_LOG_ERROR("[%s] Generate broadcast info failed.", ctx.GetOpType().c_str());
+    OP_LOGE(kAdd, "[%s] Generate broadcast info failed.", ctx.GetOpType().c_str());
     return KERNEL_STATUS_PARAM_INVALID;
   }
   bcast.GetBcastVec(calc_info);
@@ -137,7 +136,7 @@ uint32_t AddCpuKernel::AddCalculateWithRankCheck(const CpuKernelContext &ctx, BC
     case kRank8:
       return AddCalculateWithAlignedCheck<kRank8, T>(ctx, calc_info);
     default:
-      KERNEL_LOG_ERROR("[%s] Rank of output should less than 8 but get [%zu].",
+      OP_LOGE(kAdd, "[%s] Rank of output should less than 8 but get [%zu].",
                        ctx.GetOpType().c_str(), calc_info.shape_out.size());
       return KERNEL_STATUS_PARAM_INVALID;
   }

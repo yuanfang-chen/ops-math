@@ -15,6 +15,7 @@
 #include "equal_aicpu.h"
 
 #include "Eigen/Core"
+#include "log/log.h"
 #include "unsupported/Eigen/CXX11/Tensor"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
@@ -28,13 +29,13 @@ const int64_t kParallelDataNum = 6 * 1024;
 const int64_t kParallelDataNumSameShape = 7 * 1024;
 
 #define EQUAL_COMPUTE_CASE(DTYPE, TYPE, CTX)                                    \
- case (DTYPE): {                                                               \
-   uint32_t result = EqualCompute<TYPE>(CTX);                                  \
-   if (result != KERNEL_STATUS_OK) {                                           \
-     KERNEL_LOG_ERROR("Equal kernel compute failed , result = [%d].", result); \
-     return result;                                                            \
-   }                                                                           \
-   break;                                                                      \
+ case (DTYPE): {                                                                \
+   uint32_t result = EqualCompute<TYPE>(CTX);                                   \
+   if (result != KERNEL_STATUS_OK) {                                            \
+     OP_LOGE(kEqual, "Equal kernel compute failed , result = [%d].", result);   \
+     return result;                                                             \
+   }                                                                            \
+   break;                                                                       \
  }
 }
 
@@ -56,8 +57,8 @@ uint32_t BcastCompute(const CpuKernelContext &ctx, const Bcast &bcast) {
                EqualImpl(*(x1 + bcast.GetBroadcastXIndex(i)), *(x2 + bcast.GetBroadcastYIndex(i)), (out + i));
            }
        };
-       KERNEL_HANDLE_ERROR(CpuKernelUtils::ParallelFor(ctx, data_num, 1, sharder_equal),
-                           "Equal Compute failed.")
+       auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, 1, sharder_equal);
+       OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kEqual, "Equal Compute failed"), ret);
    } else {
        for (int64_t i = 0; i < data_num; ++i) {
            EqualImpl(*(x1 + bcast.GetBroadcastXIndex(i)), *(x2 + bcast.GetBroadcastYIndex(i)), (out + i));
@@ -88,7 +89,7 @@ void SpecialCompute(BcastShapeType type, int64_t start, int64_t end, const CpuKe
            }
            break;
        default:
-           KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+           OP_LOGW(kEqual, "Invalid type [%d]", static_cast<int32_t>(type));
    }
 }
 
@@ -103,8 +104,8 @@ uint32_t NoBcastCompute(const CpuKernelContext &ctx) {
        auto sharder_equal = [&type, &ctx](int64_t start, int64_t end) {
            SpecialCompute<T>(type, start, end, ctx);
        };
-       KERNEL_HANDLE_ERROR(CpuKernelUtils::ParallelFor(ctx, data_num, 1, sharder_equal),
-                           "Equal Compute failed.")
+       auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, 1, sharder_equal);
+       OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kEqual, "Equal Compute failed"), ret);
    } else {
        SpecialCompute<T>(type, 0, data_num, ctx);
    }
@@ -118,9 +119,8 @@ uint32_t EqualCompute(const CpuKernelContext &ctx) {
    Tensor *tensorx2 = ctx.Input(1);
    auto shapex2 = tensorx2->GetTensorShape()->GetDimSizes();
    Tensor *output = ctx.Output(0);
-   KERNEL_LOG_INFO("CpuKernel[%s], input x1 : size[%lu], input x2: size[%lu], output: size[%lu]",
-                   ctx.GetOpType().c_str(), tensorx1->GetDataSize(),
-                   tensorx2->GetDataSize(), output->GetDataSize());
+   OP_LOGI(kEqual, "CpuKernel[%s], input x1 : size[%lu], input x2: size[%lu], output: size[%lu]",
+    ctx.GetOpType().c_str(), tensorx1->GetDataSize(), tensorx2->GetDataSize(), output->GetDataSize());
 
    bool no_need_bcast = (shapex1 == shapex2) || (tensorx1->NumElements() == 1) ||
                         (tensorx2->NumElements() == 1);
@@ -130,21 +130,20 @@ uint32_t EqualCompute(const CpuKernelContext &ctx) {
 
    Bcast bcast(shapex1, shapex2);
    if (!bcast.IsValid()) {
-       KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+       OP_LOGE(kEqual, "[%s] broadcast failed.", ctx.GetOpType().c_str());
        return KERNEL_STATUS_PARAM_INVALID;
    }
    return BcastCompute<T>(ctx, bcast);
 }
 
 uint32_t EqualCpuKernel::Compute(CpuKernelContext &ctx) {
-   // check params
-   KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum), "Check Equal params failed.");
+   auto ret = NormalCheck(ctx, kInputNum, kOutputNum);
+   OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kEqual, "Check Equal params failed."), ret);
 
    DataType x1_type = ctx.Input(0)->GetDataType();
    DataType x2_type = ctx.Input(1)->GetDataType();
-   KERNEL_CHECK_FALSE((x1_type == x2_type), KERNEL_STATUS_PARAM_INVALID,
-                      "DataType of x1 [%d] should be same as x2 [%d].",
-                      static_cast<int32_t>(x1_type), static_cast<int32_t>(x2_type))
+   OP_CHECK_IF((x1_type != x2_type), OP_LOGE(kEqual, "DataType of x1 [%d] should be same as x2 [%d].",
+    static_cast<int32_t>(x1_type), static_cast<int32_t>(x2_type)), KERNEL_STATUS_PARAM_INVALID);
    switch (x1_type) {
        EQUAL_COMPUTE_CASE(DT_INT8, int8_t, ctx)
        EQUAL_COMPUTE_CASE(DT_INT16, int16_t, ctx)
@@ -158,7 +157,7 @@ uint32_t EqualCpuKernel::Compute(CpuKernelContext &ctx) {
        EQUAL_COMPUTE_CASE(DT_COMPLEX64, std::complex<float>, ctx)
        EQUAL_COMPUTE_CASE(DT_COMPLEX128, std::complex<double>, ctx)
        default:
-           KERNEL_LOG_WARN("Equal kernel data type [%u] not support.", x1_type);
+           OP_LOGW(kEqual, "Equal kernel data type [%u] not support.", x1_type);
            return KERNEL_STATUS_PARAM_INVALID;
    }
    return KERNEL_STATUS_OK;
