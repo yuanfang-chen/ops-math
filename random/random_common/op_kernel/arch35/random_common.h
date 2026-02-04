@@ -16,9 +16,11 @@
 #ifndef STATELESS_RANDPERM_RANDOM_H
 #define STATELESS_RANDPERM_RANDOM_H
 
+#define CURAND_2POW32_INV (2.3283064e-10f)
+
 #include "kernel_operator.h"
 
-namespace StatelessRandperm {
+namespace StatelessRandCommon {
 using namespace AscendC;
 
 constexpr uint16_t ALG_KEY_SIZE = 2;
@@ -295,5 +297,11 @@ __aicore__ inline void ConvertToTorch(T* output, const uint32_t* results)
     CopyArray2(output, torch);
 }
 
-} // namesapce StatelessRandperm
+//todo 1)返回应该是float类型， 3prob和results区分数据类型
+__aicore__ inline crandUniform4(unit32_t& randNum, float32_t& prob)
+{
+    randNum = (randNum * CURAND_2POW32_INV + (CURAND_2POW32_INV / 2.0f) > prob) ? 1: 0;
+}
+
+} // namesapce StatelessRandCommon
 #endif
