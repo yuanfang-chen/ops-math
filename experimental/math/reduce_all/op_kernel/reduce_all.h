@@ -319,7 +319,7 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
     }
 
     LocalTensor<half> workLocal = workBuf_.Get<half>();
-    LocalTensor<int8_t> tmpLocal = tmpBuf_.Get<int8_t>();
+    LocalTensor<half> tmpLocal = tmpBuf_.Get<half>();
     LocalTensor<half> reduceLocal = minBuf_.Get<half>();
 
     // KR: [K][R]
@@ -341,9 +341,9 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
         Abs(workLocal, workLocal, currentTileSize);
         inputQueue_.FreeTensor(inputLocal);
 
-        ReduceSum(reduceLocal, workLocal, tmpLocal, currentTileSize);
-        half sum = reduceLocal.GetValue(0);
-        if ((float)sum >= (float)currentTileSize) {
+        ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
+        half minVal = reduceLocal.GetValue(0);
+        if ((float)minVal == 1.0f) {
             processedCount += currentTileSize;
             continue;
         }
