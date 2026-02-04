@@ -52,13 +52,16 @@ option(OP_KERNEL_UT "Enable kernel ut" OFF)
 option(OP_KERNEL_AICPU_UT "Enable aicpu kernel ut" OFF)
 option(UT_TEST_ALL "Enable all ut" OFF)
 set(BISHENG_FLAGS "" CACHE STRING "bisheng compiler flags")
+set(TILING_KEY "" CACHE STRING " tiling key")
 set(BUILD_MODE "" CACHE STRING "build mode -O0/O1/O2/O3")
 set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled")
-set(CANN_3RD_LIB_PATH ${PROJECT_SOURCE_DIR}/third_party CACHE STRING "cann third party lib path")
+if(NOT CANN_3RD_LIB_PATH)
+  set(CANN_3RD_LIB_PATH ${PROJECT_SOURCE_DIR}/third_party CACHE STRING "cann third party lib path")
+endif()
 # 指定编译的算子
 set(ASCEND_OP_NAME "" CACHE STRING "operators that designated for compilation")
 set(VENDOR_NAME "custom" CACHE STRING "vendor name")
-set(ASCEND_ALL_COMPUTE_UNIT "ascend031;ascend035;ascend630;ascend610lite;ascend310b;ascend310p;ascend910;ascend910b;ascend910_93;ascend910_95;kirinx90")
+set(ASCEND_ALL_COMPUTE_UNIT "ascend031;ascend035;ascend630;ascend610lite;ascend310b;ascend310p;ascend910;ascend910b;ascend910_93;ascend950;kirinx90;kirin9030;mc62cm12a")
 
 if("${BUILD_MODE}" STREQUAL "-O0" OR "${BUILD_MODE}" STREQUAL "-O1" OR
    "${BUILD_MODE}" STREQUAL "-O2" OR "${BUILD_MODE}" STREQUAL "-O3"

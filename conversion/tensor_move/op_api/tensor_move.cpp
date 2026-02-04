@@ -51,6 +51,7 @@ static bool IsAiCoreSupport(const aclTensor* self)
     if (curArch == NpuArch::DAV_2201) {
         return op::CheckType(dataType, AICORE_DTYPE_SUPPORT_LIST_910B);
     }
+
     if (op::IsRegBase(curArch)) {
         return op::CheckType(dataType, AICORE_DTYPE_SUPPORT_LIST_REGBASE);
     }
@@ -76,7 +77,8 @@ bool IsCopyNpuToNpu(const aclTensor* x)
 {
     auto dataSize = static_cast<uint64_t>(x->GetViewShape().GetShapeSize()) * op::TypeSize(x->GetDataType());
     auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == op::SocVersion::ASCEND910B || socVersion == op::SocVersion::ASCEND910_93) {
+    if (socVersion == op::SocVersion::ASCEND910B || socVersion == op::SocVersion::ASCEND910_93
+        || socVersion == op::SocVersion::ASCEND950) {
         return static_cast<int64_t>(dataSize) <= DATA_LIMIT_910B;
     }
     if (socVersion == op::SocVersion::ASCEND910) {
