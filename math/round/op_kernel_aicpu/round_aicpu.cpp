@@ -105,7 +105,7 @@ bool RoundCpuKernel::CheckSupported(DataType input_type) const {
     case DT_INT64:
       return true;
     default:
-      KERNEL_LOG_ERROR("Unsupported input data type[%d]", static_cast<int32_t>(input_type));
+      OP_LOGE(kRound, "Unsupported input data type[%d]", static_cast<int32_t>(input_type));
       return false;
   }
 }
@@ -151,7 +151,7 @@ uint32_t RoundCpuKernel::Compute(CpuKernelContext &ctx) {
                        static_cast<int64_t *>(outputdata), decimals);
       break;
     default:
-      KERNEL_LOG_ERROR("Unsupported input data type[%d]", static_cast<int32_t>(inputtype));
+      OP_LOGE(kRound, "Unsupported input data type[%d]", static_cast<int32_t>(inputtype));
       return KERNEL_STATUS_PARAM_INVALID;
   }
   return ret;

@@ -15,6 +15,7 @@
 #include <iterator>
 #include <numeric>
 #include <vector>
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
@@ -27,14 +28,14 @@ const int64_t kParallelNum = static_cast<int64_t>(2 * 1024);
 const char *const kCross = "Cross";
 const int64_t kThreeNum = 3;
 const int64_t kDimDef = static_cast<int64_t>(-65530);
-#define CROSS_COMPUTE_CASE(DTYPE, TYPE, CTX)                 \
-  case (DTYPE): {                                            \
-    uint32_t result = CrossBcastCompute<TYPE>(CTX);               \
-    if (result != static_cast<uint32_t>(KERNEL_STATUS_OK)) { \
-      KERNEL_LOG_ERROR("Cross kernel compute failed.");      \
-      return result;                                         \
-    }                                                        \
-    break;                                                   \
+#define CROSS_COMPUTE_CASE(DTYPE, TYPE, CTX)                  \
+  case (DTYPE): {                                             \
+    uint32_t result = CrossBcastCompute<TYPE>(CTX);           \
+    if (result != static_cast<uint32_t>(KERNEL_STATUS_OK)) {  \
+      OP_LOGE(kCross, "Cross kernel compute failed.");        \
+      return result;                                          \
+    }                                                         \
+    break;                                                    \
   }
 }  // namespace
 
@@ -51,14 +52,13 @@ KernelStatus CrossCpuKernel::GetDimAndCheck(const CpuKernelContext &ctx, const B
         break;
       }
       if ((i == (rank - 1)) && (shape_out[i] != kThreeNum)) {
-        KERNEL_LOG_ERROR("The size of inputs dim should be 3,but got [%ld].",
-                         shape_out[i]);
+        OP_LOGE(kCross, "The size of inputs dim should be 3,but got [%ld].", shape_out[i]);
         return KERNEL_STATUS_PARAM_INVALID;
       }
     }
   }
   if ((dim_ < (-rank)) || (dim_ > (rank - 1))) {
-    KERNEL_LOG_ERROR("dim should between [%ld] and [%ld],but got [%ld].",
+    OP_LOGE(kCross, "dim should between [%ld] and [%ld],but got [%ld].",
                      -rank,
                      rank - 1, dim_);
     return KERNEL_STATUS_PARAM_INVALID;
@@ -67,8 +67,8 @@ KernelStatus CrossCpuKernel::GetDimAndCheck(const CpuKernelContext &ctx, const B
     dim_ = rank + dim_;
   }
   if (shape_out[dim_] != kThreeNum) {
-    KERNEL_LOG_ERROR("The size of inputs dim should be 3,but got [%ld].",
-                     shape_out[dim_]);
+    OP_LOGE(kCross, "The size of inputs dim should be 3,but got [%ld].",
+      shape_out[dim_]);
     return KERNEL_STATUS_PARAM_INVALID;
   }
   return KERNEL_STATUS_OK;
@@ -93,8 +93,8 @@ uint32_t CrossCpuKernel::Compute(CpuKernelContext &ctx) {
     CROSS_COMPUTE_CASE(DT_COMPLEX64, std::complex<float>, ctx);
     CROSS_COMPUTE_CASE(DT_COMPLEX128, std::complex<double>, ctx);
     default:
-      KERNEL_LOG_ERROR("Cross kernel data type [%s] not support.",
-                       DTypeStr(output_type).c_str());
+      OP_LOGE(kCross, "Cross kernel data type [%s] not support.",
+        DTypeStr(output_type).c_str());
       return static_cast<uint32_t>(KERNEL_STATUS_PARAM_INVALID);
   }
   return static_cast<uint32_t>(KERNEL_STATUS_OK);
@@ -212,7 +212,7 @@ uint32_t CrossCpuKernel::CrossBcastCompute(const CpuKernelContext &ctx) {
   KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
                      "DataType of x1 [%d] should be same as x2 [%d].",
                      static_cast<int32_t>(input0_type), static_cast<int32_t>(input1_type))
-  KERNEL_LOG_INFO("CpuKernel[%s], input x1 : addr[%p], size[%lu];"
+  OP_LOGI("CpuKernel[%s], input x1 : addr[%p], size[%lu];"
       "input x2: addr[%p], size[%lu];"
       "output: addr[%p], size[%lu].",
       ctx.GetOpType().c_str(), calc_info.input_0->GetData(),

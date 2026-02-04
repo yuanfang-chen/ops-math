@@ -83,7 +83,7 @@ uint32_t GreaterCpuKernel::DoCompute(const CpuKernelContext &ctx) {
 
   Bcast bcast(input0_shape_sizes, input1_shape_sizes);
   if (!bcast.IsValid()) {
-    KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+    OP_LOGE("[%s] broadcast failed.", ctx.GetOpType().c_str());
     return KERNEL_STATUS_PARAM_INVALID;
   }
   int32_t rank = static_cast<int32_t>(bcast.XReshape().size());
@@ -105,7 +105,7 @@ uint32_t GreaterCpuKernel::DoCompute(const CpuKernelContext &ctx) {
     case kDim8:
       return BroadcastCompute<T, kDim8>(input0, input1, output, bcast);
     default:
-      KERNEL_LOG_ERROR("Rank[%d] broadcast Compute not support.", rank);
+      OP_LOGE("Rank[%d] broadcast Compute not support.", rank);
       return KERNEL_STATUS_PARAM_INVALID;
   }
 }
@@ -114,7 +114,7 @@ uint32_t GreaterCpuKernel::Compute(CpuKernelContext &ctx) {
   KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum),
                       "Check Greater params failed.");
   DataType input0_data_type = ctx.Input(0)->GetDataType();
-  KERNEL_LOG_INFO("%s op input[x1] data type is [%s].", kGreater,
+  OP_LOGI("%s op input[x1] data type is [%s].", kGreater,
                   DTypeStr(input0_data_type).c_str());
   uint32_t ret = KERNEL_STATUS_OK;
   switch (input0_data_type) {
@@ -152,7 +152,7 @@ uint32_t GreaterCpuKernel::Compute(CpuKernelContext &ctx) {
       ret = DoCompute<uint8_t>(ctx);
       break;
     default:
-      KERNEL_LOG_ERROR("Unsupported input[x1] data type[%s]",
+      OP_LOGE("Unsupported input[x1] data type[%s]",
                        DTypeStr(input0_data_type).c_str());
       ret = KERNEL_STATUS_PARAM_INVALID;
   }

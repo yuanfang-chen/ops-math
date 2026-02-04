@@ -13,7 +13,7 @@
 #include <complex>
 #include <cstdint>
 #include "Eigen/Dense"
-
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
 #include "kernel_util.h"
@@ -54,12 +54,12 @@ uint32_t InvGradCpuKernel::Compute(CpuKernelContext &ctx) {
       result = InvGradCompute<std::complex<double>>(ctx);
       break;
     default:
-      KERNEL_LOG_ERROR("InvGrad kernel data type [%s] not support.",
-                       DTypeStr(data_type).c_str());
+      OP_LOGE(kInvGrad, "InvGrad kernel data type [%s] not support.",
+        DTypeStr(data_type).c_str());
       return KERNEL_STATUS_PARAM_INVALID;
   }
   if (result != KERNEL_STATUS_OK) {
-    KERNEL_LOG_ERROR("InvGrad kernel compute failed.");
+    OP_LOGE(kInvGrad, "InvGrad kernel compute failed.");
   }
   return result;
 }
@@ -76,7 +76,7 @@ uint32_t InvGradCpuKernel::InvGradParamCheck(const CpuKernelContext &ctx) const 
                      "input1 [%s].",
                      DTypeStr(input0_type).c_str(),
                      DTypeStr(input1_type).c_str())
-  KERNEL_LOG_DEBUG(
+  OP_LOGD(
       "InvGradCpuKernel[%s], input0: size[%lu];"
       "input1: size[%lu], output: size[%lu].",
       ctx.GetOpType().c_str(), input_0->GetDataSize(), input_1->GetDataSize(),
@@ -144,7 +144,7 @@ uint32_t InvGradCpuKernel::InvGradCompute(const CpuKernelContext &ctx) const {
   int64_t input1_elements_nums = input1_tensor->NumElements();
   // elements numbers check
   if (input0_elements_nums != input1_elements_nums) {
-    KERNEL_LOG_WARN("Invalid element numbers, got[%d] and [%d]",
+    OP_LOGW("Invalid element numbers, got[%d] and [%d]",
                     static_cast<int32_t>(input0_elements_nums),
                     static_cast<int32_t>(input1_elements_nums));
     return KERNEL_STATUS_PARAM_INVALID;
