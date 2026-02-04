@@ -30,7 +30,7 @@ extern "C" __global__ __aicore__ void drop_out_do_mask_v3(
     AscendC::TPipe pipe;
     if (TILING_KEY_IS(DROP_OUT_GEN_MASK_V3_TILING_KEY)) {
         DropOutDoMaskV3::DropOutDoMaskV3Op<DTYPE_X> op(&pipe, &tilingData);
-        op.Init(x, mask, prob, y);
+        op.Init(x, mask, y);
         op.Process();
     }
 }

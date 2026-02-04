@@ -28,7 +28,7 @@ class DropOutDoMaskV3Op : public RandomKernelBaseOp
 {
 public:
     __aicore__ inline DropOutDoMaskV3Op(TPipe* pipe, const RandomUnifiedTilingDataStruct* __restrict tilingData) : RandomKernelBaseOp(tilingData),pipePtr_(pipe){};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR mask, GM_ADDR prob, GM_ADDR y);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR mask, GM_ADDR y);
     __aicore__ inline void Process();
 
 private:
@@ -140,7 +140,7 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::doMaskB16(
 }
 
 template <typename T>
-__aicore__ inline void DropOutDoMaskV3Op<T>::Init(GM_ADDR x, GM_ADDR mask, GM_ADDR prob, GM_ADDR y)
+__aicore__ inline void DropOutDoMaskV3Op<T>::Init(GM_ADDR x, GM_ADDR mask, GM_ADDR y)
 {
     //Parsetiling data
     VarsInit();
@@ -174,13 +174,7 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Init(GM_ADDR x, GM_ADDR mask, GM_AD
     // } else if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
     //     prob_ = AscendC::ToFloat(probInputGm_.GetValue(0));
     // }
-    if constexpr (AscendC::IsSameType<T, float>::value) {
-        prob_ = tiling_->keepProb;
-    } else if constexpr (AscendC::IsSameType<T, half>::value) {
-        prob_ = static_cast<float>(tiling_->keepProb);
-    } else if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
-        prob_ = AscendC::ToFloat(tiling_->keepProb);
-    }
+    prob_ = tiling_->keepProb;
 }
 
 template <typename T>
