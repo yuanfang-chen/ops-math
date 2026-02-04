@@ -20,5 +20,6 @@ using namespace ge;
 using namespace Ops::Base;
 namespace ops
 {
+    
 IMPL_OP_INFERSHAPE(Abs).InferShape(InferShape4Elewise);
 }  // namespace ops
