@@ -98,12 +98,16 @@ static bool CheckShape(const aclTensor *input, const aclTensor *sigma, const acl
     vShapeExpected.AppendDim(n);
     vShapeExpected.AppendDim(k);
   }
-  OP_CHECK(uShapeExpected == u->GetViewShape(),
-           OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Shape of output tensor u is invalid."), return false);
   OP_CHECK(sigmaShapeExpected == sigma->GetViewShape(),
            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Shape of output tensor sigma is invalid."), return false);
-  OP_CHECK(vShapeExpected == v->GetViewShape(),
-           OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Shape of output tensor v is invalid."), return false);
+  // computeUV为false时，不再校验输入U、V的shape
+  if (computeUV) {
+    OP_CHECK(uShapeExpected == u->GetViewShape(),
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Shape of output tensor u is invalid."), return false);
+    
+    OP_CHECK(vShapeExpected == v->GetViewShape(),
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Shape of output tensor v is invalid."), return false);
+  }
   return true;
 }
 
@@ -147,11 +151,12 @@ aclnnStatus aclnnSvdGetWorkspaceSize(const aclTensor *input, const bool fullMatr
   // 将计算结果xxxOut拷贝到输出xxx上，xxx可能是非连续的tensor
   auto sigmaViewCopyResult = l0op::ViewCopy(sigmaOut, sigma, uniqueExecutor.get());
   CHECK_RET(sigmaViewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  auto uViewCopyResult = l0op::ViewCopy(uOut, u, uniqueExecutor.get());
-  CHECK_RET(uViewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-  auto vViewCopyResult = l0op::ViewCopy(vOut, v, uniqueExecutor.get());
-  CHECK_RET(vViewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
+  if (computeUV) {
+    auto uViewCopyResult = l0op::ViewCopy(uOut, u, uniqueExecutor.get());
+    CHECK_RET(uViewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto vViewCopyResult = l0op::ViewCopy(vOut, v, uniqueExecutor.get());
+    CHECK_RET(vViewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  }
   // 获取计算过程中需要使用的workspace大小
   *workspaceSize = uniqueExecutor->GetWorkspaceSize();
   uniqueExecutor.ReleaseTo(executor);
