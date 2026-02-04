@@ -16,7 +16,7 @@
 #include <unsupported/Eigen/CXX11/Tensor>
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 #include "utils/kernel_util.h"
 
@@ -162,7 +162,7 @@ uint32_t GetInputAndCheck(const CpuKernelContext& ctx)
     auto dtype = x_tensor->GetDataType();
     if ((dtype != min_tensor->GetDataType()) || (dtype != max_tensor->GetDataType()) ||
         (dtype != y_tensor->GetDataType())) {
-        KERNEL_LOG_ERROR(
+        OP_LOGE(kClipByValueV2,
             "dtype is not same, x dtype is [%s], clip_value_min dtype is [%s], "
             "clip_value_max dtype is [%s], y dtype is [%s]",
             DTypeStr(dtype).c_str(), DTypeStr(min_tensor->GetDataType()).c_str(),
@@ -171,7 +171,7 @@ uint32_t GetInputAndCheck(const CpuKernelContext& ctx)
     }
 
     if (x_tensor->NumElements() != y_tensor->NumElements()) {
-        KERNEL_LOG_ERROR(
+        OP_LOGE(kClipByValueV2,
             "The numelements of the x [%ld] need be the same as the y [%ld].", x_tensor->NumElements(),
             y_tensor->NumElements());
         return KERNEL_STATUS_PARAM_INVALID;
@@ -185,7 +185,7 @@ uint32_t GetInputAndCheck(const CpuKernelContext& ctx)
     auto min_shape = min_tensor->GetTensorShape()->GetDimSizes();
     auto max_shape = max_tensor->GetTensorShape()->GetDimSizes();
     if (x_shape != min_shape || x_shape != max_shape) {
-        KERNEL_LOG_ERROR(
+        OP_LOGE(kClipByValueV2,
             "input shape is not same, x_shape is [%s], min_shape is [%s], max_shape is [%s]",
             VectorToString(x_shape).c_str(), VectorToString(min_shape).c_str(), VectorToString(max_shape).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
@@ -197,7 +197,7 @@ uint32_t ClipByValueV2CpuKernel::Compute(CpuKernelContext& ctx)
 {
     KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum), "Check ClipByValueV2 params failed.");
     if (ctx.Input(0)->NumElements() == 0) {
-        KERNEL_LOG_INFO("[%s] Input is empty tensor.", ctx.GetOpType().c_str());
+        OP_LOGI(kClipByValueV2, "[%s] Input is empty tensor.", ctx.GetOpType().c_str());
         return KERNEL_STATUS_OK;
     }
 
@@ -208,7 +208,7 @@ uint32_t ClipByValueV2CpuKernel::Compute(CpuKernelContext& ctx)
     if (func != kg_clip_calls.end()) {
         return (func->second)(ctx);
     } else {
-        KERNEL_LOG_ERROR("input type[%d] not support", input_dtype);
+        OP_LOGE(kClipByValueV2, "input type[%d] not support", input_dtype);
         return KERNEL_STATUS_PARAM_INVALID;
     }
 

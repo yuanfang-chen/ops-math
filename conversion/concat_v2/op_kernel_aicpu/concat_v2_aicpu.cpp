@@ -65,7 +65,7 @@ uint32_t ConcatV2CpuKernel::InitConcatV2Params(const CpuKernelContext& ctx)
             memcpy_s(&concat_dim, sizeof(int64_t), concat_dim_data_ptr, sizeof(int64_t)) == EOK,
             KERNEL_STATUS_PARAM_INVALID, "memcpy concat_dim failed.");
     } else {
-        KERNEL_LOG_ERROR("Unsupported concat_dim data type: %d", concat_dim_data_type);
+        OP_LOGE(ConcatV2, "Unsupported concat_dim data type: %d", concat_dim_data_type);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     auto input0_ptr = ctx.Input(0);
@@ -74,7 +74,7 @@ uint32_t ConcatV2CpuKernel::InitConcatV2Params(const CpuKernelContext& ctx)
     KERNEL_CHECK_NULLPTR(input0_shape_ptr, KERNEL_STATUS_PARAM_INVALID, "Get input x0 shape failed.");
     input_dims_ = input0_shape_ptr->GetDims();
     data_type_ = input0_ptr->GetDataType();
-    KERNEL_LOG_INFO("data type[%d]", data_type_);
+    OP_LOGI(ConcatV2, "data type[%d]", data_type_);
     axis_ = concat_dim < 0 ? concat_dim + input_dims_ : concat_dim;
     KERNEL_CHECK_FALSE(
         (axis_ >= 0 && axis_ < input_dims_), KERNEL_STATUS_PARAM_INVALID,
@@ -94,7 +94,7 @@ uint32_t ConcatV2CpuKernel::CheckAndInitParams(const CpuKernelContext& ctx)
 
 uint32_t ConcatV2CpuKernel::Compute(CpuKernelContext& ctx)
 {
-    KERNEL_LOG_INFO("ConcatV2CpuKernel start.");
+    OP_LOGI(ConcatV2, "ConcatV2CpuKernel start.");
     KERNEL_CHECK_FALSE(
         (CheckAndInitParams(ctx) == KERNEL_STATUS_OK), KERNEL_STATUS_PARAM_INVALID, "CheckAndInitParams failed.");
     using ComputeFunc = uint32_t (ConcatV2CpuKernel::*)(CpuKernelContext&);
@@ -118,7 +118,7 @@ uint32_t ConcatV2CpuKernel::Compute(CpuKernelContext& ctx)
 
     auto iter = calls_map.find(data_type_);
     if (iter == calls_map.end()) {
-        KERNEL_LOG_ERROR("Unsupported datatype[%d]", data_type_);
+        OP_LOGE(ConcatV2, "Unsupported datatype[%d]", data_type_);
         return KERNEL_STATUS_PARAM_INVALID;
     }
     ComputeFunc fn = iter->second;
