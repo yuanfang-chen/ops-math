@@ -52,10 +52,33 @@ static const std::initializer_list<op::DataType> INPUT_DTYPE_SUPPORT_LIST_910B =
     op::DataType::DT_INT64, op::DataType::DT_UINT64, op::DataType::DT_BOOL, op::DataType::DT_BF16};
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
+  std::cout << GetCurrentPlatformInfo().GetSocVersion() << std::endl;
+  OP_LOGD("testDtypeError SocVersion is", GetCurrentPlatformInfo().GetSocVersion());
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
       GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+    AscendC::PRINTF("testDtypeError SocVersion is ASCEND910B or ASCEND910_93");
+    std::cout << "cout testDtypeError SocVersion is ASCEND910B or ASCEND910_93" << std::endl;
+    OP_LOGD("OP_LOGD testDtypeError SocVersion is ASCEND910B or ASCEND910_93");
     return ASCEND910B_DTYPE_SUPPORT_LIST;
+  } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
+    AscendC::PRINTF("testDtypeError SocVersion is ASCEND950");
+    std::cout << "cout  SocVersion is ASCEND950" << std::endl;
+    OP_LOGD("OP_LOGD testDtypeError SocVersion is ASCEND950");
+    return ASCEND910B_DTYPE_SUPPORT_LIST;
+  } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950PR_0579) {
+    AscendC::PRINTF("testDtypeError SocVersion is ASCEND950PR_0579");
+    std::cout << "cout  SocVersion is ASCEND950PR_0579" << std::endl;
+    OP_LOGD("OP_LOGD testDtypeError SocVersion is ASCEND950PR_0579");
+    return ASCEND910B_DTYPE_SUPPORT_LIST;
+  } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+      AscendC::PRINTF("testDtypeError SocVersion is ASCEND910_95");
+      std::cout << "cout testDtypeError SocVersion is ASCEND910_95" << std::endl;
+      OP_LOGD("OP_LOGD testDtypeError SocVersion is ASCEND910_95");
+      return ASCEND910B_DTYPE_SUPPORT_LIST;
   } else {
+    AscendC::PRINTF("testDtypeError SocVersion not ASCEND950");
+    std::cout << "cout testDtypeError SocVersion not ASCEND950" << std::endl;
+    OP_LOGD("OP_LOGD testDtypeError SocVersion not ASCEND950");
     return ASCEND910_DTYPE_SUPPORT_LIST;
   }
 }
@@ -78,6 +101,7 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* other, const ac
 }
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other, const aclTensor *out) {
+    OP_LOGD("testDtypeError CheckDtypeValid start!");
     auto outDtypeSupportList = GetDtypeSupportList();
     auto inputDtypeSupportList = GetInputDtypeSupportList();
 
@@ -119,6 +143,7 @@ static bool CheckShape(const aclTensor* self, const aclTensor* other, const aclT
 }
 
 static aclnnStatus CheckParams(const aclTensor* self, const aclTensor* other, const aclTensor* out) {
+    OP_LOGD("testDtypeError CheckParams start!");
     // 1. 检查参数是否为空指针
     CHECK_RET(CheckNotNull(self, other, out), ACLNN_ERR_PARAM_NULLPTR);
 
@@ -141,6 +166,7 @@ static void CheckFormat(const aclTensor* self, const aclTensor* target){
 
 aclnnStatus aclnnLogAddExp2GetWorkspaceSize(const aclTensor* self, const aclTensor* other, aclTensor* out,
                                             uint64_t* workspaceSize, aclOpExecutor** executor) {
+	OP_LOGD("testDtypeError aclnnLogAddExp2GetWorkspaceSize start!");
     OP_CHECK_COMM_INPUT(workspaceSize, executor);
     
     L2_DFX_PHASE_1(aclnnLogAddExp2, DFX_IN(self, other), DFX_OUT(out));
