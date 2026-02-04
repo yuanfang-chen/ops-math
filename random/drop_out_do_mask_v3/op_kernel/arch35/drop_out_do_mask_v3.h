@@ -99,7 +99,7 @@ private:
 template <typename T>
 __aicore__ inline bool DropOutDoMaskV3Op<T>::IsProbEqual(float a, float b)
 {
-    return std::abs(a - b) <= std::numeric_limits<double>::epsilon();
+    return std::abs(a - b) <= std::numeric_limits<float>::epsilon();
 }
 
 template <typename T>
