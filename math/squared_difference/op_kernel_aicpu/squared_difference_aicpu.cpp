@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "squared_difference_aicpu.h"
-
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
@@ -23,14 +23,14 @@ const int64_t kParallelDataNumMid = 32 * 1024;
 const int64_t kParallelDataNumSameShape = 7 * 1024;
 const int64_t kParallelDataNumSameShapeMid = 35 * 1024;
 
-#define SQUAREDDIFFERENCE_COMPUTE_CASE(DTYPE, TYPE, CTX)                  \
-    case (DTYPE): {                                                       \
-        uint32_t result = SquaredDifferenceCompute<TYPE>(CTX);            \
-        if (result != KERNEL_STATUS_OK) {                                 \
-            KERNEL_LOG_ERROR("SquaredDifference kernel compute failed."); \
-            return result;                                                \
-        }                                                                 \
-        break;                                                            \
+#define SQUAREDDIFFERENCE_COMPUTE_CASE(DTYPE, TYPE, CTX)                             \
+    case (DTYPE): {                                                                  \
+        uint32_t result = SquaredDifferenceCompute<TYPE>(CTX);                       \
+        if (result != KERNEL_STATUS_OK) {                                            \
+            OP_LOGE(kSquaredDifference, "SquaredDifference kernel compute failed."); \
+            return result;                                                           \
+        }                                                                            \
+        break;                                                                       \
     }
 } // namespace
 
@@ -50,7 +50,8 @@ uint32_t SquaredDifferenceCpuKernel::Compute(CpuKernelContext& ctx)
         SQUAREDDIFFERENCE_COMPUTE_CASE(DT_COMPLEX64, std::complex<float>, ctx)
         SQUAREDDIFFERENCE_COMPUTE_CASE(DT_COMPLEX128, std::complex<double>, ctx)
         default:
-            KERNEL_LOG_ERROR("SquaredDifference kernel data type [%s] not support.", DTypeStr(data_type).c_str());
+            OP_LOGE(kSquaredDifference, "SquaredDifference kernel data type [%s] not support.",
+                DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;
@@ -90,7 +91,7 @@ uint32_t SquaredDifferenceCpuKernel::SquaredDifferenceCheck(const CpuKernelConte
         "The data type of input0 [%s] need be same with "
         "input1 [%s].",
         DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str())
-    KERNEL_LOG_DEBUG(
+    OP_LOGD(kSquaredDifference,
         "SquaredDifferenceCpuKernel[%s], input0: size[%lu];"
         "input1: size[%lu], output: size[%lu].",
         ctx.GetOpType().c_str(), input_0->GetDataSize(), input_1->GetDataSize(), output->GetDataSize());
@@ -129,7 +130,7 @@ void SquaredDifferenceCpuKernel::SpecialCompute(
             }
             break;
         default:
-            KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+            OP_LOGW(kSquaredDifference, "Invalid type [%d]", static_cast<int32_t>(type));
             break;
     }
 }
@@ -235,7 +236,7 @@ uint32_t SquaredDifferenceCpuKernel::SquaredDifferenceCompute(const CpuKernelCon
     } else {
         Bcast bcast(input0_shape, input1_shape);
         if (!bcast.IsValid()) {
-            KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+            OP_LOGE(kSquaredDifference, "[%s] broadcast failed.", ctx.GetOpType().c_str());
             return KERNEL_STATUS_PARAM_INVALID;
         }
 

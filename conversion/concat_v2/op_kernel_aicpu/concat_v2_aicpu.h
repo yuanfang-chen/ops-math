@@ -16,7 +16,7 @@
 
 #include "cpu_kernel.h"
 #include "cpu_kernel_utils.h"
-#include "log.h"
+#include "log/log.h"
 #include "securec.h"
 #include "status.h"
 #include "unsupported/Eigen/CXX11/Tensor"
@@ -135,7 +135,7 @@ private:
         if (inputs.size() > 0) {
             return ConcatV2Compute<T>(ctx, inputs, output);
         }
-        KERNEL_LOG_INFO("ConcatV2CpuKernel success.");
+        OP_LOGI("ConcatV2", "ConcatV2CpuKernel success.");
         return KERNEL_STATUS_OK;
     }
 
@@ -179,7 +179,7 @@ private:
             size_t copy_size = static_cast<size_t>(size) * sizeof(T);
             auto mem_ret = memcpy_s(rows_ctx.out, copy_size, inp, copy_size);
             if (mem_ret != EOK) {
-                KERNEL_LOG_ERROR("Memcpy size[%zu] from inp[%p] to out[%p] failed.", copy_size, rows_ctx.out, inp);
+                OP_LOGE("ConcatV2", "Memcpy size[%zu] from inp[%p] to out[%p] failed.", copy_size, rows_ctx.out, inp);
                 ret = KERNEL_STATUS_INNER_ERROR;
                 return KERNEL_STATUS_INNER_ERROR;
             }
@@ -204,7 +204,7 @@ private:
                 size_t copy_size = static_cast<size_t>(size) * sizeof(T);
                 auto mem_ret = memcpy_s(rows_ctx.out, copy_size, inp[j], copy_size);
                 if (mem_ret != EOK) {
-                    KERNEL_LOG_ERROR(
+                    OP_LOGE("ConcatV2",
                         "Memcpy size[%zu] from inp[%p] to out[%p] failed.", copy_size, inp[j], rows_ctx.out);
                     ret = KERNEL_STATUS_INNER_ERROR;
                     return KERNEL_STATUS_INNER_ERROR;
@@ -245,7 +245,7 @@ private:
         KERNEL_CHECK_FALSE(
             (result == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR, "ParallelFor exec failed, result[%u].", result);
         KERNEL_CHECK_FALSE((ret == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR, "ConcatV2CpuKernel failed.");
-        KERNEL_LOG_INFO("ConcatV2CpuKernel success.");
+        OP_LOGI("ConcatV2", "ConcatV2CpuKernel success.");
         return KERNEL_STATUS_OK;
     }
 
