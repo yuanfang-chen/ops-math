@@ -65,7 +65,7 @@ private:
     AscendC::TQue<AscendC::TPosition::VECOUT, DOUBLE_BUFFER> yOutputQueue_;
     AscendC::GlobalTensor<T> xInputGm_;
     AscendC::GlobalTensor<uint8_t> maskInputGm_;
-    AscendC::GlobalTensor<T> probInputGm_;
+    // AscendC::GlobalTensor<T> probInputGm_;
     AscendC::GlobalTensor<T> yOutputGm_;
 
     float prob_ = 0.0f;
@@ -147,7 +147,7 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Init(GM_ADDR x, GM_ADDR mask, GM_AD
     // ParseTilingData(tilingDataPtr_);
     xInputGm_.SetGlobalBuffer((__gm__ T*)x);
     maskInputGm_.SetGlobalBuffer((__gm__ uint8_t*)mask);
-    probInputGm_.SetGlobalBuffer((__gm__ T*)prob);
+    // probInputGm_.SetGlobalBuffer((__gm__ T*)prob);
     yOutputGm_.SetGlobalBuffer((__gm__ T*)y);
 
     int64_t normBlockLoop = Ops::Base::CeilDiv(tiling_->normalCoreProNum, tiling_->singleBufferSize);
