@@ -1,32 +1,36 @@
 # aclnnExpand
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/expand)
+
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                       |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 
+
 ## 功能说明
 
-- 算子功能：将输入张量self广播成指定size的张量。
+- 算子功能：将输入tensor广播到指定的shape。如输入tensor的shape为(1, 4)，指定的shape为(2, 4)，则输出是shape为(2, 4)的tensor
 
 - 举例：
 
-    $$
-    \begin{aligned}
-    & self=\begin{bmatrix}
-    3
-    \end{bmatrix}\\
-    & size = \begin{bmatrix}
-    2,2
-    \end{bmatrix}\\
-    & out =\begin{bmatrix}
-    3 & 3\\
-    3 & 3\\
-    \end{bmatrix}\\
-    \end{aligned}
-    $$
+```
+输入x ：[[a,b,c]]，shape：[2,3]
+输出y：[[a,b,c],
+        [a,b,c]]
+```
+
+```
+输入x ：[[5]]，shape：[3,4]
+输出y：[[5,5,5,5],
+        [5,5,5,5],
+        [5,5,5,5]]
+```
+计算时需要满足以下条件：
+从右向左对齐，每个维度要么相等，要么其中一个是1或-1。
 
 ## 函数原型
 
@@ -41,9 +45,12 @@
 
   - self（aclTensor*，计算输入）：表示待广播的目标张量，公式中的self，Device侧的aclTensor。shape支持0-8维，且shape与size满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、UINT8、INT8、INT32、INT64、BOOL。 
+    - <term>Ascend 950PR/Ascend 950DT</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、UINT8、INT8、INT32、INT64、BOOL。
+
   - size（aclIntArray*，计算输入）：广播时指定的size，Host侧的aclIntArray，数据类型支持INT。
   - out（aclTensor*，计算输出）：广播后的张量，Device侧的aclTensor。数据类型需要和self保持一致，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，shape需要满足self的shape根据size的推导结果。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、UINT8、INT8、INT32、INT64、BOOL。
+    - <term>Ascend 950PR/Ascend 950DT</term>：数据类型支持BFLOAT16、FLOAT16、FLOAT、UINT8、INT8、INT32、INT64、BOOL。
   - workspaceSize（uint64_t\*，出参）：返回需要在Device侧申请的workspace大小。
   - executor（aclOpExecutor**，出参）：返回op执行器，包含了算子计算流程。
 
