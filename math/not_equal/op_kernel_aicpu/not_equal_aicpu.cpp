@@ -11,7 +11,7 @@
 #include <iostream>
 #include <cstdint>
 #include "not_equal_aicpu.h"
-
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
@@ -74,7 +74,7 @@ void NotEqualSpecialCompute(BcastShapeType type, int64_t start, int64_t end, con
       }
       break;
     default:
-      KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+      OP_LOGW(kNotEqual, "Invalid type [%d]", static_cast<int32_t>(type));
   }
 }
 
@@ -104,9 +104,9 @@ uint32_t NotEqualCompute(const CpuKernelContext &ctx) {
   Tensor *tensorx2 = ctx.Input(1);
   auto shapex2 = tensorx2->GetTensorShape()->GetDimSizes();
   Tensor *output = ctx.Output(0);
-  KERNEL_LOG_INFO("CpuKernel[%s], input x1 : size[%lu], input x2: size[%lu], output: size[%lu]",
-                   ctx.GetOpType().c_str(), tensorx1->GetDataSize(),
-                   tensorx2->GetDataSize(), output->GetDataSize());
+  OP_LOGI(kNotEqual, "CpuKernel[%s], input x1 : size[%lu], input x2: size[%lu], output: size[%lu]",
+    ctx.GetOpType().c_str(), tensorx1->GetDataSize(),
+    tensorx2->GetDataSize(), output->GetDataSize());
 
   bool no_need_bcast = (shapex1 == shapex2) || (tensorx1->NumElements() == 1) ||
                      (tensorx2->NumElements() == 1);
@@ -116,7 +116,7 @@ uint32_t NotEqualCompute(const CpuKernelContext &ctx) {
 
   Bcast bcast(shapex1, shapex2);
   if (!bcast.IsValid()) {
-    KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+    OP_LOGE(kNotEqual, "[%s] broadcast failed.", ctx.GetOpType().c_str());
     return KERNEL_STATUS_PARAM_INVALID;
   }
   return NotEqualBcastCompute<T>(ctx, bcast);
@@ -126,7 +126,7 @@ template <typename T>
 uint32_t NotEqualComputeCase(const CpuKernelContext &ctx) {
     uint32_t result = NotEqualCompute<T>(ctx);
     if (result != KERNEL_STATUS_OK) {
-        KERNEL_LOG_ERROR("NotEqual kernel compute failed, result = [%d].", result);
+        OP_LOGE(kNotEqual, "NotEqual kernel compute failed, result = [%d].", result);
         return result;
     }
     return KERNEL_STATUS_OK;
@@ -163,7 +163,7 @@ uint32_t NotEqualCpuKernel::Compute(CpuKernelContext &ctx) {
         case DT_BOOL:
             return NotEqualComputeCase<bool>(ctx);
         default:
-            KERNEL_LOG_WARN("NotEqual kernel data type [%u] not support.", x1_type);
+            OP_LOGW(kNotEqual, "NotEqual kernel data type [%u] not support.", x1_type);
             return KERNEL_STATUS_PARAM_INVALID;
     }
 
