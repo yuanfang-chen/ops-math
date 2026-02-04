@@ -45,6 +45,7 @@ operator_group_1:
   - dot
   - equal
   - exp
+  - expand
   - exp_segsum_grad
   - eye
   - floor
