@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -24,24 +24,12 @@ namespace GerDag {
 using namespace AscendC;
 using namespace Ops::Base;
 
+constexpr int CAST_MODE_NONE = 0;
+constexpr int CAST_MODE_RINT = 1;
 
-// 支持float, int32, int64, int16, complex64
+// 支持float16, bfloat16 float, 升精度到float计算
 template <typename T>
 struct GerOp {
-    using InputX1 = Bind<Vec::CopyInBrc<T>, Placeholder::In0<T>>;
-    using InputX2 = Bind<Vec::CopyInBrc<T>, Placeholder::In1<T>>;
-
-    using Y = Bind<Vec::Mul<T>, InputX1, InputX2>;
-
-    using OpCopyOut = Bind<Vec::CopyOut<T>, Placeholder::Out0<T>, Y>;
-    using Outputs = Elems<OpCopyOut>;
-    using MemCfg = MemOptCfg<MemLevel::LEVEL_2>;
-    using OpDag = DAGSch<Outputs, void, MemCfg>;
-};
-
-// 支持float16, bfloat16 升精度计算
-template <typename T>
-struct GerXfp16Op {
     using InputX1 = Bind<Vec::CopyInBrc<T>, Placeholder::In0<T>>;
     using InputX2 = Bind<Vec::CopyInBrc<T>, Placeholder::In1<T>>;
     using CastX1 = Bind<Vec::Cast<float, T, CAST_MODE_NONE>, InputX1>;
@@ -55,6 +43,5 @@ struct GerXfp16Op {
     using MemCfg = MemOptCfg<MemLevel::LEVEL_2>;
     using OpDag = DAGSch<Outputs, void, MemCfg>;
 };
-
 } // namespace GerDag
 #endif // GER_DAG_H

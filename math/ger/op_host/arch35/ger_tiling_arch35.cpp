@@ -30,7 +30,6 @@ using namespace GerDag;
 using namespace Ops::Base;
 
 constexpr static uint64_t GER_COMMON_TILING_PRIORITY = 0;
-constexpr static int64_t DCACHE_SIZE = 32 * 1024;
 constexpr static std::size_t HASH_PRIME = 31;
 constexpr static std::size_t HASH_INIT = 17;
 constexpr static std::size_t HASH_SHIFT_3 = 3;
@@ -38,18 +37,19 @@ constexpr static std::size_t HASH_SHIFT_5 = 5;
 constexpr static uint32_t INPUT_IDX_X1 = 0;
 constexpr static uint32_t INPUT_IDX_X2 = 1;
 constexpr static uint32_t OUTPUT_IDX_Y = 0;
+constexpr static int32_t NTWO = 2;
 
 // 封装分块操作逻辑，将参数类型改为 gert::TilingContext*
 template <typename OpDag>
-ge::graphStatus DoTiling(gert::TilingContext* context, uint64_t& tilingKey,
-                         int64_t extraSize = 0, int64_t extraBufferNum = 0)
+ge::graphStatus DoGerTiling(gert::TilingContext* context, uint64_t& tilingKey,
+                            int64_t extraSize = 0, int64_t extraBufferNum = 0)
 {
     BroadcastBaseTiling<OpDag> brcBaseTiling(context);
-    auto x1StorageShape = context_->GetInputShape(INPUT_IDX_X1);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, x1StorageShape);
+    auto x1StorageShape = context->GetInputShape(INPUT_IDX_X1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, x1StorageShape);
     gert::Shape x1Shape_ = EnsureNotScalar(x1StorageShape->GetStorageShape());
-    auto x2StorageShape = context_->GetInputShape(INPUT_IDX_X2);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, x2StorageShape);
+    auto x2StorageShape = context->GetInputShape(INPUT_IDX_X2);
+    OP_CHECK_NULL_WITH_CONTEXT(context, x2StorageShape);
     gert::Shape x2Shape_ = EnsureNotScalar(x2StorageShape->GetStorageShape());
 
     gert::Shape x1ReShape_;
@@ -94,21 +94,21 @@ struct DtypeCombinationHash {
 
 using TilingFunc = std::function<ge::graphStatus(GerTiling*)>;
 
-const std::unordered_map<DtypeCombination, TilingFunc, DtypeCombinationHash> DTYPE_MAP = {
+const std::unordered_map<DtypeCombination, TilingFunc, DtypeCombinationHash> GER_DTYPE_MAP = {
     {{ge::DT_BF16, ge::DT_BF16, ge::DT_BF16},
      [](GerTiling* tiling) {
          OP_LOGD("GerTiling", "Enter bf16 branch.");
-         return DoTiling<GerXfp16Op<bfloat16_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
+         return DoGerTiling<GerOp<bfloat16_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
      }},
     {{ge::DT_FLOAT16, ge::DT_FLOAT16, ge::DT_FLOAT16},
      [](GerTiling* tiling) {
          OP_LOGD("GerTiling", "Enter fp16 branch.");
-         return DoTiling<GerXfp16Op<half>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
+         return DoGerTiling<GerOp<half>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
      }},
     {{ge::DT_FLOAT, ge::DT_FLOAT, ge::DT_FLOAT},
      [](GerTiling* tiling) {
          OP_LOGD("GerTiling", "Enter no cast branch.");
-         return DoTiling<GerOp<float>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
+         return DoGerTiling<GerOp<float>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
      }}};
 
 ge::graphStatus GerTiling::GetShapeAttrsInfo() {
@@ -143,16 +143,16 @@ bool GerTiling::CheckShapes()
 
     // 校验y
     OP_CHECK_IF(
-        yShape_.GetDimNum() != nTwo ||
-            (yShape_.GetDim(0) != x2Shape_.GetDim(0) || yShape_.GetDim(1) != x3Shape_.GetDim(0)),
-        OP_LOGE(context_->GetNodeName(), "y Shape must be [%ld, %ld].", x2Shape_.GetDim(0), x3Shape_.GetDim(0)),
+        yShape_.GetDimNum() != NTWO ||
+            (yShape_.GetDim(0) != x1Shape_.GetDim(0) || yShape_.GetDim(1) != x2Shape_.GetDim(0)),
+        OP_LOGE(context_->GetNodeName(), "y Shape must be [%ld, %ld].", x1Shape_.GetDim(0), x2Shape_.GetDim(0)),
         return false);
     return true;
 }
 
 ge::graphStatus GerTiling::DoOpTiling() {
     OP_CHECK_IF(!CheckShapes(), OP_LOGE(context_->GetNodeName(), "CheckShapes error!"), return ge::GRAPH_FAILED);
-    
+
     auto input0Desc = context_->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context_, input0Desc);
     ge::DataType input0DType = input0Desc->GetDataType();
@@ -171,8 +171,8 @@ ge::graphStatus GerTiling::DoOpTiling() {
             ge::TypeUtils::DataTypeToSerialString(outputDType).c_str());
 
     DtypeCombination key = {input0DType, input1DType, outputDType};
-    auto it = DTYPE_MAP.find(key);
-    if (it != DTYPE_MAP.end()) {
+    auto it = GER_DTYPE_MAP.find(key);
+    if (it != GER_DTYPE_MAP.end()) {
         return it->second(this);
     }
     OP_LOGE("GerTiling", "Dtypes are not support. Input0DType is: %s, input1DType is: %s, outputDtype is: %s.",
