@@ -30,7 +30,6 @@ using namespace GerDag;
 using namespace Ops::Base;
 
 constexpr static uint64_t GER_COMMON_TILING_PRIORITY = 0;
-constexpr static int64_t DCACHE_SIZE = 32 * 1024;
 constexpr static std::size_t HASH_PRIME = 31;
 constexpr static std::size_t HASH_INIT = 17;
 constexpr static std::size_t HASH_SHIFT_3 = 3;
@@ -152,7 +151,7 @@ bool GerTiling::CheckShapes()
 
 ge::graphStatus GerTiling::DoOpTiling() {
     OP_CHECK_IF(!CheckShapes(), OP_LOGE(context_->GetNodeName(), "CheckShapes error!"), return ge::GRAPH_FAILED);
-    
+
     auto input0Desc = context_->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context_, input0Desc);
     ge::DataType input0DType = input0Desc->GetDataType();
