@@ -128,6 +128,7 @@ struct ModCastIntPostCompute : public Vec::ElemwiseTernaryOP<T1, T2, T2, T2> {
     }
 };
 
+// simt实现
 #ifdef __CCE_AICORE__
 template <typename T>
 __simt_vf__ __aicore__
