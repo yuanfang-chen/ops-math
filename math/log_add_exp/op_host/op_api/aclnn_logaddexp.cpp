@@ -51,17 +51,31 @@ static const std::initializer_list<op::DataType> INPUT_DTYPE_SUPPORT_LIST_910B =
     op::DataType::DT_UINT16, op::DataType::DT_INT32, op::DataType::DT_UINT32,
     op::DataType::DT_INT64, op::DataType::DT_UINT64, op::DataType::DT_BOOL, op::DataType::DT_BF16};
 
+static const std::initializer_list<DataType>& GetDtypeSupportListV2(const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2) {
+    if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
+        GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E) {
+            OP_LOGD("CSTTest CheckDtypeValid start! SocVersion is ASCEND910E-->ASCEND910B", GetCurrentPlatformInfo().GetSocVersion());
+            return l1;
+        } else {
+            OP_LOGD("CSTTest CheckDtypeValid start! SocVersion is else", GetCurrentPlatformInfo().GetSocVersion());
+            return l2;
+        }
+}
+
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other, const aclTensor* out)
 {
-    auto outDtypeSupportList = GetDtypeSupportListV1(ASCEND910B_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_SUPPORT_LIST);
+    OP_LOGD("CheckDtypeValid CheckDtypeValid start! SocVersion is", GetCurrentPlatformInfo().GetSocVersion());
+    auto outDtypeSupportList = GetDtypeSupportListV2(ASCEND910B_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_SUPPORT_LIST);
     auto inputDtypeSupportList = GetDtypeSupportListV2(INPUT_DTYPE_SUPPORT_LIST_910B, INPUT_DTYPE_SUPPORT_LIST_910);
 
     // 检查self和other的数据类型是否为支持的数据类型
     OP_CHECK_DTYPE_NOT_SUPPORT(self, inputDtypeSupportList, return false);
     OP_CHECK_DTYPE_NOT_SUPPORT(other, inputDtypeSupportList, return false);
+    OP_LOGD("Check input DtypeValid pass");
 
     // 检查out的数据类型是否为支持的数据类型
     OP_CHECK_DTYPE_NOT_SUPPORT(out, outDtypeSupportList, return false);
+    OP_LOGD("Check output DtypeValid pass");
 
     if (self->GetDataType() != out->GetDataType()) {
         // 检查self的数据类型能否转换为输出的数据类型
