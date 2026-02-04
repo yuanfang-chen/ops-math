@@ -99,11 +99,7 @@ ge::graphStatus TruncatedNormalV2Tiling::GetInputInfo()
 
     uint32_t shapeRank = constShape.GetDimNum();
     for (uint32_t idx = 0; idx < shapeRank; idx++) {
-        int64_t shapeDim = static_cast<int64_t>(constShape.GetDim(idx));
-        OP_CHECK_IF(shapeSize >= INT64_MAX / shapeDim,
-            OP_LOGE(opName, "input shape size is out of int64 bound!"),
-            return ge::GRAPH_FAILED);
-        shapeSize *= shapeDim;
+        shapeSize *= static_cast<int64_t>(constShape.GetDim(idx));
     }
 
     auto offsetDesc = context_->GetInputDesc(INPUT_IDX_OFFSET);
