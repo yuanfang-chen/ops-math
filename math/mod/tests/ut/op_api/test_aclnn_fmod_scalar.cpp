@@ -24,13 +24,13 @@ class l2_fmod_scalar_test : public testing::Test {
   static void SetUpTestCase() { cout << "fmod_scalar_test SetUp" << endl; }
 
   static void TearDownTestCase() { cout << "fmod_scalar_test TearDown" << endl; }
-};
+}
 
 TEST_F(l2_fmod_scalar_test, aclnnFmodScalar_10_10_float_nd_3) {
   // input tensor
   const vector<int64_t>& selfShape = {10, 10};
   aclDataType selfDtype = ACL_FLOAT;
-  aclFormat selfFormat = ACL_FORMAT_ND;
+  aclFormat selfFormat = ACL_FORMAT_ND
   // scalar
   double scalarValue = 3.0;
   aclDataType scalarDtype = ACL_FLOAT;
