@@ -15,6 +15,7 @@
 #include "equal_aicpu.h"
 
 #include "Eigen/Core"
+#include "log/log.h"
 #include "unsupported/Eigen/CXX11/Tensor"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
@@ -28,13 +29,13 @@ const int64_t kParallelDataNum = 6 * 1024;
 const int64_t kParallelDataNumSameShape = 7 * 1024;
 
 #define EQUAL_COMPUTE_CASE(DTYPE, TYPE, CTX)                                    \
- case (DTYPE): {                                                               \
-   uint32_t result = EqualCompute<TYPE>(CTX);                                  \
-   if (result != KERNEL_STATUS_OK) {                                           \
-     KERNEL_LOG_ERROR("Equal kernel compute failed , result = [%d].", result); \
-     return result;                                                            \
-   }                                                                           \
-   break;                                                                      \
+ case (DTYPE): {                                                                \
+   uint32_t result = EqualCompute<TYPE>(CTX);                                   \
+   if (result != KERNEL_STATUS_OK) {                                            \
+     OP_LOGE(kEqual, "Equal kernel compute failed , result = [%d].", result);   \
+     return result;                                                             \
+   }                                                                            \
+   break;                                                                       \
  }
 }
 
@@ -88,7 +89,7 @@ void SpecialCompute(BcastShapeType type, int64_t start, int64_t end, const CpuKe
            }
            break;
        default:
-           KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+           OP_LOGW(kEqual, "Invalid type [%d]", static_cast<int32_t>(type));
    }
 }
 
@@ -118,9 +119,8 @@ uint32_t EqualCompute(const CpuKernelContext &ctx) {
    Tensor *tensorx2 = ctx.Input(1);
    auto shapex2 = tensorx2->GetTensorShape()->GetDimSizes();
    Tensor *output = ctx.Output(0);
-   KERNEL_LOG_INFO("CpuKernel[%s], input x1 : size[%lu], input x2: size[%lu], output: size[%lu]",
-                   ctx.GetOpType().c_str(), tensorx1->GetDataSize(),
-                   tensorx2->GetDataSize(), output->GetDataSize());
+   OP_LOGI(kEqual, "CpuKernel[%s], input x1 : size[%lu], input x2: size[%lu], output: size[%lu]",
+    ctx.GetOpType().c_str(), tensorx1->GetDataSize(), tensorx2->GetDataSize(), output->GetDataSize());
 
    bool no_need_bcast = (shapex1 == shapex2) || (tensorx1->NumElements() == 1) ||
                         (tensorx2->NumElements() == 1);
@@ -130,7 +130,7 @@ uint32_t EqualCompute(const CpuKernelContext &ctx) {
 
    Bcast bcast(shapex1, shapex2);
    if (!bcast.IsValid()) {
-       KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+       OP_LOGE(kEqual, "[%s] broadcast failed.", ctx.GetOpType().c_str());
        return KERNEL_STATUS_PARAM_INVALID;
    }
    return BcastCompute<T>(ctx, bcast);
@@ -158,7 +158,7 @@ uint32_t EqualCpuKernel::Compute(CpuKernelContext &ctx) {
        EQUAL_COMPUTE_CASE(DT_COMPLEX64, std::complex<float>, ctx)
        EQUAL_COMPUTE_CASE(DT_COMPLEX128, std::complex<double>, ctx)
        default:
-           KERNEL_LOG_WARN("Equal kernel data type [%u] not support.", x1_type);
+           OP_LOGW(kEqual, "Equal kernel data type [%u] not support.", x1_type);
            return KERNEL_STATUS_PARAM_INVALID;
    }
    return KERNEL_STATUS_OK;

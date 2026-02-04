@@ -17,7 +17,7 @@
 #include "Eigen/Dense"
 #include "cpu_kernel.h"
 #include "cpu_kernel_utils.h"
-#include "log.h"
+#include "log/log.h"
 #include "utils/kernel_util.h"
 #include "exe_graph/runtime/shape.h"
 
@@ -82,7 +82,7 @@ uint32_t CheckAxes(const CpuKernelContext* context, const QuickVector& axes, boo
     for (size_t i = 0U; i < axes.GetDimNum(); i++) {
         auto index = axes[i];
         if (index < -input_dim_num || index >= input_dim_num) {
-            KERNEL_LOG_ERROR(
+            OP_LOGE("ReduceOp",
                 "%s kernel reduction dimension axes[%zu]=%ld is invalid, input dimNum is %ld",
                 context->GetOpType().c_str(), i, index, input_dim_num);
             return KERNEL_STATUS_PARAM_INVALID;
@@ -196,7 +196,7 @@ void ReduceBigger(
         Reduce<T, Reducer, Eigen::array<int32_t, DIM4>, DIM8, DIM4>( // input_reshape dims = 8, reduce dims = 4, unreduce dims = 4
             input_reshape, out_reshape, kReductionDimsOneThreeFiveSeven, input_data, out_data);
     } else {
-        KERNEL_LOG_ERROR(
+        OP_LOGE("ReduceOp",
             "reductionOp kernel input_reshape dims should be less or equal than 8, but now is [%zu]",
             input_reshape.GetDimNum());
     }
@@ -220,7 +220,7 @@ void ReduceDim3AndDim4(
         Reduce<T, Reducer, Eigen::array<int32_t, DIM2>, DIM4, DIM2>( // input_reshape dims = 4, reduce/unreduce dims = 2
             input_reshape, out_reshape, kReductionDimsOneThree, input_data, out_data);
     } else {
-        KERNEL_LOG_ERROR(
+        OP_LOGE("ReduceOp",
             "reductionOp kernel input_reshape dims should be less or equal than 8, but now is [%zu]",
             input_reshape.GetDimNum());
     }
@@ -234,7 +234,7 @@ uint32_t ProcessingEmptyTensor(CpuKernelContext* context)
     auto out_tensor = context->Output(kYIdx)->GetData();
     auto output_num = context->Output(kYIdx)->NumElements();
     if (output_num < 1) {
-        KERNEL_LOG_INFO("Output num less than 1, output num is [%ld]", output_num);
+        OP_LOGI("ReduceOp", "Output num less than 1, output num is [%ld]", output_num);
         return KERNEL_STATUS_OK;
     }
     KERNEL_CHECK_NULLPTR(
@@ -254,7 +254,7 @@ uint32_t ProcessingEmptyTensor(CpuKernelContext* context)
     } else if (find(OutputNanValue.begin(), OutputNanValue.end(), input_type) != OutputNanValue.end()) {
         output_data = static_cast<T>(std::numeric_limits<T>::quiet_NaN());
     } else {
-        KERNEL_LOG_WARN(
+        OP_LOGW("ReduceOp",
             "Empty tensor type not support for input tensor, output num is [%ld], "
             "data type is [%s]",
             output_num, DTypeStr(input_type).c_str());
@@ -294,37 +294,37 @@ template <typename T>
 uint32_t CheckInputs(CpuKernelContext* context) {
     auto input = context->Input(kXIdx);
     if (input == nullptr) {
-        KERNEL_LOG_ERROR("%s get input failed.", context->GetOpType().c_str());
+        OP_LOGE("ReduceOp", "%s get input failed.", context->GetOpType().c_str());
         return KERNEL_STATUS_PARAM_INVALID; 
     }
     auto input_shape = input->GetTensorShape();
     if (input_shape == nullptr) {
-        KERNEL_LOG_ERROR("%s get input_shape failed.", context->GetOpType().c_str()); 
+        OP_LOGE("ReduceOp", "%s get input_shape failed.", context->GetOpType().c_str()); 
         return KERNEL_STATUS_PARAM_INVALID; 
     }
     auto output = context->Output(kYIdx);
     if (output == nullptr) {
-        KERNEL_LOG_ERROR("%s get output failed.", context->GetOpType().c_str());
+        OP_LOGE("ReduceOp", "%s get output failed.", context->GetOpType().c_str());
         return KERNEL_STATUS_PARAM_INVALID; 
     }
     auto input_tensor = input->GetData();
     if (input_tensor == nullptr) {
-        KERNEL_LOG_ERROR("%s get input_tensor failed.", context->GetOpType().c_str());
+        OP_LOGE("ReduceOp", "%s get input_tensor failed.", context->GetOpType().c_str());
         return KERNEL_STATUS_PARAM_INVALID; 
     }
     auto out_tensor = output->GetData();
     if (out_tensor == nullptr) {
-        KERNEL_LOG_ERROR("%s get out_tensor failed.", context->GetOpType().c_str());
+        OP_LOGE("ReduceOp", "%s get out_tensor failed.", context->GetOpType().c_str());
         return KERNEL_STATUS_PARAM_INVALID; 
     }    
     auto out_data = static_cast<T*>(out_tensor);
     if (out_data == nullptr) {
-        KERNEL_LOG_ERROR("%s get out_data failed.", context->GetOpType().c_str());
+        OP_LOGE("ReduceOp", "%s get out_data failed.", context->GetOpType().c_str());
         return KERNEL_STATUS_PARAM_INVALID; 
     }
     auto out_shape = output->GetTensorShape(); 
     if (out_shape == nullptr) {
-        KERNEL_LOG_ERROR("%s get out_shape failed.", context->GetOpType().c_str());
+        OP_LOGE("ReduceOp", "%s get out_shape failed.", context->GetOpType().c_str());
         return KERNEL_STATUS_PARAM_INVALID; 
     }
     return KERNEL_STATUS_OK;
@@ -341,7 +341,7 @@ uint32_t ReductionOp(CpuKernelContext* context, const QuickVector& axes)
     auto input = context->Input(kXIdx);
     auto data_num = input->NumElements();
     if (data_num == 0) {
-        KERNEL_LOG_DEBUG("input x elements number is zero");
+        OP_LOGD("ReduceOp", "input x elements number is zero");
         auto ret = ProcessingEmptyTensor<T>(context);
         if (ret != KERNEL_STATUS_OK) {
             return ret;
@@ -366,14 +366,14 @@ uint32_t ReductionOp(CpuKernelContext* context, const QuickVector& axes)
         // 并没有进行reduce，直接进行内存copy
         auto memcpy_ret = BiggerMemCpy(out_data, output->NumElements() * sizeof(T), input_data, data_num * sizeof(T));
         if (!memcpy_ret) {
-            KERNEL_LOG_ERROR("%s memcpy_s failed", context->GetOpType().c_str());
+            OP_LOGE("ReduceOp", "%s memcpy_s failed", context->GetOpType().c_str());
             return KERNEL_STATUS_PARAM_INVALID;
         }
         return KERNEL_STATUS_OK;
     } else {
         if (ReduceDispatch<T, Reducer>(input_reshape, out_reshape, reduce_first_axis, input_data, out_data) ==
             KERNEL_STATUS_PARAM_INVALID) {
-            KERNEL_LOG_ERROR("%s kernel input_reshape dims should be less or equal than 8, but now is [%zu]",
+            OP_LOGE("ReduceOp", "%s kernel input_reshape dims should be less or equal than 8, but now is [%zu]",
                 context->GetOpType().c_str(), input_reshape.GetDimNum());
 
             return KERNEL_STATUS_PARAM_INVALID;

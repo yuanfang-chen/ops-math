@@ -14,7 +14,7 @@
 #include <unsupported/Eigen/CXX11/Tensor>
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 #include "utils/kernel_util.h"
 
@@ -116,7 +116,7 @@ inline std::uint32_t ComputeSquare(const CpuKernelContext& ctx, const int64_t pa
 {
     uint32_t result = ComputeSquareKernel<T>(ctx, parallel);
     if (static_cast<int>(result) != 0) {
-        KERNEL_LOG_ERROR("Square compute failed.");
+        OP_LOGE(kSquare, "Square compute failed.");
     }
     return result;
 }
@@ -124,7 +124,7 @@ inline std::uint32_t ComputeSquare(const CpuKernelContext& ctx, const int64_t pa
 inline std::uint32_t SquareExtraCheck(const CpuKernelContext& ctx)
 {
     if (ctx.Input(0)->GetDataType() != ctx.Output(0)->GetDataType()) {
-        KERNEL_LOG_ERROR(
+        OP_LOGE(kSquare,
             "The data type of the input [%s] need be the same as the ouput [%s].",
             DTypeStr(ctx.Input(0)->GetDataType()).c_str(), DTypeStr(ctx.Output(0)->GetDataType()).c_str());
         return KERNEL_STATUS_PARAM_INVALID;
@@ -134,7 +134,7 @@ inline std::uint32_t SquareExtraCheck(const CpuKernelContext& ctx)
     std::vector<int64_t> input_dims = ctx.Input(0)->GetTensorShape()->GetDimSizes();
     std::vector<int64_t> output_dims = ctx.Output(0)->GetTensorShape()->GetDimSizes();
     if (input_dims.size() != output_dims.size()) {
-        KERNEL_LOG_ERROR(
+        OP_LOGE(kSquare,
             "The data dim of the input size [%lu] need be the same as the output "
             "size [%lu].",
             input_dims.size(), output_dims.size());
@@ -142,7 +142,7 @@ inline std::uint32_t SquareExtraCheck(const CpuKernelContext& ctx)
     }
     for (size_t index = 0; index < input_dims.size(); index++) {
         if (input_dims[index] != output_dims[index]) {
-            KERNEL_LOG_ERROR(
+            OP_LOGE(kSquare,
                 "The data dim[%lu]=%ld of the input need be the same as the output "
                 "dim[%lu]=%ld.",
                 index, input_dims[index], index, output_dims[index]);
@@ -176,7 +176,7 @@ std::uint32_t SquareCompute(const CpuKernelContext& ctx)
         case DT_COMPLEX128:
             return ComputeSquare<std::complex<std::double_t>>(ctx, ComplexParallelNums);
         default:
-            KERNEL_LOG_ERROR("Unsupported input data type [%s].", DTypeStr(input_type).c_str());
+            OP_LOGE(kSquare, "Unsupported input data type [%s].", DTypeStr(input_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
 }
