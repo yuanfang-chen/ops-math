@@ -24,6 +24,10 @@ namespace GerDag {
 using namespace AscendC;
 using namespace Ops::Base;
 
+constexpr int CAST_MODE_NONE = 0;
+constexpr int CAST_MODE_RINT = 1;
+constexpr int CAST_MODE_FLOOR = 2;
+constexpr int CAST_MODE_ROUND = 4;
 
 // 支持float, int32, int64, int16, complex64
 template <typename T>
