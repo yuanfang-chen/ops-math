@@ -129,9 +129,6 @@ VC1@ops-math:
         - ops/ops-math/math/is_inf/op_host/is_inf_tiling_arch35.h
         - ops/ops-math/math/is_inf/op_kernel/arch35/
         - ops/ops-math/math/is_inf/op_kernel/is_inf_apt.cpp
-        - ops/ops-math/math/is_inf/
-        - ops/ops-math/math/is_inf/
-        - ops/ops-math/math/is_inf/
         - ops/ops-math/math/is_nan/
         - ops/ops-math/math/is_neg_inf/
         - ops/ops-math/math/is_pos_inf/
