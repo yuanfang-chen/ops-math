@@ -17,5 +17,6 @@
 extern "C" __global__ __aicore__ void broadcast_to(GM_ADDR x, GM_ADDR shape, GM_ADDR y, GM_ADDR workspace,
     GM_ADDR tiling)
 {
+    printf("\n-------LWX------\n");
     broadcast_to_impl(x, shape, y, workspace, tiling);
 }
