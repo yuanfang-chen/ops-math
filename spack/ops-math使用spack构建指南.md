@@ -14,61 +14,59 @@ cd ${local_repo_path}/ops-math
 source spack/prepare_cann_env.sh
 ```
 #### 方法二：手动配置环境（适合高级用户或自定义配置）
+
 如果您希望更精细地控制环境配置，可以按照以下步骤手动配置：
 
-步骤 1：检查并安装 Git（如未安装）
-```
-# 检查 Git 是否已安装
-git --version
+##### 步骤 1：下载并安装 Spack（spack已安装可跳过）
 
-# 如未安装，根据您的操作系统安装 Git
-# Ubuntu/Debian:
-sudo apt-get update && sudo apt-get install git -y
-
-# CentOS/RHEL:
-sudo yum install git -y
-
-```
-步骤 2：下载并安装 Spack
-```
+```bash
 # 选择安装目录（默认为 $HOME）
 export SPACK_INSTALL_DIR="$HOME"
-
-# 下载 Spack v1.1.0
+# 下载 Spack v1.1.0 并激活 Spack 工具
 cd $SPACK_INSTALL_DIR
 git clone https://gitcode.com/GitHub_Trending/sp/spack.git -b v1.1.0 --depth=2
-
-# 激活 Spack 环境
 source $SPACK_INSTALL_DIR/spack/share/spack/setup-env.sh
-
-# 验证 Spack 安装
+# 验证 Spack 安装后的版本
 spack --version
 ```
-步骤 3：配置 Spack 基本设置
-```
-bash
-# 配置安装路径（普通用户）
-spack config --scope user add "config:install_tree:root:$HOME/.spack"
 
-# 如果是 root 用户，使用全局路径
-# spack config --scope user add "config:install_tree:root:/opt/spack"
+##### 步骤 2：设置Spack 软件包默认安装路径
 
-# 配置编译器
-spack compiler find
-```
-步骤 4：配置 Spack 仓库
-```
-# 创建配置目录
-mkdir -p ~/.spack
+spack软件包默认安装路径在$SPACK_INSTALL_DIR/spack/opt，可以通过如下命令进行修改：
 
-# 复制 repos.yaml 配置文件
-# 请确保从项目目录复制正确的配置文件
-cp ${local_repo_path}/ops-math/spack/repos.yaml ~/.spack/
-
-# 验证仓库配置
-spack repo list
+```bash
+#普通用户
+spack config --scope user add "config:install_tree:root:$HOME/.spack"  
+#root 管理员
+spack config --scope user add "config:install_tree:root:/opt/spack"
 ```
-步骤 5：下载并添加 CANN Spack 包仓库
+
+普通用户建议使用个人home下目录，避免被其他用户修改导致环境不稳定
+管理员建议使用全局路径，便于使用[spack串联能力](https://spack.readthedocs.io/en/latest/chain.html)统一安装软件提供给其他用户使用:
+
+##### 步骤 3：添加外部已安装工具到spack环境中
+
+```bash
+spack compiler find  # 配置本地已安装的编译器，如gcc
+```
+
+#### 步骤 4：配置 Spack 官方仓库gitcode镜像源
+
+spack默认官方仓库地址为[github地址](`https://github.com/spack/spack-packages.git`),可以通过如下方式修改默认官方仓库，使用GitCode镜像源起到加速作用：
+修改~/.spack目录下的repos.yaml，如不存在则新建该文件，写入以下内容
+
+```yaml
+repos:
+  # Spack 内置仓库
+  builtin:
+    git: https://gitcode.com/spack/spack-packages.git
+    branch: releases/v2025.11
+```
+
+验证仓库配置：`spack repo list`
+
+#### 步骤 5：下载并添加 CANN社区Spack 包仓库
+
 ```
 # 克隆 CANN Spack 包仓库
 cd $SPACK_INSTALL_DIR
@@ -80,9 +78,10 @@ spack repo add $SPACK_INSTALL_DIR/cann-spack-package
 # 验证添加成功
 spack repo list | grep cann
 ```
-步骤 6：创建并激活 Spack 环境
-```
-bash
+
+#### 步骤 6：创建并激活 Spack 环境
+
+```bash
 # 创建名为 cann-8-5-0 的环境
 spack env create cann-8-5-0 ${local_repo_path}/ops-math/spack/spack.yaml
 
@@ -92,18 +91,20 @@ spack env activate cann-8-5-0
 # 验证环境激活
 spack env status
 ```
-步骤 7：设置终端自动加载（可选）
-```
-bash
+
+#### 步骤 7：设置终端自动加载（可选）
+
+```bash
 # 将 Spack 环境配置添加到 .bashrc
 echo "source $SPACK_INSTALL_DIR/spack/share/spack/setup-env.sh" >> ~/.bashrc
 
 # 立即生效
 source ~/.bashrc
 ```
-步骤 8：配置开发模式并安装依赖
-```
-bash
+
+#### 步骤 8：配置开发模式并安装依赖
+
+```bash
 # 设置 ops-math 为开发模式（指向本地代码）
 spack develop -p ${local_repo_path}/ops-math cann-ops-math
 
@@ -116,6 +117,7 @@ spack concretize -f
 # 安装所有依赖包（不包括 ops-math 本身）
 spack install --only dependencies cann-ops-math
 ```
+
 ### 2. 执行构建
 
 执行构建有两种方式可以选择
