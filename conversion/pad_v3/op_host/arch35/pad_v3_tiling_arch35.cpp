@@ -385,14 +385,7 @@ void PadACTiling::GetOptimizeTiling(const PadV3UbTileInfo& oldTilingInfo, PadV3U
                 finded = true;
                 break;
             }
-
             factor = tmpFactor - 1;
-        }
-        //如果切分轴变化，不是尾轴，且该轴满载，那还是切前一个轴且factor=1
-        if (newTilingInfo.ubSplitAxis != dimNum_ - 1 && newTilingInfo.ubSplitAxis > oldTilingInfo.ubSplitAxis &&
-         newTilingInfo.ubSplitFactor >= (cutOutput ? tilingData_->outShape[newTilingInfo.ubSplitAxis] : tilingData_->inShape[newTilingInfo.ubSplitAxis])){
-            newTilingInfo.ubSplitAxis = newTilingInfo.ubSplitAxis - 1;
-            newTilingInfo.ubSplitFactor = 1;
         }
         
         OP_LOGD(
@@ -402,6 +395,15 @@ void PadACTiling::GetOptimizeTiling(const PadV3UbTileInfo& oldTilingInfo, PadV3U
         if (finded) {
             break;
         }
+    }
+    //如果切分轴变化，不是尾轴，且该轴满载，那还是切前一个轴且factor=1
+    if (newTilingInfo.ubSplitAxis != dimNum_ - 1 && newTilingInfo.ubSplitAxis > oldTilingInfo.ubSplitAxis &&
+    newTilingInfo.ubSplitFactor >= (cutOutput ? tilingData_->outShape[newTilingInfo.ubSplitAxis] : tilingData_->inShape[newTilingInfo.ubSplitAxis])){
+        newTilingInfo.ubSplitAxis = newTilingInfo.ubSplitAxis - 1;
+        newTilingInfo.ubSplitFactor = 1;
+        OP_LOGD(
+            context_, "Back to last axis, ubSplitAxis:%u ubSplitFactor:%u", newTilingInfo.ubSplitAxis,
+            newTilingInfo.ubSplitFactor);
     }
 }
 
