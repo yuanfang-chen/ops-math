@@ -44,6 +44,7 @@ private:
 
     TPipe pipe_;
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueue_;
+    TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueue_;
     TBuf<QuePosition::VECCALC> workBuf_;
     TBuf<QuePosition::VECCALC> tmpBuf_;
     TBuf<QuePosition::VECCALC> minBuf_;
@@ -138,10 +139,9 @@ __aicore__ inline void KernelReduceAll::Process() {
             ProcessGeneral();
             break;
     }
-
-    DataCacheCleanAndInvalid<int8_t, CacheLine::ENTIRE_DATA_CACHE, DcciDst::CACHELINE_OUT>(workGm_);
-
-    DataSyncBarrier<MemDsbT::ALL>();
+    // printf("Core %u finished processing.\n", coreId_);
+    
+    // DataCacheCleanAndInvalid<int8_t, CacheLine::ENTIRE_DATA_CACHE, DcciDst::CACHELINE_OUT>(workGm_);
 
     CopyWorkGmToOutput();
 }
@@ -176,6 +176,7 @@ __aicore__ inline void KernelReduceAll::InitOutputAndWorkGm(GM_ADDR workGM, GM_A
             workGm_.SetValue(workGmSize_ - 1, static_cast<int8_t>(1));
         }
     }
+    
     SyncAll();
 }
 
@@ -244,35 +245,48 @@ __aicore__ inline void KernelReduceAll::TileCopyIn(uint64_t gmOffset, uint32_t c
 }
 
 __aicore__ inline void KernelReduceAll::CopyWorkGmToOutput() {
+    // 重新分配 pipe
+    pipe_.Destroy();
+    pipe_.Init();
+    pipe_.InitBuffer(outputQueue_, BUFFER_NUM, tileSize_ * sizeof(int8_t));   // 2
 
     uint64_t processedCount = 0;
     while (processedCount < totalOutputSize_) {
-        uint64_t remaining = totalOutputSize_ - processedCount;
-        uint32_t currentTileSize = (remaining < tileSize_) ? static_cast<uint32_t>(remaining) : tileSize_;
-        
-        LocalTensor<int8_t> inputLocal = inputQueue_.AllocTensor<int8_t>();
-        
+        const uint64_t remaining = totalOutputSize_ - processedCount;
+        const uint32_t currentTileSize =
+            (remaining < tileSize_) ? static_cast<uint32_t>(remaining) : tileSize_;
+
+        LocalTensor<int8_t> outputLocal = outputQueue_.AllocTensor<int8_t>();
+
+        const uint32_t int16Count = currentTileSize / 2;
+        if (int16Count > 0) {
+            LocalTensor<int16_t> outLocalInt16 = outputLocal.template ReinterpretCast<int16_t>();
+            Duplicate(outLocalInt16, static_cast<int16_t>(0x0101), int16Count);
+        }
+        if (currentTileSize & 1U) {
+            outputLocal.SetValue(currentTileSize - 1, static_cast<int8_t>(1));
+        }
+
+        for (uint32_t i = 0; i < currentTileSize; ++i) {     //  这段是否有必要 使用DataCopy 优化？ 
+            const int8_t v = workGm_.GetValue(processedCount + static_cast<uint64_t>(i));
+            outputLocal.SetValue(i, v);
+        }
+
         DataCopyExtParams copyParams;
         copyParams.blockCount = 1;
-        copyParams.blockLen = currentTileSize;
-        copyParams.srcStride = 0;
-        copyParams.dstStride = 0;
-        
-        DataCopyPadExtParams<int8_t> padParams;
-        padParams.isPad = false;
-        padParams.leftPadding = 0;
-        padParams.rightPadding = 0;
-        padParams.paddingValue = 1;
-        
-        DataCopyPad(inputLocal, workGm_[processedCount], copyParams, padParams);
-        inputQueue_.EnQue(inputLocal);
-        LocalTensor<int8_t> outLocal = inputQueue_.DeQue<int8_t>();
+        copyParams.blockLen   = currentTileSize;
+        copyParams.srcStride  = 0;
+        copyParams.dstStride  = 0;
+
+        outputQueue_.EnQue(outputLocal);
+        LocalTensor<int8_t> outLocal = outputQueue_.DeQue<int8_t>();
 
         SetAtomicMin<int8_t>();
         DataCopyPad(outputGM_[processedCount], outLocal, copyParams);
         SetAtomicNone();
-        inputQueue_.FreeTensor(outLocal);
-        
+
+        outputQueue_.FreeTensor(outLocal);
+
         processedCount += currentTileSize;
     }
 }
@@ -359,7 +373,7 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
 
 
         for (uint32_t k = startK; k <= endK; ++k) {
-            if (workGm_.GetValue(k) == 0) {
+            if (workGm_.GetValue(k) == 0) {      // 此处 GetValue 成本还是很高，可以考虑使用 tileBitMap 做过滤判断
                 continue;
             }
 
@@ -610,6 +624,8 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
             if (static_cast<float>(v) != 0.0f) {
                 continue;
             }
+
+            // 这里能否 使用很低的成本找到下一个0的位置？
 
             const uint64_t globalIdx = globalStart + static_cast<uint64_t>(localIdx);
             const uint32_t k1 = static_cast<uint32_t>(globalIdx / rK2Stride);
