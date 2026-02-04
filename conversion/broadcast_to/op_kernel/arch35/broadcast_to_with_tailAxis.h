@@ -68,6 +68,7 @@ private:
 template <typename T, typename U>
 __aicore__ inline void BrcToWithTailAxis<T, U>::Init(GM_ADDR x, GM_ADDR y, const U* tilingDataPtr, TPipe* pipeIn)
 {
+    printf("\n-------LWX------\n");
     inGM.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(x));
     outGM.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(y));
     pipe_ = pipeIn;
