@@ -133,6 +133,7 @@ ge::graphStatus CommonInferShape(
     OP_CHECK_NULL_WITH_CONTEXT(context, outShape);
     int64_t xShapeSize = inShape->GetShapeSize();
     if (InferShapeForUnknow(context, *inShape, *outShape, maskIndex, offsetIndex)) {
+        OP_LOGI(context->GetNodeName(), "Success unknown shape");
         return ge::GRAPH_SUCCESS;
     }
     if (maskIndex >= 0) {
