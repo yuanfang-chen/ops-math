@@ -32,7 +32,7 @@ namespace optiling {
 
 using namespace Ops::Base;
 constexpr static uint64_t MOD_COMMON_TILING_PRIORITY = 0;
-
+constexpr static uint64_t DCACHE_SIZE = 32 * 1024;
 ge::graphStatus ModTiling::GetShapeAttrsInfo()
 {
     return ge::GRAPH_SUCCESS;
@@ -104,6 +104,12 @@ ge::graphStatus ModTiling::DoOpTiling()
         BroadcastBaseTiling<ModOp::ModIntOp<int32_t>::OpDag> brcBaseTiling(
             context_, static_cast<uint32_t>(BROADCAST_KERNEL_TYPE::KERNEL_TYPE_NDDMA));
         ret = brcBaseTiling.DoTiling(extraBuf, maxLiveNodeCnt);
+        tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
+    } else if (input0Dtype == ge::DT_INT64) {
+        BroadcastBaseTiling<ModOp::ModIntOp<int64_t>::OpDag> brcBaseTiling(
+            context_, static_cast<uint32_t>(BROADCAST_KERNEL_TYPE::KERNEL_TYPE_NDDMA));
+        extraBuf = DCACHE_SIZE; // simt 实现不需预留空间
+        ret = brcBaseTiling.DoTiling(extraBuf, 0, false); // true 和 false 需要实际验证对比性能
         tilingKey = GET_TPL_TILING_KEY(brcBaseTiling.GetSchMode());
     } else {
         OP_LOGE(
