@@ -138,10 +138,15 @@ __aicore__ inline void KernelReduceAll::Process() {
             ProcessGeneral();
             break;
     }
-
+    // printf("Core %u finished processing.\n", coreId_);
+    
     DataCacheCleanAndInvalid<int8_t, CacheLine::ENTIRE_DATA_CACHE, DcciDst::CACHELINE_OUT>(workGm_);
 
     DataSyncBarrier<MemDsbT::ALL>();
+
+    int32_t eventIDSToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::S_MTE3));
+    SetFlag<AscendC::HardEvent::S_MTE3>(eventIDSToMTE3);
+    WaitFlag<AscendC::HardEvent::S_MTE3>(eventIDSToMTE3);
 
     CopyWorkGmToOutput();
 }
@@ -176,6 +181,10 @@ __aicore__ inline void KernelReduceAll::InitOutputAndWorkGm(GM_ADDR workGM, GM_A
             workGm_.SetValue(workGmSize_ - 1, static_cast<int8_t>(1));
         }
     }
+    
+    int32_t eventIDSToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::S_MTE3));
+    SetFlag<AscendC::HardEvent::S_MTE3>(eventIDSToMTE3);
+    WaitFlag<AscendC::HardEvent::S_MTE3>(eventIDSToMTE3);
     SyncAll();
 }
 
