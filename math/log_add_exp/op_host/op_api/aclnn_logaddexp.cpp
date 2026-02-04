@@ -51,9 +51,37 @@ static const std::initializer_list<op::DataType> INPUT_DTYPE_SUPPORT_LIST_910B =
     op::DataType::DT_UINT16, op::DataType::DT_INT32, op::DataType::DT_UINT32,
     op::DataType::DT_INT64, op::DataType::DT_UINT64, op::DataType::DT_BOOL, op::DataType::DT_BF16};
 
+static const std::initializer_list<op::DataType> CheckDtypeSupportList(const std::initializer_list<op::DataType>& l1, const std::initializer_list<op::DataType>& l2) {
+    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
+    switch (socVersion) {
+        case SocVersion::ASCEND910_93: {
+            OP_LOGD("CSTTestDtype CheckDtypeValid start! SocVersion is ASCEND910_93");
+            return l1;
+        }
+        case SocVersion::ASCEND910B: {
+            OP_LOGD("CSTTestDtype CheckDtypeValid start! SocVersion is ASCEND910B");
+            return l1;
+        }
+        case SocVersion::ASCEND950: {
+            OP_LOGD("CSTTestDtype CheckDtypeValid start! SocVersion is ASCEND950");
+            return l1;
+        }
+        case SocVersion::ASCEND910: {
+            OP_LOGD("CSTTestDtype CheckDtypeValid start! SocVersion is ASCEND910");
+            return l2;
+        }
+        default: {
+            // 如果既不是1971也不是1980，先暂且默认当做1971处理
+            OP_LOGD("CSTTestDtype CheckDtypeValid start! SocVersion is else");
+            return l1;
+        }
+    }
+}
+
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other, const aclTensor* out)
 {
-    auto outDtypeSupportList = GetDtypeSupportListV1(ASCEND910B_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_SUPPORT_LIST);
+    CheckDtypeSupportList(ASCEND910B_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_SUPPORT_LIST);
+    auto outDtypeSupportList = GetDtypeSupportListV2(ASCEND910B_DTYPE_SUPPORT_LIST, ASCEND910_DTYPE_SUPPORT_LIST);
     auto inputDtypeSupportList = GetDtypeSupportListV2(INPUT_DTYPE_SUPPORT_LIST_910B, INPUT_DTYPE_SUPPORT_LIST_910);
 
     // 检查self和other的数据类型是否为支持的数据类型
