@@ -10,6 +10,7 @@
 
 #include "cumsum_aicpu.h"
 #include <iostream>
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
@@ -23,7 +24,7 @@ const char* const kCumsum = "Cumsum";
     case (DTYPE): {                                            \
         uint32_t result = CumsumCompute<TYPE>(CTX);            \
         if (result != KERNEL_STATUS_OK) {                      \
-            KERNEL_LOG_ERROR("Cumsum kernel compute failed."); \
+            OP_LOGE(kCumsum, "Cumsum kernel compute failed."); \
             return result;                                     \
         }                                                      \
         break;                                                 \
@@ -33,7 +34,7 @@ const char* const kCumsum = "Cumsum";
     case (DTYPE): {                                            \
         uint32_t result = CumsumCompute2<TYPE, IN_TYPE>(CTX);  \
         if (result != KERNEL_STATUS_OK) {                      \
-            KERNEL_LOG_ERROR("Cumsum kernel compute failed."); \
+            OP_LOGE(kCumsum, "Cumsum kernel compute failed."); \
             return result;                                     \
         }                                                      \
         break;                                                 \
@@ -58,11 +59,10 @@ void CumsumCpuKernel::AxesCal(
 }
 uint32_t CumsumCpuKernel::Compute(CpuKernelContext& ctx)
 {
-    // check params
-    KERNEL_HANDLE_ERROR(
-        NormalCheck(ctx, kCumsumInputNum, kCumsumOutputNum), "[%s] check input and output failed.", kCumsum);
-    // parse params
-    KERNEL_HANDLE_ERROR(CumsumCheck(ctx), "[%s] check params failed.", kCumsum);
+    auto ret = NormalCheck(ctx, kCumsumInputNum, kCumsumOutputNum);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kCumsum, "check input and output failed"), ret);
+    ret = CumsumCheck(ctx);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kCumsum, "check params failed."), ret);
     auto input_data_type = ctx.Input(kFirstInputIndex)->GetDataType();
     switch (input_data_type) {
         CUMSUM_COMPUTE_CASE(DT_FLOAT16, Eigen::half, ctx)
@@ -79,29 +79,30 @@ uint32_t CumsumCpuKernel::Compute(CpuKernelContext& ctx)
         CUMSUM_COMPUTE_CASE_COMPLEX(DT_COMPLEX64, std::complex<float>, float, ctx)
         CUMSUM_COMPUTE_CASE_COMPLEX(DT_COMPLEX128, std::complex<double>, double, ctx)
         default:
-            KERNEL_LOG_ERROR("Cumsum kernel data type [%s] not support.", DTypeStr(input_data_type).c_str());
+            OP_LOGE(kCumsum, "Cumsum kernel data type [%s] not support.",
+                DTypeStr(input_data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     return KERNEL_STATUS_OK;
 }
 uint32_t CumsumCpuKernel::CumsumCheck(const CpuKernelContext& ctx)
 {
-    KERNEL_CHECK_NULLPTR(ctx.Input(kFirstInputIndex)->GetData(), KERNEL_STATUS_PARAM_INVALID, "get input failed.");
-    KERNEL_CHECK_NULLPTR(ctx.Output(kFirstInputIndex)->GetData(), KERNEL_STATUS_PARAM_INVALID, "get output failed.");
-
+    OP_CHECK_IF((ctx.Input(kFirstInputIndex)->GetData() == nullptr),
+        OP_LOGE(kCumsum, "get input failed."), KERNEL_STATUS_PARAM_INVALID);
+    OP_CHECK_IF((ctx.Output(kFirstInputIndex)->GetData() == nullptr),
+        OP_LOGE(kCumsum, "get output failed."), KERNEL_STATUS_PARAM_INVALID);
     if (ctx.Input(1)->GetData() != nullptr) {
-        KERNEL_CHECK_FALSE(
-            (ctx.Input(1)->GetDataType() == DT_INT32 || ctx.Input(1)->GetDataType() == DT_INT64),
-            KERNEL_STATUS_PARAM_INVALID, "Data type of axis is not support, axis data type is [%u].",
-            ctx.Input(1)->GetDataType());
-        KERNEL_CHECK_FALSE(ctx.Input(1)->NumElements() == 1, KERNEL_STATUS_PARAM_INVALID, "axis is out of shape")
+        OP_CHECK_IF(!(ctx.Input(1)->GetDataType() == DT_INT32 || ctx.Input(1)->GetDataType() == DT_INT64),
+            OP_LOGE(kCumsum, "Data type of axis is not support, axis data type is [%u].",
+            ctx.Input(1)->GetDataType()), KERNEL_STATUS_PARAM_INVALID);
+        OP_CHECK_IF(ctx.Input(1)->NumElements() != 1,
+            OP_LOGE(kCumsum, "axis is out of shape."), KERNEL_STATUS_PARAM_INVALID);
     }
     std::vector<int64_t> shape_input = ctx.Input(0)->GetTensorShape()->GetDimSizes();
     std::vector<int64_t> shape_output = ctx.Output(0)->GetTensorShape()->GetDimSizes();
 
-    KERNEL_CHECK_FALSE(
-        (shape_input.size() == shape_output.size()), KERNEL_STATUS_PARAM_INVALID,
-        "The output shape size should be same as the output shape size")
+    OP_CHECK_IF(shape_input.size() != shape_output.size(), OP_LOGE(kCumsum,
+        "The output shape size should be same as the output shape size."), KERNEL_STATUS_PARAM_INVALID);
     return KERNEL_STATUS_OK;
 }
 
@@ -222,8 +223,8 @@ uint32_t CumsumCpuKernel::CumsumCompute(CpuKernelContext& ctx)
         if (max_core_num > outer) {
             max_core_num = outer;
         }
-        KERNEL_HANDLE_ERROR(
-            CpuKernelUtils::ParallelFor(ctx, outer, outer / max_core_num, shard_cumsum), "CumSum Compute failed.")
+        auto ret = CpuKernelUtils::ParallelFor(ctx, outer, outer / max_core_num, shard_cumsum);
+        OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kCumsum, "CumSum Compute failed."), ret);
     }
     return KERNEL_STATUS_OK;
 }
@@ -279,11 +280,10 @@ uint32_t CumsumCpuKernel::CumsumCompute2(CpuKernelContext& ctx)
         if (max_core_num > outer) {
             max_core_num = outer;
         }
-        KERNEL_CHECK_FALSE(
-            (max_core_num != 0), KERNEL_STATUS_PARAM_INVALID,
-            "The max core num is zero, please check input 0 dim size.");
-        KERNEL_HANDLE_ERROR(
-            CpuKernelUtils::ParallelFor(ctx, outer, outer / max_core_num, shard_cumsum), "CumSum Compute failed.")
+        OP_CHECK_IF(max_core_num == 0, OP_LOGE(kCumsum, "The max core num is zero, please check input 0 dim size."),
+            KERNEL_STATUS_PARAM_INVALID);
+        auto ret = CpuKernelUtils::ParallelFor(ctx, outer, outer / max_core_num, shard_cumsum);
+        OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kCumsum, "CumSum Compute failed."), ret);
     }
     return KERNEL_STATUS_OK;
 }

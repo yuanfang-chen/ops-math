@@ -9,7 +9,7 @@
  */
 
 #include "less_aicpu.h"
-
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
@@ -24,23 +24,23 @@ const int64_t kParallelDataNumMid = 16 * 1024;
 const int64_t kParallelDataNumSameShape = 7 * 1024;
 const int64_t kParallelDataNumSameShapeMid = 35 * 1024;
 
-#define LESS_COMPUTE_CASE(DTYPE, TYPE, CTX)              \
-  case (DTYPE): {                                        \
-    uint32_t result = LessCompute<TYPE>(CTX);            \
-    if (result != KERNEL_STATUS_OK) {                    \
-      KERNEL_LOG_ERROR("Less kernel compute failed.");   \
-      return result;                                     \
-    }                                                    \
-    break;                                               \
+#define LESS_COMPUTE_CASE(DTYPE, TYPE, CTX)               \
+  case (DTYPE): {                                         \
+    uint32_t result = LessCompute<TYPE>(CTX);             \
+    if (result != KERNEL_STATUS_OK) {                     \
+      OP_LOGE(kLess, "Less kernel compute failed.");      \
+      return result;                                      \
+    }                                                     \
+    break;                                                \
   }
 }
 
 namespace aicpu {
 uint32_t LessCpuKernel::Compute(CpuKernelContext &ctx) {
-  // check params
-  KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum),
-                      "Less check input and output number failed.");
-  KERNEL_HANDLE_ERROR(LessParamCheck(ctx), "Less check params failed.");
+  auto ret = NormalCheck(ctx, kInputNum, kOutputNum);
+  OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kLess, "check input and output number failed."), ret);
+  ret = LessParamCheck(ctx);
+  OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kLess, "check params failed."), ret);
   auto data_type = ctx.Input(0)->GetDataType();
   switch (data_type) {
     LESS_COMPUTE_CASE(DT_INT8, int8_t, ctx)
@@ -55,8 +55,8 @@ uint32_t LessCpuKernel::Compute(CpuKernelContext &ctx) {
     LESS_COMPUTE_CASE(DT_FLOAT, float, ctx)
     LESS_COMPUTE_CASE(DT_DOUBLE, double, ctx)
     default:
-      KERNEL_LOG_ERROR("Less kernel data type [%s] not support.",
-                       DTypeStr(data_type).c_str());
+      OP_LOGE(kLess, "Less kernel data type [%s] not support.",
+        DTypeStr(data_type).c_str());
       return KERNEL_STATUS_PARAM_INVALID;
   }
 
@@ -68,19 +68,15 @@ uint32_t LessCpuKernel::LessParamCheck(const CpuKernelContext &ctx) const {
   Tensor *input_0 = ctx.Input(0);
   Tensor *input_1 = ctx.Input(1);
   Tensor *output = ctx.Output(0);
-  KERNEL_CHECK_NULLPTR(input_0->GetData(),
-                       KERNEL_STATUS_PARAM_INVALID, "Get input 0 data failed.")
-  KERNEL_CHECK_NULLPTR(input_1->GetData(),
-                       KERNEL_STATUS_PARAM_INVALID, "Get input 1 data failed.")
-  KERNEL_CHECK_NULLPTR(output->GetData(),
-                       KERNEL_STATUS_PARAM_INVALID, "Get output data failed")
+  OP_CHECK_IF(input_0->GetData() == nullptr, OP_LOGE(kLess, "Get input 0 data failed."), KERNEL_STATUS_PARAM_INVALID);
+  OP_CHECK_IF(input_1->GetData() == nullptr, OP_LOGE(kLess, "Get input 1 data failed."), KERNEL_STATUS_PARAM_INVALID);
+  OP_CHECK_IF(output->GetData() == nullptr, OP_LOGE(kLess, "Get output data failed."), KERNEL_STATUS_PARAM_INVALID);
   DataType input0_type = input_0->GetDataType();
   DataType input1_type = input_1->GetDataType();
-  KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                     "The data type of input0 [%s] need be same with "
-                     "input1 [%s].", DTypeStr(input0_type).c_str(),
-                     DTypeStr(input1_type).c_str())
-  KERNEL_LOG_DEBUG(
+  OP_CHECK_IF((input0_type != input1_type),
+    OP_LOGE(kLess, "The data type of input0 [%s] need be same with input1 [%s].", DTypeStr(input0_type).c_str(),
+    DTypeStr(input1_type).c_str()), KERNEL_STATUS_PARAM_INVALID);
+  OP_LOGD(kLess,
       "LessCpuKernel[%s], input0: size[%lu];"
       "input1: size[%lu], output: size[%lu].",
       ctx.GetOpType().c_str(), input_0->GetDataSize(),
@@ -117,7 +113,7 @@ void LessCpuKernel::SpecialCompute(BcastShapeType type, int64_t start,
       }
       break;
     default:
-      KERNEL_LOG_WARN("Invalid type [%d]", static_cast<int32_t>(type));
+      OP_LOGW(kLess, "Invalid type [%d]", static_cast<int32_t>(type));
       break;
   }
 }
@@ -149,10 +145,8 @@ uint32_t LessCpuKernel::NoBcastCompute(const CpuKernelContext &ctx) {
       SpecialCompute<T>(type, start, end, ctx);
     };
 
-    KERNEL_HANDLE_ERROR(CpuKernelUtils::ParallelFor(ctx, data_num,
-                                                    data_num / max_core_num,
-                                                    sharder_less),
-                        "Less Compute failed.")
+    auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_less);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kLess, "Less Compute failed."), ret);
   } else {
     SpecialCompute<T>(type, 0, data_num, ctx);
   }
@@ -187,10 +181,8 @@ uint32_t LessCpuKernel::BcastCompute(const CpuKernelContext &ctx, const Bcast &b
       }
     };
 
-    KERNEL_HANDLE_ERROR(CpuKernelUtils::ParallelFor(ctx, data_num,
-                                                    data_num / max_core_num,
-                                                    sharder_less),
-                        "Less Compute failed.")
+    auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_less);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kLess, "Less Compute failed."), ret);
   } else {
     for (int64_t i = 0; i < data_num; ++i) {
       *(out + i) = *(in0 + bcast.GetBroadcastXIndex(i)) <
@@ -219,7 +211,7 @@ uint32_t LessCpuKernel::LessCompute(const CpuKernelContext &ctx) {
   } else {
     Bcast bcast(input0_shape, input1_shape);
     if (!bcast.IsValid()) {
-      KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+      OP_LOGE(kLess, "[%s] broadcast failed.", ctx.GetOpType().c_str());
       return KERNEL_STATUS_PARAM_INVALID;
     }
 

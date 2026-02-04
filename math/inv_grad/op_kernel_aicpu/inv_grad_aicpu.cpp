@@ -13,11 +13,11 @@
 #include <complex>
 #include <cstdint>
 #include "Eigen/Dense"
-
+#include "log/log.h"
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
 #include "kernel_util.h"
-#include "log.h"
+#include "log/log.h"
 #include "securec.h"
 #include "status.h"
 
@@ -31,10 +31,10 @@ const int64_t kParallelDataNumSameShapeMid = 35 * 1024;
 
 namespace aicpu {
 uint32_t InvGradCpuKernel::Compute(CpuKernelContext &ctx) {
-  // check params
-  KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum),
-                      "InvGrad check input and output number failed.");
-  KERNEL_HANDLE_ERROR(InvGradParamCheck(ctx), "InvGrad check params failed.");
+  auto ret = NormalCheck(ctx, kInputNum, kOutputNum);
+  OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kInvGrad, "check input and output number failed."), ret);
+  ret = InvGradParamCheck(ctx);
+  OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kInvGrad, "check params failed."), ret);
   auto data_type = ctx.Input(0)->GetDataType();
   uint32_t result;
   switch (data_type) {
@@ -54,12 +54,12 @@ uint32_t InvGradCpuKernel::Compute(CpuKernelContext &ctx) {
       result = InvGradCompute<std::complex<double>>(ctx);
       break;
     default:
-      KERNEL_LOG_ERROR("InvGrad kernel data type [%s] not support.",
-                       DTypeStr(data_type).c_str());
+      OP_LOGE(kInvGrad, "InvGrad kernel data type [%s] not support.",
+        DTypeStr(data_type).c_str());
       return KERNEL_STATUS_PARAM_INVALID;
   }
   if (result != KERNEL_STATUS_OK) {
-    KERNEL_LOG_ERROR("InvGrad kernel compute failed.");
+    OP_LOGE(kInvGrad, "InvGrad kernel compute failed.");
   }
   return result;
 }
@@ -71,12 +71,10 @@ uint32_t InvGradCpuKernel::InvGradParamCheck(const CpuKernelContext &ctx) const 
   Tensor *output = ctx.Output(0);
   DataType input0_type = input_0->GetDataType();
   DataType input1_type = input_1->GetDataType();
-  KERNEL_CHECK_FALSE((input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID,
-                     "The data type of input0 [%s] need be same with "
-                     "input1 [%s].",
-                     DTypeStr(input0_type).c_str(),
-                     DTypeStr(input1_type).c_str())
-  KERNEL_LOG_DEBUG(
+  OP_CHECK_IF((input0_type != input1_type),
+    OP_LOGE(kInvGrad, "The data type of input0 [%s] need be same with input1 [%s].",
+    DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str()), KERNEL_STATUS_PARAM_INVALID);
+  OP_LOGD(kInvGrad,
       "InvGradCpuKernel[%s], input0: size[%lu];"
       "input1: size[%lu], output: size[%lu].",
       ctx.GetOpType().c_str(), input_0->GetDataSize(), input_1->GetDataSize(),
@@ -123,11 +121,8 @@ uint32_t InvGradCpuKernel::NoBcastCompute(const CpuKernelContext &ctx) const {
     auto sharder_invgrad = [this, &in0, &in1, &out](size_t start, size_t end) {
       SpecialCompute<T>(start, end, in0, in1, out);
     };
-
-    KERNEL_HANDLE_ERROR(
-        CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num,
-                                    sharder_invgrad),
-        "InvGrad Compute failed.")
+    auto ret = CpuKernelUtils::ParallelFor(ctx, data_num, data_num / max_core_num, sharder_invgrad);
+    OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kInvGrad, "InvGrad Compute failed."), ret);
   } else {
     SpecialCompute<T>(0, data_num, in0, in1, out);
   }
@@ -144,9 +139,9 @@ uint32_t InvGradCpuKernel::InvGradCompute(const CpuKernelContext &ctx) const {
   int64_t input1_elements_nums = input1_tensor->NumElements();
   // elements numbers check
   if (input0_elements_nums != input1_elements_nums) {
-    KERNEL_LOG_WARN("Invalid element numbers, got[%d] and [%d]",
-                    static_cast<int32_t>(input0_elements_nums),
-                    static_cast<int32_t>(input1_elements_nums));
+    OP_LOGW(kInvGrad, "Invalid element numbers, got[%d] and [%d]",
+      static_cast<int32_t>(input0_elements_nums),
+      static_cast<int32_t>(input1_elements_nums));
     return KERNEL_STATUS_PARAM_INVALID;
   } else {
     return NoBcastCompute<T>(ctx);
