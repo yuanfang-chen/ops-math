@@ -11,8 +11,7 @@
 set -e
 RELEASE_TARGETS=("ophost" "opapi" "opgraph" "opkernel" "opkernel_aicpu" "onnxplugin")
 UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test")
-SUPPORT_COMPUTE_UNIT_SHORT=("ascend910b" "ascend910_93" "ascend910_95" "ascend310p" "ascend910" "ascend310b" "ascend630" "ascend610lite" "ascend031" "ascend035" "kirinx90")
-SUPPORT_COMPUTE_UNIT_SHORT_PRINT=("ascend910b" "ascend910_93" "ascend950" "ascend310p" "ascend910" "ascend310b" "ascend630" "ascend610lite" "ascend031" "ascend035" "kirinx90")
+SUPPORT_COMPUTE_UNIT_SHORT=("ascend910b" "ascend910_93" "ascend950" "ascend310p" "ascend910" "ascend310b" "ascend630" "ascend610lite" "ascend031" "ascend035" "kirinx90"  "kirin9030" "mc62cm12a")
 # 所有支持的短选项
 SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 
@@ -22,7 +21,7 @@ SUPPORTED_LONG_OPTS=(
   "pkg" "asan" "valgrind" "make_clean" "static" "build-type="
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
   "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path" "mssanitizer" "oom" "onnxplugin"
-  "dump_cce" "bisheng_flags="
+  "dump_cce" "bisheng_flags=" "tiling_key="
 )
 
 in_array() {
@@ -147,6 +146,8 @@ usage() {
         echo "    --dump_cce             Dump kernel precompiled files"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler flags (comma-separated for multiple)"
+        echo "    --tiling_key=tilingkey1,tilingkey2"
+        echo "                           Specify tiling key (comma-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --pkg --soc=ascend910b --vendor_name=customize -j16 -O3"
@@ -157,6 +158,7 @@ usage() {
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --oom"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --dump_cce"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --bisheng_flags=ccec_g,oom"
+        echo "    bash build.sh --pkg --experimental --soc=ascend950 --ops=abs --tiling_key=101,102"
         return
         ;;
       opkernel)
@@ -171,6 +173,8 @@ usage() {
         echo "    --dump_cce             Dump kernel precompiled files"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler config (comma-separated for multiple)"
+        echo "    --tiling_key=tilingkey1,tilingkey2"
+        echo "                           Specify tiling key (comma-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub"
@@ -179,6 +183,7 @@ usage() {
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --oom"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --dump_cce"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --bisheng_flags=ccec_g,oom"
+        echo "    bash build.sh --opkernel --soc=ascend950 --ops=abs --tiling_key=101,102"
         return
         ;;
       opkernel_aicpu)
@@ -406,6 +411,7 @@ usage() {
   echo "    --oom Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
   echo "    --dump_cce Dump kernel precompiled files"
   echo "    --bisheng_flags Specify bisheng compiler config, like: --bisheng_flags=ccec_g,oom, use ',' to separate different compiler flags"
+  echo "    --tiling_key Specify tiling key, like: --tiling_key=0,1, use ',' to separate different tiling key"
   echo "to be continued ..."
 }
 
@@ -505,6 +511,13 @@ check_param() {
   if [ -n "$BISHENG_FLAGS" ]; then
     if [[ "$ENABLE_MSSANITIZER" == "TRUE" || "$ENABLE_OOM" == "TRUE" || "$ENABLE_DUMP_CCE" == "TRUE" ]]; then
       echo "[ERROR] --bisheng_flags= cannot be used with --mssanitizer, --oom, --dump_cce"
+      exit 1
+    fi
+  fi
+
+  if [ -n "$TILING_KEY" ]; then
+    if [[ -z "${COMPILED_OPS}" || "$COMPILED_OPS" == *","* ]]; then
+      echo "[ERROR] --tiling_key must be used with --ops= and can only specify a single operator"
       exit 1
     fi
   fi
@@ -669,12 +682,12 @@ checkopts_run_example() {
 
 check_group_compile_config() {
   local base_path=${BASE_PATH}
-  local yaml_file="$base_path/scripts/ci/ascend910_95/ops_math_operator_list.yaml"
-  local pattern='AddConfig("ascend910_95'
+  local yaml_file="$base_path/scripts/ci/ascend950/ops_math_operator_list.yaml"
+  local pattern='AddConfig("ascend950'
 
   local group base_dir op_dir op_name
   local missing=0
-  echo "[INFO] check ascend910_95 group compile config"
+  echo "[INFO] check ascend950 group compile config"
   for group in math conversion random; do
     base_dir="$base_path/$group"
     [ -d "$base_dir" ] || continue
@@ -691,10 +704,10 @@ check_group_compile_config() {
   done
 
   if [ "$missing" -ne 0 ]; then
-    echo "[FAIL] ascend910_95 group compiled config failed"
+    echo "[FAIL] ascend950 group compiled config failed"
     exit 1
   fi
-  echo "[PASS] check ascend910_95 group compile config success"
+  echo "[PASS] check ascend950 group compile config success"
   return 0
 }
 
@@ -714,6 +727,7 @@ checkopts() {
   BUILD_TYPE="Release"
   USE_CMD="$*"
   BISHENG_FLAGS=""
+  TILING_KEY=""
 
   ENABLE_MSSANITIZER=FALSE
   ENABLE_OOM=FALSE
@@ -845,6 +859,9 @@ checkopts() {
         bisheng_flags=*)
           BISHENG_FLAGS=${OPTARG#*=}
           ;;
+        tiling_key=*)
+          TILING_KEY=${OPTARG#*=}
+          ;;
         cann_3rd_lib_path=*)
           CANN_3RD_LIB_PATH="$(realpath ${OPTARG#*=})"
           ;;
@@ -966,7 +983,7 @@ parse_changed_files() {
   echo "related ut "$related_ut
   echo "related soc_info "$soc_info
 
-  # COMPUTE_UNIT=$soc_info
+  COMPUTE_UNIT=$soc_info
 
   if [[ "$related_ut" == "set()" ]]; then
     ENABLE_TEST=FALSE
@@ -1029,6 +1046,7 @@ assemble_cmake_args() {
   fi
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_TEST=TRUE"
+    custom_cmake_args
   fi
   if [[ "$ENABLE_UT_EXEC" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_UT_EXEC=TRUE"
@@ -1054,6 +1072,9 @@ assemble_cmake_args() {
   fi
   if [[ "x$BISHENG_FLAGS" != "x" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DBISHENG_FLAGS=${BISHENG_FLAGS}"
+  fi
+  if [[ "x$TILING_KEY" != "x" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DTILING_KEY=${TILING_KEY}"
   fi
   if [[ "$OP_HOST_UT" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DOP_HOST_UT=TRUE"
@@ -1090,9 +1111,6 @@ assemble_cmake_args() {
   fi
   if [[ -n $COMPUTE_UNIT ]]; then
     COMPUTE_UNIT=$(echo "$COMPUTE_UNIT" | tr '[:upper:]' '[:lower:]')
-    if [[ "$COMPUTE_UNIT" == "ascend950" ]]; then
-      COMPUTE_UNIT="ascend910_95"
-    fi
     found=0
     for support_unit in "${SUPPORT_COMPUTE_UNIT_SHORT[@]}"; do
       if [[ "$COMPUTE_UNIT" == "$support_unit" ]]; then
@@ -1102,7 +1120,7 @@ assemble_cmake_args() {
       fi
     done
     if [[ $found -eq 0 ]]; then
-      echo "soc only support : ${SUPPORT_COMPUTE_UNIT_SHORT_PRINT[@]}"
+      echo "soc only support : ${SUPPORT_COMPUTE_UNIT_SHORT[@]}"
       exit 1
     fi
     echo "COMPUTE_UNIT: ${COMPUTE_UNIT}"

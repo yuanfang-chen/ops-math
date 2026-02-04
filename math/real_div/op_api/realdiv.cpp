@@ -33,7 +33,7 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {op
 static const std::initializer_list<op::DataType> ASCEND610LITE_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
     op::DataType::DT_FLOAT16, op::DataType::DT_INT8, op::DataType::DT_UINT8, op::DataType::DT_INT32};
 
-static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
+static const std::initializer_list<op::DataType> ASCEND950_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT,
     op::DataType::DT_FLOAT16, op::DataType::DT_BF16, op::DataType::DT_BOOL, op::DataType::DT_INT32,
     op::DataType::DT_INT64};
 
@@ -42,7 +42,7 @@ static bool IsAiCoreSupport(const aclTensor* self) {
   // 根据dtype返回决定是否走aicore：true则走aicore
   auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
   if (IsRegBase()) {
-    return CheckType(self->GetDataType(), ASCEND910_95_DTYPE_SUPPORT_LIST);
+    return CheckType(self->GetDataType(), ASCEND950_DTYPE_SUPPORT_LIST);
   }
   if (socVersion == SocVersion::ASCEND610LITE) {
     return CheckType(self->GetDataType(), ASCEND610LITE_DTYPE_SUPPORT_LIST);
@@ -129,6 +129,34 @@ const aclTensor* RealDiv(const aclTensor* self, const aclTensor* other, const in
     return RealDivAiCpu(self, other, divOut, executor);
   }
   return divOut;
+}
+
+static const aclTensor* RealDivKernel(const aclTensor* self, const aclTensor* other, aclTensor* divOut,
+                                      aclOpExecutor* executor) {
+  if (IsAiCoreSupport(self)) {
+    return RealDivAiCore(self, other, divOut, executor);
+  } else {
+    return RealDivAiCpu(self, other, divOut, executor);
+  }
+}
+
+const aclTensor* RealDiv(const aclTensor* self, const aclTensor* other, bool isScalar, aclOpExecutor* executor) {
+  op::Shape broadcastShape;
+  if (!BroadcastInferShape(self->GetViewShape(), other->GetViewShape(), broadcastShape)) {
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Broadcast %s and %s failed.", op::ToString(self->GetViewShape()).GetString(),
+            op::ToString(other->GetViewShape()).GetString());
+    return nullptr;
+  }
+
+  aclTensor* divOut;
+  if ((isScalar && self->GetDataType() != op::DataType::DT_BOOL) || 
+    ((!isScalar) && self->GetDataType() == other->GetDataType() && self->GetDataType() != op::DataType::DT_BOOL)) {
+    divOut = executor->AllocTensor(broadcastShape, self->GetDataType());
+  } else {
+    divOut = executor->AllocTensor(broadcastShape, op::DataType::DT_FLOAT);
+  }
+
+  return RealDivKernel(self, other, divOut, executor);
 }
 
 }  // namespace l0op
