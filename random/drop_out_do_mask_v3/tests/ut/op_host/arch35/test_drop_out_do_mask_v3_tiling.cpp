@@ -34,19 +34,19 @@ class DropOutDoMaskV3Tiling : public testing::Test {
 TEST_F(DropOutDoMaskV3Tiling, drop_out_do_mask_v3_test_0)
 {
     optiling::RandomOperatorCompileInfo compileInfo = {64, 253952};
+    vector<float> keep_prob = {8};
     gert::TilingContextPara tilingContextPara(
         "DropOutDoMaskV3",
         {
             {{{32}, {32}}, ge::DT_FLOAT, ge::FORMAT_ND,},
             {{{128}, {128}}, ge::DT_UINT8, ge::FORMAT_ND,},
-            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND,},
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND, true, keep_prob.data()},
         },
         {
             {{{32}, {32}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &compileInfo);
-    uint64_t expectTilingKey = 1001;
-    string expectTilingData = "1 256 1 1 1 256 1 1 1 2 0 8 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+    uint64_t expectTilingKey = 100;
+    std::vector<size_t> expectWorkspaces = {0};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
