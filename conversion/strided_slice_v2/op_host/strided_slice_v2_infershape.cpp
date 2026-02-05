@@ -20,9 +20,13 @@
  */
 #include <numeric>
 #include <cmath>
-#include "../../strided_slice/op_host/op_api/strided_slice.h"
-#include "../../../common/op_common/util/op_log.h"
-#include "../../../common/inc/op_const.h"
+#include "register/op_impl_registry.h"
+#include "log/log.h"
+#include "util/const_util.h"
+#include "register/op_impl_registry.h"
+#include "../../strided_slice/op_host/strided_slice_util.h"
+#include "log/log.h"
+#include "util/const_util.h"
 
 namespace ops {
 using namespace ge;
@@ -154,7 +158,7 @@ static void ConstructStrideList(const gert::Tensor* strideTensor, int32_t dimNum
     return;
 }
 
-static void ConstructBeginList(const gert::Tensor* beginTensor, const gert::Shape* xShape,
+static void ConstructBeginList(const gert::Tensor* beginTensor, const QuickVector* xShape,
                                const std::vector<int64_t>& axes, QuickVector& beginList) {
     // init beginList with 0
     const int32_t dimNum = static_cast<int32_t>(xShape->GetDimNum());
@@ -173,7 +177,7 @@ static void ConstructBeginList(const gert::Tensor* beginTensor, const gert::Shap
     return;
 }
 
-static void ConstructEndList(const gert::Tensor* endTensor, const gert::Shape* xShape,
+static void ConstructEndList(const gert::Tensor* endTensor, const QuickVector* xShape,
                              const std::vector<int64_t>& axes, QuickVector& endList) {
     // init endList with input_shape
     const int32_t dimNum = static_cast<int32_t>(xShape->GetDimNum());
@@ -196,17 +200,17 @@ static ge::graphStatus InferShape4StridedSliceV2(gert::InferShapeContext* contex
     StridedSliceParams input_params;
 
     const auto shape_x = context->GetInputShape(IDX_X);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, shape_x);
+    OP_CHECK_NULL_WITH_CONTEXT(context, shape_x);
     auto shape_y = context->GetOutputShape(IDX_Y);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, shape_y);
+    OP_CHECK_NULL_WITH_CONTEXT(context, shape_y);
     auto shape_begin = context->GetInputShape(IDX_BEGIN);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, shape_begin);
+    OP_CHECK_NULL_WITH_CONTEXT(context, shape_begin);
     auto shape_end = context->GetInputShape(IDX_END);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, shape_end);
+    OP_CHECK_NULL_WITH_CONTEXT(context, shape_end);
     auto tensor_begin = context->GetInputTensor(IDX_BEGIN);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, tensor_begin);
+    OP_CHECK_NULL_WITH_CONTEXT(context, tensor_begin);
     auto tensor_end = context->GetInputTensor(IDX_END);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, tensor_end);
+    OP_CHECK_NULL_WITH_CONTEXT(context, tensor_end);
 
     int32_t input_dim_num = static_cast<int32_t>(shape_x->GetDimNum());
     std::vector<int64_t> new_axis = ConstructValidAxis(context->GetOptionalInputTensor(IDX_AXES), input_dim_num);
@@ -246,17 +250,17 @@ static ge::graphStatus InferShape4StridedSliceV2(gert::InferShapeContext* contex
 
     // Get relevant masks from const node
     auto attrs = context->GetAttrs();
-    OPS_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
     const int64_t* mask_begin = attrs->GetAttrPointer<int64_t>(IDX_MASK_BEGIN);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, mask_begin);
+    OP_CHECK_NULL_WITH_CONTEXT(context, mask_begin);
     const int64_t* mask_end = attrs->GetAttrPointer<int64_t>(IDX_MASK_END);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, mask_end);
+    OP_CHECK_NULL_WITH_CONTEXT(context, mask_end);
     const int64_t* mask_ellipsis = attrs->GetAttrPointer<int64_t>(IDX_MASK_ELLIPSIS);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, mask_ellipsis);
+    OP_CHECK_NULL_WITH_CONTEXT(context, mask_ellipsis);
     const int64_t* mask_new_axis = attrs->GetAttrPointer<int64_t>(IDX_MASK_NEW_AXIS);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, mask_new_axis);
+    OP_CHECK_NULL_WITH_CONTEXT(context, mask_new_axis);
     const int64_t* mask_shrink_axis = attrs->GetAttrPointer<int64_t>(IDX_MASK_SHRINK_AXIS);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, mask_shrink_axis);
+    OP_CHECK_NULL_WITH_CONTEXT(context, mask_shrink_axis);
 
     // infer shape
     input_params.input_shape = *shape_x;
