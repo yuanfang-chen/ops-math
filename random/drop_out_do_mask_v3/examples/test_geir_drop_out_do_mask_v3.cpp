@@ -162,8 +162,8 @@ int CreateOppInGraph(
     Status ret = SUCCESS;
     // 自定义代码：添加单算子定义到图中
     auto dropoutdomaskv3 = op::DropOutDoMaskV3("dropoutdomaskv3");
-    std::vector<int64_t> xShape = {128};
-    std::vector<int64_t> maskShape = {16};
+    std::vector<int64_t> xShape = {32};
+    std::vector<int64_t> maskShape = {128};
     std::vector<int64_t> keep_prob_shape = {1};
     ADD_INPUT(1, x1, inDtype, xShape);
     ADD_INPUT(2, x2, inDtype, maskShape);
