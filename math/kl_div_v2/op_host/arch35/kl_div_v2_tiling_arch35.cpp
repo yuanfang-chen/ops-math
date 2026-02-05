@@ -13,7 +13,7 @@
  * \brief
  */
 #include "kl_div_v2_tiling_arch35.h"
-// #include <nlohmann/json.hpp>
+#include <nlohmann/json.hpp>
 // #include "runtime2_util.h"
 // #include "reduce_op_tiling.h"
 // #include "op_util.h"
@@ -23,6 +23,8 @@
 #include "math/kl_div_v2/op_kernel/kl_div_v2_tiling_key.h"
 
 namespace optiling {
+using namespace Ops::Base;
+
 static const int32_t ATTR_INDEX_REDUCTION = 0;
 static const int32_t ATTR_INDEX_LOGTARGET = 1;
 static const map<std::string, uint32_t> STR_2_INT = {{"none", 0}, {"mean", 1}, {"sum", 2}, {"batchmean", 3}};

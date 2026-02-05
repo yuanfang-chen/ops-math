@@ -24,6 +24,7 @@
 
 namespace KLDivV2 {
 using namespace AscendC;
+using namespace Ops::Base;
 
 constexpr int CAST_MODE_RINT = 1;
 constexpr int COMPARE_MODE_NE = 5;

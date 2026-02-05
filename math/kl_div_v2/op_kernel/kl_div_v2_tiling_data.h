@@ -19,6 +19,6 @@
 #include "atvoss/reduce/reduce_tiling_data.h"
 struct KLDivV2TilingData {
     float emptyValue; // 空Tensor时输出值
-    ReduceOpTilingData reduceTiling;
+    Ops::Base::ReduceOpTilingData reduceTiling;
 };
 #endif
