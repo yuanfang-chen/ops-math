@@ -225,7 +225,16 @@ static aclnnStatus Check95NdToNzCalculateSizeAndFormatInputs(
     auto srcDtype = srcTensor->GetDataType();
     auto viewShape = srcTensor->GetViewShape();
     auto viewShapeDim = viewShape.GetDimNum();
-
+    std::cout<<"wml-----viewShapeDim"<<viewShapeDim<<std::endl;
+    for(int i = 0; i < viewShapeDim;i++){
+        std::cout<<" "<<viewShape.GetDim(i)<<" ";
+    }
+    std::cout<<std::endl;
+    for(int i = 0; i < viewShapeDim;i++){
+        if(viewShape.GetDim(i) == 0){
+            return ACLNN_ERR_PARAM_INVALID;
+        }
+    }
     // check input shape
     if (additionalDtype != static_cast<int>(srcDtype)) {
         aclnnStatus ret = ValidateWeightQuantMatmulParams(srcDtype, additionalDtype, viewShapeDim, dstFormat);
