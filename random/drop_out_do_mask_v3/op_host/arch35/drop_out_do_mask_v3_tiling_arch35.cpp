@@ -58,6 +58,11 @@ OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
         return ge::GRAPH_SUCCESS;
     };
 
+    // 获取key[2]：从attr1(seed) counter[4] attr(seed2)
+    config.getKeyAndCounter = [](gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
+        return RandomUtils::GetKeyAndCounter<1,2>(ctx, key, counter);
+    };
+    
     config.DcacheSize = RESERVED_UB_SIZE;
 
     config.coreAlignSize = ALIGN256;
