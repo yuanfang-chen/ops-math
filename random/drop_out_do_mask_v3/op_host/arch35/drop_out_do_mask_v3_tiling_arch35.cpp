@@ -46,7 +46,15 @@ OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
 
     // 获取output_size：输入0(shape)的shapeSize
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
-        return RandomUtils::GetAndCheckOutputSize<0, 0>(ctx, shapeSize);
+        auto xinputShapePtr = ctx->GetRequiredInputShape(INDEX_INPUT_X);
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, xinputShapePtr);
+        const auto& shape = Ops::Math::opTiling::EnsureNotScalar(xinputShapePtr->GetStorageShape());
+        shapesize = 1;
+        for (size_t i = 0; i < shape.GetDimNum(); ++i) {
+            shapesize *= shape[i];
+        }
+        OP_LOGD(ctx->GetNodeName(), "Output shapeSize num is %ld.", shapeSize);
+        return ge::GRAPH_SUCCESS;
     };
 
     config.DcacheSize = RESERVED_UB_SIZE;
