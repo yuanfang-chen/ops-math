@@ -19,6 +19,7 @@
 #include "log/log.h"
 #include "util/platform_util.h"
 #include "register/op_impl_registry.h"
+#include "atvoss/broadcast/broadcast_tiling.h"
 #include "math/kl_div_v2/op_kernel/kl_div_v2_tiling_data.h"
 #include "math/kl_div_v2/op_kernel/kl_div_v2_dag.h"
 #include "math/kl_div_v2/op_kernel/kl_div_v2_tiling_key.h"
@@ -51,7 +52,7 @@ ge::graphStatus SetEmptyValue(gert::TilingContext *context, KLDivV2TilingData* t
 {
     auto x_shape = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, x_shape);
-    const gert::Shape& input_shape = ops::EnsureNotScalar(x_shape->GetStorageShape());
+    const gert::Shape& input_shape = EnsureNotScalar(x_shape->GetStorageShape());
 
     float emptyValue = INVALID_VAL;
     for (size_t i = 0; i < input_shape.GetDimNum(); i++) {
@@ -166,9 +167,6 @@ static ge::graphStatus Tiling4KLDivV2AscendC(gert::TilingContext *context, const
 
 
 static ge::graphStatus KLDivV2Tiling(gert::TilingContext *context) {
-  constexpr int64_t MEAN_MODE = 1;
-  constexpr int64_t BATCHMEAN_MODE = 2;
-
   OP_LOGD(context->GetNodeName(), "Enter KLDivV2Tiling");
   auto compile_info = reinterpret_cast<const KLDivV2CompileInfo *>(context->GetCompileInfo());
   OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
