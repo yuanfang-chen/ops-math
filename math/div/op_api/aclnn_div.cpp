@@ -400,7 +400,7 @@ inline static bool isMixDtypeTensorSupport(const aclTensor* self, const aclTenso
 }
 
 static aclnnStatus HandleMixDataTypeDiv(
-    const aclTensor* self, const aclTensor* other, bool isScalar, aclOpExecutor* executor, const aclTensor** divOpOut
+    const aclTensor* self, const aclTensor* other, aclOpExecutor* executor, const aclTensor** divOpOut
 ) {
     // 固定写法，将输入self转换成连续的tensor
     auto selfContiguous = l0op::Contiguous(self, executor);
@@ -410,7 +410,7 @@ static aclnnStatus HandleMixDataTypeDiv(
     auto otherContiguous = l0op::Contiguous(other, executor);
     CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    *divOpOut = l0op::RealDiv(selfContiguous, otherContiguous, isScalar, executor);
+    *divOpOut = l0op::RealDiv(selfContiguous, otherContiguous, false, executor);
     CHECK_RET(*divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     return ACLNN_SUCCESS;
@@ -485,7 +485,7 @@ aclnnStatus aclnnDivGetWorkspaceSize(
     bool isMixDataType = isMixDtypeTensorSupport(self, other);
     const aclTensor* divOpOut = nullptr;
     if (isMixDataType) {
-        auto mixResult = HandleMixDataTypeDiv(self, other, false, uniqueExecutor.get(), &divOpOut);
+        auto mixResult = HandleMixDataTypeDiv(self, other, uniqueExecutor.get(), &divOpOut);
         CHECK_RET(mixResult == ACLNN_SUCCESS, mixResult);
     } else {
         auto notMixResult = HandleNotMixDataTypeDiv(self, other, uniqueExecutor.get(), &divOpOut);
@@ -728,7 +728,7 @@ aclnnStatus aclnnDivModGetWorkspaceSize(
             CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
             if (mode == MODE_TRUNC_DIV && divOpOut->GetDataType() != op::DataType::DT_INT64 &&
                 divOpOut->GetDataType() != op::DataType::DT_INT16) {
-                divOpOut = l0op::Trunc(divOpOut, uniqueExecutor.get());
+                divOpOut = l0op::InplaceTrunc(divOpOut, uniqueExecutor.get());
             }
         }
         CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -828,7 +828,7 @@ aclnnStatus aclnnDivModsGetWorkspaceSize(
             CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
             if (mode == MODE_TRUNC_DIV && divOpOut->GetDataType() != op::DataType::DT_INT64 &&
                 divOpOut->GetDataType() != op::DataType::DT_INT16) {
-                divOpOut = l0op::Trunc(divOpOut, uniqueExecutor.get());
+                divOpOut = l0op::InplaceTrunc(divOpOut, uniqueExecutor.get());
             }
         }
         CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -922,45 +922,7 @@ aclnnStatus aclnnInplaceDivGetWorkspaceSize(
     auto ret = CheckInplace(selfRef, other);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
     auto out = const_cast<aclTensor*>(selfRef);
-
-    bool isMixDataType = isMixDtypeTensorSupport(selfRef, other);
-    if (isMixDataType) {
-        L2_DFX_PHASE_1(aclnnInplaceDiv, DFX_IN(selfRef, other), DFX_OUT(out));
-        // 固定写法，创建OpExecutor
-        auto uniqueExecutor = CREATE_EXECUTOR();
-        CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
-
-        // 固定写法，参数检查
-        auto retParams = CheckParams(selfRef, other, out, MODE_REAL_DIV);
-        CHECK_RET(retParams == ACLNN_SUCCESS, retParams);
-
-        // div算子的空tensor在kernel中支持，对标竞品根据算子实际情况补充
-        if (selfRef->IsEmpty() || other->IsEmpty()) {
-            // 根据实际支持情况补充
-            *workspaceSize = 0;
-            uniqueExecutor.ReleaseTo(executor);
-            return ACLNN_SUCCESS;
-        }
-
-        const aclTensor* divOpOut = nullptr;
-        auto mixResult = HandleMixDataTypeDiv(selfRef, other, true, uniqueExecutor.get(), &divOpOut);
-        CHECK_RET(mixResult == ACLNN_SUCCESS, mixResult);
-
-        // 固定写法，将计算结果转换成输出out的数据类型
-        auto castOut = l0op::Cast(divOpOut, out->GetDataType(), uniqueExecutor.get());
-        CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
-        auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
-        CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // 固定写法，获取计算过程中需要使用的workspace大小
-        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
-        uniqueExecutor.ReleaseTo(executor);
-        return ACLNN_SUCCESS;
-    } else {
-        return aclnnDivGetWorkspaceSize(selfRef, other, out, workspaceSize, executor);
-    }
+    return aclnnDivGetWorkspaceSize(selfRef, other, out, workspaceSize, executor);
 }
 
 aclnnStatus aclnnInplaceDiv(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)
@@ -988,58 +950,7 @@ aclnnStatus aclnnInplaceDivModGetWorkspaceSize(
     auto ret = CheckInplace(selfRef, other);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
     auto out = const_cast<aclTensor*>(selfRef);
-
-    bool isMixDataType = isMixDtypeTensorSupport(selfRef, other);
-    if (isMixDataType) {
-        L2_DFX_PHASE_1(aclnnInplaceDivMod, DFX_IN(selfRef, other, mode), DFX_OUT(out));
-
-        auto uniqueExecutor = CREATE_EXECUTOR();
-        CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
-
-        auto retParams = CheckParams(selfRef, other, out, mode);
-        CHECK_RET(retParams == ACLNN_SUCCESS, retParams);
-        CHECK_RET(CheckMode(mode), ACLNN_ERR_PARAM_INVALID);
-
-        if (selfRef->IsEmpty() || other->IsEmpty()) {
-            *workspaceSize = 0;
-            uniqueExecutor.ReleaseTo(executor);
-            return ACLNN_SUCCESS;
-        }
-
-        auto otherContiguous = l0op::Contiguous(other, uniqueExecutor.get());
-        CHECK_RET(otherContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        auto selfContiguous = l0op::Contiguous(selfRef, uniqueExecutor.get());
-        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        auto selfCasted = selfContiguous;
-        auto otherCasted = otherContiguous;
-
-        const aclTensor* divOpOut = nullptr;
-        if (mode == MODE_FLOOR_DIV) {
-            divOpOut = l0op::FloorDiv(selfCasted, otherCasted, true, uniqueExecutor.get());
-        } else if (mode == MODE_TRUNC_DIV && divOpOut->GetDataType() != op::DataType::DT_INT64 &&
-                divOpOut->GetDataType() != op::DataType::DT_INT16) {
-            divOpOut = l0op::RealDiv(selfCasted, otherCasted, false, uniqueExecutor.get());
-            CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-            divOpOut = l0op::Trunc(divOpOut, uniqueExecutor.get());
-        } else {
-            divOpOut = l0op::RealDiv(selfCasted, otherCasted, true, uniqueExecutor.get());
-        }
-        CHECK_RET(divOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        auto castOut = l0op::Cast(divOpOut, out->GetDataType(), uniqueExecutor.get());
-        CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
-        CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        *workspaceSize = uniqueExecutor->GetWorkspaceSize();
-        uniqueExecutor.ReleaseTo(executor);
-        return ACLNN_SUCCESS;
-    } else {
-        return aclnnDivModGetWorkspaceSize(selfRef, other, mode, out, workspaceSize, executor);
-    }
+    return aclnnDivModGetWorkspaceSize(selfRef, other, mode, out, workspaceSize, executor);
 }
 
 aclnnStatus aclnnInplaceDivMod(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)
