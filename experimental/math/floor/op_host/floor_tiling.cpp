@@ -18,7 +18,7 @@
 // #include "tiling_base/tiling_util.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "register/op_impl_registry.h"
-#include "tiling_base/tiling_templates_registry.h"
+// #include "tiling_base/tiling_templates_registry.h"
 #include "../op_kernel/floor_tiling_data.h"
 #include "../op_kernel/floor_tiling_key.h"
 
