@@ -29,11 +29,11 @@ extern "C" {
 #endif
 
 // 根据API定义，需要列出所能支持的所有dtype
-static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_910 = {
+static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_DEFAULT = {
     op::DataType::DT_FLOAT,     op::DataType::DT_FLOAT16,  op::DataType::DT_INT32,      op::DataType::DT_DOUBLE,
     op::DataType::DT_INT64,      op::DataType::DT_INT8,     op::DataType::DT_UINT8,      op::DataType::DT_INT16};
 
-static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_910B = {
+static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_2201 = {
     op::DataType::DT_FLOAT,     op::DataType::DT_FLOAT16,  op::DataType::DT_INT32,      op::DataType::DT_DOUBLE,
     op::DataType::DT_INT64,      op::DataType::DT_INT8,     op::DataType::DT_UINT8,      op::DataType::DT_INT16,
     op::DataType::DT_BF16};
@@ -53,10 +53,10 @@ static bool CheckShapeValid(const aclTensor *out, int64_t n)
 }
 
 static bool CheckDtypeValid(const aclTensor *out) {
-  bool isBf16Support = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-                        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93);
+  auto npuArch = op::GetCurrentPlatformInfo.GetCurNpuArch();
+  bool isBf16Support = ((npuArch == NpuArch::DAV_2201) || (npuArch == NpuArch::DAV_3510));
   const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST =
-      isBf16Support ? DTYPE_SUPPORT_LIST_910B : DTYPE_SUPPORT_LIST_910;
+      isBf16Support ? DTYPE_SUPPORT_LIST_2201 : DTYPE_SUPPORT_LIST_DEFAULT;
   OP_CHECK_DTYPE_NOT_SUPPORT(out, DTYPE_SUPPORT_LIST, return false);
   return true;
 }
@@ -66,9 +66,9 @@ static aclnnStatus CheckParams(int64_t n, aclTensor* out) {
 
   CHECK_RET(CheckDtypeValid(out), ACLNN_ERR_PARAM_INVALID);
 
-  CHECK_RET(n >= 0, ACLNN_ERR_PARAM_INVALID);
-
   CHECK_RET(CheckShapeValid(out, n), ACLNN_ERR_PARAM_INVALID);
+ 
+  CHECK_RET(n >= 0, ACLNN_ERR_PARAM_INVALID);
 
   return ACLNN_SUCCESS;
 }
