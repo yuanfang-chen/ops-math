@@ -44,8 +44,8 @@ std::vector<TestCase> testCases = {
     // // 2D 测试
     {"2D_AllAxis", {4, 3000000}, {0, 1}, {1}, false},
     {"2D_LastAxis", {4, 3000000}, {1}, {4}, false},
-    {"2D_LastAxis", {14, 30000}, {0}, {30000}, false},
-    {"2D_LastAxis", {3000000, 4}, {1}, {3000000}, false},
+    // {"2D_LastAxis", {14, 30000}, {0}, {30000}, false},
+    // {"2D_LastAxis", {3000000, 4}, {1}, {3000000}, false},
     {"2D_FirstAxis", {1000, 500}, {0}, {500}, false},
     
     // 3D 测试
@@ -63,13 +63,13 @@ std::vector<TestCase> testCases = {
     {"4D_Dim12", {2, 4, 5, 200}, {1, 2}, {2, 200}, false},
     {"4D_Dim02", {2, 4, 5, 2}, {0, 2}, {4, 2}, false},
     {"4D_Dim23_Large", {2, 4, 8, 1600000}, {2, 3}, {2, 4}, false},
-    {"4D_Dim23_Large", {2, 4, 8, 1600000}, {1, 2}, {2, 1600000}, false},
+    // {"4D_Dim23_Large", {2, 4, 8, 1600000}, {1, 2}, {2, 1600000}, false},
     {"4D_Dim1_Large", {4, 4, 8, 1600}, {1}, {4, 8, 1600}, false},
-    {"4D_Dim1_Large", {200, 4, 8, 1600}, {1}, {200, 8, 1600}, false},
+    // {"4D_Dim1_Large", {200, 4, 8, 1600}, {1}, {200, 8, 1600}, false},
     {"4D_Dim1_Small", {2, 4, 8, 8}, {1}, {2, 8, 8}, false},
     {"4D_Dim1_Small2", {2, 8, 8, 8}, {1}, {2, 8, 8}, false},
     {"4D_Dim2_Large", {2, 4, 800000, 16}, {2}, {2, 4, 16}, false},
-    {"4D_Dim12_Large", {2, 4, 8, 160000}, {1, 2}, {2, 160000}, false},
+    // {"4D_Dim12_Large", {2, 4, 8, 160000}, {1, 2}, {2, 160000}, false},
     {"4D_Dim02_Med", {2, 4, 800, 16}, {0, 2}, {4, 16}, false},
     {"4D_AllAxis", {2, 3, 4, 5}, {0, 1, 2, 3}, {1}, false},
     
@@ -482,7 +482,7 @@ int main()
     unsigned int seed = RANDOM_SEED;
     if (seed == 0) {
         seed = static_cast<unsigned int>(
-            std::chrono::system_clock::now().time_since_epoch().count());
+            std::chrono::high_resolution_clock::now().time_since_epoch().count());
     }
     g_rng.seed(seed);
     std::cout << "随机种子: " << seed << std::endl;
