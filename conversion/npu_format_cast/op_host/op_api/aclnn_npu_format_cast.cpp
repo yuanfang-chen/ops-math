@@ -48,6 +48,7 @@ static constexpr int64_t BLOCK_SIZE = 32;
 
 const std::set<std::pair<op::Format, op::Format>> kTransdataForwardFormatPairs = {
     {op::Format::FORMAT_ND, op::Format::FORMAT_FRACTAL_NZ},
+    {op::Format::FORMAT_ND, op::Format::FORMAT_FRACTAL_NZ_C0_4},
     {op::Format::FORMAT_ND, op::Format::FORMAT_FRACTAL_NZ_C0_16},
     {op::Format::FORMAT_NCL, op::Format::FORMAT_FRACTAL_NZ_C0_16},
     {op::Format::FORMAT_NCL, op::Format::FORMAT_FRACTAL_NZ_C0_32},
@@ -59,11 +60,11 @@ const std::set<std::pair<op::Format, op::Format>> kTransdataForwardFormatPairs =
 
 static const std::initializer_list<DataType> ASCEND950_WEIGHT_DTYPE_SUPPORT_LIST = {
     DataType::DT_INT8, DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16,
-    DataType::DT_INT32, DataType::DT_FLOAT8_E4M3FN};
+    DataType::DT_INT32, DataType::DT_FLOAT8_E4M3FN, DataType::DT_INT64};
 
 static const std::initializer_list<DataType> WEIGHT_DTYPE_SUPPORT_LIST = {
     DataType::DT_INT8, DataType::DT_UINT8, DataType::DT_FLOAT, DataType::DT_FLOAT16,
-    DataType::DT_BF16, DataType::DT_INT32, DataType::DT_UINT32, DataType::DT_FLOAT8_E4M3FN};
+    DataType::DT_BF16, DataType::DT_INT32, DataType::DT_UINT32, DataType::DT_FLOAT8_E4M3FN, DataType::DT_INT64};
 
 static const std::initializer_list<op::Format> INPUT_FORMAT_TO_NZ_SUPPORT_LIST = {
     op::Format::FORMAT_ND, op::Format::FORMAT_NCL, op::Format::FORMAT_NCHW, op::Format::FORMAT_NCDHW};
@@ -170,10 +171,10 @@ static aclnnStatus ValidateWeightQuantMatmulParams(
     } else if (srcDtype == ge::DT_FLOAT) {
         OP_CHECK(
             additionalDtype == ge::DT_FLOAT16 || additionalDtype == ge::DT_BF16 ||
-                additionalDtype == ge::DT_FLOAT8_E4M3FN,
+                additionalDtype == ge::DT_FLOAT8_E4M3FN || additionalDtype == ge::DT_INT64,
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
-                "Only support additionalDtype is float16 or bfloat16 or float8_e4m3fn when srcTensors's dtype is "
+                "Only support additionalDtype is float16 or bfloat16 or float8_e4m3fn or int64 when srcTensors's dtype is "
                 "float32, current additionalDtype: [%s].",
                 op::ToString(static_cast<op::DataType>(additionalDtype)).GetString()),
             return ACLNN_ERR_PARAM_INVALID);
@@ -390,6 +391,10 @@ aclnnStatus CalcNdToNz(
             // A8场景，B32/1B=BLOCK_SIZE
             c0 = BLOCK_SIZE;
             *actualFormat = op::Format::FORMAT_FRACTAL_NZ_C0_32;
+        } else if (static_cast<op::DataType>(additionalDtype) == DataType::DT_INT64) {
+            // int64场景
+            c0 = BLOCK_SIZE / ge::GetSizeByDataType(DataType::DT_INT64);;
+            *actualFormat = op::Format::FORMAT_FRACTAL_NZ_C0_4;
         }
     }
 
