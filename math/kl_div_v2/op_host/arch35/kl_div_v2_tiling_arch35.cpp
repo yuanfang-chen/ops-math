@@ -14,6 +14,7 @@
  */
 #include "kl_div_v2_tiling_arch35.h"
 #include "log/log.h"
+#include "register/op_impl_registry.h"
 #include "math/kl_div_v2/op_kernel/kl_div_v2_tiling_data.h"
 #include "math/kl_div_v2/op_kernel/kl_div_v2_dag.h"
 #include "math/kl_div_v2/op_kernel/kl_div_v2_tiling_key.h"
