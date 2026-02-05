@@ -30,14 +30,6 @@ private:
     using CastType =
         std::conditional_t<sizeof(T) == 1, std::conditional_t<std::is_same_v<T, uint8_t>, uint16_t, int16_t>, T>;
     using OutType = std::conditional_t<sizeof(T) != sizeof(uint64_t), T, uint32_t>;
-    constexpr static uint32_t UB_AXES = (KEY / KEY_BASE) % KEY_BASE; // TilingKey倒数第二维为UB内轴个数
-    constexpr static uint32_t VL_CNT = VL_SIZE / sizeof(T);
-    constexpr static uint32_t BLOCK_NUM = UB_BLOCK / sizeof(T);
-    constexpr static uint32_t MAX_DIM = 8;
-    constexpr static int32_t BUF_NUM = 2; // double buffer
-    constexpr static int32_t CONST2 = 2;
-    constexpr static int32_t CONST3 = 3;
-    constexpr static int32_t CONST4 = 4;
 
 private:
     TPipe* pipe_ = nullptr;
@@ -49,19 +41,7 @@ private:
     TQue<QuePosition::VECIN, 1> inQue_;
     TQue<QuePosition::VECIN, 1> diagQue_;
     TQue<QuePosition::VECOUT, 1> outQueFw_; // ub切分轴对应的原始输出
-    TBuf<QuePosition::VECCALC> idxBuf_;
-
-    int32_t blockIdx_{0};
-    int32_t dimNum_{0};
-    int32_t ubAxis_{0};
-    int32_t ubFactor_{0};
-    uint16_t vlSplitIn_{0};        // VL切分轴的factor
-    bool lastThirdDimInVL_{false}; // 一次VL是否处理后面三根轴
-
-    struct OutIndicesSet {
-        uint64_t outIdx[CONST3];
-        int32_t count = 0;
-    };
+    TBuf<QuePosition::VECCALC> idxBuf_;     // 可能要临时计算，不能类级的
 
 public:
     __aicore__ inline MatrixSetDiagSmallWScatter(TPipe* pipe)
@@ -80,7 +60,7 @@ public:
         pipe_->InitBuffer(inQue_, BUF_NUM, tdPtr_->outTileSize);
         pipe_->InitBuffer(diagQue_, BUF_NUM, tdPtr_->outTileSize);
         pipe_->InitBuffer(outQueFw_, BUF_NUM, tdPtr_->outTileSize);
-        pipe_->InitBuffer(idxBuf_, VL_SIZE); // 可能要临时计算，不能类级的
+        pipe_->InitBuffer(idxBuf_, VL_SIZE);
     }
 
     __aicore__ inline void Process()
@@ -286,7 +266,7 @@ private:
                 0);
         }
     }
-    
+
     template <HardEvent EVENT>
     __aicore__ inline void SetWaitEvent(HardEvent evt)
     {

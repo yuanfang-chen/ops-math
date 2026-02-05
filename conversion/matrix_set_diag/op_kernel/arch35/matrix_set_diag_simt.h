@@ -37,6 +37,9 @@ private:
 
     uint32_t mBlockIdx_;                 // 核号
     const MatrixSetDiagTilingData* mTD_; // tilingData
+    uint64_t lastDimsSize_;
+    uint64_t width_;
+    uint64_t height_;
 };
 
 template <typename T>
@@ -45,6 +48,9 @@ __aicore__ inline void MatrixSetDiagSimt<T>::Init(
 {
     mBlockIdx_ = GetBlockIdx();
     mTD_ = tilingData;
+    lastDimsSize_ = mTD_->xRowNum * mTD_->xColNum;
+    width_ = mTD_->xColNum;
+    height_ = mTD_->xRowNum;
     mInputGM_.SetGlobalBuffer((__gm__ T*)x);
     mDiagonalGM_.SetGlobalBuffer((__gm__ T*)diagonal);
     mOutputGM_.SetGlobalBuffer((__gm__ T*)y);
@@ -58,7 +64,7 @@ __aicore__ inline void MatrixSetDiagSimt<T>::Process(GM_ADDR tiling)
         return;
     }
 
-    uint32_t outputSize = mTD_->mergeDimSize * mTD_->xRowNum * mTD_->xColNum;
+    uint32_t outputSize = mTD_->mergeDimSize * lastDimsSize_;
     if (outputSize == 0) {
         return;
     }
@@ -76,11 +82,11 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtCompute(
     for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
         // TODO SIMT 除法性能很渣，需要做magic改造
-        uint32_t h = idx % xRowNum;
-        uint32_t w = (idx / xRowNum) % xColNum;
+        uint32_t h = idx % height_;
+        uint32_t w = (idx / height_) % width_;
         if (h == w) { // set output from diagonal
-            uint32_t c = idx / (xRowNum * xColNum);
-            uint32_t diagIdx = c * std::min(xRowNum, xColNum) + h;
+            uint32_t c = idx / lastDimsSize_;
+            uint32_t diagIdx = c * std::min(width_, height_) + h;
             outputGM[idx] = diagonalGM[diagIdx];
         } else { // set output from inpu
             outputGM[idx] = inputGM[idx];
