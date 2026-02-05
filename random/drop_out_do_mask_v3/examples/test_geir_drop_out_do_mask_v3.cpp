@@ -167,7 +167,7 @@ int CreateOppInGraph(
     std::vector<int64_t> keep_prob_shape = {1};
     ADD_INPUT(1, x, inDtype, xShape);
     ADD_INPUT(2, mask, inDtype, maskShape);
-    ADD_INPUT(3, keep_prob, inDtype, keep_probShape);
+    ADD_INPUT(3, keep_prob, inDtype, keep_prob_shape);
     outputs.push_back(dropoutdomaskv3);
     // 添加完毕
     return SUCCESS;
