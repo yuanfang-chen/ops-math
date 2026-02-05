@@ -179,6 +179,8 @@ static inline float GetCastedFloat(const op::DataType tensorDtype, const aclScal
 
 static inline bool IsFloatEqual(float a, float b)
 {
+    //addtest
+    
     return std::abs(a - b) <= std::numeric_limits<float>::epsilon();
 }
 
