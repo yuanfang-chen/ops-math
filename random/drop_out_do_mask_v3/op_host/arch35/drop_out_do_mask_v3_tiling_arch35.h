@@ -21,6 +21,7 @@
 #include "tiling/platform/platform_ascendc.h"
 #include "log/log.h"
 #include "util/math_util.h"
+#include "op_host/tiling_util.h"
 #include  "../../../random_common/op_host/arch35/random_tiling_arch35.h"
 
 namespace optiling {

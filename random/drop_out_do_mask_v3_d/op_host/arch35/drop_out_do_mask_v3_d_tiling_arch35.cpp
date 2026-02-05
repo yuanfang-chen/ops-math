@@ -28,6 +28,7 @@ namespace optiling {
 constexpr int64_t RESERVED_UB_SIZE = 8192;
 constexpr int64_t ALIGN256 = 256;
 constexpr int64_t KEEP_PROB_IDX = 0;
+constexpr int64_t INDEX_INPUT_X = 0;
 
 // ========== 仅需配置校验规则+特定字段回调函数 ==========
 OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
@@ -47,10 +48,10 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
         auto xinputShapePtr = ctx->GetRequiredInputShape(INDEX_INPUT_X);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, xinputShapePtr);
-        const auto& shape = Ops::Math::opTiling::EnsureNotScalar(xinputShapePtr->GetStorageShape());
-        shapesize = 1;
+        const auto& shape = Ops::Math::OpTiling::EnsureNotScalar(xinputShapePtr->GetStorageShape());
+        shapeSize = 1;
         for (size_t i = 0; i < shape.GetDimNum(); ++i) {
-            shapesize *= shape[i];
+            shapeSize *= shape[i];
         }
         OP_LOGD(ctx->GetNodeName(), "Output shapeSize num is %ld.", shapeSize);
         return ge::GRAPH_SUCCESS;
