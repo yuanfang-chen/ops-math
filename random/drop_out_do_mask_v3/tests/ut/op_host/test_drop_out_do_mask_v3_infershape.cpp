@@ -31,13 +31,13 @@ class DropOutDoMaskV3Infershape : public testing::Test {
   }
 };
 
-TEST_F(DropOutDoMaskV3iInfershape, drop_out_do_mask_v3_infershape_test1)
+TEST_F(DropOutDoMaskV3Infershape, drop_out_do_mask_v3_infershape_test1)
 {
     gert::InfershapeContextPara infershapeContextPara(
         "DropOutDoMaskV3",
         {
             {{{16}, {16}}, ge::DT_FLOAT, ge::FORMAT_ND,},
-            {{{1}, {1}}, ge::DT_UINT8, ge::FORMAT_ND,},
+            {{{128}, {128}}, ge::DT_UINT8, ge::FORMAT_ND,},
             {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND,},
         },
         {

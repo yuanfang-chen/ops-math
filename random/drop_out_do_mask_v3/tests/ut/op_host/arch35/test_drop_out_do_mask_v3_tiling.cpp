@@ -38,7 +38,7 @@ TEST_F(DropOutDoMaskV3Tiling, drop_out_do_mask_v3_test_0)
         "DropOutDoMaskV3",
         {
             {{{16}, {16}}, ge::DT_FLOAT, ge::FORMAT_ND,},
-            {{{1}, {1}}, ge::DT_UINT8, ge::FORMAT_ND,},
+            {{{128}, {128}}, ge::DT_UINT8, ge::FORMAT_ND,},
             {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND,},
         },
         {
