@@ -997,6 +997,7 @@ static ge::graphStatus Tiling4Slice(gert::TilingContext* context)
         sliceparam.input[shape_size_offsets - 1] /= 2;
         sliceparam.begin_list[shape_size_offsets - 1] /= 2;
         sliceparam.end_list[shape_size_offsets - 1] /= 2;
+        sliceparam.output_shape[shape_size_offsets - 1] /= 2;
     }
 
     MakePerformanceParams(sliceparam);
