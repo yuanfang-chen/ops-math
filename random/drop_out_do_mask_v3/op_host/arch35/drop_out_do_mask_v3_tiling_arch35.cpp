@@ -62,7 +62,7 @@ OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
     config.getKeyAndCounter = [](gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
         return RandomUtils::GetKeyAndCounter<1,2>(ctx, key, counter);
     };
-    
+
     config.DcacheSize = RESERVED_UB_SIZE;
 
     config.coreAlignSize = ALIGN256;
@@ -91,7 +91,7 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
     const float* const_data_ptr = keepProbTensor->GetData<float>();
     OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
     float keepProbNum = static_cast<float>(*const_data_ptr);
-    tilingdata_.keepProb = keepProbNum;
+    tilingData_.keepProb = keepProbNum;
     return ge::GRAPH_SUCCESS;
 }
 
