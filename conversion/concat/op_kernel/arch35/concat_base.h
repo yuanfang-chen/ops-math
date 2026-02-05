@@ -15,7 +15,8 @@
 #ifndef CONCAT_BASE_H
 #define CONCAT_BASE_H
 
-#include "kernel_operator.h"
+#include "kernel_vec_intf.h"
+#include "kernel_micro_intf.h"
 #include "kernel_operator_list_tensor_intf.h"
 #include "op_kernel/platform_util.h"
 

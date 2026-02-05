@@ -17,7 +17,7 @@
 #define ONE_AXIS_CONCAT_PURE_COPY_
 
 #include "concat_base.h"
-#include "kernel_operator.h"
+#include "kernel_vec_intf.h"
 #include "kernel_operator_list_tensor_intf.h"
 
 namespace Concat {

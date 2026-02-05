@@ -17,7 +17,8 @@
 #define ONE_AXIS_CONCAT_NO_ALIGN_DIFF_SHAPE
 
 #include "concat_base.h"
-#include "kernel_operator.h"
+#include "kernel_vec_intf.h"
+#include "kernel_micro_intf.h"
 #include "kernel_operator_list_tensor_intf.h"
 #include "op_kernel/math_util.h"
 

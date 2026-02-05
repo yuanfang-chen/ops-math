@@ -16,7 +16,8 @@
 #define ONE_AXIS_CONCAT_SIMT_H
 
 #include "concat_base.h"
-#include "kernel_operator.h"
+#include "kernel_vec_intf.h"
+#include "kernel_simt_intf.h"
 #include "kernel_operator_list_tensor_intf.h"
 
 namespace Concat {
