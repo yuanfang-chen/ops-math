@@ -39,12 +39,5 @@ static ge::graphStatus InferShape4KLDiv(gert::InferShapeContext* context) {
   return GRAPH_SUCCESS;
 }
 
-static ge::graphStatus InferDtype4SameInput(gert::InferDataTypeContext* context) {
-    OP_LOGD(context->GetNodeName(), "do inferDataType for output is same input");
-    auto input_x_dtype = context->GetInputDataType(0);
-    context->SetOutputDataType(0, input_x_dtype);
-    return ge::GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(KLDivV2).InferShape(InferShape4KLDiv).InferDataType(InferDtype4SameInput);
+IMPL_OP_INFERSHAPE(KLDivV2).InferShape(InferShape4KLDiv);
 }  // namespace ops
