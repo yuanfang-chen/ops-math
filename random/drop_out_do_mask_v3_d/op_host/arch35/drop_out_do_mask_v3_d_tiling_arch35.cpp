@@ -58,7 +58,7 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
     };
 
     // 获取key[2]：从attr1(seed) counter[4] attr(seed2)
-    config.getKeyAndCounter = [](gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
+    config.getKeyAndCounter = []([[maybe_unused]]gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
         return ge::GRAPH_SUCCESS;
     };
 
