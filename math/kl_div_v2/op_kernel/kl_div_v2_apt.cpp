@@ -19,6 +19,7 @@
 #include "kl_div_v2_tiling_data.h"
 
 using namespace Ops::Base;
+using namespace ReduceOpTmpl;
 using namespace AscendC;
 
 enum Reduction
