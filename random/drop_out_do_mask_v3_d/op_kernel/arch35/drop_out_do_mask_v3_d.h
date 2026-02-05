@@ -33,12 +33,12 @@ public:
 
 private:
     __aicore__ inline void doMaskB32(
-        AscendC::MicroAPI::MaskReg& preg0, AscendC::MicroAPI::MaskReg maskInputVf_n,
+        AscendC::MicroAPI::MaskReg& preg0, AscendC::MicroAPI::MaskReg maskInputVf,
         AscendC::MicroAPI::RegTensor<T> xInputVf, AscendC::MicroAPI::RegTensor<T> yOutputVf,
         AscendC::MicroAPI::RegTensor<float> select0, __ubuf__ T* xInputUbPtr, __ubuf__ T* yOutputUbPtr, uint32_t& size,
         uint32_t postUpdateStride, uint16_t index, uint32_t offset, float prob_reciprocal);
     __aicore__ inline void doMaskB16(
-        AscendC::MicroAPI::MaskReg& preg0, AscendC::MicroAPI::MaskReg maskInputVf_n,
+        AscendC::MicroAPI::MaskReg& preg0, AscendC::MicroAPI::MaskReg maskInputVf,
         AscendC::MicroAPI::RegTensor<T> xInputVf, AscendC::MicroAPI::RegTensor<T> yOutputVf,
         AscendC::MicroAPI::RegTensor<float> select0, __ubuf__ T* xInputUbPtr, __ubuf__ T* yOutputUbPtr, uint32_t& size,
         uint32_t postUpdateStride, uint16_t index, uint32_t offset, float prob_reciprocal,
@@ -104,7 +104,7 @@ __aicore__ inline bool DropOutDoMaskV3Op<T>::IsProbEqual(float a, float b)
 
 template <typename T>
 __aicore__ inline void DropOutDoMaskV3Op<T>::doMaskB32(
-    AscendC::MicroAPI::MaskReg& preg0, AscendC::MicroAPI::MaskReg maskInputVf_n,
+    AscendC::MicroAPI::MaskReg& preg0, AscendC::MicroAPI::MaskReg maskInputVf,
     AscendC::MicroAPI::RegTensor<T> xInputVf, AscendC::MicroAPI::RegTensor<T> yOutputVf,
     AscendC::MicroAPI::RegTensor<float> select0, __ubuf__ T* xInputUbPtr, __ubuf__ T* yOutputUbPtr, uint32_t& size,
     uint32_t postUpdateStride, uint16_t index, uint32_t offset, float prob_reciprocal)
@@ -114,14 +114,14 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::doMaskB32(
         xInputVf, xInputUbPtr + index * postUpdateStride);
     AscendC::MicroAPI::Muls<float, float, AscendC::MicroAPI::MaskMergeMode::ZEROING>(
         xInputVf, xInputVf, prob_reciprocal, preg0);
-    AscendC::MicroAPI::Select<float>(yOutputVf, xInputVf, select0, maskInputVf_n);
+    AscendC::MicroAPI::Select<float>(yOutputVf, xInputVf, select0, maskInputVf);
     AscendC::MicroAPI::DataCopy<float, AscendC::MicroAPI::StoreDist::DIST_NORM_B32>(
         yOutputUbPtr + index * postUpdateStride, yOutputVf, preg0);
 }
 
 template <typename T>
 __aicore__ inline void DropOutDoMaskV3Op<T>::doMaskB16(
-    AscendC::MicroAPI::MaskReg& preg0, AscendC::MicroAPI::MaskReg maskInputVf_n,
+    AscendC::MicroAPI::MaskReg& preg0, AscendC::MicroAPI::MaskReg maskInputVf,
     AscendC::MicroAPI::RegTensor<T> xInputVf, AscendC::MicroAPI::RegTensor<T> yOutputVf,
     AscendC::MicroAPI::RegTensor<float> select0, __ubuf__ T* xInputUbPtr, __ubuf__ T* yOutputUbPtr, uint32_t& size,
     uint32_t postUpdateStride, uint16_t index, uint32_t offset, float prob_reciprocal,
@@ -133,7 +133,7 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::doMaskB16(
     AscendC::MicroAPI::Cast<float, T, castTraitB16ToB32>(xFp32InputVf, xInputVf, preg0);
     AscendC::MicroAPI::Muls<float, float, AscendC::MicroAPI::MaskMergeMode::ZEROING>(
         xFp32InputVf, xFp32InputVf, prob_reciprocal, preg0);
-    AscendC::MicroAPI::Select<float>(yFp32OutputVf, xFp32InputVf, select0, maskInputVf_n);
+    AscendC::MicroAPI::Select<float>(yFp32OutputVf, xFp32InputVf, select0, maskInputVf);
     AscendC::MicroAPI::Cast<T, float, castTraitB32ToB16>(yOutputVf, yFp32OutputVf, preg0);
     AscendC::MicroAPI::DataCopy<T, AscendC::MicroAPI::StoreDist::DIST_PACK_B32>(
         yOutputUbPtr + index * postUpdateStride, yOutputVf, preg0);
