@@ -12,6 +12,9 @@
  * \file kl_div_v2_tiling_arch35.cpp
  * \brief
  */
+
+#include <map>
+#include <cmath>
 #include "kl_div_v2_tiling_arch35.h"
 #include "log/log.h"
 #include "register/op_impl_registry.h"
@@ -170,6 +173,59 @@ static ge::graphStatus KLDivV2Tiling(gert::TilingContext *context) {
   OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
 
   return Tiling4KLDivV2AscendC(context, compile_info);
+}
+
+template <typename ContextT>
+static ge::graphStatus TilingPrepare4ReduceOp(ContextT* context, ReduceOpCompileInfo* compileInfo)
+{
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    compileInfo->vectorCoreNum = ascendcPlatform.GetCoreNumAiv();
+    OP_CHECK_IF(
+        (compileInfo->vectorCoreNum == 0UL),
+        OP_LOGE(
+            context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, vectorCoreNum:%lu", compileInfo->vectorCoreNum),
+        return ge::GRAPH_FAILED);
+
+    uint64_t ubSize = 0;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    OP_CHECK_IF(
+        ubSize <= CACHE_BUF_SIZE,
+        OP_LOGE(
+            context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, ubSize:%lu, at least:%lu.", compileInfo->ubSize,
+            CACHE_BUF_SIZE),
+        return ge::GRAPH_FAILED);
+    compileInfo->ubSize = ubSize;
+
+    compileInfo->cacheLineSize = platform::GetCacheLineSize(context);
+    OP_CHECK_IF(
+        compileInfo->cacheLineSize == 0UL,
+        OP_LOGE(
+            context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, cacheLineSize:%lu.", compileInfo->cacheLineSize),
+        return ge::GRAPH_FAILED);
+
+    compileInfo->ubBlockSize = platform::GetUbBlockSize(context);
+    OP_CHECK_IF(
+        compileInfo->ubBlockSize == 0UL,
+        OP_LOGE(
+            context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, ubBlockSize:%lu.", compileInfo->ubBlockSize),
+        return ge::GRAPH_FAILED);
+
+    compileInfo->vRegSize = platform::GetVRegSize(context);
+    OP_CHECK_IF(
+        compileInfo->vRegSize == 0UL,
+        OP_LOGE(
+            context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, vRegSize:%lu.", compileInfo->vRegSize),
+        return ge::GRAPH_FAILED);
+
+    OP_LOGD(
+        context->GetNodeName(), "GetCoreNum:%lu, ubSize:%lu, cacheLineSize:%lu, ubBlockSize:%lu, vRegSize:%lu",
+        compileInfo->vectorCoreNum, compileInfo->ubSize, compileInfo->cacheLineSize, compileInfo->ubBlockSize,
+        compileInfo->vRegSize);
+
+    return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus KLDivV2Parse(gert::TilingParseContext* context) {
