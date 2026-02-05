@@ -98,7 +98,9 @@ static ge::graphStatus InferShapeReduceAll(gert::InferShapeContext* context)
         }
     } else {
         if (isFullReduce) {
-            outShape->SetDimNum(0);
+            // full reduce + keepdim=false => [1]
+            outShape->SetDimNum(1);
+            outShape->SetDim(0, 1);
         } else {
             std::vector<bool> isReduceAxis(inputRank, false);
             for (int64_t axis : reduceAxes) {

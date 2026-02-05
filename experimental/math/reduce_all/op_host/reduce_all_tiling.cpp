@@ -360,7 +360,7 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
         tiling->reduceMode = MODE_FULL_REDUCE;
 
         context->SetBlockDim(tiling->coreNum);
-        context->SetTilingKey(GET_TPL_TILING_KEY(REDUCE_ALL_KEY_INT8));
+        context->SetTilingKey(GET_TPL_TILING_KEY(REDUCE_ALL_KEY_BOOL));
 
         uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
         size_t* currentWorkspace = context->GetWorkspaceSizes(1);
@@ -418,7 +418,7 @@ static ge::graphStatus ReduceAllTilingFunc(gert::TilingContext* context)
     tiling->workGmSize = AlignUp64(totalOutputSize, 64);
 
     context->SetBlockDim(tiling->coreNum);
-    context->SetTilingKey(GET_TPL_TILING_KEY(REDUCE_ALL_KEY_INT8));
+    context->SetTilingKey(GET_TPL_TILING_KEY(REDUCE_ALL_KEY_BOOL));
 
     // workspace：sys + 每 core 一份 workGm
     size_t usrSize = 0;
