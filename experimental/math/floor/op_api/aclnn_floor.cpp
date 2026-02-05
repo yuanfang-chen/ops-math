@@ -16,22 +16,28 @@
 #include "opdev/op_dfx.h"
 #include "opdev/platform.h"
 #include "opdev/make_op_executor.h"
-#include "common/level2_base.h"
+#include "op_api/level2_base.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
-static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910 = {DataType::DT_FLOAT,  DataType::DT_FLOAT16};
+static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910 = {
+    DataType::DT_INT64,  DataType::DT_INT32,  DataType::DT_INT16,  DataType::DT_INT8,
+    DataType::DT_UINT64, DataType::DT_UINT32, DataType::DT_UINT16, DataType::DT_UINT8,
+    DataType::DT_DOUBLE, DataType::DT_FLOAT,  DataType::DT_FLOAT16};
 
-static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910B = {DataType::DT_FLOAT,  DataType::DT_FLOAT16, DataType::DT_BF16};
+static const std::initializer_list<DataType> DTYPE_SUPPORT_LIST_910B = {
+    DataType::DT_INT64,  DataType::DT_INT32,  DataType::DT_INT16,   DataType::DT_INT8,
+    DataType::DT_UINT64, DataType::DT_UINT32, DataType::DT_UINT16,  DataType::DT_UINT8,
+    DataType::DT_DOUBLE, DataType::DT_FLOAT,  DataType::DT_FLOAT16, DataType::DT_BF16};
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {
     // self和out数据类型必须一样
     OP_CHECK_DTYPE_NOT_MATCH(out, self->GetDataType(), return false);
 
-    // 获取芯片类型,判断是否为910B
-    bool is910BSocVersion =
-        (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B);
+    auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
+    bool is910BSocVersion = npuArch == NpuArch::DAV_2201 || IsRegBase(npuArch);
     const std::initializer_list<DataType> DTYPE_SUPPORT_LIST =
         is910BSocVersion ? DTYPE_SUPPORT_LIST_910B : DTYPE_SUPPORT_LIST_910;
     // 检查self的数据类型是否在支持列表内
@@ -92,7 +98,7 @@ static aclnnStatus GetWorkspaceSizeCommon(
 
     const aclTensor* floorResult = nullptr;
     if (IsIntegralType(self->GetDataType())) {
-        floorResult = self;
+        floorResult = selfContiguous;
     } else {
         // 调用l0算子Floor进行计算
         floorResult = l0op::Floor(selfContiguous, uniqueExecutor.get());
