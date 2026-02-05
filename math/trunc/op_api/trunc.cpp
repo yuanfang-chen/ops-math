@@ -41,7 +41,7 @@ const aclTensor* Trunc(const aclTensor* self, aclOpExecutor* executor)
     return nullptr;
     }
 
-    auto out = executor->AllocTensor(outShape, self->GetDataType());
+    auto out = const_cast<aclTensor*>(self);
     auto ret = ADD_TO_LAUNCHER_LIST_AICORE(Trunc, OP_INPUT(self), OP_OUTPUT(out));
     OP_CHECK(ret ==  ACLNN_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "TruncAiCore ADD_TO_LAUNCHER_LIST_AICORE failed."),
         return nullptr);
