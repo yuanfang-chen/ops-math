@@ -318,6 +318,7 @@ ge::graphStatus RandomTilingArch35::WriteBackToContext()
     }
 
     // 填充tilingData
+    tilingData_.keepProb = config_.keepProbNum;
     RandomUnifiedTilingDataStruct* tilingData = context_->GetTilingData<RandomUnifiedTilingDataStruct>();
     OP_CHECK_IF(tilingData == nullptr, OP_LOGE(opName_, "tilingData ptr is null"), return ge::GRAPH_FAILED);
     *tilingData = tilingData_;
