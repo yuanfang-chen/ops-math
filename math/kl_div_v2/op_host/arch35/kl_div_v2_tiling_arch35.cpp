@@ -17,6 +17,7 @@
 #include <cmath>
 #include "kl_div_v2_tiling_arch35.h"
 #include "log/log.h"
+#include "util/platform_util.h"
 #include "register/op_impl_registry.h"
 #include "math/kl_div_v2/op_kernel/kl_div_v2_tiling_data.h"
 #include "math/kl_div_v2/op_kernel/kl_div_v2_dag.h"
@@ -27,7 +28,7 @@ using namespace Ops::Base;
 
 static const int32_t ATTR_INDEX_REDUCTION = 0;
 static const int32_t ATTR_INDEX_LOGTARGET = 1;
-static const map<std::string, uint32_t> STR_2_INT = {{"none", 0}, {"mean", 1}, {"sum", 2}, {"batchmean", 3}};
+static const std::map<std::string, uint32_t> STR_2_INT = {{"none", 0}, {"mean", 1}, {"sum", 2}, {"batchmean", 3}};
 static const int32_t SIZE2 = 2;
 static const int32_t SIZE4 = 4;
 static const float INVALID_VAL = -0.1f;
@@ -199,21 +200,21 @@ static ge::graphStatus TilingPrepare4ReduceOp(ContextT* context, ReduceOpCompile
         return ge::GRAPH_FAILED);
     compileInfo->ubSize = ubSize;
 
-    compileInfo->cacheLineSize = platform::GetCacheLineSize(context);
+    compileInfo->cacheLineSize = GetCacheLineSize(context);
     OP_CHECK_IF(
         compileInfo->cacheLineSize == 0UL,
         OP_LOGE(
             context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, cacheLineSize:%lu.", compileInfo->cacheLineSize),
         return ge::GRAPH_FAILED);
 
-    compileInfo->ubBlockSize = platform::GetUbBlockSize(context);
+    compileInfo->ubBlockSize = GetUbBlockSize(context);
     OP_CHECK_IF(
         compileInfo->ubBlockSize == 0UL,
         OP_LOGE(
             context->GetNodeName(), "ReduceOp GetHardwareInfo Failed, ubBlockSize:%lu.", compileInfo->ubBlockSize),
         return ge::GRAPH_FAILED);
 
-    compileInfo->vRegSize = platform::GetVRegSize(context);
+    compileInfo->vRegSize = GetVRegSize(context);
     OP_CHECK_IF(
         compileInfo->vRegSize == 0UL,
         OP_LOGE(
@@ -226,6 +227,12 @@ static ge::graphStatus TilingPrepare4ReduceOp(ContextT* context, ReduceOpCompile
         compileInfo->vRegSize);
 
     return ge::GRAPH_SUCCESS;
+}
+
+template <typename T>
+inline static T* GetCompileInfoPtr(gert::TilingParseContext* context)
+{
+    return context->GetCompiledInfo<T>();
 }
 
 static ge::graphStatus KLDivV2Parse(gert::TilingParseContext* context) {
