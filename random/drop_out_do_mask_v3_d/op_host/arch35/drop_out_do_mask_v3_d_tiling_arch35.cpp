@@ -80,7 +80,8 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
     auto attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
     const auto* keepProbAttr = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
-    config_.keepProbNum = static_cast<float>(*keepProbAttr);
+    float keepProbNum = static_cast<float>(*keepProbAttr);
+    tilingdata_.keepProb = keepProbNum;
     return ge::GRAPH_SUCCESS;
 }
 
