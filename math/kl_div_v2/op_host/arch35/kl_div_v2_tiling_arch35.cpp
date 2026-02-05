@@ -13,7 +13,6 @@
  * \brief
  */
 #include "kl_div_v2_tiling_arch35.h"
-#include <nlohmann/json.hpp>
 #include "log/log.h"
 #include "math/kl_div_v2/op_kernel/kl_div_v2_tiling_data.h"
 #include "math/kl_div_v2/op_kernel/kl_div_v2_dag.h"
