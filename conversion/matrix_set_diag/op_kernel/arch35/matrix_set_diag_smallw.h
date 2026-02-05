@@ -17,10 +17,9 @@
 #define ASCENDC_PAD_CIRCULAR_GATHER_H_
 
 #include "kernel_operator.h"
-#include "pad_v3_struct.h"
-#include "pad_common.h"
+#include "matrix_set_diag_struct.h"
 
-namespace PadV3 {
+namespace MSD {
 using namespace AscendC;
 
 template <typename T, int32_t KEY>
@@ -70,22 +69,9 @@ public:
         pipe_ = pipe;
     }
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR diagonal, GM_ADDR y, const PadACTilingData* tilingData)
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR diagonal, GM_ADDR y, const MatrixSetDiagTilingData* tilingData)
     {
         blockIdx_ = GetBlockIdx();
-        tdPtr_ = tilingData;
-        dimNum_ = tdPtr_->dimNum;
-        ubAxis_ = tdPtr_->ubAxis;
-        ubFactor_ = tdPtr_->ubFactor;
-
-        vlSplitIn_ = Std::min(
-                uint64_t(VL_CNT / tdPtr_->outStride[dimNum_ - CONST2]), uint64_t(tdPtr_->outShape[dimNum_ - CONST2]));
-        if constexpr (sizeof(T) == 1) {
-            vlSplitIn_ /= sizeof(int16_t);
-            if (vlSplitIn_ == 0) {
-                vlSplitIn_ = 1;
-            }
-        }
 
         inputGm_.SetGlobalBuffer((__gm__ T*)x);
         diagonalGm_.SetGlobalBuffer((__gm__ T*)diagonal);
@@ -93,9 +79,8 @@ public:
 
         pipe_->InitBuffer(inQue_, BUF_NUM, tdPtr_->outTileSize);
         pipe_->InitBuffer(diagQue_, BUF_NUM, tdPtr_->outTileSize);
-    
         pipe_->InitBuffer(outQueFw_, BUF_NUM, tdPtr_->outTileSize);
-        pipe_->InitBuffer(idxBuf_, VL_SIZE);
+        pipe_->InitBuffer(idxBuf_, VL_SIZE); // 可能要临时计算，不能类级的
     }
 
     __aicore__ inline void Process()
@@ -117,26 +102,11 @@ public:
             uint64_t inIndex[MAX_DIM] = {0, 0, 0, 0, 0, 0, 0, 0};
             uint16_t ubAxisInCopyNum = 0;
 
-            CalcDimIdx(idx, inIndex);
-            ubAxisInCopyNum = (inIndex[ubAxis_] + ubFactor_ > tdPtr_->inShape[ubAxis_]) ? ubTailFactor : ubFactor_;
-
             ProcessOneStep(inIndex, ubAxisInCopyNum, idxTensor);
         }
     }
 
 private:
-    __aicore__ inline void CalcDimIdx(uint32_t curIdx, uint64_t* inIndex)
-    {
-        for (int32_t i = ubAxis_; i >= 0; i--) {
-            uint64_t factor = tdPtr_->inShape[i];
-            if (i == ubAxis_) {
-                factor = CeilDiv(factor, static_cast<uint64_t>(ubFactor_));
-            }
-            inIndex[i] = (i == ubAxis_ ? curIdx % factor * ubFactor_ : curIdx % factor);
-            curIdx = curIdx / factor;
-        }
-    }
-
     __aicore__ inline void ProcessOneStep(
         const uint64_t* inIndex, uint16_t ubAxisInCopyNum, LocalTensor<RangeType>& idxTensor)
     {
@@ -177,48 +147,6 @@ private:
         outQueFw_.FreeTensor(outLocal);
     }
 
-    __aicore__ inline bool IsInLeftPad(int64_t inIdx, int32_t inAxis)
-    {
-        return (
-            inIdx < (int64_t)tdPtr_->inShape[inAxis] &&
-            inIdx > (int64_t)tdPtr_->inShape[inAxis] - (int64_t)tdPtr_->leftPad[inAxis] - 1);
-    }
-
-    __aicore__ inline bool IsInRightPad(int64_t inIdx, int32_t inAxis)
-    {
-        return inIdx < (int64_t)(tdPtr_->outShape[inAxis] - tdPtr_->inShape[inAxis] - tdPtr_->leftPad[inAxis]);
-    }
-
-    __aicore__ inline void CalOutIndexValue(const uint64_t* inIndex, OutIndicesSet* totalOutIdx, int32_t setMax)
-    {
-        // ub切分轴左侧，左/右pad以及原始的正向
-        for (int32_t i = 0; i < ubAxis_; i++) {
-            uint64_t iDimInIdx = inIndex[i];
-            // 左pad
-            if (IsInLeftPad(iDimInIdx, i)) {
-                uint64_t inLeftPadStart = Std::max(iDimInIdx, (uint64_t)(tdPtr_->inShape[i] - tdPtr_->leftPad[i]));
-                totalOutIdx[i].outIdx[totalOutIdx[i].count] = tdPtr_->leftPad[i] + inLeftPadStart - tdPtr_->inShape[i];
-                totalOutIdx[i].count++;
-            }
-            // 原始
-            totalOutIdx[i].outIdx[totalOutIdx[i].count] = tdPtr_->leftPad[i] + iDimInIdx;
-            totalOutIdx[i].count++;
-            // 右pad
-            if (IsInRightPad(iDimInIdx, i)) {
-                totalOutIdx[i].outIdx[totalOutIdx[i].count] = tdPtr_->leftPad[i] + tdPtr_->inShape[i] + iDimInIdx;
-                totalOutIdx[i].count++;
-            }
-        }
-
-        // ub切分轴，正反向单独处理，此处不赋值
-
-        // ub切分轴右侧，已经在ub中补好了所有的pad，此处置0
-        for (int32_t i = ubAxis_ + 1; i < setMax; i++) {
-            totalOutIdx[i].outIdx[0] = 0;
-            totalOutIdx[i].count = 1;
-        }
-    }
-
     __aicore__ inline void CopyOut(
         uint16_t ubAxisInCopyNum, const uint64_t* inIndex, OutIndicesSet* totalOutIdx, LocalTensor<T>& outLocal)
     {
@@ -242,147 +170,6 @@ private:
                     }
                 }
             }
-        }
-    }
-
-    __aicore__ inline void CalcUbAxisPadNum(
-        uint16_t ubAxisInCopyNum, const uint64_t* inIndex, uint32_t& inLeftPadNum, uint32_t& inLeftPadStart,
-        uint32_t& inRightPadNum, uint32_t& inRightPadStart)
-    {
-        uint64_t leftIdx = inIndex[ubAxis_] + ubAxisInCopyNum - 1;
-        if (IsInLeftPad(leftIdx, ubAxis_)) {
-            inLeftPadStart =
-                Std::max((uint64_t)inIndex[ubAxis_], (uint64_t)(tdPtr_->inShape[ubAxis_] - tdPtr_->leftPad[ubAxis_]));
-            inLeftPadNum = inIndex[ubAxis_] + ubAxisInCopyNum - inLeftPadStart;
-            inLeftPadStart = inLeftPadStart - inIndex[ubAxis_];
-        }
-
-        int64_t rightPad = tdPtr_->outShape[ubAxis_] - tdPtr_->inShape[ubAxis_] - tdPtr_->leftPad[ubAxis_];
-        if (IsInRightPad(inIndex[ubAxis_], ubAxis_)) {
-            inRightPadStart = 0;
-            inRightPadNum = Std::min((uint64_t)ubAxisInCopyNum, (uint64_t)rightPad - inIndex[ubAxis_]);
-        }
-    }
-
-    __aicore__ inline void CopyOutLeftPad(
-        uint16_t ubAxisInCopyNum, const uint64_t* inIndex, LocalTensor<T>& outLocal, uint32_t inLeftPadNum,
-        uint32_t inLeftPadStart, OutIndicesSet* totalOutIdx)
-    {
-        totalOutIdx[ubAxis_].outIdx[0] =
-            tdPtr_->leftPad[ubAxis_] + inLeftPadStart - tdPtr_->inShape[ubAxis_] + inIndex[ubAxis_];
-        totalOutIdx[ubAxis_].count = 1;
-
-        LocalTensor<T> outLocalReal = outLocal[BLOCK_NUM];
-        LocalTensor<T> outLocalTmp = outLocal[0];
-
-        uint32_t copyOutNum = inLeftPadNum * tdPtr_->outStride[ubAxis_];
-        uint32_t copyStartOffset = inLeftPadStart * tdPtr_->outStride[ubAxis_];
-        uint32_t alignRed = copyStartOffset % BLOCK_NUM;
-        uint32_t alignOffset = 0;
-        if (alignRed != 0) {
-            __local_mem__ T* inAddrTmp = (__local_mem__ T*)outLocalReal.GetPhyAddr() + copyStartOffset;
-            __local_mem__ T* outAddrTmp = (__local_mem__ T*)outLocalTmp.GetPhyAddr();
-
-            alignOffset = BLOCK_NUM - alignRed;
-            copyStartOffset = copyStartOffset + alignOffset;
-            if (copyOutNum > alignOffset) {
-                copyOutNum = (copyOutNum - alignOffset);
-            } else {
-                alignOffset = copyOutNum;
-                copyOutNum = 0;
-            }
-
-            CopyTmpUnAlign(inAddrTmp, outAddrTmp, alignOffset);
-
-            SetWaitEvent<HardEvent::V_MTE3>(HardEvent::V_MTE3);
-        }
-
-        DataCopyExtParams copyOutParams = {1u, static_cast<uint32_t>(copyOutNum * sizeof(T)), 0, 0, 0};
-        DataCopyExtParams outParamAlign = {1u, static_cast<uint32_t>(alignOffset * sizeof(T)), 0, 0, 0};
-
-        for (int32_t o0 = 0; o0 < totalOutIdx[0].count; o0++) {
-            uint64_t o0Offset = totalOutIdx[0].outIdx[o0] * tdPtr_->outStride[0];
-            for (int32_t o1 = 0; o1 < totalOutIdx[1].count; o1++) {
-                uint64_t o1Offset = totalOutIdx[1].outIdx[o1] * tdPtr_->outStride[1];
-                for (int32_t o2 = 0; o2 < totalOutIdx[CONST2].count; o2++) {
-                    uint64_t o2Offset = totalOutIdx[CONST2].outIdx[o2] * tdPtr_->outStride[CONST2];
-                    for (int32_t o3 = 0; o3 < totalOutIdx[CONST3].count; o3++) {
-                        uint64_t o3Offset = totalOutIdx[CONST3].outIdx[o3] * tdPtr_->outStride[CONST3];
-                        uint64_t outAddr = o0Offset + o1Offset + o2Offset + o3Offset;
-                        if (copyOutNum > 0) {
-                            DataCopyPad(outputGm_[outAddr + alignOffset], outLocalReal[copyStartOffset], copyOutParams);
-                        }
-                        if (alignOffset > 0) {
-                            DataCopyPad(outputGm_[outAddr], outLocalTmp, outParamAlign);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    __aicore__ inline void CopyOutRightPad(
-        uint16_t ubAxisInCopyNum, const uint64_t* inIndex, LocalTensor<T>& outLocal, uint32_t inRightPadNum,
-        uint32_t inRightPadStart, OutIndicesSet* totalOutIdx)
-    {
-        totalOutIdx[ubAxis_].outIdx[0] = tdPtr_->leftPad[ubAxis_] + tdPtr_->inShape[ubAxis_] + inIndex[ubAxis_];
-        totalOutIdx[ubAxis_].count = 1;
-
-        uint32_t copyOutNum = inRightPadNum * tdPtr_->outStride[ubAxis_];
-        DataCopyExtParams copyOutParams = {1u, static_cast<uint32_t>(copyOutNum * sizeof(T)), 0, 0, 0};
-        uint32_t copyStartOffset = inRightPadStart * tdPtr_->outStride[ubAxis_];
-
-        for (int32_t o0 = 0; o0 < totalOutIdx[0].count; o0++) {
-            uint64_t o0Offset = totalOutIdx[0].outIdx[o0] * tdPtr_->outStride[0];
-            for (int32_t o1 = 0; o1 < totalOutIdx[1].count; o1++) {
-                uint64_t o1Offset = totalOutIdx[1].outIdx[o1] * tdPtr_->outStride[1];
-                for (int32_t o2 = 0; o2 < totalOutIdx[CONST2].count; o2++) {
-                    uint64_t o2Offset = totalOutIdx[CONST2].outIdx[o2] * tdPtr_->outStride[CONST2];
-                    for (int32_t o3 = 0; o3 < totalOutIdx[CONST3].count; o3++) {
-                        uint64_t o3Offset = totalOutIdx[CONST3].outIdx[o3] * tdPtr_->outStride[CONST3];
-                        uint64_t outAddr = o0Offset + o1Offset + o2Offset + o3Offset;
-                        DataCopyPad(outputGm_[outAddr], outLocal[BLOCK_NUM], copyOutParams);
-                    }
-                }
-            }
-        }
-    }
-
-    __aicore__ inline void CopyTmpUnAlign(__local_mem__ T* inAddrTmp, __local_mem__ T* outAddrTmp, uint32_t alignOffset)
-    {
-        uint32_t newCnt = (sizeof(T) != sizeof(OutType)) ? CONST2 * alignOffset : alignOffset;
-        auto newInAddr = reinterpret_cast<__local_mem__ OutType*>(inAddrTmp);
-        auto newOutAddr = reinterpret_cast<__local_mem__ OutType*>(outAddrTmp);
-
-        __VEC_SCOPE__
-        {
-            MicroAPI::RegTensor<OutType> regData;
-            MicroAPI::UnalignReg uReg;
-            MicroAPI::MaskReg maskIdx = MicroAPI::UpdateMask<OutType>(newCnt);
-
-            MicroAPI::DataCopyUnAlignPre(uReg, newInAddr);
-            MicroAPI::DataCopyUnAlign(regData, uReg, newInAddr, newCnt);
-            MicroAPI::DataCopy(newOutAddr, regData, maskIdx);
-        }
-    }
-
-    __aicore__ inline void CopyOutPad(
-        uint16_t ubAxisInCopyNum, const uint64_t* inIndex, OutIndicesSet* totalOutIdx, LocalTensor<T>& outLocal)
-    {
-        // 计算当前ub切分轴上，该次搬运的inputGm是否在左、右pad上，以及左右pad的起始位置
-        uint32_t inLeftPadNum = 0;
-        uint32_t inLeftPadStart = 0;
-        uint32_t inRightPadNum = 0;
-        uint32_t inRightPadStart = 0;
-
-        CalcUbAxisPadNum(ubAxisInCopyNum, inIndex, inLeftPadNum, inLeftPadStart, inRightPadNum, inRightPadStart);
-
-        if (inLeftPadNum != 0) {
-            CopyOutLeftPad(ubAxisInCopyNum, inIndex, outLocal, inLeftPadNum, inLeftPadStart, totalOutIdx);
-        }
-
-        if (inRightPadNum != 0) {
-            CopyOutRightPad(ubAxisInCopyNum, inIndex, outLocal, inRightPadNum, inRightPadStart, totalOutIdx);
         }
     }
 
@@ -425,76 +212,6 @@ private:
                 MicroAPI::DataCopyUnAlign(idxAddrTmp2, lineRangeNew, uRegIn, lastOutDimSize);
             }
             MicroAPI::DataCopyUnAlignPost(idxAddrTmp2, uRegIn, 0);
-        }
-    }
-
-    __aicore__ inline void GenGatherIndexThreeDim(LocalTensor<RangeType>& idxTensor)
-    {
-        // 2*VL长度的索引，纯PAD索引占前VL，正常值索引占后VL
-        uint32_t lastInDimSize = tdPtr_->inShape[dimNum_ - 1];
-        uint16_t lastSecInDimSize = tdPtr_->inShape[dimNum_ - CONST2];
-        int32_t outStride1 = tdPtr_->outStride[dimNum_ - CONST3];
-        int32_t outStride2 = tdPtr_->outStride[dimNum_ - CONST2];
-        int32_t inStride1 = tdPtr_->inStride[dimNum_ - CONST3];
-        uint16_t lastTwoDimLoops = vlSplitIn_;
-        // 切在-3轴上，-2轴上的数据都是从gather中获取到的，包含pad
-        int32_t lastLeftPadNum = tdPtr_->leftPad[dimNum_ - 1];
-        uint16_t last2LeftPadNum = tdPtr_->leftPad[dimNum_ - CONST2];
-        uint16_t last2RightPadNum = tdPtr_->outShape[dimNum_ - CONST2] - lastSecInDimSize - last2LeftPadNum;
-        __local_mem__ RangeType* idxAddr = (__local_mem__ RangeType*)idxTensor.GetPhyAddr();
-
-        __VEC_SCOPE__
-        {
-            MicroAPI::MaskReg maskIdx = MicroAPI::CreateMask<RangeType, MicroAPI::MaskPattern::ALL>();
-            MicroAPI::RegTensor<RangeType> lineRange, lineRangeNew, lineRangeBk;
-            MicroAPI::MaskReg leftMask, rightMask;
-            MicroAPI::RegTensor<RangeType> leftPadIdxReg, rightPadIdxReg;
-            MicroAPI::UnalignReg uReg;
-
-            // 先拼好-1轴的索引
-            MicroAPI::Arange(lineRange, 0);
-            // 先拷出去，防止索引尾部脏数据
-            MicroAPI::DataCopy(idxAddr, lineRange, maskIdx);
-
-            MicroAPI::Adds(lineRange, lineRange, ((RangeType)-1) * lastLeftPadNum, maskIdx);
-            MicroAPI::CompareScalar<RangeType, CMPMODE::LT>(leftMask, lineRange, 0, maskIdx);
-            MicroAPI::Arange(leftPadIdxReg, lastInDimSize - lastLeftPadNum);
-            MicroAPI::Copy<RangeType, MicroAPI::MaskMergeMode::MERGING>(lineRange, leftPadIdxReg, leftMask);
-
-            MicroAPI::Arange(rightPadIdxReg, ((RangeType)-1) * (lastLeftPadNum + lastInDimSize));
-            MicroAPI::CompareScalar<RangeType, CMPMODE::GE>(rightMask, rightPadIdxReg, 0, maskIdx);
-            MicroAPI::Copy<RangeType, MicroAPI::MaskMergeMode::MERGING>(lineRange, rightPadIdxReg, rightMask);
-
-            // -3轴有效输入的索引
-            for (uint16_t i = 0; i < lastTwoDimLoops; i++) {
-                MicroAPI::Adds(lineRangeBk, lineRange, (RangeType)(i * inStride1), maskIdx);
-                // -2轴leftpad行数, 索引取H轴下部
-                __local_mem__ RangeType* idxAddrTmp = idxAddr + i * outStride1;
-                for (uint16_t j = 0; j < last2LeftPadNum; j++) {
-                    MicroAPI::Adds(
-                        lineRangeNew, lineRangeBk,
-                        (RangeType)((lastSecInDimSize - last2LeftPadNum + j) * lastInDimSize), maskIdx);
-                    MicroAPI::DataCopyUnAlign(idxAddrTmp, lineRangeNew, uReg, outStride2);
-                }
-                MicroAPI::DataCopyUnAlignPost(idxAddrTmp, uReg, 0);
-
-                // -2 轴inputshape, 索引递增
-                __local_mem__ RangeType* idxAddrTmp1 = idxAddr + i * outStride1 + last2LeftPadNum * outStride2;
-                for (uint16_t j = 0; j < lastSecInDimSize; j++) {
-                    MicroAPI::Adds(lineRangeNew, lineRangeBk, (RangeType)(j * lastInDimSize), maskIdx);
-                    MicroAPI::DataCopyUnAlign(idxAddrTmp1, lineRangeNew, uReg, outStride2);
-                }
-                MicroAPI::DataCopyUnAlignPost(idxAddrTmp1, uReg, 0);
-
-                // -2轴rightpad行数, 索引取H轴上部
-                __local_mem__ RangeType* idxAddrTmp2 =
-                    idxAddr + i * outStride1 + last2LeftPadNum * outStride2 + lastSecInDimSize * outStride2;
-                for (uint16_t j = 0; j < last2RightPadNum; j++) {
-                    MicroAPI::Adds(lineRangeNew, lineRangeBk, (RangeType)(j * lastInDimSize), maskIdx);
-                    MicroAPI::DataCopyUnAlign(idxAddrTmp2, lineRangeNew, uReg, outStride2);
-                }
-                MicroAPI::DataCopyUnAlignPost(idxAddrTmp2, uReg, 0);
-            }
         }
     }
 
@@ -569,7 +286,7 @@ private:
                 0);
         }
     }
-
+    
     template <HardEvent EVENT>
     __aicore__ inline void SetWaitEvent(HardEvent evt)
     {
@@ -578,6 +295,6 @@ private:
         WaitFlag<EVENT>(eventId);
     }
 };
-} // namespace PadV3
+} // namespace MSD
 
 #endif
