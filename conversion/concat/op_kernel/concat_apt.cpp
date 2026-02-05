@@ -78,6 +78,7 @@ using namespace Concat;
 
 extern "C" __global__ __aicore__ void concat(GM_ADDR dim, GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     // simt 模板入口
     if (TILING_KEY_IS(SIMT_TILINGKEY_1)) {
         GET_TILING_DATA_WITH_STRUCT(ConcatTilingDataForSimt, tilingData, tiling);
