@@ -374,8 +374,8 @@ __aicore__ inline void StatelessRandomChoiceWithMask::CopyInCount(const int64_t 
     DataCopyExtParams copyParams;
     copyParams.blockCount = 1;
     copyParams.blockLen = static_cast<uint32_t>(count * sizeof(int64_t));
-    DataCopyPadExtParams<int64_t> PadParams = {false, 0, 0, 0};
-    DataCopyPad(countLocal, workspaceNoZeroCount_[offset], copyParams, PadParams);
+    DataCopyPadExtParams<int64_t> padParams = {false, 0, 0, 0};
+    DataCopyPad(countLocal, workspaceNoZeroCount_[offset], copyParams, padParams);
     PipeBarrier<PIPE_ALL>();
 }
 
@@ -422,7 +422,7 @@ __aicore__ inline void StatelessRandomChoiceWithMask::ComputePrefixSum(const int
     }
 }
 
-__aicore__ inline void StatelessRandomChoiceWithMask::CopyoutCount(const int64_t offset, const int64_t count)
+__aicore__ inline void StatelessRandomChoiceWithMask::CopyOutCount(const int64_t offset, const int64_t count)
 {
     PipeBarrier<PIPE_ALL>();
     LocalTensor<int64_t> countLocal = xBuf_.Get<int64_t>();
