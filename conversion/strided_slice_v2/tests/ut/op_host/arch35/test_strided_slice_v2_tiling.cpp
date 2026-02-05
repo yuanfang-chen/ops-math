@@ -6,7 +6,7 @@
 #include "test_common.h"
 #include "common/utils/ut_op_util.h"
 #include "common_unittest.h"
-#include "../../../../op_host/arch35/strided_slice_v2_tiling.h"
+#include "../../../../op_host/arch35/strided_slice_v2_tiling_arch35.h"
 #include "runtime/strided_slice.h"
 #include "test_cube_util.h"
 #include <register/op_tiling.h>
