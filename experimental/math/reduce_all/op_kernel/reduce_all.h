@@ -357,7 +357,7 @@ __aicore__ inline void KernelReduceAll::ProcessKR() {
 
         ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
         half minVal = reduceLocal.GetValue(0);
-        if ((float)minVal == 1.0f) {
+        if ((float)minVal > 0.0f) {
             processedCount += currentTileSize;
             continue;
         }
@@ -440,7 +440,7 @@ __aicore__ inline void KernelReduceAll::ProcessRK() {
 
         ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
         half minVal = reduceLocal.GetValue(0);
-        if ((float)minVal == 1.0f) {
+        if ((float)minVal > 0.0f) {
             processedCount += currentTileSize;
             continue;
         }
@@ -528,7 +528,7 @@ __aicore__ inline void KernelReduceAll::ProcessRKR() {
 
         ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
         half minVal = reduceLocal.GetValue(0);
-        if ((float)minVal == 1.0f) {
+        if ((float)minVal > 0.0f) {
             processedCount += currentTileSize;
             continue;
         }
@@ -608,7 +608,7 @@ __aicore__ inline void KernelReduceAll::ProcessKRK() {
 
         ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
         half minVal = reduceLocal.GetValue(0);
-        if ((float)minVal == 1.0f) {
+        if ((float)minVal > 0.0f) {
             processedCount += currentTileSize;
             continue;
         }
@@ -689,7 +689,7 @@ __aicore__ inline void KernelReduceAll::ProcessGeneral() {
 
         ReduceMin(reduceLocal, workLocal, tmpLocal, currentTileSize);
         half minVal = reduceLocal.GetValue(0);
-        if ((float)minVal == 1.0f) {
+        if ((float)minVal > 0.0f) {
             processedCount += currentTileSize;
             continue;
         }
