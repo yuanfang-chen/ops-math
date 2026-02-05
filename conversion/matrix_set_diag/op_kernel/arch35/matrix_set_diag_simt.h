@@ -75,11 +75,17 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtCompute(
 {
     for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
-        uint32_t dstIdx = idx;
+        // TODO SIMT 除法性能很渣，需要做magic改造
+        uint32_t h = idx % xRowNum;
+        uint32_t w = (idx / xRowNum) % xColNum;
+        if (h == w) { // set output from diagonal
+            uint32_t c = idx / (xRowNum * xColNum);
+            uint32_t diagIdx = c * std::min(xRowNum, xColNum) + h;
+            outputGM[idx] = diagonalGM[diagIdx];
+        } else { // set output from inpu
+            outputGM[idx] = inputGM[idx];
+        }
     }
-
-    // if diag set output from diagonal
-    // else set output from input 
 }
 
 } // namespace MSD
