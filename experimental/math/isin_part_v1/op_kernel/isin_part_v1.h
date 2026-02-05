@@ -84,7 +84,7 @@ private:
     TQue<QuePosition::VECIN, BUFFER_NUM> queue;
     GlobalTensor<T> gmTensor;
     LocalTensor<T> localTensor;
-    bool inline isInCache(uint32_t idx) const
+    __aicore__ bool inline isInCache(uint32_t idx) const
     {
         return (idx >= startIdx && idx < startIdx + cacheSize);
     }
@@ -156,7 +156,7 @@ private:
     TQue<QuePosition::VECOUT, BUFFER_NUM> queue;
     GlobalTensor<T> gmTensor;
     LocalTensor<T> localTensor;
-    bool inline isInCache(uint32_t idx) const
+    __aicore__ bool inline isInCache(uint32_t idx) const
     {
         return (idx >= startIdx && idx < startIdx + cacheSize);
     }
