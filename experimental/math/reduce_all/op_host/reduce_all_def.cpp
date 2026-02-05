@@ -28,7 +28,7 @@ public:
         // 输入0: self - 布尔张量
         this->Input("self")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_INT8})
+            .DataType({ge::DT_BOOL})
             .Format({ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND})
             .AutoContiguous();
@@ -46,7 +46,7 @@ public:
         // 输出: out - 归约结果
         this->Output("out")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_INT8})
+            .DataType({ge::DT_BOOL})
             .Format({ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND})
             .AutoContiguous();
