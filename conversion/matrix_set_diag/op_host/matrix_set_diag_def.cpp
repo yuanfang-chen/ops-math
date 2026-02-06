@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file matrix_diag_def.cpp
+ * \file matrix_set_diag_def.cpp
  * \brief
  */
 #include "register/op_def_registry.h"
