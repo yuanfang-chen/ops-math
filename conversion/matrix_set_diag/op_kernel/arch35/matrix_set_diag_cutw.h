@@ -17,7 +17,7 @@
 #define MATRIX_SET_DIAG_CUTW_H
 
 #include "kernel_operator.h"
-#include "matrix_set_diag_struct.h"
+#include "matrix_set_diag_tilingdata.h"
 
 namespace MSD {
 using namespace AscendC;

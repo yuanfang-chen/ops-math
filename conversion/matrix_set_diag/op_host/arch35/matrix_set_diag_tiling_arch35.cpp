@@ -363,17 +363,17 @@ ge::graphStatus MatrixSetDiagTiling::GetSocInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus Tiling4Matrixsetdiag(gert::TilingContext* context)
+static ge::graphStatus Tiling4MatrixSetDiag(gert::TilingContext* context)
 {
     // DoTiling
     MatrixSetDiagTiling tiling{context};
     return tiling.DoTiling();
 }
 
-static ge::graphStatus TilingPrepareForMatrixsetdiag(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepareForMatrixSetDiag(gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_OPTILING(Matrixsetdiag).Tiling(Tiling4Matrixsetdiag).TilingParse<MatrixsetdiagCompileInfo>(TilingPrepareForMatrixsetdiag);
+IMPL_OP_OPTILING(MatrixSetDiag).Tiling(Tiling4MatrixSetDiag).TilingParse<MatrixSetDiagCompileInfo>(TilingPrepareForMatrixSetDiag);
 } // namespace optiling
