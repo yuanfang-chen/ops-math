@@ -82,9 +82,9 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
 
 ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
 {
-    auto attrs = context_->GetAttrs();
+    auto* attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
-    const int64_t* attrDtype = attrs->GetAttrPointer<int64_t>(KEEP_PROB_IDX);
+    const float* attrDtype = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrDtype);
     ge::DataType keepDtype = static_cast<ge::DataType>(*attrDtype);
     switch (keepDtype) {
