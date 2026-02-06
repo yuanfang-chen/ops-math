@@ -31,12 +31,12 @@ void TransposeVCONVTiling::CalcBasiceInfo()
     basicInfo_.rTransElem = 16;
     basicInfo_.cTransElem = 16;
     basicInfo_.availableUbSize = platInfo_.ubSize / 2 / BUFFER_NUM;
-    bool is2Dim = shapeInfo_.reducedInShape.size() == 2;
+    bool is2Dim = shapeInfo_.dim == 2;
     basicInfo_.nLen = is2Dim ? 1 : shapeInfo_.reducedInShape[0];
     basicInfo_.rLen = is2Dim ? shapeInfo_.reducedInShape[0] : shapeInfo_.reducedInShape[1];
     basicInfo_.cLen = is2Dim ? shapeInfo_.reducedInShape[1] : shapeInfo_.reducedInShape[2];
-    basicInfo_.rAlignBlock = ops::CeilDiv(basicInfo_.rLen, basicInfo_.rTransElem);
-    basicInfo_.cAlignBlock = ops::CeilDiv(basicInfo_.cLen, basicInfo_.cTransElem);
+    basicInfo_.rAlignBlock = Ops::Base::CeilDiv(basicInfo_.rLen, basicInfo_.rTransElem);
+    basicInfo_.cAlignBlock = Ops::Base::CeilDiv(basicInfo_.cLen, basicInfo_.cTransElem);
     basicInfo_.rAlignBlockElem = basicInfo_.rAlignBlock * basicInfo_.rTransElem;
     basicInfo_.cAlignBlockElem = basicInfo_.cAlignBlock * basicInfo_.cTransElem;
 }
@@ -45,9 +45,9 @@ void TransposeVCONVTiling::CalcBasiceInfo()
 void TransposeVCONVTiling::CalcRSplitInfo()
 {
     //r分核之后，rBlockFactor 和
-    coreSplitInfo_.rAlignBlockFactor = ops::CeilDiv(basicInfo_.rAlignBlock, platInfo_.coreNum);
+    coreSplitInfo_.rAlignBlockFactor = Ops::Base::CeilDiv(basicInfo_.rAlignBlock, platInfo_.coreNum);
     coreSplitInfo_.rBlockFactor = coreSplitInfo_.rAlignBlockFactor * basicInfo_.rTransElem;
-    coreSplitInfo_.rBlockCount = ops::CeilDiv(basicInfo_.rAlignBlock, coreSplitInfo_.rAlignBlockFactor);
+    coreSplitInfo_.rBlockCount = Ops::Base::CeilDiv(basicInfo_.rAlignBlock, coreSplitInfo_.rAlignBlockFactor);
     coreSplitInfo_.rAlignBlockTailFactor = basicInfo_.rAlignBlock - (coreSplitInfo_.rBlockCount - 1) * coreSplitInfo_.rAlignBlockFactor;
     coreSplitInfo_.rBlockTailFactor = coreSplitInfo_.rAlignBlockTailFactor * basicInfo_.rTransElem;
     basicInfo_.usedCoreNum = coreSplitInfo_.rBlockCount;
@@ -58,9 +58,9 @@ void TransposeVCONVTiling::CalcRSplitInfo()
 void TransposeVCONVTiling::CalcCSplitInfo()
 {
     //r分核之后，rBlockFactor 和
-    coreSplitInfo_.cAlignBlockFactor = ops::CeilDiv(basicInfo_.cAlignBlock, platInfo_.coreNum);
+    coreSplitInfo_.cAlignBlockFactor = Ops::Base::CeilDiv(basicInfo_.cAlignBlock, platInfo_.coreNum);
     coreSplitInfo_.cBlockFactor = coreSplitInfo_.cAlignBlockFactor * basicInfo_.cTransElem;
-    coreSplitInfo_.cBlockCount = ops::CeilDiv(basicInfo_.cAlignBlock, coreSplitInfo_.cAlignBlockFactor);
+    coreSplitInfo_.cBlockCount = Ops::Base::CeilDiv(basicInfo_.cAlignBlock, coreSplitInfo_.cAlignBlockFactor);
     coreSplitInfo_.cAlignBlockTailFactor = basicInfo_.cAlignBlock - (coreSplitInfo_.cBlockCount - 1) * coreSplitInfo_.cAlignBlockFactor;
     coreSplitInfo_.cBlockTailFactor = coreSplitInfo_.cAlignBlockTailFactor * basicInfo_.cTransElem;
     basicInfo_.usedCoreNum = coreSplitInfo_.cBlockCount;
@@ -86,6 +86,7 @@ void TransposeVCONVTiling::WriteTilingData()
     tiling_.set_isCSplit(basicInfo_.isCSplit);
     tiling_.set_isRCSplit(basicInfo_.isRCSplit);
     tiling_.set_isNSplit(basicInfo_.isNSplit);
+    tiling_.set_isNRSplit(basicInfo_.isNRSplit);
     tiling_.set_nBlockFactor(coreSplitInfo_.nBlockFactor);
     tiling_.set_nBlockTailFactor(coreSplitInfo_.nBlockTailFactor);
     tiling_.set_wholeBlockDim(coreSplitInfo_.wholeBlockDim);
@@ -100,6 +101,11 @@ void TransposeVCONVTiling::WriteTilingData()
     tiling_.set_cBlockCount(coreSplitInfo_.cBlockCount);
     tiling_.set_cAlignBlockTailFactor(coreSplitInfo_.cAlignBlockTailFactor);
     tiling_.set_cBlockTailFactor(coreSplitInfo_.cBlockTailFactor);
+    tiling_.set_nrAlignBlockFactor(coreSplitInfo_.nrAlignBlockFactor);
+    tiling_.set_nrBlockFactor(coreSplitInfo_.nrBlockFactor);
+    tiling_.set_nrBlockCount(coreSplitInfo_.nrBlockCount);
+    tiling_.set_nrAlignBlockTailFactor(coreSplitInfo_.nrAlignBlockTailFactor);
+    tiling_.set_nrBlockTailFactor(coreSplitInfo_.nrBlockTailFactor);
     tiling_.set_rMainCoreUbAlignFactor(ubParamInfo_.rMainCoreUbAlignFactor); //主核数处理的rAlignBlockFactor内r 方向的block 个数，ub能放下的r方向的block个数
     tiling_.set_rMainCoreUbFactor(ubParamInfo_.rMainCoreUbFactor);//主核数处理的rAlignBlockFactor内r的长度，ub能放下的r的长度
     tiling_.set_rMainCoreUbCount(ubParamInfo_.rMainCoreUbCount); //主核处理的数据切分的ub 块数，主核处理的rBlockFactor 要分几次ub
@@ -149,7 +155,8 @@ void TransposeVCONVTiling::PrintTilingData()
         isRSplit: %d, \
         isCSplit: %d, \
         isRCSplit: %d, \
-        isNSplit: %d",
+        isNSplit: %d, \
+        isNRSplit: %d",
         basicInfo_.availableUbSize,
         basicInfo_.usedCoreNum,
         basicInfo_.mainCoreComputeLoopCount,
@@ -167,7 +174,8 @@ void TransposeVCONVTiling::PrintTilingData()
         basicInfo_.isRSplit,
         basicInfo_.isCSplit,
         basicInfo_.isRCSplit,
-        basicInfo_.isNSplit
+        basicInfo_.isNSplit,
+        basicInfo_.isNRSplit
         );
     OP_LOGD(
         context_->GetNodeName(),
@@ -182,6 +190,11 @@ void TransposeVCONVTiling::PrintTilingData()
         cBlockCount: %d, \
         cAlignBlockTailFactor: %d, \
         cBlockTailFactor: %d, \
+        nrAlignBlockFactor: %d, \
+        nrBlockFactor: %d, \
+        nrBlockCount: %d, \
+        nrAlignBlockTailFactor: %d, \
+        nrBlockTailFactor: %d, \
         nBlockFactor: %d, \
         nBlockTailFactor: %d, \
         wholeBlockDim: %d, \
@@ -196,6 +209,11 @@ void TransposeVCONVTiling::PrintTilingData()
         coreSplitInfo_.cBlockCount,
         coreSplitInfo_.cAlignBlockTailFactor,
         coreSplitInfo_.cBlockTailFactor,
+        coreSplitInfo_.nrAlignBlockFactor,
+        coreSplitInfo_.nrBlockFactor,
+        coreSplitInfo_.nrBlockCount,
+        coreSplitInfo_.nrAlignBlockTailFactor,
+        coreSplitInfo_.nrBlockTailFactor,
         coreSplitInfo_.nBlockFactor,
         coreSplitInfo_.nBlockTailFactor,
         coreSplitInfo_.wholeBlockDim,
@@ -252,13 +270,13 @@ void TransposeVCONVTiling::PrintTilingData()
 ge::graphStatus TransposeVCONVTiling::SetTilingKeyAndCore()
 {
     context_->SetTilingKey(tilingKey_);
-    OP_TILING_CHECK(
+    OP_CHECK_IF(
         context_->SetBlockDim(basicInfo_.usedCoreNum) != ge::GRAPH_SUCCESS,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "Set used core num is failed!"),
+        OP_LOGE(context_->GetNodeName(), "Set used core num is failed!"),
         return ge::GRAPH_FAILED);
  
     size_t* workspaces = context_->GetWorkspaceSizes(1);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
     workspaces[0] = SYS_WORKSPACE_SIZE;
  
     return ge::GRAPH_SUCCESS;
@@ -320,7 +338,7 @@ void TransposeVCONVTiling::CalcCFullLoadRUbSplitInfo()
         OP_LOGD(context_->GetNodeName(), "Entering CalcCFullLoadRUbSplitInfo else branch");
         ubParamInfo_.rMainCoreUbAlignFactor = basicInfo_.availableUbSize / shapeInfo_.eleLenInBytes / basicInfo_.cAlignBlockElem / basicInfo_.rTransElem;
         ubParamInfo_.rMainCoreUbFactor = ubParamInfo_.rMainCoreUbAlignFactor * basicInfo_.rTransElem;
-        ubParamInfo_.rMainCoreUbCount = ops::CeilDiv(coreSplitInfo_.rBlockFactor, ubParamInfo_.rMainCoreUbFactor);
+        ubParamInfo_.rMainCoreUbCount = Ops::Base::CeilDiv(coreSplitInfo_.rBlockFactor, ubParamInfo_.rMainCoreUbFactor);
         ubParamInfo_.rMainCoreTailUbAlignFactor = coreSplitInfo_.rAlignBlockFactor - (ubParamInfo_.rMainCoreUbCount - 1) * ubParamInfo_.rMainCoreUbAlignFactor;
         ubParamInfo_.rMainCoreTailUbFactor = ubParamInfo_.rMainCoreTailUbAlignFactor * basicInfo_.rTransElem;
     
@@ -330,7 +348,7 @@ void TransposeVCONVTiling::CalcCFullLoadRUbSplitInfo()
         // 否则尾核处理的block 还要继续分ub, ,同样计算子ub能容纳的 block数，ubParamInfo_.rTailCoreUbAlignFactor = ubParamInfo_.rMainCoreUbAlignFactor
         ubParamInfo_.rTailCoreUbAlignFactor = (ubParamInfo_.rMainCoreUbAlignFactor >= coreSplitInfo_.rAlignBlockTailFactor) ? coreSplitInfo_.rAlignBlockTailFactor : ubParamInfo_.rMainCoreUbAlignFactor;
         ubParamInfo_.rTailCoreUbFactor = ubParamInfo_.rTailCoreUbAlignFactor * basicInfo_.rTransElem;
-        ubParamInfo_.rTailCoreUbCount = ops::CeilDiv(coreSplitInfo_.rBlockTailFactor, ubParamInfo_.rTailCoreUbFactor);
+        ubParamInfo_.rTailCoreUbCount = Ops::Base::CeilDiv(coreSplitInfo_.rBlockTailFactor, ubParamInfo_.rTailCoreUbFactor);
         ubParamInfo_.rTailCoreTailUbAlignFactor = coreSplitInfo_.rAlignBlockTailFactor - (ubParamInfo_.rTailCoreUbCount - 1) * ubParamInfo_.rTailCoreUbAlignFactor;
         ubParamInfo_.rTailCoreTailUbFactor = ubParamInfo_.rTailCoreTailUbAlignFactor * basicInfo_.rTransElem;
  
@@ -434,13 +452,13 @@ void TransposeVCONVTiling::CalcRFullLoadCUbSplitInfo()
         // c 方向ub参数
         ubParamInfo_.cMainCoreUbAlignFactor = basicInfo_.availableUbSize / shapeInfo_.eleLenInBytes / basicInfo_.rAlignBlockElem / basicInfo_.cTransElem;
         ubParamInfo_.cMainCoreUbFactor = ubParamInfo_.cMainCoreUbAlignFactor * basicInfo_.cTransElem;
-        ubParamInfo_.cMainCoreUbCount = ops::CeilDiv(coreSplitInfo_.cBlockFactor, ubParamInfo_.cMainCoreUbFactor); 
+        ubParamInfo_.cMainCoreUbCount = Ops::Base::CeilDiv(coreSplitInfo_.cBlockFactor, ubParamInfo_.cMainCoreUbFactor); 
         ubParamInfo_.cMainCoreTailUbAlignFactor = coreSplitInfo_.cAlignBlockFactor - (ubParamInfo_.cMainCoreUbCount - 1) * ubParamInfo_.cMainCoreUbAlignFactor;
         ubParamInfo_.cMainCoreTailUbFactor = ubParamInfo_.cMainCoreTailUbAlignFactor * basicInfo_.cTransElem;
         //尾核
         ubParamInfo_.cTailCoreUbAlignFactor = (ubParamInfo_.cMainCoreUbAlignFactor >= coreSplitInfo_.cAlignBlockTailFactor) ?  coreSplitInfo_.cAlignBlockTailFactor : ubParamInfo_.cMainCoreUbAlignFactor;
         ubParamInfo_.cTailCoreUbFactor = ubParamInfo_.cTailCoreUbAlignFactor * basicInfo_.cTransElem;
-        ubParamInfo_.cTailCoreUbCount = ops::CeilDiv(coreSplitInfo_.cBlockTailFactor, ubParamInfo_.cTailCoreUbFactor);
+        ubParamInfo_.cTailCoreUbCount = Ops::Base::CeilDiv(coreSplitInfo_.cBlockTailFactor, ubParamInfo_.cTailCoreUbFactor);
         ubParamInfo_.cTailCoreTailUbAlignFactor = coreSplitInfo_.cAlignBlockTailFactor - (ubParamInfo_.cTailCoreUbCount - 1) * ubParamInfo_.cTailCoreUbAlignFactor;
         ubParamInfo_.cTailCoreTailUbFactor = ubParamInfo_.cTailCoreTailUbAlignFactor * basicInfo_.cTransElem;
         
@@ -486,13 +504,13 @@ void TransposeVCONVTiling::CalcRCNotFullLoadUbSplitInfo()
     // c 方向ub参数
     ubParamInfo_.cMainCoreUbAlignFactor = basicInfo_.availableUbSize / shapeInfo_.eleLenInBytes / coreSplitInfo_.rBlockFactor / basicInfo_.rTransElem;
     ubParamInfo_.cMainCoreUbFactor = ubParamInfo_.cMainCoreUbAlignFactor * basicInfo_.cTransElem;
-    ubParamInfo_.cMainCoreUbCount = ops::CeilDiv(basicInfo_.cAlignBlockElem, ubParamInfo_.cMainCoreUbFactor);
+    ubParamInfo_.cMainCoreUbCount = Ops::Base::CeilDiv(basicInfo_.cAlignBlockElem, ubParamInfo_.cMainCoreUbFactor);
     ubParamInfo_.cMainCoreTailUbAlignFactor = basicInfo_.cAlignBlock - (ubParamInfo_.cMainCoreUbCount - 1) * ubParamInfo_.cMainCoreUbAlignFactor;
     ubParamInfo_.cMainCoreTailUbFactor = ubParamInfo_.cMainCoreTailUbAlignFactor * basicInfo_.cTransElem;
     //尾核
     // ubParamInfo_.cTailCoreUbAlignFactor = basicInfo_.availableUbSize / shapeInfo_.eleLenInBytes / coreSplitInfo_.rBlockTailFactor / basicInfo_.rTransElem;
     // ubParamInfo_.cTailCoreUbFactor = ubParamInfo_.cTailCoreUbAlignFactor * basicInfo_.cTransElem;
-    // ubParamInfo_.cTailCoreUbCount = ops::CeilDiv(basicInfo_.cAlignBlockElem, ubParamInfo_.cTailCoreUbFactor);;
+    // ubParamInfo_.cTailCoreUbCount = Ops::Base::CeilDiv(basicInfo_.cAlignBlockElem, ubParamInfo_.cTailCoreUbFactor);;
     // ubParamInfo_.cTailCoreTailUbAlignFactor = basicInfo_.cAlignBlock - (ubParamInfo_.cTailCoreUbCount - 1) * ubParamInfo_.cTailCoreUbAlignFactor;
     // ubParamInfo_.cTailCoreTailUbFactor = ubParamInfo_.cTailCoreTailUbAlignFactor * basicInfo_.cTransElem;
 
@@ -530,7 +548,7 @@ void TransposeVCONVTiling::CalcBlockAndUbSplitInfo()
             CalcRCNotFullLoadUbSplitInfo();
         }
     }
-    tilingKey_ = static_cast<uint64_t>(SplitMode::VCONV_TRANSPOSE_10007);
+    tilingKey_ = static_cast<int64_t>(SplitMode::VCONV_TRANSPOSE_10007);
 }
 
 void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
@@ -542,6 +560,7 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
         //
         ubParamInfo_.moveFlag = true;
         if (basicInfo_.rAlignBlockElem * basicInfo_.cAlignBlockElem * shapeInfo_.eleLenInBytes <= basicInfo_.availableUbSize) {
+            OP_LOGD(context_->GetNodeName(), "Entering CalcTilingStrategyForNRC ub full load branch");
             // r c ub全载，n 就是核数
             //core split info
             coreSplitInfo_.rAlignBlockFactor = basicInfo_.rAlignBlock;
@@ -594,17 +613,19 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
             coreSplitInfo_.wholeBlockDim = (basicInfo_.nLen % basicInfo_.usedCoreNum == 0) ? basicInfo_.usedCoreNum : basicInfo_.nLen % basicInfo_.usedCoreNum;
             coreSplitInfo_.tailBlockDim = basicInfo_.usedCoreNum - coreSplitInfo_.wholeBlockDim;
             //主核 n 方向循环次数
-            coreSplitInfo_.nBlockFactor  = ops::CeilDiv(basicInfo_.nLen, basicInfo_.usedCoreNum);
+            coreSplitInfo_.nBlockFactor  = Ops::Base::CeilDiv(basicInfo_.nLen, basicInfo_.usedCoreNum);
             //尾核 n 方向循环次数
             coreSplitInfo_.nBlockTailFactor = basicInfo_.nLen % coreSplitInfo_.nBlockFactor ;
             basicInfo_.isNSplit = true;
         } else {
             // r 不能ub全载，
+            OP_LOGD(context_->GetNodeName(), "Entering CalcTilingStrategyForNRC r not ub full load branch");
             if (basicInfo_.nLen >= platInfo_.coreNum) {
+                OP_LOGD(context_->GetNodeName(), "Entering CalcTilingStrategyForNRC nLen greater than coreNUm");
                 //n 分核
                 basicInfo_.usedCoreNum = platInfo_.coreNum;
                 // r分ub，c全载
-                coreSplitInfo_.nBlockFactor = ops::CeilDiv(basicInfo_.nLen, basicInfo_.usedCoreNum);
+                coreSplitInfo_.nBlockFactor = Ops::Base::CeilDiv(basicInfo_.nLen, basicInfo_.usedCoreNum);
                 coreSplitInfo_.nBlockTailFactor = basicInfo_.nLen - (basicInfo_.usedCoreNum - 1) * coreSplitInfo_.nBlockFactor;
 
                 coreSplitInfo_.rAlignBlockFactor = basicInfo_.rAlignBlock;
@@ -625,7 +646,7 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
                 //ubsplit info
                 ubParamInfo_.rMainCoreUbAlignFactor = basicInfo_.availableUbSize / shapeInfo_.eleLenInBytes / basicInfo_.cAlignBlockElem / basicInfo_.rTransElem;
                 ubParamInfo_.rMainCoreUbFactor = ubParamInfo_.rMainCoreUbAlignFactor * basicInfo_.rTransElem;
-                ubParamInfo_.rMainCoreUbCount = ops::CeilDiv(basicInfo_.rAlignBlockElem, ubParamInfo_.rMainCoreUbFactor); 
+                ubParamInfo_.rMainCoreUbCount = Ops::Base::CeilDiv(basicInfo_.rAlignBlockElem, ubParamInfo_.rMainCoreUbFactor); 
                 ubParamInfo_.rMainCoreTailUbAlignFactor = basicInfo_.rAlignBlock - (ubParamInfo_.rMainCoreUbCount - 1) * ubParamInfo_.rMainCoreUbAlignFactor;
                 ubParamInfo_.rMainCoreTailUbFactor = ubParamInfo_.rMainCoreTailUbAlignFactor * basicInfo_.rTransElem;
                 //尾核
@@ -652,13 +673,24 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
                 basicInfo_.mainCoreComputeLoopCount = ubParamInfo_.rMainCoreUbCount;
                 basicInfo_.tailCoreComputeLoopCount = ubParamInfo_.rMainCoreUbCount;
             } else {
+                OP_LOGD(context_->GetNodeName(), "Entering CalcTilingStrategyForNRC nLen less than coreNUm");
                 if (basicInfo_.rAlignBlock >= platInfo_.coreNum) {
+                    OP_LOGD(context_->GetNodeName(), "Entering CalcTilingStrategyForNRC rAlignBlock greater than coreNUm");
                     //n < coreNum, n 分ub，r分核
-                    CalcRSplitInfo();
+                    // CalcRSplitInfo();
                     coreSplitInfo_.nBlockFactor  = basicInfo_.nLen;
                     coreSplitInfo_.nBlockTailFactor = 0;
+                    basicInfo_.usedCoreNum = platInfo_.coreNum;
+                    basicInfo_.isRSplit = true;
+
+                    coreSplitInfo_.rAlignBlockFactor = Ops::Base::CeilDiv(basicInfo_.rAlignBlock, platInfo_.coreNum);
+                    coreSplitInfo_.rBlockFactor = coreSplitInfo_.rAlignBlockFactor * basicInfo_.rTransElem;
+                    coreSplitInfo_.rBlockCount = basicInfo_.usedCoreNum;
+                    coreSplitInfo_.rAlignBlockTailFactor = coreSplitInfo_.rAlignBlockFactor - 1;
+                    coreSplitInfo_.rBlockTailFactor = coreSplitInfo_.rAlignBlockTailFactor * basicInfo_.rTransElem;
                     //r 分核
-                    if (coreSplitInfo_.rBlockFactor * basicInfo_.cAlignBlockElem * shapeInfo_.eleLenInBytes < basicInfo_.availableUbSize) {
+                    if (coreSplitInfo_.rBlockFactor * basicInfo_.cAlignBlockElem * shapeInfo_.eleLenInBytes <= basicInfo_.availableUbSize) {
+                        OP_LOGD(context_->GetNodeName(), "Entering CalcTilingStrategyForNRC rBlockFactor fullload");
                         //r分ub参数
                         // rBlockFactor 能全载
                         //ubsplit info
@@ -686,19 +718,30 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
                         ubParamInfo_.cTailCoreUbCount = 1;
                         ubParamInfo_.cTailCoreTailUbAlignFactor = ubParamInfo_.cTailCoreUbAlignFactor;
                         ubParamInfo_.cTailCoreTailUbFactor = ubParamInfo_.cTailCoreUbFactor;
+
+                        coreSplitInfo_.wholeBlockDim = (basicInfo_.rAlignBlock % basicInfo_.usedCoreNum == 0) ? basicInfo_.usedCoreNum : basicInfo_.nLen % basicInfo_.usedCoreNum;
+                        coreSplitInfo_.tailBlockDim = basicInfo_.usedCoreNum - coreSplitInfo_.wholeBlockDim;
+                        // //主核 n 方向循环次数
+                        // coreSplitInfo_.nBlockFactor  = Ops::Base::CeilDiv(basicInfo_.nLen, basicInfo_.usedCoreNum);
+                        // //尾核 n 方向循环次数
+                        // coreSplitInfo_.nBlockTailFactor = basicInfo_.nLen % coreSplitInfo_.nBlockFactor ;
+                        //ub循环次数
+                        basicInfo_.mainCoreComputeLoopCount = 1;
+                        basicInfo_.tailCoreComputeLoopCount = 1;
                     } else {
+                        OP_LOGD(context_->GetNodeName(), "Entering CalcTilingStrategyForNRC rBlockFactor  not fullload");
                         //rBlockFactor 不能ub全载，
                         //r分ub参数
                         //ubsplit info
                         ubParamInfo_.rMainCoreUbAlignFactor = basicInfo_.availableUbSize / shapeInfo_.eleLenInBytes / basicInfo_.cAlignBlockElem / basicInfo_.rTransElem;
                         ubParamInfo_.rMainCoreUbFactor = ubParamInfo_.rMainCoreUbAlignFactor * basicInfo_.rTransElem;
-                        ubParamInfo_.rMainCoreUbCount = ops::CeilDiv(coreSplitInfo_.rBlockFactor, ubParamInfo_.rMainCoreUbFactor); 
+                        ubParamInfo_.rMainCoreUbCount = Ops::Base::CeilDiv(coreSplitInfo_.rBlockFactor, ubParamInfo_.rMainCoreUbFactor); 
                         ubParamInfo_.rMainCoreTailUbAlignFactor = coreSplitInfo_.rAlignBlockFactor - (ubParamInfo_.rMainCoreUbCount - 1) * ubParamInfo_.rMainCoreUbAlignFactor;
                         ubParamInfo_.rMainCoreTailUbFactor = ubParamInfo_.rMainCoreTailUbAlignFactor * basicInfo_.rTransElem;
                         //尾核
                         ubParamInfo_.rTailCoreUbAlignFactor = (ubParamInfo_.rMainCoreUbAlignFactor >= coreSplitInfo_.rAlignBlockTailFactor) ? coreSplitInfo_.rAlignBlockTailFactor : ubParamInfo_.rMainCoreUbAlignFactor;
                         ubParamInfo_.rTailCoreUbFactor = ubParamInfo_.rTailCoreUbAlignFactor * basicInfo_.rTransElem;
-                        ubParamInfo_.rTailCoreUbCount = ops::CeilDiv(coreSplitInfo_.rBlockTailFactor, ubParamInfo_.rTailCoreUbFactor);
+                        ubParamInfo_.rTailCoreUbCount = Ops::Base::CeilDiv(coreSplitInfo_.rBlockTailFactor, ubParamInfo_.rTailCoreUbFactor);
                         ubParamInfo_.rTailCoreTailUbAlignFactor = coreSplitInfo_.rAlignBlockTailFactor - (ubParamInfo_.rTailCoreUbCount - 1) * ubParamInfo_.rTailCoreUbAlignFactor;
                         ubParamInfo_.rTailCoreTailUbFactor = ubParamInfo_.rTailCoreTailUbAlignFactor * basicInfo_.rTransElem;
 
@@ -714,33 +757,45 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
                         ubParamInfo_.cTailCoreUbCount = 1;
                         ubParamInfo_.cTailCoreTailUbAlignFactor = ubParamInfo_.cTailCoreUbAlignFactor;
                         ubParamInfo_.cTailCoreTailUbFactor = ubParamInfo_.cTailCoreUbFactor;
+
+                        coreSplitInfo_.wholeBlockDim = (basicInfo_.rAlignBlock % basicInfo_.usedCoreNum == 0) ? basicInfo_.usedCoreNum : basicInfo_.nLen % basicInfo_.usedCoreNum;
+                        coreSplitInfo_.tailBlockDim = basicInfo_.usedCoreNum - coreSplitInfo_.wholeBlockDim;
+
                         basicInfo_.mainCoreComputeLoopCount = ubParamInfo_.rMainCoreUbCount;
                         basicInfo_.tailCoreComputeLoopCount = ubParamInfo_.rTailCoreUbCount;
                     }
                 } else {
                     // rBlockCount < coreNum and n < coreNum
                     //n， r 一起分核
-                    CalcRSplitInfo();
-                    uint64_t nrAlignBlockFactor = basicInfo_.nLen * basicInfo_.rAlignBlock;
-                    basicInfo_.usedCoreNum = nrAlignBlockFactor < platInfo_.coreNum ? nrAlignBlockFactor : platInfo_.coreNum;
-                    coreSplitInfo_.nBlockFactor  = ops::CeilDiv(nrAlignBlockFactor, basicInfo_.usedCoreNum);
-                    coreSplitInfo_.nBlockTailFactor = nrAlignBlockFactor % coreSplitInfo_.nBlockFactor ;
-                    coreSplitInfo_.wholeBlockDim = (nrAlignBlockFactor % basicInfo_.usedCoreNum == 0) ? basicInfo_.usedCoreNum : nrAlignBlockFactor % basicInfo_.usedCoreNum;
+                    basicInfo_.isNRSplit = true;
+                    OP_LOGD(context_->GetNodeName(), "Entering CalcTilingStrategyForNRC nr split core");
+                    // CalcRSplitInfo();
+                    int64_t nrTotal = Ops::Base::CeilDiv(tiling_->nLen * tiling_->rLen, tiling_->rTransElem);
+                    // basicInfo_.usedCoreNum = nrTotal < platInfo_.coreNum ? nrTotal : platInfo_.coreNum;
+                    coreSplitInfo_.nBlockFactor  = 1;
+                    coreSplitInfo_.nBlockTailFactor = 1;
+                    //nr分核参数
+                    coreSplitInfo_.nrAlignBlockFactor = Ops::Base::CeilDiv(nrTotal, basicInfo_.usedCoreNum);
+                    coreSplitInfo_.nrBlockFactor = coreSplitInfo_.nrAlignBlockFactor * tiling_->rTransElem;
+                    coreSplitInfo_.nrBlockCount = Ops::Base::CeilDiv(nrTotal, coreSplitInfo_.nrAlignBlockFactor);
+                    coreSplitInfo_.nrAlignBlockTailFactor = nrTotal % coreSplitInfo_.nrAlignBlockFactor;
+                    coreSplitInfo_.nrBlockTailFactor = coreSplitInfo_.nrAlignBlockTailFactor * tiling_->rTransElem;
+                    basicInfo_.usedCoreNum = coreSplitInfo_.nrBlockCount;
+                    coreSplitInfo_.wholeBlockDim = basicInfo_.usedCoreNum -1;
                     coreSplitInfo_.tailBlockDim = basicInfo_.usedCoreNum - coreSplitInfo_.wholeBlockDim;
                     // ub参数
-                    // nBlockFactor * rTransElem 是否超ub 可容纳大小
                     // 主核ub参数
-                    uint64_t ubMaxR = basicInfo_.availableUbSize / shapeInfo_.eleLenInBytes / basicInfo_.cAlignBlockElem / basicInfo_.rTransElem;
-                    ubParamInfo_.rMainCoreUbAlignFactor = (ubMaxR >= coreSplitInfo_.nBlockFactor ) ? coreSplitInfo_.nBlockFactor  : ubMaxR;
+                    int64_t ubMaxR = basicInfo_.availableUbSize / shapeInfo_.eleLenInBytes / basicInfo_.cAlignBlockElem / basicInfo_.rTransElem;
+                    ubParamInfo_.rMainCoreUbAlignFactor = (ubMaxR >= coreSplitInfo_.nrAlignBlockFactor ) ? coreSplitInfo_.nrAlignBlockFactor  : ubMaxR;
                     
                     ubParamInfo_.rMainCoreUbFactor = ubParamInfo_.rMainCoreUbAlignFactor * basicInfo_.rTransElem;
-                    ubParamInfo_.rMainCoreUbCount = ops::CeilDiv(coreSplitInfo_.nBlockFactor , ubParamInfo_.rMainCoreUbAlignFactor);
-                    ubParamInfo_.rMainCoreTailUbAlignFactor = coreSplitInfo_.nBlockFactor  - (ubParamInfo_.rMainCoreUbCount - 1) * ubParamInfo_.rMainCoreUbAlignFactor;
+                    ubParamInfo_.rMainCoreUbCount = Ops::Base::CeilDiv(coreSplitInfo_.nrAlignBlockFactor , ubParamInfo_.rMainCoreUbAlignFactor);
+                    ubParamInfo_.rMainCoreTailUbAlignFactor = coreSplitInfo_.nrAlignBlockFactor  - (ubParamInfo_.rMainCoreUbCount - 1) * ubParamInfo_.rMainCoreUbAlignFactor;
                     ubParamInfo_.rMainCoreTailUbFactor = ubParamInfo_.rMainCoreTailUbAlignFactor * basicInfo_.rTransElem;
                     
-                    ubParamInfo_.rTailCoreUbAlignFactor = (ubParamInfo_.rMainCoreUbAlignFactor >= coreSplitInfo_.nBlockTailFactor) ? coreSplitInfo_.nBlockTailFactor : ubParamInfo_.rMainCoreUbAlignFactor;
+                    ubParamInfo_.rTailCoreUbAlignFactor = (ubParamInfo_.rMainCoreUbAlignFactor >= coreSplitInfo_.nrAlignBlockTailFactor) ? coreSplitInfo_.nrAlignBlockTailFactor : ubParamInfo_.rMainCoreUbAlignFactor;
                     ubParamInfo_.rTailCoreUbFactor = ubParamInfo_.rTailCoreUbAlignFactor * basicInfo_.rTransElem;
-                    ubParamInfo_.rTailCoreUbCount = ops::CeilDiv(coreSplitInfo_.nBlockTailFactor, ubParamInfo_.rTailCoreUbAlignFactor);
+                    ubParamInfo_.rTailCoreUbCount = Ops::Base::CeilDiv(coreSplitInfo_.nrAlignBlockTailFactor, ubParamInfo_.rTailCoreUbAlignFactor);
                     ubParamInfo_.rTailCoreTailUbAlignFactor = ubParamInfo_.rTailCoreUbAlignFactor - (ubParamInfo_.rTailCoreUbCount - 1) * ubParamInfo_.rTailCoreUbAlignFactor;
                     ubParamInfo_.rTailCoreTailUbFactor = ubParamInfo_.rTailCoreTailUbAlignFactor * basicInfo_.rTransElem;
 
@@ -756,6 +811,8 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
                     ubParamInfo_.cTailCoreUbCount = 1;
                     ubParamInfo_.cTailCoreTailUbAlignFactor = ubParamInfo_.cTailCoreUbAlignFactor;
                     ubParamInfo_.cTailCoreTailUbFactor = ubParamInfo_.cTailCoreUbFactor;
+
+                    //ub循环次数
                     basicInfo_.mainCoreComputeLoopCount = ubParamInfo_.rMainCoreUbCount;
                     basicInfo_.tailCoreComputeLoopCount = ubParamInfo_.rTailCoreUbCount;
                 }
@@ -767,9 +824,9 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
         CalcRSplitInfo();
         if (basicInfo_.nLen * basicInfo_.rAlignBlock >= platInfo_.coreNum) {
             //c分ub
-            uint64_t nrAlignBlockFactor = basicInfo_.nLen * coreSplitInfo_.rBlockCount;
+            int64_t nrAlignBlockFactor = basicInfo_.nLen * coreSplitInfo_.rBlockCount;
             basicInfo_.usedCoreNum = platInfo_.coreNum;
-            coreSplitInfo_.nBlockFactor  = ops::CeilDiv(nrAlignBlockFactor, basicInfo_.usedCoreNum);
+            coreSplitInfo_.nBlockFactor  = Ops::Base::CeilDiv(nrAlignBlockFactor, basicInfo_.usedCoreNum);
             coreSplitInfo_.nBlockTailFactor = nrAlignBlockFactor % coreSplitInfo_.nBlockFactor ;
             coreSplitInfo_.wholeBlockDim = (nrAlignBlockFactor % basicInfo_.usedCoreNum == 0) ? basicInfo_.usedCoreNum : nrAlignBlockFactor % basicInfo_.usedCoreNum;
             coreSplitInfo_.tailBlockDim = basicInfo_.usedCoreNum - coreSplitInfo_.wholeBlockDim;
@@ -790,7 +847,7 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
             //c方向ub参数
             ubParamInfo_.cMainCoreUbAlignFactor = basicInfo_.availableUbSize / shapeInfo_.eleLenInBytes / basicInfo_.rTransElem / basicInfo_.cTransElem;
             ubParamInfo_.cMainCoreUbFactor = ubParamInfo_.cMainCoreUbAlignFactor * basicInfo_.cTransElem;
-            ubParamInfo_.cMainCoreUbCount = ops::CeilDiv(basicInfo_.cAlignBlockElem, ubParamInfo_.cMainCoreUbFactor); 
+            ubParamInfo_.cMainCoreUbCount = Ops::Base::CeilDiv(basicInfo_.cAlignBlockElem, ubParamInfo_.cMainCoreUbFactor); 
             ubParamInfo_.cMainCoreTailUbAlignFactor = basicInfo_.cAlignBlock - (ubParamInfo_.cMainCoreUbCount - 1) * ubParamInfo_.cMainCoreUbAlignFactor;
             ubParamInfo_.cMainCoreTailUbFactor = ubParamInfo_.cMainCoreUbFactor * basicInfo_.cTransElem;
             //尾核
@@ -803,8 +860,8 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
             // n * r * maxC 分核
             // c能借的个数
             CalcRSplitInfo();
-            uint64_t ubMaxC = basicInfo_.availableUbSize / 2 / basicInfo_.rTransElem / basicInfo_.cTransElem;
-            uint64_t cNum = ops::CeilDiv(basicInfo_.cAlignBlock, ubMaxC);
+            int64_t ubMaxC = basicInfo_.availableUbSize / 2 / basicInfo_.rTransElem / basicInfo_.cTransElem;
+            int64_t cNum = Ops::Base::CeilDiv(basicInfo_.cAlignBlock, ubMaxC);
             int64_t nrcAlignBlockFactor = basicInfo_.nLen * coreSplitInfo_.rBlockCount * cNum;
             basicInfo_.usedCoreNum = nrcAlignBlockFactor < platInfo_.coreNum ? nrcAlignBlockFactor : platInfo_.coreNum;
             coreSplitInfo_.wholeBlockDim = (nrcAlignBlockFactor % basicInfo_.usedCoreNum == 0) ? basicInfo_.usedCoreNum : nrcAlignBlockFactor % basicInfo_.usedCoreNum;
@@ -842,8 +899,9 @@ void TransposeVCONVTiling::CalcTilingStrategyForNRC() {
             ubParamInfo_.cTailCoreTailUbFactor = ubParamInfo_.cMainCoreTailUbFactor;
         }
     }
-    tilingKey_ = static_cast<uint64_t>(SplitMode::VCONV_TRANSPOSE_10008);
+    tilingKey_ = static_cast<int64_t>(SplitMode::VCONV_TRANSPOSE_10008);
 }
+
 ge::graphStatus TransposeVCONVTiling::DoTiling()
 {
     //calc basic info
@@ -851,7 +909,7 @@ ge::graphStatus TransposeVCONVTiling::DoTiling()
         // perm = [1, 0]
         CalcBasiceInfo();
         CalcBlockAndUbSplitInfo();
-    
+
         WriteTilingData();
         PrintTilingData();
         return SetTilingKeyAndCore();
