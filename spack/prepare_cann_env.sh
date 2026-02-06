@@ -11,10 +11,10 @@ develop_path="$script_dir/.."
 PACKAGE_NAME="cann-ops-math"
 # Spack 安装目录，默认安装在用户家目录下
 SPACK_INSTALL_DIR="$HOME"
-# Spack 环境名称，建议以 CANN 版本命名，方便管理和切换开发调试环境
-ENV_NAME="cann-8-5-0"
+# Spack 环境名称，可以自定义
+ENV_NAME="cann-dev-env"
 
-# 远程 repos.yaml 配置文件的下载路径
+# repos.yaml 配置文件的路径
 REPOS_YAML_DOWNLOAD_PATH="$script_dir/repos.yaml"
 
 # CANN Spack 包仓库地址（请根据实际情况修改为开源仓库地址）
@@ -298,7 +298,7 @@ show_help() {
     echo "  7. 设置当前目录为开发分支并安装所有依赖"
     echo ""
     echo "环境变量："
-    echo "  ENV_NAME             - Spack 环境名称（默认：cann-8-5-0）"
+    echo "  ENV_NAME             - Spack 环境名称（默认：cann-dev-env）"
     echo "  SPACK_INSTALL_DIR    - Spack 安装目录（默认：$HOME）"
     echo ""
     echo "示例："

@@ -6,7 +6,7 @@ spack:
   - 'pigz@2.4:'
   - dos2unix
   - gawk
-  - cann-toolkit@8.5.0-beta.1
+  - 'cann-toolkit@8.5.0-beta.1:'
   - py-pyyaml
   - googletest@1.11.0
   - py-pip

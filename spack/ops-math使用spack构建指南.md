@@ -82,11 +82,11 @@ spack repo list | grep cann
 #### 步骤 6：创建并激活 Spack 环境
 
 ```bash
-# 创建名为 cann-8-5-0 的环境
-spack env create cann-8-5-0 ${local_repo_path}/ops-math/spack/spack.yaml
+# 创建名为 cann-dev-env 的环境
+spack env create cann-dev-env ${local_repo_path}/ops-math/spack/spack.yaml
 
 # 激活环境
-spack env activate cann-8-5-0
+spack env activate cann-dev-env
 
 # 验证环境激活
 spack env status
@@ -170,7 +170,7 @@ spack install
 
 开启新终端需要重新进入spack环境
 ```
-spack env activate cann-8-5-0
+spack env activate cann-dev-env
 ```
 
 ## 四、ops-math的spack构建变体列表
@@ -207,7 +207,7 @@ spack env activate cann-8-5-0
 ## 五、spack开发与调试命令指导
 
 ```shell
-#查看当前环境列表：如果是从一键式脚本prepare_cann_env.sh生成，已准备好开发环境cann-8-5-0
+#查看当前环境列表：如果是从一键式脚本prepare_cann_env.sh生成，已准备好开发环境cann-dev-env
 spack env list
 
 #创建环境：spack管理的环境之间互相隔离，以链接的形式与软件包关联
