@@ -87,10 +87,34 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
 {
     auto keepProbTensor = context_->GetInputTensor(KEEP_PROB_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, keepProbTensor);
-    const float* const_data_ptr = keepProbTensor->GetData<float>();
-    OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
-    float keepProbNum = static_cast<float>(*const_data_ptr);
-    tilingData_.keepProb = keepProbNum;
+    ge::DataType keepDtype = keepProbTensor->GetDataType();
+    switch (keepDtype) {
+        case DT_FLOAT: {
+            const float* const_data_ptr = keepProbTensor->GetData<float>();
+            OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
+            float keepProbNum = *const_data_ptr;
+            tilingData_.keepProb = keepProbNum;
+            break;
+        }
+        case DT_FLOAT16: {
+            const half* const_data_ptr = keepProbTensor->GetData<half>();
+            OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
+            half keepProbNum = *const_data_ptr;
+            tilingData_.keepProb = keepProbNum;
+            break;
+        }
+        case DT_BF16: {
+            const bfloat16_t* const_data_ptr = keepProbTensor->GetData<bfloat16_t>();
+            OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
+            bfloat16_t keepProbNum = *const_data_ptr;
+            tilingData_.keepProb = keepProbNum;
+            break;
+        }
+        default: {
+            OP_LOGE(context_, "Unsupported data type: %d", static_cast<int>(keepDtype));
+            return ge::GRAPH_FAILED;
+        }
+    }
     return ge::GRAPH_SUCCESS;
 }
 
