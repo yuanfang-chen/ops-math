@@ -20,7 +20,7 @@
 #include "kernel_operator.h"
 #include "util_type_simd.h"
 #include "constant_var_simd.h"
-#include "../../../sort/op_kernel/arch35/sort_radix_sort_more_core.h"
+#include "../../sort/arch35/sort_radix_sort_more_core.h"
 
 namespace SortWithIndex {
 
