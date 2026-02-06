@@ -25,7 +25,7 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeIn);
     const gert::Shape* shapeDiag = context->GetInputShape(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeDiag);
-    const gert::Shape* shapeOut = context->GetOutShape(0);
+    const gert::Shape* shapeOut = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeOut);
     if (Ops::Base::IsUnknownRank(*shapeIn)) {
         Ops::Base::SetUnknownRank(*shapeOut);
@@ -49,7 +49,7 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
         }
 
         OP_CHECK_IF(
-            shapeIn->GetDim(i) != shapeDiag->GetDim(i), OP_LOGE(context->GetNodeName(), "dim %ld not the same", i),
+            shapeIn->GetDim(i) != shapeDiag->GetDim(i), OP_LOGE(context->GetNodeName(), "dim %zu not the same", i),
             return ge::GRAPH_FAILED);
     }
 
