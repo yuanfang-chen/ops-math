@@ -18,7 +18,7 @@
 
 #include "arch35/matrix_set_diag_struct.h"
 #include "arch35/matrix_set_diag_simt.h"
-#include "arch35/matrix_set_diag_smallw.h"
+// #include "arch35/matrix_set_diag_smallw.h"
 
 using namespace MSD;
 
@@ -29,34 +29,34 @@ extern "C" __global__ __aicore__ void matrix_set_diag(
     REGISTER_TILING_DEFAULT(MatrixSetDiagTilingData);
     TPipe pipe;
 
-    if (TILING_KEY_IS(TILING_KEY_SMALLW)) {
-        matrix_set_diag_smallw(x, diagonal, y, tiling, &pipe);
-    } else if (TILING_KEY_IS(TILING_KEY_SIMT)) {
+    // if (TILING_KEY_IS(TILING_KEY_SMALLW)) {
+    //     matrix_set_diag_smallw(x, diagonal, y, tiling, &pipe);
+    // } else if (TILING_KEY_IS(TILING_KEY_SIMT)) {
         MSD::MatrixSetDiagSimt<DTYPE_X_> op;
         op.Init(x, diagonal, y, &tilingData, &pipe);
         op.Process();
-    }
+    // }
 }
 
-extern "C" __aicore__ inline void matrix_set_diag_smallw(
-    GM_ADDR x, GM_ADDR diagonal, GM_ADDR y, GM_ADDR tiling, TPipe* pipe)
-{
-    GET_TILING_DATA_WITH_STRUCT(MatrixSetDiagTilingData, tilingData, tiling);
-    if constexpr (sizeof(DTYPE_X_) == sizeof(int8_t)) {
-        MSD::MatrixSetDiagSmallWScatter<uint8_t, KEY> op(&pipe);
-        op.Init(x, diagonal, y, &tilingData);
-        op.Process();
-    } else if constexpr (sizeof(DTYPE_X_) == sizeof(int16_t)) {
-        MSD::MatrixSetDiagSmallWScatter<uint16_t, KEY> op(&pipe);
-        op.Init(x, diagonal, y, &tilingData);
-        op.Process();
-    } else if constexpr (sizeof(DTYPE_X_) == sizeof(int32_t)) {
-        MSD::MatrixSetDiagSmallWScatter<uint32_t, KEY> op(&pipe);
-        op.Init(x, diagonal, y, &tilingData);
-        op.Process();
-    } else if constexpr (sizeof(DTYPE_X_) == sizeof(int64_t)) {
-        MSD::MatrixSetDiagSmallWScatter<uint64_t, KEY> op(&pipe);
-        op.Init(x, diagonal, y, &tilingData);
-        op.Process();
-    }
-}
+// extern "C" __aicore__ inline void matrix_set_diag_smallw(
+//     GM_ADDR x, GM_ADDR diagonal, GM_ADDR y, GM_ADDR tiling, TPipe* pipe)
+// {
+//     GET_TILING_DATA_WITH_STRUCT(MatrixSetDiagTilingData, tilingData, tiling);
+//     if constexpr (sizeof(DTYPE_X_) == sizeof(int8_t)) {
+//         MSD::MatrixSetDiagSmallWScatter<uint8_t, KEY> op(&pipe);
+//         op.Init(x, diagonal, y, &tilingData);
+//         op.Process();
+//     } else if constexpr (sizeof(DTYPE_X_) == sizeof(int16_t)) {
+//         MSD::MatrixSetDiagSmallWScatter<uint16_t, KEY> op(&pipe);
+//         op.Init(x, diagonal, y, &tilingData);
+//         op.Process();
+//     } else if constexpr (sizeof(DTYPE_X_) == sizeof(int32_t)) {
+//         MSD::MatrixSetDiagSmallWScatter<uint32_t, KEY> op(&pipe);
+//         op.Init(x, diagonal, y, &tilingData);
+//         op.Process();
+//     } else if constexpr (sizeof(DTYPE_X_) == sizeof(int64_t)) {
+//         MSD::MatrixSetDiagSmallWScatter<uint64_t, KEY> op(&pipe);
+//         op.Init(x, diagonal, y, &tilingData);
+//         op.Process();
+//     }
+// }
