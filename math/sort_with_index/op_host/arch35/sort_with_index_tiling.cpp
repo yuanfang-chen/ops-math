@@ -256,22 +256,22 @@ void ComputeWorkSpace(gert::TilingContext *context, SortTileInfo &sortTileInfo)
         dtypeSizeWk = static_cast<uint32_t>(sizeof(int64_t));
     }
     size_t excusiveBinsGmWkSize = static_cast<size_t>(sortTileInfo.keyParams1) * sortTileInfo.keyParams4 * dtypeSizeWk;
-    excusiveBinsGmWkSize = CeilAlign<size_t>(int64_t(excusiveBinsGmWkSize), int64_t(sortTileInfo.blockUbSize));
+    excusiveBinsGmWkSize = CeilAlign(int64_t(excusiveBinsGmWkSize), int64_t(sortTileInfo.blockUbSize));
 
     size_t globalHistGmWkSize =
         static_cast<size_t>(sortTileInfo.keyParams3) * sortTileInfo.keyParams2 * sortTileInfo.keyParams0 * dtypeSizeWk;
-    globalHistGmWkSize = CeilAlign<size_t>(int64_t(globalHistGmWkSize), int64_t(sortTileInfo.blockUbSize));
+    globalHistGmWkSize = CeilAlign(int64_t(globalHistGmWkSize), int64_t(sortTileInfo.blockUbSize));
 
     size_t histTileGmWk = static_cast<size_t>(sortTileInfo.lastDimTileNum) * BIN_NUM * sortTileInfo.unsortedDimParallel *
         sizeof(int16_t) * CONST_2;
 
     size_t xB8GmWkSize = static_cast<size_t>(sortTileInfo.lastDimTileNum) * sortTileInfo.numTileDataSize *
         sortTileInfo.unsortedDimParallel;
-    xB8GmWkSize = CeilAlign<size_t>(int64_t(xB8GmWkSize), int64_t(sortTileInfo.blockUbSize));
+    xB8GmWkSize = CeilAlign(int64_t(xB8GmWkSize), int64_t(sortTileInfo.blockUbSize));
 
     size_t outValueDbWKSize =
         static_cast<size_t>(sortTileInfo.sortAxisNum) * sortTileInfo.unsortedDimParallel * sortTileInfo.dtypeSize;
-    outValueDbWKSize = CeilAlign<size_t>(int64_t(outValueDbWKSize), int64_t(sortTileInfo.blockUbSize));
+    outValueDbWKSize = CeilAlign(int64_t(outValueDbWKSize), int64_t(sortTileInfo.blockUbSize));
 
     OP_LOGI("RadixSortTiling",
         "excusiveBinsGmWkSize %lu, globalHistGmWkSize %lu, , histTileGmWk %lu, xB8GmWkSize %lu, outValueDbWKSize %lu ",
@@ -338,6 +338,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     auto tilingKey = tilingDataTypeKeyMap.find(dataType)->second;
     std::string opType(context->GetNodeType());
 
+    auto platformInfo = context->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
