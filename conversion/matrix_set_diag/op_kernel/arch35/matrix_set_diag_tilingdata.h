@@ -18,7 +18,7 @@
 
 #include <cstdint>
 
-struct MatrixsetdiagCompileInfo {};
+struct MatrixSetDiagCompileInfo {};
 
 struct MatrixSetDiagTilingData {
     uint32_t coreNum;

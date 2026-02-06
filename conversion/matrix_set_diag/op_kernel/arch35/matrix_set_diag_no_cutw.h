@@ -17,12 +17,12 @@
 #define ASCENDC_MATRIX_SET_DIAG_NO_CUTW_H_
 
 #include "kernel_operator.h"
-#include "matrix_set_diag_struct.h"
+#include "matrix_set_diag_tilingdata.h"
 
 namespace MSD {
 using namespace AscendC;
 
-template <typename T, typename U, typename Y>
+template <typename T>
 class MatrixSetDiagNoCutWScatter {
 private:
     constexpr static int32_t BUF_NUM = 2; // double buffer
@@ -127,7 +127,7 @@ public:
         __VEC_SCOPE__
         {
             MicroAPI::RegTensor<T> diagReg;
-            MicroAPI::RegTensor<U> indexReg;
+            MicroAPI::RegTensor<T> indexReg;
             MicroAPI::MaskReg mask;
             for (uint16_t i = 0; i < loopNum; i++) {
                 mask = MicroAPI::UpdateMask<T>(diagNum);

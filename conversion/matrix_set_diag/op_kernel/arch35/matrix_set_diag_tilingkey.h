@@ -19,7 +19,7 @@
 #include "ascendc/host_api/tiling/template_argument.h"
 
 ASCENDC_TPL_ARGS_DECL(
-    Matrixsetdiag,
+    MatrixSetDiag,
     // 是否切尾轴
     ASCENDC_TPL_BOOL_DECL(IsCutW, 0, 1),
     // 是否为simt
