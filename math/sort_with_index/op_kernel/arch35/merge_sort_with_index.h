@@ -119,15 +119,17 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
 {
     AscendC::LocalTensor<T> inputValueLocal = this->inQueueXValue_.DeQue(T);
     AscendC::LocalTensor<INDEX_TYPE> inputIndexLocal = this->inQueueXInt64Index_.DeQue(INDEX_TYPE);
-    AscendC::LocalTensor<T> sortedValueLocal = this->outPutValueQueue_.AllocTensor<T>();    
-    AscendC::LocalTensor<uint32_t> sortedIndexLocal = this->outIdxQueue_.AllocTensor<uint32_t>();
+    AscendC::LocalTensor<T> sortedValueLocal = this->outPutValueQueue_.template AllocTensor<T>();    
+    AscendC::LocalTensor<uint32_t> sortedIndexLocal = this->outIdxQueue_.template.AllocTensor<uint32_t>();
 
     uint32_t oneCoreRealTotalNum = currTileSize * oneCoreRowNum; 
     if (IS_LARGEST) {
-        AscendC::Sort<T, false, this->sortConfigDesend>(sortedValueLocal, sortedIndexLocal, inputValueLocal,
+        SortConfig sortConfigDesend{ SortType::RADIX_SORT, true };
+        AscendC::Sort<T, false, sortConfigDesend>(sortedValueLocal, sortedIndexLocal, inputValueLocal,
             this->radixSortApiNeedSpace_, static_cast<uint32_t>(oneCoreRealTotalNum));  
     } else {
-        AscendC::Sort<T, false, this->sortConfigAscend>(sortedValueLocal, sortedIndexLocal, inputValueLocal,
+        SortConfig sortConfigAscend{ SortType::RADIX_SORT, false };
+        AscendC::Sort<T, false, sortConfigAscend>(sortedValueLocal, sortedIndexLocal, inputValueLocal,
             this->radixSortApiNeedSpace_, static_cast<uint32_t>(oneCoreRealTotalNum));
     }
     this->outPutValueQueue_.FreeTensor(sortedValueLocal);

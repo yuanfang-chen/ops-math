@@ -69,8 +69,6 @@ public:
     // output index
     GlobalTensor<INDEX_TYPE> outIndexGm_;
 
-    static constexpr SortConfig sortConfigAscend{ SortType::RADIX_SORT, false };
-    static constexpr SortConfig sortConfigDesend{ SortType::RADIX_SORT, true };
     const uint32_t THREAD_DIM_NUM = 1024; // simt 开1024线程
     uint32_t radixSortApiNeedSpace_ = 0;
     uint32_t oneCoreRowNum_ = 0;
