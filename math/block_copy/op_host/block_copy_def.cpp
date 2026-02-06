@@ -77,7 +77,7 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "block_copy");
+            .ExtendCfgInfo("opFile.value", "block_copy_apt");
         this->AICore().AddConfig("ascend950", config910d);
     }
 };
