@@ -14,7 +14,7 @@
  */
 #include <iostream>
 
-#include "abs_tiling_arch35.h"
+#include "abs_tiling_arch35.h"//123
 #include <graph/utils/type_utils.h>
 #include "tiling/tiling_api.h"
 #include "tiling/platform/platform_ascendc.h"
