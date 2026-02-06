@@ -249,7 +249,7 @@ void PrintTilingDataOfIdx(SortTileInfo& sortTileInfo, SortWithIndexTilingDataSim
     return;
 }
 
-void ComputeWorkSpace(gert::TilingContext *context, SortTileInfo &sortTileInfo)
+void ComputeRunTimeWorkSpace(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 {
     uint32_t dtypeSizeWk = static_cast<uint32_t>(sizeof(int32_t));
     if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
@@ -302,7 +302,7 @@ void initRadixMoreCoreParameters(gert::TilingContext *context, SortTileInfo &sor
     sortTileInfo.keyParams4 = std::max(static_cast<int64_t>(oneCoreSize1), static_cast<int64_t>(sortTileInfo.blockUbSize));
 
     sortTileInfo.keyParams1 = CeilAlign(int64_t(allNumExcusiveBin), int64_t(sortTileInfo.keyParams4));
-    ComputeWorkSpace(context, sortTileInfo);
+    ComputeRunTimeWorkSpace(context, sortTileInfo);
     return;
 }
 
