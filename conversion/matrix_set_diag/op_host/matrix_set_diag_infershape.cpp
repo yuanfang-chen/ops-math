@@ -41,9 +41,11 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
         sizeDiag != sizeIn - 1, OP_LOGE(context->GetNodeName(), "diag dims must input dims-1"),
         return ge::GRAPH_FAILED);
 
+    bool hasUnknown = false;
     for (size_t i = 0; i < sizeDiag - 1; i++) {
         if (shapeIn->GetDim(i) == ge::UNKNOWN_DIM && shapeDiag->GetDim(i) != ge::UNKNOWN_DIM) {
-            shapeIn->SetDimNum(i, shapeDiag->GetDim(i)); // 能不能改输入shape?
+            hasUnknown = true;
+            break;
         }
 
         OP_CHECK_IF(
@@ -57,6 +59,12 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
 
     // set value
     *shapeOut = *shapeIn;
+    if(hasUnknown) {
+        for (size_t i = 0; i < sizeDiag - 1; i++) {
+            shapeOut->SetDim(i, shapeDiag.GetDim(i));
+        }
+    }
+    
     OP_LOGD(context, "out shape: %s", Ops::Base::ToString(*shapeOut).c_str());
     return ge::GRAPH_SUCCESS;
 }
