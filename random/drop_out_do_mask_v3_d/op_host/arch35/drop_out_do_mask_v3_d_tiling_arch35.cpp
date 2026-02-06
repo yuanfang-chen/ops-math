@@ -83,9 +83,33 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
 {
     auto attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
-    const auto* keepProbAttr = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
-    float keepProbNum = static_cast<float>(*keepProbAttr);
-    tilingData_.keepProb = keepProbNum;
+    const int64_t* attrDtype = attrs->GetAttrPointer<int64_t>(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, attrDtype);
+    keepDtype = static_cast<ge::DataType>(*attrDtype);
+    switch (keepDtype) {
+        case DT_FLOAT: {
+            const float* keepProbAttr = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
+            float keepProbNum = *keepProbAttr;
+            tilingData_.keepProb = keepProbNum;
+            break;
+        }
+        case DT_FLOAT16: {
+            const half* keepProbAttr = attrs->GetAttrPointer<half>(KEEP_PROB_IDX);
+            half keepProbNum = *keepProbAttr;
+            tilingData_.keepProb = keepProbNum;
+            break;
+        }
+        case DT_BF16: {
+            const bfloat16_t* keepProbAttr = attrs->GetAttrPointer<bfloat16_t>(KEEP_PROB_IDX);
+            bfloat16_t keepProbNum = *keepProbAttr;
+            tilingData_.keepProb = keepProbNum;
+            break;
+        }
+        default: {
+            OP_LOGE(context_, "Unsupported data type: %d", static_cast<int>(keepDtype));
+            return ge::GRAPH_FAILED;
+        }
+    }
     return ge::GRAPH_SUCCESS;
 }
 
