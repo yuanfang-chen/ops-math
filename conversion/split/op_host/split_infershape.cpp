@@ -73,6 +73,7 @@ static void CalOutShape(const gert::Shape*& x_shape, gert::Shape*& out_shape, co
   out_shape->SetDim(split_dim, output_dim_size);
 }
 
+
 static graphStatus InferShape4Split(gert::InferShapeContext* context) {
   const gert::Shape* x_shape = context->GetInputShape(1);
   OP_CHECK_NULL_WITH_CONTEXT(context, x_shape);
