@@ -18,9 +18,9 @@
 
 #include <cmath>
 #include "kernel_operator.h"
-#include "util_type_simd.h"
 #include "constant_var_simd.h"
 #include "../../sort/arch35/sort_radix_sort_more_core.h"
+#include "../../sort/arch35/sort_tiling_data.h"
 
 namespace SortWithIndex {
 
@@ -45,6 +45,9 @@ private:
 private:
     GlobalTensor<IndexType> indexGm_;
     static constexpr SortConfig sortConfigMuti_AAAAAA{SortType::RADIX_SORT, false};
+
+    const uint32_t CONST_2 = 2;
+    const uint32_t RADIX_SORT_NUM = 256;
     
 };
 
@@ -62,10 +65,10 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     }
 
     // 输入输出GlobalTensor初始化
-    inputXGm_.SetGlobalBuffer((__gm__ XType *)x);
+    this->inputXGm_.SetGlobalBuffer((__gm__ XType *)x);
     indexGm_.SetGlobalBuffer((__gm__ uint32_t *)index);
-    outValueGm_.SetGlobalBuffer((__gm__ XType *)y);
-    outIdxGm_.SetGlobalBuffer((__gm__ uint32_t *)sortedIndex);
+    this->outValueGm_.SetGlobalBuffer((__gm__ XType *)y);
+    this->outIdxGm_.SetGlobalBuffer((__gm__ uint32_t *)sortedIndex);
 
     uint64_t wkOffset = this->clearCoreSize0_ * this->clearCore0_;
     uint64_t oneBlockNumB32 = this->oneBlock_ / sizeof(int32_t);
@@ -137,7 +140,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 
     uint64_t indexGmOffset = gmOffset;
     if constexpr (sizeof(IndexType) == sizeof(int64_t)) {
-        indexGmOffset =  indexGmOffset * CONST_2;
+        indexGmOffset =  indexGmOffset * Sort::CONST_2;
     }
 
     if constexpr (sizeof(XType) == sizeof(int8_t)) {
