@@ -84,7 +84,7 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
     auto attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
     const int64_t* attrDtype = attrs->GetAttrPointer<int64_t>(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, attrDtype);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, attrDtype);
     keepDtype = static_cast<ge::DataType>(*attrDtype);
     switch (keepDtype) {
         case DT_FLOAT: {
