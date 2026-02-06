@@ -16,7 +16,7 @@
 #ifndef MATRIX_SET_DIAG_SIMT_H
 #define MATRIX_SET_DIAG_SIMT_H
 
-#include "matrix_set_diag_struct.h"
+#include "matrix_set_diag_tilingdata.h"
 
 constexpr int32_t THREAD_DIM = 2048;
 
