@@ -34,20 +34,20 @@ extern "C" __aicore__ inline void SliceMoveAlignProcess(
     // ub不切最后一根轴
     // complex32/uint32/int32/float32
     if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-        Slice::SliceMoveAlign<int32_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlign<int32_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
         // complex64/uint64/int64
-        Slice::SliceMoveAlign<int64_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlign<int64_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-        Slice::SliceMoveAlign<int8_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlign<int8_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else {
-        Slice::SliceMoveAlign<DTYPE_X, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlign<DTYPE_X, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     }
@@ -59,20 +59,20 @@ extern "C" __aicore__ inline void SliceMoveAlignLastDimProcess(
     // ub切最后一根轴 or 纯搬运模板
     // complex32/uint32/int32/float32
     if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-        Slice::SliceMoveAlignLastDim<int32_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignLastDim<int32_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
         // complex64/uint64/int64
-        Slice::SliceMoveAlignLastDim<int64_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignLastDim<int64_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-        Slice::SliceMoveAlignLastDim<int8_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignLastDim<int8_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else {
-        Slice::SliceMoveAlignLastDim<DTYPE_X, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignLastDim<DTYPE_X, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     }
@@ -82,19 +82,19 @@ extern "C" __aicore__ inline void SliceMoveAlignTwoDimProcess(
     GM_ADDR x, GM_ADDR offsets, GM_ADDR size, GM_ADDR y, const SliceMoveAlignLast2DimTilingData* tilingData, TPipe* pipe)
 {
     if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-        Slice::SliceMoveAlignTwoDim<int32_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignTwoDim<int32_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
-        Slice::SliceMoveAlignTwoDim<int64_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignTwoDim<int64_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-        Slice::SliceMoveAlignTwoDim<int8_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignTwoDim<int8_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else {
-        Slice::SliceMoveAlignTwoDim<DTYPE_X, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignTwoDim<DTYPE_X, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     }
@@ -105,20 +105,20 @@ extern "C" __aicore__ inline void SliceNDDMAProcess(
 {
     // complex32/uint32/int32/float32
     if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-        Slice::SliceNDDMA<int32_t, DTYPE_OFFSETS> op;
+        Slice::SliceNDDMA<int32_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
         // complex64/uint64/int64
-        Slice::SliceNDDMA<int64_t, DTYPE_OFFSETS> op;
+        Slice::SliceNDDMA<int64_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-        Slice::SliceNDDMA<int8_t, DTYPE_OFFSETS> op;
+        Slice::SliceNDDMA<int8_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else {
-        Slice::SliceNDDMA<DTYPE_X, DTYPE_OFFSETS> op;
+        Slice::SliceNDDMA<DTYPE_X, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     }
@@ -130,20 +130,20 @@ extern "C" __aicore__ inline void SliceNDDMALastDimProcess(
     // ub切最后一根轴
     // complex32/uint32/int32/float32
     if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-        Slice::SliceNDDMALastDim<int32_t, DTYPE_OFFSETS> op;
+        Slice::SliceNDDMALastDim<int32_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
         // complex64/uint64/int64
-        Slice::SliceNDDMALastDim<int64_t, DTYPE_OFFSETS> op;
+        Slice::SliceNDDMALastDim<int64_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-        Slice::SliceNDDMALastDim<int8_t, DTYPE_OFFSETS> op;
+        Slice::SliceNDDMALastDim<int8_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     } else {
-        Slice::SliceNDDMALastDim<DTYPE_X, DTYPE_OFFSETS> op;
+        Slice::SliceNDDMALastDim<DTYPE_X, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, size, nullptr, y, tilingData, pipe);
         op.Process();
     }
@@ -155,20 +155,20 @@ extern "C" __aicore__ inline void SliceMoveAlignGatherProcess(
     // ub切最后一根轴
     // complex32/uint32/int32/float32
     if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-        Slice::SliceMoveAlignGather<int32_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignGather<int32_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
         // complex64/uint64/int64
-        Slice::SliceMoveAlignGather<int64_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignGather<int64_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-        Slice::SliceMoveAlignGather<int8_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignGather<int8_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     } else {
-        Slice::SliceMoveAlignGather<DTYPE_X, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignGather<DTYPE_X, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     }
@@ -180,20 +180,20 @@ extern "C" __aicore__ inline void SliceMoveAlignDataCopyUnalignProcess(
     // ub切最后一根轴
     // complex32/uint32/int32/float32
     if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-        Slice::SliceMoveAlignDataCopyUnalign<int32_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignDataCopyUnalign<int32_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
         // complex64/uint64/int64
-        Slice::SliceMoveAlignDataCopyUnalign<int64_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignDataCopyUnalign<int64_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-        Slice::SliceMoveAlignDataCopyUnalign<int8_t, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignDataCopyUnalign<int8_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     } else {
-        Slice::SliceMoveAlignDataCopyUnalign<DTYPE_X, DTYPE_OFFSETS> op;
+        Slice::SliceMoveAlignDataCopyUnalign<DTYPE_X, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     }
@@ -204,20 +204,20 @@ extern "C" __aicore__ inline void SliceTwoDimSmallShapeProcess(
 {
     // complex32/uint32/int32/float32
     if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-        Slice::SliceTwoDimSmallShape<int32_t, DTYPE_OFFSETS> op;
+        Slice::SliceTwoDimSmallShape<int32_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
         // complex64/uint64/int64
-        Slice::SliceTwoDimSmallShape<int64_t, DTYPE_OFFSETS> op;
+        Slice::SliceTwoDimSmallShape<int64_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-        Slice::SliceTwoDimSmallShape<int8_t, DTYPE_OFFSETS> op;
+        Slice::SliceTwoDimSmallShape<int8_t, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     } else {
-        Slice::SliceTwoDimSmallShape<DTYPE_X, DTYPE_OFFSETS> op;
+        Slice::SliceTwoDimSmallShape<DTYPE_X, DTYPE_OFFSETS, DTYPE_X> op;
         op.Init(x, offsets, y, tilingData, pipe);
         op.Process();
     }
