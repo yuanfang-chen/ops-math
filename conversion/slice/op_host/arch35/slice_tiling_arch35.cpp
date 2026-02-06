@@ -744,7 +744,7 @@ ge::graphStatus SliceTilingForAscendC(
 template <typename T>
 static ge::graphStatus AssignInputValueOpt(
     gert::TilingContext* context, size_t size, const gert::Tensor* tensor, gert::Shape& list_vector, bool isAscendc,
-    bool& isConst)
+    bool& isConst, const ge::DataType dtype)
 {
     list_vector.SetDimNum(size);
     const T* value = tensor->GetData<T>();
@@ -762,13 +762,20 @@ static ge::graphStatus AssignInputValueOpt(
     for (size_t i = 0; i < size; i++) {
         list_vector[i] = value[i];
     }
+    if (dtype == ge::DT_FLOAT4_E2M1 || dtype == ge::DT_FLOAT4_E1M2) {
+        OP_CHECK_IF(
+            list_vector[size - 1] % 2 != 0,
+            OP_LOGE(context->GetNodeName(), "the last dimension of offset must be an even number."),
+            return ge::GRAPH_FAILED);
+        list_vector[size - 1] /= 2;
+    }
     isConst = true;
     return ge::GRAPH_SUCCESS;
 }
 
 template <typename T>
 static ge::graphStatus AssignInputValue(
-    gert::TilingContext* context, size_t size, const gert::Tensor* tensor, gert::Shape& list_vector)
+    gert::TilingContext* context, size_t size, const gert::Tensor* tensor, gert::Shape& list_vector, const ge::DataType dtype)
 {
     int32_t dim_num = tensor->GetShapeSize();
     list_vector.SetDimNum(dim_num);
@@ -778,6 +785,13 @@ static ge::graphStatus AssignInputValue(
         return ge::GRAPH_FAILED);
     for (size_t i = 0; i < size; i++) {
         list_vector[i] = value[i];
+    }
+    if (dtype == ge::DT_FLOAT4_E2M1 || dtype == ge::DT_FLOAT4_E1M2) {
+        OP_CHECK_IF(
+            list_vector[size - 1] % 2 != 0,
+            OP_LOGE(context->GetNodeName(), "the last dimension of size must be an even number."),
+            return ge::GRAPH_FAILED);
+        list_vector[size - 1] /= 2;
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -873,7 +887,7 @@ static ge::graphStatus Tiling4Slice(gert::TilingContext* context)
         return ge::GRAPH_FAILED);
     // instantiate param
     SliceParasRuntime2 sliceparam;
-    sliceparam.input = in_shape;
+
     // get input desc
     auto shape_tensor_x = context->GetInputTensor(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, shape_tensor_x);
@@ -894,7 +908,15 @@ static ge::graphStatus Tiling4Slice(gert::TilingContext* context)
         shape_size_offsets != in_shape.GetDimNum(),
         OP_LOGE(context->GetNodeName(), "length of input_shape, offsets and size must be equal."),
         return ge::GRAPH_FAILED);
-
+    ge::DataType inputDtype = shape_tensor_x->GetDataType();
+    if (inputDtype == ge::DT_FLOAT4_E2M1 || inputDtype == ge::DT_FLOAT4_E1M2) {
+        OP_CHECK_IF(
+            in_shape[shape_size_offsets - 1] % 2 != 0,
+            OP_LOGE(context->GetNodeName(), "the last dimension of offset must be an even number."),
+            return ge::GRAPH_FAILED);
+        in_shape[shape_size_offsets - 1] /= 2;
+        inputDtype = ge::DT_INT8;
+    }
     ge::DataType offset_dtype = shape_tensor_offsets->GetDataType();
     if (offset_dtype == ge::DT_INT32) {
         // Get offset const val
@@ -925,6 +947,7 @@ static ge::graphStatus Tiling4Slice(gert::TilingContext* context)
                 ge::GRAPH_SUCCESS,
             OP_LOGE(context->GetNodeName(), "get size fail, check input is const or not."), return ge::GRAPH_FAILED);
     }
+    sliceparam.input = in_shape;
     // calc endlist
     bool end_list_flag = true;
     bool isEndValid = CalcEndAndBeginList(
@@ -950,12 +973,8 @@ static ge::graphStatus Tiling4Slice(gert::TilingContext* context)
     }
     MakePerformanceParams(sliceparam);
 
-    auto xDesc = context->GetInputDesc(INPUT_X_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, xDesc);
-
     return SliceTilingForAscendC(
-        context, compile_info->block_dim, compile_info->ub_size, compile_info->cacheLineSize, sliceparam,
-        xDesc->GetDataType());
+        context, compile_info->block_dim, compile_info->ub_size, compile_info->cacheLineSize, sliceparam, inputDtype);
     return ge::GRAPH_SUCCESS;
 }
 
