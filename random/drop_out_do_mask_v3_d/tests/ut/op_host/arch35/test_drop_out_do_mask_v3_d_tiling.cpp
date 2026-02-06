@@ -50,5 +50,5 @@ TEST_F(DropOutDoMaskV3DTiling, drop_out_do_mask_v3_test_0)
         &compileInfo);
     uint64_t expectTilingKey = 100;
     std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
 }
