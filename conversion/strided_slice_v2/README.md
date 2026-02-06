@@ -1,3 +1,3 @@
 # StridedSliceV2
 
-本目录仅包含StridedSliceV3算子对应的aclnn接口；如您想要贡献该算子的AscendC实现，请参考[贡献流程](../../CONTRIBUTING.md)。
+本目录仅包含StridedSliceV2算子对应的aclnn接口；如您想要贡献该算子的AscendC实现，请参考[贡献流程](../../CONTRIBUTING.md)。
