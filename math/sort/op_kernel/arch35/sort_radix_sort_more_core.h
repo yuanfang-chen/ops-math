@@ -80,7 +80,7 @@ public:
         const SortRegBaseTilingData *__restrict tilingData, TPipe *pipe);
     __aicore__ inline void Process();
 
-protected:
+public:
     __aicore__ inline void ClearWorkSapce();
     __aicore__ inline LocalTensor<UT> PreProcess(LocalTensor<T1> inputX, uint32_t numTileData);
     __aicore__ inline void PreGlobalExcusiveSum(LocalTensor<UT> &inputXCopy, LocalTensor<T3> &blockExcusiveUb,
@@ -121,7 +121,7 @@ protected:
         uint32_t cureTileSize);
     __aicore__ inline uint64_t CeilDivMul(uint64_t a, uint64_t b);
 
-protected:
+public:
     GlobalTensor<T1> inputXGm_;
     GlobalTensor<T1> outValueGm_;
     GlobalTensor<uint32_t> outIdxGm_;
