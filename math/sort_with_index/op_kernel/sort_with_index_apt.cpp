@@ -13,7 +13,6 @@
  * \brief sort_with_index cc impl
  */
 
-#include "arch35/radix_sort_with_index_simd_entry.h"
 #include "arch35/merge_sort_with_index.h"
 
 using namespace AscendC;

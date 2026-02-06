@@ -57,7 +57,7 @@ public:
     TQue<QuePosition::VECIN, 1> inQueueXValue_;         // 存放输入数据
     TQue<QuePosition::VECIN, 1> inQueueXInt64Index_;    // 存放输入索引
     TQue<QuePosition::VECOUT, 1> outIdxQueue_;          // 存放调用Sort api之后输出的索引
-    TQue<QuePosition::VECOUT, 1> outValueQueue_;        // 存放调用Sort api之后输出的值
+    TQue<QuePosition::VECOUT, 1> outPutValueQueue_;        // 存放调用Sort api之后输出的值
     TQue<QuePosition::VECOUT, 1> posMarkQueue_;         // 核内每个数的位置标识
     // 每个核要处理oneCoreRowNum_行数据, 每行数据都有一个计数器标识当前数在当前排序轴是第几个
     TQue<QuePosition::VECOUT, 1> counterQueue_;         
@@ -69,8 +69,6 @@ public:
     // output index
     GlobalTensor<INDEX_TYPE> outIndexGm_;
 
-    static constexpr SortConfig sortConfigAscend{ SortType::RADIX_SORT, false };
-    static constexpr SortConfig sortConfigDesend{ SortType::RADIX_SORT, true };
     const uint32_t THREAD_DIM_NUM = 1024; // simt 开1024线程
     uint32_t radixSortApiNeedSpace_ = 0;
     uint32_t oneCoreRowNum_ = 0;
@@ -130,7 +128,7 @@ __aicore__ inline void MergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, 
     // 改为实际来支持int64_t
     pipe->InitBuffer(outIndexQueue_, DOUBLE_BUFFER, ROUND_UP_AGLIN(realNum * sizeof(INDEX_TYPE)));
 
-    pipe->InitBuffer(outValueQueue_, 1, ROUND_UP_AGLIN(realNum * sizeof(T)));
+    pipe->InitBuffer(outPutValueQueue_, 1, ROUND_UP_AGLIN(realNum * sizeof(T)));
     pipe->InitBuffer(outIdxQueue_, 1, ROUND_UP_AGLIN(realNum * sizeof(uint32_t)));  
 
     pipe->InitBuffer(inQueueXValue_, 1, realNum * sizeof(T));
