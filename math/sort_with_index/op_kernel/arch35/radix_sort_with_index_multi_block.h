@@ -27,7 +27,7 @@ namespace SortWithIndex {
 using namespace AscendC;
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
-class RadixSortWithIndexMultiBlock : public Sort::SortRadixMoreCore<XType, XRangeType, UnsignedType, IsDescend> {
+class RadixSortWithIndexMultiBlock : public Sort::SortRadixMoreCore<XType, IndexType, UnsignedType, XRangeType, IsDescend> {
 public:
     __aicore__ inline RadixSortWithIndexMultiBlock(){}
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex,
@@ -49,7 +49,7 @@ private:
 };
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
-__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, T_INDEX, T_INDEX_TO>::Init(
+__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::Init(
     GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR workspace, const SortWithIndexTilingDataSimt* tilingData, TPipe* pipe)
 {
     this->blockIdx_ = GetBlockIdx();
@@ -116,7 +116,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 }
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
-__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, T_INDEX, T_INDEX_TO>::Process()
+__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::Process()
 {
     if (this->blockIdx_ > this->realCoreNum_) {
         return;
@@ -129,7 +129,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 }
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
-__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, T_INDEX, T_INDEX_TO>::ProcessMultiBlock(
+__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::ProcessMultiBlock(
     GlobalTensor<XType> xGm, GlobalTensor<uint32_t> indexGm, uint64_t gmOffset, uint64_t loopRound)
 {
     this->ClearWorkSapce();
@@ -157,7 +157,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 }
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
-__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, T_INDEX, T_INDEX_TO>::ComputeOnePass(uint32_t sortRound, uint64_t loopRound,
+__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::ComputeOnePass(uint32_t sortRound, uint64_t loopRound,
                                                                                         GlobalTensor<XType> inputXGm, GlobalTensor<uint32_t> indexGm)
 {
     uint32_t startId = this->blockIdx_ % this->lastDimRealCore_;
@@ -246,7 +246,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 }
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
-__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, T_INDEX, T_INDEX_TO>::ScatterKeysGlobal(LocalTensor<XType> xInputValueLocal,
+__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::ScatterKeysGlobal(LocalTensor<XType> xInputValueLocal,
     LocalTensor<uint32_t> sortedIndexLocal, LocalTensor<uint32_t> xInputIndexLocal,
     LocalTensor<uint8_t> inputX8BitValue, LocalTensor<uint16_t> blockExcusiveSum,
     LocalTensor<XRangeType> blockDataInGlobalPos, LocalTensor<uint32_t> blockHistFlag, LocalTensor<uint16_t> blockHist,

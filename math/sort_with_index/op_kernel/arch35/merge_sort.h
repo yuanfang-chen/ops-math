@@ -54,6 +54,14 @@ public:
     TQue<QuePosition::VECOUT, DOUBLE_BUFFER> outValueQueue_;
     TQue<QuePosition::VECOUT, DOUBLE_BUFFER> outIndexQueue_;
 
+    TQue<QuePosition::VECIN, 1> inQueueXValue_;         // 存放输入数据
+    TQue<QuePosition::VECIN, 1> inQueueXInt64Index_;    // 存放输入索引
+    TQue<QuePosition::VECOUT, 1> outIdxQueue_;          // 存放调用Sort api之后输出的索引
+    TQue<QuePosition::VECOUT, 1> outValueQueue_;        // 存放调用Sort api之后输出的值
+    TQue<QuePosition::VECOUT, 1> posMarkQueue_;         // 核内每个数的位置标识
+    // 每个核要处理oneCoreRowNum_行数据, 每行数据都有一个计数器标识当前数在当前排序轴是第几个
+    TQue<QuePosition::VECOUT, 1> counterQueue_;         
+
     // input value
     GlobalTensor<T> inputValueGm_;
     // output value
@@ -61,6 +69,10 @@ public:
     // output index
     GlobalTensor<INDEX_TYPE> outIndexGm_;
 
+    static constexpr SortConfig sortConfigAscend{ SortType::RADIX_SORT, false };
+    static constexpr SortConfig sortConfigDesend{ SortType::RADIX_SORT, true };
+    const uint32_t THREAD_DIM_NUM = 1024; // simt 开1024线程
+    uint32_t radixSortApiNeedSpace_ = 0;
     uint32_t oneCoreRowNum_ = 0;
     uint32_t mergSortAcApiNeedBufferSize_ = 0;
     uint32_t numTileData_ = 0;
@@ -101,6 +113,7 @@ __aicore__ inline void MergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, 
     oneCoreRowNum_ = tilingData->oneCoreRowNum;
     // 高阶API需要的临时空间大小
     mergSortAcApiNeedBufferSize_ = tilingData->mergSortAcApiNeedBufferSize;
+    radixSortApiNeedSpace_ = tilingData->tmpUbSize;
 }
 
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
@@ -116,6 +129,15 @@ __aicore__ inline void MergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, 
     pipe->InitBuffer(outValueQueue_, DOUBLE_BUFFER, ROUND_UP_AGLIN(realNum * sizeof(T)));
     // 改为实际来支持int64_t
     pipe->InitBuffer(outIndexQueue_, DOUBLE_BUFFER, ROUND_UP_AGLIN(realNum * sizeof(INDEX_TYPE)));
+
+    pipe->InitBuffer(outValueQueue_, 1, ROUND_UP_AGLIN(realNum * sizeof(T)));
+    pipe->InitBuffer(outIdxQueue_, 1, ROUND_UP_AGLIN(realNum * sizeof(uint32_t)));  
+
+    pipe->InitBuffer(inQueueXValue_, 1, realNum * sizeof(T));
+    pipe->InitBuffer(inQueueXInt64Index_, 1, realNum * sizeof(INDEX_TYPE));
+    
+    pipe->InitBuffer(posMarkQueue_, 1, realNum * sizeof(uint16_t));
+    pipe->InitBuffer(counterQueue_, 1, ROUND_UP_AGLIN(oneCoreRowNum_) * sizeof(uint16_t));
 }
 
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
