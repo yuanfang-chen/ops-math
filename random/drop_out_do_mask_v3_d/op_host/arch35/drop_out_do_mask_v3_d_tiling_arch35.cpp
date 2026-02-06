@@ -94,14 +94,14 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
             break;
         }
         case DT_FLOAT16: {
-            const half* keepProbAttr = attrs->GetAttrPointer<half>(KEEP_PROB_IDX);
-            half keepProbNum = *keepProbAttr;
+            const float16* keepProbAttr = attrs->GetAttrPointer<float16>(KEEP_PROB_IDX);
+            float16 keepProbNum = *keepProbAttr;
             tilingData_.keepProb = keepProbNum;
             break;
         }
         case DT_BF16: {
-            const bfloat16_t* keepProbAttr = attrs->GetAttrPointer<bfloat16_t>(KEEP_PROB_IDX);
-            bfloat16_t keepProbNum = *keepProbAttr;
+            const bfloat16* keepProbAttr = attrs->GetAttrPointer<bfloat16>(KEEP_PROB_IDX);
+            bfloat16 keepProbNum = *keepProbAttr;
             tilingData_.keepProb = keepProbNum;
             break;
         }
