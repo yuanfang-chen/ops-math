@@ -348,11 +348,14 @@ static void MergeAxis4MoveAlign(gert::TilingContext* context,
 inline bool HasDuplicate(gert::Shape outStride)
 {
     // MoveAlign Condition 3
-    int32_t numStride[TILING_ARRAY_LEN] = {0};
+    OP_CHECK_IF(
+        (outStride.GetDimNum() > VALID_DIM),
+        OP_LOGE(context, "the dimension of outStride is more than range."), return false);
+    int32_t numStride[VALID_DIM] = {0};
     for (uint32_t i = 0; i < outStride.GetDimNum(); i++) {
         numStride[i] = outStride[i];
     }
-    std::sort(numStride, numStride + outStride.GetDimNum());
+    std::sort(numStride, numStride + std::min((int32_t)outStride.GetDimNum(), VALID_DIM));
     for (uint32_t i = 1; i < outStride.GetDimNum(); i++) {
         if (numStride[i] == numStride[i - 1]) {
             return true;
@@ -508,6 +511,9 @@ inline static void SetSimtTilingParam(const gert::TilingContext* context, gert::
 
 inline static void CalcTilingCore(const gert::TilingContext* context, gert::Shape outSize, AsStridedUbGatherParam& ubGatherParam)
 {
+    OP_CHECK_IF(
+        (outSize.GetDimNum() <= 0),
+        OP_LOGE(context, "the dimension of outSize should be greater than 0."), return);
     uint32_t preSize = 1;
     if (ubGatherParam.blockNum == 1) {
         ubGatherParam.blockAxisIdx = 0;
@@ -564,10 +570,10 @@ inline static void SetubParamWhenOutAxesLimit(gert::Shape outSize, uint32_t core
     // 切分思路：ub全载后三根轴，三根轴外到核切分内轴为ub循环次数
     OP_CHECK_IF(
         (ubGatherParam.tilingAxisIdx >= TILING_ARRAY_LEN),
-        OP_LOGE("as_trided", "the axis idx is more than range"), return);
+        OP_LOGE(context, "the axis idx is more than range"), return);
     OP_CHECK_IF(
         (outSize.GetDimNum() == 0),
-        OP_LOGE("as_trided", "the outSize is empty"), return);
+        OP_LOGE(context, "the outSize is empty"), return);
     ubParam.innerAxisFactor = outSize[ubGatherParam.tilingAxisIdx];
     ubParam.outerAxisFactor = 1;
     ubParam.innerAxisFactorTail = ubParam.innerAxisFactor;
