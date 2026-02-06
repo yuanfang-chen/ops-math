@@ -25,7 +25,7 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeIn);
     const gert::Shape* shapeDiag = context->GetInputShape(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeDiag);
-    const gert::Shape* shapeOut = context->GetOutShape(0);
+    auto shapeOut = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeOut);
     if (Ops::Base::IsUnknownRank(*shapeIn)) {
         Ops::Base::SetUnknownRank(*shapeOut);
@@ -41,13 +41,15 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
         sizeDiag != sizeIn - 1, OP_LOGE(context->GetNodeName(), "diag dims must input dims-1"),
         return ge::GRAPH_FAILED);
 
+    bool hasUnknown = false;
     for (size_t i = 0; i < sizeDiag - 1; i++) {
         if (shapeIn->GetDim(i) == ge::UNKNOWN_DIM && shapeDiag->GetDim(i) != ge::UNKNOWN_DIM) {
-            shapeIn->SetDimNum(i, shapeDiag->GetDim(i)); // 能不能改输入shape?
+            hasUnknown = true;
+            break;
         }
 
         OP_CHECK_IF(
-            shapeIn->GetDim(i) != shapeDiag->GetDim(i), OP_LOGE(context->GetNodeName(), "dim %ld not the same", i),
+            shapeIn->GetDim(i) != shapeDiag->GetDim(i), OP_LOGE(context->GetNodeName(), "dim %zu not the same", i),
             return ge::GRAPH_FAILED);
     }
 
@@ -57,6 +59,12 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
 
     // set value
     *shapeOut = *shapeIn;
+    if(hasUnknown) {
+        for (size_t i = 0; i < sizeDiag - 1; i++) {
+            shapeOut->SetDim(i, shapeDiag->GetDim(i));
+        }
+    }
+    
     OP_LOGD(context, "out shape: %s", Ops::Base::ToString(*shapeOut).c_str());
     return ge::GRAPH_SUCCESS;
 }
