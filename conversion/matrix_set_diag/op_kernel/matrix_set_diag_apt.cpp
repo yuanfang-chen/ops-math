@@ -29,7 +29,8 @@ __global__ __aicore__ void matrix_set_diag(GM_ADDR x, GM_ADDR diagonal, GM_ADDR 
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(MatrixSetDiagTilingData);
 
-    if constexpr (isSIMT) {
+    SetSysWorkspace(workspace);
+    if constexpr (IsSIMT) {
         matrix_set_diag_simt<DTYPE_X>(x, diagonal, y, workspace, tiling);
         return;
     }
