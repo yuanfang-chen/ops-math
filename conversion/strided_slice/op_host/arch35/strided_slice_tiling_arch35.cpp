@@ -97,6 +97,9 @@ void StrideSliceTiling::CalInputOutputSize()
     const auto outputShape = sliceParam_.outputShape;
     const auto inputShape = sliceParam_.inputShape;
     for (int32_t i = shapeSize - 1; i >= 0; i--) {
+        if (i > MAX_SIMT_UB_SPLIT_AXIS_NUM) {
+            return;
+        }
         outputProd *= outputShape.GetDim(i);
         outputShapeProd_[i] = outputProd;
         inputProd *= inputShape.GetDim(i);
