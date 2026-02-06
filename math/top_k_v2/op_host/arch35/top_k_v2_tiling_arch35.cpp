@@ -188,7 +188,6 @@ uint32_t ComputeMergeSortTileData(
     TopKV2TilingDataSimd& topkTilingData, ge::DataType dataType, ge::DataType indicesDType, int64_t lastAxisNum,
     uint32_t maxCoreNum, uint32_t unsortedDimNum, uint64_t ubSizePlatForm)
 {
-    maxCoreNum = 56;
     uint32_t xDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(dataType)->second);
     uint32_t indexToDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(indicesDType)->second);
     uint32_t convertTypeSize = (dataType == ge::DT_BF16) ?
