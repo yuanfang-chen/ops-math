@@ -20,9 +20,10 @@
 #include "exe_graph/runtime/shape.h"
 #include "op_host/tiling_base.h"
 #include "drop_out_do_mask_v3_tiling_arch35.h"
+#include "util/fp16.h"
 
 using namespace ge;
-using namespace Ops::Base;
+
 namespace optiling {
 
 constexpr int64_t RESERVED_UB_SIZE = 8192;
@@ -97,14 +98,14 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
             break;
         }
         case DT_FLOAT16: {
-            const auto* const_data_ptr = keepProbTensor->GetData<>(half);
+            const auto* const_data_ptr = keepProbTensor->GetData<Ops::Base::fp16_t>();
             OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
             float keepProbNum = static_cast<float>(*const_data_ptr);
             tilingData_.keepProb = keepProbNum;
             break;
         }
         case DT_BF16: {
-            const auto* const_data_ptr = keepProbTensor->GetData<bfloat16_t>();
+            const auto* const_data_ptr = keepProbTensor->GetData<int16_t>();
             OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
             float keepProbNum = static_cast<float>(*const_data_ptr);
             tilingData_.keepProb = keepProbNum;

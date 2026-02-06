@@ -20,9 +20,10 @@
 #include "exe_graph/runtime/shape.h"
 #include "op_host/tiling_base.h"
 #include "drop_out_do_mask_v3_d_tiling_arch35.h"
+#include "util/fp16.h"
 
 using namespace ge;
-using namespace Ops::Base;
+
 namespace optiling {
 
 constexpr int64_t RESERVED_UB_SIZE = 8192;
@@ -83,9 +84,9 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
 {
     auto attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
-    const int64_t* attrDtype = attrs->GetAttrPointer<int64_t>(0);
+    const int64_t* attrDtype = attrs->GetAttrPointer<int64_t>(KEEP_PROB_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrDtype);
-    keepDtype = static_cast<ge::DataType>(*attrDtype);
+    ge::DataType keepDtype = static_cast<ge::DataType>(*attrDtype);
     switch (keepDtype) {
         case DT_FLOAT: {
             const auto* keepProbAttr = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
@@ -94,13 +95,13 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
             break;
         }
         case DT_FLOAT16: {
-            const auto* keepProbAttr = attrs->GetAttrPointer<half>(KEEP_PROB_IDX);
+            const auto* keepProbAttr = attrs->GetAttrPointer<Ops::Base::fp16_t>(KEEP_PROB_IDX);
             float keepProbNum = static_cast<float>(*keepProbAttr);
             tilingData_.keepProb = keepProbNum;
             break;
         }
         case DT_BF16: {
-            const auto* keepProbAttr = attrs->GetAttrPointer<bfloat16_t>(KEEP_PROB_IDX);
+            const auto* keepProbAttr = attrs->GetAttrPointer<int16_t>(KEEP_PROB_IDX);
             float keepProbNum = static_cast<float>(*keepProbAttr);
             tilingData_.keepProb = keepProbNum;
             break;
