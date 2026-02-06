@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -17,7 +17,8 @@
 #include "arch35/matrix_set_diag_tilingdata.h"
 #include "arch35/matrix_set_diag_tilingkey.h"
 #include "arch35/matrix_set_diag_simt.h"
-#include "arch35/matrix_set_diag_smallw.h"
+#include "arch35/matrix_set_diag_no_cutw.h"
+#include "arch35/matrix_set_diag_cutw.h"
 
 using namespace AscendC;
 using namespace MSD;
@@ -48,19 +49,19 @@ __aicore__ inline void matrix_set_diag_smallw(
     TPipe pipe;
     GET_TILING_DATA_WITH_STRUCT(MatrixSetDiagTilingData, tilingData, tiling);
     if constexpr (sizeof(T) == sizeof(int8_t)) {
-        MSD::MatrixSetDiagSmallWScatter<uint8_t> op(&pipe);
+        MSD::MatrixSetDiagNoCutWScatter<uint8_t> op(&pipe);
         op.Init(x, diagonal, y, &tilingData);
         op.Process();
     } else if constexpr (sizeof(T) == sizeof(int16_t)) {
-        MSD::MatrixSetDiagSmallWScatter<uint16_t> op(&pipe);
+        MSD::MatrixSetDiagNoCutWScatter<uint16_t> op(&pipe);
         op.Init(x, diagonal, y, &tilingData);
         op.Process();
     } else if constexpr (sizeof(T) == sizeof(int32_t)) {
-        MSD::MatrixSetDiagSmallWScatter<uint32_t> op(&pipe);
+        MSD::MatrixSetDiagNoCutWScatter<uint32_t> op(&pipe);
         op.Init(x, diagonal, y, &tilingData);
         op.Process();
     } else if constexpr (sizeof(T) == sizeof(int64_t)) {
-        MSD::MatrixSetDiagSmallWScatter<uint64_t> op(&pipe);
+        MSD::MatrixSetDiagNoCutWScatter<uint64_t> op(&pipe);
         op.Init(x, diagonal, y, &tilingData);
         op.Process();
     }

@@ -49,7 +49,7 @@ __aicore__ inline void MatrixSetDiagSimt<T>::Init(
 {
     mBlockIdx_ = GetBlockIdx();
     mTD_ = tilingData;
-    lastDimsSize_ = mTD_->xRowNum * mTD_->xColNum;
+    mLastDimsSize_ = mTD_->xRowNum * mTD_->xColNum;
     mWidth_ = mTD_->xColNum;
     mHeight_ = mTD_->xRowNum;
     mDiagLen_ = mTD_->diagLen;
