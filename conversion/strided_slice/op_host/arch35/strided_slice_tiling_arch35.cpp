@@ -63,6 +63,18 @@ ge::graphStatus StrideSliceTiling::Init(
     const auto inputShape = sliceParam.inputShape;
     const auto strideList = sliceParam.strideList;
     int32_t shapeSize = dimNum_;
+    if (dtype == ge::DT_FLOAT4_E2M1 || dtype == ge::DT_FLOAT4_E1M2) { // fp4 目前仅支持尾轴为偶数
+        OP_CHECK_IF(
+            inputShape.GetDim(shapeSize - 1) % 2 != 0,
+            OP_LOGE(context->GetNodeName(), "the last dimension length of input shape must be a even numbler."),
+            return ge::GRAPH_FAILED);
+        OP_CHECK_IF(
+            outputShape.GetDim(shapeSize - 1) % 2 != 0,
+            OP_LOGE(context->GetNodeName(), "the last dimension length of output shape must be a even numbler."),
+            return ge::GRAPH_FAILED);
+        inputShape.GetDim(shapeSize - 1) /= 2;
+        outputShape.GetDim(shapeSize - 1) /= 2;
+    }
     lastOneOutputDim_ = outputShape.GetDim(shapeSize - 1);
     lastTwoOutputDim_ = shapeSize >= NUMBER_TWO ? outputShape.GetDim(shapeSize - NUMBER_TWO) : 0;
     lastThreeOutputDim_ = shapeSize >= NUMBER_THREE ? outputShape.GetDim(shapeSize - NUMBER_THREE) : 0;
