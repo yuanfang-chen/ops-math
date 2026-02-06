@@ -22,7 +22,7 @@
 #include "drop_out_do_mask_v3_d_tiling_arch35.h"
 
 using namespace ge;
-
+using namespace Ops::Base;
 namespace optiling {
 
 constexpr int64_t RESERVED_UB_SIZE = 8192;

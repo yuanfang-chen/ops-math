@@ -22,7 +22,7 @@
 #include "drop_out_do_mask_v3_tiling_arch35.h"
 
 using namespace ge;
-
+using namespace Ops::Base;
 namespace optiling {
 
 constexpr int64_t RESERVED_UB_SIZE = 8192;
@@ -97,7 +97,7 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
             break;
         }
         case DT_FLOAT16: {
-            const auto* const_data_ptr = keepProbTensor->GetData<half>();
+            const auto* const_data_ptr = keepProbTensor->GetData<>(half);
             OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
             float keepProbNum = static_cast<float>(*const_data_ptr);
             tilingData_.keepProb = keepProbNum;
