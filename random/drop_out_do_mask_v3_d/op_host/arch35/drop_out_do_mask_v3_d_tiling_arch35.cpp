@@ -88,20 +88,20 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
     keepDtype = static_cast<ge::DataType>(*attrDtype);
     switch (keepDtype) {
         case DT_FLOAT: {
-            const float* keepProbAttr = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
+            const auto* keepProbAttr = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
             float keepProbNum = *keepProbAttr;
             tilingData_.keepProb = keepProbNum;
             break;
         }
         case DT_FLOAT16: {
-            const float16* keepProbAttr = attrs->GetAttrPointer<float16>(KEEP_PROB_IDX);
-            float16 keepProbNum = *keepProbAttr;
+            const auto* keepProbAttr = attrs->GetAttrPointer<half>(KEEP_PROB_IDX);
+            float keepProbNum = static_cast<float>(*keepProbAttr);
             tilingData_.keepProb = keepProbNum;
             break;
         }
         case DT_BF16: {
-            const bfloat16* keepProbAttr = attrs->GetAttrPointer<bfloat16>(KEEP_PROB_IDX);
-            bfloat16 keepProbNum = *keepProbAttr;
+            const auto* keepProbAttr = attrs->GetAttrPointer<bfloat16_t>(KEEP_PROB_IDX);
+            float keepProbNum = static_cast<float>(*keepProbAttr);
             tilingData_.keepProb = keepProbNum;
             break;
         }
