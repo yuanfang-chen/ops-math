@@ -44,11 +44,11 @@ __aicore__ inline void generateMergeSortObject(GM_ADDR x, GM_ADDR index, GM_ADDR
     bool isDescend = (tilingData.isDescend > 0) ? true : false;
     TPipe pipe;
     if (isDescend) {
-        MergeSortWithIndex<T, CONVERT_TYPE, SortWithIndexTilingDataSimt, true, int32_t> mergeSort;
+        MergeSortWithIndex<T, CONVERT_TYPE, SortWithIndexTilingDataSimt, true, int64_t> mergeSort;
         mergeSort.Init(x, index, values, indices, globalWorkGm, &tilingData, &pipe);
         mergeSort.ProcessSort();
     } else {
-        MergeSortWithIndex<T, CONVERT_TYPE, SortWithIndexTilingDataSimt, false, int32_t> mergeSort;
+        MergeSortWithIndex<T, CONVERT_TYPE, SortWithIndexTilingDataSimt, false, int64_t> mergeSort;
         mergeSort.Init(x, index, values, indices, globalWorkGm, &tilingData, &pipe);
         mergeSort.ProcessSort();
     }
