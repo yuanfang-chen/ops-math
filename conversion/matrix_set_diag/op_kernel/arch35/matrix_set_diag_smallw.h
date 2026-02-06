@@ -18,6 +18,7 @@
 
 #include "kernel_operator.h"
 #include "matrix_set_diag_struct.h"
+#include "op_kernel/platform_util.h"
 
 namespace MSD {
 using namespace AscendC;
@@ -31,17 +32,27 @@ private:
         std::conditional_t<sizeof(T) == 1, std::conditional_t<std::is_same_v<T, uint8_t>, uint16_t, int16_t>, T>;
     using OutType = std::conditional_t<sizeof(T) != sizeof(uint64_t), T, uint32_t>;
 
+    constexpr static uint32_t VL_CNT = Ops::Base::GetVRegSize() / sizeof(T);
+    constexpr static uint32_t VL_RANGE_CNT = Ops::Base::GetVRegSize() / sizeof(RangeType);
+
 private:
     TPipe* pipe_ = nullptr;
-    const PadACTilingData* tdPtr_ = nullptr;
     GlobalTensor<T> inputGm_;
     GlobalTensor<T> diagonalGm_;
     GlobalTensor<T> outputGm_;
 
     TQue<QuePosition::VECIN, 1> inQue_;
     TQue<QuePosition::VECIN, 1> diagQue_;
-    TQue<QuePosition::VECOUT, 1> outQueFw_; // ub切分轴对应的原始输出
-    TBuf<QuePosition::VECCALC> idxBuf_;     // 可能要临时计算，不能类级的
+    TQue<QuePosition::VECOUT, 1> outQue_; // ub切分轴对应的原始输出
+    TBuf<QuePosition::VECCALC> idxBuf_;   // 可能要临时计算，不能类级的
+
+    const MatrixSetDiagTilingData* tdPtr_ = nullptr;
+    uint64_t mLastDimsSize_;
+    uint64_t mWidth_;
+    uint64_t mHeight_;
+    uint64_t mDiagLen_;
+
+    uint16_t vlSplitDiag_;
 
 public:
     __aicore__ inline MatrixSetDiagSmallWScatter(TPipe* pipe)
@@ -59,8 +70,22 @@ public:
 
         pipe_->InitBuffer(inQue_, BUF_NUM, tdPtr_->outTileSize);
         pipe_->InitBuffer(diagQue_, BUF_NUM, tdPtr_->outTileSize);
-        pipe_->InitBuffer(outQueFw_, BUF_NUM, tdPtr_->outTileSize);
+        // pipe_->InitBuffer(outQue_, BUF_NUM, tdPtr_->outTileSize);
         pipe_->InitBuffer(idxBuf_, VL_SIZE);
+
+        mTD_ = tilingData;
+        lastDimsSize_ = mTD_->xRowNum * mTD_->xColNum;
+        mWidth_ = mTD_->xColNum;
+        mHeight_ = mTD_->xRowNum;
+        mDiagLen_ = mTD_->diagLen;
+
+        vlSplitDiag_ = VL_CNT / (mDiagLen_ * mDiagLen_);
+        if constexpr (sizeof(T) == 1) {
+            vlSplitDiag_ /= sizeof(int16_t);
+            if (vlSplitDiag_ == 0) {
+                vlSplitDiag_ = 1;
+            }
+        }
     }
 
     __aicore__ inline void Process()
@@ -74,86 +99,93 @@ public:
         endIdx = endIdx < tdPtr_->ubTotalCount ? endIdx : tdPtr_->ubTotalCount;
 
         LocalTensor<RangeType> idxTensor = idxBuf_.Get<RangeType>();
-        GenGatherIndex(idxTensor);
+        GenScatterIndex(idxTensor);
 
-        uint64_t ubTailFactor = tdPtr_->inShape[ubAxis_] % ubFactor_;
-        ubTailFactor = (ubTailFactor == 0) ? ubFactor_ : ubTailFactor;
         for (uint32_t idx = startIdx; idx < endIdx; idx++) {
-            uint64_t inIndex[MAX_DIM] = {0, 0, 0, 0, 0, 0, 0, 0};
-            uint16_t ubAxisInCopyNum = 0;
-
-            ProcessOneStep(inIndex, ubAxisInCopyNum, idxTensor);
+            uint64_t xGMOffset = 0; // TODO 换算
+            CopyIn(xGMOffset);
+            ScatterDiagonal();
+            CopyOut(xGMOffset);
         }
     }
 
 private:
-    __aicore__ inline void ProcessOneStep(
-        const uint64_t* inIndex, uint16_t ubAxisInCopyNum, LocalTensor<RangeType>& idxTensor)
+    __aicore__ inline void CopyIn(uint64_t xGMOffset)
     {
-        CopyIn(inIndex, ubAxisInCopyNum);
-        GatherAndCopyOut(ubAxisInCopyNum, inIndex, idxTensor);
-    }
-
-    __aicore__ inline void CopyIn(const uint64_t* inIndex, uint16_t ubAxisInCopyNum)
-    {
-        uint32_t copyInNum = ubAxisInCopyNum * tdPtr_->inStride[ubAxis_];
-        uint64_t inAddr = 0;
-        for (uint32_t i = 0; i < dimNum_; i++) {
-            inAddr += inIndex[i] * tdPtr_->inStride[i];
-        }
-
         LocalTensor<T> inLocal = inQue_.AllocTensor<T>();
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
         DataCopyExtParams copyInParams = {1u, static_cast<uint32_t>(copyInNum * sizeof(T)), 0, 0, 0};
-        DataCopyPad(inLocal, inputGm_[inAddr], copyInParams, padParams);
+        DataCopyPad(inLocal, inputGm_[xGMOffset], copyInParams, padParams);
         inQue_.EnQue(inLocal);
+
+        // TODO 换算一下diag里的偏移和数量
+        LocalTensor<T> diagLocal = diagQue_.AllocTensor<T>();
+        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+        DataCopyExtParams copyInParams = {1u, static_cast<uint32_t>(copyInNum * sizeof(T)), 0, 0, 0};
+        DataCopyPad(diagLocal, inputGm_[xGMOffset], copyInParams, padParams);
+        diagQue_.EnQue(diagLocal);
     }
 
-    __aicore__ inline void GatherAndCopyOut(
-        uint16_t ubAxisInCopyNum, const uint64_t* inIndex, LocalTensor<RangeType>& idxTensor)
+    __aicore__ inline void ScatterDiagonal(LocalTensor<RangeType>& idxTensor)
     {
-        // 最大支持5维input, ub内至少2根轴，所以最多4根轴
-        OutIndicesSet totalOutIdx[CONST4];
-        CalOutIndexValue(inIndex, totalOutIdx, CONST4);
-
         LocalTensor<T> inLocal = inQue_.DeQue<T>();
-        LocalTensor<T> outLocalFw = outQueFw_.AllocTensor<T>();
-        GatherProcessUb2DFw(idxTensor, inLocal, outLocalFw, ubAxisInCopyNum);
-        inQue_.FreeTensor(inLocal);
-
-        outQueFw_.EnQue(outLocalFw);
-        LocalTensor<T> outLocal = outQueFw_.DeQue<T>();
-        CopyOut(ubAxisInCopyNum, inIndex, totalOutIdx, outLocal);
-        outQueFw_.FreeTensor(outLocal);
+        LocalTensor<T> diagLocal = diagQue_.DeQue<T>();
+        // LocalTensor<T> outLocal = outQue_.AllocTensor<T>();
+        // GatherProcessUb2DFw(idxTensor, inLocal, outLocal, ubAxisInCopyNum);
+        // outQue_.EnQue(outLocal);
+        GatherProcessUb2DFw(idxTensor, inLocal, diagLocal, outLocal, ubAxisInCopyNum);
+        // inQue_.FreeTensor(inLocal);
     }
 
-    __aicore__ inline void CopyOut(
-        uint16_t ubAxisInCopyNum, const uint64_t* inIndex, OutIndicesSet* totalOutIdx, LocalTensor<T>& outLocal)
+    __aicore__ inline void CopyOut(uint64_t xGMOffset)
     {
-        uint32_t copyOutNum = ubAxisInCopyNum * tdPtr_->outStride[ubAxis_];
-        DataCopyExtParams copyOutParams = {1u, static_cast<uint32_t>(copyOutNum * sizeof(T)), 0, 0, 0};
+        // LocalTensor<T> outLocal = outQue_.DeQue<T>();
+        LocalTensor<T> inLocal = inQue_.DeQue<T>();
+        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+        DataCopyExtParams copyInParams = {1u, static_cast<uint32_t>(copyInNum * sizeof(T)), 0, 0, 0};
+        DataCopyPad(outputGm_[xGMOffset], inLocal, copyInParams, padParams);
+        inQue_.FreeTensor(inLocal);
+        // outQue_.FreeTensor(outLocal);
+    }
 
-        // ub切分轴，正向
-        totalOutIdx[ubAxis_].outIdx[0] = tdPtr_->leftPad[ubAxis_] + inIndex[ubAxis_];
-        totalOutIdx[ubAxis_].count = 1;
+    __aicore__ inline void GenScatterIndex(LocalTensor<RangeType>& idxTensor)
+    {
+        // uint16_t w = mWidth_;
+        // uint16_t h = mHeight_;
+        uint16_t diagLen = mDiagLen_;
 
-        for (int32_t o0 = 0; o0 < totalOutIdx[0].count; o0++) {
-            uint64_t o0Offset = totalOutIdx[0].outIdx[o0] * tdPtr_->outStride[0];
-            for (int32_t o1 = 0; o1 < totalOutIdx[1].count; o1++) {
-                uint64_t o1Offset = totalOutIdx[1].outIdx[o1] * tdPtr_->outStride[1];
-                for (int32_t o2 = 0; o2 < totalOutIdx[CONST2].count; o2++) {
-                    uint64_t o2Offset = totalOutIdx[CONST2].outIdx[o2] * tdPtr_->outStride[CONST2];
-                    for (int32_t o3 = 0; o3 < totalOutIdx[CONST3].count; o3++) {
-                        uint64_t o3Offset = totalOutIdx[CONST3].outIdx[o3] * tdPtr_->outStride[CONST3];
-                        uint64_t outAddr = o0Offset + o1Offset + o2Offset + o3Offset;
-                        DataCopyPad(outputGm_[outAddr], outLocal[BLOCK_NUM], copyOutParams);
-                    }
-                }
+        __local_mem__ RangeType* idxAddr = (__local_mem__ RangeType*)idxTensor.GetPhyAddr();
+
+        __VEC_SCOPE__
+        {
+            MicroAPI::MaskReg maskIdx = MicroAPI::CreateMask<RangeType, MicroAPI::MaskPattern::ALL>();
+            MicroAPI::RegTensor<RangeType> lineRange, mergeRange;
+            MicroAPI::MaskReg mergeMask;
+            MicroAPI::UnalignReg uRegIn;
+
+            MicroAPI::Duplicate(lineRange, -1);
+            // 先拷出去，防止索引尾部脏数据
+            MicroAPI::DataCopy(idxAddr, lineRange, maskIdx);
+            MicroAPI::Arange(mergeRange, 0);
+
+            for (uint16_t i = 0; i < diagLen; i++) {
+                MicroAPI::CompareScalar<RangeType, CMPMODE::EQ>(mergeMask, mergeRange, i, maskIdx);
+                MicroAPI::Copy<RangeType, MicroAPI::MaskMergeMode::MERGING>(lineRange, mergeRange, mergeMask);
+                MicroAPI::Adds(lineRange, lineRange, i * diagLen, mergeMask);
+                MicroAPI::DataCopyUnAlign(idxAddr, lineRange, uRegIn, diagLen);
+            }
+            MicroAPI::DataCopyUnAlignPost(idxAddr, uRegIn, 0);
+        }
+
+        if (blockIdx_ == 0) {
+            PipeBarrier<PIPE_ALL>();
+            for (uint16_t i = 0; i < VL_RANGE_CNT; i++) {
+                printf("vvvvv i:%d %d", i, idxTensor.GetValue(i));
             }
         }
     }
 
-    __aicore__ inline void GenGatherIndex(LocalTensor<RangeType>& idxTensor)
+    __aicore__ inline void GenScatterIndex2(LocalTensor<RangeType>& idxTensor)
     {
         // 2*VL长度的索引，纯PAD索引占前VL，正常值索引占后VL
         uint32_t lastInDimSize = tdPtr_->inShape[dimNum_ - 1];
@@ -241,12 +273,12 @@ private:
     }
 
     __aicore__ inline void GatherProcessUb2DFw(
-        const LocalTensor<RangeType>& idxTensor, LocalTensor<T>& inTensor, LocalTensor<T>& outTensor,
-        uint16_t ubAxisInCopyNum)
+        const LocalTensor<RangeType>& idxTensor, LocalTensor<T>& inTensor, LocalTensor<T>& diagTensor,
+        LocalTensor<T>& outTensor, uint16_t ubAxisInCopyNum)
     {
         __local_mem__ RangeType* idxAddrFw = (__local_mem__ RangeType*)idxTensor.GetPhyAddr();
         __local_mem__ T* inAddr = (__local_mem__ T*)inTensor.GetPhyAddr();
-        __local_mem__ T* outAddr = (__local_mem__ T*)outTensor.GetPhyAddr() + BLOCK_NUM;
+        __local_mem__ T* outAddr = (__local_mem__ T*)outTensor.GetPhyAddr();
 
         uint16_t vlSplitLoopIn = vlSplitIn_;
         RangeType idxOffset = tdPtr_->inStride[dimNum_ - CONST2] * vlSplitLoopIn;
@@ -265,14 +297,6 @@ private:
                 copyInPadLoops, lastCopyInPadLoops, idxOffset, maskValue, lastCopyInMaskValue, inAddr, outAddr, regIdx,
                 0);
         }
-    }
-
-    template <HardEvent EVENT>
-    __aicore__ inline void SetWaitEvent(HardEvent evt)
-    {
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(evt));
-        SetFlag<EVENT>(eventId);
-        WaitFlag<EVENT>(eventId);
     }
 };
 } // namespace MSD
