@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <algorithm>
+#include <cmath>
 #include "register/op_impl_registry.h"
 #include "conversion/matrix_set_diag/op_kernel/arch35/matrix_set_diag_tilingdata.h"
 #include "conversion/matrix_set_diag/op_kernel/arch35/matrix_set_diag_tilingkey.h"
@@ -16,8 +18,6 @@
 #include "util/math_util.h"
 #include "op_host/input_util.h"
 #include "exe_graph/runtime/runtime_attrs.h"
-#include <algorithm>
-#include <cmath>
 
 namespace optiling {
 // NCHW 常量
@@ -25,6 +25,7 @@ namespace optiling {
 static constexpr uint32_t BUFFER_NUM = 2;
 
 static constexpr uint8_t MIN_INPUT_DIMNUM = 2;
+static constexpr uint8_t MAX_INPUT_DIMNUM = 8;
 // 用于tiling优化
 static constexpr double MIN_USED_CORES_RATIO = 0.8;
 static constexpr int64_t MIN_PER_UB_SIZE = 4096;
@@ -41,6 +42,7 @@ private:
     uint64_t ubSize_{0};
     uint64_t ubBlockSize_{0};
     uint64_t bufferSize_{0};
+    uint64_t vectorSize_{0};
     uint32_t coreNum_{0};
     uint32_t realCoreNum_{0};
     int32_t ubBlockElements_{0};
@@ -64,7 +66,7 @@ private:
 
     // 输入参数
     int32_t dSize_{0};
-    MatrixsetdiagTilingData* tilingData_;
+    MatrixSetDiagTilingData* tilingData_;
 
     // tiling context
     gert::TilingContext* context_;
@@ -89,7 +91,7 @@ private:
     template <typename T>
     inline T AlignBlock(T elementCount);
     // NCHW
-    void calUbFactor();
+    void CalUbFactor();
     void GetOptimizeTiling();
     void GetOptimizeTilingAxis();
     uint64_t CalSizeTaken(uint64_t factor);
@@ -115,7 +117,7 @@ ge::graphStatus MatrixSetDiagTiling::DoTiling()
     ret = Tiling4MatrixSetDiag();
     OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
 
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(isSIMT_, isCutW_);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(isCutW_, isSIMT_);
     OP_LOGI(
         context_->GetNodeName(), "tilingKey is %lu, isSIMT %d, isCutW %d",
         tilingKey, isSIMT_, isCutW_);
@@ -157,11 +159,11 @@ ge::graphStatus MatrixSetDiagTiling::ParamCheck()
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputShape);
 
     auto inputShapeVal = inputShape->GetStorageShape();
-    dimNum_ = inShapeVal.GetDimNum();
-    OP_CHECK_IF(dimNum_ < MIN_INPUT_DIMNUM, OP_LOGE(context_, "input dim must >=2"), return ge::GRAPH_FAILED);
+    dimNum_ = inputShapeVal.GetDimNum();
+    OP_CHECK_IF(dimNum_ < MIN_INPUT_DIMNUM || dimNum_ > MAX_INPUT_DIMNUM, OP_LOGE(context_, "input dim must be between [2,8]"), return ge::GRAPH_FAILED);
 
     auto diagValueDesc = context_->GetInputDesc(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, inputValueDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, diagValueDesc);
 
     auto diagDataType = diagValueDesc->GetDataType();
     OP_CHECK_IF(dSize_ != ge::GetSizeByDataType(diagDataType), OP_LOGE(context_, "input and diag should have same type"), return ge::GRAPH_FAILED);
@@ -172,24 +174,24 @@ ge::graphStatus MatrixSetDiagTiling::ParamCheck()
 
     auto diagShapeVal = diagShape->GetStorageShape();
     diagDimNum_ = diagShapeVal.GetDimNum();
-    OP_CHECK_IF(dimNum_ < 1, OP_LOGE(context_, "diag dim must >=1"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(diagDimNum_ < 1, OP_LOGE(context_, "diag dim must >=1"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(dimNum_ != diagDimNum_ + 1, OP_LOGE(context_, "diag dim must equal input dim - 1"), return ge::GRAPH_FAILED);
     
-    xColNum_ = inShapeVal.GetDim(dimNum_ - 1);
-    xRowNum_ = inShapeVal.GetDim(dimNum_ - 2);
-    tailAxisDataSize = static_cast<uint64_t>(xColNum_) * static_cast<uint64_t>(xRowNum_);
+    xColNum_ = inputShapeVal.GetDim(dimNum_ - 1);
+    xRowNum_ = inputShapeVal.GetDim(dimNum_ - 2);
+    tailAxisDataSize_ = static_cast<uint64_t>(xColNum_) * static_cast<uint64_t>(xRowNum_);
     diagLen_ = diagShapeVal.GetDim(diagDimNum_ - 1);
     OP_CHECK_IF(diagLen_ != std::min(xColNum_, xRowNum_), OP_LOGE(context_, "diagLen is invalid"), return ge::GRAPH_FAILED);
     if (diagDimNum_ > 1){
         for (int32_t i = diagDimNum_ - 2; i >= 0; i--){
-            OP_CHECK_IF(diagShapeVal.GetDim(i) != inShapeVal.GetDim(i), OP_LOGE(context_, "diagDim is invalid"), return ge::GRAPH_FAILED);
+            OP_CHECK_IF(diagShapeVal.GetDim(i) != inputShapeVal.GetDim(i), OP_LOGE(context_, "diagDim is invalid"), return ge::GRAPH_FAILED);
             mergeDimSize_ = mergeDimSize_ * static_cast<uint64_t>(diagShapeVal.GetDim(i));
         }
     }
     return ge::GRAPH_SUCCESS;
 }
 
-void MatrixSetDiagTiling::calUbFactor()
+void MatrixSetDiagTiling::CalUbFactor()
 {
     uint64_t validBufSize = bufferSize_ - ubBlockSize_ * 2;
     if (isCutW_){
@@ -225,7 +227,7 @@ void MatrixSetDiagTiling::FillsTilingData()
 ge::graphStatus MatrixSetDiagTiling::Tiling4CutW()
 {
     isCutW_ = true;
-    calUbFactor();
+    CalUbFactor();
     OP_CHECK_IF((ubFactor_ == 0U), OP_LOGE(context_, "ubFactor is 0"), return ge::GRAPH_FAILED);
     if (dSize_ <= 2){
         ubFactor_ = std::min(ubFactor_, MAX_UB_SCATTER_ELEMENT_NUM);
@@ -244,7 +246,7 @@ ge::graphStatus MatrixSetDiagTiling::Tiling4CutW()
 
 ge::graphStatus MatrixSetDiagTiling::Tiling4NoCutW()
 {
-    calUbFactor();
+    CalUbFactor();
     OP_CHECK_IF((ubFactor_ == 0U), OP_LOGE(context_, "ubFactor is 0"), return ge::GRAPH_FAILED);
     // 设置核数
     ubTotalCount_ = static_cast<uint32_t>(Ops::Base::CeilDiv(mergeDimSize_, ubFactor_));
@@ -266,7 +268,7 @@ void MatrixSetDiagTiling::GetOptimizeTiling()
      curSize <= MIN_PER_UB_SIZE) {
         return;
     }
-    uint32_t startCoreNum = realCoreNum_ + isCutW_ ? mergeDimSize_ : 1;
+    uint32_t startCoreNum = realCoreNum_ + (isCutW_ ? mergeDimSize_ : 1);
     for (uint32_t i = startCoreNum; i <= static_cast<uint32_t>(static_cast<double>(coreNum_) * MIN_USED_CORES_RATIO);){
         curFactor = Ops::Base::CeilDiv(isCutW_ ? mergeDimSize_ * tailAxisDataSize_ : mergeDimSize_, i);
         if (curFactor == 1 && !isCutW_){
@@ -332,7 +334,7 @@ ge::graphStatus MatrixSetDiagTiling::Tiling4MatrixSetDiag()
         return ge::GRAPH_SUCCESS;
     }
     uint64_t totalTailSize = (AlignBlock(tailAxisDataSize_) + AlignBlock(diagLen_)) * dSize_;
-    bufferSize_ = ubSize_ / BUFFER_NUM;
+    bufferSize_ = ubSize_ / BUFFER_NUM - vectorSize_;
     if (totalTailSize >= bufferSize_ || (dSize_ <=2 && tailAxisDataSize_ >= MAX_UB_SCATTER_ELEMENT_NUM)) {
         return Tiling4CutW();
     } else {
@@ -354,6 +356,8 @@ ge::graphStatus MatrixSetDiagTiling::GetSocInfo()
     OP_CHECK_IF((ubSize_ == 0U), OP_LOGE(context_, "ubSize is 0"), return ge::GRAPH_FAILED);
     ubBlockSize_ = Ops::Base::GetUbBlockSize(context_);
     OP_CHECK_IF((ubBlockSize_ == 0U), OP_LOGE(context_, "Failed to get ub block size."), return ge::GRAPH_FAILED);
+    vectorSize_ = static_cast<uint64_t>(Ops::Base::GetVRegSize(context_));
+    OP_CHECK_IF(vectorSize_ == 0U, OP_LOGE(context_, "Failed to vector size."), return ge::GRAPH_FAILED);
     OP_LOGI(
         context_, "soc info: ubSize %lu, coreNum %u, ubBlockSize %lu ", ubSize_, coreNum_, ubBlockSize_);
     return ge::GRAPH_SUCCESS;
