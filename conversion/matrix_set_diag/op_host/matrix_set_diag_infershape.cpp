@@ -52,8 +52,7 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
     }
 
     OP_CHECK_IF(
-        std::min(shapeIn->GetDim(sizeIn - 1), shapeIn->GetDim(sizeIn - 2)) !=
-            shapeDiag->GetDim(sizeDiag - 1),
+        std::min(shapeIn->GetDim(sizeIn - 1), shapeIn->GetDim(sizeIn - 2)) != shapeDiag->GetDim(sizeDiag - 1),
         OP_LOGE(context->GetNodeName(), "diag check with input faild"), return ge::GRAPH_FAILED);
 
     // set value
@@ -61,7 +60,6 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
     OP_LOGD(context, "out shape: %s", Ops::Base::ToString(*shapeOut).c_str());
     return ge::GRAPH_SUCCESS;
 }
-
 
 IMPL_OP_INFERSHAPE(MatrixSetDiag).InferShape(MatrixSetDiagInferShapeFunc);
 } // namespace ops
