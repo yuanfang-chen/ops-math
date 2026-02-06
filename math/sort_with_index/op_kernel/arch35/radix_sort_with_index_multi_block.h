@@ -76,7 +76,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
         wkOffset = wkOffset * CONST_2;
     }
     wkOffset = CeilDivMul(wkOffset, oneBlockNumB32);
-    excusiveBinsGmWk_.SetGlobalBuffer((__gm__ uint32_t *)workspace, wkOffset);
+    this->excusiveBinsGmWk_.SetGlobalBuffer((__gm__ uint32_t *)workspace, wkOffset);
     wkOffset = wkOffset * sizeof(uint32_t);
 
     uint64_t histOffset = this->clearCout_ * this->clearSize_ * this->clearCore1_;
@@ -84,23 +84,23 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
         histOffset = histOffset * CONST_2;
     }
     histOffset = CeilDivMul(histOffset, oneBlockNumB32);
-    globalHistGmWk_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), histOffset);
+    this->globalHistGmWk_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), histOffset);
     wkOffset = wkOffset + histOffset * sizeof(uint32_t);
 
-    uint64_t histTileOffset = lastDimTileNum_ * RADIX_SORT_NUM * unsortedDimParallel_;
-    histTileGmWk_.SetGlobalBuffer((__gm__ uint16_t *)(workspace + wkOffset), histTileOffset);
+    uint64_t histTileOffset = this->lastDimTileNum_ * RADIX_SORT_NUM * this->unsortedDimParallel_;
+    this->histTileGmWk_.SetGlobalBuffer((__gm__ uint16_t *)(workspace + wkOffset), histTileOffset);
     wkOffset = wkOffset + histTileOffset * sizeof(uint16_t);
-    histCumsumTileGmWk_.SetGlobalBuffer((__gm__ uint16_t *)(workspace + wkOffset), histTileOffset);
+    this->histCumsumTileGmWk_.SetGlobalBuffer((__gm__ uint16_t *)(workspace + wkOffset), histTileOffset);
     wkOffset = wkOffset + histTileOffset * sizeof(uint16_t);
 
-    uint64_t xB8Offset = lastDimTileNum_ * numTileData_ * unsortedDimParallel_;
-    xB8Offset = CeilDivMul(xB8Offset, oneBlock_);
-    xB8GmWk_.SetGlobalBuffer((__gm__ uint8_t *)(workspace + wkOffset), xB8Offset);
+    uint64_t xB8Offset = this->lastDimTileNum_ * this->numTileData_ * this->unsortedDimParallel_;
+    xB8Offset = CeilDivMul(xB8Offset, this->oneBlock_);
+    this->xB8GmWk_.SetGlobalBuffer((__gm__ uint8_t *)(workspace + wkOffset), xB8Offset);
     wkOffset = wkOffset + xB8Offset * sizeof(uint8_t);
 
-    dbOffset = totalDataNum_ * unsortedDimParallel_;
-    dbOffset = CeilDivMul(dbOffset * sizeof(XType), oneBlock_) / sizeof(XType);
-    outValueDbWK_.SetGlobalBuffer((__gm__ XType *)(workspace + wkOffset), dbOffset);
+    dbOffset = this->totalDataNum_ * this->unsortedDimParallel_;
+    dbOffset = CeilDivMul(dbOffset * sizeof(XType), this->oneBlock_) / sizeof(XType);
+    this->outValueDbWK_.SetGlobalBuffer((__gm__ XType *)(workspace + wkOffset), dbOffset);
 
     pipe_->InitBuffer(inQueueX_, 1, numTileData_ * sizeof(XType));
     pipe_->InitBuffer(inQueueIndex_, 1, numTileData_ * sizeof(XRangeType));
