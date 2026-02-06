@@ -20,6 +20,7 @@
 #include "exe_graph/runtime/shape.h"
 #include "op_host/tiling_base.h"
 #include "drop_out_do_mask_v3_tiling_arch35.h"
+#include "util/fp16.h"
 
 using namespace ge;
 
@@ -59,9 +60,8 @@ OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
     };
 
     // 获取key[2]：从attr1(seed) counter[4] attr(seed2)
-    config.getKeyAndCounter = [](gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
-        return ge::GRAPH_SUCCESS;
-    };
+    config.getKeyAndCounter = []([[maybe_unused]] gert::TilingContext* ctx, [[maybe_unused]] uint32_t key[2],
+                                 [[maybe_unused]] uint32_t counter[4]) -> ge::graphStatus { return ge::GRAPH_SUCCESS; };
 
     config.DcacheSize = RESERVED_UB_SIZE;
 
@@ -88,10 +88,34 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
 {
     auto keepProbTensor = context_->GetInputTensor(KEEP_PROB_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, keepProbTensor);
-    const float* const_data_ptr = keepProbTensor->GetData<float>();
-    OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
-    float keepProbNum = static_cast<float>(*const_data_ptr);
-    tilingData_.keepProb = keepProbNum;
+    ge::DataType keepDtype = keepProbTensor->GetDataType();
+    switch (keepDtype) {
+        case DT_FLOAT: {
+            const auto* const_data_ptr = keepProbTensor->GetData<float>();
+            OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
+            float keepProbNum = *const_data_ptr;
+            tilingData_.keepProb = keepProbNum;
+            break;
+        }
+        case DT_FLOAT16: {
+            const auto* const_data_ptr = keepProbTensor->GetData<Ops::Base::fp16_t>();
+            OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
+            float keepProbNum = static_cast<float>(*const_data_ptr);
+            tilingData_.keepProb = keepProbNum;
+            break;
+        }
+        case DT_BF16: {
+            const auto* const_data_ptr = keepProbTensor->GetData<int16_t>();
+            OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
+            float keepProbNum = static_cast<float>(*const_data_ptr);
+            tilingData_.keepProb = keepProbNum;
+            break;
+        }
+        default: {
+            OP_LOGE(context_, "Unsupported data type: %d", static_cast<int>(keepDtype));
+            return ge::GRAPH_FAILED;
+        }
+    }
     return ge::GRAPH_SUCCESS;
 }
 

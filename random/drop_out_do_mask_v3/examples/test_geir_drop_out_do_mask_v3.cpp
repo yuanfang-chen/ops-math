@@ -62,7 +62,7 @@ using std::vector;
         placeholder##intputIndex.update_output_desc_y(placeholder##intputIndex##_desc);                             \
         input.push_back(tensor_placeholder##intputIndex);                                                           \
         graph.AddOp(placeholder##intputIndex);                                                                      \
-        add1.set_input_##intputName(placeholder##intputIndex);                                                      \
+        dropoutdomaskv3.set_input_##intputName(placeholder##intputIndex);                                                      \
         inputs.push_back(placeholder##intputIndex);                                                                 \
     } while (0)
 
@@ -165,9 +165,9 @@ int CreateOppInGraph(
     std::vector<int64_t> xShape = {32};
     std::vector<int64_t> maskShape = {128};
     std::vector<int64_t> keep_prob_shape = {1};
-    ADD_INPUT(1, x1, inDtype, xShape);
-    ADD_INPUT(2, x2, inDtype, maskShape);
-    ADD_INPUT(3, x3, inDtype, keep_prob_shape);
+    ADD_INPUT(1, x, inDtype, xShape);
+    ADD_INPUT(2, mask, inDtype, maskShape);
+    ADD_INPUT(3, keep_prob, inDtype, keep_prob_shape);
     outputs.push_back(dropoutdomaskv3);
     // 添加完毕
     return SUCCESS;
