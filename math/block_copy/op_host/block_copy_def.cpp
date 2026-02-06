@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file block_copy.cpp
+ * \file block_copy_def.cpp
  * \brief
  */
 #include "register/op_def_registry.h"

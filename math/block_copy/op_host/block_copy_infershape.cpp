@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file histogram_v2_infer.cpp
+ * \file block_copy_infershape.cpp
  * \brief
  */
 #include "register/op_impl_registry.h"
