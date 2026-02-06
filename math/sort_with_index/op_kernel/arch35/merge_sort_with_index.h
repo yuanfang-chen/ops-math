@@ -33,7 +33,7 @@ struct MergeSortWithIndex : public MergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, 
     __aicore__ inline void ProcessSort();
     __aicore__ inline void ProcessSingleBlockSort(GlobalTensor<T> inputX, GlobalTensor<INDEX_TYPE> presetIndices);
     __aicore__ inline void CopyDataIn(GlobalTensor<T> inputX, GlobalTensor<INDEX_TYPE> presetIndices,
-                                      LocalTensor<uint32_t> presetIndexLocal, uint64_t tileOffset,
+                                      LocalTensor<INDEX_TYPE> presetIndexLocal, uint64_t tileOffset,
                                       uint32_t currTileSize, uint32_t oneCoreRowNum);
     __aicore__ inline void CopyDataIn4Int64IndexCase(GlobalTensor<T> inputX, GlobalTensor<INDEX_TYPE> presetIndices, 
                                                      uint64_t tileOffset, uint32_t currTileSize, uint32_t oneCoreRowNum);
@@ -91,7 +91,7 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
             // copy data and presetIndices
         this->CopyDataIn(inputX, presetIndices, sortedValueIndexLocal, tileOffset, this->numTileData_, nowCoreRealRowNum);
         AscendC::LocalTensor<T> xLocal = this->inQueueX_.template DeQue<T>();
-        tmpSortedValueIndexLocal = sortedValueIndexLocal.ReinterpretCast<uint32_t>();
+        tmpSortedValueIndexLocal = sortedValueIndexLocal.template ReinterpretCast<uint32_t>();
         if constexpr (is_same<bfloat16_t, T>::value) {
             this->vbsSortMe.VbsMergeSortBf16(xLocal, sortedValueLocal, tmpSortedValueIndexLocal, this->numTileData_,
                                             nowCoreRealRowNum);
@@ -119,8 +119,8 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
     GlobalTensor<T> outValueGm, GlobalTensor<INDEX_TYPE> outIndexGm, uint64_t tileOffset, 
     uint32_t currTileSize, uint32_t oneCoreRowNum)
 {
-    AscendC::LocalTensor<T> inputValueLocal = this->inQueueXValue_.template DeQue(T);
-    AscendC::LocalTensor<INDEX_TYPE> inputIndexLocal = this->inQueueXInt64Index_.template DeQue(INDEX_TYPE);
+    AscendC::LocalTensor<T> inputValueLocal = this->inQueueXValue_.template DeQue<T>();
+    AscendC::LocalTensor<INDEX_TYPE> inputIndexLocal = this->inQueueXInt64Index_.template DeQue<INDEX_TYPE>();
     AscendC::LocalTensor<T> sortedValueLocal = this->outPutValueQueue_.template AllocTensor<T>();    
     AscendC::LocalTensor<uint32_t> sortedIndexLocal = this->outIdxQueue_.template AllocTensor<uint32_t>();
 
@@ -160,7 +160,7 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
     // copy data to gm
     Simt::VF_CALL<CopyResultToGm<T, INDEX_TYPE>>(Simt::Dim3(THREAD_DIM_NUM), tileOffset, currTileSize,
         oneCoreRowNum, oneCoreRealTotalNum, loopOffset, (__ubuf__ T *)(inputValueLocal.GetPhyAddr()),
-        (__ubuf__ INDEX_TYPE *)(inputIndexLocal.GetPhyAddr()), (__ubuf__ T *)(posMarkQueue.GetPhyAddr()),
+        (__ubuf__ INDEX_TYPE *)(inputIndexLocal.GetPhyAddr()), (__ubuf__ uint16_t *)(posMarkQueue.GetPhyAddr()),
         (__ubuf__ uint32_t *)(sortedIndexLocal.GetPhyAddr()), (__gm__ T *)(outValueGm.GetPhyAddr()),
         (__gm__ INDEX_TYPE *)(outIndexGm.GetPhyAddr()));      
 }

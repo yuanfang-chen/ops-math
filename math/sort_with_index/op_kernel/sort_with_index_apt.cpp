@@ -14,10 +14,12 @@
  */
 
 #include "arch35/merge_sort_with_index.h"
+#include "arch35/radix_sort_with_index_multi_block.h"
+#include "arch35/radix_sort_with_index_single_block.h"
 
 using namespace AscendC;
 
-template <typename XType, typename ConvertType, typename UnsignedType, int32_t NumPass, typename IndexType>
+template <typename XType, typename ConvertType, typename UnsignedType, typename IndexType>
 __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR globalWorkGm,
                                         GM_ADDR tiling)
 {
@@ -25,7 +27,7 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
     bool isDescend = tilingData.isDescend > 0 ? true : false;
     bool isInt32Range = tilingData.isInInt32Range == 1 ? true : false;
-    bool isSingleBlock = tilingData_->lastDimNeedCore == 1 ? true : false;
+    bool isSingleBlock = tilingData.lastDimNeedCore == 1 ? true : false;
     TPipe pipe;
     if (isSingleBlock) {
         if (isDescend) {
@@ -95,27 +97,27 @@ extern "C" __global__ __aicore__ void sort_with_index(GM_ADDR x, GM_ADDR index, 
         return;
     }
     if (TILING_KEY_IS(1001)) {
-        generateOpObject<int8_t, uint8_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<int8_t, uint8_t, uint8_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(1002)) {
-        generateOpObject<int16_t, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<int16_t, uint16_t, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(1003)) {
-        generateOpObject<int32_t, uint32_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<int32_t, uint32_t, uint32_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(1004)) {
-        generateOpObject<int64_t, uint64_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<int64_t, uint64_t, uint64_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(2001)) {
-        generateOpObject<uint8_t, uint8_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<uint8_t, uint8_t, uint8_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(2004)) {
-        generateOpObject<uint64_t, uint64_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<uint64_t, uint64_t, uint64_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(2003)) {
-        generateOpObject<uint32_t, uint32_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<uint32_t, uint32_t, uint32_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(2002)) {
-        generateOpObject<uint16_t, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<uint16_t, uint16_t, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(3003)) {
-        generateOpObject<float, uint32_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<float, float, uint32_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(3002)) {
-        generateOpObject<half, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<half, half, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(4002)) {
-        generateOpObject<bfloat16_t, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
+        generateOpObject<bfloat16_t, float, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(13003)) {
         generateMergeSortObject<float, float, DTYPE_INDEX>(x, index, y, sortedIndex, globalWorkGm, tiling);
     } else if (TILING_KEY_IS(13002)) {
