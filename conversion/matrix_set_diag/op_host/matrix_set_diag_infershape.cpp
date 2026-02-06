@@ -58,7 +58,7 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
         OP_LOGE(context->GetNodeName(), "diag check with input faild"), return ge::GRAPH_FAILED);
 
     // set value
-    shapeOut = *shapeIn;
+    *shapeOut = *shapeIn;
     if(hasUnknown) {
         for (size_t i = 0; i < sizeDiag - 1; i++) {
             shapeOut->SetDim(i, shapeDiag->GetDim(i));
