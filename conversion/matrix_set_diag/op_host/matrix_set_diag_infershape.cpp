@@ -25,7 +25,7 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeIn);
     const gert::Shape* shapeDiag = context->GetInputShape(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeDiag);
-    const gert::Shape* shapeOut = context->GetOutputShape(0);
+    auto shapeOut = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeOut);
     if (Ops::Base::IsUnknownRank(*shapeIn)) {
         Ops::Base::SetUnknownRank(*shapeOut);
@@ -58,10 +58,10 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
         OP_LOGE(context->GetNodeName(), "diag check with input faild"), return ge::GRAPH_FAILED);
 
     // set value
-    *shapeOut = *shapeIn;
+    shapeOut = *shapeIn;
     if(hasUnknown) {
         for (size_t i = 0; i < sizeDiag - 1; i++) {
-            shapeOut->SetDim(i, shapeDiag.GetDim(i));
+            shapeOut->SetDim(i, shapeDiag->GetDim(i));
         }
     }
     
