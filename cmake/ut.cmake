@@ -134,8 +134,6 @@ if(UT_TEST_ALL OR OP_GRAPH_UT)
     
     target_include_directories(${OP_GRAPH_MODULE_NAME}_cases_obj PRIVATE
             ${UT_COMMON_INC}
-            ${JSON_INCLUDE}
-            ${GTEST_INCLUDE}
             ${OPBASE_INC_DIRS}
             ${PROJECT_SOURCE_DIR}/common/inc
             ${ASCEND_DIR}/include
