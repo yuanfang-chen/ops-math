@@ -1,0 +1,27 @@
+spack:
+  specs:
+  - 'python@3.7.0:'
+  - 'gcc@7.3.0:'
+  - 'cmake@3.16.0:'
+  - 'pigz@2.4:'
+  - dos2unix
+  - gawk
+  - cann-toolkit@8.5.0-beta.1
+  - py-pyyaml
+  - googletest@1.11.0
+  - py-pip
+  - py-setuptools
+  - py-wheel
+  
+  view: true
+  concretizer:
+    unify: true
+  mirrors:
+    remote_binary:
+      url: https://mirrors.huaweicloud.com/artifactory/cann-spark/buildcache
+      binary: true
+      source: false
+    remote_source:
+      url: https://mirrors.huaweicloud.com/artifactory/cann-spark
+      binary: false
+      source: true
