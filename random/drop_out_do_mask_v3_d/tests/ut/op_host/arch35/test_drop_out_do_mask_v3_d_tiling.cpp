@@ -31,23 +31,25 @@ class DropOutDoMaskV3DTiling : public testing::Test {
   }
 };
 
-TEST_F(DropOutDoMaskV3DTiling, drop_out_do_mask_v3_d_test_0)
+TEST_F(DropOutDoMaskV3DTilingTest, drop_out_do_mask_v3_test_0)
 {
     optiling::RandomOperatorCompileInfo compileInfo = {64, 253952};
     gert::TilingContextPara tilingContextPara(
         "DropOutDoMaskV3D",
         {
-            {{{32}, {32}}, ge::DT_FLOAT, ge::FORMAT_ND,},
-            {{{128}, {128}}, ge::DT_UINT8, ge::FORMAT_ND,},
+            {{{16}, {16}}, ge::DT_FLOAT, ge::FORMAT_ND,},
+            {{{64}, {64}}, ge::DT_UINT8, ge::FORMAT_ND,},
+            // {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND,},
         },
         {
-            {{{32}, {32}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{16}, {16}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {
-            {"keep_prob", Ops::Math::AnyValue::CreateFrom<float>(8)},
+            {"keep_prob",Ops::Math::AnyValue::CreateFrom<float>(0.5)},
         },
         &compileInfo);
     uint64_t expectTilingKey = 100;
+    string expectTilingData = "1 256 16 14080 0 0 0 16 0 0 281471738707968 ";
     std::vector<size_t> expectWorkspaces = {0};
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectWorkspaces);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
