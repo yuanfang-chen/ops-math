@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef OP_PROTO_IM2COL_PROTO_H_
-#define OP_PROTO_IM2COL_PROTO_H_
+#ifndef MATRIX_SET_DIAG_PROTO_H_
+#define MATRIX_SET_DIAG_PROTO_H_
 
 #include "graph/operator_reg.h"
 
@@ -38,3 +38,5 @@ REG_OP(MatrixSetDiag)
     .OUTPUT(y, TensorType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16, ge::DT_DOUBLE, ge::DT_COMPLEX64, ge::DT_BOOL}))
     .OP_END_FACTORY_REG(MatrixSetDiag)
 } // namespace ge
+
+#endif

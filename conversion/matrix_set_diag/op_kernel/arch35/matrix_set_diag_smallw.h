@@ -13,8 +13,8 @@
  * \brief pad circular kernel
  */
 
-#ifndef ASCENDC_PAD_CIRCULAR_GATHER_H_
-#define ASCENDC_PAD_CIRCULAR_GATHER_H_
+#ifndef MATRIX_SET_DIAG_SCATTER_H_
+#define MATRIX_SET_DIAG_SCATTER_H_
 
 #include "kernel_operator.h"
 #include "matrix_set_diag_struct.h"
