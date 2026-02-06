@@ -266,8 +266,7 @@ __aicore__ inline void IsinPartV1<T>::Compute()
             GMout(pre, j-1);
             gmOutTriggered = 1;
             oneceTriggered = 1;
-        }
-        else if (j > pre && valueGmCache[j] != valueGmCache[pre]) {
+        } else if (j > pre && valueGmCache[j] != valueGmCache[pre]) {
             gmOutTriggered = 0;
             pre = j;
         }
