@@ -21,6 +21,7 @@
 #include "op_kernel/platform_util.h"
 #include "../../sort/arch35/util_type_simd.h"
 #include <algorithm>
+#include "util_type_simd.h"
 
 using namespace AscendC;
 
@@ -42,6 +43,8 @@ struct MergeSortWithIndex : public MergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, 
                                                         uint64_t tileOffset, uint32_t currTileSize, uint32_t oneCoreRowNum);
 
 public:
+    const int32_t INT_32_MIN_VALUE = -2147483648;
+    const int64_t  INT_64_MIN_VALUE = 0x8000000000000000LL;
     GlobalTensor<INDEX_TYPE> presetIndexGm_;
     // merge sort kernel
     KernelVbsMergeSortWithIndex<T, CONVERT_TYPE, IS_LARGEST> vbsSortMe;
@@ -87,9 +90,8 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
     AscendC::LocalTensor<uint32_t> tmpSortedValueIndexLocal;
     // offset
     uint64_t tileOffset = tileId * this->numTileData_ * this->oneCoreRowNum_;
-    if  (is_same<int32_t, INDEX_TYPE>::value) {
+    if  (is_same<int64_t, INDEX_TYPE>::value) {
         // int32 index
-            // copy data and presetIndices
         this->CopyDataIn(inputX, presetIndices, sortedValueIndexLocal, tileOffset, this->numTileData_, nowCoreRealRowNum);
         AscendC::LocalTensor<T> xLocal = this->inQueueX_.template DeQue<T>();
         tmpSortedValueIndexLocal = sortedValueIndexLocal.template ReinterpretCast<uint32_t>();
@@ -101,7 +103,7 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
                                     nowCoreRealRowNum);
         }
         this->outValueQueue_.template EnQue<T>(sortedValueLocal);
-        this->outIndexQueue_.template EnQue<uint32_t>(sortedValueIndexLocal);
+        this->outIndexQueue_.template EnQue<INDEX_TYPE>(sortedValueIndexLocal);
         this->inQueueX_.FreeTensor(xLocal);
         // copy result out
         uint64_t gmOffset =
@@ -146,18 +148,21 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
 {
     AscendC::LocalTensor<T> inputValueLocal = this->inQueueXValue_.template DeQue<T>();
     AscendC::LocalTensor<INDEX_TYPE> inputIndexLocal = this->inQueueXInt64Index_.template DeQue<INDEX_TYPE>();
+
     AscendC::LocalTensor<T> sortedValueLocal = this->outPutValueQueue_.template AllocTensor<T>();    
     AscendC::LocalTensor<uint32_t> sortedIndexLocal = this->outIdxQueue_.template AllocTensor<uint32_t>();
 
     uint32_t oneCoreRealTotalNum = currTileSize * oneCoreRowNum; 
+    LocalTensor<uint8_t> shareTmpBuffer = this->tmpSortApiUbSpace_.template Get<uint8_t>();
     if (IS_LARGEST) {
-        SortConfig sortConfigDesend{ SortType::RADIX_SORT, true };
+        // 这个地方要static constexpr!!!
+        static constexpr SortConfig sortConfigDesend{ SortType::RADIX_SORT, true };
         AscendC::Sort<T, false, sortConfigDesend>(sortedValueLocal, sortedIndexLocal, inputValueLocal,
-            this->radixSortApiNeedSpace_, static_cast<uint32_t>(oneCoreRealTotalNum));  
+            shareTmpBuffer, static_cast<uint32_t>(oneCoreRealTotalNum));  
     } else {
-        SortConfig sortConfigAscend{ SortType::RADIX_SORT, false };
+        static constexpr SortConfig sortConfigAscend{ SortType::RADIX_SORT, false };
         AscendC::Sort<T, false, sortConfigAscend>(sortedValueLocal, sortedIndexLocal, inputValueLocal,
-            this->radixSortApiNeedSpace_, static_cast<uint32_t>(oneCoreRealTotalNum));
+            shareTmpBuffer, static_cast<uint32_t>(oneCoreRealTotalNum));
     }
     this->outPutValueQueue_.FreeTensor(sortedValueLocal);
 
@@ -219,13 +224,13 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
 
     uint32_t currTileSizeAlign4Indice = ROUND_UP_AGLIN(currTileSize * sizeof(INDEX_TYPE)) / sizeof(INDEX_TYPE);
     uint32_t dstStride4Indice = ((aglinOneRowTileSize - currTileSizeAlign4Indice) * sizeof(INDEX_TYPE)) / UB_AGLIN_VALUE;
-    DataCopyPadExtParams<uint32_t> padParams4Indice;
+    DataCopyPadExtParams<INDEX_TYPE> padParams4Indice;
     padParams4Indice.isPad = true;
     padParams4Indice.rightPadding = currTileSizeAlign4Indice - currTileSize;
     padParams4Indice.paddingValue = static_cast<uint32_t>(0xffffffff);
     DataCopyExtParams dataCopyParam4Indice;
     dataCopyParam4Indice.blockCount = oneCoreRowNum;
-    dataCopyParam4Indice.blockLen = currTileSize * sizeof(uint32_t);
+    dataCopyParam4Indice.blockLen = currTileSize * sizeof(INDEX_TYPE);
     dataCopyParam4Indice.srcStride = 0;
     dataCopyParam4Indice.dstStride = dstStride4Indice;
     DataCopyPad(presetIndexLocal, presetIndices[tileOffset], dataCopyParam4Indice, padParams4Indice);
@@ -254,12 +259,17 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
     this->inQueueXValue_.EnQue(xLocal);
 
     LocalTensor<INDEX_TYPE> indexLocal = this->inQueueXInt64Index_.template AllocTensor<INDEX_TYPE>();
-    INDEX_TYPE defaultIndexValue = static_cast<uint64_t>(0xffffffffffffffff);;
+    INDEX_TYPE defaultIndexValue = 0;
+    if (is_same<int32_t, INDEX_TYPE>::value) {
+        defaultIndexValue = INT_32_MIN_VALUE;
+    } else {
+        defaultIndexValue = INT_64_MIN_VALUE;
+    }
     Duplicate(indexLocal, defaultIndexValue, localTensorLen);
     event_t eventIndexId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
     SetFlag<HardEvent::V_MTE2>(eventIndexId);
     WaitFlag<HardEvent::V_MTE2>(eventIndexId);
-    DataCopyPadExtParams<T> indexPadParams{ false, 0, 0, 0 };
+    DataCopyPadExtParams<INDEX_TYPE> indexPadParams{ false, 0, 0, 0 };
     DataCopyExtParams indexCopyParam;
     indexCopyParam.blockCount = oneCoreRowNum;
     indexCopyParam.blockLen = currTileSize * sizeof(INDEX_TYPE);
