@@ -49,4 +49,4 @@ REG_OP(StridedSliceV3)
     .OUTPUT(y, TensorType({BasicType(), DT_BOOL, DT_HIFLOAT8, DT_FLOAT8_E5M2, DT_FLOAT8_E4M3FN, DT_FLOAT8_E8M0}))
     .OP_END_FACTORY_REG(StridedSliceV3)
 } // namespace ge
-#endif // OP_PROTO_STRIDED_SLICE_V2_H_
+#endif // OP_PROTO_STRIDED_SLICE_V3_H_

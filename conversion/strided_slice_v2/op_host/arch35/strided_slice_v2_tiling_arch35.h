@@ -25,8 +25,6 @@
 #include "op_host/tiling_base.h"
 #include "register/tilingdata_base.h"
 #include "platform/platform_ascendc.h"
-//#include "../../../built-in/op_tiling/op_tiling_util.h"
-//#include "../../../../common/inc/op_api/op_util.h"
 #include "../../../strided_slice/op_host/arch35/strided_slice_tiling_arch35.h"
 
 namespace optiling {
