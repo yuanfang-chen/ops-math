@@ -34,6 +34,7 @@ constexpr uint16_t RESULT_ELEMENT_CNT = 4;
 static constexpr int64_t DOUBLE_BUFFER = 2;
 static constexpr int64_t PER_LOOP_ROWS = 32;
 constexpr int64_t ALIGNMENT_32 = 32;
+constexpr int64_t PrefixUbSize = 20 * 1024; // 每次计算前缀和使用的ub为8k，并行预留20k
 
 class StatelessRandomChoiceWithMask {
 public:
@@ -206,8 +207,8 @@ __aicore__ inline void StatelessRandomChoiceWithMask::Init(
         tiling_->randomWorkspaceSize);
 
     count_ = countGM_.GetValue(0);
-    pipe_->InitBuffer(queOut_, DOUBLE_BUFFER, tiling_->ubSize / DOUBLE_BUFFER / QUE_NUM);
-    pipe_->InitBuffer(xBuf_, tiling_->ubSize / DOUBLE_BUFFER / QUE_NUM);
+    pipe_->InitBuffer(queOut_, DOUBLE_BUFFER, (tiling_->ubSize - PrefixUbSize) / DOUBLE_BUFFER);
+    pipe_->InitBuffer(xBuf_, PrefixUbSize);
 }
 
 __aicore__ inline void StatelessRandomChoiceWithMask::InitKeyAndCounter()
@@ -235,7 +236,7 @@ __aicore__ inline void StatelessRandomChoiceWithMask::GenRandomData(int64_t outp
     }
 
     auto alignFactor = Ops::Base::GetUbBlockSize() / valueSize;
-    int64_t ubFactor = Ops::Base::FloorAlign(tiling_->ubSize / (valueSize * DOUBLE_BUFFER), alignFactor);
+    int64_t ubFactor = Ops::Base::FloorAlign((tiling_->ubSize - PrefixUbSize) / (valueSize * DOUBLE_BUFFER), alignFactor);
     int64_t blockFactor = Ops::Base::CeilDiv(perCoreHandleRandomAlign, ubFactor);
     int64_t tailUbFactor = perCoreHandleRandomAlign - (blockFactor - 1) * ubFactor;
     auto tailCoreHandleRandom = outputNonzeroCount - (simdBlockNum - 1) * perCoreHandleRandomAlign;
@@ -369,7 +370,6 @@ __aicore__ inline void StatelessRandomChoiceWithMask::Skip(const uint64_t count)
 
 __aicore__ inline void StatelessRandomChoiceWithMask::CopyInCount(const int64_t offset, const int64_t count)
 {
-    PipeBarrier<PIPE_ALL>();
     LocalTensor<int64_t> countLocal = xBuf_.Get<int64_t>();
     DataCopyExtParams copyParams;
     copyParams.blockCount = 1;
@@ -424,13 +424,11 @@ __aicore__ inline void StatelessRandomChoiceWithMask::ComputePrefixSum(const int
 
 __aicore__ inline void StatelessRandomChoiceWithMask::CopyOutCount(const int64_t offset, const int64_t count)
 {
-    PipeBarrier<PIPE_ALL>();
     LocalTensor<int64_t> countLocal = xBuf_.Get<int64_t>();
     DataCopyExtParams copyParams;
     copyParams.blockCount = 1;
     copyParams.blockLen = static_cast<uint32_t>(count * sizeof(int64_t));
     DataCopyPad(workspaceNoZeroCount_[offset], countLocal, copyParams);
-    PipeBarrier<PIPE_ALL>();
 }
 
 __aicore__ inline void StatelessRandomChoiceWithMask::CopyRandomToWorkspace(const int64_t offset, const int64_t count)
