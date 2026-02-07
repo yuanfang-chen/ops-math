@@ -18,13 +18,13 @@
 #include "arch35/radix_sort_with_index_single_block.h"
 
 using namespace AscendC;
+using namespace SortWithIndex;
 
 template <typename XType, typename ConvertType, typename UnsignedType, typename IndexType>
 __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR globalWorkGm,
                                         GM_ADDR tiling)
 {
     GET_TILING_DATA(tilingData, tiling);
-    REGISTER_TILING_DEFAULT(SortRegBaseTilingData);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
     bool isDescend = tilingData.isDescend > 0 ? true : false;
     bool isInt32Range = tilingData.isInInt32Range == 1 ? true : false;
@@ -34,11 +34,11 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_
         if (isDescend) {
             RadixSortWithIndexSingleBlock<XType, true, IndexType> radixSort;
             radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-            radixSort.ProcessSort();
+            radixSort.Process();
         } else {
             RadixSortWithIndexSingleBlock<XType, false, IndexType> radixSort;
             radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-            radixSort.ProcessSort();
+            radixSort.Process();
         }
         return;
     }
@@ -47,21 +47,21 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_
         if (isDescend) {
             RadixSortWithIndexMultiBlock<XType, UnsignedType, true, int32_t, IndexType> radixSort;
             radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-            radixSort.ProcessSort();
+            radixSort.Process();
         } else {
             RadixSortWithIndexMultiBlock<XType, UnsignedType, false, int32_t, IndexType> radixSort;
             radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-            radixSort.ProcessSort();
+            radixSort.Process();
         }
     } else {
         if (isDescend) {
             RadixSortWithIndexMultiBlock<XType, UnsignedType, true, int64_t, IndexType> radixSort;
             radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-            radixSort.ProcessSort();
+            radixSort.Process();
         } else {
             RadixSortWithIndexMultiBlock<XType, UnsignedType, false, int64_t, IndexType> radixSort;
             radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-            radixSort.ProcessSort();
+            radixSort.Process();
         }
     }
     
