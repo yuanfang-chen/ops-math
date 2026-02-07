@@ -34,10 +34,11 @@ public:
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex,
                                 GM_ADDR workspace, const SortWithIndexTilingDataSimt* tilingData, TPipe* pipe);
     __aicore__ inline void Process() override;
-    __aicore__ inline void ProcessMultiBlock(GlobalTensor<XType> xGm, GlobalTensor<IndexType> indexGm, uint64_t gmOffset, uint64_t loopRound);
 
 private:
     __aicore__ inline void ParserTilingData();
+    __aicore__ inline void ProcessMultiBlock(GlobalTensor<XType> xGm, GlobalTensor<uint32_t> indexGm, uint64_t gmOffset, uint64_t loopRound);
+    __aicore__ inline void ComputeOnePass(uint32_t round, uint64_t sortLoopRound, GlobalTensor<XType> inputXGm, GlobalTensor<uint32_t> indexGm);
     __aicore__ inline void ScatterKeysGlobal(LocalTensor<XType> xInputValueLocal, LocalTensor<uint32_t> sortedIndexLocal,
                                              LocalTensor<int32_t> xInputIndexLocal,
                                              LocalTensor<uint8_t> inputX8BitValue,
@@ -45,6 +46,7 @@ private:
                                              LocalTensor<int32_t> blockDataInGlobalPos, uint32_t sortRound,
                                              uint32_t tileDataStart, uint32_t cureTileSize);
 private:
+    const SortWithIndexTilingDataSimt* tilingData_;
     GlobalTensor<IndexType> indexGm_;
     static constexpr SortConfig sortConfigMuti_AAAAAA{SortType::RADIX_SORT, false};  
 };
@@ -55,7 +57,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 {
     this->blockIdx_ = GetBlockIdx();
     this->pipe_ = pipe;
-    this->tilingData_ = tilingData;
+    tilingData_ = tilingData;
     ParserTilingData();
     this->realCoreNum_ = GetBlockNum();
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) {
@@ -194,72 +196,72 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
                 break;
             }
             uint32_t currTileSize = SortGetMin<uint32_t>(remainTileDataNum, this->numTileData_);
-            LocalTensor<XType> xLocal = this->inQueueX_.AllocTensor<XType>();
-            LocalTensor<uint32_t> xIndexLocal = this->inQueueIndex_.AllocTensor<uint32_t>();
+            LocalTensor<XType> xLocal = this->inQueueX_.template AllocTensor<XType>();
+            LocalTensor<uint32_t> xIndexLocal = this->inQueueIndex_.template AllocTensor<uint32_t>();
             if (sortRound == 0) {
-                CopyDataIn<XType>(inputXGm[xUnsortOffset], xLocal, tileOffset, currTileSize);
-                CopyIndexDataIn<IndexType>(indexGm[xUnsortOffset * this->factor_], xIndexLocal, tileOffset * this->factor_, currTileSize);
+                this->CopyDataIn<XType>(inputXGm[xUnsortOffset], xLocal, tileOffset, currTileSize);
+                this->CopyIndexDataIn<IndexType>(indexGm[xUnsortOffset * this->factor_], xIndexLocal, tileOffset * this->factor_, currTileSize);
             } else {
-                CopyDataIn<XType>(this->inputXDbGm_.Current()[xUnsortOffset], xLocal, tileOffset, currTileSize);
-                CopyIndexDataIn<IndexType>(this->idxDbGm_.Current()[xUnsortOffset * this->factor_], xIndexLocal, tileOffset * this->factor_, currTileSize);
+                this->CopyDataIn<XType>(this->inputXDbGm_.Current()[xUnsortOffset], xLocal, tileOffset, currTileSize);
+                this->CopyIndexDataIn<IndexType>(this->idxDbGm_.Current()[xUnsortOffset * this->factor_], xIndexLocal, tileOffset * this->factor_, currTileSize);
             }
-            this->inQueueX_.EnQue(xLocal);
-            xLocal = this->inQueueX_.DeQue<XType>();
-            this->inQueueIndex_.EnQue(xIndexLocal);
-            xIndexLocal = this->inQueueIndex_.DeQue<uint32_t>();
+            this->inQueueX_.template EnQue(xLocal);
+            xLocal = this->inQueueX_.template DeQue<XType>();
+            this->inQueueIndex_.template EnQue(xIndexLocal);
+            xIndexLocal = this->inQueueIndex_.template DeQue<uint32_t>();
             // get block hist/excusive
-            LocalTensor<uint8_t> inputX8Ub = this->inputB8Que_.AllocTensor<uint8_t>();
-            LocalTensor<uint16_t> blockExcusiveUb = this->blockExcusiveInQue_.AllocTensor<uint16_t>();
-            LocalTensor<uint16_t> blockHistUb = this->blockHistInQue_.AllocTensor<uint16_t>();
-            DataCopyWorkSpaceToUb(inputX8Ub, blockExcusiveUb, blockHistUb, unSortId, tileId, currTileSize);
-            this->blockHistInQue_.EnQue(blockHistUb);
-            this->blockExcusiveInQue_.EnQue(blockExcusiveUb);
-            this->inputB8Que_.EnQue<QuePosition::VECIN, QuePosition::VECCALC>(inputX8Ub);
-            inputX8Ub = this->inputB8Que_.DeQue<QuePosition::VECIN, QuePosition::VECCALC, uint8_t>();
-            blockHistUb = this->blockHistInQue_.DeQue<uint16_t>();
+            LocalTensor<uint8_t> inputX8Ub = this->inputB8Que_.template AllocTensor<uint8_t>();
+            LocalTensor<uint16_t> blockExcusiveUb = this->blockExcusiveInQue_.template AllocTensor<uint16_t>();
+            LocalTensor<uint16_t> blockHistUb = this->blockHistInQue_.template AllocTensor<uint16_t>();
+            this->DataCopyWorkSpaceToUb(inputX8Ub, blockExcusiveUb, blockHistUb, unSortId, tileId, currTileSize);
+            this->blockHistInQue_.template EnQue(blockHistUb);
+            this->blockExcusiveInQue_.template EnQue(blockExcusiveUb);
+            this->inputB8Que_.template EnQue<QuePosition::VECIN, QuePosition::VECCALC>(inputX8Ub);
+            inputX8Ub = this->inputB8Que_.template DeQue<QuePosition::VECIN, QuePosition::VECCALC, uint8_t>();
+            blockHistUb = this->blockHistInQue_.template DeQue<uint16_t>();
 
             LocalTensor<XRangeType> blockHistFlagUb = this->blockHistFlagUbQue_.AllocTensor<XRangeType>();
-            ScatterBlockHist2Global(blockHistUb, blockHistFlagUb, globalHistGmWkTmp_, tileId, sortRound);
+            this->ScatterBlockHist2Global(blockHistUb, blockHistFlagUb, globalHistGmWkTmp_, tileId, sortRound);
 
             // need add static
             // get sort need buffer
-            LocalTensor<uint8_t> shareTmpBuffer = this->tmpUb_.Get<uint8_t>();
-            AscendC::LocalTensor<uint32_t> sortedValueIndexLocal = this->outIdxQueue_.AllocTensor<uint32_t>();
-            AscendC::LocalTensor<uint8_t> sortedValueLocal = this->outValueQueue_.AllocTensor<uint8_t>();
+            LocalTensor<uint8_t> shareTmpBuffer = this->tmpUb_.template Get<uint8_t>();
+            AscendC::LocalTensor<uint32_t> sortedValueIndexLocal = this->outIdxQueue_.template AllocTensor<uint32_t>();
+            AscendC::LocalTensor<uint8_t> sortedValueLocal = this->outValueQueue_.template AllocTensor<uint8_t>();
             AscendC::Sort<uint8_t, false, sortConfigMuti>(sortedValueLocal, sortedValueIndexLocal, inputX8Ub,
                 shareTmpBuffer, static_cast<uint32_t>(currTileSize));
-            this->outValueQueue_.FreeTensor(sortedValueLocal);
-            this->outIdxQueue_.EnQue<uint32_t>(sortedValueIndexLocal);
+            this->outValueQueue_.template FreeTensor(sortedValueLocal);
+            this->outIdxQueue_.template EnQue<uint32_t>(sortedValueIndexLocal);
             AscendC::LocalTensor<uint32_t> ubFlagTensor = this->blockUbFlagQue_.AllocTensor<uint32_t>();
             // not first tile
             LocalTensor<XRangeType> blockHistFlagUb1 = this->blockHistFlagUbQue_.AllocTensor<XRangeType>();
             LocalTensor<uint32_t> blockHistFlagUb1Tmp = blockHistFlagUb1.template ReinterpretCast<uint32_t>();
             if (tileId > 0) {
                 // get key=xxx which block id less and equal to now
-                LookbackGlobal(blockHistFlagUb1, this->globalHistGmWkTmp_, ubFlagTensor, tileId, sortRound);
+                this->LookbackGlobal(blockHistFlagUb1, this->globalHistGmWkTmp_, ubFlagTensor, tileId, sortRound);
             }
-            this->blockUbFlagQue_.FreeTensor(ubFlagTensor);
+            this->blockUbFlagQue_.template FreeTensor(ubFlagTensor);
             // not last tile
             if (tileId < (lastDimTileNum_ - 1)) {
                 // add prefix mask to block hist. 打上OK状态位，高2bit
-                AddPrevfixMask(blockHistFlagUb1, this->globalHistGmWkTmp_, tileId, sortRound);
+                this->AddPrevfixMask(blockHistFlagUb1, this->globalHistGmWkTmp_, tileId, sortRound);
             }
-            this->blockHistFlagUbQue_.FreeTensor(blockHistFlagUb1);
+            this->blockHistFlagUbQue_.template FreeTensor(blockHistFlagUb1);
            
-            sortedValueIndexLocal = this->outIdxQueue_.DeQue<uint32_t>();
-            AscendC::LocalTensor<XRangeType> blockDataInGlobalPos = this->blockUbFlagQue_.AllocTensor<XRangeType>();
-            blockExcusiveUb = this->blockExcusiveInQue_.DeQue<uint16_t>();
-            LocalTensor<uint32_t> blockHistFlagUb2 = this->blockHistFlagUbQue_.AllocTensor<uint32_t>();
+            sortedValueIndexLocal = this->outIdxQueue_.template DeQue<uint32_t>();
+            AscendC::LocalTensor<XRangeType> blockDataInGlobalPos = this->blockUbFlagQue_.template AllocTensor<XRangeType>();
+            blockExcusiveUb = this->blockExcusiveInQue_.template DeQue<uint16_t>();
+            LocalTensor<uint32_t> blockHistFlagUb2 = this->blockHistFlagUbQue_.template AllocTensor<uint32_t>();
             ScatterKeysGlobal(xLocal, sortedValueIndexLocal, xIndexLocal, inputX8Ub, blockExcusiveUb, blockDataInGlobalPos,
                 blockHistFlagUb2, blockHistUb, sortRound, tileDataStart, currTileSize);
-            this->inQueueIndex_.FreeTensor(xIndexLocal);
-            this->blockHistFlagUbQue_.FreeTensor(blockHistFlagUb2);
-            this->inQueueX_.FreeTensor(xLocal);
-            this->inputB8Que_.FreeTensor(inputX8Ub);
-            this->blockHistInQue_.FreeTensor(blockHistUb);
-            this->blockUbFlagQue_.FreeTensor(blockDataInGlobalPos);
-            this->blockExcusiveInQue_.FreeTensor(blockExcusiveUb);
-            this->outIdxQueue_.FreeTensor(sortedValueIndexLocal);
+            this->inQueueIndex_.template FreeTensor(xIndexLocal);
+            this->blockHistFlagUbQue_.template FreeTensor(blockHistFlagUb2);
+            this->inQueueX_.template FreeTensor(xLocal);
+            this->inputB8Que_.template FreeTensor(inputX8Ub);
+            this->blockHistInQue_.template FreeTensor(blockHistUb);
+            this->blockUbFlagQue_.template FreeTensor(blockDataInGlobalPos);
+            this->blockExcusiveInQue_.template FreeTensor(blockExcusiveUb);
+            this->outIdxQueue_.template FreeTensor(sortedValueIndexLocal);
         }
         this->idxDbGm_.selector_ ^= 1;
         this->inputXDbGm_.selector_ ^= 1;
