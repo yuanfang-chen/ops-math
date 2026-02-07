@@ -21,6 +21,7 @@
 #include "op_kernel/platform_util.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "util_type_simd.h"
+#include "sort_tiling_data.h"
 
 namespace Sort {
 using namespace AscendC;
