@@ -232,16 +232,16 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
             AscendC::LocalTensor<uint32_t> ubFlagTensor = this->blockUbFlagQue_.AllocTensor<uint32_t>();
             // not first tile
             LocalTensor<XRangeType> blockHistFlagUb1 = this->blockHistFlagUbQue_.AllocTensor<XRangeType>();
-            LocalTensor<uint32_t> blockHistFlagUb1Tmp = this->blockHistFlagUb1.template ReinterpretCast<uint32_t>();
+            LocalTensor<uint32_t> blockHistFlagUb1Tmp = blockHistFlagUb1.template ReinterpretCast<uint32_t>();
             if (tileId > 0) {
                 // get key=xxx which block id less and equal to now
-                LookbackGlobal(blockHistFlagUb1, globalHistGmWkTmp_, ubFlagTensor, tileId, sortRound);
+                LookbackGlobal(blockHistFlagUb1, this->globalHistGmWkTmp_, ubFlagTensor, tileId, sortRound);
             }
             this->blockUbFlagQue_.FreeTensor(ubFlagTensor);
             // not last tile
             if (tileId < (lastDimTileNum_ - 1)) {
                 // add prefix mask to block hist. 打上OK状态位，高2bit
-                AddPrevfixMask(blockHistFlagUb1, globalHistGmWkTmp_, tileId, sortRound);
+                AddPrevfixMask(blockHistFlagUb1, this->globalHistGmWkTmp_, tileId, sortRound);
             }
             this->blockHistFlagUbQue_.FreeTensor(blockHistFlagUb1);
            
