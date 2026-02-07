@@ -36,6 +36,7 @@ public:
     __aicore__ inline void ProcessMultiBlock(GlobalTensor<XType> xGm, GlobalTensor<IndexType> indexGm, uint64_t gmOffset, uint64_t loopRound);
 
 private:
+    __aicore__ inline void ParserTilingData();
     __aicore__ inline void ScatterKeysGlobal(LocalTensor<XType> xInputValueLocal, LocalTensor<uint32_t> sortedIndexLocal,
                                              LocalTensor<int32_t> xInputIndexLocal,
                                              LocalTensor<uint8_t> inputX8BitValue,
