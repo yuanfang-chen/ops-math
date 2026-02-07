@@ -18,6 +18,7 @@
 #include "kernel_operator.h"
 #include "merge_sort_simd.h"
 #include "../../sort/arch35/util_type_simd.h"
+#include "util_type_simd.h"
 
 using namespace AscendC;
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>

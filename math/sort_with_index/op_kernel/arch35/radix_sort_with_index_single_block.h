@@ -168,8 +168,8 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
     AscendC::LocalTensor<IndexType> xIndexLocal = inQueueIndex_.template DeQue<IndexType>();
     AscendC::LocalTensor<uint8_t> shareTmpBuffer = sortedShareMemTbuf_.template Get<uint8_t>();
     // need add static
-    AscendC::Sort<XType, uint32_t, false, sortConfigSingle_AAAAAA>(sortedValueLocal, sortedValueIndexLocal, xLocal,
-                                                               xIndexLocal, shareTmpBuffer, currTileSize);
+    AscendC::Sort<XType, IndexType, false, sortConfigSingle_AAAAAA>(sortedValueLocal, sortedValueIndexLocal, xLocal,
+                                                               xIndexLocal, shareTmpBuffer, currTileSize);                                                      
     PipeBarrier<PIPE_ALL>();
     yQueue_.template EnQue<XType>(sortedValueLocal);
     sortedIndexQueue_.template EnQue<IndexType>(sortedValueIndexLocal);
