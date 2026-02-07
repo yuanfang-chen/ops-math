@@ -12,9 +12,9 @@
 #include "gtest/gtest.h"
 
 #include "../../../op_host/op_api/aclnn_slice_v2.h"
-#include "op_api_ut_common/op_api_ut.h"
-#include "op_api_ut_common/scalar_desc.h"
-#include "op_api_ut_common/tensor_desc.h"
+#include "../../../../../tests/ut/op_api/op_api_ut_common/inc/op_api_ut_common/op_api_ut.h"
+#include "../../../../../tests/ut/op_api/op_api_ut_common/inc/op_api_ut_common/scalar_desc.h"
+#include "../../../../../tests/ut/op_api/op_api_ut_common/inc/op_api_ut_common/tensor_desc.h"
 
 using namespace std;
 
