@@ -19,6 +19,7 @@
 #include "merge_sort.h"
 #include "merge_sort_with_index_simd.h"
 #include "op_kernel/platform_util.h"
+#include "../../sort/arch35/util_type_simd.h"
 #include <algorithm>
 
 using namespace AscendC;
@@ -114,6 +115,30 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
     }
 }
 
+template <typename T, typename INDEX_TYPE>
+__simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM)__aicore__ void CopyResultToGm(
+    uint64_t tileOffset, 
+    uint32_t currTileSize,
+    uint32_t oneCoreRowNum, 
+    uint32_t oneCoreRealTotalNum, 
+    uint32_t loopOffset, 
+    __ubuf__ T *inputValueLocalAddr,            // 输入的value
+    __ubuf__ INDEX_TYPE *inputIndexLocalAddr,   // 输入的index
+    __ubuf__ uint16_t *posLocalTensorAddr,      // 每个数在核内每行的位置
+    __ubuf__ uint32_t *sortedIndexLocalAddr,    // 排序之后的索引
+    __gm__ volatile T *valueGmAddr,             // 输出workspcae的value
+    __gm__ volatile INDEX_TYPE *indexGmAddr)    // 输出workspace的index
+{
+    for (int i = Simt::GetThreadIdx(); i < oneCoreRealTotalNum; i += THREAD_DIM_NUM) {
+        uint32_t localSortedPosition = static_cast<uint32_t>(sortedIndexLocalAddr[i]);
+        uint32_t rowOffset = (localSortedPosition / oneCoreRowNum) * oneCoreRowNum;
+        uint32_t dataFinalGlobalPos = loopOffset + tileOffset + rowOffset +  posLocalTensorAddr[i];
+        // store to gm
+        valueGmAddr[dataFinalGlobalPos] = inputValueLocalAddr[localSortedPosition];
+        indexGmAddr[dataFinalGlobalPos] = inputIndexLocalAddr[localSortedPosition];
+    }
+}
+
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
 __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::RadixSortProcess4Index64Case(
     GlobalTensor<T> outValueGm, GlobalTensor<INDEX_TYPE> outIndexGm, uint64_t tileOffset, 
@@ -165,29 +190,6 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
         (__gm__ INDEX_TYPE *)(outIndexGm.GetPhyAddr()));      
 }
 
-template <typename T, typename INDEX_TYPE>
-__simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM)__aicore__ void CopyResultToGm(
-    uint64_t tileOffset, 
-    uint32_t currTileSize,
-    uint32_t oneCoreRowNum, 
-    uint32_t oneCoreRealTotalNum, 
-    uint32_t loopOffset, 
-    __ubuf__ T *inputValueLocalAddr,            // 输入的value
-    __ubuf__ INDEX_TYPE *inputIndexLocalAddr,   // 输入的index
-    __ubuf__ uint16_t *posLocalTensorAddr,      // 每个数在核内每行的位置
-    __ubuf__ uint32_t *sortedIndexLocalAddr,    // 排序之后的索引
-    __gm__ volatile T *valueGmAddr,             // 输出workspcae的value
-    __gm__ volatile INDEX_TYPE *indexGmAddr)    // 输出workspace的index
-{
-    for (int i = Simt::GetThreadIdx(); i < oneCoreRealTotalNum; i += THREAD_DIM_NUM) {
-        uint32_t localSortedPosition = static_cast<uint32_t>(sortedIndexLocalAddr[i]);
-        uint32_t rowOffset = (localSortedPosition / oneCoreRowNum) * oneCoreRowNum;
-        uint32_t dataFinalGlobalPos = loopOffset + tileOffset + rowOffset +  posLocalTensorAddr[i];
-        // store to gm
-        valueGmAddr[dataFinalGlobalPos] = inputValueLocalAddr[localSortedPosition];
-        indexGmAddr[dataFinalGlobalPos] = inputIndexLocalAddr[localSortedPosition];
-    }
-}
 
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
 __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::CopyDataIn(

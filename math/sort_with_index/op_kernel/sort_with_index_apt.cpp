@@ -24,6 +24,7 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_
                                         GM_ADDR tiling)
 {
     GET_TILING_DATA(tilingData, tiling);
+    REGISTER_TILING_DEFAULT(SortRegBaseTilingData);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
     bool isDescend = tilingData.isDescend > 0 ? true : false;
     bool isInt32Range = tilingData.isInInt32Range == 1 ? true : false;

@@ -14,7 +14,7 @@
 #ifndef SORT_WITH_INDEX_MERGE_SORT_SIMD_H
 #define SORT_WITH_INDEX_MERGE_SORT_SIMD_H
 #include "kernel_operator.h"
-#include "util_type_simd.h"
+#include "../../sort/arch35/util_type_simd.h"
 #include "constant_var_simd.h"
 
 using namespace AscendC;

@@ -21,6 +21,7 @@
 #include "constant_var_simd.h"
 #include "../../sort/arch35/sort_radix_sort_more_core.h"
 #include "../../sort/arch35/sort_tiling_data.h"
+#include "../../sort/arch35/util_type_simd.h"
 
 namespace SortWithIndex {
 
@@ -72,7 +73,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) {
         wkOffset = wkOffset * Sort::CONST_2;
     }
-    wkOffset = CeilDivMul(wkOffset, oneBlockNumB32);
+    wkOffset = this->CeilDivMul(wkOffset, oneBlockNumB32);
     this->excusiveBinsGmWk_.SetGlobalBuffer((__gm__ uint32_t *)workspace, wkOffset);
     wkOffset = wkOffset * sizeof(uint32_t);
 
@@ -80,7 +81,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) {
         histOffset = histOffset * Sort::CONST_2;
     }
-    histOffset = CeilDivMul(histOffset, oneBlockNumB32);
+    histOffset = this->CeilDivMul(histOffset, oneBlockNumB32);
     this->globalHistGmWk_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), histOffset);
     wkOffset = wkOffset + histOffset * sizeof(uint32_t);
 
@@ -91,25 +92,25 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     wkOffset = wkOffset + histTileOffset * sizeof(uint16_t);
 
     uint64_t xB8Offset = this->lastDimTileNum_ * this->numTileData_ * this->unsortedDimParallel_;
-    xB8Offset = CeilDivMul(xB8Offset, this->oneBlock_);
+    xB8Offset = this->CeilDivMul(xB8Offset, this->oneBlock_);
     this->xB8GmWk_.SetGlobalBuffer((__gm__ uint8_t *)(workspace + wkOffset), xB8Offset);
     wkOffset = wkOffset + xB8Offset * sizeof(uint8_t);
 
-    dbOffset = this->totalDataNum_ * this->unsortedDimParallel_;
-    dbOffset = CeilDivMul(dbOffset * sizeof(XType), this->oneBlock_) / sizeof(XType);
+    uint64_t dbOffset = this->totalDataNum_ * this->unsortedDimParallel_;
+    dbOffset = this->CeilDivMul(dbOffset * sizeof(XType), this->oneBlock_) / sizeof(XType);
     this->outValueDbWK_.SetGlobalBuffer((__gm__ XType *)(workspace + wkOffset), dbOffset);
 
-    pipe_->InitBuffer(this->inQueueX_, 1, this->numTileData_ * sizeof(XType));
-    pipe_->InitBuffer(this->inQueueIndex_, 1, this->numTileData_ * sizeof(XRangeType));
-    pipe_->InitBuffer(this->inQueueGlobalHist_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
-    pipe_->InitBuffer(this->outValueQueue_, 1, this->numTileData_);
-    pipe_->InitBuffer(this->blockExcusiveInQue_, 1, Sort::RADIX_SORT_NUM * sizeof(uint16_t));
-    pipe_->InitBuffer(this->blockHistInQue_, 1, Sort::RADIX_SORT_NUM * sizeof(uint16_t));
-    pipe_->InitBuffer(this->blockUbFlagQue_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
-    pipe_->InitBuffer(this->inputB8Que_, 1, this->numTileData_);
-    pipe_->InitBuffer(this->outIdxQueue_, 1, this->numTileData_ * sizeof(uint32_t));
-    pipe_->InitBuffer(this->tmpUb_, this->tmpUbSize_);
-    pipe_->InitBuffer(this->blockHistFlagUbQue_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
+    this->pipe_->InitBuffer(this->inQueueX_, 1, this->numTileData_ * sizeof(XType));
+    this->pipe_->InitBuffer(this->inQueueIndex_, 1, this->numTileData_ * sizeof(XRangeType));
+    this->pipe_->InitBuffer(this->inQueueGlobalHist_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
+    this->pipe_->InitBuffer(this->outValueQueue_, 1, this->numTileData_);
+    this->pipe_->InitBuffer(this->blockExcusiveInQue_, 1, Sort::RADIX_SORT_NUM * sizeof(uint16_t));
+    this->pipe_->InitBuffer(this->blockHistInQue_, 1, Sort::RADIX_SORT_NUM * sizeof(uint16_t));
+    this->pipe_->InitBuffer(this->blockUbFlagQue_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
+    this->pipe_->InitBuffer(this->inputB8Que_, 1, this->numTileData_);
+    this->pipe_->InitBuffer(this->outIdxQueue_, 1, this->numTileData_ * sizeof(uint32_t));
+    this->pipe_->InitBuffer(this->tmpUb_, this->tmpUbSize_);
+    this->pipe_->InitBuffer(this->blockHistFlagUbQue_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
 
     this->globalHistGmWkTmp_ = this->globalHistGmWk_.template ReinterpretCast<XRangeType>();
     this->excusiveBinsGmWkTmp_ = this->excusiveBinsGmWk_.template ReinterpretCast<XRangeType>();   
