@@ -36,7 +36,7 @@ OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
     OpTilingConfig config;
     config.inputCheckRules = {
         // 输入索引:  dtype列表，shapeSize，dim_num
-        {0, {{ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}, -1, {1, 2, 3, 4, 5, 6, 7, 8}, nullptr}}, // shape
+        {0, {{ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}, -1, {1, 2, 3, 4, 5, 6, 7, 8}, nullptr}}, // x
         {1, {{ge::DT_UINT8, ge::DT_BOOL}, -1, {1}, nullptr}},                                      // mask
         {2, {{ge::DT_FLOAT, ge::DT_FLOAT16}, 1, {1}, nullptr}},                                    // keep_prob
     };
