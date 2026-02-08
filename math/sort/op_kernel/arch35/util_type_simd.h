@@ -15,7 +15,7 @@
 #ifndef UTIL_TYPE_SIMD_H
 #define UTIL_TYPE_SIMD_H
 #include "kernel_operator.h"
-#include "util/platform_util.h"
+#include "op_kernel/platform_util.h"
 
 __aicore__ inline uint32_t ROUND_UP_AGLIN(uint32_t x)
 {
