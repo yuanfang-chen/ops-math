@@ -18,7 +18,7 @@
         },
         {
           "name": "diagonal",
-          "index": 0,
+          "index": 1,
           "dtype": "int8",
           "format": "ND",
           "paramType": "required",
@@ -61,7 +61,7 @@
         },
         {
           "name": "diagonal",
-          "index": 0,
+          "index": 1,
           "dtype": "int16",
           "format": "ND",
           "paramType": "required",
@@ -104,7 +104,7 @@
         },
         {
           "name": "diagonal",
-          "index": 0,
+          "index": 1,
           "dtype": "int32",
           "format": "ND",
           "paramType": "required",
@@ -147,7 +147,7 @@
         },
         {
           "name": "diagonal",
-          "index": 0,
+          "index": 1,
           "dtype": "int64",
           "format": "ND",
           "paramType": "required",
