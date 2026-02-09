@@ -18,6 +18,8 @@
 
 #include "kernel_operator.h"
 #include "matrix_set_diag_tilingdata.h"
+#include "op_kernel/platform_util.h"
+#include "op_kernel/math_util.h"
 
 namespace MSD {
 using namespace AscendC;
@@ -26,9 +28,13 @@ template <typename T>
 class MatrixSetDiagNoCutWScatter {
 private:
     constexpr static int32_t BUF_NUM = 2; // double buffer
-    constexpr static int32_t ALIGN_NUM = 32 / sizeof(T);
+    constexpr static uint32_t ALIGN_NUM = 32 / sizeof(T);
 
 private:
+    using RangeType_ = std::conditional_t<sizeof(T) <= sizeof(int16_t), int16_t, int32_t>;
+    using IdxType_ = std::conditional_t<sizeof(T) <= sizeof(int16_t), uint16_t, uint32_t>;
+    using CastType_ =
+        std::conditional_t<sizeof(T) == 1, std::conditional_t<std::is_same_v<T, uint8_t>, uint16_t, int16_t>, T>;
     TPipe* pipe_ = nullptr;
     GlobalTensor<T> inputGm_;
     GlobalTensor<T> diagonalGm_;
@@ -76,9 +82,9 @@ public:
         diagonalGm_.SetGlobalBuffer((__gm__ T*)diagonal);
         outputGm_.SetGlobalBuffer((__gm__ T*)y);
 
-        pipe_->InitBuffer(inQue_, BUF_NUM, CeilAlign(ubFactor_*tailAxisDataSize_, ALIGN_NUM));
-        pipe_->InitBuffer(diagQue_, BUF_NUM, CeilAlign(ubFactor_*diagLen_, ALIGN_NUM));
-        pipe_->InitBuffer(outQue_, BUF_NUM, CeilAlign(ubFactor_*tailAxisDataSize_, ALIGN_NUM));
+        pipe_->InitBuffer(inQue_, BUF_NUM, Ops::Base::CeilAlign(ubFactor_*tailAxisDataSize_, ALIGN_NUM));
+        pipe_->InitBuffer(diagQue_, BUF_NUM, Ops::Base::CeilAlign(ubFactor_*diagLen_, ALIGN_NUM));
+        pipe_->InitBuffer(outQue_, BUF_NUM, Ops::Base::CeilAlign(ubFactor_*tailAxisDataSize_, ALIGN_NUM));
     }
 
     __aicore__ inline void Process()
@@ -88,11 +94,16 @@ public:
         // 计算当前块的结束索引
         uint32_t endIdx = mergeDimSize_ / ubFactor_;
 
+        uint32_t curMergeDimIdx = 0;
+        uint32_t curMergeDimIdxEnd = 0;
+        uint32_t copyInNum = 0;
+        uint32_t diagNum = 0;
+
         for (uint32_t idx = startIdx; idx < endIdx; idx += coreNum_){
-            uint32_t curMergeDimIdx = idx * ubFactor_;
-            uint32_t curMergeDimIdxEnd = min(curMergeDimIdx + ubFactor_, mergeDimSize_);
-            uint32_t copyInNum = (curMergeDimIdxEnd - curMergeDimIdx) * tailAxisDataSize_;
-            uint32_t diagNum = diagLen_ * (curMergeDimIdxEnd - curMergeDimIdx);
+            curMergeDimIdx = idx * ubFactor_;
+            curMergeDimIdxEnd = min(curMergeDimIdx + ubFactor_, mergeDimSize_);
+            copyInNum = (curMergeDimIdxEnd - curMergeDimIdx) * tailAxisDataSize_;
+            diagNum = diagLen_ * (curMergeDimIdxEnd - curMergeDimIdx);
             CopyIn(curMergeDimIdx, curMergeDimIdxEnd, copyInNum, diagNum);
             LocalTensor<T> inLocal = inQue_.DeQue<T>();
             LocalTensor<T> diagLocal = diagQue_.DeQue<T>();
@@ -127,16 +138,32 @@ public:
         __VEC_SCOPE__
         {
             MicroAPI::RegTensor<T> diagReg;
-            MicroAPI::RegTensor<T> indexReg;
+            MicroAPI::RegTensor<RangeType_> indexReg;
+            MicroAPI::RegTensor<RangeType_> offsetReg1;
+            MicroAPI::RegTensor<RangeType_> offsetReg2;
+            MicroAPI::RegTensor<T> diagCastReg;
             MicroAPI::MaskReg mask;
             for (uint16_t i = 0; i < loopNum; i++) {
                 mask = MicroAPI::UpdateMask<T>(diagNum);
                 MicroAPI::LoadAlign(diagReg, diagPtr + i * vlLen_);
-                MicroAPI::Arange(indexReg, i * vlLen_);
-                MicroAPI::Muls(indexReg, i, xColNum_, mask);
-                MicroAPI::Adds(indexReg, indexReg, i, mask);
+                MicroAPI::Arange(indexReg, static_cast<RangeType_>(i * vlLen_));
+                MicroAPI::Duplicate(offsetReg1, diagLen_);
+                // 找到尾轴的索引
+                MicroAPI::Div(offsetReg1, indexReg, offsetReg1, mask);
+                // 找到在尾轴中的相对索引
+                MicroAPI::Muls(offsetReg2, offsetReg1, diagLen_, mask);
+                MicroAPI::Sub(offsetReg2, indexReg, offsetReg2, mask);
 
-                MicroAPI::Scatter(xLocalPtr, diagReg, indexReg, mask);
+                MicroAPI::Muls(indexReg, offsetReg2, xColNum_ + 1, mask);
+                MicroAPI::Muls(offsetReg1, offsetReg1 , xColNum_ * xRowNum_, mask);
+                MicroAPI::Add(indexReg, indexReg, offsetReg1, mask);
+                // 判断
+                if constexpr (sizeof(T) != sizeof(int8_t)) {
+                    MicroAPI::Scatter(xLocalPtr, diagReg, (MicroAPI::RegTensor<IdxType_> &)indexReg, mask);
+                } else {
+                    MicroAPI::UnPack((MicroAPI::RegTensor<CastType_> &)diagCastReg, diagReg);
+                    MicroAPI::Scatter(xLocalPtr, diagCastReg, (MicroAPI::RegTensor<IdxType_> &)indexReg, mask);
+                }
             }
         }
     }
