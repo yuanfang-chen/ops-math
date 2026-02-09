@@ -20,7 +20,7 @@ static constexpr int OUTPUT_INDICES_INDEX = 1;
 static constexpr int INPUT_X_INDEX = 0;
 using namespace ge;
 namespace ops {
-static bool InferShapeForTopKCommon(gert::InferShapeContext* context, int64_t k, const int64_t* dim) {
+static bool InferShapeForTopKCommon(gert::InferShapeContext* context, int64_t k) {
   const gert::Shape *input_x_shape = context->GetInputShape(INPUT_X_INDEX);
   OP_CHECK_NULL_WITH_CONTEXT(context, input_x_shape);
   size_t dim_size = input_x_shape->GetDimNum();
@@ -28,18 +28,8 @@ static bool InferShapeForTopKCommon(gert::InferShapeContext* context, int64_t k,
     OP_LOGE(context->GetNodeName(), "The dims_in size should more than 0!");
     return GRAPH_FAILED;
   }
+  // TopKV2算子，默认排序轴为尾轴，如果输入dim为其他轴，则应该在上层进行转换
   int64_t sorted_axis = dim_size - 1;
-
-  if (dim != nullptr) {
-    sorted_axis = *dim;
-    if (sorted_axis < 0) {
-      sorted_axis += dim_size;
-    }
-    if (sorted_axis >= static_cast<int64_t>(dim_size)) {
-      OP_LOGE(context->GetNodeName(), "Dim is out of shape size.");
-      return GRAPH_FAILED;
-    }
-  }
 
   gert::Shape *output_values_shape = context->GetOutputShape(OUTPUT_VALUES_INDEX);
   OP_CHECK_NULL_WITH_CONTEXT(context, output_values_shape);
@@ -71,11 +61,12 @@ static graphStatus InferShapeForTopKV2D(gert::InferShapeContext* context) {
   if (input_k_dtype == DT_INT32) {
     const int32_t *k = input_k_tensor->GetData<int32_t>();
     OP_CHECK_NULL_WITH_CONTEXT(context, k);
-    return InferShapeForTopKCommon(context, *k, dim);
+    OP_LOGD(context->GetNodeName(), "dim is %d", dim);
+    return InferShapeForTopKCommon(context, *k);
   } else if (input_k_dtype == DT_INT64) {
     const int64_t *k = input_k_tensor->GetData<int64_t>();
     OP_CHECK_NULL_WITH_CONTEXT(context, k);
-    return InferShapeForTopKCommon(context, *k, dim);
+    return InferShapeForTopKCommon(context, *k);
   } else {
     OP_LOGE(context->GetNodeName(), "The type of k Error!");
     return GRAPH_FAILED;
