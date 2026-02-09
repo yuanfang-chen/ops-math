@@ -28,7 +28,7 @@ class MatrixSetDiagSimt {
 public:
     __aicore__ inline MatrixSetDiagSimt(){};
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR diagonal, GM_ADDR y, const MatrixSetDiagTilingData* tilingData);
-    __aicore__ inline void Process(GM_ADDR tiling);
+    __aicore__ inline void Process();
 
 private:
     GlobalTensor<T> mInputGM_;    // GM x
@@ -59,7 +59,27 @@ __aicore__ inline void MatrixSetDiagSimt<T>::Init(
 }
 
 template <typename T>
-__aicore__ inline void MatrixSetDiagSimt<T>::Process(GM_ADDR tiling)
+__simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtCompute(
+    __gm__ T* inputGM, __gm__ T* diagonalGM, __gm__ volatile T* outputGM, uint32_t outputSize, uint32_t blockIdx,
+    uint32_t blockNum, uint64_t width, uint64_t height uint64_t lastDimSize, uint64_t diagLen)
+{
+    for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
+         idx += blockNum * Simt::GetThreadNum()) {
+        // TODO SIMT 除法性能很渣，需要做magic改造
+        uint32_t h = idx % width;
+        uint32_t w = (idx / width) % height;
+        if (h == w) { // set output from diagonal
+            uint32_t c = idx / lastDimSize;
+            uint32_t diagIdx = c * diagLen + h;
+            outputGM[idx] = diagonalGM[diagIdx];
+        } else { // set output from input
+            outputGM[idx] = inputGM[idx];
+        }
+    }
+}
+
+template <typename T>
+__aicore__ inline void MatrixSetDiagSimt<T>::Process()
 {
     uint32_t blockNum = GetBlockNum(); // 获取到核数
     if (mBlockIdx_ >= blockNum) {
@@ -73,27 +93,8 @@ __aicore__ inline void MatrixSetDiagSimt<T>::Process(GM_ADDR tiling)
 
     Simt::VF_CALL<SimtCompute<T>>(
         Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ T*)(mDiagonalGM_.GetPhyAddr()),
-        (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum);
-}
-
-template <typename T>
-__simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtCompute(
-    __gm__ T* inputGM, __gm__ T* diagonalGM, __gm__ volatile T* outputGM, uint32_t outputSize, uint32_t blockIdx,
-    uint32_t blockNum)
-{
-    for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
-         idx += blockNum * Simt::GetThreadNum()) {
-        // TODO SIMT 除法性能很渣，需要做magic改造
-        uint32_t h = idx % mHeight_;
-        uint32_t w = (idx / mHeight_) % mWidth_;
-        if (h == w) { // set output from diagonal
-            uint32_t c = idx / mLastDimsSize_;
-            uint32_t diagIdx = c * mDiagLen_ + h;
-            outputGM[idx] = diagonalGM[diagIdx];
-        } else { // set output from input
-            outputGM[idx] = inputGM[idx];
-        }
-    }
+        (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, mWidth_, mHeight_,
+        mLastDimsSize_, mDiagLen_);
 }
 
 } // namespace MSD
