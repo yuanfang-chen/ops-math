@@ -21,6 +21,7 @@
 #include "op_host/tiling_base.h"
 #include "drop_out_do_mask_v3_tiling_arch35.h"
 #include "drop_out_do_mask_v3_tiling_arch35.h"
+#include "util/fp16.h"
 
 using namespace ge;
 
