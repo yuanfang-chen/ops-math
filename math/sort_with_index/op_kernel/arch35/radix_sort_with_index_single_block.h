@@ -183,12 +183,10 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
     AscendC::DataCopyPad(yGm_[gmOffset + tileOffset], sortedValueOutLocal, dataCopyParamValue);
     yQueue_.FreeTensor(sortedValueOutLocal);
     // copy sorted value index
-    AscendC::LocalTensor<int32_t> sortedValueIndexOutLocal = sortedIndexQueue_.template DeQue<int32_t>();
+    AscendC::LocalTensor<IndexType> sortedValueIndexOutLocal = sortedIndexQueue_.template DeQue<IndexType>();
     AscendC::DataCopyExtParams dataCopyParamIndex{
-        static_cast<uint16_t>(1), static_cast<uint32_t>(currTileSize * sizeof(uint32_t) * oneCoreRowNum_), 0, 0,
-        0};
-    AscendC::DataCopyPad(indexGm_[gmOffset + tileOffset], sortedValueIndexOutLocal,
-                         dataCopyParamIndex);
+        static_cast<uint16_t>(1), static_cast<uint32_t>(currTileSize * sizeof(IndexType) * oneCoreRowNum_), 0, 0, 0};
+    AscendC::DataCopyPad(sortedIndexGm_[gmOffset + tileOffset], sortedValueIndexOutLocal, dataCopyParamIndex);
     sortedIndexQueue_.FreeTensor(sortedValueIndexOutLocal);
 }
 } // namespace
