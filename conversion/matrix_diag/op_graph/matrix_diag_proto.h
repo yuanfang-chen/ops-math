@@ -34,7 +34,7 @@ namespace ge {
  REG_OP(MatrixDiag)	 
      .INPUT(x, TensorType({BasicType(), DT_HIFLOAT8, DT_FLOAT8_E5M2, DT_FLOAT8_E4M3FN, DT_BOOL}))	 
      .OUTPUT(y, TensorType({BasicType(), DT_HIFLOAT8, DT_FLOAT8_E5M2, DT_FLOAT8_E4M3FN, DT_BOOL}))	 
-     .OP_END_FACTORY_REG(MatrixDiag)
-} // namespace ge
+     .OP_END_FACTORY_REG(MatrixDiag)	 
+ } // namespace ge
 
 #endif
