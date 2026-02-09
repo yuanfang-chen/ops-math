@@ -165,9 +165,26 @@ ge::graphStatus ArgCommonBaseTiling::GetDimension(bool withValue)
         OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, dimension);
         dimension_ = *dimension;
     } else {
-        OP_CHECK_IF(!(Ops::Base::GetConstInt(tilingContext_, INPUT_IDX_DIMENSION, dimension_)),
-                    OP_LOGE(tilingContext_->GetNodeName(), "get const data axis failed"),
-                    return ge::GRAPH_FAILED);
+        auto constTensor = tilingContext_->GetInputTensor(INPUT_IDX_DIMENSION);
+        OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, constTensor);
+        auto inputDescPtr = tilingContext_->GetInputDesc(INPUT_IDX_DIMENSION);
+        OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, inputDescPtr);
+        auto constDtype = inputDescPtr->GetDataType();
+        const void* constValue = nullptr;
+        if (constDtype == ge::DT_INT32) {
+            constValue = constTensor->GetData<int32_t>();
+        } else {
+            constValue = constTensor->GetData<int64_t>();
+        }
+        if (constValue == nullptr && xDimNum_ == 1) {
+            OP_LOGI(tilingContext_->GetNodeName(), "Dont get const data for dimension and the input shape len is %ld", xDimNum_);
+            dimension_ = 0;
+        } else {
+            OP_CHECK_IF(!(Ops::Base::GetConstInt(tilingContext_, INPUT_IDX_DIMENSION, dimension_)),
+                        OP_LOGE(tilingContext_->GetNodeName(), "get const data axis failed"),
+                        return ge::GRAPH_FAILED);
+        }
+        OP_LOGI(tilingContext_->GetNodeName(), "The dimension is %ld", dimension_);
     }
     if (dimension_ >= xDimNum_ || dimension_ + xDimNum_ < 0) {
         OP_LOGE(tilingContext_->GetNodeName(), "The dimension is invalid, dimension = %ld", dimension_);
