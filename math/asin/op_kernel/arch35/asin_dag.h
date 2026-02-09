@@ -74,7 +74,7 @@ struct AsinCustom : public Vec::ElemwiseBinaryOP<T, T, T> {
                 if constexpr (!std::is_same_v<T, float>) {
                     MicroAPI::Cast<float, T, castTraitFp16ToFp32>(vregInputX, vregInputX, mask);
                 }
-                computeAsin(vregOutput, vregInputX, mask);
+                ComputeAsin(vregOutput, vregInputX, mask);
                 if constexpr (!std::is_same_v<T, float>) {
                     MicroAPI::Cast<T, float, castTraitFp32ToFp16>(vregOutput, vregOutput, mask);
                 }
