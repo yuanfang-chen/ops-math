@@ -20,7 +20,7 @@
 #include "exe_graph/runtime/shape.h"
 #include "op_host/tiling_base.h"
 #include "drop_out_do_mask_v3_tiling_arch35.h"
-#include "util/fp16.h"
+#include "drop_out_do_mask_v3_tiling_arch35.h"
 
 using namespace ge;
 
@@ -39,7 +39,7 @@ OpTilingConfig DropOutDoMaskV3Tiling::BuildOpConfig()
         // 输入索引:  dtype列表，shapeSize，dim_num
         {0, {{ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}, -1, {1, 2, 3, 4, 5, 6, 7, 8}, nullptr}}, // shape
         {1, {{ge::DT_UINT8, ge::DT_BOOL}, -1, {1}, nullptr}},                                      // mask
-        {2, {{ge::DT_FLOAT, ge::DT_FLOAT16}, 1, {1}, nullptr}},                                    // keep_prob
+        {2, {{ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}, 1, {1}, nullptr}},                       // keep_prob
     };
 
     config.outputCheckRules = {
