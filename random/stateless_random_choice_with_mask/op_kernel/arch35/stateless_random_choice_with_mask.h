@@ -122,7 +122,7 @@ __simt_vf__ LAUNCH_BOUND(CORE_THREAD_NUM) __aicore__ inline void SimtPadOutput(
 }
 
 __simt_vf__ LAUNCH_BOUND(CORE_THREAD_NUM) __aicore__ inline void SimtCalcOutput(
-    __gm__ bool* inputGM, __gm__ int64_t* workspaceNonZeroCount, __gm__ volatile int32_t* outputGM,
+    __gm__ volatile bool* inputGM, __gm__ volatile int64_t* workspaceNonZeroCount, __gm__ volatile int32_t* outputGM,
     __gm__ volatile bool* maskGM, int64_t blockNum, int64_t outputLength, int64_t outputNonzeroCount,
     int64_t perThreadCalcCount)
 {
@@ -273,8 +273,8 @@ __aicore__ inline void StatelessRandomChoiceWithMask::FisherYatesShuffleAndSplit
         outGM = workSpaceOutput_;
     }
     Simt::VF_CALL<SimtCalcOutput>(
-        Simt::Dim3{CORE_THREAD_NUM}, (__gm__ bool*)(inputGM_.GetPhyAddr()),
-        (__gm__ int64_t*)(workspaceNoZeroCount_.GetPhyAddr()), (__gm__ volatile int32_t*)(outGM.GetPhyAddr()),
+        Simt::Dim3{CORE_THREAD_NUM}, (__gm__ volatile bool*)(inputGM_.GetPhyAddr()),
+        (__gm__ volatile int64_t*)(workspaceNoZeroCount_.GetPhyAddr()), (__gm__ volatile int32_t*)(outGM.GetPhyAddr()),
         (__gm__ volatile bool*)(maskGM_.GetPhyAddr()), tiling_->blockNum, outputLength, outputNonzeroCount,
         threadProNum_);
     Simt::VF_CALL<SimtPadOutput>(
@@ -376,7 +376,9 @@ __aicore__ inline void StatelessRandomChoiceWithMask::CopyInCount(const int64_t 
     copyParams.blockLen = static_cast<uint32_t>(count * sizeof(int64_t));
     DataCopyPadExtParams<int64_t> padParams = {false, 0, 0, 0};
     DataCopyPad(countLocal, workspaceNoZeroCount_[offset], copyParams, padParams);
-    PipeBarrier<PIPE_ALL>();
+    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+    SetFlag<HardEvent::MTE2_V>(eventId);
+    WaitFlag<HardEvent::MTE2_V>(eventId);
 }
 
 __aicore__ inline void StatelessRandomChoiceWithMask::ComputePrefixSum(const int64_t rows, const int64_t cols, const int64_t maxValue)
