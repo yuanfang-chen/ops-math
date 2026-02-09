@@ -63,9 +63,9 @@ public:
     TQue<QuePosition::VECOUT, 1> outPutValueQueue_;        // 存放调用Sort api之后输出的值
     TQue<QuePosition::VECOUT, 1> posMarkQueue_;         // 核内每个数的位置标识
     // 每个核要处理oneCoreRowNum_行数据, 每行数据都有一个计数器标识当前数在当前排序轴是第几个
-    TQue<QuePosition::VECOUT, 1> counterQueue_;         
-    TBuf<TPosition::VECCALC> tmpSortApiUbSpace_;  
-    
+    TQue<QuePosition::VECOUT, 1> counterQueue_;     
+    TBuf<TPosition::VECCALC> tmpSortApiUbSpace_;    
+
     // input value
     GlobalTensor<T> inputValueGm_;
     // output value
@@ -140,6 +140,7 @@ __aicore__ inline void MergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, 
     
     pipe->InitBuffer(posMarkQueue_, 1, realNum * sizeof(uint16_t));
     pipe->InitBuffer(counterQueue_, 1, ROUND_UP_AGLIN(oneCoreRowNum_) * sizeof(uint16_t));
+
     pipe->InitBuffer(tmpSortApiUbSpace_, radixSortApiNeedSpace_);
 }
 
