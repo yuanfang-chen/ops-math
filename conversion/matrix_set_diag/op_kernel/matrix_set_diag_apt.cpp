@@ -16,6 +16,7 @@
 #include <type_traits>
 #include "arch35/matrix_set_diag_tilingdata.h"
 #include "arch35/matrix_set_diag_tilingkey.h"
+#include "kernel_operator.h"
 //#include "arch35/matrix_set_diag_simt.h"
 //#include "arch35/matrix_set_diag_no_cutw.h"
 //#include "arch35/matrix_set_diag_cutw.h"

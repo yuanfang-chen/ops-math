@@ -8,4 +8,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-add_all_modules_sources(OPTYPE matrix_set_diag ACLNNTYPE aclnn_exclude)
+add_all_modules_sources(
+    OPTYPE matrix_set_diag
+    ACLNNTYPE aclnn_exclude
+    COMPUTE_UNIT ascend950
+    TILING_DIR arch35
+)
