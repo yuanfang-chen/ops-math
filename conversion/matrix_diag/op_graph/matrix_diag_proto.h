@@ -31,10 +31,12 @@ namespace ge {
 * @par Third-party framework compatibility
 * Compatible with the TensorFlow operator MatrixDiag.
 */
-REG_OP(MatrixDiag)
-    .INPUT(x, TensorType({BasicType(), DT_HIFLOAT8, DT_FLOAT8_E5M2, DT_FLOAT8_E4M3FN, DT_BOOL}))
-    .OUTPUT(y, TensorType({BasicType(), DT_HIFLOAT8, DT_FLOAT8_E5M2, DT_FLOAT8_E4M3FN, DT_BOOL}))
-    .OP_END_FACTORY_REG(MatrixDiag)
+REG_OP(MatrixSetDiag)
+    .INPUT(x, TensorType::BasicType())
+    .INPUT(diagonal, TensorType::BasicType())
+    .OUTPUT(y, TensorType::BasicType())
+    .OP_END_FACTORY_REG(MatrixSetDiag)
+    
 } // namespace ge
 
 #endif

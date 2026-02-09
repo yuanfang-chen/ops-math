@@ -15,11 +15,13 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-static const std::vector<ge::DataType> valueDataType = {ge::DT_FLOAT,  ge::DT_FLOAT16,   ge::DT_BF16,
-                                                        ge::DT_DOUBLE, ge::DT_COMPLEX64, ge::DT_BOOL};
+static const std::vector<ge::DataType> valueDataType = {
+    ge::DT_BOOL, ge::DT_COMPLEX64, ge::DT_DOUBLE, ge::DT_FLOAT,  ge::DT_BFFLOAT16, ge::DT_HALF,  ge::DT_INT32,
+    ge::DT_INT8, ge::DT_UINT8,     ge::DT_INT16,  ge::DT_UINT16, ge::DT_UINT32,    ge::DT_INT64, ge::DT_UINT64};
 
-static const std::vector<ge::Format> dataFormat = {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
-                                                   ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
+static const std::vector<ge::Format> dataFormat = {
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
+    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
 
 class MatrixSetDiag : public OpDef {
 public:
