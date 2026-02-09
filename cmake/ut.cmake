@@ -355,7 +355,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
       target_compile_definitions(${MODULE_OP_NAME}_${socVersion}_tiling_tmp PRIVATE _GLIBCXX_USE_CXX11_ABI=0)
       target_link_libraries(
         ${MODULE_OP_NAME}_${socVersion}_tiling_tmp
-        PRIVATE -Wl,--no-as-needed $<$<TARGET_EXISTS:opsbase>:opsbase> -Wl,--as-needed -Wl,--whole-archive tiling_api rt2_registry_static
+        PRIVATE -Wl,--whole-archive tiling_api rt2_registry_static
                 -Wl,--no-whole-archive
                 $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
         )
@@ -492,7 +492,6 @@ if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
             gtest
             c_sec
             Eigen3::EigenMath
-            $<$<TARGET_EXISTS:opsbase>:opsbase>
             )
 
     ## add object: math_op_kernel_ut_cases_obj
@@ -513,7 +512,6 @@ if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
             gtest
             c_sec
             Eigen3::EigenMath
-      $<$<TARGET_EXISTS:opsbase>:opsbase>
             )
   endfunction()
 endif()
