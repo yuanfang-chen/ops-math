@@ -214,6 +214,7 @@ void TileModeMediumSizeOfIdx(
     sortTileInfo.sortLoopTimes = sortLoopTimes;
     sortTileInfo.unSortDimNum = unsortedDimNum;
     sortTileInfo.numTileDataSize = tileData;
+    sortTileInfo.lastDimNeedCore = lastDimTileNum;
     OP_LOGI("RadixSortTilingForAscendC", "Medium size mode coreNumNeed=%u sortLoopTimes=%u lastAxisNum=%ld", coreNumNeed,
         sortLoopTimes, lastAxisNum);
     OP_LOGI("RadixSortTilingForAscendC", "Medium size mode lastDimTileNum=%u unsortedDimParallel=%u lastDimRealCore=%u",
@@ -232,7 +233,6 @@ void TileModeBigSizeOfIdx(
     sortTileInfo.numTileDataSize = tileData;
     sortTileInfo.sortLoopTimes = unsortedDimNum;
     sortTileInfo.lastDimNeedCore = coreNumNeed;
-    sortTileInfo.coreNumNeed = coreNumNeed;
     OP_LOGI("RadixSortTilingForAscendC", "Big size mode coreNumNeed=%u sortLoopTimes=%u lastAxisNum=%ld", coreNumNeed,
         unsortedDimNum, lastAxisNum);
     OP_LOGI("RadixSortTilingForAscendC", "Big size mode lastDimTileNum=%u unsortedDimParallel=1 lastDimRealCore=%u",
