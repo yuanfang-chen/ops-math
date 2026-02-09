@@ -230,14 +230,14 @@ ge::graphStatus MatrixSetDiagTiling::Tiling4CutW()
     CalUbFactor();
     OP_CHECK_IF((ubFactor_ == 0U), OP_LOGE(context_, "ubFactor is 0"), return ge::GRAPH_FAILED);
     if (dSize_ <= 2){
-        ubFactor_ = std::min(ubFactor_, MAX_UB_SCATTER_ELEMENT_NUM);
+        ubFactor_ = ubFactor_ < MAX_UB_SCATTER_ELEMENT_NUM ? ubFactor_ : MAX_UB_SCATTER_ELEMENT_NUM;
     }
     // 设置核数
     ubPerTail_ = static_cast<uint32_t>(Ops::Base::CeilDiv(tailAxisDataSize_, ubFactor_));
-    ubFactor_ = Ops::Base::CeilDiv(tailAxisDataSize_, ubPerTail_);
+    ubFactor_ = Ops::Base::CeilDiv(tailAxisDataSize_, static_cast<uint64_t>(ubPerTail_));
     ubTotalCount_ = ubPerTail_ * mergeDimSize_;
     realCoreNum_ = ubTotalCount_ > coreNum_ ? coreNum_ : static_cast<uint32_t>(ubTotalCount_);
-    ubPerCount_ = Ops::Base::CeilDiv(ubTotalCount_, realCoreNum_);
+    ubPerCount_ = Ops::Base::CeilDiv(ubTotalCount_, static_cast<uint64_t>(realCoreNum_));
     // 打印
     ShowTilingData();
     GetOptimizeTiling();
@@ -252,7 +252,7 @@ ge::graphStatus MatrixSetDiagTiling::Tiling4NoCutW()
     ubTotalCount_ = static_cast<uint32_t>(Ops::Base::CeilDiv(mergeDimSize_, ubFactor_));
     ubFactor_ = Ops::Base::CeilDiv(mergeDimSize_, ubTotalCount_);
     realCoreNum_ = ubTotalCount_ > coreNum_ ? coreNum_ : static_cast<uint32_t>(ubTotalCount_);
-    ubPerCount_ = Ops::Base::CeilDiv(ubTotalCount_, realCoreNum_);
+    ubPerCount_ = Ops::Base::CeilDiv(ubTotalCount_, static_cast<uint64_t>(realCoreNum_));
 
     // 打印
     ShowTilingData();
@@ -270,7 +270,7 @@ void MatrixSetDiagTiling::GetOptimizeTiling()
     }
     uint32_t startCoreNum = realCoreNum_ + (isCutW_ ? mergeDimSize_ : 1);
     for (uint32_t i = startCoreNum; i <= static_cast<uint32_t>(static_cast<double>(coreNum_) * MIN_USED_CORES_RATIO);){
-        curFactor = Ops::Base::CeilDiv(isCutW_ ? mergeDimSize_ * tailAxisDataSize_ : mergeDimSize_, i);
+        curFactor = Ops::Base::CeilDiv(isCutW_ ? mergeDimSize_ * tailAxisDataSize_ : mergeDimSize_, static_cast<uint64_t>(i));
         if (curFactor == 1 && !isCutW_){
             GetOptimizeTilingAxis();
             break;
@@ -288,10 +288,10 @@ void MatrixSetDiagTiling::GetOptimizeTiling()
     if (isCutW_){
         ubPerTail_ = static_cast<uint32_t>(Ops::Base::CeilDiv(tailAxisDataSize_, ubFactor_));
         ubTotalCount_ = ubPerTail_ * mergeDimSize_;
-        ubPerCount_ = Ops::Base::CeilDiv(ubTotalCount_, realCoreNum_);
+        ubPerCount_ = Ops::Base::CeilDiv(ubTotalCount_, static_cast<uint64_t>(realCoreNum_));
     } else {
         ubTotalCount_ = static_cast<uint32_t>(Ops::Base::CeilDiv(mergeDimSize_, ubFactor_));
-        ubPerCount_ = Ops::Base::CeilDiv(ubTotalCount_, realCoreNum_);
+        ubPerCount_ = Ops::Base::CeilDiv(ubTotalCount_, static_cast<uint64_t>(realCoreNum_));
     }
     ShowTilingData();
 }
@@ -299,11 +299,10 @@ void MatrixSetDiagTiling::GetOptimizeTiling()
 void MatrixSetDiagTiling::GetOptimizeTilingAxis(){
     isCutW_ = true;
     uint64_t lastFactor_ = ubFactor_;
-    uint64_t ubFactor_ = tailAxisDataSize_;
+    ubFactor_ = tailAxisDataSize_;
     uint64_t curFactor = ubFactor_;
-    uint32_t startCoreNum = static_cast<uint32_t>(mergeDimSize_ * 2);
     for (uint32_t i = 1; i <= static_cast<uint32_t>(static_cast<double>(coreNum_) * MIN_USED_CORES_RATIO) / mergeDimSize_; i++){
-        curFactor = Ops::Base::CeilDiv(tailAxisDataSize_, i);
+        curFactor = Ops::Base::CeilDiv(tailAxisDataSize_, static_cast<uint64_t>(i));
         if (curFactor != ubFactor_){
             if (CalSizeTaken(curFactor) <= MIN_PER_UB_SIZE){
                 break;
@@ -370,7 +369,7 @@ static ge::graphStatus Tiling4MatrixSetDiag(gert::TilingContext* context)
     return tiling.DoTiling();
 }
 
-static ge::graphStatus TilingPrepareForMatrixSetDiag(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepareForMatrixSetDiag([[maybe_unused]] gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
 }
