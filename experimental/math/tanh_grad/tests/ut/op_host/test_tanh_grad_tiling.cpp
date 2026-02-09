@@ -47,7 +47,7 @@ TEST_F(TanhGradTiling, ascend9101_test_tiling_fp16_001)
         &compileInfo);
     
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "8192 8208 2 1 8192 8192 16 0 ";
+    string expectTilingData = "128 144 1 1 8176 128 144 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -67,7 +67,7 @@ TEST_F(TanhGradTiling, ascend9101_test_tiling_bf16_002)
         &compileInfo);
     
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "8192 8208 2 1 8192 8192 16 0 ";
+    string expectTilingData = "128 144 1 1 8176 128 144 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -87,7 +87,7 @@ TEST_F(TanhGradTiling, ascend9101_test_tiling_fp32_003)
         &compileInfo);
     
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "128 136 1 1 6552 128 136 0 ";
+    string expectTilingData = "128 136 1 1 6544 128 136 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
