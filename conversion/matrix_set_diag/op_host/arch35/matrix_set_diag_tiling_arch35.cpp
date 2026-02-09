@@ -166,7 +166,7 @@ ge::graphStatus MatrixSetDiagTiling::ParamCheck()
     OP_CHECK_NULL_WITH_CONTEXT(context_, diagValueDesc);
 
     auto diagDataType = diagValueDesc->GetDataType();
-    OP_CHECK_IF(dSize_ != ge::GetSizeByDataType(diagDataType), OP_LOGE(context_, "input and diag should have same type"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inputDataType != diagDataType, OP_LOGE(context_, "input and diag should have same type"), return ge::GRAPH_FAILED);
 
     // 校验输入shape
     auto diagShape = context_->GetInputShape(1);
@@ -200,9 +200,11 @@ void MatrixSetDiagTiling::CalUbFactor()
         } else {
             uint64_t diagStride = xColNum_ + 1;
             ubFactor_ = (validBufSize / dSize_ * diagStride) / (diagStride + 1);
+            OP_LOGI(context_, "begin ubfactor %lu", ubFactor_);
             while (ubFactor_ > 0 && AlignBlock(ubFactor_) + AlignBlock(ubFactor_ / diagStride + 1) > bufferSize_ / dSize_){
                 ubFactor_ = ubFactor_ - 1;
             }
+            OP_LOGI(context_, "end ubfactor %lu", ubFactor_);
         }
     } else {
         uint64_t totalTailSize = (tailAxisDataSize_ + diagLen_) * dSize_;
@@ -248,6 +250,9 @@ ge::graphStatus MatrixSetDiagTiling::Tiling4NoCutW()
 {
     CalUbFactor();
     OP_CHECK_IF((ubFactor_ == 0U), OP_LOGE(context_, "ubFactor is 0"), return ge::GRAPH_FAILED);
+    if (dSize_ <= 2){
+        ubFactor_ = ubFactor_ * tailAxisDataSize_ < MAX_UB_SCATTER_ELEMENT_NUM ? ubFactor_ : MAX_UB_SCATTER_ELEMENT_NUM / tailAxisDataSize_;
+    }
     // 设置核数
     ubTotalCount_ = static_cast<uint32_t>(Ops::Base::CeilDiv(mergeDimSize_, ubFactor_));
     ubFactor_ = Ops::Base::CeilDiv(mergeDimSize_, ubTotalCount_);
@@ -320,7 +325,7 @@ void MatrixSetDiagTiling::GetOptimizeTilingAxis(){
 
 uint64_t MatrixSetDiagTiling::CalSizeTaken(uint64_t factor){
     return (isCutW_ ? AlignBlock(factor) + AlignBlock(factor / (xColNum_ + 1) + 1) :
-     factor * (AlignBlock(tailAxisDataSize_) + AlignBlock(diagLen_))) * dSize_;
+     (AlignBlock(tailAxisDataSize_ * factor) + AlignBlock(diagLen_ * factor))) * dSize_;
 }
 
 ge::graphStatus MatrixSetDiagTiling::Tiling4MatrixSetDiag()
@@ -334,6 +339,7 @@ ge::graphStatus MatrixSetDiagTiling::Tiling4MatrixSetDiag()
     }
     uint64_t totalTailSize = (AlignBlock(tailAxisDataSize_) + AlignBlock(diagLen_)) * dSize_;
     bufferSize_ = ubSize_ / BUFFER_NUM - vectorSize_;
+    OP_LOGI(context_, "bufferSize_ %lu, totalTailSize %lu", bufferSize_, totalTailSize);
     if (totalTailSize >= bufferSize_ || (dSize_ <=2 && tailAxisDataSize_ >= MAX_UB_SCATTER_ELEMENT_NUM)) {
         return Tiling4CutW();
     } else {
