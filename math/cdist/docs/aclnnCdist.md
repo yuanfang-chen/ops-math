@@ -105,7 +105,7 @@ aclnnStatus aclnnCdist(
       <td>compute_mode</td>
       <td>输入</td>
       <td>表示计算模式，预留参数，暂无作用。</td>
-      <td><ul><li>预留参数，当前无作用，当p为2.0时，此参数只支持0。</li></td>
+      <td><ul><li>预留参数，当前无作用，当p为2.0时，此参数只支持2。</li></td>
       <td>int64_t</td>
       <td>-</td>
       <td>-</td>
