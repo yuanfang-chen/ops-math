@@ -56,7 +56,6 @@ public:
     void SetZeroStrideTilingData(gert::TilingContext* context, AsStridedTilingParam& tilingParam);
     void SetSimtTilingData(gert::TilingContext* context, AsStridedTilingParam& tilingParam);
     void SetWithGatherTilingData(gert::TilingContext* context, AsStridedUbGatherParam& ubGatherParam);
-    platform_ascendc::SocVersion socVersion_ = platform_ascendc::SocVersion::ASCEND910_95;
 
 private:
     // 各模板tilingData

@@ -57,6 +57,7 @@ public:
         this->AICore().AddConfig("ascend910");
         this->AICore().AddConfig("ascend310p");
         this->AICore().AddConfig("kirinx90");
+        this->AICore().AddConfig("kirin9030");
 
         OpAICoreConfig config;
         config.DynamicCompileStaticFlag(true)
@@ -153,7 +154,7 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "lin_space_apt");
-        this->AICore().AddConfig("ascend910_95", regBaseConfig);
+        this->AICore().AddConfig("ascend950", regBaseConfig);
     }
 };
 

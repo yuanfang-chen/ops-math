@@ -53,6 +53,7 @@ public:
        .DataType(argMinYDataType)
        .Format(argMinormat)
        .UnknownShapeFormat(argMinormat);
+    this->Attr("dtype").AttrType(OPTIONAL).Int(3);
 
    OpAICoreConfig aicore_config;
    aicore_config.DynamicCompileStaticFlag(true)
@@ -62,7 +63,7 @@ public:
        .NeedCheckSupportFlag(false)
        .ExtendCfgInfo("opFile.value", "arg_min_apt");
 
-   this->AICore().AddConfig("ascend910_95", aicore_config);
+   this->AICore().AddConfig("ascend950", aicore_config);
    this->AICore().AddConfig("mc62cm12a", aicore_config);
     }
 };

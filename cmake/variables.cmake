@@ -166,6 +166,7 @@ set(OP_PROTO_INCLUDE
   ${METADEF_INCLUDE_DIRS}
   ${OPBASE_INC_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
+  ${OPS_MATH_DIR}
   ${OPS_MATH_DIR}/common/inc/
   ${OPS_MATH_DIR}/common/inc/op_api
   ${OPS_MATH_DIR}/common/inc/common
@@ -214,5 +215,5 @@ set(OPS_CATEGORY_LIST
 )
 
 # mapping of soc full name and short name
-set(SHORT_NAME_LIST "ascend910_93" "ascend910_95" "ascend910b" "ascend910" "ascend310p")
-set(FULL_NAME_LIST "ascend910_9391" "ascend910_9599" "ascend910B1" "ascend910A" "ascend310P1")
+set(SHORT_NAME_LIST "ascend910_93" "ascend950" "ascend910b" "ascend910" "ascend310p")
+set(FULL_NAME_LIST "ascend910_9391" "ascend910PR_9599" "ascend910B1" "ascend910A" "ascend310P1")

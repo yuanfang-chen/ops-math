@@ -11,8 +11,7 @@
 set -e
 RELEASE_TARGETS=("ophost" "opapi" "opgraph" "opkernel" "opkernel_aicpu" "onnxplugin")
 UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test")
-SUPPORT_COMPUTE_UNIT_SHORT=("ascend910b" "ascend910_93" "ascend910_95" "ascend310p" "ascend910" "ascend310b" "ascend630" "ascend610lite" "ascend031" "ascend035" "kirinx90" "mc62cm12a")
-SUPPORT_COMPUTE_UNIT_SHORT_PRINT=("ascend910b" "ascend910_93" "ascend950" "ascend310p" "ascend910" "ascend310b" "ascend630" "ascend610lite" "ascend031" "ascend035" "kirinx90" "mc62cm12a")
+SUPPORT_COMPUTE_UNIT_SHORT=("ascend910b" "ascend910_93" "ascend950" "ascend310p" "ascend910" "ascend310b" "ascend630" "ascend610lite" "ascend031" "ascend035" "kirinx90"  "kirin9030" "mc62cm12a")
 # 所有支持的短选项
 SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 
@@ -22,7 +21,7 @@ SUPPORTED_LONG_OPTS=(
   "pkg" "asan" "valgrind" "make_clean" "static" "build-type="
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
   "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path" "mssanitizer" "oom" "onnxplugin"
-  "dump_cce" "bisheng_flags="
+  "dump_cce" "bisheng_flags=" "tiling_key="
 )
 
 in_array() {
@@ -147,6 +146,8 @@ usage() {
         echo "    --dump_cce             Dump kernel precompiled files"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler flags (comma-separated for multiple)"
+        echo "    --tiling_key=tilingkey1,tilingkey2"
+        echo "                           Specify tiling key (comma-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --pkg --soc=ascend910b --vendor_name=customize -j16 -O3"
@@ -157,6 +158,7 @@ usage() {
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --oom"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --dump_cce"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --bisheng_flags=ccec_g,oom"
+        echo "    bash build.sh --pkg --experimental --soc=ascend950 --ops=abs --tiling_key=101,102"
         return
         ;;
       opkernel)
@@ -171,6 +173,8 @@ usage() {
         echo "    --dump_cce             Dump kernel precompiled files"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler config (comma-separated for multiple)"
+        echo "    --tiling_key=tilingkey1,tilingkey2"
+        echo "                           Specify tiling key (comma-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub"
@@ -179,6 +183,7 @@ usage() {
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --oom"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --dump_cce"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --bisheng_flags=ccec_g,oom"
+        echo "    bash build.sh --opkernel --soc=ascend950 --ops=abs --tiling_key=101,102"
         return
         ;;
       opkernel_aicpu)
@@ -406,6 +411,7 @@ usage() {
   echo "    --oom Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
   echo "    --dump_cce Dump kernel precompiled files"
   echo "    --bisheng_flags Specify bisheng compiler config, like: --bisheng_flags=ccec_g,oom, use ',' to separate different compiler flags"
+  echo "    --tiling_key Specify tiling key, like: --tiling_key=0,1, use ',' to separate different tiling key"
   echo "to be continued ..."
 }
 
@@ -505,6 +511,13 @@ check_param() {
   if [ -n "$BISHENG_FLAGS" ]; then
     if [[ "$ENABLE_MSSANITIZER" == "TRUE" || "$ENABLE_OOM" == "TRUE" || "$ENABLE_DUMP_CCE" == "TRUE" ]]; then
       echo "[ERROR] --bisheng_flags= cannot be used with --mssanitizer, --oom, --dump_cce"
+      exit 1
+    fi
+  fi
+
+  if [ -n "$TILING_KEY" ]; then
+    if [[ -z "${COMPILED_OPS}" || "$COMPILED_OPS" == *","* ]]; then
+      echo "[ERROR] --tiling_key must be used with --ops= and can only specify a single operator"
       exit 1
     fi
   fi
@@ -669,12 +682,12 @@ checkopts_run_example() {
 
 check_group_compile_config() {
   local base_path=${BASE_PATH}
-  local yaml_file="$base_path/scripts/ci/ascend910_95/ops_math_operator_list.yaml"
-  local pattern='AddConfig("ascend910_95'
+  local yaml_file="$base_path/scripts/ci/ascend950/ops_math_operator_list.yaml"
+  local pattern='AddConfig("ascend950'
 
   local group base_dir op_dir op_name
   local missing=0
-  echo "[INFO] check ascend910_95 group compile config"
+  echo "[INFO] check ascend950 group compile config"
   for group in math conversion random; do
     base_dir="$base_path/$group"
     [ -d "$base_dir" ] || continue
@@ -691,10 +704,10 @@ check_group_compile_config() {
   done
 
   if [ "$missing" -ne 0 ]; then
-    echo "[FAIL] ascend910_95 group compiled config failed"
+    echo "[FAIL] ascend950 group compiled config failed"
     exit 1
   fi
-  echo "[PASS] check ascend910_95 group compile config success"
+  echo "[PASS] check ascend950 group compile config success"
   return 0
 }
 
@@ -714,6 +727,7 @@ checkopts() {
   BUILD_TYPE="Release"
   USE_CMD="$*"
   BISHENG_FLAGS=""
+  TILING_KEY=""
 
   ENABLE_MSSANITIZER=FALSE
   ENABLE_OOM=FALSE
@@ -845,6 +859,9 @@ checkopts() {
         bisheng_flags=*)
           BISHENG_FLAGS=${OPTARG#*=}
           ;;
+        tiling_key=*)
+          TILING_KEY=${OPTARG#*=}
+          ;;
         cann_3rd_lib_path=*)
           CANN_3RD_LIB_PATH="$(realpath ${OPTARG#*=})"
           ;;
@@ -966,7 +983,7 @@ parse_changed_files() {
   echo "related ut "$related_ut
   echo "related soc_info "$soc_info
 
-  # COMPUTE_UNIT=$soc_info
+  COMPUTE_UNIT=$soc_info
 
   if [[ "$related_ut" == "set()" ]]; then
     ENABLE_TEST=FALSE
@@ -1029,6 +1046,7 @@ assemble_cmake_args() {
   fi
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_TEST=TRUE"
+    custom_cmake_args
   fi
   if [[ "$ENABLE_UT_EXEC" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_UT_EXEC=TRUE"
@@ -1054,6 +1072,9 @@ assemble_cmake_args() {
   fi
   if [[ "x$BISHENG_FLAGS" != "x" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DBISHENG_FLAGS=${BISHENG_FLAGS}"
+  fi
+  if [[ "x$TILING_KEY" != "x" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DTILING_KEY=${TILING_KEY}"
   fi
   if [[ "$OP_HOST_UT" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DOP_HOST_UT=TRUE"
@@ -1090,9 +1111,6 @@ assemble_cmake_args() {
   fi
   if [[ -n $COMPUTE_UNIT ]]; then
     COMPUTE_UNIT=$(echo "$COMPUTE_UNIT" | tr '[:upper:]' '[:lower:]')
-    if [[ "$COMPUTE_UNIT" == "ascend950" ]]; then
-      COMPUTE_UNIT="ascend910_95"
-    fi
     found=0
     for support_unit in "${SUPPORT_COMPUTE_UNIT_SHORT[@]}"; do
       if [[ "$COMPUTE_UNIT" == "$support_unit" ]]; then
@@ -1102,7 +1120,7 @@ assemble_cmake_args() {
       fi
     done
     if [[ $found -eq 0 ]]; then
-      echo "soc only support : ${SUPPORT_COMPUTE_UNIT_SHORT_PRINT[@]}"
+      echo "soc only support : ${SUPPORT_COMPUTE_UNIT_SHORT[@]}"
       exit 1
     fi
     echo "COMPUTE_UNIT: ${COMPUTE_UNIT}"
@@ -1308,69 +1326,134 @@ build_ut() {
 
 build_example() {
   echo $dotted_line
-  echo "Start to run examples,name:${EXAMPLE_NAME} mode:${EXAMPLE_MODE}"
+  echo "Start to run examples, name:${EXAMPLE_NAME} mode:${EXAMPLE_MODE}"
+
+  # Determine file search pattern based on mode and experimental flag
+  local file_pattern=""
+  local search_path=""
+  local executable_name=""
 
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
+    executable_name="test_aclnn_${EXAMPLE_NAME}"
     if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
-      file=$(find ../experimental -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp -not -path "*/scripts/*")
+      search_path="../experimental"
     else
-      file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp -not -path "*/experimental/*" -not -path "*/scripts/*")
+      search_path="../"
     fi
-    if [ -z "$file" ]; then
-      echo "ERROR: ${EXAMPLE_NAME} do not have eager examples"
-      exit 1
-    fi
-
-    for f in $file; do
-      echo "Start compile and run examples file: $f"
-      if [[ "${PKG_MODE}" == "" ]]; then
-        g++ ${f} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi_math -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
-      elif [[ "${PKG_MODE}" == "cust" ]]; then
-        echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
-        export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"     # 仅自定义算子需要
-        export CUST_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include" # 仅自定义算子需要
-        CUST_ACLNNOP_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include/aclnnop"
-        local include_dir_mode=$(stat -c %a $CUST_INCLUDE_PATH)
-        if [ ! -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
-          chmod u+w $(dirname ${CUST_ACLNNOP_INCLUDE_PATH})
-          ln -s ${CUST_INCLUDE_PATH} ${CUST_ACLNNOP_INCLUDE_PATH}
-        fi
-        g++ ${f} -I ${INCLUDE_PATH} -I ${INCLUDE_PATH}/aclnnop -I ${CUST_INCLUDE_PATH} -L ${CUST_LIBRARY_PATH} -L ${EAGER_LIBRARY_PATH} -lcust_opapi -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME} -Wl,-rpath=${CUST_LIBRARY_PATH}
-        if [ -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
-          rm ${CUST_ACLNNOP_INCLUDE_PATH}
-          chmod ${include_dir_mode} $CUST_INCLUDE_PATH
-        fi
-      else
-        echo "Error: pkg_mode(${PKG_MODE}) must be cust."
-        exit 1
-      fi
-      ./test_aclnn_${EXAMPLE_NAME}
-      if [ $? -eq 0 ]; then
-        echo "run test_aclnn_${EXAMPLE_NAME}, execute samples success"
-      else
-        echo "run test_aclnn_${EXAMPLE_NAME}, execute samples failed"
-        exit 1
-      fi
-    done
+    file_pattern="test_aclnn_*.cpp"
   elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
+    executable_name="test_geir_${EXAMPLE_NAME}"
     if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
-      file=$(find ../experimental -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp)
+      search_path="../experimental"
     else
-      file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp -not -path "*/experimental/*")
+      search_path="../"
     fi
-    if [ -z "$file" ]; then
-      echo "ERROR: ${EXAMPLE_NAME} do not have graph examples"
-      exit 1
-    fi
-    for f in $file; do
-      echo "Start compile and run examples file: $f"
-      g++ ${f} -I ${GE_EXTERNAL_INCLUDE_PATH} -I ${GRAPH_INCLUDE_PATH} -I ${GE_INCLUDE_PATH} -I ${INCLUDE_PATH} -I ${INC_INCLUDE_PATH} -L ${GRAPH_LIBRARY_PATH} -lgraph -lge_runner -lgraph_base -lge_compiler -o test_geir_${EXAMPLE_NAME}
-      ./test_geir_${EXAMPLE_NAME}
-    done
+    file_pattern="test_geir_*.cpp"
   else
     usage
     exit 1
   fi
+
+  # Find example files
+  local find_cmd="find ${search_path} -path \"*/${EXAMPLE_NAME}/examples/*\" -name \"${file_pattern}\" -not -path \"*/scripts/*\""
+  if [[ "$ENABLE_EXPERIMENTAL" != "TRUE" ]]; then
+    find_cmd="${find_cmd} -not -path \"*/experimental/*\""
+  fi
+
+  local files=$(eval $find_cmd)
+
+  if [ -z "$files" ]; then
+    echo "ERROR: ${EXAMPLE_NAME} does not have ${EXAMPLE_MODE} examples"
+    exit 1
+  fi
+
+  # Process each found file
+  for f in $files; do
+    echo "Start compile and run examples file: $f"
+
+    # Compile based on mode
+    if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
+      compile_eager_example "$f" "$executable_name"
+    elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
+      compile_graph_example "$f" "$executable_name"
+    fi
+
+    # Run the executable
+    ./${executable_name}
+    local exit_code=$?
+
+    if [ $exit_code -eq 0 ]; then
+      echo "run ${executable_name}, execute samples success"
+    else
+      echo "run ${executable_name}, execute samples failed"
+      exit 1
+    fi
+  done
+}
+
+# Helper function to compile eager examples
+compile_eager_example() {
+  local source_file=$1
+  local executable_name=$2
+
+  if [[ "${PKG_MODE}" == "" ]]; then
+    g++ ${source_file} \
+      -I ${INCLUDE_PATH} \
+      -I ${ACLNN_INCLUDE_PATH} \
+      -L ${EAGER_LIBRARY_PATH} \
+      -lopapi_math -lascendcl -lnnopbase \
+      -o ${executable_name}
+
+  elif [[ "${PKG_MODE}" == "cust" ]]; then
+    echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
+
+    export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"
+    export CUST_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include"
+    local CUST_ACLNNOP_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include/aclnnop"
+
+    # Backup and set up symlink
+    local include_dir_mode=$(stat -c %a $CUST_INCLUDE_PATH 2>/dev/null)
+    if [ ! -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
+      chmod u+w $(dirname ${CUST_ACLNNOP_INCLUDE_PATH}) 2>/dev/null
+      ln -s ${CUST_INCLUDE_PATH} ${CUST_ACLNNOP_INCLUDE_PATH} 2>/dev/null
+    fi
+
+    # Compile with custom paths
+    g++ ${source_file} \
+      -I ${INCLUDE_PATH} \
+      -I ${INCLUDE_PATH}/aclnnop \
+      -I ${CUST_INCLUDE_PATH} \
+      -L ${CUST_LIBRARY_PATH} \
+      -L ${EAGER_LIBRARY_PATH} \
+      -lcust_opapi -lascendcl -lnnopbase \
+      -o ${executable_name} \
+      -Wl,-rpath=${CUST_LIBRARY_PATH}
+
+    # Clean up symlink
+    if [ -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
+      rm ${CUST_ACLNNOP_INCLUDE_PATH} 2>/dev/null
+      chmod ${include_dir_mode} $CUST_INCLUDE_PATH 2>/dev/null
+    fi
+  else
+    echo "Error: pkg_mode(${PKG_MODE}) must be cust or empty."
+    exit 1
+  fi
+}
+
+# Helper function to compile graph examples
+compile_graph_example() {
+  local source_file=$1
+  local executable_name=$2
+
+  g++ ${source_file} \
+    -I ${GE_EXTERNAL_INCLUDE_PATH} \
+    -I ${GRAPH_INCLUDE_PATH} \
+    -I ${GE_INCLUDE_PATH} \
+    -I ${INCLUDE_PATH} \
+    -I ${INC_INCLUDE_PATH} \
+    -L ${GRAPH_LIBRARY_PATH} \
+    -lgraph -lge_runner -lgraph_base -lge_compiler \
+    -o ${executable_name}
 }
 
 gen_op() {
