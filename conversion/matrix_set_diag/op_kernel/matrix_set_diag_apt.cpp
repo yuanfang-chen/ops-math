@@ -16,34 +16,35 @@
 #include <type_traits>
 #include "arch35/matrix_set_diag_tilingdata.h"
 #include "arch35/matrix_set_diag_tilingkey.h"
-#include "arch35/matrix_set_diag_simt.h"
-#include "arch35/matrix_set_diag_no_cutw.h"
-#include "arch35/matrix_set_diag_cutw.h"
+//#include "arch35/matrix_set_diag_simt.h"
+//#include "arch35/matrix_set_diag_no_cutw.h"
+//#include "arch35/matrix_set_diag_cutw.h"
 
 using namespace AscendC;
-using namespace MSD;
+//using namespace MSD;
 
 template <bool IsCutW, bool IsSIMT>
 __global__ __aicore__ void matrix_set_diag(GM_ADDR x, GM_ADDR diagonal, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
+    SetSysWorkspace(workspace);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(MatrixSetDiagTilingData);
 
-    SetSysWorkspace(workspace);
+    
     if constexpr (IsSIMT) {
-        matrix_set_diag_simt<DTYPE_X>(x, diagonal, y, workspace, tiling);
+        //matrix_set_diag_simt<DTYPE_X>(x, diagonal, y, workspace, tiling);
         return;
     }
     if constexpr (IsCutW) {
-        matrix_set_diag_bigw<DTYPE_X>(x, diagonal, y, workspace, tiling);
+        //matrix_set_diag_bigw<DTYPE_X>(x, diagonal, y, workspace, tiling);
         return;
     } else {
-        matrix_set_diag_smallw<DTYPE_X>(x, diagonal, y, workspace, tiling);
+        //matrix_set_diag_smallw<DTYPE_X>(x, diagonal, y, workspace, tiling);
         return;
     }
 }
 
-template <typename T>
+/*template <typename T>
 __aicore__ inline void matrix_set_diag_smallw(
     GM_ADDR x, GM_ADDR diagonal, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
@@ -116,4 +117,4 @@ __aicore__ inline void matrix_set_diag_bigw(
         op.Init(x, diagonal, y, &tilingData);
         op.Process();
     }
-}
+}*/
