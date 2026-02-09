@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "aclnn_asin.h"
 #include "asin.h"
@@ -20,8 +20,8 @@
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
-#include "op_api/level2_base.h"
-#include "op_api/aclnn_check.h"
+#include "common/inc/op_api/level2_base.h"
+#include "common/inc/op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -45,12 +45,16 @@ static const std::initializer_list<op::DataType> DTYPE_OUT_LIST_V100 = {
 
 static bool isSupportBf16Version()
 {
-    auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 || IsRegBase()) {
-        return true;
-    } else {
-        OP_LOGD("The soc version [%s] does not support BFloat16 with input", op::ToString(socVersion).GetString());
-        return false;
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    switch (curArch) {
+        case NpuArch::DAV_2201:
+ 	    case NpuArch::DAV_3510:
+            return true;
+        default: {
+            auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
+            OP_LOGD("The soc version [%s] does not support BFloat16 with input", op::ToString(socVersion).GetString());
+            return false;
+        }
     }
 }
 
