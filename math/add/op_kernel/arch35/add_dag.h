@@ -31,7 +31,7 @@ template <typename T>
 struct AddWithoutCastCompute {
     using OpInputX1 = Bind<Vec::CopyInBrc<T>, Placeholder::In0<T>>;
     using OpInputX2 = Bind<Vec::CopyInBrc<T>, Placeholder::In1<T>>;
-    using OpAddRes = Bind<Vec::Add<T>, OpInputX1, OpInputX2>;
+    using OpAddRes = Bind<Vec::Sub<T>, OpInputX1, OpInputX2>;
 
     using OpCopyOut = Bind<Vec::CopyOut<T>, Placeholder::Out0<T>, OpAddRes>;
 
@@ -47,7 +47,7 @@ struct AddWithCastCompute {
 
     using OpCastX1 = Bind<Vec::Cast<float, T, CAST_NONE_MODE>, OpInputX1>;
     using OpCastX2 = Bind<Vec::Cast<float, T, CAST_NONE_MODE>, OpInputX2>;
-    using OpAddRes = Bind<Vec::Add<float>, OpCastX1, OpCastX2>;
+    using OpAddRes = Bind<Vec::Sub<float>, OpCastX1, OpCastX2>;
     using OpCastRes = Bind<Vec::Cast<T, float, CAST_RINT_MODE>, OpAddRes>;
 
     using OpCopyOut = Bind<Vec::CopyOut<T>, Placeholder::Out0<T>, OpCastRes>;
