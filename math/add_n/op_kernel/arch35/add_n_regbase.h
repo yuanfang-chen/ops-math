@@ -20,6 +20,8 @@
 namespace AddNRegbase {
 using namespace AscendC;
 
+constexpr int DB_QUEUE_NUM = 2;
+
 template <typename T>
 class AddNRegbase {
 public:
@@ -45,8 +47,8 @@ private:
     GlobalTensor<T> x1Gm, x2Gm;
     GlobalTensor<T> yGm;
 
-    TQue<QuePosition::VECIN, 2> inQueue1, inQueue2;
-    TQue<QuePosition::VECOUT, 2> outQueue;
+    TQue<QuePosition::VECIN, DB_QUEUE_NUM> inQueue1, inQueue2;
+    TQue<QuePosition::VECOUT, DB_QUEUE_NUM> outQueue;
 
     ListTensorDesc inputList_;
     uint32_t blockIdx_{0};
