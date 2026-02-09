@@ -37,6 +37,11 @@ function(kernel_src_copy)
       endif()
     endif()
   endforeach()
+
+  # common install
+  if(ENABLE_PACKAGE)
+    install(DIRECTORY ${CANN_3RD_LIB_PATH}/opbase/pkg_inc/op_common/atvoss DESTINATION ${IMPL_INSTALL_DIR}/common)
+  endif()  
 endfunction()
 
 
