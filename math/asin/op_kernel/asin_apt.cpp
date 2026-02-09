@@ -24,28 +24,6 @@
 
 using namespace AscendC;
 
-/*__global__ __aicore__ void asin(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
-{
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    GET_TILING_DATA(tilingData, tiling);
-    TPipe pipe;
-    if (TILING_KEY_IS(101UL)) {
-        ElementwiseSch<0UL, AsinDag<bfloat16_t, float>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x, y);
-        sch.Process();
-    } else if (TILING_KEY_IS(102UL)) {
-        if constexpr (std::is_same<DTYPE_X, half>::value) {
-            ElementwiseSch<0UL, AsinDag<half, float>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-            sch.Init(x, y);
-            sch.Process();
-        } else if constexpr (std::is_same<DTYPE_X, float>::value) {
-            ElementwiseSch<0UL, AsinDag<float, float>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-            sch.Init(x, y);
-            sch.Process();
-        }
-    }
-    return;
-}*/
 template <uint64_t schMode, uint64_t dType>
 __global__ __aicore__ void asin(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
@@ -55,15 +33,15 @@ __global__ __aicore__ void asin(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR
 
     TPipe pipe;
     if constexpr(dType == TPL_FP16) {
-        Ops::Base::ElementwiseSch<schMode, AsinDag<half>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+        Ops::Base::ElementwiseSch<schMode, AsinOp::AsinDag<half>::OpDag> sch(&(tilingData.baseTiling), &pipe);
         sch.Init(x, y);
         sch.Process();
     } else if constexpr(dType == TPL_BF16) {
-        Ops::Base::ElementwiseSch<schMode, AsinDag<bfloat16_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+        Ops::Base::ElementwiseSch<schMode, AsinOp::AsinDag<bfloat16_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
         sch.Init(x, y);
         sch.Process();
     } else if constexpr(dType == TPL_FP32) {
-        Ops::Base::ElementwiseSch<schMode, AsinDag<float>::OpDag> sch(&(tilingData.baseTiling), &pipe);
+        Ops::Base::ElementwiseSch<schMode, AsinOp::AsinDag<float>::OpDag> sch(&(tilingData.baseTiling), &pipe);
         sch.Init(x, y);
         sch.Process();
     }
