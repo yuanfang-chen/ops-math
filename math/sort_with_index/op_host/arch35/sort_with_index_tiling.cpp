@@ -82,6 +82,14 @@ size_t CeilAlign(uint64_t a, uint64_t b)
     return static_cast<size_t>(((a + b - 1) / b) * b);
 }
 
+uint32_t SortWithIndexCeilDiv(int64_t a, int64_t b)
+{
+    if (b == 0) {
+        return static_cast<uint32_t>(a);
+    }
+    return static_cast<uint32_t>((a + b - 1) / b);
+}
+
 void SetSortTmpSizeOfIdx(
     ge::DataType dataType, int64_t lastAxisNum, uint32_t tileData, bool isDescend, bool hasIndex,
     SortWithIndexTilingDataSimt& sortTilingData, SortTileInfo& sortTileInfo)
@@ -286,7 +294,7 @@ void ComputeRunTimeWorkSpace(gert::TilingContext *context, SortTileInfo &sortTil
 
 void initRadixMoreCoreParameters(gert::TilingContext *context, SortTileInfo &sortTileInfo, uint32_t tileData)
 {
-    uint32_t lastDimTileNum = CeilAlign(int64_t(sortTileInfo.sortAxisNum), int64_t(tileData));
+    uint32_t lastDimTileNum = SortWithIndexCeilDiv(int64_t(sortTileInfo.sortAxisNum), int64_t(tileData));
     uint32_t ubSizeNum = sortTileInfo.tmpUbSize / static_cast<uint32_t>(sizeof(uint32_t));
     if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
         ubSizeNum = sortTileInfo.tmpUbSize / static_cast<uint32_t>(sizeof(int64_t));
@@ -294,16 +302,20 @@ void initRadixMoreCoreParameters(gert::TilingContext *context, SortTileInfo &sor
     
     uint32_t allNumGloblHist = BIN_NUM * lastDimTileNum * sortTileInfo.dtypeSize * sortTileInfo.unsortedDimParallel;
     uint32_t allNumExcusiveBin = BIN_NUM * sortTileInfo.dtypeSize * sortTileInfo.unsortedDimParallel;
-    uint32_t oneCoreSize = CeilAlign(int64_t(allNumGloblHist), int64_t(sortTileInfo.coreNumNeed));
+    uint32_t oneCoreSize = SortWithIndexCeilDiv(int64_t(allNumGloblHist), int64_t(sortTileInfo.coreNumNeed));
     sortTileInfo.keyParams5 = std::max(static_cast<int64_t>(oneCoreSize), static_cast<int64_t>(sortTileInfo.blockUbSize));
-    sortTileInfo.keyParams0 = CeilAlign(int64_t(allNumGloblHist), int64_t(sortTileInfo.keyParams5));
-    sortTileInfo.keyParams3 = CeilAlign(int64_t(sortTileInfo.keyParams5), int64_t(ubSizeNum));
+    sortTileInfo.keyParams0 = SortWithIndexCeilDiv(int64_t(allNumGloblHist), int64_t(sortTileInfo.keyParams5));
+    sortTileInfo.keyParams3 = SortWithIndexCeilDiv(int64_t(sortTileInfo.keyParams5), int64_t(ubSizeNum));
     sortTileInfo.keyParams2 = sortTileInfo.keyParams5 > ubSizeNum ? ubSizeNum : sortTileInfo.keyParams5;
 
-    uint32_t oneCoreSize1 = CeilAlign(int64_t(allNumExcusiveBin), int64_t(sortTileInfo.coreNumNeed));
+    uint32_t oneCoreSize1 = SortWithIndexCeilDiv(int64_t(allNumExcusiveBin), int64_t(sortTileInfo.coreNumNeed));
     sortTileInfo.keyParams4 = std::max(static_cast<int64_t>(oneCoreSize1), static_cast<int64_t>(sortTileInfo.blockUbSize));
 
-    sortTileInfo.keyParams1 = CeilAlign(int64_t(allNumExcusiveBin), int64_t(sortTileInfo.keyParams4));
+    sortTileInfo.keyParams1 = SortWithIndexCeilDiv(int64_t(allNumExcusiveBin), int64_t(sortTileInfo.keyParams4));
+    OP_LOGI("RadixSortTiling init parameters",
+        "keyParams0=%lu, keyParams1=%lu, keyParams2=%lu, keyParams3=%lu, keyParams4=%lu, keyParams5=%lu, tmpUbSize=%lu, blockUbSize=%u",
+        sortTileInfo.keyParams0, sortTileInfo.keyParams1, sortTileInfo.keyParams2, sortTileInfo.keyParams3, 
+        sortTileInfo.keyParams4, sortTileInfo.keyParams5, sortTileInfo.tmpUbSize, sortTileInfo.blockUbSize);
     ComputeRunTimeWorkSpace(context, sortTileInfo);
     return;
 }
