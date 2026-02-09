@@ -164,6 +164,7 @@ static const aclTensor* dealWeightsTensor_950(
         CHECK_RET(weightsContiguous != nullptr, nullptr);
         if (weights->GetDataType() != op::DataType::DT_FLOAT && weights->GetDataType() != op::DataType::DT_DOUBLE) {
             weightsTensor = l0op::Cast(weightsContiguous, op::DataType::DT_DOUBLE, executor);
+            OP_LOGI("===weightsTensor: %p", weightsTensor);
             CHECK_RET(weightsTensor != nullptr, nullptr);
         } else {
             weightsTensor = weightsContiguous;
@@ -228,6 +229,8 @@ aclnnStatus aclnnBincountGetWorkspaceSize(
     auto weightsTensor = (IsRegBase()) ?
                              dealWeightsTensor_950(self, weights, uniqueExecutor.get()) :
                              dealWeightsTensor(self, weights, uniqueExecutor.get());
+    OP_LOGI("======weightsTensor: %p", weightsTensor);
+    CHECK_RET(weightsTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     auto BincountOut = l0op::Bincount(selfCast, weightsTensor, size, uniqueExecutor.get());
     CHECK_RET(BincountOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
