@@ -22,6 +22,7 @@ operator_group_1:
   - arg_max_with_value
   - arg_min
   - arg_min_with_value
+  - asin
   - assign_add
   - assign_sub
   - axpy
