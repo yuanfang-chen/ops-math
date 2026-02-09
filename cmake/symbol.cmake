@@ -116,12 +116,8 @@ endfunction()
 
 # graph_plugin shared
 function(gen_opgraph_symbol)
-  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/op_graph_empty.cpp "")
-  set(OPGRAPH_BASE_SRCS ${CMAKE_CURRENT_BINARY_DIR}/op_graph_empty.cpp)
-
   add_library(
     ${OPGRAPH_NAME} SHARED
-    ${OPGRAPH_BASE_SRCS}
     $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
     )
   merge_graph_headers(TARGET merge_ops_proto OUT_DIR ${ASCEND_GRAPH_CONF_DST})
@@ -130,10 +126,11 @@ function(gen_opgraph_symbol)
     proto_${PKG_NAME} SHARED
     ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp
   )
+  target_include_directories(proto_${PKG_NAME} PRIVATE ${OP_PROTO_INCLUDE})
   add_dependencies(proto_${PKG_NAME} merge_ops_proto)
 
   target_link_libraries(
-    proto_${PKG_NAME}
+    ${OPGRAPH_NAME}
     PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
             c_sec
             -Wl,--no-as-needed
@@ -145,6 +142,7 @@ function(gen_opgraph_symbol)
             -Wl,--no-whole-archive
             -Wl,-Bsymbolic
             runtime
+            proto_${PKG_NAME}
     )
 
   target_link_directories(${OPGRAPH_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
