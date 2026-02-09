@@ -16,6 +16,7 @@
 #include "kernel_operator.h"
 #include "../../sort/arch35/util_type_simd.h"
 #include "constant_var_simd.h"
+#include "util_type_simd.h"
 
 using namespace AscendC;
 template <typename T, typename CONVERT_TYPE, bool IS_DESCEND>

@@ -46,7 +46,7 @@ private:
                                             uint32_t sortRound, XRangeType tileDataStart, uint32_t cureTileSize);
 private:
     const SortWithIndexTilingDataSimt* tilingData_;
-    GlobalTensor<IndexType> indexGm_;
+    GlobalTensor<uint32_t> indexGm_;
     static constexpr SortConfig sortConfigMuti{SortType::RADIX_SORT, false};  
 };
 
@@ -146,7 +146,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 
     for (uint64_t i = 0; i < this->sortLoopTimes_; i++) {
         uint64_t loopOffset = i * this->unsortedDimParallel_ * this->totalDataNum_;
-        ProcessMultiBlock(this->inputValueGm_[loopOffset], this->indexGm_[loopOffset], loopOffset, i);
+        ProcessMultiBlock(this->inputXGm_[loopOffset], indexGm_[loopOffset], loopOffset, i);
     }
 }
 

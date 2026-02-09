@@ -239,13 +239,15 @@ void PrintTilingDataOfIdx(SortTileInfo& sortTileInfo, SortWithIndexTilingDataSim
         "sortLoopTimes is %u, unsortedDimParallel is %u, unsortedDimNum is %u, "
         "lastDimTileNum is %u, lastDimNeedCore is %u, numTileDataSize is %u, "
         "sortAcApiNeedBufferSize is %u, mergSortAcApiNeedBufferSize is %u, "
-        "oneCoreRowNum is %u, outputLastDimValue is %u, tmp ub size is %u",
+        "oneCoreRowNum is %u, outputLastDimValue is %u, tmp ub size is %u, "
+        "keyParams0 is %u, keyParams1 is %u, keyParams2 is %u, keyParams3 is %u, keyParams4 is %u, keyParams5 is %u.",
         sortTileInfo.coreNumNeed, sortTilingData.get_lastAxisNum(), sortTilingData.get_isInInt32Range(),
         sortTilingData.get_sortLoopTimes(), sortTilingData.get_unsortedDimParallel(),
         sortTilingData.get_unsortedDimNum(), sortTilingData.get_lastDimTileNum(), sortTilingData.get_lastDimNeedCore(),
         sortTilingData.get_numTileDataSize(), sortTilingData.get_sortAcApiNeedBufferSize(),
         sortTilingData.get_mergSortAcApiNeedBufferSize(), sortTilingData.get_oneCoreRowNum(),
-        sortTilingData.get_outputLastDimValue(), sortTilingData.get_tmpUbSize());
+        sortTilingData.get_outputLastDimValue(), sortTilingData.get_tmpUbSize(), sortTilingData.get_keyParams0(), sortTilingData.get_keyParams1(), 
+        sortTilingData.get_keyParams2(), sortTilingData.get_keyParams3(), sortTilingData.get_keyParams4(), sortTilingData.get_keyParams5());
     return;
 }
 
@@ -418,10 +420,10 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     sortTilingData.set_unsortedDimNum(unSortDimNum);
     sortTilingData.set_oneCoreRowNum(sortTileInfo.oneCoreRowNum);
     sortTilingData.set_outputLastDimValue(sortAxisNum);
+    FillRadixSortTilingDataSort(sortTileInfo, sortTilingData);
     sortTilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(sortTilingData.GetDataSize());
     context->SetLocalMemorySize(NEED_UB_SIZE_BYTE);
-    FillRadixSortTilingDataSort(sortTileInfo, sortTilingData);
     PrintTilingDataOfIdx(sortTileInfo, sortTilingData);
     return ge::GRAPH_SUCCESS;
 }
