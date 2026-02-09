@@ -273,8 +273,8 @@ __aicore__ inline void StatelessRandomChoiceWithMask::FisherYatesShuffleAndSplit
         outGM = workSpaceOutput_;
     }
     Simt::VF_CALL<SimtCalcOutput>(
-        Simt::Dim3{CORE_THREAD_NUM}, (__gm__ bool*)(inputGM_.GetPhyAddr()),
-        (__gm__ int64_t*)(workspaceNoZeroCount_.GetPhyAddr()), (__gm__ volatile int32_t*)(outGM.GetPhyAddr()),
+        Simt::Dim3{CORE_THREAD_NUM}, (__gm__ volatile bool*)(inputGM_.GetPhyAddr()),
+        (__gm__ volatile int64_t*)(workspaceNoZeroCount_.GetPhyAddr()), (__gm__ volatile int32_t*)(outGM.GetPhyAddr()),
         (__gm__ volatile bool*)(maskGM_.GetPhyAddr()), tiling_->blockNum, outputLength, outputNonzeroCount,
         threadProNum_);
     Simt::VF_CALL<SimtPadOutput>(
