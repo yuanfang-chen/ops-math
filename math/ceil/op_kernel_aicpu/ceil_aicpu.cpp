@@ -16,7 +16,7 @@
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
 #include "kernel_util.h"
-#include "log.h"
+#include "log/log.h"
 #include "securec.h"
 #include "status.h"
 
@@ -30,18 +30,19 @@ namespace aicpu {
 uint32_t CeilCpuKernel::Compute(CpuKernelContext& ctx)
 {
     if (ctx.GetInputsSize() != K_CEIL_INPUT_NUM) {
-        KERNEL_LOG_ERROR("Ceil node input size should be %zu, but get %u", K_CEIL_INPUT_NUM, ctx.GetInputsSize());
+        OP_LOGE(CEIL, "Ceil node input size should be %zu, but get %u",
+            K_CEIL_INPUT_NUM, ctx.GetInputsSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     if (ctx.GetOutputsSize() != K_CEIL_OUTPUT_DESC_NUM) {
-        KERNEL_LOG_ERROR(
+        OP_LOGE(CEIL,
             "Ceil node output size should be %zu, but get %u", K_CEIL_OUTPUT_DESC_NUM, ctx.GetOutputsSize());
         return KERNEL_STATUS_PARAM_INVALID;
     }
     Tensor* x = ctx.Input(0);
-    KERNEL_CHECK_NULLPTR(x, KERNEL_STATUS_PARAM_INVALID, "Get input[0], name[x] failed");
+    OP_CHECK_IF((x == nullptr), OP_LOGE(CEIL, "Get input[0], name[x] failed."), KERNEL_STATUS_PARAM_INVALID);
     Tensor* y = ctx.Output(0);
-    KERNEL_CHECK_NULLPTR(y, KERNEL_STATUS_PARAM_INVALID, "Get output[0], name[y] failed");
+    OP_CHECK_IF((y == nullptr), OP_LOGE(CEIL, "Get output[0], name[y] failed."), KERNEL_STATUS_PARAM_INVALID);
     uint64_t data_size = x->GetDataSize();
     DataType data_type = DataType(x->GetDataType());
     uint32_t res = KERNEL_STATUS_OK;
@@ -56,7 +57,7 @@ uint32_t CeilCpuKernel::Compute(CpuKernelContext& ctx)
             res = ComputeCeil<double>(x, y, data_size, ctx);
             break;
         default:
-            KERNEL_LOG_ERROR("Ceil invalid input type [%s]", DTypeStr(data_type).c_str());
+            OP_LOGE(CEIL, "Ceil invalid input type [%s]", DTypeStr(data_type).c_str());
             return KERNEL_STATUS_PARAM_INVALID;
     }
     if (res != KERNEL_STATUS_OK) {
@@ -68,7 +69,7 @@ uint32_t CeilCpuKernel::Compute(CpuKernelContext& ctx)
 template <typename T>
 uint32_t CeilCpuKernel::ComputeCeil(Tensor* x, Tensor* y, uint64_t data_size, const CpuKernelContext& ctx) const
 {
-    KERNEL_LOG_INFO("CeilCpuKernel::ComputeCeil start");
+    OP_LOGI("CeilCpuKernel::ComputeCeil start");
     auto x_addr = x->GetData();
     auto y_addr = y->GetData();
     auto shard_ceil = [this, x_addr, y_addr](size_t start, size_t end) {
@@ -80,10 +81,10 @@ uint32_t CeilCpuKernel::ComputeCeil(Tensor* x, Tensor* y, uint64_t data_size, co
     // the minimum unit of segmentation is 1
     uint32_t ret = CpuKernelUtils::ParallelFor(ctx, static_cast<int64_t>(data_size / sizeof(T)), 1, shard_ceil);
     if (ret != KERNEL_STATUS_OK) {
-        KERNEL_LOG_ERROR("CpuKernelUtils::ParallelFor failed");
+        OP_LOGE(CEIL, "CpuKernelUtils::ParallelFor failed");
         return KERNEL_STATUS_INNER_ERROR;
     }
-    KERNEL_LOG_INFO("CeilCpuKernel::ComputeCeil end");
+    OP_LOGI(CEIL, "CeilCpuKernel::ComputeCeil end");
     return KERNEL_STATUS_OK;
 }
 

@@ -14,7 +14,7 @@
 
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 #include "utils/kernel_util.h"
 
@@ -66,29 +66,29 @@ template <typename T>
 inline std::uint32_t ComputeAtan(const CpuKernelContext &ctx) {
   std::uint32_t result{ComputeAtanKernel<T>(ctx)};
   if (result != KERNEL_STATUS_OK) {
-    KERNEL_LOG_ERROR("Atan compute failed.");
+    OP_LOGE(kAtan, "Atan compute failed.");
   }
   return result;
 }
 
 inline std::uint32_t ExtraCheckAtan(const CpuKernelContext &ctx) {
   if (ctx.Input(0)->GetData() == nullptr) {
-    KERNEL_LOG_ERROR("Get input data failed.");
+    OP_LOGE(kAtan, "Get input data failed.");
     return KERNEL_STATUS_PARAM_INVALID;
   }
   if (ctx.Output(0)->GetData() == nullptr) {
-    KERNEL_LOG_ERROR("Get output data failed.");
+    OP_LOGE(kAtan, "Get output data failed.");
     return KERNEL_STATUS_PARAM_INVALID;
   }
   if (ctx.Input(0)->GetDataType() != ctx.Output(0)->GetDataType()) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kAtan,
         "The data type of the input [%s] need be the same as the output [%s].",
         DTypeStr(ctx.Input(0)->GetDataType()).c_str(),
         DTypeStr(ctx.Output(0)->GetDataType()).c_str());
     return KERNEL_STATUS_PARAM_INVALID;
   }
   if (ctx.Input(0)->GetDataSize() != ctx.Output(0)->GetDataSize()) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kAtan,
         "The data size of the input [%lu] need be the same as the output [%lu].",
         ctx.Input(0)->GetDataSize(), ctx.Output(0)->GetDataSize());
     return KERNEL_STATUS_PARAM_INVALID;
@@ -113,7 +113,7 @@ inline std::uint32_t ComputeAtan(const CpuKernelContext &ctx) {
     case DT_DOUBLE:
       return ComputeAtan<std::double_t>(ctx);
     default:
-      KERNEL_LOG_ERROR("Unsupported input data type [%s].",
+      OP_LOGE(kAtan, "Unsupported input data type [%s].",
                        DTypeStr(input_type).c_str());
       return KERNEL_STATUS_PARAM_INVALID;
   }

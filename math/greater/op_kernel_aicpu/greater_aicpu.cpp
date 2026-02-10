@@ -14,7 +14,7 @@
 
 #include "cpu_kernel_utils.h"
 #include "kernel_util.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 
 using namespace std;
@@ -61,11 +61,9 @@ uint32_t GreaterCpuKernel::DoCompute(const CpuKernelContext &ctx) {
   auto input1_tensor = ctx.Input(kSecondInputIndex);
   DataType input0_data_type = input0_tensor->GetDataType();
   DataType input1_data_type = input1_tensor->GetDataType();
-  KERNEL_CHECK_FALSE(
-      (input0_data_type == input1_data_type),
-      KERNEL_STATUS_PARAM_INVALID,
-      "Input[x1] data type[%s] and input[x2] data type[%s] must be same",
-      DTypeStr(input0_data_type).c_str(), DTypeStr(input1_data_type).c_str());
+  OP_CHECK_IF((input0_data_type != input1_data_type),
+    OP_LOGE(kGreater, "Input[x1] data type[%s] and input[x2] data type[%s] must be same",
+    DTypeStr(input0_data_type).c_str(), DTypeStr(input1_data_type).c_str()), KERNEL_STATUS_PARAM_INVALID);
   auto input0_shape_sizes = input0_tensor->GetTensorShape()->GetDimSizes();
   auto input0_elements_num = input0_tensor->NumElements();
   TensorMap<T> input0(reinterpret_cast<T *>(input0_tensor->GetData()),
@@ -83,7 +81,7 @@ uint32_t GreaterCpuKernel::DoCompute(const CpuKernelContext &ctx) {
 
   Bcast bcast(input0_shape_sizes, input1_shape_sizes);
   if (!bcast.IsValid()) {
-    KERNEL_LOG_ERROR("[%s] broadcast failed.", ctx.GetOpType().c_str());
+    OP_LOGE(kGreater, "[%s] broadcast failed.", ctx.GetOpType().c_str());
     return KERNEL_STATUS_PARAM_INVALID;
   }
   int32_t rank = static_cast<int32_t>(bcast.XReshape().size());
@@ -105,18 +103,17 @@ uint32_t GreaterCpuKernel::DoCompute(const CpuKernelContext &ctx) {
     case kDim8:
       return BroadcastCompute<T, kDim8>(input0, input1, output, bcast);
     default:
-      KERNEL_LOG_ERROR("Rank[%d] broadcast Compute not support.", rank);
+      OP_LOGE(kGreater, "Rank[%d] broadcast Compute not support.", rank);
       return KERNEL_STATUS_PARAM_INVALID;
   }
 }
 
 uint32_t GreaterCpuKernel::Compute(CpuKernelContext &ctx) {
-  KERNEL_HANDLE_ERROR(NormalCheck(ctx, kInputNum, kOutputNum),
-                      "Check Greater params failed.");
+  auto ret = NormalCheck(ctx, kInputNum, kOutputNum);
+  OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE(kGreater, "Check Greater params failed"), ret);
   DataType input0_data_type = ctx.Input(0)->GetDataType();
-  KERNEL_LOG_INFO("%s op input[x1] data type is [%s].", kGreater,
-                  DTypeStr(input0_data_type).c_str());
-  uint32_t ret = KERNEL_STATUS_OK;
+  OP_LOGI(kGreater, "%s op input[x1] data type is [%s].", kGreater,
+    DTypeStr(input0_data_type).c_str());
   switch (input0_data_type) {
     case DT_FLOAT:
       ret = DoCompute<float>(ctx);
@@ -152,8 +149,8 @@ uint32_t GreaterCpuKernel::Compute(CpuKernelContext &ctx) {
       ret = DoCompute<uint8_t>(ctx);
       break;
     default:
-      KERNEL_LOG_ERROR("Unsupported input[x1] data type[%s]",
-                       DTypeStr(input0_data_type).c_str());
+      OP_LOGE(kGreater, "Unsupported input[x1] data type[%s]",
+        DTypeStr(input0_data_type).c_str());
       ret = KERNEL_STATUS_PARAM_INVALID;
   }
   return ret;

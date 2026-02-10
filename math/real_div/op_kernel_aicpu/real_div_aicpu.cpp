@@ -18,7 +18,7 @@
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
 #include "kernel_util.h"
-#include "log.h"
+#include "log/log.h"
 #include "securec.h"
 #include "status.h"
 
@@ -66,8 +66,8 @@ uint32_t RealDivKernel::RealDivSameTypeCompute(const CpuKernelContext &ctx, Data
     case DT_COMPLEX128:
       return RealDivCompute<std::complex<double>>(ctx, false);
     default:
-      KERNEL_LOG_ERROR("[%s] Data type of input is not support, input data type is [%s].",
-                       ctx.GetOpType().c_str(), DTypeStr(data_type).c_str());
+      OP_LOGE(kRealDiv, "[%s] Data type of input is not support, input data type is [%s].",
+        ctx.GetOpType().c_str(), DTypeStr(data_type).c_str());
       return KERNEL_STATUS_PARAM_INVALID;
   }
 }
@@ -107,7 +107,7 @@ uint32_t RealDivKernel::DispatchByRank(int32_t rank, BCalcInfo &calc_info, const
         case kDim8:
             return RealDivCalculateWithAlignedCheck<kDim8, T>(calc_info);
         default:
-            KERNEL_LOG_ERROR(
+            OP_LOGE(kRealDiv,
                 "[%s] Rank of output should less than 8 but get [%zu].", ctx.GetOpType().c_str(),
                 calc_info.shape_out.size());
             return KERNEL_STATUS_PARAM_INVALID;
@@ -118,22 +118,18 @@ template <typename T>
 uint32_t RealDivKernel::RealDivCompute(const CpuKernelContext &ctx, const bool verify_zero) {
   Tensor *input1 = ctx.Input(kSecondInputIndex);
   if (verify_zero && IsInputHasZero<T>(static_cast<T *>(input1->GetData()), input1->NumElements())) {
-    KERNEL_LOG_ERROR("Invalid argument, division by zero.");
+    OP_LOGE(kRealDiv, "Invalid argument, division by zero.");
     return KERNEL_STATUS_PARAM_INVALID;
   }
   BCalcInfo calc_info;
   calc_info.input_0 = ctx.Input(kFirstInputIndex);
   calc_info.input_1 = input1;
   calc_info.output = ctx.Output(kFirstOutputIndex);
-  KERNEL_CHECK_NULLPTR(calc_info.input_0->GetData(),
-                       KERNEL_STATUS_PARAM_INVALID, "[%s] Get input 0 data failed",
-                       ctx.GetOpType().c_str())
-  KERNEL_CHECK_NULLPTR(calc_info.input_1->GetData(),
-                       KERNEL_STATUS_PARAM_INVALID, "[%s] Get input 1 data failed",
-                       ctx.GetOpType().c_str())
-  KERNEL_CHECK_NULLPTR(calc_info.output->GetData(), KERNEL_STATUS_PARAM_INVALID,
-                       "[%s] Get output data failed", ctx.GetOpType().c_str())
-  KERNEL_LOG_INFO(
+  OP_CHECK_IF(calc_info.input_0->GetData() == nullptr, OP_LOGE(kRealDiv, "Get input 0 data failed."), KERNEL_STATUS_PARAM_INVALID);
+  OP_CHECK_IF(calc_info.input_1->GetData() == nullptr, OP_LOGE(kRealDiv, "Get input 1 data failed."), KERNEL_STATUS_PARAM_INVALID);
+  OP_CHECK_IF(calc_info.output->GetData() == nullptr, OP_LOGE(kRealDiv, "Get output data failed."), KERNEL_STATUS_PARAM_INVALID);
+
+  OP_LOGI(kRealDiv,
       "[%s] Input[0] data size is [%lu], input[1] data size is [%lu], "
       "output data size is [%lu].",
       ctx.GetOpType().c_str(), calc_info.input_0->GetDataSize(),
@@ -141,7 +137,7 @@ uint32_t RealDivKernel::RealDivCompute(const CpuKernelContext &ctx, const bool v
   // broadcast input
   Bcast bcast;
   if (bcast.GenerateBcastInfo(calc_info) != KERNEL_STATUS_OK) {
-    KERNEL_LOG_ERROR("[%s] Generate broadcast info failed.", ctx.GetOpType().c_str());
+    OP_LOGE(kRealDiv, "[%s] Generate broadcast info failed.", ctx.GetOpType().c_str());
     return KERNEL_STATUS_PARAM_INVALID;
   }
   bcast.GetBcastVec(calc_info);
@@ -213,19 +209,19 @@ uint32_t RealDivKernel::RealDivCalculate(BCalcInfo &calc_info) {
 }
 
 uint32_t RealDivKernel::Compute(CpuKernelContext &ctx) {
-  KERNEL_HANDLE_ERROR(NormalCheck(ctx, INPUT_NUM2, 1), "Div check input output params failed.");
+  auto ret = NormalCheck(ctx, INPUT_NUM2, 1);
+  OP_CHECK_IF(ret != KERNEL_STATUS_OK, OP_LOGE(kRealDiv, "Div check input output params failed"), ret);
   Tensor *input0 = ctx.Input(kFirstInputIndex);
   Tensor *input1 = ctx.Input(kSecondInputIndex);
   if ((input0->GetDataSize() == 0) || (input1->GetDataSize() == 0)) {
-    KERNEL_LOG_INFO("[%s] Input is empty tensor.", ctx.GetOpType().c_str());
+    OP_LOGI(kRealDiv, "[%s] Input is empty tensor.", ctx.GetOpType().c_str());
     return KERNEL_STATUS_OK;
   }
   
   DataType input0_type = input0->GetDataType();
   DataType input1_type = input1->GetDataType();
-  KERNEL_CHECK_FALSE((
-    input0_type == input1_type), KERNEL_STATUS_PARAM_INVALID, "input0 type[%s] is not equal to input1 type[%s]",
-                      DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str());
+  OP_CHECK_IF(input0_type != input1_type, OP_LOGE(kRealDiv, "input0 type[%s] is not equal to input1 type[%s]",
+    DTypeStr(input0_type).c_str(), DTypeStr(input1_type).c_str()), KERNEL_STATUS_PARAM_INVALID);
   return RealDivSameTypeCompute(ctx, input0_type);
 }
 
