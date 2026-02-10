@@ -259,7 +259,6 @@ ge::graphStatus RandomTilingArch35::FillUnifiedTilingData()
 ge::graphStatus RandomTilingArch35::DoBlockTiling()
 {
     // 通用分核逻辑：按outputSize均分
-    tilingData_.keepProb = config_.keepProbNum;
     OP_CHECK_IF(
         (totalCoreNum_ <= 0), OP_LOGE(opName_, "totalCoreNum is less than or equal to 0. please check."),
         return ge::GRAPH_FAILED);
