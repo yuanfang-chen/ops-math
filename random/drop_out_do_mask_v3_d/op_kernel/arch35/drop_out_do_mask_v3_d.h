@@ -48,12 +48,10 @@ private:
     template <bool COPY_MASK>
     __aicore__ inline void CopyIn(uint32_t loopIdx, uint32_t dataCount);
     __aicore__ inline void Compute(uint32_t loopIdx, uint32_t dataCount);
-    __aicore__ inline void Compute_Prob0(uint32_t loopIdx, uint32_t dataCount);
     __aicore__ inline void CopyOutY(uint32_t loopIdx, uint32_t dataCount);
-    __aicore__ inline void CopyOutProb1(uint32_t loopIdx, uint32_t dataCount);
 
 private:
-    // constexpr static uint32_t BYTE_BIT_RATIO = 8;
+
     constexpr static uint32_t MASK_REG_LEN = 32;
     constexpr static uint32_t REG_COUNT = 2;
     constexpr static uint32_t INDEX_ONE = 1;
@@ -65,7 +63,6 @@ private:
     AscendC::TQue<AscendC::TPosition::VECOUT, DOUBLE_BUFFER> yOutputQueue_;
     AscendC::GlobalTensor<T> xInputGm_;
     AscendC::GlobalTensor<uint8_t> maskInputGm_;
-    // AscendC::GlobalTensor<T> probInputGm_;
     AscendC::GlobalTensor<T> yOutputGm_;
 
     float prob_ = 0.0f;
@@ -79,22 +76,6 @@ private:
         AscendC::MicroAPI::RegLayout::ZERO, AscendC::MicroAPI::SatMode::NO_SAT,
         AscendC::MicroAPI::MaskMergeMode::ZEROING, AscendC::RoundMode::CAST_RINT};
 };
-
-// template <typename T>
-// __aicore__ inline void DropOutDoMaskImpl<T>::ParseTilingData(const DropOutDoMaskForAscendCTilingData* tilingData)
-// {
-//     blockId_ = AscendC::GetBlockIdx();
-
-//     if (blockId_ == tilingDataPtr_->usedCoreNum - 1) {
-//         currLoopCount_ = tilingDataPtr_->tailBlockLoop;
-//         currBlockTilingSize_ = tilingDataPtr_->tailBlockData;
-//         ubTailLoopSize_ = tilingDataPtr_->tailBlockTail;
-//     } else {
-//         currLoopCount_ = tilingDataPtr_->normBlockLoop;
-//         currBlockTilingSize_ = tilingDataPtr_->normBlockData;
-//         ubTailLoopSize_ = tilingDataPtr_->normBlockTail;
-//     }
-// }
 
 template <typename T>
 __aicore__ inline bool DropOutDoMaskV3Op<T>::IsProbEqual(float a, float b)
@@ -167,13 +148,6 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Init(GM_ADDR x, GM_ADDR mask, GM_AD
     pipePtr_->InitBuffer(maskInputQueue_, DOUBLE_BUFFER, tiling_->singleBufferSize * sizeof(uint8_t));
     pipePtr_->InitBuffer(yOutputQueue_, DOUBLE_BUFFER, tiling_->singleBufferSize * sizeof(T));
 
-    // if constexpr (AscendC::IsSameType<T, float>::value) {
-    //     prob_ = probInputGm_.GetValue(0);
-    // } else if constexpr (AscendC::IsSameType<T, half>::value) {
-    //     prob_ = static_cast<float>(probInputGm_.GetValue(0));
-    // } else if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
-    //     prob_ = AscendC::ToFloat(probInputGm_.GetValue(0));
-    // }
     prob_ = tiling_->keepProb;
 }
 
@@ -207,14 +181,6 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::CopyIn(uint32_t loopIdx, uint32_t d
 }
 
 template <typename T>
-__aicore__ inline void DropOutDoMaskV3Op<T>::Compute_Prob0(uint32_t loopIdx, uint32_t dataCount)
-{
-    AscendC::LocalTensor<T> yOutputUb_ = yOutputQueue_.AllocTensor<T>();
-    AscendC::Duplicate(yOutputUb_, static_cast<T>(0), dataCount);
-    yOutputQueue_.EnQue<T>(yOutputUb_);
-}
-
-template <typename T>
 __aicore__ inline void DropOutDoMaskV3Op<T>::Compute(uint32_t loopIdx, uint32_t dataCount)
 {
     AscendC::LocalTensor<T> xInputUb_ = xInputQueue_.DeQue<T>();
@@ -223,7 +189,6 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Compute(uint32_t loopIdx, uint32_t 
 
     constexpr uint16_t vRegSize = Ops::Base::GetVRegSize();
     uint16_t vfLoopNum = Ops::Base::CeilDiv(static_cast<uint32_t>(dataCount * sizeof(float)), static_cast<uint32_t>(vRegSize));
-    // uint16_t vfLoopNumMask = CeilDiv(static_cast<uint32_t>(vfLoopNum), MASK_LOOP);
     __ubuf__ T* xInputUbPtr = (__ubuf__ T*)xInputUb_.GetPhyAddr();
     __ubuf__ T* yOutputUbPtr = (__ubuf__ T*)yOutputUb_.GetPhyAddr();
     __ubuf__ uint8_t* maskInputUbPtr = (__ubuf__ uint8_t*)maskInputUb_.GetPhyAddr();
@@ -277,39 +242,7 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Compute(uint32_t loopIdx, uint32_t 
     yOutputQueue_.EnQue<T>(yOutputUb_);
 }
 
-// template <typename T>
-// __aicore__ inline void DropOutDoMaskImpl<T>::CopyOutProb1(uint32_t loopIdx, uint32_t dataCount)
-// {
-//     AscendC::LocalTensor<T> xInputUb_ = xInputQueue_.DeQue<T>();
-//     AscendC::DataCopyExtParams yCopyParams{1, (uint32_t)(dataCount * sizeof(T)), 0, 0, 0};
-//     AscendC::DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-//     AscendC::DataCopyPad(
-//         yOutputGm_[blockIdx_ * tilingDataPtr_->normBlockData + loopIdx * tilingDataPtr_->ubFactor], xInputUb_,
-//         yCopyParams);
-//     xInputQueue_.FreeTensor(xInputUb_);
-// }
 
-template <typename T>
-__aicore__ inline void DropOutDoMaskV3Op<T>::CopyOutProb1(uint32_t loopIdx, uint32_t dataCount)
-{
-    AscendC::LocalTensor<T> xInputUb_ = xInputQueue_.DeQue<T>();
-    int64_t yOffset = blockIdx_ * tiling_->normalCoreProNum + loopIdx * tiling_->singleBufferSize;
-    CopyOut(xInputUb_, yOutputGm_, 1, (uint32_t)(dataCount * sizeof(T)), yOffset);
-    xInputQueue_.FreeTensor(xInputUb_);  
-}
-
-
-// template <typename T>
-// __aicore__ inline void DropOutDoMaskImpl<T>::CopyOut(uint32_t loopIdx, uint32_t dataCount)
-// {
-//     AscendC::LocalTensor<T> yOutputUb_ = yOutputQueue_.DeQue<T>();
-//     AscendC::DataCopyExtParams yCopyParams{1, (uint32_t)(dataCount * sizeof(T)), 0, 0, 0};
-//     AscendC::DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-//     AscendC::DataCopyPad(
-//         yOutputGm_[blockIdx_ * tilingDataPtr_->normBlockData + loopIdx * tilingDataPtr_->ubFactor], yOutputUb_,
-//         yCopyParams);  
-//     yOutputQueue_.FreeTensor(yOutputUb_);
-// }
 template <typename T>
 __aicore__ inline void DropOutDoMaskV3Op<T>::CopyOutY(uint32_t loopIdx, uint32_t dataCount)
 {
@@ -333,7 +266,9 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Process()
         for (uint32_t idx = 0; idx < currLoopCount_; idx++) {
             dataCount = (idx == currLoopCount_ - 1) ? static_cast<uint32_t>(ubTailLoopSize_) :
                                                       static_cast<uint32_t>(tiling_->singleBufferSize);
-            Compute_Prob0(idx, dataCount);
+            AscendC::LocalTensor<T> yOutputUb_ = yOutputQueue_.AllocTensor<T>();
+            AscendC::Duplicate(yOutputUb_, static_cast<T>(0), dataCount);
+            yOutputQueue_.EnQue<T>(yOutputUb_);
             CopyOutY(idx, dataCount);
         }
         return;
@@ -343,7 +278,10 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Process()
             dataCount = (idx == currLoopCount_ - 1) ? static_cast<uint32_t>(ubTailLoopSize_) :
                                                       static_cast<uint32_t>(tiling_->singleBufferSize);
             CopyIn<false>(idx, dataCount);
-            CopyOutProb1(idx, dataCount);
+            AscendC::LocalTensor<T> xInputUb_ = xInputQueue_.DeQue<T>();
+            int64_t yOffset = blockIdx_ * tiling_->normalCoreProNum + idx * tiling_->singleBufferSize;
+            CopyOut(xInputUb_, yOutputGm_, 1, (uint32_t)(dataCount * sizeof(T)), yOffset);
+            xInputQueue_.FreeTensor(xInputUb_);
         }
         return;
     }
@@ -357,6 +295,6 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Process()
     }
 }
 
-} // namespace DropOutDoMaskV3
+} // namespace DropOutDoMaskV3D
 
-#endif // DROP_OUT_DO_MASK_V3_H
+#endif // DROP_OUT_DO_MASK_V3_D_H
