@@ -34,6 +34,7 @@ TEST_F(l2_abs_test, case_aicore_abs_for_float_type) {
   auto out_tensor_desc = TensorDesc(self_tensor_desc).Precision(0.0001, 0.0001);
 
   auto ut = OP_API_UT(aclnnAbs, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
+  SetPlatformSocVersion(SocVersion::ASCEND950);
 
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
