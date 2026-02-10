@@ -19,6 +19,7 @@
 #include "atvoss/util/dag.h"
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
+#include "kernel_operator.h"
 
 using namespace Ops::Base;
 using namespace AscendC;
