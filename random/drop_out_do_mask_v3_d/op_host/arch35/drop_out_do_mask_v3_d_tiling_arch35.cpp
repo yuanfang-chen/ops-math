@@ -21,6 +21,7 @@
 #include "op_host/tiling_base.h"
 #include "drop_out_do_mask_v3_d_tiling_arch35.h"
 #include "util/fp16.h"
+#include "util/bfloat16.h"
 
 using namespace ge;
 
@@ -101,7 +102,7 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
             break;
         }
         case DT_BF16: {
-            const auto* keepProbAttr = attrs->GetAttrPointer<int16_t>(KEEP_PROB_IDX);
+            const auto* keepProbAttr = attrs->GetAttrPointer<Ops::Base::bfloat16>(KEEP_PROB_IDX);
             float keepProbNum = static_cast<float>(*keepProbAttr);
             tilingData_.keepProb = keepProbNum;
             break;
