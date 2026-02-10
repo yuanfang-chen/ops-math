@@ -122,7 +122,7 @@ __simt_vf__ LAUNCH_BOUND(CORE_THREAD_NUM) __aicore__ inline void SimtPadOutput(
 }
 
 __simt_vf__ LAUNCH_BOUND(CORE_THREAD_NUM) __aicore__ inline void SimtCalcOutput(
-    __gm__ bool* inputGM, __gm__ volatile int64_t* workspaceNonZeroCount, __gm__ volatile int32_t* outputGM,
+    __gm__ volatile bool* inputGM, __gm__ volatile int64_t* workspaceNonZeroCount, __gm__ volatile int32_t* outputGM,
     __gm__ volatile bool* maskGM, int64_t blockNum, int64_t outputLength, int64_t outputNonzeroCount,
     int64_t perThreadCalcCount)
 {
@@ -273,7 +273,7 @@ __aicore__ inline void StatelessRandomChoiceWithMask::FisherYatesShuffleAndSplit
         outGM = workSpaceOutput_;
     }
     Simt::VF_CALL<SimtCalcOutput>(
-        Simt::Dim3{CORE_THREAD_NUM}, (__gm__ bool*)(inputGM_.GetPhyAddr()),
+        Simt::Dim3{CORE_THREAD_NUM}, (__gm__ volatile bool*)(inputGM_.GetPhyAddr()),
         (__gm__ volatile int64_t*)(workspaceNoZeroCount_.GetPhyAddr()), (__gm__ volatile int32_t*)(outGM.GetPhyAddr()),
         (__gm__ volatile bool*)(maskGM_.GetPhyAddr()), tiling_->blockNum, outputLength, outputNonzeroCount,
         threadProNum_);
