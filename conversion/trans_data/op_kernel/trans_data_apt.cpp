@@ -12,7 +12,7 @@
  * \file trans_data_apt.cpp
  * \brief kernel of op trans_data
  */
-#include "v35/trans_data.h"
+#include "arch35/trans_data.h"
 
 extern "C" __global__ __aicore__ void trans_data(GM_ADDR src, GM_ADDR dst, GM_ADDR workspace, GM_ADDR tiling)
 {
