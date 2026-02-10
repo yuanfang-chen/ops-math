@@ -13,7 +13,8 @@
 
 ## 构建安全声明
 
-在源码编译安装本项目时，需要您自行编译，编译过程中会生成一些中间文件，建议您在编译完成后，对中间文件做好权限控制，以保证文件安全。
+- 在源码编译安装本项目时，需要您自行编译，编译过程中会生成一些中间文件，建议您在编译完成后，对中间文件做好权限控制，以保证文件安全。
+- 在使用 Spack 进行依赖管理和构建时，系统可能会从 Spack 官方仓库源获取软件下载地址，该配置信息由spack 社区负责维护，建议您不要修改spack默认安全配置，以避免潜在的安全风险。
 
 ## 运行安全声明
 
@@ -30,6 +31,11 @@
 |  依赖  | 不涉及  | cmake/third_party/json.cmake | https://gitcode.com/cann-src-third-party/json/releases/download/v3.11.3/include.zip | 从gitcode下载json源码，作用编译依赖 |
 |  依赖  | 不涉及  | cmake/third_party/gtest.cmake | https://gitcode.com/cann-src-third-party/googletest/releases/download/v1.14.0/googletest-1.14.0.tar.gz | 从gitcode下载googletest源码，作用编译依赖 |
 |  依赖  | 不涉及  | cmake/third_party/eigen.cmake | https://gitcode.com/cann-src-third-party/eigen/releases/download/3.4.0/eigen-3.4.0.tar.gz | 从gitcode下载eigen源码，作用编译依赖 |
+|  配置  | 不涉及  | spack/prepare_cann_env.sh | https://gitcode.com/opencann/cann-spack-package.git | 从gitcode下载CANN Spack包仓库，作用依赖管理 |
+|  工具  | 不涉及  | spack/prepare_cann_env.sh | https://gitcode.com/GitHub_Trending/sp/spack.git | 从gitcode下载Spack源码，作用依赖管理 |
+|  配置  | 不涉及  | spack/repos.yaml | https://gitcode.com/spack/spack-packages.git | 从gitcode下载Spack官方仓库，作用依赖管理 |
+|  依赖  | 不涉及  | spack/spack.yaml | https://mirrors.huaweicloud.com/artifactory/cann-spark/buildcache | 从华为云镜像下载二进制包，作用依赖管理 |
+|  依赖  | 不涉及  | spack/spack.yaml | https://mirrors.huaweicloud.com/artifactory/cann-spark | 从华为云镜像下载源码包，作用依赖管理 |
 ---
 
 ## 漏洞机制说明
