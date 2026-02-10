@@ -106,7 +106,7 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
             break;
         }
         case DT_BF16: {
-            const auto* const_data_ptr = keepProbTensor->GetData<Ops::Base::bfloat16_t>();
+            const auto* const_data_ptr = keepProbTensor->GetData<Ops::Base::bfloat16>();
             OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
             float keepProbNum = static_cast<float>(*const_data_ptr);
             tilingData_.keepProb = keepProbNum;
