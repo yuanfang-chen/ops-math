@@ -32,19 +32,24 @@ __global__ __aicore__ void add(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR worksp
                                  std::is_same<DTYPE_X1, float>::value) &&
                                 (!isMixDtype);
 
+    OP_LOGD("C00949514_add");
     if constexpr (std::is_same<DTYPE_X1, bool>::value) {
+        OP_LOGD("C00949514_bool");
         using OpDag = AddOp::AddBoolCompute<int8_t>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x1, x2, y);
     } else if constexpr (isMixDtype) {
+        OP_LOGD("C00949514_isMixDtype");
         using OpDag = AddOp::AddMixDtypeCompute<DTYPE_X1, DTYPE_X2>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x1, x2, y);
     } else if constexpr (isNeedCast) {
+        OP_LOGD("C00949514_isNeedCast");
         using OpDag = AddOp::AddWithCastCompute<DTYPE_X1>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x1, x2, y);
     } else {
+        OP_LOGD("C00949514_noNeedCast");
         using OpDag = AddOp::AddWithoutCastCompute<DTYPE_X1>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x1, x2, y);
