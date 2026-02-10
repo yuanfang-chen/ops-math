@@ -209,8 +209,6 @@ set(AICPU_DEFINITIONS
 )
 
 set(OPS_CATEGORY_LIST
-  "math"
-  "conversion"
   "random"
 )
 

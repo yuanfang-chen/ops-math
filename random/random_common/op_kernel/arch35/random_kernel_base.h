@@ -11,10 +11,10 @@
 #ifndef RANDOM_KERNEL_BASE_H
 #define RANDOM_KERNEL_BASE_H
 
+#include "random_unified_tiling_data_arch35.h"
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
 #include "op_kernel/math_util.h"
-#include "random_unified_tiling_data_arch35.h"
 
 namespace RandomKernelBase {
 using namespace AscendC;
@@ -434,8 +434,7 @@ __aicore__ inline void PhiloxRandomSimt(const uint32_t* key, const uint32_t* cou
     }
 }
 
-template <int32_t STEP, int32_t GRIDDIM, int32_t BLOCKDIM>
-__aicore__ inline void ThreadMappingAndSkip(int64_t idx, uint32_t* counter)
+__aicore__ inline void ThreadMappingAndSkip(int64_t idx, uint32_t* counter, int32_t STEP, int32_t GRIDDIM, int32_t BLOCKDIM)
 {
     int64_t globalThreadIdx = idx / STEP % (GRIDDIM * BLOCKDIM);   // todo  快除
     int64_t repeat = idx / STEP / (GRIDDIM * BLOCKDIM);
