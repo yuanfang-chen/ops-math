@@ -590,17 +590,6 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(
         return ACLNN_ERR_PARAM_INVALID);
 
     auto formatTensor = const_cast<aclTensor*>(srcTensor);
-    // TODO add by xbl
-    if (srcTensor->GetDataType() == DataType::DT_FLOAT4_E2M1 && srcFormat == op::Format::FORMAT_NCL && dstFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32) {
-        formatTensor->SetViewFormat(op::Format::FORMAT_ND);
-        formatTensor->SetOriginalFormat(op::Format::FORMAT_ND);
-        formatTensor->SetStorageFormat(op::Format::FORMAT_ND);
-
-        dstTensor->SetViewFormat(op::Format::FORMAT_ND);
-        dstTensor->SetViewShape(srcTensor->GetViewShape());
-        dstTensor->SetOriginalFormat(op::Format::FORMAT_ND);
-        dstTensor->SetOriginalShape(srcTensor->GetOriginalShape());
-    }
     // 适配srcFormat为NCL的场景
     if (IsQuantMatmulDtype(srcTensor->GetDataType(), dstTensor->GetDataType()) || srcFormat == op::Format::FORMAT_NCL) {
         formatTensor->SetViewFormat(op::Format::FORMAT_ND);
