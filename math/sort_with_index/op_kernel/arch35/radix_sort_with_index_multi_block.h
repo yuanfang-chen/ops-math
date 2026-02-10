@@ -269,7 +269,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 
 template <typename XType, typename IndexType, typename XRangeType>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM)__aicore__ void CopyOutGmWithIndex(XRangeType tileDataStart, uint32_t cureTileSize,
-    uint32_t outputXUnsortedAxisOffset, uint32_t unSortIdOffset,
+    uint64_t outputXUnsortedAxisOffset, uint32_t unSortIdOffset,
     __ubuf__ uint16_t *blockExcusiveSumAddr,              // 当前tile块直方图局部前缀和
     __gm__ volatile XRangeType *excusiveBinsGmAddr,       // 全局前缀和（适配int64）
     __ubuf__ XRangeType *blockDataInGlobalPosAddr,        // 位置信息
@@ -326,13 +326,14 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     uint32_t sortRound, XRangeType tileDataStart, uint32_t cureTileSize)
 {
     uint32_t unSortId = this->blockIdx_ / this->lastDimRealCore_;
-    uint32_t outputXUnsortedAxisOffset = unSortId * this->totalDataNum_;
+    uint64_t outputXUnsortedAxisOffset = unSortId * this->totalDataNum_;
     uint32_t unSortIdOffset = unSortId * Sort::RADIX_SORT_NUM * sizeof(XType) + sortRound * Sort::RADIX_SORT_NUM;
     GlobalTensor<IndexType> outIdxT2 = (this->idxDbGm_.Alternate()).template ReinterpretCast<IndexType>();
+    LocalTensor<IndexType> indexLocal = xInputIndexLocal.ReinterpretCast<IndexType>();
     Simt::VF_CALL<CopyOutGmWithIndex<XType, IndexType, XRangeType>>(Simt::Dim3(THREAD_DIM_NUM), tileDataStart, cureTileSize,
         outputXUnsortedAxisOffset, unSortIdOffset, (__ubuf__ uint16_t *)(blockExcusiveSum.GetPhyAddr()),
         (__gm__ XRangeType *)(this->excusiveBinsGmWk_.GetPhyAddr()), (__ubuf__ XRangeType *)(blockDataInGlobalPos.GetPhyAddr()),
-        (__ubuf__ uint32_t *)(sortedIndexLocal.GetPhyAddr()), (__ubuf__ IndexType *)(xInputIndexLocal.GetPhyAddr()),
+        (__ubuf__ uint32_t *)(sortedIndexLocal.GetPhyAddr()), (__ubuf__ IndexType *)(indexLocal.GetPhyAddr()),
         (__ubuf__ uint8_t *)(inputX8BitValue.GetPhyAddr()), (__ubuf__ XType *)(xInputValueLocal.GetPhyAddr()),
         (__ubuf__ XRangeType *)(blockHistFlag.GetPhyAddr()), (__ubuf__ uint16_t *)(blockHist.GetPhyAddr()),
         (__gm__ IndexType *)(outIdxT2.GetPhyAddr()), (__gm__ XType *)(this->inputXDbGm_.Alternate().GetPhyAddr()));
