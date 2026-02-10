@@ -46,9 +46,6 @@ __global__ __aicore__ void reduce_max(GM_ADDR x, GM_ADDR axes, GM_ADDR y, GM_ADD
     if (g_coreType == AIC) {
         return;
     }
-    if (workspace == nullptr) {
-        return;
-    }
     SetSysWorkspace(workspace);
     GM_ADDR userWS = GetUserWorkspace(workspace);
     if (userWS == nullptr) {
