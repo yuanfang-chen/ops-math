@@ -49,6 +49,7 @@ ge::graphStatus AbsTiling::CalcOutputDtype()
     auto inputDesc = tilingContext->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc);
     ge::DataType inputDtype = inputDesc->GetDataType();
+    auto f = SocVersion::ASCEND950;
 
     auto outputDesc = tilingContext->GetOutputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputDesc);
