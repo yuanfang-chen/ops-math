@@ -23,7 +23,8 @@ constexpr size_t WORK_SPACE_SIZE = 16777216;  // 16 * 1024 * 1024;
 const uint32_t BIN_NUM = 256;
 const uint32_t TILE_DATA_NUM = 4096;
 const uint32_t TMP_UB = 1024; // 暂预留给sort高级api的大小
-const uint32_t CONST_10 = 10;
+const uint32_t CONST_10 = 10; // int32索引时, 计算各种tensor的乘法因子
+const uint32_t CONST_14 = 14; // int64索引时, 计算各种tensor的乘法因子
 const uint32_t CONST_1 = 1;
 const uint32_t CONST_2 = 2;
 const uint32_t CONST_3 = 3;
@@ -35,6 +36,8 @@ const uint32_t NEED_UB_SIZE_BYTE = 221184; // 预留了32k给simt使用
 const uint32_t SMALL_SORT_MAX_DATA_SIZE = 512;
 const uint32_t AGLIN_VALUE = 32;
 const uint32_t MERGE_SORT_TILING_OFFSET = 10000;
+const uint32_t UB_CONST_INT32 = 4096;           // 输出idx为int32时kernel侧需要的固定ub大小
+const uint32_t UB_CONST_INT64 = 7168;           // 输出idx为int64时kernel侧需要的固定ub大小                
 struct SortTileInfo {
     uint32_t coreNumNeed = 0;
     uint32_t lastDimTileNum = 0;
@@ -221,6 +224,32 @@ void TileModeMediumSizeOfIdx(
         lastDimTileNum, unsortedDimParallel, lastDimTileNum);
 }
 
+uint32_t ComputeRemainUb(SortTileInfo &sortTileInfo, uint32_t tileData)
+{
+    uint32_t ubExtra;
+    uint32_t tileFactor;
+    if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
+        ubExtra = UB_CONST_INT64;
+        tileFactor = CONST_14 + sortTileInfo.dtypeSize;
+    } else {
+        ubExtra = UB_CONST_INT32;
+        tileFactor = CONST_10 + sortTileInfo.dtypeSize;
+    }
+    uint32_t tmpUb = sortTileInfo.ubSize - (ubExtra + tileFactor * tileData);
+    OP_LOGI("RadixSortTiling", "tileFactor=%u, ubSize=%u, ubExtra=%u, tmpUb=%u.", tileFactor, sortTileInfo.ubSize, ubExtra, tmpUb);
+    return tmpUb;
+}
+
+void AdapteTmpUbSize(SortTileInfo &sortTileInfo, uint32_t tileData)
+{
+    uint32_t remainUbNew = ComputeRemainUb(sortTileInfo, tileData) - sortTileInfo.tmpUbSize;
+    remainUbNew = remainUbNew > sortTileInfo.blockUbSize ? (remainUbNew - sortTileInfo.blockUbSize) : uint32_t(0);
+    uint32_t alignUbSize = (remainUbNew / sortTileInfo.blockUbSize) * sortTileInfo.blockUbSize;
+    OP_LOGI("RadixSortTiling", "alignUbSize=%u, tmpUbSize=%u, remainUbNew=%u.", alignUbSize, sortTileInfo.tmpUbSize, remainUbNew);
+    sortTileInfo.tmpUbSize = sortTileInfo.tmpUbSize + alignUbSize; // 剩余的ub都给tmpUbsize
+    OP_LOGI("RadixSortTiling", "final tmpUbSize=%u.", sortTileInfo.tmpUbSize);
+}
+
 void TileModeBigSizeOfIdx(
     uint64_t unsortedDimNum, uint32_t maxCoreNum, int64_t lastAxisNum, uint32_t tileData, SortTileInfo& sortTileInfo)
 {
@@ -294,6 +323,7 @@ void ComputeRunTimeWorkSpace(gert::TilingContext *context, SortTileInfo &sortTil
 
 void initRadixMoreCoreParameters(gert::TilingContext *context, SortTileInfo &sortTileInfo, uint32_t tileData)
 {
+    AdapteTmpUbSize(sortTileInfo, tileData);
     uint32_t lastDimTileNum = SortWithIndexCeilDiv(int64_t(sortTileInfo.sortAxisNum), int64_t(tileData));
     uint32_t ubSizeNum = sortTileInfo.tmpUbSize / static_cast<uint32_t>(sizeof(uint32_t));
     if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
