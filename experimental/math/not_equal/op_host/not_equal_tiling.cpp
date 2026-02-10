@@ -8,6 +8,7 @@
   * See LICENSE in the root of the software repository for the full text of the License.
   */
 
+#include "log/log.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "op_host/tiling_util.h"
 #include "../op_kernel/not_equal_tiling_data.h"
@@ -27,7 +28,9 @@ namespace optiling
         auto &tiling = *context->GetTilingData<NotEqualTilingData>();
         tiling.size = size;
 
-        auto plaform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+        auto platform_info = context->GetPlatformInfo();
+        OP_CHECK_NULL_WITH_CONTEXT(context, platform_info);
+        auto plaform = platform_ascendc::PlatformAscendC(platform_info);
         auto dtype = context->GetInputTensor(0)->GetDataType();
         auto data_size = ge::GetSizeInBytes(size, dtype);
         auto block_dim = plaform.GetCoreNumAiv();
