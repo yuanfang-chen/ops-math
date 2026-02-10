@@ -61,7 +61,7 @@ __aicore__ inline void MatrixSetDiagSimt<T>::Init(
 template <typename T>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtCompute(
     __gm__ T* inputGM, __gm__ T* diagonalGM, __gm__ volatile T* outputGM, uint32_t outputSize, uint32_t blockIdx,
-    uint32_t blockNum, uint64_t width, uint64_t height uint64_t lastDimSize, uint64_t diagLen)
+    uint32_t blockNum, uint64_t width, uint64_t height, uint64_t lastDimSize, uint64_t diagLen)
 {
     for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
