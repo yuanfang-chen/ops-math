@@ -242,6 +242,7 @@ template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_
 __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::CopyDataIn4Int64IndexCase(
     GlobalTensor<T> inputX, GlobalTensor<INDEX_TYPE> presetIndices, uint64_t tileOffset, uint32_t currTileSize, uint32_t oneCoreRowNum)
 {
+    uint32_t oneCoreRealTotalNum = currTileSize * oneCoreRowNum; 
     LocalTensor<T> xLocal = this->inQueueXValue_.template AllocTensor<T>();
     uint32_t localTensorLen = ROUND_UP_AGLIN(currTileSize) * oneCoreRowNum;
     T defaultDataValue = IS_LARGEST ? static_cast<T>(-INFINITY) : static_cast<T>(NAN);
@@ -251,12 +252,12 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
     WaitFlag<HardEvent::V_MTE2>(eventDataId);
     DataCopyPadExtParams<T> valuePadParams{ false, 0, 0, 0 };
     DataCopyExtParams dataCopyParam;
-    dataCopyParam.blockCount = oneCoreRowNum;
-    dataCopyParam.blockLen = currTileSize * sizeof(T);
+    dataCopyParam.blockCount = 1;
+    dataCopyParam.blockLen = oneCoreRealTotalNum * sizeof(T);
     dataCopyParam.srcStride = 0;
     dataCopyParam.dstStride = 0;
     DataCopyPad(xLocal, inputX[tileOffset], dataCopyParam, valuePadParams);
-    this->inQueueXValue_.EnQue(xLocal);
+    this->inQueueXValue_.EnQue(xLocal); 
 
     LocalTensor<INDEX_TYPE> indexLocal = this->inQueueXInt64Index_.template AllocTensor<INDEX_TYPE>();
     INDEX_TYPE defaultIndexValue = 0;
@@ -271,8 +272,8 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
     WaitFlag<HardEvent::V_MTE2>(eventIndexId);
     DataCopyPadExtParams<INDEX_TYPE> indexPadParams{ false, 0, 0, 0 };
     DataCopyExtParams indexCopyParam;
-    indexCopyParam.blockCount = oneCoreRowNum;
-    indexCopyParam.blockLen = currTileSize * sizeof(INDEX_TYPE);
+    indexCopyParam.blockCount = 1;
+    indexCopyParam.blockLen = oneCoreRealTotalNum * sizeof(INDEX_TYPE);
     indexCopyParam.srcStride = 0;
     indexCopyParam.dstStride = 0;
     DataCopyPad(indexLocal, presetIndices[tileOffset], indexCopyParam, indexPadParams);
