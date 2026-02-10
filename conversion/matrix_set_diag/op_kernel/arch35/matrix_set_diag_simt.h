@@ -70,24 +70,31 @@ __aicore__ inline void MatrixSetDiagSimt<T>::Process(GM_ADDR tiling)
     if (outputSize == 0) {
         return;
     }
+    
+    // 快速除
+    uint32_t m[3];
+    uint32_t s[3];
+    GetUintDivMagicAndShift(m[0], s[0], mWidth_);
+    GetUintDivMagicAndShift(m[1], s[1], mHeight_);
+    GetUintDivMagicAndShift(m[2], s[2], mLastDimsSize_);
 
     Simt::VF_CALL<SimtCompute<T>>(
         Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ T*)(mDiagonalGM_.GetPhyAddr()),
-        (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum);
+        (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), mWidth_, mHeight_, mDiagLen_, outputSize, mBlockIdx_, blockNum, m[0], s[0], m[1], s[1], m[2], s[2]);
 }
 
 template <typename T>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtCompute(
-    __gm__ T* inputGM, __gm__ T* diagonalGM, __gm__ volatile T* outputGM, uint32_t outputSize, uint32_t blockIdx,
-    uint32_t blockNum)
+    __gm__ T* inputGM, __gm__ T* diagonalGM, __gm__ volatile T* outputGM, uint64_t mWidth_, uint64_t mHeight_, uint64_t mDiagLen_, uint32_t outputSize, uint32_t blockIdx,
+    uint32_t blockNum, uint32_t m[0], uint32_t m[0], uint32_t m[1], uint32_t s[1], uint32_t m[2], uint32_t m[2])
 {
     for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
-        // TODO SIMT 除法性能很渣，需要做magic改造
-        uint32_t h = idx % mHeight_;
-        uint32_t w = (idx / mHeight_) % mWidth_;
+        uint32_t rowIndex = Simt::UintDiv(idx, m[0], m[0]);
+        uint32_t h = idx -  rowIndex * mWidth_;
+        uint32_t w = rowIndex -  Simt::UintDiv(rowIndex, m[1], s[1]) * mHeight_;
         if (h == w) { // set output from diagonal
-            uint32_t c = idx / mLastDimsSize_;
+            uint32_t c = Simt::UintDiv(idx, m[2], s[2]);
             uint32_t diagIdx = c * mDiagLen_ + h;
             outputGM[idx] = diagonalGM[diagIdx];
         } else { // set output from input

@@ -17,7 +17,7 @@
 #include "arch35/matrix_set_diag_tilingdata.h"
 #include "arch35/matrix_set_diag_tilingkey.h"
 #include "kernel_operator.h"
-//#include "arch35/matrix_set_diag_simt.h"
+#include "arch35/matrix_set_diag_simt.h"
 //#include "arch35/matrix_set_diag_no_cutw.h"
 //#include "arch35/matrix_set_diag_cutw.h"
 
@@ -33,7 +33,7 @@ __global__ __aicore__ void matrix_set_diag(GM_ADDR x, GM_ADDR diagonal, GM_ADDR 
 
     
     if constexpr (IsSIMT) {
-        //matrix_set_diag_simt<DTYPE_X>(x, diagonal, y, workspace, tiling);
+        matrix_set_diag_simt<DTYPE_X>(x, diagonal, y, workspace, tiling);
         return;
     }
     if constexpr (IsCutW) {
@@ -70,6 +70,8 @@ __aicore__ inline void matrix_set_diag_smallw(
     }
 }
 
+*/
+
 template <typename T>
 __aicore__ inline void matrix_set_diag_simt(
     GM_ADDR x, GM_ADDR diagonal, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
@@ -95,7 +97,7 @@ __aicore__ inline void matrix_set_diag_simt(
     }
 }
 
-template <typename T>
+/* template <typename T>
 __aicore__ inline void matrix_set_diag_bigw(
     GM_ADDR x, GM_ADDR diagonal, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
