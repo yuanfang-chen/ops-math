@@ -41,9 +41,9 @@ public:
         const int64_t ncOffset, const int32_t flag);
     __aicore__ inline void CopyOut2Workspace(const int32_t tIdx, const int64_t calCount, const int32_t flag);
     __aicore__ inline void ComputeHGrad(const int32_t calCount, const int32_t flag);
-    __aicore__ inline void ComputeHGradBF16(const int32_t calCount, const int32_t flag);
+    __aicore__ inline void ComputeHGradF16(const int32_t calCount, const int32_t flag);
     __aicore__ inline void ImplTransposeAndCompute(const int64_t transCount, const int32_t flag);
-    __aicore__ inline void ImplTransposeAndComputeBF16(const int64_t transCount, const int32_t flag);
+    __aicore__ inline void ImplTransposeAndComputeF16(const int64_t transCount, const int32_t flag);
     __aicore__ inline void CopyIn(const int32_t copyCount, const int64_t workspaceOffset);
     __aicore__ inline void Compute(const int32_t copyCount);
     __aicore__ inline void CopyOut(const int32_t copyCount, const int64_t offset);
@@ -510,7 +510,7 @@ __aicore__ inline void PadV3GradReplicateHWLarge<T>::ImplTransposeAndCompute(
 }
 
 template <typename T>
-__aicore__ inline void PadV3GradReplicateHWLarge<T>::ImplTransposeAndComputeBF16(
+__aicore__ inline void PadV3GradReplicateHWLarge<T>::ImplTransposeAndComputeF16(
     const int64_t transCount, const int32_t flag)
 {
     uint32_t loopTimes = CeilDiv(transCount, TRANSDATA_BASE_H);
@@ -612,7 +612,7 @@ __aicore__ inline void PadV3GradReplicateHWLarge<T>::ComputeHGrad(const int32_t 
 }
 
 template <typename T>
-__aicore__ inline void PadV3GradReplicateHWLarge<T>::ComputeHGradBF16(const int32_t calCount, const int32_t flag)
+__aicore__ inline void PadV3GradReplicateHWLarge<T>::ComputeHGradF16(const int32_t calCount, const int32_t flag)
 {
     LocalTensor<T> xLocal = xInQueue.DeQue<T>();
     LocalTensor<T> yLocal = yOutQueue.AllocTensor<T>();
@@ -710,7 +710,7 @@ __aicore__ inline void PadV3GradReplicateHWLarge<T>::Process()
             CopyGm2UB(time, calCount, loop, ncOffset, 0);
             // padTop累加
             if constexpr (isCastFp32) {
-                ComputeHGradBF16(calCount, 0);
+                ComputeHGradF16(calCount, 0);
             } else {
                 ComputeHGrad(calCount, 0);
             }
@@ -720,7 +720,7 @@ __aicore__ inline void PadV3GradReplicateHWLarge<T>::Process()
             CopyGm2UB(time, calCount, loop, ncOffset, 1);
             // padBottom累加
             if constexpr (isCastFp32) {
-                ComputeHGradBF16(calCount, 1);
+                ComputeHGradF16(calCount, 1);
             } else {
                 ComputeHGrad(calCount, 1);
             }
@@ -767,14 +767,14 @@ __aicore__ inline void PadV3GradReplicateHWLarge<T>::Process()
         if (transTimesOneCol == 1) {
             CopyGmAndWorkspace2UB1(loop, COPY_ROWS_AND_COLS, ncOffset, 0);
             if constexpr (isCastFp32) {
-                ImplTransposeAndComputeBF16(ubFactorElement, 0);
+                ImplTransposeAndComputeF16(ubFactorElement, 0);
             } else {
                 ImplTransposeAndCompute(ubFactorElement, 0);
             }
             CopyOut2Gm(loop, ncOffset, outHeight, 0, 0);
             CopyGmAndWorkspace2UB1(loop, COPY_ROWS_AND_COLS, ncOffset, 1);
             if constexpr (isCastFp32) {
-                ImplTransposeAndComputeBF16(ubFactorElement, 1);
+                ImplTransposeAndComputeF16(ubFactorElement, 1);
             } else {
                 ImplTransposeAndCompute(ubFactorElement, 1);
             }
@@ -787,14 +787,14 @@ __aicore__ inline void PadV3GradReplicateHWLarge<T>::Process()
                 }
                 CopyGmAndWorkspace2UB2(transBlk, transTimesOneCol, cycleTimes, loop, ncOffset, 0);
                 if constexpr (isCastFp32) {
-                    ImplTransposeAndComputeBF16(ubFactorElement, 0);
+                    ImplTransposeAndComputeF16(ubFactorElement, 0);
                 } else {
                     ImplTransposeAndCompute(ubFactorElement, 0);
                 }
                 CopyOut2Gm(loop, ncOffset, cycleTimes, transBlk, 0);
                 CopyGmAndWorkspace2UB2(transBlk, transTimesOneCol, cycleTimes, loop, ncOffset, 1);
                 if constexpr (isCastFp32) {
-                    ImplTransposeAndComputeBF16(ubFactorElement, 1);
+                    ImplTransposeAndComputeF16(ubFactorElement, 1);
                 } else {
                     ImplTransposeAndCompute(ubFactorElement, 1);
                 }

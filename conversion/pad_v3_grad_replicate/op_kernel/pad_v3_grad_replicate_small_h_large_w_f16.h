@@ -9,11 +9,11 @@
  */
 
 /*!
- * \file pad_v3_grad_replicate_small_h_large_w_bf16.h
+ * \file pad_v3_grad_replicate_small_h_large_w_f16.h
  * \brief
  */
-#ifndef _PAD_V3_GRAD_REPLICATE_SMALL_H_LARGE_W_BF16_H_
-#define _PAD_V3_GRAD_REPLICATE_SMALL_H_LARGE_W_BF16_H_
+#ifndef _PAD_V3_GRAD_REPLICATE_SMALL_H_LARGE_W_F16_H_
+#define _PAD_V3_GRAD_REPLICATE_SMALL_H_LARGE_W_F16_H_
 
 #include "pad_v3_grad_replicate_base.h"
 
@@ -377,4 +377,4 @@ __aicore__ inline void PadV3GradReplicateSmallHLargeWF16<T>::Process()
         CopyOut2Gm(loop, outHeight, 1);
     }
 }
-#endif // _PAD_V3_GRAD_REPLICATE_SMALL_H_LARGE_W_BF16_H_
+#endif // _PAD_V3_GRAD_REPLICATE_SMALL_H_LARGE_W_F16_H_

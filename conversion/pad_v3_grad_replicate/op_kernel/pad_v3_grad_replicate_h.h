@@ -33,8 +33,8 @@ public:
     __aicore__ inline void CopyInAndOut2Gm(
         const int64_t offset1, const int64_t offset2, const int64_t calCount, const int32_t blkIdx);
     __aicore__ inline void ComputeHGrad(const int64_t calCount);
-    __aicore__ inline void ComputeHGradBF16(const int64_t calCount);
-    __aicore__ inline void FloatCast2BF16(const int64_t calCount);
+    __aicore__ inline void ComputeHGradF16(const int64_t calCount);
+    __aicore__ inline void FloatCast2F16(const int64_t calCount);
     __aicore__ inline void Process();
 
 private:
@@ -185,7 +185,7 @@ __aicore__ inline void PadV3GradReplicateH<T>::ComputeHGrad(const int64_t calCou
 }
 
 template <typename T>
-__aicore__ inline void PadV3GradReplicateH<T>::ComputeHGradBF16(const int64_t calCount)
+__aicore__ inline void PadV3GradReplicateH<T>::ComputeHGradF16(const int64_t calCount)
 {
     LocalTensor<T> xLocal = xInQueue.DeQue<T>();
     Cast(floatTensor, xLocal, RoundMode::CAST_NONE, ubFactorElement);
@@ -204,7 +204,7 @@ __aicore__ inline void PadV3GradReplicateH<T>::ComputeHGradBF16(const int64_t ca
 }
 
 template <typename T>
-__aicore__ inline void PadV3GradReplicateH<T>::FloatCast2BF16(const int64_t calCount)
+__aicore__ inline void PadV3GradReplicateH<T>::FloatCast2F16(const int64_t calCount)
 {
     LocalTensor<T> yLocal = yOutQueue.AllocTensor<T>();
     LocalTensor<float> floatLocal = floatQueue.DeQue<float>();
@@ -255,13 +255,13 @@ __aicore__ inline void PadV3GradReplicateH<T>::Process()
                     WaitFlag<HardEvent::S_MTE2>(eventId0);
                     CopyFromGm2UB(gmXOffset, calCount);
                     if constexpr (isCastFp32) {
-                        ComputeHGradBF16(calCount);
+                        ComputeHGradF16(calCount);
                     } else {
                         ComputeHGrad(calCount);
                     }
                 }
                 if constexpr (isCastFp32) {
-                    FloatCast2BF16(calCount);
+                    FloatCast2F16(calCount);
                 }
                 gmYOffset = time * ubFactorElement + loop * outBatchStride + ncOffset * outBatchStride;
                 SetFlag<HardEvent::S_MTE3>(eventId1);
@@ -279,13 +279,13 @@ __aicore__ inline void PadV3GradReplicateH<T>::Process()
                 WaitFlag<HardEvent::S_MTE2>(eventId0);
                 CopyFromGm2UB(gmXOffset1, calCount);
                 if constexpr (isCastFp32) {
-                    ComputeHGradBF16(calCount);
+                    ComputeHGradF16(calCount);
                 } else {
                     ComputeHGrad(calCount);
                 }
             }
             if constexpr (isCastFp32) {
-                FloatCast2BF16(calCount);
+                FloatCast2F16(calCount);
             }
             // padTop累加完成，输出到边缘首行
             gmYOffset1 = time * ubFactorElement + loop * outBatchStride + ncOffset * outBatchStride;
@@ -302,13 +302,13 @@ __aicore__ inline void PadV3GradReplicateH<T>::Process()
                 WaitFlag<HardEvent::S_MTE2>(eventId0);
                 CopyFromGm2UB(gmXOffset2, calCount);
                 if constexpr (isCastFp32) {
-                    ComputeHGradBF16(calCount);
+                    ComputeHGradF16(calCount);
                 } else {
                     ComputeHGrad(calCount);
                 }
             }
             if constexpr (isCastFp32) {
-                FloatCast2BF16(calCount);
+                FloatCast2F16(calCount);
             }
             // padBottom累加完成，输出到边缘尾行
             gmYOffset2 =

@@ -30,7 +30,7 @@ public:
     __aicore__ inline void InitBuffer(TPipe* inputPipe);
     __aicore__ inline void CopyIn(const int32_t loop);
     __aicore__ inline void Compute();
-    __aicore__ inline void ComputeBF16();
+    __aicore__ inline void ComputeF16();
     __aicore__ inline void CopyOut(const int32_t loop);
     __aicore__ inline void Process();
 
@@ -275,7 +275,7 @@ __aicore__ inline void PadV3GradReplicateHWMini<T>::Compute()
 }
 
 template <typename T>
-__aicore__ inline void PadV3GradReplicateHWMini<T>::ComputeBF16()
+__aicore__ inline void PadV3GradReplicateHWMini<T>::ComputeF16()
 {
     uint64_t srcLocalList0[16];
     uint64_t dstLocalList0[16];
@@ -382,7 +382,7 @@ __aicore__ inline void PadV3GradReplicateHWMini<T>::Process()
     for (size_t loop = 0; loop < loopNC; loop++) {
         CopyIn(loop);
         if constexpr (isCastFp32) {
-            ComputeBF16();
+            ComputeF16();
         } else {
             Compute();
         }
