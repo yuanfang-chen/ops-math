@@ -21,7 +21,7 @@ SUPPORTED_LONG_OPTS=(
   "pkg" "asan" "valgrind" "make_clean" "static" "build-type="
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
   "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path" "mssanitizer" "oom" "onnxplugin"
-  "dump_cce" "bisheng_flags=" "tiling_key="
+  "dump_cce" "bisheng_flags=" "kernel_template_input="
 )
 
 in_array() {
@@ -146,8 +146,8 @@ usage() {
         echo "    --dump_cce             Dump kernel precompiled files"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler flags (comma-separated for multiple)"
-        echo "    --tiling_key=tilingkey1,tilingkey2"
-        echo "                           Specify tiling key (comma-separated for multiple)"
+        echo "    --kernel_template_input=template1,template2"
+        echo "                           Specify tiling key for kernel template(comma-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --pkg --soc=ascend910b --vendor_name=customize -j16 -O3"
@@ -158,7 +158,7 @@ usage() {
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --oom"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --dump_cce"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --bisheng_flags=ccec_g,oom"
-        echo "    bash build.sh --pkg --experimental --soc=ascend950 --ops=abs --tiling_key=101,102"
+        echo "    bash build.sh --pkg --experimental --soc=ascend950 --ops=abs --kernel_template_input=101,102"
         return
         ;;
       opkernel)
@@ -173,8 +173,8 @@ usage() {
         echo "    --dump_cce             Dump kernel precompiled files"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler config (comma-separated for multiple)"
-        echo "    --tiling_key=tilingkey1,tilingkey2"
-        echo "                           Specify tiling key (comma-separated for multiple)"
+        echo "    --kernel_template_input=template1,template2"
+        echo "                           Specify tiling key for kernel template (comma-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub"
@@ -183,7 +183,7 @@ usage() {
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --oom"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --dump_cce"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --bisheng_flags=ccec_g,oom"
-        echo "    bash build.sh --opkernel --soc=ascend950 --ops=abs --tiling_key=101,102"
+        echo "    bash build.sh --opkernel --soc=ascend950 --ops=abs --kernel_template_input=101,102"
         return
         ;;
       opkernel_aicpu)
@@ -411,7 +411,7 @@ usage() {
   echo "    --oom Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
   echo "    --dump_cce Dump kernel precompiled files"
   echo "    --bisheng_flags Specify bisheng compiler config, like: --bisheng_flags=ccec_g,oom, use ',' to separate different compiler flags"
-  echo "    --tiling_key Specify tiling key, like: --tiling_key=0,1, use ',' to separate different tiling key"
+  echo "    --kernel_template_input Specify tiling key for kernel template, like: --kernel_template_input=0,1, use ',' to separate different tiling key"
   echo "to be continued ..."
 }
 
@@ -515,9 +515,9 @@ check_param() {
     fi
   fi
 
-  if [ -n "$TILING_KEY" ]; then
+  if [ -n "$KERNEL_TEMPLATE_INPUT" ]; then
     if [[ -z "${COMPILED_OPS}" || "$COMPILED_OPS" == *","* ]]; then
-      echo "[ERROR] --tiling_key must be used with --ops= and can only specify a single operator"
+      echo "[ERROR] --kernel_template_input must be used with --ops= and can only specify a single operator"
       exit 1
     fi
   fi
@@ -727,7 +727,7 @@ checkopts() {
   BUILD_TYPE="Release"
   USE_CMD="$*"
   BISHENG_FLAGS=""
-  TILING_KEY=""
+  KERNEL_TEMPLATE_INPUT=""
 
   ENABLE_MSSANITIZER=FALSE
   ENABLE_OOM=FALSE
@@ -859,8 +859,8 @@ checkopts() {
         bisheng_flags=*)
           BISHENG_FLAGS=${OPTARG#*=}
           ;;
-        tiling_key=*)
-          TILING_KEY=${OPTARG#*=}
+        kernel_template_input=*)
+          KERNEL_TEMPLATE_INPUT=${OPTARG#*=}
           ;;
         cann_3rd_lib_path=*)
           CANN_3RD_LIB_PATH="$(realpath ${OPTARG#*=})"
@@ -1073,8 +1073,8 @@ assemble_cmake_args() {
   if [[ "x$BISHENG_FLAGS" != "x" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DBISHENG_FLAGS=${BISHENG_FLAGS}"
   fi
-  if [[ "x$TILING_KEY" != "x" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DTILING_KEY=${TILING_KEY}"
+  if [[ "x$KERNEL_TEMPLATE_INPUT" != "x" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DKERNEL_TEMPLATE_INPUT=${KERNEL_TEMPLATE_INPUT}"
   fi
   if [[ "$OP_HOST_UT" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DOP_HOST_UT=TRUE"
