@@ -204,9 +204,6 @@ TEST_F(l2_kl_div_test, case_012_empty) {
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  // SAMPLE: precision simulate
-  // ut.TestPrecision();
 }
 
 // 维度大于8
@@ -275,9 +272,6 @@ TEST_F(l2_kl_div_test, case_017_reduction_mean) {
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  // SAMPLE: precision simulate
-  // ut.TestPrecision();
 }
 
 // reduction参数为sum
@@ -295,9 +289,6 @@ TEST_F(l2_kl_div_test, case_018_reduction_sum) {
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  // SAMPLE: precision simulate
-  // ut.TestPrecision();
 }
 
 // 空Tensor, reduction == 1
@@ -315,9 +306,6 @@ TEST_F(l2_kl_div_test, case_022_empty_sum) {
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  // SAMPLE: precision simulate
-  // ut.TestPrecision();
 }
 
 // 空Tensor, reduction == 2
@@ -335,9 +323,6 @@ TEST_F(l2_kl_div_test, case_023_empty_mean) {
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  // SAMPLE: precision simulate
-  // ut.TestPrecision();
 }
 
 // 1D tensor mean
@@ -355,9 +340,6 @@ TEST_F(l2_kl_div_test, case_024_1D_mean) {
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  // SAMPLE: precision simulate
-  // ut.TestPrecision();
 }
 
 // 0D tensor mean
@@ -375,7 +357,4 @@ TEST_F(l2_kl_div_test, case_025_0D_mean) {
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
   EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  // SAMPLE: precision simulate
-  // ut.TestPrecision();
 }
