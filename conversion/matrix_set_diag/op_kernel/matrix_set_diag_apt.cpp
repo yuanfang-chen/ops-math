@@ -19,10 +19,8 @@
 #include "kernel_operator.h"
 #include "arch35/matrix_set_diag_simt.h"
 #include "arch35/matrix_set_diag_no_cutw.h"
-//#include "arch35/matrix_set_diag_cutw.h"
 
 using namespace AscendC;
-//using namespace MSD;
 
 template <typename T>
 __aicore__ inline void matrix_set_diag_smallw(
