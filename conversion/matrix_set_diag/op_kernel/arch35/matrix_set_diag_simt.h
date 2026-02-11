@@ -68,10 +68,10 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtCompute(
     for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
         uint32_t divW = Simt::UintDiv(idx, magic0, shift0);
-        uint32_t h = idx - divW * width;
-        uint32_t w = divW - Simt::UintDiv(divW, magic1, shift1) * height;
-        if (h == w) { // set output from diagonal
-            uint32_t c = Simt::UintDiv(idx, magic2, shift2);
+        uint32_t h = idx - divW * width;                                  // idx % width;
+        uint32_t w = divW - Simt::UintDiv(divW, magic1, shift1) * height; //(idx / width) % height;
+        if (h == w) {                                                     // set output from diagonal
+            uint32_t c = Simt::UintDiv(idx, magic2, shift2);              // idx / lastDimSize;
             uint32_t diagIdx = c * diagLen + h;
             outputGM[idx] = diagonalGM[diagIdx];
         } else { // set output from input
