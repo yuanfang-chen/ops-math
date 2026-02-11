@@ -39,40 +39,30 @@
       <th>参数名</th>
       <th>输入/输出</th>
       <th>描述</th>
-      <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
-      <th>维度(shape)</th>
-      <th>非连续tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self</td>
       <td>输入</td>
       <td>表示输入张量，公式中的输入self。</td>
-      <td>-</td>
       <td>BFLOAT16、FLOAT16、FLOAT32、DOUBLE、COMPLEX64、COMPLEX128、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
-      <td>2</td>
-      <td>√</td>
     </tr>
     <tr>
       <td>out</td>
       <td>输出</td>
       <td>表示输出张量，公式中的输出out。</td>
-      <td>-</td>
       <td>BFLOAT16、FLOAT16、FLOAT32、DOUBLE、COMPLEX64、COMPLEX128、INT64</td>
       <td>ND</td>
-      <td>-</td>
-      <td>√</td>
     </tr>
   </tbody>
   </table>
 
 ## 约束说明
 
-- 确定性计算：
-  - 默认确定性实现。
+无
 
 ## 调用说明
 
