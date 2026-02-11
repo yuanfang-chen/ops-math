@@ -42,19 +42,15 @@ def update_config(base_content, update_content):
     base_ops = list(base_content)
     update_ops = list(update_content)
     all_ops = list(dict.fromkeys(base_ops + update_ops))
-
     for op in all_ops:
         base_op = base_content.get(op, {})
         update_op = update_content.get(op, {})
         is_base_dict = isinstance(base_op, dict)
         is_update_dict = isinstance(update_op, dict)
-
-        if not (is_base_dict and is_update_dict):
+        if not(is_base_dict and is_update_dict):
             merged[op] = _select_value(update_content, base_content, op)
             continue
-
         merged[op] = _merge_operator_config(base_op, update_op)
-
     return merged
 
 
@@ -71,9 +67,7 @@ def _merge_operator_config(base_op, update_op):
     update_fields = list(update_op)
     fields_order = list(dict.fromkeys(base_fields + update_fields))
     new_op = {}
-
     has_binary_list = ("binaryList" in base_op) or ("binaryList" in update_op)
-
     if has_binary_list:
         combined_bl = _merge_binary_list(base_op, update_op)
         for field in fields_order:
@@ -84,7 +78,6 @@ def _merge_operator_config(base_op, update_op):
     else:
         for field in fields_order:
             new_op[field] = _get_merged_field_value(update_op, base_op, field)
-
     return new_op
 
 
@@ -95,6 +88,7 @@ def _merge_binary_list(base_op, update_op):
     base_list = base_bl if isinstance(base_bl, list) else []
     update_list = update_bl if isinstance(update_bl, list) else []
     return base_list + update_list
+
 
 
 def _get_merged_field_value(update_op, base_op, field):
