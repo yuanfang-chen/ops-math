@@ -16,6 +16,7 @@
 #ifndef MATRIX_SET_DIAG_SIMT_H
 #define MATRIX_SET_DIAG_SIMT_H
 
+#include "op_kernel/platform_util.h"
 #include "matrix_set_diag_struct.h"
 
 constexpr int32_t THREAD_DIM = 2048;
@@ -61,15 +62,16 @@ __aicore__ inline void MatrixSetDiagSimt<T>::Init(
 template <typename T>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtCompute(
     __gm__ T* inputGM, __gm__ T* diagonalGM, __gm__ volatile T* outputGM, uint32_t outputSize, uint32_t blockIdx,
-    uint32_t blockNum, uint64_t width, uint64_t height, uint64_t lastDimSize, uint64_t diagLen)
+    uint32_t blockNum, uint32_t width, uint32_t height, uint32_t lastDimSize, uint32_t diagLen, uint32_t magic0,
+    uint32_t shift0, uint32_t magic1, uint32_t shift1, uint32_t magic2, uint32_t shift2)
 {
     for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
-        // TODO SIMT 除法性能很渣，需要做magic改造
-        uint32_t h = idx % width;
-        uint32_t w = (idx / width) % height;
+        uint32_t divW = Simt::UintDiv(idx, magic0, shift0);
+        uint32_t h = idx - divW * width;
+        uint32_t w = divW - Simt::UintDiv(divW, magic1, shift1) * height;
         if (h == w) { // set output from diagonal
-            uint32_t c = idx / lastDimSize;
+            uint32_t c = Simt::UintDiv(idx, magic2, shift2);
             uint32_t diagIdx = c * diagLen + h;
             outputGM[idx] = diagonalGM[diagIdx];
         } else { // set output from input
@@ -91,10 +93,15 @@ __aicore__ inline void MatrixSetDiagSimt<T>::Process()
         return;
     }
 
+    uint32_t magic0 = 0, shift0 = 0, magic1 = 0, shift1 = 0, magic2 = 0, shift2 = 0;
+    GetUintDivMagicAndShift(magic0, shift0, static_cast<uint32_t>(mWidth_));
+    GetUintDivMagicAndShift(magic1, shift1, static_cast<uint32_t>(mHeight_));
+    GetUintDivMagicAndShift(magic2, shift2, static_cast<uint32_t>(mLastDimsSize_));
+
     Simt::VF_CALL<SimtCompute<T>>(
         Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ T*)(mDiagonalGM_.GetPhyAddr()),
         (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, mWidth_, mHeight_,
-        mLastDimsSize_, mDiagLen_);
+        mLastDimsSize_, mDiagLen_, magic0, shift0, magic1, shift1, magic2, shift2);
 }
 
 } // namespace MSD
