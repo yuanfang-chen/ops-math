@@ -28,7 +28,7 @@
 
 #include "experiment_ops.h"
 #include "nn_other.h"
-#include "../op_graph/reduce_mean_proto.h"
+#include "../op_graph/kl_div_v2_proto.h"
 
 #define FAILED -1
 #define SUCCESS 0
@@ -188,7 +188,7 @@ int CreateOppInGraph(DataType inDtype1, DataType inDtype2, std::vector<ge::Tenso
     Status ret = SUCCESS;
     // 自定义代码：添加单算子定义到图中
     auto klDiv1 = op::KLDivV2("kl_div_v2");
-    std::vector<std::vector<int64_t>> shapes = {{4, 3, 6}, {1}, {3, 6}};
+    std::vector<std::vector<int64_t>> shapes = {{216}, {216}, {216}};
 
     ADD_INPUT(1, x, inDtype1, shapes[0]);
     ADD_CONST_INPUT(2, target, inDtype2, shapes[1]);
@@ -219,7 +219,7 @@ bool CreateAndConfigGraph(Graph& graph, std::vector<ge::Tensor>& input) {
     std::vector<Operator> outputs{};
 
     DataType inDtype1 = DT_FLOAT;
-    DataType inDtype2 = DT_INT32;
+    DataType inDtype2 = DT_FLOAT;
 
     std::cout << inDtype1 << std::endl;
     std::cout << inDtype2 << std::endl;
@@ -307,9 +307,6 @@ void ProcessOutputData(std::vector<ge::Tensor>& output) {
 }
 
 int FinalizeRes() {
-    ge::AscendString error_msg = ge::GEGetErrorMsgV2();
-    std::string error_str(error_msg.GetString());
-    std::cout << "Error message: " << error_str << std::endl;
     ge::AscendString warning_msg = ge::GEGetWarningMsgV2();
     std::string warning_str(warning_msg.GetString());
     std::cout << "Warning message: " << warning_str << std::endl;

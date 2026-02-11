@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -38,60 +38,38 @@ using std::map;
 using std::string;
 using std::vector;
 
-#define ADD_DYNAMIC_INPUT(inputIndex, inputDtype, inputShape, dataName)                                     \
-    do {                                                                                                    \
-        vector<int64_t> shape##dataName = inputShape;                                                       \
-        auto placeholder##dataName = op::Data("placeholder" #dataName).set_attr_index(0);                   \
-        TensorDesc desc##dataName(ge::Shape(shape##dataName), FORMAT_ND, inputDtype);                       \
-        desc##dataName.SetFormat(FORMAT_ND);                                                                \
-        placeholder##dataName.update_input_desc_x(desc##dataName);                                          \
-        placeholder##dataName.update_output_desc_y(desc##dataName);                                         \
-        Tensor tensor##dataName;                                                                            \
-        ret = GenOnesData(shape##dataName, tensor##dataName, desc##dataName, inputDtype, (inputIndex + 1)); \
-        if (ret != SUCCESS) {                                                                               \
-            printf("%s - ERROR - [XIR]: Generate input data failed\n", GetTime().c_str());                  \
-            return FAILED;                                                                                  \
-        }                                                                                                   \
-        dynamicPartition1.UpdateDynamicInputDesc("x", inputIndex, desc##dataName);                                    \
-        dynamicPartition1.set_dynamic_input_x(inputIndex, placeholder##dataName);                                     \
-        input.push_back(tensor##dataName);                                                                  \
-        graph.AddOp(placeholder##dataName);                                                                 \
-        inputs.push_back(placeholder##dataName);                                                            \
-    } while (0)
 
-#define ADD_INT_INPUT(intputIndex, intputName, intputDtype, inputShape, value)                                  \
-    do {                                                                                                        \
-        vector<int64_t> placeholder##intputIndex##_shape = inputShape;                                          \
-        auto placeholder##intputIndex = op::Data("placeholder" + intputIndex).set_attr_index(0);                \
-        TensorDesc placeholder##intputIndex##_desc =                                                            \
-            TensorDesc(ge::Shape(placeholder##intputIndex##_shape), FORMAT_ND, intputDtype);                    \
-        placeholder##intputIndex##_desc.SetPlacement(ge::kPlacementHost);                                       \
-        placeholder##intputIndex##_desc.SetFormat(FORMAT_ND);                                                   \
-        Tensor tensor_placeholder##intputIndex;                                                                 \
-        ret = GenOnesData(                                                                                      \
-            placeholder##intputIndex##_shape, tensor_placeholder##intputIndex, placeholder##intputIndex##_desc, \
-            intputDtype, value);                                                                                \
-        if (ret != SUCCESS) {                                                                                   \
-            printf("%s - ERROR - [XIR]: Generate input data failed\n", GetTime().c_str());                      \
-            return FAILED;                                                                                      \
-        }                                                                                                       \
-        placeholder##intputIndex.update_input_desc_x(placeholder##intputIndex##_desc);                          \
-        input.push_back(tensor_placeholder##intputIndex);                                                       \
-        graph.AddOp(placeholder##intputIndex);                                                                  \
-        dynamicPartition1.set_input_##intputName(placeholder##intputIndex);                                               \
-        inputs.push_back(placeholder##intputIndex);                                                             \
-    } while (0)
+#define ADD_INPUT(inputIndex, inputName, inputDtype, inputShape)                          \
+    vector<int64_t> placeholder##inputIndex##_shape = inputShape;                           \
+    auto placeholder##inputIndex = op::Data("placeholder" + inputIndex).set_attr_index(0); \
+    TensorDesc placeholder##inputIndex##_desc =                                             \
+        TensorDesc(ge::Shape(placeholder##inputIndex##_shape), FORMAT_ND, inputDtype);     \
+    placeholder##inputIndex##_desc.SetPlacement(ge::kPlacementHost);                        \
+    placeholder##inputIndex##_desc.SetFormat(FORMAT_ND);                                    \
+    Tensor tensor_placeholder##inputIndex;                                                  \
+    ret = GenOnesData(placeholder##inputIndex##_shape,                                      \
+        tensor_placeholder##inputIndex,                                                     \
+        placeholder##inputIndex##_desc,                                                     \
+        inputDtype,                                                                         \
+        2);                                                                                  \
+    if (ret != SUCCESS) {                                                                    \
+        printf("%s - ERROR - [XIR]: Generate input data failed\n", GetTime().c_str());       \
+        return FAILED;                                                                       \
+    }                                                                                        \
+    placeholder##inputIndex.update_input_desc_x(placeholder##inputIndex##_desc);           \
+    input.push_back(tensor_placeholder##inputIndex);                                        \
+    graph.AddOp(placeholder##inputIndex);                                                   \
+    dynamicPartition1.set_input_##inputName(placeholder##inputIndex);                                   \
+    inputs.push_back(placeholder##inputIndex)
 
 #define ADD_INPUT_ATTR(attrName, attrValue)     \
     do {                                        \
         dynamicPartition1.set_attr_##attrName(attrValue); \
     } while (0)
 
-#define ADD_OUTPUT(outputIndex, outputName, outputDtype, outputShape)                                           \
-    do {                                                                                                        \
-        TensorDesc outputName##outputIndex##_desc = TensorDesc(ge::Shape(outputShape), FORMAT_ND, outputDtype); \
-        dynamicPartition1.update_output_desc_##outputName(outputName##outputIndex##_desc);                                \
-    } while (0)
+#define ADD_OUTPUT(outputName, outputShape)                        \
+    dynamicPartition1.create_dynamic_output_##outputName(outputShape)
+
 string GetTime()
 {
     time_t timep;
@@ -187,16 +165,14 @@ int CreateOppInGraph(
     Graph& graph)
 {
     Status ret = SUCCESS;
-    auto dynamicPartition1 = op::DynamicPartition("dynamicPartition1").create_dynamic_input_x(2, false);
-    std::vector<int64_t> xShape = {32, 4, 4, 4};
-    ADD_DYNAMIC_INPUT(0, inDtype, xShape, 1);
-    ADD_DYNAMIC_INPUT(1, inDtype, xShape, 2);
+    auto dynamicPartition1 = op::DynamicPartition("dynamicPartition1").create_dynamic_output_y(3);
+    std::vector<int64_t> xShape = {1, 1, 1};
+    ADD_INPUT(0, x, inDtype, xShape);
+    ADD_INPUT(1, partitions, inDtype, xShape);
 
-    ADD_INT_INPUT(1, partitions, DT_INT32, {1}, 1);
-    ADD_INPUT_ATTR(num_partitions, 2);
+    ADD_INPUT_ATTR(num_partitions, 3);
 
-    vector<int64_t> yShape = {32, 8, 4, 4};
-    ADD_OUTPUT(1, y, inDtype, yShape);
+    ADD_OUTPUT(y, 3);
 
     outputs.push_back(dynamicPartition1);
 
@@ -223,7 +199,7 @@ int main(int argc, char* argv[])
 
     std::cout << argv[1] << std::endl;
 
-    DataType inDtype = DT_FLOAT;
+    DataType inDtype = DT_INT32;
 
     std::cout << inDtype << std::endl;
 
