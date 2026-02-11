@@ -67,10 +67,10 @@ TEST_F(l2_trans_matmul_weight_test, ascend910B2_test_empty)
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
 }
 
-TEST_F(l2_trans_matmul_weight_test, ascend910B2_dim_larger_than_3)
+TEST_F(l2_trans_matmul_weight_test, ascend910B2_dim_larger_than_6)
 {
     // 使用**Desc描述host api输入输出
-    auto x1_desc = TensorDesc({16, 16, 16, 32}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto x1_desc = TensorDesc({16, 16, 16, 16, 16, 16, 32}, ACL_FLOAT16, ACL_FORMAT_ND);
     auto ut = OP_API_UT(aclnnTransMatmulWeight, INPUT(x1_desc), OUTPUT());
 
     // SAMPLE: only test GetWorkspaceSize
