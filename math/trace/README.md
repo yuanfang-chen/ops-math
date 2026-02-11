@@ -28,11 +28,8 @@
   <col style="width: 167px">
   <col style="width: 123px">
   <col style="width: 300px">
-  <col style="width: 149px">
   <col style="width: 324px">
   <col style="width: 118px">
-  <col style="width: 138px">
-  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
