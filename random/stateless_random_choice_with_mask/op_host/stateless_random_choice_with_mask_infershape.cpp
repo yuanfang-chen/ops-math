@@ -91,6 +91,7 @@ ge::graphStatus InferShapeRangeForStatelessRandomChoiceWithMask(gert::InferShape
     OP_LOGD(context->GetNodeName(), "Get output length MAX %s.", ToString(*(yRange->GetMax())).c_str());
     OP_LOGD(context->GetNodeName(), "Get output length MIN %s.", ToString(*(yRange->GetMin())).c_str());
     OP_LOGI(context->GetNodeName(), "End InferShapeRangeForStatelessRandomChoiceWithMask");
+
     return ge::GRAPH_SUCCESS;
 }
 
