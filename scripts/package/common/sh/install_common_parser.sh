@@ -1,5 +1,5 @@
 #!/bin/sh
-# ----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
@@ -7,7 +7,7 @@
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------
 
 # run包安装解析公共脚本
 # 解析filelist.csv文件，完成目录创建，文件复制，权限设置，文件删除等操作。
@@ -1511,8 +1511,6 @@ do_install() {
     check_ret_error "$?" "Set log package name failed in install!"
     ret="$?" && [ ${ret} -ne 0 ] && return ${ret}
 
-    expand_version_file
-
     # 获取filelist.csv文件真实路径
     get_realpath "filelist_path" "${filelist_path}"
     # 获取install_path真实路径
@@ -1527,6 +1525,8 @@ do_install() {
     else
         install_path_real="${install_path}"
     fi
+
+    expand_version_file "$install_path_real"
 
     if [ "${VERSION}" != "" ] && [ "${VERSION_DIR}" != "" ]; then
         multi_version_install "${install_type}" "${install_path_real}" "${filelist_path}" "${package}" "${feature_param}" \
@@ -1559,8 +1559,6 @@ do_uninstall() {
     check_ret_error "$?" "Set log package name failed in uninstall!"
     ret="$?" && [ ${ret} -ne 0 ] && return ${ret}
 
-    expand_version_file
-
     # 获取filelist.csv文件真实路径
     get_realpath "filelist_path" "${filelist_path}"
     # 获取install_path真实路径
@@ -1575,6 +1573,8 @@ do_uninstall() {
     else
         install_path_real="${install_path}"
     fi
+
+    expand_version_file "$install_path_real"
 
     if [ "${VERSION}" != "" ] && [ "${VERSION_DIR}" != "" ]; then
         multi_version_uninstall "${install_type}" "${install_path_real}" "${filelist_path}" "${package}" "${feature_param}" \
