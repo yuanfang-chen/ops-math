@@ -22,6 +22,7 @@ SUPPORTED_LONG_OPTS=(
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
   "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path" "mssanitizer" "oom" "onnxplugin"
   "dump_cce" "bisheng_flags=" "tiling_key="
+  "extract_deps="
 )
 
 in_array() {
@@ -357,6 +358,22 @@ usage() {
         echo "    bash build.sh --genop_aicpu=examples/add"
         return
         ;;
+      extract_deps)
+        echo "Extract Dependencies Options:"
+        echo $dotted_line
+        echo "    --extract_deps=<PATH>               Extract offline dependencies to third_party/"
+        echo $dotted_line
+        echo "Required packages in source directory:"
+        echo "    - include*.zip (json)"
+        echo "    - makeself*.tar.gz"
+        echo "    - eigen*.tar.gz"
+        echo "    - protobuf*.tar.gz"
+        echo "    - abseil*.tar.gz"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --extract_deps=/path/to/packages"
+        return
+        ;;
     esac
   fi
 
@@ -412,6 +429,7 @@ usage() {
   echo "    --dump_cce Dump kernel precompiled files"
   echo "    --bisheng_flags Specify bisheng compiler config, like: --bisheng_flags=ccec_g,oom, use ',' to separate different compiler flags"
   echo "    --tiling_key Specify tiling key, like: --tiling_key=0,1, use ',' to separate different tiling key"
+  echo "    --extract_deps=<PATH> Extract offline dependencies to third_party/"
   echo "to be continued ..."
 }
 
@@ -765,6 +783,10 @@ checkopts() {
   GENOP_NAME=""
   GENOP_BASE=${BASE_PATH}
 
+  # Offline dependency extraction variables
+  ENABLE_EXTRACT_OFFLINE_DEPS=FALSE
+  OFFLINE_PACKAGES_PATH=""
+
   # 首先检查所有参数是否合法
   for arg in "$@"; do
     if [[ "$arg" =~ ^- ]]; then # 只检查以-开头的参数
@@ -805,6 +827,7 @@ checkopts() {
           --run_example) SHOW_HELP="run_example" ;;
           --genop) SHOW_HELP="genop" ;;
           --genop_aicpu) SHOW_HELP="genop_aicpu" ;;
+          --extract_deps) SHOW_HELP="extract_deps" ;;
         esac
       done
 
@@ -864,6 +887,10 @@ checkopts() {
           ;;
         cann_3rd_lib_path=*)
           CANN_3RD_LIB_PATH="$(realpath ${OPTARG#*=})"
+          ;;
+        extract_deps=*)
+          ENABLE_EXTRACT_OFFLINE_DEPS=TRUE
+          OFFLINE_PACKAGES_PATH="$(realpath ${OPTARG#*=})"
           ;;
         cov) ENABLE_COVERAGE=TRUE ;;
         noexec) ENABLE_UT_EXEC=FALSE ;;
@@ -1506,6 +1533,178 @@ gen_aicpu_op() {
   fi
 }
 
+# Find package file by prefix and extension
+# Usage: find_package_file <prefix> <extension>
+# Returns: matched filename or empty string
+find_package_file() {
+  local prefix="$1"
+  local extension="$2"
+  local search_pattern="${OFFLINE_PACKAGES_PATH}/${prefix}*${extension}"
+  local matched_files=( $search_pattern )
+  
+  if [[ ${#matched_files[@]} -eq 0 ]] || [[ ! -f "${matched_files[0]}" ]]; then
+    echo ""
+    return
+  fi
+  
+  if [[ ${#matched_files[@]} -gt 1 ]]; then
+    echo "[WARNING] Multiple files found for ${prefix}: ${matched_files[*]}" >&2
+    echo "[WARNING] Using first match: ${matched_files[0]}" >&2
+  fi
+  
+  basename "${matched_files[0]}"
+}
+
+extract_offline_dependencies() {
+  echo $dotted_line
+  echo "Start to extract offline dependencies"
+
+  # Validate parameters
+  if [[ -z "$OFFLINE_PACKAGES_PATH" ]]; then
+    echo "[ERROR] --extract_deps requires a path argument"
+    usage "extract_deps"
+    return 1
+  fi
+
+  # Validate source directory exists
+  if [[ ! -d "$OFFLINE_PACKAGES_PATH" ]]; then
+    echo "[ERROR] Packages directory does not exist: $OFFLINE_PACKAGES_PATH"
+    return 1
+  fi
+
+  # Fixed destination path: third_party in repository root
+  local OFFLINE_EXTRACT_PATH="${BASE_PATH}/third_party"
+
+  # Create destination directory if not exists
+  if [[ ! -d "$OFFLINE_EXTRACT_PATH" ]]; then
+    echo "[INFO] Creating destination directory: $OFFLINE_EXTRACT_PATH"
+    mkdir -p "$OFFLINE_EXTRACT_PATH"
+  fi
+
+  echo "[INFO] Source packages path: $OFFLINE_PACKAGES_PATH"
+  echo "[INFO] Destination extract path: $OFFLINE_EXTRACT_PATH"
+
+  local extract_success=true
+
+  # Extract json (include*.zip -> json/include)
+  local json_file=$(find_package_file "include" ".zip")
+  if [[ -n "$json_file" ]]; then
+    echo "[INFO] Extracting json (${json_file})..."
+    # Remove existing directory if exists
+    if [[ -d "$OFFLINE_EXTRACT_PATH/json" ]]; then
+      echo "[INFO] Removing existing json directory..."
+      rm -rf "$OFFLINE_EXTRACT_PATH/json"
+    fi
+    mkdir -p "$OFFLINE_EXTRACT_PATH/json"
+    if unzip -q "$OFFLINE_PACKAGES_PATH/$json_file" -d "$OFFLINE_EXTRACT_PATH/json"; then
+      echo "[SUCCESS] Json extracted to $OFFLINE_EXTRACT_PATH/json/"
+    else
+      echo "[ERROR] Failed to extract $json_file"
+      extract_success=false
+    fi
+  else
+    echo "[WARNING] include*.zip not found in $OFFLINE_PACKAGES_PATH"
+  fi
+
+  # Extract makeself (makeself*.tar.gz -> makeself)
+  local makeself_file=$(find_package_file "makeself" ".tar.gz")
+  if [[ -n "$makeself_file" ]]; then
+    echo "[INFO] Extracting makeself (${makeself_file})..."
+    # Remove existing directory if exists
+    if [[ -d "$OFFLINE_EXTRACT_PATH/makeself" ]]; then
+      echo "[INFO] Removing existing makeself directory..."
+      rm -rf "$OFFLINE_EXTRACT_PATH/makeself"
+    fi
+    if tar -xzf "$OFFLINE_PACKAGES_PATH/$makeself_file" -C "$OFFLINE_EXTRACT_PATH"; then
+      # Find extracted directory and rename to makeself
+      local extracted_dir=$(find "$OFFLINE_EXTRACT_PATH" -maxdepth 1 -type d -name "makeself*" | grep -v "^${OFFLINE_EXTRACT_PATH}/makeself$" | head -1)
+      if [[ -n "$extracted_dir" ]]; then
+        mv "$extracted_dir" "$OFFLINE_EXTRACT_PATH/makeself"
+      fi
+      echo "[SUCCESS] Makeself extracted to $OFFLINE_EXTRACT_PATH/makeself/"
+    else
+      echo "[ERROR] Failed to extract $makeself_file"
+      extract_success=false
+    fi
+  else
+    echo "[WARNING] makeself*.tar.gz not found in $OFFLINE_PACKAGES_PATH"
+  fi
+
+  # Extract eigen (eigen*.tar.gz -> eigen)
+  local eigen_file=$(find_package_file "eigen" ".tar.gz")
+  if [[ -n "$eigen_file" ]]; then
+    echo "[INFO] Extracting eigen (${eigen_file})..."
+    # Remove existing directory if exists
+    if [[ -d "$OFFLINE_EXTRACT_PATH/eigen" ]]; then
+      echo "[INFO] Removing existing eigen directory..."
+      rm -rf "$OFFLINE_EXTRACT_PATH/eigen"
+    fi
+    if tar -xzf "$OFFLINE_PACKAGES_PATH/$eigen_file" -C "$OFFLINE_EXTRACT_PATH"; then
+      # Find extracted directory and rename to eigen
+      local extracted_dir=$(find "$OFFLINE_EXTRACT_PATH" -maxdepth 1 -type d -name "eigen*" | grep -v "^${OFFLINE_EXTRACT_PATH}/eigen$" | head -1)
+      if [[ -n "$extracted_dir" ]]; then
+        mv "$extracted_dir" "$OFFLINE_EXTRACT_PATH/eigen"
+      fi
+      echo "[SUCCESS] Eigen extracted and renamed to $OFFLINE_EXTRACT_PATH/eigen/"
+    else
+      echo "[ERROR] Failed to extract $eigen_file"
+      extract_success=false
+    fi
+  else
+    echo "[WARNING] eigen*.tar.gz not found in $OFFLINE_PACKAGES_PATH"
+  fi
+
+  # Copy protobuf (protobuf*.tar.gz -> protobuf/, no extraction)
+  local protobuf_file=$(find_package_file "protobuf" ".tar.gz")
+  if [[ -n "$protobuf_file" ]]; then
+    echo "[INFO] Copying protobuf (${protobuf_file})..."
+    # Remove existing directory if exists
+    if [[ -d "$OFFLINE_EXTRACT_PATH/protobuf" ]]; then
+      echo "[INFO] Removing existing protobuf directory..."
+      rm -rf "$OFFLINE_EXTRACT_PATH/protobuf"
+    fi
+    mkdir -p "$OFFLINE_EXTRACT_PATH/protobuf"
+    if cp "$OFFLINE_PACKAGES_PATH/$protobuf_file" "$OFFLINE_EXTRACT_PATH/protobuf/"; then
+      echo "[SUCCESS] Protobuf copied to $OFFLINE_EXTRACT_PATH/protobuf/"
+    else
+      echo "[ERROR] Failed to copy $protobuf_file"
+      extract_success=false
+    fi
+  else
+    echo "[WARNING] protobuf*.tar.gz not found in $OFFLINE_PACKAGES_PATH"
+  fi
+
+  # Copy abseil-cpp (abseil-cpp*.tar.gz -> abseil-cpp/, no extraction)
+  local abseil_file=$(find_package_file "abseil-cpp" ".tar.gz")
+  if [[ -n "$abseil_file" ]]; then
+    echo "[INFO] Copying abseil-cpp (${abseil_file})..."
+    # Remove existing directory if exists
+    if [[ -d "$OFFLINE_EXTRACT_PATH/abseil-cpp" ]]; then
+      echo "[INFO] Removing existing abseil-cpp directory..."
+      rm -rf "$OFFLINE_EXTRACT_PATH/abseil-cpp"
+    fi
+    mkdir -p "$OFFLINE_EXTRACT_PATH/abseil-cpp"
+    if cp "$OFFLINE_PACKAGES_PATH/$abseil_file" "$OFFLINE_EXTRACT_PATH/abseil-cpp/"; then
+      echo "[SUCCESS] Abseil-cpp copied to $OFFLINE_EXTRACT_PATH/abseil-cpp/"
+    else
+      echo "[ERROR] Failed to copy $abseil_file"
+      extract_success=false
+    fi
+  else
+    echo "[WARNING] abseil-cpp*.tar.gz not found in $OFFLINE_PACKAGES_PATH"
+  fi
+
+  echo $dotted_line
+
+  if [[ "$extract_success" == "true" ]]; then
+    echo "[SUCCESS] All offline dependencies processed successfully!"
+    return 0
+  else
+    echo "[WARNING] Some dependencies failed to process. Please check the errors above."
+    return 1
+  fi
+}
+
 build_package_static() {
   # Check weather BUILD_OUT_PATH directory exists
   if [ ! -d "$BUILD_OUT_PATH" ]; then
@@ -1573,6 +1772,13 @@ build_package_static() {
 
 main() {
   checkopts "$@"
+
+  # Handle offline dependency extraction first
+  if [[ "$ENABLE_EXTRACT_OFFLINE_DEPS" == "TRUE" ]]; then
+    extract_offline_dependencies
+    exit $?
+  fi
+
   if [ "$THREAD_NUM" -gt "$CORE_NUMS" ]; then
     echo "compile thread num:$THREAD_NUM over core num:$CORE_NUMS, adjust to core num"
     THREAD_NUM=$CORE_NUMS
