@@ -137,13 +137,13 @@ template <typename T>
 __aicore__ inline void DynPartBase<T>::InitProcessBuffer()
 {
     uint32_t xUBSize = 1;
-    if(tdPtr_->tilingKey == TILING_H_MC_UB_CAN_HOLD_SPLIT_W ||
-       tdPtr_->tilingKey == TILING_W_MC_UB_CAN_HOLD_SPLIT_W) {
+    if (tdPtr_->tilingKey == TILING_H_MC_UB_CAN_HOLD_SPLIT_W ||
+        tdPtr_->tilingKey == TILING_W_MC_UB_CAN_HOLD_SPLIT_W) {
         xUBSize = static_cast<uint32_t>(tdPtr_->hLpUnit * Ops::Base::CeilAlign(tdPtr_->wLpUnit, int64_t(elePerBlock_)) * sizeof(T));
     }
-    else if(tdPtr_->tilingKey == TILING_H_MC_UB_CANNOT_HOLD_SPLIT_W ||
-            tdPtr_->tilingKey == TILING_W_MC_UB_CANNOT_HOLD_SPLIT_W || tdPtr_->tilingKey == TILING_XP_SCALAR) {
-            xUBSize = static_cast<uint32_t>(Ops::Base::CeilAlign(tdPtr_->wLpUnit, int64_t(elePerBlock_)) * sizeof(T));
+    else if (tdPtr_->tilingKey == TILING_H_MC_UB_CANNOT_HOLD_SPLIT_W ||
+        tdPtr_->tilingKey == TILING_W_MC_UB_CANNOT_HOLD_SPLIT_W || tdPtr_->tilingKey == TILING_XP_SCALAR) {
+        xUBSize = static_cast<uint32_t>(Ops::Base::CeilAlign(tdPtr_->wLpUnit, int64_t(elePerBlock_)) * sizeof(T));
     }
     bufPoolProcess_.InitBuffer(xInQue_, NUM_TWO, xUBSize);
     bufPoolProcess_.InitBuffer(pR2InQue_, NUM_TWO, tdPtr_->hLpUnit * sizeof(int32_t));

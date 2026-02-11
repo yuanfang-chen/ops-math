@@ -37,9 +37,6 @@ namespace ge {
 
 *@par Third-party framework compatibility
 *Compatible with the TensorFlow operator DynamicPartition.
-
-*@par Restrictions:
-*Warning: THIS FUNCTION IS EXPERIMENTAL. Please do not use.
 */
 REG_OP(DynamicPartition)
     .INPUT(x, TensorType({DT_INT8, DT_UINT8, DT_INT16, DT_UINT16, \

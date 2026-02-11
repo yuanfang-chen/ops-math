@@ -10,7 +10,7 @@
 
 /*!
  * \file dynamic_partition_tiling.h
- * \brief head file of DynamicParition tiling
+ * \brief head file of DynamicPartition tiling
  */
 #ifndef OPS_BUILT_IN_OP_TILING_RUNTIME_DYNAMIC_PARTITION_TILING_H_
 #define OPS_BUILT_IN_OP_TILING_RUNTIME_DYNAMIC_PARTITION_TILING_H_

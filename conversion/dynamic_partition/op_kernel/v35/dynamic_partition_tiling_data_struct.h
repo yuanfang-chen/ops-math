@@ -48,7 +48,7 @@ struct DynPartTilingData {
     uint64_t tilingKey{0};
     int64_t usedCoreCnt{0};
     uint32_t dataUBSize{32};  // hLpUnit * wLpUnit * sizeof(T)
-    uint32_t partUBSize{32};  // hLpUnit * sizeof(int32_t), paritionUB
+    uint32_t partUBSize{32};  // hLpUnit * sizeof(int32_t), partitionUB
     uint32_t totalUBSize{0};
     int32_t numPartitions{1};
     int64_t hMSize{1};
