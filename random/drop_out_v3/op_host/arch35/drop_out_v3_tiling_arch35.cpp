@@ -369,6 +369,7 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
 
     // 设置workspace
     size_t* workspace = context_->GetWorkspaceSizes(1);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context_->GetPlatformInfo());
     workspace[0] = WORKSPACE_SIZE + ascendcPlatform.GetLibApiWorkSpaceSize();
     tilingData.set_workspaceSize(workspace[0]);
 
