@@ -107,11 +107,11 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>gradInput</td>
       <td>输出</td>
       <td>反向时输出的梯度数据。</td>
-      <td><ul><li>-</li></ul></td>
+      <td>-</td>
       <td>与self一致</td>
       <td>ND</td>
       <td>shape与self保持一致</td>
-      <td>-</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>workspaceSize</td>
