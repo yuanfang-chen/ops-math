@@ -363,7 +363,8 @@ static bool CheckShape(
 static bool CheckPlatform()
 {
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
         return true;
     } else {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "STFT is not supported on this platform");
