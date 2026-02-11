@@ -20,7 +20,7 @@
 #include "aclnn_kernels/common/op_error_check.h"
 
 using namespace op;
-
+//SocVersion::ASCEND950
 #ifdef __cplusplus
 extern "C" {
 #endif
