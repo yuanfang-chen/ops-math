@@ -176,11 +176,6 @@ aclnnStatus aclnnSplitWithSize(
 
 - **参数说明**
 
-  - workspace(void*, 入参)：在Device侧申请的workspace内存地址。
-  - workspaceSize(uint64_t, 入参)：在Device侧申请的workspace大小，由第一段接口aclnnSplitWithSizeGetWorkspaceSize获取。
-  - executor(aclOpExecutor*, 入参)：op执行器，包含了算子计算流程。
-  - stream(aclrtStream, 入参)：指定执行任务的Stream。
-
   <table style="undefined;table-layout: fixed; width: 1126px"><colgroup>
   <col style="width: 141px">
   <col style="width: 140px">
