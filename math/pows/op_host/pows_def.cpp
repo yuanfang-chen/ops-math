@@ -34,7 +34,6 @@ public:
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
         this->AICore().AddConfig("ascend910_93");
         this->AICore().AddConfig("ascend910b");
-	this->AICore().AddConfig("ascend950");
 
         OpAICoreConfig config_without_bf16;
         config_without_bf16.DynamicCompileStaticFlag(true)
@@ -58,6 +57,7 @@ public:
         this->AICore().AddConfig("ascend310p", config_without_bf16);
         this->AICore().AddConfig("ascend910", config_without_bf16);
         this->AICore().AddConfig("kirinx90", config_without_bf16);
+        this->AICore().AddConfig("kirin9030", config_without_bf16);
     }
 };
 
