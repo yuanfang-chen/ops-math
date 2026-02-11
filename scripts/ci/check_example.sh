@@ -55,7 +55,24 @@ do
         fi
     done
 done
+# run add_example
+bash build.sh --pkg --ops=add_example -j16
+./build_out/cann-ops-math-*.run
+bash build.sh --run_example add_example eager cust
+status=$?
+if [ $status -ne 0 ]; then
+    echo "add_example aclnn example fail"
+    exit 1
+fi
 
+bash build.sh --run_example add_example graph
+status=$?
+if [ $status -ne 0 ]; then
+    echo "add_example graph example fail"
+    exit 1
+fi
+
+# run example for the modified op
 for name in "${ops_name[@]}"
 do
     ./single/cann-ops-math-${name}_linux*.run
