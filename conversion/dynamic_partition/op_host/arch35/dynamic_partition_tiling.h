@@ -17,7 +17,7 @@
 
 #include "register/tilingdata_base.h"
 #include "register/op_impl_registry.h"
-#include "conversion/dynamic_partition/op_kernel/v35/dynamic_partition_tiling_data_struct.h"
+#include "conversion/dynamic_partition/op_kernel/arch35/dynamic_partition_tiling_data_struct.h"
 
 namespace optiling
 {
