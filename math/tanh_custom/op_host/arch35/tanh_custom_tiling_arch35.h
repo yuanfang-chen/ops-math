@@ -20,10 +20,10 @@ using namespace Ops::Base;
 
 namespace optiling {
 
-class TanhTiling
+class TanhCustomTiling
 {
 public:
-    explicit TanhTiling(gert::TilingContext* context) : tilingContext(context) {};
+    explicit TanhCustomTiling(gert::TilingContext* context) : tilingContext(context) {};
     ge::graphStatus RunTiling();
 
 protected:
