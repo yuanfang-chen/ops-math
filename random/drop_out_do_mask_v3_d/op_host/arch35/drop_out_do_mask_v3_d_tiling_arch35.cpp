@@ -27,7 +27,6 @@ using namespace ge;
 
 namespace optiling {
 
-constexpr int64_t RESERVED_UB_SIZE = 8192;
 constexpr int64_t ALIGN256 = 256;
 constexpr int64_t KEEP_PROB_IDX = 0;
 constexpr int64_t INDEX_INPUT_X = 0;
@@ -63,8 +62,6 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
     config.getKeyAndCounter = []([[maybe_unused]] gert::TilingContext* ctx, [[maybe_unused]] uint32_t key[2],
                                  [[maybe_unused]] uint32_t counter[4]) -> ge::graphStatus { return ge::GRAPH_SUCCESS; };
 
-    config.DcacheSize = RESERVED_UB_SIZE;
-
     config.coreAlignSize = ALIGN256;
 
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
@@ -77,7 +74,7 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
         return ge::GRAPH_SUCCESS;
     };
 
-    config.isNeedSyncAll = true;
+    config.isNeedSyncAll = false;
     return config;
 }
 
@@ -88,6 +85,7 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
     const float* attrDtype = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrDtype);
     ge::DataType keepDtype = static_cast<ge::DataType>(*attrDtype);
+    float keepProbNum = 0.0f;
     switch (keepDtype) {
         case DT_FLOAT: {
             const auto* keepProbAttr = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
@@ -111,6 +109,10 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
             OP_LOGE(context_, "Unsupported data type: %d", static_cast<int>(keepDtype));
             return ge::GRAPH_FAILED;
         }
+    }
+    if (keepProbNum < 0 || keepProbNum > 1) {
+        OP_LOGE(context_, "keepProbNum out of range: %d", static_cast<int>(keepProbNum));
+        return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;
 }
