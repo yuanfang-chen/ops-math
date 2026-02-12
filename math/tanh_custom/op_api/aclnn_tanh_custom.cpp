@@ -121,10 +121,6 @@ aclnnStatus ExecTanhCustomGetWorkspaceSize(const aclTensor *self, aclTensor *out
 
   // 固定写法，将输入self转换成连续的tensor
   auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
-  // BOOL类型转换成FLOAT32进行计算
-  if (CheckType(self->GetDataType(), DTYPE_CAST_LIST)) {
-    selfContiguous = l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
-  }
   CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 调用tanh进行计算
