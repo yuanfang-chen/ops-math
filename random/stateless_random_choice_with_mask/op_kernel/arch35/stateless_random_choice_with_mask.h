@@ -308,6 +308,16 @@ __aicore__ inline void StatelessRandomChoiceWithMask::Process()
     if (blockIdx_ >= tiling_->blockNum) {
         return;
     }
+    if (tiling_->inputSize == 0) {
+        __gm__ uint64_t* outShapeGM = (__gm__ uint64_t*)(outShapeGM_.GetPhyAddr());
+        outShapeGM[0] = 0x80000002;
+        outShapeGM[1] = 0;
+        outShapeGM[2] = tiling_->inputDim;
+        outShapeGM[9] = 1;
+        outShapeGM[10] = 0;
+        return;
+    }
+
     Simt::VF_CALL<SimtComputeNonZeroCount>(
         Simt::Dim3{CORE_THREAD_NUM}, (__gm__ bool*)(inputGM_.GetPhyAddr()),
         (__gm__ volatile int64_t*)(workspaceNoZeroCount_.GetPhyAddr()), tiling_->inputSize, threadProNum_, count_);
