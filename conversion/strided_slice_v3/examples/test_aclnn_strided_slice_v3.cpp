@@ -89,14 +89,15 @@ int main()
     aclIntArray* begin = nullptr;
     aclIntArray* end = nullptr;
     aclIntArray* strides = nullptr;
+    aclIntArray* axes = nullptr;
     aclTensor* out = nullptr;
 
     std::vector<float> selfHostData = {0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0};
     std::vector<int64_t> beginData = {0, 0, 0};
     std::vector<int64_t> endData = {1, 2, 2};
     std::vector<int64_t> stridesData = {1, 1, 1};
+    std::vector<int64_t> axesData = {0, 1, 2};
     std::vector<float> outHostData(4, 0.0);
-    std::vector<int64_t> axes = {0,1};
 
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
@@ -109,6 +110,8 @@ int main()
     CHECK_RET(begin != nullptr, return ret);
     end = aclCreateIntArray(endData.data(), 3);
     CHECK_RET(end != nullptr, return ret);
+    axes = aclCreateIntArray(axesData.data(), 3);
+    CHECK_RET(axes != nullptr, return ret);
     strides = aclCreateIntArray(stridesData.data(), 3);
     CHECK_RET(strides != nullptr, return ret);
 
@@ -150,6 +153,7 @@ int main()
     aclDestroyIntArray(begin);
     aclDestroyIntArray(end);
     aclDestroyIntArray(strides);
+    aclDestroyIntArray(axes);
     aclDestroyTensor(out);
 
     // 7. 释放device 资源
