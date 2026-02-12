@@ -100,6 +100,42 @@ std::string SliceParameters::to_string() const {
     return result;
 }
 
+void VectorToShape(const std::vector<int64_t>& vec, gert::Shape& shape)
+{
+    shape.SetDimNum(static_cast<size_t>(vec.size()));
+    for (size_t i = 0; i < shape.GetDimNum(); ++i) {
+        shape.SetDim(i, vec[i]);
+    }
+}
+
+void ConvertSliceParameters(const SliceParameters& param, SliceParametersRuntime2& sliceParam)
+{
+    VectorToShape(param.input, sliceParam.inputShape);
+    VectorToShape(param.output_shape, sliceParam.outputShape);
+    VectorToShape(param.begin_list, sliceParam.beginList);
+    VectorToShape(param.end_list, sliceParam.endList);
+    VectorToShape(param.stride_list, sliceParam.strideList);
+
+    sliceParam.tilingMode = param.tiling_mode;
+    sliceParam.coreNum = param.core_num;
+}
+
+ge::graphStatus StridedSliceV3TilingForAscendC(gert::TilingContext* context, int64_t coreNum, int64_t ubSize,
+                                               int64_t cacheLineSize, SliceParameters& param,
+                                               const ge::DataType dtype)
+{
+    OP_LOGD(context->GetNodeName(), "Enter StridedSliceV3TilingForAscendC.");
+
+    StridedSliceV3Tiling tilingImpl(context);
+    SliceParametersRuntime2 sliceParam;
+    ConvertSliceParameters(param, sliceParam);
+    if (tilingImpl.Init(coreNum, ubSize, cacheLineSize, sliceParam, dtype) != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context->GetNodeName(), "StridedSliceV3TilingForAscendC init failed.");
+        return ge::GRAPH_FAILED;
+    }
+    return tilingImpl.RunStrideSliceTiling();
+}
+
 static int64_t CalShapeMul(const std::vector<int64_t>& shape, int64_t start, int64_t end) {
     int64_t res = 1;
     for (; start <= end; start += 1) {
