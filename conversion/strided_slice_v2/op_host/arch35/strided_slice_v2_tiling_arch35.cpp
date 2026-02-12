@@ -484,7 +484,7 @@ ge::graphStatus Tiling4StridedSliceV2(gert::TilingContext *context) {
 }
 
 ge::graphStatus TilingPrepare4StridedSliceV2(gert::TilingParseContext* context) {
-   OP_LOGD(context->GetNodeName(), "Start prase StridedSliceV2Tiling.");
+   OP_LOGD(context->GetNodeName(), "Start parse StridedSliceV2Tiling.");
 
    auto ci = context->GetCompiledInfo<StridedSliceV2CompileInfo>();
    OP_CHECK_NULL_WITH_CONTEXT(context, ci);

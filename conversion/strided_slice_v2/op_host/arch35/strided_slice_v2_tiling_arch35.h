@@ -46,7 +46,6 @@ struct StridedSliceV2CompileInfo {
     int32_t ubSize {0};
     int32_t coreNum {0};
     uint32_t cacheLineSize {0};
-    bool isAscendc{false};
     std::string to_string() const
     {
         std::string str = "blockDim: " + std::to_string(blockDim);
