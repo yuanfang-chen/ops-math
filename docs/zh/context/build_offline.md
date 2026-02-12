@@ -39,3 +39,5 @@ bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=$
 # ops-math整包编译
 bash build.sh --pkg [--jit] --soc=${soc_version}
 ```
+
+> 编译指令详细信息可查看[算子调用-编译执行](../invocation/quick_op_invocation.md#编译执行)
