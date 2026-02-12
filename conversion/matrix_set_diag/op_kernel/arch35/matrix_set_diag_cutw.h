@@ -29,6 +29,7 @@ class MatrixSetDiagCutWScatter {
 private:
     constexpr static uint32_t ALIGN_NUM = 32 / sizeof(T);
     constexpr static int32_t BUF_NUM = 2; // double buffer
+    constexpr static uint32_t NUM_2 = 2;
 
 private:
     using RangeType_ = std::conditional_t<sizeof(T) <= sizeof(int16_t), int16_t, int32_t>;
@@ -121,7 +122,6 @@ public:
     }
 
 private:
-
     __aicore__ inline void VFProcess(
         __local_mem__ T* diagPtr, __ubuf__ T* xLocalPtr, uint32_t diagNum, uint16_t loopNum, uint16_t processNum,
         IdxType_ indexStart)
@@ -154,7 +154,7 @@ private:
     {
         LocalTensor<T> xLocal = inQue_.DeQue<T>();
         LocalTensor<T> diagLocal = diagQue_.DeQue<T>();
-        
+
         // 构建index
         uint32_t indexStart = 0;
         if (rowIdxInTail >= colIdxInTail) {
@@ -166,12 +166,12 @@ private:
         }
         uint32_t vlLen = vlLen_;
         if constexpr (sizeof(T) == sizeof(int8_t)) {
-            vlLen = vlLen / 2;
+            vlLen = vlLen / NUM_2;
         }
         uint16_t loopNum = Ops::Base::CeilDiv(diagNum, static_cast<uint32_t>(vlLen));
 
         if constexpr (sizeof(T) == sizeof(int8_t) || sizeof(T) == sizeof(int64_t)) {
-            diagNum = diagNum * 2;
+            diagNum = diagNum * NUM_2;
         }
 
         auto* diagPtr = (__local_mem__ T*)diagLocal.GetPhyAddr();

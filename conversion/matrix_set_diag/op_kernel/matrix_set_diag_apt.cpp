@@ -52,7 +52,6 @@ template <typename T>
 __aicore__ inline void MSDSimt(
     GM_ADDR x, GM_ADDR diagonal, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-    TPipe pipe;
     GET_TILING_DATA_WITH_STRUCT(MatrixSetDiagTilingData, tilingData, tiling);
         if constexpr (sizeof(T) == sizeof(int8_t)) {
         MSD::MatrixSetDiagSimt<uint8_t> op;
@@ -104,7 +103,6 @@ __global__ __aicore__ void matrix_set_diag(GM_ADDR x, GM_ADDR diagonal, GM_ADDR 
     SetSysWorkspace(workspace);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(MatrixSetDiagTilingData);
-
     
     if constexpr (IsSIMT) {
         MSDSimt<DTYPE_X>(x, diagonal, y, workspace, tiling);

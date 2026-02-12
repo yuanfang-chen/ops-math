@@ -29,6 +29,7 @@ class MatrixSetDiagNoCutWScatter {
 private:
     constexpr static int32_t BUF_NUM = 2; // double buffer
     constexpr static uint32_t ALIGN_NUM = 32 / sizeof(T);
+    constexpr static uint16_t NUM_2 = 2;
 
 private:
     using RangeType_ = std::conditional_t<sizeof(T) <= sizeof(int16_t), int16_t, int32_t>;
@@ -58,7 +59,6 @@ private:
     uint32_t tailAxisDataSize_{0};
     uint32_t ubFactor_{0};
  
-
 public:
     __aicore__ inline MatrixSetDiagNoCutWScatter(TPipe* pipe)
     {
@@ -106,12 +106,10 @@ public:
             CopyIn(curMergeDimIdx * tailAxisDataSize_, curMergeDimIdx * diagLen_, copyInNum, diagNum);
             ScatterAndCopyOut(curMergeDimIdx * tailAxisDataSize_, diagNum, copyInNum);
         }
-
     }
 
     __aicore__ inline void CopyIn(const uint32_t inputAddr, const uint32_t diagAddr, const uint32_t inputProcessNum, const uint32_t diagProcessNum)
     {
-
         LocalTensor<T> inLocal = inQue_.AllocTensor<T>();
         LocalTensor<T> diagLocal = diagQue_.AllocTensor<T>();
 
@@ -127,14 +125,14 @@ public:
 
     __aicore__ inline void ScatterAndCopyOut(const uint32_t outAddr, uint32_t diagProcessNum, const uint32_t outProcessNum)
     {
-        uint16_t loopNum = Ceil(diagProcessNum, static_cast<uint32_t>(vlLen_));
+        uint16_t loopNum = Ops::Base::CeilDiv(diagProcessNum, static_cast<uint32_t>(vlLen_));
         uint32_t vlLen = vlLen_;
         if constexpr (sizeof(T) == sizeof(int8_t)) {
-            vlLen = vlLen / 2;
-            loopNum = loopNum * 2;
-            diagProcessNum = diagProcessNum * 2;
+            vlLen = vlLen / NUM_2;
+            loopNum = loopNum * NUM_2;
+            diagProcessNum = diagProcessNum * NUM_2;
         } else if constexpr (sizeof(T) == sizeof(int64_t)) {
-            diagProcessNum = diagProcessNum * 2;
+            diagProcessNum = diagProcessNum * NUM_2;
         }
         LocalTensor<T> inLocal = inQue_.DeQue<T>();
         LocalTensor<T> diagLocal = diagQue_.DeQue<T>();
@@ -186,7 +184,6 @@ public:
         SetFlag<EVENT>(eventId);
         WaitFlag<EVENT>(eventId);
     }
-
 };
 } // namespace MSD
 
