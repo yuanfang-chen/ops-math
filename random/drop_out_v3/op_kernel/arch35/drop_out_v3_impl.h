@@ -20,15 +20,19 @@ namespace DropOutV3 {
 using namespace AscendC;
 using namespace RandomKernelBase;
 constexpr static int32_t STEP = 4;
+constexpr static int32_t SIZE2 = 2;
+constexpr static int32_t SIZE4 = 4;
+constexpr static int32_t SIZE8 = 8;
+constexpr static int32_t SIZE16 = 16;
+constexpr static int32_t SIZE624 = 624;
+
 constexpr static int32_t CUTHREADS = 256;
 constexpr uint16_t CORE_THREAD_NUM = 1024;
 template <typename T, typename U>
 class DropOutV3Impl {
 public:
     __aicore__ inline DropOutV3Impl(){};
-    __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR noiseShape, GM_ADDR p, GM_ADDR seed, GM_ADDR offset, GM_ADDR y, GM_ADDR mask,
-        GM_ADDR workspace, const DropOutV3TilingData *tilingData, TPipe *pipeIn);
+    __aicore__ inline void Init(GM_ADDR p);
     __aicore__ inline void Process(const DropOutV3TilingData *tilingData);
 
 private:
@@ -44,15 +48,10 @@ private:
 };
 
 template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::Init(
-    GM_ADDR x, GM_ADDR noiseShape, GM_ADDR p, GM_ADDR seed, GM_ADDR offset, GM_ADDR y, GM_ADDR mask, 
-    GM_ADDR workspace, const DropOutV3TilingData *tilingData, TPipe *pipeIn)
+__aicore__ inline void DropOutV3Impl<T, U>::Init(GM_ADDR p)
 {
     // SetBuffer
-    xInputGm_.SetGlobalBuffer((__gm__ T*)x);
     probInputGm_.SetGlobalBuffer((__gm__ U*)p);
-    yOutputGm_.SetGlobalBuffer((__gm__ T*)y);
-    maskOutputGm_.SetGlobalBuffer((__gm__ uint8_t*)mask);
 
     U currProb = probInputGm_.GetValue(0);
     if constexpr (AscendC::IsSameType<U, half>::value) {
@@ -68,23 +67,24 @@ template <typename T>
 __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOutVec(
     __gm__ T* inputGM, __gm__ volatile T* outputGM, __gm__ volatile uint8_t* maskGM, 
     uint64_t totalThreads, uint64_t magic, uint64_t shift, int64_t elementNum,
-    int64_t coreNum, int64_t seed, int64_t offset, float p, int64_t VEC)
+    int64_t coreNum, int64_t seed, int64_t offset, float p, int64_t vec)
 {
     uint32_t key[ALG_KEY_SIZE] = {0, 0};
     uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
     float results[ALG_COUNTER_SIZE];
+    // todo 除0
     float scale = 1.0f / p;
     PhiloxAlgParsInit(key, counter, seed, offset);
     int64_t idx = Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx();
-    for (int64_t linearIndex = idx * VEC; linearIndex < elementNum; linearIndex += Simt::GetThreadNum() * Simt::GetBlockNum() * VEC) {
-        ThreadMappingAndSkip<STEP, 0>(static_cast<uint32_t>(linearIndex), counter, magic, shift, totalThreads);
+    for (int64_t linearIndex = idx * vec; linearIndex < elementNum; linearIndex += Simt::GetThreadNum() * Simt::GetBlockNum() * vec) {
+        ThreadMappingAndSkip<STEP, 0>(linearIndex, counter, magic, shift, totalThreads);
         PhiloxRandomSimt(key, counter, results);
-        for (int64_t ii = 0; ii < VEC; ii ++) {
-            int8_t maskBit = (results[ii] < p) ? 1 : 0;
+        for (int64_t iVec = 0; iVec < vec; iVec ++) {
+            int8_t maskBit = (results[iVec] < p) ? 1 : 0;
             float tmpMul = scale * maskBit;
-            outputGM[linearIndex + ii] = inputGM[linearIndex + ii] * tmpMul;
-            int64_t maskIndex = (linearIndex + ii) / 8;
-            int64_t bitPos = (linearIndex + ii) % 8;
+            outputGM[linearIndex + iVec] = inputGM[linearIndex + iVec] * tmpMul;
+            int64_t maskIndex = (linearIndex + iVec) / SIZE8;
+            int64_t bitPos = (linearIndex + iVec) % SIZE8;
             int8_t bitMask = 1 << bitPos;
             if (maskBit == 1) {
                 maskGM[maskIndex] |= bitMask;
@@ -109,15 +109,15 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOut(
     PhiloxAlgParsInit(key, counter, seed, offset);
     int64_t idx = Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx();
     for (int64_t linearIndex = idx; linearIndex < roundedSize; linearIndex += Simt::GetThreadNum() * Simt::GetBlockNum() * STEP) {
-        ThreadMappingAndSkip<STEP, 1>(static_cast<uint32_t>(linearIndex), counter, magic, shift, roundedSize);
+        ThreadMappingAndSkip<STEP, 1>(linearIndex, counter, magic, shift, roundedSize);
         PhiloxRandomSimt(key, counter, results);
-        for (int64_t ii = 0; ii < STEP; ii ++) {
-            int64_t li = linearIndex + Simt::GetBlockNum() * Simt::GetThreadNum() * ii;
+        for (int64_t iStep = 0; iStep < STEP; iStep ++) {
+            int64_t li = linearIndex + Simt::GetBlockNum() * Simt::GetThreadNum() * iStep;
             if (li < elementNum) {
-                int8_t maskBit = (results[ii] < p) ? 1 : 0;
+                int8_t maskBit = (results[iStep] < p) ? 1 : 0;
                 outputGM[li] = inputGM[li] * maskBit*scale;
-                int64_t maskIndex = li / 8;
-                int64_t bitPos = li % 8;
+                int64_t maskIndex = li / SIZE8;
+                int64_t bitPos = li % SIZE8;
                 int8_t bitMask = 1 << bitPos;
                 if (maskBit == 1) {
                     maskGM[maskIndex] |= bitMask;
@@ -131,7 +131,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOut(
 }
 
 template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::Process(const DropOutV3TilingData *tilingData)
+__aicore__ inline void DropOutV3Impl<T, U>::Process(const DropOutV3TilingData *tilingData, GM_ADDR x, GM_ADDR y, GM_ADDR mask)
 {
     if (GetBlockIdx() >= tilingData->usedCoreNum) {
         return;
@@ -146,19 +146,17 @@ __aicore__ inline void DropOutV3Impl<T, U>::Process(const DropOutV3TilingData *t
         uint64_t totalThreads = blockNums * CUTHREADS;
         uint64_t magic, shift;
         GetUintDivMagicAndShift(magic, shift, totalThreads);
-        int64_t VEC = (tilingData->elementNum % 4 == 0) ? 4 : 2;
+        int64_t vec = (tilingData->elementNum % 4 == 0) ? 4 : 2;
         AscendC::Simt::VF_CALL<SimtDropOutVec<T>>(AscendC::Simt::Dim3(CORE_THREAD_NUM),
-            (__gm__ T*)(xInputGm_.GetPhyAddr()), (__gm__ volatile T*)(yOutputGm_.GetPhyAddr()), (__gm__ volatile uint8_t*)(maskOutputGm_.GetPhyAddr()),
-            totalThreads, magic, shift, tilingData->elementNum, 
-            tilingData->key,tilingData->counter, prob_, VEC);
+            x, y, mask, totalThreads, magic, shift, tilingData->elementNum, 
+            tilingData->key,tilingData->counter, prob_, vec);
     } else {
-        uint64_t blockNums = ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS < 624) ? ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS) : 624; 
+        uint64_t blockNums = ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS < SIZE624) ? ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS) : SIZE624; 
         uint64_t roundedSize = ((tilingData->elementNum - 1) / (CUTHREADS * blockNums * STEP) + 1) * (CUTHREADS * blockNums * STEP);
         uint64_t magic, shift;
         GetUintDivMagicAndShift(magic, shift, roundedSize);
         AscendC::Simt::VF_CALL<SimtDropOut<T>>(AscendC::Simt::Dim3(CORE_THREAD_NUM),
-            (__gm__ T*)(xInputGm_.GetPhyAddr()), (__gm__ volatile T*)(yOutputGm_.GetPhyAddr()), (__gm__ volatile uint8_t*)(maskOutputGm_.GetPhyAddr()),
-            roundedSize, magic, shift, tilingData->elementNum,
+            x, y, mask, roundedSize, magic, shift, tilingData->elementNum,
             tilingData->key,tilingData->counter, prob_);
     }
 }

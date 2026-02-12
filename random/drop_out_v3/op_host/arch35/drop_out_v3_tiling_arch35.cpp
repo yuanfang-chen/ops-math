@@ -343,6 +343,9 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
 
     auto compileInfo = reinterpret_cast<const DropOutV3CompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+
+    // set ubSize
+    int64_t ubSize = compileInfo->ubSizePlatForm;
     // 实例化对象op
     DropOutV3TilingData tilingData;
     // 设置key && counter
@@ -366,8 +369,7 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
 
     // 设置workspace
     size_t* workspace = context_->GetWorkspaceSizes(1);
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context_->GetPlatformInfo());
-    workspace[0] = WORKSPACE_SIZE + ascendcPlatform.GetLibApiWorkSpaceSize();
+    workspace[0] = 0;
     tilingData.set_workspaceSize(workspace[0]);
 
     OP_CHECK_IF(
@@ -377,7 +379,6 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
 
     context->SetBlockDim(tilingData.get_usedCoreNum());
     context->SetTilingKey(tilingData.get_tilingKey());
-    context->SetScheduleMode(1);
     TilingDataToLogging(tilingData);
 
     return ge::GRAPH_SUCCESS;
