@@ -18,10 +18,10 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 # 所有支持的长选项
 SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "debug" "cov" "noexec" "aicpu" "opkernel" "opkernel_aicpu" "jit"
-  "pkg" "asan" "valgrind" "make_clean" "static" "build-type="
+  "pkg" "asan" "valgrind" "make_clean" "static" "build-type=" "simulator"
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
   "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path" "mssanitizer" "oom" "onnxplugin"
-  "dump_cce" "bisheng_flags=" "tiling_key="
+  "dump_cce" "bisheng_flags=" "kernel_template_input="
 )
 
 in_array() {
@@ -146,8 +146,8 @@ usage() {
         echo "    --dump_cce             Dump kernel precompiled files"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler flags (comma-separated for multiple)"
-        echo "    --tiling_key=tilingkey1,tilingkey2"
-        echo "                           Specify tiling key (comma-separated for multiple)"
+        echo "    --kernel_template_input=args0,args1"
+        echo "                           Specify tiling key for kernel template(comma-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --pkg --soc=ascend910b --vendor_name=customize -j16 -O3"
@@ -158,7 +158,7 @@ usage() {
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --oom"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --dump_cce"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --bisheng_flags=ccec_g,oom"
-        echo "    bash build.sh --pkg --experimental --soc=ascend950 --ops=abs --tiling_key=101,102"
+        echo "    bash build.sh --pkg --experimental --soc=ascend950 --ops=abs --kernel_template_input=0,1"
         return
         ;;
       opkernel)
@@ -173,8 +173,8 @@ usage() {
         echo "    --dump_cce             Dump kernel precompiled files"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler config (comma-separated for multiple)"
-        echo "    --tiling_key=tilingkey1,tilingkey2"
-        echo "                           Specify tiling key (comma-separated for multiple)"
+        echo "    --kernel_template_input=template1,template2"
+        echo "                           Specify tiling key for kernel template (comma-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub"
@@ -183,7 +183,7 @@ usage() {
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --oom"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --dump_cce"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --bisheng_flags=ccec_g,oom"
-        echo "    bash build.sh --opkernel --soc=ascend950 --ops=abs --tiling_key=101,102"
+        echo "    bash build.sh --opkernel --soc=ascend950 --ops=abs --kernel_template_input=0,1"
         return
         ;;
       opkernel_aicpu)
@@ -331,12 +331,14 @@ usage() {
         echo "Run examples Options:"
         echo $dotted_line
         echo "    --run_example op_type  mode[eager:graph] [pkg_mode --vendor_name=name]     Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
+        echo "    --simulator             Enable simulator mode when running examples (links runtime_camodel and npu_drv)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --run_example abs eager"
         echo "    bash build.sh --run_example abs graph"
         echo "    bash build.sh --run_example abs eager cust"
         echo "    bash build.sh --run_example abs eager cust --vendor_name=custom"
+        echo "    bash build.sh --run_example abs eager --simulator --soc=ascend910"
         return
         ;;
       genop)
@@ -403,15 +405,16 @@ usage() {
   echo "    --ophost_test build and run ophost unit tests"
   echo "    --opgraph_test build and run opgraph unit tests"
   echo "    --opkernel_test build and run opkernel unit tests"
-  echo "    --opkernel_aicpu_test build and run aicpu opkernel unit tests"
-  echo "    --run_example Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
-  echo "    --genop Create the initial directory for op"
+    echo "    --opkernel_aicpu_test build and run aicpu opkernel unit tests"
+    echo "    --run_example Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
+    echo "    --simulator     Enable simulator mode for run_example (requires --soc parameter)"
+    echo "    --genop Create the initial directory for op"
   echo "    --genop_aicpu Create the initial directory for AI CPU op"
   echo "    --mssanitizer Build with mssanitizer mode on the kernel side, with options: '-g --cce-enable-sanitizer'"
   echo "    --oom Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
   echo "    --dump_cce Dump kernel precompiled files"
   echo "    --bisheng_flags Specify bisheng compiler config, like: --bisheng_flags=ccec_g,oom, use ',' to separate different compiler flags"
-  echo "    --tiling_key Specify tiling key, like: --tiling_key=0,1, use ',' to separate different tiling key"
+  echo "    --kernel_template_input Specify kernel template, like: --kernel_template_input=0,1, use ',' to separate different kernel template args"
   echo "to be continued ..."
 }
 
@@ -515,9 +518,9 @@ check_param() {
     fi
   fi
 
-  if [ -n "$TILING_KEY" ]; then
+  if [ -n "$KERNEL_TEMPLATE_INPUT" ]; then
     if [[ -z "${COMPILED_OPS}" || "$COMPILED_OPS" == *","* ]]; then
-      echo "[ERROR] --tiling_key must be used with --ops= and can only specify a single operator"
+      echo "[ERROR] --kernel_template_input must be used with --ops= and can only specify a single operator"
       exit 1
     fi
   fi
@@ -544,6 +547,11 @@ check_param() {
 
   if $(echo ${USE_CMD} | grep -wq "opkernel_aicpu") && $(echo ${USE_CMD} | grep -wq "jit"); then
     echo "[ERROR] --opkernel_aicpu cannot be used with --jit"
+    exit 1
+  fi
+
+  if [[ "$ENABLE_SIMULATOR" == "TRUE" && -z "$COMPUTE_UNIT" ]]; then
+    echo "[ERROR] --simulator requires --soc parameter to be specified"
     exit 1
   fi
 }
@@ -727,7 +735,7 @@ checkopts() {
   BUILD_TYPE="Release"
   USE_CMD="$*"
   BISHENG_FLAGS=""
-  TILING_KEY=""
+  KERNEL_TEMPLATE_INPUT=""
 
   ENABLE_MSSANITIZER=FALSE
   ENABLE_OOM=FALSE
@@ -742,6 +750,7 @@ checkopts() {
   ENABLE_TEST=FALSE
   ENABLE_EXPERIMENTAL=FALSE
   ENABLE_STATIC=FALSE
+  ENABLE_SIMULATOR=FALSE
   AICPU_ONLY=FALSE
   OP_API_UT=FALSE
   OP_HOST_UT=FALSE
@@ -859,8 +868,8 @@ checkopts() {
         bisheng_flags=*)
           BISHENG_FLAGS=${OPTARG#*=}
           ;;
-        tiling_key=*)
-          TILING_KEY=${OPTARG#*=}
+        kernel_template_input=*)
+          KERNEL_TEMPLATE_INPUT=${OPTARG#*=}
           ;;
         cann_3rd_lib_path=*)
           CANN_3RD_LIB_PATH="$(realpath ${OPTARG#*=})"
@@ -882,6 +891,7 @@ checkopts() {
           ENABLE_VALGRIND=TRUE
           ENABLE_UT_EXEC=FALSE
           ;;
+        simulator) ENABLE_SIMULATOR=TRUE ;;
         run_example)
           checkopts_run_example "$@"
           ;;
@@ -1073,8 +1083,8 @@ assemble_cmake_args() {
   if [[ "x$BISHENG_FLAGS" != "x" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DBISHENG_FLAGS=${BISHENG_FLAGS}"
   fi
-  if [[ "x$TILING_KEY" != "x" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DTILING_KEY=${TILING_KEY}"
+  if [[ "x$KERNEL_TEMPLATE_INPUT" != "x" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DKERNEL_TEMPLATE_INPUT=${KERNEL_TEMPLATE_INPUT}"
   fi
   if [[ "$OP_HOST_UT" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DOP_HOST_UT=TRUE"
@@ -1391,18 +1401,64 @@ build_example() {
   done
 }
 
+# Helper function to get simulator chip version from soc_version
+get_simulator_chip_version() {
+  local soc=$1
+  case "$soc" in
+    ascend910) echo "dav_1001" ;;
+    ascend910_93|ascend910b) echo "dav_2201" ;;
+    ascend310p) echo "dav_2002" ;;
+    ascend310b) echo "dav_3002" ;;
+    ascend950) echo "dav_3510" ;;
+    *) echo "" ;;
+  esac
+}
+
+# Helper function to get simulator compile arguments
+get_simulator_args() {
+  if [[ "$ENABLE_SIMULATOR" == "TRUE" ]] && [[ -n "$COMPUTE_UNIT" ]]; then
+    local chip_version=$(get_simulator_chip_version "$COMPUTE_UNIT")
+    if [[ -n "$chip_version" ]]; then
+      local sim_lib_path="${ASCEND_HOME_PATH}/tools/simulator/${chip_version}/lib"
+      if [[ ! -d "$sim_lib_path" ]]; then
+        echo "[WARN] Simulator lib path not found: $sim_lib_path" >&2
+      else
+        echo "[INFO] Successfully linked simulator libraries: ${sim_lib_path}/libruntime_camodel.so, ${sim_lib_path}/libnpu_drv.so" >&2
+      fi
+      echo "$sim_lib_path"
+      return 0
+    fi
+  fi
+  echo ""
+  return 1
+}
+
 # Helper function to compile eager examples
 compile_eager_example() {
   local source_file=$1
   local executable_name=$2
+  local sim_lib_path=$(get_simulator_args)
 
   if [[ "${PKG_MODE}" == "" ]]; then
-    g++ ${source_file} \
-      -I ${INCLUDE_PATH} \
-      -I ${ACLNN_INCLUDE_PATH} \
-      -L ${EAGER_LIBRARY_PATH} \
-      -lopapi_math -lascendcl -lnnopbase \
-      -o ${executable_name}
+    if [[ -n "$sim_lib_path" ]]; then
+    export LD_LIBRARY_PATH=${sim_lib_path}:${LD_LIBRARY_PATH}
+      g++ ${source_file} \
+        -I ${INCLUDE_PATH} \
+        -I ${ACLNN_INCLUDE_PATH} \
+        -L ${EAGER_LIBRARY_PATH} \
+        -lopapi_math -lascendcl -lnnopbase \
+        -L ${sim_lib_path} \
+        -lruntime_camodel -lnpu_drv \
+        -o ${executable_name} \
+        -Wl,-rpath=${sim_lib_path}
+    else
+      g++ ${source_file} \
+        -I ${INCLUDE_PATH} \
+        -I ${ACLNN_INCLUDE_PATH} \
+        -L ${EAGER_LIBRARY_PATH} \
+        -lopapi_math -lascendcl -lnnopbase \
+        -o ${executable_name}
+    fi
 
   elif [[ "${PKG_MODE}" == "cust" ]]; then
     echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
@@ -1419,15 +1475,30 @@ compile_eager_example() {
     fi
 
     # Compile with custom paths
-    g++ ${source_file} \
-      -I ${INCLUDE_PATH} \
-      -I ${INCLUDE_PATH}/aclnnop \
-      -I ${CUST_INCLUDE_PATH} \
-      -L ${CUST_LIBRARY_PATH} \
-      -L ${EAGER_LIBRARY_PATH} \
-      -lcust_opapi -lascendcl -lnnopbase \
-      -o ${executable_name} \
-      -Wl,-rpath=${CUST_LIBRARY_PATH}
+    if [[ -n "$sim_lib_path" ]]; then
+      export LD_LIBRARY_PATH=${sim_lib_path}:${LD_LIBRARY_PATH}
+      g++ ${source_file} \
+        -I ${INCLUDE_PATH} \
+        -I ${INCLUDE_PATH}/aclnnop \
+        -I ${CUST_INCLUDE_PATH} \
+        -L ${CUST_LIBRARY_PATH} \
+        -L ${EAGER_LIBRARY_PATH} \
+        -lcust_opapi -lascendcl -lnnopbase \
+        -L ${sim_lib_path} \
+        -lruntime_camodel -lnpu_drv \
+        -o ${executable_name} \
+        -Wl,-rpath=${CUST_LIBRARY_PATH}:${sim_lib_path}
+    else
+      g++ ${source_file} \
+        -I ${INCLUDE_PATH} \
+        -I ${INCLUDE_PATH}/aclnnop \
+        -I ${CUST_INCLUDE_PATH} \
+        -L ${CUST_LIBRARY_PATH} \
+        -L ${EAGER_LIBRARY_PATH} \
+        -lcust_opapi -lascendcl -lnnopbase \
+        -o ${executable_name} \
+        -Wl,-rpath=${CUST_LIBRARY_PATH}
+    fi
 
     # Clean up symlink
     if [ -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
