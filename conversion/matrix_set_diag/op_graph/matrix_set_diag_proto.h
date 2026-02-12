@@ -32,10 +32,9 @@ namespace ge {
 * Compatible with the TensorFlow operator MatrixSetDiag.
 */
 REG_OP(MatrixSetDiag)
-    .INPUT(x, TensorType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16, ge::DT_DOUBLE, ge::DT_COMPLEX64, ge::DT_BOOL}))
-    .INPUT(
-        diagonal, TensorType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16, ge::DT_DOUBLE, ge::DT_COMPLEX64, ge::DT_BOOL}))
-    .OUTPUT(y, TensorType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16, ge::DT_DOUBLE, ge::DT_COMPLEX64, ge::DT_BOOL}))
+    .INPUT(x, TensorType::BasicType())
+    .INPUT(diagonal, TensorType::BasicType())
+    .OUTPUT(y, TensorType::BasicType())
     .OP_END_FACTORY_REG(MatrixSetDiag)
 } // namespace ge
 
