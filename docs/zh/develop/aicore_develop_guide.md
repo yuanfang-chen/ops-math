@@ -447,13 +447,7 @@ __aicore__ inline void AddExample<T>::Process()
     
     执行UT验证的命令，请参考[算子调用](../invocation/quick_op_invocation.md)。
 
-
-
 #### InfershapeUT
-
-```test_{op_name}_infershape.cpp```交付件，仅当算子存在图模式交付件时需要。
-
-    InfershapeUT测试主要是验证输出的shape是否与预期shape一致。
 
 **1.头文件**
 
@@ -466,8 +460,9 @@ __aicore__ inline void AddExample<T>::Process()
 
 **2.测试类**
 
-定义自己的测试类，用于组织测试，继承自testing:Test————Google Test提供的“测试基类”。  
+定义自己的测试类，用于组织测试，继承自Google Test提供的“测试基类”testing::Test。  
 包含SetUpTestCase()方法和TearDownTestCase()方法，分别在测试类运行前/后执行一次，用于初始化/清理。
+
 ``` cpp
 class MirrorPadInfershapeTest : public testing::Test {
 protected:
@@ -482,21 +477,23 @@ protected:
     }
 };
 ```
-建议的测试类命名为：算子名+测试类别+Test，如MirrorPad+Infershape+Test，表示算子MirrorPad的Infershape的UT测试。
+
+>建议的测试类命名为：算子名+测试类别+Test，如MirrorPad+Infershape+Test，表示算子MirrorPad的Infershape的UT测试。
 
 **3.测试用例**
 
-测试用例的shape和format要求初次上手可参考xxx_def.cpp算子信息库。
+测试用例的shape和format要求可参考算子README和算子信息库xxx_def.cpp。
 
 ``` cpp
-// TEST_F(A, B)中，A为刚才自己定义的测试类，B为该测试用例名称。
+// TEST_F(A, B)中，A为刚才自己定义的测试类，B为该测试用例名称
 TEST_F(MirrorPadInfershapeTest, mirror_pad_infershape_case_1)
 {
     // 1.设定输入
     // gert::StorageShape 数据类型的格式为 {origin_shape，storage_shape} 其中origin_shape为数据shape的数学描述，storage_shape为shape实际运行时的shape格式
     gert::StorageShape xShape = {{5, 6}, {5, 6}};  // 输入x
     gert::StorageShape padShape = {{2, 2}, {2, 2}};  // 输入paddings
-    int pad_value[2][2] = {{1, 2}, {3, 4}};  // 为paddings设定的value
+    // 为paddings设定的常量value。只有当在算子信息库中，输入配置了.ValueDepend(OPTIONAL)才需要设定常量value
+    int pad_value[2][2] = {{1, 2}, {3, 4}};  
 
     // 2.构造上下文
     gert::InfershapeContextPara infershapeContextPara(
@@ -508,7 +505,7 @@ TEST_F(MirrorPadInfershapeTest, mirror_pad_infershape_case_1)
             {padShape, ge::DT_INT32, ge::FORMAT_ND, true, pad_value}
         },
         {   //输出设置
-            // 这里在填shape的位置填入了{{-2},{-2}}，表示维度数未知，每个维度的值也未知。也可以填入{{},{}}。
+            // 这里在填shape的位置填入了{{-2},{-2}}，表示维度数未知，每个维度的值也未知。也可以填入{{},{}}
             {{{-2},{-2}}, ge::DT_INT32, ge::FORMAT_ND}  
         }
     );
@@ -528,34 +525,33 @@ TEST_F(MirrorPadInfershapeTest, mirror_pad_infershape_case_1)
 
 #### TilingUT
 
-```test_{op_name}_tiling.cpp```交付件，仅当算子存在图模式交付件时需要。
-
-    tiling测试主要是验证输出的tiliingKey，tilingData等是否和预期的tilingKey，tilingData等一致。
-
 **1.头文件**
 
-    ``` cpp
-    #include <iostream>
-    #include <gtest/gtest.h>
-    #include "tiling_context_faker.h"  // 上下文构造接口
-    #include "tiling_case_executor.h"  // 用例执行接口
-    // #include "../../../../op_host/xxx_tiling_arch35.h"  // TilingUT中使用的CompileInfo如果在tiling头文件中已经声明，则需要引用。
-    ```
+``` cpp
+#include <iostream>
+#include <gtest/gtest.h>
+#include "tiling_context_faker.h"  // 上下文构造接口
+#include "tiling_case_executor.h"  // 用例执行接口
+// #include "../../../../op_host/xxx_tiling_arch35.h"  // 当在tiling头文件中已经定义CompileInfo，则需要引用
+```
 
 **2.测试类**
-    
-    测试类定义规范一致。
+
+测试类定义规范可参考InfershapeUT。
 
 **3.测试用例**
 
 ``` cpp
 // 1.设定输入
-gert::StorageShape xShape = {{5, 6}, {5, 6}};
-gert::StorageShape padShape = {{2, 2}, {2, 2}};
-int pad_value[2][2] = {{1, 2}, {3, 4}};
-// 若CompileInfo没有从tiling头文件中引入，则需要声明。
+gert::StorageShape xShape = {{5, 6}, {5, 6}};  // 输入x
+gert::StorageShape padShape = {{2, 2}, {2, 2}};  // 输入paddings
+int pad_value[2][2] = {{1, 2}, {3, 4}};  // 
+// 若CompileInfo没有从tiling头文件中引入，则需要定义结构体
 struct MirrorPadCompileInfo{};
+// 声明变量，变量声明时若其所属的结构体中存在属性，则需要赋值
 MirrorPadCompileInfo compileInfo = {};
+
+// 当在tiling头文件中已经定义CompileInfo时，无需自己声明
 
 // 2.构造上下文
 gert::TilingContextPara tilingContextPara(
@@ -569,6 +565,7 @@ gert::TilingContextPara tilingContextPara(
     },
     // TilingUT构造上下文时需要传入属性
     {
+        // gert::TilingContextPara::OpAttr(属性名, Ops::Math::AnyValue::CreateFrom<属性类型>(属性值))
         gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("REFLECT"))
     },
     // 传入compileInfo
@@ -586,10 +583,6 @@ ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTil
 
 #### aclnnUT
 
-```test_{api_name}.cpp```交付件，仅当算子存在op_api交付件时需要。
-
-    aclnnUT的作用是验证接口功能是否正常。
-
 **1.头文件**
 ``` cpp
 #include "gtest/gtest.h"
@@ -601,30 +594,30 @@ ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTil
 ```
 **2.测试类**
 
-    测试类定义规范一致。
+测试类定义规范可参考InfershapeUT。
 
 **3.测试用例**
     
 ``` cpp
-TEST_F(reflection_pad2d_test, case_16)
+TEST_F(reflection_pad1d_test, case_1)
 {
-    auto self_tensor_desc = TensorDesc({0, 1, 3, 10}, ACL_FLOAT16, ACL_FORMAT_ND);  // 构造输入
-    auto padding_desc = IntArrayDesc(vector<int64_t>{2, 2, 2, 2});  // 构造常量输入
+    auto self_tensor_desc = TensorDesc({1, 3}, ACL_FLOAT16, ACL_FORMAT_ND);  // 构造输入
+    auto padding_desc = IntArrayDesc(vector<int64_t>{2, 2});  // 构造常量输入
+    // 对输入Tensor的最后一维进行扩充，即输出的shape为{1, 2+3+2}={1, 7}
+    auto out_desc = TensorDesc({1, 7}, ACL_FLOAT16, ACL_FORMAT_ND);  // 构造输出
 
-    auto out_desc = TensorDesc({0, 1, 7, 14}, ACL_FLOAT16, ACL_FORMAT_ND);  // 构造输出
-
-    auto ut = OP_API_UT(aclnnReflectionPad2d, INPUT(self_tensor_desc, padding_desc), OUTPUT(out_desc));  // 构造对象
+    auto ut = OP_API_UT(aclnnReflectionPad1d, INPUT(self_tensor_desc, padding_desc), OUTPUT(out_desc));  // 构造调用对象
 
     // SAMPLE: only test GetWorkspaceSize
     uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);  // 调用第一段接口
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);  // 验证第一段接口
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 ```
 
 ### aclnn调用验证
 
-    开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
+开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
 
 ## 附录
 
