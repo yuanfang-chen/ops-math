@@ -71,8 +71,9 @@ const aclTensor* StatelessRandomUniformV2(
     aclIntArray* offsetList = executor->AllocIntArray(offsetVector.data(), OFFSET_LIST_SIZE);
     auto offsetTensor = executor->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
     auto algTensor = executor->ConvertToTensor(executor->AllocScalar(alg), op::DataType::DT_INT32);
-    aclTensor* out;
-    if (self->GetDataType() == op::DataType::DT_FLOAT16) {
+    aclTensor* out = nullptr;
+    if (self->GetDataType() == op::DataType::DT_FLOAT16)
+    {
         out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_FLOAT16, self->GetViewFormat());
     } else {
         out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_FLOAT, self->GetViewFormat());
