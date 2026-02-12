@@ -335,6 +335,7 @@ ge::graphStatus MatrixSetDiagTiling::Tiling4MatrixSetDiag()
     uint64_t shapeSize = mergeDimSize_ * tailAxisDataSize_;
     if (shapeSize <= MAX_SHAPE_SIZE_FOR_SIMT) {
         isSIMT_ = true;
+        realCoreNum_ = realCoreNum_ < shapeSize ? realCoreNum_ : shapeSize;
         return ge::GRAPH_SUCCESS;
     }
     uint64_t totalTailSize = (AlignBlock(tailAxisDataSize_) + AlignBlock(diagLen_)) * dSize_;

@@ -18,6 +18,8 @@
 
 #include "kernel_operator.h"
 #include "matrix_set_diag_tilingdata.h"
+#include "op_kernel/platform_util.h"
+#include "op_kernel/math_util.h"
 
 namespace MSD {
 using namespace AscendC;
@@ -26,9 +28,14 @@ template <typename T>
 class MatrixSetDiagNoCutWScatter {
 private:
     constexpr static int32_t BUF_NUM = 2; // double buffer
-    constexpr static int32_t ALIGN_NUM = 32 / sizeof(T);
+    constexpr static uint32_t ALIGN_NUM = 32 / sizeof(T);
 
 private:
+    using RangeType_ = std::conditional_t<sizeof(T) <= sizeof(int16_t), int16_t, int32_t>;
+    using MaskType_ = std::conditional_t<sizeof(T) <= sizeof(int16_t), T, int32_t>;
+    using IdxType_ = std::conditional_t<sizeof(T) <= sizeof(int16_t), uint16_t, uint32_t>;
+    using CastType_ =
+        std::conditional_t<sizeof(T) == 1, std::conditional_t<std::is_same_v<T, uint8_t>, uint16_t, int16_t>, T>;
     TPipe* pipe_ = nullptr;
     GlobalTensor<T> inputGm_;
     GlobalTensor<T> diagonalGm_;
@@ -36,7 +43,6 @@ private:
 
     TQue<QuePosition::VECIN, 1> inQue_;
     TQue<QuePosition::VECIN, 1> diagQue_;
-    TQue<QuePosition::VECOUT, 1> outQue_;
     
     int32_t vlLen_ = Ops::Base::GetVRegSize() / sizeof(T);
     int32_t blockIdx_{0};
@@ -76,9 +82,8 @@ public:
         diagonalGm_.SetGlobalBuffer((__gm__ T*)diagonal);
         outputGm_.SetGlobalBuffer((__gm__ T*)y);
 
-        pipe_->InitBuffer(inQue_, BUF_NUM, CeilAlign(ubFactor_*tailAxisDataSize_, ALIGN_NUM));
-        pipe_->InitBuffer(diagQue_, BUF_NUM, CeilAlign(ubFactor_*diagLen_, ALIGN_NUM));
-        pipe_->InitBuffer(outQue_, BUF_NUM, CeilAlign(ubFactor_*tailAxisDataSize_, ALIGN_NUM));
+        pipe_->InitBuffer(inQue_, BUF_NUM, Ops::Base::CeilAlign(ubFactor_*tailAxisDataSize_, ALIGN_NUM) * sizeof(T));
+        pipe_->InitBuffer(diagQue_, BUF_NUM, Ops::Base::CeilAlign(ubFactor_*diagLen_, ALIGN_NUM) * sizeof(T));
     }
 
     __aicore__ inline void Process()
@@ -86,67 +91,100 @@ public:
         // 计算当前块的起始索引
         uint32_t startIdx = blockIdx_;
         // 计算当前块的结束索引
-        uint32_t endIdx = mergeDimSize_ / ubFactor_;
+        uint32_t endIdx = Ceil(mergeDimSize_, ubFactor_);
+
+        uint32_t curMergeDimIdx = 0;
+        uint32_t curMergeDimIdxEnd = 0;
+        uint32_t copyInNum = 0;
+        uint32_t diagNum = 0;
 
         for (uint32_t idx = startIdx; idx < endIdx; idx += coreNum_){
-            uint32_t curMergeDimIdx = idx * ubFactor_;
-            uint32_t curMergeDimIdxEnd = min(curMergeDimIdx + ubFactor_, mergeDimSize_);
-            uint32_t copyInNum = (curMergeDimIdxEnd - curMergeDimIdx) * tailAxisDataSize_;
-            uint32_t diagNum = diagLen_ * (curMergeDimIdxEnd - curMergeDimIdx);
-            CopyIn(curMergeDimIdx, curMergeDimIdxEnd, copyInNum, diagNum);
-            LocalTensor<T> inLocal = inQue_.DeQue<T>();
-            LocalTensor<T> diagLocal = diagQue_.DeQue<T>();
-            auto *xLocalPtr = (__local_mem__ T *)inLocal.GetPhyAddr();
-            auto *diagPtr = (__local_mem__ T *)diagLocal.GetPhyAddr();
-            VFProcess(xLocalPtr, diagPtr, diagNum, Ceil(diagNum, vlLen_));
-            diagQue_.FreeTensor(diagLocal);
-            outQue_.EnQue(inLocal);
-            CopyOut(curMergeDimIdx, copyInNum);
-            inQue_.FreeTensor(inLocal);
+            curMergeDimIdx = idx * ubFactor_;
+            curMergeDimIdxEnd = min(curMergeDimIdx + ubFactor_, mergeDimSize_);
+            copyInNum = (curMergeDimIdxEnd - curMergeDimIdx) * tailAxisDataSize_;
+            diagNum = diagLen_ * (curMergeDimIdxEnd - curMergeDimIdx);
+            CopyIn(curMergeDimIdx * tailAxisDataSize_, curMergeDimIdx * diagLen_, copyInNum, diagNum);
+            ScatterAndCopyOut(curMergeDimIdx * tailAxisDataSize_, diagNum, copyInNum);
         }
 
     }
 
-    __aicore__ inline void CopyIn(const uint32_t curMergeDimIdx, const uint32_t curMergeDimIdxEnd, const uint32_t copyInNum, const uint32_t diagNum)
+    __aicore__ inline void CopyIn(const uint32_t inputAddr, const uint32_t diagAddr, const uint32_t inputProcessNum, const uint32_t diagProcessNum)
     {
 
         LocalTensor<T> inLocal = inQue_.AllocTensor<T>();
         LocalTensor<T> diagLocal = diagQue_.AllocTensor<T>();
 
-        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-        DataCopyExtParams copyInParams = {1u, static_cast<uint32_t>(copyInNum * sizeof(T)), 0, 0, 0};
-        DataCopyExtParams diagParams = {1u, static_cast<uint32_t>(diagNum * sizeof(T)), 0, 0, 0};
-        DataCopyPad(inLocal, inputGm_[curMergeDimIdx], copyInParams, padParams);
-        DataCopyPad(diagLocal, diagonalGm_[curMergeDimIdx], diagParams, padParams);
+        DataCopyPadExtParams<T> inPadParams{false, 0, static_cast<uint8_t>(Ops::Base::CeilAlign(inputProcessNum, ALIGN_NUM) - inputProcessNum), 0};
+        DataCopyPadExtParams<T> diagPadParams{false, 0, static_cast<uint8_t>(Ops::Base::CeilAlign(diagProcessNum, ALIGN_NUM) - diagProcessNum), 0};
+        DataCopyExtParams copyInParams = {1u, static_cast<uint32_t>(inputProcessNum * sizeof(T)), 0, 0, 0};
+        DataCopyExtParams diagParams = {1u, static_cast<uint32_t>(diagProcessNum * sizeof(T)), 0, 0, 0};
+        DataCopyPad(inLocal, inputGm_[inputAddr], copyInParams, inPadParams);
+        DataCopyPad(diagLocal, diagonalGm_[diagAddr], diagParams, diagPadParams);
         inQue_.EnQue(inLocal);
         diagQue_.EnQue(diagLocal);
     }
 
-    __aicore__ inline void VFProcess(__local_mem__ T *xLocalPtr, __local_mem__ T *diagPtr, uint32_t diagNum, uint16_t loopNum)
+    __aicore__ inline void ScatterAndCopyOut(const uint32_t outAddr, uint32_t diagProcessNum, const uint32_t outProcessNum)
+    {
+        uint16_t loopNum = Ceil(diagProcessNum, static_cast<uint32_t>(vlLen_));
+        uint32_t vlLen = vlLen_;
+        if constexpr (sizeof(T) == sizeof(int8_t)) {
+            vlLen = vlLen / 2;
+            loopNum = loopNum * 2;
+            diagProcessNum = diagProcessNum * 2;
+        } else if constexpr (sizeof(T) == sizeof(int64_t)) {
+            diagProcessNum = diagProcessNum * 2;
+        }
+        LocalTensor<T> inLocal = inQue_.DeQue<T>();
+        LocalTensor<T> diagLocal = diagQue_.DeQue<T>();
+        auto *xLocalPtr = (__local_mem__ T *)inLocal.GetPhyAddr();
+        auto *diagPtr = (__local_mem__ T *)diagLocal.GetPhyAddr();
+        VFProcess(xLocalPtr, diagPtr, diagProcessNum, loopNum, vlLen);
+        SetWaitEvent<HardEvent::V_MTE3>(HardEvent::V_MTE3);
+        DataCopyExtParams copyOutParams = {1u, static_cast<uint32_t>(outProcessNum * sizeof(T)), 0, 0, 0};
+        DataCopyPad(outputGm_[outAddr], inLocal, copyOutParams);
+        inQue_.FreeTensor(inLocal);
+        diagQue_.FreeTensor(diagLocal);
+    }
+
+    __aicore__ inline void VFProcess(__local_mem__ T *xLocalPtr, __local_mem__ T *diagPtr, uint32_t diagNum, uint16_t loopNum, uint32_t vlLen)
     {
         __VEC_SCOPE__
         {
             MicroAPI::RegTensor<T> diagReg;
-            MicroAPI::RegTensor<T> indexReg;
+            MicroAPI::RegTensor<RangeType_> indexReg;
+            MicroAPI::RegTensor<RangeType_> offsetReg1;
+            MicroAPI::RegTensor<RangeType_> offsetReg2;
+            MicroAPI::RegTensor<T> diagCastReg;
             MicroAPI::MaskReg mask;
             for (uint16_t i = 0; i < loopNum; i++) {
-                mask = MicroAPI::UpdateMask<T>(diagNum);
-                MicroAPI::LoadAlign(diagReg, diagPtr + i * vlLen_);
-                MicroAPI::Arange(indexReg, i * vlLen_);
-                MicroAPI::Muls(indexReg, i, xColNum_, mask);
-                MicroAPI::Adds(indexReg, indexReg, i, mask);
-
-                MicroAPI::Scatter(xLocalPtr, diagReg, indexReg, mask);
+                mask = MicroAPI::UpdateMask<MaskType_>(diagNum);
+                MicroAPI::LoadAlign(diagReg, diagPtr + i * vlLen);
+                MicroAPI::Arange(indexReg, static_cast<RangeType_>(i * vlLen));
+                MicroAPI::Duplicate(offsetReg1, diagLen_);
+                MicroAPI::Div(offsetReg1, indexReg, offsetReg1, mask);
+                MicroAPI::Muls(offsetReg2, offsetReg1, diagLen_, mask);
+                MicroAPI::Sub(offsetReg2, indexReg, offsetReg2, mask);
+                MicroAPI::Muls(indexReg, offsetReg2, xColNum_ + 1, mask);
+                MicroAPI::Muls(offsetReg1, offsetReg1 , xColNum_ * xRowNum_, mask);
+                MicroAPI::Add(indexReg, indexReg, offsetReg1, mask);
+                if constexpr (sizeof(T) != sizeof(int8_t)) {
+                    MicroAPI::Scatter(xLocalPtr, diagReg, (MicroAPI::RegTensor<IdxType_> &)indexReg, mask);
+                } else {
+                    MicroAPI::UnPack((MicroAPI::RegTensor<CastType_> &)diagCastReg, diagReg);
+                    MicroAPI::Scatter(xLocalPtr, diagCastReg, (MicroAPI::RegTensor<IdxType_> &)indexReg, mask);
+                }
             }
         }
     }
 
-    __aicore__ inline void CopyOut(const uint32_t curMergeDimIdx, const uint32_t copyInNum)
+    template <HardEvent EVENT>
+    __aicore__ inline void SetWaitEvent(HardEvent event)
     {
-        DataCopyExtParams copyInParams = {1u, static_cast<uint32_t>(copyInNum * sizeof(T)), 0, 0, 0};
-        LocalTensor<T> outLocal = outQue_.DeQue<T>();
-        DataCopyPad(outputGm_[curMergeDimIdx], outLocal, copyInParams);
-        outQue_.FreeTensor(outLocal);
+        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(event));
+        SetFlag<EVENT>(eventId);
+        WaitFlag<EVENT>(eventId);
     }
 
 };
