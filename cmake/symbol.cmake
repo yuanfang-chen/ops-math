@@ -82,54 +82,54 @@ function(merge_graph_headers)
 endfunction()
 
 function(gen_es_math_lib_ready)
-# 合并proto.h生成ops_proto_math.h和ops_proto_math.cpp 
-merge_graph_headers(TARGET merge_ops_proto_${PKG_NAME} OUT_DIR ${ASCEND_GRAPH_CONF_DST})
-add_library(
-  proto_${PKG_NAME} SHARED
-  ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp
-)
-add_dependencies(proto_${PKG_NAME} merge_ops_proto_${PKG_NAME})
-target_link_libraries(
-      proto_${PKG_NAME}
-      PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
-              c_sec
-              -Wl,--no-as-needed
-              register
-              $<$<TARGET_EXISTS:opsbase>:opsbase>
-              -Wl,--as-needed
-      )
-target_link_directories(proto_${PKG_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
+  # 合并proto.h生成ops_proto_math.h和ops_proto_math.cpp 
+  merge_graph_headers(TARGET merge_ops_proto_${PKG_NAME} OUT_DIR ${ASCEND_GRAPH_CONF_DST})
+  add_library(
+    proto_${PKG_NAME} SHARED
+    ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp
+  )
+  add_dependencies(proto_${PKG_NAME} merge_ops_proto_${PKG_NAME})
+  target_link_libraries(
+        proto_${PKG_NAME}
+        PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
+                c_sec
+                -Wl,--no-as-needed
+                register
+                $<$<TARGET_EXISTS:opsbase>:opsbase>
+                -Wl,--as-needed
+        )
+  target_link_directories(proto_${PKG_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
 
-# 生成 es_math 
-add_es_library_and_whl(
-  ES_LINKABLE_AND_ALL_TARGET es_${PKG_NAME}
-  OPP_PROTO_TARGET proto_${PKG_NAME}
-  OUTPUT_PATH ${CMAKE_BINARY_DIR}/es_packages
+  # 生成 es_math 
+  add_es_library_and_whl(
+    ES_LINKABLE_AND_ALL_TARGET es_${PKG_NAME}
+    OPP_PROTO_TARGET proto_${PKG_NAME}
+    OUTPUT_PATH ${CMAKE_BINARY_DIR}/es_packages
+  )
 
-)
-install(
-  DIRECTORY ${CMAKE_BINARY_DIR}/es_packages
-  DESTINATION ${VERSION_INFO_INSTALL_DIR}
-  OPTIONAL
+  install(
+    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages
+    DESTINATION ${VERSION_INFO_INSTALL_DIR}
+    OPTIONAL
   )
 endfunction()
 
 function(gen_es_math_lib_ready_cust)
-merge_graph_headers(TARGET merge_ops_proto_${PKG_NAME}_cust OUT_DIR ${ASCEND_GRAPH_CONF_DST})
-add_library(
-  proto_${PKG_NAME}_cust SHARED
-  ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp
-)
-add_dependencies(proto_${PKG_NAME}_cust merge_ops_proto_${PKG_NAME}_cust)
-target_link_libraries(
-      proto_${PKG_NAME}_cust
-      PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
-              c_sec
-              -Wl,--no-as-needed
-              register
-              $<$<TARGET_EXISTS:opsbase>:opsbase>
-              -Wl,--as-needed
-      )
+  merge_graph_headers(TARGET merge_ops_proto_${PKG_NAME}_cust OUT_DIR ${ASCEND_GRAPH_CONF_DST})
+  add_library(
+    proto_${PKG_NAME}_cust SHARED
+    ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp
+  )
+  add_dependencies(proto_${PKG_NAME}_cust merge_ops_proto_${PKG_NAME}_cust)
+  target_link_libraries(
+        proto_${PKG_NAME}_cust
+        PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
+                c_sec
+                -Wl,--no-as-needed
+                register
+                $<$<TARGET_EXISTS:opsbase>:opsbase>
+                -Wl,--as-needed
+  )
 target_link_directories(proto_${PKG_NAME}_cust PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
 
 # 生成 es_math 
@@ -150,64 +150,58 @@ install(
 )
 endfunction()
 
-
-
 # graph_plugin shared
 function(gen_opgraph_symbol)
-
   gen_es_math_lib_ready()
-
-  if(TARGET ${GRAPH_PLUGIN_NAME}_obj)
- 	     unset(GRAPH_SOURCE)
- 	     get_target_property(GRAPH_SOURCE ${GRAPH_PLUGIN_NAME}_obj SOURCES)
- 	     if(GRAPH_SOURCE)
- 	       add_dependencies(${GRAPH_PLUGIN_NAME}_obj
- 	         build_es_math
- 	       )
- 	       target_link_libraries(${GRAPH_PLUGIN_NAME}_obj
- 	         PRIVATE
- 	         es_math
- 	       )
- 	       add_library(
- 	         ${OPGRAPH_NAME} SHARED
- 	         $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
- 	       )
+ 	unset(GRAPH_SOURCE)
+ 	get_target_property(GRAPH_SOURCE ${GRAPH_PLUGIN_NAME}_obj SOURCES)
+ 	if(GRAPH_SOURCE)
+ 	  add_dependencies(${GRAPH_PLUGIN_NAME}_obj
+      build_es_math
+    )
+    target_link_libraries(${GRAPH_PLUGIN_NAME}_obj
+      PRIVATE
+      es_math
+    )
+    add_library(
+      ${OPGRAPH_NAME} SHARED
+      $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
+    )
  	       
- 	       target_link_libraries(
- 	         ${OPGRAPH_NAME}
- 	         PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
- 	                 c_sec
- 	                 -Wl,--no-as-needed
- 	                 register
- 	                 $<$<TARGET_EXISTS:opsbase>:opsbase>
- 	                 -Wl,--as-needed
- 	                 -Wl,--whole-archive
- 	                 rt2_registry_static
- 	                 -Wl,--no-whole-archive
- 	                 -Wl,-Bsymbolic
- 	                 ge_compiler
- 	                 es_math
- 	                 es_nn
- 	         )
+    target_link_libraries(
+      ${OPGRAPH_NAME}
+      PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
+              c_sec
+              -Wl,--no-as-needed
+              register
+              $<$<TARGET_EXISTS:opsbase>:opsbase>
+              -Wl,--as-needed
+              -Wl,--whole-archive
+              rt2_registry_static
+              -Wl,--no-whole-archive
+              -Wl,-Bsymbolic
+              ge_compiler
+              es_math
+      )
  	 
- 	       target_link_directories(${OPGRAPH_NAME} PRIVATE 
- 	         ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
- 	         ${CMAKE_BINARY_DIR}/es_packages/lib64
- 	       )
- 	       set_target_properties(${OPGRAPH_NAME} PROPERTIES 
- 	         LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/opp/built-in/op_proto
- 	       )
- 	       install(
- 	         TARGETS ${OPGRAPH_NAME}
- 	         LIBRARY DESTINATION ${OPGRAPH_LIB_INSTALL_DIR}
- 	         )
- 	     endif()
- 	   endif()
+    target_link_directories(${OPGRAPH_NAME} PRIVATE 
+      ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64
+      ${CMAKE_BINARY_DIR}/es_packages/lib64
+    )
+    set_target_properties(${OPGRAPH_NAME} PROPERTIES 
+      LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/opp/built-in/op_proto
+    )
+    install(
+      TARGETS ${OPGRAPH_NAME}
+      LIBRARY DESTINATION ${OPGRAPH_LIB_INSTALL_DIR}
+    )
+  endif()
+
   install(
     FILES ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.h
     DESTINATION ${OPGRAPH_INC_INSTALL_DIR}
     OPTIONAL
-    )
+  )
 endfunction()
 
 function(gen_opapi_symbol)
@@ -265,7 +259,6 @@ function(gen_cust_optiling_symbol)
 endfunction()
 
 function(gen_cust_proto_symbol)
-  # op_proto
   if(NOT TARGET ${OPHOST_NAME}_infer_obj)
     return()
   endif()
@@ -293,29 +286,26 @@ function(gen_cust_proto_symbol)
     cust_proto
     PUBLIC $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
           $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
-    )
+  )
   
   target_link_libraries(
     cust_proto
-    PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
+    PUBLIC  $<BUILD_INTERFACE:intf_pub_cxx17>
     PRIVATE $<$<TARGET_EXISTS:opsbase>:opsbase>
-    ge_compiler
-    )
+            ge_compiler
+  )
 
   if(NEED_LINK_ES)
     add_dependencies(cust_proto build_es_math)
-
     target_link_directories(cust_proto
       PRIVATE
         ${CMAKE_BINARY_DIR}/es_packages/lib64
         ${ES_LIB_INSTALL_DIR}
     )
     target_link_libraries(cust_proto
-      PRIVATE
-        -Wl,--no-as-needed
-        es_math
-        es_nn
-        -Wl,--as-needed
+      PRIVATE -Wl,--no-as-needed
+              es_math
+              -Wl,--as-needed
     )
   endif()
 
@@ -324,7 +314,7 @@ function(gen_cust_proto_symbol)
     FILES ${proto_headers}
     DESTINATION ${OPPROTO_INC_INSTALL_DIR}
     OPTIONAL
-    )
+  )
 endfunction()
 
 function(gen_aicpu_json_symbol enable_built_in)

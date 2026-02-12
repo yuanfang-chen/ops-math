@@ -17,14 +17,7 @@ if(UT_TEST_ALL OR OP_GRAPH_UT)
         target_link_libraries(${OP_GRAPH_MODULE_NAME}_cases_obj PRIVATE es_math)
     endif()
 
-    file(GLOB SUBDIRECTORIES LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
-    foreach(SUBDIR ${SUBDIRECTORIES})
-        if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${SUBDIR}/CMakeLists.txt)
-            add_subdirectory(${SUBDIR})
-        endif()
-    endforeach()
-
-    ## add opgraph ut exe:  nn_op_graph_ut
+    ## add opgraph ut exe:  math_op_graph_ut
     set(OP_GRAPH_UT_EXE ${PKG_NAME}_op_graph_ut)
     
     add_executable(${OP_GRAPH_UT_EXE}
@@ -32,19 +25,9 @@ if(UT_TEST_ALL OR OP_GRAPH_UT)
     )
 
     target_include_directories(${OP_GRAPH_UT_EXE} PRIVATE
-        ${PROJECT_SOURCE_DIR}/tests/ut/common
-        ${UT_COMMON_INC}
-
+        ${OP_PROTO_INCLUDE}
         ${OPBASE_INC_DIRS}
         ${PROJECT_SOURCE_DIR}/common/inc
-        ${ASCEND_DIR}/include
-        ${ASCEND_DIR}/pkg_inc
-        ${ASCEND_DIR}/include/external
-        ${ASCEND_DIR}/include/exe_graph
-        ${ASCEND_DIR}/include/base/context_builder
-        ${ASCEND_DIR}/include/ge/
-        ${CMAKE_BINARY_DIR}/es_packages/include/es_math/
-
     )
 
     # 当前桩函数实现不完整，优先从环境变量中链接so
@@ -70,13 +53,10 @@ if(UT_TEST_ALL OR OP_GRAPH_UT)
         graph_base
         gtest
         graph
-        platform
         register
         opp_registry
         c_sec
-        mmpa
         dl
-        ascend_protobuf
     )
 
     if(ENABLE_UT_EXEC)
