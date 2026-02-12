@@ -6,7 +6,7 @@
 在多个类别中新支持算子[concat](conversion/concat/)、[lerp](math/lerp/)、[drop_out_v3](random/drop_out_v3/)等。
 - [2025/11] 完善多个算子README描述，改进算子开发实例文档及example。
 - [2025/10] 新增experimental目录，完善[贡献指南](CONTRIBUTING.md)，支持开发者调试并贡献自定义算子。
-- [2025/09] ops-math项目首次上线。
+- [2025/09] ops-math项目首次上线。1
 
 ## 🚀概述
 
