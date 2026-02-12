@@ -37,7 +37,7 @@ struct NpuFormatCastTestParam {
     string caseName;
     vector<int64_t> srcTensor;
     vector<int64_t> storageShape;
-    aclDataType srcDtype;
+    aclDataType srcDtype; //dtype 补充float4_e2m1类型
     aclFormat srcFormat;
     aclFormat dstFormat;
     int additionalDtype;
@@ -238,6 +238,22 @@ static NpuFormatCastTestParam casesParamsAscend950[] = {
      ACL_FORMAT_FRACTAL_NZ,
      ACL_BF16,
      ACLNN_SUCCESS},
+    {"ascend950_test_NpuformatCast_srcDtypeFP4_E2M1_Align_0",
+     {64, 128},
+     {64, 128},
+     ACL_FLOAT4_E2M1,
+     ACL_FORMAT_ND,
+     ACL_FORMAT_FRACTAL_NZ,
+     ACL_FLOAT16,
+     ACLNN_SUCCESS},
+    {"ascend950_test_NpuformatCast_srcDtypeFP4_E2M1_Align_1",
+     {64, 128},
+     {64, 128},
+     ACL_FLOAT4_E2M1,
+     ACL_FORMAT_ND,
+     ACL_FORMAT_FRACTAL_NZ,
+     ACL_FLOAT8_E4M3FN,
+     ACLNN_SUCCESS},
     // 异常用例
     {"ascend950_test_NpuformatCast_InvalidAdditionalDtype",
      {64, 128},
@@ -302,7 +318,7 @@ static NpuFormatCastTestParam casesParamsAscend950[] = {
      ACL_FORMAT_ND,
      ACL_FORMAT_FRACTAL_NZ,
      ACL_INT16,
-     ACLNN_ERR_PARAM_INVALID},
+     ACLNN_ERR_PARAM_INVALID}
 };
 
 static NpuFormatCastTestParam casesParamsAscend910_93[] = {
