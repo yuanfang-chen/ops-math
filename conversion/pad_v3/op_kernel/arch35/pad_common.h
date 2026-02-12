@@ -17,6 +17,7 @@
 #define ASCENDC_PAD_COMMON_H
 #include "op_kernel/platform_util.h"
 
+
 namespace PadV3 {
 
 constexpr uint32_t BUFFER_NUM = 2;
