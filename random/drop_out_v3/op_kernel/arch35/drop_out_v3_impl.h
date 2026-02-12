@@ -66,7 +66,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::Init(
 
 template <typename T>
 __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOutVec(
-    __gm__ volatile T* inputGM, __gm__ volatile T* outputGM, __gm__ volatile uint8_t* maskGM, 
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, __gm__ volatile uint8_t* maskGM, 
     uint64_t totalThreads, uint64_t magic, uint64_t shift, int64_t elementNum,
     int64_t coreNum, int64_t seed, int64_t offset, float p, int64_t VEC)
 {
@@ -98,7 +98,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOutVec(
 
 template <typename T>
 __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOut(
-    __gm__ volatile T* inputGM, __gm__ volatile T* outputGM, __gm__ volatile uint8_t* maskGM, 
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, __gm__ volatile uint8_t* maskGM, 
     uint64_t roundedSize, uint64_t magic, uint64_t shift, int64_t elementNum,
     int64_t coreNum, int64_t seed, int64_t offset, float p)
 {
@@ -148,7 +148,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::Process(const DropOutV3TilingData *t
         GetUintDivMagicAndShift(magic, shift, totalThreads);
         int64_t VEC = (tilingData->elementNum % 4 == 0) ? 4 : 2;
         AscendC::Simt::VF_CALL<SimtDropOutVec<T>>(AscendC::Simt::Dim3(CORE_THREAD_NUM),
-            (__gm__ volatile T*)(xInputGm_.GetPhyAddr()), (__gm__ volatile T*)(yOutputGm_.GetPhyAddr()), (__gm__ volatile uint8_t*)(maskOutputGm_.GetPhyAddr()),
+            (__gm__ T*)(xInputGm_.GetPhyAddr()), (__gm__ volatile T*)(yOutputGm_.GetPhyAddr()), (__gm__ volatile uint8_t*)(maskOutputGm_.GetPhyAddr()),
             totalThreads, magic, shift, tilingData->elementNum, 
             tilingData->key,tilingData->counter, prob_, VEC);
     } else {
@@ -157,7 +157,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::Process(const DropOutV3TilingData *t
         uint64_t magic, shift;
         GetUintDivMagicAndShift(magic, shift, roundedSize);
         AscendC::Simt::VF_CALL<SimtDropOut<T>>(AscendC::Simt::Dim3(CORE_THREAD_NUM),
-            (__gm__ volatile T*)(xInputGm_.GetPhyAddr()), (__gm__ volatile T*)(yOutputGm_.GetPhyAddr()), (__gm__ volatile uint8_t*)(maskOutputGm_.GetPhyAddr()),
+            (__gm__ T*)(xInputGm_.GetPhyAddr()), (__gm__ volatile T*)(yOutputGm_.GetPhyAddr()), (__gm__ volatile uint8_t*)(maskOutputGm_.GetPhyAddr()),
             roundedSize, magic, shift, tilingData->elementNum,
             tilingData->key,tilingData->counter, prob_);
     }
