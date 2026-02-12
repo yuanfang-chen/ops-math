@@ -92,21 +92,21 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
         case DT_FLOAT: {
             const auto* const_data_ptr = keepProbTensor->GetData<float>();
             OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
-            float keepProbNum = *const_data_ptr;
+            keepProbNum = *const_data_ptr;
             tilingData_.keepProb = keepProbNum;
             break;
         }
         case DT_FLOAT16: {
             const auto* const_data_ptr = keepProbTensor->GetData<Ops::Base::fp16_t>();
             OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
-            float keepProbNum = static_cast<float>(*const_data_ptr);
+            keepProbNum = static_cast<float>(*const_data_ptr);
             tilingData_.keepProb = keepProbNum;
             break;
         }
         case DT_BF16: {
             const auto* const_data_ptr = keepProbTensor->GetData<Ops::Base::bfloat16>();
             OP_CHECK_NULL_WITH_CONTEXT(context_, const_data_ptr);
-            float keepProbNum = static_cast<float>(*const_data_ptr);
+            keepProbNum = static_cast<float>(*const_data_ptr);
             tilingData_.keepProb = keepProbNum;
             break;
         }
