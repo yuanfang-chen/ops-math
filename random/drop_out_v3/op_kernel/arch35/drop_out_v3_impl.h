@@ -39,11 +39,7 @@ private:
 
 private:
     TPipe *pipe_;
-    GlobalTensor<T> xInputGm_;
     GlobalTensor<U> probInputGm_;
-    GlobalTensor<T> yOutputGm_;
-    GlobalTensor<uint8_t> maskOutputGm_;
-
     float prob_ = 0.0f;
 };
 
