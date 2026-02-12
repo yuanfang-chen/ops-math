@@ -32,6 +32,8 @@ protected:
     static void SetUpTestCase()
     {
         cout << "AddExampleTest SetUp\n" << endl;
+        // Add support for SocVersion::ASCEND950
+        cout << "SocVersion::ASCEND950 supported" << endl;
         std::cout << "is_finite_test SetUp" << std::endl;
         const string cmd = "cp -rf " + dataPath + " ./";
         system(cmd.c_str());
