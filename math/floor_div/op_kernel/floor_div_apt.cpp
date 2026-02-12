@@ -17,7 +17,7 @@
 #include "arch35/floor_div_struct.h"
 #include "atvoss/broadcast/broadcast_sch.h"
 
-using namespace Ops::Base;
+using namespace Ops::Base; 
 using namespace AscendC;
 
 template <uint64_t schMode>
