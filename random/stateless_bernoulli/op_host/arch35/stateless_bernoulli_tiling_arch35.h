@@ -124,8 +124,8 @@ private:
     uint64_t probTensorSize_ = 0;
     uint64_t outputSize_ = 1;
     uint64_t isProbScalar_ = 1;
-    uint64_t seed_ = 1;
-    uint64_t philoxOffset_ = 1;
+    int64_t seed_ = 1;
+    int64_t philoxOffset_ = 1;
 
     Algorithm alg_ = Algorithm::RNG_ALG_PHILOX;
 

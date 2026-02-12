@@ -17,7 +17,7 @@
 #define TILING_KEY_FP16 1002
 #define TILING_KEY_BF16 1003
 
-#include "arch35/stateless_bernoulli.h"
+#include "arch35/stateless_bernoulli_simt.h"
 
 __global__ __aicore__ void stateless_bernoulli(
     GM_ADDR shape, GM_ADDR prob, GM_ADDR seed, GM_ADDR offset, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)

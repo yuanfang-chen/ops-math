@@ -223,10 +223,6 @@ ge::graphStatus StatelessBernoulliTiling::GetInputKeyCounter()
         OP_LOGE(opName_, "input offset shape_size should be 1, but got %ld.", offsetTensorSize),
         return ge::GRAPH_FAILED);
 
-    const uint64_t* offsetPtr = offsetTensor->GetData<uint64_t>();
-    OP_CHECK_NULL_WITH_CONTEXT(context_, offsetPtr);
-    philoxOffset_ = *(offsetPtr);
-
     // get input value of seed & offset.
     OP_CHECK_IF(
         GetIntToShape(IN_SEED_IDX, inputSeed_) != ge::GRAPH_SUCCESS,
@@ -238,9 +234,10 @@ ge::graphStatus StatelessBernoulliTiling::GetInputKeyCounter()
         opName_, "const seed = %s, const offset = %s.", Ops::Base::ToString(inputSeed_).c_str(),
         Ops::Base::ToString(inputOffset_).c_str());
 
-    int64_t key = static_cast<int64_t>(inputSeed_[0]);
-    seed_ = key;
-    std::vector<int64_t> counter = {0, inputOffset_[0]};
+    seed_ = static_cast<int64_t>(inputSeed_[0]);
+    philoxOffset_ = static_cast<int64_t>(inputOffset_[0]);
+    std::vector<int64_t> counter = {0, philoxOffset_};
+
     OP_CHECK_IF(
         static_cast<int64_t>(counter.size()) < GetCounterSize(Algorithm(alg_)),
         OP_LOGE(

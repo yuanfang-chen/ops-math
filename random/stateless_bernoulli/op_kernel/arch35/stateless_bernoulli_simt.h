@@ -22,44 +22,41 @@
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
 #include "random_kernel_base.h"
-#include "stateless_bernoulli_random.h"
-
 
 namespace StatelessBernoulli {
 using namespace AscendC;
 
 constexpr uint32_t PHILOX_THREAD_LAUNCH = 1024;
 constexpr uint32_t PHILOX_BLOCK_THREAD = 256;
-constexpr uint32_t H20_THREAD = 624;
+constexpr uint32_t MAX_BLOCK_NUMS = 624;
 constexpr int32_t STEP = 4;
 
 template <typename Tp, typename To>
 __simt_vf__ __aicore__ LAUNCH_BOUND(PHILOX_THREAD_LAUNCH) inline void PhiloxInt32(
-__gm__ volatile To* outGm, __gm__ volatile Tp* probGm, int64_t offset,
-int64_t seed, int64_t outputLength, uint32_t magic, uint32_t totalThreads)
+__gm__ To* outGm, __gm__ Tp* probGm, const StatelessBernoulliTilingData *__restrict tilingData,  uint32_t magic, uint32_t totalThreads)
 {
     uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
-    uint32_t KEY[ALG_KEY_SIZE] = {0, 0};
-    PhiloxAlgParsInit(key, counter, seed, offset);
+    uint32_t key[ALG_KEY_SIZE] = {0, 0};
+    PhiloxAlgParsInit(key, counter, tilingData->seed, tilingData->offset);
 
     if (isProbScalar == 1) {
-        for (int64_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < outputLength; 
+        for (int32_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < tilingData->outputLength; 
         i += Simt::GetBlockNum() * Simt::GetThreadNum() * STEP)
         {
             float results[ALG_KEY_SIZE] = {0, 0, 0, 0};
             ThreadMappingAndSkip<Step, 0>(i, counter, matic, shift, totalThreads);
             PhiloxRandomSimt(key, counter, results);
-            for (size_t j = 0; j < 4; ++j) {
+            for (uint8_t j = 0; j < 4; ++j) {
                 outGm[i+j] = results[j] <= probGm[0] ? 1 : 0;
             }
         }
     }else {
-        for (int64_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < outputLength; 
+        for (int32_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < tilingData->outputLength; 
         i += Simt::GetBlockNum() * Simt::GetThreadNum() * STEP)
         {
             float results[ALG_KEY_SIZE] = {0, 0, 0, 0};
             PhiloxRandomSimt(key, counter, results);
-            for (size_t j = 0; j < 4; ++j) {
+            for (uint8_t j = 0; j < 4; ++j) {
                 outGm[i+j] = results[j] <= probGm[i+j] ? 1 : 0;
             }
         }
@@ -67,34 +64,54 @@ int64_t seed, int64_t outputLength, uint32_t magic, uint32_t totalThreads)
 }
 
 template <typename Tp, typename To>
-__aicore__ inline void StatelessBernoulli::Init(GM_ADDR shape, GM_ADDR prob, GM_ADDR y, GM_ADDR workspace, const StatelessBernoulliTilingData *__restrict tilingData, AscendC::TPipe *pipeIn)
+__simt_vf__ __aicore__ LAUNCH_BOUND(PHILOX_THREAD_LAUNCH) inline void PhiloxInt64(
+__gm__ To* outGm, __gm__ Tp* probGm, const StatelessBernoulliTilingData *__restrict tilingData,  uint32_t magic, uint32_t totalThreads)
 {
-    blockDim_ = tilingData -> blockNum;
-    outputLength_ = tilingData -> static_cast<int64_t>(tilingData -> outputSize);
-    offset_ = tilingData ->philoxOffset;
-    seed_ = tilingData -> seed;
-    probTensorSize_ = tilingData -> probTensorSize;
-    isprobScalar_ = tilingData -> isProbScalar;
+    uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+    uint32_t key[ALG_KEY_SIZE] = {0, 0};
+    PhiloxAlgParsInit(key, counter, tilingData->seed, tilingData->offset);
 
-    probGm_.SetGlobalBuffer((__gm__ Tp *)(prob));
-    outGm_.SetGlobalBuffer((__gm__ To *)(y));
+    if (isProbScalar == 1) {
+        for (int32_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < tilingData->outputLength; 
+        i += Simt::GetBlockNum() * Simt::GetThreadNum() * STEP)
+        {
+            float results[ALG_KEY_SIZE] = {0, 0, 0, 0};
+            ThreadMappingAndSkip<Step, 0>(i, counter, matic, shift, totalThreads);
+            PhiloxRandomSimt(key, counter, results);
+            for (uint8_t j = 0; j < 4; ++j) {
+                outGm[i+j] = results[j] <= probGm[0] ? 1 : 0;
+            }
+        }
+    }else {
+        for (int32_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < tilingData->outputLength; 
+        i += Simt::GetBlockNum() * Simt::GetThreadNum() * STEP)
+        {
+            float results[ALG_KEY_SIZE] = {0, 0, 0, 0};
+            PhiloxRandomSimt(key, counter, results);
+            for (uint8_t j = 0; j < 4; ++j) {
+                outGm[i+j] = results[j] <= probGm[i+j] ? 1 : 0;
+            }
+        }
+    }
 }
 
 template <typename Tp, typename To>
-__aicore__ inline void Process()
+__aicore__ inline void StatelessBernoulli::Init(){}
+
+template <typename Tp, typename To>
+__aicore__ inline void Process(GM_ADDR prob, GM_ADDR out, const StatelessBernoulliTilingData *__restrict tilingData)
 {
-    if (GetBlockIdx() >= blockDim_) return;
+    if (GetBlockIdx() >= tilingData -> blockNum) return;
 
-    uint32_t gridx = (outputLength_ + PHILOX_THREAD_LAUNCH - 1) / PHILOX_THREAD_LAUNCH;
-    gridx = gridx < H20_THREAD ? gridx : H20_THREAD;
-    uint32_t totalThreads = gridx * PHILOX_BLOCK_THREAD;
-
+    //todo outLength是否越界
+    uint32_t  minBlockNums = (tilingData -> outputLength + PHILOX_THREAD_LAUNCH - 1) / PHILOX_THREAD_LAUNCH;
+    minBlockNums = minBlockNums < MAX_BLOCK_NUMS ? gridx : MAX_BLOCK_NUMS;
+    uint32_t totalThreads = minBlockNums * PHILOX_BLOCK_THREAD;
     uint32_t magic = 0;
     uint32_t shift = 0;
     GetUnintDivMagicAndShift(magic, shift, totalThreads);
     AscendC::Simt::VF_CALL<PhiloxInt32<To, Tp>>(AscendC::Simt::Dim3(PHILOX_THREAD_LAUNCH), 
-        (__gm__ To*)(outGm_.GetPhyAddr()), (__gm__ To*)(probGm_.GetPhyAddr()), offset_,
-        seed_, outputLength_, magic, shift, totalThreads);
+        (__gm__ To*)(prob.GetPhyAddr()), (__gm__ To*)(probGm_.GetPhyAddr()), tilingData, magic, shift, totalThreads);
 }
 
 
@@ -103,22 +120,8 @@ class StatelessBernoulli{
 
 public:
     __aicore__ inline StatelessBernoulli(){};
-    __aicore__ inline void Init(GM_ADDR shape, GM_ADDR prob, GM_ADDR y, GM_ADDR workspace, const StatelessBernoulliTilingData *__restrict tilingData, AscendC::TPipe *pipeIn);
-    __aicore__ inline void Process();
-
-private:
-    TPipe* pipe_;
-
-    GlobalTensor<Tp> probGm_;
-    GlobalTensor<To> outGm_;
-
-    uint32_t blockDim_ = 1;
-    int64_t seed_ = 0;
-    int64_t offset_ = 0;
-    int64_t outputLength_ = 1;
-    uint64_t probTensorSize_ = 0;
-    uint64_t isProbScalar_ = 1;
-
+    __aicore__ inline void Init(GM_ADDR shape, GM_ADDR prob, GM_ADDR out, GM_ADDR workspace, const StatelessBernoulliTilingData *__restrict tilingData, AscendC::TPipe *pipeIn);
+    __aicore__ inline void Process(GM_ADDR prob, GM_ADDR out, const StatelessBernoulliTilingData *__restrict tilingData);
 }; // class StatelessBernoulli
 } // namespace StatelessBernoulli
 
