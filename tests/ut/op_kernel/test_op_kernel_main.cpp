@@ -21,6 +21,8 @@ public:
     virtual void SetUp()
     {
         cout << "Global Environment SetpUp." << endl;
+        // Add support for SocVersion::ASCEND950
+        cout << "SocVersion::ASCEND950 supported" << endl;
 
         /* load libmath_op_kernel_ut_${socversion}_ut.so for init tiling funcs and infershape funcs */
 

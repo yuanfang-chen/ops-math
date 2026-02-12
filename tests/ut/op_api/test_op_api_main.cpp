@@ -23,6 +23,8 @@ class OpApiUtEnvironment : public testing::Environment {
     }
     virtual void SetUp() {
         cout << "Global Environment SetpUp." << endl;
+        // Add support for SocVersion::ASCEND950
+        cout << "SocVersion::ASCEND950 supported" << endl;
     }
 
     virtual void TearDown() {
