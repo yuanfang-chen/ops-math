@@ -87,6 +87,7 @@ ge::graphStatus DropOutDoMaskV3Tiling::UniqueProcess()
     auto keepProbTensor = context_->GetInputTensor(KEEP_PROB_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, keepProbTensor);
     ge::DataType keepDtype = keepProbTensor->GetDataType();
+    float keepProbNum = 0.0f;
     switch (keepDtype) {
         case DT_FLOAT: {
             const auto* const_data_ptr = keepProbTensor->GetData<float>();

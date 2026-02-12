@@ -85,6 +85,7 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
     const float* attrDtype = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrDtype);
     ge::DataType keepDtype = static_cast<ge::DataType>(*attrDtype);
+    float keepProbNum = 0.0f;
     switch (keepDtype) {
         case DT_FLOAT: {
             const auto* keepProbAttr = attrs->GetAttrPointer<float>(KEEP_PROB_IDX);
