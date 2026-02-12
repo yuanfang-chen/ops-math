@@ -13,7 +13,7 @@
 
 #include "register/tilingdata_base.h"
 #include "atvoss/elewise/elewise_tiling.h"
-#include "../../op_kernel/arch35/tanh_tiling_struct.h"
+#include "../../op_kernel/arch35/tanh_custom_tiling_struct.h"
 
 using namespace TanhNs;
 using namespace Ops::Base;
