@@ -93,7 +93,7 @@ __aicore__ inline void MergeSort<T1, T2, CONVERT_TYPE, isDescend>::Init(GM_ADDR 
     outValueGm_.SetGlobalBuffer((__gm__ T1 *)value);
     outIdxGm_.SetGlobalBuffer((__gm__ T2 *)sortIndex);
 
-    uint32_t bufferSize = tilingData_.keyParams4;
+    uint32_t bufferSize = tilingData_->keyParams4;
     pipe_->InitBuffer(inQueueX_, bufferSize, tilingData_->keyParams1);
     pipe_->InitBuffer(outValueQueue_, bufferSize, tilingData_->keyParams1);
     pipe_->InitBuffer(outIdxQueue_, bufferSize, tilingData_->keyParams2);
