@@ -286,7 +286,6 @@ if(UT_TEST_ALL OR OP_HOST_UT OR OP_API_UT OR OP_GRAPH_UT)
       get_filename_component(OP_NAME_DIR ${TESTS_DIR} DIRECTORY)
       get_filename_component(OP_NAME ${OP_NAME_DIR} NAME)
       list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
-      # if "--ops" is not NULL, opName not include, jump over. if "--ops" is NULL, include all.
       if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
         return()
       endif()
