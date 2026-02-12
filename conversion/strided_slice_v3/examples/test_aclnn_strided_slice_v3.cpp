@@ -96,11 +96,7 @@ int main()
     std::vector<int64_t> endData = {1, 2, 2};
     std::vector<int64_t> stridesData = {1, 1, 1};
     std::vector<float> outHostData(4, 0.0);
-    int64_t beginMask = 0;
-    int64_t endMask = 0;
-    int64_t ellipsisMask = 0;
-    int64_t newAxisMask = 0;
-    int64_t shrinkAxisMask = 0;
+    std::vector<int64_t> axes = {0,1};
 
     // 创建self aclTensor
     ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
@@ -121,7 +117,7 @@ int main()
     aclOpExecutor* executor;
     // 调用aclnnCast第一段接口
     ret = aclnnSliceV2GetWorkspaceSize(
-        self, begin, end, strides, beginMask, endMask, ellipsisMask, newAxisMask, shrinkAxisMask, out, &workspaceSize,
+        self, begin, end, axes, strides, out, &workspaceSize,
         &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSliceV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
