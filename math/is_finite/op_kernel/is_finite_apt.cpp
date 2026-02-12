@@ -32,19 +32,19 @@ __global__ __aicore__ void is_finite(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM
         GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
         ElementwiseSch<schMode, IsFiniteDag<half>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
-        sch.Process();
+        // sch.Process();
     } else if constexpr (dType == TPL_BF16) {
         REGISTER_TILING_DEFAULT(EleBaseTilingDataV2);
         GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
         ElementwiseSch<schMode, IsFiniteDag<bfloat16_t>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
-        sch.Process();
+        // sch.Process();
     } else if constexpr (dType == TPL_FP32) {
         REGISTER_TILING_DEFAULT(EleBaseTilingDataV2);
         GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
         ElementwiseSch<schMode, IsFiniteDag<float>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
-        sch.Process();
+        // sch.Process();
     }
     return;
 }

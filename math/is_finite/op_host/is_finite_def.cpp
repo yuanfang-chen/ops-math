@@ -28,7 +28,8 @@ public:
             .ParamType(REQUIRED)
             .DataType({ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
+            .InitValue({ScalarType::INT8, 3});
 
         this->AICore().AddConfig("ascend910b");
         this->AICore().AddConfig("ascend910_93");

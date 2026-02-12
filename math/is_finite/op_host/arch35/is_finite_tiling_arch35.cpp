@@ -82,6 +82,7 @@ ge::graphStatus IsFiniteRegbaseTiling::SetTilingData()
     const uint64_t tilingKey = GET_TPL_TILING_KEY(TPL_EXTRA, tiling_->scheMode, dType);
     OP_LOGD(tilingContext, "[TilingData] : tilingKey=%lu", tilingKey);
     tilingContext->SetTilingKey(tilingKey);
+    tilingContext->SetNeedAtomic(true);
     tilingContext->SetBlockDim(tiling_->blockNum);
     return ge::GRAPH_SUCCESS;
 }
