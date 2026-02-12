@@ -343,9 +343,6 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
 
     auto compileInfo = reinterpret_cast<const DropOutV3CompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
-
-    // set ubSize
-    int64_t ubSize = compileInfo->ubSizePlatForm;
     // 实例化对象op
     DropOutV3TilingData tilingData;
     // 设置key && counter

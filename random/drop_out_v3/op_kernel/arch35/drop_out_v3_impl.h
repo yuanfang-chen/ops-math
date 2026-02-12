@@ -153,8 +153,9 @@ __aicore__ inline void DropOutV3Impl<T, U>::Process(const DropOutV3TilingData *t
             tilingData->key,tilingData->counter, prob_, VEC);
     } else {
         uint64_t blockNums = ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS < 624) ? ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS) : 624; 
+        uint64_t roundedSize = ((tilingData->elementNum - 1) / (CUTHREADS * blockNums * STEP) + 1) * (CUTHREADS * blockNums * STEP);
         uint64_t magic, shift;
-        int32_t roundedSize = ((tilingData->elementNum - 1) / (CUTHREADS * blockNums * STEP) + 1) * (CUTHREADS * blockNums * STEP);
+        GetUintDivMagicAndShift(magic, shift, roundedSize);
         AscendC::Simt::VF_CALL<SimtDropOut<T>>(AscendC::Simt::Dim3(CORE_THREAD_NUM),
             (__gm__ volatile T*)(xInputGm_.GetPhyAddr()), (__gm__ volatile T*)(yOutputGm_.GetPhyAddr()), (__gm__ volatile uint8_t*)(maskOutputGm_.GetPhyAddr()),
             roundedSize, magic, shift, tilingData->elementNum,
