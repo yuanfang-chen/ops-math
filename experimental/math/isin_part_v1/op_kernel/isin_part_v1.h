@@ -1,22 +1,12 @@
 /**
- * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
- * and is contributed to the CANN Open Software.
- *
- * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
- * All Rights Reserved.
- *
- * Authors (accounts):
- * - Liu Jun <@kbryantttt>
- * - Su Tonghua <@sutonghua>
- *
- * This program is free software: you can redistribute it and/or modify it.
- * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
- * You may not use this file except in compliance with the License.
- * See the LICENSE file at the root of the repository for the full text of the License.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- */
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file isin_part_v1.h
@@ -166,7 +156,7 @@ template <typename T>
 class IsinPartV1 {
 public:
     __aicore__ inline IsinPartV1(){};
-    __aicore__ inline void Init(GM_ADDR value, GM_ADDR index, GM_ADDR z, const IsinPartV1TilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR value, GM_ADDR index, GM_ADDR elementsNum, GM_ADDR z, const IsinPartV1TilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -183,8 +173,8 @@ private:
     GmInCache<T> valueGmCache;
     GmInCache<int32_t> indexGmCache;
 
+    int32_t elementsNum_;
     uint32_t totalLength;
-    uint32_t elementsNum;
     uint32_t blockStart;
     uint32_t blockEnd;
     uint32_t blockLength;
@@ -195,12 +185,16 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void IsinPartV1<T>::Init(GM_ADDR value, GM_ADDR index, GM_ADDR z, const IsinPartV1TilingData* tilingData)
+__aicore__ inline void IsinPartV1<T>::Init(GM_ADDR value, GM_ADDR index, GM_ADDR elementsNum, GM_ADDR z, const IsinPartV1TilingData* tilingData)
 {
     ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreNum = AscendC::GetBlockIdx();
-    uint32_t globalBufferIndex = tilingData->bigCoreDataNum * AscendC::GetBlockIdx();
-    this->elementsNum = tilingData->elementsNum;
+
+    AscendC::GlobalTensor<int32_t> elementsNumGm;
+    elementsNumGm.SetGlobalBuffer((__gm__ int32_t*)elementsNum, 1);
+    this->elementsNum_ = elementsNumGm.GetValue(0);
+    ASSERT(elementsNum_ != 0 && "elementsNum can not be zero!");
+
     this->totalLength = tilingData->totalLength;
     this->blockLength = totalLength / AscendC::GetBlockNum();
     this->blockStart = this->blockLength * AscendC::GetBlockIdx();
@@ -210,7 +204,7 @@ __aicore__ inline void IsinPartV1<T>::Init(GM_ADDR value, GM_ADDR index, GM_ADDR
 
     valueGm.SetGlobalBuffer((__gm__ T *)value, totalLength);
     indexGm.SetGlobalBuffer((__gm__ int32_t *)index, totalLength);
-    zGm.SetGlobalBuffer((__gm__ int8_t *)z, elementsNum);
+    zGm.SetGlobalBuffer((__gm__ int8_t *)z, elementsNum_);
     pipe.InitBuffer(inQueueValue, BUFFER_NUM, IN_ELEMENTS_SIZE);
     pipe.InitBuffer(inQueueIndex, BUFFER_NUM, IN_ELEMENTS_SIZE);
     pipe.InitBuffer(outQueueZ, BUFFER_NUM, OUT_ELEMENTS_SIZE * sizeof(int8_t));
@@ -221,7 +215,7 @@ __aicore__ inline void IsinPartV1<T>::GMout(int32_t start, int32_t end)
 {
     for(int i = start; i <= end; i++) {
         auto v = indexGmCache[i];
-        if(v < elementsNum) {
+        if(v < elementsNum_) {
             zGmCache.SetValue(v, 1);
         }
     }
@@ -233,7 +227,7 @@ __aicore__ inline void IsinPartV1<T>::CopyIn()
     // 初始化缓存类
     valueGmCache.Init(valueGm, inQueueValue, totalLength, IN_ELEMENTS_SIZE / sizeof(T));
     indexGmCache.Init(indexGm, inQueueIndex, totalLength, IN_ELEMENTS_SIZE / sizeof(int32_t));
-    zGmCache.Init(zGm, outQueueZ, elementsNum, OUT_ELEMENTS_SIZE);
+    zGmCache.Init(zGm, outQueueZ, elementsNum_, OUT_ELEMENTS_SIZE);
 
     // modify blockStart
     if(this->blockStart) {
@@ -258,8 +252,8 @@ __aicore__ inline void IsinPartV1<T>::Compute()
     int8_t gmOutTriggered = 0;
     int8_t oneceTriggered = 0; // 有一次触发
     for (int j = blockStart; j < blockEnd; ++j) {
-        if (indexGmCache[j] >= elementsNum 
-            && indexGmCache[pre] < elementsNum
+        if (indexGmCache[j] >= elementsNum_ 
+            && indexGmCache[pre] < elementsNum_
             && !gmOutTriggered
             && valueGmCache[j] == valueGmCache[pre]
         ) {

@@ -17,7 +17,7 @@
           },
           {
             "name": "index",
-            "index": 0,
+            "index": 1,
             "dtype": "int32",
             "format": "ND",
             "paramType": "required",
@@ -25,13 +25,17 @@
               -2
             ],
             "format_match_mode": "FormatAgnostic"
-          }
-        ],
-        "attrs": [
+          },
           {
             "name": "elementsNum",
+            "index": 2,
             "dtype": "int32",
-            "value": null
+            "format": "ND",
+            "paramType": "required",
+            "shape": [
+              -2
+            ],
+            "format_match_mode": "FormatAgnostic"
           }
         ],
         "outputs": [
@@ -64,7 +68,7 @@
           },
           {
             "name": "index",
-            "index": 0,
+            "index": 1,
             "dtype": "int32",
             "format": "ND",
             "paramType": "required",
@@ -72,13 +76,17 @@
               -2
             ],
             "format_match_mode": "FormatAgnostic"
-          }
-        ],
-        "attrs": [
+          },
           {
             "name": "elementsNum",
+            "index": 2,
             "dtype": "int32",
-            "value": null
+            "format": "ND",
+            "paramType": "required",
+            "shape": [
+              -2
+            ],
+            "format_match_mode": "FormatAgnostic"
           }
         ],
         "outputs": [

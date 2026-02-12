@@ -1,22 +1,13 @@
 /**
- * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
- * and is contributed to the CANN Open Software.
- *
- * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
- * All Rights Reserved.
- *
- * Authors (accounts):
- * - Liu Jun <@kbryantttt>
- * - Su Tonghua <@sutonghua>
- *
- * This program is free software: you can redistribute it and/or modify it.
- * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
- * You may not use this file except in compliance with the License.
- * See the LICENSE file at the root of the repository for the full text of the License.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- */
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
@@ -103,12 +94,15 @@ int main()
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     std::vector<int64_t> selfValueShape = {15};
     std::vector<int64_t> selfIndexShape = {15};
+    std::vector<int64_t> selfElementsNumShape = {1};
     std::vector<int64_t> outShape = {15};
     void* selfValueDeviceAddr = nullptr;
     void* selfIndexDeviceAddr = nullptr;
+    void* selfElementsNumDeviceAddr = nullptr;
     void* outDeviceAddr = nullptr;
     aclTensor* selfValue = nullptr;
     aclTensor* selfIndex = nullptr;
+    aclTensor* selfElementsNum = nullptr;
     //aclIntArray* size = nullptr;
     aclTensor* out = nullptr;
 
@@ -116,13 +110,17 @@ int main()
     // test_elements:[0 1 2 3]
     std::vector<float> selfValueHostData = {0, 1, 1, 1, 1, 1, 2, 3, 4};
     std::vector<int32_t> selfIndexHostData = {5,0,1,3,4,6,7,8,2};
-    int32_t elementsNum = 5;
+    const int32_t elementsNum = 5;
+    std::vector<int32_t> selfElementsNumData = {elementsNum};
+    
 
     std::vector<char> outHostData(elementsNum,0);
     // 创建self aclTensor
     ret = CreateAclTensor(selfValueHostData, selfValueShape, &selfValueDeviceAddr, aclDataType::ACL_FLOAT, &selfValue);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     ret = CreateAclTensor(selfIndexHostData, selfIndexShape, &selfIndexDeviceAddr, aclDataType::ACL_INT32, &selfIndex);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    ret = CreateAclTensor(selfElementsNumData, selfElementsNumShape, &selfElementsNumDeviceAddr, aclDataType::ACL_INT32, &selfElementsNum);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建out aclTensor
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_BOOL, &out);
@@ -131,7 +129,7 @@ int main()
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     // 4. 调用aclnnIsinPartV1第一段接口
-    ret = aclnnIsinPartV1GetWorkspaceSize(selfValue, selfIndex, elementsNum, out, &workspaceSize, &executor);
+    ret = aclnnIsinPartV1GetWorkspaceSize(selfValue, selfIndex, selfElementsNum, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnIsinPartV1GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
 
     // 根据第一段接口计算出的workspaceSize申请device内存

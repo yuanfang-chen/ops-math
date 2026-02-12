@@ -1,22 +1,12 @@
 /**
- * This file is part of the OpenBOAT project at Harbin Institute of Technology (HIT)
- * and is contributed to the CANN Open Software.
- *
- * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
- * All Rights Reserved.
- *
- * Authors (accounts):
- * - Li Wen <@liwenkkklll>
- * - Su Tonghua <@sutonghua>
- *
- * This program is free software: you can redistribute it and/or modify it.
- * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
- * You may not use this file except in compliance with the License.
- * See the LICENSE file at the root of the repository for the full text of the License.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- */
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file isin_part_v1_tiling.cpp
@@ -37,12 +27,6 @@ const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
 
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-const int32_t DIMS_LIMIT = 4;
-
-constexpr uint32_t INDEXZERO = 0;
-constexpr uint32_t INDEXONE = 1;
-constexpr uint32_t INDEXTWO = 2;
-constexpr uint32_t INDEXTHREE = 3;
 
 struct IsinPartV1CompileInfo {};
 
@@ -71,6 +55,9 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     auto inputY = context->GetInputShape(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputY);
     auto inputShapeY = EnsureNotScalar(inputY->GetStorageShape());
+    auto inputElementsNum = context->GetInputShape(2);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputElementsNum);
+    auto inputShapeElementsNum = EnsureNotScalar(inputElementsNum->GetStorageShape());
     auto outZ = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, outZ);
     auto outShapeZ = EnsureNotScalar(outZ->GetStorageShape());
@@ -78,39 +65,75 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     // shape校验
     bool shapeMatch = true;
 
+    if (inputShapeElementsNum.GetDimNum() != 1){
+        shapeMatch = false;
+        // 形状不匹配则报错
+        OP_CHECK_IF(
+            !shapeMatch,
+            OP_LOGE(
+                context, "IsinPartV1: elementsNum is invalid, input dim is %zu, support dim is 1",
+                inputShapeElementsNum.GetDimNum()),
+            return ge::GRAPH_FAILED
+        );
+    }
+
     // 校验输入和输出的维度数一致
     if (inputShapeX.GetDimNum() != inputShapeY.GetDimNum() || inputShapeX.GetDimNum() != outShapeZ.GetDimNum()) {
         shapeMatch = false;
+        // 形状不匹配则报错
+        OP_CHECK_IF(
+            !shapeMatch,
+            OP_LOGE(
+                context, "IsinPartV1: inputx, inputy, outputz dim num not match! dim num: x=%zu, y=%zu, z=%zu",
+                inputShapeX.GetDimNum(), inputShapeY.GetDimNum(), outShapeZ.GetDimNum()),
+            return ge::GRAPH_FAILED
+        );
     } else {
         // 校验每个维度的大小一致
         size_t dimNum = inputShapeX.GetDimNum();
         for (size_t i = 0; i < dimNum; i++) {
             if (inputShapeX.GetDim(i) != inputShapeY.GetDim(i) || inputShapeX.GetDim(i) < outShapeZ.GetDim(i)) {
                 shapeMatch = false;
+                OP_CHECK_IF(
+                    !shapeMatch,
+                    OP_LOGE(
+                        context, "IsinPartV1: inputx, inputy, outputz dim(%zu) not match! dim num: x=%zu, y=%zu, z=%zu",
+                        i, inputShapeX.GetDimNum(), inputShapeY.GetDimNum(), outShapeZ.GetDimNum()),
+                    return ge::GRAPH_FAILED
+                );
                 break;
             }
         }
     }
 
-    // 形状不匹配则报错
-    OP_CHECK_IF(
-        !shapeMatch,
-        OP_LOGE(
-            context, "IsinPartV1: inputx,inputy,outputz shape not match! dim num: x=%zu, y=%zu, z=%zu",
-            inputShapeX.GetDimNum(), inputShapeY.GetDimNum(), outShapeZ.GetDimNum()),
-        return ge::GRAPH_FAILED);
-
     // 计算总元素数量
     totalIdx = inputX->GetOriginShape().GetShapeSize();
     // dtype校验
-    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32, ge::DT_INT16, ge::DT_FLOAT16};
-    auto inputDesc = context->GetInputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
-    dataType = inputDesc->GetDataType();
-    if (supportedDtype.count(dataType) == 0) {
-        OP_LOGE(context, "invalid dtype");
+    const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32};
+    auto inputDescX = context->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputDescX);
+    dataTypeX = inputDescX->GetDataType();
+    if (supportedDtype.count(dataTypeX) == 0) {
+        OP_LOGE(context, "the first input dtype is invalid , support dype is [float32, int32]");
         return ge::GRAPH_FAILED;
     }
+
+    auto inputDescY = context->GetInputDesc(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputDescY);
+    dataTypeY = inputDescY->GetDataType();
+    if (supportedDtype.count(dataTypeY) == 0) {
+        OP_LOGE(context, "the second input dtype is invalid , support dype is [int32]");
+        return ge::GRAPH_FAILED;
+    }
+    
+    auto inputDescElementsNum = context->GetInputDesc(2);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputDescElementsNum);
+    dataTypeElementsNum = inputDescElementsNum->GetDataType();
+    if (supportedDtype.count(dataTypeElementsNum) == 0) {
+        OP_LOGE(context, "the third input dtype is invalid , support dype is [int32]");
+        return ge::GRAPH_FAILED;
+    }
+
     return ge::GRAPH_SUCCESS;
 }
 
@@ -218,15 +241,6 @@ static ge::graphStatus IsinPartV1TilingFunc(gert::TilingContext* context)
     tiling->finalBigTileNum = static_cast<int64_t>(finalBigTileNum);
     tiling->tailBlockNum = static_cast<int64_t>(tailBlockNum);
 
-    int64_t elementsNum = 0;
-    auto attrs = context->GetAttrs();
-    if (attrs) {
-        const int64_t* elementsNumAttr = attrs->GetInt(0);
-        if (elementsNumAttr) {
-            elementsNum = static_cast<int64_t>(*elementsNumAttr);
-        }
-    }
-    tiling->elementsNum = elementsNum;
     tiling->totalLength = totalIdx;
     context->SetBlockDim(finalCoreNum);
 
