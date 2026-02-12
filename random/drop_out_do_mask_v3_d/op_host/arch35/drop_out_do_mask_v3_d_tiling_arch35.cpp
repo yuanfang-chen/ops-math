@@ -109,6 +109,10 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
             return ge::GRAPH_FAILED;
         }
     }
+    if (keepProbNum < 0 || keepProbNum > 1) {
+        OP_LOGE(context_, "keepProbNum out of range: %d", static_cast<int>(keepProbNum));
+        return ge::GRAPH_FAILED;
+    }
     return ge::GRAPH_SUCCESS;
 }
 
