@@ -37,7 +37,7 @@ private:
     ge::DataType outputDtype;
     ge::DataType inputDtype;
     uint64_t dType = 0;
-    TanhTilingData* tiling;
+    TanhCustomTilingData* tiling;
 };
 }  // namespace optiling
 #endif  // OPS_BUILD_IN_OP_TILING_RUNTIME_TANH_TILING_H
