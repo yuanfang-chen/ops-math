@@ -15,7 +15,7 @@
 #include "atvoss/elewise/elewise_tiling.h"
 #include "../../op_kernel/arch35/tanh_custom_tiling_struct.h"
 
-using namespace TanhNs;
+using namespace TanhCustomNs;
 using namespace Ops::Base;
 
 namespace optiling {
