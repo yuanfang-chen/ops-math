@@ -147,7 +147,6 @@ if(UT_TEST_ALL OR OP_GRAPH_UT)
             -fno-access-control
     )
 
-
     # add infershape ut static lib
     add_library(${OP_GRAPH_MODULE_NAME}_static_lib STATIC)
     target_link_libraries(${OP_GRAPH_MODULE_NAME}_static_lib PRIVATE
