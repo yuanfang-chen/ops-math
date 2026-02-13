@@ -216,8 +216,6 @@ static ge::graphStatus InferShape4StridedSliceV2(gert::InferShapeContext* contex
         context, "shape_x:%s, shape_y:%s, shape_begin:%s, shape_end:%s.", Ops::Base::ToString(*shape_x).c_str(),
         Ops::Base::ToString(*shape_y).c_str(), Ops::Base::ToString(*shape_begin).c_str(),
         Ops::Base::ToString(*shape_end).c_str());
-    //           op::ToString(shape_x).GetString(), op::ToString(shape_y).GetString(),
-    //           op::ToString(shape_begin).GetString(), op::ToString(shape_end).GetString());
 
     // Calculate max shape of (begin, end, strides)
     int64_t shape_max = CalcMaxShapeSize(shape_begin->GetDim(0), shape_end->GetDim(0));
