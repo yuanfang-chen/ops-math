@@ -99,16 +99,16 @@ public:
     }
 
     // 为 int8_t 类型做特殊处理
-    __aicore__ inline void DuplicateForUB(LocalTensor<T> src, uint32_t elementsNum_) {
+    __aicore__ inline void DuplicateForUB(LocalTensor<T> src, uint32_t elementsNum) {
         if constexpr (std::is_same_v<T, std::int8_t>) {
-            int32_t count = elementsNum_ / sizeof(int16_t);
+            int32_t count = elementsNum / sizeof(int16_t);
             LocalTensor<int16_t> dstLocal = src.template ReinterpretCast<int16_t>();
             Duplicate(dstLocal, (int16_t)0, count);
-            if (elementsNum_ % sizeof(int16_t)) {
-                src.SetValue(elementsNum_ - 1, 0);
+            if (elementsNum % sizeof(int16_t)) {
+                src.SetValue(elementsNum - 1, 0);
             }
         } else {
-            Duplicate(src, (T)0, elementsNum_);
+            Duplicate(src, (T)0, elementsNum);
         }
     }
 
@@ -173,7 +173,7 @@ private:
     GmInCache<T> valueGmCache;
     GmInCache<int32_t> indexGmCache;
 
-    int32_t elementsNum_;
+    int32_t elementsNum;
     uint32_t totalLength;
     uint32_t blockStart;
     uint32_t blockEnd;
@@ -185,15 +185,15 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void IsinPartV1<T>::Init(GM_ADDR value, GM_ADDR index, GM_ADDR elementsNum, GM_ADDR z, const IsinPartV1TilingData* tilingData)
+__aicore__ inline void IsinPartV1<T>::Init(GM_ADDR value, GM_ADDR index, GM_ADDR elementsNumAddr, GM_ADDR z, const IsinPartV1TilingData* tilingData)
 {
     ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
     uint32_t coreNum = AscendC::GetBlockIdx();
 
     AscendC::GlobalTensor<int32_t> elementsNumGm;
-    elementsNumGm.SetGlobalBuffer((__gm__ int32_t*)elementsNum, 1);
-    this->elementsNum_ = elementsNumGm.GetValue(0);
-    ASSERT(elementsNum_ != 0 && "elementsNum can not be zero!");
+    elementsNumGm.SetGlobalBuffer((__gm__ int32_t*)elementsNumAddr, 1);
+    this->elementsNum = elementsNumGm.GetValue(0);
+    ASSERT(elementsNum != 0 && "elementsNum can not be zero!");
 
     this->totalLength = tilingData->totalLength;
     this->blockLength = totalLength / AscendC::GetBlockNum();
@@ -204,7 +204,7 @@ __aicore__ inline void IsinPartV1<T>::Init(GM_ADDR value, GM_ADDR index, GM_ADDR
 
     valueGm.SetGlobalBuffer((__gm__ T *)value, totalLength);
     indexGm.SetGlobalBuffer((__gm__ int32_t *)index, totalLength);
-    zGm.SetGlobalBuffer((__gm__ int8_t *)z, elementsNum_);
+    zGm.SetGlobalBuffer((__gm__ int8_t *)z, elementsNum);
     pipe.InitBuffer(inQueueValue, BUFFER_NUM, IN_ELEMENTS_SIZE);
     pipe.InitBuffer(inQueueIndex, BUFFER_NUM, IN_ELEMENTS_SIZE);
     pipe.InitBuffer(outQueueZ, BUFFER_NUM, OUT_ELEMENTS_SIZE * sizeof(int8_t));
@@ -215,7 +215,7 @@ __aicore__ inline void IsinPartV1<T>::GMout(int32_t start, int32_t end)
 {
     for(int i = start; i <= end; i++) {
         auto v = indexGmCache[i];
-        if(v < elementsNum_) {
+        if(v < elementsNum) {
             zGmCache.SetValue(v, 1);
         }
     }
@@ -227,7 +227,7 @@ __aicore__ inline void IsinPartV1<T>::CopyIn()
     // 初始化缓存类
     valueGmCache.Init(valueGm, inQueueValue, totalLength, IN_ELEMENTS_SIZE / sizeof(T));
     indexGmCache.Init(indexGm, inQueueIndex, totalLength, IN_ELEMENTS_SIZE / sizeof(int32_t));
-    zGmCache.Init(zGm, outQueueZ, elementsNum_, OUT_ELEMENTS_SIZE);
+    zGmCache.Init(zGm, outQueueZ, elementsNum, OUT_ELEMENTS_SIZE);
 
     // modify blockStart
     if(this->blockStart) {
@@ -252,8 +252,8 @@ __aicore__ inline void IsinPartV1<T>::Compute()
     int8_t gmOutTriggered = 0;
     int8_t oneceTriggered = 0; // 有一次触发
     for (int j = blockStart; j < blockEnd; ++j) {
-        if (indexGmCache[j] >= elementsNum_ 
-            && indexGmCache[pre] < elementsNum_
+        if (indexGmCache[j] >= elementsNum 
+            && indexGmCache[pre] < elementsNum
             && !gmOutTriggered
             && valueGmCache[j] == valueGmCache[pre]
         ) {
