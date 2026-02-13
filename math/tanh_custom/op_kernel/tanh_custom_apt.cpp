@@ -25,7 +25,7 @@ using namespace Ops::Base;
 using namespace TanhCustomNs;
 
 template <uint64_t schMode, uint64_t dType>
-__global__ __aicore__ void tanhCustom(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
+__global__ __aicore__ void tanh_custom(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(TanhCustomTilingData);
     GET_TILING_DATA_WITH_STRUCT(TanhCustomTilingData, tilingData, tiling);
