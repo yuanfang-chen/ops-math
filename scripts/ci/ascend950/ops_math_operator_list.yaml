@@ -43,6 +43,7 @@ operator_group_1:
   - div
   - div_no_nan
   - dot
+  - dynamic_partition
   - equal
   - exp
   - exp_segsum_grad
@@ -56,6 +57,7 @@ operator_group_1:
   - grouped_bias_add_grad
   - histogram_v2
   - invert
+  - kl_div_v2
   - pad
   - tile
   - is_close
@@ -90,18 +92,19 @@ operator_group_2:
   - range
   - real_div
   - reciprocal
-  - reduce_all
-  - reduce_any
-  - reduce_log_sum_exp
-operator_group_3:
   - reduce_max
   - reduce_mean
   - reduce_min
   - reduce_prod
+operator_group_3:
   - reduce_std_v2
-operator_group_4:
   - reduce_sum
   - reduce_var
+  - square_sum_v1
+  - reduce_all
+  - reduce_any
+  - reduce_log_sum_exp
+operator_group_4:
   - rfft1_d
   - round
   - rsqrt
@@ -117,7 +120,6 @@ operator_group_4:
   - sqrt_grad
   - square
   - squared_difference
-  - square_sum_v1
   - sub
   - tanh
   - tanh_grad
@@ -141,6 +143,7 @@ operator_group_5:
   - masked_fill
   - masked_select_v3
   - matrix_diag
+  - matrix_set_diag
   - im2col
   - mem_set
   - mem_set_v2
@@ -172,4 +175,5 @@ operator_group_5:
   - stateless_random_normal_v2
   - stateless_random_uniform_v2
   - truncated_normal_v2
+  - view_copy
   - stateless_random_choice_with_mask

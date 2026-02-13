@@ -91,7 +91,7 @@ function(add_opapi_modules)
     add_library(${OPHOST_NAME}_opapi_obj OBJECT)
     unset(opapi_ut_depends_inc)
     if(ENABLE_TEST)
-      set(opapi_ut_depends_inc ${UT_PATH}/op_api/stub)
+      set(opapi_ut_depends_inc ${UT_PATH}/op_api/stub ${UT_PATH}/op_api/stub/dev/aicpu)
     endif()
     target_include_directories(${OPHOST_NAME}_opapi_obj PRIVATE
             ${opapi_ut_depends_inc}
@@ -280,8 +280,6 @@ macro(add_modules_sources)
         if(OPDEF_SRCS)
           target_sources(${OPHOST_NAME}_opdef_${AclnnType}_obj INTERFACE ${OPDEF_SRCS})
         endif()
-      elseif(${AclnnType} STREQUAL "no_need_alcnn")
-        message(STATUS "aicpu or host aicpu no need aclnn.")
       else()
         message(FATAL_ERROR "ACLNN TYPE UNSPPORTED, ONLY SUPPORT aclnn/aclnn_inner/aclnn_exclude")
       endif()
@@ -524,7 +522,6 @@ macro(add_all_modules_sources)
   if(OP_GRAPH_PROTO_HEADERS)
     target_sources(${GRAPH_PLUGIN_NAME}_proto_headers INTERFACE ${OP_GRAPH_PROTO_HEADERS})
   endif()
-  add_all_ut_sources(UT_TILING_DIR "${TILING_SOC_DIR}" OP_NAME ${OP_NAME})
 
   #添加plugin文件
   file(GLOB ONNX_PLUGIN_SRCS ${SOURCE_DIR}/framework/*_onnx_plugin.cpp)
@@ -532,6 +529,9 @@ macro(add_all_modules_sources)
     add_onnx_plugin_modules()
     target_sources(${ONNX_PLUGIN_NAME}_obj PRIVATE ${ONNX_PLUGIN_SRCS})
   endif()
+
+  # 添加所有的UT
+  add_all_ut_sources(UT_TILING_DIR "${TILING_SOC_DIR}" OP_NAME ${OP_NAME})
 endmacro()
 
 # usage: add_all_ut_sources()
