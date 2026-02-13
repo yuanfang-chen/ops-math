@@ -58,66 +58,85 @@ ge::graphStatus CumminTiling::GetShapeAttrsInfo()
     for (int64_t i = dim + 1; i < dimNum; i++) {
         N *= xShape.GetDim(i);
     }
-    tilingData_.R = R;
-    tilingData_.N = N;
+
     ge::DataType xDataType = context_->GetInputDesc(X_INDEX)->GetDataType();
     dSize_ = ge::GetSizeByDataType(xDataType);
-
+    aligndN = Ops::Base::CeilAlign(N * dSize_, 32);
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus CumminTiling::DoUBSlice(CumminNData& data, int64_t M, int64_t length)
+ge::graphStatus CumminTiling::DoUBSliceForM(int64_t M, int64_t length)
 {
-    
-    // UB中存在多少行，最少每次处理两行
-    data.ubLines = std::max(Ops::Base::FloorDiv(ubSize_, Ops::Base::CeilAlign(length * dSize_, 32)), 2);
-    auto ubSizePerLine = Ops::Base::FloorAlign((ubSize_ / data.ubLines), 32);
-    data.splitN = Ops::Base::CeilDiv(length * dSize_, ubSizeperLine);
-    // 分行处理剩余长度
-    data.reservedLength = data.splitNums > 1 : (N * dSize_ % ubSizePerLine) / dSize_ : 0;
+    tilingData_.computeM = Ops::Base::FloorDiv(ubSize_ - aligndN, aligndN * R);
+    tilingData_.splitM = Ops::Base::CeilDiv(M, tilingData_.computeM);
+    tilingData_.ReservedM = M % tilingData_.computeM;
+    tilingData_.computeLength = N;
+    tilingData_.allocLength = aligndN;
+    tilingData_.regComputeTimes = Ops::Base::CeilDiv(N, compileInfo_.vRegSize);
+    tilingData_.regComputeTimes = Ops::Base::CeilDiv(N, compileInfo_.vRegSize);
+}
 
-    data.computeLength = data.splitNums > 1 ? ubSizePerLine / dSize_ : N;
-    data.allocLength = Ops::base::CeilAlign(data.computeLength, 32 / dSize_);
-    // RegTensor 计算次数。
-    data.regComputeTimes = data.computeLength * dSize_ / compileInfo_.vRegSize;
-    data.regReservedComputeTimes = data.reservedLength * dSize_ / compileInfo_.vRegSize;
-    data.splitR = Ops::Base::CeilDiv(R - 1, ubLines - 1);
+ge::graphStatus CumminTiling::DoUBSliceForR(CumminSplitInfo info, int64_t length)
+{
+    info.computeR = Ops::Base::FloorDiv(ubSize_ - aligndN, aligndN);
+    info.splitR = Ops::Base::CeilDiv(R, tilingData_.computeR);
+    info.ReservedR = M % tilingData_.computeR;
+    info.computeLength = N;
+    info.allocLength = aligndN;
+}
+
+ge::graphStatus CumminTiling::DoUBSliceForN(CumminSplitInfo info, int64_t length)
+{
+    info.computeN = Ops::Base::FloorAlign(ubSize_ / 2, 32) / dSize_;
+    info.splitN = Ops::Base::CeilDiv(N, tilingData_.computeN);
+    info.ReservedR = N % tilingData_.computeN;
+    info.computeLength = tilingData_.computeN;
+    info.allocLength = tilingData_.computeN;
+    info.regComputeTimes = Ops::Base::CeilDiv(computeN, compileInfo_.vRegSize);
+    info.regReservedComputeTimes = Ops::Base::CeilDiv(ReservedR, compileInfo_.vRegSize);
+}
+
+ge::graphStatus CumminTiling::DoUBSlice(CumminSplitInfo info, int64_t length)
+{
+    int64_t ubLines = Ops::Base::FloorDiv(ubSize_, Ops::Base::CeilAlign(length * dSize_, 32));
+    // 一次处理多行N
+    if (ubLines >= 2) {
+        info.isNLoad=1;
+        DoUBSliceForR(info, length);
+    } else {
+        info.isNLoad=0;
+        DoUBSliceForN(info, length);
+    }
 }
 
 // 3、计算数据切分TilingData
 ge::graphStatus CumminTiling::DoOpTiling()
 {
     OP_LOGD(opName_, "CumminTiling DoOpTiling.");
-    ubSize_ = (compileInfo_.ub_size - RESERVED_UB);
-    tilingData_.MRows = R / compileInfo_.core_num / (1 + 8 / dSize_);
-
-    if(data.splitR = Ops::Base::FloorDiv(ubSize_, Ops::Base::CeilAlign(N * dSize_, 32) * R);) {
-        
+    // ub内存需要分配给y及indices
+    ubSize_ = (compileInfo_.ub_size - RESERVED_UB) / (1 + 8 / dSize_) / 32 * 32;
+    tilingData_.MRows = R / coreNum;
+    // RN
+    if (Ops::Base::FloorDiv(ubSize_ - aligndN, aligndN * R) > 1) {
+        DoUBSliceForM(tilingData_.MRows, N);
+    else{
+        DoUBSlice(tilingData_.ProcessInfo,N);
     }
-
-    DoUBSlice(tilingData_.data, tilingData_.MRows, N);
+    
 
     auto reservedR = R % compileInfo_.core_num;
 
     // 对于R，N轴进行切分
     if (reservedR > 0) {
-        // 根据 cacheline 切分N，不足2个cacheline 不值得切分。、
-        auto rows = N * dSize_ / 512;
-        auto reservedCore = compileInfo_.core_num / reservedR;
-        tilingData_.formerCore = rows % reservedCore;
-        auto formerComputeLength = (rows / reservedCore + 1) * 512;
-        auto tileComputeLength = (rows / reservedCore) * 512;
-        tilingData_.tailCore = tilingData_.tileComputeLength > 0 ? reservedCore - formerCore : 0;
-        tilingData_.coreNum = tilingData_.formerCore + tilingData_.tailCore;
-        // 尾轴需要帮忙处理一下剩余的数据
-        auto tileReserLength = N * dSize_ % 512 / dSize_;
-        DoUBSlice(tilingData_.data, formerComputeLength);
-        if (tilingData_.tailCore > 0) {
-            DoUBSlice(tilingData_.tailData, 1, tileComputeLength);
-            DoUBSlice(tilingData_.lastData, 1, tileComputeLength + tileReserLength);
-        } else {
-            DoUBSlice(tilingData_.lastData, 1, formerComputeLength + tileReserLength);
-        }
+        tilingData_.coreNum = aligndN * dSize_ < 256 ? reservedR : compileInfo_ >
+        // 根据 cacheline 切分N，不足2个cacheline 不值得切分。
+        auto reservedCore = tilingData_.coreNum  / reservedR;
+        tilingData_.formerCore = N % reservedCore;
+        tilingData_.tailCore = tilingData_.coreNum - tilingData_.formerCore;
+        auto formerComputeLength = N / reservedCore + 1;
+        auto taileComputeLength = N / reservedCore;
+        DoUBSlice(tilingData_.formerCoreInfo, formerComputeLength);
+        DoUBSlice(tilingData_.tailCoreInfo, tileComputeLength);
     }
     blockDim_ = tilingData_.MRows > 0 ? compileInfo_.core_num : tilingData_.coreNum * reservedR;
     return ge::GRAPH_SUCCESS;

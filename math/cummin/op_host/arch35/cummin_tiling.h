@@ -55,6 +55,7 @@ private:
     int64_t M{1};   // 合轴后
     int64_t R{1}; // 合轴后
     int64_t N{1}; // 合轴后
+    int64_t aligndN{1};
     int64_t dSize_{1};
     int64_t ubSize_{1};
 

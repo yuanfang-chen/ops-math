@@ -19,10 +19,21 @@ __global__ __aicore__ void cummin(GM_ADDR x, GM_ADDR y, GM_ADDR indices, GM_ADDR
     REGISTER_TILING_DEFAULT(CumminRegbaseTilingData);
     GET_TILING_DATA(tilingData, tiling);
 #if (defined(DTYPE_X))
-    if constexpr (TILING_KEY_IS(0)) {
+    if (TILING_KEY_IS(0)) {
         Cummin::Cummin<DTYPE_X> op(tpipe);
         op.Init(tilingData, x, indices, y);
-        op.Process();
+        op.ProcessM();
+        op.computeReservedM();
+    } else if (TILING_KEY_IS(1)) {
+        Cummin::Cummin<DTYPE_X> op(tpipe);
+        op.Init(tilingData, x, indices, y);
+        op.ProcessR();
+        op.computeReservedM();
+    } else if (TILING_KEY_IS(2)) {
+        Cummin::Cummin<DTYPE_X> op(tpipe);
+        op.Init(tilingData, x, indices, y);
+        op.ProcessN();
+        op.computeReservedM();
     }
 #endif
 }
