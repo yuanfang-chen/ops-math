@@ -17,7 +17,7 @@
 
 - 计算公式：
 
-$out_i= x_i + bias_i$
+$$out_i= x_i + bias_i$$
 
 ## 参数说明
 
