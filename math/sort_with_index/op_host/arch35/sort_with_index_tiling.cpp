@@ -20,9 +20,9 @@
 
 namespace optiling {
 constexpr size_t WORK_SPACE_SIZE = 16777216;  // 16 * 1024 * 1024;
-const uint32_t BIN_NUM = 256;
-const uint32_t TILE_DATA_NUM_B64 = 2048;
+const uint32_t BIN_NUM = 256
 const uint32_t TILE_DATA_NUM = 4096;
+const uint32_t MEDIUM_TILE_DATA_NUM = 2048;
 const uint32_t SMALL_TILE_DATA_NUM = 1024;
 const uint32_t TMP_UB = 1024; // 暂预留给sort高级api的大小
 const uint32_t CONST_10 = 10; // int32索引时, 计算各种tensor的乘法因子
@@ -411,7 +411,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
 
     uint32_t tileData = TILE_DATA_NUM;
     if (dataType == ge::DT_UINT64 || dataType == ge::DT_INT64 || y2DType == ge::DT_UINT64 || y2DType == ge::DT_INT64) {
-        tileData = TILE_DATA_NUM_B64;
+        tileData = SMALL_TILE_DATA_NUM;
     } else {
         tileData = TILE_DATA_NUM;
     }
@@ -419,7 +419,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
 
     SortTileInfo sortTileInfo;
     // ub max space
-    sortTileInfo.ubSize = ubSize - SIMT_UB * CONST_2;
+    sortTileInfo.ubSize = ubSize - SIMT_UB;
     uint32_t blockUbAglinSize = Ops::Base::GetUbBlockSize(context);
     sortTileInfo.blockUbSize = blockUbAglinSize;
     sortTileInfo.dtypeSize = tilingDataTypeBitMap.find(dataType)->second;
@@ -446,11 +446,6 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     } else if (sortAxisNum <= static_cast<int64_t>(tileData)) {
         TileModeSmallSizeOfIdx(context, unSortDimNum, maxCoreNum, sortAxisNum, sortTileInfo);
     } else if (sortAxisNum <= static_cast<int64_t>(halfSortedDimData)) {
-        if (sortAxisNum >= 8000) {
-            tileData = SMALL_TILE_DATA_NUM;
-            sortTileInfo.numTileDataSize = tileData;
-            OP_LOGI("[isInInt32Range]", "medium size tileData: %ld.", tileData);
-        }
         TileModeMediumSizeOfIdx(unSortDimNum, maxCoreNum, sortAxisNum, tileData, sortTileInfo);
         initRadixMoreCoreParameters(context, sortTileInfo, tileData);
     } else {
