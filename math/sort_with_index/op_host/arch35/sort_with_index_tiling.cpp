@@ -418,7 +418,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
 
     SortTileInfo sortTileInfo;
     // ub max space
-    ubSize = ubSize - SIMT_UB;
+    ubSize = ubSize - SIMT_UB * CONST_2;
     sortTileInfo.ubSize = ubSize;
     uint32_t blockUbAglinSize = Ops::Base::GetUbBlockSize(context);
     sortTileInfo.blockUbSize = blockUbAglinSize;
@@ -465,7 +465,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     FillRadixSortTilingDataSort(sortTileInfo, sortTilingData);
     sortTilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(sortTilingData.GetDataSize());
-    context->SetLocalMemorySize(NEED_UB_SIZE_BYTE);
+    context->SetLocalMemorySize(sortTileInfo.ubSize);
     PrintTilingDataOfIdx(sortTileInfo, sortTilingData);
     return ge::GRAPH_SUCCESS;
 }
