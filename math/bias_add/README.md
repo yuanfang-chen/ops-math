@@ -17,7 +17,7 @@
 
 - 计算公式：
 
-$out_i= x_i + bias_i$
+$$out_i= x_i + bias_i$$
 
 ## 参数说明
 
@@ -40,7 +40,7 @@ $out_i= x_i + bias_i$
     <tr>
       <td>x</td>
       <td>输入</td>
-      <td>待进行BiasAdd计算的入参，公式中的x_i。</td>
+      <td>待进行BiasAdd计算的入参，公式中的$x_i$。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT64</td>
       <td>NCHW、NHWC、NDHWC、NCDHW、ND</td>
     </tr>
