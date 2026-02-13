@@ -23,7 +23,7 @@ ge::graphStatus MatrixSetDiagInferDataTypeFunc(gert::InferDataTypeContext* conte
         return ge::GRAPH_FAILED);
 
     context->SetOutputDataType(0, inputDtype);
-    OP_LOGD(context, "End to do FillDiagonalV2InferDataTypeFunc end");
+    OP_LOGD(context, "MatrixSetDiagInferDataTypeFunc end");
     return ge::GRAPH_SUCCESS;
 }
 
