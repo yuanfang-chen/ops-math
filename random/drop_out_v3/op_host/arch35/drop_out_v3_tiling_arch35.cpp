@@ -346,6 +346,7 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
 
     // set ubSize
     int64_t ubSize = compileInfo->ubSizePlatForm;
+    context.SetLocalMemorySize(ubSize);
     // 实例化对象op
     DropOutV3TilingData tilingData;
     // 设置key && counter
@@ -368,9 +369,8 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
         return ge::GRAPH_FAILED);
 
     // 设置workspace
-    size_t* workspace = context_->GetWorkspaceSizes(1);
+    size_t* workspace = context->GetWorkspaceSizes(1);
     workspace[0] = 0;
-    tilingData.set_workspaceSize(workspace[0]);
 
     OP_CHECK_IF(
         DropOutV3SetTilingData(context, tilingData) != ge::GRAPH_SUCCESS,
