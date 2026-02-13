@@ -21,6 +21,8 @@ protected:
         std::cout << "AddExampleInfershape SetUp" << std::endl;
         // Add support for SocVersion::ASCEND950
         std::cout << "SocVersion::ASCEND950 supported" << std::endl;
+        // Add support for SocVersion::ASCEND910_95
+        std::cout << "SocVersion::ASCEND910_95 supported" << std::endl;
     }
 
     static void TearDownTestCase()

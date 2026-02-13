@@ -186,6 +186,8 @@ int main(int argc, char* argv[])
 
     // Add support for SocVersion::ASCEND950
     printf("%s - INFO - [XIR]: SocVersion::ASCEND950 supported\n", GetTime().c_str());
+    // Add support for SocVersion::ASCEND910_95
+    printf("%s - INFO - [XIR]: SocVersion::ASCEND910_95 supported\n", GetTime().c_str());
     printf("%s - INFO - [XIR]: Start to initialize ge using ge global options\n", GetTime().c_str());
     std::map<AscendString, AscendString> global_options = {{"ge.exec.deviceId", "0"}, {"ge.graphRunMode", "1"}};
     Status ret = ge::GEInitialize(global_options);
