@@ -18,20 +18,19 @@
 #include "infershape_broadcast_util.h"
 #include "op_common/op_host/util/shape_util.h"
 #include "register/op_impl_registry.h"
-namespace ge {
-namespace ops {
-constexpr size_t INDEX_CONCAT_DIM = 0;
-constexpr size_t INDEX_N = 1;
-constexpr size_t INPUT_IDX = 1;
-constexpr size_t INPUT_IDX_FOR_CONCAT_V2 = 0;
-
-graphStatus ConcatInferShapeCommon(
-    gert::InferShapeContext* context, const int64_t dynamic_input_idx, int64_t num_concat, int64_t axis);
-
-template <typename T>
-inline static int64_t GetConcatDim(gert::InferShapeContext* context, int64_t dimIdx);
-
-graphStatus InferShapeForConcatAndConcatV2(gert::InferShapeContext* context, int64_t inputIdx, int64_t dimIdx);
-}  // namespace ops
-}  // namespace ge
-#endif // CONCAT_INFERSHAPE_H_
+using namespace ge;	 
+ namespace ops {	 
+ constexpr size_t INDEX_CONCAT_DIM = 0;	 
+ constexpr size_t INDEX_N = 1;	 
+ constexpr size_t INPUT_IDX = 1;	 
+ constexpr size_t INPUT_IDX_FOR_CONCAT_V2 = 0;	 
+ 
+ ge::graphStatus ConcatInferShapeCommon(	 
+     gert::InferShapeContext* context, const int64_t dynamic_input_idx, int64_t num_concat, int64_t axis);	 
+ 
+ template <typename T>	 
+ inline static int64_t GetConcatDim(gert::InferShapeContext* context, int64_t dimIdx);	 
+ 
+ ge::graphStatus InferShapeForConcatAndConcatV2(gert::InferShapeContext* context, int64_t inputIdx, int64_t dimIdx);	 
+ }  // namespace ops	 
+ #endif // CONCAT_INFERSHAPE_H_
