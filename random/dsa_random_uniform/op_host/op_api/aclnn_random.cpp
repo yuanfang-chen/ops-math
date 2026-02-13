@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aclnn_random.h"
-#include "random/stateless_random_uniform_v2/op_host/op_api/stateless_random_uniform_v2.h"
+#include "random/stateless_random_uniform_v3/op_host/op_api/stateless_random_uniform_v3.h"
 #include "dsa_random_uniform.h"
 #include "opdev/platform.h"
 #include "math/round/op_api/round.h"
@@ -241,21 +241,8 @@ aclnnStatus aclnnInplaceRandomGetWorkspaceSize(
         computeOut = l0op::DSARandomUniform(inputShapeArray, seed, offset, low, high, uniqueExecutor.get());
     } else {
         int32_t alg = 1;
-        auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, uniqueExecutor.get());
-        CHECK_RET(uniformOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        auto mulFromOut = l0op::Muls(uniformOpOut, from, uniqueExecutor.get());
-        CHECK_RET(mulFromOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        int64_t size = 1;
-        auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&from, size, mulFromOut->GetDataType());
-        auto temp = l0op::Sub(mulFromOut, fromTensor, uniqueExecutor.get());
-        CHECK_RET(temp != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        auto mulToOpOut = l0op::Muls(uniformOpOut, to, uniqueExecutor.get());
-        CHECK_RET(mulToOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        computeOut = l0op::Sub(mulToOpOut, temp, uniqueExecutor.get());
+        computeOut = l0op::StatelessRandomUniformV3(
+            selfRef, seed, offset, alg, static_cast<float>(from), static_cast<float>(to), uniqueExecutor.get());
     }
     CHECK_RET(computeOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
