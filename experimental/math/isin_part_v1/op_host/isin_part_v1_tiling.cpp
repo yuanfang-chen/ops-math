@@ -45,7 +45,7 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
 }
 
 // 获取属性，shape信息
-static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx, ge::DataType& dataType)
+static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalIdx)
 {
     // 获取输入shape信息
     auto inputX = context->GetInputShape(0);
@@ -112,7 +112,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32};
     auto inputDescX = context->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDescX);
-    dataTypeX = inputDescX->GetDataType();
+    auto dataTypeX = inputDescX->GetDataType();
     if (supportedDtype.count(dataTypeX) == 0) {
         OP_LOGE(context, "the first input dtype is invalid , support dype is [float32, int32]");
         return ge::GRAPH_FAILED;
@@ -120,7 +120,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
 
     auto inputDescY = context->GetInputDesc(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDescY);
-    dataTypeY = inputDescY->GetDataType();
+    auto dataTypeY = inputDescY->GetDataType();
     if (supportedDtype.count(dataTypeY) == 0) {
         OP_LOGE(context, "the second input dtype is invalid , support dype is [int32]");
         return ge::GRAPH_FAILED;
@@ -128,7 +128,7 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
     
     auto inputDescElementsNum = context->GetInputDesc(2);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDescElementsNum);
-    dataTypeElementsNum = inputDescElementsNum->GetDataType();
+    auto dataTypeElementsNum = inputDescElementsNum->GetDataType();
     if (supportedDtype.count(dataTypeElementsNum) == 0) {
         OP_LOGE(context, "the third input dtype is invalid , support dype is [int32]");
         return ge::GRAPH_FAILED;
@@ -157,8 +157,7 @@ static ge::graphStatus IsinPartV1TilingFunc(gert::TilingContext* context)
 
     // 2. shapes & dtype
     int64_t totalIdx = 0;
-    ge::DataType dataType;
-    OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
+    OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 
     // handle empty input

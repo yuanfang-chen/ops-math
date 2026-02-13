@@ -99,16 +99,16 @@ public:
     }
 
     // 为 int8_t 类型做特殊处理
-    __aicore__ inline void DuplicateForUB(LocalTensor<T> src, uint32_t elementsNum) {
+    __aicore__ inline void DuplicateForUB(LocalTensor<T> src, uint32_t elementsNum_) {
         if constexpr (std::is_same_v<T, std::int8_t>) {
-            int32_t count = elementsNum / sizeof(int16_t);
+            int32_t count = elementsNum_ / sizeof(int16_t);
             LocalTensor<int16_t> dstLocal = src.template ReinterpretCast<int16_t>();
             Duplicate(dstLocal, (int16_t)0, count);
-            if (elementsNum % sizeof(int16_t)) {
-                src.SetValue(elementsNum - 1, 0);
+            if (elementsNum_ % sizeof(int16_t)) {
+                src.SetValue(elementsNum_ - 1, 0);
             }
         } else {
-            Duplicate(src, (T)0, elementsNum);
+            Duplicate(src, (T)0, elementsNum_);
         }
     }
 
