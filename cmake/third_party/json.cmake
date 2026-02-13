@@ -54,7 +54,7 @@ if(json_FOUND AND NOT FORCE_REBUILD_CANN_3RD)
     ExternalProject_Add(third_party_json
             URL ${REQ_URL}
             TLS_VERIFY OFF
-            DOWNLOAD_DIR ${CANN_3RD_LIB_PATH}/pkg
+            DOWNLOAD_DIR ${JSON_DOWNLOAD_PATH}
             DOWNLOAD_NO_EXTRACT TRUE
             SOURCE_DIR ${JSON_INSTALL_PATH}
             CONFIGURE_COMMAND ""
