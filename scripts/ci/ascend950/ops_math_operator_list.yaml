@@ -122,6 +122,7 @@ operator_group_4:
   - squared_difference
   - sub
   - tanh
+  - tanh_custom
   - tanh_grad
   - tensor_equal
   - top_k_v2
