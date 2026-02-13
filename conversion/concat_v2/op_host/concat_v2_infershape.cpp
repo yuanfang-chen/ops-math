@@ -51,7 +51,7 @@ static ge::graphStatus InferShape4ConcatV2(gert::InferShapeContext* context)
     } else if (dtype == ge::DT_INT64) {
         axis = GetAxisValue<int64_t>(context, INDEX_CONCAT_DIM_FOR_CONCAT_V2);
     } else {
-        OP_LOGE(context, "ConcatV2: unsupported concat_dim dtype %d", static_cast<int64_t>(dtype));
+        OP_LOGE(context, "ConcatV2: unsupported concat_dim dtype %ld", static_cast<int64_t>(dtype));
         return ge::GRAPH_FAILED;
     }
 
