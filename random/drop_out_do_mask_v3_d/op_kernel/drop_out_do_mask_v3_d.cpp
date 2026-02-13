@@ -15,6 +15,7 @@
 #define DROP_OUT_GEN_MASK_V3_TILING_KEY 100
 
 #include "arch35/drop_out_do_mask_v3_d.h"
+#include "../../drop_out_do_mask_v3/op_kernel/arch35/drop_out_do_mask_v3.h"
 
 using namespace AscendC;
 using namespace DropOutDoMaskV3;
