@@ -64,8 +64,8 @@ graph TD
     C -.->|运行于| DEVICE
 
     %% Tiling实现设置TilingData和TilingKey
-    B -.-> C1
-    B -.-> C2
+    B -.->|生成| C1
+    B -.->|生成| C2
 ```
 
 ### 关键术语表
