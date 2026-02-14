@@ -44,26 +44,26 @@
       <td>self</td>
       <td>输入</td>
       <td>公式中的输入self。</td>
-      <td>BOOL、INT8、INT16、UINT16、INT32、INT64、UINT8</td>
+      <td>INT16、UINT16、INT32、INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>other</td>
       <td>输入</td>
       <td>公式中的输入other。</td>
-      <td>BOOL、INT8、INT16、UINT16、INT32、INT64、UINT8</td>
-      <td>-</td>
+      <td>INT16、UINT16、INT32、INT64</td>
+      <td>ND</td>
     </tr>
     <tr>
       <td>out</td>
       <td>输出</td>
       <td>公式中的输出out。</td>
-      <td>BOOL、INT8、INT16、UINT16、INT32、UINT32、INT64、UINT64、UINT8、FLOAT、FLOAT16、DOUBLE、BFLOAT16、COMPLEX64、COMPLEX128</td>
+      <td>INT16、UINT16、INT32、INT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
-  - Atlas A2 训练系列产品/Atlas A2 推理系列产品、Atlas A3 训练系列产品/Atlas A3 推理系列产品: 输出数据类型不支持UINT32、UINT64、COMPLEX64、COMPLEX128。
+  - Atlas 推理系列产品、Atlas 训练系列产品: 数据类型不支持INT64。
 
 ## 约束说明
 
