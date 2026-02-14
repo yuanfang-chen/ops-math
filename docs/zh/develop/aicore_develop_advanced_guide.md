@@ -39,12 +39,12 @@
 ```mermaid
 graph TD
     subgraph "算子开发核心概念"
-        A[算子原型<br/>OpDef] --> B[Tiling实现]
-        A --> C[Kernel实现]
-        A --> D[图模式适配]
-        A --> E[aclnn接口]
+        A["算子原型<br/>OpDef<br/><sub>op_host/{op}_def.cpp</sub>"] --> B["Tiling实现<br/><sub>op_host/arch*/{op}_tiling.cpp</sub>"]
+        A --> C["Kernel实现<br/><sub>op_kernel/{op}.cpp</sub>"]
+        A --> D["图模式适配<br/><sub>op_graph/{op}_proto.h</sub>"]
+        A --> E["aclnn接口<br/><sub>op_api/aclnn_{op}.cpp</sub>"]
 
-        B --> B1[TilingData]
+        B --> B1["TilingData<br/><sub>op_kernel/{op}_tiling.h</sub>"]
         B --> B2[BlockDim]
         B --> B3[TilingKey]
         B --> B4[Workspace]
@@ -61,21 +61,26 @@ graph TD
 
     B -.->|运行于| HOST
     C -.->|运行于| DEVICE
+
+    %% Kernel实现使用TilingData和TilingKey
+    C -.->|GET_TILING_DATA获取| B1
+    C -.->|TILING_KEY_IS判断分支| B3
 ```
 
 ### 关键术语表
 
-| 术语 | 英文 | 说明 | 相关章节 |
-|------|------|------|----------|
-| **Tiling** | Tiling | 数据切分、分块计算的过程 | [Tiling实现](#tiling实现) |
-| **TilingData** | Tiling Data | 切分算法相关参数的数据结构 | [Tiling结构体](#使用标准c语法定义tiling结构体) |
-| **BlockDim** | Block Dimension | 核函数执行的核数 | [基本流程](#基本流程) |
-| **TilingKey** | Tiling Key | 区分不同kernel实现分支的标识 | [Tiling模板编程](#tiling模板编程) |
-| **Workspace** | Workspace | 设备侧Global Memory上的工作内存 | [基本流程](#基本流程) |
-| **OpDef** | Operator Definition | 算子原型定义类 | [算子定义](#算子定义) |
-| **核函数** | Kernel Function | 在AI Core上执行的函数 | [核函数定义](#核函数定义) |
-| **aclnn** | ACL Neural Network | 单算子调用接口 | [aclnn适配](#aclnn适配) |
-| **代际隔离** | Generation Isolation | 不同芯片架构的代码隔离 | [代际隔离](#代际隔离) |
+| 术语 | 英文 | 说明 | 交付件文件 | 相关章节 |
+|------|------|------|------------|----------|
+| **算子原型** | OpDef | 算子输入输出属性定义 | `op_host/{op}_def.cpp` | [算子定义](#算子定义) |
+| **Tiling** | Tiling | 数据切分、分块计算的过程 | `op_host/arch*/{op}_tiling.cpp` | [Tiling实现](#tiling实现) |
+| **TilingData** | Tiling Data | 切分算法相关参数的数据结构 | `op_kernel/{op}_tiling.h` | [Tiling结构体](#使用标准c语法定义tiling结构体) |
+| **BlockDim** | Block Dimension | 核函数执行的核数 | `op_host/arch*/{op}_tiling.cpp` | [基本流程](#基本流程) |
+| **TilingKey** | Tiling Key | 区分不同kernel实现分支的标识 | `op_host/arch*/{op}_tiling.cpp` | [Tiling模板编程](#tiling模板编程) |
+| **Workspace** | Workspace | 设备侧Global Memory上的工作内存 | `op_host/arch*/{op}_tiling.cpp` | [基本流程](#基本流程) |
+| **核函数** | Kernel Function | 在AI Core上执行的函数 | `op_kernel/{op}.cpp` | [核函数定义](#核函数定义) |
+| **IR定义** | IR Definition | 图模式算子原型定义 | `op_graph/{op}_proto.h` | [图模式适配](#图模式适配) |
+| **aclnn** | ACL Neural Network | 单算子调用接口 | `op_api/aclnn_{op}.cpp` | [aclnn适配](#aclnn适配) |
+| **代际隔离** | Generation Isolation | 不同芯片架构的代码隔离 | `arch32/` `arch35/` | [代际隔离](#代际隔离) |
 
 ---
 
@@ -329,6 +334,34 @@ StatelessRandom    →  stateless_random
 ### 算子输入/输出/属性定义
 
 算子原型定义描述了算子的输入输出、属性等信息。输入输出支持的datatype、format格式的数量需要一致，并保持一一对应的关系。
+
+> **重要说明：算子原型注册需要排列组合，IR定义只需枚举列举**
+>
+> 当算子有多个输入输出时，**算子原型注册**需要明确标明输入输出之间的数据类型对应关系（排列组合），而**IR定义**只需要各自列举支持的数据类型即可。
+>
+> 例如：某算子输入x支持float32/float16，输出y支持float32/float16，但对应关系为：
+> - float32 → float32
+> - float16 → float16
+> - float16 → float32
+>
+> | 定义位置 | 写法 | 说明 |
+> |----------|------|------|
+> | **算子原型注册** | 需要按**对应关系排列组合**列出 | x的第1个类型对应y的第1个类型，以此类推 |
+> | **IR定义** | 只需**枚举**各输入输出支持的类型 | 无需标明输入输出的对应关系 |
+>
+> ```c++
+> // 算子原型注册 (op_host/{op}_def.cpp) - 需要排列组合
+> this->Input("x")
+>     .DataType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_FLOAT16})  // 第1,2,3个分别对应输出的第1,2,3个
+>     .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
+> this->Output("y")
+>     .DataType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_FLOAT})    // float32->float32, float16->float16, float16->float32
+>     .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
+>
+> // IR定义 (op_graph/{op}_proto.h) - 只需枚举
+> .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16}))
+> .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16}))
+> ```
 
 如下的代码片段呈现了Add算子输入x的描述信息。
 
