@@ -11,6 +11,7 @@
 # 分组编译，当前支持5个分组，需将每个算子配置到对应的分组里，此配置文件仅仅在CI上编译出包有效
 # 配置方式：math仓当前有三个子目录，分别为math、conversion、random，将对应目录内的算子按照字母表的顺序从前往后配置即可
 operator_group_1:
+  - signbit
   - stft
   - abs
   - add
@@ -36,6 +37,7 @@ operator_group_1:
   - cast
   - cdist
   - ceil
+  - cholesky
   - cos
   - cumsum
   - diag_flat
@@ -44,6 +46,7 @@ operator_group_1:
   - div
   - div_no_nan
   - dot
+  - dynamic_partition
   - equal
   - exp
   - exp_segsum_grad
@@ -57,6 +60,7 @@ operator_group_1:
   - grouped_bias_add_grad
   - histogram_v2
   - invert
+  - kl_div_v2
   - pad
   - tile
   - is_close
@@ -132,6 +136,7 @@ operator_group_5:
   - broadcast_to
   - clip_by_value
   - clip_by_value_v2
+  - coalesce_sparse
   - concat
   - concat_d
   - concat_v2
@@ -155,6 +160,8 @@ operator_group_5:
   - split
   - split_v
   - strided_slice
+  - strided_slice_v2
+  - strided_slice_v3
   - strided_slice_assign_v2
   - strided_slice_grad
   - tensor_move
