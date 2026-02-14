@@ -81,7 +81,7 @@ public:
     }
 
     void PrintDebug();
-    void FindCutAxis(int ubBound);
+    bool FindCutAxis(int ubBound);
     void RemoveAxis(unsigned int setCode);
     AxisInf* GetCutAxis();
 
@@ -100,9 +100,13 @@ public:
     std::vector<AxisInf> axisList;
 };
 
-void AxisCutter::FindCutAxis(int ubBound)
+bool AxisCutter::FindCutAxis(int ubBound)
 {
     int idx = (this->axisList).size() - 1;
+    if (idx < 0) {
+        OP_LOGD("FindCutAxis: ", "AxisList is null, do not cut!");
+        return false;
+    }
     int64_t prod = 1;
     this->ubSet = 0;
     for (; idx >= 0; idx--) {
@@ -119,11 +123,13 @@ void AxisCutter::FindCutAxis(int ubBound)
     int64_t cutDim = cutAxisPtr->dim;
     prod = prod / cutDim;
 
-    int64_t innerDim = ubBound / prod;
+    int64_t innerDim = ubBound / prod;  // bug1： innerDim可能大于cutDim
+    innerDim = std::min(innerDim, cutDim);
     int64_t outerDim = (cutDim + innerDim - 1) / innerDim;
 
     this->innerCutAxis.ResetInf(innerDim, cutAxisPtr->stride, cutAxisPtr->idx);
     this->outerCutAxis.ResetInf(outerDim, innerDim * cutAxisPtr->stride, cutAxisPtr->idx);
+    return true;
 }
 
 void AxisCutter::RemoveAxis(unsigned int setCode)
@@ -156,8 +162,9 @@ AxisInf* AxisCutter::GetCutAxis()
 
 class DualCutAxisSeeker {
 public:
-    DualCutAxisSeeker(int64_t* shape, int64_t* strides, int dimNums_, int dtSize_)
+    DualCutAxisSeeker(int64_t* shape, int64_t* strides, int dimNums_, int dtSize_, gert::TilingContext* context)
     {
+        context_ = context;
         this->dtSize = dtSize_;
         if(dtSize_ <= 0) {
             OP_LOGE("DualCutAxisSeeker", "the dtSize_ is less than or equal zero");
@@ -205,6 +212,8 @@ public:
     int ComputeOutputShape(AxisInf& axis);
 
 public:
+    gert::TilingContext* context_ = nullptr;
+
     std::vector<AxisInf> outputAxis;
     std::vector<AxisInf> reorderAxis;
     //  The gmAxis is for multi core loop
@@ -347,6 +356,7 @@ bool DualCutAxisSeeker::FindDualCutAxis(int ubSize, int bufferNum)
         return false;
     }
 
+    bool cutFlag = false;
     for (int findLoops = SHAPE_ARRAY_LEN; findLoops >= 0; findLoops--) {
         int64_t remainUB = this->ComputeRemainUB(ubNum, ubAxisSet);
         ubBound = std::floor(std::sqrt(remainUB));
@@ -354,8 +364,12 @@ bool DualCutAxisSeeker::FindDualCutAxis(int ubSize, int bufferNum)
             OP_LOGI("DualCutAxisSeeker::FindDualCutAxis", "ubBound is invalid.");
             break;
         }
-        this->outputCutter->FindCutAxis(ubBound);
-        this->inputCutter->FindCutAxis(ubBound);
+        cutFlag = this->outputCutter->FindCutAxis(ubBound);
+        cutFlag = this->inputCutter->FindCutAxis(ubBound);
+        if (!cutFlag) {
+            OP_LOGD("FindDualCutAxis", "cutFlag is false");
+            break;
+        }
 
         unsigned int commonUbAxisSet = this->FindCommonUbAxis(this->outputCutter, this->inputCutter);
         joinUbAxisSet = this->outputCutter->ubSet | this->inputCutter->ubSet;
@@ -391,12 +405,21 @@ bool DualCutAxisSeeker::CutAxis(unsigned int ubAxisSet, int64_t remainNums)
     std::vector<AxisInf> outerAxis;
 
     bool successCut = true;
+
+    // cutAxis is already in ubAxisSet
+    if (this->inputCutter->cutSet == 0) {
+        OP_LOGD(context_, "cutAxis is already in ubAxisSet, do not need dualCut");
+        return false;
+    }
+
     if (this->outputCutter->cutSet != this->inputCutter->cutSet) {
+        OP_LOGD(context_, "CutTwoAxis");
         successCut = this->CutTwoAxis(ubAxisSet, remainNums, innerAxis, outerAxis);
     } else {
+        OP_LOGD(context_, "CutOneAxis");
         successCut = this->CutOneAxis(ubAxisSet, remainNums, innerAxis, outerAxis);
     }
-    OP_CHECK_IF(!successCut, OP_LOGW("DualCutAxisSeeker::CutAxis", "cutting failed, back to Sole Cut."), return false);
+    OP_CHECK_IF(!successCut, OP_LOGW(context_, "cutting failed, back to Sole Cut."), return false);
 
     this->cutAxisNums = innerAxis.size();
 
@@ -409,7 +432,7 @@ bool DualCutAxisSeeker::CutAxis(unsigned int ubAxisSet, int64_t remainNums)
         }
     }
 
-    // move big stride axit into gm if more than 5 axis in ub
+    // move big stride axis into gm if more than 5 axis in ub
     if (this->ubAxis.size() + innerAxis.size() > SHAPE_NDDMA_LEN) {
         std::sort(this->ubAxis.begin(), this->ubAxis.end(), [](const AxisInf a, const AxisInf b) {
             return a.stride == b.stride ? a.dim > b.dim : a.stride < b.stride;
@@ -501,11 +524,12 @@ bool DualCutAxisSeeker::CutTwoAxis(
 bool DualCutAxisSeeker::CutOneAxis(
     unsigned int ubAxisSet, int64_t remainNums, std::vector<AxisInf>& innerAxis, std::vector<AxisInf>& outerAxis)
 {
-    OP_LOGI("DualCutAxisSeeker::CutOneAxis", "cutOne ubAxisSet: 0x%x", ubAxisSet);
+    OP_LOGI(context_, "cutOne ubAxisSet: 0x%x", ubAxisSet);
     int64_t innerDim = (this->inputCutter->cutFinal) ? (remainNums / alignedFactor * alignedFactor) : remainNums;
+    
     // If zero, throw bad cut.
     OP_CHECK_IF(
-        (innerDim == 0), OP_LOGW("DualCutAxisSeeker::CutOneAxis", "innerDim get 0, back to Sole Cut."), return false);
+        (innerDim == 0), OP_LOGW(context_, "innerDim get 0, back to Sole Cut."), return false);
     int64_t innerStride = this->inputCutter->cutAxisPtr->stride;
     int64_t axisIdx = this->inputCutter->cutAxisPtr->idx;
 
@@ -514,7 +538,10 @@ bool DualCutAxisSeeker::CutOneAxis(
 
     AxisInf cutInnerAixs(innerDim, innerStride, axisIdx);
     AxisInf cutOuterAixs(outerDim, outerStride, axisIdx);
-
+    if (this->inputCutter->cutSet != 0) {
+        OP_LOGD(context_, "cutAxis is already in ubAxisSet");
+        innerDim = this->inputCutter->cutAxisPtr->dim;
+    }
     outerAxis.push_back(cutOuterAixs);
     innerAxis.push_back(cutInnerAixs);
     return true;

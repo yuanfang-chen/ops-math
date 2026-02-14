@@ -1144,7 +1144,7 @@ ge::graphStatus AsStridedTilingClass::NDDMAForAsStrided(
             strides[i] = outStride.GetDim(i);
         }
 
-        DualCutAxisSeeker seeker(shape, strides, outShapeSize, tilingParam.sizeofDtype);
+        DualCutAxisSeeker seeker(shape, strides, outShapeSize, tilingParam.sizeofDtype, context);
         bool cutSuccess = seeker.FindDualCutAxis(tilingParam.ubSizePlatForm, BUFFER_NUM);
         OP_LOGD(
         context, "DualCutSuccess: %d", cutSuccess);
