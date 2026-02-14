@@ -525,6 +525,41 @@ uint32_t ComputeTileData(SortTileInfo &sortTileInfo)
     return tileData;
 }
 
+void ComputeWorkSpace(gert::TilingContext *context, SortTileInfo &sortTileInfo)
+{
+    uint32_t dtypeSizeWk = static_cast<uint32_t>(sizeof(int32_t));
+    if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
+        dtypeSizeWk = static_cast<uint32_t>(sizeof(int64_t));
+    }
+    size_t excusiveBinsGmWkSize = static_cast<size_t>(sortTileInfo.keyParams1) * sortTileInfo.keyParams4 * dtypeSizeWk;
+    excusiveBinsGmWkSize = CeilDivMul<size_t>(int64_t(excusiveBinsGmWkSize), int64_t(sortTileInfo.blockUbSize));
+
+    size_t globalHistGmWkSize =
+        static_cast<size_t>(sortTileInfo.keyParams3) * sortTileInfo.keyParams2 * sortTileInfo.keyParams0 * dtypeSizeWk;
+    globalHistGmWkSize = CeilDivMul<size_t>(int64_t(globalHistGmWkSize), int64_t(sortTileInfo.blockUbSize));
+
+    size_t histTileGmWk = static_cast<size_t>(sortTileInfo.lastDimTileNum) * BIN_NUM * sortTileInfo.unsortedDimParallel *
+        sizeof(int16_t) * CONST_2;
+
+    size_t xB8GmWkSize = static_cast<size_t>(sortTileInfo.lastDimTileNum) * sortTileInfo.numTileDataSize *
+        sortTileInfo.unsortedDimParallel;
+    xB8GmWkSize = CeilDivMul<size_t>(int64_t(xB8GmWkSize), int64_t(sortTileInfo.blockUbSize));
+
+    size_t outValueDbWKSize =
+        static_cast<size_t>(sortTileInfo.sortAxisNum) * sortTileInfo.unsortedDimParallel * sortTileInfo.dtypeSize;
+    outValueDbWKSize = CeilDivMul<size_t>(int64_t(outValueDbWKSize), int64_t(sortTileInfo.blockUbSize));
+
+    OP_LOGI("RadixSortTiling",
+        "excusiveBinsGmWkSize %lu, globalHistGmWkSize %lu, histTileGmWk %lu,"
+        " xB8GmWkSize %lu, outValueDbWKSize %lu ",
+        excusiveBinsGmWkSize, globalHistGmWkSize, histTileGmWk, xB8GmWkSize, outValueDbWKSize);
+    size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
+    size_t usrSize =
+        excusiveBinsGmWkSize + globalHistGmWkSize + histTileGmWk + xB8GmWkSize + outValueDbWKSize;
+    userWorkSpaceSize[0] = usrSize + WORK_SPACE_SIZE;
+    return;
+}
+
 void GetRadixSortMoreCore(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 {
     sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB;
