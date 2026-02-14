@@ -37,7 +37,7 @@ using namespace ge;
 using std::map;
 using std::string;
 using std::vector;
-#define ADD_INPUT(intputIndex, intputName, intputDtype, inputShape)                          \
+#define ADD_INPUT(intputIndex, intputName, intputDtype, inputShape, value)                          \
     vector<int64_t> placeholder##intputIndex##_shape = inputShape;                           \
     auto placeholder##intputIndex = op::Data("placeholder" + intputIndex).set_attr_index(0); \
     TensorDesc placeholder##intputIndex##_desc =                                             \
@@ -49,7 +49,7 @@ using std::vector;
         tensor_placeholder##intputIndex,                                                     \
         placeholder##intputIndex##_desc,                                                     \
         intputDtype,                                                                         \
-        2);                                                                                  \
+        value);                                                                                  \
     if (ret != SUCCESS) {                                                                    \
         printf("%s - ERROR - [XIR]: Generate input data failed\n", GetTime().c_str());       \
         return FAILED;                                                                       \
@@ -107,7 +107,15 @@ uint32_t GetDataTypeSize(DataType dt)
         dilation = eightByte;
     } else if (dt == ge::DT_INT8) {
         dilation = oneByte;
-    }
+    } else if (dt == ge::DT_UINT8) {
+        dilation = oneByte;
+    } else if (dt == ge::DT_BOOL) {
+        dilation = oneByte;
+    } else if (dt == ge::DT_DOUBLE) {
+        dilation = eightByte;
+    } else if (dt == ge::DT_COMPLEX64) {
+        dilation = eightByte;
+    } 
     return dilation;
 }
 
@@ -120,7 +128,7 @@ int32_t GenOnesData(
         size *= shapes[i];
     }
     uint32_t data_len = size * GetDataTypeSize(data_type);
-    int32_t *pData = new (std::nothrow) int32_t[data_len];
+    float *pData = new (std::nothrow) float[size];
     for (uint32_t i = 0; i < size; ++i) {
         *(pData + i) = value;
     }
@@ -144,9 +152,9 @@ int CreateOppInGraph(DataType inDtype, std::vector<ge::Tensor> &input, std::vect
     // 自定义代码：添加单算子定义到图中
     auto matrixSetDiag1 = op::MatrixSetDiag("matrixSetDiag1");
     std::vector<int64_t> xShape = {2, 3, 4};
-    std::vector<int64_t> yShape = {2, 3};
-    ADD_INPUT(1, x, inDtype, xShape);
-    ADD_INPUT(2, diagonal, inDtype, yShape);
+    std::vector<int64_t> diagonalShape = {2, 3};
+    ADD_INPUT(1, x, inDtype, xShape, 2.0);
+    ADD_INPUT(2, diagonal, inDtype, diagonalShape, 5.0);
     ADD_OUTPUT(1, y, inDtype, xShape);
     outputs.push_back(matrixSetDiag1);
     // 添加完毕
@@ -174,7 +182,7 @@ int main(int argc, char *argv[])
     std::cout << argv[1] << std::endl;
     char *endptr;
 
-    DataType inDtype = DT_FLOAT16;
+    DataType inDtype = DT_FLOAT;
     std::cout << inDtype << std::endl;
 
     ret = CreateOppInGraph(inDtype, input, inputs, outputs, graph);
@@ -241,9 +249,9 @@ int main(int argc, char *argv[])
         std::cout << "this is " << i << "th output, output shape size =" << output_shape << std::endl;
         uint32_t data_size = output_shape * GetDataTypeSize(output[i].GetTensorDesc().GetDataType());
         WriteDataToFile((const char *)output_file.c_str(), data_size, output_data_i);
-        int32_t *result = (int32_t*)output_data_i;
+        float* result = (float*)output_data_i;
         for (int64_t j = 0; j < output_shape; j++) {
-            LOG_PRINT("result[%ld] is: %d\n", j, result[j]);
+            LOG_PRINT("result[%ld] is: %f\n", j, result[j]);
         }
     }
 
