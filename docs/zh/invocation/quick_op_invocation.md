@@ -8,7 +8,7 @@
   
 ## 编译执行
 
-基于社区版CANN包对算子源码修改时，可采用如下方式进行源码编译：
+联网场景下，可采用如下方式进行源码编译，未联网场景请先参考[离线依赖包准备](#离线依赖包准备)提前下载好依赖包。
 
 - [自定义算子包](#自定义算子包)：选择部分算子编译生成的包称为自定义算子包，以**挂载**形式作用于CANN包，不改变原始包内容。生成的自定义算子包优先级高于原始CANN包。该包支持aclnn和图模式调用AI Core、AI CPU算子。
 
@@ -16,7 +16,7 @@
 
 - [ops-math静态库](#ops-math静态库)：指整个项目编译为一个静态库文件，包含libcann_math_static.a和aclnn接口头文件。该包仅支持aclnn调用AI Core算子。
 
-  >说明：若您需要**基于本项目进行二次发布**并且对**软件包大小有要求**时，建议采用静态库编译，该库可以链接您的应用开发程序，仅保留业务所需的算子，从而实现软件最小化部署。
+>说明：若您需要**基于本项目进行二次发布**并且对**软件包大小有要求**时，建议采用静态库编译，该库可以链接您的应用开发程序，仅保留业务所需的算子，从而实现软件最小化部署。
 
 ### 自定义算子包
 
@@ -41,9 +41,11 @@
     更多build参数介绍参见[build参数说明](../context/build.md)。
     
     若\$\{vendor\_name\}和\$\{op\_list\}都不传入编译的是ops-math包；若编译所有算子的自定义算子包，需传入\$\{vendor\_name\}；编译自定义算子包不支持--jit。当提示如下信息，说明编译成功。
+
     ```bash
     Self-extractable archive "cann-ops-math-${vendor_name}_linux-${arch}.run" successfully created.
     ```
+
     编译成功后，run包存放于项目根目录的build_out目录下。
     
 2. **安装自定义算子包**
@@ -117,6 +119,7 @@
     ```bash
     bash build.sh --pkg --static --soc=${soc_version} [-j${n}]
     ```
+
     \$\{soc\_version\}表示NPU型号。Atlas A2系列产品使用"ascend910b"（默认），Atlas A3系列产品使用"ascend910_93"。
 
     若提示如下信息，说明编译并压缩成功。
@@ -145,6 +148,24 @@
     │   └── include
     |       ├── ...                                 # aclnn接口头文件
     ```
+
+### 离线依赖包准备
+
+本项目编译过程中会依赖一些开源第三方软件，这些软件联网时会自动下载，离线状态下无法直接下载，此时在编译前需准备好下列依赖：
+
+| 开源软件 | 版本 |
+| --- | --- |
+| [json](https://gitcode.com/cann-src-third-party/json/releases/download/v3.11.3/include.zip) | 3.11.3 |
+| [makeself](https://gitcode.com/cann-src-third-party/makeself/releases/download/release-2.5.0-patch1.0/makeself-release-2.5.0-patch1.tar.gz) | 2.5.0 |
+| [eigen](https://gitcode.com/cann-src-third-party/eigen/releases/download/5.0.0/eigen-5.0.0.tar.gz) | 5.0.0 |
+| [protobuf](https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz) | 25.1.0 |
+| [abseil-cpp](https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz) | 20230802.1 |
+
+在代码仓根目录下新建`third_party`目录，点击链接下载并将上述所有依赖包放置到`third_party/`下。
+
+> 编译时会自动使用`third_party/`下的依赖包。
+>
+> 若想使用自定义目录下的依赖包，可在编译时加上命令行选项```--cann_3rd_lib_path=${cann_3rd_lib_path}```，其中${cann_3rd_lib_path}为指定的自定义依赖包目录。
 
 ## 本地验证 
 
