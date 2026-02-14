@@ -28,6 +28,7 @@
 #include "opdev/platform.h"
 #include "op_api/op_api_def.h"
 #include "op_api/aclnn_check.h"
+#include <iostream>
 
 using namespace op;
 #ifdef __cplusplus
@@ -195,6 +196,7 @@ static aclnnStatus ProcessOneTensor(const aclTensor* in, aclTensor* out, aclOpEx
 {
     auto contiguous = l0op::Contiguous(in, executor);
     CHECK_RET(contiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    OP_CHECK_RESULT_DTYPE_CAST_FAILED(contiguous->GetDataType(), out->GetDataType(), ACLNN_ERR_PARAM_INVALID);
     auto viewIn = l0op::Cast(contiguous, out->GetDataType(), executor);
     CHECK_RET(viewIn != nullptr, ACLNN_ERR_INNER_NULLPTR);
     auto viewCopyResult = l0op::ViewCopy(viewIn, out, executor);
@@ -301,6 +303,7 @@ static aclnnStatus ProcessNonContiguous(op::FVector<const aclTensor*> tensorList
     auto tensorAllocList = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
     auto concatTensor = l0op::ConcatD(tensorAllocList, dim, executor);
     CHECK_RET(CheckShapeAndScalarSame(concatTensor, out), ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK_RESULT_DTYPE_CAST_FAILED(concatTensor->GetDataType(), out->GetDataType(), ACLNN_ERR_PARAM_INVALID);
     auto castOut = l0op::Cast(concatTensor, out->GetDataType(), executor);
     CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     auto viewCopyResult = l0op::ViewCopy(castOut, out, executor);
@@ -316,7 +319,9 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
         tensorListA.emplace_back((*tensors)[0]);
     }
     for (uint64_t i = 1; i < tensors->Size(); i++) {
+        std::cout << "###### test cast promotetype, i:" << i << ", promoteType:" << promoteType << ", iType:" << (*tensors)[i]->GetDataType() << std::endl;
         promoteType = op::PromoteType((*tensors)[i]->GetDataType(), promoteType);
+        std::cout << "###### after promotetype, i:" << i << ", promoteType:" << promoteType << std::endl;
         if (!(*tensors)[i]->IsEmpty()) {
             tensorListA.emplace_back((*tensors)[i]);
         }
@@ -344,6 +349,7 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
             if (firstLoop) {
                 auto contiguous = l0op::Contiguous(tensor, executor);
                 CHECK_RET(contiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+                OP_CHECK_RESULT_DTYPE_CAST_FAILED(contiguous->GetDataType(), promoteType, ACLNN_ERR_PARAM_INVALID);
                 auto castOut = l0op::Cast(contiguous, promoteType, executor);
                 CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
                 tensorListOnce.emplace_back(castOut);
@@ -377,6 +383,7 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
         return ACLNN_SUCCESS;
     }
     CHECK_RET(CheckShapeAndScalarSame(tensorListA.front(), out), ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK_RESULT_DTYPE_CAST_FAILED(tensorListA.front()->GetDataType(), out->GetDataType(), ACLNN_ERR_PARAM_INVALID);
     auto castOut = l0op::Cast(tensorListA.front(), out->GetDataType(), executor);
     CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
