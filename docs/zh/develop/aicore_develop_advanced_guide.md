@@ -63,8 +63,8 @@ graph TD
     C -.->|运行于| DEVICE
 
     %% Kernel实现使用TilingData和TilingKey
-    C -.->|GET_TILING_DATA获取| B1
-    C -.->|TILING_KEY_IS判断分支| B3
+    C -->|GET_TILING_DATA获取| B1
+    C -->|TILING_KEY_IS判断分支| B3
 ```
 
 ### 关键术语表
