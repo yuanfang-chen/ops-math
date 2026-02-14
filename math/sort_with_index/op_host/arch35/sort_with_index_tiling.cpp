@@ -617,7 +617,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
 
     SortTileInfo sortTileInfo;
     // ub max space
-    sortTileInfo.ubSize = ubSize - SIMT_UB;
+    sortTileInfo.ubSize = ubSize;
     uint32_t blockUbAglinSize = Ops::Base::GetUbBlockSize(context);
     sortTileInfo.blockUbSize = blockUbAglinSize;
     sortTileInfo.dtypeSize = tilingDataTypeBitMap.find(dataType)->second;
