@@ -68,6 +68,7 @@ inline static const aclTensor *CrossV2AiCore(const aclTensor *self, const aclTen
         OP_ATTR(dim));
     OP_CHECK(ret == ACL_SUCCESS, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "CrossV2AiCore ADD_TO_LAUNCHER_LIST_AICORE failed."), return nullptr);
     return crossOut;
+
 }
 
 // AICPU算子kernel
