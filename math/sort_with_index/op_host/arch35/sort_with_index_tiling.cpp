@@ -20,7 +20,7 @@
 
 namespace optiling {
 constexpr size_t WORK_SPACE_SIZE = 16777216;  // 16 * 1024 * 1024;
-const uint32_t BIN_NUM = 256
+const uint32_t BIN_NUM = 256;
 const uint32_t TILE_DATA_NUM = 4096;
 const uint32_t MEDIUM_TILE_DATA_NUM = 2048;
 const uint32_t SMALL_TILE_DATA_NUM = 1024;
