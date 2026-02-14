@@ -202,6 +202,7 @@ aclnnStatus CommonLogicGeneralNormal(
     const aclTensor* mean, const aclTensor* std, int64_t seed, int64_t offset, aclTensor* self, aclTensor* out,
     UniqueExecutor& uniqueExecutor, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
+    (void)mean;
     // 设置算法序号 int64_t -> scalar -> tensor
     int64_t alg = 1;
     auto algScalar = (uniqueExecutor.get())->AllocScalar((void*)&alg, DataType::DT_INT32);
@@ -223,26 +224,26 @@ aclnnStatus CommonLogicGeneralNormal(
     auto mulOut = l0op::Mul(stateLessOut, std, uniqueExecutor.get());
     CHECK_RET(mulOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    // 如果类型不一致，先做类型提升，再进行ADD算子运算
-    auto meanCast = mean;
-    auto mulOutCast = mulOut;
-    auto meanType = mean->GetDataType();
-    auto mulOutType = mulOut->GetDataType();
-    if (meanType != mulOutType) {
-      auto promoteType = op::PromoteType(meanType, mulOutType);
-      meanCast = l0op::Cast(mean, promoteType, uniqueExecutor.get());
-      CHECK_RET(meanCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
-      mulOutCast = l0op::Cast(mulOut, promoteType, uniqueExecutor.get());
-      CHECK_RET(mulOutCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    }
+    // // 如果类型不一致，先做类型提升，再进行ADD算子运算
+    // auto meanCast = mean;
+    // auto mulOutCast = mulOut;
+    // auto meanType = mean->GetDataType();
+    // auto mulOutType = mulOut->GetDataType();
+    // if (meanType != mulOutType) {
+    //   auto promoteType = op::PromoteType(meanType, mulOutType);
+    //   meanCast = l0op::Cast(mean, promoteType, uniqueExecutor.get());
+    //   CHECK_RET(meanCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    //   mulOutCast = l0op::Cast(mulOut, promoteType, uniqueExecutor.get());
+    //   CHECK_RET(mulOutCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    // }
 
-    // 调用add_算子kernel function(AI Core算子)
-    auto addOut = l0op::Add(mulOutCast, meanCast, uniqueExecutor.get());
-    CHECK_RET(addOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    // // 调用add_算子kernel function(AI Core算子)
+    // auto addOut = l0op::Add(mulOutCast, meanCast, uniqueExecutor.get());
+    // CHECK_RET(addOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果转换成输出self的数据类型
-    auto castOut = l0op::Cast(addOut, out->GetDataType(), uniqueExecutor.get());
-    CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    // auto castOut = l0op::Cast(mulOut, out->GetDataType(), uniqueExecutor.get());
+    // CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出self上，self可能是非连续的tensor
     auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
