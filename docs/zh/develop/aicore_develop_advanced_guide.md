@@ -44,14 +44,15 @@ graph TD
         A --> D["图模式适配<br/><sub>op_graph/{op}_proto.h</sub>"]
         A --> E["aclnn接口<br/><sub>op_api/aclnn_{op}.cpp</sub>"]
 
-        B --> B1["TilingData<br/><sub>op_kernel/{op}_tiling.h</sub>"]
         B --> B2[BlockDim]
-        B --> B3[TilingKey]
         B --> B4[Workspace]
 
-        C --> C1[核函数]
-        C --> C2[Local Memory]
-        C --> C3[Global Memory]
+        C --> C1["TilingData<br/><sub>op_kernel/{op}_tiling.h</sub>"]
+        C --> C2[TilingKey]
+        C --> C3[核函数]
+        C --> C4[Local Memory]
+        C --> C5[Global Memory]
+        
     end
 
     subgraph "执行位置"
@@ -62,9 +63,9 @@ graph TD
     B -.->|运行于| HOST
     C -.->|运行于| DEVICE
 
-    %% Kernel实现使用TilingData和TilingKey
-    C -->|GET_TILING_DATA获取| B1
-    C -->|TILING_KEY_IS判断分支| B3
+    %% Tiling实现设置TilingData和TilingKey
+    B -.-> C1
+    B -.-> C2
 ```
 
 ### 关键术语表
