@@ -664,8 +664,6 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     sortTileInfo.isInt32 = isInInt32Range;
     sortTileInfo.isDescend = isDescending;
     sortTileInfo.numTileDataSize = tileData;
-    OP_LOGI("[sortWithIndex]", "ubSize: %ld, ubAglinSize: %ld, dtypeSize: %u, y2DtypeSize=%u, sortTileInfo.ubSize=%u, maxCoreNum=%lu.", ubSize, blockUbAglinSize, 
-        sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, sortTileInfo.ubSize, maxCoreNum);
 
     const uint32_t halfSortedDimData = (tileData * static_cast<uint32_t>(maxCoreNum));
     // 设置高级api tmpUbSize需要的空间
@@ -686,6 +684,8 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
         //initRadixMoreCoreParameters(context, sortTileInfo, tileData);
         GetRadixSortMoreCoreForSortWithIndex(context, sortTileInfo);
     }
+    OP_LOGI("[sortWithIndex]", "ubSize: %ld, ubAglinSize: %ld, dtypeSize: %u, y2DtypeSize=%u, sortTileInfo.ubSize=%u, maxCoreNum=%lu.", ubSize, blockUbAglinSize, 
+        sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, sortTileInfo.ubSize, maxCoreNum);
 
     context->SetTilingKey(tilingKey);
     context->SetBlockDim(sortTileInfo.coreNumNeed);
