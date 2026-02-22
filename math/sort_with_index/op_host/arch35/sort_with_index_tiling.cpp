@@ -562,7 +562,7 @@ void ComputeWorkSpace1(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 
 void GetRadixSortMoreCoreForSortWithIndex(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 {
-    sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB;
+    sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB * CONST_2;
     uint32_t tileData = ComputeTileData1(sortTileInfo);
     uint32_t lastDimTileNum = CeilDiv1(int64_t(sortTileInfo.sortAxisNum), int64_t(tileData));
     if (sortTileInfo.maxCoreNum <= lastDimTileNum) {
