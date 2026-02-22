@@ -30,6 +30,7 @@ const uint32_t CONST_14 = 14; // int64索引时, 计算各种tensor的乘法因�
 const uint32_t CONST_1 = 1;
 const uint32_t CONST_2 = 2;
 const uint32_t CONST_3 = 3;
+const uint32_t CONST_4 = 4;
 const uint32_t INT64_BYTE = 8;
 const uint32_t INT32_BYTE = 4;
 const uint32_t SIMT_UB = 32768;                 // 预留了32k给simt使用
@@ -562,7 +563,7 @@ void ComputeWorkSpace1(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 
 void GetRadixSortMoreCoreForSortWithIndex(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 {
-    sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB * CONST_3;
+    sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB * CONST_4;
     uint32_t tileData = ComputeTileData1(sortTileInfo);
     uint32_t lastDimTileNum = CeilDiv1(int64_t(sortTileInfo.sortAxisNum), int64_t(tileData));
     if (sortTileInfo.maxCoreNum <= lastDimTileNum) {
