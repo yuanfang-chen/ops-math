@@ -750,6 +750,11 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::MultiCor
     
     outOffset_ = GetSortOffset(outputOffsetElements);
     
+    // 清零 listSortedNums_
+    for (int64_t i = 0; i < FP32_MERGE_MAX_LISTS; i++) {
+        listSortedNums_[i] = 0;
+    }
+    
     for (int64_t i = 0; i < FP32_MERGE_MAX_LISTS; i++) {
         uint32_t blockNum = blockStartList + i;
         if (blockNum < listNum_ - 1) {
@@ -924,6 +929,13 @@ template <bool IS_DESCEND, typename INDEX_TYPE>
 __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::FinalSortInit()
 {
     outOffset_ = 0;
+    allRemainElements_ = 0;
+    
+    // 清零 listSortedNums_
+    for (int64_t i = 0; i < FP32_MERGE_MAX_LISTS; i++) {
+        listSortedNums_[i] = 0;
+    }
+    
     for (int64_t i = 0; i < FP32_MERGE_MAX_LISTS; i++) {
         if (i < listNum_ - 1) {
             listRemainElements_[i] = currentElements_;
