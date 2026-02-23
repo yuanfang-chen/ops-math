@@ -20,6 +20,7 @@
 #include "arch35/sort_radix_sort_one_core.h"
 #include "arch35/sort_merge_sort.h"
 #include "arch35/merge_sort_big_size.h"
+#include "arch35/sort_merge_sort_fp32_multilevel.h"
 
 using namespace AscendC;
 using namespace Sort;
@@ -111,27 +112,29 @@ __global__ __aicore__ void sort(
         }
         return;
     }
+    // FP32 Multi-Level Merge Sort: 专门针对FP32的多级归并排序
     if constexpr (schId == 3) {
-        if constexpr (IsSameType<DTYPE_X, bfloat16_t>::value) {
-            if constexpr (isDescend == 1) {
-                MergeSortBigSize<DTYPE_X, float, true, DTYPE_Y2> op;
-                op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
-                op.Process();
+        if constexpr (IsSameType<float, DTYPE_X>::value) {
+            if constexpr (isInt32 == 1) {
+                if constexpr (isDescend == 1) {
+                    MergeSortFp32MultiLevel<true, uint32_t> op;
+                    op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
+                    op.Process();
+                } else {
+                    MergeSortFp32MultiLevel<false, uint32_t> op;
+                    op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
+                    op.Process();
+                }
             } else {
-                MergeSortBigSize<DTYPE_X, float, false, DTYPE_Y2> op;
-                op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
-                op.Process();
-            }
-        }
-		if constexpr (IsSameType<float, DTYPE_X>::value || IsSameType<half, DTYPE_X>::value) {
-            if constexpr (isDescend == 1) {
-                MergeSortBigSize<DTYPE_X, DTYPE_X, true, DTYPE_Y2> op;
-                op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
-                op.Process();
-            } else {
-                MergeSortBigSize<DTYPE_X, DTYPE_X, false, DTYPE_Y2> op;
-                op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
-                op.Process();
+                if constexpr (isDescend == 1) {
+                    MergeSortFp32MultiLevel<true, int64_t> op;
+                    op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
+                    op.Process();
+                } else {
+                    MergeSortFp32MultiLevel<false, int64_t> op;
+                    op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
+                    op.Process();
+                }
             }
         }
         return;
