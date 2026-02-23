@@ -749,7 +749,7 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::CopyInMu
             copyParams.dstStride = 0;
             
             DataCopyPadExtParams<float> padParams{false, 0, 0, 0};
-            DataCopyPad(ubMainInput[GetSortOffset(static_cast<uint32_t>(onceMaxElements_) * i)], 
+            DataCopyPad(ubMainInput[GetSortLen(static_cast<uint32_t>(onceMaxElements_)) * i], 
                        workspaceInput_[offsets_[i]], copyParams, padParams);
             
             elementCountList_[j] = static_cast<uint16_t>(dealLengths_[i]);
@@ -789,7 +789,7 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::DealingM
     LocalTensor<float> tmpUbInputs[4];
     for (int64_t i = 0, j = 0; i < FP32_MERGE_MAX_LISTS; i++) {
         if (dealLengths_[i] > 0) {
-            tmpUbInputs[j] = ubMainInput[GetSortOffset(static_cast<uint32_t>(onceMaxElements_) * i)];
+            tmpUbInputs[j] = ubMainInput[GetSortLen(static_cast<uint32_t>(onceMaxElements_)) * i];
             j++;
         }
     }
