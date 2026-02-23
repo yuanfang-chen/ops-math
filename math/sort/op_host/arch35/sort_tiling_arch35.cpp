@@ -34,18 +34,19 @@ const uint32_t SIMT_UB = 32768;                 // 预留了32k给simt使用
 const uint32_t TILE_DATA_NUM = 4096;            // merge_sort一次ub处理的数据量
 const uint32_t UB_CONST_INT32 = 4096;           // 输出idx为int32时kernel侧需要的固定ub大小
 const uint32_t UB_CONST_INT64 = 7168;           // 输出idx为int64时kernel侧需要的固定ub大小
-const uint32_t SMALL_SORT_MAX_DATA_SIZE_FP32 = 2048; // fp32 走merge sort条件
+const uint32_t SMALL_SORT_MAX_DATA_SIZE_FP32 = 4096; // fp32 走merge sort条件
 const uint32_t SMALL_SORT_MAX_DATA_SIZE_FP16 = 1024; // fp16 或者 bf16 走merge sort条件
 const uint32_t CONST_10 = 10;
 const uint32_t CONST_14 = 14;
 const uint64_t SCH_ID_2 = 2;
 const uint64_t SCH_ID_3 = 3;
 const uint32_t CONST_2 = 2;
-const uint32_t MULTI_CORE_MERGE_SORT_MAX_SIZE = 32768;
 const uint32_t MERGE_SORT_DEALING_LIST_NUM = 4;
 const uint32_t MERGE_SORT_DATASIZE = 8;
 const int64_t MERGE_SORT_WORKSPACE_PARAM = 5;
-const int64_t ONE_CORE_DATA_SIZE = 1024;
+// 单核局部分块排序的最大数据量
+// 经过测试验证：单个 AICore 可以处理 4096 个 FP32 的 vbs sort
+const int64_t ONE_CORE_DATA_SIZE = 4096;
 
 struct SortTileInfo {
     uint32_t coreNumNeed = 0;
@@ -207,9 +208,18 @@ bool IsMergeSort(SortTileInfo &sortTileInfo)
 
 bool IsMergeSortMultiCore(SortTileInfo &sortTileInfo)
 {
+    // FP32 多级归并排序条件：
+    // 1. 数据类型为 FP32
+    // 2. 排序轴大小在 (4096, maxCoreNum * ONE_CORE_DATA_SIZE] 范围内
+    // 3. 支持任意 batch 数（包括 B>1）
+    // 限制原因：单 batch 需要的核数 = ceil(sortAxisNum / ONE_CORE_DATA_SIZE)
+    //         不能超过 maxCoreNum，否则多核归并策略失效
+    int64_t maxSortAxisPerBatch = static_cast<int64_t>(sortTileInfo.maxCoreNum) * ONE_CORE_DATA_SIZE;
+    OP_LOGI("IsMergeSortMultiCore", "maxSortAxisPerBatch is %ld", maxSortAxisPerBatch);
     bool isMuiltiCoreMergeSort =
-        ((sortTileInfo.unSortDimNum == 1) && (sortTileInfo.sortAxisNum <= MULTI_CORE_MERGE_SORT_MAX_SIZE) &&
-         (sortTileInfo.sortAxisNum > SMALL_SORT_MAX_DATA_SIZE_FP32) && (sortTileInfo.dataType == ge::DT_FLOAT));
+        (sortTileInfo.sortAxisNum > SMALL_SORT_MAX_DATA_SIZE_FP32) &&
+        (sortTileInfo.sortAxisNum <= maxSortAxisPerBatch) &&
+        (sortTileInfo.dataType == ge::DT_FLOAT);
     return isMuiltiCoreMergeSort;
 }
 
@@ -361,32 +371,95 @@ uint32_t ComputeTileData(SortTileInfo &sortTileInfo)
     return tileData;
 }
 
-void GetMergeSortMultiCore(gert::TilingContext *context, SortTileInfo &sortTileInfo) {
-    uint32_t coreNumNeed = static_cast<uint32_t>((sortTileInfo.sortAxisNum + ONE_CORE_DATA_SIZE - 1) / ONE_CORE_DATA_SIZE);
-    uint32_t tileNum = static_cast<uint32_t>(sortTileInfo.sortAxisNum) / coreNumNeed;
-    sortTileInfo.lastDimTileNum = static_cast<uint32_t>(sortTileInfo.sortAxisNum);
-    sortTileInfo.lastDimNeedCore = coreNumNeed;
-    sortTileInfo.numTileDataSize = tileNum;
-	sortTileInfo.coreNumNeed = coreNumNeed;
+/**
+ * @brief 计算 FP32 多级归并排序所需的 workspace 大小
+ * @details
+ * Kernel 侧使用双缓冲 workspace 进行多级归并：
+ * - 每个 buffer 大小 = AlignToBlock(sortAxisNum, blockUbSize) * 8 bytes
+ * - AlignToBlock: 将元素数对齐到 UB 块大小的倍数
+ * - 双缓冲总大小 = 2 * AlignToBlock(sortAxisNum, blockUbSize) * 8 bytes
+ *
+ * @param sortAxisNum 排序轴元素数量
+ * @param blockUbSize UB 块大小（字节），用于对齐计算
+ * @return 所需 workspace 字节数
+ */
+static inline size_t ComputeMergeSortMultiCoreWorkSpaceSize(int64_t sortAxisNum, uint32_t blockUbSize)
+{
+    // 计算 FP32 元素对齐单位：blockUbSize / sizeof(float)
+    uint32_t alignUnit = blockUbSize / sizeof(float);
+    if (alignUnit == 0) {
+        alignUnit = 8; // 默认对齐到 8 个 FP32
+    }
+    // 将元素数对齐到 alignUnit 的倍数
+    uint32_t alignNum = static_cast<uint32_t>((sortAxisNum + alignUnit - 1) / alignUnit * alignUnit);
+    // 每个 buffer 需要 alignNum * 8 bytes (Sort API 需要 8 字节对齐)
+    uint32_t singleBufferSize = alignNum * 8;
+    // 双缓冲
+    return static_cast<size_t>(singleBufferSize * 2);
+}
 
-    uint32_t byteNum = MERGE_SORT_DEALING_LIST_NUM * MERGE_SORT_DATASIZE * 2;//4list 8byte 2input/output
-    byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(uint32_t));//extract index
+void GetMergeSortMultiCore(gert::TilingContext *context, SortTileInfo &sortTileInfo) {
+    // 计算每 batch 需要的 core 数（第一阶段：局部分块排序）
+    // 每个 core 处理 ONE_CORE_DATA_SIZE 个元素
+    uint32_t corePerBatch = static_cast<uint32_t>(
+        (sortTileInfo.sortAxisNum + ONE_CORE_DATA_SIZE - 1) / ONE_CORE_DATA_SIZE);
+
+    // 计算可以同时并行处理的 batch 数
+    uint32_t maxParallelBatch = sortTileInfo.maxCoreNum / corePerBatch;
+    uint32_t actualParallelBatch = static_cast<uint32_t>(
+        std::min(static_cast<int64_t>(maxParallelBatch), sortTileInfo.unSortDimNum));
+    if (actualParallelBatch == 0) {
+        actualParallelBatch = 1; // 至少处理 1 个 batch
+    }
+    
+    // 计算需要多少轮（wave）才能处理完所有 batch
+    uint32_t waveNum = static_cast<uint32_t>(
+        (sortTileInfo.unSortDimNum + actualParallelBatch - 1) / actualParallelBatch);
+    
+    // 每 batch 每轮处理的元素数（第一阶段）
+    uint32_t tileNum = static_cast<uint32_t>(sortTileInfo.sortAxisNum) / corePerBatch;
+    
+    sortTileInfo.lastDimTileNum = static_cast<uint32_t>(sortTileInfo.sortAxisNum);
+    sortTileInfo.lastDimNeedCore = corePerBatch;
+    sortTileInfo.numTileDataSize = tileNum;
+    sortTileInfo.unsortedDimParallel = actualParallelBatch; // 每轮并行处理的 batch 数
+    sortTileInfo.sortLoopTimes = waveNum; // 总共需要多少轮
+    sortTileInfo.coreNumNeed = actualParallelBatch * corePerBatch; // 实际使用的总核数
+
+    // 计算 UB 中每次能处理的最大元素数（第二阶段：多路归并）
+    // 需要的空间：4个输入list + 4个输出list + 索引空间
+    uint32_t byteNum = MERGE_SORT_DEALING_LIST_NUM * MERGE_SORT_DATASIZE * 2; // 4list 8byte 2input/output
+    // extract index，如果索引类型是int64，则需要多出一份空间用于存储cast后的索引
+    byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(uint32_t));
     if (sortTileInfo.y2DtypeSize == sizeof(int64_t)) {
         byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(int64_t));
     }
+    // extract value
     if (sortTileInfo.dataType == ge::DT_BF16) {
         byteNum += MERGE_SORT_DEALING_LIST_NUM * mergeType.find(ge::DT_BF16)->second;
-		byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(float));//extract value
+        byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(float)); 
     } else {
-		byteNum += MERGE_SORT_DEALING_LIST_NUM * tilingDataTypeBitMap.find(sortTileInfo.dataType)->second;//extract value
-	}
+        byteNum += MERGE_SORT_DEALING_LIST_NUM * tilingDataTypeBitMap.find(sortTileInfo.dataType)->second;
+    }
     sortTileInfo.keyParams0 = sortTileInfo.ubSize / byteNum;
 
-    OP_LOGI("[mergeSort]", "maxDealingNum: %u", sortTileInfo.keyParams0);
+    OP_LOGI("[mergeSortMultiCore]", 
+            "corePerBatch: %u, actualParallelBatch: %u, waveNum: %u, maxDealingNum: %u, totalCores: %u",
+            corePerBatch, actualParallelBatch, waveNum, sortTileInfo.keyParams0, sortTileInfo.coreNumNeed);
+
+    // 计算 workspace 大小
+    // 需要容纳所有并行 batch 的 workspace
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    size_t usrSize = static_cast<size_t>(
-        MERGE_SORT_WORKSPACE_PARAM * sortTileInfo.sortAxisNum * static_cast<uint32_t>(sizeof(int32_t)));
-    userWorkSpaceSize[0] = usrSize + WORK_SPACE_SIZE;
+    size_t singleBatchWorkSpace = ComputeMergeSortMultiCoreWorkSpaceSize(
+        sortTileInfo.sortAxisNum, sortTileInfo.blockUbSize);
+    // workspace 需要容纳所有并行 batch 的数据
+    size_t totalWorkSpaceSize = singleBatchWorkSpace * actualParallelBatch;
+    userWorkSpaceSize[0] = totalWorkSpaceSize + WORK_SPACE_SIZE;
+
+    OP_LOGI("[mergeSortMultiCore]", 
+            "singleBatchWorkspace: %zu, totalWorkspace: %zu (parallelBatch: %u)",
+            singleBatchWorkSpace, userWorkSpaceSize[0], actualParallelBatch);
+
     context->SetScheduleMode(1);
     return;
 }
@@ -572,6 +645,7 @@ void GetMergeSort(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     sortTileInfo.keyParams1 = alignNum * oneCoreRowNum * sortTileInfo.dtypeSize;
     sortTileInfo.keyParams2 = alignNum * oneCoreRowNum * sortTileInfo.y2DtypeSize;
     sortTileInfo.keyParams3 = alignNum;
+    sortTileInfo.keyParams4 = sortTileInfo.sortAxisNum > 2048 ? 1 : 2; // 输入输出队列数量，超过2048无法开启double buffer
     size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
     userWorkSpaceSize[0] = WORK_SPACE_SIZE;
 }
