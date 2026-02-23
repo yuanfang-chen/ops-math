@@ -462,6 +462,13 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::Init(
     // 保存 workspace 基地址用于后续 batch 偏移计算
     workspaceBaseAddr_ = reinterpret_cast<uint64_t>(workSpace);
     
+    // 调试信息
+    printf("[DEBUG Init] blockIdx=%u, outputLastDimValue_=%u, numTileData_=%u, frontCoreNum_=%u\n", 
+           blockIdx_, outputLastDimValue_, numTileData_, frontCoreNum_);
+    printf("[DEBUG Init] onceMaxElements_=%u, blockUbSize_=%u, GetSortLen(2645)=%u\n", 
+           onceMaxElements_, blockUbSize_, GetSortLen(2645));
+    printf("[DEBUG Init] singleBatchWorkspaceSize_=%u\n", singleBatchWorkspaceSize_);
+    
     // workspace 总大小 = 单个batch大小 * 并行batch数
     // tiling侧已分配足够的空间，这里只设置当前block使用的batch的workspace
     workspaceGm_[0].SetGlobalBuffer(reinterpret_cast<__gm__ float*>(workSpace), singleBatchWorkspaceSize_);
@@ -710,25 +717,56 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::SortInMu
         }
         ClearCache();
     }
+    // 所有 block 都需要 SyncAll，但只有 blockIdx_ < needCoreNum 的才执行计算
     SyncAll();
 }
 
 template <bool IS_DESCEND, typename INDEX_TYPE>
 __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::MultiCoreInit()
 {
-    outOffset_ = GetSortOffset(blockIdx_ * FP32_MERGE_MAX_LISTS * static_cast<uint32_t>(currentElements_));
+    // 计算当前 block 在输入列表中的起始位置
+    uint32_t blockStartList = blockIdx_ * FP32_MERGE_MAX_LISTS;
+    
+    // 调试信息
+    printf("[DEBUG MultiCoreInit] blockIdx=%u, listNum_=%ld, currentElements_=%ld, currentTailElements_=%ld\n", 
+           blockIdx_, listNum_, currentElements_, currentTailElements_);
+    
+    // 计算当前 block 负责的输出起始偏移
+    // 前面的 block 每个输出 currentElements_ * FP32_MERGE_MAX_LISTS 个元素
+    // 最后一个 block 可能输出更少
+    uint32_t outputOffsetElements = 0;
+    uint32_t fullBlocks = (listNum_ - 1) / FP32_MERGE_MAX_LISTS;  // 前面有多少个满4路的block
+    
+    if (blockIdx_ < fullBlocks) {
+        // 当前 block 是满4路的，输出大小 = 4 * currentElements_
+        outputOffsetElements = blockIdx_ * FP32_MERGE_MAX_LISTS * currentElements_;
+    } else if (blockIdx_ == fullBlocks) {
+        // 当前 block 是最后一个，需要计算前面所有 block 的总输出
+        outputOffsetElements = fullBlocks * FP32_MERGE_MAX_LISTS * currentElements_;
+    } else {
+        // 当前 block 不需要处理（超出需要的 core 数）
+        outputOffsetElements = 0;
+    }
+    
+    outOffset_ = GetSortOffset(outputOffsetElements);
+    
     for (int64_t i = 0; i < FP32_MERGE_MAX_LISTS; i++) {
-        uint32_t blockNum = blockIdx_ * FP32_MERGE_MAX_LISTS + i;
+        uint32_t blockNum = blockStartList + i;
         if (blockNum < listNum_ - 1) {
             listRemainElements_[i] = currentElements_;
             offsets_[i] = GetSortOffset(blockNum * static_cast<uint32_t>(currentElements_));
             allRemainElements_ += listRemainElements_[i];
+            printf("[DEBUG MultiCoreInit] i=%ld, blockNum=%u, offsets_[i]=%ld, listRemainElements_[i]=%ld\n", 
+                   i, blockNum, offsets_[i], listRemainElements_[i]);
         } else if (blockNum == listNum_ - 1) {
             listRemainElements_[i] = currentTailElements_;
             offsets_[i] = GetSortOffset(blockNum * static_cast<uint32_t>(currentElements_));
             allRemainElements_ += currentTailElements_;
+            printf("[DEBUG MultiCoreInit] i=%ld, blockNum=%u (tail), offsets_[i]=%ld, listRemainElements_[i]=%ld\n", 
+                   i, blockNum, offsets_[i], listRemainElements_[i]);
         } else {
             listRemainElements_[i] = 0;
+            printf("[DEBUG MultiCoreInit] i=%ld, blockNum=%u (unused)\n", i, blockNum);
         }
     }
 }
@@ -738,6 +776,9 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::CopyInMu
 {
     LocalTensor<float> ubMainInput = copyInQueue_.AllocTensor<float>();
     remainListNum_ = 0;
+    
+    // 调试信息
+    printf("[DEBUG CopyInMultiCore] blockIdx=%u\n", blockIdx_);
     
     for (int64_t i = 0, j = 0; i < FP32_MERGE_MAX_LISTS; i++) {
         dealLengths_[i] = (onceMaxElements_ > listRemainElements_[i]) ? listRemainElements_[i] : onceMaxElements_;
@@ -749,7 +790,10 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::CopyInMu
             copyParams.dstStride = 0;
             
             DataCopyPadExtParams<float> padParams{false, 0, 0, 0};
-            DataCopyPad(ubMainInput[GetSortLen(static_cast<uint32_t>(onceMaxElements_)) * i], 
+            uint32_t ubOffset = GetSortLen(static_cast<uint32_t>(onceMaxElements_)) * i;
+            printf("[DEBUG CopyInMultiCore] i=%ld, dealLengths_[i]=%ld, listRemainElements_[i]=%ld, offsets_[i]=%ld, ubOffset=%u\n", 
+                   i, dealLengths_[i], listRemainElements_[i], offsets_[i], ubOffset);
+            DataCopyPad(ubMainInput[ubOffset], 
                        workspaceInput_[offsets_[i]], copyParams, padParams);
             
             elementCountList_[j] = static_cast<uint16_t>(dealLengths_[i]);
@@ -786,10 +830,18 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::DealingM
     LocalTensor<float> sortTempBuffer = sortedQueue_.AllocTensor<float>();
     LocalTensor<float> ubMainInput = copyInQueue_.DeQue<float>();
     
+    // 调试信息
+    printf("[DEBUG DealingMergeSort] blockIdx=%u, remainListNum_=%ld\n", blockIdx_, remainListNum_);
+    for (int64_t i = 0; i < FP32_MERGE_MAX_LISTS; i++) {
+        printf("[DEBUG DealingMergeSort] dealLengths_[%ld]=%ld\n", i, dealLengths_[i]);
+    }
+    
     LocalTensor<float> tmpUbInputs[4];
     for (int64_t i = 0, j = 0; i < FP32_MERGE_MAX_LISTS; i++) {
         if (dealLengths_[i] > 0) {
-            tmpUbInputs[j] = ubMainInput[GetSortLen(static_cast<uint32_t>(onceMaxElements_)) * i];
+            uint32_t ubOffset = GetSortLen(static_cast<uint32_t>(onceMaxElements_)) * i;
+            printf("[DEBUG DealingMergeSort] tmpUbInputs[%ld] offset=%u\n", j, ubOffset);
+            tmpUbInputs[j] = ubMainInput[ubOffset];
             j++;
         }
     }
