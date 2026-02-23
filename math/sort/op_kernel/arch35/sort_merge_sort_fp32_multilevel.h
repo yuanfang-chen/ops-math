@@ -563,41 +563,12 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::Process(
             workspaceOutput_ = workspaceGm_[1 - workSpaceFlag_];
             SortInMultiCore();
             currentCoreNum = (listNum_ + FP32_MERGE_MAX_LISTS - 1) / FP32_MERGE_MAX_LISTS;
-            
-            // 计算新的列表大小
-            // 每轮归并后，每个输出列表的大小 = 输入列表数 * 每个输入列表的大小
-            uint32_t fullGroups = listNum_ / FP32_MERGE_MAX_LISTS;  // 满4路的组数
-            remainListNum = listNum_ - fullGroups * FP32_MERGE_MAX_LISTS;  // 最后一组的列表数
-            
-            // 新的普通列表大小 = 4路归并后的元素数
-            uint32_t newElementSize = currentElements_ * FP32_MERGE_MAX_LISTS;
-            
-            // 更新 tail 列表大小（最后一组可能不满4路）
-            if (remainListNum > 0) {
-                // 最后一组有 remainListNum 个输入列表
-                // 尾列表大小 = (remainListNum - 1) * currentElements_ + currentTailElements_（如果是最后一组）
-                // 或者 = remainListNum * currentElements_（如果不是最后一组但不满4路）
-                if (fullGroups == 0) {
-                    // 只有一组且不满4路
-                    currentTailElements_ = (remainListNum - 1) * currentElements_ + currentTailElements_;
-                } else {
-                    // 有满组，最后一组不满
-                    uint32_t lastGroupTailIdx = (fullGroups - 1) * FP32_MERGE_MAX_LISTS + (FP32_MERGE_MAX_LISTS - 1);
-                    if (lastGroupTailIdx == listNum_ - 1) {
-                        // 原来的 tail 在最后一组
-                        currentTailElements_ = (remainListNum - 1) * currentElements_ + currentTailElements_;
-                    } else {
-                        // 原来的 tail 不在最后一组，新 tail 是满的
-                        currentTailElements_ = remainListNum * currentElements_;
-                    }
-                }
-            } else {
-                // 都是满组
-                currentTailElements_ = newElementSize;
-            }
-            
-            currentElements_ = newElementSize;
+            remainListNum = listNum_ - (currentCoreNum - 1) * FP32_MERGE_MAX_LISTS;
+            // 新的尾列表大小 = 最后一组所有输入列表的总和
+            // (remainListNum - 1) 个满列表 + 原来的尾列表
+            currentTailElements_ = currentElements_ * (remainListNum - 1) + currentTailElements_;
             listNum_ = currentCoreNum;
+            currentElements_ = currentElements_ * FP32_MERGE_MAX_LISTS;
             workSpaceFlag_ = (workSpaceFlag_ + 1) % 2;
         }
         
