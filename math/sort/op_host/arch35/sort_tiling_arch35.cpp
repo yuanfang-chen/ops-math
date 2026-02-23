@@ -418,8 +418,7 @@ void GetMergeSortMultiCore(gert::TilingContext *context, SortTileInfo &sortTileI
     
     // 每 batch 每轮处理的元素数（第一阶段）
     uint32_t tileNum = static_cast<uint32_t>(sortTileInfo.sortAxisNum) / corePerBatch;
-    
-    sortTileInfo.lastDimTileNum = static_cast<uint32_t>(sortTileInfo.sortAxisNum);
+
     sortTileInfo.lastDimNeedCore = corePerBatch;
     sortTileInfo.numTileDataSize = tileNum;
     sortTileInfo.unsortedDimParallel = actualParallelBatch; // 每轮并行处理的 batch 数

@@ -70,7 +70,7 @@ struct MergeSortFp32MultiLevel {
      * @note Workspace布局：
      * - workspace[0]: 第一块buffer，用于存储排序中间结果
      * - workspace[1]: 第二块buffer，与workspace[0]交替作为输入/输出
-     * - 每个buffer大小 = AlignToBlock(lastDimTileNum) * 8 bytes
+     * - 每个buffer大小 = AlignToBlock(lastAxisNum) * 8 bytes
      */
     __aicore__ inline void Init(GM_ADDR inputValue, GM_ADDR value, GM_ADDR indices, 
         GM_ADDR workSpace, const SortRegBaseTilingData* tilingData, TPipe* pipe);
@@ -230,7 +230,7 @@ struct MergeSortFp32MultiLevel {
     // ============================================================================
     
     /**
-     * @brief 最终归并和输出（仅block 0执行）
+     * @brief 最终归并和输出
      * @details
      * 与SortInMultiCore类似，但：
      * - 仅由block 0执行（单核执行）
@@ -296,7 +296,7 @@ struct MergeSortFp32MultiLevel {
      * @brief 将元素数对齐到FP32_BLOCK_UB（8）的倍数
      * @param elementNum 原始元素数
      * @return 对齐后的元素数
-     * @details AscendC要求数据按32字节（8个FP32）对齐，以保证向量指令效率
+     * @details 
      */
     __aicore__ inline uint32_t AlignToBlock(uint32_t elementNum);
     
@@ -365,6 +365,7 @@ public:
     uint32_t frontCoreNum_ = 0;      // 第一阶段使用的core数
     uint32_t onceMaxElements_ = 0;   // 多路归并时每路最大处理元素数（受UB限制）
     uint32_t vfLenFp32_ = 0;         // 向量寄存器长度（FP32个数）
+    uint32_t blockUbSize_ = 32;      // UB块大小（字节），默认32字节，从硬件获取实际值
     
     // ============================================================================
     // 多级归并状态变量
@@ -404,7 +405,12 @@ public:
 template <bool IS_DESCEND, typename INDEX_TYPE>
 __aicore__ inline uint32_t MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::AlignToBlock(uint32_t elementNum)
 {
-    return (elementNum + FP32_BLOCK_UB - 1) / FP32_BLOCK_UB * FP32_BLOCK_UB;
+    // 使用实际的 blockUbSize 计算对齐（FP32元素个数）
+    uint32_t blockElemNum = blockUbSize_ / FP32_BYTES;
+    if (blockElemNum == 0) {
+        blockElemNum = FP32_BLOCK_UB;  // 回退到默认值
+    }
+    return (elementNum + blockElemNum - 1) / blockElemNum * blockElemNum;
 }
 
 template <bool IS_DESCEND, typename INDEX_TYPE>
@@ -426,11 +432,12 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::Init(
 {
     blockIdx_ = GetBlockIdx();
     pipe_ = pipe;
-    outputLastDimValue_ = tilingData->lastDimTileNum;
+    outputLastDimValue_ = tilingData->lastAxisNum;  // 使用 lastAxisNum 获取排序轴总元素数
     numTileData_ = tilingData->numTileDataSize;
     frontCoreNum_ = tilingData->lastDimNeedCore;
     onceMaxElements_ = tilingData->keyParams0 / FP32_DEAL_NUM_ONCE * FP32_DEAL_NUM_ONCE;
     vfLenFp32_ = Ops::Base::GetVRegSize() / FP32_BYTES;
+    blockUbSize_ = Ops::Base::GetUbBlockSize();
     
     // Batch 处理参数（新增）
     batchNum_ = tilingData->unsortedDimNum;          // 总 batch 数
@@ -556,10 +563,41 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::Process(
             workspaceOutput_ = workspaceGm_[1 - workSpaceFlag_];
             SortInMultiCore();
             currentCoreNum = (listNum_ + FP32_MERGE_MAX_LISTS - 1) / FP32_MERGE_MAX_LISTS;
-            remainListNum = listNum_ - (currentCoreNum - 1) * FP32_MERGE_MAX_LISTS;
-            currentTailElements_ = currentElements_ * (remainListNum - 1) + currentTailElements_;
+            
+            // 计算新的列表大小
+            // 每轮归并后，每个输出列表的大小 = 输入列表数 * 每个输入列表的大小
+            uint32_t fullGroups = listNum_ / FP32_MERGE_MAX_LISTS;  // 满4路的组数
+            remainListNum = listNum_ - fullGroups * FP32_MERGE_MAX_LISTS;  // 最后一组的列表数
+            
+            // 新的普通列表大小 = 4路归并后的元素数
+            uint32_t newElementSize = currentElements_ * FP32_MERGE_MAX_LISTS;
+            
+            // 更新 tail 列表大小（最后一组可能不满4路）
+            if (remainListNum > 0) {
+                // 最后一组有 remainListNum 个输入列表
+                // 尾列表大小 = (remainListNum - 1) * currentElements_ + currentTailElements_（如果是最后一组）
+                // 或者 = remainListNum * currentElements_（如果不是最后一组但不满4路）
+                if (fullGroups == 0) {
+                    // 只有一组且不满4路
+                    currentTailElements_ = (remainListNum - 1) * currentElements_ + currentTailElements_;
+                } else {
+                    // 有满组，最后一组不满
+                    uint32_t lastGroupTailIdx = (fullGroups - 1) * FP32_MERGE_MAX_LISTS + (FP32_MERGE_MAX_LISTS - 1);
+                    if (lastGroupTailIdx == listNum_ - 1) {
+                        // 原来的 tail 在最后一组
+                        currentTailElements_ = (remainListNum - 1) * currentElements_ + currentTailElements_;
+                    } else {
+                        // 原来的 tail 不在最后一组，新 tail 是满的
+                        currentTailElements_ = remainListNum * currentElements_;
+                    }
+                }
+            } else {
+                // 都是满组
+                currentTailElements_ = newElementSize;
+            }
+            
+            currentElements_ = newElementSize;
             listNum_ = currentCoreNum;
-            currentElements_ = currentElements_ * FP32_MERGE_MAX_LISTS;
             workSpaceFlag_ = (workSpaceFlag_ + 1) % 2;
         }
         
@@ -842,7 +880,10 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::CopyOutM
 template <bool IS_DESCEND, typename INDEX_TYPE>
 __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::FinalSortAndCopy()
 {
-    if (blockIdx_ == 0) {
+    // 每个 batch 的 0 号 core 执行最终归并
+    // localCoreIdx = blockIdx_ % corePerBatch_
+    uint32_t localCoreIdx = blockIdx_ % corePerBatch_;
+    if (localCoreIdx == 0) {
         FinalSortInit();
         for (; allRemainElements_ > 0;) {
             CopyInMultiCore();
