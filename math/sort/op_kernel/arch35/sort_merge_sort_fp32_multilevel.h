@@ -355,6 +355,10 @@ public:
     TPipe *pipe_;                    // TPipe指针
     uint32_t blockIdx_ = 0;          // 当前block索引
     
+    // GM基地址保存（用于batch偏移计算）
+    uint64_t outValueBaseAddr_ = 0;      // 输出值GM基地址
+    uint64_t outIndexBaseAddr_ = 0;      // 输出索引GM基地址
+    
     // Tiling参数（由host侧计算传入）
     uint32_t numTileData_ = 0;       // 每个core每轮处理的元素数
     uint32_t outputLastDimValue_ = 0; // 排序轴总元素数
@@ -392,6 +396,7 @@ public:
     uint32_t corePerBatch_ = 0;         // 每 batch 需要的 core 数
     uint32_t singleBatchWorkspaceSize_ = 0; // 每个 batch 的 workspace 大小（float 为单位）
     int64_t currentBatchBaseOffset_ = 0; // 当前 batch 在 GM 中的基地址偏移
+    uint64_t workspaceBaseAddr_ = 0;     // workspace 基地址（用于 batch 间偏移计算）
 };
 
 //============================ 实现部分 ============================//
@@ -438,10 +443,17 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::Init(
     outValueGm_.SetGlobalBuffer(reinterpret_cast<__gm__ float*>(value));
     outIndexGm_.SetGlobalBuffer(reinterpret_cast<__gm__ INDEX_TYPE*>(indices));
     
+    // 保存 GM 基地址用于 batch 偏移计算
+    outValueBaseAddr_ = reinterpret_cast<uint64_t>(value);
+    outIndexBaseAddr_ = reinterpret_cast<uint64_t>(indices);
+    
     // 设置workspace（双缓冲）
     // 每个batch的workspace：AlignToBlock(sortAxisNum) * 8 bytes / sizeof(float)
     uint32_t sortBufferSize = 8;  // Sort API需要8字节对齐
     singleBatchWorkspaceSize_ = GetSortLen(outputLastDimValue_) * sortBufferSize / sizeof(float);
+    
+    // 保存 workspace 基地址用于后续 batch 偏移计算
+    workspaceBaseAddr_ = reinterpret_cast<uint64_t>(workSpace);
     
     // workspace 总大小 = 单个batch大小 * 并行batch数
     // tiling侧已分配足够的空间，这里只设置当前block使用的batch的workspace
@@ -527,11 +539,13 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::Process(
         workSpaceFlag_ = 0;  // 重置双缓冲标志
         
         // 设置当前 batch 的 workspace（考虑 batchInWaveIdx 偏移）
-        float* batchWorkSpace = reinterpret_cast<float*>(
-            reinterpret_cast<uint8_t*>(workspaceGm_[0].GetAddr()) + 
-            batchInWaveIdx * singleBatchWorkspaceSize_ * sizeof(float) * 2); // *2 for double buffer
-        workspaceGm_[0].SetGlobalBuffer(reinterpret_cast<__gm__ float*>(batchWorkSpace), singleBatchWorkspaceSize_);
-        workspaceGm_[1].SetGlobalBuffer(reinterpret_cast<__gm__ float*>(batchWorkSpace) + singleBatchWorkspaceSize_, singleBatchWorkspaceSize_);
+        uint64_t batchWorkSpaceOffset = batchInWaveIdx * singleBatchWorkspaceSize_ * sizeof(float) * 2; // *2 for double buffer
+        workspaceGm_[0].SetGlobalBuffer(
+            reinterpret_cast<__gm__ float*>(workspaceBaseAddr_ + batchWorkSpaceOffset), 
+            singleBatchWorkspaceSize_);
+        workspaceGm_[1].SetGlobalBuffer(
+            reinterpret_cast<__gm__ float*>(workspaceBaseAddr_ + batchWorkSpaceOffset + singleBatchWorkspaceSize_ * sizeof(float)), 
+            singleBatchWorkspaceSize_);
         
         // 多级归并循环，直到只剩一个列表
         // 每轮归并：N个列表 -> ceil(N/4)个列表
@@ -555,11 +569,9 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::Process(
         
         // 更新输出地址到当前 batch 的位置
         outValueGm_.SetGlobalBuffer(
-            reinterpret_cast<__gm__ float*>(
-                reinterpret_cast<__gm__ float*>(outValueGm_.GetAddr()) + currentBatchBaseOffset_));
+            reinterpret_cast<__gm__ float*>(outValueBaseAddr_ + currentBatchBaseOffset_ * sizeof(float)));
         outIndexGm_.SetGlobalBuffer(
-            reinterpret_cast<__gm__ INDEX_TYPE*>(
-                reinterpret_cast<__gm__ INDEX_TYPE*>(outIndexGm_.GetAddr()) + currentBatchBaseOffset_));
+            reinterpret_cast<__gm__ INDEX_TYPE*>(outIndexBaseAddr_ + currentBatchBaseOffset_ * sizeof(INDEX_TYPE)));
         
         FinalSortAndCopy();
     }  // end for waveIdx
@@ -915,8 +927,8 @@ __aicore__ inline void MergeSortFp32MultiLevel<IS_DESCEND, INDEX_TYPE>::ExtractA
     } else {
         castIndexQueue_.EnQue(castIndex);
         castIndex = castIndexQueue_.DeQue<uint32_t>();
-        castIndexTemp = castIndex.template ReinterpretCast<int32_t>();
-        DataCopyPad(outIndexGm_[outOffset_], castIndexTemp, copyParamsIndex);
+        // 直接使用 uint32_t 类型的 castIndex，避免与 GlobalTensor<INDEX_TYPE> 类型冲突
+        DataCopyPad(outIndexGm_[outOffset_], castIndex, copyParamsIndex);
         castIndexQueue_.FreeTensor(castIndex);
     }
     
