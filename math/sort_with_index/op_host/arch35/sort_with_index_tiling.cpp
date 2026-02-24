@@ -410,6 +410,8 @@ void SetSortTmpSize1(ge::DataType dataType, uint32_t tileData, bool isDescend, S
 uint32_t ComputeRemainUb1(SortTileInfo &sortTileInfo, uint32_t tileData, uint32_t ubExtra, uint32_t tileFactor)
 {
     uint32_t tmpUb = sortTileInfo.ubSize - (ubExtra + tileFactor * tileData);
+    OP_LOGI("RadixSortTiling", "ComputeRemainUb1 ubSize=%u, ubExtra=%lu, tileFactor=%lu, tileData=%lu, tmpUb=%lu.", 
+        sortTileInfo.ubSize, ubExtra, tileFactor, tileData, tmpUb);
     return tmpUb;
 }
 
@@ -418,7 +420,8 @@ void AdjTmpUb1(SortTileInfo &sortTileInfo, uint32_t tileData, uint32_t ubExtra, 
     uint32_t remainUbNew = ComputeRemainUb1(sortTileInfo, tileData, ubExtra, tileFactor) - sortTileInfo.tmpUbSize;
     remainUbNew = remainUbNew > sortTileInfo.blockUbSize ? (remainUbNew - sortTileInfo.blockUbSize) : uint32_t(0);
     uint32_t alignUbSize = (remainUbNew / sortTileInfo.blockUbSize) * sortTileInfo.blockUbSize;
-    OP_LOGI("RadixSortTiling", "alignUbSize %u, sortTileInfo.tmpUbSize=%lu.", alignUbSize, sortTileInfo.tmpUbSize);
+    OP_LOGI("RadixSortTiling", "alignUbSize %u, sortTileInfo.tmpUbSize=%lu, sortTileInfo.blockUbSize=%lu.", 
+        alignUbSize, sortTileInfo.tmpUbSize, sortTileInfo.blockUbSize);
     sortTileInfo.tmpUbSize = sortTileInfo.tmpUbSize + alignUbSize; // 剩余的ub都给tmpUbsize
 }
 
@@ -446,7 +449,6 @@ bool NeedAdjTileData1(SortTileInfo &sortTileInfo, uint32_t &tileData, uint32_t l
         AdjTmpUb1(sortTileInfo, tileData, ubExtra, tileFactor);
         return true;
     }
-    // tileData, lastDimTileNum, tmpUbSize =  6144, 22, 31232
     if (sortTileInfo.unSortDimNum == int64_t(1) || (lastDimTileNum >= sortTileInfo.maxCoreNum)) {
         // b为1时，尽量均匀分核，同时保证处理的最小的tile_data为1024
         OP_LOGI("RadixSortTiling", "unSortDimNum is 1 and lastDimTileNum greater than allCore");
