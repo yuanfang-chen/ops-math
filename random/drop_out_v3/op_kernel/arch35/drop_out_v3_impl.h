@@ -75,7 +75,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOutVec(
         for (uint8_t randIdx = 0; randIdx < randSize; randIdx++) {
             uint32_t counterTmp[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
             CopyArray<ALG_COUNTER_SIZE>(counterTmp, counter);
-            ThreadMappingAndSkip<STEP, 0>(linearIndex * scal + randIdx * SIZE4, counterTmp, magic, shift, totalThreads);
+            ThreadMappingAndSkip<STEP, 0>((linearIndex + randIdx * SIZE4) * scal, counterTmp, magic, shift, totalThreads);
             float results[ALG_COUNTER_SIZE];
             PhiloxRandomSimt(key, counterTmp, results);
             for (uint8_t i = 0; i < SIZE4; i++) {
