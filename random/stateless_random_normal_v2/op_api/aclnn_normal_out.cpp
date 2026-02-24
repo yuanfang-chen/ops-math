@@ -229,6 +229,8 @@ aclnnStatus CommonLogicGeneralNormal(
     auto meanType = mean->GetDataType();
     auto mulOutType = mulOut->GetDataType();
     if (meanType != mulOutType) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "meanType [%s], mulOutType [%s].",
+                op::ToString(meanType).GetString(), op::ToString(mulOutType).GetString());
       auto promoteType = op::PromoteType(meanType, mulOutType);
       meanCast = l0op::Cast(mean, promoteType, uniqueExecutor.get());
       CHECK_RET(meanCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -241,11 +243,11 @@ aclnnStatus CommonLogicGeneralNormal(
     CHECK_RET(addOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果转换成输出self的数据类型
-    auto castOut = l0op::Cast(addOut, out->GetDataType(), uniqueExecutor.get());
-    CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    // auto castOut = l0op::Cast(addOut, out->GetDataType(), uniqueExecutor.get());
+    // CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出self上，self可能是非连续的tensor
-    auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
+    auto viewCopyResult = l0op::ViewCopy(addOut, out, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，获取计算过程中需要使用的workspace大小
