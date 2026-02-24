@@ -80,7 +80,8 @@ bool TransDataTilingAscendC::GetTransFormatAndDType()
     OP_CHECK_NULL_WITH_CONTEXT(context_, dstTd);
     auto srcFormat = static_cast<ge::Format>(ge::GetPrimaryFormat(srcTd->GetStorageFormat()));
     dstFormat = static_cast<ge::Format>(ge::GetPrimaryFormat(dstTd->GetStorageFormat()));
-    dtypeSize = ge::GetSizeByDataType(srcTd->GetDataType());
+    srcDtype_ = srcTd->GetDataType();
+    dtypeSize = ge::GetSizeByDataType(srcDtype_);
 
     std::vector<ge::Format> supportSrcFormat = {ge::FORMAT_ND, ge::FORMAT_NCL, ge::FORMAT_NCHW, ge::FORMAT_NHWC};
     std::vector<ge::Format> supportDstFormat = {ge::FORMAT_FRACTAL_NZ, ge::FORMAT_FRACTAL_NZ_C0_16,
@@ -125,6 +126,10 @@ bool TransDataTilingAscendC::CalcC0Size()
         return false);
 
     c0_ = tmpC0;
+    if (srcDtype_ == DT_FLOAT4_E2M1) {
+        // 当作u8处理，c0缩小一半
+        c0_ = c0_ >> 1;
+    }
     return true;
 }
 
@@ -148,6 +153,10 @@ void TransDataTilingAscendC::CalcNCSize()
     auto dimCnt = inShape.GetDimNum();
     n_ = inShape.GetDim(dimCnt - nTwo);
     c_ = inShape.GetDim(dimCnt - 1);
+    if (srcDtype_ == DT_FLOAT4_E2M1) {
+        // 当作u8处理，c缩小一半
+        c_ = c_ >> 1;
+    }
 }
 
 void TransDataTilingAscendC::CalcTilingKey()

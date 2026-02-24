@@ -21,17 +21,17 @@
  public:
      const std::vector<ge::DataType> dType = {ge::DT_INT8, ge::DT_UINT8, ge::DT_INT16, ge::DT_UINT16, ge::DT_FLOAT16,
                                               ge::DT_BF16, ge::DT_INT32, ge::DT_UINT32, ge::DT_FLOAT, ge::DT_FLOAT,
-                                              ge::DT_FLOAT, ge::DT_FLOAT8_E4M3FN};
+                                              ge::DT_FLOAT, ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT4_E2M1};
      const std::vector<ge::Format> srcFormat = {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
                                                 ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
                                                 ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
-                                                ge::FORMAT_ND, ge::FORMAT_ND};
+                                                ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
      const std::vector<ge::Format> dstFormat = {
          ge::FORMAT_FRACTAL_NZ,       ge::FORMAT_FRACTAL_NZ,       ge::FORMAT_FRACTAL_NZ,
          ge::FORMAT_FRACTAL_NZ,       ge::FORMAT_FRACTAL_NZ,       ge::FORMAT_FRACTAL_NZ,
          ge::FORMAT_FRACTAL_NZ_C0_16, ge::FORMAT_FRACTAL_NZ_C0_16, ge::FORMAT_FRACTAL_NZ_C0_16, ge::FORMAT_FRACTAL_NZ,
-         ge::FORMAT_FRACTAL_NZ_C0_32, ge::FORMAT_FRACTAL_NZ};
- 
+         ge::FORMAT_FRACTAL_NZ_C0_32, ge::FORMAT_FRACTAL_NZ,       ge::FORMAT_FRACTAL_NZ_C0_32};
+
      explicit TransData(const char* name) : OpDef(name)
      {
          this->Input("src").ParamType(REQUIRED).DataType(dType).Format(srcFormat).UnknownShapeFormat(srcFormat);
@@ -41,7 +41,7 @@
          this->Attr("src_subformat").AttrType(OPTIONAL).Int(0);
          this->Attr("dst_subformat").AttrType(OPTIONAL).Int(0);
          this->Attr("groups").AttrType(OPTIONAL).Int(1);
- 
+
          OpAICoreConfig aicore_config;
          aicore_config.DynamicCompileStaticFlag(true)
              .DynamicFormatFlag(false)
@@ -49,10 +49,10 @@
              .DynamicShapeSupportFlag(true)
              .NeedCheckSupportFlag(false)
              .ExtendCfgInfo("opFile.value", "trans_data_apt");
- 
+
          this->AICore().AddConfig("ascend950", aicore_config);
      }
  };
- 
+
  OP_ADD(TransData);
  }  // namespace ops
