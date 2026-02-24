@@ -60,7 +60,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::Init(GM_ADDR p)
 template <typename T>
 __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOutVec(
     __gm__ volatile T *inputGM, __gm__ volatile T *outputGM, __gm__ volatile uint8_t *maskGM, uint64_t totalThreads, uint64_t magic, uint64_t shift, 
-    int64_t elementNum, int64_t seed, int64_t offset, float p, int64_t vec)
+    int64_t elementNum, int64_t seed, int64_t offset, float p, int64_t vec, int64_t scal)
 {
     uint32_t key[ALG_KEY_SIZE] = {0, 0};
     uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
@@ -75,7 +75,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOutVec(
         for (uint8_t randIdx = 0; randIdx < randSize; randIdx++) {
             uint32_t counterTmp[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
             CopyArray<ALG_COUNTER_SIZE>(counterTmp, counter);
-            ThreadMappingAndSkip<STEP, 0>(linearIndex + randIdx * SIZE4, counterTmp, magic, shift, totalThreads);
+            ThreadMappingAndSkip<STEP, 0>(linearIndex * scal + randIdx * SIZE4, counterTmp, magic, shift, totalThreads);
             float results[ALG_COUNTER_SIZE];
             PhiloxRandomSimt(key, counterTmp, results);
             for (uint8_t i = 0; i < SIZE4; i++) {
@@ -171,17 +171,20 @@ __aicore__ inline void DropOutV3Impl<T, U>::Process(
         uint64_t magic, shift;
         GetUintDivMagicAndShift(magic, shift, totalThreads);
         int64_t vec = 2;
+        int64_t scal = 1;
         if (tilingData->elementNum % SIZE16 == 0) {
             vec = SIZE16;
         } else if (tilingData->elementNum % SIZE8 == 0) {
             vec = SIZE8;
         } else if (tilingData->elementNum % SIZE4 == 0) {
             vec = SIZE4;
+        } else {
+            scal = 2;
         }
 
         AscendC::Simt::VF_CALL<SimtDropOutVec<T>>(AscendC::Simt::Dim3(CORE_THREAD_NUM),
             (__gm__ volatile T*)x, (__gm__ volatile T*)y, (__gm__ volatile uint8_t*)mask,
-            totalThreads, magic, shift, tilingData->elementNum, tilingData->key, tilingData->counter, prob_, vec);
+            totalThreads, magic, shift, tilingData->elementNum, tilingData->key, tilingData->counter, prob_, vec, scal);
     } else {
         uint64_t blockNums = ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS < SIZE624) ? 
             ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS) : SIZE624; 
