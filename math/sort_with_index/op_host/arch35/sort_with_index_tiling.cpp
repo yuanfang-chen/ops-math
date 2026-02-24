@@ -251,8 +251,9 @@ uint32_t ComputeRemainUbSize(SortTileInfo &sortTileInfo, uint32_t tileData)
         ubExtra = UB_CONST_INT64;
         tileFactor = CONST_14 + sortTileInfo.dtypeSize;
     } else {
+        // 排序轴未超过int32范围
         ubExtra = UB_CONST_INT32;
-        tileFactor = CONST_10 + sortTileInfo.dtypeSize;
+        tileFactor = CONST_14 + sortTileInfo.dtypeSize;
     }
     uint32_t tmpUb = sortTileInfo.ubSize - (ubExtra + tileFactor * tileData);
     OP_LOGI("RadixSortTiling", "tileFactor=%u, ubSize=%u, ubExtra=%u, tmpUb=%u.", tileFactor, sortTileInfo.ubSize, ubExtra, tmpUb);
@@ -416,7 +417,7 @@ void AdjTmpUb1(SortTileInfo &sortTileInfo, uint32_t tileData, uint32_t ubExtra, 
     uint32_t remainUbNew = ComputeRemainUb1(sortTileInfo, tileData, ubExtra, tileFactor) - sortTileInfo.tmpUbSize;
     remainUbNew = remainUbNew > sortTileInfo.blockUbSize ? (remainUbNew - sortTileInfo.blockUbSize) : uint32_t(0);
     uint32_t alignUbSize = (remainUbNew / sortTileInfo.blockUbSize) * sortTileInfo.blockUbSize;
-    OP_LOGI("RadixSortTiling", "alignUbSize %u", alignUbSize);
+    OP_LOGI("RadixSortTiling", "alignUbSize %u, sortTileInfo.tmpUbSize=%lu.", alignUbSize, sortTileInfo.tmpUbSize);
     sortTileInfo.tmpUbSize = sortTileInfo.tmpUbSize + alignUbSize; // 剩余的ub都给tmpUbsize
 }
 
@@ -444,6 +445,7 @@ bool NeedAdjTileData1(SortTileInfo &sortTileInfo, uint32_t &tileData, uint32_t l
         AdjTmpUb1(sortTileInfo, tileData, ubExtra, tileFactor);
         return true;
     }
+    // tileData, lastDimTileNum, tmpUbSize =  6144, 22, 31232
     if (sortTileInfo.unSortDimNum == int64_t(1) || (lastDimTileNum >= sortTileInfo.maxCoreNum)) {
         // b为1时，尽量均匀分核，同时保证处理的最小的tile_data为1024
         OP_LOGI("RadixSortTiling", "unSortDimNum is 1 and lastDimTileNum greater than allCore");
@@ -549,21 +551,19 @@ void ComputeWorkSpace1(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     size_t outValueDbWKSize =
         static_cast<size_t>(sortTileInfo.sortAxisNum) * sortTileInfo.unsortedDimParallel * sortTileInfo.dtypeSize;
     outValueDbWKSize = CeilDivMul1<size_t>(int64_t(outValueDbWKSize), int64_t(sortTileInfo.blockUbSize));
-
-    OP_LOGI("RadixSortTiling",
-        "excusiveBinsGmWkSize %lu, globalHistGmWkSize %lu, histTileGmWk %lu,"
-        " xB8GmWkSize %lu, outValueDbWKSize %lu ",
-        excusiveBinsGmWkSize, globalHistGmWkSize, histTileGmWk, xB8GmWkSize, outValueDbWKSize);
     size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    size_t usrSize =
-        excusiveBinsGmWkSize + globalHistGmWkSize + histTileGmWk + xB8GmWkSize + outValueDbWKSize;
+    size_t usrSize = excusiveBinsGmWkSize + globalHistGmWkSize + histTileGmWk + xB8GmWkSize + outValueDbWKSize;
+    OP_LOGI("RadixSortTiling",
+        "excusiveBinsGmWkSize=%lu, globalHistGmWkSize=%lu, histTileGmWk=%lu,"
+        " xB8GmWkSize=%lu, outValueDbWKSize=%lu, usrSize=%lu.",
+        excusiveBinsGmWkSize, globalHistGmWkSize, histTileGmWk, xB8GmWkSize, outValueDbWKSize, usrSize);
     userWorkSpaceSize[0] = usrSize + WORK_SPACE_SIZE;
     return;
 }
 
 void GetRadixSortMoreCoreForSortWithIndex(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 {
-    sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB * CONST_4;
+    sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB;
     uint32_t tileData = ComputeTileData1(sortTileInfo);
     uint32_t lastDimTileNum = CeilDiv1(int64_t(sortTileInfo.sortAxisNum), int64_t(tileData));
     if (sortTileInfo.maxCoreNum <= lastDimTileNum) {
@@ -648,7 +648,8 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     } else {
         tileData = TILE_DATA_NUM;
     }
-    OP_LOGI("[isInInt32Range]", "sortAxisNum: %ld, int32Max: %ld, isInInt32Range: %u, tileData:%u.", sortAxisNum, int32Max, isInInt32Range, tileData);
+    OP_LOGI("[isInInt32Range]", "sortAxisNum: %ld, int32Max: %ld, isInInt32Range: %u, tileData:%u, ubSize=%lu.", 
+        sortAxisNum, int32Max, isInInt32Range, tileData, ubSize);
 
     SortTileInfo sortTileInfo;
     // ub max space
