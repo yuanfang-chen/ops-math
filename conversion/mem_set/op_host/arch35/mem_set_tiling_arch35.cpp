@@ -143,19 +143,20 @@ ge::graphStatus MemSetTilingClass::DoOpTiling()
 ge::graphStatus MemSetTilingClass::GetPlatformInfo()
 {
     auto platformInfo = context_->GetPlatformInfo();
-    if (platformInfo != nullptr) {
-        auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-        aicoreParams_.numBlocks = ascendcPlatform.GetCoreNumAiv();
-        uint64_t ubSizePlatForm;
-        ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
-        aicoreParams_.ubSize = ubSizePlatForm;
-    } else {
+    if(isDynamic_ || platformInfo == nullptr){
         auto compileInfoPtr = reinterpret_cast<const MemSetCompileInfoArch35*>(context_->GetCompileInfo());
         OP_CHECK_IF(
             compileInfoPtr == nullptr, OP_LOGE(context_->GetNodeName(), "compile info is null"),
             return ge::GRAPH_FAILED);
         aicoreParams_.numBlocks = compileInfoPtr->coreNum;
         aicoreParams_.ubSize = compileInfoPtr->ubSize;
+    }
+    else {
+        auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+        aicoreParams_.numBlocks = ascendcPlatform.GetCoreNumAiv();
+        uint64_t ubSizePlatForm;
+        ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
+        aicoreParams_.ubSize = ubSizePlatForm;
     }
     OP_CHECK_IF(aicoreParams_.numBlocks == 0LL, OP_LOGE(context_, "numBlocks is zero"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(aicoreParams_.ubSize == 0LL, OP_LOGE(context_, "ubSize is zero"), return ge::GRAPH_FAILED);
@@ -200,6 +201,13 @@ ge::graphStatus MemSetTilingClass::GetShapeAttrsInfo()
         isGE = true;
     }
     inputCount_ = sizesDim;
+    if(sizesPtr->GetData()[0] <= 0 || inputCount_ == 0){
+        isDynamic_ = true;
+    }
+    if(isDynamic_){
+        inputCount_ = context_->GetComputeNodeInfo()->GetInputsNum() - 1;
+    }
+    OP_LOGD(context_, "dim is %u", inputCount_);
     AllocTilingStruct();
     uint16_t valueIntIndex = 0;
     uint16_t valueFloatIndex = 0;
@@ -224,8 +232,13 @@ ge::graphStatus MemSetTilingClass::GetShapeAttrsInfo()
             floatValue_[i] = valueFloatPtr->GetData()[i * 2]; //这里传进来的参数为64B保存，用float32读取，因此*2
             intValue_[i] = valueIntPtr->GetData()[i];
         }
-        sizes_[i] = sizesPtr->GetData()[i];
-        OP_LOGI(context_, "sizes[%u] is %ld", i, sizes_[i]);
+        if(isDynamic_){
+            auto mem_set_context = reinterpret_cast<ops::AtomicCleanTilingContext*>(context_);
+            sizes_[i] = mem_set_context->GetCleanOutputSize(i);
+        }else {
+            sizes_[i] = sizesPtr->GetData()[i];
+        }
+        OP_LOGI(context_, "dynamic is 【%d】sizes[%u] is %ld", static_cast<int>(isDynamic_), i, sizes_[i]);
         OP_CHECK_IF(
             sizes_[i] % ge::GetSizeByDataType(static_cast<ge::DataType>(listType_[i])) != 0,
             OP_LOGE(
@@ -267,7 +280,6 @@ ge::graphStatus TilingPrepare4MemSetArch35(gert::TilingParseContext* context)
         return ge::GRAPH_FAILED);
 
     OP_LOGD(context->GetNodeName(), "GetCoreNum:%lu, ubSize:%lu.", compileInfo->coreNum, compileInfo->ubSize);
-
     return ge::GRAPH_SUCCESS;
 }
 
