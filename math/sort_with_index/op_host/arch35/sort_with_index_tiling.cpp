@@ -27,6 +27,7 @@ const uint32_t SMALL_TILE_DATA_NUM = 1024;
 const uint32_t TMP_UB = 1024; // 暂预留给sort高级api的大小
 const uint32_t CONST_10 = 10; // int32索引时, 计算各种tensor的乘法因子
 const uint32_t CONST_14 = 14; // int64索引时, 计算各种tensor的乘法因子
+const uint32_t CONST_6 = 6; // int64索引时, 计算各种tensor的乘法因子
 const uint32_t CONST_1 = 1;
 const uint32_t CONST_2 = 2;
 const uint32_t CONST_3 = 3;
@@ -491,17 +492,18 @@ uint32_t ComputeTileData1(SortTileInfo &sortTileInfo)
 {
     uint32_t ubExtra;
     uint32_t tileFactor;
-    if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
+    if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) { // 数据范围超过int32, y2DtypeSize表示索引类型
         ubExtra = UB_CONST_INT64;
-        tileFactor = CONST_14 + sortTileInfo.dtypeSize;
+        tileFactor = CONST_6 + sortTileInfo.dtypeSize + sortTileInfo.y2DtypeSize;
     } else {
         ubExtra = UB_CONST_INT32;
-        tileFactor = CONST_14 + sortTileInfo.dtypeSize;
+        tileFactor = CONST_6 + sortTileInfo.dtypeSize + sortTileInfo.y2DtypeSize;
     }
 
     uint32_t tileData = (sortTileInfo.ubSize - ubExtra) / tileFactor;
     tileData = (tileData / BIN_NUM) * BIN_NUM;
-
+    OP_LOGI("RadixSortTiling", "ubExtra=%u, tileFactor=%u, dtypeSize=%u, y2DtypeSize=%lu, tileData=%lu.", 
+        ubExtra, tileFactor, sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, tileData);
     uint32_t remainUb = ComputeRemainUb1(sortTileInfo, tileData, ubExtra, tileFactor);
     SetSortTmpSize1(ge::DT_UINT8, tileData, false, sortTileInfo);
 
