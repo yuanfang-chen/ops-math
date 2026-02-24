@@ -13,7 +13,7 @@
  * \brief mul dag
  */
 
-#ifndef MUL_DAG_H
+#ifndef MUL_DAG_H 
 #define MUL_DAG_H
 
 #include "atvoss/util/dag.h"
