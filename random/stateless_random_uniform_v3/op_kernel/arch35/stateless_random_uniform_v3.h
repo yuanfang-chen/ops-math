@@ -12,6 +12,7 @@
 
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
+
 namespace StatelessRandom {
 using namespace AscendC;
 
@@ -52,6 +53,7 @@ private:
     static constexpr uint16_t ALG_COUNTER_SIZE = 4;
     static constexpr uint16_t RESULT_ELEMENT_CNT = 4;
     static constexpr uint32_t INT32_ONE_REPEAT = Ops::Base::GetVRegSize() / sizeof(int32_t);
+    static constexpr uint32_t INT16_ONE_REPEAT = Ops::Base::GetVRegSize() / sizeof(int16_t);
 
     GlobalTensor<T> outputGm_;
     TBuf<QuePosition::VECCALC> philoxQueBuf_;
@@ -68,8 +70,8 @@ private:
     uint32_t ubLoopCnt_ = 0;
     uint32_t key_[ALG_KEY_SIZE] = {0};
     uint32_t counter_[ALG_COUNTER_SIZE] = {0};
-    double from_ = 0.0;
-    double to_ = 0.0;
+    float from_ = 0.0;
+    float to_ = 0.0;
     T scaleFrom_ = static_cast<T>(0.0);
     T scaleTo_ = static_cast<T>(0.0);
     T scaleDiff_ = static_cast<T>(0.0);
@@ -77,3 +79,4 @@ private:
     static constexpr MicroAPI::CastTrait castTraitTf = {
         MicroAPI::RegLayout::ZERO, MicroAPI::SatMode::NO_SAT, MicroAPI::MaskMergeMode::ZEROING};
 };
+}
