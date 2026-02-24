@@ -229,6 +229,8 @@ aclnnStatus CommonLogicGeneralNormal(
     auto meanType = mean->GetDataType();
     auto mulOutType = mulOut->GetDataType();
     if (meanType != mulOutType) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "meanType [%s], mulOutType [%s].",
+                op::ToString(meanType).GetString(), op::ToString(mulOutType).GetString());
       auto promoteType = op::PromoteType(meanType, mulOutType);
       meanCast = l0op::Cast(mean, promoteType, uniqueExecutor.get());
       CHECK_RET(meanCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
