@@ -70,12 +70,13 @@ private:
     std::vector<float> floatValue_;
     std::vector<int16_t> listType_;
     std::vector<int16_t> useCore_;
-    std::vector<uint64_t> sizes_;
+    std::vector<int64_t> sizes_;
     uint16_t cacheLineSize_;
     uint16_t needCore_;
     int halfUbSize_;
     uint16_t inputCount_;
     uint16_t TilingKey_;
+    bool isDynamic_ = false;
 };
 
 } // namespace optiling

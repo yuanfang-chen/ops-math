@@ -200,6 +200,13 @@ ge::graphStatus MemSetTilingClass::GetShapeAttrsInfo()
         isGE = true;
     }
     inputCount_ = sizesDim;
+    if(sizesPtr->GetData()[0] <= 0 || inputCount_ == 0){
+        isDynamic_ = true;
+    }
+    OP_LOGD(context_, "dim is %u", inputCount_);
+    if(isDynamic_){
+        inputCount_ = context_->GetComputeNodeInfo()->GetInputsNum() - 1;
+    }
     AllocTilingStruct();
     uint16_t valueIntIndex = 0;
     uint16_t valueFloatIndex = 0;
@@ -224,8 +231,13 @@ ge::graphStatus MemSetTilingClass::GetShapeAttrsInfo()
             floatValue_[i] = valueFloatPtr->GetData()[i * 2]; //这里传进来的参数为64B保存，用float32读取，因此*2
             intValue_[i] = valueIntPtr->GetData()[i];
         }
-        sizes_[i] = sizesPtr->GetData()[i];
-        OP_LOGI(context_, "sizes[%u] is %ld", i, sizes_[i]);
+        if(isDynamic_){
+            auto mem_set_context = reinterpret_cast<ops::AtomicCleanTilingContext*>(context_);
+            sizes_[i] = mem_set_context->GetCleanOutputSize(i);
+        }else {
+            sizes_[i] = sizesPtr->GetData()[i];
+        }
+        OP_LOGI(context_, "dynamic is 【%d】sizes[%u] is %ld", static_cast<int>(isDynamic_), i, sizes_[i]);
         OP_CHECK_IF(
             sizes_[i] % ge::GetSizeByDataType(static_cast<ge::DataType>(listType_[i])) != 0,
             OP_LOGE(
@@ -267,7 +279,6 @@ ge::graphStatus TilingPrepare4MemSetArch35(gert::TilingParseContext* context)
         return ge::GRAPH_FAILED);
 
     OP_LOGD(context->GetNodeName(), "GetCoreNum:%lu, ubSize:%lu.", compileInfo->coreNum, compileInfo->ubSize);
-
     return ge::GRAPH_SUCCESS;
 }
 
