@@ -47,7 +47,7 @@ static ge::graphStatus GroupedBiasAddGradInferShape(gert::InferShapeContext* con
         gradBiasShape->SetDimNum(GRAD_BIAS_SHAPE_SIZE);
         gradBiasShape->SetDim(0, OTHER_SHAPE);
         gradBiasShape->SetDim(1, OTHER_SHAPE);
-        return ge::GRAPH_SUCCESS;
+        return ge::GRAPH_SUCCESS; 
     }
 
     const gert::Shape* groupIdxShape = context->GetOptionalInputShape(INDEX_GROUP_IDX);

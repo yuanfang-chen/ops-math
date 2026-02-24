@@ -43,7 +43,7 @@ private:
     TBuf<QuePosition::VECCALC> sortedTemp_;
     TBuf<QuePosition::VECCALC> groupIndex_;
 
-    uint32_t sortedElemAlign_{0};
+    uint32_t sortedElemAlign_{0}; 
 };
 
 template <typename T, typename G, const uint32_t USE_TYPE>

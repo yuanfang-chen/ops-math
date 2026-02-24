@@ -28,7 +28,7 @@ struct BaseInfoParams {
 
     // platformInfo
     uint32_t vectorCoreNum{0};
-    uint64_t ubSize{0};
+    uint64_t ubSize{0}; 
 
     // shapeInfo
     int64_t gradYDimNum{0};

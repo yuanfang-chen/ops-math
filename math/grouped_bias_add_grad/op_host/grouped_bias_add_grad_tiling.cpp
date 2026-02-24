@@ -42,7 +42,7 @@ ge::graphStatus GroupedBiasAddGradTiling::GetPlatformInfo()
     OP_CHECK_IF(
         (baseInfoOp_.ubSize <= 0),
         OP_LOGE(nodeName_, "GroupedBiasAddGradTiling get ub size is less than or equal to 0."),
-        return ge::GRAPH_FAILED);
+        return ge::GRAPH_FAILED); 
 
     baseInfoOp_.ubSize -= RESERVED_UB_SIZE;
 

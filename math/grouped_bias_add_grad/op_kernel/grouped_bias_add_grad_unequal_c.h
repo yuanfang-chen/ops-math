@@ -39,7 +39,7 @@ private:
     GlobalTensor<int32_t> groupIdxGm_;
     TQue<QuePosition::VECIN, 1> groupIntervalInQue_;
     TQue<QuePosition::VECIN, 1> groupIdxInQue_;
-    uint32_t groupIdxAlign_{0};
+    uint32_t groupIdxAlign_{0}; 
 };
 
 template <typename T, typename G, const uint32_t USE_TYPE>
