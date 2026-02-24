@@ -233,7 +233,7 @@ inline static bool CheckInputShapeSame(vector<vector<int64_t>>& tensorList)
 
 inline static ge::graphStatus CalcBaseTilingParam(const gert::TilingContext* context, ConcatTilingParam& param)
 {
-    auto compileInfo = reinterpret_cast<const ConcatDCompileInfo*>(context->GetCompileInfo());
+    const ConcatDCompileInfo* compileInfo = static_cast<const ConcatDCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     param.totalCoreNum = min(static_cast<int64_t>(compileInfo->totalCoreNum), TILING_ARRAY_LENGTH);
     if (compileInfo->totalCoreNum > TILING_ARRAY_LENGTH) {
@@ -1288,7 +1288,6 @@ ge::graphStatus CheckNonContiguous(gert::TilingContext* context, ConcatTilingPar
         bool isViewI = context->DynamicInputIsView(inputIdx, i);
         auto nonStrideI = context->GetDynamicInputStride(inputIdx, i);
         if (isViewI && nonStrideI != nullptr && nonStrideI->GetDimNum() > 0) {
-            // 非连续校验除stridedim外，其他必须连续
             OP_CHECK_IF(nonStrideI->GetStride(param.tensorList[i].size() - 1) != 1,
                 OP_LOGE(context->GetNodeName(),
                 "non contiguous scenarious, only the axis immediately preceding the concat dim is allowed to be non contiguous, while all other axis must be contiguous."),

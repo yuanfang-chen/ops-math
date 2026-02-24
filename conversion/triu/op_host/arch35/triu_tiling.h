@@ -24,8 +24,6 @@
 #include "assert.h"
 #include "op_host/tiling_util.h"
 
-using namespace Ops::Math::OpTiling;
-using namespace Ops::Base;
 
 namespace optiling {
 
@@ -165,7 +163,7 @@ ge::graphStatus Tiling4Trilu(gert::TilingContext* context)
 {
     OP_LOGD(context->GetNodeName(), "Tiling4Tril in");
 
-    auto compileInfo = reinterpret_cast<const TriluCompileInfo*>(context->GetCompileInfo());
+    const TriluCompileInfo* compileInfo = static_cast<const TriluCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto params = context->GetTilingData<TriluTilingParams>();
     OP_CHECK_NULL_WITH_CONTEXT(context, params);
