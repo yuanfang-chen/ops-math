@@ -149,7 +149,7 @@ static aclnnStatus CheckParams(const aclTensor *self, int64_t numsamples, bool r
 }
 
 const aclTensor *GetRandomUniformReplaceMent(const aclTensor *selfContiguous, int64_t numsamples,
-                                  const int64_t *randomParams, aclOpExecutor *executor)
+                                  const int64_t seed, const int64_t offset, aclOpExecutor *executor)
 {
   const int64_t randAShape[] = {numsamples};
   auto randAShapeArray = executor->AllocIntArray(randAShape, 1);
@@ -157,14 +157,14 @@ const aclTensor *GetRandomUniformReplaceMent(const aclTensor *selfContiguous, in
   if (!IsRegBase()) {
     auto low = executor->AllocScalar(0.0f);
     auto high = executor->AllocScalar(1.0f);
-    randomUniform = l0op::DSARandomUniform(randAShapeArray, *randomParams, *(randomParams + 1), low, high, executor);
+    randomUniform = l0op::DSARandomUniform(randAShapeArray, seed, offset, low, high, executor);
   } else {
     int32_t alg = 1;
     op::Shape shape;
     op::ToShape(randAShapeArray->GetData(), randAShapeArray->Size(), shape);
     auto randAShapeTensor = executor->AllocTensor(shape, selfContiguous->GetDataType(), selfContiguous->GetViewFormat());
     CHECK_RET(randAShapeTensor != nullptr, nullptr);
-    randomUniform = l0op::StatelessRandomUniformV2(randAShapeTensor, *randomParams, *(randomParams + 1), alg, executor);
+    randomUniform = l0op::StatelessRandomUniformV2(randAShapeTensor, seed, offset, alg, executor);
   }
   CHECK_RET(randomUniform != nullptr, nullptr);
   return randomUniform;
@@ -382,7 +382,7 @@ aclnnStatus aclnnMultinomialGetWorkspaceSize(const aclTensor *self, int64_t nums
                                                 uniqueExecutor.get());
   } else {
     // RandomUniform, shape = {1, ..., 1, numsamples}
-    auto randomUniform = GetRandomUniformReplaceMent(selfContiguous, numsamples, randomParams, uniqueExecutor.get());
+    auto randomUniform = GetRandomUniformReplaceMent(selfContiguous, numsamples, seed, offset, uniqueExecutor.get());
     CHECK_RET(randomUniform != nullptr, ACLNN_ERR_PARAM_NULLPTR);
     multinomialOut=RunMultinomialReplaceMent(selfContiguous,
                                               numsamples,
