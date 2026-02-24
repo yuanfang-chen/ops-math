@@ -41,5 +41,5 @@ static graphStatus InferShapeStatelessRandomUniformV2(gert::InferShapeContext* c
     return ops::randomCommon::CommonInferShape(context, inputMap, outputMap, mode);
 }
 IMPL_OP_INFERSHAPE(StatelessRandomUniformV2).InputsDataDependency({0}).InferShape(InferShapeStatelessRandomUniformV2);
-
+IMPL_OP_INFERSHAPE(StatelessRandomUniformV3).InputsDataDependency({0}).InferShape(InferShapeStatelessRandomUniformV2);
 } // namespace ops
