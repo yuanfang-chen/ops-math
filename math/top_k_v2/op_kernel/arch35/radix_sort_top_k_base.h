@@ -59,6 +59,8 @@ protected:
     TQue<QuePosition::VECIN, 1> inputXQue_;
     TQue<QuePosition::VECOUT, 1> valuesQue_;
     TQue<QuePosition::VECOUT, 1> indicesQue_;
+    TQue<QuePosition::VECOUT, 1> valuesTmpQue_;
+    TQue<QuePosition::VECOUT, 1> indicesTmpQue_;
     TBuf<TPosition::VECCALC> indicesOutTbuf_;
 
     // Memory of API in pipe
