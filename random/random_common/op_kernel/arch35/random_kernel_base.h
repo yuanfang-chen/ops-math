@@ -33,6 +33,8 @@ static constexpr float DOUBLE_MULTIPLE = 2.0f;
 
 static constexpr int IDX_2 = 2;
 static constexpr int IDX_3 = 3;
+static constexpr int32_t CONTINUOUS_USE = 0;
+static constexpr int32_t DIS_CONTINUOUS_USE = 1;
 static constexpr uint32_t PHILOX_W32_A = 0x9E3779B9;
 static constexpr uint32_t PHILOX_W32_B = 0xBB67AE85;
 static constexpr uint32_t PHILOX_M4X32_A = 0xD2511F53;
@@ -315,8 +317,8 @@ __aicore__ inline void CopyArray(uint32_t* dst, const uint32_t* src)
 {
     if(++counter[0]) return;
     if(++counter[1]) return;
-    if(++counter[2]) return;
-    ++counter[3];
+    if(++counter[IDX_2]) return;
+    ++counter[IDX_3];
 }
 
  __aicore__ inline void SkipLo(uint32_t* counter, uint64_t n)
@@ -331,8 +333,8 @@ __aicore__ inline void CopyArray(uint32_t* dst, const uint32_t* src)
     counter[1] += nhi;
     if (nhi <= counter[1]) 
         return;
-    if (++counter[2]) return;
-    ++counter[3];
+    if (++counter[IDX_2]) return;
+    ++counter[IDX_3];
 }
 
  __aicore__ inline void SkipHi(uint32_t* counter, uint64_t n)
@@ -340,11 +342,11 @@ __aicore__ inline void CopyArray(uint32_t* dst, const uint32_t* src)
     const uint32_t countLo = static_cast<uint32_t>(n);
         uint32_t countHi = static_cast<uint32_t>(n >> RIGHT_SHIFT);
 
-    counter[2] += countLo;
-    if (counter[2] < countLo) {
+    counter[IDX_2] += countLo;
+    if (counter[IDX_2] < countLo) {
         countHi++;
     }
-    counter[3] += countHi;
+    counter[IDX_3] += countHi;
 }
 
  __aicore__ inline void FlashCounter(uint64_t globalThreadIdx, uint64_t offset, uint32_t* counter)
@@ -353,19 +355,19 @@ __aicore__ inline void CopyArray(uint32_t* dst, const uint32_t* src)
     SkipLo(counter, offset);
  }
 
- __aicore__ inline void PhiloxAlgParsInit(uint32_t* key, uint32_t* counter, int64_t seed, int64_t offset)  // todo int64  or uint64
+ __aicore__ inline void PhiloxAlgParsInit(uint32_t* key, uint32_t* counter, int64_t seed, int64_t offset)
  {
     key[0] = static_cast<uint32_t>(seed);
-    key[1] = static_cast<uint32_t>(seed >> 32);
+    key[1] = static_cast<uint32_t>(seed >> RIGHT_SHIFT);
 
     SkipLo(counter, offset);
  }
 
-__aicore__ inline void MultiplyHighLow(uint32_t a, uint32_t b, uint32_t* result_low, uint32_t* result_high)
+__aicore__ inline void MultiplyHighLow(uint32_t a, uint32_t b, uint32_t* resultLow, uint32_t* resultHigh)
 {
     const uint64_t product = static_cast<uint64_t>(a) * b;
-    *result_low = static_cast<uint32_t>(product);
-    *result_high = static_cast<uint32_t>(product >> RIGHT_SHIFT);
+    *resultLow = static_cast<uint32_t>(product);
+    *resultHigh = static_cast<uint32_t>(product >> RIGHT_SHIFT);
 }
 
 __aicore__ inline void Philox4x32Round(uint32_t* counter, const uint32_t* key)
@@ -378,7 +380,7 @@ __aicore__ inline void Philox4x32Round(uint32_t* counter, const uint32_t* key)
     uint32_t hi1;
     MultiplyHighLow(PHILOX_M4X32_B, counter[IDX_2], &lo1, &hi1);
 
-    uint32_t result[ALG_COUNTER_SIZE];  // todo 依赖编译器优化
+    uint32_t result[ALG_COUNTER_SIZE];
     result[0] = hi1 ^ counter[1] ^ key[0];
     result[1] = lo1;
     result[IDX_2] = hi0 ^ counter[IDX_3] ^ key[1];
@@ -434,10 +436,22 @@ __aicore__ inline void PhiloxRandomSimt(const uint32_t* key, const uint32_t* cou
     }
 }
 
-__aicore__ inline void ThreadMappingAndSkip(int64_t idx, uint32_t* counter, int32_t STEP, int32_t GRIDDIM, int32_t BLOCKDIM)
-{
-    int64_t globalThreadIdx = idx / STEP % (GRIDDIM * BLOCKDIM);   // todo  快除
-    int64_t repeat = idx / STEP / (GRIDDIM * BLOCKDIM);
+// 除数 (gridDimx * blockDim) 使用uint64快除接口， 提升性能
+template <int32_t STEP, int32_t ARANGE_MODE>
+__aicore__ inline void ThreadMappingAndSkip(uint64_t idx, uint32_t* counter, uint64_t magic, uint64_t shift , uint64_t totalThreads)
+{   
+    uint64_t idxTmp = idx / STEP; 
+    uint64_t globalThreadIdx = 0;
+    uint64_t repeat = Simt::UintDiv(idxTmp, magic, shift);;
+    // 排列方式 0000 1111 ...0000 1111
+    if constexpr(ARANGE_MODE == CONTINUOUS_USE) {
+        globalThreadIdx = idxTmp - repeat * totalThreads;
+    } else {
+        // 排列方式 0123 4567 ... 0123 4567 ...
+        auto repeatTmp = Simt::UintDiv(idx, magic, shift);
+        globalThreadIdx = idx - repeatTmp * totalThreads;
+    }
+
     FlashCounter(globalThreadIdx, repeat, counter);
 }
 
@@ -446,12 +460,29 @@ __aicore__ inline void ThreadMappingAndSkip(int64_t idx, uint32_t* counter, int3
         uint32_t key[ALG_KEY_SIZE] = {0, 0};
         uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
         PhiloxAlgParsInit(key, counter, seed, offset);
+        int32_t step = 4;
+
+        uint64_t totalThreads = gridDimx(动态计算) * blockDim（固定值）;
+        uint64_t magic, shift;
+        GetUintDivMagicAndShift(magic, shift, totalThreads);
+        // 方式1：
         for (int64_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * step; i < outputLength;
             i += Simt::GetBlockNum() * Simt::GetThreadNum() * step)
          {
             uint32_t results[ALG_COUNTER_SIZE];   // 或者 float类型
-            ThreadMappingAndSkip<STEP, GRIDDIM, BLOCKDIM>(i, counter);
+            ThreadMappingAndSkip<step, CONTINUOUS_USE>(i, counter, magic, shift, totalThreads);
             PhiloxRandomSimt(key, counter, results);
+            // 使用results 对连续的4个索引做操作
+         }
+
+        // 方式2：
+        for (int64_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()); i < outputLength;
+            i += Simt::GetBlockNum() * Simt::GetThreadNum() * step)
+         {
+            uint32_t results[ALG_COUNTER_SIZE];   // 或者 float类型
+            ThreadMappingAndSkip<step, DIS_CONTINUOUS_USE>(i, counter, magic, shift, totalThreads);
+            PhiloxRandomSimt(key, counter, results);
+            // 使用results 对非连续的4个索引做操作，stride为totalThreads
          }
 */ 
 
