@@ -48,6 +48,7 @@ static constexpr uint64_t COUNTER_IDX_3 = 3;
 static constexpr uint64_t DIVISOR = 2;
 
 static constexpr int64_t CORE_MINIEST_NUM = 256;
+static constexpr uint32_t DCACHE_SIZE = 32 * 1024;
 
 void StatelessBernoulliTiling::Reset()
 {
@@ -361,13 +362,13 @@ inline uint64_t StatelessBernoulliTiling::GetBytePerData(const ge::DataType& dty
 
 static inline int64_t Align256CeilSize(int64_t value)
 {
-    return static_cast<int64_t>((value + CORE_MINEST_NUM - 1) / CORE_MINEST_NUM * CORE_MINEST_NUM);
+    return static_cast<int64_t>((value + CORE_MINIEST_NUM - 1) / CORE_MINIEST_NUM * CORE_MINIEST_NUM);
 }
 
 void StatelessBernoulliTiling::BlockTiling()
 {
     int64_t numOfPerCore = inputSize_;
-    if (inputSize_ > CORE_MINEST_NUM)
+    if (inputSize_ > CORE_MINIEST_NUM)
     {
         numOfPerCore = Align256CeilSize((inputSize_ + coreNum_ - 1) / coreNum_);
         blockNum_ = std::min((inputSize_ + numOfPerCore - 1) / numOfPerCore, coreNum_);
@@ -436,6 +437,7 @@ ge::graphStatus StatelessBernoulliTiling::PostTiling()
     OP_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
     workspaces[0] = workspaceSize_;
     context_->SetBlockDim(blockNum_);
+    context_->SetLocalMemorySize(DCACHE_SIZE);
     context_->SetTilingKey(GetTilingKey());
 
     if (m_tilingData_.GetDataSize() > context_->GetRawTilingData()->GetCapacity()) {

@@ -116,11 +116,11 @@ private:
     ge::DataType inputDtype_;
     ge::DataType outputDtype_;
 
-    uint64_t coreNum_ = 0;
+    uint64_t coreNum_ = 1;
     uint64_t ubSize_ = 0;
     uint64_t inputSize_ = 1;
     uint64_t inputDtypeSize_ = 0;
-    uint64_t blockNum_ = 0;
+    uint64_t blockNum_ = 1;
     uint64_t probTensorSize_ = 0;
     uint64_t outputSize_ = 1;
     uint64_t isProbScalar_ = 1;

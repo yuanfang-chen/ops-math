@@ -18,9 +18,9 @@
 
 #include <cmath>
 #include <limits.h>
-#include "../common/op_kernel/math_util.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
+#include "op_kernel/platform_util.h"
 #include "random_kernel_base.h"
 
 namespace StatelessBernoulli {
@@ -33,31 +33,51 @@ constexpr int32_t STEP = 4;
 
 template <typename Tp, typename To>
 __simt_vf__ __aicore__ LAUNCH_BOUND(PHILOX_THREAD_LAUNCH) inline void PhiloxInt32(
-__gm__ To* outGm, __gm__ Tp* probGm, const StatelessBernoulliTilingData *__restrict tilingData,  uint32_t magic, uint32_t totalThreads)
+__gm__ To* outGm, __gm__ Tp* probGm, int64_t offset, int64_t seed, int64_t outputSize, int64_t isProbScalar,  uint32_t magic, uint32_t shift, uint32_t totalThreads)
 {
-    uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+    uint32_t counterTmp[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
     uint32_t key[ALG_KEY_SIZE] = {0, 0};
-    PhiloxAlgParsInit(key, counter, tilingData->seed, tilingData->offset);
+    PhiloxAlgParsInit(key, counterTmp, seed, offset);
 
     if (isProbScalar == 1) {
-        for (int32_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < tilingData->outputLength; 
+        float probFp32 = 0.0f;
+        if constexpr (!AscendC::IsSameType<Tp, float>::value)
+        {
+            probFp32 = static_cast<float>(probGm[0]);
+        }else {
+            probFp32 = probGm[0];
+        }
+
+        for (int32_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < outputSize; 
         i += Simt::GetBlockNum() * Simt::GetThreadNum() * STEP)
         {
-            float results[ALG_KEY_SIZE] = {0, 0, 0, 0};
-            ThreadMappingAndSkip<Step, 0>(i, counter, matic, shift, totalThreads);
+            uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+            CopyArray<ALG_COUNTER_SIZE>(counter, counterTmp);
+            float results[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+            ThreadMappingAndSkip<STEP, 0>(i, counter, magic, shift, totalThreads);
             PhiloxRandomSimt(key, counter, results);
             for (uint8_t j = 0; j < 4; ++j) {
-                outGm[i+j] = results[j] <= probGm[0] ? 1 : 0;
+                outGm[i+j] = results[j] <= probFp32 ? 1 : 0;
             }
         }
     }else {
-        for (int32_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < tilingData->outputLength; 
+        for (int32_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < outputSize; 
         i += Simt::GetBlockNum() * Simt::GetThreadNum() * STEP)
         {
-            float results[ALG_KEY_SIZE] = {0, 0, 0, 0};
+            uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+            CopyArray<ALG_COUNTER_SIZE>(counter, counterTmp);
+            float results[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+            ThreadMappingAndSkip<STEP, 0>(i, counter, magic, shift, totalThreads);
             PhiloxRandomSimt(key, counter, results);
             for (uint8_t j = 0; j < 4; ++j) {
-                outGm[i+j] = results[j] <= probGm[i+j] ? 1 : 0;
+                float probFp32 = 0.0f;
+                if constexpr (!AscendC::IsSameType<Tp, float>::value)
+                {
+                    probFp32 = static_cast<float>(probGm[i+j]);
+                }else {
+                    probFp32 = probGm[i+j];
+                }
+                outGm[i+j] = results[j] <= probFp32 ? 1 : 0;
             }
         }
     }
@@ -65,28 +85,32 @@ __gm__ To* outGm, __gm__ Tp* probGm, const StatelessBernoulliTilingData *__restr
 
 template <typename Tp, typename To>
 __simt_vf__ __aicore__ LAUNCH_BOUND(PHILOX_THREAD_LAUNCH) inline void PhiloxInt64(
-__gm__ To* outGm, __gm__ Tp* probGm, const StatelessBernoulliTilingData *__restrict tilingData,  uint32_t magic, uint32_t totalThreads)
+__gm__ To* outGm, __gm__ Tp* probGm, int64_t offset, int64_t seed, int64_t outputSize, int64_t isProbScalar,  uint32_t magic, uint32_t shift, uint32_t totalThreads)
 {
-    uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+    uint32_t counterTmp[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
     uint32_t key[ALG_KEY_SIZE] = {0, 0};
-    PhiloxAlgParsInit(key, counter, tilingData->seed, tilingData->offset);
+    PhiloxAlgParsInit(key, counterTmp, seed, offset);
 
     if (isProbScalar == 1) {
-        for (int32_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < tilingData->outputLength; 
+        for (int64_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < outputSize; 
         i += Simt::GetBlockNum() * Simt::GetThreadNum() * STEP)
         {
-            float results[ALG_KEY_SIZE] = {0, 0, 0, 0};
-            ThreadMappingAndSkip<Step, 0>(i, counter, matic, shift, totalThreads);
+            uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+            CopyArray<ALG_COUNTER_SIZE>(counter, counterTmp);
+            float results[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+            ThreadMappingAndSkip<STEP, 0>(i, counter, magic, shift, totalThreads);
             PhiloxRandomSimt(key, counter, results);
             for (uint8_t j = 0; j < 4; ++j) {
                 outGm[i+j] = results[j] <= probGm[0] ? 1 : 0;
             }
         }
     }else {
-        for (int32_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < tilingData->outputLength; 
+        for (int64_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < outputSize; 
         i += Simt::GetBlockNum() * Simt::GetThreadNum() * STEP)
         {
-            float results[ALG_KEY_SIZE] = {0, 0, 0, 0};
+            uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+            CopyArray<ALG_COUNTER_SIZE>(counter, counterTmp);
+            float results[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
             PhiloxRandomSimt(key, counter, results);
             for (uint8_t j = 0; j < 4; ++j) {
                 outGm[i+j] = results[j] <= probGm[i+j] ? 1 : 0;
@@ -96,33 +120,29 @@ __gm__ To* outGm, __gm__ Tp* probGm, const StatelessBernoulliTilingData *__restr
 }
 
 template <typename Tp, typename To>
-__aicore__ inline void StatelessBernoulli::Init(){}
+class StatelessBernoulliKernel{
+
+public:
+    __aicore__ inline StatelessBernoulliKernel(){};
+    __aicore__ inline void Process(GM_ADDR prob, GM_ADDR out, const StatelessBernoulliTilingData *__restrict tilingData);
+}; // class StatelessBernoulliKernel
 
 template <typename Tp, typename To>
-__aicore__ inline void Process(GM_ADDR prob, GM_ADDR out, const StatelessBernoulliTilingData *__restrict tilingData)
+__aicore__ inline void StatelessBernoulliKernel<Tp, To>::Process(GM_ADDR prob, GM_ADDR out, const StatelessBernoulliTilingData *__restrict tilingData)
 {
     if (GetBlockIdx() >= tilingData -> blockNum) return;
 
     //todo outLength是否越界
-    uint32_t  minBlockNums = (tilingData -> outputLength + PHILOX_THREAD_LAUNCH - 1) / PHILOX_THREAD_LAUNCH;
-    minBlockNums = minBlockNums < MAX_BLOCK_NUMS ? gridx : MAX_BLOCK_NUMS;
+    uint32_t  minBlockNums = (tilingData -> outputSize + PHILOX_THREAD_LAUNCH - 1) / PHILOX_THREAD_LAUNCH;
+    minBlockNums = minBlockNums < MAX_BLOCK_NUMS ? minBlockNums : MAX_BLOCK_NUMS;
     uint32_t totalThreads = minBlockNums * PHILOX_BLOCK_THREAD;
     uint32_t magic = 0;
     uint32_t shift = 0;
-    GetUnintDivMagicAndShift(magic, shift, totalThreads);
-    AscendC::Simt::VF_CALL<PhiloxInt32<To, Tp>>(AscendC::Simt::Dim3(PHILOX_THREAD_LAUNCH), 
-        (__gm__ To*)(prob.GetPhyAddr()), (__gm__ To*)(probGm_.GetPhyAddr()), tilingData, magic, shift, totalThreads);
+    GetUintDivMagicAndShift(magic, shift, totalThreads);
+    AscendC::Simt::VF_CALL<PhiloxInt32<Tp, To>>(AscendC::Simt::Dim3(PHILOX_THREAD_LAUNCH), 
+        (__gm__ To*)out, (__gm__ Tp*)prob, tilingData->philoxOffset, tilingData->seed, tilingData->outputSize, tilingData->isProbScalar, magic, shift, totalThreads);
 }
 
-
-template <typename Tp, typename To>
-class StatelessBernoulli{
-
-public:
-    __aicore__ inline StatelessBernoulli(){};
-    __aicore__ inline void Init(GM_ADDR shape, GM_ADDR prob, GM_ADDR out, GM_ADDR workspace, const StatelessBernoulliTilingData *__restrict tilingData, AscendC::TPipe *pipeIn);
-    __aicore__ inline void Process(GM_ADDR prob, GM_ADDR out, const StatelessBernoulliTilingData *__restrict tilingData);
-}; // class StatelessBernoulli
 } // namespace StatelessBernoulli
 
 #endif // STATELESS_BERNOULLI_H
