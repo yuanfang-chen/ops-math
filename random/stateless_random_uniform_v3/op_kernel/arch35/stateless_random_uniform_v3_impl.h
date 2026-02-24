@@ -132,17 +132,16 @@ __aicore__ inline void StatelessRandomUniformV3<T>::ScaleRange(LocalTensor<T>& y
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
     __VEC_SCOPE__
     {
-        AscendC::MicroAPI::MaskReg mask = AscendC::MicroAPI::UpdateMask<uint32_t>(Count);
         MicroAPI::RegTensor<T> vReg0;
         MicroAPI::RegTensor<T> vReg1;
         MicroAPI::RegTensor<T> vReg2;
 
-        for (uint16_t i = 0; i < looptimes; i ++) {
-            uint16_t curCount = (i + INT16_ONE_REPEAT <= looptimes) ? INT16_ONE_REPEAT : (looptimes - i);
+        for (uint16_t i = 0; i < looptimes; i++) {
+            uint16_t curCount = (i < looptimes -1 ) ? INT16_ONE_REPEAT : (static_cast<uint16_t>(Count) - i * INT16_ONE_REPEAT);
             uint32_t cnt = static_cast<uint32_t>(curCount);
             MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<uint32_t>(cnt);
 
-            for (uint16_t j = 0; j < curCount; j ++) {
+            for (uint16_t j = 0; j < curCount; j++) {
                 AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + j * INT16_ONE_REPEAT);
                 AscendC::MicroAPI::Muls(vReg1, vReg0, range, curMask);
                 AscendC::MicroAPI::Adds(vReg2, vReg1, offset, curMask);
