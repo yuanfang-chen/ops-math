@@ -205,6 +205,7 @@ def grouped_bias_add_grad(grad_y, group_idx, group_idx_type):
         for i in range(len(group_idx)):
             out_list.append(torch.sum(grad_y[i], 0, keepdim=True))
         grad_bias = torch.cat(out_list, 0)
+        
     return grad_bias
 
 def gen_data_and_golden(case):

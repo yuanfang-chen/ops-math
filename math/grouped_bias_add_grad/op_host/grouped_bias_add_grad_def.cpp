@@ -40,7 +40,7 @@ public:
             .UnknownShapeFormat(
                 {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
-        this->Attr("group_idx_type").AttrType(OPTIONAL).Int(0);
+        this->Attr("group_idx_type").AttrType(OPTIONAL).Int(0); 
 
         OpAICoreConfig aicore_config;
         aicore_config.DynamicCompileStaticFlag(true)

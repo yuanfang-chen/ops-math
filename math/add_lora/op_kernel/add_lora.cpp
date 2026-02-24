@@ -71,3 +71,4 @@ extern "C" __global__ __aicore__ void add_lora(
     }
 #endif
 }
+

@@ -25,7 +25,7 @@ constexpr uint32_t GRAD_Y_INPUT_INDEX = 0;
 constexpr uint32_t GROUP_IDX_INPUT_INDEX = 1;
 constexpr int64_t INPUT_MAX_GROUP = 2048;
 constexpr int64_t H_BASE_SIZE = 512;
-constexpr int64_t ACTIVE_NODES_NUM = 3;
+constexpr int64_t ACTIVE_NODES_NUM = 3; 
 constexpr int64_t BUFFER_NUM = 2;
 
 constexpr uint32_t RESERVED_UB_SIZE = 8 * 1024; // ub固定预留8k

@@ -72,7 +72,7 @@ __aicore__ inline void InvokeTemplateGroupedUnequalC(
     GroupedBiasAddGradUnequalC<T, G, USE_TYPE> op;
     op.Init(grad_y, group_idx, grad_bias, userWS, tilingData);
     op.Process();
-}
+} 
 
 template <typename T, typename G, const uint32_t USE_TYPE>
 __aicore__ inline void InvokeTemplateGroupedUnequalCPerf(

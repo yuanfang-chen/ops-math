@@ -27,7 +27,7 @@ constexpr int64_t B32_BLOCK_NUM = BLOCK / sizeof(float);
 constexpr int64_t B16_BLOCK_NUM = BLOCK / sizeof(half);
 constexpr int32_t UB_GROUP_SUM_NUM = 8;
 constexpr uint32_t USE_UB = 1;
-constexpr uint32_t USE_WS = 0;
+constexpr uint32_t USE_WS = 0; 
 constexpr int32_t TWO_NUM = 2;
 
 template <typename T>

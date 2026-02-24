@@ -22,7 +22,6 @@ constexpr uint64_t WORKSIZE = 16UL * 1024UL * 1024UL;
 constexpr uint64_t SOC_TILINGKEY_OFFSET = 100000UL;
 constexpr uint32_t VECTORDOUBLE = 2;
 constexpr uint32_t CUBESIZE = 16;
-
 constexpr uint32_t Y_INPUT_INDEX = 0;
 constexpr uint32_t X_INPUT_INDEX = 1;
 constexpr uint32_t WEIGHTB_INPUT_INDEX = 2;

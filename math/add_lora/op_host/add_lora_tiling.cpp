@@ -42,6 +42,7 @@ ge::graphStatus AddLoraTiling::GetPlatformInfo()
                 return ge::GRAPH_FAILED);
     coreNum_ = ascendcPlatform.GetCoreNumAic();
     isAscend310P_ = ascendcPlatform.GetSocVersion() == platform_ascendc::SocVersion::ASCEND310P;
+    
     return ge::GRAPH_SUCCESS;
 }
 

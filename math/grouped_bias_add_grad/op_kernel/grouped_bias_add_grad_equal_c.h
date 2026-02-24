@@ -27,7 +27,7 @@ template <typename T, const uint32_t USE_TYPE>
 class GroupedBiasAddGradEqualC : public GroupedBiasAddGradBase<T>
 {
 public:
-    __aicore__ inline GroupedBiasAddGradEqualC(){};
+    __aicore__ inline GroupedBiasAddGradEqualC(){}; 
     __aicore__ inline void Init(
         GM_ADDR grad_y, GM_ADDR grad_bias, GM_ADDR workspace, const GroupedBiasAddGradTilingData& tilingData);
     __aicore__ inline void Process();
