@@ -496,7 +496,7 @@ uint32_t ComputeTileData1(SortTileInfo &sortTileInfo)
         tileFactor = CONST_14 + sortTileInfo.dtypeSize;
     } else {
         ubExtra = UB_CONST_INT32;
-        tileFactor = CONST_10 + sortTileInfo.dtypeSize;
+        tileFactor = CONST_14 + sortTileInfo.dtypeSize;
     }
 
     uint32_t tileData = (sortTileInfo.ubSize - ubExtra) / tileFactor;
