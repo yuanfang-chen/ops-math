@@ -59,14 +59,14 @@ public:
 
     __aicore__ inline void Process()
     {
-        uint32_t BlockId = GetBlockIdx();
-        uint32_t startIdx = BlockId * (tilingNum_ - 1);
+        int64_t BlockId = GetBlockIdx();
+        int64_t startIdx = BlockId * (tilingNum_ - 1);
         if  (startIdx > totalSize_) {
             return;
         }
-        uint32_t loop = 0;
-        for (int32_t remainLen = totalSize_ - BlockId * (tilingNum_ - 1), idx = 0; remainLen - 1 > 0; remainLen -= coreNum_ * (tilingNum_ - 1), idx++) {
-            uint32_t copyLen = min(tilingNum_, totalSize_ - startIdx);
+        int64_t loop = 0;
+        for (int64_t remainLen = totalSize_ - BlockId * (tilingNum_ - 1), idx = 0; remainLen - 1 > 0; remainLen -= coreNum_ * (tilingNum_ - 1), idx++) {
+            int64_t copyLen = min(tilingNum_, totalSize_ - startIdx);
             GetResult(startIdx, copyLen);
             startIdx += coreNum_ * (tilingNum_ - 1);
         }
@@ -76,7 +76,7 @@ public:
         }
     }
 
-    __aicore__ inline void CopyInX(uint32_t startIdx, uint32_t copyLen) 
+    __aicore__ inline void CopyInX(int64_t startIdx, int64_t copyLen) 
     {
         DataCopyPadExtParams<EQS_TYPE> padParams;
         padParams.isPad = false;
@@ -94,7 +94,7 @@ public:
         x1Queue_.EnQue(x1Local);
     }
 
-    __aicore__ inline void CopyOutY(uint32_t startIdx, uint32_t copyLen) 
+    __aicore__ inline void CopyOutY(int64_t startIdx, int64_t copyLen)
     {
         DataCopyExtParams dataCopyParams;
         dataCopyParams.blockCount = 1;
@@ -103,7 +103,7 @@ public:
         dataCopyParams.dstStride = 0;
         if constexpr (sizeof(OUT_TYPE) == sizeof(int64_t)) {
             LocalTensor<int32_t> yLocal = yQueue_.template DeQue<int32_t>();
-            DataCopyPad(yGm_[DOUBLE_INT32 * (startIdx + 1)], yLocal, dataCopyParams);
+            DataCopyPad(yGm_[int64_t(DOUBLE_INT32) * (startIdx + 1)], yLocal, dataCopyParams);
             yQueue_.FreeTensor(yLocal);
         } else if constexpr (sizeof(OUT_TYPE) == sizeof(int32_t)) {
             LocalTensor<int32_t> yLocal = yQueue_.template DeQue<int32_t>();
@@ -128,14 +128,14 @@ public:
         DataCopyPad(yGm_[0], onesTensor, dataCopyParams);
     }
 
-    __aicore__ inline void adjacentDifference64(LocalTensor<EQS_TYPE>& x1Local, LocalTensor<int32_t>& outTensor, uint32_t copyLen, uint16_t& nLoop, uint32_t& alignPosition) 
+    __aicore__ inline void adjacentDifference64(LocalTensor<EQS_TYPE>& x1Local, LocalTensor<int32_t>& outTensor, int64_t copyLen, uint16_t& nLoop, int64_t& alignPosition) 
     {
         __local_mem__ EQS_TYPE* sourceX1 = (__ubuf__ EQS_TYPE*)x1Local.GetPhyAddr();
         __local_mem__ int32_t* dstAddr = sizeof(OUT_TYPE) == sizeof(int64_t) ? (__ubuf__ int32_t*)outTensor.GetPhyAddr(alignPosition)\
                                                                              : (__ubuf__ int32_t*)outTensor.GetPhyAddr();
         __VEC_SCOPE__
         {
-            uint32_t inputElementNum = copyLen;
+            int64_t inputElementNum = copyLen;
             AscendC::MicroAPI::RegTensor<int32_t> regZero, regOne;
             MicroAPI::MaskReg maskRegInt32 = MicroAPI::CreateMask<int32_t>();
             MicroAPI::Duplicate(regZero, 0, maskRegInt32);
@@ -161,7 +161,7 @@ public:
         }
     }
 
-    __aicore__ inline void adjacentDifference32(LocalTensor<EQS_TYPE>& x1Local, LocalTensor<int32_t>& outTensor, uint32_t copyLen, uint16_t& nLoop, uint32_t& alignPosition) 
+    __aicore__ inline void adjacentDifference32(LocalTensor<EQS_TYPE>& x1Local, LocalTensor<int32_t>& outTensor, int64_t copyLen, uint16_t& nLoop, int64_t& alignPosition) 
     {
         __local_mem__ EQS_TYPE* sourceX1 = (__ubuf__ EQS_TYPE*)x1Local.GetPhyAddr();
         __local_mem__ int32_t* dstAddr = sizeof(OUT_TYPE) == sizeof(int64_t) ? (__ubuf__ int32_t*)outTensor.GetPhyAddr(alignPosition)\
@@ -172,7 +172,7 @@ public:
             MicroAPI::MaskReg maskRegInt32 = MicroAPI::CreateMask<int32_t>();
             MicroAPI::Duplicate(regZero, 0, maskRegInt32);
             MicroAPI::Duplicate(regOne, 1, maskRegInt32);
-            uint32_t inputElementNum = copyLen;
+            int64_t inputElementNum = copyLen;
             for (uint16_t i = 0; i < (uint16_t)nLoop; i++) {
                 MicroAPI::MaskReg mask = MicroAPI::UpdateMask<EQS_TYPE>(inputElementNum);
                 AscendC::MicroAPI::RegTensor<EQS_TYPE> regX1, regX2;
@@ -190,14 +190,14 @@ public:
         }
     }
 
-    __aicore__ inline void adjacentDifference16(LocalTensor<EQS_TYPE>& x1Local, LocalTensor<int32_t>& outTensor, uint32_t copyLen, uint16_t& nLoop, uint32_t& alignPosition) 
+    __aicore__ inline void adjacentDifference16(LocalTensor<EQS_TYPE>& x1Local, LocalTensor<int32_t>& outTensor, int64_t copyLen, uint16_t& nLoop, int64_t& alignPosition) 
     {
         __local_mem__ EQS_TYPE* sourceX1 = (__ubuf__ EQS_TYPE*)x1Local.GetPhyAddr();
         __local_mem__ int32_t* dstAddr = sizeof(OUT_TYPE) == sizeof(int64_t) ? (__ubuf__ int32_t*)outTensor.GetPhyAddr(alignPosition)\
                                                                              : (__ubuf__ int32_t*)outTensor.GetPhyAddr();
         __VEC_SCOPE__
         {
-            uint32_t inputElementNum = copyLen;
+            int64_t inputElementNum = copyLen;
             MicroAPI::MaskReg maskRegInt32 = MicroAPI::CreateMask<int32_t>();
             AscendC::MicroAPI::RegTensor<int32_t> regZero, regOne;
             MicroAPI::Duplicate(regZero, 0, maskRegInt32);
@@ -227,7 +227,7 @@ public:
         }
     }
 
-    __aicore__ inline void adjacentDifference8(LocalTensor<EQS_TYPE>& x1Local, LocalTensor<int32_t>& outTensor, uint32_t copyLen, uint16_t& nLoop, uint32_t& alignPosition)
+    __aicore__ inline void adjacentDifference8(LocalTensor<EQS_TYPE>& x1Local, LocalTensor<int32_t>& outTensor, int64_t copyLen, uint16_t& nLoop, int64_t& alignPosition)
     {
         __local_mem__ EQS_TYPE* sourceX1 = (__ubuf__ EQS_TYPE*)x1Local.GetPhyAddr();
         __local_mem__ int32_t* dstAddr = sizeof(OUT_TYPE) == sizeof(int64_t) ? (__ubuf__ int32_t*)outTensor.GetPhyAddr(alignPosition)\
@@ -238,7 +238,7 @@ public:
             AscendC::MicroAPI::RegTensor<int32_t> regZero, regOne;
             MicroAPI::Duplicate(regZero, 0, maskRegInt32);
             MicroAPI::Duplicate(regOne, 1, maskRegInt32);
-            uint32_t inputElementNum = copyLen;
+            int64_t inputElementNum = copyLen;
             for (uint16_t i = 0; i < (uint16_t)nLoop; i++) {
                 MicroAPI::MaskReg mask = MicroAPI::UpdateMask<EQS_TYPE>(inputElementNum);
                 AscendC::MicroAPI::RegTensor<EQS_TYPE> regX1, regX2;
@@ -283,11 +283,11 @@ public:
         }
     }
 
-    __aicore__ inline void compute(uint32_t startIdx, uint32_t copyLen)
+    __aicore__ inline void compute(int64_t startIdx, int64_t copyLen)
     {
         LocalTensor<EQS_TYPE> x1Local = x1Queue_.template DeQue<EQS_TYPE>();
         LocalTensor<int32_t> yLocal = yQueue_.template AllocTensor<int32_t>();
-        uint32_t alignPosition = (copyLen * sizeof(int32_t) + BLOCKSIZE - 1) / BLOCKSIZE * BLOCKSIZE / sizeof(int32_t);
+        int64_t alignPosition = (copyLen * sizeof(int32_t) + BLOCKSIZE - 1) / BLOCKSIZE * BLOCKSIZE / sizeof(int32_t);
         uint16_t nLoop = (copyLen + vLength_ - 1) / vLength_;
         if constexpr (sizeof(EQS_TYPE) == sizeof(int64_t)) {
             adjacentDifference64(x1Local, yLocal, copyLen, nLoop, alignPosition);
@@ -307,7 +307,7 @@ public:
         yQueue_.EnQue(yLocal);
     }
 
-    __aicore__ inline void GetResult(uint32_t startIdx, uint32_t copyLen)
+    __aicore__ inline void GetResult(int64_t startIdx, int64_t copyLen)
     {
         CopyInX(startIdx, copyLen);
         compute(startIdx, copyLen);
