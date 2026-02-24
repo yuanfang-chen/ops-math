@@ -31,8 +31,8 @@ TILING_DATA_FIELD_DEF(uint32_t, ubTilingSize);
 TILING_DATA_FIELD_DEF(uint32_t, alg);
 TILING_DATA_FIELD_DEF_ARR(uint32_t, ALG_KEY_SIZE, key);
 TILING_DATA_FIELD_DEF_ARR(uint32_t, ALG_COUNTER_SIZE, counter);
-TILING_DATA_FIELD_DEF(double, from);
-TILING_DATA_FIELD_DEF(double, to);
+TILING_DATA_FIELD_DEF(float, from);
+TILING_DATA_FIELD_DEF(float, to);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(StatelessRandomUniformV3, StatelessRandomUniformV3TilingData)
@@ -101,8 +101,8 @@ private:
     Algorithm alg_ = Algorithm::RNG_ALG_PHILOX;
     uint32_t key_[ALG_KEY_SIZE] = {0};
     uint32_t counter_[ALG_COUNTER_SIZE] = {0};
-    double from_ = 0.0;
-    double to_ = 0.0;
+    float from_ = 0.0;
+    float to_ = 0.0;
     const char* opName = "StatelessRandomUniformV3";
     StatelessRandomUniformV3TilingData tilingData;
 };

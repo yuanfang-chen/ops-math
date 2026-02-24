@@ -1,38 +1,15 @@
-cmake_minimum_required(VERSION 3.14)
-project(stateless_random_uniform_v3)
+# ---------------------------------------------------------------------------------------------------------
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# ---------------------------------------------------------------------------------------------------------
 
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-set(ASCENDC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../../asc-devkit)
-
-set(OP_API_DIR ${CMAKE_CURRENT_SOURCE_DIR}/op_host/op_api)
-
-include_directories(
-    ${ASCENDC_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/op_host
-    ${CMAKE_CURRENT_SOURCE_DIR}/op_kernel
-    ${CMAKE_CURRENT_SOURCE_DIR}/op_host/arch35
-    ${CMAKE_CURRENT_SOURCE_DIR}/op_kernel/arch35
-)
-
-set(OP_HOST_SOURCES
-    op_host/stateless_random_uniform_v3_def.cpp
-    op_host/stateless_random_uniform_v3_infershape.cpp
-    op_host/arch35/stateless_random_uniform_v3_tiling_arch35.cpp
-    op_host/op_api/stateless_random_uniform_v3.cpp
-)
-
-set(OP_KERNEL_SOURCES
-    op_kernel/stateless_random_uniform_v3.cpp
-    op_kernel/arch35/stateless_random_uniform_v3_impl.h
-    op_kernel/arch35/stateless_random_uniform_v3.h
-)
-
-set(OP_GRAPH_SOURCES
-    op_graph/stateless_random_uniform_v3_graph_infer.cpp
-)
-
-add_library(op_host_stateless_random_uniform_v3 STATIC ${OP_HOST_SOURCES})
-add_library(op_kernel_stateless_random_uniform_v3 STATIC ${OP_KERNEL_SOURCES})
-add_library(op_graph_stateless_random_uniform_v3 STATIC ${OP_GRAPH_SOURCES})
+# 设置算子定义时支持的芯片类型
+set(SUPPORT_COMPUTE_UNIT "ascend950")
+# 设置每种芯片类型对应的tiling文件目录，即采用op_host目录下哪个文件夹下的tiling文件编译
+set(SUPPORT_TILING_DIR "arch35")
+add_all_modules_sources(OPTYPE stateless_random_uniform_v3 ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} DEPENDENCIES random_common DISABLE_IN_OPP TRUE)

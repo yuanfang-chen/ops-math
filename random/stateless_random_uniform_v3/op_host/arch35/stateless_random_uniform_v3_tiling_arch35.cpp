@@ -144,19 +144,15 @@ ge::graphStatus StatelessRandomUniformV3Tiling::GetInputFromTo()
     if (fromDtype == ge::DataType::DT_FLOAT) {
         const float* fromVal = fromTensor->GetData<float>();
         OP_CHECK_NULL_WITH_CONTEXT(context_, fromVal);
-        from_ = static_cast<double>(fromVal[0]);
-    } else if (fromDtype == ge::DataType::DT_DOUBLE) {
-        const double* fromVal = fromTensor->GetData<double>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, fromVal);
         from_ = fromVal[0];
     } else if (fromDtype == ge::DataType::DT_FLOAT16) {
         const int16_t* fromVal = fromTensor->GetData<int16_t>();
         OP_CHECK_NULL_WITH_CONTEXT(context_, fromVal);
-        from_ = static_cast<double>(fromVal[0]);
+        from_ = static_cast<float>(fromVal[0]);
     } else if (fromDtype == ge::DataType::DT_BF16) {
         const int16_t* fromVal = fromTensor->GetData<int16_t>();
         OP_CHECK_NULL_WITH_CONTEXT(context_, fromVal);
-        from_ = static_cast<double>(fromVal[0]);
+        from_ = static_cast<float>(fromVal[0]);
     } else {
         OP_LOGE(opName, "from dtype not supported: %d", fromDtype);
         return ge::GRAPH_FAILED;
@@ -165,19 +161,15 @@ ge::graphStatus StatelessRandomUniformV3Tiling::GetInputFromTo()
     if (toDtype == ge::DataType::DT_FLOAT) {
         const float* toVal = toTensor->GetData<float>();
         OP_CHECK_NULL_WITH_CONTEXT(context_, toVal);
-        to_ = static_cast<double>(toVal[0]);
-    } else if (toDtype == ge::DataType::DT_DOUBLE) {
-        const double* toVal = toTensor->GetData<double>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, toVal);
         to_ = toVal[0];
     } else if (toDtype == ge::DataType::DT_FLOAT16) {
         const int16_t* toVal = toTensor->GetData<int16_t>();
         OP_CHECK_NULL_WITH_CONTEXT(context_, toVal);
-        to_ = static_cast<double>(toVal[0]);
+        to_ = static_cast<float>(toVal[0]);
     } else if (toDtype == ge::DataType::DT_BF16) {
         const int16_t* toVal = toTensor->GetData<int16_t>();
         OP_CHECK_NULL_WITH_CONTEXT(context_, toVal);
-        to_ = static_cast<double>(toVal[0]);
+        to_ = static_cast<float>(toVal[0]);
     } else {
         OP_LOGE(opName, "to dtype not supported: %d", toDtype);
         return ge::GRAPH_FAILED;

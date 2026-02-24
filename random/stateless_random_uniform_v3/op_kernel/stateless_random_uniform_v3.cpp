@@ -9,6 +9,7 @@
  */
 
 #include "arch35/stateless_random_uniform_v3.h"
+#include "arch35/stateless_random_uniform_v3_impl.h"
 
 using namespace StatelessRandom;
 
@@ -42,8 +43,8 @@ extern "C" __global__ __aicore__ void stateless_random_uniform_v3(
         op.Init(y, &tilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(BFLOAT16_TILING_KEY)) {
-        StatelessRandomUniformV3<bfloat16_t> op;
-        op.Init(y, &tilingData, &pipe);
-        op.Process();
+        // StatelessRandomUniformV3<bfloat16_t> op;
+        // op.Init(y, &tilingData, &pipe);
+        // op.Process();
     }
 }
