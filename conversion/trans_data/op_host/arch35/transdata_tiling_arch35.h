@@ -79,6 +79,7 @@ private:
     gert::Shape outShape;
     ge::Format dstFormat;
     size_t dtypeSize;
+    ge::DataType srcDtype_;
 
     uint32_t coreNum_{1};
     uint32_t bNum_;
