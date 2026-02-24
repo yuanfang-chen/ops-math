@@ -41,6 +41,7 @@ protected:
         uint32_t mInCore, uint32_t nSplit, uint32_t mInCoreOffset, uint32_t pingPongFlag);
 };
 
+
 __aicore__ inline void AddLoraSingleCoreBatchKernel::CopyL0CGM(
     uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore, uint32_t xIndiceAddr)
 {

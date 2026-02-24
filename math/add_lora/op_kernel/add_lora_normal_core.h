@@ -43,6 +43,7 @@ protected:
         uint32_t mToProcess, uint32_t mProcessOffset, uint32_t nInCore, uint32_t nIncoreOffset, uint32_t pingPongFlag);
 };
 
+
 __aicore__ inline void AddLoraNormalCoreBatchKernel::CopyL0C2A1(
     uint32_t mInCore, uint32_t mInCoreOffset, uint32_t nInCore, uint32_t pingPongFlag)
 {

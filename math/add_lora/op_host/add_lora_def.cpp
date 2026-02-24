@@ -54,6 +54,7 @@ public:
             .Format({ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND});
         this->AICore().AddConfig("ascend910b");
+        
 
         OpAICoreConfig config_310p;
         config_310p.Input("y")

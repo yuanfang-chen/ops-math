@@ -28,6 +28,7 @@ public:
         GM_ADDR y, GM_ADDR x, GM_ADDR weightB, GM_ADDR indices, GM_ADDR weightA, GM_ADDR y_out, GM_ADDR workSpace,
         const AddLoraTilingData& tiling, TPipe* pipe);
     __aicore__ inline void Process();
+    
 
 protected:
     // params
