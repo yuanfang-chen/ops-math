@@ -28,8 +28,11 @@ OP_TYPE_REGISTER(Sqrt);
 // 根据芯片类型、dtype判断算子是否支持走AiCore
 static bool IsAiCoreSupport(const aclTensor *self) {
   // 获取芯片类型,判断是1971还是1980
-  if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-      GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E) {
+  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
+  // Support ASCEND910B, ASCEND910_93, ASCEND910_95, ASCEND910E, ASCEND950
+  if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
+      socVersion == SocVersion::ASCEND910_95 || socVersion == SocVersion::ASCEND910E ||
+      socVersion == SocVersion::ASCEND950) {
     return CheckType(self->GetDataType(), {op::DataType::DT_FLOAT,
                                            op::DataType::DT_FLOAT16, op::DataType::DT_BF16});
   }

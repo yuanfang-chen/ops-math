@@ -50,8 +50,11 @@ static bool CheckInplaceDtypeValid(aclTensor *selfRef) {
 
 static inline bool CheckSocVersionIsSupportBf16(void)
 {
-    return GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-        GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E;
+    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
+    // Support for ASCEND910B, ASCEND910_93, ASCEND910_95, ASCEND910E, ASCEND950
+    return socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
+           socVersion == SocVersion::ASCEND910_95 || socVersion == SocVersion::ASCEND910E ||
+           socVersion == SocVersion::ASCEND950;
 }
 
 inline static bool CheckDtypeValid(const aclTensor *self, const aclTensor *out)
