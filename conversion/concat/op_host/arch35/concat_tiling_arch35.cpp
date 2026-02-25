@@ -696,10 +696,12 @@ inline static void SetTilingData(T& tilingData, ConcatTilingParam& param)
     tilingData.set_preLoadDim1(param.preLoadDim1Arr);
     tilingData.set_isNonContiguous(static_cast<int16_t>(param.isNonContiguous ? 1 : 0));
     if (param.isNonContiguous) {
-        uint32_t strideList[NON_CON_TENSOR_SIZE];
-        std::copy(param.strideList.begin(), param.strideList.end(), strideList);
+        std::array<uint32_t, NON_CON_TENSOR_SIZE> strideList = {0};
+        const size_t strideLen = std::min(param.strideList.size(), static_cast<size_t>(NON_CON_TENSOR_SIZE));
+        std::copy(param.strideList.begin(), param.strideList.begin() + strideLen, strideList.begin());
         tilingData.set_strideList(strideList);
-        std::copy(param.concatDimList.begin(), param.concatDimList.end(), strideList);
+        const size_t concatLen = std::min(param.concatDimList.size(), static_cast<size_t>(NON_CON_TENSOR_SIZE));
+        std::copy(param.concatDimList.begin(), param.concatDimList.begin() + concatLen, strideList.begin());
         tilingData.set_concatDimList(strideList);
     }
 }
@@ -985,9 +987,15 @@ static bool TilingForPureCopy(ConcatTilingParam& param)
         std::min(param.totalCoreNum, (param.catDim0 * param.catDim1 + EVERY_CORE_THRESHOLD - 1) / EVERY_CORE_THRESHOLD);
     int64_t nCols = (param.catDim1 + LEAST_BLOCK_BYTES - 1) / LEAST_BLOCK_BYTES;
     int64_t mRows = param.catDim0;
+    if (mRows == 0 || nCols == 0) {
+        return false;
+    }
     int64_t rowsCutPart = 0;
     int64_t colsCutPart = 0;
     std::tie(rowsCutPart, colsCutPart) = AutoBlockTiling(mRows, nCols, param.usedCoreNum);
+    if (rowsCutPart == 0 || colsCutPart == 0) {
+        return false;
+    }
     param.ubFactorDim0 = (param.catDim0 + rowsCutPart - 1) / rowsCutPart;
     param.tailUbFactorDim0 = param.catDim0 - param.ubFactorDim0 * (rowsCutPart - 1);
     param.ubFactorDim1 = (param.catDim1 + colsCutPart - 1) / colsCutPart;

@@ -528,19 +528,19 @@ static inline void SetTilingParam(StridedSliceGradTilingData& tilingData, Stride
 
     int64_t lengthIsEightArray[TILING_ARRAY_LEN_EIGHT] = {0, 0, 0, 0, 0, 0, 0, 0};
     std::copy(inputParams.inShapeVec.begin(), inputParams.inShapeVec.end(), lengthIsEightArray);
-    tilingData.set_outputShape(lengthIsEightArray);
+    tilingData.set_outputShape(lengthIsEightArray, TILING_ARRAY_LEN_EIGHT);
     std::copy(inputParams.dyShapeVec.begin(), inputParams.dyShapeVec.end(), lengthIsEightArray);
-    tilingData.set_inputShape(lengthIsEightArray);
+    tilingData.set_inputShape(lengthIsEightArray, TILING_ARRAY_LEN_EIGHT);
     std::copy(inputParams.fusedInShape.begin(), inputParams.fusedInShape.end(), lengthIsEightArray);
-    tilingData.set_fusedOutputInnerShape(lengthIsEightArray);
+    tilingData.set_fusedOutputInnerShape(lengthIsEightArray, TILING_ARRAY_LEN_EIGHT);
     std::copy(inputParams.fusedDyShape.begin(), inputParams.fusedDyShape.end(), lengthIsEightArray);
-    tilingData.set_fusedSliceInnerShape(lengthIsEightArray);
+    tilingData.set_fusedSliceInnerShape(lengthIsEightArray, TILING_ARRAY_LEN_EIGHT);
     std::copy(inputParams.beginVec.begin(), inputParams.beginVec.end(), lengthIsEightArray);
-    tilingData.set_begin(lengthIsEightArray);
+    tilingData.set_begin(lengthIsEightArray, TILING_ARRAY_LEN_EIGHT);
     std::copy(inputParams.endVec.begin(), inputParams.endVec.end(), lengthIsEightArray);
-    tilingData.set_end(lengthIsEightArray);
+    tilingData.set_end(lengthIsEightArray, TILING_ARRAY_LEN_EIGHT);
     std::copy(inputParams.stridesVec.begin(), inputParams.stridesVec.end(), lengthIsEightArray);
-    tilingData.set_strides(lengthIsEightArray);
+    tilingData.set_strides(lengthIsEightArray, TILING_ARRAY_LEN_EIGHT);
 }
 
 static void CaluBaseParams(StridedSliceGradParamList& inputParams)
