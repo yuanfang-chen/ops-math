@@ -88,12 +88,16 @@ extern "C" __global__ __aicore__ void stft(
     }
 
     if (TILING_KEY_IS(0)) {
+        AscendC::printf("stft 000000");
         STFT_PERFORMANCE_IMPL(float, 1);
     } else if (TILING_KEY_IS(1)) {
+        AscendC::printf("stft 11111");
         STFT_GENERALIZED_IMPL(float, 1, MM_CFG);
     } else if (TILING_KEY_IS(2)) {
+        AscendC::printf("stft 22222");
         STFT_GENERALIZED_COMPLEX_IMPL(float, 2, MM_CFG);
     } else if (TILING_KEY_IS(3)) {
+        AscendC::printf("stft 33333");
         STFT_GENERALIZED_IMPL(half, 1, MM_CFG);
     }
     return;
