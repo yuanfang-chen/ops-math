@@ -9,7 +9,7 @@
  */
 
 #include "aclnn_signbit.h"
-#include "less.h"
+#include "signbit.h"
 #include "aclnn_kernels/cast.h"
 #include "conversion/fill/op_api/fill.h"
 #include "aclnn_kernels/contiguous.h"
@@ -64,10 +64,10 @@ static inline const std::initializer_list<op::DataType>& GetDtypeSupportList()
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {
     auto supportList = GetDtypeSupportList();
-    // 检查self的数据类型是否在Less算子的支持列表内
+    // 检查self的数据类型是否在Signbit算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(self, supportList, return false);
 
-    // 检查out的数据类型是否在Less算子的支持列表内
+    // 检查out的数据类型是否在Signbit算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(out, supportList, return false);
     return true;
 }
@@ -137,7 +137,7 @@ aclnnStatus aclnnSignbitGetWorkspaceSize(
     auto ret = CheckParams(self, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
-    // Less算子的空tensor在kernel中支持，对标竞品根据算子实际情况补充
+    // Signbit算子的空tensor在kernel中支持，对标竞品根据算子实际情况补充
     if (self->IsEmpty()) {
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
@@ -154,14 +154,11 @@ aclnnStatus aclnnSignbitGetWorkspaceSize(
         uniqueExecutor.ReleaseTo(executor);
         return ret;
     }
-    // 创建数据为0的tensor
-    FVector<float> zeroVector = {0};
-    auto zeroTensor = uniqueExecutor.get()->ConvertToTensor(zeroVector.data(), zeroVector.size(), self->GetDataType());
-    CHECK_RET(zeroTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    // 调用Less算子kernel
-    auto signBitOpOut = l0op::Less(selfContiguous, zeroTensor, uniqueExecutor.get());
+    // 调用Signbit算子kernel
+    auto signBitOpOut = l0op::Signbit(selfContiguous, uniqueExecutor.get());
     CHECK_RET(signBitOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    
 
     // 固定写法，将计算结果(BOOL)转换成输出out的数据类型
     auto castOut = l0op::Cast(signBitOpOut, out->GetDataType(), uniqueExecutor.get());
