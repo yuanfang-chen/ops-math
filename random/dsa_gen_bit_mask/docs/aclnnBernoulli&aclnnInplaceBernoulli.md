@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-- 算子功能：从伯努利分布中提取二进制随机数（0 或 1），prob为生成二进制随机数的概率，输入的张量用于指定shape。
+- 接口功能：从伯努利分布中提取二进制随机数（0 或 1），prob为生成二进制随机数的概率，输入的张量用于指定shape。
 
 - 计算公式：
 
@@ -74,10 +74,10 @@ aclnnStatus aclnnInplaceBernoulli(
 - **参数说明：**
 
   <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
-  <col style="width: 153px">
+  <col style="width: 220px">
   <col style="width: 124px">
   <col style="width: 212px">
-  <col style="width: 359px">
+  <col style="width: 250px">
   <col style="width: 305px">
   <col style="width: 114px">
   <col style="width: 135px">
@@ -96,19 +96,19 @@ aclnnStatus aclnnInplaceBernoulli(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>用于指定输出out的shape，Device侧的aclTensor。</td>
+      <td>用于指定输出out的shape。</td>
       <td>数据类型需要与out一致，且shape需要与out一致。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>shape支持0-8维。</td>
+      <td>支持0-8维。</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>prob</td>
+      <td>prob（aclScalar*）</td>
       <td>输入</td>
-      <td>公式中的prob，Host侧的aclScalar。</td>
+      <td>公式中的prob。</td>
       <td>满足0≤prob≤1。</td>
       <td>FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>-</td>
@@ -116,9 +116,9 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>-</td>
     </tr>
     <tr>
-      <td>seed</td>
+      <td>seed（int64_t）</td>
       <td>输入</td>
-      <td>Host侧的整型，设置随机数生成器的种子。</td>
+      <td>设置随机数生成器的种子。</td>
       <td>数据类型支持INT64。</td>
       <td>-</td>
       <td>-</td>
@@ -126,9 +126,9 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>-</td>
     </tr>
     <tr>
-      <td>offset</td>
+      <td>offset（int64_t）</td>
       <td>输入</td>
-      <td>Host侧的整型，设置随机数偏移量。</td>
+      <td>设置随机数偏移量。</td>
       <td>数据类型支持INT64。</td>
       <td>-</td>
       <td>-</td>
@@ -136,9 +136,9 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>公式中的<code>out</code>，Device侧的aclTensor。</td>
+      <td>公式中的<code>out</code>。</td>
       <td>数据类型需要与self一致，shape支持0-8维，且shape需要与self一致。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
@@ -146,7 +146,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -156,7 +156,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -285,7 +285,7 @@ aclnnStatus aclnnInplaceBernoulli(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRef</td>
+      <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的out，Device侧的aclTensor。</td>
       <td>-</td>
@@ -295,7 +295,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>√</td>
     </tr>
     <tr>
-      <td>prob</td>
+      <td>prob（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的prob，Host侧的aclScalar。</td>
       <td>满足0≤prob≤1。</td>
@@ -305,7 +305,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>-</td>
     </tr>
     <tr>
-      <td>seed</td>
+      <td>seed（int64_t）</td>
       <td>输入</td>
       <td>Host侧的整型，设置随机数生成器的种子。</td>
       <td>数据类型支持INT64。</td>
@@ -315,7 +315,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>-</td>
     </tr>
     <tr>
-      <td>offset</td>
+      <td>offset（int64_t）</td>
       <td>输入</td>
       <td>Host侧的整型，设置随机数偏移量。</td>
       <td>数据类型支持INT64。</td>
@@ -325,7 +325,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>-</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -335,7 +335,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -389,7 +389,7 @@ aclnnStatus aclnnInplaceBernoulli(
 
 ## aclnnInplaceBernoulli
 
-  - **参数说明：**
+- **参数说明：**
 
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 153px">

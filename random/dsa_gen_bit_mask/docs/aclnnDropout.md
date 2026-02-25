@@ -15,11 +15,12 @@
 
 ## 功能说明
 
-算子功能：训练过程中，按照概率p随机将输入中的元素置零，并将输出按照1/(1-p)的比例缩放。
+- 接口功能：训练过程中，按照概率p随机将输入中的元素置零，并将输出按照1/(1-p)的比例缩放。
 
-$$
-out_i=\begin{cases}0,&\text { with probability }p \\\frac{1}{1-p}input_i,&\text { with probability }1-p\end{cases}
-$$
+- 计算公式：
+  $$
+  out_i=\begin{cases}0,&\text { with probability }p \\\frac{1}{1-p}input_i,&\text { with probability }1-p\end{cases}
+  $$
 
 ## 函数原型
 
@@ -51,11 +52,11 @@ aclnnStatus aclnnDropout(
 - **参数说明：**
 
   <table class="tg" style="undefined;table-layout: fixed; width: 1118px"><colgroup>
-  <col style="width: 99px">
-  <col style="width: 72px">
-  <col style="width: 240px">
-  <col style="width: 198px">
-  <col style="width: 181px">
+  <col style="width: 220px">
+  <col style="width: 90px">
+  <col style="width: 220px">
+  <col style="width: 250px">
+  <col style="width: 230px">
   <col style="width: 94px">
   <col style="width: 113px">
   <col style="width: 121px">
@@ -73,9 +74,9 @@ aclnnStatus aclnnDropout(
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">input</td>
+      <td class="tg-0pky">input（aclTensor*）</td>
       <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">表示待处理的张量，公式中的input，Device侧的aclTensor。</td>
+      <td class="tg-0pky">表示待处理的张量，公式中的input。</td>
       <td class="tg-0pky">不支持空tensor场景。</td>
       <td class="tg-0pky">BFLOAT16、FLOAT16、FLOAT32</td>
       <td class="tg-0pky">ND</td>
@@ -83,9 +84,9 @@ aclnnStatus aclnnDropout(
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
-      <td class="tg-0pky">p</td>
+      <td class="tg-0pky">p（double）</td>
       <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">Host侧的DOUBLE数据类型，元素置零的概率，公式中的p。</td>
+      <td class="tg-0pky">元素置零的概率，公式中的p。</td>
       <td class="tg-0pky">数据类型支持DOUBLE，数值的值域为[0, 1]。</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -93,9 +94,9 @@ aclnnStatus aclnnDropout(
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">train</td>
+      <td class="tg-0pky">train（bool）</td>
       <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">Host侧的BOOL类型，是否为训练场景。</td>
+      <td class="tg-0pky">是否为训练场景。</td>
       <td class="tg-0pky">数据类型支持BOOL。</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -103,9 +104,9 @@ aclnnStatus aclnnDropout(
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">seed</td>
+      <td class="tg-0pky">seed（int64_t）</td>
       <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">Host侧INT64类型，随机数的种子，影响生成的随机数序列。</td>
+      <td class="tg-0pky">随机数的种子，影响生成的随机数序列。</td>
       <td class="tg-0pky">数据类型支持INT64。</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -113,9 +114,9 @@ aclnnStatus aclnnDropout(
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">offset</td>
+      <td class="tg-0pky">offset（int64_t）</td>
       <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">Host侧INT64类型，随机数的偏移量，它影响生成的随机数序列的位置。</td>
+      <td class="tg-0pky">随机数的偏移量，它影响生成的随机数序列的位置。</td>
       <td class="tg-0pky">数据类型支持INT64。</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -123,9 +124,9 @@ aclnnStatus aclnnDropout(
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">out</td>
+      <td class="tg-0lax">out（aclTensor*）</td>
       <td class="tg-0lax">输出</td>
-      <td class="tg-0lax">输出的tensor，公式中的out，Device侧的aclTensor。</td>
+      <td class="tg-0lax">输出的tensor，公式中的out。</td>
       <td class="tg-0lax">数据类型需要是input可转换的数据类型，shape需要与input一致。</td>
       <td class="tg-0lax">BFLOAT16、FLOAT16、FLOAT32</td>
       <td class="tg-0lax">ND</td>
@@ -133,9 +134,9 @@ aclnnStatus aclnnDropout(
       <td class="tg-0lax">√</td>
     </tr>
     <tr>
-      <td class="tg-0lax">maskOut</td>
+      <td class="tg-0lax">maskOut（aclTensor*）</td>
       <td class="tg-0lax">输出</td>
-      <td class="tg-0lax">bit类型并使用UINT8类型存储的mask数据，Device侧的aclTensor。</td>
+      <td class="tg-0lax">bit类型并使用UINT8类型存储的mask数据。</td>
       <td class="tg-0lax">shape需要为(align(input的元素个数, 128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。当p=0、p=1或train=false场景下，不对传入的maskOut做任何处理；其他场景下以给定的p为置零概率生成mask。</td>
       <td class="tg-0lax">UINT8</td>
       <td class="tg-0lax">ND</td>
@@ -143,7 +144,7 @@ aclnnStatus aclnnDropout(
       <td class="tg-0lax">√</td>
     </tr>
     <tr>
-      <td class="tg-0lax">workspaceSize</td>
+      <td class="tg-0lax">workspaceSize（uint64_t*）</td>
       <td class="tg-0lax">输出</td>
       <td class="tg-0lax">返回需要在Device侧申请的workspace大小。</td>
       <td class="tg-0lax">-</td>
@@ -153,7 +154,7 @@ aclnnStatus aclnnDropout(
       <td class="tg-0lax">-</td>
     </tr>
     <tr>
-      <td class="tg-0lax">executor</td>
+      <td class="tg-0lax">executor（aclOpExecutor**）</td>
       <td class="tg-0lax">输出</td>
       <td class="tg-0lax">返回op执行器，包括了算子计算流程。</td>
       <td class="tg-0lax">-</td>
@@ -163,6 +164,7 @@ aclnnStatus aclnnDropout(
       <td class="tg-0lax">-</td>
     </tr>
   </tbody></table>
+
   - <term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
 
 
