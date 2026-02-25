@@ -33,12 +33,18 @@ public:
     __aicore__ inline Cummin(TPipe& tpipe, CumminRegbaseTilingData& tilingData) : tpipe_(tpipe), tiling_(tilingData){};
 
 protected:
-    __aicore__ inline void InitBuffers();
+    __aicore__ inline void InitGMBuffers(int64_t offset);
     __aicore__ inline void InitBaseParams(GM_ADDR x, GM_ADDR y, GM_ADDR indices);
     __aicore__ inline void CopyInScaleShift(uint64_t& dataNum, uint64_t& scaleOffset);
     __aicore__ inline void CopyIn(
-        LocalTensor<T> tensor, uint64_t& copyRows, uint64_t& dataNum, uint64_t& xOffset, onst uint64_t& Stride);
+        LocalTensor<T> tensor, uint64_t& copyRows, uint64_t& dataNum, uint64_t& xOffset, onst uint64_t& stride);
+    __aicore__ inline void CopyOut(
+        GlobalTensor<C> gm, LocalTensor<C> tensor, uint64_t& copyRows, uint64_t& dataNum, uint64_t& offset,
+        uint64_t& stride);
     __aicore__ inline void ComputeM();
+    __aicore__ inline void computeR();
+    __aicore__ inline void computeReservedM();
+    __aicore__ inline void DoCompare(int64_t computeTimes, int64_t offset, int64_t regComputeTimes, int32_t duplicate);
     __aicore__ inline void ComputeScale(
         LocalTensor<T>& yLocal, LocalTensor<T>& xLocal, LocalTensor<T>& scaleLocal, uint64_t& rows, uint64_t& calCount);
     __aicore__ inline void ComputeShift(
