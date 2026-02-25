@@ -695,13 +695,13 @@ inline static void SetTilingData(T& tilingData, ConcatTilingParam& param)
     std::copy(param.tensorListDim1.begin(), param.tensorListDim1.begin() + preLoadSize, param.preLoadDim1Arr);
     tilingData.set_preLoadDim1(param.preLoadDim1Arr);
     tilingData.set_isNonContiguous(static_cast<int16_t>(param.isNonContiguous ? 1 : 0));
-    if (param.isNonContiguous) {
-        uint32_t strideList[NON_CON_TENSOR_SIZE];
-        std::copy(param.strideList.begin(), param.strideList.end(), strideList);
-        tilingData.set_strideList(strideList);
-        std::copy(param.concatDimList.begin(), param.concatDimList.end(), strideList);
-        tilingData.set_concatDimList(strideList);
-    }
+     if (param.isNonContiguous) {	 
+         uint32_t strideList[NON_CON_TENSOR_SIZE];	 
+         std::copy(param.strideList.begin(), param.strideList.end(), strideList);	 
+         tilingData.set_strideList(strideList);	 
+         std::copy(param.concatDimList.begin(), param.concatDimList.end(), strideList);	 
+         tilingData.set_concatDimList(strideList);	 
+     }
 }
 
 inline static void CalcTensorList(ConcatTilingParam& param, int64_t everyCoreData, int64_t rowsUsedCoreNum)
@@ -985,9 +985,15 @@ static bool TilingForPureCopy(ConcatTilingParam& param)
         std::min(param.totalCoreNum, (param.catDim0 * param.catDim1 + EVERY_CORE_THRESHOLD - 1) / EVERY_CORE_THRESHOLD);
     int64_t nCols = (param.catDim1 + LEAST_BLOCK_BYTES - 1) / LEAST_BLOCK_BYTES;
     int64_t mRows = param.catDim0;
+    if (mRows == 0 || nCols == 0) {
+        return false;
+    }
     int64_t rowsCutPart = 0;
     int64_t colsCutPart = 0;
     std::tie(rowsCutPart, colsCutPart) = AutoBlockTiling(mRows, nCols, param.usedCoreNum);
+    if (rowsCutPart == 0 || colsCutPart == 0) {
+        return false;
+    }
     param.ubFactorDim0 = (param.catDim0 + rowsCutPart - 1) / rowsCutPart;
     param.tailUbFactorDim0 = param.catDim0 - param.ubFactorDim0 * (rowsCutPart - 1);
     param.ubFactorDim1 = (param.catDim1 + colsCutPart - 1) / colsCutPart;
@@ -1287,14 +1293,17 @@ ge::graphStatus CheckNonContiguous(gert::TilingContext* context, ConcatTilingPar
             OP_LOGE(context->GetNodeName(), "non contiguous scenarious only support identical data type."), return ge::GRAPH_FAILED);
         bool isViewI = context->DynamicInputIsView(inputIdx, i);
         auto nonStrideI = context->GetDynamicInputStride(inputIdx, i);
+        auto tensorListSize = param.tensorList[i].size();
+        auto lastDimIndex = tensorListSize - 1;
         if (isViewI && nonStrideI != nullptr && nonStrideI->GetDimNum() > 0) {
-            OP_CHECK_IF(nonStrideI->GetStride(param.tensorList[i].size() - 1) != 1,
+            OP_CHECK_IF(nonStrideI->GetStride(lastDimIndex) != 1,
                 OP_LOGE(context->GetNodeName(),
                 "non contiguous scenarious, only the axis immediately preceding the concat dim is allowed to be non contiguous, while all other axis must be contiguous."),
                 return ge::GRAPH_FAILED);
-            for (int32_t j = param.tensorList[i].size() - 2; j >= 0; j--) {
+            for (int32_t j = tensorListSize - 2; j >= 0; j--) {
                 if (param.strideDim != j) {
-                    OP_CHECK_IF(nonStrideI->GetStride(j) != nonStrideI->GetStride(j + 1) * param.tensorList[i][j + 1],
+                    auto nextIndex = static_cast<std::vector<int64_t>::size_type>(j+1);
+                    OP_CHECK_IF(nonStrideI->GetStride(j) != nonStrideI->GetStride(nextIndex) * param.tensorList[i][nextIndex],
                         OP_LOGE(context->GetNodeName(),
                         "non contiguous scenarious, only the axis immediately preceding the concat dim is allowed to be non contiguous, while all other axis must be contiguous."),
                         return ge::GRAPH_FAILED);
