@@ -90,11 +90,8 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOutVec(
             int64_t maskIndex = (linearIndex + iVec) / SIZE8;
             int64_t bitPos = (linearIndex + iVec) % SIZE8;
             uint8_t bitMask = maskBit << bitPos;
-            if (maskBit == 1) {
-                maskGM[maskIndex] |= bitMask;
-            } else {
-                maskGM[maskIndex] &= ~bitMask;
-            }
+            maskGM[maskIndex] &= ~(1 << bitPos);
+            maskGM[maskIndex] |= bitMask;
         }
     }
 }
@@ -125,11 +122,8 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOut(
                 int64_t maskIndex = li / SIZE8;
                 int64_t bitPos = li % SIZE8;
                 uint8_t bitMask = maskBit << bitPos;
-                if (maskBit == 1) {
-                    maskGM[maskIndex] |= bitMask;
-                } else {
-                    maskGM[maskIndex] &= ~bitMask;
-                }
+                maskGM[maskIndex] &= ~(1 << bitPos);
+                maskGM[maskIndex] |= bitMask;
             }
         }
     }

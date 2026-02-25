@@ -346,7 +346,7 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
 
     // set ubSize
     int64_t ubSize = compileInfo->ubSizePlatForm;
-    context.SetLocalMemorySize(ubSize);
+    context->SetLocalMemorySize(ubSize);
     // 实例化对象op
     DropOutV3TilingData tilingData;
     // 设置key && counter
