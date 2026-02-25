@@ -30,7 +30,7 @@
 namespace optiling {
 using namespace std;
 using namespace Ops::Math::OpTiling;
-const static int32_t ONEHOT_INPUT_DEPENDENCY_IDX = 1;
+const static int64_t ONEHOT_INPUT_DEPENDENCY_IDX = 1;
 ge::graphStatus OneHotTilingForAscendC(gert::TilingContext* context);
 
 BEGIN_TILING_DATA_DEF(OneHotTilingData)
@@ -77,26 +77,26 @@ protected:
 
 private:
     uint64_t workspaceSize_;
-    int32_t aivNum_;
+    int64_t aivNum_;
     int64_t ubSize_;
-    int32_t axis_;
-    int32_t depth_;
+    int64_t axis_;
+    int64_t depth_;
     uint64_t inputTotalDimNum_;
     bool isUsedUbInit_;
     const char* opName_;
 
-    static constexpr int32_t RESERVED_SIZE = 1024 * 5;
-    static constexpr int32_t INPUT_X_IDX = 0;
-    static constexpr int32_t INPUT_DEPTH_IDX = 1;
-    static constexpr int32_t INPUT_ON_VALUE_IDX = 2;
-    static constexpr int32_t INPUT_OFF_VALUE_IDX = 3;
-    static constexpr int32_t OUTPUT_IDX = 0;
-    static constexpr int32_t ATTR_AXIS_IDX = 0;
-    static constexpr int32_t OFFVALUE_INIT_SIZE = 190 * 1024;
-    static constexpr int32_t DEPTH_THRESHHOLD = 3;
-    static constexpr uint32_t TOTALSIZE_THRESHHOLD = 1024;
-    static constexpr int32_t MIN_UB_CAL_SIZE = 64;
-    static constexpr uint32_t MIN_FACTOR = 1024;
+    static constexpr int64_t RESERVED_SIZE = 1024 * 5;
+    static constexpr int64_t INPUT_X_IDX = 0;
+    static constexpr int64_t INPUT_DEPTH_IDX = 1;
+    static constexpr int64_t INPUT_ON_VALUE_IDX = 2;
+    static constexpr int64_t INPUT_OFF_VALUE_IDX = 3;
+    static constexpr int64_t OUTPUT_IDX = 0;
+    static constexpr int64_t ATTR_AXIS_IDX = 0;
+    static constexpr int64_t OFFVALUE_INIT_SIZE = 190 * 1024;
+    static constexpr int64_t DEPTH_THRESHHOLD = 3;
+    static constexpr uint64_t TOTALSIZE_THRESHHOLD = 1024;
+    static constexpr int64_t MIN_UB_CAL_SIZE = 64;
+    static constexpr uint64_t MIN_FACTOR = 1024;
 
     ge::DataType indicesType;
     ge::DataType depthType;
