@@ -8,6 +8,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-add_all_modules_sources(OPTYPE not_equal ACLNNTYPE aclnn_exclude)
+add_all_modules_sources(OPTYPE not_equal ACLNNTYPE aclnn_exclude DEPENDENCIES reduce_any)
 
 target_compile_options(ophost_math_tiling_obj PRIVATE -Wno-error)
