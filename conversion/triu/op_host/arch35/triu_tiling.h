@@ -24,6 +24,11 @@
 #include "assert.h"
 #include "op_host/tiling_util.h"
 
+#ifdef DEBUG
+#define ASSERT(f) assert(f)
+#else
+#define ASSERT(f) ((void)0)
+#endif
 
 namespace optiling {
 
@@ -114,7 +119,7 @@ template <bool upper>
 ge::graphStatus DoTiling(
     const optiling::TriluCompileInfo* compileInfo, optiling::TriluTilingParams* params, uint8_t dtypeBytes)
 {
-    assert(dtypeBytes > 0);
+    ASSERT(dtypeBytes > 0);
     auto eltNumPerBlock = BLOCK_BYTES / dtypeBytes;
     int64_t totalEltNum =
         (params->matrixNum * params->row * params->col + eltNumPerBlock - 1) / eltNumPerBlock * eltNumPerBlock;
