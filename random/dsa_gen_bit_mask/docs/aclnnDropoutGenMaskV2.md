@@ -46,8 +46,8 @@ aclnnStatus aclnnDropoutGenMaskV2(
 
 - **参数说明：**
 
-  <table class="tg" style="undefined;table-layout: fixed; width: 1300px"><colgroup>
-  <col style="width: 210px">
+  <table class="tg" style="undefined;table-layout: fixed; width: 1400px"><colgroup>
+  <col style="width: 230px">
   <col style="width: 90px">
   <col style="width: 230px">
   <col style="width: 197px">
