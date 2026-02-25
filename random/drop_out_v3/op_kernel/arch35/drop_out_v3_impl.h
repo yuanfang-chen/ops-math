@@ -11,133 +11,42 @@
 #ifndef DROP_OUT_V3_IMPL_H
 #define DROP_OUT_V3_IMPL_H
 
+#include "../../random_common/arch35/random_kernel_base.h"
 #include "kernel_operator.h"
 #include "op_kernel/math_util.h"
 #include "op_kernel/platform_util.h"
 
 namespace DropOutV3 {
 using namespace AscendC;
-
+using namespace RandomKernelBase;
+constexpr static int32_t STEP = 4;
+constexpr static int32_t SIZE2 = 2;
+constexpr static int32_t SIZE4 = 4;
+constexpr static int32_t SIZE8 = 8;
+constexpr static int32_t SIZE16 = 16;
+constexpr static int32_t SIZE624 = 624;
+constexpr static int32_t UNROLL = 4;
+constexpr static int32_t CUTHREADS = 256;
+constexpr uint16_t CORE_THREAD_NUM = 1024;
 template <typename T, typename U>
 class DropOutV3Impl {
 public:
     __aicore__ inline DropOutV3Impl(){};
-    __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR noiseShape, GM_ADDR p, GM_ADDR seed, GM_ADDR offset, GM_ADDR y, GM_ADDR mask,
-        GM_ADDR workspace, const DropOutV3TilingData *tilingData, TPipe *pipeIn);
-    __aicore__ inline void Process(const DropOutV3TilingData *tilingData);
-
-private:
-    __aicore__ inline void CopyIn(uint32_t loopIdx, uint32_t dataCount);
-    __aicore__ inline void Compute(uint32_t loopIdx, uint32_t dataCount);
-    __aicore__ inline void CopyOut(uint32_t loopIdx, uint32_t dataCount);
-    __aicore__ inline void GenDropMask(uint32_t loopIdx, uint32_t dataCount);
-    __aicore__ inline void DoDropMask(LocalTensor<T> ubOutput, LocalTensor<T> ubInput, uint32_t loopIdx, uint32_t dataCount);
-    __aicore__ inline void GenPhiloxRandom(uint32_t dataCount);
-    __aicore__ inline void Uint32ToFloat(uint32_t dataCount);
-    __aicore__ inline void CompareMask(uint32_t dataCount);
-    __aicore__ inline void Skip(uint64_t count);
-    __aicore__ inline uint64_t AlignProcessByte256(uint64_t param);
-    __aicore__ inline uint64_t PadProcessInt32(uint64_t param);
+    __aicore__ inline void Init(GM_ADDR p);
+    __aicore__ inline void Process(GM_ADDR x, GM_ADDR y, GM_ADDR mask, const DropOutV3TilingData *tilingData);
 
 private:
     TPipe *pipe_;
-    constexpr static int64_t bufferNum_ = 2;
-    constexpr static uint32_t ALG_KEY_SIZE = 2;
-    constexpr static uint32_t ALG_COUNTER_SIZE = 4;
-    constexpr static uint64_t RESULT_ELEMENT_CNT = 4;
-    constexpr static float CURAND_2POW32_INV = 2.3283064365386963e-10;
-    constexpr static float COEFF_2POW32_INV = 2.0f;
-    constexpr static uint32_t gainCoeff = 2;
-
-    constexpr static uint32_t uint32Uint8Ratio = 4;
-    constexpr static uint32_t dropMaskUint32AlignSize = 4;
-    constexpr static uint32_t byteBitRatio = 8;
-    constexpr static uint8_t uint8Max = 255;
-    constexpr static uint32_t ONCE_ALGN_NUM_INT32 = 8;
-    constexpr static uint32_t ONCE_ALGN_NUM_BYTE_256 = 256;
-    constexpr static uint32_t COUNTER_IDX2 = 2;
-    constexpr static uint32_t COUNTER_IDX3 = 3;
-    constexpr static uint32_t RIGHT_SHIFT_BIT = 32;
-
-    TQue<QuePosition::VECIN, bufferNum_> xInputQueue_;
-    TQue<QuePosition::VECOUT, bufferNum_> yOutputQueue_;
-    TBuf<QuePosition::VECCALC> philoxQueBuf_;
-    TBuf<QuePosition::VECCALC> shareCommonBuf_;
-    TBuf<QuePosition::VECCALC> floatDataBuf_;
-
-    GlobalTensor<T> xInputGm_;
     GlobalTensor<U> probInputGm_;
-    GlobalTensor<T> yOutputGm_;
-    GlobalTensor<uint8_t> maskOutputGm_;
-
-    uint64_t curNumOfCore_ = 0;
-    uint64_t curPerOfCore_ = 0;
-    uint64_t curTailOfCore_ = 0;
-    uint64_t loopCount_ = 0;
-
-    uint32_t countIndex0_ = 0;
-    uint32_t countIndex1_ = 1;
-    uint32_t countIndex2_ = 2;
-    uint32_t countIndex3_ = 3;
-
     float prob_ = 0.0f;
-    bool isPadding_ = false;
-    uint64_t rightPadding_ = 0;
-
-    uint64_t blockOffset_ = 0;
-    uint32_t key_[ALG_KEY_SIZE] = {0};
-    uint32_t counter_[ALG_COUNTER_SIZE] = {0};
-
-    static constexpr MicroAPI::CastTrait castTrait = {
-        MicroAPI::RegLayout::ZERO,
-        MicroAPI::SatMode::UNKNOWN,
-        MicroAPI::MaskMergeMode::ZEROING,
-        AscendC::RoundMode::CAST_RINT
-    };
 };
 
 template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::Init(
-    GM_ADDR x, GM_ADDR noiseShape, GM_ADDR p, GM_ADDR seed, GM_ADDR offset, GM_ADDR y, GM_ADDR mask, 
-    GM_ADDR workspace, const DropOutV3TilingData *tilingData, TPipe *pipeIn)
+__aicore__ inline void DropOutV3Impl<T, U>::Init(GM_ADDR p)
 {
-    // Init tiling data
-    for (uint32_t i = 0; i < ALG_KEY_SIZE; i++) {
-        key_[i] = tilingData->key[i];
-    }
-    for (uint32_t i = 0; i < ALG_COUNTER_SIZE; i++) {
-        counter_[i] = tilingData->counter[i];
-    }
-
-    if (GetBlockIdx() + 1 == tilingData->usedCoreNum) {
-        curNumOfCore_ = tilingData->numOfTailCore;
-        curPerOfCore_ = tilingData->perOfTailCore;
-        curTailOfCore_ = tilingData->tailOfTailCore;
-        loopCount_ = tilingData->loopOfTailCore;
-    } else {
-        curNumOfCore_ = tilingData->numOfPerCore;
-        curPerOfCore_ = tilingData->perOfPerCore;
-        curTailOfCore_ = tilingData->tailOfPerCore;
-        loopCount_ = tilingData->loopOfPerCore;
-    }
-
     // SetBuffer
-    blockOffset_ = GetBlockIdx() * tilingData->numOfPerCore;
-    xInputGm_.SetGlobalBuffer((__gm__ T*)x);
-    probInputGm_.SetGlobalBuffer((__gm__ U*)p);
-    yOutputGm_.SetGlobalBuffer((__gm__ T*)y);
-    maskOutputGm_.SetGlobalBuffer((__gm__ uint8_t*)mask);
+    probInputGm_.SetGlobalBuffer((__gm__ U *)p);
 
-    // InitBuffer
-    pipe_ = pipeIn;
-    pipe_->InitBuffer(xInputQueue_, bufferNum_, AlignProcessByte256(curPerOfCore_ * sizeof(T)));
-    pipe_->InitBuffer(yOutputQueue_, bufferNum_, AlignProcessByte256(curPerOfCore_ * sizeof(float)));
-    pipe_->InitBuffer(philoxQueBuf_, AlignProcessByte256(curPerOfCore_ * sizeof(uint32_t)));
-    pipe_->InitBuffer(shareCommonBuf_, tilingData->shareTmpUbSize * sizeof(uint8_t));
-    pipe_->InitBuffer(floatDataBuf_, AlignProcessByte256(curPerOfCore_ * sizeof(float)));
-
-    // GetValue
     U currProb = probInputGm_.GetValue(0);
     if constexpr (AscendC::IsSameType<U, half>::value) {
         prob_ = static_cast<float>(currProb);
@@ -148,211 +57,127 @@ __aicore__ inline void DropOutV3Impl<T, U>::Init(
     }
 }
 
-template <typename T, typename U>
-__aicore__ inline uint64_t DropOutV3Impl<T, U>::AlignProcessByte256(uint64_t param)
+template <typename T>
+__simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOutVec(
+    __gm__ volatile T *inputGM, __gm__ volatile T *outputGM, __gm__ volatile uint8_t *maskGM, uint64_t totalThreads, uint64_t magic, uint64_t shift, 
+    int64_t elementNum, int64_t seed, int64_t offset, float p, int64_t vec, int64_t scal)
 {
-    return (param + ONCE_ALGN_NUM_BYTE_256 - 1) / ONCE_ALGN_NUM_BYTE_256 * ONCE_ALGN_NUM_BYTE_256;
-};
+    uint32_t key[ALG_KEY_SIZE] = {0, 0};
+    uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+    // todo 除0
+    float scale = 1.0f / p;
+    PhiloxAlgParsInit(key, counter, seed, offset);
+    int64_t idx = Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx();
+    int32_t randSize = (vec + SIZE4 - 1) / 4;
+    for (int64_t linearIndex = idx * vec; linearIndex < elementNum; 
+         linearIndex += Simt::GetThreadNum() * Simt::GetBlockNum() * vec) {
+        float resultsAll[SIZE16] = {0.0};
+        for (uint8_t randIdx = 0; randIdx < randSize; randIdx++) {
+            uint32_t counterTmp[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+            CopyArray<ALG_COUNTER_SIZE>(counterTmp, counter);
+            ThreadMappingAndSkip<STEP, 0>((linearIndex + randIdx * SIZE4) * scal, counterTmp, magic, shift, totalThreads);
+            float results[ALG_COUNTER_SIZE];
+            PhiloxRandomSimt(key, counterTmp, results);
+            for (uint8_t i = 0; i < SIZE4; i++) {
+                resultsAll[randIdx * SIZE4 + i] = results[i];
+            }
+        }
+        for (uint8_t iVec = 0; iVec < vec; iVec++) {
+            uint8_t maskBit = (resultsAll[iVec] < p) ? 1 : 0;
+            float fMaskBit = (resultsAll[iVec] < p) ? 1.0f : 0.0f;
+            outputGM[linearIndex + iVec] = inputGM[linearIndex + iVec] * scale * fMaskBit;
 
-template <typename T, typename U>
-__aicore__ inline uint64_t DropOutV3Impl<T, U>::PadProcessInt32(uint64_t param)
-{
-    return (ONCE_ALGN_NUM_INT32 - param % ONCE_ALGN_NUM_INT32);
-};
-
-template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::Skip(uint64_t count)
-{
-    const uint32_t countLo = static_cast<uint32_t>(count);
-    uint32_t countHi = static_cast<uint32_t>(count >> RIGHT_SHIFT_BIT);
-
-    counter_[0] += countLo;
-    if (counter_[0] < countLo) {
-        ++countHi;
+            int64_t maskIndex = (linearIndex + iVec) / SIZE8;
+            int64_t bitPos = (linearIndex + iVec) % SIZE8;
+            uint8_t bitMask = maskBit << bitPos;
+            maskGM[maskIndex] &= ~(1 << bitPos);
+            maskGM[maskIndex] |= bitMask;
+        }
     }
-    counter_[1] += countHi;
-    if (counter_[1] < countHi) {
-        if (++counter_[COUNTER_IDX2] == 0) {
-            ++counter_[COUNTER_IDX3];
+}
+
+template <typename T>
+__simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOut(
+    __gm__ volatile T *inputGM, __gm__ volatile T *outputGM, __gm__ volatile uint8_t *maskGM, uint64_t totalThreads, uint64_t magic, uint64_t shift, 
+    int64_t elementNum, int64_t seed, int64_t offset, float p)
+{
+    uint32_t key[ALG_KEY_SIZE] = {0, 0};
+    uint32_t counter[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+    float scale = 1.0f / p;
+    PhiloxAlgParsInit(key, counter, seed, offset);
+    int64_t idx = Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx();
+    for (int64_t linearIndex = idx; linearIndex < elementNum; 
+         linearIndex += Simt::GetThreadNum() * Simt::GetBlockNum() * STEP) {
+        uint32_t counterTmp[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
+        CopyArray<ALG_COUNTER_SIZE>(counterTmp, counter);
+        ThreadMappingAndSkip<STEP, 1>(linearIndex, counterTmp, magic, shift, totalThreads);
+        float results[ALG_COUNTER_SIZE];
+        PhiloxRandomSimt(key, counterTmp, results);
+        for (uint8_t iStep = 0; iStep < STEP; iStep++) {
+            int64_t li = linearIndex + Simt::GetBlockNum() * Simt::GetThreadNum() * iStep;
+            if (li < elementNum) {
+                uint8_t maskBit = (results[iStep] < p) ? 1 : 0;
+                float fMaskBit = (results[iStep] < p) ? 1.0f : 0.0f;
+                outputGM[li] = inputGM[li] * fMaskBit * scale;
+                int64_t maskIndex = li / SIZE8;
+                int64_t bitPos = li % SIZE8;
+                uint8_t bitMask = maskBit << bitPos;
+                maskGM[maskIndex] &= ~(1 << bitPos);
+                maskGM[maskIndex] |= bitMask;
+            }
         }
     }
 }
 
 template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::CopyIn(uint32_t loopIdx, uint32_t dataCount)
-{
-    LocalTensor<T> xInputUb = xInputQueue_.AllocTensor<T>();
-    if (dataCount * sizeof(T) % 32) {
-        isPadding_ = true;
-        rightPadding_ = PadProcessInt32(dataCount);
-    }
-
-    DataCopyExtParams copyParams {
-        static_cast<uint16_t>(1),
-        static_cast<uint32_t>(dataCount * sizeof(T)),
-        static_cast<uint32_t>(0),
-        static_cast<uint32_t>(0),
-        static_cast<uint32_t>(0)
-    };
-    DataCopyPadExtParams<T> padParams {
-        isPadding_,
-        static_cast<uint8_t>(0),
-        static_cast<uint8_t>(rightPadding_),
-        static_cast<T>(0)
-    };
-
-    DataCopyPad(xInputUb, xInputGm_[blockOffset_ + loopIdx * curPerOfCore_], copyParams, padParams);
-    xInputQueue_.EnQue(xInputUb);
-}
-
-template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::GenPhiloxRandom(uint32_t dataCount)
-{
-    LocalTensor<uint32_t> philoxRes = philoxQueBuf_.Get<uint32_t>();
-    AscendC::PhiloxRandom<10>(philoxRes, { key_[0], key_[1] }, 
-    { counter_[countIndex0_], counter_[countIndex1_], counter_[countIndex2_], counter_[countIndex3_] }, dataCount);
-}
-
-template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::Uint32ToFloat(uint32_t dataCount)
-{
-    // philox result saved in philoxQueBuf
-    LocalTensor<uint32_t> philoxRes = philoxQueBuf_.Get<uint32_t>();
-    __ubuf__ int64_t *ubPhilox = (__ubuf__ int64_t *)philoxRes.GetPhyAddr();
-
-    LocalTensor<float> caluData = floatDataBuf_.Get<float>();
-    uint32_t countAlign256 = AlignProcessByte256(dataCount);
-    AscendC::Duplicate(caluData, static_cast<float>(1.0), countAlign256);
-    __ubuf__ float *ubOut = (__ubuf__ float *)caluData.GetPhyAddr();
-
-    uint32_t vfLen = Ops::Base::GetVRegSize() / sizeof(int64_t);
-    uint32_t repeatTimes = Ops::Base::CeilDiv(dataCount, vfLen);
-
-    uint32_t sReg1 = static_cast<uint32_t>(dataCount) * gainCoeff;
-    float sReg3 = static_cast<float>(CURAND_2POW32_INV);
-    float sReg4 = static_cast<float>(CURAND_2POW32_INV / COEFF_2POW32_INV);
-    int32_t offset = static_cast<int32_t>(vfLen);
-    uint32_t offsetCoeff = offset / gainCoeff;
-
-    __VEC_SCOPE__
-    {
-        MicroAPI::RegTensor<int64_t> vReg0;
-        MicroAPI::RegTensor<float> vReg1;
-        MicroAPI::RegTensor<float> vReg2;
-        MicroAPI::RegTensor<float> vReg3;
-        MicroAPI::MaskReg mask;
-
-        for (uint16_t i = 0; i < static_cast<uint16_t>(repeatTimes); ++i) {
-            mask = MicroAPI::UpdateMask<int32_t>(sReg1);
-            MicroAPI::DataCopy<int64_t, MicroAPI::PostLiteral::POST_MODE_UPDATE, MicroAPI::LoadDist::DIST_UNPACK_B32>(
-                vReg0, ubPhilox, offsetCoeff);
-            MicroAPI::Cast<float, int64_t, castTrait>(vReg1, vReg0, mask);
-            MicroAPI::Muls<float, float, MicroAPI::MaskMergeMode::ZEROING>(vReg2, vReg1, sReg3, mask);
-            MicroAPI::Adds<float, float, MicroAPI::MaskMergeMode::ZEROING>(vReg3, vReg2, sReg4, mask);
-            MicroAPI::DataCopy<float, MicroAPI::PostLiteral::POST_MODE_UPDATE, MicroAPI::StoreDist::DIST_PACK_B64>(
-                ubOut, vReg3, offset, mask);
-        }
-    }
-}
-
-template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::CompareMask(uint32_t dataCount)
-{
-    LocalTensor<float> caluData = floatDataBuf_.Get<float>();
-    LocalTensor<uint8_t> maskOutputUb = philoxQueBuf_.Get<uint8_t>();
-
-    uint32_t countAlign256 = AlignProcessByte256(dataCount);
-    AscendC::CompareScalar(maskOutputUb, caluData, static_cast<float>(prob_), CMPMODE::LE, countAlign256);
-}
-
-template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::GenDropMask(uint32_t loopIdx, uint32_t dataCount)
-{
-    GenPhiloxRandom(dataCount);
-    Uint32ToFloat(dataCount);
-    CompareMask(dataCount);
-}
-
-template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::DoDropMask(LocalTensor<T> yOutputUb, LocalTensor<T> xInputUb, uint32_t loopIdx, uint32_t dataCount)
-{
-    // 申请共享buffer空间 && 获取DropOutV3Mask的元素个数
-    LocalTensor<uint8_t> apiTmpBuffer = shareCommonBuf_.Get<uint8_t>();
-    LocalTensor<uint8_t> maskOutputUb = philoxQueBuf_.Get<uint8_t>();
-
-    DropOutShapeInfo DropOutShapeInfo;
-    DropOutShapeInfo.firstAxis = 1;
-    DropOutShapeInfo.srcLastAxis = dataCount;
-    DropOutShapeInfo.maskLastAxis = AlignProcessByte256(dataCount) / byteBitRatio;
-
-    AscendC::DropOut<T, false, 4>(yOutputUb, xInputUb, maskOutputUb, apiTmpBuffer, prob_, DropOutShapeInfo);
-}
-
-template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::Compute(uint32_t loopIdx, uint32_t dataCount)
-{
-    LocalTensor<T> xInputUb = xInputQueue_.DeQue<T>();
-    LocalTensor<T> yOutputUb = yOutputQueue_.AllocTensor<T>();
-
-    GenDropMask(loopIdx, dataCount);
-    DoDropMask(yOutputUb, xInputUb, loopIdx, dataCount);
-
-    yOutputQueue_.EnQue<T>(yOutputUb);
-    xInputQueue_.FreeTensor(xInputUb);
-}
-
-template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::CopyOut(uint32_t loopIdx, uint32_t dataCount)
-{
-    LocalTensor<T> yOutputUb = yOutputQueue_.DeQue<T>();
-    DataCopyExtParams copyParamsYOut {
-        static_cast<uint16_t>(1),
-        static_cast<uint32_t>(dataCount * sizeof(T)),
-        static_cast<uint32_t>(0),
-        static_cast<uint32_t>(0),
-        static_cast<uint32_t>(0)
-    };
-    DataCopyPad(yOutputGm_[blockOffset_ + loopIdx * curPerOfCore_], yOutputUb, copyParamsYOut);
-    yOutputQueue_.FreeTensor(yOutputUb);
-
-    event_t eventVMTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-    SetFlag<HardEvent::V_MTE3>(eventVMTE3);
-    WaitFlag<HardEvent::V_MTE3>(eventVMTE3);
-    LocalTensor<uint8_t> maskOutputUb = philoxQueBuf_.Get<uint8_t>();
-    DataCopyExtParams copyParamsMaskOut {
-        static_cast<uint16_t>(1),
-        static_cast<uint32_t>(Ops::Base::CeilDiv(dataCount, byteBitRatio) * sizeof(uint8_t)),
-        static_cast<uint32_t>(0),
-        static_cast<uint32_t>(0),
-        static_cast<uint32_t>(0)
-    };
-    DataCopyPad(maskOutputGm_[(blockOffset_ + loopIdx * curPerOfCore_) / byteBitRatio], maskOutputUb, copyParamsMaskOut);
-    event_t eventMTE3V = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
-    SetFlag<HardEvent::MTE3_V>(eventMTE3V);
-    WaitFlag<HardEvent::MTE3_V>(eventMTE3V);
-}
-
-template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::Process(const DropOutV3TilingData *tilingData)
+__aicore__ inline void DropOutV3Impl<T, U>::Process(
+    GM_ADDR x, GM_ADDR y, GM_ADDR mask, const DropOutV3TilingData *tilingData)
 {
     if (GetBlockIdx() >= tilingData->usedCoreNum) {
         return;
     }
+    // 2048 / 256 * 78 * 256 = 159744
 
-    auto groupCnt = Ops::Base::CeilDiv(blockOffset_, RESULT_ELEMENT_CNT);
-    Skip(groupCnt);
+    int64_t blockSize = 256;
+    int64_t maxThreadsPerMultiProcessor = 2048;
+    int64_t blocksPerSM = maxThreadsPerMultiProcessor / blockSize;
+    int64_t multiProcessorCount = 78;
+    int64_t grid = (tilingData->elementNum + blockSize - 1) / blockSize;
+    grid = (multiProcessorCount * blocksPerSM < grid) ? multiProcessorCount * blocksPerSM : grid;
+    int64_t counterOffset = ((tilingData->elementNum - 1) / (blockSize * grid * UNROLL) + 1) * UNROLL;
 
-    auto numOfCurLoop = curPerOfCore_;
-    for (int64_t n = 0; n < loopCount_; n++) {
-        if (n == (loopCount_ - 1) && (curNumOfCore_ % curPerOfCore_ != 0)) {
-            numOfCurLoop = curTailOfCore_;
+    if (tilingData->elementNum % 2 == 0) {
+
+        // uint64_t blockNums = (tilingData->elementNum + CUTHREADS - 1) / CUTHREADS;
+        uint64_t totalThreads = grid * CUTHREADS;
+        uint64_t magic, shift;
+        GetUintDivMagicAndShift(magic, shift, totalThreads);
+        int64_t vec = 2;
+        int64_t scal = 1;
+        if (tilingData->elementNum % SIZE16 == 0) {
+            vec = SIZE16;
+        } else if (tilingData->elementNum % SIZE8 == 0) {
+            vec = SIZE8;
+        } else if (tilingData->elementNum % SIZE4 == 0) {
+            vec = SIZE4;
+        } else {
+            scal = 2;
         }
-        CopyIn(n, numOfCurLoop);
-        Compute(n, numOfCurLoop);
-        CopyOut(n, numOfCurLoop);
 
-        groupCnt = Ops::Base::CeilDiv(numOfCurLoop, RESULT_ELEMENT_CNT);
-        Skip(groupCnt);
+        AscendC::Simt::VF_CALL<SimtDropOutVec<T>>(AscendC::Simt::Dim3(CORE_THREAD_NUM),
+            (__gm__ volatile T*)x, (__gm__ volatile T*)y, (__gm__ volatile uint8_t*)mask,
+            totalThreads, magic, shift, tilingData->elementNum, tilingData->key, tilingData->counter, prob_, vec, scal);
+    } else {
+        // uint64_t blockNums = ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS < SIZE624) ? 
+        //     ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS) : SIZE624; 
+        // uint64_t totalThreads = ((tilingData->elementNum - 1) / (CUTHREADS * blockNums * STEP) + 1) * (CUTHREADS * blockNums * STEP);
+        
+        uint64_t totalThreads = grid * CUTHREADS;
+        uint64_t magic, shift;
+        GetUintDivMagicAndShift(magic, shift, totalThreads);
+        AscendC::Simt::VF_CALL<SimtDropOut<T>>(AscendC::Simt::Dim3(CORE_THREAD_NUM),
+            (__gm__ volatile T*)x, (__gm__ volatile T*)y, (__gm__ volatile uint8_t*)mask,
+            totalThreads, magic, shift, tilingData->elementNum, tilingData->key, tilingData->counter, prob_);
     }
 }
 
