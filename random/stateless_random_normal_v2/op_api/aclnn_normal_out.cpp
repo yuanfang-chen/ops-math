@@ -338,7 +338,7 @@ aclnnStatus aclnnNormalTensorFloatGetWorkspaceSize(
     CHECK_RET(stdContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 拷贝mean副本
-    auto self = const_cast<aclTensor*>(out);
+    auto self = const_cast<aclTensor*>(mean);
     return CommonLogicGeneralNormal(
         meanContiguous, stdContiguous, seed, offset, self, out, uniqueExecutor, workspaceSize, executor);
 }
