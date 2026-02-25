@@ -66,8 +66,10 @@ static const std::initializer_list<op::DataType> ASCEND910B_OUTPUT_DTYPE_SUPPORT
 
 static bool CheckDtypeValid(const aclTensor *self, const aclTensor *out) {
   // 获取芯片类型,判断是1971还是1980
-  bool is910bSocVersion = (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-                           GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E);
+  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
+  // Support for ASCEND910B, ASCEND910_93, ASCEND910E, ASCEND950
+  bool is910bSocVersion = (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
+                           socVersion == SocVersion::ASCEND910E || socVersion == SocVersion::ASCEND950);
   const std::initializer_list<op::DataType> CURRENT_DTYPE_SUPPORT_LIST =
     is910bSocVersion ? DTYPE_SUPPORT_LIST_910B : DTYPE_SUPPORT_LIST_910;
   const std::initializer_list<op::DataType> OUTPUT_DTYPE_SUPPORT_LIST =
