@@ -190,8 +190,8 @@ static aclnnStatus ExecLinalgCrossGetWorkspaceSize(const aclTensor *self, const 
     }
 
     if (self->GetDataType() == op::DataType::DT_BF16 &&
-        op::GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_2201 &&
-        op::GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_3510) {
+        (op::GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_2201 ||
+        op::GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_3510)) {
         selfBroadCast = l0op::Cast(selfBroadCast, op::DataType::DT_FLOAT, uniqueExecutor.get());
         CHECK_RET(selfBroadCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
         otherBroadCast = l0op::Cast(otherBroadCast, op::DataType::DT_FLOAT, uniqueExecutor.get());
@@ -203,8 +203,8 @@ static aclnnStatus ExecLinalgCrossGetWorkspaceSize(const aclTensor *self, const 
     CHECK_RET(crossOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     if (self->GetDataType() == op::DataType::DT_BF16 &&
-        op::GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_2201 &&
-        op::GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_3510) {
+        (op::GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_2201 ||
+        op::GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_3510)) {
         crossOpOut = l0op::Cast(crossOpOut, op::DataType::DT_BF16, uniqueExecutor.get());
         CHECK_RET(crossOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
