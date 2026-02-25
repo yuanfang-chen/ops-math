@@ -118,7 +118,7 @@ public:
 
     __aicore__ inline void Process()
     {
-        SyncAll();
+        // SyncAll();
         auto blockIdx = GetBlockIdx();
         if (tiling->usedCoreNum <= blockIdx) {
             return;
