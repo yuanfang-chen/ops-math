@@ -34,6 +34,7 @@ struct AdjacentDifferenceCompileInfo
     uint32_t ubSize_ = 0;
     uint32_t vecRegSize_ = 0;
     uint32_t blockSize_ = 0;
+    // Supports ASCEND910B, ASCEND910_93, ASCEND950, etc.
     platform_ascendc::SocVersion socVersion_ = platform_ascendc::SocVersion::ASCEND910B;
 };
 }  // namespace optiling

@@ -38,8 +38,25 @@ TEST_F(l2_atan_test, case_01_float)
     op::SetPlatformSocVersion(op::SocVersion::ASCEND910B);
 
     auto xDesc =
-        TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{-1.0, 0.0, 0.5, 1.0});    
-    
+        TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{-1.0, 0.0, 0.5, 1.0});
+
+    auto outDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnAtan, INPUT(xDesc), OUTPUT(outDesc));
+
+    uint64_t workspace_size = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    EXPECT_EQ(aclRet, ACLNN_SUCCESS);
+}
+
+// Test for ASCEND950 support
+TEST_F(l2_atan_test, case_02_float_ascend950)
+{
+    op::SetPlatformSocVersion(op::SocVersion::ASCEND950);
+
+    auto xDesc =
+        TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{-1.0, 0.0, 0.5, 1.0});
+
     auto outDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnAtan, INPUT(xDesc), OUTPUT(outDesc));
