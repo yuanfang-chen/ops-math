@@ -21,10 +21,11 @@
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
-#include "random_kernel_base.h"
+#include "../../../random_common/arch35/random_kernel_base.h"
 
 namespace StatelessBernoulli {
 using namespace AscendC;
+using namespace RandomKernelBase;
 
 constexpr uint32_t PHILOX_THREAD_LAUNCH = 1024;
 constexpr uint32_t PHILOX_BLOCK_THREAD = 256;
