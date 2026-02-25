@@ -263,14 +263,14 @@ aclnnStatus aclnnInplaceBernoulli(
 - **参数说明：**
 
   <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
-  <col style="width: 153px">
+  <col style="width: 220px">
   <col style="width: 124px">
   <col style="width: 212px">
-  <col style="width: 359px">
+  <col style="width: 200px">
   <col style="width: 305px">
   <col style="width: 114px">
-  <col style="width: 135px">
-  <col style="width: 145px">
+  <col style="width: 140px">
+  <col style="width: 130px">
   </colgroup>
   <thead>
     <tr>

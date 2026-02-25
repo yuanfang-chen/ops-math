@@ -51,7 +51,7 @@ aclnnStatus aclnnDropout(
 
 - **参数说明：**
 
-  <table class="tg" style="undefined;table-layout: fixed; width: 1118px"><colgroup>
+  <table class="tg" style="undefined;table-layout: fixed; width: 1300px"><colgroup>
   <col style="width: 220px">
   <col style="width: 90px">
   <col style="width: 220px">
