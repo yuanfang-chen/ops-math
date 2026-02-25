@@ -244,6 +244,8 @@ __aicore__ inline void KernelReduceAll::TileCopyIn(uint64_t gmOffset, uint32_t c
     inputQueue_.EnQue(inputLocal);
 }
 
+
+/*
 __aicore__ inline void KernelReduceAll::CopyWorkGmToOutput() {
     // 重新分配 pipe
     pipe_.Destroy();
@@ -290,6 +292,82 @@ __aicore__ inline void KernelReduceAll::CopyWorkGmToOutput() {
         processedCount += currentTileSize;
     }
 }
+
+*/
+
+__aicore__ inline void KernelReduceAll::CopyWorkGmToOutput() {
+    // ================================================================
+    // 关键：将主计算阶段通过 SetValue 写入 workGm_ 的数据从 cache 刷到 GM
+    // 否则后续 DataCopyPad 读 workGm_ 会读到初始化时的旧值（全1）
+    // ================================================================
+    DataCacheCleanAndInvalid<int8_t, CacheLine::ENTIRE_DATA_CACHE, DcciDst::CACHELINE_OUT>(workGm_);
+
+    // 重建 pipe（释放主计算阶段的 buffer，分配搬运阶段的 buffer）
+    pipe_.Destroy();
+    pipe_.Init();
+
+    // 分配两个 queue：一个用于从 workGm_ 读入，一个用于向 outputGM_ 写出
+    // 这里复用 inputQueue_ 做读入，outputQueue_ 做写出
+    pipe_.InitBuffer(inputQueue_, BUFFER_NUM, tileSize_ * sizeof(int8_t));
+    pipe_.InitBuffer(outputQueue_, BUFFER_NUM, tileSize_ * sizeof(int8_t));
+
+    uint64_t processedCount = 0;
+    while (processedCount < totalOutputSize_) {
+        const uint64_t remaining = totalOutputSize_ - processedCount;
+        const uint32_t currentTileSize =
+            (remaining < tileSize_) ? static_cast<uint32_t>(remaining) : tileSize_;
+
+        // ========== Stage 1: DMA 从 workGm_ 搬入 UB ==========
+        LocalTensor<int8_t> inLocal = inputQueue_.AllocTensor<int8_t>();
+
+        DataCopyExtParams readParams;
+        readParams.blockCount = 1;
+        readParams.blockLen   = currentTileSize;
+        readParams.srcStride  = 0;
+        readParams.dstStride  = 0;
+
+        DataCopyPadExtParams<int8_t> padParams;
+        padParams.isPad        = true;
+        padParams.leftPadding  = 0;
+        padParams.rightPadding = static_cast<uint16_t>(
+            (currentTileSize % 32 == 0) ? 0 : (32 - currentTileSize % 32));
+        padParams.paddingValue = 1;  // padding 填 1，AtomicMin 对已有值无害
+
+        DataCopyPad(inLocal, workGm_[processedCount], readParams, padParams);
+        inputQueue_.EnQue(inLocal);
+
+        // ========== Stage 2: UB 内搬运（inputQueue → outputQueue）==========
+        LocalTensor<int8_t> inData = inputQueue_.DeQue<int8_t>();
+        LocalTensor<int8_t> outLocal = outputQueue_.AllocTensor<int8_t>();
+
+        // 用向量拷贝将数据从 inLocal 搬到 outLocal
+        // 对齐到 32 字节的拷贝长度
+        uint32_t copyLen32 = ((currentTileSize + 31) / 32) * 32;
+        DataCopy(outLocal, inData, copyLen32);
+
+        inputQueue_.FreeTensor(inData);
+        outputQueue_.EnQue(outLocal);
+
+        // ========== Stage 3: DMA 从 UB 搬出到 outputGM_（AtomicMin）==========
+        LocalTensor<int8_t> outData = outputQueue_.DeQue<int8_t>();
+
+        DataCopyExtParams writeParams;
+        writeParams.blockCount = 1;
+        writeParams.blockLen   = currentTileSize;
+        writeParams.srcStride  = 0;
+        writeParams.dstStride  = 0;
+
+        SetAtomicMin<int8_t>();
+        DataCopyPad(outputGM_[processedCount], outData, writeParams);
+        SetAtomicNone();
+
+        outputQueue_.FreeTensor(outData);
+
+        processedCount += currentTileSize;
+    }
+}
+
+
 
 __aicore__ inline void KernelReduceAll::ProcessAllReduce() {
 
