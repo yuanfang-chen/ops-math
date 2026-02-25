@@ -1,5 +1,5 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -117,9 +117,9 @@ private:
     gert::Shape inputShape_;
     gert::Shape inputSeed_;
     gert::Shape inputOffset_;
-    ge::DataType probDtype_;
-    ge::DataType inputDtype_;
-    ge::DataType outputDtype_;
+    ge::DataType probDtype_ = ge::DT_UNDEFINED;
+    ge::DataType inputDtype_ = ge::DT_UNDEFINED;
+    ge::DataType outputDtype_ = ge::DT_UNDEFINED;
 
     uint64_t coreNum_ = 0;
     uint64_t ubSize_ = 0;
