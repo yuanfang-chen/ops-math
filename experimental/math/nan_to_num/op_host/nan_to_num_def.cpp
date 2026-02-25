@@ -9,34 +9,31 @@
 */
 
 /*!
- * \file bitwise_and_def.cpp
+ * \file nan_to_num_def.cpp
  * \brief
  */
 #include "register/op_def_registry.h"
 
 namespace ops {
-class BitwiseAnd : public OpDef {
+class NanToNum : public OpDef {
 public:
-    explicit BitwiseAnd(const char* name) : OpDef(name)
+    explicit NanToNum(const char* name) : OpDef(name)
     {
-        this->Input("x1")
+        this->Input("x")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_INT16, ge::DT_UINT16, ge::DT_INT32})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
-        this->Input("x2")
-            .ParamType(REQUIRED)
-            .DataType({ge::DT_INT16, ge::DT_UINT16, ge::DT_INT32})
+            .DataType({ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT32})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
         this->Output("y")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_INT16, ge::DT_UINT16, ge::DT_INT32})
+            .DataType({ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT32})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
-
+        this->Attr("nan").AttrType(REQUIRED).Float();
+        this->Attr("posinf").AttrType(REQUIRED).Float();
+        this->Attr("neginf").AttrType(REQUIRED).Float();
         this->AICore().AddConfig("ascend910b"); // 其他的soc版本补充部分配置项
     }
 };
-OP_ADD(BitwiseAnd); // 添加算子信息库
+OP_ADD(NanToNum); // 添加算子信息库
 } // namespace ops

@@ -7,14 +7,25 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef PTA_NPU_OP_API_INC_LEVEL0_OP_LogicalAnd_OP_H_
-#define PTA_NPU_OP_API_INC_LEVEL0_OP_LogicalAnd_OP_H_
- 
-#include "opdev/op_executor.h"
 
-namespace l0op {
-const aclTensor *LogicalAnd(const aclTensor *self, const aclTensor *other, aclOpExecutor *executor);
- 
-}
+/*!
+ * \file nan_to_num_tiling_key.h
+ * \brief nan_to_num tiling key declare
+ */
 
-#endif // PTA_NPU_OP_API_INC_LEVEL0_OP_LogicalAnd_OP_H_
+#ifndef __NAN_TO_NUM_TILING_KEY_H__
+#define __NAN_TO_NUM_TILING_KEY_H__
+
+#include "ascendc/host_api/tiling/template_argument.h"
+
+#define ELEMENTWISE_TPL_SCH_MODE_0 0
+#define ELEMENTWISE_TPL_SCH_MODE_1 1
+
+ASCENDC_TPL_ARGS_DECL(
+    NanToNum,
+    ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1));
+
+ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(
+    ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1)));
+
+#endif

@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file bitwise_and_infershape.cpp
+ * \file nan_to_num_infershape.cpp
  * \brief
 */
 #include "register/op_impl_registry.h"
@@ -20,10 +20,10 @@ using namespace ge;
 namespace ops {
 static constexpr int64_t IDX_0 = 0;
 
-static ge::graphStatus InferShapeBitwiseAnd(gert::InferShapeContext* context)
+static ge::graphStatus InferShapeNanToNum(gert::InferShapeContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
-    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeBitwiseAnd");
+    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeNanToNum");
 
     // get input shapes
     const gert::Shape* xShape = context->GetInputShape(IDX_0);
@@ -35,9 +35,9 @@ static ge::graphStatus InferShapeBitwiseAnd(gert::InferShapeContext* context)
 
     // 填充输出shape大小
     *yShape = *xShape;
-    OP_LOGD(context->GetNodeName(), "End to do InferShapeBitwiseAnd");
+    OP_LOGD(context->GetNodeName(), "End to do InferShapeNanToNum");
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(BitwiseAnd).InferShape(InferShapeBitwiseAnd);
+IMPL_OP_INFERSHAPE(NanToNum).InferShape(InferShapeNanToNum);
 }

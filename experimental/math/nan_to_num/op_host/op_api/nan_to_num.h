@@ -7,26 +7,13 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#ifndef OP_API_INC_LEVEL0_NANTONUM_H_
+#define OP_API_INC_LEVEL0_NANTONUM_H_
 
-/*!
- * \file bitwise_and_tiling_data.h
- * \brief tiling data struct
- */
+#include "opdev/op_executor.h"
 
-#ifndef BITWISE_AND_TILING_DATA_H_
-#define BITWISE_AND_TILING_DATA_H_
+namespace l0op {
+const aclTensor *NanToNum(const aclTensor *self, float nan, float posinf, float neginf, aclOpExecutor *executor);
+} // l0op
 
-struct BitwiseAndTilingData {
-    uint64_t smallCoreDataNum;
-    uint64_t bigCoreDataNum;
-    uint64_t finalBigTileNum;
-    uint64_t finalSmallTileNum;
-    uint64_t tileDataNum;
-    uint64_t smallTailDataNum;
-    uint64_t bigTailDataNum;
-    uint64_t tailBlockNum;
-    uint64_t tmpTileDataNum;
-    uint64_t tmpSmallTailDataNum;
-    uint64_t tmpBigTailDataNum;
-};
-#endif
+#endif // OP_API_INC_LEVEL0_NANTONUM_H_

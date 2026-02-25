@@ -8,14 +8,25 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef PTA_NPU_OP_API_INC_LEVEL0_OP_BITWISEAND_OP_H_
-#define PTA_NPU_OP_API_INC_LEVEL0_OP_BITWISEAND_OP_H_
+/*!
+ * \file nan_to_num_tiling_data.h
+ * \brief tiling data struct
+ */
 
-#include "opdev/op_executor.h"
+#ifndef NAN_TO_NUM_TILING_DATA_H_
+#define NAN_TO_NUM_TILING_DATA_H_
 
-namespace l0op {
-const aclTensor *BitwiseAnd(const aclTensor *self, const aclTensor *other, aclOpExecutor *executor);
-
-}
-
-#endif  // PTA_NPU_OP_API_INC_LEVEL0_OP_BITWISEAND_OP_H_
+struct NanToNumTilingData {
+    uint64_t smallCoreDataNum;
+    uint64_t bigCoreDataNum;
+    uint64_t finalBigTileNum;
+    uint64_t finalSmallTileNum;
+    uint64_t tileDataNum;
+    uint64_t smallTailDataNum;
+    uint64_t bigTailDataNum;
+    uint64_t tailBlockNum;
+    float nan;
+    float posinf;
+    float neginf;
+};
+#endif

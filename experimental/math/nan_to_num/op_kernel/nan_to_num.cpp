@@ -9,20 +9,19 @@
  */
 
 /*!
- * \file bitwise_and.cpp
+ * \file nan_to_num.cpp
  * \brief
  */
 
-#include "bitwise_and.h"
+#include "nan_to_num.h"
 
 template <uint32_t schMode>
-__global__ __aicore__ void bitwise_and(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+__global__ __aicore__ void nan_to_num(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-    REGISTER_TILING_DEFAULT(BitwiseAndTilingData);
-    GET_TILING_DATA_WITH_STRUCT(BitwiseAndTilingData, tilingData, tiling);
-    NsBitwiseAnd::KernelBitwiseAnd<DTYPE_X1> op; // 算子kernel实例获取
-    op.Init(x1, x2, y, tilingData.smallCoreDataNum, tilingData.bigCoreDataNum, tilingData.finalBigTileNum, tilingData.finalSmallTileNum, tilingData.tileDataNum,
-       tilingData.smallTailDataNum, tilingData.bigTailDataNum, tilingData.tailBlockNum, tilingData.tmpTileDataNum, tilingData.tmpSmallTailDataNum,
-       tilingData.tmpBigTailDataNum);
+    REGISTER_TILING_DEFAULT(NanToNumTilingData);
+    GET_TILING_DATA_WITH_STRUCT(NanToNumTilingData, tilingData, tiling);
+    NsNanToNum::KernelNanToNum<DTYPE_X> op; // 算子kernel实例获取
+    op.Init(x, y, tilingData.smallCoreDataNum, tilingData.bigCoreDataNum, tilingData.finalBigTileNum, tilingData.finalSmallTileNum, tilingData.tileDataNum,
+       tilingData.smallTailDataNum, tilingData.bigTailDataNum, tilingData.tailBlockNum, tilingData.nan, tilingData.posinf, tilingData.neginf);
     op.Process();
 }

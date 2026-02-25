@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file bitwise_and_tiling.cpp
+ * \file nan_to_num_tiling.cpp
  * \brief
  */
 
@@ -20,21 +20,24 @@
 #include "op_host/tiling_templates_registry.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "register/op_impl_registry.h"
-#include "../op_kernel/bitwise_and_tiling_data.h"
-#include "../op_kernel/bitwise_and_tiling_key.h"
+#include "../op_kernel/nan_to_num_tiling_data.h"
+#include "../op_kernel/nan_to_num_tiling_key.h"
 
 namespace optiling {
 
 using namespace Ops::Math::OpTiling;
-
-#define UB_NUM 6U
-#define INT32_DOUBLE_DATA 2U
+//方案一
+#define UB_NUM_BF16 7U
+#define UB_NUM_OTHER 5U
+//方案二
+//#define UB_NUM_BF16 9U
+//#define UB_NUM_OTHER 5U
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
 
-struct BitwiseAndCompileInfo {};
+struct NanToNumCompileInfo {};
 
-static ge::graphStatus TilingParseForBitwiseAnd([[maybe_unused]] gert::TilingParseContext* context)
+static ge::graphStatus TilingParseForNanToNum([[maybe_unused]] gert::TilingParseContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
@@ -83,7 +86,8 @@ static ge::graphStatus GetShapeAttrsInfo(
         return ge::GRAPH_FAILED;
     }
     inputBytes = inputLength / inputNum;
-    uint64_t ubDataNumber = UB_NUM;
+    uint64_t ubDataNumber =
+        (context->GetInputDesc(0)->GetDataType() == ge::DT_BFLOAT16) ? UB_NUM_BF16 : UB_NUM_OTHER;
     if (ubDataNumber == 0 || BLOCK_SIZE == 0) {
         OP_LOGE(context, "ubDataNumber or BLOCK_SIZE is 0");
         return ge::GRAPH_FAILED;
@@ -126,7 +130,7 @@ static ge::graphStatus CalculateCoreBlockNums(
 }
 
 // tiling 分发入口
-static ge::graphStatus BitwiseAndTilingFunc(gert::TilingContext* context)
+static ge::graphStatus NanToNumTilingFunc(gert::TilingContext* context)
 {
     // 1、获取平台运行信息
     uint64_t ubSize, BLOCK_SIZE;
@@ -142,10 +146,10 @@ static ge::graphStatus BitwiseAndTilingFunc(gert::TilingContext* context)
         GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
         return ge::GRAPH_FAILED);
     // 4、设置tiling信息
-    BitwiseAndTilingData* tiling = context->GetTilingData<BitwiseAndTilingData>();
+    NanToNumTilingData* tiling = context->GetTilingData<NanToNumTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(
-        memset_s(tiling, sizeof(BitwiseAndTilingData), 0, sizeof(BitwiseAndTilingData)) != EOK,
+        memset_s(tiling, sizeof(NanToNumTilingData), 0, sizeof(NanToNumTilingData)) != EOK,
         OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
 
     if (tileDataNum >= inputNum) {
@@ -168,13 +172,26 @@ static ge::graphStatus BitwiseAndTilingFunc(gert::TilingContext* context)
     tiling->finalSmallTileNum = static_cast<uint64_t>(finalSmallTileNum);
     tiling->finalBigTileNum = static_cast<uint64_t>(finalBigTileNum);
     tiling->tailBlockNum = static_cast<uint64_t>(tailBlockNum);
-    //int32类型 tmpLocal相关数据
-    uint64_t tmpTileDataNum = INT32_DOUBLE_DATA * tileDataNum;
-    uint64_t tmpSmallTailDataNum = INT32_DOUBLE_DATA * smallTailDataNum;
-    uint64_t tmpBigTailDataNum = INT32_DOUBLE_DATA * bigTailDataNum;
-    tiling->tmpTileDataNum = static_cast<uint64_t>(tmpTileDataNum);
-    tiling->tmpSmallTailDataNum = static_cast<uint64_t>(tmpSmallTailDataNum);
-    tiling->tmpBigTailDataNum = static_cast<uint64_t>(tmpBigTailDataNum);
+
+    float nan, posinf, neginf;
+    auto attrs = context->GetAttrs();
+    if (attrs) {
+        const float* attrS1 = attrs->GetFloat(0);
+        const float* attrS2 = attrs->GetFloat(1);
+        const float* attrS3 = attrs->GetFloat(2); 
+        if (attrS1 != nullptr) {
+            nan = *attrS1;
+        }
+        if (attrS2 != nullptr) {
+            posinf = *attrS2;
+        }
+        if (attrS3 != nullptr) {
+            neginf = *attrS3;
+        }
+    }
+    tiling->nan = nan;
+    tiling->posinf = posinf;
+    tiling->neginf = neginf;    
 
     context->SetBlockDim(coreNum);
     uint64_t tilingKey = 0;
@@ -184,5 +201,5 @@ static ge::graphStatus BitwiseAndTilingFunc(gert::TilingContext* context)
 }
 
 // tiling注册入口.
-IMPL_OP_OPTILING(BitwiseAnd).Tiling(BitwiseAndTilingFunc).TilingParse<BitwiseAndCompileInfo>(TilingParseForBitwiseAnd);
+IMPL_OP_OPTILING(NanToNum).Tiling(NanToNumTilingFunc).TilingParse<NanToNumCompileInfo>(TilingParseForNanToNum);
 } // namespace optiling
