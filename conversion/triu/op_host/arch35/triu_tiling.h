@@ -32,6 +32,7 @@ constexpr size_t INDEX_X = 0;        // x,input
 constexpr size_t INDEX_DIAGONAL = 0; // diagonal,attribute
 constexpr uint8_t MIN_DIM_NUM = 2;   // the min dim number of input
 
+constexpr uint8_t ASSERT_ZERO = 0;
 constexpr uint8_t BLOCK_BYTES = 32; // 32 bytes for one block
 constexpr uint8_t MAX_ELT_NUM = 64; // the max element number of one matrix for tiling mode 2
 // tiling mode
@@ -114,7 +115,7 @@ template <bool upper>
 ge::graphStatus DoTiling(
     const optiling::TriluCompileInfo* compileInfo, optiling::TriluTilingParams* params, uint8_t dtypeBytes)
 {
-    assert(dtypeBytes > 0);
+    assert(dtypeBytes > ASSERT_ZERO);
     auto eltNumPerBlock = BLOCK_BYTES / dtypeBytes;
     int64_t totalEltNum =
         (params->matrixNum * params->row * params->col + eltNumPerBlock - 1) / eltNumPerBlock * eltNumPerBlock;
