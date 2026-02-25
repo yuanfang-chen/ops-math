@@ -82,7 +82,7 @@ int main()
 
     // 2. 构造输入与输出，需要根据API的接口自定义构造
     std::vector<int64_t> selfShape = {2, 2, 3};
-    std::vector<int64_t> outShape = {1, 2, 2};
+    std::vector<int64_t> outShape = {2, 2, 3};
     void* selfDeviceAddr = nullptr;
     void* outDeviceAddr = nullptr;
     aclTensor* self = nullptr;
@@ -92,10 +92,10 @@ int main()
     aclTensor* out = nullptr;
 
     std::vector<float> selfHostData = {0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0};
-    std::vector<int64_t> beginData = {0, 0, 0};
-    std::vector<int64_t> endData = {1, 2, 2};
-    std::vector<int64_t> stridesData = {1, 1, 1};
-    std::vector<float> outHostData(4, 0.0);
+    std::vector<int64_t> beginData = {};
+    std::vector<int64_t> endData = {};
+    std::vector<int64_t> stridesData = {};
+    std::vector<float> outHostData(12, 0.0);
     int64_t beginMask = 0;
     int64_t endMask = 0;
     int64_t ellipsisMask = 0;
@@ -109,11 +109,11 @@ int main()
     ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建aclIntArray
-    begin = aclCreateIntArray(beginData.data(), 3);
+    begin = aclCreateIntArray(beginData.data(), 0);
     CHECK_RET(begin != nullptr, return ret);
-    end = aclCreateIntArray(endData.data(), 3);
+    end = aclCreateIntArray(endData.data(), 0);
     CHECK_RET(end != nullptr, return ret);
-    strides = aclCreateIntArray(stridesData.data(), 3);
+    strides = aclCreateIntArray(stridesData.data(), 0);
     CHECK_RET(strides != nullptr, return ret);
 
     // 3. 调用CANN算子库API，需要修改为具体的Api名称
@@ -140,7 +140,7 @@ int main()
 
     // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     auto size = GetShapeSize(outShape);
-    std::vector<double> resultData(size, 0);
+    std::vector<float> resultData(size, 0);
     ret = aclrtMemcpy(
         resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(resultData[0]),
         ACL_MEMCPY_DEVICE_TO_HOST);

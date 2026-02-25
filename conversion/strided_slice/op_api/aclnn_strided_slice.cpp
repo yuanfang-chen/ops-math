@@ -168,6 +168,8 @@ aclnnStatus aclnnStridedSliceGetWorkspaceSize(
         return ACLNN_SUCCESS;
     }
 
+    OP_LOGD("===== out shape: %s", op::ToString(out->GetViewShape()).GetString());
+
     if (begin->Size() == ARRAY_SIZE) {
         // begin/end/strides都是空array，将input拷贝到输出out上
         auto viewCopyResult = l0op::ViewCopy(self, out, uniqueExecutor.get());
