@@ -247,3 +247,123 @@ TEST_F(round_test, case_18)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+// Test aclnnInplaceRound
+TEST_F(round_test, case_19)
+{
+    auto self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnInplaceRound, INPUT(self), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// Test aclnnRoundDecimals with non-empty tensor
+TEST_F(round_test, case_20)
+{
+    auto self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    int64_t decimals = 1;
+
+    auto ut = OP_API_UT(aclnnRoundDecimals, INPUT(self, decimals), OUTPUT(out));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// Test aclnnRound with non-empty tensor
+TEST_F(round_test, case_21)
+{
+    auto self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRound, INPUT(self), OUTPUT(out));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// Test aclnnInplaceRoundDecimals
+TEST_F(round_test, case_22)
+{
+    auto self = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_ND);
+    int64_t decimals = 1;
+
+    auto ut = OP_API_UT(aclnnInplaceRoundDecimals, INPUT(self, decimals), OUTPUT());
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// Test aclnnRound with INT32 dtype
+TEST_F(round_test, case_23)
+{
+    auto self = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRound, INPUT(self), OUTPUT(out));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// Test aclnnRoundDecimals with INT32 dtype
+TEST_F(round_test, case_24)
+{
+    auto self = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND);
+    int64_t decimals = 2;
+
+    auto ut = OP_API_UT(aclnnRoundDecimals, INPUT(self, decimals), OUTPUT(out));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// Test aclnnRound with INT64 dtype
+TEST_F(round_test, case_25)
+{
+    auto self = TensorDesc({2, 3}, ACL_INT64, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_INT64, ACL_FORMAT_ND);
+
+    auto ut = OP_API_UT(aclnnRound, INPUT(self), OUTPUT(out));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// Test aclnnRoundDecimals with DOUBLE dtype
+TEST_F(round_test, case_26)
+{
+    auto self = TensorDesc({2, 3}, ACL_DOUBLE, ACL_FORMAT_ND);
+    auto out = TensorDesc({2, 3}, ACL_DOUBLE, ACL_FORMAT_ND);
+    int64_t decimals = 2;
+
+    auto ut = OP_API_UT(aclnnRoundDecimals, INPUT(self, decimals), OUTPUT(out));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// Test aclnnRoundDecimals with empty tensor (ExecRoundDecimalsGetWorkspaceSize empty path)
+TEST_F(round_test, case_27)
+{
+    auto self = TensorDesc({0}, ACL_FLOAT16, ACL_FORMAT_ND);
+    auto out = TensorDesc({0}, ACL_FLOAT16, ACL_FORMAT_ND);
+    int64_t decimals = 1;
+
+    auto ut = OP_API_UT(aclnnRoundDecimals, INPUT(self, decimals), OUTPUT(out));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
