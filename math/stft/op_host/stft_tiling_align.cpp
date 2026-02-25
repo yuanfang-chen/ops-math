@@ -188,9 +188,9 @@ int32_t STFTTiling::CalculateMaxGatherSize()
 
 bool STFTTiling::IsCapable()
 {
-    if (nfft == 400 && hop == 160 && normalized == false && onesided == true && returnComplex == false) {
-        return true;
-    }
+    // if (nfft == 400 && hop == 160 && normalized == false && onesided == true && returnComplex == false) {
+    //     return true;
+    // }
     return false;
 }
 
