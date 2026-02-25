@@ -985,9 +985,15 @@ static bool TilingForPureCopy(ConcatTilingParam& param)
         std::min(param.totalCoreNum, (param.catDim0 * param.catDim1 + EVERY_CORE_THRESHOLD - 1) / EVERY_CORE_THRESHOLD);
     int64_t nCols = (param.catDim1 + LEAST_BLOCK_BYTES - 1) / LEAST_BLOCK_BYTES;
     int64_t mRows = param.catDim0;
+    if (mRows == 0 || nCols == 0) {
+        return false;
+    }
     int64_t rowsCutPart = 0;
     int64_t colsCutPart = 0;
     std::tie(rowsCutPart, colsCutPart) = AutoBlockTiling(mRows, nCols, param.usedCoreNum);
+    if (rowsCutPart == 0 || colsCutPart == 0) {
+        return false;
+    }
     param.ubFactorDim0 = (param.catDim0 + rowsCutPart - 1) / rowsCutPart;
     param.tailUbFactorDim0 = param.catDim0 - param.ubFactorDim0 * (rowsCutPart - 1);
     param.ubFactorDim1 = (param.catDim1 + colsCutPart - 1) / colsCutPart;
@@ -1288,6 +1294,7 @@ ge::graphStatus CheckNonContiguous(gert::TilingContext* context, ConcatTilingPar
         bool isViewI = context->DynamicInputIsView(inputIdx, i);
         auto nonStrideI = context->GetDynamicInputStride(inputIdx, i);
         if (isViewI && nonStrideI != nullptr && nonStrideI->GetDimNum() > 0) {
+            // 非连续校验除stridedim外，其他必须连续	 
             OP_CHECK_IF(nonStrideI->GetStride(param.tensorList[i].size() - 1) != 1,
                 OP_LOGE(context->GetNodeName(),
                 "non contiguous scenarious, only the axis immediately preceding the concat dim is allowed to be non contiguous, while all other axis must be contiguous."),
