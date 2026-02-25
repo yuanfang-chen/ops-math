@@ -528,7 +528,7 @@ static inline void SetTilingParam(StridedSliceGradTilingData& tilingData, Stride
 
     int64_t lengthIsEightArray[TILING_ARRAY_LEN_EIGHT] = {0, 0, 0, 0, 0, 0, 0, 0};
     std::copy(inputParams.inShapeVec.begin(), inputParams.inShapeVec.end(), lengthIsEightArray);
-    tilingData.set_outputShape(lengthIsEightArray);
+    tilingData.set_outputShape(lengthIsEightArray;
     std::copy(inputParams.dyShapeVec.begin(), inputParams.dyShapeVec.end(), lengthIsEightArray);
     tilingData.set_inputShape(lengthIsEightArray);
     std::copy(inputParams.fusedInShape.begin(), inputParams.fusedInShape.end(), lengthIsEightArray);
