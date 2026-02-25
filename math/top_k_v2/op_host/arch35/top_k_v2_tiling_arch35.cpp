@@ -40,6 +40,8 @@ const uint32_t SINGLE_CORE_THRESHOLD =
 const uint32_t CONST_SIMT_SPACE = 32768; // 获取到的UB大小需要预留32KB给simt
 const uint32_t SUPPORT_SORT_MAX_BYTE_SIZE = 8000;
 const float LAST_LOOP_CORE_UTILIZATION = 0.7;
+const uint32_t SMALL_LOOP_UPPER_NUM = 4;
+const uint32_t SMALL_LOOP_LOWER_NUM = 2;
 
 constexpr size_t SYS_WORK_SPACE_SIZE = static_cast<size_t>(16 * 1024 * 1024);
 struct TopkTileInfo {
@@ -177,8 +179,13 @@ bool IsLastLoopCoreUtilizationSuccess(uint32_t unsortedDimNum, uint32_t tmpOneCo
     uint32_t sortLoopTimes = (virUnsortedDimNeedCoreNum + maxCoreNum - 1) / maxCoreNum;
     uint32_t lastLoopDimNum = unsortedDimNum % (maxCoreNum * tmpOneCoreRowNum);
     uint32_t lastLoopDimNeedCoreNum = lastLoopDimNum / tmpOneCoreRowNum;
-    // 最后一次loop剩余待处理的轴数量/每个核处理的dim要大于0.5，确保最后一个loop有超过一半的核在处理，尽可能提高利用率
-    if (sortLoopTimes >= 2 && sortLoopTimes <= 4 && lastLoopDimNeedCoreNum < maxCoreNum * topkV2DataInfo::LAST_LOOP_CORE_UTILIZATION) {
+    // 没有尾loop
+    if (lastLoopDimNum == 0) {
+        return true;
+    }
+    // 最后一次loop剩余待处理的轴数量/每个核处理的dim要大于0.7，确保最后一个loop有超过一半的核在处理，尽可能提高利用率
+    if (sortLoopTimes >= topkV2DataInfo::SMALL_LOOP_LOWER_NUM && sortLoopTimes <= topkV2DataInfo::SMALL_LOOP_UPPER_NUM && 
+        lastLoopDimNeedCoreNum < maxCoreNum * topkV2DataInfo::LAST_LOOP_CORE_UTILIZATION) {
         return false;
     }
     return true;
@@ -227,15 +234,18 @@ uint32_t ComputeMergeSortTileData(
             oneCoreRowNum = (tileData / topkV2DataInfo::CONST_TWO) / aglinNum;
             oneCoreRowNum = (oneCoreRowNum == 0 ? 1 : oneCoreRowNum);
             virUnsortedDimNeedCoreNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
-            OP_LOGI("TopKV2TilingForAscendC", "merge sort tileData=%u, oneCoreRowNum=%u, virUnsortedDimNeedCoreNum=%u", tileData, oneCoreRowNum, virUnsortedDimNeedCoreNum);
         }
-
-        while(!IsLastLoopCoreUtilizationSuccess(unsortedDimNum, oneCoreRowNum, maxCoreNum)) {
+        uint32_t tmpTileData = tileData;
+        while (!IsLastLoopCoreUtilizationSuccess(unsortedDimNum, oneCoreRowNum, maxCoreNum)) {
             tileData -= topkV2DataInfo::BIN_NUM;
+            // 若自减到0,说明没有合适的tileData,放弃均匀分核,采用前值
+            if (tileData <= 0) {
+                OP_LOGD("TopKV2TilingForAscendC", "final tileData=%u", tmpTileData);
+                return tmpTileData;
+            }
             oneCoreRowNum = (tileData / topkV2DataInfo::CONST_TWO) / aglinNum;
             oneCoreRowNum = (oneCoreRowNum == 0 ? 1 : oneCoreRowNum);
             virUnsortedDimNeedCoreNum = (unsortedDimNum + oneCoreRowNum - 1) / oneCoreRowNum;
-            OP_LOGI("TopKV2TilingForAscendC", "check tileData=%u, oneCoreRowNum=%u, virUnsortedDimNeedCoreNum=%u", tileData, oneCoreRowNum, virUnsortedDimNeedCoreNum);
         }
     }
 
