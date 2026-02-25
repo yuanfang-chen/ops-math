@@ -27,7 +27,7 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeDiag);
     auto shapeOut = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, shapeOut);
-    if (Ops::Base::IsUnknownRank(*shapeIn)) {
+    if (Ops::Base::IsUnknownRank(*shapeIn) || Ops::Base::IsUnknownRank(*shapeDiag)) {
         Ops::Base::SetUnknownRank(*shapeOut);
         return ge::GRAPH_SUCCESS;
     }
@@ -41,30 +41,29 @@ ge::graphStatus MatrixSetDiagInferShapeFunc(gert::InferShapeContext* context)
         sizeDiag != sizeIn - 1, OP_LOGE(context->GetNodeName(), "diag dims must input dims-1"),
         return ge::GRAPH_FAILED);
 
-    bool hasUnknown = false;
-    for (size_t i = 0; i < sizeDiag - 1; i++) {
-        if (shapeIn->GetDim(i) == ge::UNKNOWN_DIM && shapeDiag->GetDim(i) != ge::UNKNOWN_DIM) {
-            hasUnknown = true;
-            break;
-        }
-
+    int64_t smallDimInput = std::min(shapeIn->GetDim(sizeIn - 1), shapeIn->GetDim(sizeIn - 2));
+    int64_t smallDimDiag = shapeDiag->GetDim(sizeDiag - 1);
+    if (smallDimInput != ge::UNKNOWN_DIM && smallDimDiag != ge::UNKNOWN_DIM) {
         OP_CHECK_IF(
-            shapeIn->GetDim(i) != shapeDiag->GetDim(i), OP_LOGE(context->GetNodeName(), "dim %zu not the same", i),
+            smallDimInput != smallDimDiag, OP_LOGE(context->GetNodeName(), "diag check with input failed"),
             return ge::GRAPH_FAILED);
     }
 
-    OP_CHECK_IF(
-        std::min(shapeIn->GetDim(sizeIn - 1), shapeIn->GetDim(sizeIn - 2)) != shapeDiag->GetDim(sizeDiag - 1),
-        OP_LOGE(context->GetNodeName(), "diag check with input failed"), return ge::GRAPH_FAILED);
-
-    // set value
     *shapeOut = *shapeIn;
-    if(hasUnknown) {
-        for (size_t i = 0; i < sizeDiag - 1; i++) {
-            shapeOut->SetDim(i, shapeDiag->GetDim(i));
+    for (size_t i = 0; i < sizeDiag - 1; i++) {
+        if (shapeIn->GetDim(i) == ge::UNKNOWN_DIM) {
+            if (shapeDiag->GetDim(i) != ge::UNKNOWN_DIM) {
+                shapeOut->SetDim(i, shapeDiag->GetDim(i));
+            }
+        } else {
+            if (shapeDiag->GetDim(i) != ge::UNKNOWN_DIM) {
+                OP_CHECK_IF(
+                    shapeIn->GetDim(i) != shapeDiag->GetDim(i),
+                    OP_LOGE(context->GetNodeName(), "dim %zu not the same", i), return ge::GRAPH_FAILED);
+            }
         }
     }
-    
+
     OP_LOGD(context, "out shape: %s", Ops::Base::ToString(*shapeOut).c_str());
     return ge::GRAPH_SUCCESS;
 }
