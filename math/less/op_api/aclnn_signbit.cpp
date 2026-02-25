@@ -125,7 +125,7 @@ static aclnnStatus FillScalar(aclTensor* out, bool val, aclOpExecutor* executor)
     return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnSignbitGetWorkspaceSize(
+aclnnStatus aclnnSignbitXXGetWorkspaceSize(
     const aclTensor* self, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnSignbit, DFX_IN(self), DFX_OUT(out));
@@ -177,9 +177,9 @@ aclnnStatus aclnnSignbitGetWorkspaceSize(
     return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnSignbit(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)
+aclnnStatus aclnnSignbitXX(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)
 {
-    L2_DFX_PHASE_2(aclnnSignbit);
+    L2_DFX_PHASE_2(aclnnSignbitXX);
     // 固定写法，调用框架能力，完成计算
     return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
 }

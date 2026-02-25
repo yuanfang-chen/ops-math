@@ -29,7 +29,7 @@ extern "C" {
  */
 
 ACLNN_API aclnnStatus
-aclnnSignbitGetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor);
+aclnnSignbitXXGetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor);
 
 /**
  * @brief aclnnSignbit的第二段接口，用于执行计算。
@@ -40,7 +40,7 @@ aclnnSignbitGetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* wo
  * @return aclnnStatus: 返回状态码。
  */
 ACLNN_API aclnnStatus
-aclnnSignbit(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
+aclnnSignbitXX(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
 
 #ifdef __cplusplus
 }
