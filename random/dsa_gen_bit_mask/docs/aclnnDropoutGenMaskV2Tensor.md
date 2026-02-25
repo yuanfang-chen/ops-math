@@ -46,14 +46,14 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
 
 - **参数说明：**
   
-  <table class="tg" style="undefined;table-layout: fixed; width: 1400px"><colgroup>
+  <table class="tg" style="undefined;table-layout: fixed; width: 1500px"><colgroup>
   <col style="width: 230px">
   <col style="width: 90px">
   <col style="width: 300px">
-  <col style="width: 197px">
-  <col style="width: 100px">
+  <col style="width: 150px">
+  <col style="width: 200px">
   <col style="width: 93px">
-  <col style="width: 120px">
+  <col style="width: 180px">
   <col style="width: 120px">
   </colgroup>
   <thead>
@@ -82,8 +82,8 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
       <td class="tg-0pky">prob（double）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">元素置零的概率。</td>
-      <td class="tg-0pky">数据类型支持DOUBLE，数值的值域为[0, 1]。</td>
-      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">数值的值域为[0, 1]。</td>
+      <td class="tg-0pky">DOUBLE</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -112,8 +112,8 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
       <td class="tg-0pky">offset（int64_t）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">作为offsetTensor的累加量。</td>
-      <td class="tg-0pky">数据类型支持INT64。</td>
       <td class="tg-0pky">-</td>
+      <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -122,8 +122,8 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
       <td class="tg-0lax">probDataType（aclDataType）</td>
       <td class="tg-0lax">输入</td>
       <td class="tg-0lax">表示输入张量的数据类型。</td>
-      <td class="tg-0lax">数据类型支持FLOAT、FLOAT16、BFLOAT16。</td>
       <td class="tg-0lax">-</td>
+      <td class="tg-0lax">FLOAT、FLOAT16、BFLOAT16</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">-</td>
@@ -132,10 +132,10 @@ aclnnStatus aclnnDropoutGenMaskV2Tensor(
       <td class="tg-0pky">out（aclTensor*）</td>
       <td class="tg-0pky">输出</td>
       <td class="tg-0pky">输出的tensor。bit类型并使用UINT8类型存储的mask数据。</td>
-      <td class="tg-0pky">shape需要为(align(input的元素个数,128)/8)。</td>
+      <td class="tg-0pky">-</td>
       <td class="tg-0pky">UINT8</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">shape需要为(align(input的元素个数,128)/8)。</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>

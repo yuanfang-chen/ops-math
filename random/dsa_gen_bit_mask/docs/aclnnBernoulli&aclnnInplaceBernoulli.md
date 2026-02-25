@@ -119,8 +119,8 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>seed（int64_t）</td>
       <td>输入</td>
       <td>设置随机数生成器的种子。</td>
-      <td>数据类型支持INT64。</td>
       <td>-</td>
+      <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -129,8 +129,8 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>offset（int64_t）</td>
       <td>输入</td>
       <td>设置随机数偏移量。</td>
-      <td>数据类型支持INT64。</td>
       <td>-</td>
+      <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -287,17 +287,17 @@ aclnnStatus aclnnInplaceBernoulli(
     <tr>
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
-      <td>公式中的out，Device侧的aclTensor。</td>
+      <td>公式中的out。</td>
       <td>-</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>shape支持0-8维。</td>
+      <td>支持0-8维。</td>
       <td>√</td>
     </tr>
     <tr>
       <td>prob（aclScalar*）</td>
       <td>输入</td>
-      <td>公式中的prob，Host侧的aclScalar。</td>
+      <td>公式中的prob。</td>
       <td>满足0≤prob≤1。</td>
       <td>FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>-</td>
@@ -307,9 +307,9 @@ aclnnStatus aclnnInplaceBernoulli(
     <tr>
       <td>seed（int64_t）</td>
       <td>输入</td>
-      <td>Host侧的整型，设置随机数生成器的种子。</td>
-      <td>数据类型支持INT64。</td>
+      <td>设置随机数生成器的种子。</td>
       <td>-</td>
+      <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -317,9 +317,9 @@ aclnnStatus aclnnInplaceBernoulli(
     <tr>
       <td>offset（int64_t）</td>
       <td>输入</td>
-      <td>Host侧的整型，设置随机数偏移量。</td>
-      <td>数据类型支持INT64。</td>
+      <td>设置随机数偏移量。</td>
       <td>-</td>
+      <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
