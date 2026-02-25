@@ -26,8 +26,8 @@ constexpr uint64_t TILING_KEY_WITHOUT_UB = 1000L;
 constexpr uint64_t TILING_KEY_WITH_UB = 1001L;
 constexpr uint64_t SYSTEM_WORKSPACE_SIZE = static_cast<uint64_t>(16 * 1024 * 1024);
 constexpr int64_t SIMT_DCACHE_SIZE = static_cast<int64_t>(58 * 1024);
-constexpr uint32_t MAX_DIM_CNT = 8;
-constexpr uint32_t X_MAX_DIM_CNT = 7;
+constexpr uint64_t MAX_DIM_CNT = 8;
+constexpr uint64_t X_MAX_DIM_CNT = 7;
 
 ge::graphStatus OneHotTilingBase::GetPlatformInfo()
 {
@@ -35,11 +35,11 @@ ge::graphStatus OneHotTilingBase::GetPlatformInfo()
     if (platformPtr == nullptr) {
         auto compileInfoPtr = reinterpret_cast<const OneHotCompileInfo*>(context_->GetCompileInfo());
         OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context_, "compile info is null"), return ge::GRAPH_FAILED);
-        aivNum_ = static_cast<int32_t>(compileInfoPtr->core_num);
+        aivNum_ = static_cast<int64_t>(compileInfoPtr->core_num);
         ubSize_ = compileInfoPtr->ub_size;
     } else {
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformPtr);
-        aivNum_ = static_cast<int32_t>(ascendcPlatform.GetCoreNumAiv());
+        aivNum_ = static_cast<int64_t>(ascendcPlatform.GetCoreNumAiv());
         uint64_t ubSizePlatform;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatform);
         ubSize_ = static_cast<int64_t>(ubSizePlatform);
@@ -74,8 +74,8 @@ ge::graphStatus OneHotTilingBase::CalUbTilingData(void)
 
 ge::graphStatus OneHotTilingBase::GetTilingParam(void)
 {
-    uint32_t blockFactor = MIN_FACTOR;
-    uint32_t aivCoreNum = 1;
+    int64_t blockFactor = static_cast<int64_t>(MIN_FACTOR);
+    uint64_t aivCoreNum = 1;
     uint16_t hasTail = 0;
     if (inputTotalDimNum_ <= MIN_FACTOR) {
         // use one core
@@ -93,7 +93,7 @@ ge::graphStatus OneHotTilingBase::GetTilingParam(void)
         }
     } else {
         // use all cores
-        aivCoreNum = static_cast<uint32_t>(aivNum_);
+        aivCoreNum = static_cast<uint64_t>(aivNum_);
         blockFactor = Ops::Base::FloorDiv(inputTotalDimNum_, static_cast<uint64_t>(aivNum_));
         hasTail = (inputTotalDimNum_ % aivNum_ != 0) ? 1U : 0U;
     }
@@ -111,16 +111,16 @@ ge::graphStatus GetShapes()
 
 ge::graphStatus OneHotTilingBase::MergeDims()
 {
-    int32_t dimNum = inputOriginShape.GetDimNum();
-    int32_t tmpAbsAxis = axis_ == -1 ? dimNum : axis_;
+    int64_t dimNum = inputOriginShape.GetDimNum();
+    int64_t tmpAbsAxis = axis_ == -1 ? dimNum : axis_;
     if (tmpAbsAxis < 0 || tmpAbsAxis > dimNum) {
         OP_LOGE(context_->GetNodeName(), "axis should be less than data dims.");
         return ge::GRAPH_FAILED;
     }
     // Merge to 2D Shape(prefixdim, suffixdim)
-    int32_t prefixDim = 1;
-    int32_t suffixDim = 1;
-    int32_t idx = 0;
+    int64_t prefixDim = 1;
+    int64_t suffixDim = 1;
+    int64_t idx = 0;
     while (idx < tmpAbsAxis) {
         if (inputOriginShape[idx] != 0) {
             prefixDim *= inputOriginShape[idx];
@@ -248,15 +248,15 @@ bool OneHotTilingBase::AnalyzeAttrs()
 {
     auto attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
-    const auto axis = attrs->GetAttrPointer<int32_t>(ATTR_AXIS_IDX);
+    const auto axis = attrs->GetAttrPointer<int64_t>(ATTR_AXIS_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, axis);
     axis_ = *axis;
 
-    if (axis_ > static_cast<int32_t>(inputOriginShape.GetDimNum()) || (axis_ < 0 && axis_ != -1)) {
+    if (axis_ > static_cast<int64_t>(inputOriginShape.GetDimNum()) || (axis_ < 0 && axis_ != -1)) {
         OP_LOGE(
             context_->GetNodeName(),
             "Attr axis should not be larger than input x's dim size, actual axis is %d, x's dim size is %d.", axis_,
-            static_cast<int32_t>(inputOriginShape.GetDimNum()));
+            static_cast<int64_t>(inputOriginShape.GetDimNum()));
         return false;
     }
     if (axis_ < 0 && axis_ != -1) {
@@ -274,11 +274,11 @@ bool OneHotTilingBase::AnalyzeInputs()
     auto depthDType = depthTypePtr->GetDataType();
     auto depthTensor = context_->GetInputTensor(INPUT_DEPTH_IDX);
     if (depthDType == ge::DT_INT32) {
-        if (depthTensor->GetData<int32_t>() == nullptr) {
+        if (depthTensor->GetData<int64_t>() == nullptr) {
             OP_LOGE(context_->GetNodeName(), "depth data is nullptr");
             return false;
         }
-        depth_ = static_cast<int64_t>(*(depthTensor->GetData<int32_t>()));
+        depth_ = static_cast<int64_t>(*(depthTensor->GetData<int64_t>()));
     } else if (depthDType == ge::DT_INT64) {
         if (depthTensor->GetData<int64_t>() == nullptr) {
             OP_LOGE(context_->GetNodeName(), "depth data is nullptr");
