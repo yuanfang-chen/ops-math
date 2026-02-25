@@ -13,10 +13,8 @@
  * \brief tiling for mem set
  */
 
-#include <vector>
 #include <set>
 #include <string>
-#include "register/op_impl_registry.h"
 #include "log/log.h"
 #include "util/math_util.h"
 #include "util/platform_util.h"
@@ -73,7 +71,7 @@ void MemSetTilingClass::PostDo()
 
 ge::graphStatus MemSetTilingClass::PostTiling()
 {
-    // 不同大小的tilingdata模板
+    // Different sizes of tiling data templates
     const std::vector<int> validNums = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 32, 64, 128, 192, 256};
     if (inputCount_ > validNums.back()) {
         OP_LOGE(context_, "TensorNum is %d unsupported", inputCount_);
@@ -203,12 +201,12 @@ ge::graphStatus MemSetTilingClass::SetShapeAttrsInfo(bool isGE)
                 valueFloatIndex++;
             }
         } else {
-            floatValue_[i] = valueFloatPtr->GetData()[i * 2]; //这里传进来的参数为64B保存，用float32读取，因此*2
+            floatValue_[i] = valueFloatPtr->GetData()[i * 2]; //input is 64B stred, read as float32, hence*2
             intValue_[i] = valueIntPtr->GetData()[i];
         }
         if (isDynamic_) {
-            auto mem_set_context = reinterpret_cast<ops::AtomicCleanTilingContext*>(context_);
-            sizes_[i] = mem_set_context->GetCleanOutputSize(i);
+            auto memSetContext = reinterpret_cast<ops::AtomicCleanTilingContext*>(context_);
+            sizes_[i] = memSetContext->GetCleanOutputSize(i);
         } else {
             sizes_[i] = sizesPtr->GetData()[i];
         }
@@ -223,7 +221,6 @@ ge::graphStatus MemSetTilingClass::SetShapeAttrsInfo(bool isGE)
 }
 ge::graphStatus MemSetTilingClass::GetShapeAttrsInfo()
 {
-    // 获取属性
     const auto* attrs = context_->GetAttrs();
     const auto* sizesPtr = attrs->GetListInt(0);
     const auto* dataTypesPtr = attrs->GetListInt(1);
