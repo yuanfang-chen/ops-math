@@ -56,15 +56,6 @@ static bool CheckStepsValid(int64_t steps){
     return true;
 }
 
-static bool CheckBaseValid(double base){
-    //底数base需要大于0
-    if (base <= 0){
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,"LogSpace requires non-negative base, given base is %f", base);
-        return false;
-    }
-    return true;
-}
-
 static aclnnStatus CheckParams(const aclScalar *start, const aclScalar *end, int64_t steps, double base ,const aclTensor *result){
     CHECK_RET(CheckNotNull(start, end, result),ACLNN_ERR_INNER_NULLPTR);
     //检查数据类型支持
