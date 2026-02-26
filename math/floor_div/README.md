@@ -2,27 +2,25 @@
 
 ## 产品支持情况
 
-| 产品                                                         | 是否支持 |
-| :----------------------------------------------------------- | :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
-| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
-| <term>Atlas 推理系列产品</term>                             |    √     |
-| <term>Atlas 训练系列产品</term>                              |    √     |
-
+| 产品                                                             | 是否支持 |
+| :--------------------------------------------------------------- | :------: |
+| `<term>`Ascend 950PR/Ascend 950DT`</term>`                   |    √    |
+| `<term>`Atlas A3 训练系列产品/Atlas A3 推理系列产品`</term>` |    √    |
+| `<term>`Atlas A2 训练系列产品/Atlas A2 推理系列产品`</term>` |    √    |
+| `<term>`Atlas 200I/500 A2 推理产品`</term>`                  |    ×    |
+| `<term>`Atlas 推理系列产品`</term>`                          |    √    |
+| `<term>`Atlas 训练系列产品`</term>`                          |    √    |
 
 ## 功能说明
 
-- 算子功能：完成除法计算，对余数向下取整。
+- 算子功能：完成除法计算，对结果向下取整。
 - 计算公式：
 
   $$
   out_i = floor(\frac{self_i}{other_i})
   $$
-
 - **参数说明：**
- 
+
   <table style="undefined;table-layout: fixed; width: 1496px"><colgroup>
   <col style="width: 149px">
   <col style="width: 120px">
@@ -123,11 +121,10 @@
   </tbody>
   </table>
 
-  - <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
-
+  - `<term>`Atlas 训练系列产品 `</term>`：不支持BFLOAT16数据类型。
 
 ## 调用说明
 
-| 调用方式 | 调用样例                                             | 说明                                                                                         |
-|---------|----------------------------------------------------|----------------------------------------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_floor_divide](./examples/test_aclnn_floor_divide.cpp) | 通过[aclnnFloorDivide和aclnnFloorDivide](./docs/aclnnFloorDivide&aclnnInplaceFloorDivide.md)接口方式调用FloorDiv算子  |         
+| 调用方式  | 调用样例                                                       | 说明                                                                                                              |
+| --------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| aclnn调用 | [test_aclnn_floor_divide](./examples/test_aclnn_floor_divide.cpp) | 通过[aclnnFloorDivide和aclnnFloorDivide](./docs/aclnnFloorDivide&aclnnInplaceFloorDivide.md)接口方式调用FloorDiv算子 |
