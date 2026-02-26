@@ -63,7 +63,7 @@
     </tr>
   </tbody></table>
 
-  - Atlas 推理系列产品、Atlas 训练系列产品: 数据类型不支持INT64。
+  - Atlas 推理系列产品、Atlas 训练系列产品：数据类型不支持INT64。
 
 ## 约束说明
 

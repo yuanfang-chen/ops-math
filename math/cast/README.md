@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- 算子功能：将输入tensor转换为指定的dtype类型。
+将输入tensor转换为指定的dtype类型。
 
 ## 参数说明
 
@@ -50,7 +50,7 @@
     </tr>
   </tbody></table>
 
-- Atlas 训练系列产品、Atlas 推理系列产品: 不支持BFLOAT16。
+- Atlas 训练系列产品、Atlas 推理系列产品：不支持BFLOAT16。
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品、Atlas A3 训练系列产品/Atlas A3 推理系列产品：不支持COMPLEX32、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2。
 
 ## 约束说明
