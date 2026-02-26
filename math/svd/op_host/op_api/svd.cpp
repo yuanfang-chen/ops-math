@@ -26,57 +26,10 @@ OP_TYPE_REGISTER(Svd);
 
 static constexpr int32_t MIN_X_DIM = 2;
 
-static std::tuple<aclTensor*, aclTensor*, aclTensor*> allocOutTensor(const aclTensor *x, const bool fullMatrices, aclOpExecutor *executor)
-{
-  int64_t xDim = x->GetViewShape().GetDimNum();
-  op::Shape xShape = x->GetViewShape();
-  int64_t m = xShape[xDim - MIN_X_DIM];
-  int64_t n = xShape[xDim - 1];
-  int64_t k = std::min(m, n);
-  op::Shape sigmaShape;
-  op::Shape uShape;
-  op::Shape vShape;
-  // sigma、u、v与x的前xDim-2维格式相同
-  for (int64_t i = 0; i < xDim - MIN_X_DIM; i++) {
-    sigmaShape.AppendDim(xShape[i]);
-    uShape.AppendDim(xShape[i]);
-    vShape.AppendDim(xShape[i]);
-  }
-  /*
-  * x:[..., m, n]  k = min(m, n)
-  * fullMatrices == true --> u:[..., m, m]，(sigma):[..., k]，v:[..., n, n]，diag(sigma):[..., m, n]
-  * fullMatrices == false --> u:[..., m, k]，(sigma):[..., k]，v:[..., n, k]，diag(sigma):[..., k, k]
-  */
-  if (fullMatrices) {
-    uShape.AppendDim(m);
-    uShape.AppendDim(m);
-    sigmaShape.AppendDim(k);
-    vShape.AppendDim(n);
-    vShape.AppendDim(n);
-  } else {
-    uShape.AppendDim(m);
-    uShape.AppendDim(k);
-    sigmaShape.AppendDim(k);
-    vShape.AppendDim(n);
-    vShape.AppendDim(k);
-  }
-  auto u = executor->AllocTensor(uShape, x->GetDataType());
-  auto sigma = executor->AllocTensor(sigmaShape, x->GetDataType());
-  auto v = executor->AllocTensor(vShape, x->GetDataType());
-  return std::tuple<aclTensor*, aclTensor*, aclTensor*>(sigma, u, v);
-}
-
-
 const std::tuple<aclTensor*, aclTensor*, aclTensor*> Svd(
-  const aclTensor *x, const bool fullMatrices, const bool computeUV, aclOpExecutor *executor)
+  const aclTensor *x, const aclTensor *sigma, const aclTensor *u, const aclTensor *v,
+  const bool fullMatrices, const bool computeUV, aclOpExecutor *executor)
 {
-  std::tuple<aclTensor*, aclTensor*, aclTensor*> outTensor = allocOutTensor(x, fullMatrices, executor);
-  aclTensor *sigma = get<0>(outTensor);
-  aclTensor *u = get<1>(outTensor);
-  aclTensor *v = get<2>(outTensor);
-  CHECK_RET(sigma != nullptr, (std::tuple<aclTensor*, aclTensor*, aclTensor*>(nullptr, nullptr, nullptr)));
-  CHECK_RET(u != nullptr, (std::tuple<aclTensor*, aclTensor*, aclTensor*>(nullptr, nullptr, nullptr)));
-  CHECK_RET(v != nullptr, (std::tuple<aclTensor*, aclTensor*, aclTensor*>(nullptr, nullptr, nullptr)));
   L0_DFX(Svd, x, sigma, u, v, fullMatrices, computeUV);
   static internal::AicpuTaskSpace space("Svd", ge::DEPEND_IN_SHAPE, true);
   auto ret = ADD_TO_LAUNCHER_LIST_AICPU(Svd, OP_ATTR_NAMES({"full_matrices", "compute_uv"}),

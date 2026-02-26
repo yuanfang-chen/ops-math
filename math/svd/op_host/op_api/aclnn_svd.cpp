@@ -138,8 +138,15 @@ aclnnStatus aclnnSvdGetWorkspaceSize(const aclTensor *input, const bool fullMatr
 
   auto inputContiguous = l0op::Contiguous(input, uniqueExecutor.get());
   CHECK_RET(inputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  auto sigmaContiguous = l0op::Contiguous(sigma, uniqueExecutor.get());
+  CHECK_RET(sigmaContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  auto uContiguous = l0op::Contiguous(u, uniqueExecutor.get());
+  CHECK_RET(uContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  auto vContiguous = l0op::Contiguous(v, uniqueExecutor.get());
+  CHECK_RET(vContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  auto [sigmaOut, uOut, vOut] = l0op::Svd(inputContiguous, fullMatrices, computeUV, uniqueExecutor.get());
+  auto [sigmaOut, uOut, vOut] = l0op::Svd(inputContiguous, sigmaContiguous, uContiguous, vContiguous,
+                                          fullMatrices, computeUV, uniqueExecutor.get());
   CHECK_RET(sigmaOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
   CHECK_RET(uOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
   CHECK_RET(vOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
