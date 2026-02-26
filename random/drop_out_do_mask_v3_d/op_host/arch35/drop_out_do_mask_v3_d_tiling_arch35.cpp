@@ -47,9 +47,9 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
 
     // 获取output_size：输入0(shape)的shapeSize
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
-        auto xinputShapePtr = ctx->GetRequiredInputShape(INDEX_INPUT_X);
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, xinputShapePtr);
-        const auto& shape = Ops::Math::OpTiling::EnsureNotScalar(xinputShapePtr->GetStorageShape());
+        auto inputShapePtr = ctx->GetRequiredInputShape(INDEX_INPUT_X);
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, inputShapePtr);
+        const auto& shape = Ops::Math::OpTiling::EnsureNotScalar(inputShapePtr->GetStorageShape());
         shapeSize = 1;
         for (size_t i = 0; i < shape.GetDimNum(); ++i) {
             shapeSize *= shape[i];
@@ -116,7 +116,6 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
     }
     return ge::GRAPH_SUCCESS;
 }
-
 
 DropOutDoMaskV3DTiling::DropOutDoMaskV3DTiling(gert::TilingContext* ctx) : RandomTilingArch35(ctx, BuildOpConfig())
 {}
