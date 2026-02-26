@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-- 算子功能：返回一个带有布尔元素的新张量，判断给定的self和other是否彼此接近，如果值接近，则返回True，否则返回False。
+- 接口功能：返回一个带有布尔元素的新张量，判断给定的self和other是否彼此接近，如果值接近，则返回True，否则返回False。
 - 计算公式：
   返回一个新张量out，其数据类型为BOOL，表示输入self的每个元素是否“close”输入other的对应元素。
   closeness定义为：
@@ -41,8 +41,8 @@
     - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Ascend 950PR/Ascend 950DT</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、DOUBLE、BFLOAT16。
   - other（aclTensor*，计算输入）：Device侧的aclTensor，数据类型支持FLOAT、FLOAT16、INT32、BFLOAT16，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，dtype与self的dtype必须一致，shape需要与self满足broadcast关系。[数据格式](../../../docs/zh/context/数据格式.md)支持ND，数据维度不高于8维。
-  - rtol（double，计算输入）：公式中的`rtol`，相对公差。数据类型支持DOUBLE。
-  - atol（double，计算输入）：公式中的`atol`，绝对差值。数据类型支持DOUBLE。
+  - rtol（double，计算输入）：公式中的`rtol`，相对公差。数据类型支持DOUBLE。支持取值为非负数。
+  - atol（double，计算输入）：公式中的`atol`，绝对差值。数据类型支持DOUBLE。支持取值为非负数。
   - equal_nan（bool，计算输入）：公式中的`equal_nan`，NaN值比较选项。如果为True，则两个NaN将被视为相等；如果为False，则两个NaN将被视为不相等。数据类型支持BOOL。
   - out（aclTensor*，计算输出）：公式中的`out`，计算结果，表示两个输入中的元素是否close。Device侧的aclTensor，数据类型支持BOOL，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，shape需要是self的shape，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。shape与`self`一致，且数据维度不高于8维。
   - workspaceSize（uint64_t *，计算输出）：返回用户需要在Device侧申请的workspace大小。
@@ -52,24 +52,83 @@
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-  ```
   第一段接口完成入参校验，出现以下场景时报错：
-  返回161001（ACLNN_ERR_PARAM_NULLPTR）：1. 传入的self、other、out是空指针时。
-  返回161002（ACLNN_ERR_PARAM_INVALID）：1. self、other的数据类型不在支持的范围之内。
-                                        2. self、other的数据类型不相同。
-                                        3. self和other的shape无法做broadcast。
-                                        4. self和other的其中一个shape超过了8维。
-                                        5. out的shape与other经broadcast后的shape不一致。
-  ```
+
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 286px">
+  <col style="width: 124px">
+  <col style="width: 740px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的self、other、out是空指针时。</td>
+    </tr>
+    <tr>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
+      <td>self、other的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>self、other的数据类型不相同。</td>
+    </tr>
+    <tr>
+      <td>self和other的shape无法做broadcast。</td>
+    </tr>
+    <tr>
+      <td>self和other的其中一个shape超过了8维。</td>
+    </tr>
+    <tr>
+      <td>out的shape与other经broadcast后的shape不一致。</td>
+    </tr>
+  </tbody>
+  </table>
 
 ## aclnnIsClose
+
 - **参数说明：**
 
-  - workspace（void*，入参）：在Device侧申请的workspace内存地址。
-  - workspaceSize（uint64_t，入参）：在Device侧申请的workspace大小，由第一段接口aclnnIsCloseGetWorkspaceSize获取。
-  - executor（aclOpExecutor*，入参）：op执行器，包含了算子计算流程。
-  - stream（aclrtStream，入参）：指定执行任务的Stream。
-
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <col style="width: 167px">
+  <col style="width: 134px">
+  <col style="width: 848px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnIsCloseGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
