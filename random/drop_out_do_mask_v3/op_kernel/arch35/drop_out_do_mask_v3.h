@@ -185,13 +185,11 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Compute(uint32_t loopIdx, uint32_t 
     AscendC::LocalTensor<T> xInputUb_ = xInputQueue_.DeQue<T>();
     AscendC::LocalTensor<uint8_t> maskInputUb_ = maskInputQueue_.DeQue<uint8_t>();
     AscendC::LocalTensor<T> yOutputUb_ = yOutputQueue_.AllocTensor<T>();
-
     constexpr uint16_t vRegSize = Ops::Base::GetVRegSize();
     uint16_t vfLoopNum = Ops::Base::CeilDiv(static_cast<uint32_t>(dataCount * sizeof(float)), static_cast<uint32_t>(vRegSize));
     __ubuf__ T* xInputUbPtr = (__ubuf__ T*)xInputUb_.GetPhyAddr();
     __ubuf__ T* yOutputUbPtr = (__ubuf__ T*)yOutputUb_.GetPhyAddr();
     __ubuf__ uint8_t* maskInputUbPtr = (__ubuf__ uint8_t*)maskInputUb_.GetPhyAddr();
-
     uint32_t postUpdateStride = vRegSize / sizeof(float); // 每次regbase计算的数据量
     float prob_reciprocal = static_cast<float>(1.0) / prob_;
     uint32_t size = dataCount;
@@ -208,15 +206,12 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Compute(uint32_t loopIdx, uint32_t 
         AscendC::MicroAPI::MaskReg maskInputVf1;
         AscendC::MicroAPI::MaskReg newMask0;
         AscendC::MicroAPI::MaskReg newMask1;
-
         AscendC::MicroAPI::Duplicate(select0, 0.0f);
 
         if constexpr (AscendC::IsSameType<T, float>::value) {
             for (uint16_t i = 0; i < vfLoopNum; i++) {
-                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(
-                    maskInputVf0, maskInputUbPtr + i * REG_COUNT * MASK_REG_LEN);
-                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(
-                    maskInputVf1, maskInputUbPtr + (i * REG_COUNT + INDEX_ONE) * MASK_REG_LEN);
+                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(maskInputVf0, maskInputUbPtr + i * REG_COUNT * MASK_REG_LEN);
+                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(maskInputVf1, maskInputUbPtr + (i * REG_COUNT + INDEX_ONE) * MASK_REG_LEN);
                 AscendC::MicroAPI::MaskDeInterleave<T>(newMask0,newMask1,maskInputVf0,maskInputVf1);
                 doMaskB32(
                     preg0, newMask0, xInputVf, yOutputVf, select0, xInputUbPtr, yOutputUbPtr, size,
@@ -224,10 +219,8 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Compute(uint32_t loopIdx, uint32_t 
             }
         } else {
             for (uint16_t i = 0; i < vfLoopNum; i++) {
-                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(
-                    maskInputVf0, maskInputUbPtr + i * REG_COUNT * MASK_REG_LEN);
-                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(
-                    maskInputVf1, maskInputUbPtr + (i * REG_COUNT + INDEX_ONE) * MASK_REG_LEN);
+                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(maskInputVf0, maskInputUbPtr + i * REG_COUNT * MASK_REG_LEN);
+                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(maskInputVf1, maskInputUbPtr + (i * REG_COUNT + INDEX_ONE) * MASK_REG_LEN);
                 AscendC::MicroAPI::MaskDeInterleave<T>(newMask0,newMask1,maskInputVf0,maskInputVf1);
                 doMaskB16(
                     preg0, newMask0, xInputVf, yOutputVf, select0, xInputUbPtr, yOutputUbPtr, size,
@@ -235,7 +228,6 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Compute(uint32_t loopIdx, uint32_t 
             }
         }
     }
-
     xInputQueue_.FreeTensor(xInputUb_);
     maskInputQueue_.FreeTensor(maskInputUb_);
     yOutputQueue_.EnQue<T>(yOutputUb_);
