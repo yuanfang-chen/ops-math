@@ -676,10 +676,12 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     // 设置高级api tmpUbSize需要的空间
     SetSortTmpSizeOfIdx(dataType, sortAxisNum, tileData, *isDescending, true, sortTilingData, sortTileInfo);
     if (sortAxisNum <= SMALL_SORT_MAX_DATA_SIZE && optDataTypeBitMap.count(dataType) != 0) {
+        sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB;
         uint32_t tileDataS = TILE_DATA_NUM;
         TileModeSmallSizeOptimOfIdx(unSortDimNum, maxCoreNum, sortAxisNum, tileDataS, sortTileInfo);
         SetMergeSortTmpSizeOfIdx(context, dataType, sortAxisNum, sortTilingData);
         tilingKey += MERGE_SORT_TILING_OFFSET;
+        OP_LOGI("[sortWithIndex]", "radix sort merge sort cast, sortTileInfo.ubSize=%lu.", sortTileInfo.ubSize);
     } else if (sortAxisNum <= static_cast<int64_t>(tileData)) {
         TileModeSmallSizeOfIdx(context, unSortDimNum, maxCoreNum, sortAxisNum, sortTileInfo);
     } else if (sortAxisNum <= static_cast<int64_t>(halfSortedDimData)) {
