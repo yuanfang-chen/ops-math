@@ -16,7 +16,7 @@
 #include <array>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_roll.h"
+#include "conversion/roll/op_api/aclnn_roll.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
