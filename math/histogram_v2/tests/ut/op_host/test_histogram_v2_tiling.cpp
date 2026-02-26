@@ -43,19 +43,88 @@ TEST_F(HistogramV2Tiling, ascend910B1_test_tiling__001)
     gert::TilingContextPara tilingContextPara(
         "HistogramV2",
         {
-            {{{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND},
-            {{{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND},
-            {{{1, 1}, {1, 1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
         },
         {
-            {{{10, 10}, {10, 10}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{100}, {100}}, ge::DT_INT32, ge::FORMAT_ND},
         },
         {
             gert::TilingContextPara::OpAttr("bins", Ops::Math::AnyValue::CreateFrom<int64_t>(100)),
         },
         &compileInfo);
-    uint64_t expectTilingKey = 102;
-    string expectTilingData = "100 57344 1 1 1 1 50 2 2 ";
-    std::vector<size_t> expectWorkspaces = {16777216};
-    // ExecuteTestCase(tilingContextPara, 0, expectTilingKey, expectTilingData, expectWorkspaces);
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "100 16320 1 1 8 0 0 0 16000 1 8 0 16000 0 0 ";
+    std::vector<size_t> expectWorkspaces = {16777680};
+    ExecuteTestCase(tilingContextPara, 0, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(HistogramV2Tiling, ascend910B1_test_tiling__002)
+{
+    HistogramV2CompileInfo compileInfo = {64, 262144, 16 * 1024 * 1024};
+    gert::TilingContextPara tilingContextPara(
+        "HistogramV2",
+        {
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            {{{100}, {100}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            gert::TilingContextPara::OpAttr("bins", Ops::Math::AnyValue::CreateFrom<int64_t>(100)),
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "100 16320 1 1 8 0 0 0 16000 1 8 0 16000 0 0 ";
+    std::vector<size_t> expectWorkspaces = {16777680};
+    ExecuteTestCase(tilingContextPara, 0, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(HistogramV2Tiling, ascend910B1_test_tiling__003)
+{
+    HistogramV2CompileInfo compileInfo = {64, 262144, 16 * 1024 * 1024};
+    gert::TilingContextPara tilingContextPara(
+        "HistogramV2",
+        {
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            {{{60000}, {60000}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            gert::TilingContextPara::OpAttr("bins", Ops::Math::AnyValue::CreateFrom<int64_t>(60000)),
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "60000 16320 1 1 8 0 0 0 16000 1 8 0 16000 0 0 ";
+    std::vector<size_t> expectWorkspaces = {17017280};
+    ExecuteTestCase(tilingContextPara, 0, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(HistogramV2Tiling, ascend910B1_test_tiling__004)
+{
+    HistogramV2CompileInfo compileInfo = {64, 262144, 16 * 1024 * 1024};
+    gert::TilingContextPara tilingContextPara(
+        "HistogramV2",
+        {
+            {{{600}, {600}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            {{{57344}, {57344}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            gert::TilingContextPara::OpAttr("bins", Ops::Math::AnyValue::CreateFrom<int64_t>(57344)),
+        },
+        &compileInfo);
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "57344 16320 1 33 40 9 16 0 16000 33 40 0 16000 9 16 ";
+    std::vector<size_t> expectWorkspaces = {31461376};
+    ExecuteTestCase(tilingContextPara, 0, expectTilingKey, (const std::string&)expectTilingData, expectWorkspaces);
 }

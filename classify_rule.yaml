@@ -75,7 +75,8 @@ HPTG5@ops-math:
   src:
     release:
       style:
-        - ops/ops-math/histogram_v2/op_host
+        - ops/ops-math/math/histogram_v2/op_host/histogram_v2_op_tiling.cpp
+        - ops/ops-math/math/histogram_v2/op_host/histogram_v2_infershape.cpp
       opensource_style: null
       kernel_style: null
     unrelease:
