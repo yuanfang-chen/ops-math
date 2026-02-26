@@ -56,8 +56,8 @@ private:
     // Main processing functions
     __aicore__ inline void ProcessSingleBatch(int64_t batchIdx);
     __aicore__ inline void SortSingleBatchInUb(GlobalTensor<T1> inputX, int64_t batchOffset);
-    __aicore__ inline void MergeSingleBatch(int64_t batchIdx);
-    __aicore__ inline void ExtractAndCopyOut(int64_t batchIdx);
+    __aicore__ inline uint32_t MergeSingleBatch(int64_t batchIdx);  // Returns final result region (0=Ping, 1=Pong)
+    __aicore__ inline void ExtractAndCopyOut(int64_t batchIdx, uint32_t resultRegion);  // resultRegion: 0=Ping, 1=Pong
     
     // Helper functions
     __aicore__ inline void CopyInBlock(GlobalTensor<T1> inputX, LocalTensor<T1> xLocal, 
@@ -188,15 +188,17 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::Process()
     SyncAll();
     
     // Phase 2: Merge sorted blocks for each batch
+    // All batches have same number of blocks, so result region is the same
+    uint32_t resultRegion = 0;  // Default to Ping (no merge)
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
         if (blocksPerRow_ > 1) {
-            MergeSingleBatch(batchIdx);
+            resultRegion = MergeSingleBatch(batchIdx);
         }
     }
     
     // Phase 3: Extract and copy final result to output
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
-        ExtractAndCopyOut(batchIdx);
+        ExtractAndCopyOut(batchIdx, resultRegion);
     }
 }
 
@@ -357,7 +359,7 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::CopyOutToCache(
 }
 
 template <typename T1, typename T2, bool isDescend>
-__aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatch(int64_t batchIdx)
+__aicore__ inline uint32_t SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatch(int64_t batchIdx)
 {
     // Iterative two-way merge until only one block remains
     uint32_t numBlocks = blocksPerRow_;
@@ -368,7 +370,10 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatch(in
     uint32_t batchSortLen = GetSortLen(alignNum_);
     
     // Alternate between two cache regions for ping-pong
+    // Initial data is in Ping region (offset 0)
+    // After each round, result is in opposite region
     uint32_t pingPongFlag = 0;
+    uint32_t mergeRounds = 0;
     
     while (numBlocks > 1) {
         uint32_t newNumBlocks = 0;
@@ -415,9 +420,11 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatch(in
                 // Write back to cache (ping-pong)
                 dstLocal = mergeOutQueue_.DeQue<T1>();
                 
-                // Calculate destination offset (always in ping region for output)
+                // Calculate destination offset
+                // Source is in region indicated by pingPongFlag, target is in opposite region
+                int64_t dstRegionOffset = (pingPongFlag == 0) ? batchSortLen : 0;
                 int64_t dstBlockOffset = newNumBlocks * dstBlockSortLen;
-                int64_t dstOffset = (batchOffsetInCore * batchSortLen * 2) + dstBlockOffset;
+                int64_t dstOffset = (batchOffsetInCore * batchSortLen * 2) + dstRegionOffset + dstBlockOffset;
                 
                 DataCopyExtParams copyParams;
                 copyParams.blockCount = 1;
@@ -442,8 +449,10 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatch(in
                     mergeInQueue_.EnQue(srcLocal);
                     
                     srcLocal = mergeInQueue_.DeQue<T1>();
+                    // Target is in opposite region of source
+                    int64_t dstRegionOffset = (pingPongFlag == 0) ? batchSortLen : 0;
                     int64_t dstBlockOffset = newNumBlocks * dstBlockSortLen;
-                    int64_t dstOffset = (batchOffsetInCore * batchSortLen * 2) + dstBlockOffset;
+                    int64_t dstOffset = (batchOffsetInCore * batchSortLen * 2) + dstRegionOffset + dstBlockOffset;
                     
                     DataCopyExtParams copyParams;
                     copyParams.blockCount = 1;
@@ -461,10 +470,16 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatch(in
         numBlocks = newNumBlocks;
         srcBlockElemCount = dstBlockElemCount;
         pingPongFlag = 1 - pingPongFlag;
+        mergeRounds++;
         
         // Need sync between iterations
         SyncAll();
     }
+    
+    // Return final result region: 0 = Ping (offset 0), 1 = Pong (offset batchSortLen)
+    // If no merge happened, result is still in initial Ping region
+    // After each round, pingPongFlag indicates the region where result is stored
+    return (mergeRounds == 0) ? 0 : pingPongFlag;
 }
 
 template <typename T1, typename T2, bool isDescend>
@@ -514,15 +529,16 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::DoTwoWayMerge(
 }
 
 template <typename T1, typename T2, bool isDescend>
-__aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::ExtractAndCopyOut(int64_t batchIdx)
+__aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::ExtractAndCopyOut(int64_t batchIdx, uint32_t resultRegion)
 {
     int64_t outputOffset = batchIdx * sortAxisNum_;
     
     // Calculate cache offset for this batch
-    // Result is in the first region after merge completes
+    // resultRegion: 0 = Ping (offset 0), 1 = Pong (offset batchSortLen)
     int64_t batchOffsetInCore = batchIdx - blockIdx_ * blockFactor_;
     uint32_t batchSortLen = GetSortLen(alignNum_);
-    int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;  // Result is in ping region
+    int64_t resultRegionOffset = (resultRegion == 1) ? batchSortLen : 0;
+    int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2 + resultRegionOffset;
     
     // Calculate how many blocks to copy (exclude padding)
     uint32_t moveBlocks = (sortAxisNum_ + ubFactor_ - 1) / ubFactor_;
