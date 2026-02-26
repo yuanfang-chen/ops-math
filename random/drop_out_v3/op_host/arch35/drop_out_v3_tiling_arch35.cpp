@@ -346,12 +346,13 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
 
     // set ubSize
     int64_t ubSize = compileInfo->ubSizePlatForm;
-    context->SetLocalMemorySize(ubSize);
     // 实例化对象op
     DropOutV3TilingData tilingData;
     // 设置key && counter
     tilingData.set_key(key_);
-    tilingData.set_counter(counter_);
+    tilingData.set_counter(counter_);	 
+    int64_t totalCoreNum = static_cast<int64_t>(compileInfo->totalCoreNum); 
+    tilingData.set_totalCoreNum(totalCoreNum);
 
     // InputDesc判空 && 设置tilingKey
     auto inputDesc = context->GetInputDesc(INDEX_INPUT_X);
@@ -370,8 +371,9 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
 
     // 设置workspace
     size_t* workspace = context->GetWorkspaceSizes(1);
-    workspace[0] = 0;
-
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context_->GetPlatformInfo());
+    workspace[0] = Ops::Base::CeilAlign(tilingData.get_elementNum(), ALIGNMENT_32) * sizeof(uint8_t)+ 
+                   ascendcPlatform.GetLibApiWorkSpaceSize();
     OP_CHECK_IF(
         DropOutV3SetTilingData(context, tilingData) != ge::GRAPH_SUCCESS,
         OP_LOGE(context->GetNodeName(), "[DropOutV3SetTilingData] TilingDropOutV3 fail to set tiling data."),
@@ -380,6 +382,7 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
     context->SetBlockDim(tilingData.get_usedCoreNum());
     context->SetTilingKey(tilingData.get_tilingKey());
     TilingDataToLogging(tilingData);
+    context_->SetScheduleMode(1);
 
     return ge::GRAPH_SUCCESS;
 }

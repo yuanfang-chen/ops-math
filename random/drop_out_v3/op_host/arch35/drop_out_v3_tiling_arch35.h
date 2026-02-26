@@ -30,9 +30,12 @@ constexpr int64_t TILING_ARRAY_LEN_EIGHT = 8;
 constexpr uint16_t ALG_KEY_SIZE = 2;
 constexpr uint16_t ALG_COUNTER_SIZE = 4;
 constexpr int64_t DCACHE_SIZE = 32768;
+constexpr int64_t ALIGNMENT_32 = 32;
+
 BEGIN_TILING_DATA_DEF(DropOutV3TilingData)
   TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);
   TILING_DATA_FIELD_DEF(int64_t, totalCoreNum);
+  TILING_DATA_FIELD_DEF(int64_t, ubSize);
   TILING_DATA_FIELD_DEF(int64_t, tilingKey);
   TILING_DATA_FIELD_DEF(int64_t, key);
   TILING_DATA_FIELD_DEF(int64_t, counter);
