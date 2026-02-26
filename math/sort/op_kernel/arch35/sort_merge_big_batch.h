@@ -555,6 +555,13 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::ExtractAndCopyOut(i
         uint32_t extractRepeatTimes = (elemCount + DEALING_EXTRACT_NUM_ONCE - 1) / DEALING_EXTRACT_NUM_ONCE;
         Extract(valueLocal, indexLocal, cacheLocal, extractRepeatTimes);
         
+        // Flip back sign bit for ascending order
+        if constexpr (!isDescend) {
+            LocalTensor<int32_t> castTensor = valueLocal.template ReinterpretCast<int32_t>();
+            const int32_t XOR_OP_VALUE_FP = 0x80000000;
+            Adds(castTensor, castTensor, XOR_OP_VALUE_FP, elemCount);
+        }
+        
         outValueQueue_.EnQue(valueLocal);
         outIdxQueue_.EnQue(indexLocal);
         mergeInQueue_.FreeTensor(cacheLocal);
