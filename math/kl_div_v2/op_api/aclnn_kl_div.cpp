@@ -247,7 +247,7 @@ aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor* self, const aclTensor* t
   if (reduction == None) {
     // reduction为none的场景，检查out和broadcast的shape是否一致
     if (selfDimNum == 0 && targetDimNum == 0) {
-       op::Shape outputShape{1};
+       op::Shape outputShape;
        OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, outputShape, return ACLNN_ERR_PARAM_INVALID);
     } else {
        OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, broadcastShape, return ACLNN_ERR_PARAM_INVALID);
