@@ -37,16 +37,24 @@ public:
 
 private:
     __aicore__ inline void ParserTilingData();
-    __aicore__ inline void ProcessMultiBlock(GlobalTensor<XType> xGm, GlobalTensor<uint32_t> indexGm, uint64_t gmOffset, uint64_t loopRound);
-    __aicore__ inline void ComputeOnePass(uint32_t round, uint64_t sortLoopRound, GlobalTensor<XType> inputXGm, GlobalTensor<uint32_t> indexGm);
+    __aicore__ inline void ProcessMultiBlock(GlobalTensor<XType> xGm, GlobalTensor<IndexType> indexGm, uint64_t gmOffset, uint64_t loopRound);
+    __aicore__ inline void CopyInputIndexDataIn(GlobalTensor<IndexType> inputIndex, LocalTensor<IndexType> &xLocal,
+                                            uint64_t tileOffset, uint32_t currTileSize);
+    __aicore__ inline void ComputeOnePass(uint32_t round, uint64_t sortLoopRound, GlobalTensor<XType> inputXGm, GlobalTensor<IndexType> indexGm);
     __aicore__ inline void ScatterKeysGlobal(LocalTensor<XType> xInputValueLocal, LocalTensor<uint32_t> sortedIndexLocal,
-                                            LocalTensor<uint32_t> xInputIndexLocal, LocalTensor<uint8_t> inputX8BitValue,
+                                            LocalTensor<IndexType> xInputIndexLocal, LocalTensor<uint8_t> inputX8BitValue,
                                             LocalTensor<uint16_t> blockExcusiveSum, LocalTensor<XRangeType> blockDataInGlobalPos,
                                             LocalTensor<uint32_t> blockHistFlag, LocalTensor<uint16_t> blockHist,
                                             uint32_t sortRound, XRangeType tileDataStart, uint32_t cureTileSize);
 private:
     const SortWithIndexTilingDataSimt* tilingData_;
-    GlobalTensor<uint32_t> indexGm_;
+    GlobalTensor<IndexType> indexGm_;
+    GlobalTensor<IndexType> outIdxGm_;
+    DoubleBufferSimd<IndexType> idxDbGm_;
+    TQue<QuePosition::VECIN, 1> inQueueIndex_;
+    GM_ADDR inputIndex;
+    GM_ADDR outPutIndex;
+    GM_ADDR tempExchange;
     static constexpr SortConfig sortConfigMuti{SortType::RADIX_SORT, false};  
 };
 
@@ -65,12 +73,15 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 
     // 输入输出GlobalTensor初始化
     this->inputXGm_.SetGlobalBuffer((__gm__ XType *)x);
-    indexGm_.SetGlobalBuffer((__gm__ uint32_t *)index);
+    indexGm_.SetGlobalBuffer((__gm__ IndexType *)index);
     this->outValueGm_.SetGlobalBuffer((__gm__ XType *)y);
-    this->outIdxGm_.SetGlobalBuffer((__gm__ uint32_t *)sortedIndex);
+    outIdxGm_.SetGlobalBuffer((__gm__ IndexType *)sortedIndex);
+
+    inputIndex = index;
+    outPutIndex = sortedIndex;
 
     uint64_t wkOffset = this->clearCoreSize0_ * this->clearCore0_;
-    uint64_t oneBlockNumB32 = this->oneBlock_ / sizeof(int32_t);
+    uint64_t oneBlockNumB32 = this->oneBlock_ / sizeof(int32_t); // oneBlock_ = 32
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) {
         wkOffset = wkOffset * Sort::CONST_2;
     }
@@ -102,7 +113,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     this->outValueDbWK_.SetGlobalBuffer((__gm__ XType *)(workspace + wkOffset), dbOffset);
 
     this->pipe_->InitBuffer(this->inQueueX_, 1, this->numTileData_ * sizeof(XType));
-    this->pipe_->InitBuffer(this->inQueueIndex_, 1, this->numTileData_ * sizeof(XRangeType));
+    this->pipe_->InitBuffer(inQueueIndex_, 1, this->numTileData_ * sizeof(IndexType));
     this->pipe_->InitBuffer(this->inQueueGlobalHist_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
     this->pipe_->InitBuffer(this->outValueQueue_, 1, this->numTileData_);
     this->pipe_->InitBuffer(this->blockExcusiveInQue_, 1, Sort::RADIX_SORT_NUM * sizeof(uint16_t));
@@ -114,7 +125,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     this->pipe_->InitBuffer(this->blockHistFlagUbQue_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
 
     this->globalHistGmWkTmp_ = this->globalHistGmWk_.template ReinterpretCast<XRangeType>();
-    this->excusiveBinsGmWkTmp_ = this->excusiveBinsGmWk_.template ReinterpretCast<XRangeType>();   
+    this->excusiveBinsGmWkTmp_ = this->excusiveBinsGmWk_.template ReinterpretCast<XRangeType>();  
 }
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
@@ -152,35 +163,53 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
 __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::ProcessMultiBlock(
-    GlobalTensor<XType> xGm, GlobalTensor<uint32_t> indexGm, uint64_t gmOffset, uint64_t loopRound)
+    GlobalTensor<XType> xGm, GlobalTensor<IndexType> indexGm, uint64_t gmOffset, uint64_t loopRound)
 {
     this->ClearWorkSapce();
     SyncAll();
 
     uint64_t indexGmOffset = gmOffset;
-    if constexpr (sizeof(IndexType) == sizeof(int64_t)) {
-        indexGmOffset =  indexGmOffset * Sort::CONST_2;
-    }
-
     if constexpr (sizeof(XType) == sizeof(int8_t)) {
         this->inputXDbGm_.SetDoubleBuffer(this->outValueDbWK_, this->outValueGm_[gmOffset]);
-        this->idxDbGm_.SetDoubleBuffer(indexGm, this->outIdxGm_[indexGmOffset]);
+        idxDbGm_.SetDoubleBuffer(indexGm, outIdxGm_[indexGmOffset]);
     } else {
         this->inputXDbGm_.SetDoubleBuffer(this->outValueGm_[gmOffset], this->outValueDbWK_);
-        this->idxDbGm_.SetDoubleBuffer(this->outIdxGm_[indexGmOffset], indexGm);
+        idxDbGm_.SetDoubleBuffer(indexGm, outIdxGm_[indexGmOffset]);
     }
 
     for (uint32_t sortRound = 0; sortRound < static_cast<uint32_t>(sizeof(XType)); sortRound++) {
+        // 确定  histTileGmWk_(直方图), histCumsumTileGmWk_, excusiveBinsGmWk_
         this->GetGlobalExcusiveSum(sortRound, loopRound, xGm);
-        SyncAll();
+        SyncAll();      
         ComputeOnePass(sortRound, loopRound, xGm, indexGm);
         SyncAll();
+    }
+
+    // 最后确定输出的索引, 处理超过2轮的话就需要做转换
+    if (sizeof(XType) % Sort::CONST_2 == 0) {
+       tempExchange = inputIndex;
+       inputIndex = outPutIndex;
+       outPutIndex = tempExchange;
     }
 }
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
+__aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::CopyInputIndexDataIn(
+    GlobalTensor<IndexType> inputX, LocalTensor<IndexType> &xLocal, uint64_t tileOffset,
+    uint32_t currTileSize)
+{
+    DataCopyPadExtParams<IndexType> padParams{ false, 0, 0, 0 };
+    DataCopyExtParams dataCopyParam;
+    dataCopyParam.blockCount = 1;
+    dataCopyParam.blockLen = currTileSize * sizeof(IndexType);
+    dataCopyParam.srcStride = 0;
+    dataCopyParam.dstStride = 0;
+    DataCopyPad(xLocal, inputX[tileOffset], dataCopyParam, padParams);
+}
+
+template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
 __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::ComputeOnePass(uint32_t sortRound, uint64_t loopRound,
-                                                                                        GlobalTensor<XType> inputXGm, GlobalTensor<uint32_t> indexGm)
+                                                                                        GlobalTensor<XType> inputXGm, GlobalTensor<IndexType> indexGm)
 {
     uint32_t startId = this->blockIdx_ % this->lastDimRealCore_;
     uint32_t unSortId = this->blockIdx_ / this->lastDimRealCore_;
@@ -196,18 +225,19 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
             }
             uint32_t currTileSize = SortGetMin<uint32_t>(remainTileDataNum, this->numTileData_);
             LocalTensor<XType> xLocal = this->inQueueX_.template AllocTensor<XType>();
-            LocalTensor<uint32_t> xIndexLocal = this->inQueueIndex_.template AllocTensor<uint32_t>();
+            LocalTensor<IndexType> xIndexLocal = inQueueIndex_.template AllocTensor<IndexType>();
             if (sortRound == 0) {
                 Sort::CopyDataIn<XType>(inputXGm[xUnsortOffset], xLocal, tileOffset, currTileSize);
-                Sort::CopyIndexDataIn<IndexType>(indexGm[xUnsortOffset * this->factor_], xIndexLocal, tileOffset * this->factor_, currTileSize);
+                CopyInputIndexDataIn(indexGm[xUnsortOffset], xIndexLocal, tileOffset, currTileSize);
             } else {
                 Sort::CopyDataIn<XType>(this->inputXDbGm_.Current()[xUnsortOffset], xLocal, tileOffset, currTileSize);
-                Sort::CopyIndexDataIn<IndexType>(this->idxDbGm_.Current()[xUnsortOffset * this->factor_], xIndexLocal, tileOffset * this->factor_, currTileSize);
+                CopyInputIndexDataIn(idxDbGm_.Current()[xUnsortOffset], xIndexLocal, tileOffset, currTileSize);
             }
             this->inQueueX_.template EnQue(xLocal);
             xLocal = this->inQueueX_.template DeQue<XType>();
-            this->inQueueIndex_.template EnQue(xIndexLocal);
-            xIndexLocal = this->inQueueIndex_.template DeQue<uint32_t>();
+            inQueueIndex_.template EnQue(xIndexLocal);
+            xIndexLocal = inQueueIndex_.template DeQue<IndexType>();        
+
             // get block hist/excusive
             LocalTensor<uint8_t> inputX8Ub = this->inputB8Que_.template AllocTensor<uint8_t>();
             LocalTensor<uint16_t> blockExcusiveUb = this->blockExcusiveInQue_.template AllocTensor<uint16_t>();
@@ -242,18 +272,17 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
             this->blockUbFlagQue_.template FreeTensor(ubFlagTensor);
             // not last tile
             if (tileId < (this->lastDimTileNum_ - 1)) {
-                // add prefix mask to block hist. 打上OK状态位，高2bit
+                // add prefix mask to block hist. 打上 OK:10 状态位，高2bit
                 this->AddPrevfixMask(blockHistFlagUb1, this->globalHistGmWkTmp_, tileId, sortRound);
             }
             this->blockHistFlagUbQue_.template FreeTensor(blockHistFlagUb1);
-           
             sortedValueIndexLocal = this->outIdxQueue_.template DeQue<uint32_t>();
             AscendC::LocalTensor<XRangeType> blockDataInGlobalPos = this->blockUbFlagQue_.template AllocTensor<XRangeType>();
             blockExcusiveUb = this->blockExcusiveInQue_.template DeQue<uint16_t>();
             LocalTensor<uint32_t> blockHistFlagUb2 = this->blockHistFlagUbQue_.template AllocTensor<uint32_t>();
             ScatterKeysGlobal(xLocal, sortedValueIndexLocal, xIndexLocal, inputX8Ub, blockExcusiveUb, blockDataInGlobalPos,
                 blockHistFlagUb2, blockHistUb, sortRound, tileDataStart, currTileSize);
-            this->inQueueIndex_.template FreeTensor(xIndexLocal);
+            inQueueIndex_.template FreeTensor(xIndexLocal);
             this->blockHistFlagUbQue_.template FreeTensor(blockHistFlagUb2);
             this->inQueueX_.template FreeTensor(xLocal);
             this->inputB8Que_.template FreeTensor(inputX8Ub);
@@ -262,7 +291,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
             this->blockExcusiveInQue_.template FreeTensor(blockExcusiveUb);
             this->outIdxQueue_.template FreeTensor(sortedValueIndexLocal);
         }
-        this->idxDbGm_.selector_ ^= 1;
+        idxDbGm_.selector_ ^= 1;
         this->inputXDbGm_.selector_ ^= 1;
     }
 }
@@ -320,7 +349,7 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM_NUM)__aicore__ void CopyOutGmWithIndex(XRang
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
 __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::ScatterKeysGlobal(LocalTensor<XType> xInputValueLocal,
-    LocalTensor<uint32_t> sortedIndexLocal, LocalTensor<uint32_t> xInputIndexLocal,
+    LocalTensor<uint32_t> sortedIndexLocal, LocalTensor<IndexType> xInputIndexLocal,
     LocalTensor<uint8_t> inputX8BitValue, LocalTensor<uint16_t> blockExcusiveSum,
     LocalTensor<XRangeType> blockDataInGlobalPos, LocalTensor<uint32_t> blockHistFlag, LocalTensor<uint16_t> blockHist,
     uint32_t sortRound, XRangeType tileDataStart, uint32_t cureTileSize)
@@ -328,12 +357,12 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     uint32_t unSortId = this->blockIdx_ / this->lastDimRealCore_;
     uint64_t outputXUnsortedAxisOffset = unSortId * this->totalDataNum_;
     uint32_t unSortIdOffset = unSortId * Sort::RADIX_SORT_NUM * sizeof(XType) + sortRound * Sort::RADIX_SORT_NUM;
-    GlobalTensor<IndexType> outIdxT2 = (this->idxDbGm_.Alternate()).template ReinterpretCast<IndexType>();
-    LocalTensor<IndexType> indexLocal = xInputIndexLocal.ReinterpretCast<IndexType>();
+    GlobalTensor<IndexType> outIdxT2 = (idxDbGm_.Alternate()).template ReinterpretCast<IndexType>();
+
     Simt::VF_CALL<CopyOutGmWithIndex<XType, IndexType, XRangeType>>(Simt::Dim3(THREAD_DIM_NUM), tileDataStart, cureTileSize,
         outputXUnsortedAxisOffset, unSortIdOffset, (__ubuf__ uint16_t *)(blockExcusiveSum.GetPhyAddr()),
         (__gm__ XRangeType *)(this->excusiveBinsGmWk_.GetPhyAddr()), (__ubuf__ XRangeType *)(blockDataInGlobalPos.GetPhyAddr()),
-        (__ubuf__ uint32_t *)(sortedIndexLocal.GetPhyAddr()), (__ubuf__ IndexType *)(indexLocal.GetPhyAddr()),
+        (__ubuf__ uint32_t *)(sortedIndexLocal.GetPhyAddr()), (__ubuf__ IndexType *)(xInputIndexLocal.GetPhyAddr()),
         (__ubuf__ uint8_t *)(inputX8BitValue.GetPhyAddr()), (__ubuf__ XType *)(xInputValueLocal.GetPhyAddr()),
         (__ubuf__ XRangeType *)(blockHistFlag.GetPhyAddr()), (__ubuf__ uint16_t *)(blockHist.GetPhyAddr()),
         (__gm__ IndexType *)(outIdxT2.GetPhyAddr()), (__gm__ XType *)(this->inputXDbGm_.Alternate().GetPhyAddr()));

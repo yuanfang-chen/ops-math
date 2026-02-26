@@ -40,7 +40,8 @@ const uint32_t SMALL_SORT_MAX_DATA_SIZE = 512;
 const uint32_t AGLIN_VALUE = 32;
 const uint32_t MERGE_SORT_TILING_OFFSET = 10000;
 const uint32_t UB_CONST_INT32 = 4096;           // 输出idx为int32时kernel侧需要的固定ub大小
-const uint32_t UB_CONST_INT64 = 7168;           // 输出idx为int64时kernel侧需要的固定ub大小                
+const uint32_t UB_CONST_INT64 = 7168;           // 输出idx为int64时kernel侧需要的固定ub大小
+const uint32_t INT32_MAX_RANGE_VALUE = 1073741823;                 
 struct SortTileInfo {
     uint32_t coreNumNeed = 0;
     uint32_t lastDimTileNum = 0;
@@ -643,7 +644,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     }
 
     int64_t int32Max = static_cast<int64_t>(std::numeric_limits<int32_t>::max());
-    uint32_t isInInt32Range = static_cast<uint32_t>(sortAxisNum <= int32Max);
+    uint32_t isInInt32Range = static_cast<uint32_t>(sortAxisNum <= INT32_MAX_RANGE_VALUE);
     sortTilingData.set_isInInt32Range(isInInt32Range);
 
     uint32_t tileData = TILE_DATA_NUM;
@@ -688,6 +689,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
         // set api tmp ub size
         //TileModeBigSizeOfIdx(unSortDimNum, maxCoreNum, sortAxisNum, tileData, sortTileInfo);
         //initRadixMoreCoreParameters(context, sortTileInfo, tileData);
+        OP_LOGI("[sortWithIndex]", "radix sort with index more core model.");
         GetRadixSortMoreCoreForSortWithIndex(context, sortTileInfo);
     }
     OP_LOGI("[sortWithIndex]", "ubSize: %ld, ubAglinSize: %ld, dtypeSize: %u, y2DtypeSize=%u, sortTileInfo.ubSize=%u, maxCoreNum=%lu.", ubSize, blockUbAglinSize, 
