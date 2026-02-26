@@ -46,15 +46,15 @@ aclnnStatus aclnnMultinomialTensor(
 
 - **参数说明：**
 
-  <table class="tg" style="undefined;table-layout: fixed; width: 1561px"><colgroup>
+  <table class="tg" style="undefined;table-layout: fixed; width: 1571px"><colgroup>
   <col style="width: 233px">
-  <col style="width: 92px">
-  <col style="width: 358px">
+  <col style="width: 120px">
+  <col style="width: 300px">
   <col style="width: 252px">
-  <col style="width: 239px">
-  <col style="width: 82px">
+  <col style="width: 200px">
+  <col style="width: 120px">
   <col style="width: 201px">
-  <col style="width: 104px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>

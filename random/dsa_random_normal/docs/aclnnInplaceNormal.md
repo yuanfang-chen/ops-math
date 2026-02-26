@@ -44,15 +44,15 @@ aclnnStatus aclnnInplaceNormal(
 
 - **参数描述：**
 
-  <table class="tg" style="undefined;table-layout: fixed; width: 1307px"><colgroup>
+  <table class="tg" style="undefined;table-layout: fixed; width: 1500px"><colgroup>
   <col style="width: 245px">
-  <col style="width: 92px">
+  <col style="width: 120px">
   <col style="width: 311px">
   <col style="width: 96px">
   <col style="width: 258px">
-  <col style="width: 82px">
+  <col style="width: 120px">
   <col style="width: 119px">
-  <col style="width: 104px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>

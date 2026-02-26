@@ -44,15 +44,15 @@ aclnnStatus aclnnInplaceRandom(
 
 - **参数说明：**
 
-  <table class="tg" style="undefined;table-layout: fixed; width: 1455px"><colgroup>
+  <table class="tg" style="undefined;table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 233px">
-  <col style="width: 92px">
+  <col style="width: 120px">
   <col style="width: 311px">
   <col style="width: 188px">
-  <col style="width: 326px">
-  <col style="width: 82px">
+  <col style="width: 250px">
+  <col style="width: 120px">
   <col style="width: 119px">
-  <col style="width: 104px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
