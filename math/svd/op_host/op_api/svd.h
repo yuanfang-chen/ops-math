@@ -20,7 +20,8 @@
 namespace l0op
 {
 const std::tuple<aclTensor*, aclTensor*, aclTensor*> Svd(
-  const aclTensor *x, const bool fullMatrices, const bool computeUV, aclOpExecutor *executor);
+  const aclTensor *x, aclTensor *sigma, aclTensor *u, aclTensor *v,
+  const bool fullMatrices, const bool computeUV, aclOpExecutor *executor);
 
 }  // namespace l0op
 
