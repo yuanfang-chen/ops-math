@@ -65,9 +65,9 @@ OpTilingConfig DropOutDoMaskV3DTiling::BuildOpConfig()
     config.coreAlignSize = ALIGN256;
 
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
-        auto inDesc = ctx->GetInputDesc(0);
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, inDesc);
-        auto inDtype = inDesc->GetDataType();
+        auto InputDesc = ctx->GetInputDesc(0);
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, InputDesc);
+        auto inDtype = InputDesc->GetDataType();
         auto inputDtypeSize = ge::GetSizeByDataType(inDtype);
         static constexpr uint32_t BUFFER_NUM = 2;
         bufNum = (inputDtypeSize * BUFFER_NUM + 1) * BUFFER_NUM;
@@ -110,7 +110,7 @@ ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
             return ge::GRAPH_FAILED;
         }
     }
-    if (keepProbNum < 0 || keepProbNum > 1) {
+    if (keepProbNum > 1 || keepProbNum < 0) {
         OP_LOGE(context_, "keepProbNum out of range: %d", static_cast<int>(keepProbNum));
         return ge::GRAPH_FAILED;
     }
