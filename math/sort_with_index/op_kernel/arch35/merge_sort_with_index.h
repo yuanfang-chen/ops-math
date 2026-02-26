@@ -114,7 +114,6 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
         this->CopyValue2Gm(gmOffset, answerTileOffset, this->outputLastDimValue_, nowCoreRealRowNum);
     } else {
         // int64 index
-        PRINTF("merge sort int64 case, index type size=%lu, numTileData=%lu, nowCoreRealRowNum=%lu.", sizeof(INDEX_TYPE), this->numTileData_, nowCoreRealRowNum);
         this->CopyDataIn4Int64Case(inputX, presetIndices, tileOffset, this->numTileData_, nowCoreRealRowNum);
         this->RadixSortProcess4Index64Case(this->outValueGm_, this->outIndexGm_, tileOffset, this->numTileData_, nowCoreRealRowNum);
     }
