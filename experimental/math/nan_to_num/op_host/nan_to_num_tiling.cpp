@@ -16,8 +16,8 @@
 #include "log/log.h"
 #include "util/math_util.h"
 #include "util/platform_util.h"
-#include "op_host/tiling_util.h"
-#include "op_host/tiling_templates_registry.h"
+#include "tiling_base/tiling_util.h"
+#include "tiling_base/tiling_templates_registry.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "register/op_impl_registry.h"
 #include "../op_kernel/nan_to_num_tiling_data.h"
@@ -27,11 +27,10 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 //方案一
-#define UB_NUM_BF16 7U
-#define UB_NUM_OTHER 5U
+//#define UB_NUM_BF16 7U
 //方案二
-//#define UB_NUM_BF16 9U
-//#define UB_NUM_OTHER 5U
+#define UB_NUM_BF16 9U
+#define UB_NUM_OTHER 5U
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
 
@@ -52,6 +51,8 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     coreNum = ascendcPlatform.GetCoreNum();
     BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
+    BLOCK_SIZE = 256U;
+    std::cout << "BLOCK_SIZE:" << BLOCK_SIZE << std::endl;
     OP_CHECK_IF(BLOCK_SIZE == 0, OP_LOGE(context, "BLOCK_SIZE is 0"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
@@ -87,7 +88,7 @@ static ge::graphStatus GetShapeAttrsInfo(
     }
     inputBytes = inputLength / inputNum;
     uint64_t ubDataNumber =
-        (context->GetInputDesc(0)->GetDataType() == ge::DT_BFLOAT16) ? UB_NUM_BF16 : UB_NUM_OTHER;
+        (context->GetInputDesc(0)->GetDataType() == ge::DT_BF16) ? UB_NUM_BF16 : UB_NUM_OTHER;
     if (ubDataNumber == 0 || BLOCK_SIZE == 0) {
         OP_LOGE(context, "ubDataNumber or BLOCK_SIZE is 0");
         return ge::GRAPH_FAILED;
@@ -173,7 +174,9 @@ static ge::graphStatus NanToNumTilingFunc(gert::TilingContext* context)
     tiling->finalBigTileNum = static_cast<uint64_t>(finalBigTileNum);
     tiling->tailBlockNum = static_cast<uint64_t>(tailBlockNum);
 
-    float nan, posinf, neginf;
+    float nan = 0.0;
+    float posinf = 0.0;
+    float neginf = 0.0;
     auto attrs = context->GetAttrs();
     if (attrs) {
         const float* attrS1 = attrs->GetFloat(0);
@@ -194,6 +197,17 @@ static ge::graphStatus NanToNumTilingFunc(gert::TilingContext* context)
     tiling->neginf = neginf;    
 
     context->SetBlockDim(coreNum);
+    // std::cout << "tiling->smallCoreDataNum:" << tiling->smallCoreDataNum << std::endl;
+    // std::cout << "tiling->bigCoreDataNum:" << tiling->bigCoreDataNum << std::endl;
+    // std::cout << "tiling->tileDataNum:" << tiling->tileDataNum << std::endl;
+    // std::cout << "tiling->smallTailDataNum:" << tiling->smallTailDataNum << std::endl;
+    // std::cout << "tiling->bigTailDataNum:" << tiling->bigTailDataNum << std::endl;
+    // std::cout << "tiling->finalSmallTileNum:" << tiling->finalSmallTileNum << std::endl;
+    // std::cout << "tiling->finalBigTileNum:" << tiling->finalBigTileNum << std::endl;
+    // std::cout << "tiling->tailBlockNum:" << tiling->tailBlockNum << std::endl;
+    // std::cout << "tiling->nan:" << tiling->nan << std::endl;
+    // std::cout << "tiling->posinf:" << tiling->posinf << std::endl;
+    // std::cout << "tiling->neginf:" << tiling->neginf << std::endl;
     uint64_t tilingKey = 0;
     tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
     context->SetTilingKey(tilingKey);

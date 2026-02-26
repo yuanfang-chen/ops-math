@@ -9,12 +9,7 @@
 
 ## 功能说明
 
-- 算子功能：对输入x1和x2做与运算。
-- 计算公式：
-
-$$
-y = x1 \; and \; x2
-$$
+- 算子功能：对x中的nan、inf、-inf替换成指定的数据。
 
 ## 参数说明
 
@@ -35,25 +30,18 @@ $$
     </tr></thead>
   <tbody>
     <tr>
-      <td>x1</td>
+      <td>x</td>
       <td>输入</td>
-      <td>待进行BitwiseAnd计算的入参，公式中的x1。</td>
-      <td>int16,uint16,int32</td>
+      <td>待进行NanToNum计算的入参x。</td>
+      <td>float16,bf16,float</td>
       <td>ND</td>
     </tr>  
-    <tr>  
     <tr>
-      <td>x2</td>
-      <td>输入</td>
-      <td>待进行BitwiseAnd计算的入参，公式中的x2。</td>
-      <td>int16,uint16,int32</td>
-      <td>ND</td>
-    </tr>
     <tr>
       <td>y</td>
       <td>输出</td>
-      <td>待进行BitwiseAnd计算的出参，公式中的输出。</td>
-      <td>int16,uint16,int32</td>
+      <td>待进行NanToNum计算的出参y。</td>
+      <td>float16,bf16,float</td>
       <td>ND</td>
     </tr>
   </tbody></table>
@@ -67,11 +55,11 @@ $$
 
 | 调用方式  | 调用样例                                                                      | 说明                                                                                    |
 | --------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| aclnn调用 | [test_aclnn_bitwise_and_tensor](./examples/test_aclnn_bitwise_and_tensor.cpp) | 通过[aclnnBitwiseAndTensor](./docs/aclnnBitwiseAndTensor.md)接口方式调用SwishGrad算子。 |
+| aclnn调用 | [test_aclnn_nan_to_num](./examples/test_aclnn_nan_to_num.cpp) | 通过[aclnnNanToNum](./docs/aclnnNanToNum&aclnnInplaceNanToNum.md)接口方式调用NanToNum算子。 |
 
 ## 贡献说明
 
 
 | 贡献者      | 贡献方     | 贡献算子   | 贡献时间   | 贡献内容                 |
 | ----------- | ---------- | ---------- | ---------- | ------------------------ |
-| ilovescrapy | 个人开发者 | BitwiseAnd | 2025/12/26 | BitwiseAnd算子适配开源仓 |
+| ilovescrapy | 个人开发者 | NanToNum | 2025/2/27 | NanToNum算子适配开源仓 |
