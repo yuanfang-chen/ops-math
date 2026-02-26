@@ -233,7 +233,7 @@ inline static bool CheckInputShapeSame(vector<vector<int64_t>>& tensorList)
 
 inline static ge::graphStatus CalcBaseTilingParam(const gert::TilingContext* context, ConcatTilingParam& param)
 {
-    auto compileInfo = reinterpret_cast<const ConcatDCompileInfo*>(context->GetCompileInfo());
+    const ConcatDCompileInfo* compileInfo = static_cast<const ConcatDCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     param.totalCoreNum = min(static_cast<int64_t>(compileInfo->totalCoreNum), TILING_ARRAY_LENGTH);
     if (compileInfo->totalCoreNum > TILING_ARRAY_LENGTH) {
@@ -988,6 +988,9 @@ static bool TilingForPureCopy(ConcatTilingParam& param)
     int64_t rowsCutPart = 0;
     int64_t colsCutPart = 0;
     std::tie(rowsCutPart, colsCutPart) = AutoBlockTiling(mRows, nCols, param.usedCoreNum);
+    if (rowsCutPart == 0 || colsCutPart == 0) {
+        return false;
+    }
     param.ubFactorDim0 = (param.catDim0 + rowsCutPart - 1) / rowsCutPart;
     param.tailUbFactorDim0 = param.catDim0 - param.ubFactorDim0 * (rowsCutPart - 1);
     param.ubFactorDim1 = (param.catDim1 + colsCutPart - 1) / colsCutPart;

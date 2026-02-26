@@ -851,7 +851,7 @@ ge::graphStatus TilingForStridedSliceGrad(gert::TilingContext* context)
         return ge::GRAPH_FAILED);
     OP_LOGD(context->GetNodeName(), "StridedSliceGradTilingForAscendC running begin.");
 
-    auto compileInfo = reinterpret_cast<const StridedSliceGradCompileInfo*>(context->GetCompileInfo());
+    const StridedSliceGradCompileInfo* compileInfo = static_cast<const StridedSliceGradCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
 
     // 获取 totalCore && hardUbSize
