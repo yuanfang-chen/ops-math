@@ -591,6 +591,11 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(
         return ACLNN_ERR_PARAM_INVALID);
 
     auto formatTensor = const_cast<aclTensor*>(srcTensor);
+    op::DataType srcDataType = srcTensor->GetDataType();
+    if (srcDataType == op::DataType::DT_HIFLOAT8) {
+        formatTensor->SetDataType(op::DataType::DT_INT8);
+        dstTensor->SetDataType(op::DataType::DT_INT8);
+    }
     // 适配srcFormat为NCL的场景
     if ((IsQuantMatmulDtype(srcTensor->GetDataType(), dstTensor->GetDataType()) &&
          dstFormat == op::Format::FORMAT_FRACTAL_NZ) ||
@@ -632,6 +637,8 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(
     auto outTensor =
         const_cast<aclTensor*>(l0op::TransData(formatTensor, dstTensor->GetStorageFormat(), 1, uniqueExecutor.get()));
     CHECK_RET(outTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    formatTensor->SetDataType(srcDataType);
+    outTensor->SetDataType(srcDataType);
     outTensor->SetStorageFormat(dstTensor->GetStorageFormat());
     auto viewCopyResult = l0op::ViewCopy(outTensor, dstTensor, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
