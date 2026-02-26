@@ -89,7 +89,8 @@ public:
                  ge::FORMAT_ND})
             .UnknownShapeFormat(
                 {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
-                 ge::FORMAT_ND});
+                 ge::FORMAT_ND})
+            .InitValue(0);
         this->AICore().AddConfig("ascend950", config_91095);
     }
 };
