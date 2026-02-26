@@ -490,22 +490,23 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::LoadBlockToUb(
     // blockElemCount: current block size (may be larger than ubFactor_ after merge)
     int64_t batchOffsetInCore = batchIdx - blockIdx_ * blockFactor_;
     uint32_t batchSortLen = GetSortLen(alignNum_);
-    
+
     // Cache offset: batch offset + block offset
     int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;  // *2 for ping-pong
     int64_t cacheBlockOffset = static_cast<int64_t>(blockId) * GetSortLen(blockElemCount);
     int64_t cacheOffset = cacheBatchOffset + cacheBlockOffset;
-    
-    // Copy data
+
+    // Copy data from GM to UB
     uint32_t copyLen = GetSortLen(elemCount);
-    
+
     DataCopyExtParams copyParams;
     copyParams.blockCount = 1;
     copyParams.blockLen = copyLen * sizeof(T1);
     copyParams.srcStride = 0;
     copyParams.dstStride = 0;
-    
-    DataCopyPad(cacheLocal, cacheGm_[cacheOffset], copyParams);
+    DataCopyPadExtParams<T1> padParams{false, 0, 0, 0};
+
+    DataCopyPad(cacheLocal, cacheGm_[cacheOffset], copyParams, padParams);
 }
 
 template <typename T1, typename T2, bool isDescend>
@@ -559,7 +560,8 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::ExtractAndCopyOut(i
         copyParams.blockLen = GetSortLen(elemCount) * sizeof(T1);
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
-        DataCopyPad(cacheLocal, cacheGm_[cacheOffset], copyParams);
+        DataCopyPadExtParams<T1> padParams{false, 0, 0, 0};
+        DataCopyPad(cacheLocal, cacheGm_[cacheOffset], copyParams, padParams);
         mergeInQueue_.EnQue(cacheLocal);
         
         // Extract value and index
@@ -594,14 +596,17 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::ExtractAndCopyOut(i
         DataCopyPad(outValueGm_[outputOffset + elemStart], valueLocal, outCopyParams);
         
         // Handle int32 vs int64 index output
+        // Note: indexLocal is uint32_t, need to reinterpret/cast to match T2 (int32_t or int64_t)
         if constexpr (IsSameType<int64_t, T2>::value) {
-            LocalTensor<int64_t> indexLocalInt64 = indexLocal.template ReinterpretCast<int64_t>()[elemCount];
+            // Cast uint32_t to int64_t
+            LocalTensor<int64_t> indexLocalInt64 = indexLocal.template ReinterpretCast<int64_t>();
             Cast(indexLocalInt64, indexLocal.template ReinterpretCast<int32_t>(), RoundMode::CAST_NONE, elemCount);
             outCopyParams.blockLen = elemCount * sizeof(int64_t);
             DataCopyPad(outIdxGm_[outputOffset + elemStart], indexLocalInt64, outCopyParams);
         } else {
-            outCopyParams.blockLen = elemCount * sizeof(uint32_t);
-            DataCopyPad(outIdxGm_[outputOffset + elemStart], indexLocal, outCopyParams);
+            // T2 = int32_t, reinterpret uint32_t to int32_t (bitwise identical)
+            outCopyParams.blockLen = elemCount * sizeof(int32_t);
+            DataCopyPad(outIdxGm_[outputOffset + elemStart], indexLocal.template ReinterpretCast<int32_t>(), outCopyParams);
         }
         
         outValueQueue_.FreeTensor(valueLocal);
