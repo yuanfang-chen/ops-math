@@ -53,7 +53,7 @@ aclnnStatus aclnnMultinomialTensor(
   <col style="width: 230px">
   <col style="width: 200px">
   <col style="width: 120px">
-  <col style="width: 201px">
+  <col style="width: 150px">
   <col style="width: 145px">
   </colgroup>
   <thead>
