@@ -353,6 +353,7 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
     tilingData.set_counter(counter_);	 
     int64_t totalCoreNum = static_cast<int64_t>(compileInfo->totalCoreNum); 
     tilingData.set_totalCoreNum(totalCoreNum);
+    tilingData.set_ubSize(ubSize - DCACHE_SIZE);
 
     // InputDesc判空 && 设置tilingKey
     auto inputDesc = context->GetInputDesc(INDEX_INPUT_X);

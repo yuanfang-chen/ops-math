@@ -35,7 +35,7 @@ template <typename T, typename U>
 class DropOutV3Impl {
 public:
     __aicore__ inline DropOutV3Impl(){};
-    __aicore__ inline void Init(GM_ADDR p, GM_ADDR mask, const DropOutV3TilingData *tilingData);
+    __aicore__ inline void Init(GM_ADDR p, GM_ADDR mask, GM_ADDR workspace, const DropOutV3TilingData *tilingData);
     __aicore__ inline void Process(GM_ADDR x, GM_ADDR y, GM_ADDR mask, const DropOutV3TilingData *tilingData);
     __aicore__ inline void CopyInMask(const int64_t offset, const int64_t count);
     __aicore__ inline void CompareMask(uint32_t dataCount);
@@ -46,6 +46,7 @@ private:
     TPipe *pipe_;
     GlobalTensor<U> probInputGm_;
     GlobalTensor<uint8_t> maskGM_;
+    GlobalTensor<uint8_t> maskWorkspace_;
     TQue<QuePosition::VECIN, bufferNum_> maskInQueue_;
     TQue<QuePosition::VECOUT, bufferNum_> maskOutQueue_;
 
@@ -55,7 +56,7 @@ private:
 };
 
 template <typename T, typename U>
-__aicore__ inline void DropOutV3Impl<T, U>::Init(GM_ADDR p, GM_ADDR mask, const DropOutV3TilingData *tilingData)
+__aicore__ inline void DropOutV3Impl<T, U>::Init(GM_ADDR p, GM_ADDR mask, GM_ADDR workspace, const DropOutV3TilingData *tilingData)
 {
     // SetBuffer
     probInputGm_.SetGlobalBuffer((__gm__ U *)p);
@@ -70,7 +71,9 @@ __aicore__ inline void DropOutV3Impl<T, U>::Init(GM_ADDR p, GM_ADDR mask, const 
     }
     
     maskGM_.SetGlobalBuffer((__gm__ uint8_t*)mask);
-    pipe_->InitBuffer(maskInQueue_, SIZE2, tilingData->ubSize / SIZE4);
+    maskWorkspace_.SetGlobalBuffer((__gm__ uint8_t*)workspace);
+
+    pipe_->InitBuffer(maskInQueue_, SIZE2, tilingData->ubSize / SIZE4);  // 向下对齐256
     pipe_->InitBuffer(maskOutQueue_, SIZE2, tilingData->ubSize / SIZE4);
 
     prob_ = 1.0f - prob_;
@@ -167,7 +170,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::CopyInMask(const int64_t offset, con
         static_cast<T>(0)
     };
 
-    DataCopyPad(maskUb, xInputGm_[offset], copyParams, padParams);
+    DataCopyPad(maskUb, maskWorkspace_[offset], copyParams, padParams);
     maskInQueue_.EnQue(maskUb);
 }
 
@@ -248,7 +251,6 @@ __aicore__ inline void DropOutV3Impl<T, U>::Process(
     int64_t counterOffset = ((tilingData->elementNum - 1) / (blockSize * grid * UNROLL) + 1) * UNROLL;
 
     if (tilingData->elementNum % 2 == 0) {
-
         // uint64_t blockNums = (tilingData->elementNum + CUTHREADS - 1) / CUTHREADS;
         uint64_t totalThreads = grid * CUTHREADS;
         uint64_t magic, shift;
@@ -266,7 +268,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::Process(
         }
 
         AscendC::Simt::VF_CALL<SimtDropOutVec<T>>(AscendC::Simt::Dim3(CORE_THREAD_NUM),
-            (__gm__ volatile T*)x, (__gm__ volatile T*)y, (__gm__ volatile uint8_t*)(maskGM_.GetPhyAddr(), (__gm__ volatile uint8_t*)(maskGM_.GetPhyAddr()),
+            (__gm__ volatile T*)x, (__gm__ volatile T*)y, (__gm__ volatile uint8_t*)(maskWorkspace_.GetPhyAddr()), (__gm__ volatile uint8_t*)(maskGM_.GetPhyAddr()),
             totalThreads, magic, shift, tilingData->elementNum, tilingData->key, tilingData->counter, prob_, vec, scal);
     } else {
         // uint64_t blockNums = ((tilingData->elementNum + CUTHREADS -1) / CUTHREADS < SIZE624) ? 
@@ -277,7 +279,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::Process(
         uint64_t magic, shift;
         GetUintDivMagicAndShift(magic, shift, totalThreads);
         AscendC::Simt::VF_CALL<SimtDropOut<T>>(AscendC::Simt::Dim3(CORE_THREAD_NUM),
-            (__gm__ volatile T*)x, (__gm__ volatile T*)y, (__gm__ volatile uint8_t*)(maskGM_.GetPhyAddr(),
+            (__gm__ volatile T*)x, (__gm__ volatile T*)y, (__gm__ volatile uint8_t*)(maskWorkspace_.GetPhyAddr()),
             totalThreads, magic, shift, tilingData->elementNum, tilingData->key, tilingData->counter, prob_);
     }
     SyncAll();
