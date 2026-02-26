@@ -27,7 +27,7 @@ OP_TYPE_REGISTER(Svd);
 static constexpr int32_t MIN_X_DIM = 2;
 
 const std::tuple<aclTensor*, aclTensor*, aclTensor*> Svd(
-  const aclTensor *x, const aclTensor *sigma, const aclTensor *u, const aclTensor *v,
+  const aclTensor *x, aclTensor *sigma, aclTensor *u, aclTensor *v,
   const bool fullMatrices, const bool computeUV, aclOpExecutor *executor)
 {
   L0_DFX(Svd, x, sigma, u, v, fullMatrices, computeUV);
