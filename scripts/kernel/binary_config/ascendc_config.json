@@ -6,7 +6,7 @@
     {"name":"AddExample", "compute_units": ["ascend910b"], "auto_sync":true, "impl_mode" : "high_performance"},
     {"name":"AvgPool3DGrad", "compute_units": ["ascend910b", "ascend910_93", "ascend950"], "auto_sync" : true},
     {"name":"ForeachNonFiniteCheckAndUnscale", "compute_units": ["ascend310p", "ascend910b", "ascend910_93", "ascend950"], "auto_sync" : false},
-    {"name":"AdamApplyOne", "compute_units": ["ascend950"], "auto_sync" : false,"impl_mode" : ""},
+    {"name":"AdamApplyOne", "compute_units": ["ascend910b", "ascend910_93", "ascend950"], "auto_sync" : false,"impl_mode" : ""},
     {"name":"AdamApplyOneWithDecayAssign", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"AdamApplyOneWithDecay", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"ApplyCamePart1", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : true},
