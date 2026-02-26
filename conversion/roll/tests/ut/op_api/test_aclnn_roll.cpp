@@ -16,7 +16,7 @@
 #include <array>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_roll.h"
+#include "conversion/roll/op_api/aclnn_roll.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -377,5 +377,5 @@ TEST_F(l2_roll_test, l2_roll_test_28)
 // 检查 float32   aicore
 TEST_F(l2_roll_test, l2_roll_test_2_dims)
 {
-    test_run(ACL_FLOAT32, ACL_FORMAT_ND, {1, 8}, {1}, {1});
+    test_run(ACL_FLOAT, ACL_FORMAT_ND, {1, 8}, {1}, {1});
 }

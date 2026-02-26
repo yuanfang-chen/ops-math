@@ -73,3 +73,19 @@ TEST_F(AsStridedInfershape, as_strided_infershape_test3)
     std::vector<std::vector<int64_t>> expectOutputShape = {{3, 0, 5}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+TEST_F(AsStridedInfershape, as_strided_infershape_test4_size_int64)
+{
+    std::vector<int64_t> inputSizeValues = {4, 6, 8};
+    gert::InfershapeContextPara infershapeContextPara(
+        "AsStrided",
+        {{{{2, 2, 2, 2}, {2, 2, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+         {{{3}, {3}}, ge::DT_INT64, ge::FORMAT_ND, true, inputSizeValues.data()},
+         {{{3}, {3}}, ge::DT_INT64, ge::FORMAT_ND, true, inputSizeValues.data()},
+         {{{3}, {3}}, ge::DT_INT64, ge::FORMAT_ND, true, inputSizeValues.data()}},
+        {
+            {{{3}, {3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+    std::vector<std::vector<int64_t>> expectOutputShape = {{4, 6, 8}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
