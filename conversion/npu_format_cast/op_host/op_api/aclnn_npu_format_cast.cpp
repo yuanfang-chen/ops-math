@@ -59,11 +59,11 @@ const std::set<std::pair<op::Format, op::Format>> kTransdataForwardFormatPairs =
 
 static const std::initializer_list<DataType> ASCEND950_WEIGHT_DTYPE_SUPPORT_LIST = {
     DataType::DT_INT8, DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16,
-    DataType::DT_INT32, DataType::DT_FLOAT8_E4M3FN};
+    DataType::DT_INT32, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT4_E2M1};
 
 static const std::initializer_list<DataType> WEIGHT_DTYPE_SUPPORT_LIST = {
     DataType::DT_INT8, DataType::DT_UINT8, DataType::DT_FLOAT, DataType::DT_FLOAT16,
-    DataType::DT_BF16, DataType::DT_INT32, DataType::DT_UINT32, DataType::DT_FLOAT8_E4M3FN};
+    DataType::DT_BF16, DataType::DT_INT32, DataType::DT_UINT32, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT4_E2M1};
 
 static const std::initializer_list<op::Format> INPUT_FORMAT_TO_NZ_SUPPORT_LIST = {
     op::Format::FORMAT_ND, op::Format::FORMAT_NCL, op::Format::FORMAT_NCHW, op::Format::FORMAT_NCDHW};
@@ -226,7 +226,14 @@ static aclnnStatus Check95NdToNzCalculateSizeAndFormatInputs(
     auto srcDtype = srcTensor->GetDataType();
     auto viewShape = srcTensor->GetViewShape();
     auto viewShapeDim = viewShape.GetDimNum();
-
+    for (size_t i = 0; i < viewShapeDim; i++) {
+        OP_CHECK(
+            viewShape.GetDim(i) != 0,
+            OP_LOGE(
+                ACLNN_ERR_PARAM_INVALID,
+                "Invalid inputs! SrcTensor must not be empty tensor! But current Tensor's Dim[%zu] is 0!", i),
+            return ACLNN_ERR_PARAM_INVALID);
+    }
     // check input shape
     if (additionalDtype != static_cast<int>(srcDtype)) {
         aclnnStatus ret = ValidateWeightQuantMatmulParams(srcDtype, additionalDtype, viewShapeDim, dstFormat);
@@ -564,6 +571,10 @@ aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
 aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(
     const aclTensor* srcTensor, aclTensor* dstTensor, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
+    L2_DFX_PHASE_1(aclnnNpuFormatCast, DFX_IN(srcTensor), DFX_OUT(dstTensor));
+    auto uniqueExecutor = CREATE_EXECUTOR();
+    CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
+
     auto ret = CheckGetWorkSpaceSizeInputs(srcTensor, dstTensor);
     op::Format srcFormat = srcTensor->GetStorageFormat();
     op::Format dstFormat = dstTensor->GetStorageFormat();
@@ -579,18 +590,17 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Failed to check aclnnNpuFormatCastGetWorkSpaceSizeInputs."),
         return ACLNN_ERR_PARAM_INVALID);
 
-    L2_DFX_PHASE_1(aclnnNpuFormatCast, DFX_IN(srcTensor), DFX_OUT(dstTensor));
-    auto uniqueExecutor = CREATE_EXECUTOR();
-    CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
-
     auto formatTensor = const_cast<aclTensor*>(srcTensor);
     // 适配srcFormat为NCL的场景
-    if (IsQuantMatmulDtype(srcTensor->GetDataType(), dstTensor->GetDataType()) || srcFormat == op::Format::FORMAT_NCL) {
+    if ((IsQuantMatmulDtype(srcTensor->GetDataType(), dstTensor->GetDataType()) &&
+         dstFormat == op::Format::FORMAT_FRACTAL_NZ) ||
+        srcFormat == op::Format::FORMAT_NCL) {
         formatTensor->SetViewFormat(op::Format::FORMAT_ND);
         formatTensor->SetOriginalFormat(op::Format::FORMAT_ND);
         formatTensor->SetStorageFormat(op::Format::FORMAT_ND);
     }
-    if (IsQuantMatmulDtype(srcTensor->GetDataType(), dstTensor->GetDataType())) {
+    if (IsQuantMatmulDtype(srcTensor->GetDataType(), dstTensor->GetDataType()) &&
+        dstFormat == op::Format::FORMAT_FRACTAL_NZ) {
         formatTensor->SetOriginalShape(srcTensor->GetViewShape());
         formatTensor->SetStorageShape(srcTensor->GetViewShape());
 

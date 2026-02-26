@@ -35,6 +35,7 @@ operator_group_1:
   - cast
   - cdist
   - ceil
+  - cholesky
   - cos
   - cumsum
   - diag_flat
@@ -43,6 +44,7 @@ operator_group_1:
   - div
   - div_no_nan
   - dot
+  - dynamic_partition
   - equal
   - exp
   - exp_segsum_grad
@@ -56,6 +58,7 @@ operator_group_1:
   - grouped_bias_add_grad
   - histogram_v2
   - invert
+  - kl_div_v2
   - pad
   - tile
   - is_close
@@ -90,11 +93,11 @@ operator_group_2:
   - range
   - real_div
   - reciprocal
-operator_group_3:
   - reduce_max
   - reduce_mean
   - reduce_min
   - reduce_prod
+operator_group_3:
   - reduce_std_v2
   - reduce_sum
   - reduce_var
@@ -131,6 +134,7 @@ operator_group_5:
   - broadcast_to
   - clip_by_value
   - clip_by_value_v2
+  - coalesce_sparse
   - concat
   - concat_d
   - concat_v2
@@ -154,9 +158,12 @@ operator_group_5:
   - split
   - split_v
   - strided_slice
+  - strided_slice_v2
+  - strided_slice_v3
   - strided_slice_assign_v2
   - strided_slice_grad
   - tensor_move
+  - trans_data
   - transpose
   - tril
   - triu
