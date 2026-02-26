@@ -52,7 +52,7 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     coreNum = ascendcPlatform.GetCoreNum();
     BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
     BLOCK_SIZE = 256U;
-    std::cout << "BLOCK_SIZE:" << BLOCK_SIZE << std::endl;
+    //std::cout << "BLOCK_SIZE:" << BLOCK_SIZE << std::endl;
     OP_CHECK_IF(BLOCK_SIZE == 0, OP_LOGE(context, "BLOCK_SIZE is 0"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
