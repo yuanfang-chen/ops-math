@@ -21,7 +21,7 @@
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
-#include "../../../random_common/arch35/random_kernel_base.h"
+#include "../../random_common/arch35/random_kernel_base.h"
 
 namespace StatelessBernoulli {
 using namespace AscendC;
@@ -101,6 +101,14 @@ __gm__ To* outGm, __gm__ Tp* probGm, int64_t offset, int64_t seed, int64_t outpu
     PhiloxAlgParsInit(key, counterTmp, seed, offset);
 
     if (isProbScalar == 1) {
+        float probFp32 = 0.0f;
+        if constexpr (!AscendC::IsSameType<Tp, float>::value)
+        {
+            probFp32 = static_cast<float>(probGm[0]);
+        }else {
+            probFp32 = probGm[0];
+        }
+
         for (int64_t i = (Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx()) * STEP; i < outputSize; 
         i += Simt::GetBlockNum() * Simt::GetThreadNum() * STEP)
         {
