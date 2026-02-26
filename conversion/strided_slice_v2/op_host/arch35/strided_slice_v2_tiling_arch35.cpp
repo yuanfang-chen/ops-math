@@ -413,15 +413,17 @@ ge::graphStatus Tiling4StridedSliceV2(gert::TilingContext *context) {
 
 // Helper macro to safely get mask values
 #define GET_MASK_VALUE(index, mask_name) \
-       const int64_t* mask_##mask_name = attrs->GetAttrPointer<int64_t>(index); \
-       OP_CHECK_NULL_WITH_CONTEXT(context, mask_##mask_name); \
-       const auto mask_name##Value = static_cast<uint64_t>(*mask_##mask_name)
+  do { \
+    const int64_t* mask_##mask_name = attrs->GetAttrPointer<int64_t>(index); \
+    OP_CHECK_NULL_WITH_CONTEXT(context, mask_##mask_name); \
+    const auto mask_name##Value = static_cast<uint64_t>(*mask_##mask_name); \
+  } while(0)
 
-   GET_MASK_VALUE(IDX_MASK_BEGIN, begin);
-   GET_MASK_VALUE(IDX_MASK_END, end);
-   GET_MASK_VALUE(IDX_MASK_ELLIPSIS, ellipsis);
-   GET_MASK_VALUE(IDX_MASK_NEW_AXIS, newAxis);
-   GET_MASK_VALUE(IDX_MASK_SHRINK_AXIS, shrinkAxis);
+    GET_MASK_VALUE(IDX_MASK_BEGIN, begin);
+    GET_MASK_VALUE(IDX_MASK_END, end);
+    GET_MASK_VALUE(IDX_MASK_ELLIPSIS, ellipsis);
+    GET_MASK_VALUE(IDX_MASK_NEW_AXIS, newAxis);
+    GET_MASK_VALUE(IDX_MASK_SHRINK_AXIS, shrinkAxis);
 
 #undef GET_MASK_VALUE
 
