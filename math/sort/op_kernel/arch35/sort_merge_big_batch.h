@@ -63,7 +63,7 @@ private:
     __aicore__ inline void CopyInBlock(GlobalTensor<T1> inputX, LocalTensor<T1> xLocal, 
         uint32_t blockId, uint32_t actualElem);
     __aicore__ inline void SortBlock(LocalTensor<T1> xLocal, LocalTensor<T1> sortedValueLocal,
-        LocalTensor<uint32_t> sortedIndexLocal, uint32_t actualElem);
+        LocalTensor<uint32_t> sortedIndexLocal, uint32_t actualElem, uint32_t baseOffset);
     __aicore__ inline void CopyOutToCache(LocalTensor<T1> sortedValueLocal, 
         LocalTensor<uint32_t> sortedIndexLocal, int64_t batchIdx, uint32_t blockId, uint32_t actualElem);
     __aicore__ inline void InitIndexLocal(LocalTensor<uint32_t> indexLocal, uint32_t baseOffset, uint32_t actualElem);
@@ -222,7 +222,9 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::SortSingleBatchInUb
         LocalTensor<T1> sortedValueLocal = outValueQueue_.AllocTensor<T1>();
         LocalTensor<uint32_t> sortedIndexLocal = outIdxQueue_.AllocTensor<uint32_t>();
         
-        SortBlock(xLocal, sortedValueLocal, sortedIndexLocal, actualElem);
+        // baseOffset is the global index offset within this batch
+        uint32_t baseOffset = blockId * ubFactor_;
+        SortBlock(xLocal, sortedValueLocal, sortedIndexLocal, actualElem, baseOffset);
         
         inQueueX_.FreeTensor(xLocal);
         outValueQueue_.EnQue(sortedValueLocal);
@@ -252,8 +254,7 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::CopyInBlock(
     WaitFlag<HardEvent::V_MTE2>(eventId);
     
     // Copy actual data with padding
-    uint32_t currTileSizeAlign = (actualElem * sizeof(T1) + BLOCK_UB - 1) / BLOCK_UB * BLOCK_UB / sizeof(T1);
-    uint32_t dstStride = ((alignSize - currTileSizeAlign) * sizeof(T1)) / 32;  // 32B alignment
+    uint32_t currTileSizeAlign = Align(actualElem, sizeof(T1));
     
     DataCopyPadExtParams<T1> padParams;
     padParams.isPad = true;
@@ -264,7 +265,7 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::CopyInBlock(
     dataCopyParam.blockCount = 1;
     dataCopyParam.blockLen = actualElem * sizeof(T1);
     dataCopyParam.srcStride = 0;
-    dataCopyParam.dstStride = dstStride;
+    dataCopyParam.dstStride = 0;
     
     DataCopyPad(xLocal, inputX[blockId * ubFactor_], dataCopyParam, padParams);
 }
@@ -281,7 +282,7 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::InitIndexLocal(
 template <typename T1, typename T2, bool isDescend>
 __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::SortBlock(
     LocalTensor<T1> xLocal, LocalTensor<T1> sortedValueLocal, 
-    LocalTensor<uint32_t> sortedIndexLocal, uint32_t actualElem)
+    LocalTensor<uint32_t> sortedIndexLocal, uint32_t actualElem, uint32_t baseOffset)
 {
     uint32_t alignSize = (actualElem + BLOCK_UB - 1) / BLOCK_UB * BLOCK_UB;
     uint32_t sortRepeatTimes = (alignSize + DEALING_SORT_NUM_ONCE - 1) / DEALING_SORT_NUM_ONCE;
@@ -292,8 +293,9 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::SortBlock(
     LocalTensor<T1> sortTmpLocal = sortTmpBuf_.Get<T1>();
     LocalTensor<uint32_t> indexTmpLocal = indexTmpBuf_.Get<uint32_t>();
     
-    // Initialize indices - base offset is 0 for each block
-    InitIndexLocal(indexTmpLocal, 0, actualElem);
+    // Initialize indices with global offset within the batch
+    // baseOffset = blockId * ubFactor_, ensures indices are globally correct across blocks
+    InitIndexLocal(indexTmpLocal, baseOffset, actualElem);
     
     // Flip sign bit for ascending order (Sort API sorts ascending by default)
     if constexpr (!isDescend) {
@@ -310,12 +312,8 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::SortBlock(
     // Copy index result
     Copy(sortedIndexLocal, indexTmpLocal, alignSize);
     
-    // Flip back sign bit for ascending order
-    if constexpr (!isDescend) {
-        LocalTensor<int32_t> castTensor = sortedValueLocal.template ReinterpretCast<int32_t>();
-        const int32_t XOR_OP_VALUE_FP = 0x80000000;
-        Adds(castTensor, castTensor, XOR_OP_VALUE_FP, alignSize);
-    }
+    // Note: Do NOT flip back here. Keep sign-flipped data in cache for merge.
+    // Flip back only happens in ExtractAndCopyOut after all merging is done.
 }
 
 template <typename T1, typename T2, bool isDescend>
