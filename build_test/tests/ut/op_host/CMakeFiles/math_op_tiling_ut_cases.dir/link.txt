@@ -1,0 +1,2 @@
+/usr/bin/ar qc libmath_op_tiling_ut_cases.a CMakeFiles/math_op_tiling_ut_common_obj.dir/__/common/tiling_case_executor.cpp.o CMakeFiles/math_op_tiling_ut_common_obj.dir/__/common/tiling_context_faker.cpp.o CMakeFiles/math_op_tiling_ut_cases_obj.dir/__/empty.cpp.o
+/usr/bin/ranlib libmath_op_tiling_ut_cases.a

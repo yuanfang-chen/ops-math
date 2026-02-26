@@ -1,0 +1,13 @@
+# Target labels
+ abseil_build_math
+# Source files and their labels
+/mnt/workspace/gitCode/cann/ops-math/build_test/CMakeFiles/abseil_build_math
+/mnt/workspace/gitCode/cann/ops-math/build_test/CMakeFiles/abseil_build_math.rule
+/mnt/workspace/gitCode/cann/ops-math/build_test/CMakeFiles/abseil_build_math-complete.rule
+/mnt/workspace/gitCode/cann/ops-math/build_test/abseil_build_math-prefix/src/abseil_build_math-stamp/abseil_build_math-build.rule
+/mnt/workspace/gitCode/cann/ops-math/build_test/abseil_build_math-prefix/src/abseil_build_math-stamp/abseil_build_math-configure.rule
+/mnt/workspace/gitCode/cann/ops-math/build_test/abseil_build_math-prefix/src/abseil_build_math-stamp/abseil_build_math-download.rule
+/mnt/workspace/gitCode/cann/ops-math/build_test/abseil_build_math-prefix/src/abseil_build_math-stamp/abseil_build_math-install.rule
+/mnt/workspace/gitCode/cann/ops-math/build_test/abseil_build_math-prefix/src/abseil_build_math-stamp/abseil_build_math-mkdir.rule
+/mnt/workspace/gitCode/cann/ops-math/build_test/abseil_build_math-prefix/src/abseil_build_math-stamp/abseil_build_math-patch.rule
+/mnt/workspace/gitCode/cann/ops-math/build_test/abseil_build_math-prefix/src/abseil_build_math-stamp/abseil_build_math-update.rule
