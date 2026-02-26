@@ -12,8 +12,7 @@
  * \file drop_out_do_mask_v3.cpp
  * \brief
  */
-#define DROP_OUT_GEN_MASK_V3_TILING_KEY 100
-
+#define DROP_OUT_DO_MASK_V3_TILING_KEY 100
 #include "arch35/drop_out_do_mask_v3.h"
 
 using namespace AscendC;
@@ -22,13 +21,12 @@ using namespace DropOutDoMaskV3;
 extern "C" __global__ __aicore__ void drop_out_do_mask_v3(
     GM_ADDR x, GM_ADDR mask, GM_ADDR prob, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-
     REGISTER_TILING_DEFAULT(RandomUnifiedTilingDataStruct);
     GET_TILING_DATA(tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
 
     AscendC::TPipe pipe;
-    if (TILING_KEY_IS(DROP_OUT_GEN_MASK_V3_TILING_KEY)) {
+    if (TILING_KEY_IS(DROP_OUT_DO_MASK_V3_TILING_KEY)) {
         DropOutDoMaskV3::DropOutDoMaskV3Op<DTYPE_X> op(&pipe, &tilingData);
         op.Init(x, mask, y);
         op.Process();
