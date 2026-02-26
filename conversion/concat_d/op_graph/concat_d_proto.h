@@ -25,7 +25,7 @@ namespace ge {
 * x: Dynamic input. A ND Tensor.
 *    Must be one of the following types: bfloat16, float16, float32, int32,
 *    int8, int16, int64, uint8, uint16, uint32, uint64, bool, double, complex64,
-     HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E1M2、FLOAT4_E2M. \n
+     HIFLOAT8, FLOAT8_E5M2, FLOAT8_E4M3FN, FLOAT8_E8M0, FLOAT4_E1M2、FLOAT4_E2M1. \n
 
 * @par Attributes:
 * @li concat_dim: A required int8, int16, int32, or int64.

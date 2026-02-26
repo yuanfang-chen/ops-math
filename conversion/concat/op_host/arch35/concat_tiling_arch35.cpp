@@ -427,7 +427,7 @@ inline static void GenTilingKey(ConcatTilingParam& param)
 
     int64_t isCatDimAlign = isAllTensorAlign ? 1 : 2;
     int64_t dtypeSize = param.dtypeSize;
-    if (IsEnableScatter(param)) {
+    if (IsEnableScatter(param) && param.orgDtypeSize != B4_BYTES) {
         // scatter b64降2个b32处理，但仍需新的tilingkey
         dtypeSize = param.orgDtypeSize;
     }
@@ -1395,7 +1395,7 @@ ge::graphStatus TilingCommon(gert::TilingContext* context, int64_t inputIdx, int
             context->GetNodeName(),
             "input dtype only support uint8, int8, bool, float32, int32, uint32, int16, float16, bfloat16, uint16, "
             "int64,"
-            "uint64, double, complex64, HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0 FLOAT_E1M2、FLOAT_E2M1 currently, please check."),
+            "uint64, double, complex64, HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0 FLOAT4_E1M2、FLOAT4_E2M1 currently, please check."),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         GetDtypeSize(context, param, inputIdx) != ge::GRAPH_SUCCESS,
