@@ -70,7 +70,7 @@ private:
     
     // Merge helper functions
     __aicore__ inline void LoadBlockToUb(LocalTensor<T1> cacheLocal, int64_t batchIdx, 
-        uint32_t blockId, uint32_t elemCount);
+        uint32_t blockId, uint32_t elemCount, uint32_t blockElemCount);
     __aicore__ inline void DoTwoWayMerge(LocalTensor<T1> src0Local, LocalTensor<T1> src1Local,
         LocalTensor<T1> dstLocal, uint32_t elemCount0, uint32_t elemCount1);
 
@@ -396,8 +396,8 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatch(in
                     srcBlock1 += numBlocks;
                 }
                 
-                LoadBlockToUb(src0Local, batchIdx, srcBlock0, elemCount0);
-                LoadBlockToUb(src1Local, batchIdx, srcBlock1, elemCount1);
+                LoadBlockToUb(src0Local, batchIdx, srcBlock0, elemCount0, srcBlockElemCount);
+                LoadBlockToUb(src1Local, batchIdx, srcBlock1, elemCount1, srcBlockElemCount);
                 mergeInQueue_.EnQue(src0Local);
                 mergeInQueue_.EnQue(src1Local);
                 
@@ -438,7 +438,7 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatch(in
                     if (pingPongFlag == 1) {
                         srcBlock += numBlocks;
                     }
-                    LoadBlockToUb(srcLocal, batchIdx, srcBlock, elemCount);
+                    LoadBlockToUb(srcLocal, batchIdx, srcBlock, elemCount, srcBlockElemCount);
                     mergeInQueue_.EnQue(srcLocal);
                     
                     srcLocal = mergeInQueue_.DeQue<T1>();
@@ -469,15 +469,16 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatch(in
 
 template <typename T1, typename T2, bool isDescend>
 __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::LoadBlockToUb(
-    LocalTensor<T1> cacheLocal, int64_t batchIdx, uint32_t blockId, uint32_t elemCount)
+    LocalTensor<T1> cacheLocal, int64_t batchIdx, uint32_t blockId, uint32_t elemCount, uint32_t blockElemCount)
 {
     // Calculate cache offset for this batch and block
+    // blockElemCount: current block size (may be larger than ubFactor_ after merge)
     int64_t batchOffsetInCore = batchIdx - blockIdx_ * blockFactor_;
     uint32_t batchSortLen = GetSortLen(alignNum_);
     
     // Cache offset: batch offset + block offset
     int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;  // *2 for ping-pong
-    int64_t cacheBlockOffset = static_cast<int64_t>(blockId) * GetSortOffset(ubFactor_);
+    int64_t cacheBlockOffset = static_cast<int64_t>(blockId) * GetSortLen(blockElemCount);
     int64_t cacheOffset = cacheBatchOffset + cacheBlockOffset;
     
     // Copy data
@@ -498,10 +499,12 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::DoTwoWayMerge(
     LocalTensor<T1> dstLocal, uint32_t elemCount0, uint32_t elemCount1)
 {
     // Prepare MrgSort parameters
-    uint16_t elementCountList[MERGE_LIST_MAX_NUM] = {static_cast<uint16_t>(elemCount0), 
-                                                      static_cast<uint16_t>(elemCount1)};
-    uint32_t listSortedNums[MERGE_LIST_MAX_NUM] = {0};
-    uint16_t validBit = 0b0011;  // Both lists valid
+    // MrgSort API requires elementCountList and listSortedNums to have 4 elements
+    uint16_t elementCountList[4] = {static_cast<uint16_t>(elemCount0), 
+                                    static_cast<uint16_t>(elemCount1),
+                                    0, 0};  // Only first 2 are used for 2-way merge
+    uint32_t listSortedNums[4] = {0};  // API requires 4 elements
+    uint16_t validBit = 0b0011;  // Both lists valid (bit 0 and 1)
     
     // Create source list - for 2-way merge, repeat src0 for unused slots
     MrgSortSrcList sortList(src0Local, src1Local, src0Local, src0Local);
