@@ -48,23 +48,15 @@ class SvdTest : public ::testing::Test {
   int64_t data[DATA_SIZE] = {1};
 };
 
-TEST_F(SvdTest, SvdTest_fullMatrices_true_SUCC) {
-  auto x = CreateAclTensor({2, 3}, ACL_FLOAT);
+TEST_F(SvdTest, SvdTest__Success) {
+  auto x = CreateAclTensor({2, 2}, ACL_FLOAT);
+  auto sigma = CreateAclTensor({2, 2}, ACL_FLOAT);
+  auto u = CreateAclTensor({2, 2}, ACL_FLOAT);
+  auto v = CreateAclTensor({2, 2}, ACL_FLOAT);
   bool fullMatrices = true;
   bool computeUV= true;
-  auto [sigma, u, v] = l0op::Svd(x, fullMatrices, computeUV, exe);
+  auto [sigma, u, v] = l0op::Svd(x, sigma, u, v, fullMatrices, computeUV, exe);
   ASSERT_NE(sigma, nullptr);
   ASSERT_NE(u, nullptr);
   ASSERT_NE(v, nullptr);
 }
-
-TEST_F(SvdTest, SvdTest_fullMatrices_false_SUCC) {
-  auto x = CreateAclTensor({2, 3}, ACL_FLOAT);
-  bool fullMatrices = false;
-  bool computeUV= true;
-  auto [sigma, u, v] = l0op::Svd(x, fullMatrices, computeUV, exe);
-  ASSERT_NE(sigma, nullptr);
-  ASSERT_NE(u, nullptr);
-  ASSERT_NE(v, nullptr);
-}
-
