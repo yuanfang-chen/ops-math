@@ -447,7 +447,7 @@ __aicore__ inline void AddExample<T>::Process()
 
 算子开发完成后，可通过UT验证方式进行快速验证，无需编译部署算子包。
 
-如需查看详细实现，请参考[Tiling UT](../../../examples/add_example/tests/ut/op_host/test_add_example_tiling.cpp)。
+如需查看详细实现示例，请参考[Tiling UT](../../../examples/add_example/tests/ut/op_host/test_add_example_tiling.cpp)。
 
 执行UT验证的命令，请参考[算子调用](../invocation/quick_op_invocation.md)。
 
@@ -464,8 +464,7 @@ ${op_name}
             │   └── test_${op_name}_tiling_arch35.cpp   # Tiling UT实现
             └── test_${op_name}_infershape.cpp          # Infershape UT实现
 ```
-
-下面介绍UT交付件内容的编写。
+UT交付件主要包括Infershape的UT实现，Tiling的UT实现以及Aclnn的UT实现。
 
 #### Infershape UT
 
@@ -503,7 +502,7 @@ ${op_name}
 
 3. **测试用例**
 
-    测试用例的shape和format要求可参考算子`README.md`和算子信息库```${op_name}_def.cpp```。
+    测试用例的shape和format要求可参考算子`README.md`和算子信息库```${op_name}_def.cpp```。如add_example的[Infershape UT](../../../examples/add_example/tests/ut/op_host/test_add_example_infershape.cpp)中测试用例的shape和format可以参考其对应的[README.md](../../../examples/add_example/README.md)和[add_example_def.cpp](../../../examples/add_example/op_host/add_example_def.cpp)。
 
     ``` cpp
     // TEST_F(A, B)中，A为刚才自己定义的测试类，B为该测试用例名称
@@ -558,7 +557,7 @@ ${op_name}
 
 2. **测试类**
 
-    测试类定义规范可参考Infershape UT。
+    测试类的定义可参考Infershape UT。
 
 3. **测试用例**
 
@@ -615,7 +614,7 @@ ${op_name}
     ```
 2. **测试类**
 
-    测试类定义规范可参考Infershape UT。
+    测试类的定义可参考Infershape UT。
 
 3. **测试用例**
     
