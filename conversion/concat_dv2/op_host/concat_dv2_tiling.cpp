@@ -118,11 +118,6 @@ static ge::graphStatus Tiling4ConcatDV2(gert::TilingContext* context)
     // 分核分块
     CalculateCoreDistribution(context, tilingdata, outputSize, coreNum, elePerUbBlock);
     CalculateBlockDistribution(context, tilingdata, elePerUbBlock, ubSize);
-    
-    if (tilingdata.usedCoreNum <= 0) {
-        OP_LOGE(context, "usedCoreNum should be greater than 0.");
-        return ge::GRAPH_FAILED;
-    }
     // 计算偏移
     uint32_t inputNum = prefixSum.size() - 1;
     int64_t endTensorIdx[TILING_ARRAY_LENGTH];
@@ -145,8 +140,8 @@ static ge::graphStatus Tiling4ConcatDV2(gert::TilingContext* context)
     tiling.set_eleTailCore(tilingdata.eleTailCore);
     tiling.set_ubLoopTail(tilingdata.ubLoopTail);
     tiling.set_sameDimSize(sameDimSize);
-    tiling.set_endTensorIdx(&endTensorIdx[0]);
-    tiling.set_endTensorOffset(&endTensorOffset[0]);
+    tiling.set_endTensorIdx(endTensorIdx);
+    tiling.set_endTensorOffset(endTensorOffset);
     context->SetTilingKey(TILING_KEY);
     ConcatDV2PrintParam(context, tiling);
     size_t* workspaceSize = context->GetWorkspaceSizes(1);
