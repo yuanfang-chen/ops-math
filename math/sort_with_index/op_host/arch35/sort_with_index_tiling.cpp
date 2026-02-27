@@ -506,8 +506,8 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     sortTilingData.set_isInInt32Range(isInInt32Range);
 
     uint32_t tileData = TILE_DATA_NUM;
-    if (dataType == ge::DT_UINT64 || dataType == ge::DT_INT64 || y2DType == ge::DT_UINT64 || y2DType == ge::DT_INT64) {
-        tileData = SMALL_TILE_DATA_NUM;
+    if (dataType == ge::DT_UINT64 || dataType == ge::DT_INT64) {
+        tileData = TILE_DATA_NUM_B64;
     } else {
         tileData = TILE_DATA_NUM;
     }
