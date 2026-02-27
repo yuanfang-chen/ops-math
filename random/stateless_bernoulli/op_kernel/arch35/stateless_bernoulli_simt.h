@@ -30,7 +30,7 @@ using namespace RandomKernelBase;
 constexpr uint32_t PHILOX_THREAD_LAUNCH = 1024;
 constexpr uint32_t MAX_THREADS_PER_PROCESSOR = 2048;
 constexpr uint32_t PHILOX_BLOCK_THREAD = 512;
-constexpr uint32_t MAX_BLOCK_NUMS = 2^32-1;
+constexpr uint32_t MAX_BLOCK_NUMS = 2147483647;
 constexpr int32_t STEP = 4;
 
 template <typename Tp, typename To>
@@ -173,10 +173,10 @@ __aicore__ inline void StatelessBernoulliKernel<Tp, To>::Process(GM_ADDR prob, G
 
     if (tilingData -> outputSize <= INT32_MAX) {
         AscendC::Simt::VF_CALL<PhiloxInt32<Tp, To>>(AscendC::Simt::Dim3(PHILOX_THREAD_LAUNCH), 
-        (__gm__ To*)out, (__gm__ Tp*)prob, 0, 0, tilingData->outputSize, tilingData->isProbScalar, magic, shift, totalThreads);
+        (__gm__ To*)out, (__gm__ Tp*)prob, tilingData->philoxOffset, tilingData->seed, tilingData->outputSize, tilingData->isProbScalar, magic, shift, totalThreads);
     }else {
         AscendC::Simt::VF_CALL<PhiloxInt64<Tp, To>>(AscendC::Simt::Dim3(PHILOX_THREAD_LAUNCH), 
-        (__gm__ To*)out, (__gm__ Tp*)prob, 0, 0, tilingData->outputSize, tilingData->isProbScalar, magic, shift, totalThreads);
+        (__gm__ To*)out, (__gm__ Tp*)prob, tilingData->philoxOffset, tilingData->seed, tilingData->outputSize, tilingData->isProbScalar, magic, shift, totalThreads);
     }
     
 }

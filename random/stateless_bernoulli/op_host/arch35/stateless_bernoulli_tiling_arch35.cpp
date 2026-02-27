@@ -237,8 +237,13 @@ ge::graphStatus StatelessBernoulliTiling::GetInputKeyCounter()
 
     seed_ = static_cast<int64_t>(inputSeed_[0]);
     philoxOffset_ = static_cast<int64_t>(inputOffset_[0]);
-    std::vector<int64_t> counter = {0, philoxOffset_};
+    OP_CHECK_IF(
+        philoxOffset_ % 4 != 0,
+        OP_LOGE(
+            opName_, "the offset value %ld must be a multiple of 4.", philoxOffset_),
+        return ge::GRAPH_FAILED);
 
+    std::vector<int64_t> counter = {0, philoxOffset_};
     OP_CHECK_IF(
         static_cast<int64_t>(counter.size()) < GetCounterSize(Algorithm(alg_)),
         OP_LOGE(
