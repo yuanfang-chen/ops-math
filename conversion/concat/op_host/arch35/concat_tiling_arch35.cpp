@@ -52,7 +52,7 @@ constexpr int64_t B64_BYTES = 8;
 constexpr int64_t B32_BYTES = 4;
 constexpr int64_t B16_BYTES = 2;
 constexpr int64_t B8_BYTES = 1;
-constexpr int64_t B4_BYTES = 0; //用于标记FP4的实际字节数
+constexpr int64_t B4_BYTES = 1004; //用于标记FP4的实际字节数
 constexpr int64_t DIGIT_TWO = 2;
 constexpr int64_t DIGIT_ONE = 1;
 constexpr int64_t DIGIT_THREE = 3;
@@ -246,6 +246,7 @@ inline static ge::graphStatus CalcBaseTilingParam(const gert::TilingContext* con
     param.gatherThreshold = compileInfo->vectorLen / DIGIT_TWO;
     GetTensorListDim(param);
     GenerateOutputShape(param);
+    param.orgDtypeSize = param.dtypeSize;
     param.isAllTensorAlign = CheckCatDimAlign(param.mergeTensorList, param.dtypeSize) ? 1 : 0;
     param.isDim1AllAlign = CheckDim1Align(param.mergeTensorList, param.dtypeSize) ? 1 : 0;
     param.inputShapeSame = CheckInputShapeSame(param.mergeTensorList) ? 1 : 0;
@@ -262,7 +263,7 @@ inline static ge::graphStatus CalcBaseTilingParam(const gert::TilingContext* con
 }
 
 inline static ge::graphStatus CheckFP4Dim1Even(const ConcatTilingParam& param){
-    if (param.orgDtypeSize != B4_BYTES){
+    if (param.dtypeSize != B4_BYTES){
         return ge::GRAPH_SUCCESS;
     }
     for (const auto& tensorSize : param.tensorListDim1){
@@ -303,13 +304,7 @@ inline static ge::graphStatus GetDtypeSize(
     auto inputDesc = context->GetDynamicInputDesc(inputIndex, 0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
     auto inputDataType = inputDesc->GetDataType();
-    if (inputDataType == ge::DT_FLOAT4_E1M2 || inputDataType == ge::DT_FLOAT4_E2m1){
-        param.dtypeSize = B8_BYTES;
-        param.orgDtypeSize = B4_BYTES;
-    } else {
-        param.dtypeSize = ge::GetSizeByDataType(inputDataType);
-        param.orgDtypeSize = param.dtypeSize;
-    }
+    param.dtypeSize = ge::GetSizeByDataType(inputDataType);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -427,7 +422,7 @@ inline static void GenTilingKey(ConcatTilingParam& param)
 
     int64_t isCatDimAlign = isAllTensorAlign ? 1 : 2;
     int64_t dtypeSize = param.dtypeSize;
-    if (IsEnableScatter(param) && param.orgDtypeSize != B4_BYTES) {
+    if (IsEnableScatter(param)) {
         // scatter b64降2个b32处理，但仍需新的tilingkey
         dtypeSize = param.orgDtypeSize;
     }
@@ -866,6 +861,8 @@ static ge::graphStatus PreProcessForFP4(ConcatTilingParam& param){
     }
     param.leastCopyNumber = MIN_RESERVED_SIZE / param.dtypesize;
     param.everyBlockNumber = BLOCK_SIZE / param.dtypeSize;
+    param.dtypeSize = B8_BYTES;
+    param.orgDtypeSize = B8_BYTES;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -993,9 +990,15 @@ static ge::graphStatus TilingForConcatDSimt(gert::TilingContext* context, Concat
     ConcatTilingDataForSimt tilingData;
     int64_t dtypeSize = param.dtypeSize;
     int64_t catDim1 = static_cast<int64_t>(param.catDim1);
-    // 大于B64的数据类型使用B64类型计算,concat轴数据总量不变，数据个数需翻倍
-    catDim1 = dtypeSize > B64_BYTES ? (dtypeSize / B64_BYTES) * catDim1 : catDim1;
-    dtypeSize = dtypeSize > B64_BYTES ? B64_BYTES : dtypeSize;
+    if (dtypeSize == B4_BYTES){
+        catDim1 /= FP4_TO_B8_RATIO;
+        dtypeSize = B8_BYTES;
+        param.orgDtypeSize = B8_BYTES;
+    } else {
+        // 大于B64的数据类型使用B64类型计算,concat轴数据总量不变，数据个数需翻倍
+        catDim1 = dtypeSize > B64_BYTES ? (dtypeSize / B64_BYTES) * catDim1 : catDim1;
+        dtypeSize = dtypeSize > B64_BYTES ? B64_BYTES : dtypeSize;
+    }
 
     // 计算simt模板使用的核数，每核处理的tensor个数，计算tilingKey
     param.usedCoreNum = std::min(static_cast<int64_t>(param.tensorNum), param.totalCoreNum);
