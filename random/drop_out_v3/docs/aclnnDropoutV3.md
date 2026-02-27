@@ -117,7 +117,7 @@ aclnnStatus aclnnDropoutV3(
     <tr>
       <td>offset</td>
       <td>输入</td>
-      <td>随机数的偏移量，它影响生成的随机数序列的位置。</td>
+      <td>随机数的偏移量，它影响生成的随机数序列的位置。必须是4的倍数</td>
       <td>-</td>
       <td>int64_t</td>
       <td>-</td>

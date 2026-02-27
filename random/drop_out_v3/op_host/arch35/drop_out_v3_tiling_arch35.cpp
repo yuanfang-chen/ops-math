@@ -26,6 +26,7 @@ static const int64_t WORKSPACE_SIZE = 16 * 1024 * 1024;
 static const int64_t CORE_MINEST_NUM = 256;
 static const int64_t RESERVED_UB_SIZE = 2048;
 static const int64_t DOUBLE_UB_SIZE = 2;
+static const int64_t OFFSET_LIMIT = 4;
 
 static const int32_t UB_CALCU_RADIO = 5;
 static const int32_t UINT32_TO_UINT8_RADIO = 8;
@@ -49,8 +50,8 @@ static const int32_t TILING_KEY_FP32 = 1001;
 static const int32_t TILING_KEY_FP16 = 1002;
 static const int32_t TILING_KEY_BF16 = 1003;
 
-int64_t key_ = 0;
-int64_t counter_ = 0;
+int64_t seed_ = 0;
+int64_t offset_ = 0;
 
 static inline int64_t Align256CeilSize(int64_t value)
 {
@@ -208,8 +209,11 @@ static ge::graphStatus GetParamsData(const gert::TilingContext* context)
     OP_CHECK_IF(
         GetIntToShape(context, INDEX_INPUT_OFFSET, inputOffset_) != ge::GRAPH_SUCCESS,
         OP_LOGE(context->GetNodeName(), "get const shape of offset failed"), return ge::GRAPH_FAILED);
-    key_ = static_cast<int64_t>(inputSeed_[0]);
-    counter_ = inputOffset_[1];
+    seed_ = static_cast<int64_t>(inputSeed_[0]);
+    offset_ = inputOffset_[1];
+    
+    OP_CHECK_IF(
+        offset_ % OFFSET_LIMIT != 0, OP_LOGE(context->GetNodeName(), "The offset must be a multiple of 4, but got %ld", offset_), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -296,12 +300,12 @@ static inline void TilingDataToLogging(DropOutV3TilingData& tilingData)
 {
     OP_LOGI(
         "[DropOutV3]",
-        "[usedCoreNum]: %ld, [elementNum]: %ld, [tilingKey]: %ld, [key]: %ld, [counter]: %ld",
+        "[usedCoreNum]: %ld, [elementNum]: %ld, [tilingKey]: %ld, [seed]: %ld, [offset]: %ld",
         tilingData.get_usedCoreNum(), 
         tilingData.get_elementNum(),
         tilingData.get_tilingKey(),
-        tilingData.get_key(),
-        tilingData.get_counter());
+        tilingData.get_seed(),
+        tilingData.get_offset());
 }
 
 static ge::graphStatus CalcDropOutV3Tiling(
@@ -349,8 +353,8 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
     // 实例化对象op
     DropOutV3TilingData tilingData;
     // 设置key && counter
-    tilingData.set_key(key_);
-    tilingData.set_counter(counter_);	 
+    tilingData.set_seed(seed_);
+    tilingData.set_offset(offset_);	 
     int64_t totalCoreNum = static_cast<int64_t>(compileInfo->totalCoreNum); 
     tilingData.set_totalCoreNum(totalCoreNum);
     tilingData.set_ubSize(ubSize - DCACHE_SIZE);
