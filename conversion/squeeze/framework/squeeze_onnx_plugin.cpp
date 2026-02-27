@@ -15,7 +15,7 @@ using domi::ONNX;
 namespace domi {
 static Status ParseParamsSqueeze(const Message* op_src, ge::Operator& op_dest)
 {
-    auto node = static_cast<const ge::onnx::NodeProto*>(op_src);
+    auto node = dynamic_cast<const ge::onnx::NodeProto*>(op_src);
     if (node == nullptr) {
         OP_LOGE(GetOpName(op_dest).c_str(), "Dynamic cast op_src to NodeProto failed.");
         return FAILED;
