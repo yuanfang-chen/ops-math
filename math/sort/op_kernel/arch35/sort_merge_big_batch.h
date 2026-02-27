@@ -37,6 +37,7 @@ constexpr uint32_t DEALING_EXTRACT_NUM_ONCE = 32;
 constexpr uint32_t MERGE_LIST_MAX_NUM = 2;  // Two-way merge
 constexpr uint32_t BLOCK_UB = Ops::Base::GetUbBlockSize();
 constexpr uint32_t DOUBLE_BUFFER = 2;
+constexpr uint32_t MAX_BLOCKS_PER_ROW = 64;  // Maximum blocks per row for merge tracking
 
 /**
  * @brief SortMergeBigBatch class for handling large batch sort with merge
@@ -71,6 +72,8 @@ private:
     // Merge helper functions
     __aicore__ inline void LoadBlockToUb(LocalTensor<T1> cacheLocal, int64_t batchIdx, 
         uint32_t blockId, uint32_t elemCount, uint32_t blockElemCount);
+    __aicore__ inline void LoadBlockToUbByOffset(LocalTensor<T1> cacheLocal, int64_t cacheOffset,
+        uint32_t elemCount);
     __aicore__ inline void DoTwoWayMerge(LocalTensor<T1> src0Local, LocalTensor<T1> src1Local,
         LocalTensor<T1> dstLocal, uint32_t elemCount0, uint32_t elemCount1);
 
@@ -362,118 +365,145 @@ __aicore__ inline uint32_t SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatc
     // Iterative two-way merge until only one block remains
     uint32_t numBlocks = blocksPerRow_;
     uint32_t srcBlockElemCount = ubFactor_;  // Elements per block
-    
+
     // Calculate cache base offset for this batch
     int64_t batchOffsetInCore = batchIdx - blockIdx_ * blockFactor_;
     uint32_t batchSortLen = GetSortLen(alignNum_);
+
+    // Track cumulative block offsets for correct positioning
+    // This is needed because block sizes may vary (especially last block)
+    // and we need consistent write/read offset calculation across merge rounds
+    uint32_t blockOffsets[MAX_BLOCKS_PER_ROW];  // Offset in sort-length units
+    uint32_t blockSizes[MAX_BLOCKS_PER_ROW];    // Actual element count per block
     
+    // Initialize block offsets and sizes
+    for (uint32_t i = 0; i < numBlocks; i++) {
+        blockOffsets[i] = i * GetSortLen(srcBlockElemCount);
+        if (i < numBlocks - 1) {
+            blockSizes[i] = srcBlockElemCount;
+        } else {
+            // Last block may be smaller
+            blockSizes[i] = (sortAxisNum_ > i * srcBlockElemCount) ?
+                           (sortAxisNum_ - i * srcBlockElemCount) : 0;
+        }
+    }
+
     // Alternate between two cache regions for ping-pong
     // Initial data is in Ping region (offset 0)
     // After each round, result is in opposite region
     uint32_t pingPongFlag = 0;
     uint32_t mergeRounds = 0;
-    
+
     while (numBlocks > 1) {
         uint32_t newNumBlocks = 0;
-        uint32_t dstBlockElemCount = srcBlockElemCount * 2;
-        uint32_t dstBlockSortLen = GetSortLen(dstBlockElemCount);
-        
+        uint32_t newBlockOffsets[MAX_BLOCKS_PER_ROW];
+        uint32_t newBlockSizes[MAX_BLOCKS_PER_ROW];
+        uint32_t cumulativeOffset = 0;  // Track cumulative offset for new blocks
+
         for (uint32_t i = 0; i < numBlocks; i += 2) {
             if (i + 1 < numBlocks) {
                 // Two-way merge of block i and i+1
-                uint32_t elemCount0 = srcBlockElemCount;
-                uint32_t elemCount1 = (i + 2 < numBlocks) ? srcBlockElemCount :
-                                      (sortAxisNum_ > (i + 1) * srcBlockElemCount ?
-                                       (sortAxisNum_ - (i + 1) * srcBlockElemCount) : 0);
-                
+                uint32_t elemCount0 = blockSizes[i];
+                uint32_t elemCount1 = blockSizes[i + 1];
+
                 // Load two blocks to UB
                 LocalTensor<T1> src0Local = mergeInQueue_.AllocTensor<T1>();
                 LocalTensor<T1> src1Local = mergeInQueue_.AllocTensor<T1>();
-                
-                // Calculate source block indices based on pingPongFlag
-                uint32_t srcBlock0 = i;
-                uint32_t srcBlock1 = i + 1;
-                if (pingPongFlag == 1) {
-                    // Source is in pong region
-                    srcBlock0 += numBlocks;
-                    srcBlock1 += numBlocks;
-                }
-                
-                LoadBlockToUb(src0Local, batchIdx, srcBlock0, elemCount0, srcBlockElemCount);
-                LoadBlockToUb(src1Local, batchIdx, srcBlock1, elemCount1, srcBlockElemCount);
+
+                // Calculate source block absolute offsets
+                int64_t srcRegionOffset = (pingPongFlag == 0) ? 0 : batchSortLen;
+                int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;
+                int64_t srcOffset0 = cacheBatchOffset + srcRegionOffset + blockOffsets[i];
+                int64_t srcOffset1 = cacheBatchOffset + srcRegionOffset + blockOffsets[i + 1];
+
+                LoadBlockToUbByOffset(src0Local, srcOffset0, elemCount0);
+                LoadBlockToUbByOffset(src1Local, srcOffset1, elemCount1);
                 mergeInQueue_.EnQue(src0Local);
                 mergeInQueue_.EnQue(src1Local);
-                
+
                 // Perform two-way merge
                 src0Local = mergeInQueue_.DeQue<T1>();
                 src1Local = mergeInQueue_.DeQue<T1>();
                 LocalTensor<T1> dstLocal = mergeOutQueue_.AllocTensor<T1>();
-                
+
                 DoTwoWayMerge(src0Local, src1Local, dstLocal, elemCount0, elemCount1);
-                
+
                 mergeInQueue_.FreeTensor(src0Local);
                 mergeInQueue_.FreeTensor(src1Local);
                 mergeOutQueue_.EnQue(dstLocal);
-                
+
                 // Write back to cache (ping-pong)
                 dstLocal = mergeOutQueue_.DeQue<T1>();
-                
-                // Calculate destination offset
-                // Source is in region indicated by pingPongFlag, target is in opposite region
+
+                // Calculate destination offset using cumulative offset
                 int64_t dstRegionOffset = (pingPongFlag == 0) ? batchSortLen : 0;
-                int64_t dstBlockOffset = newNumBlocks * dstBlockSortLen;
-                int64_t dstOffset = (batchOffsetInCore * batchSortLen * 2) + dstRegionOffset + dstBlockOffset;
-                
+                int64_t dstOffset = cacheBatchOffset + dstRegionOffset + cumulativeOffset;
+
                 DataCopyExtParams copyParams;
                 copyParams.blockCount = 1;
                 copyParams.blockLen = GetSortLen(elemCount0 + elemCount1) * sizeof(T1);
                 copyParams.srcStride = 0;
                 copyParams.dstStride = 0;
                 DataCopyPad(cacheGm_[dstOffset].template ReinterpretCast<T1>(), dstLocal, copyParams);
-                
+
                 mergeOutQueue_.FreeTensor(dstLocal);
+                
+                // Record new block info
+                newBlockOffsets[newNumBlocks] = cumulativeOffset;
+                newBlockSizes[newNumBlocks] = elemCount0 + elemCount1;
+                cumulativeOffset += GetSortLen(elemCount0 + elemCount1);
                 newNumBlocks++;
             } else {
                 // Odd block, just copy to destination
-                uint32_t elemCount = (i * srcBlockElemCount < sortAxisNum_) ?
-                                     (sortAxisNum_ - i * srcBlockElemCount) : 0;
+                uint32_t elemCount = blockSizes[i];
                 if (elemCount > 0) {
                     LocalTensor<T1> srcLocal = mergeInQueue_.AllocTensor<T1>();
-                    uint32_t srcBlock = i;
-                    if (pingPongFlag == 1) {
-                        srcBlock += numBlocks;
-                    }
-                    LoadBlockToUb(srcLocal, batchIdx, srcBlock, elemCount, srcBlockElemCount);
-                    mergeInQueue_.EnQue(srcLocal);
                     
+                    // Calculate source block absolute offset
+                    int64_t srcRegionOffset = (pingPongFlag == 0) ? 0 : batchSortLen;
+                    int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;
+                    int64_t srcOffset = cacheBatchOffset + srcRegionOffset + blockOffsets[i];
+                    
+                    LoadBlockToUbByOffset(srcLocal, srcOffset, elemCount);
+                    mergeInQueue_.EnQue(srcLocal);
+
                     srcLocal = mergeInQueue_.DeQue<T1>();
+                    
                     // Target is in opposite region of source
                     int64_t dstRegionOffset = (pingPongFlag == 0) ? batchSortLen : 0;
-                    int64_t dstBlockOffset = newNumBlocks * dstBlockSortLen;
-                    int64_t dstOffset = (batchOffsetInCore * batchSortLen * 2) + dstRegionOffset + dstBlockOffset;
-                    
+                    int64_t dstOffset = cacheBatchOffset + dstRegionOffset + cumulativeOffset;
+
                     DataCopyExtParams copyParams;
                     copyParams.blockCount = 1;
                     copyParams.blockLen = GetSortLen(elemCount) * sizeof(T1);
                     copyParams.srcStride = 0;
                     copyParams.dstStride = 0;
                     DataCopyPad(cacheGm_[dstOffset].template ReinterpretCast<T1>(), srcLocal, copyParams);
-                    
+
                     mergeInQueue_.FreeTensor(srcLocal);
+                    
+                    // Record new block info
+                    newBlockOffsets[newNumBlocks] = cumulativeOffset;
+                    newBlockSizes[newNumBlocks] = elemCount;
+                    cumulativeOffset += GetSortLen(elemCount);
                     newNumBlocks++;
                 }
             }
         }
-        
+
+        // Update block tracking for next round
+        for (uint32_t i = 0; i < newNumBlocks; i++) {
+            blockOffsets[i] = newBlockOffsets[i];
+            blockSizes[i] = newBlockSizes[i];
+        }
         numBlocks = newNumBlocks;
-        srcBlockElemCount = dstBlockElemCount;
         pingPongFlag = 1 - pingPongFlag;
         mergeRounds++;
-        
+
         // Need sync between iterations
         SyncAll();
     }
-    
+
     // Return final result region: 0 = Ping (offset 0), 1 = Pong (offset batchSortLen)
     // If no merge happened, result is still in initial Ping region
     // After each round, pingPongFlag indicates the region where result is stored
@@ -495,6 +525,24 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::LoadBlockToUb(
     int64_t cacheOffset = cacheBatchOffset + cacheBlockOffset;
 
     // Copy data from GM to UB
+    uint32_t copyLen = GetSortLen(elemCount);
+
+    DataCopyExtParams copyParams;
+    copyParams.blockCount = 1;
+    copyParams.blockLen = copyLen * sizeof(T1);
+    copyParams.srcStride = 0;
+    copyParams.dstStride = 0;
+    DataCopyPadExtParams<T1> padParams{false, 0, 0, 0};
+
+    DataCopyPad(cacheLocal, cacheGm_[cacheOffset].template ReinterpretCast<T1>(), copyParams, padParams);
+}
+
+template <typename T1, typename T2, bool isDescend>
+__aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::LoadBlockToUbByOffset(
+    LocalTensor<T1> cacheLocal, int64_t cacheOffset, uint32_t elemCount)
+{
+    // Load block from cache using absolute offset
+    // This is used during merge to load blocks with correct cumulative offsets
     uint32_t copyLen = GetSortLen(elemCount);
 
     DataCopyExtParams copyParams;
