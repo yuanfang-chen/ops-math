@@ -107,8 +107,7 @@ ge::graphStatus StatelessBernoulliTiling::GetIntToShape(const int64_t constIdx, 
     auto probOriginSize = probTensor->GetShapeSize();
     OP_CHECK_IF(
         (probOriginSize < 0),
-        OP_LOGE(
-            opName_, "prob tensor size should not smaller than 0, but got %ld.", probOriginSize),
+        OP_LOGE(opName_, "prob tensor size should not smaller than 0, but got %ld.", probOriginSize),
         return ge::GRAPH_FAILED);
 
     probTensorSize_ = static_cast<uint64_t>(probOriginSize);
@@ -122,8 +121,7 @@ ge::graphStatus StatelessBernoulliTiling::GetIntToShape(const int64_t constIdx, 
     }
 
     OP_CHECK_IF(
-        ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "get const value failed, please check."),
-        return ge::GRAPH_FAILED);
+        ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "get const value failed, please check."), return ge::GRAPH_FAILED);
 
     OP_LOGI(opName_, "current const value is %s", Ops::Base::ToString(constShape).c_str());
     return ge::GRAPH_SUCCESS;
@@ -133,9 +131,8 @@ ge::graphStatus StatelessBernoulliTiling::GetPlatformInfo()
 {
     auto platformInfo = context_->GetPlatformInfo();
     if (platformInfo == nullptr) {
-        auto compileInfoPtr = reinterpret_cast<const StatelessBernoulliCompileInfoArch35 *>(context_->GetCompileInfo());
-        OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context_, "compile info is null"),
-            return ge::GRAPH_FAILED);
+        auto compileInfoPtr = reinterpret_cast<const StatelessBernoulliCompileInfoArch35*>(context_->GetCompileInfo());
+        OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context_, "compile info is null"), return ge::GRAPH_FAILED);
         coreNum_ = static_cast<int64_t>(compileInfoPtr->aivNum);
         ubSize_ = static_cast<int64_t>(compileInfoPtr->ubSize);
     } else {
@@ -196,15 +193,13 @@ ge::graphStatus StatelessBernoulliTiling::GetInputKeyCounter()
     auto seedDtype = seedDesc->GetDataType();
     OP_CHECK_IF(
         seedDtype != ge::DataType::DT_INT64,
-        OP_LOGE(
-            opName_, "input seed dtype should be int64, but got %s.", Ops::Base::ToString(seedDtype).c_str()),
+        OP_LOGE(opName_, "input seed dtype should be int64, but got %s.", Ops::Base::ToString(seedDtype).c_str()),
         return ge::GRAPH_FAILED);
     auto seedTensor = context_->GetRequiredInputTensor(IN_SEED_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, seedTensor);
     auto seedTensorSize = static_cast<int64_t>(seedTensor->GetShapeSize());
     OP_CHECK_IF(
-        seedTensorSize != 1,
-        OP_LOGE(opName_, "input seed shape_size should be 1, but got %ld.", seedTensorSize),
+        seedTensorSize != 1, OP_LOGE(opName_, "input seed shape_size should be 1, but got %ld.", seedTensorSize),
         return ge::GRAPH_FAILED);
 
     // check offset
@@ -213,21 +208,19 @@ ge::graphStatus StatelessBernoulliTiling::GetInputKeyCounter()
     auto offsetDtype = offsetDesc->GetDataType();
     OP_CHECK_IF(
         offsetDtype != ge::DataType::DT_INT64,
-        OP_LOGE(
-            opName_, "input offset Dtype should be int64, but got %s.", Ops::Base::ToString(offsetDtype).c_str()),
+        OP_LOGE(opName_, "input offset Dtype should be int64, but got %s.", Ops::Base::ToString(offsetDtype).c_str()),
         return ge::GRAPH_FAILED);
     auto offsetTensor = context_->GetRequiredInputTensor(IN_OFFSET_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, offsetTensor);
     auto offsetTensorSize = static_cast<int64_t>(offsetTensor->GetShapeSize());
     OP_CHECK_IF(
-        offsetTensorSize != 1,
-        OP_LOGE(opName_, "input offset shape_size should be 1, but got %ld.", offsetTensorSize),
+        offsetTensorSize != 1, OP_LOGE(opName_, "input offset shape_size should be 1, but got %ld.", offsetTensorSize),
         return ge::GRAPH_FAILED);
 
     // get input value of seed & offset.
     OP_CHECK_IF(
-        GetIntToShape(IN_SEED_IDX, inputSeed_) != ge::GRAPH_SUCCESS,
-        OP_LOGE(opName_, "get const shape of seed failed"), return ge::GRAPH_FAILED);
+        GetIntToShape(IN_SEED_IDX, inputSeed_) != ge::GRAPH_SUCCESS, OP_LOGE(opName_, "get const shape of seed failed"),
+        return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         GetIntToShape(IN_OFFSET_IDX, inputOffset_) != ge::GRAPH_SUCCESS,
         OP_LOGE(opName_, "get const shape of offset failed"), return ge::GRAPH_FAILED);
@@ -238,16 +231,13 @@ ge::graphStatus StatelessBernoulliTiling::GetInputKeyCounter()
     seed_ = static_cast<int64_t>(inputSeed_[0]);
     philoxOffset_ = static_cast<int64_t>(inputOffset_[0]);
     OP_CHECK_IF(
-        philoxOffset_ % 4 != 0,
-        OP_LOGE(
-            opName_, "the offset value %ld must be a multiple of 4.", philoxOffset_),
+        philoxOffset_ % 4 != 0, OP_LOGE(opName_, "the offset value %ld must be a multiple of 4.", philoxOffset_),
         return ge::GRAPH_FAILED);
 
     std::vector<int64_t> counter = {0, philoxOffset_};
     OP_CHECK_IF(
         static_cast<int64_t>(counter.size()) < GetCounterSize(Algorithm(alg_)),
-        OP_LOGE(
-            opName_, "counter tensor elements number at least %ld.", GetCounterSize(Algorithm(alg_))),
+        OP_LOGE(opName_, "counter tensor elements number at least %ld.", GetCounterSize(Algorithm(alg_))),
         return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
@@ -260,8 +250,7 @@ ge::graphStatus StatelessBernoulliTiling::GetInputInfo()
     OP_CHECK_NULL_WITH_CONTEXT(context_, inShapeOri);
     const gert::Shape inShape = inShapeOri->GetStorageShape();
     OP_CHECK_IF(
-        inShape.GetDimNum() != 1,
-        OP_LOGE(opName_, "the rank of shape should be 1, but got %lu.", inShape.GetDimNum()),
+        inShape.GetDimNum() != 1, OP_LOGE(opName_, "the rank of shape should be 1, but got %lu.", inShape.GetDimNum()),
         return ge::GRAPH_FAILED);
 
     // check dtype
@@ -276,8 +265,7 @@ ge::graphStatus StatelessBernoulliTiling::GetInputInfo()
 
     OP_CHECK_IF(
         GetIntToShape(IN_SHAPE_IDX, inputShape_) != ge::GRAPH_SUCCESS,
-        OP_LOGE(opName_, "get const shape of shape failed, please check."),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(opName_, "get const shape of shape failed, please check."), return ge::GRAPH_FAILED);
     OP_LOGD(opName_, "got const input shape = %s.", Ops::Base::ToString(inputShape_).c_str());
 
     uint32_t shapeRank = inputShape_.GetDimNum();
@@ -286,8 +274,7 @@ ge::graphStatus StatelessBernoulliTiling::GetInputInfo()
     }
     OP_CHECK_IF(
         shapeRank > MAX_DIM_NUM_BOUND,
-        OP_LOGE(opName_, "the rank of shape should bewteen [0-8], but got %u.", shapeRank),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(opName_, "the rank of shape should bewteen [0-8], but got %u.", shapeRank), return ge::GRAPH_FAILED);
 
     // check prob
     auto probDesc = context_->GetRequiredInputDesc(IN_PROB_IDX);
@@ -305,8 +292,7 @@ ge::graphStatus StatelessBernoulliTiling::GetInputInfo()
     auto probOriginSize = probTensor->GetShapeSize();
     OP_CHECK_IF(
         (probOriginSize < 0),
-        OP_LOGE(
-            opName_, "prob tensor size should not smaller than 0, but got %ld.", probOriginSize),
+        OP_LOGE(opName_, "prob tensor size should not smaller than 0, but got %ld.", probOriginSize),
         return ge::GRAPH_FAILED);
 
     probTensorSize_ = static_cast<uint64_t>(probOriginSize);
@@ -321,8 +307,7 @@ ge::graphStatus StatelessBernoulliTiling::GetInputInfo()
 
     // check key & counter
     OP_CHECK_IF(
-        GetInputKeyCounter() != ge::GRAPH_SUCCESS,
-        OP_LOGE(opName_, "get value of seed & offset failed, please check."),
+        GetInputKeyCounter() != ge::GRAPH_SUCCESS, OP_LOGE(opName_, "get value of seed & offset failed, please check."),
         return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
@@ -373,12 +358,11 @@ static inline int64_t Align256CeilSize(int64_t value)
 void StatelessBernoulliTiling::BlockTiling()
 {
     int64_t numOfPerCore = inputSize_;
-    if (inputSize_ > CORE_MINIEST_NUM)
-    {
+    if (inputSize_ > CORE_MINIEST_NUM) {
         numOfPerCore = Align256CeilSize((inputSize_ + coreNum_ - 1) / coreNum_);
         blockNum_ = std::min((inputSize_ + numOfPerCore - 1) / numOfPerCore, coreNum_);
     }
-    
+
     OP_LOGD(opName_, "blockNum = %lu", blockNum_);
 }
 
@@ -459,7 +443,7 @@ ge::graphStatus Tiling4StatelessBernoulli(gert::TilingContext* context)
     return tilingObj.DoTiling();
 }
 
-static ge::graphStatus TilingPrepare4StatelessBernoulli([[maybe_unused]]gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepare4StatelessBernoulli([[maybe_unused]] gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
 }
