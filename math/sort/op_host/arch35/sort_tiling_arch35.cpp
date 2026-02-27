@@ -657,47 +657,10 @@ void GetMergeBigBatch(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     sortTileInfo.coreNumNeed = actualCoreNum;
     sortTileInfo.unsortedDimParallel = actualCoreNum;  // b-axis parallel
     
-    // 3. Calculate UB factor for sort axis
-    // Available UB after reserving space for Sort API temp buffers
-    // Sort API stores data as float type sort struct
-    // For fp32: Sort API needs concatTmp + sortTmp + sortedValueTmp
-    // Each is GetSortLen(ubFactor) * sizeof(float) bytes
-    // Plus input/output queues: value buffer + index buffer
-    uint32_t availableUb = sortTileInfo.ubSize - SIMT_UB;
-    
-    // Binary search for max ubFactor
-    // Each sort buffer needs GetSortLen(elemCount) * sizeof(float) bytes
-    // We need: 3 * sortBuffer + input value buffer + output value buffer + index buffer
-    uint32_t low = 4096;
-    uint32_t high = availableUb / sizeof(float);  // Upper bound
-    uint32_t ubFactor = low;
-    
-    while (low <= high) {
-        uint32_t mid = low + (high - low) / 2;
-        uint32_t sortLen = GetSortLenHost(mid);
-        // Estimate: 3 sort buffers + 2 value buffers + 2 index buffers + concat temp
-        uint32_t estimatedSize = sortLen * sizeof(float) * 3 +       // sortTmp + concatTmp + sortedValueTmp
-                                 mid * sizeof(float) * 2 +          // inQueue + outValueQueue
-                                 mid * sizeof(uint32_t) * 2 +       // outIdxQueue + indexTmpBuf
-                                 sortLen * sizeof(float);            // concat temp (same size as sort buffer)
-        // Add alignment overhead
-        estimatedSize = CeilDivMul<size_t>(estimatedSize, sortTileInfo.blockUbSize);
-        
-        if (estimatedSize <= availableUb) {
-            ubFactor = mid;
-            low = mid + 1;
-        } else {
-            if (mid > 4096) {
-                high = mid - 1;
-            } else {
-                break;
-            }
-        }
-    }
-    
-    // Align ubFactor to UB_ALIGN
-    ubFactor = (ubFactor / UB_ALIGN) * UB_ALIGN;
-    ubFactor = std::max(ubFactor, static_cast<uint32_t>(4096));  // At least 4096
+    // 3. Calculate UB factor for sort axis    
+    // Fixed ubFactor to 4096 for stability
+    // TODO: Dynamic adjustment based on available UB and input size
+    uint32_t ubFactor = 4096;
     
     sortTileInfo.numTileDataSize = ubFactor;  // UB block size for sorting
     
