@@ -48,6 +48,7 @@ static constexpr uint64_t COUNTER_IDX_3 = 3;
 static constexpr uint64_t DIVISOR = 2;
 
 static constexpr int64_t CORE_MINIEST_NUM = 256;
+static constexpr int64_t OFFSET_MULTIPLE = 4;
 static constexpr uint32_t DCACHE_SIZE = 32 * 1024;
 
 void StatelessBernoulliTiling::Reset()
@@ -174,17 +175,6 @@ ge::graphStatus StatelessBernoulliTiling::GetShapeAttrsInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-int64_t StatelessBernoulliTiling::GetCounterSize(Algorithm alg) const
-{
-    if (alg == Algorithm::RNG_ALG_PHILOX) {
-        return ALG_PHILOX_NUM;
-    } else if (alg == Algorithm::RNG_ALG_THREEFRY) {
-        return ALG_THREEFRY_NUM;
-    }
-    OP_LOGD(opName_, "Current alg not support, please check.");
-    return ALG_OTHERS_NUM;
-}
-
 ge::graphStatus StatelessBernoulliTiling::GetInputKeyCounter()
 {
     // check seed
@@ -228,16 +218,10 @@ ge::graphStatus StatelessBernoulliTiling::GetInputKeyCounter()
         opName_, "const seed = %s, const offset = %s.", Ops::Base::ToString(inputSeed_).c_str(),
         Ops::Base::ToString(inputOffset_).c_str());
 
-    seed_ = static_cast<int64_t>(inputSeed_[0]);
-    philoxOffset_ = static_cast<int64_t>(inputOffset_[0]);
+    seed_ = inputSeed_[0];
+    philoxOffset_ = inputOffset_[0];
     OP_CHECK_IF(
-        philoxOffset_ % 4 != 0, OP_LOGE(opName_, "the offset value %ld must be a multiple of 4.", philoxOffset_),
-        return ge::GRAPH_FAILED);
-
-    std::vector<int64_t> counter = {0, philoxOffset_};
-    OP_CHECK_IF(
-        static_cast<int64_t>(counter.size()) < GetCounterSize(Algorithm(alg_)),
-        OP_LOGE(opName_, "counter tensor elements number at least %ld.", GetCounterSize(Algorithm(alg_))),
+        philoxOffset_ % OFFSET_MULTIPLE != 0, OP_LOGE(opName_, "the offset value %ld must be a multiple of 4.", philoxOffset_),
         return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
@@ -426,7 +410,7 @@ ge::graphStatus StatelessBernoulliTiling::PostTiling()
     OP_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
     workspaces[0] = workspaceSize_;
     context_->SetBlockDim(blockNum_);
-    context_->SetLocalMemorySize(DCACHE_SIZE);
+    context_->SetLocalMemorySize(ubSize_ - DCACHE_SIZE);
     context_->SetTilingKey(GetTilingKey());
 
     if (m_tilingData_.GetDataSize() > context_->GetRawTilingData()->GetCapacity()) {

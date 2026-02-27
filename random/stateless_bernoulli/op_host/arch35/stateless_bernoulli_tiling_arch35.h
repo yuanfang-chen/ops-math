@@ -29,8 +29,8 @@ TILING_DATA_FIELD_DEF(uint64_t, blockNum);                        // 使用核�
 TILING_DATA_FIELD_DEF(uint64_t, probTensorSize);                  // probTensor元素个数
 TILING_DATA_FIELD_DEF(uint64_t, outputSize);                      // 输出元素个数
 TILING_DATA_FIELD_DEF(uint64_t, isProbScalar);                    // prob是否为scalar
-TILING_DATA_FIELD_DEF(uint64_t, seed);
-TILING_DATA_FIELD_DEF(uint64_t, philoxOffset);
+TILING_DATA_FIELD_DEF(int64_t, seed);
+TILING_DATA_FIELD_DEF(int64_t, philoxOffset);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(StatelessBernoulli, StatelessBernoulliTilingData)
@@ -126,8 +126,6 @@ private:
     uint64_t isProbScalar_ = 1;
     int64_t seed_ = 1;
     int64_t philoxOffset_ = 1;
-
-    Algorithm alg_ = Algorithm::RNG_ALG_PHILOX;
 
     const char *opName_ = "";
     StatelessBernoulliTilingData m_tilingData_;
