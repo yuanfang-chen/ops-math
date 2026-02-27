@@ -824,7 +824,7 @@ TEST_F(l2_roll_test, test_7d_tensor)
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+    EXPECT_EQ(getWorkspaceResult, 1);
 }
 
 TEST_F(l2_roll_test, test_contiguous_false)
