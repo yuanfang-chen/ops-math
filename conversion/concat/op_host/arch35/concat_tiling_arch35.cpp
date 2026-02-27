@@ -52,9 +52,11 @@ constexpr int64_t B64_BYTES = 8;
 constexpr int64_t B32_BYTES = 4;
 constexpr int64_t B16_BYTES = 2;
 constexpr int64_t B8_BYTES = 1;
+constexpr int64_t B4_BYTES = 1004; //用于标记FP4的实际字节数
 constexpr int64_t DIGIT_TWO = 2;
 constexpr int64_t DIGIT_ONE = 1;
 constexpr int64_t DIGIT_THREE = 3;
+constexpr int64_t FP4_TO_B8_RATIO = 2; //用于FP4到B8模板的转换 2个FP4= 1字节
 constexpr int64_t GATHER_MODE = 3;
 constexpr int64_t EVERY_CORE_THRESHOLD = 2048; // 2k
 constexpr int64_t LEAST_BLOCK_BYTES = 512;
@@ -260,6 +262,19 @@ inline static ge::graphStatus CalcBaseTilingParam(const gert::TilingContext* con
     return ge::GRAPH_SUCCESS;
 }
 
+inline static ge::graphStatus CheckFP4Dim1Even(const ConcatTilingParam& param){
+    if (param.dtypeSize != B4_BYTES){
+        return ge::GRAPH_SUCCESS;
+    }
+    for (const auto& tensorSize : param.tensorListDim1){
+        if (tensorSize % FP4_TO_B8_RATIO != 0){
+            OP_LOGE("[Concat]", "FP4 Dim1 must be even, but got %ld", tensorSize);
+            return ge::GRAPH_FAILED;
+        }
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
 template <typename T>
 inline static ge::graphStatus GetConcatDimInput(
     const gert::TilingContext* context, ConcatTilingParam& param, int64_t dimIdx)
@@ -277,7 +292,7 @@ inline static bool IsInvalidType(const DataType dtype)
     std::set<ge::DataType> supportedDtype = {
         ge::DT_FLOAT,  ge::DT_FLOAT16, ge::DT_BF16,   ge::DT_UINT8, ge::DT_INT8, ge::DT_UINT16, ge::DT_INT16,
         ge::DT_UINT32, ge::DT_INT32,   ge::DT_UINT64, ge::DT_INT64, ge::DT_BOOL, ge::DT_DOUBLE, ge::DT_COMPLEX64,
-        ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E5M2, ge::DT_HIFLOAT8, ge::DT_FLOAT8_E8M0};
+        ge::DT_FLOAT8_E4M3FN, ge::DT_FLOAT8_E5M2, ge::DT_HIFLOAT8, ge::DT_FLOAT8_E8M0, ge::DT_FLOAT4_E1M2, ge::DT_FLOAT4_E2M1};
     bool isInvalidType = (supportedDtype.count(dtype) == 0);
 
     return isInvalidType;
@@ -823,6 +838,34 @@ static ge::graphStatus PreProcessForNoAlign(ConcatTilingParam& param)
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus PreProcessForFP4(ConcatTilingParam& param){
+    // 检查是否为FP4数据类型
+    if (param.orgDtypeSize != B4_BYTES){
+        return ge::GRAPH_SUCCESS;
+    }
+    // FP4需要尾轴元素个数除2
+    param.catDim1 /= FP4_TO_B8_RATIO;
+    param.sameShapeTensorDim1 /= FP4_TO_B8_RATIO;
+    // 所有tensor的dim1维度除2
+    for (auto& tensorSize : param.tensorListDim1) {
+        tensorSize /= FP4_TO_B8_RATIO;
+    }
+    for (auto& tensorSize : param.mergeTensorList) {
+        tensorSize[1] /= FP4_TO_B8_RATIO;
+    }
+    // 非连续场景下 stride也需要除2
+    if (param.isNonContiguous) {
+        for (int16_t i = 0; i < param.tensorNum; ++i) {
+            param.strideList[i] /= FP4_TO_B8_RATIO;
+        }
+    }
+    param.leastCopyNumber = MIN_RESERVED_SIZE / param.dtypeSize;
+    param.everyBlockNumber = BLOCK_SIZE / param.dtypeSize;
+    param.dtypeSize = B8_BYTES;
+    param.orgDtypeSize = B8_BYTES;
+    return ge::GRAPH_SUCCESS;
+}
+
 inline static std::vector<int64_t> FindUniqueCut(int64_t coreNum)
 {
     std::vector<int64_t> candidateSet;
@@ -947,9 +990,15 @@ static ge::graphStatus TilingForConcatDSimt(gert::TilingContext* context, Concat
     ConcatTilingDataForSimt tilingData;
     int64_t dtypeSize = param.dtypeSize;
     int64_t catDim1 = static_cast<int64_t>(param.catDim1);
-    // 大于B64的数据类型使用B64类型计算,concat轴数据总量不变，数据个数需翻倍
-    catDim1 = dtypeSize > B64_BYTES ? (dtypeSize / B64_BYTES) * catDim1 : catDim1;
-    dtypeSize = dtypeSize > B64_BYTES ? B64_BYTES : dtypeSize;
+    if (dtypeSize == B4_BYTES){
+        catDim1 /= FP4_TO_B8_RATIO;
+        dtypeSize = B8_BYTES;
+        param.orgDtypeSize = B8_BYTES;
+    } else {
+        // 大于B64的数据类型使用B64类型计算,concat轴数据总量不变，数据个数需翻倍
+        catDim1 = dtypeSize > B64_BYTES ? (dtypeSize / B64_BYTES) * catDim1 : catDim1;
+        dtypeSize = dtypeSize > B64_BYTES ? B64_BYTES : dtypeSize;
+    }
 
     // 计算simt模板使用的核数，每核处理的tensor个数，计算tilingKey
     param.usedCoreNum = std::min(static_cast<int64_t>(param.tensorNum), param.totalCoreNum);
@@ -1034,6 +1083,12 @@ inline static ge::graphStatus DoTiling(gert::TilingContext* context, ConcatTilin
     if (param.isEmpty) {
         param.usedCoreNum = 0;
         return ge::GRAPH_SUCCESS;
+    }
+    // FP4预处理
+    if(param.orgDtypeSize == B4_BYTES){
+        OP_CHECK_IF(
+            PreProcessForFP4(param) != ge::GRAPH_SUCCESS,
+            OP_LOGE(context->GetNodeName(), "check PreProcessForFP4 failed"), return ge::GRAPH_FAILED);
     }
     if (TilingForPureCopy(param)) {
         // 先尝试纯搬运模板
@@ -1346,7 +1401,7 @@ ge::graphStatus TilingCommon(gert::TilingContext* context, int64_t inputIdx, int
             context->GetNodeName(),
             "input dtype only support uint8, int8, bool, float32, int32, uint32, int16, float16, bfloat16, uint16, "
             "int64,"
-            "uint64, double, complex64, HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0 currently, please check."),
+            "uint64, double, complex64, HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0 FLOAT4_E1M2、FLOAT4_E2M1 currently, please check."),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         GetDtypeSize(context, param, inputIdx) != ge::GRAPH_SUCCESS,
@@ -1360,6 +1415,9 @@ ge::graphStatus TilingCommon(gert::TilingContext* context, int64_t inputIdx, int
     OP_CHECK_IF(
         CalcBaseTilingParam(context, param) != ge::GRAPH_SUCCESS,
         OP_LOGE(context->GetNodeName(), "CalcBaseTilingParam failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CheckFP4Dim1Even(param) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context->GetNodeName(), "FP4 dim1 must be even."), return ge::GRAPH_FAILED);    
      if (param.isNonContiguous) {
         OP_CHECK_IF(CheckNonContiguous(context, param, inputIdx) != ge::GRAPH_SUCCESS,
             OP_LOGE(context->GetNodeName(), "input tensor non contiguous validation failed."), return ge::GRAPH_FAILED);
