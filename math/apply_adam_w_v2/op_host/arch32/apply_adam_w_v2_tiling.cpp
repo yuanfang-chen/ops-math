@@ -15,12 +15,9 @@
 #include "register/op_impl_registry.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "log/log.h"
-#include "../../op_kernel/arch32/apply_adam_w_v2_dag.h"
 #include "apply_adam_w_v2_tiling.h"
 
 using namespace ge;
-using namespace ApplyAdamWV2Op;
-using namespace ApplyAdamWV2Ns;
 
 namespace optiling {
 const size_t SYS_WORKSPACE = 16777216;
@@ -30,24 +27,33 @@ const static std::map<size_t, string> SCALAR_INDEX_LIST = {{3, "beta1_power"},  
                                                             {6, "weight_decay"}, {7, "beta1"},       {8, "beta2"},
                                                             {9, "epsilon"}};
 
-ge::graphStatus ApplyAdamWV2Tiling::SetTilingData() {
-    OP_LOGD(tilingContext_->GetNodeName(), "Enter SetTilingData");
-    if (maximizeAttr_) {
-        tiling_->maximizeFactor = static_cast<float>(-1.0);
-    } else {
-        tiling_->maximizeFactor = static_cast<float>(1.0);
+constexpr uint32_t FP16_TILING_KEY = 1;
+constexpr uint32_t BF16_TILING_KEY = 2;
+constexpr uint32_t FP32_TILING_KEY = 3;
+constexpr uint32_t AMSGRAD_FP16_TILING_KEY = 11;
+constexpr uint32_t AMSGRAD_BF16_TILING_KEY = 12;
+constexpr uint32_t AMSGRAD_FP32_TILING_KEY = 13;
+
+static float GetScalarValueFloat(gert::TilingContext* context, size_t inputIdx) {
+    auto inputTensor = context->GetInputTensor(inputIdx);
+    if (inputTensor == nullptr) {
+        return 0.0f;
     }
-    auto rawTilingData = tilingContext_->GetRawTilingData();
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, rawTilingData);
-
-    size_t* currentWorkspace = tilingContext_->GetWorkspaceSizes(1);
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, currentWorkspace);
-    currentWorkspace[0] = SYS_WORKSPACE;
-
-    tilingKey = GET_TPL_TILING_KEY(schMode, amsgrad, dType);
-    tilingContext_->SetTilingKey(tilingKey);
-    tilingContext_->SetBlockDim(tiling_->eleBaseTilingData.blockNum);
-    return ge::GRAPH_SUCCESS;
+    auto inputDesc = context->GetInputDesc(inputIdx);
+    if (inputDesc == nullptr) {
+        return 0.0f;
+    }
+    ge::DataType dtype = inputDesc->GetDataType();
+    const float* dataFloat = inputTensor->GetData<float>();
+    const uint16_t* dataHalf = inputTensor->GetData<uint16_t>();
+    if (dtype == ge::DT_FLOAT) {
+        if (dataFloat == nullptr) return 0.0f;
+        return *dataFloat;
+    } else if (dtype == ge::DT_FLOAT16 || dtype == ge::DT_BF16) {
+        if (dataHalf == nullptr) return 0.0f;
+        return static_cast<float>(*dataHalf);
+    }
+    return 0.0f;
 }
 
 ge::graphStatus ApplyAdamWV2Tiling::CheckIsScalar(size_t inputIdx) {
@@ -88,6 +94,7 @@ ge::graphStatus ApplyAdamWV2Tiling::CheckShapeAndType() {
     auto inputDesc = tilingContext_->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, inputDesc);
     auto inputDtype = inputDesc->GetDataType();
+    
     for (const auto& pair : SCALAR_INDEX_LIST) {
         OP_CHECK_IF(CheckIsScalar(pair.first) != ge::GRAPH_SUCCESS,
                         OP_LOGE(tilingContext_->GetNodeName(), "Input %s must be scalar.",
@@ -95,7 +102,7 @@ ge::graphStatus ApplyAdamWV2Tiling::CheckShapeAndType() {
                         return ge::GRAPH_FAILED);
         OP_CHECK_IF(CheckSameDtype(pair.first, inputDtype) != ge::GRAPH_SUCCESS,
                         OP_LOGE(tilingContext_->GetNodeName(),
-                                                        "the shape of input %s is different from that of input var.",
+                                                        "the dtype of input %s is different from that of input var.",
                                                         pair.second.c_str()),
                         return ge::GRAPH_FAILED);
     }
@@ -107,7 +114,7 @@ ge::graphStatus ApplyAdamWV2Tiling::CheckShapeAndType() {
                         return ge::GRAPH_FAILED);
         OP_CHECK_IF(CheckSameDtype(pair.first, inputDtype) != ge::GRAPH_SUCCESS,
                         OP_LOGE(tilingContext_->GetNodeName(),
-                                                        "the shape of input %s is different from that of input var.",
+                                                        "the dtype of input %s is different from that of input var.",
                                                         pair.second.c_str()),
                         return ge::GRAPH_FAILED);
     }
@@ -118,7 +125,7 @@ ge::graphStatus ApplyAdamWV2Tiling::CheckShapeAndType() {
         OP_CHECK_IF(
             maxGradNormDtype != inputDtype,
             OP_LOGE(tilingContext_->GetNodeName(),
-                                            "Optinal input max_grad_norm dtype not match with input var dtype."),
+                                            "Optional input max_grad_norm dtype not match with input var dtype."),
             return ge::GRAPH_FAILED);
     }
     
@@ -128,53 +135,110 @@ ge::graphStatus ApplyAdamWV2Tiling::CheckShapeAndType() {
         OP_CHECK_IF(
             maxGradNormStorageShape != inputStorageShape,
             OP_LOGE(tilingContext_->GetNodeName(),
-                                            "Optinal input max_grad_norm dtype not match with input var dtype."),
+                                            "Optional input max_grad_norm shape not match with input var shape."),
             return ge::GRAPH_FAILED);
     }
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus ApplyAdamWV2Tiling::DoElewiseTiling() {
-    ElewiseBaseTiling eleBaseTiling(tilingContext_);
-    auto input0Desc = tilingContext_->GetInputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, input0Desc);
-    ge::DataType input0DType = input0Desc->GetDataType();
-    ge::graphStatus ret = ge::GRAPH_FAILED;
+ge::graphStatus ApplyAdamWV2Tiling::ReadScalarInputs() {
+    tilingData_->set_beta1Power(GetScalarValueFloat(tilingContext_, 3));
+    tilingData_->set_beta2Power(GetScalarValueFloat(tilingContext_, 4));
+    tilingData_->set_lr(GetScalarValueFloat(tilingContext_, 5));
+    tilingData_->set_weightDecay(GetScalarValueFloat(tilingContext_, 6));
+    tilingData_->set_beta1(GetScalarValueFloat(tilingContext_, 7));
+    tilingData_->set_beta2(GetScalarValueFloat(tilingContext_, 8));
+    tilingData_->set_epsilon(GetScalarValueFloat(tilingContext_, 9));
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus ApplyAdamWV2Tiling::CalcTilingParams() {
+    auto compileInfo = reinterpret_cast<const ApplyAdamWV2CompileInfo*>(tilingContext_->GetCompileInfo());
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, compileInfo);
+    
+    auto inputShape = tilingContext_->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, inputShape);
+    totalLength_ = inputShape->GetStorageShape().GetShapeSize();
+    
+    uint32_t coreNum = compileInfo->coreNum;
+    uint32_t ubSize = compileInfo->ubSize;
+    
+    auto inputDesc = tilingContext_->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, inputDesc);
+    ge::DataType dtype = inputDesc->GetDataType();
+    uint32_t typeSize = 4;
+    if (dtype == ge::DT_FLOAT16 || dtype == ge::DT_BF16) {
+        typeSize = 2;
+    }
+    
+    uint32_t alignNum = 32 / typeSize;
+    tilingData_->set_alignNum(alignNum);
+    
+    uint32_t totalElementPerTile = ubSize / (typeSize * 10);
+    totalElementPerTile = (totalElementPerTile / alignNum) * alignNum;
+    if (totalElementPerTile == 0) {
+        totalElementPerTile = alignNum;
+    }
+    
+    uint32_t usedCoreNum = std::min(coreNum, static_cast<uint32_t>(totalLength_));
+    tilingData_->set_usedCoreNum(usedCoreNum);
+    
+    uint32_t avgElementsPerCore = totalLength_ / usedCoreNum;
+    
+    uint32_t tileNumPerCore = (avgElementsPerCore + totalElementPerTile - 1) / totalElementPerTile;
+    if (tileNumPerCore == 0) {
+        tileNumPerCore = 1;
+    }
+    tilingData_->set_loopNumPerCore(tileNumPerCore);
+    tilingData_->set_tileLength(totalElementPerTile);
+    tilingData_->set_totalLength(totalLength_);
+    
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus ApplyAdamWV2Tiling::SetTilingData() {
+    OP_LOGD(tilingContext_->GetNodeName(), "Enter SetTilingData");
+    
+    if (maximizeAttr_) {
+        tilingData_->set_maximizeFactor(static_cast<float>(-1.0));
+    } else {
+        tilingData_->set_maximizeFactor(static_cast<float>(1.0));
+    }
+    
+    auto inputDesc = tilingContext_->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, inputDesc);
+    ge::DataType input0DType = inputDesc->GetDataType();
+    
+    int64_t tilingKey = 0;
     if (amsgradAttr_) {
-        amsgrad = ATTR_IS_TRUE;
         if (input0DType == ge::DT_FLOAT16) {
-            ret = eleBaseTiling.DoTiling<ApplyAdamWV2AmsGradDAG<half, float>::OpDag>(tiling_->eleBaseTilingData);
-            dType = APPLY_ADAM_W_V2_TPL_FP16;
+            tilingKey = AMSGRAD_FP16_TILING_KEY;
         } else if (input0DType == ge::DT_BF16) {
-            ret = eleBaseTiling.DoTiling<ApplyAdamWV2AmsGradDAG<bfloat16_t, float>::OpDag>(tiling_->eleBaseTilingData);
-            dType = APPLY_ADAM_W_V2_TPL_BF16;
+            tilingKey = AMSGRAD_BF16_TILING_KEY;
         } else if (input0DType == ge::DT_FLOAT) {
-            ret = eleBaseTiling.DoTiling<ApplyAdamWV2AmsGradDAG<float, float>::OpDag>(tiling_->eleBaseTilingData);
-            dType = APPLY_ADAM_W_V2_TPL_FP32;
-        } else {
-            OP_LOGE(tilingContext_->GetNodeName(),
-                                            "input dtype is only support fp16, bf16, fp32, while got %s!",
-                                            ge::TypeUtils::DataTypeToSerialString(input0DType).c_str());
-            ret = ge::GRAPH_FAILED;
+            tilingKey = AMSGRAD_FP32_TILING_KEY;
         }
     } else {
         if (input0DType == ge::DT_FLOAT16) {
-            ret = eleBaseTiling.DoTiling<ApplyAdamWV2DAG<half, float>::OpDag>(tiling_->eleBaseTilingData);
-            dType = APPLY_ADAM_W_V2_TPL_FP16;
+            tilingKey = FP16_TILING_KEY;
         } else if (input0DType == ge::DT_BF16) {
-            ret = eleBaseTiling.DoTiling<ApplyAdamWV2DAG<bfloat16_t, float>::OpDag>(tiling_->eleBaseTilingData);
-            dType = APPLY_ADAM_W_V2_TPL_BF16;
+            tilingKey = BF16_TILING_KEY;
         } else if (input0DType == ge::DT_FLOAT) {
-            ret = eleBaseTiling.DoTiling<ApplyAdamWV2DAG<float, float>::OpDag>(tiling_->eleBaseTilingData);
-            dType = APPLY_ADAM_W_V2_TPL_FP32;
-        } else {
-            OP_LOGE(tilingContext_->GetNodeName(),
-                                            "input dtype is only support fp16, bf16, fp32, while got %s!",
-                                            ge::TypeUtils::DataTypeToSerialString(input0DType).c_str());
-            ret = ge::GRAPH_FAILED;
+            tilingKey = FP32_TILING_KEY;
         }
     }
-    return ret;
+    tilingData_->set_tilingKey(tilingKey);
+
+    auto rawTilingData = tilingContext_->GetRawTilingData();
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, rawTilingData);
+
+    size_t* currentWorkspace = tilingContext_->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, currentWorkspace);
+    currentWorkspace[0] = SYS_WORKSPACE;
+
+    tilingContext_->SetTilingKey(tilingKey);
+    tilingContext_->SetBlockDim(tilingData_->get_usedCoreNum());
+    return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus ApplyAdamWV2Tiling::RunTiling() {
@@ -184,9 +248,10 @@ ge::graphStatus ApplyAdamWV2Tiling::RunTiling() {
     OP_CHECK_IF(CheckShapeAndType() != ge::GRAPH_SUCCESS,
                     OP_LOGE(tilingContext_->GetNodeName(), "Shape and Dtype check failed."),
                     return ge::GRAPH_FAILED);
-    ElewiseBaseTiling elewiseBaseTiling(tilingContext_);
-    tiling_ = tilingContext_->GetTilingData<ApplyAdamWV2TilingData>();
-    OP_CHECK_IF((tiling_ == nullptr), OP_LOGE(tilingContext_, "Get EleBaseTilingData from context failed"), return ge::GRAPH_FAILED);
+    
+    tilingData_ = tilingContext_->GetTilingData<ApplyAdamWV2TilingData>();
+    OP_CHECK_IF((tilingData_ == nullptr), OP_LOGE(tilingContext_, "Get TilingData from context failed"), return ge::GRAPH_FAILED);
+    
     auto attrs = tilingContext_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, attrs);
 
@@ -195,9 +260,15 @@ ge::graphStatus ApplyAdamWV2Tiling::RunTiling() {
 
     const bool* maximizeAttr = attrs->GetAttrPointer<bool>(1);
     maximizeAttr_ = maximizeAttr != nullptr ? *maximizeAttr : false;
-    OP_CHECK_IF(DoElewiseTiling() != ge::GRAPH_SUCCESS,
-                    OP_LOGE(tilingContext_, "elewiseBaseTiling failed"),
+    
+    OP_CHECK_IF(ReadScalarInputs() != ge::GRAPH_SUCCESS,
+                    OP_LOGE(tilingContext_, "Read scalar inputs failed"),
                     return ge::GRAPH_FAILED);
+    
+    OP_CHECK_IF(CalcTilingParams() != ge::GRAPH_SUCCESS,
+                    OP_LOGE(tilingContext_, "Calc tiling params failed"),
+                    return ge::GRAPH_FAILED);
+    
     return SetTilingData();
 }
 
@@ -207,9 +278,6 @@ static ge::graphStatus TilingForApplyAdamWV2(gert::TilingContext* context) {
         return ge::GRAPH_FAILED;
     }
     OP_LOGD("ApplyAdamWV2Tiling", "Enter TilingForApplyAdamWV2");
-
-    auto compileInfo = reinterpret_cast<const ApplyAdamWV2CompileInfo*>(context->GetCompileInfo());
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
 
     OP_LOGD("ApplyAdamWV2Tiling", "Enter new ApplyAdamWV2Tiling");
     ApplyAdamWV2Tiling tiling(context);

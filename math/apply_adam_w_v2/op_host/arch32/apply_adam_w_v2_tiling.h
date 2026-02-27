@@ -11,14 +11,30 @@
 #ifndef RUNTIME_V2_OP_IMPL_APPLY_ADAM_W_V2_TILING_H_
 #define RUNTIME_V2_OP_IMPL_APPLY_ADAM_W_V2_TILING_H_
 
-#include "op_common/atvoss/elewise/elewise_tiling.h"
 #include "register/tilingdata_base.h"
-#include "../../op_kernel/arch32/apply_adam_w_v2_tiling_key.h"
-#include "../../op_kernel/arch32/apply_adam_w_v2_tiling_struct.h"
-
-using namespace ApplyAdamWV2Ns;
+#include "register/op_impl_registry.h"
+#include "tiling/platform/platform_ascendc.h"
 
 namespace optiling {
+
+BEGIN_TILING_DATA_DEF(ApplyAdamWV2TilingData)
+TILING_DATA_FIELD_DEF(int64_t, tilingKey);
+TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);
+TILING_DATA_FIELD_DEF(int64_t, totalLength);
+TILING_DATA_FIELD_DEF(int64_t, loopNumPerCore);
+TILING_DATA_FIELD_DEF(int64_t, tileLength);
+TILING_DATA_FIELD_DEF(int64_t, alignNum);
+TILING_DATA_FIELD_DEF(float, beta1Power);
+TILING_DATA_FIELD_DEF(float, beta2Power);
+TILING_DATA_FIELD_DEF(float, lr);
+TILING_DATA_FIELD_DEF(float, weightDecay);
+TILING_DATA_FIELD_DEF(float, beta1);
+TILING_DATA_FIELD_DEF(float, beta2);
+TILING_DATA_FIELD_DEF(float, epsilon);
+TILING_DATA_FIELD_DEF(float, maximizeFactor);
+END_TILING_DATA_DEF;
+
+REGISTER_TILING_DATA_CLASS(ApplyAdamWV2, ApplyAdamWV2TilingData);
 
 struct ApplyAdamWV2CompileInfo {
     uint64_t coreNum;
@@ -27,28 +43,27 @@ struct ApplyAdamWV2CompileInfo {
 
 class ApplyAdamWV2Tiling {
  public:
-  explicit ApplyAdamWV2Tiling(gert::TilingContext *context) : tilingContext_(context) {};
+  explicit ApplyAdamWV2Tiling(gert::TilingContext *context) : tilingContext_(context), tilingData_(nullptr) {};
 
   ge::graphStatus RunTiling();
-  ApplyAdamWV2TilingData* tiling_;
 
  protected:
-  ge::graphStatus DoElewiseTiling();
   ge::graphStatus SetTilingData();
   ge::graphStatus CheckIsScalar(size_t inputIdx);
   ge::graphStatus CheckSameShape(size_t inputIdx, const gert::Shape& input0Shape);
   ge::graphStatus CheckSameDtype(size_t inputIdx, const ge::DataType& input0Dtype);
   ge::graphStatus CheckShapeAndType();
+  ge::graphStatus ReadScalarInputs();
+  ge::graphStatus CalcTilingParams();
 
  private:
   gert::TilingContext *tilingContext_;
-  uint64_t tilingKey = 0;
+  ApplyAdamWV2TilingData* tilingData_;
   bool amsgradAttr_ = false;
   bool maximizeAttr_ = false;
-  uint64_t dType = 0;
-  uint64_t schMode = 0;
-  uint64_t amsgrad = 0;
+  uint64_t totalLength_ = 0;
 };
+
 }  // namespace optiling
 
 #endif  // RUNTIME_V2_OP_IMPL_APPLY_ADAM_W_V2_TILING_H_

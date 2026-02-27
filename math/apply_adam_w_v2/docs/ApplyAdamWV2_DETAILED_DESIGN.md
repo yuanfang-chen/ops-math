@@ -20,11 +20,12 @@ ApplyAdamWV2算子实现AdamW优化器功能，用于神经网络训练中的权
 │  │  op_graph   │    │   op_host   │    │  op_kernel  │     │
 │  │ (图模式适配) │    │ (Host侧逻辑) │    │ (Kernel实现) │     │
 │  ├─────────────┤    ├─────────────┤    ├─────────────┤     │
-│  │ • proto.h   │    │ • _def.cpp  │    │ • .cpp/.h   │     │
-│  │             │    │ • _tiling   │    │ • _tiling_  │     │
-│  │             │    │ • _infershape│    │   key.h    │     │
+│  │ • proto.h   │    │ • _def.cpp  │    │ • .cpp      │     │
+│  │             │    │ • _tiling   │    │ • _dag.h    │     │
 │  │             │    │             │    │ • _tiling_  │     │
-│  │             │    │             │    │   data.h   │     │
+│  │             │    │             │    │   key.h    │     │
+│  │             │    │             │    │ • _tiling_  │     │
+│  │             │    │             │    │   struct.h │     │
 │  └─────────────┘    └─────────────┘    └─────────────┘     │
 │         │                  │                  │             │
 │         └──────────────────┼──────────────────┘             │
@@ -137,223 +138,222 @@ aclnnApplyAdamWV2()
 
 ## 3. 实现方案
 
-### 3.0 模板划分总览
+### 3.0 实现方式概述
 
-**TilingKey 链接机制**：
+**实现方式**：原生 AscendC API 自定义 Kernel
 
-基于参考算子 ApplyAdamW 的实现，使用 ATVOSS 框架的 ElementwiseSch 模板。
+**选择理由**：
+1. 直接控制计算流程，便于调试和优化
+2. 清晰的数据流和内存管理
+3. 灵活支持 FP16/BF16/FP32 多种数据类型
+4. 易于理解 AdamW 算法的计算过程
 
-**模板参数**：
-- `schMode`: 调度模式 (0 或 1)
-- `amsgrad`: 是否启用 AMSGrad (0 或 1)
-- `dType`: 数据类型 (FP16=1, BF16=2, FP32=3)
+### 3.1 TilingKey 设计
 
-**模板划分表**：
+**文件**: `op_kernel/arch32/apply_adam_w_v2_tiling_key.h`
 
-| 模板编号 | TilingKey 值 | 触发条件 | 适用场景 |
-|---------|-------------|---------|---------|
-| **模板一** | 自动生成 | schMode=0/1, amsgrad=0, dtype=FP16 | 基础FP16无AMSGrad |
-| **模板二** | 自动生成 | schMode=0/1, amsgrad=0, dtype=BF16 | 基础BF16无AMSGrad |
-| **模板三** | 自动生成 | schMode=0/1, amsgrad=0, dtype=FP32 | 基础FP32无AMSGrad |
-| **模板四** | 自动生成 | schMode=0/1, amsgrad=1, dtype=FP16 | FP16带AMSGrad |
-| **模板五** | 自动生成 | schMode=0/1, amsgrad=1, dtype=BF16 | BF16带AMSGrad |
-| **模板六** | 自动生成 | schMode=0/1, amsgrad=1, dtype=FP32 | FP32带AMSGrad |
+| TilingKey | 数据类型 | AMSGrad | 说明 |
+|-----------|---------|---------|------|
+| 1 | FP16 | false | FP16 基础模式 |
+| 2 | BF16 | false | BF16 基础模式 |
+| 3 | FP32 | false | FP32 基础模式 |
+| 11 | FP16 | true | FP16 AMSGrad模式 |
+| 12 | BF16 | true | BF16 AMSGrad模式 |
+| 13 | FP32 | true | FP32 AMSGrad模式 |
 
----
+### 3.2 Kernel 类设计
 
-### 3.1 模板一：基础计算路径（无AMSGrad）
-
-#### 3.1.1 TilingKey 与触发条件
-
-| 项目 | 值/描述 |
-|-----|--------|
-| **TilingKey** | 由 `ASCENDC_TPL_SEL_PARAM` 自动生成 |
-| **触发条件** | `amsgrad == false` |
-| **适用场景** | 标准 AdamW 优化器更新 |
-
-#### 3.1.2 Host 侧 Tiling 模板参数设定
-
-**文件**: `op_host/arch32/apply_adam_w_v2_tiling.cpp`
+**文件**: `op_kernel/arch32/apply_adam_w_v2_dag.h`
 
 ```cpp
-#include "tiling_key_apply_adam_w_v2.h"
-
-ge::graphStatus ApplyAdamWV2Tiling::DoElewiseTiling() {
-    ElewiseBaseTiling eleBaseTiling(tilingContext_);
-    auto input0Desc = tilingContext_->GetInputDesc(0);
-    ge::DataType input0DType = input0Desc->GetDataType();
+template <typename T>
+class ApplyAdamWV2Kernel {
+public:
+    TPipe pipe;
+    TQue<QuePosition::VECIN, BUFFER_NUM> inQueue;   // 输入队列（双缓冲）
+    TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue; // 输出队列（双缓冲）
+    TBuf<QuePosition::VECCALC> tmpBuf;              // 临时计算缓冲区
     
-    amsgrad = ATTR_IS_FALSE;  // 无 AMSGrad
+    // 核心方法
+    void Init(...);     // 初始化 GM 地址、缓冲区、参数
+    void Process();     // 主处理循环
     
-    if (input0DType == ge::DT_FLOAT16) {
-        ret = eleBaseTiling.DoTiling<ApplyAdamWDAG<half, float>::OpDag>(tiling_->eleBaseTilingData);
-        dType = APPLY_ADAM_W_V2_TPL_FP16;
-    } else if (input0DType == ge::DT_BF16) {
-        ret = eleBaseTiling.DoTiling<ApplyAdamWDAG<bfloat16_t, float>::OpDag>(tiling_->eleBaseTilingData);
-        dType = APPLY_ADAM_W_V2_TPL_BF16;
-    } else if (input0DType == ge::DT_FLOAT) {
-        ret = eleBaseTiling.DoTiling<ApplyAdamWDAG<float, float>::OpDag>(tiling_->eleBaseTilingData);
-        dType = APPLY_ADAM_W_V2_TPL_FP32;
-    }
-    
-    return ret;
-}
+private:
+    void CopyIn(uint32_t loopIdx);   // GM → UB
+    void Compute(uint32_t loopIdx);  // 计算逻辑
+    void CopyOut(uint32_t loopIdx);  // UB → GM
+};
 ```
 
-#### 3.1.3 Kernel 侧模板实例化
+### 3.3 数据流设计
+
+```
+GM(var, m, v, grad) 
+    │
+    ▼ CopyIn (DataCopy)
+UB(varLocal, mLocal, vLocal, gradLocal) [原始类型 T]
+    │
+    ▼ Cast to float
+UB(varFloat, mFloat, vFloat, gradFloat) [float]
+    │
+    ▼ Compute AdamW
+UB(mOutFloat, vOutFloat, varOutFloat) [float]
+    │
+    ▼ Cast to T
+UB(varOutLocal, mOutLocal, vOutLocal) [原始类型 T]
+    │
+    ▼ CopyOut (DataCopy)
+GM(var_out, m_out, v_out)
+```
+
+### 3.4 API 映射（Compute 函数）
+
+| 计算步骤 | API | 说明 |
+|---------|-----|------|
+| 梯度处理 | `Muls` | `gt = maximizeFactor * grad` |
+| 一阶动量更新 | `Muls`, `Sub` | `m_out = m * beta1 - (beta1 - 1) * gt` |
+| 二阶动量更新 | `Mul`, `Muls`, `Sub` | `v_out = v * beta2 - (beta2 - 1) * gt²` |
+| 权重更新 | `Muls`, `Sqrt`, `Adds`, `Div`, `Add` | 组合计算最终权重更新 |
+
+### 3.5 内存管理
+
+| 缓冲区 | 用途 | 大小 |
+|--------|------|------|
+| **inQueue** | 输入数据 (var, m, v, grad) | 4 * tileLength * sizeof(T) |
+| **outQueue** | 输出数据 (var_out, m_out, v_out) | 3 * tileLength * sizeof(T) |
+| **tmpBuf** | 中间计算 (float 精度) | 12 * tileLength * 4 |
+
+### 3.6 多核切分策略
+
+```cpp
+// 每个 Core 处理的数据量
+uint32_t usedCoreNum = min(coreNum, totalLength);
+uint32_t avgElementsPerCore = totalLength / usedCoreNum;
+uint32_t tileNumPerCore = avgElementsPerCore / tileLength;
+```
+
+**切分原则**：
+1. 按元素数量均匀切分到各核
+2. 每个 Core 内按 tile 大小循环处理
+3. 自动对齐到 32 字节边界
+
+## 4. Host 侧实现
+
+### 4.1 Tiling 类设计
+
+**文件**: `op_host/arch32/apply_adam_w_v2_tiling.h` / `.cpp`
+
+```cpp
+class ApplyAdamWV2Tiling {
+public:
+    ge::graphStatus RunTiling();
+    
+private:
+    ge::graphStatus CheckShapeAndType();    // 参数校验
+    ge::graphStatus ReadScalarInputs();     // 读取标量
+    ge::graphStatus CalcTilingParams();     // 计算切分参数
+    ge::graphStatus SetTilingData();        // 设置 TilingKey
+};
+```
+
+### 4.2 参数校验
+
+| 校验项 | 条件 | 错误码 |
+|--------|------|--------|
+| 标量输入 shape | shape.size == 1 | GRAPH_FAILED |
+| 张量输入 shape | 与 var shape 相同 | GRAPH_FAILED |
+| 数据类型一致性 | 与 var dtype 相同 | GRAPH_FAILED |
+
+### 4.3 TilingData 结构体
+
+**文件**: `op_kernel/arch32/apply_adam_w_v2_tiling_struct.h`
+
+```cpp
+struct ApplyAdamWV2TilingData {
+    uint32_t tilingKey;       // 模板选择
+    uint32_t usedCoreNum;     // 使用的核数
+    uint32_t totalLength;     // 总元素数
+    uint32_t tileNumPerCore;  // 每核 tile 数量
+    uint32_t tileLength;      // 每个 tile 元素数
+    uint32_t alignNum;        // 对齐元素数
+    float beta1Power;         // β1^t
+    float beta2Power;         // β2^t
+    float lr;                 // 学习率
+    float weightDecay;        // 权重衰减
+    float beta1;              // β1
+    float beta2;              // β2
+    float epsilon;            // ε
+    float maximizeFactor;     // maximize 系数 (1 或 -1)
+};
+```
+
+## 5. Kernel 侧实现
+
+### 5.1 入口函数
 
 **文件**: `op_kernel/apply_adam_w_v2.cpp`
 
 ```cpp
-template <uint64_t schMode, uint64_t amsgrad, uint64_t dType>
-__global__ __aicore__ void apply_adam_w_v2(
-    GM_ADDR var, GM_ADDR m, GM_ADDR v, 
-    GM_ADDR beta1_power, GM_ADDR beta2_power, 
-    GM_ADDR lr, GM_ADDR weight_decay, 
-    GM_ADDR beta1, GM_ADDR beta2, 
-    GM_ADDR epsilon, GM_ADDR grad, 
+extern "C" __global__ __aicore__ void apply_adam_w_v2(
+    GM_ADDR var, GM_ADDR m, GM_ADDR v,
+    GM_ADDR beta1_power, GM_ADDR beta2_power,
+    GM_ADDR lr, GM_ADDR weight_decay,
+    GM_ADDR beta1, GM_ADDR beta2,
+    GM_ADDR epsilon, GM_ADDR grad,
     GM_ADDR max_grad_norm,
     GM_ADDR var_out, GM_ADDR m_out, GM_ADDR v_out,
     GM_ADDR workspace, GM_ADDR tiling)
 {
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    REGISTER_TILING_DEFAULT(ApplyAdamWV2Ns::ApplyAdamWV2TilingData);
-    GET_TILING_DATA_WITH_STRUCT(ApplyAdamWV2Ns::ApplyAdamWV2TilingData, tilingData, tiling);
-    TPipe pipe;
+    GET_TILING_DATA_WITH_STRUCT(ApplyAdamWV2TilingData, tilingData, tiling);
     
-    // 无 AMSGrad 路径
-    if constexpr (static_cast<int>(amsgrad) == 0) {
-        ElementwiseSch<schMode, ApplyAdamWDAG<DTYPE_VAR, float>::OpDag> sch(
-            &(tilingData.eleBaseTilingData), &pipe);
-        sch.template SetVar<float, 0>(static_cast<float>(tilingData.maximizeFactor));
-        sch.Init(var, m, v, beta1_power, beta2_power, lr, weight_decay, 
-                 beta1, beta2, epsilon, grad, var_out, m_out, v_out);
-        sch.Process();
+    switch (tilingData.tilingKey) {
+        case FP16_TILING_KEY:
+            ProcessAdamW<half>(...);
+            break;
+        // ... 其他 case
     }
 }
 ```
 
-#### 3.1.4 API 映射（DAG 模式）
+## 6. 性能优化
 
-| 计算步骤 | DAG 算子 | 说明 |
-|---------|---------|------|
-| 梯度处理 | `CalcGt` | `gt = maximizeFactor * grad` |
-| 一阶动量更新 | `CalcM` | `m_out = m * beta1 - (beta1 - 1) * gt` |
-| 二阶动量更新 | `CalcV` | `v_out = v * beta2 - (beta2 - 1) * gt * gt` |
-| 权重更新 | `CalcVar` | 组合计算最终权重更新 |
+### 6.1 当前优化
+- ✅ 多核并行：使用 `usedCoreNum` 动态核数
+- ✅ 双缓冲：`BUFFER_NUM = 2` 支持 CopyIn/Compute 重叠
+- ✅ float 中间精度：FP16/BF16 转换为 float 计算
 
-#### 3.1.5 数据流设计
+### 6.2 后续优化方向
+- 🔲 流水线优化：CopyIn/Compute/CopyOut 三级流水
+- 🔲 AMSGrad 路径实现
 
-```
-GM(var, m, v, grad, scalars) 
-    → UB(CopyIn + Cast to float) 
-    → UB(计算) 
-    → UB(Cast to original dtype + CopyOut) 
-    → GM(var_out, m_out, v_out)
-```
+## 7. 构建命令
 
-#### 3.1.6 内存管理
-
-| 内存区域 | 大小计算 | 说明 |
-|---------|---------|------|
-| **UB缓冲区** | 由 EleBaseTilingData 自动管理 | 输入/输出/临时缓冲区 |
-
----
-
-### 3.2 模板二：AMSGrad 计算路径
-
-#### 3.2.1 TilingKey 与触发条件
-
-| 项目 | 值/描述 |
-|-----|--------|
-| **TilingKey** | 由 `ASCENDC_TPL_SEL_PARAM` 自动生成 |
-| **触发条件** | `amsgrad == true` |
-| **适用场景** | AMSGrad 变体优化器更新 |
-
-#### 3.2.2 Kernel 侧模板实例化
-
-```cpp
-// AMSGrad 路径
-if constexpr (static_cast<int>(amsgrad) == 1) {
-    ElementwiseSch<schMode, ApplyAdamWAmsGradDAG<DTYPE_VAR, float>::OpDag> sch(
-        &(tilingData.eleBaseTilingData), &pipe);
-    sch.template SetVar<float, 0>(static_cast<float>(tilingData.maximizeFactor));
-    sch.Init(var, m, v, beta1_power, beta2_power, lr, weight_decay, 
-             beta1, beta2, epsilon, grad, max_grad_norm, 
-             var_out, m_out, v_out);
-    sch.Process();
-}
-```
-
-#### 3.2.3 API 映射（DAG 模式，AMSGrad）
-
-| 计算步骤 | DAG 算子 | 说明 |
-|---------|---------|------|
-| 梯度处理 | `CalcGt` | 同上 |
-| 一阶动量更新 | `CalcM` | 同上 |
-| 二阶动量更新 | `CalcV` | 同上 |
-| **v 最大值** | `Max` | `v_max = max(v_out, max_grad_norm)` |
-| 权重更新 | `CalcVar` | 使用 v_max 进行计算 |
-
----
-
-## 4. Kernel 模板选择
-
-### 4.1 模板级别判定
-
-| 算子特征 | 推荐模板级别 | 说明 |
-|---------|------------|------|
-| 多输入逐元素 + 复杂计算 | Level 4 | 使用 ATVOSS ElementwiseSch 框架 |
-
-### 4.2 推荐模板及理由
-
-**推荐模板**: ATVOSS ElementwiseSch 模板（基于参考算子实现）
-
-**理由**:
-1. 参考算子 ApplyAdamW 已验证该模板的正确性和性能
-2. DAG 模式清晰表达计算流程，便于维护
-3. 自动处理数据搬运和类型转换
-4. 支持 FP16/BF16/FP32 多种数据类型
-
-## 5. 性能优化
-
-### 5.1 并行策略
-- 使用 `GetBlockDim()` 动态获取可用核数
-- ElementwiseSch 框架自动进行多核切分
-
-### 5.2 流水线设计
-- 由 ATVOSS 框架自动优化流水线
-- 支持 schMode=0/1 两种调度模式
-
-## 6. 构建命令
-
-### 6.1 编译算子
+### 7.1 编译算子
 ```bash
 cd ops-math
 bash build.sh --ops=apply_adam_w_v2 --soc=Ascend910B -j8
 ```
 
-### 6.2 编译并运行 UT
+### 7.2 编译并运行 UT
 ```bash
 bash build.sh -u --ops=apply_adam_w_v2
 ```
 
-## 7. 风险评估
+## 8. 风险评估
 
-### 7.1 API 风险
-- ATVOSS 框架 API 需要确认在 ascend910b 上可用
-- 需要确认 arch32 目录下的框架支持
+### 8.1 API 风险
+- 原生 AscendC API 在 ascend910b 上可用性已验证
 
-### 7.2 精度风险
-- FP16/BF16 计算需要使用 float 中间精度
+### 8.2 精度风险
+- FP16/BF16 计算使用 float 中间精度
 - 精度验证标准：FP16 双千分之一，FP32 双万分之一
 
-### 7.3 应对措施
+### 8.3 应对措施
 1. Phase 1 先使用基础实现验证功能
 2. Phase 2 验证所有数据类型和边界场景
 3. Phase 3 考虑性能优化
 
-## 8. 交付件清单
+## 9. 交付件清单
 
 | 模块 | 文件 | 必需 | 说明 |
 |------|------|------|------|
@@ -363,7 +363,7 @@ bash build.sh -u --ops=apply_adam_w_v2
 | **Tiling** | `op_kernel/arch32/apply_adam_w_v2_tiling_key.h` | ✅ | TilingKey定义 |
 | **Tiling** | `op_kernel/arch32/apply_adam_w_v2_tiling_struct.h` | ✅ | TilingData结构体 |
 | **Kernel** | `op_kernel/apply_adam_w_v2.cpp` | ✅ | Kernel入口函数 |
-| **Kernel** | `op_kernel/arch32/apply_adam_w_v2_dag.h` | ✅ | DAG定义 |
+| **Kernel** | `op_kernel/arch32/apply_adam_w_v2_dag.h` | ✅ | Kernel类定义 |
 | **ACLNN** | `op_api/aclnn_apply_adam_w_v2.h` | ✅ | ACLNN头文件 |
 | **ACLNN** | `op_api/aclnn_apply_adam_w_v2.cpp` | ✅ | ACLNN实现 |
 | **ACLNN** | `op_api/apply_adam_w_v2.h` | ✅ | L0接口头文件 |

@@ -9,34 +9,69 @@
  */
 
 #include "kernel_operator.h"
-#include "./arch32/apply_adam_w_v2_dag.h"
-#include "./arch32/apply_adam_w_v2_tiling_key.h"
-#include "./arch32/apply_adam_w_v2_tiling_struct.h"
-#include "atvoss/elewise/elewise_sch.h"
+#include "arch32/apply_adam_w_v2_dag.h"
 
 using namespace AscendC;
-using namespace ApplyAdamWV2Op;
+using namespace ApplyAdamWV2Ns;
 
-template <uint64_t schMode, uint64_t amsgrad, uint64_t dType>
-__global__ __aicore__ void apply_adam_w_v2(GM_ADDR var, GM_ADDR m, GM_ADDR v, GM_ADDR beta1_power,
-                                            GM_ADDR beta2_power, GM_ADDR lr, GM_ADDR weight_decay, GM_ADDR beta1,
-                                            GM_ADDR beta2, GM_ADDR epsilon, GM_ADDR grad, GM_ADDR max_grad_norm,
-                                            GM_ADDR var_out, GM_ADDR m_out, GM_ADDR v_out,
-                                            GM_ADDR workspace, GM_ADDR tiling)
-{
+constexpr uint32_t FP16_TILING_KEY = 1;
+constexpr uint32_t BF16_TILING_KEY = 2;
+constexpr uint32_t FP32_TILING_KEY = 3;
+constexpr uint32_t AMSGRAD_FP16_TILING_KEY = 11;
+constexpr uint32_t AMSGRAD_BF16_TILING_KEY = 12;
+constexpr uint32_t AMSGRAD_FP32_TILING_KEY = 13;
+
+template <typename T>
+__aicore__ inline void ProcessAdamW(GM_ADDR var, GM_ADDR m, GM_ADDR v,
+                                      GM_ADDR grad, GM_ADDR var_out, GM_ADDR m_out, GM_ADDR v_out,
+                                      GM_ADDR tiling) {
+    GET_TILING_DATA(tiling_data, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    REGISTER_TILING_DEFAULT(ApplyAdamWV2Ns::ApplyAdamWV2TilingData);
-    GET_TILING_DATA_WITH_STRUCT(ApplyAdamWV2Ns::ApplyAdamWV2TilingData, tilingData, tiling);
-    TPipe pipe;
-    if constexpr (static_cast<int>(amsgrad) == 0) {
-        ElementwiseSch<schMode, ApplyAdamWV2DAG<DTYPE_VAR, float>::OpDag> sch(&(tilingData.eleBaseTilingData), &pipe);
-        sch.template SetVar<float, 0>(static_cast<float>(tilingData.maximizeFactor));
-        sch.Init(var, m, v, beta1_power, beta2_power, lr, weight_decay, beta1, beta2, epsilon, grad, var_out, m_out, v_out);
-        sch.Process();
-    } else if constexpr (static_cast<int>(amsgrad) == 1) {
-        ElementwiseSch<schMode, ApplyAdamWV2AmsGradDAG<DTYPE_VAR, float>::OpDag> sch(&(tilingData.eleBaseTilingData), &pipe);
-        sch.template SetVar<float, 0>(static_cast<float>(tilingData.maximizeFactor));
-        sch.Init(var, m, v, beta1_power, beta2_power, lr, weight_decay, beta1, beta2, epsilon, grad, max_grad_norm, var_out, m_out, v_out);
-        sch.Process();
+    
+    if (GetBlockIdx() >= tiling_data.usedCoreNum) {
+        return;
+    }
+    
+    ApplyAdamWV2Kernel<T> op;
+    op.Init(var, m, v, grad, var_out, m_out, v_out, tiling_data);
+    op.Process();
+}
+
+extern "C" __global__ __aicore__ void apply_adam_wv2(GM_ADDR var, GM_ADDR m, GM_ADDR v,
+                                                        GM_ADDR beta1_power, GM_ADDR beta2_power,
+                                                        GM_ADDR lr, GM_ADDR weight_decay,
+                                                        GM_ADDR beta1, GM_ADDR beta2,
+                                                        GM_ADDR epsilon, GM_ADDR grad,
+                                                        GM_ADDR max_grad_norm,
+                                                        GM_ADDR var_out, GM_ADDR m_out, GM_ADDR v_out,
+                                                        GM_ADDR workspace, GM_ADDR tiling) {
+    if (g_coreType == AscendC::AIC) {
+        return;
+    }
+    
+    GET_TILING_DATA(tiling_data, tiling);
+    uint32_t tilingKey = tiling_data.tilingKey;
+    
+    switch (tilingKey) {
+        case FP16_TILING_KEY:
+            ProcessAdamW<half>(var, m, v, grad, var_out, m_out, v_out, tiling);
+            break;
+        case BF16_TILING_KEY:
+            ProcessAdamW<bfloat16_t>(var, m, v, grad, var_out, m_out, v_out, tiling);
+            break;
+        case FP32_TILING_KEY:
+            ProcessAdamW<float>(var, m, v, grad, var_out, m_out, v_out, tiling);
+            break;
+        case AMSGRAD_FP16_TILING_KEY:
+            ProcessAdamW<half>(var, m, v, grad, var_out, m_out, v_out, tiling);
+            break;
+        case AMSGRAD_BF16_TILING_KEY:
+            ProcessAdamW<bfloat16_t>(var, m, v, grad, var_out, m_out, v_out, tiling);
+            break;
+        case AMSGRAD_FP32_TILING_KEY:
+            ProcessAdamW<float>(var, m, v, grad, var_out, m_out, v_out, tiling);
+            break;
+        default:
+            return;
     }
 }
