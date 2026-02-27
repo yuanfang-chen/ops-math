@@ -210,10 +210,8 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Compute(uint32_t loopIdx, uint32_t 
 
         if constexpr (AscendC::IsSameType<T, float>::value) {
             for (uint16_t i = 0; i < vfLoopNum; i++) {
-                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(
-                    maskInputVf0, maskInputUbPtr + i * REG_COUNT * MASK_REG_LEN);
-                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(
-                    maskInputVf1, maskInputUbPtr + (i * REG_COUNT + INDEX_ONE) * MASK_REG_LEN);
+                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(maskInputVf0, maskInputUbPtr + i * REG_COUNT * MASK_REG_LEN);
+                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(maskInputVf1, maskInputUbPtr + (i * REG_COUNT + INDEX_ONE) * MASK_REG_LEN);
                 AscendC::MicroAPI::MaskDeInterleave<T>(newMask0,newMask1,maskInputVf0,maskInputVf1);
                 doMaskB32(
                     preg0, newMask0, xInputVf, yOutputVf, select0, xInputUbPtr, yOutputUbPtr, size,
@@ -221,10 +219,8 @@ __aicore__ inline void DropOutDoMaskV3Op<T>::Compute(uint32_t loopIdx, uint32_t 
             }
         } else {
             for (uint16_t i = 0; i < vfLoopNum; i++) {
-                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(
-                    maskInputVf0, maskInputUbPtr + i * REG_COUNT * MASK_REG_LEN);
-                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(
-                    maskInputVf1, maskInputUbPtr + (i * REG_COUNT + INDEX_ONE) * MASK_REG_LEN);
+                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(maskInputVf0, maskInputUbPtr + i * REG_COUNT * MASK_REG_LEN);
+                AscendC::MicroAPI::DataCopy<uint8_t, AscendC::MicroAPI::MaskDist::DIST_NORM>(maskInputVf1, maskInputUbPtr + (i * REG_COUNT + INDEX_ONE) * MASK_REG_LEN);
                 AscendC::MicroAPI::MaskDeInterleave<T>(newMask0,newMask1,maskInputVf0,maskInputVf1);
                 doMaskB16(
                     preg0, newMask0, xInputVf, yOutputVf, select0, xInputUbPtr, yOutputUbPtr, size,

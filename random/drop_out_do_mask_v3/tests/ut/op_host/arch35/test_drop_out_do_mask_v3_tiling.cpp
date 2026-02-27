@@ -34,7 +34,7 @@ class DropOutDoMaskV3Tiling : public testing::Test {
 TEST_F(DropOutDoMaskV3Tiling, drop_out_do_mask_v3_test_0)
 {
     optiling::RandomOperatorCompileInfo compileInfo = {64, 253952};
-    vector<float> keep_prob = {8};
+    vector<float> keep_prob = {0.5};
     gert::TilingContextPara tilingContextPara(
         "DropOutDoMaskV3",
         {
