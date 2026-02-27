@@ -19,15 +19,15 @@
 #include "util/platform_util.h"
 
 namespace optiling {
-constexpr size_t WORK_SPACE_SIZE = 16777216;  // 16 * 1024 * 1024;
+constexpr size_t WORK_SPACE_SIZE = 16777216;      // 16 * 1024 * 1024;
 const uint32_t BIN_NUM = 256;
 const uint32_t TILE_DATA_NUM = 4096;
 const uint32_t MEDIUM_TILE_DATA_NUM = 2048;
 const uint32_t SMALL_TILE_DATA_NUM = 1024;
-const uint32_t TMP_UB = 1024; // 暂预留给sort高级api的大小
-const uint32_t CONST_10 = 10; // int32索引时, 计算各种tensor的乘法因子
-const uint32_t CONST_14 = 14; // int64索引时, 计算各种tensor的乘法因子
-const uint32_t CONST_6 = 6; // int64索引时, 计算各种tensor的乘法因子
+const uint32_t TMP_UB = 1024;                    // 暂预留给sort高级api的大小
+const uint32_t CONST_10 = 10;                    // int32索引时, 计算各种tensor的乘法因子
+const uint32_t CONST_14 = 14;                    // int64索引时, 计算各种tensor的乘法因子
+const uint32_t CONST_6 = 6;                      // int64索引时, 计算各种tensor的乘法因子
 const uint32_t CONST_1 = 1;
 const uint32_t CONST_2 = 2;
 const uint32_t CONST_3 = 3;
@@ -35,13 +35,14 @@ const uint32_t CONST_4 = 4;
 const uint32_t INT64_BYTE = 8;
 const uint32_t INT32_BYTE = 4;
 const uint32_t SIMT_UB = 32768;                 // 预留了32k给simt使用
-const uint32_t NEED_UB_SIZE_BYTE = 221184; // 预留了32k给simt使用
+const uint32_t NEED_UB_SIZE_BYTE = 221184;      // 预留了32k给simt使用
 const uint32_t SMALL_SORT_MAX_DATA_SIZE = 512;
 const uint32_t AGLIN_VALUE = 32;
 const uint32_t MERGE_SORT_TILING_OFFSET = 10000;
 const uint32_t UB_CONST_INT32 = 4096;           // 输出idx为int32时kernel侧需要的固定ub大小
 const uint32_t UB_CONST_INT64 = 7168;           // 输出idx为int64时kernel侧需要的固定ub大小
-const uint32_t INT32_MAX_RANGE_VALUE = 1073741823;                 
+// 排序轴在int32范围内的最大值, 超过这个值, cutsum，前缀和就要用int64数据范围表示              
+const uint32_t INT32_MAX_RANGE_VALUE = 1073741823; 
 struct SortTileInfo {
     uint32_t coreNumNeed = 0;
     uint32_t lastDimTileNum = 0;
@@ -81,22 +82,6 @@ static const std::map<ge::DataType, uint32_t> tilingDataTypeBitMap = {
 static const std::map<ge::DataType, uint32_t> optDataTypeBitMap = {
     {ge::DT_FLOAT, 4}, {ge::DT_FLOAT16, 2}, {ge::DT_BF16, 2}};
 
-size_t CeilAlign(uint64_t a, uint64_t b)
-{
-    if (b == 0) {
-        return static_cast<size_t>(a);
-    }
-    return static_cast<size_t>(((a + b - 1) / b) * b);
-}
-
-uint32_t SortWithIndexCeilDiv(int64_t a, int64_t b)
-{
-    if (b == 0) {
-        return static_cast<uint32_t>(a);
-    }
-    return static_cast<uint32_t>((a + b - 1) / b);
-}
-
 uint32_t CeilDiv1(int64_t a, int64_t b)
 {
     if (b == 0) {
@@ -130,8 +115,8 @@ void SetSortTmpSizeOfIdx(
     uint32_t maxValue = 0;
     uint32_t minValue = 0;
     AscendC::GetSortMaxMinTmpSize(srcShape, dataType, ge::DT_UINT32, false, config, maxValue, minValue);
-    OP_LOGW("RadixSortTilingForAscendC", "Allocal buffer element len = %lu ac sort api", reanLen);
-    OP_LOGW("RadixSortTilingForAscendC", "Need tmp buffer %u byte for ac sort api", maxValue);
+    OP_LOGW("[SortWithIndexTilingForAscendC]", "Allocal buffer element len = %lu ac sort api", reanLen);
+    OP_LOGW("[SortWithIndexTilingForAscendC]", "Need tmp buffer %u byte for ac sort api", maxValue);
     sortTilingData.set_sortAcApiNeedBufferSize(maxValue);
     sortTileInfo.tmpUbSize = maxValue;
 }
@@ -149,12 +134,12 @@ void SetMergeSortTmpSizeOfIdx(
                                                         optDataTypeBitMap.find(dataType)->second;
     auto platform_info = context->GetPlatformInfo();
     if (nullptr == platform_info) {
-        OP_LOGE("RadixSortTilingForAscendC", "platform_info is nullptr.");
+        OP_LOGE("[SortWithIndexTilingForAscendC]", "platform_info is nullptr.");
     }
     auto plat = platform_ascendc::PlatformAscendC(platform_info);
     uint32_t dataSizeNeed = AscendC::GetConcatTmpSize(plat, aglinDataSize, dataTypeSize);
-    OP_LOGW("RadixSortTilingForAscendC", "Allocal buffer mergesort element len = %u ac sort api", reanLen);
-    OP_LOGW("RadixSortTilingForAscendC", "Merge sort need tmp buffer %u byte for ac api", dataSizeNeed);
+    OP_LOGW("[SortWithIndexTilingForAscendC]", "Allocal buffer mergesort element len = %u ac sort api", reanLen);
+    OP_LOGW("[SortWithIndexTilingForAscendC]", "Merge sort need tmp buffer %u byte for ac api", dataSizeNeed);
     sortTilingData.set_mergSortAcApiNeedBufferSize(dataSizeNeed);
     size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
     userWorkSpaceSize[0] = WORK_SPACE_SIZE;
@@ -186,10 +171,8 @@ void TileModeSmallSizeOptimOfIdx(
     sortTileInfo.lastDimNeedCore = 1;
     sortTileInfo.sortLoopTimes = sortLoopTimes;
     sortTileInfo.numTileDataSize = lastAxisNum;
-    OP_LOGI("RadixSortTilingForAscendC", "Small size opt mode oneCoreRowNum=%u", oneCoreRowNum);
-    OP_LOGI(
-        "RadixSortTilingForAscendC", "Small size opt mode coreNumNeed=%u sortLoopTimes=%u lastAxisNum=%ld", coreNumNeed,
-        sortLoopTimes, lastAxisNum);
+    OP_LOGI("[SortWithIndexTilingForAscendC]", "Small size opt mode coreNumNeed=%u, sortLoopTimes=%u, lastAxisNum=%ld, "
+        "oneCoreRowNum=%ld, ubsize=%lu.", coreNumNeed, sortLoopTimes, lastAxisNum, oneCoreRowNum, sortTileInfo.ubSize);
 }
 
 void TileModeSmallSizeOfIdx(gert::TilingContext *context, uint64_t unsortedDimNum, uint32_t maxCoreNum, 
@@ -215,79 +198,8 @@ void TileModeSmallSizeOfIdx(gert::TilingContext *context, uint64_t unsortedDimNu
     sortTileInfo.sortLoopTimes = sortLoopTimes;
     size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
     userWorkSpaceSize[0] = WORK_SPACE_SIZE;
-    OP_LOGI(
-        "RadixSortTilingForAscendC", "Small size mode coreNumNeed=%u sortLoopTimes=%u lastAxisNum=%ld", coreNumNeed,
-        sortLoopTimes, lastAxisNum);
-}
-
-void TileModeMediumSizeOfIdx(
-    uint64_t unsortedDimNum, uint32_t maxCoreNum, int64_t lastAxisNum, uint32_t tileData, SortTileInfo& sortTileInfo)
-{
-    OP_CHECK_IF(tileData == 0, OP_LOGE("TileModeMediumSizeOfIdx", "tileData is zero"), return);
-    uint32_t lastDimTileNum = static_cast<uint32_t>((lastAxisNum + tileData - 1) / tileData);
-    uint32_t unsortedDimParallel = maxCoreNum / lastDimTileNum;
-    uint32_t coreNumNeed = lastDimTileNum * unsortedDimParallel;
-    uint32_t sortLoopTimes = static_cast<uint32_t>((unsortedDimNum + unsortedDimParallel - 1) / unsortedDimParallel);
-    if (sortLoopTimes == 1u) {
-        coreNumNeed = unsortedDimNum * lastDimTileNum;
-        unsortedDimParallel = unsortedDimNum;
-    }
-    sortTileInfo.coreNumNeed = coreNumNeed;
-    sortTileInfo.lastDimTileNum = lastDimTileNum;
-    sortTileInfo.unsortedDimParallel = unsortedDimParallel;
-    sortTileInfo.sortLoopTimes = sortLoopTimes;
-    sortTileInfo.unSortDimNum = unsortedDimNum;
-    sortTileInfo.numTileDataSize = tileData;
-    sortTileInfo.lastDimNeedCore = lastDimTileNum;
-    OP_LOGI("RadixSortTilingForAscendC", "Medium size mode coreNumNeed=%u sortLoopTimes=%u lastAxisNum=%ld", coreNumNeed,
-        sortLoopTimes, lastAxisNum);
-    OP_LOGI("RadixSortTilingForAscendC", "Medium size mode lastDimTileNum=%u unsortedDimParallel=%u lastDimRealCore=%u",
-        lastDimTileNum, unsortedDimParallel, lastDimTileNum);
-}
-
-uint32_t ComputeRemainUbSize(SortTileInfo &sortTileInfo, uint32_t tileData)
-{
-    uint32_t ubExtra;
-    uint32_t tileFactor;
-    if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
-        ubExtra = UB_CONST_INT64;
-        tileFactor = CONST_14 + sortTileInfo.dtypeSize;
-    } else {
-        // 排序轴未超过int32范围
-        ubExtra = UB_CONST_INT32;
-        tileFactor = CONST_14 + sortTileInfo.dtypeSize;
-    }
-    uint32_t tmpUb = sortTileInfo.ubSize - (ubExtra + tileFactor * tileData);
-    OP_LOGI("RadixSortTiling", "tileFactor=%u, ubSize=%u, ubExtra=%u, tmpUb=%u.", tileFactor, sortTileInfo.ubSize, ubExtra, tmpUb);
-    return tmpUb;
-}
-
-void AdapteTmpUbSize(SortTileInfo &sortTileInfo, uint32_t tileData)
-{
-    uint32_t remainUbNew = ComputeRemainUbSize(sortTileInfo, tileData) - sortTileInfo.tmpUbSize;
-    remainUbNew = remainUbNew > sortTileInfo.blockUbSize ? (remainUbNew - sortTileInfo.blockUbSize) : uint32_t(0);
-    uint32_t alignUbSize = (remainUbNew / sortTileInfo.blockUbSize) * sortTileInfo.blockUbSize;
-    OP_LOGI("RadixSortTiling", "alignUbSize=%u, tmpUbSize=%u, remainUbNew=%u.", alignUbSize, sortTileInfo.tmpUbSize, remainUbNew);
-    sortTileInfo.tmpUbSize = sortTileInfo.tmpUbSize + alignUbSize; // 剩余的ub都给tmpUbsize
-    OP_LOGI("RadixSortTiling", "final tmpUbSize=%u.", sortTileInfo.tmpUbSize);
-}
-
-void TileModeBigSizeOfIdx(
-    uint64_t unsortedDimNum, uint32_t maxCoreNum, int64_t lastAxisNum, uint32_t tileData, SortTileInfo& sortTileInfo)
-{
-    OP_CHECK_IF(tileData == 0, OP_LOGE("TileModeBigSizeOfIdx", "tileData is zero"), return);
-    uint32_t lastDimTileNum = static_cast<uint32_t>((lastAxisNum + tileData - 1) / tileData);
-    uint32_t coreNumNeed = std::min(static_cast<uint32_t>(maxCoreNum), lastDimTileNum);
-    sortTileInfo.coreNumNeed = coreNumNeed;
-    sortTileInfo.lastDimTileNum = lastDimTileNum;
-    sortTileInfo.unsortedDimParallel = 1u;
-    sortTileInfo.numTileDataSize = tileData;
-    sortTileInfo.sortLoopTimes = unsortedDimNum;
-    sortTileInfo.lastDimNeedCore = coreNumNeed;
-    OP_LOGI("RadixSortTilingForAscendC", "Big size mode coreNumNeed=%u sortLoopTimes=%u lastAxisNum=%ld", coreNumNeed,
-        unsortedDimNum, lastAxisNum);
-    OP_LOGI("RadixSortTilingForAscendC", "Big size mode lastDimTileNum=%u unsortedDimParallel=1 lastDimRealCore=%u",
-        lastDimTileNum, coreNumNeed);
+    OP_LOGI("[SortWithIndexTilingForAscendC]", "Small size mode coreNumNeed=%u sortLoopTimes=%u "
+        "lastAxisNum=%ld", coreNumNeed, sortLoopTimes, lastAxisNum);
 }
 
 void PrintTilingDataOfIdx(SortTileInfo& sortTileInfo, SortWithIndexTilingDataSimt& sortTilingData)
@@ -299,76 +211,17 @@ void PrintTilingDataOfIdx(SortTileInfo& sortTileInfo, SortWithIndexTilingDataSim
         "lastDimTileNum is %u, lastDimNeedCore is %u, numTileDataSize is %u, "
         "sortAcApiNeedBufferSize is %u, mergSortAcApiNeedBufferSize is %u, "
         "oneCoreRowNum is %u, outputLastDimValue is %u, tmp ub size is %u, "
-        "keyParams0 is %u, keyParams1 is %u, keyParams2 is %u, keyParams3 is %u, keyParams4 is %u, keyParams5 is %u, ub avalibal size=%lu.",
+        "keyParams0 is %u, keyParams1 is %u, keyParams2 is %u, keyParams3 is %u, keyParams4 is %u, "
+        "keyParams5 is %u, ub avalibal size=%lu.",
         sortTileInfo.coreNumNeed, sortTilingData.get_lastAxisNum(), sortTilingData.get_isInInt32Range(),
         sortTilingData.get_sortLoopTimes(), sortTilingData.get_unsortedDimParallel(),
-        sortTilingData.get_unsortedDimNum(), sortTilingData.get_lastDimTileNum(), sortTilingData.get_lastDimNeedCore(),
-        sortTilingData.get_numTileDataSize(), sortTilingData.get_sortAcApiNeedBufferSize(),
-        sortTilingData.get_mergSortAcApiNeedBufferSize(), sortTilingData.get_oneCoreRowNum(),
-        sortTilingData.get_outputLastDimValue(), sortTilingData.get_tmpUbSize(), sortTilingData.get_keyParams0(), sortTilingData.get_keyParams1(), 
-        sortTilingData.get_keyParams2(), sortTilingData.get_keyParams3(), sortTilingData.get_keyParams4(), sortTilingData.get_keyParams5(), sortTileInfo.ubSize);
-    return;
-}
-
-void ComputeRunTimeWorkSpace(gert::TilingContext *context, SortTileInfo &sortTileInfo)
-{
-    uint32_t dtypeSizeWk = static_cast<uint32_t>(sizeof(int32_t));
-    if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
-        dtypeSizeWk = static_cast<uint32_t>(sizeof(int64_t));
-    }
-    size_t excusiveBinsGmWkSize = static_cast<size_t>(sortTileInfo.keyParams1) * sortTileInfo.keyParams4 * dtypeSizeWk;
-    excusiveBinsGmWkSize = CeilAlign(int64_t(excusiveBinsGmWkSize), int64_t(sortTileInfo.blockUbSize));
-
-    size_t globalHistGmWkSize =
-        static_cast<size_t>(sortTileInfo.keyParams3) * sortTileInfo.keyParams2 * sortTileInfo.keyParams0 * dtypeSizeWk;
-    globalHistGmWkSize = CeilAlign(int64_t(globalHistGmWkSize), int64_t(sortTileInfo.blockUbSize));
-
-    size_t histTileGmWk = static_cast<size_t>(sortTileInfo.lastDimTileNum) * BIN_NUM * sortTileInfo.unsortedDimParallel *
-        sizeof(int16_t) * CONST_2;
-
-    size_t xB8GmWkSize = static_cast<size_t>(sortTileInfo.lastDimTileNum) * sortTileInfo.numTileDataSize *
-        sortTileInfo.unsortedDimParallel;
-    xB8GmWkSize = CeilAlign(int64_t(xB8GmWkSize), int64_t(sortTileInfo.blockUbSize));
-
-    size_t outValueDbWKSize =
-        static_cast<size_t>(sortTileInfo.sortAxisNum) * sortTileInfo.unsortedDimParallel * sortTileInfo.dtypeSize;
-    outValueDbWKSize = CeilAlign(int64_t(outValueDbWKSize), int64_t(sortTileInfo.blockUbSize));
-
-    OP_LOGI("RadixSortTiling",
-        "excusiveBinsGmWkSize %lu, globalHistGmWkSize %lu, , histTileGmWk %lu, xB8GmWkSize %lu, outValueDbWKSize %lu ",
-        excusiveBinsGmWkSize, globalHistGmWkSize, histTileGmWk, xB8GmWkSize, outValueDbWKSize);
-    size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    size_t usrSize = excusiveBinsGmWkSize + globalHistGmWkSize + histTileGmWk + xB8GmWkSize + outValueDbWKSize;
-    userWorkSpaceSize[0] = usrSize + WORK_SPACE_SIZE;
-    return;
-}
-
-void initRadixMoreCoreParameters(gert::TilingContext *context, SortTileInfo &sortTileInfo, uint32_t tileData)
-{
-    AdapteTmpUbSize(sortTileInfo, tileData);
-    uint32_t lastDimTileNum = SortWithIndexCeilDiv(int64_t(sortTileInfo.sortAxisNum), int64_t(tileData));
-    uint32_t ubSizeNum = sortTileInfo.tmpUbSize / static_cast<uint32_t>(sizeof(uint32_t));
-    if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
-        ubSizeNum = sortTileInfo.tmpUbSize / static_cast<uint32_t>(sizeof(int64_t));
-    }
-    
-    uint32_t allNumGloblHist = BIN_NUM * lastDimTileNum * sortTileInfo.dtypeSize * sortTileInfo.unsortedDimParallel;
-    uint32_t allNumExcusiveBin = BIN_NUM * sortTileInfo.dtypeSize * sortTileInfo.unsortedDimParallel;
-    uint32_t oneCoreSize = SortWithIndexCeilDiv(int64_t(allNumGloblHist), int64_t(sortTileInfo.coreNumNeed));
-    sortTileInfo.keyParams5 = std::max(static_cast<int64_t>(oneCoreSize), static_cast<int64_t>(sortTileInfo.blockUbSize));
-    sortTileInfo.keyParams0 = SortWithIndexCeilDiv(int64_t(allNumGloblHist), int64_t(sortTileInfo.keyParams5));
-    sortTileInfo.keyParams3 = SortWithIndexCeilDiv(int64_t(sortTileInfo.keyParams5), int64_t(ubSizeNum));
-    sortTileInfo.keyParams2 = sortTileInfo.keyParams5 > ubSizeNum ? ubSizeNum : sortTileInfo.keyParams5;
-
-    uint32_t oneCoreSize1 = SortWithIndexCeilDiv(int64_t(allNumExcusiveBin), int64_t(sortTileInfo.coreNumNeed));
-    sortTileInfo.keyParams4 = std::max(static_cast<int64_t>(oneCoreSize1), static_cast<int64_t>(sortTileInfo.blockUbSize));
-
-    sortTileInfo.keyParams1 = SortWithIndexCeilDiv(int64_t(allNumExcusiveBin), int64_t(sortTileInfo.keyParams4));
-    OP_LOGI("RadixSortTiling init parameters",
-        "keyParams0=%lu, keyParams1=%lu, keyParams2=%lu, keyParams3=%lu, keyParams4=%lu, keyParams5=%lu, tmpUbSize=%lu, blockUbSize=%u",
-        sortTileInfo.keyParams0, sortTileInfo.keyParams1, sortTileInfo.keyParams2, sortTileInfo.keyParams3, 
-        sortTileInfo.keyParams4, sortTileInfo.keyParams5, sortTileInfo.tmpUbSize, sortTileInfo.blockUbSize);
-    ComputeRunTimeWorkSpace(context, sortTileInfo);
+        sortTilingData.get_unsortedDimNum(), sortTilingData.get_lastDimTileNum(), 
+        sortTilingData.get_lastDimNeedCore(),sortTilingData.get_numTileDataSize(), 
+        sortTilingData.get_sortAcApiNeedBufferSize(),sortTilingData.get_mergSortAcApiNeedBufferSize(), 
+        sortTilingData.get_oneCoreRowNum(), sortTilingData.get_outputLastDimValue(), 
+        sortTilingData.get_tmpUbSize(), sortTilingData.get_keyParams0(), sortTilingData.get_keyParams1(), 
+        sortTilingData.get_keyParams2(), sortTilingData.get_keyParams3(), sortTilingData.get_keyParams4(), 
+        sortTilingData.get_keyParams5(), sortTileInfo.ubSize);
     return;
 }
 
@@ -403,7 +256,7 @@ void SetSortTmpSize1(ge::DataType dataType, uint32_t tileData, bool isDescend, S
     config.hasDstIndex = true;
     uint32_t maxValue = 0, minValue = 0;
     AscendC::GetSortMaxMinTmpSize(srcShape, dataType, ge::DT_UINT32, false, config, maxValue, minValue);
-    OP_LOGI("RadixSortTiling", "api of sort shape is %ld, maxUb is %u", realLen, maxValue);
+    OP_LOGI("[SortWithIndexTilingForAscendC]", "api of sort shape is %ld, maxUb is %u", realLen, maxValue);
     sortTileInfo.tmpUbSize = maxValue;
     return;
 }
@@ -411,8 +264,8 @@ void SetSortTmpSize1(ge::DataType dataType, uint32_t tileData, bool isDescend, S
 uint32_t ComputeRemainUb1(SortTileInfo &sortTileInfo, uint32_t tileData, uint32_t ubExtra, uint32_t tileFactor)
 {
     uint32_t tmpUb = sortTileInfo.ubSize - (ubExtra + tileFactor * tileData);
-    OP_LOGI("RadixSortTiling", "ComputeRemainUb1 ubSize=%u, ubExtra=%lu, tileFactor=%lu, tileData=%lu, tmpUb=%lu.", 
-        sortTileInfo.ubSize, ubExtra, tileFactor, tileData, tmpUb);
+    OP_LOGD("[SortWithIndexTilingForAscendC]", "ComputeRemainUb1 ubSize=%u, ubExtra=%lu, tileFactor=%lu, "
+        "tileData=%lu, tmpUb=%lu.", sortTileInfo.ubSize, ubExtra, tileFactor, tileData, tmpUb);
     return tmpUb;
 }
 
@@ -421,8 +274,8 @@ void AdjTmpUb1(SortTileInfo &sortTileInfo, uint32_t tileData, uint32_t ubExtra, 
     uint32_t remainUbNew = ComputeRemainUb1(sortTileInfo, tileData, ubExtra, tileFactor) - sortTileInfo.tmpUbSize;
     remainUbNew = remainUbNew > sortTileInfo.blockUbSize ? (remainUbNew - sortTileInfo.blockUbSize) : uint32_t(0);
     uint32_t alignUbSize = (remainUbNew / sortTileInfo.blockUbSize) * sortTileInfo.blockUbSize;
-    OP_LOGI("RadixSortTiling", "alignUbSize %u, sortTileInfo.tmpUbSize=%lu, sortTileInfo.blockUbSize=%lu.", 
-        alignUbSize, sortTileInfo.tmpUbSize, sortTileInfo.blockUbSize);
+    OP_LOGD("[SortWithIndexTilingForAscendC]", "alignUbSize %u, sortTileInfo.tmpUbSize=%lu, "
+        "sortTileInfo.blockUbSize=%lu.", alignUbSize, sortTileInfo.tmpUbSize, sortTileInfo.blockUbSize);
     sortTileInfo.tmpUbSize = sortTileInfo.tmpUbSize + alignUbSize; // 剩余的ub都给tmpUbsize
 }
 
@@ -442,7 +295,7 @@ bool NeedAdjTileData1(SortTileInfo &sortTileInfo, uint32_t &tileData, uint32_t l
                      uint32_t tileFactor)
 {
     if (sortTileInfo.unSortDimNum == int64_t(1) && lastDimTileNum == uint32_t(1)) {
-        OP_LOGI("RadixSortTiling", "unSortDimNum and lastDimTileNum is 1");
+        OP_LOGI("[SortWithIndexTilingForAscendC]", "unSortDimNum and lastDimTileNum is 1");
         uint32_t newTileData = CeilDiv1(sortTileInfo.sortAxisNum, int64_t(sortTileInfo.maxCoreNum));
         newTileData = CeilDivMul1<uint32_t>(int64_t(newTileData), int64_t(BIN_NUM));
         tileData = std::max(newTileData, SMALL_TILE_DATA_NUM);
@@ -452,13 +305,14 @@ bool NeedAdjTileData1(SortTileInfo &sortTileInfo, uint32_t &tileData, uint32_t l
     }
     if (sortTileInfo.unSortDimNum == int64_t(1) || (lastDimTileNum >= sortTileInfo.maxCoreNum)) {
         // b为1时，尽量均匀分核，同时保证处理的最小的tile_data为1024
-        OP_LOGI("RadixSortTiling", "unSortDimNum is 1 and lastDimTileNum greater than allCore");
+        OP_LOGI("[SortWithIndexTilingForAscendC]", "unSortDimNum is 1 and lastDimTileNum greater than allCore");
         ComputeTileDataOne1(sortTileInfo, lastDimTileNum, ubExtra, tileData, tileFactor);
         return true;
     }
     if (sortTileInfo.unSortDimNum > int64_t(1) && sortTileInfo.unSortDimNum < int64_t(sortTileInfo.maxCoreNum) &&
         lastDimTileNum == uint32_t(1)) {
-        OP_LOGI("RadixSortTiling", "unSortDimNum greater than 1,and unSortDimNum small and lastDimTileNum is one");
+        OP_LOGI("[SortWithIndexTilingForAscendC]", 
+            "unSortDimNum greater than 1,and unSortDimNum small and lastDimTileNum is one");
         uint32_t hCore = sortTileInfo.maxCoreNum / static_cast<uint32_t>(sortTileInfo.unSortDimNum);
         uint32_t hTileData = static_cast<uint32_t>(sortTileInfo.sortAxisNum) / hCore;
         tileData = CeilDivMul1<uint32_t>(int64_t(hTileData), int64_t(BIN_NUM));
@@ -468,7 +322,7 @@ bool NeedAdjTileData1(SortTileInfo &sortTileInfo, uint32_t &tileData, uint32_t l
     }
     if (sortTileInfo.unSortDimNum > int64_t(1) && lastDimTileNum > uint32_t(1)) {
         // b大于1且h轴循环次数小于总核数，也就是b轴核数大于1
-        OP_LOGI("RadixSortTiling", "unSortDimNum is one, lastDimTileNum greater than one");
+        OP_LOGI("[SortWithIndexTilingForAscendC]", "unSortDimNum is one, lastDimTileNum greater than one");
         int64_t newTileData = sortTileInfo.sortAxisNum / int64_t(lastDimTileNum);
         tileData = CeilDivMul1<uint32_t>(newTileData, int64_t(BIN_NUM));
         lastDimTileNum = CeilDiv1(sortTileInfo.sortAxisNum, int64_t(tileData));
@@ -505,8 +359,8 @@ uint32_t ComputeTileData1(SortTileInfo &sortTileInfo)
 
     uint32_t tileData = (sortTileInfo.ubSize - ubExtra) / tileFactor;
     tileData = (tileData / BIN_NUM) * BIN_NUM;
-    OP_LOGI("RadixSortTiling", "ubExtra=%u, tileFactor=%u, dtypeSize=%u, y2DtypeSize=%lu, tileData=%lu.", 
-        ubExtra, tileFactor, sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, tileData);
+    OP_LOGI("[SortWithIndexTilingForAscendC]", "ubExtra=%u, tileFactor=%u, dtypeSize=%u, y2DtypeSize=%lu, "
+        "tileData=%lu.", ubExtra, tileFactor, sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, tileData);
     uint32_t remainUb = ComputeRemainUb1(sortTileInfo, tileData, ubExtra, tileFactor);
     SetSortTmpSize1(ge::DT_UINT8, tileData, false, sortTileInfo);
 
@@ -518,11 +372,12 @@ uint32_t ComputeTileData1(SortTileInfo &sortTileInfo)
         tmpUbSize = sortTileInfo.tmpUbSize;
     }
     uint32_t lastDimTileNum = CeilDiv1(sortTileInfo.sortAxisNum, int64_t(tileData));
-    OP_LOGI("RadixSortTiling", "tileData %u, lastDimTileNum %u, tmpUbSize %u", tileData, lastDimTileNum, tmpUbSize);
+    OP_LOGI("[SortWithIndexTilingForAscendC]", "tileData %u, lastDimTileNum %u, tmpUbSize %u", tileData, 
+            lastDimTileNum, tmpUbSize);
     bool smallTile =
         (sortTileInfo.sortAxisNum <= static_cast<int64_t>(SMALL_TILE_DATA_NUM)) && lastDimTileNum == uint32_t(1);
     if ((lastDimTileNum % sortTileInfo.maxCoreNum == static_cast<uint32_t>(0)) || smallTile) {
-        OP_LOGI("RadixSortTiling", "lastDimTileNum align or smallTile");
+        OP_LOGI("[SortWithIndexTilingForAscendC]", "lastDimTileNum align or smallTile");
         AdjTmpUb1(sortTileInfo, tileData, ubExtra, tileFactor);
         return tileData;
     }
@@ -558,7 +413,7 @@ void ComputeWorkSpace1(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     outValueDbWKSize = CeilDivMul1<size_t>(int64_t(outValueDbWKSize), int64_t(sortTileInfo.blockUbSize));
     size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
     size_t usrSize = excusiveBinsGmWkSize + globalHistGmWkSize + histTileGmWk + xB8GmWkSize + outValueDbWKSize;
-    OP_LOGI("RadixSortTiling",
+    OP_LOGI("[SortWithIndexTilingForAscendC]",
         "excusiveBinsGmWkSize=%lu, globalHistGmWkSize=%lu, histTileGmWk=%lu,"
         " xB8GmWkSize=%lu, outValueDbWKSize=%lu, usrSize=%lu.",
         excusiveBinsGmWkSize, globalHistGmWkSize, histTileGmWk, xB8GmWkSize, outValueDbWKSize, usrSize);
@@ -566,7 +421,7 @@ void ComputeWorkSpace1(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     return;
 }
 
-void GetRadixSortMoreCoreForSortWithIndex(gert::TilingContext *context, SortTileInfo &sortTileInfo)
+void TileMoreCoreModeOfIdx(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 {
     sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB;
     uint32_t tileData = ComputeTileData1(sortTileInfo);
@@ -574,13 +429,15 @@ void GetRadixSortMoreCoreForSortWithIndex(gert::TilingContext *context, SortTile
     if (sortTileInfo.maxCoreNum <= lastDimTileNum) {
         sortTileInfo.unsortedDimParallel = static_cast<uint32_t>(1);
     } else {
-        sortTileInfo.unsortedDimParallel = lastDimTileNum == 0 ? sortTileInfo.maxCoreNum : sortTileInfo.maxCoreNum / lastDimTileNum;
+        sortTileInfo.unsortedDimParallel = 
+            lastDimTileNum == 0 ? sortTileInfo.maxCoreNum : sortTileInfo.maxCoreNum / lastDimTileNum;
         if (sortTileInfo.unSortDimNum < static_cast<int64_t>(sortTileInfo.unsortedDimParallel)) {
             sortTileInfo.unsortedDimParallel = static_cast<uint32_t>(sortTileInfo.unSortDimNum);
         }
     }
     sortTileInfo.numTileDataSize = tileData;
-    sortTileInfo.sortLoopTimes = CeilDiv1(int64_t(sortTileInfo.unSortDimNum), int64_t(sortTileInfo.unsortedDimParallel));
+    sortTileInfo.sortLoopTimes = 
+        CeilDiv1(int64_t(sortTileInfo.unSortDimNum), int64_t(sortTileInfo.unsortedDimParallel));
     sortTileInfo.lastDimNeedCore = std::min(sortTileInfo.maxCoreNum, lastDimTileNum);
     sortTileInfo.coreNumNeed = sortTileInfo.unsortedDimParallel * sortTileInfo.lastDimNeedCore;
     sortTileInfo.lastDimTileNum = lastDimTileNum;
@@ -610,14 +467,16 @@ void GetRadixSortMoreCoreForSortWithIndex(gert::TilingContext *context, SortTile
 
 ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCoreNum)
 {
-    OP_LOGI("RadixSortTilingForAscendC", "RadixSortTIling start");
+    OP_LOGI("[SortWithIndexTilingForAscendC]", "RadixSortTIling start");
     SortWithIndexTilingDataSimt sortTilingData;
-    const gert::Shape inputShape = Ops::Math::OpTiling::EnsureNotScalar(context->GetInputShape(0)->GetStorageShape());
+    const gert::Shape inputShape = 
+        Ops::Math::OpTiling::EnsureNotScalar(context->GetInputShape(0)->GetStorageShape());
     auto dataType = context->GetInputDesc(0)->GetDataType();
     // out index type
     auto y2DType = context->GetOutputDesc(1)->GetDataType();
 
-    OP_CHECK_IF(tilingDataTypeKeyMap.count(dataType) == 0, OP_LOGE(context->GetNodeName(), "Not support data type"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(tilingDataTypeKeyMap.count(dataType) == 0, 
+        OP_LOGE(context->GetNodeName(), "Not support data type"), return ge::GRAPH_FAILED);
     auto tilingKey = tilingDataTypeKeyMap.find(dataType)->second;
     std::string opType(context->GetNodeType());
 
@@ -626,10 +485,10 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF(ubSize <= static_cast<uint64_t>(SIMT_UB),
-        OP_LOGE(context->GetNodeName(), "block total ub size must greater than simtUb, but is %lu", ubSize),
-        return ge::GRAPH_FAILED);
+        OP_LOGE(context->GetNodeName(), "block total ub size must greater than simtUb, "
+        "but is %lu", ubSize), return ge::GRAPH_FAILED);
 
-    OP_LOGW("RadixSortTilingForAscendC", "Get op_type[%s]", opType.c_str());
+    OP_LOGW("[SortWithIndexTilingForAscendC]", "Get op_type[%s]", opType.c_str());
 
     auto const attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
@@ -648,13 +507,13 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     sortTilingData.set_isInInt32Range(isInInt32Range);
 
     uint32_t tileData = TILE_DATA_NUM;
-    if (dataType == ge::DT_UINT64 || dataType == ge::DT_INT64 || y2DType == ge::DT_UINT64 || y2DType == ge::DT_INT64) {
-        tileData = SMALL_TILE_DATA_NUM;
+    if (dataType == ge::DT_UINT64 || dataType == ge::DT_INT64) {
+        tileData = TILE_DATA_NUM_B64;
     } else {
         tileData = TILE_DATA_NUM;
     }
-    OP_LOGI("[isInInt32Range]", "sortAxisNum: %ld, int32Max: %ld, isInInt32Range: %u, tileData:%u, ubSize=%lu.", 
-        sortAxisNum, int32Max, isInInt32Range, tileData, ubSize);
+    OP_LOGI("[SortWithIndexTilingForAscendC]", "sortAxisNum: %ld, int32Max: %ld, isInInt32Range: %u, "
+        "tileData:%u, ubSize=%lu.", sortAxisNum, int32Max, isInInt32Range, tileData, ubSize);
 
     SortTileInfo sortTileInfo;
     // ub max space
@@ -672,7 +531,6 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     sortTileInfo.isDescend = isDescending;
     sortTileInfo.numTileDataSize = tileData;
 
-    const uint32_t halfSortedDimData = (tileData * static_cast<uint32_t>(maxCoreNum));
     // 设置高级api tmpUbSize需要的空间
     SetSortTmpSizeOfIdx(dataType, sortAxisNum, tileData, *isDescending, true, sortTilingData, sortTileInfo);
     if (sortAxisNum <= SMALL_SORT_MAX_DATA_SIZE && optDataTypeBitMap.count(dataType) != 0) {
@@ -681,20 +539,14 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
         TileModeSmallSizeOptimOfIdx(unSortDimNum, maxCoreNum, sortAxisNum, tileDataS, sortTileInfo);
         SetMergeSortTmpSizeOfIdx(context, dataType, sortAxisNum, sortTilingData);
         tilingKey += MERGE_SORT_TILING_OFFSET;
-        OP_LOGI("[sortWithIndex]", "radix sort merge sort cast, sortTileInfo.ubSize=%lu.", sortTileInfo.ubSize);
     } else if (sortAxisNum <= static_cast<int64_t>(tileData)) {
         TileModeSmallSizeOfIdx(context, unSortDimNum, maxCoreNum, sortAxisNum, sortTileInfo);
-    } else if (sortAxisNum <= static_cast<int64_t>(halfSortedDimData)) {
-        TileModeMediumSizeOfIdx(unSortDimNum, maxCoreNum, sortAxisNum, tileData, sortTileInfo);
-        initRadixMoreCoreParameters(context, sortTileInfo, tileData);
     } else {
-        // set api tmp ub size
-        //TileModeBigSizeOfIdx(unSortDimNum, maxCoreNum, sortAxisNum, tileData, sortTileInfo);
-        //initRadixMoreCoreParameters(context, sortTileInfo, tileData);
-        OP_LOGI("[sortWithIndex]", "radix sort with index more core model.");
-        GetRadixSortMoreCoreForSortWithIndex(context, sortTileInfo);
+        // more core radix sort case
+        TileMoreCoreModeOfIdx(context, sortTileInfo);
     }
-    OP_LOGI("[sortWithIndex]", "ubSize: %ld, ubAglinSize: %ld, dtypeSize: %u, y2DtypeSize=%u, sortTileInfo.ubSize=%u, maxCoreNum=%lu.", ubSize, blockUbAglinSize, 
+    OP_LOGI("[SortWithIndexTilingForAscendC]", "ubSize: %ld, ubAglinSize: %ld, dtypeSize: %u, y2DtypeSize=%u,"
+        " sortTileInfo.ubSize=%u, maxCoreNum=%lu.", ubSize, blockUbAglinSize, 
         sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, sortTileInfo.ubSize, maxCoreNum);
 
     context->SetTilingKey(tilingKey);
