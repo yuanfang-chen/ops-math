@@ -33,9 +33,9 @@ namespace ge {
 *     shape of mask should be 1D.
 *     dtype of mask should be uint8 or bool.
 *     value of shape should met the following algorithm:
-*     value = (size(x) + 128 - 1) // 128 * 128 // 8
+*     value = value = ((size(x) + 127) / 128) * 128 / 8.
 * @li keep_prob: A mutable Tensor.Must met all of the following rules:
-*     shape of "keep_prob" should be (1,) or [1,].
+*     shape of "keep_prob" should be (1,).
 *     Has the same type as "x" . \n
 
 * @par Outputs:
