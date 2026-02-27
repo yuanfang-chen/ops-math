@@ -29,6 +29,8 @@
 
 #define FAILED -1
 #define SUCCESS 0
+#define DEFAULT_DATA_SIZE 4
+#define GEN_ONES_DATA_FLOAT32_GENERATOR(ORIG_VAL, IDX) ORIG_VAL + (IDX % 3) * 0.4f;
 
 using namespace ge;
 using std::map;
@@ -103,13 +105,9 @@ string GetTime()
 
 uint32_t GetDataTypeSize(DataType dt)
 {
-    if (dt == ge::DT_FLOAT)
-        return 4;
-    if (dt == ge::DT_FLOAT16)
-        return 2;
-    if (dt == ge::DT_BF16)
-        return 2;
-    return 4;
+    uint32_t dataTypeSize;
+    const bool ret = ge::TypeUtils::GetDataTypeSize(dt, dataTypeSize);
+    return ret ? dataTypeSize : DEFAULT_DATA_SIZE;
 }
 
 int32_t GenOnesDataFloat32(vector<int64_t> shapes, Tensor& input_tensor, TensorDesc& input_tensor_desc, float value)
@@ -121,9 +119,9 @@ int32_t GenOnesDataFloat32(vector<int64_t> shapes, Tensor& input_tensor, TensorD
     }
     uint32_t data_len = size * 4;
     float* pData = new (std::nothrow) float[size];
-
     for (size_t i = 0; i < size; ++i) {
-        pData[i] = value + (i % 3) * 0.4f; // 让数据更有意义
+        // make data meaningful
+        pData[i] = GEN_ONES_DATA_FLOAT32_GENERATOR(value, idx);
     }
     input_tensor = Tensor(input_tensor_desc, (uint8_t*)pData, data_len);
     return SUCCESS;

@@ -52,7 +52,11 @@ public:
                 SumFP32ResInGMFinalAxeBigSize<T2>(curDstStart, i, this->tasksOnce, this->workspaceT2SumRes); 
             } else {
                 SumFP32ResInGMFinalAxeBigSize<T1>(curDstStart, i, this->tasksOnce, this->dstGlobal);
+<<<<<<< HEAD
             }   
+=======
+            }
+>>>>>>> upstream/clean
         }
         if (this->tail > 0) {
             this->tasksOnce = this->tail;

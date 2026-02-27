@@ -145,8 +145,8 @@ static ge::graphStatus Tiling4ConcatDV2(gert::TilingContext* context)
     tiling.set_eleTailCore(tilingdata.eleTailCore);
     tiling.set_ubLoopTail(tilingdata.ubLoopTail);
     tiling.set_sameDimSize(sameDimSize);
-    tiling.set_endTensorIdx(endTensorIdx);
-    tiling.set_endTensorOffset(endTensorOffset);
+    tiling.set_endTensorIdx(&endTensorIdx[0]);
+    tiling.set_endTensorOffset(&endTensorOffset[0]);
     context->SetTilingKey(TILING_KEY);
     ConcatDV2PrintParam(context, tiling);
     size_t* workspaceSize = context->GetWorkspaceSizes(1);
