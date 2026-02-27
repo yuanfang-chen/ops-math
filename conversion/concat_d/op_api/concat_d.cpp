@@ -89,10 +89,10 @@ aclTensor* ConcatD(const aclTensorList* inputs, int64_t dim, aclOpExecutor* exec
 {
     L0_DFX(ConcatD, inputs, dim);
     auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
-    size_t catMaxInputSize = (IsRegBase(npuArch)) ? NUM_512 : 32;
+    size_t catMaxInputSize = (IsRegBase(npuArch)) ? NUM_512 : NUM_32;
 
     if (IsSupportConcatDV2(inputs, dim)) {
-        catMaxInputSize = 512;
+        catMaxInputSize = NUM_512;
     }
 
     if (inputs->Size() == 0 || inputs->Size() > catMaxInputSize) {
