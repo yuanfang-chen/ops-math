@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set(SUPPORT_COMPUTE_UNIT "ascend310p" "ascend910_93" "ascend910b" "ascend950")
+set(SUPPORT_COMPUTE_UNIT "ascend310p" "ascend910_93" "ascend910b" "ascend950" "mc62cm12a")
 set(SUPPORT_TILING_DIR "arch32" "arch32" "arch32" "arch35")
 
 add_all_modules_sources(OPTYPE div ACLNNTYPE aclnn_exclude
