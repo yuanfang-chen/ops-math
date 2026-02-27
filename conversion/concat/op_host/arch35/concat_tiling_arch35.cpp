@@ -859,7 +859,7 @@ static ge::graphStatus PreProcessForFP4(ConcatTilingParam& param){
             param.strideList[i] /= FP4_TO_B8_RATIO;
         }
     }
-    param.leastCopyNumber = MIN_RESERVED_SIZE / param.dtypesize;
+    param.leastCopyNumber = MIN_RESERVED_SIZE / param.dtypeSize;
     param.everyBlockNumber = BLOCK_SIZE / param.dtypeSize;
     param.dtypeSize = B8_BYTES;
     param.orgDtypeSize = B8_BYTES;
@@ -1085,7 +1085,7 @@ inline static ge::graphStatus DoTiling(gert::TilingContext* context, ConcatTilin
         return ge::GRAPH_SUCCESS;
     }
     // FP4预处理
-    if(param.orgDtypeSSize == B4_BYTES){
+    if(param.orgDtypeSize == B4_BYTES){
         OP_CHECK_IF(
             PreProcessForFP4(param) != ge::GRAPH_SUCCESS,
             OP_LOGE(context->GetNodeName(), "check PreProcessForFP4 failed"), return ge::GRAPH_FAILED);
