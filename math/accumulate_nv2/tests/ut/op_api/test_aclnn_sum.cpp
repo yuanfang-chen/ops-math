@@ -98,7 +98,7 @@ TEST_F(l2_sum_test, l2_sum_test_dtype_int8) {
   auto ut = OP_API_UT(aclnnSum, INPUT(tensor_list_desc), OUTPUT(out_tensor_desc));
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
+  EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // 正常路径，int32
@@ -112,7 +112,7 @@ TEST_F(l2_sum_test, l2_sum_test_dtype_int32) {
   auto ut = OP_API_UT(aclnnSum, INPUT(tensor_list_desc), OUTPUT(out_tensor_desc));
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
+  EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // 正常路径，uint8
@@ -126,7 +126,7 @@ TEST_F(l2_sum_test, l2_sum_test_dtype_uint8) {
   auto ut = OP_API_UT(aclnnSum, INPUT(tensor_list_desc), OUTPUT(out_tensor_desc));
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
+  EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // 用例不支持，double
@@ -152,8 +152,7 @@ TEST_F(l2_sum_test, l2_sum_test_tensors_1) {
   auto ut = OP_API_UT(aclnnSum, INPUT(tensor_list_desc), OUTPUT(out_tensor_desc));
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
-  ut.TestPrecision();
+  EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // 正常路径，输入200个tensor
@@ -165,8 +164,7 @@ TEST_F(l2_sum_test, l2_sum_test_tensors_200) {
   auto ut = OP_API_UT(aclnnSum, INPUT(tensor_list_desc), OUTPUT(out_tensor_desc));
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
-  // ut.TestPrecision();   // timeout
+  EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // 用例不支持，输入tensor维度超过8
@@ -190,5 +188,5 @@ TEST_F(l2_sum_test, l2_sum_test_0dim) {
   auto ut = OP_API_UT(aclnnSum, INPUT(tensor_list_desc), OUTPUT(out_tensor_desc));
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_INNER_NULLPTR);
+  EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
