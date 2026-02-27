@@ -49,6 +49,7 @@ ge::graphStatus DoTiling(gert::TilingContext* context, uint64_t& tilingKey,
     return ge::GRAPH_SUCCESS;
 }
 
+namespace {
 // 定义数据类型组合结构体
 struct DtypeCombination {
     ge::DataType input0;
@@ -132,29 +133,11 @@ const std::unordered_map<DtypeCombination, TilingFunc, DtypeCombinationHash> DTY
          return DoTiling<MulOp<int32_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
      }},
     {{ge::DT_INT64, ge::DT_INT64, ge::DT_INT64},
-     [](MulTiling* tiling) {
-         OP_LOGD("MulTiling", "Enter no cast branch.");
-         return DoTiling<MulOp<int64_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
-    {{ge::DT_INT16, ge::DT_INT16, ge::DT_INT16},
-     [](MulTiling* tiling) {
-         OP_LOGD("MulTiling", "Enter no cast branch.");
-         return DoTiling<MulOp<int16_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
-    {{ge::DT_DOUBLE, ge::DT_DOUBLE, ge::DT_DOUBLE},
-     [](MulTiling* tiling) {
-         OP_LOGD("MulTiling", "Enter double branch.");
-         return DoTiling<MulDoubleOp<double>::OpDag>(tiling->GetContext(), tiling->tilingKey_, DCACHE_SIZE, 0);
-     }},
-    {{ge::DT_COMPLEX32, ge::DT_COMPLEX32, ge::DT_COMPLEX32},
-     [](MulTiling* tiling) {
-         OP_LOGD("MulTiling", "Enter complex32 branch.");
-         return DoTiling<MulComplex32Op<int32_t, int64_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }},
-    {{ge::DT_COMPLEX64, ge::DT_COMPLEX64, ge::DT_COMPLEX64}, [](MulTiling* tiling) {
-         OP_LOGD("MulTiling", "Enter complex64 branch.");
-         return DoTiling<MulOp<int64_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
-     }}};
+      [](MulTiling* tiling) {
+          OP_LOGD("MulTiling", "Enter complex64 branch.");
+          return DoTiling<MulOp<int64_t>::OpDag>(tiling->GetContext(), tiling->tilingKey_);
+      }}};
+}
 
 ge::graphStatus MulTiling::GetShapeAttrsInfo() {
     return ge::GRAPH_SUCCESS;
