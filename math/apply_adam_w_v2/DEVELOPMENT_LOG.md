@@ -7,7 +7,7 @@
 |------|------|
 | **算子名称** | ApplyAdamWV2 |
 | **开发开始时间** | 2026-02-26 20:55 |
-| **最后更新时间** | 2026-02-27 16:40 |
+| **最后更新时间** | 2026-02-27 17:30 |
 | **算子目录** | ops-math/math/apply_adam_w_v2 |
 | **目标芯片** | ascend910b |
 | **参考算子** | ops-nn/optim/apply_adam_w/ |
@@ -17,9 +17,9 @@
 | 项目 | 状态 |
 |------|------|
 | **当前阶段** | 第二阶段-开发 |
-| **当前子阶段** | Phase 1 编译验证通过 |
+| **当前子阶段** | Phase 1 ST测试用例开发完成 |
 | **当前 Phase** | Phase 1 |
-| **当前任务** | ST测试用例开发 |
+| **当前任务** | 运行ST测试验证功能 |
 
 ## 开发进度跟踪
 
@@ -40,7 +40,7 @@
 ### 第二阶段 Phase 进度
 | Phase | 状态 | 开始时间 | 完成时间 | 轨道A：算子开发 | 轨道B：ST用例 | 汇合验证 |
 |-------|------|----------|----------|---------------|-------------|---------|
-| Phase 1：基础功能 | ✅ 已完成 | 2026-02-26 21:10 | 2026-02-27 16:35 | ✅ 编译成功 | ⬜ 待开发 | ⬜ |
+| Phase 1：基础功能 | ✅ 已完成 | 2026-02-26 21:10 | 2026-02-27 17:30 | ✅ 编译成功 | ✅ ST用例开发完成 | ⬜ 待验证 |
 | Phase 2：功能完善 | ⬜ 未开始 | - | - | ⬜ | ⬜ | ⬜ |
 | Phase 3：性能优化 | ⬜ 未开始 | - | - | ⬜ | ⬜ | ⬜ |
 
@@ -63,6 +63,10 @@
 - `op_api/aclnn_apply_adam_w_v2.h` - ACLNN头文件
 - `op_api/apply_adam_w_v2.cpp` - L0接口实现
 - `op_api/apply_adam_w_v2.h` - L0接口头文件
+
+### ST测试用例（Phase 1 L0级别）
+- `tests/st/aclnnApplyAdamWV2/executor_aclnnApplyAdamWV2.py` - ST测试执行器
+- `tests/st/aclnnApplyAdamWV2/all_aclnnApplyAdamWV2.json` - L0测试用例（8个用例）
 
 ## TilingKey 规划
 
@@ -106,7 +110,7 @@
 
 ## 下一步计划
 
-1. **开发 ST 测试用例** - 验证算子功能正确性
+1. **运行 ST 测试** - 验证算子功能正确性
 2. **UT 测试用例开发** - 验证 Host 端参数校验逻辑
 3. **精度验证** - 与参考实现对比
 4. **性能优化**（Phase 3）
@@ -114,6 +118,42 @@
 ---
 
 ## 开发记录
+
+### 2026-02-27 17:30 - ST 测试用例开发完成
+
+**当前阶段**：第二阶段-开发 / Phase 1 ST测试用例开发完成
+
+**本次会话完成工作**：
+1. ✅ 创建 ST 测试目录结构
+   ```
+   tests/st/aclnnApplyAdamWV2/
+   ├── executor_aclnnApplyAdamWV2.py    # ST测试执行器
+   └── all_aclnnApplyAdamWV2.json       # L0测试用例
+   ```
+
+2. ✅ 实现 ST 测试执行器
+   - `ascend_method_torch_adamw_v2`：PyTorch golden 实现
+   - `aclnn_apply_adam_w_v2`：ACLNN 接口适配
+   - AdamW 优化器 golden 计算逻辑
+
+3. ✅ 创建 L0 级别测试用例（8个）
+   | ID | 数据类型 | Shape | amsgrad | maximize | 测试目的 |
+   |----|----------|-------|---------|----------|----------|
+   | 0 | FP32 | [1024] | false | false | 基础功能验证 |
+   | 1 | FP16 | [1024] | false | false | FP16基础功能 |
+   | 2 | BF16 | [1024] | false | false | BF16基础功能 |
+   | 3 | FP32 | [1024] | true | false | AMSGrad模式 |
+   | 4 | FP32 | [1024] | false | true | maximize模式 |
+   | 5 | FP32 | [64, 64] | false | false | 多维Shape |
+   | 6 | FP32 | [16, 16, 16] | false | false | 3维Shape |
+   | 7 | FP32 | [512] | true | true | 全参数组合 |
+
+**状态**：⏸️ 已暂停，等待运行测试验证
+
+**下次继续**：
+1. 运行 ST 测试验证功能
+2. 修复可能存在的问题
+3. 开发 UT 测试用例
 
 ### 2026-02-27 16:40 - Phase 1 编译成功
 
