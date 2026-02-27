@@ -74,8 +74,8 @@ __aicore__ inline void DynPartWithHMC<T, isSingleW>::Process()
 {
     int32_t partLpCnt = tdPtr_->numPartitions / NUM_PARTITION_UNIT;
     int32_t partLeft = tdPtr_->numPartitions % NUM_PARTITION_UNIT;
+    int32_t begPart = pLpIdx * NUM_PARTITION_UNIT;
     for (int32_t pLpIdx = 0; pLpIdx < partLpCnt; ++pLpIdx) {
-        int32_t begPart = pLpIdx * NUM_PARTITION_UNIT;
         int32_t endPart = (pLpIdx + 1) * NUM_PARTITION_UNIT;
         CalcPartBase(begPart, endPart);
         if constexpr (!isSingleW) {
