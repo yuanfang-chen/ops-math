@@ -357,9 +357,11 @@ void BroadcastToTilingAscendC::GetMCTilingInfo()
     uint32_t bAxisWeight = CalcAxisWeight(bLpCnt);
     uint32_t uAxisWeight = CalcAxisWeight(uLpCnt);
     uint32_t maxWeight = std::max(aAxisWeight, std::max(bAxisWeight, uAxisWeight));
+    OP_LOGI("aAxisLen_","aAxisLen_: %ld,bAxisLen_: %ld,uAxisLen_: %ld,uLpCnt: %ld,aAxisWeight: %ld,bAxisWeight: %ld,uAxisWeight: %ld,maxWeight: %ld,",aAxisLen_,bAxisLen_,uAxisLen_,uLpCnt,aAxisWeight,bAxisWeight,uAxisWeight,maxWeight);
     if (maxWeight == aAxisWeight) {
         blockAxis_ = 0;
         usedCoreCnt_ = Ops::Base::CeilDiv(aLpCnt, Ops::Base::CeilDiv(aLpCnt, coreNum_));
+        OP_LOGI("usedCoreCnt_1","usedCoreCnt_: %ld,",usedCoreCnt_);
         ntcALen_ = Ops::Base::CeilDiv(aLpCnt, usedCoreCnt_);
         tcALen_ = aAxisLen_ - ntcALen_ * (usedCoreCnt_ - 1);
         ntcBLen_ = bAxisLen_;
@@ -369,6 +371,7 @@ void BroadcastToTilingAscendC::GetMCTilingInfo()
     } else if (maxWeight == uAxisWeight) {
         blockAxis_ = nTwo;
         usedCoreCnt_ = Ops::Base::CeilDiv(uLpCnt, Ops::Base::CeilDiv(uLpCnt, coreNum_));
+        OP_LOGI("usedCoreCnt_2","usedCoreCnt_: %ld,",usedCoreCnt_);
         ntcULen_ = Ops::Base::CeilDiv(uLpCnt, usedCoreCnt_) * uLpUnit_;
         tcULen_ = uAxisLen_ - ntcULen_ * (usedCoreCnt_ - 1);
         ntcALen_ = aAxisLen_;
@@ -378,6 +381,7 @@ void BroadcastToTilingAscendC::GetMCTilingInfo()
     } else {
         blockAxis_ = 1;
         usedCoreCnt_ = Ops::Base::CeilDiv(bLpCnt, Ops::Base::CeilDiv(bLpCnt, coreNum_));
+        OP_LOGI("usedCoreCnt_2","usedCoreCnt_: %ld,",usedCoreCnt_);
         ntcBLen_ = Ops::Base::CeilDiv(bLpCnt, usedCoreCnt_);
         tcBLen_ = bAxisLen_ - ntcBLen_ * (usedCoreCnt_ - 1);
         ntcALen_ = aAxisLen_;
@@ -411,6 +415,7 @@ int64_t BroadcastToTilingAscendC::UpdateTensorSize(int64_t tensorSize)
 void BroadcastToTilingAscendC::UpdateDimSize(int64_t& aDims, int64_t& bDims, int64_t& brwAxis, int64_t& outLastDim)
 {
     while (outLastDim < minTensorSize_ && brwAxis > 0) {
+        OP_LOGI("UpdateDimSize", "aDims: %ld, bDims: %ld, brwAxis: %ld, outLastDim: %ld,outLastDim: %ld",aDims,bDims,brwAxis,outLastDim,minTensorSize_);
         brwAxis--;
         aDims /= inShapePtr_->GetDim(brwAxis);
         if (abInfo_[brwAxis]) {
@@ -454,6 +459,7 @@ int64_t BroadcastToTilingAscendC::CalcTensorSize4Brwd(int64_t aDims, int64_t bDi
     auto dimNum = outShapePtr_->GetDimNum();
     auto lastDimSize = outShapePtr_->GetDim(dimNum - 1);
     int64_t rDimSize = CalcDimSize(outShapePtr_, brwAxis + 1, dimNum);
+    OP_LOGI("rDimSize", "rDimSize: %ld",rDimSize);
     if (rDimSize >= maxTensorSize_) {
         tmpTensorSize = maxTensorSize_;
     } else if (!abInfo_[dimNum - 1] && lastDimSize > ubSize_ / dtypeSize_ / nTwo / nTwo) {
@@ -466,8 +472,11 @@ int64_t BroadcastToTilingAscendC::CalcTensorSize4Brwd(int64_t aDims, int64_t bDi
         } else {
             brwSize = Ops::Base::CeilDiv(aDims * uAxis, coreNum_);
         }
+        OP_LOGI("brwSize", "brwSize: %ld",brwSize);
         brwSize = std::min(maxTensorSize_ / rDimSize, brwSize);
+        OP_LOGI("brwSize1", "brwSize1: %ld",brwSize);
         AdjustBrwdSize(brwSize, uAxis);
+        OP_LOGI("brwSize2", "brwSize2: %ld",brwSize);
         tmpTensorSize = Ops::Base::CeilAlign(brwSize * rDimSize, minTensorSize_);
     }
     return tmpTensorSize;
@@ -501,7 +510,8 @@ void BroadcastToTilingAscendC::CalcTensorSize()
     auto aDims = inShapePtr_->GetShapeSize() / inLastDim;
     auto bDims = outShapePtr_->GetShapeSize() / aDims / outLastDim;
     bool isBrwd = false;
-
+    OP_LOGI("maxTensorSize_1", "maxTensorSize_1: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_1", "minTensorSize_1: %ld",minTensorSize_);
     int64_t ubGate = maxTensorSize_ / nTwo / nTwo;
     isDMABrcA_ =
         (dimNum > 1 && (nTwo * outLastDim <= LAST_DIM_GATE || (outLastDim == LAST_DIM_GATE / nTwo + 1 &&
@@ -513,25 +523,32 @@ void BroadcastToTilingAscendC::CalcTensorSize()
         tmpTensorSize = std::min(ubGate * nTwo, MAX_TENSOR_SIZE);
     }
     maxTensorSize_ = tmpTensorSize;
-
+    OP_LOGI("maxTensorSize_2", "maxTensorSize_2: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_2", "minTensorSize_2: %ld",minTensorSize_);
     if (dimNum == 1) {
         tmpTensorSize = Ops::Base::CeilDiv(Ops::Base::CeilDiv(outLastDim, minTensorSize_), coreNum_) * minTensorSize_;
         tensorSize_ = UpdateTensorSize(tmpTensorSize);
         return;
     }
-
+    OP_LOGI("maxTensorSize_3", "maxTensorSize_3: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_3", "minTensorSize_3: %ld",minTensorSize_);
     int64_t brwAxis = int64_t(dimNum) - 1;
     UpdateDimSize(aDims, bDims, brwAxis, outLastDim);
     if (outLastDim >= minTensorSize_) {
         CheckBrwd(aDims, bDims, brwAxis, isBrwd);
+        OP_LOGI("aDims, bDims, brwAxis, isBrwd", "aDims: %ld, bDims: %ld, brwAxis: %ld, isBrwd: %ld",aDims, bDims, brwAxis, isBrwd);
         if (isBrwd) {
             tmpTensorSize = CalcTensorSize4Brwd(aDims, bDims, brwAxis);
+            OP_LOGI("aDims, bDims, brwAxis, isBrwd1", "aDims: %ld, bDims: %ld, brwAxis: %ld, isBrwd: %ld",aDims, bDims, brwAxis, isBrwd);
         } else {
             tmpTensorSize = CalcTensorSize4NBrwd(aDims, bDims, outLastDim);
+            OP_LOGI("aDims, bDims, brwAxis, isBrwd2", "aDims: %ld, bDims: %ld, brwAxis: %ld, isBrwd: %ld",aDims, bDims, brwAxis, isBrwd);
         }
         tensorSize_ = UpdateTensorSize(tmpTensorSize);
         return;
     }
+    OP_LOGI("maxTensorSize_4", "maxTensorSize_4: %ld",maxTensorSize_);
+    OP_LOGI("minTensorSize_4", "minTensorSize_4: %ld",minTensorSize_);
     tensorSize_ = minTensorSize_;
 }
 
@@ -572,14 +589,20 @@ void BroadcastToTilingAscendC::CalcTilingData()
 ge::graphStatus BroadcastToTilingAscendC::SetBlockCnt()
 {
     int64_t maxMC = coreNum_ / usedCoreCnt_;
+    OP_LOGI("usedCoreCnt_","usedCoreCnt_: %ld,maxMC:%ld,coreNum_:%ld",usedCoreCnt_,maxMC,coreNum_);
     int64_t uLpCnt = Ops::Base::CeilDiv(ntcULen_, uLpUnit_);
+    OP_LOGI("uLpCnt","uLpCnt: %ld",uLpCnt);
     if (usedCoreCnt_ <= coreNum_ / nTwo &&
         (blockAxis_ != nTwo && ntcULen_ > uLpUnit_ && (uLpCnt >= ntcBLen_ || blockAxis_ == 1))) {
         doubleMode_ = nTwo;
+        OP_LOGI("nTwo1","nTwo: %ld,maxMC:%ld,uLpCnt:%ld,dFactor_:%ld",usedCoreCnt_,maxMC,coreNum_,dFactor_);
         dFactor_ = Ops::Base::CeilDiv(uLpCnt, Ops::Base::CeilDiv(uLpCnt, std::min(maxMC, uLpCnt)));
+        OP_LOGI("dFactor_1","dFactor_: %ld",dFactor_);
     } else if (usedCoreCnt_ <= coreNum_ / nTwo && (blockAxis_ != 1 && ntcBLen_ > 1)) {
         doubleMode_ = 1;
+        OP_LOGI("nTwo2","nTwo: %ld,maxMC:%ld,uLpCnt:%ld,dFactor_:%ld",usedCoreCnt_,maxMC,coreNum_,dFactor_);
         dFactor_ = Ops::Base::CeilDiv(ntcBLen_, Ops::Base::CeilDiv(ntcBLen_, std::min(maxMC, ntcBLen_)));
+        OP_LOGI("dFactor_2","dFactor_: %ld",dFactor_);
     }
     return context_->SetBlockDim(usedCoreCnt_ * dFactor_);
 }

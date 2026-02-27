@@ -116,7 +116,10 @@ public:
                                             "Block size:%ld, Cache line:%ld, VL size:%ld.",
                                             coreNum_, ubSize_, blockSize_, cacheLine_, vlSize_),
             return ge::GRAPH_FAILED);
-
+        OP_LOGI(context_->GetNodeName(),
+                                            "BroadcastTo GetHardwareInfo Failed, Core count:%ld, UB size:%ld, "
+                                            "Block size:%ld, Cache line:%ld, VL size:%ld.",
+                                            coreNum_, ubSize_, blockSize_, cacheLine_, vlSize_);
         auto dtype = context_->GetInputDesc(0)->GetDataType();
         dtypeSize_ = GetSizeByDataType(dtype);
         OP_LOGI(context_->GetNodeName(), "The ub size is: %ld", ubSize_);
