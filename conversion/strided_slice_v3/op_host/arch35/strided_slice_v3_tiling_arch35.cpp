@@ -497,6 +497,7 @@ static void PositiveAxisImpl(int32_t inputDims, const gert::Tensor* axesTensor, 
             newAxes.push_back(value + inputDims);
         }
     }
+    OP_LOGD(OP_NAME.c_str(), "get newAxes value:%s", Ops::Base::ToString(newAxes).c_str());
     return;
 }
 
