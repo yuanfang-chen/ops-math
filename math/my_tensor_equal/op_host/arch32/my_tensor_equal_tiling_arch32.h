@@ -38,6 +38,7 @@ const static int64_t WORKSPACE_SAVE_SIZE = 32;
 const static int64_t EMPTY_SHAPE_TILINGKEY = 101;
 const static int64_t DIFFER_SHAPE_TILINGKEY = 111;
 const static int64_t NORMAL_SHAPE_TILINGKEY = 121;
+const static int64_t MAX_REDUCE_LENGTH = 65535;
 
 const std::set<ge::DataType> INPUT_SUPPORT_DTYPE_SET = {
     ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16, ge::DT_BOOL,
