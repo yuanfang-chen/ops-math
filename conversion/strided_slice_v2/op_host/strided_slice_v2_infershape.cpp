@@ -51,13 +51,14 @@ static int64_t CalcMaxShapeSize(int64_t begin_shape_size, int64_t end_shape_size
 }
 
 template <typename T>
-static void PositiveAxisImpl(int32_t inputDims, const gert::Tensor* axesTensor, std::vector<int64_t>& newAxes)
+static ge::graphStatus PositiveAxisImpl(
+    int32_t inputDims, const gert::Tensor* axesTensor, std::vector<int64_t>& newAxes)
 {
     int32_t axesSize = static_cast<int32_t>(axesTensor->GetShapeSize());
     const T* data = axesTensor->GetData<T>();
     if (data == nullptr) {
         OP_LOGE(OP_NAME, "Failed to get tensor data, data is null.");
-        return;
+        return ge::GRAPH_FAILED;
     }
     for (int32_t i = 0; i < axesSize; i++) {
         int32_t value = static_cast<int32_t>(data[i]);
@@ -65,25 +66,33 @@ static void PositiveAxisImpl(int32_t inputDims, const gert::Tensor* axesTensor, 
             newAxes.push_back(value);
         } else if (value < 0 && value >= -inputDims) {
             newAxes.push_back(value + inputDims);
+        } else {
+            OP_LOGE(OP_NAME, "Unexpected axis value:%d, expected range[%d, %d)", value, -inputDims, inputDims);
+            return ge::GRAPH_FAILED;
         }
     }
+    OP_LOGD(OP_NAME.c_str(), "get newAxes value:%s", Ops::Base::ToString(newAxes).c_str());
+    return ge::GRAPH_SUCCESS;
 }
 
-static std::vector<int64_t> ConstructValidAxis(const gert::Tensor* axesTensor, int32_t inputDims)
+static ge::graphStatus ConstructValidAxis(
+    std::vector<int64_t>& newAxes, const gert::Tensor* axesTensor, int32_t inputDims)
 {
-    std::vector<int64_t> newAxes;
     if (!axesTensor || axesTensor->GetShapeSize() == 0) {
         newAxes.resize(inputDims);
         std::iota(newAxes.begin(), newAxes.end(), 0);
-        return newAxes;
+        return ge::GRAPH_SUCCESS;
     }
 
-    if (axesTensor->GetDataType() == ge::DT_INT32) {
-        PositiveAxisImpl<int32_t>(inputDims, axesTensor, newAxes);
+    ge::DataType axesDtype = axesTensor->GetDataType();
+    if (axesDtype == ge::DT_INT32) {
+        return PositiveAxisImpl<int32_t>(inputDims, axesTensor, newAxes);
+    } else if (axesDtype == ge::DT_INT64) {
+        return PositiveAxisImpl<int64_t>(inputDims, axesTensor, newAxes);
     } else {
-        PositiveAxisImpl<int64_t>(inputDims, axesTensor, newAxes);
+        OP_LOGE(OP_NAME, "axesTensor unsupported data type: %s", Ops::Base::ToString(axesDtype).c_str());
+        return ge::GRAPH_FAILED;
     }
-    return newAxes;
 }
 
 static int64_t GetConstIndexValue(const gert::Tensor* tensor, int32_t idx, int64_t defaultValue = 0)
@@ -208,7 +217,11 @@ static ge::graphStatus InferShape4StridedSliceV2(gert::InferShapeContext* contex
     OP_CHECK_NULL_WITH_CONTEXT(context, tensor_end);
 
     int32_t input_dim_num = static_cast<int32_t>(shape_x->GetDimNum());
-    std::vector<int64_t> new_axis = ConstructValidAxis(context->GetOptionalInputTensor(IDX_AXES), input_dim_num);
+    std::vector<int64_t> new_axis;
+    ge::graphStatus ret = ConstructValidAxis(new_axis, context->GetOptionalInputTensor(IDX_AXES), input_dim_num);
+    if (ret != GRAPH_SUCCESS) {
+        return GRAPH_FAILED;
+    }
     const gert::Tensor* tensor_strides = context->GetOptionalInputTensor(IDX_STRIDES);
     ConstructStrideList(tensor_strides, input_dim_num, new_axis, input_params.strides);
 
