@@ -209,7 +209,7 @@ TEST_F(l2_roll_test, test_shift_dim_1)
     auto output = TensorDesc({4, 3}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -223,7 +223,7 @@ TEST_F(l2_roll_test, test_shift_negative_dim)
     auto output = TensorDesc({4, 3}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -236,7 +236,7 @@ TEST_F(l2_roll_test, test_multiple_shifts_dims)
     auto output = TensorDesc({2, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -290,7 +290,7 @@ TEST_F(l2_roll_test, test_3d_tensor)
     auto output = TensorDesc({2, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -303,7 +303,7 @@ TEST_F(l2_roll_test, test_4d_tensor)
     auto output = TensorDesc({2, 3, 4, 5}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -649,7 +649,7 @@ TEST_F(l2_roll_test, test_dim_1_wrap)
     auto output = TensorDesc({4, 3}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -663,7 +663,7 @@ TEST_F(l2_roll_test, test_wrap_dim_1)
     auto output = TensorDesc({4, 3}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -757,7 +757,7 @@ TEST_F(l2_roll_test, test_multi_dim_all_negative)
     auto output = TensorDesc({2, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -770,7 +770,7 @@ TEST_F(l2_roll_test, test_mixed_positive_negative_shifts)
     auto output = TensorDesc({2, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -796,7 +796,7 @@ TEST_F(l2_roll_test, test_large_2d_tensor)
     auto output = TensorDesc({1000, 100}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -809,7 +809,7 @@ TEST_F(l2_roll_test, test_6d_tensor)
     auto output = TensorDesc({1, 2, 3, 4, 5, 6}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -822,7 +822,7 @@ TEST_F(l2_roll_test, test_7d_tensor)
     auto output = TensorDesc({1, 1, 2, 2, 3, 3, 4}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
@@ -835,7 +835,7 @@ TEST_F(l2_roll_test, test_contiguous_false)
     auto output = TensorDesc({5, 6}, ACL_FLOAT, ACL_FORMAT_ND);
 
     auto ut = OP_API_UT(aclnnRoll, INPUT(input, shifts, dims), OUTPUT(output));
-    uint64_t workspaceSize = 0;
+    uint64_t workspaceSize = 561103;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
