@@ -20,20 +20,18 @@ namespace DropOutV3 {
 using namespace AscendC;
 using namespace RandomKernelBase;
 constexpr static uint32_t STEP = 4;
-constexpr static uint32_t SIZE2 = 2;
-constexpr static uint32_t SIZE4 = 4;
-constexpr static uint32_t SIZE8 = 8;
-constexpr static uint32_t SIZE16 = 16;
-constexpr static uint32_t SIZE78 = 78;
-constexpr static uint32_t SIZE256 = 256;
-constexpr static uint32_t SIZE2048 = 2048;
-constexpr static uint32_t SIZE624 = 624;
+constexpr static uint32_t NUM_2 = 2;
+constexpr static uint32_t NUM_4 = 4;
+constexpr static uint32_t NUM_8 = 8;
+constexpr static uint32_t NUM_16 = 16;
+constexpr static uint32_t NUM_78 = 78;
+constexpr static uint32_t NUM_256 = 256;
+constexpr static uint32_t NUM_2048 = 2048;
 
 constexpr int64_t CORE_ALIGN_SIZE = 512;
 constexpr static int32_t UNROLL = 4;
 constexpr static int32_t CUTHREADS = 256;
 constexpr uint16_t CORE_THREAD_NUM = 1024;
-constexpr static uint32_t byteBitRatio = 8;
 template <typename T, typename U>
 class DropOutV3Impl {
 public:
@@ -51,8 +49,8 @@ private:
     GlobalTensor<U> probInputGm_;
     GlobalTensor<uint8_t> maskGM_;
     GlobalTensor<uint8_t> maskWorkspace_;
-    TQue<QuePosition::VECIN, SIZE2> maskInQueue_;
-    TQue<QuePosition::VECOUT, SIZE2> maskOutQueue_;
+    TQue<QuePosition::VECIN, NUM_2> maskInQueue_;
+    TQue<QuePosition::VECOUT, NUM_2> maskOutQueue_;
 
     float prob_ = 0.0f;
     uint32_t blockIdx_ = 0;
@@ -78,9 +76,9 @@ __aicore__ inline void DropOutV3Impl<T, U>::Init(GM_ADDR p, GM_ADDR mask, GM_ADD
     maskGM_.SetGlobalBuffer((__gm__ uint8_t*)mask);
     maskWorkspace_.SetGlobalBuffer((__gm__ uint8_t*)workspace);
 
-    queSize_ = Ops::Base::FloorAlign((tilingData->ubSize / SIZE4) , static_cast<int64_t>(SIZE256));
-    pipe_->InitBuffer(maskInQueue_, SIZE2, queSize_);
-    pipe_->InitBuffer(maskOutQueue_, SIZE2, queSize_);
+    queSize_ = Ops::Base::FloorAlign((tilingData->ubSize / NUM_4) , static_cast<int64_t>(NUM_256));
+    pipe_->InitBuffer(maskInQueue_, NUM_2, queSize_);
+    pipe_->InitBuffer(maskOutQueue_, NUM_2, queSize_);
 
     prob_ = 1.0f - prob_;
 }
@@ -96,18 +94,18 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(CORE_THREAD_NUM) inline void SimtDropOutVec(
     float scale = 1.0f / p;
     PhiloxAlgParsInit(key, counter, seed, offset);
     int64_t idx = Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx();
-    int32_t randSize = (VEC + SIZE4 - 1) / 4;
+    int32_t randSize = (VEC + NUM_4 - 1) / NUM_4;
     for (int64_t linearIndex = idx * VEC; linearIndex < elementNum; 
          linearIndex += Simt::GetThreadNum() * Simt::GetBlockNum() * VEC) {
-        float resultsAll[SIZE16] = {0.0};
+        float resultsAll[NUM_16] = {0.0};
         for (uint8_t randIdx = 0; randIdx < randSize; randIdx++) {
             uint32_t counterTmp[ALG_COUNTER_SIZE] = {0, 0, 0, 0};
             CopyArray<ALG_COUNTER_SIZE>(counterTmp, counter);
-            ThreadMappingAndSkip<VEC, 0>(linearIndex + randIdx * SIZE4, counterTmp, magic, shift, totalThreads);
+            ThreadMappingAndSkip<VEC, 0>(linearIndex + randIdx * NUM_4, counterTmp, magic, shift, totalThreads);
             float results[ALG_COUNTER_SIZE];
             PhiloxRandomSimt(key, counterTmp, results);
-            for (uint8_t i = 0; i < SIZE4; i++) {
-                resultsAll[randIdx * SIZE4 + i] = results[i];
+            for (uint8_t i = 0; i < NUM_4; i++) {
+                resultsAll[randIdx * NUM_4 + i] = results[i];
             }
         }
         for (uint8_t iVec = 0; iVec < VEC; iVec++) {
@@ -165,7 +163,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::CopyInMask(const int64_t offset, con
     DataCopyPadExtParams<uint8_t> padParams {
         true,
         static_cast<uint8_t>(0),
-        static_cast<uint8_t>(Ops::Base::CeilAlign(count, SIZE8) - count),
+        static_cast<uint8_t>(Ops::Base::CeilAlign(count, NUM_8) - count),
         static_cast<uint8_t>(0)
     };
 
@@ -178,7 +176,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::CompareMask(uint32_t count)
 {
     LocalTensor<uint8_t> maskIn = maskInQueue_.DeQue<uint8_t>();
     LocalTensor<uint8_t> maskOut = maskOutQueue_.AllocTensor<uint8_t>();
-    uint32_t countAlign256 = Ops::Base::CeilAlign(count, SIZE256);
+    uint32_t countAlign256 = Ops::Base::CeilAlign(count, NUM_256);
     uint8_t value = 1;
     AscendC::CompareScalar(maskOut, maskIn, value, CMPMODE::EQ, countAlign256);
 
@@ -192,12 +190,12 @@ __aicore__ inline void DropOutV3Impl<T, U>::CopyOutMask(const int64_t offset, co
     LocalTensor<uint8_t> maskOutputUb = maskOutQueue_.DeQue<uint8_t>();
     DataCopyExtParams copyParamsMaskOut {
         static_cast<uint16_t>(1),
-        static_cast<uint32_t>(Ops::Base::CeilDiv(count, byteBitRatio) * sizeof(uint8_t)),
+        static_cast<uint32_t>(Ops::Base::CeilDiv(count, NUM_8) * sizeof(uint8_t)),
         static_cast<uint32_t>(0),
         static_cast<uint32_t>(0),
         static_cast<uint32_t>(0)
     };
-    DataCopyPad(maskGM_[offset / byteBitRatio], maskOutputUb, copyParamsMaskOut);
+    DataCopyPad(maskGM_[offset / NUM_8], maskOutputUb, copyParamsMaskOut);
     maskOutQueue_.FreeTensor(maskOutputUb);
 }
 
@@ -237,7 +235,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::UpdateMask(const DropOutV3TilingData
 template <typename T, typename U>
 __aicore__ inline uint64_t DropOutV3Impl<T, U>::GetVectorSize(uint64_t eleCount)
 {
-    uint64_t vecSize = VEC_2;
+    uint64_t vecSize = VEC_8;
     if (eleCount % VEC_2 != 0) {
         return 1;
     }
@@ -249,7 +247,7 @@ __aicore__ inline uint64_t DropOutV3Impl<T, U>::GetVectorSize(uint64_t eleCount)
     do {
         canVectorize = (eleCount % vecSize) == 0;
         if (!canVectorize) {
-            vecSize /= SIZE2;
+            vecSize /= NUM_2;
         }
     } while (vecSize > 1 && !canVectorize);
     return vecSize;
@@ -264,10 +262,10 @@ __aicore__ inline void DropOutV3Impl<T, U>::Process(
         return;
     }
     // 2048 / 256 * 78 * 256 = 159744
-    int64_t blockSize = SIZE256;
-    int64_t maxThreadsPerMultiProcessor = SIZE2048;
+    int64_t blockSize = NUM_256;
+    int64_t maxThreadsPerMultiProcessor = NUM_2048;
     int64_t blocksPerSM = maxThreadsPerMultiProcessor / blockSize;
-    int64_t multiProcessorCount = SIZE78;
+    int64_t multiProcessorCount = NUM_78;
     int64_t grid = (tilingData->elementNum + blockSize - 1) / blockSize;
     grid = (multiProcessorCount * blocksPerSM < grid) ? multiProcessorCount * blocksPerSM : grid;
 
