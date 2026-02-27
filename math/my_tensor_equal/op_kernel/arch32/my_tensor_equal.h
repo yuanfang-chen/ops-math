@@ -29,6 +29,7 @@ constexpr int64_t DOUBLE_BUFFER = 2;
 constexpr int64_t EMPTY_SHAPE_TILINGKEY = 101;
 constexpr int64_t DIFF_SHAPE_TILINGKEY = 111;
 constexpr int64_t OUTPUT_SIZE = 256;
+constexpr int64_t MAX_REDUCE_LENGTH = 65535;
 constexpr uint8_t NORMAL_OUTPUT = 1;
 constexpr uint8_t DIFF_SHAPE_OUTPUT = 0;
 
@@ -92,8 +93,8 @@ __aicore__ inline void MyTensorEqualKernel<T>::Init(GM_ADDR input_x, GM_ADDR inp
     pipe_.InitBuffer(inputYQueue_, DOUBLE_BUFFER, bufferSize_);
     pipe_.InitBuffer(xHalfBuf_, tilingData_.ubFactor * sizeof(half));
     pipe_.InitBuffer(yHalfBuf_, tilingData_.ubFactor * sizeof(half));
-    pipe_.InitBuffer(cmpBuf_, tilingData_.ubFactor * sizeof(half));
-    pipe_.InitBuffer(reduceBuf_, tilingData_.ubFactor * sizeof(half));
+    pipe_.InitBuffer(cmpBuf_, tilingData_.ubFactor * sizeof(uint8_t));
+    pipe_.InitBuffer(reduceBuf_, tilingData_.ubFactor * sizeof(uint32_t));
     pipe_.InitBuffer(saveBuf_, OUTPUT_SIZE);
     SyncAll();
 }
@@ -117,30 +118,32 @@ __aicore__ inline void MyTensorEqualKernel<T>::CopyIn(int64_t offset, int64_t da
 template <typename T>
 __aicore__ inline void MyTensorEqualKernel<T>::Compute(int64_t dataLen)
 {
+    if (dataLen > MAX_REDUCE_LENGTH) {
+        dataLen = MAX_REDUCE_LENGTH;
+    }
     LocalTensor<T> xLocal = inputXQueue_.DeQue<T>();
     LocalTensor<T> yLocal = inputYQueue_.DeQue<T>();
     LocalTensor<half> xHalfLocal = xHalfBuf_.Get<half>();
     LocalTensor<half> yHalfLocal = yHalfBuf_.Get<half>();
-    LocalTensor<half> cmpLocal = cmpBuf_.Get<half>();
-    LocalTensor<half> zeroLocal = reduceBuf_.Get<half>();
+    LocalTensor<uint8_t> cmpLocal = cmpBuf_.Get<uint8_t>();
+    LocalTensor<uint32_t> sumLocal = reduceBuf_.Get<uint32_t>();
     
     if constexpr (std::is_same<T, half>::value) {
-        Duplicate(zeroLocal, (half)0, static_cast<uint32_t>(dataLen));
         Compare(cmpLocal, xLocal, yLocal, CMPMODE::NE, static_cast<uint32_t>(dataLen));
     } else if constexpr (std::is_same<T, float>::value) {
         Cast(xHalfLocal, xLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
         Cast(yHalfLocal, yLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
-        Duplicate(zeroLocal, (half)0, static_cast<uint32_t>(dataLen));
         Compare(cmpLocal, xHalfLocal, yHalfLocal, CMPMODE::NE, static_cast<uint32_t>(dataLen));
     }
     
-    LocalTensor<half> maxBuf = reduceBuf_.Get<half>();
-    ReduceMax<half>(maxBuf, cmpLocal, cmpLocal, static_cast<int32_t>(dataLen), false);
+    uint32_t diffCount = 0;
+    for (int64_t i = 0; i < dataLen; i++) {
+        if (cmpLocal.GetValue(i) != 0) {
+            diffCount++;
+        }
+    }
     
-    half maxVal = maxBuf.GetValue(0);
     LocalTensor<uint32_t> saveLocal = saveBuf_.Get<uint32_t>();
-    float maxValFloat = static_cast<float>(maxVal);
-    uint32_t diffCount = (maxValFloat > 0.0f) ? 1 : 0;
     saveLocal.SetValue(0, saveLocal.GetValue(0) + diffCount);
 
     inputXQueue_.FreeTensor(xLocal);

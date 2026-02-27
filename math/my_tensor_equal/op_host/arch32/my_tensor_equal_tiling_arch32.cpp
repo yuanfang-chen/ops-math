@@ -17,6 +17,44 @@
 
 namespace optiling {
 
+ge::graphStatus MyTensorEqualTiling::DoTiling()
+{
+    OP_LOGD(opName_, "MyTensorEqualTiling DoTiling start.");
+    
+    if (GetPlatformInfo() != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    
+    if (GetShapeAttrsInfo() != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    
+    if (!IsCapable()) {
+        OP_LOGE(opName_, "IsCapable check failed.");
+        return ge::GRAPH_FAILED;
+    }
+    
+    if (DoOpTiling() != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    
+    if (DoLibApiTiling() != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    
+    if (GetWorkspaceSize() != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    
+    if (PostTiling() != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    
+    DumpTilingInfo();
+    
+    return ge::GRAPH_SUCCESS;
+}
+
 ge::graphStatus MyTensorEqualTiling::GetPlatformInfo()
 {
     OP_LOGD(opName_, "MyTensorEqualTiling GetPlatformInfo.");
@@ -117,16 +155,32 @@ ge::graphStatus MyTensorEqualTiling::DoOpTiling()
     perCoreProcess = Ops::Base::CeilAlign(perCoreUbFactor, vRegFactor);
     int64_t tailCoreUbFactor = inputShapeSize_ - (usedCoreNum_ - 1) * perCoreUbFactor;
 
-    platformUbFactor_ = ubSize_ / DOUBLE_BUFFER;
-    platformUbFactor_ = platformUbFactor_ - RESERVED_UB_SIZE * DOUBLE_INPUT;
-    int64_t maxUbAvailable = platformUbFactor_ / DOUBLE_INPUT / inputDtypeSize_;
+    int64_t bytesPerElement = inputDtypeSize_ * DOUBLE_BUFFER * DOUBLE_INPUT
+                            + sizeof(int16_t) * DOUBLE_INPUT
+                            + sizeof(uint8_t)
+                            + sizeof(uint32_t);
+    int64_t maxUbAvailable = (ubSize_ - RESERVED_UB_SIZE) / bytesPerElement;
 
     ubFactor_ = perCoreUbFactor >= maxUbAvailable ? maxUbAvailable : perCoreUbFactor;
+    ubFactor_ = std::min(ubFactor_, MAX_REDUCE_LENGTH);
+    ubFactor_ = std::max(ubFactor_, static_cast<int64_t>(1));
     perCoreLoopTimes_ = Ops::Base::CeilDiv(perCoreUbFactor, ubFactor_);
+    perCoreLoopTimes_ = std::max(perCoreLoopTimes_, static_cast<int64_t>(1));
     perCoreTailFactor_ = perCoreUbFactor - (perCoreLoopTimes_ - 1) * ubFactor_;
+    if (perCoreTailFactor_ > ubFactor_) {
+        perCoreLoopTimes_++;
+        perCoreTailFactor_ = perCoreUbFactor - (perCoreLoopTimes_ - 1) * ubFactor_;
+    }
+    perCoreTailFactor_ = std::max(perCoreTailFactor_, static_cast<int64_t>(1));
 
     tailCoreLoopTimes_ = Ops::Base::CeilDiv(tailCoreUbFactor, ubFactor_);
+    tailCoreLoopTimes_ = std::max(tailCoreLoopTimes_, static_cast<int64_t>(1));
     tailCoreTailFactor_ = tailCoreUbFactor - (tailCoreLoopTimes_ - 1) * ubFactor_;
+    if (tailCoreTailFactor_ > ubFactor_) {
+        tailCoreLoopTimes_++;
+        tailCoreTailFactor_ = tailCoreUbFactor - (tailCoreLoopTimes_ - 1) * ubFactor_;
+    }
+    tailCoreTailFactor_ = std::max(tailCoreTailFactor_, static_cast<int64_t>(1));
 
     SetTilingData();
 
