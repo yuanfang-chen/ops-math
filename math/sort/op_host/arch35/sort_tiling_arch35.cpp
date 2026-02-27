@@ -675,10 +675,11 @@ void GetMergeBigBatch(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     while (low <= high) {
         uint32_t mid = low + (high - low) / 2;
         uint32_t sortLen = GetSortLenHost(mid);
-        // Estimate: 3 sort buffers + 2 value buffers + 1 index buffer
-        uint32_t estimatedSize = sortLen * sizeof(float) * 3 +       // sort buffers (float type)
-                                 mid * sizeof(float) * 2 +          // value buffers
-                                 mid * sizeof(uint32_t);             // index buffer
+        // Estimate: 3 sort buffers + 2 value buffers + 2 index buffers + concat temp
+        uint32_t estimatedSize = sortLen * sizeof(float) * 3 +       // sortTmp + concatTmp + sortedValueTmp
+                                 mid * sizeof(float) * 2 +          // inQueue + outValueQueue
+                                 mid * sizeof(uint32_t) * 2 +       // outIdxQueue + indexTmpBuf
+                                 sortLen * sizeof(float);            // concat temp (same size as sort buffer)
         // Add alignment overhead
         estimatedSize = CeilDivMul<size_t>(estimatedSize, sortTileInfo.blockUbSize);
         

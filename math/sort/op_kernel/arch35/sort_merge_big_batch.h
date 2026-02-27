@@ -93,7 +93,7 @@ private:
     GlobalTensor<T1> inputXGm_;
     GlobalTensor<T1> outValueGm_;
     GlobalTensor<T2> outIdxGm_;
-    GlobalTensor<T1> cacheGm_;  // TMP_CACHE for intermediate sorted data (T1 type, not uint8_t)
+    GlobalTensor<uint64_t> cacheGm_;  // TMP_CACHE for intermediate sorted data (sort struct = 8 bytes)
     
     // Tiling parameters
     int64_t batchNum_ = 0;           // Total batch number (B)
@@ -142,9 +142,9 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::Init(GM_ADDR x, GM_
     outValueGm_.SetGlobalBuffer((__gm__ T1*)value);
     outIdxGm_.SetGlobalBuffer((__gm__ T2*)indices);
     
-    // Cache is stored as T1 type sort struct data
+    // Cache stores sort struct data (8 bytes per element: index + value)
     // Each core has its own cache region
-    cacheGm_.SetGlobalBuffer((__gm__ T1*)workspace);
+    cacheGm_.SetGlobalBuffer((__gm__ uint64_t*)workspace);
     
     // Initialize queues and buffers for UB sorting
     uint32_t alignUbFactor = (ubFactor_ + BLOCK_UB - 1) / BLOCK_UB * BLOCK_UB;
@@ -275,8 +275,10 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::InitIndexLocal(
     LocalTensor<uint32_t> indexLocal, uint32_t baseOffset, uint32_t actualElem)
 {
     // Initialize index: baseOffset, baseOffset+1, ..., baseOffset+actualElem-1
+    PipeBarrier<PIPE_ALL>();
     LocalTensor<int32_t> tempIndexLocal = indexLocal.template ReinterpretCast<int32_t>();
     ArithProgression<int32_t>(tempIndexLocal, baseOffset, 1, actualElem);
+    PipeBarrier<PIPE_ALL>();
 }
 
 template <typename T1, typename T2, bool isDescend>
@@ -339,13 +341,9 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::CopyOutToCache(
     SetFlag<HardEvent::V_MTE3>(eventId);
     WaitFlag<HardEvent::V_MTE3>(eventId);
     
-    // Write index and value to cache as structured sort data
-    // Use Extract to convert value+index to sort struct format
-    LocalTensor<T1> sortedStructLocal = sortedValueTmpBuf_.Get<T1>();
-    uint32_t extractRepeatTimes = (actualElem + DEALING_EXTRACT_NUM_ONCE - 1) / DEALING_EXTRACT_NUM_ONCE;
-    Extract(sortedValueLocal, sortedIndexLocal, sortedStructLocal, extractRepeatTimes);
-    
-    // Copy structured data to GM cache
+    // Sort API output (sortedValueLocal) is already in sort struct format
+    // Directly copy to GM cache for subsequent merge
+    // Note: sortedIndexLocal is not needed as index is embedded in sort struct
     uint32_t copyLen = GetSortLen(actualElem);
     DataCopyExtParams copyParams;
     copyParams.blockCount = 1;
@@ -353,7 +351,9 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::CopyOutToCache(
     copyParams.srcStride = 0;
     copyParams.dstStride = 0;
     
-    DataCopyPad(cacheGm_[cacheOffset], sortedStructLocal, copyParams);
+    // Reinterpret cache as T1 for DataCopyPad (sort struct layout compatibility)
+    LocalTensor<T1> cacheCast = cacheGm_[cacheOffset].template ReinterpretCast<T1>();
+    DataCopyPad(cacheCast, sortedValueLocal, copyParams);
 }
 
 template <typename T1, typename T2, bool isDescend>
@@ -429,7 +429,8 @@ __aicore__ inline uint32_t SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatc
                 copyParams.blockLen = GetSortLen(elemCount0 + elemCount1) * sizeof(T1);
                 copyParams.srcStride = 0;
                 copyParams.dstStride = 0;
-                DataCopyPad(cacheGm_[dstOffset], dstLocal, copyParams);
+                LocalTensor<T1> cacheCast = cacheGm_[dstOffset].template ReinterpretCast<T1>();
+                DataCopyPad(cacheCast, dstLocal, copyParams);
                 
                 mergeOutQueue_.FreeTensor(dstLocal);
                 newNumBlocks++;
@@ -457,7 +458,8 @@ __aicore__ inline uint32_t SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatc
                     copyParams.blockLen = GetSortLen(elemCount) * sizeof(T1);
                     copyParams.srcStride = 0;
                     copyParams.dstStride = 0;
-                    DataCopyPad(cacheGm_[dstOffset], srcLocal, copyParams);
+                    LocalTensor<T1> cacheCast = cacheGm_[dstOffset].template ReinterpretCast<T1>();
+                    DataCopyPad(cacheCast, srcLocal, copyParams);
                     
                     mergeInQueue_.FreeTensor(srcLocal);
                     newNumBlocks++;
@@ -504,7 +506,8 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::LoadBlockToUb(
     copyParams.dstStride = 0;
     DataCopyPadExtParams<T1> padParams{false, 0, 0, 0};
 
-    DataCopyPad(cacheLocal, cacheGm_[cacheOffset], copyParams, padParams);
+    LocalTensor<T1> cacheCast = cacheGm_[cacheOffset].template ReinterpretCast<T1>();
+    DataCopyPad(cacheLocal, cacheCast, copyParams, padParams);
 }
 
 template <typename T1, typename T2, bool isDescend>
@@ -559,7 +562,8 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::ExtractAndCopyOut(i
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
         DataCopyPadExtParams<T1> padParams{false, 0, 0, 0};
-        DataCopyPad(cacheLocal, cacheGm_[cacheOffset], copyParams, padParams);
+        LocalTensor<T1> cacheCast = cacheGm_[cacheOffset].template ReinterpretCast<T1>();
+        DataCopyPad(cacheLocal, cacheCast, copyParams, padParams);
         mergeInQueue_.EnQue(cacheLocal);
         
         // Extract value and index
