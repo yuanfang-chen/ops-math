@@ -197,6 +197,8 @@ __aicore__ inline void IsFinite<T, MASK>::Process()
         CopyOut(actualOutOffset, actualOutCount);
         actualOutOffset += actualOutCount;
         actualInOffset += maxDataCount;
+
+        
     }
 
     if (tailDataCount > 0) {

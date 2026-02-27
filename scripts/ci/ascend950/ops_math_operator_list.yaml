@@ -13,6 +13,7 @@
 operator_group_1:
   - abs
   - add
+  - add_layer_norm
   - addcdiv
   - addcmul
   - add_n
