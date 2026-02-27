@@ -1362,7 +1362,7 @@ build_example() {
         echo "Error: pkg_mode(${PKG_MODE}) must be cust."
         exit 1
       fi
-      cannsim record -s Ascend950 ./test_aclnn_${EXAMPLE_NAME}
+      cannsim record -s Ascend950 ./test_aclnn_${EXAMPLE_NAME} --gen-report
       if [ $? -eq 0 ]; then
         echo "run test_aclnn_${EXAMPLE_NAME}, execute samples success"
       else
