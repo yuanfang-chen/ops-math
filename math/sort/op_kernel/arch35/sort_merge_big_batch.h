@@ -148,26 +148,9 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::Init(GM_ADDR x, GM_
     // Cache stores sort struct data (8 bytes per element: index + value)
     // Each core has its own cache region
     cacheGm_.SetGlobalBuffer((__gm__ uint64_t*)workspace);
-    
-    // Initialize queues and buffers for UB sorting
-    uint32_t alignUbFactor = (ubFactor_ + BLOCK_UB - 1) / BLOCK_UB * BLOCK_UB;
-    pipe_->InitBuffer(inQueueX_, DOUBLE_BUFFER, alignUbFactor * sizeof(T1));
-    pipe_->InitBuffer(outValueQueue_, DOUBLE_BUFFER, alignUbFactor * sizeof(T1));
-    pipe_->InitBuffer(outIdxQueue_, DOUBLE_BUFFER, alignUbFactor * sizeof(uint32_t));
-    
-    // Initialize temp buffers for Sort API
-    // Sort API needs: concatTmp, sortTmp, sortedValueTmp
-    uint32_t sortBufferSize = GetSortLen(alignUbFactor) * sizeof(T1);  // In bytes
-    pipe_->InitBuffer(concatTmpBuf_, sortBufferSize);
-    pipe_->InitBuffer(sortTmpBuf_, sortBufferSize);
-    pipe_->InitBuffer(sortedValueTmpBuf_, sortBufferSize);
-    pipe_->InitBuffer(indexTmpBuf_, alignUbFactor * sizeof(uint32_t));
-    
-    // Initialize merge queues
-    // Each merge buffer holds one block of sort struct data
-    uint32_t mergeBufferSize = GetSortLen(ubFactor_) * sizeof(T1);
-    pipe_->InitBuffer(mergeInQueue_, DOUBLE_BUFFER, MERGE_LIST_MAX_NUM * mergeBufferSize);
-    pipe_->InitBuffer(mergeOutQueue_, DOUBLE_BUFFER, mergeBufferSize);
+
+    // Note: Queue/Buffer initialization is deferred to Process() per phase
+    // to optimize UB usage. Each phase initializes only what it needs.
 }
 
 template <typename T1, typename T2, bool isDescend>
@@ -177,29 +160,54 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::Process()
     int64_t startBatch = blockIdx_ * blockFactor_;
     int64_t endBatch = (startBatch + blockFactor_ < batchNum_) ? 
                        (startBatch + blockFactor_) : batchNum_;
-    
+
     if (startBatch >= batchNum_) {
         return;  // This core has no work
     }
-    
-    // Phase 1: Sort each batch in UB, write to GM Cache
+
+    uint32_t alignUbFactor = (ubFactor_ + BLOCK_UB - 1) / BLOCK_UB * BLOCK_UB;
+    uint32_t sortBufferSize = GetSortLen(alignUbFactor) * sizeof(T1);
+    uint32_t mergeBufferSize = GetSortLen(ubFactor_) * sizeof(T1);
+
+    // ========== Phase 1: Sort each batch in UB ==========
+    // Initialize queues for Phase 1 (Sort)
+    pipe_->InitBuffer(inQueueX_, DOUBLE_BUFFER, alignUbFactor * sizeof(T1));
+    pipe_->InitBuffer(outValueQueue_, DOUBLE_BUFFER, alignUbFactor * sizeof(T1));
+    pipe_->InitBuffer(outIdxQueue_, DOUBLE_BUFFER, alignUbFactor * sizeof(uint32_t));
+    pipe_->InitBuffer(concatTmpBuf_, sortBufferSize);
+    pipe_->InitBuffer(sortTmpBuf_, sortBufferSize);
+    pipe_->InitBuffer(sortedValueTmpBuf_, sortBufferSize);
+    pipe_->InitBuffer(indexTmpBuf_, alignUbFactor * sizeof(uint32_t));
+
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
         SortSingleBatchInUb(inputXGm_, batchIdx * sortAxisNum_);
     }
-    
+
     // Sync all cores after Phase 1
     SyncAll();
-    
-    // Phase 2: Merge sorted blocks for each batch
-    // All batches have same number of blocks, so result region is the same
-    uint32_t resultRegion = 0;  // Default to Ping (no merge)
+
+    // Release Phase 1 UB resources
+    pipe_->Reset();
+
+    // ========== Phase 2: Merge sorted blocks ==========
+    // Initialize queues for Phase 2 (Merge)
+    pipe_->InitBuffer(mergeInQueue_, DOUBLE_BUFFER, MERGE_LIST_MAX_NUM * mergeBufferSize);
+    pipe_->InitBuffer(mergeOutQueue_, DOUBLE_BUFFER, mergeBufferSize);
+
+    uint32_t resultRegion = 0;
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
-        if (blocksPerRow_ > 1) {
-            resultRegion = MergeSingleBatch(batchIdx);
-        }
+        resultRegion = MergeSingleBatch(batchIdx);
     }
-    
-    // Phase 3: Extract and copy final result to output
+
+    // Release Phase 2 UB resources
+    pipe_->Reset();
+
+    // ========== Phase 3: Extract and copy output ==========
+    // Initialize queues for Phase 3 (Extract)
+    pipe_->InitBuffer(mergeInQueue_, DOUBLE_BUFFER, mergeBufferSize);
+    pipe_->InitBuffer(outValueQueue_, DOUBLE_BUFFER, alignUbFactor * sizeof(T1));
+    pipe_->InitBuffer(outIdxQueue_, DOUBLE_BUFFER, alignUbFactor * sizeof(uint32_t));
+
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
         ExtractAndCopyOut(batchIdx, resultRegion);
     }
