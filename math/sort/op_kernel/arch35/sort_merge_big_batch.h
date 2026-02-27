@@ -352,8 +352,8 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::CopyOutToCache(
     copyParams.dstStride = 0;
     
     // Reinterpret cache as T1 for DataCopyPad (sort struct layout compatibility)
-    LocalTensor<T1> cacheCast = cacheGm_[cacheOffset].template ReinterpretCast<T1>();
-    DataCopyPad(cacheCast, sortedValueLocal, copyParams);
+    // cacheGm_[cacheOffset].ReinterpretCast<T1>() returns GlobalTensor<T1>
+    DataCopyPad(cacheGm_[cacheOffset].template ReinterpretCast<T1>(), sortedValueLocal, copyParams);
 }
 
 template <typename T1, typename T2, bool isDescend>
@@ -429,8 +429,7 @@ __aicore__ inline uint32_t SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatc
                 copyParams.blockLen = GetSortLen(elemCount0 + elemCount1) * sizeof(T1);
                 copyParams.srcStride = 0;
                 copyParams.dstStride = 0;
-                LocalTensor<T1> cacheCast = cacheGm_[dstOffset].template ReinterpretCast<T1>();
-                DataCopyPad(cacheCast, dstLocal, copyParams);
+                DataCopyPad(cacheGm_[dstOffset].template ReinterpretCast<T1>(), dstLocal, copyParams);
                 
                 mergeOutQueue_.FreeTensor(dstLocal);
                 newNumBlocks++;
@@ -458,8 +457,7 @@ __aicore__ inline uint32_t SortMergeBigBatch<T1, T2, isDescend>::MergeSingleBatc
                     copyParams.blockLen = GetSortLen(elemCount) * sizeof(T1);
                     copyParams.srcStride = 0;
                     copyParams.dstStride = 0;
-                    LocalTensor<T1> cacheCast = cacheGm_[dstOffset].template ReinterpretCast<T1>();
-                    DataCopyPad(cacheCast, srcLocal, copyParams);
+                    DataCopyPad(cacheGm_[dstOffset].template ReinterpretCast<T1>(), srcLocal, copyParams);
                     
                     mergeInQueue_.FreeTensor(srcLocal);
                     newNumBlocks++;
@@ -506,8 +504,7 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::LoadBlockToUb(
     copyParams.dstStride = 0;
     DataCopyPadExtParams<T1> padParams{false, 0, 0, 0};
 
-    LocalTensor<T1> cacheCast = cacheGm_[cacheOffset].template ReinterpretCast<T1>();
-    DataCopyPad(cacheLocal, cacheCast, copyParams, padParams);
+    DataCopyPad(cacheLocal, cacheGm_[cacheOffset].template ReinterpretCast<T1>(), copyParams, padParams);
 }
 
 template <typename T1, typename T2, bool isDescend>
@@ -562,8 +559,7 @@ __aicore__ inline void SortMergeBigBatch<T1, T2, isDescend>::ExtractAndCopyOut(i
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
         DataCopyPadExtParams<T1> padParams{false, 0, 0, 0};
-        LocalTensor<T1> cacheCast = cacheGm_[cacheOffset].template ReinterpretCast<T1>();
-        DataCopyPad(cacheLocal, cacheCast, copyParams, padParams);
+        DataCopyPad(cacheLocal, cacheGm_[cacheOffset].template ReinterpretCast<T1>(), copyParams, padParams);
         mergeInQueue_.EnQue(cacheLocal);
         
         // Extract value and index
