@@ -102,6 +102,8 @@ ge::graphStatus RandomUniformIntV2Tiling::GetMinAndMaxValue()
     return ge::GRAPH_SUCCESS;
 }
 
+
+
 // 1、获取平台信息比如CoreNum、UB/L1/L0C资源大小
 ge::graphStatus RandomUniformIntV2Tiling::GetPlatformInfo()
 {
