@@ -480,18 +480,10 @@ function(gen_ops_info_and_python)
     return()
   endif()
 
-  kernel_src_copy(
+kernel_src_copy(
     TARGET ascendc_kernel_src_copy OP_LIST ${COMPILED_OPS} IMPL_DIR ${COMPILED_OP_DIRS} DST_DIR
     ${ASCEND_KERNEL_SRC_DST}
     )
-
-  if(EXISTS ${PROJECT_SOURCE_DIR}/common/inc/op_kernel)
-    add_custom_target(common_copy
-      COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/tbe/ascendc/inc
-      COMMAND cp -r ${PROJECT_SOURCE_DIR}/common/inc/op_kernel/* ${CMAKE_BINARY_DIR}/tbe/ascendc/inc
-    )
-    add_dependencies(ascendc_kernel_src_copy common_copy)
-  endif()
 
   add_ops_impl_target(
     TARGET ascendc_impl_gen OPS_INFO_DIR ${ASCEND_AUTOGEN_PATH} IMPL_DIR ${ASCEND_KERNEL_SRC_DST} OUT_DIR
