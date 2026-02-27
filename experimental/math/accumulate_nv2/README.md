@@ -14,37 +14,44 @@
 ## 参数说明
 
 <table style="undefined;table-layout: fixed; width: 980px"><colgroup>
-  <col style="width: 100px">
-  <col style="width: 150px">
-  <col style="width: 280px">
-  <col style="width: 330px">
-  <col style="width: 120px">
-  </colgroup>
-  <thead>
-    <tr>
-      <th>参数名</th>
-      <th>输入/输出/属性</th>
-      <th>描述</th>
-      <th>数据类型</th>
-      <th>数据格式</th>
-    </tr></thead>
-  <tbody>
-    <tr>
-      <td>x</td>
-      <td>输入</td>
-      <td>待进行累加计算的入参，包含一组向量。</td>
-      <td>FLOAT、FLOAT16、INT32、INT8、UINT8</td>
-      <td>ND</td>
-    </tr>  
-    <tr>
-    <tr>
-      <td>y</td>
-      <td>输出</td>
-      <td>累加之后得到的结果。</td>
-      <td>FLOAT、FLOAT16、INT32、INT8、UINT8</td>
-      <td>ND</td>
-    </tr>
-  </tbody></table>
+ 	   <col style="width: 100px">
+ 	   <col style="width: 150px">
+ 	   <col style="width: 280px">
+ 	   <col style="width: 330px">
+ 	   <col style="width: 120px">
+ 	   </colgroup>
+ 	   <thead>
+ 	     <tr>
+ 	       <th>参数名</th>
+ 	       <th>输入/输出/属性</th>
+ 	       <th>描述</th>
+ 	       <th>数据类型</th>
+ 	       <th>数据格式</th>
+ 	     </tr></thead>
+ 	   <tbody>
+ 	     <tr>
+ 	       <td>x</td>
+ 	       <td>动态输入</td>
+ 	       <td>待进行累加计算的入参，包含一组向量。</td>
+ 	       <td>FLOAT、FLOAT16、INT32、INT8、UINT8</td>
+ 	       <td>ND</td>
+ 	     </tr>  
+ 	     <tr>
+ 	     <tr>
+ 	       <td>y</td>
+ 	       <td>必要输出</td>
+ 	       <td>累加之后得到的结果。</td>
+ 	       <td>FLOAT、FLOAT16、INT32、INT8、UINT8</td>
+ 	       <td>ND</td>
+ 	     </tr>
+         <tr>
+ 	       <td>num</td>
+ 	       <td>可选属性</td>
+ 	       <td>一组向量的个数</td>
+ 	       <td>INT</td>
+ 	       <td>/</td>
+ 	     </tr>
+ 	   </tbody></table>
 
 ## 约束说明
 
