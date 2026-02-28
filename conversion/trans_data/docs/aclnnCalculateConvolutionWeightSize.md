@@ -41,8 +41,8 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
   <th style="width:450px">描述</th>
   <th style="width:450px">使用说明</th>
   <th style="width:212px">数据类型</th>
-  <th style="width:100px">数据格式</th>
-  <th style="width:100px">维度（shape）</th>
+  <th style="width:120px">数据格式</th>
+  <th style="width:120px">维度（shape）</th>
   </tr>
   <tr>
   <td>tensorShape</td>
@@ -97,21 +97,21 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
 
   一段接口完成入参校验，出现以下场景时报错：
 
-  <table>
+  <table border="1" style="width: 100%; table-layout: fixed;">
   <tr>
-  <td align="center">返回值</td>
-  <td align="center">错误码</td>
-  <td align="center">描述</td>
+    <td align="center" style="width: 35%;">返回值</td>
+    <td align="center" style="width: 15%;">错误码</td>
+    <td align="center" style="width: 50%;">描述</td>
   </tr>
   <tr>
-  <td align="left">ACLNN_ERR_PARAM_NULLPTR</td>
-  <td align="left">161001</td>
-  <td align="left">输入是空指针。</td>
+    <td align="left" style="width: 35%;">ACLNN_ERR_PARAM_NULLPTR</td>
+    <td align="left" style="width: 15%;">161001</td>
+    <td align="left" style="width: 50%;">输入是空指针。</td>
   </tr>
   <tr>
-  <td align="left">ACLNN_ERR_PARAM_INVALID</td>
-  <td align="left">161002</td>
-  <td align="left">输入shape校验失败或其他输入不符合预期。</td>
+    <td align="left" style="width: 35%;">ACLNN_ERR_PARAM_INVALID</td>
+    <td align="left" style="width: 15%;">161002</td>
+    <td align="left" style="width: 50%;">输入shape校验失败或其他输入不符合预期。</td>
   </tr>
   </table>
 
