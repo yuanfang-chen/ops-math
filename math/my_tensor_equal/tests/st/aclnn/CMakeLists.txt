@@ -24,7 +24,7 @@ add_executable(test_aclnn_my_tensor_equal test_aclnn_my_tensor_equal.cpp)
 
 target_link_directories(test_aclnn_my_tensor_equal PRIVATE
     ${ACL_LIBRARIES}
-    /tmp/custom_ops3/vendors/custom_math/op_api/lib
+    /tmp/custom_ops_my_tensor_equal/vendors/custom_math/op_api/lib
 )
 
 target_link_libraries(test_aclnn_my_tensor_equal
@@ -38,7 +38,7 @@ target_include_directories(test_aclnn_my_tensor_equal PRIVATE
     ${ACL_INCLUDE_DIRS}
     ${ACL_ROOT}/aarch64-linux/include
     ${ACL_ROOT}/aarch64-linux/include/aclnnop
-    /tmp/custom_ops3/vendors/custom_math/op_api/include
+    /tmp/custom_ops_my_tensor_equal/vendors/custom_math/op_api/include
 )
 
 target_include_directories(test_aclnn_my_tensor_equal PRIVATE
