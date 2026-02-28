@@ -146,6 +146,7 @@ deepnorm/
 ## 开发记录
 
 ### 2026-02-26
-- 完成需求分析
-- 完成设计方案
-- 保存设计文档到 `ops-math/conversion/deepnorm/docs/DeepNorm_DETAILED_DESIGN.md`
+- 完成需求分析，生成需求文档 `docs/REQUIREMENTS.md`
+- 完成详细设计，生成设计文档 `docs/DESIGN.md`
+- 完成测试设计，生成测试文档 `docs/TEST_DESIGN.md`
+- 更新开发日志 `docs/DEVELOPMENT_LOG.md`

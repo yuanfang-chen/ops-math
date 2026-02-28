@@ -625,3 +625,7 @@ bash build.sh -u --ops=deepnorm --noexec
 | **测试** | `tests/ut/op_host/test_deepnorm_infershape.cpp` | ✅ | Infershape UT |
 | **测试** | `tests/ut/op_host/arch32/test_deepnorm_tiling.cpp` | ✅ | Tiling UT |
 | **测试** | `tests/st/aclnnDeepnorm/executor_aclnnDeepnorm.py` | ✅ | ST测试 |
+| **文档** | `docs/REQUIREMENTS.md` | ✅ | 需求分析文档 |
+| **文档** | `docs/DESIGN.md` | ✅ | 详细设计文档 |
+| **文档** | `docs/TEST_DESIGN.md` | ✅ | 测试设计文档 |
+| **文档** | `docs/DEVELOPMENT_LOG.md` | ✅ | 开发日志 |
