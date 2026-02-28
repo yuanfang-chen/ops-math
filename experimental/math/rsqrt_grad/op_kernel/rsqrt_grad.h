@@ -87,10 +87,10 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Init(GM_ADDR y, GM_ADDR dy, GM_A
     pipe.InitBuffer(outQueueZ, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_Y));
 
     if constexpr (std::is_same_v<TYPE_Y, int8_t>) {
-        pipe.InitBuffer(tmpQueue0, this->tileDataNum * sizeof(float));
-        pipe.InitBuffer(tmpQueue1, this->tileDataNum * sizeof(float));
-        pipe.InitBuffer(tmpQueue2, this->tileDataNum * sizeof(int32_t));
-        pipe.InitBuffer(tmpQueue3, this->tileDataNum * sizeof(int32_t));
+        pipe.InitBuffer(tmpQueue0, this->tileDataNum * sizeof(float16_t));
+        pipe.InitBuffer(tmpQueue1, this->tileDataNum * sizeof(float16_t));
+        pipe.InitBuffer(tmpQueue2, this->tileDataNum * sizeof(int16_t));
+        pipe.InitBuffer(tmpQueue3, this->tileDataNum * sizeof(int16_t));
     } else if constexpr (std::is_same_v<TYPE_Y, float16_t> || std::is_same_v<TYPE_Y, bfloat16_t>) {
         pipe.InitBuffer(tmpQueue0, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(tmpQueue1, this->tileDataNum * sizeof(float));        
@@ -180,10 +180,10 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::LocalTensor<int8_t> yLocal = inQueueY.DeQue<int8_t>();
         AscendC::LocalTensor<int8_t> dyLocal = inQueueDY.DeQue<int8_t>();
         AscendC::LocalTensor<int8_t> zLocal = outQueueZ.AllocTensor<int8_t>();
-        AscendC::LocalTensor<float> tmp0Local = tmpQueue0.AllocTensor<float>();
-        AscendC::LocalTensor<float> tmp1Local = tmpQueue1.AllocTensor<float>();
-        AscendC::LocalTensor<int32_t> tmp2Local = tmpQueue2.AllocTensor<int32_t>();
-        AscendC::LocalTensor<int32_t> tmp3Local = tmpQueue3.AllocTensor<int32_t>();
+        AscendC::LocalTensor<float16_t> tmp0Local = tmpQueue0.AllocTensor<float16_t>();
+        AscendC::LocalTensor<float16_t> tmp1Local = tmpQueue1.AllocTensor<float16_t>();
+        AscendC::LocalTensor<int16_t> tmp2Local = tmpQueue2.AllocTensor<int16_t>();
+        AscendC::LocalTensor<int16_t> tmp3Local = tmpQueue3.AllocTensor<int16_t>();
         AscendC::Cast(tmp0Local, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Mul(tmp1Local, tmp0Local, tmp0Local, this->processDataNum);
         AscendC::Mul(tmp1Local, tmp1Local, tmp0Local, this->processDataNum);
