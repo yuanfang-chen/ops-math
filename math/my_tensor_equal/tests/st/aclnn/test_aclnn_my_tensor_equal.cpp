@@ -78,6 +78,7 @@ struct TestConfig {
     std::vector<int64_t> shapeY;
     aclDataType dtype;
     bool expectedEqual;
+    bool sameValues;
 };
 
 int RunTest(const TestConfig& config, aclrtStream stream)
@@ -106,7 +107,11 @@ int RunTest(const TestConfig& config, aclrtStream stream)
             hostX[i] = static_cast<float>(i % 10);
         }
         for (int64_t i = 0; i < sizeY; i++) {
-            hostY[i] = static_cast<float>(i % 10);
+            if (config.sameValues) {
+                hostY[i] = static_cast<float>(i % 10);
+            } else {
+                hostY[i] = static_cast<float>((i + 1) % 10);
+            }
         }
         ret = CreateAclTensor(hostX, config.shapeX, &deviceX, internalDtype, &tensorX);
         CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -119,7 +124,11 @@ int RunTest(const TestConfig& config, aclrtStream stream)
             hostX[i] = static_cast<uint16_t>(i % 10);
         }
         for (int64_t i = 0; i < sizeY; i++) {
-            hostY[i] = static_cast<uint16_t>(i % 10);
+            if (config.sameValues) {
+                hostY[i] = static_cast<uint16_t>(i % 10);
+            } else {
+                hostY[i] = static_cast<uint16_t>((i + 1) % 10);
+            }
         }
         ret = CreateAclTensor(hostX, config.shapeX, &deviceX, internalDtype, &tensorX);
         CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -132,7 +141,11 @@ int RunTest(const TestConfig& config, aclrtStream stream)
             hostX[i] = static_cast<uint8_t>(i % 10);
         }
         for (int64_t i = 0; i < sizeY; i++) {
-            hostY[i] = static_cast<uint8_t>(i % 10);
+            if (config.sameValues) {
+                hostY[i] = static_cast<uint8_t>(i % 10);
+            } else {
+                hostY[i] = static_cast<uint8_t>((i + 1) % 10);
+            }
         }
         ret = CreateAclTensor(hostX, config.shapeX, &deviceX, internalDtype, &tensorX);
         CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -201,16 +214,18 @@ int main()
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
 
     std::vector<TestConfig> testCases = {
-        {{4, 2}, {4, 2}, ACL_FLOAT, true},
-        {{4, 2}, {2, 4}, ACL_FLOAT, false},
-        {{8}, {4, 2}, ACL_FLOAT, false},
-        {{1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}, ACL_FLOAT, true},
-        {{1024, 1024}, {1024, 1024}, ACL_FLOAT16, true},
-        {{1}, {1}, ACL_INT32, true},
-        {{2, 3}, {2, 3}, ACL_FLOAT16, true},
-        {{2, 3}, {2, 3}, ACL_INT8, true},
-        {{2, 3}, {2, 3}, ACL_BOOL, true},
-        {{0}, {0}, ACL_FLOAT, true},
+        {{4, 2}, {4, 2}, ACL_FLOAT, true, true},
+        {{4, 2}, {2, 4}, ACL_FLOAT, false, true},
+        {{8}, {4, 2}, ACL_FLOAT, false, true},
+        {{1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}, ACL_FLOAT, true, true},
+        {{1024, 1024}, {1024, 1024}, ACL_FLOAT16, true, true},
+        {{1}, {1}, ACL_INT32, true, true},
+        {{2, 3}, {2, 3}, ACL_FLOAT16, true, true},
+        {{2, 3}, {2, 3}, ACL_INT8, true, true},
+        {{2, 3}, {2, 3}, ACL_BOOL, true, true},
+        {{0}, {0}, ACL_FLOAT, true, true},
+        {{8}, {8}, ACL_FLOAT, false, false},
+        {{16}, {16}, ACL_FLOAT16, false, false},
     };
 
     int passed = 0;

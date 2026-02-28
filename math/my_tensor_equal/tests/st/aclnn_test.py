@@ -20,56 +20,80 @@ TEST_CASES = [
         "dtype": "float32",
         "shape_x": [4, 2],
         "shape_y": [4, 2],
-        "expected": True
+        "expected": True,
+        "same_values": True
     },
     {
         "name": "L0-function-002",
         "dtype": "float32",
         "shape_x": [4, 2],
         "shape_y": [2, 4],
-        "expected": False
+        "expected": False,
+        "same_values": True
     },
     {
         "name": "L0-function-003",
         "dtype": "float32",
         "shape_x": [8],
         "shape_y": [4, 2],
-        "expected": False
+        "expected": False,
+        "same_values": True
     },
     {
         "name": "L0-function-004",
         "dtype": "float16",
         "shape_x": [2, 3, 4],
         "shape_y": [2, 3, 4],
-        "expected": True
+        "expected": True,
+        "same_values": True
     },
     {
         "name": "L0-function-005",
         "dtype": "float32",
         "shape_x": [0],
         "shape_y": [0],
-        "expected": True
+        "expected": True,
+        "same_values": True
     },
     {
         "name": "L0-function-006",
         "dtype": "int32",
         "shape_x": [16],
         "shape_y": [16],
-        "expected": True
+        "expected": True,
+        "same_values": True
     },
     {
         "name": "L0-function-007",
         "dtype": "int8",
         "shape_x": [8],
         "shape_y": [8],
-        "expected": True
+        "expected": True,
+        "same_values": True
     },
     {
         "name": "L0-function-008",
         "dtype": "bool",
         "shape_x": [8],
         "shape_y": [8],
-        "expected": True
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L0-function-009",
+        "dtype": "float32",
+        "shape_x": [8],
+        "shape_y": [8],
+        "expected": False,
+        "same_values": False
+    },
+    {
+        "name": "L0-function-010",
+        "dtype": "float16",
+        "shape_x": [16],
+        "shape_y": [16],
+        "expected": False,
+        "same_values": False
     },
 ]
 
@@ -91,6 +115,7 @@ def run_single_test(test_case, timeout=120):
     print(f"  shape_x: {test_case['shape_x']}")
     print(f"  shape_y: {test_case['shape_y']}")
     print(f"  expected: {test_case['expected']}")
+    print(f"  same_values: {test_case.get('same_values', True)}")
     print(f"{'='*50}")
     
     start_time = time.time()
@@ -102,6 +127,7 @@ def run_single_test(test_case, timeout=120):
             "--dtype", test_case["dtype"],
             "--shape_x", json.dumps(test_case["shape_x"]),
             "--shape_y", json.dumps(test_case["shape_y"]),
+            "--same_values", str(test_case.get("same_values", True)),
             "--output_dir", f"./golden_data/{test_case['name']}"
         ]
         

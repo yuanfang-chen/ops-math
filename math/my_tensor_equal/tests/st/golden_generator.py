@@ -36,7 +36,7 @@ def golden_my_tensor_equal(input_x, input_y):
     return result
 
 
-def generate_golden_data(dtype, shape_x, shape_y, value_range=(-10, 10), seed=None):
+def generate_golden_data(dtype, shape_x, shape_y, value_range=(-10, 10), seed=None, same_values=True):
     """
     Generate golden data for testing
     
@@ -70,16 +70,31 @@ def generate_golden_data(dtype, shape_x, shape_y, value_range=(-10, 10), seed=No
     }
     
     torch_dtype = dtype_map.get(dtype, torch.float32)
-    
+
     if dtype == 'bool':
         input_x = torch.randint(0, 2, shape_x, dtype=torch.bool)
-        input_y = torch.randint(0, 2, shape_y, dtype=torch.bool)
+        if same_values:
+            input_y = input_x.clone()
+        else:
+            input_y = torch.randint(0, 2, shape_y, dtype=torch.bool)
+            if shape_x == shape_y:
+                input_y[0] = ~input_y[0]
     elif dtype.startswith('int') or dtype.startswith('uint'):
         input_x = torch.randint(value_range[0], value_range[1] + 1, shape_x, dtype=torch_dtype)
-        input_y = torch.randint(value_range[0], value_range[1] + 1, shape_y, dtype=torch_dtype)
+        if same_values:
+            input_y = input_x.clone()
+        else:
+            input_y = torch.randint(value_range[0], value_range[1] + 1, shape_y, dtype=torch_dtype)
+            if shape_x == shape_y:
+                input_y = input_y + 1
     else:
         input_x = torch.rand(shape_x, dtype=torch_dtype) * (value_range[1] - value_range[0]) + value_range[0]
-        input_y = torch.rand(shape_y, dtype=torch_dtype) * (value_range[1] - value_range[0]) + value_range[0]
+        if same_values:
+            input_y = input_x.clone()
+        else:
+            input_y = torch.rand(shape_y, dtype=torch_dtype) * (value_range[1] - value_range[0]) + value_range[0]
+            if shape_x == shape_y:
+                input_y = input_y + 0.5
     
     output_golden = golden_my_tensor_equal(input_x, input_y)
     
@@ -93,6 +108,7 @@ def main():
     parser.add_argument('--shape_y', type=str, required=True, help='Shape of second tensor (JSON format)')
     parser.add_argument('--value_range', type=str, default='[-10,10]', help='Value range (JSON format)')
     parser.add_argument('--seed', type=int, default=None, help='Random seed')
+    parser.add_argument('--same_values', type=lambda x: x.lower() != 'false', default=True, help='Generate same values for both tensors (default: True)')
     parser.add_argument('--output_dir', type=str, default='./golden_data', help='Output directory')
     
     args = parser.parse_args()
@@ -102,7 +118,7 @@ def main():
     value_range = json.loads(args.value_range)
     
     input_x, input_y, output_golden = generate_golden_data(
-        args.dtype, shape_x, shape_y, value_range, args.seed
+        args.dtype, shape_x, shape_y, value_range, args.seed, args.same_values
     )
     
     os.makedirs(args.output_dir, exist_ok=True)
