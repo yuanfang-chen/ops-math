@@ -12,7 +12,7 @@
 #include <vector>
 #include <cmath>
 #include "acl/acl.h"
-#include "aclnn_apply_adamw_v3.h"
+#include "aclnnop/aclnn_apply_adamw_v3.h"
 
 #define CHECK_RET(cond, return_expr) \
   do {                               \
@@ -90,7 +90,7 @@ void PrintResult(const std::vector<int64_t>& shape, void* deviceAddr, const std:
 }
 
 int main() {
-  int32_t deviceId = 5;
+  int32_t deviceId = 0;
   aclrtStream stream = nullptr;
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == 0, return ret);

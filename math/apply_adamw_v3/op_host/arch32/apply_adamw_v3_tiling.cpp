@@ -158,16 +158,11 @@ ge::graphStatus ApplyAdamwV3Tiling::CalcTilingParams() {
         maxTileLength = ubSizeAlign;
     }
 
-    uint32_t baseKey = FP32_TILING_KEY;
-    if (inputDtype == ge::DT_FLOAT16) {
-        baseKey = FP16_TILING_KEY;
-    } else if (inputDtype == ge::DT_BF16) {
-        baseKey = BF16_TILING_KEY;
-    } else {
-        baseKey = FP32_TILING_KEY;
-    }
-
-    uint32_t tilingKey = amsgradAttr_ ? (baseKey + 10) : baseKey;
+    // TilingKey 只用于区分 maximize 属性 (0/1)
+    // dtype 由编译时的二进制文件决定，不需要在运行时通过 tilingKey 区分
+    // simplifiedKey 格式: ApplyAdamwV3/d={0/1},p={0/1}/{dtype},...
+    // p=0 表示 maximize=false, p=1 表示 maximize=true
+    uint32_t tilingKey = maximizeAttr_ ? 1 : 0;
 
     tilingData_.set_tilingKey(tilingKey);
     tilingData_.set_usedCoreNum(1);

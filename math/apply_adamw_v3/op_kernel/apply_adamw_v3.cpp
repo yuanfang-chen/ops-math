@@ -53,29 +53,8 @@ extern "C" __global__ __aicore__ void apply_adamw_v3(GM_ADDR var, GM_ADDR m, GM_
         return;
     }
     
-    GET_TILING_DATA(tiling_data, tiling);
-    uint32_t tilingKey = tiling_data.tilingKey;
-    
-    switch (tilingKey) {
-        case FP16_TILING_KEY:
-            ProcessAdamW<half>(var, m, v, grad, var_out, m_out, v_out, tiling);
-            break;
-        case BF16_TILING_KEY:
-            ProcessAdamW<bfloat16_t>(var, m, v, grad, var_out, m_out, v_out, tiling);
-            break;
-        case FP32_TILING_KEY:
-            ProcessAdamW<float>(var, m, v, grad, var_out, m_out, v_out, tiling);
-            break;
-        case AMSGRAD_FP16_TILING_KEY:
-            ProcessAdamW<half>(var, m, v, grad, var_out, m_out, v_out, tiling);
-            break;
-        case AMSGRAD_BF16_TILING_KEY:
-            ProcessAdamW<bfloat16_t>(var, m, v, grad, var_out, m_out, v_out, tiling);
-            break;
-        case AMSGRAD_FP32_TILING_KEY:
-            ProcessAdamW<float>(var, m, v, grad, var_out, m_out, v_out, tiling);
-            break;
-        default:
-            return;
-    }
+    // dtype 由编译器通过 -DDTYPE_VAR=xxx 选项定义
+    // 每个 dtype (FP16/BF16/FP32) 有独立的二进制文件
+    // tilingKey 只用于区分 maximize 属性 (0/1)，不需要在 kernel 中使用
+    ProcessAdamW<DTYPE_VAR>(var, m, v, grad, var_out, m_out, v_out, tiling);
 }
