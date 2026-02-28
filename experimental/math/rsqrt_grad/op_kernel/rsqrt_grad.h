@@ -127,7 +127,7 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Mul(zLocal, zLocal, yLocal, this->processDataNum);
         AscendC::Mul(zLocal, zLocal, dyLocal, this->processDataNum);
         AscendC::Muls(zLocal, zLocal, static_cast<TYPE_Y>(-0.5), this->processDataNum);
-        outQueuez.EnQue<TYPE_Y>(zLocal);
+        outQueueZ.EnQue<TYPE_Y>(zLocal);
     } else if constexpr (std::is_same_v<TYPE_Y, int32_t>) {
         //tbe设计中没有做int32的精度转换，而是将-0.5转换为int32类型处理
         AscendC::LocalTensor<TYPE_Y> zLocal = outQueueZ.AllocTensor<TYPE_Y>();
@@ -136,7 +136,7 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Mul(zLocal, zLocal, dyLocal, this->processDataNum);
         AscendC::Muls(zLocal, zLocal, static_cast<TYPE_Y>(-0.5), this->processDataNum);
         //AscendC::Cast(zLocal, zLocal, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-        outQueuez.EnQue<TYPE_Y>(zLocal);
+        outQueueZ.EnQue<TYPE_Y>(zLocal);
     } else if constexpr (std::is_same_v<TYPE_Y, float16_t> || std::is_same_v<TYPE_Y, bfloat16_t>) {
         AscendC::LocalTensor<TYPE_Y> zLocal = outQueueZ.AllocTensor<TYPE_Y>();
         AscendC::LocalTensor<float> tmp0Local = tmpQueue0.AllocTensor<float>();
@@ -148,7 +148,7 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Mul(tmp1Local, tmp1Local, tmp0Local, this->processDataNum);
         AscendC::Muls(tmp1Local, tmp1Local, static_cast<float>(-0.5), this->processDataNum);
         AscendC::Cast(zLocal, tmp1Local, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-        outQueuez.EnQue<TYPE_Y>(zLocal);
+        outQueueZ.EnQue<TYPE_Y>(zLocal);
     } else {
         //int8类型处理分支
         AscendC::LocalTensor<TYPE_Y> zLocal = outQueueZ.AllocTensor<TYPE_Y>();
@@ -166,10 +166,10 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::And(tmp2Local, tmp2Local, static_cast<int32_t>(255), this->processDataNum);
         AscendC::Cast(tmp0Local, tmp2Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(zLocal, tmp0Local, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-        outQueuez.EnQue<TYPE_Y>(zLocal);
+        outQueueZ.EnQue<TYPE_Y>(zLocal);
     }
     
-    inQueueX.FreeTensor(xLocal);
+    inQueueY.FreeTensor(yLocal);
 }
 
 template <typename TYPE_Y>
