@@ -500,7 +500,6 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
         unSortDimNum *= inputShape.GetDim(i);
     }
 
-    int64_t int32Max = static_cast<int64_t>(std::numeric_limits<int32_t>::max());
     uint32_t isInInt32Range = static_cast<uint32_t>(sortAxisNum <= INT32_MAX_RANGE_VALUE);
     sortTilingData.set_isInInt32Range(isInInt32Range);
 
