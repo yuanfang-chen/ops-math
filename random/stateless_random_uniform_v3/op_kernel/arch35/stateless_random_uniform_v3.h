@@ -12,6 +12,8 @@
 
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
+#include "../../random_common/arch35/random_kernel_base.h"
+#include "../../../stateless_random_uniform_v2/op_kernel/arch35/stateless_random_uniform_v2.h"
 
 namespace StatelessRandom {
 using namespace AscendC;
@@ -34,15 +36,7 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ParseTilingData(const StatelessRandomUniformV3TilingData* __restrict tilingData);
-    __aicore__ inline uint32_t ROUND_UP32(const uint32_t x) const;
-    __aicore__ inline void Skip(const uint64_t count);
-    __aicore__ inline void DataTypeHandle(LocalTensor<T>& yOutput, const uint32_t calCount);
-    __aicore__ inline void Uint32ToFloat(LocalTensor<T>& yOutput, const uint32_t calCount);
-    __aicore__ inline void Uint16ToHalf(LocalTensor<T>& yOutput, const uint32_t calCount);
-    __aicore__ inline void Uint16ToBfloat16(LocalTensor<T>& yOutput, const uint32_t calCount);
     __aicore__ inline void ScaleRange(LocalTensor<T>& yOutput, const uint32_t calCount);
-    __aicore__ inline void CopyOut();
 
 private:
     TPipe* pipe;
@@ -82,7 +76,133 @@ private:
     static constexpr AscendC::MicroAPI::CastTrait castTraitB32ToB16 = {
         AscendC::MicroAPI::RegLayout::ZERO, AscendC::MicroAPI::SatMode::NO_SAT,
         AscendC::MicroAPI::MaskMergeMode::ZEROING, AscendC::RoundMode::CAST_RINT};
-    static constexpr MicroAPI::CastTrait castTraitTf = {
-        MicroAPI::RegLayout::ZERO, MicroAPI::SatMode::NO_SAT, MicroAPI::MaskMergeMode::ZEROING};
-};
 }
+
+template <typename T>
+__aicore__ inline void StatelessRandomUniformV3<T>::Init(
+    GM_ADDR y, const StatelessRandomUniformV3TilingData* __restrict tilingData, TPipe* pipeIn)
+{
+    ParseTilingData(tilingData);
+    auto blockIdx = GetBlockIdx();
+    blockOffSet_ = blockTilingSize_ * blockIdx;
+
+    if (blockIdx == blockNum_ - 1) {
+        currBlockTilingSize_ = tailBlockTilingSize_;
+    } else {
+        currBlockTilingSize_ = blockTilingSize_;
+    }
+
+    if (currBlockTilingSize_ < ubTilingSize_) {
+        ubTilingSize_ = currBlockTilingSize_;
+    }
+
+    outputGm_.SetGlobalBuffer((__gm__ T*)y);
+    pipe = pipeIn;
+    pipe->InitBuffer(outQueY_, BUFFER_NUM, ROUND_UP32(ubTilingSize_ * sizeof(T)));
+    pipe->InitBuffer(philoxQueBuf_, ROUND_UP32(ubTilingSize_ * sizeof(uint32_t)));
+}
+
+template <typename T>
+__aicore__ inline void StatelessRandomUniformV3<T>::Process()
+{
+    auto groupCnt = (blockOffSet_ + RESULT_ELEMENT_CNT - 1) / RESULT_ELEMENT_CNT;
+    Skip(groupCnt);
+    ubLoopCnt_ = (currBlockTilingSize_ + ubTilingSize_ - 1) / ubTilingSize_;
+    for (auto idx = 0; idx < ubLoopCnt_; idx++) {
+        currUbTilingSize_ = ubTilingSize_;
+        if ((idx == ubLoopCnt_ - 1) && (currBlockTilingSize_ % ubTilingSize_ != 0)) {
+            currUbTilingSize_ = currBlockTilingSize_ % ubTilingSize_;
+        }
+        currOffSet_ = blockOffSet_ + idx * ubTilingSize_;
+        LocalTensor<uint32_t> philoxRes = philoxQueBuf_.Get<uint32_t>();
+        LocalTensor<T> yOutput = outQueY_.AllocTensor<T>();
+        PhiloxRandom<10>(
+            philoxRes, {key_[0], key_[1]}, {counter_[0], counter_[1], counter_[2], counter_[3]}, currUbTilingSize_);
+        DataTypeHandle(yOutput, currUbTilingSize_);
+        ScaleRange(yOutput, currUbTilingSize_);
+        outQueY_.EnQue(yOutput);
+        CopyOut();
+        groupCnt = (currUbTilingSize_ + RESULT_ELEMENT_CNT - 1) / RESULT_ELEMENT_CNT;
+        Skip(groupCnt);
+    }
+}
+
+template <typename T>
+__aicore__ inline void StatelessRandomUniformV3<T>::DataTypeHandle(LocalTensor<T>& yOutput, const uint32_t calCount)
+{
+    if constexpr (AscendC::IsSameType<T, half>::value) {
+        Uint16ToHalf(yOutput, calCount);
+    } else if constexpr (AscendC::IsSameType<T, float>::value) {
+        Uint32ToFloat(yOutput, calCount);
+    } else if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
+        Uint16ToBfloat16(yOutput, calCount);
+    }
+}
+
+template <typename T>
+__aicore__ inline void StatelessRandomUniformV3<T>::ScaleRange(LocalTensor<T>& yOutput, const uint32_t calCount)
+{
+    T range = scaleDiff_;
+    T offset = scaleFrom_;
+    uint32_t Count;
+    Count = calCount;
+    uint16_t looptimes = CeilDiv(static_cast<uint16_t>(Count), INT16_ONE_REPEAT);
+    __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
+    __VEC_SCOPE__
+    {
+        if constexpr (AscendC::IsSameType<T, float>::value) {
+            MicroAPI::RegTensor<float> vReg0;
+            MicroAPI::RegTensor<float> vReg1;
+            MicroAPI::RegTensor<float> vReg2;
+            MicroAPI::RegTensor<float> vReg3;
+            MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
+            MicroAPI::Duplicate(vReg1, range, maskAll);
+            for (uint16_t i = 0; i < looptimes; i++) {
+                uint32_t curCount = (i < looptimes - 1) ? INT32_ONE_REPEAT : Count - i * INT32_ONE_REPEAT;
+                uint16_t cnt = static_cast<uint16_t>(curCount);
+                MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<T>(curCount);
+                AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + i * INT32_ONE_REPEAT);
+                AscendC::MicroAPI::Mul(vReg2, vReg0, vReg1, curMask);
+                AscendC::MicroAPI::Adds(vReg3, vReg2, offset, curMask);
+                AscendC::MicroAPI::DataCopy(yOutputAddr + i * INT32_ONE_REPEAT, vReg3, curMask);
+            }
+        } else {
+            MicroAPI::RegTensor<T> vReg0;
+            MicroAPI::RegTensor<float> vReg1;
+            MicroAPI::RegTensor<float> vReg2;
+            MicroAPI::RegTensor<float> vReg3;
+            MicroAPI::RegTensor<float> xFp32Inputvf;
+            MicroAPI::RegTensor<T> xFp32Outputvf;
+            MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
+            float range32 = static_cast<float>(range);
+            MicroAPI::Duplicate(vReg1, range32, maskAll);
+            float offset32 = static_cast<float>(offset);
+            for (uint16_t i = 0; i < looptimes; i++) {
+                uint16_t curCount =
+                    (i < looptimes - 1) ? INT16_ONE_REPEAT : (static_cast<uint16_t>(Count) - i * INT16_ONE_REPEAT);
+                uint32_t cnt = static_cast<uint32_t>(curCount);
+                MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<float>(cnt);
+                AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + i * INT16_ONE_REPEAT);
+                AscendC::MicroAPI::Cast<float, T, castTraitB16ToB32>(xFp32Inputvf, vReg0, curMask);
+                AscendC::MicroAPI::Mul(vReg2, xFp32Inputvf, vReg1, curMask);
+                AscendC::MicroAPI::Adds(vReg3, vReg2, offset32, curMask);
+                AscendC::MicroAPI::Cast<T, float, castTraitB32ToB16>(xFp32Outputvf, vReg3, curMask);
+                AscendC::MicroAPI::DataCopy(yOutputAddr + i * INT16_ONE_REPEAT, xFp32Outputvf, curMask);
+            }
+        }
+    }
+}
+
+template <typename T>
+__aicore__ inline void StatelessRandomUniformV3<T>::CopyOut()
+{
+    LocalTensor<T> yOutput = outQueY_.DeQue<T>();
+    __ubuf__ T* ubPhilox = (__ubuf__ T*)yOutput.GetPhyAddr();
+    DataCopyExtParams copyParams;
+    copyParams.blockCount = 1;
+    copyParams.blockLen = static_cast<uint32_t>(currUbTilingSize_ * sizeof(T));
+    DataCopyPad(outputGm_[currOffSet_], yOutput, copyParams);
+    outQueY_.FreeTensor(yOutput);
+}
+}
+#endif 

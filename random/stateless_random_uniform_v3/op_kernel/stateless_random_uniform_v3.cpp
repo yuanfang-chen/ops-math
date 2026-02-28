@@ -9,7 +9,6 @@
  */
 
 #include "arch35/stateless_random_uniform_v3.h"
-#include "arch35/stateless_random_uniform_v3_impl.h"
 
 using namespace StatelessRandom;
 
