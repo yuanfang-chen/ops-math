@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
  
-#ifndef OP_API_INC_ACLNN_MY_TENSOR_EQUAL_H_
-#define OP_API_INC_ACLNN_MY_TENSOR_EQUAL_H_
+#ifndef OP_API_INC_MY_TENSOR_EQUAL_H_
+#define OP_API_INC_MY_TENSOR_EQUAL_H_
 
 #include "aclnn/aclnn_base.h"
 #include "aclnn_util.h"
@@ -19,38 +19,40 @@ extern "C" {
 #endif
 
 /**
- * @brief aclnnMyTensorEqual的第一段接口，根据具体的计算流程，计算workspace大小。
+ * @brief Get workspace size for MyTensorEqual operation
  * @domain aclnn_math
- * 计算两个Tensor是否有相同的大小和元素，返回一个Bool类型：
- *
- * $$ out = (self == other)  ?  True : False $$
- *
- * @param [in] self: npu device侧的aclTensor，
- * 数据类型支持FLOAT16, FLOAT数据类型，
- * self与other数据类型一致，支持非连续的Tensor，数据格式支持ND。
- * @param [in] other: npu device侧的aclTensor，
- * 数据类型支持FLOAT16, FLOAT数据类型，
- * self与other数据类型一致，支持非连续的Tensor，数据格式支持ND。
- * @param [in] out: 输出一个数据类型为BOOL类型的Tensor。
- * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
- * @param [out] executor: 返回op执行器，包含算子计算流程。
- * @return aclnnStatus: 返回状态码。
+ * 
+ * @param self First input tensor
+ * @param other Second input tensor
+ * @param out Output tensor (BOOL type, shape [1])
+ * @param workspaceSize Output workspace size
+ * @param executor Output executor
+ * @return aclnnStatus
  */
-ACLNN_API aclnnStatus aclnnMyTensorEqualGetWorkspaceSize(const aclTensor* self, const aclTensor* other, aclTensor* out,
-                                                         uint64_t* workspaceSize, aclOpExecutor** executor);
+aclnnStatus aclnnMyTensorEqualGetWorkspaceSize(
+    const aclTensor* self,
+    const aclTensor* other,
+    aclTensor* out,
+    uint64_t* workspaceSize,
+    aclOpExecutor** executor);
 
 /**
- * @brief aclnnMyTensorEqual的第二段接口，用于执行计算。
- * @param [in] workspace: 在npu device侧申请的workspace内存起址。
- * @param [in] workspaceSize: 在npu device侧申请的workspace大小，由第一段接口aclnnMyTensorEqualGetWorkspaceSize获取。
- * @param [in] stream: acl stream流。
- * @param [in] executor: op执行器，包含了算子计算流程。
- * @return aclnnStatus: 返回状态码。
+ * @brief Execute MyTensorEqual operation
+ *
+ * @param workspace Workspace memory
+ * @param workspaceSize Workspace size
+ * @param executor Executor
+ * @param stream Stream
+ * @return aclnnStatus
  */
-ACLNN_API aclnnStatus aclnnMyTensorEqual(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream);
+aclnnStatus aclnnMyTensorEqual(
+    void* workspace,
+    uint64_t workspaceSize,
+    aclOpExecutor* executor,
+    aclrtStream stream);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif  // OP_API_INC_ACLNN_MY_TENSOR_EQUAL_H_
+#endif  // OP_API_INC_MY_TENSOR_EQUAL_H_

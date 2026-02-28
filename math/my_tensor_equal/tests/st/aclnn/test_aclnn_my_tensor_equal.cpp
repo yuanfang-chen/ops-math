@@ -12,9 +12,8 @@
 #include <vector>
 #include <memory>
 #include <cstring>
-#include <cstdio>
 #include "acl/acl.h"
-#include "aclnn_my_tensor_equal.h"
+#include "aclnnop/aclnn_my_tensor_equal.h"
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
@@ -25,9 +24,7 @@
 
 #define LOG_PRINT(message, ...)     \
     do {                            \
-        char buf[1024];             \
-        snprintf(buf, sizeof(buf), message, ##__VA_ARGS__); \
-        std::cerr << buf; \
+        printf(message, ##__VA_ARGS__); \
     } while (0)
 
 int64_t GetShapeSize(const std::vector<int64_t>& shape)
@@ -95,25 +92,53 @@ int RunTest(const TestConfig& config, aclrtStream stream)
     int64_t sizeX = GetShapeSize(config.shapeX);
     int64_t sizeY = GetShapeSize(config.shapeY);
 
-    size_t elementSize = sizeof(float);
-    if (config.dtype == ACL_FLOAT16) {
-        elementSize = sizeof(uint16_t);
+    aclDataType internalDtype = config.dtype;
+    if (internalDtype == ACL_BOOL) {
+        internalDtype = ACL_UINT8;
     }
 
-    std::vector<float> hostX(sizeX);
-    std::vector<float> hostY(sizeY);
-    for (int64_t i = 0; i < sizeX; i++) {
-        hostX[i] = static_cast<float>(i % 10);
+    int ret = ACL_SUCCESS;
+    
+    if (internalDtype == ACL_FLOAT) {
+        std::vector<float> hostX(sizeX);
+        std::vector<float> hostY(sizeY);
+        for (int64_t i = 0; i < sizeX; i++) {
+            hostX[i] = static_cast<float>(i % 10);
+        }
+        for (int64_t i = 0; i < sizeY; i++) {
+            hostY[i] = static_cast<float>(i % 10);
+        }
+        ret = CreateAclTensor(hostX, config.shapeX, &deviceX, internalDtype, &tensorX);
+        CHECK_RET(ret == ACL_SUCCESS, return ret);
+        ret = CreateAclTensor(hostY, config.shapeY, &deviceY, internalDtype, &tensorY);
+        CHECK_RET(ret == ACL_SUCCESS, return ret);
+    } else if (internalDtype == ACL_FLOAT16) {
+        std::vector<uint16_t> hostX(sizeX);
+        std::vector<uint16_t> hostY(sizeY);
+        for (int64_t i = 0; i < sizeX; i++) {
+            hostX[i] = static_cast<uint16_t>(i % 10);
+        }
+        for (int64_t i = 0; i < sizeY; i++) {
+            hostY[i] = static_cast<uint16_t>(i % 10);
+        }
+        ret = CreateAclTensor(hostX, config.shapeX, &deviceX, internalDtype, &tensorX);
+        CHECK_RET(ret == ACL_SUCCESS, return ret);
+        ret = CreateAclTensor(hostY, config.shapeY, &deviceY, internalDtype, &tensorY);
+        CHECK_RET(ret == ACL_SUCCESS, return ret);
+    } else {
+        std::vector<uint8_t> hostX(sizeX);
+        std::vector<uint8_t> hostY(sizeY);
+        for (int64_t i = 0; i < sizeX; i++) {
+            hostX[i] = static_cast<uint8_t>(i % 10);
+        }
+        for (int64_t i = 0; i < sizeY; i++) {
+            hostY[i] = static_cast<uint8_t>(i % 10);
+        }
+        ret = CreateAclTensor(hostX, config.shapeX, &deviceX, internalDtype, &tensorX);
+        CHECK_RET(ret == ACL_SUCCESS, return ret);
+        ret = CreateAclTensor(hostY, config.shapeY, &deviceY, internalDtype, &tensorY);
+        CHECK_RET(ret == ACL_SUCCESS, return ret);
     }
-    for (int64_t i = 0; i < sizeY; i++) {
-        hostY[i] = static_cast<float>(i % 10);
-    }
-
-    int ret = CreateAclTensor(hostX, config.shapeX, &deviceX, config.dtype, &tensorX);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
-
-    ret = CreateAclTensor(hostY, config.shapeY, &deviceY, config.dtype, &tensorY);
-    CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     std::vector<uint8_t> hostOut(1, 0);
     ret = CreateAclTensor(hostOut, {1}, &deviceOut, ACL_BOOL, &tensorOut);
@@ -163,14 +188,11 @@ int RunTest(const TestConfig& config, aclrtStream stream)
 
 int main()
 {
-    std::cerr << "=== MyTensorEqual ST Test Started ===" << std::endl;
-    
     int32_t deviceId = 0;
     aclrtStream stream;
 
     auto ret = aclInit(nullptr);
-    std::cerr << "aclInit result: " << ret << std::endl;
-    CHECK_RET(ret == ACL_SUCCESS, std::cerr << "aclInit failed. ERROR: " << ret << std::endl; return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
 
     ret = aclrtSetDevice(deviceId);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
@@ -184,9 +206,11 @@ int main()
         {{8}, {4, 2}, ACL_FLOAT, false},
         {{1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}, ACL_FLOAT, true},
         {{1024, 1024}, {1024, 1024}, ACL_FLOAT16, true},
+        {{1}, {1}, ACL_INT32, true},
         {{2, 3}, {2, 3}, ACL_FLOAT16, true},
-        {{16}, {16}, ACL_FLOAT16, true},
-        {{32, 64}, {32, 64}, ACL_FLOAT, true},
+        {{2, 3}, {2, 3}, ACL_INT8, true},
+        {{2, 3}, {2, 3}, ACL_BOOL, true},
+        {{0}, {0}, ACL_FLOAT, true},
     };
 
     int passed = 0;

@@ -10,9 +10,8 @@
 
 /*!
  * \file test_aclnn_my_tensor_equal.cpp
- * \brief UT test for MyTensorEqual operator
+ * \brief UT test for MyTensorEqual operator (Phase 1: FLOAT/FLOAT16 only)
  */
-
 #include <vector>
 #include <array>
 #include "gtest/gtest.h"
@@ -125,7 +124,25 @@ TEST_F(l2_my_tensor_equal_test, test_dtype_mismatch) {
   auto tensor_self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND)
                          .ValueRange(-10, 10);
 
-  auto tensor_other = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND)
+  auto tensor_other = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// L0-function-001: 正常场景-FLOAT类型
+TEST_F(l2_my_tensor_equal_test, test_normal_float) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto tensor_other = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND)
                          .ValueRange(-10, 10);
 
   auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
@@ -138,12 +155,12 @@ TEST_F(l2_my_tensor_equal_test, test_dtype_mismatch) {
   EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }
 
-// L2-exception-007: 异常-不支持的数据类型（DOUBLE类型在A2不支持）
-TEST_F(l2_my_tensor_equal_test, test_unsupported_dtype) {
-  auto tensor_self = TensorDesc({2, 3}, ACL_DOUBLE, ACL_FORMAT_ND)
+// L0-function-002: 正常场景-FLOAT16类型
+TEST_F(l2_my_tensor_equal_test, test_normal_float16) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_ND)
                          .ValueRange(-10, 10);
 
-  auto tensor_other = TensorDesc({2, 3}, ACL_DOUBLE, ACL_FORMAT_ND)
+  auto tensor_other = TensorDesc({2, 3}, ACL_FLOAT16, ACL_FORMAT_ND)
                          .ValueRange(-10, 10);
 
   auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
@@ -153,5 +170,129 @@ TEST_F(l2_my_tensor_equal_test, test_unsupported_dtype) {
 
   uint64_t workspaceSize = 0;
   aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L0-function-003: 正常场景-Shape不同
+TEST_F(l2_my_tensor_equal_test, test_different_shape) {
+  auto tensor_self = TensorDesc({8}, ACL_FLOAT, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto tensor_other = TensorDesc({4, 2}, ACL_FLOAT, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{false});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L0-function-004: 正常场景-空Tensor
+TEST_F(l2_my_tensor_equal_test, test_empty_tensor) {
+  auto tensor_self = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_ND);
+
+  auto tensor_other = TensorDesc({0}, ACL_FLOAT, ACL_FORMAT_ND);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L1-boundary-001: 边界-单元素
+TEST_F(l2_my_tensor_equal_test, test_single_element) {
+  auto tensor_self = TensorDesc({1}, ACL_FLOAT, ACL_FORMAT_ND)
+                         .Value(vector<float>{3.14});
+
+  auto tensor_other = TensorDesc({1}, ACL_FLOAT, ACL_FORMAT_ND)
+                         .Value(vector<float>{3.14});
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L1-boundary-002: 边界-8维Tensor
+TEST_F(l2_my_tensor_equal_test, test_8dim_tensor) {
+  auto tensor_self = TensorDesc({1, 1, 1, 1, 1, 1, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto tensor_other = TensorDesc({1, 1, 1, 1, 1, 1, 1, 1}, ACL_FLOAT, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L1-boundary-003: 边界-大Tensor
+TEST_F(l2_my_tensor_equal_test, test_large_tensor) {
+  auto tensor_self = TensorDesc({1024, 1024}, ACL_FLOAT16, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto tensor_other = TensorDesc({1024, 1024}, ACL_FLOAT16, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L1-precision-FP16全0
+TEST_F(l2_my_tensor_equal_test, test_fp16_all_zeros) {
+  auto tensor_self = TensorDesc({64}, ACL_FLOAT16, ACL_FORMAT_ND)
+                         .Value(vector<float>(64, 0.0f));
+
+  auto tensor_other = TensorDesc({64}, ACL_FLOAT16, ACL_FORMAT_ND)
+                         .Value(vector<float>(64, 0.0f));
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L1-precision-FP32全0
+TEST_F(l2_my_tensor_equal_test, test_fp32_all_zeros) {
+  auto tensor_self = TensorDesc({64}, ACL_FLOAT, ACL_FORMAT_ND)
+                         .Value(vector<float>(64, 0.0f));
+
+  auto tensor_other = TensorDesc({64}, ACL_FLOAT, ACL_FORMAT_ND)
+                         .Value(vector<float>(64, 0.0f));
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
 }

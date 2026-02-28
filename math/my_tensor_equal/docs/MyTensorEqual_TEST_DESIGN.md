@@ -73,7 +73,7 @@
 | OP-MyTensorEqual-L2-exception-003 | exception | 异常-维度超限 | self=[1]*9, other=[1]*9 | ACLNN_ERR_PARAM_INVALID |
 | OP-MyTensorEqual-L2-exception-004 | exception | 异常-输出shape错误 | self=[8], other=[8], out=[2] | ACLNN_ERR_PARAM_INVALID |
 | OP-MyTensorEqual-L2-exception-005 | exception | 异常-输出类型错误 | self=[8], other=[8], out dtype=FP32 | ACLNN_ERR_PARAM_INVALID |
-| OP-MyTensorEqual-L2-exception-006 | exception | 正常-输入类型不匹配（允许隐式类型提升） | self dtype=FP32, other dtype=INT32 | ACL_SUCCESS |
+| OP-MyTensorEqual-L2-exception-006 | exception | 异常-输入类型不匹配 | self dtype=FP32, other dtype=INT32 | ACLNN_ERR_PARAM_INVALID |
 | OP-MyTensorEqual-L2-exception-007 | exception | 异常-不支持的数据类型 | self dtype=DOUBLE(A2不支持) | ACLNN_ERR_PARAM_INVALID |
 
 ### 2.5 精度测试点
