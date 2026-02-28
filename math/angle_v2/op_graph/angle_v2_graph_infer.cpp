@@ -21,6 +21,7 @@ namespace ops {
 static constexpr int64_t X_IDX = 0;
 static constexpr int64_t Y_IDX = 0;
 
+
 static ge::graphStatus AngleV2InferDataTypeFunc(gert::InferDataTypeContext* context)
 {
     OP_LOGD(context, "Begin to do AngleV2InferDataTypeFunc");
