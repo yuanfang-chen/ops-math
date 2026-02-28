@@ -341,7 +341,7 @@ static inline int64_t Align256CeilSize(int64_t value)
 
 void StatelessBernoulliTiling::BlockTiling()
 {
-    int64_t numOfPerCore = inputSize_ != 0 ? : inputSize_ : CORE_MINIEST_NUM;
+    int64_t numOfPerCore = inputSize_ != 0 ? inputSize_ : CORE_MINIEST_NUM;
     if (inputSize_ > CORE_MINIEST_NUM) {
         numOfPerCore = Align256CeilSize((inputSize_ + coreNum_ - 1) / coreNum_);
         blockNum_ = std::min((inputSize_ + numOfPerCore - 1) / numOfPerCore, coreNum_);
