@@ -43,10 +43,10 @@ DeepNorm 是一种深度归一化算子，结合了残差连接和归一化操�
 - 例如：x=[N,C,H,W], beta=[H,W] → 归约维度为 H,W，不归约维度为 N,C
 
 **输出形状说明**：
-- `mean`: 与 x 同 rank，归约维度置为1，不归约维度与 x 相同
-  - 例如：x=[N,C,H,W], beta=[H,W] → mean=[N,C,1,1]
-- `rstd`: 与 mean 同 shape
-- `y`: 与 x 同 shape
+- `mean`: 与 x 同 rank，归约维度置为1，不归约维度与 x 相同，数据类型固定为 FLOAT
+  - 例如：x=[N,C,H,W], dtype=FP16, beta=[H,W] → mean=[N,C,1,1], dtype=FP32
+- `rstd`: 与 mean 同 shape 和数据类型（FLOAT）
+- `y`: 与与 x 同 shape 和数据类型
 
 ## 2. 架构设计（4+1 视图）
 

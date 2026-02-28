@@ -43,10 +43,10 @@ DeepNorm 是一种深度归一化算子，结合了残差连接和归一化操�
 - 例如：x=[N,C,H,W], beta=[H,W] → 归约维度为 H,W，不归约维度为 N,C
 
 ### 输出形状说明
-- `mean`: 与 x 同 rank，归约维度置为1，不归约维度与 x 相同
-  - 例如：x=[N,C,H,W], beta=[H,W] → mean=[N,C,1,1]
-- `rstd`: 与 mean 同 shape
-- `y`: 与 x 同 shape
+- `mean`: 与 x 同 rank，归约维度置为1，不归约维度与 x 相同，数据类型固定为 FLOAT
+  - 例如：x=[N,C,H,W], dtype=FP16, beta=[H,W] → mean=[N,C,1,1], dtype=FP32
+- `rstd`: 与 mean 同 shape 和数据类型（FLOAT）
+- `y`: 与 x 同 shape 和数据类型
 
 ## 设计方案
 
@@ -150,3 +150,14 @@ deepnorm/
 - 完成详细设计，生成设计文档 `docs/DESIGN.md`
 - 完成测试设计，生成测试文档 `docs/TEST_DESIGN.md`
 - 更新开发日志 `docs/DEVELOPMENT_LOG.md`
+
+### 2026-02-28
+- 参考im2col算子代码风格
+- 生成开发设计文档 `docs/IMPLEMENTATION.md`
+- 需求更新：mean/rstd 输出类型固定为 FLOAT（float32）
+- 更新所有相关文档：
+  - docs/REQUIREMENTS.md
+  - docs/DESIGN.md
+  - docs/IMPLEMENTATION.md
+  - docs/TEST_DESIGN.md
+  - docs/DEVELOPMENT_LOG.md

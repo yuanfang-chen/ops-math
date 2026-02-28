@@ -62,8 +62,8 @@ DeepNorm 是一种深度归一化算子，结合了残差连接和归一化操�
 
 | 输出名 | 数据类型 | 数据格式 | 形状规则 |
 |--------|---------|---------|---------|
-| mean | FLOAT, BFLOAT16, FLOAT16 | ND | 与 x 同 rank，归约维度置为1 |
-| rstd | FLOAT, BFLOAT16, FLOAT16 | ND | 与 mean 同 shape |
+| mean | FLOAT | ND | 与 x 同 rank，归约维度置为1 |
+| rstd | FLOAT | ND | 与 mean 同 shape |
 | y | FLOAT, BFLOAT16, FLOAT16 | ND | 与 x 同 shape |
 
 ### 3.3 归约维度规则
@@ -92,7 +92,8 @@ DeepNorm 是一种深度归一化算子，结合了残差连接和归一化操�
 ### 4.2 输出约束
 - mean 和 rstd 的 shape 必须相同
 - y 的 shape 必须与 x 的 shape 相同
-- 所有输出的数据类型必须与输入的数据类型相同
+- mean 和 rstd 的数据类型必须为 FLOAT
+- y 的数据类型必须与输入的数据类型相同
 
 ### 4.3 数值约束
 - alpha 的值范围：[0, 1]

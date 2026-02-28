@@ -29,9 +29,9 @@
 
 | 参数名 | 参数类型 | I/O类型 | 数据类型 | 形状要求 | 连续性 | 空Tensor | 可选/必选 | 特殊说明 |
 |--------|---------|---------|---------|---------|--------|--------|---------|---------|
-| mean | Tensor | 输出 | FLOAT/BFLOAT16/FLOAT16 | 与 x 同 rank，归约维度置为1 | - | 否 | 必选 | 均值输出 |
-| rstd | Tensor | 输出 | FLOAT/BFLOAT16/FLOAT16 | 与 mean 同 shape | - | 否 | 必选 | 逆标准差输出 |
-| y | Tensor | 输出 | FLOAT/BFLOAT16/F/FLOAT16 | 与 x 同 shape | - | 否 | 必选 | 归一化输出 |
+| mean | Tensor | 输出 | FLOAT | 与 x 同 rank，归约维度置为1 | - | 否 | 必选 | 均值输出，数据类型固定为 FLOAT |
+| rstd | Tensor | 输出 | FLOAT | 与 mean 同 shape | - | 否 | 必选 | 逆标准差输出，数据类型固定为 FLOAT |
+| y | Tensor | 输出 | FLOAT/BFLOAT16/FLOAT16 | 与 x 同 shape | - | 否 | 必选 | 归一化输出，数据类型与输入相同 |
 
 ### 2.3 属性参数
 
@@ -46,7 +46,8 @@
 
 | 规则ID | 依赖关系描述 | 规则类型 |
 |--------|------------|---------|
-| DT-01 | x.dtype = gx.dtype = gamma.dtype = beta.dtype = mean.dtype = rstd.dtype = y.dtype | 类型等价 |
+| DT-01 | x.dtype = gx.dtype = gamma.dtype = beta.dtype = y.dtype | 类型等价 |
+| DT-02 | mean.dtype = rstd.dtype = FLOAT | mean/rstd 固定为 FLOAT |
 
 ### 3.2 形状依赖
 
@@ -86,9 +87,9 @@
 
 | 测试点编号 | 测试类别 | 测试目的 | 输入规格 | 预期结果 | 用例设计依据 |
 |-----------|---------|---------|---------|---------|------------|
-| OP-DeepNorm-dtype-001 | function | 验证 FLOAT32 数据类型 | x=[2,3,4] dtype=FLOAT32, gx=[2,3,4] dtype=FLOAT32, gamma=[4] dtype=FLOAT32, beta=[4] dtype=FLOAT32 | mean=[2,3,1] dtype=FLOAT32, rstd=[2,3,1] dtype=FLOAT32, y=[2,3,4] dtype=FLOAT32 | 数据类型覆盖 |
-| OP-DeepNorm-dtype-002 | function | 验证 FLOAT16 数据类型 | x=[2,3,4] dtype=FLOAT16, gx=[2,3,4] dtype=FLOAT16, gamma=[4] dtype=FLOAT16, beta=[4] dtype=FLOAT16 | mean=[2,3,1] dtype=FLOAT16, rstd=[2,3,1] dtype=FLOAT16, y=[2,3,4] dtype=FLOAT16 | 数据类型覆盖 |
-| OP-DeepNorm-dtype-003 | function | 验证 BFLOAT16 数据类型 | x=[2,3,4] dtype=BFLOAT16, gx=[2,3,4] dtype=BFLOAT16, gamma=[4] dtype=BFLOAT16, beta=[4] dtype=BFLOAT16 | mean=[2,3,1] dtype=BFLOAT16, rstd=[2,3,1] dtype=BFLOAT16, y=[2,3,4] dtype=BFLOAT16 | 数据类型覆盖 |
+| OP-DeepNorm-dtype-001 | function (ST) | 验证 FLOAT32 输入类型 | x=[2,3,4] dtype=FLOAT32, gx=[2,3,4] dtype=FLOAT32, gamma=[4] dtype=FLOAT32, beta=[4] dtype=FLOAT32 | mean=[2,3,1] dtype=FLOAT32, rstd=[2,3,1] dtype=FLOAT32, y=[2,3,4] dtype=FLOAT32 | 数据类型覆盖 |
+| OP-DeepNorm-dtype-002 | function (ST) | 验证 FLOAT16 输入类型 | x=[2,3,4] dtype=FLOAT16, gx=[2,3,4] dtype=FLOAT16, gamma=[4] dtype=FLOAT16, beta=[4] dtype=FLOAT16 | mean=[2,3,1] dtype=FLOAT32, rstd=[2,3,1] dtype=FLOAT32, y=[2,3,4] dtype=FLOAT16 | mean/rstd 固定为 FLOAT32 |
+| OP-DeepNorm-dtype-003 | function (ST) | 验证 BFLOAT16 输入类型 | x=[2,3,4] dtype=BFLOAT16, gx=[2,3,4] dtype=BFLOAT16, gamma=[4] dtype=BFLOAT16, beta=[4] dtype=BFLOAT16 | mean=[2,3,1] dtype=FLOAT32, rstd=[2,3,1] dtype=FLOAT32, y=[2,3,4] dtype=BFLOAT16 | mean/rstd 固定为 FLOAT32 |
 
 #### 4.1.3 形状测试点
 
