@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-接口功能：需要和<a href="./aclnnCalculateConvolutionWeightSize.md">aclnnCalculateConvolutionWeightSize</a>接口配套使用，用于创建一个对于Convolution算子计算性能亲和的weight Tensor。
+需要和<a href="./aclnnCalculateConvolutionWeightSize.md">aclnnCalculateConvolutionWeightSize</a>接口配套使用，用于创建一个对于Convolution算子计算性能亲和的weight Tensor。
 
 ## 函数原型
 
