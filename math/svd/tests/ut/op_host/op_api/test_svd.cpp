@@ -49,6 +49,7 @@ class SvdTest : public ::testing::Test {
 };
 
 TEST_F(SvdTest, SvdTest_fullMatrices_true_SUCC) {
+  std::cout<<"test jlm444"<<std::endl;
   auto x = CreateAclTensor({2, 3}, ACL_FLOAT);
   bool fullMatrices = true;
   bool computeUV= true;

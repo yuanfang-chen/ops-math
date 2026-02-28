@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-
+#include <iostream>
 #include <array>
 #include <cstdio>
 #include <vector>
@@ -292,6 +292,7 @@ TEST_F(l2_svd_test, shape_fullMatrices_false_sigma) {
 
 // fullMatrices=fasle时shape校验失败 - v
 TEST_F(l2_svd_test, shape_fullMatrices_false_v) {
+  std::cout<<"test jlm333"<<std::endl;
   auto inputDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
   bool fullMatrices = false;
   bool computeUV = true;

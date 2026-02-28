@@ -12,7 +12,7 @@
 
 #include <array>
 #include <vector>
-
+#include <iostream>
 #include "gtest/gtest.h"
 #include "aclnn_slogdet.h"
 #include "op_api_ut_common/op_api_ut.h"
@@ -309,6 +309,6 @@ TEST_F(l2_slogdet_test, ascend910B2_case_not_contiguous_1) {
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
-
+    std::cout<<"test jlm111"<<std::endl;
     ut.TestPrecision();
 }
