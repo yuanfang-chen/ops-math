@@ -15,11 +15,10 @@
 
 ## 功能说明
 
-需要和<a href="./aclnnCalculateConvolutionWeightSize.md">aclnnCalculateConvolutionWeightSize</a>接口配套使用，用于创建一个对于Convolution算子计算性能亲和的weight Tensor。
+需要和[aclnnCalculateConvolutionWeightSize](./aclnnCalculateConvolutionWeightSize.md)接口配套使用，用于创建一个对于Convolution算子计算性能亲和的weight Tensor。
 
 ## 函数原型
-
-每个算子分为<a href="../../../docs/context/两段式接口.md">两段式接口</a>，必须先调用“aclnnTransConvolutionWeightGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnTransConvolutionWeight”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnTransConvolutionWeightGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnTransConvolutionWeight”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnTransConvolutionWeightGetWorkspaceSize(
