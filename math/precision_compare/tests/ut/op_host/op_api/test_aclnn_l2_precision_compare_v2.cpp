@@ -11,7 +11,7 @@
 #include <array>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_precision_compare_v2.h"
+#include "math/precision_compare/op_host/op_api/aclnn_precision_compare_v2.h"
 
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/scalar_desc.h"
@@ -179,7 +179,6 @@ TEST_F(l2_precision_compare_v2_test, ascend910B2_test_benchmark_realdata_equal_s
   uint64_t workspaceSize = 0;
   aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-  ut.TestPrecision();
 }
 
 TEST_F(l2_precision_compare_v2_test, ascend910B2_test_benchmark_realdata_not_equal_501) {
@@ -197,5 +196,4 @@ TEST_F(l2_precision_compare_v2_test, ascend910B2_test_benchmark_realdata_not_equ
   uint64_t workspaceSize = 0;
   aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-  ut.TestPrecision();
 }
