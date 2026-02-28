@@ -50,7 +50,7 @@ private:
     AscendC::TPipe pipe;
     AscendC::TQue<AscendC::TPosition::VECIN, BUFFER_NUM> inQueueY, inQueueDY;
     AscendC::TQue<AscendC::TPosition::VECOUT, BUFFER_NUM> outQueueZ;
-    AscendC::TBuf<AscendC::TPosition::VECCALC> tmpQueue0, tmpQueue1, tmpQueue2;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> tmpQueue0, tmpQueue1, tmpQueue2, tmpQueue3;
 
     AscendC::GlobalTensor<TYPE_Y> yGm, dyGm, zGm;
     uint64_t coreDataNum;
@@ -90,6 +90,7 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Init(GM_ADDR y, GM_ADDR dy, GM_A
         pipe.InitBuffer(tmpQueue0, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(tmpQueue1, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(tmpQueue2, this->tileDataNum * sizeof(int32_t));
+        pipe.InitBuffer(tmpQueue3, this->tileDataNum * sizeof(int32_t));
     } else if constexpr (std::is_same_v<TYPE_Y, float16_t> || std::is_same_v<TYPE_Y, bfloat16_t>) {
         pipe.InitBuffer(tmpQueue0, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(tmpQueue1, this->tileDataNum * sizeof(float));        
@@ -155,6 +156,7 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::LocalTensor<float> tmp0Local = tmpQueue0.AllocTensor<float>();
         AscendC::LocalTensor<float> tmp1Local = tmpQueue1.AllocTensor<float>();
         AscendC::LocalTensor<int32_t> tmp2Local = tmpQueue2.AllocTensor<int32_t>();
+        AscendC::LocalTensor<int32_t> tmp3Local = tmpQueue3.AllocTensor<int32_t>();
         AscendC::Cast(tmp0Local, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Mul(tmp1Local, tmp0Local, tmp0Local, this->processDataNum);
         AscendC::Mul(tmp1Local, tmp1Local, tmp0Local, this->processDataNum);
@@ -163,8 +165,8 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Muls(tmp1Local, tmp1Local, static_cast<float>(-0.5), this->processDataNum);
 
         AscendC::Cast(tmp2Local, tmp1Local, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-        AscendC::Duplicate(tmp0Local ReinterpretCast<int32_t>(), tmp0Local ReinterpretCast<int32_t>(), static_cast<int32_t>(255), this->processDataNum);
-        AscendC::And(tmp2Local, tmp2Local, tmp0Local ReinterpretCast<int32_t>(), this->processDataNum);
+        AscendC::Duplicate(tmp3Local, tmp3Local, static_cast<int32_t>(255), this->processDataNum);
+        AscendC::And(tmp2Local, tmp2Local, tmp3Local, this->processDataNum);
         AscendC::Cast(tmp1Local, tmp2Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(zLocal, tmp1Local, AscendC::RoundMode::CAST_RINT, this->processDataNum);
         outQueueZ.EnQue<TYPE_Y>(zLocal);
