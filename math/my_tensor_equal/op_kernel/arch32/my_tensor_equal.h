@@ -11,7 +11,7 @@
 /*!
  * \file my_tensor_equal.h
  * \brief MyTensorEqual kernel implementation for Ascend910B
- *         使用 Cast+Compare 方案：Cast到half -> Compare(NE) -> ReduceMax
+ *         使用 Sub+Abs+ReduceMax 方案：计算差值绝对值 -> ReduceMax -> 检查是否为0
  *         Phase 1: 仅支持 half 和 float 类型
  */
 
@@ -29,7 +29,6 @@ constexpr int64_t DOUBLE_BUFFER = 2;
 constexpr int64_t EMPTY_SHAPE_TILINGKEY = 101;
 constexpr int64_t DIFF_SHAPE_TILINGKEY = 111;
 constexpr int64_t OUTPUT_SIZE = 256;
-constexpr int64_t MAX_REDUCE_LENGTH = 65535;
 constexpr uint8_t NORMAL_OUTPUT = 1;
 constexpr uint8_t DIFF_SHAPE_OUTPUT = 0;
 
@@ -46,9 +45,7 @@ private:
 private:
     TQue<QuePosition::VECIN, DOUBLE_BUFFER> inputXQueue_;
     TQue<QuePosition::VECIN, DOUBLE_BUFFER> inputYQueue_;
-    TBuf<QuePosition::VECCALC> xHalfBuf_;
-    TBuf<QuePosition::VECCALC> yHalfBuf_;
-    TBuf<QuePosition::VECCALC> cmpBuf_;
+    TBuf<QuePosition::VECCALC> diffBuf_;
     TBuf<QuePosition::VECCALC> reduceBuf_;
     TBuf<QuePosition::VECCALC> saveBuf_;
 
@@ -91,10 +88,8 @@ __aicore__ inline void MyTensorEqualKernel<T>::Init(GM_ADDR input_x, GM_ADDR inp
 
     pipe_.InitBuffer(inputXQueue_, DOUBLE_BUFFER, bufferSize_);
     pipe_.InitBuffer(inputYQueue_, DOUBLE_BUFFER, bufferSize_);
-    pipe_.InitBuffer(xHalfBuf_, tilingData_.ubFactor * sizeof(half));
-    pipe_.InitBuffer(yHalfBuf_, tilingData_.ubFactor * sizeof(half));
-    pipe_.InitBuffer(cmpBuf_, tilingData_.ubFactor * sizeof(uint8_t));
-    pipe_.InitBuffer(reduceBuf_, tilingData_.ubFactor * sizeof(uint32_t));
+    pipe_.InitBuffer(diffBuf_, tilingData_.ubFactor * sizeof(T));
+    pipe_.InitBuffer(reduceBuf_, tilingData_.ubFactor * sizeof(T));
     pipe_.InitBuffer(saveBuf_, OUTPUT_SIZE);
     SyncAll();
 }
@@ -118,32 +113,21 @@ __aicore__ inline void MyTensorEqualKernel<T>::CopyIn(int64_t offset, int64_t da
 template <typename T>
 __aicore__ inline void MyTensorEqualKernel<T>::Compute(int64_t dataLen)
 {
-    if (dataLen > MAX_REDUCE_LENGTH) {
-        dataLen = MAX_REDUCE_LENGTH;
-    }
     LocalTensor<T> xLocal = inputXQueue_.DeQue<T>();
     LocalTensor<T> yLocal = inputYQueue_.DeQue<T>();
-    LocalTensor<half> xHalfLocal = xHalfBuf_.Get<half>();
-    LocalTensor<half> yHalfLocal = yHalfBuf_.Get<half>();
-    LocalTensor<uint8_t> cmpLocal = cmpBuf_.Get<uint8_t>();
-    LocalTensor<uint32_t> sumLocal = reduceBuf_.Get<uint32_t>();
+    LocalTensor<T> diffLocal = diffBuf_.Get<T>();
+    LocalTensor<T> absLocal = reduceBuf_.Get<T>();
     
-    if constexpr (std::is_same<T, half>::value) {
-        Compare(cmpLocal, xLocal, yLocal, CMPMODE::NE, static_cast<uint32_t>(dataLen));
-    } else if constexpr (std::is_same<T, float>::value) {
-        Cast(xHalfLocal, xLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
-        Cast(yHalfLocal, yLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
-        Compare(cmpLocal, xHalfLocal, yHalfLocal, CMPMODE::NE, static_cast<uint32_t>(dataLen));
-    }
+    Sub(diffLocal, xLocal, yLocal, static_cast<uint32_t>(dataLen));
+    Abs(absLocal, diffLocal, static_cast<uint32_t>(dataLen));
     
-    uint32_t diffCount = 0;
-    for (int64_t i = 0; i < dataLen; i++) {
-        if (cmpLocal.GetValue(i) != 0) {
-            diffCount++;
-        }
-    }
+    LocalTensor<T> maxBuf = reduceBuf_.Get<T>();
+    ReduceMax<T>(maxBuf, absLocal, absLocal, static_cast<int32_t>(dataLen), false);
     
+    T maxVal = maxBuf.GetValue(0);
     LocalTensor<uint32_t> saveLocal = saveBuf_.Get<uint32_t>();
+    float maxValFloat = static_cast<float>(maxVal);
+    uint32_t diffCount = (maxValFloat > 0.0f) ? 1 : 0;
     saveLocal.SetValue(0, saveLocal.GetValue(0) + diffCount);
 
     inputXQueue_.FreeTensor(xLocal);
