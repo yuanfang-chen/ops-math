@@ -186,11 +186,23 @@ static ge::graphStatus NanToNumTilingFunc(gert::TilingContext* context)
         if (attrS1 != nullptr) {
             nan = *attrS1;
         }
-        if (attrS2 != nullptr) {
+        if (attrS1 != nullptr) {
             posinf = *attrS2;
+        } else if (attrS1 != nullptr && context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
+            posinf = 3.4028235e+38;
+        } else if (attrS1 != nullptr && context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT16) {
+            posinf = 65504.0;
+        } else {
+            posinf = 3.3895314e+38;
         }
-        if (attrS3 != nullptr) {
+        if (attrS1 != nullptr) {
             neginf = *attrS3;
+        } else if (attrS1 != nullptr && context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT) {
+            neginf = -3.4028235e+38;
+        } else if (attrS1 != nullptr && context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT16) {
+            neginf = -65504.0;
+        } else {
+            neginf = -3.3895314e+38;
         }
     }
     tiling->nan = nan;
