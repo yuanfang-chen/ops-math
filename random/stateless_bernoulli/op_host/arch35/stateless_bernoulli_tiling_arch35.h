@@ -100,9 +100,6 @@ private:
     ge::graphStatus GetOutputInfo();
     ge::graphStatus GetAttrInfo();
     ge::graphStatus GetInputKeyCounter();
-    int64_t GetCounterSize(Algorithm alg) const;
-    void GetKeyFromMem(const int64_t key);
-    void GetCounterFromMem(const std::vector<int64_t> &counter);
     void BlockTiling();
     ge::graphStatus UbTiling();
     void SetTilingData();

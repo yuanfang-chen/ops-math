@@ -38,7 +38,7 @@ __global__ __aicore__ void stateless_bernoulli(
             op.Process(prob, y, &tilingData);
         }
     } else {
-         if (TILING_KEY_IS(TILING_KEY_FP32)) {
+        if (TILING_KEY_IS(TILING_KEY_FP32)) {
             StatelessBernoulli::StatelessBernoulliKernel<float, DTYPE_Y> op;
             op.Process(prob, y, &tilingData);
         } else if (TILING_KEY_IS(TILING_KEY_FP16)) {
