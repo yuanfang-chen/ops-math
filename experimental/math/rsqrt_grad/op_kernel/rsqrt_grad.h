@@ -177,6 +177,8 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         inQueueDY.FreeTensor(dyLocal);
         } else {
         //int8类型处理分支
+        AscendC::LocalTensor<int8_t> yLocal = inQueueY.DeQue<int8_t>();
+        AscendC::LocalTensor<int8_t> dyLocal = inQueueDY.DeQue<int8_t>();
         AscendC::LocalTensor<int8_t> zLocal = outQueueZ.AllocTensor<int8_t>();
         AscendC::LocalTensor<float> tmp0Local = tmpQueue0.AllocTensor<float>();
         AscendC::LocalTensor<float> tmp1Local = tmpQueue1.AllocTensor<float>();
@@ -195,6 +197,8 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Cast(tmp1Local, tmp2Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(zLocal, tmp1Local, AscendC::RoundMode::CAST_RINT, this->processDataNum);
         outQueueZ.EnQue<int8_t>(zLocal);
+        inQueueY.FreeTensor(yLocal);
+        inQueueDY.FreeTensor(dyLocal);
     }
 }
 
