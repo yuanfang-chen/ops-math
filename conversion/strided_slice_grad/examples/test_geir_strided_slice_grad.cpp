@@ -30,7 +30,7 @@
 #define FAILED -1
 #define SUCCESS 0
 #define DEFAULT_DATA_SIZE 4
-#define GEN_ONES_DATA_FLOAT32_GENERATOR(ORIG_VAL, IDX) ORIG_VAL + (IDX % 3) * 0.4f;
+#define GEN_ONES_DATA_FLOAT32_GENERATOR(ORIG_VAL, IDX) ORIG_VAL + (IDX % 3) * 0.4f
 
 using namespace ge;
 using std::map;
@@ -121,7 +121,7 @@ int32_t GenOnesDataFloat32(vector<int64_t> shapes, Tensor& input_tensor, TensorD
     float* pData = new (std::nothrow) float[size];
     for (size_t i = 0; i < size; ++i) {
         // make data meaningful
-        pData[i] = GEN_ONES_DATA_FLOAT32_GENERATOR(value, idx);
+        pData[i] = GEN_ONES_DATA_FLOAT32_GENERATOR(value, i);
     }
     input_tensor = Tensor(input_tensor_desc, (uint8_t*)pData, data_len);
     return SUCCESS;
