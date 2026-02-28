@@ -7,14 +7,15 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef OP_API_APPLY_ADAM_W_V2_H_
-#define OP_API_APPLY_ADAM_W_V2_H_
+#ifndef OP_API_APPLY_ADAM_W_V3_H_
+#define OP_API_APPLY_ADAM_W_V3_H_
 
+#include <tuple>
 #include "aclnn/aclnn_base.h"
 
 namespace l0op {
 
-std::tuple<const aclTensor*, const aclTensor*, const aclTensor*> ApplyAdamWV2(const aclTensor* varRef,
+std::tuple<const aclTensor*, const aclTensor*, const aclTensor*> ApplyAdamWV3(const aclTensor* varRef,
                                                                                const aclTensor* mRef,
                                                                                const aclTensor* vRef,
                                                                                const aclTensor* beta1Power,

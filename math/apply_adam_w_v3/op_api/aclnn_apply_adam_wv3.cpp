@@ -8,9 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "aclnn_apply_adam_w_v2.h"
+#include "aclnn_apply_adam_wv3.h"
 #include "aclnn_kernels/contiguous.h"
-#include "apply_adam_w_v2.h"
+#include "apply_adam_w_v3.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
@@ -131,13 +131,13 @@ static aclnnStatus CheckParams(aclTensor* varRef, aclTensor* mRef, aclTensor* vR
   return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnApplyAdamWV2GetWorkspaceSize(aclTensor* varRef, aclTensor* mRef, aclTensor* vRef,
+aclnnStatus aclnnApplyAdamWV3GetWorkspaceSize(aclTensor* varRef, aclTensor* mRef, aclTensor* vRef,
                                               const aclTensor* beta1Power, const aclTensor* beta2Power, const aclTensor* lr,
                                               const aclTensor* weightDecay, const aclTensor* beta1, const aclTensor* beta2,
                                               const aclTensor* eps, const aclTensor* grad, const aclTensor* maxGradNormOptional,
                                               bool amsgrad, bool maximize,
                                               uint64_t* workspaceSize, aclOpExecutor** executor) {
-  L2_DFX_PHASE_1(aclnnApplyAdamWV2, DFX_IN(varRef, mRef, vRef, beta1Power, beta2Power, lr, weightDecay, beta1, beta2, eps, grad,
+  L2_DFX_PHASE_1(aclnnApplyAdamWV3, DFX_IN(varRef, mRef, vRef, beta1Power, beta2Power, lr, weightDecay, beta1, beta2, eps, grad,
                                          maxGradNormOptional, amsgrad, maximize), DFX_OUT());
   auto uniqueExecutor = CREATE_EXECUTOR();
   CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
@@ -168,7 +168,7 @@ aclnnStatus aclnnApplyAdamWV2GetWorkspaceSize(aclTensor* varRef, aclTensor* mRef
   auto gradContiguous = l0op::Contiguous(grad, uniqueExecutor.get());
   CHECK_RET(gradContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  auto [varOut, mOut, vOut] = l0op::ApplyAdamWV2(varContiguous, mContiguous, vContiguous, beta1Power, beta2Power,
+  auto [varOut, mOut, vOut] = l0op::ApplyAdamWV3(varContiguous, mContiguous, vContiguous, beta1Power, beta2Power,
                                                lr, weightDecay, beta1, beta2, eps, gradContiguous,
                                                maxGradNormContiguous, amsgrad, maximize, uniqueExecutor.get());
   CHECK_RET(varOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -193,8 +193,8 @@ aclnnStatus aclnnApplyAdamWV2GetWorkspaceSize(aclTensor* varRef, aclTensor* mRef
   return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnApplyAdamWV2(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream) {
-  L2_DFX_PHASE_2(aclnnApplyAdamWV2);
+aclnnStatus aclnnApplyAdamWV3(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream) {
+  L2_DFX_PHASE_2(aclnnApplyAdamWV3);
   return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
 }
 

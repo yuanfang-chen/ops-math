@@ -19,9 +19,9 @@ static const std::vector<ge::Format> dataFormat = {
     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND
 };
 
-class ApplyAdamWV2 : public OpDef {
+class ApplyAdamWV3 : public OpDef {
 public:
-    explicit ApplyAdamWV2(const char* name) : OpDef(name)
+    explicit ApplyAdamWV3(const char* name) : OpDef(name)
     {
         this->Input("var")
             .ParamType(REQUIRED)
@@ -106,10 +106,10 @@ public:
         aicore_config.DynamicCompileStaticFlag(true)
             .DynamicRankSupportFlag(true)
             .DynamicShapeSupportFlag(true)
-            .ExtendCfgInfo("opFile.value", "apply_adam_w_v2");
+            .ExtendCfgInfo("opFile.value", "apply_adam_w_v3");
         this->AICore().AddConfig("ascend910b", aicore_config);
     }
 };
 
-OP_ADD(ApplyAdamWV2);
+OP_ADD(ApplyAdamWV3);
 }

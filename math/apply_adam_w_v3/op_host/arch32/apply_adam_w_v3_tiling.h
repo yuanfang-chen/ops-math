@@ -1,15 +1,15 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * This program is free software; you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef RUNTIME_V2_OP_IMPL_APPLY_ADAM_W_V2_TILING_H_
-#define RUNTIME_V2_OP_IMPL_APPLY_ADAM_W_V2_TILING_H_
+#ifndef RUNTIME_V2_OP_IMPL_APPLY_ADAM_W_V3_TILING_H_
+#define RUNTIME_V2_OP_IMPL_APPLY_ADAM_W_V3_TILING_H_
 
 #include "register/tilingdata_base.h"
 #include "register/op_impl_registry.h"
@@ -17,33 +17,33 @@
 
 namespace optiling {
 
-BEGIN_TILING_DATA_DEF(ApplyAdamWV2TilingData)
+BEGIN_TILING_DATA_DEF(ApplyAdamWV3TilingData)
 TILING_DATA_FIELD_DEF(int64_t, tilingKey);
 TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);
 TILING_DATA_FIELD_DEF(int64_t, totalLength);
 TILING_DATA_FIELD_DEF(int64_t, loopNumPerCore);
 TILING_DATA_FIELD_DEF(int64_t, tileLength);
 TILING_DATA_FIELD_DEF(int64_t, alignNum);
-TILING_DATA_FIELD_DEF(float, beta1Power);
-TILING_DATA_FIELD_DEF(float, beta2Power);
-TILING_DATA_FIELD_DEF(float, lr);
-TILING_DATA_FIELD_DEF(float, weightDecay);
-TILING_DATA_FIELD_DEF(float, beta1);
-TILING_DATA_FIELD_DEF(float, beta2);
-TILING_DATA_FIELD_DEF(float, epsilon);
-TILING_DATA_FIELD_DEF(float, maximizeFactor);
+TILING_DATA_FIELD_DEF(int64_t, beta1Power);
+TILING_DATA_FIELD_DEF(int64_t, beta2Power);
+TILING_DATA_FIELD_DEF(int64_t, lr);
+TILING_DATA_FIELD_DEF(int64_t, weightDecay);
+TILING_DATA_FIELD_DEF(int64_t, beta1);
+TILING_DATA_FIELD_DEF(int64_t, beta2);
+TILING_DATA_FIELD_DEF(int64_t, epsilon);
+TILING_DATA_FIELD_DEF(int64_t, maximizeFactor);
 END_TILING_DATA_DEF;
 
-REGISTER_TILING_DATA_CLASS(ApplyAdamWV2, ApplyAdamWV2TilingData);
+REGISTER_TILING_DATA_CLASS(ApplyAdamWV3, ApplyAdamWV3TilingData)
 
-struct ApplyAdamWV2CompileInfo {
-    uint64_t coreNum;
-    uint64_t ubSize;
+struct ApplyAdamWV3CompileInfo {
+    uint64_t coreNum = 0;
+    uint64_t ubSize = 0;
 };
 
-class ApplyAdamWV2Tiling {
+class ApplyAdamWV3Tiling {
  public:
-  explicit ApplyAdamWV2Tiling(gert::TilingContext *context) : tilingContext_(context), tilingData_(nullptr) {};
+  explicit ApplyAdamWV3Tiling(gert::TilingContext *context) : tilingContext_(context) {};
 
   ge::graphStatus RunTiling();
 
@@ -58,12 +58,19 @@ class ApplyAdamWV2Tiling {
 
  private:
   gert::TilingContext *tilingContext_;
-  ApplyAdamWV2TilingData* tilingData_;
+  ApplyAdamWV3TilingData tilingData_;
   bool amsgradAttr_ = false;
   bool maximizeAttr_ = false;
-  uint64_t totalLength_ = 0;
+  int64_t totalLength_ = 0;
+  float beta1Power_ = 0.0f;
+  float beta2Power_ = 0.0f;
+  float lr_ = 0.0f;
+  float weightDecay_ = 0.0f;
+  float beta1_ = 0.0f;
+  float beta2_ = 0.0f;
+  float epsilon_ = 0.0f;
 };
 
 }  // namespace optiling
 
-#endif  // RUNTIME_V2_OP_IMPL_APPLY_ADAM_W_V2_TILING_H_
+#endif  // RUNTIME_V2_OP_IMPL_APPLY_ADAM_W_V3_TILING_H_

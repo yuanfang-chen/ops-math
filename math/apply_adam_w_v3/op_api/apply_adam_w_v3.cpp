@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "apply_adam_w_v2.h"
+#include "apply_adam_w_v3.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_def.h"
 #include "opdev/op_dfx.h"
@@ -19,9 +19,9 @@
 using namespace op;
 
 namespace l0op {
-OP_TYPE_REGISTER(ApplyAdamWV2);
+OP_TYPE_REGISTER(ApplyAdamWV3);
 
-std::tuple<const aclTensor*, const aclTensor*, const aclTensor*> ApplyAdamWV2(const aclTensor* varRef,
+std::tuple<const aclTensor*, const aclTensor*, const aclTensor*> ApplyAdamWV3(const aclTensor* varRef,
                                                                                const aclTensor* mRef,
                                                                                const aclTensor* vRef,
                                                                                const aclTensor* beta1Power,
@@ -35,15 +35,15 @@ std::tuple<const aclTensor*, const aclTensor*, const aclTensor*> ApplyAdamWV2(co
                                                                                const aclTensor* maxGradNormOptional,
                                                                                bool amsgrad, bool maximize,
                                                                                aclOpExecutor *executor) {
-  L0_DFX(ApplyAdamWV2, varRef, mRef, vRef, beta1Power, beta2Power, lr, weightDecay, beta1, beta2, eps, grad,
+  L0_DFX(ApplyAdamWV3, varRef, mRef, vRef, beta1Power, beta2Power, lr, weightDecay, beta1, beta2, eps, grad,
          maxGradNormOptional, amsgrad, maximize);
-  auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(ApplyAdamWV2,
+  auto retAicore = ADD_TO_LAUNCHER_LIST_AICORE(ApplyAdamWV3,
                                                 OP_INPUT(varRef, mRef, vRef, beta1Power, beta2Power, lr, weightDecay,
                                                          beta1, beta2, eps, grad, maxGradNormOptional),
                                                 OP_OUTPUT(varRef, mRef, vRef),
                                                 OP_ATTR(amsgrad, maximize));
   if (retAicore != ACLNN_SUCCESS) {
-    OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ApplyAdamWV2 ADD_TO_LAUNCHER_LIST_AICORE failed.");
+    OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ApplyAdamWV3 ADD_TO_LAUNCHER_LIST_AICORE failed.");
   }
   return std::tuple<const aclTensor*, const aclTensor*, const aclTensor*>(varRef, mRef, vRef);
 }

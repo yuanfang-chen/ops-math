@@ -1,9 +1,9 @@
-# ApplyAdamWV2 测试设计文档
+# ApplyAdamWV3 测试设计文档
 
 ## 1. 概述
 
 ### 1.1 算子功能
-ApplyAdamWV2 实现 AdamW 优化器功能，用于神经网络训练中的权重更新。
+ApplyAdamWV3 实现 AdamW 优化器功能，用于神经网络训练中的权重更新。
 
 ### 1.2 测试范围
 - 功能测试：验证算子的基本计算逻辑
@@ -49,14 +49,14 @@ ApplyAdamWV2 实现 AdamW 优化器功能，用于神经网络训练中的权重
 
 | 用例编号 | 测试目的 | 数据类型 | Shape | amsgrad | maximize |
 |---------|---------|---------|-------|---------|----------|
-| OP-ApplyAdamWV2-L0-FUNC-001 | 基础功能验证 | FP32 | [1024] | false | false |
-| OP-ApplyAdamWV2-L0-FUNC-002 | FP16基础功能 | FP16 | [1024] | false | false |
-| OP-ApplyAdamWV2-L0-FUNC-003 | BF16基础功能 | BF16 | [1024] | false | false |
-| OP-ApplyAdamWV2-L0-FUNC-004 | AMSGrad模式 | FP32 | [1024] | true | false |
-| OP-ApplyAdamWV2-L0-FUNC-005 | maximize模式 | FP32 | [1024] | false | true |
-| OP-ApplyAdamWV2-L0-FUNC-006 | 多维Shape | FP32 | [64, 64] | false | false |
-| OP-ApplyAdamWV2-L0-FUNC-007 | 3维Shape | FP32 | [16, 16, 16] | false | false |
-| OP-ApplyAdamWV2-L0-FUNC-008 | 全参数组合 | FP32 | [512] | true | true |
+| OP-ApplyAdamWV3-L0-FUNC-001 | 基础功能验证 | FP32 | [1024] | false | false |
+| OP-ApplyAdamWV3-L0-FUNC-002 | FP16基础功能 | FP16 | [1024] | false | false |
+| OP-ApplyAdamWV3-L0-FUNC-003 | BF16基础功能 | BF16 | [1024] | false | false |
+| OP-ApplyAdamWV3-L0-FUNC-004 | AMSGrad模式 | FP32 | [1024] | true | false |
+| OP-ApplyAdamWV3-L0-FUNC-005 | maximize模式 | FP32 | [1024] | false | true |
+| OP-ApplyAdamWV3-L0-FUNC-006 | 多维Shape | FP32 | [64, 64] | false | false |
+| OP-ApplyAdamWV3-L0-FUNC-007 | 3维Shape | FP32 | [16, 16, 16] | false | false |
+| OP-ApplyAdamWV3-L0-FUNC-008 | 全参数组合 | FP32 | [512] | true | true |
 
 ### 3.2 L1 级别（功能/精度，ST）
 
@@ -104,18 +104,18 @@ ApplyAdamWV2 实现 AdamW 优化器功能，用于神经网络训练中的权重
 
 | 用例编号 | 测试目的 | 预期结果 |
 |---------|---------|---------|
-| OP-ApplyAdamWV2-L2-EXC-001 | 空指针varRef | ACLNN_ERR_PARAM_NULLPTR |
-| OP-ApplyAdamWV2-L2-EXC-002 | 空指针mRef | ACLNN_ERR_PARAM_NULLPTR |
-| OP-ApplyAdamWV2-L2-EXC-003 | 空指针grad | ACLNN_ERR_PARAM_NULLPTR |
-| OP-ApplyAdamWV2-L2-EXC-004 | amsgrad=true但maxGradNorm为空 | ACLNN_ERR_PARAM_NULLPTR |
-| OP-ApplyAdamWV2-L2-EXC-005 | 不支持的数据类型INT8 | ACLNN_ERR_PARAM_INVALID |
-| OP-ApplyAdamWV2-L2-EXC-006 | m与varRef数据类型不一致 | ACLNN_ERR_PARAM_INVALID |
-| OP-ApplyAdamWV2-L2-EXC-007 | v与varRef数据类型不一致 | ACLNN_ERR_PARAM_INVALID |
-| OP-ApplyAdamWV2-L2-EXC-008 | grad与varRef shape不一致 | ACLNN_ERR_PARAM_INVALID |
-| OP-ApplyAdamWV2-L2-EXC-009 | beta1Power shape不为[1] | ACLNN_ERR_PARAM_INVALID |
-| OP-ApplyAdamWV2-L2-EXC-010 | lr shape不为[1] | ACLNN_ERR_PARAM_INVALID |
-| OP-ApplyAdamWV2-L2-EXC-011 | maxGradNorm与varRef dtype不一致 | ACLNN_ERR_PARAM_INVALID |
-| OP-ApplyAdamWV2-L2-EXC-012 | maxGradNorm与varRef shape不一致 | ACLNN_ERR_PARAM_INVALID |
+| OP-ApplyAdamWV3-L2-EXC-001 | 空指针varRef | ACLNN_ERR_PARAM_NULLPTR |
+| OP-ApplyAdamWV3-L2-EXC-002 | 空指针mRef | ACLNN_ERR_PARAM_NULLPTR |
+| OP-ApplyAdamWV3-L2-EXC-003 | 空指针grad | ACLNN_ERR_PARAM_NULLPTR |
+| OP-ApplyAdamWV3-L2-EXC-004 | amsgrad=true但maxGradNorm为空 | ACLNN_ERR_PARAM_NULLPTR |
+| OP-ApplyAdamWV3-L2-EXC-005 | 不支持的数据类型INT8 | ACLNN_ERR_PARAM_INVALID |
+| OP-ApplyAdamWV3-L2-EXC-006 | m与varRef数据类型不一致 | ACLNN_ERR_PARAM_INVALID |
+| OP-ApplyAdamWV3-L2-EXC-007 | v与varRef数据类型不一致 | ACLNN_ERR_PARAM_INVALID |
+| OP-ApplyAdamWV3-L2-EXC-008 | grad与varRef shape不一致 | ACLNN_ERR_PARAM_INVALID |
+| OP-ApplyAdamWV3-L2-EXC-009 | beta1Power shape不为[1] | ACLNN_ERR_PARAM_INVALID |
+| OP-ApplyAdamWV3-L2-EXC-010 | lr shape不为[1] | ACLNN_ERR_PARAM_INVALID |
+| OP-ApplyAdamWV3-L2-EXC-011 | maxGradNorm与varRef dtype不一致 | ACLNN_ERR_PARAM_INVALID |
+| OP-ApplyAdamWV3-L2-EXC-012 | maxGradNorm与varRef shape不一致 | ACLNN_ERR_PARAM_INVALID |
 
 ## 4. Phase 规划
 
@@ -167,7 +167,7 @@ ApplyAdamWV2 实现 AdamW 优化器功能，用于神经网络训练中的权重
 ```
 tests/st/aclnn/
 ├── CMakeLists.txt
-├── test_aclnn_apply_adam_w_v2.cpp      # 主测试文件
+├── test_aclnn_apply_adam_w_v3.cpp      # 主测试文件
 └── golden_generator.py                  # Golden数据生成
 ```
 
@@ -176,7 +176,7 @@ tests/st/aclnn/
 ```
 tests/ut/op_host/
 ├── CMakeLists.txt
-└── test_aclnn_apply_adam_w_v2.cpp      # UT测试文件
+└── test_aclnn_apply_adam_w_v3.cpp      # UT测试文件
 ```
 
 ## 6. 验收标准
@@ -226,7 +226,7 @@ def adamw_golden(var, m, v, grad, beta1, beta2, lr, weight_decay, eps, maximize)
 
 | 交付物 | 路径 | 说明 |
 |--------|------|------|
-| 测试设计文档 | `docs/ApplyAdamWV2_TEST_DESIGN.md` | 本文档 |
+| 测试设计文档 | `docs/ApplyAdamWV3_TEST_DESIGN.md` | 本文档 |
 | ST测试代码 | `tests/st/aclnn/` | ST测试实现 |
 | UT测试代码 | `tests/ut/op_host/` | UT测试实现 |
-| 测试用例表 | `cannbot_generated/ApplyAdamWV2-testcase-*.csv` | 测试用例列表 |
+| 测试用例表 | `cannbot_generated/ApplyAdamWV3-testcase-*.csv` | 测试用例列表 |

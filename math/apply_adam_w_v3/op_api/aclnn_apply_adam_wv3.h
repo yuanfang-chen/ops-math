@@ -7,8 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef OP_API_INC_ACLNN_APPLY_ADAM_W_V2_H_
-#define OP_API_INC_ACLNN_APPLY_ADAM_W_V2_H_
+#ifndef OP_API_INC_ACLNN_APPLY_ADAM_WV3_H_
+#define OP_API_INC_ACLNN_APPLY_ADAM_WV3_H_
 
 #include "aclnn/aclnn_base.h"
 #include "aclnn_util.h"
@@ -18,17 +18,17 @@ extern "C" {
 #endif
 
 /**
- * @brief aclnnApplyAdamWV2的第一段接口，根据具体的计算流程，计算workspace大小。
+ * @brief aclnnApplyAdamWV3的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_ops_train
  */
-ACLNN_API aclnnStatus aclnnApplyAdamWV2GetWorkspaceSize(aclTensor* varRef, aclTensor* mRef, aclTensor* vRef,
+ACLNN_API aclnnStatus aclnnApplyAdamWV3GetWorkspaceSize(aclTensor* varRef, aclTensor* mRef, aclTensor* vRef,
                                                         const aclTensor* beta1Power, const aclTensor* beta2Power, const aclTensor* lr,
                                                         const aclTensor* weightDecay, const aclTensor* beta1, const aclTensor* beta2,
                                                         const aclTensor* eps, const aclTensor* grad, const aclTensor* maxGradNormOptional,
                                                         bool amsgrad, bool maximize,
                                                         uint64_t* workspaceSize, aclOpExecutor** executor);
-/* @brief aclnnApplyAdamWV2的第二段接口，用于执行计算。 */
-ACLNN_API aclnnStatus aclnnApplyAdamWV2(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
+/* @brief aclnnApplyAdamWV3的第二段接口，用于执行计算。 */
+ACLNN_API aclnnStatus aclnnApplyAdamWV3(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor,
                                          aclrtStream stream);
 
 #ifdef __cplusplus

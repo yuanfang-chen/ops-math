@@ -8,30 +8,31 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef APPLY_ADAM_W_V2_DAG_H
-#define APPLY_ADAM_W_V2_DAG_H
+#ifndef APPLY_ADAM_W_V3_DAG_H
+#define APPLY_ADAM_W_V3_DAG_H
 
 #include "kernel_operator.h"
 
-namespace ApplyAdamWV2Ns {
+namespace ApplyAdamWV3Ns {
 using namespace AscendC;
 
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t TMP_BUFFER_NUM = 12;
 
 template <typename T>
-class ApplyAdamWV2Kernel {
+class ApplyAdamWV3Kernel {
 public:
     TPipe pipe;
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueue;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
     TBuf<QuePosition::VECCALC> tmpBuf;
     
-    __aicore__ inline ApplyAdamWV2Kernel() {}
+    __aicore__ inline ApplyAdamWV3Kernel() {}
     
     __aicore__ inline void Init(GM_ADDR var, GM_ADDR m, GM_ADDR v, 
                                  GM_ADDR grad, GM_ADDR var_out, GM_ADDR m_out, GM_ADDR v_out,
-                                 ApplyAdamWV2TilingData& tiling);
+                                 int64_t totalLen, int64_t tileLen, int64_t loopNum,
+                                 float b1p, float b2p, float l, float wd, float b1, float b2, float eps, float mf);
     __aicore__ inline void Process();
     
 private:
@@ -51,7 +52,6 @@ private:
     uint32_t totalLength;
     uint32_t tileLength;
     uint32_t tileNum;
-    uint32_t alignNum;
     
     float beta1Power;
     float beta2Power;
@@ -64,36 +64,33 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void ApplyAdamWV2Kernel<T>::Init(
+__aicore__ inline void ApplyAdamWV3Kernel<T>::Init(
     GM_ADDR var, GM_ADDR m, GM_ADDR v, GM_ADDR grad,
     GM_ADDR var_out, GM_ADDR m_out, GM_ADDR v_out,
-    ApplyAdamWV2TilingData& tiling)
+    int64_t totalLen, int64_t tileLen, int64_t loopNum,
+    float b1p, float b2p, float l, float wd, float b1, float b2, float eps, float mf)
 {
     blockIdx = GetBlockIdx();
-    totalLength = tiling.totalLength;
-    tileLength = tiling.tileLength;
-    tileNum = tiling.loopNumPerCore;
-    alignNum = tiling.alignNum;
+    totalLength = totalLen;
+    tileLength = tileLen;
+    tileNum = loopNum;
     
-    beta1Power = tiling.beta1Power;
-    beta2Power = tiling.beta2Power;
-    lr = tiling.lr;
-    weightDecay = tiling.weightDecay;
-    beta1 = tiling.beta1;
-    beta2 = tiling.beta2;
-    epsilon = tiling.epsilon;
-    maximizeFactor = tiling.maximizeFactor;
+    beta1Power = b1p;
+    beta2Power = b2p;
+    lr = l;
+    weightDecay = wd;
+    beta1 = b1;
+    beta2 = b2;
+    epsilon = eps;
+    maximizeFactor = mf;
     
-    uint32_t startIdx = blockIdx * tileNum * tileLength;
-    uint32_t remainingLength = totalLength - startIdx;
-    
-    varGm.SetGlobalBuffer((__gm__ T*)var + startIdx, remainingLength);
-    mGm.SetGlobalBuffer((__gm__ T*)m + startIdx, remainingLength);
-    vGm.SetGlobalBuffer((__gm__ T*)v + startIdx, remainingLength);
-    gradGm.SetGlobalBuffer((__gm__ T*)grad + startIdx, remainingLength);
-    varOutGm.SetGlobalBuffer((__gm__ T*)var_out + startIdx, remainingLength);
-    mOutGm.SetGlobalBuffer((__gm__ T*)m_out + startIdx, remainingLength);
-    vOutGm.SetGlobalBuffer((__gm__ T*)v_out + startIdx, remainingLength);
+    varGm.SetGlobalBuffer((__gm__ T*)var, totalLength);
+    mGm.SetGlobalBuffer((__gm__ T*)m, totalLength);
+    vGm.SetGlobalBuffer((__gm__ T*)v, totalLength);
+    gradGm.SetGlobalBuffer((__gm__ T*)grad, totalLength);
+    varOutGm.SetGlobalBuffer((__gm__ T*)var_out, totalLength);
+    mOutGm.SetGlobalBuffer((__gm__ T*)m_out, totalLength);
+    vOutGm.SetGlobalBuffer((__gm__ T*)v_out, totalLength);
     
     uint32_t typeSize = sizeof(T);
     uint32_t totalBytes = tileLength * typeSize;
@@ -104,13 +101,13 @@ __aicore__ inline void ApplyAdamWV2Kernel<T>::Init(
 }
 
 template <typename T>
-__aicore__ inline void ApplyAdamWV2Kernel<T>::CopyIn(uint32_t loopIdx)
+__aicore__ inline void ApplyAdamWV3Kernel<T>::CopyIn(uint32_t loopIdx)
 {
     uint32_t offset = loopIdx * tileLength;
     uint32_t currentLength = tileLength;
     
-    if (offset + tileLength > totalLength - blockIdx * tileNum * tileLength) {
-        currentLength = totalLength - blockIdx * tileNum * tileLength - offset;
+    if (offset + tileLength > totalLength) {
+        currentLength = totalLength - offset;
     }
     
     LocalTensor<T> varLocal = inQueue.AllocTensor<T>();
@@ -127,7 +124,7 @@ __aicore__ inline void ApplyAdamWV2Kernel<T>::CopyIn(uint32_t loopIdx)
 }
 
 template <typename T>
-__aicore__ inline void ApplyAdamWV2Kernel<T>::Compute(uint32_t loopIdx)
+__aicore__ inline void ApplyAdamWV3Kernel<T>::Compute(uint32_t loopIdx)
 {
     LocalTensor<T> inLocal = inQueue.DeQue<T>();
     LocalTensor<T> outLocal = outQueue.AllocTensor<T>();
@@ -143,8 +140,8 @@ __aicore__ inline void ApplyAdamWV2Kernel<T>::Compute(uint32_t loopIdx)
     
     uint32_t currentLength = tileLength;
     uint32_t offset = loopIdx * tileLength;
-    if (offset + tileLength > totalLength - blockIdx * tileNum * tileLength) {
-        currentLength = totalLength - blockIdx * tileNum * tileLength - offset;
+    if (offset + tileLength > totalLength) {
+        currentLength = totalLength - offset;
     }
     
     LocalTensor<float> tmpFloat = tmpBuf.Get<float>();
@@ -201,7 +198,7 @@ __aicore__ inline void ApplyAdamWV2Kernel<T>::Compute(uint32_t loopIdx)
 }
 
 template <typename T>
-__aicore__ inline void ApplyAdamWV2Kernel<T>::CopyOut(uint32_t loopIdx)
+__aicore__ inline void ApplyAdamWV3Kernel<T>::CopyOut(uint32_t loopIdx)
 {
     LocalTensor<T> outLocal = outQueue.DeQue<T>();
     
@@ -211,8 +208,8 @@ __aicore__ inline void ApplyAdamWV2Kernel<T>::CopyOut(uint32_t loopIdx)
     
     uint32_t offset = loopIdx * tileLength;
     uint32_t currentLength = tileLength;
-    if (offset + tileLength > totalLength - blockIdx * tileNum * tileLength) {
-        currentLength = totalLength - blockIdx * tileNum * tileLength - offset;
+    if (offset + tileLength > totalLength) {
+        currentLength = totalLength - offset;
     }
     
     DataCopy(varOutGm[offset], varOutLocal, currentLength);
@@ -223,7 +220,7 @@ __aicore__ inline void ApplyAdamWV2Kernel<T>::CopyOut(uint32_t loopIdx)
 }
 
 template <typename T>
-__aicore__ inline void ApplyAdamWV2Kernel<T>::Process()
+__aicore__ inline void ApplyAdamWV3Kernel<T>::Process()
 {
     for (uint32_t i = 0; i < tileNum; i++) {
         CopyIn(i);

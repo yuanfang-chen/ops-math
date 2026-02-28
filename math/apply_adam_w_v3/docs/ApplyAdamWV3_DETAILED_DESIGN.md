@@ -1,9 +1,9 @@
-# ApplyAdamWV2 设计文档
+# ApplyAdamWV3 设计文档
 
 ## 1. 概述
 
 ### 1.1 算子功能
-ApplyAdamWV2算子实现AdamW优化器功能，用于神经网络训练中的权重更新。该算子融合了一阶动量更新、二阶动量更新和权重衰减，支持AMSGrad变体和梯度最大化模式。
+ApplyAdamWV3算子实现AdamW优化器功能，用于神经网络训练中的权重更新。该算子融合了一阶动量更新、二阶动量更新和权重衰减，支持AMSGrad变体和梯度最大化模式。
 
 ### 1.2 数学公式
 参见需求文档中的完整数学公式。
@@ -14,7 +14,7 @@ ApplyAdamWV2算子实现AdamW优化器功能，用于神经网络训练中的权
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                      ApplyAdamWV2 系统架构                    │
+│                      ApplyAdamWV3 系统架构                    │
 ├─────────────────────────────────────────────────────────────┤
 │  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐     │
 │  │  op_graph   │    │   op_host   │    │  op_kernel  │     │
@@ -22,8 +22,6 @@ ApplyAdamWV2算子实现AdamW优化器功能，用于神经网络训练中的权
 │  ├─────────────┤    ├─────────────┤    ├─────────────┤     │
 │  │ • proto.h   │    │ • _def.cpp  │    │ • .cpp      │     │
 │  │             │    │ • _tiling   │    │ • _dag.h    │     │
-│  │             │    │             │    │ • _tiling_  │     │
-│  │             │    │             │    │   key.h    │     │
 │  │             │    │             │    │ • _tiling_  │     │
 │  │             │    │             │    │   struct.h │     │
 │  └─────────────┘    └─────────────┘    └─────────────┘     │
@@ -41,49 +39,48 @@ ApplyAdamWV2算子实现AdamW优化器功能，用于神经网络训练中的权
 
 | 模块 | 职责 | 核心文件 |
 |------|------|---------|
-| **op_graph** | 图模式适配，定义算子 IR 原型 | `apply_adam_w_v2_proto.h` |
+| **op_graph** | 图模式适配，定义算子 IR 原型 | `apply_adam_w_v3_proto.h` |
 | **op_host** | Host 侧逻辑：算子定义、Tiling 切分 | `_def.cpp`, `_tiling.cpp` |
-| **op_kernel** | Kernel 侧实现：NPU 计算逻辑 | `.cpp`, `_dag.h`, `_tiling_key.h` |
+| **op_kernel** | Kernel 侧实现：NPU 计算逻辑 | `.cpp`, `_dag.h` |
 
 ### 2.2 开发视图（Development View）
 
 ```
-apply_adam_w_v2/
+apply_adam_w_v3/
 ├── CMakeLists.txt                    # 构建配置
 ├── README.md                         # 算子说明
 ├── docs/                             # 设计文档
-│   ├── ApplyAdamWV2_REQUIREMENT_ANALYSIS.md
-│   ├── ApplyAdamWV2_DETAILED_DESIGN.md
-│   └── ApplyAdamWV2_TEST_DESIGN.md
+│   ├── ApplyAdamWV3_REQUIREMENT_ANALYSIS.md
+│   ├── ApplyAdamWV3_DETAILED_DESIGN.md
+│   └── ApplyAdamWV3_TEST_DESIGN.md
 ├── examples/                         # 调用示例
-│   └── test_aclnn_apply_adam_w_v2.cpp
+│   └── test_aclnn_apply_adam_w_v3.cpp
 ├── op_api/                           # ACLNN 接口
-│   ├── aclnn_apply_adam_w_v2.h
-│   ├── aclnn_apply_adam_w_v2.cpp
-│   ├── apply_adam_w_v2.h
-│   └── apply_adam_w_v2.cpp
+│   ├── aclnn_apply_adam_w_v3.h
+│   ├── aclnn_apply_adam_w_v3.cpp
+│   ├── apply_adam_w_v3.h
+│   └── apply_adam_w_v3.cpp
 ├── op_host/                          # Host侧实现
-│   ├── apply_adam_w_v2_def.cpp      # 算子信息库
-│   ├── apply_adam_w_v2_infershape.cpp # Shape推导
+│   ├── apply_adam_w_v3_def.cpp      # 算子信息库
+│   ├── apply_adam_w_v3_infershape.cpp # Shape推导
 │   └── arch32/                       # Ascend910B架构
-│       ├── apply_adam_w_v2_tiling.h
-│       └── apply_adam_w_v2_tiling.cpp
+│       ├── apply_adam_w_v3_tiling.h
+│       └── apply_adam_w_v3_tiling.cpp
 ├── op_kernel/                        # Kernel侧实现
-│   ├── apply_adam_w_v2.cpp          # Kernel入口
+│   ├── apply_adam_w_v3.cpp          # Kernel入口
 │   └── arch32/                       # Ascend910B实现
-│       ├── apply_adam_w_v2_dag.h
-│       ├── apply_adam_w_v2_tiling_key.h
-│       └── apply_adam_w_v2_tiling_struct.h
+│       ├── apply_adam_w_v3_dag.h
+│       └── apply_adam_w_v3_tiling_struct.h
 ├── op_graph/                         # 图模式适配
-│   └── apply_adam_w_v2_proto.h
+│   └── apply_adam_w_v3_proto.h
 └── tests/                            # 测试代码
     ├── ut/                           # 单元测试
     │   └── op_host/
-    │       └── test_aclnn_apply_adam_w_v2.cpp
+    │       └── test_aclnn_apply_adam_w_v3.cpp
     └── st/                           # 集成测试
         └── aclnn/
             ├── CMakeLists.txt
-            └── test_aclnn_apply_adam_w_v2.cpp
+            └── test_aclnn_apply_adam_w_v3.cpp
 ```
 
 ### 2.3 运行视图（Process View）
@@ -94,7 +91,7 @@ apply_adam_w_v2/
 用户代码
    │
    ▼
-aclnnApplyAdamWV2GetWorkspaceSize()
+aclnnApplyAdamWV3GetWorkspaceSize()
    │
    ├──▶ op_host/_def.cpp: 获取算子定义
    ├──▶ op_host/_tiling.cpp: 计算 Tiling 参数
@@ -102,7 +99,7 @@ aclnnApplyAdamWV2GetWorkspaceSize()
    │        └──▶ 生成 TilingData
    │
    ▼
-aclnnApplyAdamWV2()
+aclnnApplyAdamWV3()
    │
    ├──▶ 加载 Kernel 二进制
    ├──▶ 传递 TilingData 到 Device
@@ -111,7 +108,7 @@ aclnnApplyAdamWV2()
 ┌─────────────────────────────────────┐
 │         NPU Device 执行              │
 │                                     │
-│  op_kernel/apply_adam_w_v2.cpp      │
+│  op_kernel/apply_adam_w_v3.cpp      │
 │     │                               │
 │     ├──▶ 读取 TilingData            │
 │     ├──▶ GM → UB 数据搬运           │
@@ -150,7 +147,7 @@ aclnnApplyAdamWV2()
 
 ### 3.1 TilingKey 设计
 
-**文件**: `op_kernel/arch32/apply_adam_w_v2_tiling_key.h`
+**定义位置**: `op_kernel/apply_adam_w_v3.cpp` (直接定义在 cpp 文件中)
 
 | TilingKey | 数据类型 | AMSGrad | 说明 |
 |-----------|---------|---------|------|
@@ -163,11 +160,11 @@ aclnnApplyAdamWV2()
 
 ### 3.2 Kernel 类设计
 
-**文件**: `op_kernel/arch32/apply_adam_w_v2_dag.h`
+**文件**: `op_kernel/arch32/apply_adam_w_v3_dag.h`
 
 ```cpp
 template <typename T>
-class ApplyAdamWV2Kernel {
+class ApplyAdamWV3Kernel {
 public:
     TPipe pipe;
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueue;   // 输入队列（双缓冲）
@@ -241,10 +238,10 @@ uint32_t tileNumPerCore = avgElementsPerCore / tileLength;
 
 ### 4.1 Tiling 类设计
 
-**文件**: `op_host/arch32/apply_adam_w_v2_tiling.h` / `.cpp`
+**文件**: `op_host/arch32/apply_adam_w_v3_tiling.h` / `.cpp`
 
 ```cpp
-class ApplyAdamWV2Tiling {
+class ApplyAdamWV3Tiling {
 public:
     ge::graphStatus RunTiling();
     
@@ -266,10 +263,10 @@ private:
 
 ### 4.3 TilingData 结构体
 
-**文件**: `op_kernel/arch32/apply_adam_w_v2_tiling_struct.h`
+**文件**: `op_kernel/arch32/apply_adam_w_v3_tiling_struct.h`
 
 ```cpp
-struct ApplyAdamWV2TilingData {
+struct ApplyAdamWV3TilingData {
     uint32_t tilingKey;       // 模板选择
     uint32_t usedCoreNum;     // 使用的核数
     uint32_t totalLength;     // 总元素数
@@ -291,10 +288,10 @@ struct ApplyAdamWV2TilingData {
 
 ### 5.1 入口函数
 
-**文件**: `op_kernel/apply_adam_w_v2.cpp`
+**文件**: `op_kernel/apply_adam_w_v3.cpp`
 
 ```cpp
-extern "C" __global__ __aicore__ void apply_adam_w_v2(
+extern "C" __global__ __aicore__ void apply_adam_w_v3(
     GM_ADDR var, GM_ADDR m, GM_ADDR v,
     GM_ADDR beta1_power, GM_ADDR beta2_power,
     GM_ADDR lr, GM_ADDR weight_decay,
@@ -304,7 +301,7 @@ extern "C" __global__ __aicore__ void apply_adam_w_v2(
     GM_ADDR var_out, GM_ADDR m_out, GM_ADDR v_out,
     GM_ADDR workspace, GM_ADDR tiling)
 {
-    GET_TILING_DATA_WITH_STRUCT(ApplyAdamWV2TilingData, tilingData, tiling);
+    GET_TILING_DATA_WITH_STRUCT(ApplyAdamWV3TilingData, tilingData, tiling);
     
     switch (tilingData.tilingKey) {
         case FP16_TILING_KEY:
@@ -331,12 +328,12 @@ extern "C" __global__ __aicore__ void apply_adam_w_v2(
 ### 7.1 编译算子
 ```bash
 cd ops-math
-bash build.sh --ops=apply_adam_w_v2 --soc=Ascend910B -j8
+bash build.sh --ops=apply_adam_w_v3 --soc=Ascend910B -j8
 ```
 
 ### 7.2 编译并运行 UT
 ```bash
-bash build.sh -u --ops=apply_adam_w_v2
+bash build.sh -u --ops=apply_adam_w_v3
 ```
 
 ## 8. 风险评估
@@ -357,17 +354,16 @@ bash build.sh -u --ops=apply_adam_w_v2
 
 | 模块 | 文件 | 必需 | 说明 |
 |------|------|------|------|
-| **算子定义** | `op_host/apply_adam_w_v2_def.cpp` | ✅ | 算子信息库 |
-| **Tiling** | `op_host/arch32/apply_adam_w_v2_tiling.cpp` | ✅ | Tiling切分逻辑 |
-| **Tiling** | `op_host/arch32/apply_adam_w_v2_tiling.h` | ✅ | Tiling头文件 |
-| **Tiling** | `op_kernel/arch32/apply_adam_w_v2_tiling_key.h` | ✅ | TilingKey定义 |
-| **Tiling** | `op_kernel/arch32/apply_adam_w_v2_tiling_struct.h` | ✅ | TilingData结构体 |
-| **Kernel** | `op_kernel/apply_adam_w_v2.cpp` | ✅ | Kernel入口函数 |
-| **Kernel** | `op_kernel/arch32/apply_adam_w_v2_dag.h` | ✅ | Kernel类定义 |
-| **ACLNN** | `op_api/aclnn_apply_adam_w_v2.h` | ✅ | ACLNN头文件 |
-| **ACLNN** | `op_api/aclnn_apply_adam_w_v2.cpp` | ✅ | ACLNN实现 |
-| **ACLNN** | `op_api/apply_adam_w_v2.h` | ✅ | L0接口头文件 |
-| **ACLNN** | `op_api/apply_adam_w_v2.cpp` | ✅ | L0接口实现 |
-| **图模式** | `op_graph/apply_adam_w_v2_proto.h` | 推荐 | IR定义 |
-| **图模式** | `op_host/apply_adam_w_v2_infershape.cpp` | 推荐 | Shape推导 |
+| **算子定义** | `op_host/apply_adam_w_v3_def.cpp` | ✅ | 算子信息库 |
+| **Tiling** | `op_host/arch32/apply_adam_w_v3_tiling.cpp` | ✅ | Tiling切分逻辑 |
+| **Tiling** | `op_host/arch32/apply_adam_w_v3_tiling.h` | ✅ | Tiling头文件 |
+| **Tiling** | `op_kernel/arch32/apply_adam_w_v3_tiling_struct.h` | ✅ | TilingData结构体 |
+| **Kernel** | `op_kernel/apply_adam_w_v3.cpp` | ✅ | Kernel入口函数 |
+| **Kernel** | `op_kernel/arch32/apply_adam_w_v3_dag.h` | ✅ | Kernel类定义 |
+| **ACLNN** | `op_api/aclnn_apply_adam_w_v3.h` | ✅ | ACLNN头文件 |
+| **ACLNN** | `op_api/aclnn_apply_adam_w_v3.cpp` | ✅ | ACLNN实现 |
+| **ACLNN** | `op_api/apply_adam_w_v3.h` | ✅ | L0接口头文件 |
+| **ACLNN** | `op_api/apply_adam_w_v3.cpp` | ✅ | L0接口实现 |
+| **图模式** | `op_graph/apply_adam_w_v3_proto.h` | 推荐 | IR定义 |
+| **图模式** | `op_host/apply_adam_w_v3_infershape.cpp` | 推荐 | Shape推导 |
 | **构建** | `CMakeLists.txt` | ✅ | 构建配置 |

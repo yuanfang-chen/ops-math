@@ -1,11 +1,11 @@
-# ApplyAdamWV2 需求文档
+# ApplyAdamWV3 需求文档
 
 ## 基本信息
 | 项目 | 内容 |
 |------|------|
-| **算子名称** | ApplyAdamWV2 |
+| **算子名称** | ApplyAdamWV3 |
 | **算子功能** | 实现AdamW优化器功能 |
-| **仓规划** | ops-math/math/apply_adam_w_v2 |
+| **仓规划** | ops-math/math/apply_adam_w_v3 |
 | **参考算子** | ops-nn/optim/apply_adam_w |
 
 ## 数学公式
@@ -123,7 +123,7 @@ $$
 
 ### 两段式接口
 ```cpp
-aclnnStatus aclnnApplyAdamWV2GetWorkspaceSize(
+aclnnStatus aclnnApplyAdamWV3GetWorkspaceSize(
     aclTensor* varRef,
     aclTensor* mRef,
     aclTensor* vRef,
@@ -142,7 +142,7 @@ aclnnStatus aclnnApplyAdamWV2GetWorkspaceSize(
     aclOpExecutor** executor
 );
 
-aclnnStatus aclnnApplyAdamWV2(
+aclnnStatus aclnnApplyAdamWV3(
     void* workspace,
     uint64_t workspaceSize,
     aclOpExecutor* executor,
@@ -158,7 +158,7 @@ aclnnStatus aclnnApplyAdamWV2(
 | ACLNN_ERR_PARAM_INVALID | 数据类型不在支持范围；数据类型不一致；shape不一致；标量参数shape不为1 |
 
 ## 确定性计算
-- aclnnApplyAdamWV2默认确定性实现
+- aclnnApplyAdamWV3默认确定性实现
 
 ## 性能预期
 - 不指定性能指标，不进行性能测试
