@@ -256,6 +256,7 @@ template <typename T, typename U>
 __aicore__ inline void DropOutV3Impl<T, U>::Process(
     GM_ADDR x, GM_ADDR y, GM_ADDR mask, const DropOutV3TilingData *tilingData)
 {
+    
     blockIdx_ = GetBlockIdx();
     if (blockIdx_ >= tilingData->usedCoreNum) {
         return;
