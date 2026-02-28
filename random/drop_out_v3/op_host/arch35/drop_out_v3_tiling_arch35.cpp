@@ -52,7 +52,7 @@ static const int32_t TILING_KEY_BF16 = 1003;
 
 int64_t seed = 0;
 int64_t offset = 0;
-
+int64_t totalCoreNum = 0;
 static inline int64_t Align256CeilSize(int64_t value)
 {
     return static_cast<int64_t>((value + CORE_MINEST_NUM - 1) / CORE_MINEST_NUM * CORE_MINEST_NUM);
@@ -348,6 +348,7 @@ ge::graphStatus Tiling4DropOutV3(gert::TilingContext* context)
     auto compileInfo = reinterpret_cast<const DropOutV3CompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
 
+    totalCoreNum = static_cast<int64_t>(compileInfo->totalCoreNum);
     // set ubSize
     int64_t ubSize = compileInfo->ubSizePlatForm;
     // 实例化对象op
