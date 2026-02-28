@@ -163,9 +163,10 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Muls(tmp1Local, tmp1Local, static_cast<float>(-0.5), this->processDataNum);
 
         AscendC::Cast(tmp2Local, tmp1Local, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-        AscendC::And(tmp2Local, tmp2Local, static_cast<int32_t>(255), this->processDataNum);
-        AscendC::Cast(tmp0Local, tmp2Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::Cast(zLocal, tmp0Local, AscendC::RoundMode::CAST_RINT, this->processDataNum);
+        AscendC::Duplicate(tmp0Local ReinterpretCast<int32_t>(), tmp0Local ReinterpretCast<int32_t>(), static_cast<int32_t>(255), this->processDataNum);
+        AscendC::And(tmp2Local, tmp2Local, tmp0Local ReinterpretCast<int32_t>(), this->processDataNum);
+        AscendC::Cast(tmp1Local, tmp2Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Cast(zLocal, tmp1Local, AscendC::RoundMode::CAST_RINT, this->processDataNum);
         outQueueZ.EnQue<TYPE_Y>(zLocal);
     }
     
