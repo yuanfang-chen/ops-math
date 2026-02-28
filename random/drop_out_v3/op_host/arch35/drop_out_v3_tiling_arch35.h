@@ -39,6 +39,7 @@ BEGIN_TILING_DATA_DEF(DropOutV3TilingData)
   TILING_DATA_FIELD_DEF(int64_t, seed);
   TILING_DATA_FIELD_DEF(int64_t, offset);
   TILING_DATA_FIELD_DEF(int64_t, elementNum);
+  TILING_DATA_FIELD_DEF(float, epsilon);
 END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(DropOutV3, DropOutV3TilingData)
 
