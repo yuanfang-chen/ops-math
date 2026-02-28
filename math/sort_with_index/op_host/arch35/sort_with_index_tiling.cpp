@@ -422,7 +422,6 @@ void ComputeWorkSpace1(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 
 void TileMoreCoreModeOfIdx(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 {
-    sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB;
     uint32_t tileData = ComputeTileData1(sortTileInfo);
     uint32_t lastDimTileNum = CeilDiv1(int64_t(sortTileInfo.sortAxisNum), int64_t(tileData));
     if (sortTileInfo.maxCoreNum <= lastDimTileNum) {
@@ -511,12 +510,10 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     } else {
         tileData = TILE_DATA_NUM;
     }
-    OP_LOGI("[SortWithIndexTilingForAscendC]", "sortAxisNum: %ld, int32Max: %ld, isInInt32Range: %u, "
-        "tileData:%u, ubSize=%lu.", sortAxisNum, int32Max, isInInt32Range, tileData, ubSize);
 
     SortTileInfo sortTileInfo;
-    // ub max space
-    sortTileInfo.ubSize = ubSize;
+    // 预留给SIMT使用
+    sortTileInfo.ubSize = ubSize - SIMT_UB;
     uint32_t blockUbAglinSize = Ops::Base::GetUbBlockSize(context);
     sortTileInfo.blockUbSize = blockUbAglinSize;
     sortTileInfo.dtypeSize = tilingDataTypeBitMap.find(dataType)->second;
@@ -529,11 +526,10 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     sortTileInfo.isInt32 = isInInt32Range;
     sortTileInfo.isDescend = isDescending;
     sortTileInfo.numTileDataSize = tileData;
-
+    
     // 设置高级api tmpUbSize需要的空间
     SetSortTmpSizeOfIdx(dataType, sortAxisNum, tileData, *isDescending, true, sortTilingData, sortTileInfo);
     if (sortAxisNum <= SMALL_SORT_MAX_DATA_SIZE && optDataTypeBitMap.count(dataType) != 0) {
-        sortTileInfo.ubSize = sortTileInfo.ubSize - SIMT_UB;
         uint32_t tileDataS = TILE_DATA_NUM;
         TileModeSmallSizeOptimOfIdx(unSortDimNum, maxCoreNum, sortAxisNum, tileDataS, sortTileInfo);
         SetMergeSortTmpSizeOfIdx(context, dataType, sortAxisNum, sortTilingData);
