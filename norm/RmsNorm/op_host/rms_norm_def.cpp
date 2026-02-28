@@ -44,7 +44,7 @@ public:
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "rms_norm");
         
-        this->AICore().AddConfig("ascend910B", aicoreConfig);
+        this->AICore().AddConfig("ascend910b", aicoreConfig);
     }
 };
 

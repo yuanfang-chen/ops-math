@@ -3,7 +3,7 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
@@ -12,17 +12,19 @@
 #include "platform/platform_ascendc.h"
 #include "register/op_impl_registry.h"
 #include "rms_norm_tiling_arch32.h"
-#include "norm/RmsNorm/op_kernel/rms_norm_tiling_data.h"
-#include "norm/RmsNorm/op_kernel/arch32/rms_norm_tiling_key.h"
+#include "norm/RmsNorm/op_kernel/rms_norm_struct.h"
 
 using namespace ge;
 
 namespace optiling {
 
+using RmsNormTilingData = RmsNormNs::RmsNormTilingData;
+using RmsNormNs::g_tilingDeclareParams;
+
 constexpr uint64_t WORK_SPACE_SIZE = 16 * 1024 * 1024;
 constexpr int64_t TILE_SIZE = 32 * 1024;
 
-static ge::graphStatus TilingParse4RmsNorm(gert::TilingParseContext* context)
+ge::graphStatus TilingParse4RmsNorm(gert::TilingParseContext* context)
 {
     auto compileInfo = context->GetCompiledInfo<RmsNormCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
@@ -46,7 +48,7 @@ static ge::graphStatus TilingParse4RmsNorm(gert::TilingParseContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus Tiling4RmsNorm(gert::TilingContext* context)
+ge::graphStatus Tiling4RmsNorm(gert::TilingContext* context)
 {
     OP_CHECK_IF(context == nullptr, OP_LOGE("RmsNormTiling", "tiling context is nullptr"), return ge::GRAPH_FAILED);
     OP_LOGD(context, "Entering Tiling4RmsNorm");
@@ -98,7 +100,8 @@ static ge::graphStatus Tiling4RmsNorm(gert::TilingContext* context)
     tilingData->rowsTailCore = rowsTailCore;
     
     uint32_t dtypeXInt = static_cast<uint32_t>(dtypeX);
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(dtypeXInt, dtypeXInt, dtypeXInt, schMode);
+    uint32_t schModeUInt = static_cast<uint32_t>(schMode);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(dtypeXInt, dtypeXInt, dtypeXInt, schModeUInt);
     context->SetTilingKey(tilingKey);
     context->SetBlockDim(usedCoreNum);
     
