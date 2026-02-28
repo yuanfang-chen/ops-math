@@ -14,7 +14,7 @@
 #include <fstream>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_svd.h"
+#include "aclnnop/aclnn_svd.h"
 #include "op_api/op_api_def.h"
 
 #include "op_api_ut_common/inner/rts_interface.h"
@@ -22,7 +22,6 @@
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "opdev/platform.h"
-#include "ut_stub.h"
 
 using namespace std;
 using namespace op;
