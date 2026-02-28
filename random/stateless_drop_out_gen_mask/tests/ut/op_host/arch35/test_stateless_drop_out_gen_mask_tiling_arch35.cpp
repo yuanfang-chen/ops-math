@@ -18,7 +18,6 @@
 #include "../../../../op_host/arch35/stateless_drop_out_gen_mask_tiling_arch35.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
-#include "../common/op_kernel/arch35/random_kernel_base.h"
 
 using namespace std;
 
@@ -38,7 +37,6 @@ protected:
 
 TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_01)
 {
-    // optiling::StatelessDropOutGenMaskCompileInfo compileInfo = {40, 196608};
     optiling::RandomOperatorCompileInfo compileInfo = {40, 196608};
     vector<int64_t> shapeValue = {32, 512};
     vector<float> probValue = {1.0};
@@ -60,15 +58,13 @@ TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_01)
     }, 
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    // string expectTilingData = "32 512 512 2 2 256 2 0 8 ";
-    string expectTilingData = "32 512 512 256 2 0 8 16384 0 0 ";
+    string expectTilingData = "64 256 256 18720 2 0 8 16384 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_02)
 {
-    // optiling::StatelessDropOutGenMaskCompileInfo compileInfo = {40, 196608};
     optiling::RandomOperatorCompileInfo compileInfo = {40, 196608};
     vector<int32_t> shapeValue = {8, 512, 10};
     vector<float> probValue = {0.6};
@@ -90,16 +86,13 @@ TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_02)
     }, 
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    // string expectTilingData = "40 1024 1024 4 4 256 24 0 36 ";
-    string expectTilingData = "40 1024 1024 256 24 0 36 40960 0 0 ";
-    // std::vector<size_t> expectWorkspaces = {16777216};
+    string expectTilingData = "54 768 256 18720 24 0 36 40960 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_03)
 {
-    // optiling::StatelessDropOutGenMaskCompileInfo compileInfo = {40, 196608};
     optiling::RandomOperatorCompileInfo compileInfo = {40, 196608};
     vector<int32_t> shapeValue = {8, 512, 2, 5};
     vector<float> probValue = {0.6};
@@ -121,16 +114,13 @@ TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_03)
     }, 
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    // string expectTilingData = "40 1024 1024 4 4 256 24 0 36 ";
-    string expectTilingData = "40 1024 1024 256 24 0 36 40960 0 0 ";
-    // std::vector<size_t> expectWorkspaces = {16777216};
+    string expectTilingData = "54 768 256 18720 24 0 36 40960 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_04)
 {
-    // optiling::StatelessDropOutGenMaskCompileInfo compileInfo = {40, 196608};
     optiling::RandomOperatorCompileInfo compileInfo = {40, 196608};
     vector<int32_t> shapeValue = {8, 512, 2, 5};
     vector<float> probValue = {0.6};
@@ -152,16 +142,13 @@ TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_04)
     }, 
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    // string expectTilingData = "40 1024 1024 4 4 256 24 0 36 ";
-    string expectTilingData = "40 1024 1024 256 24 0 36 40960 0 0";
-    // std::vector<size_t> expectWorkspaces = {16777216};
+    string expectTilingData = "54 768 256 18720 24 0 36 40960 0 0";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_05)
 {
-    // optiling::StatelessDropOutGenMaskCompileInfo compileInfo = {40, 196608};
     optiling::RandomOperatorCompileInfo compileInfo = {40, 196608};
     vector<int64_t> shapeValue = {8, 512, 20, 5, 2};
     vector<float> probValue = {0.7};
@@ -183,16 +170,13 @@ TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_05)
     }, 
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    // string expectTilingData = "40 20480 20480 80 80 256 16 0 36 ";
-    string expectTilingData = "40 20480 20480 256 16 0 36 819200 0 0 ";
-    // std::vector<size_t> expectWorkspaces = {16777216};
+    string expectTilingData = "64 12800 12800 18720 16 0 36 819200 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_06)
 {
-    // optiling::StatelessDropOutGenMaskCompileInfo compileInfo = {40, 196608};
     optiling::RandomOperatorCompileInfo compileInfo = {40, 196608};
     vector<int64_t> shapeValue = {8, 256, 2, 5};
     vector<float> probValue = {0.6};
@@ -214,16 +198,13 @@ TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_06)
     }, 
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    // string expectTilingData = "40 512 512 2 2 256 24 0 36 ";
-    string expectTilingData = "40 512 512 256 24 0 36 20480 0 0 ";
-    // std::vector<size_t> expectWorkspaces = {16777216};
+    string expectTilingData = "40 512 512 18720 24 0 36 20480 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_07)
 {
-    // optiling::StatelessDropOutGenMaskCompileInfo compileInfo = {40, 196608};
     optiling::RandomOperatorCompileInfo compileInfo = {40, 196608};
     vector<int64_t> shapeValue = {8, 256, 3, 4};
     vector<float> probValue = {0.6};
@@ -245,9 +226,7 @@ TEST_F(StatelessDropOutGenMaskTilingTest, stateless_drop_out_gen_mask_test_07)
     }, 
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    // string expectTilingData = "32 768 768 3 3 256 24 0 36 ";
-    string expectTilingData = "32 768 768 256 24 0 36 24567 0 0";
-    // std::vector<size_t> expectWorkspaces = {16777216};
+    string expectTilingData = "48 512 512 18720 24 0 36 24567 0 0";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
