@@ -29,7 +29,7 @@ public:
             .DataType({ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
-        this->Attr("nan").AttrType(REQUIRED).Float();
+        this->Attr("nan").AttrType(REQUIRED).Float(0.0);
         this->Attr("posinf").AttrType(REQUIRED).Float();
         this->Attr("neginf").AttrType(REQUIRED).Float();
         this->AICore().AddConfig("ascend910b"); // 其他的soc版本补充部分配置项
