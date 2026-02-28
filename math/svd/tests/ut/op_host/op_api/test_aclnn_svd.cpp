@@ -14,7 +14,7 @@
 #include <fstream>
 #include "gtest/gtest.h"
 
-#include "level2/aclnn_svd.h"
+#include "math/svd/op_host/op_api/aclnn_svd.h"
 #include "op_api/op_api_def.h"
 
 #include "op_api_ut_common/inner/rts_interface.h"
@@ -22,7 +22,6 @@
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "opdev/platform.h"
-#include "ut_stub.h"
 
 using namespace std;
 using namespace op;
@@ -276,6 +275,20 @@ TEST_F(l2_svd_test, shape_fullMatrices_false_u) {
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
+// fullMatrices=fasle时shape校验失败 - v
+TEST_F(l2_svd_test, shape_fullMatrices_false_v) {
+  auto inputDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
+  bool fullMatrices = false;
+  bool computeUV = true;
+  auto sigmaDesc = TensorDesc({2}, ACL_FLOAT, ACL_FORMAT_ND);
+  auto uDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
+  auto vDesc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND);
+  uint64_t workspace_size = 0;
+  auto ut = OP_API_UT(aclnnSvd, INPUT(inputDesc, fullMatrices, computeUV), OUTPUT(sigmaDesc, uDesc, vDesc));
+  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+}
+
 // fullMatrices=fasle时shape校验失败 - sigma
 TEST_F(l2_svd_test, shape_fullMatrices_false_sigma) {
   auto inputDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
@@ -290,16 +303,4 @@ TEST_F(l2_svd_test, shape_fullMatrices_false_sigma) {
   EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
-// fullMatrices=fasle时shape校验失败 - v
-TEST_F(l2_svd_test, shape_fullMatrices_false_v) {
-  auto inputDesc = TensorDesc({2, 3}, ACL_FLOAT, ACL_FORMAT_ND).ValueRange(0, 2);
-  bool fullMatrices = false;
-  bool computeUV = true;
-  auto sigmaDesc = TensorDesc({2}, ACL_FLOAT, ACL_FORMAT_ND);
-  auto uDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
-  auto vDesc = TensorDesc({3, 3}, ACL_FLOAT, ACL_FORMAT_ND);
-  uint64_t workspace_size = 0;
-  auto ut = OP_API_UT(aclnnSvd, INPUT(inputDesc, fullMatrices, computeUV), OUTPUT(sigmaDesc, uDesc, vDesc));
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-}
+
