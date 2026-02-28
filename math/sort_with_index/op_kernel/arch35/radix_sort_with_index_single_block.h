@@ -16,7 +16,7 @@
 #ifndef RADIX_SORT_WITH_INDEX_SINGLE_BLOCK_H
 #define RADIX_SORT_WITH_INDEX_SINGLE_BLOCK_H
 
-#include "../../sort/arch35/util_type_simd.h"
+#include "../../sort/arch35/util_type_simd.h" // 使用 ROUND_UP_AGLIN
 
 namespace SortWithIndex {
 

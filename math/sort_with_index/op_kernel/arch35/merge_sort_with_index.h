@@ -19,7 +19,7 @@
 #include "merge_sort.h"
 #include "merge_sort_with_index_simd.h"
 #include "op_kernel/platform_util.h"
-#include "../../sort/arch35/util_type_simd.h"
+#include "../../sort/arch35/util_type_simd.h" // 引入使用 ROUND_UP_AGLIN
 #include <algorithm>
 #include "util_type_simd.h"
 

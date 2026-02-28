@@ -21,7 +21,7 @@
 #include "op_kernel/platform_util.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "util_type_simd.h"
-#include "sort_tiling_data.h"
+#include "sort_tiling_data.h" // 不引入的话无法识别 SortRegBaseTilingData 结构体
 
 namespace Sort {
 using namespace AscendC;

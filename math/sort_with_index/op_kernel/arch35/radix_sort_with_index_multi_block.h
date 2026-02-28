@@ -20,8 +20,8 @@
 #include "kernel_operator.h"
 #include "constant_var_simd.h"
 #include "../../sort/arch35/sort_radix_sort_more_core.h"
-#include "../../sort/arch35/sort_tiling_data.h"
-#include "../../sort/arch35/util_type_simd.h"
+#include "../../sort/arch35/sort_tiling_data.h" // sort_radix_sort_more_core.h 里面引用了 sort_tiling_data.h
+#include "../../sort/arch35/util_type_simd.h" // 使用 ROUND_UP_AGLIN , DoubleBufferSimd
 
 namespace SortWithIndex {
 
