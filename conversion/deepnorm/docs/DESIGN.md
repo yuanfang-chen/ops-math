@@ -333,7 +333,6 @@ static ge::graphStatus Tiling4Deepnorm(gert::TilingContext* context)
     ge::DataType dtype = inputDescX->GetDataType();
     auto shapeX = context->GetInputShape(0)->GetStorageShape();
     auto shapeGamma = context->GetInputShape(2)->GetStorageShape();
-();
     
     // 计算归约维度
     // beta/gamma 的维度就是归约维度
@@ -602,7 +601,7 @@ bash build.sh -u --ops=deepnorm --noexec
 | 模块 | 文件 | 必需 | 说明 |
 |------|------|------|------|
 | **算子定义** | `op_host/deepnorm_def.cpp` | ✅ | 算子信息库 |
-| **Shape推导** | `op_host/deepnorm_infers`hape.cpp` | ✅ | 输出形状推导 |
+| **Shape推导** | `op_host/deepnorm_infershape.cpp` | ✅ | 输出形状推导 |
 | **Tiling** | `op_host/arch32/deepnorm_tiling_arch32.cpp` | ✅ | Tiling切分逻辑 |
 | **Tiling** | `op_host/arch32/deepnorm_tiling_arch32.h` | ✅ | Tiling头文件 |
 | **Tiling** | `op_kernel/arch32/deepnorm_tilingkey.h` | ✅ | TilingKey定义 |
