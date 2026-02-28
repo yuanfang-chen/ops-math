@@ -226,10 +226,10 @@ bool IsMergeBigBatch(SortTileInfo &sortTileInfo)
     if (sortTileInfo.dataType != ge::DT_FLOAT) {
         return false;
     }
-    // Batch must be greater than maxCoreNum
-    if (sortTileInfo.unSortDimNum <= sortTileInfo.maxCoreNum) {
-        return false;
-    }
+    // Batch must be greater than or equal to CoreNum
+    // if (sortTileInfo.unSortDimNum < sortTileInfo.maxCoreNum) {
+    //     return false;
+    // }
     // Sort axis must be greater than 4096
     if (sortTileInfo.sortAxisNum <= SMALL_SORT_MAX_DATA_SIZE_FP32) {
         return false;
@@ -613,30 +613,30 @@ static inline uint32_t GetSortLenHost(uint32_t elementNum)
  * @brief Compute workspace size for MergeBigBatch scenario
  * @details Workspace layout:
  *          [0]: TMP_CACHE - per-core cache for sorted blocks
- *          Cache stores T1 (float) type sort struct data
+ *          Cache stores sort struct format (8 bytes/element: value + index interleaved)
  *          Cache layout per core: [batch0 ping][batch0 pong][batch1 ping][batch1 pong]...
- *          Each batch: GetSortLen(alignNum) elements * sizeof(float) (structured sort data)
+ *          Each batch: GetSortLen(alignNum) * SORT_STRUCT_SIZE_FP32 bytes
  */
-void ComputeMergeBigBatchWorkSpace(gert::TilingContext *context, SortTileInfo &sortTileInfo, 
+void ComputeMergeBigBatchWorkSpace(gert::TilingContext *context, SortTileInfo &sortTileInfo,
     uint32_t blockFactor, uint32_t alignNum)
 {
     // Calculate cache size per batch using GetSortLen (32-element aligned)
-    // Cache stores float type sort struct data
-    // Each batch needs GetSortLen(alignNum) * sizeof(float) * 2 (ping-pong)
+    // Cache stores sort struct format (8 bytes/element: value + index interleaved)
+    // Each batch needs GetSortLen(alignNum) * SORT_STRUCT_SIZE_FP32 * 2 (ping-pong)
     uint32_t batchSortLen = GetSortLenHost(alignNum);
-    size_t cachePerBatch = static_cast<size_t>(batchSortLen) * sizeof(float) * 2;
+    size_t cachePerBatch = static_cast<size_t>(batchSortLen) * SORT_STRUCT_SIZE_FP32 * 2;  // 8 bytes per element
     cachePerBatch = CeilDivMul<size_t>(cachePerBatch, sortTileInfo.blockUbSize);
-    
+
     // Per core cache = batch per core * cache per batch
     size_t cachePerCore = cachePerBatch * blockFactor;
-    
+
     // Total workspace = per-core cache * actual core used
     uint32_t actualCoreNum = CeilDiv(sortTileInfo.unSortDimNum, blockFactor);
     size_t totalCacheSize = cachePerCore * actualCoreNum;
-    
+
     size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
     userWorkSpaceSize[0] = totalCacheSize + WORK_SPACE_SIZE;
-    
+
     OP_LOGI("MergeBigBatchTiling", "batchSortLen %u, cachePerBatch %lu, cachePerCore %lu, actualCoreNum %u, totalCacheSize %lu",
         batchSortLen, cachePerBatch, cachePerCore, actualCoreNum, totalCacheSize);
 }
