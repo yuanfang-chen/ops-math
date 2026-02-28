@@ -12,7 +12,7 @@
 #include <vector>
 #include "gtest/gtest.h"
 
-#include "aclnn_bitwise_not.h"
+#include "math/bitwise_not/op_host/op_api/aclnn_bitwise_not.h"
 
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/tensor_desc.h"
