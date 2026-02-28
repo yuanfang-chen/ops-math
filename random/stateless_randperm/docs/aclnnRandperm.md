@@ -211,9 +211,10 @@ aclnnStatus aclnnRandperm(
 
 - 确定性计算：
   - aclnnRandperm默认确定性实现。
-- n值大小的约束：
-  - Ascend 950PR/Ascend 950DT（INT64、INT32、INT16、UINT8、INT8、FLOAT、FLOAT16、BFLOAT16）：n不超过int32的最大值。
-  - Ascend 950PR/Ascend 950DT（DOUBLE）、以及其他产品：当n大于268000000时有运行超时风险，详见[超时时间设置方法](https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/API/appdevgapi/aclcppdevg_03_0132.html)。
+- Ascend 950PR/Ascend 950DT：
+  - INT64、INT32、INT16、UINT8、INT8、FLOAT、FLOAT16、BFLOAT16：n不超过int32的最大值。
+  - DOUBLE：当n大于268000000时有运行超时风险，详见[超时时间设置方法](https://www.hiascend.com/document/detail/zh/canncommercial/850/API/appdevgapi/aclcppdevg_03_0132.html)。
+- 其他产品：当n大于268000000时有运行超时风险，详见[超时时间设置方法](https://www.hiascend.com/document/detail/zh/canncommercial/850/API/appdevgapi/aclcppdevg_03_0132.html)。
 
 ## 调用示例
 
