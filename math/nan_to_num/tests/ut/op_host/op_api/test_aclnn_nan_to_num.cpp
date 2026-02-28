@@ -9,7 +9,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "aclnn_nan_to_num.h"
+#include "math/nan_to_num/op_host/op_api/aclnn_nan_to_num.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
 
