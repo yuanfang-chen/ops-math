@@ -56,6 +56,7 @@ private:
     GlobalTensor<IndexType> indexGm_;
     GlobalTensor<IndexType> outIdxGm_;
     DoubleBufferSimd<IndexType> idxDbGm_;
+    GlobalTensor<IndexType> outIdxDbWK_;
     TQue<QuePosition::VECIN, 1> inQueueIndex_;
     static constexpr SortConfig sortConfigMuti{SortType::RADIX_SORT, false};  
 };
@@ -98,7 +99,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
 
     uint64_t dbOffset = this->totalDataNum_ * this->unsortedDimParallel_;
     dbOffset = CeilDivMul(dbOffset, oneBlockNumB32);
-    this->outIdxDbWK_.SetGlobalBuffer((__gm__ IndexType *)(workspace + wkOffset), dbOffset);
+    outIdxDbWK_.SetGlobalBuffer((__gm__ IndexType *)(workspace + wkOffset), dbOffset);
     wkOffset = wkOffset + dbOffset * sizeof(IndexType);
 
     uint64_t histTileOffset = this->lastDimTileNum_ * Sort::RADIX_SORT_NUM * this->unsortedDimParallel_;
@@ -178,7 +179,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
         idxDbGm_.SetDoubleBuffer(indexGm, outIdxGm_[indexGmOffset]);
     } else {
         this->inputXDbGm_.SetDoubleBuffer(this->outValueGm_[gmOffset], this->outValueDbWK_);
-        idxDbGm_.SetDoubleBuffer(outIdxGm_[indexGmOffset], this->outIdxDbWK_);
+        idxDbGm_.SetDoubleBuffer(outIdxGm_[indexGmOffset], outIdxDbWK_);
     }
 
     for (uint32_t sortRound = 0; sortRound < static_cast<uint32_t>(sizeof(XType)); sortRound++) {
