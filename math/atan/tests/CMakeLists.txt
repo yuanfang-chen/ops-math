@@ -1,4 +1,3 @@
-#
 # ----------------------------------------------------------------------------
 # This program is free software, you can redistribute it and/or modify it.
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
@@ -16,6 +15,3 @@ foreach(SUB_DIR ${CURRENT_DIRS})
         add_subdirectory(${SUB_DIR})
     endif()
 endforeach()
-
-if(OP_API_UT OR (UT_TEST_ALL AND NOT AICPU_ONLY))
-endif()
