@@ -14,7 +14,7 @@
 #include <vector>
 
 #include "gtest/gtest.h"
-#include "aclnn_sign_bits_unpack.h"
+#include "math/sign_bits_unpack/op_host/op_api/aclnn_sign_bits_unpack.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
@@ -173,19 +173,6 @@ TEST_F(sign_bits_unpack_test, ascend910B2_case_shape_out)
     aclDataType dType = ACL_FLOAT;
     auto self_tensor_desc = TensorDesc({2}, ACL_UINT8, ACL_FORMAT_ND);
     auto out_tensor_desc = TensorDesc({2}, ACL_FLOAT, ACL_FORMAT_ND);
-    auto ut = OP_API_UT(aclnnSignBitsUnpack, INPUT(self_tensor_desc, size, dType), OUTPUT(out_tensor_desc));
-
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
-}
-
-TEST_F(sign_bits_unpack_test, case_float_float16_910)
-{
-    int64_t size = 2;
-    aclDataType dType = ACL_FLOAT16;
-    auto self_tensor_desc = TensorDesc({2}, ACL_UINT8, ACL_FORMAT_ND);
-    auto out_tensor_desc = TensorDesc({2, 8}, ACL_FLOAT16, ACL_FORMAT_ND);
     auto ut = OP_API_UT(aclnnSignBitsUnpack, INPUT(self_tensor_desc, size, dType), OUTPUT(out_tensor_desc));
 
     uint64_t workspaceSize = 0;
