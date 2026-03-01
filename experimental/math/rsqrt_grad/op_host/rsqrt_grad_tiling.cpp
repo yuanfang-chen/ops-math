@@ -28,7 +28,7 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 #define UB_NUM_FLOAT_INT32 6U
-#define UB_NUM_INT8 14U
+#define UB_NUM_INT8 24U
 #define UB_NUM_FLOAT16_BF16 10U
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
