@@ -400,6 +400,10 @@ void ComputeWorkSpace1(gert::TilingContext *context, SortTileInfo &sortTileInfo)
         static_cast<size_t>(sortTileInfo.keyParams3) * sortTileInfo.keyParams2 * sortTileInfo.keyParams0 * dtypeSizeWk;
     globalHistGmWkSize = CeilDivMul1<size_t>(int64_t(globalHistGmWkSize), int64_t(sortTileInfo.blockUbSize));
 
+    size_t outIdxDbWK = 
+        static_cast<size_t>(sortTileInfo.sortAxisNum) * sortTileInfo.unsortedDimParallel * sortTileInfo.y2DtypeSize;
+    outIdxDbWK = CeilDivMul1<size_t>(int64_t(outIdxDbWK), int64_t(sortTileInfo.blockUbSize));
+
     size_t histTileGmWk = static_cast<size_t>(sortTileInfo.lastDimTileNum) * BIN_NUM * sortTileInfo.unsortedDimParallel *
         sizeof(int16_t) * CONST_2;
 
@@ -411,10 +415,10 @@ void ComputeWorkSpace1(gert::TilingContext *context, SortTileInfo &sortTileInfo)
         static_cast<size_t>(sortTileInfo.sortAxisNum) * sortTileInfo.unsortedDimParallel * sortTileInfo.dtypeSize;
     outValueDbWKSize = CeilDivMul1<size_t>(int64_t(outValueDbWKSize), int64_t(sortTileInfo.blockUbSize));
     size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    size_t usrSize = excusiveBinsGmWkSize + globalHistGmWkSize + histTileGmWk + xB8GmWkSize + outValueDbWKSize;
+    size_t usrSize = excusiveBinsGmWkSize + globalHistGmWkSize + outIdxDbWK + histTileGmWk + xB8GmWkSize + outValueDbWKSize;
     OP_LOGI("[SortWithIndexTilingForAscendC]",
         "excusiveBinsGmWkSize=%lu, globalHistGmWkSize=%lu, histTileGmWk=%lu,"
-        " xB8GmWkSize=%lu, outValueDbWKSize=%lu, usrSize=%lu.",
+        " xB8GmWkSize=%lu, outValueDbWKSize=%lu, outIdxDbWK=%lu, usrSize=%lu.",
         excusiveBinsGmWkSize, globalHistGmWkSize, histTileGmWk, xB8GmWkSize, outValueDbWKSize, usrSize);
     userWorkSpaceSize[0] = usrSize + WORK_SPACE_SIZE;
     return;

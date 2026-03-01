@@ -57,9 +57,6 @@ private:
     GlobalTensor<IndexType> outIdxGm_;
     DoubleBufferSimd<IndexType> idxDbGm_;
     TQue<QuePosition::VECIN, 1> inQueueIndex_;
-    GM_ADDR inputIndex;
-    GM_ADDR outPutIndex;
-    GM_ADDR tempExchange;
     static constexpr SortConfig sortConfigMuti{SortType::RADIX_SORT, false};  
 };
 
@@ -82,9 +79,6 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     this->outValueGm_.SetGlobalBuffer((__gm__ XType *)y);
     outIdxGm_.SetGlobalBuffer((__gm__ IndexType *)sortedIndex);
 
-    inputIndex = index;
-    outPutIndex = sortedIndex;
-
     uint64_t wkOffset = this->clearCoreSize0_ * this->clearCore0_;
     uint64_t oneBlockNumB32 = this->oneBlock_ / sizeof(int32_t); // oneBlock_ = 32
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) {
@@ -101,6 +95,11 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
     histOffset = this->CeilDivMul(histOffset, oneBlockNumB32);
     this->globalHistGmWk_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), histOffset);
     wkOffset = wkOffset + histOffset * sizeof(uint32_t);
+
+    uint64_t dbOffset = this->totalDataNum_ * this->unsortedDimParallel_;
+    dbOffset = CeilDivMul(dbOffset, oneBlockNumB32);
+    this->outIdxDbWK_.SetGlobalBuffer((__gm__ IndexType *)(workspace + wkOffset), dbOffset);
+    wkOffset = wkOffset + dbOffset * sizeof(IndexType);
 
     uint64_t histTileOffset = this->lastDimTileNum_ * Sort::RADIX_SORT_NUM * this->unsortedDimParallel_;
     this->histTileGmWk_.SetGlobalBuffer((__gm__ uint16_t *)(workspace + wkOffset), histTileOffset);
@@ -179,7 +178,7 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
         idxDbGm_.SetDoubleBuffer(indexGm, outIdxGm_[indexGmOffset]);
     } else {
         this->inputXDbGm_.SetDoubleBuffer(this->outValueGm_[gmOffset], this->outValueDbWK_);
-        idxDbGm_.SetDoubleBuffer(indexGm, outIdxGm_[indexGmOffset]);
+        idxDbGm_.SetDoubleBuffer(outIdxGm_[indexGmOffset], this->outIdxDbWK_);
     }
 
     for (uint32_t sortRound = 0; sortRound < static_cast<uint32_t>(sizeof(XType)); sortRound++) {
@@ -188,13 +187,6 @@ __aicore__ inline void RadixSortWithIndexMultiBlock<XType, UnsignedType, IsDesce
         SyncAll();      
         ComputeOnePass(sortRound, loopRound, xGm, indexGm);
         SyncAll();
-    }
-
-    // 最后确定输出的索引, 处理超过2轮的话就需要做转换
-    if (sizeof(XType) % Sort::CONST_2 == 0) {
-       tempExchange = inputIndex;
-       inputIndex = outPutIndex;
-       outPutIndex = tempExchange;
     }
 }
 
