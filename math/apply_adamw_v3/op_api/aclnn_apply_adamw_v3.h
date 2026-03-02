@@ -11,7 +11,10 @@
 #define OP_API_INC_ACLNN_APPLY_ADAM_WV3_H_
 
 #include "aclnn/aclnn_base.h"
-#include "aclnn_util.h"
+
+#ifndef ACLNN_API
+#define ACLNN_API __attribute__((visibility("default")))
+#endif
 
 #ifdef __cplusplus
 extern "C" {

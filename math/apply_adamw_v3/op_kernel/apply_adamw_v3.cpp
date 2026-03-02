@@ -14,6 +14,7 @@
 using namespace AscendC;
 using namespace ApplyAdamwV3Ns;
 
+// TilingKey 常量定义（符合设计文档 3.1 节）
 constexpr uint32_t FP16_TILING_KEY = 1;
 constexpr uint32_t BF16_TILING_KEY = 2;
 constexpr uint32_t FP32_TILING_KEY = 3;
@@ -25,19 +26,38 @@ template <typename T>
 __aicore__ inline void ProcessAdamW(GM_ADDR var, GM_ADDR m, GM_ADDR v, 
                                       GM_ADDR grad, GM_ADDR var_out, GM_ADDR m_out, GM_ADDR v_out,
                                       GM_ADDR tiling) {
-    GET_TILING_DATA(tiling_data, tiling);
+    GET_TILING_DATA_WITH_STRUCT(ApplyAdamwV3TilingData, tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     
-    if (GetBlockIdx() >= tiling_data.usedCoreNum) {
+    if (GetBlockIdx() >= tilingData.usedCoreNum) {
         return;
     }
     
+    // 计算当前核的起始偏移和处理的元素数
+    uint32_t totalLength = tilingData.totalLength;
+    uint32_t usedCoreNum = tilingData.usedCoreNum;
+    uint32_t tileNumPerCore = tilingData.tileNumPerCore;
+    uint32_t tileLength = tilingData.tileLength;
+    
+    uint32_t blockIdx = GetBlockIdx();
+    uint32_t avgElementsPerCore = totalLength / usedCoreNum;
+    uint32_t coreOffset = blockIdx * avgElementsPerCore;
+    
+    // 处理最后一个核的边界情况
+    uint32_t elementsThisCore = avgElementsPerCore;
+    if (blockIdx == usedCoreNum - 1) {
+        elementsThisCore = totalLength - coreOffset;
+    }
+    
+    uint32_t tileNum = (elementsThisCore + tileLength - 1) / tileLength;
+    
     ApplyAdamwV3Kernel<T> op;
     op.Init(var, m, v, grad, var_out, m_out, v_out,
-            tiling_data.totalLength, tiling_data.tileLength, tiling_data.loopNumPerCore,
-            tiling_data.beta1Power, tiling_data.beta2Power, tiling_data.lr,
-            tiling_data.weightDecay, tiling_data.beta1, tiling_data.beta2,
-            tiling_data.epsilon, tiling_data.maximizeFactor);
+            totalLength, tileLength, tileNum,
+            tilingData.beta1Power, tilingData.beta2Power, tilingData.lr,
+            tilingData.weightDecay, tilingData.beta1, tilingData.beta2,
+            tilingData.epsilon, tilingData.maximizeFactor,
+            coreOffset, elementsThisCore);
     op.Process();
 }
 
@@ -53,8 +73,30 @@ extern "C" __global__ __aicore__ void apply_adamw_v3(GM_ADDR var, GM_ADDR m, GM_
         return;
     }
     
-    // dtype 由编译器通过 -DDTYPE_VAR=xxx 选项定义
-    // 每个 dtype (FP16/BF16/FP32) 有独立的二进制文件
-    // tilingKey 只用于区分 maximize 属性 (0/1)，不需要在 kernel 中使用
-    ProcessAdamW<DTYPE_VAR>(var, m, v, grad, var_out, m_out, v_out, tiling);
+    // 根据 TilingKey 选择对应的模板类型（符合设计文档 3.1 节）
+    GET_TILING_DATA_WITH_STRUCT(ApplyAdamwV3TilingData, tilingData, tiling);
+    
+    switch (tilingData.tilingKey) {
+        case FP16_TILING_KEY:
+            ProcessAdamW<half>(var, m, v, grad, var_out, m_out, v_out, tiling);
+            break;
+        case BF16_TILING_KEY:
+            ProcessAdamW<bfloat16_t>(var, m, v, grad, var_out, m_out, v_out, tiling);
+            break;
+        case FP32_TILING_KEY:
+            ProcessAdamW<float>(var, m, v, grad, var_out, m_out, v_out, tiling);
+            break;
+        case AMSGRAD_FP16_TILING_KEY:
+            // AMSGrad 模式（Phase 2 实现）
+            // ProcessAdamWAMSGrad<half>(var, m, v, max_grad_norm, grad, var_out, m_out, v_out, tiling);
+            break;
+        case AMSGRAD_BF16_TILING_KEY:
+            // AMSGrad 模式（Phase 2 实现）
+            break;
+        case AMSGRAD_FP32_TILING_KEY:
+            // AMSGrad 模式（Phase 2 实现）
+            break;
+        default:
+            return;
+    }
 }

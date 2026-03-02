@@ -18,20 +18,20 @@
 namespace optiling {
 
 BEGIN_TILING_DATA_DEF(ApplyAdamwV3TilingData)
-TILING_DATA_FIELD_DEF(int64_t, tilingKey);
-TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);
-TILING_DATA_FIELD_DEF(int64_t, totalLength);
-TILING_DATA_FIELD_DEF(int64_t, loopNumPerCore);
-TILING_DATA_FIELD_DEF(int64_t, tileLength);
-TILING_DATA_FIELD_DEF(int64_t, alignNum);
-TILING_DATA_FIELD_DEF(int64_t, beta1Power);
-TILING_DATA_FIELD_DEF(int64_t, beta2Power);
-TILING_DATA_FIELD_DEF(int64_t, lr);
-TILING_DATA_FIELD_DEF(int64_t, weightDecay);
-TILING_DATA_FIELD_DEF(int64_t, beta1);
-TILING_DATA_FIELD_DEF(int64_t, beta2);
-TILING_DATA_FIELD_DEF(int64_t, epsilon);
-TILING_DATA_FIELD_DEF(int64_t, maximizeFactor);
+TILING_DATA_FIELD_DEF(uint32_t, tilingKey);
+TILING_DATA_FIELD_DEF(uint32_t, usedCoreNum);
+TILING_DATA_FIELD_DEF(uint32_t, totalLength);
+TILING_DATA_FIELD_DEF(uint32_t, tileNumPerCore);
+TILING_DATA_FIELD_DEF(uint32_t, tileLength);
+TILING_DATA_FIELD_DEF(uint32_t, alignNum);
+TILING_DATA_FIELD_DEF(float, beta1Power);
+TILING_DATA_FIELD_DEF(float, beta2Power);
+TILING_DATA_FIELD_DEF(float, lr);
+TILING_DATA_FIELD_DEF(float, weightDecay);
+TILING_DATA_FIELD_DEF(float, beta1);
+TILING_DATA_FIELD_DEF(float, beta2);
+TILING_DATA_FIELD_DEF(float, epsilon);
+TILING_DATA_FIELD_DEF(float, maximizeFactor);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(ApplyAdamwV3, ApplyAdamwV3TilingData)

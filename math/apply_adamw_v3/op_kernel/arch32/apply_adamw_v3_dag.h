@@ -31,8 +31,9 @@ public:
     
     __aicore__ inline void Init(GM_ADDR var, GM_ADDR m, GM_ADDR v, 
                                  GM_ADDR grad, GM_ADDR var_out, GM_ADDR m_out, GM_ADDR v_out,
-                                 int64_t totalLen, int64_t tileLen, int64_t loopNum,
-                                 float b1p, float b2p, float l, float wd, float b1, float b2, float eps, float mf);
+                                 uint32_t totalLen, uint32_t tileLen, uint32_t loopNum,
+                                 float b1p, float b2p, float l, float wd, float b1, float b2, float eps, float mf,
+                                 uint32_t coreOff = 0, uint32_t elemThisCore = 0);
     __aicore__ inline void Process();
     
 private:
@@ -52,6 +53,8 @@ private:
     uint32_t totalLength;
     uint32_t tileLength;
     uint32_t tileNum;
+    uint32_t coreOffset;
+    uint32_t elementsThisCore;
     
     float beta1Power;
     float beta2Power;
@@ -67,13 +70,16 @@ template <typename T>
 __aicore__ inline void ApplyAdamwV3Kernel<T>::Init(
     GM_ADDR var, GM_ADDR m, GM_ADDR v, GM_ADDR grad,
     GM_ADDR var_out, GM_ADDR m_out, GM_ADDR v_out,
-    int64_t totalLen, int64_t tileLen, int64_t loopNum,
-    float b1p, float b2p, float l, float wd, float b1, float b2, float eps, float mf)
+    uint32_t totalLen, uint32_t tileLen, uint32_t loopNum,
+    float b1p, float b2p, float l, float wd, float b1, float b2, float eps, float mf,
+    uint32_t coreOff, uint32_t elemThisCore)
 {
     blockIdx = GetBlockIdx();
     totalLength = totalLen;
     tileLength = tileLen;
     tileNum = loopNum;
+    coreOffset = coreOff;
+    elementsThisCore = elemThisCore;
     
     beta1Power = b1p;
     beta2Power = b2p;
@@ -103,11 +109,11 @@ __aicore__ inline void ApplyAdamwV3Kernel<T>::Init(
 template <typename T>
 __aicore__ inline void ApplyAdamwV3Kernel<T>::CopyIn(uint32_t loopIdx)
 {
-    uint32_t offset = loopIdx * tileLength;
+    uint32_t offset = coreOffset + loopIdx * tileLength;
     uint32_t currentLength = tileLength;
     
-    if (offset + tileLength > totalLength) {
-        currentLength = totalLength - offset;
+    if (offset + tileLength > coreOffset + elementsThisCore) {
+        currentLength = coreOffset + elementsThisCore - offset;
     }
     
     LocalTensor<T> varLocal = inQueue.AllocTensor<T>();
@@ -139,9 +145,9 @@ __aicore__ inline void ApplyAdamwV3Kernel<T>::Compute(uint32_t loopIdx)
     LocalTensor<T> vOutLocal = outLocal[tileLength * 2];
     
     uint32_t currentLength = tileLength;
-    uint32_t offset = loopIdx * tileLength;
-    if (offset + tileLength > totalLength) {
-        currentLength = totalLength - offset;
+    uint32_t offset = coreOffset + loopIdx * tileLength;
+    if (offset + tileLength > coreOffset + elementsThisCore) {
+        currentLength = coreOffset + elementsThisCore - offset;
     }
     
     LocalTensor<float> tmpFloat = tmpBuf.Get<float>();
@@ -206,10 +212,10 @@ __aicore__ inline void ApplyAdamwV3Kernel<T>::CopyOut(uint32_t loopIdx)
     LocalTensor<T> mOutLocal = outLocal[tileLength];
     LocalTensor<T> vOutLocal = outLocal[tileLength * 2];
     
-    uint32_t offset = loopIdx * tileLength;
+    uint32_t offset = coreOffset + loopIdx * tileLength;
     uint32_t currentLength = tileLength;
-    if (offset + tileLength > totalLength) {
-        currentLength = totalLength - offset;
+    if (offset + tileLength > coreOffset + elementsThisCore) {
+        currentLength = coreOffset + elementsThisCore - offset;
     }
     
     DataCopy(varOutGm[offset], varOutLocal, currentLength);

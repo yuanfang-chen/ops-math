@@ -38,12 +38,12 @@ public:
             .DataType(dataType)
             .Format(dataFormat)
             .UnknownShapeFormat(dataFormat);
-        this->Input("beta1_power")
+         this->Input("beta1Power")
             .ParamType(REQUIRED)
             .DataType(dataType)
             .Format(dataFormat)
             .UnknownShapeFormat(dataFormat);
-        this->Input("beta2_power")
+        this->Input("beta2Power")
             .ParamType(REQUIRED)
             .DataType(dataType)
             .Format(dataFormat)
@@ -78,7 +78,7 @@ public:
             .DataType(dataType)
             .Format(dataFormat)
             .UnknownShapeFormat(dataFormat);
-        this->Input("max_grad_norm")
+         this->Input("maxGradNorm")
             .ParamType(OPTIONAL)
             .DataType(dataType)
             .Format(dataFormat)

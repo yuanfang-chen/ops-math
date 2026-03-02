@@ -23,9 +23,7 @@ namespace optiling {
 const size_t SYS_WORKSPACE = 16777216;
 constexpr static int32_t OPTIONAL_INPUT_INDEX = 11;
 const static std::map<size_t, string> TENSOR_INDEX_LIST = {{1, "m"}, {2, "v"}, {10, "grad"}};
-const static std::map<size_t, string> SCALAR_INDEX_LIST = {{3, "beta1_power"},  {4, "beta2_power"}, {5, "lr"},
-                                                            {6, "weight_decay"}, {7, "beta1"},       {8, "beta2"},
-                                                            {9, "epsilon"}};
+const static std::map<size_t, string> SCALAR_INDEX_LIST = {};
 
 constexpr uint32_t FP16_TILING_KEY = 1;
 constexpr uint32_t BF16_TILING_KEY = 2;
@@ -33,12 +31,6 @@ constexpr uint32_t FP32_TILING_KEY = 3;
 constexpr uint32_t AMSGRAD_FP16_TILING_KEY = 11;
 constexpr uint32_t AMSGRAD_BF16_TILING_KEY = 12;
 constexpr uint32_t AMSGRAD_FP32_TILING_KEY = 13;
-
-static int64_t FloatToInt64Bits(float value) {
-    int64_t result;
-    memcpy(&result, &value, sizeof(float));
-    return result;
-}
 
 static float GetScalarValueFloat(gert::TilingContext* context, size_t inputIdx) {
     auto inputTensor = context->GetInputTensor(inputIdx);
@@ -150,36 +142,64 @@ ge::graphStatus ApplyAdamwV3Tiling::CalcTilingParams() {
     OP_LOGD(tilingContext_, "totalLength=%ld, coreNum=%lu, ubSize=%lu, dtype=%d", 
             totalLength_, compileInfo->coreNum, compileInfo->ubSize, inputDtype);
 
+    // TilingKey 计算逻辑（符合设计文档 3.1 节）
+    // TilingKey = dtype_base（1/2/3）+ amsgrad_offset（0/10）
+    uint32_t dtypeBase = 0;
+    if (inputDtype == ge::DT_FLOAT16) {
+        dtypeBase = FP16_TILING_KEY;  // 1
+    } else if (inputDtype == ge::DT_BF16) {
+        dtypeBase = BF16_TILING_KEY;  // 2
+    } else if (inputDtype == ge::DT_FLOAT) {
+        dtypeBase = FP32_TILING_KEY;  // 3
+    } else {
+        OP_LOGE(tilingContext_, "Unsupported dtype: %d", inputDtype);
+        return ge::GRAPH_FAILED;
+    }
+    uint32_t amsgradOffset = amsgradAttr_ ? 10 : 0;
+    uint32_t tilingKey = dtypeBase + amsgradOffset;
+
+    // 多核切分策略（符合设计文档 3.6 节）
+    uint32_t coreNum = static_cast<uint32_t>(compileInfo->coreNum);
+    uint32_t totalLength = static_cast<uint32_t>(totalLength_);
+    uint32_t usedCoreNum = std::min(coreNum, totalLength);
+    uint32_t avgElementsPerCore = totalLength / usedCoreNum;
+
+    // UB 切分计算
     uint64_t ubSize = compileInfo->ubSize;
     constexpr uint64_t ubSizeAlign = 256;
-    constexpr uint64_t elementSize = 4;
+    constexpr uint64_t elementSize = 4;  // float 中间计算精度
     uint64_t maxTileLength = (ubSize / 2 / elementSize / ubSizeAlign) * ubSizeAlign;
     if (maxTileLength == 0) {
         maxTileLength = ubSizeAlign;
     }
 
-    // TilingKey 只用于区分 maximize 属性 (0/1)
-    // dtype 由编译时的二进制文件决定，不需要在运行时通过 tilingKey 区分
-    // simplifiedKey 格式: ApplyAdamwV3/d={0/1},p={0/1}/{dtype},...
-    // p=0 表示 maximize=false, p=1 表示 maximize=true
-    uint32_t tilingKey = maximizeAttr_ ? 1 : 0;
+    // 计算每个核的 tile 数量和实际 tile 长度
+    uint32_t tileLength = static_cast<uint32_t>(std::min(static_cast<uint64_t>(avgElementsPerCore), maxTileLength));
+    if (tileLength == 0) {
+        tileLength = 1;
+    }
+    uint32_t tileNumPerCore = (avgElementsPerCore + tileLength - 1) / tileLength;
 
+    OP_LOGD(tilingContext_, "TilingKey=%u, usedCoreNum=%u, totalLength=%u, tileNumPerCore=%u, tileLength=%u",
+            tilingKey, usedCoreNum, totalLength, tileNumPerCore, tileLength);
+
+    // 设置 TilingData（直接使用 float 类型，不再使用 FloatToInt64Bits 转换）
     tilingData_.set_tilingKey(tilingKey);
-    tilingData_.set_usedCoreNum(1);
-    tilingData_.set_totalLength(totalLength_);
-    tilingData_.set_loopNumPerCore(1);
-    tilingData_.set_tileLength(totalLength_);
-    tilingData_.set_alignNum(ubSizeAlign);
-    tilingData_.set_beta1Power(FloatToInt64Bits(beta1Power_));
-    tilingData_.set_beta2Power(FloatToInt64Bits(beta2Power_));
-    tilingData_.set_lr(FloatToInt64Bits(lr_));
-    tilingData_.set_weightDecay(FloatToInt64Bits(weightDecay_));
-    tilingData_.set_beta1(FloatToInt64Bits(beta1_));
-    tilingData_.set_beta2(FloatToInt64Bits(beta2_));
-    tilingData_.set_epsilon(FloatToInt64Bits(epsilon_));
-    tilingData_.set_maximizeFactor(FloatToInt64Bits(maximizeAttr_ ? -1.0f : 1.0f));
+    tilingData_.set_usedCoreNum(usedCoreNum);
+    tilingData_.set_totalLength(totalLength);
+    tilingData_.set_tileNumPerCore(tileNumPerCore);
+    tilingData_.set_tileLength(tileLength);
+    tilingData_.set_alignNum(static_cast<uint32_t>(ubSizeAlign));
+    tilingData_.set_beta1Power(beta1Power_);
+    tilingData_.set_beta2Power(beta2Power_);
+    tilingData_.set_lr(lr_);
+    tilingData_.set_weightDecay(weightDecay_);
+    tilingData_.set_beta1(beta1_);
+    tilingData_.set_beta2(beta2_);
+    tilingData_.set_epsilon(epsilon_);
+    tilingData_.set_maximizeFactor(maximizeAttr_ ? -1.0f : 1.0f);
 
-    tilingContext_->SetBlockDim(1);
+    tilingContext_->SetBlockDim(usedCoreNum);
     tilingContext_->SetTilingKey(tilingKey);
 
     size_t* workspaces = tilingContext_->GetWorkspaceSizes(1);
@@ -239,9 +259,11 @@ static ge::graphStatus TilingPrepareForApplyAdamwV3(gert::TilingParseContext* co
     auto compileInfoPtr = context->GetCompiledInfo<ApplyAdamwV3CompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
     
+    // 使用默认值进行初始化
     compileInfoPtr->coreNum = 1;
     compileInfoPtr->ubSize = 1024 * 1024;
     
+    // 尝试从平台获取信息，但是即使失败也返回成功
     auto platformInfoPtr = context->GetPlatformInfo();
     if (platformInfoPtr != nullptr) {
         try {
@@ -251,15 +273,27 @@ static ge::graphStatus TilingPrepareForApplyAdamwV3(gert::TilingParseContext* co
                 compileInfoPtr->coreNum = coreNum;
             }
             uint64_t ubSizeTemp = 0;
+            // GetCoreMemSize 通常不返回bool类型，我们直接调用
             ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizeTemp);
             if (ubSizeTemp > 0) {
                 compileInfoPtr->ubSize = ubSizeTemp;
             }
         } catch (...) {
-            OP_LOGW(context, "Failed to get platform info, using default values");
+            // 如果平台信息获取失败，不终止处理，而是使用默认值
+            OP_LOGW(context, "Failed to get platform info, using default values. coreNum=%lu, ubSize=%lu",
+                    compileInfoPtr->coreNum, compileInfoPtr->ubSize);
         }
     } else {
-        OP_LOGW(context, "Platform info is null, using default values");
+        OP_LOGW(context, "Platform info is null, using default values. coreNum=%lu, ubSize=%lu",
+                compileInfoPtr->coreNum, compileInfoPtr->ubSize);
+    }
+    
+    // 验证参数合理性
+    if (compileInfoPtr->coreNum == 0) {
+        compileInfoPtr->coreNum = 1;
+    }
+    if (compileInfoPtr->ubSize == 0) {
+        compileInfoPtr->ubSize = 1024 * 1024;  // 1MB 默认值
     }
     
     OP_LOGD(context, "TilingPrepareForApplyAdamwV3 exit. coreNum=%lu, ubSize=%lu", 
@@ -267,5 +301,6 @@ static ge::graphStatus TilingPrepareForApplyAdamwV3(gert::TilingParseContext* co
     return ge::GRAPH_SUCCESS;
 }
 
+__attribute__((used))
 IMPL_OP_OPTILING(ApplyAdamwV3).Tiling(TilingForApplyAdamwV3).TilingParse<ApplyAdamwV3CompileInfo>(TilingPrepareForApplyAdamwV3);
 }  // namespace optiling
