@@ -141,7 +141,7 @@ class FileInfoParsedResult(NamedTuple):
 class PkgMod(NamedTuple):
     """包内文件权限。"""
     path: str
-    mod: int  
+    mod: int
 
 
 class PkgSoftlink(NamedTuple):
@@ -202,7 +202,7 @@ class XmlConfig(NamedTuple):
     @property
     def pkg_mods(self) -> List[PkgMod]:
         return self._collect_list('pkg_mods')
-    
+
     @property
     def pkg_softlinks(self) -> List[PkgSoftlink]:
         return self._collect_list('pkg_softlinks')
@@ -978,11 +978,11 @@ def get_path_infos(pkg_ele: ET.Element,
     )
 
 
-def get_path_infos_by_eles(pkg_eles: ET.Element,
+def get_path_infos_by_eles(pkg_eles: List[ET.Element],
                            default_config: Dict[str, str],
                            loaded_block: LoadedBlockElement,
                            env: ParseEnv) -> List[Dict[str, str]]:
-    """根据节点列表获取路径信息。"""               
+    """根据节点列表获取路径信息。""" 
     return flatten([
         get_path_infos(pkg_ele, default_config, loaded_block, env)
         for pkg_ele in pkg_eles
@@ -1063,7 +1063,7 @@ def parse_block_config(loaded_block: LoadedBlockElement,
     get_path_infos_func = partial(
         get_path_infos_by_eles,
         default_config=default_config,
-        loaded_block=loaded_block
+        loaded_block=loaded_block,
         env=parse_env
     )
 
