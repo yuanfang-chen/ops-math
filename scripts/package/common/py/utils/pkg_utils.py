@@ -72,8 +72,8 @@ class FilelistError(PackageError):
     """文件列表异常。"""
 
 
-class PkgIneerSoftlinkNotAllowed(PackageError):
-    """不允许使用pkg_ineer_softlink。"""
+class PkgInnerSoftlinkNotAllowed(PackageError):
+    """不允许使用pkg_inner_softlink。"""
 
 
 class UnknownOperateTypeError(PackageError):
