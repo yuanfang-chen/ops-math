@@ -124,6 +124,31 @@ function(gen_opgraph_symbol)
     DESTINATION ${OPGRAPH_INC_INSTALL_DIR}
     OPTIONAL
     )
+  # ES 历史原型库支持：
+  # 自动从已安装的 math 包历史原型目录检测 GE_ES_HISTORY_REGISTRY 和 GE_ES_HISTORY_VERSION，
+  # 无需调用方显式传递（若调用方已显式设置则保留调用方的值）。
+  # 路径约定：${ASCEND_HOME_PATH}/include/es/math_history_registry
+  if(DEFINED ENV{ASCEND_HOME_PATH})
+    set(_math_history_dir "$ENV{ASCEND_HOME_PATH}/include/es/math_history_registry")
+    if(NOT GE_ES_HISTORY_REGISTRY AND EXISTS "${_math_history_dir}/index.json")
+      set(GE_ES_HISTORY_REGISTRY "${_math_history_dir}")
+      message(STATUS "Using math history registry: ${GE_ES_HISTORY_REGISTRY}")
+      # 从 index.json 中自动检测最新历史版本号（作为代码生成步骤的快照查找版本）
+      if(NOT GE_ES_HISTORY_VERSION)
+        execute_process(
+          COMMAND python3 -c
+            "import json; d=json.load(open('${_math_history_dir}/index.json')); r=d.get('releases',[]); print(r[-1]['release_version'] if r else '')"
+          OUTPUT_VARIABLE GE_ES_HISTORY_VERSION
+          OUTPUT_STRIP_TRAILING_WHITESPACE
+          ERROR_QUIET
+        )
+        if(GE_ES_HISTORY_VERSION)
+          message(STATUS "Auto-detected GE_ES_HISTORY_VERSION: ${GE_ES_HISTORY_VERSION}")
+        endif()
+      endif()
+    endif()
+  endif()
+
   add_es_library_and_whl(
     ES_LINKABLE_AND_ALL_TARGET es_math
     OPP_PROTO_TARGET ${OPGRAPH_NAME}
