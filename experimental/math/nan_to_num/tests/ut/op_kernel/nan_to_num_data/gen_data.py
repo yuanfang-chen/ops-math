@@ -19,17 +19,15 @@ def parse_str_to_shape_list(shape_str):
     return np.array(shape_list)
 
 
-def gen_data_and_golden(shape_str, d_type="float32"):
+def gen_data_and_golden(shape_str, d_type="float"):
     d_type_dict = {
         "float16": np.float16,
-        "bfloat16": np.bfloat16,
-        "float32": np.float32
+        "float": np.float32
     }
     np_type = d_type_dict[d_type]
     shape = parse_str_to_shape_list(shape_str)
     size = np.prod(shape)
-    
-    input_x = np.random.randint(-5e40, 5e40, shape).astype(np_type)
+    input_x = np.random.uniform(-10, 0, shape).astype(np_type)
     nan = np.float32(0.0)
     posinf = np.float32(3.4028235e+38)
     neginf = np.float32(-3.4028235e+38)

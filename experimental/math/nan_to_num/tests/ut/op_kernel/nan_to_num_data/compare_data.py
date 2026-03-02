@@ -16,21 +16,16 @@ import os
 curr_dir = os.path.dirname(os.path.realpath(__file__))
 
 def compare_data(golden_file_lists, output_file_lists, d_type):
-    if d_type == "bfloat16":
-        np_dtype = np.bfloat16
-        rtol = 1e-3
-        atol = 1e-3
-    elif d_type == "float16":
+    if d_type == "float16":
         np_dtype = np.float16
         rtol = 1e-3
         atol = 1e-3
-    elif d_type == "float32":
+    elif d_type == "float":
         np_dtype = np.float32
         rtol = 1e-4
         atol = 1e-4
     else:
-        raise ValueError("d_type must be bf16、float16 or float32")
-    
+        raise ValueError("d_type must be float16 or float")
     data_same = True
     for gold, out in zip(golden_file_lists, output_file_lists):
         tmp_out = np.fromfile(out, np_dtype)

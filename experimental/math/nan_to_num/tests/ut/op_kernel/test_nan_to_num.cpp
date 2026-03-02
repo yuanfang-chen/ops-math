@@ -33,7 +33,7 @@ constexpr uint32_t bigTailDataNum = 1040;
 
 extern "C" __global__ __aicore__ void nan_to_num(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
 
-class BitwiseAndTest : public testing::Test {
+class NanToNumTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
@@ -61,27 +61,27 @@ inline T1 CeilAlign(T1 a, T2 b)
     return (a + b - 1) / b * b;
 }
 
-TEST_F(NanToNumTest, test_case_int16_1)
+TEST_F(NanToNumTest, test_case_float_1)
 {
     uint32_t blockDim = 1;
-    system("cd ./nan_to_num_data/ && python3 gen_data.py '(1024)' 'float32'");
+    system("cd ./nan_to_num_data/ && python3 gen_data.py '(1024)' 'float'");
     uint32_t dataCount = 1024;
-    size_t inputByteSize = dataCount * sizeof(float32_t);
+    size_t inputByteSize = dataCount * sizeof(float_t);
 
-    std::string x_fileName = "./nan_to_num_data/float32_input_t_nan_to_num.bin";
+    std::string x_fileName = "./nan_to_num_data/float_input_t_nan_to_num.bin";
 
     uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
 
     ReadFile(x_fileName, inputByteSize, x, inputByteSize);
 
-    size_t outputByteSize = dataCount * sizeof(float32_t);
+    size_t outputByteSize = dataCount * sizeof(float_t);
     uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
 
     size_t workspaceSize = 32 * 1024 * 1024;
     uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(workspaceSize);
-    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(BitwiseAndTilingData));
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(NanToNumTilingData));
 
-    BitwiseAndTilingData* tilingData = reinterpret_cast<BitwiseAndTilingData*>(tiling);
+    NanToNumTilingData* tilingData = reinterpret_cast<NanToNumTilingData*>(tiling);
 
     tilingData->smallCoreDataNum = smallCoreDataNum;
     tilingData->bigCoreDataNum = bigCoreDataNum;
@@ -96,7 +96,7 @@ TEST_F(NanToNumTest, test_case_int16_1)
     auto func = nan_to_num<ELEMENTWISE_TPL_SCH_MODE_0>;
     ICPU_RUN_KF(func, blockDim, x, y, workspace, (uint8_t*)(tilingData));
 
-    std::string fileName = "./nan_to_num_data/float32_output_t_nan_to_num.bin";
+    std::string fileName = "./nan_to_num_data/float_output_t_nan_to_num.bin";
     WriteFile(fileName, y, outputByteSize);
 
     AscendC::GmFree((void*)(x));
@@ -104,5 +104,5 @@ TEST_F(NanToNumTest, test_case_int16_1)
     AscendC::GmFree((void*)workspace);
     AscendC::GmFree((void*)tiling);
 
-    system("cd ./nan_to_num_data/ && python3 compare_data.py 'float32'");
+    system("cd ./nan_to_num_data/ && python3 compare_data.py 'float'");
 }
