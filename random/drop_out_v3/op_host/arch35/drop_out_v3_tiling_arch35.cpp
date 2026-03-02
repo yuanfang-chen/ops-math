@@ -321,6 +321,7 @@ static ge::graphStatus CalcDropOutV3Tiling(
         usedCoreNum = min((elementNum + numOfPerCore - 1) / numOfPerCore, totalCoreNum);
     }
 
+    tilingData.set_epsilon(std::numeric_limits<double>::epsilon());
     tilingData.set_elementNum(elementNum);
     tilingData.set_usedCoreNum(usedCoreNum);
 
