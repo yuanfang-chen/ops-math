@@ -104,7 +104,7 @@ aclnnStatus aclnnInplaceClampMinTensor(
     <tr>
       <td class="tg-0pky">clipValueMin（aclTensor*）</td>
       <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">输入Tensor，对self进行截断的上界，公式中的min_value<sub>i</sub>。</td>
+      <td class="tg-0pky">输入Tensor，对self的下界进行限制，公式中的min_value<sub>i</sub>。</td>
       <td class="tg-0pky">shape可以与self进行<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
       <td class="tg-0pky">FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td class="tg-0pky">ND</td>
@@ -268,7 +268,7 @@ aclnnStatus aclnnInplaceClampMinTensor(
     <tr>
       <td class="tg-0pky">clipValueMin（aclTensor*）</td>
       <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">输入Tensor，对selfRef进行截断的上界，即公式中的min_value<sub>i</sub>。</td>
+      <td class="tg-0pky">输入Tensor，对selfRef的下界进行限制，即公式中的min_value<sub>i</sub>。</td>
       <td class="tg-0pky">shape可以与selfRef进行<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>，数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
       <td class="tg-0pky">FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td class="tg-0pky">ND</td>

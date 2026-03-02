@@ -65,7 +65,7 @@ aclnnStatus aclnnChannelShuffle(
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">self（aclTensor *）</td>
+      <td class="tg-0pky">self（aclTensor*）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">输入Tensor。</td>
       <td class="tg-0pky">数据维度大于2且不支持7维以上。</td>
@@ -85,7 +85,7 @@ aclnnStatus aclnnChannelShuffle(
       <td class="tg-0lax">-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">out（aclTensor *）</td>
+      <td class="tg-0pky">out（aclTensor*）</td>
       <td class="tg-0pky">输出</td>
       <td class="tg-0pky">输出Tensor。</td>
       <td class="tg-0pky">数据维度大于2且不支持7维以上。</td>

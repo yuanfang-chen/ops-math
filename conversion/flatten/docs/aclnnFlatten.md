@@ -82,7 +82,7 @@ aclnnStatus aclnnFlatten(
       <td class="tg-0pky">axis（int64_t）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">输入axis。</td>
-      <td class="tg-0pky">表示flatten计算的基准轴。取值范围为[-self.dim(),self.dim()-1]，目前仅支持axis=1。</td>
+      <td class="tg-0pky">表示flatten计算的基准轴。取值范围为[-self.dim(),self.dim()-1]，若self的dim为0或者1，axis=0，其余情况仅支持axis=1。</td>
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>

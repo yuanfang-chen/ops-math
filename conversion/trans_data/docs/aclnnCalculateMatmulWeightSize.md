@@ -67,7 +67,7 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
     </tr></thead>
   <tbody>
     <tr>
-      <td class="tg-0pky">tensorShape（aclIntArray *）</td>
+      <td class="tg-0pky">tensorShape（aclIntArray*）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">用于表达该次Matmul载入权重矩阵的Shape，公式中的Shapesize。</td>
       <td class="tg-0pky">输入shape只支持2维（n，k），其中n表示第1维的大小，k表示第2维的大小，不支持空Array。</td>
@@ -77,7 +77,7 @@ aclnnStatus aclnnCalculateMatmulWeightSize(
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
-      <td class="tg-0pky">weightTensorSize（uint64_t *）</td>
+      <td class="tg-0pky">weightTensorSize（uint64_t*）</td>
       <td class="tg-0pky">输出</td>
       <td class="tg-0pky">根据MatMul内部处理逻辑，计算该输入下weight需要多少个元素的数据量，公式中的result。</td>
       <td class="tg-0pky">-</td>

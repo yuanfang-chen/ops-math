@@ -29,7 +29,7 @@ aclnnStatus aclnnInplaceFillDiagonalGetWorkspaceSize(
     const aclScalar*  fillValue, 
     bool              wrap, 
     uint64_t*         workspaceSize,
-      aclOpExecutor** executor)
+    aclOpExecutor**   executor)
 ```
 
 ```cpp

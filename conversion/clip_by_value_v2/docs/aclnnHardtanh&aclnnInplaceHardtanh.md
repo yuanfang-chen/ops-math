@@ -96,7 +96,7 @@ aclnnStatus aclnnInplaceHardtanh(
       <td class="tg-0pky">self（aclTensor*）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">输入tensor，需要进行限制的张量，即公式中的x。</td>
-      <td class="tg-0pky">数据类型与max的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
+      <td class="tg-0pky">数据类型与clipValueMin和clipValueMax的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
       <td class="tg-0pky">FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">1-8</td>
@@ -266,7 +266,8 @@ aclnnStatus aclnnInplaceHardtanh(
       <td class="tg-0pky">selfRef（aclTensor*）</td>
       <td class="tg-0pky">输入/输出</td>
       <td class="tg-0pky">输入tensor，需要进行限制的张量，即公式中的x。</td>
-      <td class="tg-0pky">数据类型与max的数据类型需满足数据类型推导规则（参见）</td>
+      <td class="tg-0pky">数据类型与clipValueMin和
+      <td class="tg-0lax">clipValueMax的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
       <td class="tg-0pky">FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">1-8</td>
@@ -276,7 +277,7 @@ aclnnStatus aclnnInplaceHardtanh(
       <td class="tg-0pky">clipValueMin（aclScalar*）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">输入Scalar，对selfRef的下界进行限制，即公式中的clipValueMin。</td>
-      <td class="tg-0pky">数据类型与self的数据类型需满足数据类型推导规则（参见）</td>
+      <td class="tg-0pky">数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
       <td class="tg-0pky">FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">1-8</td>
@@ -286,7 +287,7 @@ aclnnStatus aclnnInplaceHardtanh(
       <td class="tg-0lax">clipValueMax（aclScalar*）</td>
       <td class="tg-0lax">输入</td>
       <td class="tg-0lax">输入Scalar，对selfRef的上界进行限制，即公式中的clipValueMax。</td>
-      <td class="tg-0lax">数据类型与self的数据类型需满足数据类型推导规则（参见）</td>
+      <td class="tg-0lax">数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
       <td class="tg-0lax">FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BFLOAT16、BOOL</td>
       <td class="tg-0lax">ND</td>
       <td class="tg-0lax">1-8</td>
