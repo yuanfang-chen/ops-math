@@ -242,8 +242,10 @@ aclnnStatus CommonLogicGeneralNormal(
         // 调用add_算子kernel function(AI Core算子)
         addOut = l0op::Add(mulOutCast, meanCast, uniqueExecutor.get());
     } else {
+        auto meanArr = (uniqueExecutor.get())->AllocIntArray(mean.data(), mean.size());
+        auto stdArr = (uniqueExecutor.get())->AllocIntArray(std.data(), std.size());
         // 调用normal_算子kernel function(AI Core算子)
-        addOut = l0op::StatelessRandomNormalV3(self, keyArr, counterArr, algTensor, uniqueExecutor.get());
+        addOut = l0op::StatelessRandomNormalV3(self, keyArr, counterArr, algTensor, meanArr, stdArr, uniqueExecutor.get());
     }
     CHECK_RET(addOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // 固定写法，将计算结果转换成输出self的数据类型
