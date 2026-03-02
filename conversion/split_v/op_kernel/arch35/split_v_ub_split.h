@@ -17,7 +17,7 @@
 
 namespace SplitV {
 using namespace AscendC;
-
+// 111
 const int32_t DATA_COPY_GATHER = 128; // DataCopyGather并行度
 const int32_t SPLIT_UB_NUM = 4;       // 输入输出均开db
 const int32_t INT_NUM_TWO = 2;
