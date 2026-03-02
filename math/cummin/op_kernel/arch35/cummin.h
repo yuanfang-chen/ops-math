@@ -109,7 +109,7 @@ __aicore__ inline void Cummin<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR argmin)
     R = tiling.R;
     ;
 
-    AlignedN = ops::CeilAlign(N, static_cast<int64_t>(BLOCK_SIZE / dSize));
+    AlignedN = ops::base::CeilAlign(N, static_cast<int64_t>(BLOCK_SIZE / dSize));
 
     splitM = tiling.splitM;
     computeM = tiling.computeM;
@@ -145,7 +145,7 @@ __aicore__ inline void Cummin<T>::InitGMBuffers(GM_ADDR x, GM_ADDR y, GM_ADDR ar
 template <typename T>
 __aicore__ inline void Cummin<T>::InitBuffers(int64_t yBufferSize, int64_t rows, bool isNeedArgminTensor)
 {
-    auto argminBuffersize = ops::CeilAlign(yBufferSize, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
+    auto argminBuffersize = ops::base::CeilAlign(yBufferSize, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
     tpipe.InitBuffer(xTmpQue, BUFFER_NUM, yBufferSize * dSize);
     tpipe.InitBuffer(argminTmpQue, BUFFER_NUM, argminBuffersize * sizeof(int32_t));
     tpipe.InitBuffer(yQue, BUFFER_NUM, yBufferSize * rows * dSize);
@@ -217,7 +217,7 @@ __aicore__ inline void Cummin<T>::ComputeM()
     InitBuffers(AlignedN, computeM * R, true);
     allocLength = AlignedN;
     auto rows = computeM;
-    auto regComputeTimes = ops::CeilDiv(AlignedN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
+    auto regComputeTimes = ops::base::CeilDiv(AlignedN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
     auto reservedRegComputeTimes = AlignedN % regTensorPerComputeLength;
 
     for (auto i = 0; i < splitM; i++) {
@@ -231,7 +231,7 @@ __aicore__ inline void Cummin<T>::ComputeM()
         for (auto j = 0; j < rows; j++) {
             DataCopy(tmpXTensor, yTensor[j * R * AlignedN], AlignedN);
 
-            auto dupLen = ops::CeilAlign(AlignedN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
+            auto dupLen = ops::base::CeilAlign(AlignedN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
             Duplicate<int32_t>(tmpArgminTensor, 0, dupLen);
             Duplicate<int32_t>(argminTensor[j * R * AlignedN], 0, dupLen);
 
@@ -248,7 +248,7 @@ __aicore__ inline void Cummin<T>::ComputeR(CumminSplitInfo info)
     InitBuffers(info.allocLength, info.computeR, true);
     allocLength = info.allocLength;
 
-    auto regComputeTimes = ops::CeilDiv(info.allocLength, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
+    auto regComputeTimes = ops::base::CeilDiv(info.allocLength, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
     auto reservedRegComputeTimes = info.allocLength % regTensorPerComputeLength;
 
     for (auto i = 0; i < mRowsPerCore; i++) {
@@ -262,7 +262,7 @@ __aicore__ inline void Cummin<T>::ComputeR(CumminSplitInfo info)
             CopyIn(yTensor, static_cast<uint16_t>(rows), info.computeLength, offset);
 
             if (j == 0) {
-                auto dupLen = ops::CeilAlign(info.allocLength, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
+                auto dupLen = ops::base::CeilAlign(info.allocLength, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
                 DataCopy(tmpXTensor, yTensor, info.allocLength);
                 Duplicate<int32_t>(argminTensor, 0, dupLen);
                 Duplicate<int32_t>(tmpArgminTensor, 0, dupLen);
@@ -284,13 +284,13 @@ __aicore__ inline void Cummin<T>::ComputeN(CumminSplitInfo info)
 
     for (auto i = 0; i < mRowsPerCore; i++) {
         auto length = info.computeN;
-        auto regComputeTimes = ops::CeilDiv(info.computeN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
+        auto regComputeTimes = ops::base::CeilDiv(info.computeN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
         auto reservedRegComputeTimes = info.computeN % regTensorPerComputeLength;
 
         for (auto j = 0; j < info.splitN; j++) {
             if (j == info.splitN - 1 && info.reservedN > 0) {
                 length = info.reservedN;
-                regComputeTimes = ops::CeilDiv(info.reservedN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
+                regComputeTimes = ops::base::CeilDiv(info.reservedN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
                 reservedRegComputeTimes = info.reservedN % regTensorPerComputeLength;
             }
             for (auto k = 0; k < R; k++) {
@@ -298,7 +298,7 @@ __aicore__ inline void Cummin<T>::ComputeN(CumminSplitInfo info)
                 if (k == 0) {
                     CopyIn(tmpXTensor, static_cast<uint16_t>(1), length, offset);
                     Duplicate<int32_t>(
-                        tmpArgminTensor, 0, ops::CeilAlign(length, static_cast<int64_t>(VREGTENSOR_SIZE / dSize)));
+                        tmpArgminTensor, 0, ops::base::CeilAlign(length, static_cast<int64_t>(VREGTENSOR_SIZE / dSize)));
                     CopyOut(yGm, tmpXTensor, 1, length, offset);
                     CopyOut(argminGm, tmpArgminTensor, 1, length, offset);
                     continue;
