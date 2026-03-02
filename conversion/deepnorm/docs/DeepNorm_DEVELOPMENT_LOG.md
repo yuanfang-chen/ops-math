@@ -146,16 +146,27 @@ deepnorm/
 ## 开发记录
 
 ### 2026-02-26
-- 完成需求分析，生成需求文档 `docs/REQUIREMENTS.md`
-- 完成详细设计，生成设计文档 `docs/DESIGN.md`
-- 完成测试设计，生成测试文档 `docs/TEST_DESIGN.md`
-- 更新开发日志 `docs/DEVELOPMENT_LOG.md`
+- 完成需求分析，生成需求文档 `docs/DeepNorm_REQUIREMENT_ANALYSIS.md`
+- 完成详细设计，生成设计文档 `docs/DeepNorm_DETAILED_DESIGN.md`
+- 完成测试设计，生成测试文档 `docs/DeepNorm_TEST_DESIGN.md`
+- 更新开发日志 `docs/DeepNorm_DEVELOPMENT_LOG.md`
 
 ### 2026-02-28
 - 参考im2col算子代码风格
 - 需求更新：mean/rstd 输出类型固定为 FLOAT（float32）
 - 更新所有相关文档：
-  - docs/REQUIREMENTS.md
-  - docs/DESIGN.md
-  - docs/TEST_DESIGN.md
-  - docs/DEVELOPMENT_LOG.md
+  - docs/DeepNorm_REQUIREMENT_ANALYSIS.md
+  - docs/DeepNorm_DETAILED_DESIGN.md
+  - docs/DeepNorm_TEST_DESIGN.md
+  - docs/DeepNorm_DEVELOPMENT_LOG.md
+
+### 2026-03-02
+- 文档重命名以符合规范：
+  - DEVELOPMENT_LOG.md → DeepNorm_DEVELOPMENT_LOG.md
+  - REQUIREMENTS.md → DeepNorm_REQUIREMENT_ANALYSIS.md
+  - DESIGN.md → DeepNorm_DETAILED_DESIGN.md
+  - TEST_DESIGN.md → DeepNorm_TEST_DESIGN.md
+- 完成测试设计交付物：
+  - docs/deepnorm-testcase-20260302.csv（测试用例表）
+  - docs/deepnorm-testpoint-analyze-20260302.md（测试点分析表，Markdown格式）
+  - 注：Excel格式需要openpyxl模块，当前环境未安装，已提供Markdown格式替代
