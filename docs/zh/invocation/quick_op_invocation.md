@@ -5,7 +5,7 @@
 - 环境部署：调用项目算子之前，请先参考[环境部署](../context/quick_install.md)完成基础环境搭建。
 - 调用算子列表：项目可调用的算子参见[算子列表](../op_list.md)，算子对应的aclnn接口参见[aclnn列表](../op_api_list.md)。
 - build.sh：算子调用依赖根目录build.sh脚本，可通过`bash build.sh --help`命令查看功能，参数介绍参考[build参数说明](../context/build.md)。
-  
+
 ## 源码编译
 
 ### 第三方软件依赖
@@ -60,7 +60,7 @@
     - -j（可选）：指定编译线程数，加快编译速度。
 
     更多build参数介绍参见[build参数说明](../context/build.md)。
-    
+
     若\$\{vendor\_name\}和\$\{op\_list\}都不传入编译的是ops-math包；若编译所有算子的自定义算子包，需传入\$\{vendor\_name\}。当提示如下信息，说明编译成功。
 
     ```bash
@@ -170,7 +170,7 @@
     ```
 
 ### 未联网编译
- 	 
+
 若在没有连接互联网的环境下编译，需要提前准备好依赖的第三方软件，再进行源码编译。具体过程如下：
 
 1. **检查基础环境是否完备**
@@ -185,9 +185,9 @@
     在联网环境中提前下载第三方软件，目前有如下方式，请按需选择：
 
     - 方式1：根据[第三方软件依赖](#第三方软件依赖)提供的表格手动下载，若从其他地址下载，请确保版本号一致。
-    
+
     - 方式2：通过[third_lib_download.py](../../../scripts/tools/third_lib_download.py)脚本一键下载，该脚本在本项目`scripts/tools/`目录，下载该脚本并执行如下命令：
-    
+
         ```bash
         python ${scripts_dir}/third_lib_download.py
         ```
@@ -198,36 +198,36 @@
     将下载好的第三方软件上传至离线环境，可存放在`third_party`目录或自定义目录下。**推荐前者，其编译命令与联网编译场景下的命令一致。**
 
     - **third\_party目录**（推荐）
-    
+
         请在本项目根目录创建`third_party`目录（若有则无需创建），将第三方软件拷贝到该指定目录。此时编译命令与联网编译命令一致，具体参考[联网编译](#联网编译)。
-    
+
     - **自定义目录**
-    
+
         在离线环境的任意位置新建`${cann_3rd_lib_path}`目录，将第三方软件拷贝到该目录，请确保该目录有权限访问。
 
         ```bash
         mkdir -p ${cann_3rd_lib_path}
         ```
-        
+
         此时编译命令需在联网编译命令基础上额外增加`--cann_3rd_lib_path=${cann_3rd_lib_path}`用于指定第三方软件所在路径。假设存放路径为`/path/cann_3rd_lib_path`，不同编译方式对应的命令如下：
-        
+
         - 自定义算子包
-        
+
             ```bash
             bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op_list}] --cann_3rd_lib_path=${cann_3rd_lib_path}
             # 以Abs算子编译为例
             # bash build.sh --pkg --soc=ascend910b --ops=abs -j16 --cann_3rd_lib_path=/path/cann_3rd_lib_path
             ```
-            
+
         - ops-math整包
-        
+
             ```bash
             bash build.sh --pkg --soc=${soc_version} --cann_3rd_lib_path=${cann_3rd_lib_path}
             # bash build.sh --pkg --soc=ascend910b --cann_3rd_lib_path=/path/cann_3rd_lib_path
             ```
-            
+
         - ops-math静态库
-        
+
             ```bash
             bash build.sh --pkg --static --soc=${soc_version} --cann_3rd_lib_path=${cann_3rd_lib_path}
             # bash build.sh --pkg --static --soc=ascend910b --cann_3rd_lib_path=/path/cann_3rd_lib_path
@@ -237,14 +237,14 @@
 
     未联网和联网场景下编译得到算子包结果一样，默认存放于项目根目录build_out目录下，并且安装和卸载的操作命令也一样，具体参见[联网编译](#联网编译)。
 
-## 本地验证 
+## 本地验证
 
 通过项目根目录build.sh执行算子和UT用例。目前算子支持API方式（aclnn接口）和图模式调用，**推荐aclnn调用**。
 
 ### 执行算子样例
 
 > **说明**：Ascend 950PR产品使用仿真执行算子样例，请见[仿真指导](../debug/op_debug_prof.md#方式二针对ascend-950pr)。
-    
+
 - 基于**自定义算子包**执行算子样例，包安装后，执行如下命令：
     ```bash
     bash build.sh --run_example ${op} ${mode} ${pkg_mode} [--vendor_name=${vendor_name}] [--soc=${soc_version}] [--experimental]
@@ -256,11 +256,11 @@
 
     - \$\{op\}：表示待执行算子，算子名小写下划线形式，如abs。
     - \$\{mode\}：表示执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
-    - \$\{pkg_mode\}：表示包模式，目前仅支持cust，即自定义算子包。         
-    - \$\{vendor\_name\}（可选）：与构建的自定义算子包设置一致，默认名为custom。        
+    - \$\{pkg_mode\}：表示包模式，目前仅支持cust，即自定义算子包。
+    - \$\{vendor\_name\}（可选）：与构建的自定义算子包设置一致，默认名为custom。
     - \$\{soc_version\}（可选）：表示NPU型号。
     - \$\{experimental\}（可选）：表示执行用户保存在experimental贡献目录下的算子。
-    
+
     说明：\$\{mode\}为graph时，不指定\$\{pkg_mode\}和\$\{vendor\_name\}
 
 - 基于**ops-math包**执行算子样例，安装后，执行如下命令：
@@ -269,11 +269,11 @@
     # 以Abs算子example执行为例
     # bash build.sh --run_example abs eager
     ```
-    
+
     - \$\{op\}：表示待执行算子，算子名小写下划线形式，如abs。
     - \$\{mode\}：表示算子执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
     - \$\{soc_version\}（可选）：表示NPU型号。
-    
+
 - 基于**ops-math静态库**执行算子样例：
 
     1. **前提条件**
@@ -323,9 +323,9 @@
         \$\{static\_lib\_path\}表示静态库统一放置路径；
         \$\{ASCEND\_INSTALL\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径；
         最终可执行文件名请替换为**实际算子可执行文件名**。
-        
+
         其中lcann\_math\_static、lcann\_legacy\_static表示算子依赖的静态库文件，从静态库统一放置路径\$\{static\_lib\_path\}中获取；
-        lgraph、lmetadef等表示算子依赖的底层库文件，可在CANN toolkit包获取。 
+        lgraph、lmetadef等表示算子依赖的底层库文件，可在CANN toolkit包获取。
 
     3. **执行run.sh**
 

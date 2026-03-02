@@ -6,8 +6,8 @@
 
 ```
 ├── context                            # 公共目录，存放包括基本概念、项目目录介绍、build参数说明等文档
-│   ├── dir_structure.md    
-│   ├── build.md               
+│   ├── dir_structure.md
+│   ├── build.md
 │   └── ...
 ├── debug                              # 算子调试调优文档目录
 │   ├── op_debug_prof.md

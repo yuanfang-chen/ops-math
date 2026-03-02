@@ -119,18 +119,18 @@ int main()
     add_compile_options(-std=c++11)
 
     # 设置编译输出目录为当前目录下的bin文件夹
-    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY  "./bin")    
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY  "./bin")
 
     # 设置调试和发布模式的编译选项
     set(CMAKE_CXX_FLAGS_DEBUG "-fPIC -O0 -g -Wall")
     set(CMAKE_CXX_FLAGS_RELEASE "-fPIC -O2 -Wall")
 
     # 添加可执行文件（请替换为实际算子可执行文件），指定算子调用的*.cpp文件
-    add_executable(test_aclnn_add_example              
-    test_aclnn_add_example.cpp)         
+    add_executable(test_aclnn_add_example
+    test_aclnn_add_example.cpp)
 
     # ASCEND_PATH（CANN软件包目录，请根据实际路径修改）
-    if(NOT "$ENV{ASCEND_HOME_PATH}" STREQUAL "")      
+    if(NOT "$ENV{ASCEND_HOME_PATH}" STREQUAL "")
         set(ASCEND_PATH $ENV{ASCEND_HOME_PATH})
     else()
         set(ASCEND_PATH "/usr/local/Ascend/cann")
@@ -146,7 +146,7 @@ int main()
     endforeach()
 
     if(NOT DEFINED TARGET_SUBDIR)
-        message(FATAL_ERROR "在路径${ASCEND_PATH}中未找到自定义算子包") 
+        message(FATAL_ERROR "在路径${ASCEND_PATH}中未找到自定义算子包")
     endif()
 
     # 设置头文件路径
@@ -171,14 +171,14 @@ int main()
         "-Wl,-rpath,${TARGET_SUBDIR}/op_api/lib" # 仅自定义算子需要
     )
 
-    # 安装目标文件到bin目录  
+    # 安装目标文件到bin目录
     install(TARGETS test_aclnn_add_example DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
     ```
 
 3. 创建run.sh文件。
-   
+
     在test\_aclnn\_\$\{op\_name\}.cpp同级目录下创建run.sh文件，以`AddExample`算子为例，示例如下，请根据实际情况自行修改。
-    
+
     ```bash
     if [ -n "$ASCEND_INSTALL_PATH" ]; then                      # 实际CANN包安装路径
         _ASCEND_INSTALL_PATH=$ASCEND_INSTALL_PATH
@@ -189,16 +189,16 @@ int main()
     fi
 
     source ${_ASCEND_INSTALL_PATH}/bin/setenv.bash
-    
+
     rm -rf build
-    mkdir -p build 
+    mkdir -p build
     cd build
     cmake ../ -DCMAKE_CXX_COMPILER=g++ -DCMAKE_SKIP_RPATH=TRUE  # 执行构建命令
     make
     cd bin
     ./test_aclnn_add_example            # 替换为实际算子可执行文件名
     ```
-    
+
 4. 运行run.sh文件。
     在run.sh文件所在路径执行如下命令：
 
@@ -280,10 +280,10 @@ int main() {
 
     ```bash
    cmake_minimum_required(VERSION 3.14)
-    
+
    # 设置工程名
    project(GE_IR_EXAMPLE)
-   
+
    if(NOT "$ENV{ASCEND_OPP_PATH}" STREQUAL "")
        get_filename_component(ASCEND_PATH $ENV{ASCEND_OPP_PATH} DIRECTORY)
    elseif(NOT "$ENV{ASCEND_HOME_PATH}" STREQUAL "")
@@ -291,31 +291,31 @@ int main() {
    else()
        set(ASCEND_PATH "/usr/local/Ascend/cann")
    endif()
-   
+
    set(FWK_INCLUDE_DIR "${ASCEND_PATH}/compiler/include")
-   
+
    message(STATUS "ASCEND_PATH: ${ASCEND_PATH}")
-   
+
    file(GLOB files CONFIGURE_DEPENDS
-        test_geir_add_example.cpp         
+        test_geir_add_example.cpp
    )
-   
+
    # 添加可执行文件（请替换为实际算子可执行文件）
-   add_executable(test_geir_add_example ${files})      
-   
+   add_executable(test_geir_add_example ${files})
+
    find_library(GRAPH_LIBRARY_DIR libgraph.so "${ASCEND_PATH}/compiler/lib64/stub")
    find_library(GE_RUNNER_LIBRARY_DIR libge_runner.so "${ASCEND_PATH}/compiler/lib64/stub")
    find_library(GRAPH_BASE_LIBRARY_DIR libgraph_base.so "${ASCEND_PATH}/compiler/lib64")
-   
+
    # 链接所需的动态库
-   target_link_libraries(test_geir_add_example PRIVATE      
+   target_link_libraries(test_geir_add_example PRIVATE
         ${GRAPH_LIBRARY_DIR}
         ${GE_RUNNER_LIBRARY_DIR}
         ${GRAPH_BASE_LIBRARY_DIR}
    )
-   
+
    # 设置头文件路径
-   target_include_directories(test_geir_add_example PRIVATE       
+   target_include_directories(test_geir_add_example PRIVATE
         ${FWK_INCLUDE_DIR}/graph/
         ${FWK_INCLUDE_DIR}/ge/
         ${ASCEND_PATH}/opp/built-in/op_proto/inc/
@@ -337,10 +337,10 @@ int main() {
         _ASCEND_INSTALL_PATH="/usr/local/Ascend/cann"
     fi
 
-    source ${_ASCEND_INSTALL_PATH}/bin/setenv.bash               
+    source ${_ASCEND_INSTALL_PATH}/bin/setenv.bash
 
-    rm -rf build                 
-    mkdir -p build 
+    rm -rf build
+    mkdir -p build
     cd build
     cmake ../ -DCMAKE_CXX_COMPILER=g++ -DCMAKE_SKIP_RPATH=TRUE  # 执行构建命令
     make
@@ -349,13 +349,13 @@ int main() {
 
 4. 运行run.sh脚本。
     在run.sh文件所在路径执行如下命令：
-   
+
     ```bash
     bash run.sh
     ```
-   
+
     默认在当前执行路径 `/build/bin`下生成可执行文件test\_geir\_add\_example，运行结果如下：
-   
+
     ```
     INFO - [XIR]: Finalize ir graph session success
     ```

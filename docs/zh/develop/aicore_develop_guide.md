@@ -2,7 +2,7 @@
 
 > 说明：
 >
-> 1. 算子开发过程中涉及的基本概念如Tiling、Kernel、Ascend C接口等，详细介绍请参考[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)。  
+> 1. 算子开发过程中涉及的基本概念如Tiling、Kernel、Ascend C接口等，详细介绍请参考[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)。
 > 2. AI CORE算子是使用Ascend C语言开发，运行在AI CORE硬件单元算子，AI CPU算子是使用C++语言开发，运行在AI CPU硬件单元算子，如果你想贡献AI CPU算子，请参考[AI CPU算子开发指南](./aicpu_develop_guide.md)。
 > 3. 针对基于[Ascend/samples](https://gitee.com/ascend/samples/tree/master)仓贡献的算子，请参考[算子工程迁移](#算子工程迁移)完成存量算子往本项目工程迁移的操作。
 > 4. build.sh：算子开发过程中涉及的命令可通过`bash build.sh --help`查看，功能参数介绍参考[build参数说明](../context/build.md)。
@@ -10,7 +10,7 @@
 开发指南以`AddExample`算子开发为例，介绍新算子开发流程以及涉及的交付件，完整样例代码请访问项目`examples`目录。
 
 1. [工程创建](#工程创建)：开发算子前，需完成环境部署并创建算子目录，方便后续算子的编译和部署。
-   
+
 2. [算子定义](#算子定义)：算子功能说明与原型定义
 
 3. [Tiling实现](#Tiling实现)：实现Host侧算子Tiling函数。
@@ -21,9 +21,9 @@
 
 6. [aclnn适配](#aclnn适配)：自定义算子推荐aclnn接口调用，需完成二进制发布。如需入图，请参考[附录](#附录)。
 
-7. [编译部署](#编译部署)：通过工程编译脚本完成自定义算子的编译和安装。 
+7. [编译部署](#编译部署)：通过工程编译脚本完成自定义算子的编译和安装。
 
-8. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。  
+8. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。
 
 ## 工程创建
 **1. 环境部署**
@@ -72,7 +72,7 @@ ${op_name}                              # 替换为实际算子名的小写下�
 ```
 
  若```${op_class}```为全新算子分类需额外在`CMakeLists.txt`中添加```add_subdirectory(${op_class})```，否则无法正常编译。
- 	 
+
  	 ```
  	 if(ENABLE_EXPERIMENTAL)
  	    # genop新增experimental算子分类
@@ -155,7 +155,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context){
     OP_CHECK_IF(
         GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),
         return ge::GRAPH_FAILED);
-    
+
     // 2.2获取输入信息
     // 获取输入张量shape信息
     auto inputX = context->GetInputShape(0);
@@ -293,7 +293,7 @@ class AddExample
 {
 public:
     // 默认构造函数，__aicore__表示该函数在AI Core上运行
-    __aicore__ inline AddExample(){};     
+    __aicore__ inline AddExample(){};
     // 初始化函数，用于设置输入输出地址和Tiling切分信息计算
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const AddExampleTilingData* tilingData);
     // 主处理函数，执行数据拷贝和计算
@@ -323,7 +323,7 @@ private:
     GlobalTensor<T> inputGMY_;
     // 输入Z的GM地址
     GlobalTensor<T> outputGMZ_;
-    
+
     // 总数据长度
     int64_t blockLength_ = 0;
     // 每个block被划分多少块
@@ -393,7 +393,7 @@ __aicore__ inline void AddExample<T>::Process()
     参考[工程创建](#工程创建)完成基础环境搭建，同时检查算子开发交付件是否完备，是否在对应算子分类目录下。
 
 2. **配置环境变量。**
-	
+
 	根据实际场景，选择合适的命令。
 
     ```bash
@@ -433,7 +433,7 @@ __aicore__ inline void AddExample<T>::Process()
 4. **安装自定义算子包。**
 
     执行以下命令进行安装：
-    
+
     ```bash
     # 安装run包
     ./build_out/cann-ops-math-${vendor_name}_linux-${arch}.run
@@ -456,7 +456,7 @@ __aicore__ inline void AddExample<T>::Process()
 ### UT验证
 
     算子开发过程中，可通过UT验证方式进行快速验证。
-    
+
     执行UT验证的命令，请参考[算子调用](../invocation/quick_op_invocation.md)。
 
 
@@ -478,7 +478,7 @@ __aicore__ inline void AddExample<T>::Process()
 
 **2.测试类**
 
-定义自己的测试类，用于组织测试，继承自testing:Test————Google Test提供的“测试基类”。  
+定义自己的测试类，用于组织测试，继承自testing:Test————Google Test提供的“测试基类”。
 包含SetUpTestCase()方法和TearDownTestCase()方法，分别在测试类运行前/后执行一次，用于初始化/清理。
 ``` cpp
 class MirrorPadInfershapeTest : public testing::Test {
@@ -515,13 +515,13 @@ TEST_F(MirrorPadInfershapeTest, mirror_pad_infershape_case_1)
         "MirrorPad", // 算子名称
         {   //输入设置
             // shape, dtype, format
-            {xShape, ge::DT_INT32, ge::FORMAT_ND}, 
+            {xShape, ge::DT_INT32, ge::FORMAT_ND},
             // 当输入ValueDepend时，需额外补充两个参数，true表示该输入为ValueDepend，pad_value为设定的值
             {padShape, ge::DT_INT32, ge::FORMAT_ND, true, pad_value}
         },
         {   //输出设置
             // 这里在填shape的位置填入了{{-2},{-2}}，表示维度数未知，每个维度的值也未知。也可以填入{{},{}}。
-            {{{-2},{-2}}, ge::DT_INT32, ge::FORMAT_ND}  
+            {{{-2},{-2}}, ge::DT_INT32, ge::FORMAT_ND}
         }
     );
 
@@ -555,7 +555,7 @@ TEST_F(MirrorPadInfershapeTest, mirror_pad_infershape_case_1)
     ```
 
 **2.测试类**
-    
+
     测试类定义规范一致。
 
 **3.测试用例**
@@ -573,7 +573,7 @@ MirrorPadCompileInfo compileInfo = {};
 gert::TilingContextPara tilingContextPara(
     "MirrorPad",
     {
-        {xShape, ge::DT_INT32, ge::FORMAT_ND}, 
+        {xShape, ge::DT_INT32, ge::FORMAT_ND},
         {padShape, ge::DT_INT32, ge::FORMAT_ND, true, pad_value}
     },
     {
@@ -616,7 +616,7 @@ ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTil
     测试类定义规范一致。
 
 **3.测试用例**
-    
+
 ``` cpp
 TEST_F(reflection_pad2d_test, case_16)
 {

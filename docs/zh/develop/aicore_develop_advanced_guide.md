@@ -52,7 +52,7 @@ graph TD
         C --> C3[核函数]
         C --> C4[Local Memory]
         C --> C5[Global Memory]
-        
+
     end
 
     subgraph "执行位置"

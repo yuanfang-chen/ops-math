@@ -18,7 +18,7 @@
 
 5. [编译部署](#编译部署)：通过工程编译脚本完成自定义算子的编译和安装。
 
-6. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。  
+6. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。
 
 ##  工程创建
 **1. 环境部署**
@@ -61,7 +61,7 @@ ${op_name}                              # 替换为实际算子名的小写下�
 ```
 
  若```${op_class}```为全新算子分类需额外在`CMakeLists`中添加```add_subdirectory(${op_class})```，否则无法正常编译。
- 	 
+
  	 ```
  	 if(ENABLE_EXPERIMENTAL)
  	   # genop新增experimental算子分类
@@ -226,11 +226,11 @@ REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
     ./build_out/cann-ops-math-${vendor_name}_linux-${arch}.run
     ```
     自定义算子包安装在```${ASCEND_HOME_PATH}/opp/vendors```路径中，```${ASCEND_HOME_PATH}```表示CANN软件安装目录，可提前在环境变量中配置。
-    
+
 4. **（可选）卸载自定义算子包。**
 
     自定义算子包安装后在```${ASCEND_HOME_PATH}/opp/vendors/custom_math/scripts```目录会生成`uninstall.sh`，通过该脚本可卸载自定义算子包，命令如下：
-    
+
     ```bash
     bash ${ASCEND_HOME_PATH}/opp/vendors/custom_math/scripts/uninstall.sh
     ```

@@ -184,7 +184,7 @@ cannsim report [options]
 
     ```
     在当前目录下生成性能分析报告（默认仅分析核0）
-    cannsim report -e /path/to/cannsim_{timestamp}_${user_app} 
+    cannsim report -e /path/to/cannsim_{timestamp}_${user_app}
 
     在指定目录下生成核0、核1、核11、核12的性能分析报告
     cannsim report -e /path/to/cannsim_{timestamp}_${user_app} -o /path/to/report -n ‘0-1, 11-12’
@@ -200,7 +200,7 @@ cannsim report [options]
 
 4. 仿真结果查看
     在Chrome浏览器中输入“chrome://tracing”地址，并将通过生成指令流水图文件（trace.json）拖到空白处打开，键盘上输入快捷键（W：放大，S：缩小，A：左移，D：右移）可进行查看。
-    ![指令流水图](../figures/指令流水图%20.png)
+    ![指令流水图](../figures/指令流水图.png)
 
     表2 关键字段说明
 
