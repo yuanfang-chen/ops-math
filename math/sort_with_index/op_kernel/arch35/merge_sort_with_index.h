@@ -47,6 +47,10 @@ struct MergeSortWithIndex : public MergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, 
 public:
     const int32_t INT_32_MIN_VALUE = -2147483648;
     const int64_t  INT_64_MIN_VALUE = 0x8000000000000000LL;
+
+    static constexpr SortConfig sortConfigDesend{ SortType::RADIX_SORT, true };
+    static constexpr SortConfig sortConfigAscend{ SortType::RADIX_SORT, false };
+
     GlobalTensor<INDEX_TYPE> presetIndexGm_;
     // merge sort kernel
     KernelVbsMergeSortWithIndex<T, CONVERT_TYPE, IS_LARGEST> vbsSortMe;
@@ -69,7 +73,7 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
 __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::ProcessSort()
 {
-    for (int32_t i = 0; i < this->sortLoopTimes_; i++) {
+    for (int32_t i = 0; i < this->sortLoopTimes_; i++) { 
         this->sortLoopRound_ = i;
         uint64_t loopOffset = i * this->unsortedDimParallel_ * this->oneCoreRowNum_ * this->numTileData_;
         ProcessSingleBlockSort(this->inputValueGm_[loopOffset], this->presetIndexGm_[loopOffset]);
@@ -86,14 +90,13 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
         return;
     }
     uint32_t nowCoreRealRowNum = SortGetMin<uint32_t>((this->unsortedDimNum_ - unsortedDimIndex), this->oneCoreRowNum_);
-    // get buffer
-    AscendC::LocalTensor<T> sortedValueLocal = this->outValueQueue_.template AllocTensor<T>();
-    AscendC::LocalTensor<INDEX_TYPE> sortedValueIndexLocal = this->outIndexQueue_.template AllocTensor<INDEX_TYPE>();
     AscendC::LocalTensor<uint32_t> tmpSortedValueIndexLocal;
     // offset
     uint64_t tileOffset = tileId * this->numTileData_ * this->oneCoreRowNum_;
     if  (is_same<int32_t, INDEX_TYPE>::value) {
-        // int32 index
+        // int32 index get buffer
+        AscendC::LocalTensor<T> sortedValueLocal = this->outValueQueue_.template AllocTensor<T>();
+        AscendC::LocalTensor<INDEX_TYPE> sortedValueIndexLocal = this->outIndexQueue_.template AllocTensor<INDEX_TYPE>();
         this->CopyDataIn(inputX, presetIndices, sortedValueIndexLocal, tileOffset, this->numTileData_, nowCoreRealRowNum);
         AscendC::LocalTensor<T> xLocal = this->inQueueX_.template DeQue<T>();
         tmpSortedValueIndexLocal = sortedValueIndexLocal.template ReinterpretCast<uint32_t>();
@@ -165,12 +168,9 @@ __aicore__ inline void MergeSortWithIndex<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_
         AscendC::LocalTensor<T> tmpInPutDataLocal = inputValueLocal[i * aglinNum];
         LocalTensor<uint8_t> shareTmpBuffer = this->tmpSortApiUbSpace_.template Get<uint8_t>();
         if (IS_LARGEST) {
-            // 这个地方要static constexpr!!!
-            static constexpr SortConfig sortConfigDesend{ SortType::RADIX_SORT, true };
             AscendC::Sort<T, false, sortConfigDesend>(sortedValueLocal, tmpSortedIndexLocal, inputValueLocal[i * aglinNum],
                 shareTmpBuffer, static_cast<uint32_t>(currTileSize));
         } else {
-            static constexpr SortConfig sortConfigAscend{ SortType::RADIX_SORT, false };
             AscendC::Sort<T, false, sortConfigAscend>(sortedValueLocal, tmpSortedIndexLocal, inputValueLocal[i * aglinNum],
                 shareTmpBuffer, static_cast<uint32_t>(currTileSize));
         }    
