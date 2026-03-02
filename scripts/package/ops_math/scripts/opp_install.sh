@@ -354,6 +354,32 @@ install_es_whl()
   fi  
 }
 
+# 安装 ES 历史原型库（index.json + registry/）到约定路径
+# 目标路径：${TARGET_VERSION_DIR}/opp/history_registry/math
+# 仅在 es_packages 中包含 index.json 时才执行
+install_es_history_registry()
+{
+  local es_pkg_dir="${SOURCEDIR}/es_packages"
+  local dst_dir="${TARGET_VERSION_DIR}/opp/history_registry/math"
+
+  if [ ! -f "${es_pkg_dir}/index.json" ]; then
+    logandprint "[INFO]: No history registry found in es_packages, skipping history registry installation."
+    return 0
+  fi
+
+  logandprint "[INFO]: Installing es history registry to ${dst_dir}."
+  comm_create_dir "${dst_dir}" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
+
+  cp -f "${es_pkg_dir}/index.json" "${dst_dir}/index.json"
+  log_with_errorlevel "$?" "warn" "[WARNING]: Failed to copy index.json to history registry dir: ${dst_dir}."
+
+  if [ -d "${es_pkg_dir}/registry" ]; then
+    comm_create_dir "${dst_dir}/registry" "${CREATE_DIR_PERM}" "${TARGET_USERNAME}:${TARGET_USERGROUP}" "${IS_FOR_ALL}"
+    cp -rf "${es_pkg_dir}/registry/." "${dst_dir}/registry/"
+    log_with_errorlevel "$?" "warn" "[WARNING]: Failed to copy registry to history registry dir: ${dst_dir}."
+  fi
+}
+
 add_init_py() {
   local opp_builtin_mod=""
   local built_in_impl_path=${TARGET_OPP_BUILT_IN}/op_impl/ai_core/tbe/impl/ops_math
@@ -394,6 +420,8 @@ install_opp() {
   add_init_py
 
   install_es_whl
+
+  install_es_history_registry
 
   logandprint "[INFO]: upgradePercentage:50%"
 }

@@ -149,6 +149,17 @@ function(gen_opgraph_symbol)
     DESTINATION ${WHL_INSTALL_DIR}/es_packages/whl
     OPTIONAL
     )
+  # 安装 history registry（index.json + registry/）到 ops_math/es_packages，供 opp_install.sh 使用
+  install(
+    FILES ${CMAKE_BINARY_DIR}/es_packages/index.json
+    DESTINATION ${WHL_INSTALL_DIR}/es_packages
+    OPTIONAL
+    )
+  install(
+    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/registry
+    DESTINATION ${WHL_INSTALL_DIR}/es_packages
+    OPTIONAL
+    )
 endfunction()
 
 function(gen_opapi_symbol)
