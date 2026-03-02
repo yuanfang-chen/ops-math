@@ -960,7 +960,7 @@ do_copy_files() {
     if [ "$COPY_ALL" = "y" ]; then
         cp -af * "$install_path"
         ret="$?" && [ $ret -ne 0 ] && return $ret
-    else    
+    else
         if [ "$PARALLEL" = "true" ]; then
             exec_mode="concurrency"
         else
@@ -1058,7 +1058,7 @@ do_chmod_file_dir() {
     local package="$5"
     local ret
 
-    if [ "$COPY_ALL" != "y" ] || [ "$INSTALL_FOR_ALL" == "y" ]; then
+    if [ "$COPY_ALL" != "y" ] || [ "$INSTALL_FOR_ALL" = "y" ]; then
         foreach_filelist "NA" "change_mod_and_own_files" "$install_type" "$install_path" "copy del move" "$filelist_path" "${feature_param}" "no" "concurrency"
         ret="$?" && [ $ret -ne 0 ] && return $ret
     fi
