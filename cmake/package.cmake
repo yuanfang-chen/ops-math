@@ -140,7 +140,7 @@ function(pack_built_in)
       DESTINATION share/info/ops_math
       RENAME version.info
   )
-  
+
   install(FILES ${CONF_FILES}
       DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/conf
   )
