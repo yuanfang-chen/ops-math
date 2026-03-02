@@ -254,7 +254,6 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
-    CHECK_RET(CheckSocVersionIsSupportDSA(), ACLNN_ERR_PARAM_INVALID);
     // 固定写法，参数检查
     auto ret = CheckParams(selfRef, std);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
@@ -278,18 +277,23 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
     }
 
     const aclTensor* computeOut = nullptr;
-    auto inputShape = op::ToShapeVector(selfContiguous->GetViewShape());
-    auto inputShapeArray = uniqueExecutor.get()->AllocIntArray(inputShape.data(), inputShape.size());
-    CHECK_RET(inputShapeArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    auto meanScalar = uniqueExecutor.get()->AllocScalar(mean);
-    CHECK_RET(meanScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    auto stdScalar = uniqueExecutor.get()->AllocScalar(std);
-    CHECK_RET(stdScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+        auto inputShape = op::ToShapeVector(selfContiguous->GetViewShape());
+        auto inputShapeArray = uniqueExecutor.get()->AllocIntArray(inputShape.data(), inputShape.size());
+        CHECK_RET(inputShapeArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto meanScalar = uniqueExecutor.get()->AllocScalar(mean);
+        CHECK_RET(meanScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto stdScalar = uniqueExecutor.get()->AllocScalar(std);
+        CHECK_RET(stdScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto concatTensor = ProcessOffsetTensor(offsetTensor, offset, uniqueExecutor.get());
-    CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    computeOut = l0op::DSARandomNormalTensor(
-        inputShapeArray, seedTensor, concatTensor, meanScalar, stdScalar, uniqueExecutor.get());
+        auto concatTensor = ProcessOffsetTensor(offsetTensor, offset, uniqueExecutor.get());
+        CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        computeOut = l0op::DSARandomNormalTensor(
+            inputShapeArray, seedTensor, concatTensor, meanScalar, stdScalar, uniqueExecutor.get());
+    } else {
+        
+    }
     CHECK_RET(computeOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果转换成输出self的数据类型
