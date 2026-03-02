@@ -77,7 +77,7 @@ configure_file(
 # 统一设置安装的文件权限为550
 execute_process(
     COMMAND find ${STAGING_DIR} -type f -exec chmod 550 {} \;
-    RESULT_VARIABLE INSTALL_RESULT
+    RESULT_VARIABLE CHMOD_RESULT
 )
 file(CHMOD ${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/include/version/ops_math_version.h
     PERMISSIONS OWNER_READ GROUP_READ
