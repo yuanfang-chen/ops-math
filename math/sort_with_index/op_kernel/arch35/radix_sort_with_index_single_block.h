@@ -52,7 +52,7 @@ private:
     // LocalTensor
     LocalTensor<uint32_t> sortedLocalIndex_;
     
-    static constexpr SortConfig sortConfigSingle_AAAAAA{SortType::RADIX_SORT, IsDescend};
+    static constexpr SortConfig sortConfigSingle{SortType::RADIX_SORT, IsDescend};
     uint32_t blockIdx_ = 0;
     uint32_t totalDataNum_ = 0;
     uint32_t numTileData_ = 0;
@@ -168,7 +168,7 @@ __aicore__ inline void RadixSortWithIndexSingleBlock<XType, IsDescend, IndexType
     AscendC::LocalTensor<IndexType> xIndexLocal = inQueueIndex_.template DeQue<IndexType>();
     AscendC::LocalTensor<uint8_t> shareTmpBuffer = sortedShareMemTbuf_.template Get<uint8_t>();
     // need add static
-    AscendC::Sort<XType, IndexType, false, sortConfigSingle_AAAAAA>(sortedValueLocal, sortedValueIndexLocal, xLocal,
+    AscendC::Sort<XType, IndexType, false, sortConfigSingle>(sortedValueLocal, sortedValueIndexLocal, xLocal,
                                                                xIndexLocal, shareTmpBuffer, currTileSize);                                                      
     PipeBarrier<PIPE_ALL>();
     yQueue_.template EnQue<XType>(sortedValueLocal);
