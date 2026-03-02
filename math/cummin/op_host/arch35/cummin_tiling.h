@@ -1,5 +1,5 @@
 /**
-* Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -64,15 +64,15 @@ private:
     CumminRegbaseTilingData tilingData_{};
 
     uint32_t blockDim_{1};
-    int64_t M{1};   // 合轴后
+    int64_t M{1}; // 合轴后
     int64_t R{1}; // 合轴后
     int64_t N{1}; // 合轴后
     int64_t alignedN_{1};
     int64_t dSize_{1};
     int64_t argminDSize_{1};
     int64_t ubSize_{1};
-    int64_t tilingKey_{0}; 
-    
+    int64_t tilingKey_{0};
+
     ge::graphStatus DoUBSliceForM(int64_t M);
     ge::graphStatus DoUBSliceForR(CumminSplitInfo& info, int64_t length);
     ge::graphStatus DoUBSliceForN(CumminSplitInfo& info, int64_t length);
