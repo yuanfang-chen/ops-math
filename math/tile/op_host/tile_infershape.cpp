@@ -12,10 +12,9 @@
  * \file tile_infershape.cpp
  * \brief
  */
-#include "register/op_impl_registry.h"
-#include "op_api/op_util.h"
 #include "log/log.h"
-#include "util/shape_util.h"
+#include "register/op_impl_registry.h"
+#include "op_util.h"
 
 using namespace ge;
 using namespace Ops::Base;
