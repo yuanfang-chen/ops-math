@@ -27,6 +27,13 @@ static constexpr size_t ATTR_IDX_DILATIONS = 2U;
 static constexpr size_t ATTR_IDX_PADDING_MODE = 3U;
 static constexpr size_t ATTR_IDX_PADS = 4U;
 
+// 公共常量
+static constexpr int32_t PADDING_SPLIT_CNT = 2;
+static constexpr size_t ATTR_CNT_KSIZES = 2;
+static constexpr size_t ATTR_CNT_STRIDES = 2;
+static constexpr size_t ATTR_CNT_DILATIONS = 2;
+static constexpr int32_t VREG_ELEMENT_MIN_SIZE = 2;
+
 // NCHW 常量
 // BUFFER分割数量
 static constexpr uint32_t NCHW_BUFFER_NUM = 2;
@@ -36,13 +43,21 @@ static constexpr uint64_t NCHW_GATHER_INDEX_SIZE = 0;
 static constexpr int32_t NCHW_MIN_OUTPUT_BUFFER = 1024;
 // UB内 gather 操作的最大元素个数
 static constexpr int32_t MAX_UB_GATHER_ELEMENT_NUM = std::numeric_limits<uint16_t>::max();
+// 最大输入输出比率
+static constexpr double NCHW_MAX_INPUT_OUTPUT_RATIO = 128;
 
 // NHWC 常量
 static constexpr uint64_t NHWC_BUFFER_NUM = 2;
+// 最小WC大小
+static constexpr int32_t NHWC_MIN_WC_SIZE = 128;
+// 最小buffer大小
+static constexpr uint64_t NHWC_MIN_BUFFER_SIZE = 64 * 1024;
 
 // SIMT 常量
 static constexpr int64_t MAX_SHAPE_SIZE_FOR_SIMT = 1024;
 static constexpr int64_t MAX_UINT32_NUM = std::numeric_limits<uint32_t>::max();
+static constexpr uint32_t SIMT_BUFFER_NUM = 2;
+static constexpr uint32_t SIMT_THREAD_FACTOR = 2;
 
 class Im2ColTiling {
 private:
@@ -54,6 +69,8 @@ private:
     uint64_t cacheLineSize_{0};
     int32_t ubBlockElements_{0};
     int32_t cacheLineElements_{0};
+    uint32_t vRegSize_{0};
+    int32_t gatherVRegElements_{0};
 
     // tiling key param
     ge::Format inputFormat_;
@@ -237,21 +254,21 @@ void Im2ColTiling::ShowSIMTTilingData()
 ge::graphStatus Im2ColTiling::CheckKSizes(const gert::RuntimeAttrs* attrs)
 {
     auto ksizes = attrs->GetListInt(ATTR_IDX_KSIZES);
-    return Ops::Math::UnpackFixedDimListIntAttr<2>(
+    return Ops::Math::UnpackFixedDimListIntAttr<ATTR_CNT_KSIZES>(
         context_, "ksizes", ksizes, [](int64_t v) { return v > 0; }, input_.hKernelSize, input_.wKernelSize);
 }
 
 ge::graphStatus Im2ColTiling::CheckStrides(const gert::RuntimeAttrs* attrs)
 {
     auto strides = attrs->GetListInt(ATTR_IDX_STRIDES);
-    return Ops::Math::UnpackAdaptDimListIntAttr<2>(
+    return Ops::Math::UnpackAdaptDimListIntAttr<ATTR_CNT_STRIDES>(
         context_, "strides", strides, [](int64_t v) { return v > 0; }, input_.hStride, input_.wStride);
 }
 
 ge::graphStatus Im2ColTiling::CheckDilations(const gert::RuntimeAttrs* attrs)
 {
     auto dilations = attrs->GetListInt(ATTR_IDX_DILATIONS);
-    auto ret = Ops::Math::UnpackAdaptDimListIntAttr<2>(
+    auto ret = Ops::Math::UnpackAdaptDimListIntAttr<ATTR_CNT_DILATIONS>(
         context_, "dilations", dilations, [](int64_t v) { return v > 0; }, input_.hDilation, input_.wDilation);
     if (unlikely(ret != ge::GRAPH_SUCCESS)) {
         return ret;
@@ -269,7 +286,7 @@ static int64_t CalcNeedPadding(
 {
     int64_t outputSize = Ops::Base::CeilDiv(inputSize, stride);
     int64_t needPadding = std::max(0L, (outputSize - 1) * stride + effectSize - inputSize);
-    paddingBefore = needPadding / 2;
+    paddingBefore = needPadding / PADDING_SPLIT_CNT;
     paddingAfter = needPadding - paddingBefore;
     return outputSize;
 }
@@ -279,7 +296,6 @@ ge::graphStatus Im2ColTiling::CheckPadding(const gert::RuntimeAttrs* attrs)
     auto paddingMode = attrs->GetStr(ATTR_IDX_PADDING_MODE);
     OP_CHECK_NULL_WITH_CONTEXT(context_, paddingMode);
     std::string_view mode = std::string_view(paddingMode);
-
     if (mode == "CALCULATED") {
         auto pads = attrs->GetListInt(ATTR_IDX_PADS);
         auto ret = Ops::Math::UnpackAdaptDimListIntAttr<4>(
@@ -364,8 +380,8 @@ std::tuple<int32_t, int32_t> Im2ColTiling::NCHWCalcBufSize(int32_t validBufSize)
     int64_t tmpInBufSize = 1024;
     // 根据最小输入大小，折算出最大输出大小
     int64_t tmpOutBufSize = validBufSize - tmpInBufSize;
-    // 使用最大输出大小，换算为 (?, cacheLine) 的矩阵，去切输出
-    int64_t rectW = cacheLineElements_;
+    // 使用最大输出大小，换算为 (?, vectorLength) 的矩阵，去切输出
+    int64_t rectW = gatherVRegElements_;
     int64_t rectH = tmpOutBufSize / dSize_ / rectW;
     // 如果折算后的矩阵，H和W方向都小于一个分组的大小，此时应该是最大的比例关系，用这个矩阵的宽高，换算出一行输入的长度
     // 如果折算后的矩阵，W/H方向超过一个分组的大小，截断到分组的大小即可
@@ -379,9 +395,9 @@ std::tuple<int32_t, int32_t> Im2ColTiling::NCHWCalcBufSize(int32_t validBufSize)
     int64_t inputW2 = inputW - inputW1;
     int64_t alignBurstLen = AlignBlock(inputW1) + AlignBlock(inputW2);
     // 一行有几个分组
-    int64_t groupCnt = groupW >= cacheLineElements_ ?
+    int64_t groupCnt = groupW >= gatherVRegElements_ ?
                            1 :
-                           std::min(convKernelNumInHeight_, static_cast<int64_t>(cacheLineElements_) / groupW);
+                           std::min(convKernelNumInHeight_, static_cast<int64_t>(gatherVRegElements_) / groupW);
     // 计算输出大小
     tmpOutBufSize = AlignBlock(rectW * groupCnt) * rectH * dSize_;
     tmpInBufSize = alignBurstLen * dSize_ * groupCnt;
@@ -390,8 +406,8 @@ std::tuple<int32_t, int32_t> Im2ColTiling::NCHWCalcBufSize(int32_t validBufSize)
     OP_LOGD(context_, "The ratio of the output buffer size to total size is %f", ratio);
     // 分配 buffsize
     tmpOutBufSize = validBufSize * ratio;
-    // 向下对齐VLEN
-    tmpOutBufSize = Ops::Base::FloorAlign(tmpOutBufSize, static_cast<int64_t>(Ops::Base::GetVRegSize(context_)));
+    // 向下对齐 vector length
+    tmpOutBufSize = Ops::Base::FloorAlign(tmpOutBufSize, static_cast<int64_t>(vRegSize_));
     tmpInBufSize = validBufSize - tmpOutBufSize;
     // 估算元素个数，限制 buff 大小
     int32_t maxInOutBufSize = MAX_UB_GATHER_ELEMENT_NUM * dSize_;
@@ -421,6 +437,11 @@ bool Im2ColTiling::NCHWTryFullLoad(int32_t validBufSize)
     // 1个HW输出需要大小，按HW整体对齐
     int64_t outputHW = convKernelNum_ * convKernelSize_;
     int64_t outHWNeedSize = AlignBlock(outputHW) * dSize_;
+    double ratio = static_cast<double>(inHWNeedSize) / outHWNeedSize;
+    if (ratio > NCHW_MAX_INPUT_OUTPUT_RATIO) {
+        return false;
+    }
+
     // 输入输出大小是否满足全载条件
     int64_t allNeedSize = inHWNeedSize + outHWNeedSize;
     if (allNeedSize > validBufSize) {
@@ -477,8 +498,8 @@ bool Im2ColTiling::NCHWTryUnFullLoad(int32_t validBufSize)
     auto tilingData = context_->GetTilingData<Im2ColNCHWTilingData>();
     tilingData->inputBufferSize = inputBufSize;
     tilingData->outputBufferSize = outputBufSize;
-    // 用 (?, cacheline) 的矩阵，去切输出
-    tilingData->ubFactorW = static_cast<int32_t>(std::min(static_cast<int64_t>(cacheLineElements_), convKernelNum_));
+    // 用 (?, vectorLength) 的矩阵，去切输出
+    tilingData->ubFactorW = static_cast<int32_t>(std::min(static_cast<int64_t>(gatherVRegElements_), convKernelNum_));
     // 对齐 group，防止产生跨行搬运
     int64_t rectCntW;
     if (tilingData->ubFactorW > groupW) {
@@ -522,10 +543,6 @@ bool Im2ColTiling::NCHWTryUnFullLoad(int32_t validBufSize)
 
 ge::graphStatus Im2ColTiling::Tiling4NCHW()
 {
-    if (isPadding_) {
-        return Tiling4SIMT();
-    }
-
     // 可用UB空间, (UB - 索引) / 2
     int32_t validBufSize = static_cast<int32_t>(ubSize_ - NCHW_GATHER_INDEX_SIZE) / NCHW_BUFFER_NUM;
 
@@ -581,8 +598,8 @@ void Im2ColTiling::NHWCSetTilingData(Im2ColNHWCTilingData* tilingData, const int
 ge::graphStatus Im2ColTiling::Tiling4NHWC()
 {
     auto tilingData = context_->GetTilingData<Im2ColNHWCTilingData>();
-    uint64_t UB_SIZE_LIMIT = std::min(ubSize_ / NHWC_BUFFER_NUM, static_cast<uint64_t>(64 * 1024)); // 64KB
-    auto remainingElem = static_cast<int64_t>(UB_SIZE_LIMIT / dSize_); // 剩余UB元素数，初始为最大值
+    uint64_t UB_SIZE_LIMIT = std::min(ubSize_ / NHWC_BUFFER_NUM, NHWC_MIN_BUFFER_SIZE); // 64KB
+    auto remainingElem = static_cast<int64_t>(UB_SIZE_LIMIT / dSize_);                  // 剩余UB元素数，初始为最大值
 
     int64_t ubfactorAlign[4] = {1, convKernelNumInWidth_, input_.wKernelSize, ubBlockElements_}; // 0:N 1:W 2:Kw 3:C 32b
     int64_t ubfactor[4] = {1, 1, 1, 1}; // 对应索引：0=N 1=HW 2=Kw 3=C，初始全为1
@@ -619,7 +636,7 @@ ge::graphStatus Im2ColTiling::Tiling4NHWC()
         remainingElem /= ubfactor[i];
     }
     NHWCSetTilingData(tilingData, ubfactor);
-    if (static_cast<int64_t>(tilingData->ubFactorW * input_.C) * dSize_ < 128) {
+    if (static_cast<int64_t>(tilingData->ubFactorW * input_.C) * dSize_ < NHWC_MIN_WC_SIZE) {
         return Tiling4SIMT();
     }
     ShowNHWCTilingData();
@@ -646,7 +663,7 @@ ge::graphStatus Im2ColTiling::Tiling4SIMT()
 
     // 分核信息
     // SIMT只关注element，所以分核简化为一维，和纯搬运一致
-    uint32_t sideLengthFactor = Ops::Base::GetVRegSize(context_) / 2 / dSize_;
+    uint32_t sideLengthFactor = Ops::Base::GetVRegSize(context_) / SIMT_BUFFER_NUM / dSize_;
     uint64_t alignEleBlockCount = Ops::Base::CeilDiv(outputTotalElement, static_cast<uint64_t>(sideLengthFactor));
     uint64_t cores = std::min(static_cast<uint64_t>(coreNum_), alignEleBlockCount);
     OP_CHECK_IF((cores == 0), OP_LOGE(context_, "cores is 0."), return ge::GRAPH_FAILED);
@@ -655,7 +672,7 @@ ge::graphStatus Im2ColTiling::Tiling4SIMT()
     tilingData->mainCoreNum = (alignEleBlockCount % cores == 0) ? cores : (alignEleBlockCount % cores);
     tilingData->blockTailFactor = tilingData->blockFactor - sideLengthFactor;
     OP_LOGI(context_->GetNodeName(), "Get block split alignEleBlockCount: %ld", alignEleBlockCount);
-    tilingData->threadNum = Ops::Base::GetSimtMaxThreadNum(context_) / 2;
+    tilingData->threadNum = Ops::Base::GetSimtMaxThreadNum(context_) / SIMT_THREAD_FACTOR;
 
     // 打印 tiling data
     ShowSIMTTilingData();
@@ -666,6 +683,8 @@ ge::graphStatus Im2ColTiling::Tiling4Format()
 {
     cacheLineElements_ = cacheLineSize_ / dSize_;
     ubBlockElements_ = ubBlockSize_ / dSize_;
+    // gather vector register元素数量
+    gatherVRegElements_ = static_cast<int64_t>(vRegSize_) / std::max(dSize_, VREG_ELEMENT_MIN_SIZE);
 
     int64_t shapeSize = input_.N * input_.C * input_.H * input_.W;
     if (shapeSize <= MAX_SHAPE_SIZE_FOR_SIMT) {
@@ -676,7 +695,7 @@ ge::graphStatus Im2ColTiling::Tiling4Format()
         return Tiling4NCHW();
     }
     if (inputFormat_ == ge::FORMAT_NHWC) {
-        return Tiling4SIMT();
+        return Tiling4NHWC();
     }
     OP_LOGE(context_, "unsupport format %d", inputFormat_);
     return ge::GRAPH_FAILED;
@@ -697,6 +716,8 @@ ge::graphStatus Im2ColTiling::GetSocInfo()
     OP_CHECK_IF((cacheLineSize_ == 0U), OP_LOGE(context_, "Failed to get cache line size."), return ge::GRAPH_FAILED);
     ubBlockSize_ = Ops::Base::GetUbBlockSize(context_);
     OP_CHECK_IF((ubBlockSize_ == 0U), OP_LOGE(context_, "Failed to get ub block size."), return ge::GRAPH_FAILED);
+    vRegSize_ = Ops::Base::GetVRegSize(context_);
+    OP_CHECK_IF((vRegSize_ == 0U), OP_LOGE(context_, "Failed to get vector register size."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 

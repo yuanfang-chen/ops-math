@@ -337,19 +337,21 @@ function(prepare_compile_from_config)
       WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
       DEPENDS ${ASCEND_KERNEL_CONF_DST}/aic-${CONFCMP_COMPUTE_UNIT}-ops-info.ini
     )
+    add_dependencies(gen_opc_info_${CONFCMP_COMPUTE_UNIT} merge_ini_${compute_unit})
   endif()
   
   add_custom_target(config_compile_${CONFCMP_COMPUTE_UNIT}_${CONFCMP_OP_NAME}
     COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_opc_gen_task.sh
             ${CONFCMP_OP_TYPE}
             ${CONFCMP_COMPUTE_UNIT}
-            ${CONFCMP_OUT_DIR}/bin ${ENABLE_MSSANITIZER} ${CMAKE_BUILD_TYPE} ${ENABLE_OOM} ${ENABLE_DUMP_CCE} bisheng_flags=${BISHENG_FLAGS} tiling_key=${TILING_KEY}
+            ${CONFCMP_OUT_DIR}/bin ${ENABLE_MSSANITIZER} ${CMAKE_BUILD_TYPE} ${ENABLE_OOM} ${ENABLE_DUMP_CCE} bisheng_flags=${BISHENG_FLAGS} kernel_template_input=${KERNEL_TEMPLATE_INPUT}
     WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
     DEPENDS ${ASCEND_KERNEL_CONF_DST}/aic-${CONFCMP_COMPUTE_UNIT}-ops-info.ini
             ascendc_kernel_src_copy
             bin_conf_${CONFCMP_OP_NAME}_${CONFCMP_COMPUTE_UNIT}_copy
             gen_opc_info_${CONFCMP_COMPUTE_UNIT}
   )
+  add_dependencies(config_compile_${CONFCMP_COMPUTE_UNIT}_${CONFCMP_OP_NAME} ascendc_impl_gen)
 
   if(NOT TARGET prepare_binary_compile_${CONFCMP_COMPUTE_UNIT})
     add_custom_target(prepare_binary_compile_${CONFCMP_COMPUTE_UNIT})
@@ -404,6 +406,9 @@ function(compile_from_config)
   message(STATUS "start to compile unit: ${CONFCMP_COMPUTE_UNIT}")
   set(_ASCENDC_ENV_VAR)
   list(APPEND _ASCENDC_ENV_VAR export HI_PYTHON=${ASCEND_PYTHON_EXECUTABLE} &&)
+  if(CCACHE_PROGRAM)
+    list(APPEND _ASCENDC_ENV_VAR export ASCENDC_CCACHE_EXECUTABLE=${CCACHE_PROGRAM} &&)
+  endif()
 
   add_custom_target(exe_compile_${CONFCMP_COMPUTE_UNIT}_out
     COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_op_exe_task_out.sh ${CONFCMP_OUT_DIR}/bin
@@ -515,6 +520,7 @@ function(gen_ops_info_and_python)
           COMMAND
             cp -f ${ASCEND_TBE_BUILD_PATH}/dynamic/*.py ${CMAKE_BINARY_DIR}/binary/${compute_unit}/src
         )
+        add_dependencies(ascendc_impl_python_copy_${compute_unit} ascendc_impl_gen)
       endif()
       set(HAS_OP_COMPILE_OF_COMPUTE_UNIT FALSE)
       foreach(OP_DIR ${COMPILED_OP_DIRS})
@@ -531,6 +537,12 @@ function(gen_ops_info_and_python)
         check_op_supported("${op_name}" "${OP_DIR}" "${compute_unit}" check_op_supported_result)
         if(NOT check_op_supported_result)
           message(STATUS "[INFO] On [${compute_unit}], [${op_name}] not supported.")
+          continue()
+        endif()
+
+        list(FIND ASCEND_OP_NAME ${op_name} INDEX)
+        if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1 AND NO_FORCE)
+          # 非指定算子，只编译kernel
           continue()
         endif()
 
