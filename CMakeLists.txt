@@ -83,6 +83,7 @@ endif()
 
 # Cmake Compile配置
 set(CMAKE_CXX_STANDARD 17 CACHE STRING "c++17 is needed for this project")
+include(cmake/third_party/opbase.cmake) # 放在dependencies.cmake前面
 include(cmake/dependencies.cmake)
 include(cmake/variables.cmake)
 include(cmake/opbuild.cmake)
@@ -93,6 +94,12 @@ include(cmake/third_party/json.cmake)
 include(cmake/func.cmake)
 include(cmake/intf_pub_linux.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/ut.cmake)
+
+include(version.cmake)
+if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+  check_pkg_build_deps("ops_math")
+endif()
+add_version_info_targets()
 
 add_subdirectory(common)
 if(ENABLE_EXPERIMENTAL)
