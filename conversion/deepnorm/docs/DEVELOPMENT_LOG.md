@@ -153,11 +153,9 @@ deepnorm/
 
 ### 2026-02-28
 - 参考im2col算子代码风格
-- 生成开发设计文档 `docs/IMPLEMENTATION.md`
 - 需求更新：mean/rstd 输出类型固定为 FLOAT（float32）
 - 更新所有相关文档：
   - docs/REQUIREMENTS.md
   - docs/DESIGN.md
-  - docs/IMPLEMENTATION.md
   - docs/TEST_DESIGN.md
   - docs/DEVELOPMENT_LOG.md
