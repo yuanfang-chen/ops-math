@@ -295,7 +295,6 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
     L2_DFX_PHASE_1(
         aclnnInplaceRandomTensor, DFX_IN(selfRef, from, to, seedTensor, offsetTensor, offset), DFX_OUT(selfRef));
 
-    CHECK_RET(CheckSocVersionIsSupportDSA(), ACLNN_ERR_PARAM_INVALID);
     auto ret = CheckParams(selfRef, from, to);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
     auto uniqueExecutor = CREATE_EXECUTOR();
