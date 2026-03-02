@@ -135,15 +135,11 @@ function(pack_built_in)
   set(CONF_FILES
       ${CMAKE_SOURCE_DIR}/scripts/package/common/cfg/path.cfg
   )
-
-  install(FILES ${CMAKE_BINARY_DIR}/version.ops_math.info
+  install(FILES ${CMAKE_SOURCE_DIR}/version.info
       DESTINATION share/info/ops_math
-      RENAME version.info
   )
-
   install(FILES ${CONF_FILES}
       DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/conf
-      PERMISSIONS OWNER_READ GROUP_READ
   )
   install(FILES ${PACKAGE_FILES}
       DESTINATION share/info/ops_math/script

@@ -34,7 +34,7 @@ from .utils.pkg_utils import (
     BlockConfigError, EnvNotSupported, IllegalVersionDir, 
     MultiPkgModError, MultiPkgSoftlinkError, PackageError,
     ParseOsArchError, PkgInnerSoftlinkError, config_feature_to_set,
-    flatten, star_pipe, merge_dict, yield_if 
+    flatten, star_pipe, merge_dict, yield_if
 )
 from .utils.funcbase import constant, dispatch, invoke, pipe, star_apply
 from .utils.comm_log import CommLog
