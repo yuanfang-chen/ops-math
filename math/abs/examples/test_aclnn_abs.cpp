@@ -144,5 +144,11 @@ int main() {
   aclrtResetDevice(deviceId);
   aclFinalize();
 
+  //测试代码
+  //aclDestroyTensor(self);
+  //aclDestroyTensor(out);
+
+
+
   return 0;
 }
