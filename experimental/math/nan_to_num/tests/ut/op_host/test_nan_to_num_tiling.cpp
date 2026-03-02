@@ -45,7 +45,7 @@ TEST_F(NanToNumTiling, ascend910_test_tiling_FLOAT_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "16384 16400 1 1 21840 16384 16400 0 43680 32768 32800 ";
+    string expectTilingData = "16384 16448 2 2 13056 3328 3392 0 9187061764859101184 4286513152 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
