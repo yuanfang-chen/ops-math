@@ -9,21 +9,21 @@
  */
 
 /*!
- * \file nan_to_num_tiling.h
+ * \file rsqrt_grad_tiling.h
  * \brief
  */
 
-#ifndef NAN_TO_NUM_TILING_H
-#define NAN_TO_NUM_TILING_H
+#ifndef RSQRT_GRAD_TILING_H
+#define RSQRT_GRAD_TILING_H
 
 #include "register/tilingdata_base.h"
 
 namespace optiling {
-struct NanToNumCompileInfo {
+struct RsqrtGradCompileInfo {
     int32_t totalCoreNum = 0;
     int64_t ubSize = 0;
     bool isRegbase = false;
 };
 } // namespace optiling
 
-#endif // NAN_TO_NUM_TILING_H
+#endif // RSQRT_GRAD_TILING_H
