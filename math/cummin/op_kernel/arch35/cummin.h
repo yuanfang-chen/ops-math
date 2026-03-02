@@ -19,7 +19,7 @@
 #include "kernel_operator.h"
 #include "cummin_struct.h"
 #include "cummin_tiling_key.h"
-#include "op_kernel/kernel_utils.h"
+#include "op_kernel/math_utils.h"
 #include "op_kernel/platform_util.h"
 #include "op_kernel/load_store_utils.h"
 namespace CumminRegbase {

@@ -125,6 +125,9 @@ ge::graphStatus CumminTiling::GetShapeAttrsInfo()
         (dim < -dimNum || dim >= dimNum),
         OP_LOGE(context_, " dim must be in [%ld, %ld], dim: [%ld].", -dimNum, dimNum - 1, dim),
         return ge::GRAPH_FAILED);
+    if (dimNum == 0) {
+        dimNum = 1;
+    }
     dim = (dim + dimNum) % dimNum;
 
     for (int64_t i = 0; i < dim; i++) {
@@ -142,6 +145,7 @@ ge::graphStatus CumminTiling::GetShapeAttrsInfo()
     ge::DataType argminDataType = context_->GetOutputDesc(INPUT_ARGMIN)->GetDataType();
     dSize_ = ge::GetSizeByDataType(xDataType);
     argminDSize_ = ge::GetSizeByDataType(argminDataType);
+    OP_CHECK_IF(dSize_ <= 0 - dimNum, OP_LOGE(context_, "dSize_ less or equal than 0"), return ge::GRAPH_FAILED);
     alignedN_ = Ops::Base::CeilAlign(N, BLOCK_SIZE / dSize_);
 
     return ge::GRAPH_SUCCESS;
