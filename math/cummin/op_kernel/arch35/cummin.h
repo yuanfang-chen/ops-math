@@ -19,9 +19,9 @@
 #include "kernel_operator.h"
 #include "cummin_struct.h"
 #include "cummin_tiling_key.h"
-#include "/home/fr/cann_0227/cann-9.0.T500/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/inc/kernel_utils.h"
-#include "/home/fr/cann_0227/cann-9.0.T500/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/inc/platform.h"
-#include "/home/fr/cann_0227/cann-9.0.T500/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/inc/load_store_utils.h"
+#include "op_kernel/kernel_utils.h"
+#include "op_kernel/platform_util.h"
+#include "op_kernel/load_store_utils.h"
 namespace CumminRegbase {
 
 using namespace AscendC;
