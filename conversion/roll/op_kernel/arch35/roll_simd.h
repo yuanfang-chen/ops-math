@@ -74,7 +74,7 @@ __aicore__ inline void RollSimd<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace
     } else {
         curCoreElements_ = tilingData_->perCoreElements;
     }
-    curCoreBaseIndex_ = perCoreEmelents_ * blockIdx_;
+    curCoreBaseIndex_ = perCoreEmelents_ * blockIdx_; // 
     xGm_.SetGlobalBuffer((__gm__ T*)x);
     yGm_.SetGlobalBuffer((__gm__ T*)y);
     pipe_->InitBuffer(xInQue_, BUF_NUM, tilingData_->maxElements * sizeof(T));
