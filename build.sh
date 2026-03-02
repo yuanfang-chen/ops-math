@@ -22,6 +22,7 @@ SUPPORTED_LONG_OPTS=(
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
   "run_example" "genop=" "genop_aicpu=" "experimental" "cann_3rd_lib_path" "mssanitizer" "oom" "onnxplugin"
   "dump_cce" "bisheng_flags=" "kernel_template_input="
+  "es_extract_history" "es_release_version=" "es_release_date=" "es_release_branch="
 )
 
 in_array() {
@@ -419,6 +420,10 @@ usage() {
   echo "    --dump_cce Dump kernel precompiled files"
   echo "    --bisheng_flags Specify bisheng compiler config, like: --bisheng_flags=ccec_g,oom, use ',' to separate different compiler flags"
   echo "    --kernel_template_input Specify kernel template input arguments, like: --kernel_template_input=0,1, use ',' to separate different kernel template args"
+  echo "    --es_extract_history    Enable ES history registry extraction (archive current op proto as structured JSON)"
+  echo "    --es_release_version=   Specify release version for ES history registry, e.g. --es_release_version=8.0.RC1"
+  echo "    --es_release_date=      Specify release date for ES history registry, e.g. --es_release_date=2026-03-03"
+  echo "    --es_release_branch=    Specify release branch name for ES history registry, e.g. --es_release_branch=master"
   echo "to be continued ..."
 }
 
@@ -784,6 +789,11 @@ checkopts() {
   GENOP_NAME=""
   GENOP_BASE=${BASE_PATH}
 
+  GE_ES_EXTRACT_HISTORY=""
+  GE_ES_RELEASE_VERSION=""
+  GE_ES_RELEASE_DATE=""
+  GE_ES_BRANCH_NAME=""
+
   # 首先检查所有参数是否合法
   for arg in "$@"; do
     if [[ "$arg" =~ ^- ]]; then # 只检查以-开头的参数
@@ -916,6 +926,16 @@ checkopts() {
           exit 0
           ;;
         no_force) NO_FORCE=TRUE ;;
+        es_extract_history) GE_ES_EXTRACT_HISTORY=ON ;;
+        es_release_version=*)
+          GE_ES_RELEASE_VERSION=${OPTARG#*=}
+          ;;
+        es_release_date=*)
+          GE_ES_RELEASE_DATE=${OPTARG#*=}
+          ;;
+        es_release_branch=*)
+          GE_ES_BRANCH_NAME=${OPTARG#*=}
+          ;;
         *)
           ## 如果不在RELEASE_TARGETS 或者 UT_TARGETS，不做处理
           if ! in_array "$OPTARG" "${RELEASE_TARGETS[@]}" && ! in_array "$OPTARG" "${UT_TARGETS[@]}"; then
@@ -1151,6 +1171,18 @@ assemble_cmake_args() {
     CMAKE_ARGS="$CMAKE_ARGS -DASCEND_COMPUTE_UNIT=$COMPUTE_UNIT"
   fi
   CMAKE_ARGS="$CMAKE_ARGS -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}"
+  if [[ "$GE_ES_EXTRACT_HISTORY" == "ON" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DGE_ES_EXTRACT_HISTORY=ON"
+  fi
+  if [[ -n "$GE_ES_RELEASE_VERSION" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DGE_ES_RELEASE_VERSION=${GE_ES_RELEASE_VERSION}"
+  fi
+  if [[ -n "$GE_ES_RELEASE_DATE" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DGE_ES_RELEASE_DATE=${GE_ES_RELEASE_DATE}"
+  fi
+  if [[ -n "$GE_ES_BRANCH_NAME" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DGE_ES_BRANCH_NAME=${GE_ES_BRANCH_NAME}"
+  fi
 }
 
 cmake_init() {
