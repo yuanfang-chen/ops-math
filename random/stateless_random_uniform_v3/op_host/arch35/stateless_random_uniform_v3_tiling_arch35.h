@@ -147,7 +147,8 @@ protected:
 
 private:
     static OpTilingConfig BuildOpConfig();
+    ge::graphStatus GetInputKeyCounter(gert::TilingContext* context_, uint32_t key[2], uint32_t counter[4]);
 };
 
 } // namespace optiling
-#endif // STATELESS_DROP_OUT_GEN_MASK_TILING_ARCH35_H
+#endif // STATELESS_RANDOM_UNIFORM__TILING_ARCH35_H

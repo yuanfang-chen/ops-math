@@ -400,15 +400,15 @@ static constexpr uint16_t INPUT_IDX_TO = 4;
 static constexpr uint16_t OUTPUT_IDX_Y = 0;
 
 // ========== 仅需配置校验规则+特定字段回调函数 ==========
-OpTilingConfig RandomUniformV2Tiling::BuildOpConfig()
+OpTilingConfig StatelessRandomUniformV3Tiling::BuildOpConfig()
 {
     OpTilingConfig config;
     config.inputCheckRules = {
         // 输入索引:  dtype列表，shapeSize，dim_num
         {0, {{ge::DT_INT32, ge::DT_INT64}, -1, {1}, nullptr}},  // shape
         {1, {{ge::DT_UINT64}, 1, {}, nullptr}}, // seed
-        {4, {{ge::DT_FLOAT, ge::DT_BF16, ge::DT_FLOAT16, ge::DT_INT32, ge::DT_INT64, ge::DT_UINT32, ge::DT_UINT64}, 1, {}, nullptr}},   // from
-        {5, {{ge::DT_FLOAT, ge::DT_BF16, ge::DT_FLOAT16, ge::DT_INT32, ge::DT_INT64, ge::DT_UINT32, ge::DT_UINT64}, 1, {}, nullptr}},  // to
+        {4, {{ge::DT_DOUBLE, ge::DT_INT64}, 1, {}, nullptr}},   // from
+        {5, {{ge::DT_DOUBLE, ge::DT_INT64}, 1, {}, nullptr}},  // to
     };
 
     config.outputCheckRules = {
@@ -423,46 +423,9 @@ OpTilingConfig RandomUniformV2Tiling::BuildOpConfig()
 
     // 获取key[2]：从attr1(seed) counter[4] attr(seed2)
     config.getKeyAndCounter = [](gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
-        
-        auto counterDesc = context_->GetInputDesc(INPUT_IDX_COUNTER);
-        OP_CHECK_NULL_WITH_CONTEXT(context_, counterDesc);
-        auto counterDtype = counterDesc->GetDataType();
-        if (counterDtype != ge::DataType::DT_UINT64) {
-            OP_LOGE(opName, "input counter Dtype should be uint64, but got [%d]", counterDtype);
-            return ge::GRAPH_FAILED;
-        }
-
-        std::vector<uint64_t> countertemp = {0, 0};
-        auto keyTensor = context_->GetInputTensor(INPUT_IDX_KEY);
-        OP_CHECK_NULL_WITH_CONTEXT(context_, keyTensor);
-        const uint64_t* keyTemp = keyTensor->GetData<uint64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, keyTemp);
-
-        auto counterTensor = context_->GetInputTensor(INPUT_IDX_COUNTER);
-        OP_CHECK_NULL_WITH_CONTEXT(context_, counterTensor);
-        int64_t counterNum = static_cast<int64_t>(counterTensor->GetShapeSize());
-        OP_CHECK_IF(
-            counterNum < GetCounterSize(Algorithm(alg_)),
-            OP_LOGE(
-                opName, "counter tensor elements number at least %ld, but get %ld.", GetCounterSize(Algorithm(alg_)),
-                counterNum),
-            return ge::GRAPH_FAILED);
-        const uint64_t* counterVal = counterTensor->GetData<uint64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(context_, counterVal);
-        counterTemp[0] = counterVal[0];
-        counterTemp[1] = counterVal[1];
-        OP_LOGD(opName, "key = %ld, counter value is [%lu, %lu]", key[0], counterVal[0], counterVal[1]);
-
-        key[0] = static_cast<uint32_t>(keyTemp);
-        key[1] = static_cast<uint32_t>(keyTemp >> 32);
-        GetCounterFromMem(counter);
-        counter[0] = static_cast<uint32_t>(counterTemp[0]);
-        counter[1] = static_cast<uint32_t>(counterTemp[0] >> 32);
-        counter[2] = static_cast<uint32_t>(counterTemp[1]);
-        counter[3] = static_cast<uint32_t>(counterTemp[1] >> 32);
-        return ge::GRAPH_SUCCESS;
-
+        return GetInputKeyCounter(ctx, key, counter);
     };
+
 
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
         auto outputDesc = ctx->GetOutputDesc(OUTPUT_IDX_Y);
@@ -481,6 +444,47 @@ OpTilingConfig RandomUniformV2Tiling::BuildOpConfig()
     config.coreAlignSize = CORE_ALIGN_SIZE;
     config.isNeedSyncAll = true;
     return config;
+}
+
+
+ge::graphStatus StatelessRandomUniformV3Tiling::GetInputKeyCounter(gert::TilingContext* context_, uint32_t key[2], uint32_t counter[4])
+{
+    auto counterDesc = context_->GetInputDesc(INPUT_IDX_COUNTER);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, counterDesc);
+    auto counterDtype = counterDesc->GetDataType();
+    if (counterDtype != ge::DataType::DT_UINT64) {
+        OP_LOGE(opName, "input counter Dtype should be uint64, but got [%d]", counterDtype);
+        return ge::GRAPH_FAILED;
+    }
+
+    std::vector<uint64_t> countertemp = {0, 0};
+    auto keyTensor = context_->GetInputTensor(INPUT_IDX_KEY);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, keyTensor);
+    const uint64_t* keyTemp = keyTensor->GetData<uint64_t>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, keyTemp);
+
+    auto counterTensor = context_->GetInputTensor(INPUT_IDX_COUNTER);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, counterTensor);
+    int64_t counterNum = static_cast<int64_t>(counterTensor->GetShapeSize());
+    OP_CHECK_IF(
+        counterNum < GetCounterSize(Algorithm(alg_)),
+        OP_LOGE(
+            opName, "counter tensor elements number at least %ld, but get %ld.", GetCounterSize(Algorithm(alg_)),
+            counterNum),
+        return ge::GRAPH_FAILED);
+    const uint64_t* counterVal = counterTensor->GetData<uint64_t>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, counterVal);
+    counterTemp[0] = counterVal[0];
+    counterTemp[1] = counterVal[1];
+    OP_LOGD(opName, "key = %ld, counter value is [%lu, %lu]", key[0], counterVal[0], counterVal[1]);
+
+    key[0] = static_cast<uint32_t>(keyTemp);
+    key[1] = static_cast<uint32_t>(keyTemp >> 32);
+    counter[0] = static_cast<uint32_t>(counterTemp[0]);
+    counter[1] = static_cast<uint32_t>(counterTemp[0] >> 32);
+    counter[2] = static_cast<uint32_t>(counterTemp[1]);
+    counter[3] = static_cast<uint32_t>(counterTemp[1] >> 32);
+    return ge::GRAPH_SUCCESS;
 }
 
 
