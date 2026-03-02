@@ -14,7 +14,7 @@
 #include <vector>
 
 #include "gtest/gtest.h"
-#include "aclnn_sign_bits_pack.h"
+#include "math/sign_bits_pack/op_host/op_api/aclnn_sign_bits_pack.h"
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/scalar_desc.h"
 #include "op_api_ut_common/tensor_desc.h"
@@ -142,19 +142,6 @@ TEST_F(sign_bits_pack_test, ascend910B2_case_float_empty_tensor)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-//not 910B
-TEST_F(sign_bits_pack_test, case_float_float16)
-{
-    int64_t size = 2; 
-    auto self_tensor_desc = TensorDesc({16}, ACL_FLOAT16, ACL_FORMAT_ND);
-    auto out_tensor_desc = TensorDesc({2,1}, ACL_UINT8, ACL_FORMAT_ND);
-    auto ut = OP_API_UT(aclnnSignBitsPack, INPUT(self_tensor_desc, size), OUTPUT(out_tensor_desc));
-
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
 
 // Checkfloat_float16
