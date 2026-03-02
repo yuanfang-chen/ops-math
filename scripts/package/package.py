@@ -12,6 +12,7 @@
 
 import os
 import sys
+import subprocess
 import argparse
 import traceback
 import csv
@@ -32,11 +33,11 @@ from common.py.packer import (
     PackageName, create_makeself_pkg_params_factory, create_run_package_command, exec_pack_cmd
 )
 from common.py.pkg_parser import (
-    ParseOption, XmlConfig, parse_xml_config, get_cann_version_info
+    ParseOption, XmlConfig, parse_xml_config, get_cann_version_info, get_target_name
 )
 from common.py.utils.pkg_utils import (
     CONFIG_SCRIPT_PATH, CompressError, ContainAsteriskError, DELIVERY_PATH, FAIL,
-    FilelistError, GenerateFilelistError, PackageNameEmptyError, SUCCESS, TOP_DIR,
+    FilelistError, GenerateFilelistError, PackageNameEmptyError, SUCC, TOP_DIR,
     UnknownOperateTypeError, path_join
 )
 from common.py.utils.funcbase import invoke, pipe
@@ -110,6 +111,74 @@ class PackageOption(PrivatePackageOption):
         return super().__new__(cls, *package_option_args, **kwargs)
 
 
+def do_copy(target_conf={},
+            delivery_dir='',
+            release_dir='',
+            package_name=None):
+    '''
+    功能描述：根据拷贝类型来执行文件或目录拷贝
+    返回值：SUCC/FAIL
+    '''
+    target_name = get_target_name(target_conf)
+    dst_path = os.path.join(release_dir, target_conf.get('dst_path', '')) 
+    dst_fullpath = os.path.join(dst_path, target_name)
+
+    pkg_softlink = target_conf.get('pkg_softlink')
+    if pkg_softlink:
+        rets = [
+            create_softlink(dst_fullpath, os.path.join(release_dir, link))
+            for link in pkg_softlink
+        ]
+        if not all(rets):
+            return FAIL
+    return SUCC  
+
+
+def do_chmod(target_conf={}, release_dir=''):
+    '''打包时设置权限 。'''
+    target_name = get_target_name(target_conf)
+    dst_path = os.path.join(release_dir, target_conf.get('dst_path', '')) 
+    dst_fullpath = os.path.join(dst_path, target_name)
+    pkg_mod = target_conf.get('pkg_mod', '')
+    if pkg_mod:
+        cmd = f'chmod -R {pkg_mod} {dst_fullpath}'
+        status, output = subprocess.getstatusoutput(cmd)
+        if status != SUCC:
+            CommLog.cilog_error("chmod(%s) failed! $s.", cmd, cmd)
+            CommLog.cilog_info("%s", output)
+            return FAIL
+
+
+def create_softlink(source, target) -> bool:
+    '''
+    功能描述：创建软连接
+    参数：source, target
+    返回值：成功或失败
+    '''
+    source = os.path.abspath(source.strip)
+    target = os.path.abspath(target.strip)
+
+    link_target_path = os.path.dirname(target)
+    link_target_name = os.path.basename(target)
+    relative_path = os.path.relpath(source, link_target_path)
+    if os.path.isfile(target):
+        cmd = 'rm -f {}'.format(target)
+        status, output = subprocess.getstatusoutput(cmd)
+        if status != 0:
+            CommLog.cilog_error("rm -f %s failed, %s", target, output)
+            return False
+    if os.path.is_dir(target):
+        CommLog.cilog_warning("Warning: %s is already a directory, skipping soft link creation.", target)
+        return True
+    if not os.path.exists(link_target_path):
+        os.makedirs(link_target_path)\
+    tmp_dir = os.getcwd()
+    os.chdir(link_target_path)
+    os.symlink(relative_path, link_target_name) 
+    os.chdir(tmp_dir)
+    return True
+
+
 def generate_info_content(target_conf, ext_name) -> List[str]:
     """生成info内容。"""
 
@@ -160,8 +229,7 @@ def generate_customized_file(target_conf, ext_name):
     except Exception as ex:
         CommLog.cilog_error(f"generate customized file {filepath} failed: {ex}!")
         return FAIL
-
-    return SUCCESS
+    return SUCC
 
 
 def get_module(target_config) -> str:
@@ -253,6 +321,18 @@ def parse_install_info(infos: List,
             relative_path_in_pkg = os.path.join(target_config.get('dst_path'), target_name)
             relative_install_path = path_join(target_config.get('install_path'), target_name)
             is_dir = target_config.get('is_dir', False)
+            dst_path_val = target_conf.get('dst_path', '')
+            install_path_val = target_conf.get('install_path', '')
+            if dst_path_val != install_path_val:
+                value_path = target_conf.get('value', 'unknown')
+                CommLog.cilog_error(
+                    f"Configuration Error: 'dst_path' must be equal to 'install_path'.\n"
+                    f"  - File/Dir: {value_path}.\n"
+                    f"  - Current dst_path: {dst_path_val}\n"
+                    f"  - Current install_path: {install_path_val}\n"
+                )
+                # 抛出异常中断流程
+                raise GenerateFilelistError(f"dst_path ({dst_path_val}) does not match install_path ({install_path_val}) for {value_path}")
         elif operate_type == 'mkdir':
             relative_path_in_pkg = 'NA'
             relative_install_path = target_config.get('value')
@@ -296,21 +376,32 @@ def parse_install_info(infos: List,
         yield file_item
 
 
-def execute_repack_process(xml_config: XmlConfig,
+def execute_repack_process(xmlconfig: XmlConfig,
                            delivery_dir: str,
                            pkg_args: Namespace,
                            package_name: PackageName = None,
                            package_option: PackageOption = None):
     """
     功能描述: 执行打包流程(拷贝--->签名--->打包)
-    返回值: SUCCESS/FAIL
+    返回值: SUCC/FAIL
     """
-    release_dir = os.path.join(
-        delivery_dir, xml_config.default_config.get('name', 'default'))
+    status = SUCC
+    release = delivery_dir
     # 生成自定义文件
-    for item in xml_config.generate_infos:
+    for item in xmlconfig.generate_infos:
         if generate_customized_file(item, package_option.ext_name):
             return FAIL
+
+    for item in chain(xmlconfig.package_content_list, xmlconfig.move_content_list):
+        #拷贝文件
+        if do_copy(item,
+                   delivery_dir,
+                   release_dir,
+                   package_name):
+            status = FAIL
+            continue
+        if status != SUCC:
+            return FAIL    
 
     # 校验包中文件或目录大小
     if pkg_args.check_size == "True":
@@ -326,20 +417,20 @@ def execute_repack_process(xml_config: XmlConfig,
             if not result:
                 return FAIL
     try:
-        package_name = get_compress_cmd(pkg_args.pkg_output_dir, pkg_args, xml_config)
+        package_name = get_compress_cmd(pkg_args.pkg_output_dir, pkg_args, xmlconfig)
     except CompressError:
         return FAIL
 
     CommLog.cilog_info("package %s generate filelist.csv and makeself cmd successfully!",
                        package_name)
-    return SUCCESS
+    return SUCC
 
 
 def check_path_is_conflict(xml_config):
     """
     功能描述: 检查打包时安装路径与软连接路径是否冲突
     参数: xml_config
-    返回值: SUCCESS/FAIL
+    返回值: SUCC/FAIL
     """
     install_path_list = set()
     pkg_softlink_list = set()
@@ -357,7 +448,7 @@ def check_path_is_conflict(xml_config):
         CommLog.cilog_info('intersection:{}'.format(install_path_list & pkg_softlink_list))
         CommLog.cilog_info('path conflicting: pkg_inner_softlink dir equals install_path!!')
         return FAIL
-    return SUCCESS
+    return SUCC
 
 
 def checksum_value(limit_value, release_dir):
@@ -450,17 +541,6 @@ def check_add_dir(package_path, dirs, limit_list, ret=True):
         elif os.path.isdir(path) and relative_path not in limit_list:
             ret = check_add_dir(package_path, path, limit_list, ret)
     return ret
-
-
-def get_target_name(target_conf) -> str:
-    """获取目标名。"""
-    rename = target_conf.get('rename')
-    if rename:
-        return rename
-
-    value_list = target_conf.get('value').split('/')
-    target_name = value_list[-1] if value_list[-1] else value_list[-2]
-    return target_name
 
 
 def gen_file_install_list(xml_config: XmlConfig,
@@ -568,7 +648,7 @@ def main(pkg_name='', xml_file='', main_args=None):
     """
     功能描述: 执行打包流程(解析配置--->生成文件列表--->执行拷贝/打包动作)
     参数: pkg_name, os_arch, type
-    返回值: SUCCESS/FAIL
+    返回值: SUCC/FAIL
     """
     delivery_dir = os.path.join(TOP_DIR, DELIVERY_PATH)
     if not os.path.exists(delivery_dir):
@@ -614,6 +694,15 @@ def main(pkg_name='', xml_file='', main_args=None):
     if main_args.independent_pkg:
         src_file_path = os.path.join(TOP_DIR, "build", "filelist.csv")
         dst_file_path = os.path.join(main_args.pkg_output_dir, "share", "info", main_args.pkg_name, "script")
+        dst_dir = os.path.join(main_args.pkg_output_dir, "share", "info", main_args.pkg_name, "script")
+        dst_file_path = os.path.join(dst_dir, "filelist.csv") # 补全完整目标路径
+        if os.path.exists(dst_file_path):
+            try:
+                os.remove(dst_file_path)
+            except PermissionError:
+                print(f"无法删除旧文件：{dst_file_path}, 请检查目录权限")
+                
+        os.makedirs(dst_dir, exist_ok=True)            
         shutil.copy(src_file_path, dst_file_path)
 
     package_option = PackageOption(
