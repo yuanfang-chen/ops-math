@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-- 算子功能：返回 self除以other的余数。
+- 接口功能：返回 self除以other的余数。
 
 - 计算公式：
 
@@ -27,7 +27,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnFmodScalarGetWorkspaceSize”或者”aclnnInplaceFmodScalarGetWorkspaceSize“接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnFmodScalar”或者”aclnnInplaceFmodScalar“接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnFmodScalarGetWorkspaceSize”或者”aclnnInplaceFmodScalarGetWorkspaceSize“接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnFmodScalar”或者”aclnnInplaceFmodScalar“接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnFmodScalarGetWorkspaceSize(
@@ -66,7 +66,7 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
   <col style="width: 154px">
   <col style="width: 125px">
   <col style="width: 213px">
@@ -141,11 +141,13 @@ aclnnStatus aclnnInplaceFmodScalar(
   </tbody>
   </table>
 
-- <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
+  - <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+
+  第一段接口完成入参校验，出现以下场景时报错：
 
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 288px">
@@ -185,7 +187,7 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
     <col style="width: 153px">
     <col style="width: 124px">
     <col style="width: 872px">
@@ -222,13 +224,13 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## aclnnInplaceFmodScalarGetWorkspaceSize
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
   <col style="width: 154px">
   <col style="width: 125px">
   <col style="width: 213px">
@@ -251,7 +253,7 @@ aclnnStatus aclnnInplaceFmodScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRet</td>
+      <td>selfRef</td>
       <td>输入</td>
       <td>Device侧的aclTensor。</td>
       <td>无</td>
@@ -293,13 +295,15 @@ aclnnStatus aclnnInplaceFmodScalar(
   </tbody>
   </table>
 
-- <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
+  - <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-<table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  第一段接口完成入参校验，出现以下场景时报错：
+
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 288px">
   <col style="width: 114px">
   <col style="width: 747px">
@@ -334,7 +338,7 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
     <col style="width: 153px">
     <col style="width: 124px">
     <col style="width: 872px">
@@ -371,7 +375,7 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -381,7 +385,7 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 **aclnnFmodScalar示例代码：**
 

@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-算子功能：沿给定尺寸和维度移动Tensor中的数据。
+接口功能：沿给定尺寸和维度移动Tensor中的数据。
 
 举例：
 
@@ -24,7 +24,7 @@ x = tensor([[1, 2],
             [3, 4],
             [5, 6],
             [7, 8]])
-经过torch.roll(x, 1, 0)计算后，（在dim=0的维度上向下整体移动1行）
+经过roll(x, 1, 0)计算后，（在dim=0的维度上向下整体移动1行）
 
 x = tensor([[7, 8],
             [1, 2],
@@ -81,7 +81,7 @@ aclnnStatus aclnnRoll(
     </tr></thead>
   <tbody>
     <tr>
-      <td>x</td>
+      <td>x（aclTensor*）</td>
       <td>输入</td>
       <td>输入的原始数据。</td>
       <td>-</td>
@@ -91,7 +91,7 @@ aclnnStatus aclnnRoll(
       <td>√</td>
     </tr>
     <tr>
-      <td>shifts</td>
+      <td>shifts（aclIntArray*）</td>
       <td>输入</td>
       <td>指定每个维度上要滚动的步数。</td>
       <td>数组长度与dims保持一致。</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnRoll(
       <td>-</td>
     </tr>
     <tr>
-      <td>dims</td>
+      <td>dims（aclIntArray*）</td>
       <td>输入</td>
       <td>指定要滚动的维度。</td>
       <td>数组长度与shifts保持一致，取值范围在[-x.dim(), x.dim() - 1]之内，例如：x的维度是4，则取值范围在[-4, 3]。</td>
@@ -111,7 +111,7 @@ aclnnStatus aclnnRoll(
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>滚动处理后的输出数据。</td>
       <td>-</td>
@@ -121,7 +121,7 @@ aclnnStatus aclnnRoll(
       <td>-</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -131,7 +131,7 @@ aclnnStatus aclnnRoll(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -213,7 +213,7 @@ aclnnStatus aclnnRoll(
     <tr>
       <td>workspaceSize</td>
       <td>输入</td>
-      <td>在Device侧申请的workspace大小，由第一段接口aclnnRollGetWorkSpaceSize获取。</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnRollGetWorkspaceSize获取。</td>
     </tr>
     <tr>
       <td>executor</td>

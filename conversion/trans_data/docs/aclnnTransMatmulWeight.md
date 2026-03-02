@@ -12,16 +12,15 @@
 | <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
 | <term>Atlas 推理系列产品 </term>                             |    √     |
 | <term>Atlas 训练系列产品</term>                              |     ×      |
-| <term>Atlas 200/300/500 推理产品</term>                      |    ×     |
 
 
 ## 功能说明
 
-需要和[aclnnCalculateMatmulWeightSize](./aclnnCalculateMatmulWeightSize.md)、[aclnnCalculateMatmulWeightSizeV2](./aclnnCalculateMatmulWeightSizeV2.md)接口配套使用，用于创建一个对于Matmul算子计算性能亲和的weight Tensor。支持FLOAT16, BFLOAT16, Int8数据类型.
+接口功能：需要和[aclnnCalculateMatmulWeightSize](./aclnnCalculateMatmulWeightSize.md)、[aclnnCalculateMatmulWeightSizeV2](./aclnnCalculateMatmulWeightSizeV2.md)接口配套使用，用于创建一个对于Matmul算子计算性能亲和的weight Tensor。支持FLOAT16, BFLOAT16, Int8数据类型.
 
 ## 函数原型
 
-每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnTransMatmulWeightGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnTransMatmulWeight”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnTransMatmulWeightGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnTransMatmulWeight”接口执行计算。
 ```Cpp
 aclnnStatus aclnnTransMatmulWeightGetWorkspaceSize(
   aclTensor      *mmWeightRef, 
@@ -66,7 +65,7 @@ aclnnStatus aclnnTransMatmulWeight(
       <td>输入</td>
       <td>表示一个待处理的Matmul的weightTensor。</td>
       <td>经过此接口后刷新成预处理后的Matmul weightTensor，格式根据亲和性进行ND或私有格式的转换。</td>
-      <td>FLOAT16、INT8</td>
+      <td>FLOAT16、BFLOAT16、INT8</td>
       <td>ND</td>
       <td>2-6</td>
       <td>√</td>
@@ -92,10 +91,11 @@ aclnnStatus aclnnTransMatmulWeight(
       <td>-</td>
     </tr>
   </tbody></table>  
+  - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：mmWeightRef数据类型不支持BFLOAT16。
 
 - **返回值**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)
 
   第一段接口完成入参校验，出现以下场景时报错：
   <table style="undefined;table-layout: fixed; width: 1475px"><colgroup>
@@ -172,7 +172,7 @@ aclnnStatus aclnnTransMatmulWeight(
 
 - **返回值**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -184,7 +184,7 @@ aclnnStatus aclnnTransMatmulWeight(
 ## 调用示例
 
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 ```Cpp
 #include <iostream>
 #include <vector>
