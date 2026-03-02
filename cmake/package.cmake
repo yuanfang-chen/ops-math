@@ -143,7 +143,6 @@ function(pack_built_in)
 
   install(FILES ${CONF_FILES}
       DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/conf
-      PERMISSIONS OWNER_READ GROUP_READ
   )
   install(FILES ${PACKAGE_FILES}
       DESTINATION share/info/ops_math/script
