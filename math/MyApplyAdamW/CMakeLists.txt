@@ -9,6 +9,5 @@
 # ----------------------------------------------------------------------------
 
 set(SUPPORT_COMPUTE_UNIT "ascend910b")
-# 设置每种芯片类型对应的tiling文件目录，即采用op_host目录下哪个文件夹下的tiling文件编译
-set(SUPPORT_TILING_DIR "arch35")
+set(SUPPORT_TILING_DIR ".")
 add_all_modules_sources(OPTYPE MyApplyAdamW ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} DISABLE_IN_OPP TRUE)

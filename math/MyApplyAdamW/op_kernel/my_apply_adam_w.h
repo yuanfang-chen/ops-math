@@ -17,7 +17,6 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "arch35/my_apply_adam_w_struct.h"
 #include <type_traits>
 
 using namespace AscendC;

@@ -86,13 +86,31 @@ var_{t} = var_{t-1} - lr \cdot \left(\frac{m_t}{\sqrt{v_t} + \epsilon} + \lambda
 
 ### 3.1 TilingKey 设计
 
-根据数据规模和特征，设计 3 个 TilingKey 场景：
+根据数据规模和数据类型，设计 **9 个特化 Kernel**（3种规模 × 3种数据类型）：
 
-| TilingKey | 场景 | 数据规模 | 特点 |
-|-----------|------|---------|------|
-| 1 | 小数据量 | total_elements < 1024 | 单核处理，无尾块 |
-| 2 | 中数据量 | 1024 ≤ total_elements < 1048576 | 多核处理，简单切分 |
-| 3 | 大数据量 | total_elements ≥ 1048576 | 多核处理，优化切分 |
+#### 数据规模划分
+
+| 规模等级 | 数据规模 | 特点 |
+|---------|---------|------|
+| SMALL | total_elements < 1024 | 单核处理，无尾块 |
+| MEDIUM | 1024 ≤ total_elements < 1048576 | 多核处理，简单切分 |
+| LARGE | total_elements ≥ 1048576 | 多核处理，优化切分 |
+
+#### 特化 Kernel 映射表
+
+| TilingKey | Kernel 名称 | 数据类型 | 数据规模 |
+|-----------|------------|---------|---------|
+| 0 | my_apply_adam_w_small_f16 | fp16 | 小数据量 |
+| 1 | my_apply_adam_w_small_f32 | fp32 | 小数据量 |
+| 2 | my_apply_adam_w_small_b16 | bf16 | 小数据量 |
+| 3 | my_apply_adam_w_medium_f16 | fp16 | 中数据量 |
+| 4 | my_apply_adam_w_medium_f32 | fp32 | 中数据量 |
+| 5 | my_apply_adam_w_medium_b16 | bf16 | 中数据量 |
+| 6 | my_apply_adam_w_large_f16 | fp16 | 大数据量 |
+| 7 | my_apply_adam_w_large_f32 | fp32 | 大数据量 |
+| 8 | my_apply_adam_w_large_b16 | bf16 | 大数据量 |
+
+> **设计说明**：采用编译时特化方式，为每种规模+数据类型组合生成独立的 Kernel，避免运行时分支判断，提升性能。
 
 ### 3.2 多核切分策略
 
