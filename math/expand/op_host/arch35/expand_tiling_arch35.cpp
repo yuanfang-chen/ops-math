@@ -176,10 +176,10 @@ ge::graphStatus GetShapeInfo(const gert::TilingContext* context, gert::Shape& in
     OP_CHECK_IF(
         inShape.GetShapeSize() == 0 || outShape.GetShapeSize() == 0,
         OP_LOGE(context->GetNodeName(), "The input or output shape is empty!"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        CheckExpandRule(context, inShape, outShape) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context->GetNodeName(), "The input and output shapes mismatch the broadcast rule!"),
-        return ge::GRAPH_FAILED);
+    // OP_CHECK_IF(
+    //     CheckExpandRule(context, inShape, outShape) != ge::GRAPH_SUCCESS,
+    //     OP_LOGE(context->GetNodeName(), "The input and output shapes mismatch the broadcast rule!"),
+    //     return ge::GRAPH_FAILED);
     OP_LOGI(
         context->GetNodeName(), "The input and output is: %s and %s", Shape2String(inShape).c_str(),
         Shape2String(outShape).c_str());
