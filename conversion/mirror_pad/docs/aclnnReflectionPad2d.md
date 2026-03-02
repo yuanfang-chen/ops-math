@@ -39,33 +39,33 @@
 
 ```cpp
 aclnnStatus aclnnReflectionPad2dGetWorkspaceSize(
-  const aclTensor   *self, 
-  const aclIntArray *padding, 
-  aclTensor         *out, 
-  uint64_t          *workspaceSize, 
-  aclOpExecutor    **executor)
+    const aclTensor   *self, 
+    const aclIntArray *padding, 
+    aclTensor         *out, 
+    uint64_t          *workspaceSize, 
+    aclOpExecutor    **executor)
 ```
 
 ```cpp
 aclnnStatus aclnnReflectionPad2d(
-  void             *workspace, 
-  uint64_t          workspaceSize, 
-  aclOpExecutor    *executor, 
-  const aclrtStream stream)
+    void             *workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor    *executor, 
+    const aclrtStream stream)
 ```
 
 ## aclnnReflectionPad2dGetWorkspaceSize
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 212px">
-  <col style="width: 359px">
-  <col style="width: 305px">
-  <col style="width: 114px">
-  <col style="width: 135px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -141,10 +141,10 @@ aclnnStatus aclnnReflectionPad2d(
 
   第一段接口完成入参校验，出现以下场景时报错：
     
-  <table style="undefined;table-layout: fixed; width: 1131px"><colgroup>
-  <col style="width: 251px">
-  <col style="width: 129px">
-  <col style="width: 751px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
   </colgroup>
   <thead>
     <tr>
@@ -185,10 +185,10 @@ aclnnStatus aclnnReflectionPad2d(
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1143px"><colgroup>
-  <col style="width: 158px">
-  <col style="width: 140px">
-  <col style="width: 845px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>
