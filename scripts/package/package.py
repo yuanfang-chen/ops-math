@@ -120,43 +120,43 @@ def do_copy(target_conf={},
     返回值：SUCC/FAIL
     '''
     target_name = get_target_name(target_conf)
-    dst_path = os.path.join(release_dir, target_conf.get('dst_path', '')) 
+    dst_path = os.path.join(release_dir, target_conf.get('dst_path', ''))
     dst_fullpath = os.path.join(dst_path, target_name)
 
     pkg_softlink = target_conf.get('pkg_softlink')
     if pkg_softlink:
         rets = [
-            create_softlink(dst_fullpath, os.path.join(release_dir, link))
+            creat_softlink(dst_fullpath, os.path.join(release_dir, link))
             for link in pkg_softlink
         ]
         if not all(rets):
             return FAIL
-    return SUCC  
+    return SUCC
 
 
 def do_chmod(target_conf={}, release_dir=''):
-    '''打包时设置权限 。'''
+    """打包时设置权限 。"""
     target_name = get_target_name(target_conf)
-    dst_path = os.path.join(release_dir, target_conf.get('dst_path', '')) 
+    dst_path = os.path.join(release_dir, target_conf.get('dst_path', ''))
     dst_fullpath = os.path.join(dst_path, target_name)
     pkg_mod = target_conf.get('pkg_mod', '')
     if pkg_mod:
         cmd = f'chmod -R {pkg_mod} {dst_fullpath}'
         status, output = subprocess.getstatusoutput(cmd)
         if status != SUCC:
-            CommLog.cilog_error("chmod(%s) failed! $s.", cmd, cmd)
+            CommLog.cilog_error("chmod(%s) failed! %s.", cmd, cmd)
             CommLog.cilog_info("%s", output)
             return FAIL
 
 
-def create_softlink(source, target) -> bool:
+def creat_softlink(source, target) -> bool:
     '''
     功能描述：创建软连接
     参数：source, target
     返回值：成功或失败
     '''
-    source = os.path.abspath(source.strip)
-    target = os.path.abspath(target.strip)
+    source = os.path.abspath(source.strip())
+    target = os.path.abspath(target.strip())
 
     link_target_path = os.path.dirname(target)
     link_target_name = os.path.basename(target)
@@ -165,23 +165,22 @@ def create_softlink(source, target) -> bool:
         cmd = 'rm -f {}'.format(target)
         status, output = subprocess.getstatusoutput(cmd)
         if status != 0:
-            CommLog.cilog_error("Error: rm -f %s failed, %s", target, output)
+            CommLog.cilog_error("Error: rm -f %s failed, %s" , target, output)
             return False
-    if os.path.is_dir(target):
+    if os.path.isdir(target):
         CommLog.cilog_warning("Warning: %s is already a directory, skipping soft link creation.", target)
         return True
     if not os.path.exists(link_target_path):
         os.makedirs(link_target_path)
     tmp_dir = os.getcwd()
     os.chdir(link_target_path)
-    os.symlink(relative_path, link_target_name) 
+    os.symlink(relative_path, link_target_name)
     os.chdir(tmp_dir)
     return True
 
 
 def generate_info_content(target_conf, ext_name) -> List[str]:
     """生成info内容。"""
-
     def toolchain_llvm_config() -> Iterator[Tuple[str, str]]:
         if 'llvm' in ext_name:
             yield 'toolchain', 'llvm'
@@ -229,6 +228,7 @@ def generate_customized_file(target_conf, ext_name):
     except Exception as ex:
         CommLog.cilog_error(f"generate customized file {filepath} failed: {ex}!")
         return FAIL
+
     return SUCC
 
 
@@ -321,13 +321,13 @@ def parse_install_info(infos: List,
             relative_path_in_pkg = os.path.join(target_config.get('dst_path'), target_name)
             relative_install_path = path_join(target_config.get('install_path'), target_name)
             is_dir = target_config.get('is_dir', False)
-            dst_path_val = target_conf.get('dst_path', '')
-            install_path_val = target_conf.get('install_path', '')
+            dst_path_val = target_config.get('dst_path', '')
+            install_path_val = target_config.get('install_path', '')
             if dst_path_val != install_path_val:
-                value_path = target_conf.get('value', 'unknown')
+                value_path = target_config.get('value', 'unknown')
                 CommLog.cilog_error(
-                    f"Configuration Error: 'dst_path' must be equal to 'install_path'.\n"
-                    f"  - File/Dir: {value_path}.\n"
+                    f"Configuration Error: 'dst_path' MUST be equal to 'install_path'.\n"
+                    f"  - File/Dir: {value_path}\n"
                     f"  - Current dst_path: {dst_path_val}\n"
                     f"  - Current install_path: {install_path_val}\n"
                 )
@@ -386,7 +386,7 @@ def execute_repack_process(xmlconfig: XmlConfig,
     返回值: SUCC/FAIL
     """
     status = SUCC
-    release = delivery_dir
+    release_dir = delivery_dir
     # 生成自定义文件
     for item in xmlconfig.generate_infos:
         if generate_customized_file(item, package_option.ext_name):
@@ -400,8 +400,8 @@ def execute_repack_process(xmlconfig: XmlConfig,
                    package_name):
             status = FAIL
             continue
-        if status != SUCC:
-            return FAIL    
+    if status != SUCC:
+        return FAIL    
 
     # 校验包中文件或目录大小
     if pkg_args.check_size == "True":
@@ -702,7 +702,7 @@ def main(pkg_name='', xml_file='', main_args=None):
             except PermissionError:
                 print(f"无法删除旧文件：{dst_file_path}, 请检查目录权限")
                 
-        os.makedirs(dst_dir, exist_ok=True)            
+        os.makedirs(dst_dir, exist_ok=True)     
         shutil.copy(src_file_path, dst_file_path)
 
     package_option = PackageOption(
