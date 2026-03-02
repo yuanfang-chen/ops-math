@@ -15,12 +15,23 @@
 #ifndef OPS_BUILT_IN_OP_TILING_RUNTIME_CUMMIN_H_
 #define OPS_BUILT_IN_OP_TILING_RUNTIME_CUMMIN_H_
 #include <cstdint>
-
+#include "register/tilingdata_base.h"
+#include "op_host/tiling_base.h"
+#include "register/op_impl_registry.h"
+#include "tiling/tiling_api.h"
+#include "platform/platform_ascendc.h"
+#include "log/log.h"
+#include "util/math_util.h"
+#include "register/op_def_registry.h"
+#include "op_host/tiling_templates_registry.h"
+#include "util/platform_util.h"
+#include "../../op_kernel/arch35/cummin_struct.h"
+#include "../../op_kernel/arch35/cummin_tiling_key.h"
 namespace optiling {
 
 struct CumminCompileInfo {
-    int64_t core_num = 0;
-    int64_t ub_size = 0;
+    int64_t coreNum = 0;
+    int64_t ubSize = 0;
     int64_t blockSize = 0;
     uint32_t clSize = 0;
     uint32_t vRegSize = 0;
@@ -32,6 +43,7 @@ public:
     {}
 
 protected:
+    bool IsCapable() override;
     // 1、获取平台信息比如CoreNum、UB/L1/L0C资源大小
     ge::graphStatus GetPlatformInfo() override;
     // 2、获取INPUT/OUTPUT/ATTR信息
@@ -48,18 +60,25 @@ protected:
     ge::graphStatus PostTiling() override;
 
 private:
-    CumminCompileInfo compileInfo_;
-    CumminRegbaseTilingData tilingData_;
+    const CumminCompileInfo* compileInfo_;
+    CumminRegbaseTilingData tilingData_{};
 
     uint32_t blockDim_{1};
     int64_t M{1};   // 合轴后
     int64_t R{1}; // 合轴后
     int64_t N{1}; // 合轴后
-    int64_t aligndN{1};
+    int64_t alignedN_{1};
     int64_t dSize_{1};
+    int64_t argminDSize_{1};
     int64_t ubSize_{1};
-
-    ge::graphStatus DoUBSlice(CumminNData& data, int64_t length);
-}
+    int64_t tilingKey_{0}; 
+    
+    ge::graphStatus DoUBSliceForM(int64_t M);
+    ge::graphStatus DoUBSliceForR(CumminSplitInfo& info, int64_t length);
+    ge::graphStatus DoUBSliceForN(CumminSplitInfo& info, int64_t length);
+    ge::graphStatus DoUBSlice(CumminSplitInfo& info, int64_t length);
+    void PrintCumminAll();
+    void PrintCumminSplitInfo(const CumminSplitInfo& info);
+};
 } // namespace optiling
 #endif // OPS_BUILT_IN_OP_TILING_RUNTIME_CUMMIN_H_

@@ -18,39 +18,40 @@
 
 #pragma pack(push, 8)
 struct CumminSplitInfo{
-    uint64_t isNLoad;   // N是否可以全载
+    int64_t isNFullyLoad;   // N是否可以全载
 
-    uint64_t splitR;    //分n次搬入
-    uint64_t reservedR; //剩余搬入行数
-    uint64_t computeR;  //单次搬入行数
+    int64_t splitR;    //分批次数
+    int64_t reservedR; //剩余搬入行数
+    int64_t computeR;  //单次搬入行数
 
-    uint64_t reservedN;
-    uint64_t splitN;
-    uint64_t computeN; 
+    int64_t splitN;
+    int64_t reservedN;
+    int64_t computeN; 
 
-    uint64_t computeLength; //单次计算长度
-    uint64_t allocLength;  //单词计算分配空间长度
+    int64_t computeLength; //单次计算长度
+    int64_t allocLength;  //单次计算分配空间长度
+};
 
-    uint64_t regComputeTimes; //regTensor计算次数
-    uint64_t regReservedComputeTimes; //当剩余N时regTensor计算次数
-}
 struct CumminRegbaseTilingData {
-    uint64_t M;
-    uint64_t R;
-    uint64_t N;
-    uint64_t MRows;
-    uint64_t formerCore;
-    uint64_t tailCore;
-    uint64_t corenum;
-    uint64_t reservedRows;
+    int64_t M;
+    int64_t R;
+    int64_t N;
+    int64_t mRowsPerCore;
+    int64_t formerCore;
+    int64_t tailCore;
+    int64_t formerCoreComputeLength;
+    int64_t taileCoreComputeLength;
+    int64_t coreNum;
+    int64_t perGroupCoreNum;
+    int64_t reservedRows;
 
-    uint64_t splitM;
-    uint64_t computeM;
-    uint64_t ReservedM;
+    int64_t splitM;
+    int64_t computeM;
+    int64_t ReservedM;
 
-    CumminSplitInfo ProcessInfo;
-    CumminSplitInfo formerCoreInfo;
-    CumminSplitInfo tailCoreInfo;
+    CumminSplitInfo generalProcessInfo;
+    CumminSplitInfo formerCoreProcessInfo;
+    CumminSplitInfo tailCoreProcessInfo;
 };
 #pragma pack(pop)
 

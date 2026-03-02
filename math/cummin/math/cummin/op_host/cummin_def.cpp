@@ -37,10 +37,10 @@ public:
                 {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat(
                 {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
-        this->Output("y")
+        this->Output("argmin")
             .ParamType(REQUIRED)
             .DataType(
-                {ge::DT_INT64,ge::DT_INT64, ge::DT_INT64,ge::DT_INT64})
+                {ge::DT_INT32,ge::DT_INT32, ge::DT_INT32,ge::DT_INT64})
             .Format(
                 {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat(

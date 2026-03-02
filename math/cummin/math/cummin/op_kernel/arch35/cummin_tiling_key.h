@@ -17,21 +17,9 @@
 #define CUMMIN_REGBASE_TILING_KEY_H
 #include "ascendc/host_api/tiling/template_argument.h"
 
-#define CUMMIN_TILING 0
+#define RN_FULLY_LOAD  0
+#define N_FULLY_LOAD 1
+#define N_NOT_FULLY_LOAD 2
 
-
-// 模板参数
-ASCENDC_TPL_ARGS_DECL(Modulate,
-    ASCENDC_TPL_UINT_DECL(tilingStrategy, ASCENDC_TPL_8_BW, ASCENDC_TPL_UI_LIST, \
-                          CUMMIN_TILING, CUMMIN_TILING), // LIST模式, 穷举
-);
-
-// 模板参数组合
-// 用于调用GET_TPL_TILING_KEY获取TilingKey时，接口内部校验TilingKey是否合法
-ASCENDC_TPL_SEL(
-    ASCENDC_TPL_ARGS_SEL(
-        ASCENDC_TPL_UINT_SEL(tilingStrategy, ASCENDC_TPL_UI_RANGE, 1, CUMMIN_TILING, CUMMIN_TILING)
-    )
-);
 
 #endif // CUMMIN_REGBASE_TILING_KEY_H
