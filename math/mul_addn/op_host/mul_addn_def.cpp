@@ -41,6 +41,14 @@ public:
         this->Attr("N").Int();
         this->AICore().AddConfig("ascend910b");
         this->AICore().AddConfig("ascend910_93");
+        this->AICore().AddConfig("ascend950");
+
+        // OpAICoreConfig regbaseCfg;
+        // regbaseCfg.DynamicCompileStaticFlag(true)
+        //     .DynamicRankSupportFlag(true)
+        //     .DynamicShapeSupportFlag(true)
+        //     .ExtendCfgInfo("opFile.value", "mul_addn");
+        // this->AICore().AddConfig("ascend950", regbaseCfg);
 
         OpAICoreConfig config_kirin = GetKirinCoreConfig();
         this->AICore().AddConfig("kirinx90", config_kirin);
