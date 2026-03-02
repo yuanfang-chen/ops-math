@@ -288,12 +288,21 @@ GM (Global Memory)
 
 DeepNorm 是一个复杂的归约类算子，涉及元素级运算和归约运算的组合。根据归约类算子开发指南，本算子采用以下模板策略：
 
+**3D 抽象**：
+- 输入 Tensor shape: (d0, d1, ..., d_{axis}, ..., d_{n-1})
+- 抽象为 3D: (A1, R, A0)
+  - A1 = d0 × ... × d_{axis-1}     (Reduce 前的维度乘积)
+  - R  = d_{axis}                   (Reduce 维度)
+  - A0 = d_{axis+1} × ... × d_{n-1} (Reduce 后的维度乘积)
+
 **模板分类**：
 
-| 模板编号 | TilingKey 值 | 触发条件 | 数据类型 | 归约维度大小 | 适用场景 |
-|---------|-------------|---------|---------|------------|---------|
-| **模板一** | `{自动生成}` | 任意 dtype | FLOAT16, BFLOAT16, FLOAT | 小 R (R ≤ 256) | AR-全载 |
-| **模板二** | `{自动生成}` | 任意 dtype | FLOAT16, BFLOAT16, FLOAT | 大 R (R > 256) | AR-Col-Split |
+| 模板编号 | TilingKey 值 | 触发条件 | 数据类型 | Shape | 载入模式 | 适用场景 |
+|---------|-------------|---------|---------|-------|---------|---------|
+| **模板一** | `{自动生成}` | 任意 dtype | FLOAT16, BFLOAT16, FLOAT | (A1, R) | 全载 | AR-全载 (A0=1, R ≤ R_max) |
+| **模板二** | `{自动生成}` | 任意 dtype | FLOAT16, BFLOAT16, FLOAT | (A1, R) | 分载 | AR-Col-Split (A0=1, R > R_max) |
+| **模板三** | `{自动生成}` | 任意 dtype | FLOAT16, BFLOAT16, FLOAT | (A1, R, A0) | 全载 | ARA-全载 (A0>1, R ≤ R_max) |
+| **模板四** | `{自动生成}` | 任意 dtype | FLOAT16, BFLOAT16, FLOAT | (A1, R, A0) | 分载 | ARA-Row-Split (A0>1, R > R_max) |
 
 **TilingKey 定义**：
 
@@ -301,7 +310,9 @@ DeepNorm 是一个复杂的归约类算子，涉及元素级运算和归约运�
 ASCENDC_TPL_ARGS_DECL(
     deepnorm,
     ASCENDC_TPL_DATATYPE_DECL(DT_FLOAT, 1, (half, float)),  // 计算数据类型（FP32用于精度）
-    ASCENDC_TPL_UINT_DECL(R_SPLIT, 1, ASCENDC_TPL_UI_LIST, 0, 1)  // 是否需要 R-Split
+    ASCENDC_TPL_UINT_DECL(TEMPLATE_TYPE, 4, ASCENDC_TPL_UI_LIST, 0, 1, 2, 3),  // 模板类型：0=AR-全载, 1=AR-Col-Split, 2=ARA-全载, 3=ARA-Row-Split
+    ASCENDC_TPL_UINT_DECL(R_SPLIT, 1, ASCENDC_TPL_UI_LIST, 0, 1),  // 是否需要 R-Split
+    ASCENDC_TPL_UINT_DECL(A0_SPLIT, 1, ASCENDC_TPL_UI_LIST, 0, 1)  // 是否需要 A0-Split
 );
 ```
 
@@ -334,36 +345,87 @@ static ge::graphStatus Tiling4Deepnorm(gert::TilingContext* context)
     auto shapeX = context->GetInputShape(0)->GetStorageShape();
     auto shapeGamma = context->GetInputShape(2)->GetStorageShape();
     
-    // 计算归约维度
+    // ========== 3D 抽象 ==========
     // beta/gamma 的维度就是归约维度
     int64_t totalElements = shapeX.GetShapeSize();
-    int64_t reduceElements = 1;
-    int64_t a1Elements = 1;
+    int64_t reduceElements = 1;  // R
+    int64_t a1Elements = 1;      // A1
+    int64_t a0Elements = 1;      // A0
     for (size_t i = 0; i < shapeX.GetDimNum(); i++) {
-        // beta/gamma 的维度值就是归约维度的长度
-        reduceElements *= shapeGamma.GetDim(i);
-        // 不归约维度（beta/gamma 中为1的维度）
-        a1Elements *= (shapeX.GetDim(i) / shapeGamma.GetDim(i));
+        if (shapeGamma.GetDim(i) > 1) {
+            // 归约维度
+            reduceElements *= shapeGamma.GetDim(i);
+        } else {
+            // 不归约维度
+            a1Elements *= shapeX.GetDim(i);
+        }
     }
+    // A0 = totalElements / (A1 * R)
+    a0Elements = totalElements / (a1Elements * reduceElements);
     
-    // 判断是否需要 R-Split
-    uint32_t R_SPLIT = (reduceElements > 256) ? 1 : 0;
+    // ========== 模板选择 ==========
+    uint32_t TEMPLATE_TYPE;
+    uint32_t R_SPLIT = 0;
+    uint32_t A0_SPLIT = 0;
+    
+    // 计算 R_max（基于 UB 容量）
+    constexpr uint32_t UB_SIZE = 192 * 1024;  // 192KB for Ascend910B
+    constexpr uint32_t VECTOR_REG_WIDTH = 256;
+    constexpr uint32_t a0TileBase = VECTOR_REG_WIDTH / sizeof(float);  // 64 for FP32
+    
+    // 计算 tmpBufSize
+    uint32_t perRepeat = VECTOR_REG_WIDTH / sizeof(float);
+    uint32_t perBlock = 32 / sizeof(float);
+    uint32_t repeats = (reduceElements * a0TileBase + perRepeat - 1) / perRepeat;
+    uint32_t tmpBufSize = ((repeats + perBlock - 1) / perBlock) * perBlock * sizeof(float);
+    tmpBufSize = std::max(tmpBufSize, 4096u);
+    
+    // 计算 R_max（ARA-全载条件）
+    uint32_t overhead = a0TileBase * sizeof(float) + tmpBufSize;
+    uint32_t R_max = (UB_SIZE - overhead) / (4 * a0TileBase * sizeof(float));
+    R_max = std::min(R_max, 255u);  // Reduce API 限制
+    R_max = std::max(R_max, 1u);
+    
+    // 模板选择逻辑
+    if (a0Elements == 1) {
+        // AR 模板
+        if (reduceElements <= R_max) {
+            TEMPLATE_TYPE = 0;  // AR-全载
+            R_SPLIT = 0;
+        } else {
+            TEMPLATE_TYPE = 1;  // AR-Col-Split
+            R_SPLIT = 1;
+        }
+    } else {
+        // ARA 模板
+        if (reduceElements <= R_max) {
+            TEMPLATE_TYPE = 2;  // ARA-全载
+            R_SPLIT = 0;
+        } else {
+            TEMPLATE_TYPE = 3;  // ARA-Row-Split
+            R_SPLIT = 1;
+        }
+        // A0-Split 判断（基于 A0 维度和 UB 容量）
+        // TODO: 根据实际 UB 使用情况判断是否需要 A0-Split
+        A0_SPLIT = (a0Elements > a0TileBase) ? 1 : 0;
+    }
     
     // 计算数据类型（统一使用 float 进行计算以保证精度）
     uint32_t DT_FLOAT = static_cast<int>(ge::DT_FLOAT);
     
     // 设置 TilingKey
-    ASCENDC_TPL_SEL_PARAM(context, DT_FLOAT, R_SPLIT);
+    ASCENDC_TPL_SEL_PARAM(context, DT_FLOAT, TEMPLATE_TYPE, R_SPLIT, A0_SPLIT);
     
     // 设置 TilingData
     auto tiling = context->GetTilingData<DeepnormTilingData>();
     tiling->totalElements = totalElements;
     tiling->a1Elements = a1Elements;
     tiling->reduceElements = reduceElements;
+    tiling->a0Elements = a0Elements;
     tiling->alpha = context->GetAttrs()->GetAttrPointer<float>(0) != nullptr ?
                    *context->GetAttrs()->GetAttrPointer<float>(0) : 0.3f;
     tiling->epsilon = context->GetAttrs()->GetAttrPointer<float>(1) != nullptr ?
-                    *context->GetAttrs()->GetAttrPointer<float>(1) : 1e-6f;
+                     *context->GetAttrs()->GetAttrPointer<float>(1) : 1e-6f;
     
     return ge::GRAPH_SUCCESS;
 }
@@ -377,7 +439,7 @@ static ge::graphStatus Tiling4Deepnorm(gert::TilingContext* context)
 #include "arch32/deepnorm_tilingkey.h"
 #include "arch32/deepnorm_kernel.h"
 
-template<typename DT_FLOAT, int R_SPLIT>
+template<typename DT_FLOAT, int TEMPLATE_TYPE, int R_SPLIT, int A0_SPLIT>
 __global__ __aicore__ void deepnorm_template(
     GM_ADDR x, GM_ADDR gx, GM_ADDR gamma, GM_ADDR beta,
     GM_ADDR mean, GM_ADDR rstd, GM_ADDR y,
@@ -385,9 +447,9 @@ __global__ __aicore__ void deepnorm_template(
 {
     GET_TILING_DATA(tiling_data, tiling);
     
-    DeepnormKernel<DT_FLOAT, R_SPLIT> kernel;
+    DeepnormKernel<DT_FLOAT, TEMPLATE_TYPE, R_SPLIT, A0_SPLIT> kernel;
     kernel.Init(x, gx, gamma, beta, mean, rstd, y, &tiling_data);
-    kernel.Process();
+   ktkernel.Process();
 }
 ```
 
@@ -436,17 +498,36 @@ GM → UB → 计算 → UB → GM
 
 | 项目 | 值/描述 |
 |-----|--------|
-| **TilingKey** | `{由 ASCENDC_TPL_SEL_PARAM 自动生成}` |
-| **触发条件** | `归约维度 R > 256` |
-| **适用场景** | 大归约维度，需要分块处理 |
+| **TilingKey** | `{TEMPLATE_TYPE=1, R_SPLIT=1, A0_SPLIT=0}` |
+| **触发条件** | `A0=1, R > R_max` |
+| **适用场景** | AR 模板，大归约维度，需要列方向分块处理 |
 
 #### 3.2.2 Host 侧 Tiling 模板参数设定
 
-与模板一类似，但 `R_SPLIT = 1`。
+```cpp
+// AR-Col-Split 模式
+TEMPLATE_TYPE = 1;
+R_SPLIT = 1;
+A0_SPLIT = 0;
+
+// 计算 chunkCols（基于 UB 容量）
+constexpr float FACTOR_CHUNK_FP32 = 12.0f;
+constexpr float FACTOR_CHUNK_FP16 = 10.5f;
+
+uint32_t chunkCols;
+if constexpr (std::is_same_v<T, float>) {
+    chunkCols = static_cast<uint32_t>((UB_SIZE * 0.9) / FACTOR_CHUNK_FP32);
+} else {
+    chunkCols = static_cast<uint32_t>((UB_SIZE * 0.9) / FACTOR_CHUNK_FP16);
+}
+chunkCols = std::min(chunkCols, R);
+
+uint32_t numChunks = (R + chunkCols - 1) / chunkCols;
+```
 
 #### 3.2.3 Kernel 侧模板实例化
 
-使用 `if constexpr (R_SPLIT == 1)` 分支，实现分块处理逻辑。
+使用 `if constexpr (TEMPLATE_TYPE == 1)` 分支，实现 AR-Col-Split 处理逻辑。
 
 #### 3.2.4 API 映射
 
@@ -470,9 +551,176 @@ GM → UB → 计算（分块）→ UB → GM
 
 | 内存区域 | 大小计算 | 说明 |
 |---------|---------|------|
-| **输入 UB** | `chunkSize * sizeof(T)` | 单次搬入 chunk 大小 |
-| **中间 UB** | `chunkSize * sizeof(float)` | 中间计算结果 |
+| **输入 UB** | `chunkCols * sizeof(T)` | 单次搬入 chunk 大小 |
+| **中间 UB** | `chunkCols * sizeof(float)` | 中间计算结果 |
 | **归约缓冲** | `a1Elements * sizeof(float)` | 存储归约结果 |
+
+### 3.3 模板三：ARA-全载（小归约维度）
+
+#### 3.3.1 TilingKey 与触发条件
+
+| 项目 | 值/描述 |
+|-----|--------|
+| **TilingKey** | `{TEMPLATE_TYPE=2, R_SPLIT=0, A0_SPLIT=0/1}` |
+| **触发条件** | `A0>1, R ≤ R_max` |
+| **适用场景** | ARA 模板，小归约维度，全载模式 |
+
+#### 3.3.2 Host 侧 Tiling 模板参数设定
+
+```cpp
+// ARA-全载模式
+TEMPLATE_TYPE = 2;
+R_SPLIT = 0;
+
+// 计算 A0Inner（三约束取最小）
+uint64_t ubPerTileBase = 4 * R * a0TileBase * sizeof(float) + tmpBufSize;
+uint64_t fixedOverhead = a0TileBase * sizeof(float) + tmpBufSize;
+
+// 约束1: UB 容量限制
+int64_t factorMax = (UB_SIZE - fixedOverhead) / ubPerTileBase;
+if (factorMax < 1) factorMax = 1;
+
+// 约束2: A0 维度限制
+int64_t a0FactorMax = (A0 + a0TileBase - 1) / a0TileBase;
+
+// 约束3: 多核负载均衡限制
+int64_t totalTilesMax = A1 * a0FactorMax;
+int64_t a0InnerMax = (totalTilesMax + blockDim - 1) / blockDim;
+
+// 取最小值
+int64_t a0Inner = std::min({a0InnerMax, factorMax, a0FactorMax});
+a0Inner = std::max(a0Inner, 1L);
+
+uint32_t tileA0Len = a0Inner * a0TileBase;
+uint32_t a0Outer = (A0 + tileA0Len - 1) / tileA0Len;
+uint32_t totalTiles = A1 * a0Outer;
+uint32_t tilesPerCore = (totalTiles + blockDim - 1) / blockDim;
+
+// A0-Split判断
+A0_SPLIT = (a0Outer > 1) ? 1 : 0;
+```
+
+#### 3.3.3 Kernel 侧模板实例化
+
+使用 `if constexpr (TEMPLATE_TYPE == 2)` 分支，实现 ARA-全载处理逻辑。
+
+#### 3.3.4 API 映射
+
+| 计算步骤 | Ascend C API | 说明 |
+|---------|-------------|------|
+| 数据搬入 | `DataCopyPad` | 处理非 32 字节对齐 |
+| 融合计算 | `Mul`, `Add` | 计算 x' = alpha * x + gx |
+| 均值计算 | `ReduceSum<T, Pattern::Reduce::RA>` | 沿行方向归约，使用 alignedCols |
+| 方差计算 | `Sub`, `Mul`, `ReduceSum<T, Pattern::Reduce::RA>` | 沿行方向归约 |
+| 逆标准差 | `Add`, `Sqrt` | 计算 rstd = sqrt(var + epsilon) |
+| 归一化 | `Sub`, `Div`, `Mul`, `Add` | 计算 y = ((x' - mean) / rstd) * gamma + beta |
+| 数据搬出 | `DataCopyPad` | 处理非 32 字节对齐 |
+
+#### 3.3.5 数据流设计
+
+```
+GM → UB → 计算 → UB → GM
+
+具体流程：
+1. DataCopyPad: GM(x, gx, gamma, beta) → UB（处理非对齐）
+2. Compute: 
+   - x' = alpha * x + gx
+   - mean = reduce_sum(x') / R（沿行方向，输出 A0 个值）
+   - var = reduce_sum((x' - mean)^2) / R（沿行方向，输出 A0 个值）
+   - rstd = sqrt(var + epsilon)
+   - y = ((x' - mean) / rstd) * gamma + beta
+3. DataCopyPad: UB(mean, rstd, y) → GM（处理非对齐）
+```
+
+#### 3.3.6 内存管理
+
+| 内存区域 | 大小计算 | 说明 |
+|---------|---------|------|
+| **输入 UB (x, gx)** | `R * tileA0Len * sizeof(T)` | 单次搬入数据块大小 |
+| **参数 UB (gamma, beta)** | `tileA0Len * sizeof(T)` | 参数数据块大小 |
+| **中间 UB (x')** | `R * tileA0Len * sizeof(float)` | 融合后的数据 |
+| **中间 UB (mean, rstd)** | `tileA0Len * sizeof(float)` | 均值和逆标准差（A0 个值） |
+| **输出 UB (y)** | `R * tileA0Len * sizeof(T)` | 归一化结果 |
+| **Workspace** | `0` | 不需要额外 workspace |
+
+### 3.4 模板四：ARA-Row-Split（大归约维度）
+
+#### 3.4.1 TilingKey 与触发条件
+
+| 项目 | 值/描述 |
+|-----|--------|
+| **TilingKey** | `{TEMPLATE_TYPE=3, R_SPLIT=1, A0_SPLIT=0/1}` |
+| **触发条件** | `A0>1, R > R_max` |
+| **适用场景** | ARA 模板，大归约维度，需要行方向分块处理 |
+
+#### 3.4.2 Host 侧 Tiling 模板参数设定
+
+```cpp
+// ARA-Row-Split 模式
+TEMPLATE_TYPE = 3;
+R_SPLIT = 1;
+
+// Step 1: R 分 chunk
+uint32_t R_chunks = (R + R_max - 1) / R_max;
+uint32_t R_chunk_size = R_max;
+uint32_t R_last_chunk_size = R - (R_chunks - 1) * R_chunk_size;
+
+// Step 2: 计算 A0Inner（基于 R_chunk_size）
+uint64_t ubPerTileBase = 2 * R_chunk_size * a0TileBase * sizeof(float) 
+                       + 4 * a0TileBase * sizeof(float) + tmpBufSize;
+uint64_t fixedOverhead = 4 * a0TileBase * sizeof(float) + tmpBufSize;
+
+int64_t factorMax = (UB_SIZE - fixedOverhead) / ubPerTileBase;
+if (factorMax < 1) factorMax = 1;
+
+int64_t a0FactorMax = (A0 + a0TileBase - 1) / a0TileBase;
+int64_t totalTilesMax = A1 * a0FactorMax;
+int64_t a0InnerMax = (totalTilesMax + blockDim - 1) / blockDim;
+
+int64_t a0Inner = std::min({a0InnerMax, factorMax, a0FactorMax});
+a0Inner = std::max(a0Inner, 1L);
+
+// Step 3: 重新计算 tmpBufSize
+uint32_t tileA0Len = a0Inner * a0TileBase;
+uint32_t alignedCols = ((tileA0Len * sizeof(float) + 31) / 32) * 32 / sizeof(float);
+
+uint32_t repeats = (R_chunk_size * alignedCols + perRepeat - 1) / perRepeat;
+uint32_t tmpBufSize = Chunk((repeats + perBlock - 1) / perBlock) * perBlock * sizeof(float);
+tmpBufSize = std::max(tmpBufSize, 4096u);
+
+// A0-Split判断
+A0_SPLIT = (a0Outer > 1) ? 1 : 0;
+```
+
+#### 3.4.3 Kernel 侧模板实例化
+
+使用 `if constexpr (TEMPLATE_TYPE == 3)` 分支，实现 ARA-Row-Split 处理逻辑。
+
+#### 3.4.4 API 映射
+
+与模板三相同，但需要分块循环处理。
+
+#### 3.4.5 数据流设计
+
+```
+GM → UB → 计算（分块）→ UB → GM
+
+具体流程：
+1. for each chunk in R:
+2.     DataCopyPad: GM(x_chunk, gx_chunk) → UB
+3.     Compute: 计算当前 chunk 的 mean 和 var
+4.     Merge: 合并各 chunk 的 mean 和 var
+5.     Compute: 计算最终的 rstd 和 y
+6. DataCopyPad: UB(mean, rstd, y) → GM
+```
+
+#### 3.4.6 内存管理
+
+| 内存区域 | 大小计算 | 说明 |
+|---------|---------|------|
+| **输入 UB** | `R_chunk_size * tileA0Len * sizeof(T)` | 单次搬入 chunk 大小 |
+| **中间 UB** | `R_chunk_size * tileA0Len * sizeof(float)` | 中间计算结果 |
+| **归约缓冲** | `tileA0Len * sizeof(float)` | 存储归约结果（A0 个值） |
 
 ## 4. Kernel 模板选择
 
@@ -498,6 +746,8 @@ GM → UB → 计算（分块）→ UB → GM
 3. 需要多个输出（mean, rstd, y）
 4. 计算逻辑复杂，需要分块处理大归约维度
 5. 类似 LayerNorm 的复杂度，需要精心设计流水线和内存管理
+6. **必须同时支持 AR 和 ARA 两种模板**，因为归约维度不确定，可能 A0=1 也可能 A0>1
+7. **必须处理非 32 字节对齐**，ARA 模板需要使用 DataCopyPad
 
 ## 5. 性能优化
 
@@ -505,11 +755,12 @@ GM → UB → 计算（分块）→ UB → GM
 
 **多核并行**：
 - 使用 `GetBlockDim()` 动态获取可用核数
-- 按照 A1 维度进行任务划分
-- 每个核处理独立的 A1 切片
+- **AR 模板**：按照 A1 维度进行任务划分，每个核处理独立的 A1 切片
+- **ARA 模板**：按照 A1 × A0Outer 进行任务划分，每个核处理独立的 (A1, A0Outer) 切片
 
 **负载均衡**：
-- 平均分配 A1 维度到各核
+- **AR 模板**：平均分配 A1 维度到各核，`rowsPerCore = ceil(A1 / blockDim)`
+- **ARA 模板**：平均分配 A1 × A0Outer 到各核，`tilesPerCore = ceil(A1 × A0Outer / blockDim)`
 - 避免核间负载不均
 
 ### 5.2 流水线设计
@@ -520,10 +771,21 @@ GM → UB → 计算（分块）→ UB → GM
 
 **流水线阶段**：
 ```
+AR 模板：
 Stage 1: GM → UB (数据搬入)
 Stage 2: UB 计算（融合、归约、归一化）
 Stage 3: UB → GM (数据搬出)
+
+ARA 模板：
+Stage 1: GM → UB (数据搬入，使用 DataCopyPad 处理非对齐)
+Stage 2: UB 计算（融合、归约、归一化，使用 alignedCols）
+Stage 3: UB → GM (数据搬出，使用 DataCopyPad 处理非对齐)
 ```
+
+**关键优化点**：
+- **ARA 模板**：必须使用 `DataCopyPad` 处理非 32 字节对齐的 A0 维度
+- **Reduce API**：ARA 模板必须使用带 Pattern 的 Reduce API（RA 模式），且 srcShape[1] 使用 alignedCols
+- **对齐处理**：所有向量化操作基于 alignedCols，写回 GM 时使用原始 a0Count
 
 ## 6. 构建命令
 
