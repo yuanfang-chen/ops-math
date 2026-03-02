@@ -109,39 +109,50 @@ deepnorm/
 
 ## 开发进度
 
-- [x] 需求分析
-- [x] 设计方案
-- [ ] 创建目录结构
-- [ ] 实现 op_host 层
-  - [ ] deepnorm_def.cpp
-  - [ ] deepnorm_infershape.cpp
-  - [ ] arch32/deepnorm_tiling_arch32.cpp
-- [ ] 实现 op_kernel 层
-  - [ ] deepnorm.cpp
-  - [ ] arch32/deepnorm_tilingdata.h
-  - [ ] arch32/deepnorm_tilingkey.h
-  - [ ] arch32/deepnorm_kernel.h
-- [ ] 实现 op_api 层
-  - [ ] aclnn_deepnorm.h
-  - [ ] aclnn_deepnorm.cpp
-  - [ ] deepnorm.h
-  - [ ] deepnorm.cpp
-- [ ] 实现 op_graph 层
-  - [ ] deepnorm_proto.h
-- [ ] 生成配置文件
-  - [ ] deepnorm_binary.json
-  - [ ] deepnorm_simplified_key.ini
-- [ ] 实现测试用例
-  - [ ] UT 测试
-  - [ ] ST 测试
-- [ ] 编写文档
-  - [ ] README.md
-  - [ ] docs/aclnnDeepnorm.md
-- [ ] 编写示例代码
-  - [ ] examples/test_aclnn_deepnorm.cpp
-  - [ ] examples/test_geir_deepnorm.cpp
-- [ ] 编译验证
-- [ ] 测试验证
+### 第一阶段：设计阶段
+- [x] 1.1 开发准备
+- [x] 1.2 需求分析
+- [x] 1.3 方案设计
+- [x] 1.4 测试设计
+
+### 第二阶段：开发阶段
+- [x] 2.1 初始化算子目录 + Phase规划
+
+#### 轨道A：算子代码开发（含UT用例）
+- [ ] Phase 1: 基础功能开发
+  - [ ] op_graph/deepnorm_proto.h
+  - [ ] op_host/deepnorm_def.cpp
+  - [ ] op_host/deepnorm_infershape.cpp
+  - [ ] op_host/arch32/deepnorm_tiling_arch32.cpp
+  - [ ] op_kernel/arch32/deepnorm_tilingkey.h
+  - [ ] op_kernel/arch32/deepnorm_tilingdata.h
+  - [ ] op_kernel/arch32/deepnorm_kernel.h
+  - [ ] op_kernel/deepnorm.cpp
+  - [ ] Phase 1 UT用例开发
+- [ ] Phase 2: 功能完善开发
+  - [ ] 完善所有模板实现
+  - [ ] 添加边界条件处理
+  - [ ] Phase 2 UT用例开发
+- [ ] Phase 3: 性能优化开发
+  - [ ] 双缓冲流水线优化
+  - [ ] 多核并行优化
+  - [ ] Phase 3 UT用例开发
+
+#### 轨道B：ST用例开发
+- [ ] Phase 1: 基础用例开发
+  - [ ] L0 门槛用例
+- [ ] Phase 2: 完善用例开发
+  - [ ] L1 功能/精度用例
+- [ ] Phase 3: 性能用例开发
+  - [ ] L1 性能用例
+
+### 第三阶段：验收阶段
+- [ ] 3.1 最终精度验收
+- [ ] 3.2 性能达标验收
+
+### 第四阶段：上库阶段
+- [ ] 4.1 代码检视
+- [ ] 4.2 开发总结
 
 ## 开发记录
 
@@ -170,3 +181,13 @@ deepnorm/
   - docs/deepnorm-testcase-20260302.csv（测试用例表）
   - docs/deepnorm-testpoint-analyze-20260302.md（测试点分析表，Markdown格式）
   - 注：Excel格式需要openpyxl模块，当前环境未安装，已提供Markdown格式替代
+- 创建完整目录结构：
+  - op_api/
+  - op_host/arch32/
+  - op_host/config/ascend910b/
+  - op_kernel/arch32/
+  - op_graph/
+  - examples/
+  - tests/ut/op_api/
+  - tests/ut/op_host/arch32/
+  - tests/st/aclnnDeepnorm/
