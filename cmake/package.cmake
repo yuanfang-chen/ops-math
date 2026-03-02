@@ -137,6 +137,7 @@ function(pack_built_in)
   )
   install(FILES ${CMAKE_SOURCE_DIR}/version.info
       DESTINATION share/info/ops_math
+      RENAME version.info
   )
   install(FILES ${CONF_FILES}
       DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/conf
