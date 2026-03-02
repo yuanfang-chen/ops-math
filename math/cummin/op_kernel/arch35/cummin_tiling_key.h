@@ -10,16 +10,15 @@
 
 /*!
  * \file cummin_regbase_tiling_key.h
- * \brief cummin_regbase_tiling_key.h declare 
+ * \brief cummin_regbase_tiling_key.h declare
  */
 
 #ifndef CUMMIN_REGBASE_TILING_KEY_H
 #define CUMMIN_REGBASE_TILING_KEY_H
 #include "ascendc/host_api/tiling/template_argument.h"
 
-#define RN_FULLY_LOAD  0
+#define RN_FULLY_LOAD 0
 #define N_FULLY_LOAD 1
 #define N_NOT_FULLY_LOAD 2
-
 
 #endif // CUMMIN_REGBASE_TILING_KEY_H

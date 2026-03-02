@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file cumsum.cc
- * \brief cumsum tiling
+ * \file cummin_tiling.h
+ * \brief cummin tiling
  */
 
 #include "cummin_tiling.h"
@@ -27,7 +27,8 @@ static constexpr int64_t UB_SLICE_FOUR = 4;
 static constexpr int64_t UB_SLICE_THREE = 3;
 static constexpr int64_t TWO_ROWS = 2;
 
-void CumminTiling::PrintCumminSplitInfo(const CumminSplitInfo& info) {
+void CumminTiling::PrintCumminSplitInfo(const CumminSplitInfo& info)
+{
     OP_LOGD(context_, "CumminSplitInfo 成员：");
     OP_LOGD(context_, "isNFullyLoad:      %ld", info.isNFullyLoad);
     OP_LOGD(context_, "splitR:            %ld", info.splitR);
@@ -40,7 +41,8 @@ void CumminTiling::PrintCumminSplitInfo(const CumminSplitInfo& info) {
     OP_LOGD(context_, "allocLength:       %ld", info.allocLength);
 }
 
-void CumminTiling::PrintCumminAll() {
+void CumminTiling::PrintCumminAll()
+{
     OP_LOGD(context_, "==================== Cummin 所有变量 ====================");
 
     OP_LOGD(context_, "基础变量：");
@@ -90,7 +92,6 @@ void CumminTiling::PrintCumminAll() {
     OP_LOGD(context_, "==========================================================");
 }
 
-
 bool CumminTiling::IsCapable()
 {
     return true;
@@ -113,7 +114,7 @@ ge::graphStatus CumminTiling::GetShapeAttrsInfo()
     // 获取输入shape和dtype
     const gert::StorageShape* shape = context_->GetInputShape(INPUT_X);
     OP_CHECK_NULL_WITH_CONTEXT(context_, shape);
-    auto xShape= shape->GetStorageShape();
+    auto xShape = shape->GetStorageShape();
     auto attrs = context_->GetAttrs();
     OP_CHECK_IF((attrs == nullptr), OP_LOGE(context_, "Get attrs Failed."), return ge::GRAPH_FAILED);
 
@@ -122,7 +123,8 @@ ge::graphStatus CumminTiling::GetShapeAttrsInfo()
 
     OP_CHECK_IF(
         (dim < -dimNum || dim >= dimNum),
-        OP_LOGE(context_, " dim must be in [%ld, %ld], dim: [%ld].", -dimNum, dimNum - 1, dim), return ge::GRAPH_FAILED);
+        OP_LOGE(context_, " dim must be in [%ld, %ld], dim: [%ld].", -dimNum, dimNum - 1, dim),
+        return ge::GRAPH_FAILED);
     dim = (dim + dimNum) % dimNum;
 
     for (int64_t i = 0; i < dim; i++) {
@@ -140,7 +142,7 @@ ge::graphStatus CumminTiling::GetShapeAttrsInfo()
     ge::DataType argminDataType = context_->GetOutputDesc(INPUT_ARGMIN)->GetDataType();
     dSize_ = ge::GetSizeByDataType(xDataType);
     argminDSize_ = ge::GetSizeByDataType(argminDataType);
-    alignedN_ = Ops::Base::CeilAlign(N , BLOCK_SIZE / dSize_);
+    alignedN_ = Ops::Base::CeilAlign(N, BLOCK_SIZE / dSize_);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -153,17 +155,16 @@ ge::graphStatus CumminTiling::DoUBSliceForM(int64_t m)
     return ge::GRAPH_SUCCESS;
 }
 
-
 ge::graphStatus CumminTiling::DoUBSliceForR(CumminSplitInfo& info, int64_t length)
 {
-    info.computeR = Ops::Base::FloorDiv(ubSize_ - alignedN_ * dSize_, Ops::Base::CeilAlign(length * dSize_, BLOCK_SIZE));
+    info.computeR =
+        Ops::Base::FloorDiv(ubSize_ - alignedN_ * dSize_, Ops::Base::CeilAlign(length * dSize_, BLOCK_SIZE));
     info.splitR = Ops::Base::CeilDiv(R, info.computeR);
     info.reservedR = R % info.computeR;
     info.computeLength = length;
     info.allocLength = Ops::Base::CeilAlign(length, BLOCK_SIZE / dSize_);
     PrintCumminSplitInfo(info);
     return ge::GRAPH_SUCCESS;
-    
 }
 
 ge::graphStatus CumminTiling::DoUBSliceForN(CumminSplitInfo& info, int64_t length)
@@ -171,7 +172,8 @@ ge::graphStatus CumminTiling::DoUBSliceForN(CumminSplitInfo& info, int64_t lengt
     int64_t ubSliceNum = UB_SLICE_FOUR;
     if (dSize_ == sizeof(int32_t))
         ubSliceNum = UB_SLICE_THREE;
-    info.computeN = Ops::Base::FloorAlign(compileInfo_->ubSize / ubSliceNum, static_cast<int64_t>(compileInfo_->vRegSize)) / dSize_;
+    info.computeN =
+        Ops::Base::FloorAlign(compileInfo_->ubSize / ubSliceNum, static_cast<int64_t>(compileInfo_->vRegSize)) / dSize_;
     info.splitN = Ops::Base::CeilDiv(length, info.computeN);
     info.reservedN = length % info.computeN;
     info.computeLength = info.computeN;
@@ -181,13 +183,14 @@ ge::graphStatus CumminTiling::DoUBSliceForN(CumminSplitInfo& info, int64_t lengt
 
 ge::graphStatus CumminTiling::DoUBSlice(CumminSplitInfo& info, int64_t length)
 {
-    int64_t ubLines = Ops::Base::FloorDiv(ubSize_ - alignedN_ * dSize_, Ops::Base::CeilAlign(length * dSize_, BLOCK_SIZE));
+    int64_t ubLines =
+        Ops::Base::FloorDiv(ubSize_ - alignedN_ * dSize_, Ops::Base::CeilAlign(length * dSize_, BLOCK_SIZE));
     // 一次处理多行N
     if (ubLines >= TWO_ROWS) {
-        info.isNFullyLoad=1;
+        info.isNFullyLoad = 1;
         DoUBSliceForR(info, length);
     } else {
-        info.isNFullyLoad=0;
+        info.isNFullyLoad = 0;
         DoUBSliceForN(info, length);
     }
     return ge::GRAPH_SUCCESS;
@@ -203,28 +206,29 @@ ge::graphStatus CumminTiling::DoOpTiling()
     tilingData_.mRowsPerCore = M / compileInfo_->coreNum;
 
     // RN
-    if (Ops::Base::FloorDiv(ubSize_ / dSize_ - alignedN_ , alignedN_ * R) >= 1) {
+    if (Ops::Base::FloorDiv(ubSize_ / dSize_ - alignedN_, alignedN_ * R) >= 1) {
         tilingKey_ = 0;
         DoUBSliceForM(tilingData_.mRowsPerCore);
-    }else{
+    } else {
         DoUBSlice(tilingData_.generalProcessInfo, N);
         tilingKey_ = 2 - tilingData_.generalProcessInfo.isNFullyLoad;
     }
-    
 
     tilingData_.reservedRows = M % compileInfo_->coreNum;
 
     // 对于R，N轴进行切分
     if (tilingData_.reservedRows > 0) {
-        tilingData_.coreNum = alignedN_ * dSize_ <= compileInfo_->vRegSize ? tilingData_.reservedRows : compileInfo_->coreNum / tilingData_.reservedRows * tilingData_.reservedRows;
+        tilingData_.coreNum = alignedN_ * dSize_ <= compileInfo_->vRegSize ?
+                                  tilingData_.reservedRows :
+                                  compileInfo_->coreNum / tilingData_.reservedRows * tilingData_.reservedRows;
         // 根据 cacheline 切分N，不足2个cacheline 不值得切分。
-        tilingData_.perGroupCoreNum = tilingData_.coreNum  / tilingData_.reservedRows;
+        tilingData_.perGroupCoreNum = tilingData_.coreNum / tilingData_.reservedRows;
         tilingData_.formerCore = N % tilingData_.perGroupCoreNum;
         tilingData_.tailCore = tilingData_.coreNum - tilingData_.formerCore;
         tilingData_.formerCoreComputeLength = N / tilingData_.perGroupCoreNum + 1;
-        tilingData_.taileCoreComputeLength = N / tilingData_.perGroupCoreNum;
+        tilingData_.tailCoreComputeLength = N / tilingData_.perGroupCoreNum;
         DoUBSlice(tilingData_.formerCoreProcessInfo, tilingData_.formerCoreComputeLength);
-        DoUBSlice(tilingData_.tailCoreProcessInfo, tilingData_.taileCoreComputeLength);
+        DoUBSlice(tilingData_.tailCoreProcessInfo, tilingData_.tailCoreComputeLength);
     }
     blockDim_ = tilingData_.mRowsPerCore > 0 ? compileInfo_->coreNum : tilingData_.coreNum;
     return ge::GRAPH_SUCCESS;
@@ -246,8 +250,6 @@ ge::graphStatus CumminTiling::GetWorkspaceSize()
     workspaceSize_ = 0;
     return ge::GRAPH_SUCCESS;
 }
-
-
 
 // 7、保存Tiling数据
 ge::graphStatus CumminTiling::PostTiling()
@@ -302,8 +304,7 @@ static ge::graphStatus TilingPrepare4CumminAscendc(gert::TilingParseContext* con
 
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF(
-        (compileInfo->coreNum <= 0), OP_LOGE(context->GetNodeName(), "core num is negative."),
-        return ge::GRAPH_FAILED);
+        (compileInfo->coreNum <= 0), OP_LOGE(context->GetNodeName(), "core num is negative."), return ge::GRAPH_FAILED);
 
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);

@@ -17,8 +17,8 @@
 #define CUMMIN_STRUCT_H
 
 #pragma pack(push, 8)
-struct CumminSplitInfo{
-    int64_t isNFullyLoad;   // N是否可以全载
+struct CumminSplitInfo {
+    int64_t isNFullyLoad; // N是否可以全载
 
     int64_t splitR;    //分批次数
     int64_t reservedR; //剩余搬入行数
@@ -26,10 +26,10 @@ struct CumminSplitInfo{
 
     int64_t splitN;
     int64_t reservedN;
-    int64_t computeN; 
+    int64_t computeN;
 
     int64_t computeLength; //单次计算长度
-    int64_t allocLength;  //单次计算分配空间长度
+    int64_t allocLength;   //单次计算分配空间长度
 };
 
 struct CumminRegbaseTilingData {
@@ -40,7 +40,7 @@ struct CumminRegbaseTilingData {
     int64_t formerCore;
     int64_t tailCore;
     int64_t formerCoreComputeLength;
-    int64_t taileCoreComputeLength;
+    int64_t tailCoreComputeLength;
     int64_t coreNum;
     int64_t perGroupCoreNum;
     int64_t reservedRows;

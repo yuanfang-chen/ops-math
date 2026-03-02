@@ -42,18 +42,19 @@ public:
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR argmin);
     static __aicore__ inline void InsertSync(const HardEvent& event);
 
-    __aicore__ inline void CopyIn(
-        LocalTensor<T>& tensor, uint16_t copyRows, uint32_t dataNum, int64_t xOffset);
+    __aicore__ inline void CopyIn(LocalTensor<T>& tensor, uint16_t copyRows, uint32_t dataNum, int64_t xOffset);
 
     template <typename C>
     __aicore__ inline void CopyOut(
         GlobalTensor<C>& gm, LocalTensor<C>& tensor, uint16_t copyRows, uint32_t dataNum, int64_t offset);
-    
+
     __aicore__ inline void ComputeM();
     __aicore__ inline void ComputeR(CumminSplitInfo info);
     __aicore__ inline void ComputeN(CumminSplitInfo info);
     __aicore__ inline void ComputeReservedM(GM_ADDR x, GM_ADDR y, GM_ADDR argmin);
-    __aicore__ inline void DoCompare(LocalTensor<int32_t>& argminTensor, int64_t computeTimes, int64_t offset, int64_t regComputeTimes, uint32_t reservedRegComputeTimes, int32_t duplicate);
+    __aicore__ inline void DoCompare(
+        LocalTensor<int32_t>& argminTensor, int64_t computeTimes, int64_t offset, int64_t regComputeTimes,
+        uint32_t reservedRegComputeTimes, int32_t duplicate);
 
 public:
     TPipe& tpipe;
@@ -105,7 +106,8 @@ __aicore__ inline void Cummin<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR argmin)
     perGroupCoreNum = tiling.perGroupCoreNum;
     M = tiling.M;
     N = tiling.N;
-    R = tiling.R;;
+    R = tiling.R;
+    ;
 
     AlignedN = ops::CeilAlign(N, static_cast<int64_t>(BLOCK_SIZE / dSize));
 
@@ -118,18 +120,19 @@ __aicore__ inline void Cummin<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR argmin)
 
     if (blockId < corenum && blockId % perGroupCoreNum < tiling.formerCore) {
         resevedMgeneralProcessInfo = tiling.formerCoreProcessInfo;
-        gmOffset = blockCount * mRowsPerCore * R * N + (blockId / perGroupCoreNum) * R * N + (blockId % perGroupCoreNum) * tiling.formerCoreComputeLength;
+        gmOffset = blockCount * mRowsPerCore * R * N + (blockId / perGroupCoreNum) * R * N +
+                   (blockId % perGroupCoreNum) * tiling.formerCoreComputeLength;
         computeLength = tiling.formerCoreComputeLength;
-        
+
     } else {
         resevedMgeneralProcessInfo = tiling.tailCoreProcessInfo;
-        gmOffset = blockCount * mRowsPerCore * R * N + (blockId / perGroupCoreNum) * R * N + (blockId % perGroupCoreNum) * tiling.taileCoreComputeLength + tiling.formerCore;
+        gmOffset = blockCount * mRowsPerCore * R * N + (blockId / perGroupCoreNum) * R * N +
+                   (blockId % perGroupCoreNum) * tiling.taileCoreComputeLength + tiling.formerCore;
         computeLength = tiling.taileCoreComputeLength;
-        
     }
 
     auto offset = blockId * mRowsPerCore * N * R;
-    InitGMBuffers(x,y,argmin,offset);
+    InitGMBuffers(x, y, argmin, offset);
 }
 
 template <typename T>
@@ -154,7 +157,6 @@ __aicore__ inline void Cummin<T>::InitBuffers(int64_t yBufferSize, int64_t rows,
         tpipe.InitBuffer(argminQue, BUFFER_NUM, yBufferSize * rows * sizeof(int32_t));
         argminTensor = argminQue.AllocTensor<int32_t>();
     }
-
 }
 
 template <typename T>
@@ -188,8 +190,7 @@ static __aicore__ inline void Cummin<T>::InsertSync(const HardEvent& event)
 }
 
 template <typename T>
-__aicore__ inline void Cummin<T>::CopyIn(
-    LocalTensor<T>& tensor, uint16_t copyRows, uint32_t dataNum, int64_t xOffset)
+__aicore__ inline void Cummin<T>::CopyIn(LocalTensor<T>& tensor, uint16_t copyRows, uint32_t dataNum, int64_t xOffset)
 {
     InsertSync(HardEvent::MTE3_MTE2);
     DataCopyPadExtParams<T> dataCopyPadExtParams = {false, 0, 0, 0};
@@ -216,7 +217,7 @@ __aicore__ inline void Cummin<T>::ComputeM()
     InitBuffers(AlignedN, computeM * R, true);
     allocLength = AlignedN;
     auto rows = computeM;
-    auto regComputeTimes = ops::CeilDiv(AlignedN, static_cast<int64_t>(VREGTENSOR_SIZE/dSize));
+    auto regComputeTimes = ops::CeilDiv(AlignedN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
     auto reservedRegComputeTimes = AlignedN % regTensorPerComputeLength;
 
     for (auto i = 0; i < splitM; i++) {
@@ -226,15 +227,15 @@ __aicore__ inline void Cummin<T>::ComputeM()
 
         auto offset = i * R * N * computeM;
         CopyIn(yTensor, static_cast<uint16_t>(rows * R), N, offset);
-        
+
         for (auto j = 0; j < rows; j++) {
             DataCopy(tmpXTensor, yTensor[j * R * AlignedN], AlignedN);
-            
+
             auto dupLen = ops::CeilAlign(AlignedN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
             Duplicate<int32_t>(tmpArgminTensor, 0, dupLen);
             Duplicate<int32_t>(argminTensor[j * R * AlignedN], 0, dupLen);
 
-            DoCompare(argminTensor, R-1, j * R * AlignedN + AlignedN, regComputeTimes,reservedRegComputeTimes, 1);
+            DoCompare(argminTensor, R - 1, j * R * AlignedN + AlignedN, regComputeTimes, reservedRegComputeTimes, 1);
         }
         CopyOut(yGm, yTensor, R * rows, N, offset);
         CopyOut(argminGm, argminTensor, R * rows, N, offset);
@@ -247,27 +248,26 @@ __aicore__ inline void Cummin<T>::ComputeR(CumminSplitInfo info)
     InitBuffers(info.allocLength, info.computeR, true);
     allocLength = info.allocLength;
 
-    auto regComputeTimes = ops::CeilDiv(info.allocLength, static_cast<int64_t>(VREGTENSOR_SIZE/dSize));
+    auto regComputeTimes = ops::CeilDiv(info.allocLength, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
     auto reservedRegComputeTimes = info.allocLength % regTensorPerComputeLength;
 
     for (auto i = 0; i < mRowsPerCore; i++) {
-
         auto rows = info.computeR;
         for (auto j = 0; j < info.splitR; j++) {
             if (j == info.splitR - 1 && info.reservedR > 0) {
                 rows = info.reservedR;
             }
-            
+
             auto offset = i * R * N + j * info.computeR * N;
             CopyIn(yTensor, static_cast<uint16_t>(rows), info.computeLength, offset);
-            
+
             if (j == 0) {
                 auto dupLen = ops::CeilAlign(info.allocLength, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
                 DataCopy(tmpXTensor, yTensor, info.allocLength);
                 Duplicate<int32_t>(argminTensor, 0, dupLen);
                 Duplicate<int32_t>(tmpArgminTensor, 0, dupLen);
             }
-            
+
             DoCompare(argminTensor, rows, 0, regComputeTimes, reservedRegComputeTimes, j * info.computeR);
 
             CopyOut(yGm, yTensor, rows, info.computeLength, offset);
@@ -276,14 +276,12 @@ __aicore__ inline void Cummin<T>::ComputeR(CumminSplitInfo info)
     }
 }
 
-
-
 template <typename T>
 __aicore__ inline void Cummin<T>::ComputeN(CumminSplitInfo info)
 {
     InitBuffers(info.computeN, 1, false);
     allocLength = info.computeN;
-    
+
     for (auto i = 0; i < mRowsPerCore; i++) {
         auto length = info.computeN;
         auto regComputeTimes = ops::CeilDiv(info.computeN, static_cast<int64_t>(VREGTENSOR_SIZE / dSize));
@@ -299,7 +297,8 @@ __aicore__ inline void Cummin<T>::ComputeN(CumminSplitInfo info)
                 auto offset = i * R * N + j * info.computeN + k * N;
                 if (k == 0) {
                     CopyIn(tmpXTensor, static_cast<uint16_t>(1), length, offset);
-                    Duplicate<int32_t>(tmpArgminTensor, 0, ops::CeilAlign(length, static_cast<int64_t>(VREGTENSOR_SIZE / dSize)));
+                    Duplicate<int32_t>(
+                        tmpArgminTensor, 0, ops::CeilAlign(length, static_cast<int64_t>(VREGTENSOR_SIZE / dSize)));
                     CopyOut(yGm, tmpXTensor, 1, length, offset);
                     CopyOut(argminGm, tmpArgminTensor, 1, length, offset);
                     continue;
@@ -316,7 +315,7 @@ __aicore__ inline void Cummin<T>::ComputeN(CumminSplitInfo info)
 template <typename T>
 __aicore__ inline void Cummin<T>::ComputeReservedM(GM_ADDR x, GM_ADDR y, GM_ADDR argmin)
 {
-    InitGMBuffers(x,y,argmin,gmOffset);
+    InitGMBuffers(x, y, argmin, gmOffset);
     tpipe.Reset();
     stride = N - computeLength;
     mRowsPerCore = 1;
@@ -330,13 +329,14 @@ __aicore__ inline void Cummin<T>::ComputeReservedM(GM_ADDR x, GM_ADDR y, GM_ADDR
 }
 
 template <typename T>
-__aicore__ inline void Cummin<T>::DoCompare(LocalTensor<int32_t>& argminTensor,
-    int64_t computeTimes, int64_t offset, int64_t regComputeTimes,uint32_t reservedRegComputeTimes,int32_t duplicate)
+__aicore__ inline void Cummin<T>::DoCompare(
+    LocalTensor<int32_t>& argminTensor, int64_t computeTimes, int64_t offset, int64_t regComputeTimes,
+    uint32_t reservedRegComputeTimes, int32_t duplicate)
 {
     __VEC_SCOPE__
     {
         __local_mem__ T* selectXAddr = (__local_mem__ T*)tmpXTensor.GetPhyAddr();
-        __local_mem__ int32_t* selectargminAddr = (__local_mem__ int32_t*)tmpArgminTensor.GetPhyAddr() ;
+        __local_mem__ int32_t* selectargminAddr = (__local_mem__ int32_t*)tmpArgminTensor.GetPhyAddr();
         __local_mem__ T* yAddr = (__local_mem__ T*)yTensor.GetPhyAddr() + offset;
         __local_mem__ int32_t* argminAddr = (__local_mem__ int32_t*)argminTensor.GetPhyAddr() + offset;
 
@@ -345,11 +345,12 @@ __aicore__ inline void Cummin<T>::DoCompare(LocalTensor<int32_t>& argminTensor,
             MicroAPI::RegTensor<T> yReg;
             MicroAPI::RegTensor<int32_t> argminReg;
             MicroAPI::RegTensor<int32_t> dupReg;
-            AscendC::MicroAPI::MaskReg yMaskReg = AscendC::MicroAPI::CreateMask<T, AscendC::MicroAPI::MaskPattern::ALL>();
+            AscendC::MicroAPI::MaskReg yMaskReg =
+                AscendC::MicroAPI::CreateMask<T, AscendC::MicroAPI::MaskPattern::ALL>();
 
             AscendC::MicroAPI::MaskReg cmpReg;
             for (int i = 0; i < regComputeTimes; i++) {
-                if(i == regComputeTimes - 1 && reservedRegComputeTimes != 0 ) {
+                if (i == regComputeTimes - 1 && reservedRegComputeTimes != 0) {
                     yMaskReg = MicroAPI::UpdateMask<T>(reservedRegComputeTimes);
                 }
                 int64_t tmpOffset = i * VREGTENSOR_SIZE / dSize;
@@ -372,6 +373,6 @@ __aicore__ inline void Cummin<T>::DoCompare(LocalTensor<int32_t>& argminTensor,
     }
 }
 
-} // namespace Cummin
+} // namespace CumminRegbase
 
 #endif
