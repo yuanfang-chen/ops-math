@@ -141,6 +141,8 @@ aclnnStatus aclnnLinalgQrGetWorkspaceSize(const aclTensor *self, int64_t mode, a
     if (selfContiguous->GetDataType() == op::DataType::DT_FLOAT16) {
         // AICPU does not support with fp16 input
         selfContiguous = l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
+        OP_LOGI("test jlm 111");
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
     // 调用QR算子Kernel
     auto some = (mode == REDUCE_COMPLETE) ? false : true;
@@ -150,24 +152,30 @@ aclnnStatus aclnnLinalgQrGetWorkspaceSize(const aclTensor *self, int64_t mode, a
     auto resultQ = std::get<0>(outArray);
     auto resultR = std::get<1>(outArray);
     CHECK_RET(resultQ != nullptr && resultR != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    OP_LOGI("test jlm 222");
 
     // 固定写法，将计算结果转换成输出out的数据类型
     auto castOutQ = l0op::Cast(resultQ, Q->GetDataType(), uniqueExecutor.get());
     CHECK_RET(castOutQ != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    OP_LOGI("test jlm 333");
     auto castOutR = l0op::Cast(resultR, R->GetDataType(), uniqueExecutor.get());
     CHECK_RET(castOutR != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    OP_LOGI("test jlm 444");
 
     // 固定写法，将计算结果拷贝到输出q, r上，可能是非连续的tensor
     if (mode != REDUCE_R) {
         auto viewCopyResultQ = l0op::ViewCopy(castOutQ, Q, uniqueExecutor.get());
         CHECK_RET(viewCopyResultQ != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        OP_LOGI("test jlm 555");
     }
     auto viewCopyResultR = l0op::ViewCopy(castOutR, R, uniqueExecutor.get());
     CHECK_RET(viewCopyResultR != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    OP_LOGI("test jlm 666");
 
     // 固定写法，获取计算过程中需要使用的workspace大小
     *workspaceSize = uniqueExecutor->GetWorkspaceSize();
     uniqueExecutor.ReleaseTo(executor);
+    OP_LOGI("test jlm 777");
     return ACLNN_SUCCESS;
 }
 
