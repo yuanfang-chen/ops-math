@@ -165,13 +165,13 @@ def create_softlink(source, target) -> bool:
         cmd = 'rm -f {}'.format(target)
         status, output = subprocess.getstatusoutput(cmd)
         if status != 0:
-            CommLog.cilog_error("rm -f %s failed, %s", target, output)
+            CommLog.cilog_error("Error: rm -f %s failed, %s", target, output)
             return False
     if os.path.is_dir(target):
         CommLog.cilog_warning("Warning: %s is already a directory, skipping soft link creation.", target)
         return True
     if not os.path.exists(link_target_path):
-        os.makedirs(link_target_path)\
+        os.makedirs(link_target_path)
     tmp_dir = os.getcwd()
     os.chdir(link_target_path)
     os.symlink(relative_path, link_target_name) 
