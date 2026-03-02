@@ -47,6 +47,7 @@ operator_group_1:
   - dynamic_partition
   - equal
   - exp
+  - expand
   - exp_segsum_grad
   - eye
   - floor
@@ -55,6 +56,7 @@ operator_group_1:
   - fused_mul_add_n
   - gcd
   - greater
+  - ger
   - greater_equal
   - grouped_bias_add_grad
   - histogram_v2
@@ -147,6 +149,7 @@ operator_group_5:
   - masked_fill
   - masked_select_v3
   - matrix_diag
+  - matrix_set_diag
   - im2col
   - mem_set
   - mem_set_v2
@@ -172,6 +175,8 @@ operator_group_5:
   - unpack
   - zeros_like
   - drop_out_do_mask
+  - drop_out_do_mask_v3
+  - drop_out_do_mask_v3_d
   - drop_out_v3
   - random_standard_normal_v2
   - random_uniform_v2
