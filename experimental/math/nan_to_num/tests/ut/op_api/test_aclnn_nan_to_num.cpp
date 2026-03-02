@@ -45,7 +45,7 @@ TEST_F(l2_nan_to_num_test, case_01_float)
     float neginf = -1.0;
     auto outDesc = TensorDesc({2, 2}, ACL_FLOAT, ACL_FORMAT_ND);
 
-    auto ut = OP_API_UT(aclnnNanToNum, INPUT(selfDesc), OUTPUT(outDesc),ATTR(nan, posinf, neginf));
+    auto ut = OP_API_UT(aclnnNanToNum, INPUT(selfDesc, nan, posinf, neginf), OUTPUT(outDesc));
 
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
