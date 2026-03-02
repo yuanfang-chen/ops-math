@@ -141,7 +141,7 @@ function(gen_opgraph_symbol)
     )
   install(
     DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/include/es_math
-    DESTINATION ${VERSION_INFO_INSTALL_DIR}/include/es_math
+    DESTINATION ${VERSION_INFO_INSTALL_DIR}/include/es
     OPTIONAL
     )
   install(
