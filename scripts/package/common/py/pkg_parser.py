@@ -31,9 +31,9 @@ from .utils import pkg_utils
 from .filelist import FileItem, FileList, fill_is_common_path
 from .utils.pkg_utils import (
     ContainAsteriskError, FAIL, BLOCK_CONFIG_PATH,
-    BlockConfigError, EnvNotSupported, IllegalVersionDir, 
+    BlockConfigError, EnvNotSupported, IllegalVersionDir,
     MultiPkgModError, MultiPkgSoftlinkError, PackageError,
-    ParseOsArchError, PkgInnerSoftlinkError, config_feature_to_set,
+    ParseOsArchError, PkgInnerSoftlinkNotAllowed, config_feature_to_set,
     flatten, star_pipe, merge_dict, yield_if
 )
 from .utils.funcbase import constant, dispatch, invoke, pipe, star_apply
@@ -140,14 +140,14 @@ class FileInfoParsedResult(NamedTuple):
 
 class PkgMod(NamedTuple):
     """包内文件权限。"""
-    path:str
-    mod:int   
+    path: str
+    mod: int  
 
 
 class PkgSoftlink(NamedTuple):
     """包内软链接。"""
-    dst_path:str
-    src_path:int 
+    dst_path: str
+    src_path: str
 
 
 class BlockConfig(NamedTuple):
@@ -158,7 +158,7 @@ class BlockConfig(NamedTuple):
     expand_content_list: List[Dict]
     package_content_list: List[Dict]
     pkg_mods: List[PkgMod]
-    pkg_softlinks:List[PkgSoftlink]
+    pkg_softlinks: List[PkgSoftlink]
     generate_infos: List[GenerateInfo]
 
 
@@ -641,7 +641,7 @@ def evaluate_info(info: Dict[str, str],
 
     def split_pkg_softlink(key: str, value: str) -> Tuple[str, str]:
         if key == 'pkg_softlink':
-            return key, value.upper(';')
+            return key, value.split(';')
         return key, value
 
     def upper_value(key: str, value: str) -> Tuple[str, str]:
@@ -713,7 +713,7 @@ def parse_dir_info_elements(loaded_block: LoadedBlockElement,
 
 def get_target_name(target_conf) -> str:
     """获取目标名。"""
-    rename=target_conf.get('rename')
+    rename = target_conf.get('rename')
     if rename:
         return rename
 
@@ -867,8 +867,8 @@ def deal_with_copy_all(file_info: FileInfo, package_attr: PackageAttr):
     """处理copy_all选项。"""
     if not package_attr.get('copy_all'):
         return
-    if file_info.get('pkg_ineer_softlink'):
-        raise PkgIneerSoftlinkNotAllowed(file_info)
+    if file_info.get('pkg_inner_softlink'):
+        raise PkgInnerSoftlinkNotAllowed(file_info)
     file_info['dst_path'] = file_info['install_path']
     if file_info.get('install_softlink'):
         file_info['pkg_softlink'] = file_info['install_softlink'].split(';')
@@ -879,7 +879,7 @@ def deal_with_copy_all(file_info: FileInfo, package_attr: PackageAttr):
 def expand_file_info(parsed_result: FileInfoParsedResult,
                      use_move: bool,
                      get_dst_target_func: Callable[[FileInfo], str],
-                     env : ParseEnv) -> FileInfoParsedResult:
+                     env: ParseEnv) -> FileInfoParsedResult:
     """展开FileInfoParsedResult中的目录。"""
     deal_with_copy_all(parsed_result.file_info, env.package_attr)
 
@@ -971,20 +971,20 @@ def get_path_infos(pkg_ele: ET.Element,
             partial(map, partial(merge_dict, default_config)),
             partial(
                 map,
-                partial(evaluate_info, load_block=load_block, env_dict=env.env_dict, pkg=True)
+                partial(evaluate_info, loaded_block=loaded_block, env_dict=env.env_dict, pkg=True)
             ),
         ),
         pkg_ele
     )
 
 
-def get_path_infos_by_eles(pkg_ele: ET.Element,
+def get_path_infos_by_eles(pkg_eles: ET.Element,
                            default_config: Dict[str, str],
                            loaded_block: LoadedBlockElement,
                            env: ParseEnv) -> List[Dict[str, str]]:
     """根据节点列表获取路径信息。"""               
     return flatten([
-        get_path_infos(pkg_ele, default_config, load_block, env)
+        get_path_infos(pkg_ele, default_config, loaded_block, env)
         for pkg_ele in pkg_eles
     ])
 
@@ -1005,7 +1005,7 @@ def parse_pkg_softlinks(path_infos: List[Dict[str, str]]) -> List[PkgSoftlink]:
     return [
         PkgSoftlink(
             dst_path=path_info['value'],
-            src_path=path_info['src_path']
+            src_path=path_info['src_path'],
         )
         for path_info in path_infos
     ]
@@ -1063,7 +1063,7 @@ def parse_block_config(loaded_block: LoadedBlockElement,
     get_path_infos_func = partial(
         get_path_infos_by_eles,
         default_config=default_config,
-        loaded_block=load_block
+        loaded_block=loaded_block
         env=parse_env
     )
 
