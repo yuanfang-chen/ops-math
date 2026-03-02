@@ -204,7 +204,7 @@ aclnnStatus aclnnInplaceNormalGetWorkspaceSize(
         auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
         if (selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Cpu算子)
-            auto computeOut =
+            computeOut =
                 l0op::StatelessRandomNormalV3(selfContiguous, keyArr, counterArr, algTensor, uniqueExecutor.get());
         } else {
             // 调用normal_算子kernel function(AI Cpu算子)
@@ -308,7 +308,7 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
         auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
         if (selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Cpu算子)
-            auto computeOut =
+            computeOut =
                 l0op::StatelessRandomNormalV3(selfContiguous, keyArr, counterArr, algTensor, uniqueExecutor.get());
         } else {
             // 调用normal_算子kernel function(AI Cpu算子)
