@@ -56,6 +56,17 @@ function(pack_custom)
       DESTINATION ${ES_LIB_INSTALL_DIR}
       OPTIONAL
     )
+    # opp_install.sh 从 ops_math/es_packages/ 读取并安装到 ${CANN_INSTALL_PATH}/cann/opp/history_registry/math
+    install(
+      FILES ${CMAKE_BINARY_DIR}/es_packages/index.json
+      DESTINATION ops_math/es_packages
+      OPTIONAL
+    )
+    install(
+      DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/registry
+      DESTINATION ops_math/es_packages
+      OPTIONAL
+    )
   endif()
   if (TARGET cust_opmaster)
     npu_op_package_add(${PACK_CUSTOM_NAME}
