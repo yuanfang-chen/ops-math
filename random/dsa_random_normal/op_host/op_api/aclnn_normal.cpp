@@ -292,7 +292,41 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
         computeOut = l0op::DSARandomNormalTensor(
             inputShapeArray, seedTensor, concatTensor, meanScalar, stdScalar, uniqueExecutor.get());
     } else {
-        
+        // 设置算法序号 int64_t -> scalar -> tensor
+        int64_t alg = 1;
+        auto algScalar = (uniqueExecutor.get())->AllocScalar((void*)&alg, DataType::DT_INT32);
+        const aclTensor* algTensor = (uniqueExecutor.get())->ConvertToTensor(algScalar, op::ToOpDataType(ACL_INT32));
+
+        // seed转化为key
+        auto seed = seedTensor->GetData();
+        FVector<int64_t, op::MAX_DIM_NUM> key_vec = {seed};
+        auto keyArr = (uniqueExecutor.get())->AllocIntArray(key_vec.data(), key_vec.size());
+
+        // offset转化为counter
+        auto offset = offsetTensor->GetData();
+        FVector<int64_t, op::MAX_DIM_NUM> counter_vec = {0, offset};
+        auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
+        if (selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
+            // 调用normal_算子kernel function(AI Cpu算子)
+            auto computeOut =
+                l0op::StatelessRandomNormalV3(selfContiguous, keyArr, counterArr, algTensor, uniqueExecutor.get());
+        } else {
+            // 调用normal_算子kernel function(AI Cpu算子)
+            auto stateLessOut =
+                l0op::StatelessRandomNormalV2(selfContiguous, keyArr, counterArr, algTensor, uniqueExecutor.get());
+            CHECK_RET(stateLessOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+            // 调用mul_算子kernel function(AI Core算子), 将float -> stdScalar -> stdTensor类型
+            auto stdScalar = (uniqueExecutor.get())->AllocScalar(std);
+            auto stdTensor = (uniqueExecutor.get())->ConvertToTensor(stdScalar, selfContiguous->GetDataType());
+            auto mulOut = l0op::Mul(stateLessOut, stdTensor, uniqueExecutor.get());
+            CHECK_RET(mulOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+            // 调用add_算子kernel function(AI Core算子)， 将float -> meanScalar -> meanTensor类型
+            auto meanScalar = (uniqueExecutor.get())->AllocScalar(mean);
+            auto meanTensor = (uniqueExecutor.get())->ConvertToTensor(meanScalar, selfContiguous->GetDataType());
+            computeOut = l0op::Add(mulOut, meanTensor, uniqueExecutor.get());
+        }
     }
     CHECK_RET(computeOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
