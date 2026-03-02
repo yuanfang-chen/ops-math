@@ -36,13 +36,14 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
 
   <table>
   <tr>
-  <th style="width:170px">参数名</th>
+  <th style="width:211px">参数名</th>
   <th style="width:120px">输入/输出</th>
-  <th style="width:450px">描述</th>
-  <th style="width:450px">使用说明</th>
-  <th style="width:212px">数据类型</th>
-  <th style="width:100px">数据格式</th>
-  <th style="width:100px">维度（shape）</th>
+  <th style="width:266px">描述</th>
+  <th style="width:308px">使用说明</th>
+  <th style="width:240px">数据类型</th>
+  <th style="width:110px">数据格式</th>
+  <th style="width:150px">维度（shape）</th>
+  <th style="width:145px">非连续Tensor</th>
   </tr>
   <tr>
   <td>tensorShape（aclIntArray*）</td>
@@ -50,6 +51,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
   <td>用于表达该次Convolution载入权重矩阵的Shape.</td>
   <td>仅支持NCHW格式的4维shape，且各维度需&gt;=0。支持空Tensor，返回weightTensorSize为0。</td>
   <td>INT64</td>
+  <td>-</td>
   <td>-</td>
   <td>-</td>
   </tr>
@@ -61,6 +63,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
   <td>BOOL</td>
   <td>-</td>
   <td>-</td>
+  <td>-</td>
   </tr>
   <tr>
   <td>groups（int64_t）</td>
@@ -70,12 +73,14 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
   <td>INT64</td>
   <td>-</td>
   <td>-</td>
+  <td>-</td>
   </tr>
   <tr>
   <td>dataType（aclDataType）</td>
   <td>输入</td>
   <td>表示转换后weight的数据类型。</td>
   <td>仅支持ACL_FLOAT16。</td>
+  <td>-</td>
   <td>-</td>
   <td>-</td>
   <td>-</td>
@@ -88,6 +93,7 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
   <td>INT64</td>
   <td>-</td>
   <td>-</td>
+  <td>-</td>
   </tr>
   </table>
 
@@ -95,24 +101,32 @@ aclnnStatus aclnnCalculateConvolutionWeightSize(
 
   `aclnnStatus`：返回状态码，具体参见 <a href="../../../docs/context/aclnn返回码.md">aclnn 返回码</a>。
 
-  一段接口完成入参校验，出现以下场景时报错：
+  第一段接口完成入参校验，出现以下场景时报错：
 
-  <table>
-  <tr>
-  <td align="center">返回值</td>
-  <td align="center">错误码</td>
-  <td align="center">描述</td>
-  </tr>
-  <tr>
-  <td align="left">ACLNN_ERR_PARAM_NULLPTR</td>
-  <td align="left">161001</td>
-  <td align="left">输入是空指针。</td>
-  </tr>
-  <tr>
-  <td align="left">ACLNN_ERR_PARAM_INVALID</td>
-  <td align="left">161002</td>
-  <td align="left">输入shape校验失败或其他输入不符合预期。</td>
-  </tr>
+  </style>
+  <table class="tg" style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 136px">
+  <col style="width: 723px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th class="tg-0pky">返回值</th>
+      <th class="tg-0pky">错误码</th>
+      <th class="tg-0pky">描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
+      <td class="tg-0pky">161001</td>
+      <td class="tg-0pky">输入是空指针。</td>
+    </tr>
+    <tr>
+      <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
+      <td class="tg-0pky">161002</td>
+      <td class="tg-0pky">输入shape校验失败或其他输入不符合预期。</td>
+    </tr>
+  </tbody>
   </table>
 
 ## 约束说明

@@ -21,15 +21,15 @@
 
   - out tensor的shape推导公式：
     $$
-    \begin{align}
-    \\ &假设输入self的shape为：
+    \begin{aligned}
+    &假设输入self的shape为：
     \\ &[dim0_{in},dim1_{in}, dim2_{in}, dim3_{in}]
-    \\ &假设pad  = 
+    &假设pad  = 
     \\ &dim3_{begin},dim3_{end},
     \\ &dim2_{begin},dim2_{end},
     \\ &dim1_{begin},dim1_{end},
     \\ &dim0_{begin},dim0_{end} 
-    \end{align}
+    \end{aligned}
     $$
     $$
     \begin{aligned}
@@ -88,14 +88,14 @@
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1357px"><colgroup>
-  <col style="width: 142px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
   <col style="width: 120px">
-  <col style="width: 227px">
-  <col style="width: 247px">
-  <col style="width: 270px">
-  <col style="width: 120px">
-  <col style="width: 160px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -183,10 +183,10 @@
 
     第一段接口完成入参校验，出现以下场景时报错：
 
-    <table style="undefined;table-layout: fixed; width: 1244px"><colgroup>
-    <col style="width: 277px">
-    <col style="width: 133px">
-    <col style="width: 834px">
+    <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+    <col style="width: 291px">
+    <col style="width: 135px">
+    <col style="width: 723px">
     </colgroup>
     <thead>
       <tr>
@@ -238,10 +238,10 @@
 ## aclnnConstantPadNd
 
 - **参数说明**
-  <table style="undefined;table-layout: fixed; width: 1241px"><colgroup>
-  <col style="width: 198px">
-  <col style="width: 162px">
-  <col style="width: 881px">
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 833px">
   </colgroup>
   <thead>
     <tr>

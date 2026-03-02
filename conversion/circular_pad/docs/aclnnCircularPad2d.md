@@ -56,11 +56,11 @@ aclnnStatus aclnnCircularPad2d(
 ## aclnnCircularPad2dGetWorkspaceSize
 
 - **参数说明**
-    <table style="undefined;table-layout: fixed; width: 1507px"><colgroup>
+    <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 147px">
   <col style="width: 120px">
   <col style="width: 227px">
-  <col style="width: 257px">
+  <col style="width: 300px">
   <col style="width: 270px">
   <col style="width: 122px">
   <col style="width: 160px">
@@ -135,10 +135,10 @@ aclnnStatus aclnnCircularPad2d(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
-     <table style="undefined;table-layout: fixed; width: 1218px"><colgroup>
-  <col style="width: 276px">
-  <col style="width: 132px">
-  <col style="width: 832px">
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 723px">
   </colgroup>
   <thead>
     <tr>
@@ -181,10 +181,10 @@ aclnnStatus aclnnCircularPad2d(
 ## aclnnCircularPad2d
 
 - **参数说明**
-  <table style="undefined;table-layout: fixed; width: 1117px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 882px">
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 833px">
   </colgroup>
   <thead>
     <tr>

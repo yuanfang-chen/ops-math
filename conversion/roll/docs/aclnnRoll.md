@@ -58,15 +58,15 @@ aclnnStatus aclnnRoll(
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1629px"><colgroup>
-  <col style="width: 133px">
-  <col style="width: 122px">
-  <col style="width: 226px">
-  <col style="width: 387px">
-  <col style="width: 323px">
-  <col style="width: 127px">
-  <col style="width: 163px">
-  <col style="width: 148px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
@@ -146,10 +146,10 @@ aclnnStatus aclnnRoll(
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-  <table style="undefined;table-layout: fixed; width: 1283px"><colgroup>
-  <col style="width: 285px">
-  <col style="width: 146px">
-  <col style="width: 852px">
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 723px">
   </colgroup>
   <thead>
     <tr>
@@ -193,10 +193,10 @@ aclnnStatus aclnnRoll(
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1126px"><colgroup>
-  <col style="width: 141px">
-  <col style="width: 140px">
-  <col style="width: 845px">
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 833px">
   </colgroup>
   <thead>
     <tr>

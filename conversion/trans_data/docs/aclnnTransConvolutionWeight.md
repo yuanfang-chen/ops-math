@@ -45,14 +45,14 @@ aclnnStatus aclnnTransConvolutionWeight(
 
   <table>
   <tr>
-  <th style="width:170px">参数名</th>
+  <th style="width:211px">参数名</th>
   <th style="width:120px">输入/输出</th>
-  <th style="width:300px">描述</th>
-  <th style="width:420px">使用说明</th>
-  <th style="width:212px">数据类型</th>
-  <th style="width:100px">数据格式</th>
-  <th style="width:100px">维度（shape）</th>
-  <th style="width:145px">非连续 Tensor</th>
+  <th style="width:266px">描述</th>
+  <th style="width:308px">使用说明</th>
+  <th style="width:240px">数据类型</th>
+  <th style="width:110px">数据格式</th>
+  <th style="width:150px">维度（shape）</th>
+  <th style="width:145px">非连续Tensor</th>
   </tr>
   <tr>
   <td>weightIn（uint64_t*）</td>
@@ -121,22 +121,30 @@ aclnnStatus aclnnTransConvolutionWeight(
   `aclnnStatus`：返回状态码，具体参见 <a href="../../../docs/context/aclnn返回码.md">aclnn 返回码</a>。
 
   第一段接口完成入参校验，出现以下场景时报错：
-  <table>
-  <tr>
-  <td align="center">返回值</td>
-  <td align="center">错误码</td>
-  <td align="center">描述</td>
-  </tr>
-  <tr>
-  <td align="left">ACLNN_ERR_PARAM_NULLPTR</td>
-  <td align="left">161001</td>
-  <td align="left">输入是空指针。</td>
-  </tr>
-  <tr>
-  <td align="left">ACLNN_ERR_PARAM_INVALID</td>
-  <td align="left">161002</td>
-  <td align="left">输入输出Tensor的数据类型、数据格式以及其他参数不符合预期。比如输入weightIn为非FLOAT16、FLOAT32数据类型或者非NCHW数据格式；或weightIn/weightOut空Tensor状态不一致。</td>
-  </tr>
+  </style>
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 723px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th class="tg-0pky">返回值</th>
+      <th class="tg-0pky">错误码</th>
+      <th class="tg-0pky">描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td class="tg-0pky">ACLNN_ERR_PARAM_NULLPTR</td>
+      <td class="tg-0pky">161001</td>
+      <td class="tg-0pky">输入是空指针。</td>
+    </tr>
+    <tr>
+      <td class="tg-0pky">ACLNN_ERR_PARAM_INVALID</td>
+      <td class="tg-0pky">161002</td>
+      <td class="tg-0pky">输入输出Tensor的数据类型、数据格式以及其他参数不符合预期。比如输入weightIn为非FLOAT16、FLOAT32数据类型或者非NCHW数据格式；或weightIn/weightOut空Tensor状态不一致。</td>
+    </tr>
+  </tbody>
   </table>
 
 ## aclnnTransConvolutionWeight
@@ -145,9 +153,10 @@ aclnnStatus aclnnTransConvolutionWeight(
 
   <table>
   <tr>
-  <th style="width:240px">参数名</th>
-  <th style="width:240px">输入/输出</th>
-  <th style="width:360px">描述</th>
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 833px">
   </tr>
   <tr>
   <td>workspace</td>
@@ -162,7 +171,7 @@ aclnnStatus aclnnTransConvolutionWeight(
   <tr>
   <td>executor</td>
   <td>输入</td>
-  <td>op执行器，包含了算子计算流程，由第一段接口aclnnTransConvolutionWeightGetWorkspaceSize获取。</td>
+  <td>op执行器，包含了算子计算流程。</td>
   </tr>
   <tr>
   <td>stream</td>

@@ -52,15 +52,16 @@ aclnnStatus aclnnConfusionTranspose(
 - **参数说明**：
 
   </style>
-  <table class="tg" style="undefined;table-layout: fixed; width: 1240px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 211px">
-  <col style="width: 88px">
-  <col style="width: 198px">
-  <col style="width: 235px">
-  <col style="width: 195px">
-  <col style="width: 95px">
-  <col style="width: 109px">
-  <col style="width: 109px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
+  <col style="width: 145px">
+  </colgroup>
   </colgroup>
   <thead>
     <tr>
@@ -153,10 +154,10 @@ aclnnStatus aclnnConfusionTranspose(
   第一段接口完成入参校验，出现以下场景时报错：
 
   </style>
-  <table class="tg" style="undefined;table-layout: fixed; width: 828px"><colgroup>
-  <col style="width: 297px">
-  <col style="width: 123px">
-  <col style="width: 408px">
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 723px">
   </colgroup>
   <thead>
     <tr>
@@ -187,10 +188,10 @@ aclnnStatus aclnnConfusionTranspose(
 
 - **参数说明**：
 
-  <table style="undefined;table-layout: fixed; width: 1111px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 882px">
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 833px">
   </colgroup>
   <thead>
     <tr>

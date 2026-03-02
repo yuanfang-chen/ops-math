@@ -68,14 +68,14 @@ aclnnStatus aclnnSlice(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 212px">
-  <col style="width: 359px">
-  <col style="width: 305px">
-  <col style="width: 114px">
-  <col style="width: 135px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -182,9 +182,9 @@ aclnnStatus aclnnSlice(
   第一段接口完成入参校验，出现以下场景时报错：
   
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
-  <col style="width: 288px">
-  <col style="width: 114px">
-  <col style="width: 747px">
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 723px">
   </colgroup>
   <thead>
     <tr>
@@ -225,10 +225,10 @@ aclnnStatus aclnnSlice(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 872px">
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 833px">
   </colgroup>
   <thead>
     <tr>
