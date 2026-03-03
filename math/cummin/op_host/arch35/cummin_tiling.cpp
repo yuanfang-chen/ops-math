@@ -146,7 +146,7 @@ ge::graphStatus CumminTiling::GetShapeAttrsInfo()
     dSize_ = ge::GetSizeByDataType(xDataType);
     argminDSize_ = ge::GetSizeByDataType(argminDataType);
     OP_CHECK_IF(dSize_ <= 0, OP_LOGE(context_, "X data size less or equal than 0"), return ge::GRAPH_FAILED);
-    perBlockNum_ = Ops::Base::CeilDiv(BLOCK_SIZE / dSize_);
+    perBlockNum_ = Ops::Base::CeilDiv(BLOCK_SIZE, dSize_);
     alignedN_ = Ops::Base::CeilAlign(N, perBlockNum_);
 
     return ge::GRAPH_SUCCESS;
