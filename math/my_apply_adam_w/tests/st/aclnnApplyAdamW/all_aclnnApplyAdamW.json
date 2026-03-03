@@ -1,0 +1,1012 @@
+[
+    {
+        "id": 0,
+        "name": "MyApplyAdamW",
+        "aclnn_name": "ApplyAdamW",
+        "version": "v1.0",
+        "expected_error_msg": null,
+        "api": "pytorch",
+        "api_type": "function_aclnnApplyAdamW",
+        "aclnn_api_type": "aclnn_function",
+        "backward": false,
+        "standard": {
+            "acc": "default",
+            "perf": "not_key"
+        },
+        "outputs": null,
+        "inputs": [
+            {
+                "name": "var",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "m",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "v",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "grad",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-0.5, 0.5],
+                "backward": false
+            },
+            {
+                "name": "lr",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            },
+            {
+                "name": "beta1",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.9,
+                "backward": false
+            },
+            {
+                "name": "beta2",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.999,
+                "backward": false
+            },
+            {
+                "name": "epsilon",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 1e-8,
+                "backward": false
+            },
+            {
+                "name": "weight_decay",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            }
+        ],
+        "test_case_id": "L0-001",
+        "description": "基础更新 fp32 [1024]"
+    },
+    {
+        "id": 1,
+        "name": "MyApplyAdamW",
+        "aclnn_name": "ApplyAdamW",
+        "version": "v1.0",
+        "expected_error_msg": null,
+        "api": "pytorch",
+        "api_type": "function_aclnnApplyAdamW",
+        "aclnn_api_type": "aclnn_function",
+        "backward": false,
+        "standard": {
+            "acc": "default",
+            "perf": "not_key"
+        },
+        "outputs": null,
+        "inputs": [
+            {
+                "name": "var",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp16",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "m",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp16",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "v",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp16",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "grad",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp16",
+                "shape": [1024],
+                "range_values": [-0.5, 0.5],
+                "backward": false
+            },
+            {
+                "name": "lr",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            },
+            {
+                "name": "beta1",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.9,
+                "backward": false
+            },
+            {
+                "name": "beta2",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.999,
+                "backward": false
+            },
+            {
+                "name": "epsilon",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 1e-8,
+                "backward": false
+            },
+            {
+                "name": "weight_decay",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            }
+        ],
+        "test_case_id": "L0-002",
+        "description": "基础更新 fp16 [1024]"
+    },
+    {
+        "id": 2,
+        "name": "MyApplyAdamW",
+        "aclnn_name": "ApplyAdamW",
+        "version": "v1.0",
+        "expected_error_msg": null,
+        "api": "pytorch",
+        "api_type": "function_aclnnApplyAdamW",
+        "aclnn_api_type": "aclnn_function",
+        "backward": false,
+        "standard": {
+            "acc": "default",
+            "perf": "not_key"
+        },
+        "outputs": null,
+        "inputs": [
+            {
+                "name": "var",
+                "type": "tensor",
+                "required": true,
+                "dtype": "bf16",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "m",
+                "type": "tensor",
+                "required": true,
+                "dtype": "bf16",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "v",
+                "type": "tensor",
+                "required": true,
+                "dtype": "bf16",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "grad",
+                "type": "tensor",
+                "required": true,
+                "dtype": "bf16",
+                "shape": [1024],
+                "range_values": [-0.5, 0.5],
+                "backward": false
+            },
+            {
+                "name": "lr",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            },
+            {
+                "name": "beta1",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.9,
+                "backward": false
+            },
+            {
+                "name": "beta2",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.999,
+                "backward": false
+            },
+            {
+                "name": "epsilon",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 1e-8,
+                "backward": false
+            },
+            {
+                "name": "weight_decay",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            }
+        ],
+        "test_case_id": "L0-003",
+        "description": "基础更新 bf16 [1024]"
+    },
+    {
+        "id": 3,
+        "name": "MyApplyAdamW",
+        "aclnn_name": "ApplyAdamW",
+        "version": "v1.0",
+        "expected_error_msg": null,
+        "api": "pytorch",
+        "api_type": "function_aclnnApplyAdamW",
+        "aclnn_api_type": "aclnn_function",
+        "backward": false,
+        "standard": {
+            "acc": "default",
+            "perf": "not_key"
+        },
+        "outputs": null,
+        "inputs": [
+            {
+                "name": "var",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [32, 32],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "m",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [32, 32],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "v",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [32, 32],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "grad",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [32, 32],
+                "range_values": [-0.5, 0.5],
+                "backward": false
+            },
+            {
+                "name": "lr",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            },
+            {
+                "name": "beta1",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.9,
+                "backward": false
+            },
+            {
+                "name": "beta2",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.999,
+                "backward": false
+            },
+            {
+                "name": "epsilon",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 1e-8,
+                "backward": false
+            },
+            {
+                "name": "weight_decay",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            }
+        ],
+        "test_case_id": "L0-004",
+        "description": "多维 shape [32, 32] fp32"
+    },
+    {
+        "id": 4,
+        "name": "MyApplyAdamW",
+        "aclnn_name": "ApplyAdamW",
+        "version": "v1.0",
+        "expected_error_msg": null,
+        "api": "pytorch",
+        "api_type": "function_aclnnApplyAdamW",
+        "aclnn_api_type": "aclnn_function",
+        "backward": false,
+        "standard": {
+            "acc": "default",
+            "perf": "not_key"
+        },
+        "outputs": null,
+        "inputs": [
+            {
+                "name": "var",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [16, 16, 16],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "m",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [16, 16, 16],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "v",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [16, 16, 16],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "grad",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [16, 16, 16],
+                "range_values": [-0.5, 0.5],
+                "backward": false
+            },
+            {
+                "name": "lr",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            },
+            {
+                "name": "beta1",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.9,
+                "backward": false
+            },
+            {
+                "name": "beta2",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.999,
+                "backward": false
+            },
+            {
+                "name": "epsilon",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 1e-8,
+                "backward": false
+            },
+            {
+                "name": "weight_decay",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            }
+        ],
+        "test_case_id": "L0-005",
+        "description": "多维 shape [16, 16, 16] fp32"
+    },
+    {
+        "id": 5,
+        "name": "MyApplyAdamW",
+        "aclnn_name": "ApplyAdamW",
+        "version": "v1.0",
+        "expected_error_msg": null,
+        "api": "pytorch",
+        "api_type": "function_aclnnApplyAdamW",
+        "aclnn_api_type": "aclnn_function",
+        "backward": false,
+        "standard": {
+            "acc": "default",
+            "perf": "not_key"
+        },
+        "outputs": null,
+        "inputs": [
+            {
+                "name": "var",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [64],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "m",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [64],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "v",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [64],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "grad",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [64],
+                "range_values": [-0.5, 0.5],
+                "backward": false
+            },
+            {
+                "name": "lr",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            },
+            {
+                "name": "beta1",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.9,
+                "backward": false
+            },
+            {
+                "name": "beta2",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.999,
+                "backward": false
+            },
+            {
+                "name": "epsilon",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 1e-8,
+                "backward": false
+            },
+            {
+                "name": "weight_decay",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            }
+        ],
+        "test_case_id": "L0-006",
+        "description": "小 shape [64] fp32"
+    },
+    {
+        "id": 6,
+        "name": "MyApplyAdamW",
+        "aclnn_name": "ApplyAdamW",
+        "version": "v1.0",
+        "expected_error_msg": null,
+        "api": "pytorch",
+        "api_type": "function_aclnnApplyAdamW",
+        "aclnn_api_type": "aclnn_function",
+        "backward": false,
+        "standard": {
+            "acc": "default",
+            "perf": "not_key"
+        },
+        "outputs": null,
+        "inputs": [
+            {
+                "name": "var",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [4096, 1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "m",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [4096, 1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "v",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [4096, 1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "grad",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [4096, 1024],
+                "range_values": [-0.5, 0.5],
+                "backward": false
+            },
+            {
+                "name": "lr",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            },
+            {
+                "name": "beta1",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.9,
+                "backward": false
+            },
+            {
+                "name": "beta2",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.999,
+                "backward": false
+            },
+            {
+                "name": "epsilon",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 1e-8,
+                "backward": false
+            },
+            {
+                "name": "weight_decay",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            }
+        ],
+        "test_case_id": "L0-007",
+        "description": "大 shape [4096, 1024] fp32"
+    },
+    {
+        "id": 7,
+        "name": "MyApplyAdamW",
+        "aclnn_name": "ApplyAdamW",
+        "version": "v1.0",
+        "expected_error_msg": null,
+        "api": "pytorch",
+        "api_type": "function_aclnnApplyAdamW",
+        "aclnn_api_type": "aclnn_function",
+        "backward": false,
+        "standard": {
+            "acc": "default",
+            "perf": "not_key"
+        },
+        "outputs": null,
+        "inputs": [
+            {
+                "name": "var",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "m",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "v",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "grad",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-0.5, 0.5],
+                "backward": false
+            },
+            {
+                "name": "lr",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.001,
+                "backward": false
+            },
+            {
+                "name": "beta1",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.9,
+                "backward": false
+            },
+            {
+                "name": "beta2",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.999,
+                "backward": false
+            },
+            {
+                "name": "epsilon",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 1e-8,
+                "backward": false
+            },
+            {
+                "name": "weight_decay",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            }
+        ],
+        "test_case_id": "L0-008",
+        "description": "自定义参数 lr=0.001"
+    },
+    {
+        "id": 8,
+        "name": "MyApplyAdamW",
+        "aclnn_name": "ApplyAdamW",
+        "version": "v1.0",
+        "expected_error_msg": null,
+        "api": "pytorch",
+        "api_type": "function_aclnnApplyAdamW",
+        "aclnn_api_type": "aclnn_function",
+        "backward": false,
+        "standard": {
+            "acc": "default",
+            "perf": "not_key"
+        },
+        "outputs": null,
+        "inputs": [
+            {
+                "name": "var",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "m",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "v",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "grad",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-0.5, 0.5],
+                "backward": false
+            },
+            {
+                "name": "lr",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            },
+            {
+                "name": "beta1",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.8,
+                "backward": false
+            },
+            {
+                "name": "beta2",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.99,
+                "backward": false
+            },
+            {
+                "name": "epsilon",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 1e-8,
+                "backward": false
+            },
+            {
+                "name": "weight_decay",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            }
+        ],
+        "test_case_id": "L0-009",
+        "description": "自定义参数 beta1=0.8, beta2=0.99"
+    },
+    {
+        "id": 9,
+        "name": "MyApplyAdamW",
+        "aclnn_name": "ApplyAdamW",
+        "version": "v1.0",
+        "expected_error_msg": null,
+        "api": "pytorch",
+        "api_type": "function_aclnnApplyAdamW",
+        "aclnn_api_type": "aclnn_function",
+        "backward": false,
+        "standard": {
+            "acc": "default",
+            "perf": "not_key"
+        },
+        "outputs": null,
+        "inputs": [
+            {
+                "name": "var",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "m",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "v",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-1.0, 1.0],
+                "backward": false
+            },
+            {
+                "name": "grad",
+                "type": "tensor",
+                "required": true,
+                "dtype": "fp32",
+                "shape": [1024],
+                "range_values": [-0.5, 0.5],
+                "backward": false
+            },
+            {
+                "name": "lr",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.01,
+                "backward": false
+            },
+            {
+                "name": "beta1",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.9,
+                "backward": false
+            },
+            {
+                "name": "beta2",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.999,
+                "backward": false
+            },
+            {
+                "name": "epsilon",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 1e-8,
+                "backward": false
+            },
+            {
+                "name": "weight_decay",
+                "type": "scalar",
+                "required": true,
+                "dtype": "fp32",
+                "shape": null,
+                "range_values": 0.1,
+                "backward": false
+            }
+        ],
+        "test_case_id": "L0-010",
+        "description": "自定义参数 weight_decay=0.1"
+    }
+]

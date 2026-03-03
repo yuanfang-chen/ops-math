@@ -101,6 +101,7 @@ operator_group_2:
   - reduce_min
   - reduce_prod
 operator_group_3:
+  - my_apply_adam_w
   - reduce_std_v2
   - reduce_sum
   - reduce_var
