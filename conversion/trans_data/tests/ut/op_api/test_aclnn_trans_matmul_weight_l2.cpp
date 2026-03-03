@@ -120,7 +120,7 @@ TEST_F(l2_trans_matmul_weight_test, ascend910B2_test_invalid)
 {
     SetPlatformSocVersion(SocVersion::ASCEND910B);
     aclIntArray* tensorShape = nullptr;
-    vector<int64_t> tensorShapeVec = {16, 16, 32, 16};
+    vector<int64_t> tensorShapeVec = {16, 16, 16, 16, 16, 32, 16};
     tensorShape = aclCreateIntArray(tensorShapeVec.data(), tensorShapeVec.size());
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = aclnnCalculateMatmulWeightSize(tensorShape, &workspace_size);
