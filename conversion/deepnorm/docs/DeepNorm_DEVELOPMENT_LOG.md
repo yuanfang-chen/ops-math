@@ -139,8 +139,8 @@ deepnorm/
   - [ ] Phase 3 UT用例开发
 
 #### 轨道B：ST用例开发
-- [ ] Phase 1: 基础用例开发
-  - [ ] L0 门槛用例
+- [x] Phase 1: 基础用例开发
+  - [x] L0 门槛用例
 - [ ] Phase 2: 完善用例开发
   - [ ] L1 功能/精度用例
 - [ ] Phase 3: 性能用例开发
@@ -191,3 +191,10 @@ deepnorm/
   - tests/ut/op_api/
   - tests/ut/op_host/arch32/
   - tests/st/aclnnDeepnorm/
+- 完成 Phase 1 ST 用例开发：
+  - tests/st/aclnnDeepnorm/executor_aclnnDeepnorm.py（执行器脚本，含 golden 计算函数）
+  - tests/st/aclnnDeepnorm/all_aclnnDeepnorm.json（L0 门槛用例，5个）
+  - L0 用例覆盖：
+    - 基础 shape：4D、3D、2D
+    - 核心 dtype：float32、float16、bfloat16
+  - Golden 计算验证通过

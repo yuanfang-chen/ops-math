@@ -1,0 +1,437 @@
+[
+  {
+    "id": 0,
+    "name": "aclnnDeepnorm",
+    "Aclnn_name": "Deepnorm",
+    "version": "v2.1",
+    "expected_error_msg": null,
+    "api": "pytorch",
+    "api_type": "ascend_method_torch_deepnorm",
+    "aclnn_api_type": "aclnn_deepnorm",
+    "backward": false,
+    "standard": {
+      "acc": "diff",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [2, 3, 4, 5],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "gx",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [2, 3, 4, 5],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "gamma",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [4, 5],
+        "range_values": [0.5, 1.5],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "beta",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [4, 5],
+        "range_values": [-0.5, 0.5],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "alpha",
+        "type": "scalar",
+        "required": false,
+        "dtype": "float32",
+        "shape": null,
+        "range_values": 0.3,
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "epsilon",
+        "type": "scalar",
+        "required": false,
+        "dtype": "float32",
+        "shape": null,
+        "range_values": 1e-6,
+        "backward": false,
+        "align_32B": null
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "is_boundary": false,
+    "xrun_cs_name": null,
+    "xrun_data": null
+  },
+  {
+    "id": 1,
+    "name": "aclnnDeepnorm",
+    "Aclnn_name": "Deepnorm",
+    "version": "v2.1",
+    "expected_error_msg": null,
+    "api": "pytorch",
+    "api_type": "ascend_method_torch_deepnorm",
+    "aclnn_api_type": "aclnn_deepnorm",
+    "backward": false,
+    "standard": {
+      "acc": "diff",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [2, 3, 4],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "gx",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [2, 3, 4],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "gamma",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [4],
+        "range_values": [0.5, 1.5],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "beta",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [4],
+        "range_values": [-0.5, 0.5],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "alpha",
+        "type": "scalar",
+        "required": false,
+        "dtype": "float32",
+        "shape": null,
+        "range_values": 0.3,
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "epsilon",
+        "type": "scalar",
+        "required": false,
+        "dtype": "float32",
+        "shape": null,
+        "range_values": 1e-6,
+        "backward": false,
+        "align_32B": null
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "is_boundary": false,
+    "xrun_cs_name": null,
+    "xrun_data": null
+  },
+  {
+    "id": 2,
+    "name": "aclnnDeepnorm",
+    "Aclnn_name": "Deepnorm",
+    "version": "v2.1",
+    "expected_error_msg": null,
+    "api": "pytorch",
+    "api_type": "ascend_method_torchars_deepnorm",
+    "aclnn_api_type": "aclnn_deepnorm",
+    "backward": false,
+    "standard": {
+      "acc": "diff",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [2, 3],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "gx",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [2, 3],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "gamma",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [2, 3],
+        "range_values": [0.5, 1.5],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "beta",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float32",
+        "shape": [2, 3],
+        "range_values": [-0.5, 0.5],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "alpha",
+        "type": "scalar",
+        "required": false,
+        "dtype": "float32",
+        "shape": null,
+        "range_values": 0.3,
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "epsilon",
+        "type": "scalar",
+        "required": false,
+        "dtype": "float32",
+        "shape": null,
+        "range_values": 1e-6,
+        "backward": false,
+        "align_32B": null
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "is_boundary": false,
+    "xrun_cs_name": null,
+    "xrun_data": null
+  },
+  {
+    "id": 3,
+    "name": "aclnnDeepnorm",
+    "Aclnn_name": "Deepnorm",
+    "version": "v2.1",
+    "expected_error_msg": null,
+    "api": "pytorch",
+    "api_type": "ascend_method_torch_deepnorm",
+    "aclnn_api_type": "aclnn_deepnorm",
+    "backward": false,
+    "standard": {
+      "acc": "diff",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float16",
+        "shape": [2, 3, 4],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "gx",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float16",
+        "shape": [2, 3, 4],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "gamma",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float16",
+        "shape": [4],
+        "range_values": [0.5, 1.5],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "beta",
+        "type": "tensor",
+        "required": true,
+        "dtype": "float16",
+        "shape": [4],
+        "range_values": [-0.5, 0.5],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "alpha",
+        "type": "scalar",
+        "required": false,
+        "dtype": "float32",
+        "shape": null,
+        "range_values": 0.3,
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "epsilon",
+        "type": "scalar",
+        "required": false,
+        "dtype": "float32",
+        "shape": null,
+        "range_values": 1e-6,
+        "backward": false,
+        "align_32B": null
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "is_boundary": false,
+    "xrun_cs_name": null,
+    "xrun_data": null
+  },
+  {
+    "id": 4,
+    "name": "aclnnDeepnorm",
+    "Aclnn_name": "Deepnorm",
+    "version": "v2.1",
+    "expected_error_msg": null,
+    "api": "pytorch",
+    "api_type": "ascend_method_torch_deepnorm",
+    "aclnn_api_type": "aclnn_deepnorm",
+    "backward": false,
+    "standard": {
+      "acc": "diff",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bfloat16",
+        "shape": [2, 3, 4],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "gx",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bfloat16",
+        "shape": [2, 3, 4],
+        "range_values": [-1, 1],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "gamma",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bfloat16",
+        "shape": [4],
+        "range_values": [0.5, 1.5],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "beta",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bfloat16",
+        "shape": [4],
+        "range_values": [-0.5, 0.5],
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "alpha",
+        "type": "scalar",
+        "required": false,
+        "dtype": "float32",
+        "shape": null,
+        "range_values": 0.3,
+        "backward": false,
+        "align_32B": null
+      },
+      {
+        "name": "epsilon",
+        "type": "scalar",
+        "required": false,
+        "dtype": "float32",
+        "shape": null,
+        "range_values": 1e-6,
+        "backward": false,
+        "align_32B": null
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "is_boundary": false,
+    "xrun_cs_name": null,
+    "xrun_data": null
+  }
+]
