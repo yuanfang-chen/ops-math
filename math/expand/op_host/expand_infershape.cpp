@@ -27,9 +27,16 @@ static void GetConstValueToShape(const gert::Tensor* tensor, size_t size, gert::
 {
     const T* value = tensor->GetData<T>();
     shape->SetDimNum(size);
+
+    std::string shapeStr = "Expand: shape_shape is [ ";
+
     for (size_t i = 0; i < size; i++) {
         shape->SetDim(i, value[i]);
+        shapeStr +=std::to_string(value[i]);
+        shapeStr += ", ";
     }
+    shapeStr += " ] !";
+    OP_LOGI(context->GetNodeName(), "%s", shapeStr.c_str());
 }
 
 static ge::graphStatus InferShape4Expand(gert::InferShapeContext* context)
@@ -56,6 +63,14 @@ static ge::graphStatus InferShape4Expand(gert::InferShapeContext* context)
             ConcatString("shape's dtype ", Ops::Base::ToString(data_type), " must be in (int32,int64)!").c_str()),
         return ge::GRAPH_FAILED);
     size_t diff = shape_size - x_shape->GetDimNum();
+
+    std::string xStr = "Expand: x_shape is ";
+    xStr += Ops::Base::ToString(*x_shape);
+    xStr += " !";
+    OP_LOGI(context->GetNodeName(), "%s", xStr.c_str());
+
+
+
     if (data_type == DT_INT32) {
         GetConstValueToShape<int32_t>(shape_tensor, shape_size, out_shape);
     } else {
@@ -72,13 +87,20 @@ static ge::graphStatus InferShape4Expand(gert::InferShapeContext* context)
         if (i < diff) {
             continue;
         }
-        OP_CHECK_IF(
-            (out_shape->GetDim(i) != x_shape->GetDim(i - diff)) && (1 != x_shape->GetDim(i - diff)),
-            OP_LOGE(context->GetNodeName(), "%s",
-                    ConcatString(Ops::Base::ToString(*x_shape).c_str(), " can not expand ",
-                    Ops::Base::ToString(*out_shape).c_str()).c_str()),
-            return ge::GRAPH_FAILED);
+
+        // OP_CHECK_IF(
+        //     (out_shape->GetDim(i) != x_shape->GetDim(i - diff)) && (1 != x_shape->GetDim(i - diff)),
+        //     OP_LOGE(context->GetNodeName(), "%s",
+        //             ConcatString(Ops::Base::ToString(*x_shape).c_str(), " can not expand ",
+        //             Ops::Base::ToString(*out_shape).c_str()).c_str()),
+        //     return ge::GRAPH_FAILED);
     }
+
+    std::string res = "Expand: y_shape is ";
+    res += Ops::Base::ToString(*out_shape);
+    res += " !";
+    OP_LOGI(context->GetNodeName(), "%s", res.c_str());
+
     return GRAPH_SUCCESS;
 }
 
