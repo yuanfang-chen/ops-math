@@ -19,6 +19,7 @@
 
 extern "C" __global__ __aicore__ void mul_addn(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
+    REGISTER_TILING_DEFAULT(MulAddnTilingData);
     GET_TILING_DATA(tilingData, tiling);
 
     if (TILING_KEY_IS(0)) {
