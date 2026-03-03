@@ -149,7 +149,7 @@ static bool IsNonContiguousSupport(const aclTensor* self, const aclIntArray* dim
     return false;
 }
 
-static void HandleContiguousReduceAny(const aclTensor* self, const aclIntArray* dim, bool keepdim, aclTensor* out, aclOpExecutor** executor)
+static aclnnStatus HandleContiguousReduceAny(const aclTensor* self, const aclIntArray* dim, bool keepdim, aclTensor* out, aclOpExecutor** executor)
 {
     OP_LOGI("Entering Contiguous Reduce Any");
     auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
@@ -175,6 +175,8 @@ static void HandleContiguousReduceAny(const aclTensor* self, const aclIntArray* 
 
     auto viewCopyResult = l0op::ViewCopy(anyResultFormat, out, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    return ACLNN_SUCCESS;
 }
 
 aclnnStatus aclnnAnyGetWorkspaceSize(
