@@ -161,8 +161,8 @@ ge::graphStatus CumminTiling::DoUBSliceForM(int64_t m)
 
 ge::graphStatus CumminTiling::DoUBSliceForR(CumminSplitInfo& info, int64_t length)
 {
-    info.computeR =
-        Ops::Base::FloorDiv(ubSize_ - alignedN_ * dSize_, Ops::Base::CeilAlign(length * dSize_, BLOCK_SIZE));
+    auto alignedLength = Ops::Base::CeilAlign(length * dSize_, BLOCK_SIZE);
+    info.computeR = Ops::Base::FloorDiv(ubSize_ - alignedLength, alignedLength);
     info.splitR = Ops::Base::CeilDiv(R, info.computeR);
     info.reservedR = R % info.computeR;
     info.computeLength = length;
@@ -187,8 +187,8 @@ ge::graphStatus CumminTiling::DoUBSliceForN(CumminSplitInfo& info, int64_t lengt
 
 ge::graphStatus CumminTiling::DoUBSlice(CumminSplitInfo& info, int64_t length)
 {
-    int64_t ubLines =
-        Ops::Base::FloorDiv(ubSize_ - alignedN_ * dSize_, Ops::Base::CeilAlign(length * dSize_, BLOCK_SIZE));
+    auto alignedLength = Ops::Base::CeilAlign(length * dSize_, BLOCK_SIZE);
+    int64_t ubLines = Ops::Base::FloorDiv(ubSize_ - alignedLength, alignedLength);
     // 一次处理多行N
     if (ubLines >= TWO_ROWS) {
         info.isNFullyLoad = 1;
