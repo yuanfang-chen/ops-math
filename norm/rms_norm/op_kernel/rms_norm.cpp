@@ -15,18 +15,16 @@
 
 #include "kernel_operator.h"
 #include "rms_norm.h"
-#include "arch32/rms_norm_tiling_key.h"
 
 using namespace AscendC;
 
-template<typename DTYPE_X, typename DTYPE_WEIGHT, typename DTYPE_Y, uint32_t schMode>
-__global__ __aicore__ void rms_norm(GM_ADDR x, GM_ADDR weight, GM_ADDR y, 
-                                     GM_ADDR workspace, GM_ADDR tiling)
+template <typename DTYPE_X, typename DTYPE_WEIGHT, typename DTYPE_Y, uint32_t schMode>
+__global__ __aicore__ void rms_norm(GM_ADDR x, GM_ADDR weight, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     if (g_coreType == AIC) {
         return;
     }
-    
+
     if (workspace == nullptr) {
         return;
     }
@@ -35,12 +33,12 @@ __global__ __aicore__ void rms_norm(GM_ADDR x, GM_ADDR weight, GM_ADDR y,
     if (userWS == nullptr) {
         return;
     }
-    
+
     REGISTER_TILING_DEFAULT(RmsNormTilingData);
     GET_TILING_DATA_WITH_STRUCT(RmsNormTilingData, tilingData, tiling);
-    
+
     using PromoteType = float;
-    
+
     RmsNormKernel<DTYPE_X, DTYPE_WEIGHT, DTYPE_Y, PromoteType> op;
     op.Init(x, weight, y, userWS, &tilingData);
     op.Process();

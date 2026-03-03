@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "norm/RmsNorm/op_host/arch32/rms_norm_tiling_arch32.h"
+#include "norm/rms_norm/op_host/arch32/rms_norm_tiling_arch32.h"
 #include <iostream>
 #include <gtest/gtest.h>
 #include "tiling_context_faker.h"

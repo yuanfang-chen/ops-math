@@ -31,7 +31,7 @@ public:
 
 private:
     __aicore__ inline void ComputeOneRow(int64_t rowIdx);
-    __aicore__ inline float ComputeReduceSum(LocalTensor<float>& xSqLocal, int64_t hiddenSize);
+    __aicore__ inline float ComputeReduceSum(AscendC::LocalTensor<float>& xSqLocal, int64_t hiddenSize);
 
 private:
     TPipe pipe;
@@ -41,9 +41,9 @@ private:
     TBuf<QuePosition::VecIn> xSqBuf;
     TBuf<QuePosition::VecIn> tmpBuf;
 
-    GlobalTensor<T> xGlobal;
-    GlobalTensor<TW> weightGlobal;
-    GlobalTensor<TY> yGlobal;
+    AscendC::GlobalTensor<T> xGlobal;
+    AscendC::GlobalTensor<TW> weightGlobal;
+    AscendC::GlobalTensor<TY> yGlobal;
 
     const RmsNormTilingData* tilingData = nullptr;
     int64_t hiddenSize = 0;
@@ -76,14 +76,14 @@ __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::Init(
 }
 
 template <typename T, typename TW, typename TY, typename PromoteT>
-__aicore__ inline float RmsNormKernel<T, TW, TY, PromoteT>::ComputeReduceSum(LocalTensor<float>& xSqLocal, int64_t size)
+__aicore__ inline float RmsNormKernel<T, TW, TY, PromoteT>::ComputeReduceSum(AscendC::LocalTensor<float>& xSqLocal, int64_t size)
 {
     float sum = 0.0f;
     constexpr int64_t reduceAlignSize = 64;
     int64_t alignedSize = size / reduceAlignSize * reduceAlignSize;
 
     if (alignedSize > 0) {
-        LocalTensor<float> reduceTmp = tmpBuf.Get<float>();
+        AscendC::LocalTensor<float> reduceTmp = tmpBuf.Get<float>();
         ReduceSum<float>(reduceTmp, xSqLocal, reduceTmp, alignedSize);
         pipe_barrier(PIPE_V);
         sum = reduceTmp.GetValue(0);
@@ -109,8 +109,8 @@ __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::ComputeOneRow(int64_t
     DataCopy(weightLocal, weightGlobal, hiddenSize);
     pipe_barrier(PIPE_ALL);
 
-    LocalTensor<float> xFloatLocal = xLocal.template ReinterpretCast<float>();
-    LocalTensor<float> weightFloatLocal = weightLocal.template ReinterpretCast<float>();
+    AscendC::LocalTensor<float> xFloatLocal = xLocal.template ReinterpretCast<float>();
+    AscendC::LocalTensor<float> weightFloatLocal = weightLocal.template ReinterpretCast<float>();
 
     if constexpr (std::is_same<T, half>::value) {
         Cast(xFloatLocal, xLocal, RoundMode::CAST_NONE, hiddenSize);
@@ -135,11 +135,11 @@ __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::ComputeOneRow(int64_t
     pipe_barrier(PIPE_V);
 
     if constexpr (std::is_same<TY, half>::value) {
-        LocalTensor<half> yHalfLocal = yLocal.template ReinterpretCast<half>();
+        AscendC::LocalTensor<half> yHalfLocal = yLocal.template ReinterpretCast<half>();
         Cast(yHalfLocal, tmpLocal, RoundMode::CAST_RINT, hiddenSize);
         pipe_barrier(PIPE_V);
     } else {
-        LocalTensor<float> yFloatLocal = yLocal.template ReinterpretCast<float>();
+        AscendC::LocalTensor<float> yFloatLocal = yLocal.template ReinterpretCast<float>();
         DataCopy(yFloatLocal, tmpLocal, hiddenSize);
         pipe_barrier(PIPE_V);
     }

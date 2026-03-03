@@ -12,7 +12,7 @@
 #include "platform/platform_ascendc.h"
 #include "register/op_impl_registry.h"
 #include "rms_norm_tiling_arch32.h"
-#include "norm/RmsNorm/op_kernel/rms_norm_struct.h"
+#include "norm/rms_norm/op_kernel/rms_norm_struct.h"
 
 using namespace ge;
 
