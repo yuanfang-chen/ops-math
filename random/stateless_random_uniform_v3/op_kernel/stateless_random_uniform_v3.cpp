@@ -42,8 +42,8 @@ extern "C" __global__ __aicore__ void stateless_random_uniform_v3(
         op.Init(y, from, to, &tilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(BFLOAT16_TILING_KEY)) {
-        // StatelessRandomUniformV3<bfloat16_t, int64> op;
-        // op.Init(y, from, to, &tilingData, &pipe);
-        // op.Process();
+        StatelessRandomUniformV3<bfloat16_t, DTYPE_FROM> op;
+        op.Init(y, from, to, &tilingData, &pipe);
+        op.Process();
     }
 }
