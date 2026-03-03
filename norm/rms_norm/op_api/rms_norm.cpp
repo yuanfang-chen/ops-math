@@ -41,7 +41,7 @@ inline static const aclTensor* RmsNormAiCpu(
 {
     L0_DFX(RmsNormAiCpu, x, weight, epsilon, y);
     static internal::AicpuTaskSpace space("RmsNorm", ge::DEPEND_IN_SHAPE, true);
-    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(RmsNorm, OP_ATTR_NAMES("epsilon"), OP_INPUT(x, weight), OP_OUTPUT(y));
+    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(RmsNorm, OP_ATTR_NAMES({"epsilon"}), OP_INPUT(x, weight), OP_OUTPUT(y));
     CHECK_RET(ret == ACLNN_SUCCESS, nullptr);
     return y;
 }

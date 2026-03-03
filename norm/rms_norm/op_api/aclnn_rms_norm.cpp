@@ -49,6 +49,7 @@ static bool CheckDtypeValid(const aclTensor* x, const aclTensor* weight, const a
 
 static bool CheckFormat(const aclTensor* x, const aclTensor* weight, const aclTensor* y)
 {
+    (void)weight;
     if (x->GetStorageFormat() != y->GetStorageFormat()) {
         OP_LOGE(
             ACLNN_ERR_PARAM_INVALID, "Format of input and output should be equal. x [%s], y [%s].",
@@ -92,6 +93,7 @@ static bool CheckShape(const aclTensor* x, const aclTensor* weight, const aclTen
 
 static aclnnStatus CheckParams(const aclTensor* x, const aclTensor* weight, double epsilon, const aclTensor* y)
 {
+    (void)epsilon;
     CHECK_RET(CheckNotNull(x, weight, y), ACLNN_ERR_PARAM_NULLPTR);
     CHECK_RET(CheckDtypeValid(x, weight, y), ACLNN_ERR_PARAM_INVALID);
     CHECK_RET(CheckFormat(x, weight, y), ACLNN_ERR_PARAM_INVALID);
