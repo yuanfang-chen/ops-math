@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-接口功能：在指定维度$dim$上，根据给定的范围$[start, end]$和步长$step$，从输入张量$self$中提取子张量$out$。
+- 接口功能：在指定维度$dim$上，根据给定的范围$[start, end]$和步长$step$，从输入张量$self$中提取子张量$out$。
 $start$和$end$可以取$[0, self.shape[dim]]$以外的值，取值后根据以下公式转换为合法值，假设self.shape[dim] = N：
 
 $$
@@ -93,7 +93,7 @@ aclnnStatus aclnnSlice(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>公式中的张量self，Device侧的aclTensor。</td>
+      <td>公式中的张量self。</td>
       <td>self与out的数据类型一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT64、INT8、UINT8、BOOL</td>
       <td>ND</td>
@@ -103,7 +103,7 @@ aclnnStatus aclnnSlice(
     <tr>
       <td>dim（int64_t）</td>
       <td>输入</td>
-      <td>公式中的参数dim，指定的维度，Host侧的整型数值</td>
+      <td>公式中的参数dim，指定的维度。</td>
       <td>取值范围为[-self.dim(), self.dim() - 1]。</td>
       <td>INT64</td>
       <td>ND</td>
@@ -114,7 +114,7 @@ aclnnStatus aclnnSlice(
       <td>start（int64_t）</td>
       <td>输入</td>
       <td>公式中的张量start，切片位置的起始索引。</td>
-      <td>Host侧的整型数值。</td>
+      <td>-</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -124,7 +124,7 @@ aclnnStatus aclnnSlice(
       <td>end（int64_t）</td>
       <td>输入</td>
       <td>公式中的张量end，切片位置的终止索引。</td>
-      <td>Host侧的整型数值。</td>
+      <td>-</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -134,7 +134,7 @@ aclnnStatus aclnnSlice(
       <td>step（int64_t）</td>
       <td>输入</td>
       <td>公式中的张量step，指定切片的步长。</td>
-      <td>Host侧的整型数值，取值范围必须大于0</td>
+      <td>取值范围必须大于0。</td>
       <td>INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -143,7 +143,7 @@ aclnnStatus aclnnSlice(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>公式中的张量out，Device侧的aclTensor。</td>
+      <td>公式中的张量out。</td>
       <td>shape满足计算公式中的推到规则。</td>
       <td>与self保持一致</td>
       <td>ND</td>
@@ -173,7 +173,7 @@ aclnnStatus aclnnSlice(
   </tbody>
   </table>
 
- - <term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
+  - <term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
 
 - **返回值：**
 

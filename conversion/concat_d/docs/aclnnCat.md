@@ -61,7 +61,7 @@ aclnnStatus aclnnCat(
       <th>数据类型</th>
       <th>格式类型</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>

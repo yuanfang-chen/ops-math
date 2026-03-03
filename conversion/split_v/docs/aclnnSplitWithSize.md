@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-- 接口功能：将输入self沿dim轴切分至splitSize中每个元素的大小。
+将输入self沿dim轴切分至splitSize中每个元素的大小。
 
 ## 函数原型
 
@@ -62,7 +62,7 @@ aclnnStatus aclnnSplitWithSize(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
@@ -135,6 +135,7 @@ aclnnStatus aclnnSplitWithSize(
 ​  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
+
   <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 291px">
   <col style="width: 135px">

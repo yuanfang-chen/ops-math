@@ -82,7 +82,7 @@ aclnnStatus aclnnStridedSliceAssignV2(
       <td class="tg-0pky">inputValue（aclTensor*）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">输入axis。</td>
-      <td class="tg-0pky">shape需要与varRef计算得出的切片shape保持一致，综合约束请见[约束说明]</td>
+      <td class="tg-0pky">shape需要与varRef计算得出的切片shape保持一致。</td>
       <td class="tg-0pky">FLOAT16、FLOAT、BFLOAT16、INT32、INT64、DOUBLE、INT8</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">-</td>

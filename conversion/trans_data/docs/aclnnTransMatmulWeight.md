@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-- 接口功能：需要和[aclnnCalculateMatmulWeightSize](./aclnnCalculateMatmulWeightSize.md)、[aclnnCalculateMatmulWeightSizeV2](./aclnnCalculateMatmulWeightSizeV2.md)接口配套使用，用于创建一个对于Matmul算子计算性能亲和的weight Tensor。支持FLOAT16, BFLOAT16, Int8数据类型.
+需要和[aclnnCalculateMatmulWeightSize](./aclnnCalculateMatmulWeightSize.md)、[aclnnCalculateMatmulWeightSizeV2](./aclnnCalculateMatmulWeightSizeV2.md)接口配套使用，用于创建一个对于Matmul算子计算性能亲和的weight Tensor。支持FLOAT16, BFLOAT16, Int8数据类型.
 
 ## 函数原型
 
@@ -90,7 +90,8 @@ aclnnStatus aclnnTransMatmulWeight(
       <td>-</td>
       <td>-</td>
     </tr>
-  </tbody></table>  
+  </tbody></table>
+
   - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：mmWeightRef数据类型不支持BFLOAT16。
 
 - **返回值**
@@ -98,6 +99,7 @@ aclnnStatus aclnnTransMatmulWeight(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)
 
   第一段接口完成入参校验，出现以下场景时报错：
+  
   <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 291px">
   <col style="width: 135px">

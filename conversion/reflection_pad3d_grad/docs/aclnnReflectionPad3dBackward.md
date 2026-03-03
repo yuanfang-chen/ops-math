@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-- 接口功能：计算[aclnnReflectionPad3d](aclnnReflectionPad3d.md)api的反向传播。
+计算[aclnnReflectionPad3d](aclnnReflectionPad3d.md)api的反向传播。
 
 ## 函数原型
 
@@ -63,7 +63,7 @@ aclnnStatus aclnnReflectionPad3dBackward(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
@@ -172,42 +172,6 @@ aclnnStatus aclnnReflectionPad3dBackward(
 
 ## aclnnReflectionPad3dBackward
 
-- **参数说明**
-
-  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
-  <col style="width: 184px">
-  <col style="width: 134px">
-  <col style="width: 832px">
-  </colgroup>
-  <thead>
-    <tr>
-      <th>参数名</th>
-      <th>输入/输出</th>
-      <th>描述</th>
-    </tr></thead>
-  <tbody>
-    <tr>
-      <td>workspace</td>
-      <td>输入</td>
-      <td>在Device侧申请的workspace内存地址。</td>
-    </tr>
-    <tr>
-      <td>workspaceSize</td>
-      <td>输入</td>
-      <td>在Device侧申请的workspace大小，由第一段接口aclnnReflectionPad3dBackwardGetWorkspaceSize获取。</td>
-    </tr>
-    <tr>
-      <td>executor</td>
-      <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
-    </tr>
-    <tr>
-      <td>stream</td>
-      <td>输入</td>
-      <td>指定执行任务的Stream。</td>
-    </tr>
-  </tbody>
-  </table>
 - **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1126px"><colgroup>

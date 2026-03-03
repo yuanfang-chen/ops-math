@@ -20,11 +20,13 @@
 - 计算公式：
   
   1. transposeFirst为False时：
+
      $$
      y=transpose(reshape(x,shape),perm)
      $$
      
   2. transposeFirst为True时：
+  
      $$
      y=reshape(transpose(x,perm),shape)
      $$

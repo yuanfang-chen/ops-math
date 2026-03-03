@@ -95,7 +95,7 @@ aclnnStatus aclnnUnfoldGrad(
       <td class="tg-0pky">gradOut（aclTensor *）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">表示梯度更新系数。</td>
-      <td class="tg-0pky">shape为(..., (sizedim-size)/step+1, size)，要求满足gradOut的第dim维等于$(inputSizes[dim]-size)/step+1$和gradOut的size等于inputSizes的size+1。</td>
+      <td class="tg-0pky">shape为(..., (sizedim-size)/step+1, size)，要求满足gradOut的第dim维等于(inputSizes[dim]-size)/step+1和gradOut的size等于inputSizes的size+1。</td>
       <td class="tg-0pky">FLOAT、FLOAT16、BFLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">1-8</td>
@@ -115,7 +115,7 @@ aclnnStatus aclnnUnfoldGrad(
       <td class="tg-0pky">dim（int64_t）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">表示展开发生的维度，公式中的dim。</td>
-      <td class="tg-0pky">$dim$需要满足dim大于等于0且dim小于inputSizes的size。</td>
+      <td class="tg-0pky">dim需要满足dim大于等于0且dim小于inputSizes的size。</td>
       <td class="tg-0pky">INT64</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">-</td>
@@ -125,7 +125,7 @@ aclnnStatus aclnnUnfoldGrad(
       <td class="tg-0lax">size（int64_t）</td>
       <td class="tg-0lax">输入</td>
       <td class="tg-0lax">表示展开的每个切片的大小，公式中的size。</td>
-      <td class="tg-0lax">$size$需要满足size大于0且size小于等于inputSizes的第dim维。</td>
+      <td class="tg-0lax">size需要满足size大于0且size小于等于inputSizes的第dim维。</td>
       <td class="tg-0lax">INT64</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">-</td>
@@ -135,7 +135,7 @@ aclnnStatus aclnnUnfoldGrad(
       <td class="tg-0lax">step（int64_t）</td>
       <td class="tg-0lax">输入</td>
       <td class="tg-0lax">表示每个切片之间的步长，公式中的step。</td>
-      <td class="tg-0lax">$step$需要满足step大于0。</td>
+      <td class="tg-0lax">step需要满足step大于0。</td>
       <td class="tg-0lax">INT64</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">-</td>

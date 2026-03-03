@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-- 接口功能：计算[aclnnReplicationPad3d](../../pad_v3/docs/aclnnReplicationPad3d.md)的反向传播。
+计算[aclnnReplicationPad3d](../../pad_v3/docs/aclnnReplicationPad3d.md)的反向传播。
 
 ## 函数原型
 
@@ -62,7 +62,7 @@ aclnnStatus aclnnReplicationPad3dBackward(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>

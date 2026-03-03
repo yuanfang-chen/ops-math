@@ -84,13 +84,13 @@ aclnnStatus aclnnSliceV2(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>公式中的self</td>
+      <td>公式中的self。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
@@ -100,7 +100,7 @@ aclnnStatus aclnnSliceV2(
     <tr>
       <td>starts（aclIntArray*）</td>
       <td>输入</td>
-      <td>公式中的starts</td>
+      <td>公式中的starts。</td>
       <td>切片位置的起始索引，starts、ends、axes、steps的元素个数相同。</td>
       <td>-</td>
       <td>-</td>
@@ -110,7 +110,7 @@ aclnnStatus aclnnSliceV2(
     <tr>
       <td>ends（aclIntArray*）</td>
       <td>输入</td>
-      <td>公式中的ends</td>
+      <td>公式中的ends。</td>
       <td>切片位置的终止索引，starts、ends、axes、steps的元素个数相同。</td>
       <td>-</td>
       <td>-</td>
@@ -140,7 +140,7 @@ aclnnStatus aclnnSliceV2(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>公式中的out</td>
+      <td>公式中的out。</td>
       <td>shape满足计算公式中的推导规则</td>
       <td>FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>

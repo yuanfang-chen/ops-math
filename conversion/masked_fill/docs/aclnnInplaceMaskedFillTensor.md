@@ -62,7 +62,7 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
@@ -79,7 +79,7 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
       <td>mask</td>
       <td>输入</td>
       <td>-</td>
-      <td>shape与selfRef满足broadcast关系</td>
+      <td>shape与selfRef满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</td>
       <td>BOOL</td>
       <td>ND</td>
       <td>-</td>
