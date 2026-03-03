@@ -1,0 +1,274 @@
+[2026-03-03 18:34:29] [INFO] check ascend950 group compile config
+[2026-03-03 18:34:30] [PASS] check ascend950 group compile config success
+[2026-03-03 18:34:30] COMPUTE_UNIT: ascend910b
+[2026-03-03 18:34:30] CMAKE_ARGS:  -DENABLE_UT_EXEC=TRUE -DENABLE_BINARY=TRUE -DENABLE_CUSTOM=TRUE -DENABLE_BINARY=TRUE -DASCEND_OP_NAME=my_hard_swish -DENABLE_PACKAGE=TRUE -DCMAKE_BUILD_TYPE=Release -DASCEND_COMPUTE_UNIT=ascend910b -DCANN_3RD_LIB_PATH=/mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/third_party
+[2026-03-03 18:34:30] -- The C compiler identification is GNU 9.4.0
+[2026-03-03 18:34:31] -- The CXX compiler identification is GNU 9.4.0
+[2026-03-03 18:34:31] -- Detecting C compiler ABI info
+[2026-03-03 18:34:31] -- Detecting C compiler ABI info - done
+[2026-03-03 18:34:31] -- Check for working C compiler: /usr/bin/cc - skipped
+[2026-03-03 18:34:31] -- Detecting C compile features
+[2026-03-03 18:34:31] -- Detecting C compile features - done
+[2026-03-03 18:34:31] -- Detecting CXX compiler ABI info
+[2026-03-03 18:34:31] -- Detecting CXX compiler ABI info - done
+[2026-03-03 18:34:31] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[2026-03-03 18:34:31] -- Detecting CXX compile features
+[2026-03-03 18:34:31] -- Detecting CXX compile features - done
+[2026-03-03 18:34:31] -- compile project with library
+[2026-03-03 18:34:32] -- Search libs under install path /home/developer/Ascend/ascend-toolkit/latest
+[2026-03-03 18:34:32] -- CMAKE_MODULE_PATH            :/mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/cmake/modules;/home/developer/Ascend/ascend-toolkit/latest/include/ge/cmake
+[2026-03-03 18:34:32] -- compile option:  -O2 -Wall -Wextra -Wshadow -Wformat=2 -fno-common -fPIC -Wl,-z,relro,-z,now -fstack-protector-all -ftrapv -Wno-write-strings -Wno-unused-but-set-parameter -Werror -Wno-class-memaccess -Wformat-signedness
+[2026-03-03 18:34:32] -- [add_es_library] Module loaded from: /home/developer/Ascend/ascend-toolkit/latest/include/ge/cmake
+[2026-03-03 18:34:32] -- Found dlog: /home/developer/Ascend/ascend-toolkit/latest/pkg_inc/base  
+[2026-03-03 18:34:32] -- Math Variables in dlog module:
+[2026-03-03 18:34:32] -- dlog_MATH_INCLUDE_DIR="/home/developer/Ascend/ascend-toolkit/latest/pkg_inc/base"
+[2026-03-03 18:34:32] -- 
+[2026-03-03 18:34:32] 
+[2026-03-03 18:34:32]  No such TARGET "dlog" !
+[2026-03-03 18:34:32] 
+[2026-03-03 18:34:32] 
+[2026-03-03 18:34:32] -- 
+[2026-03-03 18:34:32]  Properties for TARGET dlog_headers:
+[2026-03-03 18:34:32]    dlog_headers.INTERFACE_INCLUDE_DIRECTORIES = "/home/developer/Ascend/ascend-toolkit/latest/pkg_inc/base"
+[2026-03-03 18:34:32] 
+[2026-03-03 18:34:32] -- Found securec: /home/developer/Ascend/ascend-toolkit/latest/include  
+[2026-03-03 18:34:32] -- Found OPBASE: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/opbase/pkg_inc  
+[2026-03-03 18:34:32] -- Found OPABSE include:/mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/opbase/pkg_inc
+[2026-03-03 18:34:32] -- Found platform: /home/developer/Ascend/ascend-toolkit/latest/include  
+[2026-03-03 18:34:32] -- Found platform include:/home/developer/Ascend/cann-9.0.0/aarch64-linux/include
+[2026-03-03 18:34:32] -- Found register library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libregister.so
+[2026-03-03 18:34:32] -- Found opp_registry library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libopp_registry.so
+[2026-03-03 18:34:32] -- Found exe_graph library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libexe_graph.so
+[2026-03-03 18:34:32] -- Found graph_base library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libgraph_base.so
+[2026-03-03 18:34:32] -- Found error_manager library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/liberror_manager.so
+[2026-03-03 18:34:32] -- Found metadef library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libmetadef.so
+[2026-03-03 18:34:32] -- Found rt2_registry library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/librt2_registry.a
+[2026-03-03 18:34:32] -- Found metadef: /home/developer/Ascend/ascend-toolkit/latest/include  
+[2026-03-03 18:34:32] -- Found source metadef include dir:  /home/developer/Ascend/cann-9.0.0/aarch64-linux/include/;/home/developer/Ascend/cann-9.0.0/aarch64-linux/include/exe_graph
+[2026-03-03 18:34:32] -- Found source acl include dir:  /home/developer/Ascend/cann-9.0.0/aarch64-linux/include
+[2026-03-03 18:34:32] -- [math]Found source npuruntime include dir: /home/developer/Ascend/cann-9.0.0/aarch64-linux/pkg_inc/runtime
+[2026-03-03 18:34:32] -- Found aclnn include dir:  /home/developer/Ascend/cann-9.0.0/aarch64-linux/include
+[2026-03-03 18:34:32] -- Found opdev include dir:  /home/developer/Ascend/cann-9.0.0/aarch64-linux/include/aclnn
+[2026-03-03 18:34:32] -- Found tilingapi include:/home/developer/Ascend/cann-9.0.0/aarch64-linux/include
+[2026-03-03 18:34:32] -- TILINGAPI_INC_DIRS: /home/developer/Ascend/cann-9.0.0/aarch64-linux/include;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc/include;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc/include/highlevel_api;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc/include/highlevel_api/lib;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc/include/highlevel_api/impl;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc/include/highlevel_api/tiling
+[2026-03-03 18:34:32] -- Found tilingapi lib:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libtiling_api.a
+[2026-03-03 18:34:32] -- Using AICPU include dirs: /home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/include/experiment;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/include/experiment/msprof;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/pkg_inc/aicpu_common/context;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/pkg_inc/aicpu_common/context/common;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/pkg_inc/aicpu_common/context/cpu_proto;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/pkg_inc/aicpu_common/context/utils;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/include/aicpu_common/context;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/include/aicpu_common/context/common;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/include/aicpu_common/context/cpu_proto;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/include/aicpu_common/context/utils;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/include/experiment/datagw/aicpu/common;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/pkg_inc;/home/developer/Ascend/ascend-toolkit/latest/aarch64-linux/pkg_inc/aicpu;/home/developer/Ascend/ascend-toolkit/latest/pkg_inc/aicpu_common/context;/home/developer/Ascend/ascend-toolkit/latest/pkg_inc/aicpu_common/context/cpu_proto;/home/developer/Ascend/ascend-toolkit/latest/pkg_inc/aicpu_common/context/common;/home/developer/Ascend/ascend-toolkit/latest/pkg_inc/aicpu_common/context/utils;/home/developer/Ascend/ascend-toolkit/latest/include/aicpu
+[2026-03-03 18:34:32] -- Could NOT find eigen (missing: EIGEN_INCLUDE) 
+[2026-03-03 18:34:32] -- [ThirdPartyLib][eigen] https://gitcode.com/cann-src-third-party/eigen/releases/download/5.0.0-h0.trunk/eigen-5.0.0.tar.gz not found, need download.
+[2026-03-03 18:34:32] -- Could NOT find abseil-cpp (missing: ABSL_SOURCE_DIR) 
+[2026-03-03 18:34:32] -- [ThirdPartyLib][abseil-cpp] https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz not found, need download.
+[2026-03-03 18:34:32] -- Could NOT find ascend_protobuf_build_math (missing: ASCEND_PROTOBUF_SHARED_INCLUDE) 
+[2026-03-03 18:34:32] -- [ThirdPartyLib][ascend protobuf] ascend protobuf shared not found, finding binary file.
+[2026-03-03 18:34:32] -- [ThirdPartyLib][ascend protobuf] https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz not found, need download.
+[2026-03-03 18:34:32] -- Could NOT find json (missing: JSON_INCLUDE) 
+[2026-03-03 18:34:32] -- [ThirdPartyLib][json] https://gitcode.com/cann-src-third-party/json/releases/download/v3.11.3/include.zip not found, need download.
+[2026-03-03 18:34:32] GTEST_INSTALL_PATH=/mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/gtest
+[2026-03-03 18:34:32] -- Could NOT find gtest (missing: GTEST_INCLUDE GTEST_STATIC_LIBRARY GTEST_MAIN_STATIC_LIBRARY GMOCK_STATIC_LIBRARY GMOCK_MAIN_STATIC_LIBRARY) 
+[2026-03-03 18:34:33] -- Ops for this compilation contains: my_hard_swish
+[2026-03-03 18:34:33] -- No aclnn srcs, skip opbuild_gen_aclnn
+[2026-03-03 18:34:33] -- No aclnnInner srcs, skip opbuild_gen_aclnnInner
+[2026-03-03 18:34:33] LIBASAN_PATH = 
+[2026-03-03 18:34:33] -- create aclnn master header file: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build/aclnn_ops_math_custom.h
+[2026-03-03 18:34:33] -- [INFO] On [ascend910b], [my_hard_swish] not need to compile.
+[2026-03-03 18:34:33] -- [INFO] op type undefined, skip binary compile. op name=my_hard_swish
+[2026-03-03 18:34:33] -- start to compile unit: ascend910b
+[2026-03-03 18:34:33] -- No aicpu json files to merge, skipping.
+[2026-03-03 18:34:33] -- No aicpu cust obj targets found, skipping.
+[2026-03-03 18:34:33] -- [ThirdPartyLib][makeself] https://gitcode.com/cann-src-third-party/makeself/releases/download/release-2.5.0-patch1.0/makeself-release-2.5.0-patch1.tar.gz not found, need download.
+[2026-03-03 18:34:33] -- System processor: aarch64
+[2026-03-03 18:34:33] -- Detected architecture: ARM64
+[2026-03-03 18:34:33] -- set package config: ENABLE_SOURCE_PACKAGE;True;ENABLE_BINARY_PACKAGE;True;INSTALL_PATH;/mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build_out/;VENDOR_NAME;custom_math;ENABLE_DEFAULT_PACKAGE_NAME_RULE;False
+[2026-03-03 18:34:33] INFO target name: cust_opapi
+[2026-03-03 18:34:33] INFO target name: cust_proto
+[2026-03-03 18:34:33] -- Generated helper script: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build/cmake/run_gen_esb_with_lock.sh
+[2026-03-03 18:34:33] -- _add_es_library_impl: EXCLUDE_OPS is not provided
+[2026-03-03 18:34:33] -- add_es_package: Using default output directory: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build
+[2026-03-03 18:34:33] -- add_es_package: OPP_PROTO_TARGET output directory: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build
+[2026-03-03 18:34:33] -- add_es_package: Derived ASCEND_OPP_PATH: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build
+[2026-03-03 18:34:33] --   - Created standard OPP path: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build/es_math_build/opp_standard_path_cann-ops-math-custom_linux-aarch64_ascendc_cust_op_proto
+[2026-03-03 18:34:33] -- _add_es_library_impl: gen_esb target not found, searching in environment...
+[2026-03-03 18:34:33] --     Found gen_esb in PATH (environment variables configured)
+[2026-03-03 18:34:33] --     - gen_esb path: /home/developer/Ascend/ascend-toolkit/latest/bin/gen_esb
+[2026-03-03 18:34:33] --     - library path: /home/developer/Ascend/ascend-toolkit/latest/lib64
+[2026-03-03 18:34:33] -- Using proto library path (derived from OPP_PROTO_TARGET): /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build/es_math_build/opp_standard_path_cann-ops-math-custom_linux-aarch64_ascendc_cust_op_proto
+[2026-03-03 18:34:33] -- add_es_package: Module name for gen_esb: math
+[2026-03-03 18:34:33] -- Trying to locate eager_style_graph_builder_base library from run package...
+[2026-03-03 18:34:33] --   Found library in run package: /home/developer/Ascend/ascend-toolkit/latest/lib64/libeager_style_graph_builder_base.so
+[2026-03-03 18:34:33] -- Configuring ES package: es_math
+[2026-03-03 18:34:33] --   - Exported target: es_math (public interface)
+[2026-03-03 18:34:33] --   - Internal .obj target: es_math_obj (compile once)
+[2026-03-03 18:34:33] --   - Internal .so target: es_math_so
+[2026-03-03 18:34:33] --   - Internal .a target: es_math_a
+[2026-03-03 18:34:33] --   - Module name (for gen_esb): math
+[2026-03-03 18:34:33] --   - OPP proto target: cann-ops-math-custom_linux-aarch64_ascendc_cust_op_proto
+[2026-03-03 18:34:33] --   - OPP proto path: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build/es_math_build/opp_standard_path_cann-ops-math-custom_linux-aarch64_ascendc_cust_op_proto
+[2026-03-03 18:34:33] --   - Output path: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build/es_packages
+[2026-03-03 18:34:33] --   - Library files: libes_math.so, libes_math.a
+[2026-03-03 18:34:33] --   - Python package: es_math
+[2026-03-03 18:34:33] -- ES package 'es_math' using single-file compilation mode
+[2026-03-03 18:34:33] --   - Wrapper file: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build/es_math_build/generated_code/es_math_all_in_one.cpp
+[2026-03-03 18:34:33] --   - Module name: math
+[2026-03-03 18:34:33] -- add_es_library: Using default compile options: -fPIC;-Wall;-std=c++17;-D_GLIBCXX_USE_CXX11_ABI=0;-O2;-Wno-free-nonheap-object
+[2026-03-03 18:34:33] -- add_es_library: Set _GLIBCXX_USE_CXX11_ABI=0 for ABI compatibility
+[2026-03-03 18:34:33] -- add_es_library: Deduced header base path from cmake file: /home/developer/Ascend/ascend-toolkit/latest
+[2026-03-03 18:34:33] -- add_es_library: metadef_headers target not found, skipping
+[2026-03-03 18:34:33] -- add_es_library: Found c_sec target
+[2026-03-03 18:34:33] -- add_es_library: Linking with CANN libraries: c_sec
+[2026-03-03 18:34:33] -- add_es_package: 'build_es_math' is the first ES package (will be built first)
+[2026-03-03 18:34:33] -- ES package 'es_math' configured successfully (single-file mode):
+[2026-03-03 18:34:33] --   - Exported target (for linking): es_math
+[2026-03-03 18:34:33] --   - Build target: build_es_math
+[2026-03-03 18:34:33] --   - Wrapper file: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build/es_math_build/generated_code/es_math_all_in_one.cpp
+[2026-03-03 18:34:33] --   - Internal targets:
+[2026-03-03 18:34:33] --     * Code generation: generate_es_math_code
+[2026-03-03 18:34:33] --     * Object library: es_math_obj (compiled once)
+[2026-03-03 18:34:33] --     * Shared library: es_math_so
+[2026-03-03 18:34:33] --     * Static library: es_math_a
+[2026-03-03 18:34:33] --     * Wheel generation: generate_es_math_whl
+[2026-03-03 18:34:33] --     * Install: install_es_math
+[2026-03-03 18:34:33] --   - Library files: libes_math.so, libes_math.a
+[2026-03-03 18:34:33] --   - Python package: es_math
+[2026-03-03 18:34:33] --   - ES base library: /home/developer/Ascend/ascend-toolkit/latest/lib64/libeager_style_graph_builder_base.so (from library)
+[2026-03-03 18:34:33] -- 
+[2026-03-03 18:34:33] -- Build mode: Single-file compilation (no reconfiguration needed)
+[2026-03-03 18:34:33] -- 
+[2026-03-03 18:34:33] -- Quick start:
+[2026-03-03 18:34:33] --   1. Link:    target_link_libraries(your_target PRIVATE es_math)
+[2026-03-03 18:34:33] --   2. Build:   make your_target  (recommended, triggers automatically)
+[2026-03-03 18:34:33] -- 
+[2026-03-03 18:34:33] INFO target name: cust_opmaster
+[2026-03-03 18:34:33] -- Configuring done
+[2026-03-03 18:34:34] -- Generating done
+[2026-03-03 18:34:34] -- Build files have been written to: /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/build
+[2026-03-03 18:34:34] ----------------------------------------------------------------
+[2026-03-03 18:34:34] Start to build binary
+[2026-03-03 18:34:34] --------------- prepare build start ---------------
+[2026-03-03 18:34:34] [WARNING] Build target 'gen_bin_scripts' not found in cmake targets, available targets: The following are some of the valid targets for this Makefile:
+[2026-03-03 18:34:34] ... all (the default if no target is provided)
+[2026-03-03 18:34:34] ... clean
+[2026-03-03 18:34:34] ... depend
+[2026-03-03 18:34:34] ... edit_cache
+[2026-03-03 18:34:34] ... install
+[2026-03-03 18:34:34] ... install/local
+[2026-03-03 18:34:34] ... install/strip
+[2026-03-03 18:34:34] ... list_install_components
+[2026-03-03 18:34:34] ... package
+[2026-03-03 18:34:34] ... package_source
+[2026-03-03 18:34:34] ... rebuild_cache
+[2026-03-03 18:34:34] ... abseil_build_math
+[2026-03-03 18:34:34] ... ascend_protobuf_build_math
+[2026-03-03 18:34:34] ... ascendc_impl_gen
+[2026-03-03 18:34:34] ... ascendc_impl_python_copy_ascend910b
+[2026-03-03 18:34:34] ... ascendc_kernel_src_copy
+[2026-03-03 18:34:34] ... atvoss_src_copy
+[2026-03-03 18:34:34] ... binary
+[2026-03-03 18:34:34] ... build_es_math
+[2026-03-03 18:34:34] ... cust_merge_ops_proto
+[2026-03-03 18:34:34] ... exe_compile_ascend910b_0
+[2026-03-03 18:34:34] ... exe_compile_ascend910b_1
+[2026-03-03 18:34:34] ... exe_compile_ascend910b_out
+[2026-03-03 18:34:34] ... external_eigen_math
+[2026-03-03 18:34:34] ... gen_compile_options_ascend910b
+[2026-03-03 18:34:34] ... gen_version_info
+[2026-03-03 18:34:34] ... generate_es_math_code
+[2026-03-03 18:34:34] ... generate_es_math_whl
+[2026-03-03 18:34:34] ... install_es_math
+[2026-03-03 18:34:34] ... merge_ini_ascend031
+[2026-03-03 18:34:34] ... merge_ini_ascend035
+[2026-03-03 18:34:34] ... merge_ini_ascend310b
+[2026-03-03 18:34:34] ... merge_ini_ascend310p
+[2026-03-03 18:34:34] ... merge_ini_ascend610lite
+[2026-03-03 18:34:34] ... merge_ini_ascend630
+[2026-03-03 18:34:34] ... merge_ini_ascend910
+[2026-03-03 18:34:34] ... merge_ini_ascend910_93
+[2026-03-03 18:34:34] ... merge_ini_ascend910b
+[2026-03-03 18:34:34] ... merge_ini_ascend950
+[2026-03-03 18:34:34] ... merge_ini_kirin9030
+[2026-03-03 18:34:34] ... merge_ini_kirinx90
+[2026-03-03 18:34:34] ... merge_ini_mc62cm12a
+[2026-03-03 18:34:34] ... modify_vendor
+[2026-03-03 18:34:34] ... my_hard_swish_src_copy
+[2026-03-03 18:34:34] ... opbuild_custom_gen_aclnn_all
+[2026-03-03 18:34:34] ... opbuild_gen_aclnnExc
+[2026-03-03 18:34:34] ... ops_info_gen_ascend031
+[2026-03-03 18:34:34] ... ops_info_gen_ascend035
+[2026-03-03 18:34:34] ... ops_info_gen_ascend310b
+[2026-03-03 18:34:34] ... ops_info_gen_ascend310p
+[2026-03-03 18:34:34] ... ops_info_gen_ascend610lite
+[2026-03-03 18:34:34] ... ops_info_gen_ascend630
+[2026-03-03 18:34:34] ... ops_info_gen_ascend910
+[2026-03-03 18:34:34] ... ops_info_gen_ascend910_93
+[2026-03-03 18:34:34] ... ops_info_gen_ascend910b
+[2026-03-03 18:34:34] ... ops_info_gen_ascend950
+[2026-03-03 18:34:34] ... ops_info_gen_kirin9030
+[2026-03-03 18:34:34] ... ops_info_gen_kirinx90
+[2026-03-03 18:34:34] ... ops_info_gen_mc62cm12a
+[2026-03-03 18:34:34] ... optiling_compat
+[2026-03-03 18:34:34] ... third_party_gtest
+[2026-03-03 18:34:34] ... third_party_json
+[2026-03-03 18:34:34] ... version_ops_math_info
+[2026-03-03 18:34:34] ... cann-ops-math-custom_linux-aarch64_ascendc_cust_op_proto
+[2026-03-03 18:34:34] ... cann-ops-math-custom_linux-aarch64_ascendc_cust_opapi
+[2026-03-03 18:34:34] ... cann-ops-math-custom_linux-aarch64_ascendc_cust_opmaster
+[2026-03-03 18:34:34] ... common_math_obj
+[2026-03-03 18:34:34] ... cust_opapi
+[2026-03-03 18:34:34] ... cust_opmaster
+[2026-03-03 18:34:34] ... cust_proto
+[2026-03-03 18:34:34] ... es_math_a
+[2026-03-03 18:34:34] ... es_math_obj
+[2026-03-03 18:34:34] ... es_math_so
+[2026-03-03 18:34:34] ... gen_op_host_aclnnExc
+[2026-03-03 18:34:34] ... op_math_onnx_plugin_obj
+[2026-03-03 18:34:34] ... opbase_infer_objs
+[2026-03-03 18:34:34] ... opbase_tiling_objs
+[2026-03-03 18:34:34] ... opbase_util_objs
+[2026-03-03 18:34:34] ... ophost_math
+[2026-03-03 18:34:34] ... ophost_math_infer_obj
+[2026-03-03 18:34:34] ... ophost_math_opapi_obj
+[2026-03-03 18:34:34] ... ophost_math_tiling_obj
+[2026-03-03 18:34:34] ... es_math_build/generated_code/es_math_all_in_one.o
+[2026-03-03 18:34:34] ... es_math_build/generated_code/es_math_all_in_one.i
+[2026-03-03 18:34:34] ... es_math_build/generated_code/es_math_all_in_one.s
+[2026-03-03 18:34:34] ... math/my_hard_swish/op_host/my_hard_swish_def.o
+[2026-03-03 18:34:34] ... math/my_hard_swish/op_host/my_hard_swish_def.i
+[2026-03-03 18:34:34] ... math/my_hard_swish/op_host/my_hard_swish_def.s
+[2026-03-03 18:34:34] ... tbe/graph/ops_proto_math.o
+[2026-03-03 18:34:34] ... tbe/graph/ops_proto_math.i
+[2026-03-03 18:34:34] ... tbe/graph/ops_proto_math.s
+[2026-03-03 18:34:34] --------------- prepare build end ---------------
+[2026-03-03 18:34:34] --------------- binary build start ---------------
+[2026-03-03 18:34:34] [ 20%] Building CXX object math/my_hard_swish/CMakeFiles/ophost_math_infer_obj.dir/op_host/my_hard_swish_infershape.cpp.o
+[2026-03-03 18:34:34] [ 20%] Building CXX object common/CMakeFiles/common_math_obj.dir/src/op_host/tiling_util.cpp.o
+[2026-03-03 18:34:34] [ 40%] Building CXX object math/abs/CMakeFiles/opbase_tiling_objs.dir/__/__/third_party/opbase/src/op_common/atvoss/broadcast/broadcast_tiling.cpp.o
+[2026-03-03 18:34:34] [ 40%] Building CXX object math/abs/CMakeFiles/opbase_tiling_objs.dir/__/__/third_party/opbase/src/op_common/atvoss/broadcast/broadcast_tiling_base.cpp.o
+[2026-03-03 18:34:34] [ 40%] Building CXX object math/abs/CMakeFiles/opbase_tiling_objs.dir/__/__/third_party/opbase/src/op_common/atvoss/broadcast/broadcast_tiling_noncontiguous.cpp.o
+[2026-03-03 18:34:34] [ 60%] Building CXX object math/abs/CMakeFiles/opbase_infer_objs.dir/__/__/third_party/opbase/src/op_common/op_host/infershape_broadcast_util.cpp.o
+[2026-03-03 18:34:34] [ 60%] Building CXX object math/abs/CMakeFiles/opbase_util_objs.dir/__/__/third_party/opbase/src/op_common/log/log.cpp.o
+[2026-03-03 18:34:34] [ 60%] Building CXX object math/my_hard_swish/CMakeFiles/ophost_math_tiling_obj.dir/op_host/my_hard_swish_tiling.cpp.o
+[2026-03-03 18:34:34] [ 60%] Building CXX object math/abs/CMakeFiles/opbase_util_objs.dir/__/__/third_party/opbase/src/op_common/op_host/util/fp16.cpp.o
+[2026-03-03 18:34:34] [ 60%] Built target common_math_obj
+[2026-03-03 18:34:34] [ 80%] Building CXX object math/abs/CMakeFiles/opbase_tiling_objs.dir/__/__/third_party/opbase/src/op_common/atvoss/elewise/elewise_tiling.cpp.o
+[2026-03-03 18:34:34] [ 80%] Building CXX object math/abs/CMakeFiles/opbase_infer_objs.dir/__/__/third_party/opbase/src/op_common/op_host/infershape_reduce_util.cpp.o
+[2026-03-03 18:34:34] [ 80%] Building CXX object math/abs/CMakeFiles/opbase_infer_objs.dir/__/__/third_party/opbase/src/op_common/op_host/infershape_elewise_util.cpp.o
+[2026-03-03 18:34:34] [ 80%] Building CXX object math/abs/CMakeFiles/opbase_tiling_objs.dir/__/__/third_party/opbase/src/op_common/atvoss/reduce/reduce_tiling.cpp.o
+[2026-03-03 18:34:34] [100%] Building CXX object math/abs/CMakeFiles/opbase_util_objs.dir/__/__/third_party/opbase/src/op_common/op_host/util/math_util.cpp.o
+[2026-03-03 18:34:34] /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_hard_swish/op_host/my_hard_swish_infershape.cpp:16:10: fatal error: op_host/op_host_util.h: No such file or directory
+[2026-03-03 18:34:34]    16 | #include "op_host/op_host_util.h"
+[2026-03-03 18:34:34]       |          ^~~~~~~~~~~~~~~~~~~~~~~~
+[2026-03-03 18:34:34] compilation terminated.
+[2026-03-03 18:34:34] make[3]: *** [math/my_hard_swish/CMakeFiles/ophost_math_infer_obj.dir/build.make:76: math/my_hard_swish/CMakeFiles/ophost_math_infer_obj.dir/op_host/my_hard_swish_infershape.cpp.o] Error 1
+[2026-03-03 18:34:34] make[2]: *** [CMakeFiles/Makefile2:9644: math/my_hard_swish/CMakeFiles/ophost_math_infer_obj.dir/all] Error 2
+[2026-03-03 18:34:34] make[2]: *** Waiting for unfinished jobs....
+[2026-03-03 18:34:34] [100%] Building CXX object math/abs/CMakeFiles/opbase_util_objs.dir/__/__/third_party/opbase/src/op_common/op_host/util/shape_util.cpp.o
+[2026-03-03 18:34:34] [100%] Built target opbase_infer_objs
+[2026-03-03 18:34:34] [100%] Built target opbase_tiling_objs
+[2026-03-03 18:34:34] [100%] Built target opbase_util_objs
+[2026-03-03 18:34:35] In file included from /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_hard_swish/op_host/my_hard_swish_tiling.cpp:22:
+[2026-03-03 18:34:35] /mnt/workspace/gitCode/cann/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_hard_swish/op_host/../op_kernel/my_hard_swish_tiling_key.h:18:10: fatal error: register/tiling_key.h: No such file or directory
+[2026-03-03 18:34:35]    18 | #include "register/tiling_key.h"
+[2026-03-03 18:34:35]       |          ^~~~~~~~~~~~~~~~~~~~~~~
+[2026-03-03 18:34:35] compilation terminated.
+[2026-03-03 18:34:35] make[3]: *** [math/my_hard_swish/CMakeFiles/ophost_math_tiling_obj.dir/build.make:76: math/my_hard_swish/CMakeFiles/ophost_math_tiling_obj.dir/op_host/my_hard_swish_tiling.cpp.o] Error 1
+[2026-03-03 18:34:35] make[2]: *** [CMakeFiles/Makefile2:9618: math/my_hard_swish/CMakeFiles/ophost_math_tiling_obj.dir/all] Error 2
+[2026-03-03 18:34:35] make[1]: *** [CMakeFiles/Makefile2:9072: CMakeFiles/ophost_math.dir/rule] Error 2
+[2026-03-03 18:34:35] make: *** [Makefile:813: ophost_math] Error 2
