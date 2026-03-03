@@ -78,7 +78,7 @@ OpTilingConfig StatelessRandomUniformV3Tiling::BuildOpConfig()
             counterNum),return ge::GRAPH_FAILED);
         const uint64_t* counterVal = counterTensor->GetData<uint64_t>();
         OP_CHECK_NULL_WITH_CONTEXT(ctx, counterVal);
-        std::vector<uint64_t> countertemp = {0, 0};
+        std::vector<uint64_t> counterTemp = {0, 0};
         counterTemp[0] = counterVal[0];
         counterTemp[1] = counterVal[1];
         OP_LOGD(ctx->GetNodeName(), "key = %ld, counter value is [%lu, %lu]", key[0], counterVal[0], counterVal[1]);
