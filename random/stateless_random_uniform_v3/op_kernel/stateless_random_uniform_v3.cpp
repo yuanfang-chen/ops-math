@@ -10,7 +10,7 @@
 
 #include "arch35/stateless_random_uniform_v3.h"
 
-using namespace StatelessRandom;
+using namespace StatelessRandomUniformV3Simd;
 
 namespace {
 #define FLOAT_TILING_KEY 201
@@ -34,16 +34,16 @@ extern "C" __global__ __aicore__ void stateless_random_uniform_v3(
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY)
     TPipe pipe;
     if (TILING_KEY_IS(FLOAT_TILING_KEY)) {
-        StatelessRandomUniformV3<float> op;
-        op.Init(y, &tilingData, &pipe);
+        StatelessRandomUniformV3<float, DTYPE_FROM> op;
+        op.Init(y, from, to, &tilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(FLOAT16_TILING_KEY)) {
-        StatelessRandomUniformV3<half> op;
-        op.Init(y, &tilingData, &pipe);
+        StatelessRandomUniformV3<half, DTYPE_FROM> op;
+        op.Init(y, from, to, &tilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(BFLOAT16_TILING_KEY)) {
-        // StatelessRandomUniformV3<bfloat16_t> op;
-        // op.Init(y, &tilingData, &pipe);
+        // StatelessRandomUniformV3<bfloat16_t, int64> op;
+        // op.Init(y, from, to, &tilingData, &pipe);
         // op.Process();
     }
 }
