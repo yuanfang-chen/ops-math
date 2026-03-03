@@ -390,10 +390,16 @@ std::tuple<int32_t, int32_t> Im2ColTiling::NCHWCalcBufSize(int32_t validBufSize)
     rectH = std::min(rectH, groupH);
     // rectW 对应的输入长度
     int64_t inputW = NCHWCalcBurstLen(rectW, rectH);
+    if (unlikely(inputW <= 0)) {
+        OP_LOGW(context_, "The input length(%ld) should be positive", inputW);
+        return {-1, -1};
+    }
     // 对应最大输入长度
-    int64_t inputW1 = std::abs(inputW - input_.wPaddingBefore);
-    int64_t inputW2 = inputW - inputW1;
-    int64_t alignBurstLen = AlignBlock(inputW1) + AlignBlock(inputW2);
+    // 当没有需要考虑的左pad时，最大输入长度为 block对齐burstLen
+    // 当有需要考虑的左pad时，最大输入长度为 burstLen 拆分为左pad部分和剩余部分，两部分均block对齐
+    int64_t inputWLeftPadPart = input_.wPaddingBefore % inputW;
+    int64_t inputWRestPart = inputW - inputWLeftPadPart;
+    int64_t alignBurstLen = AlignBlock(inputWLeftPadPart) + AlignBlock(inputWRestPart);
     // 一行有几个分组
     int64_t groupCnt = groupW >= gatherVRegElements_ ?
                            1 :
