@@ -748,7 +748,7 @@ def main(pkg_name='', xml_file='', main_args=None):
         CommLog.cilog_error(f'package name is empty in {xml_file}, please check it')
         return FAIL
     except GenerateFilelistError as ex:
-        CommLog.cilog_error(f'generate filelist {ex.filename} failed!', )
+        CommLog.cilog_error(f'generate filelist {ex.filename} failed!',)
         return FAIL
     except FilelistError as ex:
         CommLog.cilog_error('check filelist error! %s', str(ex))
