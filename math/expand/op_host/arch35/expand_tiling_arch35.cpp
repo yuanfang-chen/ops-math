@@ -40,21 +40,21 @@ static std::string Shape2String(const T& shape)
     return oss.str();
 }
 
-static ge::graphStatus CheckExpandRule(
-    const gert::TilingContext* context, const gert::Shape& inShape, const gert::Shape& outShape)
-{
-    auto outDimNum = outShape.GetDimNum();
-    OP_CHECK_IF(
-        inShape.GetDimNum() != outDimNum,
-        OP_LOGE(context->GetNodeName(), "The input shape dims are different with output's!"), return ge::GRAPH_FAILED);
+// static ge::graphStatus CheckExpandRule(
+//     const gert::TilingContext* context, const gert::Shape& inShape, const gert::Shape& outShape)
+// {
+//     auto outDimNum = outShape.GetDimNum();
+//     OP_CHECK_IF(
+//         inShape.GetDimNum() != outDimNum,
+//         OP_LOGE(context->GetNodeName(), "The input shape dims are different with output's!"), return ge::GRAPH_FAILED);
 
-    for (size_t i = 0; i < outDimNum; i++) {
-        if (inShape[i] != 1 && outShape[i] != inShape[i]) {
-            return ge::GRAPH_FAILED;
-        }
-    }
-    return ge::GRAPH_SUCCESS;
-}
+//     for (size_t i = 0; i < outDimNum; i++) {
+//         if (inShape[i] != 1 && outShape[i] != inShape[i]) {
+//             return ge::GRAPH_FAILED;
+//         }
+//     }
+//     return ge::GRAPH_SUCCESS;
+// }
 
 void AdjustShapesToSameDimNum(gert::Shape& inShape, size_t outDimNum)
 {
@@ -163,6 +163,10 @@ ge::graphStatus GetShapeInfo(const gert::TilingContext* context, gert::Shape& in
     auto yStorage = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, yStorage);
     outShape = Ops::Math::OpTiling::EnsureNotScalar(yStorage->GetStorageShape());
+    
+    OP_LOGI(
+        context->GetNodeName(), "Expand: The input and output is: %s and %s", Shape2String(inShape).c_str(),
+        Shape2String(outShape).c_str());
 
     auto outDimNum = outShape.GetDimNum();
     OP_CHECK_IF(
@@ -176,13 +180,13 @@ ge::graphStatus GetShapeInfo(const gert::TilingContext* context, gert::Shape& in
     OP_CHECK_IF(
         inShape.GetShapeSize() == 0 || outShape.GetShapeSize() == 0,
         OP_LOGE(context->GetNodeName(), "The input or output shape is empty!"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(
-        CheckExpandRule(context, inShape, outShape) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context->GetNodeName(), "The input and output shapes mismatch the broadcast rule!"),
-        return ge::GRAPH_FAILED);
-    OP_LOGI(
-        context->GetNodeName(), "The input and output is: %s and %s", Shape2String(inShape).c_str(),
-        Shape2String(outShape).c_str());
+    // OP_CHECK_IF(
+    //     CheckExpandRule(context, inShape, outShape) != ge::GRAPH_SUCCESS,
+    //     OP_LOGE(context->GetNodeName(), "The input and output shapes mismatch the broadcast rule!"),
+    //     return ge::GRAPH_FAILED);
+    // OP_LOGI(
+    //     context->GetNodeName(), "The input and output is: %s and %s", Shape2String(inShape).c_str(),
+    //     Shape2String(outShape).c_str());
 
     OP_CHECK_IF(
         DeleteOneSizeAxis(context, inShape, outShape) != ge::GRAPH_SUCCESS,
