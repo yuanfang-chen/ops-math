@@ -98,7 +98,6 @@ function(gen_es_math_lib_ready)
                 c_sec
                 -Wl,--no-as-needed
                 register
-                $<$<TARGET_EXISTS:opsbase>:opsbase>
                 -Wl,--as-needed
         )
   target_link_directories(proto_${PKG_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
@@ -130,7 +129,6 @@ function(gen_es_math_lib_ready_cust)
                 c_sec
                 -Wl,--no-as-needed
                 register
-                $<$<TARGET_EXISTS:opsbase>:opsbase>
                 -Wl,--as-needed
   )
 target_link_directories(proto_${PKG_NAME}_cust PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
@@ -303,13 +301,14 @@ function(gen_cust_proto_symbol)
   target_sources(
     cust_proto
     PUBLIC $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
-          $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
-  )
+           $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
+           $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>
+           $<$<TARGET_EXISTS:opbase_infer_objs>:$<TARGET_OBJECTS:opbase_infer_objs>>
+    )
   
   target_link_libraries(
     cust_proto
     PUBLIC  $<BUILD_INTERFACE:intf_pub_cxx17>
-    PRIVATE $<$<TARGET_EXISTS:opsbase>:opsbase>
             ge_compiler
   )
 
