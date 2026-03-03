@@ -26,7 +26,10 @@ extern "C" __global__ __aicore__ void my_tensor_equal(GM_ADDR input_x, GM_ADDR i
     if (workspace == nullptr) {
         return;
     }
+    
+    SetSysWorkspace(workspace);
     GM_ADDR userWS = GetUserWorkspace(workspace);
+    
     if (userWS == nullptr) {
         return;
     }
@@ -36,16 +39,17 @@ extern "C" __global__ __aicore__ void my_tensor_equal(GM_ADDR input_x, GM_ADDR i
 
     TPipe pipe;
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
+    
     if (TILING_KEY_IS(TILING_KEY_NORMAL)) {
-        MyTensorEqual::MyTensorEqualKernel<DTYPE_INPUT_X> op(tilingData, pipe);
+        MyTensorEqualKernel<DTYPE_INPUT_X> op(tilingData, pipe);
         op.Init(input_x, input_y, output_z, userWS);
         op.Process();
     } else if (TILING_KEY_IS(TILING_KEY_DIFF_SHAPE)) {
-        MyTensorEqual::MyTensorEqualKernel<DTYPE_INPUT_X> op(tilingData, pipe);
+        MyTensorEqualKernel<DTYPE_INPUT_X> op(tilingData, pipe);
         op.Init(input_x, input_y, output_z, userWS);
         op.Process();
     } else if (TILING_KEY_IS(TILING_KEY_EMPTY_SHAPE)) {
-        MyTensorEqual::MyTensorEqualKernel<DTYPE_INPUT_X> op(tilingData, pipe);
+        MyTensorEqualKernel<DTYPE_INPUT_X> op(tilingData, pipe);
         op.Init(input_x, input_y, output_z, userWS);
         op.Process();
     }

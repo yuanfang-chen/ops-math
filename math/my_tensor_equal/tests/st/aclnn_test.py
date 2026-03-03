@@ -15,6 +15,7 @@ from pathlib import Path
 
 
 TEST_CASES = [
+    # ========== Phase 1: 基础功能测试 ==========
     {
         "name": "L0-function-001",
         "dtype": "float32",
@@ -94,6 +95,188 @@ TEST_CASES = [
         "shape_y": [16],
         "expected": False,
         "same_values": False
+    },
+    
+    # ========== Phase 2: 整型数据类型测试 ==========
+    {
+        "name": "L1-dtype-INT8",
+        "dtype": "int8",
+        "shape_x": [16],
+        "shape_y": [16],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-dtype-UINT8",
+        "dtype": "uint8",
+        "shape_x": [16],
+        "shape_y": [16],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-dtype-INT16",
+        "dtype": "int16",
+        "shape_x": [16],
+        "shape_y": [16],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-dtype-UINT16",
+        "dtype": "uint16",
+        "shape_x": [16],
+        "shape_y": [16],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-dtype-INT32",
+        "dtype": "int32",
+        "shape_x": [32],
+        "shape_y": [32],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-dtype-UINT32",
+        "dtype": "uint32",
+        "shape_x": [16],
+        "shape_y": [16],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-dtype-INT64",
+        "dtype": "int64",
+        "shape_x": [16],
+        "shape_y": [16],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-dtype-UINT64",
+        "dtype": "uint64",
+        "shape_x": [16],
+        "shape_y": [16],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-dtype-BOOL",
+        "dtype": "bool",
+        "shape_x": [16],
+        "shape_y": [16],
+        "expected": True,
+        "same_values": True
+    },
+    
+    # ========== Phase 2: BF16 测试 ==========
+    {
+        "name": "L1-dtype-BF16",
+        "dtype": "bfloat16",
+        "shape_x": [16],
+        "shape_y": [16],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-dtype-BF16-2D",
+        "dtype": "bfloat16",
+        "shape_x": [32, 32],
+        "shape_y": [32, 32],
+        "expected": True,
+        "same_values": True
+    },
+    
+    # ========== Phase 2: 边界条件测试 ==========
+    {
+        "name": "L1-boundary-single-element-equal",
+        "dtype": "float32",
+        "shape_x": [1],
+        "shape_y": [1],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-boundary-single-element-diff",
+        "dtype": "float32",
+        "shape_x": [1],
+        "shape_y": [1],
+        "expected": False,
+        "same_values": False
+    },
+    {
+        "name": "L1-boundary-last-element-diff",
+        "dtype": "float32",
+        "shape_x": [1000],
+        "shape_y": [1000],
+        "expected": False,
+        "same_values": False
+    },
+    {
+        "name": "L1-boundary-4M-elements",
+        "dtype": "float32",
+        "shape_x": [2048, 2048],
+        "shape_y": [2048, 2048],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-boundary-8D",
+        "dtype": "float32",
+        "shape_x": [1, 1, 1, 1, 1, 1, 1, 1],
+        "shape_y": [1, 1, 1, 1, 1, 1, 1, 1],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-boundary-empty-2D",
+        "dtype": "float32",
+        "shape_x": [0, 0],
+        "shape_y": [0, 0],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-boundary-empty-leading-dim",
+        "dtype": "float32",
+        "shape_x": [0, 5, 5],
+        "shape_y": [0, 5, 5],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-boundary-non-aligned-17",
+        "dtype": "float32",
+        "shape_x": [17],
+        "shape_y": [17],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-boundary-non-aligned-31",
+        "dtype": "float16",
+        "shape_x": [31],
+        "shape_y": [31],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-boundary-non-aligned-99",
+        "dtype": "float32",
+        "shape_x": [99],
+        "shape_y": [99],
+        "expected": True,
+        "same_values": True
+    },
+    {
+        "name": "L1-boundary-4D-equal",
+        "dtype": "float32",
+        "shape_x": [2, 3, 4, 5],
+        "shape_y": [2, 3, 4, 5],
+        "expected": True,
+        "same_values": True
     },
 ]
 

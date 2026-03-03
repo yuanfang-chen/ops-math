@@ -3,16 +3,18 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, either EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
  * \file my_tensor_equal.h
- * \brief MyTensorEqual kernel implementation for Ascend910B
+ * \brief MyTensorEqual kernel implementation for Ascend910B (arch32)
  *         使用 Sub+Abs+ReduceMax 方案：计算差值绝对值 -> ReduceMax -> 检查是否为0
- *         Phase 1: 仅支持 half 和 float 类型
+ *         Phase 2: 支持 half, float, int8_t, int16_t, int32_t 类型（共5种）
+ *         对于整型，先Cast到half再比较
+ *         不支持: uint8_t, uint16_t, uint32_t, uint64_t, int64_t, bfloat16_t, bool
  */
 
 #ifndef MY_TENSOR_EQUAL_H_
@@ -33,7 +35,33 @@ constexpr uint8_t NORMAL_OUTPUT = 1;
 constexpr uint8_t DIFF_SHAPE_OUTPUT = 0;
 
 template <typename T>
+struct ComputeTypeTraits {
+    using ComputeType = T;
+    static constexpr bool needCast = false;
+};
+
+template <>
+struct ComputeTypeTraits<int8_t> {
+    using ComputeType = half;
+    static constexpr bool needCast = true;
+};
+
+template <>
+struct ComputeTypeTraits<int16_t> {
+    using ComputeType = half;
+    static constexpr bool needCast = true;
+};
+
+template <>
+struct ComputeTypeTraits<int32_t> {
+    using ComputeType = half;
+    static constexpr bool needCast = true;
+};
+
+template <typename T>
 class MyTensorEqualKernel {
+    using ComputeT = typename ComputeTypeTraits<T>::ComputeType;
+    static constexpr bool NEED_CAST = ComputeTypeTraits<T>::needCast;
 public:
     __aicore__ inline MyTensorEqualKernel(const MyTensorEqualTilingData& tilingData, TPipe& pipe) :
     tilingData_(tilingData), pipe_(pipe) {};
@@ -45,8 +73,11 @@ private:
 private:
     TQue<QuePosition::VECIN, DOUBLE_BUFFER> inputXQueue_;
     TQue<QuePosition::VECIN, DOUBLE_BUFFER> inputYQueue_;
+    TBuf<QuePosition::VECCALC> castBufX_;
+    TBuf<QuePosition::VECCALC> castBufY_;
     TBuf<QuePosition::VECCALC> diffBuf_;
     TBuf<QuePosition::VECCALC> reduceBuf_;
+    TBuf<QuePosition::VECCALC> workspaceBuf_;
     TBuf<QuePosition::VECCALC> saveBuf_;
 
     GlobalTensor<T> inputXGm_;
@@ -59,6 +90,7 @@ private:
     int64_t totalCoreNum_;
     int64_t ubFactor_;
     int64_t bufferSize_;
+    int64_t computeBufferSize_;
     TPipe& pipe_;
     const MyTensorEqualTilingData& tilingData_;
 };
@@ -67,12 +99,14 @@ template <typename T>
 __aicore__ inline void MyTensorEqualKernel<T>::Init(GM_ADDR input_x, GM_ADDR input_y, GM_ADDR output_z, GM_ADDR workspace)
 {
     blockIdx_ = GetBlockIdx();
+    
     if (blockIdx_ >= tilingData_.usedCoreNum) {
         return;
     }
 
     blockOffset_ = blockIdx_ * ((tilingData_.perCoreLoopTimes - 1) * tilingData_.ubFactor + tilingData_.perCoreTailFactor);
     bufferSize_ = tilingData_.ubFactor * sizeof(T);
+    computeBufferSize_ = tilingData_.ubFactor * sizeof(ComputeT);
     
     inputXGm_.SetGlobalBuffer((__gm__ T *)(input_x) + blockOffset_);
     inputYGm_.SetGlobalBuffer((__gm__ T *)(input_y) + blockOffset_);
@@ -88,9 +122,17 @@ __aicore__ inline void MyTensorEqualKernel<T>::Init(GM_ADDR input_x, GM_ADDR inp
 
     pipe_.InitBuffer(inputXQueue_, DOUBLE_BUFFER, bufferSize_);
     pipe_.InitBuffer(inputYQueue_, DOUBLE_BUFFER, bufferSize_);
-    pipe_.InitBuffer(diffBuf_, tilingData_.ubFactor * sizeof(T));
-    pipe_.InitBuffer(reduceBuf_, tilingData_.ubFactor * sizeof(T));
+    
+    if constexpr (NEED_CAST) {
+        pipe_.InitBuffer(castBufX_, computeBufferSize_);
+        pipe_.InitBuffer(castBufY_, computeBufferSize_);
+    }
+    
+    pipe_.InitBuffer(diffBuf_, computeBufferSize_);
+    pipe_.InitBuffer(reduceBuf_, computeBufferSize_);
+    pipe_.InitBuffer(workspaceBuf_, computeBufferSize_);
     pipe_.InitBuffer(saveBuf_, OUTPUT_SIZE);
+    
     SyncAll();
 }
 
@@ -115,19 +157,35 @@ __aicore__ inline void MyTensorEqualKernel<T>::Compute(int64_t dataLen)
 {
     LocalTensor<T> xLocal = inputXQueue_.DeQue<T>();
     LocalTensor<T> yLocal = inputYQueue_.DeQue<T>();
-    LocalTensor<T> diffLocal = diffBuf_.Get<T>();
-    LocalTensor<T> absLocal = reduceBuf_.Get<T>();
+    LocalTensor<ComputeT> xComputeLocal;
+    LocalTensor<ComputeT> yComputeLocal;
     
-    Sub(diffLocal, xLocal, yLocal, static_cast<uint32_t>(dataLen));
+    if constexpr (NEED_CAST) {
+        LocalTensor<ComputeT> castXLocal = castBufX_.Get<ComputeT>();
+        LocalTensor<ComputeT> castYLocal = castBufY_.Get<ComputeT>();
+        Cast(castXLocal, xLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
+        Cast(castYLocal, yLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
+        xComputeLocal = castXLocal;
+        yComputeLocal = castYLocal;
+    } else {
+        xComputeLocal = xLocal.template ReinterpretCast<ComputeT>();
+        yComputeLocal = yLocal.template ReinterpretCast<ComputeT>();
+    }
+    
+    LocalTensor<ComputeT> diffLocal = diffBuf_.Get<ComputeT>();
+    LocalTensor<ComputeT> absLocal = reduceBuf_.Get<ComputeT>();
+    LocalTensor<ComputeT> maxBuf = workspaceBuf_.Get<ComputeT>();
+    
+    Sub(diffLocal, xComputeLocal, yComputeLocal, static_cast<uint32_t>(dataLen));
     Abs(absLocal, diffLocal, static_cast<uint32_t>(dataLen));
     
-    LocalTensor<T> maxBuf = reduceBuf_.Get<T>();
-    ReduceMax<T>(maxBuf, absLocal, absLocal, static_cast<int32_t>(dataLen), false);
+    ReduceMax<ComputeT>(maxBuf, absLocal, absLocal, static_cast<int32_t>(dataLen), false);
     
-    T maxVal = maxBuf.GetValue(0);
+    ComputeT maxVal = maxBuf.GetValue(0);
     LocalTensor<uint32_t> saveLocal = saveBuf_.Get<uint32_t>();
     float maxValFloat = static_cast<float>(maxVal);
-    uint32_t diffCount = (maxValFloat > 0.0f) ? 1 : 0;
+    uint32_t diffCount = (maxValFloat > 0e0f) ? 1 : 0;
+    
     saveLocal.SetValue(0, saveLocal.GetValue(0) + diffCount);
 
     inputXQueue_.FreeTensor(xLocal);
@@ -140,6 +198,7 @@ __aicore__ inline void MyTensorEqualKernel<T>::Process()
     if (blockIdx_ >= tilingData_.usedCoreNum || tilingData_.tilingKey == DIFF_SHAPE_TILINGKEY || tilingData_.tilingKey == EMPTY_SHAPE_TILINGKEY) {
         return;
     }
+    
     LocalTensor<uint32_t> saveLocal = saveBuf_.Get<uint32_t>();
     AscendC::Duplicate<uint32_t>(saveLocal, 0, 1);
 
@@ -153,6 +212,7 @@ __aicore__ inline void MyTensorEqualKernel<T>::Process()
         CopyIn(offset, tilingData_.ubFactor);
         Compute(tilingData_.ubFactor);
     }
+    
     offset = (loopSize_ - 1) * tilingData_.ubFactor;
     CopyIn(offset, tailFactor_);
     Compute(tailFactor_);
@@ -161,10 +221,11 @@ __aicore__ inline void MyTensorEqualKernel<T>::Process()
     SetFlag<HardEvent::V_S>(sWaitVEventID);
     WaitFlag<HardEvent::V_S>(sWaitVEventID);
 
-    if (saveLocal.GetValue(0) != 0 && outputZGm_.GetValue(0) == NORMAL_OUTPUT) {
-        outputZGm_.SetValue(0, 0);
+    uint32_t diffCount = saveLocal.GetValue(0);
+    
+    if (diffCount != 0 && outputZGm_.GetValue(0) == NORMAL_OUTPUT) {
+        outputZGm_.SetValue(0, 1);
         AscendC::DataCacheCleanAndInvalid<uint8_t, AscendC::CacheLine::SINGLE_CACHE_LINE, AscendC::DcciDst::CACHELINE_ALL>(outputZGm_);
-        return;
     }
 }
 

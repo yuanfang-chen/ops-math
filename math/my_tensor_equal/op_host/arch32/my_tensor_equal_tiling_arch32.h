@@ -34,16 +34,14 @@ const static int64_t MIN_CORE_PROCESS = 2048;
 const static int64_t DOUBLE_BUFFER = 2;
 const static int64_t DOUBLE_INPUT = 2;
 const static int64_t RESERVED_UB_SIZE = 512;
-const static int64_t WORKSPACE_SAVE_SIZE = 32;
+const static int64_t WORKSPACE_SAVE_SIZE = 16 * 1024;  // 16KB
 const static int64_t EMPTY_SHAPE_TILINGKEY = 101;
 const static int64_t DIFFER_SHAPE_TILINGKEY = 111;
 const static int64_t NORMAL_SHAPE_TILINGKEY = 121;
 const static int64_t MAX_UB_FACTOR = 4096;
 
 const std::set<ge::DataType> INPUT_SUPPORT_DTYPE_SET = {
-    ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16, ge::DT_BOOL,
-    ge::DT_INT8, ge::DT_UINT8, ge::DT_INT16, ge::DT_UINT16,
-    ge::DT_INT32, ge::DT_UINT32, ge::DT_INT64, ge::DT_UINT64
+    ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_INT8, ge::DT_INT16, ge::DT_INT32
 };
 
 BEGIN_TILING_DATA_DEF(MyTensorEqualTilingData)

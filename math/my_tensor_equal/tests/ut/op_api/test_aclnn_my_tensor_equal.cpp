@@ -10,7 +10,9 @@
 
 /*!
  * \file test_aclnn_my_tensor_equal.cpp
- * \brief UT test for MyTensorEqual operator (Phase 1: FLOAT/FLOAT16 only)
+ * \brief UT test for MyTensorEqual operator
+ *         Phase 2: Support FP16/FP32/INT8/INT16/INT32 (5 types)
+ *         Not supported: UINT8/UINT16/UINT32/UINT64/INT64/BOOL/BF16
  */
 #include <vector>
 #include <array>
@@ -295,4 +297,166 @@ TEST_F(l2_my_tensor_equal_test, test_fp32_all_zeros) {
   uint64_t workspaceSize = 0;
   aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
   EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L0-function-INT8类型
+TEST_F(l2_my_tensor_equal_test, test_normal_int8) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto tensor_other = TensorDesc({2, 3}, ACL_INT8, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L0-function-INT16类型
+TEST_F(l2_my_tensor_equal_test, test_normal_int16) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_INT16, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto tensor_other = TensorDesc({2, 3}, ACL_INT16, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L0-function-INT32类型
+TEST_F(l2_my_tensor_equal_test, test_normal_int32) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto tensor_other = TensorDesc({2, 3}, ACL_INT32, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACL_SUCCESS);
+}
+
+// L2-exception-UINT8不支持
+TEST_F(l2_my_tensor_equal_test, test_dtype_uint8_not_supported) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_UINT8, ACL_FORMAT_ND)
+                         .ValueRange(0, 10);
+
+  auto tensor_other = TensorDesc({2, 3}, ACL_UINT8, ACL_FORMAT_ND)
+                         .ValueRange(0, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// L2-exception-UINT16不支持
+TEST_F(l2_my_tensor_equal_test, test_dtype_uint16_not_supported) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_UINT16, ACL_FORMAT_ND)
+                         .ValueRange(0, 10);
+
+  auto tensor_other = TensorDesc({2, 3}, ACL_UINT16, ACL_FORMAT_ND)
+                         .ValueRange(0, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// L2-exception-UINT32不支持
+TEST_F(l2_my_tensor_equal_test, test_dtype_uint32_not_supported) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_UINT32, ACL_FORMAT_ND)
+                         .ValueRange(0, 10);
+
+  auto tensor_other = TensorDesc({2, 3}, ACL_UINT32, ACL_FORMAT_ND)
+                         .ValueRange(0, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// L2-exception-INT64不支持
+TEST_F(l2_my_tensor_equal_test, test_dtype_int64_not_supported) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_INT64, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto tensor_other = TensorDesc({2, 3}, ACL_INT64, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// L2-exception-BOOL不支持
+TEST_F(l2_my_tensor_equal_test, test_dtype_bool_not_supported) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND)
+                         .ValueRange(0, 2);
+
+  auto tensor_other = TensorDesc({2, 3}, ACL_BOOL, ACL_FORMAT_ND)
+                         .ValueRange(0, 2);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+// L2-exception-BF16不支持
+TEST_F(l2_my_tensor_equal_test, test_dtype_bf16_not_supported) {
+  auto tensor_self = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto tensor_other = TensorDesc({2, 3}, ACL_BF16, ACL_FORMAT_ND)
+                         .ValueRange(-10, 10);
+
+  auto out_tensor_desc = TensorDesc({1}, ACL_BOOL, ACL_FORMAT_ND)
+                           .Value(vector<bool>{true});
+
+  auto ut = OP_API_UT(aclnnMyTensorEqual, INPUT(tensor_self, tensor_other), OUTPUT(out_tensor_desc));
+
+  uint64_t workspaceSize = 0;
+  aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+  EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
 }

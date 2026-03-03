@@ -30,7 +30,13 @@ extern "C" {
 #endif
 
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT};
+    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT,
+    op::DataType::DT_INT8, op::DataType::DT_INT16, op::DataType::DT_INT32};
+
+static const std::initializer_list<op::DataType> DTYPE_NOT_SUPPORT_LIST = {
+    op::DataType::DT_UINT8, op::DataType::DT_UINT16, op::DataType::DT_UINT32,
+    op::DataType::DT_UINT64, op::DataType::DT_INT64, op::DataType::DT_BOOL,
+    op::DataType::DT_BF16};
 
 static const std::initializer_list<op::DataType> OUT_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_BOOL};
@@ -45,18 +51,22 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* other, const ac
 }
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* other, const aclTensor* out) {
-    op::DataType promoteType = op::PromoteType(self->GetDataType(), other->GetDataType());
-    if (promoteType == DataType::DT_UNDEFINED) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype %s and other dtype %s can not promote dtype.",
-                op::ToString(self->GetDataType()).GetString(), op::ToString(other->GetDataType()).GetString());
+    // 检查 self 和 other 的 dtype 是否在支持列表中
+    if (!CheckType(self->GetDataType(), DTYPE_SUPPORT_LIST)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype %s is not supported. Supported types: FP16/FP32/INT8/INT16/INT32.",
+                op::ToString(self->GetDataType()).GetString());
+        return false;
+    }
+    if (!CheckType(other->GetDataType(), DTYPE_SUPPORT_LIST)) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Other dtype %s is not supported. Supported types: FP16/FP32/INT8/INT16/INT32.",
+                op::ToString(other->GetDataType()).GetString());
         return false;
     }
 
-    if (!CheckType(promoteType, DTYPE_SUPPORT_LIST)) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype %s and other dtype %s get promoteType dtype %s should be in "
-                "dtype support list [%s].", op::ToString(self->GetDataType()).GetString(),
-                op::ToString(other->GetDataType()).GetString(), op::ToString(promoteType).GetString(),
-                op::ToString(DTYPE_SUPPORT_LIST).GetString());
+    // 检查 self 和 other 的 dtype 是否相同（Kernel 只支持相同类型比较）
+    if (self->GetDataType() != other->GetDataType()) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Self dtype %s and other dtype %s must be the same.",
+                op::ToString(self->GetDataType()).GetString(), op::ToString(other->GetDataType()).GetString());
         return false;
     }
 

@@ -20,28 +20,29 @@ namespace ops {
         explicit MyTensorEqual(const char* name) : OpDef(name) {
             this->Input("input_x")
                 .ParamType(REQUIRED)
-                .DataType({ge::DT_FLOAT16, ge::DT_FLOAT})
-                .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-                .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND});
+                .DataType({ge::DT_FLOAT16, ge::DT_FLOAT,
+                           ge::DT_INT8, ge::DT_INT16, ge::DT_INT32})
+                .Format({ge::FORMAT_ND, ge::FORMAT_ND,
+                         ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
+                .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND,
+                                     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
             this->Input("input_y")
                 .ParamType(REQUIRED)
-                .DataType({ge::DT_FLOAT16, ge::DT_FLOAT})
-                .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-                .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND});
+                .DataType({ge::DT_FLOAT16, ge::DT_FLOAT,
+                           ge::DT_INT8, ge::DT_INT16, ge::DT_INT32})
+                .Format({ge::FORMAT_ND, ge::FORMAT_ND,
+                         ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
+                .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND,
+                                     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
             this->Output("output_z")
                 .ParamType(REQUIRED)
-                .DataType({ge::DT_BOOL, ge::DT_BOOL})                    
-                .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-                .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND});
-            OpAICoreConfig aicoreConfig;
-            aicoreConfig.DynamicCompileStaticFlag(true)
-                .DynamicFormatFlag(false)
-                .DynamicRankSupportFlag(true)
-                .DynamicShapeSupportFlag(true)
-                .NeedCheckSupportFlag(false)
-                .PrecisionReduceFlag(true)
-                .ExtendCfgInfo("opFile.value", "my_tensor_equal");
-            this->AICore().AddConfig("ascend910b", aicoreConfig);
+                .DataType({ge::DT_BOOL, ge::DT_BOOL,
+                           ge::DT_BOOL, ge::DT_BOOL, ge::DT_BOOL})
+                .Format({ge::FORMAT_ND, ge::FORMAT_ND,
+                         ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
+                .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND,
+                                     ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
+            this->AICore().AddConfig("ascend910b");
         }
     };
     OP_ADD(MyTensorEqual);
