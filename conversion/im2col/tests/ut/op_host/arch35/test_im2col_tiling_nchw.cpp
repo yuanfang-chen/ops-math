@@ -301,3 +301,39 @@ TEST_F(Im2colTilingNCHWTest, Im2colTilingNCHWTest_nopad_cuthw_bufSize_notExceed)
     TestUnFullLoadNopadBufSize({1, 80, 773, 67}, ge::DT_FLOAT, {6, 6}, {2, 2}, {1, 1});
     TestUnFullLoadNopadBufSize({1, 69, 1453, 1}, ge::DT_FLOAT, {124, 1}, {1, 1}, {1, 1});
 }
+
+TEST_F(Im2colTilingNCHWTest, Im2colTilingNCHWTest_pad_bigw_bigLeftPad_int8_cuthw)
+{
+    gert::TilingContextPara tilingContextPara(
+        "Im2col",
+        {
+            {{{1, 48, 258, 1102}, {1, 48, 258, 1102}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
+        },
+        {
+            {{{1, 768, 128, 550}, {1, 768, 128, 550}}, ge::DT_FLOAT, ge::FORMAT_NCHW},
+        },
+        {
+            {"ksizes", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({4, 4})},
+            {"strides", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({2, 2})},
+            {"dilations", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({1, 1})},
+            {"padding_mode", Ops::Math::AnyValue::CreateFrom<std::string>("CALCULATED")},
+            {"pads", Ops::Math::AnyValue::CreateFrom<std::vector<int64_t>>({0, 0, 300, 10})},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'0'1'00000001'00000000);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(Im2ColNCHWTilingData));
+    Im2ColNCHWTilingData* data = reinterpret_cast<Im2ColNCHWTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->ubFactorH, 16);
+    EXPECT_EQ(data->ubFactorW, 64);
+    EXPECT_EQ(data->ubFactorNC, 1);
+    EXPECT_EQ(data->w4ubFactorW, 130);
+    EXPECT_EQ(data->convKernelNumInWidth, 705);
+    EXPECT_EQ(data->convKernelNumInHeight, 128);
+    EXPECT_EQ(data->totalRectAngles, 73728);
+    EXPECT_EQ(data->rectAnglesPerCore, 1152);
+    EXPECT_EQ(tilingInfo.blockNum, 64);
+    CheckUnFullLoadBuf(data, ge::DT_FLOAT);
+}
