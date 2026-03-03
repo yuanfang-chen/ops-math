@@ -469,7 +469,7 @@ void TileMoreCoreModeOfIdx(gert::TilingContext *context, SortTileInfo &sortTileI
 
 ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCoreNum)
 {
-    OP_LOGI(context->GetNodeName(), "SortWithIndexTIling start");
+    OP_LOGI("SortWithIndexTilingForAscendC", "SortWithIndexTIling start");
     SortWithIndexTilingDataSimt sortTilingData;
     const gert::Shape inputShape = 
         Ops::Math::OpTiling::EnsureNotScalar(context->GetInputShape(0)->GetStorageShape());
@@ -490,7 +490,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
         OP_LOGE(context->GetNodeName(), "block total ub size must greater than simtUb, "
         "but is %lu", ubSize), return ge::GRAPH_FAILED);
 
-    OP_LOGW(context->GetNodeName(), "Get op_type[%s]", opType.c_str());
+    OP_LOGW("SortWithIndexTilingForAscendC", "Get op_type[%s]", opType.c_str());
 
     auto const attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
@@ -543,7 +543,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
         // more core radix sort case
         TileMoreCoreModeOfIdx(context, sortTileInfo);
     }
-    OP_LOGI(context->GetNodeName(), "ubSize: %ld, ubAglinSize: %ld, dtypeSize: %u, y2DtypeSize=%u,"
+    OP_LOGI("SortWithIndexTilingForAscendC", "ubSize: %ld, ubAglinSize: %ld, dtypeSize: %u, y2DtypeSize=%u,"
         " sortTileInfo.ubSize=%u, maxCoreNum=%lu.", ubSize, blockUbAglinSize, 
         sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, sortTileInfo.ubSize, maxCoreNum);
 
