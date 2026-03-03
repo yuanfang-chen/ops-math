@@ -682,3 +682,143 @@ python3 norm/RmsNorm/tests/st/aclnnRmsNorm/test_rms_norm.py
 **总开发时长**: ~20小时（跨3天）
 **最终状态**: ✅ **Phase 1 完整验收通过，代码已推送**
 
+---
+
+## ACLNN 接口修复（2026-03-03 17:40）
+
+### 问题发现
+在检查 RmsNorm 算子的 aclnn 接口实现时，发现 `op_api/aclnn_rms_norm.cpp` 存在以下问题：
+
+1. **缺少标准头文件**：未包含 `aclnn_kernels/contiguous.h`
+2. **未调用 l0op 算子**：原实现使用了非标准的自定义执行器框架，未调用已定义的 `l0op::RmsNorm`
+3. **函数名错误**：`l0op::viewCopy` 应为 `l0op::ViewCopy`（大小写错误）
+4. **缺少必要的参数处理**：未正确处理输入张量的连续性和输出张量的格式转换
+
+### 修复内容
+
+#### 1. 添加必要的头文件
+```cpp
+#include "aclnn_kernels/contiguous.h"
+```
+
+#### 2. 实现标准的 aclnn 接口模式
+修复后的 `aclnnRmsNormGetWorkspaceSize` 实现遵循标准模式：
+
+```cpp
+aclnnStatus aclnnRmsNormGetWorkspaceSize(
+    const aclTensor* x, const aclTensor* weight, double epsilon, aclTensor* y, 
+    uint64_t* workspaceSize, aclOpExecutor** executor)
+{
+    L2_DFX_PHASE_1(aclnnRmsNorm, DFX_IN(x, weight), DFX_OUT(y));
+    
+    auto uniqueExecutor = CREATE_EXECUTOR();
+    CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
+    
+    // 参数校验
+    auto ret = CheckParams(x, weight, epsilon, y);
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+    
+    // 空张量处理
+    if (x->IsEmpty()) {
+        *workspaceSize = 0;
+        uniqueExecutor.ReleaseTo(executor);
+        return ACLNN_SUCCESS;
+    }
+    
+    // 输入连续性转换
+    auto xContiguous = l0op::Contiguous(x, uniqueExecutor.get());
+    CHECK_RET(xContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    
+    auto weightContiguous = l0op::Contiguous(weight, uniqueExecutor.get());
+    CHECK_RET(weightContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    
+    // 调用 l0op::RmsNorm 算子
+    auto rmsNormResult = l0op::RmsNorm(xContiguous, weightContiguous, epsilon, uniqueExecutor.get());
+    CHECK_RET(rmsNormResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    
+    // 输出格式转换
+    auto viewCopyResult = l0op::ViewCopy(rmsNormResult, y, uniqueExecutor.get());
+    CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    
+    *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+    uniqueExecutor.ReleaseTo(executor);
+    return ACLNN_SUCCESS;
+}
+```
+
+#### 3. 完善参数校验
+添加了完整的参数校验函数：
+
+- **CheckNotNull**: 检查输入输出指针非空
+- **CheckDtypeValid**: 检查数据类型（FP16/FP32）并确保 x、weight、y 类型一致
+- **CheckFormat**: 检查存储格式（仅支持 ND 格式）
+- **CheckShape**: 检查 shape 约束（x 最后一维必须等于 weight 维度）
+
+### 修复前后对比
+
+| 项目 | 修复前 | 修复后 |
+|------|--------|--------|
+| 头文件 | 缺少 contiguous.h | ✅ 已添加 |
+| 执行器 | 自定义 OpExecutor | ✅ 标准 CREATE_EXECUTOR |
+| l0op 调用 | 未调用 | ✅ 调用 l0op::RmsNorm |
+| 连续性处理 | 无 | ✅ l0op::Contiguous |
+| 输出转换 | 无 | ✅ l0op::ViewCopy |
+| 函数名 | viewCopy (错误) | ✅ ViewCopy (正确) |
+| 参数校验 | 基础 | ✅ 完整 |
+
+### 验证结果
+
+#### ST 测试结果
+```
+==================================================
+✅ All L0 tests passed successfully!
+==================================================
+```
+
+**测试覆盖**：
+- ✅ Test 1: 基本功能测试（2D, FP16）
+- ✅ Test 2: 多维度测试（1D/2D/3D/4D）
+- ✅ Test 3: 不同 epsilon 值测试（1e-12 到 1e-4）
+
+**测试统计**：
+- L0 测试用例：10/10 通过 ✅
+- Golden 验证：通过 ✅
+- 精度验证：通过 ✅
+
+### 修改文件
+
+**修改的文件**：
+- `norm/RmsNorm/op_api/aclnn_rms_norm.cpp` - 修复 aclnn 接口实现
+
+**代码变更**：
+- 新增：约 50 行（参数校验、标准实现模式）
+- 修改：约 20 行（头文件、执行器调用）
+- 删除：约 30 行（非标准的自定义执行器代码）
+
+### 技术要点
+
+1. **标准执行器模式**：使用 `CREATE_EXECUTOR()` 和 `uniqueExecutor.ReleaseTo(executor)`
+2. **l0op 算子调用**：正确调用 `l0op::RmsNorm(x, weight, epsilon, executor)`
+3. **张量连续性**：使用 `l0op::Contiguous` 确保输入张量连续
+4. **格式转换**：使用 `l0op::ViewCopy` 处理非连续输出张量
+5. **DFX 跟踪**：使用 `L2_DFX_PHASE_1` 和 `L2_DFX_PHASE_2` 进行性能跟踪
+
+### 修复意义
+
+1. **符合规范**：遵循 CANN 算子开发标准模式
+2. **可维护性**：代码结构清晰，易于维护和扩展
+3. **兼容性**：与其他算子接口保持一致
+4. **正确性**：确保算子功能正确，测试通过
+
+### 后续建议
+
+1. ✅ 修复已完成并通过验证
+2. 建议在其他算子开发中参考此标准实现模式
+3. 如需支持更多数据类型（如 BF16），可在 `DTYPE_SUPPORT_LIST` 中添加
+
+---
+
+**ACLNN 接口修复完成时间**: 2026-03-03 17:40
+**修复状态**: ✅ **完成并通过 ST 测试验证**
+
+
