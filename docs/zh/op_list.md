@@ -1077,11 +1077,21 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/kl_div_v2/README.md">kl_div_v2</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
+    <td>计算KL散度。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/left_shift/README.md">left_shift</a></td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>×</td>
+    <td>AI CPU</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
   <tr>
@@ -1816,6 +1826,16 @@
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/dynamic_partition/README.md">dynamic_partition</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>用于根据分区索引将输入数据动态分割成多个张量。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/fill/README.md">fill</a></td>
     <td>√</td>
     <td>√</td>
@@ -1837,12 +1857,12 @@
   <tr>
     <td>conversion</td>
     <td><a href="../../conversion/im2col/README.md">im2col</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>图像到列，滑动局部窗口数据转为列向量，拼接为大张量。</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2136,10 +2156,30 @@
   </tr>
   <tr>
     <td>random</td>
-    <td><a href="../../random/uniform_int_v2/README.md">uniform_int_v2</a></td>
+    <td><a href="../../random/random_standard_normal_v2/README.md">random_standard_normal_v2</a></td>
     <td>√</td>
     <td>√</td>
+    <td>×</td>
     <td>√</td>
+    <td>AI Core</td>
+    <td>生成标准正态分布的随机数列。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/random_uniform_v2/README.md">random_uniform_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>生成均匀分布的随机浮点数数列。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/random_uniform_int_v2/README.md">random_uniform_int_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
     <td>√</td>
     <td>AI Core</td>
     <td>生成均匀分布的随机整数数列。</td>
@@ -2233,6 +2273,16 @@
     <td>√</td>
     <td>AI Core</td>
     <td>计算偏置的梯度。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
+    <td><a href="../../conversion/matrix_set_diag/README.md">matrix_set_diag</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>将输入tensor的对角线元素替换为对角线tensor的值。</td>
   </tr>
 </tbody>
 </table>

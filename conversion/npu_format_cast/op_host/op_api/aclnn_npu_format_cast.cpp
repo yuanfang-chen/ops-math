@@ -31,6 +31,7 @@
 #include "aclnn_kernels/transpose.h"
 
 #include "aclnn_npu_format_cast.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -58,11 +59,11 @@ const std::set<std::pair<op::Format, op::Format>> kTransdataForwardFormatPairs =
 
 static const std::initializer_list<DataType> ASCEND950_WEIGHT_DTYPE_SUPPORT_LIST = {
     DataType::DT_INT8, DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16,
-    DataType::DT_INT32, DataType::DT_FLOAT8_E4M3FN};
+    DataType::DT_INT32, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT4_E2M1};
 
 static const std::initializer_list<DataType> WEIGHT_DTYPE_SUPPORT_LIST = {
     DataType::DT_INT8, DataType::DT_UINT8, DataType::DT_FLOAT, DataType::DT_FLOAT16,
-    DataType::DT_BF16, DataType::DT_INT32, DataType::DT_UINT32, DataType::DT_FLOAT8_E4M3FN};
+    DataType::DT_BF16, DataType::DT_INT32, DataType::DT_UINT32, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT4_E2M1};
 
 static const std::initializer_list<op::Format> INPUT_FORMAT_TO_NZ_SUPPORT_LIST = {
     op::Format::FORMAT_ND, op::Format::FORMAT_NCL, op::Format::FORMAT_NCHW, op::Format::FORMAT_NCDHW};
@@ -204,10 +205,9 @@ static aclnnStatus CheckCalculateSizeAndFormatInputs(
 {
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     OP_CHECK(
-        socVersion == SocVersion::ASCEND950 || socVersion == SocVersion::ASCEND910_93 ||
+        IsRegBase() || socVersion == SocVersion::ASCEND910_93 ||
             socVersion == SocVersion::ASCEND910B,
-        OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "Only support Ascend950/ASCEND910_93/ASCEND910B"),
-        return ACLNN_ERR_RUNTIME_ERROR);
+        OP_LOGW("Only support Ascend950/ASCEND910_93/ASCEND910B"), return ACLNN_ERR_RUNTIME_ERROR);
     OP_CHECK(
         srcTensor != nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "srcTensor is nullptr."),
         return ACLNN_ERR_INNER_NULLPTR);
@@ -226,7 +226,14 @@ static aclnnStatus Check95NdToNzCalculateSizeAndFormatInputs(
     auto srcDtype = srcTensor->GetDataType();
     auto viewShape = srcTensor->GetViewShape();
     auto viewShapeDim = viewShape.GetDimNum();
-
+    for (size_t i = 0; i < viewShapeDim; i++) {
+        OP_CHECK(
+            viewShape.GetDim(i) != 0,
+            OP_LOGE(
+                ACLNN_ERR_PARAM_INVALID,
+                "Invalid inputs! SrcTensor must not be empty tensor! But current Tensor's Dim[%zu] is 0!", i),
+            return ACLNN_ERR_PARAM_INVALID);
+    }
     // check input shape
     if (additionalDtype != static_cast<int>(srcDtype)) {
         aclnnStatus ret = ValidateWeightQuantMatmulParams(srcDtype, additionalDtype, viewShapeDim, dstFormat);
@@ -297,10 +304,9 @@ static aclnnStatus CheckGetWorkSpaceSizeInputs(const aclTensor* srcTensor, aclTe
 {
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     OP_CHECK(
-        socVersion == SocVersion::ASCEND950 || socVersion == SocVersion::ASCEND910_93 ||
+        IsRegBase() || socVersion == SocVersion::ASCEND910_93 ||
             socVersion == SocVersion::ASCEND910B,
-        OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "Only support Ascend950/ASCEND910_93/ASCEND910B"),
-        return ACLNN_ERR_RUNTIME_ERROR);
+        OP_LOGW("Only support Ascend950/ASCEND910_93/ASCEND910B"), return ACLNN_ERR_RUNTIME_ERROR);
     CHECK_RET(srcTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
     CHECK_RET(dstTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
     OP_CHECK(
@@ -375,7 +381,7 @@ aclnnStatus CalcNdToNz(
     int64_t c0 = 16; // 默认NZ分型的c0为16
 
     // 根据A矩阵和B矩阵数据类型计算实际转换成NZ格式后的C0大小
-    if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND950 ||
+    if (!IsRegBase() ||
         static_cast<op::DataType>(additionalDtype) == srcDtype) {
         // 当前要求C0 * ge::GetSizeByDataType(dtype) = 32B
         c0 = BLOCK_SIZE / ge::GetSizeByDataType(srcDtype);
@@ -528,16 +534,13 @@ aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
     int* actualFormat)
 {
     auto ret = CheckCalculateSizeAndFormatInputs(srcTensor, dstFormat, additionalDtype);
-    OP_CHECK(
-        ret == ACLNN_SUCCESS, OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Failed to check inputs"),
-        return ACLNN_ERR_PARAM_INVALID);
+    OP_CHECK(ret == ACLNN_SUCCESS, OP_LOGW("Failed to check inputs"), return ACLNN_ERR_PARAM_INVALID);
     op::Format srcFormat = srcTensor->GetStorageFormat();
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     OP_CHECK(
         (additionalDtype == -1 && (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93)) ||
-            (additionalDtype != -1 && socVersion == SocVersion::ASCEND950),
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The current socVersion does not support additionalDtype."),
-        return ACLNN_ERR_PARAM_INVALID);
+        (additionalDtype != -1 && IsRegBase()),
+        OP_LOGW("The current socVersion does not support additionalDtype."), return ACLNN_ERR_PARAM_INVALID);
     if (additionalDtype == -1) {
         additionalDtype = static_cast<int>(srcTensor->GetDataType());
     }
@@ -545,11 +548,9 @@ aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
         ((srcFormat == op::Format::FORMAT_ND || srcFormat == op::Format::FORMAT_NCL) ||
          (additionalDtype == static_cast<int>(srcTensor->GetDataType()) && CheckInputFormatSupportedToNz(srcFormat)))) {
         // ASCEND950校验特殊场景
-        if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
+        if (IsRegBase()) {
             auto retNdToNz = Check95NdToNzCalculateSizeAndFormatInputs(srcTensor, dstFormat, additionalDtype);
-            OP_CHECK(
-                retNdToNz == ACLNN_SUCCESS, OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Failed to check inputs"),
-                return ACLNN_ERR_PARAM_INVALID);
+            OP_CHECK(retNdToNz == ACLNN_SUCCESS, OP_LOGW("Failed to check inputs"), return ACLNN_ERR_PARAM_INVALID);
         }
         return CalcNdToNz(srcTensor, additionalDtype, dstShape, dstShapeSize, actualFormat);
     } else if (srcFormat == op::Format::FORMAT_FRACTAL_NZ && dstFormat == op::Format::FORMAT_ND) {
@@ -563,18 +564,22 @@ aclnnStatus aclnnNpuFormatCastCalculateSizeAndFormat(
     } else if (srcFormat == op::Format::FORMAT_FRACTAL_Z_3D && dstFormat == op::Format::FORMAT_NCDHW) {
         return CalcToNCDHW(srcTensor, additionalDtype, dstShape, dstShapeSize, actualFormat);
     }
-    OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "aclnnNpuFormatCastCalculateSizeAndFormat unsupported format transformation");
+    OP_LOGW("aclnnNpuFormatCastCalculateSizeAndFormat unsupported format transformation");
     return ACLNN_ERR_RUNTIME_ERROR;
 }
 
 aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(
     const aclTensor* srcTensor, aclTensor* dstTensor, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
+    L2_DFX_PHASE_1(aclnnNpuFormatCast, DFX_IN(srcTensor), DFX_OUT(dstTensor));
+    auto uniqueExecutor = CREATE_EXECUTOR();
+    CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
+
     auto ret = CheckGetWorkSpaceSizeInputs(srcTensor, dstTensor);
     op::Format srcFormat = srcTensor->GetStorageFormat();
     op::Format dstFormat = dstTensor->GetStorageFormat();
     // ASCEND950校验特殊场景
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950 &&
+    if (IsRegBase() &&
         dstFormat == op::Format::FORMAT_FRACTAL_NZ &&
         ((srcFormat == op::Format::FORMAT_ND || srcFormat == op::Format::FORMAT_NCL) ||
          (srcTensor->GetDataType() == dstTensor->GetDataType() && CheckInputFormatSupportedToNz(srcFormat)))) {
@@ -585,18 +590,17 @@ aclnnStatus aclnnNpuFormatCastGetWorkspaceSize(
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Failed to check aclnnNpuFormatCastGetWorkSpaceSizeInputs."),
         return ACLNN_ERR_PARAM_INVALID);
 
-    L2_DFX_PHASE_1(aclnnNpuFormatCast, DFX_IN(srcTensor), DFX_OUT(dstTensor));
-    auto uniqueExecutor = CREATE_EXECUTOR();
-    CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
-
     auto formatTensor = const_cast<aclTensor*>(srcTensor);
     // 适配srcFormat为NCL的场景
-    if (IsQuantMatmulDtype(srcTensor->GetDataType(), dstTensor->GetDataType()) || srcFormat == op::Format::FORMAT_NCL) {
+    if ((IsQuantMatmulDtype(srcTensor->GetDataType(), dstTensor->GetDataType()) &&
+         dstFormat == op::Format::FORMAT_FRACTAL_NZ) ||
+        srcFormat == op::Format::FORMAT_NCL) {
         formatTensor->SetViewFormat(op::Format::FORMAT_ND);
         formatTensor->SetOriginalFormat(op::Format::FORMAT_ND);
         formatTensor->SetStorageFormat(op::Format::FORMAT_ND);
     }
-    if (IsQuantMatmulDtype(srcTensor->GetDataType(), dstTensor->GetDataType())) {
+    if (IsQuantMatmulDtype(srcTensor->GetDataType(), dstTensor->GetDataType()) &&
+        dstFormat == op::Format::FORMAT_FRACTAL_NZ) {
         formatTensor->SetOriginalShape(srcTensor->GetViewShape());
         formatTensor->SetStorageShape(srcTensor->GetViewShape());
 

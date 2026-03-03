@@ -15,8 +15,9 @@
 
 ## 功能说明
 
-- 算子功能：exponent每个元素作为input对应元素的幂完成计算。
+- 接口功能：exponent每个元素作为input对应元素的幂完成计算。
 - 计算公式：
+
 $$
 out_i = self_i^{exponent_i}
 $$
@@ -33,7 +34,7 @@ $$
 
 ## 函数原型
 
- 每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnPowTensorScalarGetWorkspaceSize”或者“aclnnInplacePowTensorScalarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnPowTensorScalar”或者“aclnnInplacePowTensorScalar”接口执行计算。
+ 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnPowTensorScalarGetWorkspaceSize”或者“aclnnInplacePowTensorScalarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnPowTensorScalar”或者“aclnnInplacePowTensorScalar”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(
@@ -98,7 +99,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>self</td>
       <td>输入</td>
       <td>公式中的输入self，Device侧的aclTensor。</td>
-      <td>需要满足在step大于0时输入的start小于end，或者step小于0时输入的start大于end。</td>
+      <td>数据类型需要是与exponent的数据类型推导之后可转换的数据类型。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、BOOL、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
@@ -151,7 +152,9 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - **返回值**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](./common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+
+  第一段接口会完成入参校验，出现以下场景时报错：
 
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 288px">
@@ -234,7 +237,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - **返回值**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](./common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## aclnnInplacePowTensorScalarGetWorkspaceSize
 
@@ -307,7 +310,9 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - **返回值**
 
-  aclnnStatus， 返回状态码，具体参见[aclnn返回码](./common/aclnn返回码.md)。
+  aclnnStatus， 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+
+  第一段接口会完成入参校验，出现以下场景时报错：
 
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 288px">
@@ -350,7 +355,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
     <col style="width: 153px">
     <col style="width: 124px">
     <col style="width: 872px">
@@ -387,7 +392,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - **返回值**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](./common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -399,7 +404,9 @@ aclnnStatus aclnnInplacePowTensorScalar(
 - exponent = 2场景下调用square算子，当输入self为int8时，只有结果在(-2048, 1920)范围内时保证精度无误差。
 
 ## 调用示例
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
+
 ```Cpp
 #include <iostream>
 #include <vector>

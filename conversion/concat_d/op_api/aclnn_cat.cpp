@@ -41,6 +41,10 @@ constexpr uint32_t SMALL_BAG = 128;
 constexpr uint32_t SINGLE_CORE_PROCESS_SIZE = 8192;
 constexpr int32_t DIM_TWO = 2;
 
+constexpr size_t CAT_INPUT_NUM_32 = 32;
+constexpr size_t CAT_INPUT_NUM_REGBASE_512 = 512;
+constexpr size_t CAT_INPUT_NUM_V2_512 = 512;
+
 static const std::initializer_list<op::DataType> ASCEND910_DTYPE_SUPPORT_LIST = {
     DataType::DT_FLOAT, DataType::DT_INT32, DataType::DT_INT64,  DataType::DT_FLOAT16,   DataType::DT_INT16,
     DataType::DT_INT8,  DataType::DT_UINT8, DataType::DT_DOUBLE, DataType::DT_COMPLEX64, DataType::DT_BOOL};
@@ -196,7 +200,11 @@ static aclnnStatus ProcessOneTensor(const aclTensor* in, aclTensor* out, aclOpEx
     auto contiguous = l0op::Contiguous(in, executor);
     CHECK_RET(contiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
     auto viewIn = l0op::Cast(contiguous, out->GetDataType(), executor);
-    CHECK_RET(viewIn != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    if (viewIn == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Result type %s can't be cast to the desired output type %s.",
+                op::ToString(contiguous->GetDataType()).GetString(), op::ToString(out->GetDataType()).GetString());
+        return ACLNN_ERR_INNER_NULLPTR;
+    }
     auto viewCopyResult = l0op::ViewCopy(viewIn, out, executor);
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     return ACLNN_SUCCESS;
@@ -302,7 +310,11 @@ static aclnnStatus ProcessNonContiguous(op::FVector<const aclTensor*> tensorList
     auto concatTensor = l0op::ConcatD(tensorAllocList, dim, executor);
     CHECK_RET(CheckShapeAndScalarSame(concatTensor, out), ACLNN_ERR_PARAM_INVALID);
     auto castOut = l0op::Cast(concatTensor, out->GetDataType(), executor);
-    CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    if (castOut == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Result type %s can't be cast to the desired output type %s.",
+                op::ToString(concatTensor->GetDataType()).GetString(), op::ToString(out->GetDataType()).GetString());
+        return ACLNN_ERR_INNER_NULLPTR;
+    }
     auto viewCopyResult = l0op::ViewCopy(castOut, out, executor);
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     return ACLNN_SUCCESS;
@@ -331,10 +343,10 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
     }
 
     auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
-    size_t catMaxInputs = (IsRegBase(npuArch)) ? 512 : 32;
+    size_t catMaxInputs = (IsRegBase(npuArch)) ? CAT_INPUT_NUM_REGBASE_512 : CAT_INPUT_NUM_32;
     auto tensorListV2 = executor->AllocTensorList(tensorListA.data(), tensorListA.size());
     if (l0op::IsSupportConcatDV2(tensorListV2, dim)) {
-        catMaxInputs = 512;
+        catMaxInputs = CAT_INPUT_NUM_V2_512;
     }
     bool firstLoop = true;
     while (tensorListA.size() > 1) {
@@ -345,7 +357,11 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
                 auto contiguous = l0op::Contiguous(tensor, executor);
                 CHECK_RET(contiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
                 auto castOut = l0op::Cast(contiguous, promoteType, executor);
-                CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+                if (castOut == nullptr) {
+                    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Result type %s can't be cast to the desired output type %s.",
+                            op::ToString(contiguous->GetDataType()).GetString(), op::ToString(promoteType).GetString());
+                    return ACLNN_ERR_INNER_NULLPTR;
+                }
                 tensorListOnce.emplace_back(castOut);
             } else {
                 tensorListOnce.emplace_back(tensor);
@@ -378,7 +394,11 @@ static aclnnStatus SplitToConcat(const aclTensorList* tensors, int64_t dim, aclT
     }
     CHECK_RET(CheckShapeAndScalarSame(tensorListA.front(), out), ACLNN_ERR_PARAM_INVALID);
     auto castOut = l0op::Cast(tensorListA.front(), out->GetDataType(), executor);
-    CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    if (castOut == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Result type %s can't be cast to the desired output type %s.",
+                op::ToString(tensorListA.front()->GetDataType()).GetString(), op::ToString(out->GetDataType()).GetString());
+        return ACLNN_ERR_INNER_NULLPTR;
+    }
 
     auto viewCopyResult = l0op::ViewCopy(castOut, out, executor);
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);

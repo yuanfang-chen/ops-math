@@ -3,6 +3,7 @@
 [📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/reduce_var)
 
 ## 产品支持情况
+
 | 产品                                                         |  是否支持   |
 | :----------------------------------------------------------- |:-------:|
 | <term>Ascend 950PR/Ascend 950DT</term>                     |    √     |
@@ -14,7 +15,7 @@
 
 ## 功能说明
 
-- 算子功能：返回输入Tensor指定维度的值求得的方差。
+- 接口功能：返回输入Tensor指定维度的值求得的方差。
 - 计算公式：假设 dim 为 $i$，则对该维度进行计算。$N$为该维度的 shape。取 $self_{i}$，求出该维度上的平均值 $\bar{x_{i}}$。
 
   $$
@@ -26,6 +27,7 @@
   当dim为nullptr或[]时，视为计算所有维度。
 
 ## 函数原型
+
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnVarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnVar”接口执行计算。
 
 ```Cpp
@@ -236,7 +238,9 @@ aclnnStatus aclnnVar(
   - aclnnVar默认确定性实现。
 
 ## 调用示例
+
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
+
 ```Cpp
 #include <iostream>
 #include <vector>
