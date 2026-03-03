@@ -83,7 +83,7 @@ ge::graphStatus AbsTiling::RunTiling()
 
     ge::graphStatus res = ge::GRAPH_FAILED;
     tiling = tilingContext->GetTilingData<AbsTilingData>();
-    if (this->outputDtype == ge::DT_FLOAT16) {
+    if (this->outputDtype == ge::DT_FLOAT16 && this->inputDtype != ge::DT_COMPLEX32) {
         res = elewiseBaseTiling.DoTiling<AbsDag<half, half>::OpDag>(tiling->baseTiling);
     } else if (this->inputDtype == ge::DT_COMPLEX64) {
         res = elewiseBaseTiling.DoTiling<AbscomplexDag<int64_t, float>::OpDag>(tiling->baseTiling);
