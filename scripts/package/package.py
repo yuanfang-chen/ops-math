@@ -380,23 +380,14 @@ def parse_install_info(infos: List, perate_type, filter_key) -> Iterator[FileIte
             is_in_docker = 'FALSE'
 
         file_item = create_file_item(
-            get_module(target_config),
-            get_operation(operate_type, target_config),
-            relative_path_in_pkg,
-            relative_install_path,
-            is_in_docker,
-            get_permission(target_config),
-            get_owner_group(target_config),
-            install_type,
-            get_softlink(target_config),
-            get_feature(target_config),
-            'N',
-            get_configurable(target_config),
-            get_hash_value(target_config),
-            get_block(target_config),
-            get_pkg_inner_softlink(target_config),
-            get_chip(target_config),
-            is_dir,
+            get_module(target_config), get_operation(operate_type, target_config),
+            relative_path_in_pkg, relative_install_path,
+            is_in_docker, get_permission(target_config),
+            get_owner_group(target_config), install_type,
+            get_softlink(target_config), get_feature(target_config), 'N',
+            get_configurable(target_config),  get_hash_value(target_config),
+            get_block(target_config), get_pkg_inner_softlink(target_config),
+            get_chip(target_config), is_dir,
         )
 
         yield file_item
