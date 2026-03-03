@@ -23,35 +23,35 @@
 
 ```cpp
 aclnnStatus aclnnSplitTensorGetWorkspaceSize(
-  const aclTensor* self, 
-  uint64_t         splitSections, 
-  int64_t          dim, 
-  aclTensorList*   out, 
-  uint64_t*        workspaceSize, 
-  aclOpExecutor**  executor)
+    const aclTensor* self, 
+    uint64_t         splitSections, 
+    int64_t          dim, 
+    aclTensorList*   out, 
+    uint64_t*        workspaceSize, 
+    aclOpExecutor**  executor)
 ```
 
 ```cpp
 aclnnStatus aclnnSplitTensor(
-  void*          workspace, 
-  uint64_t       workspaceSize, 
-  aclOpExecutor* executor, 
-  aclrtStream    stream)
+    void*          workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor* executor, 
+    aclrtStream    stream)
 ```
 
 ## aclnnSplitTensorGetWorkspaceSize
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1755px"><colgroup>
-  <col style="width: 138px">
-  <col style="width: 126px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 308px">
   <col style="width: 240px">
-  <col style="width: 414px">
-  <col style="width: 383px">
-  <col style="width: 132px">
-  <col style="width: 169px">
-  <col style="width: 153px">
+  <col style="width: 110px">
+  <col style="width: 150px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
@@ -62,11 +62,11 @@ aclnnStatus aclnnSplitTensor(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>表示被split的输入tensor</td>
       <td>-</td>
@@ -76,29 +76,29 @@ aclnnStatus aclnnSplitTensor(
       <td>√</td>
     </tr>
     <tr>
-      <td>splitSections</td>
+      <td>splitSections（uint64_t）</td>
       <td>输入</td>
       <td>表示沿dim轴均匀切分后的块大小, 最后一块可以小于splitSections。</td>
-      <td>切片位置的起始索引，starts、ends、axes、steps的元素个数相同。</td>
+      <td>-</td>
       <td>UINT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>dim</td>
+      <td>dim（int64_t）</td>
       <td>输入</td>
-      <td>表示输入tensor被split的维度，取值范围在[-self.dim(), self.dim())<br></td>
-      <td>starts、ends、axes、steps的元素个数相同，steps的元素均为正整数。</td>
+      <td>表示输入self被split的维度，取值范围在[-self.dim(), self.dim())<br></td>
+      <td>-</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensorList*）</td>
       <td>输出</td>
-      <td>表示被split后的输出tensor的列表</td>
+      <td>表示被split后的输出tensor的列表。</td>
       <td>每个输出的dtype需要保持一致。TensorList中每个输出tensor的维度与self的维度一致。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnSplitTensor(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnSplitTensor(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -134,10 +134,10 @@ aclnnStatus aclnnSplitTensor(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
-  <table style="undefined;table-layout: fixed; width: 1299px"><colgroup>
-  <col style="width: 288px">
-  <col style="width: 148px">
-  <col style="width: 863px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
   </colgroup>
   <thead>
     <tr>
@@ -178,10 +178,10 @@ aclnnStatus aclnnSplitTensor(
 
 - **参数说明**
     
-  <table style="undefined;table-layout: fixed; width: 1126px"><colgroup>
-  <col style="width: 141px">
-  <col style="width: 140px">
-  <col style="width: 845px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>
