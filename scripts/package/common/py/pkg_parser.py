@@ -959,6 +959,7 @@ def parse_file_info_elements(loaded_block: LoadedBlockElement,
                 sub_item, file_config, loaded_block, package_attr, env
             )
 
+
 def get_path_infos(pkg_ele: ET.Element,
                    default_config: Dict[str, str],
                    loaded_block: LoadedBlockElement,
@@ -1043,19 +1044,13 @@ def parse_block_config(loaded_block: LoadedBlockElement,
     default_config = copy.copy(loaded_block.attrs)
     default_config.update(loaded_block.root_ele.attrib)
 
-    dir_infos = parse_dir_info_elements(
-        loaded_block,
-        default_config,
-        package_attr,
-        parse_env,
+    dir_infos = parse_dir_info_elements(loaded_block, default_config,
+        package_attr, parse_env,
     )
     file_info_results = list(
         chain(
-            parse_file_info_elements(
-                loaded_block,
-                default_config,
-                package_attr,
-                parse_env,
+            parse_file_info_elements(loaded_block, default_config,
+                package_attr, parse_env,
             ),
         )
     )
