@@ -15,4 +15,4 @@ set(SUPPORT_COMPUTE_UNIT "ascend910b")
 set(SUPPORT_TILING_DIR "arch32")
 
 #编译
-add_all_modules_sources(OPTYPE my_tensor_equal ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} DISABLE_IN_OPP TRUE)
+add_all_modules_sources(OPTYPE my_tensor_equal ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR})

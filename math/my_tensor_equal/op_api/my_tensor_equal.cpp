@@ -23,7 +23,8 @@ namespace l0op {
 OP_TYPE_REGISTER(MyTensorEqual);
 
 static const std::initializer_list<op::DataType> ARCH32_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16};
+    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16,
+    op::DataType::DT_INT8, op::DataType::DT_INT16, op::DataType::DT_INT32};
 
 static bool IsAiCoreSupport(const aclTensor* self) {
     return CheckType(self->GetDataType(), ARCH32_DTYPE_SUPPORT_LIST);

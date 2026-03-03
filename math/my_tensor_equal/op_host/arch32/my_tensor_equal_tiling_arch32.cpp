@@ -93,7 +93,7 @@ ge::graphStatus MyTensorEqualTiling::CheckDType()
 
     OP_CHECK_IF(INPUT_SUPPORT_DTYPE_SET.count(inputXDType_) == 0,
     OP_LOGE(opName_,
-        "Input dtype only support float16, float32, bfloat16, int8, uint8, int32, uint32, int16, uint16, int64, uint64, bool currently, please check."),
+        "Input dtype only support float16, float32, int8, int16, int32 currently, please check."),
         return ge::GRAPH_FAILED);    
     
     auto outputDesc = context_->GetOutputDesc(OUTPUT_Z);
