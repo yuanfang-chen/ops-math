@@ -759,6 +759,7 @@ def main(pkg_name='', xml_file='', main_args=None):
     # 调用提取出的函数执行后续打包流程
     return execute_packaging_process(xml_config, main_args, delivery_dir)
 
+
 def args_parse():
     """
     功能描述 : 脚本入参解析
