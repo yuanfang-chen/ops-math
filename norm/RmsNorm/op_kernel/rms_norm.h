@@ -12,18 +12,21 @@
 #define RMS_NORM_KERNEL_H
 
 #include "kernel_operator.h"
-#include "rms_norm_tiling_data.h"
+#include "rms_norm_struct.h"
+
+using RmsNormTilingData = RmsNormNs::RmsNormTilingData;
 
 constexpr int32_t BUFFER_NUM = 2;
 constexpr int32_t UB_MAX_SIZE = 1024 * 1024;
 
-template<typename T, typename TW, typename TY, typename PromoteT>
+template <typename T, typename TW, typename TY, typename PromoteT>
 class RmsNormKernel {
 public:
-    __aicore__ inline RmsNormKernel() {}
-    
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR weight, GM_ADDR y, 
-                                 GM_ADDR workspace, const RmsNormTilingData* tilingData);
+    __aicore__ inline RmsNormKernel()
+    {}
+
+    __aicore__ inline void Init(
+        GM_ADDR x, GM_ADDR weight, GM_ADDR y, GM_ADDR workspace, const RmsNormTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -37,11 +40,11 @@ private:
     TQue<TW, 1> weightQueue;
     TBuf<QuePosition::VecIn> xSqBuf;
     TBuf<QuePosition::VecIn> tmpBuf;
-    
+
     GlobalTensor<T> xGlobal;
     GlobalTensor<TW> weightGlobal;
     GlobalTensor<TY> yGlobal;
-    
+
     const RmsNormTilingData* tilingData = nullptr;
     int64_t hiddenSize = 0;
     int64_t tileSize = 0;
@@ -50,7 +53,7 @@ private:
     float invHiddenSize = 0.0f;
 };
 
-template<typename T, typename TW, typename TY, typename PromoteT>
+template <typename T, typename TW, typename TY, typename PromoteT>
 __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::Init(
     GM_ADDR x, GM_ADDR weight, GM_ADDR y, GM_ADDR workspace, const RmsNormTilingData* data)
 {
@@ -60,11 +63,11 @@ __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::Init(
     tileNum = data->tileNum;
     epsilon = data->epsilon;
     invHiddenSize = data->invHiddenSize;
-    
+
     xGlobal.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(x));
     weightGlobal.SetGlobalBuffer(reinterpret_cast<__gm__ TW*>(weight));
     yGlobal.SetGlobalBuffer(reinterpret_cast<__gm__ TY*>(y));
-    
+
     pipe.InitBuffer(xQueue, BUFFER_NUM, hiddenSize * sizeof(T));
     pipe.InitBuffer(yQueue, BUFFER_NUM, hiddenSize * sizeof(TY));
     pipe.InitBuffer(weightQueue, 1, hiddenSize * sizeof(TW));
@@ -72,29 +75,28 @@ __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::Init(
     pipe.InitBuffer(tmpBuf, hiddenSize * sizeof(float));
 }
 
-template<typename T, typename TW, typename TY, typename PromoteT>
-__aicore__ inline float RmsNormKernel<T, TW, TY, PromoteT>::ComputeReduceSum(
-    LocalTensor<float>& xSqLocal, int64_t size)
+template <typename T, typename TW, typename TY, typename PromoteT>
+__aicore__ inline float RmsNormKernel<T, TW, TY, PromoteT>::ComputeReduceSum(LocalTensor<float>& xSqLocal, int64_t size)
 {
     float sum = 0.0f;
     constexpr int64_t reduceAlignSize = 64;
     int64_t alignedSize = size / reduceAlignSize * reduceAlignSize;
-    
+
     if (alignedSize > 0) {
         LocalTensor<float> reduceTmp = tmpBuf.Get<float>();
         ReduceSum<float>(reduceTmp, xSqLocal, reduceTmp, alignedSize);
         pipe_barrier(PIPE_V);
         sum = reduceTmp.GetValue(0);
     }
-    
+
     for (int64_t i = alignedSize; i < size; i++) {
         sum += xSqLocal.GetValue(i);
     }
-    
+
     return sum;
 }
 
-template<typename T, typename TW, typename TY, typename PromoteT>
+template <typename T, typename TW, typename TY, typename PromoteT>
 __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::ComputeOneRow(int64_t rowIdx)
 {
     auto xLocal = xQueue.AllocTensor<T>();
@@ -102,36 +104,36 @@ __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::ComputeOneRow(int64_t
     auto yLocal = yQueue.AllocTensor<TY>();
     auto xSqLocal = xSqBuf.Get<float>();
     auto tmpLocal = tmpBuf.Get<float>();
-    
+
     DataCopy(xLocal, xGlobal[rowIdx * hiddenSize], hiddenSize);
     DataCopy(weightLocal, weightGlobal, hiddenSize);
     pipe_barrier(PIPE_ALL);
-    
+
     LocalTensor<float> xFloatLocal = xLocal.template ReinterpretCast<float>();
     LocalTensor<float> weightFloatLocal = weightLocal.template ReinterpretCast<float>();
-    
+
     if constexpr (std::is_same<T, half>::value) {
         Cast(xFloatLocal, xLocal, RoundMode::CAST_NONE, hiddenSize);
         pipe_barrier(PIPE_V);
         Cast(weightFloatLocal, weightLocal, RoundMode::CAST_NONE, hiddenSize);
         pipe_barrier(PIPE_V);
     }
-    
+
     Mul(xSqLocal, xFloatLocal, xFloatLocal, hiddenSize);
     pipe_barrier(PIPE_V);
-    
+
     float sumSq = ComputeReduceSum(xSqLocal, hiddenSize);
-    
+
     float meanSq = sumSq * invHiddenSize;
     float rmsVal = std::sqrt(meanSq + epsilon);
     float invRms = 1.0f / rmsVal;
-    
+
     Muls(tmpLocal, xFloatLocal, invRms, hiddenSize);
     pipe_barrier(PIPE_V);
-    
+
     Mul(tmpLocal, tmpLocal, weightFloatLocal, hiddenSize);
     pipe_barrier(PIPE_V);
-    
+
     if constexpr (std::is_same<TY, half>::value) {
         LocalTensor<half> yHalfLocal = yLocal.template ReinterpretCast<half>();
         Cast(yHalfLocal, tmpLocal, RoundMode::CAST_RINT, hiddenSize);
@@ -141,15 +143,15 @@ __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::ComputeOneRow(int64_t
         DataCopy(yFloatLocal, tmpLocal, hiddenSize);
         pipe_barrier(PIPE_V);
     }
-    
+
     DataCopy(yGlobal[rowIdx * hiddenSize], yLocal, hiddenSize);
     pipe_barrier(PIPE_ALL);
-    
+
     xQueue.FreeTensor(xLocal);
     yQueue.FreeTensor(yLocal);
 }
 
-template<typename T, typename TW, typename TY, typename PromoteT>
+template <typename T, typename TW, typename TY, typename PromoteT>
 __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::Process()
 {
     int64_t startRow = GetBlockIdx() * tilingData->rowsPerCore;
@@ -157,7 +159,7 @@ __aicore__ inline void RmsNormKernel<T, TW, TY, PromoteT>::Process()
     if (GetBlockIdx() == tilingData->usedCoreNum - 1) {
         endRow += tilingData->rowsTailCore;
     }
-    
+
     for (int64_t row = startRow; row < endRow; ++row) {
         ComputeOneRow(row);
     }
