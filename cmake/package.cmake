@@ -37,7 +37,7 @@ function(pack_custom)
 
   npu_op_package_add(${PACK_CUSTOM_NAME}
     LIBRARY
-    cust_opapi
+      cust_opapi
   )
   if (TARGET cust_proto)
     npu_op_package_add(${PACK_CUSTOM_NAME}
