@@ -229,10 +229,10 @@ __aicore__ inline void RollHSplitSimd<T>::ComputeAllParamForFour(int64_t inputIn
         ComputeAllParam(inputIndex + lenSum[0], 1, hRe, isCount);
     }
     hRe -= countSum[0];
-    if(isCount) {
-        for(int32_t i = 0; i < 2; i++) {
-            countSum[i+2] = 0;
-            lenSum[i+2] = 0;
+    if (isCount) {
+        for (int32_t i = 0; i < 2; i++) {
+            countSum[i + 2] = 0;
+            lenSum[i + 2] = 0;
         }
     }
     if (hRe != 0 && tilingData_->shifts[tilingData_->dimNum - 2] != 0) {
@@ -287,7 +287,7 @@ __aicore__ inline void RollHSplitSimd<T>::CopyInAndOut(
         if (hLenRe < coreUbParam.UbFactor) {
             factor = 0;
         }
-        int64_t countloops = countSum[2 * i] / factor;
+        int64_t countloops = (factor > 0) ? (countSum[2 * i] / factor) : 0;
         int64_t perLoopCount = factor;
         int64_t lastLoopCount = countSum[2 * i] - countloops * perLoopCount;
         for (int64_t countloop = 0; countloop < countloops; countloop++) {
