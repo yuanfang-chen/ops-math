@@ -41,7 +41,7 @@ OpTilingConfig StatelessRandomUniformV3Tiling::BuildOpConfig()
         // 输入索引:  dtype列表，shapeSize，dim_num
         {0, {{ge::DT_INT32, ge::DT_INT64}, -1, {1}, nullptr}},  // shape
         {1, {{ge::DT_UINT64}, 1, {}, nullptr}}, // key
-        {1, {{ge::DT_UINT64}, -1, {}, nullptr}}, // counter
+        {2, {{ge::DT_UINT64}, -1, {}, nullptr}}, // counter
         {3, {{ge::DT_UINT32}, 1, {}, nullptr}}, // alg
         {4, {{ge::DT_DOUBLE, ge::DT_INT64}, 1, {}, nullptr}},   // from
         {5, {{ge::DT_DOUBLE, ge::DT_INT64}, 1, {}, nullptr}},  // to
@@ -112,7 +112,6 @@ OpTilingConfig StatelessRandomUniformV3Tiling::BuildOpConfig()
     return config;
 }
 
-
 StatelessRandomUniformV3Tiling::StatelessRandomUniformV3Tiling(gert::TilingContext* ctx) : RandomTilingArch35(ctx, BuildOpConfig()){}
 
 static ge::graphStatus TilingPrepare4StatelessRandomUniformV3Tiling(gert::TilingParseContext* context)
@@ -130,6 +129,6 @@ static ge::graphStatus TilingStatelessRandomUniformV3(gert::TilingContext* tilin
 IMPL_OP_OPTILING(StatelessRandomUniformV3)
     .Tiling(TilingStatelessRandomUniformV3)
     .TilingParse<RandomOperatorCompileInfo>(TilingPrepare4StatelessRandomUniformV3Tiling)
-    .TilingInputsDataDependency({0});
+    .TilingInputsDataDependency({INPUT_IDX_KEY, INPUT_IDX_COUNTER, INPUT_IDX_ALG});
 
 } // namespace optiling
