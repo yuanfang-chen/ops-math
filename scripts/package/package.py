@@ -342,7 +342,7 @@ def validate_path_consistency(target_config, target_name):
         )
 
 
-def parse_install_info(infos: List, perate_type, filter_key) -> Iterator[FileItem]:
+def parse_install_info(infos: List, operate_type, filter_key) -> Iterator[FileItem]:
     """根据配置解析生成安装信息。"""
     for target_config in infos:
         target_name = get_target_name(target_config)
@@ -357,7 +357,7 @@ def parse_install_info(infos: List, perate_type, filter_key) -> Iterator[FileIte
             relative_path_in_pkg = os.path.join(target_config.get('dst_path'), target_name)
             relative_install_path = path_join(target_config.get('install_path'), target_name)
             is_dir = target_config.get('is_dir', False)
-            # 调用校验函数，验证 dst_path 和 install_path 一致性
+            # 验证 dst_path 和 install_path 一致性
             validate_path_consistency(target_config, target_name)
         elif operate_type == 'mkdir':
             relative_path_in_pkg = 'NA'
@@ -385,7 +385,7 @@ def parse_install_info(infos: List, perate_type, filter_key) -> Iterator[FileIte
             is_in_docker, get_permission(target_config),
             get_owner_group(target_config), install_type,
             get_softlink(target_config), get_feature(target_config), 'N',
-            get_configurable(target_config),  get_hash_value(target_config),
+            get_configurable(target_config), get_hash_value(target_config),
             get_block(target_config), get_pkg_inner_softlink(target_config),
             get_chip(target_config), is_dir,
         )
