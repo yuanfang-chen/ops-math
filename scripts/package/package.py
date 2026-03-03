@@ -418,7 +418,7 @@ def execute_repack_process(xmlconfig: XmlConfig,
             status = FAIL
             continue
     if status != SUCC:
-        return FAIL    
+        return FAIL
 
     # 校验包中文件或目录大小
     if pkg_args.check_size == "True":
@@ -681,16 +681,16 @@ def execute_packaging_process(xml_config, main_args, delivery_dir):
             except PermissionError:
                 CommLog.cilog_error("无法删除旧文件：%s, 请检查目录权限", dst_file_path)
                 
-        os.makedirs(dst_dir, exist_ok=True)     
+        os.makedirs(dst_dir, exist_ok=True)
         shutil.copy(src_file_path, dst_file_path)
 
     # 2. 创建配置对象
     package_option = PackageOption(
-        main_args.os_arch, main_args.package_suffix, main_args.not_in_name, 
+        main_args.os_arch, main_args.package_suffix, main_args.not_in_name,
         main_args.pkg_version, main_args.ext_name,
-        chip_name=main_args.chip_name, func_name=main_args.func_name, 
+        chip_name=main_args.chip_name, func_name=main_args.func_name,
         version_dir=main_args.version_dir,
-        disable_multi_version=main_args.disable_multi_version, 
+        disable_multi_version=main_args.disable_multi_version,
         suffix=main_args.suffix
     )
 
@@ -802,9 +802,9 @@ def args_parse():
                         help="This parameter define package func name, has higher priority than func name in xml")
     parser.add_argument('--source_root', metavar='source_root', required=False, dest='source_root', nargs='?', const='',
                         help='source root dir.')
-    parser.add_argument('--makeself_dir', metavar='makeself_dir', required=False, dest='makeself_dir', 
+    parser.add_argument('--makeself_dir', metavar='makeself_dir', required=False, dest='makeself_dir',
                         nargs='?', const='', help='makeself dir.')
-    parser.add_argument('--independent_pkg', action='store_true', help='Independent pkg.')                    
+    parser.add_argument('--independent_pkg', action='store_true', help='Independent pkg.')
     parser.add_argument('--pkg-output-dir', default='', help='Package dirpath.')
     parser.add_argument('--version_dir', nargs='?', const='', default='', help='Set version dir.')
     parser.add_argument('--tag', metavar='tag', nargs='?', const='', default='')

@@ -1016,7 +1016,7 @@ def parse_paths_element(root_ele: ET.Element,
                         tag_name: str,
                         ex: PackageError,
                         parse_func: Callable[[List[ET.Element]], List]) -> List:
-    """解析路径列表元素。"""               
+    """解析路径列表元素。"""
     tag_eles = root_ele.findall(tag_name)
     if len(tag_eles) > 1:
         raise ex
