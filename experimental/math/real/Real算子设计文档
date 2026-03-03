@@ -1,0 +1,180 @@
+### 背景信息
+
+基于昇腾 CANN 内置 Real 算子历史 TBE 版本，在昇腾 NPU 上使用 Ascend C 编程语言实现功能一致的算子，完成算子从设计、开发到测试的全流程工作，适配 Atlas A2 训练系列产品，最终将验收通过的算子提交至昇腾算子开源仓。
+
+本次开发暂无需支持 int64、double 数据类型及广播操作，需保证算子泛化功能正常，性能与原 TBE 算子持平且满核计算场景下性能不低于原算子的 95%，计算精度符合 AscendOpTest 工具默认阈值。
+
+这个 Real 算子 TBE 版本在 CANN 的文件位置在
+```bash
+/usr/local/Ascend/ascend-toolkit/latest/python/site-packages/tbe/dsl/compute/math.py
+
+sed -n '2750,2790p' math.py
+```
+
+声明和实现是
+
+```python
+def real(raw_tensor):
+    """
+    Extracting real numbers from complex numbers. If input is already real, it is returned unchanged.
+    Parameters
+    ----------
+    tensor: raw_tensor
+    Returns
+    -------
+    tensor: real(tensor)
+    """
+    valid_float_dtype_list = ["float16", "float32"]
+    valid_complex_dtype_list = ["complex32", "complex64"]
+    vaild_dtype_list = valid_float_dtype_list + valid_complex_dtype_list
+
+    if not isinstance(raw_tensor, tvm.Tensor):
+        dict_args = {"errCode": "E90001",
+                     "detailed_cause": f"The input tensor type must be tvm.te.tensor, "
+                                       f"while type is {type(raw_tensor)}"}
+        raise RuntimeError(dict_args, get_error_message(dict_args))
+
+    if raw_tensor.dtype not in vaild_dtype_list:
+        dict_args = {"errCode": "E90001",
+                     "detailed_cause": f"The DataType of the input Tensor must be in {vaild_dtype_list},"
+                                       f"while current DataType is {raw_tensor.dtype}"}
+        raise RuntimeError(dict_args, get_error_message(dict_args))
+
+    if raw_tensor.dtype in valid_float_dtype_list:
+        return __single_elewise_op(raw_tensor, raw_tensor.dtype, 'elewise_single_VS_add', args=[0])
+
+    if raw_tensor.dtype in valid_complex_dtype_list:
+        return __single_elewise_op(raw_tensor, raw_tensor.dtype, "elewise_single_real")
+
+    return None
+
+```
+
+### TBE源码分析
+
+通过对Real算子TBE版本的功能分析，当前支持的能力如下：
+
+① 输入支持float16、float32、complex32、complex64四种数据类型。
+
+② Real计算流程：
+
+输入类型校验分支：
+- 首先校验输入必须是tvm.Tensor类型，非该类型则抛出E90001类型运行时错误
+- 校验输入数据类型必须在{float16, float32, complex32, complex64}范围内，非该范围则抛出E90001类型运行时错误
+
+数据类型处理分支：
+- 浮点类型分支（float16/float32）：输入已是实数，调用`elewise_single_VS_add`算子并传入参数0，直接返回原张量（加0操作等价于返回原数据）
+- 复数类型分支（complex32/complex64）：调用`elewise_single_real`专用算子提取复数的实部
+
+输出规则：
+- 输入为float16/float32时，输出同类型的原张量
+- 输入为complex32时，输出float16类型的实部数据
+- 输入为complex64时，输出float32类型的实部数据
+
+③ 核心函数与依赖：
+
+real() - 算子入口函数（包含完整的参数校验和分支逻辑）
+__single_elewise_op() - 底层单元素算子调用封装函数（复用通用逐元素计算逻辑）
+elewise_single_VS_add - 浮点类型兜底算子（实现加0操作返回原数据）
+elewise_single_real - 复数类型专用算子（提取复数实部）
+
+### 总结
+1. Real算子TBE版本核心逻辑是**类型校验+分支处理**，浮点类型直接返回原数据，复数类型提取实部。
+2. 输入数据类型仅支持float16/float32/complex32/complex64，其他类型会触发E90001错误。
+3. 底层通过复用通用逐元素算子（__single_elewise_op）分别调用加0算子（浮点）和实部提取算子（复数）完成计算。
+
+Real算子TBE版本的整体流程图如下图所示：
+
+<img src=".\real_tbe.png" alt="real_tbe"  />
+
+## Real算子的 AscendC 版本实现算子原型
+| 名称 | 类别 | dtype                          | format | shape | 介绍 |
+| ---- | ---- | ------------------------------ | ------ | ----- | ---- |
+| x    | 输入 | float16/float32/complex32/complex64/complex128 | ND     | all   | 输入张量，支持实数和复数类型 |
+| y    | 输出 | float16/float32/double         | ND     | 同x   | 输出张量，为输入的实数部分 |
+
+## 算子支持型号
+- Atlas A2 训练系列产品/Atlas A2 推理系列产品
+- Atlas A3 训练系列产品/Atlas A3 推理系列产品
+- Atlas 训练系列产品（除上述外的支持型号）
+
+## host侧设计方案
+Real算子核心为逐元素提取实部，无复杂维度计算逻辑，因此host侧将输入数据抽象为一维向量处理，仅关注数据总长度，不解析具体维度信息，核心设计策略如下：
+
+### 1) 分核策略
+遵循**满核优先、均匀分配**的原则：
+- 核心数量确定：通过平台接口获取当前设备可用核心数（大核+小核），优先使用满核配置以最大化并行效率；
+- 数据量计算：通过`GetInputShape`获取输入张量形状，结合`GetDataTypeLength`计算输入数据总字节数（区分实数/复数类型的字节长度：complex32=4字节、complex64=8字节、complex128=16字节）；
+- 均分逻辑：
+  - 若总数据块数能被核心数整除，所有核心处理的数据块数量一致；
+  - 若无法均分，将剩余的数据块依次分配给前N个核心（N为余数），确保每个核心仅多处理1个数据块，避免负载不均；
+  - 复数类型需额外考虑：按“实部提取后的数据量”而非原始复数数据量进行分核，保证核间计算量均衡。
+
+### 2) 数据分块和内存优化策略
+遵循**充分利用UB空间**的原则，适配不同硬件的UB规格差异：
+- UB内存获取：通过`GetCoreMemSize`接口获取当前核心的UB内存大小，区分大核/小核的UB容量差异；
+- Tile块计算：
+  - 定义基础BLOCK_SIZE（如float16=256、float32=128、complex32=128、complex64=64），结合BUFFER_NUM（默认2，开启double buffer）计算单核单次可处理的`ubDataNum`；
+  - 公式：`ubDataNum = (UB_SIZE - 预留临时空间) / 单个数据类型字节数 / BUFFER_NUM`；
+- 数据切分：
+  - 按`ubDataNum`将每个核心分配到的数据量切分为多个Tile块；
+  - 尾块处理：不足一个Tile块的剩余数据，合并到最后一次批量搬运/计算中，避免数据碎片；
+- 参数封装：将`coreNum`、`tileBlockNum`、`tileDataNum`、`finalSmallTileNum`、`finalBigTileNum`等切分参数封装到`RealTilingData`对象中，传递给kernel侧。
+
+### 3) tilingkey规划策略
+不进行tilingkey划分，核心原因：
+- Real算子无维度相关的分支逻辑，仅需按数据类型分支处理；
+- 在kernel侧直接通过输入数据的dtype（实数/复数）走对应计算分支，无需提前规划tilingkey。
+
+## kernel侧设计方案
+整体流程分为`Init`和`Process`两个阶段，其中`Process`阶段包含**数据搬入（CopyIn）、计算（Compute）、搬出（CopyOut）** 三个核心步骤：
+
+### 1. Init阶段
+- 初始化double buffer的UB内存空间，区分“输入数据缓冲区”和“输出数据缓冲区”；
+- 解析host侧传递的`RealTilingData`参数，确定当前核心处理的数据范围、Tile块大小；
+- 校验输入数据类型合法性，非支持类型（float16/float32/complex32/complex64/complex128）直接返回错误码。
+
+### 2. Process阶段
+#### 步骤1：数据搬入（CopyIn）
+- 基于double buffer机制，批量搬运当前Tile块的输入数据到UB缓冲区；
+- 实数类型（float16/float32）：直接搬运原始数据；
+- 复数类型（complex32/complex64/complex128）：按连续内存布局搬运（complex32=float16(实部)+float16(虚部)、complex64=float32(实部)+float32(虚部)、complex128=double(实部)+double(虚部)）。
+
+#### 步骤2：计算（Compute）
+```cpp
+// 核心计算逻辑伪代码
+if (input_dtype == FLOAT16 || input_dtype == FLOAT32) {
+    // 实数类型：直接复用原数据，无计算开销
+    output_ub = input_ub;
+} else if (input_dtype == COMPLEX32) {
+    // complex32：提取float16实部（取前2字节）
+    output_ub = AscendC::Real(input_ub); // 等价于取complex32的低16位
+} else if (input_dtype == COMPLEX64) {
+    // complex64：提取float32实部（取前4字节）
+    output_ub = AscendC::Real(input_ub); // 等价于取complex64的低32位
+} else if (input_dtype == COMPLEX128) {
+    // complex128：提取double实部（取前8字节）
+    output_ub = AscendC::Real(input_ub); // 等价于取complex128的低64位
+}
+```
+- 实数类型分支：直接将输入UB数据赋值给输出UB缓冲区，无额外计算；
+- 复数类型分支：调用AscendC内置API `AscendC::Real`，直接提取复数的实部（硬件指令级操作，无浮点运算开销）；
+- 无平台专属分支：所有Ascend系列平台的Real计算逻辑一致，无需区分310B/910等平台。
+
+#### 步骤3：数据搬出（CopyOut）
+- 将UB缓冲区中的计算结果批量搬运到Global Memory的输出地址；
+- 严格遵循输入输出数据类型对应关系（complex32→float16、complex64→float32、complex128→double）；
+- double buffer切换：完成当前Tile块的搬出后，切换缓冲区，继续处理下一个Tile块，直至当前核心分配的所有数据处理完成。
+
+### 补充说明
+- 数据类型转换：Real算子无中间类型转换步骤，输出类型由输入类型直接决定（严格遵循表1的输入输出对应关系）；
+- 确定性计算：所有分支均为确定性逻辑，无随机/近似计算，满足确定性约束。
+
+## Real算子AscendC流程示意图
+
+<img src=".\real_ascendc.png" alt="real_ascendc"  />
+
+### 特性交叉分析和可维可测分析
+1. Real算子AscendC版本host侧核心是**一维向量抽象+满核均匀分块**，适配不同UB规格的Tile块计算；
+2. kernel侧流程极简：实数类型直接复用数据，复数类型调用硬件指令级的实部提取API，无复杂计算；
+3. 无平台专属分支，仅按数据类型区分处理逻辑，保证跨平台一致性和确定性计算。
