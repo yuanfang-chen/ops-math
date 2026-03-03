@@ -214,8 +214,6 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
         return ACLNN_SUCCESS;
     }
 
-    auto concatTensor = ProcessOffsetTensor(offsetTensor, offset, uniqueExecutor.get());
-    CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
     const aclTensor* computeOut = nullptr;
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
@@ -234,23 +232,25 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
         }
         CHECK_RET(fromScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
         CHECK_RET(toScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
+        auto concatTensor = ProcessOffsetTensor(offsetTensor, offset, uniqueExecutor.get());
+        CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
         computeOut = l0op::DSARandomUniformTensor(
             inputShapeArray, seedTensor, concatTensor, fromScalar, toScalar, uniqueExecutor.get());
     } else {
         // 设置算法序号 int64_t -> scalar -> tensor
         int64_t alg = 1;
 
-        // seed转化为key
-        auto seed = (uniqueExecutor.get())->AllocIntArray(seedTensor.data(), seedTensor.size());
+        // 获取seed
+        auto seed = seedTensor->GetData();
 
-        // offset转化为counter
-        auto offsetArr = (uniqueExecutor.get())->AllocIntArray(concatTensor.data(), concatTensor.size());
+        // 获取offsetVal
+        auto offsetVal = offsetTensor->GetData();
+
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetArr, alg, from, to, uniqueExecutor.get());
+            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, from, to, uniqueExecutor.get());
         } else {
-            auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetArr, alg, uniqueExecutor.get());
+            auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
             CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
             auto mulsOut = l0op::Muls(uniformOut, to - from, uniqueExecutor.get());

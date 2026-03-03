@@ -275,9 +275,7 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
         selfContiguous = l0op::Cast(selfContiguous, static_cast<op::DataType>(ACL_FLOAT), uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
-    
-    auto concatTensor = ProcessOffsetTensor(offsetTensor, offset, uniqueExecutor.get());
-    CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
     const aclTensor* computeOut = nullptr;
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
@@ -288,7 +286,8 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
         CHECK_RET(meanScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto stdScalar = uniqueExecutor.get()->AllocScalar(std);
         CHECK_RET(stdScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
+        auto concatTensor = ProcessOffsetTensor(offsetTensor, offset, uniqueExecutor.get());
+        CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
         computeOut = l0op::DSARandomNormalTensor(
             inputShapeArray, seedTensor, concatTensor, meanScalar, stdScalar, uniqueExecutor.get());
     } else {
@@ -298,10 +297,14 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
         const aclTensor* algTensor = (uniqueExecutor.get())->ConvertToTensor(algScalar, op::ToOpDataType(ACL_INT32));
 
         // seed转化为key
-        auto keyArr = (uniqueExecutor.get())->AllocIntArray(seedTensor.data(), seedTensor.size());
+        auto seed = seedTensor->GetData();
+        FVector<int64_t, op::MAX_DIM_NUM> key_vec = {seed};
+        auto keyArr = (uniqueExecutor.get())->AllocIntArray(key_vec.data(), key_vec.size());
 
         // offset转化为counter
-        auto counterArr = (uniqueExecutor.get())->AllocIntArray(concatTensor.data(), concatTensor.size());
+        auto offsetVal = offsetTensor->GetData();
+        FVector<int64_t, op::MAX_DIM_NUM> counter_vec = {0, offsetVal};
+        auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
 
         if (selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)

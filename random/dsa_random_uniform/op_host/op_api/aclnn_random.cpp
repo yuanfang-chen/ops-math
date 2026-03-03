@@ -330,16 +330,17 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
     } else {
         int64_t alg = 1;
 
-        // seed转化为key
-        auto seed = (uniqueExecutor.get())->AllocIntArray(seedTensor.data(), seedTensor.size());
+        // 获取seed
+        auto seed = seedTensor->GetData();
 
-        // offset转化为counter
-        auto offsetArr = (uniqueExecutor.get())->AllocIntArray(concatTensor.data(), concatTensor.size());
+        // 获取offsetVal
+        auto offsetVal = offsetTensor->GetData();
+
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetArr, alg, from, to, uniqueExecutor.get());
+            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, from, to, uniqueExecutor.get());
         } else {
-            auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetArr, alg, uniqueExecutor.get());
+            auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
             CHECK_RET(uniformOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
             auto mulFromOut = l0op::Muls(uniformOpOut, from, uniqueExecutor.get());
