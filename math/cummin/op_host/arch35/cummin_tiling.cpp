@@ -145,8 +145,9 @@ ge::graphStatus CumminTiling::GetShapeAttrsInfo()
     ge::DataType argminDataType = context_->GetOutputDesc(INPUT_ARGMIN)->GetDataType();
     dSize_ = ge::GetSizeByDataType(xDataType);
     argminDSize_ = ge::GetSizeByDataType(argminDataType);
-    OP_CHECK_IF(dSize_ <= 0, OP_LOGE(context_, "dSize_ less or equal than 0"), return ge::GRAPH_FAILED);
-    alignedN_ = Ops::Base::CeilAlign(N, BLOCK_SIZE / dSize_);
+    OP_CHECK_IF(dSize_ <= 0, OP_LOGE(context_, "X data size less or equal than 0"), return ge::GRAPH_FAILED);
+    perBlockNum_ = Ops::Base::CeilDiv(BLOCK_SIZE / dSize_);
+    alignedN_ = Ops::Base::CeilAlign(N, perBlockNum_);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -166,7 +167,7 @@ ge::graphStatus CumminTiling::DoUBSliceForR(CumminSplitInfo& info, int64_t lengt
     info.splitR = Ops::Base::CeilDiv(R, info.computeR);
     info.reservedR = R % info.computeR;
     info.computeLength = length;
-    info.allocLength = Ops::Base::CeilAlign(length, BLOCK_SIZE / dSize_);
+    info.allocLength = Ops::Base::CeilAlign(length, perBlockNum_);
     PrintCumminSplitInfo(info);
     return ge::GRAPH_SUCCESS;
 }

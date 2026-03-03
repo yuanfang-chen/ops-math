@@ -72,7 +72,7 @@ private:
     int64_t argminDSize_{1};
     int64_t ubSize_{1};
     int64_t tilingKey_{0};
-
+    int64_t perBlockNum_{0};
     ge::graphStatus DoUBSliceForM(int64_t M);
     ge::graphStatus DoUBSliceForR(CumminSplitInfo& info, int64_t length);
     ge::graphStatus DoUBSliceForN(CumminSplitInfo& info, int64_t length);
