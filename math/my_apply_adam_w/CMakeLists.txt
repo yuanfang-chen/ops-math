@@ -8,6 +8,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
+# 设置算子定义时支持的芯片类型
 set(SUPPORT_COMPUTE_UNIT "ascend910b")
-set(SUPPORT_TILING_DIR ".")
+# 设置每种芯片类型对应的tiling文件目录 (arch32对应A2架构，适配Ascend910B)
+set(SUPPORT_TILING_DIR "arch32")
 add_all_modules_sources(OPTYPE MyApplyAdamW ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} DISABLE_IN_OPP TRUE)

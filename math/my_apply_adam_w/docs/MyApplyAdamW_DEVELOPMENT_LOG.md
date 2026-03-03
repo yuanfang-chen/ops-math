@@ -292,10 +292,23 @@
 - **解决**：删除所有arch35相关目录和文件，更新CMakeLists配置
 - **验证**：ST测试全部通过，精度100%达标
 
-
-
-## 问题记录
-（开发过程中遇到的问题和解决方案）
+### 2026-03-03 arch32架构适配修正
+- **问题发现**：
+  - 需求文档中"支持指令集"字段错误标注为 arch35
+  - arch32目录为空，缺少tiling实现文件
+- **架构映射关系**：
+  - arch32 → A2架构 → Ascend910B（正确）
+  - arch35 → A5架构 → Ascend950系列（错误用于910B）
+- **修正措施**：
+  1. 更新需求文档：`docs/MyApplyAdamW_REQUIREMENT_ANALYSIS.md` 第169行 arch35 → arch32 (A2架构)
+  2. 创建 arch32 tiling实现文件：
+     - `op_host/arch32/my_apply_adam_w_tiling_arch32.h`
+     - `op_host/arch32/my_apply_adam_w_tiling_arch32.cpp`
+- **验证结果**：
+  - CMakeLists.txt: SUPPORT_COMPUTE_UNIT = ascend910b ✅
+  - CMakeLists.txt: SUPPORT_TILING_DIR = arch32 ✅
+  - 需求文档支持指令集 = arch32 (A2架构) ✅
+  - arch32目录文件已创建 ✅
 
 ## 备注
 

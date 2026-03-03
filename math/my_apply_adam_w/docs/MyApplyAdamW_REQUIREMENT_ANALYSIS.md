@@ -166,7 +166,7 @@ var = var - lr * (m_hat / (sqrt(v_hat) + epsilon) + weight_decay * var)
 | **AIC 数量** | 24 |
 | **AIV 数量** | 48 |
 | **UB 大小** | 128KB/核 |
-| **支持指令集** | arch35 |
+| **支持指令集** | arch32 (A2架构) |
 
 ### 5.2 CANN 版本
 
