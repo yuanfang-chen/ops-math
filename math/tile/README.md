@@ -38,70 +38,139 @@ Tile 算子对应 aclnn 层接口为 `aclnnRepeat`，定义于 `/usr/local/Ascen
 
 TBE Tile 算子实现位于 `tile.py`（232 行），核心逻辑如下：
 
-1. **输入验证**：检查 `input_x` 数据类型是否在支持列表中（float16, float32, int8, uint8, int32, bool, int64, bfloat16, int16, uint16, uint32, uint64, complex64），bool 类型按 int8 处理；检查 `multiples` 为 1-D tensor。
+1. **输入验证**（`tile()` L185-201）：
+   - 检查 `input_x` 数据类型是否在支持列表中（float16, float32, int8, uint8, int32, bool, int64, bfloat16, int16, uint16, uint32, uint64, complex64）
+   - bool 类型映射为 int8
+   - 检查 multiples 数据类型为 int32 或 int64
+   - 检查 multiples 为 1-D tensor（`len(input_m_shape) > 1` 则报错）
 
-2. **Shape 适配**（`adapt_shape_compute`）：将 input shape 和 multiples 长度对齐（不足的前面补 1），然后对每个维度做变换——若 `shape[i] == 1`，直接作为广播维；否则拆分为 `(1, shape[i])` 两层，其中 1 对应 multiples 的重复，`shape[i]` 对应原始数据大小。
+2. **Unknown Rank 处理**（`tile()` L203-206）：
+   - 调用 `is_unknown_rank_input` 检测输入是否为 unknown rank
+   - 若是 unknown rank，将两个输入统一为同一个（跳过 shape 适配），标记 `is_unknown = True`
+   - 若非 unknown rank，提取 `input_m_const_value`（multiples 的编译期常量值，可能为 None）和 `input_x_range`，进入 shape 适配流程
 
-3. **计算核心**（`tile_compute`）：
-   - 调用 `shape_util.broadcast_shapes` 将输入 shape 与 multiples 做广播对齐，得到目标 shape
-   - 对 int8/uint8 类型，先 `cast_to("float16")`，广播后再 `cast_to` 回原类型（TBE 的 broadcast 不直接支持 int8/uint8）
-   - 调用 `tbe.broadcast(data, shape_max)` 完成广播操作
-   - 通过 `tbe.auto_schedule` 自动调度生成计算图
+3. **Shape 适配**（`adapt_shape_compute()` L131-152）：
+   - **dims_value 解析**：`dims_value = input_m_shape[0]`，若 `dims_value == -1` 则取 `len(input_x_shape)`，若 `< -1` 则报错；标量输入 `(shape=[1], dims=0)` 特殊处理为 `dims_value=1`
+   - **维度对齐**：若 `len(input_x_shape) > dims_value` 且有 const_value，在 const_value 前补 1；若 `len(input_x_shape) < dims_value`，在 input_x_shape 前补 1
+   - **逐维度变换**（`_do_adapt_shape()` L68-128），分两条路径：
 
-4. **分类与编译**：使用 `classify` 按 `ELEWISE_WITH_BROADCAST` 模式分类输入，对每组输入生成独立的 schedule 并编译。
+   **路径 A：multiples 有编译期常量值（`input_m_const_value` 非空）：**
+   对每个维度 `(shape_i, shape_m)`：
+   - 若 `shape_i == 1`：shape 保留为 1，multiples 取常量值 `shape_m`（纯广播维）
+   - 若 `shape_i != 1`：拆分为两层——插入 `(1, shape_i)`，其中 1 对应 `shape_m`（重复次数），`shape_i` 对应原始数据大小
+     - 若 `shape_i == -1`（动态维度）：对应的 multiples 也标记为 `-1`，range 设为 `(1, None)`
+     - 若 `shape_i > 0`（静态维度）：对应的 multiples 取 `shape_i`，range 取原始 range
+
+   **路径 B：multiples 无编译期常量值（`input_m_const_value` 为空）：**
+   对每个维度 `shape_i`：
+   - 若 `shape_i == 1`：shape 保留为 1，multiples 设为 `-1`（运行时确定），range 设为 `(1, None)`
+   - 若 `shape_i != 1`：拆分为两层——插入 `(1, shape_i)`，其中 1 对应 `-1`（运行时确定），`shape_i` 对应原始数据大小
+     - 若 `shape_i == -1`（动态维度）：multiples 也设为 `-1`，range 为 `(1, None)`
+     - 若 `shape_i > 0`（静态维度）：multiples 取 `shape_i`，range 取原始 range
+
+4. **计算核心**（`tile_compute()` L35-62）：
+   - 调用 `shape_util.broadcast_shapes` 将适配后的 shape 与 multiples 做广播对齐，得到目标 `shape_max`
+   - 对 int8/uint8 类型，先 `tbe.cast_to("float16")`（TBE 的 broadcast 不直接支持 int8/uint8）
+   - 调用 `tbe.broadcast(data, shape_max)` 完成广播运算
+   - 对 int8/uint8 类型，`tbe.cast_to` 回原类型
+
+5. **分类调度与编译**（`tile()` L213-232）：
+   - 使用 `classify` 按 `ELEWISE_WITH_BROADCAST` 模式分类输入
+   - 对每组输入创建 TVM placeholder，调用 `tile_compute` 得到结果
+   - 通过 `tbe.auto_schedule` 自动调度、`tbe.build` 编译
+   - 保存 `compile_shape` 到 compile_info
 
 ##### 1.2.2.3 TBE 算子实现流程图
 
 ```
-┌─────────────────────────────┐
-│         输入参数检查          │
-│  ├─ 校验 x 数据类型          │
-│  ├─ 校验 multiples 为 1-D    │
-│  └─ bool → int8 映射         │
-└─────────────┬───────────────┘
-              │
-              ▼
-┌─────────────────────────────┐
-│      Shape 适配处理          │
-│  ├─ 长度对齐(前面补1)        │
-│  └─ adapt_shape_compute:    │
-│     shape[i]==1 → 广播维     │
-│     shape[i]>1 → 拆分(1,s)  │
-└─────────────┬───────────────┘
-              │
-              ▼
-┌─────────────────────────────┐
-│      broadcast_shapes       │
-│  计算广播目标shape_max       │
-└─────────────┬───────────────┘
-              │
-              ▼
-┌─────────────────────────────┐
-│   int8/uint8 特殊处理?       │
-│   ├─ Yes: cast_to float16   │
-│   └─ No: 直接广播           │
-└─────────────┬───────────────┘
-              │
-              ▼
-┌─────────────────────────────┐
-│   tbe.broadcast(data,       │
-│                shape_max)   │
-│   执行广播运算               │
-└─────────────┬───────────────┘
-              │
-              ▼
-┌─────────────────────────────┐
-│   int8/uint8? → cast_to 回  │
-│   原类型                     │
-└─────────────┬───────────────┘
-              │
-              ▼
-┌─────────────────────────────┐
-│   auto_schedule + build     │
-│   生成并编译计算图           │
-└─────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│                    输入参数检查                            │
+│  ├─ 校验 x 数据类型 (13种)                                │
+│  ├─ bool → int8 映射                                     │
+│  ├─ 校验 multiples 类型 (int32/int64)                     │
+│  └─ 校验 multiples 为 1-D                                │
+└──────────────────────────┬───────────────────────────────┘
+                           │
+                           ▼
+┌──────────────────────────────────────────────────────────┐
+│              Unknown Rank 检测                            │
+│  is_unknown_rank_input([input_x, input_m])?              │
+│  ├─ Yes: 统一输入, is_unknown=True, 跳过shape适配         │
+│  └─ No: 提取 input_m_const_value 和 range, 进入适配       │
+└───────────┬──────────────────────────────┬───────────────┘
+            │ (unknown rank)               │ (known rank)
+            │                              ▼
+            │         ┌────────────────────────────────────┐
+            │         │      adapt_shape_compute           │
+            │         │  ┌─ dims_value = m_shape[0]        │
+            │         │  │  dims_value==-1? → len(x_shape) │
+            │         │  │  dims_value<-1?  → 报错          │
+            │         │  │  标量(1)+dims=0? → dims=1        │
+            │         │  ├─ 维度对齐:                       │
+            │         │  │  x_shape长 > dims且有const_value │
+            │         │  │    → const_value前补1            │
+            │         │  │  x_shape长 < dims                │
+            │         │  │    → x_shape前补1                │
+            │         │  └─ 调用 _do_adapt_shape            │
+            │         └─────────────┬──────────────────────┘
+            │                       │
+            │                       ▼
+            │         ┌────────────────────────────────────┐
+            │         │ _do_adapt_shape: 逐维度变换         │
+            │         │                                    │
+            │         │ input_m_const_value 非空?           │
+            │         │ ├─ Yes (常量multiples):             │
+            │         │ │  shape_i==1?                     │
+            │         │ │    → shape=[1], mult=shape_m     │
+            │         │ │  shape_i!=1?                     │
+            │         │ │    → shape=[1,shape_i]           │
+            │         │ │      mult=[shape_m, ...]         │
+            │         │ │      shape_i==-1(动态)?           │
+            │         │ │        → mult补-1, range=(1,None)│
+            │         │ │      shape_i>0(静态)?             │
+            │         │ │        → mult补shape_i           │
+            │         │ │                                  │
+            │         │ └─ No (运行时multiples):            │
+            │         │    shape_i==1?                     │
+            │         │      → shape=[1], mult=-1          │
+            │         │        range=(1,None)              │
+            │         │    shape_i!=1?                     │
+            │         │      → shape=[1,shape_i]           │
+            │         │        mult=[-1, ...]              │
+            │         │        shape_i==-1(动态)?           │
+            │         │          → mult补-1                │
+            │         │        shape_i>0(静态)?             │
+            │         │          → mult补shape_i           │
+            │         └─────────────┬──────────────────────┘
+            │                       │
+            └───────────┬───────────┘
+                        │
+                        ▼
+┌──────────────────────────────────────────────────────────┐
+│ classify([input_m, input_x], ELEWISE_WITH_BROADCAST)     │
+│ 按广播模式分类输入                                        │
+└──────────────────────────┬───────────────────────────────┘
+                           │
+                           ▼
+            ┌──────────────────────────────┐
+            │  对每组分类结果循环:            │
+            │                              │
+            │  ┌─ broadcast_shapes         │
+            │  │  计算广播目标 shape_max     │
+            │  │                           │
+            │  ├─ int8/uint8?              │
+            │  │  Yes → cast_to float16    │
+            │  │                           │
+            │  ├─ tbe.broadcast(data,      │
+            │  │              shape_max)   │
+            │  │                           │
+            │  ├─ int8/uint8?              │
+            │  │  Yes → cast_to 回原类型    │
+            │  │                           │
+            │  └─ auto_schedule + build    │
+            │     编译生成计算图             │
+            └──────────────────────────────┘
 ```
-
 ## 二、需求分析
 
 ### 2.1 外部组件依赖
@@ -253,13 +322,13 @@ DataCopy 要求搬运元素数为 32 字节对齐（即 C0Count 的整数倍）�
 | elemBytes | int32_t | 单个元素字节数 |
 | blockDim | int32_t | 使用的 AI Core 核数 |
 
-kernel 侧根据以下运行时条件动态选择 6 条处理路径：
+kernel 侧根据以下运行时条件动态选择 5 条处理路径：
 
 | 条件 | 路径 | 说明 |
 |------|------|------|
 | `outerCount < blockDim && innerMult > 1` | ProcessSplitMult | 按 mult 维度细粒度分核 |
 | `innerDim 对齐 && innerMult >= 4 && innerDim*2 <= bufElems` | ProcessDoubling | UB 内倍增写出 |
-| `outputInnerDim 对齐可放入 UB && innerDim 对齐 && innerMult > 2` | ProcessBuild | UB 内构建完整输出行 |
+| `outputInnerDim 对齐可放入 UB && innerDim 对齐 && innerMult > 2 && 不走 Doubling` | ProcessBuild | UB 内构建完整输出行 |
 | `innerDim 非对齐 && innerMult > 1 && innerDim <= 16 && outputInnerDim <= 32 && (numDims <= 2 || elemBytes >= 2)` | ProcessGather | Gather 元素重排 |
 | 以上均不满足 | ProcessPerRow | 逐行处理（通用兜底） |
 
@@ -273,9 +342,9 @@ AscendC Tile kernel 采用模板化设计，通过 `TileOpImpl<T>` 类封装，�
 
 1. **Init 阶段**：从 GM 读取 TileTilingData，初始化形状、步长等参数；根据分核策略计算当前核的工作范围 `[myStartRow, myEndRow)`；初始化 GM 指针和 UB buffer（inQue、outQue、tmpBuf）。
 
-2. **Process 阶段**：根据运行时参数选择最优处理路径（6 条路径），核心思路是将输出张量按 `outerCount × outputInnerDim` 展开，每次处理若干外层行，对每行在最内层维度上做 innerMult 次重复拼接。
+2. **Process 阶段**：根据运行时参数选择最优处理路径（5 条路径），核心思路是将输出张量按 `outerCount × outputInnerDim` 展开，每次处理若干外层行，对每行在最内层维度上做 innerMult 次重复拼接。
 
-**6 条优化路径详述：**
+**5 条优化路径详述：**
 
 **路径 1：ProcessSplitMult（多核分 mult）**
 - 适用：`outerCount < blockDim && innerMult > 1`
@@ -342,7 +411,9 @@ SrcOff(outerIdx):
 │  │   └─ Yes → ProcessDoubling                     │
 │  ├─ outputInnerDim可放UB && innerDim对齐 && >2?    │
 │  │   └─ Yes → ProcessBuild                        │
-│  ├─ innerDim非对齐 && innerDim<=16 && outDim<=32?  │
+│  ├─ innerDim非对齐 && innerMult>1 &&              │
+│  │  innerDim<=16 && outDim<=32 &&                │
+│  │  (numDims<=2 || elemBytes>=2)?                │
 │  │   └─ Yes → ProcessGather                       │
 │  └─ 其他 → ProcessPerRow                          │
 └───────────────────────┬──────────────────────────┘
@@ -397,7 +468,7 @@ SrcOff(outerIdx):
 
 | 差异点 | TBE 实现 | AscendC 实现 | 原因 |
 |--------|----------|-------------|------|
-| 计算模型 | 基于 TVM 的 broadcast 语义，通过 `tbe.broadcast` + `auto_schedule` 自动生成调度 | 手动实现 6 条优化路径，根据数据特征动态选择最优路径 | AscendC 无 TVM 自动调度支持，需手动优化；手动优化可针对特定模式获得更高性能 |
+| 计算模型 | 基于 TVM 的 broadcast 语义，通过 `tbe.broadcast` + `auto_schedule` 自动生成调度 | 手动实现 5 条优化路径，根据数据特征动态选择最优路径 | AscendC 无 TVM 自动调度支持，需手动优化；手动优化可针对特定模式获得更高性能 |
 | int8/uint8 处理 | 先 cast 到 float16，broadcast 后再 cast 回 | 直接对原始类型做数据搬运，无类型转换 | AscendC 的 DataCopy 直接支持任意字节类型搬运，无需绕道 float16；避免了两次类型转换的精度和性能开销 |
 | 维度合并 | 通过 adapt_shape 做维度拆分（1 维拆为 2 维），增加维度 | Host 侧做维度合并（多维合并为少维），减少维度 | AscendC 的分块搬运以 innerDim 为粒度，合并 mult=1 的维度可扩大 innerDim，减少 DMA 次数，大幅提升性能 |
 | 内存管理 | TVM 自动分配 buffer | 手动管理 3 个 UB buffer（inQue/outQue/tmpBuf），使用 TQue 保证生产者-消费者安全 | AscendC 需要手动管理 UB 内存和流水线同步 |
