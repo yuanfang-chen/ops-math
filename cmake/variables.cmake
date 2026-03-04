@@ -68,6 +68,7 @@ if(ENABLE_CUSTOM)
   set(ES_LIB_INSTALL_DIR              packages/vendors/${PATH_NAME}/op_proto/es/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
   set(VERSION_INFO_INSTALL_DIR        packages/vendors/${PATH_NAME}/)
 else()
+  # built-in package install path
   set(OPP_PREFIX "opp")
 
   set(ACLNN_INC_INSTALL_DIR           ${CMAKE_SYSTEM_PROCESSOR}-linux/include/aclnnop)
