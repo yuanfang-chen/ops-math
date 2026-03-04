@@ -287,7 +287,7 @@ __aicore__ inline void RollHSplitSimd<T>::CopyInAndOut(
         if (hLenRe < coreUbParam.UbFactor) {
             factor = 0;
         }
-        int64_t countloops = countSum[2 * i] / factor;
+        int64_t countloops = (factor > 0) ? (countSum[2 * i] / factor) : 0;
         int64_t perLoopCount = factor;
         int64_t lastLoopCount = countSum[2 * i] - countloops * perLoopCount;
         for (int64_t countloop = 0; countloop < countloops; countloop++) {
