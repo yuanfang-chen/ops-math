@@ -119,7 +119,7 @@ TEST_F(DeepnormInfershape, deepnorm_infershape_exception_gamma_beta_shape_mismat
         {2, 3, 1},  // rstd
         {2, 3, 4},  // y
     };
-    ExecuteTestCase(infershapeContextContextPara, ge::GRAPH_FAILED, expectOutputShape);
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED, expectOutputShape);
 }
 
 // 异常用例 - gamma 和 x 维度数不匹配

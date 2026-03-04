@@ -15,16 +15,6 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-static const std::vector<ge::DataType> VALUE_DATA_TYPE_LIST{
-    ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16
-};
-static const auto DATA_FORMAT_LIST = std::vector<ge::Format>(VALUE_DATA_TYPE_LIST.size(), ge::FORMAT_ND);
-
-static const std::vector<ge::DataType> FLOAT_DATA_TYPE_LIST{
-    ge::DT_FLOAT
-};
-static const auto FLOAT_FORMAT_LIST = std::vector<ge::Format>(FLOAT_DATA_TYPE_LIST.size(), ge::FORMAT_ND);
-
 class Deepnorm : public OpDef {
 public:
     explicit Deepnorm(const char* name) : OpDef(name)
@@ -32,44 +22,44 @@ public:
         // 输入x定义
         this->Input("x")
             .ParamType(REQUIRED)
-            .DataType(VALUE_DATA_TYPE_LIST)
-            .Format(DATA_FORMAT_LIST);
+            .DataType(TensorType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}))
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
 
         // 输入gx定义（残差张量）
         this->Input("gx")
             .ParamType(REQUIRED)
-            .DataType(VALUE_DATA_TYPE_LIST)
-            .Format(DATA_FORMAT_LIST);
+            .DataType(TensorType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}))
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
 
         // 输入gamma定义（缩放参数）
         this->Input("gamma")
             .ParamType(REQUIRED)
-            .DataType(VALUE_DATA_TYPE_LIST)
-            .Format(DATA_FORMAT_LIST);
+            .DataType(TensorType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}))
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
 
         // 输入beta定义（平移参数）
         this->Input("beta")
             .ParamType(REQUIRED)
-            .DataType(VALUE_DATA_TYPE_LIST)
-            .Format(DATA_FORMAT_LIST);
+            .DataType(TensorType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}))
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
 
         // 输出mean定义（均值，数据类型固定为FLOAT）
         this->Output("mean")
             .ParamType(REQUIRED)
-            .DataType(FLOAT_DATA_TYPE_LIST)
-            .Format(FLOAT_FORMAT_LIST);
+            .DataType(TensorType({ge::DT_FLOAT}))
+            .Format({ge::FORMAT_ND});
 
         // 输出rstd定义（逆标准差，数据类型固定为FLOAT）
         this->Output("rstd")
             .ParamType(REQUIRED)
-            .DataType(FLOAT_DATA_TYPE_LIST)
-            .Format(FLOAT_FORMAT_LIST);
+            .DataType(TensorType({ge::DT_FLOAT}))
+            .Format({ge::FORMAT_ND});
 
         // 输出y定义（归一化结果）
         this->Output("y")
             .ParamType(REQUIRED)
-            .DataType(VALUE_DATA_TYPE_LIST)
-            .Format(DATA_FORMAT_LIST);
+            .DataType(TensorType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16}))
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
 
         // 属性定义
         this->Attr("alpha")
@@ -89,6 +79,7 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "deepnorm");
+        this->AICore().AddConfig("ascend950", aicoreConfig);
         this->AICore().AddConfig("ascend910b", aicoreConfig);
     }
 };

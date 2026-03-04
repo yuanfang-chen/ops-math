@@ -119,15 +119,15 @@ deepnorm/
 - [x] 2.1 初始化算子目录 + Phase规划
 
 #### 轨道A：算子代码开发（含UT用例）
-- [ ] Phase 1: 基础功能开发
-  - [ ] op_graph/deepnorm_proto.h
-  - [ ] op_host/deepnorm_def.cpp
-  - [ ] op_host/deepnorm_infershape.cpp
-  - [ ] op_host/arch32/deepnorm_tiling_arch32.cpp
-  - [ ] op_kernel/arch32/deepnorm_tilingkey.h
-  - [ ] op_kernel/arch32/deepnorm_tilingdata.h
-  - [ ] op_kernel/arch32/deepnorm_kernel.h
-  - [ ] op_kernel/deepnorm.cpp
+- [x] Phase 1: 基础功能开发
+  - [x] op_graph/deepnorm_proto.h
+  - [x] op_host/deepnorm_def.cpp
+  - [x] op_host/deepnorm_infershape.cpp
+  - [x] op_host/arch32/deepnorm_tiling_arch32.cpp
+  - [x] op_kernel/arch32/deepnorm_tilingkey.h
+  - [x] op_kernel/arch32/deepnorm_tilingdata.h
+  - [x] op_kernel/arch32/deepnorm_kernel.h
+  - [x] op_kernel/deepnorm.cpp
   - [ ] Phase 1 UT用例开发
 - [ ] Phase 2: 功能完善开发
   - [ ] 完善所有模板实现
@@ -198,3 +198,19 @@ deepnorm/
     - 基础 shape：4D、3D、2D
     - 核心 dtype：float32、float16、bfloat16
   - Golden 计算验证通过
+
+### 2026-03-03
+- 完成 Phase 1 基础功能开发：
+  - op_api/aclnn_deepnorm.h - ACLNN 接口定义
+  - op_api/aclnn_deepnorm.cpp - ACLNN 接口实现
+  - op_api/deepnorm.h - L0 接口定义
+  - op_api/deepnorm.cpp - L0 接口实现
+  - op_host/deepnorm_def.cpp - 算子注册
+  - op_host/deepnorm_infershape.cpp - 形状推导
+  - op_host/arch32/deepnorm_tiling_arch32.cpp - Tiling 策略
+  - op_kernel/arch32/deepnorm_tilingkey.h - Tiling Key 定义
+  - op_kernel/arch32/deepnorm_tilingdata.h - Tiling Data 定义
+  - op_kernel/arch32/deepnorm_kernel.h - Kernel 实现
+  - op_kernel/deepnorm.cpp - Kernel 入口
+- ophost UT 测试全部通过（5个测试用例）
+- op_api UT 测试文件已创建

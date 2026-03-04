@@ -14,8 +14,10 @@
  */
 #include "register/op_impl_registry.h"
 #include "log/log.h"
+#include "util/shape_util.h"
 
 using namespace ge;
+using namespace Ops::Base;
 
 namespace ops {
 static constexpr int64_t IDX_X = 0;
@@ -70,9 +72,34 @@ static ge::graphStatus InferShapeDeepnorm(gert::InferShapeContext* context)
         return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(
-        xDimNum != gammaDimNum,
-        OP_LOGE(context, "DeepNorm: x and gamma rank mismatch: %zu vs %zu", xDimNum, gammaDimNum),
+        gammaDimNum > xDimNum,
+        OP_LOGE(context, "DeepNorm: gamma rank cannot be greater than x rank: %zu vs %zu", gammaDimNum, xDimNum),
         return ge::GRAPH_FAILED);
+
+    // 检查 x 和 gx 的形状是否完全匹配
+    for (size_t i = 0; i < xDimNum; i++) {
+        OP_CHECK_IF(
+            xShape->GetDim(i) != gxShape->GetDim(i),
+            OP_LOGE(context, "DeepNorm: x and gx shape mismatch at dim %zu: %ld vs %ld", i, xShape->GetDim(i), gxShape->GetDim(i)),
+            return ge::GRAPH_FAILED);
+    }
+
+    // 检查 gamma 和 beta 的形状是否完全匹配
+    for (size_t i = 0; i < gammaDimNum; i++) {
+        OP_CHECK_IF(
+            gammaShape->GetDim(i) != betaShape->GetDim(i),
+            OP_LOGE(context, "DeepNorm: gamma and beta shape mismatch at dim %zu: %ld vs %ld", i, gammaShape->GetDim(i), betaShape->GetDim(i)),
+            return ge::GRAPH_FAILED);
+    }
+
+    // 检查 gamma 的形状是否与 x 的最后 gammaDimNum 个维度匹配
+    for (size_t i = 0; i < gammaDimNum; i++) {
+        auto xDimIndex = xDimNum - gammaDimNum + i;
+        OP_CHECK_IF(
+            gammaShape->GetDim(i) != xShape->GetDim(xDimIndex),
+            OP_LOGE(context, "DeepNorm: gamma shape mismatch with x at dim %zu: %ld vs %ld", i, gammaShape->GetDim(i), xShape->GetDim(xDimIndex)),
+            return ge::GRAPH_FAILED);
+    }
 
     // 设置输出shape
     // y.shape = x.shape
@@ -85,7 +112,7 @@ static ge::graphStatus InferShapeDeepnorm(gert::InferShapeContext* context)
     meanShape->SetDimNum(xDimNum);
     rstdShape->SetDimNum(xDimNum);
     for (size_t i = 0; i < xDimNum; i++) {
-        if (gammaShape->GetDim(i) > 1) {
+        if (i >= xDimNum - gammaDimNum) {
             // 归约维度
             meanShape->SetDim(i, 1);
             rstdShape->SetDim(i, 1);
@@ -95,23 +122,6 @@ static ge::graphStatus InferShapeDeepnorm(gert::InferShapeContext* context)
             rstdShape->SetDim(i, xShape->GetDim(i));
         }
     }
-
-    // 推导输出dtype
-    // y.dtype = x.dtype
-    auto xDesc = context->GetInputDesc(IDX_X);
-    OP_CHECK_NULL_WITH_CONTEXT(context, xDesc);
-    auto yDesc = context->GetOutputDesc(IDX_Y);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yDesc);
-    yDesc->SetDataType(xDesc->GetDataType());
-
-    // mean.dtype = rstd.dtype = FLOAT
-    auto meanDesc = context->GetOutputDesc(IDX_MEAN);
-    OP_CHECK_NULL_WITH_CONTEXT(context, meanDesc);
-    meanDesc->SetDataType(ge::DT_FLOAT);
-
-    auto rstdDesc = context->GetOutputDesc(IDX_RSTD);
-    OP_CHECK_NULL_WITH_CONTEXT(context, rstdDesc);
-    rstdDesc->SetDataType(ge::DT_FLOAT);
 
     OP_LOGD(context->GetNodeName(), "End to do InferShapeDeepnorm");
     return GRAPH_SUCCESS;

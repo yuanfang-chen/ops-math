@@ -46,13 +46,13 @@ namespace ge {
 * y output data type is the same as input data type.
 */
 REG_OP(Deepnorm)
-    .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
-    .INPUT(gx, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
-    .INPUT(gamma, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
-    .INPUT(beta, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
+    .INPUT(x, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
+    .INPUT(gx, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
+    .INPUT(gamma, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
+    .INPUT(beta, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
     .OUTPUT(mean, TensorType({DT_FLOAT}))
     .OUTPUT(rstd, TensorType({DT_FLOAT}))
-    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
+    .OUTPUT(y, TensorType({DT_FLOAT16, DT_FLOAT, DT_BF16}))
     .ATTR(alpha, Float, 0.3f)
     .ATTR(epsilon, Float, 1e-6f)
     .OP_END_FACTORY_REG(Deepnorm);
