@@ -128,7 +128,7 @@ def do_copy(target_conf=None,
     pkg_softlink = target_conf.get('pkg_softlink')
     if pkg_softlink:
         rets = [
-            creat_softlink(dst_fullpath, os.path.join(release_dir, link))
+            create_softlink(dst_fullpath, os.path.join(release_dir, link))
             for link in pkg_softlink
         ]
         if not all(rets):
@@ -164,7 +164,7 @@ def do_chmod(target_conf=None, release_dir=''):
     return SUCC
 
 
-def creat_softlink(source, target) -> bool:
+def create_softlink(source, target) -> bool:
     '''
     功能描述：创建软连接
     参数：source, target
