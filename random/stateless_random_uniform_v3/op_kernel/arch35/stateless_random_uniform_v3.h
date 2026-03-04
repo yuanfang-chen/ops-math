@@ -205,7 +205,7 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T,
             MicroAPI::RegTensor<float> vReg2;
             MicroAPI::RegTensor<float> vReg3;
             MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
-            MicroAPI::Duplicate(vReg1, from_, maskAll);            
+            MicroAPI::Duplicate(vReg1, range, maskAll);            
             for (uint16_t i = 0; i < looptimes; i++) {
                 uint32_t curCount = (i < looptimes - 1) ? loopsize : Count - i * loopsize;
                 uint16_t cnt = static_cast<uint16_t>(curCount);
@@ -223,7 +223,7 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T,
                 MicroAPI::RegTensor<float> xFp32Inputvf;
                 MicroAPI::RegTensor<T> xFp32Outputvf;
                 MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
-                MicroAPI::Duplicate(vReg1, from_, maskAll);   
+                MicroAPI::Duplicate(vReg1, range, maskAll);   
                 for (uint16_t i = 0; i < looptimes; i++) {
                     uint16_t curCount = (i < looptimes - 1) ? loopsize : (static_cast<uint16_t>(Count) - i * loopsize);
                     uint32_t cnt = static_cast<uint32_t>(curCount);
