@@ -31,6 +31,8 @@ public:
     float keepProb = 0;
     uint32_t reserved = 0;
 
+    uint32_t isRandom = {0};
+    
     std::ostringstream DumpTilingInfo() {
         std::ostringstream info;
         info << " usedCoreNum: " << usedCoreNum;
@@ -44,7 +46,7 @@ public:
         info << " probTensorSize: " << probTensorSize;
         info << " sharedTmpBufSize: " << sharedTmpBufSize;
         info << " keepProb: " << keepProb;
-
+        info << " isRandom: " << isRandom;
         return info;
     }
 };
