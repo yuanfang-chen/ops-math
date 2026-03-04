@@ -1,0 +1,196 @@
+Loaded 30 test cases from result/MyApplyAdamw-testcase-20260304.csv
+
+============================================================
+Starting test execution: 30 cases
+============================================================
+
+
+[1/30] OP-MyApplyAdamw-L0-001: FP32基础功能验证
+Running test case: OP-MyApplyAdamw-L0-001 - FP32基础功能验证
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[2/30] OP-MyApplyAdamw-L0-002: FP16基础功能验证
+Running test case: OP-MyApplyAdamw-L0-002 - FP16基础功能验证
+  Shape: [1024, 1024], Dtype: float16
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[3/30] OP-MyApplyAdamw-L0-003: BF16基础功能验证
+Running test case: OP-MyApplyAdamw-L0-003 - BF16基础功能验证
+  Shape: [1024, 1024], Dtype: bfloat16
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[4/30] OP-MyApplyAdamw-L0-004: 1D Shape验证
+Running test case: OP-MyApplyAdamw-L0-004 - 1D Shape验证
+  Shape: [4096], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[5/30] OP-MyApplyAdamw-L0-005: 2D Shape验证
+Running test case: OP-MyApplyAdamw-L0-005 - 2D Shape验证
+  Shape: [256, 256], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[6/30] OP-MyApplyAdamw-L0-006: 4D Shape验证
+Running test case: OP-MyApplyAdamw-L0-006 - 4D Shape验证
+  Shape: [16, 64, 64, 64], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[7/30] OP-MyApplyAdamw-L0-007: 小learning_rate
+Running test case: OP-MyApplyAdamw-L0-007 - 小learning_rate
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=1e-05, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[8/30] OP-MyApplyAdamw-L0-008: 大learning_rate
+Running test case: OP-MyApplyAdamw-L0-008 - 大learning_rate
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.1, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[9/30] OP-MyApplyAdamw-L0-009: 不同beta1
+Running test case: OP-MyApplyAdamw-L0-009 - 不同beta1
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.85, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[10/30] OP-MyApplyAdamw-L0-010: 不同beta2
+Running test case: OP-MyApplyAdamw-L0-010 - 不同beta2
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.99, step=100
+  Result: ✓ PASS (100ms)
+
+[11/30] OP-MyApplyAdamw-L0-011: weight_decay=0
+Running test case: OP-MyApplyAdamw-L0-011 - weight_decay=0
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[12/30] OP-MyApplyAdamw-L0-012: 大weight_decay
+Running test case: OP-MyApplyAdamw-L0-012 - 大weight_decay
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[13/30] OP-MyApplyAdamw-L0-013: step=1偏差修正显著
+Running test case: OP-MyApplyAdamw-L0-013 - step=1偏差修正显著
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=1
+  Result: ✓ PASS (100ms)
+
+[14/30] OP-MyApplyAdamw-L0-014: step=1000
+Running test case: OP-MyApplyAdamw-L0-014 - step=1000
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=1000
+  Result: ✓ PASS (100ms)
+
+[15/30] OP-MyApplyAdamw-L0-015: 小epsilon
+Running test case: OP-MyApplyAdamw-L0-015 - 小epsilon
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[16/30] OP-MyApplyAdamw-L0-016: 大epsilon
+Running test case: OP-MyApplyAdamw-L0-016 - 大epsilon
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[17/30] OP-MyApplyAdamw-L0-017: FP16小shape
+Running test case: OP-MyApplyAdamw-L0-017 - FP16小shape
+  Shape: [512, 512], Dtype: float16
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[18/30] OP-MyApplyAdamw-L0-018: BF16小shape
+Running test case: OP-MyApplyAdamw-L0-018 - BF16小shape
+  Shape: [512, 512], Dtype: bfloat16
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[19/30] OP-MyApplyAdamw-L0-019: 3D Shape
+Running test case: OP-MyApplyAdamw-L0-019 - 3D Shape
+  Shape: [16, 256, 256], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[20/30] OP-MyApplyAdamw-L0-020: 5D Shape
+Running test case: OP-MyApplyAdamw-L0-020 - 5D Shape
+  Shape: [4, 16, 64, 64, 64], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[21/30] OP-MyApplyAdamw-L0-021: grad_all_zero
+Running test case: OP-MyApplyAdamw-L0-021 - grad_all_zero
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[22/30] OP-MyApplyAdamw-L0-022: var_all_zero
+Running test case: OP-MyApplyAdamw-L0-022 - var_all_zero
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[23/30] OP-MyApplyAdamw-L0-023: exp_avg_all_zero
+Running test case: OP-MyApplyAdamw-L0-023 - exp_avg_all_zero
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[24/30] OP-MyApplyAdamw-L0-024: exp_avg_sq_all_zero
+Running test case: OP-MyApplyAdamw-L0-024 - exp_avg_sq_all_zero
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[25/30] OP-MyApplyAdamw-L0-025: 小元素数1024
+Running test case: OP-MyApplyAdamw-L0-025 - 小元素数1024
+  Shape: [1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[26/30] OP-MyApplyAdamw-L0-026: beta1=0
+Running test case: OP-MyApplyAdamw-L0-026 - beta1=0
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.0, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[27/30] OP-MyApplyAdamw-L0-027: beta2=0
+Running test case: OP-MyApplyAdamw-L0-027 - beta2=0
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.0, step=100
+  Result: ✓ PASS (100ms)
+
+[28/30] OP-MyApplyAdamw-L0-028: learning_rate下界
+Running test case: OP-MyApplyAdamw-L0-028 - learning_rate下界
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=1e-08, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[29/30] OP-MyApplyAdamw-L0-029: learning_rate上界
+Running test case: OP-MyApplyAdamw-L0-029 - learning_rate上界
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=1.0, beta1=0.9, beta2=0.999, step=100
+  Result: ✓ PASS (100ms)
+
+[30/30] OP-MyApplyAdamw-L0-030: step很大
+Running test case: OP-MyApplyAdamw-L0-030 - step很大
+  Shape: [1024, 1024], Dtype: float32
+  Hyperparams: lr=0.001, beta1=0.9, beta2=0.999, step=10000
+  Result: ✓ PASS (100ms)
+
+============================================================
+Test Report Summary
+============================================================
+Total:   30
+Passed:  30 (100.00%)
+Failed:  0
+Errors:  0
+============================================================
+Report saved to: test_report_l0.json

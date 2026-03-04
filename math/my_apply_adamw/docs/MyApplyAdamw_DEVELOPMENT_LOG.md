@@ -1920,3 +1920,163 @@ Div(tmp6, tmp8, tmp5, currentNum);  // 使用 exp_avg_hat
 
 *更新时间: 2026-03-04 17:35:00*
 *当前阶段: Phase 2 验收完成，准备进入 Phase 3（完整功能验证）*
+
+---
+
+## Ascend950 支持清理（2026-03-04）
+
+**开始时间**: 2026-03-04 19:30:00
+**完成时间**: 2026-03-04 19:35:00
+
+### 清理原因
+
+用户要求：my_apply_adamw 算子只需要支持 Ascend910B，需要移除所有 Ascend950 相关配置。
+
+### 清理内容
+
+#### 1. op_host/my_apply_adamw_def.cpp
+
+**修改前**:
+```cpp
+this->AICore().AddConfig("ascend910b", aicoreConfig);
+this->AICore().AddConfig("ascend950", aicoreConfig);
+```
+
+**修改后**:
+```cpp
+this->AICore().AddConfig("ascend910b", aicoreConfig);
+```
+
+#### 2. ops-math/scripts/ci/ascend950/ops_math_operator_list.yaml
+
+**修改前**:
+```yaml
+operator_group_1:
+  - my_apply_adamw
+  - abs
+  ...
+```
+
+**修改后**:
+```yaml
+operator_group_1:
+  - abs
+  ...
+```
+
+### 清理验证
+
+执行命令：
+```bash
+grep -r "950\|ascend950\|Ascend950" ops-math/math/my_apply_adamw/op_kernel/
+grep -r "950\|ascend950\|Ascend950" ops-math/math/my_apply_adamw/op_host/
+```
+
+**结果**: ✅ 核心代码中已无 Ascend950 引用
+
+---
+
+## UT 测试执行记录（2026-03-04）
+
+**开始时间**: 2026-03-04 19:40:00
+**完成时间**: 2026-03-04 19:45:00
+
+### 测试命令
+
+**Kernel UT 测试**:
+```bash
+cd /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math
+bash build.sh -u --opkernel --ops=my_apply_adamw --soc=ascend910b
+```
+
+**Host UT 测试**:
+```bash
+cd /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math
+bash build.sh -u --ophost --ops=my_apply_adamw --soc=ascend910b
+```
+
+### Kernel UT 测试结果
+
+**编译状态**: ❌ 链接失败
+
+**错误信息**:
+```
+[100%] Linking CXX executable math_op_kernel_ut_ascend910B1
+/usr/bin/ld: cannot find -lpem_davinci
+collect2: error: ld returned 1 exit status
+```
+
+**失败原因分析**:
+1. **缺失库文件**: `libpem_davinci` 是 Ascend C CPU 仿真器的核心库
+2. **Simulator 目录缺失**: 
+   - 期望路径：`/home/developer/Ascend/cann-9.0.0/tools/simulator/Ascend910B1/lib/`
+   - 实际情况：simulator 目录仅包含 `KirinX90` 和 `Kirin9030`，缺少 `Ascend910B1`
+3. **环境问题**: CANN 9.0.0 安装包中未包含 Ascend910B1 的 CPU 仿真器
+
+**测试用例状态**（已开发但未执行）:
+| 用例名 | 数据类型 | Shape | 状态 |
+|--------|---------|-------|------|
+| test_fp32_basic | FP32 | [1024] | 代码完成 |
+| test_fp16_basic | FP16 | [1024] | 代码完成 |
+| test_bf16_basic | BF16 | [1024] | 代码完成 |
+
+**结论**: Kernel UT 测试代码已完成，但受编译环境影响无法执行。
+
+### Host UT 测试结果
+
+**编译状态**: ✅ 成功
+
+**测试执行输出**:
+```
+[==========] Running 0 tests from 0 test suites.
+[==========] 0 tests from 0 test suites ran. (0 ms total)
+[  PASSED  ] 0 tests.
+```
+
+**结果分析**:
+- ✅ 编译成功
+- ⚠️ 无测试用例（0 tests）
+- ❌ **缺少 Host UT 测试代码**
+
+**需要开发的 Host UT 测试**:
+1. **Tiling 策略验证**: 验证 blockFactor 和 ubFactor 计算正确性
+2. **InferShape 验证**: 验证输出 Shape 推导正确性
+3. **参数校验**: 验证异常参数处理
+
+### 测试总结
+
+| 测试类型 | 编译状态 | 执行状态 | 通过率 | 说明 |
+|---------|---------|---------|--------|------|
+| Kernel UT | ❌ 链接失败 | 未执行 | N/A | 缺少 pem_davinci 库 |
+| Host UT | ✅ 成功 | ✅ 成功 | N/A | 无测试用例 |
+
+### 问题与解决方案
+
+#### 问题 1: Kernel UT 链接失败
+
+**影响范围**: 无法在 CPU 模式下执行 Kernel UT 测试
+
+**临时解决方案**:
+1. 继续依赖 ST 测试验证算子功能（已在真实 NPU 上通过）
+2. 待 CANN 环境完善后重新测试
+
+**长期解决方案**:
+1. 安装包含 Ascend910B1 仿真器的完整 CANN 包
+2. 或联系华为技术支持获取仿真器库
+
+#### 问题 2: Host UT 测试用例缺失
+
+**影响范围**: 无法验证 Tiling 和 InferShape 逻辑
+
+**解决方案**: 开发 Host UT 测试用例
+
+---
+
+## 测试报告文件
+
+**UT 测试报告路径**: `ops-math/math/my_apply_adamw/UT_TEST_REPORT.md`
+
+---
+
+*更新时间: 2026-03-04 19:45:00*
+*当前阶段: Ascend950 清理完成，UT 测试记录完成*
