@@ -10,7 +10,7 @@
 
 /*!
  * \file my_apply_adamw_infershape.cpp
- * \brief
+ * \brief AdamW 优化器 Shape 推导
  */
 #include "register/op_impl_registry.h"
 #include "log/log.h"
@@ -19,25 +19,46 @@ using namespace ge;
 
 namespace ops {
 static constexpr int64_t IDX_0 = 0;
+static constexpr int64_t IDX_1 = 1;
+static constexpr int64_t IDX_2 = 2;
 
 static ge::graphStatus InferShapeMyApplyAdamw(gert::InferShapeContext* context)
 {
     OP_LOGD(context->GetNodeName(), "Begin to do InferShapeMyApplyAdamw");
 
-    // get input shapes
-    const gert::Shape* xShape = context->GetInputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    // 获取输入 shape（所有输入 shape 相同）
+    const gert::Shape* varShape = context->GetInputShape(IDX_0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, varShape);
 
-    // get output shapes
-    gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    // 获取 3 个输出 shape
+    gert::Shape* varOutShape = context->GetOutputShape(IDX_0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, varOutShape);
+    
+    gert::Shape* expAvgOutShape = context->GetOutputShape(IDX_1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, expAvgOutShape);
+    
+    gert::Shape* expAvgSqOutShape = context->GetOutputShape(IDX_2);
+    OP_CHECK_NULL_WITH_CONTEXT(context, expAvgSqOutShape);
 
-    // 填充输出shape大小
-    auto xShapeSize = xShape->GetDimNum();
-    yShape->SetDimNum(xShapeSize);
-    for (size_t i = 0; i < xShapeSize; i++) {
-        int64_t dim = xShape->GetDim(i);
-        yShape->SetDim(i, dim);
+    // 填充输出 shape（与输入 shape 相同）
+    auto varShapeSize = varShape->GetDimNum();
+    
+    // var_out
+    varOutShape->SetDimNum(varShapeSize);
+    for (size_t i = 0; i < varShapeSize; i++) {
+        varOutShape->SetDim(i, varShape->GetDim(i));
+    }
+    
+    // exp_avg_out
+    expAvgOutShape->SetDimNum(varShapeSize);
+    for (size_t i = 0; i < varShapeSize; i++) {
+        expAvgOutShape->SetDim(i, varShape->GetDim(i));
+    }
+    
+    // exp_avg_sq_out
+    expAvgSqOutShape->SetDimNum(varShapeSize);
+    for (size_t i = 0; i < varShapeSize; i++) {
+        expAvgSqOutShape->SetDim(i, varShape->GetDim(i));
     }
 
     OP_LOGD(context->GetNodeName(), "End to do InferShapeMyApplyAdamw");

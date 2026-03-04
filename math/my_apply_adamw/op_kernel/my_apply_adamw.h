@@ -10,7 +10,7 @@
 
 /*!
  * \file my_apply_adamw.h
- * \brief
+ * \brief AdamW 优化器 Kernel 实现
  */
 #ifndef MY_APPLY_ADAMW_H
 #define MY_APPLY_ADAMW_H
@@ -24,14 +24,16 @@ namespace NsMyApplyAdamw {
 
 using namespace AscendC;
 
-constexpr int32_t BUFFER_NUM = 2;
+constexpr int32_t BUFFER_NUM = 2;  // Double Buffer
 
 template <typename T>
 class MyApplyAdamw {
 public:
     __aicore__ inline MyApplyAdamw(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const MyApplyAdamwTilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR var, GM_ADDR grad, GM_ADDR exp_avg, GM_ADDR exp_avg_sq,
+                                GM_ADDR var_out, GM_ADDR exp_avg_out, GM_ADDR exp_avg_sq_out,
+                                const MyApplyAdamwTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -41,73 +43,300 @@ private:
 
 private:
     TPipe pipe;
-    TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueX;
-    TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueY;
-    TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueZ;
-
-    GlobalTensor<T> inputGMX;
-    GlobalTensor<T> inputGMY;
-    GlobalTensor<T> outputGMZ;
-
+    
+    // 输入队列 (Double Buffer)
+    TQue<QuePosition::VECIN, BUFFER_NUM> inQueueVar;
+    TQue<QuePosition::VECIN, BUFFER_NUM> inQueueGrad;
+    TQue<QuePosition::VECIN, BUFFER_NUM> inQueueExpAvg;
+    TQue<QuePosition::VECIN, BUFFER_NUM> inQueueExpAvgSq;
+    
+    // 输出队列 (Double Buffer)
+    TQue<QuePosition::VECOUT, BUFFER_NUM> outQueueVar;
+    TQue<QuePosition::VECOUT, BUFFER_NUM> outQueueExpAvg;
+    TQue<QuePosition::VECOUT, BUFFER_NUM> outQueueExpAvgSq;
+    
+    // 临时计算 buffer（FP32，用于混合精度）
+    TBuf<TPosition::VECCALC> tmpBuf1;   // lr * wd * var (权重衰减)
+    TBuf<TPosition::VECCALC> tmpBuf2;   // (1 - beta1) * grad
+    TBuf<TPosition::VECCALC> tmpBuf3;   // grad^2
+    TBuf<TPosition::VECCALC> tmpBuf4;   // (1 - beta2) * grad^2
+    TBuf<TPosition::VECCALC> tmpBuf5;   // sqrt(v_hat) + eps
+    TBuf<TPosition::VECCALC> tmpBuf6;   // m_hat / (sqrt(v_hat) + eps)
+    TBuf<TPosition::VECCALC> tmpBuf7;   // stepSize * (m_hat / (sqrt(v_hat) + eps))
+    TBuf<TPosition::VECCALC> tmpBuf8;   // intermediate
+    TBuf<TPosition::VECCALC> tmpBuf9;   // intermediate
+    TBuf<TPosition::VECCALC> tmpBuf10;  // intermediate
+    
+    // FP16/BF16 专用：FP32 计算 buffer
+    TBuf<TPosition::VECCALC> fp32BufVar;
+    TBuf<TPosition::VECCALC> fp32BufGrad;
+    TBuf<TPosition::VECCALC> fp32BufExpAvg;
+    TBuf<TPosition::VECCALC> fp32BufExpAvgSq;
+    
+    // GM 地址
+    GlobalTensor<T> varGm;
+    GlobalTensor<T> gradGm;
+    GlobalTensor<T> expAvgGm;
+    GlobalTensor<T> expAvgSqGm;
+    GlobalTensor<T> varOutGm;
+    GlobalTensor<T> expAvgOutGm;
+    GlobalTensor<T> expAvgSqOutGm;
+    
+    // Tiling 参数
     int64_t blockLength_ = 0;
     int64_t ubLength_ = 0;
+    
+    // 标量参数
+    float lr_ = 0.0f;
+    float beta1_ = 0.0f;
+    float beta2_ = 0.0f;
+    float eps_ = 0.0f;
+    float wd_ = 0.0f;
+    float stepSize_ = 0.0f;
+    float invBiasCorrection2_ = 0.0f;
 };
 
 template <typename T>
-__aicore__ inline void MyApplyAdamw<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const MyApplyAdamwTilingData* tilingData)
+__aicore__ inline void MyApplyAdamw<T>::Init(
+    GM_ADDR var, GM_ADDR grad, GM_ADDR exp_avg, GM_ADDR exp_avg_sq,
+    GM_ADDR var_out, GM_ADDR exp_avg_out, GM_ADDR exp_avg_sq_out,
+    const MyApplyAdamwTilingData* tilingData)
 {
+    // 计算当前核处理的元素数
     int64_t remainderLength = tilingData->totalNum - tilingData->blockFactor * AscendC::GetBlockIdx();
     blockLength_ = (remainderLength > tilingData->blockFactor) ? tilingData->blockFactor : remainderLength;
     ubLength_ = tilingData->ubFactor;
-
-    inputGMX.SetGlobalBuffer((__gm__ T*)x + tilingData->blockFactor * AscendC::GetBlockIdx(), blockLength_);
-    inputGMY.SetGlobalBuffer((__gm__ T*)y + tilingData->blockFactor * AscendC::GetBlockIdx(), blockLength_);
-    outputGMZ.SetGlobalBuffer((__gm__ T*)z + tilingData->blockFactor * AscendC::GetBlockIdx(), blockLength_);
-
-    pipe.InitBuffer(inputQueueX, BUFFER_NUM, ubLength_ * sizeof(T));
-    pipe.InitBuffer(inputQueueY, BUFFER_NUM, ubLength_ * sizeof(T));
-    pipe.InitBuffer(outputQueueZ, BUFFER_NUM, ubLength_ * sizeof(T));
+    
+    // 获取标量参数
+    lr_ = tilingData->lr;
+    beta1_ = tilingData->beta1;
+    beta2_ = tilingData->beta2;
+    eps_ = tilingData->eps;
+    wd_ = tilingData->wd;
+    stepSize_ = tilingData->stepSize;
+    invBiasCorrection2_ = tilingData->invBiasCorrection2;
+    
+    // 初始化 GM 地址（偏移到当前核的数据）
+    int64_t offset = tilingData->blockFactor * AscendC::GetBlockIdx();
+    varGm.SetGlobalBuffer((__gm__ T*)var + offset, blockLength_);
+    gradGm.SetGlobalBuffer((__gm__ T*)grad + offset, blockLength_);
+    expAvgGm.SetGlobalBuffer((__gm__ T*)exp_avg + offset, blockLength_);
+    expAvgSqGm.SetGlobalBuffer((__gm__ T*)exp_avg_sq + offset, blockLength_);
+    varOutGm.SetGlobalBuffer((__gm__ T*)var_out + offset, blockLength_);
+    expAvgOutGm.SetGlobalBuffer((__gm__ T*)exp_avg_out + offset, blockLength_);
+    expAvgSqOutGm.SetGlobalBuffer((__gm__ T*)exp_avg_sq_out + offset, blockLength_);
+    
+    // 初始化输入队列（Double Buffer）
+    pipe.InitBuffer(inQueueVar, BUFFER_NUM, ubLength_ * sizeof(T));
+    pipe.InitBuffer(inQueueGrad, BUFFER_NUM, ubLength_ * sizeof(T));
+    pipe.InitBuffer(inQueueExpAvg, BUFFER_NUM, ubLength_ * sizeof(T));
+    pipe.InitBuffer(inQueueExpAvgSq, BUFFER_NUM, ubLength_ * sizeof(T));
+    
+    // 初始化输出队列（Double Buffer）
+    pipe.InitBuffer(outQueueVar, BUFFER_NUM, ubLength_ * sizeof(T));
+    pipe.InitBuffer(outQueueExpAvg, BUFFER_NUM, ubLength_ * sizeof(T));
+    pipe.InitBuffer(outQueueExpAvgSq, BUFFER_NUM, ubLength_ * sizeof(T));
+    
+    // 初始化临时 buffer（FP32，用于混合精度计算）
+    pipe.InitBuffer(tmpBuf1, ubLength_ * sizeof(float));
+    pipe.InitBuffer(tmpBuf2, ubLength_ * sizeof(float));
+    pipe.InitBuffer(tmpBuf3, ubLength_ * sizeof(float));
+    pipe.InitBuffer(tmpBuf4, ubLength_ * sizeof(float));
+    pipe.InitBuffer(tmpBuf5, ubLength_ * sizeof(float));
+    pipe.InitBuffer(tmpBuf6, ubLength_ * sizeof(float));
+    pipe.InitBuffer(tmpBuf7, ubLength_ * sizeof(float));
+    pipe.InitBuffer(tmpBuf8, ubLength_ * sizeof(float));
+    pipe.InitBuffer(tmpBuf9, ubLength_ * sizeof(float));
+    pipe.InitBuffer(tmpBuf10, ubLength_ * sizeof(float));
+    
+    // FP16/BF16 专用：FP32 buffer
+    if constexpr (!std::is_same_v<T, float>) {
+        pipe.InitBuffer(fp32BufVar, ubLength_ * sizeof(float));
+        pipe.InitBuffer(fp32BufGrad, ubLength_ * sizeof(float));
+        pipe.InitBuffer(fp32BufExpAvg, ubLength_ * sizeof(float));
+        pipe.InitBuffer(fp32BufExpAvgSq, ubLength_ * sizeof(float));
+    }
 }
 
 template <typename T>
 __aicore__ inline void MyApplyAdamw<T>::CopyIn(int64_t progress, int64_t currentNum)
 {
-    AscendC::LocalTensor<T> xLocal = inputQueueX.AllocTensor<T>();
-    AscendC::LocalTensor<T> yLocal = inputQueueY.AllocTensor<T>();
+    // 分配输入 tensor
+    LocalTensor<T> varLocal = inQueueVar.AllocTensor<T>();
+    LocalTensor<T> gradLocal = inQueueGrad.AllocTensor<T>();
+    LocalTensor<T> expAvgLocal = inQueueExpAvg.AllocTensor<T>();
+    LocalTensor<T> expAvgSqLocal = inQueueExpAvgSq.AllocTensor<T>();
+    
+    // 从 GM 搬运到 UB
     AscendC::DataCopyParams copyParams;
     copyParams.blockCount = 1;
     copyParams.blockLen = currentNum * sizeof(T);
     copyParams.srcStride = 0;
     copyParams.dstStride = 0;
-    AscendC::DataCopyPad(xLocal, inputGMX[progress * ubLength_], copyParams, {false, 0, 0, 0});
-    AscendC::DataCopyPad(yLocal, inputGMY[progress * ubLength_], copyParams, {false, 0, 0, 0});
-    inputQueueX.EnQue(xLocal);
-    inputQueueY.EnQue(yLocal);
+    
+    AscendC::DataCopyPad(varLocal, varGm[progress * ubLength_], copyParams, {false, 0, 0, 0});
+    AscendC::DataCopyPad(gradLocal, gradGm[progress * ubLength_], copyParams, {false, 0, 0, 0});
+    AscendC::DataCopyPad(expAvgLocal, expAvgGm[progress * ubLength_], copyParams, {false, 0, 0, 0});
+    AscendC::DataCopyPad(expAvgSqLocal, expAvgSqGm[progress * ubLength_], copyParams, {false, 0, 0, 0});
+    
+    // 入队
+    inQueueVar.EnQue(varLocal);
+    inQueueGrad.EnQue(gradLocal);
+    inQueueExpAvg.EnQue(expAvgLocal);
+    inQueueExpAvgSq.EnQue(expAvgSqLocal);
 }
 
 template <typename T>
 __aicore__ inline void MyApplyAdamw<T>::CopyOut(int64_t progress, int64_t currentNum)
 {
-    AscendC::LocalTensor<T> zLocal = outputQueueZ.DeQue<T>();
+    // 出队
+    LocalTensor<T> varLocal = outQueueVar.DeQue<T>();
+    LocalTensor<T> expAvgLocal = outQueueExpAvg.DeQue<T>();
+    LocalTensor<T> expAvgSqLocal = outQueueExpAvgSq.DeQue<T>();
+    
+    // 从 UB 搬运到 GM
     AscendC::DataCopyParams copyParams;
     copyParams.blockCount = 1;
     copyParams.blockLen = currentNum * sizeof(T);
     copyParams.srcStride = 0;
     copyParams.dstStride = 0;
-    AscendC::DataCopyPad(outputGMZ[progress * ubLength_], zLocal, copyParams);
-    outputQueueZ.FreeTensor(zLocal);
+    
+    AscendC::DataCopyPad(varOutGm[progress * ubLength_], varLocal, copyParams);
+    AscendC::DataCopyPad(expAvgOutGm[progress * ubLength_], expAvgLocal, copyParams);
+    AscendC::DataCopyPad(expAvgSqOutGm[progress * ubLength_], expAvgSqLocal, copyParams);
+    
+    // 释放 tensor
+    outQueueVar.FreeTensor(varLocal);
+    outQueueExpAvg.FreeTensor(expAvgLocal);
+    outQueueExpAvgSq.FreeTensor(expAvgSqLocal);
 }
 
 template <typename T>
 __aicore__ inline void MyApplyAdamw<T>::Compute(int64_t currentNum)
 {
-    AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
-    AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
-    AscendC::LocalTensor<T> zLocal = outputQueueZ.AllocTensor<T>();
-    AscendC::Add(zLocal, xLocal, yLocal, currentNum);
-    outputQueueZ.EnQue<T>(zLocal);
-    inputQueueX.FreeTensor(xLocal);
-    inputQueueY.FreeTensor(yLocal);
+    // 出队输入
+    LocalTensor<T> varLocal = inQueueVar.DeQue<T>();
+    LocalTensor<T> gradLocal = inQueueGrad.DeQue<T>();
+    LocalTensor<T> expAvgLocal = inQueueExpAvg.DeQue<T>();
+    LocalTensor<T> expAvgSqLocal = inQueueExpAvgSq.DeQue<T>();
+    
+    // 分配输出
+    LocalTensor<T> varOutLocal = outQueueVar.AllocTensor<T>();
+    LocalTensor<T> expAvgOutLocal = outQueueExpAvg.AllocTensor<T>();
+    LocalTensor<T> expAvgSqOutLocal = outQueueExpAvgSq.AllocTensor<T>();
+    
+    // FP32 模式：直接计算
+    if constexpr (std::is_same_v<T, float>) {
+        // 获取临时 buffer
+        LocalTensor<float> tmp1 = tmpBuf1.Get<float>();  // lr * wd * var
+        LocalTensor<float> tmp2 = tmpBuf2.Get<float>();  // (1 - beta1) * grad
+        LocalTensor<float> tmp3 = tmpBuf3.Get<float>();  // grad^2
+        LocalTensor<float> tmp4 = tmpBuf4.Get<float>();  // (1 - beta2) * grad^2
+        LocalTensor<float> tmp5 = tmpBuf5.Get<float>();  // sqrt(v_hat) + eps
+        LocalTensor<float> tmp6 = tmpBuf6.Get<float>();  // m_hat / (sqrt(v_hat) + eps)
+        LocalTensor<float> tmp7 = tmpBuf7.Get<float>();  // stepSize * (m_hat / (sqrt(v_hat) + eps))
+        LocalTensor<float> tmp8 = tmpBuf8.Get<float>();  // intermediate
+        LocalTensor<float> tmp9 = tmpBuf9.Get<float>();  // intermediate
+        LocalTensor<float> tmp10 = tmpBuf10.Get<float>(); // intermediate
+        
+        // Step 1: 权重衰减（解耦机制）
+        // var = var - lr * wd * var
+        Muls(tmp1, varLocal, lr_ * wd_, currentNum);
+        Sub(varOutLocal, varLocal, tmp1, currentNum);
+        
+        // Step 2: 动量更新
+        // exp_avg = beta1 * exp_avg + (1 - beta1) * grad
+        Muls(tmp8, expAvgLocal, beta1_, currentNum);
+        Muls(tmp2, gradLocal, 1.0f - beta1_, currentNum);
+        Add(expAvgOutLocal, tmp8, tmp2, currentNum);
+        
+        // exp_avg_sq = beta2 * exp_avg_sq + (1 - beta2) * grad^2
+        Mul(tmp3, gradLocal, gradLocal, currentNum);  // grad^2
+        Muls(tmp9, expAvgSqLocal, beta2_, currentNum);
+        Muls(tmp4, tmp3, 1.0f - beta2_, currentNum);
+        Add(expAvgSqOutLocal, tmp9, tmp4, currentNum);
+        
+        // Step 3: 偏差修正 + 参数更新
+        // exp_avg_sq_hat = exp_avg_sq / biasCorrection2
+        Muls(tmp10, expAvgSqOutLocal, invBiasCorrection2_, currentNum);
+        
+        // var = var - stepSize * exp_avg / (sqrt(exp_avg_sq_hat) + eps)
+        Sqrt(tmp5, tmp10, currentNum);  // sqrt(v_hat)
+        Adds(tmp5, tmp5, eps_, currentNum);  // sqrt(v_hat) + eps
+        Div(tmp6, expAvgOutLocal, tmp5, currentNum);  // m_hat / (sqrt(v_hat) + eps)
+        Muls(tmp7, tmp6, stepSize_, currentNum);  // stepSize * ...
+        Sub(varOutLocal, varOutLocal, tmp7, currentNum);  // var = var - ...
+    }
+    // FP16/BF16 模式：转 FP32 计算
+    else {
+        // 获取 FP32 buffer
+        LocalTensor<float> varFp32 = fp32BufVar.Get<float>();
+        LocalTensor<float> gradFp32 = fp32BufGrad.Get<float>();
+        LocalTensor<float> expAvgFp32 = fp32BufExpAvg.Get<float>();
+        LocalTensor<float> expAvgSqFp32 = fp32BufExpAvgSq.Get<float>();
+        
+        // 获取临时 buffer
+        LocalTensor<float> tmp1 = tmpBuf1.Get<float>();
+        LocalTensor<float> tmp2 = tmpBuf2.Get<float>();
+        LocalTensor<float> tmp3 = tmpBuf3.Get<float>();
+        LocalTensor<float> tmp4 = tmpBuf4.Get<float>();
+        LocalTensor<float> tmp5 = tmpBuf5.Get<float>();
+        LocalTensor<float> tmp6 = tmpBuf6.Get<float>();
+        LocalTensor<float> tmp7 = tmpBuf7.Get<float>();
+        LocalTensor<float> tmp8 = tmpBuf8.Get<float>();
+        LocalTensor<float> tmp9 = tmpBuf9.Get<float>();
+        LocalTensor<float> tmp10 = tmpBuf10.Get<float>();
+        
+        // Step 0: 转换到 FP32
+        Cast(varFp32, varLocal, RoundMode::CAST_NONE, currentNum);
+        Cast(gradFp32, gradLocal, RoundMode::CAST_NONE, currentNum);
+        Cast(expAvgFp32, expAvgLocal, RoundMode::CAST_NONE, currentNum);
+        Cast(expAvgSqFp32, expAvgSqLocal, RoundMode::CAST_NONE, currentNum);
+        
+        // Step 1: 权重衰减（解耦机制）
+        // var = var - lr * wd * var
+        Muls(tmp1, varFp32, lr_ * wd_, currentNum);
+        Sub(varFp32, varFp32, tmp1, currentNum);
+        
+        // Step 2: 动量更新
+        // exp_avg = beta1 * exp_avg + (1 - beta1) * grad
+        Muls(tmp8, expAvgFp32, beta1_, currentNum);
+        Muls(tmp2, gradFp32, 1.0f - beta1_, currentNum);
+        Add(expAvgFp32, tmp8, tmp2, currentNum);
+        
+        // exp_avg_sq = beta2 * exp_avg_sq + (1 - beta2) * grad^2
+        Mul(tmp3, gradFp32, gradFp32, currentNum);  // grad^2
+        Muls(tmp9, expAvgSqFp32, beta2_, currentNum);
+        Muls(tmp4, tmp3, 1.0f - beta2_, currentNum);
+        Add(expAvgSqFp32, tmp9, tmp4, currentNum);
+        
+        // Step 3: 偏差修正 + 参数更新
+        // exp_avg_sq_hat = exp_avg_sq / biasCorrection2
+        Muls(tmp10, expAvgSqFp32, invBiasCorrection2_, currentNum);
+        
+        // var = var - stepSize * exp_avg / (sqrt(exp_avg_sq_hat) + eps)
+        Sqrt(tmp5, tmp10, currentNum);  // sqrt(v_hat)
+        Adds(tmp5, tmp5, eps_, currentNum);  // sqrt(v_hat) + eps
+        Div(tmp6, expAvgFp32, tmp5, currentNum);  // m_hat / (sqrt(v_hat) + eps)
+        Muls(tmp7, tmp6, stepSize_, currentNum);  // stepSize * ...
+        Sub(varFp32, varFp32, tmp7, currentNum);  // var = var - ...
+        
+        // Step 4: 转换回原类型
+        Cast(varOutLocal, varFp32, RoundMode::CAST_ROUND, currentNum);
+        Cast(expAvgOutLocal, expAvgFp32, RoundMode::CAST_ROUND, currentNum);
+        Cast(expAvgSqOutLocal, expAvgSqFp32, RoundMode::CAST_ROUND, currentNum);
+    }
+    
+    // 入队输出
+    outQueueVar.EnQue<T>(varOutLocal);
+    outQueueExpAvg.EnQue<T>(expAvgOutLocal);
+    outQueueExpAvgSq.EnQue<T>(expAvgSqOutLocal);
+    
+    // 释放输入 tensor
+    inQueueVar.FreeTensor(varLocal);
+    inQueueGrad.FreeTensor(gradLocal);
+    inQueueExpAvg.FreeTensor(expAvgLocal);
+    inQueueExpAvgSq.FreeTensor(expAvgSqLocal);
 }
 
 template <typename T>

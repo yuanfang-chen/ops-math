@@ -10,7 +10,7 @@
 
 /*!
  * \file my_apply_adamw_tiling_key.h
- * \brief my_apply_adamw tiling key declare
+ * \brief AdamW 优化器 tiling key 定义
  */
 
 #ifndef __MY_APPLY_ADAMW_TILING_KEY_H__
@@ -18,14 +18,21 @@
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
-#define ELEMENTWISE_TPL_SCH_MODE_0 0
-#define ELEMENTWISE_TPL_SCH_MODE_1 1
+#define ELEMENTWISE_TPL_SCH_MODE_0 0  // FP32
+#define ELEMENTWISE_TPL_SCH_MODE_1 1  // FP16
+#define ELEMENTWISE_TPL_SCH_MODE_2 2  // BF16
 
 ASCENDC_TPL_ARGS_DECL(
     MyApplyAdamw,
-    ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1));
+    ASCENDC_TPL_UINT_DECL(schMode, 2, ASCENDC_TPL_UI_LIST, 
+                          ELEMENTWISE_TPL_SCH_MODE_0, 
+                          ELEMENTWISE_TPL_SCH_MODE_1,
+                          ELEMENTWISE_TPL_SCH_MODE_2));
 
 ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(
-    ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1)));
+    ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, 
+                         ELEMENTWISE_TPL_SCH_MODE_0, 
+                         ELEMENTWISE_TPL_SCH_MODE_1,
+                         ELEMENTWISE_TPL_SCH_MODE_2)));
 
 #endif

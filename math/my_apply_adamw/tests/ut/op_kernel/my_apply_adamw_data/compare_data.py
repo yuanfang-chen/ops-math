@@ -18,26 +18,75 @@ import os
 
 curr_dir = os.path.dirname(os.path.realpath(__file__))
 
-def compare_data(golden_file_lists, output_file_lists, d_type):
+def compare_data(golden_file_lists, output_file_lists, d_type, shape):
     d_type_dict = {
         "float32": np.float32,
-        "float16": np.float16
+        "float16": np.float16,
+        "bfloat16": np.float32  # 使用 FP32 模拟 BF16
     }
     np_dtype = d_type_dict[d_type]
+    
+    # 精度阈值
+    rtol_dict = {
+        "float32": 1e-5,
+        "float16": 1e-3,
+        "bfloat16": 1e-2
+    }
+    atol_dict = {
+        "float32": 1e-6,
+        "float16": 1e-4,
+        "bfloat16": 1e-3
+    }
+    rtol = rtol_dict[d_type]
+    atol = atol_dict[d_type]
+    
+    # 计算每个张量的元素数
+    total_elements = int(np.prod(shape))
     
     data_same = True
     for gold, out in zip(golden_file_lists, output_file_lists):
         tmp_out = np.fromfile(out, np_dtype)
         tmp_gold = np.fromfile(gold, np_dtype)
-        diff_res = np.isclose(tmp_out, tmp_gold, 0, 0, True)
-        diff_idx = np.where(diff_res != True)[0]
-        if len(diff_idx) == 0:
-            print("PASSED!")
-        else:
-            print("FAILED!")
-            for idx in diff_idx[:5]:
-                print(f"index: {idx}, output: {tmp_out[idx]}, golden: {tmp_gold[idx]}")
-            data_same = False
+        
+        # 分离三个输出张量
+        var_out = tmp_out[:total_elements]
+        exp_avg_out = tmp_out[total_elements:2*total_elements]
+        exp_avg_sq_out = tmp_out[2*total_elements:3*total_elements]
+        
+        var_gold = tmp_gold[:total_elements]
+        exp_avg_gold = tmp_gold[total_elements:2*total_elements]
+        exp_avg_sq_gold = tmp_gold[2*total_elements:3*total_elements]
+        
+        # 逐个张量比较
+        tensors = [
+            ("var", var_out, var_gold),
+            ("exp_avg", exp_avg_out, exp_avg_gold),
+            ("exp_avg_sq", exp_avg_sq_out, exp_avg_sq_gold)
+        ]
+        
+        for name, out_tensor, gold_tensor in tensors:
+            # 计算相对误差
+            rel_error = np.abs(out_tensor - gold_tensor) / (np.abs(gold_tensor) + 1e-8)
+            max_rel_error = np.max(rel_error)
+            
+            # 计算绝对误差
+            abs_error = np.abs(out_tensor - gold_tensor)
+            max_abs_error = np.max(abs_error)
+            
+            # 检查是否通过
+            is_close = np.allclose(out_tensor, gold_tensor, rtol=rtol, atol=atol, equal_nan=True)
+            
+            if is_close:
+                print(f"✅ {name} PASSED! Max rel error: {max_rel_error:.2e}, Max abs error: {max_abs_error:.2e}")
+            else:
+                print(f"❌ {name} FAILED! Max rel error: {max_rel_error:.2e}, Max abs error: {max_abs_error:.2e}")
+                # 打印前5个错误点
+                diff_idx = np.where(~np.isclose(out_tensor, gold_tensor, rtol=rtol, atol=atol, equal_nan=True))[0]
+                for idx in diff_idx[:5]:
+                    print(f"    index: {idx}, output: {out_tensor[idx]}, golden: {gold_tensor[idx]}, "
+                          f"rel_error: {rel_error[idx]:.2e}, abs_error: {abs_error[idx]:.2e}")
+                data_same = False
+    
     return data_same
 
 def get_file_lists(dtype):
@@ -45,12 +94,27 @@ def get_file_lists(dtype):
     output_file_lists = sorted(glob.glob(curr_dir + "/*output*.bin"))
     return golden_file_lists, output_file_lists
 
-def process(d_type):
+def process(d_type, shape_str):
+    shape = [int(x) for x in shape_str.strip('(').strip(')').split(",")]
     golden_file_lists, output_file_lists = get_file_lists(d_type)
-    result = compare_data(golden_file_lists, output_file_lists, d_type)
-    print("compare result:", result)
+    
+    if not golden_file_lists:
+        print("Error: No golden files found!")
+        return False
+    if not output_file_lists:
+        print("Error: No output files found!")
+        return False
+    
+    print(f"Comparing {len(golden_file_lists)} golden files with {len(output_file_lists)} output files")
+    result = compare_data(golden_file_lists, output_file_lists, d_type, shape)
+    print("Overall compare result:", "PASSED ✅" if result else "FAILED ❌")
     return result
 
 if __name__ == '__main__':
-    ret = process(sys.argv[1])
+    if len(sys.argv) != 3:
+        print("Usage: python3 compare_data.py <dtype> <shape>")
+        print("Example: python3 compare_data.py 'float32' '(32, 4, 4, 4)'")
+        exit(1)
+    
+    ret = process(sys.argv[1], sys.argv[2])
     exit(0 if ret else 1)
