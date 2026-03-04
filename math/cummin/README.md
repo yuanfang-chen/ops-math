@@ -36,7 +36,7 @@
   <col style="width: 170px">
   <col style="width: 170px">
   <col style="width: 290px">
-  <col style="width: 4500px">
+  <col style="width: 450px">
   <col style="width: 100px">
   </colgroup>
   <thead>
