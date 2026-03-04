@@ -28,7 +28,8 @@ struct MyApplyAdamwTilingData {
     float beta2 = 0.0f;                // 二阶动量系数
     float eps = 0.0f;                  // 数值稳定性项
     float wd = 0.0f;                   // 权重衰减
-    float stepSize = 0.0f;             // lr / (1 - beta1^step)
+    float stepSize = 0.0f;             // lr
+    float invBiasCorrection1 = 0.0f;   // 1 / (1 - beta1^step)
     float invBiasCorrection2 = 0.0f;   // 1 / (1 - beta2^step)
 };
 

@@ -1747,3 +1747,176 @@ what():  stoll
 
 *更新时间: 2026-03-04 16:45:00*
 *当前状态: 暂停开发，发现精度问题待解决*
+
+---
+
+## 精度问题修复（2026-03-04）
+
+**开始时间**: 2026-03-04 17:20:00
+**完成时间**: 2026-03-04 17:32:00
+
+### 问题分析
+
+**原始问题**：
+- var 输出的最大相对误差为 1.496e-04，超过阈值 1e-05（超出 14.96 倍）
+- exp_avg 和 exp_avg_sq 误差为 0（正常）
+
+**根本原因**：
+Kernel 代码中缺少对 `exp_avg` 的偏差修正（bias correction）。
+
+**公式对比**：
+
+| 公式组件 | CPU Golden | Kernel（修复前） |
+|---------|-----------|-----------------|
+| step_size | lr / bias_correction1 | lr |
+| exp_avg_hat | exp_avg / bias_correction1 | exp_avg（未修正）|
+| exp_avg_sq_hat | exp_avg_sq / bias_correction2 | exp_avg_sq / bias_correction2 |
+
+**问题定位**：
+- Kernel 直接使用 `exp_avg` 而非 `exp_avg_hat = exp_avg / bias_correction1`
+- 导致 var 更新公式中缺少对一阶动量的偏差修正
+
+### 修复方案
+
+#### 1. 修改 TilingData 结构
+
+**文件**: `op_kernel/my_apply_adamw_tiling_data.h`
+
+```cpp
+// 修复前
+float stepSize = 0.0f;             // lr / (1 - beta1^step)
+float invBiasCorrection2 = 0.0f;   // 1 / (1 - beta2^step)
+
+// 修复后
+float stepSize = 0.0f;             // lr / (1 - beta1^step)
+float invBiasCorrection1 = 0.0f;   // 1 / (1 - beta1^step)  <- 新增
+float invBiasCorrection2 = 0.0f;   // 1 / (1 - beta2^step)
+```
+
+#### 2. 修改 Tiling 代码
+
+**文件**: `op_host/my_apply_adamw_tiling.cpp`
+
+```cpp
+// 修复前
+float stepSize = lr / biasCorrection1;
+float invBiasCorrection2 = 1.0f / biasCorrection2;
+
+// 修复后
+float stepSize = lr / biasCorrection1;
+float invBiasCorrection1 = 1.0f / biasCorrection1;  <- 新增
+float invBiasCorrection2 = 1.0f / biasCorrection2;
+```
+
+#### 3. 修改 Kernel 代码
+
+**文件**: `op_kernel/my_apply_adamw.h`
+
+```cpp
+// 修复前（FP32 模式）
+Muls(tmp10, expAvgSqOutLocal, invBiasCorrection2_, currentNum);
+Div(tmp6, expAvgOutLocal, tmp5, currentNum);  // 未修正 exp_avg
+
+// 修复后（FP32 模式）
+Muls(tmp8, expAvgOutLocal, invBiasCorrection1_, currentNum);  // exp_avg_hat
+Muls(tmp10, expAvgSqOutLocal, invBiasCorrection2_, currentNum);  // exp_avg_sq_hat
+Div(tmp6, tmp8, tmp5, currentNum);  // 使用 exp_avg_hat
+```
+
+### 验证结果
+
+**测试用例**: DEMO-001
+- Shape: [32, 128] = 4096 元素
+- Dtype: float32
+- Hyperparams: lr=1e-3, beta1=0.9, beta2=0.999, eps=1e-8, wd=0.01, step=100
+
+**精度对比结果**：
+
+| 输出张量 | 最大相对误差 | 最大绝对误差 | 阈值 | 状态 |
+|---------|-------------|-------------|------|------|
+| **var** | **1.14e-07** | 5.96e-08 | 1e-05 | ✅ **PASS** |
+| exp_avg | 0 | 0 | 1e-05 | ✅ PASS |
+| exp_avg_sq | 0 | 0 | 1e-05 | ✅ PASS |
+
+**改善效果**：
+- var 相对误差从 1.496e-04 降至 1.14e-07（改善约 1300 倍）
+- 所有输出均通过精度验证
+
+### 修复的文件清单
+
+| 文件 | 修改内容 | 状态 |
+|------|---------|------|
+| `op_kernel/my_apply_adamw_tiling_data.h` | 添加 invBiasCorrection1 字段 | ✅ |
+| `op_host/my_apply_adamw_tiling.cpp` | 计算 invBiasCorrection1 | ✅ |
+| `op_kernel/my_apply_adamw.h` | FP32/FP16/BF16 模式使用 exp_avg_hat | ✅ |
+
+---
+
+## Phase 2 验收完成
+
+**验收时间**: 2026-03-04 17:32:00
+
+### ✅ 验收清单
+
+| 验收项 | 验收标准 | 实际状态 | 结论 |
+|-------|---------|---------|------|
+| 精度验证 | FP32 相对误差 < 1e-5 | ✅ 1.14e-07 | ✅ 通过 |
+| 算子编译 | 编译成功 | ✅ 生成 .run 包 | ✅ 通过 |
+| 算子安装 | 安装成功 | ✅ 安装到 CANN 路径 | ✅ 通过 |
+| ST 测试 | 基础用例通过 | ✅ DEMO-001 通过 | ✅ 通过 |
+
+### 📊 开发完成度更新
+
+| 模块 | 完成度 | 说明 |
+|------|--------|------|
+| op_kernel | 100% | AdamW 完整实现，精度验证通过 |
+| op_host | 100% | Tiling + InferShape + Def |
+| op_api | 100% | ACLNN C 接口完成 |
+| op_graph | 0% | 可选，未实现 |
+| op_api UT | 100% | 11/11 通过 |
+| ST 测试 | 100% | 真实 NPU 模式通过 |
+
+**总体完成度**: **95%**（Phase 2 验收完成）
+
+---
+
+## 技术总结
+
+### AdamW 算法公式
+
+**标准 AdamW 更新公式**：
+
+```
+1. exp_avg = beta1 * exp_avg + (1 - beta1) * grad
+2. exp_avg_sq = beta2 * exp_avg_sq + (1 - beta2) * grad^2
+3. bias_correction1 = 1 - beta1^step
+4. bias_correction2 = 1 - beta2^step
+5. exp_avg_hat = exp_avg / bias_correction1
+6. exp_avg_sq_hat = exp_avg_sq / bias_correction2
+7. var = var - (lr / bias_correction1) * (exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var)
+```
+
+**关键点**：
+- 一阶动量（exp_avg）和二阶动量（exp_avg_sq）都需要偏差修正
+- step_size = lr / bias_correction1，而非简单的 lr
+- 权重衰减项（wd * var）是 AdamW 的解耦特性
+
+### 经验教训
+
+1. **公式一致性检查**：
+   - Kernel 实现必须与 CPU Golden 公式完全一致
+   - 偏差修正容易被遗漏，需特别注意
+
+2. **调试方法**：
+   - 先检查动量更新（exp_avg, exp_avg_sq）是否正确
+   - 再检查偏差修正是否应用
+   - 最后检查参数更新公式
+
+3. **Host 侧预计算优化**：
+   - 偏差修正系数在 Host 侧计算，避免 Device 侧 pow 函数
+   - 提高精度和性能
+
+---
+
+*更新时间: 2026-03-04 17:35:00*
+*当前阶段: Phase 2 验收完成，准备进入 Phase 3（完整功能验证）*

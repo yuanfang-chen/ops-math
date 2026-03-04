@@ -93,6 +93,7 @@ private:
     float eps_ = 0.0f;
     float wd_ = 0.0f;
     float stepSize_ = 0.0f;
+    float invBiasCorrection1_ = 0.0f;
     float invBiasCorrection2_ = 0.0f;
 };
 
@@ -114,6 +115,7 @@ __aicore__ inline void MyApplyAdamw<T>::Init(
     eps_ = tilingData->eps;
     wd_ = tilingData->wd;
     stepSize_ = tilingData->stepSize;
+    invBiasCorrection1_ = tilingData->invBiasCorrection1;
     invBiasCorrection2_ = tilingData->invBiasCorrection2;
     
     // 初始化 GM 地址（偏移到当前核的数据）
@@ -253,13 +255,15 @@ __aicore__ inline void MyApplyAdamw<T>::Compute(int64_t currentNum)
         Add(expAvgSqOutLocal, tmp9, tmp4, currentNum);
         
         // Step 2: 偏差修正 + 参数更新（AdamW 解耦权重衰减）
+        // exp_avg_hat = exp_avg / biasCorrection1
         // exp_avg_sq_hat = exp_avg_sq / biasCorrection2
-        Muls(tmp10, expAvgSqOutLocal, invBiasCorrection2_, currentNum);
+        Muls(tmp8, expAvgOutLocal, invBiasCorrection1_, currentNum);  // exp_avg_hat
+        Muls(tmp10, expAvgSqOutLocal, invBiasCorrection2_, currentNum);  // exp_avg_sq_hat
         
         // 计算更新项: update = exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var
         Sqrt(tmp5, tmp10, currentNum);  // sqrt(v_hat)
         Adds(tmp5, tmp5, eps_, currentNum);  // sqrt(v_hat) + eps
-        Div(tmp6, expAvgOutLocal, tmp5, currentNum);  // m_hat / (sqrt(v_hat) + eps)
+        Div(tmp6, tmp8, tmp5, currentNum);  // m_hat / (sqrt(v_hat) + eps)
         Muls(tmp1, varLocal, wd_, currentNum);  // wd * var
         Add(tmp7, tmp6, tmp1, currentNum);  // update = m_hat/(sqrt(v_hat)+eps) + wd*var
         
@@ -307,13 +311,15 @@ __aicore__ inline void MyApplyAdamw<T>::Compute(int64_t currentNum)
         Add(expAvgSqFp32, tmp9, tmp4, currentNum);
         
         // Step 2: 偏差修正 + 参数更新（AdamW 解耦权重衰减）
+        // exp_avg_hat = exp_avg / biasCorrection1
         // exp_avg_sq_hat = exp_avg_sq / biasCorrection2
-        Muls(tmp10, expAvgSqFp32, invBiasCorrection2_, currentNum);
+        Muls(tmp8, expAvgFp32, invBiasCorrection1_, currentNum);  // exp_avg_hat
+        Muls(tmp10, expAvgSqFp32, invBiasCorrection2_, currentNum);  // exp_avg_sq_hat
         
         // 计算更新项: update = exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var
         Sqrt(tmp5, tmp10, currentNum);  // sqrt(v_hat)
         Adds(tmp5, tmp5, eps_, currentNum);  // sqrt(v_hat) + eps
-        Div(tmp6, expAvgFp32, tmp5, currentNum);  // m_hat / (sqrt(v_hat) + eps)
+        Div(tmp6, tmp8, tmp5, currentNum);  // m_hat / (sqrt(v_hat) + eps)
         Muls(tmp1, varFp32, wd_, currentNum);  // wd * var
         Add(tmp7, tmp6, tmp1, currentNum);  // update = m_hat/(sqrt(v_hat)+eps) + wd*var
         

@@ -173,6 +173,7 @@ static ge::graphStatus MyApplyAdamwTilingFunc(gert::TilingContext* context)
     float biasCorrection1 = 1.0f - std::pow(beta1, static_cast<double>(step));
     float biasCorrection2 = 1.0f - std::pow(beta2, static_cast<double>(step));
     float stepSize = lr / biasCorrection1;
+    float invBiasCorrection1 = 1.0f / biasCorrection1;
     float invBiasCorrection2 = 1.0f / biasCorrection2;
     
     // 6、设置 tiling 信息
@@ -206,6 +207,7 @@ static ge::graphStatus MyApplyAdamwTilingFunc(gert::TilingContext* context)
     tiling->eps = eps;
     tiling->wd = wd;
     tiling->stepSize = stepSize;
+    tiling->invBiasCorrection1 = invBiasCorrection1;
     tiling->invBiasCorrection2 = invBiasCorrection2;
     
     // 设置 BlockDim
@@ -226,9 +228,9 @@ static ge::graphStatus MyApplyAdamwTilingFunc(gert::TilingContext* context)
     context->SetTilingKey(tilingKey);
     
     OP_LOGD(context, "MyApplyAdamw tiling: totalNum=%ld, blockFactor=%ld, ubFactor=%ld, usedCoreNum=%ld, "
-                     "lr=%f, beta1=%f, beta2=%f, eps=%f, wd=%f, step=%ld, stepSize=%f, invBiasCorrection2=%f",
+                     "lr=%f, beta1=%f, beta2=%f, eps=%f, wd=%f, step=%ld, stepSize=%f, invBiasCorrection1=%f, invBiasCorrection2=%f",
             totalIdx, tiling->blockFactor, tiling->ubFactor, usedCoreNum,
-            lr, beta1, beta2, eps, wd, step, stepSize, invBiasCorrection2);
+            lr, beta1, beta2, eps, wd, step, stepSize, invBiasCorrection1, invBiasCorrection2);
     
     return ge::GRAPH_SUCCESS;
 }
