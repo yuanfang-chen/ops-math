@@ -14,7 +14,6 @@
 
 - 接口功能：完成aclnnCdist的反向
 - 计算公式：
-
   $$
   \begin{aligned}
   out&=grad \cdot y' \\
