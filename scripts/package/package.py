@@ -679,7 +679,7 @@ def execute_packaging_process(xml_config, main_args, delivery_dir):
             try:
                 os.remove(dst_file_path)
             except PermissionError:
-                CommLog.cilog_error("无法删除旧文件：%s, 请检查目录权限", dst_file_path)
+                CommLog.cilog_error("Failed to delete old file: %s, please check directory permissions", dst_file_path)
                 
         os.makedirs(dst_dir, exist_ok=True)
         shutil.copy(src_file_path, dst_file_path)
