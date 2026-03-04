@@ -28,8 +28,9 @@ namespace optiling {
 static constexpr uint16_t INPUT_IDX_SHAPE = 0;
 static constexpr uint16_t INPUT_IDX_KEY = 1;
 static constexpr uint16_t INPUT_IDX_COUNTER = 2;
-static constexpr uint16_t INPUT_IDX_FROM = 3;
-static constexpr uint16_t INPUT_IDX_TO = 4;
+static constexpr uint16_t INPUT_IDX_ALG = 3;
+static constexpr uint16_t INPUT_IDX_FROM = 4;
+static constexpr uint16_t INPUT_IDX_TO = 5;
 static constexpr uint16_t OUTPUT_IDX_Y = 0;
 static constexpr uint16_t CORE_ALIGN_SIZE = 512;
 
