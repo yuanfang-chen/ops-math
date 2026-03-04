@@ -2028,27 +2028,55 @@ collect2: error: ld returned 1 exit status
 
 **测试执行输出**:
 ```
-[==========] Running 0 tests from 0 test suites.
-[==========] 0 tests from 0 test suites ran. (0 ms total)
-[  PASSED  ] 0 tests.
+[==========] Running 21 tests from 2 test suites.
+[----------] 12 tests from MyApplyAdamwTilingTest
+[----------] 9 tests from MyApplyAdamwInfershapeTest
+[==========] 21 tests from 2 test suites ran. (48 ms total)
+[  PASSED  ] 21 tests.
 ```
+
+**测试用例详情**:
+
+**Tiling 测试（12个）**:
+| 用例名 | 状态 | 说明 |
+|--------|------|------|
+| test_tiling_fp32_basic | ✅ PASS | FP32 基础 Tiling |
+| test_tiling_fp16_basic | ✅ PASS | FP16 基础 Tiling |
+| test_tiling_bf16_basic | ✅ PASS | BF16 基础 Tiling |
+| test_tiling_fp32_large_shape | ✅ PASS | 大 Shape 测试 |
+| test_tiling_1d_shape | ✅ PASS | 1D Shape 测试 |
+| test_tiling_failed_unsupported_dtype_int32 | ✅ PASS | 异常：不支持 dtype |
+| test_tiling_failed_mismatched_shapes | ✅ PASS | 异常：Shape 不匹配 |
+| test_tiling_failed_invalid_lr | ✅ PASS | 异常：无效 lr |
+| test_tiling_failed_invalid_beta1 | ✅ PASS | 异常：无效 beta1 |
+| test_tiling_failed_invalid_beta2 | ✅ PASS | 异常：无效 beta2 |
+| test_tiling_failed_invalid_epsilon | ✅ PASS | 异常：无效 epsilon |
+| test_tiling_failed_invalid_step | ✅ PASS | 异常：无效 step |
+
+**InferShape 测试（9个）**:
+| 用例名 | 状态 | 说明 |
+|--------|------|------|
+| infershape_fp32_basic | ✅ PASS | FP32 Shape 推导 |
+| infershape_fp16_basic | ✅ PASS | FP16 Shape 推导 |
+| infershape_bf16_basic | ✅ PASS | BF16 Shape 推导 |
+| infershape_1d_tensor | ✅ PASS | 1D Shape 推导 |
+| infershape_2d_tensor | ✅ PASS | 2D Shape 推导 |
+| infershape_5d_tensor | ✅ PASS | 5D Shape 推导 |
+| infershape_dynamic_shape | ✅ PASS | 动态 Shape 推导 |
+| infershape_fully_dynamic_shape | ✅ PASS | 全动态 Shape |
+| infershape_scalar_tensor | ✅ PASS | 标量 Shape 推导 |
 
 **结果分析**:
 - ✅ 编译成功
-- ⚠️ 无测试用例（0 tests）
-- ❌ **缺少 Host UT 测试代码**
-
-**需要开发的 Host UT 测试**:
-1. **Tiling 策略验证**: 验证 blockFactor 和 ubFactor 计算正确性
-2. **InferShape 验证**: 验证输出 Shape 推导正确性
-3. **参数校验**: 验证异常参数处理
+- ✅ 21/21 测试通过（100%）
+- ✅ Tiling 和 InferShape 逻辑验证完整
 
 ### 测试总结
 
 | 测试类型 | 编译状态 | 执行状态 | 通过率 | 说明 |
 |---------|---------|---------|--------|------|
 | Kernel UT | ❌ 链接失败 | 未执行 | N/A | 缺少 pem_davinci 库 |
-| Host UT | ✅ 成功 | ✅ 成功 | N/A | 无测试用例 |
+| Host UT | ✅ 成功 | ✅ 成功 | **100% (21/21)** | 全部通过 |
 
 ### 问题与解决方案
 
