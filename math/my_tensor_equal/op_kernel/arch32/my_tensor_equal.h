@@ -11,9 +11,18 @@
 /*!
  * \file my_tensor_equal.h
  * \brief MyTensorEqual kernel implementation for Ascend910B (arch32)
- *         使用 Sub+Abs+ReduceMax 方案：计算差值绝对值 -> ReduceMax -> 检查是否为0
  *         Phase 2: 支持 half, float, int8_t, int16_t, int32_t 类型（共5种）
- *         对于整型，先Cast到half再比较
+ *         
+ *         实现方案：
+ *         - half, float: Sub+Abs+ReduceMax（浮点运算）
+ *         - int8_t, int16_t, int32_t: Cast到half + Sub+Abs+ReduceMax
+ *         
+ *         精度说明：
+ *         - 整型转换为half（FP16）可能有精度损失
+ *         - half只能精确表示±2048范围内的整数
+ *         - 对于大整数（>2048），可能存在精度问题
+ *         - 如需完全精确的整型比较，建议使用arch35架构（MicroAPI）
+ *         
  *         不支持: uint8_t, uint16_t, uint32_t, uint64_t, int64_t, bfloat16_t, bool
  */
 
@@ -62,6 +71,7 @@ template <typename T>
 class MyTensorEqualKernel {
     using ComputeT = typename ComputeTypeTraits<T>::ComputeType;
     static constexpr bool NEED_CAST = ComputeTypeTraits<T>::needCast;
+    
 public:
     __aicore__ inline MyTensorEqualKernel(const MyTensorEqualTilingData& tilingData, TPipe& pipe) :
     tilingData_(tilingData), pipe_(pipe) {};
@@ -224,7 +234,7 @@ __aicore__ inline void MyTensorEqualKernel<T>::Process()
     uint32_t diffCount = saveLocal.GetValue(0);
     
     if (diffCount != 0 && outputZGm_.GetValue(0) == NORMAL_OUTPUT) {
-        outputZGm_.SetValue(0, 1);
+        outputZGm_.SetValue(0, DIFF_SHAPE_OUTPUT);
         AscendC::DataCacheCleanAndInvalid<uint8_t, AscendC::CacheLine::SINGLE_CACHE_LINE, AscendC::DcciDst::CACHELINE_ALL>(outputZGm_);
     }
 }
