@@ -14,6 +14,54 @@ $$
 out = (self == other) ? True : False
 $$
 
+### 1.3 数据类型支持
+
+**当前支持的数据类型（arch32 架构）**：
+
+| 类型 | 精度 | 实现方案 | 说明 |
+|------|------|---------|------|
+| **half (FP16)** | 浮点精度 | Sub→Abs→ReduceMax | 浮点运算 |
+| **float (FP32)** | 浮点精度 | Sub→Abs→ReduceMax | 浮点运算 |
+| **int8_t** | 完全无损 | Cast→half→Sub→Abs→ReduceMax | half 可精确表示 ±2048，int8 范围 -128~127 |
+| **int16_t** | 完全无损 | Sub(int)→Cast→float→Abs→ReduceMax | 先整数减法，再转 float |
+| **int32_t** | 几乎无损 | Sub(int)→Cast→float→Abs→ReduceMax | 差值 < 2^24 时完全无损 |
+
+**不支持的数据类型（arch32 架构限制）**：
+
+| 类型 | 不支持原因 | 解决方案 |
+|------|-----------|---------|
+| **bool** | arch32 Cast API 不支持 bool 类型转换；Reinterpret 方案不可行（比特位相同但数值不同） | 使用 arch35 架构 |
+| **uint8_t** | arch32 Cast API 不支持无符号整型；Reinterpret 方案不可行（符号位错误） | 使用 arch35 架构 |
+| **uint16_t** | arch32 Cast API 不支持无符号整型；Reinterpret 方案不可行（符号位错误） | 使用 arch35 架构 |
+| **uint32_t** | arch32 Cast API 不支持无符号整型；Reinterpret 方案不可行（符号位错误） | 使用 arch35 架构 |
+| **uint64_t** | arch32 Cast API 不支持 64 位整型；Reinterpret 方案不可行（字节序、拆分顺序复杂） | 使用 arch35 架构 |
+| **int64_t** | arch32 Cast API 不支持 64 位整型；Reinterpret 方案不可行（字节序、拆分顺序复杂） | 使用 arch35 架构 |
+| **BF16** | arch32 DataCopy 可能不支持 BF16；Reinterpret 方案不可行（比特位相同但数值不同） | 可选方案：Cast→float（无损）或使用 arch35 |
+
+**精度说明**：
+
+1. **int8_t**：
+   - 范围：-128 到 +127
+   - half 精确范围：±2048
+   - 结论：完全在 half 精确范围内，无精度损失 ✅
+
+2. **int16_t**：
+   - 范围：-32,768 到 +32,767
+   - 方案：先整数减法（无精度损失），再 Cast 到 float
+   - float 精确范围：±2^24
+   - 结论：完全无精度损失 ✅
+
+3. **int32_t**：
+   - 范围：±2^31
+   - 方案：先整数减法（无精度损失），再 Cast 到 float
+   - float 精确范围：±2^24
+   - 结论：对于 |差值| < 2^24，完全无精度损失 ✅
+
+**关键创新**：优化 Cast 时机
+- **旧方案**：先 Cast → 再 Sub（Cast 时丢失精度）
+- **新方案**：先 Sub → 再 Cast（Sub 时无精度损失）
+- **优势**：充分利用整数运算的精确性，大幅提升精度
+
 ## 2. 架构设计（4+1 视图）
 
 ### 2.1 逻辑视图（Logical View）

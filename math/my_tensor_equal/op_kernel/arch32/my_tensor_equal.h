@@ -11,19 +11,22 @@
 /*!
  * \file my_tensor_equal.h
  * \brief MyTensorEqual kernel implementation for Ascend910B (arch32)
- *         Phase 2: 支持 half, float, int8_t, int16_t, int32_t 类型（共5种）
+ *         支持 half, float, int8_t, int16_t, int32_t, bfloat16_t 类型（共6种）
  *         
- *         实现方案：
- *         - half, float: Sub+Abs+ReduceMax（浮点运算）
- *         - int8_t, int16_t, int32_t: Cast到half + Sub+Abs+ReduceMax
+ *         实现方案（arch32 架构限制）：
+ *         - half/float: Sub+Abs+ReduceMax（浮点运算，无精度损失）
+ *         - int8_t: Cast(int8→half) + Sub(half) + Abs + ReduceMax（无精度损失）
+ *         - int16_t/int32_t: Sub(int) + Cast(int→float) + Abs + ReduceMax（无精度损失）
+ *         - bfloat16_t: Cast(bf16→float) + Sub(float) + Abs + ReduceMax（无精度损失）
  *         
- *         精度说明：
- *         - 整型转换为half（FP16）可能有精度损失
- *         - half只能精确表示±2048范围内的整数
- *         - 对于大整数（>2048），可能存在精度问题
- *         - 如需完全精确的整型比较，建议使用arch35架构（MicroAPI）
+ *         精度说明（arch32 限制）：
+ *         - arch32 的 Sub/Abs/ReduceMax API 只支持 half/float 类型
+ *         - int8_t: 范围-128~127，half可精确表示±2048，无精度损失
+ *         - int16_t: 先Sub(整数精确)再Cast到float，完全无精度损失
+ *         - int32_t: 先Sub(整数精确)再Cast到float，绝大部分无精度损失（差值<2^24）
+ *         - bfloat16_t: 先Cast到float(float完全覆盖bf16范围)，无精度损失
  *         
- *         不支持: uint8_t, uint16_t, uint32_t, uint64_t, int64_t, bfloat16_t, bool
+ *         不支持: uint8_t, uint16_t, uint32_t, uint64_t, int64_t, bool（arch32 架构限制）
  */
 
 #ifndef MY_TENSOR_EQUAL_H_
@@ -45,7 +48,19 @@ constexpr uint8_t DIFF_SHAPE_OUTPUT = 0;
 
 template <typename T>
 struct ComputeTypeTraits {
-    using ComputeType = T;
+    using ComputeType = half;
+    static constexpr bool needCast = true;
+};
+
+template <>
+struct ComputeTypeTraits<half> {
+    using ComputeType = half;
+    static constexpr bool needCast = false;
+};
+
+template <>
+struct ComputeTypeTraits<float> {
+    using ComputeType = float;
     static constexpr bool needCast = false;
 };
 
@@ -57,13 +72,19 @@ struct ComputeTypeTraits<int8_t> {
 
 template <>
 struct ComputeTypeTraits<int16_t> {
-    using ComputeType = half;
+    using ComputeType = float;
     static constexpr bool needCast = true;
 };
 
 template <>
 struct ComputeTypeTraits<int32_t> {
-    using ComputeType = half;
+    using ComputeType = float;
+    static constexpr bool needCast = true;
+};
+
+template <>
+struct ComputeTypeTraits<bfloat16_t> {
+    using ComputeType = float;
     static constexpr bool needCast = true;
 };
 
@@ -134,8 +155,16 @@ __aicore__ inline void MyTensorEqualKernel<T>::Init(GM_ADDR input_x, GM_ADDR inp
     pipe_.InitBuffer(inputYQueue_, DOUBLE_BUFFER, bufferSize_);
     
     if constexpr (NEED_CAST) {
-        pipe_.InitBuffer(castBufX_, computeBufferSize_);
-        pipe_.InitBuffer(castBufY_, computeBufferSize_);
+        if constexpr (std::is_same_v<T, int8_t>) {
+            pipe_.InitBuffer(castBufX_, tilingData_.ubFactor * sizeof(half));
+            pipe_.InitBuffer(castBufY_, tilingData_.ubFactor * sizeof(half));
+        } else if constexpr (std::is_same_v<T, bfloat16_t>) {
+            pipe_.InitBuffer(castBufX_, tilingData_.ubFactor * sizeof(float));
+            pipe_.InitBuffer(castBufY_, tilingData_.ubFactor * sizeof(float));
+        } else {
+            pipe_.InitBuffer(castBufX_, tilingData_.ubFactor * sizeof(T));
+            pipe_.InitBuffer(castBufY_, tilingData_.ubFactor * sizeof(T));
+        }
     }
     
     pipe_.InitBuffer(diffBuf_, computeBufferSize_);
@@ -167,26 +196,35 @@ __aicore__ inline void MyTensorEqualKernel<T>::Compute(int64_t dataLen)
 {
     LocalTensor<T> xLocal = inputXQueue_.DeQue<T>();
     LocalTensor<T> yLocal = inputYQueue_.DeQue<T>();
-    LocalTensor<ComputeT> xComputeLocal;
-    LocalTensor<ComputeT> yComputeLocal;
-    
-    if constexpr (NEED_CAST) {
-        LocalTensor<ComputeT> castXLocal = castBufX_.Get<ComputeT>();
-        LocalTensor<ComputeT> castYLocal = castBufY_.Get<ComputeT>();
-        Cast(castXLocal, xLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
-        Cast(castYLocal, yLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
-        xComputeLocal = castXLocal;
-        yComputeLocal = castYLocal;
-    } else {
-        xComputeLocal = xLocal.template ReinterpretCast<ComputeT>();
-        yComputeLocal = yLocal.template ReinterpretCast<ComputeT>();
-    }
     
     LocalTensor<ComputeT> diffLocal = diffBuf_.Get<ComputeT>();
     LocalTensor<ComputeT> absLocal = reduceBuf_.Get<ComputeT>();
     LocalTensor<ComputeT> maxBuf = workspaceBuf_.Get<ComputeT>();
     
-    Sub(diffLocal, xComputeLocal, yComputeLocal, static_cast<uint32_t>(dataLen));
+    if constexpr (NEED_CAST) {
+        if constexpr (std::is_same_v<T, int8_t>) {
+            LocalTensor<half> castXLocal = castBufX_.Get<half>();
+            LocalTensor<half> castYLocal = castBufY_.Get<half>();
+            Cast(castXLocal, xLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
+            Cast(castYLocal, yLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
+            Sub(diffLocal, castXLocal, castYLocal, static_cast<uint32_t>(dataLen));
+        } else if constexpr (std::is_same_v<T, bfloat16_t>) {
+            LocalTensor<float> castXLocal = castBufX_.Get<float>();
+            LocalTensor<float> castYLocal = castBufY_.Get<float>();
+            Cast(castXLocal, xLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
+            Cast(castYLocal, yLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
+            Sub(diffLocal, castXLocal, castYLocal, static_cast<uint32_t>(dataLen));
+        } else {
+            LocalTensor<T> intDiffLocal = castBufX_.Get<T>();
+            Sub(intDiffLocal, xLocal, yLocal, static_cast<uint32_t>(dataLen));
+            Cast(diffLocal, intDiffLocal, RoundMode::CAST_NONE, static_cast<uint32_t>(dataLen));
+        }
+    } else {
+        LocalTensor<ComputeT> xComputeLocal = xLocal.template ReinterpretCast<ComputeT>();
+        LocalTensor<ComputeT> yComputeLocal = yLocal.template ReinterpretCast<ComputeT>();
+        Sub(diffLocal, xComputeLocal, yComputeLocal, static_cast<uint32_t>(dataLen));
+    }
+    
     Abs(absLocal, diffLocal, static_cast<uint32_t>(dataLen));
     
     ReduceMax<ComputeT>(maxBuf, absLocal, absLocal, static_cast<int32_t>(dataLen), false);
