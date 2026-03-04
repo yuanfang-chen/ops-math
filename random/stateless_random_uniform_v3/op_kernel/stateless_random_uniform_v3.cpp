@@ -13,9 +13,7 @@
 using namespace StatelessRandomUniformV3Simd;
 
 namespace {
-#define FLOAT_TILING_KEY 201
-#define FLOAT16_TILING_KEY 202
-#define BFLOAT16_TILING_KEY 203
+#define STATELESSRANDOMUNIFORMV3_TILING_KEY 100
 } // namespace
 
 extern "C" __global__ __aicore__ void stateless_random_uniform_v3(
@@ -30,19 +28,14 @@ extern "C" __global__ __aicore__ void stateless_random_uniform_v3(
     if (userWS == nullptr) {
         return;
     }
+
+    REGISTER_TILING_DEFAULT(RandomUnifiedTilingDataStruct);
     GET_TILING_DATA(tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY)
-    TPipe pipe;
-    if (TILING_KEY_IS(FLOAT_TILING_KEY)) {
-        StatelessRandomUniformV3<float, DTYPE_FROM> op;
-        op.Init(y, from, to, &tilingData, &pipe);
-        op.Process();
-    } else if (TILING_KEY_IS(FLOAT16_TILING_KEY)) {
-        StatelessRandomUniformV3<half, DTYPE_FROM> op;
-        op.Init(y, from, to, &tilingData, &pipe);
-        op.Process();
-    } else if (TILING_KEY_IS(BFLOAT16_TILING_KEY)) {
-        StatelessRandomUniformV3<bfloat16_t, DTYPE_FROM> op;
+
+    AscendC::TPipe pipe;
+    if (TILING_KEY_IS(STATELESSRANDOMUNIFORMV3_TILING_KEY)) {
+        StatelessRandomUniformV3<DTYPE_Y> op;
         op.Init(y, from, to, &tilingData, &pipe);
         op.Process();
     }
