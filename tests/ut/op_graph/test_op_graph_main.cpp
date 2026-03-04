@@ -11,7 +11,6 @@
 #include <unistd.h>
 #include <limits.h>
 #include "platform/platform_info.h"
-#include "base/registry/op_impl_space_registry_v2.h"
 
 using namespace std;
 
