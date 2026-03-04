@@ -40,8 +40,8 @@ aclnnStatus aclnnCdistBackwardGetWorkspaceSize(
     const aclTensor *x1,
     const aclTensor *x2,
     const aclTensor *cdist
-    float           p,
-    const aclTensor *out,
+    float            p,
+    aclTensor       *out,
     uint64_t        *workspaceSize,
     aclOpExecutor  **executor)
 ```
