@@ -28,9 +28,11 @@ namespace optiling {
 static constexpr uint16_t INPUT_IDX_SHAPE = 0;
 static constexpr uint16_t INPUT_IDX_KEY = 1;
 static constexpr uint16_t INPUT_IDX_COUNTER = 2;
-static constexpr uint16_t INPUT_IDX_FROM = 3;
-static constexpr uint16_t INPUT_IDX_TO = 4;
+static constexpr uint16_t INPUT_IDX_ALG = 3;
+static constexpr uint16_t INPUT_IDX_FROM = 4;
+static constexpr uint16_t INPUT_IDX_TO = 5;
 static constexpr uint16_t OUTPUT_IDX_Y = 0;
+static constexpr uint32_t INPUT_IDX_ISRANDOM = 0;
 static constexpr uint16_t CORE_ALIGN_SIZE = 512;
 
 // ========== 仅需配置校验规则+特定字段回调函数 ==========
@@ -110,6 +112,17 @@ OpTilingConfig StatelessRandomUniformV3Tiling::BuildOpConfig()
     config.coreAlignSize = CORE_ALIGN_SIZE;
     config.isNeedSyncAll = true;
     return config;
+}
+
+ge::graphStatus DropOutDoMaskV3DTiling::UniqueProcess()
+{
+    auto* attrs = context_->GetAttrs();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
+    uint32_t israndom = 0;
+    const auto* israndomAttr = attrs->GetAttrPointer<uint32_t>(INPUT_IDX_ISRANDOM);
+    israndom = *israndomAttr;
+    tilingData_.israndom = israndom;
+    return ge::GRAPH_SUCCESS;
 }
 
 StatelessRandomUniformV3Tiling::StatelessRandomUniformV3Tiling(gert::TilingContext* ctx) : RandomTilingArch35(ctx, BuildOpConfig()){}
