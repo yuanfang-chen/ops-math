@@ -20,7 +20,7 @@
 using namespace Ops::Base::ReduceOpTmpl;
 using namespace AscendC;
 
-template <REDUCE_TPL_PARAM>
+template <REDUCE_TPL_PARAM_NON_CONTIGUOUS>
 __global__ __aicore__ void reduce_sum(GM_ADDR x, GM_ADDR axes, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     if (g_coreType == AIC) {
@@ -38,7 +38,7 @@ __global__ __aicore__ void reduce_sum(GM_ADDR x, GM_ADDR axes, GM_ADDR y, GM_ADD
     GET_TILING_DATA_WITH_STRUCT(ReduceOpTilingData, tilingData, tiling);
     TPipe pipe;
     using PromoteType = __reduceType::GetPromoteType<DTYPE_X>::T;
-    using Op = ReduceSch<REDUCE_TPL_VALUE, ReduceSum::ReduceSumDag<DTYPE_X, PromoteType>::OpDag>;
+    using Op = ReduceSch<REDUCE_TPL_VALUE_NON_CONTIGUOUS, ReduceSum::ReduceSumDag<DTYPE_X, PromoteType>::OpDag>;
     Op op(&tilingData);
     op.Init(&pipe, x, y, userWS);
     op.Process();
