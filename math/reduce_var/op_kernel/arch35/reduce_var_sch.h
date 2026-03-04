@@ -22,7 +22,7 @@
 namespace ReduceOpTmpl
 {
 template <typename DataType, typename PromoteDataType, uint32_t PatternID, uint32_t LoopARCount,
-          uint32_t LoopInnerARCount, bool isStd = false>
+          uint32_t LoopInnerARCount, bool isContiguous, bool isStd = false>
 class ReduceVarSch
 {
 public:
