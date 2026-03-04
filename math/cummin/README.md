@@ -35,8 +35,8 @@
 <table style="undefined;table-layout: fixed; width: 1576px"><colgroup>
   <col style="width: 170px">
   <col style="width: 170px">
-  <col style="width: 290">
-  <col style="width: 310>
+  <col style="width: 290px">
+  <col style="width: 310px">
   <col style="width: 100px">
   </colgroup>
   <thead>
