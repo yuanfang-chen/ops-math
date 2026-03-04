@@ -54,6 +54,8 @@ if(UT_TEST_ALL OR OP_GRAPH_UT)
         gtest
         graph
         register
+        platform
+        unified_dlog
         opp_registry
         c_sec
         dl

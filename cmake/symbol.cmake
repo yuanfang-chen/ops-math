@@ -167,6 +167,8 @@ function(gen_opgraph_symbol)
     add_library(
       ${OPGRAPH_NAME} SHARED
       $<$<TARGET_EXISTS:${GRAPH_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${GRAPH_PLUGIN_NAME}_obj>>
+      $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>> 
+      $<$<TARGET_EXISTS:opbase_infer_objs>:$<TARGET_OBJECTS:opbase_infer_objs>>
     )
  	       
     target_link_libraries(
@@ -175,7 +177,6 @@ function(gen_opgraph_symbol)
               c_sec
               -Wl,--no-as-needed
               register
-              $<$<TARGET_EXISTS:opsbase>:opsbase>
               -Wl,--as-needed
               -Wl,--whole-archive
               rt2_registry_static
