@@ -32,11 +32,11 @@ class StatelessRandomUniformV3 {
 public:
     __aicore__ inline StatelessRandomUniformV3(){};
     __aicore__ inline void Init(
-        GM_ADDR y, GM_ADDR from, GM_ADDR to, const StatelessRandomUniformV3TilingData* __restrict tilingData, TPipe* pipeIn);
+        GM_ADDR y, GM_ADDR from, GM_ADDR to, const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipeIn);
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ParseTilingData(const StatelessRandomUniformV3TilingData* __restrict tilingData);
+    __aicore__ inline void ParseTilingData(const RandomUnifiedTilingDataStruct* __restrict tilingData);
     __aicore__ inline uint32_t ROUND_UP32(const uint32_t x) const;
     __aicore__ inline void Skip(const uint64_t count);
     __aicore__ inline void ScaleRangeUniform(LocalTensor<T>& yOutput, const uint32_t calCount);
@@ -89,7 +89,7 @@ private:
 
 template <typename T, typename U>
 __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T, U>::Init(
-    GM_ADDR y, GM_ADDR from, GM_ADDR to, const StatelessRandomUniformV3TilingData* __restrict tilingData, TPipe* pipeIn)
+    GM_ADDR y, GM_ADDR from, GM_ADDR to, const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipeIn)
 {
     ParseTilingData(tilingData);
     auto blockIdx = GetBlockIdx();
@@ -117,12 +117,12 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T,
 
 template <typename T, typename U>
 __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T, U>::ParseTilingData(
-    const StatelessRandomUniformV3TilingData* __restrict tilingData)
+    const RandomUnifiedTilingDataStruct* __restrict tilingData)
 {
-    blockNum_ = tilingData->blockNum;
-    blockTilingSize_ = tilingData->blockTilingSize;
-    tailBlockTilingSize_ = tilingData->tailBlockTilingSize;
-    ubTilingSize_ = tilingData->ubTilingSize;
+    blockNum_ = tilingData->usedCoreNum;
+    blockTilingSize_ = tilingData->normalCoreProNum;
+    tailBlockTilingSize_ = tilingData->tailCoreProNum;
+    ubTilingSize_ = tilingData->singleBufferSize;
     for (uint32_t i = 0; i < ALG_KEY_SIZE; i++) {
         key_[i] = tilingData->key[i];
     }
@@ -205,7 +205,7 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T,
             MicroAPI::RegTensor<float> vReg2;
             MicroAPI::RegTensor<float> vReg3;
             MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
-            MicroAPI::Duplicate(vReg1, from_, maskAll);            
+            MicroAPI::Duplicate(vReg1, range, maskAll);            
             for (uint16_t i = 0; i < looptimes; i++) {
                 uint32_t curCount = (i < looptimes - 1) ? loopsize : Count - i * loopsize;
                 uint16_t cnt = static_cast<uint16_t>(curCount);
@@ -223,7 +223,7 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T,
                 MicroAPI::RegTensor<float> xFp32Inputvf;
                 MicroAPI::RegTensor<T> xFp32Outputvf;
                 MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
-                MicroAPI::Duplicate(vReg1, from_, maskAll);   
+                MicroAPI::Duplicate(vReg1, range, maskAll);   
                 for (uint16_t i = 0; i < looptimes; i++) {
                     uint16_t curCount = (i < looptimes - 1) ? loopsize : (static_cast<uint16_t>(Count) - i * loopsize);
                     uint32_t cnt = static_cast<uint32_t>(curCount);
