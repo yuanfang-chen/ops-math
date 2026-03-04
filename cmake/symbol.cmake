@@ -110,10 +110,29 @@ function(gen_es_math_lib_ready)
   )
 
   install(
-    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages
-    DESTINATION ${VERSION_INFO_INSTALL_DIR}
+    FILES ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.h
+    DESTINATION ${OPGRAPH_INC_INSTALL_DIR}
     OPTIONAL
   )
+
+  install(
+    FILES ${CMAKE_BINARY_DIR}/es_packages/lib64/libes_math.so
+    DESTINATION ${VERSION_INFO_INSTALL_DIR}/lib64
+    OPTIONAL
+  )
+
+  install(
+    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/include/es_math
+    DESTINATION ${VERSION_INFO_INSTALL_DIR}/include/es
+    OPTIONAL
+  )
+
+  install(
+    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/whl/
+    DESTINATION ${WHL_INSTALL_DIR}/es_packages/whl
+    OPTIONAL
+  )
+
 endfunction()
 
 function(gen_es_math_lib_ready_cust)
@@ -198,27 +217,6 @@ function(gen_opgraph_symbol)
       LIBRARY DESTINATION ${OPGRAPH_LIB_INSTALL_DIR}
     )
   endif()
-
-  install(
-    FILES ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.h
-    DESTINATION ${OPGRAPH_INC_INSTALL_DIR}
-    OPTIONAL
-  )
-  install(
-    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/lib64/libes_math.so
-    DESTINATION ${VERSION_INFO_INSTALL_DIR}/lib64
-    OPTIONAL
-    )
-  install(
-    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/include/es_math
-    DESTINATION ${VERSION_INFO_INSTALL_DIR}/include/es
-    OPTIONAL
-    )
-  install(
-    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/whl/
-    DESTINATION ${WHL_INSTALL_DIR}/es_packages/whl
-    OPTIONAL
-    )
 endfunction()
 
 function(gen_opapi_symbol)
