@@ -226,25 +226,21 @@ __aicore__ inline void MyApplyAdamw<T>::Compute(int64_t currentNum)
     LocalTensor<T> expAvgSqOutLocal = outQueueExpAvgSq.AllocTensor<T>();
     
     // FP32 模式：直接计算
+    // AdamW 正确公式: var = var - stepSize * (exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var)
     if constexpr (std::is_same_v<T, float>) {
         // 获取临时 buffer
-        LocalTensor<float> tmp1 = tmpBuf1.Get<float>();  // lr * wd * var
+        LocalTensor<float> tmp1 = tmpBuf1.Get<float>();  // wd * var (权重衰减项)
         LocalTensor<float> tmp2 = tmpBuf2.Get<float>();  // (1 - beta1) * grad
         LocalTensor<float> tmp3 = tmpBuf3.Get<float>();  // grad^2
         LocalTensor<float> tmp4 = tmpBuf4.Get<float>();  // (1 - beta2) * grad^2
         LocalTensor<float> tmp5 = tmpBuf5.Get<float>();  // sqrt(v_hat) + eps
         LocalTensor<float> tmp6 = tmpBuf6.Get<float>();  // m_hat / (sqrt(v_hat) + eps)
-        LocalTensor<float> tmp7 = tmpBuf7.Get<float>();  // stepSize * (m_hat / (sqrt(v_hat) + eps))
+        LocalTensor<float> tmp7 = tmpBuf7.Get<float>();  // update = m_hat/(sqrt(v_hat)+eps) + wd*var
         LocalTensor<float> tmp8 = tmpBuf8.Get<float>();  // intermediate
         LocalTensor<float> tmp9 = tmpBuf9.Get<float>();  // intermediate
         LocalTensor<float> tmp10 = tmpBuf10.Get<float>(); // intermediate
         
-        // Step 1: 权重衰减（解耦机制）
-        // var = var - lr * wd * var
-        Muls(tmp1, varLocal, lr_ * wd_, currentNum);
-        Sub(varOutLocal, varLocal, tmp1, currentNum);
-        
-        // Step 2: 动量更新
+        // Step 1: 动量更新
         // exp_avg = beta1 * exp_avg + (1 - beta1) * grad
         Muls(tmp8, expAvgLocal, beta1_, currentNum);
         Muls(tmp2, gradLocal, 1.0f - beta1_, currentNum);
@@ -256,18 +252,23 @@ __aicore__ inline void MyApplyAdamw<T>::Compute(int64_t currentNum)
         Muls(tmp4, tmp3, 1.0f - beta2_, currentNum);
         Add(expAvgSqOutLocal, tmp9, tmp4, currentNum);
         
-        // Step 3: 偏差修正 + 参数更新
+        // Step 2: 偏差修正 + 参数更新（AdamW 解耦权重衰减）
         // exp_avg_sq_hat = exp_avg_sq / biasCorrection2
         Muls(tmp10, expAvgSqOutLocal, invBiasCorrection2_, currentNum);
         
-        // var = var - stepSize * exp_avg / (sqrt(exp_avg_sq_hat) + eps)
+        // 计算更新项: update = exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var
         Sqrt(tmp5, tmp10, currentNum);  // sqrt(v_hat)
         Adds(tmp5, tmp5, eps_, currentNum);  // sqrt(v_hat) + eps
         Div(tmp6, expAvgOutLocal, tmp5, currentNum);  // m_hat / (sqrt(v_hat) + eps)
-        Muls(tmp7, tmp6, stepSize_, currentNum);  // stepSize * ...
-        Sub(varOutLocal, varOutLocal, tmp7, currentNum);  // var = var - ...
+        Muls(tmp1, varLocal, wd_, currentNum);  // wd * var
+        Add(tmp7, tmp6, tmp1, currentNum);  // update = m_hat/(sqrt(v_hat)+eps) + wd*var
+        
+        // var = var - stepSize * update
+        Muls(tmp7, tmp7, stepSize_, currentNum);  // stepSize * update
+        Sub(varOutLocal, varLocal, tmp7, currentNum);  // var = var - stepSize * update
     }
     // FP16/BF16 模式：转 FP32 计算
+    // AdamW 正确公式: var = var - stepSize * (exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var)
     else {
         // 获取 FP32 buffer
         LocalTensor<float> varFp32 = fp32BufVar.Get<float>();
@@ -293,12 +294,7 @@ __aicore__ inline void MyApplyAdamw<T>::Compute(int64_t currentNum)
         Cast(expAvgFp32, expAvgLocal, RoundMode::CAST_NONE, currentNum);
         Cast(expAvgSqFp32, expAvgSqLocal, RoundMode::CAST_NONE, currentNum);
         
-        // Step 1: 权重衰减（解耦机制）
-        // var = var - lr * wd * var
-        Muls(tmp1, varFp32, lr_ * wd_, currentNum);
-        Sub(varFp32, varFp32, tmp1, currentNum);
-        
-        // Step 2: 动量更新
+        // Step 1: 动量更新
         // exp_avg = beta1 * exp_avg + (1 - beta1) * grad
         Muls(tmp8, expAvgFp32, beta1_, currentNum);
         Muls(tmp2, gradFp32, 1.0f - beta1_, currentNum);
@@ -310,18 +306,22 @@ __aicore__ inline void MyApplyAdamw<T>::Compute(int64_t currentNum)
         Muls(tmp4, tmp3, 1.0f - beta2_, currentNum);
         Add(expAvgSqFp32, tmp9, tmp4, currentNum);
         
-        // Step 3: 偏差修正 + 参数更新
+        // Step 2: 偏差修正 + 参数更新（AdamW 解耦权重衰减）
         // exp_avg_sq_hat = exp_avg_sq / biasCorrection2
         Muls(tmp10, expAvgSqFp32, invBiasCorrection2_, currentNum);
         
-        // var = var - stepSize * exp_avg / (sqrt(exp_avg_sq_hat) + eps)
+        // 计算更新项: update = exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var
         Sqrt(tmp5, tmp10, currentNum);  // sqrt(v_hat)
         Adds(tmp5, tmp5, eps_, currentNum);  // sqrt(v_hat) + eps
         Div(tmp6, expAvgFp32, tmp5, currentNum);  // m_hat / (sqrt(v_hat) + eps)
-        Muls(tmp7, tmp6, stepSize_, currentNum);  // stepSize * ...
-        Sub(varFp32, varFp32, tmp7, currentNum);  // var = var - ...
+        Muls(tmp1, varFp32, wd_, currentNum);  // wd * var
+        Add(tmp7, tmp6, tmp1, currentNum);  // update = m_hat/(sqrt(v_hat)+eps) + wd*var
         
-        // Step 4: 转换回原类型
+        // var = var - stepSize * update
+        Muls(tmp7, tmp7, stepSize_, currentNum);  // stepSize * update
+        Sub(varFp32, varFp32, tmp7, currentNum);  // var = var - stepSize * update
+        
+        // Step 3: 转换回原类型
         Cast(varOutLocal, varFp32, RoundMode::CAST_ROUND, currentNum);
         Cast(expAvgOutLocal, expAvgFp32, RoundMode::CAST_ROUND, currentNum);
         Cast(expAvgSqOutLocal, expAvgSqFp32, RoundMode::CAST_ROUND, currentNum);

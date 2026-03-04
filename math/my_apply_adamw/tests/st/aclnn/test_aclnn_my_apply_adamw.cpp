@@ -351,21 +351,21 @@ std::vector<TestCase> LoadTestCasesFromCSV(const std::string& csvPath) {
             fields.push_back(field);
         }
         
-        if (fields.size() < 28) continue;  // 字段不足
+        if (fields.size() < 32) continue;  // 字段不足（需要32个字段）
         
         TestCase tc;
         tc.caseId = fields[0];
         tc.caseName = fields[1];
-        tc.shape = ParseShape(fields[4]);  // input_tensor_var_shape
-        tc.dtype = ParseDtype(fields[5]);   // input_tensor_var_dtype
-        tc.learningRate = std::stof(fields[15]);  // attr_learning_rate_value
+        tc.shape = ParseShape(fields[3]);  // input_tensor_var_shape
+        tc.dtype = ParseDtype(fields[4]);   // input_tensor_var_dtype
+        tc.learningRate = std::stof(fields[14]);  // attr_learning_rate_value
         tc.beta1 = std::stof(fields[17]);         // attr_beta1_value
-        tc.beta2 = std::stof(fields[19]);         // attr_beta2_value
-        tc.epsilon = std::stof(fields[21]);       // attr_epsilon_value
-        tc.weightDecay = std::stof(fields[23]);   // attr_weight_decay_value
-        tc.step = std::stoll(fields[25]);         // attr_step_value
-        tc.expectedResult = fields[26];           // expected_result
-        tc.precisionThd = std::stof(fields[27]);  // precision_thd
+        tc.beta2 = std::stof(fields[20]);         // attr_beta2_value
+        tc.epsilon = std::stof(fields[23]);       // attr_epsilon_value
+        tc.weightDecay = std::stof(fields[26]);   // attr_weight_decay_value
+        tc.step = std::stoll(fields[29]);         // attr_step_value
+        tc.expectedResult = fields[30];           // expected_result
+        tc.precisionThd = std::stof(fields[31]);  // precision_thd
         
         // 仅加载L0级别用例
         if (tc.caseId.find("L0") != std::string::npos) {
