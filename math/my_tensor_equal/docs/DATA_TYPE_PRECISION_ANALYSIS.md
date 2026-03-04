@@ -507,4 +507,405 @@ cd tests/st/aclnn/build
 
 ---
 
+## 9. 核心开发经验总结
+
+### 9.1 Kernel Binary 打包经验
+
+**经验 10：必须使用 --pkg 参数打包 kernel binary**
+
+**问题现象**：
+```
+[ERROR] Op MyTensorEqual does not has any binary. errno[561000]
+```
+
+**问题原因**：
+```bash
+# ❌ 错误：缺少 --pkg 参数
+bash build.sh --ops=my_tensor_equal --soc=ascend910b -j8
+```
+
+**编译结果**：
+- ✅ Kernel binary 编译成功（生成 .o 和 .json 文件）
+- ❌ 但 .run 包中不包含 kernel binary
+- ❌ 运行时找不到 binary，报 ERROR 561000
+
+**验证方法**：
+```bash
+# 检查 .run 包内容
+sh build_out/cann-ops-math-custom_linux-aarch64.run --list | grep kernel
+# 缺少 kernel/ 目录
+```
+
+**正确做法**：
+```bash
+# ✅ 正确：添加 --pkg 参数
+bash build.sh --ops=my_tensor_equal --soc=ascend910b --pkg -j8
+```
+
+**验证成功**：
+```bash
+sh build_out/cann-ops-math-custom_linux-aarch64.run --list | grep kernel
+# 输出：
+# ./packages/vendors/custom_math/op_impl/ai_core/tbe/kernel/ascend910b/my_tensor_equal/MyTensorEqual_xxx.o
+# ./packages/vendors/custom_math/op_impl/ai_core/tbe/kernel/ascend910b/my_tensor_equal/MyTensorEqual_xxx.json
+```
+
+**经验总结**：
+- **必须使用 `--pkg` 参数**才能将 kernel binary 打包到 .run 文件
+- 没有此参数，只会编译但不打包，导致运行时找不到 binary
+- ERROR 561000 的根本原因通常是 binary 缺失或路径不正确
+
+---
+
+### 9.2 arch32 Cast API 类型支持经验
+
+**经验 11：arch32 Cast API 类型支持严重受限**
+
+**支持的类型转换**：
+```cpp
+// ✅ arch32 支持的 Cast（文档明确说明）
+half ↔ float
+half ↔ int8_t
+half ↔ int16_t
+half ↔ int32_t
+float ↔ bfloat16_t
+half ↔ int4b_t
+```
+
+**不支持的类型转换**：
+```cpp
+// ❌ arch32 不支持的 Cast
+int8_t → int16_t    // 编译错误：no matching function for call to 'CastIntrinsicsImpl'
+int8_t → int32_t    // 编译错误
+uint8_t → float     // 编译错误
+uint16_t → int32_t  // 编译错误
+bfloat16_t → half   // 编译错误
+// ... 其他无符号整型、int64_t 等
+```
+
+**编译错误示例**：
+```
+error: no matching function for call to 'CastIntrinsicsImpl'
+CastIntrinsicsImpl(dst, src, roundMode, 1, {...});
+note: in instantiation of function template specialization 'AscendC::CastImpl<short, signed char>'
+```
+
+**根本原因**：
+- arch32 (dav_c220) 架构的 Cast API 只支持有限的类型转换
+- 编译器底层没有实现所有类型组合的 intrinsics
+
+**解决方案**：
+
+1. **使用 arch35 架构（推荐）**：
+   - arch35 使用 MicroAPI，类型支持更完整
+   - 支持所有12种数据类型的转换和比较
+   - 官方 tensor_equal 使用 arch35
+
+2. **接受 arch32 限制（折中方案）**：
+   - 整型统一 Cast 到 half（FP16）
+   - 在文档中说明精度限制
+   - half 只能精确表示 ±2048 范围内的整数
+
+**经验总结**：
+- **arch32 Cast API 支持非常有限**，不要假设所有类型转换都可用
+- 遇到 Cast 编译错误时，检查 API 文档确认是否支持
+- 如需完整的类型支持，**优先考虑 arch35**
+
+---
+
+### 9.3 整型精度损失与架构选择经验
+
+**经验 12：整型精度损失问题与架构选择**
+
+**用户需求**：
+> INT类型转浮点类型计算是存在精度误差的，在不同的运算下应该尽可能使用没有精度误差的数据类型进行计算
+
+**arch32 限制**：
+- 无法实现完全精确的整型比较
+- 必须转换为浮点类型
+- half 精度限制：只能精确表示 ±2048 范围内的整数
+
+**arch35 方案**（官方 tensor_equal）：
+```cpp
+// arch35 MicroAPI：直接比较字节，无精度损失
+using InputType = std::conditional_t<std::is_integral_v<T>, uint8_t, T>;
+AscendC::MicroAPI::Compare<InputType, CMPMODE::NE>(cmpMaskReg, xReg, yReg, maskReg);
+```
+
+**精度对比**：
+
+| 架构 | 整型比较方案 | 精度 | 性能 |
+|------|------------|------|------|
+| **arch32** | Cast → half → Sub/Abs/ReduceMax | ⚠️ 有精度损失 | 中等 |
+| **arch35** | MicroAPI 字节比较 | ✅ 完全精确 | 更高 |
+
+**决策建议**：
+
+1. **如果精度要求不高**：
+   - 使用 arch32 + Cast 到 half
+   - 在文档中说明精度限制（±2048）
+
+2. **如果精度要求严格**：
+   - 使用 arch35 + MicroAPI
+   - 完全精确的整型比较
+
+3. **如果需要支持超大整型（>2048）**：
+   - 必须使用 arch35
+
+**经验总结**：
+- **架构选择直接影响精度能力**
+- arch32 无法满足"完全无精度损失"的整型计算需求
+- 用户明确提出精度要求时，应评估架构限制并给出建议
+
+---
+
+### 9.4 输出值逻辑错误经验
+
+**经验 13：输出值逻辑错误导致功能失败**
+
+**问题现象**：
+- 6 个"值不同"测试用例全部失败
+- 预期返回 False（0），实际返回 True（1）
+
+**问题代码**：
+```cpp
+// ❌ 错误：逻辑反了
+if (diffCount != 0 && outputZGm_.GetValue(0) == NORMAL_OUTPUT) {
+    outputZGm_.SetValue(0, 1);  // 应该是 0（False）
+}
+```
+
+**问题分析**：
+- `diffCount != 0` 表示检测到差异
+- 检测到差异应返回 False（0）
+- 但代码设置为 1（True），逻辑完全反了
+
+**正确代码**：
+```cpp
+// ✅ 正确
+constexpr uint8_t NORMAL_OUTPUT = 1;      // True
+constexpr uint8_t DIFF_SHAPE_OUTPUT = 0;  // False
+
+if (diffCount != 0 && outputZGm_.GetValue(0) == NORMAL_OUTPUT) {
+    outputZGm_.SetValue(0, DIFF_SHAPE_OUTPUT);  // 设置为 0（False）
+}
+```
+
+**测试结果**：
+- 修复前：6 个"值不同"用例失败
+- 修复后：✅ 38/38 全部通过
+
+**经验总结**：
+- **布尔值的语义要清晰**：NORMAL_OUTPUT = 1 (True), DIFF_SHAPE_OUTPUT = 0 (False)
+- **条件判断要仔细**：`diffCount != 0` 表示"有差异"，应返回 False
+- **常量命名很重要**：使用 `DIFF_SHAPE_OUTPUT` 而不是魔数 0，提高可读性
+
+---
+
+### 9.5 ST 测试用例设计经验
+
+**经验 14：ST 测试用例设计的重要性**
+
+**测试覆盖**：
+
+| 测试类别 | 用例数 | 覆盖内容 |
+|---------|--------|---------|
+| **基础功能** | 6 | FP16/FP32 相等、shape 不同 |
+| **值不同** | 6 | 单元素不同、末尾元素不同、中间元素不同 |
+| **整型支持** | 5 | INT8/INT16/INT32 相等 |
+| **不支持类型** | 10 | UINT*/INT64/BF16/BOOL 错误码验证 |
+| **空 Tensor** | 3 | shape=[0], leading dim=0 |
+| **边界条件** | 8 | 非对齐大小（17/31/99）、大 shape（4M） |
+
+**测试发现的问题**：
+1. ✅ "值不同"测试发现了输出值逻辑错误
+2. ✅ 整型测试验证了精度限制
+3. ✅ 不支持类型测试验证了错误码
+4. ✅ 空 Tensor 测试验证了特殊场景
+5. ✅ 非对齐测试验证了边界条件
+
+**经验总结**：
+- **测试用例要全面**：覆盖正常、异常、边界、性能场景
+- **"值不同"场景很重要**：容易遗漏，但能发现核心逻辑错误
+- **测试驱动开发（TDD）**：先写测试，再写实现，能更早发现问题
+
+---
+
+### 9.6 TilingData 结构一致性经验
+
+**经验 15：TilingData 结构定义必须一致**
+
+**关键点**：
+1. **op_host/arch32/my_tensor_equal_tiling_arch32.h** - 定义 TilingData 结构
+2. **op_kernel/my_tensor_equal_tiling_struct.h** - 拷贝相同结构（用于 kernel）
+3. **op_kernel/my_tensor_equal_tiling_data.h** - 包含注册宏
+
+**常见错误**：
+- Host 侧和 Kernel 侧的 TilingData 字段不一致
+- 字段顺序不同
+- 字段类型不同
+
+**验证方法**：
+```bash
+# 比对两个文件的结构定义
+diff op_host/arch32/my_tensor_equal_tiling_arch32.h \
+     op_kernel/my_tensor_equal_tiling_struct.h
+```
+
+**经验总结**：
+- **TilingData 结构必须在 Host 和 Kernel 侧保持完全一致**
+- 使用相同的字段名、类型和顺序
+- 修改 TilingData 后必须同时更新两侧
+
+---
+
+### 9.7 op_def.cpp DataType 配置经验
+
+**经验 16：op_def.cpp DataType 必须与 Kernel 支持的类型一致**
+
+**问题现象**：
+```
+error: cast between floating and unsigned integer variable is not allowed in aicore function
+```
+
+**问题原因**：
+```cpp
+// ❌ 错误：op_def.cpp 声明了 12 种类型，但 kernel 只支持 5 种
+.DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16,
+           ge::DT_INT8, ge::DT_UINT8, ge::DT_INT16, ge::DT_UINT16,
+           ge::DT_INT32, ge::DT_UINT32, ge::DT_INT64, ge::DT_UINT64,
+           ge::DT_BOOL})  // 12 种，包括不支持的 bool
+```
+
+**编译器行为**：
+- 编译器会为所有声明的 DataType 实例化 kernel 模板
+- 当实例化 `MyTensorEqualKernel<bool>` 时，kernel 代码中的类型转换失败
+- Ascend C 不允许在 kernel 中进行 float 和 unsigned integer 之间的转换
+
+**正确做法**：
+```cpp
+// ✅ 正确：只声明 kernel 支持的类型
+.DataType({ge::DT_FLOAT16, ge::DT_FLOAT,
+           ge::DT_INT8, ge::DT_INT16, ge::DT_INT32})  // 5 种
+```
+
+**经验总结**：
+- **op_def.cpp 的 DataType 必须是 kernel 实际支持的类型的子集**
+- 不要在 op_def.cpp 中声明 kernel 不支持的类型
+- 编译器会为每种 DataType 实例化 kernel，必须确保所有类型都能编译通过
+
+---
+
+### 9.8 DISABLE_IN_OPP 参数经验
+
+**经验 17：DISABLE_IN_OPP 会阻止 Kernel Binary 打包**
+
+**问题现象**：
+```
+[ERROR] Op MyTensorEqual does not has any binary. errno[561000]
+```
+
+**问题原因**：
+```cmake
+# ❌ 错误：添加了 DISABLE_IN_OPP TRUE
+add_all_modules_sources(OPTYPE my_tensor_equal ... DISABLE_IN_OPP TRUE)
+```
+
+**编译结果**：
+- Kernel binary 编译成功（生成 .o 和 .json 文件）
+- 但 .run 包中不包含 kernel binary
+- 运行时找不到 binary，报 ERROR 561000
+
+**原因分析**：
+- `DISABLE_IN_OPP TRUE` 表示该算子不部署到 OPP（Operator Package）
+- 通常用于 ascend950 等特殊芯片的算子（如 tensor_equal）
+- 对于需要在 NPU 上运行的自定义算子，不应使用此参数
+
+**正确做法**：
+```cmake
+# ✅ 正确：移除 DISABLE_IN_OPP TRUE
+add_all_modules_sources(OPTYPE my_tensor_equal ACLNNTYPE aclnn_exclude 
+                         COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} 
+                         TILING_DIR ${SUPPORT_TILING_DIR})
+```
+
+**经验总结**：
+- **自定义算子通常不应使用 `DISABLE_IN_OPP TRUE`**
+- 编译成功不代表 binary 会被正确打包和部署
+- 需要检查 .run 包内容确认 binary 是否包含在内
+
+---
+
+## 10. 经验总结汇总
+
+### 10.1 按优先级分类
+
+| 优先级 | 经验 | 核心要点 |
+|--------|------|---------|
+| **P0（关键）** | Kernel Binary 打包 | 必须使用 --pkg 参数 |
+| **P0（关键）** | op_def.cpp DataType | 必须与 Kernel 支持的类型一致 |
+| **P0（关键）** | DISABLE_IN_OPP | 会阻止 Kernel Binary 打包 |
+| **P1（重要）** | arch32 Cast API | 类型支持严重受限 |
+| **P1（重要）** | 整型精度损失 | 架构选择影响精度能力 |
+| **P1（重要）** | 输出值逻辑 | 布尔值语义要清晰 |
+| **P2（一般）** | ST 测试用例设计 | "值不同"场景很重要 |
+| **P2（一般）** | TilingData 结构 | Host/Kernel 侧必须一致 |
+
+### 10.2 按开发阶段分类
+
+| 开发阶段 | 相关经验 |
+|---------|---------|
+| **编译阶段** | Kernel Binary 打包、op_def.cpp DataType、DISABLE_IN_OPP |
+| **Kernel 开发** | arch32 Cast API、整型精度损失、输出值逻辑 |
+| **测试阶段** | ST 测试用例设计 |
+| **Tiling 开发** | TilingData 结构一致性 |
+
+### 10.3 按问题类型分类
+
+| 问题类型 | 相关经验 |
+|---------|---------|
+| **编译错误** | arch32 Cast API、op_def.cpp DataType |
+| **运行时错误** | Kernel Binary 打包、DISABLE_IN_OPP |
+| **精度问题** | 整型精度损失、架构选择 |
+| **功能错误** | 输出值逻辑 |
+| **测试失败** | ST 测试用例设计 |
+
+---
+
+## 11. 最佳实践建议
+
+### 11.1 开发流程
+
+1. ✅ **先开发 UT 用例**（Host 侧验证）
+2. ✅ **再开发算子代码**（op_host, op_kernel, op_api）
+3. ✅ **使用 UT 验证 Host 逻辑**
+4. ✅ **编译 Kernel Binary**（`bash build.sh --ops=xxx --soc=xxx`）
+5. ✅ **打包 Kernel Binary**（`bash build.sh --ops=xxx --soc=xxx --pkg`）
+6. ✅ **安装算子包**（生成 .run 文件并安装）
+7. ✅ **开发 ST 用例**（NPU 端到端测试）
+8. ✅ **使用 ASCEND_SLOG_PRINT_TO_STDOUT=1 调试**
+
+### 11.2 代码规范
+
+1. ✅ **op_def.cpp 必须调用 AddConfig**：`this->AICore().AddConfig("chip_type")`
+2. ✅ **DataType/Format/UnknownShapeFormat 数组长度必须相同**
+3. ✅ **TilingData 结构在 Host/Kernel 侧必须完全一致**
+4. ✅ **常量命名要清晰**：使用有意义的常量名，避免魔数
+5. ✅ **布尔值语义要明确**：True=1, False=0
+
+### 11.3 精度处理
+
+1. ✅ **理解浮点类型的精度范围**：half (±2048), float (±2^24)
+2. ✅ **优先使用整数运算**：Sub 支持整型，先减再转浮点
+3. ✅ **优化 Cast 时机**：先减再转 vs 先转再减，精度完全不同
+4. ✅ **评估架构限制**：arch32 限制严重时考虑 arch35
+
+### 11.4 测试策略
+
+1. ✅ **测试用例要全面**：覆盖正常、异常、边界、性能场景
+2. ✅ **"值不同"场景很重要**：容易遗漏，但能发现核心逻辑错误
+3. ✅ **测试驱动开发（TDD）**：先写测试，再写实现
+
+---
+
 **文档结束**
