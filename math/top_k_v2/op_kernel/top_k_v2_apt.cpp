@@ -229,136 +229,101 @@ __aicore__ inline void generateMergeTopKObject(
 
 extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR values, GM_ADDR indices, GM_ADDR workspace, GM_ADDR tiling)
 {
-  if (workspace == nullptr) {
-      return;
-  }
-  SetSysWorkspace(workspace);
-  GM_ADDR globalWorkGm = GetUserWorkspace(workspace);
-  if (globalWorkGm == nullptr) {
-      return;
-  }
-  if (TILING_KEY_IS(1004)) {
-      generateOpObject<int64_t, uint64_t, B64_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(1003)) {
-      generateOpObject<int32_t, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(1002)) {
-      generateOpObject<int16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(2004)) {
-      generateOpObject<uint64_t, uint64_t, B64_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(2003)) {
-      generateOpObject<uint32_t, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(2002)) {
-      generateOpObject<uint16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(3003)) {
-      generateOpObject<float, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(3002)) {
-      generateOpObject<half, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(4002)) {
-      generateOpObject<bfloat16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(2001)) {
-      generateOpObject<uint8_t, uint8_t, B8_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(1001)) {
-      generateOpObject<int8_t, uint8_t, B8_BITE_SIZE, DTYPE_INDICES>(
-          x,
-          k,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(13003)) {
-      generateMergeTopKObject<float, float, DTYPE_INDICES>(
-          x,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(13002)) {
-      generateMergeTopKObject<half, half, DTYPE_INDICES>(
-          x,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  } else if (TILING_KEY_IS(14002)) {
-      generateMergeTopKObject<bfloat16_t, float, DTYPE_INDICES>(
-          x,
-          values,
-          indices,
-          globalWorkGm,
-          tiling
-      );
-  }
+    if (workspace == nullptr) {
+        return;
+    }
+    SetSysWorkspace(workspace);
+    GM_ADDR globalWorkGm = GetUserWorkspace(workspace);
+    if (globalWorkGm == nullptr) {
+        return;
+    }
+  
+    #if ORIG_DTYPE_X == DT_INT64
+        TILING_KEY_IS(1004);
+        #if TILING_KEY_VAR == 1004
+            generateOpObject<int64_t, uint64_t, B64_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
+
+    #if ORIG_DTYPE_X == DT_INT32
+        TILING_KEY_IS(1003);
+        #if TILING_KEY_VAR == 1003
+            generateOpObject<int32_t, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
+
+    #if ORIG_DTYPE_X == DT_INT16
+        TILING_KEY_IS(1002);
+        #if TILING_KEY_VAR == 1002
+            generateOpObject<int16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
+
+    #if ORIG_DTYPE_X == DT_INT8
+        TILING_KEY_IS(1001);
+        #if TILING_KEY_VAR == 1001
+            generateOpObject<int8_t, uint8_t, B8_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
+
+    #if ORIG_DTYPE_X == DT_UINT64
+        TILING_KEY_IS(2004);
+        #if TILING_KEY_VAR == 2004
+            generateOpObject<uint64_t, uint64_t, B64_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
+
+    #if ORIG_DTYPE_X == DT_UINT32
+        TILING_KEY_IS(2003);   
+        #if TILING_KEY_VAR == 2003
+            generateOpObject<uint32_t, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
+
+    #if ORIG_DTYPE_X == DT_UINT16
+        TILING_KEY_IS(2002);
+        #if TILING_KEY_VAR == 2002
+            generateOpObject<uint16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
+    
+    #if ORIG_DTYPE_X == DT_UINT8
+        TILING_KEY_IS(2001);
+        #if TILING_KEY_VAR == 2001
+            generateOpObject<uint8_t, uint8_t, B8_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
+
+    #if ORIG_DTYPE_X == DT_FLOAT
+        TILING_KEY_IS(3003);
+        TILING_KEY_IS(13003);
+
+        #if TILING_KEY_VAR == 3003
+            generateOpObject<float, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #elif TILING_KEY_VAR == 13003
+            generateMergeTopKObject<float, float, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
+
+    #if ORIG_DTYPE_X == DT_FLOAT16
+        TILING_KEY_IS(3002);
+        TILING_KEY_IS(13002);
+
+        #if TILING_KEY_VAR == 3002
+            generateOpObject<half, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #elif TILING_KEY_VAR == 13002
+            generateMergeTopKObject<half, half, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
+
+    #if ORIG_DTYPE_X == DT_BF16
+        TILING_KEY_IS(4002);
+        TILING_KEY_IS(14002);
+
+        #if TILING_KEY_VAR == 4002
+            generateOpObject<bfloat16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #if TILING_KEY_VAR == 14002
+            generateMergeTopKObject<bfloat16_t, float, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+        #endif
+    #endif
 }
