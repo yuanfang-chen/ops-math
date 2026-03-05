@@ -27,6 +27,12 @@ static graphStatus InferDataType4TopKV2(gert::InferDataTypeContext* context)
     ge::DataType indicesDtype = ge::DT_INT32;
     OP_LOGI(context->GetNodeName(), "The default dtype of output indices is int32.");
     auto indices_dtype_ptr = attrs->GetAttrPointer<int64_t>(DATATYPE_INDEX);
+    if (indices_dtype_ptr == nullptr) {
+        OP_LOGI(context->GetNodeName(), "get dtype of output indices is empty.");
+    } else {
+        OP_LOGI(context->GetNodeName(), "input index type is [%u].", static_cast<int64_t>(indices_dtype_ptr));
+    }
+    OP_LOGI(context->GetNodeName(), "origin index type is [%u].", static_cast<int64_t>(indicesDtype));
     if (indices_dtype_ptr != nullptr) {
         raw_indices_dtype = *indices_dtype_ptr;
         if (raw_indices_dtype == static_cast<int64_t>(ge::DataType::DT_INT64)) {
@@ -38,7 +44,7 @@ static graphStatus InferDataType4TopKV2(gert::InferDataTypeContext* context)
         }
     }
     context->SetOutputDataType(OUTPUT_INDICES_INDEX, indicesDtype);
-    OP_LOGD(context->GetNodeName(), "End to do InferDataType4TopKV2");
+    OP_LOGI(context->GetNodeName(), "End to do InferDataType4TopKV2");
     return GRAPH_SUCCESS;
 }
 
