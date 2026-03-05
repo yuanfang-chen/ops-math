@@ -11,8 +11,11 @@
 #ifndef OP_API_INC_LEVEL2_ACLNN_MY_APPLY_ADAMW_H_
 #define OP_API_INC_LEVEL2_ACLNN_MY_APPLY_ADAMW_H_
 
-#include "aclnn_util.h"
 #include "aclnn/aclnn_base.h"
+
+#ifndef ACLNN_API
+#define ACLNN_API __attribute__((visibility("default")))
+#endif
 
 #ifdef __cplusplus
 extern "C" {
