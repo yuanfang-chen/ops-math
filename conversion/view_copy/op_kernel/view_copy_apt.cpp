@@ -409,4 +409,5 @@ extern "C" __global__ __aicore__ void view_copy(
         ViewCopy::ViewCopySimtDim8<int64_t> op(pipe, &tilingData);
         op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
         op.Process();
+    #endif
 }
