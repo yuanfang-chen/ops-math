@@ -110,38 +110,62 @@ __aicore__ inline void RmsNormKernel<T>::ComputeOneRow(int64_t rowIdx)
     DataCopy(weightLocal, weightGlobal, hiddenSize);
     pipe_barrier(PIPE_ALL);
 
-    LocalTensor<float> xFloatLocal = xLocal.template ReinterpretCast<float>();
-    LocalTensor<float> weightFloatLocal = weightLocal.template ReinterpretCast<float>();
-
+    // FP16 path
     if constexpr (std::is_same<T, half>::value) {
-        Cast(xFloatLocal, xLocal, RoundMode::CAST_NONE, hiddenSize);
+        // Step 1: Convert x to FP32 in tmpLocal
+        Cast(tmpLocal, xLocal, RoundMode::CAST_NONE, hiddenSize);
         pipe_barrier(PIPE_V);
-        Cast(weightFloatLocal, weightLocal, RoundMode::CAST_NONE, hiddenSize);
+        
+        // Step 2: Compute x^2 in xSqLocal
+        Mul(xSqLocal, tmpLocal, tmpLocal, hiddenSize);
+        pipe_barrier(PIPE_V);
+        
+        // Step 3: ReduceSum on xSqLocal (x^2)
+        float sumSq = ComputeReduceSum(xSqLocal, hiddenSize);
+        
+        // Step 4: Compute normalization factor
+        float meanSq = sumSq * invHiddenSize;
+        float rmsVal = sqrt(meanSq + epsilon);
+        float invRms = 1.0f / rmsVal;
+        
+        // Step 5: Normalize x in tmpLocal
+        Muls(tmpLocal, tmpLocal, invRms, hiddenSize);
+        pipe_barrier(PIPE_V);
+        
+        // Step 6: Convert weight to FP32 in xSqLocal (reuse buffer)
+        Cast(xSqLocal, weightLocal, RoundMode::CAST_NONE, hiddenSize);
+        pipe_barrier(PIPE_V);
+        
+        // Step 7: Multiply by weight
+        Mul(tmpLocal, tmpLocal, xSqLocal, hiddenSize);
+        pipe_barrier(PIPE_V);
+    } else {
+        // FP32 path - xLocal is already float type, use directly
+        // Compute x^2
+        Mul(xSqLocal, xLocal, xLocal, hiddenSize);
+        pipe_barrier(PIPE_V);
+        
+        float sumSq = ComputeReduceSum(xSqLocal, hiddenSize);
+        
+        float meanSq = sumSq * invHiddenSize;
+        float rmsVal = sqrt(meanSq + epsilon);
+        float invRms = 1.0f / rmsVal;
+        
+        // Normalize and multiply by weight
+        Muls(tmpLocal, xLocal, invRms, hiddenSize);
+        pipe_barrier(PIPE_V);
+        Mul(tmpLocal, tmpLocal, weightLocal, hiddenSize);
         pipe_barrier(PIPE_V);
     }
 
-    Mul(xSqLocal, xFloatLocal, xFloatLocal, hiddenSize);
-    pipe_barrier(PIPE_V);
-
-    float sumSq = ComputeReduceSum(xSqLocal, hiddenSize);
-
-    float meanSq = sumSq * invHiddenSize;
-    float rmsVal = sqrt(meanSq + epsilon);
-    float invRms = 1.0f / rmsVal;
-
-    Muls(tmpLocal, xFloatLocal, invRms, hiddenSize);
-    pipe_barrier(PIPE_V);
-
-    Mul(tmpLocal, tmpLocal, weightFloatLocal, hiddenSize);
-    pipe_barrier(PIPE_V);
-
+    // Convert result back to output type
     if constexpr (std::is_same<T, half>::value) {
-        LocalTensor<half> yHalfLocal = yLocal.template ReinterpretCast<half>();
-        Cast(yHalfLocal, tmpLocal, RoundMode::CAST_RINT, hiddenSize);
+        // FP16 output: cast float back to half
+        Cast(yLocal, tmpLocal, RoundMode::CAST_ROUND, hiddenSize);
         pipe_barrier(PIPE_V);
     } else {
-        LocalTensor<float> yFloatLocal = yLocal.template ReinterpretCast<float>();
-        DataCopy(yFloatLocal, tmpLocal, hiddenSize);
+        // FP32 output: copy directly (both are float)
+        DataCopy(yLocal, tmpLocal, hiddenSize);
         pipe_barrier(PIPE_V);
     }
 
