@@ -237,7 +237,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
   if (globalWorkGm == nullptr) {
       return;
   }
-  if (TILING_KEY_IS(1004)) {
+  #if TILING_KEY_VAR == 1004
       generateOpObject<int64_t, uint64_t, B64_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -246,7 +246,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(1003)) {
+  #elif TILING_KEY_VAR == 1003
       generateOpObject<int32_t, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -255,7 +255,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(1002)) {
+  #elif TILING_KEY_VAR == 1002
       generateOpObject<int16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -264,7 +264,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(2004)) {
+  #elif TILING_KEY_VAR == 2004
       generateOpObject<uint64_t, uint64_t, B64_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -273,7 +273,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(2003)) {
+  #elif TILING_KEY_VAR == 2003
       generateOpObject<uint32_t, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -282,7 +282,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(2002)) {
+  #elif TILING_KEY_VAR == 2002
       generateOpObject<uint16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -291,7 +291,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(3003)) {
+  #elif TILING_KEY_VAR == 3003
       generateOpObject<float, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -300,7 +300,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(3002)) {
+  #elif TILING_KEY_VAR == 3002
       generateOpObject<half, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -309,7 +309,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(4002)) {
+  #elif TILING_KEY_VAR == 4002
       generateOpObject<bfloat16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -318,7 +318,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(2001)) {
+  #elif TILING_KEY_VAR == 2001
       generateOpObject<uint8_t, uint8_t, B8_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -327,7 +327,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(1001)) {
+  #elif TILING_KEY_VAR == 1001
       generateOpObject<int8_t, uint8_t, B8_BITE_SIZE, DTYPE_INDICES>(
           x,
           k,
@@ -336,7 +336,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(13003)) {
+  #elif TILING_KEY_VAR == 13003
       generateMergeTopKObject<float, float, DTYPE_INDICES>(
           x,
           values,
@@ -344,7 +344,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(13002)) {
+  #elif TILING_KEY_VAR == 13002
       generateMergeTopKObject<half, half, DTYPE_INDICES>(
           x,
           values,
@@ -352,7 +352,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  } else if (TILING_KEY_IS(14002)) {
+  #elif TILING_KEY_VAR == 14002
       generateMergeTopKObject<bfloat16_t, float, DTYPE_INDICES>(
           x,
           values,
@@ -360,5 +360,5 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
           globalWorkGm,
           tiling
       );
-  }
+  #endif
 }
