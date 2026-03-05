@@ -1,0 +1,134 @@
+{
+  "skills": [
+    {
+      "skill_name": "ascendc-api",
+      "evals": [
+        {
+          "id": 1,
+          "name": "query-datacopy-api",
+          "prompt": "我需要了解AscendC的DataCopy API怎么用，请帮我查一下",
+          "expected_output": "查询DataCopy API文档，返回函数原型、参数说明",
+          "should_trigger": true
+        },
+        {
+          "id": 2,
+          "name": "query-matmul-api",
+          "prompt": "在写matmul算子，需要查看Matmul高阶API的用法",
+          "expected_output": "查询Matmul API文档",
+          "should_trigger": true
+        },
+        {
+          "id": 3,
+          "name": "no-trigger-simple-read",
+          "prompt": "读取一下example.py的内容",
+          "expected_output": "直接读取文件，不应触发API查询skill",
+          "should_trigger": false
+        }
+      ]
+    },
+    {
+      "skill_name": "ascendc-test",
+      "evals": [
+        {
+          "id": 1,
+          "name": "design-whitebox-test",
+          "prompt": "帮我为scatter_nd_update_v2算子设计白盒测试用例",
+          "expected_output": "分析tiling和kernel代码，生成测试用例覆盖所有路径",
+          "should_trigger": true
+        },
+        {
+          "id": 2,
+          "name": "boundary-test-design",
+          "prompt": "我需要测试indexRow=32这个边界条件，帮我设计测试",
+          "expected_output": "设计边界测试用例",
+          "should_trigger": true
+        },
+        {
+          "id": 3,
+          "name": "no-trigger-general-test",
+          "prompt": "写一个简单的单元测试",
+          "expected_output": "不应该触发AscendC专用测试skill",
+          "should_trigger": false
+        }
+      ]
+    },
+    {
+      "skill_name": "code-review",
+      "evals": [
+        {
+          "id": 1,
+          "name": "review-kernel-code",
+          "prompt": "请帮我检视一下scatter_nd_update_v2的kernel代码",
+          "expected_output": "检查UB分配、同步机制、边界条件等",
+          "should_trigger": true
+        },
+        {
+          "id": 2,
+          "name": "review-tiling-code",
+          "prompt": "审查tiling代码有没有问题",
+          "expected_output": "检查tiling参数计算、边界处理",
+          "should_trigger": true
+        },
+        {
+          "id": 3,
+          "name": "no-trigger-python-review",
+          "prompt": "帮我review一下这个Python脚本",
+          "expected_output": "不应该触发AscendC专用代码检视skill",
+          "should_trigger": false
+        }
+      ]
+    },
+    {
+      "skill_name": "doc-update",
+      "evals": [
+        {
+          "id": 1,
+          "name": "create-design-doc",
+          "prompt": "需要为scatter_nd_update_v2创建设计文档",
+          "expected_output": "生成DESIGN.md文档",
+          "should_trigger": true
+        },
+        {
+          "id": 2,
+          "name": "create-changelog",
+          "prompt": "我修复了一个bug，需要记录修改文档",
+          "expected_output": "生成CHANGELOG_*.md文档",
+          "should_trigger": true
+        },
+        {
+          "id": 3,
+          "name": "no-trigger-general-doc",
+          "prompt": "帮我写个README",
+          "expected_output": "不应该触发算子文档专用skill",
+          "should_trigger": false
+        }
+      ]
+    },
+    {
+      "skill_name": "git-commit",
+      "evals": [
+        {
+          "id": 1,
+          "name": "commit-code-changes",
+          "prompt": "代码改完了，帮我提交一下",
+          "expected_output": "检查变更、生成commit消息、提交代码",
+          "should_trigger": true
+        },
+        {
+          "id": 2,
+          "name": "commit-after-feature",
+          "prompt": "新功能开发完成，准备提交",
+          "expected_output": "执行git提交流程",
+          "should_trigger": true
+        },
+        {
+          "id": 3,
+          "name": "no-trigger-git-status",
+          "prompt": "查看一下git状态",
+          "expected_output": "只执行git status，不需要commit skill",
+          "should_trigger": false
+        }
+      ]
+    }
+  ]
+}

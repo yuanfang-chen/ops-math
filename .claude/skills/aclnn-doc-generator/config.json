@@ -1,0 +1,34 @@
+{
+  "default_mode": "ask",
+  "preserve_sections": [
+    "产品支持情况",
+    "调用示例"
+  ],
+  "output_path_detection": {
+    "code_patterns": [
+      "op_host/op_api/*.cpp",
+      "op_host/*.cpp"
+    ],
+    "doc_patterns": [
+      "docs/*.md",
+      "../docs/*.md"
+    ]
+  },
+  "data_type_mapping": {
+    "DT_FLOAT": "FLOAT",
+    "DT_FLOAT16": "FLOAT16",
+    "DT_INT8": "INT8",
+    "DT_INT16": "INT16",
+    "DT_INT32": "INT32",
+    "DT_INT64": "INT64",
+    "DT_UINT8": "UINT8",
+    "DT_UINT16": "UINT16",
+    "DT_UINT32": "UINT32",
+    "DT_UINT64": "UINT64",
+    "DT_BOOL": "BOOL",
+    "DT_DOUBLE": "DOUBLE",
+    "DT_COMPLEX64": "COMPLEX64",
+    "DT_COMPLEX128": "COMPLEX128",
+    "DT_BF16": "BFLOAT16"
+  }
+}

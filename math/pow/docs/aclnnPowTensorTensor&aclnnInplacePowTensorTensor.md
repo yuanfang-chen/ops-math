@@ -73,15 +73,15 @@ aclnnStatus aclnnInplacePowTensorTensor(
 
 - **参数说明**：
 
-  <table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
-  <col style="width: 154px">
+  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
+  <col style="width: 217px">
   <col style="width: 125px">
-  <col style="width: 213px">
-  <col style="width: 288px">
-  <col style="width: 333px">
-  <col style="width: 124px">
-  <col style="width: 138px">
-  <col style="width: 151px">
+  <col style="width: 247px">
+  <col style="width: 317px">
+  <col style="width: 233px">
+  <col style="width: 126px">
+  <col style="width: 144px">
+  <col style="width: 146px">
   </colgroup>
   <thead>
     <tr>
@@ -102,7 +102,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>self和exponent数据类型不支持同时为BOOL，shape需要与exponent满足broadcast关系。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、BOOL、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
-      <td>0-8</td>
+      <td>不大于8维</td>
       <td>√</td>
     </tr>
     <tr>
@@ -112,7 +112,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>self和exponent数据类型不支持同时为BOOL，shape需要与self满足broadcast关系。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT16、BOOL、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>不大于8维</td>
       <td>√</td>
     </tr>
     <tr>
@@ -122,7 +122,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <td>数据类型需要是self与exponent推导之后可转换的数据类型，shape需要是self与exponent broadcast之后的shape。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BOOL、INT16、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16、UINT16、UINT32、UINT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>不大于8维</td>
       <td>√</td>
     </tr>
     <tr>
@@ -156,14 +156,14 @@ aclnnStatus aclnnInplacePowTensorTensor(
 
   第一段接口完成入参校验，出现以下场景时报错：
 
-  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1148px"><colgroup>
   <col style="width: 286px">
   <col style="width: 123px">
-  <col style="width: 741px">
+  <col style="width: 739px">
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
+      <th>返回码</th>
       <th>错误码</th>
       <th>描述</th>
     </tr></thead>
@@ -195,12 +195,12 @@ aclnnStatus aclnnInplacePowTensorTensor(
 
 ## aclnnPowTensorTensor
 
-- **参数说明**：
+- **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
-  <col style="width: 168px">
-  <col style="width: 128px">
-  <col style="width: 854px">
+  <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
+  <col style="width: 173px">
+  <col style="width: 112px">
+  <col style="width: 668px">
   </colgroup>
   <thead>
     <tr>
@@ -217,7 +217,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
     <tr>
       <td>workspaceSize</td>
       <td>输入</td>
-      <td>在Device侧申请的workspace大小，由第一段接口aclnnInplaceExp2GetWorkspaceSize获取。</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnPowTensorTensorGetWorkspaceSize获取。</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -240,15 +240,15 @@ aclnnStatus aclnnInplacePowTensorTensor(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
-  <col style="width: 154px">
+  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
+  <col style="width: 217px">
   <col style="width: 125px">
-  <col style="width: 213px">
-  <col style="width: 288px">
-  <col style="width: 333px">
-  <col style="width: 124px">
-  <col style="width: 138px">
-  <col style="width: 151px">
+  <col style="width: 247px">
+  <col style="width: 317px">
+  <col style="width: 233px">
+  <col style="width: 126px">
+  <col style="width: 144px">
+  <col style="width: 146px">
   </colgroup>
   <thead>
     <tr>
@@ -263,23 +263,23 @@ aclnnStatus aclnnInplacePowTensorTensor(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>selfRef</td>
       <td>输入</td>
       <td>输入输出tensor，即公式中的输入x与输出out。</td>
-      <td>数据类型是self与exponent推导之后可转换的数据类型，shape需要与exponent满足broadcast关系。</td>
+      <td>数据类型是selfRef与exponent推导之后可转换的数据类型，shape需要与exponent满足broadcast关系。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、INT16、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>不大于8维</td>
       <td>√</td>
     </tr>
     <tr>
       <td>exponent</td>
       <td>输入</td>
       <td>公式中的输入exponent。</td>
-      <td>数据类型是self与exponent推导之后可转换的数据类型，shape需要与exponent满足broadcast关系。</td>
+      <td>数据类型是selfRef与exponent推导之后可转换的数据类型，shape需要与selfRef满足broadcast关系。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、INT16、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>不大于8维</td>
       <td>√</td>
     </tr>
     <tr>
@@ -377,7 +377,7 @@ aclnnStatus aclnnInplacePowTensorTensor(
       <tr>
         <td>workspaceSize</td>
         <td>输入</td>
-        <td>在Device侧申请的workspace大小，由第一段接口aclnnInplaceFmodTensorGetWorkspaceSize获取。</td>
+        <td>在Device侧申请的workspace大小，由第一段接口aclnnInplacePowTensorTensorGetWorkspaceSize获取。</td>
       </tr>
       <tr>
         <td>executor</td>
