@@ -2120,7 +2120,7 @@ collect2: error: ld returned 1 exit status
 
 **升级内容**:
 - 安装 CANN Toolkit 9.0.0-beta.1 (aarch64)
-- 配置环境变量：`source /usr/local/Ascend/cann/set_env.sh`
+- 配置环境变量：`source /home/developer/Ascend/cann/set_env.sh`
 - 验证 NPU 芯片：Ascend910B3
 
 ### UT 测试验证
