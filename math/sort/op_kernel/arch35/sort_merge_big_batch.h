@@ -110,7 +110,8 @@ private:
     // Queues and buffers for UB sorting
     TQue<QuePosition::VECIN, 1> inQueueX_;  // Single buffer is sufficient
     TQue<QuePosition::VECOUT, DOUBLE_BUFFER> outValueQueue_;
-    TQue<QuePosition::VECOUT, DOUBLE_BUFFER> outIdxQueue_;
+    TQue<QuePosition::VECOUT, DOUBLE_BUFFER> outIdxQueue_;      // For Extract output (uint32_t)
+    TQue<QuePosition::VECOUT, DOUBLE_BUFFER> outIdxInt64Queue_; // For int64 index output (only used when IndexType=int64_t)
     
     // Temp buffers for Sort API
     TBuf<TPosition::VECCALC> concatTmpBuf_;
@@ -192,7 +193,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
 
     
     // Calculate Phase 1 UB usage for verification
-    uint32_t phase1UbUsage = DOUBLE_BUFFER * alignUbFactor * sizeof(ValueType) +  // inQueueX_
+    uint32_t phase1UbUsage = alignUbFactor * sizeof(ValueType) +  // inQueueX_
                              sortBufferSize +  // concatTmpBuf_
                              sortBufferSize +  // sortTmpBuf_
                              sortStructBufferSize +  // sortedLocalTbuf_
@@ -231,11 +232,18 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
     // Load sort struct from cache, extract value and index to separate buffers
     pipe_->InitBuffer(mergeInQueue_, DOUBLE_BUFFER, mergeInBlockSize);  // Load sort struct
     pipe_->InitBuffer(outValueQueue_, DOUBLE_BUFFER, alignUbFactor * sizeof(ValueType));  // Extract value output
-    pipe_->InitBuffer(outIdxQueue_, DOUBLE_BUFFER, alignUbFactor * sizeof(uint32_t));  // Extract index output
+    pipe_->InitBuffer(outIdxQueue_, DOUBLE_BUFFER, alignUbFactor * sizeof(uint32_t));  // Extract index output (uint32_t)
+    // For int64 index output, need separate queue for Cast result
+    uint32_t idxInt64BufferSize = 0;
+    if constexpr (IsSameType<int64_t, IndexType>::value) {
+        idxInt64BufferSize = DOUBLE_BUFFER * alignUbFactor * sizeof(int64_t);
+        pipe_->InitBuffer(outIdxInt64Queue_, DOUBLE_BUFFER, alignUbFactor * sizeof(int64_t));
+    }
     
     uint32_t phase3UbUsage = DOUBLE_BUFFER * mergeInBlockSize +
                              DOUBLE_BUFFER * alignUbFactor * sizeof(ValueType) +
-                             DOUBLE_BUFFER * alignUbFactor * sizeof(uint32_t);
+                             DOUBLE_BUFFER * alignUbFactor * sizeof(uint32_t) +
+                             idxInt64BufferSize;
 
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
         ExtractAndCopyOut(batchIdx, resultRegion);
@@ -680,21 +688,35 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Extra
         DataCopyPad(outValueGm_[outputOffset + elemProcessed], valueLocal, outCopyParams);
 
         // Handle int32 vs int64 index output
-        // Note: indexLocal is uint32_t, need to reinterpret/cast to match IndexType (int32_t or int64_t)
+        // Cast index to int32_t first (uint32_t and int32_t are bitwise identical)
+        LocalTensor<int32_t> indexLocalInt32 = indexLocal.template ReinterpretCast<int32_t>();
+        
         if constexpr (IsSameType<int64_t, IndexType>::value) {
-            // Cast uint32_t to int64_t
-            LocalTensor<int64_t> indexLocalInt64 = indexLocal.template ReinterpretCast<int64_t>();
-            Cast(indexLocalInt64, indexLocal.template ReinterpretCast<int32_t>(), RoundMode::CAST_NONE, elemCount);
+            // For int64 output: Cast uint32_t to int64_t
+            // Need to align element count for Cast API (32-byte aligned)
+            uint32_t alignedElemCount = GetSortLen(elemCount);
+            
+            // Allocate int64 buffer from dedicated queue
+            LocalTensor<int64_t> indexLocalInt64 = outIdxInt64Queue_.AllocTensor<int64_t>();
+            
+            // Cast from int32_t to int64_t
+            Cast(indexLocalInt64, indexLocalInt32, RoundMode::CAST_NONE, alignedElemCount);
+            
+            // EnQue/DeQue synchronization pattern (matching reference code)
+            outIdxInt64Queue_.EnQue(indexLocalInt64);
+            indexLocalInt64 = outIdxInt64Queue_.DeQue<int64_t>();
+            
             outCopyParams.blockLen = elemCount * sizeof(int64_t);
             DataCopyPad(outIdxGm_[outputOffset + elemProcessed], indexLocalInt64, outCopyParams);
+            outIdxInt64Queue_.FreeTensor(indexLocalInt64);
         } else {
-            // IndexType = int32_t, reinterpret uint32_t to int32_t (bitwise identical)
+            // IndexType = int32_t, use directly
             outCopyParams.blockLen = elemCount * sizeof(int32_t);
-            DataCopyPad(outIdxGm_[outputOffset + elemProcessed], indexLocal.template ReinterpretCast<int32_t>(), outCopyParams);
+            DataCopyPad(outIdxGm_[outputOffset + elemProcessed], indexLocalInt32, outCopyParams);
         }
+        outIdxQueue_.FreeTensor(indexLocal);
 
         outValueQueue_.FreeTensor(valueLocal);
-        outIdxQueue_.FreeTensor(indexLocal);
 
         // Update offsets for next chunk
         elemProcessed += elemCount;
