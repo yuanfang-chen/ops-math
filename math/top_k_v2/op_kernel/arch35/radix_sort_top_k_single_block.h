@@ -71,6 +71,8 @@ __aicore__ inline void RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS
     this->tPipe_->InitBuffer(this->inputXQue_, 1, batchNumInUb_ * ROUND_UP_AGLIN(this->numTileData_) * sizeof(T));
     this->tPipe_->InitBuffer(this->valuesQue_, 1, batchNumInUb_ * ROUND_UP_AGLIN(this->k_ * sizeof(T)));
     this->tPipe_->InitBuffer(this->indicesQue_, 1, batchNumInUb_ * ROUND_UP_AGLIN(this->k_ * sizeof(T_INDEX_TO)));
+    this->tPipe_->InitBuffer(this->valuesTmpQue_, 1, ROUND_UP_AGLIN(this->lastAxisNum_ * sizeof(T)));
+ 	this->tPipe_->InitBuffer(this->indicesTmpQue_, 1, ROUND_UP_AGLIN(this->lastAxisNum_ * sizeof(T_INDEX_TO)));
     this->tPipe_->InitBuffer(this->indicesOutTbuf_, batchNumInUb_ * ROUND_UP_AGLIN(this->k_ * sizeof(int32_t)));
     this->tPipe_->InitBuffer(this->topKApiTmpTBuf_, ROUND_UP_AGLIN(this->topKApiTmpSize_));
 }
@@ -138,36 +140,25 @@ __aicore__ inline void RadixSortTopKSingleBlock<T, UNSIGNED_TYPE, IS_LARGEST, IS
 
     CopyIn(loopOffset + tileOffset, this->numTileData_, parallelBatchNum);
     AscendC::LocalTensor<T> xLocal = this->inputXQue_.template DeQue<T>();
-    LocalTensor<bool> emptyFinishLocal;
-    TopkTiling emptyTopkTiling;
     uint32_t aglinNum = ROUND_UP_AGLIN(this->numTileData_);
     uint32_t aglinValuesOffset = ROUND_UP_AGLIN(this->k_ * sizeof(T)) / sizeof(T);
     uint32_t aglinIndicesOffset = ROUND_UP_AGLIN(this->k_ * sizeof(int32_t)) / sizeof(int32_t);
-    TopKInfo topKInfo;
-    topKInfo.outter = 1;
-    topKInfo.inner = aglinNum;
-    topKInfo.n = this->numTileData_;
     
     AscendC::LocalTensor<T> valuesLocal = this->valuesQue_.template AllocTensor<T>();
     AscendC::LocalTensor<T_INDEX_TO> indicesLocal = this->indicesQue_.template AllocTensor<T_INDEX_TO>();
+    AscendC::LocalTensor<T> valuesTmpLocal = this->valuesTmpQue_.template AllocTensor<T>();
+ 	AscendC::LocalTensor<uint32_t> indicesTmpLocal = this->indicesTmpQue_.template AllocTensor<uint32_t>();
     AscendC::LocalTensor<uint8_t> tmpBuffer = this->topKApiTmpTBuf_.template Get<uint8_t>();
 
-    static constexpr TopKConfig topkConfig{TopKAlgo::RADIX_SELECT, TopKOrder::UNSET, IS_SORT};
     bool needsCast = IsSameType<T_INDEX_TO, int64_t>::value;
     AscendC::LocalTensor<int32_t> indicesOutTmp = needsCast ? this->indicesOutTbuf_.template AllocTensor<int32_t>() :
                                                               indicesLocal.template ReinterpretCast<int32_t>();
+
+    static constexpr AscendC::SortConfig config = {AscendC::SortType::RADIX_SORT, IS_LARGEST};
     for (int16_t i = 0; i < parallelBatchNum; i++) {
-        AscendC::TopK<T, false, false, false, TopKMode::TOPK_NORMAL, topkConfig>(
-                valuesLocal[i * aglinValuesOffset],
-                indicesOutTmp[i * aglinIndicesOffset],
-                xLocal[i * aglinNum],
-                this->srcIndexLocal,
-                emptyFinishLocal,
-                tmpBuffer,
-                static_cast<int32_t>(this->k_),
-                emptyTopkTiling,
-                topKInfo,
-                IS_LARGEST);
+        AscendC::Sort<T, false, config>(valuesTmpLocal, indicesTmpLocal, xLocal[i * aglinNum], tmpBuffer, static_cast<uint32_t>(this->lastAxisNum_));
+        AscendC::Copy(valuesLocal[i * aglinValuesOffset], valuesTmpLocal, static_cast<uint32_t>(this->k_));
+        AscendC::Copy(indicesOutTmp[i * aglinIndicesOffset], indicesTmpLocal.template ReinterpretCast<int32_t>(), static_cast<uint32_t>(this->k_));
     }
     if (needsCast) {
         AscendC::Cast(indicesLocal, indicesOutTmp, RoundMode::CAST_NONE,
