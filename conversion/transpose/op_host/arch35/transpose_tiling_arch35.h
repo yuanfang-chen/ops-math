@@ -113,6 +113,7 @@ enum class SplitMode : int64_t
     N_LAST_TRANSPOSE = 10004, // nLast transpose and last axis bigger than cacheLine
     BIG_DIM = 10005,          // dim bigger than 5 and last transpose
     GATHER_TRANSPOSE = 10006, // transpose with gather
+    VCONV_TRANSPOSE = 10007,
     NDDMA_BASE = 90000        // nddma base key and not a real used key
 };
 
