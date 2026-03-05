@@ -37,6 +37,23 @@ function(kernel_src_copy)
       endif()
     endif()
   endforeach()
+
+  # common install
+  add_custom_target(
+    atvoss_src_copy
+    COMMAND
+      ${CMAKE_COMMAND} -E make_directory ${KNCPY_DST_DIR}/common
+    COMMAND
+      bash -c "cp -r ${OPBASE_SOURCE_PATH}/pkg_inc/op_common/atvoss ${KNCPY_DST_DIR}/common"
+    COMMAND
+      bash -c "cp -r ${OPBASE_SOURCE_PATH}/pkg_inc/op_common/op_kernel ${KNCPY_DST_DIR}/common"
+    VERBATIM
+  )
+  add_dependencies(${KNCPY_TARGET} atvoss_src_copy)
+  if(ENABLE_PACKAGE)
+    install(DIRECTORY ${OPBASE_SOURCE_PATH}/pkg_inc/op_common/atvoss DESTINATION ${IMPL_INSTALL_DIR}/common)
+    install(DIRECTORY ${OPBASE_SOURCE_PATH}/pkg_inc/op_common/op_kernel DESTINATION ${IMPL_INSTALL_DIR}/common)
+  endif()
 endfunction()
 
 
@@ -344,7 +361,7 @@ function(prepare_compile_from_config)
     COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_opc_gen_task.sh
             ${CONFCMP_OP_TYPE}
             ${CONFCMP_COMPUTE_UNIT}
-            ${CONFCMP_OUT_DIR}/bin ${ENABLE_MSSANITIZER} ${CMAKE_BUILD_TYPE} ${ENABLE_OOM} ${ENABLE_DUMP_CCE} bisheng_flags=${BISHENG_FLAGS} kernel_template_input=${KERNEL_TEMPLATE_INPUT}
+            ${CONFCMP_OUT_DIR}/bin ${ENABLE_MSSANITIZER} ${CMAKE_BUILD_TYPE} ${ENABLE_OOM} ${ENABLE_DUMP_CCE} bisheng_flags=${BISHENG_FLAGS} "kernel_template_input='${KERNEL_TEMPLATE_INPUT}'"
     WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
     DEPENDS ${ASCEND_KERNEL_CONF_DST}/aic-${CONFCMP_COMPUTE_UNIT}-ops-info.ini
             ascendc_kernel_src_copy
@@ -377,21 +394,25 @@ function(prepare_compile_from_config)
       DIRECTORY ${CONFCMP_OUT_DIR}/bin/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}
       DESTINATION ${_KERNEL_BIN_INSTALL_DIR}
       OPTIONAL
+      FILE_PERMISSIONS OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
       )
     install(
       FILES ${CONFCMP_OUT_DIR}/bin/config/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}.json
       DESTINATION ${_KERNEL_CONFIG_INSTALL_DIR}
       OPTIONAL
+      PERMISSIONS OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
       )
     install(
       DIRECTORY ${CONFCMP_OUT_DIR}/bin/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}_apt
       DESTINATION ${_KERNEL_BIN_INSTALL_DIR}
       OPTIONAL
+      FILE_PERMISSIONS OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
       )
     install(
       FILES ${CONFCMP_OUT_DIR}/bin/config/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}_apt.json
       DESTINATION ${_KERNEL_CONFIG_INSTALL_DIR}
       OPTIONAL
+      PERMISSIONS OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
       )
   endif()
 endfunction()
@@ -470,6 +491,7 @@ function(gen_binary_info_config_json)
       FILES ${GENBIN_INFOCFG_BIN_DIR}/bin/config/${GENBIN_INFOCFG_COMPUTE_UNIT}/binary_info_config.json
       DESTINATION ${_KERNEL_CONFIG_INSTALL_DIR}
       OPTIONAL
+      PERMISSIONS OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
       )
   endif()
 endfunction()

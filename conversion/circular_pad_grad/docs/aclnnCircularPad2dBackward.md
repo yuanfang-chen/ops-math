@@ -31,34 +31,34 @@
 
 ```cpp
 aclnnStatus aclnnCircularPad2dBackwardGetWorkspaceSize(
-  const aclTensor*   gradOutput, 
-  const aclTensor*   self, 
-  const aclIntArray* padding, 
-  aclTensor*         gradInput, 
-  uint64_t*          workspaceSize, 
-  aclOpExecutor**    executor)
+    const aclTensor*   gradOutput, 
+    const aclTensor*   self, 
+    const aclIntArray* padding, 
+    aclTensor*         gradInput, 
+    uint64_t*          workspaceSize, 
+    aclOpExecutor**    executor)
 ```
 
 ```cpp
 aclnnStatus aclnnCircularPad2dBackward(
-  void*          workspace, 
-  uint64_t       workspaceSize, 
-  aclOpExecutor* executor, 
-  aclrtStream    stream)
+    void*          workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor* executor, 
+    aclrtStream    stream)
 ```
 
 ## aclnnCircularPad2dBackwardGetWorkspaceSize
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1584px"><colgroup>
-  <col style="width: 128px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
   <col style="width: 120px">
-  <col style="width: 267px">
-  <col style="width: 339px">
-  <col style="width: 320px">
-  <col style="width: 123px">
-  <col style="width: 160px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -70,11 +70,11 @@ aclnnStatus aclnnCircularPad2dBackward(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>gradOutput</td>
+      <td>gradOutput（aclTensor*）</td>
       <td>输入</td>
       <td>反向时输入的梯度数据。</td>
       <td>shape维度需要与self和gradInput一致，shape需要与circular_pad2d正向传播的output一致。</td>
@@ -84,7 +84,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>√</td>
     </tr>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>正向时待填充的原输入数据。</td>
       <td>shape维度需要与gradOutput和gradInput一致，shape与gradInput一致。</td>
@@ -94,17 +94,17 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>√</td>
     </tr>
     <tr>
-      <td>padding</td>
+      <td>padding（aclIntArray*）</td>
       <td>输入</td>
       <td>正向时填充的维度。</td>
       <td><ul><li>数据格式长度为4，数值依次代表左右上下需要填充的值。</li><li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</li></ul></td>
       <td>INT64</td>
       <td>ND</td>
-      <td>1</td>
+      <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>gradInput</td>
+      <td>gradInput（aclTensor*）</td>
       <td>输出</td>
       <td>反向时输出的梯度数据。</td>
       <td>-</td>
@@ -114,7 +114,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -124,7 +124,7 @@ aclnnStatus aclnnCircularPad2dBackward(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -140,10 +140,10 @@ aclnnStatus aclnnCircularPad2dBackward(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
    第一段接口完成入参校验，出现以下场景时报错：
-  <table style="undefined;table-layout: fixed; width: 1218px"><colgroup>
-  <col style="width: 329px">
-  <col style="width: 234px">
-  <col style="width: 655px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
   </colgroup>
   <thead>
     <tr>
@@ -181,10 +181,10 @@ aclnnStatus aclnnCircularPad2dBackward(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1111px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 714px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>
