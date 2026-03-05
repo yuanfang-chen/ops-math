@@ -16,6 +16,14 @@ import os
 import numpy as np
 import re
 
+try:
+    from ml_dtypes import bfloat16
+    BF16_DTYPE = bfloat16
+    BF16_AVAILABLE = True
+except ImportError:
+    BF16_DTYPE = None
+    BF16_AVAILABLE = False
+
 
 def parse_str_to_shape_list(shape_str):
     shape_str = shape_str.strip('(').strip(')')
@@ -82,12 +90,17 @@ def my_apply_adamw_reference(var, grad, exp_avg, exp_avg_sq,
 
 
 def gen_data_and_golden(shape_str, d_type="float32"):
-    d_type_dict = {
-        "float32": np.float32,
-        "float16": np.float16,
-        "bfloat16": np.float32  # 使用 FP32 模拟 BF16
-    }
-    np_type = d_type_dict[d_type]
+    if d_type == "float32":
+        np_type = np.float32
+    elif d_type == "float16":
+        np_type = np.float16
+    elif d_type == "bfloat16":
+        if BF16_AVAILABLE:
+            np_type = BF16_DTYPE
+        else:
+            raise RuntimeError("bfloat16 requires ml_dtypes package")
+    else:
+        raise ValueError(f"Unsupported dtype: {d_type}")
     shape = parse_str_to_shape_list(shape_str)
     size = int(np.prod(shape))
     

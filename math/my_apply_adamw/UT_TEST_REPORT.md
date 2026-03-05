@@ -305,5 +305,121 @@ make[3]: *** [tests/ut/op_kernel/CMakeFiles/math_op_kernel_ut_ascend910B1.dir/bu
 
 ---
 
-**报告生成时间**: 2026-03-04 19:35:00  
-**报告生成者**: CANNBot (Ascend C Operator Developer Agent)
+## 七、BF16 UT 测试修复（2026-03-05）
+
+### 7.1 问题分析
+
+**原始问题**：
+- BF16 UT 测试失败
+- 错误信息：buffer 配置错误
+
+**根本原因**：
+1. **数据生成脚本问题**：
+   - `gen_data.py` 使用 `np.float32` 模拟 BF16（4 bytes）
+   - 应该使用真正的 BF16 数据类型（2 bytes）
+   - 导致数据大小不匹配
+
+2. **数据比较脚本问题**：
+   - `compare_data.py` 同样使用 `np.float32` 读取 BF16 数据
+   - 数据类型解析错误
+
+### 7.2 修复内容
+
+#### 修复 1：gen_data.py
+
+**文件路径**：`math/my_apply_adamw/tests/ut/op_kernel/my_apply_adamw_data/gen_data.py`
+
+**修改前**：
+```python
+d_type_dict = {
+    "float32": np.float32,
+    "float16": np.float16,
+    "bfloat16": np.float32  # 错误：使用 FP32 模拟 BF16
+}
+```
+
+**修改后**：
+```python
+try:
+    from ml_dtypes import bfloat16
+    BF16_DTYPE = bfloat16
+    BF16_AVAILABLE = True
+except ImportError:
+    BF16_DTYPE = None
+    BF16_AVAILABLE = False
+
+def gen_data_and_golden(shape_str, d_type="float32"):
+    if d_type == "bfloat16":
+        if BF16_AVAILABLE:
+            np_type = BF16_DTYPE  # 使用真正的 BF16 类型（2 bytes）
+        else:
+            raise RuntimeError("bfloat16 requires ml_dtypes package")
+```
+
+**验证结果**：
+```bash
+$ python3 gen_data.py "(8, 4, 4, 4)" "bfloat16"
+Generated data for shape [8 4 4 4], dtype bfloat16
+  Input size: 4096 bytes   # 正确：512 elements × 2 bytes × 4 tensors = 4096
+  Golden size: 3072 bytes  # 正确：512 elements × 2 bytes × 3 tensors = 3072
+```
+
+#### 修复 2：compare_data.py
+
+**文件路径**：`math/my_apply_adamw/tests/ut/op_kernel/my_apply_adamw_data/compare_data.py`
+
+**修改内容**：同样使用 `ml_dtypes.bfloat16` 进行数据比较
+
+### 7.3 BF16 数据类型验证
+
+**BF16 特性**：
+```python
+from ml_dtypes import bfloat16
+import numpy as np
+
+data = np.array([1.5, 2.5, 3.5], dtype=bfloat16)
+print(f'BF16 dtype: {data.dtype}')        # bfloat16
+print(f'BF16 itemsize: {data.itemsize}')  # 2 bytes
+print(f'BF16 nbytes: {data.nbytes}')      # 6 bytes (3 elements × 2 bytes)
+```
+
+**数据大小对比**：
+| 数据类型 | 字节数/元素 | 512元素总大小 |
+|---------|-----------|-------------|
+| FP32    | 4 bytes   | 2048 bytes  |
+| FP16    | 2 bytes   | 1024 bytes  |
+| BF16    | 2 bytes   | 1024 bytes  |
+
+### 7.4 修复后的测试状态
+
+| 测试类型 | FP32 | FP16 | BF16 | 说明 |
+|---------|------|------|------|------|
+| **Kernel UT 代码** | ✅ 完成 | ✅ 完成 | ✅ 完成 | 代码已完成 |
+| **Kernel UT 编译** | ❌ 环境问题 | ❌ 环境问题 | ❌ 环境问题 | 缺少仿真器库 |
+| **Host UT** | ✅ PASS | ✅ PASS | ✅ PASS | 21/21 通过 |
+| **ST 测试** | ✅ PASS | 待验证 | 待验证 | 需真实 NPU |
+
+### 7.5 Kernel UT 环境问题
+
+**错误信息**：
+```
+[100%] Linking CXX executable math_op_kernel_ut_ascend910B1
+/usr/bin/ld: cannot find -lpem_davinci
+collect2: error: ld returned 1 exit status
+```
+
+**原因分析**：
+- 缺少 Ascend910B1 的 CPU 仿真器库（`libpem_davinci`）
+- CANN 9.0.0 安装包中未包含该仿真器
+- Simulator 目录仅支持 KirinX90 和 Kirin9030
+
+**临时解决方案**：
+- 使用真实 NPU 进行 ST 测试验证
+
+**长期解决方案**：
+- 安装包含 Ascend910B1 仿真器的完整 CANN Toolkit
+
+---
+
+**报告更新时间**: 2026-03-05 16:45:00  
+**报告更新者**: CANNBot (Ascend C Operator Developer Agent)

@@ -16,15 +16,28 @@ import numpy as np
 import glob
 import os
 
+try:
+    from ml_dtypes import bfloat16
+    BF16_DTYPE = bfloat16
+    BF16_AVAILABLE = True
+except ImportError:
+    BF16_DTYPE = None
+    BF16_AVAILABLE = False
+
 curr_dir = os.path.dirname(os.path.realpath(__file__))
 
 def compare_data(golden_file_lists, output_file_lists, d_type, shape):
-    d_type_dict = {
-        "float32": np.float32,
-        "float16": np.float16,
-        "bfloat16": np.float32  # 使用 FP32 模拟 BF16
-    }
-    np_dtype = d_type_dict[d_type]
+    if d_type == "float32":
+        np_dtype = np.float32
+    elif d_type == "float16":
+        np_dtype = np.float16
+    elif d_type == "bfloat16":
+        if BF16_AVAILABLE:
+            np_dtype = BF16_DTYPE
+        else:
+            raise RuntimeError("bfloat16 requires ml_dtypes package")
+    else:
+        raise ValueError(f"Unsupported dtype: {d_type}")
     
     # 精度阈值
     rtol_dict = {

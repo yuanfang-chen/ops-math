@@ -163,10 +163,10 @@ cd build/bin
 
 ```bash
 # 进入 ST 测试目录
-cd tests/st/aclnn
+cd tests/st
 
 # 运行 L0 级别测试
-python3 aclnn_test.py --csv ../../docs/MyApplyAdamw-testcase-20260303_170539.csv --level L0
+python3 aclnn_test.py --csv result/MyApplyAdamw-testcase-20260304.csv --level L0
 
 # 运行指定用例
 python3 aclnn_test.py --csv testcases.csv --case OP-MyApplyAdamw-L0-001
@@ -177,7 +177,7 @@ python3 aclnn_test.py --csv testcases.csv --level L0 --timeout 60
 
 ### 测试用例文件
 
-- **CSV**: `docs/MyApplyAdamw-testcase-20260303_170539.csv`（163 个用例）
+- **CSV**: `result/MyApplyAdamw-testcase-20260304.csv`（30 个用例）
 - **源码**: `tests/st/aclnn/test_aclnn_my_apply_adamw.cpp`
 
 ### 精度标准
