@@ -2108,3 +2108,149 @@ collect2: error: ld returned 1 exit status
 
 *更新时间: 2026-03-04 19:45:00*
 *当前阶段: Ascend950 清理完成，UT 测试记录完成*
+
+---
+
+## CANN Toolkit 升级与 UT 精度验证（2026-03-05）
+
+**开始时间**: 2026-03-05 14:30:00
+**完成时间**: 2026-03-05 16:00:00
+
+### 环境升级
+
+**升级内容**:
+- 安装 CANN Toolkit 9.0.0-beta.1 (aarch64)
+- 配置环境变量：`source /usr/local/Ascend/cann/set_env.sh`
+- 验证 NPU 芯片：Ascend910B3
+
+### UT 测试验证
+
+**测试命令**:
+```bash
+cd ops-math
+bash build.sh -u --ops=my_apply_adamw --soc=ascend910b --noexec
+cd build/tests/ut/op_kernel
+./math_op_kernel_ut_ascend910B1 --gtest_filter="MyApplyAdamwTest.*"
+```
+
+**初步测试结果**: ❌ 精度失败
+
+| 测试 | 状态 | 最大相对误差 |
+|-----|------|-------------|
+| FP32 | ❌ FAIL | 2.46 |
+| FP16 | ❌ FAIL | 9.69e-01 |
+| BF16 | ❌ FAIL | buffer配置错误 |
+
+### 问题根因分析
+
+**症状**:
+- var 输出存在大误差
+- exp_avg 和 exp_avg_sq 精度正常
+
+**根本原因**: **AdamW 权重衰减公式顺序错误**
+
+**修复前（错误）**:
+```
+// 先更新动量
+exp_avg = beta1 * exp_avg + (1 - beta1) * grad
+exp_avg_sq = beta2 * exp_avg_sq + (1 - beta2) * grad^2
+
+// 计算更新项（错误的权重衰减方式）
+update = exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var
+var = var - stepSize * update
+```
+
+**修复后（正确，PyTorch 标准）**:
+```
+// Step 1: 权重衰减（解耦机制，必须先做）
+var = var - lr * wd * var
+
+// Step 2: 动量更新
+exp_avg = beta1 * exp_avg + (1 - beta1) * grad
+exp_avg_sq = beta2 * exp_avg_sq + (1 - beta2) * grad^2
+
+// Step 3: 偏差修正
+exp_avg_hat = exp_avg / bias_correction1
+exp_avg_sq_hat = exp_avg_sq / bias_correction2
+
+// Step 4: 参数更新
+var = var - stepSize * exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps)
+```
+
+### 修复内容
+
+**修改文件**: `op_kernel/my_apply_adamw.h`
+
+**FP32 模式修复**:
+```cpp
+// Step 2: 权重衰减（AdamW 解耦机制，必须先做）
+// var = var - lr * wd * var
+Muls(tmp1, varLocal, lr_ * wd_, currentNum);
+Sub(varOutLocal, varLocal, tmp1, currentNum);
+
+// Step 3: 偏差修正
+Muls(tmp8, expAvgOutLocal, invBiasCorrection1_, currentNum);
+Muls(tmp10, expAvgSqOutLocal, invBiasCorrection2_, currentNum);
+
+// Step 4: 参数更新
+Sqrt(tmp5, tmp10, currentNum);
+Adds(tmp5, tmp5, eps_, currentNum);
+Div(tmp6, tmp8, tmp5, currentNum);
+Muls(tmp6, tmp6, stepSize_, currentNum);
+Sub(varOutLocal, varOutLocal, tmp6, currentNum);
+```
+
+**FP16/BF16 模式同步修复**
+
+**测试用例修复**:
+- 添加 `invBiasCorrection1` 字段设置
+- 修复数据文件路径
+- 修复 blockFactor 配置（确保 numBlocks <= 24）
+
+### 修复后验证结果
+
+| 测试 | 状态 | 最大相对误差 |
+|-----|------|-------------|
+| **FP32** | ✅ PASS | 4.00e-05 |
+| **FP16** | ✅ PASS | 0.00e+00 |
+| **BF16** | ❌ FAIL | buffer配置错误 |
+
+**BF16 问题**: 测试用例内存大小计算错误，需要单独修复。
+
+### 关键经验总结
+
+#### 1. AdamW 权重衰减的正确理解
+
+**Adam vs AdamW 的关键区别**:
+- Adam: 权重衰减加到梯度上（`grad = grad + wd * var`）
+- AdamW: 权重衰减直接作用于参数（`var = var - lr * wd * var`）
+
+**AdamW 的正确顺序**:
+1. **先做权重衰减**（解耦机制的核心）
+2. 更新动量
+3. 偏差修正
+4. 参数更新
+
+**错误理解**:
+- 将权重衰减合并到更新项中
+- 权重衰减在参数更新之后执行
+
+#### 2. UT 测试配置要点
+
+**blockFactor 配置**:
+- Ascend910B 最大核数为 24
+- numBlocks = (totalElements + blockFactor - 1) / blockFactor
+- 必须确保 numBlocks <= 24
+
+**数据文件路径**:
+- UT 从 build 目录执行
+- 需要正确计算相对路径
+
+**Tiling 参数完整性**:
+- 所有偏差修正系数需要在 Host 侧预计算
+- 传递到 Device 侧使用
+
+---
+
+*更新时间: 2026-03-05 16:00:00*
+*当前状态: FP32/FP16 UT 测试通过，BF16 待修复*

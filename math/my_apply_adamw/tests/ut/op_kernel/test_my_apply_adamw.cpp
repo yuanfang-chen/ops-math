@@ -95,6 +95,7 @@ TEST_F(MyApplyAdamwTest, test_fp32_basic)
     float biasCorrection1 = 1.0f - std::pow(0.9f, step);
     float biasCorrection2 = 1.0f - std::pow(0.999f, step);
     tilingData->stepSize = 1e-3f / biasCorrection1;
+    tilingData->invBiasCorrection1 = 1.0f / biasCorrection1;
     tilingData->invBiasCorrection2 = 1.0f / biasCorrection2;
     
     // 设置 TilingKey（FP32 模式）
@@ -185,6 +186,7 @@ TEST_F(MyApplyAdamwTest, test_fp16_basic)
     float biasCorrection1 = 1.0f - std::pow(0.9f, step);
     float biasCorrection2 = 1.0f - std::pow(0.999f, step);
     tilingData->stepSize = 1e-3f / biasCorrection1;
+    tilingData->invBiasCorrection1 = 1.0f / biasCorrection1;
     tilingData->invBiasCorrection2 = 1.0f / biasCorrection2;
     
     // 设置 TilingKey（FP16 模式）
@@ -271,6 +273,7 @@ TEST_F(MyApplyAdamwTest, test_bf16_basic)
     float biasCorrection1 = 1.0f - std::pow(0.9f, step);
     float biasCorrection2 = 1.0f - std::pow(0.999f, step);
     tilingData->stepSize = 1e-3f / biasCorrection1;
+    tilingData->invBiasCorrection1 = 1.0f / biasCorrection1;
     tilingData->invBiasCorrection2 = 1.0f / biasCorrection2;
     
     // 设置 TilingKey（BF16 模式）

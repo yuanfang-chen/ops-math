@@ -254,22 +254,24 @@ __aicore__ inline void MyApplyAdamw<T>::Compute(int64_t currentNum)
         Muls(tmp4, tmp3, 1.0f - beta2_, currentNum);
         Add(expAvgSqOutLocal, tmp9, tmp4, currentNum);
         
-        // Step 2: 偏差修正 + 参数更新（AdamW 解耦权重衰减）
+        // Step 2: 权重衰减（AdamW 解耦机制，必须先做）
+        // var = var - lr * wd * var
+        Muls(tmp1, varLocal, lr_ * wd_, currentNum);  // lr * wd * var
+        Sub(varOutLocal, varLocal, tmp1, currentNum);  // var = var - lr * wd * var
+        
+        // Step 3: 偏差修正
         // exp_avg_hat = exp_avg / biasCorrection1
         // exp_avg_sq_hat = exp_avg_sq / biasCorrection2
         Muls(tmp8, expAvgOutLocal, invBiasCorrection1_, currentNum);  // exp_avg_hat
         Muls(tmp10, expAvgSqOutLocal, invBiasCorrection2_, currentNum);  // exp_avg_sq_hat
         
-        // 计算更新项: update = exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var
+        // Step 4: 参数更新
+        // var = var - step_size * exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps)
         Sqrt(tmp5, tmp10, currentNum);  // sqrt(v_hat)
         Adds(tmp5, tmp5, eps_, currentNum);  // sqrt(v_hat) + eps
         Div(tmp6, tmp8, tmp5, currentNum);  // m_hat / (sqrt(v_hat) + eps)
-        Muls(tmp1, varLocal, wd_, currentNum);  // wd * var
-        Add(tmp7, tmp6, tmp1, currentNum);  // update = m_hat/(sqrt(v_hat)+eps) + wd*var
-        
-        // var = var - stepSize * update
-        Muls(tmp7, tmp7, stepSize_, currentNum);  // stepSize * update
-        Sub(varOutLocal, varLocal, tmp7, currentNum);  // var = var - stepSize * update
+        Muls(tmp6, tmp6, stepSize_, currentNum);  // step_size * m_hat / (sqrt(v_hat) + eps)
+        Sub(varOutLocal, varOutLocal, tmp6, currentNum);  // var = var - step_size * update
     }
     // FP16/BF16 模式：转 FP32 计算
     // AdamW 正确公式: var = var - stepSize * (exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var)
@@ -310,22 +312,24 @@ __aicore__ inline void MyApplyAdamw<T>::Compute(int64_t currentNum)
         Muls(tmp4, tmp3, 1.0f - beta2_, currentNum);
         Add(expAvgSqFp32, tmp9, tmp4, currentNum);
         
-        // Step 2: 偏差修正 + 参数更新（AdamW 解耦权重衰减）
+        // Step 2: 权重衰减（AdamW 解耦机制，必须先做）
+        // var = var - lr * wd * var
+        Muls(tmp1, varFp32, lr_ * wd_, currentNum);  // lr * wd * var
+        Sub(varFp32, varFp32, tmp1, currentNum);  // var = var - lr * wd * var
+        
+        // Step 3: 偏差修正
         // exp_avg_hat = exp_avg / biasCorrection1
         // exp_avg_sq_hat = exp_avg_sq / biasCorrection2
         Muls(tmp8, expAvgFp32, invBiasCorrection1_, currentNum);  // exp_avg_hat
         Muls(tmp10, expAvgSqFp32, invBiasCorrection2_, currentNum);  // exp_avg_sq_hat
         
-        // 计算更新项: update = exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps) + wd * var
+        // Step 4: 参数更新
+        // var = var - step_size * exp_avg_hat / (sqrt(exp_avg_sq_hat) + eps)
         Sqrt(tmp5, tmp10, currentNum);  // sqrt(v_hat)
         Adds(tmp5, tmp5, eps_, currentNum);  // sqrt(v_hat) + eps
         Div(tmp6, tmp8, tmp5, currentNum);  // m_hat / (sqrt(v_hat) + eps)
-        Muls(tmp1, varFp32, wd_, currentNum);  // wd * var
-        Add(tmp7, tmp6, tmp1, currentNum);  // update = m_hat/(sqrt(v_hat)+eps) + wd*var
-        
-        // var = var - stepSize * update
-        Muls(tmp7, tmp7, stepSize_, currentNum);  // stepSize * update
-        Sub(varFp32, varFp32, tmp7, currentNum);  // var = var - stepSize * update
+        Muls(tmp6, tmp6, stepSize_, currentNum);  // step_size * m_hat / (sqrt(v_hat) + eps)
+        Sub(varFp32, varFp32, tmp6, currentNum);  // var = var - step_size * update
         
         // Step 3: 转换回原类型
         Cast(varOutLocal, varFp32, RoundMode::CAST_ROUND, currentNum);
