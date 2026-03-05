@@ -73,15 +73,15 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
-  <col style="width: 154px">
+  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
+  <col style="width: 217px">
   <col style="width: 125px">
-  <col style="width: 213px">
-  <col style="width: 288px">
-  <col style="width: 333px">
-  <col style="width: 124px">
-  <col style="width: 138px">
-  <col style="width: 151px">
+  <col style="width: 247px">
+  <col style="width: 317px">
+  <col style="width: 233px">
+  <col style="width: 126px">
+  <col style="width: 144px">
+  <col style="width: 146px">
   </colgroup>
   <thead>
     <tr>
@@ -102,7 +102,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>数据类型需要是与exponent的数据类型推导之后可转换的数据类型。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、BOOL、UINT8、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>不大于8维</td>
       <td>√</td>
     </tr>
     <tr>
@@ -119,10 +119,10 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>out</td>
       <td>输出</td>
       <td>公式中的输出`out`，Device侧的aclTensor。</td>
-      <td>shape需要与self一致, 数据类型需要是self的数据类型与exponent的数据类型推导之后可转换的数据类型</td>
+      <td>shape需要与self一致，数据类型需要是self的数据类型与exponent的数据类型推导之后可转换的数据类型。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BOOL、INT16、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、BFLOAT16、UINT16、UINT32、UINT64</td>
       <td>ND</td>
-      <td>-</td>
+      <td>不大于8维</td>
       <td>-</td>
     </tr>
     <tr>
@@ -150,7 +150,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
   - <term>Atlas 200I/500 A2 推理产品</term>、<term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
 
-- **返回值**
+- **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
@@ -220,7 +220,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
     <tr>
       <td>workspaceSize</td>
       <td>输入</td>
-      <td>在Device侧申请的workspace大小，由第一段接口aclnnInplaceExp2GetWorkspaceSize获取。</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnPowTensorScalarGetWorkspaceSize获取。</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -235,7 +235,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
   </tbody>
   </table>
 
-- **返回值**
+- **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
@@ -243,15 +243,15 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
-  <col style="width: 154px">
+  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
+  <col style="width: 217px">
   <col style="width: 125px">
-  <col style="width: 213px">
-  <col style="width: 288px">
-  <col style="width: 333px">
-  <col style="width: 124px">
-  <col style="width: 138px">
-  <col style="width: 151px">
+  <col style="width: 247px">
+  <col style="width: 317px">
+  <col style="width: 233px">
+  <col style="width: 126px">
+  <col style="width: 144px">
+  <col style="width: 146px">
   </colgroup>
   <thead>
     <tr>
@@ -266,13 +266,13 @@ aclnnStatus aclnnInplacePowTensorScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRet</td>
+      <td>selfRef</td>
       <td>输入</td>
       <td>公式中的输入self/out，Device侧的aclTensor。</td>
       <td>无</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、INT16、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>不大于8维</td>
       <td>√</td>
     </tr>
     <tr>
@@ -281,8 +281,8 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <td>公式中的输入exponent，Device侧的aclScalar。</td>
       <td>selfRef和exponent推导后的数据类型为整型时，exponent需要大于等于0。exponent的值需要在selfRef和exponent推导后的数据类型的取值范围内。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT8、UINT8、COMPLEX64、COMPLEX128、INT16、BFLOAT16</td>
-      <td>ND</td>
-      <td>0-8</td>
+      <td>-</td>
+      <td>-</td>
       <td>-</td>
     </tr>
     <tr>
@@ -308,9 +308,9 @@ aclnnStatus aclnnInplacePowTensorScalar(
   </tbody>
   </table>
 
-- **返回值**
+- **返回值：**
 
-  aclnnStatus， 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口会完成入参校验，出现以下场景时报错：
 
@@ -355,42 +355,42 @@ aclnnStatus aclnnInplacePowTensorScalar(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
-    <col style="width: 153px">
-    <col style="width: 124px">
-    <col style="width: 872px">
-    </colgroup>
-    <thead>
-      <tr>
-        <th>参数名</th>
-        <th>输入/输出</th>
-        <th>描述</th>
-      </tr></thead>
-    <tbody>
-      <tr>
-        <td>workspace</td>
-        <td>输入</td>
-        <td>在Device侧申请的workspace内存地址。</td>
-      </tr>
-      <tr>
-        <td>workspaceSize</td>
-        <td>输入</td>
-        <td>在Device侧申请的workspace大小，由第一段接口aclnnInplaceFmodTensorGetWorkspaceSize获取。</td>
-      </tr>
-      <tr>
-        <td>executor</td>
-        <td>输入</td>
-        <td>op执行器，包含了算子计算流程。</td>
-      </tr>
-      <tr>
-        <td>stream</td>
-        <td>输入</td>
-        <td>指定执行任务的Stream。</td>
-      </tr>
-    </tbody>
-    </table>
+  <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
+  <col style="width: 173px">
+  <col style="width: 112px">
+  <col style="width: 668px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnInplacePowTensorScalarGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
-- **返回值**
+- **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
