@@ -117,7 +117,7 @@ template <typename T>
 __aicore__ inline void PadV3GradReplicateH<T>::InitBuffer(TPipe* inputPipe)
 {
     pipe = inputPipe;
-    if constexpr (!AscendC::IsSameType<T, float32>::value) {
+    if constexpr (!AscendC::IsSameType<T, float>::value) {
         pipe->InitBuffer(xInQueue, BUFFER_NUM, ubFactorElement * sizeof(T) * CONST_VALUE_2);
         pipe->InitBuffer(yOutQueue, BUFFER_NUM, ubFactorElement * sizeof(T) * CONST_VALUE_2);
         pipe->InitBuffer(floatQueue, BUFFER_NUM, ubFactorElement * sizeof(float));
@@ -237,7 +237,7 @@ __aicore__ inline void PadV3GradReplicateH<T>::Process()
         ncOffset = blockIdx * ncPerCore + tailNC;
     }
 
-    if constexpr (!AscendC::IsSameType<T, float32>::value) {
+    if constexpr (!AscendC::IsSameType<T, float>::value) {
         floatTensor = floatCastResBuf.Get<float>();
     }
 
@@ -254,13 +254,13 @@ __aicore__ inline void PadV3GradReplicateH<T>::Process()
                     SetFlag<HardEvent::S_MTE2>(eventId0);
                     WaitFlag<HardEvent::S_MTE2>(eventId0);
                     CopyFromGm2UB(gmXOffset, calCount);
-                    if constexpr (!AscendC::IsSameType<T, float32>::value) {
+                    if constexpr (!AscendC::IsSameType<T, float>::value) {
                         ComputeHGradF16(calCount);
                     } else {
                         ComputeHGrad(calCount);
                     }
                 }
-                if constexpr (!AscendC::IsSameType<T, float32>::value) {
+                if constexpr (!AscendC::IsSameType<T, float>::value) {
                     FloatCast2F16(calCount);
                 }
                 gmYOffset = time * ubFactorElement + loop * outBatchStride + ncOffset * outBatchStride;
@@ -278,13 +278,13 @@ __aicore__ inline void PadV3GradReplicateH<T>::Process()
                 SetFlag<HardEvent::S_MTE2>(eventId0);
                 WaitFlag<HardEvent::S_MTE2>(eventId0);
                 CopyFromGm2UB(gmXOffset1, calCount);
-                if constexpr (!AscendC::IsSameType<T, float32>::value) {
+                if constexpr (!AscendC::IsSameType<T, float>::value) {
                     ComputeHGradF16(calCount);
                 } else {
                     ComputeHGrad(calCount);
                 }
             }
-            if constexpr (!AscendC::IsSameType<T, float32>::value) {
+            if constexpr (!AscendC::IsSameType<T, float>::value) {
                 FloatCast2F16(calCount);
             }
             // padTop累加完成，输出到边缘首行
@@ -301,13 +301,13 @@ __aicore__ inline void PadV3GradReplicateH<T>::Process()
                 SetFlag<HardEvent::S_MTE2>(eventId0);
                 WaitFlag<HardEvent::S_MTE2>(eventId0);
                 CopyFromGm2UB(gmXOffset2, calCount);
-                if constexpr (!AscendC::IsSameType<T, float32>::value) {
+                if constexpr (!AscendC::IsSameType<T, float>::value) {
                     ComputeHGradF16(calCount);
                 } else {
                     ComputeHGrad(calCount);
                 }
             }
-            if constexpr (!AscendC::IsSameType<T, float32>::value) {
+            if constexpr (!AscendC::IsSameType<T, float>::value) {
                 FloatCast2F16(calCount);
             }
             // padBottom累加完成，输出到边缘尾行
