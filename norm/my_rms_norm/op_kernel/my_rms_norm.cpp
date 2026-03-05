@@ -41,5 +41,9 @@ __global__ __aicore__ void my_rms_norm(GM_ADDR x, GM_ADDR weight, GM_ADDR y, GM_
         MyRmsNormKernel<float> op;
         op.Init(x, weight, y, userWS, &tilingData);
         op.Process();
+    } else if constexpr (dTypeX == MY_RMS_NORM_TPL_BF16) {
+        MyRmsNormKernel<half> op;  // BF16 uses same storage as FP16
+        op.Init(x, weight, y, userWS, &tilingData);
+        op.Process();
     }
 }

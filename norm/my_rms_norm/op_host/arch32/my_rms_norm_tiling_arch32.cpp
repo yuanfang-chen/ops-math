@@ -77,6 +77,12 @@ ge::graphStatus Tiling4MyRmsNorm(gert::TilingContext* context)
     int64_t elementSize = (dtypeX == ge::DT_FLOAT) ? 4 : 2;
     int64_t requiredUB = hiddenSize * elementSize * 3 + hiddenSize * 4 * 2;
 
+    // BF16 uses same element size as FP16
+    if (dtypeX == ge::DT_BF16) {
+        elementSize = 2;
+        requiredUB = hiddenSize * elementSize * 3 + hiddenSize * 4 * 2;
+    }
+
     if (requiredUB > compileInfo->ubSize / 2) {
         schMode = 1;
         tileSize = TILE_SIZE;
@@ -98,12 +104,15 @@ ge::graphStatus Tiling4MyRmsNorm(gert::TilingContext* context)
     tilingData->usedCoreNum = usedCoreNum;
     tilingData->rowsPerCore = rowsPerCore;
     tilingData->rowsTailCore = rowsTailCore;
+    tilingData->schMode = schMode;
 
     uint32_t dtypeKey = 0;
     if (dtypeX == ge::DT_FLOAT16) {
         dtypeKey = MY_RMS_NORM_TPL_FP16;
     } else if (dtypeX == ge::DT_FLOAT) {
         dtypeKey = MY_RMS_NORM_TPL_FP32;
+    } else if (dtypeX == ge::DT_BF16) {
+        dtypeKey = MY_RMS_NORM_TPL_BF16;
     }
 
     uint32_t schModeUInt = static_cast<uint32_t>(schMode);
