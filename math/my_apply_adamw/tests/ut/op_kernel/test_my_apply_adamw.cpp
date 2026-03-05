@@ -42,12 +42,10 @@ protected:
         cout << "MyApplyAdamwTest TearDown" << endl;
     }
 private:
-    const static std::string rootPath;
     const static std::string dataPath;
 };
 
-const std::string MyApplyAdamwTest::rootPath = "../../../../../../../";
-const std::string MyApplyAdamwTest::dataPath = rootPath + "ops-math/math/my_apply_adamw/tests/ut/op_kernel/my_apply_adamw_data";
+const std::string MyApplyAdamwTest::dataPath = "../../../../math/my_apply_adamw/tests/ut/op_kernel/my_apply_adamw_data";
 
 /**
  * 测试用例：FP32 基础功能验证
@@ -84,8 +82,8 @@ TEST_F(MyApplyAdamwTest, test_fp32_basic)
     // 设置 Tiling 参数
     MyApplyAdamwTilingData* tilingData = reinterpret_cast<MyApplyAdamwTilingData*>(tiling);
     tilingData->totalNum = totalElements;
-    tilingData->blockFactor = 32;  // 每核处理32个元素
-    tilingData->ubFactor = 32;     // UB每次处理32个元素
+    tilingData->blockFactor = 128;  // 每核处理128个元素，numBlocks=16
+    tilingData->ubFactor = 128;     // UB每次处理128个元素
     tilingData->lr = 1e-3f;
     tilingData->beta1 = 0.9f;
     tilingData->beta2 = 0.999f;
@@ -174,8 +172,8 @@ TEST_F(MyApplyAdamwTest, test_fp16_basic)
     // 设置 Tiling 参数
     MyApplyAdamwTilingData* tilingData = reinterpret_cast<MyApplyAdamwTilingData*>(tiling);
     tilingData->totalNum = totalElements;
-    tilingData->blockFactor = 16;
-    tilingData->ubFactor = 16;
+    tilingData->blockFactor = 64;  // numBlocks=16
+    tilingData->ubFactor = 64;
     tilingData->lr = 1e-3f;
     tilingData->beta1 = 0.9f;
     tilingData->beta2 = 0.999f;
@@ -260,8 +258,8 @@ TEST_F(MyApplyAdamwTest, test_bf16_basic)
     // 设置 Tiling 参数
     MyApplyAdamwTilingData* tilingData = reinterpret_cast<MyApplyAdamwTilingData*>(tiling);
     tilingData->totalNum = totalElements;
-    tilingData->blockFactor = 8;
-    tilingData->ubFactor = 8;
+    tilingData->blockFactor = 32;  // numBlocks=16
+    tilingData->ubFactor = 32;
     tilingData->lr = 1e-3f;
     tilingData->beta1 = 0.9f;
     tilingData->beta2 = 0.999f;
