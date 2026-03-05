@@ -1,0 +1,97 @@
+{
+  "product": "ops-math",
+  "test_suite": "aclnnMyRmsNorm",
+  "description": "L0 test cases for MyRmsNorm operator",
+  "test_cases": [
+    {
+      "case_id": "OP-MyRmsNorm-L0-function-001",
+      "description": "FP16 basic functionality",
+      "input_file": "OP-MyRmsNorm-L0-function-001_input.bin",
+      "golden_file": "OP-MyRmsNorm-L0-function-001_golden.bin",
+      "dtype": "float16",
+      "input_shape": [2, 1024],
+      "epsilon": 1e-6
+    },
+    {
+      "case_id": "OP-MyRmsNorm-L0-function-002",
+      "description": "FP32 basic functionality",
+      "input_file": "OP-MyRmsNorm-L0-function-002_input.bin",
+      "golden_file": "OP-MyRmsNorm-L0-function-002_golden.bin",
+      "dtype": "float",
+      "input_shape": [2, 1024],
+      "epsilon": 1e-6
+    },
+    {
+      "case_id": "OP-MyRmsNorm-L0-function-003",
+      "description": "1D shape test",
+      "input_file": "OP-MyRmsNorm-L0-function-003_input.bin",
+      "golden_file": "OP-MyRmsNorm-L0-function-003_golden.bin",
+      "dtype": "float16",
+      "input_shape": [1024],
+      "epsilon": 1e-6
+    },
+    {
+      "case_id": "OP-MyRmsNorm-L0-function-004",
+      "description": "3D shape test (LLM scenario)",
+      "input_file": "OP-MyRmsNorm-L0-function-004_input.bin",
+      "golden_file": "OP-MyRmsNorm-L0-function-004_golden.bin",
+      "dtype": "float16",
+      "input_shape": [2, 512, 1024],
+      "epsilon": 1e-6
+    },
+    {
+      "case_id": "OP-MyRmsNorm-L0-function-005",
+      "description": "4D shape test",
+      "input_file": "OP-MyRmsNorm-L0-function-005_input.bin",
+      "golden_file": "OP-MyRmsNorm-L0-function-005_golden.bin",
+      "dtype": "float16",
+      "input_shape": [1, 4, 8, 512],
+      "epsilon": 1e-6
+    },
+    {
+      "case_id": "OP-MyRmsNorm-L0-function-006",
+      "description": "Large H value",
+      "input_file": "OP-MyRmsNorm-L0-function-006_input.bin",
+      "golden_file": "OP-MyRmsNorm-L0-function-006_golden.bin",
+      "dtype": "float16",
+      "input_shape": [2, 8192],
+      "epsilon": 1e-6
+    },
+    {
+      "case_id": "OP-MyRmsNorm-L0-function-007",
+      "description": "Small H value",
+      "input_file": "OP-MyRmsNorm-L0-function-007_input.bin",
+      "golden_file": "OP-MyRmsNorm-L0-function-007_golden.bin",
+      "dtype": "float16",
+      "input_shape": [2, 16],
+      "epsilon": 1e-6
+    },
+    {
+      "case_id": "OP-MyRmsNorm-L0-function-008",
+      "description": "Large batch",
+      "input_file": "OP-MyRmsNorm-L0-function-008_input.bin",
+      "golden_file": "OP-MyRmsNorm-L0-function-008_golden.bin",
+      "dtype": "float16",
+      "input_shape": [128, 1024],
+      "epsilon": 1e-6
+    },
+    {
+      "case_id": "OP-MyRmsNorm-L0-function-009",
+      "description": "Different epsilon=1e-5",
+      "input_file": "OP-MyRmsNorm-L0-function-009_input.bin",
+      "golden_file": "OP-MyRmsNorm-L0-function-009_golden.bin",
+      "dtype": "float16",
+      "input_shape": [2, 1024],
+      "epsilon": 1e-5
+    },
+    {
+      "case_id": "OP-MyRmsNorm-L0-function-010",
+      "description": "Different epsilon=1e-12",
+      "input_file": "OP-MyRmsNorm-L0-function-010_input.bin",
+      "golden_file": "OP-MyRmsNorm-L0-function-010_golden.bin",
+      "dtype": "float16",
+      "input_shape": [2, 1024],
+      "epsilon": 1e-12
+    }
+  ]
+}

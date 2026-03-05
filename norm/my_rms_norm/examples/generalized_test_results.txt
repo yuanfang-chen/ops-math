@@ -1,0 +1,27 @@
+
+============================================================
+MyRmsNorm Generalized Test Suite
+============================================================
+
+Running 20 test cases...
+
+  FP32_1D_Small
+    Shape: (1024), Dtype: FP32, Epsilon: 1e-06
+    Max Diff: 2.067952e-25, Threshold: 1.000000e-04
+    Result: ✅ PASS
+
+  FP32_2D_Small
+    Shape: (2, 1024), Dtype: FP32, Epsilon: 1.000000e-06
+    Max Diff: 1.192093e-07, Threshold: 1.000000e-04
+    Result: ✅ PASS
+
+  FP32_2D_Medium
+    Shape: (4, 2048), Dtype: FP32, Epsilon: 1.000000e-06
+    Max Diff: 1.192093e-07, Threshold: 1.000000e-04
+    Result: ✅ PASS
+
+  FP32_2D_Large
+    Shape: (8, 4096), Dtype: FP32, Epsilon: 1.000000e-06
+    Max Diff: 1.413524e+00, Threshold: 1.000000e-04
+    Result: ❌ FAIL
+
