@@ -27,6 +27,8 @@ namespace l0op {
  * @param keepDims 是否保持维度
  * @param executor 执行器
  * @return 输出张量
+ * 
+ * @note 空 axes 时归约所有维度（对齐 torch.nansum 行为）
  */
 const aclTensor* ReduceSumWithoutNone(
     const aclTensor* x,

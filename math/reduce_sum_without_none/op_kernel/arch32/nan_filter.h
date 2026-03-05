@@ -20,6 +20,8 @@
 
 namespace ReduceSumWithoutNoneOp {
 
+using namespace AscendC;  // 使用 AscendC 命名空间
+
 // NaN 过滤通用实现
 // NaN 值的 IEEE 754 特征：
 // - FP16: 符号位=1，指数位=全 1，尾数位≠0
@@ -43,7 +45,7 @@ __aicore__ inline void NanFilter(
         maskBuf,
         src,
         src,
-        CMPMODE::EQ,
+        AscendC::CMPMODE::EQ,
         length);
 
     // Step 2: 替换 NaN 为 0 (Select 指令)
@@ -55,7 +57,7 @@ __aicore__ inline void NanFilter(
         maskBuf,
         src,
         static_cast<T>(0),
-        SELMODE::VSEL_TENSOR_SCALAR_MODE,
+        AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE,
         length);
 }
 

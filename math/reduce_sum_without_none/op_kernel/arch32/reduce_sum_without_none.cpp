@@ -13,8 +13,8 @@
  * \brief kernel implementation for reduce_sum_without_none
  */
 
-#include "arch32/reduce_sum_without_none.h"
-#include "tiling_key_reduce_sum_without_none.h"
+#include "reduce_sum_without_none.h"  // 相对路径（在同一个目录下）
+#include "../reduce_sum_without_none_tiling_data.h"  // 包含标准 C++ TilingData 定义
 
 namespace ReduceSumWithoutNoneOp {
 
@@ -24,18 +24,18 @@ __aicore__ inline void KernelReduceSumWithoutNone<T>::Init(GM_ADDR x, GM_ADDR y,
     // 解析 Tiling 数据
     GET_TILING_DATA(tilingData, tiling);
     
-    A1_ = tilingData->a1Dim;
-    R_ = tilingData->rDim;
-    A0_ = tilingData->a0Dim;
-    totalLength_ = tilingData->totalLength;
-    rLengthAlign_ = tilingData->rLengthAlign;
-    blockDim_ = tilingData->blockDim;
-    rowsPerCore_ = tilingData->rowsPerCore;
+    A1_ = tilingData.a1Dim;
+    R_ = tilingData.rDim;
+    A0_ = tilingData.a0Dim;
+    totalLength_ = tilingData.totalLength;
+    rLengthAlign_ = tilingData.rLengthAlign;
+    blockDim_ = tilingData.blockDim;
+    rowsPerCore_ = tilingData.rowsPerCore;
     
     // 计算当前 Core 处理的行范围
     uint32_t blockIdx = GetBlockIdx();
     startRow_ = blockIdx * rowsPerCore_;
-    endRow_ = std::min(startRow_ + rowsPerCore_, static_cast<uint32_t>(A1_));
+    endRow_ = (startRow_ + rowsPerCore_ < A1_) ? (startRow_ + rowsPerCore_) : static_cast<uint32_t>(A1_);
     
     // 设置 GM 地址
     xGm_.SetGlobalBuffer((__gm__ T*)x, totalLength_);
@@ -81,7 +81,7 @@ __aicore__ inline void KernelReduceSumWithoutNone<T>::Compute_AR_FullLoad(uint32
     // 获取临时 buffer
     LocalTensor<uint8_t> maskLocal = maskBuf_.Get<uint8_t>();
     LocalTensor<T> xFilteredLocal = xFilteredBuf_.Get<T>();
-    LocalTensor<uint8_t> reduceTmpLocal = reduceTmpBuf_.Get<uint8_t>();
+    LocalTensor<T> reduceTmpLocal = reduceTmpBuf_.Get<T>();  // 使用 T 类型而不是 uint8_t
     
     // Step 1: NaN 过滤
     // 使用 Compare + Select 检测并替换 NaN
@@ -130,26 +130,5 @@ __aicore__ inline void KernelReduceSumWithoutNone<T>::ProcessARFullLoad()
 
 }  // namespace ReduceSumWithoutNoneOp
 
-// Kernel 入口函数
-extern "C" __global__ __aicore__ void reduce_sum_without_none(
-    GM_ADDR x, GM_ADDR axes, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
-{
-    GET_TILING_DATA(tilingData, tiling);
-    
-    // 获取模板参数（从 TilingKey 中解析）
-    // Phase 1: 仅支持 AR 全载模式 + FP32
-    using D_T_X = float;
-    constexpr int32_t PATTERN = AR_PATTERN;
-    constexpr int32_t IS_SPLIT = FULL_LOAD;
-    
-    // 实例化 Kernel 类
-    ReduceSumWithoutNoneOp::KernelReduceSumWithoutNone<D_T_X> op;
-    op.Init(x, y, tiling);
-    
-    // 编译时分支选择
-    if constexpr (PATTERN == AR_PATTERN && IS_SPLIT == FULL_LOAD) {
-        // AR 全载模式
-        op.ProcessARFullLoad();
-    }
-    // 其他模式在 Phase 2 实现
-}
+// 显式实例化模板（Phase 1: 仅支持 FP32）
+template class ReduceSumWithoutNoneOp::KernelReduceSumWithoutNone<float>;

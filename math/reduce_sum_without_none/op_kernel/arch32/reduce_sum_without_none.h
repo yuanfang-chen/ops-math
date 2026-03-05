@@ -18,7 +18,7 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "../reduce_sum_without_none_tiling_data.h"
+#include "../reduce_sum_without_none_tiling_data.h"  // 使用标准 C++ TilingData 定义
 #include "nan_filter.h"
 
 namespace ReduceSumWithoutNoneOp {

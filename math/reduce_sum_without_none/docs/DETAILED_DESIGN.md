@@ -63,11 +63,11 @@ REG_OP(ReduceSumWithoutNone)
 
 **与标准 ReduceSum 的区别**：
 
-| 特性 | ReduceSum | ReduceSumWithoutNone |
-|-----|-----------|---------------------|
-| NaN 处理 | NaN 传播（结果为 NaN） | 跳过 NaN，继续计算 |
-| 全 NaN 情况 | 返回 NaN | 返回 0 |
-| 计算逻辑 | 直接求和 | 过滤 NaN 后求和 |
+| 特性　　　　| ReduceSum　　　　　　　| ReduceSumWithoutNone |
+| -------------| ------------------------| ----------------------|
+| NaN 处理　　| NaN 传播（结果为 NaN） | 跳过 NaN，继续计算　 |
+| 全 NaN 情况 | 返回 NaN　　　　　　　 | 返回 0　　　　　　　 |
+| 计算逻辑　　| 直接求和　　　　　　　 | 过滤 NaN 后求和　　　|
 
 ---
 
@@ -263,12 +263,12 @@ aclnnReduceSumWithoutNone(
 
 **模板划分表**：
 
-| 模板编号 | TilingKey | 触发条件 | 模板参数 | 适用场景 |
-|---------|-----------|---------|---------|---------|
-| **模板一** | 自动生成 | A0=1, R ≤ threshold | `(D_T_X, AR, FULL_LOAD)` | AR 全载模式 |
-| **模板二** | 自动生成 | A0=1, R > threshold | `(D_T_X, AR, SPLIT)` | AR 分载模式 |
-| **模板三** | 自动生成 | A0>1, R ≤ R_max | `(D_T_X, ARA, FULL_LOAD)` | ARA 全载模式 |
-| **模板四** | 自动生成 | A0>1, R > R_max | `(D_T_X, ARA, SPLIT)` | ARA 分载模式 |
+| 模板编号　 | TilingKey | 触发条件　　　　　　| 模板参数　　　　　　　　　| 适用场景　　 |
+| ------------| -----------| ---------------------| ---------------------------| --------------|
+| **模板一** | 自动生成　| A0=1, R ≤ threshold | `(D_T_X, AR, FULL_LOAD)`　| AR 全载模式　|
+| **模板二** | 自动生成　| A0=1, R > threshold | `(D_T_X, AR, SPLIT)`　　　| AR 分载模式　|
+| **模板三** | 自动生成　| A0>1, R ≤ R_max　　 | `(D_T_X, ARA, FULL_LOAD)` | ARA 全载模式 |
+| **模板四** | 自动生成　| A0>1, R > R_max　　 | `(D_T_X, ARA, SPLIT)`　　 | ARA 分载模式 |
 
 **模板参数说明**：
 - `D_T_X`: 输入数据类型（half/float/bfloat16_t）

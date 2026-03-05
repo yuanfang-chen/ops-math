@@ -17,7 +17,7 @@
 #define REDUCE_SUM_WITHOUT_NONE_TILING_H
 
 #include "register/op_def_registry.h"
-#include "../op_kernel/reduce_sum_without_none_tiling_key.h"
+#include "../op_kernel/reduce_sum_without_none_tiling_data.h"  // 使用标准 C++ TilingData 定义
 
 namespace ops {
 

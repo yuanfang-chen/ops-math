@@ -10,6 +10,7 @@
 
 #include "aclnn_reduce_sum_without_none.h"
 #include "reduce_sum_without_none.h"
+#include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
 #include "opdev/shape_utils.h"
@@ -183,18 +184,26 @@ aclnnStatus aclnnReduceSumWithoutNoneGetWorkspaceSize(
         return ACLNN_SUCCESS;
     }
     
-    // [9] 调用 L0 算子
+    // [9] 固定写法，将输入self转换成连续的tensor
+    auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+    CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    
+    // [10] 调用 L0 算子
     const aclTensor* y = l0op::ReduceSumWithoutNone(
-        self, dims, keepDims, uniqueExecutor.get());
+        selfContiguous, dims, keepDims, uniqueExecutor.get());
     CHECK_RET(y != nullptr, ACLNN_ERR_INNER_NULLPTR);
     
-    // [10] 检查输出 tensor 是否匹配
+    // [11] 检查输出 tensor 是否匹配
     if (y->GetViewShape() != out->GetViewShape()) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "output shape mismatch");
         return ACLNN_ERR_PARAM_INVALID;
     }
     
-    // [11] 计算 workspace 大小并释放 executor
+    // [12] 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
+    auto viewCopyResult = l0op::ViewCopy(y, out, uniqueExecutor.get());
+    CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    
+    // [13] 计算 workspace 大小并释放 executor
     *workspaceSize = uniqueExecutor->GetWorkspaceSize();
     uniqueExecutor.ReleaseTo(executor);
     

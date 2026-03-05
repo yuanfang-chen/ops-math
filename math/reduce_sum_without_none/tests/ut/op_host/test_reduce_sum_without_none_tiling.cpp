@@ -64,8 +64,8 @@ TEST_F(ReduceSumWithoutNoneTiling, reduce_sum_without_none_test_tiling_case0)
     
     // 执行测试用例，验证 Tiling 功能
     std::cout << "[DEBUG] Test case 0: Starting ExecuteTestCase..." << std::endl;
-    // 只验证返回值，不检查 tiling key 和 tiling data
-    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS);
+    // 只验证返回值和 tiling key，不检查 tiling data 内容
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{});
     std::cout << "[DEBUG] Test case 0: ExecuteTestCase completed successfully" << std::endl;
 }
 
@@ -74,27 +74,31 @@ TEST_F(ReduceSumWithoutNoneTiling, reduce_sum_without_none_test_tiling_case1)
 {
     ReduceSumWithoutNoneCompileInfo compileInfo = {64, 262144};
     
-    // 创建 axes 输入张量数据
-    std::vector<int32_t> axesData = {1};
+    // 创建 axes 输入张量数据（注意：必须使用 static 或全局变量）
+    static const std::vector<int32_t> axesData = {1};
     
     gert::TilingContextPara tilingContextPara(
         "ReduceSumWithoutNone",
         {
             {{{10, 20}, {10, 20}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, false, &axesData},  // axes 作为第二个输入
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, const_cast<int32_t*>(axesData.data())},  // axes 作为常量输入
         },
         {
             {{{10}, {10}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
-        &compileInfo);
+        &compileInfo,
+        64,  // coreNum
+        262144,  // ubSize
+        8192);  // tilingDataSize
     
     // 添加 keep_dims 属性
     tilingContextPara.attrs_.push_back(
         gert::TilingContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom(false)));
     
     // 执行测试用例，验证 Tiling 功能
-    // ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, "", {});
-    std::cout << "[DEBUG] Test case 1: Setup complete (ExecuteTestCase commented out)" << std::endl;
+    std::cout << "[DEBUG] Test case 1: Starting ExecuteTestCase..." << std::endl;
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, std::vector<size_t>{});
+    std::cout << "[DEBUG] Test case 1: ExecuteTestCase completed successfully" << std::endl;
 }
 
 // 测试基础 shape (3D) - FP16
@@ -102,25 +106,30 @@ TEST_F(ReduceSumWithoutNoneTiling, reduce_sum_without_none_test_tiling_case2)
 {
     ReduceSumWithoutNoneCompileInfo compileInfo = {64, 262144};
     
-    // 创建 axes 输入张量数据
-    std::vector<int32_t> axesData = {2};
+    // 创建 axes 输入张量数据（注意：必须使用 static 或全局变量）
+    static const std::vector<int32_t> axesData = {2};
     
     gert::TilingContextPara tilingContextPara(
         "ReduceSumWithoutNone",
         {
             {{{5, 10, 20}, {5, 10, 20}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, false, &axesData},  // axes 作为第二个输入
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, const_cast<int32_t*>(axesData.data())},  // axes 作为常量输入
         },
         {
             {{{5, 10}, {5, 10}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
-        &compileInfo);
+        &compileInfo,
+        64,  // coreNum
+        262144,  // ubSize
+        8192);  // tilingDataSize
     
     // 添加 keep_dims 属性
     tilingContextPara.attrs_.push_back(
         gert::TilingContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom(false)));
     
     // 执行测试用例，验证 Tiling 功能
-    // ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 0, "", {});
-    std::cout << "[DEBUG] Test case 2: Setup complete (ExecuteTestCase commented out)" << std::endl;
+    std::cout << "[DEBUG] Test case 2: Starting ExecuteTestCase..." << std::endl;
+    // FP16 dtype 对应 tilingKey = 100
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, 100, std::vector<size_t>{});
+    std::cout << "[DEBUG] Test case 2: ExecuteTestCase completed successfully" << std::endl;
 }

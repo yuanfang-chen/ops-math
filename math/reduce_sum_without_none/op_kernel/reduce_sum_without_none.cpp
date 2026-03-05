@@ -14,18 +14,22 @@
  */
 
 #include "arch32/reduce_sum_without_none.h"
-#include "reduce_sum_without_none_tiling_key.h"
+#include "reduce_sum_without_none_tiling_data.h"  // 使用标准 C++ TilingData 定义
+#include "arch32/reduce_sum_without_none.cpp"  // 包含模板实现
 
 // Kernel 入口函数
 extern "C" __global__ __aicore__ void reduce_sum_without_none(
     GM_ADDR x, GM_ADDR axes, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-    if (g_coreType == AIC) {
+    if (g_coreType == AscendC::AIC) {
         return;
     }
     
+    // 注册 Tiling 结构体（标准 C++ 方式）
+    REGISTER_TILING_DEFAULT(optiling::ReduceSumWithoutNoneTilingData);
+    
     // 获取 Tiling 数据
-    GET_TILING_DATA_WITH_STRUCT(ReduceSumWithoutNoneTilingData, tilingData, tiling);
+    GET_TILING_DATA(tilingData, tiling);
     
     // Phase 1: 仅支持 AR 全载模式 + FP32
     using D_T_X = float;

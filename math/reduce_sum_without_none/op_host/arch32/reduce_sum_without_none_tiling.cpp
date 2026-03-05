@@ -14,9 +14,8 @@
  */
 
 #include "../reduce_sum_without_none_tiling.h"
-#include "../../op_kernel/reduce_sum_without_none_tiling_key.h"
+#include "../../op_kernel/reduce_sum_without_none_tiling_data.h"  // 使用新的标准 C++ TilingData 定义
 #include "op_api/infershape_reduce_util.h"
-#include "register/tilingdata_base.h"
 #include "log/log.h"
 #include "platform/platform_ascendc.h"
 
@@ -138,17 +137,17 @@ ge::graphStatus Tiling4ReduceSumWithoutNone(gert::TilingContext* context)
         return ge::GRAPH_FAILED;
     }
     
-    // 设置 TilingData
+    // 设置 TilingData（直接赋值成员变量）
     std::cout << "[TILING DEBUG] Setting TilingData..." << std::endl;
     
-    tiling->set_a1Dim(A1);
-    tiling->set_rDim(R);
-    tiling->set_a0Dim(A0);
-    tiling->set_totalLength(xShape.GetShapeSize());
-    tiling->set_rLength(R);
+    tiling->a1Dim = A1;
+    tiling->rDim = R;
+    tiling->a0Dim = A0;
+    tiling->totalLength = xShape.GetShapeSize();
+    tiling->rLength = R;
     
     uint32_t rLengthAlign = ((R * typeSize + 31) / 32) * 32 / typeSize;
-    tiling->set_rLengthAlign(rLengthAlign);
+    tiling->rLengthAlign = rLengthAlign;
     std::cout << "[TILING DEBUG] Basic tiling data set" << std::endl;
     
     // 9. 设置多核切分参数
@@ -160,20 +159,22 @@ ge::graphStatus Tiling4ReduceSumWithoutNone(gert::TilingContext* context)
     
     std::cout << "[TILING DEBUG] blockDim = " << blockDim << ", rowsPerCore = " << rowsPerCore << std::endl;
     
-    tiling->set_blockDim(blockDim);
-    tiling->set_rowsPerCore(rowsPerCore);
-    tiling->set_tilesPerCore(0);
+    tiling->blockDim = blockDim;
+    tiling->rowsPerCore = rowsPerCore;
+    tiling->tilesPerCore = 0;
     
     // 设置归约轴信息
-    tiling->set_axisNum(axes.size());
-    uint32_t axesArray[8] = {0};
+    tiling->axisNum = axes.size();
     for (size_t i = 0; i < axes.size() && i < 8; ++i) {
-        axesArray[i] = static_cast<uint32_t>(axes[i]);
+        tiling->axes[i] = static_cast<uint32_t>(axes[i]);
     }
-    tiling->set_axes(axesArray);
+    // 初始化剩余的 axes 元素为 0
+    for (size_t i = axes.size(); i < 8; ++i) {
+        tiling->axes[i] = 0;
+    }
     
     // 设置其他参数
-    tiling->set_keepDims(keepDims);
+    tiling->keepDims = keepDims;
     
     // 12. 设置 block dimension
     context->SetBlockDim(blockDim);
