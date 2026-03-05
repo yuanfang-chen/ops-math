@@ -416,6 +416,13 @@ int main()
     testCases.push_back({{17}, {17}, ACL_FLOAT, true, true, false, 0, "P2-FP32-non-aligned-17"});
     testCases.push_back({{31}, {31}, ACL_FLOAT16, true, true, false, 0, "P2-FP16-non-aligned-31"});
     testCases.push_back({{99}, {99}, ACL_FLOAT, true, true, false, 0, "P2-FP32-non-aligned-99"});
+    
+    // ========== Phase 3: 性能测试用例 ==========
+    testCases.push_back({{4096, 4096}, {4096, 4096}, ACL_FLOAT, true, true, false, 0, "P3-FP32-perf-16M-elements"});
+    testCases.push_back({{4096, 4096}, {4096, 4096}, ACL_FLOAT16, true, true, false, 0, "P3-FP16-perf-16M-elements"});
+    testCases.push_back({{2048, 2048}, {2048, 2048}, ACL_INT32, true, true, false, 0, "P3-INT32-perf-4M-elements"});
+    testCases.push_back({{128, 128, 128}, {128, 128, 128}, ACL_FLOAT, true, true, false, 0, "P3-FP32-perf-3D-2M-elements"});
+    testCases.push_back({{128, 128, 128}, {128, 128, 128}, ACL_FLOAT16, true, true, false, 0, "P3-FP16-perf-3D-2M-elements"});
 
     int passed = 0;
     int failed = 0;
