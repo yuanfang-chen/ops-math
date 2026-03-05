@@ -536,7 +536,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, int32_t maxCo
     // 设置高级api tmpUbSize需要的空间
     SetSortTmpSizeOfIdx(dataType, sortAxisNum, tileData, *isDescending, true, sortTilingData, sortTileInfo);
     if (sortAxisNum <= SMALL_SORT_MAX_DATA_SIZE && optDataTypeBitMap.count(dataType) != 0) {
-        sortTilingData.set_modeType(SMALL);
+        sortTilingData.set_modeType(SMALL_SIZE_OPTIM_MODE);
         uint32_t tileDataS = TILE_DATA_NUM;
         TileModeSmallSizeOptimOfIdx(unSortDimNum, maxCoreNum, sortAxisNum, tileDataS, sortTileInfo);
         SetMergeSortTmpSizeOfIdx(context, dataType, sortAxisNum, sortTilingData);
