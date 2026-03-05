@@ -255,23 +255,15 @@ __aicore__ inline void MyTensorEqualKernel<T>::Process()
 
     int64_t offset = 0;
 
-    // Pipeline optimization: overlap CopyIn and Compute
-    // Step 1: Load first block
-    if (loopSize_ > 0) {
-        CopyIn(0, tilingData_.ubFactor);
-    }
-
-    // Step 2: Pipeline loop - overlap CopyIn(next) with Compute(current)
     for (int64_t idx = 0; idx < loopSize_ - 1; idx++) {
-        offset = (idx + 1) * tilingData_.ubFactor;
-        CopyIn(offset, tilingData_.ubFactor);  // Load next block
-        Compute(tilingData_.ubFactor);          // Compute current block
+        offset = idx * tilingData_.ubFactor;
+        CopyIn(offset, tilingData_.ubFactor);
+        Compute(tilingData_.ubFactor);
     }
     
-    // Step 3: Compute last block (tail)
-    if (loopSize_ > 0) {
-        Compute(tailFactor_);
-    }
+    offset = (loopSize_ - 1) * tilingData_.ubFactor;
+    CopyIn(offset, tailFactor_);
+    Compute(tailFactor_);
 
     auto sWaitVEventID = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
     SetFlag<HardEvent::V_S>(sWaitVEventID);
