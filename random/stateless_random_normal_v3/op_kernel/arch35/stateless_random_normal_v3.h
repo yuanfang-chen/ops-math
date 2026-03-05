@@ -46,7 +46,7 @@ private:
     __aicore__ inline void Uint32ToFloat(LocalTensor<float>& yOutputTmp, const uint32_t calCount);
     __aicore__ inline void BoxMullerFloat(LocalTensor<float>& yOutputTmp, const uint32_t calCount);
     __aicore__ inline void BoxMullerMul(LocalTensor<float>& yOutputTmp, const uint32_t calCount);
-    __aicore__ inline void ApplyMeanStdev(LocalTensor<T>& yOutput);
+    __aicore__ inline void ApplyMeanStdev(LocalTensor<T>& yOutput, const uint32_t calCount);
     __aicore__ inline void DataTypeHandle(const uint32_t calCount);
     __aicore__ inline void CopyOut();
     __aicore__ inline uint32_t ROUND_UP32(const uint32_t x) const;
@@ -138,7 +138,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Process()
         BoxMullerMul(yOutputTmp, uniformResCount);
 
         DataTypeHandle(currUbTilingSize_);
-        // ApplyMeanStdev(currUbTilingSize_);
         CopyOut();
         groupCnt = (currUbTilingSize_ + RESULT_ELEMENT_CNT - 1) / RESULT_ELEMENT_CNT;
         Skip(groupCnt);
@@ -159,10 +158,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ParseTilingData(
     for (uint32_t i = 0; i < ALG_COUNTER_SIZE; i++) {
         counter_[i] = tilingData->counter[i];
     }
-    // mean_ = tilingData->mean;
-    // stdev_ = tilingData->stdev;
-    // scaleMean_ = static_cast<T>(mean_);
-    // scaleStdev_ = static_cast<T>(stdev_);
 }
 
 template <typename T>
@@ -326,10 +321,9 @@ __aicore__ inline void StatelessRandomNormalV3<T>::BoxMullerMul(LocalTensor<floa
 
 
 template <typename T>
-__aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdev(LocalTensor<T>& yOutput)
+__aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdev(LocalTensor<T>& yOutput, const uint32_t calCount)
 {
-    uint32_t Count;
-    Count = ubTilingSize_;
+    uint32_t Count = calCount;
     uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(T);
     uint16_t looptimes = Ops::Base::CeilDiv(Count, loopsize);
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
@@ -388,7 +382,7 @@ __aicore__ inline void StatelessRandomNormalV3<T>::DataTypeHandle(const uint32_t
     } else {
         Cast(yOutput, normalFloatResult, RoundMode::CAST_RINT, calCount);
     }
-    ApplyMeanStdev(yOutput);
+    ApplyMeanStdev(yOutput, calCount);
     outQue_.EnQue(yOutput);
 }
 
