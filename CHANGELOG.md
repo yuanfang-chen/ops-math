@@ -11,7 +11,7 @@ ops-math 首个 Beta 版本 v8.5.0-beta.1 现已发布。
 使用方式请参阅[官方文档](https://gitcode.com/cann/ops-math/blob/master/README.md)。
 
 ### 🔗 版本地址
-[CANN 8.5.0-beta 1](https://ascend.devcloud.huaweicloud.com/cann/run/software/8.5.0-beta.1/)
+[CANN 9.0.0-beta 1](https://ascend.devcloud.huaweicloud.com/cann/run/software/8.5.0-beta.1/)
 
 ```
 版本目录说明如下：

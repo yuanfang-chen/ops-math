@@ -98,13 +98,13 @@ class BinParamBuilder(opdesc_parser.OpDesc):
                 para = {}
                 para['name'] = self.input_name[idx][:-5]
                 para['index'] = idx
-                para['dtype'] = idtypes[i]
-                para['format'] = ifmts[i]
+                para['dtype'] = idtypes[idx]
+                para['format'] = ifmts[idx]
                 para['paramType'] = itype
                 para['shape'] = [-2]
                 para['format_match_mode'] = 'FormatAgnostic'
 
-                input_parameter_key = (idtypes[i], ifmts[i])
+                input_parameter_key = (idtypes[idx], ifmts[i])
                 if itype == 'dynamic':
                     inputs.append([para])
                     required_parameter.append(input_parameter_key)

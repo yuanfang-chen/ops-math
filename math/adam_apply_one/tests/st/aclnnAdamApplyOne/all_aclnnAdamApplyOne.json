@@ -1,0 +1,4027 @@
+[
+  {
+    "id": 0,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "\u6240\u6709\u8f93\u5165\u4e3a\u76f8\u540cshape"
+  },
+  {
+    "id": 1,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "\u6240\u6709\u8f93\u5165\u4e3a\u76f8\u540cshape"
+  },
+  {
+    "id": 2,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "\u6240\u6709\u8f93\u5165\u4e3a\u76f8\u540cshape"
+  },
+  {
+    "id": 3,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "[256"
+  },
+  {
+    "id": 4,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "[256"
+  },
+  {
+    "id": 5,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "[256"
+  },
+  {
+    "id": 6,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "[64"
+  },
+  {
+    "id": 7,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "[64"
+  },
+  {
+    "id": 8,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "[64"
+  },
+  {
+    "id": 9,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "scalar",
+        "required": true,
+        "dtype": "fp16",
+        "shape": null,
+        "range_values": 1.0,
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "input0\u4e3a\u6807\u91cf"
+  },
+  {
+    "id": 10,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "scalar",
+        "required": true,
+        "dtype": "fp16",
+        "shape": null,
+        "range_values": 1.0,
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "input1\u4e3a\u6807\u91cf"
+  },
+  {
+    "id": 11,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "scalar",
+        "required": true,
+        "dtype": "fp16",
+        "shape": null,
+        "range_values": 1.0,
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "input2\u4e3a\u6807\u91cf"
+  },
+  {
+    "id": 12,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "scalar",
+        "required": true,
+        "dtype": "fp16",
+        "shape": null,
+        "range_values": 1.0,
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "input3\u4e3a\u6807\u91cf"
+  },
+  {
+    "id": 13,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "scalar",
+        "required": true,
+        "dtype": "fp16",
+        "shape": null,
+        "range_values": 1.0,
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "input4\u4e3a\u6807\u91cf"
+  },
+  {
+    "id": 14,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "scalar",
+        "required": true,
+        "dtype": "fp16",
+        "shape": null,
+        "range_values": 0.9,
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "mul0_x\u4e3a\u6807\u91cf"
+  },
+  {
+    "id": 15,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "scalar",
+        "required": true,
+        "dtype": "fp16",
+        "shape": null,
+        "range_values": 0.999,
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "mul1_x\u4e3a\u6807\u91cf"
+  },
+  {
+    "id": 16,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "scalar",
+        "required": true,
+        "dtype": "fp16",
+        "shape": null,
+        "range_values": 0.9,
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "mul2_x\u4e3a\u6807\u91cf"
+  },
+  {
+    "id": 17,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "scalar",
+        "required": true,
+        "dtype": "fp16",
+        "shape": null,
+        "range_values": 0.999,
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "mul3_x\u4e3a\u6807\u91cf"
+  },
+  {
+    "id": 18,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "scalar",
+        "required": true,
+        "dtype": "fp16",
+        "shape": null,
+        "range_values": 1e-08,
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "add2_y\u4e3a\u6807\u91cf"
+  },
+  {
+    "id": 19,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "bf16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "BFLOAT16\u7c7b\u578b"
+  },
+  {
+    "id": 20,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "FLOAT16\u7c7b\u578b"
+  },
+  {
+    "id": 21,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp32",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "FLOAT\u7c7b\u578b"
+  },
+  {
+    "id": 22,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          1024
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "1D\u5f20\u91cf"
+  },
+  {
+    "id": 23,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          256
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "[256"
+  },
+  {
+    "id": 24,
+    "name": "adam_apply_one",
+    "version": "v2.1",
+    "api": "pytorch",
+    "api_type": "function",
+    "backward": false,
+    "standard": {
+      "acc": "default",
+      "perf": "not_key"
+    },
+    "outputs": null,
+    "inputs": [
+      {
+        "name": "input0",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input1",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input2",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input3",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "input4",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          -10.0,
+          10.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul0_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul1_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul2_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "mul3_x",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          0.1,
+          1.0
+        ],
+        "backward": false
+      },
+      {
+        "name": "add2_y",
+        "type": "tensor",
+        "required": true,
+        "dtype": "fp16",
+        "shape": [
+          64
+        ],
+        "range_values": [
+          1e-08,
+          1e-06
+        ],
+        "backward": false
+      }
+    ],
+    "acl_json": "",
+    "method_inputs": null,
+    "tensor_input": null,
+    "save_name": null,
+    "uuid": null,
+    "downloaded": false,
+    "aclnn_name": "AdamApplyOne",
+    "description": "[64"
+  }
+]
