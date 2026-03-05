@@ -64,12 +64,12 @@ struct MyTensorEqualCompileInfo {
     int64_t ubSizePlatForm = 0;
 };
 
-class MyTensorEqualTiling {
+class __attribute__((visibility("default"))) MyTensorEqualTiling {
 public:
     explicit MyTensorEqualTiling(gert::TilingContext* context) : context_(context), opName_(context->GetNodeName()) {}
     ~MyTensorEqualTiling() = default;
 
-    ge::graphStatus DoTiling();
+    __attribute__((visibility("default"))) ge::graphStatus DoTiling();
 
 private:
     ge::graphStatus GetPlatformInfo();
@@ -106,8 +106,8 @@ private:
     int64_t vRegSize_ = 0;
 };
 
-ge::graphStatus Tiling4MyTensorEqual(gert::TilingContext* context);
-ge::graphStatus TilingPrepare4MyTensorEqual(gert::TilingParseContext* context);
+__attribute__((visibility("default"))) ge::graphStatus Tiling4MyTensorEqual(gert::TilingContext* context);
+__attribute__((visibility("default"))) ge::graphStatus TilingPrepare4MyTensorEqual(gert::TilingParseContext* context);
 
 }
 
