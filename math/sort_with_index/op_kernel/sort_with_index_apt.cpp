@@ -32,7 +32,7 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_
     bool isDescend = tilingData.isDescend > 0 ? true : false;
     bool isInt32Range = tilingData.isInInt32Range == 1 ? true : false;
     bool isSingleBlock = tilingData.lastDimNeedCore == 1 ? true : false;
-    uint32_t modeType = tilingData.tilingData;
+    uint32_t modeType = tilingData.modeType;
     TPipe pipe;
     if (isSingleBlock && SMALL_SIZE_MODE == modeType) {
         if (isDescend) {
