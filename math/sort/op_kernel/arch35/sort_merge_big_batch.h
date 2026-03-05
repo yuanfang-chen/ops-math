@@ -363,7 +363,10 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Init(
     
     // Cache stores sort struct data (8 bytes per element: index + value)
     // Each core has its own cache region
-    cacheGm_.SetGlobalBuffer((__gm__ uint64_t*)workspace);
+    // Calculate per-core workspace offset to avoid conflicts in multi-core scenario
+    uint32_t perBatchCacheSize = GetSortLen(alignNum_) * 2;  // ping-pong buffer
+    uint32_t perCoreCacheSize = perBatchCacheSize * blockFactor_;
+    cacheGm_.SetGlobalBuffer((__gm__ uint64_t*)workspace + blockIdx_ * perCoreCacheSize);
 
     // Note: Queue/Buffer initialization is deferred to Process() per phase
     // to optimize UB usage. Each phase initializes only what it needs.
