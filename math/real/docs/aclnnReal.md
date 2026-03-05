@@ -4,11 +4,11 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>                             |    ×     |
+| <term>Ascend 950PR/Ascend 950DT</term>                       |    ×     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |    √     |
 | <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
-| <term>Atlas 推理系列产品</term>                             |    ×     |
+| <term>Atlas 推理系列产品</term>                              |    ×     |
 | <term>Atlas 训练系列产品</term>                              |    √     |
 
 ## 功能说明
@@ -20,29 +20,99 @@
   $$
   input_i = a_i + b_i * j，a_i是复数的实部，b_i是复数的虚部
   $$
-    
+
   $$
   output_i= a_i
   $$
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnRealGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnReal”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用"aclnnRealGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnReal"接口执行计算。
 
-* `aclnnStatus aclnnRealGetWorkspaceSize(const aclTensor *self, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-* `aclnnStatus aclnnReal(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```Cpp
+aclnnStatus aclnnRealGetWorkspaceSize(
+  const aclTensor *self,
+  aclTensor *out,
+  uint64_t *workspaceSize,
+  aclOpExecutor **executor)
+```
+
+```Cpp
+aclnnStatus aclnnReal(
+  void *workspace,
+  uint64_t workspaceSize,
+  aclOpExecutor *executor,
+  aclrtStream stream)
+```
 
 ## aclnnRealGetWorkspaceSize
 
 - **参数说明：**
 
-  * self(aclTensor*, 计算输入)：Device侧的aclTensor。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    * <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、COMPLEX64、COMPLEX32、COMPLEX128。
-  * out(aclTensor\*, 计算输出)：Device侧的aclTensor。输入输出关系见表1，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    * <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、DOUBLE。
-  * workspaceSize(uint64_t\*, 出参)：返回需要在Device侧申请的workspace大小。
-
-  * executor(aclOpExecutor\*\*, 出参)：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
+  <col style="width: 217px">
+  <col style="width: 125px">
+  <col style="width: 247px">
+  <col style="width: 317px">
+  <col style="width: 233px">
+  <col style="width: 126px">
+  <col style="width: 144px">
+  <col style="width: 146px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度(shape)</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>Device侧的aclTensor，表示取实部操作的输入张量。</td>
+      <td>数据类型与out的对应关系参见表1。</td>
+      <td>FLOAT、FLOAT16、COMPLEX64、COMPLEX32、COMPLEX128</td>
+      <td>ND</td>
+      <td>不大于8维</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>Device侧的aclTensor，表示取实部操作的输出张量。</td>
+      <td>数据类型与self的对应关系参见表1，shape需要与self一致。</td>
+      <td>FLOAT、FLOAT16、DOUBLE</td>
+      <td>ND</td>
+      <td>不大于8维</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
@@ -57,7 +127,7 @@
   </colgroup>
   <thead>
     <tr>
-      <th>返回值</th>
+      <th>返回码</th>
       <th>错误码</th>
       <th>描述</th>
     </tr></thead>
@@ -65,12 +135,15 @@
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的tensor或out是空指针。</td>
+      <td>传入的self或out是空指针。</td>
     </tr>
     <tr>
-      <td>ACLNN_ERR_PARAM_INVALID</td>
-      <td>161002</td>
+      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="2">161002</td>
       <td>self的数据类型和数据格式不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>self与out的shape不同。</td>
     </tr>
   </tbody>
   </table>
@@ -79,10 +152,10 @@
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
-  <col style="width: 167px">
-  <col style="width: 134px">
-  <col style="width: 848px">
+  <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
+  <col style="width: 173px">
+  <col style="width: 112px">
+  <col style="width: 668px">
   </colgroup>
   <thead>
     <tr>
@@ -125,23 +198,23 @@
 
 **表 1**  输入/输出数据类型对应关系
 
-| self类型  | out类型 |
-| :------: | :--: |
-| FLOAT  | FLOAT |
-| FLOAT16  | FLOAT16 |
-| COMPLEX64  | FLOAT |
-| COMPLEX32  | FLOAT16 |
-| COMPLEX128  | DOUBLE |
+| self类型     | out类型  |
+| :----------- | :------- |
+| FLOAT        | FLOAT    |
+| FLOAT16      | FLOAT16  |
+| COMPLEX64    | FLOAT    |
+| COMPLEX32    | FLOAT16  |
+| COMPLEX128   | DOUBLE   |
 
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
-#include "aclnnop/aclnn_real.h"
-#include "acl/acl.h"
 #include <iostream>
 #include <vector>
+#include "acl/acl.h"
+#include "aclnnop/aclnn_real.h"
 
 #define CHECK_RET(cond, return_expr) \
   do {                               \
@@ -161,17 +234,6 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
     shapeSize *= i;
   }
   return shapeSize;
-}
-
-void PrintOutResult(std::vector<int64_t> &shape, void** deviceAddr) {
-  auto size = GetShapeSize(shape);
-  std::vector<float> resultData(size, 0);
-  auto ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),
-                         *deviceAddr, size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
-  for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("mean result[%ld] is: %f\n", i, resultData[i]);
-  }
 }
 
 int Init(int32_t deviceId, aclrtStream* stream) {
@@ -219,36 +281,31 @@ int main() {
   // 2. 构造输入与输出，需要根据API的接口自定义构造
   std::vector<int64_t> selfShape = {4, 2};
   std::vector<int64_t> outShape = {4, 2};
-
   void* selfDeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
-
   aclTensor* self = nullptr;
   aclTensor* out = nullptr;
-
   std::vector<float> selfHostData = {1, -1, -1, -2, 2, -2, -3, 3};
   std::vector<float> outHostData = {1, -1, -1, -2, 2, -2, -3, 3};
-
+  // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
+  // 创建out aclTensor
   ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
   // 3. 调用CANN算子库API，需要修改为具体的Api名称
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-
   // 调用aclnnReal第一段接口
   ret = aclnnRealGetWorkspaceSize(self, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRealGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-
   // 调用aclnnReal第二段接口
   ret = aclnnReal(workspaceAddr, workspaceSize, executor, stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnReal failed. ERROR: %d\n", ret); return ret);
@@ -258,7 +315,14 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
   // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
-  PrintOutResult(outShape, &outDeviceAddr);
+  auto size = GetShapeSize(outShape);
+  std::vector<float> resultData(size, 0);
+  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
+                    size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
+  for (int64_t i = 0; i < size; i++) {
+    LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
+  }
 
   // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
   aclDestroyTensor(self);
