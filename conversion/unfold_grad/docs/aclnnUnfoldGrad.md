@@ -203,15 +203,12 @@ aclnnStatus aclnnUnfoldGrad(
         <td class="tg-0pky">输入和输出的数据类型和数据格式不在支持的范围之内。</td>
       </tr>
       <tr>
-        <td class="tg-0lax" rowspan="8">ACLNN_ERR_INNER_TILING_ERROR</td>
-        <td class="tg-0lax" rowspan="8">561002</td>
+        <td class="tg-0lax" rowspan="7">ACLNN_ERR_INNER_TILING_ERROR</td>
+        <td class="tg-0lax" rowspan="7">561002</td>
         <td class="tg-0lax">gradOut的第dim维不等于(inputSizes[dim]-size)/step+1。</td>
       </tr>
       <tr>
         <td class="tg-0lax">gradOut的size不等于inputSizes的size+1。</td>
-      </tr>
-      <tr>
-        <td class="tg-0lax">dim小于0或dim大于等于inputSizes的size。</td>
       </tr>
       <tr>
         <td class="tg-0lax">size小于等于0或size大于inputSizes的第dim维。</td>
@@ -282,7 +279,6 @@ aclnnStatus aclnnUnfoldGrad(
     - gradOut的第dim维等于(inputSizes[dim]-size)/step+1。
     - gradOut的size等于inputSizes的size+1。
 2. dim、size、step的要求：
-    - dim大于等于0且dim小于inputSizes的size。
     - size大于0且size小于等于inputSizes的第dim维。
     - step大于0。
     - dim等于len(inputSizes)-1或者dim等于len(inputSizes)-2轴。
