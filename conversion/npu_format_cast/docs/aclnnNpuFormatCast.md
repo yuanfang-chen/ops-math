@@ -97,11 +97,13 @@ aclnnStatus aclnnNpuFormatCast(
             <td>None</td>
             <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D</td>
             <td>None</td>
+            <td>-</td>
         </tr>
         <tr>
             <td>additionalDtype（int）</td>
             <td>可选输入</td>
             <td>转换为FRACTAL_NZ数据格式时，推断C0大小所使用的基本数据类型</td>
+            <td>-</td>
             <td>ACL_FLOAT16(1)、ACL_BF16(27)、INT8(2)、ACL_FLOAT8_E4M3FN(36)</td>
             <td>None</td>
             <td>None</td>
