@@ -319,8 +319,12 @@ uint64_t GetSingleBlockTopkRunTimeNeedSpace(
         Ops::Base::CeilAlign(static_cast<uint64_t>(kValue * indexToDtypeSize), topkV2DataInfo::AGLIN_FACTOR);
     uint64_t aglinIndicesOutTbuf =
         Ops::Base::CeilAlign(static_cast<uint64_t>(kValue * sizeof(int32_t)), topkV2DataInfo::AGLIN_FACTOR);
+    // 留ub空间给kernel的valuesTmpForSortQue_、indicesTmpForSortQue_
+    uint64_t valueTempForSortSize = lastAxisNum * xDtypeSize;
+    uint64_t indicesTempForSortSize = lastAxisNum * indexToDtypeSize;
+
     uint64_t initUb = batchNumInUb * (aglinkValue * xDtypeSize + aglinkValueMultDtypeSize +
-                                      aglinkValueMultIndexDtypeSize + aglinIndicesOutTbuf);
+        aglinkValueMultIndexDtypeSize + aglinIndicesOutTbuf) + valueTempForSortSize + indicesTempForSortSize;
     return initUb;
 }
 
