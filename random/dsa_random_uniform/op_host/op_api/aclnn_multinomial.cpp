@@ -187,7 +187,18 @@ const aclTensor *GetRandomUniformReplaceMentTensor(int64_t numsamples,
   auto randAShapeArray = executor->AllocIntArray(randAShape, 1);
   auto low = executor->AllocScalar(0.0f);
   auto high = executor->AllocScalar(1.0f);
-  auto randomUniform = l0op::DSARandomUniformTensor(randAShapeArray, seed, concatTensor, low, high, executor);
+  if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND950) {
+      int64_t alg = 1;
+
+      // 获取seed
+      auto seed = seedTensor->GetData();
+
+      // 获取offsetVal
+      auto offsetVal = offsetTensor->GetData();
+      auto randomUniform = l0op::StatelessRandomUniformV2(randAShapeArray, seed, offsetVal, alg, executor);
+  } else {
+      auto randomUniform = l0op::DSARandomUniformTensor(randAShapeArray, seed, concatTensor, low, high, executor);
+  }
   CHECK_RET(randomUniform != nullptr, nullptr);
 
   return randomUniform;
@@ -286,7 +297,18 @@ const aclTensor *GetRandomUniformNoReplaceMentTensor(const aclTensor *selfContig
   CHECK_RET(inputShapeArray != nullptr, nullptr);
   auto low = executor->AllocScalar(0.0f);
   auto high = executor->AllocScalar(1.0f);
-  auto randomUniform = l0op::DSARandomUniformTensor(inputShapeArray, seed, concatTensor, low, high, executor);
+  if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND950) {
+      int64_t alg = 1;
+
+      // 获取seed
+      auto seed = seedTensor->GetData();
+
+      // 获取offsetVal
+      auto offsetVal = offsetTensor->GetData();
+      auto randomUniform = l0op::StatelessRandomUniformV2(inputShapeArray, seed, offsetVal, alg, executor);
+  } else {
+      auto randomUniform = l0op::DSARandomUniformTensor(inputShapeArray, seed, concatTensor, low, high, executor);
+  }
   CHECK_RET(randomUniform != nullptr, nullptr);
 
   return randomUniform;
@@ -422,7 +444,6 @@ aclnnStatus aclnnMultinomialTensorGetWorkspaceSize(const aclTensor *self, int64_
   
   L2_DFX_PHASE_1(aclnnMultinomialTensor, DFX_IN(self, numsamples, replacement, seedTensor, offsetTensor, offset), DFX_OUT(out));
 
-  CHECK_RET(CheckSocVersionIsSupportDSA(), ACLNN_ERR_PARAM_INVALID);
   auto ret = CheckParams(self, numsamples, replacement, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
   auto uniqueExecutor = CREATE_EXECUTOR();
@@ -447,7 +468,22 @@ aclnnStatus aclnnMultinomialTensorGetWorkspaceSize(const aclTensor *self, int64_
   CHECK_RET(offsetAddOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   const aclTensor *multinomialOut;
-  if (!CheckSocVersionGe910B() || selfSize <= CPU_NPU_BOUNDARY) {
+  if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND950) {
+      if (!replacement || numsamples == 1) {
+          auto randomUniform =
+              GetRandomUniformNoReplaceMentTensor(selfContiguous, seedTensor, offsetAddOut, uniqueExecutor.get());
+          CHECK_RET(randomUniform != nullptr, ACLNN_ERR_INNER_NULLPTR);
+          multinomialOut =
+              RunMultinomialNoReplaceMent(selfContiguous, numsamples, randomUniform, out, uniqueExecutor.get());
+      } else {
+          // RandomUniform, shape = {1, ..., 1, numsamples}
+          auto randomUniform =
+              GetRandomUniformReplaceMentTensor(numsamples, seedTensor, offsetAddOut, uniqueExecutor.get());
+          CHECK_RET(randomUniform != nullptr, ACLNN_ERR_INNER_NULLPTR);
+          multinomialOut =
+              RunMultinomialReplaceMent(selfContiguous, numsamples, randomUniform, out, uniqueExecutor.get());
+      }
+  } else if (!CheckSocVersionGe910B() || selfSize <= CPU_NPU_BOUNDARY) {
     multinomialOut = l0op::MultinomialWithReplacementTensor(selfContiguous,
                                                       numsamples,
                                                       replacement,

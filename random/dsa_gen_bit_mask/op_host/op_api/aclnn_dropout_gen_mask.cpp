@@ -242,13 +242,27 @@ static const aclTensor* ComputeMaskV2Tensor(
     const aclIntArray* shape, double prob, const aclTensor* seedTensor, const aclTensor* offsetTensor, int64_t offset,
     op::DataType dtype, aclOpExecutor* executor)
 {
-    int64_t shapeSize = InferDSAOutShapeV2(shape);
-    auto dropout = CreateDropout(static_cast<float>(prob), dtype, executor);
-    CHECK_RET(dropout != nullptr, nullptr);
-    auto concatTensor = ProcessOffsetTensor(offsetTensor, offset, executor);
-    CHECK_RET(concatTensor != nullptr, nullptr);
-
-    return l0op::DSAGenBitMaskTensor(shapeSize * UINT8_BIT_NUMBER, seedTensor, concatTensor, dropout, executor);
+    auto socversion = GetCurrentPlatformInfo().GetSocVersion();
+    if (socversion >= SocVersion::ASCEND910B && socversion <= SocVersion::ASCEND910_93) {
+        int64_t shapeSize = InferDSAOutShapeV2(shape);
+        auto dropout = CreateDropout(static_cast<float>(prob), dtype, executor);
+        CHECK_RET(dropout != nullptr, nullptr);
+        auto concatTensor = ProcessOffsetTensor(offsetTensor, offset, executor);
+        CHECK_RET(concatTensor != nullptr, nullptr);
+        return l0op::DSAGenBitMaskTensor(shapeSize * UINT8_BIT_NUMBER, seedTensor, concatTensor, dropout, executor);
+    } else {
+        auto seed = seedTensor->GetData();
+        FVector<int64_t> seedVector = {seed};
+        auto seedTensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
+        FVector<int64_t> seed1Vector = {0};
+        auto seed1Tensor = executor->ConvertToTensor(seed1Vector.data(), seed1Vector.size(), op::DataType::DT_INT64);
+        auto offsetVal = offsetTensor->GetData();
+        FVector<int64_t> offsetVector = {0, offsetVal};
+        auto offsetTensor = executor->ConvertToTensor(offsetVector.data(), offsetVector.size(), op::DataType::DT_INT64);
+        FVector<float> probVector = {static_cast<float>(1 - prob)};
+        auto probTensor = executor->ConvertToTensor(probVector.data(), probVector.size(), DataType::DT_FLOAT);
+        return l0op::StatelessDropoutGenMask(shape, probTensor, seedTensor, seed1Tensor, offsetTensor, executor);
+    }
 }
 
 static bool IsDoubleEqual(double f1, double f2)
@@ -377,7 +391,6 @@ aclnnStatus aclnnDropoutGenMaskV2TensorGetWorkspaceSize(
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
-    CHECK_RET(CheckSocVersionIsSupportDSA(), ACLNN_ERR_PARAM_INVALID);
     // 固定写法，参数检查
     auto ret = CheckParams(shape, prob, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);

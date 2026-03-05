@@ -214,32 +214,40 @@ aclnnStatus CommonLogicGeneralNormal(
     // offset转化为counter
     FVector<int64_t, op::MAX_DIM_NUM> counter_vec = {0, offset};
     auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
+    const aclTensor* addOut = nullptr;
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+        self->GetDataType() == DataType::DT_DOUBLE) {
+        // 调用normal_算子kernel function(AI Cpu算子)
+        auto stateLessOut = l0op::StatelessRandomNormalV2(self, keyArr, counterArr, algTensor, uniqueExecutor.get());
+        CHECK_RET(stateLessOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    // 调用normal_算子kernel function(AI Cpu算子)
-    auto stateLessOut = l0op::StatelessRandomNormalV2(self, keyArr, counterArr, algTensor, uniqueExecutor.get());
-    CHECK_RET(stateLessOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        // 调用mul_算子kernel function(AI Core算子)
+        auto mulOut = l0op::Mul(stateLessOut, std, uniqueExecutor.get());
+        CHECK_RET(mulOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    // 调用mul_算子kernel function(AI Core算子)
-    auto mulOut = l0op::Mul(stateLessOut, std, uniqueExecutor.get());
-    CHECK_RET(mulOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        // 如果类型不一致，先做类型提升，再进行ADD算子运算
+        auto meanCast = mean;
+        auto mulOutCast = mulOut;
+        auto meanType = mean->GetDataType();
+        auto mulOutType = mulOut->GetDataType();
+        if (meanType != mulOutType) {
+            auto promoteType = op::PromoteType(meanType, mulOutType);
+            meanCast = l0op::Cast(mean, promoteType, uniqueExecutor.get());
+            CHECK_RET(meanCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            mulOutCast = l0op::Cast(mulOut, promoteType, uniqueExecutor.get());
+            CHECK_RET(mulOutCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        }
 
-    // 如果类型不一致，先做类型提升，再进行ADD算子运算
-    auto meanCast = mean;
-    auto mulOutCast = mulOut;
-    auto meanType = mean->GetDataType();
-    auto mulOutType = mulOut->GetDataType();
-    if (meanType != mulOutType) {
-      auto promoteType = op::PromoteType(meanType, mulOutType);
-      meanCast = l0op::Cast(mean, promoteType, uniqueExecutor.get());
-      CHECK_RET(meanCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
-      mulOutCast = l0op::Cast(mulOut, promoteType, uniqueExecutor.get());
-      CHECK_RET(mulOutCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        // 调用add_算子kernel function(AI Core算子)
+        addOut = l0op::Add(mulOutCast, meanCast, uniqueExecutor.get());
+    } else {
+        auto meanArr = mean->GetData();
+        auto stdArr = std->GetData();
+        // 调用normal_算子kernel function(AI Core算子)
+        addOut = l0op::StatelessRandomNormalV3(self, keyArr, counterArr, algTensor, meanArr, stdArr, uniqueExecutor.get());
     }
-
-    // 调用add_算子kernel function(AI Core算子)
-    auto addOut = l0op::Add(mulOutCast, meanCast, uniqueExecutor.get());
     CHECK_RET(addOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
     // 固定写法，将计算结果转换成输出self的数据类型
     auto castOut = l0op::Cast(addOut, out->GetDataType(), uniqueExecutor.get());
     CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
