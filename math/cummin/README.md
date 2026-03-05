@@ -35,8 +35,8 @@
 <table style="undefined;table-layout: fixed; width: 1576px"><colgroup>
   <col style="width: 170px">
   <col style="width: 170px">
-  <col style="width: 310px">
-  <col style="width: 212px">
+  <col style="width: 290px">
+  <col style="width: 450px">
   <col style="width: 100px">
   </colgroup>
   <thead>
@@ -58,15 +58,15 @@
     <tr>
       <td>y</td>
       <td>输出</td>
-      <td>公式中的valuesOut，x中的累积最小值。</td>
-      <td>INT32、INT64</td>
+      <td>公式中的valuesOut，x的累积最小值。</td>
+      <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>argmin</td>
-      <td>属性</td>
-      <td>公式中的indicesOut，y对应的索引。</td>
-      <td>BOOL</td>
+      <td>输出</td>
+      <td>公式中的indicesOut，y应的索引。</td>
+      <td>INT32、INT64</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -81,7 +81,7 @@
 
 ## 约束说明
 
-- 无。
+无
 
 ## 调用说明
 

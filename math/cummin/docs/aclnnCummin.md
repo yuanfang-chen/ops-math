@@ -15,14 +15,20 @@
 
 ## 功能说明
 
-- 接口功能：对输入张量self的元素，按照指定维度dim依次进行累加，并将结果保存到输出张量out中。
+- 接口功能：计算self中的累积最小值，并返回该值以及其对应的索引。
 
-- 计算公式：$x\_{i}$是输入张量self中，从维度dim视角来看的某个元素（其它维度下标不变，只dim维度下标依次递增），$y\_{i}$是输出张量out中对应位置的元素，则：
-
-
-$$
-y_{i} = x_{1} + x_{2} + x_{3} + ...... + x_{i}
-$$
+- 计算公式：
+  valuesOut：
+  
+  $$
+  valuesOut_{i} = min(self_{1}, self_{2}, self_{3}, ...... , self_{i})
+  $$
+  
+  indicesOut：
+  
+  $$
+  indicesOut_{i} = argmin(self_{1}, self_{2}, self_{3}, ...... , self_{i})
+  $$
 
 ## 函数原型
 
@@ -32,8 +38,8 @@ $$
 aclnnStatus aclnnCumminGetWorkspaceSize(
   const aclTensor *self, 
   int64_t          dim, 
-  aclDataType      dtype, 
-  aclTensor       *out, 
+  aclTensor       *valuesOut, 
+  aclTensor       *indicesOut, 
   uint64_t        *workspaceSize, 
   aclOpExecutor  **executor)
 ```
@@ -76,8 +82,8 @@ aclnnStatus aclnnCummin(
       <td>self</td>
       <td>输入</td>
       <td>输入Tensor。</td>
-      <td>数据类型需要能转换成out的数据类型，数据维度不支持8维以上。</td>
-      <td>FLOAT、FLOAT16、INT32、DOUBLE、UINT8、INT8、INT16、INT64、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>数据类型需要能转换成valuesOut的数据类型，数据维度不支持8维以上。</td>
+      <td>FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、FLOAT16、BFLOAT16、BOOL</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -93,21 +99,21 @@ aclnnStatus aclnnCummin(
       <td>-</td>
     </tr>
     <tr>
-      <td>dtype</td>
-      <td>输入</td>
-      <td>表示输出张量所需的数据类型。</td>
-      <td>需与输出张量out的数据类型一致。</td>
-      <td>FLOAT、FLOAT16、INT32、DOUBLE、UINT8、INT8、INT16、INT64、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>valuesOut</td>
+      <td>输出</td>
+      <td>累积最小值输出Tensor。</td>
+      <td>数据类型需要与self一致，shape需要与self一致，数据维度不支持8维以上。</td>
+      <td>FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、FLOAT16、BFLOAT16、BOOL</td>
+      <td>ND</td>
       <td>-</td>
-      <td>-</td>
-      <td>-</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>indicesOut</td>
       <td>输出</td>
-      <td>输出Tensor。</td>
-      <td>数据类型需要与传入的dtype一致，shape需要与self一致，数据维度不支持8维以上。</td>
-      <td>FLOAT、FLOAT16、INT32、DOUBLE、UINT8、INT8、INT16、INT64、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>累积最小值对应索引输出Tensor。</td>
+      <td>数据类型支持INT32、INT64，shape需要与self一致，数据维度不支持8维以上。</td>
+      <td>INT32、INT64</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -159,27 +165,24 @@ aclnnStatus aclnnCummin(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>参数self、out是空指针。</td>
+      <td>参数self、valuesOut、indicesOut是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
-      <td>参数out的数据类型不在支持的范围内。</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
+      <td>参数self、valuesOut、indicesOut的数据类型不在支持的范围内。</td>
     </tr>
     <tr>
-      <td>参数self的数据类型不能转换为out的数据类型。</td>
+      <td>参数self、valuesOut、indicesOut的shape不一致。</td>
     </tr>
     <tr>
       <td>当self.dim()=0时，参数dim的取值范围不在[-1, 0]内；当self.dim()&gt;0时，参数dim的取值范围不在[-self.dim(), self.dim()-1]内。</td>
     </tr>
     <tr>
-      <td>参数dtype和out的数据类型不一致。</td>
+      <td>参数self的数据类型不能转换为valuesOut的数据类型。</td>
     </tr>
     <tr>
-      <td>参数self和out的shape不一致。</td>
-    </tr>
-    <tr>
-      <td>参数self、out的维度大于8。</td>
+      <td>参数self、valuesOut、indicesOut的维度大于8。</td>
     </tr>
   </tbody>
   </table>
@@ -346,18 +349,32 @@ int main() {
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
   // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
-  auto size = GetShapeSize(outShape);
-  std::vector<float> resultData(size, 0);
-  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr,
-                    size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
-  for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
+  auto valuesSize = GetShapeSize(valuesOutShape);
+  std::vector<float> valuesResultData(valuesSize, 0);
+  ret = aclrtMemcpy(valuesResultData.data(), valuesResultData.size() * sizeof(valuesResultData[0]), valuesOutDeviceAddr,
+                    valuesSize * sizeof(valuesResultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy values result from device to host failed. ERROR: %d\n", ret); return ret);
+  
+  auto indicesSize = GetShapeSize(indicesOutShape);
+  std::vector<int64_t> indicesResultData(indicesSize, 0);
+  ret = aclrtMemcpy(indicesResultData.data(), indicesResultData.size() * sizeof(indicesResultData[0]), indicesOutDeviceAddr,
+                    indicesSize * sizeof(indicesResultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy indices result from device to host failed. ERROR: %d\n", ret); return ret);
+  
+  LOG_PRINT("Values result:\n");
+  for (int64_t i = 0; i < valuesSize; i++) {
+    LOG_PRINT("valuesResult[%ld] is: %f\n", i, valuesResultData[i]);
+  }
+  
+  LOG_PRINT("Indices result:\n");
+  for (int64_t i = 0; i < indicesSize; i++) {
+    LOG_PRINT("indicesResult[%ld] is: %ld\n", i, indicesResultData[i]);
   }
 
   // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
   aclDestroyTensor(self);
-  aclDestroyTensor(out);
+  aclDestroyTensor(valuesOut);
+  aclDestroyTensor(indicesOut);
 
   // 7. 释放device资源，需要根据具体API的接口定义修改
   aclrtFree(selfDeviceAddr);
