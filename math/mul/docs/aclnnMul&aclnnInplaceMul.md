@@ -33,36 +33,32 @@ aclnnMul和aclnnInplaceMul实现相同的功能，使用区别如下，请根据
 
 ```Cpp
 aclnnStatus aclnnMulGetWorkspaceSize(
-  const aclTensor* self, 
-  const aclTensor* other, 
-  aclTensor*       out, 
-  uint64_t*        workspaceSize, 
-  aclOpExecutor**  executor)
-```
+  const aclTensor *self, 
+  const aclTensor *other, 
+  aclTensor       *out, 
+  uint64_t        *workspaceSize, 
+  aclOpExecutor  **executor)
 
 ```Cpp
 aclnnStatus aclnnMul(
-  void*          workspace, 
-  uint64_t       workspaceSize, 
-  aclOpExecutor* executor, 
-  aclrtStream    stream)
-```
+  void           *workspace, 
+  uint64_t        workspaceSize, 
+  aclOpExecutor  *executor, 
+  aclrtStream     stream)
 
 ```Cpp
 aclnnStatus aclnnInplaceMulGetWorkspaceSize(
-  aclTensor*       selfRef, 
-  const aclTensor* other, 
-  uint64_t*        workspaceSize, 
-  aclOpExecutor**  executor)
-```
+  aclTensor       *selfRef, 
+  const aclTensor *other, 
+  uint64_t        *workspaceSize, 
+  aclOpExecutor  **executor)
 
 ```Cpp
 aclnnStatus aclnnInplaceMul(
-  void*          workspace, 
-  uint64_t       workspaceSize, 
-  aclOpExecutor* executor, 
-  aclrtStream    stream)
-```
+  void           *workspace, 
+  uint64_t        workspaceSize, 
+  aclOpExecutor  *executor, 
+  aclrtStream     stream)
 
 ## aclnnMulGetWorkspaceSize
 
@@ -676,5 +672,4 @@ int main() {
   aclrtResetDevice(deviceId);
   aclFinalize();
   return 0;
-}
-```
+}```

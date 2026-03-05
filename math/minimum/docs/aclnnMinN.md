@@ -28,19 +28,17 @@
 
 ```Cpp
 aclnnStatus aclnnMinNGetWorkspaceSize(
-  const aclTensorList* tensors, 
-  aclTensor*           out, 
-  uint64_t*            workspaceSize, 
-  aclOpExecutor**      executor)
-```
+  const aclTensorList *tensors, 
+  aclTensor           *out, 
+  uint64_t            *workspaceSize, 
+  aclOpExecutor       **executor)
 
 ```Cpp
 aclnnStatus aclnnMinN(
-  void          *workspace, 
-  uint64_t       workspaceSize, 
-  aclOpExecutor *executor, 
-  aclrtStream    stream)
-```
+  void           *workspace, 
+  uint64_t        workspaceSize, 
+  aclOpExecutor  *executor, 
+  aclrtStream     stream)
 
 ## aclnnMinNGetWorkspaceSize
 

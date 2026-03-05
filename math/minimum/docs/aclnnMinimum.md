@@ -22,20 +22,21 @@
 
 ```Cpp
 aclnnStatus aclnnMinimumGetWorkspaceSize(
-  const aclTensor*     self,
-  const aclTensor*     other,
-  aclTensor*           out,
-  uint64_t*            workspaceSize,
-  aclOpExecutor**      executor)
+  const aclTensor *self, 
+  const aclTensor *other, 
+  aclTensor       *out, 
+  uint64_t        *workspaceSize, 
+  aclOpExecutor  **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnMinimum(
-  void*          workspace,
-  uint64_t       workspaceSize,
-  aclOpExecutor* executor,
-  aclrtStream    stream)
+  void           *workspace, 
+  uint64_t        workspaceSize, 
+  aclOpExecutor  *executor, 
+  aclrtStream     stream)
 ```
+
 
 ## aclnnMinimumGetWorkspaceSize
 
@@ -347,5 +348,5 @@ int main() {
   aclrtResetDevice(deviceId);
   aclFinalize();
   return 0;
-}
-```
+}```
+
