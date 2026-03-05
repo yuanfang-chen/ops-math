@@ -21,6 +21,10 @@ static graphStatus InferDataType4TopKV2(gert::InferDataTypeContext* context)
 {
     OP_LOGD(context->GetNodeName(), "Begin to do InferDataType4TopKV2");
     context->SetOutputDataType(OUTPUT_VALUES_INDEX, context->GetInputDataType(INPUT_X_INDEX));
+    ge::DataType out_put_data_type = context->GetOutputDataType(0);
+    ge::DataType out_put_index_type = context->GetOutputDataType(1);
+    OP_LOGI(context->GetNodeName(), "The output indices type is[%u], out put data type is[%u]", 
+        static_cast<int64_t>(out_put_index_type), static_cast<int64_t>(out_put_data_type));
     auto attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
     int64_t raw_indices_dtype = static_cast<int64_t>(ge::DataType::DT_INT32);
