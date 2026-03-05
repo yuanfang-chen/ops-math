@@ -1,0 +1,31 @@
+case_name,case_level,test_category,shape,dtype,lr,beta1,beta2,eps,weight_decay,step,seed
+OP-ApplyAdamWV2-L0-function-001,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-002,L0,function,"[128, 1024]",float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-003,L0,function,"[2, 128, 1024]",float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-004,L0,function,"[4, 64, 128]",float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-005,L0,function,[1024],float16,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-006,L0,function,[1024],bfloat16,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-007,L0,function,[1024],float32,1e-05,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-008,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-009,L0,function,[1024],float32,0.1,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-010,L0,function,[1024],float32,0.001,0.8,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-011,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-012,L0,function,[1024],float32,0.001,0.99,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-013,L0,function,[1024],float32,0.001,0.999,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-014,L0,function,[1024],float32,0.001,0.9,0.9,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-015,L0,function,[1024],float32,0.001,0.9,0.99,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-016,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-017,L0,function,[1024],float32,0.001,0.9,0.9999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-018,L0,function,[1024],float32,0.001,0.9,0.999,1e-10,0.01,1,42
+OP-ApplyAdamWV2-L0-function-019,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-020,L0,function,[1024],float32,0.001,0.9,0.999,1e-06,0.01,1,42
+OP-ApplyAdamWV2-L0-function-021,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.0,1,42
+OP-ApplyAdamWV2-L0-function-022,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-023,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.1,1,42
+OP-ApplyAdamWV2-L0-function-024,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-025,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.01,10,42
+OP-ApplyAdamWV2-L0-function-026,L0,function,[1024],float32,0.001,0.9,0.999,1e-08,0.01,100,42
+OP-ApplyAdamWV2-L0-function-027,L0,function,"[64, 64]",float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-028,L0,function,"[32, 128]",float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-029,L0,function,"[16, 32, 64]",float32,0.001,0.9,0.999,1e-08,0.01,1,42
+OP-ApplyAdamWV2-L0-function-030,L0,function,"[8, 16, 32, 64]",float32,0.001,0.9,0.999,1e-08,0.01,1,42
