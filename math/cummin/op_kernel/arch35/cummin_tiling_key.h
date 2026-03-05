@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -9,20 +9,16 @@
  */
 
 /*!
- * \file random_standard_normal_v2_tiling.h
- * \brief
+ * \file cummin_regbase_tiling_key.h
+ * \brief cummin_regbase_tiling_key.h declare
  */
-#ifndef Random_Standard_Normal_V2_TILING_H
-#define Random_Standard_Normal_V2_TILING_H
 
-#include "register/tilingdata_base.h"
+#ifndef CUMMIN_REGBASE_TILING_KEY_H
+#define CUMMIN_REGBASE_TILING_KEY_H
+#include "ascendc/host_api/tiling/template_argument.h"
 
-namespace optiling {
-struct RandomStandardNormalV2CompileInfo {
-    int64_t totalCoreNum = 0;
-    int64_t ubSize = 0;
-};
+#define RN_FULLY_LOAD 0
+#define N_FULLY_LOAD 1
+#define N_NOT_FULLY_LOAD 2
 
-} // namespace optiling
-
-#endif // Random_Standard_Normal_V2_TILING_H
+#endif // CUMMIN_REGBASE_TILING_KEY_H

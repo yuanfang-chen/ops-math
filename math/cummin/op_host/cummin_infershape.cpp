@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+* Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -9,24 +9,16 @@
  */
 
 /*!
- * \file random_standard_normal_v2_struct.h
- * \brief tiling base data
+ * \file cummin_infershape.cpp
+ * \brief
  */
 
-#ifndef Random_Standard_Normal_V2_STRUCT_H
-#define Random_Standard_Normal_V2_STRUCT_H
+#include "infershape_elewise_util.h"
+#include "log/log.h"
+#include "register/op_impl_registry.h"
 
-class RandomStandardNormalV2TilingData4RegBase {
-public:
-    int64_t perCoreHandleRandom;
-    int64_t blockFactor;
-    int64_t tailBlockFactor;
-    int64_t ubFactor;
-    int64_t tailUbFactor;
-    int64_t tailBlockTailUbFactor;
-    int64_t seed;
-    int64_t seed2;
-    int64_t shapeSize;
-};
+using namespace ge;
+namespace ops {
 
-#endif
+IMPL_OP_INFERSHAPE(Cummin).InferShape(Ops::Base::InferShape4Elewise);
+} // namespace ops
