@@ -241,22 +241,25 @@ aclnnStatus aclnnInplaceRandomGetWorkspaceSize(
         computeOut = l0op::DSARandomUniform(inputShapeArray, seed, offset, low, high, uniqueExecutor.get());
     } else {
         int32_t alg = 1;
+        bool isDouble = false;
+        auto fromOut = l0op::Cast(from, DataType::DT_FLOAT, uniqueExecutor.get());
+        auto toOut = l0op::Cast(to, DataType::DT_FLOAT, uniqueExecutor.get());
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offset, alg, from, to, uniqueExecutor.get());
+            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offset, alg, fromOut, toOut, uniqueExecutor.get());
         } else {
             auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, uniqueExecutor.get());
             CHECK_RET(uniformOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-            auto mulFromOut = l0op::Muls(uniformOpOut, from, uniqueExecutor.get());
+            auto mulFromOut = l0op::Muls(uniformOpOut, fromOut, uniqueExecutor.get());
             CHECK_RET(mulFromOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
             int64_t size = 1;
-            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&from, size, mulFromOut->GetDataType());
+            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&fromOut, size, mulFromOut->GetDataType());
             auto temp = l0op::Sub(mulFromOut, fromTensor, uniqueExecutor.get());
             CHECK_RET(temp != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-            auto mulToOpOut = l0op::Muls(uniformOpOut, to, uniqueExecutor.get());
+            auto mulToOpOut = l0op::Muls(uniformOpOut, toOut, uniqueExecutor.get());
             CHECK_RET(mulToOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
             computeOut = l0op::Sub(mulToOpOut, temp, uniqueExecutor.get());
@@ -335,23 +338,25 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
 
         // 获取offsetVal
         auto offsetVal = offsetTensor->GetData();
-
+        bool isDouble = false;
+        auto fromOut = l0op::Cast(from, DataType::DT_FLOAT, uniqueExecutor.get());
+        auto toOut = l0op::Cast(to, DataType::DT_FLOAT, uniqueExecutor.get());
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, from, to, uniqueExecutor.get());
+            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, isDouble, uniqueExecutor.get());
         } else {
             auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
             CHECK_RET(uniformOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-            auto mulFromOut = l0op::Muls(uniformOpOut, from, uniqueExecutor.get());
+            auto mulFromOut = l0op::Muls(uniformOpOut, fromOut, uniqueExecutor.get());
             CHECK_RET(mulFromOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
             int64_t size = 1;
-            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&from, size, mulFromOut->GetDataType());
+            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&fromOut, size, mulFromOut->GetDataType());
             auto temp = l0op::Sub(mulFromOut, fromTensor, uniqueExecutor.get());
             CHECK_RET(temp != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-            auto mulToOpOut = l0op::Muls(uniformOpOut, to, uniqueExecutor.get());
+            auto mulToOpOut = l0op::Muls(uniformOpOut, toOut, uniqueExecutor.get());
             CHECK_RET(mulToOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
             computeOut = l0op::Sub(mulToOpOut, temp, uniqueExecutor.get());
