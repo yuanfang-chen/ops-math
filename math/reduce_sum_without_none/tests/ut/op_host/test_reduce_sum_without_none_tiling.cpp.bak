@@ -1,0 +1,195 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+#include <gtest/gtest.h>
+#include "../../../op_host/reduce_sum_without_none_tiling.h"
+#include "register/op_tiling_registry.h"
+#include "test_reduce_tiling_utils.h"
+
+using namespace std;
+using namespace ge;
+using namespace ops;
+
+class ReduceSumWithoutNoneTilingTest : public testing::Test {
+protected:
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() {}
+    void TearDown() {}
+};
+
+// 测试基础 shape (1D)
+TEST_F(ReduceSumWithoutNoneTilingTest, BasicShape1D_FP32)
+{
+    // x: (100,), axes: [0], keep_dims: false
+    // 预期: AR 全载模式
+    vector<int64_t> xShape = {100};
+    vector<int32_t> axesData = {0};
+    bool keepDims = false;
+    
+    auto tilingResult = TestReduceTilingUtils::TestReduceTiling(
+        "ReduceSumWithoutNone",
+        xShape,
+        ge::DT_FLOAT,
+        axesData,
+        keepDims);
+    
+    EXPECT_TRUE(tilingResult.success);
+    EXPECT_GT(tilingResult.tilingData.get_A1(), 0);
+    EXPECT_EQ(tilingResult.tilingData.get_R(), 100);
+    EXPECT_EQ(tilingResult.tilingData.get_A0(), 1);
+}
+
+// 测试基础 shape (2D)
+TEST_F(ReduceSumWithoutNoneTilingTest, BasicShape2D_FP32)
+{
+    // x: (10, 20), axes: [1], keep_dims: false
+    // 预期: AR 全载模式
+    vector<int64_t> xShape = {10, 20};
+    vector<int32_t> axesData = {1};
+    bool keepDims = false;
+    
+    auto tilingResult = TestReduceTilingUtils::TestReduceTiling(
+        "ReduceSumWithoutNone",
+        xShape,
+        ge::DT_FLOAT,
+        axesData,
+        keepDims);
+    
+    EXPECT_TRUE(tilingResult.success);
+    EXPECT_EQ(tilingResult.tilingData.get_A1(), 10);
+    EXPECT_EQ(tilingResult.tilingData.get_R(), 20);
+    EXPECT_EQ(tilingResult.tilingData.get_A0(), 1);
+}
+
+// 测试基础 shape (3D)
+TEST_F(ReduceSumWithoutNoneTilingTest, BasicShape3D_FP32)
+{
+    // x: (5, 10, 20), axes: [2], keep_dims: false
+    // 预期: AR 全载模式
+    vector<int64_t> xShape = {5, 10, 20};
+    vector<int32_t> axesData = {2};
+    bool keepDims = false;
+    
+    auto tilingResult = TestReduceTilingUtils::TestReduceTiling(
+        "ReduceSumWithoutNone",
+        xShape,
+        ge::DT_FLOAT,
+        axesData,
+        keepDims);
+    
+    EXPECT_TRUE(tilingResult.success);
+    EXPECT_EQ(tilingResult.tilingData.get_A1(), 50);  // 5 * 10
+    EXPECT_EQ(tilingResult.tilingData.get_R(), 20);
+    EXPECT_EQ(tilingResult.tilingData.get_A0(), 1);
+}
+
+// 测试空 axes（对所有轴归约）
+TEST_F(ReduceSumWithoutNoneTilingTest, EmptyAxes_FP32)
+{
+    // x: (10, 20), axes: [], keep_dims: false
+    // 预期: 空 axes 表示对所有轴归约
+    vector<int64_t> xShape = {10, 20};
+    vector<int32_t> axesData = {};  // 空 axes
+    bool keepDims = false;
+    
+    auto tilingResult = TestReduceTilingUtils::TestReduceTiling(
+        "ReduceSumWithoutNone",
+        xShape,
+        ge::DT_FLOAT,
+        axesData,
+        keepDims);
+    
+    EXPECT_TRUE(tilingResult.success);
+    // 空 axes 应该转换为对所有轴归约
+    EXPECT_EQ(tilingResult.tilingData.get_axisNum(), 2);  // 2 个轴
+}
+
+// 测试负索引
+TEST_F(ReduceSumWithoutNoneTilingTest, NegativeIndex_FP32)
+{
+    // x: (10, 20), axes: [-1], keep_dims: false
+    // 预期: 负索引转换为正索引
+    vector<int64_t> xShape = {10, 20};
+    vector<int32_t> axesData = {-1};  // -1 表示最后一维
+    bool keepDims = false;
+    
+    auto tilingResult = TestReduceTilingUtils::TestReduceTiling(
+        "ReduceSumWithoutNone",
+        xShape,
+        ge::DT_FLOAT,
+        axesData,
+        keepDims);
+    
+    EXPECT_TRUE(tilingResult.success);
+    EXPECT_EQ(tilingResult.tilingData.get_R(), 20);
+}
+
+// 测试 keep_dims=true
+TEST_F(ReduceSumWithoutNoneTilingTest, KeepDims_True_FP32)
+{
+    // x: (10, 20), axes: [1], keep_dims: true
+    vector<int64_t> xShape = {10, 20};
+    vector<int32_t> axesData = {1};
+    bool keepDims = true;
+    
+    auto tilingResult = TestReduceTilingUtils::TestReduceTiling(
+        "ReduceSumWithoutNone",
+        xShape,
+        ge::DT_FLOAT,
+        axesData,
+        keepDims);
+    
+    EXPECT_TRUE(tilingResult.success);
+    EXPECT_TRUE(tilingResult.tilingData.get_keepDims());
+}
+
+// 测试多核切分
+TEST_F(ReduceSumWithoutNoneTilingTest, MultiCore_FP32)
+{
+    // x: (100, 200), axes: [1], keep_dims: false
+    // 预期: 多核切分，每个 Core 处理部分行
+    vector<int64_t> xShape = {100, 200};
+    vector<int32_t> axesData = {1};
+    bool keepDims = false;
+    
+    auto tilingResult = TestReduceTilingUtils::TestReduceTiling(
+        "ReduceSumWithoutNone",
+        xShape,
+        ge::DT_FLOAT,
+        axesData,
+        keepDims);
+    
+    EXPECT_TRUE(tilingResult.success);
+    EXPECT_GT(tilingResult.tilingData.get_blockDim(), 1);
+    EXPECT_GT(tilingResult.tilingData.get_rowsPerCore(), 0);
+}
+
+// 测试对齐计算
+TEST_F(ReduceSumWithoutNoneTilingTest, Alignment_FP32)
+{
+    // x: (10, 17), axes: [1], keep_dims: false
+    // 预期: R=17 需要对齐
+    vector<int64_t> xShape = {10, 17};  // 17 不是 8 的倍数
+    vector<int32_t> axesData = {1};
+    bool keepDims = false;
+    
+    auto tilingResult = TestReduceTilingUtils::TestReduceTiling(
+        "ReduceSumWithoutNone",
+        xShape,
+        ge::DT_FLOAT,
+        axesData,
+        keepDims);
+    
+    EXPECT_TRUE(tilingResult.success);
+    EXPECT_EQ(tilingResult.tilingData.get_rLength(), 17);
+    // 对齐后应该是 8 的倍数（对于 FP32）
+    EXPECT_EQ(tilingResult.tilingData.get_rLengthAlign() % 8, 0);
+}

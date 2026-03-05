@@ -1,0 +1,95 @@
+aclnn_name,case_name,input_tensor_0_shape,input_tensor_0_range,input_tensor_0_dtype,input_tensor_0_format,input_tensor_0_type,input_tensor_0_index,input_tensor_1_shape,input_tensor_1_range,input_tensor_1_dtype,input_tensor_1_format,input_tensor_1_type,input_tensor_1_index,output_tensor_0_shape,output_tensor_0_range,output_tensor_0_dtype,output_tensor_0_format,output_tensor_0_type,output_tensor_0_index,attr_0_name,attr_0_type,attr_0_dtype,attr_0_value,expected_result
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-001,"(10,)","[1,10]",FLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-002,"(10,)","[1,10]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-003,"(10,)","[1,10]",BFLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-004,"(20,)","[1,20]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-005,"(10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(10,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-006,"(5,10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[2]",INT32,ND,input,1,"(5,10)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-007,"(10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(20,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-008,"(10,20,30)","[1,30]",FLOAT,ND,input,0,"(2,)","[0,1]",INT32,ND,input,1,"(30,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-009,"(10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[-1]",INT32,ND,input,1,"(10,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-010,"(10,20)","[1,20]",FLOAT,ND,input,0,"(0,)","[]",INT32,ND,input,1,"(10,20)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-011,"(10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[1]",INT64,ND,input,1,"(10,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-012,"(10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(10,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-013,"(10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(10,1)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,true,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-014,"(10,)","[1,10] with NaN",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-015,"(10,)","all NaN",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-016,"(10,)","[1,10] no NaN",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-017,"(10,)","[1,10] with Inf",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-018,"(10,)","[1,10] with -Inf",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L0-function-019,"(10,)","[1,10] with NaN+Inf",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-020,"(15,)","[1,15]",FLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-021,"(25,)","[1,25]",FLOAT16,ND,input,0,"(1,)","[0]",INT64,ND,input,1,"()",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-022,"(30,)","[1,30]",FLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(1,)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,true,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-023,"(35,)","[1,35]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-024,"(40,)","[1,40]",FLOAT,ND,input,0,"(1,)","[0]",INT64,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-025,"(45,)","[1,45]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(1,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,true,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-026,"(50,)","[1,50]",BFLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-027,"(55,)","[1,55]",BFLOAT16,ND,input,0,"(1,)","[0]",INT64,ND,input,1,"()",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-028,"(60,)","[1,60]",BFLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(1,)",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,true,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-029,"(12,15)","[1,20]",FLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(15,)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-030,"(13,16)","[1,20]",FLOAT16,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(13,)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-031,"(14,17)","[1,20]",FLOAT16,ND,input,0,"(1,)","[0]",INT64,ND,input,1,"(17,)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-032,"(15,18)","[1,20]",FLOAT16,ND,input,0,"(1,)","[1]",INT64,ND,input,1,"(15,)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-033,"(16,19)","[1,20]",FLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(1,19)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,true,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-034,"(17,20)","[1,20]",FLOAT16,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(17,1)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,true,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-035,"(18,21)","[1,25]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(21,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-036,"(19,22)","[1,25]",FLOAT,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(19,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-037,"(20,23)","[1,25]",FLOAT,ND,input,0,"(1,)","[-2]",INT32,ND,input,1,"(23,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-038,"(21,24)","[1,25]",FLOAT,ND,input,0,"(1,)","[-1]",INT32,ND,input,1,"(21,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-039,"(22,25)","[1,25]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(1,25)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,true,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-040,"(23,26)","[1,30]",FLOAT,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(23,1)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,true,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-041,"(5,10,15)","[1,20]",FLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(10,15)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-042,"(6,11,16)","[1,20]",FLOAT16,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(6,16)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-043,"(7,12,17)","[1,20]",FLOAT16,ND,input,0,"(1,)","[2]",INT32,ND,input,1,"(7,12)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-044,"(8,13,18)","[1,20]",FLOAT16,ND,input,0,"(2,)","[0,1]",INT32,ND,input,1,"(18,)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-045,"(9,14,19)","[1,20]",FLOAT16,ND,input,0,"(2,)","[0,2]",INT32,ND,input,1,"(14,)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-046,"(10,15,20)","[1,20]",FLOAT16,ND,input,0,"(2,)","[1,2]",INT32,ND,input,1,"(10,)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-047,"(11,16,21)","[1,25]",FLOAT16,ND,input,0,"(3,)","[0,1,2]",INT32,ND,input,1,"()",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-048,"(12,17,22)","[1,25]",FLOAT16,ND,input,0,"(1,)","[-3]",INT32,ND,input,1,"(17,22)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-049,"(13,18,23)","[1,25]",FLOAT16,ND,input,0,"(1,)","[-2]",INT32,ND,input,1,"(13,23)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-050,"(14,19,24)","[1,25]",FLOAT16,ND,input,0,"(1,)","[-1]",INT32,ND,input,1,"(14,19)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-boundary-051,"(10007,)","[1,100]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-boundary-052,"(7,)","[1,7]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-boundary-053,"(5,7)","[1,7]",FLOAT,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(5,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-boundary-054,"(3,5,7)","[1,7]",FLOAT,ND,input,0,"(1,)","[2]",INT32,ND,input,1,"(3,5)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-boundary-055,"(1,)","[1]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-boundary-056,"(1,1)","[1]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(1,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-boundary-057,"(1,1,1)","[1]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(1,1)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-058,"(100,)","[-1,1]",FLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-059,"(100,)","[-1,1]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-060,"(100,)","[-1,1]",BFLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-061,"(1000,)","[1,1000]",FLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-062,"(1000,)","[1,1000]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-063,"(1000,)","[1,1000]",BFLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-064,"(50,100)","[1,100]",FLOAT16,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(50,)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-065,"(50,100)","[1,100]",FLOAT,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(50,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-066,"(50,100)","[1,100]",BFLOAT16,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(50,)",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-067,"(10,50,100)","[1,100]",FLOAT16,ND,input,0,"(1,)","[2]",INT32,ND,input,1,"(10,50)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-068,"(10,50,100)","[1,100]",FLOAT,ND,input,0,"(1,)","[2]",INT32,ND,input,1,"(10,50)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-precision-069,"(10,50,100)","[1,100]",BFLOAT16,ND,input,0,"(1,)","[2]",INT32,ND,input,1,"(10,50)",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-070,"(20,)","[1,20] with NaN",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-071,"(25,)","[1,25] with NaN",FLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-072,"(30,)","[1,30] with NaN",BFLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-073,"(15,20)","[1,20] with NaN",FLOAT,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(15,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-074,"(20,25)","[1,25] with NaN",FLOAT16,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(20,)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-075,"(25,30)","[1,30] with NaN",BFLOAT16,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(25,)",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-076,"(5,10,15)","[1,15] with NaN",FLOAT,ND,input,0,"(1,)","[2]",INT32,ND,input,1,"(5,10)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-077,"(6,11,16)","[1,16] with NaN",FLOAT16,ND,input,0,"(1,)","[2]",INT32,ND,input,1,"(6,11)",,FLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L1-function-078,"(7,12,17)","[1,17] with NaN",BFLOAT16,ND,input,0,"(1,)","[2]",INT32,ND,input,1,"(7,12)",,BFLOAT16,ND,output,0,keep_dims,Scalar,Bool,false,PASS
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-001,"(10,)","[1,10]",INT8,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,INT8,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-002,"(10,)","[1,10]",UINT8,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,UINT8,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-003,"(10,)","[1,10]",INT32,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,INT32,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-004,"(10,)","[1,10]",INT64,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,INT64,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-005,"(10,)","[1,10]",FLOAT,ND,input,0,"(1,)","[0]",FLOAT,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-006,"()","[1]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-007,"(2,3,4,5)","[1,5]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(3,4,5)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-008,"(2,3,4,5,6)","[1,6]",FLOAT,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"(3,4,5,6)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-009,"(10,20)","[1,20]",FLOAT,ND,input,0,"(2,2)","[[0,1],[1,0]]",INT32,ND,input,1,"(10,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-010,"(10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[2]",INT32,ND,input,1,"(10,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-011,"(10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[-3]",INT32,ND,input,1,"(10,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-012,"(10,20,30)","[1,30]",FLOAT,ND,input,0,"(2,)","[0,0]",INT32,ND,input,1,"(20,30)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-013,"(10,20,30)","[1,30]",FLOAT,ND,input,0,"(2,)","[0,-3]",INT32,ND,input,1,"(20,30)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-014,"(10,)","[1,10]",FLOAT16,ND,input,0,"(1,)","[0]",INT32,ND,input,1,"()",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-015,"(10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(10,1)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,false,FAIL
+ReduceSumWithoutNone,OP-ReduceSumWithoutNone-L2-exception-016,"(10,20)","[1,20]",FLOAT,ND,input,0,"(1,)","[1]",INT32,ND,input,1,"(10,)",,FLOAT,ND,output,0,keep_dims,Scalar,Bool,true,FAIL
