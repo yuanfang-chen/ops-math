@@ -110,12 +110,6 @@ function(gen_es_math_lib_ready)
   )
 
   install(
-    FILES ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.h
-    DESTINATION ${OPGRAPH_INC_INSTALL_DIR}
-    OPTIONAL
-  )
-
-  install(
     FILES ${CMAKE_BINARY_DIR}/es_packages/lib64/libes_math.so
     DESTINATION ${VERSION_INFO_INSTALL_DIR}/lib64
     OPTIONAL
@@ -215,6 +209,11 @@ function(gen_opgraph_symbol)
     install(
       TARGETS ${OPGRAPH_NAME}
       LIBRARY DESTINATION ${OPGRAPH_LIB_INSTALL_DIR}
+    )
+    install(
+      FILES ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.h
+      DESTINATION ${OPGRAPH_INC_INSTALL_DIR}
+      OPTIONAL
     )
   endif()
 endfunction()
