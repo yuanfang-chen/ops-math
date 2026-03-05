@@ -18,6 +18,7 @@
 
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
+#include "../../random_common/arch35/random_kernel_base.h"
 
 namespace StatelessRandomNormalV3Simd {
 using namespace AscendC;
@@ -36,16 +37,16 @@ template <typename T>
 class StatelessRandomNormalV3 {
 public:
     __aicore__ inline StatelessRandomNormalV3() {};
-    __aicore__ inline void Init(GM_ADDR y, const StatelessRandomNormalV3TilingData* __restrict tilingData, TPipe* pipe);
+    __aicore__ inline void Init(GM_ADDR y, GM_ADDR mean, GM_ADDR stdev, const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipe);
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ParseTilingData(const StatelessRandomNormalV3TilingData* __restrict tilingData);
+    __aicore__ inline void ParseTilingData(const RandomUnifiedTilingDataStruct* __restrict tilingData);
     __aicore__ inline void Skip(const uint64_t count);
     __aicore__ inline void Uint32ToFloat(LocalTensor<float>& yOutputTmp, const uint32_t calCount);
     __aicore__ inline void BoxMullerFloat(LocalTensor<float>& yOutputTmp, const uint32_t calCount);
     __aicore__ inline void BoxMullerMul(LocalTensor<float>& yOutputTmp, const uint32_t calCount);
-    __aicore__ inline void ApplyMeanStdev(const uint32_t calCount);
+    __aicore__ inline void ApplyMeanStdev(LocalTensor<T>& yOutput);
     __aicore__ inline void DataTypeHandle(const uint32_t calCount);
     __aicore__ inline void CopyOut();
     __aicore__ inline uint32_t ROUND_UP32(const uint32_t x) const;
@@ -55,6 +56,8 @@ private:
     TPipe* pipe_;
 
     GlobalTensor<T> outputGm_;
+    GlobalTensor<float> meanGm_;
+    GlobalTensor<float> stdevGm_;
     TBuf<QuePosition::VECCALC> philoxQueBuf_;
     TBuf<QuePosition::VECCALC> philoxQueBufY_;
     TBuf<QuePosition::VECCALC> uniformResult_;
@@ -71,13 +74,20 @@ private:
     uint32_t ubLoopCnt_ = 0;
     uint32_t key_[ALG_KEY_SIZE] = {0};
     uint32_t counter_[ALG_COUNTER_SIZE] = {0};
-    float mean_ = 0.0f;
-    float stdev_ = 1.0f;
+    float mean_{0};
+    float stdev_{0};
+
+    static constexpr AscendC::MicroAPI::CastTrait castTraitB16ToB32 = {
+        AscendC::MicroAPI::RegLayout::ZERO, AscendC::MicroAPI::SatMode::UNKNOWN,
+        AscendC::MicroAPI::MaskMergeMode::ZEROING, AscendC::RoundMode::UNKNOWN};
+    static constexpr AscendC::MicroAPI::CastTrait castTraitB32ToB16 = {
+        AscendC::MicroAPI::RegLayout::ZERO, AscendC::MicroAPI::SatMode::NO_SAT,
+        AscendC::MicroAPI::MaskMergeMode::ZEROING, AscendC::RoundMode::CAST_RINT};
 };
 
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::Init(
-    GM_ADDR y, const StatelessRandomNormalV3TilingData* __restrict tilingData, TPipe* pipe)
+    GM_ADDR y, GM_ADDR mean, GM_ADDR stdev, const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipe)
 {
     ParseTilingData(tilingData);
     auto blockIdx = GetBlockIdx();
@@ -95,6 +105,10 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
     }
 
     outputGm_.SetGlobalBuffer((__gm__ T*)y);
+    meanGm_.SetGlobalBuffer((__gm__ float*)mean);
+    stdevGm_.SetGlobalBuffer((__gm__ float*)stdev);
+    mean_ = meanGm_(0);
+    stdev_ = stdevGm_(0);
     pipe_ = pipe;
     pipe_->InitBuffer(philoxQueBuf_, ROUND_UP32(ubTilingSize_ * sizeof(float)));
     pipe_->InitBuffer(philoxQueBufY_, ROUND_UP32(ubTilingSize_ * sizeof(float)));
@@ -122,8 +136,9 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Process()
         Uint32ToFloat(yOutputTmp, uniformResCount);
         BoxMullerFloat(yOutputTmp, uniformResCount);
         BoxMullerMul(yOutputTmp, uniformResCount);
-        ApplyMeanStdev(currUbTilingSize_);
+
         DataTypeHandle(currUbTilingSize_);
+        // ApplyMeanStdev(currUbTilingSize_);
         CopyOut();
         groupCnt = (currUbTilingSize_ + RESULT_ELEMENT_CNT - 1) / RESULT_ELEMENT_CNT;
         Skip(groupCnt);
@@ -132,20 +147,22 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Process()
 
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::ParseTilingData(
-    const StatelessRandomNormalV3TilingData* __restrict tilingData)
+    const RandomUnifiedTilingDataStruct* __restrict tilingData)
 {
-    blockNum_ = tilingData->blockNum;
-    blockTilingSize_ = tilingData->blockTilingSize;
-    tailBlockTilingSize_ = tilingData->tailBlockTilingSize;
-    ubTilingSize_ = tilingData->ubTilingSize;
+    blockNum_ = tilingData->usedCoreNum;
+    blockTilingSize_ = tilingData->normalCoreProNum;
+    tailBlockTilingSize_ = tilingData->tailCoreProNum;
+    ubTilingSize_ = tilingData->singleBufferSize;
     for (uint32_t i = 0; i < ALG_KEY_SIZE; i++) {
         key_[i] = tilingData->key[i];
     }
     for (uint32_t i = 0; i < ALG_COUNTER_SIZE; i++) {
         counter_[i] = tilingData->counter[i];
     }
-    mean_ = tilingData->mean;
-    stdev_ = tilingData->stdev;
+    // mean_ = tilingData->mean;
+    // stdev_ = tilingData->stdev;
+    // scaleMean_ = static_cast<T>(mean_);
+    // scaleStdev_ = static_cast<T>(stdev_);
 }
 
 template <typename T>
@@ -307,15 +324,56 @@ __aicore__ inline void StatelessRandomNormalV3<T>::BoxMullerMul(LocalTensor<floa
     outQue_.FreeTensor(yOutput);
 }
 
-// Apply mean and stdev: result * stdev + mean
-template <typename T>
-__aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdev(const uint32_t calCount)
-{
-    LocalTensor<float> normalResult = philoxQueBuf_.Get<float>();
 
-    // Perform result * stdev + mean
-    Muls(normalResult, normalResult, stdev_, calCount);
-    Adds(normalResult, normalResult, mean_, calCount);
+template <typename T>
+__aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdev(LocalTensor<T>& yOutput)
+{
+    uint32_t Count;
+    Count = ubTilingSize_;
+    uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(T);
+    uint16_t looptimes = Ops::Base::CeilDiv(Count, loopsize);
+    __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
+    __VEC_SCOPE__
+    {
+        if constexpr (AscendC::IsSameType<T, float>::value) {
+            MicroAPI::RegTensor<float> vReg0;
+            MicroAPI::RegTensor<float> vReg1;
+            MicroAPI::RegTensor<float> vReg2;
+            MicroAPI::RegTensor<float> vReg3;
+            MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
+            MicroAPI::Duplicate(vReg1, stdev_, maskAll);
+            for (uint16_t i = 0; i < looptimes; i++) {
+                uint32_t curCount = (i < looptimes - 1) ? loopsize : Count - i * loopsize;
+                uint16_t cnt = static_cast<uint16_t>(curCount);
+                MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<T>(curCount);
+                AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + i * loopsize);
+                AscendC::MicroAPI::Mul(vReg2, vReg0, vReg1, curMask);
+                AscendC::MicroAPI::Adds(vReg3, vReg2, mean_, curMask);
+                AscendC::MicroAPI::DataCopy(yOutputAddr + i * loopsize, vReg3, curMask);
+            }
+        } else {
+            MicroAPI::RegTensor<T> vReg0;
+            MicroAPI::RegTensor<float> vReg1;
+            MicroAPI::RegTensor<float> vReg2;
+            MicroAPI::RegTensor<float> vReg3;
+            MicroAPI::RegTensor<float> xFp32Inputvf;
+            MicroAPI::RegTensor<T> xFp32Outputvf;
+            MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
+            MicroAPI::Duplicate(vReg1, stdev_, maskAll);
+            for (uint16_t i = 0; i < looptimes; i++) {
+                uint16_t curCount =
+                    (i < looptimes - 1) ? loopsize : (static_cast<uint16_t>(Count) - i * loopsize);
+                uint32_t cnt = static_cast<uint32_t>(curCount);
+                MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<float>(cnt);
+                AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + i * loopsize);
+                AscendC::MicroAPI::Cast<float, T, castTraitB16ToB32>(xFp32Inputvf, vReg0, curMask);
+                AscendC::MicroAPI::Mul(vReg2, xFp32Inputvf, vReg1, curMask);
+                AscendC::MicroAPI::Adds(vReg3, vReg2, mean_, curMask);
+                AscendC::MicroAPI::Cast<T, float, castTraitB32ToB16>(xFp32Outputvf, vReg3, curMask);
+                AscendC::MicroAPI::DataCopy(yOutputAddr + i * loopsize, xFp32Outputvf, curMask);
+            }
+        }
+    }
 }
 
 template <typename T>
@@ -330,6 +388,7 @@ __aicore__ inline void StatelessRandomNormalV3<T>::DataTypeHandle(const uint32_t
     } else {
         Cast(yOutput, normalFloatResult, RoundMode::CAST_RINT, calCount);
     }
+    ApplyMeanStdev(yOutput);
     outQue_.EnQue(yOutput);
 }
 
