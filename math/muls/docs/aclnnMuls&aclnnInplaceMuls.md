@@ -40,13 +40,13 @@ aclnnStatus aclnnMulsGetWorkspaceSize(
 
 ```Cpp
 aclnnStatus aclnnMuls(
-  void*          workspace, 
-  uint64_t       workspaceSize, 
-  aclOpExecutor* executor, 
-  aclrtStream    stream)
-```
+  void           *workspace, 
+  uint64_t        workspaceSize, 
+  aclOpExecutor  *executor, 
+  aclrtStream     stream)
 
-```Cpp
+
+Cpp
 aclnnStatus aclnnInplaceMulsGetWorkspaceSize(
   aclTensor       *selfRef, 
   const aclScalar *other, 
@@ -56,10 +56,10 @@ aclnnStatus aclnnInplaceMulsGetWorkspaceSize(
 
 ```Cpp
 aclnnStatus aclnnInplaceMuls(
-  void*          workspace, 
-  uint64_t       workspaceSize, 
-  aclOpExecutor *executor, 
-  aclrtStream    stream)
+  void           *workspace, 
+  uint64_t        workspaceSize, 
+  aclOpExecutor  *executor, 
+  aclrtStream     stream)
 ```
 
 ## aclnnMulsGetWorkspaceSize

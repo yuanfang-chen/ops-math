@@ -26,38 +26,38 @@
 
 ```Cpp
 aclnnStatus aclnnNanToNumGetWorkspaceSize(
-  const aclTensor* self,
+  const aclTensor *self,
   float            nan,
   float            posinf,
   float            neginf,
-  aclTensor*       out,
-  uint64_t*        workspaceSize,
-  aclOpExecutor**  executor)
+  aclTensor       *out,
+  uint64_t        *workspaceSize,
+  aclOpExecutor  **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnNanToNum(
   void*          workspace,
   uint64_t       workspaceSize,
-  aclOpExecutor* executor,
+  aclOpExecutor *executor,
   aclrtStream    stream)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceNanToNumGetWorkspaceSize(
-  aclTensor*      selfRef,
+  aclTensor      *selfRef,
   float           nan,
   float           posinf,
   float           neginf,
-  uint64_t*       workspaceSize,
-  aclOpExecutor** executor)
+  uint64_t       *workspaceSize,
+  aclOpExecutor **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceNanToNum(
   void*          workspace,
   uint64_t       workspaceSize,
-  aclOpExecutor* executor,
+  aclOpExecutor *executor,
   aclrtStream    stream)
 ```
 

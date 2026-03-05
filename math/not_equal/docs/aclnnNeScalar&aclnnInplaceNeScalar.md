@@ -37,33 +37,33 @@ $$
 aclnnStatus aclnnNeScalarGetWorkspaceSize(
     const aclTensor *self,
     const aclScalar *other,
-    aclTensor *out,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+    aclTensor       *out,
+    uint64_t        *workspaceSize,
+    aclOpExecutor  **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnNeScalar(
-    void* workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor* executor,
+    void             *workspace,
+    uint64_t          workspaceSize,
+    aclOpExecutor    *executor,
     const aclrtStream stream)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceNeScalarGetWorkspaceSize(
-    aclTensor *selfRef,
+    aclTensor       *selfRef,
     const aclScalar *other,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+    uint64_t        *workspaceSize,
+    aclOpExecutor  **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceNeScalar(
-    void *workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor *executor,
-    aclrtStream stream)
+    void             *workspace,
+    uint64_t          workspaceSize,
+    aclOpExecutor    *executor,
+    aclrtStream       stream)
 ```
 
 ## aclnnNeScalarGetWorkspaceSize
@@ -564,5 +564,4 @@ int main()
     aclrtResetDevice(deviceId);  
     aclFinalize(); 
     return 0;
-}
-```
+}```

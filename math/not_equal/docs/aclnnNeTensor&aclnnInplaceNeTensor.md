@@ -37,33 +37,33 @@ $$
 aclnnStatus aclnnNeTensorGetWorkspaceSize(
     const aclTensor *self,
     const aclTensor *other,
-    aclTensor *out,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+    aclTensor       *out,
+    uint64_t        *workspaceSize,
+    aclOpExecutor  **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnNeTensor(
-    void *workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor *executor,
-    aclrtStream stream)
+    void             *workspace,
+    uint64_t          workspaceSize,
+    aclOpExecutor    *executor,
+    aclrtStream       stream)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceNeTensorGetWorkspaceSize(
-    aclTensor *selfRef,
+    aclTensor       *selfRef,
     const aclTensor *other,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+    uint64_t        *workspaceSize,
+    aclOpExecutor  **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceNeTensor(
-    void *workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor *executor,
-    aclrtStream stream)
+    void             *workspace,  
+    uint64_t          workspaceSize,
+    aclOpExecutor    *executor,
+    aclrtStream       stream)
 ```
 
 ## aclnnNeTensorGetWorkspaceSize
@@ -567,5 +567,4 @@ int main()
     aclrtResetDevice(deviceId);  
     aclFinalize(); 
     return 0;
-}
-```
+}```
