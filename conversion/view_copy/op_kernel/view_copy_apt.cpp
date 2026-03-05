@@ -200,6 +200,7 @@ extern "C" __global__ __aicore__ void view_copy(
             ViewCopy::ViewCopySimtDim8<int8_t> op(pipe, &tilingData);
             op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
             op.Process();
+        #endif
 
     #elif DTYPE_DST == DT_BF16 || DTYPE_DST == DT_FLOAT16 || DTYPE_DST == DT_UINT16 || DTYPE_DST == DT_INT16
         TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_2);
@@ -275,6 +276,7 @@ extern "C" __global__ __aicore__ void view_copy(
             ViewCopy::ViewCopySimtDim8<int16_t> op(pipe, &tilingData);
             op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
             op.Process();
+        #endif
 
     #elif DTYPE_DST == DT_UINT32 || DTYPE_DST == DT_INT32 || DTYPE_DST == DT_FLOAT || DTYPE_DST == DT_UINT64 || DTYPE_DST == DT_INT64
         TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_4);
@@ -423,5 +425,6 @@ extern "C" __global__ __aicore__ void view_copy(
             ViewCopy::ViewCopySimtDim8<int64_t> op(pipe, &tilingData);
             op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
             op.Process();
+        #endif
     #endif
 }
