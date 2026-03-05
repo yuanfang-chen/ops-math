@@ -325,8 +325,14 @@ __aicore__ inline void MergeSortBigSize<T, CONVERT_TYPE, IS_DESCEND, INDEX_TYPE>
     copyParams.blockLen = GetSortLen<CONVERT_TYPE>(len) * sizeof(CONVERT_TYPE);
     copyParams.srcStride = 0;
     copyParams.dstStride = 0;
+    if (blockIdx_ == 0) {
+        printf("[CopyOutMultiCore] len=%u, GetSortLen=%d, prevOutOffset=%ld", len, GetSortLen<CONVERT_TYPE>(len), outOffset_);
+    }
     DataCopyPad(workspaceOutput_[outOffset_], sortTempBuffer, copyParams);
 	outOffset_ += GetSortLen<CONVERT_TYPE>(len);
+    if (blockIdx_ == 0) {
+        printf("[CopyOutMultiCore] newOutOffset=%ld", outOffset_);
+    }
     sortedQueue_.FreeTensor<CONVERT_TYPE>(sortTempBuffer);
 }
 
@@ -354,9 +360,17 @@ __aicore__ inline void MergeSortBigSize<T, CONVERT_TYPE, IS_DESCEND, INDEX_TYPE>
 {
     LocalTensor<CONVERT_TYPE> ubMainInput = copyInQueue_.AllocTensor<CONVERT_TYPE>();
     remainListNum_ = 0;
+    if (blockIdx_ == 0) {
+        printf("[CopyInMultiCore] onceMaxElements_=%d\n", onceMaxElements_);
+    }
     for (int64_t i = 0, j = 0; i < MERGE_SORT_LIST_MAX_NUM; i++) {
         dealLengths_[i] = (onceMaxElements_ > listRemainElements_[i] ? listRemainElements_[i] : onceMaxElements_);
         if (dealLengths_[i] > 0) {
+            if (blockIdx_ == 0) {
+                printf("[CopyInMultiCore] i=%d, offsets_[i]=%ld, dealLengths_[i]=%d, GetSortLen=%d, GetSortOffset=%d, listRemainElements_[i]=%ld",
+                       i, offsets_[i], dealLengths_[i], GetSortLen<CONVERT_TYPE>(dealLengths_[i]),
+                       GetSortOffset<CONVERT_TYPE>(dealLengths_[i]), listRemainElements_[i]);
+            }
 			DataCopyExtParams copyParams;
         	copyParams.blockCount = 1;
         	copyParams.blockLen = GetSortLen<CONVERT_TYPE>(dealLengths_[i]) * sizeof(CONVERT_TYPE);
@@ -397,6 +411,11 @@ __aicore__ inline void MergeSortBigSize<T, CONVERT_TYPE, IS_DESCEND, INDEX_TYPE>
         AscendC::Copy(sortTempBuffer, tmpUbInputs[0], Align(GetSortLen<CONVERT_TYPE>(elementCountList_[0]), sizeof(CONVERT_TYPE)));
         listSortedNums_[0] = elementCountList_[0];
     }
+    if (blockIdx_ == 0) {
+        printf("[MrgSort] remainListNum=%d, elementCountList=[%d,%d,%d,%d], listSortedNums=[%d,%d,%d,%d]\n",
+               remainListNum_, elementCountList_[0], elementCountList_[1], elementCountList_[2], elementCountList_[3],
+               listSortedNums_[0], listSortedNums_[1], listSortedNums_[2], listSortedNums_[3]);
+    }
     sortedQueue_.EnQue(sortTempBuffer);
     copyInQueue_.FreeTensor(ubMainInput);
 }
@@ -407,6 +426,8 @@ __aicore__ inline void MergeSortBigSize<T, CONVERT_TYPE, IS_DESCEND, INDEX_TYPE>
     curLoopSortedNum_ = 0;
     for (int64_t i = 0, j = 0; i < MERGE_SORT_LIST_MAX_NUM; i++) {
         if (dealLengths_[i] > 0) {
+            int64_t prevOffset = offsets_[i];
+            int64_t prevRemain = listRemainElements_[i];
             // update remain size
             listRemainElements_[i] -= listSortedNums_[j];
             allRemainElements_ -= listSortedNums_[j];
@@ -414,6 +435,11 @@ __aicore__ inline void MergeSortBigSize<T, CONVERT_TYPE, IS_DESCEND, INDEX_TYPE>
             offsets_[i] += GetSortOffset<CONVERT_TYPE>(listSortedNums_[j]);
             // update current loop sorted nums
             curLoopSortedNum_ += listSortedNums_[j];
+            if (blockIdx_ == 0) {
+                printf("[UpdateSortInfo] i=%d, listSortedNums[%d]=%d, prevOffset=%ld->newOffset=%ld, prevRemain=%ld->newRemain=%ld, GetSortOffset=%d",
+                       i, j, listSortedNums_[j], prevOffset, offsets_[i], prevRemain, listRemainElements_[i], 
+                       GetSortOffset<CONVERT_TYPE>(listSortedNums_[j]));
+            }
             j++;
         }
     }
@@ -499,6 +525,11 @@ __aicore__ inline void MergeSortBigSize<T, CONVERT_TYPE, IS_DESCEND, INDEX_TYPE>
     copyParamsValue.blockLen = curLoopSortedNum_ * sizeof(T);
     copyParamsValue.srcStride = 0;
     copyParamsValue.dstStride = 0;
+    
+    if (blockIdx_ == 0) {
+        printf("[ExtractAndCopyOut] curLoopSortedNum_=%ld, outOffset_=%ld, copyParamsValue.blockLen=%d", 
+               curLoopSortedNum_, outOffset_, copyParamsValue.blockLen);
+    }
 
     DataCopyExtParams copyParamsIndex;
     copyParamsIndex.blockCount = 1;
@@ -534,8 +565,12 @@ __aicore__ inline void MergeSortBigSize<T, CONVERT_TYPE, IS_DESCEND, INDEX_TYPE>
 		castIndexTemp = castIndex.template ReinterpretCast<int32_t>();
 		DataCopyPad(outIndexGm_[outOffset_], castIndexTemp, copyParamsIndex);
 	}
-	castIndexQueue_.FreeTensor(castIndex);
     sortedQueue_.FreeTensor(sortTempBuffer);
+    castIndexQueue_.FreeTensor(castIndex);
+    if (blockIdx_ == 0) {
+        printf("[ExtractAndCopyOut] outOffset_ before add=%ld, curLoopSortedNum_=%ld, after add=%ld", 
+               outOffset_, curLoopSortedNum_, outOffset_ + curLoopSortedNum_);
+    }
     outOffset_ += curLoopSortedNum_;
 }
 
