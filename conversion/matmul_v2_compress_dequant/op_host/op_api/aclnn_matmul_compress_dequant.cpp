@@ -229,7 +229,6 @@ static const aclTensor *BuildMatMulUnzipGraph(MatmulUnzipInput matmulUnzipInput,
   }
   const aclTensor *reformatedX = nullptr;
   (void)InputsContiguousAndTransFormat(matmulUnzipInput.x1, reformatedX, "x1", executor);
-  const aclTensor *x1FractalNZ = l0op::TransData(reformatedX, op::Format::FORMAT_FRACTAL_NZ, 1, executor);
   const aclTensor *deqScale5HD = matmulUnzipInput.deqScale;
   if (matmulUnzipInput.deqScale->Numel() % DEQUANT_SCALE_ALIGN_SIZE == 0) {
     deqScale5HD = TensorReformat(matmulUnzipInput.deqScale, op::Format::FORMAT_NC1HWC0, executor);
@@ -238,7 +237,7 @@ static const aclTensor *BuildMatMulUnzipGraph(MatmulUnzipInput matmulUnzipInput,
     return ProcessEmptyTensor(matmulUnzipInput.x1, out, executor);
   }
   const aclTensor *x2ReFormatFractalZ = TensorReformat(matmulUnzipInput.x2, op::Format::FORMAT_FRACTAL_Z, executor);
-  const aclTensor *matmulOut = l0op::MatMulCompressDequant(x1FractalNZ, x2ReFormatFractalZ,
+  const aclTensor *matmulOut = l0op::MatMulCompressDequant(reformatedX, x2ReFormatFractalZ,
                                                            matmulUnzipInput.compressIndex, deqScale5HD,
                                                            matmulUnzipInput.bias, nullptr, false, false, compressInfo,
                                                            offsetX, GetAlgStr(UnzipMode::WEIGHT_UNZIP), executor);
