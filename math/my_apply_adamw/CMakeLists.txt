@@ -8,4 +8,5 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-add_all_modules_sources(OPTYPE my_apply_adamw ACLNNTYPE aclnn)
+# 手动 ACLNN 接口，使用 aclnn_exclude 参数
+add_all_modules_sources(OPTYPE my_apply_adamw ACLNNTYPE aclnn_exclude)
