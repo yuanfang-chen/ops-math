@@ -203,8 +203,8 @@ aclnnStatus aclnnUnfoldGrad(
         <td class="tg-0pky">输入和输出的数据类型和数据格式不在支持的范围之内。</td>
       </tr>
       <tr>
-        <td class="tg-0lax" rowspan="5">ACLNN_ERR_INNER_TILING_ERROR</td>
-        <td class="tg-0lax" rowspan="5">561002</td>
+        <td class="tg-0lax" rowspan="8">ACLNN_ERR_INNER_TILING_ERROR</td>
+        <td class="tg-0lax" rowspan="8">561002</td>
         <td class="tg-0lax">gradOut的第dim维不等于(inputSizes[dim]-size)/step+1。</td>
       </tr>
       <tr>
@@ -218,6 +218,15 @@ aclnnStatus aclnnUnfoldGrad(
       </tr>
       <tr>
         <td class="tg-0lax">step小于等于0。</td>
+      </tr>
+      <tr>
+        <td class="tg-0lax">dim不等于len(inputSizes)-1且dim不等于len(inputSizes)-2轴。</td>
+      </tr>
+      <tr>
+        <td class="tg-0lax">dim等于len(inputSizes)-1时，fp32数据类型，step、size大于49088。fp16数据类型，step、size大于32720。</td>
+      </tr>
+      <tr>
+        <td class="tg-0lax">dim等于len(inputSizes)-2时，fp32数据类型，step、size大于88。fp16数据类型，step、size大于72。</td>
       </tr>
     </tbody>
     </table>
@@ -270,12 +279,15 @@ aclnnStatus aclnnUnfoldGrad(
   - aclnnUnfoldGrad默认确定性实现。
 
 1. gradOut的shape满足约束： 
-    1）gradOut的第dim维等于(inputSizes[dim]-size)/step+1
-    2）gradOut的size等于inputSizes的size+1
+    - gradOut的第dim维等于(inputSizes[dim]-size)/step+1。
+    - gradOut的size等于inputSizes的size+1。
 2. dim、size、step的要求：
-    1）dim大于等于0且dim小于inputSizes的size
-    2）size大于0且size小于等于inputSizes的第dim维
-    3）step大于0
+    - dim大于等于0且dim小于inputSizes的size。
+    - size大于0且size小于等于inputSizes的第dim维。
+    - step大于0。
+    - dim等于len(inputSizes)-1或者dim等于len(inputSizes)-2轴。
+    - dim等于len(inputSizes)-1时，fp32数据类型，step、size大于49088。fp16数据类型，step、size大于32720。
+    - dim等于len(inputSizes)-2时，fp32数据类型，step、size大于88。fp16数据类型，step、size大于72。
 
 ## 调用示例
 
