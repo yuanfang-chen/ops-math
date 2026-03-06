@@ -1,0 +1,2 @@
+2026-03-06 15:06:27 [ERROR] Unexpected argument --aic-metrics=arithmeticutilization, maybe in wrong run mode
+2026-03-06 15:06:27 [INFO]  Use msprof op --help or msprof op simulator --help for more details

@@ -1,0 +1,7 @@
+Device_id,Level,API Name,Time(us),Count,Avg(us),Min(us),Max(us),Variance
+host,acl,aclrtCreateStream,495.91,1,495.91,495.91,495.91,0
+host,acl,aclrtDestroyStream,445.5,1,445.5,445.5,445.5,0
+host,acl,aclrtFree,15.96,4,3.99,2.2,8.23,6.073
+host,acl,aclrtMalloc,32.12,4,8.03,4.11,16.06,22.662
+host,acl,aclrtMemcpy,99.64,4,24.91,18.23,38.91,69.709
+host,acl,aclrtResetDevice,337489.57,1,337489.57,337489.57,337489.57,0

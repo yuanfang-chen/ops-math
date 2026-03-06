@@ -1,0 +1,62 @@
+[INFO] Start profiling....
+========================================
+  MyApplyAdamw ST Test (Built-in Demo)
+========================================
+No CSV file specified, running built-in demo test.
+Use --csv <path> to specify test case file.
+
+
+========================================
+TestCase: DEMO-001 - demo_test
+========================================
+Shape: [32, 128], Total elements: 4096
+Dtype: float32
+Hyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100
+✓ CPU Golden computation completed
+Using MOCK mode - simulating NPU with CPU
+
+--- Accuracy Comparison Results ---
+var:
+  Max Relative Error: 0.000000e+00 (threshold: 1.000000e-05)
+  Max Absolute Error: 0.000000e+00
+  Error Percentage: 0.000000%
+  Status: PASS ✓
+exp_avg:
+  Max Relative Error: 0.000000e+00
+  Max Absolute Error: 0.000000e+00
+  Error Percentage: 0.000000%
+  Status: PASS ✓
+exp_avg_sq:
+  Max Relative Error: 0.000000e+00
+  Max Absolute Error: 0.000000e+00
+  Error Percentage: 0.000000%
+  Status: PASS ✓
+
+✓ Test Case PASSED: DEMO-001
+[INFO] Start export data in PROF_000001_20260306150856634_01619306EMOABRGR.
+Fri 06 Mar 2026 15:08:59 [INFO] [MSVP] [1619349] msprof_common.py: Start analyzing data in "/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/host" ...
+Fri 06 Mar 2026 15:08:59 [INFO] [MSVP] [1619349] msprof_common.py: It may take few minutes, please be patient ...
+Fri 06 Mar 2026 15:09:00 [INFO] [MSVP] [1619349] msprof_common.py: Analysis data in "/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/host" finished.
+Fri 06 Mar 2026 15:09:00 [INFO] [MSVP] [1619349] msprof_common.py: Start analyzing data in "/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/device_0" ...
+Fri 06 Mar 2026 15:09:00 [INFO] [MSVP] [1619349] msprof_common.py: It may take few minutes, please be patient ...
+Fri 06 Mar 2026 15:09:00 [INFO] [MSVP] [1619349] msprof_common.py: Analysis data in "/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/device_0" finished.
+Fri 06 Mar 2026 15:09:00 [INFO] [MSVP] [1619349] msprof_export.py: All collected data will be exported, path is: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/device_0.
+Fri 06 Mar 2026 15:09:01 [INFO] [MSVP] [1619529] msprof_export.py: The data in "/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/host" has been analyzed. Parsing phase will be skipped.
+Fri 06 Mar 2026 15:09:01 [INFO] [MSVP] [1619529] msprof_export.py: The data in "/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/device_0" has been analyzed. Parsing phase will be skipped.
+Fri 06 Mar 2026 15:09:01 [INFO] [MSVP] [1619529] msprof_export.py: All collected data will be exported, path is: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/device_0.
+Fri 06 Mar 2026 15:09:01 [INFO] [MSVP] [1619529] msprof_export.py: There is no summary data to export for "/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/host"
+Fri 06 Mar 2026 15:09:02 [INFO] [MSVP] [1619529] msprof_export.py: All collected data will be exported, path is: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/device_0.
+Fri 06 Mar 2026 15:09:02 [INFO] [MSVP] [1619529] msprof_export.py: There is no summary data to export for "/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/device_0"
+Fri 06 Mar 2026 15:09:02 [INFO] [MSVP] [1619529] msprof_common.py: Start exporting summary output_file.
+Fri 06 Mar 2026 15:09:02 [INFO] [MSVP] [1619529] msprof_common.py: End exporting summary output_file.The file is stored in the /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR/mindstudio_profiler_output path.
+[INFO] Export all data in PROF_000001_20260306150856634_01619306EMOABRGR done.
+[INFO] Start query data in PROF_000001_20260306150856634_01619306EMOABRGR.
+Job Info	Device ID	Dir Name	Collection Time           	Model ID	Iteration Number	Top Time Iteration	Rank ID	
+
+NA      	         	host    	2026-03-06 15:08:57.190362	N/A     	N/A             	N/A               	-1     	
+
+NA      	0        	device_0	2026-03-06 15:08:57.193277	N/A     	N/A             	N/A               	-1     	
+
+[INFO] Query all data in PROF_000001_20260306150856634_01619306EMOABRGR done.
+[INFO] Profiling finished.
+[INFO] Process profiling data complete. Data is saved in /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn/perf_output/perf_20260306_150856/PROF_000001_20260306150856634_01619306EMOABRGR

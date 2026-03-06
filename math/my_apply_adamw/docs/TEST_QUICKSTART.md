@@ -139,7 +139,7 @@ cd build/bin
 
 ```bash
 # 进入 ST 测试目录
-cd /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st
+cd /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn
 
 # 运行 L0 级别测试
 python3 aclnn_test.py --csv cases/MyApplyAdamw-testcase-20260304.csv --level L0
