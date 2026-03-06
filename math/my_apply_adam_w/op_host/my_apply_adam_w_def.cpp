@@ -125,7 +125,8 @@ public:
             .DynamicRankSupportFlag(true)
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
-            .ExtendCfgInfo("opFile.value", "my_apply_adam_w_apt");
+            .ExtendCfgInfo("opFile.value", "my_apply_adam_w_apt")
+            .ExtendCfgInfo("opInterface.value", "my_apply_adam_w");
         this->AICore().AddConfig("ascend910b", aicoreConfig);
     }
 };

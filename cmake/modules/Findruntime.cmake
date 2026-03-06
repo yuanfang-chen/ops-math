@@ -14,6 +14,7 @@ set(runtime_FOUND ON)
 #search acl.h
 set(ACL_HEAD_SEARCH_PATHS
   ${ASCEND_DIR}/${SYSTEM_PREFIX}/include
+  ${ASCEND_DIR}/pkg_inc
   ${TOP_DIR}/ace/npuruntime/acl/inc/external            # compile with ci
 )
 find_path(ACL_INC_DIR
@@ -31,7 +32,9 @@ message(STATUS "Found source acl include dir:  ${ACL_INC_DIR}")
 
 #search rt.h
 set(RUNTIME_SEARCH_PATH
-  ${ASCEND_DIR}/${SYSTEM_PREFIX}/include/experiment/runtime
+  ${ASCEND_DIR}/include/experiment/runtime
+  ${ASCEND_DIR}/${SYSTEM_PREFIX}/pkg_inc/runtime
+  ${ASCEND_DIR}/pkg_inc
   ${TOP_DIR}/ace/npuruntime/inc            # compile with ci
 )
 find_path(RUNTIME_INC_DIR

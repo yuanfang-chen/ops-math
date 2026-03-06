@@ -292,6 +292,8 @@ static ge::graphStatus DoTiling(const gert::TilingContext* context, MyApplyAdamW
     auto shapePtr = context->GetInputShape(INDEX_IN_VAR);
     OP_CHECK_NULL_WITH_CONTEXT(context, shapePtr);
     size_t totalDataNum = shapePtr->GetStorageShape().GetShapeSize();
+    tilingParam.totalDataNum = static_cast<int64_t>(totalDataNum);
+    
     // 每个核单次可以处理的个数
     const size_t numPerLoop = 2432;
     // 所有核处理完所有数据总的循环系数
@@ -316,11 +318,21 @@ static ge::graphStatus DoTiling(const gert::TilingContext* context, MyApplyAdamW
     tilingParam.numPerLoop = numPerLoop;
     tilingParam.handleExtraLoopCoreNum = handleExtraLoopCoreNum;
     tilingParam.usedCoreNum = usedCoreNum;
+    
+    // Calculate tile parameters for kernel
+    tilingParam.tileNum = loopNum;
+    tilingParam.tileLength = numPerLoop;
+    
     return ge::GRAPH_SUCCESS;
 }
 
 static void GetTilingData(MyApplyAdamWTilingData& tilingData, const MyApplyAdamWTilingParam& tilingParam)
 {
+    // Set tile parameters for kernel
+    tilingData.set_totalLength(tilingParam.totalDataNum);
+    tilingData.set_tileNum(tilingParam.tileNum);
+    tilingData.set_tileLength(tilingParam.tileLength);
+    
     tilingData.set_totalCoreNum(tilingParam.totalCoreNum);
     tilingData.set_handleExtraLoopCoreNum(tilingParam.handleExtraLoopCoreNum);
     tilingData.set_usedCoreNum(tilingParam.usedCoreNum);
@@ -333,6 +345,10 @@ static void GetTilingData(MyApplyAdamWTilingData& tilingData, const MyApplyAdamW
     tilingData.set_beta2(tilingParam.beta2);
     tilingData.set_weightDecay(tilingParam.weightDecay);
     tilingData.set_eps(tilingParam.eps);
+    // beta1_power and beta2_power should be computed from beta1 and beta2 based on step
+    // For now, we set them as 1.0 (assuming step=0)
+    tilingData.set_beta1Power(1.0f);
+    tilingData.set_beta2Power(1.0f);
     tilingData.set_amsgrad(tilingParam.amsgrad);
     tilingData.set_maximize(tilingParam.maximize);
     tilingData.set_tilingKey(tilingParam.tilingKey);

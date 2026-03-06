@@ -18,6 +18,7 @@ include(FindPackageHandleStandardArgs)
 
 set(OPBASE_HEAD_SEARCH_PATHS
   ${ASCEND_DIR}/${SYSTEM_PREFIX}/include
+  ${ASCEND_DIR}/pkg_inc
   ${TOP_DIR}/ops-base/include             # compile with ci
 )
 
