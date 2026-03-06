@@ -149,8 +149,8 @@ usage() {
         echo "    --dump_cce             Dump kernel precompiled files"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler flags (comma-separated for multiple)"
-        echo "    --kernel_template_input=args0,args1"
-        echo "                           Specify kernel template input arguments (comma-separated for multiple)"
+        echo "    --kernel_template_input='args0=args0;args1=args1'"
+        echo "                           Specify kernel template input arguments (semicolon-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --pkg --soc=ascend910b --vendor_name=customize -j16 -O3"
@@ -161,7 +161,7 @@ usage() {
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --oom"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --dump_cce"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --bisheng_flags=ccec_g,oom"
-        echo "    bash build.sh --pkg --experimental --soc=ascend950 --ops=abs --kernel_template_input=0,1"
+        echo "    bash build.sh --pkg --experimental --soc=ascend950 --ops=fills --kernel_template_input='schMode=0;dType=1'"
         return
         ;;
       opkernel)
@@ -177,8 +177,8 @@ usage() {
         echo "    --no_force             Don't force dependency installation"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler config (comma-separated for multiple)"
-        echo "    --kernel_template_input=args0,args1"
-        echo "                           Specify kernel template input arguments (comma-separated for multiple)"
+        echo "    --kernel_template_input='args0=args0;args1=args1'"
+        echo "                           Specify kernel template input arguments (semicolon-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub"
@@ -187,7 +187,7 @@ usage() {
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --oom"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --dump_cce"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --bisheng_flags=ccec_g,oom"
-        echo "    bash build.sh --opkernel --soc=ascend950 --ops=abs --kernel_template_input=0,1"
+        echo "    bash build.sh --opkernel --soc=ascend950 --ops=fills --kernel_template_input='schMode=0;dType=1'"
         return
         ;;
       opkernel_aicpu)
@@ -418,7 +418,7 @@ usage() {
   echo "    --oom Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
   echo "    --dump_cce Dump kernel precompiled files"
   echo "    --bisheng_flags Specify bisheng compiler config, like: --bisheng_flags=ccec_g,oom, use ',' to separate different compiler flags"
-  echo "    --kernel_template_input Specify kernel template input arguments, like: --kernel_template_input=0,1, use ',' to separate different kernel template args"
+  echo "    --kernel_template_input Specify kernel template input arguments, like: --kernel_template_input='args0=args0;args1=args1', use ';' to separate different kernel template args"
   echo "to be continued ..."
 }
 
@@ -639,6 +639,9 @@ set_ut_mode() {
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_KERNEL_AICPU_UT" == "TRUE" ]]; then
     UT_TARGETS+=("${REPOSITORY_NAME}_aicpu_op_kernel_ut")
+  fi
+  if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_GRAPH_UT" == "TRUE" ]]; then
+    UT_TARGETS+=("${REPOSITORY_NAME}_op_graph_ut")
   fi
 }
 
@@ -1202,6 +1205,9 @@ clean_build_binary() {
   if [ -d "${BUILD_PATH}/es_math_build" ]; then
     rm -rf ${BUILD_PATH}/es_math_build/
   fi
+  if [ -d "${BUILD_PATH}/tests/ut/op_graph/es_math_build" ]; then
+    rm -rf ${BUILD_PATH}/tests/ut/op_graph/es_math_build/
+  fi
   if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
     if [ -d "${BUILD_PATH}/static_library_files" ]; then
       rm -rf ${BUILD_PATH}/static_library_files/
@@ -1262,9 +1268,15 @@ build_binary() {
 
   echo "--------------- prepare build start ---------------"
   local all_targets=$(cmake --build . --target help)
-  if echo "${all_targets}" | grep -wq "gen_bin_scripts"; then
+  if grep -wq "gen_bin_scripts" <<< "${all_targets}"; then
+    echo "[INFO] Begin to execute build target: gen_bin_scripts."
     cmake --build . --target gen_bin_scripts -- ${VERBOSE} -j $THREAD_NUM
-    if [ $? -ne 0 ]; then exit 1; fi
+    if [ $? -ne 0 ]; then 
+      echo "[ERROR] Failed to execute gen_bin_scripts."
+      exit 1; 
+    fi
+  else 
+    echo "[WARNING] Build target 'gen_bin_scripts' not found in cmake targets, available targets: ${all_targets}"
   fi
   echo "--------------- prepare build end ---------------"
 
@@ -1284,7 +1296,8 @@ build_binary() {
     UNITS+=("ascend910b")
   fi
   for unit in "${UNITS[@]}"; do
-    if echo "${all_targets}" | grep -wq "prepare_binary_compile_${unit}"; then
+    if grep -wq "prepare_binary_compile_${unit}"<<<"${all_targets}"; then
+      echo "[INFO] Begin to prepare binary compile for target: ${unit}"
       cmake --build . --target prepare_binary_compile_${unit} -- ${VERBOSE} -j $THREAD_NUM
       if [ $? -ne 0 ]; then
         echo "[ERROR] Kernel compile failed!" && exit 1
@@ -1297,16 +1310,20 @@ build_binary() {
   echo "[INFO] CMAKE_ARGS is: ${CMAKE_ARGS}"
   cd "$BUILD_PATH" && cmake .. ${CMAKE_ARGS}
 
-  if echo "${all_targets}" | grep -wq "binary"; then
-    echo "[INFO] Start compile kernel binary."
+  if grep -wq "binary" <<< "${all_targets}"; then
+    echo "[INFO] Start to compile kernel binary."
     cmake --build . --target binary -- ${VERBOSE} -j $THREAD_NUM
     if [ $? -ne 0 ]; then
       echo "[ERROR] Kernel compile failed!" && exit 1
     fi
+  else 
+    echo "[WARNING] Compile kernel binary failed! Build target 'binary' not found in cmake targets. Available targets: ${all_targets}"  
   fi
-  if echo "${all_targets}" | grep -wq "gen_bin_info_config"; then
+  if grep -wq "gen_bin_info_config" <<< "${all_targets}"; then
     cmake --build . --target gen_bin_info_config -- ${VERBOSE} -j $THREAD_NUM
     if [ $? -ne 0 ]; then exit 1; fi
+  else 
+    echo "[WARNING] Generate binary info config failed! Build target 'gen_bin_info_config' not found in cmake targets. Available targets: ${all_targets}"  
   fi
   echo "--------------- binary build end ---------------"
 
@@ -1321,13 +1338,13 @@ build_package() {
   local all_targets=$(cmake --build . --target help)
   if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
     # gen impl python files
-    if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
+    if grep -wq "ascendc_impl_gen" <<< "${all_targets}"; then
       cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
       if [ $? -ne 0 ]; then exit 1; fi
     fi
   fi
 
-  if echo "${all_targets}" | grep -wq "build_es_math"; then
+  if grep -wq "build_es_math" <<< "${all_targets}"; then
     cmake --build . --target build_es_math -- ${VERBOSE} -j $THREAD_NUM
     [ $? -ne 0 ] && echo "[ERROR] target:build_es_math compile failed!" && exit 1
   fi
@@ -1379,7 +1396,13 @@ build_example() {
   fi
 
   # Find example files
-  local find_cmd="find ${search_path} -path \"*/${EXAMPLE_NAME}/examples/*\" -name \"${file_pattern}\" -not -path \"*/scripts/*\""
+  local find_cmd="find ${search_path}"
+  if [[ "$COMPUTE_UNIT" == "ascend950" ]]; then
+    find_cmd="${find_cmd} \\( -path \"*/${EXAMPLE_NAME}/examples/*\" -o -path \"*/${EXAMPLE_NAME}/examples/arch35/*\" \\)"
+  else
+    find_cmd="${find_cmd} -path \"*/${EXAMPLE_NAME}/examples/*\""
+  fi
+  find_cmd="${find_cmd} -name \"${file_pattern}\" -not -path \"*/scripts/*\""
   if [[ "$ENABLE_EXPERIMENTAL" != "TRUE" ]]; then
     find_cmd="${find_cmd} -not -path \"*/experimental/*\""
   fi

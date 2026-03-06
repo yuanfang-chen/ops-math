@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-接口功能：将输入self沿dim轴切分至splitSize中每个元素的大小。
+将输入self沿dim轴切分至splitSize中每个元素的大小。
 
 ## 函数原型
 
@@ -23,35 +23,35 @@
 
 ```cpp
 aclnnStatus aclnnSplitWithSizeGetWorkspaceSize(
-  const aclTensor   *self, 
-  const aclIntArray *splitSize, 
-  int64_t            dim, 
-  aclTensorList     *out, 
-  uint64_t          *workspaceSize, 
-  aclOpExecutor    **executor)
+    const aclTensor   *self, 
+    const aclIntArray *splitSize, 
+    int64_t            dim, 
+    aclTensorList     *out, 
+    uint64_t          *workspaceSize, 
+    aclOpExecutor    **executor)
 ```
 
 ```cpp
 aclnnStatus aclnnSplitWithSize(
-  void          *workspace, 
-  uint64_t       workspaceSize, 
-  aclOpExecutor *executor, 
-  aclrtStream    stream)
+    void          *workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor *executor, 
+    aclrtStream    stream)
 ```
 
 ## aclnnSplitWithSizeGetWorkspaceSize
 
 - **参数说明**
     
-  <table style="undefined;table-layout: fixed; width: 1755px"><colgroup>
-  <col style="width: 138px">
-  <col style="width: 126px">
-  <col style="width: 240px">
-  <col style="width: 414px">
-  <col style="width: 383px">
-  <col style="width: 132px">
-  <col style="width: 169px">
-  <col style="width: 153px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 258px">
+  <col style="width: 290px">
+  <col style="width: 110px">
+  <col style="width: 150px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
@@ -62,11 +62,11 @@ aclnnStatus aclnnSplitWithSize(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>表示被split的输入tensor。</td>
       <td>-</td>
@@ -76,7 +76,7 @@ aclnnStatus aclnnSplitWithSize(
       <td>√</td>
     </tr>
     <tr>
-      <td>splitSize</td>
+      <td>splitSize（aclIntArray*）</td>
       <td>输入</td>
       <td>表示需要split的各块大小。</td>
       <td>所有块的大小总和需要等于self在dim维度上的shape大小。</td>
@@ -86,7 +86,7 @@ aclnnStatus aclnnSplitWithSize(
       <td>-</td>
     </tr>
     <tr>
-      <td>dim</td>
+      <td>dim（int64_t）</td>
       <td>输入</td>
       <td>表示输入tensor被split的维度。</td>
       <td>-</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnSplitWithSize(
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensorList*）</td>
       <td>输出</td>
       <td>表示被split后的输出tensor的列表。</td>
       <td>-</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnSplitWithSize(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnSplitWithSize(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -132,13 +132,13 @@ aclnnStatus aclnnSplitWithSize(
 
 - **返回值**
 
-​  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
-  <table style="undefined;table-layout: fixed; width: 1299px"><colgroup>
-  <col style="width: 288px">
-  <col style="width: 148px">
-  <col style="width: 863px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
   </colgroup>
   <thead>
     <tr>
@@ -176,10 +176,10 @@ aclnnStatus aclnnSplitWithSize(
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1126px"><colgroup>
-  <col style="width: 141px">
-  <col style="width: 140px">
-  <col style="width: 845px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>
