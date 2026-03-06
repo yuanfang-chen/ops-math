@@ -21,7 +21,6 @@ using namespace AscendC;
 using namespace SortWithIndex;
 
 const uint32_t SMALL_SIZE_MODE = 1;
-const uint32_t MULT_CORE_MODE = 2;
 
 template <typename XType, typename ConvertType, typename UnsignedType, typename IndexType>
 __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR globalWorkGm,
