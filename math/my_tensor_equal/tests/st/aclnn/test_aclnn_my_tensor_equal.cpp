@@ -13,7 +13,7 @@
 #include <memory>
 #include <cstring>
 #include "acl/acl.h"
-#include "aclnnop/aclnn_my_tensor_equal.h"
+#include "aclnn_my_tensor_equal.h"
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
