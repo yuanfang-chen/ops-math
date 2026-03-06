@@ -6,6 +6,8 @@ cmake-build-debugindocker/
 # distribution and packaging
 build/
 build_out/
+build_my_tensor_equal/
+build_ut/
 output/
 dist/
 *.egg-info/
