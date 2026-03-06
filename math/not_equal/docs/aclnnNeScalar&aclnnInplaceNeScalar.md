@@ -144,6 +144,14 @@ aclnnStatus aclnnInplaceNeScalar(
     </tr>
   </tbody></table>
 
+  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
+    - self与other不支持UINT64。
+    - out不支持UINT64、UINT32、UINT16。
+
+  - <term>Atlas 训练系列产品</term>：
+    - self与other不支持BFLOAT16、UINT64。
+    - out不支持BFLOAT16、UINT64、UINT32、UINT16。
+
 * **返回值**：
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
@@ -294,6 +302,10 @@ aclnnStatus aclnnInplaceNeScalar(
       <td>-</td>
     </tr>
   </tbody></table>
+
+  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：不支持UINT64。
+
+  - <term>Atlas 训练系列产品</term>：不支持BFLOAT16、UINT64。
 
 * **返回值**：
 

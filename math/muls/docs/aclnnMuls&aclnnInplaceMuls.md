@@ -457,34 +457,12 @@ aclnnStatus aclnnInplaceMuls(
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-  第二段接口出现以下场景时报错：
-
-  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
-  <col style="width: 300px">
-  <col style="width: 134px">
-  <col style="width: 716px">
-  </colgroup>
-  <thead>
-    <tr>
-      <th>返回值</th>
-      <th>错误码</th>
-      <th>描述</th>
-    </tr></thead>
-  <tbody>
-    <tr>
-      <td>ACLNN_ERR_PARAM_NULLPTR</td>
-      <td>161001</td>
-      <td>传入的workspace、executor、stream是空指针时。</td>
-    </tr>
-  </tbody>
-  </table>
-
 ## 约束说明
 
 - 算子默认使用确定性实现，相同输入时计算结果保持一致。
 - INT32/INT64类型计算存在精度损失，需谨慎使用。
 
-## C++调用示例
+## 调用示例
 
 **aclnnMuls示例代码：**
 
