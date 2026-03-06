@@ -45,8 +45,8 @@ OpTilingConfig StatelessRandomUniformV3Tiling::BuildOpConfig()
         {1, {{ge::DT_UINT64}, 1, {}, nullptr}}, // key
         {2, {{ge::DT_UINT64}, -1, {}, nullptr}}, // counter
         {3, {{ge::DT_UINT32}, 1, {}, nullptr}}, // alg
-        {4, {{ge::DT_DOUBLE, ge::DT_INT64}, 1, {}, nullptr}},   // from
-        {5, {{ge::DT_DOUBLE, ge::DT_INT64}, 1, {}, nullptr}},  // to
+        {4, {{ge::DT_FLOAT}, 1, {}, nullptr}},   // from
+        {5, {{ge::DT_FLOAT}, 1, {}, nullptr}},  // to
     };
 
     config.outputCheckRules = {
@@ -56,6 +56,7 @@ OpTilingConfig StatelessRandomUniformV3Tiling::BuildOpConfig()
 
     // 获取output_size：输入0(shape)的shapeSize
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
+        shapeSize = 1;
         auto outputShape = ctx->GetOutputShape(OUTPUT_IDX_Y);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, outputShape);
         auto shapeValue = outputShape->GetStorageShape();
