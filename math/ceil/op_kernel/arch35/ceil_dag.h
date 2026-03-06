@@ -20,11 +20,11 @@
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 
-using namespace Ops::Base;
 const uint32_t UINT32_SIGN = 0x80000000;
 const uint16_t UINT16_SIGN = 0x8000;
 
 namespace CeilDag1 {
+using namespace Ops::Base;
 template <class T>
 struct CeilCustom : public Vec::ElemwiseUnaryOP<T, T> {
     __aicore__ inline CeilCustom(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count)
