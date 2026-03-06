@@ -126,7 +126,7 @@ extern "C" __global__ __aicore__ void view_copy(
     // 百位 SIMD/SIMT 1/2
     // 十位 dim 1/2/3/4/5/8
     // 个位 位宽 1/2/4/8
-    #if DTYPE_DST == DT_UINT8 || DTYPE_DST == DT_INT8 || DTYPE_DST == DT_BOOL || DTYPE_DST == DT_HIFLOAT8 || DTYPE_DST == DT_FLOAT8_E5M2 || DTYPE_DST == DT_FLOAT8_E4M3FN
+    #if ORIG_DTYPE_DST == DT_UINT8 || ORIG_DTYPE_DST == DT_INT8 || ORIG_DTYPE_DST == DT_BOOL || ORIG_DTYPE_DST == DT_HIFLOAT8 || ORIG_DTYPE_DST == DT_FLOAT8_E5M2 || ORIG_DTYPE_DST == DT_FLOAT8_E4M3FN
         TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_1);
         TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_1);
         TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_1);
@@ -202,7 +202,7 @@ extern "C" __global__ __aicore__ void view_copy(
             op.Process();
         #endif
 
-    #elif DTYPE_DST == DT_BF16 || DTYPE_DST == DT_FLOAT16 || DTYPE_DST == DT_UINT16 || DTYPE_DST == DT_INT16
+    #elif ORIG_DTYPE_DST == DT_BF16 || ORIG_DTYPE_DST == DT_FLOAT16 || ORIG_DTYPE_DST == DT_UINT16 || ORIG_DTYPE_DST == DT_INT16
         TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_2);
         TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_2);
         TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_2);
@@ -278,7 +278,7 @@ extern "C" __global__ __aicore__ void view_copy(
             op.Process();
         #endif
 
-    #elif DTYPE_DST == DT_UINT32 || DTYPE_DST == DT_INT32 || DTYPE_DST == DT_FLOAT || DTYPE_DST == DT_UINT64 || DTYPE_DST == DT_INT64
+    #elif ORIG_DTYPE_DST == DT_UINT32 || ORIG_DTYPE_DST == DT_INT32 || ORIG_DTYPE_DST == DT_FLOAT || ORIG_DTYPE_DST == DT_UINT64 || ORIG_DTYPE_DST == DT_INT64
         TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_4);
         TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_4);
         TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_4);
