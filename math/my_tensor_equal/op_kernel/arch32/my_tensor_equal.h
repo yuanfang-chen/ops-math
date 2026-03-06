@@ -201,7 +201,7 @@ __aicore__ inline void MyTensorEqualKernel<T>::Compute(int64_t dataLen)
     LocalTensor<ComputeT> absLocal = reduceBuf_.Get<ComputeT>();
     LocalTensor<ComputeT> maxBuf = workspaceBuf_.Get<ComputeT>();
     
-    if constexpr (NEED_CAST) {
+if constexpr (NEED_CAST) {
         if constexpr (std::is_same_v<T, int8_t>) {
             LocalTensor<half> castXLocal = castBufX_.Get<half>();
             LocalTensor<half> castYLocal = castBufY_.Get<half>();
@@ -253,17 +253,20 @@ __aicore__ inline void MyTensorEqualKernel<T>::Process()
     int64_t loopSize_ = blockIdx_ == tilingData_.usedCoreNum - 1 ? tilingData_.tailCoreLoopTimes : tilingData_.perCoreLoopTimes;
     int64_t tailFactor_ = blockIdx_ == tilingData_.usedCoreNum - 1 ? tilingData_.tailCoreTailFactor : tilingData_.perCoreTailFactor;
 
-    int64_t offset = 0;
+    // ========== 流水线并行优化 ==========
+    if (loopSize_ > 0) {
+        CopyIn(0, tilingData_.ubFactor);
+    }
 
     for (int64_t idx = 0; idx < loopSize_ - 1; idx++) {
-        offset = idx * tilingData_.ubFactor;
+        int64_t offset = (idx + 1) * tilingData_.ubFactor;
         CopyIn(offset, tilingData_.ubFactor);
         Compute(tilingData_.ubFactor);
     }
-    
-    offset = (loopSize_ - 1) * tilingData_.ubFactor;
-    CopyIn(offset, tailFactor_);
-    Compute(tailFactor_);
+
+    if (loopSize_ > 0) {
+        Compute(tailFactor_);
+    }
 
     auto sWaitVEventID = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
     SetFlag<HardEvent::V_S>(sWaitVEventID);
