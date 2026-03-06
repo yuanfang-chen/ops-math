@@ -658,11 +658,16 @@ void GetMergeBigBatch(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     sortTileInfo.unsortedDimParallel = actualCoreNum;  // b-axis parallel
     
     // 3. Calculate UB factor for sort axis    
-    // Use 3456 for 4-way merge with 32KB UB margin (248KB -> 216KB used)
-    // This allows 4-way MrgSort: 4*in + 1*out = 5 * GetSortLen(3456)*4 <= 216KB
-    uint32_t ubFactor = 3456;
+    // Use 7680 for 2-way merge (Phase1 and Phase2)
+    // Phase1 Sort: GetSortLen(7680)*8 bytes
+    // Phase2 MrgSort: 2*in(GetSortLen(7680)*8) + out(GetSortLen(13824)*8) = 2*55296 + 110592 = 221184 bytes (216KB)
+    uint32_t ubFactor = 7680;
     
-    sortTileInfo.numTileDataSize = ubFactor;  // UB block size for sorting
+    // Phase3 extract chunk size (smaller for pipelining)
+    uint32_t extractChunkSize = 4096;
+    
+    sortTileInfo.numTileDataSize = ubFactor;  // UB block size for Phase1/Phase2
+    sortTileInfo.keyParams4 = extractChunkSize;  // Phase3 extract chunk size
     
     // 4. Calculate blocks per row
     uint32_t blocksPerRow = CeilDiv(sortTileInfo.sortAxisNum, ubFactor);

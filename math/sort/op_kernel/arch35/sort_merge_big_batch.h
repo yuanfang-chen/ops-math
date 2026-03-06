@@ -92,7 +92,8 @@ private:
     int64_t batchNum_ = 0;           // Total batch number (B)
     int64_t sortAxisNum_ = 0;        // Sort axis length (N)
     uint32_t blockFactor_ = 0;       // Batch per core
-    uint32_t ubFactor_ = 0;          // UB block size for sorting
+    uint32_t ubFactor_ = 0;          // UB block size for Phase1/Phase2
+    uint32_t extractChunkSize_ = 0;  // UB chunk size for Phase3 extract
     uint32_t blocksPerRow_ = 0;      // Number of blocks per row
     uint32_t maxCoreNum_ = 0;        // Maximum core number
     uint32_t alignNum_ = 0;          // Aligned N for cache allocation
@@ -130,7 +131,8 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Init(
     batchNum_ = tilingData_->unsortedDimNum;        // B
     sortAxisNum_ = tilingData_->lastAxisNum;        // N
     blockFactor_ = tilingData_->keyParams0;         // Batch per core
-    ubFactor_ = tilingData_->numTileDataSize;       // UB block size
+    ubFactor_ = tilingData_->numTileDataSize;       // UB block size for Phase1/Phase2
+    extractChunkSize_ = tilingData_->keyParams4;    // Extract chunk size for Phase3
     blocksPerRow_ = tilingData_->lastDimTileNum;    // Blocks per row
     maxCoreNum_ = tilingData_->lastDimNeedCore;     // Max core number used
     alignNum_ = tilingData_->keyParams3;            // Aligned N
@@ -179,6 +181,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
     //   - concatTmpBuf_, sortTmpBuf_: Sort API temp buffers (8 bytes/element)
     //   - indexTmpBuf_: index initialization buffer
     uint32_t sortStructBufferSize = AscendC::GetSortLen<ValueType>(ubFactor_) * sizeof(ValueType);
+    
+    uint32_t phase1_ub = ubFactor_ * sizeof(ValueType) + sortBufferSize * 3 + ubFactor_ * sizeof(uint32_t);
+    printf("PHASE1 UB=%u", phase1_ub);
 
     pipe_->InitBuffer(inQueueX_, 1, ubFactor_ * sizeof(ValueType));  // Single buffer is sufficient
     pipe_->InitBuffer(concatTmpBuf_, sortBufferSize);  // 8 bytes per element
@@ -200,6 +205,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
     // Merge buffer sizes - GetSortLen already accounts for sort struct format
     uint32_t mergeInBlockSize = AscendC::GetSortLen<ValueType>(ubFactor_) * sizeof(ValueType);  // One block
     uint32_t mergeOutBlockSize = AscendC::GetSortLen<ValueType>(2 * ubFactor_) * sizeof(ValueType);  // Two blocks merged
+    
+    uint32_t phase2_ub = mergeInBlockSize * 2 + mergeOutBlockSize;
+    printf("PHASE2 UB=%u", phase2_ub);
 
     pipe_->InitBuffer(mergeInQueue0_, 1, mergeInBlockSize);  // For block 0
     pipe_->InitBuffer(mergeInQueue1_, 1, mergeInBlockSize);  // For block 1
@@ -216,13 +224,22 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
     // ========== Phase 3: Extract and copy output ==========
     // Initialize queues for Phase 3 (Extract)
     // Phase 3 uses independent queues from Phase 2, can use DOUBLE_BUFFER for pipelining
-    // Load sort struct from cache, extract value and index to separate buffers
-    pipe_->InitBuffer(extractInQueue_, DOUBLE_BUFFER, mergeInBlockSize);  // Double buffer for loading
-    pipe_->InitBuffer(outValueQueue_, DOUBLE_BUFFER, ubFactor_ * sizeof(ValueType));  // Extract value output
-    pipe_->InitBuffer(outIdxQueue_, DOUBLE_BUFFER, ubFactor_ * sizeof(uint32_t));  // Extract index output (uint32_t)
+    // Load sort struct from cache (size based on ubFactor_), extract in smaller chunks (extractChunkSize_)
+    uint32_t extractInSize = AscendC::GetSortLen<ValueType>(extractChunkSize_) * sizeof(ValueType);
+    
+    uint32_t phase3_ub = extractInSize * DOUBLE_BUFFER + extractChunkSize_ * sizeof(ValueType) * DOUBLE_BUFFER + 
+                         extractChunkSize_ * sizeof(uint32_t) * DOUBLE_BUFFER;
+    if constexpr (IsSameType<int64_t, IndexType>::value) {
+        phase3_ub += extractChunkSize_ * sizeof(int64_t) * DOUBLE_BUFFER;
+    }
+    printf("PHASE3 UB=%u", phase3_ub);
+
+    pipe_->InitBuffer(extractInQueue_, DOUBLE_BUFFER, extractInSize);  // Double buffer for loading
+    pipe_->InitBuffer(outValueQueue_, DOUBLE_BUFFER, extractChunkSize_ * sizeof(ValueType));  // Extract value output
+    pipe_->InitBuffer(outIdxQueue_, DOUBLE_BUFFER, extractChunkSize_ * sizeof(uint32_t));  // Extract index output
     // For int64 index output, need separate queue for Cast result
     if constexpr (IsSameType<int64_t, IndexType>::value) {
-        pipe_->InitBuffer(outIdxInt64Queue_, DOUBLE_BUFFER, ubFactor_ * sizeof(int64_t));
+        pipe_->InitBuffer(outIdxInt64Queue_, DOUBLE_BUFFER, extractChunkSize_ * sizeof(int64_t));
     }
 
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
@@ -732,15 +749,15 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Extra
     int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2 + resultRegionOffset;
 
     // After merge, data is stored continuously from cacheBatchOffset
-    // Extract in chunks of ubFactor_ for output
+    // Extract in chunks of extractChunkSize_ for output (smaller than ubFactor_ for pipelining)
     
     uint32_t totalElem = sortAxisNum_;
     uint32_t elemProcessed = 0;
     uint32_t cacheOffset = 0;  // Offset within the merged data (in ValueType units)
 
     while (elemProcessed < totalElem) {
-        uint32_t elemCount = (elemProcessed + ubFactor_ <= totalElem) ?
-                             ubFactor_ : (totalElem - elemProcessed);
+        uint32_t elemCount = (elemProcessed + extractChunkSize_ <= totalElem) ?
+                             extractChunkSize_ : (totalElem - elemProcessed);
 
         // Load from cache (sort struct format, 8 bytes/element)
         // Data is stored continuously after merge
