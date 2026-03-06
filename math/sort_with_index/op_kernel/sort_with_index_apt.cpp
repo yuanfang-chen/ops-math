@@ -35,39 +35,21 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_
     uint32_t modeType = tilingData.modeType;
     TPipe pipe;
     if (isSingleBlock && SMALL_SIZE_MODE == modeType) {
-        if (isDescend) {
-            RadixSortWithIndexSingleBlock<XType, true, IndexType> radixSort;
-            radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-            radixSort.Process();
-        } else {
-            RadixSortWithIndexSingleBlock<XType, false, IndexType> radixSort;
-            radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-            radixSort.Process();
-        }
+        RadixSortWithIndexSingleBlock<XType, isDescend, IndexType> radixSort;
+        radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
+        radixSort.Process();
         return;
     }
 
     if (MULT_CORE_MODE == modeType) {
         if (isInt32Range) {
-            if (isDescend) {
-                RadixSortWithIndexMultiBlock<XType, UnsignedType, true, uint32_t, IndexType> radixSort;
-                radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-                radixSort.Process();
-            } else {
-                RadixSortWithIndexMultiBlock<XType, UnsignedType, false, uint32_t, IndexType> radixSort;
-                radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-                radixSort.Process();
-            }
+            RadixSortWithIndexMultiBlock<XType, UnsignedType, isDescend, uint32_t, IndexType> radixSort;
+            radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
+            radixSort.Process();
         } else {
-            if (isDescend) {
-                RadixSortWithIndexMultiBlock<XType, UnsignedType, true, int64_t, IndexType> radixSort;
-                radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-                radixSort.Process();
-            } else {
-                RadixSortWithIndexMultiBlock<XType, UnsignedType, false, int64_t, IndexType> radixSort;
-                radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-                radixSort.Process();
-            }
+            RadixSortWithIndexMultiBlock<XType, UnsignedType, isDescend, int64_t, IndexType> radixSort;
+            radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
+            radixSort.Process();         
         }
     }
 }
@@ -80,15 +62,9 @@ __aicore__ inline void generateMergeSortObject(GM_ADDR x, GM_ADDR index, GM_ADDR
     GET_TILING_DATA(tilingData, tiling);
     bool isDescend = (tilingData.isDescend > 0) ? true : false;
     TPipe pipe;
-    if (isDescend) {
-        MergeSortWithIndex<XType, ConvertType, SortWithIndexTilingDataSimt, true, IndexType> mergeSort;
-        mergeSort.Init(x, index, values, indices, globalWorkGm, &tilingData, &pipe);
-        mergeSort.ProcessSort();
-    } else {
-        MergeSortWithIndex<XType, ConvertType, SortWithIndexTilingDataSimt, false, IndexType> mergeSort;
-        mergeSort.Init(x, index, values, indices, globalWorkGm, &tilingData, &pipe);
-        mergeSort.ProcessSort();
-    }
+    MergeSortWithIndex<XType, ConvertType, SortWithIndexTilingDataSimt, isDescend, IndexType> mergeSort;
+    mergeSort.Init(x, index, values, indices, globalWorkGm, &tilingData, &pipe);
+    mergeSort.ProcessSort();
 }
 
 extern "C" __global__ __aicore__ void sort_with_index(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex,
