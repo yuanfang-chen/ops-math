@@ -92,227 +92,339 @@ extern "C" __global__ __aicore__ void view_copy(
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     // 纯搬运模板 
     // 个位 位宽 1/2/4/8
-    if (TILING_KEY_IS(PURE_MOVE_ALIGNBITWIDTH_1)) {
+    TILING_KEY_IS(PURE_MOVE_ALIGNBITWIDTH_1);
+    TILING_KEY_IS(PURE_MOVE_ALIGNBITWIDTH_2);
+    TILING_KEY_IS(PURE_MOVE_ALIGNBITWIDTH_4);
+    TILING_KEY_IS(PURE_MOVE_ALIGNBITWIDTH_8);
+
+    #if TILING_KEY_VAR == PURE_MOVE_ALIGNBITWIDTH_1
         GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingDataPureMoveAlign, tilingData, tiling);
         ViewCopy::ViewCopyPureMoveAlign<int8_t> op(tilingData, pipe);
         op.Init(dst, src);
         op.Process();
         return;
-    } else if (TILING_KEY_IS(PURE_MOVE_ALIGNBITWIDTH_2)) {
+    #elif TILING_KEY_VAR == PURE_MOVE_ALIGNBITWIDTH_2
         GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingDataPureMoveAlign, tilingData, tiling);
         ViewCopy::ViewCopyPureMoveAlign<int16_t> op(tilingData, pipe);
         op.Init(dst, src);
         op.Process();
         return;
-    } else if (TILING_KEY_IS(PURE_MOVE_ALIGNBITWIDTH_4)) {
+    #elif TILING_KEY_VAR == PURE_MOVE_ALIGNBITWIDTH_4
         GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingDataPureMoveAlign, tilingData, tiling);
         ViewCopy::ViewCopyPureMoveAlign<int32_t> op(tilingData, pipe);
         op.Init(dst, src);
         op.Process();
         return;
-    } else if (TILING_KEY_IS(PURE_MOVE_ALIGNBITWIDTH_8)) {
+    #elif TILING_KEY_VAR == PURE_MOVE_ALIGNBITWIDTH_8
         GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingDataPureMoveAlign, tilingData, tiling);
         ViewCopy::ViewCopyPureMoveAlign<int64_t> op(tilingData, pipe);
         op.Init(dst, src);
         op.Process();
         return;
-    }
+    #endif
 
-    GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
     // 百位 SIMD/SIMT 1/2
     // 十位 dim 1/2/3/4/5/8
     // 个位 位宽 1/2/4/8
-   if (TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_1)) {
-        ViewCopy::ViewCopyDim1<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_2)) {
-        ViewCopy::ViewCopyDim1<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_4)) {
-        ViewCopy::ViewCopyDim1<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_8)) {
-        ViewCopy::ViewCopyDim1<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_1)) {
-        ViewCopy::ViewCopyDim2<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_2)) {
-        ViewCopy::ViewCopyDim2<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_4)) {
-        ViewCopy::ViewCopyDim2<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_8)) {
-        ViewCopy::ViewCopyDim2<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_1)) {
-        ViewCopy::ViewCopyDim3<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_2)) {
-        ViewCopy::ViewCopyDim3<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_4)) {
-        ViewCopy::ViewCopyDim3<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_8)) {
-        ViewCopy::ViewCopyDim3<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_4_BITWIDTH_1)) {
-        ViewCopy::ViewCopyDim4<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_4_BITWIDTH_2)) {
-        ViewCopy::ViewCopyDim4<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_4_BITWIDTH_4)) {
-        ViewCopy::ViewCopyDim4<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_4_BITWIDTH_8)) {
-        ViewCopy::ViewCopyDim4<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_5_BITWIDTH_1)) {
-        ViewCopy::ViewCopyDim5<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_5_BITWIDTH_2)) {
-        ViewCopy::ViewCopyDim5<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_5_BITWIDTH_4)) {
-        ViewCopy::ViewCopyDim5<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_5_BITWIDTH_8)) {
-        ViewCopy::ViewCopyDim5<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_8_BITWIDTH_1)) {
-        ViewCopy::ViewCopyDim8<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_8_BITWIDTH_2)) {
-        ViewCopy::ViewCopyDim8<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_8_BITWIDTH_4)) {
-        ViewCopy::ViewCopyDim8<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMD_DIM_8_BITWIDTH_8)) {
-        ViewCopy::ViewCopyDim8<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_1_BITWIDTH_1)) {
-        ViewCopy::ViewCopySimtDim1<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_1_BITWIDTH_2)) {
-        ViewCopy::ViewCopySimtDim1<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_1_BITWIDTH_4)) {
-        ViewCopy::ViewCopySimtDim1<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_1_BITWIDTH_8)) {
-        ViewCopy::ViewCopySimtDim1<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_2_BITWIDTH_1)) {
-        ViewCopy::ViewCopySimtDim2<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_2_BITWIDTH_2)) {
-        ViewCopy::ViewCopySimtDim2<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_2_BITWIDTH_4)) {
-        ViewCopy::ViewCopySimtDim2<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_2_BITWIDTH_8)) {
-        ViewCopy::ViewCopySimtDim2<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_3_BITWIDTH_1)) {
-        ViewCopy::ViewCopySimtDim3<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_3_BITWIDTH_2)) {
-        ViewCopy::ViewCopySimtDim3<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_3_BITWIDTH_4)) {
-        ViewCopy::ViewCopySimtDim3<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_3_BITWIDTH_8)) {
-        ViewCopy::ViewCopySimtDim3<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_4_BITWIDTH_1)) {
-        ViewCopy::ViewCopySimtDim4<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_4_BITWIDTH_2)) {
-        ViewCopy::ViewCopySimtDim4<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_4_BITWIDTH_4)) {
-        ViewCopy::ViewCopySimtDim4<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_4_BITWIDTH_8)) {
-        ViewCopy::ViewCopySimtDim4<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_5_BITWIDTH_1)) {
-        ViewCopy::ViewCopySimtDim5<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_5_BITWIDTH_2)) {
-        ViewCopy::ViewCopySimtDim5<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_5_BITWIDTH_4)) {
-        ViewCopy::ViewCopySimtDim5<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_5_BITWIDTH_8)) {
-        ViewCopy::ViewCopySimtDim5<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_8_BITWIDTH_1)) {
-        ViewCopy::ViewCopySimtDim8<int8_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_8_BITWIDTH_2)) {
-        ViewCopy::ViewCopySimtDim8<int16_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_8_BITWIDTH_4)) {
-        ViewCopy::ViewCopySimtDim8<int32_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    } else if (TILING_KEY_IS(SIMT_DIM_8_BITWIDTH_8)) {
-        ViewCopy::ViewCopySimtDim8<int64_t> op(pipe, &tilingData);
-        op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
-        op.Process();
-    }
+    #if ORIG_DTYPE_DST == DT_UINT8 || ORIG_DTYPE_DST == DT_INT8 || ORIG_DTYPE_DST == DT_BOOL || ORIG_DTYPE_DST == DT_HIFLOAT8 || ORIG_DTYPE_DST == DT_FLOAT8_E5M2 || ORIG_DTYPE_DST == DT_FLOAT8_E4M3FN
+        TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_1);
+        TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_1);
+        TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_1);
+        TILING_KEY_IS(SIMD_DIM_4_BITWIDTH_1);
+        TILING_KEY_IS(SIMD_DIM_5_BITWIDTH_1);
+        TILING_KEY_IS(SIMD_DIM_8_BITWIDTH_1);
+        TILING_KEY_IS(SIMT_DIM_1_BITWIDTH_1);
+        TILING_KEY_IS(SIMT_DIM_2_BITWIDTH_1);
+        TILING_KEY_IS(SIMT_DIM_3_BITWIDTH_1);
+        TILING_KEY_IS(SIMT_DIM_4_BITWIDTH_1);
+        TILING_KEY_IS(SIMT_DIM_5_BITWIDTH_1);
+        TILING_KEY_IS(SIMT_DIM_8_BITWIDTH_1);
+
+        #if TILING_KEY_VAR == SIMD_DIM_1_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim1<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_2_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim2<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_3_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim3<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_4_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim4<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_5_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim5<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_8_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim8<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_1_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim1<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_2_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim2<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_3_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim3<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_4_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim4<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_5_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim5<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_8_BITWIDTH_1
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim8<int8_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #endif
+
+    #elif ORIG_DTYPE_DST == DT_BF16 || ORIG_DTYPE_DST == DT_FLOAT16 || ORIG_DTYPE_DST == DT_UINT16 || ORIG_DTYPE_DST == DT_INT16
+        TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_2);
+        TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_2);
+        TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_2);
+        TILING_KEY_IS(SIMD_DIM_4_BITWIDTH_2);
+        TILING_KEY_IS(SIMD_DIM_5_BITWIDTH_2);
+        TILING_KEY_IS(SIMD_DIM_8_BITWIDTH_2);
+        TILING_KEY_IS(SIMT_DIM_1_BITWIDTH_2);
+        TILING_KEY_IS(SIMT_DIM_2_BITWIDTH_2);
+        TILING_KEY_IS(SIMT_DIM_3_BITWIDTH_2);
+        TILING_KEY_IS(SIMT_DIM_4_BITWIDTH_2);
+        TILING_KEY_IS(SIMT_DIM_5_BITWIDTH_2);
+        TILING_KEY_IS(SIMT_DIM_8_BITWIDTH_2);
+
+        #if TILING_KEY_VAR == SIMD_DIM_1_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim1<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_2_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim2<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_3_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim3<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_4_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim4<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_5_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim5<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_8_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim8<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_1_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim1<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_2_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim2<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_3_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim3<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_4_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim4<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_5_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim5<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_8_BITWIDTH_2
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim8<int16_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #endif
+
+    #elif ORIG_DTYPE_DST == DT_UINT32 || ORIG_DTYPE_DST == DT_INT32 || ORIG_DTYPE_DST == DT_FLOAT || ORIG_DTYPE_DST == DT_UINT64 || ORIG_DTYPE_DST == DT_INT64
+        TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_4);
+        TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_4);
+        TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_4);
+        TILING_KEY_IS(SIMD_DIM_4_BITWIDTH_4);
+        TILING_KEY_IS(SIMD_DIM_5_BITWIDTH_4);
+        TILING_KEY_IS(SIMD_DIM_8_BITWIDTH_4);
+        TILING_KEY_IS(SIMT_DIM_1_BITWIDTH_4);
+        TILING_KEY_IS(SIMT_DIM_2_BITWIDTH_4);
+        TILING_KEY_IS(SIMT_DIM_3_BITWIDTH_4);
+        TILING_KEY_IS(SIMT_DIM_4_BITWIDTH_4);
+        TILING_KEY_IS(SIMT_DIM_5_BITWIDTH_4);
+        TILING_KEY_IS(SIMT_DIM_8_BITWIDTH_4);
+        TILING_KEY_IS(SIMD_DIM_1_BITWIDTH_8);
+        TILING_KEY_IS(SIMD_DIM_2_BITWIDTH_8);
+        TILING_KEY_IS(SIMD_DIM_3_BITWIDTH_8);
+        TILING_KEY_IS(SIMD_DIM_4_BITWIDTH_8);
+        TILING_KEY_IS(SIMD_DIM_5_BITWIDTH_8);
+        TILING_KEY_IS(SIMD_DIM_8_BITWIDTH_8);
+        TILING_KEY_IS(SIMT_DIM_1_BITWIDTH_8);
+        TILING_KEY_IS(SIMT_DIM_2_BITWIDTH_8);
+        TILING_KEY_IS(SIMT_DIM_3_BITWIDTH_8);
+        TILING_KEY_IS(SIMT_DIM_4_BITWIDTH_8);
+        TILING_KEY_IS(SIMT_DIM_5_BITWIDTH_8);
+        TILING_KEY_IS(SIMT_DIM_8_BITWIDTH_8);
+
+        #if TILING_KEY_VAR == SIMD_DIM_1_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim1<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_2_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim2<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_3_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim3<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_4_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim4<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_5_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim5<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_8_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim8<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_1_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim1<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_2_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim2<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_3_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim3<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_4_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim4<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_5_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim5<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_8_BITWIDTH_4
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim8<int32_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+
+        #elif TILING_KEY_VAR == SIMD_DIM_1_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim1<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_2_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim2<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_3_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim3<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_4_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim4<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_5_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim5<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMD_DIM_8_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopyDim8<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_1_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim1<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_2_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim2<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_3_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim3<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_4_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim4<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_5_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim5<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #elif TILING_KEY_VAR == SIMT_DIM_8_BITWIDTH_8
+            GET_TILING_DATA_WITH_STRUCT(ViewCopyTilingData, tilingData, tiling);
+            ViewCopy::ViewCopySimtDim8<int64_t> op(pipe, &tilingData);
+            op.Init(dst, dstSize, dstStride, dstStorageOffset, src, srcSize, srcStride, srcStorageOffset, out);
+            op.Process();
+        #endif
+    #endif
 }
