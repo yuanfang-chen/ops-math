@@ -65,10 +65,11 @@ static bool CheckMaxDimension(const aclTensor* self)
 {
     // Phase 1: 仅支持 1D~3D
     int64_t dimNum = self->GetViewShape().GetDimNum();
-    OP_CHECK(dimNum < 1 || dimNum > 3,
+    if (dimNum < 1 || dimNum > 3) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "Input rank must be in [1, 3], but got %ld", dimNum),
-        return false);
+            "Input rank must be in [1, 3], but got %ld", dimNum);
+        return false;
+    }
     return true;
 }
 
@@ -90,16 +91,18 @@ static bool CheckAxesValid(
         }
         
         // 检查范围
-        OP_CHECK(posAxis < 0 || posAxis >= dimNum,
+        if (posAxis < 0 || posAxis >= dimNum) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "axis value %ld out of range [%ld, %ld)", axis, -dimNum, dimNum),
-            return false);
+                "axis value %ld out of range [%ld, %ld)", axis, -dimNum, dimNum);
+            return false;
+        }
         
         // 检查重复
-        OP_CHECK(axesSet.count(posAxis) > 0,
+        if (axesSet.count(posAxis) > 0) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "axes values must be unique, but axis %ld is duplicated", axis),
-            return false);
+                "axes values must be unique, but axis %ld is duplicated", axis);
+            return false;
+        }
         
         axesSet.insert(posAxis);
     }
@@ -126,10 +129,11 @@ static bool CheckOutputShape(
         expectedRank = 0;
     }
     
-    OP_CHECK(yDimNum != expectedRank,
+    if (yDimNum != expectedRank) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "output rank mismatch, expected %ld but got %ld", expectedRank, yDimNum),
-        return false);
+            "output rank mismatch, expected %ld but got %ld", expectedRank, yDimNum);
+        return false;
+    }
     
     return true;
 }

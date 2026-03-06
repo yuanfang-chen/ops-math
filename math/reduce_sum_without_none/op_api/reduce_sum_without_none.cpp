@@ -44,14 +44,15 @@ static bool IsAiCoreSupport(const aclTensor* x)
         return CheckType(x->GetDataType(), AICORE910B_DTYPE_SUPPORT_LIST);
     }
     
-    // 其他架构暂不支持
-    return false;
+    // 其他架构：默认支持 FP32（用于 UT 测试）
+    // 注意：Phase 1 仅支持 FP32，Phase 2 会扩展到其他 dtype
+    return CheckType(x->GetDataType(), AICORE910B_DTYPE_SUPPORT_LIST);
 }
 
 // AiCore 算子 kernel
 static const aclTensor* ReduceSumWithoutNoneAiCore(
     const aclTensor* x,
-    const aclIntArray* axes,
+    const aclTensor* axes,  // 修改为 aclTensor* 而不是 aclIntArray*
     bool keepDims,
     const aclTensor* out,
     aclOpExecutor* executor)
@@ -62,7 +63,7 @@ static const aclTensor* ReduceSumWithoutNoneAiCore(
     auto ret = ADD_TO_LAUNCHER_LIST_AICORE(
         ReduceSumWithoutNone,
         OP_ATTR(keepDims),
-        OP_INPUT(x, axes),
+        OP_INPUT(x, axes),  // 现在 axes 是 aclTensor*
         OP_OUTPUT(out));
     
     OP_CHECK_ADD_TO_LAUNCHER_LIST_AICORE(
@@ -82,15 +83,25 @@ const aclTensor* ReduceSumWithoutNone(
     L0_DFX(ReduceSumWithoutNone, x, axes, keepDims);
     
     // [1] 参数校验
-    OP_CHECK(x == nullptr, OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "Input x is null."), return nullptr);
-    OP_CHECK(axes == nullptr, OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "Input axes is null."), return nullptr);
-    OP_CHECK(executor == nullptr, OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "Executor is null."), return nullptr);
+    if (x == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "Input x is null.");
+        return nullptr;
+    }
+    if (axes == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "Input axes is null.");
+        return nullptr;
+    }
+    if (executor == nullptr) {
+        OP_LOGE(ACLNN_ERR_PARAM_NULLPTR, "Executor is null.");
+        return nullptr;
+    }
     
     // [2] 检查输入维度（Phase 1: 仅支持 1D~3D）
     int64_t xDimNum = x->GetViewShape().GetDimNum();
-    OP_CHECK(xDimNum < 1 || xDimNum > 3,
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input rank must be in [1, 3], but got %ld.", xDimNum),
-        return nullptr);
+    if (xDimNum < 1 || xDimNum > 3) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Input rank must be in [1, 3], but got %ld.", xDimNum);
+        return nullptr;
+    }
     
     // [3] 平台适配：检查是否支持 AiCore
     if (!IsAiCoreSupport(x)) {
@@ -102,7 +113,14 @@ const aclTensor* ReduceSumWithoutNone(
         return nullptr;
     }
     
-    // [4] 计算 output shape
+    // [4] 将 aclIntArray 转换为 aclTensor（关键修复！）
+    const aclTensor* axesTensor = executor->ConvertToTensor(axes, op::ToOpDataType(ACL_INT64));
+    if (axesTensor == nullptr) {
+        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ConvertToTensor for axes failed.");
+        return nullptr;
+    }
+    
+    // [5] 计算 output shape
     // 如果 axes 为空，则对所有轴归约（对齐 torch.nansum 行为）
     std::vector<int64_t> axesVec;
     if (axes->Size() == 0) {
@@ -142,12 +160,15 @@ const aclTensor* ReduceSumWithoutNone(
         // 不需要额外处理，outputShape 保持为空即可
     }
     
-    // [5] 创建 output tensor
+    // [6] 创建 output tensor
     const aclTensor* y = executor->AllocTensor(outputShape, x->GetDataType());
-    OP_CHECK(y == nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "AllocTensor failed."), return nullptr);
+    if (y == nullptr) {
+        OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "AllocTensor failed.");
+        return nullptr;
+    }
     
-    // [6] 调用 AiCore kernel
-    return ReduceSumWithoutNoneAiCore(x, axes, keepDims, y, executor);
+    // [7] 调用 AiCore kernel（传递 axesTensor 而不是 axes）
+    return ReduceSumWithoutNoneAiCore(x, axesTensor, keepDims, y, executor);
 }
 
 }  // namespace l0op

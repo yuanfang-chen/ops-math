@@ -58,6 +58,7 @@ include_directories(
 if(NOT USE_MOCK)
     include_directories(
         ${TARGET_SUBDIR}/op_api/include
+        ${ASCEND_PATH}/aarch64-linux/include/aclnnop
     )
 endif()
 
