@@ -10,6 +10,7 @@
 ## 🚀概述
 
 ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）算子库中提供数学类计算的基础算子库，包括math类、conversion类等算子，算子库架构图如下：
+test for math
 
 <img src="docs/zh/figures/architecture.png" alt="架构图"  width="700px" height="320px">
 
@@ -86,3 +87,4 @@ ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture fo
 - **问题反馈**：通过GitCode[【Issues】](https://gitcode.com/cann/ops-math/issues)提交问题。
 - **社区互动**：通过GitCode[【讨论】](https://gitcode.com/cann/ops-math/discussions)参与交流。
 - **技术专栏**：通过GitCode[【Wiki】](https://gitcode.com/cann/ops-math/wiki)获取技术文章。
+jcf1111
