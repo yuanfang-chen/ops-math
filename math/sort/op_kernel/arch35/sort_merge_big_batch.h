@@ -32,7 +32,7 @@ using namespace AscendC;
 constexpr uint32_t DEALING_CONCAT_NUM_ONCE = 16;
 constexpr uint32_t DEALING_SORT_NUM_ONCE = 32;
 constexpr uint32_t DEALING_EXTRACT_NUM_ONCE = 32;
-constexpr uint32_t MERGE_LIST_MAX_NUM = 2;  // Two-way merge
+constexpr uint32_t MERGE_LIST_MAX_NUM = 2;  // Two-way merge (conservative approach)
 constexpr uint32_t BLOCK_UB = Ops::Base::GetUbBlockSize();
 constexpr uint32_t DOUBLE_BUFFER = 2;
 constexpr uint32_t MAX_BLOCKS_PER_ROW = 64;  // Maximum blocks per row for merge tracking
@@ -76,9 +76,6 @@ private:
     __aicore__ inline void DoIncrementalMerge(int64_t srcRegionOffset, int64_t cacheBatchOffset,
         uint32_t srcOffset0, uint32_t srcOffset1, int64_t dstOffsetBase,
         uint32_t totalElem0, uint32_t totalElem1);
-    
-    
-
     
     // Data members
     TPipe* pipe_;
