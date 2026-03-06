@@ -47,29 +47,28 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_
         return;
     }
 
-    if (MULT_CORE_MODE == modeType) {
-        if (isInt32Range) {
-            if (isDescend) {
-                RadixSortWithIndexMultiBlock<XType, UnsignedType, true, uint32_t, IndexType> radixSort;
-                radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-                radixSort.Process();
-            } else {
-                RadixSortWithIndexMultiBlock<XType, UnsignedType, false, uint32_t, IndexType> radixSort;
-                radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-                radixSort.Process();
-            }
+    if (isInt32Range) {
+        if (isDescend) {
+            RadixSortWithIndexMultiBlock<XType, UnsignedType, true, uint32_t, IndexType> radixSort;
+            radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
+            radixSort.Process();
         } else {
-            if (isDescend) {
-                RadixSortWithIndexMultiBlock<XType, UnsignedType, true, int64_t, IndexType> radixSort;
-                radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-                radixSort.Process();
-            } else {
-                RadixSortWithIndexMultiBlock<XType, UnsignedType, false, int64_t, IndexType> radixSort;
-                radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
-                radixSort.Process();
-            }
+            RadixSortWithIndexMultiBlock<XType, UnsignedType, false, uint32_t, IndexType> radixSort;
+            radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
+            radixSort.Process();
+        }
+    } else {
+        if (isDescend) {
+            RadixSortWithIndexMultiBlock<XType, UnsignedType, true, int64_t, IndexType> radixSort;
+            radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
+            radixSort.Process();
+        } else {
+            RadixSortWithIndexMultiBlock<XType, UnsignedType, false, int64_t, IndexType> radixSort;
+            radixSort.Init(x, index, y, sortedIndex, globalWorkGm, &tilingData, &pipe);
+            radixSort.Process();
         }
     }
+    
 }
 
 // todo MergeSort适配Int64
