@@ -42,18 +42,26 @@ OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
             {0, {{ge::DT_INT32, ge::DT_INT64}, -1, {1}, nullptr}},  // shape
             {1, {{ge::DT_UINT64}, 1, {}, nullptr}}, // key
             {2, {{ge::DT_UINT64}, -1, {}, nullptr}}, // counter
-            {3, {{ge::DT_UINT32}, 1, {}, nullptr}}, // alg
+            {3, {{ge::DT_INT32}, 1, {}, nullptr}}, // alg
             {4, {{ge::DT_FLOAT}, 1, {}, nullptr}},   // mean
             {5, {{ge::DT_FLOAT}, 1, {}, nullptr}},  // stdev
         };
     config.outputCheckRules = {
         // 输出索引:  dtype列表，shapeSize，dim_num
-        {0, {{ge::DT_FLOAT, ge::DT_BF16, ge::DT_FLOAT16, ge::DT_INT32, ge::DT_INT64, ge::DT_UINT32, ge::DT_UINT64}, -1, {1,2,3,4,5,6,7,8}, nullptr}}
+        {0, {{ge::DT_FLOAT, ge::DT_BF16, ge::DT_FLOAT16}, -1, {1,2,3,4,5,6,7,8}, nullptr}}
     };  // y
 
-    // 获取output_size：输入0(shape)的shapeSize
+    // 获取output_size：从输出shape获取
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
-        return RandomUtils::GetAndCheckOutputSize<0,0>(ctx, shapeSize);
+        shapeSize = 1;
+        auto outputShape = ctx->GetOutputShape(OUTPUT_IDX_Y);
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, outputShape);
+        auto shapeValue = outputShape->GetStorageShape();
+        uint32_t shapeRank = shapeValue.GetDimNum();
+        for (uint32_t idx = 0; idx < shapeRank; idx++) {
+            shapeSize *= shapeValue.GetDim(idx);
+        }
+        return ge::GRAPH_SUCCESS;
     };
 
     // 获取key[2]：从attr1(seed) counter[4] attr(seed2)
