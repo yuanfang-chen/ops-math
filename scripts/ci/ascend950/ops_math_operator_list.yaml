@@ -149,6 +149,7 @@ operator_group_5:
   - fill
   - fills
   - masked_fill
+  - my_apply_adam_w
   - masked_select_v3
   - matrix_diag
   - matrix_set_diag
