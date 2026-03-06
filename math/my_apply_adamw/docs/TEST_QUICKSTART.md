@@ -166,18 +166,18 @@ cd build/bin
 cd tests/st
 
 # 运行 L0 级别测试
-python3 aclnn_test.py --csv result/MyApplyAdamw-testcase-20260304.csv --level L0
+python3 aclnn_test.py --csv cases/MyApplyAdamw-testcase-20260304.csv --level L0
 
 # 运行指定用例
-python3 aclnn_test.py --csv testcases.csv --case OP-MyApplyAdamw-L0-001
+python3 aclnn_test.py --csv cases/MyApplyAdamw-testcase-20260304.csv --case OP-MyApplyAdamw-L0-001
 
 # 指定超时时间
-python3 aclnn_test.py --csv testcases.csv --level L0 --timeout 60
+python3 aclnn_test.py --csv cases/MyApplyAdamw-testcase-20260304.csv --level L0 --timeout 60
 ```
 
 ### 测试用例文件
 
-- **CSV**: `result/MyApplyAdamw-testcase-20260304.csv`（30 个用例）
+- **CSV**: `cases/MyApplyAdamw-testcase-20260304.csv`（30 个用例）
 - **源码**: `tests/st/aclnn/test_aclnn_my_apply_adamw.cpp`
 
 ### 精度标准
@@ -349,7 +349,7 @@ ops-math/math/my_apply_adamw/
 |-----|------|
 | 算子源码 | `ops-math/math/my_apply_adamw/` |
 | 测试代码 | `ops-math/math/my_apply_adamw/tests/` |
-| 测试用例 | `ops-math/math/my_apply_adamw/docs/MyApplyAdamw-testcase-*.csv` |
+| 测试用例 | `ops-math/math/my_apply_adamw/tests/st/cases/MyApplyAdamw-testcase-*.csv` |
 | 测试报告 | `ops-math/math/my_apply_adamw/*_TEST_REPORT.md` |
 | 开发日志 | `ops-math/math/my_apply_adamw/docs/MyApplyAdamw_DEVELOPMENT_LOG.md` |
 

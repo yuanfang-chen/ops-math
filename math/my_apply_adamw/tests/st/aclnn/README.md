@@ -63,7 +63,7 @@ bash run.sh
 
 ```bash
 cd tests/st/aclnn
-bash run.sh --test --csv ../../../docs/MyApplyAdamw-testcase-20260303_170539.csv
+bash run.sh --test --csv ../cases/MyApplyAdamw-testcase-20260304.csv
 ```
 
 ### 方式3：一键测试（包含装包）
@@ -92,10 +92,10 @@ cmake .. -DUSE_MOCK=OFF
 ./test_aclnn_my_apply_adamw
 
 # 运行CSV中的所有L0用例
-./test_aclnn_my_apply_adamw --csv testcases.csv --all
+./test_aclnn_my_apply_adamw --csv ../cases/MyApplyAdamw-testcase-20260304.csv --all
 
 # 运行特定测试用例
-./test_aclnn_my_apply_adamw --csv testcases.csv --case OP-MyApplyAdamw-L0-001
+./test_aclnn_my_apply_adamw --csv ../cases/MyApplyAdamw-testcase-20260304.csv --case OP-MyApplyAdamw-L0-001
 
 # 查看帮助
 ./test_aclnn_my_apply_adamw --help
@@ -105,13 +105,13 @@ cmake .. -DUSE_MOCK=OFF
 
 ```bash
 # 运行L0级别测试
-python3 aclnn_test.py --csv testcases.csv --level L0
+python3 ../aclnn_test.py --csv ../cases/MyApplyAdamw-testcase-20260304.csv --level L0
 
 # 运行特定用例
-python3 aclnn_test.py --csv testcases.csv --case OP-MyApplyAdamw-L0-001
+python3 ../aclnn_test.py --csv ../cases/MyApplyAdamw-testcase-20260304.csv --case OP-MyApplyAdamw-L0-001
 
 # 指定超时时间
-python3 aclnn_test.py --csv testcases.csv --level L0 --timeout 60
+python3 ../aclnn_test.py --csv ../cases/MyApplyAdamw-testcase-20260304.csv --level L0 --timeout 60
 ```
 
 ## 测试用例
@@ -124,7 +124,7 @@ python3 aclnn_test.py --csv testcases.csv --level L0 --timeout 60
 
 ### 测试用例文件
 
-测试用例定义在CSV文件中：`docs/MyApplyAdamw-testcase-20260303_170539.csv`
+测试用例定义在CSV文件中：`../cases/MyApplyAdamw-testcase-20260304.csv`
 
 ## 输出示例
 
@@ -241,11 +241,11 @@ cmake .. -DUSE_MOCK=OFF
 **A**: 增加超时时间：
 
 ```bash
-python3 aclnn_test.py --csv testcases.csv --timeout 300
+python3 ../aclnn_test.py --csv ../cases/MyApplyAdamw-testcase-20260304.csv --timeout 300
 ```
 
 ## 参考资料
 
 - [测试设计文档](../../../docs/MyApplyAdamw_TEST_DESIGN.md)
-- [测试用例表](../../../docs/MyApplyAdamw-testcase-20260303_170539.csv)
+- [测试用例表](../cases/MyApplyAdamw-testcase-20260304.csv)
 - [算子调用文档](../../../docs/zh/invocation/op_invocation.md)
