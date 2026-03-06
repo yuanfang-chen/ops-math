@@ -377,7 +377,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyO
 template <typename ValueType, typename IndexType, bool isDescend>
 __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::MergeSingleBatch(int64_t batchIdx)
 {
-    
     // Iterative two-way merge until only one block remains
     uint32_t numBlocks = blocksPerRow_;
     uint32_t srcBlockElemCount = ubFactor_;  // Elements per block
@@ -413,7 +412,6 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
     uint32_t mergeRounds = 0;
 
     while (numBlocks > 1) {
-        
         uint32_t newNumBlocks = 0;
         uint32_t newBlockOffsets[MAX_BLOCKS_PER_ROW];
         uint32_t newBlockSizes[MAX_BLOCKS_PER_ROW];
@@ -433,7 +431,6 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
                 uint32_t srcOffset1 = blockOffsets[i + 1];
                 int64_t dstRegionOffset = (pingPongFlag == 0) ? batchSortLen : 0;
                 int64_t dstOffsetBase = cacheBatchOffset + dstRegionOffset;
-                
 
                 // Unified incremental merge for all block sizes
                 DoIncrementalMerge(srcRegionOffset, cacheBatchOffset, srcOffset0, srcOffset1,
@@ -447,48 +444,51 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
                 newNumBlocks++;
                 
             } else {
-                // Odd block, just copy to destination
+                // Odd block, copy to destination (handle large blocks with chunking)
                 uint32_t elemCount = blockSizes[i];
                 
                 if (elemCount > 0) {
-                    LocalTensor<ValueType> srcLocal = mergeInQueue0_.AllocTensor<ValueType>();
-
-                    // Calculate source block absolute offset
+                    // Calculate source/destination base offsets
                     int64_t srcRegionOffset = (pingPongFlag == 0) ? 0 : batchSortLen;
                     int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;
-                    int64_t srcOffset = cacheBatchOffset + srcRegionOffset + blockOffsets[i];
-
-                    LoadBlockToUbByOffset(srcLocal, srcOffset, elemCount);
-                    mergeInQueue0_.EnQue(srcLocal);
-
-                    // Target is in opposite region of source
+                    int64_t srcBaseOffset = cacheBatchOffset + srcRegionOffset + blockOffsets[i];
                     int64_t dstRegionOffset = (pingPongFlag == 0) ? batchSortLen : 0;
-                    int64_t dstOffset = cacheBatchOffset + dstRegionOffset + cumulativeOffset;
+                    int64_t dstBaseOffset = cacheBatchOffset + dstRegionOffset + cumulativeOffset;
 
+                    // Copy in chunks of ubFactor_ to avoid UB overflow
+                    uint32_t remainElems = elemCount;
+                    uint32_t srcChunkOffset = 0;
+                    uint32_t dstChunkOffset = 0;
                     
-                    srcLocal = mergeInQueue0_.DeQue<ValueType>();
-                    
-                    // Sync: Wait for GM->UB copy to complete (via EnQue/DeQue)
-                    PipeBarrier<PIPE_ALL>();
-                    
-                    DataCopyExtParams copyParams;
-                    copyParams.blockCount = 1;
-                    copyParams.blockLen = AscendC::GetSortLen<ValueType>(elemCount) * sizeof(ValueType);
-                    copyParams.srcStride = 0;
-                    copyParams.dstStride = 0;
-                    DataCopyPad(cacheGm_[dstOffset], srcLocal, copyParams);
-                    
-                    // Sync: Wait for UB->GM copy to complete
-                    PipeBarrier<PIPE_ALL>();
-
-                    mergeInQueue0_.FreeTensor(srcLocal);
+                    while (remainElems > 0) {
+                        uint32_t chunkSize = (remainElems > ubFactor_) ? ubFactor_ : remainElems;
+                        int64_t srcAddr = srcBaseOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset);
+                        int64_t dstAddr = dstBaseOffset + AscendC::GetSortLen<ValueType>(dstChunkOffset);
+                        
+                        LocalTensor<ValueType> tempLocal = mergeInQueue0_.AllocTensor<ValueType>();
+                        LoadBlockToUbByOffset(tempLocal, srcAddr, chunkSize);
+                        PipeBarrier<PIPE_ALL>();
+                        
+                        DataCopyExtParams copyParams;
+                        copyParams.blockCount = 1;
+                        copyParams.blockLen = AscendC::GetSortLen<ValueType>(chunkSize) * sizeof(ValueType);
+                        copyParams.srcStride = 0;
+                        copyParams.dstStride = 0;
+                        DataCopyPad(cacheGm_[dstAddr], tempLocal, copyParams);
+                        PipeBarrier<PIPE_ALL>();
+                        
+                        mergeInQueue0_.FreeTensor(tempLocal);
+                        
+                        remainElems -= chunkSize;
+                        srcChunkOffset += chunkSize;
+                        dstChunkOffset += chunkSize;
+                    }
 
                     // Record new block info
                     newBlockOffsets[newNumBlocks] = cumulativeOffset;
                     newBlockSizes[newNumBlocks] = elemCount;
                     cumulativeOffset += AscendC::GetSortLen<ValueType>(elemCount);
                     newNumBlocks++;
-                    
                 }
             }
         }
@@ -559,7 +559,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
     uint32_t srcOffset0, uint32_t srcOffset1, int64_t dstOffsetBase,
     uint32_t totalElem0, uint32_t totalElem1)
 {
-    
     // Incremental merge using partial merge (MrgSort with true) in a loop
     // Each chunk loads up to ubFactor_ elements from each source list
     // When one list is exhausted, remaining data is copied directly
@@ -577,7 +576,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
 
     // Max elements per list that can fit in UB
     const uint32_t maxPerList = ubFactor_;
-    
 
     // Allocate output buffer once
     LocalTensor<ValueType> dstLocal = mergeOutQueue_.AllocTensor<ValueType>();
@@ -617,7 +615,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
 
         // Partial merge - outputs sorted elements until one list exhausted
         MrgSort<ValueType, true>(dstLocal, sortList, elementCountList, listSortedNums, validBit, 1);
-        
         
         // Sync: Wait for MrgSort to complete before writing to GM
         PipeBarrier<PIPE_ALL>();
@@ -660,7 +657,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         uint32_t loadCount = (remain0 > maxPerList) ? maxPerList : remain0;
         int64_t srcAddr = cacheBatchOffset + srcRegionOffset + srcOffset0 + gmOffset0;
         int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
-        
 
         LocalTensor<ValueType> srcLocal = mergeInQueue0_.AllocTensor<ValueType>();
         LoadBlockToUbByOffset(srcLocal, srcAddr, loadCount);
@@ -693,7 +689,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         uint32_t loadCount = (remain1 > maxPerList) ? maxPerList : remain1;
         int64_t srcAddr = cacheBatchOffset + srcRegionOffset + srcOffset1 + gmOffset1;
         int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
-        
 
         LocalTensor<ValueType> srcLocal = mergeInQueue1_.AllocTensor<ValueType>();
         LoadBlockToUbByOffset(srcLocal, srcAddr, loadCount);
