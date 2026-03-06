@@ -8,20 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file my_apply_adam_w_struct.h
- * \brief my_apply_adam_w_struct
- */
-#ifndef MY_APPLY_ADAM_W_STRUCT_H_
-#define MY_APPLY_ADAM_W_STRUCT_H_
+#ifndef OP_GRAPH_MY_APPLY_ADAM_W_PROTO_H_
+#define OP_GRAPH_MY_APPLY_ADAM_W_PROTO_H_
 
-#include "atvoss/broadcast/broadcast_base_struct.h"
+// Empty proto header - no graph fusion support for this operator
 
-// Operator custom tiling key fields
-ASCENDC_TPL_ARGS_DECL(MyApplyAdamW, BRC_TEMP_SCH_MODE_KEY_DECL(schMode));
-
-ASCENDC_TPL_SEL(
-    ASCENDC_TPL_ARGS_SEL(BRC_TEMP_SCH_MODE_KEY_SEL(schMode))
-);
-
-#endif // MY_APPLY_ADAM_W_STRUCT_H_
+#endif // OP_GRAPH_MY_APPLY_ADAM_W_PROTO_H_

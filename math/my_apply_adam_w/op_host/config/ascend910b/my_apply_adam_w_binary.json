@@ -1,0 +1,317 @@
+{
+    "op_type": "MyApplyAdamW",
+    "op_list": [
+        {
+            "bin_filename": "MyApplyAdamW_float16_0",
+            "inputs": [
+                [
+                    {
+                        "name": "var",
+                        "index": 0,
+                        "dtype": "float16",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [-2],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "m",
+                        "index": 1,
+                        "dtype": "float16",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [-2],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "v",
+                        "index": 2,
+                        "dtype": "float16",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [-2],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "grad",
+                        "index": 3,
+                        "dtype": "float16",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [-2],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "lr",
+                        "index": 4,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "beta1",
+                        "index": 5,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "beta2",
+                        "index": 6,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "eps",
+                        "index": 7,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "weight_decay",
+                        "index": 8,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "beta1_power",
+                        "index": 9,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "beta2_power",
+                        "index": 10,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ]
+            ],
+            "outputs": [
+                {
+                    "name": "var",
+                    "index": 0,
+                    "dtype": "float16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
+                },
+                {
+                    "name": "m",
+                    "index": 1,
+                    "dtype": "float16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
+                },
+                {
+                    "name": "v",
+                    "index": 2,
+                    "dtype": "float16",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
+                }
+            ],
+            "attrs": []
+        },
+        {
+            "bin_filename": "MyApplyAdamW_float32_0",
+            "inputs": [
+                [
+                    {
+                        "name": "var",
+                        "index": 0,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [-2],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "m",
+                        "index": 1,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [-2],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "v",
+                        "index": 2,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [-2],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "grad",
+                        "index": 3,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [-2],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "lr",
+                        "index": 4,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "beta1",
+                        "index": 5,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "beta2",
+                        "index": 6,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "eps",
+                        "index": 7,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "weight_decay",
+                        "index": 8,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "beta1_power",
+                        "index": 9,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ],
+                [
+                    {
+                        "name": "beta2_power",
+                        "index": 10,
+                        "dtype": "float32",
+                        "format": "ND",
+                        "paramType": "required",
+                        "shape": [1],
+                        "format_match_mode": "FormatAgnostic"
+                    }
+                ]
+            ],
+            "outputs": [
+                {
+                    "name": "var",
+                    "index": 0,
+                    "dtype": "float32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
+                },
+                {
+                    "name": "m",
+                    "index": 1,
+                    "dtype": "float32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
+                },
+                {
+                    "name": "v",
+                    "index": 2,
+                    "dtype": "float32",
+                    "format": "ND",
+                    "paramType": "required",
+                    "shape": [-2],
+                    "format_match_mode": "FormatAgnostic"
+                }
+            ],
+            "attrs": []
+        }
+    ]
+}

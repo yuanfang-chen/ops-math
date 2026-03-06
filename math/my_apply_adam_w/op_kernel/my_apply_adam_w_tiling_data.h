@@ -20,14 +20,16 @@
 
 struct MyApplyAdamWTilingData {
     int64_t totalLength;       // Total number of elements
-    int64_t tileNum;           // Number of tiles per core
-    float lr;                  // Learning rate
-    float beta1;               // First moment decay coefficient
-    float beta2;               // Second moment decay coefficient
-    float eps;                 // Numerical stability term
+    int64_t tileNum;           // Number of tiles
+    int64_t tileLength;         // Length per tile
+    float lr;                   // Learning rate
+    float beta1;                // First moment decay coefficient
+    float beta2;                // Second moment decay coefficient
+    float eps;                  // Numerical stability term
     float weight_decay;         // Weight decay coefficient
-    float beta1_power;         // beta1^t
+    float beta1_power;          // beta1^t
     float beta2_power;         // beta2^t
+    int64_t tilingKey;         // Tiling key for dtype selection
 };
 
 #endif // OP_KERNEL_MY_APPLY_ADAM_W_TILING_DATA_H_

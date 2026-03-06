@@ -43,6 +43,9 @@ const int64_t DTYPE_DIFF_DTYPE_GRAD_BF16_AND_STEP_FLOAT_KEY = 109;
 const int64_t DTYPE_DIFF_DTYPE_GRAD_BF16_STEP_INT64_KEY = 110;
 
 BEGIN_TILING_DATA_DEF(MyApplyAdamWTilingData)
+    TILING_DATA_FIELD_DEF(int64_t, totalLength);              // Total number of elements
+    TILING_DATA_FIELD_DEF(int64_t, tileNum);                  // Number of tiles
+    TILING_DATA_FIELD_DEF(int64_t, tileLength);               // Length per tile
     TILING_DATA_FIELD_DEF(int64_t, totalCoreNum);
     TILING_DATA_FIELD_DEF(int64_t, handleExtraLoopCoreNum);   // 前多少个核需要处理最后一次loop
     TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);              // 实际使用的核数
@@ -55,6 +58,8 @@ BEGIN_TILING_DATA_DEF(MyApplyAdamWTilingData)
     TILING_DATA_FIELD_DEF(float, beta2);
     TILING_DATA_FIELD_DEF(float, weightDecay);
     TILING_DATA_FIELD_DEF(float, eps);
+    TILING_DATA_FIELD_DEF(float, beta1Power);
+    TILING_DATA_FIELD_DEF(float, beta2Power);
     TILING_DATA_FIELD_DEF(int64_t, amsgrad);
     TILING_DATA_FIELD_DEF(int64_t, maximize);
     TILING_DATA_FIELD_DEF(int64_t, tilingKey)
@@ -78,6 +83,9 @@ struct MyApplyAdamWTilingParam {
   int64_t numLastLoop;
   int64_t numLastLoopFor2ByteType{0};
   int64_t isBfloat16{0};
+  int64_t totalDataNum{0};       // Total number of elements
+  int64_t tileNum{0};            // Number of tiles
+  int64_t tileLength{0};         // Length per tile
   float lr;
   float beta1;
   float beta2;

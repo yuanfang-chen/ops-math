@@ -34,39 +34,32 @@ extern "C" __global__ __aicore__ void my_apply_adam_w(
         return;
     }
 
-    // The kernel type (dtype) is determined at compile time through TilingKey
-    // We use template instantiation to generate different kernel versions
-    // For AIV architecture, the TilingKey will select the appropriate dtype version
-#if __ASCENDC_ARCH_TARGET__(ASCEND_ARCH_AIV)
-    // AIV architecture - use the template instantiation selected by TilingKey
-    // The TilingKey system will select the correct dtype at compile time
-    return;
-#else
-    // For non-AIV architectures, fall back to default implementation
-    // This should not happen for Ascend910B as we use AIV_ONLY TilingKey
-    return;
-#endif
+    // Use TilingKey to select the appropriate data type version
+    // DTYPE_FP32_AND_STEP_FLOAT_KEY = 105, DTYPE_FP32_AND_STEP_INT64_KEY = 106
+    // DTYPE_FP16_AND_STEP_FLOAT_KEY = 103, DTYPE_FP16_AND_STEP_INT64_KEY = 104  
+    // DTYPE_BF16_AND_STEP_FLOAT_KEY = 101, DTYPE_BF16_AND_STEP_INT64_KEY = 102
+    if (tilingData->tilingKey == 105 || tilingData->tilingKey == 106) {
+        TPipe pipe;
+        KernelMyApplyAdamW<float> op;
+        op.Init(var, m, v, grad, lr, beta1, beta2, eps, weight_decay,
+                beta1_power, beta2_power, tilingData);
+        op.InitBuffer();
+        op.Process();
+    } else if (tilingData->tilingKey == 103 || tilingData->tilingKey == 104) {
+        TPipe pipe;
+        KernelMyApplyAdamW<half> op;
+        op.Init(var, m, v, grad, lr, beta1, beta2, eps, weight_decay,
+                beta1_power, beta2_power, tilingData);
+        op.InitBuffer();
+        op.Process();
+    } else if (tilingData->tilingKey == 101 || tilingData->tilingKey == 102) {
+        TPipe pipe;
+        KernelMyApplyAdamW<bfloat16_t> op;
+        op.Init(var, m, v, grad, lr, beta1, beta2, eps, weight_decay,
+                beta1_power, beta2_power, tilingData);
+        op.InitBuffer();
+        op.Process();
+    }
 }
 
-// Template instantiations for different data types
-// These are needed for the linker to find the kernel symbols
-template __global__ __aicore__ void my_apply_adam_w<float>(
-    GM_ADDR var, GM_ADDR m, GM_ADDR v, GM_ADDR grad,
-    GM_ADDR lr, GM_ADDR beta1, GM_ADDR beta2,
-    GM_ADDR eps, GM_ADDR weight_decay,
-    GM_ADDR beta1_power, GM_ADDR beta2_power,
-    GM_ADDR workspace, GM_ADDR tiling);
-
-template __global__ __aicore__ void my_apply_adam_w<half>(
-    GM_ADDR var, GM_ADDR m, GM_ADDR v, GM_ADDR grad,
-    GM_ADDR lr, GM_ADDR beta1, GM_ADDR beta2,
-    GM_ADDR eps, GM_ADDR weight_decay,
-    GM_ADDR beta1_power, GM_ADDR beta2_power,
-    GM_ADDR workspace, GM_ADDR tiling);
-
-template __global__ __aicore__ void my_apply_adam_w<bfloat16_t>(
-    GM_ADDR var, GM_ADDR m, GM_ADDR v, GM_ADDR grad,
-    GM_ADDR lr, GM_ADDR beta1, GM_ADDR beta2,
-    GM_ADDR eps, GM_ADDR weight_decay,
-    GM_ADDR beta1_power, GM_ADDR beta2_power,
-    GM_ADDR workspace, GM_ADDR tiling);
+// No template instantiations needed - TilingKey handles dtype selection at runtime
