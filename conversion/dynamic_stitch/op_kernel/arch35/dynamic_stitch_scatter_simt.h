@@ -21,6 +21,8 @@
 #ifndef DYNAMIC_STITCH_SIMT_H
 #define DYNAMIC_STITCH_SIMT_H
 
+#include "op_kernel/platform_util.h"
+
 namespace DynamicStitch {
 
 constexpr uint32_t FIRST_DIM_THREAD_NUM = 2;
@@ -36,7 +38,7 @@ public:
 
 private:
     __aicore__ inline void ParseTilingData();
-
+    
     TPipe* pipe_;
     const DynamicStitchTilingData* tilingData_;
     TBuf<TPosition::VECCALC> assistBuffer_;
@@ -105,7 +107,7 @@ __aicore__ inline void DynamicStitchScatterSimt<T>::Init(GM_ADDR x, GM_ADDR y, G
     pipe_->InitBuffer(
         assistBuffer_, ops::Aligned(
                            static_cast<int64_t>((MAX_LIST_TENSOR_CNT + 1) * sizeof(int64_t)),
-                           static_cast<int64_t>(platform::GetUbBlockSize())));
+                           static_cast<int64_t>(Ops::Base::GetUbBlockSize())));
 }
 
 template <typename T>

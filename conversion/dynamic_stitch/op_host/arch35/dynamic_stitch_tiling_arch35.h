@@ -24,10 +24,12 @@
 #include <vector>
 #include "register/op_def_registry.h"
 #include "tiling/tiling_api.h"
-#include "tiling/tiling_base.h"
-#include "../../../../index/dynamic_stitch/op_kernel/arch35/dynamic_stitch_tiling_def.h"
+#include "op_host/tiling_base.h"
+#include "../../op_kernel/arch35/dynamic_stitch_tiling_def.h"
 #include "platform/platform_info.h"
-#include "runtime2_util.h"
+#include "op_common/op_host/util/math_util.h"
+
+using namespace Ops::Math::OpTiling;
 
 namespace optiling {
 struct DynamicStitchCompileInfo {

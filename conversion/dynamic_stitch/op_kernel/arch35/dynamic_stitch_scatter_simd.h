@@ -25,8 +25,8 @@
 #include "kernel_operator.h"
 #include "dynamic_stitch_tiling_def.h"
 #include "dynamic_stitch_common.h"
-#include "../../inc/kernel_utils.h"
-#include "../../inc/platform.h"
+#include "kernel_utils.h"
+#include "op_kernel/platform_util.h"
 
 namespace DynamicStitch {
 using namespace AscendC;
@@ -42,7 +42,7 @@ public:
 private:
     __aicore__ inline void CopyInIndices(int64_t startIndex, int64_t count);
     __aicore__ inline void Scatter(GlobalTensor<T> inputDataGm, int64_t startOffset, int count);
-
+    
 private:
     const DynamicStitchTilingData *tilingData_;
     TPipe *pipe_;
@@ -84,7 +84,7 @@ __aicore__ inline void DynamicStitchScatterSimd<T>::Init(
     pipe_->InitBuffer(
         dataOutQue_, 1,
         ops::Aligned(
-            static_cast<int64_t>(tilingData_->ubFactor * sizeof(T)), static_cast<int64_t>(platform::GetUbBlockSize())));
+            static_cast<int64_t>(tilingData_->ubFactor * sizeof(T)), static_cast<int64_t>(Ops::Base::GetUbBlockSize())));
 }
 
 template <typename T>
@@ -154,8 +154,8 @@ __aicore__ inline void DynamicStitchScatterSimd<T>::Process()
             GlobalTensor<T> inputDataGm_;
             inputDataGm_.SetGlobalBuffer(GetTensorAddr<T>(tensorIndex, dateTensorsPtr_));
 
-            int64_t indicesLoops = ops::CeilDiv(count, maxIndicesNumInUb_);
-            int64_t perLoopCount = ops::CeilDiv(count, indicesLoops);
+            int64_t indicesLoops = Ops::Base::CeilDiv(count, maxIndicesNumInUb_);
+            int64_t perLoopCount = Ops::Base::CeilDiv(count, indicesLoops);
             int64_t lastLoopCount = count - (indicesLoops - 1) * perLoopCount;
 
             for (int32_t indicesLoop = 0; indicesLoop < indicesLoops; indicesLoop++) {

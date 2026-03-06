@@ -19,16 +19,15 @@
  * \brief
  */
 #include "dynamic_stitch_tiling_arch35.h"
-#include "inc/platform.h"
-#include "op_util.h"
-#include "register/op_def_registry.h"
-#include "tiling/tiling_api.h"
-#include "tiling/tiling_base.h"
-#include "tiling/tiling_templates_registry.h"
-
-#include "platform/platform_info.h"
-#include "runtime2_util.h"
+#include "log/log.h"
+#include "op_common/op_host/util/shape_util.h"
+#include "op_common/op_host/util/platform_util.h"
+#include "op_api/op_util.h"
 #include "register/op_impl_registry.h"
+#include "op_host/tiling_templates_registry.h"
+#include "op_host/tiling_base.h"
+
+using namespace Ops::Base;
 
 namespace optiling {
 constexpr int64_t INPUT_INDICES_IDX = 0;
@@ -54,7 +53,7 @@ ge::graphStatus DynamicStitchTilingClass::GetPlatformInfo()
     if (platformInfo != nullptr) {
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
         socVersion_ = ascendcPlatform.GetSocVersion();
-        aicoreParams_.blockDim = ascendcPlatform.GetCoreNumAiv();
+        aicoreParams_.numBlocks = ascendcPlatform.GetCoreNumAiv();
         uint64_t ubSizePlatForm;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
         aicoreParams_.ubSize = ubSizePlatForm;
@@ -64,7 +63,7 @@ ge::graphStatus DynamicStitchTilingClass::GetPlatformInfo()
             compileInfoPtr == nullptr, OP_LOGE(context_->GetNodeName(), "compile info is null"),
             return ge::GRAPH_FAILED);
         socVersion_ = compileInfoPtr->socVersion;
-        aicoreParams_.blockDim = compileInfoPtr->blockDim;
+        aicoreParams_.numBlocks = compileInfoPtr->blockDim;
         aicoreParams_.ubSize = compileInfoPtr->ubSize;
     }
     return ge::GRAPH_SUCCESS;
@@ -126,7 +125,7 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetIndiceInputList()
             OP_LOGE(
                 context_->GetNodeName(),
                 "The data type of indices can only be INT32, but indices[%d]'s data type is %s.", i,
-                ops::ToString(indicesDesc->GetDataType()).c_str());
+                Ops::Base::ToString(indicesDesc->GetDataType()).c_str());
             return ge::GRAPH_FAILED;
         }
 
@@ -134,7 +133,7 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetIndiceInputList()
             CheckShapeAllNonNeg(currShape->GetStorageShape()) != ge::GRAPH_SUCCESS,
             OP_LOGE(
                 context_->GetNodeName(), "The input indices[%d] has non positive shape %s.", i,
-                ops::ToString(currShape->GetStorageShape()).c_str()),
+                Ops::Base::ToString(currShape->GetStorageShape()).c_str()),
             return ge::GRAPH_FAILED);
         auto currShapeSize = currShape->GetStorageShape().GetShapeSize();
         OP_LOGI(context_->GetNodeName(), "Indices[%d]'s shape size is %ld", i, currShapeSize);
@@ -164,7 +163,7 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetXInputList()
             std::find(X_SUPPORT_DTYPE.begin(), X_SUPPORT_DTYPE.end(), srcDtype) == X_SUPPORT_DTYPE.end(),
             OP_LOGE(
                 context_->GetNodeName(), "The input x[%d]'s data type %s is not supported.", i,
-                ops::ToString(srcDtype).c_str()),
+                Ops::Base::ToString(srcDtype).c_str()),
             return ge::GRAPH_FAILED);
         if (dataType_ == ge::DT_UNDEFINED) {
             dataType_ = srcDtype;
@@ -172,14 +171,14 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetXInputList()
             OP_LOGE(
                 context_->GetNodeName(),
                 "DataType of all input x should be the same, but x[0]'s data type is %s, x[%d]'s data type is %s.",
-                ops::ToString(dataType_).c_str(), i, ops::ToString(srcDtype).c_str());
+                Ops::Base::ToString(dataType_).c_str(), i, Ops::Base::ToString(srcDtype).c_str());
             return ge::GRAPH_FAILED;
         }
         OP_CHECK_IF(
             CheckShapeAllNonNeg(currShape->GetStorageShape()) != ge::GRAPH_SUCCESS,
             OP_LOGE(
                 context_->GetNodeName(), "The input x[%d] has non positive shape %s.", i,
-                ops::ToString(currShape->GetStorageShape()).c_str()),
+                Ops::Base::ToString(currShape->GetStorageShape()).c_str()),
             return ge::GRAPH_FAILED);
     }
     return CheckAndGetSliceSize();
@@ -206,7 +205,7 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetSliceSize()
                     context_->GetNodeName(),
                     "The first %zu dim of input indices[%d] and x[%d] must be the same, actual indices[%d]'s shape is "
                     "%s, x[%d]'s shape is %s.",
-                    indiceDimNum, i, i, i, ops::ToString(indicesShape).c_str(), i, ops::ToString(xShape).c_str()),
+                    indiceDimNum, i, i, i, Ops::Base::ToString(indicesShape).c_str(), i, Ops::Base::ToString(xShape).c_str()),
                 return ge::GRAPH_FAILED);
         }
         if (i == 0) {
@@ -223,7 +222,8 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetSliceSize()
                     context_->GetNodeName(),
                     "All x[i].shape - indices[i].shape must be the same, "
                     "actually x[0].shape - indices[0].shape is %s, x[%d].shape - indices[%d].shape is %s",
-                    ops::ToString(sliceShape_).c_str(), i, i, ops::ToString(currSliceShape).c_str()),
+                    ops::ToStringWithSize(sliceShape_.data(), sliceShape_.size()).c_str(), i, i,
+                    ops::ToStringWithSize(currSliceShape.data(), currSliceShape.size()).c_str()),
                 return ge::GRAPH_FAILED);
         }
     }
@@ -242,7 +242,7 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetOutput()
         OP_LOGE(
             context_->GetNodeName(),
             "DataType of all input x and output should be the same, but x's data type is %s, output's data type is %s.",
-            ops::ToString(dataType_).c_str(), ops::ToString(outputDtype).c_str()),
+            Ops::Base::ToString(dataType_).c_str(), Ops::Base::ToString(outputDtype).c_str()),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         context_->GetOutputShape(OUTPUT_IDX) == nullptr, OP_LOGE(context_->GetNodeName(), "output's shape is nullptr."),
@@ -250,7 +250,7 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetOutput()
     auto& outputShape = context_->GetOutputShape(OUTPUT_IDX)->GetStorageShape();
     OP_CHECK_IF(
         CheckShapeAllNonNeg(outputShape) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context_->GetNodeName(), "The output has non positive shape %s.", ops::ToString(outputShape).c_str()),
+        OP_LOGE(context_->GetNodeName(), "The output has non positive shape %s.", Ops::Base::ToString(outputShape).c_str()),
         return ge::GRAPH_FAILED);
     auto outputDimNum = outputShape.GetDimNum();
     std::vector<int64_t> outputSlice;
@@ -263,7 +263,8 @@ ge::graphStatus DynamicStitchTilingClass::CheckAndGetOutput()
             context_->GetNodeName(),
             "All x[i].shape - indices[i].shape must be the same as output.shape[1:-1], "
             "actually x[0].shape - indices[0].shape is %s, output.shape[1:-1] is %s.",
-            ops::ToString(sliceShape_).c_str(), ops::ToString(outputSlice).c_str()),
+            ops::ToStringWithSize(sliceShape_.data(), sliceShape_.size()).c_str(),
+            ops::ToStringWithSize(outputSlice.data(), outputSlice.size()).c_str()),
         return ge::GRAPH_FAILED);
     maxIndex_ = outputShape.GetDim(0) - 1;
     return ge::GRAPH_SUCCESS;
@@ -298,48 +299,48 @@ ge::graphStatus DynamicStitchTilingClass::DoOpTiling()
     if (ret != ge::GRAPH_SUCCESS) {
         return ret;
     }
-    int64_t indiceAlignFactor = platform::GetUbBlockSize(context_) / static_cast<int32_t>(sizeof(int32_t));
+    int64_t indiceAlignFactor = GetUbBlockSize(context_) / static_cast<int32_t>(sizeof(int32_t));
     // 计算writeBack分核
-    auto writeBackBlockSizeUnAlign = ops::CeilDiv(maxIndex_ + 1, static_cast<int64_t>(aicoreParams_.blockDim));
-    writeBackBlockSize_ = ops::CeilAlign(writeBackBlockSizeUnAlign, indiceAlignFactor);
-    writeBackBlockNum_ = ops::CeilDiv(maxIndex_ + 1, writeBackBlockSize_);
-    writeBackTailBlockSize_ = ops::GetMod(maxIndex_ + 1, writeBackBlockSize_) == 0 ?
+    auto writeBackBlockSizeUnAlign = CeilDiv(maxIndex_ + 1, static_cast<int64_t>(aicoreParams_.numBlocks));
+    writeBackBlockSize_ = CeilAlign(writeBackBlockSizeUnAlign, indiceAlignFactor);
+    writeBackBlockNum_ = CeilDiv(maxIndex_ + 1, writeBackBlockSize_);
+    writeBackTailBlockSize_ = ((maxIndex_ + 1) % writeBackBlockSize_) == 0 ?
                                   writeBackBlockSize_ :
-                                  ops::GetMod(maxIndex_ + 1, writeBackBlockSize_);
+                                  ((maxIndex_ + 1) % writeBackBlockSize_);
     // 计算clearWorkspace分核
     int64_t workSpaceSize = maxIndex_ + 1 + totalTensorSum_;
-    int64_t clrBlockWsSizeUnAlign = ops::CeilDiv(workSpaceSize, static_cast<int64_t>(aicoreParams_.blockDim));
-    clrBlockWsSize_ = ops::CeilAlign(clrBlockWsSizeUnAlign, indiceAlignFactor);
-    clrBlockNum_ = ops::CeilDiv(workSpaceSize, clrBlockWsSize_);
-    clrTailBlockWsSize_ = ops::GetMod(workSpaceSize, clrBlockWsSize_) == 0 ?
+    int64_t clrBlockWsSizeUnAlign = CeilDiv(workSpaceSize, static_cast<int64_t>(aicoreParams_.numBlocks));
+    clrBlockWsSize_ = CeilAlign(clrBlockWsSizeUnAlign, indiceAlignFactor);
+    clrBlockNum_ = CeilDiv(workSpaceSize, clrBlockWsSize_);
+    clrTailBlockWsSize_ = (workSpaceSize % clrBlockWsSize_) == 0 ?
                               clrBlockWsSize_ :
-                              ops::GetMod(workSpaceSize, clrBlockWsSize_);
+                              (workSpaceSize % clrBlockWsSize_);
 
-    int64_t blockDim = std::min(static_cast<uint32_t>(aicoreParams_.blockDim), MAX_CORE_CONT);
-    auto blockFactor = ops::CeilDiv(totalTensorSum_, blockDim);
-    usedCoreNum_ = ops::CeilDiv(totalTensorSum_, blockFactor);
-    blockFactor_ = ops::CeilDiv(totalTensorSum_, usedCoreNum_);
-    tailBlockFactor_ = ops::GetMod(totalTensorSum_, blockFactor_) == 0 ? blockFactor_ : ops::GetMod(totalTensorSum_, blockFactor_);
+    int64_t blockDim = std::min(static_cast<uint32_t>(aicoreParams_.numBlocks), MAX_CORE_CONT);
+    auto blockFactor = CeilDiv(totalTensorSum_, blockDim);
+    usedCoreNum_ = CeilDiv(totalTensorSum_, blockFactor);
+    blockFactor_ = CeilDiv(totalTensorSum_, usedCoreNum_);
+    tailBlockFactor_ = (totalTensorSum_ % blockFactor_) == 0 ? blockFactor_ : (totalTensorSum_ % blockFactor_);
     AssignDataToEachCore();
     ClassifySliceType();
     // total usable ub size with double buffer
     int64_t ubSize = (aicoreParams_.ubSize - SIMT_DCACHE_SIZE) / 2;
-    int64_t ubBlockSize = static_cast<int64_t>(platform::GetUbBlockSize(context_));
-    int64_t ubAlign = ops::FloorAlign(ubSize, ubBlockSize);
+    int64_t ubBlockSize = static_cast<int64_t>(GetUbBlockSize(context_));
+    int64_t ubAlign = FloorAlign(ubSize, ubBlockSize);
     int64_t sliceLen = sliceSize_ * static_cast<int64_t>(sliceType_);
-    if (MIN_INDICES_BUFFER_SIZE + ops::CeilAlign(sliceLen, ubBlockSize) > ubAlign) {
+    if (MIN_INDICES_BUFFER_SIZE + CeilAlign(sliceLen, ubBlockSize) > ubAlign) {
         indicesBufferSize_ = MIN_INDICES_BUFFER_SIZE;
         ubFactor_ = (ubAlign - indicesBufferSize_) / static_cast<int32_t>(sliceType_);
-        ubLoopTimes_ = ops::CeilDiv(sliceSize_, static_cast<int64_t>(ubFactor_));
+        ubLoopTimes_ = CeilDiv(sliceSize_, static_cast<int64_t>(ubFactor_));
         ubTailFactor_ = sliceSize_ % ubFactor_ == 0 ? ubFactor_ : sliceSize_ % ubFactor_;
     } else {
         ubFactor_ = sliceSize_;
         ubLoopTimes_ = 1;
         ubTailFactor_ = sliceSize_;
-        indicesBufferSize_ = ubAlign - ops::CeilAlign(sliceLen, ubBlockSize);
+        indicesBufferSize_ = ubAlign - CeilAlign(sliceLen, ubBlockSize);
     }
     indicesBufferSize_ =
-        std::min(indicesBufferSize_, ops::CeilAlign(static_cast<int64_t>(blockFactor_ * sizeof(int32_t)), ubBlockSize));
+        std::min(indicesBufferSize_, CeilAlign(static_cast<int64_t>(blockFactor_ * sizeof(int32_t)), ubBlockSize));
     return ge::GRAPH_SUCCESS;
 }
 
@@ -553,10 +554,10 @@ static ge::graphStatus Tiling4DynamicStitchTiling(gert::TilingContext* context)
 
 static ge::graphStatus TilingPrepare4DynamicStitchTiling(gert::TilingParseContext* context)
 {
-    fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-    OP_LOGE_IF(platformInfoPtr == nullptr, ge::GRAPH_FAILED, context->GetNodeName(), "platformInfoPtr is null");
+    OP_CHECK_NULL_WITH_CONTEXT(context, context->GetPlatformInfo());
+    OP_CHECK_NULL_WITH_CONTEXT(context, context->GetCompiledInfo<DynamicStitchCompileInfo>());
+    auto platformInfoPtr = context->GetPlatformInfo();
     auto compileInfoPtr = context->GetCompiledInfo<DynamicStitchCompileInfo>();
-    OP_LOGE_IF(compileInfoPtr == nullptr, ge::GRAPH_FAILED, context->GetNodeName(), "compileInfoPtr is null");
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     compileInfoPtr->blockDim = ascendcPlatform.GetCoreNum();
     compileInfoPtr->socVersion = ascendcPlatform.GetSocVersion();

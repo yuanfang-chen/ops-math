@@ -24,7 +24,6 @@
 #include <gtest/gtest.h>
 #include "op_log.h"
 
-#include "runtime2_util.h"
 #include "kernel_run_context_facker.h"
 #include "experiment_ops.h"
 #include "array_ops.h"
