@@ -46,9 +46,10 @@
 | test_fp16_not_equal | FP16 不等 | FP16 | ✅ |
 | test_fp32_not_equal | FP32 不等 | FP32 | ✅ |
 | test_empty_tensor | 空 Tensor | FP32 | ✅ |
+| test_dtype_mismatch | dtype 不匹配校验 | FP32/FP16 | ✅ (已修复) |
 | ... | ... | ... | ✅ |
 
-**覆盖率**: 23/24 (95.8%)
+**覆盖率**: 24/24 (100%) - 已修复 dtype 校验
 
 ### 2.2 op_host UT
 
