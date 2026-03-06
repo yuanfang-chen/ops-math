@@ -20,7 +20,6 @@
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 
-using namespace Ops::Base;
 const float FP32_ONE = 1.0;
 const float FP32_NEG_ONE = -1.0;
 const float FP32_INF = (__builtin_inff());
@@ -31,7 +30,7 @@ constexpr static AscendC::MicroAPI::CastTrait castTrait1 = { AscendC::MicroAPI::
 AscendC::MicroAPI::SatMode::NO_SAT, AscendC::MicroAPI::MaskMergeMode::ZEROING, AscendC::RoundMode::CAST_RINT };
 #endif
 namespace Log1pDag1 {
-
+using namespace Ops::Base;
 template<class T>
 struct Log1pCustom : public Vec::ElemwiseUnaryOP<T, T> {
     __aicore__ inline Log1pCustom(LocalTensor<T> &dst, LocalTensor<T> &src, uint32_t count) {

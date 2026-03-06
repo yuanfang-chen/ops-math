@@ -17,7 +17,7 @@
 #define SQRT_GRAD_TILING_STRUCT_H
 
 #include "atvoss/elewise/elewise_base_struct.h"
-using namespace Ops::Base;
+
 namespace SqrtGradNs {
 struct SqrtGradTilingData {
     EleBaseTilingData basetiling;

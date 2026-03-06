@@ -19,11 +19,10 @@
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 
-using namespace AscendC;
-using namespace Ops::Base;
-
 template <typename U, typename T = float>
 struct AbsDag {
+    using namespace AscendC;
+    using namespace Ops::Base;
     using OpCopyIn0 = Bind<Vec::CopyIn<U>, Placeholder::In0<U>>;
     using OpCopyIn0Cast = Bind<Vec::Cast<T, U, 0>, OpCopyIn0>;
     using OpResult = Bind<Vec::Abs<T>, OpCopyIn0Cast>;

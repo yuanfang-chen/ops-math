@@ -14,9 +14,8 @@
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 
-using namespace Ops::Base;
-
 namespace AssignSubDag {
+using namespace Ops::Base;
 template <class T>
 struct SubCustom : public Ops::Base::Vec::ElemwiseBinaryOP<T, T, T> {
     __aicore__ inline SubCustom(LocalTensor<T>& dst, LocalTensor<T>& src1, LocalTensor<T>& src2, uint32_t count)

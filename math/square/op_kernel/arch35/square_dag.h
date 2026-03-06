@@ -19,10 +19,9 @@
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 
-using namespace Ops::Base;
-
 template <typename T>
 struct SquareOp {
+    using namespace Ops::Base;
     // 通过Compute构造计算图
     // y = x * x
     using OpCopyIn = Bind<Vec::CopyIn<T>, Placeholder::In0<T>>;

@@ -13,8 +13,6 @@
 
 #include "atvoss/elewise/elewise_base_struct.h"
 
-using namespace Ops::Base;
-
 struct RoundTilingData {
     EleBaseTilingData baseTiling;
     float decimals;
