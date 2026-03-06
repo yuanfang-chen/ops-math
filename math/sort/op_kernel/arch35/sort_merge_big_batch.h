@@ -149,8 +149,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Init(
     // perBatchCacheLen: 32B-aligned sort struct length for one batch (with ping-pong, in ValueType units)
     uint32_t perBatchCacheLen = AscendC::GetSortLen<ValueType>(alignNum_) * 2;  // ping-pong
     uint32_t perCoreCacheLen = perBatchCacheLen * blockFactor_;
-    
-    
+
     cacheGm_.SetGlobalBuffer((__gm__ ValueType*)workspace + blockIdx_ * perCoreCacheLen);
 
     // Note: Queue/Buffer initialization is deferred to Process() per phase
@@ -190,14 +189,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
     pipe_->InitBuffer(sortedLocalTbuf_, sortStructBufferSize);  // Sort API output (8 bytes/element)
     pipe_->InitBuffer(indexTmpBuf_, ubFactor_ * sizeof(uint32_t));
 
-    
-    // Calculate Phase 1 UB usage for verification
-    uint32_t phase1UbUsage = DOUBLE_BUFFER * ubFactor_ * sizeof(ValueType) +  // inQueueX_
-                             sortBufferSize +  // concatTmpBuf_
-                             sortBufferSize +  // sortTmpBuf_
-                             sortStructBufferSize +  // sortedLocalTbuf_
-                             ubFactor_ * sizeof(uint32_t);  // indexTmpBuf_
-
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
         SortSingleBatchInUb(inputXGm_, batchIdx * sortAxisNum_);
     }
@@ -206,20 +197,16 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
     pipe_->Reset();
 
     // ========== Phase 2: Merge sorted blocks ==========
-    
     // Initialize queues for Phase 2 (Merge)
     // Note: Cache data is in sort struct format (8 bytes/element)
     // Use two separate input queues for two-way merge, each holds one block
     // Merge buffer sizes - GetSortLen already accounts for sort struct format
     uint32_t mergeInBlockSize = AscendC::GetSortLen<ValueType>(ubFactor_) * sizeof(ValueType);  // One block
     uint32_t mergeOutBlockSize = AscendC::GetSortLen<ValueType>(2 * ubFactor_) * sizeof(ValueType);  // Two blocks merged
-    
 
     pipe_->InitBuffer(mergeInQueue0_, 1, mergeInBlockSize);  // For block 0
     pipe_->InitBuffer(mergeInQueue1_, 1, mergeInBlockSize);  // For block 1
     pipe_->InitBuffer(mergeOutQueue_, 1, mergeOutBlockSize);  // Merge output
-    
-    uint32_t phase2UbUsage = 2 * mergeInBlockSize + mergeOutBlockSize;  // Two input + one output
 
     uint32_t resultRegion = 0;
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
@@ -237,16 +224,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
     pipe_->InitBuffer(outValueQueue_, DOUBLE_BUFFER, ubFactor_ * sizeof(ValueType));  // Extract value output
     pipe_->InitBuffer(outIdxQueue_, DOUBLE_BUFFER, ubFactor_ * sizeof(uint32_t));  // Extract index output (uint32_t)
     // For int64 index output, need separate queue for Cast result
-    uint32_t idxInt64BufferSize = 0;
     if constexpr (IsSameType<int64_t, IndexType>::value) {
-        idxInt64BufferSize = DOUBLE_BUFFER * ubFactor_ * sizeof(int64_t);
         pipe_->InitBuffer(outIdxInt64Queue_, DOUBLE_BUFFER, ubFactor_ * sizeof(int64_t));
     }
-    
-    uint32_t phase3UbUsage = DOUBLE_BUFFER * mergeInBlockSize +  // extractInQueue_ with DOUBLE_BUFFER
-                             DOUBLE_BUFFER * ubFactor_ * sizeof(ValueType) +
-                             DOUBLE_BUFFER * ubFactor_ * sizeof(uint32_t) +
-                             idxInt64BufferSize;
 
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
         ExtractAndCopyOut(batchIdx, resultRegion);
@@ -576,7 +556,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::LoadB
     DataCopyPad(cacheLocal, cacheGm_[cacheOffset], copyParams, padParams);
 }
 
-
 template <typename ValueType, typename IndexType, bool isDescend>
 __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoIncrementalMerge(
     int64_t srcRegionOffset, int64_t cacheBatchOffset,
@@ -759,7 +738,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Extra
     uint32_t batchSortLen = AscendC::GetSortLen<ValueType>(alignNum_);
     int64_t resultRegionOffset = (resultRegion == 1) ? batchSortLen : 0;
     int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2 + resultRegionOffset;
-
 
     // After merge, data is stored continuously from cacheBatchOffset
     // Extract in chunks of ubFactor_ for output
