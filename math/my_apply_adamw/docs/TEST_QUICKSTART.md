@@ -83,37 +83,13 @@ cd /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-age
 # 编译 UT（不执行）
 bash build.sh --ops=my_apply_adamw -u --noexec
 
-# 执行 op_api UT
-cd build
-./tests/ut/op_api/math_op_api_ut --gtest_filter="*my_apply_adamw*"
+# 编译并执行 op_api UT
+bash build.sh --ops=my_apply_adamw -u --opapi --soc=ascend910b
 
 # 执行 op_host UT
-./tests/ut/op_host/math_op_host_ut --gtest_filter="*MyApplyAdamw*"
+bash build.sh --ops=my_apply_adamw -u --ophost --soc=ascend910b
 
-# 执行 op_kernel UT（需要 pem_davinci 库）
-./tests/ut/op_kernel/math_op_kernel_ut_ascend910B1 --gtest_filter="*my_apply_adamw*"
-```
-
-### 单独编译各层 UT
-
-```bash
-# op_api UT
-cd math/my_apply_adamw/tests/ut/op_api
-mkdir -p build && cd build
-cmake .. -DCMAKE_BUILD_TYPE=Release
-make -j8
-
-# op_host UT
-cd math/my_apply_adamw/tests/ut/op_host
-mkdir -p build && cd build
-cmake .. -DCMAKE_BUILD_TYPE=Release
-make -j8
-
-# op_kernel UT
-cd math/my_apply_adamw/tests/ut/op_kernel
-mkdir -p build && cd build
-cmake .. -DCMAKE_BUILD_TYPE=Release
-make -j8
+# 执行 op_kernel UT（需要 pem_davinci 库，暂不执行）
 ```
 
 ### 测试用例数量
@@ -163,7 +139,7 @@ cd build/bin
 
 ```bash
 # 进入 ST 测试目录
-cd tests/st
+cd /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st
 
 # 运行 L0 级别测试
 python3 aclnn_test.py --csv cases/MyApplyAdamw-testcase-20260304.csv --level L0

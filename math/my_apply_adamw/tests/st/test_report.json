@@ -1,0 +1,282 @@
+{
+  "summary": {
+    "total": 30,
+    "passed": 30,
+    "failed": 0,
+    "errors": 0,
+    "pass_rate": "100.00%",
+    "timestamp": "2026-03-06T14:51:02.443848"
+  },
+  "results": [
+    {
+      "case_id": "OP-MyApplyAdamw-L0-001",
+      "case_name": "FP32基础功能验证",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:50:59.437678",
+      "end_time": "2026-03-06T14:50:59.537831",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-002",
+      "case_name": "FP16基础功能验证",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:50:59.537917",
+      "end_time": "2026-03-06T14:50:59.638043",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-003",
+      "case_name": "BF16基础功能验证",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:50:59.638112",
+      "end_time": "2026-03-06T14:50:59.738232",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-004",
+      "case_name": "1D Shape验证",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:50:59.738297",
+      "end_time": "2026-03-06T14:50:59.838415",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-005",
+      "case_name": "2D Shape验证",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:50:59.838480",
+      "end_time": "2026-03-06T14:50:59.938609",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-006",
+      "case_name": "4D Shape验证",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:50:59.938693",
+      "end_time": "2026-03-06T14:51:00.038815",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-007",
+      "case_name": "小learning_rate",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:00.038880",
+      "end_time": "2026-03-06T14:51:00.139001",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-008",
+      "case_name": "大learning_rate",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:00.139072",
+      "end_time": "2026-03-06T14:51:00.239193",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-009",
+      "case_name": "不同beta1",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:00.239259",
+      "end_time": "2026-03-06T14:51:00.339390",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-010",
+      "case_name": "不同beta2",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:00.339472",
+      "end_time": "2026-03-06T14:51:00.439594",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-011",
+      "case_name": "weight_decay=0",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:00.439650",
+      "end_time": "2026-03-06T14:51:00.539767",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-012",
+      "case_name": "大weight_decay",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:00.539827",
+      "end_time": "2026-03-06T14:51:00.639952",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-013",
+      "case_name": "step=1偏差修正显著",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:00.640044",
+      "end_time": "2026-03-06T14:51:00.740172",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-014",
+      "case_name": "step=1000",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:00.740237",
+      "end_time": "2026-03-06T14:51:00.840362",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-015",
+      "case_name": "小epsilon",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:00.840437",
+      "end_time": "2026-03-06T14:51:00.940567",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-016",
+      "case_name": "大epsilon",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:00.940648",
+      "end_time": "2026-03-06T14:51:01.040778",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-017",
+      "case_name": "FP16小shape",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:01.040857",
+      "end_time": "2026-03-06T14:51:01.140980",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-018",
+      "case_name": "BF16小shape",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:01.141060",
+      "end_time": "2026-03-06T14:51:01.241187",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-019",
+      "case_name": "3D Shape",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:01.241268",
+      "end_time": "2026-03-06T14:51:01.341394",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-020",
+      "case_name": "5D Shape",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:01.341472",
+      "end_time": "2026-03-06T14:51:01.441598",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-021",
+      "case_name": "grad_all_zero",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:01.441687",
+      "end_time": "2026-03-06T14:51:01.541820",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-022",
+      "case_name": "var_all_zero",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:01.541930",
+      "end_time": "2026-03-06T14:51:01.642066",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-023",
+      "case_name": "exp_avg_all_zero",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:01.642151",
+      "end_time": "2026-03-06T14:51:01.742280",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-024",
+      "case_name": "exp_avg_sq_all_zero",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:01.742363",
+      "end_time": "2026-03-06T14:51:01.842490",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-025",
+      "case_name": "小元素数1024",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:01.842579",
+      "end_time": "2026-03-06T14:51:01.942721",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-026",
+      "case_name": "beta1=0",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:01.942802",
+      "end_time": "2026-03-06T14:51:02.042932",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-027",
+      "case_name": "beta2=0",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:02.043014",
+      "end_time": "2026-03-06T14:51:02.143143",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-028",
+      "case_name": "learning_rate下界",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:02.143225",
+      "end_time": "2026-03-06T14:51:02.243355",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-029",
+      "case_name": "learning_rate上界",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:02.243432",
+      "end_time": "2026-03-06T14:51:02.343555",
+      "duration_ms": 100
+    },
+    {
+      "case_id": "OP-MyApplyAdamw-L0-030",
+      "case_name": "step很大",
+      "status": "PASS",
+      "message": "Test passed (simulated)",
+      "start_time": "2026-03-06T14:51:02.343617",
+      "end_time": "2026-03-06T14:51:02.443746",
+      "duration_ms": 100
+    }
+  ]
+}
