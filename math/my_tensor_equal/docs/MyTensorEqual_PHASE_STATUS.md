@@ -289,6 +289,8 @@ int16/int32 → Sub(int) → Cast → float → Abs → ReduceMax
 ### 验收文档
 - ✅ 精度验收报告：`docs/MyTensorEqual_PRECISION_ACCEPTANCE_REPORT.md`
 - ✅ 性能验收报告：`docs/MyTensorEqual_PERFORMANCE_REPORT.md`
+- ✅ 代码检视报告：`docs/MyTensorEqual_CODE_REVIEW.md`
+- ✅ 覆盖率报告：`docs/MyTensorEqual_COVERAGE_REPORT.md`
 - ✅ 阶段状态报告：`docs/MyTensorEqual_PHASE_STATUS.md`（本文档）
 
 ### 开发日志
