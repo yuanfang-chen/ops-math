@@ -473,6 +473,7 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
                     int64_t dstBaseOffset = cacheBatchOffset + dstRegionOffset + cumulativeOffset;
 
                     // Copy in chunks of ubFactor_ to avoid UB overflow
+                    // Refactored to use Queue EnQue/DeQue mechanism like merge_sort_big_size.h
                     uint32_t remainElems = elemCount;
                     uint32_t srcChunkOffset = 0;
                     uint32_t dstChunkOffset = 0;
@@ -482,16 +483,29 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
                         int64_t srcAddr = srcBaseOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset);
                         int64_t dstAddr = dstBaseOffset + AscendC::GetSortLen<ValueType>(dstChunkOffset);
                         
+                        // Step 1: Use Queue mechanism - Alloc -> DataCopy -> EnQue
                         LocalTensor<ValueType> tempLocal = mergeInQueue0_.AllocTensor<ValueType>();
-                        LoadBlockToUbByOffset(tempLocal, srcAddr, chunkSize);
-                        PipeBarrier<PIPE_ALL>();
+                        DataCopyExtParams copyParamsLoad;
+                        copyParamsLoad.blockCount = 1;
+                        copyParamsLoad.blockLen = AscendC::GetSortLen<ValueType>(chunkSize) * sizeof(ValueType);
+                        copyParamsLoad.srcStride = 0;
+                        copyParamsLoad.dstStride = 0;
+                        DataCopyPadExtParams<ValueType> padParams{false, 0, 0, 0};
+                        DataCopyPad(tempLocal, cacheGm_[srcAddr], copyParamsLoad, padParams);
+                        mergeInQueue0_.EnQue(tempLocal);
                         
+                        // Step 2: DeQue provides implicit synchronization
+                        tempLocal = mergeInQueue0_.DeQue<ValueType>();
+                        
+                        // Step 3: Write to destination
                         DataCopyExtParams copyParams;
                         copyParams.blockCount = 1;
                         copyParams.blockLen = AscendC::GetSortLen<ValueType>(chunkSize) * sizeof(ValueType);
                         copyParams.srcStride = 0;
                         copyParams.dstStride = 0;
                         DataCopyPad(cacheGm_[dstAddr], tempLocal, copyParams);
+                        
+                        // Sync: Wait for UB->GM copy to complete before next chunk
                         PipeBarrier<PIPE_ALL>();
                         
                         mergeInQueue0_.FreeTensor(tempLocal);
@@ -579,6 +593,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
     // Incremental merge using partial merge (MrgSort with true) in a loop
     // Each chunk loads up to ubFactor_ elements from each source list
     // When one list is exhausted, remaining data is copied directly
+    // Refactored to use Queue EnQue/DeQue mechanism like merge_sort_big_size.h
 
     // Track remaining elements in each source list
     uint32_t remain0 = totalElem0;
@@ -602,23 +617,43 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
     while (remain0 > 0 && remain1 > 0) {
         
         // Both lists have data - perform two-way merge
-        LocalTensor<ValueType> src0Local = mergeInQueue0_.AllocTensor<ValueType>();
-        LocalTensor<ValueType> src1Local = mergeInQueue1_.AllocTensor<ValueType>();
-
-        // Load data from GM to UB
+        // Step 1: Load data from GM to UB via Queue mechanism (like big_size)
         uint32_t loadCount0 = (remain0 > maxPerList) ? maxPerList : remain0;
         uint32_t loadCount1 = (remain1 > maxPerList) ? maxPerList : remain1;
         
         int64_t src0Addr = cacheBatchOffset + srcRegionOffset + srcOffset0 + gmOffset0;
         int64_t src1Addr = cacheBatchOffset + srcRegionOffset + srcOffset1 + gmOffset1;
 
-        LoadBlockToUbByOffset(src0Local, src0Addr, loadCount0);
-        LoadBlockToUbByOffset(src1Local, src1Addr, loadCount1);
-        
-        // Sync: Wait for GM->UB copy to complete before MrgSort
-        PipeBarrier<PIPE_ALL>();
+        // Load list 0: Alloc -> DataCopy -> EnQue
+        // DataCopyPadExtParams: {isPad=false, rightPadding=0, leftPadding=0, paddingValue=0}
+        // No padding needed since we're reading exact element count from sort struct format
+        LocalTensor<ValueType> src0Local = mergeInQueue0_.AllocTensor<ValueType>();
+        DataCopyExtParams copyParams0;
+        copyParams0.blockCount = 1;
+        copyParams0.blockLen = AscendC::GetSortLen<ValueType>(loadCount0) * sizeof(ValueType);
+        copyParams0.srcStride = 0;
+        copyParams0.dstStride = 0;
+        DataCopyPadExtParams<ValueType> padParams0{false, 0, 0, 0};
+        DataCopyPad(src0Local, cacheGm_[src0Addr], copyParams0, padParams0);
+        mergeInQueue0_.EnQue(src0Local);
 
-        // Prepare MrgSort parameters
+        // Load list 1: Alloc -> DataCopy -> EnQue
+        // DataCopyPadExtParams: {isPad=false, rightPadding=0, leftPadding=0, paddingValue=0}
+        LocalTensor<ValueType> src1Local = mergeInQueue1_.AllocTensor<ValueType>();
+        DataCopyExtParams copyParams1;
+        copyParams1.blockCount = 1;
+        copyParams1.blockLen = AscendC::GetSortLen<ValueType>(loadCount1) * sizeof(ValueType);
+        copyParams1.srcStride = 0;
+        copyParams1.dstStride = 0;
+        DataCopyPadExtParams<ValueType> padParams1{false, 0, 0, 0};
+        DataCopyPad(src1Local, cacheGm_[src1Addr], copyParams1, padParams1);
+        mergeInQueue1_.EnQue(src1Local);
+
+        // Step 2: DeQue (implicit sync - waits for DataCopy to complete)
+        src0Local = mergeInQueue0_.DeQue<ValueType>();
+        src1Local = mergeInQueue1_.DeQue<ValueType>();
+
+        // Step 3: Prepare MrgSort parameters and execute
         uint16_t elementCountList[4] = {
             static_cast<uint16_t>(loadCount0),
             static_cast<uint16_t>(loadCount1),
@@ -627,21 +662,16 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         uint32_t listSortedNums[4] = {0, 0, 0, 0};
         uint16_t validBit = 0b0011;  // Both lists valid
         
-
         MrgSortSrcList sortList(src0Local, src1Local, src0Local, src0Local);
 
         // Partial merge - outputs sorted elements until one list exhausted
         MrgSort<ValueType, true>(dstLocal, sortList, elementCountList, listSortedNums, validBit, 1);
         
-        // Sync: Wait for MrgSort to complete before writing to GM
-        PipeBarrier<PIPE_ALL>();
-
-        // Write merged output
+        // Step 4: Write merged output (direct write, no Queue for output in incremental merge)
         uint32_t mergedCount = listSortedNums[0] + listSortedNums[1];
         int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
         uint32_t copyBlockLen = AscendC::GetSortLen<ValueType>(mergedCount) * sizeof(ValueType);
         
-
         DataCopyExtParams copyParams;
         copyParams.blockCount = 1;
         copyParams.blockLen = copyBlockLen;
@@ -650,6 +680,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         DataCopyPad(cacheGm_[dstAddr], dstLocal, copyParams);
         
         // Sync: Wait for UB->GM copy to complete before next iteration
+        // This is needed because next iteration may read from overlapping regions
         PipeBarrier<PIPE_ALL>();
 
         // Update offsets and remaining counts
@@ -657,13 +688,17 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         uint32_t sortLen1 = AscendC::GetSortLen<ValueType>(listSortedNums[1]);
         uint32_t sortLenMerged = AscendC::GetSortLen<ValueType>(mergedCount);
         
-        
         gmOffset0 += sortLen0;
         gmOffset1 += sortLen1;
         remain0 -= listSortedNums[0];
         remain1 -= listSortedNums[1];
         dstCumulativeOffset += sortLenMerged;
 
+        // Free input tensors after all operations complete
+        // Must be called after PipeBarrier<PIPE_ALL>() to ensure:
+        // 1. MrgSort has completed (output written to dstLocal)
+        // 2. DataCopyPad has completed (dstLocal written to GM)
+        // 3. Next iteration can safely reuse these queue buffers
         mergeInQueue0_.FreeTensor(src0Local);
         mergeInQueue1_.FreeTensor(src1Local);
         iteration++;
@@ -675,11 +710,19 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         int64_t srcAddr = cacheBatchOffset + srcRegionOffset + srcOffset0 + gmOffset0;
         int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
 
+        // Use Queue mechanism: Alloc -> DataCopy -> EnQue -> DeQue
         LocalTensor<ValueType> srcLocal = mergeInQueue0_.AllocTensor<ValueType>();
-        LoadBlockToUbByOffset(srcLocal, srcAddr, loadCount);
+        DataCopyExtParams copyParams0;
+        copyParams0.blockCount = 1;
+        copyParams0.blockLen = AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType);
+        copyParams0.srcStride = 0;
+        copyParams0.dstStride = 0;
+        DataCopyPadExtParams<ValueType> padParams{false, 0, 0, 0};
+        DataCopyPad(srcLocal, cacheGm_[srcAddr], copyParams0, padParams);
+        mergeInQueue0_.EnQue(srcLocal);
         
-        // Sync: Wait for GM->UB copy to complete
-        PipeBarrier<PIPE_ALL>();
+        // DeQue provides implicit synchronization
+        srcLocal = mergeInQueue0_.DeQue<ValueType>();
 
         // Direct copy without merge (single list)
         uint32_t copyBlockLen = AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType);
@@ -707,11 +750,19 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         int64_t srcAddr = cacheBatchOffset + srcRegionOffset + srcOffset1 + gmOffset1;
         int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
 
+        // Use Queue mechanism: Alloc -> DataCopy -> EnQue -> DeQue
         LocalTensor<ValueType> srcLocal = mergeInQueue1_.AllocTensor<ValueType>();
-        LoadBlockToUbByOffset(srcLocal, srcAddr, loadCount);
+        DataCopyExtParams copyParams0;
+        copyParams0.blockCount = 1;
+        copyParams0.blockLen = AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType);
+        copyParams0.srcStride = 0;
+        copyParams0.dstStride = 0;
+        DataCopyPadExtParams<ValueType> padParams{false, 0, 0, 0};
+        DataCopyPad(srcLocal, cacheGm_[srcAddr], copyParams0, padParams);
+        mergeInQueue1_.EnQue(srcLocal);
         
-        // Sync: Wait for GM->UB copy to complete
-        PipeBarrier<PIPE_ALL>();
+        // DeQue provides implicit synchronization
+        srcLocal = mergeInQueue1_.DeQue<ValueType>();
 
         // Direct copy without merge (single list)
         uint32_t copyBlockLen = AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType);
