@@ -4,15 +4,22 @@
 
 set -e
 
+# 切换到算子根目录
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OP_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+cd "$OP_ROOT"
+
 echo "=========================================="
 echo "PadV2 Tiling UT 编译验证"
 echo "=========================================="
+echo "当前目录: $(pwd)"
+echo ""
 
 # 检查文件是否存在
 echo ""
 echo "1. 检查文件是否存在..."
 FILES=(
-    "tests/ut/op_host/arch35/test_padv2_tiling_arch35.cpp"
+    "tests/ut/op_host/arch35/test_pad_v2_tiling_arch35.cpp"
     "tests/ut/CMakeLists.txt"
     "tests/ut/op_host/CMakeLists.txt"
     "tests/ut/op_host/arch35/TILING_UT_TESTCASES.md"
@@ -30,7 +37,7 @@ done
 # 检查代码行数
 echo ""
 echo "2. 检查代码统计..."
-TEST_FILE="tests/ut/op_host/arch35/test_padv2_tiling_arch35.cpp"
+TEST_FILE="tests/ut/op_host/arch35/test_pad_v2_tiling_arch35.cpp"
 LINES=$(wc -l < "$TEST_FILE")
 TEST_CASES=$(grep -c "TEST_F(PadV2TilingTest" "$TEST_FILE")
 echo "  - 测试文件: $TEST_FILE"
@@ -46,8 +53,8 @@ fi
 # 检查测试用例命名
 echo ""
 echo "3. 检查测试用例命名规范..."
-if grep -q "padv2_tiling_" "$TEST_FILE"; then
-    echo "  ✓ 测试用例命名符合规范（padv2_tiling_xxx_001）"
+if grep -q "pad_v2_tiling_" "$TEST_FILE"; then
+    echo "  ✓ 测试用例命名符合规范（pad_v2_tiling_xxx_001）"
 else
     echo "  ✗ 测试用例命名不符合规范"
 fi

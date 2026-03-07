@@ -41,12 +41,13 @@
 
 #include <iostream>
 #include <gtest/gtest.h>
-#include "../../../../op_host/arch35/pad_v2_tiling_arch35.h"
+#include "../../../op_host/arch35/pad_v2_tiling_arch35.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
 using namespace std;
 using namespace ge;
+using namespace optiling;
 
 class PadV2TilingTest : public testing::Test {
 protected:

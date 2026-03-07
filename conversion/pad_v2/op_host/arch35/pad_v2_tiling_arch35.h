@@ -17,8 +17,9 @@
 
 #include "conversion/pad_v3/op_host/arch35/pad_v3_tiling_arch35.h"
 
-// PadV2 复用 PadV3 的 Tiling 类和编译信息
-using PadV2Tiling = PadACTiling;
-using PadV2CompileInfo = PadV3CompileInfo;
+// PadV2 直接复用 PadV3 的 Tiling 实现，无需额外类型定义
+// Tiling 实现使用：PadACTiling
+// 编译信息使用：PadV3CompileInfo
+// 参考：op_host/arch35/pad_v2_tiling_arch35.cpp
 
 #endif  // OP_HOST_ARCH35_PAD_V2_TILING_ARCH35_H_
