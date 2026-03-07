@@ -37,37 +37,46 @@ $$
   <thead>
     <tr>
       <th>参数名</th>
-      <th>输入/输出</th>
+      <th>输入/输出/属性</th>
       <th>描述</th>
       <th>数据类型</th>
       <th>数据格式</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>x</td>
+      <td>input</td>
       <td>输入</td>
       <td>待提取实部的输入张量。</td>
       <td>COMPLEX32, COMPLEX64, COMPLEX128, FLOAT16, FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>y</td>
+      <td>output</td>
       <td>输出</td>
       <td>提取出的实部张量。</td>
-      <td>FLOAT16, FLOAT, DOUBLE, FLOAT16, FLOAT</td>
+      <td>FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
+    </tr>
+    <tr>
+      <td>Tout</td>
+      <td>属性</td>
+      <td>可选属性，指定输出数据类型。默认值为DT_FLOAT(float32)。</td>
+      <td>Int</td>
+      <td>-</td>
     </tr>
   </tbody></table>
 
 ## 数据类型映射
 
-| 输入类型 | 输出类型 | Tiling Key | 说明 |
-|---------|---------|-----------|------|
-| COMPLEX32 | FLOAT16 | 1 | 提取复数实部 |
-| COMPLEX64 | FLOAT | 2 | 提取复数实部 |
-| COMPLEX128 | DOUBLE | 3 | 提取复数实部 |
-| FLOAT16 | FLOAT16 | 4 | 恒等操作 |
-| FLOAT | FLOAT | 5 | 恒等操作 |
+| 输入类型 | 输出类型 | Tiling Key | Tout值 | 说明 |
+|---------|---------|-----------|--------|------|
+| COMPLEX32 | FLOAT16 | 1 | 1 | 提取复数实部 |
+| COMPLEX64 | FLOAT | 2 | 0 | 提取复数实部 |
+| COMPLEX128 | DOUBLE | 3 | 11 | 提取复数实部 |
+| FLOAT16 | FLOAT16 | 4 | 1 | 恒等操作 |
+| FLOAT | FLOAT | 5 | 0 | 恒等操作 |
+
+**注：** Tout值为数据类型枚举值（DT_FLOAT=0, DT_FLOAT16=1, DT_DOUBLE=11），可通过Tout属性可选指定输出类型。
 
 ## 约束说明
 
@@ -119,8 +128,8 @@ real/
 #include "aclnnop/aclnn_real.h"
 
 // 1. 获取workspace大小
-aclnnStatus aclnnRealGetWorkspaceSize(const aclTensor* x,
-                                      aclTensor* y,
+aclnnStatus aclnnRealGetWorkspaceSize(const aclTensor* self,
+                                      aclTensor* out,
                                       uint64_t* workspaceSize,
                                       aclOpExecutor** executor);
 
@@ -130,6 +139,8 @@ aclnnStatus aclnnReal(void* workspace,
                       aclOpExecutor* executor,
                       aclrtStream stream);
 ```
+
+**注意：** ACLNN API使用`self`和`out`作为参数名，与图模式的`input`/`output`不同。
 
 ### 图模式调用
 通过算子IR（参见 `examples/test_geir_real.cpp`）构图方式调用Real算子。
