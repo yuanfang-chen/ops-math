@@ -1335,6 +1335,8 @@ static ge::graphStatus TilingForAsStridedArch35(gert::TilingContext* context)
 
 static ge::graphStatus TilingPrepareForAsStridedArch35(gert::TilingParseContext* context)
 {
+    OP_LOGD(context, "AscendC tiling prepare is starting!");
+    
     auto compile_info = context->GetCompiledInfo<AsStridedCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
     OP_LOGD(context, "AscendC tiling is starting!");
