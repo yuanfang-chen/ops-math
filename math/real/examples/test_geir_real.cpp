@@ -58,7 +58,7 @@ using std::vector;
     input.push_back(tensor_placeholder##intputIndex);                                        \
     graph.AddOp(placeholder##intputIndex);                                                   \
     real_op.set_input_##intputName(placeholder##intputIndex);                                \
-    inputs.push_back(placeholder##intputIndex);
+    inputs.push_back(placeholder##intputIndex)
 
 #define LOG_PRINT(message, ...)     \
   do {                              \
