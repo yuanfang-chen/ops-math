@@ -1,0 +1,17 @@
+Device_id,Level,API Name,Time(us),Count,Avg(us),Min(us),Max(us),Variance
+host,acl,MyApplyAdamw_Tiling,102.64,2,51.32,0.81,101.83,2551.26
+host,acl,aclnnMyApplyAdamw,856.99,11,77.908,10.01,728.97,42402.04
+host,acl,aclnnMyApplyAdamwGetWorkspaceSize,576483.44,11,52407.585,3.5,576436.22,27460600989.101
+host,acl,aclrtBinaryLoadFromData,99.71,1,99.71,99.71,99.71,0
+host,acl,aclrtCreateStream,437.68,1,437.68,437.68,437.68,0
+host,acl,aclrtCtxGetSysParamOpt,16.39,5,3.278,0.67,8.62,9.257
+host,acl,aclrtDestroyStream,582.85,1,582.85,582.85,582.85,0
+host,acl,aclrtFree,1688.97,15,112.598,3.08,467.77,32902.507
+host,acl,aclrtGetResInCurrentThread,22.05,22,1.002,0.25,9.42,3.603
+host,acl,aclrtGetStreamAttribute,8.22,11,0.747,0.44,2.86,0.464
+host,acl,aclrtLaunchKernelWithHostArgs,221.84,11,20.167,5.81,145.86,1584.308
+host,acl,aclrtMalloc,432.47,15,28.831,3.16,152.1,1815.507
+host,acl,aclrtMemcpy,16075.99,4,4018.998,2950.08,5299.39,705829.036
+host,acl,aclrtResetDevice,431611.14,1,431611.14,431611.14,431611.14,0
+host,acl,aclrtSynchronizeStream,5120.3,11,465.482,269.97,496.28,3841.686
+host,node,launch,562.53,11,51.139,6.95,471.51,17678.032

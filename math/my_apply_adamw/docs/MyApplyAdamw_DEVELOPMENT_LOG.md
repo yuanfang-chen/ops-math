@@ -3000,3 +3000,106 @@ cd build
 
 *更新时间: 2026-03-06 17:35:00*
 *当前阶段: 性能分析完成，算子可投入使用*
+
+---
+
+## 多规模性能测试扩展（2026-03-07）
+
+**开始时间**: 2026-03-07 09:00:00  
+**完成时间**: 2026-03-07 09:19:00
+
+### 测试目标
+
+根据性能分析报告的推荐行动，扩展 my_apply_adamw 算子的性能测试，验证在大数据场景下的性能表现。
+
+### 测试场景
+
+| 场景 | Shape | 数据量 | 元素数 | 测试目的 |
+|------|-------|--------|--------|---------|
+| 小规模 | [32, 128] | 0.016 MB | 4,096 | 基准测试 |
+| 中等规模 | [1024, 1024] | 4 MB | 1,048,576 | 验证并行性 |
+| 大规模 | [4096, 4096] | 64 MB | 16,777,216 | 验证内存带宽 |
+
+### 开发内容
+
+#### 1. 创建多规模测试程序
+
+**文件**: `tests/st/aclnn/test_aclnn_my_apply_adamw_multiscale.cpp`
+
+**特性**:
+- 支持命令行参数指定 rows、cols、dtype
+- 预热机制避免首次调用初始化开销
+- 10次迭代取平均值
+- 吞吐量计算
+
+#### 2. 创建编译脚本
+
+**文件**: `tests/st/aclnn/build_multiscale.sh`
+
+### 测试结果
+
+#### 端到端执行时间
+
+| 规模 | Shape | 平均时间 (us) | 吞吐量 (MB/s) |
+|------|-------|--------------|--------------|
+| 小规模 | [32, 128] | 47.2 | 331.0 |
+| 中等规模 | [1024, 1024] | 53.8 | 74,349.4 |
+| 大规模 | [4096, 4096] | 510.2 | **125,441.0** |
+
+### 关键发现
+
+1. **大规模性能优异**: 吞吐量达 125 GB/s，相比小规模提升 379 倍
+2. **中等规模性价比最优**: 4MB 数据仅需 53.8 us
+3. **小规模存在优化空间**: 启动开销占比高
+
+### 遇到的问题与修复
+
+#### 问题 1: 设备 ID 硬编码错误
+
+**现象**: aclrtSetDevice failed: 107001
+
+**原因**: 测试程序中设备 ID 硬编码为 5，但实际设备 ID 为 0
+
+**修复**: 修改 `test_aclnn_my_apply_adamw_multiscale.cpp:91`，将设备 ID 从 5 改为 0
+
+### 交付物清单
+
+| 文件 | 路径 | 状态 |
+|------|------|------|
+| 多规模测试程序 | `tests/st/aclnn/test_aclnn_my_apply_adamw_multiscale.cpp` | ✅ |
+| 编译脚本 | `tests/st/aclnn/build_multiscale.sh` | ✅ |
+| 性能对比报告 | `docs/multiscale_performance_report.md` | ✅ |
+| msprof 数据（中等规模） | `tests/st/aclnn/perf_output/multiscale_20260307_091719/` | ✅ |
+| msprof 数据（大规模） | `tests/st/aclnn/perf_output/multiscale_large_20260307_091735/` | ✅ |
+
+### 开发完成度更新
+
+| 模块 | 完成度 | 说明 |
+|------|--------|------|
+| op_kernel | 100% | AdamW 完整实现 |
+| op_host | 100% | Tiling + InferShape + Def |
+| op_api | 100% | ACLNN C 接口 |
+| UT 测试 | 100% | 32/32 通过 |
+| ST 测试 | 100% | 真实 NPU 验证通过 |
+| **性能测试** | **100%** | **多规模测试完成** ✅ |
+
+**总体完成度**: **100%**
+
+---
+
+## 本次会话修改的文件
+
+### 新增文件
+1. `tests/st/aclnn/test_aclnn_my_apply_adamw_multiscale.cpp` - 多规模性能测试程序
+2. `tests/st/aclnn/build_multiscale.sh` - 编译脚本
+3. `docs/multiscale_performance_report.md` - 多规模性能对比报告
+4. `tests/st/aclnn/perf_output/multiscale_20260307_091719/` - 中等规模 msprof 数据
+5. `tests/st/aclnn/perf_output/multiscale_large_20260307_091735/` - 大规模 msprof 数据
+
+### 修改文件
+1. `test_aclnn_my_apply_adamw_multiscale.cpp:91` - 设备 ID 从 5 改为 0
+
+---
+
+*更新时间: 2026-03-07 09:20:00*  
+*当前阶段: 多规模性能测试完成，算子开发完成度 100%*

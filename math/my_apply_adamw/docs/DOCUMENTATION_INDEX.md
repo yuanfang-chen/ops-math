@@ -33,7 +33,8 @@
 | **复验报告** | [RETEST_REPORT_20260305.md](./RETEST_REPORT_20260305.md) | 2026-03-05 全量测试复验报告 | ✅ 完成 |
 | **ACLNN 测试报告** | [ACLNN_TEST_REPORT.md](./ACLNN_TEST_REPORT.md) | ST测试精度验证报告 | ✅ 完成 |
 | **Ascend950 清理测试报告** | [ASCEND950_CLEANUP_TEST_REPORT.md](./ASCEND950_CLEANUP_TEST_REPORT.md) | Ascend950 平台测试报告 | ✅ 完成 |
-| **性能分析报告** | [performance_analysis_report.md](./performance_analysis_report.md) | 性能分析和优化建议 | ✅ 完成 |
+| **性能分析报告** | [performance_analysis_report.md](./performance_analysis_report.md) | 小规模性能分析和优化建议 | ✅ 完成 |
+| **多规模性能对比报告** | [multiscale_performance_report.md](./multiscale_performance_report.md) | 小/中/大规模性能对比分析 | ✅ 完成 |
 
 ### 1.4 快速入门
 
