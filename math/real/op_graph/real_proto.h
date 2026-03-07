@@ -21,23 +21,27 @@
 namespace ge
 {
 /**
-* @brief For complex tensors, return the real part as a real tensor. For real tensors, return the tensor itself.
+ * @brief Returns the real part of a complex number.
+ * If the input is already real, it will be returned unchanged.
 
-* @par Inputs:
-* One inputs, including:
-* @li x: A ND Tensor.
-* Must be one of the following types: float16, float32, complex32, complex64. \n
+ * @par Inputs:
+ * input:A ND Tensor of type float16, float32, complex32, complex64, complex128.
 
-* @par Outputs:
-* y: A ND Tensor. If the dtype of x is complex32/complex64/complex128, the dtype of y is float16/float32/double.
-     If x is a real number, the dtype of y is the same as that of x. \n
+ * @par Attributes:
+ * Tout: A optional type attr, mean the output dtype for outputs. Defaults to DT_FLOAT(float32). \n
 
-* @par Third-party framework compatibility
-* Compatible with the Pytorch operator Real.
-*/
+ * @par Outputs:
+ * output:A ND Tensor of type float16, float32, double. Has the same shape as input.
+
+ * @par Third-party framework compatibility.
+ * Compatible with tensorflow Real operator.
+ */
 REG_OP(Real)
-    .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_COMPLEX32, DT_COMPLEX64, DT_COMPLEX128}))
-    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16, DT_DOUBLE}))
+    .INPUT(input, "TSrc")
+    .OUTPUT(output, "Tout")
+    .ATTR(Tout, Int, DT_FLOAT)
+    .DATATYPE(TSrc, TensorType({DT_FLOAT16, DT_FLOAT, DT_COMPLEX32, DT_COMPLEX64, DT_COMPLEX128}))
+    .DATATYPE(Tout, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE}))
     .OP_END_FACTORY_REG(Real)
 } // namespace ge
 #endif
