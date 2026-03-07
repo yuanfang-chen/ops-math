@@ -16,8 +16,8 @@
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "real_dag.h"
+#include "real_tiling_data.h"
 #include "atvoss/elewise/elewise_sch.h"
-#include "../op_host/real_tiling.h"
 
 using namespace AscendC;
 using namespace RealNs;
@@ -25,8 +25,7 @@ using namespace RealNs;
 extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    REGISTER_TILING_DEFAULT(RealTilingData);
-    GET_TILING_DATA_WITH_STRUCT(RealTilingData, tilingData, tiling);
+    GET_TILING_DATA(RealTilingData, tilingData, tiling);
 
     TPipe pipe;
     if constexpr (std::is_same<DTYPE_X, complex128>::value) {
