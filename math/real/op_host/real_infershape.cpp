@@ -20,25 +20,6 @@ using namespace ge;
 
 namespace ops {
 
-static ge::graphStatus InferDataType4Real(gert::InferShapeContext* context)
-{
-    OP_LOGD(context->GetNodeName(), "InferDataType4Real begin");
-    DataType input_x_dtype = context->GetInputDataType(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, input_x_dtype != DT_UNDEFINED);
+IMPL_OP_INFERSHAPE(Real).InferShape(Ops::Base::InferShape4Elewise);
 
-    DataType output_dtype = input_x_dtype;
-    if (input_x_dtype == DT_COMPLEX64) {
-        output_dtype = DT_FLOAT;
-    } else if (input_x_dtype == DT_COMPLEX32) {
-        output_dtype = DT_FLOAT16;
-    } else if (input_x_dtype == DT_COMPLEX128) {
-        output_dtype = DT_DOUBLE;
-    }
-
-    context->SetOutputDataType(0, output_dtype);
-    OP_LOGD(context->GetNodeName(), "InferDataType4Real end");
-    return GRAPH_SUCCESS;
-}
-
-IMPL_OP_INFERSHAPE(Real).InferShape(InferShape4Elewise).InferDataType(InferDataType4Real);
 } // namespace ops

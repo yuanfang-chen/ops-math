@@ -88,6 +88,7 @@ void RealTiling::GetUsedBytesPerDataInKernel(ge::DataType dType)
 
 int64_t RealTiling::GetNeedCoreNum(const int64_t coreNumPlatform, ge::DataType dType)
 {
+    (void)dType;  // Unused parameter
     int64_t needCoreNum = 0;
     if (totalLength <= coreNumPlatform) {
         needCoreNum = totalLength;
@@ -99,6 +100,7 @@ int64_t RealTiling::GetNeedCoreNum(const int64_t coreNumPlatform, ge::DataType d
 
 void RealTiling::CalTiling(ge::DataType dType)
 {
+    (void)dType;  // Unused parameter
     int64_t ubSizeCanUse = ubSizePlatForm * 0.6; // Use 60% of UB space
     int64_t tileNum = ubSizeCanUse / bytesPerData;
 
@@ -149,7 +151,7 @@ void RealTiling::SetTilingKeyMode(ge::DataType dType)
 ge::graphStatus RealTiling::Init()
 {
     // Get input shape
-    const gert::Shape* xShape = tilingContext->GetInputShape(0);
+    auto xShape = tilingContext->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, xShape);
 
     totalLength = xShape->GetStorageShape().GetShapeSize();
@@ -164,7 +166,7 @@ ge::graphStatus RealTiling::Init()
     ge::DataType dType = inputDesc->GetDataType();
 
     // Get platform info
-    auto compileInfoPtr = tilingContext->GetCompiledInfo<RealCompileInfo>();
+    auto compileInfoPtr = tilingContext->GetCompileInfo<RealCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, compileInfoPtr);
 
     ubSizePlatForm = compileInfoPtr->ubSizePlatForm;
