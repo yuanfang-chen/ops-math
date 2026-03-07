@@ -11,7 +11,7 @@
 set(SUPPORT_COMPUTE_UNIT "ascend310p" "ascend910_93" "ascend910b" "ascend910_95")
 set(SUPPORT_TILING_DIR "arch32" "arch32" "arch32" "arch35")
 
-add_all_modules_sources(OPTYPE div_no_nan ACLNNTYPE aclnn_exclude
+add_all_modules_sources(OPTYPE div_no_nan ACLNNTYPE aclnn_div_no_nan
     COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT}
     TILING_DIR ${SUPPORT_TILING_DIR}
     DISABLE_IN_OPP TRUE)
