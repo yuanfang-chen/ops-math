@@ -14,10 +14,15 @@
  */
 #ifndef OPS_BUILD_IN_OP_TILING_RUNTIME_REAL_H
 #define OPS_BUILD_IN_OP_TILING_RUNTIME_REAL_H
+
+#include "log/log.h"
 #include "register/tilingdata_base.h"
+#include "register/op_impl_registry.h"
+#include "../op_kernel/real_tiling_def.h"
 
 namespace optiling {
 
+// Register tiling data class for serialization
 BEGIN_TILING_DATA_DEF(RealTilingData)
 TILING_DATA_FIELD_DEF(int64_t, totalLength);
 TILING_DATA_FIELD_DEF(int64_t, tileLength);
