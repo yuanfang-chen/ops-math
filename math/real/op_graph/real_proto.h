@@ -36,8 +36,8 @@ namespace ge
 * Compatible with the Pytorch operator Real.
 */
 REG_OP(Real)
-    .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_COMPLEX32, DT_COMPLEX64}))
-    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16}))
+    .INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_COMPLEX32, DT_COMPLEX64, DT_COMPLEX128}))
+    .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16, DT_DOUBLE}))
     .OP_END_FACTORY_REG(Real)
 } // namespace ge
 #endif
