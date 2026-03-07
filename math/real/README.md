@@ -1,80 +1,141 @@
-# Real Operator - AscendC Implementation
+# Real
 
-[![Status](https://img.shields.io/badge/status-Completed-blue.svg)
+## 产品支持情况
 
-## 概述
+| 产品 | 是否支持 |
+| ---- | :----:|
+| <term>Ascend 910B</term>          |      √   |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √    |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √    |
+| <term>Atlas 训练系列产品</term>                       |     √    |
 
-This directory contains the AscendC implementation of the Real operator, which extracts the real part from complex numbers.
+## 功能说明
 
-[![Status](https://img.shields.io/badge/License-CANN%20-blue.svg)](../LICENSE)
+- 算子功能：提取复数张量的实部（real part）。对于实数类型输入，输出等于输入（恒等操作）。
 
-![Contribution](https://gitcode.com/alfengyuan/ops-math/contributions)
+- 计算公式：
 
-![Status](https://img.shields.io/badge/Status-Active-blue.svg)](https://gitcode.com/alfengyuan/ops-math/activity)
+$$
+output_i=\text{real}(input_i)=\begin{cases}
+\text{Re}(input_i), & \text{if } input_i \text{ is complex} \\
+input_i, & \text{if } input_i \text{ is real}
+\end{cases}
+$$
 
-![Discussions](https://gitcode.com/org/cann/discussions)
+- 与PyTorch对应：`torch.real()`
+- 与NumPy对应：`np.real()`
 
-)
+## 参数说明
 
-![Contribution](https://gitcode.com/alfengyuan/ops-math/pulls)
-![Stargazers](https://img.shields.io/badge/Stargazers-yellow.svg)](https://gitcode.com/alfengyuan/ops-math/stargazers)
+<table style="undefined;table-layout: fixed; width: 980px"><colgroup>
+  <col style="width: 100px">
+  <col style="width: 150px">
+  <col style="width: 280px">
+  <col style="width: 330px">
+  <col style="width: 120px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>x</td>
+      <td>输入</td>
+      <td>待提取实部的输入张量。</td>
+      <td>COMPLEX32, COMPLEX64, COMPLEX128, FLOAT16, FLOAT</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>y</td>
+      <td>输出</td>
+      <td>提取出的实部张量。</td>
+      <td>FLOAT16, FLOAT, DOUBLE, FLOAT16, FLOAT</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
 
-[![Stargazers](https://img.shields.io/badge/Stargazers-0.svg)](https://gitcode.com/alfengyuan/ops-math/stargazers)
-[![Fork](https://img.shields.io/badge/Fork-grey.svg)](https://gitcode.com/alfengyuan/ops-math/network/members)
+## 数据类型映射
 
-[![Forks](https://img.shields.io/badge/Fork-grey.svg)](https://gitcode.com/alfengyuan/ops-math/network/members)
-[![Issues](https://img.shields.io/badge/Issues-grey.svg)](https://gitcode.com/alfengyuan/ops-math/issues)
-[![Issues](https://img.shields.io/badge/Issues-0.svg)](https://gitcode.com/alfengyuan/ops-math/issues)
+| 输入类型 | 输出类型 | Tiling Key | 说明 |
+|---------|---------|-----------|------|
+| COMPLEX32 | FLOAT16 | 1 | 提取复数实部 |
+| COMPLEX64 | FLOAT | 2 | 提取复数实部 |
+| COMPLEX128 | DOUBLE | 3 | 提取复数实部 |
+| FLOAT16 | FLOAT16 | 4 | 恒等操作 |
+| FLOAT | FLOAT | 5 | 恒等操作 |
 
-## Functionality
-Extracts the real part from complex numbers:
-- **Input**: Complex tensor (complex64 or complex32)
-- **Output**: Real-valued tensor (float or half)
+## 约束说明
 
-## Implementation Details
-The Real operator extracts the real part from complex numbers. The implementation follows these steps:
-1. **Load**: Copy input complex tensor from global memory to local memory
-2. **Extract**: For each complex element, extract the real part
-3. **Store**: Store the real parts to output tensor
+- 输入张量的shape必须与输出张量的shape相同
+- 支持动态shape和动态rank
+- 输入数据不能为空
 
-## Supported Data Types
-- `complex64` → `float`
-- `complex32` → `half`
+## 实现说明
 
-## Files
-- `op_kernel/arch35/real_dag.h`: DAG-based implementation
-- `op_kernel/real_apt.cpp`: Main entry point
-- `op_kernel/real_struct.h`: Tiling data structure
-- `examples/test_real_apt.cpp`: Example usage
+### 目录结构
+```
+real/
+├── op_host/                    # Host侧实现
+│   ├── real_def.cpp           # 算子定义
+│   ├── real_tiling.h          # Tiling数据结构
+│   ├── real_tiling.cpp        # Tiling计算实现
+│   └── config/
+│       └── ascend910b/
+│           └── real_binary.json  # 二进制编译配置
+├── op_kernel/                  # Kernel侧实现
+│   ├── real.cpp               # Kernel入口
+│   └── real_dag.h             # DAG操作定义
+└── tests/ut/                   # 单元测试
+    ├── op_host/
+    │   └── test_real_tiling.cpp
+    └── op_kernel/
+        └── test_real.cpp
+```
 
-## Usage Example
+### Tiling参数说明
+- `totalLength`: 输入数据的总长度
+- `tileLength`: 每个核处理的数据块大小
+- `formerNum`: 常规处理核数
+- `tailNum`: 尾部处理核数
+- `formerLength`: 常规核处理的数据长度
+- `tailLength`: 尾部核处理的数据长度
+
+### 多核处理策略
+- 当数据长度大于可用核数时，自动分配多个核并行处理
+- 每个核处理 `tileLength` 个数据
+- 最后一个核处理剩余的 `tailLength` 个数据
+
+## 调用说明
+
+### ACLNN API调用
+参见 `examples/test_aclnn_real.cpp` 示例代码：
+
 ```cpp
-#include "kernel_operator.h"
-#include "kernel_tiling/kernel_tiling.h"
-#include "arch35/real_dag.h"
+#include "aclnnop/aclnn_real.h"
 
-extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
-{
-    // Implementation handles complex64 -> float and complex32 -> half
-}
+// 1. 获取workspace大小
+aclnnStatus aclnnRealGetWorkspaceSize(const aclTensor* x,
+                                      aclTensor* y,
+                                      uint64_t* workspaceSize,
+                                      aclOpExecutor** executor);
+
+// 2. 执行算子
+aclnnStatus aclnnReal(void* workspace,
+                      uint64_t workspaceSize,
+                      aclOpExecutor* executor,
+                      aclrtStream stream);
 ```
 
-## Performance
-- Efficient vector processing using AscendC DAG framework
-- Automatic tiling and memory management
-- Optimized for A3 architecture
+### 图模式调用
+通过算子IR（参见 `examples/test_geir_real.cpp`）构图方式调用Real算子。
 
-## Testing
-Run the example:
-```bash
-cd math/real/examples
-bash test_real_apt.sh
-```
+## 参考文献
 
-## References
-- [PyTorch Documentation](https://pytorch.org/docs/stable/generated/torch.real.html)
-- [AscendC Programming Guide](https://www.hiascenda.comsoftware/detail/zh-cn/topic_0000001778472011/)
-- [CONTRIBUTING.md](../../CONTRIBUTING.md)
-
-## License
-CANN Open Software License Agreement Version 2.0
+- [PyTorch torch.real](https://pytorch.org/docs/stable/generated/torch.real.html)
+- [NumPy np.real](https://numpy.org/doc/stable/reference/generated/numpy.real.html)
+- [AscendC编程指南](https://www.hiascend.com/document)
