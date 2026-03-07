@@ -5,7 +5,7 @@
       "bin_filename": "Real_complex32",
       "inputs": [
         {
-          "name": "x",
+          "name": "input",
           "index": 0,
           "dtype": "complex32",
           "format": "ND",
@@ -17,7 +17,7 @@
       ],
       "outputs": [
         {
-          "name": "y",
+          "name": "output",
           "index": 0,
           "dtype": "float16",
           "format": "ND",
@@ -32,7 +32,7 @@
       "bin_filename": "Real_complex64",
       "inputs": [
         {
-          "name": "x",
+          "name": "input",
           "index": 0,
           "dtype": "complex64",
           "format": "ND",
@@ -44,7 +44,7 @@
       ],
       "outputs": [
         {
-          "name": "y",
+          "name": "output",
           "index": 0,
           "dtype": "float32",
           "format": "ND",
@@ -59,7 +59,7 @@
       "bin_filename": "Real_complex128",
       "inputs": [
         {
-          "name": "x",
+          "name": "input",
           "index": 0,
           "dtype": "complex128",
           "format": "ND",
@@ -71,7 +71,7 @@
       ],
       "outputs": [
         {
-          "name": "y",
+          "name": "output",
           "index": 0,
           "dtype": "float64",
           "format": "ND",
@@ -86,7 +86,7 @@
       "bin_filename": "Real_float16",
       "inputs": [
         {
-          "name": "x",
+          "name": "input",
           "index": 0,
           "dtype": "float16",
           "format": "ND",
@@ -98,7 +98,7 @@
       ],
       "outputs": [
         {
-          "name": "y",
+          "name": "output",
           "index": 0,
           "dtype": "float16",
           "format": "ND",
@@ -113,7 +113,7 @@
       "bin_filename": "Real_float32",
       "inputs": [
         {
-          "name": "x",
+          "name": "input",
           "index": 0,
           "dtype": "float32",
           "format": "ND",
@@ -125,7 +125,7 @@
       ],
       "outputs": [
         {
-          "name": "y",
+          "name": "output",
           "index": 0,
           "dtype": "float32",
           "format": "ND",

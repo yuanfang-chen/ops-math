@@ -139,8 +139,8 @@ int CreateOpInGraph(DataType inDtype, std::vector<ge::Tensor> &input, std::vecto
     Status ret = SUCCESS;
     // Add Real operator to graph
     auto real_op = op::Real("real_op");
-    std::vector<int64_t> xShape = {4, 2};
-    ADD_INPUT(1, x, inDtype, xShape);
+    std::vector<int64_t> inputShape = {4, 2};
+    ADD_INPUT(1, input, inDtype, inputShape);
 
     outputs.push_back(real_op);
     return SUCCESS;
