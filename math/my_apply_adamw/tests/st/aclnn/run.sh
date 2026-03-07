@@ -2,8 +2,7 @@
 
 # MyApplyAdamw ST测试编译和运行脚本
 # 用法：
-#   ./run.sh              # 使用Mock模式编译并运行demo测试
-#   ./run.sh --real       # 使用真实NPU模式编译并运行
+#   ./run.sh              # 在真实NPU环境编译并运行demo测试
 #   ./run.sh --test csv   # 运行CSV中的所有测试用例
 
 set -e
@@ -25,20 +24,12 @@ source ${_ASCEND_INSTALL_PATH}/bin/setenv.bash
 # ========================================
 # 解析参数
 # ========================================
-USE_MOCK=ON
+USE_MOCK=OFF  # 强制使用真实NPU模式
 TEST_MODE="demo"
 CSV_PATH=""
 
 while [[ $# -gt 0 ]]; do
     case $1 in
-        --real)
-            USE_MOCK=OFF
-            shift
-            ;;
-        --mock)
-            USE_MOCK=ON
-            shift
-            ;;
         --test)
             TEST_MODE="csv"
             shift
@@ -50,11 +41,11 @@ while [[ $# -gt 0 ]]; do
         --help)
             echo "Usage: $0 [options]"
             echo "Options:"
-            echo "  --mock       Use mock mode (default)"
-            echo "  --real       Use real NPU mode"
             echo "  --test       Run CSV test cases"
             echo "  --csv <path> Specify CSV file path"
             echo "  --help       Show this help"
+            echo ""
+            echo "Note: All tests run on REAL NPU (mock mode has been removed)"
             exit 0
             ;;
         *)
@@ -71,7 +62,7 @@ echo ""
 echo "========================================"
 echo "  Building MyApplyAdamw ST Test"
 echo "========================================"
-echo "Mode: $([ "$USE_MOCK" = "ON" ] && echo "MOCK" || echo "REAL NPU")"
+echo "Mode: REAL NPU (all tests run on real hardware)"
 echo ""
 
 rm -rf build

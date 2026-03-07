@@ -18,47 +18,9 @@
 #include <random>
 #include "acl/acl.h"
 #include "aclnn/acl_meta.h"  // aclTensor等类型定义
+#include "aclnn_my_apply_adamw.h"  // 真实算子头文件
 
-// 注意：aclTensor等类型在aclnn/acl_meta.h中定义，Mock模式也需要
-
-#ifdef USE_MOCK_ACLNN
-// Mock模式：不需要真实算子头文件
-// 定义Mock的aclnn接口
-
-// Mock类型定义（aclOpExecutor已在acl_meta.h中定义）
-typedef int aclnnStatus;
-
-#define ACLNN_SUCCESS 0
-
-// Mock函数声明
-extern "C" {
-aclnnStatus aclnnMyApplyAdamwGetWorkspaceSize(
-    const aclTensor* var,
-    const aclTensor* grad,
-    const aclTensor* expAvg,
-    const aclTensor* expAvgSq,
-    double learningRate,
-    double beta1,
-    double beta2,
-    double epsilon,
-    double weightDecay,
-    int64_t step,
-    aclTensor* varOut,
-    aclTensor* expAvgOut,
-    aclTensor* expAvgSqOut,
-    uint64_t* workspaceSize,
-    aclOpExecutor** executor);
-
-aclnnStatus aclnnMyApplyAdamw(
-    void* workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor* executor,
-    aclrtStream stream);
-}
-
-#else
-#include "aclnn_my_apply_adamw.h"
-#endif
+// 注意：aclTensor等类型在aclnn/acl_meta.h中定义
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
@@ -324,6 +286,29 @@ struct TestCase {
     float precisionThd;
 };
 
+// 正确解析CSV行（处理带引号的字段）
+std::vector<std::string> ParseCSVLine(const std::string& line) {
+    std::vector<std::string> fields;
+    std::string field;
+    bool inQuotes = false;
+    
+    for (size_t i = 0; i < line.size(); ++i) {
+        char c = line[i];
+        
+        if (c == '"') {
+            inQuotes = !inQuotes;
+        } else if (c == ',' && !inQuotes) {
+            fields.push_back(field);
+            field.clear();
+        } else {
+            field += c;
+        }
+    }
+    fields.push_back(field);  // 添加最后一个字段
+    
+    return fields;
+}
+
 // 从CSV加载测试用例（简化版，仅读取L0级别）
 std::vector<TestCase> LoadTestCasesFromCSV(const std::string& csvPath) {
     std::vector<TestCase> cases;
@@ -343,13 +328,8 @@ std::vector<TestCase> LoadTestCasesFromCSV(const std::string& csvPath) {
             continue;  // 跳过标题行
         }
         
-        // 简单CSV解析（假设没有逗号在引号内）
-        std::vector<std::string> fields;
-        std::stringstream ss(line);
-        std::string field;
-        while (std::getline(ss, field, ',')) {
-            fields.push_back(field);
-        }
+        // 使用正确的CSV解析函数
+        std::vector<std::string> fields = ParseCSVLine(line);
         
         if (fields.size() < 32) continue;  // 字段不足（需要32个字段）
         
@@ -457,7 +437,7 @@ int ExecuteTestCase(const TestCase& tc, aclrtStream stream, int32_t deviceId)
     LOG_PRINT("✓ CPU Golden computation completed\n");
     
     // ========================================
-    // NPU执行（或Mock）
+    // NPU执行
     // ========================================
     
     aclTensor* var = nullptr;
@@ -484,18 +464,6 @@ int ExecuteTestCase(const TestCase& tc, aclrtStream stream, int32_t deviceId)
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
     
-#ifdef USE_MOCK_ACLNN
-    // Mock模式：用CPU模拟NPU输出
-    LOG_PRINT("Using MOCK mode - simulating NPU with CPU\n");
-    
-    // 在真实场景中，这里应该调用算子
-    // Mock模式下，我们直接使用golden结果作为NPU输出
-    std::vector<float> varNpuOutput = varGolden;
-    std::vector<float> expAvgNpuOutput = expAvgGolden;
-    std::vector<float> expAvgSqNpuOutput = expAvgSqGolden;
-    
-#else
-    // 真实模式：调用NPU算子
     LOG_PRINT("Using REAL NPU mode\n");
     
     ret = aclnnMyApplyAdamwGetWorkspaceSize(
@@ -547,7 +515,6 @@ int ExecuteTestCase(const TestCase& tc, aclrtStream stream, int32_t deviceId)
     if (workspaceSize > 0) {
         aclrtFree(workspaceAddr);
     }
-#endif
     
     // ========================================
     // 精度比对
@@ -739,54 +706,3 @@ int main(int argc, char* argv[])
     
     return (failCount == 0) ? 0 : -1;
 }
-
-// ========================================
-// Mock函数实现
-// ========================================
-
-#ifdef USE_MOCK_ACLNN
-
-/**
- * Mock版本的aclnnMyApplyAdamwGetWorkspaceSize
- * 在Mock模式下，不需要实际的workspace
- */
-extern "C" aclnnStatus aclnnMyApplyAdamwGetWorkspaceSize(
-    const aclTensor* var,
-    const aclTensor* grad,
-    const aclTensor* expAvg,
-    const aclTensor* expAvgSq,
-    double learningRate,
-    double beta1,
-    double beta2,
-    double epsilon,
-    double weightDecay,
-    int64_t step,
-    aclTensor* varOut,
-    aclTensor* expAvgOut,
-    aclTensor* expAvgSqOut,
-    uint64_t* workspaceSize,
-    aclOpExecutor** executor)
-{
-    // Mock模式：返回成功，不需要workspace
-    *workspaceSize = 0;
-    *executor = nullptr;
-    return ACLNN_SUCCESS;
-}
-
-/**
- * Mock版本的aclnnMyApplyAdamw
- * 在Mock模式下，不做任何实际操作
- * 
- * 注意：实际的NPU模拟和Golden比对在ExecuteTestCase函数中完成
- */
-extern "C" aclnnStatus aclnnMyApplyAdamw(
-    void* workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor* executor,
-    aclrtStream stream)
-{
-    // Mock模式：直接返回成功
-    return ACLNN_SUCCESS;
-}
-
-#endif // USE_MOCK_ACLNN

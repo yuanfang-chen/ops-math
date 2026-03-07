@@ -123,11 +123,7 @@ bash build.sh --ops=my_apply_adamw -u --ophost --soc=ascend910b
 # 进入 ST 测试目录
 cd /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn
 
-# Mock 模式（无需 NPU，快速验证，只在初次使用，复验需要使用真实模式）
-bash run.sh
-
-# 真实模式（需要 NPU）
-export USE_MOCK=OFF
+# 在真实 NPU 上编译并运行测试
 bash run.sh
 
 # 执行测试
@@ -135,13 +131,15 @@ cd build/bin
 ./test_aclnn_my_apply_adamw
 ```
 
+**注意**：所有 ST 测试现在都在真实 NPU 环境下执行，mock 模式已被移除。
+
 ### 批量测试（CSV 用例）
 
 ```bash
 # 进入 ST 测试目录
 cd /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn
 
-# 运行 L0 级别测试
+# 运行 L0 级别测试（需要真实 NPU）
 python3 aclnn_test.py --csv cases/MyApplyAdamw-testcase-20260304.csv --level L0
 
 # 运行指定用例
@@ -316,8 +314,7 @@ ops-math/math/my_apply_adamw/
 | Examples | `bash build.sh --run_example my_apply_adamw eager cust --vendor_name=custom_math` | 1-2 分钟 |
 | UT (api) | `./tests/ut/op_api/math_op_api_ut --gtest_filter="*my_apply_adamw*"` | 10-30 秒 |
 | UT (host) | `./tests/ut/op_host/math_op_host_ut --gtest_filter="*MyApplyAdamw*"` | 10-30 秒 |
-| ST (mock) | `cd tests/st/aclnn && bash run.sh` | 1-2 分钟 |
-| ST (real) | `USE_MOCK=OFF bash run.sh` | 1-2 分钟 |
+| ST (real NPU) | `cd tests/st/aclnn && bash run.sh` | 1-2 分钟 |
 
 ### 关键路径
 

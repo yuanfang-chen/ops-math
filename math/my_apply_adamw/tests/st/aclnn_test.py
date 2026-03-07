@@ -107,8 +107,9 @@ class TestCase:
 class TestExecutor:
     """测试执行器"""
     
-    def __init__(self, executable_path: str, timeout: int = 120):
+    def __init__(self, executable_path: str, csv_path: str, timeout: int = 120):
         self.executable_path = executable_path
+        self.csv_path = csv_path
         self.timeout = timeout
         self.results = []
     
@@ -150,29 +151,41 @@ class TestExecutor:
         
         try:
             # 调用C++测试程序
-            # 注意：当前C++程序只支持内置demo，这里先模拟执行
-            # 实际使用时需要扩展C++程序支持JSON输入
+            # C++程序支持 --csv <path> --case <case_id> 参数
             
             print(f"Running test case: {testcase.case_id} - {testcase.case_name}")
             print(f"  Shape: {testcase.var_shape}, Dtype: {testcase.var_dtype}")
             print(f"  Hyperparams: lr={testcase.learning_rate}, beta1={testcase.beta1}, "
                   f"beta2={testcase.beta2}, step={testcase.step}")
             
-            # TODO: 实际调用可执行文件
-            # cmd = [self.executable_path, '--case', testcase.case_id]
-            # process = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout)
+            # 调用可执行文件，传入CSV文件路径和用例ID
+            cmd = [
+                self.executable_path,
+                '--csv', self.csv_path,
+                '--case', testcase.case_id
+            ]
+            process = subprocess.run(
+                cmd, 
+                capture_output=True, 
+                text=True, 
+                timeout=self.timeout
+            )
             
-            # 模拟执行（用于演示）
-            import time
-            time.sleep(0.1)
-            
-            # 模拟结果
-            if testcase.expected_result == 'PASS':
+            # 解析输出
+            if process.returncode == 0:
                 result['status'] = 'PASS'
-                result['message'] = 'Test passed (simulated)'
+                result['message'] = 'Test passed on real NPU'
             else:
                 result['status'] = 'FAIL'
-                result['message'] = f'Expected: {testcase.expected_result}'
+                result['message'] = f'Test failed with return code {process.returncode}'
+                if process.stdout:
+                    result['message'] += f'\nSTDOUT: {process.stdout}'
+                if process.stderr:
+                    result['message'] += f'\nSTDERR: {process.stderr}'
+            
+            # 打印测试输出
+            if process.stdout:
+                print(process.stdout)
             
         except subprocess.TimeoutExpired:
             result['status'] = 'TIMEOUT'
@@ -244,14 +257,14 @@ def main():
     parser.add_argument('--level', choices=['L0', 'L1', 'L2'], help='Test level to run')
     parser.add_argument('--case', help='Specific test case ID to run')
     parser.add_argument('--timeout', type=int, default=120, help='Timeout per test case in seconds')
-    parser.add_argument('--executable', default='./build/bin/test_aclnn_my_apply_adamw',
+    parser.add_argument('--executable', default='./aclnn/build/bin/test_aclnn_my_apply_adamw',
                         help='Path to test executable')
     parser.add_argument('--output', default='test_report.json', help='Output report path')
     
     args = parser.parse_args()
     
     # 创建执行器
-    executor = TestExecutor(args.executable, args.timeout)
+    executor = TestExecutor(args.executable, args.csv, args.timeout)
     
     # 加载测试用例
     testcases = executor.load_testcases_from_csv(args.csv, args.level)
