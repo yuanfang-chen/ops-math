@@ -25,7 +25,13 @@ template <typename T1, typename T2>
 struct RealDag {
     __aicore__ static void Op(LocalTensor<T2>& dst, const LocalTensor<T1>& src, uint32_t count)
     {
-        if constexpr (std::is_same<T1, complex64>::value) {
+        if constexpr (std::is_same<T1, complex128>::value) {
+            // complex128 -> double: extract real part
+            for (uint32_t i = 0; i < count; i++) {
+                T2 realVal = src.GetValue(i).real();
+                dst.SetValue(i, realVal);
+            }
+        } else if constexpr (std::is_same<T1, complex64>::value) {
             // complex64 -> float: extract real part
             for (uint32_t i = 0; i < count; i++) {
                 T2 realVal = src.GetValue(i).real();
@@ -38,7 +44,7 @@ struct RealDag {
                 dst.SetValue(i, realVal);
             }
         } else {
-            // For real types (float16, float), real(x) = x (identity)
+            // For real types (float16, float, double), real(x) = x (identity)
             for (uint32_t i = 0; i < count; i++) {
                 dst.SetValue(i, src.GetValue(i));
             }
