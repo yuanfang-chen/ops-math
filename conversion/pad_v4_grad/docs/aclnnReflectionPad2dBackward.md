@@ -1,15 +1,21 @@
 # aclnnReflectionPad2dBackward
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/pad_v4_grad)
+
 ## 产品支持情况
 
-| 产品                                                         | 是否支持 |
-| :----------------------------------------------------------- | :------: |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| 产品                                              | 是否支持 |
+|:------------------------------------------------| :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>          |    ×     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>    |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>    |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>             |    ×     |
+| <term>Atlas 推理系列产品</term>                       |    √     |
+| <term>Atlas 训练系列产品</term>                       |    √     |
 
 ## 功能说明
 
-- 算子功能：reflection_pad2d的反向传播，前向计算参考[[aclnnReflectionPad2d](aclnnReflectionPad2d.md)]。
+- 接口功能：reflection_pad2d的反向传播，前向计算参考[[aclnnReflectionPad2d](../../mirror_pad/docs/aclnnReflectionPad2d.md)]。
 - 示例：
 
   ```
@@ -23,42 +29,194 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnReflectionPad2dBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnReflectionPad2dBackward”接口执行计算。
 
-- `aclnnStatus aclnnReflectionPad2dBackwardGetWorkspaceSize(const aclTensor* gradOutput, const aclTensor* self, const aclIntArray* padding, aclTensor* gradInput, uint64_t* workspaceSize, aclOpExecutor** executor)`
-- `aclnnStatus aclnnReflectionPad2dBackward(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream)`
+```cpp
+aclnnStatus aclnnReflectionPad2dBackwardGetWorkspaceSize(
+    const aclTensor*   gradOutput, 
+    const aclTensor*   self, 
+    const aclIntArray* padding, 
+    aclTensor*         gradInput, 
+    uint64_t*          workspaceSize, 
+    aclOpExecutor**    executor)
+```
+
+```cpp
+aclnnStatus aclnnReflectionPad2dBackward(
+    void*             workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor*    executor, 
+    const aclrtStream stream)
+```
 
 ## aclnnReflectionPad2dBackwardGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
-  - gradOutput(aclTensor*, 计算输入): 输入的梯度，Device侧的aclTensor，数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、COMPLEX64、COMPLEX128，数据类型与self一致，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，shape支持3-4维且维度需要与self和gradInput一致，shape需要与reflection_pad2d正向传播的output一致。
-  - self(aclTensor*, 计算输入)：正向计算时需要进行填充的tensor，数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、COMPLEX64、COMPLEX128，Device侧的aclTensor，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，shape支持3-4维且维度需要与gradOutput和gradInput一致，shape与gradInput一致。
-  - padding(aclIntArray*, 计算输入)：填充范围，Device侧的aclIntArray数组，数据类型为INT64，长度为4。padding前两维度的数值都需小于self最后一维度的数值，后两维度的数值需小于self倒数第二维度的数值。
-  - gradInput(aclTensor*, 计算输出)：计算得到的self的梯度，Device侧的aclTensor，数据类型支持BFLOAT16、FLOAT16、FLOAT、DOUBLE、COMPLEX64、COMPLEX128，数据类型与self一致，shape与self一致，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，shape支持3-4维且与gradOutput和self一致，shape与self一致。
-  - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
-  - executor(aclOpExecutor**, 出参)：返回op执行器，包含了算子计算流程。
-- **返回值：**
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
+  <col style="width: 145px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>gradOutput</td>
+      <td>输入</td>
+      <td>输入的梯度</td>
+      <td>shape需要与reflection_pad2d正向传播的output一致</td>
+      <td>与self保持一致</td>
+      <td>ND</td>
+      <td>3-4</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>正向计算时需要进行填充的tensor</td>
+      <td>-</td>
+      <td>BFLOAT16、FLOAT16、FLOAT、DOUBLE、COMPLEX64、COMPLEX128</td>
+      <td>ND</td>
+      <td>3-4</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>padding</td>
+      <td>输入</td>
+      <td>填充范围</td>
+      <td>数据类型长度为4。padding前两维度的数值都需小于self最后一维度的数值，后两维度的数值需小于self倒数第二维度的数值。</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>gradInput</td>
+      <td>输出</td>
+      <td>计算得到的self的梯度</td>
+      <td>-</td>
+      <td>与self保持一致</td>
+      <td>ND</td>
+      <td>与self保持一致</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody></table>
+
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
-
-  ```
+  
   第一段接口完成入参校验，出现如下场景时报错：
-  返回161001(ACLNN_ERR_PARAM_NULLPTR)：1. gradOutput, self, padding, gradInput任何一个为空指针。
-  返回161002(ACLNN_ERR_PARAM_INVALID)：1. gradOutput、self、padding和gradInput的数据类型或数据格式不在支持的范围之内。
-      				     2. gradOutput、self、padding和gradInput的输入shape在支持范围之外。
-      				     3. self为空tensor且self后三个维度的值存在0。
-      				     4. padding内的数值大于等于self的维度。
-      				     5. gradOutput shape需要与reflection_pad2d正向传播的output一致。
-                   6. self的数据类型为bf16时，仅支持padding的后两个数为0或者padding中的所有数都小于7。
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>gradOutput, self, padding, gradInput任何一个为空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
+      <td>gradOutput、self、padding和gradInput的数据类型或数据格式不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>gradOutput、self、padding和gradInput的输入shape在支持范围之外。</td>
+    </tr>
+    <tr>
+      <td>self为空tensor且self后三个维度的值存在0。</td>
+    </tr>
+    <tr>
+      <td>gradOutput shape需要与reflection_pad2d正向传播的output一致。</td>
+    </tr>
+    <tr>
+      <td>self的数据类型为bf16时，仅支持padding的后两个数为0或者padding中的所有数都小于7。</td>
+    </tr>
+  </tbody>
+  </table>
 
 ## aclnnReflectionPad2dBackward
 
-- **参数说明：**
+- **参数说明**
 
-  - workspace(void*, 入参)：在Device侧申请的workspace内存地址。
-  - workspaceSize(uint64_t, 入参)：在Device侧申请的workspace大小，由第一段接口aclnnReflectionPad2dBackwardGetWorkspaceSize获取。
-  - executor(aclOpExecutor*, 入参)：op执行器，包含了算子计算流程。
-  - stream(aclrtStream, 入参)：指定执行任务的Stream。
-- **返回值：**
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnReflectionPad2dBackwardGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
+
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 

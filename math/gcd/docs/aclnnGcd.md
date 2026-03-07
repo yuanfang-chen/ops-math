@@ -4,7 +4,7 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>                             |    ×     |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 | <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
@@ -13,7 +13,7 @@
 
 ## 功能说明
 
-算子功能：对给定的self和other计算element-wise维度的最大公约数，其中self和other都需要为整数。
+对给定的self和other计算element-wise维度的最大公约数，其中self和other都需要为整数。
 
 ## 函数原型
 
@@ -27,8 +27,10 @@
 - **参数说明：**
   - self(aclTensor*, 计算输入)：表示待转换的目标张量，Device侧的aclTensor。数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)）。shape支持1~8维度，shape与other的shape满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：与other推导后的数据类型支持INT16、INT32、INT64。
+    - <term>Ascend 950PR/Ascend 950DT</term>：与other推导后的数据类型支持UINT8、INT8、INT16、INT32、INT64。
   - other(aclTensor*, 计算输入)：表示待转换的目标张量，Device侧的aclTensor。数据类型与self的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），shape支持1~8维度，shape需要与self满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
     - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：与self推导后的数据类型支持INT16、INT32、INT64。
+    - <term>Ascend 950PR/Ascend 950DT</term>：与self推导后的数据类型支持UINT8、INT8、INT16、INT32、INT64。
   - out(aclTensor*, 计算输出)：公式中输入`out`，Device侧的aclTensor。数据类型是self与other推导之后可转换的数据类型（参见[互转换关系](../../../docs/zh/context/互转换关系.md)），shape支持1~8维度，shape需要与self和other做broadcast后的shape一致。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。数据类型支持UINT8、INT8、UINT16、INT16、INT32、UINT32、INT64、UINT64。
   - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
   - executor(aclOpExecutor**, 出参)：返回op执行器，包含了算子计算流程。
@@ -37,24 +39,83 @@
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-  ```
   第一段接口完成入参校验，出现以下场景时报错：
-  161001(ACLNN_ERR_PARAM_NULLPTR): 1. 传入的self、other、out是空指针。
-  161002(ACLNN_ERR_PARAM_INVALID): 1. self、other推导后的数据类型不在支持范围之内，或out的数据类型不在支持的范围之内。
-                                   2. self和other的数据类型不满足数据类型推导规则。
-                                   3. self和other进行数据类型转换后的数据类型无法转换为指定输出out的类型。
-                                   4. self和other的shape不满足broadcast规则。
-                                   5. self和other进行broadcast后的shape与out不一样。
-  ```
+
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 287px">
+  <col style="width: 124px">
+  <col style="width: 739px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的self、other、out是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
+      <td>self、other推导后的数据类型不在支持范围之内，或out的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>self和other的数据类型不满足数据类型推导规则。</td>
+    </tr>
+    <tr>
+      <td>self和other进行数据类型转换后的数据类型无法转换为指定输出out的类型。</td>
+    </tr>
+    <tr>
+      <td>self和other的shape不满足broadcast规则。</td>
+    </tr>
+    <tr>
+      <td>self和other进行broadcast后的shape与out不一样。</td>
+    </tr>
+  </tbody>
+  </table>
 
 ## aclnnGcd
 
 - **参数说明：**
 
-  - workspace(void*, 入参)：在Device侧申请的workspace内存地址。
-  - workspaceSize(uint64_t, 入参)：在Device侧申请的workspace大小，由第一段接口aclnnGcdGetWorkspaceSize获取。
-  - executor(aclOpExecutor*, 入参)：op执行器，包含了算子计算流程。
-  - stream(aclrtStream, 入参)：指定执行任务的Stream。
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <col style="width: 167px">
+  <col style="width: 134px">
+  <col style="width: 848px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnGcdGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
@@ -66,7 +127,9 @@
   - aclnnGcd默认确定性实现。
 
 ## 调用示例
+
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
+
 ```Cpp
 #include <iostream>
 #include <vector>

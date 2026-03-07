@@ -3,6 +3,7 @@
 [📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/tanh_grad)
 
 ## 产品支持情况
+
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
 | <term>Ascend 950PR/Ascend 950DT</term>                       |    √     |
@@ -15,7 +16,7 @@
 
 ## 功能说明
 
-- 算子功能：aclnnTanh的反向。
+- 接口功能：aclnnTanh的反向。
 
 - 计算公式：
 
@@ -24,6 +25,7 @@ gradInput = gradOutput \cdot (1 -output^2)
 $$
 
 ## 函数原型
+
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnTanhBackwardGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnTanhBackward”接口执行计算。
 
 ```Cpp
@@ -48,10 +50,10 @@ aclnnStatus aclnnTanhBackward(
 - **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
-  <col style="width: 153px">
+  <col style="width: 203px">
   <col style="width: 124px">
   <col style="width: 212px">
-  <col style="width: 359px">
+  <col style="width: 309px">
   <col style="width: 305px">
   <col style="width: 114px">
   <col style="width: 135px">
@@ -70,9 +72,9 @@ aclnnStatus aclnnTanhBackward(
     </tr></thead>
   <tbody>
     <tr>
-      <td>gradOutput</td>
+      <td>gradOutput（aclTensor*）</td>
       <td>输入</td>
-      <td>公式中的输入<code>gradOutput</code>，Device侧的aclTensor。</td>
+      <td>公式中的输入<code>gradOutput</code>。</td>
       <td><ul><li>与output、gradInput的数据格式一致。</li><li>与output、gradInput的shape一致或满足<a href="../../../docs/zh/context/broadcast关系.md">broadcast关系</a>。</li><li>与output、gradInput的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
@@ -80,9 +82,9 @@ aclnnStatus aclnnTanhBackward(
       <td>√</td>
     </tr>
     <tr>
-      <td>output</td>
+      <td>output（aclTensor*）</td>
       <td>输入</td>
-      <td>公式中的输入<code>output</code>，Device侧的aclTensor。</td>
+      <td>公式中的输入<code>output</code>。</td>
       <td><ul><li>与gradOutput、gradInput的数据格式一致。</li><li>与gradOutput、gradInput的shape一致或满足<a href="../../../docs/zh/context/broadcast关系.md">broadcast关系</a>。</li><li>与gradOutput、gradInput的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
@@ -90,9 +92,9 @@ aclnnStatus aclnnTanhBackward(
       <td>√</td>
     </tr>
     <tr>
-      <td>gradInput</td>
+      <td>gradInput（aclTensor*）</td>
       <td>输出</td>
-      <td>公式中的<code>gradInput</code>，Device侧的aclTensor。</td>
+      <td>公式中的<code>gradInput</code>。</td>
       <td><ul><li>与gradOutput、output的数据格式一致。</li><li>与gradOutput、output的shape一致或是gradOutput与output broadcast之后的shape。</li><li>与gradOutput、output的数据类型一致。</li></ul></td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
@@ -100,7 +102,7 @@ aclnnStatus aclnnTanhBackward(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -110,7 +112,7 @@ aclnnStatus aclnnTanhBackward(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -121,11 +123,13 @@ aclnnStatus aclnnTanhBackward(
     </tr>
   </tbody>
   </table>
+
   - term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
 
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  
   第一段接口完成入参校验，出现如下场景时报错：
 
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
