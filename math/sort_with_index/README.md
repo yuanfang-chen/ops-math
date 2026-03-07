@@ -58,7 +58,7 @@
     </tr>
     <tr>
       <td>descending</td>
-      <td>输出</td>
+      <td>输入</td>
       <td>控制排序顺序，True为降序，False为升序。</td>
       <td>BOOL</td>
       <td>-</td>
