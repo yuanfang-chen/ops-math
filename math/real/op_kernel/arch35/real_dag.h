@@ -37,6 +37,11 @@ struct RealDag {
                 T2 realVal = src.GetValue(i).real();
                 dst.SetValue(i, realVal);
             }
+        } else {
+            // For real types (float16, float), real(x) = x
+            for (uint32_t i = 0; i < count; i++) {
+                dst.SetValue(i, src.GetValue(i));
+            }
         }
     }
 };
