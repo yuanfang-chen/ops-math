@@ -41,10 +41,6 @@ extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspa
         ElementwiseSch<0UL, RealDag<complex32, half>::OpDag> sch(&(tilingData), &pipe);
         sch.Init(x, y);
         sch.Process();
-    } else if constexpr (std::is_same<DTYPE_X, double>::value) {
-        ElementwiseSch<0UL, RealDag<double, double>::OpDag> sch(&(tilingData), &pipe);
-        sch.Init(x, y);
-        sch.Process();
     } else if constexpr (std::is_same<DTYPE_X, float>::value) {
         ElementwiseSch<0UL, RealDag<float, float>::OpDag> sch(&(tilingData), &pipe);
         sch.Init(x, y);

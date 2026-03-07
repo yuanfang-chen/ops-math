@@ -27,7 +27,6 @@ constexpr uint64_t COMPLEX64_MODE = 2UL;
 constexpr uint64_t COMPLEX128_MODE = 3UL;
 constexpr uint64_t FLOAT16_MODE = 4UL;
 constexpr uint64_t FLOAT_MODE = 5UL;
-constexpr uint64_t DOUBLE_MODE = 6UL;
 
 constexpr int64_t SIZE_OF_B16 = 2;
 constexpr int64_t SIZE_OF_B32 = 4;
@@ -80,9 +79,6 @@ void RealTiling::GetUsedBytesPerDataInKernel(ge::DataType dType)
             break;
         case ge::DT_FLOAT:
             bytesPerData = SIZE_OF_B32 * 2; // input + output
-            break;
-        case ge::DT_DOUBLE:
-            bytesPerData = SIZE_OF_B64 * 2; // input + output
             break;
         default:
             bytesPerData = SIZE_OF_B32 * 2;
@@ -142,9 +138,6 @@ void RealTiling::SetTilingKeyMode(ge::DataType dType)
             break;
         case ge::DT_FLOAT:
             mode = FLOAT_MODE;
-            break;
-        case ge::DT_DOUBLE:
-            mode = DOUBLE_MODE;
             break;
         default:
             mode = FLOAT_MODE;

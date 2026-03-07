@@ -44,7 +44,7 @@ struct RealDag {
                 dst.SetValue(i, realVal);
             }
         } else {
-            // For real types (float16, float, double), real(x) = x (identity)
+            // For real types (float16, float), real(x) = x (identity)
             for (uint32_t i = 0; i < count; i++) {
                 dst.SetValue(i, src.GetValue(i));
             }
