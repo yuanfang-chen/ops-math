@@ -150,7 +150,7 @@ ge::graphStatus RealTiling::Init()
 {
     // Get input shape
     const gert::Shape* xShape = tilingContext->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(xShape, return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, xShape);
 
     totalLength = xShape->GetStorageShape().GetShapeSize();
     if (totalLength == 0) {
@@ -160,12 +160,12 @@ ge::graphStatus RealTiling::Init()
 
     // Get input dtype
     auto inputDesc = tilingContext->GetInputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(inputDesc, return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc);
     ge::DataType dType = inputDesc->GetDataType();
 
     // Get platform info
     auto compileInfoPtr = tilingContext->GetCompiledInfo<RealCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(compileInfoPtr, return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, compileInfoPtr);
 
     ubSizePlatForm = compileInfoPtr->ubSizePlatForm;
     coreNum = compileInfoPtr->totalCoreNum;
@@ -191,7 +191,7 @@ ge::graphStatus RealTiling::Init()
 ge::graphStatus RealTiling::RunKernelTiling()
 {
     auto tilingDataPtr = tilingContext->GetRawTilingData();
-    OP_CHECK_NULL_WITH_CONTEXT(tilingDataPtr, return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, tilingDataPtr);
 
     auto* runtimeTilingData = reinterpret_cast<RealTilingData*>(tilingDataPtr);
     *runtimeTilingData = tilingData;
@@ -202,7 +202,7 @@ ge::graphStatus RealTiling::RunKernelTiling()
 static ge::graphStatus TilingForReal(gert::TilingContext* context)
 {
     OP_LOGD("RealTiling", "Enter TilingForReal");
-    OP_CHECK_NULL_WITH_CONTEXT(context, return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(context, context);
 
     RealTiling realTiling(context);
     ge::graphStatus ret = realTiling.Init();
