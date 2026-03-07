@@ -13,7 +13,6 @@
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
 #include "../../random_common/arch35/random_kernel_base.h"
-// #include "../../stateless_random_uniform_v2/arch35/stateless_random_uniform_v2.h"
 
 namespace StatelessRandomUniformV3Simd {
 using namespace AscendC;
@@ -198,8 +197,7 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
 {
     float range = to_ - from_;
     float offset = from_;
-    uint32_t Count;
-    Count = calCount;
+    uint32_t Count = calCount;
     uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(T);
     uint16_t looptimes = Ops::Base::CeilDiv(Count, loopsize);
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
@@ -249,20 +247,14 @@ template <typename T>
 __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>::ScaleRangeRandom(
     LocalTensor<T>& yOutput, const uint32_t calCount)
 {
-    uint32_t Count;
-    Count = calCount;
+    uint32_t Count = calCount;
     uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(T);
     uint16_t looptimes = Ops::Base::CeilDiv(Count, loopsize);
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
     __VEC_SCOPE__
     {
         if constexpr (AscendC::IsSameType<T, float>::value) {
-            MicroAPI::RegTensor<float> vReg0;
-            MicroAPI::RegTensor<float> vReg1;
-            MicroAPI::RegTensor<float> vReg2;
-            MicroAPI::RegTensor<float> vReg3;
-            MicroAPI::RegTensor<float> vReg4;
-            MicroAPI::RegTensor<float> vReg5;
+            MicroAPI::RegTensor<float> vReg0, vReg1, vReg2, vReg3, vReg4, vReg5;
             MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
             MicroAPI::Duplicate(vReg2, from_, maskAll);
             MicroAPI::Duplicate(vReg3, to_, maskAll);
@@ -279,11 +271,7 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
             }
         } else {
             MicroAPI::RegTensor<T> vReg0;
-            MicroAPI::RegTensor<float> vReg1;
-            MicroAPI::RegTensor<float> vReg2;
-            MicroAPI::RegTensor<float> vReg3;
-            MicroAPI::RegTensor<float> vReg4;
-            MicroAPI::RegTensor<float> vReg5;
+            MicroAPI::RegTensor<float> vReg1, vReg2, vReg3, vReg4, vReg5;
             MicroAPI::RegTensor<float> xFp32Inputvf;
             MicroAPI::RegTensor<T> xFp32Outputvf;
             MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
@@ -368,18 +356,6 @@ template <typename T>
 __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>::Uint16ToHalf(
     LocalTensor<T>& yOutput, const uint32_t calCount)
 {
-    /*
-      |1|____5____|__________10___________|
-      |s|exponent  | mantissa             |
-
-      const uint16_t man = x & 0x3ffu; // 10 bit mantissa
-      const uint16_t expr = staic_cast<uint16_t>(15);  // 5 bit exp
-      const uint16_t val = (exp << 10) | man;
-      float16 result;
-      memcpy(&result, &val, sizeof(val));
-      return  result - half(1.0);
-      */
-
     // philox result saved in PhiloxQueBuf
     LocalTensor<uint32_t> philoxRes = philoxQueBuf_.Get<uint32_t>();
     __ubuf__ int32_t* ubPhilox = (__ubuf__ int32_t*)philoxRes.GetPhyAddr();
@@ -432,18 +408,6 @@ template <typename T>
 __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>::Uint16ToBfloat16(
     LocalTensor<T>& yOutput, const uint32_t calCount)
 {
-    /*
-      |1|______8______|_____7_____|
-      |s|exponent     | mantissa   |
-
-      const uint16_t man = x & 0x7fu; // 7 bit mantissa
-      const uint16_t expr = staic_cast<uint16_t>(127);  // 8 bit exp
-      const uint16_t val = (exp << 7) | man;
-      bfloat16 result;
-      memcpy(&result, &val, sizeof(val));
-      return result - bfloat16(1.0);
-      */
-
     // philox result saved in PhiloxQueBuf
     LocalTensor<uint32_t> philoxRes = philoxQueBuf_.Get<uint32_t>();
     __ubuf__ int32_t* ubPhilox = (__ubuf__ int32_t*)philoxRes.GetPhyAddr();
