@@ -18,7 +18,6 @@
 #include "log/log.h"
 #include "register/tilingdata_base.h"
 #include "register/op_impl_registry.h"
-#include "../op_kernel/real_tiling_def.h"
 
 namespace optiling {
 
