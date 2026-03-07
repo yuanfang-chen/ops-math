@@ -9,16 +9,27 @@
  */
 
 /*!
- * \file padv2_tiling_arch35.h
- * \brief PadV2 tiling header - 复用 PadV3 实现
+ * \file pad_v2_tiling_arch35.cpp
+ * \brief PadV2 tiling - 复用 PadV3 实现
  */
-#ifndef OP_HOST_ARCH35_PADV2_TILING_ARCH35_H_
-#define OP_HOST_ARCH35_PADV2_TILING_ARCH35_H_
-
+#include "pad_v2_tiling_arch35.h"
 #include "conversion/pad_v3/op_host/arch35/pad_v3_tiling_arch35.h"
+#include "log/log.h"
 
-// PadV2 复用 PadV3 的 Tiling 类和编译信息
-using PadV2Tiling = PadACTiling;
-using PadV2CompileInfo = PadV3CompileInfo;
+namespace optiling {
 
-#endif  // OP_HOST_ARCH35_PADV2_TILING_ARCH35_H_
+static ge::graphStatus Tiling4PadV2(gert::TilingContext* context) {
+    // 直接使用 PadV3 的 Tiling 类
+    PadACTiling tilingObject(context);
+    return tilingObject.DoTiling();
+}
+
+static ge::graphStatus TilingPrepare4PadV2(gert::TilingParseContext* context) {
+    OP_LOGD(context->GetNodeName(), "TilingPrepare4PadV2 entering.");
+    return ge::GRAPH_SUCCESS;  
+}
+
+// 注册 PadV2 的 tiling 接口
+IMPL_OP_OPTILING(PadV2).Tiling(Tiling4PadV2).TilingParse<PadV3CompileInfo>(TilingPrepare4PadV2);
+
+}  // namespace optiling

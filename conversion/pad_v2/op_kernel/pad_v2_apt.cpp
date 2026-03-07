@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file padv2_apt.cpp
+ * \file pad_v2_apt.cpp
  * \brief PadV2 kernel - 复用 PadV3 实现
  */
 #include "../pad_v3/arch35/pad_constant.h"
@@ -42,7 +42,7 @@ using namespace PadV3;
 #define PAD_SLICE_KEY_MOVE_UNALIGN_GATHER 10301
 #define PAD_SLICE_KEY_TWO_DIM_SMALL_SHAPE 10400
 
-extern "C" __global__ __aicore__ void padv2(
+extern "C" __global__ __aicore__ void pad_v2(
     GM_ADDR x, GM_ADDR paddings, GM_ADDR constant_values, GM_ADDR y, 
     GM_ADDR workspace, GM_ADDR tiling)
 {

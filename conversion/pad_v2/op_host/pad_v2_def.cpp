@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file padv2_def.cpp
+ * \file pad_v2_def.cpp
  * \brief PadV2 ophost definition
  */
 #include "register/op_def_registry.h"
@@ -52,7 +52,7 @@ public:
             .DynamicRankSupportFlag(true)
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
-            .ExtendCfgInfo("opFile.value", "padv2_apt");
+            .ExtendCfgInfo("opFile.value", "pad_v2_apt");
         this->AICore().AddConfig("ascend950", aicore_config);
     }
 };

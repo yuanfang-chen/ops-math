@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file padv2_infershape.cpp
+ * \file pad_v2_infershape.cpp
  * \brief PadV2 InferShape implementation
  */
 #include "log/log.h"
