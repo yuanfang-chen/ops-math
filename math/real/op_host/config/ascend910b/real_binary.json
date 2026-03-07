@@ -26,6 +26,13 @@
             -2
           ]
         }
+      ],
+      "attrs": [
+        {
+          "name": "Tout",
+          "dtype": "int",
+          "value": 1
+        }
       ]
     },
     {
@@ -52,6 +59,13 @@
           "shape": [
             -2
           ]
+        }
+      ],
+      "attrs": [
+        {
+          "name": "Tout",
+          "dtype": "int",
+          "value": 0
         }
       ]
     },
@@ -80,6 +94,13 @@
             -2
           ]
         }
+      ],
+      "attrs": [
+        {
+          "name": "Tout",
+          "dtype": "int",
+          "value": 11
+        }
       ]
     },
     {
@@ -107,6 +128,13 @@
             -2
           ]
         }
+      ],
+      "attrs": [
+        {
+          "name": "Tout",
+          "dtype": "int",
+          "value": 1
+        }
       ]
     },
     {
@@ -133,6 +161,13 @@
           "shape": [
             -2
           ]
+        }
+      ],
+      "attrs": [
+        {
+          "name": "Tout",
+          "dtype": "int",
+          "value": 0
         }
       ]
     }
