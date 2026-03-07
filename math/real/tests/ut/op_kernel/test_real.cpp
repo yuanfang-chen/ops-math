@@ -64,7 +64,15 @@ TEST_F(real_test, test_case_complex32) {
         input_data[i] = (static_cast<int32_t>(imag_bits) << 16) | real_bits;
     }
 
-    memcpy(x, input_data.data(), x_size);
+    errno_t ret = memcpy_s(x, x_size, input_data.data(), x_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for input data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     // Prepare tiling data
     RealTilingData tilingData;
@@ -75,7 +83,15 @@ TEST_F(real_test, test_case_complex32) {
     tilingData.formerLength = totalLength;
     tilingData.tailLength = totalLength;
 
-    memcpy(tiling, &tilingData, tiling_data_size);
+    ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for tiling data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     auto real_kernel = [](GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
         ::real(x, y, workspace, tiling);
@@ -87,7 +103,10 @@ TEST_F(real_test, test_case_complex32) {
 
     // Verify output
     std::vector<half> output_data(totalLength);
-    memcpy(output_data.data(), y, y_size);
+    ret = memcpy_s(output_data.data(), y_size, y, y_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for output data, ret=" << ret << std::endl;
+    }
 
     std::cout << "Test complex32 -> float16:" << std::endl;
     for (uint32_t i = 0; i < totalLength; i++) {
@@ -125,7 +144,15 @@ TEST_F(real_test, test_case_complex64) {
         input_data[i] = complex64(i + 0.5, i * 2.0);
     }
 
-    memcpy(x, input_data.data(), x_size);
+    errno_t ret = memcpy_s(x, x_size, input_data.data(), x_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for input data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     // Prepare tiling data
     RealTilingData tilingData;
@@ -136,7 +163,15 @@ TEST_F(real_test, test_case_complex64) {
     tilingData.formerLength = totalLength;
     tilingData.tailLength = totalLength;
 
-    memcpy(tiling, &tilingData, tiling_data_size);
+    ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for tiling data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     auto real_kernel = [](GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
         ::real(x, y, workspace, tiling);
@@ -148,7 +183,10 @@ TEST_F(real_test, test_case_complex64) {
 
     // Verify output
     std::vector<float> output_data(totalLength);
-    memcpy(output_data.data(), y, y_size);
+    ret = memcpy_s(output_data.data(), y_size, y, y_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for output data, ret=" << ret << std::endl;
+    }
 
     std::cout << "Test complex64 -> float:" << std::endl;
     for (uint32_t i = 0; i < totalLength; i++) {
@@ -185,7 +223,15 @@ TEST_F(real_test, test_case_complex128) {
         input_data[i] = complex128(i + 0.5, i * 2.0);
     }
 
-    memcpy(x, input_data.data(), x_size);
+    errno_t ret = memcpy_s(x, x_size, input_data.data(), x_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for input data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     // Prepare tiling data
     RealTilingData tilingData;
@@ -196,7 +242,15 @@ TEST_F(real_test, test_case_complex128) {
     tilingData.formerLength = totalLength;
     tilingData.tailLength = totalLength;
 
-    memcpy(tiling, &tilingData, tiling_data_size);
+    ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for tiling data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     auto real_kernel = [](GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
         ::real(x, y, workspace, tiling);
@@ -208,7 +262,10 @@ TEST_F(real_test, test_case_complex128) {
 
     // Verify output
     std::vector<double> output_data(totalLength);
-    memcpy(output_data.data(), y, y_size);
+    ret = memcpy_s(output_data.data(), y_size, y, y_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for output data, ret=" << ret << std::endl;
+    }
 
     std::cout << "Test complex128 -> double:" << std::endl;
     for (uint32_t i = 0; i < totalLength; i++) {
@@ -245,7 +302,15 @@ TEST_F(real_test, test_case_float16) {
         input_data[i] = static_cast<half>(i + 0.5f);
     }
 
-    memcpy(x, input_data.data(), x_size);
+    errno_t ret = memcpy_s(x, x_size, input_data.data(), x_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for input data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     // Prepare tiling data
     RealTilingData tilingData;
@@ -256,7 +321,15 @@ TEST_F(real_test, test_case_float16) {
     tilingData.formerLength = totalLength;
     tilingData.tailLength = totalLength;
 
-    memcpy(tiling, &tilingData, tiling_data_size);
+    ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for tiling data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     auto real_kernel = [](GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
         ::real(x, y, workspace, tiling);
@@ -268,7 +341,10 @@ TEST_F(real_test, test_case_float16) {
 
     // Verify output
     std::vector<half> output_data(totalLength);
-    memcpy(output_data.data(), y, y_size);
+    ret = memcpy_s(output_data.data(), y_size, y, y_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for output data, ret=" << ret << std::endl;
+    }
 
     std::cout << "Test float16 -> float16 (identity):" << std::endl;
     for (uint32_t i = 0; i < totalLength; i++) {
@@ -305,7 +381,15 @@ TEST_F(real_test, test_case_float) {
         input_data[i] = i + 0.5f;
     }
 
-    memcpy(x, input_data.data(), x_size);
+    errno_t ret = memcpy_s(x, x_size, input_data.data(), x_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for input data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     // Prepare tiling data
     RealTilingData tilingData;
@@ -316,7 +400,15 @@ TEST_F(real_test, test_case_float) {
     tilingData.formerLength = totalLength;
     tilingData.tailLength = totalLength;
 
-    memcpy(tiling, &tilingData, tiling_data_size);
+    ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for tiling data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     auto real_kernel = [](GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
         ::real(x, y, workspace, tiling);
@@ -328,7 +420,10 @@ TEST_F(real_test, test_case_float) {
 
     // Verify output
     std::vector<float> output_data(totalLength);
-    memcpy(output_data.data(), y, y_size);
+    ret = memcpy_s(output_data.data(), y_size, y, y_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for output data, ret=" << ret << std::endl;
+    }
 
     std::cout << "Test float -> float (identity):" << std::endl;
     for (uint32_t i = 0; i < totalLength; i++) {
@@ -365,7 +460,15 @@ TEST_F(real_test, test_case_large_complex64) {
         input_data[i] = complex64(i * 0.1, i * 0.2);
     }
 
-    memcpy(x, input_data.data(), x_size);
+    errno_t ret = memcpy_s(x, x_size, input_data.data(), x_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for input data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     // Prepare tiling data with multi-core
     RealTilingData tilingData;
@@ -376,7 +479,15 @@ TEST_F(real_test, test_case_large_complex64) {
     tilingData.formerLength = 512;
     tilingData.tailLength = 0;
 
-    memcpy(tiling, &tilingData, tiling_data_size);
+    ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for tiling data, ret=" << ret << std::endl;
+        AscendC::GmFree(x);
+        AscendC::GmFree(y);
+        AscendC::GmFree(workspace);
+        AscendC::GmFree(tiling);
+        return;
+    }
 
     auto real_kernel = [](GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
         ::real(x, y, workspace, tiling);
@@ -388,7 +499,10 @@ TEST_F(real_test, test_case_large_complex64) {
 
     // Verify some samples
     std::vector<float> output_data(totalLength);
-    memcpy(output_data.data(), y, y_size);
+    ret = memcpy_s(output_data.data(), y_size, y, y_size);
+    if (ret != EOK) {
+        std::cout << "memcpy_s failed for output data, ret=" << ret << std::endl;
+    }
 
     std::cout << "Test large complex64 -> float (1024 elements):" << std::endl;
     for (uint32_t i = 0; i < 10; i++) {
