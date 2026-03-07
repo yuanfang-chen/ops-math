@@ -14,7 +14,6 @@
 ## 功能说明
 
 - **算子功能**：对输入 tensor 进行常量填充。
-- **设计特点**：PadV2 是 PadV3 的轻量级封装算子，完全复用 PadV3 的 Tiling 和 Kernel 实现。
 - **示例**：
 
   ```
@@ -79,7 +78,7 @@
 - 每一行 [left, right] 表示对应维度的填充数量
   - left: 在该维度的开头填充的元素数
   - right: 在该维度的末尾填充的元素数
-- 填充值可以为：
+- paddings的值可以为：
   - 正数：表示填充
   - 负数：表示 slice（裁剪）
   - 零：表示不填充
@@ -101,43 +100,11 @@ y.shape[d] = x.shape[d] + paddings[d][0] + paddings[d][1]
    - x、constant_values、y 必须使用相同的数据类型
    - paddings 必须使用 INT32 或 INT64
 
-3. **shape 约束**：
-   - 输出 shape 的每个维度必须非负
-   - constant_values 必须是标量 tensor（shape=[1]）
-
-4. **填充约束**：
+3. **填充约束**：
    - 负填充（slice）时，输出 shape = x.shape[d] + left + right >= 0
-
-## 实现说明
-
-### 设计方案
-
-PadV2 作为 PadV3 的轻量级封装算子：
-
-- **Tiling 层**：直接使用 PadV3 的 PadACTiling 类
-- **Kernel 层**：include PadV3 的头文件，调用 PadV3 的 Launch 函数
-- **InferShape 层**：参考 PadV3 实现，简化处理（无属性）
-
-### 与 PadV3 的关系
-
-| 特性 | PadV2 | PadV3 |
-|------|-------|-------|
-| 输入 x | ✓ | ✓ |
-| 输入 paddings | ✓ | ✓ |
-| 输入 constant_values | **必需** | **可选** |
-| 属性 mode | ✗ | constant（默认） |
-| 属性 paddings_contiguous | ✗ | true（默认） |
-
-**关键差异**：constant_values 在 PadV2 中是必需输入，在 PadV3 中是可选输入。
 
 ## 调用说明
 
-| 调用方式 | 调用样例 | 说明 |
-|----|----|----|
-| aclnn 调用 | [test_aclnn_padv2](./examples/test_aclnn_padv2.cpp) | 通过 aclnnPadV2 接口方式调用 PadV2 算子 |
-
-## 参考文档
-
-- [详细设计文档](./docs/DESIGN_DOC.md)
-- [测试设计文档](./docs/TEST_DESIGN.md)
-- [开发日志](./DEV_LOG.md)
+| 调用方式　 | 调用样例　　　　　　　　　　　　　　　　　　　　　　　　| 说明　　　　　　　　　　　　　　　　　　　　　　　　　　　　　 |
+| ------------| ---------------------------------------------------------| ----------------------------------------------------------------|
+| aclnn 调用 | [test_geir_pad_v2.cpp](./examples/test_geir_pad_v2.cpp) | 通过 [算子IR](op_graph/pad_v2_proto.h) 接口方式调用 PadV2 算子 |
