@@ -29,15 +29,15 @@ MyApplyAdamw 实现 **AdamW 优化器** 的参数更新逻辑，是深度学习�
 
 对于参数 θ 在第 t 步的更新：
 
-#### Step 1: 权重衰减（解耦机制）
-```
-θ_t = θ_{t-1} - γ * λ * θ_{t-1}
-```
-
-#### Step 2: 动量更新
+#### Step 1: 动量更新
 ```
 m_t = β_1 * m_{t-1} + (1 - β_1) * g_t
 v_t = β_2 * v_{t-1} + (1 - β_2) * g_t^2
+```
+
+#### Step 2: 权重衰减（解耦机制）
+```
+θ_t = θ_{t-1} - γ * λ * θ_{t-1}
 ```
 
 #### Step 3: 偏差修正
@@ -59,6 +59,8 @@ step_size = γ / (1 - β_1^t)
 - β_2 (beta2)：二阶动量衰减系数，通常 0.999
 - ε (epsilon)：数值稳定性项，防止除零，通常 1e-8
 - t (step)：当前训练步数
+
+**注意**：动量更新和权重衰减在数学上是独立的操作，顺序不影响最终结果。实际实现中先进行动量更新，再进行权重衰减。
 
 ### 1.3 算子类别
 
@@ -240,9 +242,11 @@ Tiling:
 | `(1 - beta2) * grad^2` | `Muls(tmp5, tmp3, 1 - beta2, tileLength)` | 标量乘法 |
 | `exp_avg_sq = beta2*v + (1-beta2)*g^2` | `Add(expAvgSqLocal, tmp4, tmp5, tileLength)` | 逐元素加法 |
 | **偏差修正** | | |
-| `1 / (1 - beta1^step)` | Host 侧计算 `stepSize` | 标量计算 |
-| `1 / (1 - beta2^step)` | Host 侧计算 `biasCorrection2` | 标量计算 |
-| `exp_avg_sq / biasCorrection2` | `Muls(tmp6, expAvgSqLocal, 1/biasCorrection2, tileLength)` | 标量乘法 |
+| `1 / (1 - beta1^step)` | Host 侧计算 `invBiasCorrection1` | 标量计算 |
+| `1 / (1 - beta2^step)` | Host 侧计算 `invBiasCorrection2` | 标量计算 |
+| `step_size = lr / (1 - beta1^step)` | Host 侧计算 `stepSize` | 标量计算 |
+| `exp_avg_hat = exp_avg * invBiasCorrection1` | `Muls(tmp, expAvgLocal, invBiasCorrection1, tileLength)` | 标量乘法 |
+| `exp_avg_sq_hat = exp_avg_sq * invBiasCorrection2` | `Muls(tmp, expAvgSqLocal, invBiasCorrection2, tileLength)` | 标量乘法 |
 | **参数更新** | | |
 | `sqrt(exp_avg_sq_hat)` | `Sqrt(tmp7, tmp6, tileLength)` | 逐元素开方 |
 | `sqrt(v_hat) + eps` | `Adds(tmp8, tmp7, eps, tileLength)` | 标量加法 |
@@ -338,43 +342,30 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context) {
     
     // 2. 获取输入信息
     auto inputShape = context->GetInputShape(0)->GetStorageShape();
-    int64_t totalLength = inputShape.GetShapeSize();
+    int64_t totalNum = inputShape.GetShapeSize();
     
     // 3. 计算多核切分
-    int64_t minElementsPerCore = 1024;  // 最小元素数
-    int64_t blockDim = std::min(coreNum, totalLength / minElementsPerCore);
-    blockDim = std::max(blockDim, 1L);
+    int64_t blockFactor = Ops::Base::CeilDiv(totalNum, coreNum);
+    int64_t usedCoreNum = Ops::Base::CeilDiv(totalNum, blockFactor);
     
     // 4. 计算 UB 切分
-    int64_t elementsPerCore = (totalLength + blockDim - 1) / blockDim;
-    
-    // 计算每个数据类型的字节数
     auto dtype = context->GetInputDesc(0)->GetDataType();
     int64_t typeSize = (dtype == ge::DT_FLOAT) ? 4 : 2;  // FP32=4, FP16/BF16=2
     
     // FP16/BF16 需要额外的 FP32 buffer
-    int64_t fp32Multiplier = (dtype == ge::DT_FLOAT) ? 1 : 2;
+    int64_t bufferNum = (dtype == ge::DT_FLOAT) ? 24 : 28;
     
-    // UB 空间分配（考虑 Double Buffer）
-    // 4个输入队列 + 4个输出队列 + 10个临时 buffer
-    // 总共需要: (4 * 2 + 10) * tileLength * typeSize * fp32Multiplier
-    int64_t bufferCount = 18;  // 8 (in/out queues) + 10 (temp buffers)
-    int64_t overheadBytes = 32 * 1024;  // 预留 32KB
-    int64_t availableUbSize = ubSize - overheadBytes;
-    
-    int64_t tileLength = availableUbSize / (bufferCount * typeSize * fp32Multiplier);
-    tileLength = std::min(tileLength, elementsPerCore);
-    tileLength = (tileLength / 8) * 8;  // 8 元素对齐
-    
-    int64_t tileNum = (elementsPerCore + tileLength - 1) / tileLength;
+    int64_t ubCanUse = static_cast<int64_t>(ubSize);
+    int64_t ubBlockSize = Ops::Base::GetUbBlockSize(context);
+    int64_t ubFactor = Ops::Base::FloorAlign(
+        Ops::Base::FloorDiv((ubCanUse / typeSize), bufferNum),
+        ubBlockSize);
     
     // 5. 设置 TilingData
     auto tiling = context->GetTilingData<MyApplyAdamwTilingData>();
-    tiling->totalLength = totalLength;
-    tiling->blockDim = blockDim;
-    tiling->tileNum = tileNum;
-    tiling->tileLength = tileLength;
-    tiling->elementsPerCore = elementsPerCore;
+    tiling->totalNum = totalNum;
+    tiling->blockFactor = blockFactor;
+    tiling->ubFactor = ubFactor;
     
     // 6. 设置标量参数（Host 侧预计算）
     float lr = GetAttrFloat(context, "learning_rate", 1e-3f);
@@ -388,6 +379,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context) {
     float biasCorrection1 = 1.0f - std::pow(beta1, step);
     float biasCorrection2 = 1.0f - std::pow(beta2, step);
     float stepSize = lr / biasCorrection1;
+    float invBiasCorrection1 = 1.0f / biasCorrection1;
     float invBiasCorrection2 = 1.0f / biasCorrection2;
     
     tiling->lr = lr;
@@ -396,10 +388,22 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context) {
     tiling->eps = eps;
     tiling->wd = wd;
     tiling->stepSize = stepSize;
+    tiling->invBiasCorrection1 = invBiasCorrection1;
     tiling->invBiasCorrection2 = invBiasCorrection2;
     
     // 7. 设置 BlockDim
-    context->SetBlockDim(blockDim);
+    context->SetBlockDim(usedCoreNum);
+    
+    // 8. 设置 TilingKey（根据 dtype）
+    uint64_t tilingKey = 0;
+    if (dtype == ge::DT_FLOAT) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
+    } else if (dtype == ge::DT_FLOAT16) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
+    } else if (dtype == ge::DT_BF16) {
+        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
+    }
+    context->SetTilingKey(tilingKey);
     
     return ge::GRAPH_SUCCESS;
 }
@@ -412,27 +416,24 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context) {
 | Buffer 类型 | 数量 | 深度 | 单个大小 | 总大小 |
 |------------|------|------|---------|--------|
 | `TQue<VECIN>` (输入) | 4 | 2 | tileLength * 4B | 8 * tileLength * 4B |
-| `TQue<VECOUT>` (输出) | 4 | 2 | tileLength * 4B | 8 * tileLength * 4B |
+| `TQue<VECOUT>` (输出) | 3 | 2 | tileLength * 4B | 6 * tileLength * 4B |
 | `TBuf<VECCALC>` (临时) | 10 | 1 | tileLength * 4B | 10 * tileLength * 4B |
-| **总计** | - | - | - | **26 * tileLength * 4B** |
+| **总计** | - | - | - | **24 * tileLength * 4B** |
 
-**计算 tileLength**：
-```
-tileLength = (1.5MB - 32KB) / (26 * 4B)
-           = 1474560 / 104
-           = 14,178 元素
-```
+**注意**：实际实现中输出队列仅 3 个（var、exp_avg、exp_avg_sq），因为 grad 不需要输出。
 
-**实际 tileLength**：
-- 取 2 的幂次或 8 的倍数，便于对齐
-- 建议：tileLength = 8192 (8K 元素)
-- 单核 tileNum = elementsPerCore / 8192
+**计算 ubFactor**：
+```
+ubFactor = (UB大小 - 预留空间) / (bufferCount * typeSize)
+         = (1.5MB - 32KB) / (24 * 4B)
+         = 1474560 / 96
+         = 15,360 元素
+```
 
 **FP16/BF16 模式**：
-- 需要额外的 FP32 buffer
-- bufferCount 增加到 26 * 2 = 52
-- tileLength = 1474560 / (52 * 4) = 7,089 元素
-- 建议：tileLength = 4096 (4K 元素)
+- 需要额外的 FP32 buffer（4个）
+- bufferCount 增加到 24 + 4 = 28
+- ubFactor = 1474560 / (28 * 4) = 13,168 元素
 
 ### 3.4 内存管理策略
 
@@ -488,8 +489,7 @@ private:
     
     // Tiling 参数
     int64_t blockLength;
-    int64_t tileNum;
-    int64_t tileLength;
+    int64_t ubLength;
     
     // 标量参数
     float lr;
@@ -498,6 +498,7 @@ private:
     float eps;
     float wd;
     float stepSize;
+    float invBiasCorrection1;
     float invBiasCorrection2;
 };
 ```
@@ -515,9 +516,12 @@ __aicore__ inline void MyApplyAdamwKernel<T>::Init(
     GET_TILING_DATA_WITH_STRUCT(MyApplyAdamwTilingData, tilingData, tiling);
     
     int64_t blockIdx = AscendC::GetBlockIdx();
-    blockLength = tilingData.elementsPerCore;
-    tileNum = tilingData.tileNum;
-    tileLength = tilingData.tileLength;
+    blockLength = tilingData.blockFactor;
+    ubLength = tilingData.ubFactor;
+    
+    // 计算当前核实际处理的元素数（处理尾核）
+    int64_t remainderLength = tilingData.totalNum - tilingData.blockFactor * blockIdx;
+    blockLength = (remainderLength > tilingData.blockFactor) ? tilingData.blockFactor : remainderLength;
     
     // 标量参数
     lr = tilingData.lr;
@@ -526,6 +530,7 @@ __aicore__ inline void MyApplyAdamwKernel<T>::Init(
     eps = tilingData.eps;
     wd = tilingData.wd;
     stepSize = tilingData.stepSize;
+    invBiasCorrection1 = tilingData.invBiasCorrection1;
     invBiasCorrection2 = tilingData.invBiasCorrection2;
     
     // 2. 初始化 GM 地址（偏移到当前核的数据）
@@ -537,34 +542,34 @@ __aicore__ inline void MyApplyAdamwKernel<T>::Init(
     
     // 3. 初始化队列和 buffer
     // 输入队列（Double Buffer）
-    pipe.InitBuffer(inQueueVar, 2, tileLength * sizeof(T));
-    pipe.InitBuffer(inQueueGrad, 2, tileLength * sizeof(T));
-    pipe.InitBuffer(inQueueExpAvg, 2, tileLength * sizeof(T));
-    pipe.InitBuffer(inQueueExpAvgSq, 2, tileLength * sizeof(T));
+    pipe.InitBuffer(inQueueVar, 2, ubLength * sizeof(T));
+    pipe.InitBuffer(inQueueGrad, 2, ubLength * sizeof(T));
+    pipe.InitBuffer(inQueueExpAvg, 2, ubLength * sizeof(T));
+    pipe.InitBuffer(inQueueExpAvgSq, 2, ubLength * sizeof(T));
     
     // 输出队列（Double Buffer）
-    pipe.InitBuffer(outQueueVar, 2, tileLength * sizeof(T));
-    pipe.InitBuffer(outQueueExpAvg, 2, tileLength * sizeof(T));
-    pipe.InitBuffer(outQueueExpAvgSq, 2, tileLength * sizeof(T));
+    pipe.InitBuffer(outQueueVar, 2, ubLength * sizeof(T));
+    pipe.InitBuffer(outQueueExpAvg, 2, ubLength * sizeof(T));
+    pipe.InitBuffer(outQueueExpAvgSq, 2, ubLength * sizeof(T));
     
     // 临时 buffer（单 buffer）
-    pipe.InitBuffer(tmpBuf1, tileLength * sizeof(T));
-    pipe.InitBuffer(tmpBuf2, tileLength * sizeof(T));
-    pipe.InitBuffer(tmpBuf3, tileLength * sizeof(T));
-    pipe.InitBuffer(tmpBuf4, tileLength * sizeof(T));
-    pipe.InitBuffer(tmpBuf5, tileLength * sizeof(T));
-    pipe.InitBuffer(tmpBuf6, tileLength * sizeof(T));
-    pipe.InitBuffer(tmpBuf7, tileLength * sizeof(T));
-    pipe.InitBuffer(tmpBuf8, tileLength * sizeof(T));
-    pipe.InitBuffer(tmpBuf9, tileLength * sizeof(T));
-    pipe.InitBuffer(tmpBuf10, tileLength * sizeof(T));
+    pipe.InitBuffer(tmpBuf1, ubLength * sizeof(float));
+    pipe.InitBuffer(tmpBuf2, ubLength * sizeof(float));
+    pipe.InitBuffer(tmpBuf3, ubLength * sizeof(float));
+    pipe.InitBuffer(tmpBuf4, ubLength * sizeof(float));
+    pipe.InitBuffer(tmpBuf5, ubLength * sizeof(float));
+    pipe.InitBuffer(tmpBuf6, ubLength * sizeof(float));
+    pipe.InitBuffer(tmpBuf7, ubLength * sizeof(float));
+    pipe.InitBuffer(tmpBuf8, ubLength * sizeof(float));
+    pipe.InitBuffer(tmpBuf9, ubLength * sizeof(float));
+    pipe.InitBuffer(tmpBuf10, ubLength * sizeof(float));
     
     // FP16/BF16 专用：FP32 buffer
     if constexpr (!std::is_same_v<T, float>) {
-        pipe.InitBuffer(fp32BufVar, tileLength * sizeof(float));
-        pipe.InitBuffer(fp32BufGrad, tileLength * sizeof(float));
-        pipe.InitBuffer(fp32BufExpAvg, tileLength * sizeof(float));
-        pipe.InitBuffer(fp32BufExpAvgSq, tileLength * sizeof(float));
+        pipe.InitBuffer(fp32BufVar, ubLength * sizeof(float));
+        pipe.InitBuffer(fp32BufGrad, ubLength * sizeof(float));
+        pipe.InitBuffer(fp32BufExpAvg, ubLength * sizeof(float));
+        pipe.InitBuffer(fp32BufExpAvgSq, ubLength * sizeof(float));
     }
 }
 ```
@@ -624,11 +629,9 @@ ASCENDC_TPL_SEL(
 // op_kernel/my_apply_adamw_tiling_data.h
 struct MyApplyAdamwTilingData {
     // 数据切分参数
-    int64_t totalLength;        // 总元素数
-    int64_t blockDim;           // 核数
-    int64_t tileNum;            // 每核 tile 数
-    int64_t tileLength;         // 每个 tile 元素数
-    int64_t elementsPerCore;    // 每核元素数
+    int64_t totalNum;           // 总元素数
+    int64_t blockFactor;        // 每核处理的元素数
+    int64_t ubFactor;           // 每次 UB 处理的元素数
     
     // 标量参数（Host 侧预计算）
     float lr;                   // 学习率
@@ -637,6 +640,7 @@ struct MyApplyAdamwTilingData {
     float eps;                  // 数值稳定性项
     float wd;                   // 权重衰减
     float stepSize;             // lr / (1 - beta1^step)
+    float invBiasCorrection1;   // 1 / (1 - beta1^step)
     float invBiasCorrection2;   // 1 / (1 - beta2^step)
 };
 ```
@@ -987,8 +991,47 @@ A：
 
 ---
 
-**文档版本**：v1.0  
+### 10.3 实现与设计差异说明
+
+**Q1：为什么实际实现的计算顺序与部分资料不同？**
+
+A：AdamW 的动量更新和权重衰减在数学上是独立的操作，顺序不影响最终结果。实际实现采用：动量更新 → 权重衰减 → 偏差修正 → 参数更新，这样更符合代码逻辑的清晰性。
+
+**Q2：为什么 TilingData 字段名与设计初稿不同？**
+
+A：实际实现采用了更简洁的字段名：
+- `totalNum` 替代 `totalLength` - 更符合元素计数语义
+- `blockFactor` 替代 `elementsPerCore` - 表示每核处理因子
+- `ubFactor` 替代 `tileLength` - 表示 UB 处理因子
+
+**Q3：为什么需要两个偏差修正系数？**
+
+A：实际实现中计算了 `invBiasCorrection1` 和 `invBiasCorrection2`：
+- `invBiasCorrection1 = 1 / (1 - beta1^step)` - 用于修正一阶动量
+- `invBiasCorrection2 = 1 / (1 - beta2^step)` - 用于修正二阶动量
+- `stepSize = lr * invBiasCorrection1` - 学习率修正
+
+这样避免在 Kernel 中进行除法操作，提高性能。
+
+**Q4：Buffer 数量为什么是 24/28？**
+
+A：实际计算如下：
+- FP32 模式：4输入队列×2 + 3输出队列×2 + 10临时buffer = 24
+- FP16/BF16 模式：24 + 4个FP32转换buffer = 28
+
+设计初稿误算为 18/52，实际输出队列仅 3 个（grad 不需要输出）。
+
+**Q5：为什么临时 buffer 使用 FP32 类型？**
+
+A：即使输入是 FP16/BF16，临时计算 buffer 也使用 FP32 类型，原因：
+1. 提高数值稳定性，避免累加误差
+2. 统一 buffer 管理，简化代码
+3. FP16/BF16 模式下，会先将数据转换到 FP32 再计算
+
+---
+
+**文档版本**：v1.1  
 **创建时间**：2026-03-03  
-**最后更新**：2026-03-03  
+**最后更新**：2026-03-07  
 **作者**：CANNBot  
-**审核状态**：待审核
+**审核状态**：已更新（根据实际实现同步）

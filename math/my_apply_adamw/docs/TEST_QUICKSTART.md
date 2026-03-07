@@ -123,7 +123,7 @@ bash build.sh --ops=my_apply_adamw -u --ophost --soc=ascend910b
 # 进入 ST 测试目录
 cd /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adamw/tests/st/aclnn
 
-# Mock 模式（无需 NPU，快速验证）
+# Mock 模式（无需 NPU，快速验证，只在初次使用，复验需要使用真实模式）
 bash run.sh
 
 # 真实模式（需要 NPU）
