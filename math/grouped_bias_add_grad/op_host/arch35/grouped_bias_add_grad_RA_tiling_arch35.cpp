@@ -229,7 +229,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutHTiling()
 
     // 计算UB空间分配
     // 减去预留空间后，分配给: groupIdx[G] + output[G,H] + 剩余/2 (double buffer)
-    int64_t availableUb = ubSize_ - cacheLineSize_;
+    int64_t availableUb = ubSize_ - cacheLineSize_ - TEMP_BUF_SIZE;
 
     // groupIdx空间: G * sizeof(groupIdxType), 32B对齐
     int64_t groupedIdxSize = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
@@ -252,6 +252,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutHTiling()
     cutHTilingData_.useUbSize = useUbSize;
     cutHTilingData_.groupedIdxSize = groupedIdxSize;
     cutHTilingData_.outputSize = outputSize;
+    cutHTilingData_.useTempBuf = TEMP_BUF_SIZE;
     cutHTilingData_.groupIdxType = static_cast<bool>(groupIdxType_);
 
     OP_LOGD(
@@ -284,7 +285,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutGTiling()
     usedCoreNum_ = effectiveCoreNum;
 
     // 计算UB空间分配 (与模版2类似)
-    int64_t availableUb = ubSize_ - cacheLineSize_;
+    int64_t availableUb = ubSize_ - cacheLineSize_ - TEMP_BUF_SIZE;
 
     int64_t hPerBlock = cacheLineSize_ / computeTypeSize;
 
@@ -319,6 +320,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutGTiling()
     cutGTilingData_.useUbSize = useUbSize;
     cutGTilingData_.groupedIdxSize = groupedIdxSize;
     cutGTilingData_.outputSize = outputSize;
+    cutGTilingData_.useTempBuf = TEMP_BUF_SIZE;
 
     OP_LOGD(
         context_,
@@ -384,6 +386,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
         tilingData->groupedIdxSize = cutHTilingData_.groupedIdxSize;
         tilingData->outputSize = cutHTilingData_.outputSize;
         tilingData->groupIdxType = cutHTilingData_.groupIdxType;
+        tilingData->useTempBuf = cutHTilingData_.useTempBuf;
     } else if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::CUT_G_MODE) {
         auto* tilingData = context_->GetTilingData<GroupedBiasAddGradCutGTilingData>();
         OP_CHECK_NULL_WITH_CONTEXT(context_, tilingData);
@@ -399,6 +402,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
         tilingData->groupedIdxSize = cutGTilingData_.groupedIdxSize;
         tilingData->outputSize = cutGTilingData_.outputSize;
         tilingData->groupIdxType = cutGTilingData_.groupIdxType;
+        tilingData->useTempBuf = cutGTilingData_.useTempBuf;
     }
     // REDUCE_SUM_3D mode: placeholder, no tiling data to save yet
 
@@ -427,6 +431,7 @@ void GroupedBiasAddGradTilingArch35::PrintTilingInfo() const
         OP_LOGI(context_, "groupedIdxSize %ld", cutHTilingData_.groupedIdxSize);
         OP_LOGI(context_, "outputSize %ld", cutHTilingData_.outputSize);
         OP_LOGI(context_, "groupIdxType %d", cutHTilingData_.groupIdxType);
+        OP_LOGI(context_, "useTempBuf %d", cutHTilingData_.useTempBuf);
     } else if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::CUT_G_MODE) {
         OP_LOGI(context_, "cutGDim %ld", cutGTilingData_.cutGDim);
         OP_LOGI(context_, "cutHDim %ld", cutGTilingData_.cutHDim);
@@ -440,6 +445,7 @@ void GroupedBiasAddGradTilingArch35::PrintTilingInfo() const
         OP_LOGI(context_, "groupedIdxSize %ld", cutGTilingData_.groupedIdxSize);
         OP_LOGI(context_, "outputSize %ld", cutGTilingData_.outputSize);
         OP_LOGI(context_, "groupIdxType %d", cutGTilingData_.groupIdxType);
+        OP_LOGI(context_, "useTempBuf %d", cutHTilingData_.useTempBuf);
     }
 }
 
