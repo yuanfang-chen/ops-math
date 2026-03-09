@@ -30,34 +30,109 @@
   - aclnnLog2：需新建一个输出张量对象存储计算结果。
   - aclnnInplaceLog2：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 
-- 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnLog2GetWorkspaceSize”或者“aclnnInplaceLog2GetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnLog2”或者“aclnnInplaceLog2”接口执行计算。
+- 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用"aclnnLog2GetWorkspaceSize"或者"aclnnInplaceLog2GetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnLog2"或者"aclnnInplaceLog2"接口执行计算。
 
-  * `aclnnStatus aclnnLog2GetWorkspaceSize(const aclTensor *self, const aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-  * `aclnnStatus aclnnLog2(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
-  * `aclnnStatus aclnnInplaceLog2GetWorkspaceSize(const aclTensor *selfRef, uint64_t *workspaceSize, aclOpExecutor **executor)`
-  * `aclnnStatus aclnnInplaceLog2(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```Cpp
+aclnnStatus aclnnLog2GetWorkspaceSize(const aclTensor*          self,
+                                      const aclTensor*          out,
+                                      uint64_t*                 workspaceSize,
+                                      aclOpExecutor**           executor)
+aclnnStatus aclnnLog2(void*                                     workspace,
+                      uint64_t                                  workspaceSize,
+                      aclOpExecutor*                            executor,
+                      aclrtStream                               stream)
+aclnnStatus aclnnInplaceLog2GetWorkspaceSize(const aclTensor*   selfRef,
+                                             uint64_t*          workspaceSize,
+                                             aclOpExecutor**    executor)
+aclnnStatus aclnnInplaceLog2(void*                              workspace,
+                             uint64_t                           workspaceSize,
+                             aclOpExecutor*                     executor,
+                             aclrtStream                        stream)
+```
 
 ## aclnnLog2GetWorkspaceSize
 
 - **参数说明：**
 
-  - self（aclTensor*，计算输入）：Device侧的aclTensor，支持1维~8维。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16、FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128。
-  - out（aclTensor*，计算输出）：Device侧的aclTensor，支持1维~8维。当self是复数时，out必须是复数。[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持BFLOAT16、FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128。
-  - workspaceSize（uint64_t*，出参）：返回需要在Device侧申请的workspace大小。
-  - executor（aclOpExecutor**，出参）：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
+  <col style="width: 150px">
+  <col style="width: 100px">
+  <col style="width: 300px">
+  <col style="width: 200px">
+  <col style="width: 250px">
+  <col style="width: 150px">
+  <col style="width: 150px">
+  <col style="width: 255px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>计算输入。</td>
+      <td>当self是复数时，out必须是复数。</td>
+      <td>
+        <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：INT8、INT16、INT32、INT64、UINT8、BOOL、BFLOAT16、FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128
+      </td>
+      <td>ND</td>
+      <td>1维~8维</td>
+      <td>支持</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>计算输出。</td>
+      <td>-</td>
+      <td>
+        <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：BFLOAT16、FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128
+      </td>
+      <td>ND</td>
+      <td>1维~8维</td>
+      <td>支持</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>uint64_t*</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>aclOpExecutor**</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-  第一段接口完成入参校验，出现以下场景时报错：
+  第一段接口完成入参校验，出现如下场景时报错：
 
-  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 286px">
   <col style="width: 123px">
-  <col style="width: 740px">
+  <col style="width: 741px">
   </colgroup>
   <thead>
     <tr>
@@ -92,10 +167,10 @@
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
   <col style="width: 167px">
   <col style="width: 134px">
-  <col style="width: 848px">
+  <col style="width: 850px">
   </colgroup>
   <thead>
     <tr>
@@ -135,21 +210,73 @@
 
 - **参数说明：**
 
-  - selfRef(aclTensor*,计算输入|计算输出)：输入输出tensor，支持1维~8维，即公式中的self与out。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，selfRef也是输出结果。
-    -<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持BFLOAT16、FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128。
-  - workspaceSize（uint64_t*，出参）：返回需要在Device侧申请的workspace大小。
-  - executor（aclOpExecutor**，出参）：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
+  <col style="width: 150px">
+  <col style="width: 100px">
+  <col style="width: 300px">
+  <col style="width: 200px">
+  <col style="width: 250px">
+  <col style="width: 150px">
+  <col style="width: 150px">
+  <col style="width: 255px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>selfRef</td>
+      <td>输入/输出</td>
+      <td>输入输出tensor，即公式中的self与out，selfRef也是输出结果。</td>
+      <td>-</td>
+      <td>
+        <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：BFLOAT16、FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128
+      </td>
+      <td>ND</td>
+      <td>1维~8维</td>
+      <td>支持</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>uint64_t*</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>aclOpExecutor**</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
   aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-  第一段接口完成入参校验，出现以下场景时报错：
+  第一段接口完成入参校验，出现如下场景时报错：
 
-  <table style="undefined;table-layout: fixed; width: 1146px"><colgroup>
-  <col style="width: 285px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 286px">
   <col style="width: 123px">
-  <col style="width: 738px">
+  <col style="width: 741px">
   </colgroup>
   <thead>
     <tr>
@@ -178,10 +305,10 @@
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
   <col style="width: 167px">
   <col style="width: 134px">
-  <col style="width: 848px">
+  <col style="width: 850px">
   </colgroup>
   <thead>
     <tr>

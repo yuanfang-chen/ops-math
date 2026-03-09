@@ -1,5 +1,7 @@
 # aclnnKlDiv
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/kl_div_v2)
+
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
@@ -38,10 +40,26 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnKlDivGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnKlDiv”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用"aclnnKlDivGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnKlDiv"接口执行计算。
 
-* `aclnnStatus aclnnKlDivGetWorkspaceSize(const aclTensor *self, const aclTensor *target, int64_t reduction, bool logTarget, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-* `aclnnStatus aclnnKlDiv(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```Cpp
+aclnnStatus aclnnKlDivGetWorkspaceSize(
+  const aclTensor*   self,
+  const aclTensor*   target,
+  int64_t            reduction,
+  bool               logTarget,
+  aclTensor*         out,
+  uint64_t*          workspaceSize,
+  aclOpExecutor**    executor)
+```
+
+```Cpp
+aclnnStatus aclnnKlDiv(
+  void*              workspace,
+  uint64_t           workspaceSize,
+  aclOpExecutor*     executor,
+  aclrtStream        stream)
+```
 
 ## aclnnKlDivGetWorkspaceSize
 
@@ -183,12 +201,12 @@
 
 ## aclnnKlDiv
 
-- **参数说明**：
-  
-  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
-  <col style="width: 167px">
+- **参数说明：**
+
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 184px">
   <col style="width: 134px">
-  <col style="width: 848px">
+  <col style="width: 833px">
   </colgroup>
   <thead>
     <tr>
