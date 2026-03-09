@@ -25,7 +25,9 @@ namespace ge
  * If the input is already real, it will be returned unchanged.
 
  * @par Inputs:
- * input:A ND Tensor of type float16, float32.
+ * input:A ND Tensor of type complex32, complex64, float16, float32.
+ * - complex32: 2 * float16 (real, imag)
+ * - complex64: 2 * float32 (real, imag)
 
  * @par Attributes:
  * Tout: An optional type attr, mean the output dtype for outputs. Defaults to DT_FLOAT(float32). \n
@@ -40,7 +42,7 @@ REG_OP(Real)
     .INPUT(input, "TSrc")
     .OUTPUT(output, "Tout")
     .ATTR(Tout, Int, DT_FLOAT)
-    .DATATYPE(TSrc, TensorType({DT_FLOAT16, DT_FLOAT}))
+    .DATATYPE(TSrc, TensorType({DT_COMPLEX32, DT_COMPLEX64, DT_FLOAT16, DT_FLOAT}))
     .DATATYPE(Tout, TensorType({DT_FLOAT16, DT_FLOAT}))
     .OP_END_FACTORY_REG(Real)
 } // namespace ge

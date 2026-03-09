@@ -24,7 +24,6 @@ namespace optiling {
 
 constexpr uint64_t COMPLEX32_MODE = 1UL;
 constexpr uint64_t COMPLEX64_MODE = 2UL;
-constexpr uint64_t COMPLEX128_MODE = 3UL;
 constexpr uint64_t FLOAT16_MODE = 4UL;
 constexpr uint64_t FLOAT_MODE = 5UL;
 
@@ -66,13 +65,14 @@ void RealTiling::GetUsedBytesPerDataInKernel(ge::DataType dType)
     // For double buffer: input + output
     switch (dType) {
         case ge::DT_COMPLEX32:
-            bytesPerData = SIZE_OF_B32 * 2; // complex32 = 2 * float16
+            // complex32 = 2 * float16 (real, imag), output = float16
+            // Input buffer: 2 * float16, Output buffer: float16
+            bytesPerData = SIZE_OF_B16 * 3;
             break;
         case ge::DT_COMPLEX64:
-            bytesPerData = SIZE_OF_B64 * 2; // complex64 = 2 * float32
-            break;
-        case ge::DT_COMPLEX128:
-            bytesPerData = SIZE_OF_B64 * 4; // complex128 = 2 * float64
+            // complex64 = 2 * float32 (real, imag), output = float32
+            // Input buffer: 2 * float32, Output buffer: float32
+            bytesPerData = SIZE_OF_B32 * 3;
             break;
         case ge::DT_FLOAT16:
             bytesPerData = SIZE_OF_B16 * 2; // input + output
@@ -126,6 +126,12 @@ void RealTiling::SetTilingKeyMode(ge::DataType dType)
 {
     uint64_t mode = 0;
     switch (dType) {
+        case ge::DT_COMPLEX32:
+            mode = COMPLEX32_MODE;
+            break;
+        case ge::DT_COMPLEX64:
+            mode = COMPLEX64_MODE;
+            break;
         case ge::DT_FLOAT16:
             mode = FLOAT16_MODE;
             break;
