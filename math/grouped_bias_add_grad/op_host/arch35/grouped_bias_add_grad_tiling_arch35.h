@@ -33,6 +33,7 @@ constexpr int64_t ATTR_GROUP_IDX_TYPE_IDX = 0;
 constexpr int64_t ARA_DIM_NUM = 3;
 constexpr int64_t RA_DIM_NUM = 3;
 constexpr int64_t INPUT_MAX_GROUP = 2048;
+constexpr int64_t TEMP_BUF_SIZE = 4096;
 
 // Compile info for arch35
 struct GroupedBiasAddGradCompileInfoArch35 {
