@@ -275,10 +275,8 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::InitI
     LocalTensor<uint32_t> indexLocal, uint32_t baseOffset, uint32_t actualElem)
 {
     // Initialize index: baseOffset, baseOffset+1, ..., baseOffset+actualElem-1
-    PipeBarrier<PIPE_ALL>();
     LocalTensor<int32_t> tempIndexLocal = indexLocal.template ReinterpretCast<int32_t>();
     ArithProgression<int32_t>(tempIndexLocal, baseOffset, 1, actualElem);
-    PipeBarrier<PIPE_ALL>();
 }
 
 template <typename ValueType, typename IndexType, bool isDescend>
@@ -426,14 +424,17 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
                         
                         LocalTensor<ValueType> tempLocal = mergeInQueue0_.AllocTensor<ValueType>();
                         LoadBlockToUbByOffset(tempLocal, srcAddr, chunkSize);
+                        // PIPE_ALL required: same UB buffer accessed by both MTE2 (Load) and MTE3 (Copy)
+                        // Must wait for both engines to complete before next iteration reuses tempLocal
                         PipeBarrier<PIPE_ALL>();
-                        
+
                         DataCopyExtParams copyParams;
                         copyParams.blockCount = 1;
                         copyParams.blockLen = AscendC::GetSortLen<ValueType>(chunkSize) * sizeof(ValueType);
                         copyParams.srcStride = 0;
                         copyParams.dstStride = 0;
                         DataCopyPad(cacheGm_[dstAddr], tempLocal, copyParams);
+                        // PIPE_ALL required: ensure MTE3 completes before tempLocal is freed and reused
                         PipeBarrier<PIPE_ALL>();
                         
                         mergeInQueue0_.FreeTensor(tempLocal);
@@ -527,8 +528,10 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
 
         LoadBlockToUbByOffset(src0Local, src0Addr, loadCount0);
         LoadBlockToUbByOffset(src1Local, src1Addr, loadCount1);
-        
-        // Sync: Wait for GM->UB copy to complete before MrgSort
+
+        // PIPE_ALL required: src buffers accessed by MTE2 (Load) and will be read by V (MrgSort)
+        // dstLocal from previous iteration was written by MTE3, may overlap with current src
+        // Must ensure all DMA engines complete before MrgSort reads src and writes dst
         PipeBarrier<PIPE_ALL>();
 
         // Prepare MrgSort parameters
@@ -544,7 +547,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         MrgSortSrcList sortList(src0Local, src1Local, src0Local, src0Local);
 
         MrgSort<ValueType, true>(dstLocal, sortList, elementCountList, listSortedNums, validBit, 1);
-        PipeBarrier<PIPE_ALL>();
+        PipeBarrier<PIPE_V>();
 
         uint32_t mergedCount = listSortedNums[0] + listSortedNums[1];
         int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
@@ -556,7 +559,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
         DataCopyPad(cacheGm_[dstAddr], dstLocal, copyParams);
-        PipeBarrier<PIPE_ALL>();
+        PipeBarrier<PIPE_MTE3>();
 
         uint32_t sortLen0 = AscendC::GetSortLen<ValueType>(listSortedNums[0]);
         uint32_t sortLen1 = AscendC::GetSortLen<ValueType>(listSortedNums[1]);
@@ -580,6 +583,8 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
 
         LocalTensor<ValueType> srcLocal = mergeInQueue0_.AllocTensor<ValueType>();
         LoadBlockToUbByOffset(srcLocal, srcAddr, loadCount);
+        // PIPE_ALL required: srcLocal accessed by both MTE2 (Load) and MTE3 (Copy) in same iteration
+        // Loop reuses same queue buffer, must ensure no overlap between consecutive iterations
         PipeBarrier<PIPE_ALL>();
 
         uint32_t copyBlockLen = AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType);
@@ -590,7 +595,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
         DataCopyPad(cacheGm_[dstAddr], srcLocal, copyParams);
-        PipeBarrier<PIPE_ALL>();
+        PipeBarrier<PIPE_MTE3>();
 
         gmOffset0 += AscendC::GetSortLen<ValueType>(loadCount);
         remain0 -= loadCount;
@@ -606,6 +611,8 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
 
         LocalTensor<ValueType> srcLocal = mergeInQueue1_.AllocTensor<ValueType>();
         LoadBlockToUbByOffset(srcLocal, srcAddr, loadCount);
+        // PIPE_ALL required: srcLocal accessed by both MTE2 (Load) and MTE3 (Copy) in same iteration
+        // Loop reuses same queue buffer, must ensure no overlap between consecutive iterations
         PipeBarrier<PIPE_ALL>();
 
         uint32_t copyBlockLen = AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType);
@@ -616,7 +623,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
         DataCopyPad(cacheGm_[dstAddr], srcLocal, copyParams);
-        PipeBarrier<PIPE_ALL>();
+        PipeBarrier<PIPE_MTE3>();
 
         gmOffset1 += AscendC::GetSortLen<ValueType>(loadCount);
         remain1 -= loadCount;
