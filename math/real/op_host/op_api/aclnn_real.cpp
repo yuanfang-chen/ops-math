@@ -26,7 +26,7 @@ extern "C" {
 #endif
 
 static const std::initializer_list<DataType> ASCEND910B_DTYPE_SUPPORT_LIST = {
-  DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_COMPLEX32, DataType::DT_COMPLEX64
+  DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_COMPLEX32, DataType::DT_COMPLEX64, DataType::DT_COMPLEX128
 };
 
 static const std::initializer_list<DataType> OTHER_DTYPE_SUPPORT_LIST = {
@@ -35,8 +35,8 @@ static const std::initializer_list<DataType> OTHER_DTYPE_SUPPORT_LIST = {
 
 static const std::initializer_list<std::pair<DataType, DataType>> DTYPE_SUPPORT_LIST = {
     {DataType::DT_COMPLEX64, DataType::DT_FLOAT}, {DataType::DT_COMPLEX32, DataType::DT_FLOAT16},
-    {DataType::DT_COMPLEX128, DataType::DT_DOUBLE},
-    {DataType::DT_FLOAT16, DataType::DT_FLOAT16}, {DataType::DT_FLOAT, DataType::DT_FLOAT}
+    {DataType::DT_COMPLEX128, DataType::DT_DOUBLE}, {DataType::DT_FLOAT16, DataType::DT_FLOAT16},
+    {DataType::DT_FLOAT, DataType::DT_FLOAT}
 };
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
