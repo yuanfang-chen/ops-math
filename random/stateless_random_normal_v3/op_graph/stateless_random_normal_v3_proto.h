@@ -52,7 +52,7 @@ REG_OP(StatelessRandomNormalV3)
     .INPUT(alg, TensorType({DT_INT32}))
     .INPUT(mean, TensorType({DT_FLOAT}))
     .INPUT(stdev, TensorType({DT_FLOAT}))
-    .OUTPUT(y, TensorType({DT_FLOAT16, DT_BF16, DT_FLOAT, DT_DOUBLE}))
+    .OUTPUT(y, TensorType({DT_FLOAT16, DT_BF16, DT_FLOAT}))
     .ATTR(dtype, Type, DT_FLOAT)
     .OP_END_FACTORY_REG(StatelessRandomNormalV3)
 
