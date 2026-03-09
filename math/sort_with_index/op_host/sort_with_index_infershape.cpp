@@ -47,11 +47,11 @@ ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
 
     uint32_t xDimNum =  xShape->GetDimNum();
     for (int i = 0; i < xDimNum; i++) {
-        OP_LOGI(context->GetNodeName(), "input[x] dim value=[%u].", xShape->GetDim(i))
+        OP_LOGI(context->GetNodeName(), "input[x] dim value=[%u].", xShape->GetDim(i));
     }
     uint32_t indexDimNum =  indexShape->GetDimNum();
     for (int i = 0; i < indexDimNum; i++) {
-        OP_LOGI(context->GetNodeName(), "input[x] dim value=[%u].", indexShape->GetDim(i))
+        OP_LOGI(context->GetNodeName(), "input[x] dim value=[%u].", indexShape->GetDim(i));
     }
 
     OP_CHECK_IF((*xShape != *indexShape),
