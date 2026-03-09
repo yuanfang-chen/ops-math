@@ -53,7 +53,7 @@
       <td>axis</td>
       <td>输入</td>
       <td>用来作为排序标准的维度。</td>
-      <td>INT32</td>
+      <td>INT64</td>
       <td>-</td>
     </tr>
     <tr>
