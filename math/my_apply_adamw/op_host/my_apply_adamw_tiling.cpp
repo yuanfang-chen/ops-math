@@ -102,19 +102,19 @@ static ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& 
 
 // 获取标量参数
 static ge::graphStatus GetScalarParams(gert::TilingContext* context, 
-                                       float& lr, float& beta1, float& beta2,
-                                       float& eps, float& wd, int64_t& step)
+                                       double& lr, double& beta1, double& beta2,
+                                       double& eps, double& wd, int64_t& step)
 {
     // 获取属性
     auto attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
     
     // 获取 6 个标量参数
-    lr = *attrs->GetAttrPointer<float>(0);      // learning_rate
-    beta1 = *attrs->GetAttrPointer<float>(1);   // beta1
-    beta2 = *attrs->GetAttrPointer<float>(2);   // beta2
-    eps = *attrs->GetAttrPointer<float>(3);     // epsilon
-    wd = *attrs->GetAttrPointer<float>(4);      // weight_decay
+    lr = *attrs->GetAttrPointer<double>(0);      // learning_rate
+    beta1 = *attrs->GetAttrPointer<double>(1);   // beta1
+    beta2 = *attrs->GetAttrPointer<double>(2);   // beta2
+    eps = *attrs->GetAttrPointer<double>(3);     // epsilon
+    wd = *attrs->GetAttrPointer<double>(4);      // weight_decay
     step = *attrs->GetAttrPointer<int64_t>(5);  // step
     
     // 参数校验
@@ -156,7 +156,7 @@ static ge::graphStatus MyApplyAdamwTilingFunc(gert::TilingContext* context)
         return ge::GRAPH_FAILED);
     
     // 3、获取标量参数
-    float lr, beta1, beta2, eps, wd;
+    double lr, beta1, beta2, eps, wd;
     int64_t step;
     OP_CHECK_IF(
         GetScalarParams(context, lr, beta1, beta2, eps, wd, step) != ge::GRAPH_SUCCESS,
@@ -191,7 +191,8 @@ static ge::graphStatus MyApplyAdamwTilingFunc(gert::TilingContext* context)
     
     // UB 切分
     // FP16/BF16 需要额外的 FP32 buffer
-    int64_t typeSize = (dataType == ge::DT_FLOAT) ? TYPE_SIZE_FP32 : TYPE_SIZE_FP16;
+    // 注意：FP16/BF16 kernel 使用混合精度计算，临时buffer都是FP32，所以统一使用FP32大小计算
+    int64_t typeSize = TYPE_SIZE_FP32;  // 统一使用 FP32 大小
     int64_t bufferNum = (dataType == ge::DT_FLOAT) ? BUFFER_NUM_FP32 : BUFFER_NUM_FP16;
     
     int64_t ubCanUse = static_cast<int64_t>(ubSize);

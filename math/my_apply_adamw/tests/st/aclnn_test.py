@@ -14,9 +14,9 @@ MyApplyAdamw ST批量测试执行脚本
 
 import argparse
 import csv
+import os
 import subprocess
 import sys
-import os
 import json
 from datetime import datetime
 from pathlib import Path
@@ -164,11 +164,16 @@ class TestExecutor:
                 '--csv', self.csv_path,
                 '--case', testcase.case_id
             ]
+            
+            # 继承当前环境变量，确保 LD_LIBRARY_PATH 正确传递
+            env = os.environ.copy()
+            
             process = subprocess.run(
                 cmd, 
                 capture_output=True, 
                 text=True, 
-                timeout=self.timeout
+                timeout=self.timeout,
+                env=env
             )
             
             # 解析输出

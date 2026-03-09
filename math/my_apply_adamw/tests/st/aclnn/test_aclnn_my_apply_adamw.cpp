@@ -16,6 +16,7 @@
 #include <string>
 #include <algorithm>
 #include <random>
+#include <cstring>
 #include "acl/acl.h"
 #include "aclnn/acl_meta.h"  // aclTensor等类型定义
 #include "aclnn_my_apply_adamw.h"  // 真实算子头文件
@@ -182,6 +183,70 @@ bool CompareResults(
 // ========================================
 // 辅助函数
 // ========================================
+
+// Float to Half (FP16) 转换
+uint16_t float_to_half(float f) {
+    uint32_t x = *((uint32_t*)&f);
+    uint32_t sign = (x >> 31) & 0x1;
+    int32_t exp = ((x >> 23) & 0xFF) - 127 + 15;
+    uint32_t mantissa = x & 0x7FFFFF;
+    
+    if (exp <= 0) {
+        // 下溢出或接近0
+        return (sign << 15);
+    } else if (exp >= 31) {
+        // 上溢出或无穷大
+        return (sign << 15) | 0x7FFF;
+    }
+    
+    uint16_t half = (sign << 15) | ((exp & 0x1F) << 10) | ((mantissa >> 13) & 0x3FF);
+    return half;
+}
+
+// Float to BFloat16 转换
+uint16_t float_to_bfloat16(float f) {
+    uint32_t x = *((uint32_t*)&f);
+    return (x >> 16) & 0xFFFF;
+}
+
+// Half (FP16) to Float 转换
+float half_to_float(uint16_t h) {
+    uint32_t sign = (h >> 15) & 0x1;
+    uint32_t exp = (h >> 10) & 0x1F;
+    uint32_t mantissa = h & 0x3FF;
+    
+    if (exp == 0) {
+        if (mantissa == 0) {
+            // Zero
+            uint32_t f = sign << 31;
+            return *((float*)&f);
+        } else {
+            // Denormalized number
+            exp = 1;
+            while ((mantissa & 0x400) == 0) {
+                mantissa <<= 1;
+                exp--;
+            }
+            mantissa &= 0x3FF;
+            exp += (-15 + 127);
+        }
+    } else if (exp == 31) {
+        // Infinity or NaN
+        uint32_t f = (sign << 31) | 0x7F800000 | (mantissa << 13);
+        return *((float*)&f);
+    } else {
+        exp = exp - 15 + 127;
+    }
+    
+    uint32_t f = (sign << 31) | (exp << 23) | (mantissa << 13);
+    return *((float*)&f);
+}
+
+// BFloat16 to Float 转换
+float bfloat16_to_float(uint16_t bf) {
+    uint32_t f = ((uint32_t)bf) << 16;
+    return *((float*)&f);
+}
 
 int64_t GetShapeSize(const std::vector<int64_t>& shape)
 {
@@ -449,17 +514,75 @@ int ExecuteTestCase(const TestCase& tc, aclrtStream stream, int32_t deviceId)
     aclTensor* expAvgSq = nullptr;
     void* expAvgSqDeviceAddr = nullptr;
     
-    auto ret = CreateAclTensor(varHostData, tc.shape, &varDeviceAddr, tc.dtype, &var);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create var tensor failed\n"); return ret);
+    int ret = 0;  // 声明在作用域外
     
-    ret = CreateAclTensor(gradHostData, tc.shape, &gradDeviceAddr, tc.dtype, &grad);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create grad tensor failed\n"); return ret);
-    
-    ret = CreateAclTensor(expAvgHostData, tc.shape, &expAvgDeviceAddr, tc.dtype, &expAvg);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create exp_avg tensor failed\n"); return ret);
-    
-    ret = CreateAclTensor(expAvgSqHostData, tc.shape, &expAvgSqDeviceAddr, tc.dtype, &expAvgSq);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create exp_avg_sq tensor failed\n"); return ret);
+    // 根据dtype创建张量（需要数据类型转换）
+    if (tc.dtype == ACL_FLOAT) {
+        // FP32: 直接使用float数据
+        ret = CreateAclTensor(varHostData, tc.shape, &varDeviceAddr, tc.dtype, &var);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create var tensor failed\n"); return ret);
+        
+        ret = CreateAclTensor(gradHostData, tc.shape, &gradDeviceAddr, tc.dtype, &grad);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create grad tensor failed\n"); return ret);
+        
+        ret = CreateAclTensor(expAvgHostData, tc.shape, &expAvgDeviceAddr, tc.dtype, &expAvg);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create exp_avg tensor failed\n"); return ret);
+        
+        ret = CreateAclTensor(expAvgSqHostData, tc.shape, &expAvgSqDeviceAddr, tc.dtype, &expAvgSq);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create exp_avg_sq tensor failed\n"); return ret);
+    } else if (tc.dtype == ACL_FLOAT16) {
+        // FP16: 需要将float转换为half
+        std::vector<uint16_t> varHalfData(totalSize);
+        std::vector<uint16_t> gradHalfData(totalSize);
+        std::vector<uint16_t> expAvgHalfData(totalSize);
+        std::vector<uint16_t> expAvgSqHalfData(totalSize);
+        
+        // 简单的float到half转换（保留符号位、指数和尾数）
+        for (int64_t i = 0; i < totalSize; ++i) {
+            varHalfData[i] = float_to_half(varHostData[i]);
+            gradHalfData[i] = float_to_half(gradHostData[i]);
+            expAvgHalfData[i] = float_to_half(expAvgHostData[i]);
+            expAvgSqHalfData[i] = float_to_half(expAvgSqHostData[i]);
+        }
+        
+        ret = CreateAclTensor(varHalfData, tc.shape, &varDeviceAddr, tc.dtype, &var);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create var tensor failed\n"); return ret);
+        
+        ret = CreateAclTensor(gradHalfData, tc.shape, &gradDeviceAddr, tc.dtype, &grad);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create grad tensor failed\n"); return ret);
+        
+        ret = CreateAclTensor(expAvgHalfData, tc.shape, &expAvgDeviceAddr, tc.dtype, &expAvg);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create exp_avg tensor failed\n"); return ret);
+        
+        ret = CreateAclTensor(expAvgSqHalfData, tc.shape, &expAvgSqDeviceAddr, tc.dtype, &expAvgSq);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create exp_avg_sq tensor failed\n"); return ret);
+    } else if (tc.dtype == ACL_BF16) {
+        // BF16: 需要将float转换为bfloat16
+        std::vector<uint16_t> varBf16Data(totalSize);
+        std::vector<uint16_t> gradBf16Data(totalSize);
+        std::vector<uint16_t> expAvgBf16Data(totalSize);
+        std::vector<uint16_t> expAvgSqBf16Data(totalSize);
+        
+        // 简单的float到bfloat16转换
+        for (int64_t i = 0; i < totalSize; ++i) {
+            varBf16Data[i] = float_to_bfloat16(varHostData[i]);
+            gradBf16Data[i] = float_to_bfloat16(gradHostData[i]);
+            expAvgBf16Data[i] = float_to_bfloat16(expAvgHostData[i]);
+            expAvgSqBf16Data[i] = float_to_bfloat16(expAvgSqHostData[i]);
+        }
+        
+        ret = CreateAclTensor(varBf16Data, tc.shape, &varDeviceAddr, tc.dtype, &var);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create var tensor failed\n"); return ret);
+        
+        ret = CreateAclTensor(gradBf16Data, tc.shape, &gradDeviceAddr, tc.dtype, &grad);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create grad tensor failed\n"); return ret);
+        
+        ret = CreateAclTensor(expAvgBf16Data, tc.shape, &expAvgDeviceAddr, tc.dtype, &expAvg);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create exp_avg tensor failed\n"); return ret);
+        
+        ret = CreateAclTensor(expAvgSqBf16Data, tc.shape, &expAvgSqDeviceAddr, tc.dtype, &expAvgSq);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Create exp_avg_sq tensor failed\n"); return ret);
+    }
     
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
@@ -493,24 +616,84 @@ int ExecuteTestCase(const TestCase& tc, aclrtStream stream, int32_t deviceId)
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMyApplyAdamw failed. ERROR: %d\n", ret); return ret);
     
     ret = aclrtSynchronizeStream(stream);
+    if (ret != ACL_SUCCESS) {
+        LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret);
+        // 获取详细错误信息
+        const char* error_msg = aclGetRecentErrMsg();
+        if (error_msg != nullptr && strlen(error_msg) > 0) {
+            LOG_PRINT("Error details: %s\n", error_msg);
+        }
+        return ret;
+    }
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
     
-    // 拷贝NPU输出到Host
+    // 拷贝NPU输出到Host（需要根据dtype转换）
     std::vector<float> varNpuOutput(totalSize);
     std::vector<float> expAvgNpuOutput(totalSize);
     std::vector<float> expAvgSqNpuOutput(totalSize);
     
-    ret = aclrtMemcpy(varNpuOutput.data(), totalSize * sizeof(float), varDeviceAddr, 
-                      totalSize * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy var output failed\n"); return ret);
-    
-    ret = aclrtMemcpy(expAvgNpuOutput.data(), totalSize * sizeof(float), expAvgDeviceAddr,
-                      totalSize * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy exp_avg output failed\n"); return ret);
-    
-    ret = aclrtMemcpy(expAvgSqNpuOutput.data(), totalSize * sizeof(float), expAvgSqDeviceAddr,
-                      totalSize * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy exp_avg_sq output failed\n"); return ret);
+    if (tc.dtype == ACL_FLOAT) {
+        // FP32: 直接拷贝
+        ret = aclrtMemcpy(varNpuOutput.data(), totalSize * sizeof(float), varDeviceAddr, 
+                          totalSize * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy var output failed\n"); return ret);
+        
+        ret = aclrtMemcpy(expAvgNpuOutput.data(), totalSize * sizeof(float), expAvgDeviceAddr,
+                          totalSize * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy exp_avg output failed\n"); return ret);
+        
+        ret = aclrtMemcpy(expAvgSqNpuOutput.data(), totalSize * sizeof(float), expAvgSqDeviceAddr,
+                          totalSize * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy exp_avg_sq output failed\n"); return ret);
+    } else if (tc.dtype == ACL_FLOAT16) {
+        // FP16: 拷贝后转换为float
+        std::vector<uint16_t> varHalfOutput(totalSize);
+        std::vector<uint16_t> expAvgHalfOutput(totalSize);
+        std::vector<uint16_t> expAvgSqHalfOutput(totalSize);
+        
+        ret = aclrtMemcpy(varHalfOutput.data(), totalSize * sizeof(uint16_t), varDeviceAddr, 
+                          totalSize * sizeof(uint16_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy var output failed\n"); return ret);
+        
+        ret = aclrtMemcpy(expAvgHalfOutput.data(), totalSize * sizeof(uint16_t), expAvgDeviceAddr,
+                          totalSize * sizeof(uint16_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy exp_avg output failed\n"); return ret);
+        
+        ret = aclrtMemcpy(expAvgSqHalfOutput.data(), totalSize * sizeof(uint16_t), expAvgSqDeviceAddr,
+                          totalSize * sizeof(uint16_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy exp_avg_sq output failed\n"); return ret);
+        
+        // 转换为float
+        for (int64_t i = 0; i < totalSize; ++i) {
+            varNpuOutput[i] = half_to_float(varHalfOutput[i]);
+            expAvgNpuOutput[i] = half_to_float(expAvgHalfOutput[i]);
+            expAvgSqNpuOutput[i] = half_to_float(expAvgSqHalfOutput[i]);
+        }
+    } else if (tc.dtype == ACL_BF16) {
+        // BF16: 拷贝后转换为float
+        std::vector<uint16_t> varBf16Output(totalSize);
+        std::vector<uint16_t> expAvgBf16Output(totalSize);
+        std::vector<uint16_t> expAvgSqBf16Output(totalSize);
+        
+        ret = aclrtMemcpy(varBf16Output.data(), totalSize * sizeof(uint16_t), varDeviceAddr, 
+                          totalSize * sizeof(uint16_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy var output failed\n"); return ret);
+        
+        ret = aclrtMemcpy(expAvgBf16Output.data(), totalSize * sizeof(uint16_t), expAvgDeviceAddr,
+                          totalSize * sizeof(uint16_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy exp_avg output failed\n"); return ret);
+        
+        ret = aclrtMemcpy(expAvgSqBf16Output.data(), totalSize * sizeof(uint16_t), expAvgSqDeviceAddr,
+                          totalSize * sizeof(uint16_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Copy exp_avg_sq output failed\n"); return ret);
+        
+        // 转换为float
+        for (int64_t i = 0; i < totalSize; ++i) {
+            varNpuOutput[i] = bfloat16_to_float(varBf16Output[i]);
+            expAvgNpuOutput[i] = bfloat16_to_float(expAvgBf16Output[i]);
+            expAvgSqNpuOutput[i] = bfloat16_to_float(expAvgSqBf16Output[i]);
+        }
+    }
     
     if (workspaceSize > 0) {
         aclrtFree(workspaceAddr);

@@ -31,27 +31,27 @@ namespace ops {
 static ge::graphStatus InferShapeForMyApplyAdamw(gert::InferShapeContext* context)
 {
     // 获取输入 var 的 shape
-    const gert::StorageShape* varShape = context->GetInputShape(0);
+    const gert::Shape* varShape = context->GetInputShape(0);
     if (varShape == nullptr) {
         return ge::GRAPH_FAILED;
     }
 
     // 输出 var_out 的 shape 与输入 var 相同
-    gert::StorageShape* varOutShape = context->GetOutputShape(0);
+    gert::Shape* varOutShape = context->GetOutputShape(0);
     if (varOutShape == nullptr) {
         return ge::GRAPH_FAILED;
     }
     *varOutShape = *varShape;
 
     // 输出 exp_avg_out 的 shape 与输入 var 相同
-    gert::StorageShape* expAvgOutShape = context->GetOutputShape(1);
+    gert::Shape* expAvgOutShape = context->GetOutputShape(1);
     if (expAvgOutShape == nullptr) {
         return ge::GRAPH_FAILED;
     }
     *expAvgOutShape = *varShape;
 
     // 输出 exp_avg_sq_out 的 shape 与输入 var 相同
-    gert::StorageShape* expAvgSqOutShape = context->GetOutputShape(2);
+    gert::Shape* expAvgSqOutShape = context->GetOutputShape(2);
     if (expAvgSqOutShape == nullptr) {
         return ge::GRAPH_FAILED;
     }

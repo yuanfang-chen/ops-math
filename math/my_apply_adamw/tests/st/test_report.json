@@ -1,282 +1,282 @@
 {
   "summary": {
     "total": 30,
-    "passed": 9,
-    "failed": 21,
+    "passed": 10,
+    "failed": 20,
     "errors": 0,
-    "pass_rate": "30.00%",
-    "timestamp": "2026-03-07T14:51:21.110825"
+    "pass_rate": "33.33%",
+    "timestamp": "2026-03-07T16:59:30.688635"
   },
   "results": [
     {
       "case_id": "OP-MyApplyAdamw-L0-001",
       "case_name": "FP32基础功能验证",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-001 - FP32基础功能验证\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.833664e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-001\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:49:36.040845",
-      "end_time": "2026-03-07T14:49:39.106731",
-      "duration_ms": 3065
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-001 - FP32基础功能验证\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.833664e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-001\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:57:38.750246",
+      "end_time": "2026-03-07T16:57:43.025698",
+      "duration_ms": 4275
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-002",
       "case_name": "FP16基础功能验证",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-002 - FP16基础功能验证\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float16\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\naclrtSynchronizeStream failed. ERROR: 507035\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:49:39.106803",
-      "end_time": "2026-03-07T14:49:42.191209",
-      "duration_ms": 3084
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-002 - FP16基础功能验证\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float16\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.988074e+00 (threshold: 1.000000e-03)\n  Max Absolute Error: 1.453757e-03\n  Error Percentage: 0.053978%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 1.000000e+00\n  Max Absolute Error: 9.156764e-06\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg_sq:\n  Max Relative Error: 1.000000e+00\n  Max Absolute Error: 4.100912e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-002\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:57:43.025749",
+      "end_time": "2026-03-07T16:57:46.292923",
+      "duration_ms": 3267
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-003",
       "case_name": "BF16基础功能验证",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-003 - BF16基础功能验证\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: bfloat16\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\naclrtSynchronizeStream failed. ERROR: 507035\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:49:42.191279",
-      "end_time": "2026-03-07T14:49:46.454122",
-      "duration_ms": 4262
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-003 - BF16基础功能验证\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: bfloat16\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 8.399263e+00 (threshold: 1.000000e-02)\n  Max Absolute Error: 4.877925e-03\n  Error Percentage: 0.425816%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 9.614004e-03\n  Max Absolute Error: 7.324386e-05\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 1.773648e-02\n  Max Absolute Error: 1.190720e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-003\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:57:46.292972",
+      "end_time": "2026-03-07T16:57:49.560559",
+      "duration_ms": 3267
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-004",
       "case_name": "1D Shape验证",
       "status": "PASS",
       "message": "Test passed on real NPU",
-      "start_time": "2026-03-07T14:49:46.454192",
-      "end_time": "2026-03-07T14:49:49.536874",
-      "duration_ms": 3082
+      "start_time": "2026-03-07T16:57:49.560606",
+      "end_time": "2026-03-07T16:57:52.833891",
+      "duration_ms": 3273
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-005",
       "case_name": "2D Shape验证",
       "status": "PASS",
       "message": "Test passed on real NPU",
-      "start_time": "2026-03-07T14:49:49.536948",
-      "end_time": "2026-03-07T14:49:51.616050",
-      "duration_ms": 2079
+      "start_time": "2026-03-07T16:57:52.833944",
+      "end_time": "2026-03-07T16:57:56.093433",
+      "duration_ms": 3259
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-006",
       "case_name": "4D Shape验证",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-006 - 4D Shape验证\n========================================\nShape: [16, 64, 64, 64], Total elements: 4194304\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.833664e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-006\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:49:51.616124",
-      "end_time": "2026-03-07T14:49:55.879920",
-      "duration_ms": 4263
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-006 - 4D Shape验证\n========================================\nShape: [16, 64, 64, 64], Total elements: 4194304\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.833664e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-006\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:57:56.093488",
+      "end_time": "2026-03-07T16:58:00.361256",
+      "duration_ms": 4267
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-007",
       "case_name": "小learning_rate",
       "status": "PASS",
       "message": "Test passed on real NPU",
-      "start_time": "2026-03-07T14:49:55.879995",
-      "end_time": "2026-03-07T14:49:58.940693",
-      "duration_ms": 3060
+      "start_time": "2026-03-07T16:58:00.361309",
+      "end_time": "2026-03-07T16:58:03.624503",
+      "duration_ms": 3263
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-008",
       "case_name": "大learning_rate",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-008 - 大learning_rate\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-01, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 4.694836e-03 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-008\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:49:58.940777",
-      "end_time": "2026-03-07T14:50:02.206261",
-      "duration_ms": 3265
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-008 - 大learning_rate\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-01, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 1.561280e-03 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-008\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:58:03.624559",
+      "end_time": "2026-03-07T16:58:07.896676",
+      "duration_ms": 4272
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-009",
       "case_name": "不同beta1",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-009 - 不同beta1\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.850000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.340276e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-009\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:02.206324",
-      "end_time": "2026-03-07T14:50:06.474167",
-      "duration_ms": 4267
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-009 - 不同beta1\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.850000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.566735e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-009\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:58:07.896731",
+      "end_time": "2026-03-07T16:58:11.164310",
+      "duration_ms": 3267
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-010",
       "case_name": "不同beta2",
       "status": "PASS",
       "message": "Test passed on real NPU",
-      "start_time": "2026-03-07T14:50:06.474240",
-      "end_time": "2026-03-07T14:50:10.739101",
-      "duration_ms": 4264
+      "start_time": "2026-03-07T16:58:11.164359",
+      "end_time": "2026-03-07T16:58:14.428443",
+      "duration_ms": 3264
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-011",
       "case_name": "weight_decay=0",
       "status": "FAIL",
       "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-011 - weight_decay=0\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.000000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.767783e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-011\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:10.739173",
-      "end_time": "2026-03-07T14:50:13.818108",
-      "duration_ms": 3078
+      "start_time": "2026-03-07T16:58:14.428493",
+      "end_time": "2026-03-07T16:58:17.692333",
+      "duration_ms": 3263
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-012",
       "case_name": "大weight_decay",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-012 - 大weight_decay\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.100000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 3.604253e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-012\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:13.818177",
-      "end_time": "2026-03-07T14:50:17.078549",
-      "duration_ms": 3260
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-012 - 大weight_decay\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.100000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 3.604253e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-012\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:58:17.692382",
+      "end_time": "2026-03-07T16:58:21.964121",
+      "duration_ms": 4271
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-013",
       "case_name": "step=1偏差修正显著",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-013 - step=1偏差修正显著\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=1\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 1.323288e+01 (threshold: 1.000000e-05)\n  Max Absolute Error: 9.000301e-05\n  Error Percentage: 98.885727%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-013\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:17.078618",
-      "end_time": "2026-03-07T14:50:20.157074",
-      "duration_ms": 3078
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-013 - step=1偏差修正显著\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=1\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 1.897533e-03 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-013\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:58:21.964169",
+      "end_time": "2026-03-07T16:58:25.232403",
+      "duration_ms": 3268
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-014",
       "case_name": "step=1000",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-014 - step=1000\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=1000\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 1.268231e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-014\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:20.157140",
-      "end_time": "2026-03-07T14:50:23.238650",
-      "duration_ms": 3081
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-014 - step=1000\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=1000\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 3.057075e-05 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-014\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:58:25.232466",
+      "end_time": "2026-03-07T16:58:28.496165",
+      "duration_ms": 3263
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-015",
       "case_name": "小epsilon",
       "status": "FAIL",
       "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-015 - 小epsilon\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-10, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 1.463700e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-015\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:23.238716",
-      "end_time": "2026-03-07T14:50:27.506794",
-      "duration_ms": 4268
+      "start_time": "2026-03-07T16:58:28.496217",
+      "end_time": "2026-03-07T16:58:31.765535",
+      "duration_ms": 3269
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-016",
       "case_name": "大epsilon",
-      "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-016 - 大epsilon\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-05, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 6.974473e-05 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-016\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:27.506865",
-      "end_time": "2026-03-07T14:50:30.589310",
-      "duration_ms": 3082
+      "status": "PASS",
+      "message": "Test passed on real NPU",
+      "start_time": "2026-03-07T16:58:31.765583",
+      "end_time": "2026-03-07T16:58:36.032747",
+      "duration_ms": 4267
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-017",
       "case_name": "FP16小shape",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-017 - FP16小shape\n========================================\nShape: [512, 512], Total elements: 262144\nDtype: float16\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\naclrtSynchronizeStream failed. ERROR: 507035\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:30.589379",
-      "end_time": "2026-03-07T14:50:33.849520",
-      "duration_ms": 3260
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-017 - FP16小shape\n========================================\nShape: [512, 512], Total elements: 262144\nDtype: float16\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 3.873054e-01 (threshold: 1.000000e-03)\n  Max Absolute Error: 1.429975e-03\n  Error Percentage: 0.058365%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 1.000000e+00\n  Max Absolute Error: 9.156764e-06\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg_sq:\n  Max Relative Error: 1.000000e+00\n  Max Absolute Error: 4.100912e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-017\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:58:36.032798",
+      "end_time": "2026-03-07T16:58:39.294572",
+      "duration_ms": 3261
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-018",
       "case_name": "BF16小shape",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-018 - BF16小shape\n========================================\nShape: [512, 512], Total elements: 262144\nDtype: bfloat16\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\naclrtSynchronizeStream failed. ERROR: 507035\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:33.849586",
-      "end_time": "2026-03-07T14:50:36.929945",
-      "duration_ms": 3080
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-018 - BF16小shape\n========================================\nShape: [512, 512], Total elements: 262144\nDtype: bfloat16\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 8.687902e-01 (threshold: 1.000000e-02)\n  Max Absolute Error: 4.876733e-03\n  Error Percentage: 0.425720%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 9.609137e-03\n  Max Absolute Error: 7.324014e-05\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 1.773309e-02\n  Max Absolute Error: 1.189883e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-018\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:58:39.294620",
+      "end_time": "2026-03-07T16:58:42.554325",
+      "duration_ms": 3259
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-019",
       "case_name": "3D Shape",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-019 - 3D Shape\n========================================\nShape: [16, 256, 256], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.833664e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-019\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:36.930025",
-      "end_time": "2026-03-07T14:50:39.994530",
-      "duration_ms": 3064
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-019 - 3D Shape\n========================================\nShape: [16, 256, 256], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.833664e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-019\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:58:42.554373",
+      "end_time": "2026-03-07T16:58:45.816622",
+      "duration_ms": 3262
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-020",
       "case_name": "5D Shape",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-020 - 5D Shape\n========================================\nShape: [4, 16, 64, 64, 64], Total elements: 16777216\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 3.580379e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-020\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:39.994597",
-      "end_time": "2026-03-07T14:50:49.191909",
-      "duration_ms": 9197
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-020 - 5D Shape\n========================================\nShape: [4, 16, 64, 64, 64], Total elements: 16777216\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 1.342282e-03 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-020\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:58:45.816671",
+      "end_time": "2026-03-07T16:58:55.016913",
+      "duration_ms": 9200
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-021",
       "case_name": "grad_all_zero",
       "status": "PASS",
       "message": "Test passed on real NPU",
-      "start_time": "2026-03-07T14:50:49.191976",
-      "end_time": "2026-03-07T14:50:52.270228",
-      "duration_ms": 3078
+      "start_time": "2026-03-07T16:58:55.016960",
+      "end_time": "2026-03-07T16:58:58.280814",
+      "duration_ms": 3263
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-022",
       "case_name": "var_all_zero",
       "status": "PASS",
       "message": "Test passed on real NPU",
-      "start_time": "2026-03-07T14:50:52.270292",
-      "end_time": "2026-03-07T14:50:56.533791",
-      "duration_ms": 4263
+      "start_time": "2026-03-07T16:58:58.280863",
+      "end_time": "2026-03-07T16:59:01.548596",
+      "duration_ms": 3267
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-023",
       "case_name": "exp_avg_all_zero",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-023 - exp_avg_all_zero\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.833664e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-023\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:56.533859",
-      "end_time": "2026-03-07T14:50:59.615212",
-      "duration_ms": 3081
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-023 - exp_avg_all_zero\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.833664e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-023\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:59:01.548644",
+      "end_time": "2026-03-07T16:59:04.816751",
+      "duration_ms": 3268
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-024",
       "case_name": "exp_avg_sq_all_zero",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-024 - exp_avg_sq_all_zero\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.833664e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-024\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:50:59.615277",
-      "end_time": "2026-03-07T14:51:02.698963",
-      "duration_ms": 3083
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-024 - exp_avg_sq_all_zero\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.833664e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-024\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:59:04.816800",
+      "end_time": "2026-03-07T16:59:09.089030",
+      "duration_ms": 4272
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-025",
       "case_name": "小元素数1024",
       "status": "PASS",
       "message": "Test passed on real NPU",
-      "start_time": "2026-03-07T14:51:02.699028",
-      "end_time": "2026-03-07T14:51:05.781122",
-      "duration_ms": 3082
+      "start_time": "2026-03-07T16:59:09.089078",
+      "end_time": "2026-03-07T16:59:12.353486",
+      "duration_ms": 3264
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-026",
       "case_name": "beta1=0",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-026 - beta1=0\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.000000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 4.759638e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-026\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:51:05.781190",
-      "end_time": "2026-03-07T14:51:08.843226",
-      "duration_ms": 3062
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-026 - beta1=0\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.000000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 2.405002e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-026\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:59:12.353531",
+      "end_time": "2026-03-07T16:59:15.616744",
+      "duration_ms": 3263
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-027",
       "case_name": "beta2=0",
       "status": "PASS",
       "message": "Test passed on real NPU",
-      "start_time": "2026-03-07T14:51:08.843313",
-      "end_time": "2026-03-07T14:51:11.906607",
-      "duration_ms": 3063
+      "start_time": "2026-03-07T16:59:15.616790",
+      "end_time": "2026-03-07T16:59:19.889758",
+      "duration_ms": 4272
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-028",
       "case_name": "learning_rate下界",
       "status": "PASS",
       "message": "Test passed on real NPU",
-      "start_time": "2026-03-07T14:51:11.906680",
-      "end_time": "2026-03-07T14:51:14.989801",
-      "duration_ms": 3083
+      "start_time": "2026-03-07T16:59:19.889806",
+      "end_time": "2026-03-07T16:59:24.156784",
+      "duration_ms": 4266
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-029",
       "case_name": "learning_rate上界",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-029 - learning_rate上界\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e+00, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 1.458333e-01 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.364418e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-029\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:51:14.989873",
-      "end_time": "2026-03-07T14:51:18.050659",
-      "duration_ms": 3060
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-029 - learning_rate上界\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e+00, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=100\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 1.694915e-02 (threshold: 1.000000e-05)\n  Max Absolute Error: 2.384186e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-029\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:59:24.156833",
+      "end_time": "2026-03-07T16:59:27.424524",
+      "duration_ms": 3267
     },
     {
       "case_id": "OP-MyApplyAdamw-L0-030",
       "case_name": "step很大",
       "status": "FAIL",
-      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-030 - step很大\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=10000\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 1.035840e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 1.192093e-07\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-030\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
-      "start_time": "2026-03-07T14:51:18.050726",
-      "end_time": "2026-03-07T14:51:21.110730",
-      "duration_ms": 3059
+      "message": "Test failed with return code 255\nSTDOUT: Loading test cases from: cases/MyApplyAdamw-testcase-20260304.csv\nLoaded 30 L0 test cases\n\n\n========================================\nTestCase: OP-MyApplyAdamw-L0-030 - step很大\n========================================\nShape: [1024, 1024], Total elements: 1048576\nDtype: float32\nHyperparams: lr=1.000000e-03, beta1=0.900000, beta2=0.999000, eps=1.000000e-08, wd=0.010000, step=10000\n✓ CPU Golden computation completed\nUsing REAL NPU mode\n\n--- Accuracy Comparison Results ---\nvar:\n  Max Relative Error: 1.035840e-04 (threshold: 1.000000e-05)\n  Max Absolute Error: 5.960464e-08\n  Error Percentage: 0.000000%\n  Status: FAIL ✗\nexp_avg:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\nexp_avg_sq:\n  Max Relative Error: 0.000000e+00\n  Max Absolute Error: 0.000000e+00\n  Error Percentage: 0.000000%\n  Status: PASS ✓\n\n✗ Test Case FAILED: OP-MyApplyAdamw-L0-030\n\n========================================\n           Test Summary\n========================================\nTotal:  1\nPassed: 0\nFailed: 1\n========================================\n",
+      "start_time": "2026-03-07T16:59:27.424570",
+      "end_time": "2026-03-07T16:59:30.688544",
+      "duration_ms": 3263
     }
   ]
 }
