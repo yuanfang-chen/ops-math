@@ -50,14 +50,14 @@ $$
       <td>input</td>
       <td>输入</td>
       <td>待提取实部的输入张量。</td>
-      <td>COMPLEX32, COMPLEX64, FLOAT16, FLOAT</td>
+      <td>COMPLEX32, COMPLEX64, COMPLEX128, FLOAT16, FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>output</td>
       <td>输出</td>
       <td>提取出的实部张量。</td>
-      <td>FLOAT16, FLOAT</td>
+      <td>FLOAT16, FLOAT, DOUBLE</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -73,12 +73,15 @@ $$
 
 | 输入类型 | 输出类型 | Tiling Key | Tout值 | 说明 |
 |---------|---------|-----------|--------|------|
+| COMPLEX128 | DOUBLE | - | - | 提取复数实部 (AICPU only) |
 | COMPLEX32 | FLOAT16 | 1 | 1 | 提取复数实部 |
 | COMPLEX64 | FLOAT | 2 | 0 | 提取复数实部 |
 | FLOAT16 | FLOAT16 | 4 | 1 | 恒等操作 |
 | FLOAT | FLOAT | 5 | 0 | 恒等操作 |
 
-**注：** Tout值为数据类型枚举值（DT_FLOAT=0, DT_FLOAT16=1），可通过Tout属性可选指定输出类型。
+**注：**
+- COMPLEX128 类型仅支持 AICPU 实现（其他芯片），ascend910b 的 AICore 不支持该类型。
+- Tout值为数据类型枚举值（DT_FLOAT=0, DT_FLOAT16=1, DT_DOUBLE=11），可通过Tout属性可选指定输出类型。
 
 ## 约束说明
 

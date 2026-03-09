@@ -26,7 +26,9 @@ static ge::graphStatus InferDataType4Real(gert::InferDataTypeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, input_x_dtype != DT_UNDEFINED);
 
     DataType output_dtype;
-    if (input_x_dtype == DT_COMPLEX64) {
+    if (input_x_dtype == DT_COMPLEX128) {
+        output_dtype = DT_DOUBLE;
+    } else if (input_x_dtype == DT_COMPLEX64) {
         output_dtype = DT_FLOAT;
     } else if (input_x_dtype == DT_COMPLEX32) {
         output_dtype = DT_FLOAT16;

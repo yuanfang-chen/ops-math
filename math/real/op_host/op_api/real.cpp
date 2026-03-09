@@ -73,6 +73,8 @@ const aclTensor *Real(const aclTensor *self, aclOpExecutor *executor) {
     dstDtype = DataType::DT_FLOAT;
   } else if (self->GetDataType() == DataType::DT_COMPLEX32) {
     dstDtype = DataType::DT_FLOAT16;
+  } else if (self->GetDataType() == DataType::DT_COMPLEX128) {
+    dstDtype = DataType::DT_DOUBLE;
   }
 
   // 根据推导出的输出shape申请输出tensor
