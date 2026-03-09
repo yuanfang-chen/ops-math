@@ -167,28 +167,17 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
         return;  // This core has no work
     }
 
-    // ubFactor_ (4096) is already large enough and properly aligned for UB operations
-    // Sort API temp buffers need 8 bytes per element (same as sort struct format)
-    // GetSortLen returns element count in sort struct format (already accounts for value+index)
+    // GetSortLen returns sort struct element count (value+index interleaved, 2x actual elements)
     uint32_t sortBufferSize = AscendC::GetSortLen<ValueType>(ubFactor_) * sizeof(ValueType);
 
     // ========== Phase 1: Sort each batch in UB ==========
-    // Initialize queues for Phase 1 (Sort)
-    // Note: Sort API output is in sort struct format (8 bytes/element: value + index)
-    // Buffer layout:
-    //   - inQueueX_: input data (4 bytes/element)
-    //   - sortedLocalTbuf_: Sort API output, sort struct format (8 bytes/element)
-    //   - concatTmpBuf_, sortTmpBuf_: Sort API temp buffers (8 bytes/element)
-    //   - indexTmpBuf_: index initialization buffer
+    // Buffers: inQueueX_(4B/elem), concat/sort/sorted(8B/elem, sort struct), index(4B/elem)
     uint32_t sortStructBufferSize = AscendC::GetSortLen<ValueType>(ubFactor_) * sizeof(ValueType);
-    
-    uint32_t phase1_ub = ubFactor_ * sizeof(ValueType) + sortBufferSize * 3 + ubFactor_ * sizeof(uint32_t);
-    printf("PHASE1 UB=%u", phase1_ub);
 
-    pipe_->InitBuffer(inQueueX_, 1, ubFactor_ * sizeof(ValueType));  // Single buffer is sufficient
-    pipe_->InitBuffer(concatTmpBuf_, sortBufferSize);  // 8 bytes per element
-    pipe_->InitBuffer(sortTmpBuf_, sortBufferSize);    // 8 bytes per element
-    pipe_->InitBuffer(sortedLocalTbuf_, sortStructBufferSize);  // Sort API output (8 bytes/element)
+    pipe_->InitBuffer(inQueueX_, 1, ubFactor_ * sizeof(ValueType));
+    pipe_->InitBuffer(concatTmpBuf_, sortBufferSize);
+    pipe_->InitBuffer(sortTmpBuf_, sortBufferSize);
+    pipe_->InitBuffer(sortedLocalTbuf_, sortStructBufferSize);
     pipe_->InitBuffer(indexTmpBuf_, ubFactor_ * sizeof(uint32_t));
 
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
@@ -199,19 +188,12 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
     pipe_->Reset();
 
     // ========== Phase 2: Merge sorted blocks ==========
-    // Initialize queues for Phase 2 (Merge)
-    // Note: Cache data is in sort struct format (8 bytes/element)
-    // Use two separate input queues for two-way merge, each holds one block
-    // Merge buffer sizes - GetSortLen already accounts for sort struct format
-    uint32_t mergeInBlockSize = AscendC::GetSortLen<ValueType>(ubFactor_) * sizeof(ValueType);  // One block
-    uint32_t mergeOutBlockSize = AscendC::GetSortLen<ValueType>(2 * ubFactor_) * sizeof(ValueType);  // Two blocks merged
-    
-    uint32_t phase2_ub = mergeInBlockSize * 2 + mergeOutBlockSize;
-    printf("PHASE2 UB=%u", phase2_ub);
+    uint32_t mergeInBlockSize = AscendC::GetSortLen<ValueType>(ubFactor_) * sizeof(ValueType);
+    uint32_t mergeOutBlockSize = AscendC::GetSortLen<ValueType>(2 * ubFactor_) * sizeof(ValueType);
 
-    pipe_->InitBuffer(mergeInQueue0_, 1, mergeInBlockSize);  // For block 0
-    pipe_->InitBuffer(mergeInQueue1_, 1, mergeInBlockSize);  // For block 1
-    pipe_->InitBuffer(mergeOutQueue_, 1, mergeOutBlockSize);  // Merge output
+    pipe_->InitBuffer(mergeInQueue0_, 1, mergeInBlockSize);
+    pipe_->InitBuffer(mergeInQueue1_, 1, mergeInBlockSize);
+    pipe_->InitBuffer(mergeOutQueue_, 1, mergeOutBlockSize);
 
     uint32_t resultRegion = 0;
     for (int64_t batchIdx = startBatch; batchIdx < endBatch; batchIdx++) {
@@ -222,22 +204,11 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
     pipe_->Reset();
 
     // ========== Phase 3: Extract and copy output ==========
-    // Initialize queues for Phase 3 (Extract)
-    // Phase 3 uses independent queues from Phase 2, can use DOUBLE_BUFFER for pipelining
-    // Load sort struct from cache (size based on ubFactor_), extract in smaller chunks (extractChunkSize_)
     uint32_t extractInSize = AscendC::GetSortLen<ValueType>(extractChunkSize_) * sizeof(ValueType);
-    
-    uint32_t phase3_ub = extractInSize * DOUBLE_BUFFER + extractChunkSize_ * sizeof(ValueType) * DOUBLE_BUFFER + 
-                         extractChunkSize_ * sizeof(uint32_t) * DOUBLE_BUFFER;
-    if constexpr (IsSameType<int64_t, IndexType>::value) {
-        phase3_ub += extractChunkSize_ * sizeof(int64_t) * DOUBLE_BUFFER;
-    }
-    printf("PHASE3 UB=%u", phase3_ub);
 
-    pipe_->InitBuffer(extractInQueue_, DOUBLE_BUFFER, extractInSize);  // Double buffer for loading
-    pipe_->InitBuffer(outValueQueue_, DOUBLE_BUFFER, extractChunkSize_ * sizeof(ValueType));  // Extract value output
-    pipe_->InitBuffer(outIdxQueue_, DOUBLE_BUFFER, extractChunkSize_ * sizeof(uint32_t));  // Extract index output
-    // For int64 index output, need separate queue for Cast result
+    pipe_->InitBuffer(extractInQueue_, DOUBLE_BUFFER, extractInSize);
+    pipe_->InitBuffer(outValueQueue_, DOUBLE_BUFFER, extractChunkSize_ * sizeof(ValueType));
+    pipe_->InitBuffer(outIdxQueue_, DOUBLE_BUFFER, extractChunkSize_ * sizeof(uint32_t));
     if constexpr (IsSameType<int64_t, IndexType>::value) {
         pipe_->InitBuffer(outIdxInt64Queue_, DOUBLE_BUFFER, extractChunkSize_ * sizeof(int64_t));
     }
@@ -251,28 +222,26 @@ template <typename ValueType, typename IndexType, bool isDescend>
 __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::SortSingleBatchInUb(
     GlobalTensor<ValueType> inputX, int64_t batchOffset)
 {
-    // Process each block of the batch
     for (uint32_t blockId = 0; blockId < blocksPerRow_; blockId++) {
         int64_t elemOffset = blockId * ubFactor_;
         uint32_t actualElem = (elemOffset + ubFactor_ <= sortAxisNum_) ?
                               ubFactor_ : (sortAxisNum_ - elemOffset);
 
-        // Copy input data to UB
         LocalTensor<ValueType> xLocal = inQueueX_.AllocTensor<ValueType>();
         CopyInBlock(inputX[batchOffset], xLocal, blockId, actualElem);
         inQueueX_.EnQue(xLocal);
 
-        // Sort in UB - output is sort struct format (for MrgSort compatibility)
+        // Sort output: sort struct format (value+index, 8B/elem) for MrgSort compatibility
         xLocal = inQueueX_.DeQue<ValueType>();
-        
-        // baseOffset is the global index offset within this batch
+
+        // baseOffset: global index within batch for correct index generation
         uint32_t baseOffset = blockId * ubFactor_;
         LocalTensor<ValueType> sortedLocal = sortedLocalTbuf_.Get<ValueType>();
         SortBlockToStruct(xLocal, sortedLocal, actualElem, baseOffset);
 
         inQueueX_.FreeTensor(xLocal);
 
-        // Copy sorted result (sort struct format) to GM Cache
+        // Copy sort struct (8B/elem) to ping-pong cache
         CopyOutToCache(sortedLocal, batchOffset / sortAxisNum_, blockId, actualElem);
     }
 }
@@ -326,8 +295,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::SortB
     LocalTensor<ValueType> sortTmpLocal = sortTmpBuf_.Get<ValueType>();
     LocalTensor<uint32_t> indexTmpLocal = indexTmpBuf_.Get<uint32_t>();
 
-    // Initialize indices with global offset within the batch
-    // baseOffset = blockId * ubFactor_, ensures indices are globally correct across blocks
     InitIndexLocal(indexTmpLocal, baseOffset, actualElem);
 
     // Flip sign bit for ascending order (Sort API sorts ascending by default)
@@ -341,12 +308,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::SortB
     LocalTensor<ValueType> concatLocal;
     Concat(concatLocal, xLocal, concatTmpLocal, concatRepeatTimes);
 
-    // Sort API: sortedLocal receives sort struct format (value + index interleaved, 8 bytes/element)
-    // This format is compatible with MrgSort input
     AscendC::Sort<ValueType, true>(sortedLocal, concatLocal, indexTmpLocal, sortTmpLocal, sortRepeatTimes);
 
-    // Note: Do NOT flip back here. Keep sign-flipped data in cache for merge.
-    // Flip back only happens in ExtractAndCopyOut after all merging is done.
+    // Note: Keep sign-flipped data for merge, flip back only in ExtractAndCopyOut
 }
 
 template <typename ValueType, typename IndexType, bool isDescend>
@@ -354,59 +318,43 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyO
     LocalTensor<ValueType> sortedLocal,
     int64_t batchIdx, uint32_t blockId, uint32_t actualElem)
 {
-    // Cache layout per core: [batch0 ping][batch0 pong][batch1 ping][batch1 pong]...
-    // Each batch: [block0 sort data][block1 sort data]...[aligned to alignNum]
-    // Each block stores sort struct format (8 bytes/element: value + index)
-
-    // Calculate offsets
-    // Cache stores sort struct format (8 bytes = value + index)
     int64_t batchOffsetInCore = batchIdx - blockIdx_ * blockFactor_;
     uint32_t batchSortLen = AscendC::GetSortLen<ValueType>(alignNum_);
     uint32_t blockSortLen = AscendC::GetSortLen<ValueType>(ubFactor_);
 
-    // Cache offset: batch offset (ping-pong) + block offset
-    // Each batch has ping-pong double buffer
-    int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;  // *2 for ping-pong
+    // Cache layout: [batch0 ping][batch0 pong][batch1 ping][batch1 pong]... (*2 for ping-pong)
+    int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;
     int64_t cacheBlockOffset = static_cast<int64_t>(blockId) * blockSortLen;
     int64_t cacheOffset = cacheBatchOffset + cacheBlockOffset;
-    
 
-    // Wait for sort completion
+    // Wait for Sort completion (V pipe -> MTE3)
     event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
     SetFlag<HardEvent::V_MTE3>(eventId);
     WaitFlag<HardEvent::V_MTE3>(eventId);
 
-    // sortedLocal is in sort struct format (8 bytes/element: value + index interleaved)
-    // Copy to GM cache for subsequent MrgSort
     uint32_t copyBlockLen = AscendC::GetSortLen<ValueType>(actualElem) * sizeof(ValueType);
-    
+
     DataCopyExtParams copyParams;
     copyParams.blockCount = 1;
     copyParams.blockLen = copyBlockLen;
     copyParams.srcStride = 0;
     copyParams.dstStride = 0;
 
-    // Copy sort struct data to cache
     DataCopyPad(cacheGm_[cacheOffset], sortedLocal, copyParams);
-    
 }
 
 template <typename ValueType, typename IndexType, bool isDescend>
 __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::MergeSingleBatch(int64_t batchIdx)
 {
-    // Iterative two-way merge until only one block remains
     uint32_t numBlocks = blocksPerRow_;
-    uint32_t srcBlockElemCount = ubFactor_;  // Elements per block
+    uint32_t srcBlockElemCount = ubFactor_;
 
-    // Calculate cache base offset for this batch
     int64_t batchOffsetInCore = batchIdx - blockIdx_ * blockFactor_;
     uint32_t batchSortLen = AscendC::GetSortLen<ValueType>(alignNum_);
     uint32_t blockSortLen = AscendC::GetSortLen<ValueType>(srcBlockElemCount);
     
 
-    // Track cumulative block offsets for correct positioning
-    // This is needed because block sizes may vary (especially last block)
-    // and we need consistent write/read offset calculation across merge rounds
+    // Track block offsets: needed for variable block sizes (esp. last block) across merge rounds
     uint32_t blockOffsets[MAX_BLOCKS_PER_ROW];  // Offset in ValueType units
     uint32_t blockSizes[MAX_BLOCKS_PER_ROW];    // Actual element count per block
 
@@ -422,9 +370,7 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
         }
     }
 
-    // Alternate between two cache regions for ping-pong
-    // Initial data is in Ping region (offset 0)
-    // After each round, result is in opposite region
+    // Ping-pong: alternate between two cache regions (Ping=offset 0, Pong=offset batchSortLen)
     uint32_t pingPongFlag = 0;
     uint32_t mergeRounds = 0;
 
@@ -432,16 +378,13 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
         uint32_t newNumBlocks = 0;
         uint32_t newBlockOffsets[MAX_BLOCKS_PER_ROW];
         uint32_t newBlockSizes[MAX_BLOCKS_PER_ROW];
-        uint32_t cumulativeOffset = 0;  // Track cumulative offset for new blocks
+        uint32_t cumulativeOffset = 0;
 
         for (uint32_t i = 0; i < numBlocks; i += 2) {
-            
             if (i + 1 < numBlocks) {
-                // Two-way merge of block i and i+1
                 uint32_t elemCount0 = blockSizes[i];
                 uint32_t elemCount1 = blockSizes[i + 1];
 
-                // Calculate source/destination offsets
                 int64_t srcRegionOffset = (pingPongFlag == 0) ? 0 : batchSortLen;
                 int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;
                 uint32_t srcOffset0 = blockOffsets[i];
@@ -472,11 +415,10 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
                     int64_t dstRegionOffset = (pingPongFlag == 0) ? batchSortLen : 0;
                     int64_t dstBaseOffset = cacheBatchOffset + dstRegionOffset + cumulativeOffset;
 
-                    // Copy in chunks of ubFactor_ to avoid UB overflow
                     uint32_t remainElems = elemCount;
                     uint32_t srcChunkOffset = 0;
                     uint32_t dstChunkOffset = 0;
-                    
+
                     while (remainElems > 0) {
                         uint32_t chunkSize = (remainElems > ubFactor_) ? ubFactor_ : remainElems;
                         int64_t srcAddr = srcBaseOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset);
@@ -501,7 +443,6 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
                         dstChunkOffset += chunkSize;
                     }
 
-                    // Record new block info
                     newBlockOffsets[newNumBlocks] = cumulativeOffset;
                     newBlockSizes[newNumBlocks] = elemCount;
                     cumulativeOffset += AscendC::GetSortLen<ValueType>(elemCount);
@@ -510,7 +451,6 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
             }
         }
 
-        // Update block tracking for next round
         for (uint32_t i = 0; i < newNumBlocks; i++) {
             blockOffsets[i] = newBlockOffsets[i];
             blockSizes[i] = newBlockSizes[i];
@@ -518,13 +458,8 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
         numBlocks = newNumBlocks;
         pingPongFlag = 1 - pingPongFlag;
         mergeRounds++;
-        
     }
-    
 
-    // Return final result region: 0 = Ping (offset 0), 1 = Pong (offset batchSortLen)
-    // If no merge happened, result is still in initial Ping region
-    // After each round, pingPongFlag indicates the region where result is stored
     return (mergeRounds == 0) ? 0 : pingPongFlag;
 }
 
@@ -532,17 +467,13 @@ template <typename ValueType, typename IndexType, bool isDescend>
 __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::LoadBlockToUb(
     LocalTensor<ValueType> cacheLocal, int64_t batchIdx, uint32_t blockId, uint32_t elemCount, uint32_t blockElemCount)
 {
-    // Calculate cache offset for this batch and block
-    // blockElemCount: current block size (may be larger than ubFactor_ after merge)
     int64_t batchOffsetInCore = batchIdx - blockIdx_ * blockFactor_;
     uint32_t batchSortLen = AscendC::GetSortLen<ValueType>(alignNum_);
 
-    // Cache offset: batch offset + block offset
-    int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;  // *2 for ping-pong
+    int64_t cacheBatchOffset = batchOffsetInCore * batchSortLen * 2;
     int64_t cacheBlockOffset = static_cast<int64_t>(blockId) * AscendC::GetSortLen<ValueType>(blockElemCount);
     int64_t cacheOffset = cacheBatchOffset + cacheBlockOffset;
 
-    // Copy data from GM to UB (sort struct format, 8 bytes/element)
     DataCopyExtParams copyParams;
     copyParams.blockCount = 1;
     copyParams.blockLen = AscendC::GetSortLen<ValueType>(elemCount) * sizeof(ValueType);
@@ -557,9 +488,8 @@ template <typename ValueType, typename IndexType, bool isDescend>
 __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::LoadBlockToUbByOffset(
     LocalTensor<ValueType> cacheLocal, int64_t cacheOffset, uint32_t elemCount)
 {
-    // Load block from cache using absolute offset (sort struct format)
     uint32_t blockLen = AscendC::GetSortLen<ValueType>(elemCount) * sizeof(ValueType);
-    
+
     DataCopyExtParams copyParams;
     copyParams.blockCount = 1;
     copyParams.blockLen = blockLen;
@@ -576,36 +506,19 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
     uint32_t srcOffset0, uint32_t srcOffset1, int64_t dstOffsetBase,
     uint32_t totalElem0, uint32_t totalElem1)
 {
-    // Incremental merge using partial merge (MrgSort with true) in a loop
-    // Each chunk loads up to ubFactor_ elements from each source list
-    // When one list is exhausted, remaining data is copied directly
-
-    // Track remaining elements in each source list
     uint32_t remain0 = totalElem0;
     uint32_t remain1 = totalElem1;
-
-    // Track current read offsets within each GM source block
     uint32_t gmOffset0 = 0;
     uint32_t gmOffset1 = 0;
-
-    // Track write offset within destination
     uint32_t dstCumulativeOffset = 0;
-
-    // Max elements per list that can fit in UB
     const uint32_t maxPerList = ubFactor_;
 
-    // Allocate output buffer once
     LocalTensor<ValueType> dstLocal = mergeOutQueue_.AllocTensor<ValueType>();
 
-    // Main incremental merge loop
     uint32_t iteration = 0;
     while (remain0 > 0 && remain1 > 0) {
-        
-        // Both lists have data - perform two-way merge
         LocalTensor<ValueType> src0Local = mergeInQueue0_.AllocTensor<ValueType>();
         LocalTensor<ValueType> src1Local = mergeInQueue1_.AllocTensor<ValueType>();
-
-        // Load data from GM to UB
         uint32_t loadCount0 = (remain0 > maxPerList) ? maxPerList : remain0;
         uint32_t loadCount1 = (remain1 > maxPerList) ? maxPerList : remain1;
         
@@ -630,17 +543,12 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
 
         MrgSortSrcList sortList(src0Local, src1Local, src0Local, src0Local);
 
-        // Partial merge - outputs sorted elements until one list exhausted
         MrgSort<ValueType, true>(dstLocal, sortList, elementCountList, listSortedNums, validBit, 1);
-        
-        // Sync: Wait for MrgSort to complete before writing to GM
         PipeBarrier<PIPE_ALL>();
 
-        // Write merged output
         uint32_t mergedCount = listSortedNums[0] + listSortedNums[1];
         int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
         uint32_t copyBlockLen = AscendC::GetSortLen<ValueType>(mergedCount) * sizeof(ValueType);
-        
 
         DataCopyExtParams copyParams;
         copyParams.blockCount = 1;
@@ -648,16 +556,12 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
         DataCopyPad(cacheGm_[dstAddr], dstLocal, copyParams);
-        
-        // Sync: Wait for UB->GM copy to complete before next iteration
         PipeBarrier<PIPE_ALL>();
 
-        // Update offsets and remaining counts
         uint32_t sortLen0 = AscendC::GetSortLen<ValueType>(listSortedNums[0]);
         uint32_t sortLen1 = AscendC::GetSortLen<ValueType>(listSortedNums[1]);
         uint32_t sortLenMerged = AscendC::GetSortLen<ValueType>(mergedCount);
-        
-        
+
         gmOffset0 += sortLen0;
         gmOffset1 += sortLen1;
         remain0 -= listSortedNums[0];
@@ -669,7 +573,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         iteration++;
     }
 
-    // Handle remaining data in list 0 (list 1 exhausted)
     while (remain0 > 0) {
         uint32_t loadCount = (remain0 > maxPerList) ? maxPerList : remain0;
         int64_t srcAddr = cacheBatchOffset + srcRegionOffset + srcOffset0 + gmOffset0;
@@ -677,21 +580,16 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
 
         LocalTensor<ValueType> srcLocal = mergeInQueue0_.AllocTensor<ValueType>();
         LoadBlockToUbByOffset(srcLocal, srcAddr, loadCount);
-        
-        // Sync: Wait for GM->UB copy to complete
         PipeBarrier<PIPE_ALL>();
 
-        // Direct copy without merge (single list)
         uint32_t copyBlockLen = AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType);
-        
+
         DataCopyExtParams copyParams;
         copyParams.blockCount = 1;
         copyParams.blockLen = copyBlockLen;
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
         DataCopyPad(cacheGm_[dstAddr], srcLocal, copyParams);
-        
-        // Sync: Wait for UB->GM copy to complete
         PipeBarrier<PIPE_ALL>();
 
         gmOffset0 += AscendC::GetSortLen<ValueType>(loadCount);
@@ -701,7 +599,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         mergeInQueue0_.FreeTensor(srcLocal);
     }
 
-    // Handle remaining data in list 1 (list 0 exhausted)
     while (remain1 > 0) {
         uint32_t loadCount = (remain1 > maxPerList) ? maxPerList : remain1;
         int64_t srcAddr = cacheBatchOffset + srcRegionOffset + srcOffset1 + gmOffset1;
@@ -709,21 +606,16 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
 
         LocalTensor<ValueType> srcLocal = mergeInQueue1_.AllocTensor<ValueType>();
         LoadBlockToUbByOffset(srcLocal, srcAddr, loadCount);
-        
-        // Sync: Wait for GM->UB copy to complete
         PipeBarrier<PIPE_ALL>();
 
-        // Direct copy without merge (single list)
         uint32_t copyBlockLen = AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType);
-        
+
         DataCopyExtParams copyParams;
         copyParams.blockCount = 1;
         copyParams.blockLen = copyBlockLen;
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
         DataCopyPad(cacheGm_[dstAddr], srcLocal, copyParams);
-        
-        // Sync: Wait for UB->GM copy to complete
         PipeBarrier<PIPE_ALL>();
 
         gmOffset1 += AscendC::GetSortLen<ValueType>(loadCount);
@@ -759,12 +651,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Extra
         uint32_t elemCount = (elemProcessed + extractChunkSize_ <= totalElem) ?
                              extractChunkSize_ : (totalElem - elemProcessed);
 
-        // Load from cache (sort struct format, 8 bytes/element)
-        // Data is stored continuously after merge
         LocalTensor<ValueType> cacheLocal = extractInQueue_.AllocTensor<ValueType>();
         int64_t currentCacheOffset = cacheBatchOffset + cacheOffset;
 
-        // Cache stores sort struct format (8 bytes/element)
         DataCopyExtParams copyParams;
         copyParams.blockCount = 1;
         copyParams.blockLen = AscendC::GetSortLen<ValueType>(elemCount) * sizeof(ValueType);
@@ -774,30 +663,24 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Extra
         DataCopyPad(cacheLocal, cacheGm_[currentCacheOffset], copyParams, padParams);
         extractInQueue_.EnQue(cacheLocal);
 
-        // Extract value and index from sort struct
         cacheLocal = extractInQueue_.DeQue<ValueType>();
         LocalTensor<ValueType> valueLocal = outValueQueue_.AllocTensor<ValueType>();
         LocalTensor<uint32_t> indexLocal = outIdxQueue_.AllocTensor<uint32_t>();
 
-        // Extract value and index from sort struct
-        // Note: Extract uses actual element count (not aligned) for repeat times calculation
         uint32_t extractRepeatTimes = (elemCount + DEALING_EXTRACT_NUM_ONCE - 1) / DEALING_EXTRACT_NUM_ONCE;
         Extract(valueLocal, indexLocal, cacheLocal, extractRepeatTimes);
 
-        // Flip back sign bit for ascending order
+        // Flip back sign bit for ascending order (was flipped in SortBlockToStruct)
         if constexpr (!isDescend) {
             LocalTensor<int32_t> castTensor = valueLocal.template ReinterpretCast<int32_t>();
             const int32_t XOR_OP_VALUE_FP = 0x80000000;
             Adds(castTensor, castTensor, XOR_OP_VALUE_FP, elemCount);
         }
 
-        // Print extracted results (first 16 and last 16)
-
         outValueQueue_.EnQue(valueLocal);
         outIdxQueue_.EnQue(indexLocal);
         extractInQueue_.FreeTensor(cacheLocal);
 
-        // Copy to GM output
         valueLocal = outValueQueue_.DeQue<ValueType>();
         indexLocal = outIdxQueue_.DeQue<uint32_t>();
 
@@ -808,31 +691,19 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Extra
         outCopyParams.dstStride = 0;
         DataCopyPad(outValueGm_[outputOffset + elemProcessed], valueLocal, outCopyParams);
 
-        // Handle int32 vs int64 index output
-        // Cast index to int32_t first (uint32_t and int32_t are bitwise identical)
         LocalTensor<int32_t> indexLocalInt32 = indexLocal.template ReinterpretCast<int32_t>();
-        
+
+        // Handle int64 index output: Cast from int32 to int64 (needs 32-byte aligned element count)
         if constexpr (IsSameType<int64_t, IndexType>::value) {
-            // For int64 output: Cast uint32_t to int64_t
-            // Need to align element count for Cast API (32-byte aligned)
-            // Cast processes 32 bytes at a time, for int64 that's 4 elements
-            uint32_t alignedElemCount = ((elemCount + 3) / 4) * 4;
-            
-            // Allocate int64 buffer from dedicated queue
+            uint32_t alignedElemCount = ((elemCount + 3) / 4) * 4;  // Cast requires 32B alignment
             LocalTensor<int64_t> indexLocalInt64 = outIdxInt64Queue_.AllocTensor<int64_t>();
-            
-            // Cast from int32_t to int64_t
             Cast(indexLocalInt64, indexLocalInt32, RoundMode::CAST_NONE, alignedElemCount);
-            
-            // EnQue/DeQue synchronization pattern (matching reference code)
             outIdxInt64Queue_.EnQue(indexLocalInt64);
             indexLocalInt64 = outIdxInt64Queue_.DeQue<int64_t>();
-            
             outCopyParams.blockLen = elemCount * sizeof(int64_t);
             DataCopyPad(outIdxGm_[outputOffset + elemProcessed], indexLocalInt64, outCopyParams);
             outIdxInt64Queue_.FreeTensor(indexLocalInt64);
         } else {
-            // IndexType = int32_t, use directly
             outCopyParams.blockLen = elemCount * sizeof(int32_t);
             DataCopyPad(outIdxGm_[outputOffset + elemProcessed], indexLocalInt32, outCopyParams);
         }
@@ -840,7 +711,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Extra
 
         outValueQueue_.FreeTensor(valueLocal);
 
-        // Update offsets for next chunk
         elemProcessed += elemCount;
         cacheOffset += AscendC::GetSortLen<ValueType>(elemCount);
     }
