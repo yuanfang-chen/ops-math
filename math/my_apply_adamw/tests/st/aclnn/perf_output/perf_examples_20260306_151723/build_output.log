@@ -1,0 +1,400 @@
+[2026-03-06 15:17:23] [INFO] check ascend950 group compile config
+[2026-03-06 15:17:24] [PASS] check ascend950 group compile config success
+[2026-03-06 15:17:24] CMAKE_ARGS:  -DENABLE_UT_EXEC=TRUE -DCMAKE_BUILD_TYPE=Release -DCANN_3RD_LIB_PATH=/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party
+[2026-03-06 15:17:24] -- The C compiler identification is GNU 9.4.0
+[2026-03-06 15:17:24] -- The CXX compiler identification is GNU 9.4.0
+[2026-03-06 15:17:24] -- Detecting C compiler ABI info
+[2026-03-06 15:17:24] -- Detecting C compiler ABI info - done
+[2026-03-06 15:17:24] -- Check for working C compiler: /usr/bin/cc - skipped
+[2026-03-06 15:17:24] -- Detecting C compile features
+[2026-03-06 15:17:24] -- Detecting C compile features - done
+[2026-03-06 15:17:24] -- Detecting CXX compiler ABI info
+[2026-03-06 15:17:24] -- Detecting CXX compiler ABI info - done
+[2026-03-06 15:17:25] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[2026-03-06 15:17:25] -- Detecting CXX compile features
+[2026-03-06 15:17:25] -- Detecting CXX compile features - done
+[2026-03-06 15:17:25] -- compile project with library
+[2026-03-06 15:17:25] -- Find opbase source dir: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/opbase
+[2026-03-06 15:17:25] -- Search libs under install path /home/developer/Ascend/cann-9.0.0
+[2026-03-06 15:17:25] -- CMAKE_MODULE_PATH            :/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/cmake/modules;/home/developer/Ascend/cann-9.0.0/include/ge/cmake
+[2026-03-06 15:17:25] -- compile option:  -O2 -Wall -Wextra -Wshadow -Wformat=2 -fno-common -fPIC -Wl,-z,relro,-z,now -fstack-protector-all -ftrapv -Wno-write-strings -Wno-unused-but-set-parameter -Werror -Wno-class-memaccess -Wformat-signedness
+[2026-03-06 15:17:25] -- [add_es_library] Module loaded from: /home/developer/Ascend/cann-9.0.0/include/ge/cmake
+[2026-03-06 15:17:25] -- Found dlog: /home/developer/Ascend/cann-9.0.0/pkg_inc/base  
+[2026-03-06 15:17:25] -- Math Variables in dlog module:
+[2026-03-06 15:17:25] -- dlog_MATH_INCLUDE_DIR="/home/developer/Ascend/cann-9.0.0/pkg_inc/base"
+[2026-03-06 15:17:25] -- 
+[2026-03-06 15:17:25] 
+[2026-03-06 15:17:25]  No such TARGET "dlog" !
+[2026-03-06 15:17:25] 
+[2026-03-06 15:17:25] 
+[2026-03-06 15:17:25] -- 
+[2026-03-06 15:17:25]  Properties for TARGET dlog_headers:
+[2026-03-06 15:17:25]    dlog_headers.INTERFACE_INCLUDE_DIRECTORIES = "/home/developer/Ascend/cann-9.0.0/pkg_inc/base"
+[2026-03-06 15:17:25] 
+[2026-03-06 15:17:25] -- Found securec: /home/developer/Ascend/cann-9.0.0/include  
+[2026-03-06 15:17:25] -- Found OPBASE: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/opbase/pkg_inc  
+[2026-03-06 15:17:25] -- Found OPABSE include:/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/opbase/pkg_inc
+[2026-03-06 15:17:25] -- Found platform: /home/developer/Ascend/cann-9.0.0/include  
+[2026-03-06 15:17:25] -- Found platform include:/home/developer/Ascend/cann-9.0.0/aarch64-linux/include
+[2026-03-06 15:17:25] -- Found register library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libregister.so
+[2026-03-06 15:17:25] -- Found opp_registry library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libopp_registry.so
+[2026-03-06 15:17:25] -- Found exe_graph library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libexe_graph.so
+[2026-03-06 15:17:25] -- Found graph_base library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libgraph_base.so
+[2026-03-06 15:17:25] -- Found error_manager library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/liberror_manager.so
+[2026-03-06 15:17:25] -- Found metadef library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libmetadef.so
+[2026-03-06 15:17:25] -- Found rt2_registry library:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/librt2_registry.a
+[2026-03-06 15:17:25] -- Found metadef: /home/developer/Ascend/cann-9.0.0/include  
+[2026-03-06 15:17:25] -- Found source metadef include dir:  /home/developer/Ascend/cann-9.0.0/aarch64-linux/include/;/home/developer/Ascend/cann-9.0.0/aarch64-linux/include/exe_graph
+[2026-03-06 15:17:25] -- Found source acl include dir:  /home/developer/Ascend/cann-9.0.0/aarch64-linux/include
+[2026-03-06 15:17:25] -- [math]Found source npuruntime include dir: /home/developer/Ascend/cann-9.0.0/aarch64-linux/pkg_inc/runtime
+[2026-03-06 15:17:25] -- Found aclnn include dir:  /home/developer/Ascend/cann-9.0.0/aarch64-linux/include
+[2026-03-06 15:17:25] -- Found opdev include dir:  /home/developer/Ascend/cann-9.0.0/aarch64-linux/include/aclnn
+[2026-03-06 15:17:25] -- Found tilingapi include:/home/developer/Ascend/cann-9.0.0/aarch64-linux/include
+[2026-03-06 15:17:25] -- TILINGAPI_INC_DIRS: /home/developer/Ascend/cann-9.0.0/aarch64-linux/include;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc/include;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc/include/highlevel_api;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc/include/highlevel_api/lib;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc/include/highlevel_api/impl;/home/developer/Ascend/cann-9.0.0/aarch64-linux/ascendc/include/highlevel_api/tiling
+[2026-03-06 15:17:25] -- Found tilingapi lib:/home/developer/Ascend/cann-9.0.0/aarch64-linux/lib64/libtiling_api.a
+[2026-03-06 15:17:25] -- Using AICPU include dirs: /home/developer/Ascend/cann-9.0.0/aarch64-linux/include/experiment;/home/developer/Ascend/cann-9.0.0/aarch64-linux/include/experiment/msprof;/home/developer/Ascend/cann-9.0.0/aarch64-linux/pkg_inc/aicpu_common/context;/home/developer/Ascend/cann-9.0.0/aarch64-linux/pkg_inc/aicpu_common/context/common;/home/developer/Ascend/cann-9.0.0/aarch64-linux/pkg_inc/aicpu_common/context/cpu_proto;/home/developer/Ascend/cann-9.0.0/aarch64-linux/pkg_inc/aicpu_common/context/utils;/home/developer/Ascend/cann-9.0.0/aarch64-linux/include/aicpu_common/context;/home/developer/Ascend/cann-9.0.0/aarch64-linux/include/aicpu_common/context/common;/home/developer/Ascend/cann-9.0.0/aarch64-linux/include/aicpu_common/context/cpu_proto;/home/developer/Ascend/cann-9.0.0/aarch64-linux/include/aicpu_common/context/utils;/home/developer/Ascend/cann-9.0.0/aarch64-linux/include/experiment/datagw/aicpu/common;/home/developer/Ascend/cann-9.0.0/aarch64-linux/pkg_inc;/home/developer/Ascend/cann-9.0.0/aarch64-linux/pkg_inc/aicpu;/home/developer/Ascend/cann-9.0.0/pkg_inc/aicpu_common/context;/home/developer/Ascend/cann-9.0.0/pkg_inc/aicpu_common/context/cpu_proto;/home/developer/Ascend/cann-9.0.0/pkg_inc/aicpu_common/context/common;/home/developer/Ascend/cann-9.0.0/pkg_inc/aicpu_common/context/utils;/home/developer/Ascend/cann-9.0.0/include/aicpu
+[2026-03-06 15:17:25] -- Found eigen: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/eigen  
+[2026-03-06 15:17:25] -- Found eigen in /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/eigen
+[2026-03-06 15:17:25] -- Could NOT find abseil-cpp (missing: ABSL_SOURCE_DIR) 
+[2026-03-06 15:17:25] -- [ThirdPartyLib][abseil-cpp] found in file:///mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/pkg/abseil-cpp-20230802.1.tar.gz.
+[2026-03-06 15:17:25] -- Could NOT find ascend_protobuf_build_math (missing: ASCEND_PROTOBUF_SHARED_INCLUDE) 
+[2026-03-06 15:17:25] -- [ThirdPartyLib][ascend protobuf] ascend protobuf shared not found, finding binary file.
+[2026-03-06 15:17:25] -- [ThirdPartyLib][ascend protobuf] found in file:///mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/pkg/protobuf-25.1.tar.gz.
+[2026-03-06 15:17:25] -- Found json: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/json/include  
+[2026-03-06 15:17:25] -- Found json in /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/json, and not force rebuild cann third_party
+[2026-03-06 15:17:25] GTEST_INSTALL_PATH=/mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/gtest
+[2026-03-06 15:17:25] -- Found gtest: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/gtest/include  
+[2026-03-06 15:17:25] -- Found gtest in /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/third_party/gtest, and not force rebuild cann third_party
+[2026-03-06 15:17:25] -- Ops for this compilation contains: abs;accumulate_nv2;acos;acosh;add;add_lora;add_n;addcdiv;addcmul;addr;adjacent_difference;affine_grid;angle_v2;arg_common_base;arg_max_v2;arg_max_with_value;arg_min;arg_min_with_value;asin;asinh;assign_add;assign_sub;atan;atan2;atanh;axpy;axpy_v2;bias_add;bias_add_grad;bincount;bitwise_and;bitwise_not;bitwise_or;bitwise_xor;cast;cdist;cdist_grad;ceil;cholesky;complex;complex_abs;cos;cosh;cross;cummax;cummin;cumprod;cumsum;cumsum_cube;diag_part;digamma;div;div_no_nan;dot;equal;erf;erfc;exp;exp_segsum_grad;expand;expm1;eye;floor;floor_div;floor_mod;fused_mul_add_n;gcd;ger;greater;greater_equal;grouped_bias_add_grad;hans_decode;hans_encode;histogram_v2;inv_grad;invert;is_close;is_finite;is_inf;is_nan;is_neg_inf;is_pos_inf;kl_div_v2;left_shift;lerp;less;less_equal;lgamma;lin_space;linalg_qr;log;log1p;log_add_exp;logdet;logical_and;logical_not;logical_or;logspace;masked_scale;maximum;minimum;mod;mul;mul_addn;muls;my_apply_adamw;nan_to_num;neg;non_finite_check;not_equal;one_hot;ones_like;pdist;pow;pows;precision_compare;q_r;range;real;real_div;reciprocal;reduce_all;reduce_any;reduce_log_sum;reduce_log_sum_exp;reduce_max;reduce_mean;op_host;reduce_min;reduce_nansum;reduce_prod;reduce_std_v2;reduce_std_v2_update;reduce_std_with_mean;reduce_sum;reduce_var;rfft1_d;right_shift;round;rsqrt;rsqrt_grad;scale;search_sorted;segsum;select;select_v2;sign;sign_bits_pack;sign_bits_unpack;silent_check;silent_check_v2;sin;sinh;sinkhorn;slogdet;sort;sort_with_index;sqrt;sqrt_grad;square;square_sum_v1;squared_difference;stft;sub;svd;tan;tanh;tanh_grad;tensor_equal;tile;top_k_v2;topk;trace;transform_bias_rescale_qkv;triangular_solve;trunc;x_log_y;zero_op;as_strided;assign;broadcast_to;circular_pad;circular_pad_grad;clip_by_value;clip_by_value_v2;coalesce_sparse;concat;concat_d;concat_dv2;concat_v2;confusion_transpose_d;contiguous;depth_to_space;diag_flat;diag_v2;dynamic_partition;feeds_repeat;fill;fill_diagonal_v2;fills;flatten;im2col;invert_permutation;masked_fill;masked_select_v3;matmul_v2_compress_dequant;matrix_diag;matrix_set_diag;mem_set;mem_set_v2;mirror_pad;npu_format_cast;pack;pad;pad_v3;pad_v3_grad;pad_v3_grad_replicate;pad_v3_grad_replication;pad_v4_grad;reflection_pad3d_grad;reshape;roll;slice;space_to_depth;split;split_v;squeeze;squeezev2;squeezev3;stack_ball_query;strided_slice;strided_slice_assign_v2;strided_slice_grad;strided_slice_v2;strided_slice_v3;tensor_move;trans_data;transpose;transpose_v2;tril;triu;unfold_grad;unpack;unsqueeze;unsqueezev2;unsqueezev3;view_copy;zeros_like;drop_out_do_mask;drop_out_do_mask_v3;drop_out_do_mask_v3_d;drop_out_v3;dsa_gen_bit_mask;dsa_random_normal;dsa_random_uniform;random_common;random_standard_normal_v2;random_uniform_int_v2;random_uniform_v2;sim_thread_exponential;stateless_bernoulli;stateless_drop_out_gen_mask;stateless_random_choice_with_mask;stateless_random_normal_v2;stateless_random_uniform_v2;stateless_randperm;truncated_normal_v2
+[2026-03-06 15:17:25] LIBASAN_PATH = 
+[2026-03-06 15:17:25] -- No aclnnInner srcs, skip opbuild_gen_aclnnInner
+[2026-03-06 15:17:25] LIBASAN_PATH = 
+[2026-03-06 15:17:25] -- create aclnn master header file: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/build/aclnn_ops_math.h
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [abs] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [accumulate_nv2] not need to compile.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [acos] not need to compile.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [acosh] not need to compile.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [add] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [add_lora] compile binary with self config.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [add_n] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [addcdiv] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [addcmul] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [addr] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [adjacent_difference] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [affine_grid] not need to compile.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [angle_v2] compile binary with self config.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [arg_common_base] not need to compile.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [arg_max_v2] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [arg_max_with_value] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [arg_min] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [arg_min_with_value] not supported.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [asin] not need to compile.
+[2026-03-06 15:17:25] -- [INFO] On [ascend910b], [asinh] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [assign_add] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [assign_sub] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [atan] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [atan2] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [atanh] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [axpy] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [axpy_v2] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [bias_add] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [bias_add_grad] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [bincount] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [bitwise_and] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [bitwise_not] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [bitwise_or] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [bitwise_xor] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cast] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cdist] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cdist_grad] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [ceil] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cholesky] compile binary with self config.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [complex] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [complex_abs] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cos] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cosh] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cross] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cummax] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cummin] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cumprod] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cumsum] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [cumsum_cube] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [diag_part] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [digamma] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [div] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [div_no_nan] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [dot] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [equal] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [erf] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [erfc] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [exp] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [exp_segsum_grad] compile binary with self config.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [expand] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [expm1] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [eye] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [floor] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [floor_div] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [floor_mod] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [fused_mul_add_n] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [gcd] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [ger] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [greater] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [greater_equal] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [grouped_bias_add_grad] compile binary with self config.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [hans_decode] compile binary with self config.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [hans_encode] compile binary with self config.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [histogram_v2] compile binary with self config.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [inv_grad] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [invert] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [is_close] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [is_finite] compile binary with self config.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [is_inf] compile binary with self config.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [is_nan] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [is_neg_inf] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [is_pos_inf] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [kl_div_v2] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [left_shift] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [lerp] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [less] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [less_equal] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [lgamma] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [lin_space] compile binary with self config.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [linalg_qr] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [log] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [log1p] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [log_add_exp] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [logdet] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [logical_and] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [logical_not] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [logical_or] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [logspace] not need to compile.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [masked_scale] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [maximum] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [minimum] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [mod] not supported.
+[2026-03-06 15:17:26] -- [INFO] On [ascend910b], [mul] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [mul_addn] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [muls] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [nan_to_num] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [neg] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [non_finite_check] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [not_equal] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [one_hot] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [ones_like] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [pdist] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [pow] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [pows] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [precision_compare] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [q_r] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [range] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [real] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [real_div] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reciprocal] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_all] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_any] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_log_sum] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_log_sum_exp] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_max] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_mean] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [op_host] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_min] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_nansum] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_prod] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_std_v2] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_std_v2_update] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_std_with_mean] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_sum] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [reduce_var] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [rfft1_d] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [right_shift] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [round] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [rsqrt] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [rsqrt_grad] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [scale] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [search_sorted] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [segsum] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [select] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [select_v2] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sign] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sign_bits_pack] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sign_bits_unpack] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [silent_check] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [silent_check_v2] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sin] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sinh] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sinkhorn] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [slogdet] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sort] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sort_with_index] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sqrt] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sqrt_grad] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [square] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [square_sum_v1] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [squared_difference] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [stft] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [sub] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [svd] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [tan] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [tanh] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [tanh_grad] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [tensor_equal] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [tile] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [top_k_v2] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [topk] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [trace] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [transform_bias_rescale_qkv] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [triangular_solve] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [trunc] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [x_log_y] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [zero_op] not need to compile.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [as_strided] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [assign] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [broadcast_to] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [circular_pad] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [circular_pad_grad] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [clip_by_value] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [clip_by_value_v2] not supported.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [coalesce_sparse] compile binary with self config.
+[2026-03-06 15:17:27] -- [INFO] On [ascend910b], [concat] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [concat_d] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [concat_dv2] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [concat_v2] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [confusion_transpose_d] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [contiguous] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [depth_to_space] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [diag_flat] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [diag_v2] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [dynamic_partition] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [feeds_repeat] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [fill] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [fill_diagonal_v2] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [fills] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [flatten] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [im2col] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [invert_permutation] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [masked_fill] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [masked_select_v3] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [matmul_v2_compress_dequant] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [matrix_diag] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [matrix_set_diag] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [mem_set] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [mem_set_v2] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [mirror_pad] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [npu_format_cast] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [pack] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [pad] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [pad_v3] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [pad_v3_grad] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [pad_v3_grad_replicate] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [pad_v3_grad_replication] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [pad_v4_grad] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [reflection_pad3d_grad] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [reshape] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [roll] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [slice] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [space_to_depth] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [split] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [split_v] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [squeeze] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [squeezev2] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [squeezev3] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [stack_ball_query] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [strided_slice] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [strided_slice_assign_v2] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [strided_slice_grad] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [strided_slice_v2] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [strided_slice_v3] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [tensor_move] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [trans_data] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [transpose] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [transpose_v2] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [tril] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [triu] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [unfold_grad] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [unpack] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [unsqueeze] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [unsqueezev2] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [unsqueezev3] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [view_copy] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [zeros_like] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [drop_out_do_mask] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [drop_out_do_mask_v3] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [drop_out_do_mask_v3_d] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [drop_out_v3] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [dsa_gen_bit_mask] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [dsa_random_normal] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [dsa_random_uniform] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [random_common] not need to compile.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [random_standard_normal_v2] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [random_uniform_int_v2] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [random_uniform_v2] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [sim_thread_exponential] compile binary with self config.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [stateless_bernoulli] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [stateless_drop_out_gen_mask] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [stateless_random_choice_with_mask] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [stateless_random_normal_v2] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [stateless_random_uniform_v2] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [stateless_randperm] not supported.
+[2026-03-06 15:17:28] -- [INFO] On [ascend910b], [truncated_normal_v2] not supported.
+[2026-03-06 15:17:30] -- Found Python3: /usr/local/bin/python3 (found version "3.11.4") found components: Interpreter 
+[2026-03-06 15:17:30] -- Found Python3: /usr/local/bin/python3
+[2026-03-06 15:17:30] -- _add_es_library_impl: EXCLUDE_OPS is not provided
+[2026-03-06 15:17:30] -- add_es_package: OPP_PROTO_TARGET output directory: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/build/opp/built-in/op_proto
+[2026-03-06 15:17:30] -- add_es_package: Derived ASCEND_OPP_PATH: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/build/opp
+[2026-03-06 15:17:30] -- _add_es_library_impl: gen_esb target not found, searching in environment...
+[2026-03-06 15:17:30] --     Found gen_esb in PATH (environment variables configured)
+[2026-03-06 15:17:30] --     - gen_esb path: /home/developer/Ascend/cann-9.0.0/bin/gen_esb
+[2026-03-06 15:17:30] --     - library path: /home/developer/Ascend/cann-9.0.0/lib64
+[2026-03-06 15:17:30] -- Using proto library path (derived from OPP_PROTO_TARGET): /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/build/opp
+[2026-03-06 15:17:30] -- add_es_package: Module name for gen_esb: math
+[2026-03-06 15:17:30] -- Trying to locate eager_style_graph_builder_base library from run package...
+[2026-03-06 15:17:30] --   Found library in run package: /home/developer/Ascend/cann-9.0.0/lib64/libeager_style_graph_builder_base.so
+[2026-03-06 15:17:30] -- Configuring ES package: es_math
+[2026-03-06 15:17:30] --   - Exported target: es_math (public interface)
+[2026-03-06 15:17:30] --   - Internal .obj target: es_math_obj (compile once)
+[2026-03-06 15:17:30] --   - Internal .so target: es_math_so
+[2026-03-06 15:17:30] --   - Internal .a target: es_math_a
+[2026-03-06 15:17:30] --   - Module name (for gen_esb): math
+[2026-03-06 15:17:30] --   - OPP proto target: opgraph_math
+[2026-03-06 15:17:30] --   - OPP proto path: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/build/opp
+[2026-03-06 15:17:30] --   - Output path: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/build/es_packages
+[2026-03-06 15:17:30] --   - Library files: libes_math.so, libes_math.a
+[2026-03-06 15:17:30] --   - Python package: es_math
+[2026-03-06 15:17:30] -- ES package 'es_math' using single-file compilation mode
+[2026-03-06 15:17:30] --   - Wrapper file: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/build/es_math_build/generated_code/es_math_all_in_one.cpp
+[2026-03-06 15:17:30] --   - Module name: math
+[2026-03-06 15:17:30] -- add_es_library: Using default compile options: -fPIC;-Wall;-std=c++17;-D_GLIBCXX_USE_CXX11_ABI=0;-O2;-Wno-free-nonheap-object
+[2026-03-06 15:17:30] -- add_es_library: Set _GLIBCXX_USE_CXX11_ABI=0 for ABI compatibility
+[2026-03-06 15:17:30] -- add_es_library: Deduced header base path from cmake file: /home/developer/Ascend/cann-9.0.0
+[2026-03-06 15:17:30] -- add_es_library: metadef_headers target not found, skipping
+[2026-03-06 15:17:30] -- add_es_library: Found c_sec target
+[2026-03-06 15:17:30] -- add_es_library: Linking with CANN libraries: c_sec
+[2026-03-06 15:17:30] -- add_es_package: 'build_es_math' is the first ES package (will be built first)
+[2026-03-06 15:17:30] -- ES package 'es_math' configured successfully (single-file mode):
+[2026-03-06 15:17:30] --   - Exported target (for linking): es_math
+[2026-03-06 15:17:30] --   - Build target: build_es_math
+[2026-03-06 15:17:30] --   - Wrapper file: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/build/es_math_build/generated_code/es_math_all_in_one.cpp
+[2026-03-06 15:17:30] --   - Internal targets:
+[2026-03-06 15:17:30] --     * Code generation: generate_es_math_code
+[2026-03-06 15:17:30] --     * Object library: es_math_obj (compiled once)
+[2026-03-06 15:17:30] --     * Shared library: es_math_so
+[2026-03-06 15:17:30] --     * Static library: es_math_a
+[2026-03-06 15:17:30] --     * Wheel generation: generate_es_math_whl
+[2026-03-06 15:17:30] --     * Install: install_es_math
+[2026-03-06 15:17:30] --   - Library files: libes_math.so, libes_math.a
+[2026-03-06 15:17:30] --   - Python package: es_math
+[2026-03-06 15:17:30] --   - ES base library: /home/developer/Ascend/cann-9.0.0/lib64/libeager_style_graph_builder_base.so (from library)
+[2026-03-06 15:17:30] -- 
+[2026-03-06 15:17:30] -- Build mode: Single-file compilation (no reconfiguration needed)
+[2026-03-06 15:17:30] -- 
+[2026-03-06 15:17:30] -- Quick start:
+[2026-03-06 15:17:30] --   1. Link:    target_link_libraries(your_target PRIVATE es_math)
+[2026-03-06 15:17:30] --   2. Build:   make your_target  (recommended, triggers automatically)
+[2026-03-06 15:17:30] -- 
+[2026-03-06 15:17:30] -- Configuring done
+[2026-03-06 15:17:31] -- Generating done
+[2026-03-06 15:17:31] -- Build files have been written to: /mnt/workspace/gitCode/StoneChan_/ascendc-agent/examples/operator-develop-agents/ops-math/build
+[2026-03-06 15:17:31] ----------------------------------------------------------------
+[2026-03-06 15:17:31] Start to run examples, name:my_apply_adamw mode:eager
+[2026-03-06 15:17:31] Start compile and run examples file: ../math/my_apply_adamw/examples/test_aclnn_my_apply_adamw.cpp
+[2026-03-06 15:17:31] pkg_mode:cust vendor_name:custom_math

@@ -1,0 +1,55 @@
+cmake_minimum_required(VERSION 3.14)
+project(SimpleAdamWTest)
+
+set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "./bin")
+set(CMAKE_CXX_FLAGS "-fPIC -O2 -Wall")
+
+# 查找CANN路径
+if(NOT "$ENV{ASCEND_HOME_PATH}" STREQUAL "")
+    set(ASCEND_PATH $ENV{ASCEND_HOME_PATH})
+elseif(NOT "$ENV{ASCEND_INSTALL_PATH}" STREQUAL "")
+    set(ASCEND_PATH $ENV{ASCEND_INSTALL_PATH})
+else()
+    set(ASCEND_PATH "/usr/local/Ascend/cann")
+endif()
+
+message(STATUS "ASCEND_PATH: ${ASCEND_PATH}")
+
+# 获取自定义算子包路径
+set(VENDORS_DIR "${ASCEND_PATH}/opp/vendors")
+file(GLOB CUSTOM_DIRS "${VENDORS_DIR}/*")
+foreach(CUSTOM_DIR ${CUSTOM_DIRS})
+    if(IS_DIRECTORY ${CUSTOM_DIR})
+        set(TARGET_SUBDIR ${CUSTOM_DIR})
+    endif()
+endforeach()
+
+if(NOT DEFINED TARGET_SUBDIR)
+    message(FATAL_ERROR "Custom operator package not found in ${VENDORS_DIR}")
+endif()
+
+message(STATUS "TARGET_SUBDIR: ${TARGET_SUBDIR}")
+
+# 头文件
+include_directories(
+    ${ASCEND_PATH}/include
+    ${TARGET_SUBDIR}/op_api/include
+)
+
+# 可执行文件
+add_executable(simple_test
+    simple_test.cpp
+)
+
+# 链接库
+target_link_libraries(simple_test PRIVATE
+    ${ASCEND_PATH}/lib64/libascendcl.so
+    ${ASCEND_PATH}/lib64/libnnopbase.so
+    ${TARGET_SUBDIR}/op_api/lib/libcust_opapi.so
+)
+
+target_link_options(simple_test PRIVATE
+    "-Wl,-rpath,${TARGET_SUBDIR}/op_api/lib"
+)

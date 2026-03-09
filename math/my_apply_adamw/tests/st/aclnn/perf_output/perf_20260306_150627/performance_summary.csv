@@ -1,0 +1,6 @@
+case_id,task_duration_us,vec_ratio,mte2_ratio,mte3_ratio,scalar_ratio,gm_to_ub_mb,ub_to_gm_mb
+OP-MyApplyAdamw-L0-001,N/A,N/A,N/A,N/A,N/A,N/A,N/A
+OP-MyApplyAdamw-L0-002,N/A,N/A,N/A,N/A,N/A,N/A,N/A
+OP-MyApplyAdamw-L0-003,N/A,N/A,N/A,N/A,N/A,N/A,N/A
+OP-MyApplyAdamw-L0-006,N/A,N/A,N/A,N/A,N/A,N/A,N/A
+OP-MyApplyAdamw-L0-020,N/A,N/A,N/A,N/A,N/A,N/A,N/A
