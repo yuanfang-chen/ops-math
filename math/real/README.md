@@ -50,14 +50,14 @@ $$
       <td>input</td>
       <td>输入</td>
       <td>待提取实部的输入张量。</td>
-      <td>COMPLEX32, COMPLEX64, COMPLEX128, FLOAT16, FLOAT</td>
+      <td>COMPLEX32, COMPLEX64, FLOAT16, FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>output</td>
       <td>输出</td>
       <td>提取出的实部张量。</td>
-      <td>FLOAT16, FLOAT, DOUBLE</td>
+      <td>FLOAT16, FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -75,11 +75,10 @@ $$
 |---------|---------|-----------|--------|------|
 | COMPLEX32 | FLOAT16 | 1 | 1 | 提取复数实部 |
 | COMPLEX64 | FLOAT | 2 | 0 | 提取复数实部 |
-| COMPLEX128 | DOUBLE | 3 | 11 | 提取复数实部 |
 | FLOAT16 | FLOAT16 | 4 | 1 | 恒等操作 |
 | FLOAT | FLOAT | 5 | 0 | 恒等操作 |
 
-**注：** Tout值为数据类型枚举值（DT_FLOAT=0, DT_FLOAT16=1, DT_DOUBLE=11），可通过Tout属性可选指定输出类型。
+**注：** Tout值为数据类型枚举值（DT_FLOAT=0, DT_FLOAT16=1），可通过Tout属性可选指定输出类型。
 
 ## 约束说明
 
@@ -101,7 +100,7 @@ real/
 │           └── real_binary.json  # 二进制编译配置
 ├── op_kernel/                  # Kernel侧实现
 │   ├── real.cpp               # Kernel入口
-│   └── real_dag.h             # DAG操作定义
+│   └── real_tiling_def.h      # Tiling数据定义
 └── tests/ut/                   # 单元测试
     ├── op_host/
     │   └── test_real_tiling.cpp
