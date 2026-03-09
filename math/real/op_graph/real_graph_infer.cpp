@@ -25,11 +25,17 @@ static ge::graphStatus InferDataType4Real(gert::InferDataTypeContext* context)
     DataType input_x_dtype = context->GetInputDataType(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, input_x_dtype != DT_UNDEFINED);
 
-    DataType output_dtype = input_x_dtype;
+    DataType output_dtype;
     if (input_x_dtype == DT_COMPLEX64) {
         output_dtype = DT_FLOAT;
     } else if (input_x_dtype == DT_COMPLEX32) {
         output_dtype = DT_FLOAT16;
+    } else if (input_x_dtype == DT_FLOAT || input_x_dtype == DT_FLOAT16) {
+        // For real types, output is same as input (identity)
+        output_dtype = input_x_dtype;
+    } else {
+        OP_LOGE(context->GetNodeName(), "Input dtype %d is not supported", input_x_dtype);
+        return GRAPH_FAILED;
     }
 
     context->SetOutputDataType(0, output_dtype);
