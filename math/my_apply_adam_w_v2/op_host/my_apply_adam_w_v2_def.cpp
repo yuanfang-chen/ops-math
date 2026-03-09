@@ -59,22 +59,23 @@ public:
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
         
-        // 输入：step（当前步数，用于计算 bias correction）
-        // 注意：为了与其他输入参数的数据类型数量一致（3个），这里重复定义了DT_INT64
-        // 实际上算子只支持 float 和 int64 两种类型
+        // 输入：step（当前步数）
         this->Input("step")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_FLOAT, ge::DT_INT64, ge::DT_INT64})
+            .DataType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
         
-        // 输入/输出（可选）：max_grad_norm（AMSGrad 使用）
+        // 输入（可选）：max_grad_norm（AMSGrad使用）
         this->Input("max_grad_norm")
             .ParamType(OPTIONAL)
             .DataType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
-        
+
+        // AdamW is an in-place operation, outputs are written to input buffers
+        // No separate output definitions needed
+
         // 属性：lr（学习率）
         this->Attr("lr").AttrType(OPTIONAL).Float(LR_DEFAULT);
         

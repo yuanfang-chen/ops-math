@@ -55,7 +55,7 @@ public:
     
     __aicore__ inline void Init(
         GM_ADDR var, GM_ADDR m, GM_ADDR v, 
-        GM_ADDR grad, GM_ADDR max_grad_norm,
+        GM_ADDR grad, GM_ADDR step, GM_ADDR max_grad_norm,
         GM_ADDR workspace,
         const MyApplyAdamWV2TilingData* tilingData);
     
@@ -123,7 +123,7 @@ private:
 
 template <typename T>
 __aicore__ inline void MyApplyAdamWV2Op<T>::ParseTilingData(
-    const optiling::MyApplyAdamWV2TilingData* tilingData)
+    const MyApplyAdamWV2TilingData* tilingData)
 {
     totalNum_ = tilingData->totalNum;
     ubFactor_ = tilingData->ubFactor;
@@ -150,9 +150,9 @@ __aicore__ inline void MyApplyAdamWV2Op<T>::ParseTilingData(
 template <typename T>
 __aicore__ inline void MyApplyAdamWV2Op<T>::Init(
     GM_ADDR var, GM_ADDR m, GM_ADDR v, 
-    GM_ADDR grad, GM_ADDR max_grad_norm,
+    GM_ADDR grad, GM_ADDR step, GM_ADDR max_grad_norm,
     GM_ADDR workspace,
-    const optiling::MyApplyAdamWV2TilingData* tilingData)
+    const MyApplyAdamWV2TilingData* tilingData)
 {
     // Parse tiling data
     ParseTilingData(tilingData);
@@ -286,7 +286,7 @@ __aicore__ inline void MyApplyAdamWV2Op<T>::Compute(int64_t calcCount)
     
     // Step 1: Gradient preprocessing (maximize mode)
     if (maximize_) {
-        Neg(gradLocal, gradLocal, calcCount);
+        Muls(gradLocal, gradLocal, static_cast<T>(-1.0f), calcCount);
     }
     
     // Step 2: Decoupled weight decay (AdamW key feature)
@@ -331,7 +331,10 @@ __aicore__ inline void MyApplyAdamWV2Op<T>::Compute(int64_t calcCount)
     
     // update = lr / denom * m
     // Note: denom is guaranteed > 0 because epsilon > 0 (validated in tiling)
-    Divs(update, realLr_, denom, calcCount);                  // update = lr / denom
+    // Use Reciprocal and Muls instead of Divs (which doesn't exist in Ascend C)
+    LocalTensor<T> recipDenom = tempBufMHat_.Get<T>();  // Reuse temp buffer for reciprocal
+    Reciprocal(recipDenom, denom, calcCount);                  // recipDenom = 1 / denom
+    Muls(update, recipDenom, realLr_, calcCount);             // update = lr * (1/denom) = lr / denom
     Mul(update, update, mOut, calcCount);                    // update = (lr / denom) * m
     
     // varOut = var - update - lr * weight_decay * var
