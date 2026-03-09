@@ -18,7 +18,6 @@
 using namespace PadV3;
 
 // 复用 PadV3 的 TilingKey 定义
-#define CONSTANT_SLICE_BRANCH 10000
 #define CONSTANT_SIMT_BRANCH 20000
 #define CONSTANT_SIMT_BIG_SIZE_BRANCH 20001
 #define CONSTANT_CUT_LAST_DIM_BRANCH 30010
@@ -50,7 +49,7 @@ extern "C" __global__ __aicore__ void pad_v2(
         return;
     }
     SetSysWorkspace(workspace);
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(SliceFakeTilingData);
     
     // 直接调用 PadV3 的 Kernel 函数，传递 constant_values 参数
