@@ -74,7 +74,7 @@ static aclnnStatus updateFrom(int64_t& from, op::DataType dtype)
     if (fromPlusOne < from) {
         int64_t from_ = std::abs(from + 1);
         int32_t n = 0;
-        while (from_ >>= 1) {
+        while ((from_ >>= 1) != 0LL) {
             ++n;
         }
         from = fromPlusOne + (1LL << (n - digits + 1));
@@ -116,7 +116,7 @@ static aclnnStatus updateTo(int64_t& to, op::DataType dtype)
     if (toMinusOne >= to) {
         int64_t to_ = std::abs(to - 1);
         int32_t n = 0;
-        while (to_ >>= 1) {
+        while ((to_ >>= 1) != 0LL) {
             ++n;
         }
         to = toMinusOne - (1LL << (n - digits + 1));
@@ -241,12 +241,12 @@ aclnnStatus aclnnInplaceRandomGetWorkspaceSize(
         computeOut = l0op::DSARandomUniform(inputShapeArray, seed, offset, low, high, uniqueExecutor.get());
     } else {
         int32_t alg = 1;
-        bool isDouble = false;
-        auto fromOut = l0op::Cast(from, DataType::DT_FLOAT, uniqueExecutor.get());
-        auto toOut = l0op::Cast(to, DataType::DT_FLOAT, uniqueExecutor.get());
+        // bool isDouble = false;
+        auto fromOut = static_cast<float>(from);
+        auto toOut = static_cast<float>(to);
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offset, alg, fromOut, toOut, uniqueExecutor.get());
+            // computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offset, alg, fromOut, toOut, isDouble, uniqueExecutor.get());
         } else {
             auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, uniqueExecutor.get());
             CHECK_RET(uniformOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -334,16 +334,16 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
         int64_t alg = 1;
 
         // 获取seed
-        auto seed = seedTensor->GetData();
+        auto seed = reinterpret_cast<uint64_t>(seedTensor->GetData());
 
         // 获取offsetVal
-        auto offsetVal = offsetTensor->GetData();
-        bool isDouble = false;
-        auto fromOut = l0op::Cast(from, DataType::DT_FLOAT, uniqueExecutor.get());
-        auto toOut = l0op::Cast(to, DataType::DT_FLOAT, uniqueExecutor.get());
+        auto offsetVal = reinterpret_cast<uint64_t>(offsetTensor->GetData());
+        //bool isDouble = false;
+        auto fromOut = static_cast<float>(from);
+        auto toOut = static_cast<float>(to);
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, isDouble, uniqueExecutor.get());
+            // computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, isDouble, uniqueExecutor.get());
         } else {
             auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
             CHECK_RET(uniformOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);

@@ -204,8 +204,8 @@ aclnnStatus aclnnInplaceNormalGetWorkspaceSize(
         auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
         if (selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomNormalV3(
-                selfContiguous, keyArr, counterArr, algTensor, mean, std, uniqueExecutor.get());
+            //computeOut = l0op::StatelessRandomNormalV3(
+            //    selfContiguous, keyArr, counterArr, algTensor, mean, std, uniqueExecutor.get());
         } else {
             // 调用normal_算子kernel function(AI Cpu算子)
             auto stateLessOut =
@@ -297,19 +297,19 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
         const aclTensor* algTensor = (uniqueExecutor.get())->ConvertToTensor(algScalar, op::ToOpDataType(ACL_INT32));
 
         // seed转化为key
-        auto seed = seedTensor->GetData();
+        auto seed = reinterpret_cast<int64_t>(seedTensor->GetData());
         FVector<int64_t, op::MAX_DIM_NUM> key_vec = {seed};
         auto keyArr = (uniqueExecutor.get())->AllocIntArray(key_vec.data(), key_vec.size());
 
         // offset转化为counter
-        auto offsetVal = offsetTensor->GetData();
+        auto offsetVal = reinterpret_cast<int64_t>(offsetTensor->GetData());
         FVector<int64_t, op::MAX_DIM_NUM> counter_vec = {0, offsetVal};
         auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
 
         if (selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomNormalV3(
-                selfContiguous, keyArr, counterArr, algTensor, mean, std, uniqueExecutor.get());
+            //computeOut = l0op::StatelessRandomNormalV3(
+            //    selfContiguous, keyArr, counterArr, algTensor, mean, std, uniqueExecutor.get());
         } else {
             // 调用normal_算子kernel function(AI Cpu算子)
             auto stateLessOut =

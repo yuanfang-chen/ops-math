@@ -185,14 +185,14 @@ static const aclTensor* ComputeMask(
         return out;
     } else {
         FVector<int64_t> seedVector = {seed};
-        auto seedTensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
+        auto seed0Tensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
         FVector<int64_t> seed1Vector = {0};
         auto seed1Tensor = executor->ConvertToTensor(seed1Vector.data(), seed1Vector.size(), op::DataType::DT_INT64);
         FVector<int64_t> offsetVector = {0, offset};
         auto offsetTensor = executor->ConvertToTensor(offsetVector.data(), offsetVector.size(), op::DataType::DT_INT64);
         FVector<float> probVector = {static_cast<float>(1 - prob)};
         auto probTensor = executor->ConvertToTensor(probVector.data(), probVector.size(), DataType::DT_FLOAT);
-        return l0op::StatelessDropoutGenMask(shape, probTensor, seedTensor, seed1Tensor, offsetTensor, executor);
+        return l0op::StatelessDropoutGenMask(shape, probTensor, seed0Tensor, seed1Tensor, offsetTensor, executor);
     }
 }
 
@@ -207,14 +207,14 @@ static const aclTensor* ComputeMaskV2(
         return l0op::DSAGenBitMask(shapeSize * UINT8_BIT_NUMBER, seed, offset, dropout, executor);
     } else {
         FVector<int64_t> seedVector = {seed};
-        auto seedTensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
+        auto seed0Tensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
         FVector<int64_t> seed1Vector = {0};
         auto seed1Tensor = executor->ConvertToTensor(seed1Vector.data(), seed1Vector.size(), op::DataType::DT_INT64);
         FVector<int64_t> offsetVector = {0, offset};
         auto offsetTensor = executor->ConvertToTensor(offsetVector.data(), offsetVector.size(), op::DataType::DT_INT64);
         FVector<float> probVector = {static_cast<float>(1 - prob)};
         auto probTensor = executor->ConvertToTensor(probVector.data(), probVector.size(), DataType::DT_FLOAT);
-        return l0op::StatelessDropoutGenMask(shape, probTensor, seedTensor, seed1Tensor, offsetTensor, executor);
+        return l0op::StatelessDropoutGenMask(shape, probTensor, seed0Tensor, seed1Tensor, offsetTensor, executor);
     }
 }
 
@@ -251,17 +251,17 @@ static const aclTensor* ComputeMaskV2Tensor(
         CHECK_RET(concatTensor != nullptr, nullptr);
         return l0op::DSAGenBitMaskTensor(shapeSize * UINT8_BIT_NUMBER, seedTensor, concatTensor, dropout, executor);
     } else {
-        auto seed = seedTensor->GetData();
-        FVector<int64_t> seedVector = {seed};
-        auto seedTensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
+        auto seedVal = reinterpret_cast<int64_t>(seedTensor->GetData());
+        FVector<int64_t> seedVector = {seedVal};
+        auto seed0Tensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
         FVector<int64_t> seed1Vector = {0};
         auto seed1Tensor = executor->ConvertToTensor(seed1Vector.data(), seed1Vector.size(), op::DataType::DT_INT64);
-        auto offsetVal = offsetTensor->GetData();
+        auto offsetVal = reinterpret_cast<int64_t>(offsetTensor->GetData());
         FVector<int64_t> offsetVector = {0, offsetVal};
-        auto offsetTensor = executor->ConvertToTensor(offsetVector.data(), offsetVector.size(), op::DataType::DT_INT64);
+        auto offset1Tensor = executor->ConvertToTensor(offsetVector.data(), offsetVector.size(), op::DataType::DT_INT64);
         FVector<float> probVector = {static_cast<float>(1 - prob)};
         auto probTensor = executor->ConvertToTensor(probVector.data(), probVector.size(), DataType::DT_FLOAT);
-        return l0op::StatelessDropoutGenMask(shape, probTensor, seedTensor, seed1Tensor, offsetTensor, executor);
+        return l0op::StatelessDropoutGenMask(shape, probTensor, seed0Tensor, seed1Tensor, offset1Tensor, executor);
     }
 }
 

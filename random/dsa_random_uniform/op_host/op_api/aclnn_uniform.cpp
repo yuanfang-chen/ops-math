@@ -167,13 +167,13 @@ aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
         computeOut = l0op::DSARandomUniform(inputShapeArray, seed, offset, fromScalar, toScalar, uniqueExecutor.get());
     } else {
         int32_t alg = 1;
-        bool isDouble = true;
-        auto fromOut = l0op::Cast(from, DataType::DT_FLOAT, uniqueExecutor.get());
-        auto toOut = l0op::Cast(to, DataType::DT_FLOAT, uniqueExecutor.get());
+        // bool isDouble = true;
+        auto fromOut = static_cast<float>(from);
+        auto toOut = static_cast<float>(to);
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(
-                selfRef, seed, offset, alg, fromOut, toOut, isDouble, uniqueExecutor.get());
+            // computeOut = l0op::StatelessRandomUniformV3(
+            //    selfRef, seed, offset, alg, fromOut, toOut, isDouble, uniqueExecutor.get());
         } else {
             auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, uniqueExecutor.get());
             CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -245,17 +245,17 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
         int64_t alg = 1;
 
         // 获取seed
-        auto seed = seedTensor->GetData();
+        auto seed = reinterpret_cast<uint64_t>(seedTensor->GetData());
 
         // 获取offsetVal
-        auto offsetVal = offsetTensor->GetData();
-        bool isDouble = true;
-        auto fromOut = l0op::Cast(from, DataType::DT_FLOAT, uniqueExecutor.get());
-        auto toOut = l0op::Cast(to, DataType::DT_FLOAT, uniqueExecutor.get());
+        auto offsetVal = reinterpret_cast<uint64_t>(offsetTensor->GetData());
+        //bool isDouble = true;
+        auto fromOut = static_cast<float>(from);
+        auto toOut = static_cast<float>(to);
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut =
-                l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, isDouble, uniqueExecutor.get());
+            //computeOut =
+            //    l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, isDouble, uniqueExecutor.get());
         } else {
             auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
             CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
