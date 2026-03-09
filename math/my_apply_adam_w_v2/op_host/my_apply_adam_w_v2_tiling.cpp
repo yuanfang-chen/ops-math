@@ -146,96 +146,98 @@ static ge::graphStatus CalcTilingParams(
     return ge::GRAPH_SUCCESS;
 }
 
+// Attribute indices (must match the order in op_def)
+constexpr int LR_ATTR_INDEX = 0;
+constexpr int BETA1_ATTR_INDEX = 1;
+constexpr int BETA2_ATTR_INDEX = 2;
+constexpr int WEIGHT_DECAY_ATTR_INDEX = 3;
+constexpr int EPSILON_ATTR_INDEX = 4;
+constexpr int AMSGRAD_ATTR_INDEX = 5;
+constexpr int MAXIMIZE_ATTR_INDEX = 6;
+
 // Get scalar parameters from attributes
 static ge::graphStatus GetScalarParams(
     gert::TilingContext* context,
     MyApplyAdamWV2TilingParam& tilingParam)
 {
-    // Get attributes
     auto attrs = context->GetAttrs();
     if (attrs == nullptr) {
-        OP_LOGE(context->GetNodeName(), "attrs is null");
+        OP_LOGE(context->GetNodeName(), "GetAttrs failed");
         return ge::GRAPH_FAILED;
     }
     
-    // Get scalar parameters (attribute indices based on operator definition)
-    // lr (attr 0)
-    const float* lrPtr = attrs->GetAttrPointer<float>(0);
+    // Get lr (learning rate)
+    const float* lrPtr = attrs->GetAttrPointer<float>(LR_ATTR_INDEX);
     if (lrPtr == nullptr) {
-        OP_LOGE(context->GetNodeName(), "lr attr is null");
+        OP_LOGE(context->GetNodeName(), "lr attr is nullptr");
         return ge::GRAPH_FAILED;
     }
     tilingParam.lr = *lrPtr;
-    // Validate lr: learning rate should be non-negative
     if (tilingParam.lr < 0.0f) {
         OP_LOGE(context->GetNodeName(), "lr = %f is invalid, should be >= 0", tilingParam.lr);
         return ge::GRAPH_FAILED;
     }
     
-    // beta1 (attr 1)
-    const float* beta1Ptr = attrs->GetAttrPointer<float>(1);
+    // Get beta1
+    const float* beta1Ptr = attrs->GetAttrPointer<float>(BETA1_ATTR_INDEX);
     if (beta1Ptr == nullptr) {
-        OP_LOGE(context->GetNodeName(), "beta1 attr is null");
+        OP_LOGE(context->GetNodeName(), "beta1 attr is nullptr");
         return ge::GRAPH_FAILED;
     }
     tilingParam.beta1 = *beta1Ptr;
-    // Validate beta1: should be in [0, 1)
     if (tilingParam.beta1 < 0.0f || tilingParam.beta1 >= 1.0f) {
         OP_LOGE(context->GetNodeName(), "beta1 = %f is invalid, should be in [0, 1)", tilingParam.beta1);
         return ge::GRAPH_FAILED;
     }
     
-    // beta2 (attr 2)
-    const float* beta2Ptr = attrs->GetAttrPointer<float>(2);
+    // Get beta2
+    const float* beta2Ptr = attrs->GetAttrPointer<float>(BETA2_ATTR_INDEX);
     if (beta2Ptr == nullptr) {
-        OP_LOGE(context->GetNodeName(), "beta2 attr is null");
+        OP_LOGE(context->GetNodeName(), "beta2 attr is nullptr");
         return ge::GRAPH_FAILED;
     }
     tilingParam.beta2 = *beta2Ptr;
-    // Validate beta2: should be in [0, 1)
     if (tilingParam.beta2 < 0.0f || tilingParam.beta2 >= 1.0f) {
         OP_LOGE(context->GetNodeName(), "beta2 = %f is invalid, should be in [0, 1)", tilingParam.beta2);
         return ge::GRAPH_FAILED;
     }
     
-    // weight_decay (attr 3)
-    const float* weightDecayPtr = attrs->GetAttrPointer<float>(3);
+    // Get weight_decay
+    const float* weightDecayPtr = attrs->GetAttrPointer<float>(WEIGHT_DECAY_ATTR_INDEX);
     if (weightDecayPtr == nullptr) {
-        OP_LOGE(context->GetNodeName(), "weight_decay attr is null");
+        OP_LOGE(context->GetNodeName(), "weight_decay attr is nullptr");
         return ge::GRAPH_FAILED;
     }
     tilingParam.weightDecay = *weightDecayPtr;
-    // Validate weight_decay: should be non-negative
     if (tilingParam.weightDecay < 0.0f) {
         OP_LOGE(context->GetNodeName(), "weight_decay = %f is invalid, should be >= 0", tilingParam.weightDecay);
         return ge::GRAPH_FAILED;
     }
     
-    // epsilon (attr 4)
-    const float* epsilonPtr = attrs->GetAttrPointer<float>(4);
+    // Get epsilon
+    const float* epsilonPtr = attrs->GetAttrPointer<float>(EPSILON_ATTR_INDEX);
     if (epsilonPtr == nullptr) {
-        OP_LOGE(context->GetNodeName(), "epsilon attr is null");
+        OP_LOGE(context->GetNodeName(), "epsilon attr is nullptr");
         return ge::GRAPH_FAILED;
     }
     tilingParam.epsilon = *epsilonPtr;
-    // Validate epsilon: should be positive to ensure denom > 0
     if (tilingParam.epsilon <= 0.0f) {
         OP_LOGE(context->GetNodeName(), "epsilon = %f is invalid, should be > 0", tilingParam.epsilon);
         return ge::GRAPH_FAILED;
     }
     
-    // amsgrad (attr 5)
-    const bool* amsgradPtr = attrs->GetAttrPointer<bool>(5);
+    // Get amsgrad
+    const bool* amsgradPtr = attrs->GetAttrPointer<bool>(AMSGRAD_ATTR_INDEX);
     if (amsgradPtr == nullptr) {
-        OP_LOGE(context->GetNodeName(), "amsgrad attr is null");
+        OP_LOGE(context->GetNodeName(), "amsgrad attr is nullptr");
         return ge::GRAPH_FAILED;
     }
     tilingParam.amsgrad = *amsgradPtr;
     
-    // maximize (attr 6)
-    const bool* maximizePtr = attrs->GetAttrPointer<bool>(6);
+    // Get maximize
+    const bool* maximizePtr = attrs->GetAttrPointer<bool>(MAXIMIZE_ATTR_INDEX);
     if (maximizePtr == nullptr) {
-        OP_LOGE(context->GetNodeName(), "maximize attr is null");
+        OP_LOGE(context->GetNodeName(), "maximize attr is nullptr");
         return ge::GRAPH_FAILED;
     }
     tilingParam.maximize = *maximizePtr;

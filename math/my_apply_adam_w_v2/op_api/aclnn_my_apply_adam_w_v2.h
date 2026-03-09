@@ -36,10 +36,6 @@ extern "C" {
  *   m_t = β₁ · m_{t-1} + (1 - β₁) · g_t
  *   v_t = β₂ · v_{t-1} + (1 - β₂) · g_t²
  * 
- * Beta Power 更新：
- *   β₁^t = β₁^{t-1} × β₁
- *   β₂^t = β₂^{t-1} × β₂
- * 
  * AMSGrad（可选）：
  *   v_t = max(v_t, max_grad_norm)  if amsgrad = true
  *   max_grad_norm = v_t
@@ -59,22 +55,15 @@ extern "C" {
  *                 数据类型需要与var一致，shape需要与var一致。
  * @param [in] grad: device侧的aclTensor，梯度数据（g_t），
  *                 数据类型需要与var一致，shape需要与var一致。
- * @param [in|out] beta1_power: device侧的aclTensor，β₁^{t-1}，更新后返回β₁^t，
- *                 数据类型需要与var一致，shape必须为[1]。
- * @param [in|out] beta2_power: device侧的aclTensor，β₂^{t-1}，更新后返回β₂^t，
- *                 数据类型需要与var一致，shape必须为[1]。
- * @param [in] lr: device侧的aclTensor，学习率（η），
- *                 数据类型需要与var一致，shape必须为[1]。
- * @param [in] weight_decay: device侧的aclTensor，权重衰减系数（λ），
- *                 数据类型需要与var一致，shape必须为[1]。
- * @param [in] beta1: device侧的aclTensor，一阶动量衰减系数（通常0.9），
- *                 数据类型需要与var一致，shape必须为[1]。
- * @param [in] beta2: device侧的aclTensor，二阶动量衰减系数（通常0.999），
- *                 数据类型需要与var一致，shape必须为[1]。
- * @param [in] epsilon: device侧的aclTensor，数值稳定性常数（通常1e-8），
- *                 数据类型需要与var一致，shape必须为[1]。
+ * @param [in] step: device侧的aclTensor，当前步数（用于计算 bias correction），
+ *                 数据类型支持float/int64，shape必须为[1]。
  * @param [in|out] max_grad_norm: device侧的aclTensor，可选，AMSGrad使用，保存v的历史最大值，
  *                 数据类型需要与var一致，shape需要与var一致。amsgrad=true时必须提供。
+ * @param [in] lr: double类型，学习率（η），默认0.001。
+ * @param [in] beta1: double类型，一阶动量衰减系数（通常0.9），默认0.9。
+ * @param [in] beta2: double类型，二阶动量衰减系数（通常0.999），默认0.999。
+ * @param [in] weight_decay: double类型，权重衰减系数（λ），默认0.01。
+ * @param [in] epsilon: double类型，数值稳定性常数（通常1e-8），默认1e-8。
  * @param [in] amsgrad: bool类型，是否使用AMSGrad变体，默认false。
  * @param [in] maximize: bool类型，是否最大化目标函数（梯度取反），默认false。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
@@ -86,14 +75,13 @@ ACLNN_API aclnnStatus aclnnMyApplyAdamWV2GetWorkspaceSize(
     aclTensor* m,
     aclTensor* v,
     const aclTensor* grad,
-    aclTensor* beta1_power,
-    aclTensor* beta2_power,
-    const aclTensor* lr,
-    const aclTensor* weight_decay,
-    const aclTensor* beta1,
-    const aclTensor* beta2,
-    const aclTensor* epsilon,
+    const aclTensor* step,
     aclTensor* max_grad_norm,
+    double lr,
+    double beta1,
+    double beta2,
+    double weight_decay,
+    double epsilon,
     bool amsgrad,
     bool maximize,
     uint64_t* workspaceSize,

@@ -23,14 +23,13 @@ namespace l0op {
  * @param m [in|out] 一阶动量
  * @param v [in|out] 二阶动量
  * @param grad [in] 梯度数据
- * @param beta1_power [in|out] β₁^{t-1}，更新后返回β₁^t
- * @param beta2_power [in|out] β₂^{t-1}，更新后返回β₂^t
+ * @param step [in] 当前步数（用于计算 bias correction）
+ * @param max_grad_norm [in|out，可选] AMSGrad使用，保存v的历史最大值
  * @param lr [in] 学习率
- * @param weight_decay [in] 权重衰减系数
  * @param beta1 [in] 一阶动量衰减系数
  * @param beta2 [in] 二阶动量衰减系数
+ * @param weight_decay [in] 权重衰减系数
  * @param epsilon [in] 数值稳定性常数
- * @param max_grad_norm [in|out，可选] AMSGrad使用，保存v的历史最大值
  * @param amsgrad [in] 是否使用AMSGrad变体
  * @param maximize [in] 是否最大化目标函数
  * @param executor [in] Op执行器
@@ -40,14 +39,13 @@ void MyApplyAdamWV2(
     aclTensor* m,
     aclTensor* v,
     const aclTensor* grad,
-    aclTensor* beta1_power,
-    aclTensor* beta2_power,
-    const aclTensor* lr,
-    const aclTensor* weight_decay,
-    const aclTensor* beta1,
-    const aclTensor* beta2,
-    const aclTensor* epsilon,
+    const aclTensor* step,
     aclTensor* max_grad_norm,
+    float lr,
+    float beta1,
+    float beta2,
+    float weight_decay,
+    float epsilon,
     bool amsgrad,
     bool maximize,
     aclOpExecutor* executor);

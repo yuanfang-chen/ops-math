@@ -28,14 +28,13 @@ void MyApplyAdamWV2(
     aclTensor* m,
     aclTensor* v,
     const aclTensor* grad,
-    aclTensor* beta1_power,
-    aclTensor* beta2_power,
-    const aclTensor* lr,
-    const aclTensor* weight_decay,
-    const aclTensor* beta1,
-    const aclTensor* beta2,
-    const aclTensor* epsilon,
+    const aclTensor* step,
     aclTensor* max_grad_norm,
+    float lr,
+    float beta1,
+    float beta2,
+    float weight_decay,
+    float epsilon,
     bool amsgrad,
     bool maximize,
     aclOpExecutor* executor)
@@ -46,24 +45,24 @@ void MyApplyAdamWV2(
         m,
         v,
         grad,
-        beta1_power,
-        beta2_power,
+        step,
+        max_grad_norm,
         lr,
-        weight_decay,
         beta1,
         beta2,
+        weight_decay,
         epsilon,
-        max_grad_norm,
         amsgrad,
         maximize);
     
     auto retAicore = ACL_SUCCESS;
     // 使用框架宏ADD_TO_LAUNCHER_LIST_AICORE，将MyApplyAdamWV2算子加入任务队列
     // MyApplyAdamWV2是算子的OpType，var/m/v等是算子的输入，无输出（inplace更新）
+    // 超参数通过ATTR传递
     retAicore = ADD_TO_LAUNCHER_LIST_AICORE(
         MyApplyAdamWV2,
-        OP_INPUT(var, m, v, grad, beta1_power, beta2_power, lr, weight_decay, beta1, beta2, epsilon, max_grad_norm),
-        OP_ATTR(amsgrad, maximize));
+        OP_INPUT(var, m, v, grad, step, max_grad_norm),
+        OP_ATTR(lr, beta1, beta2, weight_decay, epsilon, amsgrad, maximize));
     
     if (retAicore != ACLNN_SUCCESS) {
         OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "MyApplyAdamWV2 ADD_TO_LAUNCHER_LIST_AICORE failed.");

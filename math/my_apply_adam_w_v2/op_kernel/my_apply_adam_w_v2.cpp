@@ -3,7 +3,7 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
@@ -14,14 +14,18 @@
  */
 
 #include "my_apply_adam_w_v2_impl.h"
-#include "../op_host/my_apply_adam_w_v2_tiling.h"
+#include "my_apply_adam_w_v2_struct.h"
 
-// Kernel entry function
+// Kernel entry function (simplified parameter list, hyperparameters from tiling)
 extern "C" __global__ __aicore__ void my_apply_adam_w_v2(
-    GM_ADDR var, GM_ADDR m, GM_ADDR v, GM_ADDR max_grad_norm,
-    GM_ADDR grad, GM_ADDR step, GM_ADDR beta1_power, GM_ADDR beta2_power,
-    GM_ADDR lr, GM_ADDR weight_decay, GM_ADDR beta1, GM_ADDR beta2, GM_ADDR epsilon,
-    GM_ADDR workspace, GM_ADDR tiling)
+    GM_ADDR var,           // 输入/输出：参数
+    GM_ADDR m,             // 输入/输出：一阶动量
+    GM_ADDR v,             // 输入/输出：二阶动量
+    GM_ADDR grad,          // 输入：梯度
+    GM_ADDR step,          // 输入：当前步数（用于计算 bias correction）
+    GM_ADDR max_grad_norm, // 输入/输出：AMSGrad（可选）
+    GM_ADDR workspace, 
+    GM_ADDR tiling)        // 包含所有超参数：lr, beta1, beta2, epsilon, weight_decay, amsgrad, maximize
 {
     // Get tiling data
     GET_TILING_DATA(tilingData, tiling);
@@ -30,7 +34,7 @@ extern "C" __global__ __aicore__ void my_apply_adam_w_v2(
     // TilingKey 0 = float32
     if (TILING_KEY_IS(0)) {
         MyApplyAdamWV2::MyApplyAdamWV2Op<float> op;
-        op.Init(var, m, v, grad, max_grad_norm, workspace, &tilingData);
+        op.Init(var, m, v, grad, step, max_grad_norm, workspace, &tilingData);
         op.Process();
     }
 }

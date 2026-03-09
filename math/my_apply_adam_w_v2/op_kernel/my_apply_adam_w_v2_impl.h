@@ -57,12 +57,12 @@ public:
         GM_ADDR var, GM_ADDR m, GM_ADDR v, 
         GM_ADDR grad, GM_ADDR max_grad_norm,
         GM_ADDR workspace,
-        const optiling::MyApplyAdamWV2TilingData* tilingData);
+        const MyApplyAdamWV2TilingData* tilingData);
     
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ParseTilingData(const optiling::MyApplyAdamWV2TilingData* tilingData);
+    __aicore__ inline void ParseTilingData(const MyApplyAdamWV2TilingData* tilingData);
     __aicore__ inline void CopyIn(int64_t progress, int64_t calcCount);
     __aicore__ inline void Compute(int64_t calcCount);
     __aicore__ inline void CopyOut(int64_t progress, int64_t calcCount);
