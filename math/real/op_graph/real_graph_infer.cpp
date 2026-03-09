@@ -25,6 +25,12 @@ static ge::graphStatus InferDataType4Real(gert::InferDataTypeContext* context)
     DataType input_x_dtype = context->GetInputDataType(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, input_x_dtype != DT_UNDEFINED);
 
+    // Check for unsupported complex128 type
+    if (input_x_dtype == DT_COMPLEX128) {
+        OP_LOGE(context->GetNodeName(), "Input dtype DT_COMPLEX128 is not supported on ascend910b");
+        return GRAPH_FAILED;
+    }
+
     DataType output_dtype = input_x_dtype;
     if (input_x_dtype == DT_COMPLEX64) {
         output_dtype = DT_FLOAT;
