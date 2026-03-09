@@ -44,7 +44,7 @@ public:
     {
         this->Input("x").ParamType(REQUIRED).DataType(valueDataType).Format(format);
         this->Input("paddings").ParamType(REQUIRED).ValueDepend(OPTIONAL).DataType(padDataType).Format(format);
-        this->Input("constant_values").ParamType(REQUIRED).ValueDepend(REQUIRED).DataType(valueDataType).Format(format);
+        this->Input("constant_values").ParamType(REQUIRED).ValueDepend(OPTIONAL).DataType(valueDataType).Format(format);
         this->Output("y").ParamType(REQUIRED).DataType(valueDataType).Format(format);
 
         OpAICoreConfig aicore_config;
