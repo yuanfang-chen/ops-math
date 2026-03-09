@@ -126,15 +126,6 @@ void RealTiling::SetTilingKeyMode(ge::DataType dType)
 {
     uint64_t mode = 0;
     switch (dType) {
-        case ge::DT_COMPLEX32:
-            mode = COMPLEX32_MODE;
-            break;
-        case ge::DT_COMPLEX64:
-            mode = COMPLEX64_MODE;
-            break;
-        case ge::DT_COMPLEX128:
-            mode = COMPLEX128_MODE;
-            break;
         case ge::DT_FLOAT16:
             mode = FLOAT16_MODE;
             break;

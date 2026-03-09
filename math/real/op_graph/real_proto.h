@@ -1,9 +1,9 @@
 /**
  * Copyright (c) 2026 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * This program is free software, you can redistribute it and/or modify it under terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
@@ -25,13 +25,13 @@ namespace ge
  * If the input is already real, it will be returned unchanged.
 
  * @par Inputs:
- * input:A ND Tensor of type float16, float32, complex32, complex64, complex128.
+ * input:A ND Tensor of type float16, float32.
 
  * @par Attributes:
- * Tout: A optional type attr, mean the output dtype for outputs. Defaults to DT_FLOAT(float32). \n
+ * Tout: An optional type attr, mean the output dtype for outputs. Defaults to DT_FLOAT(float32). \n
 
  * @par Outputs:
- * output:A ND Tensor of type float16, float32, double. Has the same shape as input.
+ * output:A ND Tensor of type float16, float32. Has the same shape as input.
 
  * @par Third-party framework compatibility.
  * Compatible with tensorflow Real operator.
@@ -40,8 +40,8 @@ REG_OP(Real)
     .INPUT(input, "TSrc")
     .OUTPUT(output, "Tout")
     .ATTR(Tout, Int, DT_FLOAT)
-    .DATATYPE(TSrc, TensorType({DT_FLOAT16, DT_FLOAT, DT_COMPLEX32, DT_COMPLEX64, DT_COMPLEX128}))
-    .DATATYPE(Tout, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE}))
+    .DATATYPE(TSrc, TensorType({DT_FLOAT16, DT_FLOAT}))
+    .DATATYPE(Tout, TensorType({DT_FLOAT16, DT_FLOAT}))
     .OP_END_FACTORY_REG(Real)
 } // namespace ge
 #endif
