@@ -92,8 +92,6 @@ uint32_t GetDataTypeSize(DataType dt)
         dilation = eightByte;  // 2 * float
     } else if (dt == ge::DT_COMPLEX32) {
         dilation = fourByte;   // 2 * float16
-    } else if (dt == ge::DT_COMPLEX128) {
-        dilation = sixteenByte;  // 2 * double
     } else if (dt == ge::DT_INT32) {
         dilation = fourByte;
     } else if (dt == ge::DT_INT64) {

@@ -30,8 +30,6 @@ static ge::graphStatus InferDataType4Real(gert::InferDataTypeContext* context)
         output_dtype = DT_FLOAT;
     } else if (input_x_dtype == DT_COMPLEX32) {
         output_dtype = DT_FLOAT16;
-    } else if (input_x_dtype == DT_COMPLEX128) {
-        output_dtype = DT_DOUBLE;
     }
 
     context->SetOutputDataType(0, output_dtype);
