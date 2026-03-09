@@ -62,3 +62,6 @@ tbetoolkits-*.log
 *_result.csv
 
 /third_party
+
+# agent config
+AGENTS.md
