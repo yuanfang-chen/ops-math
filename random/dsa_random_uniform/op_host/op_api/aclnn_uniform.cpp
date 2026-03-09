@@ -168,9 +168,9 @@ aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
     } else {
         int32_t alg = 1;
         // bool isDouble = true;
-        auto fromOut = static_cast<float>(from);
-        auto toOut = static_cast<float>(to);
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
+            //auto fromOut = static_cast<float>(from);
+            //auto toOut = static_cast<float>(to);
             // 调用normal_算子kernel function(AI Core算子)
             // computeOut = l0op::StatelessRandomUniformV3(
             //    selfRef, seed, offset, alg, fromOut, toOut, isDouble, uniqueExecutor.get());
@@ -178,10 +178,10 @@ aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
             auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, uniqueExecutor.get());
             CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-            auto mulsOut = l0op::Muls(uniformOut, toOut - fromOut, uniqueExecutor.get());
+            auto mulsOut = l0op::Muls(uniformOut, to - from, uniqueExecutor.get());
             CHECK_RET(mulsOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&fromOut, 1, mulsOut->GetDataType());
+            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&from, 1, mulsOut->GetDataType());
             computeOut = l0op::Add(mulsOut, fromTensor, uniqueExecutor.get());
         }
     }
@@ -250,9 +250,9 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
         // 获取offsetVal
         auto offsetVal = reinterpret_cast<uint64_t>(offsetTensor->GetData());
         //bool isDouble = true;
-        auto fromOut = static_cast<float>(from);
-        auto toOut = static_cast<float>(to);
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
+            //auto fromOut = static_cast<float>(from);
+            //auto toOut = static_cast<float>(to);
             // 调用normal_算子kernel function(AI Core算子)
             //computeOut =
             //    l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, isDouble, uniqueExecutor.get());
@@ -260,10 +260,10 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
             auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
             CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-            auto mulsOut = l0op::Muls(uniformOut, toOut - fromOut, uniqueExecutor.get());
+            auto mulsOut = l0op::Muls(uniformOut, to - from, uniqueExecutor.get());
             CHECK_RET(mulsOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&fromOut, 1, mulsOut->GetDataType());
+            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&from, 1, mulsOut->GetDataType());
             computeOut = l0op::Add(mulsOut, fromTensor, uniqueExecutor.get());
         }
     }
