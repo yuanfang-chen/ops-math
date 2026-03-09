@@ -15,8 +15,6 @@
 #ifndef NAN_TO_NUM_H_
 #define NAN_TO_NUM_H_
 
-//#include <cmath>
-//#include <iostream>
 #include <math.h>
 
 #include "kernel_operator.h"
@@ -117,39 +115,6 @@ template <typename TYPE_X>
 __aicore__ inline void KernelNanToNum<TYPE_X>::Compute(int32_t progress)
 {
     AscendC::LocalTensor<TYPE_X> xLocal = inQueueX.DeQue<TYPE_X>();
-    // 方案一：使用Not进行mask取反，使用compareScalar运算
-    /*
-    if constexpr (!std::is_same_v<TYPE_X, bfloat16_t>) {
-        AscendC::LocalTensor<TYPE_X> yLocal = outQueueY.AllocTensor<TYPE_X>();
-        AscendC::LocalTensor<uint8_t> mask1Local = tmpQueueMask.AllocTensor<uint8_t>();
-        AscendC::Compare(mask1Local, xLocal, xLocal, AscendC::CMPMODE::EQ, this->processDataNum);
-        AscendC::Select(yLocal, mask1Local, xLocal, static_cast<TYPE_X>(this->nan), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
-        AscendC::CompareScalar(mask1Local, yLocal, static_cast<TYPE_X>(INFINITY), AscendC::CMPMODE::EQ, this->processDataNum);
-        AscendC::Not(mask1Local, mask1Local, this->processDataNum);
-        AscendC::Select(yLocal, mask1Local, yLocal, static_cast<TYPE_X>(this->posinf), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
-        AscendC::CompareScalar(mask1Local, yLocal, static_cast<TYPE_X>(-INFINITY), AscendC::CMPMODE::EQ, this->processDataNum);
-        AscendC::Not(mask1Local, mask1Local, this->processDataNum);
-        AscendC::Select(yLocal, mask1Local, yLocal, static_cast<TYPE_X>(this->neginf), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
-        outQueueY.EnQue<TYPE_X>(yLocal);
-    } else {
-        AscendC::LocalTensor<TYPE_X> yLocal = outQueueY.AllocTensor<TYPE_X>();
-        AscendC::LocalTensor<uint8_t> mask1Local = tmpQueueMask.AllocTensor<uint8_t>();
-        AscendC::LocalTensor<float> tmpLocal = tmpQueue.AllocTensor<float>();
-        AscendC::Cast(tmpLocal, xLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::Compare(mask1Local, tmpLocal, tmpLocal, AscendC::CMPMODE::EQ, this->processDataNum);
-        AscendC::Select(tmpLocal, mask1Local, tmpLocal, static_cast<float>(this->nan), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
-        AscendC::CompareScalar(mask1Local, tmpLocal, static_cast<float>(INFINITY), AscendC::CMPMODE::EQ, this->processDataNum);
-        AscendC::Not(mask1Local, mask1Local, this->processDataNum);
-        AscendC::Select(tmpLocal, mask1Local, tmpLocal, static_cast<float>(this->posinf), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
-        AscendC::CompareScalar(mask1Local, tmpLocal, static_cast<float>(-INFINITY), AscendC::CMPMODE::EQ, this->processDataNum);
-        AscendC::Not(mask1Local, mask1Local, this->processDataNum);
-        AscendC::Select(tmpLocal, mask1Local, tmpLocal, static_cast<float>(this->neginf), AscendC::SELMODE::VSEL_TENSOR_SCALAR_MODE, this->processDataNum);
-        AscendC::Cast(yLocal, tmpLocal, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-        outQueueY.EnQue<TYPE_X>(yLocal);
-    }
-    */
-    //方案二：使用Duplicate复制常量，使用Select tensor2tensor 需要修改tiling的UB和init
-    
     if constexpr (!std::is_same_v<TYPE_X, bfloat16_t>) {
         AscendC::LocalTensor<TYPE_X> yLocal = outQueueY.AllocTensor<TYPE_X>();
         AscendC::LocalTensor<uint8_t> mask1Local = tmpQueueMask.AllocTensor<uint8_t>();
@@ -192,14 +157,12 @@ __aicore__ inline void KernelNanToNum<TYPE_X>::Process()
 {
     int32_t loopCount = this->tileNum;
     this->processDataNum = this->tileDataNum;
-    //AscendC::printf("this->processDataNum: %d\n", this->processDataNum);
     for (int32_t i = 0; i < loopCount - 1; i++) {
         CopyIn(i);
         Compute(i);
         CopyOut(i);
     }
     this->processDataNum = this->tailDataNum;
-    //AscendC::printf("The last: \n this->processDataNum: %d\n", this->processDataNum);
     CopyIn(loopCount - 1);
     Compute(loopCount - 1);
     CopyOut(loopCount - 1);
