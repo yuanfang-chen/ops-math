@@ -295,14 +295,14 @@ __aicore__ inline void MyApplyAdamWV2Op<T>::Compute(int64_t calcCount)
     
     // Step 3: Momentum update
     // m_out = beta1 * m + (1 - beta1) * grad
-    Mul(mOut, mLocal, realBeta1_, calcCount);               // mOut = beta1 * m
-    Mul(gradSq, gradLocal, oneSubBeta1_, calcCount);         // gradSq = (1-beta1) * grad (reuse buffer)
+    Muls(mOut, mLocal, realBeta1_, calcCount);               // mOut = beta1 * m
+    Muls(gradSq, gradLocal, oneSubBeta1_, calcCount);         // gradSq = (1-beta1) * grad (reuse buffer)
     Add(mOut, mOut, gradSq, calcCount);                      // mOut = beta1*m + (1-beta1)*grad
     
     // v_out = beta2 * v + (1 - beta2) * grad^2
     Mul(gradSq, gradLocal, gradLocal, calcCount);            // gradSq = grad^2
-    Mul(vOut, vLocal, realBeta2_, calcCount);                // vOut = beta2 * v
-    Mul(gradSq, gradSq, oneSubBeta2_, calcCount);            // gradSq = (1-beta2) * grad^2
+    Muls(vOut, vLocal, realBeta2_, calcCount);                // vOut = beta2 * v
+    Muls(gradSq, gradSq, oneSubBeta2_, calcCount);            // gradSq = (1-beta2) * grad^2
     Add(vOut, vOut, gradSq, calcCount);                      // vOut = beta2*v + (1-beta2)*grad^2
     
     // Step 4: AMSGrad (Phase 1: basic framework, detailed implementation in Phase 2)
@@ -327,11 +327,11 @@ __aicore__ inline void MyApplyAdamWV2Op<T>::Compute(int64_t calcCount)
     Sqrt(sqrtV, vOutProtected, calcCount);
     
     // denom = sqrtV + epsilon (epsilon > 0 ensures denom > 0)
-    adds(denom, sqrtV, realEps_, calcCount);
+    Adds(denom, sqrtV, realEps_, calcCount);
     
     // update = lr / denom * m
     // Note: denom is guaranteed > 0 because epsilon > 0 (validated in tiling)
-    Div(update, realLr_, denom, calcCount);                  // update = lr / denom
+    Divs(update, realLr_, denom, calcCount);                  // update = lr / denom
     Mul(update, update, mOut, calcCount);                    // update = (lr / denom) * m
     
     // varOut = var - update - lr * weight_decay * var
@@ -340,7 +340,7 @@ __aicore__ inline void MyApplyAdamWV2Op<T>::Compute(int64_t calcCount)
     
     // Apply weight decay: varOut = var * (1 - lr * weight_decay)
     T weightDecayFactor = static_cast<T>(1.0f - lr_ * weightDecay_);
-    Mul(varOut, varLocal, weightDecayFactor, calcCount);
+    Muls(varOut, varLocal, weightDecayFactor, calcCount);
     
     // Subtract update: varOut = varOut - update
     Sub(varOut, varOut, update, calcCount);
