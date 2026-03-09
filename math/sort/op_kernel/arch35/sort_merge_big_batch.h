@@ -429,12 +429,14 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
     uint32_t mergeRounds = 0;
 
     while (numBlocks > 1) {
+        printf("P2 round=%u blocks=%u", mergeRounds, numBlocks);
         uint32_t newNumBlocks = 0;
         uint32_t newBlockOffsets[MAX_BLOCKS_PER_ROW];
         uint32_t newBlockSizes[MAX_BLOCKS_PER_ROW];
         uint32_t cumulativeOffset = 0;  // Track cumulative offset for new blocks
 
         for (uint32_t i = 0; i < numBlocks; i += 2) {
+            printf("P2 pair i=%u", i);
             
             if (i + 1 < numBlocks) {
                 // Two-way merge of block i and i+1
@@ -450,6 +452,7 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
                 int64_t dstOffsetBase = cacheBatchOffset + dstRegionOffset;
 
                 // Unified incremental merge for all block sizes
+                printf("P2 merge e0=%u e1=%u dst=%ld", elemCount0, elemCount1, dstOffsetBase + cumulativeOffset);
                 DoIncrementalMerge(srcRegionOffset, cacheBatchOffset, srcOffset0, srcOffset1,
                                   dstOffsetBase + cumulativeOffset,
                                   elemCount0, elemCount1);
@@ -478,10 +481,12 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
                     uint32_t srcChunkOffset = 0;
                     uint32_t dstChunkOffset = 0;
                     
+                    printf("P2 odd e=%u", elemCount);
                     while (remainElems > 0) {
                         uint32_t chunkSize = (remainElems > ubFactor_) ? ubFactor_ : remainElems;
                         int64_t srcAddr = srcBaseOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset);
                         int64_t dstAddr = dstBaseOffset + AscendC::GetSortLen<ValueType>(dstChunkOffset);
+                        printf("P2 oddchunk s=%ld d=%ld c=%u", srcAddr, dstAddr, chunkSize);
                         
                         // Step 1: Use Queue mechanism - Alloc -> DataCopy -> EnQue
                         LocalTensor<ValueType> tempLocal = mergeInQueue0_.AllocTensor<ValueType>();
@@ -590,10 +595,10 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
     uint32_t srcOffset0, uint32_t srcOffset1, int64_t dstOffsetBase,
     uint32_t totalElem0, uint32_t totalElem1)
 {
+    printf("INC e0=%u e1=%u dst=%ld", totalElem0, totalElem1, dstOffsetBase);
     // Incremental merge using partial merge (MrgSort with true) in a loop
     // Each chunk loads up to ubFactor_ elements from each source list
     // When one list is exhausted, remaining data is copied directly
-    // Refactored to use Queue EnQue/DeQue mechanism like merge_sort_big_size.h
 
     // Track remaining elements in each source list
     uint32_t remain0 = totalElem0;
@@ -615,6 +620,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
     // Main incremental merge loop
     uint32_t iteration = 0;
     while (remain0 > 0 && remain1 > 0) {
+        printf("INCLOOP i=%u r0=%u r1=%u", iteration, remain0, remain1);
         
         // Both lists have data - perform two-way merge
         // Step 1: Load data from GM to UB via Queue mechanism (like big_size)
