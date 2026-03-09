@@ -28,7 +28,7 @@ template <REDUCE_TPL_PARAM, uint32_t TemplateNum>
 __global__ __aicore__ void grouped_bias_add_grad(
     GM_ADDR grad_y, GM_ADDR group_idx, GM_ADDR grad_bias, GM_ADDR workspace, GM_ADDR tiling)
 {
-    if constexpr (TemplateNum == GroupedBiasAddGradTilingModeArch35::IS_REDUCE_T) {
+    if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::IS_REDUCE_T)) {
         if (g_coreType == AIC) {
             return;
         }
@@ -44,11 +44,11 @@ __global__ __aicore__ void grouped_bias_add_grad(
         GET_TILING_DATA_WITH_STRUCT(GroupedBiasAddGradARATilingData, tilingData, tiling);
 
         TPipe pipe;
-        using Op = ReduceSch<REDUCE_TPL_VALUE, GBAGDag<DTYPE_Y_GRAD>::OpDag>;
+        using Op = ReduceSch<REDUCE_TPL_VALUE, GBAGradTPL::GBAGDag<DTYPE_GRAD_Y>::OpDag>;
         Op op((ReduceOpTilingData*)&tilingData.reduceTiling);
         op.Init(&pipe, grad_y, grad_bias, userWS);
         op.Process();
-    } else if constexpr (TemplateNum == GroupedBiasAddGradTilingModeArch35::CUT_H_MODE) {
-    } else if constexpr (TemplateNum == GroupedBiasAddGradTilingModeArch35::CUT_G_MODE) {
+    } else if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::CUT_H_MODE)) {
+    } else if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::CUT_G_MODE)) {
     }
 }
