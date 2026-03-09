@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-- 接口功能：返回Tensor所有元素中的最大值。
+返回Tensor所有元素中的最大值。
 
 ## 函数原型
 
@@ -41,15 +41,15 @@ aclnnStatus aclnnMax(
 ## aclnnMaxGetWorkspaceSize
 
 - **参数说明：**
-  
-  <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
-  <col style="width: 150px">
-  <col style="width: 121px">
-  <col style="width: 206px">
-  <col style="width: 456px">
-  <col style="width: 211px">
-  <col style="width: 122px">
-  <col style="width: 135px">
+
+  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
+  <col style="width: 217px">
+  <col style="width: 125px">
+  <col style="width: 247px">
+  <col style="width: 200px">
+  <col style="width: 350px">
+  <col style="width: 126px">
+  <col style="width: 144px">
   <col style="width: 146px">
   </colgroup>
   <thead>
@@ -65,27 +65,27 @@ aclnnStatus aclnnMax(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待求最大值的输入张量。</td>
       <td>-</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>0-8</td>
+      <td>不大于8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>最大值输出张量。</td>
       <td>输出shape为(1)。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>0</td>
+      <td>-</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -95,7 +95,7 @@ aclnnStatus aclnnMax(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -104,8 +104,7 @@ aclnnStatus aclnnMax(
       <td>-</td>
       <td>-</td>
     </tr>
-  </tbody>
-  </table>
+  </tbody></table>
   
   - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：不支持BFLOAT16数据类型。
 
@@ -115,11 +114,11 @@ aclnnStatus aclnnMax(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现如下场景时报错：
-  
-  <table style="undefined;table-layout: fixed; width: 1166px"><colgroup>
-  <col style="width: 267px">
-  <col style="width: 124px">
-  <col style="width: 775px">
+
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 300px">
+  <col style="width: 134px">
+  <col style="width: 716px">
   </colgroup>
   <thead>
     <tr>
@@ -131,12 +130,12 @@ aclnnStatus aclnnMax(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self或out是空指针。</td>
+      <td>传入的self或out是空指针时。</td>
     </tr>
     <tr>
       <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="2">161002</td>
-      <td>self或out的数据类型和数据格式不在支持的范围之内。</td>
+      <td>self或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>out的shape与实际不匹配。</td>
@@ -147,11 +146,11 @@ aclnnStatus aclnnMax(
 ## aclnnMax
 
 - **参数说明：**
-  
-  <table style="undefined;table-layout: fixed; width: 1166px"><colgroup>
-  <col style="width: 173px">
-  <col style="width: 133px">
-  <col style="width: 860px">
+
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 833px">
   </colgroup>
   <thead>
     <tr>
