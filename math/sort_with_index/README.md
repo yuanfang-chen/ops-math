@@ -46,7 +46,7 @@
       <td>index</td>
       <td>输入</td>
       <td>待进行元素值排序的输入张量。</td>
-      <td>INT32</td>
+      <td>INT32、INT64</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -81,7 +81,7 @@
       <td>sorted_index</td>
       <td>输出</td>
       <td>索引值随元素值排序后的输出结果。</td>
-      <td>INT32</td>
+      <td>INT32、INT64</td>
       <td>ND</td>
     </tr>
   </tbody></table>
