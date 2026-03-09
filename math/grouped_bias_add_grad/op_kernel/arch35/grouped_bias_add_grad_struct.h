@@ -38,6 +38,7 @@ struct GroupedBiasAddGradCutHTilingData {
     int64_t useUbSize;       // 可用UB空间大小（每个buffer）
     int64_t groupedIdxSize;  // group_idx空间大小[G]，32B对齐
     int64_t outputSize;      // output空间大小[G,H]，32B对齐
+    int64_t useTempBuf;
     bool groupIdxType;       // 是否需要cumsum（由groupIdxType属性决定）
 };
 /**
@@ -61,6 +62,7 @@ struct GroupedBiasAddGradCutGTilingData {
     int64_t useUbSize;           // 可用UB空间大小（每个buffer）
     int64_t groupedIdxSize;      // group_idx空间大小，32B对齐
     int64_t outputSize;          // output空间大小，32B对齐
+    int64_t useTempBuf;
     bool groupIdxType;           // 是否需要cumsum（由groupIdxType属性决定）
 };
 struct GroupedBiasAddGradARATilingData {
