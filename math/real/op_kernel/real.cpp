@@ -14,11 +14,15 @@
  */
 
 #include "real_kernel.h"
-#include "../op_host/real_tiling.h"
 
 using namespace AscendC;
 using namespace RealNs;
-using namespace optiling;
+
+// Tiling key constants
+constexpr uint64_t COMPLEX32_MODE = 1UL;
+constexpr uint64_t COMPLEX64_MODE = 2UL;
+constexpr uint64_t FLOAT16_MODE = 4UL;
+constexpr uint64_t FLOAT_MODE = 5UL;
 
 extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
