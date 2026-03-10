@@ -30,49 +30,49 @@
 
 ```Cpp
 aclnnStatus aclnnGeScalarGetWorkspaceSize(
-    const aclTensor *self,
-    const aclScalar *other,
-    aclTensor *out,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+  const aclTensor *self,
+  const aclScalar *other,
+  aclTensor       *out,
+  uint64_t        *workspaceSize,
+  aclOpExecutor  **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnGeScalar(
-    void* workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor* executor,
-    const aclrtStream stream)
+  void              *workspace,
+  uint64_t           workspaceSize,
+  aclOpExecutor     *executor,
+  const aclrtStream  stream)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceGeScalarGetWorkspaceSize(
-    aclTensor *selfRef,
-    const aclScalar *other,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+  aclTensor       *selfRef,
+  const aclScalar *other,
+  uint64_t        *workspaceSize,
+  aclOpExecutor  **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceGeScalar(
-    void *workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor *executor,
-    aclrtStream stream)
+  void              *workspace,
+  uint64_t           workspaceSize,
+  aclOpExecutor     *executor,
+  const aclrtStream  stream)
 ```
 
-## aclnnGtScalarGetWorkspaceSize
+## aclnnGeScalarGetWorkspaceSize
 
 - **参数说明：**
-
-  <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
-  <col style="width: 154px">
-  <col style="width: 125px">
-  <col style="width: 291px">
-  <col style="width: 286px">
-  <col style="width: 284px">
-  <col style="width: 120px">
-  <col style="width: 141px">
+  
+  <table style="undefined;table-layout: fixed; width: 1494px"><colgroup>
+  <col style="width: 146px">
+  <col style="width: 110px">
+  <col style="width: 301px">
+  <col style="width: 219px">
+  <col style="width: 328px">
+  <col style="width: 101px">
+  <col style="width: 143px">
   <col style="width: 146px">
   </colgroup>
   <thead>
@@ -88,37 +88,37 @@ aclnnStatus aclnnInplaceGeScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self （aclTensor*）</td>
       <td>输入</td>
       <td>参与GreaterEqual大小比较计算的输入张量，公式中的self。</td>
-      <td>支持非连续tensor。</td>
-      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
+      <td>-</td>
+      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>other （aclScalar*）</td>
       <td>输入</td>
-      <td>参与GreaterEqual大小比较计算的输入张量，公式中的other。</td>
-      <td>scalar变量，数据类型需要与selfRef的数据类型满足数据类型推导规则。</td>
-      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
+      <td>参与GreaterEqual大小比较计算的输入标量，公式中的other。</td>
+      <td>数据类型需要与self的数据类型满足数据类型推导规则。</td>
+      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out （aclTensor*）</td>
       <td>输出</td>
       <td>tensor与scalar值比较大小后的输出，公式中的输出out。</td>
-      <td>数据类型需要是BOOL可转换的数据类型。</td>
-      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128</td>
+      <td>数据类型需要是BOOL可转换的数据类型。shape与self相同。</td>
+      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize （uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor （aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -149,10 +149,10 @@ aclnnStatus aclnnInplaceGeScalar(
 
   第一段接口完成入参校验，出现以下场景时报错：
 
-  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
-  <col style="width: 272px">
-  <col style="width: 114px">
-  <col style="width: 764px">
+  <table style="undefined;table-layout: fixed;width: 1155px"><colgroup>
+  <col style="width: 319px">
+  <col style="width: 144px">
+  <col style="width: 671px">
   </colgroup>
   <thead>
     <tr>
@@ -180,17 +180,15 @@ aclnnStatus aclnnInplaceGeScalar(
     <tr>
       <td>self和out的shape不同。</td>
     </tr>
-  </tbody>
-  </table>
+  </tbody></table>
 
 ## aclnnGeScalar
 
 - **参数说明：**
-
-  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 873px">
+  <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
+  <col style="width: 173px">
+  <col style="width: 112px">
+  <col style="width: 668px">
   </colgroup>
   <thead>
     <tr>
@@ -231,15 +229,15 @@ aclnnStatus aclnnInplaceGeScalar(
 ## aclnnInplaceGeScalarGetWorkspaceSize
 
 - **参数说明：**
-
-  <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
-  <col style="width: 154px">
-  <col style="width: 125px">
-  <col style="width: 291px">
-  <col style="width: 286px">
-  <col style="width: 284px">
-  <col style="width: 120px">
-  <col style="width: 141px">
+  
+  <table style="undefined;table-layout: fixed; width: 1494px"><colgroup>
+  <col style="width: 146px">
+  <col style="width: 110px">
+  <col style="width: 301px">
+  <col style="width: 219px">
+  <col style="width: 328px">
+  <col style="width: 101px">
+  <col style="width: 143px">
   <col style="width: 146px">
   </colgroup>
   <thead>
@@ -255,27 +253,27 @@ aclnnStatus aclnnInplaceGeScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRef</td>
-      <td>输入输出</td>
+      <td>selfRef （aclTensor*）</td>
+      <td>输入/输出</td>
       <td>参与GreaterEqual大小比较计算的输入张量，同时也是GreaterEqual比较后的输出，公式中的self和out。</td>
-      <td>支持非连续tensor。</td>
-      <td>FLOAT32、FLOAT16、INT32、INT64、INT16、INT8、UINT8、DOUBLE、UINT16、UINT32、UINT64、BOOL、BFLOAT16</td>
+      <td>-</td>
+      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>other （aclScalar*）</td>
       <td>输入</td>
-      <td>参与GreaterEqual大小比较计算的输入张量，公式中的other。</td>
-      <td>scalar变量，数据类型需要与selfRef的数据类型满足数据类型推导规则。</td>
-      <td>FLOAT32、FLOAT16、INT32、INT64、INT16、INT8、UINT8、DOUBLE、UINT16、UINT32、UINT64、BOOL、BFLOAT16</td>
+      <td>参与GreaterEqual大小比较计算的输入标量，公式中的other。</td>
+      <td>数据类型需要与selfRef的数据类型满足数据类型推导规则。</td>
+      <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize （uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -285,7 +283,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor （aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -306,10 +304,10 @@ aclnnStatus aclnnInplaceGeScalar(
 
   第一段接口完成入参校验，出现以下场景时报错：
 
-  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
-  <col style="width: 272px">
-  <col style="width: 114px">
-  <col style="width: 764px">
+  <table style="undefined;table-layout: fixed;width: 1155px"><colgroup>
+  <col style="width: 319px">
+  <col style="width: 144px">
+  <col style="width: 671px">
   </colgroup>
   <thead>
     <tr>
@@ -334,17 +332,15 @@ aclnnStatus aclnnInplaceGeScalar(
     <tr>
       <td>selfRef的维度大于8。</td>
     </tr>
-  </tbody>
-  </table>
+  </tbody></table>
 
 ## aclnnInplaceGeScalar
 
 - **参数说明：**
-
-  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 873px">
+  <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
+  <col style="width: 173px">
+  <col style="width: 112px">
+  <col style="width: 668px">
   </colgroup>
   <thead>
     <tr>
