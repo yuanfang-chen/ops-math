@@ -8,7 +8,7 @@ script_dir="$(cd "$(dirname "$script_path")" && pwd)"
 develop_path="$script_dir/.."
 
 # 包名定义，遵循规范：cann-组件名
-PACKAGE_NAME="cann-ops-math"
+PACKAGE_NAME="cann-ops-math@8.5.0-beta.1"
 # Spack 安装目录，默认安装在用户家目录下
 SPACK_INSTALL_DIR="$HOME"
 # Spack 环境名称，可以自定义
@@ -217,7 +217,7 @@ pull_develop_branch_local() {
     
     # 添加包到环境
     echo "📦 添加 $PACKAGE_NAME 到当前环境..."
-    spack add cann-ops-math+pkg+jit
+    spack add cann-ops-math@8.5.0-beta.1+pkg+jit
     
     # 解决依赖关系
     echo "🔍 解析依赖关系..."
