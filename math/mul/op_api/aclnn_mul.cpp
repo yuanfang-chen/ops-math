@@ -549,6 +549,9 @@ aclnnStatus aclnnInplaceMulsGetWorkspaceSize(aclTensor *selfRef, const aclScalar
   // 固定写法，参数检查
   auto ret = CheckInplaceMulsParams(selfRef, other);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
+  
+  // 检查格式
+  MulsCheckFormat(selfRef);
 
   // 空tensor处理
   if (selfRef->IsEmpty()) {
@@ -612,6 +615,9 @@ aclnnStatus aclnnInplaceMulGetWorkspaceSize(aclTensor *selfRef, const aclTensor 
   // 固定写法，参数检查
   auto ret = CheckInplaceMulParams(selfRef, other);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
+  
+  // 检查格式
+  MulCheckFormat(selfRef, other);
 
   // 空tensor处理
   if (selfRef->IsEmpty() || other->IsEmpty()) {
