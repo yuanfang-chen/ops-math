@@ -103,7 +103,8 @@ real/
 │           └── real_binary.json  # 二进制编译配置
 ├── op_kernel/                  # Kernel侧实现
 │   ├── real.cpp               # Kernel入口
-│   └── real_kernel.h          # Kernel模板类实现
+│   ├── real_kernel.h          # Kernel模板类实现
+│   └── real_tiling_data.h     # Tiling数据结构定义
 └── tests/ut/                   # 单元测试
     ├── op_host/
     │   └── test_real_tiling.cpp
