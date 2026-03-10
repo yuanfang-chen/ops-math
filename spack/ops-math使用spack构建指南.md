@@ -124,6 +124,7 @@ spack install --only dependencies cann-ops-math
 
 #### 方法一、使用spack的构建方式：
 ```
+spack add cann-ops-math +runfile soc=ascend910b #推荐使用二进制的安装方式
 spack install
 ```
 
