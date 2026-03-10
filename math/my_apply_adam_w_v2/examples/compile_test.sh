@@ -28,15 +28,23 @@ LIB_FLAGS="-L${ASCEND_TOOLKIT_HOME}/opp/vendors/custom_math/op_api/lib \
 # Link order matters - put dependent libs after the ones that need them
 echo "=== Compiling test_aclnn_my_apply_adam_w_v2.cpp ==="
 
+BUILD_DIR="/mnt/workspace/gitCode/ascendc-agent/examples/operator-develop-agents/ops-math/build"
+CUSTOM_LIB_DIR="/home/developer/Ascend/cann-9.0.0/opp/vendors/custom_math/op_api/lib"
+
 # Compile test binary
 g++ ${CXX_FLAGS} ${INC_FLAGS} \
     ${OP_DIR}/examples/test_aclnn_my_apply_adam_w_v2.cpp \
     -o test_aclnn_my_apply_adam_w_v2 \
+    ${BUILD_DIR}/libopapi_math.so \
+    ${BUILD_DIR}/libophost_math.so \
+    -Wl,--no-as-needed \
+    -L${CUSTOM_LIB_DIR} \
     -lcust_opapi \
+    -L${ASCEND_TOOLKIT_HOME}/lib64 \
     -lacl_rt \
     -lnnopbase \
-    ${LIB_FLAGS} \
-    -Wl,-rpath,${ASCEND_TOOLKIT_HOME}/opp/vendors/custom_math/op_api/lib \
+    -Wl,-rpath,${BUILD_DIR} \
+    -Wl,-rpath,${CUSTOM_LIB_DIR} \
     -Wl,-rpath,${ASCEND_TOOLKIT_HOME}/aarch64-linux/lib64 \
     -Wl,-rpath,${ASCEND_TOOLKIT_HOME}/lib64 \
     2>&1

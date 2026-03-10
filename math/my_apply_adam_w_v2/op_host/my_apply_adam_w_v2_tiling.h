@@ -17,63 +17,35 @@
 #define MY_APPLY_ADAM_W_V2_TILING_H
 
 #include <cstdint>
+#include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
 
 namespace optiling {
 
-// CompileInfo structure for TilingParse - provides platform info at compile time
+BEGIN_TILING_DATA_DEF(MyApplyAdamWV2TilingData)
+    TILING_DATA_FIELD_DEF(int64_t, totalNum);
+    TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);
+    TILING_DATA_FIELD_DEF(int64_t, blockFactor);
+    TILING_DATA_FIELD_DEF(int64_t, ubFactor);
+    TILING_DATA_FIELD_DEF(float, lr);
+    TILING_DATA_FIELD_DEF(float, beta1);
+    TILING_DATA_FIELD_DEF(float, beta2);
+    TILING_DATA_FIELD_DEF(float, epsilon);
+    TILING_DATA_FIELD_DEF(float, weightDecay);
+    TILING_DATA_FIELD_DEF(int64_t, amsgrad);
+    TILING_DATA_FIELD_DEF(int64_t, maximize);
+    TILING_DATA_FIELD_DEF(int64_t, tilingKey);
+END_TILING_DATA_DEF;
+REGISTER_TILING_DATA_CLASS(MyApplyAdamWV2, MyApplyAdamWV2TilingData)
+
 struct MyApplyAdamWV2CompileInfo {
     uint64_t coreNum = 0;
     uint64_t ubSize = 0;
 };
 
-// TilingKey definitions for different data types
 const int64_t TILING_KEY_FP32 = 0;
 const int64_t TILING_KEY_FP16 = 1;
 const int64_t TILING_KEY_BF16 = 2;
-
-BEGIN_TILING_DATA_DEF(MyApplyAdamWV2TilingData)
-    // Multi-core tiling parameters
-    TILING_DATA_FIELD_DEF(int64_t, totalNum);           // Total number of elements
-    TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);        // Number of cores used
-    TILING_DATA_FIELD_DEF(int64_t, blockFactor);        // Elements per core
-    TILING_DATA_FIELD_DEF(int64_t, ubFactor);           // Elements per UB iteration
-    
-    // Hyperparameters (passed via Attr, stored in tiling)
-    TILING_DATA_FIELD_DEF(float, lr);                   // Learning rate
-    TILING_DATA_FIELD_DEF(float, beta1);                // Beta1 decay rate
-    TILING_DATA_FIELD_DEF(float, beta2);                // Beta2 decay rate
-    TILING_DATA_FIELD_DEF(float, epsilon);              // Epsilon for numerical stability
-    TILING_DATA_FIELD_DEF(float, weightDecay);          // Weight decay coefficient
-    
-    // Boolean flags (passed as int64_t)
-    TILING_DATA_FIELD_DEF(int64_t, amsgrad);            // Use AMSGrad variant
-    TILING_DATA_FIELD_DEF(int64_t, maximize);           // Maximize objective
-    
-    // TilingKey for data type
-    TILING_DATA_FIELD_DEF(int64_t, tilingKey);
-END_TILING_DATA_DEF;
-
-REGISTER_TILING_DATA_CLASS(MyApplyAdamWV2, MyApplyAdamWV2TilingData)
-
-// Tiling parameters structure (for internal use in tiling implementation)
-struct MyApplyAdamWV2TilingParam {
-    int64_t totalNum;
-    int64_t usedCoreNum;
-    int64_t blockFactor;
-    int64_t ubFactor;
-    
-    float lr;
-    float beta1;
-    float beta2;
-    float epsilon;
-    float weightDecay;
-    
-    bool amsgrad;
-    bool maximize;
-    
-    int64_t tilingKey;
-};
 
 }  // namespace optiling
 

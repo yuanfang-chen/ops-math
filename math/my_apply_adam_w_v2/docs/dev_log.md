@@ -894,9 +894,85 @@ compile info not contain [_pattern]
 
 ---
 
+## 2026-03-10 开发日志
+
+### 问题描述
+L2 接口测试失败，错误信息：
+```
+GetPlatformInfo: coreNum = 0 is invalid
+Tiling failed
+errno:561103 (ACLNN_ERR_INNER_NULLPTR)
+```
+
+### 问题分析
+
+#### 1. 问题定位过程
+通过添加调试打印发现：
+- Tiling 函数确实被调用了（打印显示进入了 `MyApplyAdamWV2TilingFunc`）
+- `GetPlatformInfo` 返回 `coreNum=0` 和 `ubSize=196352`
+- 使用默认值 `coreNum=1` 后，仍然在设置 TilingData 时发生段错误
+
+#### 2. 关键发现
+1. **库加载位置错误**：
+   - 最初 tiling 代码被加载到了 `op_api/lib/`，而不是正确的位置 `op_impl/ai_core/tbe/op_tiling/lib/linux/aarch64/`
+   - 修正库位置后，Tiling 函数被正确调用
+
+2. **Tiling 执行情况**：
+   - `platformInfo` 不为 null，可以正常创建 `PlatformAscendC`
+   - `GetCoreNum()` 和 `GetCoreNumAiv()` 都返回 0
+   - 使用默认值 `coreNum=1` 后，`ubSize=196352` 是有效的
+   - `GetInputInfo` 成功获取到 `totalNum=4, dtype=0` (float32)
+   - `CalcTilingParams` 和 `GetScalarParams` 都成功执行
+   - **段错误发生在设置 TilingData 时**
+
+### 已尝试的修复
+
+1. ✅ 在 tiling 代码中添加了 fallback 逻辑，当 `coreNum <= 0` 时使用默认值 1
+2. ✅ 修正了库加载位置：将 `libcust_opmaster_rt2.0.so` 复制到 `op_impl/ai_core/tbe/op_tiling/lib/linux/aarch64/`
+3. ✅ 添加了详细的调试打印来定位问题
+4. ❌ 段错误问题仍未解决
+
+### 调试日志输出
+```
+[CUSTOM_TILING] Entering MyApplyAdamWV2TilingFunc
+[CUSTOM_TILING] Step 1: GetPlatformInfo
+[CUSTOM_TILING] Entering GetPlatformInfo
+[CUSTOM_TILING] platformInfo=0xffff9bd72b38
+[CUSTOM_TILING] Creating PlatformAscendC
+[CUSTOM_TILING] PlatformAscendC created
+[CUSTOM_TILING] GetCoreNum=0
+[CUSTOM_TILING] GetCoreNumAiv=0
+[CUSTOM_TILING] coreNum is still invalid, using default 1
+[CUSTOM_TILING] ubSize=196352
+[CUSTOM_TILING] SUCCESS - coreNum=1, ubSize=196352
+[CUSTOM_TILING] GetPlatformInfo done, ubSize=196352, coreNum=1
+[CUSTOM_TILING] Step 2: GetInputInfo
+[CUSTOM_TILING] GetInputInfo done, totalNum=4, dtype=0
+[CUSTOM_TILING] Step 3: CalcTilingParams
+[CUSTOM_TILING] CalcTilingParams done
+[CUSTOM_TILING] Step 4: GetScalarParams
+[CUSTOM_TILING] GetScalarParams done
+[CUSTOM_TILING] Step 5: Set TilingData
+[段错误发生在这里]
+```
+
+### 待解决
+- 段错误发生在 `tilingData->set_totalNum()` 调用时
+- 可能原因：
+  - TilingData 结构体定义有问题
+  - `GetTilingData<MyApplyAdamWV2TilingData>()` 返回的指针无效
+  - 与其他组件（如 kernel）的接口不匹配
+
+### 下一步
+- 检查 TilingData 定义是否与其他组件匹配
+- 检查 kernel 代码中的 tiling 数据使用方式
+- 参考官方示例的实现方式
+
+---
+
 ## 备注
 本开发日志将贯穿整个算子开发周期，记录每个阶段的重要决策、问题解决方案和验收结果。
 
-**最后更新**: 2026-03-09 16:50
+**最后更新**: 2026-03-10 20:10
 **当前阶段**: Phase 1 验证完成 - ST 测试全部通过
 **下一步**: 进入 Phase 2 开发（功能完善）

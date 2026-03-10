@@ -196,8 +196,13 @@ int main()
         }
         return ret;
     }
-    printf("GetWorkspaceSize succeeded, workspaceSize=%lu\n", workspaceSize);
+    printf("GetWorkspaceSize succeeded, workspaceSize=%lu, executor=%p\n", workspaceSize, (void*)executor);
     fflush(stdout);
+    
+    if (executor == nullptr) {
+        printf("ERROR: executor is nullptr! Cannot call second stage.\n");
+        return -1;
+    }
     
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
