@@ -120,7 +120,7 @@
       <td>输入</td>
       <td>待填充的原输入数据</td>
       <td>-</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、DOUBLE、COMPLEX64、COMPLEX128 、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0。</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、DOUBLE、COMPLEX64、COMPLEX128 、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0、FLOAT4_E2M1、FLOAT4_E1M2。</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -232,7 +232,7 @@
         <td>当self的数据格式不为ND，out的数据格式与self的数据格式不一致。</td>
       </tr>
       <tr>
- 	      <td>当self的数据类型为fp8时，pad中元素不能为负数。</td>
+ 	      <td>当self的数据类型为fp8/fp4时，pad中元素不能为负数。</td>
  	    </tr>
       <tr>
  	      <td>当self的数据类型为HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0时，value不为0。</td>
