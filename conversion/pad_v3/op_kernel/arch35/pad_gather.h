@@ -35,7 +35,7 @@ struct PadGatherParam {
     uint32_t strideInVlGather = 1;
 };
 
-template <typename T>
+template <typename T, typename U = int8_t>
 class PadGather {
 private:
     constexpr static uint32_t VL_CNT = VL_SIZE / sizeof(T);

@@ -34,7 +34,7 @@ constexpr int32_t AN_EIGHTH_THREAD_DIM = 256;
 namespace PadV3 {
 using namespace AscendC;
 
-template <typename T>
+template <typename T, typename U = int8_t>
 class PadSimt
 {
 public:

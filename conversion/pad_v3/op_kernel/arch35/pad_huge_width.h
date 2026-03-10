@@ -31,7 +31,7 @@ struct PadHugeParam {
     uint32_t padWROffset;
 };
 
-template <typename T>
+template <typename T, typename U = int8_t>
 class KernelPadWithHugeWidth
 {
 private:

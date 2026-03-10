@@ -35,7 +35,7 @@ struct PadScatterParam {
     uint32_t strideInVl = 1;
 };
 
-template <typename T>
+template <typename T, typename U = int8_t>
 class PadScatter
 {
 private:

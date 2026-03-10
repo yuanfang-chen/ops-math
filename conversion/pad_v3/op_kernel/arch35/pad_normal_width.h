@@ -33,7 +33,7 @@ struct PadNormalParam {
     uint32_t padWROffset;
 };
 
-template <typename T, int32_t KEY>
+template <typename T, int32_t KEY, typename U = int8_t>
 class KernelPadWithNormalWidth
 {
 private:

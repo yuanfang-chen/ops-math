@@ -42,10 +42,12 @@ static const std::initializer_list<DataType> DTYPE_SUPPORT_REGBASE_LIST = {
     DataType::DT_DOUBLE,      DataType::DT_INT16,         DataType::DT_INT64,      DataType::DT_UINT64,
     DataType::DT_UINT32,      DataType::DT_UINT16,        DataType::DT_UINT8,      DataType::DT_BOOL,
     DataType::DT_COMPLEX64,   DataType::DT_COMPLEX128,    DataType::DT_BF16,       DataType::DT_HIFLOAT8,
-    DataType::DT_FLOAT8_E5M2, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT8_E8M0};
+    DataType::DT_FLOAT8_E5M2, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT8_E8M0, DataType::DT_FLOAT4_E2M1,
+    DataType::DT_FLOAT4_E1M2};
 
-static const std::initializer_list<DataType> DTYPE_SUPPORT_FP8_LIST = {
-    DataType::DT_HIFLOAT8, DataType::DT_FLOAT8_E5M2, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT8_E8M0};
+static const std::initializer_list<DataType> DTYPE_SUPPORT_FP8_FP4_LIST = {
+    DataType::DT_HIFLOAT8, DataType::DT_FLOAT8_E5M2, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT8_E8M0,
+    DataType::DT_FLOAT4_E2M1, DataType::DT_FLOAT4_E1M2};
 
 static const size_t DIM_BOUND = 8;
 static const size_t SIZE_T_TWICE = 2;
@@ -298,7 +300,7 @@ static aclnnStatus DoPadV3(
         CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
 
-    if (CheckType(self->GetDataType(), DTYPE_SUPPORT_FP8_LIST)) {
+    if (CheckType(self->GetDataType(), DTYPE_SUPPORT_FP8_FP4_LIST)) {
         const uint8_t* valueData = reinterpret_cast<const uint8_t*>(value->GetData());
         size_t valueDataSize = op::TypeSize(value->GetDataType());
         for (size_t i = 0; i < valueDataSize; i++) {
