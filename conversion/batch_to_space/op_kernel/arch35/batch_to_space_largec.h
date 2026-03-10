@@ -66,12 +66,12 @@ public:
     __aicore__ inline void Process()
     {
         uint32_t startIdx = blockIdx_ * tdPtr_->perCoreCount;
-        if (startIdx >= tdPtr_->ubTotalCount) {
+        if (startIdx >= tdPtr_->totalCount) {
             return;
         }
 
         uint32_t endIdx = (blockIdx_ + 1L) * tdPtr_->perCoreCount;
-        endIdx = endIdx < tdPtr_->ubTotalCount ? endIdx : tdPtr_->ubTotalCount;
+        endIdx = endIdx < tdPtr_->totalCount ? endIdx : tdPtr_->totalCount;
 
         uint64_t ubTailFactor = tdPtr_->outShape[ubAxis_] % ubFactor_;
         ubTailFactor = (ubTailFactor == 0) ? ubFactor_ : ubTailFactor;
@@ -126,24 +126,21 @@ private:
 
     __aicore__ inline void CopyOut(const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
     {
-        __aicore__ inline void CopyOut(const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
-        {
-            uint64_t outAddr = 0;
-            for (uint32_t i = 0; i < dimNum_; i++) {
-                outAddr += outIndex[i] * tdPtr_->outStride[i];
-            }
-            uint32_t copyOutNum = ubAxisOutCopyNum * tdPtr_->outStride[ubAxis_];
-            LocalTensor<T> outLocal = outQue_.DeQue<T>();
-            // DataCopyExtParams copyOutParams = {1u, static_cast<uint32_t>(copyOutNum * sizeof(T)), 0, 0, 0};
-            DataCopyExtParams copyOutParams;
-            copyOutParams.blockCount = 1;
-            copyOutParams.blockLen = copyOutNum * sizeof(T);
-            copyOutParams.srcStride = 0;
-            copyOutParams.dstStride = 0;
-            DataCopyPad(outputGm_[outAddr], outLocal, copyOutParams);
-
-            outQue_.FreeTensor(outLocal);
+        uint64_t outAddr = 0;
+        for (uint32_t i = 0; i < dimNum_; i++) {
+            outAddr += outIndex[i] * tdPtr_->outStride[i];
         }
+        uint32_t copyOutNum = ubAxisOutCopyNum * tdPtr_->outStride[ubAxis_];
+        LocalTensor<T> outLocal = outQue_.DeQue<T>();
+        // DataCopyExtParams copyOutParams = {1u, static_cast<uint32_t>(copyOutNum * sizeof(T)), 0, 0, 0};
+        DataCopyExtParams copyOutParams;
+        copyOutParams.blockCount = 1;
+        copyOutParams.blockLen = copyOutNum * sizeof(T);
+        copyOutParams.srcStride = 0;
+        copyOutParams.dstStride = 0;
+        DataCopyPad(outputGm_[outAddr], outLocal, copyOutParams);
+
+        outQue_.FreeTensor(outLocal);
     }
 };
 } // namespace B2S
