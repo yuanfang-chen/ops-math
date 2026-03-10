@@ -89,9 +89,9 @@ aclnnStatus aclnnInplaceFmodTensor(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>Device侧的aclTensor。</td>
+      <td>待进行Fmod计算的入参，公式中的self。</td>
       <td>无</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
@@ -99,9 +99,9 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>√</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>other（aclTensor*）</td>
       <td>输入</td>
-      <td>Device侧的aclTensor。</td>
+      <td>待进行Fmod计算的入参，公式中的other。</td>
       <td>无</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
@@ -109,9 +109,9 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>√</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>Device侧的aclTensor。</td>
+      <td>待进行Fmod计算的出参，公式中的out。</td>
       <td>数据类型需要是self与other推导之后可转换的数据类型。shape需要与self一致。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
@@ -119,7 +119,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td> 
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -254,9 +254,9 @@ aclnnStatus aclnnInplaceFmodTensor(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRef</td>
+      <td>selfRef（aclTensor*）</td>
       <td>输入</td>
-      <td>Device侧的aclTensor。</td>
+      <td>待进行Fmod计算的入参/出参，公式中的self/out。</td>
       <td>无</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
@@ -264,17 +264,17 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>-</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>other（aclTensor*）</td>
       <td>输入</td>
-      <td>Device侧的aclTensor。</td>
-      <td>支持ND</td>
+      <td>待进行Fmod计算的入参，公式中的other。</td>
+      <td>无</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -284,7 +284,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td> 
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
