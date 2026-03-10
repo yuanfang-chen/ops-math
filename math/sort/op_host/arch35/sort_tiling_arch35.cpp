@@ -627,8 +627,8 @@ void ComputeMergeBigBatchWorkSpace(gert::TilingContext *context, SortTileInfo &s
     size_t cachePerBatch = static_cast<size_t>(batchSortLen) * SORT_STRUCT_SIZE_FP32 * 2;  // 8 bytes per element
     cachePerBatch = CeilDivMul<size_t>(cachePerBatch, sortTileInfo.blockUbSize);
 
-    // Per core cache = batch per core * cache per batch
-    size_t cachePerCore = cachePerBatch * blockFactor;
+    // Per core cache = 1 batch's cache (reused across batches within the same core)
+    size_t cachePerCore = cachePerBatch;
 
     // Total workspace = per-core cache * actual core used
     uint32_t actualCoreNum = CeilDiv(sortTileInfo.unSortDimNum, blockFactor);
@@ -658,10 +658,12 @@ void GetMergeBigBatch(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     sortTileInfo.unsortedDimParallel = actualCoreNum;  // b-axis parallel
     
     // 3. Calculate UB factor for sort axis    
-    // Use 7680 for 2-way merge (Phase1 and Phase2)
-    // Phase1 Sort: GetSortLen(7680)*8 bytes
-    // Phase2 MrgSort: 2*in(GetSortLen(7680)*8) + out(GetSortLen(13824)*8) = 2*55296 + 110592 = 221184 bytes (216KB)
-    uint32_t ubFactor = 7680;
+    // Use 3840 for 4-way merge (Phase1 and Phase2)
+    // Phase1 Sort: GetSortLen(3840)*sizeof(float) = 7680*4 = 30720 bytes (30KB)
+    // Phase2 4-way MrgSort: mergeIn 120KB + mergeOut 120KB = 240KB
+    //   mergeIn  = 4 * GetSortLen(3840) * 4 = 4 * 7680 * 4 = 122880 bytes (120KB)
+    //   mergeOut = same size = 120KB
+    uint32_t ubFactor = 3840;
     
     // Phase3 extract chunk size (smaller for pipelining)
     uint32_t extractChunkSize = 4096;
