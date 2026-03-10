@@ -79,7 +79,7 @@ do
 done
 # run add_example
 echo "Building add_example pkg"
-bash build.sh --pkg --ops=add_example -j16
+bash build.sh --pkg --ops=add_example -j16 --cann_3rd_lib_path=${ASCEND_3RD_LIB_PATH}
 status=$?
 if [ $status -ne 0 ]; then
     echo "add_example build failed"
