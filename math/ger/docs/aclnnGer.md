@@ -74,7 +74,7 @@ aclnnStatus aclnnGer(
       <td>self （aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入self，外积计算的第一个向量。</td>
-      <td>self与vec2的数据类型满足数据类型推导规则(参见[互推导关系](../../../docs/zh/context/互推导关系.md))。</td>
+      <td>self与vec2的数据类型满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>1</td>
@@ -84,7 +84,7 @@ aclnnStatus aclnnGer(
       <td>vec2 （aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入vec2，外积计算的第二个向量。</td>
-      <td>self与vec2的数据类型满足数据类型推导规则(参见[互推导关系](../../../docs/zh/context/互推导关系.md))。</td>
+      <td>self与vec2的数据类型满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>1</td>
@@ -94,7 +94,7 @@ aclnnStatus aclnnGer(
       <td>out （aclTensor*）</td>
       <td>输出</td>
       <td>公式中的输出out，外积计算的结果。</td>
-      <td>数据类型是self与vec2推导之后可转换的数据类型(参见[互推导关系](../../../docs/zh/context/互推导关系.md))。shape为{self.shape[0], vec2.shape[0]}。</td>
+      <td>数据类型是self与vec2<a href="../../../docs/zh/context/互推导关系.md" target="_blank">推导</a>之后<a href="../../../docs/zh/context/互转换关系.md" target="_blank">可转换</a>的数据类型。shape为{self.shape[0], vec2.shape[0]}。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128</td>
       <td>ND</td>
       <td>2</td>
