@@ -90,6 +90,7 @@ public:
             Conver2InIndex(outIndex, inIndex);
 
             // CopyIn
+            CopyIn(inIndex);
 
             // CopyOut
             CopyOut(outIndex, ubAxisOutCopyNum);
@@ -121,7 +122,11 @@ private:
 
     __aicore__ inline void Conver2InIndex(uint64_t* outIndex, uint64_t* inIndex)
     {
-        //
+        // 
+    }
+    __aicore__ inline void CopyIn(const uint64_t* inIndex)
+    {
+        // 
     }
 
     __aicore__ inline void CopyOut(const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
