@@ -92,9 +92,9 @@ ge::graphStatus AssignAddTiling::CheckShape() const
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, valueStorageShape);
     auto outputStorageShape = tilingContext->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputStorageShape);
-    const gert::Shape& refShape = EnsureNotScalar(refStorageShape->GetStorageShape());
-    const gert::Shape& valueShape = EnsureNotScalar(valueStorageShape->GetStorageShape());
-    const gert::Shape& outputShape = EnsureNotScalar(outputStorageShape->GetStorageShape());
+    const gert::Shape& refShape = Ops::Base::EnsureNotScalar(refStorageShape->GetStorageShape());
+    const gert::Shape& valueShape = Ops::Base::EnsureNotScalar(valueStorageShape->GetStorageShape());
+    const gert::Shape& outputShape = Ops::Base::EnsureNotScalar(outputStorageShape->GetStorageShape());
 
     OP_CHECK_IF(
         refShape != valueShape || refShape != outputShape,
