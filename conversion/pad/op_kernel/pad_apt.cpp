@@ -17,7 +17,6 @@
 
 using namespace PadV3;
 
-#define CONSTANT_SLICE_BRANCH 10000
 #define CONSTANT_SIMT_BRANCH 20000
 #define CONSTANT_SIMT_BIG_SIZE_BRANCH 20001
 #define CONSTANT_CUT_LAST_DIM_BRANCH 30010
@@ -47,7 +46,7 @@ extern "C" __global__ __aicore__ void pad(GM_ADDR x, GM_ADDR paddings, GM_ADDR y
         return;
     }
     SetSysWorkspace(workspace);
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(SliceFakeTilingData);
     if (TILING_KEY_IS(CONSTANT_CUT_LAST_DIM_BRANCH)) { // 30000
         PadV3::LaunchKernelPadWithHugeWidth<DTYPE_X>(x, paddings, y, tiling);
