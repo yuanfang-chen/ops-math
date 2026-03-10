@@ -180,7 +180,7 @@ constexpr int LR_ATTR_INDEX = 0;
 constexpr int BETA1_ATTR_INDEX = 1;
 constexpr int BETA2_ATTR_INDEX = 2;
 constexpr int WEIGHT_DECAY_ATTR_INDEX = 3;
-constexpr int EPSILON_ATTR_INDEX = 4;
+constexpr int EPS_ATTR_INDEX = 4;
 constexpr int AMSGRAD_ATTR_INDEX = 5;
 constexpr int MAXIMIZE_ATTR_INDEX = 6;
 
@@ -251,7 +251,7 @@ static ge::graphStatus GetScalarParams(
     }
     
     // Get epsilon
-    const float* epsilonPtr = attrs->GetAttrPointer<float>(EPSILON_ATTR_INDEX);
+    const float* epsilonPtr = attrs->GetAttrPointer<float>(EPS_ATTR_INDEX);
     if (epsilonPtr == nullptr) {
         OP_LOGE(context->GetNodeName(), "[DEBUG] GetScalarParams: epsilon attr is nullptr");
         return ge::GRAPH_FAILED;

@@ -3,18 +3,18 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 #include "my_apply_adam_w_v2.h"
-#include "opdev/make_op_executor.h"
-#include "opdev/op_def.h"
-#include "opdev/op_dfx.h"
-#include "opdev/op_executor.h"
-#include "opdev/op_log.h"
-#include "opdev/shape_utils.h"
+#include "aclnn/opdev/make_op_executor.h"
+#include "aclnn/opdev/op_def.h"
+#include "aclnn/opdev/op_dfx.h"
+#include "aclnn/opdev/op_executor.h"
+#include "aclnn/opdev/op_log.h"
+#include "aclnn/opdev/shape_utils.h"
 
 using namespace op;
 
@@ -22,14 +22,14 @@ namespace l0op {
 
 OP_TYPE_REGISTER(MyApplyAdamWV2);
 
-// AICORE算子kernel
+// AICORE算子kernel - 参数顺序与官方 apply_adam_w_v2 保持一致
 void MyApplyAdamWV2(
     aclTensor* var,
     aclTensor* m,
     aclTensor* v,
+    aclTensor* max_grad_norm,
     const aclTensor* grad,
     const aclTensor* step,
-    aclTensor* max_grad_norm,
     float lr,
     float beta1,
     float beta2,
@@ -44,9 +44,9 @@ void MyApplyAdamWV2(
         var,
         m,
         v,
+        max_grad_norm,
         grad,
         step,
-        max_grad_norm,
         lr,
         beta1,
         beta2,
@@ -56,9 +56,6 @@ void MyApplyAdamWV2(
         maximize);
     
     auto retAicore = ACL_SUCCESS;
-    // 使用框架宏ADD_TO_LAUNCHER_LIST_AICORE，将MyApplyAdamWV2算子加入任务队列
-    // MyApplyAdamWV2是算子的OpType，var/m/v等是算子的输入，无输出（inplace更新）
-    // 超参数通过ATTR传递
     retAicore = ADD_TO_LAUNCHER_LIST_AICORE(
         MyApplyAdamWV2,
         OP_INPUT(var, m, v, grad, step, max_grad_norm),
