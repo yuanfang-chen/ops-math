@@ -13,7 +13,7 @@
  * \brief pad_v3_grad kernel
  */
 
- #include "./arch35/pad_v3_grad_struct.h"
+#include "./arch35/pad_v3_grad_struct.h"
 
 // using namespace PadV3Grad;
 #include "op_kernel/platform_util.h"
@@ -36,9 +36,42 @@ using namespace AscendC;
 #define CIRCULAR_SIMT_BRANCH 24000
 #define CIRCULAR_SIMT_BIG_SIZE_BRANCH 24001
 
+template <typename T>
+__aicore__ inline void padV3GradCircularSimt(GM_ADDR x, GM_ADDR paddings, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+{
+    // TODO:涉及到计算，还能按照位宽归一吗
+    TPipe pipe;
+    GET_TILING_DATA_WITH_STRUCT(PadV3GradACTilingData, tilingData, tiling);
+    PadV3Grad::PadV3GradCircularSimt<T> op(&pipe);
+    op.Init(x, y, &tilingData);
+    op.Process(tiling);
 
-extern "C" __global__ __aicore__ void pad_v3_grad(GM_ADDR x, GM_ADDR paddings, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+    // if constexpr (sizeof(T) == sizeof(int8_t)) {
+    //     PadV3Grad::PadV3GradCircularSimt<uint8_t> op(&pipe);
+    //     op.Init(x, y, &tilingData);
+    //     op.Process(tiling);
+    // } else if constexpr (sizeof(T) == sizeof(int16_t)) {
+    //     PadV3Grad::PadV3GradCircularSimt<uint16_t> op(&pipe);
+    //     op.Init(x, y, &tilingData);
+    //     op.Process(tiling);
+    // } else if constexpr (sizeof(T) == sizeof(int32_t)) {
+    //     PadV3Grad::PadV3GradCircularSimt<uint32_t> op(&pipe);
+    //     op.Init(x, y, &tilingData);
+    //     op.Process(tiling);
+    // } else if constexpr (sizeof(T) == sizeof(int64_t)) {
+    //     PadV3Grad::PadV3GradCircularSimt<uint64_t> op(&pipe);
+    //     op.Init(x, y, &tilingData);
+    //     op.Process(tiling);
+    // }
+}
+
+extern "C" __global__ __aicore__ void pad_v3_grad(
+    GM_ADDR x, GM_ADDR paddings, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(PadV3GradACTilingData);
+
+    if (TILING_KEY_IS(CIRCULAR_SIMT_BRANCH)) {
+        padV3GradCircularSimt<DTYPE_X>(x, paddings, y, workspace, tiling);
+    }
 }
