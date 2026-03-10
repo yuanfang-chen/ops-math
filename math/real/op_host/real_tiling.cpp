@@ -1,9 +1,10 @@
 /**
  * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ *
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
@@ -13,216 +14,263 @@
  * \brief Real operator tiling implementation for Ascend910B
  */
 
-#include <sstream>
-#include "register/op_impl_registry.h"
-#include "platform/platform_ascendc.h"
-#include "platform/platform_infos_def.h"
-#include "log/log.h"
 #include "real_tiling.h"
+#include "register/op_impl_registry.h"
+#include "log/log.h"
+#include "op_host/tiling_base.h"
+#include "op_host/tiling_templates_registry.h"
+#include "op_host/tiling_util.h"
 
 namespace optiling {
+using namespace Ops::Math::OpTiling;
 
-constexpr uint64_t COMPLEX32_MODE = 1UL;
-constexpr uint64_t COMPLEX64_MODE = 2UL;
-constexpr uint64_t FLOAT16_MODE = 4UL;
-constexpr uint64_t FLOAT_MODE = 5UL;
+constexpr int32_t BLOCK_SIZE = 32;
+constexpr int64_t MATRIX_SIZE = 256;
+constexpr int32_t OUT_SIZE = 16 * 1024;
+constexpr int32_t WORK_SPACE_SIZE = 32;
 
-constexpr int64_t SIZE_OF_B16 = 2;
-constexpr int64_t SIZE_OF_B32 = 4;
-constexpr int64_t SIZE_OF_B64 = 8;
-constexpr int64_t BYTE_BLOCK = 32;
-
-class RealTiling
+class RealMemBaseTilingClass : public TilingBaseClass
 {
 public:
-    explicit RealTiling(gert::TilingContext* context) : tilingContext(context) {};
-    ge::graphStatus Init();
-    ge::graphStatus RunKernelTiling();
+    explicit RealMemBaseTilingClass(gert::TilingContext* context) : TilingBaseClass(context)
+    {}
 
-private:
-    void SetTilingKeyMode(ge::DataType dType);
-    int64_t GetNeedCoreNum(const int64_t coreNumPlatform, ge::DataType dType);
-    void GetUsedBytesPerDataInKernel(ge::DataType dType);
-    void CalTiling(ge::DataType dType);
+    void Reset(gert::TilingContext* context) override
+    {
+        TilingBaseClass::Reset(context);
+    }
 
-    RealTilingData tilingData;
-    gert::TilingContext* tilingContext = nullptr;
-    int64_t coreNum = 0;
-    int64_t totalLength = 1;
-    int64_t tileLength = 0;
-    int64_t formerNum = 0;
-    int64_t tailNum = 0;
-    int64_t formerLength = 0;
-    int64_t tailLength = 0;
-    uint64_t ubSizePlatForm = 0UL;
-    int64_t bytesPerData = 0;
-    platform_ascendc::SocVersion socVersion = platform_ascendc::SocVersion::ASCEND910B;
+protected:
+    ge::graphStatus GetPlatformInfo() override
+    {
+        auto platformInfo = context_->GetPlatformInfo();
+        if (platformInfo != nullptr) {
+            auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+            npuArch_ = ascendcPlatform.GetCurNpuArch();
+        } else {
+            auto compileInfoPtr = reinterpret_cast<const RealCompileInfo*>(context_->GetCompileInfo());
+            OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context_, "compile info is null"), return ge::GRAPH_FAILED);
+            npuArch_ = compileInfoPtr->npuArch;
+        }
+
+        return ge::GRAPH_SUCCESS;
+    }
+
+    ge::graphStatus GetWorkspaceSize() override
+    {
+        return ge::GRAPH_SUCCESS;
+    }
+
+    ge::graphStatus DoLibApiTiling() override
+    {
+        return ge::GRAPH_SUCCESS;
+    }
+
+    bool IsCapable() override
+    {
+        return (!Ops::Math::OpTiling::IsRegbaseSocVersion(context_));
+    }
+
+    ge::graphStatus DoOpTiling() override;
+
+    ge::graphStatus PostTiling() override
+    {
+        return ge::GRAPH_SUCCESS;
+    }
+
+    ge::graphStatus GetShapeAttrsInfo() override
+    {
+        return ge::GRAPH_SUCCESS;
+    }
+
+    uint64_t GetTilingKey() const override
+    {
+        return context_->GetTilingKey();
+    }
+
+    NpuArch npuArch_;
 };
 
-void RealTiling::GetUsedBytesPerDataInKernel(ge::DataType dType)
+inline static int64_t CeilDiv(int64_t value, int64_t factor)
 {
-    // Calculate the bytes needed for one data element
-    // For double buffer: input + output
-    switch (dType) {
-        case ge::DT_COMPLEX32:
-            // complex32 = 2 * float16 (real, imag), output = float16
-            // Input buffer: 2 * float16, Output buffer: float16
-            bytesPerData = SIZE_OF_B16 * 3;
-            break;
-        case ge::DT_COMPLEX64:
-            // complex64 = 2 * float32 (real, imag), output = float32
-            // Input buffer: 2 * float32, Output buffer: float32
-            bytesPerData = SIZE_OF_B32 * 3;
-            break;
-        case ge::DT_FLOAT16:
-            bytesPerData = SIZE_OF_B16 * 2; // input + output
-            break;
-        case ge::DT_FLOAT:
-            bytesPerData = SIZE_OF_B32 * 2; // input + output
-            break;
-        default:
-            bytesPerData = SIZE_OF_B32 * 2;
-            break;
+    int64_t valueNum = 0;
+    if (factor == 0) {
+        return value;
     }
-}
-
-int64_t RealTiling::GetNeedCoreNum(const int64_t coreNumPlatform, ge::DataType dType)
-{
-    (void)dType;  // Unused parameter
-    int64_t needCoreNum = 0;
-    if (totalLength <= coreNumPlatform) {
-        needCoreNum = totalLength;
+    if (value % factor == 0) {
+        valueNum = value / factor;
     } else {
-        needCoreNum = coreNumPlatform;
+        valueNum = value / factor + 1;
     }
-    return needCoreNum;
+    return valueNum;
 }
 
-void RealTiling::CalTiling(ge::DataType dType)
+inline static int64_t CalcAlignNumPerCore(const ge::DataType outputDtype, const gert::TilingContext* context)
 {
-    (void)dType;  // Unused parameter
-    int64_t ubSizeCanUse = ubSizePlatForm * 0.6; // Use 60% of UB space
-    int64_t tileNum = ubSizeCanUse / bytesPerData;
-
-    tileLength = totalLength / coreNum;
-    if (tileLength > tileNum) {
-        tileLength = tileNum;
-    }
-    if (tileLength <= 0) {
-        tileLength = 1;
-    }
-
-    formerNum = totalLength / tileLength;
-    if (formerNum > coreNum) {
-        formerNum = coreNum;
-    }
-    tailNum = coreNum - formerNum;
-
-    formerLength = tileLength;
-    tailLength = totalLength - formerNum * tileLength;
+    int32_t typeSize = ge::GetSizeByDataType(outputDtype);
+    OP_CHECK_IF(
+        (typeSize <= 0),
+        OP_LOGE(context->GetNodeName(), "Tiling4Real typeSize is invalid %d, please check.", typeSize), return -1);
+    return BLOCK_SIZE / typeSize;
 }
 
-void RealTiling::SetTilingKeyMode(ge::DataType dType)
+inline static int64_t CalcMaxOutNum(const ge::DataType outDataType, const gert::TilingContext* context)
 {
-    uint64_t mode = 0;
-    switch (dType) {
+    int32_t outTypeSize = ge::GetSizeByDataType(outDataType);
+    OP_CHECK_IF(
+        (outTypeSize <= 0),
+        OP_LOGE(context->GetNodeName(), "Tiling4Real outTypeSize is invalid %d, please check."), return -1);
+    return OUT_SIZE / outTypeSize;
+}
+
+inline static ge::graphStatus SetTilingTilingKeyForReal(
+    gert::TilingContext* context, RealTilingData& tilingData, const ge::DataType inputDtype, const ge::DataType outDataType)
+{
+    // Set tilingKey based on input dtype to distinguish between complex extraction and identity
+    switch (inputDtype) {
         case ge::DT_COMPLEX32:
-            mode = COMPLEX32_MODE;
+            tilingData.set_tilingKey(static_cast<int64_t>(RealTilingKey::TILINGKEY_COMPLEX32));
             break;
         case ge::DT_COMPLEX64:
-            mode = COMPLEX64_MODE;
+            tilingData.set_tilingKey(static_cast<int64_t>(RealTilingKey::TILINGKEY_COMPLEX64));
             break;
         case ge::DT_FLOAT16:
-            mode = FLOAT16_MODE;
+            tilingData.set_tilingKey(static_cast<int64_t>(RealTilingKey::TILINGKEY_FLOAT16));
             break;
         case ge::DT_FLOAT:
-            mode = FLOAT_MODE;
+            tilingData.set_tilingKey(static_cast<int64_t>(RealTilingKey::TILINGKEY_FLOAT));
             break;
         default:
-            mode = FLOAT_MODE;
-            break;
+            OP_LOGE(context->GetNodeName(), "set tilingKey fail: unsupported input dtype %d", static_cast<int>(inputDtype));
+            return ge::GRAPH_FAILED;
     }
-    tilingContext->SetTilingKey(mode);
+
+    return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus RealTiling::Init()
+inline static ge::graphStatus SetTilingDataForReal(
+    gert::TilingContext* context, RealTilingData& tilingData, const ge::DataType outDataType)
 {
-    // Get input shape
-    auto xShape = tilingContext->GetInputShape(0);
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, xShape);
+    tilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
+    context->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
+    context->SetBlockDim(tilingData.get_realCoreNum());
+    context->SetTilingKey(tilingData.get_tilingKey());
 
-    totalLength = xShape->GetStorageShape().GetShapeSize();
-    if (totalLength == 0) {
-        OP_LOGE(tilingContext, "Real input shape size is 0");
+    size_t* workspaces = context->GetWorkspaceSizes(1);
+    workspaces[0] = WORK_SPACE_SIZE;
+
+    OP_LOGD(
+        context->GetNodeName(), "tilingData is tilingKey:%ld, realCoreNum:%ld, numPerCore:%ld, tailNum:%ld",
+        tilingData.get_tilingKey(), tilingData.get_realCoreNum(), tilingData.get_numPerCore(),
+        tilingData.get_tailNum());
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus TilingPrepare4Real(gert::TilingParseContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "TilingPrepare4Real enter.");
+
+    auto compileInfo = context->GetCompiledInfo<RealCompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
+    OP_CHECK_IF(
+        (compileInfo->totalCoreNum <= 0),
+        OP_LOGE(context->GetNodeName(), "TilingPrepare4Real fail to get core num."), return ge::GRAPH_FAILED);
+
+    uint64_t ubSizePlatForm;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
+    compileInfo->ubSizePlatForm = static_cast<int64_t>(ubSizePlatForm);
+    OP_CHECK_IF(
+        (compileInfo->ubSizePlatForm <= 0),
+        OP_LOGE(context->GetNodeName(), "TilingPrepare4RealFlat fail to get ub size."), return ge::GRAPH_FAILED);
+
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus RealMemBaseTilingClass::DoOpTiling()
+{
+    OP_LOGD(context_->GetNodeName(), "Tiling4Real enter.");
+
+    auto xShape = context_->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, xShape);
+
+    int64_t totalLength = xShape->GetStorageShape().GetShapeSize();
+    OP_CHECK_IF((totalLength == 0), OP_LOGE(context_->GetNodeName(), "Real input shape size is 0"),
+        return ge::GRAPH_FAILED);
+
+    auto inputDesc = context_->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inputDesc);
+    ge::DataType inputDtype = inputDesc->GetDataType();
+    ge::DataType outputDtype;
+
+    // Determine output dtype based on input dtype
+    if (inputDtype == ge::DT_COMPLEX32) {
+        outputDtype = ge::DT_FLOAT16;
+    } else if (inputDtype == ge::DT_COMPLEX64) {
+        outputDtype = ge::DT_FLOAT;
+    } else if (inputDtype == ge::DT_FLOAT16 || inputDtype == ge::DT_FLOAT) {
+        outputDtype = inputDtype;  // identity
+    } else {
+        OP_LOGE(context_->GetNodeName(), "Input dtype %d is not supported", static_cast<int>(inputDtype));
         return ge::GRAPH_FAILED;
     }
 
-    // Get input dtype
-    auto inputDesc = tilingContext->GetInputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc);
-    ge::DataType dType = inputDesc->GetDataType();
+    auto compileInfo = reinterpret_cast<const RealCompileInfo*>(context_->GetCompileInfo());
+    OP_CHECK_NULL_WITH_CONTEXT(context_, compileInfo);
+    uint32_t coreNum = compileInfo->totalCoreNum;
+    int64_t tmpRealCoreNum = totalLength < coreNum ? totalLength : coreNum;
 
-    // Get platform info
-    auto compileInfoPtr = tilingContext->GetCompileInfo<RealCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, compileInfoPtr);
-
-    ubSizePlatForm = compileInfoPtr->ubSizePlatForm;
-    coreNum = compileInfoPtr->totalCoreNum;
-
-    GetUsedBytesPerDataInKernel(dType);
-    coreNum = GetNeedCoreNum(coreNum, dType);
-    CalTiling(dType);
-    SetTilingKeyMode(dType);
-
-    // Set tiling data
+    RealTilingData tilingData;
     tilingData.set_totalLength(totalLength);
-    tilingData.set_tileLength(tileLength);
-    tilingData.set_formerNum(formerNum);
+    tilingData.set_realCoreNum(tmpRealCoreNum);
+
+    // Calculate tile length based on output dtype and UB size
+    int32_t outTypeSize = ge::GetSizeByDataType(outputDtype);
+    int64_t ubSizePlatForm = compileInfo->ubSizePlatForm;
+
+    // For complex types, need more UB space (2x for complex input)
+    int64_t maxTileLength;
+    if (inputDtype == ge::DT_COMPLEX32 || inputDtype == ge::DT_COMPLEX64) {
+        maxTileLength = ubSizePlatForm / (outTypeSize * 2);  // complex input buffer
+    } else {
+        maxTileLength = ubSizePlatForm / outTypeSize;
+    }
+
+    int64_t alignNumPerCore = CalcAlignNumPerCore(outputDtype, context_);
+    int64_t tmpNumPerCore = CeilDiv(totalLength, tmpRealCoreNum);
+    tilingData.set_numPerCore(CeilDiv(tmpNumPerCore, alignNumPerCore) * alignNumPerCore);
+
+    int64_t tailNum = totalLength - (tmpRealCoreNum - 1) * tilingData.get_numPerCore();
     tilingData.set_tailNum(tailNum);
-    tilingData.set_formerLength(formerLength);
-    tilingData.set_tailLength(tailLength);
+    tilingData.set_formerNum(tmpRealCoreNum - 1);
+    tilingData.set_formerLength(tilingData.get_numPerCore());
+    tilingData.set_tailLength(tailNum);
+    tilingData.set_tileLength(std::min(tmpNumPerCore, maxTileLength));
 
-    tilingContext->SetBlockDim(coreNum);
+    OP_CHECK_IF(
+        SetTilingTilingKeyForReal(context_, tilingData, inputDtype, outputDtype) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context_->GetNodeName(), "set TilingKey fail."), return ge::GRAPH_FAILED);
 
+    OP_CHECK_IF(
+        SetTilingDataForReal(context_, tilingData, outputDtype) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context_->GetNodeName(), "set TilingData fail."), return ge::GRAPH_FAILED);
+
+    OP_LOGD(context_->GetNodeName(), "Tiling4Real exit.");
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus RealTiling::RunKernelTiling()
+static ge::graphStatus Tiling4Real(gert::TilingContext* context)
 {
-    auto tilingDataPtr = tilingContext->GetRawTilingData();
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, tilingDataPtr);
-
-    auto* runtimeTilingData = reinterpret_cast<RealTilingData*>(tilingDataPtr);
-    *runtimeTilingData = tilingData;
-
-    return ge::GRAPH_SUCCESS;
+    return TilingRegistry::GetInstance().DoTilingImpl(context);
 }
 
-static ge::graphStatus TilingForReal(gert::TilingContext* context)
-{
-    OP_LOGD("RealTiling", "Enter TilingForReal");
-    OP_CHECK_NULL_WITH_CONTEXT(context, context);
+REGISTER_OPS_TILING_TEMPLATE(Real, RealMemBaseTilingClass, 1000);
 
-    RealTiling realTiling(context);
-    ge::graphStatus ret = realTiling.Init();
-    OP_CHECK_IF(ret != ge::GRAPH_FAILED, return ret, return ge::GRAPH_FAILED);
-
-    return realTiling.RunKernelTiling();
-}
-
-ge::graphStatus TilingPrepareForReal(gert::TilingParseContext* context)
-{
-    auto compileInfoPtr = context->GetCompiledInfo<RealCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
-    fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
-    compileInfoPtr->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSizePlatForm);
-    return ge::GRAPH_SUCCESS;
-}
-
-IMPL_OP_OPTILING(Real).Tiling(TilingForReal)
-    .TilingParse<RealCompileInfo>(TilingPrepareForReal);
-
+IMPL_OP_OPTILING(Real)
+    .Tiling(Tiling4Real)
+    .TilingInputsDataDependency({0})
+    .TilingParse<RealCompileInfo>(TilingPrepare4Real);
 } // namespace optiling
