@@ -545,24 +545,21 @@ install_package() {
   comm_log_operation "Install" "${IN_INSTALL_TYPE}" "OpsMath" "$?" "${CMD_LIST}"
 }
 
-# 记录需要恢复权限的目录（全局变量）
-PERM_RECORDS=""
-
 # 通用函数：删除so文件和空目录（带权限检查）
 # 参数: $1 - so文件完整路径
 remove_so_and_empty_dir() {
   local so_path="$1"
   local so_dir_path=$(dirname "${so_path}")
   local parent_dir=$(dirname "${so_dir_path}")
-  local orig_perm=""
+  local so_dir_w_added=0
+  local parent_dir_w_added=0
 
   # 删除so文件
   if [ -f "${so_path}" ]; then
     # 检查目录写权限，无权限时临时添加
     if [ -d "${so_dir_path}" ] && [ ! -w "${so_dir_path}" ]; then
-      orig_perm=$(stat -c %a "${so_dir_path}" 2>/dev/null)
       chmod u+w "${so_dir_path}" 2>/dev/null
-      PERM_RECORDS="${PERM_RECORDS} ${so_dir_path}:${orig_perm}"
+      so_dir_w_added=1
     fi
     rm -f "${so_path}"
   fi
@@ -571,26 +568,15 @@ remove_so_and_empty_dir() {
   if [ -d "${so_dir_path}" ] && [ -z "$(ls -A "${so_dir_path}")" ]; then
     # 检查父目录写权限，无权限时临时添加
     if [ -d "${parent_dir}" ] && [ ! -w "${parent_dir}" ]; then
-      orig_perm=$(stat -c %a "${parent_dir}" 2>/dev/null)
       chmod u+w "${parent_dir}" 2>/dev/null
-      PERM_RECORDS="${PERM_RECORDS} ${parent_dir}:${orig_perm}"
+      parent_dir_w_added=1
     fi
     rm -rf "${so_dir_path}"
   fi
-}
 
-# 恢复权限
-restore_dir_permissions() {
-  local record_dir record_perm
-  for record in ${PERM_RECORDS}; do
-    if [ -n "${record}" ]; then
-      record_dir=$(echo "${record}" | cut -d: -f1)
-      record_perm=$(echo "${record}" | cut -d: -f2)
-      if [ -n "${record_dir}" ] && [ -n "${record_perm}" ]; then
-        chmod "${record_perm}" "${record_dir}" 2>/dev/null
-      fi
-    fi
-  done
+  # 恢复权限
+  [ ${parent_dir_w_added} -eq 1 ] && chmod -w "${parent_dir}" 2>/dev/null
+  [ ${so_dir_w_added} -eq 1 ] && chmod -w "${so_dir_path}" 2>/dev/null
 }
 
 uninstall_package() {
@@ -627,10 +613,8 @@ uninstall_package() {
   # 删除异构so文件和空目录
   local graph_so_path="${TARGET_VERSION_DIR}/opp/built-in/op_graph/lib/linux/${target_arch}/libopgraph_math.so"
   local host_so_path="${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${target_arch}/libophost_math.so"
-  PERM_RECORDS=""
   remove_so_and_empty_dir "${graph_so_path}"
   remove_so_and_empty_dir "${host_so_path}"
-  restore_dir_permissions
 
   if [ "${architecture}" != ${ARCH_INFO} ]; then
       return
