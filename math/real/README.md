@@ -103,7 +103,7 @@ real/
 │           └── real_binary.json  # 二进制编译配置
 ├── op_kernel/                  # Kernel侧实现
 │   ├── real.cpp               # Kernel入口
-│   └── real_tiling_def.h      # Tiling数据定义
+│   └── real_kernel.h          # Kernel模板类实现
 └── tests/ut/                   # 单元测试
     ├── op_host/
     │   └── test_real_tiling.cpp
@@ -113,11 +113,14 @@ real/
 
 ### Tiling参数说明
 - `totalLength`: 输入数据的总长度
-- `tileLength`: 每个核处理的数据块大小
+- `tileLength`: 每次循环处理的数据块大小
+- `realCoreNum`: 实际使用的核数
+- `numPerCore`: 每个核处理的数据个数（对齐后）
 - `formerNum`: 常规处理核数
 - `tailNum`: 尾部处理核数
 - `formerLength`: 常规核处理的数据长度
 - `tailLength`: 尾部核处理的数据长度
+- `tilingKey`: 算子类型标识（1=complex32, 2=complex64, 4=float16, 5=float）
 
 ### 多核处理策略
 - 当数据长度大于可用核数时，自动分配多个核并行处理
