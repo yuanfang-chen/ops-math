@@ -112,7 +112,7 @@ inline static int64_t CalcAlignNumPerCore(const ge::DataType outputDtype, const 
 }
 
 inline static ge::graphStatus SetTilingTilingKeyForReal(
-    gert::TilingContext* context, RealTilingData& tilingData, const ge::DataType inputDtype, const ge::DataType outDataType)
+    gert::TilingContext* context, RealTilingData& tilingData, const ge::DataType inputDtype)
 {
     // Set tilingKey based on input dtype to distinguish between complex extraction and identity
     switch (inputDtype) {
@@ -239,7 +239,7 @@ ge::graphStatus RealMemBaseTilingClass::DoOpTiling()
     tilingData.set_tileLength(std::min(tmpNumPerCore, maxTileLength));
 
     OP_CHECK_IF(
-        SetTilingTilingKeyForReal(context_, tilingData, inputDtype, outputDtype) != ge::GRAPH_SUCCESS,
+        SetTilingTilingKeyForReal(context_, tilingData, inputDtype) != ge::GRAPH_SUCCESS,
         OP_LOGE(context_->GetNodeName(), "set TilingKey fail."), return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(
