@@ -56,6 +56,8 @@
     </tr>
   </tbody></table>
 
+  - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：仅支持FLOAT、FLOAT16、INT32、INT8、UINT8。
+
 ## 约束说明
 
 - x的维度最少为2维，最大不超过8维。
