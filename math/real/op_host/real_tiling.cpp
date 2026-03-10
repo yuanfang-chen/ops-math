@@ -137,7 +137,7 @@ inline static ge::graphStatus SetTilingTilingKeyForReal(
 }
 
 inline static ge::graphStatus SetTilingDataForReal(
-    gert::TilingContext* context, RealTilingData& tilingData, const ge::DataType outDataType)
+    gert::TilingContext* context, RealTilingData& tilingData)
 {
     tilingData.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
@@ -243,7 +243,7 @@ ge::graphStatus RealMemBaseTilingClass::DoOpTiling()
         OP_LOGE(context_->GetNodeName(), "set TilingKey fail."), return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(
-        SetTilingDataForReal(context_, tilingData, outputDtype) != ge::GRAPH_SUCCESS,
+        SetTilingDataForReal(context_, tilingData) != ge::GRAPH_SUCCESS,
         OP_LOGE(context_->GetNodeName(), "set TilingData fail."), return ge::GRAPH_FAILED);
 
     OP_LOGD(context_->GetNodeName(), "Tiling4Real exit.");
