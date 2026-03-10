@@ -109,7 +109,7 @@ int main()
     std::vector<float> vHostData = {0.0, 0.0, 0.0, 0.0};  // 初始二阶动量
     std::vector<float> gradHostData = {0.1, 0.2, 0.3, 0.4};  // 梯度
     // step 必须是 int64 类型（与算子定义一致）
-    std::vector<int64_t> stepHostData = {1};
+    std::vector<float> stepHostData = {1};
     
     // 创建 aclTensor
     ret = CreateAclTensor(varHostData, shape, &varDeviceAddr, aclDataType::ACL_FLOAT, &var);
@@ -124,7 +124,7 @@ int main()
     ret = CreateAclTensor(gradHostData, shape, &gradDeviceAddr, aclDataType::ACL_FLOAT, &grad);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     
-    ret = CreateAclTensor(stepHostData, {1}, &stepDeviceAddr, aclDataType::ACL_INT64, &step);
+    ret = CreateAclTensor(stepHostData, {1}, &stepDeviceAddr, aclDataType::ACL_FLOAT, &step);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     
     // 3. 定义超参数
