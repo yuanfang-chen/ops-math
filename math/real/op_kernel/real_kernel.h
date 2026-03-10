@@ -1,0 +1,155 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+#ifndef CANN_CUSTOM_OPS_REAL_KERNEL_H
+#define CANN_CUSTOM_OPS_REAL_KERNEL_H
+
+#include "kernel_operator.h"
+#include "kernel_tiling/kernel_tiling.h"
+#include "real_tiling_def.h"
+
+using namespace AscendC;
+
+constexpr int32_t BUFFER_NUM = 2;
+constexpr int32_t COEFFICIENT = 2;
+
+namespace RealNs {
+
+template <typename T>
+class RealKernel
+{
+public:
+    __aicore__ inline RealKernel() {};
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData);
+    __aicore__ inline void Process();
+
+private:
+    __aicore__ inline void ExtractRealPart(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count);
+    __aicore__ inline void ProcessRealIdentity();
+    __aicore__ inline void ProcessComplexTiling();
+
+private:
+    TPipe pipe;
+    TQue<QuePosition::VECIN, BUFFER_NUM> inQueue;
+    TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
+    GlobalTensor<T> xGm;
+    GlobalTensor<T> yGm;
+    const RealTilingData* __restrict tilingDataInClass = nullptr;
+    uint32_t blockIdx = 0;
+    uint32_t blockLength = 0;
+    uint32_t formerLength = 0;
+    uint32_t tileLength = 0;
+    uint32_t totalLength = 0;
+};
+
+template <typename T>
+__aicore__ inline void RealKernel<T>::ExtractRealPart(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count)
+{
+#if (__CCE_AICORE__ >= 200)
+    constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
+    GatherMaskParams params;
+    uint64_t rsvdCnt = 0;
+    uint32_t mask = count * COEFFICIENT;
+    params.repeatTimes = 1;
+    GatherMask(dst, src, GATHER_MASK_MODE_ONE, true, mask, params, rsvdCnt);
+    PipeBarrier<PIPE_V>();
+#else
+    for (uint32_t i = 0; i < count; i++) {
+        dst.SetValue(i, src.GetValue(i * COEFFICIENT));
+    }
+#endif
+}
+
+template <typename T>
+__aicore__ inline void RealKernel<T>::Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData)
+{
+    tilingDataInClass = tilingData;
+    blockIdx = GetBlockIdx();
+    blockLength = (blockIdx == tilingDataInClass->formerNum - 1) ?
+        tilingDataInClass->tailLength : tilingDataInClass->formerLength;
+    formerLength = tilingDataInClass->formerLength;
+    tileLength = tilingDataInClass->tileLength;
+    totalLength = tilingDataInClass->totalLength;
+
+    uint32_t blockOffset = blockIdx * formerLength;
+    xGm.SetGlobalBuffer((__gm__ T*)x, totalLength);
+    yGm.SetGlobalBuffer((__gm__ T*)y, totalLength);
+}
+
+template <typename T>
+__aicore__ inline void RealKernel<T>::ProcessComplexTiling()
+{
+    uint32_t blockOffset = blockIdx * formerLength;
+    uint32_t processTileLength = (tileLength > 0 && tileLength < blockLength) ? tileLength : blockLength;
+
+    pipe.InitBuffer(inQueue, BUFFER_NUM, processTileLength * sizeof(T) * COEFFICIENT);
+    pipe.InitBuffer(outQueue, BUFFER_NUM, processTileLength * sizeof(T));
+
+    uint32_t remaining = blockLength;
+    uint32_t currentOffset = 0;
+
+    while (remaining > 0) {
+        uint32_t currentTileLength = (remaining > processTileLength) ? processTileLength : remaining;
+        uint32_t complexTileLength = currentTileLength * COEFFICIENT;
+
+        LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
+        DataCopy(xLocal, xGm[blockOffset * COEFFICIENT + currentOffset * COEFFICIENT], complexTileLength);
+        inQueue.EnQue(xLocal);
+
+        LocalTensor<T> input = inQueue.DeQue<T>();
+        LocalTensor<T> result = outQueue.AllocTensor<T>();
+        ExtractRealPart(result, input, currentTileLength);
+        outQueue.EnQue(result);
+        inQueue.FreeTensor(input);
+
+        LocalTensor<T> output = outQueue.DeQue<T>();
+        DataCopy(yGm[blockOffset + currentOffset], output, currentTileLength);
+        outQueue.FreeTensor(output);
+
+        currentOffset += currentTileLength;
+        remaining -= currentTileLength;
+    }
+}
+
+template <typename T>
+__aicore__ inline void RealKernel<T>::ProcessRealIdentity()
+{
+    uint32_t blockOffset = blockIdx * formerLength;
+
+    TBuf<TPosition::VECCALC> ubBuf;
+    pipe.InitBuffer(ubBuf, blockLength * sizeof(T));
+
+    LocalTensor<T> xLocal = ubBuf.Get<T>();
+    DataCopy(xLocal, xGm[blockOffset], blockLength);
+    DataCopy(yGm[blockOffset], xLocal, blockLength);
+}
+
+template <typename T>
+__aicore__ inline void RealKernel<T>::Process()
+{
+    ProcessComplexTiling();
+}
+
+// Specialization for real types (identity operation)
+template <>
+__aicore__ inline void RealKernel<half>::Process()
+{
+    ProcessRealIdentity();
+}
+
+template <>
+__aicore__ inline void RealKernel<float>::Process()
+{
+    ProcessRealIdentity();
+}
+
+} // namespace RealNs
+
+#endif // CANN_CUSTOM_OPS_REAL_KERNEL_H
