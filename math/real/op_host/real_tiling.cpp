@@ -25,7 +25,6 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 constexpr int32_t BLOCK_SIZE = 32;
-constexpr int32_t WORK_SPACE_SIZE = 32;
 
 class RealMemBaseTilingClass : public TilingBaseClass
 {
