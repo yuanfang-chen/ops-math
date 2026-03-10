@@ -62,19 +62,36 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void Im2ColSIM
     U magic0, U shift0,U magic1, U shift1, U magic2, U shift2, U magic3, U shift3,
     GM_ADDR tiling, __gm__ T* x, __gm__ volatile T* y)
 {
-    GET_TILING_DATA_PTR_WITH_STRUCT(Im2ColSIMTTilingData, tdGmPtr, tiling);
+     GET_TILING_DATA_PTR_WITH_STRUCT(Im2ColSIMTTilingData, tdGmPtr, tiling);
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
+        // yIdx=35
         U yIdx = yBaseIdx + U(idx);
+        // yIdxH = yIdx / convKernelNumInWidth;
         U yIdxH = Simt::UintDiv(yIdx, magic1, shift1);
+        // kIdx = yIdxH / convKernelNumInHeight;
+        // kIdx=5, 表示在第6行
         U kIdx = Simt::UintDiv(yIdxH, magic0, shift0);
+        // wOut和hOut 表示卷积在输入图像滑动位置，（hOut,wOut）
+        // wOut = yIdx % convKernelNumInWidth
+        // 因为列就是0，1，0，1，这样排列的，所以可以直接对2取余
         U wOut = yIdx - yIdxH * convKernelNumInWidth;
+        // hOut = yIdxH % convKernelNumInHeight
+        // 压缩一行，去除重复列的影响，
         U hOut = yIdxH - kIdx * convKernelNumInHeight;
 
-        //该索引在当前卷积核中的哪个位置  b * c * kernelsize *kernelsize
+        // 该索引在当前卷积核中的哪个位置  b * c * kernelsize *kernelsize
+        // kIdxH = kIdx/ wKSize
         U kIdxH = Simt::UintDiv(kIdx, magic3, shift3);
+        // batchAndChannel = kIdxH / hKSize
+        // kIdxH行 5/2/2 得到哪一个通道
         U batchAndChannel = Simt::UintDiv(kIdxH, magic2, shift2);
+        // 确定输出位置在卷积核的哪个位置(kH,kW)对应输入图像的哪个像素。
+        // kW = kIdx % wKSize 
         U kW = kIdx - kIdxH * wKSize;
+        // kH = kIdxH % hKSize 
+        // 使用kIdxH，是为了去除kw的影响，相同两行是一样的位置
         U kH = kIdxH - batchAndChannel * hKSize;
+
 
         //该索引在输入shape上的具体位置
         U imRow = hOut * tdGmPtr->input.hStride - tdGmPtr->input.hPaddingBefore + kH * tdGmPtr->input.hDilation;
@@ -87,6 +104,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void Im2ColSIM
         else {
             y[yIdx] = 0;
         }
+        
     }
 }
 
