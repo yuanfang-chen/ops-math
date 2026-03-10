@@ -657,45 +657,63 @@ void GetMergeBigBatch(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     sortTileInfo.coreNumNeed = actualCoreNum;
     sortTileInfo.unsortedDimParallel = actualCoreNum;  // b-axis parallel
     
-    // 3. Calculate UB factor for sort axis    
-    // Use 3840 for 4-way merge (Phase1 and Phase2)
-    // Phase1 Sort: GetSortLen(3840)*sizeof(float) = 7680*4 = 30720 bytes (30KB)
-    // Phase2 4-way MrgSort: mergeIn 120KB + mergeOut 120KB = 240KB
-    //   mergeIn  = 4 * GetSortLen(3840) * 4 = 4 * 7680 * 4 = 122880 bytes (120KB)
-    //   mergeOut = same size = 120KB
-    uint32_t ubFactor = 3840;
-    
-    // Phase3 extract chunk size (smaller for pipelining)
-    uint32_t extractChunkSize = 4096;
+    // 3. Calculate ubFactor from actual UB size
+    // Phase 2 (bottleneck): mergeIn + mergeOut = 8 * GetSortLen(ubFactor) * sizeof(float)
+    //   = 8 * 2 * ubFactor * 4 = 64 * ubFactor  (for fp32, when ubFactor is 32-element aligned)
+    // Constraint: 64 * ubFactor <= ubSize
+    uint32_t ubSize = sortTileInfo.ubSize;
+    uint32_t ubFactor = ubSize / 64;
+    // Align down to 32 (DEALING_SORT_NUM_ONCE) for Sort API compatibility
+    ubFactor = (ubFactor / 32) * 32;
+
+    // Ensure blocksPerRow <= MAX_BLOCKS_PER_ROW (256) in kernel
+    // If N is very large, increase ubFactor to keep blocksPerRow within bounds
+    const uint32_t maxBlocksPerRow = 256;
+    uint32_t blocksPerRowCheck = CeilDiv(sortTileInfo.sortAxisNum, static_cast<int64_t>(ubFactor));
+    if (blocksPerRowCheck > maxBlocksPerRow) {
+        ubFactor = CeilDiv(sortTileInfo.sortAxisNum, static_cast<int64_t>(maxBlocksPerRow));
+        ubFactor = (ubFactor / 32 + 1) * 32;  // Align up to 32
+    }
+
+    // 4. Calculate extractChunkSize from actual UB size
+    // Phase 3: extractIn(DOUBLE_BUF) + outValue(DOUBLE_BUF) + outIdx(DOUBLE_BUF)
+    //          + outIdxInt64(DOUBLE_BUF, only for int64)
+    // int32 index: 2*GetSortLen(ecs)*4 + 2*ecs*4 + 2*ecs*4 = 32*ecs
+    // int64 index: + 2*ecs*8 = 48*ecs
+    // Use int64 divisor for safety (supports both int32 and int64 index types)
+    uint32_t phase3Divisor = 48;
+    uint32_t extractChunkSize = ubSize / phase3Divisor;
+    extractChunkSize = (extractChunkSize / 32) * 32;  // Align down to 32 (DEALING_EXTRACT_NUM_ONCE)
     
     sortTileInfo.numTileDataSize = ubFactor;  // UB block size for Phase1/Phase2
     sortTileInfo.keyParams4 = extractChunkSize;  // Phase3 extract chunk size
     
-    // 4. Calculate blocks per row
+    // 5. Calculate blocks per row
     uint32_t blocksPerRow = CeilDiv(sortTileInfo.sortAxisNum, ubFactor);
     sortTileInfo.lastDimTileNum = blocksPerRow;
     
-    // 5. Calculate aligned N for cache allocation
+    // 6. Calculate aligned N for cache allocation
     uint32_t alignNum = blocksPerRow * ubFactor;
     sortTileInfo.keyParams3 = alignNum;  // Aligned N
     
-    // 6. Loop times for batch axis
+    // 7. Loop times for batch axis
     sortTileInfo.sortLoopTimes = 1;  // Each core processes its batches in one loop
     sortTileInfo.lastDimNeedCore = actualCoreNum;  // Actually this is maxCoreNum used
     
-    // 7. tmpUbSize for Sort API (estimated)
+    // 8. tmpUbSize for Sort API (estimated)
     sortTileInfo.tmpUbSize = ubFactor * SORT_STRUCT_SIZE_FP32;
     
-    // 8. Compute workspace
+    // 9. Compute workspace
     ComputeMergeBigBatchWorkSpace(context, sortTileInfo, blockFactor, alignNum);
     
     // Set schedule mode
     context->SetScheduleMode(1);
     
     OP_LOGI("MergeBigBatchTiling", 
-        "B %ld, N %ld, blockFactor %u, actualCoreNum %u, ubFactor %u, blocksPerRow %u, alignNum %u",
+        "B %ld, N %ld, blockFactor %u, actualCoreNum %u, ubFactor %u, extractChunkSize %u, "
+        "blocksPerRow %u, alignNum %u, ubSize %u",
         sortTileInfo.unSortDimNum, sortTileInfo.sortAxisNum, blockFactor, actualCoreNum, 
-        ubFactor, blocksPerRow, alignNum);
+        ubFactor, extractChunkSize, blocksPerRow, alignNum, ubSize);
 }
 
 ge::graphStatus RadixSortTiling(gert::TilingContext *context, int32_t maxCoreNum)

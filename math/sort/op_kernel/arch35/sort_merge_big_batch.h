@@ -35,7 +35,7 @@ constexpr uint32_t DEALING_EXTRACT_NUM_ONCE = 32;
 constexpr uint32_t MERGE_LIST_MAX_NUM = 4;  // Four-way merge
 constexpr uint32_t BLOCK_UB = Ops::Base::GetUbBlockSize();
 constexpr uint32_t DOUBLE_BUFFER = 2;
-constexpr uint32_t MAX_BLOCKS_PER_ROW = 64;  // Maximum blocks per row for merge tracking
+constexpr uint32_t MAX_BLOCKS_PER_ROW = 256;  // Maximum blocks per row for merge tracking
 
 /**
  * @brief SortMergeBigBatch class for handling large batch sort with merge
