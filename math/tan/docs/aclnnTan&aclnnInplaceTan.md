@@ -13,7 +13,7 @@
 
 ## 功能说明
 
-- 算子功能：它计算输入张量`self`中每个元素的正切值，并将结果存储在输出张量`out`中。
+- 接口功能：它计算输入张量`self`中每个元素的正切值，并将结果存储在输出张量`out`中。
 
 - 计算公式：
 
@@ -41,23 +41,108 @@
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnTanGetWorkspaceSize”或者“aclnnInplaceTanGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnTan”或者“aclnnInplaceTan”接口执行计算。
 
-  - `aclnnStatus aclnnTanGetWorkspaceSize(const aclTensor *self, aclTensor *out,uint64_t *workspaceSize, aclOpExecutor **executor)`
-  - `aclnnStatus aclnnTan(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream)`
-  - `aclnnStatus aclnnInplaceTanGetWorkspaceSize(const aclTensor   *selfRef, uint64_t *workspaceSize, aclOpExecutor **executor)`
-  - `aclnnStatus aclnnInplaceTan(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream)`
+  ```cpp
+  aclnnStatus aclnnTanGetWorkspaceSize(
+    const aclTensor *self, 
+    aclTensor       *out,
+    uint64_t        *workspaceSize, 
+    aclOpExecutor  **executor)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnTan(
+    void*             workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor*    executor, 
+    const aclrtStream stream)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnInplaceTanGetWorkspaceSize(
+    const aclTensor   *selfRef, 
+    uint64_t          *workspaceSize, 
+    aclOpExecutor    **executor)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnInplaceTan(
+    void*             workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor*    executor, 
+    const aclrtStream stream)
+  ```
 
 ## aclnnTanGetWorkspaceSize
 
-- **参数说明**：
+- **参数说明**
 
-  * self（aclTensor*, 计算输入）：公式中的输入`self`，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，shape维度不大于8, 且shape需要与out一致，和out的数据类型满足数据类型推导规则。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
-  * out（aclTensor*, 计算输出）：公式中的`out`，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，且shape需要与self一致，和self的数据类型满足数据类型推导规则。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16。
-  * workspaceSize（uint64_t*, 出参）：返回需要在Device侧申请的workspace大小。
-  * executor（aclOpExecutor**, 出参）：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1493px"><colgroup>
+  <col style="width: 151px">
+  <col style="width: 124px">
+  <col style="width: 207px">
+  <col style="width: 263px">
+  <col style="width: 358px">
+  <col style="width: 106px">
+  <col style="width: 135px">
+  <col style="width: 149px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续张量Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>公式中的输入self</td>
+      <td>shape需要与out一致，和out的数据类型满足数据类型推导规则。</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>公式中的out</td>
+      <td>shape需要与self一致，和self的数据类型满足数据类型推导规则。</td>
+      <td>FLOAT、FLOAT16、DOUBLE、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody></table>
+
+  - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：out的数据类型不支持INT8、INT16、INT32、INT64、UINT8、BOOL。
   
-- **返回值**：
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
@@ -99,7 +184,7 @@
 
 ## aclnnTan
 
-- **参数说明**：
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 167px">
@@ -136,20 +221,70 @@
   </tbody>
   </table>
 
-- **返回值**：
+- **返回值**
 
   **aclnnStatus**：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## aclnnInplaceTanGetWorkspaceSize
 
-- **参数说明**：
+- **参数说明**
 
-  - selfRef(aclTensor*, 计算输入|计算输出): 公式中的`self`，Device侧的aclTensor，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16。
-  - workspaceSize（uint64_t\*, 出参）：返回需要在Device侧申请的workspace大小。
-  - executor（aclOpExecutor\**, 出参）：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1357px"><colgroup>
+  <col style="width: 151px">
+  <col style="width: 124px">
+  <col style="width: 207px">
+  <col style="width: 187px">
+  <col style="width: 298px">
+  <col style="width: 106px">
+  <col style="width: 135px">
+  <col style="width: 149px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续张量Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>selfRef</td>
+      <td>输入/输出</td>
+      <td>公式中的self。</td>
+      <td>-</td>
+      <td>FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16。（仅支持 <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>）</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
 
-- **返回值**：
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 

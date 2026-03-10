@@ -34,10 +34,36 @@ $$
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnSqrtGetWorkspaceSize”或者“aclnnInplaceSqrtGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnSqrt”或者“aclnnInplaceSqrt”接口执行计算。
 
-  - `aclnnStatus aclnnSqrtGetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** opExecutor)`
-  - `aclnnStatus aclnnSqrt(void *workspace, uint64_t workspaceSize, aclOpExecutor *opExecutor, aclrtStream stream)`
-  - `aclnnStatus aclnnInplaceSqrtGetWorkspaceSize(aclTensor* self, uint64_t* workspaceSize, aclOpExecutor** executor)`
-  - `aclnnStatus aclnnInplaceSqrt(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+  ```cpp
+  aclnnStatus aclnnSqrtGetWorkspaceSize(
+    const aclTensor* self, 
+    aclTensor*       out, 
+    uint64_t*        workspaceSize, 
+    aclOpExecutor**  opExecutor)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnSqrt(
+    void          *workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor *opExecutor, 
+    aclrtStream    stream)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnInplaceSqrtGetWorkspaceSize(
+    aclTensor*      self, 
+    uint64_t*       workspaceSize, 
+    aclOpExecutor** executor)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnInplaceSqrt(
+    void          *workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor *executor, 
+    aclrtStream    stream)
+  ```
 
 ## aclnnSqrtGetWorkspaceSize
 

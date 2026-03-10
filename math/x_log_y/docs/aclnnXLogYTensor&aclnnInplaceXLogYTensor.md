@@ -13,7 +13,7 @@
 
 ## 功能说明
 
-- 算子功能：计算self * log(other)的结果。
+- 接口功能：计算self * log(other)的结果。
 - 计算公式：
 
   $$
@@ -27,25 +27,118 @@
   - aclnnInplaceXLogYTensor：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnXLogYTensorGetWorkspaceSize”或者“aclnnInplaceXLogYTensorGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnXLogYTensor”或者“aclnnInplaceXLogYTensor”接口执行计算。
-  - `aclnnStatus aclnnXLogYTensorGetWorkspaceSize(const aclTensor *self, const aclTensor *other, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-  - `aclnnStatus aclnnXLogYTensor(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
-  - `aclnnStatus aclnnInplaceXLogYTensorGetWorkspaceSize(aclTensor *selfRef, const aclTensor *other, uint64_t *workspaceSize, aclOpExecutor **executor)`
-  - `aclnnStatus aclnnInplaceXLogYTensor(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+  ```cpp
+  aclnnStatus aclnnXLogYTensorGetWorkspaceSize(
+    const aclTensor *self, 
+    const aclTensor *other, 
+    aclTensor       *out, 
+    uint64_t        *workspaceSize, 
+    aclOpExecutor  **executor)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnXLogYTensor(
+    void          *workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor *executor, 
+    aclrtStream    stream)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnInplaceXLogYTensorGetWorkspaceSize(
+    aclTensor       *selfRef, 
+    const aclTensor *other, 
+    uint64_t        *workspaceSize, 
+    aclOpExecutor  **executor)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnInplaceXLogYTensor(
+    void          *workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor *executor, 
+    aclrtStream    stream)
+  ```
 
 ## aclnnXLogYTensorGetWorkspaceSize
 
 - **参数说明**
 
-  - self(aclTensor*, 计算输入)：公式中的输入`self`，Device侧的aclTensor，数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），shape需要与other满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16。
-  - other(aclTensor*, 计算输入)：公式中的输入`other`，Device侧的aclTensor，数据类型与self的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），shape需要与self满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16。
-  - out(aclTensor \*, 计算输出)：公式中的`out`，Device侧的aclTensor，shape需要是self与other broadcast之后的shape。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16。
-  - workspaceSize(uint64_t \*, 出参)：返回需要在Device侧申请的workspace大小。
-  - executor(aclOpExecutor \*\*, 出参)：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1592px"><colgroup>
+  <col style="width: 166px">
+  <col style="width: 121px">
+  <col style="width: 201px">
+  <col style="width: 360px">
+  <col style="width: 362px">
+  <col style="width: 104px">
+  <col style="width: 131px">
+  <col style="width: 147px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续张量Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>selfRef</td>
+      <td>输入</td>
+      <td>公式中的输入self。</td>
+      <td>数据类型与other的数据类型需满足数据类型推导规则（参见互推导关系），shape需要与other满足broadcast关系。</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16（仅支持<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>）</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>other</td>
+      <td>输入</td>
+      <td>公式中的输入other。</td>
+      <td>数据类型与self的数据类型需满足数据类型推导规则（参见互推导关系），shape需要与self满足broadcast关系。</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16（仅支持<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>）</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>公式中的out。</td>
+      <td>shape需要是self与other broadcast之后的shape。</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16（仅支持<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>）</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody></table>
 
-- **返回值：**
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
@@ -86,12 +179,42 @@
 
 - **参数说明**
 
-  - workspace(void \*, 入参)：在Device侧申请的workspace内存地址。
-  - workspaceSize(uint64_t, 入参)：在Device侧申请的workspace大小，由第一段接口aclnnXLogYTensorGetWorkspaceSize获取。
-  - executor(aclOpExecutor \*, 入参)：op执行器，包含了算子计算流程。
-  - stream(aclrtStream, 入参)：指定执行任务的Stream。
+  <table style="undefined;table-layout: fixed; width: 939px"><colgroup>
+  <col style="width: 140px">
+  <col style="width: 145px">
+  <col style="width: 654px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnXLogYTensorGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>exector</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
-- **返回值：**
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
@@ -99,14 +222,71 @@
 
 - **参数说明**
 
-  - selfRef(aclTensor \*, 计算输入/输出)：公式中的输入`self/out`，Device侧的aclTensor，数据类型为selfRef与other推导之后可转换的数据类型，且数据类型与other的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），shape需要与other满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16。
-  - other(aclTensor*, 计算输入)：公式中的输入`other`，Device侧的aclTensor，数据类型与selfRef的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），shape需要与selfRef满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16。  
-  - workspaceSize(uint64_t \*, 出参)：返回需要在Device侧申请的workspace大小。
-  - executor(aclOpExecutor \*\*, 出参)：返回op执行器，包含了算子计算流程。
+<table style="undefined;table-layout: fixed; width: 1589px"><colgroup>
+<col style="width: 164px">
+<col style="width: 120px">
+<col style="width: 199px">
+<col style="width: 371px">
+<col style="width: 358px">
+<col style="width: 103px">
+<col style="width: 129px">
+<col style="width: 145px">
+</colgroup>
+<thead>
+  <tr>
+    <th>参数名</th>
+    <th>输入/输出</th>
+    <th>描述</th>
+    <th>使用说明</th>
+    <th>数据类型</th>
+    <th>数据格式</th>
+    <th>维度（shape）</th>
+    <th>非连续张量Tensor</th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td>selfRef</td>
+    <td>输入/输出</td>
+    <td>公式中的输入 self/out </td>
+    <td>数据类型为selfRef与other推导之后可转换的数据类型，且数据类型与other的数据类型需满足数据类型推导规则（参见互推导关系）</td>
+    <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16（仅支持<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>）</td>
+    <td>ND</td>
+    <td>-</td>
+    <td>√</td>
+  </tr>
+  <tr>
+    <td>other</td>
+    <td>输入</td>
+    <td>公式中的输入other</td>
+    <td>数据类型与selfRef的数据类型需满足数据类型推导规则（参见互推导关系），shape需要与selfRef满足broadcast关系。</td>
+    <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16（仅支持<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>）</td>
+    <td>ND</td>
+    <td>-</td>
+    <td>√</td>
+  </tr>
+  <tr>
+    <td>workspaceSize</td>
+    <td>输出</td>
+    <td>返回需要在Device侧申请的workspace大小。</td>
+    <td>-</td>
+    <td>-</td>
+    <td>-</td>
+    <td>-</td>
+    <td>-</td>
+  </tr>
+  <tr>
+    <td>executor</td>
+    <td>输出</td>
+    <td>返回op执行器，包含了算子计算流程。</td>
+    <td>-</td>
+    <td>-</td>
+    <td>-</td>
+    <td>-</td>
+    <td>-</td>
+  </tr>
+</tbody></table>
 
-- **返回值：**
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 

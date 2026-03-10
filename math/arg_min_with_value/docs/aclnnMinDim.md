@@ -13,7 +13,6 @@
 | <term>Atlas 推理系列产品</term>                             |    √     |
 | <term>Atlas 训练系列产品</term>                              |    √     |
 
-
 ## 功能说明
 
 返回self中指定维度的最小值及其索引位置。最小值保存到out中，最小值的索引保存到indices中。如果keepdim为false，则不保留对应的轴；如果为true，则保留指定轴的维度值为1。
@@ -22,36 +21,117 @@
 
 - 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnMinDimGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnMinDim”接口执行计算。
 
-- `aclnnStatus aclnnMinDimGetWorkspaceSize(const aclTensor *self, int64_t dim, bool keepdim, aclTensor *out, aclTensor *indices, uint64_t *workspaceSize, aclOpExecutor **executor)`
-- `aclnnStatus aclnnMinDim(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```cpp
+aclnnStatus aclnnMinDimGetWorkspaceSize(
+  const aclTensor *self, 
+  int64_t          dim, 
+  bool             keepdim, 
+  aclTensor       *out, 
+  aclTensor       *indices, 
+  uint64_t        *workspaceSize, 
+  aclOpExecutor  **executor)
+```
+
+```cpp
+aclnnStatus aclnnMinDim(
+  void          *workspace, 
+  uint64_t       workspaceSize, 
+  aclOpExecutor *executor, 
+  aclrtStream    stream)
+```
 
 ## aclnnMinDimGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
-  - self(aclTensor*, 计算输入)：待转换的目标张量，Device侧的aclTensor。数据类型与out一致，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。支持[1, 8]维。
-     * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：FLOAT、FLOAT16、INT64、BOOL
-     * <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：FLOAT、FLOAT16、INT64、BOOL、BFLOAT16
-     * <term>Ascend 950PR/Ascend 950DT</term>：FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32
+  <table><thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续张量Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>待转换的目标张量。</td>
+      <td>数据类型与out一致。</td>
+      <td>FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32</td>
+      <td>ND</td>
+      <td>1-8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>dim</td>
+      <td>输入</td>
+      <td>指定的维度。</td>
+      <td>取值范围在[-self.dim(), self.dim())。</td>
+      <td>INT64</td>
+      <td></td>
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>keepdim</td>
+      <td>输入</td>
+      <td>reduce轴的维度是否保留。</td>
+      <td></td>
+      <td>BOOL</td>
+      <td></td>
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td></td>
+      <td>且数据类型和self一致。支持非连续的Tensor，如果keepdim为false，则输出维度为self维度减1；如果keepdim为true，则输出维度等于self维度。</td>
+      <td>FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32</td>
+      <td>ND</td>
+      <td></td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>indices</td>
+      <td>输出</td>
+      <td></td>
+      <td></td>
+      <td>INT32</td>
+      <td>ND</td>
+      <td></td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody></table>
 
-
-  - dim(int64_t, 计算输入)：指定的维度，数据类型为INT64，取值范围在[-self.dim(), self.dim())。
-
-  - keepdim(bool，计算输入)：reduce轴的维度是否保留，数据类型为BOOL。
-
-  - out(aclTensor*, 计算输出)：Device侧的aclTensor，且数据类型和self一致。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。如果keepdim为false，则输出维度为self维度减1；如果keepdim为true，则输出维度等于self维度。  
-     * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：FLOAT、FLOAT16、INT64、BOOL
-     * <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：FLOAT、FLOAT16、INT64、BOOL、BFLOAT16
-     * <term>Ascend 950PR/Ascend 950DT</term>：FLOAT、FLOAT16、INT64、BOOL、BFLOAT16、INT32
-
-  - indices(aclTensor*, 计算输出)：Device侧的aclTensor，数据类型支持INT32。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-
-  - workspaceSize(uint64_t*, 出参)：返回需要在Device侧申请的workspace大小。
-
-  - executor(aclOpExecutor**, 出参)：返回op执行器，包含了算子计算流程。
-
-
-- **返回值：**
+     * <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16和INT32。
+     * <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型不支持INT32
+     
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 

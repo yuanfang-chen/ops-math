@@ -11,10 +11,9 @@
 | <term>Atlas 推理系列产品</term>                             |    ×    |
 | <term>Atlas 训练系列产品</term>                              |    ×    |
 
-
 ## 功能说明 
 
-* 算子功能：对输入张量self进行RFFT（傅里叶变换）计算，输出是一个包含非负频率的复数张量。
+* 接口功能：对输入张量self进行RFFT（傅里叶变换）计算，输出是一个包含非负频率的复数张量。
 * 计算公式：
 
   $$
@@ -28,22 +27,124 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclRfft1DGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclRfft1D”接口执行计算。
 
-* `aclnnStatus aclRfft1DGetWorkspaceSize(const aclTensor* self, int64_t n, int64_t dim, int64_t norm, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)`
-* `aclnnStatus aclRfft1D(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```cpp
+aclnnStatus aclRfft1DGetWorkspaceSize(
+  const aclTensor* self, 
+  int64_t          n, 
+  int64_t          dim, 
+  int64_t          norm, 
+  aclTensor*       out, 
+  uint64_t*        workspaceSize, 
+  aclOpExecutor**  executor)
+```
+
+```cpp
+aclnnStatus aclRfft1D(
+  void          *workspace, 
+  uint64_t       workspaceSize, 
+  aclOpExecutor *executor, 
+  aclrtStream    stream)
+```
 
 ## aclRfft1DGetWorkspaceSize 
 
-* **参数说明**：
-    * self(aclTensor\*, 计算输入): 即公式中的输入。数据类型支持FLOAT，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。shape支持1-7维。
-    * n(int64_t, 计算输入): 表示信号长度。数据类型支持INT64。如果给定，则在计算Rfft1D之前，输入将被补零或修剪到此长度。n取值范围为[1, 4096]，2的n次幂最大值为262144。
-    * dim(int64_t, 计算输入): 表示维度。数据类型支持INT64。如果给定，则RFFT将应用于指定的维度。支持的值为[-self.dim(), self.dim()-1]。
-    * norm(int64_t, 计算输入): 表示归一化模式。数据类型支持INT64。支持取值：1表示不归一化，2表示按1/n归一化，3表示按1/sqrt(n)归一化。
-    * out (aclTensor\*, 计算输出): 表示公式中的输出。数据类型支持FLOAT。[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    * workspaceSize (uint64_t, 出参): 返回需要在Device侧申请的workspace大小。
-    * executor(aclOpExecutor\*, 出参): 返回op执行器，包含了算子计算流程。
+* **参数说明**
 
+    <table style="undefined;table-layout: fixed; width: 1314px"><colgroup>
+    <col style="width: 164px">
+    <col style="width: 120px">
+    <col style="width: 199px">
+    <col style="width: 335px">
+    <col style="width: 119px">
+    <col style="width: 103px">
+    <col style="width: 129px">
+    <col style="width: 145px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>参数名</th>
+        <th>输入/输出</th>
+        <th>描述</th>
+        <th>使用说明</th>
+        <th>数据类型</th>
+        <th>数据格式</th>
+        <th>维度（shape）</th>
+        <th>非连续张量Tensor</th>
+      </tr></thead>
+    <tbody>
+      <tr>
+        <td>self</td>
+        <td>输入</td>
+        <td>即公式中的输入。</td>
+        <td>-</td>
+        <td>FLOAT</td>
+        <td>ND</td>
+        <td>1-7</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>n</td>
+        <td>输入</td>
+        <td>表示信号长度。</td>
+        <td>如果给定，则在计算Rfft1D之前，输入将被补零或修剪到此长度。n取值范围为[1, 4096]，2的n次幂最大值为262144。</td>
+        <td>INT64</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>dim</td>
+        <td>输入</td>
+        <td>表示维度。</td>
+        <td>如果给定，则RFFT将应用于指定的维度。支持的值为[-self.dim(), self.dim()-1]。</td>
+        <td>INT64</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>norm</td>
+        <td>输入</td>
+        <td>表示归一化模式。</td>
+        <td>支持取值：1表示不归一化，2表示按1/n归一化，3表示按1/sqrt(n)归一化。</td>
+        <td>INT64</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>out</td>
+        <td>输出</td>
+        <td>表示公式中的输出。</td>
+        <td>-</td>
+        <td>FLOAT</td>
+        <td>ND</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>workspaceSize</td>
+        <td>输出</td>
+        <td>返回需要在Device侧申请的workspace大小。</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>executor</td>
+        <td>输出</td>
+        <td>返回op执行器，包含了算子计算流程。</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+    </tbody></table>
 
-* **返回值**：
+* **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
   
