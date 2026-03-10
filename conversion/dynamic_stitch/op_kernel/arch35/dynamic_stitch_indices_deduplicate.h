@@ -89,8 +89,7 @@ __aicore__ inline void DynamicStitchIndicesDeDuplicate<T>::Init(GM_ADDR indices,
 
     wsGm_.SetGlobalBuffer((__gm__ int32_t *)workspace + blockIdx_ * tilingData_->clrBlockWsSize);
     pipe_->InitBuffer(assistBuffer_,
-        ops::Aligned(static_cast<int64_t>((MAX_LIST_TENSOR_CNT + 1) * sizeof(int64_t)),
-            static_cast<int64_t>(Ops::Base::GetUbBlockSize())));
+        AlignUp((MAX_LIST_TENSOR_CNT + 1) * sizeof(int64_t), Ops::Base::GetUbBlockSize()));
 }
 
 __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void DeduplicateIndices(GM_ADDR inTensorsPtr,

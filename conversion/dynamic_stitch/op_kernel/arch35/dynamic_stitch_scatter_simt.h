@@ -105,9 +105,7 @@ __aicore__ inline void DynamicStitchScatterSimt<T>::Init(GM_ADDR x, GM_ADDR y, G
     yGm_.SetGlobalBuffer((__gm__ T*)y);
     workspaceGm_.SetGlobalBuffer((__gm__ int32_t*)workspace);
     pipe_->InitBuffer(
-        assistBuffer_, ops::Aligned(
-                           static_cast<int64_t>((MAX_LIST_TENSOR_CNT + 1) * sizeof(int64_t)),
-                           static_cast<int64_t>(Ops::Base::GetUbBlockSize())));
+        assistBuffer_, AlignUp((MAX_LIST_TENSOR_CNT + 1) * sizeof(int64_t), Ops::Base::GetUbBlockSize()));
 }
 
 template <typename T>

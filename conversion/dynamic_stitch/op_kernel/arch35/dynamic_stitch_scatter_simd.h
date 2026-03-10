@@ -83,8 +83,7 @@ __aicore__ inline void DynamicStitchScatterSimd<T>::Init(
     pipe_->InitBuffer(indicesInQue_, 1, tilingData_->indicesBufferSize);
     pipe_->InitBuffer(
         dataOutQue_, 1,
-        ops::Aligned(
-            static_cast<int64_t>(tilingData_->ubFactor * sizeof(T)), static_cast<int64_t>(Ops::Base::GetUbBlockSize())));
+        AlignUp(tilingData_->ubFactor * sizeof(T), Ops::Base::GetUbBlockSize()));
 }
 
 template <typename T>
