@@ -39,10 +39,6 @@ tile/
 │   ├── tile.h                    # Kernel 实现（TileOpImpl 模板类）
 │   ├── tile_tiling_data.h        # TilingData 结构体
 │   └── tile_tiling_key.h         # TilingKey 模板注册
-├── op_graph/
-│   ├── tile_graph_infer.cpp      # 图模式 InferDataType (IMPL_OP)
-│   ├── tile_proto.h              # GE 图模式原型 (REG_OP)
-│   └── CMakeLists.txt
 ├── examples/
 │   └── test_aclnn_tile.cpp       # aclnnRepeat 调用示例
 ├── tests/
@@ -103,12 +99,7 @@ tile/
 - **多核分 mult**：outerCount 不足时按 innerMult 维度切分工作
 - **维度合并**：Host 端合并 mult=1 维度扩大 innerDim
 
-### 2.4 图模式适配
-
-- `tile_graph_infer.cpp`：通过 `IMPL_OP(Tile).InferDataType()` 注册，输出 dtype 等于输入 dtype
-- `tile_proto.h`：通过 `REG_OP(Tile)` 定义 GE 图模式原型
-
-### 2.5 aclnn 接口
+### 2.4 aclnn 接口
 
 Tile 算子对应已有内置 aclnn 接口 `aclnnRepeat`，CMakeLists 配置 `ACLNNTYPE aclnn_exclude` 表示不生成新的 aclnn 接口，复用已有接口。
 

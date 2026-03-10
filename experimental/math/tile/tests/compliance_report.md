@@ -50,14 +50,13 @@ Tile 为纯数据搬运算子，精度误差恒为 0　12 种类型 × 13 种 sh
 
 | 检查项 | 状态 |
 |---------|------|
-| 目录结构符合 ops-math 规范 (op_host/op_kernel/op_graph/tests/ut) | ✅ |
+| 目录结构符合 ops-math 规范 (op_host/op_kernel/tests/ut) | ✅ |
 | tile_def.cpp 使用 OP_ADD 注册 | ✅ |
 | tile_tiling.cpp 使用 IMPL_OP_OPTILING + TilingParse | ✅ |
 | tile_infershape.cpp 使用 IMPL_OP_INFERSHAPE | ✅ |
 | tile.cpp 使用模板入口 + REGISTER_TILING_DEFAULT + GET_TILING_DATA_WITH_STRUCT | ✅ |
 | tile_tiling_data.h 放在 op_kernel/ 目录 | ✅ |
 | tile_tiling_key.h 使用 ASCENDC_TPL_ARGS_DECL 注册 | ✅ |
-| op_graph/ 目录包含 graph_infer 和 proto | ✅ |
 | CMakeLists.txt 使用标准 add_modules_sources | ✅ |
 | ACLNNTYPE 设置为 aclnn_exclude（复用内置 aclnnRepeat） | ✅ |
 | multiples 支持 int32/int64 两种类型（与 TBE 一致） | ✅ |
