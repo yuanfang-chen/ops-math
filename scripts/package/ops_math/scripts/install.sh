@@ -545,6 +545,83 @@ install_package() {
   comm_log_operation "Install" "${IN_INSTALL_TYPE}" "OpsMath" "$?" "${CMD_LIST}"
 }
 
+# 删除异构so文件和空目录
+# 参数: $1 - 目标架构 (x86_64 或 aarch64)
+remove_heterogeneous_so_files() {
+  local target_arch="$1"
+  local graph_so_path="${TARGET_VERSION_DIR}/opp/built-in/op_graph/lib/linux/${target_arch}/libopgraph_math.so"
+  local graph_so_dir_path="${TARGET_VERSION_DIR}/opp/built-in/op_graph/lib/linux/${target_arch}"
+  local host_so_path="${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${target_arch}/libophost_math.so"
+  local host_so_dir_path="${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${target_arch}"
+
+  # 记录需要恢复权限的目录
+  local perm_restored=""
+
+  # 检查并添加写权限的辅助函数
+  check_and_add_write_perm() {
+    local dir_path="$1"
+    if [ -d "${dir_path}" ] && [ ! -w "${dir_path}" ]; then
+      # 记录原始权限
+      local orig_perm=$(stat -c %a "${dir_path}" 2>/dev/null)
+      chmod u+w "${dir_path}" 2>/dev/null
+      echo "${dir_path}:${orig_perm}"
+    fi
+  }
+
+  # 恢复权限的辅助函数
+  restore_perm() {
+    local record="$1"
+    if [ -n "${record}" ]; then
+      local dir_path=$(echo "${record}" | cut -d: -f1)
+      local orig_perm=$(echo "${record}" | cut -d: -f2)
+      chmod "${orig_perm}" "${dir_path}" 2>/dev/null
+    fi
+  }
+
+  # 删除单个so文件，处理权限问题
+  remove_so_file() {
+    local so_path="$1"
+    local so_dir_path="$2"
+    if [ -f "${so_path}" ]; then
+      # 检查目录写权限
+      local perm_record=$(check_and_add_write_perm "${so_dir_path}")
+      if [ -n "${perm_record}" ]; then
+        perm_restored="${perm_restored} ${perm_record}"
+      fi
+      rm -f "${so_path}"
+    fi
+  }
+
+  # 删除空目录，处理权限问题
+  remove_empty_dir() {
+    local dir_path="$1"
+    local parent_dir=$(dirname "${dir_path}")
+    if [ -d "${dir_path}" ]; then
+      if [ -z "$(ls -A "${dir_path}")" ]; then
+        # 检查父目录写权限
+        local perm_record=$(check_and_add_write_perm "${parent_dir}")
+        if [ -n "${perm_record}" ]; then
+          perm_restored="${perm_restored} ${perm_record}"
+        fi
+        rm -rf "${dir_path}"
+      fi
+    fi
+  }
+
+  # 删除graph so文件和空目录
+  remove_so_file "${graph_so_path}" "${graph_so_dir_path}"
+  remove_empty_dir "${graph_so_dir_path}"
+
+  # 删除host so文件和空目录
+  remove_so_file "${host_so_path}" "${host_so_dir_path}"
+  remove_empty_dir "${host_so_dir_path}"
+
+  # 恢复所有修改过的目录权限
+  for record in ${perm_restored}; do
+    restore_perm "${record}"
+  done
+}
+
 uninstall_package() {
   if [ "${IS_UNINSTALL}" = "n" ]; then
     return
@@ -574,27 +651,8 @@ uninstall_package() {
         target_arch="x86_64"
     fi
   fi
-  local graph_so_path="${TARGET_VERSION_DIR}/opp/built-in/op_graph/lib/linux/${target_arch}/libopgraph_math.so"
-  local graph_so_dir_path="${TARGET_VERSION_DIR}/opp/built-in/op_graph/lib/linux/${target_arch}"
-  local host_so_path="${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${target_arch}/libophost_math.so"
-  local host_so_dir_path="${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${target_arch}"
-  if [ -f "${graph_so_path}" ]; then
-      rm -f "${graph_so_path}"
-  fi
-  if [ -f "${host_so_path}" ]; then
-      rm -f "${host_so_path}"
-  fi
-  # 判断目录是否存在且是否为空
-  if [ -d "${graph_so_dir_path}" ]; then
-      if [ -z "$(ls -A "${graph_so_dir_path}")" ]; then
-          rm -rf "${graph_so_dir_path}"
-      fi
-  fi
-  if [ -d "${host_so_dir_path}" ]; then
-      if [ -z "$(ls -A "${host_so_dir_path}")" ]; then
-          rm -rf "${host_so_dir_path}"
-      fi
-  fi
+  # 调用子函数删除异构so文件
+  remove_heterogeneous_so_files "${target_arch}"
   if [ "${architecture}" != ${ARCH_INFO} ]; then
       return
   fi
