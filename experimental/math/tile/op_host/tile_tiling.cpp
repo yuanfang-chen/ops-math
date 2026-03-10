@@ -1,0 +1,204 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/*!
+ * \file tile_tiling.cpp
+ * \brief
+ */
+#include "log/log.h"
+#include "tiling/platform/platform_ascendc.h"
+#include "register/op_impl_registry.h"
+#include "op_host/tiling_templates_registry.h"
+#include "../op_kernel/tile_tiling_data.h"
+#include "../op_kernel/tile_tiling_key.h"
+#include <vector>
+#include <cstring>
+
+namespace optiling {
+
+constexpr int32_t TILE_BUFFER_NUM = 3;
+
+struct TileCompileInfo {};
+
+static ge::graphStatus TilingParseForTile([[maybe_unused]] gert::TilingParseContext* context)
+{
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int64_t& coreNum)
+{
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    coreNum = ascendcPlatform.GetCoreNum();
+    OP_CHECK_IF(coreNum <= 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ubSize <= 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
+{
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+    size_t* currentWorkspace = context->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
+    currentWorkspace[0] = sysWorkspaceSize;
+    return ge::GRAPH_SUCCESS;
+}
+
+static void MergeDims(std::vector<int32_t>& shape, std::vector<int32_t>& multiples)
+{
+    bool changed = true;
+    while (changed) {
+        changed = false;
+        for (int32_t idx = static_cast<int32_t>(shape.size()) - 1; idx >= 1; idx--) {
+            if (multiples[idx] == 1) {
+                shape[idx - 1] *= shape[idx];
+                shape.erase(shape.begin() + idx);
+                multiples.erase(multiples.begin() + idx);
+                changed = true;
+                break;
+            }
+        }
+    }
+    std::vector<int32_t> newShape;
+    std::vector<int32_t> newMult;
+    for (size_t idx = 0; idx < shape.size(); idx++) {
+        if (shape[idx] == 1 && multiples[idx] == 1) {
+            continue;
+        }
+        newShape.push_back(shape[idx]);
+        newMult.push_back(multiples[idx]);
+    }
+    if (newShape.empty()) {
+        newShape.push_back(1);
+        newMult.push_back(1);
+    }
+    shape = newShape;
+    multiples = newMult;
+}
+
+static void ComputeTilingParams(TileTilingData& tilingData, const std::vector<int32_t>& origShape,
+                                const std::vector<int32_t>& origMult, int32_t elemBytes,
+                                int32_t blockDim, int32_t ubSize)
+{
+    std::vector<int32_t> shape = origShape;
+    std::vector<int32_t> multiples = origMult;
+    MergeDims(shape, multiples);
+
+    int32_t ndim = static_cast<int32_t>(shape.size());
+    tilingData.numDims = ndim;
+    tilingData.elemBytes = elemBytes;
+    tilingData.blockDim = blockDim;
+    tilingData.ubSize = ubSize;
+    tilingData.totalInputElems = 1;
+    tilingData.totalOutputElems = 1;
+    for (int32_t idx = 0; idx < ndim; idx++) {
+        tilingData.inputShape[idx] = shape[idx];
+        tilingData.multiples[idx] = multiples[idx];
+        tilingData.outputShape[idx] = shape[idx] * multiples[idx];
+        tilingData.totalInputElems *= shape[idx];
+        tilingData.totalOutputElems *= tilingData.outputShape[idx];
+    }
+    tilingData.inputStrides[ndim - 1] = 1;
+    tilingData.outputStrides[ndim - 1] = 1;
+    for (int32_t idx = ndim - 2; idx >= 0; idx--) {
+        tilingData.inputStrides[idx] = tilingData.inputStrides[idx + 1] * tilingData.inputShape[idx + 1];
+        tilingData.outputStrides[idx] = tilingData.outputStrides[idx + 1] * tilingData.outputShape[idx + 1];
+    }
+}
+
+static ge::graphStatus TileTilingFunc(gert::TilingContext* context)
+{
+    OP_CHECK_IF(context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+
+    uint64_t ubSize;
+    int64_t coreNum;
+    ge::graphStatus ret = GetPlatformInfo(context, ubSize, coreNum);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
+
+    const gert::StorageShape* inputShape = context->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputShape);
+
+    auto inputDesc = context->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputDesc);
+    ge::DataType dtype = inputDesc->GetDataType();
+    uint32_t typeLength = 0;
+    ge::TypeUtils::GetDataTypeLength(dtype, typeLength);
+    int32_t elemBytes = static_cast<int32_t>(typeLength);
+    OP_CHECK_IF(elemBytes <= 0, OP_LOGE(context, "unsupported data type, elemBytes <= 0"), return ge::GRAPH_FAILED);
+
+    int32_t ndim = static_cast<int32_t>(inputShape->GetStorageShape().GetDimNum());
+    std::vector<int32_t> shape(ndim);
+    for (int32_t idx = 0; idx < ndim; idx++) {
+        shape[idx] = static_cast<int32_t>(inputShape->GetStorageShape().GetDim(idx));
+    }
+
+    const gert::Tensor* multiplesTensor = context->GetInputTensor(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, multiplesTensor);
+    const void* multiplesAddr = multiplesTensor->GetAddr();
+    OP_CHECK_NULL_WITH_CONTEXT(context, multiplesAddr);
+
+    auto multiplesDesc = context->GetInputDesc(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, multiplesDesc);
+    ge::DataType multiplesDtype = multiplesDesc->GetDataType();
+
+    const gert::StorageShape* multiplesShape = context->GetInputShape(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, multiplesShape);
+    int32_t multiplesLen = static_cast<int32_t>(multiplesShape->GetStorageShape().GetDim(0));
+    std::vector<int32_t> mult(multiplesLen);
+    if (multiplesDtype == ge::DT_INT64) {
+        const int64_t* multiplesData64 = reinterpret_cast<const int64_t*>(multiplesAddr);
+        for (int32_t idx = 0; idx < multiplesLen; idx++) {
+            mult[idx] = static_cast<int32_t>(multiplesData64[idx]);
+        }
+    } else {
+        const int32_t* multiplesData32 = reinterpret_cast<const int32_t*>(multiplesAddr);
+        for (int32_t idx = 0; idx < multiplesLen; idx++) {
+            mult[idx] = multiplesData32[idx];
+        }
+    }
+
+    while (static_cast<int32_t>(shape.size()) < multiplesLen) {
+        shape.insert(shape.begin(), 1);
+    }
+    while (static_cast<int32_t>(mult.size()) < static_cast<int32_t>(shape.size())) {
+        mult.insert(mult.begin(), 1);
+    }
+
+    int32_t blockDim = static_cast<int32_t>(coreNum);
+    int32_t bufferSize = static_cast<int32_t>(ubSize) / TILE_BUFFER_NUM;
+
+    TileTilingData* tiling = context->GetTilingData<TileTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
+    OP_CHECK_IF(
+        memset_s(tiling, sizeof(TileTilingData), 0, sizeof(TileTilingData)) != EOK,
+        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+
+    ComputeTilingParams(*tiling, shape, mult, elemBytes, blockDim, bufferSize);
+
+    OP_CHECK_IF(
+        GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
+        return ge::GRAPH_FAILED);
+
+    uint64_t tilingKey = GET_TPL_TILING_KEY(TILE_TPL_SCH_MODE_DEFAULT);
+    context->SetTilingKey(tilingKey);
+    context->SetBlockDim(static_cast<uint32_t>(tiling->blockDim));
+
+    return ge::GRAPH_SUCCESS;
+}
+
+IMPL_OP_OPTILING(Tile)
+    .Tiling(TileTilingFunc)
+    .TilingParse<TileCompileInfo>(TilingParseForTile)
+    .InputsDataDependency({1});
+} // namespace optiling
