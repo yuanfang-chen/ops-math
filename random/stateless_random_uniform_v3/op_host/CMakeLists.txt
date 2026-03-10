@@ -7,4 +7,4 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
-add_modules_sources(OPTYPE stateless_random_uniform_v2 ACLNNTYPE aclnn_exclude)
+add_modules_sources(OPTYPE stateless_random_uniform_v3 ACLNNTYPE aclnn_exclude)
