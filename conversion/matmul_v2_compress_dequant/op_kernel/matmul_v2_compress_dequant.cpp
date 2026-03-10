@@ -12,9 +12,10 @@
  * \file matmul_v2_compress_dequant.cpp
  * \brief matmul_v2_compress_dequant kernel entry (framework stub, no implementation)
  */
+#include "kernel_operator.h"
 #include "matmul_v2_compress_dequant_tiling.h"
 
-extern "C" __global__ __aicore__ void matmul_v2_compress_dequant(
+extern "C" __global__ __aicore__ void matmul_v2_compress_dequant_v2(
     GM_ADDR x1,
     GM_ADDR x2,
     GM_ADDR compress_index,
