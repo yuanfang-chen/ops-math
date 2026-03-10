@@ -551,74 +551,69 @@ remove_heterogeneous_so_files() {
   local target_arch="$1"
   local graph_so_path="${TARGET_VERSION_DIR}/opp/built-in/op_graph/lib/linux/${target_arch}/libopgraph_math.so"
   local graph_so_dir_path="${TARGET_VERSION_DIR}/opp/built-in/op_graph/lib/linux/${target_arch}"
+  local graph_so_parent_dir="${TARGET_VERSION_DIR}/opp/built-in/op_graph/lib/linux"
   local host_so_path="${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${target_arch}/libophost_math.so"
   local host_so_dir_path="${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${target_arch}"
+  local host_so_parent_dir="${TARGET_VERSION_DIR}/opp/built-in/op_impl/ai_core/tbe/op_host/lib/linux"
 
-  # 记录需要恢复权限的目录
-  local perm_restored=""
+  # 记录需要恢复权限的目录: "路径:原始权限"
+  local perm_records=""
+  local orig_perm=""
 
-  # 检查并添加写权限的辅助函数
-  check_and_add_write_perm() {
-    local dir_path="$1"
-    if [ -d "${dir_path}" ] && [ ! -w "${dir_path}" ]; then
-      # 记录原始权限
-      local orig_perm=$(stat -c %a "${dir_path}" 2>/dev/null)
-      chmod u+w "${dir_path}" 2>/dev/null
-      echo "${dir_path}:${orig_perm}"
+  # 删除graph so文件
+  if [ -f "${graph_so_path}" ]; then
+    # 检查目录写权限，无权限时临时添加
+    if [ -d "${graph_so_dir_path}" ] && [ ! -w "${graph_so_dir_path}" ]; then
+      orig_perm=$(stat -c %a "${graph_so_dir_path}" 2>/dev/null)
+      chmod u+w "${graph_so_dir_path}" 2>/dev/null
+      perm_records="${perm_records} ${graph_so_dir_path}:${orig_perm}"
     fi
-  }
+    rm -f "${graph_so_path}"
+  fi
 
-  # 恢复权限的辅助函数
-  restore_perm() {
-    local record="$1"
-    if [ -n "${record}" ]; then
-      local dir_path=$(echo "${record}" | cut -d: -f1)
-      local orig_perm=$(echo "${record}" | cut -d: -f2)
-      chmod "${orig_perm}" "${dir_path}" 2>/dev/null
+  # 删除graph空目录
+  if [ -d "${graph_so_dir_path}" ] && [ -z "$(ls -A "${graph_so_dir_path}")" ]; then
+    # 检查父目录写权限，无权限时临时添加
+    if [ -d "${graph_so_parent_dir}" ] && [ ! -w "${graph_so_parent_dir}" ]; then
+      orig_perm=$(stat -c %a "${graph_so_parent_dir}" 2>/dev/null)
+      chmod u+w "${graph_so_parent_dir}" 2>/dev/null
+      perm_records="${perm_records} ${graph_so_parent_dir}:${orig_perm}"
     fi
-  }
+    rm -rf "${graph_so_dir_path}"
+  fi
 
-  # 删除单个so文件，处理权限问题
-  remove_so_file() {
-    local so_path="$1"
-    local so_dir_path="$2"
-    if [ -f "${so_path}" ]; then
-      # 检查目录写权限
-      local perm_record=$(check_and_add_write_perm "${so_dir_path}")
-      if [ -n "${perm_record}" ]; then
-        perm_restored="${perm_restored} ${perm_record}"
-      fi
-      rm -f "${so_path}"
+  # 删除host so文件
+  if [ -f "${host_so_path}" ]; then
+    # 检查目录写权限，无权限时临时添加
+    if [ -d "${host_so_dir_path}" ] && [ ! -w "${host_so_dir_path}" ]; then
+      orig_perm=$(stat -c %a "${host_so_dir_path}" 2>/dev/null)
+      chmod u+w "${host_so_dir_path}" 2>/dev/null
+      perm_records="${perm_records} ${host_so_dir_path}:${orig_perm}"
     fi
-  }
+    rm -f "${host_so_path}"
+  fi
 
-  # 删除空目录，处理权限问题
-  remove_empty_dir() {
-    local dir_path="$1"
-    local parent_dir=$(dirname "${dir_path}")
-    if [ -d "${dir_path}" ]; then
-      if [ -z "$(ls -A "${dir_path}")" ]; then
-        # 检查父目录写权限
-        local perm_record=$(check_and_add_write_perm "${parent_dir}")
-        if [ -n "${perm_record}" ]; then
-          perm_restored="${perm_restored} ${perm_record}"
-        fi
-        rm -rf "${dir_path}"
-      fi
+  # 删除host空目录
+  if [ -d "${host_so_dir_path}" ] && [ -z "$(ls -A "${host_so_dir_path}")" ]; then
+    # 检查父目录写权限，无权限时临时添加
+    if [ -d "${host_so_parent_dir}" ] && [ ! -w "${host_so_parent_dir}" ]; then
+      orig_perm=$(stat -c %a "${host_so_parent_dir}" 2>/dev/null)
+      chmod u+w "${host_so_parent_dir}" 2>/dev/null
+      perm_records="${perm_records} ${host_so_parent_dir}:${orig_perm}"
     fi
-  }
-
-  # 删除graph so文件和空目录
-  remove_so_file "${graph_so_path}" "${graph_so_dir_path}"
-  remove_empty_dir "${graph_so_dir_path}"
-
-  # 删除host so文件和空目录
-  remove_so_file "${host_so_path}" "${host_so_dir_path}"
-  remove_empty_dir "${host_so_dir_path}"
+    rm -rf "${host_so_dir_path}"
+  fi
 
   # 恢复所有修改过的目录权限
-  for record in ${perm_restored}; do
-    restore_perm "${record}"
+  local record_dir record_perm
+  for record in ${perm_records}; do
+    if [ -n "${record}" ]; then
+      record_dir=$(echo "${record}" | cut -d: -f1)
+      record_perm=$(echo "${record}" | cut -d: -f2)
+      if [ -n "${record_dir}" ] && [ -n "${record_perm}" ]; then
+        chmod "${record_perm}" "${record_dir}" 2>/dev/null
+      fi
+    fi
   done
 }
 
