@@ -234,7 +234,7 @@ static uint32_t ComputeTilingKey(uint32_t swizzlDirect, bool transA, bool transB
 // Compute k0 and compressOverlapN
 // Ported from PpTilingData310P::End
 // ============================================================
-static uint32_t ComputeK0(uint32_t m0, uint32_t n0, uint32_t k, uint32_t n,
+static uint32_t ComputeK0(uint32_t m0, uint32_t n0, uint32_t n,
                            bool isCompress, uint32_t tilingKVal, uint32_t tilingNVal,
                            uint32_t &compressOverlapN)
 {
@@ -274,30 +274,29 @@ static ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, boo
                                          uint32_t &batchSize, uint32_t &m, uint32_t &k, uint32_t &n,
                                          const int64_t *compressInfoData, size_t compressInfoCount)
 {
-    const auto *x1Shape = context->GetInputShape(INPUT_IDX_X1);
-    if (x1Shape == nullptr) {
+    const auto *x1ShapePtr = context->GetInputShape(INPUT_IDX_X1);
+    if (x1ShapePtr == nullptr) {
         OP_LOGE("MatmulV2CompressDequant", "x1 shape is nullptr.");
         return ge::GRAPH_FAILED;
     }
+    const auto &x1Shape = x1ShapePtr->GetStorageShape();
 
-    size_t x1Ndim = x1Shape->GetDimNum();
+    size_t x1Ndim = x1Shape.GetDimNum();
 
     if (x1Ndim == 2) {
-        // ND format: x1 = [M, K]
         if (!transA) {
-            m = static_cast<uint32_t>(x1Shape->GetDim(0));
-            k = static_cast<uint32_t>(x1Shape->GetDim(1));
+            m = static_cast<uint32_t>(x1Shape.GetDim(0));
+            k = static_cast<uint32_t>(x1Shape.GetDim(1));
         } else {
-            k = static_cast<uint32_t>(x1Shape->GetDim(0));
-            m = static_cast<uint32_t>(x1Shape->GetDim(1));
+            k = static_cast<uint32_t>(x1Shape.GetDim(0));
+            m = static_cast<uint32_t>(x1Shape.GetDim(1));
         }
         batchSize = 1;
     } else if (x1Ndim >= 4) {
-        // FRACTAL_NZ INT8: [...batch, kBlocks, mBlocks, 16, 32]
-        int64_t dLast  = x1Shape->GetDim(x1Ndim - 1);
-        int64_t dPrev  = x1Shape->GetDim(x1Ndim - 2);
-        int64_t dBlk1  = x1Shape->GetDim(x1Ndim - 3);
-        int64_t dBlk0  = x1Shape->GetDim(x1Ndim - 4);
+        int64_t dLast  = x1Shape.GetDim(x1Ndim - 1);
+        int64_t dPrev  = x1Shape.GetDim(x1Ndim - 2);
+        int64_t dBlk1  = x1Shape.GetDim(x1Ndim - 3);
+        int64_t dBlk0  = x1Shape.GetDim(x1Ndim - 4);
 
         if (!transA) {
             m = static_cast<uint32_t>(dBlk1 * dPrev);
@@ -308,37 +307,36 @@ static ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, boo
         }
         batchSize = 1;
         for (size_t i = 0; i + 4 < x1Ndim; ++i) {
-            batchSize *= static_cast<uint32_t>(x1Shape->GetDim(i));
+            batchSize *= static_cast<uint32_t>(x1Shape.GetDim(i));
         }
     } else if (x1Ndim == 3) {
-        // Batched ND: [batch, M, K]
-        batchSize = static_cast<uint32_t>(x1Shape->GetDim(0));
+        batchSize = static_cast<uint32_t>(x1Shape.GetDim(0));
         if (!transA) {
-            m = static_cast<uint32_t>(x1Shape->GetDim(1));
-            k = static_cast<uint32_t>(x1Shape->GetDim(2));
+            m = static_cast<uint32_t>(x1Shape.GetDim(1));
+            k = static_cast<uint32_t>(x1Shape.GetDim(2));
         } else {
-            k = static_cast<uint32_t>(x1Shape->GetDim(1));
-            m = static_cast<uint32_t>(x1Shape->GetDim(2));
+            k = static_cast<uint32_t>(x1Shape.GetDim(1));
+            m = static_cast<uint32_t>(x1Shape.GetDim(2));
         }
     } else {
         OP_LOGE("MatmulV2CompressDequant", "Unsupported x1 ndim=%zu.", x1Ndim);
         return ge::GRAPH_FAILED;
     }
 
-    // Derive N: prefer compress_info[3], then output shape, then fail
     n = 0;
     if (compressInfoCount > CI_IDX_N && compressInfoData != nullptr) {
         n = static_cast<uint32_t>(compressInfoData[CI_IDX_N]);
     }
     if (n == 0) {
-        const auto *outShape = context->GetOutputShape(0);
-        if (outShape != nullptr && outShape->GetDimNum() >= 2) {
-            size_t outNdim = outShape->GetDimNum();
+        const auto *outShapePtr = context->GetOutputShape(0);
+        if (outShapePtr != nullptr) {
+            const auto &outShape = outShapePtr->GetStorageShape();
+            size_t outNdim = outShape.GetDimNum();
             if (outNdim >= 4) {
-                n = static_cast<uint32_t>(outShape->GetDim(outNdim - 4) *
-                                          outShape->GetDim(outNdim - 1));
-            } else {
-                n = static_cast<uint32_t>(outShape->GetDim(outNdim - 1));
+                n = static_cast<uint32_t>(outShape.GetDim(outNdim - 4) *
+                                          outShape.GetDim(outNdim - 1));
+            } else if (outNdim >= 2) {
+                n = static_cast<uint32_t>(outShape.GetDim(outNdim - 1));
             }
         }
     }
@@ -393,8 +391,12 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
     bool isCompress = (tilingKVal > 0 && tilingNVal > 0);
 
     // ---- Check bias existence ----
-    const auto *biasShape = context->GetInputShape(INPUT_IDX_BIAS);
-    bool biasFlag = (biasShape != nullptr && biasShape->GetDimNum() > 0 && biasShape->GetDim(0) > 0);
+    const auto *biasShapePtr = context->GetInputShape(INPUT_IDX_BIAS);
+    bool biasFlag = false;
+    if (biasShapePtr != nullptr) {
+        const auto &biasShape = biasShapePtr->GetStorageShape();
+        biasFlag = (biasShape.GetDimNum() > 0 && biasShape.GetDim(0) > 0);
+    }
 
     // ---- Extract M, K, N ----
     uint32_t batchSize = 1;
@@ -451,7 +453,7 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
 
     // ---- Compute k0 and compressOverlapN (End logic) ----
     uint32_t compressOverlapN = 0;
-    uint32_t k0 = ComputeK0(m0, n0, k, n, isCompress, tilingKVal, tilingNVal, compressOverlapN);
+    uint32_t k0 = ComputeK0(m0, n0, n, isCompress, tilingKVal, tilingNVal, compressOverlapN);
     uint32_t kLoop = CeilDivU32(k, k0);
 
     // ---- TilingKey (set after swizzl/splitK are finalised) ----
