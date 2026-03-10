@@ -11,7 +11,7 @@
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
-#include "../../../op_host/real_tiling.h"
+#include "../../../op_kernel/real_tiling_data.h"
 
 #ifdef __CCE_KT_TEST__
 #include "tikicpulib.h"
@@ -78,10 +78,13 @@ TEST_F(real_test, test_case_complex32) {
     RealTilingData tilingData;
     tilingData.totalLength = totalLength;
     tilingData.tileLength = totalLength;
+    tilingData.realCoreNum = 1;
+    tilingData.numPerCore = totalLength;
     tilingData.formerNum = 0;
     tilingData.tailNum = 1;
     tilingData.formerLength = totalLength;
     tilingData.tailLength = totalLength;
+    tilingData.tilingKey = 1;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
     if (ret != EOK) {
@@ -158,10 +161,13 @@ TEST_F(real_test, test_case_complex64) {
     RealTilingData tilingData;
     tilingData.totalLength = totalLength;
     tilingData.tileLength = totalLength;
+    tilingData.realCoreNum = 1;
+    tilingData.numPerCore = totalLength;
     tilingData.formerNum = 0;
     tilingData.tailNum = 1;
     tilingData.formerLength = totalLength;
     tilingData.tailLength = totalLength;
+    tilingData.tilingKey = 2;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
     if (ret != EOK) {
@@ -237,10 +243,13 @@ TEST_F(real_test, test_case_float16) {
     RealTilingData tilingData;
     tilingData.totalLength = totalLength;
     tilingData.tileLength = totalLength;
+    tilingData.realCoreNum = 1;
+    tilingData.numPerCore = totalLength;
     tilingData.formerNum = 0;
     tilingData.tailNum = 1;
     tilingData.formerLength = totalLength;
     tilingData.tailLength = totalLength;
+    tilingData.tilingKey = 4;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
     if (ret != EOK) {
@@ -316,10 +325,13 @@ TEST_F(real_test, test_case_float) {
     RealTilingData tilingData;
     tilingData.totalLength = totalLength;
     tilingData.tileLength = totalLength;
+    tilingData.realCoreNum = 1;
+    tilingData.numPerCore = totalLength;
     tilingData.formerNum = 0;
     tilingData.tailNum = 1;
     tilingData.formerLength = totalLength;
     tilingData.tailLength = totalLength;
+    tilingData.tilingKey = 5;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
     if (ret != EOK) {
