@@ -266,7 +266,7 @@ aclnnStatus aclnnInplaceFmodScalar(
       <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>待进行Fmod的入参，公式中的other。</td>
-      <td>无</td>
+      <td>数据类型需要与selfRef的数据类型满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>-</td>

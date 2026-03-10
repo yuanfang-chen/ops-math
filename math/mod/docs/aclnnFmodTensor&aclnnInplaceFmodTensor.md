@@ -327,7 +327,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>selfRef和other的数据类型和数据格式和维度不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>selfRef和other的dtype不满足数据类型推导规则。</td>
+      <td>selfRef和other的dtype不满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
     </tr>
     <tr>
       <td>推导出的数据类型无法转换为指定输出out的类型。</td>
@@ -336,7 +336,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>selfRef和other的shape无法做broadcast。</td>
     </tr>
     <tr>
-      <td>broadcast后的shape需要与selfRef的shape一致。</td>
+      <td><a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>后的shape需要与selfRef的shape一致。</td>
     </tr>
   </tbody>
   </table>
