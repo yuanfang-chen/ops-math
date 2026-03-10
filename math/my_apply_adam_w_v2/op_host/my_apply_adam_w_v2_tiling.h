@@ -21,6 +21,12 @@
 
 namespace optiling {
 
+// CompileInfo structure for TilingParse - provides platform info at compile time
+struct MyApplyAdamWV2CompileInfo {
+    uint64_t coreNum = 0;
+    uint64_t ubSize = 0;
+};
+
 // TilingKey definitions for different data types
 const int64_t TILING_KEY_FP32 = 0;
 const int64_t TILING_KEY_FP16 = 1;

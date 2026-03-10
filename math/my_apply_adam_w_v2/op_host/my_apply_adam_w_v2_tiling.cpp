@@ -16,6 +16,7 @@
 #include "my_apply_adam_w_v2_tiling.h"
 #include "register/op_impl_registry.h"
 #include "tiling/tiling_api.h"
+#include "tiling/platform/platform_ascendc.h"
 #include "log/log.h"
 
 namespace optiling {
@@ -327,8 +328,35 @@ static ge::graphStatus MyApplyAdamWV2TilingFunc(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-// Register Tiling function
+// TilingParse function - provides platform info at compile time
+// This is required for IMPL_OP_OPTILING to properly initialize compileInfo
+ge::graphStatus TilingPrepareForMyApplyAdamWV2(gert::TilingParseContext* context)
+{
+    auto compileInfoPtr = context->GetCompiledInfo<MyApplyAdamWV2CompileInfo>();
+    if (compileInfoPtr == nullptr) {
+        OP_LOGE("MyApplyAdamWV2", "GetCompiledInfo failed");
+        return ge::GRAPH_FAILED;
+    }
+    
+    fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
+    if (platformInfoPtr == nullptr) {
+        OP_LOGE("MyApplyAdamWV2", "GetPlatformInfo failed");
+        return ge::GRAPH_FAILED;
+    }
+    
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
+    compileInfoPtr->coreNum = ascendcPlatform.GetCoreNumAiv();
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
+    
+    OP_LOGD("MyApplyAdamWV2", "TilingPrepareForMyApplyAdamWV2: coreNum=%lu, ubSize=%lu",
+            compileInfoPtr->coreNum, compileInfoPtr->ubSize);
+    
+    return ge::GRAPH_SUCCESS;
+}
+
+// Register Tiling function with TilingParse
 IMPL_OP_OPTILING(MyApplyAdamWV2)
-    .Tiling(MyApplyAdamWV2TilingFunc);
+    .Tiling(MyApplyAdamWV2TilingFunc)
+    .TilingParse<MyApplyAdamWV2CompileInfo>(TilingPrepareForMyApplyAdamWV2);
 
 }  // namespace optiling

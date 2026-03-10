@@ -7,7 +7,7 @@
       "simplifiedKey": [
         "MyApplyAdamWV2/d=0,p=1/0,2/0,2/0,2/0,2/0,2",
         "MyApplyAdamWV2/d=0,p=0/0,2/0,2/0,2/0,2/0,2",
-        "MyApplyAdamWV2/d=1,p=1/0,2/0,2/0,2/0,2/0,2",
+        "MyApplyAdamWV2/d=1,p=1/0,2/0,2/0/0,2/0,2/0,2",
         "MyApplyAdamWV2/d=1,p=0/0,2/0,2/0,2/0,2/0,2"
       ],
       "inputs": [
@@ -50,7 +50,7 @@
         {
           "name": "step",
           "index": 4,
-          "dtype": "float32",
+          "dtype": "int64",
           "format": "ND",
           "paramType": "required",
           "shape": [1],
@@ -154,7 +154,7 @@
         {
           "name": "step",
           "index": 4,
-          "dtype": "float32",
+          "dtype": "int64",
           "format": "ND",
           "paramType": "required",
           "shape": [1],
@@ -258,7 +258,7 @@
         {
           "name": "step",
           "index": 4,
-          "dtype": "float32",
+          "dtype": "int64",
           "format": "ND",
           "paramType": "required",
           "shape": [1],

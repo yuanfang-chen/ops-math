@@ -51,7 +51,28 @@ int CreateAclTensor(
     const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr, aclDataType dataType,
     aclTensor** tensor)
 {
-    auto size = GetShapeSize(shape) * sizeof(T);
+    // 根据 dataType 计算实际内存大小，而不是使用 sizeof(T)
+    int elemSize = 0;
+    switch (dataType) {
+        case ACL_FLOAT:
+            elemSize = sizeof(float);
+            break;
+        case ACL_INT64:
+            elemSize = sizeof(int64_t);
+            break;
+        case ACL_INT32:
+            elemSize = sizeof(int32_t);
+            break;
+        case ACL_INT16:
+            elemSize = sizeof(int16_t);
+            break;
+        case ACL_INT8:
+            elemSize = sizeof(int8_t);
+            break;
+        default:
+            elemSize = sizeof(T);
+    }
+    auto size = GetShapeSize(shape) * elemSize;
     // 调用aclrtMalloc申请device侧内存
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
@@ -74,12 +95,16 @@ int CreateAclTensor(
 
 int main()
 {
+    std::cout << "=== Starting test ===" << std::endl;
+    
     // 1. （固定写法）device/stream初始化，参考acl API手册
     // 根据自己的实际device填写deviceId
     int32_t deviceId = 0;
     aclrtStream stream;
+    std::cout << "Calling Init..." << std::endl;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
+    std::cout << "Init succeeded" << std::endl;
 
     // 2. 构造输入与输出
     // AdamW 优化器测试：使用一个简单的 2x2 矩阵
@@ -108,8 +133,8 @@ int main()
     std::vector<float> mHostData = {0.0, 0.0, 0.0, 0.0};  // 初始一阶动量
     std::vector<float> vHostData = {0.0, 0.0, 0.0, 0.0};  // 初始二阶动量
     std::vector<float> gradHostData = {0.1, 0.2, 0.3, 0.4};  // 梯度
-    // step 必须是 int64 类型（与算子定义一致）
-    std::vector<float> stepHostData = {1};
+    // step 必须是 int64 类型（与算子 binary config 一致）
+    std::vector<int64_t> stepHostData = {1};
     
     // 创建 aclTensor
     ret = CreateAclTensor(varHostData, shape, &varDeviceAddr, aclDataType::ACL_FLOAT, &var);
@@ -124,7 +149,7 @@ int main()
     ret = CreateAclTensor(gradHostData, shape, &gradDeviceAddr, aclDataType::ACL_FLOAT, &grad);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     
-    ret = CreateAclTensor(stepHostData, {1}, &stepDeviceAddr, aclDataType::ACL_FLOAT, &step);
+    ret = CreateAclTensor(stepHostData, {1}, &stepDeviceAddr, aclDataType::ACL_INT64, &step);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     
     // 3. 定义超参数
@@ -141,11 +166,21 @@ int main()
     aclOpExecutor* executor;
     
     // 调用aclnnMyApplyAdamWV2第一段接口
+    std::cout << "Calling aclnnMyApplyAdamWV2GetWorkspaceSize..." << std::endl;
     ret = aclnnMyApplyAdamWV2GetWorkspaceSize(
         var, m, v, grad, step, maxGradNorm,
         lr, beta1, beta2, weight_decay, epsilon, amsgrad, maximize,
         &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMyApplyAdamWV2GetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    if (ret != ACL_SUCCESS) {
+        std::cout << "aclnnMyApplyAdamWV2GetWorkspaceSize failed. ERROR: " << ret << std::endl;
+        // Try to get more error info
+        const char* errorMsg = aclGetRecentErrMsg();
+        if (errorMsg) {
+            std::cout << "Error message: " << errorMsg << std::endl;
+        }
+        return ret;
+    }
+    std::cout << "GetWorkspaceSize succeeded, workspaceSize=" << workspaceSize << std::endl;
     
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
@@ -155,8 +190,18 @@ int main()
     }
     
     // 调用aclnnMyApplyAdamWV2第二段接口
+    std::cout << "Calling aclnnMyApplyAdamWV2..." << std::endl;
     ret = aclnnMyApplyAdamWV2(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnMyApplyAdamWV2 failed. ERROR: %d\n", ret); return ret);
+    if (ret != ACL_SUCCESS) {
+        std::cout << "aclnnMyApplyAdamWV2 failed. ERROR: " << ret << std::endl;
+        // Try to get more error info
+        const char* errorMsg = aclGetRecentErrMsg();
+        if (errorMsg) {
+            std::cout << "Error message: " << errorMsg << std::endl;
+        }
+        return ret;
+    }
+    std::cout << "aclnnMyApplyAdamWV2 succeeded" << std::endl;
 
     // 5. （固定写法）同步等待任务执行结束
     ret = aclrtSynchronizeStream(stream);

@@ -62,7 +62,7 @@ public:
         // 输入：step（当前步数）
         this->Input("step")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_FLOAT, ge::DT_FLOAT, ge::DT_FLOAT})
+            .DataType({ge::DT_INT64, ge::DT_INT64, ge::DT_INT64})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
         
@@ -106,7 +106,8 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "my_apply_adam_w_v2")
-            .ExtendCfgInfo("opInterface.value", "my_apply_adam_w_v2");
+            .ExtendCfgInfo("opInterface.value", "my_apply_adam_w_v2")
+            .ExtendCfgInfo("opMode.value", "static");
         this->AICore().AddConfig("ascend910b", aicore_config);
     }
 };
