@@ -14,36 +14,43 @@
  */
 
 #include "real_kernel.h"
+#include "../op_host/real_tiling.h"
 
 using namespace AscendC;
 using namespace RealNs;
-
-constexpr uint64_t COMPLEX32_MODE = 1UL;
-constexpr uint64_t COMPLEX64_MODE = 2UL;
-constexpr uint64_t FLOAT16_MODE = 4UL;
-constexpr uint64_t FLOAT_MODE = 5UL;
+using namespace optiling;
 
 extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    REGISTER_TILING_DEFAULT(RealTilingData);
-    GET_TILING_DATA_WITH_STRUCT(RealTilingData, tilingData, tiling);
+    if (workspace == nullptr) {
+        return;
+    }
+    SetSysWorkspace(workspace);
+    GM_ADDR userWs = GetUserWorkspace(workspace);
+    if (userWs == nullptr) {
+        return;
+    }
 
+    GET_TILING_DATA_WITH_STRUCT(RealTilingData, realTilingData, tiling);
+    const RealTilingData* __restrict tilingData = &realTilingData;
+
+    TPipe pipe;
     if (TILING_KEY_IS(COMPLEX32_MODE)) {
         RealKernel<half> op;
-        op.Init(x, y, &tilingData);
+        op.Init(x, y, tilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(COMPLEX64_MODE)) {
         RealKernel<float> op;
-        op.Init(x, y, &tilingData);
+        op.Init(x, y, tilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(FLOAT16_MODE)) {
         RealKernel<half> op;
-        op.Init(x, y, &tilingData);
+        op.Init(x, y, tilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(FLOAT_MODE)) {
         RealKernel<float> op;
-        op.Init(x, y, &tilingData);
+        op.Init(x, y, tilingData, &pipe);
         op.Process();
     }
 }

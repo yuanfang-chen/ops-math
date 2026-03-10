@@ -13,7 +13,7 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "real_tiling_def.h"
+#include "../op_host/real_tiling.h"
 
 using namespace AscendC;
 
@@ -27,7 +27,7 @@ class RealKernel
 {
 public:
     __aicore__ inline RealKernel() {};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData, TPipe* pipeIn);
     __aicore__ inline void Process();
 
 private:
@@ -36,7 +36,7 @@ private:
     __aicore__ inline void ProcessComplexTiling();
 
 private:
-    TPipe pipe;
+    TPipe* pipe_;
     TQue<QuePosition::VECIN, BUFFER_NUM> inQueue;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
     GlobalTensor<T> xGm;
@@ -68,9 +68,10 @@ __aicore__ inline void RealKernel<T>::ExtractRealPart(LocalTensor<T>& dst, Local
 }
 
 template <typename T>
-__aicore__ inline void RealKernel<T>::Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData)
+__aicore__ inline void RealKernel<T>::Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData, TPipe* pipeIn)
 {
     tilingDataInClass = tilingData;
+    pipe_ = pipeIn;
     blockIdx = GetBlockIdx();
     blockLength = (blockIdx == tilingDataInClass->formerNum - 1) ?
         tilingDataInClass->tailLength : tilingDataInClass->formerLength;
@@ -89,8 +90,8 @@ __aicore__ inline void RealKernel<T>::ProcessComplexTiling()
     uint32_t blockOffset = blockIdx * formerLength;
     uint32_t processTileLength = (tileLength > 0 && tileLength < blockLength) ? tileLength : blockLength;
 
-    pipe.InitBuffer(inQueue, BUFFER_NUM, processTileLength * sizeof(T) * COEFFICIENT);
-    pipe.InitBuffer(outQueue, BUFFER_NUM, processTileLength * sizeof(T));
+    pipe_->InitBuffer(inQueue, BUFFER_NUM, processTileLength * sizeof(T) * COEFFICIENT);
+    pipe_->InitBuffer(outQueue, BUFFER_NUM, processTileLength * sizeof(T));
 
     uint32_t remaining = blockLength;
     uint32_t currentOffset = 0;
@@ -124,7 +125,7 @@ __aicore__ inline void RealKernel<T>::ProcessRealIdentity()
     uint32_t blockOffset = blockIdx * formerLength;
 
     TBuf<TPosition::VECCALC> ubBuf;
-    pipe.InitBuffer(ubBuf, blockLength * sizeof(T));
+    pipe_->InitBuffer(ubBuf, blockLength * sizeof(T));
 
     LocalTensor<T> xLocal = ubBuf.Get<T>();
     DataCopy(xLocal, xGm[blockOffset], blockLength);
