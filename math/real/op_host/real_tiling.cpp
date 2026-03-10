@@ -260,6 +260,5 @@ REGISTER_OPS_TILING_TEMPLATE(Real, RealMemBaseTilingClass, 1000);
 
 IMPL_OP_OPTILING(Real)
     .Tiling(Tiling4Real)
-    .TilingInputsDataDependency({0})
     .TilingParse<RealCompileInfo>(TilingPrepare4Real);
 } // namespace optiling
