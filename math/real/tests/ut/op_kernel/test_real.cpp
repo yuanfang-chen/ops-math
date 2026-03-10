@@ -407,10 +407,13 @@ TEST_F(real_test, test_case_large_complex64) {
     RealTilingData tilingData;
     tilingData.totalLength = totalLength;
     tilingData.tileLength = 512;
+    tilingData.realCoreNum = 3;
+    tilingData.numPerCore = 512;
     tilingData.formerNum = 2;
     tilingData.tailNum = 0;
     tilingData.formerLength = 512;
     tilingData.tailLength = 0;
+    tilingData.tilingKey = 2;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
     if (ret != EOK) {
