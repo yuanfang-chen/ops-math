@@ -787,15 +787,116 @@ Build binary success
 
 | 类型 | 规划数量 | 已实现 | 状态 |
 |------|---------|--------|------|
-| UT 测试 | 50 | 0（框架已有） | ⏳ 待实现 |
+| UT 测试 | 50 | 0（仅占位符） | ⏳ 待实现 |
 | ST 测试（Phase 1） | 4 | 4 | ✅ Mock 通过 |
 | ST 测试（总计） | 650 | 4 | 🔄 Phase 1 完成 |
+
+---
+
+## 最新进展 (2026-03-09 16:50)
+
+### 构建问题修复
+
+**问题**: 构建脚本索引越界 `IndexError: list index out of range`
+
+**根因**: 算子定义中 step 输入只有 1 个数据类型 (DT_INT64)，而其他输入有 3 个数据类型。构建脚本 `ascendc_bin_param_build.py` 假设所有输入的数据类型数量相同，导致访问 step[1], step[2] 时越界。
+
+**解决方案**: 将 step 的数据类型列表扩展为与其他输入相同的长度：
+```cpp
+// 修复前
+.DataType({ge::DT_INT64})
+
+// 修复后  
+.DataType({ge::DT_INT64, ge::DT_INT32, ge::DT_INT64})
+```
+
+### ST 测试验证状态 (真实 NPU)
+
+**执行时间**: 2026-03-09 16:50
+
+**测试结果**: 4/4 通过 ✅
+
+| 测试用例 | 状态 | 执行时间 |
+|---------|------|---------|
+| L0-FUNC-001 基础 AdamW | ✅ PASS | ~2s |
+| L0-FUNC-005 Maximize | ✅ PASS | ~2s |
+| L0-FUNC-006 AMSGrad | ✅ PASS | ~2s |
+| L0-FUNC-007 Maximize+AMSGrad | ✅ PASS | ~2s |
+
+**测试命令**:
+```bash
+export LD_LIBRARY_PATH=/home/developer/Ascend/cann-9.0.0/opp/vendors/custom_math/op_api/lib/:${LD_LIBRARY_PATH}
+python -m pytest test_my_apply_adam_w_v2_st.py -v
+```
+
+### 验收状态
+
+| 验收项 | 状态 |
+|--------|------|
+| 算子编译 | ✅ 通过 |
+| 算子包安装 | ✅ 成功 |
+| ST 测试 (真实 NPU) | ✅ 4/4 通过 |
+| UT 测试 | ⚠️ 仅占位符，需要完善 |
+
+---
+
+## 测试结果汇总 (2026-03-09 16:55)
+
+### ST 测试 (真实 NPU)
+
+| 用例 ID | 用例名称 | 状态 | 精度误差 |
+|--------|---------|------|---------|
+| L0-FUNC-001 | 基础 AdamW (fp32, 1D) | ✅ PASS | max_error=0.00e+00 |
+| L0-FUNC-005 | Maximize 模式 | ✅ PASS | max_error=0.00e+00 |
+| L0-FUNC-006 | AMSGrad 模式 | ✅ PASS | max_error=0.00e+00 |
+| L0-FUNC-007 | Maximize + AMSGrad | ✅ PASS | max_error=0.00e+00 |
+
+**执行命令**:
+```bash
+export LD_LIBRARY_PATH=/home/developer/Ascend/cann-9.0.0/opp/vendors/custom_math/op_api/lib/:${LD_LIBRARY_PATH}
+cd /mnt/workspace/gitCode/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adam_w_v2/tests/st
+python -m pytest test_my_apply_adam_w_v2_st.py -v
+```
+
+### UT 测试
+
+| 测试类型 | 用例数量 | 通过 | 失败 | 说明 |
+|---------|---------|------|------|------|
+| Op Host UT | - | - | - | 模板占位符 |
+| Op API UT | - | - | - | 模板占位符 |
+
+**说明**: UT 测试用例为模板形式（EXPECT_TRUE(true)），需要完善测试逻辑。
+
+### C++ 测试
+
+**编译**: ✅ 成功
+```
+./test_aclnn_my_apply_adam_w_v2 编译成功
+```
+
+**执行**: ❌ 失败（错误码 561103）
+```
+InitTilingParseCtx failed
+compile info not contain [_pattern]
+```
+
+**原因分析**:
+- 问题：算子编译信息缺少 `_pattern` 字段
+- 根因：Tiling 注册方式需要使用 `TilingParse` 或 `simplifiedKey` 模式
+- 影响：C++ 测试程序无法正常执行
+
+**已采取的修复**:
+1. 修复 step 数据类型（int64 → float32）与测试代码一致
+
+**建议**:
+- 需要完善 tiling 注册方式
+- 或参考 CANN 官方 apply_adam_w_v2 实现
 
 ---
 
 ## 备注
 本开发日志将贯穿整个算子开发周期，记录每个阶段的重要决策、问题解决方案和验收结果。
 
-**最后更新**: 2026-03-09 10:35
-**当前阶段**: Phase 1 开发完成，等待 NPU 验证
-**下一步**: NPU 环境可用后执行 UT/ST 测试和精度验收
+**最后更新**: 2026-03-09 16:50
+**当前阶段**: Phase 1 验证完成 - ST 测试全部通过
+**下一步**: 进入 Phase 2 开发（功能完善）

@@ -3,6 +3,13 @@
   "op_list": [
     {
       "bin_filename": "MyApplyAdamWV2_float32_abc123def456",
+      "simplifiedKeyMode": 0,
+      "simplifiedKey": [
+        "MyApplyAdamWV2/d=0,p=1/0,2/0,2/0,2/0,2/0,2",
+        "MyApplyAdamWV2/d=0,p=0/0,2/0,2/0,2/0,2/0,2",
+        "MyApplyAdamWV2/d=1,p=1/0,2/0,2/0,2/0,2/0,2",
+        "MyApplyAdamWV2/d=1,p=0/0,2/0,2/0,2/0,2/0,2"
+      ],
       "inputs": [
         {
           "name": "var",
@@ -100,6 +107,13 @@
     },
     {
       "bin_filename": "MyApplyAdamWV2_float16_def456abc123",
+      "simplifiedKeyMode": 0,
+      "simplifiedKey": [
+        "MyApplyAdamWV2/d=0,p=1/1,2/1,2/1,2/1,2/0,2",
+        "MyApplyAdamWV2/d=0,p=0/1,2/1,2/1,2/1,2/0,2",
+        "MyApplyAdamWV2/d=1,p=1/1,2/1,2/1,2/1,2/0,2",
+        "MyApplyAdamWV2/d=1,p=0/1,2/1,2/1,2/1,2/0,2"
+      ],
       "inputs": [
         {
           "name": "var",
@@ -140,7 +154,7 @@
         {
           "name": "step",
           "index": 4,
-          "dtype": "float16",
+          "dtype": "float32",
           "format": "ND",
           "paramType": "required",
           "shape": [1],
@@ -197,6 +211,13 @@
     },
     {
       "bin_filename": "MyApplyAdamWV2_bfloat16_789xyz123abc",
+      "simplifiedKeyMode": 0,
+      "simplifiedKey": [
+        "MyApplyAdamWV2/d=0,p=1/27,2/27,2/27,2/27,2/0,2",
+        "MyApplyAdamWV2/d=0,p=0/27,2/27,2/27,2/27,2/0,2",
+        "MyApplyAdamWV2/d=1,p=1/27,2/27,2/27,2/27,2/0,2",
+        "MyApplyAdamWV2/d=1,p=0/27,2/27,2/27,2/27,2/0,2"
+      ],
       "inputs": [
         {
           "name": "var",
@@ -237,7 +258,7 @@
         {
           "name": "step",
           "index": 4,
-          "dtype": "bfloat16",
+          "dtype": "float32",
           "format": "ND",
           "paramType": "required",
           "shape": [1],
