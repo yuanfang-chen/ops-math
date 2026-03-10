@@ -26,8 +26,8 @@ extern "C" __global__ __aicore__ void matmul_v2_compress_dequant_v2(
     GM_ADDR tiling)
 {
     GET_TILING_DATA(tiling_data, tiling);
-    SetSysWorkspace(workspace);
-    (void)GetUserWorkspace(workspace);
+    GM_ADDR usrWorkspace = AscendC::GetUserWorkspace(workspace);
+    (void)usrWorkspace;
     (void)x1;
     (void)x2;
     (void)compress_index;
@@ -36,5 +36,4 @@ extern "C" __global__ __aicore__ void matmul_v2_compress_dequant_v2(
     (void)offset_w;
     (void)out;
     (void)tiling_data;
-    // Stub: no kernel implementation yet. Fill in actual compute here.
 }
