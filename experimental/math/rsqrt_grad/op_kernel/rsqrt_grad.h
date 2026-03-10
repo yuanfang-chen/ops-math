@@ -149,9 +149,9 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         //inQueueY.FreeTensor(yLocal);
         //inQueueDY.FreeTensor(dyLocal);
     } else if constexpr (std::is_same_v<TYPE_Y, half> || std::is_same_v<TYPE_Y, bfloat16_t>) {
-        AscendC::LocalTensor<half> yLocal = inQueueY.DeQue<half>();
-        AscendC::LocalTensor<half> dyLocal = inQueueDY.DeQue<half>();
-        AscendC::LocalTensor<half> zLocal = outQueueZ.AllocTensor<half>();
+        AscendC::LocalTensor<TYPE_Y> yLocal = inQueueY.DeQue<TYPE_Y>();
+        AscendC::LocalTensor<TYPE_Y> dyLocal = inQueueDY.DeQue<TYPE_Y>();
+        AscendC::LocalTensor<TYPE_Y> zLocal = outQueueZ.AllocTensor<TYPE_Y>();
         AscendC::LocalTensor<float> tmp0Local = tmpQueue0.AllocTensor<float>();
         AscendC::LocalTensor<float> tmp1Local = tmpQueue1.AllocTensor<float>();
         AscendC::Cast(tmp0Local, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
@@ -161,7 +161,7 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Mul(tmp1Local, tmp1Local, tmp0Local, this->processDataNum);
         AscendC::Muls(tmp1Local, tmp1Local, static_cast<float>(-0.5), this->processDataNum);
         AscendC::Cast(zLocal, tmp1Local, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-        outQueueZ.EnQue<half>(zLocal);
+        outQueueZ.EnQue<TYPE_Y>(zLocal);
         inQueueY.FreeTensor(yLocal);
         inQueueDY.FreeTensor(dyLocal);
     } else {
