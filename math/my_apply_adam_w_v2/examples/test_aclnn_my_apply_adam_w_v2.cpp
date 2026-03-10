@@ -10,8 +10,33 @@
 
 #include <iostream>
 #include <vector>
+#include <stdio.h>
+#include <stdlib.h>
 #include "acl/acl.h"
 #include "aclnn_my_apply_adam_w_v2.h"
+
+// Helper function to print tensor info
+void PrintTensorInfo(const char* name, const aclTensor* tensor) {
+    if (tensor == nullptr) {
+        printf("[DEBUG] %s: tensor is NULL\n", name);
+        return;
+    }
+    printf("[DEBUG] %s tensor ptr: %p\n", name, (void*)tensor);
+}
+
+// 在任何函数之前设置缓冲
+static void setup_buffer() __attribute__((constructor));
+static void setup_buffer() {
+    setbuf(stdout, NULL);
+    setbuf(stderr, NULL);
+}
+
+#define CHECK_RET(cond, return_expr) \
+    do {                             \
+        if (!(cond)) {               \
+            return_expr;             \
+        }                            \
+    } while (0)
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
@@ -38,11 +63,20 @@ int Init(int32_t deviceId, aclrtStream* stream)
 {
     // 固定写法，资源初始化
     auto ret = aclInit(nullptr);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
+    if (ret != ACL_SUCCESS) {
+        printf("aclInit failed. ERROR: %d\n", ret);
+        return ret;
+    }
     ret = aclrtSetDevice(deviceId);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
+    if (ret != ACL_SUCCESS) {
+        printf("aclrtSetDevice failed. ERROR: %d\n", ret);
+        return ret;
+    }
     ret = aclrtCreateStream(stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
+    if (ret != ACL_SUCCESS) {
+        printf("aclrtCreateStream failed. ERROR: %d\n", ret);
+        return ret;
+    }
     return 0;
 }
 
@@ -95,20 +129,31 @@ int CreateAclTensor(
 
 int main()
 {
-    std::cout << "=== Starting test ===" << std::endl;
+    // 禁用输出缓冲，确保所有输出立即显示
+    setbuf(stdout, NULL);
+    setbuf(stderr, NULL);
+    
+    printf("=== Starting test ===\n");
+    fflush(stdout);
     
     // 1. （固定写法）device/stream初始化，参考acl API手册
     // 根据自己的实际device填写deviceId
     int32_t deviceId = 0;
     aclrtStream stream;
-    std::cout << "Calling Init..." << std::endl;
+    printf("Calling Init...\n");
+    fflush(stdout);
     auto ret = Init(deviceId, &stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-    std::cout << "Init succeeded" << std::endl;
+    if (ret != ACL_SUCCESS) {
+        printf("Init acl failed. ERROR: %d\n", ret);
+        return ret;
+    }
+    printf("Init succeeded\n");
+    fflush(stdout);
 
     // 2. 构造输入与输出
     // AdamW 优化器测试：使用一个简单的 2x2 矩阵
     std::vector<int64_t> shape = {2, 2};
+    std::cout << "Creating tensors..." << std::endl;
     
     // 输入tensor地址
     void* varDeviceAddr = nullptr;
@@ -117,14 +162,14 @@ int main()
     void* gradDeviceAddr = nullptr;
     void* stepDeviceAddr = nullptr;
     
-    // 可选：max_grad_norm (amsgrad=false时为nullptr)
+    // max_grad_norm：amsgrad=true 时才需要创建
     void* maxGradNormDeviceAddr = nullptr;
     
-    // aclTensor指针
+    // aclTensor指针 - 使用非const以便创建tensor
     aclTensor* var = nullptr;
     aclTensor* m = nullptr;
     aclTensor* v = nullptr;
-    aclTensor* grad = nullptr;
+    aclTensor* grad = nullptr;  // 使用非const
     aclTensor* step = nullptr;
     aclTensor* maxGradNorm = nullptr;
     
@@ -133,24 +178,43 @@ int main()
     std::vector<float> mHostData = {0.0, 0.0, 0.0, 0.0};  // 初始一阶动量
     std::vector<float> vHostData = {0.0, 0.0, 0.0, 0.0};  // 初始二阶动量
     std::vector<float> gradHostData = {0.1, 0.2, 0.3, 0.4};  // 梯度
-    // step 必须是 int64 类型（与算子 binary config 一致）
-    std::vector<int64_t> stepHostData = {1};
+    // step 使用 float32 类型
+    std::vector<float> stepHostData = {1.0f};
     
-    // 创建 aclTensor
+    // 创建 aclTensor - 按正确顺序
     ret = CreateAclTensor(varHostData, shape, &varDeviceAddr, aclDataType::ACL_FLOAT, &var);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
+    printf("Created var tensor: %p, dtype=%d, shape=[%ld,%ld]\n", var, ACL_FLOAT, shape[0], shape[1]);
+    fflush(stdout);
     
     ret = CreateAclTensor(mHostData, shape, &mDeviceAddr, aclDataType::ACL_FLOAT, &m);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
+    printf("Created m tensor: %p, dtype=%d, shape=[%ld,%ld]\n", m, ACL_FLOAT, shape[0], shape[1]);
+    fflush(stdout);
     
     ret = CreateAclTensor(vHostData, shape, &vDeviceAddr, aclDataType::ACL_FLOAT, &v);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
+    printf("Created v tensor: %p, dtype=%d, shape=[%ld,%ld]\n", v, ACL_FLOAT, shape[0], shape[1]);
+    fflush(stdout);
     
     ret = CreateAclTensor(gradHostData, shape, &gradDeviceAddr, aclDataType::ACL_FLOAT, &grad);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
+    printf("Created grad tensor: %p, dtype=%d, shape=[%ld,%ld]\n", grad, ACL_FLOAT, shape[0], shape[1]);
+    fflush(stdout);
     
-    ret = CreateAclTensor(stepHostData, {1}, &stepDeviceAddr, aclDataType::ACL_INT64, &step);
+    ret = CreateAclTensor(stepHostData, {1}, &stepDeviceAddr, aclDataType::ACL_FLOAT, &step);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
+    printf("Created step tensor: %p, dtype=%d, shape=[1]\n", step, ACL_FLOAT);
+    fflush(stdout);
+    
+    // max_grad_norm 仅在 amsgrad=true 时创建
+    bool amsgrad = false;
+    if (amsgrad) {
+        // 创建 max_grad_norm tensor
+        std::vector<float> maxGradNormHostData = {0.0, 0.0, 0.0, 0.0};
+        ret = CreateAclTensor(maxGradNormHostData, shape, &maxGradNormDeviceAddr, aclDataType::ACL_FLOAT, &maxGradNorm);
+        CHECK_RET(ret == ACL_SUCCESS, return ret);
+    }
     
     // 3. 定义超参数
     double lr = 0.001;
@@ -158,29 +222,56 @@ int main()
     double beta2 = 0.999;
     double weight_decay = 0.01;
     double epsilon = 1e-8;
-    bool amsgrad = false;
     bool maximize = false;
+    
+    // 打印参数信息
+    printf("\n========== Parameters ==========\n");
+    printf("[DEBUG] lr=%f\n", lr);
+    printf("[DEBUG] beta1=%f\n", beta1);
+    printf("[DEBUG] beta2=%f\n", beta2);
+    printf("[DEBUG] weight_decay=%f\n", weight_decay);
+    printf("[DEBUG] epsilon=%f\n", epsilon);
+    printf("[DEBUG] amsgrad=%d\n", amsgrad);
+    printf("[DEBUG] maximize=%d\n", maximize);
+    printf("================================\n\n");
+    fflush(stdout);
     
     // 4. 调用CANN算子库API
     uint64_t workspaceSize = 0;
-    aclOpExecutor* executor;
+    aclOpExecutor* executor = nullptr;  // 必须初始化为 nullptr
+    
+    // 打印 tensor 信息
+    printf("\n========== Tensor Info ==========\n");
+    PrintTensorInfo("var", var);
+    PrintTensorInfo("m", m);
+    PrintTensorInfo("v", v);
+    PrintTensorInfo("grad", grad);
+    PrintTensorInfo("step", step);
+    PrintTensorInfo("maxGradNorm", maxGradNorm);
+    printf("==================================\n\n");
+    fflush(stdout);
+    
+    printf("DEBUG: var=%p, m=%p, v=%p, grad=%p, step=%p, maxGradNorm=%p\n", 
+           (void*)var, (void*)m, (void*)v, (void*)grad, (void*)step, (void*)maxGradNorm);
     
     // 调用aclnnMyApplyAdamWV2第一段接口
-    std::cout << "Calling aclnnMyApplyAdamWV2GetWorkspaceSize..." << std::endl;
+    printf("Calling aclnnMyApplyAdamWV2GetWorkspaceSize...\n");
     ret = aclnnMyApplyAdamWV2GetWorkspaceSize(
         var, m, v, grad, step, maxGradNorm,
         lr, beta1, beta2, weight_decay, epsilon, amsgrad, maximize,
         &workspaceSize, &executor);
+    printf("After GetWorkspaceSize, ret=%d, workspaceSize=%lu, executor=%p\n", ret, workspaceSize, (void*)executor);
     if (ret != ACL_SUCCESS) {
-        std::cout << "aclnnMyApplyAdamWV2GetWorkspaceSize failed. ERROR: " << ret << std::endl;
+        printf("aclnnMyApplyAdamWV2GetWorkspaceSize failed. ERROR: %d\n", ret);
         // Try to get more error info
         const char* errorMsg = aclGetRecentErrMsg();
         if (errorMsg) {
-            std::cout << "Error message: " << errorMsg << std::endl;
+            printf("Error message: %s\n", errorMsg);
         }
         return ret;
     }
-    std::cout << "GetWorkspaceSize succeeded, workspaceSize=" << workspaceSize << std::endl;
+    printf("GetWorkspaceSize succeeded, workspaceSize=%lu\n", workspaceSize);
+    fflush(stdout);
     
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
