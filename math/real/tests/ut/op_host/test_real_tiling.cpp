@@ -26,13 +26,14 @@ class RealTiling : public testing::Test {
 };
 
 struct RealCompileInfo {
-    uint32_t coreNum = 0;
+    int32_t totalCoreNum = 30;
     uint64_t ubSizePlatForm = 0;
+    optiling::NpuArch npuArch = optiling::NpuArch::DAV_2201;
 };
 
 // Test case for complex32 -> float16
 TEST_F(RealTiling, test_real_complex32) {
-    RealCompileInfo compileInfo = {64, 262144};
+    RealCompileInfo compileInfo = {8, 262144};
     gert::TilingContextPara tilingContextPara(
         "Real",
         {
@@ -43,14 +44,15 @@ TEST_F(RealTiling, test_real_complex32) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 1; // COMPLEX32_MODE
-    string expectTilingData = "256 256 0 1 256 0 8 256 256 ";
-    std::vector<size_t> expectWorkspaces = {};
+    // totalLength=256, tileLength=32, realCoreNum=8, numPerCore=32, formerNum=7, tailNum=32, formerLength=32, tailLength=32, tilingKey=1
+    string expectTilingData = "256 32 8 32 7 32 32 32 1 ";
+    std::vector<size_t> expectWorkspaces = {32};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 // Test case for complex64 -> float
 TEST_F(RealTiling, test_real_complex64) {
-    RealCompileInfo compileInfo = {64, 262144};
+    RealCompileInfo compileInfo = {8, 262144};
     gert::TilingContextPara tilingContextPara(
         "Real",
         {
@@ -61,14 +63,14 @@ TEST_F(RealTiling, test_real_complex64) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 2; // COMPLEX64_MODE
-    string expectTilingData = "256 256 0 1 256 0 8 256 256 ";
-    std::vector<size_t> expectWorkspaces = {};
+    string expectTilingData = "256 32 8 32 7 32 32 32 2 ";
+    std::vector<size_t> expectWorkspaces = {32};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 // Test case for float16 -> float16 (identity)
 TEST_F(RealTiling, test_real_float16) {
-    RealCompileInfo compileInfo = {64, 262144};
+    RealCompileInfo compileInfo = {8, 262144};
     gert::TilingContextPara tilingContextPara(
         "Real",
         {
@@ -79,14 +81,14 @@ TEST_F(RealTiling, test_real_float16) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 4; // FLOAT16_MODE
-    string expectTilingData = "256 256 0 1 256 0 8 256 256 ";
-    std::vector<size_t> expectWorkspaces = {};
+    string expectTilingData = "256 32 8 32 7 32 32 32 4 ";
+    std::vector<size_t> expectWorkspaces = {32};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 // Test case for float -> float (identity)
 TEST_F(RealTiling, test_real_float) {
-    RealCompileInfo compileInfo = {64, 262144};
+    RealCompileInfo compileInfo = {8, 262144};
     gert::TilingContextPara tilingContextPara(
         "Real",
         {
@@ -97,14 +99,14 @@ TEST_F(RealTiling, test_real_float) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 5; // FLOAT_MODE
-    string expectTilingData = "256 256 0 1 256 0 8 256 256 ";
-    std::vector<size_t> expectWorkspaces = {};
+    string expectTilingData = "256 32 8 32 7 32 32 32 5 ";
+    std::vector<size_t> expectWorkspaces = {32};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 // Test case with larger shape (multi-core scenario)
 TEST_F(RealTiling, test_real_complex64_large) {
-    RealCompileInfo compileInfo = {64, 262144};
+    RealCompileInfo compileInfo = {8, 262144};
     gert::TilingContextPara tilingContextPara(
         "Real",
         {
@@ -115,15 +117,15 @@ TEST_F(RealTiling, test_real_complex64_large) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 2; // COMPLEX64_MODE
-    // For large shape, expect multiple cores to be used
-    string expectTilingData = "16384 2048 8 7 2048 0 8 16384 2048 ";
-    std::vector<size_t> expectWorkspaces = {};
+    // totalLength=16384, tileLength=2048, realCoreNum=8, numPerCore=2048, formerNum=7, tailNum=2048, formerLength=2048, tailLength=2048, tilingKey=2
+    string expectTilingData = "16384 2048 8 2048 7 2048 2048 2048 2 ";
+    std::vector<size_t> expectWorkspaces = {32};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
 // Test case for small shape
 TEST_F(RealTiling, test_real_complex32_small) {
-    RealCompileInfo compileInfo = {64, 262144};
+    RealCompileInfo compileInfo = {8, 262144};
     gert::TilingContextPara tilingContextPara(
         "Real",
         {
@@ -134,7 +136,8 @@ TEST_F(RealTiling, test_real_complex32_small) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 1; // COMPLEX32_MODE
-    string expectTilingData = "16 16 0 1 16 0 8 16 16 ";
-    std::vector<size_t> expectWorkspaces = {};
+    // totalLength=16, tileLength=8, realCoreNum=8, numPerCore=2, formerNum=7, tailNum=2, formerLength=2, tailLength=2, tilingKey=1
+    string expectTilingData = "16 8 8 2 7 2 2 2 1 ";
+    std::vector<size_t> expectWorkspaces = {32};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
