@@ -25,8 +25,6 @@ namespace optiling {
 using namespace Ops::Math::OpTiling;
 
 constexpr int32_t BLOCK_SIZE = 32;
-constexpr int64_t MATRIX_SIZE = 256;
-constexpr int32_t OUT_SIZE = 16 * 1024;
 constexpr int32_t WORK_SPACE_SIZE = 32;
 
 class RealMemBaseTilingClass : public TilingBaseClass
@@ -112,15 +110,6 @@ inline static int64_t CalcAlignNumPerCore(const ge::DataType outputDtype, const 
         (typeSize <= 0),
         OP_LOGE(context->GetNodeName(), "Tiling4Real typeSize is invalid %d, please check.", typeSize), return -1);
     return BLOCK_SIZE / typeSize;
-}
-
-inline static int64_t CalcMaxOutNum(const ge::DataType outDataType, const gert::TilingContext* context)
-{
-    int32_t outTypeSize = ge::GetSizeByDataType(outDataType);
-    OP_CHECK_IF(
-        (outTypeSize <= 0),
-        OP_LOGE(context->GetNodeName(), "Tiling4Real outTypeSize is invalid %d, please check."), return -1);
-    return OUT_SIZE / outTypeSize;
 }
 
 inline static ge::graphStatus SetTilingTilingKeyForReal(
