@@ -24,6 +24,7 @@ operator_group_1:
   - arg_min_with_value
   - assign_add
   - assign_sub
+  - atan
   - axpy
   - axpy_v2
   - bias_add
@@ -47,6 +48,7 @@ operator_group_1:
   - dot
   - dynamic_partition
   - equal
+  - erf
   - exp
   - expand
   - exp_segsum_grad
