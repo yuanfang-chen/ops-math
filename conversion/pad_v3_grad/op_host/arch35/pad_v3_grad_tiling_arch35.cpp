@@ -135,15 +135,15 @@ ge::graphStatus PadV3GradACTiling::ComputeAfterPaddingsAndStrides()
     outShapeSize_ = 1UL;
     for (int64_t i = dimNum_ - 1; i >= 0; --i) 
     {
-        // 校验是否会出现pad为负且比inshape大的情况，为0时会走simt
+        // 校验是否会出现pad为负且比inshape大的情况
 
-        // if (static_cast<int64_t>(tilingData_->inShape[i]) + tilingData_->leftPad[i] < 0 ||
-        //     static_cast<int64_t>(tilingData_->inShape[i]) + tilingData_->rightPad[i] < 0 ||
-        //     static_cast<int64_t>(tilingData_->inShape[i]) + tilingData_->leftPad[i] + tilingData_->rightPad[i] < 0)
-        // {
-        //     OP_LOGE(context_, "outShape length must be non-negative.");
-        //     return ge::GRAPH_FAILED;
-        // }
+        if (static_cast<int64_t>(tilingData_->inShape[i]) - tilingData_->leftPad[i] < 0 ||
+            static_cast<int64_t>(tilingData_->inShape[i]) - tilingData_->rightPad[i] < 0 ||
+            static_cast<int64_t>(tilingData_->inShape[i]) - tilingData_->leftPad[i] - tilingData_->rightPad[i] < 0)
+        {
+            OP_LOGE(context_, "outShape length must be non-negative.");
+            return ge::GRAPH_FAILED;
+        }
 
         // compute shape after padding
         tilingData_->outShape[i] = tilingData_->inShape[i] - tilingData_->leftPad[i] - tilingData_->rightPad[i];
@@ -159,33 +159,33 @@ ge::graphStatus PadV3GradACTiling::ComputeAfterPaddingsAndStrides()
 
 ge::graphStatus PadV3GradACTiling::CheckModeInputParam(int64_t inShapeV, int64_t padFront, int64_t padBack)
 {
-    int64_t leftsubin = padFront - inShapeV;
-    int64_t rightsubin = padBack - inShapeV;
-    leftsubin += rightsubin;  // for unused error
-    // if (padMode_ == ModeNum::REFLECT && (0 < (leftsubin + 1) || 0 < (rightsubin + 1))) {
-    //     OP_LOGE(
-    //         context_, "reflect mode padFront:%ld and padBack:%ld cannot be bigger than inShape - 1, inShape:%ld.",
-    //         padFront, padBack, inShapeV);
-    //     return ge::GRAPH_FAILED;
-    // }
-    // if (padMode_ == ModeNum::SYMMETRIC && (0 < leftsubin || 0 < rightsubin)) {
-    //     OP_LOGE(
-    //         context_, "symmetric mode padFront:%ld and padBack:%ld cannot be bigger than inShape:%ld.", padFront,
-    //         padBack, inShapeV);
-    //     return ge::GRAPH_FAILED;
-    // }
+    int64_t outShapeV = inShapeV - padFront - padBack;
+    int64_t leftsubin = padFront - outShapeV;
+    int64_t rightsubin = padBack - outShapeV;
+    if (padMode_ == ModeNum::REFLECT && (0 < (leftsubin + 1) || 0 < (rightsubin + 1))) {
+        OP_LOGE(
+            context_, "reflect mode padFront:%ld and padBack:%ld cannot be bigger than InferredOutShape - 1, InferredOutShape:%ld.",
+            padFront, padBack, outShapeV);
+        return ge::GRAPH_FAILED;
+    }
+    if (padMode_ == ModeNum::SYMMETRIC && (0 < leftsubin || 0 < rightsubin)) {
+        OP_LOGE(
+            context_, "symmetric mode padFront:%ld and padBack:%ld cannot be bigger than InferredOutShape:%ld.", padFront,
+            padBack, outShapeV);
+        return ge::GRAPH_FAILED;
+    }
 
-    // if (padMode_ == ModeNum::CIRCULAR && (0 < leftsubin || 0 < rightsubin)) {
-    //     OP_LOGE(
-    //         context_, "circular mode padFront:%ld and padBack:%ld cannot be bigger than inShape:%ld.", padFront,
-    //         padBack, inShapeV);
-    //     return ge::GRAPH_FAILED;
-    // }
+    if (padMode_ == ModeNum::CIRCULAR && (0 < leftsubin || 0 < rightsubin)) {
+        OP_LOGE(
+            context_, "circular mode padFront:%ld and padBack:%ld cannot be bigger than InferredOutShape:%ld.", padFront,
+            padBack, outShapeV);
+        return ge::GRAPH_FAILED;
+    }
 
-    // if (padMode_ == ModeNum::EDGE && inShapeV == 0 && (padFront != 0 || padBack != 0)) {
-    //     OP_LOGE(context_, "When inShape == 0, edge mode padFront:%ld and padBack:%ld must be 0.", padFront, padBack);
-    //     return ge::GRAPH_FAILED;
-    // }
+    if (padMode_ == ModeNum::EDGE && outShapeV == 0 && (padFront != 0 || padBack != 0)) {
+        OP_LOGE(context_, "When InferredOutShape == 0, edge mode padFront:%ld and padBack:%ld must be 0.", padFront, padBack);
+        return ge::GRAPH_FAILED;
+    }
 
     return ge::GRAPH_SUCCESS;
 }
@@ -486,8 +486,8 @@ ge::graphStatus PadV3GradACTiling::Init()
     OP_LOGD(context_,
         "platform info is coreNum_ = %u, ubSize_ = %lu, blockSize_ = %lu, vectorSize_ = %lu, cacheLineSize_ = %u",
         coreNum_, ubSize_, blockSize_, vectorSize_, cacheLineSize_);
-    // tilingData_ = context_->GetTilingData<PadV3GradACTilingData>();
-    // OP_CHECK_IF(tilingData_ == nullptr, OP_LOGE(context_, "get tilingdata ptr failed"), return ge::GRAPH_FAILED);
+    tilingData_ = context_->GetTilingData<PadV3GradACTilingData>();
+    OP_CHECK_IF(tilingData_ == nullptr, OP_LOGE(context_, "get tilingdata ptr failed"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
