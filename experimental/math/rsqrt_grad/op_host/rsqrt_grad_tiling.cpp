@@ -27,7 +27,8 @@ namespace optiling {
 
 using namespace Ops::Math::OpTiling;
 
-#define UB_NUM_FLOAT_INT32 6U
+#define UB_NUM_INT32 2U
+#define UB_NUM_FLOAT 6U
 #define UB_NUM_INT8 24U
 #define UB_NUM_FLOAT16_BF16 10U
 constexpr uint32_t BUFFER_NUM = 2;
@@ -91,8 +92,10 @@ static ge::graphStatus GetShapeAttrsInfo(
         ubDataNumber = UB_NUM_INT8;
     } else if ((context->GetInputDesc(0)->GetDataType() == ge::DT_BF16) || (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT16)) {
         ubDataNumber = UB_NUM_FLOAT16_BF16;
+    } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT32) {
+        ubDataNumber = UB_NUM_INT32;
     } else {
-        ubDataNumber = UB_NUM_FLOAT_INT32;
+        ubDataNumber = UB_NUM_FLOAT;
     }
     //std::cout << "ubDataNumber:" << ubDataNumber << std::endl;
     if (ubDataNumber == 0 || BLOCK_SIZE == 0) {
