@@ -73,7 +73,8 @@ static ge::graphStatus CalcRealTilingParam(
     int64_t numOfPerCore = tilingParam.totalLength;
     int64_t usedCoreNum = 1;
     if (tilingParam.totalLength > CORE_MINEST_NUM) {
-        numOfPerCore = Align128CeilSize((tilingParam.totalLength + tilingParam.totalCoreNum - 1) / tilingParam.totalCoreNum);
+        numOfPerCore =
+            Align128CeilSize((tilingParam.totalLength + tilingParam.totalCoreNum - 1) / tilingParam.totalCoreNum);
         OP_CHECK_IF(
             numOfPerCore == 0, OP_LOGE(context->GetNodeName(), "numOfPerCore should not be zero."),
             return ge::GRAPH_FAILED);
@@ -113,10 +114,13 @@ static ge::graphStatus CalcRealTilingParam(
     tilingParam.tailOfTailCore = tailOfTailCore;
 
     OP_LOGD(context->GetNodeName(),
-        "CalcRealTilingParam: totalLength=%ld, totalCoreNum=%ld, totalUbSize=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld, numOfPerCore=%ld, loopOfPerCore=%ld, perOfPerCore=%ld, tailOfPerCore=%ld, numOfTailCore=%ld, loopOfTailCore=%ld, perOfTailCore=%ld, tailOfTailCore=%ld",
-        tilingParam.totalLength, tilingParam.totalCoreNum, tilingParam.totalUbSize, tilingParam.usedCoreNum, tilingParam.ubOneLoopNum,
-        tilingParam.numOfPerCore, tilingParam.loopOfPerCore, tilingParam.perOfPerCore, tilingParam.tailOfPerCore,
-        tilingParam.numOfTailCore, tilingParam.loopOfTailCore, tilingParam.perOfTailCore, tilingParam.tailOfTailCore);
+        "CalcRealTilingParam: totalLength=%ld, totalCoreNum=%ld, totalUbSize=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld,
+         numOfPerCore=%ld, loopOfPerCore=%ld, perOfPerCore=%ld, tailOfPerCore=%ld, numOfTailCore=%ld,
+         loopOfTailCore=%ld, perOfTailCore=%ld, tailOfTailCore=%ld",
+        tilingParam.totalLength, tilingParam.totalCoreNum, tilingParam.totalUbSize, tilingParam.usedCoreNum,
+        tilingParam.ubOneLoopNum, tilingParam.numOfPerCore, tilingParam.loopOfPerCore, tilingParam.perOfPerCore,
+        tilingParam.tailOfPerCore, tilingParam.numOfTailCore, tilingParam.loopOfTailCore, tilingParam.perOfTailCore,
+        tilingParam.tailOfTailCore);
 
     return ge::GRAPH_SUCCESS;
 }
