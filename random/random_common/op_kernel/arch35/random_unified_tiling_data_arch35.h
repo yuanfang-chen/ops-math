@@ -25,10 +25,11 @@ public:
     int64_t singleBufferSize = 0;
     uint32_t key[2] = {0};
     uint32_t counter[4] = {0};
-    int64_t outputSize = 0;
+    int64_t outputSize = 1;
     int64_t probTensorSize = 0;
     int64_t sharedTmpBufSize = 0;
     float keepProb = 0;
+    uint32_t israndom = 0;
 
     std::ostringstream DumpTilingInfo() {
         std::ostringstream info;
@@ -43,6 +44,7 @@ public:
         info << " probTensorSize: " << probTensorSize;
         info << " sharedTmpBufSize: " << sharedTmpBufSize;
         info << " keepProb: " << keepProb;
+        info << " israndom: " << israndom;
 
         return info;
     }
