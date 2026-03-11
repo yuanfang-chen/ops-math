@@ -28,7 +28,7 @@ constexpr static int32_t INDEX_INPUT_X = 0;
 constexpr static int32_t INDEX_OUTPUT_Y = 0;
 constexpr static size_t WORKSPACE_COUNT = 1;
 constexpr static int64_t RESERVED_UB_SIZE = 1024;
-constexpr static int64_t COMPLEX_COEFFICIENT = 2;  // complex has 2 components (real + imag)
+constexpr static int64_t COMPLEX_COEFFICIENT = 3;
 constexpr static int64_t DB_FLAG = 2;
 
 static inline int64_t Align128CeilSize(int64_t value)
