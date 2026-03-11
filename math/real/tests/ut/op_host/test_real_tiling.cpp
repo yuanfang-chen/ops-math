@@ -44,10 +44,6 @@ TEST_F(RealTiling, test_real_complex32) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 1; // COMPLEX32_MODE
-    // totalLength=256, numOfPerCore=128 (aligned), usedCoreNum=2
-    // ubNum=(262144-1024)/2/2=65536, ubOneLoopNum=32768
-    // perOfPerCore=128, loopOfPerCore=1, tailOfPerCore=0
-    // numOfTailCore=128, perOfTailCore=128, loopOfTailCore=1, tailOfTailCore=0
     string expectTilingData = "8 262144 256 2 32768 128 1 128 0 128 1 128 0 1 ";
     std::vector<size_t> expectWorkspaces = {16777216}; // RESERVED_WORKSPACE = 16MB
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
@@ -66,10 +62,6 @@ TEST_F(RealTiling, test_real_complex64) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 2; // COMPLEX64_MODE
-    // totalLength=256, numOfPerCore=128 (aligned), usedCoreNum=2
-    // ubNum=(262144-1024)/4/2=32768, ubOneLoopNum=32768
-    // perOfPerCore=128, loopOfPerCore=1, tailOfPerCore=0
-    // numOfTailCore=128, perOfTailCore=128, loopOfTailCore=1, tailOfTailCore=0
     string expectTilingData = "8 262144 256 2 32768 128 1 128 0 128 1 128 0 2 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
@@ -88,10 +80,6 @@ TEST_F(RealTiling, test_real_float16) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 4; // FLOAT16_MODE
-    // totalLength=256, numOfPerCore=128 (aligned), usedCoreNum=2
-    // ubNum=(262144-1024)/2/1=130560, ubOneLoopNum=130560 (aligned to 128)
-    // perOfPerCore=128, loopOfPerCore=1, tailOfPerCore=0
-    // numOfTailCore=128, perOfTailCore=128, loopOfTailCore=1, tailOfTailCore=0
     string expectTilingData = "8 262144 256 2 130560 128 1 128 0 128 1 128 0 4 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
@@ -110,10 +98,6 @@ TEST_F(RealTiling, test_real_float) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 5; // FLOAT_MODE
-    // totalLength=256, numOfPerCore=128 (aligned), usedCoreNum=2
-    // ubNum=(262144-1024)/4/1=65280, ubOneLoopNum=65280 (aligned to 128)
-    // perOfPerCore=128, loopOfPerCore=1, tailOfPerCore=0
-    // numOfTailCore=128, perOfTailCore=128, loopOfTailCore=1, tailOfTailCore=0
     string expectTilingData = "8 262144 256 2 65280 128 1 128 0 128 1 128 0 5 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
@@ -132,10 +116,6 @@ TEST_F(RealTiling, test_real_complex64_large) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 2; // COMPLEX64_MODE
-    // totalLength=16384, numOfPerCore=2048 (aligned), usedCoreNum=8
-    // ubNum=(262144-1024)/4/2=32768, ubOneLoopNum=32768
-    // perOfPerCore=2048, loopOfPerCore=1, tailOfPerCore=0
-    // numOfTailCore=2048, perOfTailCore=2048, loopOfTailCore=1, tailOfTailCore=0
     string expectTilingData = "8 262144 16384 8 32768 2048 1 2048 0 2048 1 2048 0 2 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
@@ -154,10 +134,6 @@ TEST_F(RealTiling, test_real_complex32_small) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 1; // COMPLEX32_MODE
-    // totalLength=16, usedCoreNum=1 (since < CORE_MINEST_NUM), numOfPerCore=16, numOfTailCore=16
-    // ubNum=(262144-1024)/2/2=65536, ubOneLoopNum=65536
-    // perOfPerCore=16, loopOfPerCore=1, tailOfPerCore=0
-    // numOfTailCore=16, perOfTailCore=16, loopOfTailCore=1, tailOfTailCore=0
     string expectTilingData = "8 262144 16 1 65536 16 1 16 0 16 1 16 0 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
