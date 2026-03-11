@@ -3,7 +3,7 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
@@ -44,9 +44,11 @@ TEST_F(RealTiling, test_real_complex32) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 1; // COMPLEX32_MODE
-    // totalLength=256, tileLength=32, realCoreNum=8, numPerCore=32, formerNum=7, tailNum=32, formerLength=32, tailLength=32, tilingKey=1
-    string expectTilingData = "256 32 8 32 7 32 32 32 1 ";
-    std::vector<size_t> expectWorkspaces = {32};
+    // New tiling format with aligned parameters
+    // totalLength=256, usedCoreNum=8, numOfPerCore=256 (aligned), numOfTailCore=32
+    // ubOneLoopNum, loopOfPerCore, perOfPerCore, tailOfPerCore, loopOfTailCore, perOfTailCore, tailOfTailCore
+    string expectTilingData = "8 262144 256 8 256 256 1 256 0 32 1 32 0 1 ";
+    std::vector<size_t> expectWorkspaces = {16777216}; // RESERVED_WORKSPACE = 16MB
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -63,8 +65,8 @@ TEST_F(RealTiling, test_real_complex64) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 2; // COMPLEX64_MODE
-    string expectTilingData = "256 32 8 32 7 32 32 32 2 ";
-    std::vector<size_t> expectWorkspaces = {32};
+    string expectTilingData = "8 262144 256 8 256 256 1 256 0 32 1 32 0 2 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -81,8 +83,8 @@ TEST_F(RealTiling, test_real_float16) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 4; // FLOAT16_MODE
-    string expectTilingData = "256 32 8 32 7 32 32 32 4 ";
-    std::vector<size_t> expectWorkspaces = {32};
+    string expectTilingData = "8 262144 256 8 256 256 1 256 0 32 1 32 0 4 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -99,8 +101,8 @@ TEST_F(RealTiling, test_real_float) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 5; // FLOAT_MODE
-    string expectTilingData = "256 32 8 32 7 32 32 32 5 ";
-    std::vector<size_t> expectWorkspaces = {32};
+    string expectTilingData = "8 262144 256 8 256 256 1 256 0 32 1 32 0 5 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -117,9 +119,9 @@ TEST_F(RealTiling, test_real_complex64_large) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 2; // COMPLEX64_MODE
-    // totalLength=16384, tileLength=2048, realCoreNum=8, numPerCore=2048, formerNum=7, tailNum=2048, formerLength=2048, tailLength=2048, tilingKey=2
-    string expectTilingData = "16384 2048 8 2048 7 2048 2048 2048 2 ";
-    std::vector<size_t> expectWorkspaces = {32};
+    // totalLength=16384, usedCoreNum=8, numOfPerCore=2048 (aligned), numOfTailCore=2048
+    string expectTilingData = "8 262144 16384 8 2048 2048 1 2048 0 2048 1 2048 0 2 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -136,8 +138,8 @@ TEST_F(RealTiling, test_real_complex32_small) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 1; // COMPLEX32_MODE
-    // totalLength=16, tileLength=8, realCoreNum=8, numPerCore=2, formerNum=7, tailNum=2, formerLength=2, tailLength=2, tilingKey=1
-    string expectTilingData = "16 8 8 2 7 2 2 2 1 ";
-    std::vector<size_t> expectWorkspaces = {32};
+    // totalLength=16, usedCoreNum=1 (since < CORE_MINEST_NUM), numOfPerCore=16, numOfTailCore=16
+    string expectTilingData = "8 262144 16 1 16 16 1 16 0 16 1 16 0 1 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

@@ -3,7 +3,7 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
@@ -74,16 +74,21 @@ TEST_F(real_test, test_case_complex32) {
         return;
     }
 
-    // Prepare tiling data
+    // Prepare tiling data with new structure
     RealTilingData tilingData;
+    tilingData.totalCoreNum = 1;
+    tilingData.totalUbSize = 262144;
     tilingData.totalLength = totalLength;
-    tilingData.tileLength = totalLength;
-    tilingData.realCoreNum = 1;
-    tilingData.numPerCore = totalLength;
-    tilingData.formerNum = 0;
-    tilingData.tailNum = 1;
-    tilingData.formerLength = totalLength;
-    tilingData.tailLength = totalLength;
+    tilingData.usedCoreNum = 1;
+    tilingData.ubOneLoopNum = 8;
+    tilingData.numOfPerCore = totalLength;
+    tilingData.loopOfPerCore = 1;
+    tilingData.perOfPerCore = totalLength;
+    tilingData.tailOfPerCore = totalLength;
+    tilingData.numOfTailCore = totalLength;
+    tilingData.loopOfTailCore = 1;
+    tilingData.perOfTailCore = totalLength;
+    tilingData.tailOfTailCore = totalLength;
     tilingData.tilingKey = 1;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
@@ -157,16 +162,21 @@ TEST_F(real_test, test_case_complex64) {
         return;
     }
 
-    // Prepare tiling data
+    // Prepare tiling data with new structure
     RealTilingData tilingData;
+    tilingData.totalCoreNum = 1;
+    tilingData.totalUbSize = 262144;
     tilingData.totalLength = totalLength;
-    tilingData.tileLength = totalLength;
-    tilingData.realCoreNum = 1;
-    tilingData.numPerCore = totalLength;
-    tilingData.formerNum = 0;
-    tilingData.tailNum = 1;
-    tilingData.formerLength = totalLength;
-    tilingData.tailLength = totalLength;
+    tilingData.usedCoreNum = 1;
+    tilingData.ubOneLoopNum = 8;
+    tilingData.numOfPerCore = totalLength;
+    tilingData.loopOfPerCore = 1;
+    tilingData.perOfPerCore = totalLength;
+    tilingData.tailOfPerCore = totalLength;
+    tilingData.numOfTailCore = totalLength;
+    tilingData.loopOfTailCore = 1;
+    tilingData.perOfTailCore = totalLength;
+    tilingData.tailOfTailCore = totalLength;
     tilingData.tilingKey = 2;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
@@ -239,16 +249,21 @@ TEST_F(real_test, test_case_float16) {
         return;
     }
 
-    // Prepare tiling data
+    // Prepare tiling data with new structure
     RealTilingData tilingData;
+    tilingData.totalCoreNum = 1;
+    tilingData.totalUbSize = 262144;
     tilingData.totalLength = totalLength;
-    tilingData.tileLength = totalLength;
-    tilingData.realCoreNum = 1;
-    tilingData.numPerCore = totalLength;
-    tilingData.formerNum = 0;
-    tilingData.tailNum = 1;
-    tilingData.formerLength = totalLength;
-    tilingData.tailLength = totalLength;
+    tilingData.usedCoreNum = 1;
+    tilingData.ubOneLoopNum = 8;
+    tilingData.numOfPerCore = totalLength;
+    tilingData.loopOfPerCore = 1;
+    tilingData.perOfPerCore = totalLength;
+    tilingData.tailOfPerCore = totalLength;
+    tilingData.numOfTailCore = totalLength;
+    tilingData.loopOfTailCore = 1;
+    tilingData.perOfTailCore = totalLength;
+    tilingData.tailOfTailCore = totalLength;
     tilingData.tilingKey = 4;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
@@ -321,16 +336,21 @@ TEST_F(real_test, test_case_float) {
         return;
     }
 
-    // Prepare tiling data
+    // Prepare tiling data with new structure
     RealTilingData tilingData;
+    tilingData.totalCoreNum = 1;
+    tilingData.totalUbSize = 262144;
     tilingData.totalLength = totalLength;
-    tilingData.tileLength = totalLength;
-    tilingData.realCoreNum = 1;
-    tilingData.numPerCore = totalLength;
-    tilingData.formerNum = 0;
-    tilingData.tailNum = 1;
-    tilingData.formerLength = totalLength;
-    tilingData.tailLength = totalLength;
+    tilingData.usedCoreNum = 1;
+    tilingData.ubOneLoopNum = 8;
+    tilingData.numOfPerCore = totalLength;
+    tilingData.loopOfPerCore = 1;
+    tilingData.perOfPerCore = totalLength;
+    tilingData.tailOfPerCore = totalLength;
+    tilingData.numOfTailCore = totalLength;
+    tilingData.loopOfTailCore = 1;
+    tilingData.perOfTailCore = totalLength;
+    tilingData.tailOfTailCore = totalLength;
     tilingData.tilingKey = 5;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
@@ -403,16 +423,21 @@ TEST_F(real_test, test_case_large_complex64) {
         return;
     }
 
-    // Prepare tiling data with multi-core
+    // Prepare tiling data with multi-core (new structure)
     RealTilingData tilingData;
+    tilingData.totalCoreNum = 8;
+    tilingData.totalUbSize = 262144;
     tilingData.totalLength = totalLength;
-    tilingData.tileLength = 512;
-    tilingData.realCoreNum = 3;
-    tilingData.numPerCore = 512;
-    tilingData.formerNum = 2;
-    tilingData.tailNum = 0;
-    tilingData.formerLength = 512;
-    tilingData.tailLength = 0;
+    tilingData.usedCoreNum = 8;
+    tilingData.ubOneLoopNum = 512;
+    tilingData.numOfPerCore = 512;
+    tilingData.loopOfPerCore = 1;
+    tilingData.perOfPerCore = 512;
+    tilingData.tailOfPerCore = 512;
+    tilingData.numOfTailCore = 0;
+    tilingData.loopOfTailCore = 0;
+    tilingData.perOfTailCore = 0;
+    tilingData.tailOfTailCore = 0;
     tilingData.tilingKey = 2;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);

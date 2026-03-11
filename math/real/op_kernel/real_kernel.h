@@ -13,11 +13,12 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
+#include "real_tiling_data.h"
 
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
-constexpr int32_t COEFFICIENT = 2;
+constexpr int32_t COMPLEX_COEFFICIENT = 2;
 
 namespace RealNs {
 
@@ -43,8 +44,10 @@ private:
     const RealTilingData* __restrict tilingDataInClass = nullptr;
     uint32_t blockIdx = 0;
     uint32_t blockLength = 0;
-    uint32_t formerLength = 0;
-    uint32_t tileLength = 0;
+    uint32_t blockOffset = 0;
+    uint32_t perOfCore = 0;
+    uint32_t loopOfCore = 0;
+    uint32_t tailOfCore = 0;
     uint32_t totalLength = 0;
 };
 
@@ -55,13 +58,13 @@ __aicore__ inline void RealKernel<T>::ExtractRealPart(LocalTensor<T>& dst, Local
     constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
     GatherMaskParams params;
     uint64_t rsvdCnt = 0;
-    uint32_t mask = count * COEFFICIENT;
+    uint32_t mask = count * COMPLEX_COEFFICIENT;
     params.repeatTimes = 1;
     GatherMask(dst, src, GATHER_MASK_MODE_ONE, true, mask, params, rsvdCnt);
     PipeBarrier<PIPE_V>();
 #else
     for (uint32_t i = 0; i < count; i++) {
-        dst.SetValue(i, src.GetValue(i * COEFFICIENT));
+        dst.SetValue(i, src.GetValue(i * COMPLEX_COEFFICIENT));
     }
 #endif
 }
@@ -72,35 +75,43 @@ __aicore__ inline void RealKernel<T>::Init(GM_ADDR x, GM_ADDR y, const RealTilin
     tilingDataInClass = tilingData;
     pipe_ = pipeIn;
     blockIdx = GetBlockIdx();
-    blockLength = (blockIdx == tilingDataInClass->formerNum - 1) ?
-        tilingDataInClass->tailLength : tilingDataInClass->formerLength;
-    formerLength = tilingDataInClass->formerLength;
-    tileLength = tilingDataInClass->tileLength;
-    totalLength = tilingDataInClass->totalLength;
+    totalLength = tilingDataInClass->get_totalLength();
 
-    uint32_t blockOffset = blockIdx * formerLength;
-    xGm.SetGlobalBuffer((__gm__ T*)x, totalLength);
+    // Determine block parameters based on whether this is a tail core
+    if (blockIdx < tilingDataInClass->get_usedCoreNum() - 1) {
+        // Non-tail core
+        blockLength = tilingDataInClass->get_numOfPerCore();
+        perOfCore = tilingDataInClass->get_perOfPerCore();
+        loopOfCore = tilingDataInClass->get_loopOfPerCore();
+        tailOfCore = tilingDataInClass->get_tailOfPerCore();
+        blockOffset = blockIdx * blockLength;
+    } else {
+        // Tail core
+        blockLength = tilingDataInClass->get_numOfTailCore();
+        perOfCore = tilingDataInClass->get_perOfTailCore();
+        loopOfCore = tilingDataInClass->get_loopOfTailCore();
+        tailOfCore = tilingDataInClass->get_tailOfTailCore();
+        blockOffset = blockIdx * tilingDataInClass->get_numOfPerCore();
+    }
+
+    xGm.SetGlobalBuffer((__gm__ T*)x, totalLength * COMPLEX_COEFFICIENT);
     yGm.SetGlobalBuffer((__gm__ T*)y, totalLength);
 }
 
 template <typename T>
 __aicore__ inline void RealKernel<T>::ProcessComplexTiling()
 {
-    uint32_t blockOffset = blockIdx * formerLength;
-    uint32_t processTileLength = (tileLength > 0 && tileLength < blockLength) ? tileLength : blockLength;
+    pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
+    pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
 
-    pipe_->InitBuffer(inQueue, BUFFER_NUM, processTileLength * sizeof(T) * COEFFICIENT);
-    pipe_->InitBuffer(outQueue, BUFFER_NUM, processTileLength * sizeof(T));
-
-    uint32_t remaining = blockLength;
     uint32_t currentOffset = 0;
 
-    while (remaining > 0) {
-        uint32_t currentTileLength = (remaining > processTileLength) ? processTileLength : remaining;
-        uint32_t complexTileLength = currentTileLength * COEFFICIENT;
+    for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
+        uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
+        uint32_t complexTileLength = currentTileLength * COMPLEX_COEFFICIENT;
 
         LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
-        DataCopy(xLocal, xGm[blockOffset * COEFFICIENT + currentOffset * COEFFICIENT], complexTileLength);
+        DataCopy(xLocal, xGm[blockOffset * COMPLEX_COEFFICIENT + currentOffset * COMPLEX_COEFFICIENT], complexTileLength);
         inQueue.EnQue(xLocal);
 
         LocalTensor<T> input = inQueue.DeQue<T>();
@@ -114,15 +125,12 @@ __aicore__ inline void RealKernel<T>::ProcessComplexTiling()
         outQueue.FreeTensor(output);
 
         currentOffset += currentTileLength;
-        remaining -= currentTileLength;
     }
 }
 
 template <typename T>
 __aicore__ inline void RealKernel<T>::ProcessRealIdentity()
 {
-    uint32_t blockOffset = blockIdx * formerLength;
-
     TBuf<TPosition::VECCALC> ubBuf;
     pipe_->InitBuffer(ubBuf, blockLength * sizeof(T));
 
