@@ -39,7 +39,7 @@ private:
     TPipe* pipe_;
     TQue<QuePosition::VECIN, DEPTH_NUM> inQueue;
     TQue<QuePosition::VECOUT, DEPTH_NUM> outQueue;
-    GlobalTensor<S> xGm;
+    GlobalTensor<T> xGm;
     GlobalTensor<T> yGm;
     const RealTilingData* __restrict tilingDataInClass = nullptr;
     uint32_t blockIdx = 0;
