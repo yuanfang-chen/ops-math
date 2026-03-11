@@ -115,8 +115,8 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
         // return ge::GRAPH_SUCCESS;
         auto shapeDesc = ctx->GetRequiredInputDesc(IN_SHAPE_IDX);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, shapeDesc);
-        inputDtype_ = shapeDesc->GetDataType();
-        bufNum = inputDtype_ * BUFFER_NUM * EXIST_NODE_NUM
+        auto inputDtype_ = shapeDesc->GetDataType();
+        bufNum = inputDtype_ * BUFFER_NUM * EXIST_NODE_NUM;
         return ge::GRAPH_SUCCESS;
     };
 
@@ -125,7 +125,7 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
     return config;
 }
 
-StatelessDropOutGenMaskTiling::StatelessDropOutGenMaskTiling(gert::TilingContext* ctx) : RandomTilingArch35(context, BuildOpConfig()){}
+StatelessDropOutGenMaskTiling::StatelessDropOutGenMaskTiling(gert::TilingContext* context) : RandomTilingArch35(context, BuildOpConfig()){}
 
 static ge::graphStatus TilingPrepare4StatelessDropOutGenMaskTiling(gert::TilingParseContext* context)
 {
