@@ -13,7 +13,6 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "real_tiling_data.h"
 
 using namespace AscendC;
 
