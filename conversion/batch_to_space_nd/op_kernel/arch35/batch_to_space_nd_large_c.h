@@ -20,7 +20,7 @@
 #include "op_kernel/platform_util.h"
 #include "batch_to_space_nd_tiling_data.h"
 
-namespace B2S {
+namespace B2SND {
 template <typename T>
 class BatchToSpaceLargeC {
 private:
@@ -56,28 +56,10 @@ public:
     {
         blockIdx_ = GetBlockIdx();
         tdPtr_ = tilingData;
-        rank_ = tdPtr_->input.rank; // N` + M + C
-        uint64_t inShapeSize = 1UL;
-        uint64_t outShapeSize = 1UL;
-        for (int64_t i = rank_ - 1; i >= 0; --i) {
-            // compute in stride
-            inStride_[i] = inShapeSize;
-            inShapeSize *= tilingData_->input.inShape[i];
-            // compute out stride
-            outStride_[i] = outShapeSize;
-            outShapeSize *= tilingData_->input.outShape[i];
-        }
-
+        rank_ = tdPtr_->input.rank;  // N` + M + C
         blockShapeSize_ = rank_ - 2; // M
-        for (uint8_t i = 0; i < blockShapeSize_; i++) {
-            blockShapeProduct_ *= tdPtr_->input.blockShape[i];
-        }
-
         ubAxis_ = tdPtr_->ubAxis;
         ubFactor_ = tdPtr_->ubFactor;
-
-        // 按需拷贝数组：blockShape和crops
-        // CopyArray(tdPtr_->crops, crops, MAX_DIMS_NUM - 1);
 
         inputGm_.SetGlobalBuffer((__gm__ T*)x);
         outputGm_.SetGlobalBuffer((__gm__ T*)y);
@@ -100,6 +82,21 @@ public:
             return;
         }
 
+        uint64_t inShapeSize = 1UL;
+        uint64_t outShapeSize = 1UL;
+        for (int64_t i = rank_ - 1; i >= 0; --i) {
+            // compute in stride
+            inStride_[i] = inShapeSize;
+            inShapeSize *= tilingData_->input.inShape[i];
+            // compute out stride
+            outStride_[i] = outShapeSize;
+            outShapeSize *= tilingData_->input.outShape[i];
+        }
+
+        for (uint8_t i = 0; i < blockShapeSize_; i++) {
+            blockShapeProduct_ *= tdPtr_->input.blockShape[i];
+        }
+
         uint32_t endIdx = (blockIdx_ + 1L) * tdPtr_->perCoreCount;
         endIdx = endIdx < tdPtr_->totalCount ? endIdx : tdPtr_->totalCount;
 
@@ -109,17 +106,14 @@ public:
             uint64_t outIndex[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
             uint64_t inIndex[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
 
-            CalculateOutIndex(idx);
+            CalculateOutIndex(idx, outIndex);
 
             uint32_t ubAxisOutCopyNum =
                 (outIndex[ubAxis_] + ubFactor_ > tdPtr_->input.outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
             uint32_t ubAxisInCopyNum = ubAxisOutCopyNum;
 
-            // 计算inIndex
-            Conver2InIndex(outIndex, inIndex);
-
             // CopyIn
-            CopyIn(inIndex, ubAxisInCopyNum);
+            CopyIn(outIndex, inIndex, ubAxisInCopyNum);
 
             // CopyOut
             CopyOut(outIndex, ubAxisOutCopyNum);
@@ -127,7 +121,7 @@ public:
     }
 
 private:
-    __aicore__ inline void CalculateOutIndex(uint32_t curIdx)
+    __aicore__ inline void CalculateOutIndex(uint32_t curIdx, uint64_t* outIndex)
     {
         for (uint8_t i = ubAxis_; i >= 0; i--) {
             uint64_t factor = tdPtr_->input.outShape[i];
@@ -145,15 +139,16 @@ private:
 
     __aicore__ inline void Conver2InIndex(uint64_t* outIndex, uint64_t* inIndex)
     {
-        // get outIdx
-        uint64_t outIdx = 0;
-        for (uint32_t i = 0; i < rank_; i++) {
-            uint64_t revertOutIndex = outIndex[i]; // outIndex后面用，别直接修改
-            if (i != 0) {
-                revertOutIndex += tdPtr_->input.crops[i - 1][0];
-            }
-            outIdx += revertOutIndex * tdPtr_->input.outStride[i];
-        }
+        // // get outIdx
+        // uint64_t outIdx = 0;
+        // for (uint32_t i = 0; i < rank_; i++) {
+        //     uint64_t revertOutIndex = outIndex[i]; // outIndex后面用，别直接修改
+        //     if (i != 0) {
+        //         revertOutIndex += tdPtr_->input.crops[i - 1][0];
+        //     }
+        //     outIdx += revertOutIndex * tdPtr_->input.outStride[i];
+        // }
+
         // transalate  outIndex to inIndex
         // compute inIndex[1..M] and blockOffset
         uint64_t blockOffset = 0;
@@ -170,23 +165,26 @@ private:
         inIndex[rank_ - 1] = outIndex[rank_ - 1];
     }
 
-    __aicore__ inline void CopyIn(const uint64_t* inIndex, uint32_t ubAxisInCopyNum)
+    __aicore__ inline void CopyIn(const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
     {
         // 计算本次要拷贝的C（假设为NDHWC，blockShape最大为3）
         if (ubAxis_ == rank_ - 1) { // 切C
             // C轴被切分
-            DoCopyInAxisC(inIndex, ubAxisInCopyNum);
+            DoCopyInAxisC(outIndex, inIndex, ubAxisInCopyNum);
         } else if (ubAxis_ == rank_ - 2) { // 切w
-            // 拷贝ubFactor或ubTailFactor个C，即 outIndex、outIndex[-2]+1...outIndex[-2]+factor-1
+            // 拷贝ubAxisInCopyNum个C，即 outIndex、outIndex[-2]+1...outIndex[-2]+ubAxisInCopyNum-1
+            DoCopyInAxisW(outIndex, inIndex, ubAxisInCopyNum);
         } else if (ubAxis_ == rank_ - 3) { // 切H
-            //
+            DoCopyInAxisH(outIndex, inIndex, ubAxisInCopyNum);
         } else if (ubAxis_ == rank_ - 4) { // 切D
             //
         }
     }
 
-    __aicore__ inline void DoCopyInAxisC(const uint64_t* inIndex, uint32_t ubAxisInCopyNum)
+    __aicore__ inline void DoCopyInAxisC(const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
     {
+        Conver2InIndex(outIndex, inIndex);
+
         LocalTensor<T> inLocal = inQue_.AllocTensor<T>();
 
         uint64_t inAddr = 0;
@@ -202,6 +200,24 @@ private:
         DataCopyPad(inLocal, input_[inAddr], copyInParams, padParams);
 
         inQue_.EnQue(inLocal);
+    }
+
+    __aicore__ inline void DoCopyInAxisW(const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
+    {
+        for (uint32_t i = 0; i < ubAxisInCopyNum; i++) {
+            uint64_t outIndexW[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
+            uint64_t inIndexW[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
+            CopyArray(outIndex, outIndexW, MAX_DIMS_NUM);
+            outIndexW[rank_ - 2] += 1;
+            Conver2InIndex(outIndexW, inIndexW);
+
+            // copy every?
+        }
+    }
+
+    __aicore__ inline void DoCopyInAxisH(const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
+    {
+        //
     }
 
     __aicore__ inline void CopyOut(const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
@@ -226,6 +242,6 @@ private:
         outQue_.FreeTensor(outLocal);
     }
 };
-} // namespace B2S
+} // namespace B2SND
 
 #endif // BATCH_TO_SPACE_LARGEC_H
