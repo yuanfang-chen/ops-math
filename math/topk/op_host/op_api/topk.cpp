@@ -31,6 +31,7 @@ OP_TYPE_REGISTER(TopK);
 
 const int64_t MAX_AICORE_CALC_INPUTSIZE = 32768;
 const int64_t MAX_AICORE_CALC_DIM = 8;
+const int64_t MAX_AICORE_CALC_REG_BASE_INT64_DIM = 15;
 const int64_t MAX_K = 16;
 
 constexpr int64_t TWO_THOUSAND = 2000;
@@ -50,15 +51,16 @@ static const std::initializer_list<op::DataType> FUTURE_DTYPE_SUPPORT_LIST = {
 static bool IsAiCoreSupport(const aclTensor* self, int64_t k)
 {
     SocVersion version = GetCurrentPlatformInfo().GetSocVersion();
-    // 在1980上，需要判断inputsize和k的大小，因为在k较小时，aicpu性能比aicore更好；但1971无此场景；
-    if (version == SocVersion::ASCEND910) {
+    // 在1980/1982上，需要判断inputsize和k的大小，因为在k较小时，aicpu性能比aicore更好；但1971无此场景；
+    if (version == SocVersion::ASCEND910 || IsRegBase() && self->GetDataType() == op::DataType::DT_INT64) {
         auto inputShape = self->GetViewShape();
         int64_t tmpDim = static_cast<int64_t>(inputShape.GetDimNum());
         int64_t inputSize = 1;
         for (int64_t i = 0; i < tmpDim; i++) {
             inputSize *= inputShape.GetDim(i);
         }
-        if (inputSize > MAX_AICORE_CALC_INPUTSIZE && k < MAX_AICORE_CALC_DIM) {
+        int64_t maxK = version == SocVersion::ASCEND910 ? MAX_AICORE_CALC_DIM : MAX_AICORE_CALC_REG_BASE_INT64_DIM;
+        if (inputSize > MAX_AICORE_CALC_INPUTSIZE && k < maxK) {
             return false;
         }
     }

@@ -31,6 +31,9 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
 static const int64_t DATA_LIMIT = 100000;
 static const int64_t AXIS_LIMIT = 8;
 
+constexpr int64_t MAX_AICORE_CALC_INPUTSIZE = 32768;
+constexpr int64_t MAX_AICORE_CALC_REG_BASE_INT64_DIM = 15;
+
 // 根据排序轴的数据量大小判断是否支持aicore
 static bool SocSupportDimSize(const aclTensor *self)
 {
@@ -71,6 +74,18 @@ static bool SocSupportDtype(const aclTensor *self)
 static bool IsAiCoreSupport(const aclTensor *self, bool stable, bool descending)
 {
     if (IsRegBase()){
+        // 在1982的int64场景上，需要判断inputsize和k的大小，因为在k较小时，aicpu性能比aicore更好；
+        if (self->GetDataType() == op::DataType::DT_INT64) {
+            auto inputShape = self->GetViewShape();
+            int64_t tmpDim = static_cast<int64_t>(inputShape.GetDimNum());
+            int64_t inputSize = 1;
+            for (int64_t i = 0; i < tmpDim; i++) {
+                inputSize *= inputShape.GetDim(i);
+            }
+            if (inputSize > MAX_AICORE_CALC_INPUTSIZE && k < MAX_AICORE_CALC_REG_BASE_INT64_DIM) {
+                return false;
+            }
+        }
         return true;
     } else if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND310B && stable && !descending) {
         return false;
