@@ -93,7 +93,11 @@ __aicore__ inline void RealKernel<T>::Init(GM_ADDR x, GM_ADDR y, const RealTilin
         blockOffset = blockIdx * tilingDataInClass->get_numOfPerCore();
     }
 
-    xGm.SetGlobalBuffer((__gm__ T*)x, totalLength * COMPLEX_COEFFICIENT);
+    // For complex types (COMPLEX32_MODE=1, COMPLEX64_MODE=2), input has 2x elements
+    // For real types (FLOAT16_MODE=4, FLOAT_MODE=5), input is same as output
+    int64_t tilingKey = tilingDataInClass->get_tilingKey();
+    uint32_t inputLength = (tilingKey == 1 || tilingKey == 2) ? (totalLength * COMPLEX_COEFFICIENT) : totalLength;
+    xGm.SetGlobalBuffer((__gm__ T*)x, inputLength);
     yGm.SetGlobalBuffer((__gm__ T*)y, totalLength);
 }
 
