@@ -113,9 +113,9 @@ static ge::graphStatus CalcRealTilingParam(
     tilingParam.tailOfTailCore = tailOfTailCore;
 
     OP_LOGD(context->GetNodeName(),
-        "CalcRealTilingParam: totalLength=%ld, totalCoreNum=%ld, totalUbSize=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld,
-         numOfPerCore=%ld, loopOfPerCore=%ld, perOfPerCore=%ld, tailOfPerCore=%ld, numOfTailCore=%ld,
-         loopOfTailCore=%ld, perOfTailCore=%ld, tailOfTailCore=%ld",
+        "CalcRealTilingParam: totalLength=%ld, totalCoreNum=%ld, totalUbSize=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld, "
+        "numOfPerCore=%ld, loopOfPerCore=%ld, perOfPerCore=%ld, tailOfPerCore=%ld, numOfTailCore=%ld, "
+        "loopOfTailCore=%ld, perOfTailCore=%ld, tailOfTailCore=%ld",
         tilingParam.totalLength, tilingParam.totalCoreNum, tilingParam.totalUbSize, tilingParam.usedCoreNum,
         tilingParam.ubOneLoopNum, tilingParam.numOfPerCore, tilingParam.loopOfPerCore, tilingParam.perOfPerCore,
         tilingParam.tailOfPerCore, tilingParam.numOfTailCore, tilingParam.loopOfTailCore, tilingParam.perOfTailCore,
