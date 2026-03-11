@@ -8,7 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include <cstdio>
 #include "aclnn_normal_out.h"
 #include "math/add/op_api/add.h"
 #include "math/mul/op_api/mul.h"
@@ -245,28 +244,7 @@ aclnnStatus CommonLogicGeneralNormal(
         addOut = l0op::Add(mulOutCast, meanCast, uniqueExecutor.get());
     } else {
         // 调用normal_算子kernel function(AI Core算子)
-        fprintf(stderr, "[DEBUG Common] entering V3 path, self=%p, mean=%p, std=%p\n",
-                (void*)self, (void*)mean, (void*)std);
-        auto selfShape = self->GetViewShape();
-        auto meanShape = mean->GetViewShape();
-        auto stdShape = std->GetViewShape();
-        fprintf(stderr, "[DEBUG Common] self dtype=%d, shape dimNum=%zu\n",
-                (int)self->GetDataType(), selfShape.GetDimNum());
-        for (size_t i = 0; i < selfShape.GetDimNum(); i++) {
-            fprintf(stderr, "[DEBUG Common] self shape[%zu]=%ld\n", i, selfShape.GetDim(i));
-        }
-        fprintf(stderr, "[DEBUG Common] mean dtype=%d, shape dimNum=%zu\n",
-                (int)mean->GetDataType(), meanShape.GetDimNum());
-        for (size_t i = 0; i < meanShape.GetDimNum(); i++) {
-            fprintf(stderr, "[DEBUG Common] mean shape[%zu]=%ld\n", i, meanShape.GetDim(i));
-        }
-        fprintf(stderr, "[DEBUG Common] std dtype=%d, shape dimNum=%zu\n",
-                (int)std->GetDataType(), stdShape.GetDimNum());
-        for (size_t i = 0; i < stdShape.GetDimNum(); i++) {
-            fprintf(stderr, "[DEBUG Common] std shape[%zu]=%ld\n", i, stdShape.GetDim(i));
-        }
         addOut = l0op::StatelessRandomNormalV3(self, keyArr, counterArr, algTensor, mean, std, uniqueExecutor.get());
-        fprintf(stderr, "[DEBUG Common] V3 returned addOut=%p\n", (void*)addOut);
     }
     CHECK_RET(addOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // 固定写法，将计算结果转换成输出self的数据类型
