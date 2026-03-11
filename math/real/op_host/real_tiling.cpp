@@ -67,7 +67,7 @@ static ge::graphStatus CheckDtypeIsValid(
 static ge::graphStatus CalcRealTilingParam(
     const gert::TilingContext* context, RealTilingParam& tilingParam, ge::DataType outputDtype)
 {
-    OP_LOGD("[CalcRealTilingParam]", "TilingReal Enter CalcRealTilingParam function.");
+    OP_LOGD(context->GetNodeName(), "TilingReal Enter CalcRealTilingParam function.");
 
     // 分核
     int64_t numOfPerCore = tilingParam.totalLength;
