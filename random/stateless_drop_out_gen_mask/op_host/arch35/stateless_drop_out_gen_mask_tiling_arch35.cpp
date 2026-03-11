@@ -109,9 +109,14 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
     };
 
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
-        auto outDesc = ctx->GetOutputDesc(0);
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, outDesc);
-        bufNum = sizeof(uint32_t) + sizeof(float) * BUFFER_NUM + sizeof(uint8_t) * BUFFER_NUM;
+        // auto outDesc = ctx->GetOutputDesc(0);
+        // OP_CHECK_NULL_WITH_CONTEXT(ctx, outDesc);
+        // bufNum = sizeof(uint32_t) + sizeof(float) * BUFFER_NUM + sizeof(uint8_t) * BUFFER_NUM;
+        // return ge::GRAPH_SUCCESS;
+        auto shapeDesc = ctx->GetRequiredInputDesc(IN_SHAPE_IDX);
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, shapeDesc);
+        inputDtype_ = shapeDesc->GetDataType();
+        bufNum = inputDtype_ * BUFFER_NUM * EXIST_NODE_NUM
         return ge::GRAPH_SUCCESS;
     };
 
