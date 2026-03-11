@@ -9,11 +9,11 @@
  */
 
 #include <type_traits>
-#include "arch35/batch_to_space_n_d_tiling_data.h"
-#include "arch35/batch_to_space_n_d_tiling_key.h"
-#include "arch35/batch_to_space_n_d_simt.h"
-#include "arch35/batch_to_space_n_d_large_c.h"
-#include "arch35/batch_to_space_n_d_small_c.h"
+#include "arch35/batch_to_space_nd_tiling_data.h"
+#include "arch35/batch_to_space_nd_tiling_key.h"
+#include "arch35/batch_to_space_nd_simt.h"
+#include "arch35/batch_to_space_nd_large_c.h"
+#include "arch35/batch_to_space_nd_small_c.h"
 
 using namespace AscendC;
 using namespace B2S;
