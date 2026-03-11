@@ -33,8 +33,9 @@ private:
     TQue<QuePosition::VECOUT, 1> outQue_;
 
     uint32_t blockIdx_{0};
-    uint8_t rank_{0};
-    uint8_t blockShapeSize_{0};
+    uint32_t rank_{0};
+    uint32_t blockShapeSize_{0};
+    uint64_t blockShapeProduct_{1};
     uint8_t ubAxis_{0};
     uint32_t ubFactor_{0};
 
@@ -54,6 +55,10 @@ public:
         tdPtr_ = tilingData;
         rank_ = tdPtr_->input.rank;  // N` + M + C
         blockShapeSize_ = rank_ - 2; // M
+        for (uint8_t i = 0; i < blockShapeSize_; i++) {
+            blockShapeProduct_ *= tdPtr_->input.blockShape[i];
+        }
+
         ubAxis_ = tdPtr_->ubAxis;
         ubFactor_ = tdPtr_->ubFactor;
 
@@ -135,12 +140,7 @@ private:
             outIdx += revertOutIndex * tdPtr_->input.outStride[i];
         }
         // transalate  outIndex to inIndex
-        uint64_t bss = 1;
-        for (uint8_t i = 0; i < blockShapeSize_; i++) {
-            bss *= tdPtr_->input.blockShape[i];
-        }
-
-        // compuute inIndex[1..M] and blockOffset
+        // compute inIndex[1..M] and blockOffset
         uint64_t blockOffset = 0;
         for (uint8_t i = 0; i < blockShapeSize_; i++) {
             uint64_t u = outIndex[i + 1] + tdPtr_->input.crops[i][0];
@@ -150,9 +150,20 @@ private:
             blockOffset = blockOffset * b + t;
         }
         // N
-        inIndex[0] = outIndex[0] * bss + blockOffset;
+        inIndex[0] = outIndex[0] * blockShapeProduct_ + blockOffset;
         // C
         inIndex[rank_ - 1] = outIndex[rank_ - 1];
+
+        // 计算本次要拷贝的C（假设为NDHWC，blockShape最大为3）
+        if (ubAxis_ == rank_ - 1) { // 切C
+            // C轴被切分
+        } else if (ubAxis_ == rank_ - 2) { // 切w
+            // 拷贝ubFactor或ubTailFactor个C，即 outIndex、outIndex[-2]+1...outIndex[-2]+factor-1
+        } else if (ubAxis_ == rank_ - 3) { // 切H
+            //
+        } else if (ubAxis_ == rank_ - 4) { // 切D
+            //
+        }
     }
 
     __aicore__ inline void CopyIn(const uint64_t* inIndex)
