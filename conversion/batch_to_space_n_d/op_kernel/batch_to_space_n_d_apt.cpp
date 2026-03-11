@@ -70,7 +70,7 @@ __aicore__ inline void BatchToSpaceND4SmallC(
 }
 
 template <uint8_t mode, bool IsBigShape>
-__global__ __aicore__ void batch_to_space_n_d(
+__global__ __aicore__ void batch_to_space_nd(
     GM_ADDR x, GM_ADDR block_shape, GM_ADDR crops, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
@@ -80,11 +80,11 @@ __global__ __aicore__ void batch_to_space_n_d(
         BatchToSpaceND4Simt<IsBigShape>(x, block_shape, crops, y, workspace, tiling);
         return;
     }
-    if constexpr (format == TPL_MODE_LARGE_C) {
+    if constexpr (mode == TPL_MODE_LARGE_C) {
         BatchToSpaceND4LargeC(x, block_shape, crops, y, workspace, tiling);
         return;
     }
-    if constexpr (format == TPL_MODE_SMALL_C) {
+    if constexpr (mode == TPL_MODE_SMALL_C) {
         BatchToSpaceND4SmallC(x, block_shape, crops, y, workspace, tiling);
         return;
     }
