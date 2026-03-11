@@ -45,7 +45,7 @@ private:
     const RealTilingData* __restrict tilingDataInClass = nullptr;
     uint32_t blockIdx = 0;
     uint32_t blockLength = 0;
-    uint32_t blockOffset = 0;
+    uint64_t blockOffset = 0;  // Changed to uint64_t to prevent overflow for large tensors
     uint32_t perOfCore = 0;
     uint32_t loopOfCore = 0;
     uint32_t tailOfCore = 0;
@@ -98,7 +98,10 @@ __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTi
     if constexpr (IsSameType<S, T>::value) {
         xGm.SetGlobalBuffer((__gm__ S*)x + blockOffset, blockLength);
     } else {
-        xGm.SetGlobalBuffer((__gm__ T*)x + (blockOffset * COMPLEX_COEFFICIENT), blockLength * COMPLEX_COEFFICIENT);
+        // Cast to uint64_t to prevent overflow when blockOffset > 2^31
+        uint64_t complexOffset = blockOffset * COMPLEX_COEFFICIENT;
+        uint64_t complexLength = static_cast<uint64_t>(blockLength) * COMPLEX_COEFFICIENT;
+        xGm.SetGlobalBuffer((__gm__ T*)x + complexOffset, complexLength);
     }
     yGm.SetGlobalBuffer((__gm__ T*)y + blockOffset, blockLength);
 }
