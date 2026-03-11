@@ -31,7 +31,7 @@ extern "C" __global__ __aicore__ void slice(
     GM_ADDR x, GM_ADDR offsets, GM_ADDR size, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    REGISTER_TILING_DEFAULT(SliceFakeTilingData);
+    REGISTER_NONE_TILING;
     TPipe pipe;
     if (TILING_KEY_IS(SLICE_KEY_MOVE_ALIGN)) {
         GET_TILING_DATA_WITH_STRUCT(SliceMoveAlignTilingData, tilingData, tiling);
@@ -48,9 +48,7 @@ extern "C" __global__ __aicore__ void slice(
     } else if (TILING_KEY_IS(SLICE_KEY_MOVE_ALIGN_TWO_DIM)) {
         GET_TILING_DATA_WITH_STRUCT(SliceMoveAlignLast2DimTilingData, tilingData, tiling);
         SliceMoveAlignTwoDimProcess(x, offsets, size, y, &tilingData, &pipe);
-    } else if (TILING_KEY_IS(SLICE_KEY_SIMT)) {
-        // 空tenseor处理
-    } else if (TILING_KEY_IS(SLICE_KEY_MOVE_ALIGN_GATHER)) {
+    }  else if (TILING_KEY_IS(SLICE_KEY_MOVE_ALIGN_GATHER)) {
         GET_TILING_DATA_WITH_STRUCT(SliceMoveAlignGatherTilingData, tilingData, tiling);
         SliceMoveAlignGatherProcess(x, offsets, size, y, &tilingData, &pipe);
     } else if (TILING_KEY_IS(SLICE_KEY_MOVE_UNALIGN_GATHER)) {
