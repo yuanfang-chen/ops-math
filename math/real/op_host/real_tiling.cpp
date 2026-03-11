@@ -288,7 +288,7 @@ ge::graphStatus RealMemBaseTilingClass::PostTiling()
     rawTilingDataPtr->SetDataSize(tilingData_.GetDataSize());
 
     context_->SetBlockDim(tilingData_.get_usedCoreNum());
-    context_->SetTilingKey(GetTilingKey());
+    context_->SetTilingKey(tilingData_.get_tilingKey());
 
     OP_LOGD(
         context_->GetNodeName(), "tilingData is tilingKey:%ld, usedCoreNum:%ld, numOfPerCore:%ld, numOfTailCore:%ld",
