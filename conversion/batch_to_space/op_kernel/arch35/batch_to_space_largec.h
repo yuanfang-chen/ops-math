@@ -92,8 +92,6 @@ public:
                 (outIndex[ubAxis_] + ubFactor_ > tdPtr_->outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
 
             // 计算inIndex
-            RevertCrops(outIndex);
-
             Conver2InIndex(outIndex, inIndex);
 
             // CopyIn
@@ -120,17 +118,21 @@ private:
             }
         }
     }
-    __aicore__ inline void RevertCrops(uint64_t* outIndex)
-    {
-        for (uint32_t i = 0; i < MAX_DIMS_NUM - 1; i++) {
-            outIndex[i + 1] += tdPtr_->crops[i][0];
-        }
-    }
 
     __aicore__ inline void Conver2InIndex(uint64_t* outIndex, uint64_t* inIndex)
     {
-        //
+        // get outIdx
+        uint64_t outIdx = 0;
+        for (uint32_t i = 0; i < tdPtr_->rank; i++) {
+            uint64_t revertOutIndex = outIndex[i]; // outIndex后面用，别直接修改
+            if (i != 0) {
+                revertOutIndex += tdPtr_->crops[i - 1][0];
+            }
+            outIdx += revertOutIndex * tdPtr_->outStride[i];
+        }
+        // transalate  outIdx to inIdx
     }
+
     __aicore__ inline void CopyIn(const uint64_t* inIndex)
     {
         //
