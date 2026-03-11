@@ -150,8 +150,8 @@ __aicore__ inline void RealKernel<S, T>::ProcessRealIdentity()
         static_cast<uint16_t>(1), static_cast<uint32_t>(blockLength * sizeof(T)), static_cast<uint32_t>(0),
         static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
     DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-    DataCopyPad(xLocal, xGm[blockOffset], copyParams, padParams);
-    DataCopyPad(yGm[blockOffset], xLocal, copyParams);
+    DataCopyPad(xLocal, xGm[0], copyParams, padParams);
+    DataCopyPad(yGm[0], xLocal, copyParams);
 }
 
 template <typename S, typename T>
