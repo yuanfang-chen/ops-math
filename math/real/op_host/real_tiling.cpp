@@ -291,9 +291,15 @@ ge::graphStatus RealMemBaseTilingClass::PostTiling()
     context_->SetTilingKey(tilingData_.get_tilingKey());
 
     OP_LOGD(
-        context_->GetNodeName(), "tilingData is tilingKey:%ld, usedCoreNum:%ld, numOfPerCore:%ld, numOfTailCore:%ld",
-        tilingData_.get_tilingKey(), tilingData_.get_usedCoreNum(), tilingData_.get_numOfPerCore(),
-        tilingData_.get_numOfTailCore());
+        context_->GetNodeName(),
+        "tilingData: totalLength=%ld, totalCoreNum=%ld, totalUbSize=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld, "
+        "numOfPerCore=%ld, loopOfPerCore=%ld, perOfPerCore=%ld, tailOfPerCore=%ld, "
+        "numOfTailCore=%ld, loopOfTailCore=%ld, perOfTailCore=%ld, tailOfTailCore=%ld, tilingKey=%ld",
+        tilingData_.get_totalLength(), tilingData_.get_totalCoreNum(), tilingData_.get_totalUbSize(),
+        tilingData_.get_usedCoreNum(), tilingData_.get_ubOneLoopNum(),
+        tilingData_.get_numOfPerCore(), tilingData_.get_loopOfPerCore(), tilingData_.get_perOfPerCore(),
+        tilingData_.get_tailOfPerCore(), tilingData_.get_numOfTailCore(), tilingData_.get_loopOfTailCore(),
+        tilingData_.get_perOfTailCore(), tilingData_.get_tailOfTailCore(), tilingData_.get_tilingKey());
 
     return ge::GRAPH_SUCCESS;
 }
