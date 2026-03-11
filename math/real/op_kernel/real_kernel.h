@@ -18,10 +18,11 @@ using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
 constexpr int32_t COMPLEX_COEFFICIENT = 2;
+constexpr int32_t DEPTH_NUM = 1;
 
 namespace RealNs {
 
-template <typename T>
+template <typename S, typename T>
 class RealKernel
 {
 public:
@@ -36,9 +37,9 @@ private:
 
 private:
     TPipe* pipe_;
-    TQue<QuePosition::VECIN, BUFFER_NUM> inQueue;
-    TQue<QuePosition::VECOUT, BUFFER_NUM> outQueue;
-    GlobalTensor<T> xGm;
+    TQue<QuePosition::VECIN, DEPTH_NUM> inQueue;
+    TQue<QuePosition::VECOUT, DEPTH_NUM> outQueue;
+    GlobalTensor<S> xGm;
     GlobalTensor<T> yGm;
     const RealTilingData* __restrict tilingDataInClass = nullptr;
     uint32_t blockIdx = 0;
@@ -50,8 +51,8 @@ private:
     uint32_t totalLength = 0;
 };
 
-template <typename T>
-__aicore__ inline void RealKernel<T>::ExtractRealPart(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count)
+template <typename S, typename T>
+__aicore__ inline void RealKernel<S, T>::ExtractRealPart(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count)
 {
 #if (__CCE_AICORE__ >= 200)
     constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
@@ -68,8 +69,8 @@ __aicore__ inline void RealKernel<T>::ExtractRealPart(LocalTensor<T>& dst, Local
 #endif
 }
 
-template <typename T>
-__aicore__ inline void RealKernel<T>::Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData, TPipe* pipeIn)
+template <typename S, typename T>
+__aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData, TPipe* pipeIn)
 {
     tilingDataInClass = tilingData;
     pipe_ = pipeIn;
@@ -93,16 +94,16 @@ __aicore__ inline void RealKernel<T>::Init(GM_ADDR x, GM_ADDR y, const RealTilin
         blockOffset = blockIdx * tilingDataInClass->numOfPerCore;
     }
 
-    // For complex types (COMPLEX32_MODE=1, COMPLEX64_MODE=2), input has 2x elements
-    // For real types (FLOAT16_MODE=4, FLOAT_MODE=5), input is same as output
-    int64_t tilingKey = tilingDataInClass->tilingKey;
-    uint32_t inputLength = (tilingKey == 1 || tilingKey == 2) ? (totalLength * COMPLEX_COEFFICIENT) : totalLength;
-    xGm.SetGlobalBuffer((__gm__ T*)x, inputLength);
-    yGm.SetGlobalBuffer((__gm__ T*)y, totalLength);
+    if constexpr (IsSameType<S, T>::value) {
+        xGm.SetGlobalBuffer((__gm__ S*)x + blockOffset, blockLength);
+    } else {
+        xGm.SetGlobalBuffer((__gm__ T*)x + (blockOffset * COMPLEX_COEFFICIENT), blockLength * COMPLEX_COEFFICIENT);
+    }
+    yGm.SetGlobalBuffer((__gm__ T*)y + blockOffset, blockLength);
 }
 
-template <typename T>
-__aicore__ inline void RealKernel<T>::ProcessComplexTiling()
+template <typename S, typename T>
+__aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 {
     pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
     pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
@@ -114,7 +115,10 @@ __aicore__ inline void RealKernel<T>::ProcessComplexTiling()
         uint32_t complexTileLength = currentTileLength * COMPLEX_COEFFICIENT;
 
         LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
-        DataCopy(xLocal, xGm[blockOffset * COMPLEX_COEFFICIENT + currentOffset * COMPLEX_COEFFICIENT], complexTileLength);
+        DataCopyExtParams copyParamsX{
+            static_cast<uint16_t>(complexTileLength), static_cast<uint32_t>(sizeof(T)), static_cast<uint32_t>(0),
+            static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+        DataCopyPad(xLocal, xGm[blockOffset * COMPLEX_COEFFICIENT + currentOffset * COMPLEX_COEFFICIENT], copyParamsX);
         inQueue.EnQue(xLocal);
 
         LocalTensor<T> input = inQueue.DeQue<T>();
@@ -124,41 +128,38 @@ __aicore__ inline void RealKernel<T>::ProcessComplexTiling()
         inQueue.FreeTensor(input);
 
         LocalTensor<T> output = outQueue.DeQue<T>();
-        DataCopy(yGm[blockOffset + currentOffset], output, currentTileLength);
+        DataCopyExtParams copyParamsY{
+            static_cast<uint16_t>(currentTileLength), static_cast<uint32_t>(sizeof(T)), static_cast<uint32_t>(0),
+            static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+        DataCopyPad(yGm[blockOffset + currentOffset], output, copyParamsY);
         outQueue.FreeTensor(output);
 
         currentOffset += currentTileLength;
     }
 }
 
-template <typename T>
-__aicore__ inline void RealKernel<T>::ProcessRealIdentity()
+template <typename S, typename T>
+__aicore__ inline void RealKernel<S, T>::ProcessRealIdentity()
 {
     TBuf<TPosition::VECCALC> ubBuf;
-    pipe_->InitBuffer(ubBuf, blockLength * sizeof(T));
+    pipe_->InitBuffer(ubBuf, blockLength * sizeof(T) * BUFFER_NUM);
 
     LocalTensor<T> xLocal = ubBuf.Get<T>();
-    DataCopy(xLocal, xGm[blockOffset], blockLength);
-    DataCopy(yGm[blockOffset], xLocal, blockLength);
+    DataCopyExtParams copyParams{
+        static_cast<uint16_t>(blockLength), static_cast<uint32_t>(sizeof(T)), static_cast<uint32_t>(0),
+        static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+    DataCopyPad(xLocal, xGm[blockOffset], copyParams);
+    DataCopyPad(yGm[blockOffset], xLocal, copyParams);
 }
 
-template <typename T>
-__aicore__ inline void RealKernel<T>::Process()
+template <typename S, typename T>
+__aicore__ inline void RealKernel<S, T>::Process()
 {
-    ProcessComplexTiling();
-}
-
-// Specialization for real types (identity operation)
-template <>
-__aicore__ inline void RealKernel<half>::Process()
-{
-    ProcessRealIdentity();
-}
-
-template <>
-__aicore__ inline void RealKernel<float>::Process()
-{
-    ProcessRealIdentity();
+    if constexpr (IsSameType<S, T>::value) {
+        ProcessRealIdentity();
+    } else {
+        ProcessComplexTiling();
+    }
 }
 
 } // namespace RealNs

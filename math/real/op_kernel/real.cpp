@@ -41,19 +41,19 @@ extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspa
 
     TPipe pipe;
     if (TILING_KEY_IS(COMPLEX32_MODE)) {
-        RealKernel<half> op;
+        RealKernel<DTYPE_X, half> op;
         op.Init(x, y, tilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(COMPLEX64_MODE)) {
-        RealKernel<float> op;
+        RealKernel<DTYPE_X, float> op;
         op.Init(x, y, tilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(FLOAT16_MODE)) {
-        RealKernel<half> op;
+        RealKernel<DTYPE_X, half> op;
         op.Init(x, y, tilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(FLOAT_MODE)) {
-        RealKernel<float> op;
+        RealKernel<DTYPE_X, float> op;
         op.Init(x, y, tilingData, &pipe);
         op.Process();
     }
