@@ -65,6 +65,13 @@ public:
 
     __aicore__ inline void Process()
     {
+        // 空tensor直接返回
+        for (uint8_t i = 0; i < tdPtr_->rank; i++) {
+            if (tdPtr_->outShape[i] == 0) {
+                return;
+            }
+        }
+
         uint32_t startIdx = blockIdx_ * tdPtr_->perCoreCount;
         if (startIdx >= tdPtr_->totalCount) {
             return;
@@ -76,8 +83,8 @@ public:
         uint64_t ubTailFactor = tdPtr_->outShape[ubAxis_] % ubFactor_;
         ubTailFactor = (ubTailFactor == 0) ? ubFactor_ : ubTailFactor;
         for (uint32_t idx = startIdx; idx < endIdx; idx++) {
-            uint64_t outIndex[MAX_DIM] = {0, 0, 0, 0, 0, 0, 0, 0};
-            uint64_t inIndex[MAX_DIM] = {0, 0, 0, 0, 0, 0, 0, 0};
+            uint64_t outIndex[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
+            uint64_t inIndex[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
 
             CalculateOutIndex(idx);
 
@@ -122,17 +129,17 @@ private:
 
     __aicore__ inline void Conver2InIndex(uint64_t* outIndex, uint64_t* inIndex)
     {
-        // 
+        //
     }
     __aicore__ inline void CopyIn(const uint64_t* inIndex)
     {
-        // 
+        //
     }
 
     __aicore__ inline void CopyOut(const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
     {
         uint64_t outAddr = 0;
-        for (uint32_t i = 0; i < dimNum_; i++) {
+        for (uint32_t i = 0; i < tdPtr_->rank; i++) {
             outAddr += outIndex[i] * tdPtr_->outStride[i];
         }
         uint32_t copyOutNum = ubAxisOutCopyNum * tdPtr_->outStride[ubAxis_];
