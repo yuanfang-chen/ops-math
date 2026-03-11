@@ -30,9 +30,8 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
 
 static const int64_t DATA_LIMIT = 100000;
 static const int64_t AXIS_LIMIT = 8;
-
-constexpr int64_t MAX_AICORE_CALC_INPUTSIZE = 32768;
-constexpr int64_t MAX_AICORE_CALC_REG_BASE_INT64_DIM = 15;
+static const int64_t MAX_AICORE_CALC_INPUTSIZE = 32768;
+static const int64_t MAX_AICORE_CALC_REG_BASE_INT64_DIM = 15;
 
 // 根据排序轴的数据量大小判断是否支持aicore
 static bool SocSupportDimSize(const aclTensor *self)
