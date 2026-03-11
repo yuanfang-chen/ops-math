@@ -34,6 +34,6 @@ ASCENDC_TPL_SEL(
         // 非 SIMT
         ASCENDC_TPL_FORMAT_SEL(mode, TPL_MODE_LARGE_C, TPL_MODE_SMALL_C),
         // 忽略 SIMT 参数
-        ASCENDC_TPL_BOOL_SEL(IsBigShape, 0), ), );
+        ASCENDC_TPL_BOOL_SEL(isBigShape, 0), ), );
 
-#endif
+#endif // _BATCH_TO_SPACE_N_D_TILING_KEY_H_

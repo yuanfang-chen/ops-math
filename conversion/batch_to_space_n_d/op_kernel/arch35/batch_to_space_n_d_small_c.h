@@ -18,3 +18,5 @@ namespace B2SND {
 using namespace AscendC;
 
 } // namespace B2SND
+
+#endif // _BATCH_TO_SPACE_N_D_SMALL_C_H_

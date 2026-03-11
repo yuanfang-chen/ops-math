@@ -230,4 +230,4 @@ private:
 };
 } // namespace B2S
 
-#endif BATCH_TO_SPACE_LARGEC_H
+#endif // BATCH_TO_SPACE_LARGEC_H
