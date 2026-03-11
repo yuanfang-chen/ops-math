@@ -1,0 +1,62 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+#ifndef _BATCH_TO_SPACE_N_D_TILING_DATA_H_
+#define _BATCH_TO_SPACE_N_D_TILING_DATA_H_
+
+#include <cstdint>
+
+constexpr size_t MAX_RANK = 8;
+constexpr size_t MAX_INPUT_RANK = MAX_RANK + 1;
+constexpr size_t MAX_BLOCK_SHAPE_RANK = MAX_INPUT_RANK - 2;
+constexpr size_t MAX_EXPAND_RANK = MAX_INPUT_RANK + MAX_BLOCK_SHAPE_RANK;
+constexpr size_t CROPS_DIM = 2;
+
+struct B2SNDCompileInfo {};
+
+struct B2SNDInput {
+    uint64_t inShape[MAX_INPUT_RANK];
+    uint64_t blockShape[MAX_BLOCK_SHAPE_RANK];
+    uint64_t crops[MAX_BLOCK_SHAPE_RANK][CROPS_DIM];
+    uint64_t outShape[MAX_INPUT_RANK];
+    uint32_t rank;
+};
+
+struct B2SNDSimtTilingData {
+    B2SNDInput input;
+    uint32_t totalCount;
+    uint32_t mainCoreNum;
+};
+
+struct B2SNDLargeCTilingData {
+    B2SNDInput input;
+    uint8_t ubAxis;
+    uint32_t ubFactor;
+    uint32_t outputBufferSize;
+    uint32_t totalCount;
+    uint32_t perCoreCount;
+};
+
+struct B2SNDSmallCTilingData {
+    uint64_t oriInShape[MAX_EXPAND_RANK];
+    uint64_t croppedInShape[MAX_BLOCK_SHAPE_RANK];
+    uint64_t crops[MAX_BLOCK_SHAPE_RANK][CROPS_DIM];
+    uint32_t coreNum;
+    uint32_t blockDimNum;
+    uint32_t inUbAxis;
+    uint32_t outUbAxis;
+    uint32_t inUbFactor;
+    uint32_t outUbFactor;
+    uint32_t ubTotalCount;
+    uint32_t ubPerCount;
+    uint32_t ubTileSize;
+};
+
+#endif
