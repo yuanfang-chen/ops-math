@@ -27,7 +27,9 @@ using namespace Ops::Math::OpTiling;
 constexpr static int32_t INDEX_INPUT_X = 0;
 constexpr static int32_t INDEX_OUTPUT_Y = 0;
 constexpr static size_t WORKSPACE_COUNT = 1;
-constexpr static int32_t COMPLEX_COEFFICIENT = 2;  // complex has 2 components (real + imag)
+constexpr static int64_t RESERVED_UB_SIZE = 1024;
+constexpr static int64_t COMPLEX_COEFFICIENT = 2;  // complex has 2 components (real + imag)
+constexpr static int64_t DB_FLAG = 2;
 
 static inline int64_t Align128CeilSize(int64_t value)
 {
@@ -88,12 +90,7 @@ static ge::graphStatus CalcRealTilingParam(
 
     // For complex types, we need more UB space (2x for complex input)
     ubNum = ubNum / (outputSize * COMPLEX_COEFFICIENT);
-    int64_t ubOneLoopNum = Align128FloorSize(ubNum / UB_CALCU_BIT_THIRTYTWO_RADIO);
-    if (outputSize == sizeof(float)) {
-        ubOneLoopNum = Align128FloorSize(ubNum / UB_CALCU_BIT_THIRTYTWO_RADIO);
-    } else if (outputSize == sizeof(uint16_t)) {  // float16
-        ubOneLoopNum = Align128FloorSize(ubNum / UB_CALCU_BIT_SIXTEEN_RADIO);
-    }
+    int64_t ubOneLoopNum = Align128FloorSize(ubNum / DB_FLAG);
 
     // kernel 切分参数
     int64_t perOfPerCore = (numOfPerCore < ubOneLoopNum) ? numOfPerCore : ubOneLoopNum;
