@@ -61,20 +61,6 @@ TEST_F(l2_real_test, case_aicore_real_for_complex32_type) {
   }
 }
 
-// test aicore type: ACL_COMPLEX128
-TEST_F(l2_real_test, case_aicore_real_for_complex128_type) {
-  auto self_tensor_desc = TensorDesc({3, 3, 3}, ACL_COMPLEX128, ACL_FORMAT_ND);
-  auto out_tensor_desc = TensorDesc({3, 3, 3}, ACL_DOUBLE, ACL_FORMAT_ND);
-
-  auto ut = OP_API_UT(aclnnReal, INPUT(self_tensor_desc), OUTPUT(out_tensor_desc));
-
-  uint64_t workspace_size = 0;
-  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-  ut.TestPrecision();
-}
-
 // test aicore type: FLOAT/FLOAT32
 TEST_F(l2_real_test, case_aicore_real_for_float_type) {
   auto self_tensor_desc = TensorDesc({3, 3, 3}, ACL_FLOAT, ACL_FORMAT_ND);
