@@ -63,7 +63,7 @@ private:
         uint32_t blockId, uint32_t actualElem);
     __aicore__ inline void SortBlockToStruct(LocalTensor<ValueType> xLocal, LocalTensor<ValueType> sortedLocal,
         uint32_t actualElem, uint32_t baseOffset);
-    __aicore__ inline void CopyOutToCache(LocalTensor<ValueType> sortedLocal, 
+    __aicore__ inline void CopyOutToCache(
         int64_t batchIdx, uint32_t blockId, uint32_t actualElem);
     __aicore__ inline void InitIndexLocal(LocalTensor<uint32_t> indexLocal, uint32_t baseOffset, uint32_t actualElem);
     
@@ -99,7 +99,7 @@ private:
     uint32_t alignNum_ = 0;          // Aligned N for cache allocation
     
     // Queues and buffers for UB sorting
-    TQue<QuePosition::VECIN, 1> inQueueX_;  // Single buffer is sufficient
+    TQue<QuePosition::VECIN, DOUBLE_BUFFER> inQueueX_;  // Double buffer for MTE2/MTE3 overlap in Phase 1
     TQue<QuePosition::VECOUT, DOUBLE_BUFFER> outValueQueue_;
     TQue<QuePosition::VECOUT, DOUBLE_BUFFER> outIdxQueue_;      // For Extract output (uint32_t)
     TQue<QuePosition::VECOUT, DOUBLE_BUFFER> outIdxInt64Queue_; // For int64 index output (only used when IndexType=int64_t)
@@ -107,7 +107,7 @@ private:
     // Temp buffers for Sort API
     TBuf<TPosition::VECCALC> concatTmpBuf_;
     TBuf<TPosition::VECCALC> sortTmpBuf_;
-    TBuf<TPosition::VECCALC> sortedLocalTbuf_;    // Sort API output (sort struct format, 8 bytes/element)
+    TQue<QuePosition::VECOUT, DOUBLE_BUFFER> sortedOutQueue_;  // Sort API output (sort struct, 8B/elem), double buffer
     TBuf<TPosition::VECCALC> indexTmpBuf_;
 
     // Merge queues - single input queue for four-way merge, buffer holds 4 blocks
@@ -172,10 +172,10 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Proce
         // ========== Phase 1: Sort blocks in UB ==========
         uint32_t sortBufferSize = AscendC::GetSortLen<ValueType>(ubFactor_) * sizeof(ValueType);
 
-        pipe_->InitBuffer(inQueueX_, 1, ubFactor_ * sizeof(ValueType));
+        pipe_->InitBuffer(inQueueX_, DOUBLE_BUFFER, ubFactor_ * sizeof(ValueType));
         pipe_->InitBuffer(concatTmpBuf_, sortBufferSize);
         pipe_->InitBuffer(sortTmpBuf_, sortBufferSize);
-        pipe_->InitBuffer(sortedLocalTbuf_, sortBufferSize);
+        pipe_->InitBuffer(sortedOutQueue_, DOUBLE_BUFFER, sortBufferSize);
         pipe_->InitBuffer(indexTmpBuf_, ubFactor_ * sizeof(uint32_t));
 
         SortSingleBatchInUb(inputXGm_, batchIdx * sortAxisNum_);
@@ -214,27 +214,39 @@ template <typename ValueType, typename IndexType, bool isDescend>
 __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::SortSingleBatchInUb(
     GlobalTensor<ValueType> inputX, int64_t batchOffset)
 {
+    // Double buffer pipeline using TQue implicit synchronization:
+    //   inQueueX_      (VECIN,  depth=2): MTE2 -> V (CopyIn overlaps with previous Sort+CopyOut)
+    //   sortedOutQueue_ (VECOUT, depth=2): V -> MTE3 (Sort output overlaps with next CopyIn+Sort)
+    //
+    // Per iteration:
+    //   [MTE2] CopyInBlock -> inQueueX_.EnQue
+    //   [V]    inQueueX_.DeQue -> SortBlockToStruct -> sortedOutQueue_.EnQue
+    //   [MTE3] sortedOutQueue_.DeQue -> DataCopyPad -> sortedOutQueue_.FreeTensor
+    //
+    // All synchronization is handled by EnQue/DeQue — no manual SetFlag/WaitFlag needed.
+
     for (uint32_t blockId = 0; blockId < blocksPerRow_; blockId++) {
         int64_t elemOffset = blockId * ubFactor_;
         uint32_t actualElem = (elemOffset + ubFactor_ <= sortAxisNum_) ?
                               ubFactor_ : (sortAxisNum_ - elemOffset);
 
+        // [MTE2] Copy in
         LocalTensor<ValueType> xLocal = inQueueX_.AllocTensor<ValueType>();
         CopyInBlock(inputX[batchOffset], xLocal, blockId, actualElem);
         inQueueX_.EnQue(xLocal);
 
-        // Sort output: sort struct format (value+index, 8B/elem) for MrgSort compatibility
+        // [V] Sort: DeQue waits for MTE2, AllocTensor waits for previous MTE3 FreeTensor
         xLocal = inQueueX_.DeQue<ValueType>();
 
-        // baseOffset: global index within batch for correct index generation
         uint32_t baseOffset = blockId * ubFactor_;
-        LocalTensor<ValueType> sortedLocal = sortedLocalTbuf_.Get<ValueType>();
+        LocalTensor<ValueType> sortedLocal = sortedOutQueue_.AllocTensor<ValueType>();
         SortBlockToStruct(xLocal, sortedLocal, actualElem, baseOffset);
 
         inQueueX_.FreeTensor(xLocal);
+        sortedOutQueue_.EnQue(sortedLocal);
 
-        // Copy sort struct (8B/elem) to ping-pong cache
-        CopyOutToCache(sortedLocal, batchOffset / sortAxisNum_, blockId, actualElem);
+        // [MTE3] Copy out: DeQue waits for Vector (Sort) to finish writing sortedLocal
+        CopyOutToCache(batchOffset / sortAxisNum_, blockId, actualElem);
     }
 }
 
@@ -305,7 +317,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::SortB
 
 template <typename ValueType, typename IndexType, bool isDescend>
 __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyOutToCache(
-    LocalTensor<ValueType> sortedLocal,
     int64_t batchIdx, uint32_t blockId, uint32_t actualElem)
 {
     uint32_t blockSortLen = AscendC::GetSortLen<ValueType>(ubFactor_);
@@ -314,10 +325,8 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyO
     int64_t cacheBlockOffset = static_cast<int64_t>(blockId) * blockSortLen;
     int64_t cacheOffset = cacheBlockOffset;
 
-    // Wait for Sort completion (V pipe -> MTE3)
-    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-    SetFlag<HardEvent::V_MTE3>(eventId);
-    WaitFlag<HardEvent::V_MTE3>(eventId);
+    // DeQue waits for Vector (Sort) to finish writing sortedLocal — implicit V->MTE3 sync
+    LocalTensor<ValueType> sortedLocal = sortedOutQueue_.DeQue<ValueType>();
 
     uint32_t copyBlockLen = AscendC::GetSortLen<ValueType>(actualElem) * sizeof(ValueType);
 
@@ -328,6 +337,8 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyO
     copyParams.dstStride = 0;
 
     DataCopyPad(cacheGm_[cacheOffset], sortedLocal, copyParams);
+
+    sortedOutQueue_.FreeTensor(sortedLocal);
 }
 
 template <typename ValueType, typename IndexType, bool isDescend>
