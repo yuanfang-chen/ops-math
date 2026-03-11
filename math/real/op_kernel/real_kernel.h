@@ -44,12 +44,12 @@ private:
     GlobalTensor<T> yGm;
     const RealTilingData* __restrict tilingDataInClass = nullptr;
     uint32_t blockIdx = 0;
-    uint32_t blockLength = 0;
-    uint64_t blockOffset = 0;  // Changed to uint64_t to prevent overflow for large tensors
-    uint32_t perOfCore = 0;
-    uint32_t loopOfCore = 0;
-    uint32_t tailOfCore = 0;
-    uint32_t totalLength = 0;
+    uint64_t blockLength = 0;     // uint64_t to prevent overflow for large tensors
+    uint64_t blockOffset = 0;     // uint64_t to prevent overflow for large tensors
+    uint32_t perOfCore = 0;       // Bounded by UB size, uint32_t is sufficient
+    uint32_t loopOfCore = 0;      // Number of loops, uint32_t is sufficient
+    uint32_t tailOfCore = 0;      // Bounded by UB size, uint32_t is sufficient
+    uint64_t totalLength = 0;     // uint64_t to prevent overflow for large tensors
 };
 
 template <typename S, typename T>
@@ -81,18 +81,18 @@ __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTi
     // Determine block parameters based on whether this is a tail core
     if (blockIdx < tilingDataInClass->usedCoreNum - 1) {
         // Non-tail core
-        blockLength = tilingDataInClass->numOfPerCore;
-        perOfCore = tilingDataInClass->perOfPerCore;
-        loopOfCore = tilingDataInClass->loopOfPerCore;
-        tailOfCore = tilingDataInClass->tailOfPerCore;
-        blockOffset = blockIdx * blockLength;
+        blockLength = static_cast<uint64_t>(tilingDataInClass->numOfPerCore);
+        perOfCore = static_cast<uint32_t>(tilingDataInClass->perOfPerCore);
+        loopOfCore = static_cast<uint32_t>(tilingDataInClass->loopOfPerCore);
+        tailOfCore = static_cast<uint32_t>(tilingDataInClass->tailOfPerCore);
+        blockOffset = static_cast<uint64_t>(blockIdx) * blockLength;
     } else {
         // Tail core
-        blockLength = tilingDataInClass->numOfTailCore;
-        perOfCore = tilingDataInClass->perOfTailCore;
-        loopOfCore = tilingDataInClass->loopOfTailCore;
-        tailOfCore = tilingDataInClass->tailOfTailCore;
-        blockOffset = blockIdx * tilingDataInClass->numOfPerCore;
+        blockLength = static_cast<uint64_t>(tilingDataInClass->numOfTailCore);
+        perOfCore = static_cast<uint32_t>(tilingDataInClass->perOfTailCore);
+        loopOfCore = static_cast<uint32_t>(tilingDataInClass->loopOfTailCore);
+        tailOfCore = static_cast<uint32_t>(tilingDataInClass->tailOfTailCore);
+        blockOffset = static_cast<uint64_t>(blockIdx) * static_cast<uint64_t>(tilingDataInClass->numOfPerCore);
     }
 
     if constexpr (IsSameType<S, T>::value) {
@@ -112,7 +112,7 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
     pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
     pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
 
-    uint32_t currentOffset = 0;
+    uint64_t currentOffset = 0;  // uint64_t to prevent overflow for large tensors
 
     for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
         uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
@@ -148,7 +148,7 @@ __aicore__ inline void RealKernel<S, T>::ProcessRealIdentity()
 {
     pipe_->InitBuffer(ioQueue, BUFFER_NUM, perOfCore * sizeof(T));
 
-    uint32_t currentOffset = 0;
+    uint64_t currentOffset = 0;  // uint64_t to prevent overflow for large tensors
 
     for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
         uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
