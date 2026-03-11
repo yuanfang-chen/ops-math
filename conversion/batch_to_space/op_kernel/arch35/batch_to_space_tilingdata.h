@@ -25,8 +25,9 @@ constexpr uint64_t MAX_DIMS_NUM = 8;
 struct BatchToSpaceTilingData {
     uint64_t inShape[MAX_DIMS_NUM];
     uint64_t blockShape[MAX_DIMS_NUM - 1];
-    uint64_t crops[MAX_DIMS_NUM - 1];
+    uint64_t crops[MAX_DIMS_NUM - 1][2];
     uint64_t outShape[MAX_DIMS_NUM];
+    uint8_t rank;
     uint8_t ubAxis;
     uint32_t ubFactor;
     uint32_t outputBufferSize;
