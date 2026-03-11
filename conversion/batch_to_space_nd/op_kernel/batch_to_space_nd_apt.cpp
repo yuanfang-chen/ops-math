@@ -16,7 +16,7 @@
 #include "arch35/batch_to_space_nd_small_c.h"
 
 using namespace AscendC;
-using namespace B2S;
+using namespace B2SND;
 
 template <bool isBigShape>
 __aicore__ inline void BatchToSpaceND4Simt(
