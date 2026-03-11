@@ -116,9 +116,10 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 
         LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
         DataCopyExtParams copyParamsX{
-            static_cast<uint16_t>(complexTileLength), static_cast<uint32_t>(sizeof(T)), static_cast<uint32_t>(0),
+            static_cast<uint16_t>(1), static_cast<uint32_t>(complexTileLength * sizeof(T)), static_cast<uint32_t>(0),
             static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
-        DataCopyPad(xLocal, xGm[blockOffset * COMPLEX_COEFFICIENT + currentOffset * COMPLEX_COEFFICIENT], copyParamsX);
+        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+        DataCopyPad(xLocal, xGm[blockOffset * COMPLEX_COEFFICIENT + currentOffset * COMPLEX_COEFFICIENT], copyParamsX, padParams);
         inQueue.EnQue(xLocal);
 
         LocalTensor<T> input = inQueue.DeQue<T>();
@@ -129,7 +130,7 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 
         LocalTensor<T> output = outQueue.DeQue<T>();
         DataCopyExtParams copyParamsY{
-            static_cast<uint16_t>(currentTileLength), static_cast<uint32_t>(sizeof(T)), static_cast<uint32_t>(0),
+            static_cast<uint16_t>(1), static_cast<uint32_t>(currentTileLength * sizeof(T)), static_cast<uint32_t>(0),
             static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
         DataCopyPad(yGm[blockOffset + currentOffset], output, copyParamsY);
         outQueue.FreeTensor(output);
@@ -146,9 +147,10 @@ __aicore__ inline void RealKernel<S, T>::ProcessRealIdentity()
 
     LocalTensor<T> xLocal = ubBuf.Get<T>();
     DataCopyExtParams copyParams{
-        static_cast<uint16_t>(blockLength), static_cast<uint32_t>(sizeof(T)), static_cast<uint32_t>(0),
+        static_cast<uint16_t>(1), static_cast<uint32_t>(blockLength * sizeof(T)), static_cast<uint32_t>(0),
         static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
-    DataCopyPad(xLocal, xGm[blockOffset], copyParams);
+    DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+    DataCopyPad(xLocal, xGm[blockOffset], copyParams, padParams);
     DataCopyPad(yGm[blockOffset], xLocal, copyParams);
 }
 
