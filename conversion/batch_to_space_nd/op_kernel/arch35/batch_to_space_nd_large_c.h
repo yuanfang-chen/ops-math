@@ -18,7 +18,7 @@
 
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
-#include "batch_to_space_n_d_tiling_data.h"
+#include "batch_to_space_nd_tiling_data.h"
 
 namespace B2S {
 template <typename T>
