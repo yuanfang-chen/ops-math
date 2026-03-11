@@ -17,15 +17,15 @@ static const std::vector<ge::DataType> VALUE_DATA_TYPE_ALL{
     ge::DT_FLOAT,  ge::DT_DOUBLE, ge::DT_BOOL,   ge::DT_COMPLEX32, ge::DT_COMPLEX64,
 };
 static const std::vector<ge::DataType> INDEX_DATA_TYPE_ALL{ge::DT_INT32, ge::DT_INT64};
-static const std::vector<ge::DataType> VALUE_DATA_TYPE_LIST = []{
+static const std::vector<ge::DataType> VALUE_DATA_TYPE_LIST = [] {
     std::vector<ge::DataType> v;
     v.reserve(VALUE_DATA_TYPE_ALL.size() * INDEX_DATA_TYPE_ALL.size());
-    for (size_t i=0; i<INDEX_DATA_TYPE_ALL.size(); ++i) {
+    for (size_t i = 0; i < INDEX_DATA_TYPE_ALL.size(); ++i) {
         v.insert(v.end(), VALUE_DATA_TYPE_ALL.begin(), VALUE_DATA_TYPE_ALL.end());
     }
     return v;
 }();
-static const std::vector<ge::DataType> INDEX_DATA_TYPE_LIST = []{
+static const std::vector<ge::DataType> INDEX_DATA_TYPE_LIST = [] {
     std::vector<ge::DataType> v;
     v.reserve(VALUE_DATA_TYPE_ALL.size() * INDEX_DATA_TYPE_ALL.size());
     for (auto type : INDEX_DATA_TYPE_ALL) {
@@ -54,7 +54,7 @@ public:
             .DynamicRankSupportFlag(true)
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
-            .ExtendCfgInfo("opFile.value", "batch_to_space_n_d_apt");
+            .ExtendCfgInfo("opFile.value", "batch_to_space_nd_apt");
 
         this->AICore().AddConfig("ascend950", aicore_config);
     }

@@ -9,8 +9,8 @@
  */
 
 #include "register/op_impl_registry.h"
-#include "conversion/batch_to_space_n_d/op_kernel/arch35/batch_to_space_n_d_tiling_data.h"
-#include "conversion/batch_to_space_n_d/op_kernel/arch35/batch_to_space_n_d_tiling_key.h"
+#include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_data.h"
+#include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_key.h"
 #include "platform/platform_ascendc.h"
 #include "util/platform_util.h"
 
