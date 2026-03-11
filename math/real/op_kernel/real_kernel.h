@@ -74,28 +74,28 @@ __aicore__ inline void RealKernel<T>::Init(GM_ADDR x, GM_ADDR y, const RealTilin
     tilingDataInClass = tilingData;
     pipe_ = pipeIn;
     blockIdx = GetBlockIdx();
-    totalLength = tilingDataInClass->get_totalLength();
+    totalLength = tilingDataInClass->totalLength;
 
     // Determine block parameters based on whether this is a tail core
-    if (blockIdx < tilingDataInClass->get_usedCoreNum() - 1) {
+    if (blockIdx < tilingDataInClass->usedCoreNum - 1) {
         // Non-tail core
-        blockLength = tilingDataInClass->get_numOfPerCore();
-        perOfCore = tilingDataInClass->get_perOfPerCore();
-        loopOfCore = tilingDataInClass->get_loopOfPerCore();
-        tailOfCore = tilingDataInClass->get_tailOfPerCore();
+        blockLength = tilingDataInClass->numOfPerCore;
+        perOfCore = tilingDataInClass->perOfPerCore;
+        loopOfCore = tilingDataInClass->loopOfPerCore;
+        tailOfCore = tilingDataInClass->tailOfPerCore;
         blockOffset = blockIdx * blockLength;
     } else {
         // Tail core
-        blockLength = tilingDataInClass->get_numOfTailCore();
-        perOfCore = tilingDataInClass->get_perOfTailCore();
-        loopOfCore = tilingDataInClass->get_loopOfTailCore();
-        tailOfCore = tilingDataInClass->get_tailOfTailCore();
-        blockOffset = blockIdx * tilingDataInClass->get_numOfPerCore();
+        blockLength = tilingDataInClass->numOfTailCore;
+        perOfCore = tilingDataInClass->perOfTailCore;
+        loopOfCore = tilingDataInClass->loopOfTailCore;
+        tailOfCore = tilingDataInClass->tailOfTailCore;
+        blockOffset = blockIdx * tilingDataInClass->numOfPerCore;
     }
 
     // For complex types (COMPLEX32_MODE=1, COMPLEX64_MODE=2), input has 2x elements
     // For real types (FLOAT16_MODE=4, FLOAT_MODE=5), input is same as output
-    int64_t tilingKey = tilingDataInClass->get_tilingKey();
+    int64_t tilingKey = tilingDataInClass->tilingKey;
     uint32_t inputLength = (tilingKey == 1 || tilingKey == 2) ? (totalLength * COMPLEX_COEFFICIENT) : totalLength;
     xGm.SetGlobalBuffer((__gm__ T*)x, inputLength);
     yGm.SetGlobalBuffer((__gm__ T*)y, totalLength);
