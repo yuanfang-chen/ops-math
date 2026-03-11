@@ -380,6 +380,14 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
     if (compressInfoVec != nullptr) {
         compressInfoCount = compressInfoVec->GetSize() / sizeof(int64_t);
         compressInfoData = reinterpret_cast<const int64_t *>(compressInfoVec->GetData());
+        OP_LOGI(context->GetNodeName(),
+                "compress_info: vec=%p, size=%zu, count=%zu, data=%p",
+                compressInfoVec, compressInfoVec->GetSize(), compressInfoCount, compressInfoData);
+        for (size_t i = 0; i < compressInfoCount && i < 8; ++i) {
+            OP_LOGI(context->GetNodeName(), "  compress_info[%zu] = %ld", i, compressInfoData[i]);
+        }
+    } else {
+        OP_LOGI(context->GetNodeName(), "compress_info: compressInfoVec is nullptr!");
     }
 
     uint32_t tilingKVal = 0;
@@ -389,6 +397,9 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
         tilingNVal = static_cast<uint32_t>(compressInfoData[CI_IDX_TILING_N]);
     }
     bool isCompress = (tilingKVal > 0 && tilingNVal > 0);
+    OP_LOGI(context->GetNodeName(),
+            "compress parse: tilingKVal=%u, tilingNVal=%u, isCompress=%d",
+            tilingKVal, tilingNVal, (int)isCompress);
 
     // ---- Check bias existence ----
     const auto *biasShapePtr = context->GetInputShape(INPUT_IDX_BIAS);
