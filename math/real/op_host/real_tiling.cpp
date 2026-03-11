@@ -300,8 +300,33 @@ static ge::graphStatus Tiling4Real(gert::TilingContext* context)
     return TilingRegistry::GetInstance().DoTilingImpl(context);
 }
 
+static ge::graphStatus TilingPrepare4Real(gert::TilingParseContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "TilingPrepare4Real enter.");
+
+    auto compileInfo = context->GetCompiledInfo<RealCompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
+    OP_CHECK_IF(
+        (compileInfo->totalCoreNum <= 0),
+        OP_LOGE(context->GetNodeName(), "TilingPrepare4Real fail to get core num."), return ge::GRAPH_FAILED);
+
+    uint64_t ubSizePlatForm;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
+    compileInfo->ubSizePlatForm = static_cast<int64_t>(ubSizePlatForm);
+    OP_CHECK_IF(
+        (compileInfo->ubSizePlatForm <= 0),
+        OP_LOGE(context->GetNodeName(), "TilingPrepare4Real fail to get ub size."), return ge::GRAPH_FAILED);
+
+    return ge::GRAPH_SUCCESS;
+}
+
 REGISTER_OPS_TILING_TEMPLATE(Real, RealMemBaseTilingClass, 1000);
 
 IMPL_OP_OPTILING(Real)
-    .Tiling(Tiling4Real);
+    .Tiling(Tiling4Real)
+    .TilingParse<RealCompileInfo>(TilingPrepare4Real);
 } // namespace optiling
