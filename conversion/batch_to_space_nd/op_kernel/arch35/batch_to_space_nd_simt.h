@@ -12,7 +12,7 @@
 #define _BATCH_TO_SPACE_N_D_SIMT_H_
 
 #include "kernel_operator.h"
-#include "batch_to_space_n_d_tiling_data.h"
+#include "batch_to_space_nd_tiling_data.h"
 
 namespace B2SND {
 using namespace AscendC;
