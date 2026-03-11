@@ -8,29 +8,29 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "runtime_util.h"
-#include "op_util.h"
-#include "op_log.h"
-#include "op_const.h"
+#include "register/op_impl_registry.h"
+#include "log/log.h"
+#include "op_api/op_util.h"
+#include "op_host/util/const_util.h"
+#include "op_host/util/shape_util.h"
 
 using namespace ge;
 namespace ops {
-static const size_t BTS_IN_X_IDX = 0;
-static const size_t BTS_IN_BLOCK_IDX = 1;
-static const size_t BTS_IN_CROPS_IDX = 2;
-static const size_t BTS_OUT_Y_IDX = 0;
-static const size_t INDEX_0 = 0;
-static const size_t INDEX_1 = 1;
-static const size_t INDEX_2 = 2;
+// 输入索引
+static constexpr size_t INPUT_IDX_X = 0;
+static constexpr size_t INPUT_IDX_BLOCK_SHAPE = 1;
+static constexpr size_t INPUT_IDX_CROPS = 2;
+// 输出索引
+static constexpr size_t OUTPUT_IDX_Y = 0;
+// 未知维度值
+static constexpr int64_t UNKNOWN_DIM = -1;
+// crops 第二维的长度
+static constexpr size_t CROPS_LENGTH = 2;
 
 class BatchToSpaceNDInferShapeHelper {
 public:
-    explicit BatchToSpaceNDInferShapeHelper(gert::InferShapeContext* context)
-    {
-        context_ = context;
-        x_shape_ = nullptr;
-        y_shape_ = nullptr;
-    }
+    explicit BatchToSpaceNDInferShapeHelper(gert::InferShapeContext* context) : context_(context)
+    {}
 
     ge::graphStatus Inference();
 
@@ -39,51 +39,44 @@ private:
 
 private:
     gert::InferShapeContext* context_;
-    const gert::Shape* x_shape_;
-    gert::Shape* y_shape_;
-    size_t block_num_;
-    gert::Shape block_vec_;
-    gert::Shape crops_vec_;
-    bool is_const_block_;
-    bool is_const_crops_;
+    const gert::Shape* xShape_{nullptr};
+    gert::Shape* yShape_{nullptr};
+    size_t blockNum_;
+    gert::Shape blockVec_;
+    gert::Shape cropsVec_;
+    bool isConstBlock_;
+    bool isConstCrops_;
 };
 
 ge::graphStatus BatchToSpaceNDInferShapeHelper::Init()
 {
-    if (context_ == nullptr) {
-        OP_LOGE("BatchToSpaceNDInferShapeHelper", "context_ is invalid");
-        return ge::GRAPH_FAILED;
+    xShape_ = context_->GetInputShape(INPUT_IDX_X);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, xShape_);
+
+    const gert::Tensor* blockTensor = context_->GetInputTensor(INPUT_IDX_BLOCK_SHAPE);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, blockTensor);
+    blockNum_ = blockTensor->GetShapeSize();
+
+    const gert::Tensor* cropsTensor = context_->GetInputTensor(INPUT_IDX_CROPS);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, cropsTensor);
+
+    yShape_ = context_->GetOutputShape(OUTPUT_IDX_Y);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, yShape_);
+
+    isConstBlock_ = false;
+    isConstCrops_ = false;
+    if (IsConstTensor(blockTensor)) {
+        isConstBlock_ = true;
+        OP_CHECK_IF(
+            !Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context_, INPUT_IDX_BLOCK_SHAPE, blockVec_),
+            OP_LOGE(context_, "get const block_shape data failed!"), return ge::GRAPH_FAILED);
     }
 
-    x_shape_ = context_->GetInputShape(BTS_IN_X_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, x_shape_);
-
-    const gert::Tensor* block_tensor = context_->GetInputTensor(BTS_IN_BLOCK_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, block_tensor);
-    block_num_ = block_tensor->GetShapeSize();
-
-    const gert::Tensor* crops_tensor = context_->GetInputTensor(BTS_IN_CROPS_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, crops_tensor);
-
-    y_shape_ = context_->GetOutputShape(BTS_OUT_Y_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, y_shape_);
-
-    is_const_block_ = false;
-    is_const_crops_ = false;
-    if (IsConstTensor(block_tensor)) {
-        is_const_block_ = true;
-        OP_CHECK(
-            !ops::GetConstIntToShape<gert::InferShapeContext>(context_, BTS_IN_BLOCK_IDX, block_vec_),
-            VECTOR_INFER_SHAPE_INNER_ERR_REPORT(context_->GetNodeName(), "get const block_shape data failed!"),
-            return ge::GRAPH_FAILED);
-    }
-
-    if (IsConstTensor(crops_tensor)) {
-        is_const_crops_ = true;
-        OP_CHECK(
-            !ops::GetConstIntToShape<gert::InferShapeContext>(context_, BTS_IN_CROPS_IDX, crops_vec_),
-            VECTOR_INFER_SHAPE_INNER_ERR_REPORT(context_->GetNodeName(), "get const crops data failed!"),
-            return ge::GRAPH_FAILED);
+    if (IsConstTensor(cropsTensor)) {
+        isConstCrops_ = true;
+        OP_CHECK_IF(
+            !Ops::Base::GetConstIntToShape<gert::InferShapeContext>(context_, INPUT_IDX_CROPS, cropsVec_),
+            OP_LOGE(context_, "get const crops data failed!"), return ge::GRAPH_FAILED);
     }
 
     return ge::GRAPH_SUCCESS;
@@ -91,42 +84,47 @@ ge::graphStatus BatchToSpaceNDInferShapeHelper::Init()
 
 ge::graphStatus BatchToSpaceNDInferShapeHelper::Inference()
 {
-    if (Init() != ge::GRAPH_SUCCESS) {
-        return ge::GRAPH_FAILED;
+    auto ret = Init();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
     }
 
-    if (IsUnknownRank(x_shape_) || !is_const_block_) {
-        return SetUnknownRank(y_shape_);
+    if (Ops::Base::IsUnknownRank(*xShape_) || !isConstBlock_) {
+        Ops::Base::SetUnknownRank(*yShape_);
+        return ge::GRAPH_SUCCESS;
     }
 
-    y_shape_->SetDimNum(0);
-    int64_t first_dim = x_shape_->GetDim(INDEX_0);
-    if (first_dim != UNKNOWN_DIM_VALUE_) {
-        for (size_t i = 0; i < block_num_; i++) {
-            OP_CHECK(
-                block_vec_.GetDim(i) == 0,
-                VECTOR_INFER_SHAPE_INNER_ERR_REPORT(
-                    context_->GetNodeName(),
-                    ConcatString(
-                        "block_value has 0 data which is not supported, but get", ops::ToString(block_vec_).c_str())),
+    yShape_->SetDimNum(0);
+
+    size_t i = 0;
+    // batch
+    int64_t batch = xShape_->GetDim(i++);
+    if (batch != UNKNOWN_DIM) {
+        for (size_t j = 0; j < blockNum_; j++) {
+            OP_CHECK_IF(
+                blockVec_.GetDim(j) == 0,
+                OP_LOGE(
+                    context_, "block_value has 0 data which is not supported, but get %s",
+                    Ops::Base::ToString(blockVec_).c_str()),
                 return ge::GRAPH_FAILED);
-            first_dim = first_dim / block_vec_.GetDim(i);
+            batch = batch / blockVec_.GetDim(j);
         }
     }
-    y_shape_->AppendDim(first_dim);
+    yShape_->AppendDim(batch);
 
-    for (size_t i = 1; i <= block_num_; i++) {
-        if (x_shape_->GetDim(i) != UNKNOWN_DIM_VALUE_ && is_const_crops_) {
-            y_shape_->AppendDim(
-                x_shape_->GetDim(i) * block_vec_.GetDim(i - INDEX_1) - crops_vec_.GetDim(INDEX_2 * i - INDEX_2) -
-                crops_vec_.GetDim(INDEX_2 * i - INDEX_1));
+    // spartial shape
+    for (size_t j = i - 1; i <= blockNum_; i++) {
+        if (xShape_->GetDim(i) != UNKNOWN_DIM && isConstCrops_) {
+            int64_t totalCrop = cropsVec_.GetDim(CROPS_LENGTH * j) + cropsVec_.GetDim(CROPS_LENGTH * j + 1);
+            yShape_->AppendDim(xShape_->GetDim(i) * blockVec_.GetDim(j) - totalCrop);
         } else {
-            y_shape_->AppendDim(UNKNOWN_DIM_VALUE_);
+            yShape_->AppendDim(UNKNOWN_DIM);
         }
     }
 
-    for (size_t i = block_num_ + 1; i < x_shape_->GetDimNum(); i++) {
-        y_shape_->AppendDim(x_shape_->GetDim(i));
+    // remain shape
+    for (; i < xShape_->GetDimNum(); i++) {
+        yShape_->AppendDim(xShape_->GetDim(i));
     }
 
     return ge::GRAPH_SUCCESS;
@@ -140,5 +138,5 @@ static ge::graphStatus Infershape4BatchToSpaceND(gert::InferShapeContext* contex
 
 IMPL_OP_INFERSHAPE(BatchToSpaceND)
     .InferShape(Infershape4BatchToSpaceND)
-    .InputsDataDependency({BTS_IN_BLOCK_IDX, BTS_IN_CROPS_IDX});
+    .InputsDataDependency({INPUT_IDX_BLOCK_SHAPE, INPUT_IDX_CROPS});
 } // namespace ops
