@@ -138,6 +138,7 @@ operator_group_5:
   - trunc
   - assign
   - as_strided
+  - batch_to_space_n_d
   - broadcast_to
   - clip_by_value
   - clip_by_value_v2
