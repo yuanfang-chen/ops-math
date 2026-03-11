@@ -113,20 +113,35 @@ real/
 ```
 
 ### Tiling参数说明
+- `totalCoreNum`: 物理总核数
+- `totalUbSize`: 总UB可用大小
 - `totalLength`: 输入数据的总长度
-- `tileLength`: 每次循环处理的数据块大小
-- `realCoreNum`: 实际使用的核数
-- `numPerCore`: 每个核处理的数据个数（对齐后）
-- `formerNum`: 常规处理核数
-- `tailNum`: 尾部处理核数
-- `formerLength`: 常规核处理的数据长度
-- `tailLength`: 尾部核处理的数据长度
+- `usedCoreNum`: 实际使用的核数
+- `ubOneLoopNum`: 单次循环UB可处理元素个数上限（128字节对齐向下取整）
+- `numOfPerCore`: 非尾核处理元素个数（128字节对齐向上取整）
+- `loopOfPerCore`: 非尾核中loop次数
+- `perOfPerCore`: 非尾核中非尾loop每次处理元素个数
+- `tailOfPerCore`: 非尾核中尾loop处理元素个数
+- `numOfTailCore`: 尾核处理元素个数
+- `loopOfTailCore`: 尾核中loop次数
+- `perOfTailCore`: 尾核中非尾loop每次处理元素个数
+- `tailOfTailCore`: 尾核中尾loop处理的元素个数
 - `tilingKey`: 算子类型标识（1=complex32, 2=complex64, 4=float16, 5=float）
 
 ### 多核处理策略
-- 当数据长度大于可用核数时，自动分配多个核并行处理
-- 每个核处理 `tileLength` 个数据
-- 最后一个核处理剩余的 `tailLength` 个数据
+1. **分核策略**（参考range/lin_space算子）：
+   - 数据量 ≤ 128：使用1核
+   - 数据量 > 128：多核并行，`numOfPerCore = Align128CeilSize(totalLength / totalCoreNum)`
+   - `usedCoreNum = min(AlignUp(totalLength / numOfPerCore), totalCoreNum)`
+
+2. **分块循环策略**：
+   - 根据`ubOneLoopNum`将每个核的数据分成多个loop处理
+   - 每个核处理 `perOfPerCore` 个元素，循环 `loopOfPerCore` 次
+   - 最后一个loop处理 `tailOfPerCore` 个元素
+
+3. **偏移计算**：
+   - 非尾核：`blockOffset = blockIdx * numOfPerCore`
+   - 尾核：`blockOffset = blockIdx * numOfPerCore`（使用非尾核的numOfPerCore计算）
 
 ## 调用说明
 

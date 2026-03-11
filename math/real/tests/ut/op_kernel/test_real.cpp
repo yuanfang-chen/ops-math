@@ -392,7 +392,7 @@ TEST_F(real_test, test_case_float) {
     AscendC::GmFree(tiling);
 }
 
-// Test case with larger size
+// Test case with larger size (single core, but multiple loops)
 TEST_F(real_test, test_case_large_complex64) {
     uint32_t totalLength = 1024;
 
@@ -423,21 +423,22 @@ TEST_F(real_test, test_case_large_complex64) {
         return;
     }
 
-    // Prepare tiling data with multi-core (new structure)
+    // Prepare tiling data for single core with multiple loops
+    // totalLength=1024, ubOneLoopNum=512 (2 loops)
     RealTilingData tilingData;
     tilingData.totalCoreNum = 8;
     tilingData.totalUbSize = 262144;
     tilingData.totalLength = totalLength;
-    tilingData.usedCoreNum = 8;
-    tilingData.ubOneLoopNum = 512;
-    tilingData.numOfPerCore = 512;
-    tilingData.loopOfPerCore = 1;
-    tilingData.perOfPerCore = 512;
-    tilingData.tailOfPerCore = 512;
-    tilingData.numOfTailCore = 0;
-    tilingData.loopOfTailCore = 0;
-    tilingData.perOfTailCore = 0;
-    tilingData.tailOfTailCore = 0;
+    tilingData.usedCoreNum = 1;  // Single core
+    tilingData.ubOneLoopNum = 512;  // UB handles 512 per loop
+    tilingData.numOfPerCore = 1024;  // Core processes all 1024
+    tilingData.loopOfPerCore = 2;  // 2 loops needed
+    tilingData.perOfPerCore = 512;  // First loop: 512
+    tilingData.tailOfPerCore = 512;  // Second loop: 512
+    tilingData.numOfTailCore = 1024;  // Tail core is same as only core
+    tilingData.loopOfTailCore = 2;
+    tilingData.perOfTailCore = 512;
+    tilingData.tailOfTailCore = 512;
     tilingData.tilingKey = 2;
 
     ret = memcpy_s(tiling, tiling_data_size, &tilingData, tiling_data_size);
