@@ -14,12 +14,13 @@
  * \brief Real operator tiling implementation for Ascend910B
  */
 
+#include <cmath>
+#include <type_traits>
 #include "real_tiling.h"
 #include "register/op_impl_registry.h"
 #include "log/log.h"
-#include "op_host/tiling_base.h"
-#include "op_host/tiling_templates_registry.h"
-#include "op_host/tiling_util.h"
+#include "util/math_util.h"
+#include "util/fp16.h"
 
 namespace optiling {
 using namespace Ops::Math::OpTiling;

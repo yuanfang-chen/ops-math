@@ -15,9 +15,14 @@
 #ifndef CANN_CUSTOM_OPS_REAL_TILING_H
 #define CANN_CUSTOM_OPS_REAL_TILING_H
 
+#include "platform/platform_ascendc.h"
+#include "log/log.h"
+#include "platform/platform_info.h"
+#include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
 #include "op_host/tiling_base.h"
-#include "platform/platform_ascendc.h"
+#include "op_host/tiling_templates_registry.h"
+#include "op_host/tiling_util.h"
 
 namespace optiling {
 
@@ -58,6 +63,7 @@ struct RealTilingParam {
     int64_t loopOfTailCore;
     int64_t perOfTailCore;
     int64_t tailOfTailCore;
+    int64_t tilingKey;
 };
 
 struct RealCompileInfo {
