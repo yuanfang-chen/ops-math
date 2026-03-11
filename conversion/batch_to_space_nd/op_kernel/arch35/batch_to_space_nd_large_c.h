@@ -62,10 +62,10 @@ public:
         for (int64_t i = rank_ - 1; i >= 0; --i) {
             // compute in stride
             inStride_[i] = inShapeSize;
-            inShapeSize *= tilingData_->inShape[i];
+            inShapeSize *= tilingData_->input.inShape[i];
             // compute out stride
             outStride_[i] = outShapeSize;
-            outShapeSize *= tilingData_->outShape[i];
+            outShapeSize *= tilingData_->input.outShape[i];
         }
 
         blockShapeSize_ = rank_ - 2; // M
@@ -116,10 +116,10 @@ public:
             uint32_t ubAxisInCopyNum = ubAxisOutCopyNum;
 
             // 计算inIndex
-            Conver2InIndex(outIndex, inIndex, ubAxisInCopyNum);
+            Conver2InIndex(outIndex, inIndex);
 
             // CopyIn
-            CopyIn(inIndex);
+            CopyIn(inIndex, ubAxisInCopyNum);
 
             // CopyOut
             CopyOut(outIndex, ubAxisOutCopyNum);
@@ -143,7 +143,7 @@ private:
         }
     }
 
-    __aicore__ inline void Conver2InIndex(uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
+    __aicore__ inline void Conver2InIndex(uint64_t* outIndex, uint64_t* inIndex)
     {
         // get outIdx
         uint64_t outIdx = 0;
@@ -168,7 +168,10 @@ private:
         inIndex[0] = outIndex[0] * blockShapeProduct_ + blockOffset;
         // C
         inIndex[rank_ - 1] = outIndex[rank_ - 1];
+    }
 
+    __aicore__ inline void CopyIn(const uint64_t* inIndex, uint32_t ubAxisInCopyNum)
+    {
         // 计算本次要拷贝的C（假设为NDHWC，blockShape最大为3）
         if (ubAxis_ == rank_ - 1) { // 切C
             // C轴被切分
@@ -199,11 +202,6 @@ private:
         DataCopyPad(inLocal, input_[inAddr], copyInParams, padParams);
 
         inQue_.EnQue(inLocal);
-    }
-
-    __aicore__ inline void CopyIn(const uint64_t* inIndex)
-    {
-        //
     }
 
     __aicore__ inline void CopyOut(const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
