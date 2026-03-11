@@ -39,6 +39,7 @@ private:
     TPipe* pipe_;
     TQue<QuePosition::VECIN, DEPTH_NUM> inQueue;
     TQue<QuePosition::VECOUT, DEPTH_NUM> outQueue;
+    TQueBind<QuePosition::VECIN, QuePosition::VECOUT, DEPTH_NUM> ioQueue;  // For pure copy
     GlobalTensor<T> xGm;
     GlobalTensor<T> yGm;
     const RealTilingData* __restrict tilingDataInClass = nullptr;
@@ -142,35 +143,27 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessRealIdentity()
 {
-    pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T));
-    pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
+    pipe_->InitBuffer(ioQueue, BUFFER_NUM, perOfCore * sizeof(T));
 
     uint32_t currentOffset = 0;
 
     for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
         uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
 
-        LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
-        DataCopyExtParams copyParamsX{
+        LocalTensor<T> localTensor = ioQueue.AllocTensor<T>();
+        DataCopyExtParams copyParams{
             static_cast<uint16_t>(1), static_cast<uint32_t>(currentTileLength * sizeof(T)), static_cast<uint32_t>(0),
             static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-        DataCopyPad(xLocal, xGm[currentOffset], copyParamsX, padParams);
-        inQueue.EnQue(xLocal);
 
-        LocalTensor<T> input = inQueue.DeQue<T>();
-        LocalTensor<T> result = outQueue.AllocTensor<T>();
-        // Identity: just copy from input to result
-        DataCopy(result, input, currentTileLength);
-        outQueue.EnQue(result);
-        inQueue.FreeTensor(input);
+        // Copy from xGm to local
+        DataCopyPad(localTensor, xGm[currentOffset], copyParams, padParams);
+        ioQueue.EnQue(localTensor);
 
-        LocalTensor<T> output = outQueue.DeQue<T>();
-        DataCopyExtParams copyParamsY{
-            static_cast<uint16_t>(1), static_cast<uint32_t>(currentTileLength * sizeof(T)), static_cast<uint32_t>(0),
-            static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
-        DataCopyPad(yGm[currentOffset], output, copyParamsY);
-        outQueue.FreeTensor(output);
+        // Dequeue and copy to yGm (pure copy, no transformation)
+        localTensor = ioQueue.DeQue<T>();
+        DataCopyPad(yGm[currentOffset], localTensor, copyParams);
+        ioQueue.FreeTensor(localTensor);
 
         currentOffset += currentTileLength;
     }
