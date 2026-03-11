@@ -47,4 +47,4 @@ __aicore__ inline void Process(GM_ADDR tiling)
 
 } // namespace B2SND
 
-#endif
+#endif // _BATCH_TO_SPACE_N_D_SIMT_H_
