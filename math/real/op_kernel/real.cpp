@@ -19,10 +19,10 @@ using namespace AscendC;
 using namespace RealNs;
 
 // Tiling key constants
-constexpr uint64_t COMPLEX32_MODE = 1UL;
-constexpr uint64_t COMPLEX64_MODE = 2UL;
-constexpr uint64_t FLOAT16_MODE = 4UL;
-constexpr uint64_t FLOAT_MODE = 5UL;
+#define COMPLEX32_MODE 1
+#define COMPLEX64_MODE 2
+#define FLOAT16_MODE 4
+#define FLOAT_MODE 5
 
 extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
