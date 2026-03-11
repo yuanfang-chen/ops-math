@@ -21,7 +21,7 @@ static const std::vector<ge::DataType> VALUE_DATA_TYPE_LIST = []{
     std::vector<ge::DataType> v;
     v.reserve(VALUE_DATA_TYPE_ALL.size() * INDEX_DATA_TYPE_ALL.size());
     for (size_t i=0; i<INDEX_DATA_TYPE_ALL.size(); ++i) {
-        v.insert(v.end, VALUE_DATA_TYPE_ALL.begin(), VALUE_DATA_TYPE_ALL.end());
+        v.insert(v.end(), VALUE_DATA_TYPE_ALL.begin(), VALUE_DATA_TYPE_ALL.end());
     }
     return v;
 }();
@@ -29,7 +29,7 @@ static const std::vector<ge::DataType> INDEX_DATA_TYPE_LIST = []{
     std::vector<ge::DataType> v;
     v.reserve(VALUE_DATA_TYPE_ALL.size() * INDEX_DATA_TYPE_ALL.size());
     for (auto type : INDEX_DATA_TYPE_ALL) {
-        v.insert(v.end, VALUE_DATA_TYPE_ALL.size(), type);
+        v.insert(v.end(), VALUE_DATA_TYPE_ALL.size(), type);
     }
     return v;
 }();

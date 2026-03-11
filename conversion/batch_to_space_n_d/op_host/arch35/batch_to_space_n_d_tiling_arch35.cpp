@@ -81,8 +81,8 @@ private:
     ge::graphStatus Tiling4SIMT();
 
     // 辅助函数
-    // NCHW
-    // NHWC
+    // LargeC
+    // SmallC
     // SIMT
 
     // 打印
@@ -105,7 +105,7 @@ ge::graphStatus BatchToSpaceNDTiling::DoTiling()
     ret = GetSocInfo();
     OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
 
-    ret = Tiling4Format();
+    ret = DoOpTiling();
     OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
 
     const uint64_t tilingKey = GET_TPL_TILING_KEY(mode_, isBigShape_);
@@ -148,7 +148,7 @@ ge::graphStatus BatchToSpaceNDTiling::ParamCheck()
     // 校验输入shape
     auto inputShape = context_->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputShape);
-    auto storageShape = inputShape->GetStorageShape();
+    [[maybe_unused]] auto storageShape = inputShape->GetStorageShape();
 
     return ge::GRAPH_SUCCESS;
 }
@@ -185,7 +185,7 @@ ge::graphStatus BatchToSpaceNDTiling::DoOpTiling()
     }
 
     // 尾轴 >= cacheline
-    if (input_.inShape[input_.rank - 1] >= cacheLineElements_) {
+    if (input_.inShape[input_.rank - 1] >= static_cast<uint64_t>(cacheLineElements_)) {
         return Tiling4LargeC();
     }
     return Tiling4SmallC();
