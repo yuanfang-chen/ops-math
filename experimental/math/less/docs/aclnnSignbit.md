@@ -6,13 +6,11 @@
 | :----------------------------------------------------------- | :------: |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 
-
 ## 功能说明
 
 - 接口功能：判断输入self中的每个元素符号位是否为1，返回一个Bool类型的Tensor。
 
 - 计算公式：
-
 
 $$
 out_i = (self_i < 0)  ?  [True] : [False]
@@ -22,22 +20,90 @@ $$
 
 每个算子分为[两段式接口](../../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnSignbitGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnSignbit”接口执行计算。
 
-* `aclnnStatus aclnnSignbitGetWorkspaceSize(const aclTensor *self, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-* `aclnnStatus aclnnSignbit(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```cpp
+aclnnStatus aclnnSignbitGetWorkspaceSize(
+  const aclTensor *self, 
+  aclTensor *out, 
+  uint64_t *workspaceSize, 
+  aclOpExecutor **executor)
+```
+
+```cpp
+aclnnStatus aclnnSignbit(
+  void          *workspace, 
+  uint64_t       workspaceSize, 
+  aclOpExecutor *executor, 
+  aclrtStream    stream)
+```
 
 ## aclnnSignbitGetWorkspaceSize
 
-- **参数说明：**
-
-  * self(aclTensor*, 计算输入)：Device侧的aclTensor。支持[非连续的Tensor](../../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../../docs/zh/context/数据格式.md)支持ND，数据维度不支持8维以上。
-    数据类型支持FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、DOUBLE。
-
-  * out(aclTensor*, 计算输出)：Device侧的aclTensor，数据类型支持BOOL类型或者Cast支持Bool转换的数据类型，shape需要与self一致，[数据格式](../../../../docs/zh/context/数据格式.md)支持ND，数据维度不支持8维以上。
-
-  * workspaceSize(uint64_t*, 出参)：返回用户需要在Device侧申请的workspace大小。
-
-  * executor(aclOpExecutor**, 出参)：返回op执行器，包含了算子计算流程。
-
+- **参数说明**
+    
+  <table style="undefined;table-layout: fixed; width: 1393px"><colgroup>
+  <col style="width: 157px">
+  <col style="width: 122px">
+  <col style="width: 197px">
+  <col style="width: 260px">
+  <col style="width: 257px">
+  <col style="width: 111px">
+  <col style="width: 141px">
+  <col style="width: 148px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续张量Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>-</td>
+      <td>-</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、DOUBLE</td>
+      <td>ND</td>
+      <td>≤8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>-</td>
+      <td>数据类型支持BOOL类型或者Cast支持Bool转换的数据类型，shape需要与self一致</td>
+      <td>-</td>
+      <td>ND</td>
+      <td>≤8</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
