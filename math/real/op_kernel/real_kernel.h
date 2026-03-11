@@ -119,7 +119,7 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
             static_cast<uint16_t>(1), static_cast<uint32_t>(complexTileLength * sizeof(T)), static_cast<uint32_t>(0),
             static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-        DataCopyPad(xLocal, xGm[blockOffset * COMPLEX_COEFFICIENT + currentOffset * COMPLEX_COEFFICIENT], copyParamsX, padParams);
+        DataCopyPad(xLocal, xGm[currentOffset * COMPLEX_COEFFICIENT], copyParamsX, padParams);
         inQueue.EnQue(xLocal);
 
         LocalTensor<T> input = inQueue.DeQue<T>();
@@ -132,7 +132,7 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
         DataCopyExtParams copyParamsY{
             static_cast<uint16_t>(1), static_cast<uint32_t>(currentTileLength * sizeof(T)), static_cast<uint32_t>(0),
             static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
-        DataCopyPad(yGm[blockOffset + currentOffset], output, copyParamsY);
+        DataCopyPad(yGm[currentOffset], output, copyParamsY);
         outQueue.FreeTensor(output);
 
         currentOffset += currentTileLength;
