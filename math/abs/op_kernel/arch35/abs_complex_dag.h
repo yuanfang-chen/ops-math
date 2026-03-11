@@ -22,8 +22,21 @@
 
 using namespace AscendC;
 using namespace Ops::Base;
+const int CAST_MODE_NONE = 0;
+const int CAST_MODE_RINT = 1;
+constexpr uint32_t THREAD_NUM = 1024;
 
 namespace AbsComplexVf {
+
+#ifdef __CCE_AICORE__
+template<typename U, typename T = float>
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void AbsSimtCompute(__ubuf__ U* x, __ubuf__ T* y, const int64_t totalNum)
+{
+    for(int64_t i = Simt::GetThreadIdx(); i < totalNum; i += Simt::GetThreadNum()){
+        y[i] = Simt::Hypotf(x[i].real(), x[i].imag());
+    }
+}
+#endif
 
 template <class T, class U>
 struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
@@ -32,24 +45,9 @@ struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
 #ifdef __CCE_AICORE__
         MicroAPI::RegTensor<U, MicroAPI::RegTraitNumTwo> vSrcReg0;
         MicroAPI::RegTensor<T, MicroAPI::RegTraitNumOne> vDstReg0;
-        uint32_t sreg = (uint32_t)count;
-        MicroAPI::MaskReg preg;
-        static constexpr uint32_t repeatStride =
-            static_cast<uint32_t>(VECTOR_REG_WIDTH / sizeof(U) * MicroAPI::RegTraitNumTwo.REG_NUM);
-        uint16_t repeatTime = static_cast<uint16_t>(CeilDivision(count, repeatStride));
         __ubuf__ U* srcAddr = (__ubuf__ U*)(src.GetPhyAddr());
         __ubuf__ T* dstAddr = (__ubuf__ T*)(dst.GetPhyAddr());
-        __VEC_SCOPE__
-        {
-            for (uint16_t i = 0; i < repeatTime; ++i) {
-                preg = MicroAPI::UpdateMask<U, MicroAPI::RegTraitNumTwo>(sreg);
-                MicroAPI::LoadAlign(vSrcReg0, srcAddr + i * repeatStride);
-                MicroAPI::Abs<
-                    T, U, MicroAPI::MaskMergeMode::ZEROING, MicroAPI::RegTensor<T, MicroAPI::RegTraitNumOne>,
-                    MicroAPI::RegTensor<U, MicroAPI::RegTraitNumTwo>>(vDstReg0, vSrcReg0, preg);
-                MicroAPI::StoreAlign(dstAddr + i * repeatStride, vDstReg0, preg);
-            }
-        }
+        Simt::VF_CALL<AbsSimtCompute<U,T>>(Simt::Dim3(THREAD_NUM),srcAddr,dstAddr,count);
 #endif
     }
 };
