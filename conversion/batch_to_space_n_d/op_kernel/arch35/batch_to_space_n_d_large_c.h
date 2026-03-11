@@ -48,7 +48,7 @@ public:
         pipe_ = pipe;
     }
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const BatchToSpaceTilingData* tilingData)
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const B2SNDLargeCTilingData* tilingData)
     {
         blockIdx_ = GetBlockIdx();
         tdPtr_ = tilingData;
