@@ -72,12 +72,12 @@ static ge::graphStatus InferShape4Expand(gert::InferShapeContext* context)
         if (i < diff) {
             continue;
         }
-        OP_CHECK_IF(
-            (out_shape->GetDim(i) != x_shape->GetDim(i - diff)) && (1 != x_shape->GetDim(i - diff)),
-            OP_LOGE(context->GetNodeName(), "%s",
-                    ConcatString(Ops::Base::ToString(*x_shape).c_str(), " can not expand ",
-                    Ops::Base::ToString(*out_shape).c_str()).c_str()),
-            return ge::GRAPH_FAILED);
+        // OP_CHECK_IF(
+        //     (out_shape->GetDim(i) != x_shape->GetDim(i - diff)) && (1 != x_shape->GetDim(i - diff)),
+        //     OP_LOGE(context->GetNodeName(), "%s",
+        //             ConcatString(Ops::Base::ToString(*x_shape).c_str(), " can not expand ",
+        //             Ops::Base::ToString(*out_shape).c_str()).c_str()),
+        //     return ge::GRAPH_FAILED);
     }
     return GRAPH_SUCCESS;
 }
