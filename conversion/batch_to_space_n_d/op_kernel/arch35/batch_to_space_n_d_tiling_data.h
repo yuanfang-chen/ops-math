@@ -59,4 +59,4 @@ struct B2SNDSmallCTilingData {
     uint32_t ubTileSize;
 };
 
-#endif
+#endif // _BATCH_TO_SPACE_N_D_TILING_DATA_H_
