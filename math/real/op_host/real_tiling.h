@@ -34,7 +34,10 @@ TILING_DATA_FIELD_DEF(int64_t, tailLength)
 TILING_DATA_FIELD_DEF(int64_t, tilingKey)
 END_TILING_DATA_DEF;
 
-REGISTER_TILING_DATA_CLASS(Real, RealTilingData)
+REGISTER_TILING_DATA_CLASS(Real_1, RealTilingData)
+REGISTER_TILING_DATA_CLASS(Real_2, RealTilingData)
+REGISTER_TILING_DATA_CLASS(Real_4, RealTilingData)
+REGISTER_TILING_DATA_CLASS(Real_5, RealTilingData)
 
 struct RealCompileInfo {
     int32_t totalCoreNum = 30;
