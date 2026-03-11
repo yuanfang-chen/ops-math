@@ -470,7 +470,6 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
 
     // ---- Write results to context ----
     context->SetBlockDim(blockDim);
-    context->SetTilingKey(tilingKey);
 
     MatmulV2CompressDequantTilingData tiling;
     tiling.set_batchSize(batchSize);
@@ -500,7 +499,7 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);
     currentWorkspace[0] = compileInfo->workSpaceSize;
 
-    OP_LOGD(context->GetNodeName(),
+    OP_LOGI(context->GetNodeName(),
             "Tiling done: blockDim=%u, (b,m,k,n)=(%u,%u,%u,%u), (m0,k0,n0)=(%u,%u,%u), "
             "(mLoop,kLoop,nLoop)=(%u,%u,%u), coreLoop=%u, tilingKey=%u, "
             "swizzl(%u,%u), compress(%u,%u,%u), splitK=%u",

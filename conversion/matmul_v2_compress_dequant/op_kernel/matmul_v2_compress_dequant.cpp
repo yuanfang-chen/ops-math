@@ -69,6 +69,23 @@ extern "C" __global__ __aicore__ void matmul_v2_compress_dequant_v2(
      *  [17] blockDimVal
      *  [18] splitK
      */
+    if (AscendC::GetBlockIdx() == 0) {
+        AscendC::PRINTF("[KERNEL] batchSize=%d m=%d k=%d n=%d\n",
+               ub_tiling.GetValue(0), ub_tiling.GetValue(1),
+               ub_tiling.GetValue(2), ub_tiling.GetValue(3));
+        AscendC::PRINTF("[KERNEL] m0=%d k0=%d n0=%d\n",
+               ub_tiling.GetValue(4), ub_tiling.GetValue(5), ub_tiling.GetValue(6));
+        AscendC::PRINTF("[KERNEL] mLoop=%d kLoop=%d nLoop=%d coreLoop=%d\n",
+               ub_tiling.GetValue(7), ub_tiling.GetValue(8),
+               ub_tiling.GetValue(9), ub_tiling.GetValue(10));
+        AscendC::PRINTF("[KERNEL] swizzlCount=%d swizzlDirect=%d\n",
+               ub_tiling.GetValue(11), ub_tiling.GetValue(12));
+        AscendC::PRINTF("[KERNEL] tilingK=%d tilingN=%d compressOverlapN=%d\n",
+               ub_tiling.GetValue(13), ub_tiling.GetValue(14), ub_tiling.GetValue(15));
+        AscendC::PRINTF("[KERNEL] tilingKey=%d blockDimVal=%d splitK=%d\n",
+               ub_tiling.GetValue(16), ub_tiling.GetValue(17), ub_tiling.GetValue(18));
+    }
+
     kernel.Init(
         reinterpret_cast<__gm__ uint8_t *>(x1),
         reinterpret_cast<__gm__ uint8_t *>(x2),
