@@ -52,7 +52,7 @@ public:
     {
         blockIdx_ = GetBlockIdx();
         tdPtr_ = tilingData;
-        rank_ = tdPtr_->rank;        // N`+ M + C
+        rank_ = tdPtr_->input.rank;  // N` + M + C
         blockShapeSize_ = rank_ - 2; // M
         ubAxis_ = tdPtr_->ubAxis;
         ubFactor_ = tdPtr_->ubFactor;
@@ -71,7 +71,7 @@ public:
     {
         // 空tensor直接返回
         for (uint8_t i = 0; i < rank_; i++) {
-            if (tdPtr_->outShape[i] == 0) {
+            if (tdPtr_->input.outShape[i] == 0) {
                 return;
             }
         }
@@ -84,7 +84,7 @@ public:
         uint32_t endIdx = (blockIdx_ + 1L) * tdPtr_->perCoreCount;
         endIdx = endIdx < tdPtr_->totalCount ? endIdx : tdPtr_->totalCount;
 
-        uint64_t ubTailFactor = tdPtr_->outShape[ubAxis_] % ubFactor_;
+        uint64_t ubTailFactor = tdPtr_->input.outShape[ubAxis_] % ubFactor_;
         ubTailFactor = (ubTailFactor == 0) ? ubFactor_ : ubTailFactor;
         for (uint32_t idx = startIdx; idx < endIdx; idx++) {
             uint64_t outIndex[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
@@ -93,7 +93,7 @@ public:
             CalculateOutIndex(idx);
 
             uint32_t ubAxisOutCopyNum =
-                (outIndex[ubAxis_] + ubFactor_ > tdPtr_->outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
+                (outIndex[ubAxis_] + ubFactor_ > tdPtr_->input.outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
 
             // 计算inIndex
             Conver2InIndex(outIndex, inIndex);
@@ -110,7 +110,7 @@ private:
     __aicore__ inline void CalculateOutIndex(uint32_t curIdx)
     {
         for (uint8_t i = ubAxis_; i >= 0; i--) {
-            uint64_t factor = tdPtr_->outShape[i];
+            uint64_t factor = tdPtr_->input.outShape[i];
             if (i == ubAxis_) {
                 factor = CeilDiv(factor, static_cast<uint64_t>(ubFactor_));
             }
@@ -130,28 +130,24 @@ private:
         for (uint32_t i = 0; i < rank_; i++) {
             uint64_t revertOutIndex = outIndex[i]; // outIndex后面用，别直接修改
             if (i != 0) {
-                revertOutIndex += tdPtr_->crops[i - 1][0];
+                revertOutIndex += tdPtr_->input.crops[i - 1][0];
             }
-            outIdx += revertOutIndex * tdPtr_->outStride[i];
+            outIdx += revertOutIndex * tdPtr_->input.outStride[i];
         }
         // transalate  outIndex to inIndex
         uint64_t bss = 1;
         for (uint8_t i = 0; i < blockShapeSize_; i++) {
-            bss *= tdPtr_->blockShape[i];
+            bss *= tdPtr_->input.blockShape[i];
         }
 
         // compuute inIndex[1..M] and blockOffset
         uint64_t blockOffset = 0;
         for (uint8_t i = 0; i < blockShapeSize_; i++) {
-            uint64_t u = outIndex[i + 1] + tdPtr_->crops[i - 1][0];
-            uint64_t t = u % tdPtr_->blockShape[i];
-            inIndex[i + 1] = u / tdPtr_->blockShape[i];
-
-            uint64_t suffixProd = 1;
-            for (uint8_t j = i + 1; j < blockShapeSize_; j++) {
-                suffixProd *= tdPtr_->blockShape[j];
-            }
-            blockOffset += t * suffixProd;
+            uint64_t u = outIndex[i + 1] + tdPtr_->input.crops[i][0];
+            uint64_t b = tdPtr_->input.blockShape[i];
+            uint64_t t = u % b;
+            inIndex[i + 1] = u / b;
+            blockOffset = blockOffset * b + t;
         }
         // N
         inIndex[0] = outIndex[0] * bss + blockOffset;
@@ -168,9 +164,9 @@ private:
     {
         uint64_t outAddr = 0;
         for (uint32_t i = 0; i < rank_; i++) {
-            outAddr += outIndex[i] * tdPtr_->outStride[i];
+            outAddr += outIndex[i] * tdPtr_->input.outStride[i];
         }
-        uint32_t copyOutNum = ubAxisOutCopyNum * tdPtr_->outStride[ubAxis_];
+        uint32_t copyOutNum = ubAxisOutCopyNum * tdPtr_->input.outStride[ubAxis_];
         LocalTensor<T> outLocal = outQue_.DeQue<T>();
         // DataCopyExtParams copyOutParams = {1u, static_cast<uint32_t>(copyOutNum * sizeof(T)), 0, 0, 0};
         DataCopyExtParams copyOutParams;
