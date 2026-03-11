@@ -12,6 +12,7 @@
 #include "math/add/op_api/add.h"
 #include "math/mul/op_api/mul.h"
 #include "random/stateless_random_normal_v2/op_host/op_api/stateless_random_normal_v2.h"
+#include "random/stateless_random_normal_v3/op_api/stateless_random_normal_v3.h"
 #include "dsa_random_normal.h"
 #include "../../../../conversion/concat_d/op_api/concat_d.h"
 #include "opdev/platform.h"
@@ -27,6 +28,7 @@
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
+#include <cstdio>
 
 using namespace op;
 #ifdef __cplusplus
@@ -150,6 +152,8 @@ aclnnStatus aclnnInplaceNormalGetWorkspaceSize(
     OP_CHECK_COMM_INPUT(workspaceSize, executor);
 
     L2_DFX_PHASE_1(aclnnInplaceNormal, DFX_IN(selfRef, mean, std, seed, offset), DFX_OUT(selfRef));
+    fprintf(stderr, "[DEBUG Normal] Enter aclnnInplaceNormalGetWorkspaceSize, mean=%f, std=%f, seed=%ld, offset=%ld\n",
+        mean, std, seed, offset);
     auto out = const_cast<aclTensor*>(selfRef);
 
     // 固定写法，创建OpExecutor
@@ -202,10 +206,23 @@ aclnnStatus aclnnInplaceNormalGetWorkspaceSize(
         // offset转化为counter
         FVector<int64_t, op::MAX_DIM_NUM> counter_vec = {0, offset};
         auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
+
         if (selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
+            FVector<float> meanVector = {mean};
+            auto meanTensorV3 = uniqueExecutor->ConvertToTensor(meanVector.data(), meanVector.size(), op::DataType::DT_FLOAT);
+
+            FVector<float> stdVector = {std};
+            auto stdTensorV3 = uniqueExecutor->ConvertToTensor(stdVector.data(), stdVector.size(), op::DataType::DT_FLOAT);
+
+            fprintf(stderr, "[DEBUG Normal] Before V3: self=%p(dtype=%d), keyArr=%p, counterArr=%p, algTensor=%p, meanV3=%p, stdV3=%p\n",
+                (void*)selfContiguous, static_cast<int>(selfContiguous->GetDataType()),
+                (void*)keyArr, (void*)counterArr, (void*)algTensor, (void*)meanTensorV3, (void*)stdTensorV3);
+
             // 调用normal_算子kernel function(AI Core算子)
-            //computeOut = l0op::StatelessRandomNormalV3(
-            //    selfContiguous, keyArr, counterArr, algTensor, mean, std, uniqueExecutor.get());
+            computeOut = l0op::StatelessRandomNormalV3(
+               selfContiguous, keyArr, counterArr, algTensor, meanTensorV3, stdTensorV3, uniqueExecutor.get());
+
+            fprintf(stderr, "[DEBUG Normal] After V3: computeOut=%p\n", (void*)computeOut);
         } else {
             // 调用normal_算子kernel function(AI Cpu算子)
             auto stateLessOut =
@@ -307,9 +324,21 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
         auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
 
         if (selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
+            FVector<float> meanVector = {mean};
+            auto meanTensorV3 = uniqueExecutor->ConvertToTensor(meanVector.data(), meanVector.size(), op::DataType::DT_FLOAT);
+
+            FVector<float> stdVector = {std};
+            auto stdTensorV3 = uniqueExecutor->ConvertToTensor(stdVector.data(), stdVector.size(), op::DataType::DT_FLOAT);
+
+            fprintf(stderr, "[DEBUG NormalTensor] Before V3: self=%p(dtype=%d), keyArr=%p, counterArr=%p, algTensor=%p, meanV3=%p, stdV3=%p\n",
+                (void*)selfContiguous, static_cast<int>(selfContiguous->GetDataType()),
+                (void*)keyArr, (void*)counterArr, (void*)algTensor, (void*)meanTensorV3, (void*)stdTensorV3);
+
             // 调用normal_算子kernel function(AI Core算子)
-            //computeOut = l0op::StatelessRandomNormalV3(
-            //    selfContiguous, keyArr, counterArr, algTensor, mean, std, uniqueExecutor.get());
+            computeOut = l0op::StatelessRandomNormalV3(
+               selfContiguous, keyArr, counterArr, algTensor, meanTensorV3, stdTensorV3, uniqueExecutor.get());
+
+            fprintf(stderr, "[DEBUG NormalTensor] After V3: computeOut=%p\n", (void*)computeOut);
         } else {
             // 调用normal_算子kernel function(AI Cpu算子)
             auto stateLessOut =
