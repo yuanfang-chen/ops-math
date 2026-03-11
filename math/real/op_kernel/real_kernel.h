@@ -142,16 +142,38 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessRealIdentity()
 {
-    TBuf<TPosition::VECCALC> ubBuf;
-    pipe_->InitBuffer(ubBuf, blockLength * sizeof(T) * BUFFER_NUM);
+    pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T));
+    pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
 
-    LocalTensor<T> xLocal = ubBuf.Get<T>();
-    DataCopyExtParams copyParams{
-        static_cast<uint16_t>(1), static_cast<uint32_t>(blockLength * sizeof(T)), static_cast<uint32_t>(0),
-        static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
-    DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-    DataCopyPad(xLocal, xGm[0], copyParams, padParams);
-    DataCopyPad(yGm[0], xLocal, copyParams);
+    uint32_t currentOffset = 0;
+
+    for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
+        uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
+
+        LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
+        DataCopyExtParams copyParamsX{
+            static_cast<uint16_t>(1), static_cast<uint32_t>(currentTileLength * sizeof(T)), static_cast<uint32_t>(0),
+            static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+        DataCopyPad(xLocal, xGm[currentOffset], copyParamsX, padParams);
+        inQueue.EnQue(xLocal);
+
+        LocalTensor<T> input = inQueue.DeQue<T>();
+        LocalTensor<T> result = outQueue.AllocTensor<T>();
+        // Identity: just copy from input to result
+        DataCopy(result, input, currentTileLength);
+        outQueue.EnQue(result);
+        inQueue.FreeTensor(input);
+
+        LocalTensor<T> output = outQueue.DeQue<T>();
+        DataCopyExtParams copyParamsY{
+            static_cast<uint16_t>(1), static_cast<uint32_t>(currentTileLength * sizeof(T)), static_cast<uint32_t>(0),
+            static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+        DataCopyPad(yGm[currentOffset], output, copyParamsY);
+        outQueue.FreeTensor(output);
+
+        currentOffset += currentTileLength;
+    }
 }
 
 template <typename S, typename T>
