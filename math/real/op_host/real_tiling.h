@@ -23,9 +23,6 @@ namespace optiling {
 
 constexpr int64_t CORE_MINEST_NUM = 128;
 constexpr int64_t RESERVED_UB_SIZE = 1024;
-constexpr int64_t DOUBLE_UB_SIZE = 2;
-constexpr int32_t UB_CALCU_BIT_THIRTYTWO_RADIO = 3;
-constexpr int32_t UB_CALCU_BIT_SIXTEEN_RADIO = 4;
 constexpr size_t RESERVED_WORKSPACE = static_cast<size_t>(16 * 1024 * 1024);
 
 BEGIN_TILING_DATA_DEF(RealTilingData)
@@ -75,12 +72,6 @@ enum class RealTilingKey : int64_t {
     TILINGKEY_FLOAT16 = 4,
     TILINGKEY_FLOAT = 5
 };
-
-// Tiling key constants for kernel
-constexpr uint64_t COMPLEX32_MODE = 1UL;
-constexpr uint64_t COMPLEX64_MODE = 2UL;
-constexpr uint64_t FLOAT16_MODE = 4UL;
-constexpr uint64_t FLOAT_MODE = 5UL;
 
 } // namespace optiling
 #endif // CANN_CUSTOM_OPS_REAL_TILING_H
