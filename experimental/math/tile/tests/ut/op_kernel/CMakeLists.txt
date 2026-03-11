@@ -11,5 +11,5 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/tile_tiling.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/tile_infershape.cpp
         )
-    # AddOpTestCase(tile "ascend910b" "-DDTYPE_X=float" "${tile_tiling_files}")
+    AddOpTestCase(tile "ascend910b" "-DDTYPE_X=float" "${tile_tiling_files}")
 endif()
