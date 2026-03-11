@@ -13,15 +13,12 @@
 
 #include "acl/acl_base.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+namespace l0op {
 
 const aclTensor* StatelessRandomUniformV3(
-    const aclTensor* self, uint64_t seed, uint64_t offset, int32_t alg, float from, float to, aclOpExecutor* executor);
+    const aclTensor* self, uint64_t seed, uint64_t offset, int32_t alg,
+    float from, float to, int32_t israndom, aclOpExecutor* executor);
 
-#ifdef __cplusplus
-}
-#endif
+} // namespace l0op
 
 #endif // OP_API_STATELESS_RANDOM_UNIFORM_V3_H
