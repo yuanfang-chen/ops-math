@@ -33,6 +33,8 @@ private:
     TQue<QuePosition::VECOUT, 1> outQue_;
 
     uint32_t blockIdx_{0};
+    uint8_t rank_{0};
+    uint8_t blockShapeSize_{0};
     uint8_t ubAxis_{0};
     uint32_t ubFactor_{0};
 
@@ -50,6 +52,8 @@ public:
     {
         blockIdx_ = GetBlockIdx();
         tdPtr_ = tilingData;
+        rank_ = tdPtr_->rank;        // N`+ M + C
+        blockShapeSize_ = rank_ - 2; // M
         ubAxis_ = tdPtr_->ubAxis;
         ubFactor_ = tdPtr_->ubFactor;
 
@@ -66,7 +70,7 @@ public:
     __aicore__ inline void Process()
     {
         // 空tensor直接返回
-        for (uint8_t i = 0; i < tdPtr_->rank; i++) {
+        for (uint8_t i = 0; i < rank_; i++) {
             if (tdPtr_->outShape[i] == 0) {
                 return;
             }
@@ -123,14 +127,36 @@ private:
     {
         // get outIdx
         uint64_t outIdx = 0;
-        for (uint32_t i = 0; i < tdPtr_->rank; i++) {
+        for (uint32_t i = 0; i < rank_; i++) {
             uint64_t revertOutIndex = outIndex[i]; // outIndex后面用，别直接修改
             if (i != 0) {
                 revertOutIndex += tdPtr_->crops[i - 1][0];
             }
             outIdx += revertOutIndex * tdPtr_->outStride[i];
         }
-        // transalate  outIdx to inIdx
+        // transalate  outIndex to inIndex
+        uint64_t bss = 1;
+        for (uint8_t i = 0; i < blockShapeSize_; i++) {
+            bss *= tdPtr_->blockShape[i];
+        }
+
+        // compuute inIndex[1..M] and blockOffset
+        uint64_t blockOffset = 0;
+        for (uint8_t i = 0; i < blockShapeSize_; i++) {
+            uint64_t u = outIndex[i + 1] + tdPtr_->crops[i - 1][0];
+            uint64_t t = u % tdPtr_->blockShape[i];
+            inIndex[i + 1] = u / tdPtr_->blockShape[i];
+
+            uint64_t suffixProd = 1;
+            for (uint8_t j = i + 1; j < blockShapeSize_; j++) {
+                suffixProd *= tdPtr_->blockShape[j];
+            }
+            blockOffset += t * suffixProd;
+        }
+        // N
+        inIndex[0] = outIndex[0] * bss + blockOffset;
+        // C
+        inIndex[rank_ - 1] = outIndex[rank_ - 1];
     }
 
     __aicore__ inline void CopyIn(const uint64_t* inIndex)
@@ -141,7 +167,7 @@ private:
     __aicore__ inline void CopyOut(const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
     {
         uint64_t outAddr = 0;
-        for (uint32_t i = 0; i < tdPtr_->rank; i++) {
+        for (uint32_t i = 0; i < rank_; i++) {
             outAddr += outIndex[i] * tdPtr_->outStride[i];
         }
         uint32_t copyOutNum = ubAxisOutCopyNum * tdPtr_->outStride[ubAxis_];
