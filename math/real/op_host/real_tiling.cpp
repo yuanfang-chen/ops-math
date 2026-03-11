@@ -27,7 +27,7 @@ using namespace Ops::Math::OpTiling;
 constexpr static int32_t INDEX_INPUT_X = 0;
 constexpr static int32_t INDEX_OUTPUT_Y = 0;
 constexpr static size_t WORKSPACE_COUNT = 1;
-constexpr static int64_t COMPLEX_COEFFICIENT = 3;
+constexpr static int64_t TILING_COMPLEX_COEFFICIENT = 4;
 constexpr static int64_t DB_FLAG = 2;
 
 static inline int64_t Align128CeilSize(int64_t value)
@@ -89,7 +89,7 @@ static ge::graphStatus CalcRealTilingParam(
     }
 
     // For complex types, we need more UB space (2x for complex input)
-    ubNum = ubNum / (outputSize * COMPLEX_COEFFICIENT);
+    ubNum = ubNum / (outputSize * TILING_COMPLEX_COEFFICIENT);
     int64_t ubOneLoopNum = Align128FloorSize(ubNum / DB_FLAG);
 
     // kernel 切分参数
