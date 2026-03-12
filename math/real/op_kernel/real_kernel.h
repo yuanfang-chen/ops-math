@@ -114,7 +114,8 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
             static_cast<uint32_t>(2),                          // srcStride=2: 跳过虚部
             static_cast<uint32_t>(1),                          // dstStride=1: 连续存储
             static_cast<uint32_t>(0)};
-        DataCopyPad(result, xGm[currentOffset * COMPLEX_COEFFICIENT], inParams);
+        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+        DataCopyPad(result, xGm[currentOffset * COMPLEX_COEFFICIENT], inParams, padParams);
         outQueue.EnQue(result);
 
         LocalTensor<T> output = outQueue.DeQue<T>();
