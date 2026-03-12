@@ -292,8 +292,61 @@ ge::graphStatus BatchToSpaceNDTiling::CheckY()
 
 ge::graphStatus BatchToSpaceNDTiling::MergeInput()
 {
-    // 合 block_shape
+    size_t oldIdx = 0;
+    size_t newIdx = 0;
+    // batch不变
+    mergedInput_.inShape[newIdx] = originInput_.inShape[oldIdx];
+    mergedInput_.outShape[newIdx++] = originInput_.outShape[oldIdx++];
+
+    // 合 block_shape/crops
+    uint64_t x = 1;
+    uint64_t crops0 = 0;
+    uint64_t crops1 = 0;
+    uint64_t y = 1;
+    uint64_t remainShape = 1;
+    for (; oldIdx <= originBlockShapeDim_; ++oldIdx) {
+        size_t j = oldIdx - 1;
+        // 合并
+        x *= originInput_.inShape[oldIdx];
+        y *= originInput_.outShape[oldIdx];
+        // crops如果上一维非0，则本维必为0，扩大 y[i] 倍
+        // 如果上一维为0，则赋值为本维
+        crops0 = crops0 * originInput_.outShape[oldIdx] + originInput_.crops[j][0];
+        crops1 = crops1 * originInput_.outShape[oldIdx] + originInput_.crops[j][1];
+
+        // 当前 block_shape 为 1
+        if (originInput_.blockShape[j] == 1) {
+            // block_shape 非最后一维，且下一个 crops 为 0，合并到下一维
+            if (oldIdx < originBlockShapeDim_ && originInput_.crops[oldIdx][0] == 0 &&
+                originInput_.crops[oldIdx][1] == 0) {
+                continue;
+            }
+            // block_shape 最后一维，且当前 crops 为 0，合并到 remain_shape
+            if (oldIdx == originBlockShapeDim_ && crops0 == 0 && crops1 == 0) {
+                remainShape = x;
+                continue;
+            }
+        }
+        mergedInput_.inShape[newIdx] = x;
+        mergedInput_.blockShape[newIdx] = originInput_.blockShape[j];
+        mergedInput_.crops[newIdx][0] = crops0;
+        mergedInput_.crops[newIdx][1] = crops1;
+        mergedInput_.outShape[newIdx++] = y;
+        // 初始化
+        x = 1;
+        crops0 = 0;
+        crops1 = 0;
+        y = 1;
+    }
+
     // 合 remain_shape
+    for (; oldIdx < originInput_.rank; ++oldIdx) {
+        remainShape *= originInput_.inShape[oldIdx];
+    }
+    mergedInput_.inShape[newIdx] = remainShape;
+    mergedInput_.outShape[newIdx] = remainShape;
+    mergedInput_.rank = newIdx + 1;
+
     return ge::GRAPH_SUCCESS;
 }
 
