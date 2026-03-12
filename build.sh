@@ -1482,9 +1482,29 @@ compile_eager_example() {
   elif [[ "${PKG_MODE}" == "cust" ]]; then
     echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
 
-    export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"
-    export CUST_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include"
-    local CUST_ACLNNOP_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include/aclnnop"
+    if [[ -n "${ASCEND_CUSTOM_OPP_PATH}" ]]; then
+      local lib_paths=""
+      local include_paths=""
+      local aclnnop_paths=""
+      IFS=':' read -ra PATH_ARRAY <<< "${ASCEND_CUSTOM_OPP_PATH}"
+      for path in "${PATH_ARRAY[@]}"; do
+        if [[ -n "${lib_paths}" ]]; then
+          lib_paths="${lib_paths}:"
+          include_paths="${include_paths}:"
+          aclnnop_paths="${aclnnop_paths}:"
+        fi
+        lib_paths="${lib_paths}${path}/op_api/lib"
+        include_paths="${include_paths}${path}/op_api/include"
+        aclnnop_paths="${aclnnop_paths}${path}/op_api/include/aclnnop"
+      done
+      export CUST_LIBRARY_PATH="${lib_paths}"
+      export CUST_INCLUDE_PATH="${include_paths}"
+      local CUST_ACLNNOP_INCLUDE_PATH="${aclnnop_paths}"
+    else
+      export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"
+      export CUST_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include"
+      local CUST_ACLNNOP_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include/aclnnop"
+    fi
 
     # Backup and set up symlink
     local include_dir_mode=$(stat -c %a $CUST_INCLUDE_PATH 2>/dev/null)
@@ -1505,9 +1525,9 @@ compile_eager_example() {
       ln -sf ${sim_lib_path}/libruntime_camodel.so ${sim_lib_path}/libruntime.so
       ln -sf ${sim_lib_path}/libnpu_drv_camodel.so ${sim_lib_path}/libascend_hal.so
       g++ ${source_file} \
+        -I ${CUST_INCLUDE_PATH} \
         -I ${INCLUDE_PATH} \
         -I ${INCLUDE_PATH}/aclnnop \
-        -I ${CUST_INCLUDE_PATH} \
         -L ${CUST_LIBRARY_PATH} \
         -L ${EAGER_LIBRARY_PATH} \
         -lcust_opapi -lascendcl -lnnopbase \
@@ -1517,9 +1537,9 @@ compile_eager_example() {
         -Wl,-rpath=${CUST_LIBRARY_PATH}:${sim_lib_path}
     else
       g++ ${source_file} \
+        -I ${CUST_INCLUDE_PATH} \
         -I ${INCLUDE_PATH} \
         -I ${INCLUDE_PATH}/aclnnop \
-        -I ${CUST_INCLUDE_PATH} \
         -L ${CUST_LIBRARY_PATH} \
         -L ${EAGER_LIBRARY_PATH} \
         -lcust_opapi -lascendcl -lnnopbase \
