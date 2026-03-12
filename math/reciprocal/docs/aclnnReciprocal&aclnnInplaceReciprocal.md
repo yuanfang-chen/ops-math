@@ -303,18 +303,18 @@ aclnnStatus aclnnInplaceReciprocal(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的selfRef是空指针时。</td>
+      <td>传入的selfRef是空指针。</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>selfRef的数据类型不在支持的范围内时。</td>
+      <td>selfRef的数据类型不在支持的范围内。</td>
     </tr>
     <tr>
-      <td>selfRef的数据格式不在支持的范围内时。</td>
+      <td>selfRef的数据格式不在支持的范围内。</td>
     </tr>
     <tr>
-      <td>selfRef的维度超过8维时。</td>
+      <td>selfRef的维度超过8维。</td>
     </tr>
   </tbody>
   </table>
