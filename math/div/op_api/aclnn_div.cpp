@@ -378,7 +378,10 @@ inline static bool checkMixDtypeConditions(DataType selfDtype, DataType otherDty
         (selfDtype == DataType::DT_BF16 && otherDtype == DataType::DT_FLOAT) ||
         (selfDtype == DataType::DT_BF16 && otherDtype == DataType::DT_FLOAT16) ||
         (selfDtype == DataType::DT_FLOAT && otherDtype == DataType::DT_FLOAT16) ||
-        (selfDtype == DataType::DT_FLOAT && otherDtype == DataType::DT_BF16);
+        (selfDtype == DataType::DT_FLOAT && otherDtype == DataType::DT_BF16) ||
+        (selfDtype == DataType::DT_BF16 && otherDtype == DataType::DT_BF16) ||
+        (selfDtype == DataType::DT_FLOAT16 && otherDtype == DataType::DT_FLOAT16) ||
+        (selfDtype == DataType::DT_FLOAT && otherDtype == DataType::DT_FLOAT);
 }
 
 inline static bool isMixDtypeScalarSupport(const aclTensor* self, const aclScalar* other)
