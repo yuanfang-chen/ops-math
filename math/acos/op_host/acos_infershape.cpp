@@ -22,3 +22,5 @@ static ge::graphStatus InferShapeForAcos(gert::InferShapeContext *context) {
 IMPL_OP_INFERSHAPE(Acos).InferShape(InferShapeForAcos);
 }
 // namespace ops
+
+// empty commit
