@@ -76,7 +76,7 @@ aclnnStatus aclnnIsInTensorScalar(
       <td>√</td>
     </tr>
     <tr>
-      <td>element （aclScalar*）</td>
+      <td>element（aclScalar*）</td>
       <td>输入</td>
       <td>输入标量，公式中的element。</td>
       <td>数据类型需要与self的数据类型满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
@@ -86,7 +86,7 @@ aclnnStatus aclnnIsInTensorScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>assumeUnique （bool）</td>
+      <td>assumeUnique（bool）</td>
       <td>输入</td>
       <td>是否假设element唯一，公式中的assumeUnique。</td>
       <td>-</td>
@@ -126,7 +126,7 @@ aclnnStatus aclnnIsInTensorScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor （aclOpExecutor**）</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>

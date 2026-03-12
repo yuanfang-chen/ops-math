@@ -98,7 +98,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>√</td>
     </tr>
     <tr>
-      <td>other （aclScalar*）</td>
+      <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>参与GreaterEqual大小比较计算的输入标量，公式中的other。</td>
       <td>数据类型需要与self的数据类型满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
@@ -253,7 +253,7 @@ aclnnStatus aclnnInplaceGeScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRef （aclTensor*）</td>
+      <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>参与GreaterEqual大小比较计算的输入张量，同时也是GreaterEqual比较后的输出，公式中的self和out。</td>
       <td>-</td>

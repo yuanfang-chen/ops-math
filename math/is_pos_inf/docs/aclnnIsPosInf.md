@@ -65,7 +65,7 @@ aclnnStatus aclnnIsPosInf(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self （aclTensor*）</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量，公式中的self。</td>
       <td>-</td>
@@ -85,7 +85,7 @@ aclnnStatus aclnnIsPosInf(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize （uint64_t*）</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -95,7 +95,7 @@ aclnnStatus aclnnIsPosInf(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor （aclOpExecutor**）</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>

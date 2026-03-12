@@ -78,7 +78,7 @@ aclnnStatus aclnnIsClose(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self （aclTensor*）</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量，公式中的self。</td>
       <td>数据类型需要与other的数据类型满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。shape需要与other满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</td>
@@ -108,7 +108,7 @@ aclnnStatus aclnnIsClose(
       <td>-</td>
     </tr>
     <tr>
-      <td>atol （double）</td>
+      <td>atol（double）</td>
       <td>输入</td>
       <td>绝对容忍度，公式中的atol。</td>
       <td>-</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnIsClose(
       <td>-</td>
     </tr>
     <tr>
-      <td>out （aclTensor*）</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量，公式中的out。</td>
       <td>数据类型为BOOL。shape为self与other broadcast后的shape。</td>
@@ -148,7 +148,7 @@ aclnnStatus aclnnIsClose(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor （aclOpExecutor**）</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>

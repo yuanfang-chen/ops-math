@@ -64,7 +64,7 @@ aclnnStatus aclnnInplaceOne(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRef （aclTensor*）</td>
+      <td>selfRef（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量，公式中的out。</td>
       <td>-</td>
@@ -84,7 +84,7 @@ aclnnStatus aclnnInplaceOne(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor （aclOpExecutor**）</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
