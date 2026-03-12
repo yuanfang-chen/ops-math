@@ -38,19 +38,19 @@ __aicore__ inline void BatchToSpaceND4LargeC(
 
     GET_TILING_DATA_WITH_STRUCT(B2SNDLargeCTilingData, tilingData, tiling);
     if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-        BatchToSpaceLargeC<int8_t> op(pipe);
+        BatchToSpaceLargeC<int8_t> op(&pipe);
         op.Init(x, y, &tilingData);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int16_t)) {
-        BatchToSpaceLargeC<int16_t> op(pipe);
+        BatchToSpaceLargeC<int16_t> op(&pipe);
         op.Init(x, y, &tilingData);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-        BatchToSpaceLargeC<int32_t> op(pipe);
+        BatchToSpaceLargeC<int32_t> op(&pipe);
         op.Init(x, y, &tilingData);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
-        BatchToSpaceLargeC<int64_t> op(pipe);
+        BatchToSpaceLargeC<int64_t> op(&pipe);
         op.Init(x, y, &tilingData);
         op.Process();
     }
