@@ -45,7 +45,7 @@ BEGIN_TILING_DATA_DEF(MatmulV2CompressDequantTilingData)
     TILING_DATA_FIELD_DEF(uint32_t, splitK);
 END_TILING_DATA_DEF;
 
-REGISTER_TILING_DATA_CLASS(MatmulV2CompressDequantV2, MatmulV2CompressDequantTilingData)
+REGISTER_TILING_DATA_CLASS(MatMulV2CompressDequant, MatmulV2CompressDequantTilingData)
 
 struct MatmulV2CompressDequantCompileInfo {
     uint64_t aivNum = 0;
