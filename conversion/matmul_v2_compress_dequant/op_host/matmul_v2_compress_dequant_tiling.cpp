@@ -495,7 +495,6 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
     tiling.set_nLoop(nLoop);
     tiling.set_coreLoop(coreLoop);
     tiling.set_swizzlCount(swizzlCount);
-    tiling.set_swizzlDirect(swizzlDirect);
     tiling.set_tilingK(tilingKVal);
     tiling.set_tilingN(tilingNVal);
     tiling.set_compressOverlapN(compressOverlapN);

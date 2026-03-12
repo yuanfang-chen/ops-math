@@ -37,7 +37,6 @@ BEGIN_TILING_DATA_DEF(MatmulV2CompressDequantTilingData)
     TILING_DATA_FIELD_DEF(uint32_t, nLoop);
     TILING_DATA_FIELD_DEF(uint32_t, coreLoop);
     TILING_DATA_FIELD_DEF(uint32_t, swizzlCount);
-    TILING_DATA_FIELD_DEF(uint32_t, swizzlDirect);
     TILING_DATA_FIELD_DEF(uint32_t, tilingK);
     TILING_DATA_FIELD_DEF(uint32_t, tilingN);
     TILING_DATA_FIELD_DEF(uint32_t, compressOverlapN);
