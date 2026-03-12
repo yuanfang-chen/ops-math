@@ -17,7 +17,7 @@
 
 #if defined(__DAV_C100__) || defined(__DAV_M200__)
 
-extern "C" __global__ __aicore__ void matmul_v2_compress_dequant(
+extern "C" __global__ __aicore__ void mat_mul_v2_compress_dequant(
     GM_ADDR x1,
     GM_ADDR x2,
     GM_ADDR compress_index,
@@ -95,7 +95,7 @@ extern "C" __global__ __aicore__ void matmul_v2_compress_dequant(
 
 #else
 
-extern "C" __global__ __aicore__ void matmul_v2_compress_dequant(
+extern "C" __global__ __aicore__ void mat_mul_v2_compress_dequant(
     GM_ADDR x1,
     GM_ADDR x2,
     GM_ADDR compress_index,
