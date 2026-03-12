@@ -211,44 +211,43 @@ private:
         for (uint8_t i = 0; i < rank_; i++) {
             inAddr += inIndex[i] * inStride_[i];
         }
+        uint32_t copyInNum = ubAxisInCopyNum * inStride_[ubAxis_];
         DataCopyExtParams copyInParams;
-        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
         copyInParams.blockCount = 1;
-        copyInParams.blockLen = ubAxisInCopyNum * sizeof(T); // 此时stride为1
+        copyInParams.blockLen = copyInNum * sizeof(T);
         copyInParams.srcStride = 0;
         copyInParams.dstStride = 0;
+        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
         DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
     }
 
     __aicore__ inline void DoCopyInAxisW(
         const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
     {
-        Conver2InIndex(outIndex, inIndex);
-
-        uint64_t inAddr = 0;
-        for (uint8_t i = 0; i < rank_; i++) {
-            inAddr += inIndex[i] * inStride_[i];
-        }
-
-        uint32_t strideC = inIndex[rank_ - 1];
+        uint32_t lengthC = inStride_[ubAxis_];
         DataCopyExtParams copyInParams;
-        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
         copyInParams.blockCount = 1;
-        copyInParams.blockLen = strideC * sizeof(T);
+        copyInParams.blockLen = lengthC * sizeof(T);
         copyInParams.srcStride = 0;
         copyInParams.dstStride = 0;
+        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
 
         for (uint32_t i = 0; i < ubAxisInCopyNum; i++) {
             uint64_t outIndexW[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
             uint64_t inIndexW[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-            for (int j = 0; j < MAX_INPUT_RANK; j++) {
+            for (int j = 0; j < rank_; j++) {
                 outIndexW[j] = outIndex[j];
             }
-            outIndexW[rank_ - 2] = j; // W坐标递增
+            outIndexW[rank_ - 2] += i; // W坐标在原来基础上递增
+
             Conver2InIndex(outIndexW, inIndexW);
 
-            // copy every?
-            DataCopyPad(src[i * strideC], inputGm_[inAddr + i * strideC], copyInParams, padParams);
+            uint64_t inAddr = 0;
+            for (uint8_t i = 0; i < rank_; i++) {
+                inAddr += inIndexW[i] * inStride_[i];
+            }
+            // 判断indexW在W上是否有连续，减少拷贝次数
+            DataCopyPad(src[i * lengthC], inputGm_[inAddr], copyInParams, padParams);
         }
     }
 
