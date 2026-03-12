@@ -49,6 +49,7 @@ operator_group_1:
   - dynamic_stitch
   - equal
   - exp
+  - erf
   - expand
   - exp_segsum_grad
   - eye
