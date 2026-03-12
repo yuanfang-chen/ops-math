@@ -16,13 +16,16 @@
 ## 功能说明
 
 - 接口功能：exponent每个元素作为input对应元素的幂完成计算。
+
 - 计算公式：
 
-$$
-out_i = self_i^{exponent_i}
-$$
+  $$
+  out_i = self_i^{exponent_i}
+  $$
 
-- 算子约束：INT32整型计算在如下范围以外的场景，会出现超时；
+## 约束说明
+
+- INT32整型计算在如下范围以外的场景，会出现超时：
 
   | shape  | exponent_value|
   |----|----|
@@ -32,9 +35,19 @@ $$
   |<=100000000（亿） |-200000~200000(二十万)|
   |<=1000000000（十亿） |-20000~20000(两万)|
 
+- 确定性计算：aclnnPowTensorScalar&aclnnInplacePowTensorScalar默认确定性实现。
+
+- <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：该场景下，如果计算结果取值超过了设定的数据类型取值范围，则会以该数据类型的边界值作为结果返回。
+
+- exponent = 2场景下调用square算子，当输入self为int8时，只有结果在(-2048, 1920)范围内时保证精度无误差。
+
 ## 函数原型
 
- 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnPowTensorScalarGetWorkspaceSize”或者“aclnnInplacePowTensorScalarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnPowTensorScalar”或者“aclnnInplacePowTensorScalar”接口执行计算。
+aclnnPowTensorScalar和aclnnInplacePowTensorScalar实现相同的功能，使用区别如下：
+- aclnnPowTensorScalar：需新建一个输出张量对象存储计算结果。
+- aclnnInplacePowTensorScalar：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
+
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用”aclnnPowTensorScalarGetWorkspaceSize”或者”aclnnInplacePowTensorScalarGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用”aclnnPowTensorScalar”或者”aclnnInplacePowTensorScalar”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnPowTensorScalarGetWorkspaceSize(
@@ -220,7 +233,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
     <tr>
       <td>workspaceSize</td>
       <td>输入</td>
-      <td>在Device侧申请的workspace大小，由第一段接口aclnnInplaceExp2GetWorkspaceSize获取。</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnPowTensorScalarGetWorkspaceSize获取。</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -375,7 +388,7 @@ aclnnStatus aclnnInplacePowTensorScalar(
       <tr>
         <td>workspaceSize</td>
         <td>输入</td>
-        <td>在Device侧申请的workspace大小，由第一段接口aclnnInplaceFmodTensorGetWorkspaceSize获取。</td>
+        <td>在Device侧申请的workspace大小，由第一段接口aclnnInplacePowTensorScalarGetWorkspaceSize获取。</td>
       </tr>
       <tr>
         <td>executor</td>
@@ -393,15 +406,6 @@ aclnnStatus aclnnInplacePowTensorScalar(
 - **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
-
-## 约束说明
-
-- 确定性计算：
-  - aclnnPowTensorScalar&aclnnInplacePowTensorScalar默认确定性实现。
-
-- <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：该场景下，如果计算结果取值超过了设定的数据类型取值范围，则会以该数据类型的边界值作为结果返回。
-
-- exponent = 2场景下调用square算子，当输入self为int8时，只有结果在(-2048, 1920)范围内时保证精度无误差。
 
 ## 调用示例
 
