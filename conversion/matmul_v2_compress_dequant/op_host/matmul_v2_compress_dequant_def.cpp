@@ -15,9 +15,9 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-class MatmulV2CompressDequantV2 : public OpDef {
+class MatmulV2CompressDequantV22 : public OpDef {
 public:
-    explicit MatmulV2CompressDequantV2(const char* name) : OpDef(name)
+    explicit MatmulV2CompressDequantV22(const char* name) : OpDef(name)
     {
         this->Input("x1")
             .ParamType(REQUIRED)
@@ -70,5 +70,5 @@ public:
     }
 };
 
-OP_ADD(MatmulV2CompressDequantV2);
+OP_ADD(MatmulV2CompressDequantV22);
 } // namespace ops
