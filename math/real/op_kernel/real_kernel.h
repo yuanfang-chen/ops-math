@@ -107,17 +107,25 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
         uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
 
         LocalTensor<T> result = outQueue.AllocTensor<T>();
-        DataCopyExtParams copyParams{
+        // GM->UB: 使用 srcStride=2 跳过虚部，只拷贝实部
+        DataCopyExtParams inParams{
             static_cast<uint16_t>(1),                           // blockCount
             static_cast<uint32_t>(currentTileLength * sizeof(T)), // blockLen
-            static_cast<uint32_t>(2),                          // srcStride=2: 跳过虚部，只取实部
+            static_cast<uint32_t>(2),                          // srcStride=2: 跳过虚部
             static_cast<uint32_t>(1),                          // dstStride=1: 连续存储
             static_cast<uint32_t>(0)};
-        DataCopyPad(result, xGm[currentOffset * COMPLEX_COEFFICIENT], copyParams);
+        DataCopyPad(result, xGm[currentOffset * COMPLEX_COEFFICIENT], inParams);
         outQueue.EnQue(result);
 
         LocalTensor<T> output = outQueue.DeQue<T>();
-        DataCopyPad(yGm[currentOffset], output, copyParams);
+        // UB->GM: 连续写入实数数据，无需stride
+        DataCopyExtParams outParams{
+            static_cast<uint16_t>(1),
+            static_cast<uint32_t>(currentTileLength * sizeof(T)),
+            static_cast<uint32_t>(0),
+            static_cast<uint32_t>(0),
+            static_cast<uint32_t>(0)};
+        DataCopyPad(yGm[currentOffset], output, outParams);
         outQueue.FreeTensor(output);
 
         currentOffset += currentTileLength;
