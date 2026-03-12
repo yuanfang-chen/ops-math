@@ -277,7 +277,7 @@ ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, bool trans
 {
     const auto *x1ShapePtr = context->GetInputShape(INPUT_IDX_X1);
     if (x1ShapePtr == nullptr) {
-        OP_LOGE("MatmulV2CompressDequant", "x1 shape is nullptr.");
+        OP_LOGE("MatMulV2CompressDequant", "x1 shape is nullptr.");
         return ge::GRAPH_FAILED;
     }
     const auto &x1Shape = x1ShapePtr->GetStorageShape();
@@ -320,7 +320,7 @@ ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, bool trans
             m = static_cast<uint32_t>(x1Shape.GetDim(2));
         }
     } else {
-        OP_LOGE("MatmulV2CompressDequant", "Unsupported x1 ndim=%zu.", x1Ndim);
+        OP_LOGE("MatMulV2CompressDequant", "Unsupported x1 ndim=%zu.", x1Ndim);
         return ge::GRAPH_FAILED;
     }
 
@@ -343,7 +343,7 @@ ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, bool trans
     }
 
     if (m == 0 || k == 0 || n == 0) {
-        OP_LOGE("MatmulV2CompressDequant", "Invalid dims: m=%u, k=%u, n=%u.", m, k, n);
+        OP_LOGE("MatMulV2CompressDequant", "Invalid dims: m=%u, k=%u, n=%u.", m, k, n);
         return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;
@@ -358,7 +358,7 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
 {
     OP_LOGD(context->GetNodeName(), "TilingForMatmulV2CompressDequant start.");
     if (context == nullptr) {
-        OP_LOGE("MatmulV2CompressDequant", "Tiling context is nullptr.");
+        OP_LOGE("MatMulV2CompressDequant", "Tiling context is nullptr.");
         return ge::GRAPH_FAILED;
     }
 
@@ -530,7 +530,7 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
 ge::graphStatus TilingPrepareForMatmulV2CompressDequant(gert::TilingParseContext *context)
 {
     if (context == nullptr) {
-        OP_LOGE("MatmulV2CompressDequant", "TilingParse context is nullptr.");
+        OP_LOGE("MatMulV2CompressDequant", "TilingParse context is nullptr.");
         return ge::GRAPH_FAILED;
     }
     OP_LOGD(context, "TilingPrepareForMatmulV2CompressDequant start.");
@@ -573,7 +573,7 @@ ge::graphStatus TilingPrepareForMatmulV2CompressDequant(gert::TilingParseContext
 // ============================================================
 // Registration
 // ============================================================
-IMPL_OP_OPTILING(MatmulV2CompressDequantV22)
+IMPL_OP_OPTILING(MatMulV2CompressDequant)
     .Tiling(TilingForMatmulV2CompressDequant)
     .TilingParse<MatmulV2CompressDequantCompileInfo>(TilingPrepareForMatmulV2CompressDequant);
 

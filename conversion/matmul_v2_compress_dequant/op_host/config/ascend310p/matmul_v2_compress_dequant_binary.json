@@ -1,8 +1,8 @@
 {
-  "op_type": "MatmulV2CompressDequantV22",
+  "op_type": "MatMulV2CompressDequant",
   "op_list": [
     {
-      "bin_filename": "MatmulV2CompressDequantV22_Int8",
+      "bin_filename": "MatmulV2CompressDequant_Int8",
       "inputs": [
         {
           "name": "x1",
