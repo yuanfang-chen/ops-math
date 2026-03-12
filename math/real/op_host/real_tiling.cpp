@@ -27,6 +27,7 @@ using namespace Ops::Math::OpTiling;
 constexpr static int32_t INDEX_INPUT_X = 0;
 constexpr static int32_t INDEX_OUTPUT_Y = 0;
 constexpr static size_t WORKSPACE_COUNT = 1;
+constexpr static int64_t DB_FLAG = 2;
 
 static inline int64_t Align128CeilSize(int64_t value)
 {
@@ -94,21 +95,14 @@ static ge::graphStatus CalcRealTilingParam(
     // Real类型: TQueBind复用buffer，UB占用 = 1×buffer × 2缓冲
     int32_t outputSize = ge::GetSizeByDataType(outputDtype);
 
-    // UB倍数: 统一使用2倍系数
-    int64_t ubMultiplier = 2;
-
-    int64_t ubAvailable = (tilingParam.totalUbSize - RESERVED_UB_SIZE);
-    if (ubAvailable <= 0) {
+    int64_t ubAvailable = std::max(static_cast<int64_t>(1), (tilingParam.totalUbSize - RESERVED_UB_SIZE));
+    if (ubAvailable <= 0 || outputSize <=0) {
         OP_LOGE(context->GetNodeName(), "Insufficient UB size after reserved space.");
         return ge::GRAPH_FAILED;
     }
 
     // 直接计算每循环可处理元素数，避免二次除法
-    int64_t ubOneLoopNum = Align128FloorSize(ubAvailable / (outputSize * ubMultiplier));
-
-    OP_LOGD(context->GetNodeName(),
-        "UB Calculation: totalUbSize=%ld, ubAvailable=%ld, ubMultiplier=%ld (complex=%d), ubOneLoopNum=%ld",
-        tilingParam.totalUbSize, ubAvailable, ubMultiplier, isComplexInput, ubOneLoopNum);
+    int64_t ubOneLoopNum = Align128FloorSize(ubAvailable / (outputSize * DB_FLAG));
 
     // kernel 切分参数
     int64_t perOfPerCore = (numOfPerCore < ubOneLoopNum) ? numOfPerCore : ubOneLoopNum;
