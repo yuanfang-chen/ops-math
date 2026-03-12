@@ -21,8 +21,8 @@ extern "C" __global__ __aicore__ void matmul_v2_compress_dequant_v2(
     GM_ADDR x1,
     GM_ADDR x2,
     GM_ADDR compress_index,
-    GM_ADDR bias,
     GM_ADDR deq_scale,
+    GM_ADDR bias,
     GM_ADDR offset_w,
     GM_ADDR out,
     GM_ADDR workspace,
@@ -115,8 +115,8 @@ extern "C" __global__ __aicore__ void matmul_v2_compress_dequant_v2(
     GM_ADDR x1,
     GM_ADDR x2,
     GM_ADDR compress_index,
-    GM_ADDR bias,
     GM_ADDR deq_scale,
+    GM_ADDR bias,
     GM_ADDR offset_w,
     GM_ADDR out,
     GM_ADDR workspace,
@@ -125,8 +125,8 @@ extern "C" __global__ __aicore__ void matmul_v2_compress_dequant_v2(
     (void)x1;
     (void)x2;
     (void)compress_index;
-    (void)bias;
     (void)deq_scale;
+    (void)bias;
     (void)offset_w;
     (void)out;
     (void)workspace;
