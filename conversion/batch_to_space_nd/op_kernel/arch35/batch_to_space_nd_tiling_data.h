@@ -23,11 +23,11 @@ constexpr size_t CROPS_DIM = 2;
 struct B2SNDCompileInfo {};
 
 struct B2SNDInput {
-    uint64_t inShape[MAX_INPUT_RANK];
-    uint64_t blockShape[MAX_BLOCK_SHAPE_RANK];
-    uint64_t crops[MAX_BLOCK_SHAPE_RANK][CROPS_DIM];
-    uint64_t outShape[MAX_INPUT_RANK];
-    uint32_t rank;
+    uint64_t inShape[MAX_INPUT_RANK]{};
+    uint64_t blockShape[MAX_BLOCK_SHAPE_RANK]{};
+    uint64_t crops[MAX_BLOCK_SHAPE_RANK][CROPS_DIM]{};
+    uint64_t outShape[MAX_INPUT_RANK]{};
+    uint32_t rank{0};
 };
 
 struct B2SNDSimtTilingData {
