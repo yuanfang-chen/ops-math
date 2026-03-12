@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-接口功能：检查element中的元素是否等于testElement。
+检查element中的元素是否等于testElement。
 
 ## 函数原型
 
