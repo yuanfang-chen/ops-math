@@ -102,10 +102,10 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
         // GM->UB: 使用 srcStride 跳过虚部，只拷贝实部
         // Complex GM: [R0,I0,R1,I1,R2,I2,...] 交错存储
         DataCopyExtParams inParams{
-            static_cast<uint16_t>(1),                           // blockCount
-            static_cast<uint32_t>(currentTileLength * sizeof(T)), // blockLen
-            static_cast<uint32_t>(sizeof(T)),              // srcStride: 跳过虚部
-            static_cast<uint32_t>(0),                          // dstStride: 0=连续存储
+            static_cast<uint16_t>(currentTileLength),       // blockCount
+            static_cast<uint32_t>(sizeof(T)),               // blockLen
+            static_cast<uint32_t>(sizeof(T)),               // srcStride: 跳过虚部
+            static_cast<uint32_t>(0),                       // dstStride: 0=连续存储
             static_cast<uint32_t>(0)};
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
         DataCopyPad(localTensor, xGm[currentOffset * COMPLEX_COEFFICIENT], inParams, padParams);
