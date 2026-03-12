@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-算子功能：检查element中的元素是否等于testElement。
+接口功能：检查element中的元素是否等于testElement。
 
 ## 函数原型
 
