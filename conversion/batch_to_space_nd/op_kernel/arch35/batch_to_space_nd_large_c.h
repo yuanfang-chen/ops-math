@@ -40,11 +40,10 @@ private:
     int32_t outputTileSize_{0};
 
     constexpr static uint32_t BUFFER_NUM = 2;
-    constexpr static uint32_t MAX_DIMS_NUM = 8;
     constexpr static uint32_t UB_BLOCK = Ops::Base::GetUbBlockSize();
 
-    uint64_t inStride_[MAX_DIMS_NUM + 1] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-    uint64_t outStride_[MAX_DIMS_NUM + 1] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    uint64_t inStride_[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    uint64_t outStride_[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 public:
     __aicore__ inline BatchToSpaceLargeC(TPipe* pipe)
@@ -104,8 +103,8 @@ public:
         uint64_t ubTailFactor = tdPtr_->input.outShape[ubAxis_] % ubFactor_;
         ubTailFactor = (ubTailFactor == 0) ? ubFactor_ : ubTailFactor;
         for (uint32_t idx = startIdx; idx < endIdx; idx++) {
-            uint64_t outIndex[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
-            uint64_t inIndex[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
+            uint64_t outIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+            uint64_t inIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 
             CalculateOutIndex(idx, outIndex);
 
@@ -191,11 +190,11 @@ private:
         Conver2InIndex(outIndex, inIndex);
 
         uint64_t inAddr = 0;
-        for (uint8_t i = 0; i < MAX_DIMS_NUM; i++) {
+        for (uint8_t i = 0; i < rank_; i++) {
             inAddr += inIndex[i] * inStride_[i];
         }
         DataCopyExtParams copyInParams;
-        DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
+        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
         copyInParams.blockCount = 1;
         copyInParams.blockLen = ubAxisInCopyNum * sizeof(T);
         copyInParams.srcStride = 0;
@@ -207,9 +206,9 @@ private:
         const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
     {
         for (uint32_t i = 0; i < ubAxisInCopyNum; i++) {
-            uint64_t outIndexW[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
-            uint64_t inIndexW[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
-            for (int j = 0; j < MAX_DIMS_NUM; j++) {
+            uint64_t outIndexW[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+            uint64_t inIndexW[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+            for (int j = 0; j < MAX_INPUT_RANK; j++) {
                 outIndexW[j] = outIndex[j];
             }
             if (i != 0) {
