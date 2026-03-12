@@ -1502,13 +1502,21 @@ compile_eager_example_cust() {
     cust_aclnnop_paths="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include/aclnnop"
   fi
 
+  local include_dir_modes=()
+  local aclnnop_path_array=()
+  local i=0
   for aclnnop_path in ${cust_aclnnop_paths}; do
     local include_dir=$(dirname ${aclnnop_path})
-    local include_dir_mode=$(stat -c %a ${include_dir} 2>/dev/null)
+    if [[ ! -d "${include_dir}" ]] || [[ -e "${aclnnop_path}" ]]; then
+      continue
+    fi
+    include_dir_modes[$i]=$(stat -c %a ${include_dir} 2>/dev/null)
+    aclnnop_path_array[$i]=${aclnnop_path}
     if [ ! -L ${aclnnop_path} ]; then
       chmod u+w ${include_dir} 2>/dev/null
       ln -s ${include_dir} ${aclnnop_path} 2>/dev/null
     fi
+    ((i++))
   done
 
   if [[ -n "$sim_lib_path" ]]; then
@@ -1544,12 +1552,12 @@ compile_eager_example_cust() {
       -Wl,-rpath=${cust_rpath_flags}
   fi
 
-  for aclnnop_path in ${cust_aclnnop_paths}; do
+  for ((i=0; i<${#aclnnop_path_array[@]}; i++)); do
+    local aclnnop_path=${aclnnop_path_array[$i]}
     if [ -L ${aclnnop_path} ]; then
       local include_dir=$(dirname ${aclnnop_path})
-      local include_dir_mode=$(stat -c %a ${include_dir} 2>/dev/null)
       rm ${aclnnop_path} 2>/dev/null
-      chmod ${include_dir_mode} ${include_dir} 2>/dev/null
+      chmod ${include_dir_modes[$i]} ${include_dir} 2>/dev/null
     fi
   done
 }
