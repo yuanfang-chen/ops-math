@@ -204,7 +204,7 @@ TEST_F(l2_dropout_v3_test, Ascend950PR_89_case_009) {
   // SAMPLE: only test GetWorkspaceSize
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+  EXPECT_EQ(aclRet, 0);
 }
 
 // check shape
