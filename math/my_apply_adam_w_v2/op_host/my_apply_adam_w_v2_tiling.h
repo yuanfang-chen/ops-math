@@ -34,6 +34,7 @@ BEGIN_TILING_DATA_DEF(MyApplyAdamWV2TilingData)
     TILING_DATA_FIELD_DEF(float, weightDecay);
     TILING_DATA_FIELD_DEF(int64_t, amsgrad);
     TILING_DATA_FIELD_DEF(int64_t, maximize);
+    TILING_DATA_FIELD_DEF(int64_t, step);
     TILING_DATA_FIELD_DEF(int64_t, tilingKey);
 END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(MyApplyAdamWV2, MyApplyAdamWV2TilingData)

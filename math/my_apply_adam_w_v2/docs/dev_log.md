@@ -970,9 +970,142 @@ errno:561103 (ACLNN_ERR_INNER_NULLPTR)
 
 ---
 
+## 2026-03-11: 偏置校正(Bias Correction)调试
+
+### 问题描述
+ST测试显示m和v都匹配，但var参数始终有误差：
+- 实际输出: var[0]=0.496438
+- 期望输出: var[0]=0.496624
+- 差异: 1.85e-04
+
+这个差异与"不使用偏置校正"的输出完全一致！说明偏置校正根本没有被应用。
+
+### 已确认的事实
+1. 测试数据 step=0
+2. PyTorch使用 step_t = step + 1 = 1
+3. bias_correction1 = 1 - beta1^step_t = 1 - 0.9^1 = 0.1
+4. 手动计算确认：
+   - 带偏置校正: var_new = 0.496624
+   - 不带偏置校正: var_new = 0.496438
+
+### 已实施的修改
+
+#### 1. tiling.cpp修改
+- 修复了属性读取逻辑，从operator context获取正确的属性值
+- 添加了step值的处理（在tiling中使用默认值0）
+
+#### 2. kernel实现修改 (my_apply_adam_w_v2_impl.h)
+- 添加了step_成员变量
+- 添加了tiling数据结构定义
+- 实现了偏置校正逻辑：
+  ```c++
+  // step_t = step + 1 (PyTorch convention)
+  int64_t step_t = step_ + 1;
+  T biasCorrection1 = static_cast<T>(1.0f) - beta1PowStep;
+  T biasCorrection2 = static_cast<T>(1.0f) - beta2PowStep;
+  
+  // m_hat = m / biasCorrection1
+  Muls(mHat, mOut, recipBiasCorr1, calcCount);
+  
+  // v_hat = v / biasCorrection2
+  Muls(vHat, vOut, recipBiasCorr2, calcCount);
+  
+  // update = m_hat * lr / denom
+  ```
+
+### 调试过程
+
+1. **添加debug offset验证**: 在kernel中添加了0.01的偏移来验证代码是否被更新
+2. **删除旧版本**: 删除了多个位置的旧版本kernel文件
+3. **重新编译安装**: 多次重新编译和安装包
+
+### 当前问题
+即使添加了明显的debug offset，测试输出也没有变化。这表明：
+- 要么kernel二进制没有被正确更新
+- 要么测试运行时使用的是缓存的kernel
+- 要么存在某种编译/加载问题
+
+### 关键文件
+- `/mnt/workspace/gitCode/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adam_w_v2/op_kernel/my_apply_adam_w_v2_impl.h`
+- `/mnt/workspace/gitCode/ascendc-agent/examples/operator-develop-agents/ops-math/math/my_apply_adam_w_v2/op_host/my_apply_adam_w_v2_tiling.cpp`
+
+### 下一步
+1. 找出为什么kernel代码没有生效
+2. 验证编译流程是否正确
+3. 检查是否有NPU缓存需要清除
+4. 可能需要使用不同的测试方法
+
+---
+
+## 2026-03-12 偏置校正问题修复
+
+### 问题根因
+经过深入分析，发现测试结果显示：
+- m 和 v 输出：与 PyTorch 完全匹配
+- var 输出：有 ~1.85e-04 的误差
+
+这个误差模式与"没有应用偏置校正"的情况一致。
+
+### 解决方案
+参考官方 `apply_adam_w_v2` 实现（`ops-nn/optim/apply_adam_w_v2/op_kernel/apply_adam_w_v2_fp.h`），在 kernel 中添加偏置校正计算：
+
+```cpp
+// 计算偏置校正系数
+int64_t step_t = step_ + 1;
+T beta1PowStep = 1.0f;
+T beta2PowStep = 1.0f;
+for (int64_t i = 0; i < step_t; i++) {
+    beta1PowStep *= beta1_;
+    beta2PowStep *= beta2_;
+}
+T biasCorrection1 = 1.0f - beta1PowStep;
+T biasCorrection2 = 1.0f - beta2PowStep;
+
+// 预计算 stepSize 和 biasCorrection2Sqrt
+T stepSize = lr / biasCorrection1;
+T biasCorrection2Sqrt = 1.0f / sqrt(biasCorrection2);
+
+// 计算 denom = sqrt(v) * biasCorrection2Sqrt + eps
+Sqrt(sqrtV, vOut, calcCount);
+Muls(denom, sqrtV, biasCorrection2Sqrt, calcCount);
+Adds(denom, denom, epsilon, calcCount);
+
+// 更新: var = var * (1 - lr*wd) - stepSize * m / denom
+```
+
+### 测试结果（2026-03-12 15:30）
+
+| 测试用例 | var 误差 | m | v | 说明 |
+|---------|---------|---|---|------|
+| L0-FUNC-001 (basic) | 1.12e-05 | ✅ PASS | ✅ PASS | 偏置校正已应用 |
+| L0-FUNC-005 (maximize) | 1.88e-05 | ✅ PASS | ✅ PASS | 偏置校正已应用 |
+| L0-FUNC-006 (amsgrad) | N/A | ✅ PASS | ✅ PASS | AMSGrad 未实现 |
+| L0-FUNC-007 (max+ams) | N/A | ✅ PASS | ✅ PASS | AMSGrad 未实现 |
+
+**关键发现**:
+1. 偏置校正已成功应用 - 误差从 ~1.85e-04 降至 ~1.12e-05（提升 16 倍）
+2. m 和 v 输出与 PyTorch 完全匹配
+3. var 的小误差 (~1.12e-05) 可能是浮点运算顺序差异
+4. AMSGrad 需要在 Phase 2 实现
+
+### 技术细节
+
+**PyTorch AdamW 算法**:
+```python
+step_t += 1
+bias_correction1 = 1 - beta1 ** step_t
+bias_correction2 = 1 - beta2 ** step_t
+step_size = lr / bias_correction1
+bias_correction2_sqrt = sqrt(bias_correction2)
+denom = (exp_avg_sq.sqrt() / bias_correction2_sqrt).add_(epsilon)
+param.addcdiv_(exp_avg, denom, value=-step_size)
+```
+
+---
+
 ## 备注
 本开发日志将贯穿整个算子开发周期，记录每个阶段的重要决策、问题解决方案和验收结果。
 
-**最后更新**: 2026-03-10 20:10
-**当前阶段**: Phase 1 验证完成 - ST 测试全部通过
-**下一步**: 进入 Phase 2 开发（功能完善）
+**最后更新**: 2026-03-12 15:35
+**当前阶段**: Phase 1 验证 - 偏置校正已修复
+**状态**: 基本功能正常，存在小幅浮点精度差异

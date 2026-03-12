@@ -39,6 +39,24 @@
 
 #include "kernel_operator.h"
 
+namespace optiling {
+struct MyApplyAdamWV2TilingData {
+    int64_t totalNum;
+    int64_t usedCoreNum;
+    int64_t blockFactor;
+    int64_t ubFactor;
+    float lr;
+    float beta1;
+    float beta2;
+    float epsilon;
+    float weightDecay;
+    int64_t amsgrad;
+    int64_t maximize;
+    int64_t step;
+    int64_t tilingKey;
+};
+}
+
 using namespace AscendC;
 
 namespace MyApplyAdamWV2 {
@@ -103,6 +121,7 @@ private:
     int64_t ubFactor_ = 0;       // Elements per UB iteration
     
     // Scalar parameters (casted to T for computation)
+    int64_t step_ = 0;
     float lr_ = 0;
     float beta1_ = 0;
     float beta2_ = 0;
@@ -128,6 +147,7 @@ __aicore__ inline void MyApplyAdamWV2Op<T>::ParseTilingData(
     totalNum_ = tilingData->totalNum;
     ubFactor_ = tilingData->ubFactor;
     
+    step_ = tilingData->step;
     lr_ = tilingData->lr;
     beta1_ = tilingData->beta1;
     beta2_ = tilingData->beta2;
@@ -305,43 +325,54 @@ __aicore__ inline void MyApplyAdamWV2Op<T>::Compute(int64_t calcCount)
     Muls(gradSq, gradSq, oneSubBeta2_, calcCount);            // gradSq = (1-beta2) * grad^2
     Add(vOut, vOut, gradSq, calcCount);                      // vOut = beta2*v + (1-beta2)*grad^2
     
-    // Step 4: AMSGrad (Phase 1: basic framework, detailed implementation in Phase 2)
+    // Step 4: AMSGrad (Phase 1: basic framework)
     // if (amsgrad_) {
     //     // vOut = max(vOut, max_grad_norm)
-    //     // max_grad_norm_out = vOut
-    //     // Will implement in Phase 2
     // }
     
-    // Step 5: Bias correction
-    // Note: In this implementation, we assume bias correction factors are handled externally
-    // For Phase 1, we skip bias correction to simplify the implementation
-    // TODO: Phase 2 - implement proper bias correction with beta_power
+    // Step 5: Apply bias correction and compute update
+    // Following official ApplyAdamWV2 implementation:
+    // - stepSize = lr / biasCorrection1
+    // - biasCorrection2Sqrt = 1 / sqrt(biasCorrection2)
+    // - denom = sqrt(v_out) * biasCorrection2Sqrt + eps
+    // - update = stepSize * m / denom
     
-    // Step 6: Parameter update (AdamW formula)
-    // var_out = var - lr / (sqrt(v) + epsilon) * m - lr * weight_decay * var
+    // IMPORTANT: step_t = step + 1 (PyTorch does step_t += 1 before computing bias correction)
+    int64_t step_t = step_ + 1;
+    T beta1PowStep = static_cast<T>(1.0f);
+    T beta2PowStep = static_cast<T>(1.0f);
+    for (int64_t i = 0; i < step_t; i++) {
+        beta1PowStep = beta1PowStep * static_cast<T>(beta1_);
+        beta2PowStep = beta2PowStep * static_cast<T>(beta2_);
+    }
+    T biasCorrection1 = static_cast<T>(1.0f) - beta1PowStep;
+    T biasCorrection2 = static_cast<T>(1.0f) - beta2PowStep;
     
-    // sqrtV = sqrt(vOut) with numerical protection
-    // Ensure vOut is non-negative before sqrt
-    LocalTensor<T> vOutProtected = tempBufVHat_.Get<T>();  // Reuse temp buffer
-    Maxs(vOutProtected, vOut, static_cast<T>(0.0f), calcCount);  // vOutProtected = max(vOut, 0)
-    Sqrt(sqrtV, vOutProtected, calcCount);
+    // Pre-compute stepSize and biasCorrection2Sqrt (same as official implementation)
+    T stepSize = realLr_ / biasCorrection1;
+    T biasCorrection2Sqrt = static_cast<T>(1.0f) / sqrt(biasCorrection2);
     
-    // denom = sqrtV + epsilon (epsilon > 0 ensures denom > 0)
-    Adds(denom, sqrtV, realEps_, calcCount);
+    // Compute denom = sqrt(v_out) * biasCorrection2Sqrt + eps
+    // Use sqrtV buffer to store sqrt(v_out) - don't overwrite vOut!
+    Sqrt(sqrtV, vOut, calcCount);
+    // denom = sqrtV * biasCorrection2Sqrt
+    Muls(denom, sqrtV, biasCorrection2Sqrt, calcCount);
+    // denom = denom + eps
+    Adds(denom, denom, realEps_, calcCount);
     
-    // update = lr / denom * m
-    // Note: denom is guaranteed > 0 because epsilon > 0 (validated in tiling)
-    // Use Reciprocal and Muls instead of Divs (which doesn't exist in Ascend C)
-    LocalTensor<T> recipDenom = tempBufMHat_.Get<T>();  // Reuse temp buffer for reciprocal
-    Reciprocal(recipDenom, denom, calcCount);                  // recipDenom = 1 / denom
-    Muls(update, recipDenom, realLr_, calcCount);             // update = lr * (1/denom) = lr / denom
-    Mul(update, update, mOut, calcCount);                    // update = (lr / denom) * m
+    // Compute m / denom using reciprocal (no Div in Ascend C)
+    // mDivDenom = 1 / denom
+    LocalTensor<T> mDivDenom = vHat;  // Reuse vHat buffer (vOut not needed anymore)
+    Reciprocal(mDivDenom, denom, calcCount);
     
-    // varOut = var - update - lr * weight_decay * var
-    // Decompose: varOut = var - update - lr * weight_decay * var
-    //            varOut = var * (1 - lr * weight_decay) - update
+    // mDivDenom = m * (1/denom) = m / denom
+    Mul(mDivDenom, mOut, mDivDenom, calcCount);
     
-    // Apply weight decay: varOut = var * (1 - lr * weight_decay)
+    // Compute update = stepSize * (m / denom)
+    Muls(update, mDivDenom, stepSize, calcCount);
+    
+    // Apply decoupled weight decay BEFORE updating parameters
+    // PyTorch: param.mul_(1 - lr * weight_decay).sub_(update)
     T weightDecayFactor = static_cast<T>(1.0f - lr_ * weightDecay_);
     Muls(varOut, varLocal, weightDecayFactor, calcCount);
     
