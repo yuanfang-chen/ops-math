@@ -34,16 +34,120 @@ public:
 private:
     GlobalTensor<T> xGm_;
     GlobalTensor<T> yGm_;
+
+    uint32_t blockIdx_ = 0;
+    uint32_t threadNum_;
+
+    // 分核信息
+    uint32_t realCoreNum_;
+    uint32_t mainCoreNum_;
+    uint64_t perCoreElement_;
+    uint64_t curCoreElement_;
+
+    // shape 信息
+    U batchSize_; // N
+    U channel_;   // C
+
+    __aicore__ inline void ParseSIMTTilingData(const Im2ColSIMTTilingData* tilingData);
 };
 
 template <typename T, typename U>
-__aicore__ inline void Init(
-    GM_ADDR x, GM_ADDR block_shape, GM_ADDR crops, GM_ADDR y, const B2SNDSimtTilingData* tilingData)
-{}
+__simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtComputeDimOne(
+   U batchSize, U channel, uint64_t curCoreElement_, U yBaseIdx, U yShape1, U xShape1 , U bShape0, U crops0, U m0, U s0,U m1, U s1, U m2, U s2,__gm__ T* x,
+    __gm__ volatile T* y)
+{   
+    
+    GET_TILING_DATA_PTR_WITH_STRUCT(B2SNDSimtTilingData, tdGmPtr, tiling);
+    for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
+        U index = U(yBaseIdx + idx);
+        U xIdx = 0;
+        U xStride = 1;
+        U yIdx = index;
+
+        // 计算remain_shape
+        U tmp = Simt::UintDiv(yIdx, m0, s0);  // U tmp = yIdx / channel_ ;
+        U cOut = yIdx - tmp * channel_;
+        yIdx = tmp; // yt
+        xIdx += cOut; //xIdx
+        xStride *= channel;
+        
+        U bIdx = 0; // xb=0
+        U bStride = batchSize;
+        tmp = Simt::UintDiv(yIdx, m1, s1);  // tmp = yIdx / yShape1;
+
+        U indexDivH = yIdx - tmp * yShape1; // indexDivH
+        U indexDivH += crops0;
+        U xCol = Simt::UintDiv(indexDivH, m2, s2);  //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
+        U indexDivB = indexDivH - xCol * bShape0; //bs_j
+        yIdx = tmp;
+        xIdx += xCol * xStride;
+        xStride *= xShape1;
+        bIdx += indexDivB * bStride;
+        bStride *= bShape0;
+
+        xIdx += yIdx*xStride + bIdx*xStride;
+        y[index]=x[xIdx];
+    }
+}
 
 template <typename T, typename U>
-__aicore__ inline void Process(GM_ADDR tiling)
-{}
+__aicore__ inline void BatchToSpaceNDSIMT<T, U>::Init(
+    GM_ADDR x, GM_ADDR y, const B2SNDSimtTilingData* tilingData)
+{
+    blockIdx_ = GetBlockIdx();
+    mTD = tilingData;
+    xGm_.SetGlobalBuffer((__gm__ T*)x);
+    yGm_.SetGlobalBuffer((__gm__ T*)y);
+    this->ParseSIMTTilingData(tilingData);
+    threadNum_ = HALF_THREAD_NUM_LAUNCH_BOUND;
+}
+
+template <typename T, typename U>
+__aicore__ inline void BatchToSpaceNDSIMT<T, U>::ParseSIMTTilingData(const B2SNDSimtTilingData* tilingData)
+{
+    // shape 信息
+    batchSize_ = tilingData->outShape[0];
+    channel_ = tilingData->inputShape[-1];
+    blockDim_ = tilingData->rank - 2;
+
+    // 分核信息
+    realCoreNum_ = 5;
+    mainCoreNum_ = 2;
+
+    perCoreElement_ = tilingData->blockFactor;
+    if (blockIdx_ >= mainCoreNum_) {
+        curCoreElement_ = 2;
+    } else {
+        curCoreElement_ = 4;
+    }
+
+}
+
+template <typename T, typename U>
+__aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
+{
+    U yBlockOffset = 0;
+    if (blockIdx_ >= mainCoreNum_) {
+        yBlockOffset = U(mainCoreNum_ * perCoreElement_ + (blockIdx_ - mainCoreNum_) * curCoreElement_);
+    } else {
+        yBlockOffset = U(blockIdx_ * perCoreElement_);
+    }
+
+    // 快速除
+    uint32_t s[7];
+    uint32_t m[7];
+
+    // 计算remain_shape
+    GetUintDivMagicAndShift(m[0], s[0], channel_);
+    GetUintDivMagicAndShift(m[1], s[1], mTD->inShape[1]);
+    GetUintDivMagicAndShift(m[2], s[2], mTD->bShape[0]);
+
+    if (blockDim == 1) {
+        Simt::VF_CALL<SimtComputeDimOne<T>>(Simt::Dim3(THREAD_DIM), batchSize_, channel_, blockDim_, curCoreElement_, yBlockOffset,
+        mTD->outShape[1], mTD->inShape[1], mTD->bShape[0], mTD->crops[0][0],m[0],s[0],m[1],s[1],m[2],s[2], (__gm__ T*)(xGm_.GetPhyAddr()), 
+        (__gm__ volatile T*)(yGm_.GetPhyAddr()));
+    }
+}
 
 } // namespace B2SND
 
