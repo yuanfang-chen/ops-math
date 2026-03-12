@@ -71,7 +71,7 @@ static ge::graphStatus CheckDtypeIsValid(
 }
 
 static ge::graphStatus CalcRealTilingParam(
-    const gert::TilingContext* context, RealTilingParam& tilingParam, ge::DataType inputDtype, ge::DataType outputDtype)
+    const gert::TilingContext* context, RealTilingParam& tilingParam, ge::DataType outputDtype)
 {
     OP_LOGD(context->GetNodeName(), "TilingReal Enter CalcRealTilingParam function.");
 
@@ -254,7 +254,7 @@ ge::graphStatus RealMemBaseTilingClass::DoOpTiling()
 
     // Calculate tiling parameters
     OP_CHECK_IF(
-        CalcRealTilingParam(context_, tilingParam_, inputDtype, outputDtype) != ge::GRAPH_SUCCESS,
+        CalcRealTilingParam(context_, tilingParam_, outputDtype) != ge::GRAPH_SUCCESS,
         OP_LOGE(context_->GetNodeName(), "CalcRealTilingParam fail."), return ge::GRAPH_FAILED);
 
     // Set tiling key
