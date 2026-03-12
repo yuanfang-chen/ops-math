@@ -34,18 +34,20 @@ const uint32_t SIMT_UB = 32768;                 // 预留了32k给simt使用
 const uint32_t TILE_DATA_NUM = 4096;            // merge_sort一次ub处理的数据量
 const uint32_t UB_CONST_INT32 = 4096;           // 输出idx为int32时kernel侧需要的固定ub大小
 const uint32_t UB_CONST_INT64 = 7168;           // 输出idx为int64时kernel侧需要的固定ub大小
-const uint32_t SMALL_SORT_MAX_DATA_SIZE_FP32 = 2048; // fp32 走merge sort条件
+const uint32_t SMALL_SORT_MAX_DATA_SIZE_FP32 = 4096; // fp32 走merge sort条件
 const uint32_t SMALL_SORT_MAX_DATA_SIZE_FP16 = 1024; // fp16 或者 bf16 走merge sort条件
 const uint32_t CONST_10 = 10;
 const uint32_t CONST_14 = 14;
 const uint64_t SCH_ID_2 = 2;
 const uint64_t SCH_ID_3 = 3;
+const uint64_t SCH_ID_4 = 4;
 const uint32_t CONST_2 = 2;
 const uint32_t MULTI_CORE_MERGE_SORT_MAX_SIZE = 32768;
 const uint32_t MERGE_SORT_DEALING_LIST_NUM = 4;
 const uint32_t MERGE_SORT_DATASIZE = 8;
 const int64_t MERGE_SORT_WORKSPACE_PARAM = 5;
 const int64_t ONE_CORE_DATA_SIZE = 1024;
+const uint32_t SORT_STRUCT_SIZE_FP32 = 8;          // fp32 sort struct size (index + value)
 
 struct SortTileInfo {
     uint32_t coreNumNeed = 0;
@@ -213,6 +215,24 @@ bool IsMergeSortMultiCore(SortTileInfo &sortTileInfo)
     return isMuiltiCoreMergeSort;
 }
 
+/**
+ * @brief Check if we should use SORT_MERGE for big batch scenario
+ * @details Conditions: fp32 + B >= maxCoreNum + N > 4096
+ */
+bool IsMergeBigBatch(SortTileInfo &sortTileInfo)
+{
+    if (sortTileInfo.dataType != ge::DT_FLOAT) {
+        return false;
+    }
+    if (sortTileInfo.unSortDimNum < sortTileInfo.maxCoreNum) {
+        return false;
+    }
+    if (sortTileInfo.sortAxisNum <= SMALL_SORT_MAX_DATA_SIZE_FP32) {
+        return false;
+    }
+    return true;
+}
+
 bool IsRadixSortOneCore(SortTileInfo &sortTileInfo)
 {
     if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
@@ -367,7 +387,7 @@ void GetMergeSortMultiCore(gert::TilingContext *context, SortTileInfo &sortTileI
     sortTileInfo.lastDimTileNum = static_cast<uint32_t>(sortTileInfo.sortAxisNum);
     sortTileInfo.lastDimNeedCore = coreNumNeed;
     sortTileInfo.numTileDataSize = tileNum;
-	sortTileInfo.coreNumNeed = coreNumNeed;
+    sortTileInfo.coreNumNeed = coreNumNeed;
 
     uint32_t byteNum = MERGE_SORT_DEALING_LIST_NUM * MERGE_SORT_DATASIZE * 2;//4list 8byte 2input/output
     byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(uint32_t));//extract index
@@ -376,10 +396,10 @@ void GetMergeSortMultiCore(gert::TilingContext *context, SortTileInfo &sortTileI
     }
     if (sortTileInfo.dataType == ge::DT_BF16) {
         byteNum += MERGE_SORT_DEALING_LIST_NUM * mergeType.find(ge::DT_BF16)->second;
-		byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(float));//extract value
+        byteNum += MERGE_SORT_DEALING_LIST_NUM * static_cast<uint32_t>(sizeof(float));//extract value
     } else {
-		byteNum += MERGE_SORT_DEALING_LIST_NUM * tilingDataTypeBitMap.find(sortTileInfo.dataType)->second;//extract value
-	}
+        byteNum += MERGE_SORT_DEALING_LIST_NUM * tilingDataTypeBitMap.find(sortTileInfo.dataType)->second;//extract value
+    }
     sortTileInfo.keyParams0 = sortTileInfo.ubSize / byteNum;
 
     OP_LOGI("[mergeSort]", "maxDealingNum: %u", sortTileInfo.keyParams0);
@@ -572,8 +592,102 @@ void GetMergeSort(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     sortTileInfo.keyParams1 = alignNum * oneCoreRowNum * sortTileInfo.dtypeSize;
     sortTileInfo.keyParams2 = alignNum * oneCoreRowNum * sortTileInfo.y2DtypeSize;
     sortTileInfo.keyParams3 = alignNum;
+    sortTileInfo.keyParams4 = sortTileInfo.sortAxisNum > 2048 ? 1 : 2; // 输入输出队列数量，超过2048无法开启double buffer
     size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
     userWorkSpaceSize[0] = WORK_SPACE_SIZE;
+}
+
+/**
+ * @brief Compute workspace size for MergeBigBatch scenario
+ * @details Workspace layout:
+ *          [0]: TMP_CACHE - per-core cache for sorted blocks
+ *          Cache stores sort struct format (8 bytes/element: value + index interleaved)
+ *          Cache layout per core: [batch0 ping][batch0 pong][batch1 ping][batch1 pong]...
+ *          Each batch: GetSortLen(alignNum) * SORT_STRUCT_SIZE_FP32 bytes
+ */
+void ComputeMergeBigBatchWorkSpace(gert::TilingContext *context, SortTileInfo &sortTileInfo,
+    uint32_t blockFactor, uint32_t alignNum)
+{
+    // Calculate cache size per batch using GetSortLen (32-element aligned)
+    // Cache stores sort struct format (8 bytes/element: value + index interleaved)
+    // Each batch needs alignNum * SORT_STRUCT_SIZE_FP32 * 2 (ping-pong)
+    size_t cachePerBatch = static_cast<size_t>(alignNum) * SORT_STRUCT_SIZE_FP32 * 2;  // 8 bytes per element
+    cachePerBatch = CeilDivMul<size_t>(cachePerBatch, sortTileInfo.blockUbSize);
+
+    // Per core cache = 1 batch's cache (reused across batches within the same core)
+    size_t cachePerCore = cachePerBatch;
+
+    // Total workspace = per-core cache * actual core used
+    uint32_t actualCoreNum = CeilDiv(sortTileInfo.unSortDimNum, blockFactor);
+    size_t totalCacheSize = cachePerCore * actualCoreNum;
+
+    size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
+    userWorkSpaceSize[0] = totalCacheSize + WORK_SPACE_SIZE;
+
+    OP_LOGI("MergeBigBatchTiling", "cachePerBatch %lu, cachePerCore %lu, actualCoreNum %u, totalCacheSize %lu",
+        cachePerBatch, cachePerCore, actualCoreNum, totalCacheSize);
+}
+
+/**
+ * @brief Get tiling parameters for MergeBigBatch scenario
+ * @details Uses block-axis parallelism (batch dimension)
+ *          Each core processes multiple batches serially
+ */
+void GetMergeBigBatch(gert::TilingContext *context, SortTileInfo &sortTileInfo)
+{
+    // 1. Calculate batch per core (blockFactor = ceil(B / maxCoreNum))
+    uint32_t blockFactor = CeilDiv(sortTileInfo.unSortDimNum, sortTileInfo.maxCoreNum);
+    sortTileInfo.keyParams0 = blockFactor;  // Batch per core
+    
+    // 2. Calculate actual core number needed
+    uint32_t actualCoreNum = CeilDiv(sortTileInfo.unSortDimNum, blockFactor);
+    sortTileInfo.coreNumNeed = actualCoreNum;
+    sortTileInfo.unsortedDimParallel = actualCoreNum;  // b-axis parallel
+    
+    // 3. Calculate ubFactor from actual UB size
+    // Phase 2 (bottleneck): mergeIn + mergeOut = 8 * GetSortLen(ubFactor) * sizeof(float)
+    //   = 8 * 2 * ubFactor * 4 = 64 * ubFactor  (for fp32, when ubFactor is 32-element aligned)
+    // Constraint: 64 * ubFactor <= ubSize
+    uint32_t ubSize = sortTileInfo.ubSize;
+    uint32_t ubFactor = ubSize / 64;
+    // Align down to 32 (DEALING_SORT_NUM_ONCE) for Sort API compatibility
+    ubFactor = (ubFactor / 32) * 32;
+
+    // 4. Calculate extractChunkSize from actual UB size
+    // Phase 3: extractIn(DOUBLE_BUF) + outValue(DOUBLE_BUF) + outIdx(DOUBLE_BUF)
+    //          + outIdxInt64(DOUBLE_BUF, only for int64)
+    // int32 index: 2*GetSortLen(ecs)*4 + 2*ecs*4 + 2*ecs*4 = 32*ecs
+    // int64 index: + 2*ecs*8 = 48*ecs
+    // Use int64 divisor for safety (supports both int32 and int64 index types)
+    uint32_t phase3Divisor = 48;
+    uint32_t extractChunkSize = ubSize / phase3Divisor;
+    extractChunkSize = (extractChunkSize / 32) * 32;  // Align down to 32 (DEALING_EXTRACT_NUM_ONCE)
+    
+    sortTileInfo.numTileDataSize = ubFactor;  // UB block size for Phase1/Phase2
+    sortTileInfo.keyParams4 = extractChunkSize;  // Phase3 extract chunk size
+    
+    // 5. Calculate blocks per row
+    uint32_t blocksPerRow = CeilDiv(sortTileInfo.sortAxisNum, ubFactor);
+    sortTileInfo.lastDimTileNum = blocksPerRow;
+    
+    // 6. Calculate aligned N for cache allocation
+    uint32_t alignNum = blocksPerRow * ubFactor;
+    sortTileInfo.keyParams3 = alignNum;  // Aligned N
+    
+    // 7. Loop times for batch axis
+    sortTileInfo.lastDimNeedCore = actualCoreNum;  // Actually this is maxCoreNum used
+    
+    // 8. Compute workspace
+    ComputeMergeBigBatchWorkSpace(context, sortTileInfo, blockFactor, alignNum);
+    
+    // Set schedule mode
+    context->SetScheduleMode(1);
+    
+    OP_LOGI("MergeBigBatchTiling", 
+        "B %ld, N %ld, blockFactor %u, actualCoreNum %u, ubFactor %u, extractChunkSize %u, "
+        "blocksPerRow %u, alignNum %u, ubSize %u",
+        sortTileInfo.unSortDimNum, sortTileInfo.sortAxisNum, blockFactor, actualCoreNum, 
+        ubFactor, extractChunkSize, blocksPerRow, alignNum, ubSize);
 }
 
 ge::graphStatus RadixSortTiling(gert::TilingContext *context, int32_t maxCoreNum)
@@ -605,6 +719,9 @@ ge::graphStatus RadixSortTiling(gert::TilingContext *context, int32_t maxCoreNum
     } else if (IsRadixSortOneCore(sortTileInfo)) {
         schId = static_cast<uint64_t>(1);
         GetRadixSortOneCore(context, sortTileInfo);
+    } else if (IsMergeBigBatch(sortTileInfo)) {
+        schId = SCH_ID_4;
+        GetMergeBigBatch(context, sortTileInfo);
     } else {
         schId = SCH_ID_2;
         GetRadixSortMoreCore(context, sortTileInfo);
