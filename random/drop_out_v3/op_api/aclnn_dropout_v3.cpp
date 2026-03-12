@@ -98,27 +98,10 @@ static bool CheckDtypeValid(const aclTensor* input, const aclTensor* out, const 
     return true;
 }
 
-static inline bool CheckProbability(double p)
-{
-    if (p > 1 || p < 0) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The value of p has to be between 0 and 1, but current is %f.", p);
-        return false;
-    }
-    return true;
-}
-
 static bool CheckShape(const aclTensor* input, const aclTensor* out, const aclTensor* maskOut)
 {
     OP_CHECK_MAX_DIM(input, MAX_DIM_LEN, return false);
     OP_CHECK_SHAPE_NOT_EQUAL(input, out, return false);
-
-    int64_t inputSize = input->GetViewShape().GetShapeSize();
-    int64_t maskSize = maskOut->GetViewShape().GetShapeSize();
-    int64_t needMaskSizde = (inputSize + BIT_NUMBER - 1) / BIT_NUMBER * BIT_NUMBER / UINT8_BIT_NUMBER;
-    if (maskSize != needMaskSizde) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Size of maskOut has to be %ld, but current is %ld.", needMaskSizde, maskSize);
-        return false;
-    }
     return true;
 }
 
@@ -134,9 +117,6 @@ static inline aclnnStatus CheckParams(
 
     // 3. 检查输入的optionNoiseShape是否为要求的空
     CHECK_RET(CheckIsNullptr(optionalNoiseShape), ACLNN_ERR_PARAM_INVALID);
-
-    // 4. 检查p是否符合规则
-    CHECK_RET(CheckProbability(p), ACLNN_ERR_PARAM_INVALID);
 
     // 5. 检查输出输出shape
     CHECK_RET(CheckShape(input, out, maskOut), ACLNN_ERR_PARAM_INVALID);

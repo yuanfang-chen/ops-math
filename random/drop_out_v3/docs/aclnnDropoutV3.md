@@ -98,7 +98,7 @@ aclnnStatus aclnnDropoutV3(
       <td>p</td>
       <td>输入</td>
       <td>元素置零的概率。</td>
-      <td>取值范围为[0, 1]</td>
+      <td>-</td>
       <td>double</td>
       <td>-</td>
       <td>-</td>
@@ -138,7 +138,7 @@ aclnnStatus aclnnDropoutV3(
       <td>maskOut</td>
       <td>输出</td>
       <td>bit类型并使用UINT8类型存储的mask数据。</td>
-      <td>元素个数需要为(align(input的元素个数,128)/8)；当p=0或p=1场景下，不对传入的maskOut做任何处理；其它场景下以给定的p为置零概率生成mask。</td>
+      <td>-</td>
       <td>UINT8</td>
       <td>ND</td>
       <td>-</td>
@@ -196,13 +196,7 @@ aclnnStatus aclnnDropoutV3(
       <td>input、out、maskOut的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>p的值不在0和1之间。</td>
-    </tr>
-    <tr>
       <td>input维度超过8维，input和out的shape不一致。</td>
-    </tr>
-    <tr>
-      <td>maskOut的shape不满足条件。</td>
     </tr>
   </tbody>
   </table>
