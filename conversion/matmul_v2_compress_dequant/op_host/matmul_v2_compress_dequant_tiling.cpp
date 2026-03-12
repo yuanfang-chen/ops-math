@@ -378,7 +378,7 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
     size_t compressInfoCount = 0;
     const auto *compressInfoVec = attrs->GetAttrPointer<gert::ContinuousVector>(COMPRESS_INFO_ATTR_IDX);
     if (compressInfoVec != nullptr) {
-        compressInfoCount = compressInfoVec->GetSize() / sizeof(int64_t);
+        compressInfoCount = compressInfoVec->GetSize();
         compressInfoData = reinterpret_cast<const int64_t *>(compressInfoVec->GetData());
         OP_LOGI(context->GetNodeName(),
                 "compress_info: vec=%p, size=%zu, count=%zu, data=%p",
