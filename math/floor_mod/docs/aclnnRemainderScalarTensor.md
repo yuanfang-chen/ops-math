@@ -26,19 +26,19 @@
 
 - 示例：
 
-```
-self = 5.0   # float
-other = tensor([[-1, -2],
-                [-3, -4]]).type(int32)
-result = remainder(self, other)
+  ```
+  self = 5.0   # float
+  other = tensor([[-1, -2],
+                  [-3, -4]]).type(int32)
+  result = remainder(self, other)
 
-# result的值
-# tensor([[ 0., -1.],
-#         [-1., -3.]])  float
+  # result的值
+  # tensor([[ 0., -1.],
+  #         [-1., -3.]])  float
 
-# 对于元素other中的-4来说，计算结果为 5 - floor(5 / -4) * -4 = -3
-# 可以看到，最终结果-3的绝对值小于原来的-4的绝对值。
-```
+  # 对于元素other中的-4来说，计算结果为 5 - floor(5 / -4) * -4 = -3
+  # 可以看到，最终结果-3的绝对值小于原来的-4的绝对值。
+  ```
 
 ## 函数原型
 
@@ -66,14 +66,14 @@ aclnnStatus aclnnRemainderScalarTensor(
 - **参数说明：**
 
   <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
-  <col style="width: 180px">
+  <col style="width: 175px">
   <col style="width: 120px">
   <col style="width: 280px">
-  <col style="width: 320px">
+  <col style="width: 300px">
   <col style="width: 280px">
   <col style="width: 120px">
-  <col style="width: 110px">
-  <col style="width: 140px">
+  <col style="width: 130px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
