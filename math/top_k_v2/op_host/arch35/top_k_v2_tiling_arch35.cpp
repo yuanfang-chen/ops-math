@@ -745,7 +745,8 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     // check the indices_dtype attr and actual value of indices output
     const int* indicesDTypeValuePtr = attrs->GetAttrPointer<int>(3);
     OP_CHECK_NULL_WITH_CONTEXT(context, indicesDTypeValuePtr);
-    OP_LOGI(context->GetNodeName(), "indicesDTypeValuePtr=%d, outPutIndexType=%d.", *indicesDTypeValuePtr, indicesDType);
+    OP_LOGI(context->GetNodeName(), "indicesDTypeValuePtr=%d, outPutIndexType=%ld.", *indicesDTypeValuePtr, 
+        static_cast<int64_t>(indicesDType));
 
     size_t inputDimNum = inputShape.GetDimNum();
     OP_CHECK_IF(
