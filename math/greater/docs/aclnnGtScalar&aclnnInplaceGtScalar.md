@@ -92,7 +92,7 @@ aclnnStatus aclnnInplaceGtScalar(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>参与Greater大小比较计算的输入张量，公式中的self。</td>
-      <td>支持非连续tensor。</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>
@@ -259,7 +259,7 @@ aclnnStatus aclnnInplaceGtScalar(
       <td>selfRef（aclTensor*）</td>
       <td>输入输出</td>
       <td>参与Greater大小比较计算的输入张量，同时也是Greater比较后的输出，公式中的self和out。</td>
-      <td>支持非连续tensor。</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>0-8</td>

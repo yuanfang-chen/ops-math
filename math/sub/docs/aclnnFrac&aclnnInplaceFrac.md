@@ -31,33 +31,33 @@
 
 ```Cpp
 aclnnStatus aclnnFracGetWorkspaceSize(
-  const aclTensor* input, 
-  aclTensor* out, 
-  uint64_t* workspaceSize, 
-  aclOpExecutor** executor)
+  const aclTensor*  input,
+  aclTensor*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnFrac(
-  void* workspace, 
-  uint64_t workspaceSize, 
-  aclOpExecutor* executor, 
-  aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceFracGetWorkspaceSize(
-  aclTensor* inputRef, 
-  uint64_t* workspaceSize, 
+  aclTensor*      inputRef,
+  uint64_t*       workspaceSize,
   aclOpExecutor** executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceFrac(
-  void* workspace, 
-  uint64_t workspaceSize, 
-  aclOpExecutor* executor, 
-  aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnFracGetWorkspaceSize
