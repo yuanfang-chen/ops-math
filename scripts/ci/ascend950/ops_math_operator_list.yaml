@@ -51,6 +51,7 @@ operator_group_1:
   - exp
   - atan
   - erf
+  - expm1
   - expand
   - exp_segsum_grad
   - eye
