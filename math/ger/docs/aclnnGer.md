@@ -29,19 +29,19 @@ $$
 
 ```Cpp
 aclnnStatus aclnnGerGetWorkspaceSize(
-  const aclTensor *self, 
-  const aclTensor *vec2, 
-  aclTensor       *out, 
-  uint64_t        *workspaceSize, 
-  aclOpExecutor  **executor)
+  const aclTensor*  self,
+  const aclTensor*  vec2,
+  aclTensor*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnGer(
-  void              *workspace, 
-  uint64_t           workspaceSize, 
-  aclOpExecutor     *executor, 
-  const aclrtStream  stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnGerGetWorkspaceSize

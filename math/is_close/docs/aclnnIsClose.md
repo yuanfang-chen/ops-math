@@ -33,22 +33,22 @@
 
 ```Cpp
 aclnnStatus aclnnIsCloseGetWorkspaceSize(
-  const aclTensor *self,
-  const aclTensor *other,
-  double           rtol,
-  double           atol,
-  bool             equalNan,
-  aclTensor       *out,
-  uint64_t        *workspaceSize,
-  aclOpExecutor  **executor)
+  const aclTensor*  self,
+  const aclTensor*  other,
+  double            rtol,
+  double            atol,
+  bool              equalNan,
+  aclTensor*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnIsClose(
-  void              *workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor     *executor,
-  const aclrtStream  stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnIsCloseGetWorkspaceSize

@@ -29,18 +29,18 @@
 
 ```Cpp
 aclnnStatus aclnnInplaceBitwiseAndTensorGetWorkspaceSize(
-  const aclTensor *selfRef,
-  const aclTensor *other,
-  uint64_t        *workspaceSize,
-  aclOpExecutor  **executor)
+  aclTensor*        selfRef,
+  const aclTensor*  other,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceBitwiseAndTensor(
-  void              *workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor     *executor,
-  const aclrtStream  stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnInplaceBitwiseAndTensorGetWorkspaceSize

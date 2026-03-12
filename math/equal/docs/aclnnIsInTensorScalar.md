@@ -23,21 +23,21 @@
 
 ```Cpp
 aclnnStatus aclnnIsInTensorScalarGetWorkspaceSize(
-  const aclTensor *self,
-  const aclScalar *element,
-  bool             assumeUnique,
-  bool             invert,
-  aclScalar       *out,
-  uint64_t        *workspaceSize,
-  aclOpExecutor  **executor)
+  const aclTensor*  self,
+  const aclScalar*  element,
+  bool              assumeUnique,
+  bool              invert,
+  aclScalar*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnIsInTensorScalar(
-  void              *workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor     *executor,
-  const aclrtStream  stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnIsInTensorScalarGetWorkspaceSize

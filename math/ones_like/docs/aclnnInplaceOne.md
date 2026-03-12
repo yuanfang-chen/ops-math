@@ -24,17 +24,17 @@
 
 ```Cpp
 aclnnStatus aclnnInplaceOneGetWorkspaceSize(
-  aclTensor       *selfRef,
-  uint64_t        *workspaceSize,
-  aclOpExecutor  **executor)
+  aclTensor*      selfRef,
+  uint64_t*       workspaceSize,
+  aclOpExecutor** executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceOne(
-  void              *workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor     *executor,
-  const aclrtStream  stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnInplaceOneGetWorkspaceSize

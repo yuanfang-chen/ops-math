@@ -29,18 +29,18 @@
 
 ```Cpp
 aclnnStatus aclnnIsFiniteGetWorkspaceSize(
-  const aclTensor *self,
-  aclTensor       *out,
-  uint64_t        *workspaceSize,
-  aclOpExecutor  **executor)
+  const aclTensor*  self,
+  aclTensor*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnIsFinite(
-  void              *workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor     *executor,
-  const aclrtStream  stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnIsFiniteGetWorkspaceSize

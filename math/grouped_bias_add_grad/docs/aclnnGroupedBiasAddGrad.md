@@ -43,19 +43,19 @@ $$
 
 ```Cpp
 aclnnStatus aclnnGroupedBiasAddGradGetWorkspaceSize(
-  const aclTensor *gradY,
-  const aclTensor *groupIdxOptional,
-  aclTensor       *out,
-  uint64_t        *workspaceSize,
-  aclOpExecutor  **executor)
+  const aclTensor*  gradY,
+  const aclTensor*  groupIdxOptional,
+  aclTensor*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnGroupedBiasAddGrad(
-  void              *workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor     *executor,
-  const aclrtStream  stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnGroupedBiasAddGradGetWorkspaceSize

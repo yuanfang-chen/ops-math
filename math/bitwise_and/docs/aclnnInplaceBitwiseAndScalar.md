@@ -29,18 +29,18 @@
 
 ```Cpp
 aclnnStatus aclnnInplaceBitwiseAndScalarGetWorkspaceSize(
-  const aclTensor *selfRef,
-  const aclScalar *other,
-  uint64_t        *workspaceSize,
-  aclOpExecutor  **executor)
+  aclTensor*        selfRef,
+  const aclScalar*  other,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceBitwiseAndScalar(
-  void              *workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor     *executor,
-  const aclrtStream  stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnInplaceBitwiseAndScalarGetWorkspaceSize

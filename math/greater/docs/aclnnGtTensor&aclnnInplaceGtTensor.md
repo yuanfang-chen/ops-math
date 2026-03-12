@@ -29,35 +29,35 @@
 
 ```Cpp
 aclnnStatus aclnnGtTensorGetWorkspaceSize(
-    const aclTensor *self,
-    const aclTensor *other,
-    aclTensor *out,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+  const aclTensor*  self,
+  const aclTensor*  other,
+  aclTensor*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnGtTensor(
-    void *workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor *executor,
-    aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceGtTensorGetWorkspaceSize(
-    const aclTensor *selfRef,
-    const aclTensor *other,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+  aclTensor*        selfRef,
+  const aclTensor*  other,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceGtTensor(
-    void *workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor *executor,
-    aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnGtTensorGetWorkspaceSize
