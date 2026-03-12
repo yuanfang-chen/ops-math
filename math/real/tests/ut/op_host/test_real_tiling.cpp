@@ -44,7 +44,7 @@ TEST_F(RealTiling, test_real_complex32) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 1; // COMPLEX32_MODE
-    string expectTilingData = "8 262144 256 2 32736 128 1 128 0 128 1 128 0 1 ";
+    string expectTilingData = "8 262144 256 2 21760 128 1 128 0 128 1 128 0 1 ";
     std::vector<size_t> expectWorkspaces = {16777216}; // RESERVED_WORKSPACE = 16MB
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -62,7 +62,7 @@ TEST_F(RealTiling, test_real_complex64) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 2; // COMPLEX64_MODE
-    string expectTilingData = "8 262144 256 2 16384 128 1 128 0 128 1 128 0 2 ";
+    string expectTilingData = "8 262144 256 2 10880 128 1 128 0 128 1 128 0 2 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -116,7 +116,7 @@ TEST_F(RealTiling, test_real_complex64_large) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 2; // COMPLEX64_MODE
-    string expectTilingData = "8 262144 16384 8 16384 2048 1 2048 0 2048 1 2048 0 2 ";
+    string expectTilingData = "8 262144 16384 8 10880 2048 1 2048 0 2048 1 2048 0 2 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -134,7 +134,7 @@ TEST_F(RealTiling, test_real_complex32_small) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 1; // COMPLEX32_MODE
-    string expectTilingData = "8 262144 16 1 32736 16 1 16 0 16 1 16 0 1 ";
+    string expectTilingData = "8 262144 16 1 21760 16 1 16 0 16 1 16 0 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

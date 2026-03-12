@@ -101,7 +101,7 @@ static ge::graphStatus CalcRealTilingParam(
         return ge::GRAPH_FAILED;
     }
 
-    // UB倍数: complex=4, real=2
+    // UB倍数: complex=6, real=2
     int64_t ubMultiplier = isComplexInput ? 6 : 2;
 
     // 直接计算每循环可处理元素数
