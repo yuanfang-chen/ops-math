@@ -31,35 +31,35 @@
 
 ```Cpp
 aclnnStatus aclnnGtScalarGetWorkspaceSize(
-    const aclTensor *self,
-    const aclScalar *other,
-    aclTensor *out,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+  const aclTensor*  self,
+  const aclScalar*  other,
+  aclTensor*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnGtScalar(
-    void *workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor *executor,
-    aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceGtScalarGetWorkspaceSize(
-    aclTensor *selfRef,
-    const aclScalar *other,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+  aclTensor*        selfRef,
+  const aclScalar*  other,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceGtScalar(
-    void *workspace,
-    uint64_t workspaceSize,
-    aclOpExecutor *executor,
-    aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnGtScalarGetWorkspaceSize

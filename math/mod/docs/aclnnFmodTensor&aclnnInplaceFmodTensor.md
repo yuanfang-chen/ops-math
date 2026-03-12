@@ -31,35 +31,35 @@
 
 ```Cpp
 aclnnStatus aclnnFmodTensorGetWorkspaceSize(
-  const aclTensor *self, 
-  const aclTensor *other, 
-  aclTensor *out, 
-  uint64_t *workspaceSize, 
-  aclOpExecutor **executor)
+  const aclTensor*  self,
+  const aclTensor*  other,
+  aclTensor*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnFmodTensor(
-  void *workspace, 
-  uint64_t workspaceSize, 
-  aclOpExecutor *executor, 
-  aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceFmodTensorGetWorkspaceSize(
-  aclTensor *selfRef, 
-  const aclTensor *other, 
-  uint64_t *workspaceSize, 
-  aclOpExecutor **executor)
+  aclTensor*        selfRef,
+  const aclTensor*  other,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceFmodTensor(
-  void *workspace, 
-  uint64_t workspaceSize, 
-  aclOpExecutor *executor, 
-  aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnFmodTensorGetWorkspaceSize
@@ -92,7 +92,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待进行Fmod计算的入参，公式中的self。</td>
-      <td>无</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
@@ -102,7 +102,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>待进行Fmod计算的入参，公式中的other。</td>
-      <td>无</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
@@ -112,7 +112,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>待进行Fmod计算的出参，公式中的out。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型。shape需要与self一致。</td>
+      <td>数据类型需要是self与other推导之后<a href="../../../docs/zh/context/互转换关系.md" target="_blank">可转换的数据类型</a>。shape需要与self一致。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
@@ -257,7 +257,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>selfRef（aclTensor*）</td>
       <td>输入</td>
       <td>待进行Fmod计算的入参/出参，公式中的self/out。</td>
-      <td>无</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
@@ -267,7 +267,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>待进行Fmod计算的入参，公式中的other。</td>
-      <td>无</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>

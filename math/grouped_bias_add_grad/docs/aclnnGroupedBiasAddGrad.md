@@ -23,7 +23,7 @@ $$
 out(G,H) = \begin{cases} \sum_{i=groupIdxOptional(j-1)}^{groupIdxOptional(j)}  gradY(i, H), & 1 \leq j \leq G-1 \\  \sum_{i=0}^{groupIdxOptional(j)}  gradY(i, H), & j = 0 \end{cases}
 $$
 
-&emsp;&emsp;其中，gradY共2维，H表示gradY最后一维的大小，G表示groupIdxOptional第0维的大小，即groupIdxOptional有G个数，groupIdxOptional(j)表示第j个数的大小，计算后out为2维，shape为(G, H)。<br>
+&emsp;&emsp;&emsp;&emsp;其中，gradY共2维，H表示gradY最后一维的大小，G表示groupIdxOptional第0维的大小，即groupIdxOptional有G个数，groupIdxOptional(j)表示第j个数的大小，计算后out为2维，shape为(G, H)。<br>
 &emsp;&emsp;(2) 无可选输入groupIdxOptional时：
 
 $$
@@ -88,7 +88,7 @@ aclnnStatus aclnnGroupedBiasAddGrad(
       <td>gradY（aclTensor*）</td>
       <td>输入</td>
       <td>反向传播梯度，公式中的gradY。</td>
-      <td>有可选输入groupIdxOptional时，shape仅支持2维，无可选输入groupIdxOptional时，shape仅支持3维。</td>
+      <td>有可选输入groupIdxOptional时，shape仅支持2维。<br>无可选输入groupIdxOptional时，shape仅支持3维。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>2-3</td>

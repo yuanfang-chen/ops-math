@@ -68,7 +68,7 @@ aclnnStatus aclnnGlobalAveragePool(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量，公式中的self。</td>
-      <td>shape维度最小为4维，最大不超过8维。</td>
+      <td>-</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND、NCHW、NCDHW</td>
       <td>4-8</td>
@@ -78,7 +78,7 @@ aclnnStatus aclnnGlobalAveragePool(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量，公式中的out。</td>
-      <td>数据类型和数据格式需要跟self相同。shape维度与self相同，前两维和self的一致，后边的维度为1。</td>
+      <td>数据类型和数据格式需要跟self相同。<br>shape维度与self相同，前两维和self的一致，后边的维度为1。</td>
       <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND、NCHW、NCDHW</td>
       <td>4-8</td>
