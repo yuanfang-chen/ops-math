@@ -48,19 +48,18 @@ static const std::initializer_list<op::DataType> FUTURE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_BF16,   op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT};
 
 // 根据芯片类型、dtype判断算子是否支持走AiCore
-static bool IsAiCoreSupport(const aclTensor* self, int64_t k)
+static bool IsAiCoreSupport(const aclTensor* self, int64_t k, int64_t dim)
 {
     SocVersion version = GetCurrentPlatformInfo().GetSocVersion();
-    // 在1980/1982上，需要判断inputsize和k的大小，因为在k较小时，aicpu性能比aicore更好；但1971无此场景；
-    if (version == SocVersion::ASCEND910 || IsRegBase() && self->GetDataType() == op::DataType::DT_INT64) {
+    // 在1980上，需要判断inputsize和k的大小，因为在k较小时，aicpu性能比aicore更好；但1971无此场景；
+    if (version == SocVersion::ASCEND910) {
         auto inputShape = self->GetViewShape();
         int64_t tmpDim = static_cast<int64_t>(inputShape.GetDimNum());
         int64_t inputSize = 1;
         for (int64_t i = 0; i < tmpDim; i++) {
             inputSize *= inputShape.GetDim(i);
         }
-        int64_t maxK = version == SocVersion::ASCEND910 ? MAX_AICORE_CALC_DIM : MAX_AICORE_CALC_REG_BASE_INT64_DIM;
-        if (inputSize > MAX_AICORE_CALC_INPUTSIZE && k < maxK) {
+        if (inputSize > MAX_AICORE_CALC_INPUTSIZE && k < MAX_AICORE_CALC_DIM) {
             return false;
         }
     }
@@ -71,6 +70,18 @@ static bool IsAiCoreSupport(const aclTensor* self, int64_t k)
         OP_LOGW("l0op::TopK use CURRENT_DTYPE_SUPPORT_LIST for socVerison[%d]", static_cast<int32_t>(version));
         return CheckType(self->GetDataType(), CURRENT_DTYPE_SUPPORT_LIST);
     } else if (IsRegBase()) {
+        // 在1982的int64场景上，需要判断inputsize和排序轴的大小，因为在排序轴较小时，aicpu性能比aicore更好；
+        if (self->GetDataType() == op::DataType::DT_INT64) {
+            auto inputShape = self->GetViewShape();
+            int64_t tmpDim = static_cast<int64_t>(inputShape.GetDimNum());
+            int64_t inputSize = 1;
+            for (int64_t i = 0; i < tmpDim; i++) {
+                inputSize *= inputShape.GetDim(i);
+            }
+            if (inputSize > MAX_AICORE_CALC_INPUTSIZE && inputShape.GetDim(dim) < MAX_AICORE_CALC_REG_BASE_INT64_DIM) {
+                return false;
+            }
+        }
         OP_LOGW("l0op::TopK use FUTURE_DTYPE_SUPPORT_LIST for socVerison[%d]", static_cast<int32_t>(version));
         return CheckType(self->GetDataType(), FUTURE_DTYPE_SUPPORT_LIST);
     } else {
@@ -183,7 +194,7 @@ std::tuple<aclTensor*, aclTensor*> Topk(
         indicesOut = executor->AllocTensor(outShape, op::DataType::DT_INT32, self->GetStorageFormat());
     }
 
-    if (IsAiCoreSupport(self, k)) {
+    if (IsAiCoreSupport(self, k, dim)) {
         if (IsAscendCSupport(self, k)) {
             return TopkV3(self, kTensor, dim, largest, sorted, valuesOut, indicesOut, executor);
         } else if (IsSortWithIndex(k, sorted)) {
