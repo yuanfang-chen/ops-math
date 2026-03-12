@@ -1505,9 +1505,9 @@ compile_eager_example() {
       ln -sf ${sim_lib_path}/libruntime_camodel.so ${sim_lib_path}/libruntime.so
       ln -sf ${sim_lib_path}/libnpu_drv_camodel.so ${sim_lib_path}/libascend_hal.so
       g++ ${source_file} \
+        -I ${CUST_INCLUDE_PATH} \
         -I ${INCLUDE_PATH} \
         -I ${INCLUDE_PATH}/aclnnop \
-        -I ${CUST_INCLUDE_PATH} \
         -L ${CUST_LIBRARY_PATH} \
         -L ${EAGER_LIBRARY_PATH} \
         -lcust_opapi -lascendcl -lnnopbase \
@@ -1517,9 +1517,9 @@ compile_eager_example() {
         -Wl,-rpath=${CUST_LIBRARY_PATH}:${sim_lib_path}
     else
       g++ ${source_file} \
+        -I ${CUST_INCLUDE_PATH} \
         -I ${INCLUDE_PATH} \
         -I ${INCLUDE_PATH}/aclnnop \
-        -I ${CUST_INCLUDE_PATH} \
         -L ${CUST_LIBRARY_PATH} \
         -L ${EAGER_LIBRARY_PATH} \
         -lcust_opapi -lascendcl -lnnopbase \
