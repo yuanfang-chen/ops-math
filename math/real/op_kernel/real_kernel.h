@@ -24,6 +24,10 @@ using namespace AscendC;
 constexpr int32_t BUFFER_NUM = 2;
 constexpr int32_t COMPLEX_COEFFICIENT = 2;
 constexpr int32_t DEPTH_NUM = 1;
+// Optimization: for complex types, use single buffer for input (data consumed immediately by compute)
+// and double buffer for output (pipelined writeback). This reduces UB multiplier from 6 to 4.
+constexpr int32_t BUFFER_NUM_COMPLEX_IN = 1;  // Single buffer for complex input
+constexpr int32_t BUFFER_NUM_COMPLEX_OUT = 2; // Double buffer for output
 
 namespace RealNs {
 
@@ -114,8 +118,12 @@ __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTi
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 {
-    pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
-    pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
+    // Optimization: Use single buffer for complex input (BUFFER_NUM_COMPLEX_IN=1)
+    // and double buffer for output (BUFFER_NUM_COMPLEX_OUT=2).
+    // Input data is consumed immediately by ExtractRealPart, so we don't need to cache it.
+    // This reduces UB usage from (2+1)*2=6 to (2+1+1)=4, enabling larger perOfCore.
+    pipe_->InitBuffer(inQueue, BUFFER_NUM_COMPLEX_IN, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
+    pipe_->InitBuffer(outQueue, BUFFER_NUM_COMPLEX_OUT, perOfCore * sizeof(T));
 
     uint64_t currentOffset = 0;  // uint64_t to prevent overflow for large tensors
 
