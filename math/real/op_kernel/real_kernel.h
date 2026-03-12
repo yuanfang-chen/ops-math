@@ -41,7 +41,6 @@ private:
 
 private:
     TPipe* pipe_;
-    TQue<QuePosition::VECOUT, DEPTH_NUM> outQueue;
     TQueBind<QuePosition::VECIN, QuePosition::VECOUT, DEPTH_NUM> ioQueue;  // For pure copy
     GlobalTensor<T> xGm;
     GlobalTensor<T> yGm;
@@ -89,38 +88,31 @@ __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTi
         xGm.SetGlobalBuffer((__gm__ T*)x + complexOffset, complexLength);
     }
     yGm.SetGlobalBuffer((__gm__ T*)y + blockOffset, blockLength);
+    pipe_->InitBuffer(ioQueue, BUFFER_NUM, perOfCore * sizeof(T));
 }
 
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 {
-    // 优化：直接在 DataCopy 时提取实部，不复制虚部数据
-    // GM中 complex: [R0,I0,R1,I1,R2,I2,...] (交错存储)
-    // 使用 srcStride=2 跳过虚部，直接提取实部
-    // UB占用: 1× output buffer × 2缓冲 = 2倍系数
-
-    pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
-
     uint64_t currentOffset = 0;
-
     for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
         uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
 
-        LocalTensor<T> result = outQueue.AllocTensor<T>();
+        LocalTensor<T> localTensor = ioQueue.AllocTensor<T>();
         // GM->UB: 使用 srcStride 跳过虚部，只拷贝实部
         // Complex GM: [R0,I0,R1,I1,R2,I2,...] 交错存储
         // srcStride = 2 * sizeof(T): 每个实部相隔 2 个 T 的距离
         DataCopyExtParams inParams{
             static_cast<uint16_t>(1),                           // blockCount
             static_cast<uint32_t>(currentTileLength * sizeof(T)), // blockLen
-            static_cast<uint32_t>(2 * sizeof(T)),              // srcStride: 跳过虚部
+            static_cast<uint32_t>(sizeof(T)),              // srcStride: 跳过虚部
             static_cast<uint32_t>(0),                          // dstStride: 0=连续存储
             static_cast<uint32_t>(0)};
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-        DataCopyPad(result, xGm[currentOffset * COMPLEX_COEFFICIENT], inParams, padParams);
-        outQueue.EnQue(result);
+        DataCopyPad(localTensor, xGm[currentOffset * COMPLEX_COEFFICIENT], inParams, padParams);
+        ioQueue.EnQue(localTensor);
 
-        LocalTensor<T> output = outQueue.DeQue<T>();
+        localTensor = ioQueue.DeQue<T>();
         // UB->GM: 连续写入实数数据，无需stride
         DataCopyExtParams outParams{
             static_cast<uint16_t>(1),
@@ -128,8 +120,8 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
             static_cast<uint32_t>(0),
             static_cast<uint32_t>(0),
             static_cast<uint32_t>(0)};
-        DataCopyPad(yGm[currentOffset], output, outParams);
-        outQueue.FreeTensor(output);
+        DataCopyPad(yGm[currentOffset], localTensor, outParams);
+        ioQueue.FreeTensor(localTensor);
 
         currentOffset += currentTileLength;
     }
@@ -138,10 +130,7 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessRealIdentity()
 {
-    pipe_->InitBuffer(ioQueue, BUFFER_NUM, perOfCore * sizeof(T));
-
     uint64_t currentOffset = 0;  // uint64_t to prevent overflow for large tensors
-
     for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
         uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
 
