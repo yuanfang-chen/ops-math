@@ -28,7 +28,7 @@
 namespace optiling {
 
 constexpr int64_t CORE_MINEST_NUM = 128;
-constexpr int64_t RESERVED_UB_SIZE = 1024;
+constexpr int64_t RESERVED_UB_SIZE = 256;
 constexpr size_t RESERVED_WORKSPACE = static_cast<size_t>(16 * 1024 * 1024);
 
 BEGIN_TILING_DATA_DEF(RealTilingData)
