@@ -17,6 +17,18 @@ from datetime import datetime
 from pathlib import Path
 from collections import defaultdict
 
+def get_size_form_ops_dir(dir_path):
+    total_size = 0
+    if dir_path.exists():
+        for o_file in dir_path.rglob("*.o"):
+            if o_file.is_file():
+                try:
+                    total_size += o_file.stat().st_size
+                except (OSError, ValueError):
+                    pass
+    return total_size
+
+
 script_dir = os.path.dirname(os.path.abspath(__file__))
 
 build_dir = os.path.join(script_dir, "../../build/")
@@ -111,14 +123,13 @@ for log_dir_path in log_dirs:
         if not stats['obj_dir_checked']:
             stats['obj_dir_checked'] = True
             obj_dir = ops_root / op
-            total_size = 0
+            apt_dir = ops_root / (op + "_apt")
             if obj_dir.exists():
-                for o_file in obj_dir.rglob("*.o"):
-                    if o_file.is_file():
-                        try:
-                            total_size += o_file.stat().st_size
-                        except (OSError, ValueError):
-                            pass
+                total_size = get_size_form_ops_dir(obj_dir)
+            elif apt_dir.exists():
+                total_size = get_size_form_ops_dir(apt_dir)
+            else:
+                total_size = 0
             stats['obj_size_bytes'] = total_size
 
 for soc_name, op_dict in all_stats.items():
