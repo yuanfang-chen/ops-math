@@ -102,7 +102,7 @@ static ge::graphStatus CalcRealTilingParam(
     }
 
     // UB倍数: complex=4, real=2
-    int64_t ubMultiplier = isComplexInput ? 4 : 2;
+    int64_t ubMultiplier = isComplexInput ? 6 : 2;
 
     // 直接计算每循环可处理元素数
     int64_t ubOneLoopNum = Align128FloorSize(ubAvailable / (outputSize * ubMultiplier));
