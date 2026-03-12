@@ -13,10 +13,14 @@
  * \brief pad_v3_grad kernel
  */
 
- #include "./arch35/pad_v3_grad_struct.h"
-  #include "./arch35/pad_grad_simt.h"
+#include "./arch35/pad_grad_simt.h"
+#include "./arch35/pad_v3_grad_struct.h"
 
 using namespace PadV3Grad;
+#include "op_kernel/platform_util.h"
+#include "kernel_operator.h"
+
+using namespace AscendC;
 
 #define CONSTANT_SIMT_BRANCH 20000
 #define CONSTANT_SIMT_BIG_SIZE_BRANCH 20001
@@ -33,13 +37,13 @@ using namespace PadV3Grad;
 #define CIRCULAR_SIMT_BRANCH 24000
 #define CIRCULAR_SIMT_BIG_SIZE_BRANCH 24001
 
-
-extern "C" __global__ __aicore__ void pad_v3_grad(GM_ADDR x, GM_ADDR paddings, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+extern "C" __global__ __aicore__ void pad_v3_grad(
+    GM_ADDR x, GM_ADDR paddings, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(PadV3GradACTilingData);
-    if (TILING_KEY_IS(CONSTANT_GRAD_SIMT_BRANCH)) { // 20000
-        ConstantSIMTKernel<DTYPE_X>(x, paddings, y, tiling);
+    if (TILING_KEY_IS(CONSTANT_SIMT_BRANCH)) { // 20000
+        PadV3Grad::ConstantSIMTKernel<DTYPE_X>(x, paddings, y, tiling);
     }
 }
 

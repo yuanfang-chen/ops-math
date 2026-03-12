@@ -63,15 +63,15 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimOne(
         uint32_t yIdx = idx;
 
         int32_t inIndex0 = yIdx + left0;
-        if (inIndex0 < 0 || inIdex0 >= inShape0) {
+        if (inIndex0 < 0 || inIndex0 >= inShape0) {
             outputGM[idx] = 0;
         } else {
-            outputGM[idx] = inputGM[inIndex0]
+            outputGM[idx] = inputGM[inIndex0];
         }
     }
 }
 
-template <typename T>
+template <typename T, int32_t DIM>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimTwo(
     __gm__ T* inputGM, __gm__ volatile T* outputGM, uint32_t outputSize, uint32_t blockIdx, uint32_t blockNum,
     uint32_t inStride0, uint32_t inShape0, uint32_t inShape1, uint32_t m0, uint32_t s0, int32_t left0, int32_t left1)
@@ -90,15 +90,15 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimTwo(
         inIndex[0] = outIndex[0] + left0;
         inIndex[1] = outIndex[1] + left1;
 
-        if (inIndex[0] < 0 || inIdex[0] >= inShape0 || inIndex[1] < 0 || inIdex[1] >= inShape1) {
+        if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1) {
             outputGM[idx] = 0;
         } else {
-            outputGM[idx] = inputGM[inIndex[0] * inStride0 + inIndex[1]]
+            outputGM[idx] = inputGM[inIndex[0] * inStride0 + inIndex[1]];
         }
     }
 }
 
-template <typename T>
+template <typename T, int32_t DIM>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimThree(
     __gm__ T* inputGM, __gm__ volatile T* outputGM, uint32_t outputSize, uint32_t blockIdx, uint32_t blockNum,
     uint32_t inStride0, uint32_t inStride1, uint32_t inShape0, uint32_t inShape1, uint32_t inShape2, uint32_t m0,
@@ -121,16 +121,16 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimThree(
         inIndex[1] = outIndex[1] + left1;
         inIndex[2] = outIndex[2] + left2;
 
-        if (inIndex[0] < 0 || inIdex[0] >= inShape0 || inIndex[1] < 0 || inIdex[1] >= inShape1 || inIndex[2] < 0 ||
-            inIdex[2] >= inShape2) {
+        if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1 || inIndex[2] < 0 ||
+            inIndex[2] >= inShape2) {
             outputGM[idx] = 0;
         } else {
-            outputGM[idx] = inputGM[inIndex[0] * inStride0 + inIndex[1] * inStride1 + inIndex[2]]
+            outputGM[idx] = inputGM[inIndex[0] * inStride0 + inIndex[1] * inStride1 + inIndex[2]];
         }
     }
 }
 
-template <typename T>
+template <typename T, int32_t DIM>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimFour(
     __gm__ T* inputGM, __gm__ volatile T* outputGM, uint32_t outputSize, uint32_t blockIdx, uint32_t blockNum,
     uint32_t inStride0, uint32_t inStride1, uint32_t inStride2, uint32_t inShape0, uint32_t inShape1, uint32_t inShape2,
@@ -157,17 +157,17 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimFour(
         inIndex[2] = outIndex[2] + left2;
         inIndex[3] = outIndex[3] + left3;
 
-        if (inIndex[0] < 0 || inIdex[0] >= inShape0 || inIndex[1] < 0 || inIdex[1] >= inShape1 || inIndex[2] < 0 ||
-            inIdex[2] >= inShape2 || inIndex[3] < 0 || inIdex[3] >= inShape3) {
+        if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1 || inIndex[2] < 0 ||
+            inIndex[2] >= inShape2 || inIndex[3] < 0 || inIndex[3] >= inShape3) {
             outputGM[idx] = 0;
         } else {
             outputGM[idx] =
-                inputGM[inIndex[0] * inStride0 + inIndex[1] * inStride1 + inIndex[2] * inStride2 + inIndex[3]]
+                inputGM[inIndex[0] * inStride0 + inIndex[1] * inStride1 + inIndex[2] * inStride2 + inIndex[3]];
         }
     }
 }
 
-template <typename T>
+template <typename T, int32_t DIM>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimFive(
     __gm__ T* inputGM, __gm__ volatile T* outputGM, uint32_t outputSize, uint32_t blockIdx, uint32_t blockNum,
     uint32_t inStride0, uint32_t inStride1, uint32_t inStride2, uint32_t inStride3, uint32_t inShape0,
@@ -198,14 +198,14 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimFive(
         inIndex[3] = outIndex[3] + left3;
         inIndex[4] = outIndex[4] + left4;
 
-        if (inIndex[0] < 0 || inIdex[0] >= inShape0 || inIndex[1] < 0 || inIdex[1] >= inShape1 || inIndex[2] < 0 ||
-            inIdex[2] >= inShape2 || inIndex[3] < 0 || inIdex[3] >= inShape3 || inIndex[4] < 0 ||
-            inIdex[4] >= inShape4) {
+        if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1 || inIndex[2] < 0 ||
+            inIndex[2] >= inShape2 || inIndex[3] < 0 || inIndex[3] >= inShape3 || inIndex[4] < 0 ||
+            inIndex[4] >= inShape4) {
             outputGM[idx] = 0;
         } else {
             outputGM[idx] = inputGM
                 [inIndex[0] * inStride0 + inIndex[1] * inStride1 + inIndex[2] * inStride2 + inIndex[3] * inStride3 +
-                 inIndex[4]]
+                 inIndex[4]];
         }
     }
 }
@@ -241,9 +241,9 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimSix(
             inIndex[i] = outIndex[i] + static_cast<int32_t>(tD->leftPad[i]);
         }
 
-        if (inIndex[0] < 0 || inIdex[0] >= inShape0 || inIndex[1] < 0 || inIdex[1] >= inShape1 || inIndex[2] < 0 ||
-            inIdex[2] >= inShape2 || inIndex[3] < 0 || inIdex[3] >= inShape3 || inIndex[4] < 0 ||
-            inIdex[4] >= inShape4 || inIndex[5] < 0 || inIdex[5] >= inShape5) {
+        if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1 || inIndex[2] < 0 ||
+            inIndex[2] >= inShape2 || inIndex[3] < 0 || inIndex[3] >= inShape3 || inIndex[4] < 0 ||
+            inIndex[4] >= inShape4 || inIndex[5] < 0 || inIndex[5] >= inShape5) {
             outputGM[idx] = 0;
         } else {
             outputGM[idx] = inputGM
@@ -251,7 +251,7 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimSix(
                  inIndex[1] * static_cast<int32_t>(tD->inStride[1]) +
                  inIndex[2] * static_cast<int32_t>(tD->inStride[2]) +
                  inIndex[3] * static_cast<int32_t>(tD->inStride[3]) +
-                 inIndex[4] * static_cast<int32_t>(tD->inStride[4]) + inIndex[5]]
+                 inIndex[4] * static_cast<int32_t>(tD->inStride[4]) + inIndex[5]];
         }
     }
 }
@@ -289,10 +289,10 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimSeven(
             inIndex[i] = outIndex[i] + static_cast<int32_t>(tD->leftPad[i]);
         }
 
-        if (inIndex[0] < 0 || inIdex[0] >= inShape0 || inIndex[1] < 0 || inIdex[1] >= inShape1 || inIndex[2] < 0 ||
-            inIdex[2] >= inShape2 || inIndex[3] < 0 || inIdex[3] >= inShape3 || inIndex[4] < 0 ||
-            inIdex[4] >= inShape4 || inIndex[5] < 0 || inIdex[5] >= inShape5 || inIndex[6] < 0 ||
-            inIdex[6] >= inShape5) {
+        if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1 || inIndex[2] < 0 ||
+            inIndex[2] >= inShape2 || inIndex[3] < 0 || inIndex[3] >= inShape3 || inIndex[4] < 0 ||
+            inIndex[4] >= inShape4 || inIndex[5] < 0 || inIndex[5] >= inShape5 || inIndex[6] < 0 ||
+            inIndex[6] >= inShape5) {
             outputGM[idx] = 0;
         } else {
             outputGM[idx] = inputGM
@@ -301,7 +301,7 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimSeven(
                  inIndex[2] * static_cast<int32_t>(tD->inStride[2]) +
                  inIndex[3] * static_cast<int32_t>(tD->inStride[3]) +
                  inIndex[4] * static_cast<int32_t>(tD->inStride[4]) +
-                 inIndex[5] * static_cast<int32_t>(tD->inStride[5]) + inIndex[6]]
+                 inIndex[5] * static_cast<int32_t>(tD->inStride[5]) + inIndex[6]];
         }
     }
 }
@@ -342,10 +342,10 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimEight(
             inIndex[i] = outIndex[i] + static_cast<int32_t>(tD->leftPad[i]);
         }
 
-        if (inIndex[0] < 0 || inIdex[0] >= inShape0 || inIndex[1] < 0 || inIdex[1] >= inShape1 || inIndex[2] < 0 ||
-            inIdex[2] >= inShape2 || inIndex[3] < 0 || inIdex[3] >= inShape3 || inIndex[4] < 0 ||
-            inIdex[4] >= inShape4 || inIndex[5] < 0 || inIdex[5] >= inShape5 || inIndex[6] < 0 ||
-            inIdex[6] >= inShape6 || inIndex[7] < 0 || inIdex[7] >= inShape7) {
+        if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1 || inIndex[2] < 0 ||
+            inIndex[2] >= inShape2 || inIndex[3] < 0 || inIndex[3] >= inShape3 || inIndex[4] < 0 ||
+            inIndex[4] >= inShape4 || inIndex[5] < 0 || inIndex[5] >= inShape5 || inIndex[6] < 0 ||
+            inIndex[6] >= inShape6 || inIndex[7] < 0 || inIndex[7] >= inShape7) {
             outputGM[idx] = 0;
         } else {
             outputGM[idx] = inputGM
@@ -355,7 +355,7 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimEight(
                  inIndex[3] * static_cast<int32_t>(tD->inStride[3]) +
                  inIndex[4] * static_cast<int32_t>(tD->inStride[4]) +
                  inIndex[5] * static_cast<int32_t>(tD->inStride[5]) +
-                 inIndex[6] * static_cast<int32_t>(tD->inStride[6]) + inIndex[7]]
+                 inIndex[6] * static_cast<int32_t>(tD->inStride[6]) + inIndex[7]];
         }
     }
 }
@@ -371,7 +371,7 @@ __aicore__ inline void PadGradSimt<T>::Process(GM_ADDR tiling)
     uint32_t mDimNum = mTD->dimNum; // 维度数
 
     if (mDimNum == 1) {
-        Simt::VF_CALL<SimtComputeDimOne<T, U>(
+        Simt::VF_CALL<SimtComputeDimOne<T>>(
             Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM.GetPhyAddr()),
             mTD->outShape[0], mBlockIdx, blockNum, mTD->inShape[0], mTD->leftPad[0]);
         return;
@@ -390,23 +390,23 @@ __aicore__ inline void PadGradSimt<T>::Process(GM_ADDR tiling)
     }
 
     if (mDimNum == 2) {
-        Simt::VF_CALL<SimtComputeDimTwo<T>>(
+        Simt::VF_CALL<SimtComputeDimTwo<T, 2>>(
             Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM.GetPhyAddr()),
             outputSize, mBlockIdx, blockNum, mTD->inStride[1], mTD->inShape[0], mTD->inShape[1], m[1], s[1],
             mTD->leftPad[0], mTD->leftPad[1]);
     } else if (mDimNum == 3) {
-        Simt::VF_CALL<SimtComputeDimThree<T>>(
+        Simt::VF_CALL<SimtComputeDimThree<T, 3>>(
             Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM.GetPhyAddr()),
             outputSize, mBlockIdx, blockNum, mTD->inStride[1], mTD->inStride[2], mTD->inShape[0], mTD->inShape[1],
             mTD->inShape[2], m[1], m[2], s[1], s[2], mTD->leftPad[0], mTD->leftPad[1], mTD->leftPad[2]);
     } else if (mDimNum == 4) {
-        Simt::VF_CALL<SimtComputeDimFour<T>>(
+        Simt::VF_CALL<SimtComputeDimFour<T, 4>>(
             Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM.GetPhyAddr()),
-            c outputSize, mBlockIdx, blockNum, mTD->inStride[1], mTD->inStride[2], mTD->inStride[3], mTD->inShape[0],
+            outputSize, mBlockIdx, blockNum, mTD->inStride[1], mTD->inStride[2], mTD->inStride[3], mTD->inShape[0],
             mTD->inShape[1], mTD->inShape[2], mTD->inShape[3], m[1], m[2], m[3], s[1], s[2], s[3], mTD->leftPad[0],
             mTD->leftPad[1], mTD->leftPad[2], mTD->leftPad[3]);
     } else if (mDimNum == 5) {
-        Simt::VF_CALL<SimtComputeDimFive<T>>(
+        Simt::VF_CALL<SimtComputeDimFive<T, 5>>(
             Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM.GetPhyAddr()),
             outputSize, mBlockIdx, blockNum, mTD->inStride[1], mTD->inStride[2], mTD->inStride[3], mTD->inStride[4],
             mTD->inShape[0], mTD->inShape[1], mTD->inShape[2], mTD->inShape[3], mTD->inShape[4], m[1], m[2], m[3], m[4],
