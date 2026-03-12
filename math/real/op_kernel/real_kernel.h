@@ -101,7 +101,6 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
         LocalTensor<T> localTensor = ioQueue.AllocTensor<T>();
         // GM->UB: 使用 srcStride 跳过虚部，只拷贝实部
         // Complex GM: [R0,I0,R1,I1,R2,I2,...] 交错存储
-        // srcStride = 2 * sizeof(T): 每个实部相隔 2 个 T 的距离
         DataCopyExtParams inParams{
             static_cast<uint16_t>(1),                           // blockCount
             static_cast<uint32_t>(currentTileLength * sizeof(T)), // blockLen

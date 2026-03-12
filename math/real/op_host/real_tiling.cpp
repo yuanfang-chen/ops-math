@@ -89,12 +89,7 @@ static ge::graphStatus CalcRealTilingParam(
             std::min(Div((tilingParam.totalLength + numOfPerCore - 1), numOfPerCore), tilingParam.totalCoreNum);
     }
     int64_t numOfTailCore = tilingParam.totalLength - (usedCoreNum - 1) * numOfPerCore;
-
-    // UB切分 - Complex和Real类型都使用2倍系数进行双缓冲优化
-    // Complex类型: srcStride=2直接提取实部，UB占用 = 1×output × 2缓冲
-    // Real类型: TQueBind复用buffer，UB占用 = 1×buffer × 2缓冲
     int32_t outputSize = ge::GetSizeByDataType(outputDtype);
-
     int64_t ubAvailable = std::max(static_cast<int64_t>(1), (tilingParam.totalUbSize - RESERVED_UB_SIZE));
     if (ubAvailable <= 0 || outputSize <=0) {
         OP_LOGE(context->GetNodeName(), "Insufficient UB size after reserved space.");
