@@ -50,5 +50,12 @@ __global__ __aicore__ void grouped_bias_add_grad(
         op.Process();
     } else if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::CUT_H_MODE)) {
     } else if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::CUT_G_MODE)) {
+        // using PromoteType = __RIGType::GetPromoteType<DTYPE_Y_GRAD>::T;
+        // REGISTER_TILING_DEFAULT(GroupedBiasAddGradDavidTilingData);
+        // GET_TILING_DATA_WITH_STRUCT(GroupedBiasAddGradDavidTilingData, tilingData, tiling);
+        // TPipe pipe;
+        // GroupedBiasAddGradSplitR<DTYPE_Y_GRAD, PromoteType, DTYPE_GROUP_IDX> op(pipe);
+        // op.Init(input_grad, group_idx, output_grad, workspace, &tilingData);
+        // op.Process();
     }
 }
