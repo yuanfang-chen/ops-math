@@ -25,7 +25,7 @@ template <typename T>
 class BatchToSpaceLargeC {
 private:
     TPipe* pipe_ = nullptr;
-    const BatchToSpaceTilingData* tdPtr_ = nullptr;
+    const B2SNDLargeCTilingData* tdPtr_ = nullptr;
     GlobalTensor<T> inputGm_;
     GlobalTensor<T> outputGm_;
 
@@ -217,7 +217,41 @@ private:
 
     __aicore__ inline void DoCopyInAxisH(const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
     {
-        //
+        vector<uint32_t> ubfactorAlign;
+        vector<bool> hasCrops;
+        for (uint32_t i = 0; i < blockShapeSize_ ;i++ ) {
+            if(tdPtr_->input.blockShape[i]!=0) {
+                ubfactorAlign.push_back(blockShape[i]);
+            }
+            // 获取是否进行crop标识
+            for (int j=0;j< CROPS_DIM;j++) {
+                if(tdPtr_->input.crops[i][j]!=0) {
+                    hasCrops.push_back(true);
+                    break;
+                }
+            }
+        }
+        if (hasCrops[blockShapeSize_-2]==true) {
+            uint32_t cropHtop= tdPtr_->input.crops[blockShapeSize_-2][0];
+            uint32_t cropHbottom = tdPtr_->input.crops[blockShapeSize_-2][1];
+        }
+        // 拆分搬运
+        int ubRealFactor = 0;
+        if (ubAxisInCopyNum > ubfactorAlign[blockShapeSize_-2]) {
+            //计算搬运factor
+            if (cropHtop % ubfactorAlign[blockShapeSize_-2] == 0) {
+                ubRealFactor = ubfactorAlign[blockShapeSize_-2] - cropHtop;
+                // 拷贝ubRealFactor个w
+                //一行一行的搬
+
+            }
+
+            while (ubAxisInCopyNum >0 ) {
+
+            }
+        } else {
+            //一行一行的搬
+        }
     }
 
     __aicore__ inline void CopyOut(const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
