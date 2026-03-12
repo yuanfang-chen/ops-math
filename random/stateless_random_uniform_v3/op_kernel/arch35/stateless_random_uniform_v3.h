@@ -203,41 +203,40 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
     __VEC_SCOPE__
     {
-        if constexpr (AscendC::IsSameType<T, float>::value) {
-            MicroAPI::RegTensor<float> vReg0;
-            MicroAPI::RegTensor<float> vReg1;
-            MicroAPI::RegTensor<float> vReg2;
-            MicroAPI::RegTensor<float> vReg3;
-            MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
-            MicroAPI::Duplicate(vReg1, range, maskAll);
+        if constexpr (AscendC::IsSameType<T, float>::value || AscendC::IsSameType<T, half>::value) {
+            MicroAPI::RegTensor<T> vReg0;
+            MicroAPI::RegTensor<T> vReg1;
+            MicroAPI::RegTensor<T> vReg2;
             for (uint16_t i = 0; i < looptimes; i++) {
                 uint32_t curCount = (i < looptimes - 1) ? loopsize : Count - i * loopsize;
-                uint16_t cnt = static_cast<uint16_t>(curCount);
                 MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<T>(curCount);
                 AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + i * loopsize);
-                AscendC::MicroAPI::Mul(vReg2, vReg0, vReg1, curMask);
-                AscendC::MicroAPI::Adds(vReg3, vReg2, offset, curMask);
-                AscendC::MicroAPI::DataCopy(yOutputAddr + i * loopsize, vReg3, curMask);
+                AscendC::MicroAPI::Muls(vReg1, vReg0, range, curMask);
+                AscendC::MicroAPI::Adds(vReg2, vReg1, offset, curMask);
+                AscendC::MicroAPI::DataCopy(yOutputAddr + i * loopsize, vReg2, curMask);
             }
         } else {
+            // bfloat16 路径：在 float32 中计算，与 V2 链对 bf16 selfRef 走 float32 路径一致
             MicroAPI::RegTensor<T> vReg0;
             MicroAPI::RegTensor<float> vReg1;
             MicroAPI::RegTensor<float> vReg2;
-            MicroAPI::RegTensor<float> vReg3;
             MicroAPI::RegTensor<float> xFp32Inputvf;
-            MicroAPI::RegTensor<T> xFp32Outputvf;
-            MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
-            MicroAPI::Duplicate(vReg1, range, maskAll);
+            MicroAPI::RegTensor<T> vRegOut;
             for (uint16_t i = 0; i < looptimes; i++) {
-                uint16_t curCount = (i < looptimes - 1) ? loopsize : (static_cast<uint16_t>(Count) - i * loopsize);
+                uint16_t curCount = (i < looptimes - 1) ? loopsize : Count - i * loopsize;
                 uint32_t cnt = static_cast<uint32_t>(curCount);
                 MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<float>(cnt);
                 AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + i * loopsize);
                 AscendC::MicroAPI::Cast<float, T, castTraitB16ToB32>(xFp32Inputvf, vReg0, curMask);
-                AscendC::MicroAPI::Mul(vReg2, xFp32Inputvf, vReg1, curMask);
-                AscendC::MicroAPI::Adds(vReg3, vReg2, offset, curMask);
-                AscendC::MicroAPI::Cast<T, float, castTraitB32ToB16>(xFp32Outputvf, vReg3, curMask);
-                AscendC::MicroAPI::DataCopy(yOutputAddr + i * loopsize, xFp32Outputvf, curMask);
+                // 向上提升精度时会导致错误，向下降精度时则不会
+                // MicroAPI::Pack((MicroAPI::RegTensor<uint16_t>&)xFp32Inputvf,
+                //                (MicroAPI::RegTensor<uint32_t>&)xFp32Inputvf);
+                AscendC::MicroAPI::Muls(vReg1, xFp32Inputvf, range, curMask);
+                AscendC::MicroAPI::Adds(vReg2, vReg1, offset, curMask);
+                AscendC::MicroAPI::Cast<T, float, castTraitB32ToB16>(vRegOut, vReg2, curMask);
+                MicroAPI::Pack((MicroAPI::RegTensor<uint16_t>&)vRegOut,
+                               (MicroAPI::RegTensor<uint32_t>&)vRegOut);
+                AscendC::MicroAPI::DataCopy(yOutputAddr + i * loopsize, vRegOut, curMask);
             }
         }
     }
@@ -253,42 +252,38 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
     __VEC_SCOPE__
     {
-        if constexpr (AscendC::IsSameType<T, float>::value) {
-            MicroAPI::RegTensor<float> vReg0, vReg1, vReg2, vReg3, vReg4, vReg5;
-            MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
-            MicroAPI::Duplicate(vReg2, from_, maskAll);
-            MicroAPI::Duplicate(vReg3, to_, maskAll);
+        if constexpr (AscendC::IsSameType<T, float>::value || AscendC::IsSameType<T, half>::value) {
+            MicroAPI::RegTensor<T> vReg0, vReg1, vReg2, vReg3;
             for (uint16_t i = 0; i < looptimes; i++) {
                 uint32_t curCount = (i < looptimes - 1) ? loopsize : Count - i * loopsize;
-                uint16_t cnt = static_cast<uint16_t>(curCount);
                 MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<T>(curCount);
                 AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + i * loopsize);
-                AscendC::MicroAPI::Mul(vReg1, vReg0, vReg2, curMask);
-                AscendC::MicroAPI::Sub(vReg4, vReg1, vReg2, curMask);
-                AscendC::MicroAPI::Mul(vReg5, vReg0, vReg3, curMask);
-                AscendC::MicroAPI::Sub(vReg1, vReg5, vReg4, curMask);
+                AscendC::MicroAPI::Muls(vReg1, vReg0, from_, curMask);
+                AscendC::MicroAPI::Adds(vReg2, vReg1, -from_, curMask);
+                AscendC::MicroAPI::Muls(vReg3, vReg0, to_, curMask);
+                AscendC::MicroAPI::Sub(vReg1, vReg3, vReg2, curMask);
                 AscendC::MicroAPI::DataCopy(yOutputAddr + i * loopsize, vReg1, curMask);
             }
         } else {
+            // bfloat16 路径：在 float32 中计算，与 V2 链对 bf16 selfRef 走 float32 路径一致
             MicroAPI::RegTensor<T> vReg0;
-            MicroAPI::RegTensor<float> vReg1, vReg2, vReg3, vReg4, vReg5;
             MicroAPI::RegTensor<float> xFp32Inputvf;
-            MicroAPI::RegTensor<T> xFp32Outputvf;
-            MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
-            MicroAPI::Duplicate(vReg2, from_, maskAll);
-            MicroAPI::Duplicate(vReg3, to_, maskAll);
+            MicroAPI::RegTensor<float> vReg1, vReg2, vReg3;
+            MicroAPI::RegTensor<T> vRegOut;
             for (uint16_t i = 0; i < looptimes; i++) {
-                uint16_t curCount = (i < looptimes - 1) ? loopsize : (static_cast<uint16_t>(Count) - i * loopsize);
-                uint32_t cnt = static_cast<uint32_t>(curCount);
-                MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<float>(cnt);
+                uint32_t curCount = (i < looptimes - 1) ? loopsize : Count - i * loopsize;
+                // 注意：涉及 FP32 计算的 Mask 必须使用 float 步长
+                MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<float>(curCount);
                 AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + i * loopsize);
                 AscendC::MicroAPI::Cast<float, T, castTraitB16ToB32>(xFp32Inputvf, vReg0, curMask);
-                AscendC::MicroAPI::Mul(vReg1, xFp32Inputvf, vReg2, curMask);
-                AscendC::MicroAPI::Sub(vReg4, vReg1, vReg2, curMask);
-                AscendC::MicroAPI::Mul(vReg5, xFp32Inputvf, vReg3, curMask);
-                AscendC::MicroAPI::Sub(vReg1, vReg5, vReg4, curMask);
-                AscendC::MicroAPI::Cast<T, float, castTraitB32ToB16>(xFp32Outputvf, vReg1, curMask);
-                AscendC::MicroAPI::DataCopy(yOutputAddr + i * loopsize, xFp32Outputvf, curMask);
+                AscendC::MicroAPI::Muls(vReg1, xFp32Inputvf, from_, curMask);
+                AscendC::MicroAPI::Adds(vReg2, vReg1, -from_, curMask);
+                AscendC::MicroAPI::Muls(vReg3, xFp32Inputvf, to_, curMask);
+                AscendC::MicroAPI::Sub(vReg1, vReg3, vReg2, curMask);
+                AscendC::MicroAPI::Cast<T, float, castTraitB32ToB16>(vRegOut, vReg1, curMask);
+                MicroAPI::Pack((MicroAPI::RegTensor<uint16_t>&)vRegOut,
+                               (MicroAPI::RegTensor<uint32_t>&)vRegOut);
+                AscendC::MicroAPI::DataCopy(yOutputAddr + i * loopsize, vRegOut, curMask);
             }
         }
     }
