@@ -98,7 +98,7 @@ aclnnStatus aclnnDropoutV3(
       <td>p</td>
       <td>输入</td>
       <td>元素置零的概率。</td>
-      <td>取值范围为[0, 1]</td>
+      <td>-</td>
       <td>double</td>
       <td>-</td>
       <td>-</td>
@@ -194,9 +194,6 @@ aclnnStatus aclnnDropoutV3(
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
       <td>input、out、maskOut的数据类型不在支持的范围之内。</td>
-    </tr>
-    <tr>
-      <td>p的值不在0和1之间。</td>
     </tr>
     <tr>
       <td>input维度超过8维，input和out的shape不一致。</td>
