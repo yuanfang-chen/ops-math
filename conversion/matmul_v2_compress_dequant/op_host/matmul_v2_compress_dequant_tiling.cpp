@@ -20,6 +20,7 @@
 #include <cmath>
 
 namespace optiling {
+namespace {
 
 // ============================================================
 // Constants (aligned with pp_matmul common_tiling.h)
@@ -59,7 +60,7 @@ constexpr size_t INPUT_IDX_BIAS = 4;
 // ============================================================
 // Utility functions
 // ============================================================
-static inline uint32_t CeilDivU32(uint32_t a, uint32_t b)
+inline uint32_t CeilDivU32(uint32_t a, uint32_t b)
 {
     if (b == 0) {
         return a;
@@ -67,7 +68,7 @@ static inline uint32_t CeilDivU32(uint32_t a, uint32_t b)
     return (a + b - 1) / b;
 }
 
-static inline uint32_t RoundUpU32(uint32_t num, uint32_t rnd)
+inline uint32_t RoundUpU32(uint32_t num, uint32_t rnd)
 {
     if (rnd == 0 || num + rnd - 1 < num) {
         return num;
@@ -79,7 +80,7 @@ static inline uint32_t RoundUpU32(uint32_t num, uint32_t rnd)
 // Cost function – evaluates data-movement cost for a given (m0, n0) tile
 // Ported from CostFunc in common_tiling.h
 // ============================================================
-static float ComputeTileCost(uint32_t coreNum, uint64_t l2Size,
+float ComputeTileCost(uint32_t coreNum, uint64_t l2Size,
                              uint32_t batchSize, uint32_t m, uint32_t k, uint32_t n,
                              uint32_t m0, uint32_t n0)
 {
@@ -110,7 +111,7 @@ static float ComputeTileCost(uint32_t coreNum, uint64_t l2Size,
 // FindOptimalBaseShape – search m0/n0 that minimises the cost function
 // Ported from TilingFunc<PRI_FLAG> in common_tiling.h
 // ============================================================
-static void FindOptimalBaseShape(uint32_t coreNum, uint64_t l0cSize, uint64_t l2Size,
+void FindOptimalBaseShape(uint32_t coreNum, uint64_t l0cSize, uint64_t l2Size,
                                  uint32_t batchSize, uint32_t m, uint32_t k, uint32_t n,
                                  bool isCompress, uint32_t tilingNVal,
                                  uint32_t &bestM0, uint32_t &bestN0)
@@ -180,7 +181,7 @@ static void FindOptimalBaseShape(uint32_t coreNum, uint64_t l0cSize, uint64_t l2
 // Swizzle parameter computation
 // Ported from GetSwizzlParam in pp_matmul_i8_nz_tiling.cpp
 // ============================================================
-static void ComputeSwizzlParam(uint32_t blockDim, uint32_t m, uint32_t k, uint32_t n,
+void ComputeSwizzlParam(uint32_t blockDim, uint32_t m, uint32_t k, uint32_t n,
                                 uint32_t m0, uint32_t n0,
                                 uint32_t &swizzlDirect, uint32_t &swizzlCount)
 {
@@ -218,7 +219,7 @@ static void ComputeSwizzlParam(uint32_t blockDim, uint32_t m, uint32_t k, uint32
 // TilingKey encoding
 // Bit layout: [swizzlDirect | transA | transB | isInt8 | biasFlag | splitK]
 // ============================================================
-static uint32_t ComputeTilingKey(uint32_t swizzlDirect, bool transA, bool transB,
+uint32_t ComputeTilingKey(uint32_t swizzlDirect, bool transA, bool transB,
                                  bool isInt8, bool biasFlag, uint32_t splitK)
 {
     uint32_t key = swizzlDirect;
@@ -234,7 +235,7 @@ static uint32_t ComputeTilingKey(uint32_t swizzlDirect, bool transA, bool transB
 // Compute k0 and compressOverlapN
 // Ported from PpTilingData310P::End
 // ============================================================
-static uint32_t ComputeK0(uint32_t m0, uint32_t n0, uint32_t n,
+uint32_t ComputeK0(uint32_t m0, uint32_t n0, uint32_t n,
                            bool isCompress, uint32_t tilingKVal, uint32_t tilingNVal,
                            uint32_t &compressOverlapN)
 {
@@ -270,7 +271,7 @@ static uint32_t ComputeK0(uint32_t m0, uint32_t n0, uint32_t n,
 // Extract M, K, N, batchSize from TilingContext
 // Handles both ND shapes (2D: [M, K]) and NZ shapes (4D)
 // ============================================================
-static ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, bool transA,
+ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, bool transA,
                                          uint32_t &batchSize, uint32_t &m, uint32_t &k, uint32_t &n,
                                          const int64_t *compressInfoData, size_t compressInfoCount)
 {
@@ -347,6 +348,8 @@ static ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, boo
     }
     return ge::GRAPH_SUCCESS;
 }
+
+}  // namespace
 
 // ============================================================
 // Main tiling function
@@ -524,7 +527,7 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
 // ============================================================
 // TilingPrepare – collect compile-time hardware info
 // ============================================================
-static ge::graphStatus TilingPrepareForMatmulV2CompressDequant(gert::TilingParseContext *context)
+ge::graphStatus TilingPrepareForMatmulV2CompressDequant(gert::TilingParseContext *context)
 {
     if (context == nullptr) {
         OP_LOGE("MatmulV2CompressDequant", "TilingParse context is nullptr.");
