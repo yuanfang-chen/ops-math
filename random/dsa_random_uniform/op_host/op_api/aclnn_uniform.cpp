@@ -170,12 +170,12 @@ aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
         int32_t alg = 1;
         
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
-            int32_t israndom = 1;
-            auto fromOut = static_cast<float>(from);
-            auto toOut = static_cast<float>(to);
+            // int32_t israndom = 1;
+            // auto fromOut = static_cast<float>(from);
+            // auto toOut = static_cast<float>(to);
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(
-               selfRef, seed, offset, alg, fromOut, toOut, israndom, uniqueExecutor.get());
+            // computeOut = l0op::StatelessRandomUniformV3(
+            //    selfRef, seed, offset, alg, fromOut, toOut, israndom, uniqueExecutor.get());
         } else {
             auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, uniqueExecutor.get());
             CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -251,14 +251,14 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
 
         // 获取offsetVal
         auto offsetVal = reinterpret_cast<uint64_t>(offsetTensor->GetData());
-        
+
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
-            int32_t israndom = 1;
-            auto fromOut = static_cast<float>(from);
-            auto toOut = static_cast<float>(to);
+            // int32_t israndom = 1;
+            // auto fromOut = static_cast<float>(from);
+            // auto toOut = static_cast<float>(to);
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut =
-               l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, israndom, uniqueExecutor.get());
+            // computeOut =
+            //    l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, israndom, uniqueExecutor.get());
         } else {
             auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
             CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);

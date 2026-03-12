@@ -247,11 +247,11 @@ aclnnStatus aclnnInplaceRandomGetWorkspaceSize(
         auto offsetVal = static_cast<uint64_t>(offset);
         
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
-            int32_t israndom = 0;
-            auto fromOut = static_cast<float>(from);
-            auto toOut = static_cast<float>(to);
+            // int32_t israndom = 0;
+            // auto fromOut = static_cast<float>(from);
+            // auto toOut = static_cast<float>(to);
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(selfRef, seedVal, offsetVal, alg, fromOut, toOut, israndom, uniqueExecutor.get());
+            // computeOut = l0op::StatelessRandomUniformV3(selfRef, seedVal, offsetVal, alg, fromOut, toOut, israndom, uniqueExecutor.get());
         } else {
             auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seedVal, offsetVal, alg, uniqueExecutor.get());
             CHECK_RET(uniformOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -346,11 +346,11 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
         
         
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
-            int32_t israndom = 0;
-            auto fromOut = static_cast<float>(from);
-            auto toOut = static_cast<float>(to);
+            // int32_t israndom = 0;
+            // auto fromOut = static_cast<float>(from);
+            // auto toOut = static_cast<float>(to);
             // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, israndom, uniqueExecutor.get());
+            // computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, israndom, uniqueExecutor.get());
         } else {
             auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
             CHECK_RET(uniformOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
