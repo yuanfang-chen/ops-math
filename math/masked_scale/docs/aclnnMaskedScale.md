@@ -16,8 +16,8 @@
 
 ## 功能说明
 
-- **算子功能**：完成elementwise计算
-- **计算公式**：
+- 接口功能：完成elementwise计算。
+- 计算公式：
 
   $$
   out = self \times mask \times scale
@@ -49,14 +49,14 @@
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1496px"><colgroup>
-  <col style="width: 149px">
-  <col style="width: 120px">
-  <col style="width: 205px">
-  <col style="width: 305px">
-  <col style="width: 317px">
-  <col style="width: 121px">
-  <col style="width: 134px">
+  <table style="undefined;table-layout: fixed; width: 1445px"><colgroup>
+  <col style="width: 165px">
+  <col style="width: 160px">
+  <col style="width: 150px">
+  <col style="width: 300px">
+  <col style="width: 280px">
+  <col style="width: 115px">
+  <col style="width: 130px">
   <col style="width: 145px">
   </colgroup>
   <thead>
