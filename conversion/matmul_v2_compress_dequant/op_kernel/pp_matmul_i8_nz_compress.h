@@ -100,30 +100,6 @@ public:
         k_compress_num = CeilDivKernel(k_, copress_tiling_k_ * 32);
         compress_size = copress_tiling_k_ * copress_tiling_n_ * CUBE_BLOCK_SIZE_INT8;
 
-        if (AscendC::GetBlockIdx() == 0) {
-            AscendC::PRINTF("[Init] b=%d m=%d k=%d n=%d m0=%d k0=%d n0=%d\n",
-                   b_, m_, k_, n_, m0_, k0_, n0_);
-            AscendC::PRINTF("[Init] copress_tiling_k=%d copress_tiling_n=%d compress_overlap_n=%d\n",
-                   copress_tiling_k_, copress_tiling_n_, compress_overlap_n_);
-            AscendC::PRINTF("[Init] n_compress_num=%d k_compress_num=%d compress_size=%d\n",
-                   n_compress_num, k_compress_num, compress_size);
-            AscendC::PRINTF("[Init] gm_a first 16 values:\n");
-            for (int32_t i = 0; i < 16; i++) {
-                AscendC::PRINTF("%d ", (int32_t)gm_a.GetValue(i));
-            }
-            AscendC::PRINTF("\n");
-            AscendC::PRINTF("[Init] gm_b first 16 values:\n");
-            for (int32_t i = 0; i < 16; i++) {
-                AscendC::PRINTF("%d ", (int32_t)gm_b.GetValue(i));
-            }
-            AscendC::PRINTF("\n");
-            AscendC::PRINTF("[Init] gm_compress_index first 16 values:\n");
-            for (int32_t i = 0; i < 16; i++) {
-                AscendC::PRINTF("%d ", (int32_t)gm_compress_index.GetValue(i));
-            }
-            AscendC::PRINTF("\n");
-        }
-
         l1_a_ping = buf.template GetBuffer<BufferType::ASCEND_CB, IN_DTYPE>(0);
         l1_a_pong = buf.template GetBuffer<BufferType::ASCEND_CB, IN_DTYPE>(256 * 1024);
         l1_b_ping = buf.template GetBuffer<BufferType::ASCEND_CB, IN_DTYPE>(512 * 1024);
