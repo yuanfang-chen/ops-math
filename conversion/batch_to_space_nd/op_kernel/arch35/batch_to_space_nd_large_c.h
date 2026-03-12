@@ -196,7 +196,7 @@ private:
         DataCopyExtParams copyInParams;
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
         copyInParams.blockCount = 1;
-        copyInParams.blockLen = ubAxisInCopyNum * sizeof(T);
+        copyInParams.blockLen = ubAxisInCopyNum * sizeof(T); // 此时stride为1
         copyInParams.srcStride = 0;
         copyInParams.dstStride = 0;
         DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
@@ -205,18 +205,32 @@ private:
     __aicore__ inline void DoCopyInAxisW(
         const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
     {
+        Conver2InIndex(outIndex, inIndex);
+
+        uint64_t inAddr = 0;
+        for (uint8_t i = 0; i < rank_; i++) {
+            inAddr += inIndex[i] * inStride_[i];
+        }
+
+        uint32_t strideC = inIndex[rank_ - 1];
+        DataCopyExtParams copyInParams;
+        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+        copyInParams.blockCount = 1;
+        copyInParams.blockLen = strideC * sizeof(T);
+        copyInParams.srcStride = 0;
+        copyInParams.dstStride = 0;
+
         for (uint32_t i = 0; i < ubAxisInCopyNum; i++) {
             uint64_t outIndexW[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
             uint64_t inIndexW[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
             for (int j = 0; j < MAX_INPUT_RANK; j++) {
                 outIndexW[j] = outIndex[j];
             }
-            if (i != 0) {
-                outIndexW[rank_ - 2] += 1;
-            }
+            outIndexW[rank_ - 2] = j; // W坐标递增
             Conver2InIndex(outIndexW, inIndexW);
 
             // copy every?
+            DataCopyPad(src[i * strideC], inputGm_[inAddr + i * strideC], copyInParams, padParams);
         }
     }
 
