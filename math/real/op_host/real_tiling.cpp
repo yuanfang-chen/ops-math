@@ -74,9 +74,11 @@ static ge::graphStatus CalcRealTilingParam(
     if (tilingParam.totalLength > CORE_MINEST_NUM) {
         numOfPerCore =
             Align128CeilSize((tilingParam.totalLength + tilingParam.totalCoreNum - 1) / tilingParam.totalCoreNum);
-        OP_CHECK_IF(
-            numOfPerCore == 0, OP_LOGE(context->GetNodeName(), "numOfPerCore should not be zero."),
-            return ge::GRAPH_FAILED);
+        // Validate numOfPerCore to prevent division by zero
+        if (numOfPerCore <= 0) {
+            OP_LOGE(context->GetNodeName(), "numOfPerCore should be positive, got %ld.", numOfPerCore);
+            return ge::GRAPH_FAILED;
+        }
         usedCoreNum = std::min((tilingParam.totalLength + numOfPerCore - 1) / numOfPerCore, tilingParam.totalCoreNum);
     }
     int64_t numOfTailCore = tilingParam.totalLength - (usedCoreNum - 1) * numOfPerCore;
