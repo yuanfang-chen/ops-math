@@ -1,59 +1,59 @@
 /**
  * Copyright (c) 2026 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
-
-/* !
- * \file abs_dag_complex.h
- * \brief
+ * ......
  */
 
 #ifndef CANN_CUSTOM_OPS_ABS_DAG_COMPLEX_H
 #define CANN_CUSTOM_OPS_ABS_DAG_COMPLEX_H
+
 #include "atvoss/util/dag.h"
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 #include "atvoss/util/elems.h"
+#include "simt_api/asc_simt.h"
+#include "simt_api/math_functions.h"
+
 
 using namespace AscendC;
 using namespace Ops::Base;
 
 namespace AbsComplexVf {
 
+constexpr uint32_t THREAD_NUM = 1024;
+
+// 将 KernelHypot 的定义移到使用它的结构体之前
+template <typename U, typename T = float>
+__simt_vf__ __launch_bounds__(1024) inline void KernelHypot(__ubuf__ U *x, __ubuf__ T *y, const int64_t totalNum)
+{
+    for (int64_t i = Simt::GetThreadIdx(); i < totalNum; i += Simt::GetThreadNum()) {
+        auto realPart = x[i].real;
+        auto imagPart = x[i].imag;
+
+        if constexpr (std::is_same_v<T, half>) {
+            float real_f = static_cast<float>(realPart);
+            float imag_f = static_cast<float>(imagPart);
+            float result_f = hypotf(real_f, imag_f);
+            y[i] = static_cast<half>(result_f);
+        } else {
+            y[i] = hypotf(realPart, imagPart);
+        }
+    }
+}
+
 template <class T, class U>
 struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
-    __aicore__ inline AbscomplexCustom(LocalTensor<T>& dst, LocalTensor<U>& src, uint32_t count)
+    __aicore__ inline AbscomplexCustom(LocalTensor<T> &dst, LocalTensor<U> &src, uint32_t count)
     {
 #ifdef __CCE_AICORE__
-        MicroAPI::RegTensor<U, MicroAPI::RegTraitNumTwo> vSrcReg0;
-        MicroAPI::RegTensor<T, MicroAPI::RegTraitNumOne> vDstReg0;
-        uint32_t sreg = (uint32_t)count;
-        MicroAPI::MaskReg preg;
-        static constexpr uint32_t repeatStride =
-            static_cast<uint32_t>(VECTOR_REG_WIDTH / sizeof(U) * MicroAPI::RegTraitNumTwo.REG_NUM);
-        uint16_t repeatTime = static_cast<uint16_t>(CeilDivision(count, repeatStride));
-        __ubuf__ U* srcAddr = (__ubuf__ U*)(src.GetPhyAddr());
-        __ubuf__ T* dstAddr = (__ubuf__ T*)(dst.GetPhyAddr());
-        __VEC_SCOPE__
-        {
-            for (uint16_t i = 0; i < repeatTime; ++i) {
-                preg = MicroAPI::UpdateMask<U, MicroAPI::RegTraitNumTwo>(sreg);
-                MicroAPI::LoadAlign(vSrcReg0, srcAddr + i * repeatStride);
-                MicroAPI::Abs<
-                    T, U, MicroAPI::MaskMergeMode::ZEROING, MicroAPI::RegTensor<T, MicroAPI::RegTraitNumOne>,
-                    MicroAPI::RegTensor<U, MicroAPI::RegTraitNumTwo>>(vDstReg0, vSrcReg0, preg);
-                MicroAPI::StoreAlign(dstAddr + i * repeatStride, vDstReg0, preg);
-            }
-        }
+        __ubuf__ U *srcAddr = (__ubuf__ U *)(src.GetPhyAddr());
+        __ubuf__ T *dstAddr = (__ubuf__ T *)(dst.GetPhyAddr());
+        // 现在 KernelHypot 已定义，可以正常调用
+        asc_vf_call<AbsComplexVf::KernelHypot<U, T>>(dim3{1024, 1, 1}, dstAddr, srcAddr, count);
 #endif
     }
 };
-} // namespace AbsComplexVf
+
+}  // namespace AbsComplexVf
 
 template <typename U, typename T = float>
 struct AbscomplexDag {
@@ -66,4 +66,4 @@ struct AbscomplexDag {
     using OpDag = DAGSch<Outputs, void, MemCfg>;
 };
 
-#endif // CANN_CUSTOM_OPS_ABS_COMPLEX_DAG_H
+#endif  // CANN_CUSTOM_OPS_ABS_DAG_COMPLEX_H
