@@ -16,7 +16,7 @@
 
 ## 功能说明
 
-算子功能：将输入的值舍入到最接近的整数，若该值与两个整数距离一样则向偶数取整。
+将输入的值舍入到最接近的整数，若该值与两个整数距离一样则向偶数取整。
 
 ## 函数原型
 
@@ -35,9 +35,9 @@
 
   ```Cpp
   aclnnStatus aclnnRound(
-    void*          workspace, 
-    uint64_t       workspaceSize, 
-    aclOpExecutor* executor, 
+    void*             workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor*    executor, 
     const aclrtStream stream)
   ```
 
@@ -50,9 +50,9 @@
 
   ```Cpp
   aclnnStatus aclnnInplaceRound(
-    void*          workspace, 
-    uint64_t       workspaceSize, 
-    aclOpExecutor* executor, 
+    void*             workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor*    executor, 
     const aclrtStream stream)
   ```
 

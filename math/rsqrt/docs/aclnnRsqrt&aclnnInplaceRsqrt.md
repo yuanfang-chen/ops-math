@@ -16,13 +16,13 @@
 
 ## 功能说明
 
-- 算子功能：求input(Tensor)每个元素的平方根的倒数
+- 接口功能：求input(Tensor)每个元素的平方根的倒数
 
 - 计算公式：
 
-$$
-out = \frac{1}{\sqrt{input}}
-$$
+  $$
+  out = \frac{1}{\sqrt{input}}
+  $$
 
 ## 函数原型
 

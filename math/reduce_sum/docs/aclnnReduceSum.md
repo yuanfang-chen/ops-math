@@ -110,7 +110,7 @@ aclnnStatus aclnnReduceSum(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出tensor。</td>
-      <td>支持空Tensor。</td>
+      <td>支持空Tensor。shape需要是self经过计算后的shape。</td>
       <td>FLOAT16、FLOAT32、INT8、INT16、INT32、INT64、UINT8、BOOL、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

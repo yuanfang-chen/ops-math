@@ -16,9 +16,9 @@
 
 ## 功能说明
 
-- 接口功能: 将scalar self进行broadcast成和tensor other一样shape的tensor以后，其中的每个元素都转换为除以other的对应元素以后得到的余数。该结果与除数other同符号，并且该结果的绝对值是小于other的绝对值。
+- 接口功能：将scalar self进行broadcast成和tensor other一样shape的tensor以后，其中的每个元素都转换为除以other的对应元素以后得到的余数。该结果与除数other同符号，并且该结果的绝对值是小于other的绝对值。
 
-  实际计算remainder(self, other) 等效于以下公式：
+- 计算公式：实际计算remainder(self, other) 等效于以下公式：
 
   $$
   out_i = self - floor(self / other_i) * other_i
@@ -91,7 +91,7 @@ aclnnStatus aclnnRemainderScalarTensor(
       <td>self（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的输入self。</td>
-      <td>-</td>
+      <td>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/TensorScalar互推导关系.md" target="_blank">TensorScalar互推导关系</a>/<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>），并且推导出的数据类型必须能转换为out的数据类型。</td>
       <td>INT32、INT64、FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnRemainderScalarTensor(
       <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入other。</td>
-      <td>支持空Tensor。数据类型与self的数据类型需满足数据类型推导规则（参见TensorScalar互推导关系/互推导关系），并且推导出的数据类型必须能转换为out的数据类型。</td>
+      <td>支持空Tensor。数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/TensorScalar互推导关系.md" target="_blank">TensorScalar互推导关系</a>/<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>），并且推导出的数据类型必须能转换为out的数据类型。</td>
       <td>INT32、INT64、FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

@@ -13,19 +13,21 @@
 
 ## 功能说明
 
-计算公式：
+- 接口功能：计算输入的scale和bias的结果。
 
-若不输入bias，则
+- 计算公式：
 
-$$
+  若不输入bias，则
+
+  $$
   y=x*scale
-$$
+  $$
 
   若输入bias，则
 
-$$
+  $$
   y=x*scale + bias
-$$
+  $$
 
   说明：scale/bias支持跟X的broadcast，scale/bias的shape规则如下
   - 当scaleFromBlob为True时（axis转换为正数，numAxes为-1时表示到最后轴）：
@@ -40,7 +42,7 @@ $$
 
     biasShape为xShape[axis:axis + rank(scaleShape)]
 
-  举例:
+- 示例:
 
   - scaleFromBlob = True：
 
@@ -123,7 +125,7 @@ aclnnStatus aclnnScale(
       <td>scale（aclTensor*）</td>
       <td>输入</td>
       <td>算子输入的Tensor。</td>
-      <td>支持空Tensor。数据类型需要与x的数据类型相同。shape满足broadcast要求。</td>
+      <td>支持空Tensor。数据类型需要与x的数据类型相同。shape满足broadcast要求（参见<a href="#功能说明">功能说明</a>）。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -163,7 +165,7 @@ aclnnStatus aclnnScale(
       <td>scaleFromBlob（bool）</td>
       <td>输入</td>
       <td>指定要scaleFromBlob类型。</td>
-      <td>True: scale from blob, 使用numAxes + axis进行scale；False: scale from input scale, 从axis开始 scale input scale长度, 忽略numAxes取值。</td>
+      <td><ul><li>True：scale from blob，使用numAxes + axis进行scale；</li><li>False：scale from input scale，从axis开始 scale input scale长度，忽略numAxes取值。</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>

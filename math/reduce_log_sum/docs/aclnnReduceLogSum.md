@@ -98,8 +98,8 @@ aclnnStatus aclnnReduceLogSum(
     <tr>
       <td>noopWithEmptyAxes（bool）</td>
       <td>输入</td>
-      <td>指定axes为空时的行为：false即对所有轴进行计算；true即不进行计算，输出张量等于输入张量。</td>
-      <td>-</td>
+      <td>指定axes为空时的行为。</td>
+      <td><ul><li>false：对所有轴进行计算；</li><li>true：不进行计算，输出张量等于输入张量。</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnReduceLogSum(
       <td>reduce（aclTensor*）</td>
       <td>输出</td>
       <td>表示计算后的结果。</td>
-      <td>支持空Tensor。数据类型需与data一致。</td>
+      <td>支持空Tensor。数据类型需与data一致。shape需要是data经过计算后的shape。</td>
       <td>FLOAT16、FLOAT32</td>
       <td>ND</td>
       <td>0-8</td>

@@ -38,15 +38,15 @@
 
   ```Cpp
   aclnnStatus aclnnRoundDecimals(
-    void*          workspace, 
-    uint64_t       workspaceSize, 
-    aclOpExecutor* executor, 
-    aclrtStream    stream)
+    void*             workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor*    executor, 
+    const aclrtStream stream)
   ```
 
   ```Cpp
   aclnnStatus aclnnInplaceRoundDecimalsGetWorkspaceSize(
-    aclTensor*       selfRef, 
+    const aclTensor* selfRef, 
     int64_t          decimals, 
     uint64_t*        workspaceSize, 
     aclOpExecutor**  executor)
@@ -54,10 +54,10 @@
 
   ```Cpp
   aclnnStatus aclnnInplaceRoundDecimals(
-    void*          workspace, 
-    uint64_t       workspaceSize, 
-    aclOpExecutor* executor, 
-    aclrtStream    stream)
+    void*             workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor*    executor, 
+    const aclrtStream stream)
   ```
 
 ## aclnnRoundDecimalsGetWorkspaceSize

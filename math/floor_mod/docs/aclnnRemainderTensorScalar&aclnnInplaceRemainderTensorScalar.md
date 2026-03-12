@@ -18,8 +18,7 @@
 
 - 接口功能：将tensor self中的每个元素都转换为除以scalar other以后得到的余数。该结果与除数other同符号，并且该结果的绝对值是小于other的绝对值。
 
-
-- 实际计算remainder(self, other) 等效于以下公式：
+- 计算公式：实际计算remainder(self, other) 等效于以下公式：
 
   $$
   out_i = self_i - floor(self_i / other) * other
@@ -115,7 +114,7 @@
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入self。</td>
-      <td>支持空Tensor。数据类型与other的数据类型需满足数据类型推导规则（参见TensorScalar互推导关系/互推导关系）。</td>
+      <td>支持空Tensor。数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/TensorScalar互推导关系.md" target="_blank">TensorScalar互推导关系</a>/<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</td>
       <td>INT32、INT64、FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -125,7 +124,7 @@
       <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的输入other。</td>
-      <td>数据类型与self的数据类型需满足数据类型推导规则（参见TensorScalar互推导关系/互推导关系）。</td>
+      <td>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/TensorScalar互推导关系.md" target="_blank">TensorScalar互推导关系</a>/<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</td>
       <td>INT32、INT64、FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
@@ -286,7 +285,7 @@
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>输入输出tensor。</td>
-      <td>支持空Tensor。数据类型与other的数据类型需满足数据类型推导规则（参见TensorScalar互推导关系/互推导关系），且需要是推导之后可转换的数据类型。</td>
+      <td>支持空Tensor。数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/TensorScalar互推导关系.md" target="_blank">TensorScalar互推导关系</a>/<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>），且需要是推导之后可转换的数据类型。</td>
       <td>INT32、INT64、FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -296,7 +295,7 @@
       <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的输入other。</td>
-      <td>数据类型与selfRef的数据类型需满足数据类型推导规则（参见TensorScalar互推导关系/互推导关系）。</td>
+      <td>数据类型与selfRef的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/TensorScalar互推导关系.md" target="_blank">TensorScalar互推导关系</a>/<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</td>
       <td>INT32、INT64、FLOAT16、FLOAT、DOUBLE、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
