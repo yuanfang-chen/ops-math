@@ -66,7 +66,7 @@ aclnnStatus aclnnIsInTensorScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self （aclTensor*）</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量，公式中的self。</td>
       <td>-</td>
@@ -96,7 +96,7 @@ aclnnStatus aclnnIsInTensorScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>invert （bool）</td>
+      <td>invert（bool）</td>
       <td>输入</td>
       <td>是否取反，公式中的invert。</td>
       <td>-</td>
@@ -106,7 +106,7 @@ aclnnStatus aclnnIsInTensorScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>out （aclScalar*）</td>
+      <td>out（aclScalar*）</td>
       <td>输出</td>
       <td>输出标量，公式中的out。</td>
       <td>数据类型为BOOL。</td>
@@ -116,7 +116,7 @@ aclnnStatus aclnnIsInTensorScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>workspaceSize （uint64_t*）</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>

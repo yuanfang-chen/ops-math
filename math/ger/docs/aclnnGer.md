@@ -81,7 +81,7 @@ aclnnStatus aclnnGer(
       <td>√</td>
     </tr>
     <tr>
-      <td>vec2 （aclTensor*）</td>
+      <td>vec2（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的输入vec2，外积计算的第二个向量。</td>
       <td>self与vec2的数据类型满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
@@ -91,7 +91,7 @@ aclnnStatus aclnnGer(
       <td>√</td>
     </tr>
     <tr>
-      <td>out （aclTensor*）</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的输出out，外积计算的结果。</td>
       <td>数据类型是self与vec2<a href="../../../docs/zh/context/互推导关系.md" target="_blank">推导</a>之后<a href="../../../docs/zh/context/互转换关系.md" target="_blank">可转换</a>的数据类型。shape为{self.shape[0], vec2.shape[0]}。</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnGer(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize （uint64_t*）</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>

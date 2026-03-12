@@ -65,7 +65,7 @@ aclnnStatus aclnnGlobalAveragePool(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self （aclTensor*）</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量，公式中的self。</td>
       <td>shape维度最小为4维，最大不超过8维。</td>
@@ -75,7 +75,7 @@ aclnnStatus aclnnGlobalAveragePool(
       <td>√</td>
     </tr>
     <tr>
-      <td>out （aclTensor*）</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量，公式中的out。</td>
       <td>数据类型和数据格式需要跟self相同。shape维度与self相同，前两维和self的一致，后边的维度为1。</td>
@@ -85,7 +85,7 @@ aclnnStatus aclnnGlobalAveragePool(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize （uint64_t*）</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>

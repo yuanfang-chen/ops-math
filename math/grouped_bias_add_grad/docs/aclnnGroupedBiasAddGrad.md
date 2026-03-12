@@ -85,7 +85,7 @@ aclnnStatus aclnnGroupedBiasAddGrad(
     </tr></thead>
   <tbody>
     <tr>
-      <td>gradY （aclTensor*）</td>
+      <td>gradY（aclTensor*）</td>
       <td>输入</td>
       <td>反向传播梯度，公式中的gradY。</td>
       <td>有可选输入groupIdxOptional时，shape仅支持2维，无可选输入groupIdxOptional时，shape仅支持3维。</td>
@@ -95,7 +95,7 @@ aclnnStatus aclnnGroupedBiasAddGrad(
       <td>√</td>
     </tr>
     <tr>
-      <td>groupIdxOptional （aclTensor*）</td>
+      <td>groupIdxOptional（aclTensor*）</td>
       <td>输入</td>
       <td>每个分组结束位置，公式中的groupIdxOptional。</td>
       <td>-</td>
@@ -105,7 +105,7 @@ aclnnStatus aclnnGroupedBiasAddGrad(
       <td>√</td>
     </tr>
     <tr>
-      <td>out （aclTensor*）</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>bias的梯度，公式中的out。</td>
       <td>数据类型必须与gradY的数据类型一致，shape仅支持2维。</td>
@@ -115,7 +115,7 @@ aclnnStatus aclnnGroupedBiasAddGrad(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize （uint64_t*）</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>

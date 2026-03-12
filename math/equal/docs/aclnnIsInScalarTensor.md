@@ -77,7 +77,7 @@ aclnnStatus aclnnIsInScalarTensor(
       <td>√</td>
     </tr>
     <tr>
-      <td>element （aclScalar*）</td>
+      <td>element（aclScalar*）</td>
       <td>输入</td>
       <td>输入标量，公式中的element。</td>
       <td>数据类型需要与self的数据类型满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
@@ -97,7 +97,7 @@ aclnnStatus aclnnIsInScalarTensor(
       <td>-</td>
     </tr>
     <tr>
-      <td>invert （bool）</td>
+      <td>invert（bool）</td>
       <td>输入</td>
       <td>是否取反，公式中的invert。</td>
       <td>-</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnIsInScalarTensor(
       <td>-</td>
     </tr>
     <tr>
-      <td>out （aclTensor*）</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量，公式中的out。</td>
       <td>数据类型为BOOL。shape与self相同。</td>

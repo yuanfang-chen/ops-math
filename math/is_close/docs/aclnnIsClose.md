@@ -88,7 +88,7 @@ aclnnStatus aclnnIsClose(
       <td>√</td>
     </tr>
     <tr>
-      <td>other （aclTensor*）</td>
+      <td>other（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量，公式中的other。</td>
       <td>数据类型需要与self的数据类型满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。shape需要与self满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnIsClose(
       <td>√</td>
     </tr>
     <tr>
-      <td>rtol （double）</td>
+      <td>rtol（double）</td>
       <td>输入</td>
       <td>相对容忍度，公式中的rtol。</td>
       <td>-</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnIsClose(
       <td>-</td>
     </tr>
     <tr>
-      <td>equalNan （bool）</td>
+      <td>equalNan（bool）</td>
       <td>输入</td>
       <td>是否将两个NaN视为相等，公式中的equalNan。</td>
       <td>-</td>
@@ -138,7 +138,7 @@ aclnnStatus aclnnIsClose(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize （uint64_t*）</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>

@@ -70,7 +70,7 @@ aclnnStatus aclnnInplaceBitwiseAndScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRef （aclTensor*）</td>
+      <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的selfRef。</td>
       <td>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>，且需要是推导之后可转换的数据类型。</td>
@@ -80,7 +80,7 @@ aclnnStatus aclnnInplaceBitwiseAndScalar(
       <td>√</td>
     </tr>
     <tr>
-      <td>other （aclScalar*）</td>
+      <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>公式中的other。</td>
       <td>数据类型与selfRef的数据类型需满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
@@ -90,7 +90,7 @@ aclnnStatus aclnnInplaceBitwiseAndScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>workspaceSize （uint64_t*）</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>

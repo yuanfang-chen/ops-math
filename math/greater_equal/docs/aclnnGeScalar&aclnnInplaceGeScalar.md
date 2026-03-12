@@ -88,7 +88,7 @@ aclnnStatus aclnnInplaceGeScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self （aclTensor*）</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>参与GreaterEqual大小比较计算的输入张量，公式中的self。</td>
       <td>-</td>
@@ -108,7 +108,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>out （aclTensor*）</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>tensor与scalar值比较大小后的输出，公式中的输出out。</td>
       <td>数据类型需要是BOOL可转换的数据类型。shape与self相同。</td>
@@ -118,7 +118,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize （uint64_t*）</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -128,7 +128,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor （aclOpExecutor**）</td>
+      <td>executor aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -263,7 +263,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>√</td>
     </tr>
     <tr>
-      <td>other （aclScalar*）</td>
+      <td>other（aclScalar*）</td>
       <td>输入</td>
       <td>参与GreaterEqual大小比较计算的输入标量，公式中的other。</td>
       <td>数据类型需要与selfRef的数据类型满足数据类型推导规则。</td>
@@ -273,7 +273,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>workspaceSize （uint64_t*）</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -283,7 +283,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor （aclOpExecutor**）</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
