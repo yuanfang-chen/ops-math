@@ -107,12 +107,14 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
         uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
 
         LocalTensor<T> result = outQueue.AllocTensor<T>();
-        // GM->UB: 使用 srcStride=2 跳过虚部，只拷贝实部
+        // GM->UB: 使用 srcStride 跳过虚部，只拷贝实部
+        // Complex GM: [R0,I0,R1,I1,R2,I2,...] 交错存储
+        // srcStride = 2 * sizeof(T): 每个实部相隔 2 个 T 的距离
         DataCopyExtParams inParams{
             static_cast<uint16_t>(1),                           // blockCount
             static_cast<uint32_t>(currentTileLength * sizeof(T)), // blockLen
-            static_cast<uint32_t>(2),                          // srcStride=2: 跳过虚部
-            static_cast<uint32_t>(1),                          // dstStride=1: 连续存储
+            static_cast<uint32_t>(2 * sizeof(T)),              // srcStride: 跳过虚部
+            static_cast<uint32_t>(0),                          // dstStride: 0=连续存储
             static_cast<uint32_t>(0)};
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
         DataCopyPad(result, xGm[currentOffset * COMPLEX_COEFFICIENT], inParams, padParams);
