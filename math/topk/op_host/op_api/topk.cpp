@@ -31,7 +31,9 @@ OP_TYPE_REGISTER(TopK);
 
 const int64_t MAX_AICORE_CALC_INPUTSIZE = 32768;
 const int64_t MAX_AICORE_CALC_DIM = 8;
-const int64_t MAX_AICORE_CALC_REG_BASE_INT64_DIM = 15;
+const int64_t MAX_AICORE_CALC_REG_BASE_INT64_DIM = 14;
+const int64_t MAX_AICORE_CALC_REG_BASE_INT64_INPUTSIZE = 24000000;
+const int64_t MIN_AICORE_CALC_REG_BASE_INT64_INPUTSIZE = 20000000;
 const int64_t MAX_K = 16;
 
 constexpr int64_t TWO_THOUSAND = 2000;
@@ -56,6 +58,7 @@ static bool IsAiCoreSupport(const aclTensor* self, int64_t k, int64_t dim)
         auto inputShape = self->GetViewShape();
         int64_t tmpDim = static_cast<int64_t>(inputShape.GetDimNum());
         int64_t inputSize = 1;
+        size_t fixedDim = dim < 0 ? static_cast<size_t>(tmpDim + dim) : static_cast<size_t>(dim);
         for (int64_t i = 0; i < tmpDim; i++) {
             inputSize *= inputShape.GetDim(i);
         }
@@ -78,7 +81,11 @@ static bool IsAiCoreSupport(const aclTensor* self, int64_t k, int64_t dim)
             for (int64_t i = 0; i < tmpDim; i++) {
                 inputSize *= inputShape.GetDim(i);
             }
-            if (inputSize > MAX_AICORE_CALC_INPUTSIZE && inputShape.GetDim(dim) < MAX_AICORE_CALC_REG_BASE_INT64_DIM) {
+            size_t fixedDim = dim < 0 ? static_cast<size_t>(tmpDim + dim) : static_cast<size_t>(dim);
+            if (inputSize > MIN_AICORE_CALC_REG_BASE_INT64_INPUTSIZE 
+                inputSize < MAX_AICORE_CALC_REG_BASE_INT64_INPUTSIZE
+                && inputShape.GetDim(fixedDim) < MAX_AICORE_CALC_REG_BASE_INT64_DIM
+            ) {
                 return false;
             }
         }

@@ -30,8 +30,9 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
 
 static const int64_t DATA_LIMIT = 100000;
 static const int64_t AXIS_LIMIT = 8;
-static const int64_t MAX_AICORE_CALC_INPUTSIZE = 32768;
-static const int64_t MAX_AICORE_CALC_REG_BASE_INT64_DIM = 15;
+static const int64_t MAX_AICORE_CALC_INPUTSIZE = 160000;
+static const int64_t MIN_AICORE_CALC_INPUTSIZE = 140000;
+static const int64_t MAX_AICORE_CALC_REG_BASE_INT64_DIM = 4;
 
 // 根据排序轴的数据量大小判断是否支持aicore
 static bool SocSupportDimSize(const aclTensor *self)
@@ -78,10 +79,14 @@ static bool IsAiCoreSupport(const aclTensor *self, bool stable, bool descending,
             auto inputShape = self->GetViewShape();
             int64_t tmpDim = static_cast<int64_t>(inputShape.GetDimNum());
             int64_t inputSize = 1;
+            size_t fixedDim = dim < 0 ? static_cast<size_t>(tmpDim + dim) : static_cast<size_t>(dim);
             for (int64_t i = 0; i < tmpDim; i++) {
                 inputSize *= inputShape.GetDim(i);
             }
-            if (inputSize > MAX_AICORE_CALC_INPUTSIZE && inputShape.GetDim(dim) < MAX_AICORE_CALC_REG_BASE_INT64_DIM) {
+            if (inputSize > MIN_AICORE_CALC_INPUTSIZE 
+                && inputSize < MAX_AICORE_CALC_INPUTSIZE
+                && inputShape.GetDim(fixedDim) < MAX_AICORE_CALC_REG_BASE_INT64_DIM
+            ) {
                 return false;
             }
         }
