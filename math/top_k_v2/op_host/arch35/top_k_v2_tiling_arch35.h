@@ -43,6 +43,16 @@ BEGIN_TILING_DATA_DEF(TopKV2TilingDataSimd)
     TILING_DATA_FIELD_DEF(int64_t, lastDimTileNum);
     TILING_DATA_FIELD_DEF(int64_t, outputLastDimValue);
     TILING_DATA_FIELD_DEF(int64_t, lastDimTileNumTimes);
+    TILING_DATA_FIELD_DEF(uint32_t, keyParams0);
+    TILING_DATA_FIELD_DEF(uint32_t, keyParams1);
+    TILING_DATA_FIELD_DEF(uint32_t, keyParams2);
+    TILING_DATA_FIELD_DEF(uint32_t, keyParams3);
+    TILING_DATA_FIELD_DEF(uint32_t, keyParams4);
+    TILING_DATA_FIELD_DEF(uint32_t, keyParams5);
+    TILING_DATA_FIELD_DEF(uint32_t, tmpUbSize);
+    TILING_DATA_FIELD_DEF(uint32_t, sortAndTopkTileDataSize);
+    TILING_DATA_FIELD_DEF(uint32_t, sortAndTopkBlockTileNum);
+    TILING_DATA_FIELD_DEF(uint32_t, sortAndTopkTailTileNum);
 END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(TopKV2, TopKV2TilingDataSimd)
 struct TopKV2CompileInfo {

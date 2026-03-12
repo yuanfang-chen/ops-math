@@ -19,6 +19,7 @@
 #include "arch35/radix_sort_top_k_single_block.h"
 #include "arch35/radix_sort_top_k_single_core.h"
 #include "arch35/radix_sort_top_k_inter_core_template_optimization.h"
+#include "arch35/sort_and_top_k_more_core.h"
 
 using namespace AscendC;
 
@@ -39,6 +40,7 @@ using namespace AscendC;
 
 const uint32_t SINGLE_CORE_MODE = 1;
 const uint32_t MULT_CORE_OPTIM_MODE = 4;
+const uint32_t SORT_AND_TOP_K_MODE = 5;
 
 template <typename T, typename UNSINGED_TYPE, int32_t NUM_PASS, typename T_INDEX, typename T_INDEX_TO>
 __aicore__ inline void RadixSortTopKOpObject(
@@ -69,6 +71,25 @@ __aicore__ inline void RadixSortTopKOpObject(
             radixSortTopK.Init(x, k, values, indices, globalWorkGm, &tilingData);
             radixSortTopK.ProcessTopK();
         }
+    }
+}
+
+template <typename T, typename UNSINGED_TYPE, int32_t NUM_PASS, typename T_INDEX, typename T_INDEX_TO>
+__aicore__ inline void SortAndTopKOpObject(
+    GM_ADDR x, GM_ADDR k, GM_ADDR values, GM_ADDR indices, GM_ADDR globalWorkGm, GM_ADDR tiling)
+{
+    GET_TILING_DATA(tilingData, tiling);
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
+    bool isLargest = (tilingData.isLargest > 0) ? true : false;
+    TPipe tPipe;
+    if (isLargest) {
+        SortAndTopKMoreCore<T, T_INDEX_TO, UNSINGED_TYPE, T_INDEX, true> sortAndTopKMoreCore;
+        sortAndTopKMoreCore.Init(x, values, indices, globalWorkGm, &tilingData, &tPipe);
+        sortAndTopKMoreCore.ProcessTopK();
+    } else {
+        SortAndTopKMoreCore<T, T_INDEX_TO, UNSINGED_TYPE, T_INDEX, false> sortAndTopKMoreCore;
+        sortAndTopKMoreCore.Init(x, values, indices, globalWorkGm, &tilingData, &tPipe);
+        sortAndTopKMoreCore.ProcessTopK();
     }
 }
 
@@ -179,6 +200,7 @@ __aicore__ inline void generateOpObject(
     bool isSort = (tilingData.isSort > 0) ? true : false;
     bool isSingleBlock = (tilingData.lastDimNeedCore == 1) ? true : false;
     bool isSingleCore = (tilingData.modeType == SINGLE_CORE_MODE) ? true : false;
+    bool isSortAndTopK = (tilingData.modeType == SORT_AND_TOP_K_MODE) ? true : false;
     bool isInInt32Range = (tilingData.isInInt32Range > 0) ? true : false;
     bool isMultiCoreOptimMode = (tilingData.modeType == MULT_CORE_OPTIM_MODE) ? true : false;
 
@@ -190,6 +212,18 @@ __aicore__ inline void generateOpObject(
         } else {
             RadixSortTopKSingleBlockOpObject<T, UNSINGED_TYPE, NUM_PASS, int64_t, T_INDEX_TO>(
                 x, k, values, indices, globalWorkGm, tiling);
+        }
+        return;
+    }
+
+    // SortAndTopK模板
+    if (isSortAndTopK) {
+        if (isInInt32Range) {
+            SortAndTopKOpObject<T, UNSINGED_TYPE, NUM_PASS, int32_t, T_INDEX_TO>(
+                x, values, indices, globalWorkGm, tiling);
+        } else {
+            SortAndTopKOpObject<T, UNSINGED_TYPE, NUM_PASS, int64_t, T_INDEX_TO>(
+                x, values, indices, globalWorkGm, tiling);
         }
         return;
     }
