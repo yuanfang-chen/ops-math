@@ -326,7 +326,7 @@ aclnnStatus aclnnInplaceFmodScalar(
       <td>selfRef和other的数据类型和维度不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>selfRef和other不满足数据类型推导规则。</td>
+      <td>selfRef和other不满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
     </tr>
     <tr>
       <td>推导出的数据类型无法转换为selfRef的类型。</td>

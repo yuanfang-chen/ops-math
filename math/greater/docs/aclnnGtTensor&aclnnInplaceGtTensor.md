@@ -100,7 +100,7 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>other</td>
       <td>输入</td>
       <td>参与greater大小比较计算的输入张量，公式中的other。</td>
-      <td>Tensor类型，数据类型需要与self满足数据类型推导规则，shape需要与self的shape满足。</td>
+      <td>Tensor类型，数据类型需要与self满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>，shape需要与self的shape满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</td>
       <td>DOUBLE、FLOAT16、FLOAT32、INT32、UINT32、INT64、UINT64、INT16、UINT16、INT8、UINT8、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -174,13 +174,13 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>self、other或out的维度大于8。</td>
     </tr>
     <tr>
-      <td>self和other的数据类型无法进行推导。</td>
+      <td>self和other的数据类型无法进行<a href="../../../docs/zh/context/互推导关系.md" target="_blank">推导</a>。</td>
     </tr>
     <tr>
       <td>self和other的shape无法进行broadcast。</td>
     </tr>
     <tr>
-      <td>out的shape与broadcast后的shape不一致。</td>
+      <td>out的shape与<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>后的shape不一致。</td>
     </tr>
   </tbody>
   </table>
@@ -333,10 +333,10 @@ aclnnStatus aclnnInplaceGtTensor(
       <td>selfRef和other的数据类型无法进行推导。</td>
     </tr>
     <tr>
-      <td>selfRef和other的shape无法做broadcast。</td>
+      <td>selfRef和other的shape无法做<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>。</td>
     </tr>
     <tr>
-      <td>selfRef和other做broadcast后的shape不等于selfRef的shape。</td>
+      <td>selfRef和other做<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>后的shape不等于selfRef的shape。</td>
     </tr>
     <tr>
       <td>selfRef、other的维度大于8。</td>

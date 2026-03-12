@@ -179,7 +179,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>self和other的shape无法做broadcast。</td>
     </tr>
     <tr>
-      <td>out的shape不是self和other broadcast之后的shape。</td>
+      <td>out的shape不是self和other <a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>之后的shape。</td>
     </tr>
   </tbody>
   </table>
@@ -336,7 +336,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>selfRef和other的shape无法做broadcast。</td>
     </tr>
     <tr>
-      <td>broadcast后的shape需要与selfRef的shape一致。</td>
+      <td><a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>后的shape需要与selfRef的shape一致。</td>
     </tr>
   </tbody>
   </table>

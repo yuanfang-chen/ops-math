@@ -185,7 +185,7 @@ aclnnStatus aclnnInplaceGeTensor(
       <td>self和other的shape无法进行broadcast。</td>
     </tr>
     <tr>
-      <td>out的shape与broadcast后的shape不一致。</td>
+      <td>out的shape与<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>后的shape不一致。</td>
     </tr>
   </tbody>
   </table>
@@ -335,13 +335,13 @@ aclnnStatus aclnnInplaceGeTensor(
       <td>selfRef和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>selfRef和other的数据类型无法进行推导。</td>
+      <td>selfRef和other的数据类型无法进行<a href="../../../docs/zh/context/互推导关系.md" target="_blank">推导</a>。</td>
     </tr>
     <tr>
       <td>selfRef和other的shape无法做broadcast。</td>
     </tr>
     <tr>
-      <td>selfRef和other做broadcast后的shape不等于selfRef的shape。</td>
+      <td>selfRef和other做<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>后的shape不等于selfRef的shape。</td>
     </tr>
     <tr>
       <td>selfRef、other的维度大于8。</td>

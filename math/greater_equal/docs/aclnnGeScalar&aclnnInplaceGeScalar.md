@@ -327,7 +327,7 @@ aclnnStatus aclnnInplaceGeScalar(
       <td>selfRef和other的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>selfRef和other的数据类型不满足数据类型推导规则。</td>
+      <td>selfRef和other的数据类型不满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
     </tr>
     <tr>
       <td>selfRef的维度大于8。</td>

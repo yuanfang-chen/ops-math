@@ -68,7 +68,7 @@ aclnnStatus aclnnGcd(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>表示待转换的目标张量。</td>
-      <td>数据类型与other的数据类型需满足数据类型推导规则。shape与other的shape满足broadcast关系。</td>
+      <td>数据类型与other的数据类型需满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。shape与other的shape满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</td>
       <td>UINT8、INT8、INT16、INT32、INT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -156,7 +156,7 @@ aclnnStatus aclnnGcd(
       <td>self和other的shape不满足broadcast规则。</td>
     </tr>
     <tr>
-      <td>self和other进行broadcast后的shape与out不一样。</td>
+      <td>self和other进行<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>后的shape与out不一样。</td>
     </tr>
   </tbody>
   </table>
