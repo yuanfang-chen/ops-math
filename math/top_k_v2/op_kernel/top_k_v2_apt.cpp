@@ -76,20 +76,20 @@ __aicore__ inline void RadixSortTopKOpObject(
 
 template <typename T, typename UNSINGED_TYPE, int32_t NUM_PASS, typename T_INDEX, typename T_INDEX_TO>
 __aicore__ inline void SortAndTopKOpObject(
-    GM_ADDR x, GM_ADDR k, GM_ADDR values, GM_ADDR indices, GM_ADDR globalWorkGm, GM_ADDR tiling)
+    GM_ADDR x, GM_ADDR values, GM_ADDR indices, GM_ADDR globalWorkGm, GM_ADDR tiling)
 {
     GET_TILING_DATA(tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
     bool isLargest = (tilingData.isLargest > 0) ? true : false;
     TPipe tPipe;
     if (isLargest) {
-        SortAndTopKMoreCore<T, T_INDEX_TO, UNSINGED_TYPE, T_INDEX, true> sortAndTopKMoreCore;
+        SortAndTopK::SortAndTopKMoreCore<T, T_INDEX_TO, UNSINGED_TYPE, T_INDEX, 1> sortAndTopKMoreCore;
         sortAndTopKMoreCore.Init(x, values, indices, globalWorkGm, &tilingData, &tPipe);
-        sortAndTopKMoreCore.ProcessTopK();
+        sortAndTopKMoreCore.Process();
     } else {
-        SortAndTopKMoreCore<T, T_INDEX_TO, UNSINGED_TYPE, T_INDEX, false> sortAndTopKMoreCore;
+        SortAndTopK::SortAndTopKMoreCore<T, T_INDEX_TO, UNSINGED_TYPE, T_INDEX, 0> sortAndTopKMoreCore;
         sortAndTopKMoreCore.Init(x, values, indices, globalWorkGm, &tilingData, &tPipe);
-        sortAndTopKMoreCore.ProcessTopK();
+        sortAndTopKMoreCore.Process();
     }
 }
 
