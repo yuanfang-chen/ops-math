@@ -10,3 +10,4 @@
 # ----------------------------------------------------------------------------
 
 add_modules_sources(OPTYPE matmul_v2_compress_dequant ACLNNTYPE aclnn_exclude)
+add_modules_sources(DIR ${CMAKE_CURRENT_SOURCE_DIR}/op_tiling OPTYPE matmul_v2_compress_dequant)
