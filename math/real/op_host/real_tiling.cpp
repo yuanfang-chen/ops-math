@@ -27,8 +27,6 @@ using namespace Ops::Math::OpTiling;
 constexpr static int32_t INDEX_INPUT_X = 0;
 constexpr static int32_t INDEX_OUTPUT_Y = 0;
 constexpr static size_t WORKSPACE_COUNT = 1;
-constexpr static int64_t TILING_COMPLEX_COEFFICIENT = 3;
-constexpr static int64_t DB_FLAG = 2;
 
 static inline int64_t Align128CeilSize(int64_t value)
 {
@@ -72,7 +70,7 @@ static ge::graphStatus CheckDtypeIsValid(
 }
 
 static ge::graphStatus CalcRealTilingParam(
-    const gert::TilingContext* context, RealTilingParam& tilingParam, ge::DataType outputDtype)
+    const gert::TilingContext* context, RealTilingParam& tilingParam, ge::DataType inputDtype, ge::DataType outputDtype)
 {
     OP_LOGD(context->GetNodeName(), "TilingReal Enter CalcRealTilingParam function.");
 
@@ -91,16 +89,33 @@ static ge::graphStatus CalcRealTilingParam(
     }
     int64_t numOfTailCore = tilingParam.totalLength - (usedCoreNum - 1) * numOfPerCore;
 
-    // UB切分 - account for complex input requiring 2x space for real types
+    // UB切分 - 根据输入类型优化UB利用率
+    // Complex类型 (COMPLEX32/64 -> FLOAT16/FLOAT):
+    //   - 输入buffer: 2x空间 (复数实部+虚部)
+    //   - 输出buffer: 1x空间 (实数)
+    //   - 使用TQue双缓冲: (2+1) * 2 = 6倍系数
+    // Real类型 (FLOAT16/FLOAT -> FLOAT16/FLOAT):
+    //   - 输入buffer: 1x空间
+    //   - 输出buffer: 1x空间 (复用输入buffer via TQueBind)
+    //   - 仅使用1个buffer: 1 * 2 = 2倍系数
+    bool isComplexInput = (inputDtype == ge::DT_COMPLEX32 || inputDtype == ge::DT_COMPLEX64);
     int32_t outputSize = ge::GetSizeByDataType(outputDtype);
-    int64_t ubNum = std::max(static_cast<int64_t>(1), (tilingParam.totalUbSize - RESERVED_UB_SIZE));
-    if (outputSize <= 0 || ubNum <= 0) {
+
+    // UB倍数: complex=6 (2输入+1输出)*2缓冲, real=2 (1buffer)*2缓冲
+    int64_t ubMultiplier = isComplexInput ? 6 : 2;
+
+    int64_t ubAvailable = (tilingParam.totalUbSize - RESERVED_UB_SIZE);
+    if (ubAvailable <= 0) {
+        OP_LOGE(context->GetNodeName(), "Insufficient UB size after reserved space.");
         return ge::GRAPH_FAILED;
     }
 
-    // For complex types, we need more UB space (2x for complex input)
-    ubNum = ubNum / (outputSize * TILING_COMPLEX_COEFFICIENT);
-    int64_t ubOneLoopNum = Align128FloorSize(ubNum / DB_FLAG);
+    // 直接计算每循环可处理元素数，避免二次除法
+    int64_t ubOneLoopNum = Align128FloorSize(ubAvailable / (outputSize * ubMultiplier));
+
+    OP_LOGD(context->GetNodeName(),
+        "UB Calculation: totalUbSize=%ld, ubAvailable=%ld, ubMultiplier=%ld (complex=%d), ubOneLoopNum=%ld",
+        tilingParam.totalUbSize, ubAvailable, ubMultiplier, isComplexInput, ubOneLoopNum);
 
     // kernel 切分参数
     int64_t perOfPerCore = (numOfPerCore < ubOneLoopNum) ? numOfPerCore : ubOneLoopNum;
@@ -252,7 +267,7 @@ ge::graphStatus RealMemBaseTilingClass::DoOpTiling()
 
     // Calculate tiling parameters
     OP_CHECK_IF(
-        CalcRealTilingParam(context_, tilingParam_, outputDtype) != ge::GRAPH_SUCCESS,
+        CalcRealTilingParam(context_, tilingParam_, inputDtype, outputDtype) != ge::GRAPH_SUCCESS,
         OP_LOGE(context_->GetNodeName(), "CalcRealTilingParam fail."), return ge::GRAPH_FAILED);
 
     // Set tiling key
