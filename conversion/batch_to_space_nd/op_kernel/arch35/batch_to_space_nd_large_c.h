@@ -224,7 +224,7 @@ private:
     __aicore__ inline void DoCopyInAxisW(
         const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
     {
-        uint32_t lengthC = tdPtr_->input.inShape[rank_ - 1];
+        uint32_t lengthC = inStride_[ubAxis_];
         DataCopyExtParams copyInParams;
         copyInParams.blockCount = 1;
         copyInParams.blockLen = lengthC * sizeof(T);
