@@ -10,14 +10,14 @@
 
 /*!
  * \file matmul_v2_compress_dequant_def.cpp
- * \brief MatMulV2CompressDequant op definition for ascend310p
+ * \brief MatmulV2CompressDequant op definition for ascend310p
  */
 #include "register/op_def_registry.h"
 
 namespace ops {
-class MatMulV2CompressDequant : public OpDef {
+class MatmulV2CompressDequantV2 : public OpDef {
 public:
-    explicit MatMulV2CompressDequant(const char* name) : OpDef(name)
+    explicit MatmulV2CompressDequantV2(const char* name) : OpDef(name)
     {
         this->Input("x1")
             .ParamType(REQUIRED)
@@ -70,5 +70,5 @@ public:
     }
 };
 
-OP_ADD(MatMulV2CompressDequant);
+OP_ADD(MatmulV2CompressDequantV2);
 } // namespace ops

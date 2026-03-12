@@ -573,7 +573,7 @@ ge::graphStatus TilingPrepareForMatmulV2CompressDequant(gert::TilingParseContext
 // ============================================================
 // Registration
 // ============================================================
-IMPL_OP_OPTILING(MatMulV2CompressDequant)
+IMPL_OP_OPTILING(MatmulV2CompressDequantV2)
     .Tiling(TilingForMatmulV2CompressDequant)
     .TilingParse<MatmulV2CompressDequantCompileInfo>(TilingPrepareForMatmulV2CompressDequant);
 
