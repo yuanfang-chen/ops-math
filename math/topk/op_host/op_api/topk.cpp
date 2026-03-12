@@ -32,8 +32,8 @@ OP_TYPE_REGISTER(TopK);
 const int64_t MAX_AICORE_CALC_INPUTSIZE = 32768;
 const int64_t MAX_AICORE_CALC_DIM = 8;
 const int64_t MAX_AICORE_CALC_REG_BASE_INT64_DIM = 14;
-const int64_t MAX_AICORE_CALC_REG_BASE_INT64_INPUTSIZE = 24000000;
-const int64_t MIN_AICORE_CALC_REG_BASE_INT64_INPUTSIZE = 20000000;
+const int64_t MAX_AICORE_CALC_REG_BASE_INT64_INPUTSIZE = 25000000;
+const int64_t MIN_AICORE_CALC_REG_BASE_INT64_INPUTSIZE = 140000;
 const int64_t MAX_K = 16;
 
 constexpr int64_t TWO_THOUSAND = 2000;
@@ -72,7 +72,7 @@ static bool IsAiCoreSupport(const aclTensor* self, int64_t k, int64_t dim)
         OP_LOGW("l0op::TopK use CURRENT_DTYPE_SUPPORT_LIST for socVerison[%d]", static_cast<int32_t>(version));
         return CheckType(self->GetDataType(), CURRENT_DTYPE_SUPPORT_LIST);
     } else if (IsRegBase()) {
-        // 在1982的int64场景上，需要判断inputsize和排序轴的大小，因为在排序轴较小时，aicpu性能比aicore更好；
+        // 在950的int64场景上，需要判断inputsize和排序轴的大小，因为在排序轴较小时，aicpu性能比aicore更好；
         if (self->GetDataType() == op::DataType::DT_INT64) {
             auto inputShape = self->GetViewShape();
             int64_t tmpDim = static_cast<int64_t>(inputShape.GetDimNum());
