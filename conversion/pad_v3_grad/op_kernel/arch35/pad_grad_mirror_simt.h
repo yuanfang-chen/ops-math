@@ -41,7 +41,7 @@ private:
 
     uint32_t mBlockIdx_;
     const PadV3GradACTilingData* mTD_;
-    constexpr static bool IS_REFLECT = (KEY / 1000) % 10 == 1;
+    static constexpr bool IS_REFLECT = (KEY / 1000) % 10 == 1;
 };
 
 template <typename T, int32_t KEY>
@@ -55,7 +55,7 @@ __aicore__ inline void PadGradMirrorSimt<T, KEY>::Init(GM_ADDR x, GM_ADDR y, con
 
 template <typename T, bool IS_REFLECT>
 __simt_vf__ LAUNCH_BOUND(MIRROR_THREAD_DIM) __aicore__ void SimtComputeGradMirrorDimOne(
-    __gm__ T* inputGM, __gm__ T* outputGM, uint32_t outputSize, uint32_t blockIdx, uint32_t blockNum, uint32_t inShape0,
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, uint32_t outputSize, uint32_t blockIdx, uint32_t blockNum, uint32_t inShape0,
     int32_t left0, int32_t right0)
 {
     struct IdxAndTimes {
@@ -77,14 +77,13 @@ __simt_vf__ LAUNCH_BOUND(MIRROR_THREAD_DIM) __aicore__ void SimtComputeGradMirro
                 if (idx - 1 < left0 && idx > 0) // left 该点该维度被左pad需要
                 {
                     // 计算该点该维度左pad在输入GM上的偏移
-                    inIdxCnt.inGmIdx[inIdxCnt.cnt] = Simt::Abs(idx - left0);
+                    inIdxCnt.inGmIdx[inIdxCnt.cnt] = Simt::Abs(int32_t(idx) - int32_t(left0));  // 支持的数据类型为int32_t、int64_t、half、float。
                     inIdxCnt.cnt++;
                 }
                 if (outputSize - idx - 1 <= right0 && outputSize - idx - 1 > 0) // right 该点该维度被右pad需要
                 {
                     // 计算该点该维度右pad在输入GM上的偏移
-                    inIdxCnt.inGmIdx[inIdxCnt.cnt] =
-                        Simt::Abs(idx - outputSize + 1) + outputSize + left0 - 1; // 2 * outputSize - idx + left0 - 2
+                    inIdxCnt.inGmIdx[inIdxCnt.cnt] = 2 * outputSize - idx + left0 - 2;  //Simt::Abs(idx - outputSize + 1) + outputSize + left0 - 1 = 2 * outputSize - idx + left0 - 2
                     inIdxCnt.cnt++;
                 }
                 T total = 0; // 梯度累加溢出情况是合理的
@@ -110,8 +109,7 @@ __simt_vf__ LAUNCH_BOUND(MIRROR_THREAD_DIM) __aicore__ void SimtComputeGradMirro
                 if (outputSize - idx <= right0) // right
                 {
                     // 计算该点该维度右pad在输入GM上的偏移
-                    inIdxCnt.inGmIdx[inIdxCnt.cnt] =
-                        Simt::Abs(idx - outputSize) + outputSize + left0 - 1; // 2 * outputSize - idx + left0 - 1
+                    inIdxCnt.inGmIdx[inIdxCnt.cnt] = 2 * outputSize - idx + left0 - 1;  // Simt::Abs(idx - outputSize) + outputSize + left0 - 1 = 2 * outputSize - idx + left0 - 1
                     inIdxCnt.cnt++;
                 }
                 T total = 0; // 梯度累加溢出情况是合理的
@@ -162,16 +160,15 @@ __simt_vf__ LAUNCH_BOUND(MIRROR_THREAD_DIM) __aicore__ void SimtComputeGradMirro
                         // 计算该点该维度左pad在输入GM上的偏移
                         inIdxCnt[i].inGmIdx[inIdxCnt[i].cnt] =
                             Simt::Abs(outIndex[i] - tD->leftPad[i]) * tD->inStride[i];
-                        inIdxCnt.cnt++;
+                        inIdxCnt[i].cnt++;
                     }
                     if (tD->outShape[i] - outIndex[i] - 1 <= tD->rightPad[i] &&
                         tD->outShape[i] - outIndex[i] - 1 > 0) // right
                     {
                         // 计算该点该维度右pad在输入GM上的偏移
-                        inIdxCnt[i].inGmIdx[inIdxCnt[i].cnt] =
-                            (Simt::Abs(outIndex[i] - tD->outShape[i] + 1) + tD->outShape[i] + tD->leftPad[i] - 1) *
-                            tD->inStride[i]; // 2 * outputSize - idx + left0 - 1
-                        inIdxCnt.cnt++;
+                        inIdxCnt[i].inGmIdx[inIdxCnt[i].cnt] = (2 * tD->outShape[i] - outIndex[i] + tD->leftPad[i] - 2) * tD->inStride[i];
+                            // (Simt::Abs(outIndex[i] - tD->outShape[i] + 1) + tD->outShape[i] + tD->leftPad[i] - 1) * tD->inStride[i] = 2 * outputSize - idx + left0 - 2
+                        inIdxCnt[i].cnt++;
                     }
                 }
             } else { // symmetric
@@ -180,21 +177,20 @@ __simt_vf__ LAUNCH_BOUND(MIRROR_THREAD_DIM) __aicore__ void SimtComputeGradMirro
                     if (outIndex[i] < tD->leftPad[i]) {
                         inIdxCnt[i].inGmIdx[inIdxCnt[i].cnt] =
                             Simt::Abs(outIndex[i] - tD->leftPad[i] + 1) * tD->inStride[i];
-                        inIdxCnt.cnt++;
+                        inIdxCnt[i].cnt++;
                     }
                     if (tD->outShape[i] - outIndex[i] <= tD->rightPad[i]) {
-                        inIdxCnt[i].inGmIdx[inIdxCnt[i].cnt] =
-                            (Simt::Abs(outIndex[i] - tD->outShape[i]) + tD->outShape[i] + tD->leftPad[i] - 1) *
-                            tD->inStride[i]; // 2 * outputSize - idx + left0 - 1
-                        inIdxCnt.cnt++;
+                        inIdxCnt[i].inGmIdx[inIdxCnt[i].cnt] = (2 * tD->outShape[i] - outIndex[i] + tD->leftPad[i] - 1) * tD->inStride[i];
+                            // (Simt::Abs(outIndex[i] - tD->outShape[i]) + tD->outShape[i] + tD->leftPad[i] - 1) * tD->inStride[i] = 2 * outputSize - idx + left0 - 1
+                        inIdxCnt[i].cnt++;
                     }
                 }
             }
             T total = 0; // 梯度累加溢出情况是合理的
             for (uint8_t a0 = 0; a0 < inIdxCnt[0].cnt; a0++) {
-                uint64_t a0Offset = inIdxCnt[0].outGmIdx[a0];
+                uint64_t a0Offset = inIdxCnt[0].inGmIdx[a0];
                 for (uint8_t a1 = 0; a1 < inIdxCnt[1].cnt; a1++) {
-                    uint64_t a1Offset = a0Offset + inIdxCnt[1].outGmIdx[a1];
+                    uint64_t a1Offset = a0Offset + inIdxCnt[1].inGmIdx[a1];
                     total += inputGM[a1Offset];
                 }
             }
@@ -214,7 +210,7 @@ __aicore__ inline void PadGradMirrorSimt<T, KEY>::Process(GM_ADDR tiling)
     uint32_t mDimNum = mTD_->dimNum;
 
     if (mDimNum == 1) {
-        Simt::VF_CALL<SimtComputeGradMirrorDimOne<T>>(
+        Simt::VF_CALL<SimtComputeGradMirrorDimOne<T, IS_REFLECT>>(
             Simt::Dim3(MIRROR_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
             (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), mTD_->outShape[0], mBlockIdx_, blockNum, mTD_->inShape[0],
             mTD_->leftPad[0], mTD_->rightPad[0]);
@@ -230,7 +226,7 @@ __aicore__ inline void PadGradMirrorSimt<T, KEY>::Process(GM_ADDR tiling)
     }
 
     if (mDimNum == 2) {
-        Simt::VF_CALL<SimtComputeGradMirrorDimTwo<T, 2>>(
+        Simt::VF_CALL<SimtComputeGradMirrorDimTwo<T, 2, IS_REFLECT>>(
             Simt::Dim3(MIRROR_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
             (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), tiling, outputSize, mBlockIdx_, blockNum, m[0], s[0]);
     }
