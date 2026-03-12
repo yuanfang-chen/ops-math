@@ -302,6 +302,9 @@ aclnnStatus aclnnInplaceLtScalar(
     </tr>
   </tbody></table>
 
+  - <term>Atlas 200I/500 A2 推理产品</term>、<term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
+  - <term>Ascend 950PR/Ascend 950DT</term>：self与other的数据类型需相互满足数据类型推导规则（参见<a href="../../../docs/zh/context/TensorScalar互推导关系.md" target="_blank">TensorScalar互推导关系</a>）。
+
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
