@@ -36,13 +36,11 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ExtractRealPart(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count);
     __aicore__ inline void ProcessRealIdentity();
     __aicore__ inline void ProcessComplexTiling();
 
 private:
     TPipe* pipe_;
-    TQue<QuePosition::VECIN, DEPTH_NUM> inQueue;
     TQue<QuePosition::VECOUT, DEPTH_NUM> outQueue;
     TQueBind<QuePosition::VECIN, QuePosition::VECOUT, DEPTH_NUM> ioQueue;  // For pure copy
     GlobalTensor<T> xGm;
@@ -56,24 +54,6 @@ private:
     uint32_t tailOfCore = 0;      // Bounded by UB size, uint32_t is sufficient
     uint64_t totalLength = 0;     // uint64_t to prevent overflow for large tensors
 };
-
-template <typename S, typename T>
-__aicore__ inline void RealKernel<S, T>::ExtractRealPart(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count)
-{
-#if (__CCE_AICORE__ >= 200)
-    constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
-    GatherMaskParams params;
-    uint64_t rsvdCnt = 0;
-    uint32_t mask = count * COMPLEX_COEFFICIENT;
-    params.repeatTimes = 1;
-    GatherMask(dst, src, GATHER_MASK_MODE_ONE, true, mask, params, rsvdCnt);
-    PipeBarrier<PIPE_V>();
-#else
-    for (uint32_t i = 0; i < count; i++) {
-        dst.SetValue(i, src.GetValue(i * COMPLEX_COEFFICIENT));
-    }
-#endif
-}
 
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData, TPipe* pipeIn)
@@ -114,34 +94,30 @@ __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTi
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 {
-    pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
+    // 优化：直接在 DataCopy 时提取实部，不复制虚部数据
+    // GM中 complex: [R0,I0,R1,I1,R2,I2,...] (交错存储)
+    // 使用 srcStride=2 跳过虚部，直接提取实部
+    // UB占用: 1× output buffer × 2缓冲 = 2倍系数
+
     pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
 
-    uint64_t currentOffset = 0;  // uint64_t to prevent overflow for large tensors
+    uint64_t currentOffset = 0;
 
     for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
         uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
-        uint32_t complexTileLength = currentTileLength * COMPLEX_COEFFICIENT;
 
-        LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
-        DataCopyExtParams copyParamsX{
-            static_cast<uint16_t>(1), static_cast<uint32_t>(complexTileLength * sizeof(T)), static_cast<uint32_t>(0),
-            static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
-        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-        DataCopyPad(xLocal, xGm[currentOffset * COMPLEX_COEFFICIENT], copyParamsX, padParams);
-        inQueue.EnQue(xLocal);
-
-        LocalTensor<T> input = inQueue.DeQue<T>();
         LocalTensor<T> result = outQueue.AllocTensor<T>();
-        ExtractRealPart(result, input, currentTileLength);
+        DataCopyExtParams copyParams{
+            static_cast<uint16_t>(1),                           // blockCount
+            static_cast<uint32_t>(currentTileLength * sizeof(T)), // blockLen
+            static_cast<uint32_t>(2),                          // srcStride=2: 跳过虚部，只取实部
+            static_cast<uint32_t>(1),                          // dstStride=1: 连续存储
+            static_cast<uint32_t>(0)};
+        DataCopyPad(result, xGm[currentOffset * COMPLEX_COEFFICIENT], copyParams);
         outQueue.EnQue(result);
-        inQueue.FreeTensor(input);
 
         LocalTensor<T> output = outQueue.DeQue<T>();
-        DataCopyExtParams copyParamsY{
-            static_cast<uint16_t>(1), static_cast<uint32_t>(currentTileLength * sizeof(T)), static_cast<uint32_t>(0),
-            static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
-        DataCopyPad(yGm[currentOffset], output, copyParamsY);
+        DataCopyPad(yGm[currentOffset], output, copyParams);
         outQueue.FreeTensor(output);
 
         currentOffset += currentTileLength;

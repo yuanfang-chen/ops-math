@@ -89,20 +89,13 @@ static ge::graphStatus CalcRealTilingParam(
     }
     int64_t numOfTailCore = tilingParam.totalLength - (usedCoreNum - 1) * numOfPerCore;
 
-    // UB切分 - 根据输入类型优化UB利用率
-    // Complex类型 (COMPLEX32/64 -> FLOAT16/FLOAT):
-    //   - 输入buffer: 2x空间 (复数实部+虚部)
-    //   - 输出buffer: 1x空间 (实数)
-    //   - 使用TQue双缓冲: (2+1) * 2 = 6倍系数
-    // Real类型 (FLOAT16/FLOAT -> FLOAT16/FLOAT):
-    //   - 输入buffer: 1x空间
-    //   - 输出buffer: 1x空间 (复用输入buffer via TQueBind)
-    //   - 仅使用1个buffer: 1 * 2 = 2倍系数
-    bool isComplexInput = (inputDtype == ge::DT_COMPLEX32 || inputDtype == ge::DT_COMPLEX64);
+    // UB切分 - Complex和Real类型都使用2倍系数进行双缓冲优化
+    // Complex类型: srcStride=2直接提取实部，UB占用 = 1×output × 2缓冲
+    // Real类型: TQueBind复用buffer，UB占用 = 1×buffer × 2缓冲
     int32_t outputSize = ge::GetSizeByDataType(outputDtype);
 
-    // UB倍数: complex=6 (2输入+1输出)*2缓冲, real=2 (1buffer)*2缓冲
-    int64_t ubMultiplier = isComplexInput ? 6 : 2;
+    // UB倍数: 统一使用2倍系数
+    int64_t ubMultiplier = 2;
 
     int64_t ubAvailable = (tilingParam.totalUbSize - RESERVED_UB_SIZE);
     if (ubAvailable <= 0) {
