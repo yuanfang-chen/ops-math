@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -8,15 +8,21 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
- #ifndef OP_API_INC_LEVEL0_RIGHT_SHIFT_H_
- #define OP_API_INC_LEVEL0_RIGHT_SHIFT_H_
- 
- #include "opdev/op_executor.h"
- 
- namespace l0op {
- bool IsSupported(const aclTensor* x, const aclTensor* y);
- const aclTensor* RightShift(const aclTensor* x, const aclTensor* y, aclOpExecutor* executor);
- }  // namespace l0op
- 
- #endif  // OP_API_INC_LEVEL0_RIGHT_SHIFT_H_
- 
+/*!
+ * \file right_shift_graph_infer.cpp
+ * \brief right_shift graph infer
+ */
+
+#include "register/op_impl_registry.h"
+#include "log/log.h"
+
+using namespace ge;
+namespace ops {
+static ge::graphStatus InferDtypeForRightShift(gert::InferDataTypeContext* context) {
+  OP_LOGI(context->GetNodeName(), "Begin to do InferDtypeForRightShift");
+  const auto x_data_type = context->GetInputDataType(kInputIndex0);
+  return context->SetOutputDataType(kOutputIndex0, x_data_type);
+}
+
+IMPL_OP(RightShift).InferDataType(InferDataTypeForRightShift);
+}
