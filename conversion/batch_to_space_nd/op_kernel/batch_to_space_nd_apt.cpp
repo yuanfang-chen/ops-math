@@ -27,11 +27,11 @@ __aicore__ inline void BatchToSpaceND4Simt(
 
     GET_TILING_DATA_WITH_STRUCT(B2SNDSimtTilingData, tilingData, tiling);
     if constexpr (isBigShape == false) {
-        BatchToSpaceNDSIMT<DTYPE_X,uint32_t>op;
+        BatchToSpaceNDSIMT<DTYPE_X, uint32_t> op;
         op.Init(x, block_shape, crops, y, &tilingData);
         op.Process(tiling);
     } else if constexpr (isBigShape == true) {
-        BatchToSpaceNDSIMT<DTYPE_X,uint64_t>op;
+        BatchToSpaceNDSIMT<DTYPE_X, uint64_t> op;
         op.Init(x, block_shape, crops, y, &tilingData);
         op.Process(tiling);
     }
