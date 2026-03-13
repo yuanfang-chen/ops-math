@@ -22,16 +22,16 @@ extern "C" {
  * @domain aclnn_ops_train
  *
  * 算子功能：将滑动窗口的数据块展开成列
- * @param [in] gradIn:
+ * @param [in] gradOut:
  * npu device侧的aclTensor，数据类型支持BF16、FLOAT16、FLOAT。
  * 支持[非连续的Tensor](#)，数据格式支持ND。
  * @param [in] inputSizes:
- * npu device侧的aclTensor，数据类型支持INT64。
+ * npu host侧的aclIntArray，数据类型支持INT64。
  * 支持[非连续的Tensor](#)，数据格式支持ND。
  * @param [in] dim: npu host侧的int。
  * @param [in] size: npu host侧的int。
  * @param [in] step: npu host侧的int。
- * @param [in] out:
+ * @param [in] gradIn:
  * npu device侧的aclTensor，数据类型支持BF16、FLOAT16、FLOAT。
  * 支持[非连续的Tensor](#)，数据格式支持ND。
  * 
@@ -40,8 +40,8 @@ extern "C" {
  * @return aclnnStatus: 返回状态码。
  */
 ACLNN_API aclnnStatus aclnnUnfoldGradGetWorkspaceSize(
-    const aclTensor* gradIn, const aclTensor* inputSizes, int64_t dim, int64_t size, int64_t step, 
-    const aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor);
+    const aclTensor* gradOut, const aclIntArray* inputSizes, int64_t dim, int64_t size, int64_t step, 
+    const aclTensor* gradIn, uint64_t* workspaceSize, aclOpExecutor** executor);
 
 /**
  * @brief aclnnUnfoldGrad的第二段接口，用于执行计算。

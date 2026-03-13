@@ -13,14 +13,13 @@
  * \brief
  */
  
-#include "unfold_grad.h"
+#include "unfold_grad_aicpu.h"
 #include "cpu_kernel_utils.h"
 #include "log.h"
 #include "Eigen/Core"
 #include "utils/eigen_tensor.h"
 #include "utils/kernel_util.h"
 
-namespace aicpu {
 namespace {
 const char *const kUnfoldGrad = "UnfoldGrad";
 const int64_t kParallelSize = 1024 * 512;
@@ -29,6 +28,9 @@ constexpr size_t inputSizesIndex = 1;
 constexpr size_t gradInIndex = 0;
 constexpr int64_t kDimSizeMax = 8;
 constexpr int64_t kDimSizeMin = 1;
+}  // namespace
+
+namespace aicpu {
 
 #define UNFOLDGRAD_COMPUTE_CASE(DTYPE, TYPE, CTX)            \
   case (DTYPE): {                                                    \
@@ -95,14 +97,14 @@ uint32_t UnfoldGradCpuKernel::DoCompute(CpuKernelContext &ctx) {
   auto input_sizes = reinterpret_cast<int64_t *>(input_sizes_tensor->GetData());
   auto input_shape = input_tensor->GetTensorShape();
   std::vector<int64_t> input_shape_dims = input_shape->GetDimSizes();
-  int64_t dim_len = input_sizes_tensor->GetTensorShape()->GetDims();
+  int64_t dim_len = input_shape->GetDims() - 1;
   AttrValue *dim_ptr = ctx.GetAttr("dim");
   AttrValue *size_ptr = ctx.GetAttr("size");
   AttrValue *step_ptr = ctx.GetAttr("step");
   int64_t dim = dim_ptr->GetInt();
   int64_t size = size_ptr->GetInt();
   int64_t step = step_ptr->GetInt();
-  int64_t element_num = ctx.Input(gradOutIndex)->NumElements();
+  int64_t element_num = 1;
   int64_t iter_num = 1;
   int64_t batch_size = 1;
   int64_t grad_out_dim_size = input_shape_dims[dim];
@@ -113,11 +115,9 @@ uint32_t UnfoldGradCpuKernel::DoCompute(CpuKernelContext &ctx) {
     if (i < dim) batch_size *= input_sizes[i];
     else if (i > dim) iter_num *= input_sizes[i];
   }
+  element_num = batch_size * iter_num * input_sizes[dim];
 
   if (element_num <= kParallelSize) {
-    // for (int64_t j = 0; j < batch_size; j++) {
-    //   for (int64_t k = 0; k < iter_num; k++) {
-    //     for (int64_t idx_dim = 0; idx_dim < input_sizes[dim]; idx_dim++) {
     for (int64_t idx = 0; idx < element_num; idx++) {
       int64_t j = idx / (iter_num * input_sizes[dim]);
       int64_t k = (idx % (iter_num * input_sizes[dim])) % iter_num;
@@ -128,12 +128,13 @@ uint32_t UnfoldGradCpuKernel::DoCompute(CpuKernelContext &ctx) {
         left_fold_idx += 1;
       }
 
-      right_fold_idx = idx_dim / step;
+      int64_t right_fold_idx = idx_dim / step;
       right_fold_idx = right_fold_idx >= grad_out_dim_size ? grad_out_dim_size - 1 : right_fold_idx;
       
+      output_data[idx] = static_cast<T>(0.0f);
       for (int64_t fold_idx = left_fold_idx; fold_idx <= right_fold_idx; fold_idx++) {
         int64_t idx_last_dim = idx_dim - fold_idx * step;
-        output_data[idx] += input_data[j * grad_out_dim_size * size + (k + fold_idx * iter_num) * size + idx_last_dim];
+        output_data[idx] += input_data[j * (grad_out_dim_size * iter_num * size) + (k + fold_idx * iter_num) * size + idx_last_dim];
       }
     }
   } else {
@@ -148,12 +149,13 @@ uint32_t UnfoldGradCpuKernel::DoCompute(CpuKernelContext &ctx) {
           left_fold_idx += 1;
         }
 
-        right_fold_idx = idx_dim / step;
+        int64_t right_fold_idx = idx_dim / step;
         right_fold_idx = right_fold_idx >= grad_out_dim_size ? grad_out_dim_size - 1 : right_fold_idx;
         
+        output_data[idx] = static_cast<T>(0.0f);
         for (int64_t fold_idx = left_fold_idx; fold_idx <= right_fold_idx; fold_idx++) {
           int64_t idx_last_dim = idx_dim - fold_idx * step;
-          output_data[idx] += input_data[j * grad_out_dim_size * size + (k + fold_idx * iter_num) * size + idx_last_dim];
+          output_data[idx] += input_data[j * grad_out_dim_size * iter_num * size + (k + fold_idx * iter_num) * size + idx_last_dim];
         }
       }
     };
@@ -185,7 +187,7 @@ uint32_t UnfoldGradCpuKernel::Compute(CpuKernelContext &ctx) {
                      KERNEL_STATUS_PARAM_INVALID, "CheckParam failed.");
   DataType dt = static_cast<DataType>(grad_out_tensor->GetDataType());
   switch (dt) {
-    UNFOLDGRAD_COMPUTE_CASE(DT_BF16, Eigen::bfloat16, ctx)
+    UNFOLDGRAD_COMPUTE_CASE(DT_BFLOAT16, Eigen::bfloat16, ctx)
     UNFOLDGRAD_COMPUTE_CASE(DT_FLOAT16, Eigen::half, ctx)
     UNFOLDGRAD_COMPUTE_CASE(DT_FLOAT, float, ctx)
     default:
@@ -198,5 +200,5 @@ uint32_t UnfoldGradCpuKernel::Compute(CpuKernelContext &ctx) {
 }
 
 REGISTER_CPU_KERNEL(kUnfoldGrad, UnfoldGradCpuKernel);
-}  // namespace aicpu
-}
+
+} // namespace aicpu
