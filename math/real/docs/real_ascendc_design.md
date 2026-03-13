@@ -25,53 +25,50 @@ Real算子实现中的API路径: /usr/local/Ascend/cann-9.0.0/python/site-packag
 - 自动调优，调用tbe.auto_schedule(res)进行自动调优
 
 Real算子TBE版本的整体流程图如下图所示:
-![tbe实现](image.png)
 
+## 2. 需求分析
 
+### 2.1 外部组件依赖
+不涉及外部组件适配
 
+### 2.2 内部适配模块
+math/real/
+├── op_host/
+│ ├── real_def.cpp # 算子定义
+│ ├── real_tiling.h # Tiling数据结构
+│ ├── real_tiling.cpp # Tiling计算实现
+│ ├── real_infershape.cpp # infershape实现
+│ └── config/ascend910b/real_binary.json # 二进制编译配置
+├── op_kernel/
+│ ├── real.cpp # Kernel入口
+│ └── real_kernel.h # kernel实现
+└── op_graph/
+└─├──real_graph_infer.cpp # 图推理实现
+  └──real_proto.h # 算子原型
 
-### 1.1 算子定义
+内部aclnn接口已有，其他tiling，kernel，graph图需要适配，结构如上图
 
-**算子名称**：Real
-**功能描述**：提取输入张量的实数部分
-**算子类型**：逐元素计算（Element-wise Unary）
-**实现架构**：AscendC
+### 2.3 需求模块设计
 
-### 1.2 数学表达
+#### 2.3.1 AscendC算子原型
+ REG_OP(Real)
+    .INPUT(input, "TSrc")
+    .OUTPUT(output, "Tout")
+    .ATTR(Tout, Int, DT_FLOAT)
+    .DATATYPE(TSrc, TensorType({DT_FLOAT16, DT_FLOAT, DT_COMPLEX32, DT_COMPLEX64, DT_COMPLEX128}))
+    .DATATYPE(Tout, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE}))
+    .OP_END_FACTORY_REG(Real)
 
-对于复数 `z = a + bi`（a为实部，b为虚部）：
+| 输入类型 | 输出类型 | Tout值 | 说明 
+|--|--|--|--|
+| COMPLEX32 | FLOAT16 | 1 | 提取复数实部(AICore)
+| COMPLEX64 | FLOAT16 | 0 | 提取复数实部(AICore)
+| COMPLEX128 | DOUBLE | - | 提取复数实部(AICPU only)
+| FLOAT16 | FLOAT16 | 1 | 提取实数部分(AICore)
+| FLOAT | FLOAT | 0 | 提取实数部分(AICore)
 
-```
-real(z) = a
-```
-
-对于输入张量 `x` 和输出张量 `y`：
-
-```
-y[i] = real(x[i])
-```
-
-### 1.3 输入输出关系
-
-| 输入类型 | 输出类型 | 说明 |
-|---------|---------|------|
-| complex64 (float2) | float | 提取复数实部 |
-| complex32 (half2)  | float16 | 提取复数实部 |
-| float | float | 实数类型直接拷贝（Identity） |
-| float16 | float16 | 实数类型直接拷贝（Identity） |
-
-### 1.4 产品支持情况
-
-| 产品 | 是否支持 |
-|-----|:----:|
-| Ascend 950PR/Ascend 950DT | × |
-| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
-| Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
-| Atlas 200I/500 A2 推理产品 | × |
-| Atlas 推理系列产品 | × |
-| Atlas 训练系列产品 | √ |
-
----
+- 相关约束:
+    Atlas A2训练系列产品/Atlas 800I A2推理产品float16、float32、complex32、complex64
 
 ## 2. 整体方案设计
 
