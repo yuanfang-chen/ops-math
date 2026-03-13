@@ -33,7 +33,6 @@ const int64_t MAX_AICORE_CALC_INPUTSIZE = 32768;
 const int64_t MAX_AICORE_CALC_DIM = 8;
 const int64_t MAX_AICORE_CALC_REG_BASE_INT64_DIM = 14;
 const int64_t MAX_AICORE_CALC_REG_BASE_INT64_INPUTSIZE = 25000000;
-const int64_t MIN_AICORE_CALC_REG_BASE_INT64_INPUTSIZE = 140000;
 const int64_t MAX_K = 16;
 
 constexpr int64_t TWO_THOUSAND = 2000;
@@ -81,8 +80,8 @@ static bool IsAiCoreSupport(const aclTensor* self, int64_t k, int64_t dim)
                 inputSize *= inputShape.GetDim(i);
             }
             size_t fixedDim = dim < 0 ? static_cast<size_t>(tmpDim + dim) : static_cast<size_t>(dim);
-            if (inputSize > MIN_AICORE_CALC_REG_BASE_INT64_INPUTSIZE 
-                && inputSize < MAX_AICORE_CALC_REG_BASE_INT64_INPUTSIZE
+            if (
+                inputSize < MAX_AICORE_CALC_REG_BASE_INT64_INPUTSIZE
                 && inputShape.GetDim(fixedDim) < MAX_AICORE_CALC_REG_BASE_INT64_DIM
             ) {
                 return false;
