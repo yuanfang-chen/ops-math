@@ -31,8 +31,12 @@ struct B2SNDInput {
 
 struct B2SNDSimtTilingData {
     B2SNDInput input;
-    uint32_t totalCount;
-    uint32_t mainCoreNum;
+    uint64_t totalBlock;    // 总块数
+    uint64_t mainCoreBlock; // 主核块数
+    uint32_t needCoreNum;   // 开核数量
+    uint32_t mainCoreNum;   // 主核数量
+    uint32_t blockSize;     // 每块元素数
+    uint32_t tailBlockSize; // 尾块元素数
 };
 
 struct B2SNDLargeCTilingData {
