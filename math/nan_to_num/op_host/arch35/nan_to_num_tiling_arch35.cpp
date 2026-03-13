@@ -162,10 +162,8 @@ static ge::graphStatus Tiling4NanToNum(gert::TilingContext* context)
     return baseOpTiling.RunTiling();
 }
 
-static ge::graphStatus TilingPrepareForNanToNum(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepareForNanToNum([[maybe_unused]] gert::TilingParseContext* context)
 {
-    auto compileInfoPtr = context->GetCompiledInfo<ElewiseCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
     return ge::GRAPH_SUCCESS;
 }
 

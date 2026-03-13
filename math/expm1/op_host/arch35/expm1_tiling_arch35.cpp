@@ -147,10 +147,8 @@ static ge::graphStatus Tiling4Expm1(gert::TilingContext* tilingContextGen)
     return baseOpTiling.RunTiling();
 }
 
-static ge::graphStatus TilingPrepareForExpm1(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepareForExpm1([[maybe_unused]] gert::TilingParseContext* context)
 {
-    auto compileInfoPtr = context->GetCompiledInfo<ElewiseCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
     return ge::GRAPH_SUCCESS;
 }
 
