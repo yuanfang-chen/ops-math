@@ -32,38 +32,17 @@ Real算子TBE版本的整体流程图如下图所示:
 不涉及外部组件适配
 
 ### 2.2 内部适配模块
-math/real/
-├── op_host/
-│ ├── real_def.cpp # 算子定义
-│ ├── real_tiling.h # Tiling数据结构
-│ ├── real_tiling.cpp # Tiling计算实现
-│ ├── real_infershape.cpp # infershape实现
-│ └── config/ascend910b/real_binary.json # 二进制编译配置
-├── op_kernel/
-│ ├── real.cpp # Kernel入口
-│ └── real_kernel.h # kernel实现
-└── op_graph/
-└─├──real_graph_infer.cpp # 图推理实现
-  └──real_proto.h # 算子原型
 
-内部aclnn接口已有，其他tiling，kernel，graph图需要适配，结构如上图
+内部aclnn接口已有，其他tiling，kernel，graph图需要适配
 
 ### 2.3 需求模块设计
 
 #### 2.3.1 AscendC算子原型
- REG_OP(Real)
-    .INPUT(input, "TSrc")
-    .OUTPUT(output, "Tout")
-    .ATTR(Tout, Int, DT_FLOAT)
-    .DATATYPE(TSrc, TensorType({DT_FLOAT16, DT_FLOAT, DT_COMPLEX32, DT_COMPLEX64, DT_COMPLEX128}))
-    .DATATYPE(Tout, TensorType({DT_FLOAT16, DT_FLOAT, DT_DOUBLE}))
-    .OP_END_FACTORY_REG(Real)
 
-| 输入类型 | 输出类型 | Tout值 | 说明 
+| 输入类型 | 输出类型 | Tout值 | 说明
 |--|--|--|--|
 | COMPLEX32 | FLOAT16 | 1 | 提取复数实部(AICore)
 | COMPLEX64 | FLOAT16 | 0 | 提取复数实部(AICore)
-| COMPLEX128 | DOUBLE | - | 提取复数实部(AICPU only)
 | FLOAT16 | FLOAT16 | 1 | 提取实数部分(AICore)
 | FLOAT | FLOAT | 0 | 提取实数部分(AICore)
 
