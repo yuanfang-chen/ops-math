@@ -55,6 +55,7 @@ HPTG2@ops-math:
         - ops/ops-math/common/
         - ops/ops-math/scripts/
         - ops/ops-math/cmake/
+        - ops/ops-math/docs/
       opensource_style: null
       kernel_style: null
     unrelease:
