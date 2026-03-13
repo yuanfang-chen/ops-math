@@ -91,6 +91,7 @@ operator_group_2:
   - mul
   - muls
   - mul_addn
+  - nan_to_num
   - neg
   - non_finite_check
   - not_equal
