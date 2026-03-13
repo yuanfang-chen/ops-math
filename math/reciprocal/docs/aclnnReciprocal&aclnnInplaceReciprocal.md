@@ -98,7 +98,7 @@ aclnnStatus aclnnInplaceReciprocal(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的input。</td>
-      <td>支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>，支持空Tensor传入。</td>
+      <td>支持空Tensor传入。</td>
       <td>DOUBLE、COMPLEX64、COMPLEX128、FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -108,7 +108,7 @@ aclnnStatus aclnnInplaceReciprocal(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>shape需要与self一致。支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>，支持空Tensor传入。</td>
+      <td>shape需要与self一致。</td>
       <td>DOUBLE、COMPLEX64、COMPLEX128、FLOAT32、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -254,7 +254,7 @@ aclnnStatus aclnnInplaceReciprocal(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的input，结果直接写入selfRef。</td>
-      <td>支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>，支持空Tensor传入。</td>
+      <td>支持空Tensor传入。</td>
       <td>DOUBLE、COMPLEX64、COMPLEX128、FLOAT32、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>

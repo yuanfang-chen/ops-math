@@ -94,7 +94,7 @@ aclnnStatus aclnnOneHot(
       <td>numClasses（int）</td>
       <td>输入</td>
       <td>表示类别数。</td>
-      <td>当self为空Tensor时，numClasses的值需大于0；当self不为空Tensor时，numClasses需大于等于0。若numClasses的值为0，则返回空Tensor。如果self存在元素大于numClasses，这些元素会被编码成全offValue。</td>
+      <td>当self为空Tensor时，numClasses的值需大于0；当self不为空Tensor时，numClasses需大于等于0。<br>若numClasses的值为0，则返回空Tensor。如果self存在元素大于numClasses，这些元素会被编码成全offValue。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -104,7 +104,7 @@ aclnnStatus aclnnOneHot(
       <td>onValue（aclTensor*）</td>
       <td>输入</td>
       <td>表示索引位置的填充值，公式中的onValue。</td>
-      <td>shape支持1-8维度，且计算时只使用其中第一个元素值进行计算。数据类型与out一致。</td>
+      <td>计算时只使用其中第一个元素值进行计算。<br>数据类型与out一致。</td>
       <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -114,7 +114,7 @@ aclnnStatus aclnnOneHot(
       <td>offValue（aclTensor*）</td>
       <td>输入</td>
       <td>表示非索引位置的填充值，公式中的offValue。</td>
-      <td>shape支持1-8维度，且计算时只使用其中第一个元素值进行计算。数据类型与out一致。</td>
+      <td>计算时只使用其中第一个元素值进行计算。<br>数据类型与out一致。</td>
       <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64</td>
       <td>ND</td>
       <td>1-8</td>
