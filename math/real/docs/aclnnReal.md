@@ -77,8 +77,8 @@ aclnnStatus aclnnReal(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>需要取实部的输入张量。</td>
-      <td>支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>。<a href="../../../docs/zh/context/数据格式.md" target="_blank">数据格式</a>支持ND。输入输出关系见表1。</td>
-      <td>Atlas A3 训练系列产品/Atlas A3 推理系列产品：FLOAT、FLOAT16、COMPLEX64、COMPLEX32、COMPLEX128<br/>Atlas A2 训练系列产品/Atlas A2 推理系列产品：FLOAT、FLOAT16、COMPLEX64、COMPLEX32、COMPLEX128<br/>Atlas 训练系列产品：FLOAT、FLOAT16、COMPLEX64、COMPLEX32、COMPLEX128</td>
+      <td>支持输入输出关系见<a href="#表-1-输入输出数据类型对应关系">表1</a>。</td>
+      <td>FLOAT、FLOAT16、COMPLEX64、COMPLEX32、COMPLEX128</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -87,8 +87,8 @@ aclnnStatus aclnnReal(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>实部输出张量。</td>
-      <td>支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>。<a href="../../../docs/zh/context/数据格式.md" target="_blank">数据格式</a>支持ND。输入输出关系见表1。</td>
-      <td>Atlas A3 训练系列产品/Atlas A3 推理系列产品：FLOAT、FLOAT16、DOUBLE<br/>Atlas A2 训练系列产品/Atlas A2 推理系列产品：FLOAT、FLOAT16、DOUBLE<br/>Atlas 训练系列产品：FLOAT、FLOAT16、DOUBLE</td>
+      <td>支持输入输出关系见<a href="#表-1-输入输出数据类型对应关系">表1</a>。</td>
+      <td>FLOAT、FLOAT16、DOUBLE</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
@@ -195,15 +195,23 @@ aclnnStatus aclnnReal(
 - 确定性计算：
   - aclnnReal默认确定性实现。
 
-**表 1**  输入/输出数据类型对应关系
+<p id="表-1-输入输出数据类型对应关系"><strong>表 1</strong>  输入/输出数据类型对应关系</p>
 
-| self类型  | out类型 |
-| :------: | :--: |
-| FLOAT  | FLOAT |
-| FLOAT16  | FLOAT16 |
-| COMPLEX64  | FLOAT |
-| COMPLEX32  | FLOAT16 |
-| COMPLEX128  | DOUBLE |
+<table>
+  <thead>
+    <tr>
+      <th style="width: 150px; text-align: center;">self类型</th>
+      <th style="width: 150px; text-align: center;">out类型</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="text-align: center;">FLOAT</td><td style="text-align: center;">FLOAT</td></tr>
+    <tr><td style="text-align: center;">FLOAT16</td><td style="text-align: center;">FLOAT16</td></tr>
+    <tr><td style="text-align: center;">COMPLEX64</td><td style="text-align: center;">FLOAT</td></tr>
+    <tr><td style="text-align: center;">COMPLEX32</td><td style="text-align: center;">FLOAT16</td></tr>
+    <tr><td style="text-align: center;">COMPLEX128</td><td style="text-align: center;">DOUBLE</td></tr>
+  </tbody>
+</table>
 
 ## 调用示例
 
