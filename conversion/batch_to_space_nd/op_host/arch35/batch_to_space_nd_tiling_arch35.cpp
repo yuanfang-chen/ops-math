@@ -42,6 +42,8 @@ static constexpr uint32_t SMALL_C_BUFFER_NUM = 2;
 // SIMT 常量
 static constexpr int64_t MIN_RANK_FOR_SIMT = 4;
 static constexpr int64_t MAX_UINT32_NUM = std::numeric_limits<uint32_t>::max();
+static constexpr uint32_t SIMT_DCACHE_SIZE = 32 * 1024U;
+static constexpr uint32_t SIMT_MAX_UB_SIZE = 64 * 1024U;
 static constexpr uint32_t SIMT_BUFFER_NUM = 2;
 static constexpr uint32_t SIMT_THREAD_FACTOR = 1;
 
@@ -179,6 +181,12 @@ void BatchToSpaceNDTiling::ShowSmallCTilingData()
 void BatchToSpaceNDTiling::ShowSIMTTilingData()
 {
     ShowBaseTilingData();
+    auto tilingData = context_->GetTilingData<B2SNDSimtTilingData>();
+    OP_LOGI(
+        context_, "tiling data: totalBlock %lu, mainCoreBlock %lu", tilingData->totalBlock, tilingData->mainCoreBlock);
+    OP_LOGI(
+        context_, "\t: needCoreNum %u, mainCoreNum %u, blockSize: %u, tailBlockSize %u", tilingData->needCoreNum,
+        tilingData->mainCoreNum, tilingData->blockSize, tilingData->tailBlockSize);
 }
 
 ge::graphStatus BatchToSpaceNDTiling::CheckX()
@@ -428,6 +436,37 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
     // tiling key
     mode_ = TPL_MODE_SIMT;
     isBigShape_ = xShapeSize_ > MAX_UINT32_NUM;
+
+    // 可用UB大小
+    OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE), OP_LOGE(context_, "ub size invalid"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ubSize_ > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
+    uint32_t validBufSize = static_cast<uint32_t>(ubSize_ - SIMT_DCACHE_SIZE) / SIMT_BUFFER_NUM;
+
+    // tiling data
+    auto tilingData = context_->GetTilingData<B2SNDSimtTilingData>();
+    tilingData->input = mergedInput_;
+
+    // 按1维分块
+    tilingData->blockSize = std::min(validBufSize, SIMT_MAX_UB_SIZE) / dSize_;
+    // 向下对齐线程数
+    uint32_t threadNum = simtMaxThreads_ / SIMT_THREAD_FACTOR;
+    tilingData->blockSize = Ops::Base::FloorAlign(tilingData->blockSize, threadNum);
+    // 防止输出为空，至少要1
+    tilingData->totalBlock = std::max(
+        1UL, Ops::Base::CeilDiv(static_cast<uint64_t>(yShapeSize_), static_cast<uint64_t>(tilingData->blockSize)));
+    tilingData->tailBlockSize = static_cast<uint32_t>(static_cast<uint64_t>(yShapeSize_) % tilingData->blockSize);
+    if (tilingData->tailBlockSize == 0) {
+        tilingData->tailBlockSize = tilingData->blockSize;
+    }
+
+    // 均分分核
+    realCoreNum_ = tilingData->totalBlock > coreNum_ ? coreNum_ : static_cast<uint32_t>(tilingData->totalBlock);
+    tilingData->needCoreNum = realCoreNum_;
+    tilingData->mainCoreBlock = tilingData->totalBlock / realCoreNum_;
+    tilingData->mainCoreNum = static_cast<uint32_t>(tilingData->totalBlock % realCoreNum_);
+    if (tilingData->mainCoreNum == 0) {
+        tilingData->mainCoreNum = realCoreNum_;
+    }
 
     // 打印 tiling data
     ShowSIMTTilingData();
