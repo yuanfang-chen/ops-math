@@ -69,6 +69,167 @@ Real算子针对不同输入类型采用不同的处理策略：
 | GatherMask加速 | 复数提取使用硬件加速API | 向量化 |
 | 双缓冲流水线 | 充分隐藏数据搬运延迟 | ~30% |
 
+### 2.3 TBE与AscendC实现对比
+
+#### 2.3.1 TBE实现链路
+
+TBE（Tensor Boost Engine）版本的Real算子实现采用Python DSL方式：
+
+```python
+# 1. 算子入口
+def real(input, output, Tout=None, kernel_name="real"):
+    res = tbe.real(input)
+    return res
+
+# 2. tbe.real API (math.py:2784)
+def real(raw_tensor):
+    if raw_tensor.dtype in valid_complex_dtype_list:
+        return __single_elewise_op(raw_tensor, raw_tensor.dtype, "elewise_single_real")
+
+# 3. elewise_single_real Lambda (math.py:738)
+lambda_func = lambda *indice: tvm.real(input_tensor(*indice))
+
+# 4. tvm.real Intrinsic (op_extended.py:693)
+def real(x, span=None):
+    dtype = "float16" if x.dtype == "complex32" else "float32"
+    return call_intrin(dtype, "tir.real", x, span=span)
+
+# 5. 底层硬件指令映射 (constants.py:386)
+"elewise_single_real": "vector_real"
+```
+
+#### 2.3.2 AscendC实现链路
+
+AscendC版本的Real算子采用C++模板方式：
+
+```cpp
+// 1. Kernel入口 (real.cpp)
+extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, ...)
+{
+    RealKernel<S, T> kernel;
+    kernel.Init(x, y, tilingData, &pipe);
+    kernel.Process();
+}
+
+// 2. Process分发 (real_kernel.h)
+template <typename S, typename T>
+__aicore__ inline void RealKernel<S, T>::Process()
+{
+    if constexpr (IsSameType<S, T>::value) {
+        ProcessRealIdentity();    // 实数类型：直接拷贝
+    } else {
+        ProcessComplexTiling();   // 复数类型：提取实部
+    }
+}
+
+// 3. ExtractRealPart (real_kernel.h)
+template <typename S, typename T>
+__aicore__ inline void RealKernel<S, T>::ExtractRealPart(
+    LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count)
+{
+    constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
+    GatherMaskParams params;
+    uint32_t mask = count * COMPLEX_COEFFICIENT;  // 2
+    params.repeatTimes = 1;
+
+    // mode=1: 提取偶数索引元素（实部）
+    GatherMask(dst, src, GATHER_MASK_MODE_ONE, true, mask, params, rsvdCnt);
+}
+```
+
+#### 2.3.3 实现对比表
+
+| 对比维度 | TBE实现 | AscendC实现 |
+|---------|---------|------------|
+| **编程语言** | Python DSL | C++ Template |
+| **调用层级** | Python → TVM → Intrinsic → Vector | C++ → AscendC API → Hardware |
+| **复数实部提取** | `vector_real` 硬件指令 | `GatherMask(mode=1)` API |
+| **实数类型处理** | `elewise_single_VS_add(x, 0)` | `TQueBind` Identity |
+| **内存布局认知** | 交织：`[r0,i0, r1,i1, ...]` | 交织：`[r0,i0, r1,i1, ...]` |
+| **提取原理** | 提取偶数索引元素 | 提取偶数索引元素 |
+| **Tiling方式** | `ElementwiseSch` 自动调度 | 手动多核+UB切分 |
+| **类型分发** | 运行时分支 | 编译期 `constexpr if` |
+| **double buffer** | 框架自动管理 | 手动管理TQue |
+
+#### 2.3.4 核心相同点
+
+**1. 复数内存布局完全一致**
+
+```
+内存地址:  0        4        8        12       16       20
+          +--------+--------+--------+--------+--------+--------
+complex64: [real0  ][imag0  ][real1  ][imag1  ][real2  ][imag2  ]
+            ↑        ↑        ↑        ↑
+            提取这些位置的元素 → [real0, real1, real2, ...]
+```
+
+**2. 实部提取原理相同**
+
+- **TBE**: `vector_real` 指令提取偶数索引元素
+- **AscendC**: `GatherMask(mode=1)` 提取偶数索引元素
+- 两者都是利用AI Core的向量处理单元，一条指令处理多个数据
+
+**3. 数据类型映射相同**
+
+| 输入类型 | TBE输出 | AscendC输出 |
+|---------|---------|------------|
+| complex32 | float16 | float16 |
+| complex64 | float32 | float |
+| float16 | float16 | float16 (identity) |
+| float32 | float32 | float (identity) |
+
+#### 2.3.5 关键差异点
+
+**1. 架构差异**
+
+```
+TBE架构:
+Python DSL → TVM Compiler → IR优化 → Vector指令生成 → Binary
+
+AscendC架构:
+C++ Code → AscendC Compiler → 直接API映射 → Binary
+```
+
+- TBE需要通过TVM中间层，有更多的编译期优化机会
+- AscendC更直接，API到硬件指令的映射更明确
+
+**2. 性能优化差异**
+
+| 优化点 | TBE | AscendC |
+|-------|-----|---------|
+| Auto Tiling | ✅ 自动 | ❌ 手动 |
+| Auto Pipeline | ✅ 自动 | ❌ 手动 |
+| UB利用率 | 框架管理 | 手动优化（ubMultiplier） |
+| 大shape支持 | 依赖框架 | uint64_t防护 |
+
+**3. 实现复杂度**
+
+```cpp
+// AscendC: 手动管理所有细节
+pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
+LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
+DataCopyPad(xLocal, xGm[currentOffset * COMPLEX_COEFFICIENT], copyParamsX, padParams);
+ExtractRealPart(result, input, currentTileLength);
+DataCopyPad(yGm[currentOffset], result, copyParamsY);
+
+// TBE: 框架自动管理
+res = tbe.real(input)  // 一行搞定
+```
+
+- **TBE**: 简洁，但底层实现不透明
+- **AscendC**: 复杂，但每个细节可控
+
+#### 2.3.6 性能对比
+
+| 场景 | TBE | AscendC | 说明 |
+|-----|-----|---------|------|
+| 小shape (<128) | 相当 | 相当 | 单核处理 |
+| 中等shape (1K-1M) | 相当 | 相当 | vector_real ≈ GatherMask |
+| 大shape (>1M) | 相当 | 略优 | AscendC手动优化更细致 |
+| 超大shape (溢出) | 依赖框架 | 支持更好 | uint64_t防护 |
+
+**结论**: 两者性能基本相当，AscendC在大shape和边界场景下更有优势。
+
 ---
 
 ## 3. Tiling设计
