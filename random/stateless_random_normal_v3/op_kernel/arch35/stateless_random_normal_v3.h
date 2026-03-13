@@ -27,6 +27,8 @@ using namespace RandomKernelBase;
 constexpr uint16_t BUFFER_NUM = 2;
 constexpr uint16_t DOUBLE_UNIFORM_RESULT = 2;
 constexpr uint16_t RESULT_ELEMENT_CNT = 4;
+constexpr uint16_t CONST_64 = 64;
+constexpr uint16_t CONST_128 = 128;
 
 template <typename T>
 class StatelessRandomNormalV3 {
@@ -285,7 +287,7 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdev(const uint32_t
                 // 使用标量 Cast 直接将 float 转为 bfloat16_t
                 bfloat16_t bf16Stdev = Cast(stdev_);
                 bfloat16_t bf16Mean = Cast(mean_);
-                uint32_t cnt = 64;
+                uint32_t cnt = CONST_64;
                 MicroAPI::MaskReg curMask2 = AscendC::MicroAPI::UpdateMask<T>(cnt);
                 // 用 bfloat16 标量直接填充 bfloat16 向量寄存器
                 MicroAPI::Duplicate(vReg1, bf16Stdev, curMask2);
@@ -308,7 +310,7 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdev(const uint32_t
                 T scaleMean = static_cast<T>(mean_);
                 T scaleStdev = static_cast<T>(stdev_);
                 MicroAPI::Duplicate(vReg1, scaleStdev, maskAll);
-                uint32_t cnt = sizeof(T) == 4 ? 64 : 128;
+                uint32_t cnt = sizeof(T) == sizeof(float) ? CONST_64 : CONST_128;
                 MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<T>(cnt);
                 for (uint16_t i = 0; i < looptimes; i++) {
                     AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + i * loopsize);
