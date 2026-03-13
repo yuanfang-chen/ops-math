@@ -89,6 +89,27 @@ uint32_t UnfoldGradCpuKernel::CheckParam(CpuKernelContext &ctx) {
 }
 
 template <typename T>
+static void Process(T *output_data, T *input_data, int64_t *input_sizes, int64_t idx, int64_t iter_num, int64_t dim, int64_t size, int64_t step, int64_t grad_out_dim_size) {
+    int64_t j = idx / (iter_num * input_sizes[dim]);
+    int64_t k = (idx % (iter_num * input_sizes[dim])) % iter_num;
+    int64_t idx_dim = (idx % (iter_num * input_sizes[dim])) / iter_num;
+
+    int64_t left_fold_idx = idx_dim > size ? (idx_dim - size) / step : 0;
+    if (!(left_fold_idx * step <= idx_dim && idx_dim < left_fold_idx * step + size)) {
+      left_fold_idx += 1;
+    }
+
+    int64_t right_fold_idx = idx_dim / step;
+    right_fold_idx = right_fold_idx >= grad_out_dim_size ? grad_out_dim_size - 1 : right_fold_idx;
+    
+    output_data[idx] = static_cast<T>(0.0f);
+    for (int64_t fold_idx = left_fold_idx; fold_idx <= right_fold_idx; fold_idx++) {
+      int64_t idx_last_dim = idx_dim - fold_idx * step;
+      output_data[idx] += input_data[j * (grad_out_dim_size * iter_num * size) + (k + fold_idx * iter_num) * size + idx_last_dim];
+    }
+}
+
+template <typename T>
 uint32_t UnfoldGradCpuKernel::DoCompute(CpuKernelContext &ctx) {
   T *output_data = reinterpret_cast<T *>(ctx.Output(gradInIndex)->GetData());
   Tensor *input_tensor = ctx.Input(gradOutIndex);
@@ -119,44 +140,12 @@ uint32_t UnfoldGradCpuKernel::DoCompute(CpuKernelContext &ctx) {
 
   if (element_num <= kParallelSize) {
     for (int64_t idx = 0; idx < element_num; idx++) {
-      int64_t j = idx / (iter_num * input_sizes[dim]);
-      int64_t k = (idx % (iter_num * input_sizes[dim])) % iter_num;
-      int64_t idx_dim = (idx % (iter_num * input_sizes[dim])) / iter_num;
-
-      int64_t left_fold_idx = idx_dim > size ? (idx_dim - size) / step : 0;
-      if (!(left_fold_idx * step <= idx_dim && idx_dim < left_fold_idx * step + size)) {
-        left_fold_idx += 1;
-      }
-
-      int64_t right_fold_idx = idx_dim / step;
-      right_fold_idx = right_fold_idx >= grad_out_dim_size ? grad_out_dim_size - 1 : right_fold_idx;
-      
-      output_data[idx] = static_cast<T>(0.0f);
-      for (int64_t fold_idx = left_fold_idx; fold_idx <= right_fold_idx; fold_idx++) {
-        int64_t idx_last_dim = idx_dim - fold_idx * step;
-        output_data[idx] += input_data[j * (grad_out_dim_size * iter_num * size) + (k + fold_idx * iter_num) * size + idx_last_dim];
-      }
+      Process<T>(output_data, input_data, input_sizes, idx, iter_num, dim, size, step, grad_out_dim_size);
     }
   } else {
     auto shard_cummax = [&](int64_t start, int64_t end) {
       for (int64_t idx = start; idx < end; idx++) {
-        int64_t j = idx / (iter_num * input_sizes[dim]);
-        int64_t k = (idx % (iter_num * input_sizes[dim])) % iter_num;
-        int64_t idx_dim = (idx % (iter_num * input_sizes[dim])) / iter_num;
-
-        int64_t left_fold_idx = idx_dim > size ? (idx_dim - size) / step : 0;
-        if (!(left_fold_idx * step <= idx_dim && idx_dim < left_fold_idx * step + size)) {
-          left_fold_idx += 1;
-        }
-
-        int64_t right_fold_idx = idx_dim / step;
-        right_fold_idx = right_fold_idx >= grad_out_dim_size ? grad_out_dim_size - 1 : right_fold_idx;
-        
-        output_data[idx] = static_cast<T>(0.0f);
-        for (int64_t fold_idx = left_fold_idx; fold_idx <= right_fold_idx; fold_idx++) {
-          int64_t idx_last_dim = idx_dim - fold_idx * step;
-          output_data[idx] += input_data[j * grad_out_dim_size * iter_num * size + (k + fold_idx * iter_num) * size + idx_last_dim];
-        }
+        Process<T>(output_data, input_data, input_sizes, idx, iter_num, dim, size, step, grad_out_dim_size);
       }
     };
     uint32_t min_core_num = 1;
@@ -165,6 +154,9 @@ uint32_t UnfoldGradCpuKernel::DoCompute(CpuKernelContext &ctx) {
     if (max_core_num > element_num) {
       max_core_num = element_num;
     }
+    KERNEL_CHECK_FALSE(max_core_num > 0,
+                      KERNEL_STATUS_PARAM_INVALID,
+                      "max_core_num should be large than 0.");
     KERNEL_HANDLE_ERROR(CpuKernelUtils::ParallelFor(
         ctx, element_num, element_num / max_core_num, shard_cummax),
         "UnfoldGrad Compute failed.")
