@@ -114,6 +114,7 @@ operator_group_3:
   - reduce_any
   - reduce_log_sum_exp
 operator_group_4:
+  - right_shift
   - rfft1_d
   - round
   - rsqrt
