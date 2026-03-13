@@ -327,6 +327,7 @@ ge::graphStatus BatchToSpaceNDTiling::MergeInput()
                 continue;
             }
         }
+        // 写入
         mergedInput_.inShape[newIdx] = x;
         mergedInput_.blockShape[newIdx] = originInput_.blockShape[j];
         mergedInput_.crops[newIdx][0] = crops0;
@@ -367,6 +368,9 @@ ge::graphStatus BatchToSpaceNDTiling::ParamCheck()
 
 ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
 {
+    // tiling key
+    mode_ = TPL_MODE_LARGE_C;
+
     // 打印 tiling data
     ShowLargeCTilingData();
     return ge::GRAPH_SUCCESS;
@@ -374,6 +378,9 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
 
 ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
 {
+    // tiling key
+    mode_ = TPL_MODE_SMALL_C;
+
     // 打印 tiling data
     ShowSmallCTilingData();
     return ge::GRAPH_SUCCESS;
@@ -381,6 +388,10 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
 
 ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
 {
+    // tiling key
+    mode_ = TPL_MODE_SIMT;
+    isBigShape_ = xShapeSize_ > MAX_UINT32_NUM;
+
     // 打印 tiling data
     ShowSIMTTilingData();
     return ge::GRAPH_SUCCESS;
