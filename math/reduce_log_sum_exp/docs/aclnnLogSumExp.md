@@ -26,19 +26,19 @@
 
 - 示例
 
-```
-例1：
-  self: [2, 3, 4]       # self_shape=[2, 3, 4];
-  dim: [2]              # dim_shape=[2], dim_data = {1, 2}, 指定维度;
-  keepDim: false
-  out: [2]              # out_shape=[2];
+  ```
+  例1：
+    self: [2, 3, 4]       # self_shape=[2, 3, 4];
+    dim: [2]              # dim_shape=[2], dim_data = {1, 2}, 指定维度;
+    keepDim: false
+    out: [2]              # out_shape=[2];
 
-例2：
-  self: [2, 3, 4]       # self_shape=[2, 3, 4];
-  dim: [2]              # dim_shape=[2], dim_data = {1, 2}, 指定维度;
-  keepDim: true
-  out: [2, 1, 1]        # out_shape=[2, 1, 1];
-```
+  例2：
+    self: [2, 3, 4]       # self_shape=[2, 3, 4];
+    dim: [2]              # dim_shape=[2], dim_data = {1, 2}, 指定维度;
+    keepDim: true
+    out: [2, 1, 1]        # out_shape=[2, 1, 1];
+  ```
 
 ## 函数原型
 

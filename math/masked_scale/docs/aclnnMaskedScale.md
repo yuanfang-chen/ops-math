@@ -27,23 +27,23 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnMaskedScaleGetWorkspaceSize”接口获取入参并根据流程计算所需workspace大小，再调用“aclnnMaskedScale”接口执行计算。
 
-  ```Cpp
-  aclnnStatus  aclnnMaskedScaleGetWorkspaceSize(
-    const aclTensor* self, 
-    const aclTensor* mask, 
-    float scale, 
-    aclTensor* y, 
-    uint64_t*        workspaceSize, 
-    aclOpExecutor**  executor)
-  ```
+```Cpp
+aclnnStatus aclnnMaskedScaleGetWorkspaceSize(
+  const aclTensor*     self, 
+  const aclTensor*     mask,
+  float                scale,
+  aclTensor*           y, 
+  uint64_t*            workspaceSize, 
+  aclOpExecutor**      executor)
+```
 
-  ```Cpp
-  aclnnStatus aclnnMaskedScale(
-    void*          workspace, 
-    uint64_t       workspaceSize, 
-    aclOpExecutor* executor, 
-    aclrtStream    stream)
-  ```
+```Cpp
+aclnnStatus aclnnMaskedScale(
+  void*          workspace, 
+  uint64_t       workspaceSize, 
+  aclOpExecutor* executor, 
+  aclrtStream    stream)
+```
 
 ## aclnnMaskedScaleGetWorkspaceSize
 
@@ -85,11 +85,7 @@
       <td>mask</td>
       <td>输入</td>
       <td>公式中的输入mask。</td>
-      <td>
-        <ul>
-          <li>shape需要与self一致。</li>
-        <ul>
-      </td>
+      <td>shape需要与self一致。</td>
       <td>UINT8、INT8、FLOAT16、FLOAT</td>
       <td>ND</td>
       <td>-</td>
@@ -109,11 +105,7 @@
       <td>y</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>
-        <ul>
-          <li>数据类型和shape需要与self一致。</li>
-        </ul>
-      </td>
+      <td>数据类型和shape需要与self一致。</td>
       <td>FLOAT16、BFLOAT16、FLOAT</td>
       <td>ND</td>
       <td>-</td>
