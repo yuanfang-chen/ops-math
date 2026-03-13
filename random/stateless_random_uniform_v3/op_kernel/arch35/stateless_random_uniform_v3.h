@@ -228,9 +228,6 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
                 MicroAPI::MaskReg curMask = AscendC::MicroAPI::UpdateMask<float>(cnt);
                 AscendC::MicroAPI::DataCopy(vReg0, yOutputAddr + i * loopsize);
                 AscendC::MicroAPI::Cast<float, T, castTraitB16ToB32>(xFp32Inputvf, vReg0, curMask);
-                // 向上提升精度时会导致错误，向下降精度时则不会
-                // MicroAPI::Pack((MicroAPI::RegTensor<uint16_t>&)xFp32Inputvf,
-                //                (MicroAPI::RegTensor<uint32_t>&)xFp32Inputvf);
                 AscendC::MicroAPI::Muls(vReg1, xFp32Inputvf, range, curMask);
                 AscendC::MicroAPI::Adds(vReg2, vReg1, offset, curMask);
                 AscendC::MicroAPI::Cast<T, float, castTraitB32ToB16>(vRegOut, vReg2, curMask);
@@ -250,6 +247,7 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
     uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(T);
     uint16_t looptimes = Ops::Base::CeilDiv(Count, loopsize);
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
+    
     __VEC_SCOPE__
     {
         if constexpr (AscendC::IsSameType<T, float>::value || AscendC::IsSameType<T, half>::value) {
