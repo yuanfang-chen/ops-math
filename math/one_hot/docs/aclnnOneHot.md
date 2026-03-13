@@ -32,7 +32,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用"aclnnOneHotGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnOneHot"接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnOneHotGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnOneHot”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnOneHotGetWorkspaceSize(
@@ -84,7 +84,7 @@ aclnnStatus aclnnOneHot(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入张量。</td>
-      <td>shape支持1-8维度。</td>
+      <td>-</td>
       <td>UINT8、INT32、INT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -94,7 +94,7 @@ aclnnStatus aclnnOneHot(
       <td>numClasses（int）</td>
       <td>输入</td>
       <td>表示类别数。</td>
-      <td>当self为空Tensor时，numClasses的值需大于0；当self不为空Tensor时，numClasses需大于等于0。若numClasses的值为0，则返回空Tensor。如果self存在元素大于numClasses，这些元素会被编码成全offValue。</td>
+      <td>当self为空Tensor时，numClasses的值需大于0；<br>当self不为空Tensor时，numClasses需大于等于0。<br>若numClasses的值为0，则返回空Tensor。如果self存在元素大于numClasses，这些元素会被编码成全offValue。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -104,7 +104,7 @@ aclnnStatus aclnnOneHot(
       <td>onValue（aclTensor*）</td>
       <td>输入</td>
       <td>表示索引位置的填充值，公式中的onValue。</td>
-      <td>shape支持1-8维度，且计算时只使用其中第一个元素值进行计算。数据类型与out一致。</td>
+      <td>计算时只使用其中第一个元素值进行计算。<br>数据类型与out一致。</td>
       <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -114,7 +114,7 @@ aclnnStatus aclnnOneHot(
       <td>offValue（aclTensor*）</td>
       <td>输入</td>
       <td>表示非索引位置的填充值，公式中的offValue。</td>
-      <td>shape支持1-8维度，且计算时只使用其中第一个元素值进行计算。数据类型与out一致。</td>
+      <td>计算时只使用其中第一个元素值进行计算。<br>数据类型与out一致。</td>
       <td>FLOAT16、FLOAT、INT8、UINT8、INT32、INT64</td>
       <td>ND</td>
       <td>1-8</td>
@@ -238,22 +238,22 @@ aclnnStatus aclnnOneHot(
       </tr></thead>
     <tbody>
       <tr>
-        <td>workspace（void*）</td>
+        <td>workspace</td>
         <td>输入</td>
         <td>在Device侧申请的workspace内存地址。</td>
       </tr>
       <tr>
-        <td>workspaceSize（uint64_t）</td>
+        <td>workspaceSize</td>
         <td>输入</td>
         <td>在Device侧申请的workspace大小，由第一段接口aclnnOneHotGetWorkspaceSize获取。</td>
       </tr>
       <tr>
-        <td>executor（aclOpExecutor*）</td>
+        <td>executor</td>
         <td>输入</td>
         <td>op执行器，包含了算子计算流程。</td>
       </tr>
       <tr>
-        <td>stream（aclrtStream）</td>
+        <td>stream</td>
         <td>输入</td>
         <td>指定执行任务的Stream。</td>
       </tr>
@@ -268,7 +268,7 @@ aclnnStatus aclnnOneHot(
 
 - 确定性计算：
   - aclnnOneHot默认确定性实现。
-- <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>、<term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
+- <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
   - 当offValue的数据类型为INT64时，其首元素取值仅支持0或1。
   - 输入self大小为selfSize，输出out大小为outSize，ub大小为ubSize，当axis取值为0，满足下列条件的场景暂不支持：
     - selfSize * 3 < ubSize - 16K < outSize * 3 / 2

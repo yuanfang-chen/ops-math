@@ -98,7 +98,7 @@ aclnnStatus aclnnInplaceReciprocal(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的input。</td>
-      <td>支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>，支持空Tensor传入。</td>
+      <td>支持空Tensor传入。</td>
       <td>DOUBLE、COMPLEX64、COMPLEX128、FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -108,7 +108,7 @@ aclnnStatus aclnnInplaceReciprocal(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>shape需要与self一致。支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>，支持空Tensor传入。</td>
+      <td>shape需要与self一致。</td>
       <td>DOUBLE、COMPLEX64、COMPLEX128、FLOAT32、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -254,7 +254,7 @@ aclnnStatus aclnnInplaceReciprocal(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的input，结果直接写入selfRef。</td>
-      <td>支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>，支持空Tensor传入。</td>
+      <td>支持空Tensor传入。</td>
       <td>DOUBLE、COMPLEX64、COMPLEX128、FLOAT32、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -303,18 +303,18 @@ aclnnStatus aclnnInplaceReciprocal(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的selfRef是空指针时。</td>
+      <td>传入的selfRef是空指针。</td>
     </tr>
     <tr>
       <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="3">161002</td>
-      <td>selfRef的数据类型不在支持的范围内时。</td>
+      <td>selfRef的数据类型不在支持的范围内。</td>
     </tr>
     <tr>
-      <td>selfRef的数据格式不在支持的范围内时。</td>
+      <td>selfRef的数据格式不在支持的范围内。</td>
     </tr>
     <tr>
-      <td>selfRef的维度超过8维时。</td>
+      <td>selfRef的维度超过8维。</td>
     </tr>
   </tbody>
   </table>
