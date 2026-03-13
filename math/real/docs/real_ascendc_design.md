@@ -1,6 +1,34 @@
 # Real算子AscendC实现设计文档
 
-## 1. 算子概述
+## 1. 需求背景
+
+### 1.1 需求来源
+
+通过社区任务完成开源仓算子贡献的需求
+
+### 1.2 背景介绍
+
+#### 1.2.1 Real算子实现优化
+
+基于Real算子历史TBE版本使用AscendC 编程语言进行优化
+Real算子（TBE）实现路径和相关API路径
+
+Real算子实现路径为: /usr/local/Ascend/cann-9.0.0/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/dynamic/real.py
+Real算子实现中的API路径: /usr/local/Ascend/cann-9.0.0/python/site-packages/tbe/dsl/compute/math.py
+
+#### 1.2.2 Real算子现状分析
+
+通过对Real算子TBE版本的功能分析，当前支持的能力如下：
+
+- Input是float16/float32数据类型的时候，执行VS_add(x, 0)操作，直接返回原数据
+- Input是complex32/complex64 数据类型的时候，创建TVM placeholder 调用 tbe.real(input) api生成 elsewise_single_real IR指令
+- 自动调优，调用tbe.auto_schedule(res)进行自动调优
+
+Real算子TBE版本的整体流程图如下图所示:
+![tbe实现](image.png)
+
+
+
 
 ### 1.1 算子定义
 
