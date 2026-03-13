@@ -49,18 +49,16 @@ private:
     // shape 信息
     U batchSize_; // N
     U channel_;   // C
-    U blockDim_;   // C
+    U blockDim_;  // C
 
     __aicore__ inline void ParseSIMTTilingData(const B2SNDSimtTilingData* tilingData);
 };
 
-
 template <typename T, typename U>
 __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtComputeDimOne(
-   U batchSize, U channel, uint64_t curCoreElement, U yBaseIdx, U yShape1, U xShape1 , U bShape0, U crops0, U m0, U s0,U m1, U s1, U m2, U s2,__gm__ T* x,
-    __gm__ volatile T* y)
-{   
-    
+    U batchSize, U channel, uint64_t curCoreElement, U yBaseIdx, U yShape1, U xShape1, U bShape0, U crops0, U m0, U s0,
+    U m1, U s1, U m2, U s2, __gm__ T* x, __gm__ volatile T* y)
+{
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
         U index = U(yBaseIdx + idx);
         U xIdx = 0;
@@ -68,34 +66,34 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         U yIdx = index;
 
         // 计算remain_shape
-        U tmp = Simt::UintDiv(yIdx, m0, s0);  // U tmp = yIdx / channel_ ;
+        U tmp = Simt::UintDiv(yIdx, m0, s0); // U tmp = yIdx / channel_ ;
         U cOut = yIdx - tmp * channel;
-        yIdx = tmp; // yt
-        xIdx += cOut; //xIdx
+        yIdx = tmp;   // yt
+        xIdx += cOut; // xIdx
         xStride *= channel;
-        
+
         U bIdx = 0; // xb=0
         U bStride = batchSize;
-        tmp = Simt::UintDiv(yIdx, m1, s1);  // tmp = yIdx / yShape1;
+        tmp = Simt::UintDiv(yIdx, m1, s1); // tmp = yIdx / yShape1;
 
         U indexDivH = yIdx - tmp * yShape1; // indexDivH
         indexDivH += crops0;
-        U xCol = Simt::UintDiv(indexDivH, m2, s2);  //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
-        U indexDivB = indexDivH - xCol * bShape0; //bs_j
+        U xCol = Simt::UintDiv(indexDivH, m2, s2); //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
+        U indexDivB = indexDivH - xCol * bShape0;  // bs_j
         yIdx = tmp;
         xIdx += xCol * xStride;
         xStride *= xShape1;
         bIdx += indexDivB * bStride;
         bStride *= bShape0;
 
-        xIdx += yIdx*xStride + bIdx*xStride;
-        y[index]=x[xIdx];
+        xIdx += yIdx * xStride + bIdx * xStride;
+        y[index] = x[xIdx];
     }
 }
 
 template <typename T, typename U>
 __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Init(
-   GM_ADDR x, GM_ADDR block_shape, GM_ADDR crops, GM_ADDR y, const B2SNDSimtTilingData* tilingData)
+    GM_ADDR x, GM_ADDR block_shape, GM_ADDR crops, GM_ADDR y, const B2SNDSimtTilingData* tilingData)
 {
     blockIdx_ = GetBlockIdx();
     mTD = tilingData;
@@ -110,7 +108,7 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::ParseSIMTTilingData(const B2SND
 {
     // shape 信息
     batchSize_ = tilingData->input.outShape[0];
-    channel_ =  tilingData->input.inShape[tilingData->input.rank-1];
+    channel_ = tilingData->input.inShape[tilingData->input.rank - 1];
     blockDim_ = tilingData->input.rank - 2;
 
     // 分核信息
@@ -123,7 +121,6 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::ParseSIMTTilingData(const B2SND
     } else {
         curCoreElement_ = 4;
     }
-
 }
 
 template <typename T, typename U>
@@ -146,12 +143,13 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
     GetUintDivMagicAndShift(m[2], s[2], static_cast<uint32_t>(mTD->input.blockShape[0]));
 
     if (blockDim_ == 1) {
-        Simt::VF_CALL<SimtComputeDimOne<T,U>>(Simt::Dim3(threadNum_), batchSize_, channel_, curCoreElement_, yBlockOffset,
-       mTD->input.outShape[1], mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0],m[0],s[0],m[1],s[1],m[2],s[2], (__gm__ T*)(xGm_.GetPhyAddr()), 
-        (__gm__ volatile T*)(yGm_.GetPhyAddr()));
+        Simt::VF_CALL<SimtComputeDimOne<T, U>>(
+            Simt::Dim3(threadNum_), batchSize_, channel_, curCoreElement_, yBlockOffset, mTD->input.outShape[1],
+            mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0], m[0], s[0], m[1], s[1], m[2], s[2],
+            (__gm__ T*)(xGm_.GetPhyAddr()), (__gm__ volatile T*)(yGm_.GetPhyAddr()));
     }
 }
 
-} // namespace B2SND
+} // namespace B2SNDSIMT
 
 #endif // _BATCH_TO_SPACE_N_D_SIMT_H_
