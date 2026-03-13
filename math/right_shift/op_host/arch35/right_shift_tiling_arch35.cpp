@@ -164,10 +164,8 @@ ge::graphStatus Tiling4RightShift(gert::TilingContext* context)
     return tiling.DoTiling();
 }
 
-static ge::graphStatus TilingPrepareForRightShift(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepareForRightShift([[maybe_unused]] gert::TilingParseContext* context)
 {
-    auto compileInfoPtr = context->GetCompiledInfo<BroadcastCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
     return ge::GRAPH_SUCCESS;
 }
 

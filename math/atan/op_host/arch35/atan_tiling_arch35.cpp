@@ -142,10 +142,8 @@ ge::graphStatus TilingForAtan(gert::TilingContext* context)
     return baseOpTiling.RunTiling();
 }
 
-static ge::graphStatus TilingPrepareForAtan(gert::TilingParseContext* context)
+static ge::graphStatus TilingPrepareForAtan([[maybe_unused]] gert::TilingParseContext* context)
 {
-    auto compileInfoPtr = context->GetCompiledInfo<ElewiseCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfoPtr);
     return ge::GRAPH_SUCCESS;
 }
 
