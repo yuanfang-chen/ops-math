@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -29,19 +29,19 @@
 using namespace std;
 using namespace aicpu;
 
-class TEST_unfold_grad_UT : public testing::Test {};
+class TEST_UNFOLD_GRAD_UT : public testing::Test {};
 
-#define CREATE_NODEDEF(shapes, data_types, datas)                    \
+#define CREATE_NODEDEF(shapes, data_types, datas, dim, size, step)                    \
     auto node_def = CpuKernelUtils::CpuKernelUtils::CreateNodeDef(); \
     NodeDefBuilder(node_def.get(), "UnfoldGrad", "UnfoldGrad")       \
         .Input({"grad_out", data_types[0], shapes[0], datas[0]})           \
         .Input({"input_sizes", data_types[1], shapes[1], datas[1]})           \
-        .Output({"grad_in", data_types[2], shapes[2], datas[2]})
-        .Attr("dim", dim)
-        .Attr("size", size)
-        .Attr("step", step);
+        .Output({"grad_in", data_types[2], shapes[2], datas[2]})        \
+        .Attr("dim", dim)                                                 \
+        .Attr("size", size)                                           \
+        .Attr("step", step)
 
-TEST_F(TEST_ADD_UT, INT32_VECTOR_ADD_SCALAR_SUCC) {
+TEST_F(TEST_UNFOLD_GRAD_UT, LAST_THIRD_DIM_COMPUTE_SUCC) {
   vector<DataType> data_types = {DT_FLOAT, DT_INT64, DT_FLOAT};
   vector<vector<int64_t>> shapes = {{1, 2, 2, 1, 2}, {4}, {1, 3, 2, 1}};
 
