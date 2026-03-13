@@ -23,8 +23,8 @@
 
 ```Cpp
 aclnnStatus aclnnPrecisionCompareGetWorkspaceSize(
-  const aclTensor* golden,
-  const aclTensor* realdata,
+  const aclTensor*  golden,
+  const aclTensor*  realdata,
   aclTensor*        out,
   uint64_t*         workspaceSize,
   aclOpExecutor**   executor)
@@ -68,7 +68,7 @@ aclnnStatus aclnnPrecisionCompare(
       <td>golden（aclTensor*）</td>
       <td>输入</td>
       <td>精度比对的基准数据。</td>
-      <td>数据类型需要与realdata一致，shape需要与realdata一致。支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>。</td>
+      <td>数据类型需要与realdata一致，shape需要与realdata一致。</a>。</td>
       <td>FLOAT16、FLOAT、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -78,7 +78,7 @@ aclnnStatus aclnnPrecisionCompare(
       <td>realdata（aclTensor*）</td>
       <td>输入</td>
       <td>精度比对的待测数据。</td>
-      <td>数据类型需要与golden一致，shape需要与golden一致。支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>。</td>
+      <td>数据类型需要与golden一致，shape需要与golden一致。</td>
       <td>FLOAT16、FLOAT、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -88,7 +88,7 @@ aclnnStatus aclnnPrecisionCompare(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>精度比对的结果状态码。</td>
-      <td>只支持0维。返回值含义：<br>0: 成功。<br>1: 精度比对算子内部入参校验失败。<br>2: 精度比对算子内部执行失败。<br>503: 精度比对异常，不触发管理面故障上报。</td>
+      <td>只支持0维。返回值含义：<br>0：成功。<br>1：精度比对算子内部入参校验失败。<br>2：精度比对算子内部执行失败。<br>503：精度比对异常，不触发管理面故障上报。</td>
       <td>UINT32</td>
       <td>ND</td>
       <td>0</td>

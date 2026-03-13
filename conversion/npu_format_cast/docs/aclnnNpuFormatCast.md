@@ -55,89 +55,78 @@ aclnnStatus aclnnNpuFormatCast(
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
-  <col style="width: 217px">
-  <col style="width: 125px">
-  <col style="width: 247px">
-  <col style="width: 317px">
-  <col style="width: 233px">
-  <col style="width: 126px">
-  <col style="width: 144px">
-  <col style="width: 146px">
+  <table style="undefined;table-layout: fixed; width: 1550px;">
+  <colgroup>
+      <col style="width: 211px">
+      <col style="width: 120px">
+      <col style="width: 266px">
+      <col style="width: 308px">
+      <col style="width: 240px">
+      <col style="width: 110px">
+      <col style="width: 150px">
+      <col style="width: 145px">
   </colgroup>
   <thead>
-    <tr>
-      <th>参数名</th>
-      <th>输入/输出</th>
-      <th>描述</th>
-      <th>使用说明</th>
-      <th>数据类型</th>
-      <th>数据格式</th>
-      <th>维度(shape)</th>
-      <th>非连续Tensor</th>
-    </tr></thead>
+      <tr>
+          <th>参数名</th>
+          <th>输入/输出</th>
+          <th>描述</th>
+          <th>数据类型</th>
+          <th>数据格式</th>
+          <th>维度(shape)</th>
+      </tr>
+  </thead>
   <tbody>
-    <tr>
-      <td>srcTensor（aclTensor*）</td>
-      <td>输入</td>
-      <td>转换的源Tensor。</td>
-      <td>-</td>
-      <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FLOAT8_E4M3FN、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup></td>
-      <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL<sup>2</sup></td>
-      <td>2-6</td>
-      <td>-</td>
-    </tr>
-    <tr>
-      <td>dstFormat（int）</td>
-      <td>输入</td>
-      <td>输出张量的数据格式。</td>
-      <td>-</td>
-      <td>None</td>
-      <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D</td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-    <tr>
-      <td>additionalDtype（int）</td>
-      <td>可选输入</td>
-      <td>推断C0大小所使用的基本数据类型。</td>
-      <td>转换为FRACTAL_NZ数据格式时使用。</td>
-      <td>ACL_FLOAT16(1)、ACL_BF16(27)、INT8(2)、ACL_FLOAT8_E4M3FN(36)</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-    <tr>
-      <td>dstShape（int64_t**）</td>
-      <td>输出</td>
-      <td>用于输出dstTensor的shape数组的指针。</td>
-      <td>该指针指向的内存由本接口申请，调用者释放。</td>
-      <td>-</td>
-      <td>-</td>
-      <td>4-8</td>
-      <td>-</td>
-    </tr>
-    <tr>
-      <td>dstShapeSize（uint64_t**）</td>
-      <td>输出</td>
-      <td>用于输出dstTensor的shape数组大小的指针。</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-    <tr>
-      <td>actualFormat（int*）</td>
-      <td>输出</td>
-      <td>用于输出dstTensor实际数据格式的指针。</td>
-      <td>-</td>
-      <td>-</td>
-      <td>ACL_FORMAT_ND(2)、ACL_FORMAT_FRACTAL_NZ(29)、ACL_FORMAT_NCDHW(30)、ACL_FORMAT_NDC1HWC0(32)、ACL_FRACTAL_Z_3D(33)、ACL_FORMAT_FRACTAL_NZ_C0_16(50)<sup>2</sup>、ACL_FORMAT_FRACTAL_NZ_C0_32(51)<sup>2</sup></td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-  </tbody></table>
+        <tr>
+            <td>srcTensor（aclTensor*）</td>
+            <td>输入</td>
+            <td>转换的源Tensor</td>
+            <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FLOAT8_E4M3FN、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup></td>
+            <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL<sup>2</sup></td>
+            <td>2-6</td>
+        </tr>
+        <tr>
+            <td>dstFormat（int）</td>
+            <td>输入</td>
+            <td>输出张量的数据格式</td>
+            <td>None</td>
+            <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D</td>
+            <td>None</td>
+        </tr>
+        <tr>
+            <td>additionalDtype（int）</td>
+            <td>可选输入</td>
+            <td>转换为FRACTAL_NZ数据格式时，推断C0大小所使用的基本数据类型</td>
+            <td>ACL_FLOAT16(1)、ACL_BF16(27)、INT8(2)、ACL_FLOAT8_E4M3FN(36)</td>
+            <td>None</td>
+            <td>None</td>
+        </tr>
+        <tr>
+            <td>dstShape（int64_t**）</td>
+            <td>输出</td>
+            <td>用于输出dstTensor的shape数组的指针。该指针指向的内存由本接口申请，调用者释放。</td>
+            <td>None</td>
+            <td>None</td>
+            <td>4-8</td>
+        </tr>
+        <tr>
+            <td>dstShapeSize（uint64_t**）</td>
+            <td>输出</td>
+            <td>用于输出dstTensor的shape数组大小的指针。</td>
+            <td>None</td>
+            <td>None</td>
+            <td>None</td>
+        </tr>
+        <tr>
+            <td>actualFormat（int*）</td>
+            <td>输出</td>
+            <td>用于输出dstTensor实际数据格式的指针。</td>
+            <td>None</td>
+            <td>ACL_FORMAT_ND(2)、ACL_FORMAT_FRACTAL_NZ(29)、ACL_FORMAT_NCDHW(30)、ACL_FORMAT_NDC1HWC0(32)、ACL_FRACTAL_Z_3D(33)、ACL_FORMAT_FRACTAL_NZ_C0_16(50)<sup>2</sup>、ACL_FORMAT_FRACTAL_NZ_C0_32(51)<sup>2</sup></td>
+            <td>None</td>
+        </tr>
+    </tbody>
+    </table>
 
 
   - <term>Ascend 950PR/Ascend 950DT</term>：
@@ -200,69 +189,62 @@ aclnnStatus aclnnNpuFormatCast(
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
-  <col style="width: 217px">
-  <col style="width: 125px">
-  <col style="width: 247px">
-  <col style="width: 317px">
-  <col style="width: 233px">
-  <col style="width: 126px">
-  <col style="width: 144px">
-  <col style="width: 146px">
+  <table style="undefined;table-layout: fixed; width: 1550px;">
+  <colgroup>
+      <col style="width: 211px">
+      <col style="width: 120px">
+      <col style="width: 266px">
+      <col style="width: 308px">
+      <col style="width: 240px">
+      <col style="width: 110px">
+      <col style="width: 150px">
+      <col style="width: 145px">
   </colgroup>
   <thead>
-    <tr>
-      <th>参数名</th>
-      <th>输入/输出</th>
-      <th>描述</th>
-      <th>使用说明</th>
-      <th>数据类型</th>
-      <th>数据格式</th>
-      <th>维度(shape)</th>
-      <th>非连续Tensor</th>
-    </tr></thead>
+      <tr>
+          <th>参数名</th>
+          <th>输入/输出</th>
+          <th>描述</th>
+          <th>数据类型</th>
+          <th>数据格式</th>
+          <th>维度(shape)</th>
+      </tr>
+  </thead>
   <tbody>
-    <tr>
-      <td>srcTensor（aclTensor*）</td>
-      <td>输入</td>
-      <td>输入张量。</td>
-      <td>输入的数据只支持连续的Tensor。</td>
-      <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup></td>
-      <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL<sup>2</sup></td>
-      <td>2-6</td>
-      <td>×</td>
-    </tr>
-    <tr>
-      <td>dstTensor（aclTensor*）</td>
-      <td>输入</td>
-      <td>转换后的目标张量。</td>
-      <td>只支持连续的Tensor。</td>
-      <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FLOAT8_E4M3FN、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup></td>
-      <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、ACL_FORMAT_FRACTAL_NZ_C0_16(50)<sup>2</sup>、ACL_FORMAT_FRACTAL_NZ_C0_32(51)<sup>2</sup></td>
-      <td>4-8</td>
-      <td>×</td>
-    </tr>
-    <tr>
-      <td>workspaceSize（uint64_t*）</td>
-      <td>输出</td>
-      <td>需要在Device侧申请的workspace的大小。</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-    <tr>
-      <td>executor（aclOpExecutor**）</td>
-      <td>输出</td>
-      <td>包含算子计算流程的op执行器。</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-  </tbody></table>
+        <tr>
+            <td>srcTensor（aclTensor*）</td>
+            <td>输入</td>
+            <td>输入张量，Device侧的aclTensor，输入的数据只支持连续的Tensor。</td>
+            <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup></td>
+            <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL<sup>2</sup></td>
+            <td>2-6</td>
+        </tr>
+        <tr>
+            <td>dstTensor（aclTensor*）</td>
+            <td>输入</td>
+            <td>转换后的目标张量，Device侧的aclTensor，只支持连续的Tensor。</td>
+            <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FLOAT8_E4M3FN、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup></td>
+            <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、ACL_FORMAT_FRACTAL_NZ_C0_16(50)<sup>2</sup>、ACL_FORMAT_FRACTAL_NZ_C0_32(51)<sup>2</sup></td>
+            <td>4-8</td>
+        </tr>
+        <tr>
+            <td>workspaceSize（uint64_t*）</td>
+            <td>输入</td>
+            <td>需要在Device侧申请的workspace的大小。</td>
+            <td>None</td>
+            <td>None</td>
+            <td>None</td>
+        </tr>
+        <tr>
+            <td>executor（aclOpExecutor**）</td>
+            <td>输入</td>
+            <td>包含算子计算流程的op执行器。</td>
+            <td>None</td>
+            <td>None</td>
+            <td>None</td>
+        </tr>
+    </tbody>
+    </table>
 
 
   - <term>Ascend 950PR/Ascend 950DT</term>：

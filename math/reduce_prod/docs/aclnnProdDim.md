@@ -20,7 +20,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用"aclnnProdDimGetWorkspaceSize"接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用"aclnnProdDim"接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnProdDimGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnProdDim”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnProdDimGetWorkspaceSize(
@@ -71,8 +71,8 @@ aclnnStatus aclnnProdDim(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入tensor，计算给定维度上的乘积。</td>
-      <td>支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>。输入为空tensor时，输出类型不能是复数类型COMPLEX64和COMPLEX128。</td>
-      <td>Atlas 推理系列产品、Atlas 训练系列产品：FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128<br><br>Atlas A2 训练系列产品/Atlas A2 推理系列产品、Atlas A3 训练系列产品/Atlas A3 推理系列产品、Ascend 950PR/Ascend 950DT：FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>输入为空tensor时，输出类型不能是复数类型COMPLEX64和COMPLEX128。</td>
+      <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>
       <td>√</td>
@@ -102,7 +102,7 @@ aclnnStatus aclnnProdDim(
       <td>输入</td>
       <td>输出tensor的数据类型。</td>
       <td>需要与out的数据类型一致。</td>
-      <td>Atlas 推理系列产品、Atlas 训练系列产品：FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128<br><br>Atlas A2 训练系列产品/Atlas A2 推理系列产品、Atlas A3 训练系列产品/Atlas A3 推理系列产品、Ascend 950PR/Ascend 950DT：FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -111,7 +111,7 @@ aclnnStatus aclnnProdDim(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出tensor，存储计算结果。</td>
-      <td>数据类型与dtype一致。支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>。</td>
+      <td>数据类型与dtype一致。</td>
       <td>Atlas 推理系列产品、Atlas 训练系列产品：FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128<br><br>Atlas A2 训练系列产品/Atlas A2 推理系列产品、Atlas A3 训练系列产品/Atlas A3 推理系列产品、Ascend 950PR/Ascend 950DT：FLOAT16、FLOAT、DOUBLE、INT8、UINT8、INT16、INT32、INT64、BOOL、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>不大于8</td>
@@ -139,6 +139,8 @@ aclnnStatus aclnnProdDim(
     </tr>
   </tbody></table>
 
+  - Atlas 推理系列产品、Atlas 训练系列产品不支持BFLOAT16数据类型
+  
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
@@ -160,7 +162,7 @@ aclnnStatus aclnnProdDim(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的self或out是空指针时。</td>
+      <td>传入的self或out是空指针。</td>
     </tr>
     <tr>
       <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>

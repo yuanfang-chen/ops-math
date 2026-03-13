@@ -78,7 +78,7 @@ aclnnStatus aclnnPdistForward(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>公式中的self。</td>
-      <td>数据类型需要与out的数据类型一致。支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>，<a href="../../../docs/zh/context/数据格式.md" target="_blank">数据格式</a>支持ND。</td>
+      <td>数据类型需要与out的数据类型一致。</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
       <td>2维</td>
@@ -88,7 +88,7 @@ aclnnStatus aclnnPdistForward(
       <td>pScalar（aclScalar*）</td>
       <td>输入</td>
       <td>表示范数的系数，公式中的p。</td>
-      <td>Host侧的aclScalar，数据范围为[0, +∞]。</td>
+      <td>数据范围为[0, +∞]。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnPdistForward(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>若self的shape为[N, M]，则out的shape为[½N(N-1)]。支持<a href="../../../docs/zh/context/非连续的Tensor.md" target="_blank">非连续的Tensor</a>，<a href="../../../docs/zh/context/数据格式.md" target="_blank">数据格式</a>支持ND。</td>
+      <td>若self的shape为[N, M]，则out的shape为[½N(N-1)]。</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
       <td>1维</td>
