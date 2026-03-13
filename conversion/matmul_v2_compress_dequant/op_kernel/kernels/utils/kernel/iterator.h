@@ -112,11 +112,6 @@ struct l1_to_fb {
 
 #include "iterators/gm_to_l1_iterator.inc"
 #include "iterators/gm_to_ub_iterator.inc"
-#include "iterators/l0c_to_gm_iterator.inc"
-#include "iterators/l0c_to_l1_iterator.inc"
 #include "iterators/l0c_to_ub_iterator.inc"
-#include "iterators/l1_to_bt_iterator.inc"
-#include "iterators/l1_to_fb_iterator.inc"
 #include "iterators/l1_to_l0_iterator.inc"
-#include "iterators/l1_to_ub_iterator.inc"
 #endif
