@@ -100,26 +100,28 @@ public:
         uint32_t endIdx = (blockIdx_ + 1L) * tdPtr_->perCoreCount;
         endIdx = endIdx < tdPtr_->totalCount ? endIdx : tdPtr_->totalCount;
 
-        uint64_t ubTailFactor = tdPtr_->input.outShape[ubAxis_] % ubFactor_;
-        ubTailFactor = (ubTailFactor == 0) ? ubFactor_ : ubTailFactor;
-        for (uint32_t idx = startIdx; idx < endIdx; idx++) {
-            uint64_t outIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-            uint64_t inIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-
-            CalculateOutIndex(idx, outIndex);
-
-            uint32_t ubAxisOutCopyNum =
-                (outIndex[ubAxis_] + ubFactor_ > tdPtr_->input.outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
-            uint32_t ubAxisInCopyNum = ubAxisOutCopyNum;
-
-            LocalTensor<T> srcLocal = input[((idx - startIdx) & (BUFFER_NUM - 1)) * outputTileSize_ / sizeof(T)];
-            // CopyIn
-            CopyIn(srcLocal, outIndex, inIndex, ubAxisInCopyNum);
-            SetEvent<HardEvent::MTE2_MTE3>(HardEvent::MTE2_MTE3);
-            // CopyOut
-            CopyOut(srcLocal, outIndex, ubAxisOutCopyNum);
-            SetEvent<HardEvent::MTE3_V>(HardEvent::MTE3_V);
+        if (ubAxis_ == rank_ - 3) { // 切H
+            DoCopyInAxisH(src, outIndex, inIndex, tdPtr_->input.outShape[ubAxis_]);
         }
+
+//        for (uint32_t idx = startIdx; idx < endIdx; idx++) {
+//            uint64_t outIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+//            uint64_t inIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+//
+//            CalculateOutIndex(idx, outIndex);
+//
+//            uint32_t ubAxisOutCopyNum =
+//                (outIndex[ubAxis_] + ubFactor_ > tdPtr_->input.outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
+//            uint32_t ubAxisInCopyNum = ubAxisOutCopyNum;
+//
+//            LocalTensor<T> srcLocal = input[((idx - startIdx) & (BUFFER_NUM - 1)) * outputTileSize_ / sizeof(T)];
+//            // CopyIn
+//            CopyIn(srcLocal, outIndex, inIndex, ubAxisInCopyNum);
+//            SetEvent<HardEvent::MTE2_MTE3>(HardEvent::MTE2_MTE3);
+//            // CopyOut
+//            CopyOut(srcLocal, outIndex, ubAxisOutCopyNum);
+//            SetEvent<HardEvent::MTE3_V>(HardEvent::MTE3_V);
+//        }
     }
 
 private:
@@ -178,7 +180,7 @@ private:
             // 拷贝ubAxisInCopyNum个C，即 outIndex、outIndex[-2]+1...outIndex[-2]+ubAxisInCopyNum-1
             DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum);
         } else if (ubAxis_ == rank_ - 3) { // 切H
-            DoCopyInAxisH(outIndex, inIndex, ubAxisInCopyNum);
+            DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum);
         } else if (ubAxis_ == rank_ - 4) { // 切D
             //
         }
@@ -234,43 +236,49 @@ private:
         }
     }
 
-    __aicore__ inline void DoCopyInAxisH(const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
+    __aicore__ inline void DoCopyInAxisH(const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
     {
-        vector<uint32_t> ubfactorAlign;
-        vector<bool> hasCrops;
-        for (uint32_t i = 0; i < blockShapeSize_ ;i++ ) {
-            if(tdPtr_->input.blockShape[i]!=0) {
-                ubfactorAlign.push_back(blockShape[i]);
-            }
-            // 获取是否进行crop标识
-            for (int j=0;j< CROPS_DIM;j++) {
-                if(tdPtr_->input.crops[i][j]!=0) {
-                    hasCrops.push_back(true);
-                    break;
-                }
-            }
+        Conver2InIndex(outIndex, inIndex);
+        uint32_t cropHtop = tdPtr_->input.crops[blockShapeSize_ - 2][0];
+        uint32_t cropHbottom = tdPtr_->input.crops[blockShapeSize_ - 2][1];
+        uint32_t BSH=tdPtr_->input.blockShape[blockShapeSize_ - 2];
+        uint32_t H = tdPtr_->input.inShape[rank_ - 3];
+        uint32_t W = tdPtr_->input.inShape[rank_ - 2];
+        //如果头块有crop，头块单独搬运，idx = startIdx
+        if (cropHtop!=0) {
+            CopyHead(src, outIndex, inIndex, BSH - cropHtop, ubAxisInCopyNum);
+            outIndex[rank - 3] += BSH - cropHtop;
         }
-        if (hasCrops[blockShapeSize_-2]==true) {
-            uint32_t cropHtop= tdPtr_->input.crops[blockShapeSize_-2][0];
-            uint32_t cropHbottom = tdPtr_->input.crops[blockShapeSize_-2][1];
+        // 中间块搬运, 按BSH为一块的长度，循环搬运,循环次数H*BSH- Ops::Base::CeilDiv(cropHtop,BSH)-Ops::Base::CeilDiv(cropHbottom,BSH)/ubAxisInCopyNum ，注意更新H轴 outIndex[rank - 3]？  idx += H*BSH- Ops::Base::CeilDiv(cropHtop,BSH)-Ops::Base::CeilDiv(cropHbottom,BSH)/ubAxisInCopyNum
+        if ( H*BSH- Ops::Base::CeilDiv(cropHtop,BSH)-Ops::Base::CeilDiv(cropHbottom,BSH) > 0) {
+            DoCopyInAxisHNoCrop(
+                src, outIndex, inIndex,
+                H * BSH - Ops::Base::CeilDiv(cropHtop, BSH) - Ops::Base::CeilDiv(cropHbottom, BSH), ubAxisInCopyNum);
         }
-        // 拆分搬运
-        int ubRealFactor = 0;
-        if (ubAxisInCopyNum > ubfactorAlign[blockShapeSize_-2]) {
-            //计算搬运factor
-            if (cropHtop % ubfactorAlign[blockShapeSize_-2] == 0) {
-                ubRealFactor = ubfactorAlign[blockShapeSize_-2] - cropHtop;
-                // 拷贝ubRealFactor个w
-                //一行一行的搬
 
-            }
-
-            while (ubAxisInCopyNum >0 ) {
-
-            }
-        } else {
-            //一行一行的搬
+        //如果尾部有crop，尾块单独搬运,至此。
+        if (cropHbottom!=0) {
+            //  CopyTail 和CopyHead 应该是调一样的方法 idx = endIdx;
+            CopyTail(src, outIndex, inIndex, BSH-cropHbottom % BSH, ubAxisInCopyNum);
         }
+    }
+
+    __aicore__ inline void DoCopyInAxisHNoCrop(const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum) {
+
+        Conver2InIndex(outIndex, inIndex);
+        //w方向有crop
+        int cropLeft = tdPtr_->input.crops[blockShapeSize_ - 1][0];
+        int cropRight = tdPtr_->input.crops[blockShapeSize_ - 1][1];
+        if(cropLeft!=0) {
+            //处理左边边界 类似H方向计算 调用datacopyPad api接口
+            DoCopyInAxisHWithWCrop();
+        }
+        DoCopyInAxisHWithWNoCrop();
+        if(cropRight!=0) {
+            //处理右边边界 类似H方向计算 调用datacopyPad api接口
+            DoCopyInAxisHWithWCrop();
+        }
+
     }
 
     __aicore__ inline void CopyOut(const LocalTensor<T>& src, const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
