@@ -101,7 +101,7 @@ public:
         endIdx = endIdx < tdPtr_->totalCount ? endIdx : tdPtr_->totalCount;
 
         if (ubAxis_ == rank_ - 3) { // 切H
-            DoCopyInAxisH(src, outIndex, inIndex, tdPtr_->input.outShape[ubAxis_]);
+            DoCopyInAxisH(src, outIndex, inIndex, ubFactor_);
         }
 
 //        for (uint32_t idx = startIdx; idx < endIdx; idx++) {
