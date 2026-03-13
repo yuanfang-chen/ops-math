@@ -208,11 +208,11 @@ aclnnStatus aclnnInplaceLogicalAnd(
 - **参数说明：**
 
   <table class="tg" style="undefined;table-layout: fixed; width: 1445px"><colgroup>
-  <col style="width: 205px">
-  <col style="width: 120px">
+  <col style="width: 165px">
+  <col style="width: 160px">
+  <col style="width: 150px">
   <col style="width: 300px">
-  <col style="width: 300px">
-  <col style="width: 130px">
+  <col style="width: 280px">
   <col style="width: 115px">
   <col style="width: 130px">
   <col style="width: 145px">
