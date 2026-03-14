@@ -1,10 +1,10 @@
 ## 1. **需求背景**
 
-## **1.1需求来源**
+### **1.1需求来源**
 
-## **1.2 背景介绍**
+### **1.2 背景介绍**
 
-## **1.2.1 Rsqrt_grad算子实现优化**
+### **1.2.1 Rsqrt_grad算子实现优化**
 
 基于rsqrt_grad历史TBE算子进行Ascend C算子进行开发。
 
@@ -21,12 +21,14 @@ Rsqrt_grad的TBE算子实现和算子原型以及信息库实现路径如下：
 
 /usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/config/ascend310b/aic-ascend310b-ops-info-legacy.json
 
-## **1.2.2Rsqrt_grad算子实现分析**
+### **1.2.2Rsqrt_grad算子实现分析**
 
 计算公式：
 
-![img](file:///C:\Users\86188\AppData\Local\Temp\ksohtml43492\wps1.jpg) 
 
+$$
+dx=dy*y3*-0.5
+$$
 ①支持数据类型和格式：
 
 算子实现支持bfloat16 (Brain Floating Point)、float16 (半精度浮点数)、float32 (单精度浮点数)、int32 (32位有符号整型)、int8 (8位有符号整型)，目前无需支持广播。
@@ -35,7 +37,7 @@ Rsqrt_grad的TBE算子实现和算子原型以及信息库实现路径如下：
 
 当输入数据为float16或int8精度时，由于梯度和三次方计算产生的精度和溢出问题，为确保在运行官方代码进行验证时最终计算结果的准确性，算子内部采用“升精度计算，降精度输出”的策略，具体实现过程如下： 
 
- 1.计算前统一升精度：在执行乘法运算前，如果输入数据格式为float16或者int8类型，将输入数据 ![img](file:///C:\Users\86188\AppData\Local\Temp\ksohtml43492\wps2.jpg)和![img](file:///C:\Users\86188\AppData\Local\Temp\ksohtml43492\wps3.jpg)以及常数![img](file:///C:\Users\86188\AppData\Local\Temp\ksohtml43492\wps4.jpg) 统一转换为 float32 精度。若非float16或者int8类型，则保持精度不变，并且-0.5常数必须和输入y精度保持一致。
+ 1.计算前统一升精度：在执行乘法运算前，如果输入数据格式为float16或者int8类型，将输入数据 ![img](file:///C:\Users\86188\AppData\Local\Temp\ksohtml40504\wps1.jpg)和![img](file:///C:\Users\86188\AppData\Local\Temp\ksohtml40504\wps2.jpg)以及常数![img](file:///C:\Users\86188\AppData\Local\Temp\ksohtml40504\wps3.jpg) 统一转换为 float32 精度。若非float16或者int8类型，则保持精度不变，并且-0.5常数必须和输入y精度保持一致。
 
  2.高精度乘法运算：算子的核心导数计算逻辑在高精度空间下完成，相关精度转换应在计算前完成，避免溢出问题。
 
@@ -43,17 +45,17 @@ Rsqrt_grad的TBE算子实现和算子原型以及信息库实现路径如下：
 
 ③TBE代码实现整体流程如图1.1.2
 
-![img](file:///C:\Users\86188\AppData\Local\Temp\ksohtml43492\wps5.jpg) 
+![TBE流程图](C:\Users\86188\Desktop\Ascend开发文档\TBE流程图.png)
 
 图 1.2 rsqrt_grad TBE算子整体实现流程图
 
 ## **2.需求分析**
 
-## **2.1外部组件依赖**
+### **2.1外部组件依赖**
 
 不涉及外部组件依赖。
 
-## **2.2内部组件依赖**
+### **2.2内部组件依赖**
 
 支持aclnn调用。
 
@@ -79,9 +81,9 @@ Rsqrt_grad的TBE算子实现和算子原型以及信息库实现路径如下：
 
  
 
-## **2.****3需求模块设计**
+## **2.3需求模块设计**
 
-**2.3.1算子原型**
+#### **2.3.1算子原型**
 
 | 名称 | 类别 | dtype                               | format | shape    | 介绍                 |
 | ---- | ---- | ----------------------------------- | ------ | -------- | -------------------- |
@@ -93,7 +95,7 @@ Rsqrt_grad的TBE算子实现和算子原型以及信息库实现路径如下：
 
 ## **3. 需求详细设计**
 
-## **3.1使能方式**
+### **3.1使能方式**
 
 | 上层架构         | 涉及的架构勾选 |
 | ---------------- | -------------- |
@@ -106,7 +108,7 @@ Rsqrt_grad的TBE算子实现和算子原型以及信息库实现路径如下：
 
 ## **3.2需求总体设计**
 
-## **3.2.1 host侧实现**
+### **3.2.1 host侧实现**
 
 Rsqrt_grad算子开发任务文档中明确要求不必支持广播、int64和double类型的数据、因此本次算子设计并不考虑广播操作的影响。在 Host 侧的核心任务是实现高效的内存调度与数据切分（Tiling）。针对 RsqrtGrad 算子的计算特性，Host 侧代码需动态获取硬件规格与输入数据属性，通过合理的统一缓冲区（UB）划分与多核（AI Core）负载均衡策略，计算出最优的切分参数，并下发至 Device 侧执行。
 
@@ -124,9 +126,9 @@ Rsqrt_grad算子开发任务文档中明确要求不必支持广播、int64和do
 
 充分利用统一缓冲空间（UB）。为了在计算时掩盖数据搬运的耗时，输入变量与输出变量需要分配双缓冲空间。根据输入数据的精度类型和硬件的特性决定 UB 的逻辑切分份数。
 
-BF16、FP32和int32 场景：计算不易发生溢出，无需额外的临时空间。输入与输出变量各自占用双缓冲。
+FP32和int32 场景：计算不易发生溢出，无需额外的临时空间。输入与输出变量各自占用双缓冲。
 
-FP16 / INT8 场景：由于包含多次乘法及次幂运算，低精度数据存在极大的溢出风险。Host 侧需提前为 Device 侧的 Cast 精度转换指令预留出等量的 FP32 临时缓冲区（TBuf），具体预留空间有待考虑。
+BF16、FP16 / INT8 场景：由于包含多次乘法及次幂运算，低精度数据存在极大的溢出风险。Host 侧需提前为 Device 侧的 Cast 精度转换指令预留出缓冲区用于精度转换和计算。
 
 在确定了切分份数后，Host 侧将全局 UB 容量按 32 Bytes 进行基础块折算，并均分给各个逻辑缓冲区，得出单个缓冲区所能容纳的最大 32B 块数（tileBlockNum）。随后，根据具体数据类型的字节长度，将该块数转换为单次 Vector 引擎可处理的实际元素个数（tileDataNum）。
 
@@ -136,7 +138,7 @@ FP16 / INT8 场景：由于包含多次乘法及次幂运算，低精度数据�
 
 由于文档设计要求可以不考虑广播情况，保留tilingkey模板，没有设计。为了避免大量初始化代码冗余，因输入数据精度差异所导致的处理过程不同，在kernel侧通过代码判断分支来进行处理。
 
-## **3.2.2 kernel侧实现**
+### **3.2.2 kernel侧实现**
 
 Ascend C Kernel 侧的设计严格对齐 TBE 源码的处理流程，主要包括Init（）和process（）两个阶段。Init（）过程主要用于初始化相关参数变量，初始化缓冲区管理进程。process（）过程包括 CopyIn -> Compute -> CopyOut 的标准流水线架构完成数据处理。
 
@@ -146,31 +148,29 @@ Ascend C Kernel 侧的设计严格对齐 TBE 源码的处理流程，主要包�
 
 CopyIn将数据从GlobalMemery搬入LocalMemery预先申请好的空间内。
 
-Compute（）对于 FP32、BFP16 及 INT32 等宽数据类型，在原生精度下调用底层 Vector Core 的 Mul 和 Muls 指令连续完成矢量乘法；对于在连乘运算中可能发生数值溢出的 FP16 与 INT8 类型，则触发高精度转换防止溢出。算子首先将低精度输入强转（Cast）至 FP32 精度，并在该安全空间内完成非线性计算。特别地，针对 INT8 类型的精度还原，算子将 FP32 计算结果转换为 int32_t，利用底层 And 指令与常数 0xFF 进行按位与操作强行截取低 8 位数据，最后再次 Cast 回 int8_t类型。
+Copmute计算详细过程如下：
+
+1. 由于支持Ascend C开发的硬件中RsqrtGrad支持int32、int8、float16、float32和bfloat16数据的输入，但是经过910b编译测试后，目前不支持bfloat16直接输入，需要转换成float32精度，因此可以将bfloat16和float16的数据都转成float32进行计算，计算完成后在将精度转换回去.
+2. 因为int32类型时的处理分支，通过对-0.5精度转换后实际上是与0相乘，因此进行优化。
+3. int8类型分支的计算操作，需要通过Cast、And和Shift等相关操作进行精度转换和还原，符合API调用规则和精度标准。
+4. floar32类型正常参与计算，不需要额外操作。
 
 CopyOut()将数据从LocalMemery搬运至GlobalMemery，并且释放空间。
 
 3）Ascend C实现流程图如下：
 
-![img](file:///C:\Users\86188\AppData\Local\Temp\ksohtml43492\wps6.jpg) 
-
-4）AscendC实现流程图与TBE流程图存在的差异点和原因
-
-实现流程图有部分差异，在TBE算子实现过程中，结算结果后精度转回时判断条件为
-
-  if dtype_input_y in ("int32", "float16"):
-
-​    res = tbe.cast_to(res, dtype_input_y, f1628IntegerFlag=True)
-
-但经过考虑后，由于int32在整个计算过程并没有进行精度转换，搬运和计算全过程保持int32精度，因此在Ascend C实现过程中，精度返回只从float16和int8两种情况考虑，不再判断int32类型。
+![ascendc设计图](C:\Users\86188\Desktop\Ascend开发文档\ascendc设计图.png)
 
  
 
-## **3.3 支持硬件**
+4）AscendC实现流程图与TBE流程图存在的差异点和原因
+主要原因在于Ascend精度转换和部分接口支持问题，例如CastAPI接口并不支持直接从int32->int8转换等等，因此存在“中转”精度的情况。910b并不支持bfloat16直接作为输入，因此需要将bfloat16转换成float32进行计算。
+
+### **3.3 支持硬件**
 
 适配硬件：Atlas A2 训练系列产品
 
-## **3.4 算子约束限制**
+### **3.4 算子约束限制**
 
 暂无需支持 int64、double 数据类型，暂无需支持广播操作。
 
@@ -178,7 +178,7 @@ CopyOut()将数据从LocalMemery搬运至GlobalMemery，并且释放空间。
 
 ## **5.可维可测分析**
 
-## **5.1 精度/性能标准**
+### **5.1 精度/性能标准**
 
 | 验收标准 | 描述（不涉及说明原因）              | 标准来源 |
 | -------- | ----------------------------------- | -------- |
@@ -187,6 +187,6 @@ CopyOut()将数据从LocalMemery搬运至GlobalMemery，并且释放空间。
 
  
 
-## **5.2兼容性分析**
+### **5.2兼容性分析**
 
 新算子、暂不考虑兼容性
