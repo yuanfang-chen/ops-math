@@ -29,7 +29,7 @@ private:
     const B2SNDLargeCTilingData* tdPtr_ = nullptr;
     GlobalTensor<T> inputGm_;
     GlobalTensor<T> outputGm_;
-    TBuf<TPosition::VECCALC> inQueue_;
+    Tque<TPosition::VECCALC> inQueue_;
 
     uint32_t blockIdx_{0};
     uint32_t rank_{0};
@@ -42,6 +42,21 @@ private:
     int32_t tileQueryNumsDimH{0};
     // 整块切分内部切分矩阵维度
     int32_t innerTileNumsDimH{0};
+
+    uint32_t cropHtop = tdPtr_->input.crops[blockShapeSize_ - 2][0];
+    uint32_t cropHbottom = tdPtr_->input.crops[blockShapeSize_ - 2][1];
+    uint32_t cropLeft = tdPtr_->input.crops[blockShapeSize_ - 1][0];
+    uint32_t cropRight = tdPtr_->input.crops[blockShapeSize_ - 1][1];
+
+    uint32_t BSH=tdPtr_->input.blockShape[blockShapeSize_ - 2];
+    uint32_t BSW =  tdPtr_->input.blockShape[blockShapeSize_ - 1];
+
+    uint32_t H = tdPtr_->input.inShape[rank_ - 3];
+    uint32_t W = tdPtr_->input.inShape[rank_ - 2];
+    uint32_t C = tdPtr_->input.inShape[rank_ - 1];
+
+    uint32_t headTilesDim{0};
+    uint32_t tailTilesDim{0};
 
     constexpr static uint32_t BUFFER_NUM = 2;
     constexpr static uint32_t UB_BLOCK = Ops::Base::GetUbBlockSize();
@@ -262,7 +277,6 @@ private:
 
     }
 
-
     __aicore__ inline uint32_t getTileNumByIdx(uint32_t idx, uint32_t tileQueryNumsDimH,  uint32_t innerTileNumsDimH) {
         uint32_t modIdx = idx % tileQueryNumsDimH;
 
@@ -286,37 +300,110 @@ private:
 
     __aicore__ inline void DoCopyInAxisH(const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum, uint32_t idx)
     {
-        uint32_t cropHtop = tdPtr_->input.crops[blockShapeSize_ - 2][0];
-        uint32_t cropHbottom = tdPtr_->input.crops[blockShapeSize_ - 2][1];
-        uint32_t BSH=tdPtr_->input.blockShape[blockShapeSize_ - 2];
-        uint32_t H = tdPtr_->input.inShape[rank_ - 3];
-        uint32_t W = tdPtr_->input.inShape[rank_ - 2];
-        uint32_t ubFactorH = ubFactor;
         //内部循环矩阵 总索引矩阵减去头尾 / ubfactor 向上取整 ，应该放到init里面更好？
-        uint32_t headTilesDim = Ops::Base::CeilDiv(BSH - cropHtop, ubFactor);
-        uint32_t tailTilesDim = Ops::Base::CeilDiv(BSH - cropHbottom, ubFactor);
+        headTilesDim = Ops::Base::CeilDiv(BSH - cropHtop, ubFactor);
+        tailTilesDim = Ops::Base::CeilDiv(BSH - cropHbottom, ubFactor);
         innerTileNumsDimH = Ops::Base::CeilDiv(tileQueryNumsDimH - headTilesDim -  tailTilesDim), ubFactor);
         uint32_t curUbFactor = getTileNumByIdx(idx, tileQueryNumsDimH, innerTileNumsDimH);
-        Conver2InIndex(outIndex, inIndex);
+//        Conver2InIndex(outIndex, inIndex);
         DoCopyInAxisHForTile(src, outIndex, inIndex, curUbFactor);
     }
 
-    __aicore__ inline void DoCopyInAxisHForTile(const LocalTensor<T>& src, uint64_t* outIndex, const uint64_t* inIndex, uint32_t curUbFactor) {
-        //w方向有crop
-        int cropLeft = tdPtr_->input.crops[blockShapeSize_ - 1][0];
-        int cropRight = tdPtr_->input.crops[blockShapeSize_ - 1][1];
-        int BSW =  tdPtr_->input.blockShape[blockShapeSize_ - 1];
 
-        int strideH = curUbFactor
+    __aicore__ inline void DoCopyInAxisHForTile(const LocalTensor<T>& src, uint64_t* outIndex, const uint64_t* inIndex, uint32_t curUbFactor) {
+        uint64_t product = 1;
+        // N轴后的乘积
+        for (uint32_t i = 1; i < rank; i++) {
+            product *= tdPtr_->input.inShape[i];
+        }
+        uint32_t instrideBSW = product ;
+        uint32_t instrideBSH = instrideBSW * blockShape[blockShapeSize_ - 1];
+        // outw*outc
+        uint32_t outW = tdPtr_->input.outShape[outShape.size()-2];
+        uint32_t outC = tdPtr_->input.outShape[outShape.size()-1];
+
+        uint64_t inAddr = 0;
+
+        DataCopyExtParams copyInParams;
+        LoopModeParams loopParams;
+        // todo: 重复代码抽取
+        //  w方向有crop w方向上连续的长度 BSW-cropLeft
         if(cropLeft!=0) {
-            //处理左边边界 类似H方向计算 调用datacopyPad api接口
-            DoCopyInAxisHWithWCrop( src, outIndex, inIndex, BSW-cropLeft, BSW);
+            Conver2InIndex(outIndex, inIndex);
+            for (uint8_t i = 0; i < MAX_DIMS_NUM; i++) {
+                inAddr += inIndex[i] * inStride_[i];
+            }
+            //处理左边边界 类似H方向计算 调用datacopyPad api接口 H方向stride：HWC  curUbFactor
+            // 头和尾 srcStride dstStride
+            copyInParams.blockCount = BSW - cropLeft;
+            copyInParams.blockLen = C * sizeof(T);
+            copyInParams.srcStride = instrideBSW * sizeof(T) - C*sizeof(T);
+            copyInParams.dstStride = 0;
+            // 头和头
+            // 32对齐？
+            loopParams.loop1DstStride = outW * outC * sizeof(T);
+            loopParams.loop1SrcStride = instrideBSH * sizeof(T);
+            loopParams.loop1Size = curUbFactor;
+            loopParams.loop2Size = 1;
+
+
+            SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
+            DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
+            ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
+            //输出点在 w轴前进
             outIndex[rank - 2] += BSW - cropLeft;
         }
-        DoCopyInAxisHWithWNoCrop(src, outIndex, inIndex, BSW-cropLeft, curUbFactor);
+        // w方向上连续的长度 （W-左边-右边）*BSW
+//        DoCopyInAxisHWithWNoCrop(src, outIndex, inIndex, (W - Ops::Base::CeilDiv(BSW- cropLeft, BSW)-Ops::Base::CeilDiv(BSW- cropRight, BSW))*BSW, curUbFactor);
+        // 头和尾 srcStride dstStride
+        Conver2InIndex(outIndex, inIndex);
+        for (uint8_t i = 0; i < MAX_DIMS_NUM; i++) {
+            inAddr += inIndex[i] * inStride_[i];
+        }
+        copyInParams.blockCount = (W - Ops::Base::CeilDiv(BSW- cropLeft, BSW)-Ops::Base::CeilDiv(BSW- cropRight, BSW))*BSW;
+        copyInParams.blockLen = C * sizeof(T);
+        copyInParams.srcStride = instrideBSW * sizeof(T) - C*sizeof(T);
+        copyInParams.dstStride = 0;
+        // 头和头
+        // 32对齐？
+        loopParams.loop1DstStride = outW * outC * sizeof(T);
+        loopParams.loop1SrcStride = instrideBSH * sizeof(T);
+        loopParams.loop1Size = curUbFactor;
+        loopParams.loop2Size = 1;
+
+
+        SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
+        // src的偏移是不是要计算
+        DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
+        ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
+        //输出点在 w轴前进
+        outIndex[rank - 2] += (W - Ops::Base::CeilDiv(BSW- cropLeft, BSW)-Ops::Base::CeilDiv(BSW- cropRight, BSW))*BSW;
         if(cropRight!=0) {
+            Conver2InIndex(outIndex, inIndex);
+            for (uint8_t i = 0; i < MAX_DIMS_NUM; i++) {
+                inAddr += inIndex[i] * inStride_[i];
+            }
             //处理右边边界 类似H方向计算 调用datacopyPad api接口
-            DoCopyInAxisHWithWCrop(src, outIndex, inIndex, BSW-cropLeft, curUbFactor);
+//            DoCopyInAxisHWithWCrop(src, outIndex, inIndex, BSW-cropRight, curUbFactor);
+            copyInParams.blockCount = BSW-cropRight;
+            copyInParams.blockLen = C * sizeof(T);
+            copyInParams.srcStride = instrideBSW * sizeof(T) - C*sizeof(T);
+            copyInParams.dstStride = 0;
+            // 头和头
+            // 32对齐？
+            loopParams.loop1DstStride = outW * outC * sizeof(T);
+            loopParams.loop1SrcStride = instrideBSH * sizeof(T);
+            loopParams.loop1Size = curUbFactor;
+            loopParams.loop2Size = 1;
+
+
+            SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
+            DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
+            ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
+            // 尾轴处理完，h直接跳到下一个idx的位置。  瑞哥检视：h轴往前进位需要考虑。
+            outIndex[rank - 2] = 0;
+            outIndex[rank - 3] += curUbFactor;
+            // 进位 todo
         }
 
     }
