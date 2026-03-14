@@ -24,7 +24,7 @@ using namespace AscendC;
 using namespace GBAGradTPL;
 using namespace Ops::Base::ReduceOpTmpl;
 
-template <REDUCE_TPL_PARAM, uint32_t TemplateNum>
+template <REDUCE_TPL_PARAM, uint32_t TemplateNum, uint32_t GroupIdxDtype>
 __global__ __aicore__ void grouped_bias_add_grad(
     GM_ADDR grad_y, GM_ADDR group_idx, GM_ADDR grad_bias, GM_ADDR workspace, GM_ADDR tiling)
 {
@@ -57,5 +57,7 @@ __global__ __aicore__ void grouped_bias_add_grad(
         // GroupedBiasAddGradSplitR<DTYPE_Y_GRAD, PromoteType, DTYPE_GROUP_IDX> op(pipe);
         // op.Init(input_grad, group_idx, output_grad, workspace, &tilingData);
         // op.Process();
+    } else if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR)) {
+        //空tensor
     }
 }
