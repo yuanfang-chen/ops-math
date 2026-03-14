@@ -1,6 +1,6 @@
 # 环境部署
 
-基于本项目进行[算子调用](../invocation/quick_op_invocation.md)或[算子开发](../develop/aicore_develop_guide.md)之前，请您先参考下面步骤完成基础环境搭建。
+请您在学习QuickStart或各类教程操作之前，请先参考下面步骤完成基础环境搭建。
 
 注意本文提到的编译态和运行态含义如下，请按需安装：
 
@@ -63,7 +63,7 @@
 
 对于有昇腾设备的开发者，若您想快速搭建昇腾环境，可使用Docker镜像部署。
 
-> **说明：**镜像文件比较大，下载需要一定时间，请您耐心等待。
+> **说明**：镜像文件比较大，下载需要一定时间，请您耐心等待。
 
 1.**下载镜像**
 
@@ -176,7 +176,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git
 
 对于手动安装CANN场景，安装CANN包和下载源码后，还需额外安装python基础库依赖。
 
-```
+```bash
 # 安装根目录requirements.txt依赖
 pip3 install -r requirements.txt
 ```
