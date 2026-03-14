@@ -39,17 +39,18 @@ private:
     uint32_t ubFactor_{0};
     int32_t outputTileSize_{0};
     // tileQueryNums矩阵维度 totalcount/N',切H时用该矩阵来索引。
-    int32_t tileQueryNumsDimH{0};
+    int32_t tileQueryNumsDim{0};
     // 整块切分内部切分矩阵维度
-    int32_t innerTileNumsDimH{0};
+    int32_t innerTileNumsDim{0};
+
 
     uint32_t cropHtop = tdPtr_->input.crops[blockShapeSize_ - 2][0];
     uint32_t cropHbottom = tdPtr_->input.crops[blockShapeSize_ - 2][1];
     uint32_t cropLeft = tdPtr_->input.crops[blockShapeSize_ - 1][0];
     uint32_t cropRight = tdPtr_->input.crops[blockShapeSize_ - 1][1];
 
-    uint32_t BSH=tdPtr_->input.blockShape[blockShapeSize_ - 2];
-    uint32_t BSW =  tdPtr_->input.blockShape[blockShapeSize_ - 1];
+    uint32_t BSH = tdPtr_->input.blockShape[blockShapeSize_ - 2];
+    uint32_t BSW = tdPtr_->input.blockShape[blockShapeSize_ - 1];
 
     uint32_t H = tdPtr_->input.inShape[rank_ - 3];
     uint32_t W = tdPtr_->input.inShape[rank_ - 2];
@@ -276,25 +277,25 @@ private:
 
     }
 
-    __aicore__ inline uint32_t getTileNumByIdx(uint32_t idx, uint32_t tileQueryNumsDimH,  uint32_t innerTileNumsDimH) {
-        uint32_t modIdx = idx % tileQueryNumsDimH;
+    __aicore__ inline uint32_t getTileNumByIdx(uint32_t idx, uint32_t tileQueryNumsDim,  uint32_t innerTileNumsDim, uint32_t headLen, uint32_t tailLen, uint32_t ubRealFactorTotal) {
+        uint32_t modIdx = idx % tileQueryNumsDim;
 
         // 头部区域（索引0）
         if (modIdx < headTilesDim) {
-            return getTileNumByInnerModIdx(innerModIdx, BSH - cropHtop, ubFactor);  // 头部tile数量
+            return getTileNumByInnerModIdx(innerModIdx, headLen, ubFactor);  // 头部tile数量
         }
 
         // 尾部区域（最后一个索引）
-        if (modIdx >= tileQueryNumsDimH - tailTilesDim) {
-            return getTileNumByInnerModIdx(modIdx - (tileQueryNumsDimH - tailTilesDim), BSH - cropHbottom, ubFactor);  // 尾部tile数量
+        if (modIdx >= tileQueryNumsDim - tailTilesDim) {
+            return getTileNumByInnerModIdx(modIdx - (tileQueryNumsDim - tailTilesDim), tailLen, ubFactor);  // 尾部tile数量
         }
 
         // 中间区域
         uint32_t middleIdx = modIdx - headTilesDim;  // 减去头部
-        uint32_t innerModIdx = middleIdx % innerTileNumsDimH;
+        uint32_t innerModIdx = middleIdx % innerTileNumsDim;
 
         // 从innerTileNums数组中获取对应的值
-        return getTileNumByInnerModIdx(innerModIdx, BSH  ,ubFactor);
+        return getTileNumByInnerModIdx(innerModIdx, ubRealFactorTotal, ubFactor);
     }
 
     __aicore__ inline void DoCopyInAxisH(const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum, uint32_t idx)
@@ -302,8 +303,9 @@ private:
         //内部循环矩阵 总索引矩阵减去头尾 / ubfactor 向上取整 ，应该放到init里面更好？
         headTilesDim = Ops::Base::CeilDiv(BSH - cropHtop, ubFactor);
         tailTilesDim = Ops::Base::CeilDiv(BSH - cropHbottom, ubFactor);
-        innerTileNumsDimH = Ops::Base::CeilDiv(tileQueryNumsDimH - headTilesDim -  tailTilesDim), ubFactor);
-        uint32_t curUbFactor = getTileNumByIdx(idx, tileQueryNumsDimH, innerTileNumsDimH);
+        innerTileNumsDim = Ops::Base::CeilDiv(tileQueryNumsDim - headTilesDim -  tailTilesDim), ubFactor);
+
+        uint32_t curUbFactor = getTileNumByIdx(idx, tileQueryNumsDim, innerTileNumsDim, BSH - cropHtop, BSH - cropHbottom, BSH);
 //        Conver2InIndex(outIndex, inIndex);
         DoCopyInAxisHForTile(src, outIndex, inIndex, curUbFactor);
     }
