@@ -947,7 +947,7 @@ void ComputeWorkSpace(gert::TilingContext *context, topkV2DataInfo::SortTileInfo
     return;
 }
 
-void GetRadixSortMoreCore(gert::TilingContext *context, topkV2DataInfo::SortTileInfo &sortTileInfo)
+ge::graphStatus GetRadixSortMoreCore(gert::TilingContext *context, topkV2DataInfo::SortTileInfo &sortTileInfo)
 {
     sortTileInfo.ubSize = sortTileInfo.ubSize - topkV2DataInfo::SIMT_UB;
     uint32_t tileData = ComputeTileData(sortTileInfo);
@@ -987,23 +987,23 @@ void GetRadixSortMoreCore(gert::TilingContext *context, topkV2DataInfo::SortTile
 
     // 取前k个结果相关流程的tile计算
     uint32_t avilableUbSize = (sortTileInfo.ubSize - 1) / topkV2DataInfo::AGLIN_FACTOR * topkV2DataInfo::AGLIN_FACTOR;
-    // OP_CHECK_IF(avilableUbSize == 0, 
-    //     OP_LOGE("TopKV2", "sortAndTopK Tiling avilableUbSize is zero"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(avilableUbSize == 0, 
+        OP_LOGE("TopKV2", "sortAndTopK Tiling avilableUbSize is zero"), return ge::GRAPH_FAILED);
     auto dataType = context->GetInputDesc(0)->GetDataType();
     auto indicesDType = context->GetOutputDesc(1)->GetDataType();
     uint32_t xDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(dataType)->second);
     uint32_t indexToDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(indicesDType)->second);
     uint32_t kGetDtypeSize = std::max(xDtypeSize, indexToDtypeSize);
     sortTileInfo.tileDataSize = avilableUbSize / kGetDtypeSize;
-    uint32_t totalTileNum = sortTileInfo.topKRealValue / int64_t(sortTileInfo.tileDataSize);
+    uint32_t totalTileNum = (sortTileInfo.topKRealValue + sortTileInfo.tileDataSize - 1) / sortTileInfo.tileDataSize;
     sortTileInfo.blockTileNum = totalTileNum / sortTileInfo.maxCoreNum;
     sortTileInfo.tailTileNum = totalTileNum % sortTileInfo.maxCoreNum;
-    // OP_CHECK_IF(sortTileInfo.blockTileNum  == 0 && sortTileInfo.tailTileNum  == 0, 
-    //     OP_LOGE("TopKV2", "sortAndTopK blockTileNum & tailTileNum is wrong!"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(sortTileInfo.blockTileNum  == 0 && sortTileInfo.tailTileNum  == 0, 
+        OP_LOGE("TopKV2", "sortAndTopK blockTileNum & tailTileNum is wrong!"), return ge::GRAPH_FAILED);
 
     ComputeWorkSpace(context, sortTileInfo);
     context->SetScheduleMode(1);
-    return;
+    return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus CheckInputAndOutput(gert::TilingContext *context, topkV2DataInfo::SortTileInfo &sortTileInfo)
@@ -1200,7 +1200,6 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
             ubSizePlatForm);
         TileModeSmallSize(unsortedDimNum, maxCoreNum, lastAxisNum, topkTilingData, topkTileInfo, nowTileSizeTmp);
     } else if (lastAxisNum > topkV2DataInfo::SORT_AND_TOP_K_THRESHOLD) {
-        // todo 缺少sort后，topk部分的tiling计算过程
         topkV2DataInfo::SortTileInfo sortTileInfo;
         OP_CHECK_IF(SortCheckParams(context, sortTileInfo) != ge::GRAPH_SUCCESS,
             OP_LOGE(context->GetNodeName(), "sort and topk check params failed"), return ge::GRAPH_FAILED);
@@ -1208,7 +1207,8 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         sortTileInfo.isDescend = static_cast<bool>(isLargest);
         sortTileInfo.isInt32 = static_cast<uint32_t>(isInInt32Range);
         sortTileInfo.topKRealValue = outLastAxisNum;
-        GetRadixSortMoreCore(context, sortTileInfo);
+        OP_CHECK_IF(GetRadixSortMoreCore(context, sortTileInfo) != ge::GRAPH_SUCCESS,
+            OP_LOGE(context->GetNodeName(), "Get RadixSortMoreCore tiling failed"), return ge::GRAPH_FAILED);
         topkTilingData.set_modeType(topkV2DataInfo::SORT_AND_TOP_K_MODE);
         context->SetTilingKey(dataTypeKey);
         context->SetBlockDim(sortTileInfo.coreNumNeed);
