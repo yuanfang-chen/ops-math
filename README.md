@@ -25,7 +25,7 @@ ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture fo
 1. [环境部署](docs/zh/install/quick_install.md)：介绍基础环境搭建，包括软件包和三方依赖的获取和安装、源码下载等。
    
     >  **说明**：本步骤是QuickStart和各类教程的操作前提，请先完成基础环境搭建。
-2. [QuickStart](docs/QUICKSTART.md)：提供快速上手本项目能力的指南，包括编译部署、算子调用/开发/调试等核心能力。
+2. [QuickStart](docs/QUICKSTART.md)：提供快速上手项目能力的指南，包括编译部署、算子调用/开发/调试等核心操作。
 
 ## 📖学习教程
 
