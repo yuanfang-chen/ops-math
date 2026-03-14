@@ -156,6 +156,17 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::GetShapeAttrsInfo()
 
 ge::graphStatus GroupedBiasAddGradTilingArch35::DetermineMode()
 {
+    //空tensor场景，dimGB_或dimH_为0，无需计算
+    if (dimGB_ == 0 || dimH_ == 0) {
+        tilingMode_ = GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR;
+        OP_LOGD(context_, "Tiling mode: EMPTY_TENSOR (dimGB_=%ld, dimH_=%ld)", dimGB_, dimH_);
+        OP_CHECK_IF(
+            (dimG_ == 0),
+            OP_LOGE(context_->GetNodeName(), "EMPTY_TENSOR the shape size of group_idx can not be 0."),
+            return ge::GRAPH_FAILED);
+        return ge::GRAPH_SUCCESS;
+    }
+
     // 2D case: determine by H split count
     auto computeTypeSize = ge::GetSizeByDataType(gradYDtype_);
     int64_t hBlockCount = Ops::Base::CeilDiv(dimH_ * computeTypeSize, cacheLineSize_);
@@ -235,7 +246,12 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutHTiling()
     int64_t groupedIdxSize = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
 
     // output空间: 主核分到的最大长度 * sizeof(float), 32B对齐 (按float计算)
+    // 限制不超过 MAX_OUT_SIZE(16KB)
     int64_t outputSize = AlignUp(hPerBlock * blockFactor * static_cast<int64_t>(sizeof(float)), ALIGN_32_BYTE);
+    outputSize = outputSize < MAX_OUT_SIZE ? outputSize : MAX_OUT_SIZE;
+
+    // 计算最大输出元素数 (按float计算)
+    int64_t maxOutputElements = MAX_OUT_SIZE / static_cast<int64_t>(sizeof(float));
 
     // 剩余UB空间用于输入数据，开double buffer
     int64_t useUbSize = (availableUb - groupedIdxSize - outputSize) / BUFFER_NUM_ARCH35;
@@ -252,6 +268,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutHTiling()
     cutHTilingData_.useUbSize = useUbSize;
     cutHTilingData_.groupedIdxSize = groupedIdxSize;
     cutHTilingData_.outputSize = outputSize;
+    cutHTilingData_.maxOutputElements = maxOutputElements;
     cutHTilingData_.useTempBuf = TEMP_BUF_SIZE;
     cutHTilingData_.groupIdxType = static_cast<bool>(groupIdxType_);
 
@@ -293,8 +310,13 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutGTiling()
     int64_t groupedIdxSize = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
 
     // output空间
+    // 限制不超过 MAX_OUT_SIZE (16KB)
     int64_t maxHBlocks = std::min(blockFactor, cutHDim);
     int64_t outputSize = AlignUp(maxHBlocks * hPerBlock * sizeof(float), ALIGN_32_BYTE);
+    outputSize = outputSize < MAX_OUT_SIZE ? outputSize : MAX_OUT_SIZE;
+
+    // 计算最大输出元素数 (按float计算)
+    int64_t maxOutputElements = MAX_OUT_SIZE / static_cast<int64_t>(sizeof(float));
 
     // 剩余UB空间用于输入数据，开double buffer
     int64_t useUbSize = (availableUb - groupedIdxSize - outputSize) / BUFFER_NUM_ARCH35;
@@ -320,6 +342,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutGTiling()
     cutGTilingData_.useUbSize = useUbSize;
     cutGTilingData_.groupedIdxSize = groupedIdxSize;
     cutGTilingData_.outputSize = outputSize;
+    cutGTilingData_.maxOutputElements = maxOutputElements;
     cutGTilingData_.useTempBuf = TEMP_BUF_SIZE;
 
     OP_LOGD(
@@ -385,6 +408,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
         tilingData->useUbSize = cutHTilingData_.useUbSize;
         tilingData->groupedIdxSize = cutHTilingData_.groupedIdxSize;
         tilingData->outputSize = cutHTilingData_.outputSize;
+        tilingData->maxOutputElements = cutHTilingData_.maxOutputElements;
         tilingData->groupIdxType = cutHTilingData_.groupIdxType;
         tilingData->useTempBuf = cutHTilingData_.useTempBuf;
     } else if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::CUT_G_MODE) {
@@ -401,6 +425,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
         tilingData->useUbSize = cutGTilingData_.useUbSize;
         tilingData->groupedIdxSize = cutGTilingData_.groupedIdxSize;
         tilingData->outputSize = cutGTilingData_.outputSize;
+        tilingData->maxOutputElements = cutGTilingData_.maxOutputElements;
         tilingData->groupIdxType = cutGTilingData_.groupIdxType;
         tilingData->useTempBuf = cutGTilingData_.useTempBuf;
     }
@@ -413,7 +438,9 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
 uint64_t GroupedBiasAddGradTilingArch35::GetTilingKey() const
 {
     uint32_t templateNum = static_cast<uint32_t>(tilingMode_);
-    uint64_t tilingKey = GET_TPL_TILING_KEY(0, 0, 0, templateNum);
+    // GroupIdxDtype: 0 = int32, 1 = int64
+    uint32_t groupIdxDtypeVal = (groupIdxDtype_ == ge::DT_INT64) ? 1 : 0;
+    uint64_t tilingKey = GET_TPL_TILING_KEY(0, 0, 0, templateNum, groupIdxDtypeVal);
     return tilingKey;
 }
 
@@ -431,7 +458,7 @@ void GroupedBiasAddGradTilingArch35::PrintTilingInfo() const
         OP_LOGI(context_, "groupedIdxSize %ld", cutHTilingData_.groupedIdxSize);
         OP_LOGI(context_, "outputSize %ld", cutHTilingData_.outputSize);
         OP_LOGI(context_, "groupIdxType %d", cutHTilingData_.groupIdxType);
-        OP_LOGI(context_, "useTempBuf %d", cutHTilingData_.useTempBuf);
+        OP_LOGI(context_, "useTempBuf %ld", cutHTilingData_.useTempBuf);
     } else if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::CUT_G_MODE) {
         OP_LOGI(context_, "cutGDim %ld", cutGTilingData_.cutGDim);
         OP_LOGI(context_, "cutHDim %ld", cutGTilingData_.cutHDim);
@@ -445,7 +472,7 @@ void GroupedBiasAddGradTilingArch35::PrintTilingInfo() const
         OP_LOGI(context_, "groupedIdxSize %ld", cutGTilingData_.groupedIdxSize);
         OP_LOGI(context_, "outputSize %ld", cutGTilingData_.outputSize);
         OP_LOGI(context_, "groupIdxType %d", cutGTilingData_.groupIdxType);
-        OP_LOGI(context_, "useTempBuf %d", cutHTilingData_.useTempBuf);
+        OP_LOGI(context_, "useTempBuf %ld", cutHTilingData_.useTempBuf);
     }
 }
 
