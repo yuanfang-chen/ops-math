@@ -4,7 +4,7 @@
 
 本指南旨在帮助您快速上手CANN和`ops-math`算子仓的使用。为方便快速了解算子开发全流程，将以**AddExample**算子为实践对象，其源文件位于`ops-math/examples/add_example`，具体操作流程如下：
 
-1. **[环境部署](zh/install/quick_install.md)**：参考环境部署章节完成软件包安装和源码下载，此处不赘述。**推荐WebIDE或Docker环境**，安装操作简单。
+1. **[环境部署](zh/install/quick_install.md)**：完成软件包安装和源码下载，此处不再赘述。快速入门场景下，**推荐WebIDE或Docker环境**，安装操作简单。
 
    > **说明**：当前WebIDE或Docker环境默认最新商发版CANN包；如需体验master分支最新能力，可手动安装CANN包，注意软件与源码版本配套。
    
