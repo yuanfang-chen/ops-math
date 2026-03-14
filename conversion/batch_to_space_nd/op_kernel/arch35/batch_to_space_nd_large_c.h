@@ -29,7 +29,7 @@ private:
     const B2SNDLargeCTilingData* tdPtr_ = nullptr;
     GlobalTensor<T> inputGm_;
     GlobalTensor<T> outputGm_;
-    TBuf<TPosition::VECCALC> inQueue_;
+    Tque<TPosition::VECCALC> inQueue_;
 
     uint32_t blockIdx_{0};
     uint32_t rank_{0};
@@ -399,8 +399,10 @@ private:
             SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
             DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
             ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
-            //尾轴处理完，h直接跳到下一个idx的位置。
+            // 尾轴处理完，h直接跳到下一个idx的位置。  瑞哥检视：h轴往前进位需要考虑。
+            outIndex[rank - 2] = 0;
             outIndex[rank - 3] += curUbFactor;
+            // 进位 todo
         }
 
     }
