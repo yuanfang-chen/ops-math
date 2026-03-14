@@ -36,7 +36,7 @@ static constexpr uint64_t BUFFER_NUM = 2;
 static constexpr uint64_t EXIST_NODE_NUM = 3;
 static constexpr uint64_t CORE_ALIGN_SIZE =256;
 static constexpr uint64_t REGBASE_CCEC_CACHE_SIZE = 8 * 1024;
-static constexpr uint32_t RIGHT_SHIFT_NUM = 32
+static constexpr uint32_t RIGHT_SHIFT_NUM = 32;
 
 // ========== 仅需配置校验规则+特定字段回调函数 ==========
 OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
