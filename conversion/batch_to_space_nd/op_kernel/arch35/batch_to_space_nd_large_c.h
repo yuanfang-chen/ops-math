@@ -326,6 +326,7 @@ private:
 
         DataCopyExtParams copyInParams;
         LoopModeParams loopParams;
+        // todo: 重复代码抽取
         //  w方向有crop w方向上连续的长度 BSW-cropLeft
         if(cropLeft!=0) {
             Conver2InIndex(outIndex, inIndex);
