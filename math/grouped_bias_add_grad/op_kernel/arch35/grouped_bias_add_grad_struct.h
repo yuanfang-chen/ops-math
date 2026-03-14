@@ -38,6 +38,7 @@ struct GroupedBiasAddGradCutHTilingData {
     int64_t useUbSize;       // 可用UB空间大小（每个buffer）
     int64_t groupedIdxSize;  // group_idx空间大小[G]，32B对齐
     int64_t outputSize;      // output空间大小[G,H]，32B对齐
+    int64_t maxOutputElements;
     int64_t useTempBuf;
     bool groupIdxType;       // 是否需要cumsum（由groupIdxType属性决定）
 };
@@ -62,6 +63,7 @@ struct GroupedBiasAddGradCutGTilingData {
     int64_t useUbSize;           // 可用UB空间大小（每个buffer）
     int64_t groupedIdxSize;      // group_idx空间大小，32B对齐
     int64_t outputSize;          // output空间大小，32B对齐
+    int64_t maxOutputElements;
     int64_t useTempBuf;
     bool groupIdxType;           // 是否需要cumsum（由groupIdxType属性决定）
 };
@@ -81,5 +83,6 @@ enum class GroupedBiasAddGradTilingModeArch35 : uint32_t
     IS_REDUCE_T = 0, // 3D input, use reduceSum template (not implemented yet)
     CUT_H_MODE = 1,  // 2D input, coreNum > 32, split H axis
     CUT_G_MODE = 2,  // 2D input, coreNum <= 32, split G * H blocks
+    EMPTY_TENSOR = 3,
 };
 #endif // GROUPED_BIAS_ADD_GRAD_STRUCT_H
