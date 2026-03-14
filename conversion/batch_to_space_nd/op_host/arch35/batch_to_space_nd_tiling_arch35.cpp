@@ -9,11 +9,13 @@
  */
 
 #include <vector>
+#include <sstream>
 #include "register/op_impl_registry.h"
 #include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_data.h"
 #include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_key.h"
 #include "platform/platform_ascendc.h"
-#include "util/platform_util.h"
+#include "op_host/util/platform_util.h"
+#include "op_host/util/math_util.h"
 #include "op_host/util/const_util.h"
 
 namespace optiling {
@@ -54,6 +56,7 @@ private:
     int32_t ubBlockElements_{0};
     int32_t cacheLineElements_{0};
     uint32_t vRegSize_{0};
+    uint32_t simtMaxThreads_{0};
 
     // tiling key param
     uint8_t mode_;
@@ -62,6 +65,7 @@ private:
     // 输入参数
     int32_t dSize_{0};
     int64_t xShapeSize_{0};
+    int64_t yShapeSize_{0};
     size_t originBlockShapeDim_{0};
     B2SNDInput originInput_;
     B2SNDInput mergedInput_;
@@ -130,8 +134,37 @@ ge::graphStatus BatchToSpaceNDTiling::DoTiling()
     return ge::GRAPH_SUCCESS;
 }
 
+template <typename T>
+static ge::AscendString ArrayToString(const T* v, size_t size)
+{
+    std::ostringstream oss;
+    oss << "[";
+    if (size > 0) {
+        for (size_t i = 0; i < size - 1; ++i) {
+            oss << v[i] << ", ";
+        }
+        oss << v[size - 1];
+    }
+    oss << "]";
+    return ge::AscendString((oss.str()).c_str());
+}
+
 void BatchToSpaceNDTiling::ShowBaseTilingData()
-{}
+{
+    // 输入信息
+    OP_LOGI(
+        context_, "input: x_shape: %s, block_shape: %s, crops: %s, y_shape: %s",
+        ArrayToString(mergedInput_.inShape, mergedInput_.rank),
+        ArrayToString(mergedInput_.blockShape, mergedInput_.rank * 2),
+        ArrayToString(mergedInput_.crops, (mergedInput_.rank - 2) * 2),
+        ArrayToString(mergedInput_.outShape, mergedInput_.rank));
+    // soc 信息
+    OP_LOGI(
+        context_, "soc info: ubSize %lu, coreNum %u, cacheLineSize %lu, ubBlockSize %lu, simtMaxThreads %lu", ubSize_,
+        coreNum_, cacheLineSize_, ubBlockSize_, simtMaxThreads_);
+    // 中间计算结果
+    OP_LOGI(context_, "middle data: realCoreNum_ %lu", realCoreNum_);
+}
 
 void BatchToSpaceNDTiling::ShowLargeCTilingData()
 {
@@ -222,6 +255,7 @@ ge::graphStatus BatchToSpaceNDTiling::CheckBlockShape()
             context_, "input batch dimension (%ld) not divisible by product of block size (%ld)", batch, block_size),
         return ge::GRAPH_FAILED);
     originInput_.outShape[0] = batch / block_size;
+    yShapeSize_ = originInput_.outShape[0];
     return ge::GRAPH_SUCCESS;
 }
 
@@ -281,11 +315,14 @@ ge::graphStatus BatchToSpaceNDTiling::CheckY()
         OP_CHECK_IF(
             cropedShape < crops, OP_LOGE(context_, "the croped shape must be non-negative"), return ge::GRAPH_FAILED);
         originInput_.outShape[i] = cropedShape - crops;
+        // 比x shape size 小，不会溢出
+        yShapeSize_ *= originInput_.outShape[i];
     }
 
     // remain shape
     for (; i < originInput_.rank; ++i) {
         originInput_.outShape[i] = originInput_.inShape[i];
+        yShapeSize_ *= originInput_.outShape[i];
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -431,6 +468,8 @@ ge::graphStatus BatchToSpaceNDTiling::GetSocInfo()
     OP_CHECK_IF((ubBlockSize_ == 0U), OP_LOGE(context_, "Failed to get ub block size."), return ge::GRAPH_FAILED);
     vRegSize_ = Ops::Base::GetVRegSize(context_);
     OP_CHECK_IF((vRegSize_ == 0U), OP_LOGE(context_, "Failed to get vector register size."), return ge::GRAPH_FAILED);
+    simtMaxThreads_ = Ops::Base::GetSimtMaxThreadNum(context_);
+    OP_CHECK_IF((simtMaxThreads_ == 0U), OP_LOGE(context_, "Failed to get simt thread num."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
