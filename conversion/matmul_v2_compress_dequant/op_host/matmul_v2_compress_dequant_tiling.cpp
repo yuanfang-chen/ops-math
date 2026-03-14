@@ -18,6 +18,8 @@
 #include "log/log.h"
 #include <algorithm>
 #include <cmath>
+#include "pp_matmul_default.h"
+#include "pp_matmul_info.h"
 
 namespace optiling {
 namespace {
@@ -60,181 +62,21 @@ constexpr size_t INPUT_IDX_BIAS = 4;
 // ============================================================
 // Utility functions
 // ============================================================
-inline uint32_t CeilDivU32(uint32_t a, uint32_t b)
+
+
+inline uint32_t CeilDivU32(uint32_t dividend, uint32_t divisor)
 {
-    if (b == 0) {
-        return a;
+    if (divisor == 0 || dividend + divisor - 1 < dividend) {
+        return dividend;
     }
-    return (a + b - 1) / b;
+    return (dividend + divisor - 1) / divisor;
 }
 
-inline uint32_t RoundUpU32(uint32_t num, uint32_t rnd)
-{
-    if (rnd == 0 || num + rnd - 1 < num) {
-        return num;
-    }
-    return (num + rnd - 1) / rnd * rnd;
-}
 
-// ============================================================
-// Cost function – evaluates data-movement cost for a given (m0, n0) tile
-// Ported from CostFunc in common_tiling.h
-// ============================================================
-float ComputeTileCost(uint32_t coreNum, uint64_t l2Size,
-                             uint32_t batchSize, uint32_t m, uint32_t k, uint32_t n,
-                             uint32_t m0, uint32_t n0)
-{
-    uint32_t mLoop = CeilDivU32(m, m0);
-    uint32_t nLoop = CeilDivU32(n, n0);
-    if (mLoop == 0 || nLoop == 0) {
-        return 1.0f;
-    }
-
-    uint32_t coreNeed = batchSize * mLoop * nLoop;
-    uint32_t blockDim = std::min(coreNeed, coreNum);
-    uint32_t mOnce = (blockDim < nLoop) ? m0 : (blockDim / nLoop * m0);
-    uint32_t nOnce = (blockDim < nLoop) ? (coreNum * n0) : n;
-
-    float aCoef = 1.0f;
-    float bCoef = 1.0f;
-    if (static_cast<uint64_t>(mOnce) * k * FP16_BYTE_SIZE > l2Size) {
-        aCoef = L2_BW_RATIO;
-    }
-    if (static_cast<uint64_t>(nOnce) * k * FP16_BYTE_SIZE > l2Size) {
-        bCoef = L2_BW_RATIO;
-    }
-    return 1.0f / (aCoef * static_cast<float>(n0)) +
-           1.0f / (bCoef * static_cast<float>(m0));
-}
-
-// ============================================================
-// FindOptimalBaseShape – search m0/n0 that minimises the cost function
-// Ported from TilingFunc<PRI_FLAG> in common_tiling.h
-// ============================================================
-void FindOptimalBaseShape(uint32_t coreNum, uint64_t l0cSize, uint64_t l2Size,
-                                 uint32_t batchSize, uint32_t m, uint32_t k, uint32_t n,
-                                 bool isCompress, uint32_t tilingNVal,
-                                 uint32_t &bestM0, uint32_t &bestN0)
-{
-    float costMin = 1.0f;
-    float axes0Max = static_cast<float>(AXES_ALIGN_SIZE) / INT8_DTYPE_SIZE / 2.0f;
-
-    bool priFlag = (m >= n);
-    uint32_t priAxes = priFlag ? m : n;
-    uint32_t secAxes = priFlag ? n : m;
-    priAxes = RoundUpU32(priAxes, BLOCK_SIZE_16);
-
-    uint32_t secCeil = CeilDivU32(secAxes, BLOCK_SIZE_16);
-    uint32_t roundBase = (secCeil == 0) ? BLOCK_SIZE_16 :
-        static_cast<uint32_t>(pow(2.0, ceil(log(static_cast<double>(secCeil))))) * BLOCK_SIZE_16;
-    if (roundBase == 0) {
-        roundBase = BLOCK_SIZE_16;
-    }
-    secAxes = RoundUpU32(secAxes, roundBase);
-
-    uint32_t n0TilingInit;
-    uint32_t n0TilingLimit;
-    uint32_t targetN = priFlag ? n : m;
-    if (isCompress) {
-        n0TilingInit = (tilingNVal * BLOCK_SIZE_16 > targetN)
-                           ? RoundUpU32(targetN, BLOCK_SIZE_16)
-                           : tilingNVal * BLOCK_SIZE_16;
-        n0TilingLimit = std::min(tilingNVal * BLOCK_SIZE_16, AXES_ALIGN_SIZE_INT8);
-    } else {
-        n0TilingInit = BLOCK_SIZE_16;
-        n0TilingLimit = AXES_ALIGN_SIZE_INT8;
-    }
-
-    uint32_t priAxes0Init = priFlag ? BLOCK_SIZE_16 : n0TilingInit;
-    uint32_t secAxes0Init = priFlag ? n0TilingInit : BLOCK_SIZE_16;
-
-    bestM0 = BLOCK_SIZE_16;
-    bestN0 = BLOCK_SIZE_16;
-
-    for (uint32_t p0 = priAxes0Init; p0 <= priAxes && p0 <= static_cast<uint32_t>(axes0Max);
-         p0 *= BASE_BLOCK_STEP) {
-        for (uint32_t s0 = secAxes0Init; s0 <= secAxes && s0 <= static_cast<uint32_t>(axes0Max);
-             s0 *= BASE_BLOCK_STEP) {
-            uint32_t basicBlockSize = p0 * s0 * FP32_BYTE_SIZE;
-            if (basicBlockSize > l0cSize) {
-                continue;
-            }
-            bool exceedLimit = (priFlag && s0 > n0TilingLimit) ||
-                               (!priFlag && p0 > n0TilingLimit);
-            if (exceedLimit) {
-                continue;
-            }
-
-            uint32_t curM0 = priFlag ? p0 : s0;
-            uint32_t curN0 = priFlag ? s0 : p0;
-            float cost = ComputeTileCost(coreNum, l2Size, batchSize, m, k, n, curM0, curN0);
-            if (cost < costMin) {
-                costMin = cost;
-                bestM0 = curM0;
-                bestN0 = curN0;
-            }
-        }
-    }
-}
-
-// ============================================================
-// Swizzle parameter computation
-// Ported from GetSwizzlParam in pp_matmul_i8_nz_tiling.cpp
-// ============================================================
-void ComputeSwizzlParam(uint32_t blockDim, uint32_t m, uint32_t k, uint32_t n,
-                                uint32_t m0, uint32_t n0,
-                                uint32_t &swizzlDirect, uint32_t &swizzlCount)
-{
-    swizzlDirect = 0;
-    swizzlCount = 1;
-    float mincost = static_cast<float>(m) * static_cast<float>(k) +
-                    static_cast<float>(k) * static_cast<float>(n);
-    float fm0 = static_cast<float>(m0);
-    float fn0 = static_cast<float>(n0);
-    float fm = static_cast<float>(m);
-    float fn = static_cast<float>(n);
-
-    for (uint32_t i = 1; i <= blockDim; ++i) {
-        uint32_t c = (blockDim + i - 1) / i;
-        float cost;
-        if (static_cast<float>(i) * fn0 + fm < fm0 * static_cast<float>(c) + fn) {
-            swizzlDirect = 1;
-            cost = fn0 * static_cast<float>(i) + fm0 * static_cast<float>(c);
-            if (cost <= mincost) {
-                mincost = cost;
-                swizzlCount = i;
-            }
-        } else {
-            swizzlDirect = 0;
-            cost = fm0 * static_cast<float>(i) + fn0 * static_cast<float>(c);
-            if (cost < mincost) {
-                mincost = cost;
-                swizzlCount = i;
-            }
-        }
-    }
-}
-
-// ============================================================
-// TilingKey encoding
-// Bit layout: [swizzlDirect | transA | transB | isInt8 | biasFlag | splitK]
-// ============================================================
-uint32_t ComputeTilingKey(uint32_t swizzlDirect, bool transA, bool transB,
-                                 bool isInt8, bool biasFlag, uint32_t splitK)
-{
-    uint32_t key = swizzlDirect;
-    key = (key << 1) + static_cast<uint32_t>(transA);
-    key = (key << 1) + static_cast<uint32_t>(transB);
-    key = (key << 1) + static_cast<uint32_t>(isInt8);
-    key = (key << 1) + static_cast<uint32_t>(biasFlag);
-    key = (key << 1) + splitK;
-    return key;
-}
-
-// ============================================================
-// Compute k0 and compressOverlapN
-// Ported from PpTilingData310P::End
-// ============================================================
+// // ============================================================
+// // Compute k0 and compressOverlapN
+// // Ported from PpTilingData310P::End
+// // ============================================================
 uint32_t ComputeK0(uint32_t m0, uint32_t n0, uint32_t n,
                            bool isCompress, uint32_t tilingKVal, uint32_t tilingNVal,
                            uint32_t &compressOverlapN)
@@ -271,8 +113,7 @@ uint32_t ComputeK0(uint32_t m0, uint32_t n0, uint32_t n,
 // Extract M, K, N, batchSize from TilingContext
 // Handles both ND shapes (2D: [M, K]) and NZ shapes (4D)
 // ============================================================
-ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, bool transA,
-                                         uint32_t &batchSize, uint32_t &m, uint32_t &k, uint32_t &n,
+ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, uint32_t &batchSize, uint32_t &m, uint32_t &k, uint32_t &n,
                                          const int64_t *compressInfoData, size_t compressInfoCount)
 {
     const auto *x1ShapePtr = context->GetInputShape(INPUT_IDX_X1);
@@ -280,49 +121,12 @@ ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, bool trans
         OP_LOGE("MatMulV2CompressDequant", "x1 shape is nullptr.");
         return ge::GRAPH_FAILED;
     }
-    const auto &x1Shape = x1ShapePtr->GetStorageShape();
+    const auto &x1Shape = x1ShapePtr->GetOriginShape();
 
-    size_t x1Ndim = x1Shape.GetDimNum();
-
-    if (x1Ndim == 2) {
-        if (!transA) {
-            m = static_cast<uint32_t>(x1Shape.GetDim(0));
-            k = static_cast<uint32_t>(x1Shape.GetDim(1));
-        } else {
-            k = static_cast<uint32_t>(x1Shape.GetDim(0));
-            m = static_cast<uint32_t>(x1Shape.GetDim(1));
-        }
-        batchSize = 1;
-    } else if (x1Ndim >= 4) {
-        int64_t dLast  = x1Shape.GetDim(x1Ndim - 1);
-        int64_t dPrev  = x1Shape.GetDim(x1Ndim - 2);
-        int64_t dBlk1  = x1Shape.GetDim(x1Ndim - 3);
-        int64_t dBlk0  = x1Shape.GetDim(x1Ndim - 4);
-
-        if (!transA) {
-            m = static_cast<uint32_t>(dBlk1 * dPrev);
-            k = static_cast<uint32_t>(dBlk0 * dLast);
-        } else {
-            m = static_cast<uint32_t>(dBlk0 * dLast);
-            k = static_cast<uint32_t>(dBlk1 * dPrev);
-        }
-        batchSize = 1;
-        for (size_t i = 0; i + 4 < x1Ndim; ++i) {
-            batchSize *= static_cast<uint32_t>(x1Shape.GetDim(i));
-        }
-    } else if (x1Ndim == 3) {
-        batchSize = static_cast<uint32_t>(x1Shape.GetDim(0));
-        if (!transA) {
-            m = static_cast<uint32_t>(x1Shape.GetDim(1));
-            k = static_cast<uint32_t>(x1Shape.GetDim(2));
-        } else {
-            k = static_cast<uint32_t>(x1Shape.GetDim(1));
-            m = static_cast<uint32_t>(x1Shape.GetDim(2));
-        }
-    } else {
-        OP_LOGE("MatMulV2CompressDequant", "Unsupported x1 ndim=%zu.", x1Ndim);
-        return ge::GRAPH_FAILED;
-    }
+    m = static_cast<uint32_t>(x1Shape.GetDim(0));
+    k = static_cast<uint32_t>(x1Shape.GetDim(1));
+    // 输入是个2维
+    batchSize = 1;
 
     n = 0;
     if (compressInfoCount > CI_IDX_N && compressInfoData != nullptr) {
@@ -351,47 +155,91 @@ ge::graphStatus ExtractMatmulDims(const gert::TilingContext *context, bool trans
 
 }  // namespace
 
+
+static ge::graphStatus TbmmEinsumTilingFunc(gert::TilingContext* context, 
+    uint32_t &batchSize, uint32_t &m, uint32_t &k, uint32_t &n,
+    uint32_t& tilingK, uint32_t& tilingN)
+{
+    if (context == nullptr) {
+        OP_LOGE("MatMulV2CompressDequant", "context is null.");
+        return ge::GRAPH_FAILED;
+    }
+    auto compileInfo = reinterpret_cast<const MatmulV2CompressDequantCompileInfo *>(context->GetCompileInfo());
+    uint32_t coreNum = static_cast<uint32_t>(compileInfo->aivNum);
+
+    size_t sysWorkspaceSize = static_cast<size_t>(24 * 1024 * 1024);  // 24M same as ppmatmul tiling
+    size_t* currentWorkSpace = context->GetWorkspaceSizes(1);
+    currentWorkSpace[0] = sysWorkspaceSize;
+    OP_LOGI(context->GetNodeName(), "TbmmEinsum Tiling start.");
+
+    optiling::pp_matmul::PpMatMulDefault tbmmEinsumTiling(context);
+    auto inputDType = context->GetInputDesc(0)->GetDataType();
+
+    tbmmEinsumTiling.matMulInfo_.isInt8 = (inputDType == ge::DT_INT8);
+    tbmmEinsumTiling.matMulInfo_.inDtype = ge::GetSizeByDataType(inputDType);
+    OP_LOGI(context->GetNodeName(), "matMulInfo_.isInt8 %d \n", tbmmEinsumTiling.matMulInfo_.isInt8);
+    (void)tbmmEinsumTiling.GetHardwareInfo();
+
+    // 设置一个m, k, n
+    tbmmEinsumTiling.matMulInfo_.m = m;
+    tbmmEinsumTiling.matMulInfo_.k = k;
+    tbmmEinsumTiling.matMulInfo_.n = n;
+    tbmmEinsumTiling.matMulInfo_.batchSize = batchSize;
+    (void)tbmmEinsumTiling.GetMatMulTilingData();
+    (void)tbmmEinsumTiling.PrintTiling();
+
+    uint32_t compressOverlapN = 0;
+    (void)ComputeK0(tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.m0, 
+    tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.n0,
+    tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.n, true, tilingK, tilingN, compressOverlapN);
+    // PostTiling
+    uint32_t blockDim = std::min(tbmmEinsumTiling.ppMatmulDefaultTilingData_.coreLoop, (uint64_t)coreNum);
+    context->SetBlockDim(blockDim);
+    MatmulV2CompressDequantTilingData tiling;
+    tiling.set_batchSize(batchSize);
+    tiling.set_m(tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.m);
+    tiling.set_k(tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.k);
+    tiling.set_n(tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.n);
+    tiling.set_m0(tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.m0);
+    tiling.set_k0(tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.k0);
+    tiling.set_n0(tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.n0);
+    tiling.set_mLoop(tbmmEinsumTiling.ppMatmulDefaultTilingData_.mLoop);
+    tiling.set_kLoop(tbmmEinsumTiling.ppMatmulDefaultTilingData_.kLoop);
+    tiling.set_nLoop(tbmmEinsumTiling.ppMatmulDefaultTilingData_.nLoop);
+    tiling.set_coreLoop(tbmmEinsumTiling.ppMatmulDefaultTilingData_.coreLoop);
+    tiling.set_swizzlCount(tbmmEinsumTiling.ppMatmulDefaultTilingData_.swizzlCount);
+    tiling.set_tilingK(tilingK);
+    tiling.set_tilingN(tilingN);
+    tiling.set_compressOverlapN(compressOverlapN);
+    tiling.set_tilingKey(0);
+    tiling.set_blockDimVal(blockDim);
+    tiling.set_splitK(0);
+    tiling.SaveToBuffer(context->GetRawTilingData()->GetData(),
+                        context->GetRawTilingData()->GetCapacity());
+    context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
+
+    return ge::GRAPH_SUCCESS;
+}
+
+
 // ============================================================
 // Main tiling function
 // ============================================================
 ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
 {
-    OP_LOGD(context->GetNodeName(), "TilingForMatmulV2CompressDequant start.");
-    if (context == nullptr) {
-        OP_LOGE("MatMulV2CompressDequant", "Tiling context is nullptr.");
-        return ge::GRAPH_FAILED;
-    }
+    OP_LOGI(context->GetNodeName(), "TbmmEinsum Tiling start.");
 
-    auto compileInfo = reinterpret_cast<const MatmulV2CompressDequantCompileInfo *>(context->GetCompileInfo());
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
-
-    // ---- Fetch attributes ----
-    auto *attrs = context->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
-
-    const bool *transposeX1Ptr = attrs->GetAttrPointer<bool>(TRANSPOSE_X1_ATTR_IDX);
-    const bool *transposeX2Ptr = attrs->GetAttrPointer<bool>(TRANSPOSE_X2_ATTR_IDX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, transposeX1Ptr);
-    OP_CHECK_NULL_WITH_CONTEXT(context, transposeX2Ptr);
-    bool transA = *transposeX1Ptr;
-    bool transB = *transposeX2Ptr;
-
-    // compress_info = [tilingK, tilingN, K, N, reserved]
+    uint32_t batchSize = 1;
+    uint32_t m = 0, k = 0, n = 0;
     const int64_t *compressInfoData = nullptr;
     size_t compressInfoCount = 0;
+    auto *attrs = context->GetAttrs();
     const auto *compressInfoVec = attrs->GetAttrPointer<gert::ContinuousVector>(COMPRESS_INFO_ATTR_IDX);
-    if (compressInfoVec != nullptr) {
-        compressInfoCount = compressInfoVec->GetSize();
-        compressInfoData = reinterpret_cast<const int64_t *>(compressInfoVec->GetData());
-        OP_LOGI(context->GetNodeName(),
-                "compress_info: vec=%p, size=%zu, count=%zu, data=%p",
-                compressInfoVec, compressInfoVec->GetSize(), compressInfoCount, compressInfoData);
-        for (size_t i = 0; i < compressInfoCount && i < 8; ++i) {
-            OP_LOGI(context->GetNodeName(), "  compress_info[%zu] = %ld", i, compressInfoData[i]);
-        }
-    } else {
-        OP_LOGI(context->GetNodeName(), "compress_info: compressInfoVec is nullptr!");
-    }
+    compressInfoCount = compressInfoVec->GetSize();
+    compressInfoData = reinterpret_cast<const int64_t *>(compressInfoVec->GetData());
+
+    (void)ExtractMatmulDims(context, batchSize, m, k, n,
+                                 compressInfoData, compressInfoCount);
 
     uint32_t tilingKVal = 0;
     uint32_t tilingNVal = 0;
@@ -399,128 +247,13 @@ ge::graphStatus TilingForMatmulV2CompressDequant(gert::TilingContext *context)
         tilingKVal = static_cast<uint32_t>(compressInfoData[CI_IDX_TILING_K]);
         tilingNVal = static_cast<uint32_t>(compressInfoData[CI_IDX_TILING_N]);
     }
-    bool isCompress = (tilingKVal > 0 && tilingNVal > 0);
-    OP_LOGI(context->GetNodeName(),
-            "compress parse: tilingKVal=%u, tilingNVal=%u, isCompress=%d",
-            tilingKVal, tilingNVal, (int)isCompress);
+    TbmmEinsumTilingFunc(context, batchSize, m, k, n, tilingKVal, tilingNVal);
 
-    // ---- Check bias existence ----
-    const auto *biasShapePtr = context->GetInputShape(INPUT_IDX_BIAS);
-    bool biasFlag = false;
-    if (biasShapePtr != nullptr) {
-        const auto &biasShape = biasShapePtr->GetStorageShape();
-        biasFlag = (biasShape.GetDimNum() > 0 && biasShape.GetDim(0) > 0);
-    }
-
-    // ---- Extract M, K, N ----
-    uint32_t batchSize = 1;
-    uint32_t m = 0, k = 0, n = 0;
-    auto ret = ExtractMatmulDims(context, transA, batchSize, m, k, n,
-                                 compressInfoData, compressInfoCount);
-    if (ret != ge::GRAPH_SUCCESS) {
-        OP_LOGE(context->GetNodeName(), "ExtractMatmulDims failed.");
-        return ret;
-    }
-    OP_LOGD(context->GetNodeName(),
-            "batchSize=%u, m=%u, k=%u, n=%u, transA=%d, transB=%d, isCompress=%d",
-            batchSize, m, k, n, transA, transB, isCompress);
-
-    uint32_t coreNum = static_cast<uint32_t>(compileInfo->aivNum);
-    uint64_t l0cSize = compileInfo->l0cSize > 0 ? compileInfo->l0cSize : DEFAULT_L0C_SIZE;
-    uint64_t l2Size  = compileInfo->l2Size > 0 ? compileInfo->l2Size : DEFAULT_L2_SIZE;
-
-    // ---- Find optimal base shape (m0, n0) ----
-    uint32_t m0 = BLOCK_SIZE_16;
-    uint32_t n0 = BLOCK_SIZE_16;
-    FindOptimalBaseShape(coreNum, l0cSize, l2Size,
-                         batchSize, m, k, n,
-                         isCompress, tilingNVal,
-                         m0, n0);
-
-    // ---- Compute loop counts and blockDim (SetBaseOp logic) ----
-    uint32_t mLoop = CeilDivU32(m, m0);
-    uint32_t nLoop = CeilDivU32(n, n0);
-    uint32_t coreLoop = batchSize * mLoop * nLoop;
-
-    // n0 readjustment for better core utilisation (single-mLoop case)
-    if (mLoop == 1 && tilingKVal == 0 && transB &&
-        coreNum > 0 && (coreLoop % coreNum < coreNum / CONST_4 * CONST_3)) {
-        uint32_t x = CeilDivU32(n, coreNum);
-        uint32_t y = CeilDivU32(x, CONST_256);
-        if (y > 0) {
-            uint32_t newN0 = RoundUpU32(CeilDivU32(x, y), ALIGNMENT_16);
-            if (m0 * newN0 * FP32_BYTE_SIZE < l0cSize) {
-                n0 = newN0;
-                nLoop = CeilDivU32(n, n0);
-                coreLoop = batchSize * nLoop;
-            }
-        }
-    }
-    uint32_t blockDim = std::min(coreLoop, coreNum);
-
-    // ---- Swizzle parameters ----
-    uint32_t swizzlDirect = 0;
-    uint32_t swizzlCount = 1;
-    ComputeSwizzlParam(blockDim, m, k, n, m0, n0, swizzlDirect, swizzlCount);
-
-    uint32_t splitK = 0;
-
-    // ---- Compute k0 and compressOverlapN (End logic) ----
-    uint32_t compressOverlapN = 0;
-    uint32_t k0 = ComputeK0(m0, n0, n, isCompress, tilingKVal, tilingNVal, compressOverlapN);
-    uint32_t kLoop = CeilDivU32(k, k0);
-
-    // ---- TilingKey (set after swizzl/splitK are finalised) ----
-    constexpr bool IS_INT8 = true;
-    uint32_t tilingKey = ComputeTilingKey(swizzlDirect, transA, transB, IS_INT8, biasFlag, splitK);
-
-    // ---- Validate ----
-    if (m0 == 0 || k0 == 0 || n0 == 0 || mLoop == 0 || kLoop == 0 || nLoop == 0 || blockDim == 0) {
-        OP_LOGE(context->GetNodeName(),
-                "Invalid tiling result: m0=%u k0=%u n0=%u mLoop=%u kLoop=%u nLoop=%u blockDim=%u",
-                m0, k0, n0, mLoop, kLoop, nLoop, blockDim);
-        return ge::GRAPH_FAILED;
-    }
-
-    // ---- Write results to context ----
-    context->SetBlockDim(blockDim);
-
-    MatmulV2CompressDequantTilingData tiling;
-    tiling.set_batchSize(batchSize);
-    tiling.set_m(m);
-    tiling.set_k(k);
-    tiling.set_n(n);
-    tiling.set_m0(m0);
-    tiling.set_k0(k0);
-    tiling.set_n0(n0);
-    tiling.set_mLoop(mLoop);
-    tiling.set_kLoop(kLoop);
-    tiling.set_nLoop(nLoop);
-    tiling.set_coreLoop(coreLoop);
-    tiling.set_swizzlCount(swizzlCount);
-    tiling.set_tilingK(tilingKVal);
-    tiling.set_tilingN(tilingNVal);
-    tiling.set_compressOverlapN(compressOverlapN);
-    tiling.set_tilingKey(tilingKey);
-    tiling.set_blockDimVal(blockDim);
-    tiling.set_splitK(splitK);
-    tiling.SaveToBuffer(context->GetRawTilingData()->GetData(),
-                        context->GetRawTilingData()->GetCapacity());
-    context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
+    auto compileInfo = reinterpret_cast<const MatmulV2CompressDequantCompileInfo *>(context->GetCompileInfo());
 
     // ---- Workspace ----
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);
     currentWorkspace[0] = compileInfo->workSpaceSize;
-
-    OP_LOGI(context->GetNodeName(),
-            "Tiling done: blockDim=%u, (b,m,k,n)=(%u,%u,%u,%u), (m0,k0,n0)=(%u,%u,%u), "
-            "(mLoop,kLoop,nLoop)=(%u,%u,%u), coreLoop=%u, tilingKey=%u, "
-            "swizzl(%u,%u), compress(%u,%u,%u), splitK=%u",
-            blockDim, batchSize, m, k, n, m0, k0, n0,
-            mLoop, kLoop, nLoop, coreLoop, tilingKey,
-            swizzlDirect, swizzlCount, tilingKVal, tilingNVal, compressOverlapN, splitK);
-
-    OP_LOGD(context->GetNodeName(), "TilingForMatmulV2CompressDequant end.");
     return ge::GRAPH_SUCCESS;
 }
 
@@ -535,38 +268,43 @@ ge::graphStatus TilingPrepareForMatmulV2CompressDequant(gert::TilingParseContext
     }
     OP_LOGD(context, "TilingPrepareForMatmulV2CompressDequant start.");
 
-    auto platformInfo = context->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-
-    auto compileInfo = context->GetCompiledInfo<MatmulV2CompressDequantCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
-
-    compileInfo->aivNum = ascendcPlatform.GetCoreNumAiv();
-    compileInfo->workSpaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
-
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfo->ubSize);
-
-    uint64_t l1Temp = 0;
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::L1, l1Temp);
-    compileInfo->l1Size = l1Temp;
-
-    uint64_t l0cTemp = 0;
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::L0_C, l0cTemp);
-    compileInfo->l0cSize = (l0cTemp > 0) ? l0cTemp : DEFAULT_L0C_SIZE;
-
-    compileInfo->l2Size = DEFAULT_L2_SIZE;
-
-    if (compileInfo->aivNum == 0 || compileInfo->workSpaceSize == 0 || compileInfo->ubSize == 0) {
-        OP_LOGE(context, "Get compile info failed: aivNum=%lu, workSpaceSize=%lu, ubSize=%lu",
-                compileInfo->aivNum, compileInfo->workSpaceSize, compileInfo->ubSize);
+    fe::PlatFormInfos* platformInfo = context->GetPlatformInfo();
+    if (platformInfo == nullptr) {
+        OP_LOGE("MatMulV2CompressDequant", "platformInfoPtr is null");
         return ge::GRAPH_FAILED;
     }
 
-    compileInfo->isRegbase = Ops::Math::OpTiling::IsRegbaseSocVersion(context);
+    auto compileInfoPtr = context->GetCompiledInfo<MatmulV2CompressDequantCompileInfo>();
+    if (compileInfoPtr == nullptr) {
+        OP_LOGE("MatMulV2CompressDequant", "compileInfoPtr is null");
+        return ge::GRAPH_FAILED;
+    }
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    platformInfo->GetPlatformRes("version", "SoC_version", compileInfoPtr->socVersionStr);
+    std::string val;
+    std::string dataMoveL12Bt;
+    platformInfo->GetPlatformRes("AICoreintrinsicDtypeMap", "Intrinsic_fix_pipe_l0c2out", val);
+    platformInfo->GetPlatformRes("AICoreintrinsicDtypeMap", "Intrinsic_data_move_l12bt", dataMoveL12Bt);
+    compileInfoPtr->supportL0c2out = !val.empty();
+    compileInfoPtr->supportL12BtBf16 = (dataMoveL12Bt.find("bf16") != std::string::npos);
+    compileInfoPtr->workSpaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+    compileInfoPtr->aivNum = ascendcPlatform.GetCoreNumAiv();
+    compileInfoPtr->aicNum = ascendcPlatform.GetCoreNumAic();
+    compileInfoPtr->socVersion = ascendcPlatform.GetSocVersion();
+    compileInfoPtr->npuArch = ascendcPlatform.GetCurNpuArch();
+    compileInfoPtr->btSize = compileInfoPtr->supportL0c2out ? 1024UL : 0UL;                       // 1024 is btSize
+    compileInfoPtr->btSize = compileInfoPtr->supportL12BtBf16 ? 4096UL : compileInfoPtr->btSize;  // 4096 is btSize
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ubSize);
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::L1, compileInfoPtr->l1Size);
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::L0_A, compileInfoPtr->l0ASize);
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::L0_B, compileInfoPtr->l0BSize);
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::L0_C, compileInfoPtr->l0CSize);
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::L2, compileInfoPtr->l2Size);
 
-    OP_LOGD(context, "TilingPrepare end: aivNum=%lu ubSize=%lu l0cSize=%lu l2Size=%lu",
-            compileInfo->aivNum, compileInfo->ubSize, compileInfo->l0cSize, compileInfo->l2Size);
+    compileInfoPtr->isRegbase = Ops::Math::OpTiling::IsRegbaseSocVersion(context);
+
+    OP_LOGD(context, "TilingPrepare end: aivNum=%lu ubSize=%lu l0CSize=%lu l2Size=%lu",
+            compileInfoPtr->aivNum, compileInfoPtr->ubSize, compileInfoPtr->l0CSize, compileInfoPtr->l2Size);
     return ge::GRAPH_SUCCESS;
 }
 

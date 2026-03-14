@@ -47,27 +47,6 @@ extern "C" __global__ __aicore__ void mat_mul_v2_compress_dequant(
     SET_FLAG(MTE2, S, EVENT_ID0);
     WAIT_FLAG(MTE2, S, EVENT_ID0);
 
-    /*
-     * Tiling fields (MatmulV2CompressDequantTilingData, all uint32_t):
-     *  [0]  batchSize
-     *  [1]  m
-     *  [2]  k
-     *  [3]  n
-     *  [4]  m0
-     *  [5]  k0
-     *  [6]  n0
-     *  [7]  mLoop
-     *  [8]  kLoop
-     *  [9]  nLoop
-     *  [10] coreLoop
-     *  [11] swizzlCount
-     *  [12] tilingK
-     *  [13] tilingN
-     *  [14] compressOverlapN
-     *  [15] tilingKey
-     *  [16] blockDimVal
-     *  [17] splitK
-     */
     kernel.Init(
         reinterpret_cast<__gm__ uint8_t *>(x1),
         reinterpret_cast<__gm__ uint8_t *>(x2),
@@ -90,6 +69,7 @@ extern "C" __global__ __aicore__ void mat_mul_v2_compress_dequant(
         ub_tiling.GetValue(12),  // tilingK
         ub_tiling.GetValue(13),  // tilingN
         ub_tiling.GetValue(14)); // compressOverlapN
+
     kernel.Process();
 }
 

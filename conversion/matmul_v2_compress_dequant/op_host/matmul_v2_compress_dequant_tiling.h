@@ -48,12 +48,22 @@ END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(MatMulV2CompressDequant, MatmulV2CompressDequantTilingData)
 
 struct MatmulV2CompressDequantCompileInfo {
-    uint64_t aivNum = 0;
+    uint64_t aicNum{0UL};
+    uint64_t aivNum{0UL};
     uint64_t ubSize = 0;
-    uint64_t workSpaceSize = 0;
     uint64_t l1Size = 0;
-    uint64_t l0cSize = 0;
     uint64_t l2Size = 0;
+    uint64_t l0CSize = 0;
+    uint64_t l0ASize{0UL};
+    uint64_t l0BSize{0UL};
+    uint64_t btSize{0UL};
+    float cubeFreq{0};
+    NpuArch npuArch;
+    platform_ascendc::SocVersion socVersion;
+    std::string socVersionStr = "";
+    bool supportL0c2out = false;
+    bool supportL12BtBf16 = false;
+    uint64_t workSpaceSize = 0;
     bool isRegbase = false;
 };
 
