@@ -73,28 +73,4 @@ extern "C" __global__ __aicore__ void mat_mul_v2_compress_dequant(
     kernel.Process();
 }
 
-#else
-
-extern "C" __global__ __aicore__ void mat_mul_v2_compress_dequant(
-    GM_ADDR x1,
-    GM_ADDR x2,
-    GM_ADDR compress_index,
-    GM_ADDR deq_scale,
-    GM_ADDR bias,
-    GM_ADDR offset_w,
-    GM_ADDR out,
-    GM_ADDR workspace,
-    GM_ADDR tiling)
-{
-    (void)x1;
-    (void)x2;
-    (void)compress_index;
-    (void)deq_scale;
-    (void)bias;
-    (void)offset_w;
-    (void)out;
-    (void)workspace;
-    (void)tiling;
-}
-
 #endif

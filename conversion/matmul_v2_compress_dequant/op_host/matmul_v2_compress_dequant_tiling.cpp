@@ -86,27 +86,14 @@ uint32_t ComputeK0(uint32_t m0, uint32_t n0, uint32_t n,
 
     if (isCompress) {
         l1AbPpBuffLen = L1AB_PP_BUF_LEN_INT8_SPARSE;
+        if (n0 == 0) {
+            return 1;
+        }
         uint32_t nTail = n % n0;
         uint32_t compressNTile = (tilingNVal > 0) ? (CeilDivU32(nTail, ALIGNMENT_16) % tilingNVal) : 0;
         compressOverlapN = (compressNTile == 0) ? 0 : tilingNVal - compressNTile;
     }
-
-    uint32_t shapeCount = m0 + n0;
-    uint32_t k0Max = (shapeCount == 0) ? l1AbPpBuffLen : (l1AbPpBuffLen / shapeCount);
-    uint32_t k0Init = isCompress ? (tilingKVal * BLOCK_SIZE_INT8_K) : CONST_256;
-    uint32_t k0;
-    if (k0Init == 0) {
-        k0 = k0Max / ALIGNMENT_16 * ALIGNMENT_16;
-    } else if (k0Max < k0Init) {
-        k0 = k0Max / ALIGNMENT_16 * ALIGNMENT_16;
-    } else {
-        k0 = k0Max / k0Init * k0Init;
-    }
-
-    if (k0 == 0) {
-        k0 = ALIGNMENT_16;
-    }
-    return k0;
+    return 0;
 }
 
 // ============================================================
@@ -170,14 +157,12 @@ static ge::graphStatus TbmmEinsumTilingFunc(gert::TilingContext* context,
     size_t sysWorkspaceSize = static_cast<size_t>(24 * 1024 * 1024);  // 24M same as ppmatmul tiling
     size_t* currentWorkSpace = context->GetWorkspaceSizes(1);
     currentWorkSpace[0] = sysWorkspaceSize;
-    OP_LOGI(context->GetNodeName(), "TbmmEinsum Tiling start.");
 
     optiling::pp_matmul::PpMatMulDefault tbmmEinsumTiling(context);
     auto inputDType = context->GetInputDesc(0)->GetDataType();
 
     tbmmEinsumTiling.matMulInfo_.isInt8 = (inputDType == ge::DT_INT8);
     tbmmEinsumTiling.matMulInfo_.inDtype = ge::GetSizeByDataType(inputDType);
-    OP_LOGI(context->GetNodeName(), "matMulInfo_.isInt8 %d \n", tbmmEinsumTiling.matMulInfo_.isInt8);
     (void)tbmmEinsumTiling.GetHardwareInfo();
 
     // 设置一个m, k, n
@@ -214,8 +199,7 @@ static ge::graphStatus TbmmEinsumTilingFunc(gert::TilingContext* context,
     tiling.set_tilingKey(0);
     tiling.set_blockDimVal(blockDim);
     tiling.set_splitK(0);
-    tiling.SaveToBuffer(context->GetRawTilingData()->GetData(),
-                        context->GetRawTilingData()->GetCapacity());
+    tiling.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
 
     return ge::GRAPH_SUCCESS;

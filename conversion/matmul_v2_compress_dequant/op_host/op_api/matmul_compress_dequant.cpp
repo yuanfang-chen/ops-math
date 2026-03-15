@@ -22,7 +22,6 @@ namespace l0op {
 
 OP_TYPE_REGISTER(MatMulV2CompressDequant);
 // 用大小写区分是否可以区分两个不同的kernel
-// OP_TYPE_REGISTER(MatMulV2CompressDequant);
 const aclTensor *MatMulCompressDequant(const aclTensor *x1, const aclTensor *x2, const aclTensor *compressIndex,
     const aclTensor *deqScale, const aclTensor *bias, const aclTensor *offsetW,
     const bool transposeX1, const bool transposeX2, const aclIntArray *compressInfo,
