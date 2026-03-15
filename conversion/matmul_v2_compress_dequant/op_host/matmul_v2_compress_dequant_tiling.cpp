@@ -77,15 +77,13 @@ inline uint32_t CeilDivU32(uint32_t dividend, uint32_t divisor)
 // // Compute k0 and compressOverlapN
 // // Ported from PpTilingData310P::End
 // // ============================================================
-uint32_t ComputeK0(uint32_t m0, uint32_t n0, uint32_t n,
-                           bool isCompress, uint32_t tilingKVal, uint32_t tilingNVal,
+uint32_t ComputeK0(uint32_t n0, uint32_t n,
+                           bool isCompress, uint32_t tilingNVal,
                            uint32_t &compressOverlapN)
 {
-    uint32_t l1AbPpBuffLen = L0AB_PP_BUF_LEN_FP16;
     compressOverlapN = 0;
 
     if (isCompress) {
-        l1AbPpBuffLen = L1AB_PP_BUF_LEN_INT8_SPARSE;
         if (n0 == 0) {
             return 1;
         }
@@ -174,9 +172,8 @@ static ge::graphStatus TbmmEinsumTilingFunc(gert::TilingContext* context,
     (void)tbmmEinsumTiling.PrintTiling();
 
     uint32_t compressOverlapN = 0;
-    (void)ComputeK0(tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.m0, 
-    tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.n0,
-    tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.n, true, tilingK, tilingN, compressOverlapN);
+    (void)ComputeK0(tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.n0,
+    tbmmEinsumTiling.ppMatmulDefaultTilingData_.opShape.n, true, tilingN, compressOverlapN);
     // PostTiling
     uint32_t blockDim = std::min(tbmmEinsumTiling.ppMatmulDefaultTilingData_.coreLoop, (uint64_t)coreNum);
     context->SetBlockDim(blockDim);
