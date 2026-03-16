@@ -98,7 +98,7 @@
       <td>self</td>
       <td>输入</td>
       <td>公式中的self。</td>
-      <td>且shape需要与out一致，和out的数据类型满足数据类型推导规则。</td>
+      <td>且shape需要与out一致，和out的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</td>
       <td>FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
       <td>ND</td>
       <td>≤8</td>
@@ -108,7 +108,7 @@
       <td>out</td>
       <td>输出</td>
       <td>公式中的out。</td>
-      <td>且shape需要与self一致，和self的数据类型满足数据类型推导规则。</td>
+      <td>且shape需要与self一致，和self的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</td>
       <td>FLOAT16、FLOAT、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16。</td>
       <td>ND</td>
       <td>-</td>
@@ -245,7 +245,7 @@
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
@@ -501,6 +501,7 @@ int main() {
 ```
 
 **aclnnInplaceSinh接口调用示例代码：**
+
 ```Cpp
 #include <iostream>
 #include <vector>

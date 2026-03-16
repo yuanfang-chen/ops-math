@@ -62,14 +62,14 @@ aclnnStatus aclnnSearchSorteds(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>sortedSequence</td>
       <td>输入</td>
       <td>-</td>
-      <td>为已排序的张量，只能为一维张量，且数据类型与self的数据类型需满足数据类型推导规则（参见互推导关系）。</td>
+      <td>为已排序的张量，只能为一维张量，且数据类型与self的数据类型需满足数据类型推导规则（参见互推导关系<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>）。</td>
       <td>DOUBLE、FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64</td>
       <td>ND</td>
       <td>-</td>
@@ -79,7 +79,7 @@ aclnnStatus aclnnSearchSorteds(
       <td>self</td>
       <td>输出</td>
       <td>为要插入的值。</td>
-      <td>数据类型与sortedSequence的数据类型需满足数据类型推导规则（参见互推导关系）。</td>
+      <td>数据类型与sortedSequence的数据类型需满足数据类型推导规则（参见互推导关系<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>）。</td>
       <td>DOUBLE、FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64</td>
       <td>-</td>
       <td>-</td>

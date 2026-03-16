@@ -65,14 +65,14 @@ aclnnStatus aclnnXLogYScalarSelf(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>self</td>
       <td>输入</td>
       <td>公式中的输入self。</td>
-      <td>数据类型与other的数据类型需满足数据类型推导规则（参见互推导关系）。</td>
+      <td>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>）。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16。</td>
       <td>ND</td>
       <td>-</td>
@@ -82,7 +82,7 @@ aclnnStatus aclnnXLogYScalarSelf(
       <td>other</td>
       <td>输入</td>
       <td>公式中的输入other。</td>
-      <td>数据类型与self的数据类型需满足数据类型推导规则（参见互推导关系）。</td>
+      <td>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>）。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、BFLOAT16。</td>
       <td>ND</td>
       <td>-</td>

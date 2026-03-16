@@ -91,14 +91,14 @@
         <th>数据类型</th>
         <th>数据格式</th>
         <th>维度（shape）</th>
-        <th>非连续张量Tensor</th>
+        <th>非连续Tensor</th>
       </tr></thead>
     <tbody>
       <tr>
         <td>self</td>
         <td>输入</td>
         <td>公式中的输入self。</td>
-        <td>数据类型与other的数据类型需满足数据类型推导规则（参见互推导关系），shape需要与other满足broadcast关系。</td>
+        <td>数据类型与other的数据类型需满足数据类型推导规则（参见互推导关系<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>），shape需要与other满足<a href="../../../docs/zh/context/broadcast关系.md"targer="_blank">broadcast关系</a>。</td>
         <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
         <td>ND</td>
         <td>≤8</td>
@@ -108,7 +108,7 @@
         <td>other</td>
         <td>输入</td>
         <td>公式中的输入other。</td>
-        <td>数据类型与self的数据类型需满足数据类型推导规则（参见互推导关系），shape需要与self满足broadcast关系。</td>
+        <td>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>），shape需要与self满足<a href="../../../docs/zh/context/broadcast关系.md"targer="_blank">broadcast关系</a>。</td>
         <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
         <td>ND</td>
         <td>≤8</td>
@@ -118,7 +118,7 @@
         <td>alpha</td>
         <td>输入</td>
         <td>公式中的alpha。</td>
-        <td>数据类型需要可转换成self与other推导后的数据类型（参见互推导关系）。</td>
+        <td>数据类型需要可转换成self与other推导后的数据类型（参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>）。</td>
         <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16。</td>
         <td>-</td>
         <td>-</td>
@@ -128,7 +128,7 @@
         <td>out</td>
         <td>输出</td>
         <td>公式中的out。</td>
-        <td>数据类型需要是self与other推导之后可转换的数据类型（参见互转换关系），shape需要是self与other broadcast之后的shape。</td>
+        <td>数据类型需要是self与other推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/互转换关系.md"targer="_blank">互转换关系</a>），shape需要是self与other满足<a href="../../../docs/zh/context/broadcast关系.md"targer="_blank">broadcast关系</a>之后的shape。</td>
         <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16。</td>
         <td>ND</td>
         <td>≤8</td>
@@ -273,14 +273,14 @@
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>selfRef</td>
       <td>输入/输出</td>
       <td>公式中的输入selfRef</td>
-      <td>数据类型与other的数据类型需满足数据类型推导规则（参见互推导关系），且需要是推导之后可转换的数据类型（参见互转换关系）, selfRef的shape需要与other broadcast后的shape一致 。</td>
+      <td>数据类型与other的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>），且需要是推导之后可转换的数据类型（参见<a href="../../../docs/zh/context/互转换关系.md"targer="_blank">互转换关系</a>）, selfRef的shape需要与other满足<a href="../../../docs/zh/context/broadcast关系.md"targer="_blank">broadcast关系</a>。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>≤8</td>
@@ -290,7 +290,7 @@
       <td>other</td>
       <td>输入</td>
       <td>公式中的输入other。</td>
-      <td>数据类型与selfRef的数据类型需满足数据类型推导规则（参见互推导关系），shape需要与selfRef满足 broadcast 。</td>
+      <td>数据类型与selfRef的数据类型需满足数据类型推导规则参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>），shape需要与selfRef满足<a href="../../../docs/zh/context/broadcast关系.md"targer="_blank">broadcast关系</a> 。</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16</td>
       <td>ND</td>
       <td>≤8</td>
@@ -300,7 +300,7 @@
       <td>alpha</td>
       <td>输入</td>
       <td>公式中的alpha。</td>
-      <td>数据类型需要可转换成selfRef与other推导后的数据类型（参见互推导关系）。</td>
+      <td>数据类型需要可转换成selfRef与other推导后的数据类型（参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>）</td>
       <td>FLOAT、FLOAT16、DOUBLE、INT32、INT64、INT16、INT8、UINT8、BOOL、COMPLEX128、COMPLEX64、BFLOAT16。</td>
       <td>-</td>
       <td>-</td>

@@ -91,7 +91,7 @@ aclnnStatus aclnnInplaceTanh(
       <td>self</td>
       <td>输入</td>
       <td>公式中的输入self。</td>
-      <td>shape需要与out一致，和out的数据类型满足数据类型推导规则。</td>
+      <td>shape需要与out一致，和out的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>）。</td>
       <td>FLOAT、FLOAT16、BOOL、UINT8、INT8、INT16、INT32、INT64、BFLOAT16。</td>
       <td>ND</td>
       <td>≤8</td>
@@ -101,7 +101,7 @@ aclnnStatus aclnnInplaceTanh(
       <td>out</td>
       <td>输出</td>
       <td>-</td>
-      <td>shape需要与self一致，和self的数据类型满足数据类型推导规则。</td>
+      <td>shape需要与self一致，和self的数据类型满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>）。</td>
       <td>FLOAT、FLOAT16、BOOL、UINT8、INT8、INT16、INT32、INT64、BFLOAT16。</td>
       <td>ND</td>
       <td>-</td>
