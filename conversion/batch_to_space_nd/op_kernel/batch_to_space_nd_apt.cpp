@@ -81,19 +81,19 @@ __aicore__ inline void BatchToSpaceND4SmallC(
 
     GET_TILING_DATA_WITH_STRUCT(B2SNDSmallCTilingData, tilingData, tiling);
     if constexpr (sizeof(DTYPE_X) == sizeof(int8_t)) {
-        BatchToSpaceSmallC<uint8_t> op;
+        BatchToSpaceSmallC<uint8_t, 2> op;
         op.Init(x, y, &tilingData, &pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int16_t)) {
-        BatchToSpaceSmallC<uint16_t> op;
+        BatchToSpaceSmallC<uint16_t, 2> op;
         op.Init(x, y, &tilingData, &pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int32_t)) {
-        BatchToSpaceSmallC<uint32_t> op;
+        BatchToSpaceSmallC<uint32_t, 2> op;
         op.Init(x, y, &tilingData, &pipe);
         op.Process();
     } else if constexpr (sizeof(DTYPE_X) == sizeof(int64_t)) {
-        BatchToSpaceSmallC<uint64_t> op;
+        BatchToSpaceSmallC<uint64_t, 2> op;
         op.Init(x, y, &tilingData, &pipe);
         op.Process();
     }
