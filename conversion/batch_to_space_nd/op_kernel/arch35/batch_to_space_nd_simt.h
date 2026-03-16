@@ -199,8 +199,9 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
 template <typename T, typename U>
 __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtComputeDimFour(
     U batchSize, U channel, uint64_t curCoreElement, U startIdx, U yShape1, U xShape1, U bShape0, U crops0, U yShape2,
-    U xShape2, U bShape1, U crops1, U yShape3, U xShape3, U bShape2, U crops2,U yShape4, U xShape4, U bShape3, U crops3, U m0, U s0, U m1, U s1, U m2, U s2, U m3,
-    U s3, U m4, U s4, U m5, U s5, U m6, U s6,U m7, U s7, U m8, U s8, __gm__ T* x, __ubuf__ T* y)
+    U xShape2, U bShape1, U crops1, U yShape3, U xShape3, U bShape2, U crops2, U yShape4, U xShape4, U bShape3,
+    U crops3, U m0, U s0, U m1, U s1, U m2, U s2, U m3, U s3, U m4, U s4, U m5, U s5, U m6, U s6, U m7, U s7, U m8,
+    U s8, __gm__ T* x, __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
         U index = U(startIdx + idx);
@@ -220,7 +221,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         U indexDivH = yIdx - tmp * yShape1; // indexDivH
         indexDivH += crops0;
         U xCol = Simt::UintDiv(indexDivH, m2, s2); //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
-        U indexDivB = indexDivH - xCol * bShape0;  
+        U indexDivB = indexDivH - xCol * bShape0;
         yIdx = tmp;
         xIdx += xCol * xStride;
         xStride *= xShape1;
@@ -231,7 +232,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         indexDivH = yIdx - tmp * yShape2;  // indexDivH
         indexDivH += crops1;
         xCol = Simt::UintDiv(indexDivH, m4, s4); //  U xCol = indexDivH / bShape1; 表示在原来输入中第几列,xs_j
-        indexDivB = indexDivH - xCol * bShape1;  
+        indexDivB = indexDivH - xCol * bShape1;
         yIdx = tmp;
         xIdx += xCol * xStride;
         xStride *= xShape2;
@@ -242,7 +243,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         indexDivH = yIdx - tmp * yShape3;  // indexDivH
         indexDivH += crops1;
         xCol = Simt::UintDiv(indexDivH, m6, s6); //  U xCol = indexDivH / bShape2; 表示在原来输入中第几列,xs_j
-        indexDivB = indexDivH - xCol * bShape2; 
+        indexDivB = indexDivH - xCol * bShape2;
         yIdx = tmp;
         xIdx += xCol * xStride;
         xStride *= xShape3;
@@ -253,7 +254,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         indexDivH = yIdx - tmp * yShape4;  // indexDivH
         indexDivH += crops1;
         xCol = Simt::UintDiv(indexDivH, m8, s8); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
-        indexDivB = indexDivH - xCol * bShape3;  
+        indexDivB = indexDivH - xCol * bShape3;
         yIdx = tmp;
         xIdx += xCol * xStride;
         xStride *= xShape4;
@@ -275,7 +276,7 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Init(
     yGm_.SetGlobalBuffer((__gm__ T*)y);
     this->ParseSIMTTilingData(tilingData);
     threadNum_ = HALF_THREAD_NUM_LAUNCH_BOUND;
-    pipe->InitBuffer(que_, BUFFER_NUM, tilingData->blockSize*sizeof(T));
+    pipe->InitBuffer(que_, BUFFER_NUM, tilingData->blockSize * sizeof(T));
 }
 
 template <typename T, typename U>
@@ -288,7 +289,7 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::ParseSIMTTilingData(const B2SND
 
     // 分核信息
     realCoreNum_ = tilingData->needCoreNum;     // 开核数量
-    mainCoreNum_ = tilingData->mainCoreNum;    // 主核数量
+    mainCoreNum_ = tilingData->mainCoreNum;     // 主核数量
     mainCoreBlock_ = tilingData->mainCoreBlock; // 主核块数
     tailBlockSize_ = tilingData->tailBlockSize; // 尾块元素数
     blockSize_ = tilingData->blockSize;         // 每块元素数
@@ -348,7 +349,8 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
                 mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0], mTD->input.outShape[2],
                 mTD->input.inShape[2], mTD->input.blockShape[1], mTD->input.crops[1][0], m[0], s[0], m[1], s[1], m[2],
                 s[2], m[3], s[3], m[4], s[4], (__gm__ T*)(xGm_.GetPhyAddr()), (__ubuf__ T*)inTensorX_.GetPhyAddr());
-        }if (blockDim_ == 3) {
+        }
+        if (blockDim_ == 3) {
             GetUintDivMagicAndShift(m[3], s[3], static_cast<uint32_t>(mTD->input.outShape[2]));
             GetUintDivMagicAndShift(m[4], s[4], static_cast<uint32_t>(mTD->input.blockShape[1]));
             GetUintDivMagicAndShift(m[5], s[5], static_cast<uint32_t>(mTD->input.outShape[3]));
@@ -358,7 +360,7 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
                 mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0], mTD->input.outShape[2],
                 mTD->input.inShape[2], mTD->input.blockShape[1], mTD->input.crops[1][0], mTD->input.outShape[3],
                 mTD->input.inShape[3], mTD->input.blockShape[2], mTD->input.crops[2][0], m[0], s[0], m[1], s[1], m[2],
-                s[2], m[3], s[3], m[4], s[4], m[5], s[5], m[6], s[6],(__gm__ T*)(xGm_.GetPhyAddr()),
+                s[2], m[3], s[3], m[4], s[4], m[5], s[5], m[6], s[6], (__gm__ T*)(xGm_.GetPhyAddr()),
                 (__ubuf__ T*)inTensorX_.GetPhyAddr());
         } else if (blockDim_ == 4) {
             GetUintDivMagicAndShift(m[3], s[3], static_cast<uint32_t>(mTD->input.outShape[2]));
@@ -373,8 +375,8 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
                 mTD->input.inShape[2], mTD->input.blockShape[1], mTD->input.crops[1][0], mTD->input.outShape[3],
                 mTD->input.inShape[3], mTD->input.blockShape[2], mTD->input.crops[2][0], mTD->input.outShape[4],
                 mTD->input.inShape[4], mTD->input.blockShape[3], mTD->input.crops[3][0], m[0], s[0], m[1], s[1], m[2],
-                s[2], m[3], s[3], m[4], s[4], m[5], s[5], m[6], s[6], m[7], s[7], m[8], s[8],(__gm__ T*)(xGm_.GetPhyAddr()),
-                (__ubuf__ T*)inTensorX_.GetPhyAddr());
+                s[2], m[3], s[3], m[4], s[4], m[5], s[5], m[6], s[6], m[7], s[7], m[8], s[8],
+                (__gm__ T*)(xGm_.GetPhyAddr()), (__ubuf__ T*)inTensorX_.GetPhyAddr());
         }
 
         que_.EnQue(inTensorX_);
