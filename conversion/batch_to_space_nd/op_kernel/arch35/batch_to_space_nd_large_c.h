@@ -313,7 +313,7 @@ private:
         GetCopyInNum(ubAxisInCopyNum, wIndex, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode);
 
         // calc outIndex
-        uint32_t totalWIndex = idx / wLoop * wLoop;
+        uint32_t totalWIndex = idx / wLoop * tdPtr_->input.outShape[ubAxis_];
         uint32_t tmpCopyNum = 0;
         for (int i = 0; i < wIndex; i++) {
             GetCopyInNum(tmpCopyNum, i, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode);
