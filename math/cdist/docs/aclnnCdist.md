@@ -275,7 +275,7 @@ int main() {
   std::vector<float> x2HostData = {-2.1763, -0.4713, -0.6986, 1.3702};
   std::vector<float> outHostData = {3.1193, 2.0959, 2.7138, 3.8322, 2.2830, 0.3791};
   float p = 2.0f;
-  int64_t compute_mode = 0;
+  int64_t compute_mode = 2;
 
   // 创建x1 aclTensor
   ret = CreateAclTensor(x1HostData, x1Shape, &x1DeviceAddr, aclDataType::ACL_FLOAT, &x1);
