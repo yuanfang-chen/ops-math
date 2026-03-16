@@ -18,6 +18,8 @@
 #include "log/log.h"
 #include "util/const_util.h"
 #include "util/shape_util.h"
+#include "op_api/op_util.h"
+#include "util/math_util.h"
 
 namespace ops {
 using namespace ge;
