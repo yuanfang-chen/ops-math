@@ -17,10 +17,10 @@
 #include "op_host/infershape_broadcast_util.h"
 #include "log/log.h"
 
-namespace ops {
 using namespace ge;
 using namespace Ops::Base;
 
+namespace ops {
 static ge::graphStatus InferShapeForRightShift(gert::InferShapeContext *context) {
   OP_LOGI(context->GetNodeName(), "Begin to do InferShapeForRightShift");
   const gert::Shape *x_shape = context->GetInputShape(0);
@@ -38,4 +38,4 @@ static ge::graphStatus InferShapeForRightShift(gert::InferShapeContext *context)
 
 IMPL_OP_INFERSHAPE(RightShift)
     .InferShape(InferShapeForRightShift);
-}
+}  // namespace ops
