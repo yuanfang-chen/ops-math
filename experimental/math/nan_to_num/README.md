@@ -11,7 +11,7 @@
 
 - 算子功能：对x中的nan、inf、-inf替换成指定的数据。
 
-## 参数说明
+## 算子原型
 
 <table style="undefined;table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -35,6 +35,27 @@
       <td>待进行NanToNum计算的入参x。</td>
       <td>float16,bf16,float</td>
       <td>ND</td>
+    </tr>
+    <tr>
+      <td>nan</td>
+      <td>属性</td>
+      <td>待进行NanToNum计算的属性nan</td>
+      <td>float</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td>posinf</td>
+      <td>属性</td>
+      <td>待进行NanToNum计算的属性posinf</td>
+      <td>float</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td>neginf</td>
+      <td>属性</td>
+      <td>待进行NanToNum计算的属性neginf</td>
+      <td>float</td>
+      <td>1</td>
     </tr>  
     <tr>
     <tr>
@@ -62,4 +83,4 @@
 
 | 贡献者      | 贡献方     | 贡献算子 | 贡献时间  | 贡献内容               |
 | ----------- | ---------- | -------- | --------- | ---------------------- |
-| ilovescrapy | 个人开发者 | NanToNum | 2025/2/27 | NanToNum算子适配开源仓 |
+| ilovescrapy | 个人开发者 | NanToNum | 2026/3/16 | NanToNum算子适配开源仓 |
