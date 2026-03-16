@@ -51,6 +51,8 @@ const uint32_t CONST_10 = 10;
 const uint32_t CONST_14 = 14;
 const uint32_t CONST_2 = 2;
 const uint32_t SMALL_TILE_DATA_NUM = 1024;      // 测试数据得出一次至少处理1024，sort性能比较好
+// 排序轴在int32范围内的最大值, 超过这个值, cutsum，前缀和就要用int64数据范围表示              
+const uint32_t INT32_MAX_RANGE_VALUE_FOR_SORT = 1073741823; 
 
 constexpr size_t SYS_WORK_SPACE_SIZE = static_cast<size_t>(16 * 1024 * 1024);
 struct TopkTileInfo {
@@ -1209,7 +1211,7 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
             topkTilingData.get_modeType() , topkV2DataInfo::SORT_AND_TOP_K_MODE);
         sortTileInfo.maxCoreNum = static_cast<uint32_t>(maxCoreNum);
         sortTileInfo.isDescend = static_cast<bool>(isLargest);
-        sortTileInfo.isInt32 = static_cast<uint32_t>(isInInt32Range);
+        sortTileInfo.isInt32 = static_cast<uint32_t>(lastAxisNum <= topkV2DataInfo::INT32_MAX_RANGE_VALUE_FOR_SORT);
         sortTileInfo.topKRealValue = outLastAxisNum;
         OP_CHECK_IF(GetRadixSortMoreCore(context, sortTileInfo) != ge::GRAPH_SUCCESS,
             OP_LOGE(context->GetNodeName(), "Get RadixSortMoreCore tiling failed"), return ge::GRAPH_FAILED);
