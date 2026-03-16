@@ -42,11 +42,11 @@ struct B2SNDSimtTilingData {
 
 struct B2SNDLargeCTilingData {
     B2SNDInput input;
-    uint8_t ubAxis;
-    uint32_t ubFactor;
-    uint32_t outputBufferSize;
-    uint32_t totalCount;
-    uint32_t perCoreCount;
+    uint64_t totalCount;       // 总块数
+    uint64_t perCoreCount;     // 每个核上处理的块数
+    uint8_t ubAxis;            // 切分轴
+    uint32_t ubFactor;         // 切分轴上的大小
+    uint32_t outputBufferSize; // 输出 buffer 大小
 };
 
 struct B2SNDSmallCTilingData {
