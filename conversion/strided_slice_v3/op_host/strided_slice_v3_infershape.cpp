@@ -14,12 +14,13 @@
  */
 
 #include <numeric>
-#include <cmath>
 #include "register/op_impl_registry.h"
 #include "../../strided_slice/op_host/strided_slice_util.h"
 #include "log/log.h"
+#include "op_api/op_util.h"
 #include "util/const_util.h"
 #include "util/math_util.h"
+#include "util/shape_util.h"
 
 using namespace std;
 namespace {
@@ -30,6 +31,7 @@ const int INDEX_END = 2;
 const int INDEX_AXES = 3;
 const int INDEX_STRIDES = 4;
 const int INDEX_Y = 0;
+static constexpr int64_t UNKNOWN_DIM_VALUE_ = -1L;
 } // namespace
 
 namespace ops {
@@ -49,7 +51,7 @@ static int64_t GetConstIndexValue(const gert::Tensor* tensor, size_t idx)
 }
 
 static int64_t GetConstIndexValue(
-    const gert::Tensor* tensor, size_t idx, int64_t input_size, int64_t clip_lower, int64_t clip_upper)
+    const gert::Tensor* tensor, size_t idx, int64_t inputSize, int64_t clipLower, int64_t clipUpper)
 {
     // idx must be valid
     int64_t value = 0;
@@ -61,105 +63,148 @@ static int64_t GetConstIndexValue(
         value = data[idx];
     }
     if (value < 0) {
-        value += input_size;
+        value += inputSize;
     }
 
     // clamp value
-    if (value < clip_lower) {
-        value = clip_lower;
-    } else if (value > clip_upper) {
-        value = clip_upper;
+    if (value < clipLower) {
+        value = clipLower;
+    } else if (value > clipUpper) {
+        value = clipUpper;
     }
     OP_LOGD(OP_NAME.c_str(), "const tensor[%ld] is %ld.", idx, value);
     return value;
 }
 
 template <typename T>
-static void PositiveAxisImpl(int32_t input_dims, const gert::Tensor* axis_tensor, vector<int32_t>& new_axis)
+static void PositiveAxisImpl(int32_t inputDims, const gert::Tensor* axisTensor, vector<int32_t>& newAxis)
 {
-    const int64_t axis_size = axis_tensor->GetShapeSize();
-    const T* data = axis_tensor->GetData<T>();
-    for (int i = 0; i < axis_size; i++) {
+    const int64_t axisSize = axisTensor->GetShapeSize();
+    const T* data = axisTensor->GetData<T>();
+    for (int i = 0; i < axisSize; i++) {
         int64_t value = static_cast<int64_t>(data[i]);
-        if (value >= 0 && value < input_dims) {
-            new_axis.push_back(value);
-        } else if (value < 0 && value >= -input_dims) {
-            new_axis.push_back(value + input_dims);
+        if (value >= 0 && value < inputDims) {
+            newAxis.push_back(value);
+        } else if (value < 0 && value >= -inputDims) {
+            newAxis.push_back(value + inputDims);
         }
     }
     return;
 }
 
-static std::vector<int32_t> ConstructValidAxis(int32_t input_dims, const gert::Tensor* axis_tensor)
+static std::vector<int32_t> ConstructValidAxis(int32_t inputDims, const gert::Tensor* axisTensor)
 {
-    std::vector<int32_t> new_axis;
-    if (!axis_tensor || axis_tensor->GetShapeSize() == 0) {
-        new_axis.resize(input_dims);
-        std::iota(new_axis.begin(), new_axis.end(), 0);
-        return new_axis;
+    std::vector<int32_t> newAxis;
+    if (!axisTensor || axisTensor->GetShapeSize() == 0) {
+        newAxis.resize(inputDims);
+        std::iota(newAxis.begin(), newAxis.end(), 0);
+        return newAxis;
     }
-    if (axis_tensor->GetDataType() == ge::DT_INT32) {
-        PositiveAxisImpl<int32_t>(input_dims, axis_tensor, new_axis);
-    } else if (axis_tensor->GetDataType() == ge::DT_INT64) {
-        PositiveAxisImpl<int64_t>(input_dims, axis_tensor, new_axis);
+    if (axisTensor->GetDataType() == ge::DT_INT32) {
+        PositiveAxisImpl<int32_t>(inputDims, axisTensor, newAxis);
+    } else if (axisTensor->GetDataType() == ge::DT_INT64) {
+        PositiveAxisImpl<int64_t>(inputDims, axisTensor, newAxis);
     }
-    return new_axis;
+    return newAxis;
+}
+
+static bool CheckInputValid(const gert::Tensor* beginTensor, const gert::Tensor* endTensor, const gert::Tensor* axesTensor, const gert::Tensor* stridesTensor)
+{
+    if (!IsConstTensor(beginTensor)) {
+        OP_LOGD(OP_NAME, "begin is not const tensor");
+        return false;
+    }
+    if (!IsConstTensor(endTensor)) {
+        OP_LOGD(OP_NAME, "end is not const tensor");
+        return false;
+    }
+    if (axesTensor && !IsConstTensor(axesTensor)) {
+        OP_LOGD(OP_NAME, "axes is not const tensor");
+        return false;
+    }
+    if (stridesTensor && !IsConstTensor(stridesTensor)) {
+        OP_LOGD(OP_NAME, "strides is not const tensor");
+        return false;
+    }
+    return true;
+}
+
+static ge::graphStatus SetAllUnknownDim(const int64_t rank, gert::Shape* outputShape)
+{
+    outputShape->SetDimNum(rank);
+    for (int64_t i = 0; i < rank; ++i) {
+        outputShape->SetDim(i, UNKNOWN_DIM_VALUE_);
+    }
+    OP_LOGD(OP_NAME, "set all dim = -1, output = %s", Ops::Base::ToString(*outputShape).c_str());
+
+    return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus StridedSliceV3InferShape(gert::InferShapeContext* context)
 {
-    const gert::Shape* x_shape = context->GetInputShape(INDEX_X);
-    gert::Shape* out_shape = context->GetOutputShape(INDEX_Y);
-    const gert::Tensor* begin_tensor = context->GetInputTensor(INDEX_BEGIN);
-    const gert::Tensor* end_tensor = context->GetInputTensor(INDEX_END);
-    if (x_shape == nullptr || out_shape == nullptr || begin_tensor == nullptr || end_tensor == nullptr) {
-        OP_LOGE(OP_NAME.c_str(), "input tensor or output tensor is null. Please check.");
+    const gert::Shape* xShape = context->GetInputShape(INDEX_X);
+    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    gert::Shape* yShape = context->GetOutputShape(INDEX_Y);
+    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    const gert::Tensor* beginTensor = context->GetInputTensor(INDEX_BEGIN);
+    OP_CHECK_NULL_WITH_CONTEXT(context, beginTensor);
+    const gert::Tensor* endTensor = context->GetInputTensor(INDEX_END);
+    OP_CHECK_NULL_WITH_CONTEXT(context, endTensor);
+    const gert::Tensor* axesTensor = context->GetOptionalInputTensor(INDEX_AXES);
+    const gert::Tensor* stridesTensor = context->GetOptionalInputTensor(INDEX_STRIDES);
+
+    if (Ops::Base::IsUnknownRank(*xShape)) {
+        Ops::Base::SetUnknownRank(*yShape);
+        return ge::GRAPH_SUCCESS;
+    }
+    if (!CheckInputValid(beginTensor, endTensor, axesTensor, stridesTensor)) {
+        return SetAllUnknownDim(xShape->GetDimNum(), yShape);
+    }
+
+    *yShape = *xShape; // init output_shape with input_shape
+
+    int32_t inputDimNum = static_cast<int32_t>(xShape->GetDimNum());
+    std::vector<int32_t> newAxis = ConstructValidAxis(inputDimNum, axesTensor);
+
+    const int32_t stridesSize = (stridesTensor) ? static_cast<int32_t>(stridesTensor->GetShapeSize()) : 0;
+    const int32_t beginsSize = static_cast<int32_t>(beginTensor->GetShapeSize());
+    const int32_t endsSize = static_cast<int32_t>(endTensor->GetShapeSize());
+
+    const int32_t axisSize = static_cast<int32_t>(newAxis.size());
+    if (axisSize == 0) {
+        OP_LOGE(OP_NAME.c_str(), "axisSize is 0. Please check.");
         return ge::GRAPH_FAILED;
     }
-    *out_shape = *x_shape; // init output_shape with input_shape
-
-    int32_t input_dim_num = static_cast<int32_t>(x_shape->GetDimNum());
-    std::vector<int32_t> new_axis = ConstructValidAxis(input_dim_num, context->GetOptionalInputTensor(INDEX_AXES));
-    const gert::Tensor* strides_tensor = context->GetOptionalInputTensor(INDEX_STRIDES);
-    const int32_t strides_size = (strides_tensor) ? static_cast<int32_t>(strides_tensor->GetShapeSize()) : 0;
-    const int32_t begins_size = static_cast<int32_t>(begin_tensor->GetShapeSize());
-    const int32_t ends_size = static_cast<int32_t>(end_tensor->GetShapeSize());
-
-    const int32_t axis_size = static_cast<int32_t>(new_axis.size());
-    if (axis_size == 0) {
-        OP_LOGE(OP_NAME.c_str(), "axis_size is 0. Please check.");
-        return ge::GRAPH_FAILED;
-    }
-    for (int32_t i = 0; i < axis_size; i++) {
-        const int32_t axis_value = new_axis[i];
-        int64_t step_value = 1;
-        if (i < strides_size) {
-            step_value = GetConstIndexValue(strides_tensor, i);
+    for (int32_t i = 0; i < axisSize; i++) {
+        const int32_t axisValue = newAxis[i];
+        int64_t stepValue = 1;
+        if (i < stridesSize) {
+            stepValue = GetConstIndexValue(stridesTensor, i);
         }
-        int64_t cur_axis_input_size = x_shape->GetDim(axis_value);
-        int64_t begin_value = 0;
-        if (i < begins_size) {
-            int64_t clip_upper = cur_axis_input_size;
-            if (step_value < 0) {
-                clip_upper -= 1; // if step < 0, start from last valid_index
+        int64_t curAxisInputSize = xShape->GetDim(axisValue);
+        int64_t beginValue = 0;
+        if (i < beginsSize) {
+            int64_t clipUpper = curAxisInputSize;
+            if (stepValue < 0) {
+                clipUpper -= 1; // if step < 0, start from last valid_index
             }
-            begin_value = GetConstIndexValue(begin_tensor, i, cur_axis_input_size, 0, clip_upper);
+            beginValue = GetConstIndexValue(beginTensor, i, curAxisInputSize, 0, clipUpper);
         }
-        int64_t end_value = cur_axis_input_size;
-        if (i < ends_size) {
-            int64_t clip_lower = 0;
-            if (step_value < 0) {
-                clip_lower = -1; // if step < 0, end with first valid_index
+        int64_t endValue = curAxisInputSize;
+        if (i < endsSize) {
+            int64_t clipLower = 0;
+            if (stepValue < 0) {
+                clipLower = -1; // if step < 0, end with first valid_index
             }
-            end_value = GetConstIndexValue(end_tensor, i, cur_axis_input_size, clip_lower, cur_axis_input_size);
+            endValue = GetConstIndexValue(endTensor, i, curAxisInputSize, clipLower, curAxisInputSize);
         }
-        int64_t cur_out_size = Ops::Base::CeilDiv((end_value - begin_value), step_value);
-        if (cur_out_size < 0) {
-            cur_out_size = 0;
+        int64_t curOutSize = Ops::Base::CeilDiv((endValue - beginValue), stepValue);
+        if (curOutSize < 0) {
+            curOutSize = 0;
         }
-        out_shape->SetDim(axis_value, cur_out_size);
+        yShape->SetDim(axisValue, curOutSize);
     }
-    OP_LOGD(OP_NAME.c_str(), "out_shape: %s", Ops::Base::ToString(*out_shape).c_str());
+    OP_LOGD(OP_NAME.c_str(), "out shape: %s", Ops::Base::ToString(*yShape).c_str());
     return ge::GRAPH_SUCCESS;
 }
 
