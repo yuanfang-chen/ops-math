@@ -41,12 +41,11 @@ Real算子TBE版本的整体流程图如下图所示:
 
 #### 2.3.1 AscendC算子原型
 
-| 输入类型 | 输出类型 | Tout值 | 说明
-|--|--|--|--|
-| COMPLEX32 | FLOAT16 | 1 | 提取复数实部(AICore)
-| COMPLEX64 | FLOAT16 | 0 | 提取复数实部(AICore)
-| FLOAT16 | FLOAT16 | 1 | 提取实数部分(AICore)
-| FLOAT | FLOAT | 0 | 提取实数部分(AICore)
+| 名称 | 类别 | dtype | format | shape | 介绍
+|--|--|--|--|--|--|
+| input | 输入 | fp16/fp32/complex32/complex64 | ND | all | 输入tensor
+| Tout | 输入 | Int | ND | (1,) | 属性输入
+| output | 输出 | fp16/fp32 | ND | 同输入 | 输出tensor
 
 - 相关约束:
     Atlas A2训练系列产品/Atlas 800I A2推理产品float16、float32、complex32、complex64
