@@ -22,6 +22,9 @@
 #include "batch_to_space_nd_tiling_data.h"
 
 namespace B2SND {
+using namespace AscendC;
+using namespace Ops::Base;
+
 template <typename T>
 class BatchToSpaceLargeC {
 private:
@@ -29,7 +32,7 @@ private:
     const B2SNDLargeCTilingData* tdPtr_ = nullptr;
     GlobalTensor<T> inputGm_;
     GlobalTensor<T> outputGm_;
-    Tque<TPosition::VECCALC> inQueue_;
+    TQue<QuePosition::VECIN, 1> inQueue_;
 
     uint32_t blockIdx_{0};
     uint32_t rank_{0};
@@ -42,18 +45,6 @@ private:
     int32_t tileQueryNumsDim{0};
     // 整块切分内部切分矩阵维度
     int32_t innerTileNumsDim{0};
-
-    uint32_t cropHtop = tdPtr_->input.crops[blockShapeSize_ - 2][0];
-    uint32_t cropHbottom = tdPtr_->input.crops[blockShapeSize_ - 2][1];
-    uint32_t cropLeft = tdPtr_->input.crops[blockShapeSize_ - 1][0];
-    uint32_t cropRight = tdPtr_->input.crops[blockShapeSize_ - 1][1];
-
-    uint32_t BSH = tdPtr_->input.blockShape[blockShapeSize_ - 2];
-    uint32_t BSW = tdPtr_->input.blockShape[blockShapeSize_ - 1];
-
-    uint32_t H = tdPtr_->input.inShape[rank_ - 3];
-    uint32_t W = tdPtr_->input.inShape[rank_ - 2];
-    uint32_t C = tdPtr_->input.inShape[rank_ - 1];
 
     uint32_t headTilesDim{0};
     uint32_t tailTilesDim{0};
@@ -119,19 +110,20 @@ public:
 
         uint32_t endIdx = (blockIdx_ + 1L) * tdPtr_->perCoreCount;
         endIdx = endIdx < tdPtr_->totalCount ? endIdx : tdPtr_->totalCount;
-
+        uint64_t outIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+        uint64_t curOutIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
         for (uint32_t idx = startIdx; idx < endIdx; idx++) {
-            uint64_t outIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
             uint64_t inIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
             uint32_t ubAxisInCopyNum = 0;
             LocalTensor<T> srcLocal = input[((idx - startIdx) & (BUFFER_NUM - 1)) * outputTileSize_ / sizeof(T)];
 
             // CopyIn
-            CopyIn(srcLocal, outIndex, inIndex, ubAxisInCopyNum, idx);
+            CopyIn(srcLocal, curOutIndex, inIndex, ubAxisInCopyNum, idx);
             SetEvent<HardEvent::MTE2_MTE3>(HardEvent::MTE2_MTE3);
             // CopyOut
             CopyOut(srcLocal, outIndex, ubAxisInCopyNum);
             SetEvent<HardEvent::MTE3_V>(HardEvent::MTE3_V);
+            outIndex = curOutIndex;
         }
     }
 
@@ -183,17 +175,72 @@ private:
     __aicore__ inline void CopyIn(
         const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
     {
-        // 计算本次要拷贝的C（假设为NDHWC，blockShape最大为3）
-        if (ubAxis_ == rank_ - 1) { // 切C
-            // C轴被切分
-            DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-        } else if (ubAxis_ == rank_ - 2) { // 切w
-            // 拷贝ubAxisInCopyNum个C，即 outIndex、outIndex[-2]+1...outIndex[-2]+ubAxisInCopyNum-1
-            DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-        } else if (ubAxis_ == rank_ - 3) { // 切H
-            DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-        } else if (ubAxis_ == rank_ - 4) { // 切D
-            //
+        if (ubAxis_ < 0 || ubAxis_ >= rank_) {
+            return;
+        }
+
+        // 计算从最后一维开始的偏移量
+        // 偏移量0表示最后一维，偏移量1表示倒数第二维，依此类推
+        int offsetFromEnd = rank_ - 1 - ubAxis_;
+
+        // 根据rank和偏移量确定当前轴的语义
+        if (rank_ == 5) {
+            // NDHWC: [N, D, H, W, C]
+            // 偏移量: 0->C, 1->W, 2->H, 3->D, 4->N
+            switch (offsetFromEnd) {
+                case 0:
+                    DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                case 1:
+                    DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                case 2:
+                    DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                case 3:
+                    DoCopyInAxisD(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                case 4:
+                    DoCopyInAxisN(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                default:
+                    break;
+            }
+        } else if (rank_ == 4) {
+            // NHWC: [N, H, W, C]
+            // 偏移量: 0->C, 1->W, 2->H, 3->N
+            switch (offsetFromEnd) {
+                case 0:
+                    DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                case 1:
+                    DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                case 2:
+                    DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                case 3:
+                    DoCopyInAxisN(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                default:
+                    break;
+            }
+        } else if (rank_ == 3) {
+            // 假设为[N, W, C]格式
+            // 偏移量: 0->C, 1->W, 2->N
+            switch (offsetFromEnd) {
+                case 0:
+                    DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                case 1:
+                    DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                case 2:
+                    DoCopyInAxisN(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    break;
+                default:
+                    break;
+            }
         }
     }
 
@@ -346,8 +393,14 @@ private:
     }
 
     __aicore__ inline void DoCopyInAxisH(
-        const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
+        const LocalTensor<T>& src, const uint64_t* curOutIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum,
+        uint32_t idx)
     {
+        uint32_t cropHtop = tdPtr_->input.crops[blockShapeSize_ - 2][0];
+        uint32_t cropHbottom = tdPtr_->input.crops[blockShapeSize_ - 2][1];
+
+        uint32_t BSH = tdPtr_->input.blockShape[blockShapeSize_ - 2];
+
         // 内部循环矩阵 总索引矩阵减去头尾 / ubfactor 向上取整 ，应该放到init里面更好？
         headTilesDim = Ops::Base::CeilDiv(BSH - cropHtop, ubFactor);
         tailTilesDim = Ops::Base::CeilDiv(BSH - cropHbottom, ubFactor);
@@ -357,12 +410,19 @@ private:
             getTileNumByIdx(idx, tileQueryNumsDim, innerTileNumsDim, BSH - cropHtop, BSH - cropHbottom, BSH);
         ubAxisInCopyNum = curUbFactor;
         //        Conver2InIndex(outIndex, inIndex);
-        DoCopyInAxisHForTile(src, outIndex, inIndex, curUbFactor);
+        DoCopyInAxisHForTile(src, curOutIndex, inIndex, curUbFactor);
     }
 
     __aicore__ inline void DoCopyInAxisHForTile(
         const LocalTensor<T>& src, uint64_t* outIndex, const uint64_t* inIndex, uint32_t curUbFactor)
     {
+        uint32_t cropLeft = tdPtr_->input.crops[blockShapeSize_ - 1][0];
+        uint32_t cropRight = tdPtr_->input.crops[blockShapeSize_ - 1][1];
+        uint32_t H = tdPtr_->input.inShape[rank_ - 3];
+        uint32_t W = tdPtr_->input.inShape[rank_ - 2];
+        uint32_t C = tdPtr_->input.inShape[rank_ - 1];
+        uint32_t BSW = tdPtr_->input.blockShape[blockShapeSize_ - 1];
+
         uint64_t product = 1;
         // N轴后的乘积
         for (uint32_t i = 1; i < rank; i++) {
@@ -452,10 +512,9 @@ private:
             SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
             DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
             ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
-            // 尾轴处理完，h直接跳到下一个idx的位置。  瑞哥检视：h轴往前进位需要考虑。
+            // 尾轴处理完，h直接跳到下一个idx的位置。 w轴归0。
             outIndex[rank - 2] = 0;
-            outIndex[rank - 3] += curUbFactor;
-            // 进位 todo
+            // 进位
             updateOutIndexByCarry(outIndex, uint32_t curUbFactor, uint32_t axis);
         }
     }
@@ -463,7 +522,11 @@ private:
     __aicore__ inline void updateOutIndexByCarry(uint64_t* outIndex, uint32_t curUbFactor, uint32_t axis)
     {
         outIndex[axis] += curUbFactor;
-        while (outIndex[axis] >)
+        while (tdPtr_->input.outShape[axis] > 0 && outIndex[axis] >= tdPtr_->input.outShape[axis]) {
+            outIndex[axis] = 0;
+            axis--;
+            outIndex[axis] += 1;
+        }
     }
 
     __aicore__ inline void CopyOut(const LocalTensor<T>& src, const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
