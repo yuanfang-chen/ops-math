@@ -58,23 +58,6 @@ static inline const aclTensor* StatelessRandomNormalV3AiCore(
 // ************************* [AI CPU] StatelessRandomNormalV3算子调用入口 *****************************
 // **************************************************************************************************
 
-// AI CPU算子kernel
-static const aclTensor* StatelessRandomNormalV3AiCpu(
-    const aclTensor* result, const aclTensor* shapeTensor, const aclTensor* keyTensor, const aclTensor* counterTensor,
-    const aclTensor* algTensor, const aclTensor* meanTensor, const aclTensor* stdevTensor,
-    aclTensor* outTensor, aclOpExecutor* executor)
-{
-    L0_DFX(StatelessRandomNormalV3AiCpu, shapeTensor, keyTensor, counterTensor, algTensor, meanTensor, stdevTensor, outTensor);
-    auto dtype = result->GetDataType();
-    auto Tshapedtype = shapeTensor->GetDataType();
-    static internal::AicpuTaskSpace space("StatelessRandomNormalV3", ge::DEPEND_CONST_VALUE, true);
-    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(
-        StatelessRandomNormalV3, OP_ATTR_NAMES({"dtype", "Tshape"}),
-        OP_INPUT(shapeTensor, keyTensor, counterTensor, algTensor, meanTensor, stdevTensor), OP_OUTPUT(outTensor), OP_ATTR(dtype, Tshapedtype));
-    CHECK_RET(ret == ACLNN_SUCCESS, nullptr);
-    return outTensor;
-}
-
 const aclTensor* StatelessRandomNormalV3(
     const aclTensor* result, const aclIntArray* key, const aclIntArray* counter, const aclTensor* alg,
     const aclTensor* mean, const aclTensor* stdev, aclOpExecutor* executor)
