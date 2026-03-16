@@ -266,10 +266,9 @@ private:
     }
 
     __aicore__ inline void DoCopyInAxisW(
-        const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
+        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
     {
-        CalcFactorAxisW(ubAxisInCopyNum, idx);
-        // TODO calc outIndex
+        CalcFactorAxisW(outIndex, ubAxisInCopyNum, idx);
         Conver2InIndex(outIndex, inIndex);
 
         uint64_t inAddr = 0;
@@ -290,7 +289,7 @@ private:
         DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
     }
 
-    __aicore__ inline void CalcFactorAxisW(uint32_t& ubAxisInCopyNum, uint32_t idx)
+    __aicore__ inline void CalcFactorAxisW(uint64_t* outIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
     {
         uint32_t headCountAxis = tdPtr_->input.blockShape[ubAxis_ - 1] -
                                  tdPtr_->input.crops[ubAxis_ - 1][0] % tdPtr_->input.blockShape[ubAxis_ - 1];
@@ -311,6 +310,27 @@ private:
         // }
         // outerLoop * wLoop 应该等于 tdPtr_->totalCount
         uint32_t wIndex = idx % wLoop;
+        GetCopyInNum(ubAxisInCopyNum, wIndex, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode);
+
+        // calc outIndex
+        uint32_t totalWIndex = idx / wLoop * tdPtr_->input.outShape[ubAxis_];
+        uint32_t tmpCopyNum = 0;
+        for (int i = 0; i < wIndex; i++) {
+            GetCopyInNum(tmpCopyNum, i, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode);
+            totalWIndex += tmpCopyNum;
+        }
+
+        uint64_t totalIndex = totalWIndex * tdPtr_->input.outShape[rank_ - 1];
+        for (int8_t i = rank_; i >= 0; i--) {
+            outIndex[i] = totalIndex % tdPtr_->input.outShape[i];
+            totalIndex /= tdPtr_->input.outShape[i];
+        }
+    }
+
+    __aicore__ inline void GetCopyInNum(
+        uint32_t& ubAxisInCopyNum, uint32_t wIndex, uint32_t headLoop, uint32_t headMode, int32_t centerLoop,
+        uint32_t centerMode, uint32_t tailLoop, uint32_t tailMode)
+    {
         if (wIndex < headLoop) {
             if (headMode != 0 && wIndex == headLoop - 1) {
                 ubAxisInCopyNum = headMode;
