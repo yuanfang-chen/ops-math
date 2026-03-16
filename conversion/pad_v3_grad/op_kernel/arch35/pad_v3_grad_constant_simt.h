@@ -92,7 +92,8 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimTwo(
         if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1) {
             outputGM[idx] = 0;
         } else {
-            outputGM[idx] = inputGM[inIndex[0] * inStride0 + inIndex[1]];
+            uint32_t inputOffset = uint32_t(inIndex[0]) * inStride0 + uint32_t(inIndex[1]);
+            outputGM[idx] = inputGM[inputOffset];
         }
     }
 }
@@ -124,7 +125,9 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimThree(
             inIndex[2] >= inShape2) {
             outputGM[idx] = 0;
         } else {
-            outputGM[idx] = inputGM[inIndex[0] * inStride0 + inIndex[1] * inStride1 + inIndex[2]];
+            uint32_t inputOffset =
+                uint32_t(inIndex[0]) * inStride0 + uint32_t(inIndex[1]) * inStride1 + uint32_t(inIndex[2]);
+            outputGM[idx] = inputGM[inputOffset];
         }
     }
 }
@@ -160,8 +163,9 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimFour(
             inIndex[2] >= inShape2 || inIndex[3] < 0 || inIndex[3] >= inShape3) {
             outputGM[idx] = 0;
         } else {
-            outputGM[idx] =
-                inputGM[inIndex[0] * inStride0 + inIndex[1] * inStride1 + inIndex[2] * inStride2 + inIndex[3]];
+            uint32_t inputOffset = uint32_t(inIndex[0]) * inStride0 + uint32_t(inIndex[1]) * inStride1 +
+                                   uint32_t(inIndex[2]) * inStride2 + uint32_t(inIndex[3]);
+            outputGM[idx] = inputGM[inputOffset];
         }
     }
 }
@@ -198,11 +202,12 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimFive(
             inIndex[4] >= inShape4) {
             outputGM[idx] = 0;
         } else {
-            outputGM[idx] = inputGM
-                [inIndex[0] * static_cast<int32_t>(tD->inStride[0]) +
-                 inIndex[1] * static_cast<int32_t>(tD->inStride[1]) +
-                 inIndex[2] * static_cast<int32_t>(tD->inStride[2]) +
-                 inIndex[3] * static_cast<int32_t>(tD->inStride[3]) + inIndex[4]];
+            uint32_t inputOffset = static_cast<uint32_t>(inIndex[0]) * static_cast<uint32_t>(tD->inStride[0]) +
+                                   static_cast<uint32_t>(inIndex[1]) * static_cast<uint32_t>(tD->inStride[1]) +
+                                   static_cast<uint32_t>(inIndex[2]) * static_cast<uint32_t>(tD->inStride[2]) +
+                                   static_cast<uint32_t>(inIndex[3]) * static_cast<uint32_t>(tD->inStride[3]) +
+                                   static_cast<uint32_t>(inIndex[4]);
+            outputGM[idx] = inputGM[inputOffset];
         }
     }
 }
@@ -217,25 +222,25 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimSix(
     GET_TILING_DATA_PTR_WITH_STRUCT(PadV3GradACTilingData, tD, tiling);
     for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
-        int32_t outIndex[DIM]{0};
+        // int32_t outIndex[DIM]{0};
         int32_t inIndex[DIM]{0};
 
         uint32_t yIdx = idx;
 
-        outIndex[0] = Simt::UintDiv(yIdx, m0, s0);
-        yIdx -= outIndex[0] * static_cast<int32_t>(tD->outStride[0]);
-        outIndex[1] = Simt::UintDiv(yIdx, m1, s1);
-        yIdx -= outIndex[1] * static_cast<int32_t>(tD->outStride[1]);
-        outIndex[2] = Simt::UintDiv(yIdx, m2, s2);
-        yIdx -= outIndex[2] * static_cast<int32_t>(tD->outStride[2]);
-        outIndex[3] = Simt::UintDiv(yIdx, m3, s3);
-        yIdx -= outIndex[3] * static_cast<int32_t>(tD->outStride[3]);
-        outIndex[4] = Simt::UintDiv(yIdx, m4, s4);
-        yIdx -= outIndex[4] * static_cast<int32_t>(tD->outStride[4]);
-        outIndex[5] = yIdx;
+        inIndex[0] = Simt::UintDiv(yIdx, m0, s0);
+        yIdx -= inIndex[0] * static_cast<int32_t>(tD->outStride[0]); //outstride uint转为int类型 数据很大时是否会丢失
+        inIndex[1] = Simt::UintDiv(yIdx, m1, s1);
+        yIdx -= inIndex[1] * static_cast<int32_t>(tD->outStride[1]);
+        inIndex[2] = Simt::UintDiv(yIdx, m2, s2);
+        yIdx -= inIndex[2] * static_cast<int32_t>(tD->outStride[2]);
+        inIndex[3] = Simt::UintDiv(yIdx, m3, s3);
+        yIdx -= inIndex[3] * static_cast<int32_t>(tD->outStride[3]);
+        inIndex[4] = Simt::UintDiv(yIdx, m4, s4);
+        yIdx -= inIndex[4] * static_cast<int32_t>(tD->outStride[4]);
+        inIndex[5] = yIdx;
 
         for (int32_t i = 0; i < DIM; i++) {
-            inIndex[i] = outIndex[i] + static_cast<int32_t>(tD->leftPad[i]);
+            inIndex[i] = inIndex[i] + static_cast<int32_t>(tD->leftPad[i]);  //两个int相加是否会溢出
         }
 
         if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1 || inIndex[2] < 0 ||
@@ -243,12 +248,13 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimSix(
             inIndex[4] >= inShape4 || inIndex[5] < 0 || inIndex[5] >= inShape5) {
             outputGM[idx] = 0;
         } else {
-            outputGM[idx] = inputGM
-                [inIndex[0] * static_cast<int32_t>(tD->inStride[0]) +
-                 inIndex[1] * static_cast<int32_t>(tD->inStride[1]) +
-                 inIndex[2] * static_cast<int32_t>(tD->inStride[2]) +
-                 inIndex[3] * static_cast<int32_t>(tD->inStride[3]) +
-                 inIndex[4] * static_cast<int32_t>(tD->inStride[4]) + inIndex[5]];
+            uint32_t inputOffset = static_cast<uint32_t>(inIndex[0]) * static_cast<uint32_t>(tD->inStride[0]) +
+                                   static_cast<uint32_t>(inIndex[1]) * static_cast<uint32_t>(tD->inStride[1]) +
+                                   static_cast<uint32_t>(inIndex[2]) * static_cast<uint32_t>(tD->inStride[2]) +
+                                   static_cast<uint32_t>(inIndex[3]) * static_cast<uint32_t>(tD->inStride[3]) +
+                                   static_cast<uint32_t>(inIndex[4]) * static_cast<uint32_t>(tD->inStride[4]) +
+                                   static_cast<uint32_t>(inIndex[5]);
+            outputGM[idx] = inputGM[inputOffset];
         }
     }
 }
@@ -257,33 +263,33 @@ template <typename T, int32_t DIM>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimSeven(
     __gm__ T* inputGM, __gm__ volatile T* outputGM, GM_ADDR tiling, uint32_t outputSize, uint32_t blockIdx,
     uint32_t blockNum, uint32_t inShape0, uint32_t inShape1, uint32_t inShape2, uint32_t inShape3, uint32_t inShape4,
-    uint32_t inShape5, uint32_t inShape6, uint32_t m0, uint32_t m1, uint32_t m2, uint32_t m3, uint32_t m4, uint32_t
-    m5, uint32_t s0, uint32_t s1, uint32_t s2, uint32_t s3, uint32_t s4, uint32_t s5)
+    uint32_t inShape5, uint32_t inShape6, uint32_t m0, uint32_t m1, uint32_t m2, uint32_t m3, uint32_t m4, uint32_t m5,
+    uint32_t s0, uint32_t s1, uint32_t s2, uint32_t s3, uint32_t s4, uint32_t s5)
 {
     GET_TILING_DATA_PTR_WITH_STRUCT(PadV3GradACTilingData, tD, tiling);
     for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
-        int32_t outIndex[DIM]{0};
+        // int32_t outIndex[DIM]{0};
         int32_t inIndex[DIM]{0};
 
         uint32_t yIdx = idx;
 
-        outIndex[0] = Simt::UintDiv(yIdx, m0, s0);
-        yIdx -= outIndex[0] * static_cast<int32_t>(tD->outStride[0]);
-        outIndex[1] = Simt::UintDiv(yIdx, m1, s1);
-        yIdx -= outIndex[1] * static_cast<int32_t>(tD->outStride[1]);
-        outIndex[2] = Simt::UintDiv(yIdx, m2, s2);
-        yIdx -= outIndex[2] * static_cast<int32_t>(tD->outStride[2]);
-        outIndex[3] = Simt::UintDiv(yIdx, m3, s3);
-        yIdx -= outIndex[3] * static_cast<int32_t>(tD->outStride[3]);
-        outIndex[4] = Simt::UintDiv(yIdx, m4, s4);
-        yIdx -= outIndex[4] * static_cast<int32_t>(tD->outStride[4]);
-        outIndex[5] = Simt::UintDiv(yIdx, m5, s5);
-        yIdx -= outIndex[5] * static_cast<int32_t>(tD->outStride[5]);
-        outIndex[6] = yIdx;
+        inIndex[0] = Simt::UintDiv(yIdx, m0, s0);
+        yIdx -= inIndex[0] * static_cast<int32_t>(tD->outStride[0]);
+        inIndex[1] = Simt::UintDiv(yIdx, m1, s1);
+        yIdx -= inIndex[1] * static_cast<int32_t>(tD->outStride[1]);
+        inIndex[2] = Simt::UintDiv(yIdx, m2, s2);
+        yIdx -= inIndex[2] * static_cast<int32_t>(tD->outStride[2]);
+        inIndex[3] = Simt::UintDiv(yIdx, m3, s3);
+        yIdx -= inIndex[3] * static_cast<int32_t>(tD->outStride[3]);
+        inIndex[4] = Simt::UintDiv(yIdx, m4, s4);
+        yIdx -= inIndex[4] * static_cast<int32_t>(tD->outStride[4]);
+        inIndex[5] = Simt::UintDiv(yIdx, m5, s5);
+        yIdx -= inIndex[5] * static_cast<int32_t>(tD->outStride[5]);
+        inIndex[6] = yIdx;
 
         for (int32_t i = 0; i < DIM; i++) {
-            inIndex[i] = outIndex[i] + static_cast<int32_t>(tD->leftPad[i]);
+            inIndex[i] = inIndex[i] + static_cast<int32_t>(tD->leftPad[i]);
         }
 
         if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1 || inIndex[2] < 0 ||
@@ -292,13 +298,14 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimSeven(
             inIndex[6] >= inShape5) {
             outputGM[idx] = 0;
         } else {
-            outputGM[idx] = inputGM
-                [inIndex[0] * static_cast<int32_t>(tD->inStride[0]) +
-                 inIndex[1] * static_cast<int32_t>(tD->inStride[1]) +
-                 inIndex[2] * static_cast<int32_t>(tD->inStride[2]) +
-                 inIndex[3] * static_cast<int32_t>(tD->inStride[3]) +
-                 inIndex[4] * static_cast<int32_t>(tD->inStride[4]) +
-                 inIndex[5] * static_cast<int32_t>(tD->inStride[5]) + inIndex[6]];
+            uint32_t inputOffset = static_cast<uint32_t>(inIndex[0]) * static_cast<uint32_t>(tD->inStride[0]) +
+                                   static_cast<uint32_t>(inIndex[1]) * static_cast<uint32_t>(tD->inStride[1]) +
+                                   static_cast<uint32_t>(inIndex[2]) * static_cast<uint32_t>(tD->inStride[2]) +
+                                   static_cast<uint32_t>(inIndex[3]) * static_cast<uint32_t>(tD->inStride[3]) +
+                                   static_cast<uint32_t>(inIndex[4]) * static_cast<uint32_t>(tD->inStride[4]) +
+                                   static_cast<uint32_t>(inIndex[5]) * static_cast<uint32_t>(tD->inStride[5]) +
+                                   static_cast<uint32_t>(inIndex[6]);
+            outputGM[idx] = inputGM[inputOffset];
         }
     }
 }
@@ -308,35 +315,35 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimEight(
     __gm__ T* inputGM, __gm__ volatile T* outputGM, GM_ADDR tiling, uint32_t outputSize, uint32_t blockIdx,
     uint32_t blockNum, uint32_t inShape0, uint32_t inShape1, uint32_t inShape2, uint32_t inShape3, uint32_t inShape4,
     uint32_t inShape5, uint32_t inShape6, uint32_t inShape7, uint32_t m0, uint32_t m1, uint32_t m2, uint32_t m3,
-    uint32_t m4, uint32_t m5, uint32_t m6, uint32_t s0, uint32_t s1, uint32_t s2, uint32_t s3, uint32_t s4, uint32_t
-    s5, uint32_t s6)
+    uint32_t m4, uint32_t m5, uint32_t m6, uint32_t s0, uint32_t s1, uint32_t s2, uint32_t s3, uint32_t s4, uint32_t s5,
+    uint32_t s6)
 {
     GET_TILING_DATA_PTR_WITH_STRUCT(PadV3GradACTilingData, tD, tiling);
     for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
          idx += blockNum * Simt::GetThreadNum()) {
-        int32_t outIndex[DIM]{0};
+        // int32_t outIndex[DIM]{0};
         int32_t inIndex[DIM]{0};
 
         uint32_t yIdx = idx;
 
-        outIndex[0] = Simt::UintDiv(yIdx, m0, s0);
-        yIdx -= outIndex[0] * static_cast<int32_t>(tD->outStride[0]);
-        outIndex[1] = Simt::UintDiv(yIdx, m1, s1);
-        yIdx -= outIndex[1] * static_cast<int32_t>(tD->outStride[1]);
-        outIndex[2] = Simt::UintDiv(yIdx, m2, s2);
-        yIdx -= outIndex[2] * static_cast<int32_t>(tD->outStride[2]);
-        outIndex[3] = Simt::UintDiv(yIdx, m3, s3);
-        yIdx -= outIndex[3] * static_cast<int32_t>(tD->outStride[3]);
-        outIndex[4] = Simt::UintDiv(yIdx, m4, s4);
-        yIdx -= outIndex[4] * static_cast<int32_t>(tD->outStride[4]);
-        outIndex[5] = Simt::UintDiv(yIdx, m5, s5);
-        yIdx -= outIndex[5] * static_cast<int32_t>(tD->outStride[5]);
-        outIndex[6] = Simt::UintDiv(yIdx, m6, s6);
-        yIdx -= outIndex[6] * static_cast<int32_t>(tD->outStride[6]);
-        outIndex[7] = yIdx;
+        inIndex[0] = Simt::UintDiv(yIdx, m0, s0);
+        yIdx -= inIndex[0] * static_cast<int32_t>(tD->outStride[0]);
+        inIndex[1] = Simt::UintDiv(yIdx, m1, s1);
+        yIdx -= inIndex[1] * static_cast<int32_t>(tD->outStride[1]);
+        inIndex[2] = Simt::UintDiv(yIdx, m2, s2);
+        yIdx -= inIndex[2] * static_cast<int32_t>(tD->outStride[2]);
+        inIndex[3] = Simt::UintDiv(yIdx, m3, s3);
+        yIdx -= inIndex[3] * static_cast<int32_t>(tD->outStride[3]);
+        inIndex[4] = Simt::UintDiv(yIdx, m4, s4);
+        yIdx -= inIndex[4] * static_cast<int32_t>(tD->outStride[4]);
+        inIndex[5] = Simt::UintDiv(yIdx, m5, s5);
+        yIdx -= inIndex[5] * static_cast<int32_t>(tD->outStride[5]);
+        inIndex[6] = Simt::UintDiv(yIdx, m6, s6);
+        yIdx -= inIndex[6] * static_cast<int32_t>(tD->outStride[6]);
+        inIndex[7] = yIdx;
 
         for (int32_t i = 0; i < DIM; i++) {
-            inIndex[i] = outIndex[i] + static_cast<int32_t>(tD->leftPad[i]);
+            inIndex[i] = inIndex[i] + static_cast<int32_t>(tD->leftPad[i]);
         }
 
         if (inIndex[0] < 0 || inIndex[0] >= inShape0 || inIndex[1] < 0 || inIndex[1] >= inShape1 || inIndex[2] < 0 ||
@@ -345,14 +352,15 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) __aicore__ void SimtComputeDimEight(
             inIndex[6] >= inShape6 || inIndex[7] < 0 || inIndex[7] >= inShape7) {
             outputGM[idx] = 0;
         } else {
-            outputGM[idx] = inputGM
-                [inIndex[0] * static_cast<int32_t>(tD->inStride[0]) +
-                 inIndex[1] * static_cast<int32_t>(tD->inStride[1]) +
-                 inIndex[2] * static_cast<int32_t>(tD->inStride[2]) +
-                 inIndex[3] * static_cast<int32_t>(tD->inStride[3]) +
-                 inIndex[4] * static_cast<int32_t>(tD->inStride[4]) +
-                 inIndex[5] * static_cast<int32_t>(tD->inStride[5]) +
-                 inIndex[6] * static_cast<int32_t>(tD->inStride[6]) + inIndex[7]];
+            uint32_t inputOffset = static_cast<uint32_t>(inIndex[0]) * static_cast<uint32_t>(tD->inStride[0]) +
+                                   static_cast<uint32_t>(inIndex[1]) * static_cast<uint32_t>(tD->inStride[1]) +
+                                   static_cast<uint32_t>(inIndex[2]) * static_cast<uint32_t>(tD->inStride[2]) +
+                                   static_cast<uint32_t>(inIndex[3]) * static_cast<uint32_t>(tD->inStride[3]) +
+                                   static_cast<uint32_t>(inIndex[4]) * static_cast<uint32_t>(tD->inStride[4]) +
+                                   static_cast<uint32_t>(inIndex[5]) * static_cast<uint32_t>(tD->inStride[5]) +
+                                   static_cast<uint32_t>(inIndex[6]) * static_cast<uint32_t>(tD->inStride[6]) +
+                                   static_cast<uint32_t>(inIndex[7]);
+            outputGM[idx] = inputGM[inputOffset];
         }
     }
 }
@@ -369,9 +377,8 @@ __aicore__ inline void PadV3GradConstantSimt<T>::Process(GM_ADDR tiling)
 
     if (mDimNum == 1) {
         Simt::VF_CALL<SimtComputeDimOne<T>>(
-            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile
-            T*)(mOutputGM_.GetPhyAddr()), mTD_->outShape[0], mBlockIdx_, blockNum, mTD_->inShape[0],
-            mTD_->leftPad[0]);
+            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),
+            mTD_->outShape[0], mBlockIdx_, blockNum, mTD_->inShape[0], mTD_->leftPad[0]);
         return;
     }
 
@@ -389,47 +396,45 @@ __aicore__ inline void PadV3GradConstantSimt<T>::Process(GM_ADDR tiling)
 
     if (mDimNum == 2) {
         Simt::VF_CALL<SimtComputeDimTwo<T, 2>>(
-            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile
-            T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, mTD_->outStride[0], mTD_->inStride[0],
-            mTD_->inShape[0], mTD_->inShape[1], m[0], s[0], mTD_->leftPad[0], mTD_->leftPad[1]);
+            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),
+            outputSize, mBlockIdx_, blockNum, mTD_->outStride[0], mTD_->inStride[0], mTD_->inShape[0], mTD_->inShape[1],
+            m[0], s[0], mTD_->leftPad[0], mTD_->leftPad[1]);
     } else if (mDimNum == 3) {
         Simt::VF_CALL<SimtComputeDimThree<T, 3>>(
-            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile
-            T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, mTD_->outStride[0], mTD_->outStride[1],
-            mTD_->inStride[0], mTD_->inStride[1], mTD_->inShape[0], mTD_->inShape[1], mTD_->inShape[2], m[0], m[1],
-            s[0], s[1], mTD_->leftPad[0], mTD_->leftPad[1], mTD_->leftPad[2]);
+            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),
+            outputSize, mBlockIdx_, blockNum, mTD_->outStride[0], mTD_->outStride[1], mTD_->inStride[0],
+            mTD_->inStride[1], mTD_->inShape[0], mTD_->inShape[1], mTD_->inShape[2], m[0], m[1], s[0], s[1],
+            mTD_->leftPad[0], mTD_->leftPad[1], mTD_->leftPad[2]);
     } else if (mDimNum == 4) {
         Simt::VF_CALL<SimtComputeDimFour<T, 4>>(
-            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile
-            T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, mTD_->outStride[0], mTD_->outStride[1],
-            mTD_->outStride[2], mTD_->inStride[0], mTD_->inStride[1], mTD_->inStride[2], mTD_->inShape[0],
-            mTD_->inShape[1], mTD_->inShape[2], mTD_->inShape[3], m[0], m[1], m[2], s[0], s[1], s[2],
-            mTD_->leftPad[0], mTD_->leftPad[1], mTD_->leftPad[2], mTD_->leftPad[3]);
+            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),
+            outputSize, mBlockIdx_, blockNum, mTD_->outStride[0], mTD_->outStride[1], mTD_->outStride[2],
+            mTD_->inStride[0], mTD_->inStride[1], mTD_->inStride[2], mTD_->inShape[0], mTD_->inShape[1],
+            mTD_->inShape[2], mTD_->inShape[3], m[0], m[1], m[2], s[0], s[1], s[2], mTD_->leftPad[0], mTD_->leftPad[1],
+            mTD_->leftPad[2], mTD_->leftPad[3]);
     } else if (mDimNum == 5) {
         Simt::VF_CALL<SimtComputeDimFive<T, 5>>(
-            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile
-            T*)(mOutputGM_.GetPhyAddr()), tiling, outputSize, mBlockIdx_, blockNum, mTD_->inShape[0],
-            mTD_->inShape[1], mTD_->inShape[2], mTD_->inShape[3], mTD_->inShape[4], m[0], m[1], m[2], m[3], s[0],
-            s[1], s[2], s[3]);
+            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),
+            tiling, outputSize, mBlockIdx_, blockNum, mTD_->inShape[0], mTD_->inShape[1], mTD_->inShape[2],
+            mTD_->inShape[3], mTD_->inShape[4], m[0], m[1], m[2], m[3], s[0], s[1], s[2], s[3]);
     } else if (mDimNum == 6) {
         Simt::VF_CALL<SimtComputeDimSix<T, 6>>(
-            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile
-            T*)(mOutputGM_.GetPhyAddr()), tiling, outputSize, mBlockIdx_, blockNum, mTD_->inShape[0],
-            mTD_->inShape[1], mTD_->inShape[2], mTD_->inShape[3], mTD_->inShape[4], mTD_->inShape[5], m[0], m[1],
-            m[2], m[3], m[4], s[0], s[1], s[2], s[3], s[4]);
+            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),
+            tiling, outputSize, mBlockIdx_, blockNum, mTD_->inShape[0], mTD_->inShape[1], mTD_->inShape[2],
+            mTD_->inShape[3], mTD_->inShape[4], mTD_->inShape[5], m[0], m[1], m[2], m[3], m[4], s[0], s[1], s[2], s[3],
+            s[4]);
     } else if (mDimNum == 7) {
         Simt::VF_CALL<SimtComputeDimSeven<T, 7>>(
-            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile
-            T*)(mOutputGM_.GetPhyAddr()), tiling, outputSize, mBlockIdx_, blockNum, mTD_->inShape[0],
-            mTD_->inShape[1], mTD_->inShape[2], mTD_->inShape[3], mTD_->inShape[4], mTD_->inShape[5],
-            mTD_->inShape[6], m[0], m[1], m[2], m[3], m[4], m[5], s[0], s[1], s[2], s[3], s[4], s[5]);
+            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),
+            tiling, outputSize, mBlockIdx_, blockNum, mTD_->inShape[0], mTD_->inShape[1], mTD_->inShape[2],
+            mTD_->inShape[3], mTD_->inShape[4], mTD_->inShape[5], mTD_->inShape[6], m[0], m[1], m[2], m[3], m[4], m[5],
+            s[0], s[1], s[2], s[3], s[4], s[5]);
     } else if (mDimNum == 8) {
         Simt::VF_CALL<SimtComputeDimEight<T, 8>>(
-            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile
-            T*)(mOutputGM_.GetPhyAddr()), tiling, outputSize, mBlockIdx_, blockNum, mTD_->inShape[0],
-            mTD_->inShape[1], mTD_->inShape[2], mTD_->inShape[3], mTD_->inShape[4], mTD_->inShape[5],
-            mTD_->inShape[6], mTD_->inShape[7], m[0], m[1], m[2], m[3], m[4], m[5], m[6], s[0], s[1], s[2], s[3],
-            s[4], s[5], s[6]);
+            Simt::Dim3(THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()), (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()),
+            tiling, outputSize, mBlockIdx_, blockNum, mTD_->inShape[0], mTD_->inShape[1], mTD_->inShape[2],
+            mTD_->inShape[3], mTD_->inShape[4], mTD_->inShape[5], mTD_->inShape[6], mTD_->inShape[7], m[0], m[1], m[2],
+            m[3], m[4], m[5], m[6], s[0], s[1], s[2], s[3], s[4], s[5], s[6]);
     }
 }
 } // namespace PadV3Grad
