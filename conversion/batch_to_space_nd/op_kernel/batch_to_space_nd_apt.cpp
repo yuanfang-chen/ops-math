@@ -23,16 +23,17 @@ template <bool isBigShape>
 __aicore__ inline void BatchToSpaceND4Simt(
     GM_ADDR x, GM_ADDR block_shape, GM_ADDR crops, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
+    TPipe pipe;
     SetSysWorkspace(workspace);
 
     GET_TILING_DATA_WITH_STRUCT(B2SNDSimtTilingData, tilingData, tiling);
     if constexpr (isBigShape == false) {
         BatchToSpaceNDSIMT<DTYPE_X, uint32_t> op;
-        op.Init(x, block_shape, crops, y, &tilingData);
+        op.Init(x, block_shape, crops, y, &tilingData, &pipe);
         op.Process(tiling);
     } else if constexpr (isBigShape == true) {
         BatchToSpaceNDSIMT<DTYPE_X, uint64_t> op;
-        op.Init(x, block_shape, crops, y, &tilingData);
+        op.Init(x, block_shape, crops, y, &tilingData, &pipe);
         op.Process(tiling);
     }
 }
