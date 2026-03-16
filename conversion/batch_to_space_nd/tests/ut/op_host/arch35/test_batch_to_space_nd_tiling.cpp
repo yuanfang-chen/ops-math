@@ -34,14 +34,14 @@ B2SNDCompileInfo compileInfo;
 
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_x_rank_lt_2)
 {
-    std::vector<int64_t> blockShape = {2};
-    std::vector<int64_t> crops = {0, 0};
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {0, 0};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{5}, {5}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &blockShape},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
-            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
+            {{{5}, {5}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -52,14 +52,14 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_x_rank_lt_2
 
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape_rank_ne_1)
 {
-    std::vector<int64_t> blockShape = {2, 2};
-    std::vector<int64_t> crops = {0, 0, 0, 0};
+    std::vector<int32_t> blockShapeValues = {2, 2};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{8, 2, 2}, {8, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &blockShape},
-            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, &blockShape},
-            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
+            {{{8, 2, 2}, {8, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -70,14 +70,14 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape
 
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape_dim_lt_1)
 {
-    std::vector<int64_t> blockShape = {};
-    std::vector<int64_t> crops = {};
+    std::vector<int32_t> blockShapeValues = {};
+    std::vector<int32_t> cropsValues = {0, 0};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &blockShape},
-            {{{0}, {0}}, ge::DT_INT32, ge::FORMAT_ND, true, &blockShape},
-            {{{0, 2}, {0, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
+            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{0}, {0}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -88,14 +88,14 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape
 
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape_value_le_0)
 {
-    std::vector<int64_t> blockShape = {0};
-    std::vector<int64_t> crops = {0, 0};
+    std::vector<int32_t> blockShapeValues = {0};
+    std::vector<int32_t> cropsValues = {0, 0};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &blockShape},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &blockShape},
-            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
+            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -106,14 +106,14 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape
 
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape_not_divisible_by_batch)
 {
-    std::vector<int64_t> blockShape = {3};
-    std::vector<int64_t> crops = {0, 0};
+    std::vector<int32_t> blockShapeValues = {3};
+    std::vector<int32_t> cropsValues = {0, 0};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{5, 2, 2}, {5, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &blockShape},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &blockShape},
-            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
+            {{{5, 2, 2}, {5, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -124,14 +124,14 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape
 
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_crops_rank_ne_2)
 {
-    std::vector<int64_t> blockShape = {2};
-    std::vector<int64_t> crops = {0, 0};
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {0, 0};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &blockShape},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &blockShape},
-            {{{3}, {3}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
+            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{3}, {3}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -142,14 +142,14 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_crops_rank_
 
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_crops_shape_not_match_block_shape)
 {
-    std::vector<int64_t> blockShape = {2};
-    std::vector<int64_t> crops = {0, 0, 0, 0};
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &blockShape},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &blockShape},
-            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
+            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -160,14 +160,14 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_crops_shape
 
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_crops_dim2_ne_2)
 {
-    std::vector<int64_t> blockShape = {2};
-    std::vector<int64_t> crops = {0, 0, 0};
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {0, 0, 0};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &blockShape},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &blockShape},
-            {{{1, 3}, {1, 3}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
+            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 3}, {1, 3}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -178,14 +178,14 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_crops_dim2_
 
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_crops_value_lt_0)
 {
-    std::vector<int64_t> blockShape = {2};
-    std::vector<int64_t> crops = {-1, 0};
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {-1, 0};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &blockShape},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &blockShape},
-            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
+            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -196,14 +196,14 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_crops_value
 
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_crops_gt_padded_shape)
 {
-    std::vector<int64_t> blockShape = {2};
-    std::vector<int64_t> crops = {5, 0};
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {5, 0};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND, true, &blockShape},
-            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, &blockShape},
-            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, &crops},
+            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
