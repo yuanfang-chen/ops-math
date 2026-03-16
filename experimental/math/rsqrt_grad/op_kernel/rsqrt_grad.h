@@ -30,7 +30,6 @@
      public:
          __aicore__ inline KernelRsqrtGrad() {}
          
-         // 注意这里：按照 Round 的风格，传 const 引用
          __aicore__ inline void Init(GM_ADDR y, GM_ADDR grad_y, GM_ADDR grad_x, const RsqrtGradTilingData& tiling_data);
          __aicore__ inline void Process();
      
