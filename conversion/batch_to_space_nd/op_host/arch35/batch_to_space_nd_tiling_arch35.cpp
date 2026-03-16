@@ -34,6 +34,9 @@ static constexpr size_t CROPS_DIM_NUM_1 = 2;
 // 大尾轴模板 常量
 // BUFFER分割数量
 static constexpr uint32_t LARGE_C_BUFFER_NUM = 2;
+static constexpr uint32_t LARGE_C_MAX_BUFFER_SIZE = 64 * 1024U;
+// 能切分的最外层的轴，正负数均可
+static constexpr int32_t LARGE_C_OUTMOST_CUT_AXIS = -3;
 
 // 小尾轴模板 常量
 // BUFFER分割数量
@@ -104,6 +107,9 @@ private:
 
     // 辅助函数
     // LargeC
+    ge::graphStatus moveAlignTilingBlock(
+        uint32_t maxUBElements, const std::vector<uint64_t>& ubFactorAlign, const std::vector<uint64_t>& leftAlign,
+        const std::vector<uint64_t>& dimValue, int32_t minCutAxis, B2SNDLargeCTilingData* tilingData);
     // SmallC
     // SIMT
 
@@ -184,6 +190,11 @@ void BatchToSpaceNDTiling::ShowBaseTilingData()
 void BatchToSpaceNDTiling::ShowLargeCTilingData()
 {
     ShowBaseTilingData();
+    auto tilingData = context_->GetTilingData<B2SNDLargeCTilingData>();
+    OP_LOGI(
+        context_, "tiling data: ubAxis %lu, ubFactor %lu, outputBufferSize %lu", tilingData->ubAxis,
+        tilingData->ubFactor, tilingData->outputBufferSize);
+    OP_LOGI(context_, "\t: totalCount %u, perCoreCount %u", tilingData->totalCount, tilingData->perCoreCount);
 }
 
 void BatchToSpaceNDTiling::ShowSmallCTilingData()
@@ -436,10 +447,118 @@ ge::graphStatus BatchToSpaceNDTiling::ParamCheck()
     return MergeInput();
 }
 
+ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
+    uint32_t maxUBElements, const std::vector<uint64_t>& ubFactorAlign, const std::vector<uint64_t>& leftAlign,
+    const std::vector<uint64_t>& dimValue, int32_t minCutAxis, B2SNDLargeCTilingData* tilingData)
+{
+    uint64_t totalCount = 1;
+    uint32_t restFactor = maxUBElements;
+    uint32_t ubAxis = 0, ubFactor = 0;
+
+    int32_t rank = static_cast<int32_t>(dimValue.size());
+    int32_t tailIdx = rank - 1;
+    int32_t minIdx = std::max(0, (rank + minCutAxis) % rank);
+    for (int32_t i = tailIdx; i >= minIdx; --i) {
+        ubAxis = i;
+        // 尾轴要ub block对齐
+        uint64_t dimVal = (i == tailIdx) ? AlignBlockElement(dimValue[i]) : dimValue[i];
+        // 塞得下就直接算，但最小维要做对齐处理
+        if (restFactor >= dimVal && i != minIdx) {
+            // 剩余空间充足，按维度值对齐后赋值
+            ubFactor = static_cast<uint32_t>(dimVal);
+            restFactor /= ubFactor;
+            continue;
+        }
+        // 塞不下
+        // 头尾要单独处理
+        OP_CHECK_IF(
+            ubFactorAlign[i] == 0, OP_LOGE(context_, "the ub factor align must be non-zero"), return ge::GRAPH_FAILED);
+        uint64_t lastLeftAlign = leftAlign[i] % ubFactorAlign[i];
+        uint64_t head = 0, tail = 0;
+        if (lastLeftAlign + dimVal > ubFactorAlign[i]) {
+            head = lastLeftAlign == 0 ? 0 : ubFactorAlign[i] - lastLeftAlign;
+            tail = (lastLeftAlign + dimVal) % ubFactorAlign[i];
+        } else {
+            head = dimVal;
+        }
+        uint64_t middle = dimVal > (head + tail) ? dimVal - (head + tail) : 0;
+        OP_LOGI(context_, "split axis %u into head %lu, middle %lu, tail %lu", ubAxis, head, middle, tail);
+        restFactor = static_cast<uint32_t>(std::min(static_cast<uint64_t>(restFactor), dimVal));
+        if (restFactor >= ubFactorAlign[i]) {
+            // 超过对齐值，按对齐值倍数分组
+            ubFactor = Ops::Base::FloorAlign(restFactor, static_cast<uint32_t>(ubFactorAlign[i]));
+            // 中间部分对齐分组长度
+            totalCount = Ops::Base::CeilDiv(middle, static_cast<uint64_t>(ubFactor));
+            // 头尾单独分组
+            totalCount += (head > 0) + (tail > 0);
+        } else {
+            // 不足对齐值，每个分组内再按 ub factor 分组
+            ubFactor = restFactor;
+            totalCount = Ops::Base::CeilDiv(ubFactorAlign[i], static_cast<uint64_t>(ubFactor)) *
+                         Ops::Base::CeilDiv(middle, ubFactorAlign[i]);
+            totalCount += Ops::Base::CeilDiv(head, static_cast<uint64_t>(ubFactor));
+            totalCount += Ops::Base::CeilDiv(tail, static_cast<uint64_t>(ubFactor));
+        }
+        break;
+    }
+    // 非切分轴不需要对齐
+    for (int32_t i = ubAxis - 1; i >= 0; --i) {
+        totalCount *= dimValue[i];
+    }
+
+    tilingData->ubAxis = ubAxis;
+    tilingData->totalCount = totalCount;
+    tilingData->ubFactor = ubFactor;
+    return ge::GRAPH_SUCCESS;
+}
+
 ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
 {
     // tiling key
     mode_ = TPL_MODE_LARGE_C;
+
+    // tiling data
+    auto tilingData = context_->GetTilingData<B2SNDLargeCTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, tilingData);
+    tilingData->input = mergedInput_;
+
+    // ub 大小
+    tilingData->outputBufferSize = ubSize_ / LARGE_C_BUFFER_NUM;
+    tilingData->outputBufferSize = std::min(tilingData->outputBufferSize, LARGE_C_MAX_BUFFER_SIZE);
+    uint32_t maxUBElements = tilingData->outputBufferSize / static_cast<uint32_t>(dSize_);
+
+    // 各轴 ub factor 对齐值
+    std::vector<uint64_t> ubFactorAlign;
+    ubFactorAlign.resize(mergedInput_.rank);
+    // batch 不对齐
+    ubFactorAlign[0] = 1;
+    // space 对齐 block shape
+    std::copy(mergedInput_.blockShape, mergedInput_.blockShape + mergedInput_.rank - 2, ubFactorAlign.begin() + 1);
+    // remain shape 对齐 ub block
+    ubFactorAlign[mergedInput_.rank - 1] = ubBlockElements_;
+
+    std::vector<uint64_t> dimValue =
+        std::vector<uint64_t>(mergedInput_.outShape, mergedInput_.outShape + mergedInput_.rank);
+    std::vector<uint64_t> leftAlign{};
+    leftAlign.resize(mergedInput_.rank);
+    // batch 不对齐
+    leftAlign[0] = 0;
+    // space 要按crop前的大小对齐 block shape
+    for (size_t i = 1; i < mergedInput_.rank - 1; ++i) {
+        // 前面补齐crop前的部分
+        leftAlign[i] = mergedInput_.crops[i - 1][0];
+    }
+    // remain shape 对齐 ub block
+    leftAlign[mergedInput_.rank - 1] = 0;
+
+    // 分块
+    auto ret =
+        moveAlignTilingBlock(maxUBElements, ubFactorAlign, leftAlign, dimValue, LARGE_C_OUTMOST_CUT_AXIS, tilingData);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "large C tiling failed"), return ret);
+
+    // 分核
+    tilingData->perCoreCount = Ops::Base::CeilDiv(tilingData->totalCount, static_cast<uint64_t>(coreNum_));
+    realCoreNum_ = Ops::Base::CeilDiv(tilingData->totalCount, tilingData->perCoreCount);
 
     // 打印 tiling data
     ShowLargeCTilingData();
