@@ -59,7 +59,7 @@ private:
 template <typename T, typename U>
 __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtComputeDimOne(
     U batchSize, U channel, uint64_t curCoreElement, U startIdx, U yShape1, U xShape1, U bShape0, U crops0, U m0, U s0,
-    U m1, U s1, U m2, U s2, __gm__ T* x, __gm__ volatile T* y)
+    U m1, U s1, U m2, U s2, __gm__ T* x, __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
         U index = U(startIdx + idx);
@@ -95,7 +95,7 @@ template <typename T, typename U>
 __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtComputeDimTwo(
     U batchSize, U channel, uint64_t curCoreElement, U startIdx, U yShape1, U xShape1, U bShape0, U crops0, U yShape2,
     U xShape2, U bShape1, U crops1, U m0, U s0, U m1, U s1, U m2, U s2, U m3, U s3, U m4, U s4, __gm__ T* x,
-    __gm__ volatile T* y)
+    __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
         U index = U(startIdx + idx);
@@ -142,7 +142,7 @@ template <typename T, typename U>
 __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtComputeDimThree(
     U batchSize, U channel, uint64_t curCoreElement, U startIdx, U yShape1, U xShape1, U bShape0, U crops0, U yShape2,
     U xShape2, U bShape1, U crops1, U yShape3, U xShape3, U bShape2, U crops2, U m0, U s0, U m1, U s1, U m2, U s2, U m3,
-    U s3, U m4, U s4, U m5, U s5, U m6, U s6, __gm__ T* x, __gm__ volatile T* y)
+    U s3, U m4, U s4, U m5, U s5, U m6, U s6, __gm__ T* x, __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
         U index = U(startIdx + idx);
@@ -200,7 +200,7 @@ template <typename T, typename U>
 __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtComputeDimFour(
     U batchSize, U channel, uint64_t curCoreElement, U startIdx, U yShape1, U xShape1, U bShape0, U crops0, U yShape2,
     U xShape2, U bShape1, U crops1, U yShape3, U xShape3, U bShape2, U crops2,U yShape4, U xShape4, U bShape3, U crops3, U m0, U s0, U m1, U s1, U m2, U s2, U m3,
-    U s3, U m4, U s4, U m5, U s5, U m6, U s6,U m7, U s7, U m8, U s8, __gm__ T* x, __gm__ volatile T* y)
+    U s3, U m4, U s4, U m5, U s5, U m6, U s6,U m7, U s7, U m8, U s8, __gm__ T* x, __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
         U index = U(startIdx + idx);
@@ -310,9 +310,9 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
                                    mainCoreNum_ * mainCoreBlock_ + (blockIdx_ - mainCoreNum_) * (mainCoreBlock_ - 1);
     // 尾核
     if (blockIdx_ >= mainCoreNum_) {
-        ubLoopNum = mainCoreBlock - 1;
+        ubLoopNum = mainCoreBlock_ - 1;
     } else {
-        ubLoopNum = mainCoreBlock;
+        ubLoopNum = mainCoreBlock_;
     }
 
     // 快速除
