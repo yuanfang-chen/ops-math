@@ -29,31 +29,31 @@ __global__ __aicore__ void right_shift(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR 
         using OpDag = RightShiftDag8<int8_t>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x, y, z);
-    } else if constexpr (dType == TPL_UINT8){
+    } else if constexpr (dType == TPL_UINT8) {
         using OpDag = RightShiftDag8<uint8_t>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x, y, z);
-    } else if constexpr (dType == TPL_INT16){
+    } else if constexpr (dType == TPL_INT16) {
         using OpDag = RightShiftDag16<int16_t>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x, y, z);
-    } else if constexpr (dType == TPL_UINT16){
+    } else if constexpr (dType == TPL_UINT16) {
         using OpDag = RightShiftDag16<uint16_t>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x, y, z);
-    } else if constexpr (dType == TPL_INT32){
+    } else if constexpr (dType == TPL_INT32) {
         using OpDag = RightShiftDag32<int32_t>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x, y, z);
-    } else if constexpr (dType == TPL_UINT32){
+    } else if constexpr (dType == TPL_UINT32) {
         using OpDag = RightShiftDag32<uint32_t>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x, y, z);
-    } else if constexpr (dType == TPL_INT64){
+    } else if constexpr (dType == TPL_INT64) {
         using OpDag = RightShiftDag64<int64_t>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x, y, z);
-    } else if constexpr (dType == TPL_UINT64){
+    } else if constexpr (dType == TPL_UINT64) {
         using OpDag = RightShiftDag64<uint64_t>::OpDag;
         BroadcastSch<schMode, OpDag> sch(tiling);
         sch.Process(x, y, z);
