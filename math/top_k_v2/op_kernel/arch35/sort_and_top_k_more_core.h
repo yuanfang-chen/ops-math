@@ -39,7 +39,7 @@ private:
     GlobalTensor<T1> sortOutValueGM_;
     GlobalTensor<uint32_t> sortOutIdxGM_;
 
-    TQue<QuePosition::VECOUT, 1> topkResQueue_;
+    TQue<QuePosition::VECIN, 1> topkResQueue_;
 
     const TopKV2TilingDataSimd *tilingData_;
 
@@ -161,6 +161,10 @@ template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend
 __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetValueResData(
     uint32_t dataCopyLoopTimes, bool hasLastTile, int64_t outGmOffset, int64_t sortOutGmOffset)
 {
+    if (dataCopyLoopTimes == 0)
+    {
+        return;
+    }
     int64_t sortOutValueGMOffset = sortOutGmOffset;
     int64_t outValueGmOffset = outGmOffset;
     uint32_t tileDataSize = tileDataSize_;
@@ -196,6 +200,10 @@ template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend
 __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetIndexResData(
     uint32_t dataCopyLoopTimes, bool hasLastTile, int64_t outGmOffset, int64_t sortOutGmOffset)
 {
+    if (dataCopyLoopTimes == 0)
+    {
+        return;
+    }
     GlobalTensor<T2> sortOutIdxTmpGM_ = sortOutIdxGM_.template ReinterpretCast<T2>();
     GlobalTensor<T2> outIdxTmpGm_ = this->outIdxGm_.template ReinterpretCast<T2>();
     int64_t sortOutIdxGMOffset = sortOutGmOffset;
@@ -218,9 +226,6 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetIndexR
         DataCopyPad(topkResTensor, sortOutIdxTmpGM_[sortOutIdxGMOffset], dataCopyParam, padParams);
         topkResQueue_.EnQue(topkResTensor);
         topkResTensor = topkResQueue_.DeQue<T2>();
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_S));
-        SetFlag<HardEvent::MTE2_S>(eventId);
-        WaitFlag<HardEvent::MTE2_S>(eventId);
         // Copy value Data from UB to GM
         DataCopyPad(outIdxTmpGm_[outIdxTmpGmOffset], topkResTensor, dataCopyParam);
         topkResQueue_.FreeTensor(topkResTensor);
@@ -238,9 +243,6 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetTopKRe
     // 当前block处理的tile数
     uint32_t dataCopyLoopTimes =
         (tailTileNum_ > 0 && this->blockIdx_ < tailTileNum_) ? blockTileNum_ + 1 : blockTileNum_;
-    if (dataCopyLoopTimes == 0) {
-        return;
-    }
     // PRINTF("GetTopKRes begin:+++++++++\n");
     // PRINTF("GetTopKRes: sortLoopRound: %u, tailTileNum_: %u, this->blockIdx_: %u, blockTileNum_: %u, this->unsortedDimParallel_: %u\n",
     //    sortLoopRound, tailTileNum_, this->blockIdx_, blockTileNum_, this->unsortedDimParallel_);
