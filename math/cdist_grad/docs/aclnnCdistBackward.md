@@ -39,7 +39,7 @@ aclnnStatus aclnnCdistBackwardGetWorkspaceSize(
     const aclTensor *grad,
     const aclTensor *x1,
     const aclTensor *x2,
-    const aclTensor *cdist
+    const aclTensor *cdist,
     float            p,
     aclTensor       *out,
     uint64_t        *workspaceSize,
@@ -247,10 +247,10 @@ aclnnStatus aclnnCdistBackward(
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
-#include
+#include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnn_cdist_backward.h"
+#include "aclnnop/aclnn_cdist_backward.h"
 
 #define CHECK_RET(cond, return_expr) \
     do {                             \
@@ -343,9 +343,9 @@ int main()
     aclTensor *out = nullptr;
     float p = 0.5;
     std::vector<float> gradHostData(B * P * Q, 1);
-    std::vector<float> x1HostData = {B * P * M, 2};
-    std::vector<float> x2HostData = {B * Q * M, 4};
-    std::vector<float> cdistHostData = {B * P * Q, 0.5};
+    std::vector<float> x1HostData(B * P * M, 2);
+    std::vector<float> x2HostData(B * Q * M, 4);
+    std::vector<float> cdistHostData(B * P * Q, 0.5);
     std::vector<float> outHostData(B * P * M, 1);
     // 创建grad aclTensor
     ret = CreateAclTensor(gradHostData, gradShape, &gradDeviceAddr, aclDataType::ACL_FLOAT, &grad);
