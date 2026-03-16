@@ -85,8 +85,10 @@ static void PositiveAxisImpl(int32_t inputDims, const gert::Tensor* axisTensor, 
         int64_t value = static_cast<int64_t>(data[i]);
         if (value >= 0 && value < inputDims) {
             newAxis.push_back(value);
+            OP_LOGD(OP_NAME, "add new axes value:%ld", value);
         } else if (value < 0 && value >= -inputDims) {
             newAxis.push_back(value + inputDims);
+            OP_LOGD(OP_NAME, "add new axes value plus:%ld", value + inputDims);
         }
     }
     return;
@@ -106,27 +108,6 @@ static std::vector<int32_t> ConstructValidAxis(int32_t inputDims, const gert::Te
         PositiveAxisImpl<int64_t>(inputDims, axisTensor, newAxis);
     }
     return newAxis;
-}
-
-static bool CheckInputValid(const gert::Tensor* beginTensor, const gert::Tensor* endTensor, const gert::Tensor* axesTensor, const gert::Tensor* stridesTensor)
-{
-    if (!IsConstTensor(beginTensor)) {
-        OP_LOGD(OP_NAME, "begin is not const tensor");
-        return false;
-    }
-    if (!IsConstTensor(endTensor)) {
-        OP_LOGD(OP_NAME, "end is not const tensor");
-        return false;
-    }
-    if (axesTensor && !IsConstTensor(axesTensor)) {
-        OP_LOGD(OP_NAME, "axes is not const tensor");
-        return false;
-    }
-    if (stridesTensor && !IsConstTensor(stridesTensor)) {
-        OP_LOGD(OP_NAME, "strides is not const tensor");
-        return false;
-    }
-    return true;
 }
 
 static ge::graphStatus SetAllUnknownDim(const int64_t rank, gert::Shape* outputShape)
@@ -157,7 +138,8 @@ static ge::graphStatus StridedSliceV3InferShape(gert::InferShapeContext* context
         Ops::Base::SetUnknownRank(*yShape);
         return ge::GRAPH_SUCCESS;
     }
-    if (!CheckInputValid(beginTensor, endTensor, axesTensor, stridesTensor)) {
+    if (axesTensor && !IsConstTensor(axesTensor)) {
+        OP_LOGD(OP_NAME, "axes is not const tensor");
         return SetAllUnknownDim(xShape->GetDimNum(), yShape);
     }
 
@@ -179,7 +161,12 @@ static ge::graphStatus StridedSliceV3InferShape(gert::InferShapeContext* context
         const int32_t axisValue = newAxis[i];
         int64_t stepValue = 1;
         if (i < stridesSize) {
-            stepValue = GetConstIndexValue(stridesTensor, i);
+            if (IsConstTensor(stridesTensor)) {
+                stepValue = GetConstIndexValue(stridesTensor, i);
+            } else {
+                yShape->SetDim(axisValue, UNKNOWN_DIM_VALUE_);
+                continue;
+            }
         }
         int64_t curAxisInputSize = xShape->GetDim(axisValue);
         int64_t beginValue = 0;
@@ -188,7 +175,12 @@ static ge::graphStatus StridedSliceV3InferShape(gert::InferShapeContext* context
             if (stepValue < 0) {
                 clipUpper -= 1; // if step < 0, start from last valid_index
             }
-            beginValue = GetConstIndexValue(beginTensor, i, curAxisInputSize, 0, clipUpper);
+            if (IsConstTensor(beginTensor)) {
+                beginValue = GetConstIndexValue(beginTensor, i, curAxisInputSize, 0, clipUpper);
+            } else {
+                yShape->SetDim(axisValue, UNKNOWN_DIM_VALUE_);
+                continue;
+            }
         }
         int64_t endValue = curAxisInputSize;
         if (i < endsSize) {
@@ -196,7 +188,12 @@ static ge::graphStatus StridedSliceV3InferShape(gert::InferShapeContext* context
             if (stepValue < 0) {
                 clipLower = -1; // if step < 0, end with first valid_index
             }
-            endValue = GetConstIndexValue(endTensor, i, curAxisInputSize, clipLower, curAxisInputSize);
+            if (IsConstTensor(endTensor)) {
+                endValue = GetConstIndexValue(endTensor, i, curAxisInputSize, clipLower, curAxisInputSize);
+            } else {
+                yShape->SetDim(axisValue, UNKNOWN_DIM_VALUE_);
+                continue;
+            }
         }
         int64_t curOutSize = Ops::Base::CeilDiv((endValue - beginValue), stepValue);
         if (curOutSize < 0) {
