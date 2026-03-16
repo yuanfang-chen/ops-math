@@ -59,6 +59,7 @@ constexpr int64_t DIM_THREE = 3;
 constexpr int64_t DIM_FOUR = 4;
 constexpr int64_t DIM_FIVE = 5;
 constexpr int64_t DIM_SIX = 6;
+constexpr int64_t DIM_EIGHT = 8;
 BEGIN_TILING_DATA_DEF(TransposeOpTilingData)
 TILING_DATA_FIELD_DEF(int64_t, permSize);
 TILING_DATA_FIELD_DEF(int64_t, inCutIndex);
@@ -113,6 +114,7 @@ enum class SplitMode : int64_t
     N_LAST_TRANSPOSE = 10004, // nLast transpose and last axis bigger than cacheLine
     BIG_DIM = 10005,          // dim bigger than 5 and last transpose
     GATHER_TRANSPOSE = 10006, // transpose with gather
+    VCONV_TRANSPOSE = 10007,
     NDDMA_BASE = 90000        // nddma base key and not a real used key
 };
 
