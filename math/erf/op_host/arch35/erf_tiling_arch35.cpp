@@ -27,10 +27,10 @@
 #include <iostream>
 
 using namespace ErfOp;
+using namespace Ops::Math::OpTiling;
 
 namespace optiling
 {
-using namespace Ops::Math::OpTiling;
 const size_t ASCEND_WORKSPACE = 16777216; // 16M
 const int64_t ASCEND_API_BUFFER = 122880; //120K
 
@@ -40,11 +40,12 @@ ge::graphStatus ErfTiling::CalcInputDtype()
     auto inputDesc = tilingContext->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc);
     this->inputDtype = inputDesc->GetDataType();
-    OP_CHECK_IF(
-        this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_BF16 && this->inputDtype != ge::DT_FLOAT,
-        OP_LOGE(tilingContext->GetNodeName(), "input x dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
-        ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_BF16 &&
+                     this->inputDtype != ge::DT_FLOAT,
+                 OP_LOGE(tilingContext->GetNodeName(),
+                         "input x dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
+                         ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
+                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -104,8 +105,9 @@ ge::graphStatus ErfTiling::RunTiling()
         dType = TPL_FP32;
         baseTilingResult = elewiseBaseTiling.DoTiling<ErfOp::ErfDAG<float>::OpDag>(*tiling, ASCEND_API_BUFFER);
     } else {
-        OP_LOGE(tilingContext->GetNodeName(), "output y dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
-        ge::TypeUtils::DataTypeToSerialString(this->outputDtype).c_str());
+        OP_LOGE(tilingContext->GetNodeName(),
+                "output y dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
+                ge::TypeUtils::DataTypeToSerialString(this->outputDtype).c_str());
         return ge::GRAPH_FAILED;
     }
     OP_CHECK_IF(baseTilingResult == ge::GRAPH_FAILED,

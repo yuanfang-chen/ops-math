@@ -30,9 +30,9 @@
  
 using namespace ge;
 using namespace AtanOp;
+using namespace Ops::Math::OpTiling;
 
 namespace optiling {
-using namespace Ops::Math::OpTiling;
 constexpr int64_t ASCEND_API_BUFFER = 122880;
 const int64_t ASCEND_WORKSPACE = 16 * 1024 * 1024;
  

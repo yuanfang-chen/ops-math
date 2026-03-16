@@ -26,9 +26,10 @@
 
 #include <iostream>
 
+using namespace Ops::Math::OpTiling;
+
 namespace optiling
 {
-using namespace Ops::Math::OpTiling;
 const int64_t ASCEND_WORKSPACE = 16777216; // 16M
 const int64_t ASCEND_API_BUFFER = 122880; //120K
 const int64_t DCACHE_SIZE = 32768;
@@ -50,7 +51,7 @@ ge::graphStatus Expm1Tiling::SetTilingData()
     if (platformInfo == nullptr) {
         auto compileInfoPtr = reinterpret_cast<const ElewiseCompileInfo*>(tilingContext->GetCompileInfo());
         OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(tilingContext, "compile info is null"),
-                        return ge::GRAPH_FAILED);
+                    return ge::GRAPH_FAILED);
         ubSize = compileInfoPtr->ubSize;
     } else {
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
@@ -58,7 +59,7 @@ ge::graphStatus Expm1Tiling::SetTilingData()
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatForm);
         ubSize = ubSizePlatForm;
     }
-    tilingContext->SetLocalMemorySize(static_cast<uint32_t>(ubSize-DCACHE_SIZE));
+    tilingContext->SetLocalMemorySize(static_cast<uint32_t>(ubSize - DCACHE_SIZE));
 
     return ge::GRAPH_SUCCESS;
 }
@@ -69,11 +70,11 @@ ge::graphStatus Expm1Tiling::CalcInputDtype()
     auto inputDesc = tilingContext->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc);
     this->inputDtype = inputDesc->GetDataType();
-    OP_CHECK_IF(
-        this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_BF16 && this->inputDtype != ge::DT_FLOAT,
-        OP_LOGE(tilingContext->GetNodeName(), "input x dtype[%s] dtype not support",
-        ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
-        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_BF16 &&
+                     this->inputDtype != ge::DT_FLOAT,
+                 OP_LOGE(tilingContext->GetNodeName(), "input x dtype[%s] dtype not support",
+                         ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
+                 return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
