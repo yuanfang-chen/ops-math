@@ -16,6 +16,8 @@ See LICENSE in the root of the software repository for the full text of the Lice
 #include "arch35/grouped_bias_add_grad_dag.h"
 #include "arch35/grouped_bias_add_grad_struct.h"
 #include "arch35/grouped_bias_add_grad_tilingkey.h"
+#include "arch35/grouped_bias_add_grad_cut_h.h"
+#include "arch35/grouped_bias_add_grad_cut_gh.h"
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "atvoss/reduce/reduce_sch.h"
@@ -23,6 +25,7 @@ See LICENSE in the root of the software repository for the full text of the Lice
 using namespace AscendC;
 using namespace GBAGradTPL;
 using namespace Ops::Base::ReduceOpTmpl;
+using namespace GroupedBiasAddGrad;
 
 template <REDUCE_TPL_PARAM, uint32_t TemplateNum, uint32_t GroupIdxDtype>
 __global__ __aicore__ void grouped_bias_add_grad(
@@ -49,14 +52,28 @@ __global__ __aicore__ void grouped_bias_add_grad(
         op.Init(&pipe, grad_y, grad_bias, userWS);
         op.Process();
     } else if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::CUT_H_MODE)) {
+        GET_TILING_DATA_WITH_STRUCT(GroupedBiasAddGradCutHTilingData, tilingData, tiling);
+        if constexpr (GroupIdxDtype == 0) {
+            GroupedBiasAddGradSplitH<DTYPE_GRAD_Y, int32_t> gbag;
+            gbag.Init(grad_y, group_idx, grad_bias, &tilingData);
+            gbag.Process();
+        } else {
+            GroupedBiasAddGradSplitH<DTYPE_GRAD_Y, int64_t> gbag;
+            gbag.Init(grad_y, group_idx, grad_bias, &tilingData);
+            gbag.Process();
+        }
     } else if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::CUT_G_MODE)) {
-        // using PromoteType = __RIGType::GetPromoteType<DTYPE_Y_GRAD>::T;
-        // REGISTER_TILING_DEFAULT(GroupedBiasAddGradDavidTilingData);
-        // GET_TILING_DATA_WITH_STRUCT(GroupedBiasAddGradDavidTilingData, tilingData, tiling);
-        // TPipe pipe;
-        // GroupedBiasAddGradSplitR<DTYPE_Y_GRAD, PromoteType, DTYPE_GROUP_IDX> op(pipe);
-        // op.Init(input_grad, group_idx, output_grad, workspace, &tilingData);
-        // op.Process();
+        GET_TILING_DATA_WITH_STRUCT(GroupedBiasAddGradCutGTilingData, tilingData, tiling);
+        TPipe pipe;
+        if constexpr (GroupIdxDtype == 0) {
+            GroupedBiasAddGradCutGH<DTYPE_GRAD_Y, int32_t> op(pipe);
+            op.Init(grad_y, group_idx, grad_bias, &tilingData);
+            op.Process();
+        } else {
+            GroupedBiasAddGradCutGH<DTYPE_GRAD_Y, int64_t> op(pipe);
+            op.Init(grad_y, group_idx, grad_bias, &tilingData);
+            op.Process();
+        }
     } else if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR)) {
         //空tensor
     }
