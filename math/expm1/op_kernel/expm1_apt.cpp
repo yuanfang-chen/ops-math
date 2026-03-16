@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/* !
+/*!
  * \file expm1_apt.cpp
  * \brief z = expm1(x)
  */
@@ -28,7 +28,7 @@ __global__ __aicore__ void expm1(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADD
     REGISTER_TILING_DEFAULT(EleBaseTilingDataV2);
     GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    
+
     TPipe pipe;
     if constexpr (dType == TPL_FP32) {
         ElementwiseSch<schMode, Expm1Op::Expm1DAG<float>::OpDag> sch(&tilingData, &pipe);
