@@ -431,10 +431,6 @@ private:
         uint32_t outC = tdPtr_->input.outShape[rank_ - 1];
 
         uint64_t inAddr = 0;
-        uint64_t tempOutIndex[MAX_INPUT_RANK];
-        for (uint8_t i = 0; i < rank_; i++) {
-            tempOutIndex[i] = outIndex[i];
-        }
 
         DataCopyExtParams copyInParams;
         LoopModeParams loopParams;
@@ -442,7 +438,7 @@ private:
 
         //  w方向有crop w方向上连续的长度 BSW-cropLeft
         if (cropLeft != 0) {
-            Conver2InIndex(tempOutIndex, inIndex);
+            Conver2InIndex(outIndex, inIndex);
             inAddr = 0;
             for (uint8_t i = 0; i < rank_; i++) {
                 inAddr += inIndex[i] * inStride_[i];
@@ -463,11 +459,11 @@ private:
             ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
 
             // 输出点在 w轴前进
-            tempOutIndex[rank_ - 2] += BSW - cropLeft;
+            outIndex[rank_ - 2] += BSW - cropLeft;
         }
 
         // w方向上连续的长度
-        Conver2InIndex(tempOutIndex, inIndex);
+        Conver2InIndex(outIndex, inIndex);
         inAddr = 0;
         for (uint8_t i = 0; i < rank_; i++) {
             inAddr += inIndex[i] * inStride_[i];
@@ -489,11 +485,11 @@ private:
         ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
 
         // 输出点在 w轴前进
-        tempOutIndex[rank_ - 2] +=
+        outIndex[rank_ - 2] +=
             (W - Ops::Base::CeilDiv(BSW - cropLeft, BSW) - Ops::Base::CeilDiv(BSW - cropRight, BSW)) * BSW;
 
         if (cropRight != 0) {
-            Conver2InIndex(tempOutIndex, inIndex);
+            Conver2InIndex(outIndex, inIndex);
             inAddr = 0;
             for (uint8_t i = 0; i < rank_; i++) {
                 inAddr += inIndex[i] * inStride_[i];
@@ -513,6 +509,10 @@ private:
             DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
             ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
         }
+        // 尾轴处理完，h直接跳到下一个idx的位置。 w轴归0。
+        outIndex[rank_ - 2] = 0;
+        // 进位
+        updateOutIndexByCarry(outIndex, curUbFactor, rank_ - 3);
     }
 
     __aicore__ inline void DoCopyInAxisD(
