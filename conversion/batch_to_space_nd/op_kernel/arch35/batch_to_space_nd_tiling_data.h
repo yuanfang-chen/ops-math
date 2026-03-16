@@ -12,6 +12,7 @@
 #define _BATCH_TO_SPACE_N_D_TILING_DATA_H_
 
 #include <cstdint>
+#include <cstddef>
 
 constexpr size_t MAX_RANK = 8;
 constexpr size_t MAX_INPUT_RANK = MAX_RANK + 1;
