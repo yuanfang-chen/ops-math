@@ -291,20 +291,34 @@ template <typename ValueType, typename IndexType, bool isDescend>
 __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyInBlock(
     GlobalTensor<ValueType> inputX, LocalTensor<ValueType> xLocal, uint32_t elemOffset, uint32_t actualElem)
 {
-    uint32_t currTileSizeAlign = Ops::Base::CeilAlign(actualElem, static_cast<uint32_t>(BLOCK_UB / sizeof(ValueType)));
-    
     ValueType defaultValue = isDescend ? static_cast<ValueType>(-INFINITY) : static_cast<ValueType>(NAN);
-    DataCopyPadExtParams<ValueType> padParams;
-    padParams.isPad = true;
-    padParams.rightPadding = currTileSizeAlign - actualElem;
-    padParams.paddingValue = defaultValue;
-    
+
+    // For the last block (actualElem < blockSortSize_), Sort/Concat APIs process up to
+    // CeilAlign(actualElem, BLOCK_UB) elements. DataCopyPad only pads to
+    // CeilAlign(actualElem, BLOCK_UB/sizeof(ValueType)) which may be smaller.
+    // Pre-fill with Duplicate to cover the full aligned region, then overwrite valid data.
+    // This matches merge_sort_big_size.h::CopyInData pattern.
+    if (actualElem != blockSortSize_) {
+        uint32_t alignTile = Ops::Base::CeilAlign(actualElem, BLOCK_UB);
+        Duplicate(xLocal, defaultValue, alignTile);
+
+        event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::V_MTE2));
+        SetFlag<HardEvent::V_MTE2>(eventId);
+        WaitFlag<HardEvent::V_MTE2>(eventId);
+    }
+
     DataCopyExtParams dataCopyParam;
     dataCopyParam.blockCount = 1;
     dataCopyParam.blockLen = actualElem * sizeof(ValueType);
     dataCopyParam.srcStride = 0;
     dataCopyParam.dstStride = 0;
-    
+
+    uint32_t currTileSizeAlign = Ops::Base::CeilAlign(actualElem, static_cast<uint32_t>(BLOCK_UB / sizeof(ValueType)));
+    DataCopyPadExtParams<ValueType> padParams;
+    padParams.isPad = true;
+    padParams.rightPadding = currTileSizeAlign - actualElem;
+    padParams.paddingValue = defaultValue;
+
     DataCopyPad(xLocal, inputX[elemOffset], dataCopyParam, padParams);
 }
 
@@ -324,6 +338,11 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::SortB
 {
     // For full blocks (actualElem == blockSortSize_), use precomputed repeat times
     // For the last block, compute from aligned size
+    // Sort API processes DEALING_SORT_NUM_ONCE(32) elements per repeat, Concat processes
+    // DEALING_CONCAT_NUM_ONCE(16). alignSize must cover all data that Sort/Concat will touch.
+    // CopyInBlock pads to BLOCK_UB/sizeof(ValueType) alignment, but Sort needs BLOCK_UB(bytes)
+    // alignment in element count. The gap between these two alignments must be pre-filled
+    // with defaultValue by CopyInBlock (via Duplicate) to avoid reading uninitialized memory.
     uint32_t alignSize = (actualElem == blockSortSize_) ? blockSortSize_ :
         Ops::Base::CeilAlign(actualElem, BLOCK_UB);
     uint32_t sortRepeatTimes = (actualElem == blockSortSize_) ? sortRepeatTimes_ :
