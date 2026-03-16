@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-- 算子功能：对输入Tensor完成trunc运算（将数字的小数部分截去，返回整数部分）。
+- 接口功能：对输入Tensor完成trunc运算（将数字的小数部分截去，返回整数部分）。
 - 计算公式：
 
   $$
@@ -27,27 +27,110 @@
   - aclnnTrunc和aclnnInplaceTrunc实现相同的功能，使用区别如下，请根据自身实际场景选择合适的算子。
     - aclnnTrunc：需新建一个输出张量对象存储计算结果。
     - aclnnInplaceTrunc：无需新建输出张量对象，直接在输入张量的内存中存储计算结果。
-  - 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用 “aclnnTruncGetWorkspaceSize” 或者 “aclnnInplaceTruncGetWorkspaceSize” 接口获取入参并根据计算流程计算所需workspace大小，再调用 “aclnnTrunc” 或者 “aclnnInplaceTrunc” 接口执行计算。
+  - 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnTruncGetWorkspaceSize”或者“aclnnInplaceTruncGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnTrunc”或者“aclnnInplaceTrunc”接口执行计算。
 
-    - `aclnnStatus aclnnTruncGetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)`
-    - `aclnnStatus aclnnTrunc(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)`
-    - `aclnnStatus aclnnInplaceTruncGetWorkspaceSize(aclTensor* selfRef, uint64_t* workspaceSize, aclOpExecutor** executor)`
-    - `aclnnStatus aclnnInplaceTrunc(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)`
+  ```cpp
+  aclnnStatus aclnnTruncGetWorkspaceSize(
+    const aclTensor* self, 
+    aclTensor*       out, 
+    uint64_t*        workspaceSize, 
+    aclOpExecutor**  executor)
+  ```
+  
+  ```cpp
+  aclnnStatus aclnnTrunc(
+    void*          workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor* executor, 
+    aclrtStream    stream)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnInplaceTruncGetWorkspaceSize(
+    aclTensor*      selfRef, 
+    uint64_t*       workspaceSize, 
+    aclOpExecutor** executor)
+  ```
+
+  ```cpp
+  aclnnStatus aclnnInplaceTrunc(
+    void*          workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor* executor, 
+    aclrtStream    stream)
+  ```
 
 ## aclnnTruncGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
-  - self(aclTensor*，计算输入): 公式中的$self$，Device侧的aclTensor，shape支持0-8维。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，且shape和数据类型需要与out一致。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16。
-    - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16。
-    - <term>Ascend 950PR/Ascend 950DT</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16、INT32、INT8、UINT8。
-  - out(aclTensor *，计算输出): 公式中的$out$，Device侧的aclTensor，shape支持0-8维，且数据类型和shape需要与self一致。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16。
-    - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16。
-    - <term>Ascend 950PR/Ascend 950DT</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16、INT32、INT8、UINT8。
-  - workspaceSize(uint64_t*，出参)：返回需要在Device侧申请的workspace大小。
-  - executor(aclOpExecutor**，出参)：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1453px"><colgroup>
+  <col style="width: 147px">
+  <col style="width: 120px">
+  <col style="width: 201px">
+  <col style="width: 257px">
+  <col style="width: 348px">
+  <col style="width: 104px">
+  <col style="width: 131px">
+  <col style="width: 145px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续张量Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>公式中的self。</td>
+      <td>shape和数据类型需要与out一致。</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT8、UINT8。</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>公式中的out。</td>
+      <td>数据类型和shape需要与self一致。</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT8、UINT8。</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
+
+    - <term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16、INT32、INT8、UINT8
+    - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型不支持INT32、INT8、UINT8。
 
 - **返回值：**
 
@@ -134,16 +217,67 @@
 
 ## aclnnInplaceTruncGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
-  - selfRef(aclTensor*，计算输入): Device侧的aclTensor，shape支持0-8维。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-    - <term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16。
-    - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16。
-    - <term>Ascend 950PR/Ascend 950DT</term>：数据类型支持FLOAT、FLOAT16、BFLOAT16、INT32、INT8、UINT8。
-  - workspaceSize(uint64_t*，出参)：返回需要在Device侧申请的workspace大小。
-  - executor(aclOpExecutor**，出参)：返回op执行器，包含了算子计算流程。
+  <table style="undefined;table-layout: fixed; width: 1453px"><colgroup>
+  <col style="width: 147px">
+  <col style="width: 120px">
+  <col style="width: 201px">
+  <col style="width: 257px">
+  <col style="width: 348px">
+  <col style="width: 104px">
+  <col style="width: 131px">
+  <col style="width: 145px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续张量Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>selfRef</td>
+      <td>输入</td>
+      <td>公式中的self。</td>
+      <td>-</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT8、UINT8。</td>
+      <td>ND</td>
+      <td>0-8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody>
+  </table>
 
-- **返回值：**
+    - <term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16、INT32、INT8、UINT8。。
+    - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型不支持INT32、INT8、UINT8。
+
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
@@ -177,10 +311,9 @@
   </tbody>
   </table>
 
-
 ## aclnnInplaceTrunc
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 167px">

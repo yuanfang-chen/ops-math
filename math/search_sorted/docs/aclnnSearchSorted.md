@@ -19,26 +19,138 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnSearchSortedGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnSearchSorted”接口执行计算。
 
-- `aclnnStatus aclnnSearchSortedGetWorkspaceSize(const aclTensor *sortedSequence, const aclTensor *self, const bool outInt32, const bool right, const aclTensor *sorter, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-- `aclnnStatus aclnnSearchSorted(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```CPP
+aclnnStatus aclnnSearchSortedGetWorkspaceSize(
+  const aclTensor *sortedSequence, 
+  const aclTensor *self, 
+  const bool       outInt32, 
+  const bool       right, 
+  const aclTensor *sorter, 
+  aclTensor       *out, 
+  uint64_t        *workspaceSize, 
+  aclOpExecutor  **executor)
+```
+
+```CPP
+aclnnStatus aclnnSearchSorted(
+  void          *workspace, 
+  uint64_t       workspaceSize, 
+  aclOpExecutor *executor, 
+  aclrtStream    stream)
+```
 
 ## aclnnSearchSortedGetWorkspaceSize
 
-- **参数说明**：
+- **参数说明**
+
+  <table style="undefined;table-layout: fixed; width: 1542px"><colgroup>
+  <col style="width: 158px">
+  <col style="width: 122px">
+  <col style="width: 245px">
+  <col style="width: 336px">
+  <col style="width: 279px">
+  <col style="width: 111px">
+  <col style="width: 142px">
+  <col style="width: 149px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>sortedSequence</td>
+      <td>输入</td>
+      <td>-</td>
+      <td>为已排序的张量，且数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>）。</td>
+      <td>DOUBLE、FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64</td>
+      <td>ND</td>
+      <td>≤8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>self</td>
+      <td>输出</td>
+      <td>-</td>
+      <td>存储的是要插入的值，且数据类型与sortedSequence的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md"targer="_blank">互推导关系</a>）。</td>
+      <td>DOUBLE、FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64</td>
+      <td>ND</td>
+      <td>≤8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>outInt32</td>
+      <td>输入</td>
+      <td>-</td>
+      <td>表示指定输出Tensor是否为INT32类型。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>right</td>
+      <td>输入</td>
+      <td>-</td>
+      <td>表示如果找到相同的值，是否返回右侧的位置。如果为False，则返回左侧的位置。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>sorter</td>
+      <td>输入</td>
+      <td>-</td>
+      <td>指定sortedSequence中元素顺序，取值范围为零到最内层维度的dim值减一，shape与sortedSequence一致。</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>-</td>
+      <td>shape与self一致。</td>
+      <td>INT32、INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody></table>
   
-  - sortedSequence（aclTensor*,计算输入）：Device侧的aclTensor，为已排序的张量，shape不超过8维，数据类型支持DOUBLE、FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64，且数据类型与self的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-  - self（aclTensor*,计算输入）：Device侧的aclTensor，存储的是要插入的值，数据类型支持DOUBLE、FLOAT、FLOAT16、UINT8、INT8、INT16、INT32、INT64，且数据类型与sortedSequence的数据类型需满足数据类型推导规则（参见[互推导关系](../../../docs/zh/context/互推导关系.md)），支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。shape不超过8维。
-  - outInt32（bool,计算输入）：Host侧的布尔型，表示指定输出Tensor是否为INT32类型。
-  - right（bool,计算输入）：Host侧的布尔型，表示如果找到相同的值，是否返回右侧的位置。如果为False，则返回左侧的位置。
-  - sorter（aclTensor*,计算输入）：Device侧的aclTensor，指定sortedSequence中元素顺序，取值范围为零到最内层维度的dim值减一，数据类型为INT64，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。shape与sortedSequence一致。
-  - out（aclTensor*,计算输出）: Device侧的aclTensor，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，数据类型支持INT32、INT64，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。shape与self一致。
-  - workspaceSize（uint64_t*,出参）：返回需要在Device侧申请的workspace大小。
-  - executor（aclOpExecutor**,出参）：返回op执行器，包含了算子计算流程。
-  
-- **返回值**：
+- **返回值**
   
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
-  
+
   第一段接口完成入参校验，出现以下场景时报错：
 
   <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>

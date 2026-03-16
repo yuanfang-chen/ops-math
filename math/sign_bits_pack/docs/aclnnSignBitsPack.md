@@ -19,25 +19,102 @@
 
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnSignBitsPackGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnSignBitsPack”接口执行计算。
 
-- `aclnnStatus aclnnSignBitsPackGetWorkspaceSize(const aclTensor* self, int64_t size, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)`
+```cpp
+aclnnStatus aclnnSignBitsPackGetWorkspaceSize(
+  const aclTensor* self, 
+  int64_t          size, 
+  aclTensor*       out, 
+  uint64_t*        workspaceSize, 
+  aclOpExecutor**  executor)
+```
 
-- `aclnnStatus aclnnSignBitsPack(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)`
+```cpp
+aclnnStatus aclnnSignBitsPack(
+  void*          workspace, 
+  uint64_t       workspaceSize, 
+  aclOpExecutor* executor,
+   aclrtStream   stream)
+```
 
 ## aclnnSignBitsPackGetWorkspaceSize
 
-- **参数说明**：
+- **参数说明**
 
-  - self（aclTensor\*，计算输入）：表示用于计算的1D张量，Device侧的tensor，支持空tensor场景，数据类型支持FLOAT16和FLOAT。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)。支持[数据格式](../../../docs/zh/context/数据格式.md)为ND。
+  <table style="undefined;table-layout: fixed; width: 1312px"><colgroup>
+  <col style="width: 157px">
+  <col style="width: 122px">
+  <col style="width: 230px">
+  <col style="width: 246px">
+  <col style="width: 157px">
+  <col style="width: 111px">
+  <col style="width: 141px">
+  <col style="width: 148px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续张量Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>self</td>
+      <td>输入</td>
+      <td>表示用于计算的1D张量。</td>
+      <td>-</td>
+      <td>FLOAT16、FLOAT</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>size</td>
+      <td>输入</td>
+      <td>表示处理维度，reshape时输出张量的第一个维度</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>输出的tensor，只支持二维，数据类型支持UINT8。</td>
+      <td>输出out总长度在self元素个数不被8整除时为（self元素个数 // 8） + 1，在被8整除时为（self元素个数/8）。</td>
+      <td>UINT8</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody></table>
 
-  - size（int64_t，计算输入）：表示处理维度，reshape时输出张量的第一个维度。
-
-  - out（aclTensor\*，计算输出）：输出的tensor，只支持二维，数据类型支持UINT8。输出out总长度在self元素个数不被8整除时为（self元素个数 // 8） + 1，在被8整除时为（self元素个数/8）。支持[数据格式](../../../docs/zh/context/数据格式.md)为ND。
-
-  - workSpaceSize（uint64_t\*，出参）：返回需要在Device侧申请的workspace大小。
-
-  - executor（aclOpExecutor\*\*，出参）：返回op执行器，包含了算子计算流程。
-
-- **返回值**：
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 

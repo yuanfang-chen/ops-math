@@ -41,7 +41,7 @@ aclnnStatus aclnnMinDim(
 
 ## aclnnMinDimGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
   <col style="width: 217px">
@@ -61,7 +61,11 @@ aclnnStatus aclnnMinDim(
       <th>使用说明</th>
       <th>数据类型</th>
       <th>数据格式</th>
+<<<<<<< HEAD
+      <th>维度（shape）</th>
+=======
       <th>维度(shape)</th>
+>>>>>>> f6c42a0b495005c0b1fcb1bf3ee257d411c6feb7
       <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
