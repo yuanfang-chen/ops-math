@@ -52,9 +52,9 @@ private:
     /* data */
     // soc info
     uint64_t ubSize_{0};
-    uint64_t ubBlockSize_{0};
+    uint32_t ubBlockSize_{0};
     uint32_t coreNum_{0};
-    uint64_t cacheLineSize_{0};
+    uint32_t cacheLineSize_{0};
     int32_t ubBlockElements_{0};
     int32_t cacheLineElements_{0};
     uint32_t vRegSize_{0};
@@ -106,6 +106,10 @@ private:
     // SmallC
     // SIMT
 
+    // 公共方法
+    template <typename T>
+    inline T AlignBlockElement(T elementCount);
+
     // 打印
     void ShowBaseTilingData();
     void ShowLargeCTilingData();
@@ -134,6 +138,12 @@ ge::graphStatus BatchToSpaceNDTiling::DoTiling()
     OP_CHECK_NULL_WITH_CONTEXT(context_, workSpaceSize);
     workSpaceSize[0] = 0;
     return ge::GRAPH_SUCCESS;
+}
+
+template <typename T>
+inline T BatchToSpaceNDTiling::AlignBlockElement(T elementCount)
+{
+    return Ops::Base::CeilAlign(elementCount, static_cast<T>(ubBlockElements_));
 }
 
 template <typename T>
