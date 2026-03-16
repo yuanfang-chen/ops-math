@@ -355,7 +355,12 @@ private:
         // 内部循环矩阵 总索引矩阵减去头尾 / ubfactor 向上取整
         headTilesDim_ = Ops::Base::CeilDiv(BSH - cropHtop, ubFactor_);
         tailTilesDim_ = Ops::Base::CeilDiv(BSH - cropHbottom, ubFactor_);
-        tileQueryNumsDim_ = tdPtr_->totalCount / (tdPtr_->input.outShape[0]);
+        uint64_t product = 1;
+        // H轴前的乘积
+        for (uint32_t i = rank_ - 4; i >= 0; i--) {
+            product *= tdPtr_->input.outShape[i];
+        }
+        tileQueryNumsDim_ = tdPtr_->totalCount / product;
 
         innerTileNumsDim_ = Ops::Base::CeilDiv(tileQueryNumsDim_ - headTilesDim_ - tailTilesDim_, ubFactor_);
 
