@@ -20,7 +20,6 @@
 #include "../../op_kernel/arch35/erf_struct.h"
 
 namespace optiling {
-
 using namespace Ops::Base;
 
 class ErfTiling

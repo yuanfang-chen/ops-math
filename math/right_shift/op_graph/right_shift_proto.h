@@ -51,6 +51,6 @@ REG_OP(RightShift)
     .OUTPUT(z, TensorType({DT_INT8, DT_INT16, DT_INT32, DT_INT64, \
             DT_UINT8, DT_UINT16, DT_UINT32, DT_UINT64}))
     .OP_END_FACTORY_REG(RightShift)
-}
+} // namespace ge
 
 #endif
