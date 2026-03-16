@@ -462,7 +462,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
     // 均分分核
     realCoreNum_ = tilingData->totalBlock > coreNum_ ? coreNum_ : static_cast<uint32_t>(tilingData->totalBlock);
     tilingData->needCoreNum = realCoreNum_;
-    tilingData->mainCoreBlock = tilingData->totalBlock / realCoreNum_;
+    tilingData->mainCoreBlock = Ops::Base::CeilDiv(tilingData->totalBlock, static_cast<uint64_t>(realCoreNum_));
     tilingData->mainCoreNum = static_cast<uint32_t>(tilingData->totalBlock % realCoreNum_);
     if (tilingData->mainCoreNum == 0) {
         tilingData->mainCoreNum = realCoreNum_;
