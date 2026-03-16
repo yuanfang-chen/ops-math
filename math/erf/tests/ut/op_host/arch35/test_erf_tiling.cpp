@@ -8,170 +8,142 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file test_erf_tiling.cpp
- * \brief
- */
-
-#include <iostream>
 #include <gtest/gtest.h>
+#include <iostream>
+#include "../../../../op_host/arch35/erf_tiling_arch35.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 #include "atvoss/elewise/elewise_tiling.h"
-#include "../../../../op_host/arch35/erf_tiling_arch35.h"
 
-using namespace ut_util;
 using namespace std;
-using namespace ge;
 
-class ErfTiling : public testing::Test {
+class ErfTilingTest : public testing::Test {
  protected:
   static void SetUpTestCase() {
-    std::cout << "ErfTiling Ascend C SetUp" << std::endl;
+    std::cout << "ErfTilingTest SetUp" << std::endl;
   }
 
   static void TearDownTestCase() {
-    std::cout << "ErfTiling Ascend C TearDown" << std::endl;
+    std::cout << "ErfTilingTest TearDown" << std::endl;
   }
 };
 
-static string TilingData2Str(const gert::TilingData *tiling_data) {
-  auto data = tiling_data->GetData();
-  string result;
-  for (size_t i = 0; i < tiling_data->GetDataSize(); i += sizeof(int64_t)) {
-    result += std::to_string((reinterpret_cast<const int64_t *>(tiling_data->GetData())[i / sizeof(int64_t)]));
-    result += " ";
-  }
+TEST_F(ErfTilingTest, erf_test_tiling_fp16_input)
+{
+    Ops::Base::ElewiseCompileInfo compileInfo = {64, 253952};
+    gert::TilingContextPara tilingContextPara(
+        "Erf",
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+        },
+        {},
+        &compileInfo);
 
-  return result;
+    uint64_t expectTilingKey = 3;
+    string expectTilingData = "1 8192 2048 4 16384 1 1 2048 2048 16384 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_SUCCESS, true, expectTilingKey, true, expectTilingData, expectWorkspaces);
 }
 
-static void ExecuteTestCase(ge::DataType xDtype, ge::DataType yDtype, 
-                            gert::StorageShape xShape, gert::StorageShape yShape, int tilingKeyValue,
-                            string expectTilingData, ge::graphStatus status = ge::GRAPH_SUCCESS) {
-  string compile_info_string = R"({
-      "hardware_info": {"BT_SIZE": 0, "load3d_constraints": "1",
-                        "Intrinsic_fix_pipe_l0c2out": false, 
-                        "Intrinsic_data_move_l12ub": true, 
-                        "Intrinsic_data_move_l0c2ub": true, 
-                        "Intrinsic_data_move_out2l1_nd2nz": false,
-                        "UB_SIZE": 253952, "L2_SIZE": 33554432, "L1_SIZE": 524288,
-                        "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072,
-                        "CORE_NUM": 64, "socVersion": "Ascend910_95"}
-                        })";
-  map<string, string> soc_infos;
-  map<string, string> aicore_spec;
-  map<string, string> intrinsics;
-  map<string, string> socversions = {{"Short_SoC_version", "ASCEND950"}};
-  GetPlatFormInfos(compile_info_string.c_str(), soc_infos, aicore_spec, intrinsics, socversions);
+TEST_F(ErfTilingTest, erf_test_tiling_bf16_input)
+{
+    Ops::Base::ElewiseCompileInfo compileInfo = {64, 253952};
+    gert::TilingContextPara tilingContextPara(
+        "Erf",
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_BF16, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_BF16, ge::FORMAT_ND},
+        },
+        {},
+        &compileInfo);
 
-  // platform info
-  fe::PlatFormInfos platform_info;
-  platform_info.Init();
-    
-  // compile info
-  optiling::ElewiseCompileInfo compile_info;
-  compile_info.isAscendC = true;
-  compile_info.coreNum = 64;
-  compile_info.ubSize = 262144;
-
-  std::string op_type("Erf");
-  ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str()), nullptr);
-  auto tiling_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling;
-
-  // tilingFunc simulate
-  auto param = gert::TilingData::CreateCap(1024 * 1024);
-  ASSERT_NE(param, nullptr);
-  auto workspace_size_holer = gert::ContinuousVector::Create<size_t>(1024 * 1024);
-  auto ws_size = reinterpret_cast<gert::ContinuousVector*>(workspace_size_holer.get()); 
-  auto holder = gert::TilingContextFaker()
-                    .NodeIoNum(1, 1)
-                    .IrInstanceNum({1})
-                    .InputShapes({&xShape})
-                    .OutputShapes({&yShape})
-                    .CompileInfo(&compile_info)
-                    .PlatformInfo(reinterpret_cast<char *>(&platform_info))
-                    .NodeInputTd(0, xDtype, ge::FORMAT_ND, ge::FORMAT_ND)
-                    .NodeOutputTd(0, yDtype, ge::FORMAT_ND, ge::FORMAT_ND)
-                    .TilingData(param.get())
-                    .Workspace(ws_size)
-                    .Build();
-                    
-  gert::TilingContext* tiling_context = holder.GetContext<gert::TilingContext>();
-  ASSERT_NE(tiling_context->GetPlatformInfo(), nullptr);
-  holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetPlatformRes("SoCInfo", soc_infos);
-  holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetPlatformRes("AICoreSpec", aicore_spec);
-  holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetCoreNumByCoreType("AICore");
-  holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetPlatformRes("AICoreintrinsicDtypeMap", intrinsics);
-  tiling_context->GetPlatformInfo()->SetPlatformRes("version", socversions);
-
-  // workspaces nullptr return failed
-  EXPECT_EQ(tiling_func(tiling_context), status);
-  if (status == ge::GRAPH_FAILED) {
-    return;
-  }
-  auto tiling_key = tiling_context->GetTilingKey();
-  EXPECT_EQ(tiling_key, tilingKeyValue);
-  // auto tiling_data_result = TilingData2Str(tiling_context->GetRawTilingData());
-  // EXPECT_EQ(tiling_data_result, expectTilingData);
+    uint64_t expectTilingKey = 5;
+    string expectTilingData = "1 8192 2048 4 5376 1 1 2048 2048 5376 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_SUCCESS, true, expectTilingKey, true, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(ErfTiling, test_tiling_fp16_001) {
-  ge::DataType xDtype = ge::DT_FLOAT16;
-  ge::DataType yDtype = ge::DT_FLOAT16;
-  gert::StorageShape xShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  gert::StorageShape yShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  int tilingKeyValue = 3;
-  string expectTilingData = "1 8192 2048 4 16384 1 1 2048 2048 16384 ";
-  ExecuteTestCase(xDtype, yDtype, xShape, yShape, tilingKeyValue, expectTilingData, ge::GRAPH_SUCCESS);
+TEST_F(ErfTilingTest, erf_test_tiling_fp32_input)
+{
+    Ops::Base::ElewiseCompileInfo compileInfo = {64, 253952};
+    gert::TilingContextPara tilingContextPara(
+        "Erf",
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {},
+        &compileInfo);
+
+    uint64_t expectTilingKey = 7;
+    string expectTilingData = "1 8192 1024 8 8192 1 1 1024 1024 8192 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_SUCCESS, true, expectTilingKey, true, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(ErfTiling, test_tiling_bf16_002) {
-  ge::DataType xDtype = ge::DT_BF16;
-  ge::DataType yDtype = ge::DT_BF16;
-  gert::StorageShape xShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  gert::StorageShape yShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  int tilingKeyValue = 5;
-  string expectTilingData = "1 8192 2048 4 5376 1 1 2048 2048 5376 ";
-  ExecuteTestCase(xDtype, yDtype, xShape, yShape, tilingKeyValue, expectTilingData, ge::GRAPH_SUCCESS);
+TEST_F(ErfTilingTest, erf_test_tiling_invalid_input_dtype)
+{
+    Ops::Base::ElewiseCompileInfo compileInfo = {64, 253952};
+    gert::TilingContextPara tilingContextPara(
+        "Erf",
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_INT32, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {},
+        &compileInfo);
+
+    uint64_t expectTilingKey = 7;
+    string expectTilingData = "";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_FAILED, true, expectTilingKey, false, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(ErfTiling, test_tiling_fp32_003) {
-  ge::DataType xDtype = ge::DT_FLOAT;
-  ge::DataType yDtype = ge::DT_FLOAT;
-  gert::StorageShape xShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  gert::StorageShape yShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  int tilingKeyValue = 7;
-  string expectTilingData = "1 8192 1024 8 8192 1 1 1024 1024 8192 ";
-  ExecuteTestCase(xDtype, yDtype, xShape, yShape, tilingKeyValue, expectTilingData, ge::GRAPH_SUCCESS);
+TEST_F(ErfTilingTest, erf_test_tiling_invalid_output_dtype)
+{
+    Ops::Base::ElewiseCompileInfo compileInfo = {64, 253952};
+    gert::TilingContextPara tilingContextPara(
+        "Erf",
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_BF16, ge::FORMAT_ND},
+        },
+        {},
+        &compileInfo);
+
+    uint64_t expectTilingKey = 7;
+    string expectTilingData = "";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_FAILED, true, expectTilingKey, false, expectTilingData, expectWorkspaces);
 }
 
-TEST_F(ErfTiling, test_tiling_invalid_input_dtype_004) {
-  ge::DataType xDtype = ge::DT_INT32;
-  ge::DataType yDtype = ge::DT_FLOAT;
-  gert::StorageShape xShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  gert::StorageShape yShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  int tilingKeyValue = -1;
-  string expectTilingData = " ";
-  ExecuteTestCase(xDtype, yDtype, xShape, yShape, tilingKeyValue, expectTilingData, ge::GRAPH_FAILED);
-}
+TEST_F(ErfTilingTest, erf_test_tiling_invalid_shape)
+{
+    Ops::Base::ElewiseCompileInfo compileInfo = {64, 253952};
+    gert::TilingContextPara tilingContextPara(
+        "Erf",
+        {
+            {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 64, 2, 6}, {1, 64, 2, 6}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {},
+        &compileInfo);
 
-TEST_F(ErfTiling, test_tiling_invalid_output_dtype_005) {
-  ge::DataType xDtype = ge::DT_FLOAT;
-  ge::DataType yDtype = ge::DT_BF16;
-  gert::StorageShape xShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  gert::StorageShape yShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  int tilingKeyValue = -1;
-  string expectTilingData = " ";
-  ExecuteTestCase(xDtype, yDtype, xShape, yShape, tilingKeyValue, expectTilingData, ge::GRAPH_FAILED);
-}
-
-TEST_F(ErfTiling, test_tiling_invalid_shape_006) {
-  ge::DataType xDtype = ge::DT_FLOAT;
-  ge::DataType yDtype = ge::DT_FLOAT;
-  gert::StorageShape xShape = {{1, 64, 2, 64}, {1, 64, 2, 64}}; 
-  gert::StorageShape yShape = {{1, 64, 2, 6}, {1, 64, 2, 6}}; 
-  int tilingKeyValue = -1;
-  string expectTilingData = " ";
-  ExecuteTestCase(xDtype, yDtype, xShape, yShape, tilingKeyValue, expectTilingData, ge::GRAPH_FAILED);
+    uint64_t expectTilingKey = 7;
+    string expectTilingData = "";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_FAILED, true, expectTilingKey, false, expectTilingData, expectWorkspaces);
 }
