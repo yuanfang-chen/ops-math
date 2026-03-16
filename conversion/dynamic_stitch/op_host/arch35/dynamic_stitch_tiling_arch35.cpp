@@ -550,8 +550,6 @@ static ge::graphStatus Tiling4DynamicStitchTiling(gert::TilingContext* context)
     return TilingRegistry::GetInstance().DoTilingImpl(context);
 }
 
-
-
 static ge::graphStatus TilingPrepare4DynamicStitchTiling(gert::TilingParseContext* context)
 {
     OP_CHECK_NULL_WITH_CONTEXT(context, context->GetPlatformInfo());
