@@ -405,8 +405,15 @@ private:
             outIndex[rank - 2] = 0;
             outIndex[rank - 3] += curUbFactor;
             // 进位 todo
+            updateOutIndexByCarry(outIndex, uint32_t curUbFactor, uint32_t axis);
         }
 
+    }
+
+    __aicore__ inline void updateOutIndexByCarry(uint64_t* outIndex, uint32_t curUbFactor, uint32_t axis)
+    {
+        outIndex[axis] += curUbFactor;
+        while (outIndex[axis] >)
     }
 
     __aicore__ inline void CopyOut(const LocalTensor<T>& src, const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
