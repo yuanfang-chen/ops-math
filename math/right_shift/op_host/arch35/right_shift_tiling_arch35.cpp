@@ -24,10 +24,11 @@
 #include "../../op_kernel/arch35/right_shift_dag.h"
 #include "../../op_kernel/arch35/right_shift_struct.h"
 
-namespace optiling {
 using namespace ge;
 using namespace RightShiftOp;
 using namespace Ops::Base;
+
+namespace optiling {
 
 static constexpr uint64_t RIGHT_SHIFT_COMMON_TILING_PRIORITY = 0;
 
@@ -123,7 +124,7 @@ ge::graphStatus RightShiftTiling::DoOpTiling()
         return ge::GRAPH_FAILED;
     }
     OP_CHECK_IF(baseTilingResult == ge::GRAPH_FAILED,
-                    OP_LOGE(context_->GetNodeName(), "broadcastBaseTiling doTiling failed."), return ge::GRAPH_FAILED);
+                OP_LOGE(context_->GetNodeName(), "broadcastBaseTiling doTiling failed."), return ge::GRAPH_FAILED);
     OP_LOGD(context_->GetNodeName(), "[RightShiftTilingData] : tilingKey=%lu", tilingKey);
     return baseTilingResult;
 }
