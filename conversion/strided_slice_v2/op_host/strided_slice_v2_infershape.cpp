@@ -64,8 +64,10 @@ static void PositiveAxisImpl(int32_t inputDims, const gert::Tensor* axesTensor, 
         int32_t value = static_cast<int32_t>(data[i]);
         if (value >= 0 && value < inputDims) {
             newAxes.push_back(value);
+            OP_LOGD(OP_NAME, "add new axes value:%d", value);
         } else if (value < 0 && value >= -inputDims) {
             newAxes.push_back(value + inputDims);
+            OP_LOGD(OP_NAME, "add new axes value plus:%d", value + inputDims);
         }
     }
 }
@@ -218,9 +220,9 @@ static ge::graphStatus InferShape4StridedSliceV2(gert::InferShapeContext* contex
     ConstructStrideList(tensor_strides, input_dim_num, new_axis, input_params.strides);
 
     OP_LOGI(
-        context, "shape_x:%s, shape_begin:%s, shape_end:%s new_axis:%s.",
+        context, "shape_x:%s, shape_begin:%s, shape_end:%s.",
         Ops::Base::ToString(*shape_x).c_str(), Ops::Base::ToString(*shape_begin).c_str(),
-        Ops::Base::ToString(*shape_end).c_str(), Ops::Base::ToString(new_axis).c_str());
+        Ops::Base::ToString(*shape_end).c_str());
 
     // Calculate max shape of (begin, end, strides)
     int64_t shape_max = CalcMaxShapeSize(shape_begin->GetDim(0), shape_end->GetDim(0));
