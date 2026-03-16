@@ -9,11 +9,13 @@
  */
 
 #include <vector>
+#include <sstream>
 #include "register/op_impl_registry.h"
 #include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_data.h"
 #include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_key.h"
 #include "platform/platform_ascendc.h"
-#include "util/platform_util.h"
+#include "op_host/util/platform_util.h"
+#include "op_host/util/math_util.h"
 #include "op_host/util/const_util.h"
 
 namespace optiling {
@@ -40,6 +42,8 @@ static constexpr uint32_t SMALL_C_BUFFER_NUM = 2;
 // SIMT 常量
 static constexpr int64_t MIN_RANK_FOR_SIMT = 4;
 static constexpr int64_t MAX_UINT32_NUM = std::numeric_limits<uint32_t>::max();
+static constexpr uint32_t SIMT_DCACHE_SIZE = 32 * 1024U;
+static constexpr uint32_t SIMT_MAX_UB_SIZE = 64 * 1024U;
 static constexpr uint32_t SIMT_BUFFER_NUM = 2;
 static constexpr uint32_t SIMT_THREAD_FACTOR = 1;
 
@@ -54,6 +58,7 @@ private:
     int32_t ubBlockElements_{0};
     int32_t cacheLineElements_{0};
     uint32_t vRegSize_{0};
+    uint32_t simtMaxThreads_{0};
 
     // tiling key param
     uint8_t mode_;
@@ -62,6 +67,7 @@ private:
     // 输入参数
     int32_t dSize_{0};
     int64_t xShapeSize_{0};
+    int64_t yShapeSize_{0};
     size_t originBlockShapeDim_{0};
     B2SNDInput originInput_;
     B2SNDInput mergedInput_;
@@ -130,8 +136,37 @@ ge::graphStatus BatchToSpaceNDTiling::DoTiling()
     return ge::GRAPH_SUCCESS;
 }
 
+template <typename T>
+static ge::AscendString ArrayToString(const T* v, size_t size)
+{
+    std::ostringstream oss;
+    oss << "[";
+    if (size > 0) {
+        for (size_t i = 0; i < size - 1; ++i) {
+            oss << v[i] << ", ";
+        }
+        oss << v[size - 1];
+    }
+    oss << "]";
+    return ge::AscendString((oss.str()).c_str());
+}
+
 void BatchToSpaceNDTiling::ShowBaseTilingData()
-{}
+{
+    // 输入信息
+    OP_LOGI(
+        context_, "input: x_shape: %s, block_shape: %s, crops: %s, y_shape: %s",
+        ArrayToString(mergedInput_.inShape, mergedInput_.rank),
+        ArrayToString(mergedInput_.blockShape, mergedInput_.rank * 2),
+        ArrayToString(mergedInput_.crops, (mergedInput_.rank - 2) * 2),
+        ArrayToString(mergedInput_.outShape, mergedInput_.rank));
+    // soc 信息
+    OP_LOGI(
+        context_, "soc info: ubSize %lu, coreNum %u, cacheLineSize %lu, ubBlockSize %lu, simtMaxThreads %lu", ubSize_,
+        coreNum_, cacheLineSize_, ubBlockSize_, simtMaxThreads_);
+    // 中间计算结果
+    OP_LOGI(context_, "middle data: realCoreNum_ %lu", realCoreNum_);
+}
 
 void BatchToSpaceNDTiling::ShowLargeCTilingData()
 {
@@ -146,6 +181,12 @@ void BatchToSpaceNDTiling::ShowSmallCTilingData()
 void BatchToSpaceNDTiling::ShowSIMTTilingData()
 {
     ShowBaseTilingData();
+    auto tilingData = context_->GetTilingData<B2SNDSimtTilingData>();
+    OP_LOGI(
+        context_, "tiling data: totalBlock %lu, mainCoreBlock %lu", tilingData->totalBlock, tilingData->mainCoreBlock);
+    OP_LOGI(
+        context_, "\t: needCoreNum %u, mainCoreNum %u, blockSize: %u, tailBlockSize %u", tilingData->needCoreNum,
+        tilingData->mainCoreNum, tilingData->blockSize, tilingData->tailBlockSize);
 }
 
 ge::graphStatus BatchToSpaceNDTiling::CheckX()
@@ -222,6 +263,7 @@ ge::graphStatus BatchToSpaceNDTiling::CheckBlockShape()
             context_, "input batch dimension (%ld) not divisible by product of block size (%ld)", batch, block_size),
         return ge::GRAPH_FAILED);
     originInput_.outShape[0] = batch / block_size;
+    yShapeSize_ = originInput_.outShape[0];
     return ge::GRAPH_SUCCESS;
 }
 
@@ -281,11 +323,14 @@ ge::graphStatus BatchToSpaceNDTiling::CheckY()
         OP_CHECK_IF(
             cropedShape < crops, OP_LOGE(context_, "the croped shape must be non-negative"), return ge::GRAPH_FAILED);
         originInput_.outShape[i] = cropedShape - crops;
+        // 比x shape size 小，不会溢出
+        yShapeSize_ *= originInput_.outShape[i];
     }
 
     // remain shape
     for (; i < originInput_.rank; ++i) {
         originInput_.outShape[i] = originInput_.inShape[i];
+        yShapeSize_ *= originInput_.outShape[i];
     }
     return ge::GRAPH_SUCCESS;
 }
@@ -392,6 +437,37 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
     mode_ = TPL_MODE_SIMT;
     isBigShape_ = xShapeSize_ > MAX_UINT32_NUM;
 
+    // 可用UB大小
+    OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE), OP_LOGE(context_, "ub size invalid"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ubSize_ > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
+    uint32_t validBufSize = static_cast<uint32_t>(ubSize_ - SIMT_DCACHE_SIZE) / SIMT_BUFFER_NUM;
+
+    // tiling data
+    auto tilingData = context_->GetTilingData<B2SNDSimtTilingData>();
+    tilingData->input = mergedInput_;
+
+    // 按1维分块
+    tilingData->blockSize = std::min(validBufSize, SIMT_MAX_UB_SIZE) / dSize_;
+    // 向下对齐线程数
+    uint32_t threadNum = simtMaxThreads_ / SIMT_THREAD_FACTOR;
+    tilingData->blockSize = Ops::Base::FloorAlign(tilingData->blockSize, threadNum);
+    // 防止输出为空，至少要1
+    tilingData->totalBlock = std::max(
+        1UL, Ops::Base::CeilDiv(static_cast<uint64_t>(yShapeSize_), static_cast<uint64_t>(tilingData->blockSize)));
+    tilingData->tailBlockSize = static_cast<uint32_t>(static_cast<uint64_t>(yShapeSize_) % tilingData->blockSize);
+    if (tilingData->tailBlockSize == 0) {
+        tilingData->tailBlockSize = tilingData->blockSize;
+    }
+
+    // 均分分核
+    realCoreNum_ = tilingData->totalBlock > coreNum_ ? coreNum_ : static_cast<uint32_t>(tilingData->totalBlock);
+    tilingData->needCoreNum = realCoreNum_;
+    tilingData->mainCoreBlock = tilingData->totalBlock / realCoreNum_;
+    tilingData->mainCoreNum = static_cast<uint32_t>(tilingData->totalBlock % realCoreNum_);
+    if (tilingData->mainCoreNum == 0) {
+        tilingData->mainCoreNum = realCoreNum_;
+    }
+
     // 打印 tiling data
     ShowSIMTTilingData();
     return ge::GRAPH_SUCCESS;
@@ -431,6 +507,8 @@ ge::graphStatus BatchToSpaceNDTiling::GetSocInfo()
     OP_CHECK_IF((ubBlockSize_ == 0U), OP_LOGE(context_, "Failed to get ub block size."), return ge::GRAPH_FAILED);
     vRegSize_ = Ops::Base::GetVRegSize(context_);
     OP_CHECK_IF((vRegSize_ == 0U), OP_LOGE(context_, "Failed to get vector register size."), return ge::GRAPH_FAILED);
+    simtMaxThreads_ = Ops::Base::GetSimtMaxThreadNum(context_);
+    OP_CHECK_IF((simtMaxThreads_ == 0U), OP_LOGE(context_, "Failed to get simt thread num."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
