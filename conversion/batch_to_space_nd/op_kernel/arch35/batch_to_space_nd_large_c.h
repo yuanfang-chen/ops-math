@@ -316,7 +316,8 @@ private:
         uint32_t totalWIndex = idx / wLoop * wLoop;
         uint32_t tmpCopyNum = 0;
         for (int i = 0; i < wIndex; i++) {
-            totalWIndex += GetCopyInNum(tmpCopyNum, i, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode);
+            GetCopyInNum(tmpCopyNum, i, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode);
+            totalWIndex += tmpCopyNum;
         }
 
         uint64_t totalIndex = totalWIndex * tdPtr_->input.outShape[rank_ - 1];
