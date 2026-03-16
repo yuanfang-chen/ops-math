@@ -14,9 +14,9 @@
  */
 
 #include "./arch35/pad_v3_grad_struct.h"
+#include "./arch35/pad_v3_grad_simt.h"
 #include "op_kernel/platform_util.h"
 #include "kernel_operator.h"
-#include "./arch35/pad_grad_simt.h"
 
 using namespace AscendC;
 
@@ -41,12 +41,9 @@ extern "C" __global__ __aicore__ void pad_v3_grad(
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(PadV3GradACTilingData);
     if (TILING_KEY_IS(CONSTANT_SIMT_BRANCH)) { // 20000
-        PadV3Grad::ConstantSIMTKernel<DTYPE_X>(x, paddings, y, tiling);
+        PadV3Grad::ConstantSIMTKernel<DTYPE_X>(x, y, tiling);
+    } else if (TILING_KEY_IS(CONSTANT_SIMT_BIG_SIZE_BRANCH)) {
+        PadV3Grad::ConstantSIMTKernel<DTYPE_X>(x, y, tiling);
+        // PadV3Grad::ConstantSIMTHugeKernel<DTYPE_X>(x, y, tiling);
     }
 }
-
-// extern "C" __global__ __aicore__ void pad_v3_grad(
-//     GM_ADDR x, GM_ADDR paddings, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
-// {
-//     LaunchKernelPadGradSimt(x, paddings, y, workspace, tiling);
-// }
