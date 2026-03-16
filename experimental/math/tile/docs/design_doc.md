@@ -32,8 +32,12 @@ tile/
 ├── op_host/
 │   ├── tile_def.cpp              # 算子信息库 (OP_ADD 注册)
 │   ├── tile_infershape.cpp       # InferShape 实现 (IMPL_OP_INFERSHAPE)
-│   ├── tile_tiling.cpp           # Tiling 实现 (IMPL_OP_OPTILING)
-│   └── CMakeLists.txt
+│   └── tile_tiling.cpp           # Tiling 实现 (IMPL_OP_OPTILING)
+├── op_api/
+│   ├── aclnn_repeat.cpp          # aclnnRepeat 接口实现
+│   ├── aclnn_repeat.h            # aclnnRepeat 接口声明
+│   ├── tile.cpp                  # l0op::Tile 实现
+│   └── tile.h                    # l0op::Tile 声明
 ├── op_kernel/
 │   ├── tile.cpp                  # Kernel 入口（模板函数 + REGISTER_TILING_DEFAULT）
 │   ├── tile.h                    # Kernel 实现（TileOpImpl 模板类）
@@ -87,14 +91,13 @@ tile/
 
 | 条件 | 路径 | 说明 |
 |------|------|------|
+| innerDim 超过 UB 容量 | ProcessLargeInner | 分块搬运大 innerDim |
 | outerCount < blockDim 且 innerMult > 1 | ProcessSplitMult | 按 mult 维度细粒度分核 |
 | innerDim 对齐且 innerMult ≥ 4 | ProcessDoubling | UB 内倍增写出 |
 | outputInnerDim 可放入 UB | ProcessBuild | UB 内构建完整输出行 |
-| innerDim 非对齐且很小 | ProcessGather | Gather 指令元素重排 |
 | 以上均不满足 | ProcessPerRow | 逐行处理（通用兜底） |
 
 核心优化技术：
-- **Gather 元素重排**：VEC 指令绕过 32B 对齐限制
 - **UB 内倍增**：小块翻倍复制后大块写出，减少 GM 写次数
 - **多核分 mult**：outerCount 不足时按 innerMult 维度切分工作
 - **维度合并**：Host 端合并 mult=1 维度扩大 innerDim

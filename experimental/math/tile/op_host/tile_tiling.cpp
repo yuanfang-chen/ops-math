@@ -115,6 +115,21 @@ static void ComputeTilingParams(TileTilingData& tilingData, const std::vector<in
         tilingData.inputStrides[idx] = tilingData.inputStrides[idx + 1] * tilingData.inputShape[idx + 1];
         tilingData.outputStrides[idx] = tilingData.outputStrides[idx + 1] * tilingData.outputShape[idx + 1];
     }
+
+    constexpr int32_t DATA_BLOCK_BYTES = 32;
+    int32_t innerDim = tilingData.inputShape[ndim - 1];
+    int32_t innerMult = tilingData.multiples[ndim - 1];
+    int32_t outputInnerDim = innerDim * innerMult;
+    int32_t outerCount = (outputInnerDim > 0) ? (tilingData.totalOutputElems / outputInnerDim) : 0;
+    int32_t alignElems = (elemBytes > 0) ? (DATA_BLOCK_BYTES / elemBytes) : 1;
+    if (alignElems < 1) { alignElems = 1; }
+    int32_t innerDimAligned = ((innerDim + alignElems - 1) / alignElems) * alignElems;
+    int32_t bufElems = (elemBytes > 0) ? (ubSize / elemBytes) : 0;
+    bool splitByMult = (outerCount < blockDim && innerMult > 1 && innerDimAligned <= bufElems);
+    int32_t totalWork = splitByMult ? (outerCount * innerMult) : outerCount;
+    if (totalWork < blockDim) {
+        tilingData.blockDim = (totalWork > 0) ? totalWork : 1;
+    }
 }
 
 static ge::graphStatus TileTilingFunc(gert::TilingContext* context)

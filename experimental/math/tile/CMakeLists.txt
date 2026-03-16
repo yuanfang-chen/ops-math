@@ -6,4 +6,4 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 
-add_all_modules_sources(OPTYPE tile ACLNNTYPE aclnn_exclude)
+add_all_modules_sources(OPTYPE tile ACLNNTYPE aclnn_exclude DEPENDENCIES broadcast_to unsqueeze)
