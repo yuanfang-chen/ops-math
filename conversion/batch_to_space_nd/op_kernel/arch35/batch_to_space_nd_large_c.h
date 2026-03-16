@@ -468,7 +468,7 @@ private:
         // 尾轴处理完，h直接跳到下一个idx的位置。 w轴归0。
         outIndex[rank - 2] = 0;
         // 进位
-        updateOutIndexByCarry(outIndex, uint32_t curUbFactor, uint32_t axis);
+        updateOutIndexByCarry(outIndex, curUbFactor, rank - 3);
     }
 
     __aicore__ inline void DoCopyInAxisD(
