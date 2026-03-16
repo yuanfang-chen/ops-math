@@ -45,7 +45,7 @@ $$
 
 ③TBE代码实现整体流程如图1.1.2
 
-![TBE流程图](C:\Users\86188\Desktop\Ascend开发文档\TBE流程图.png)
+![未命名绘图.drawio (1)](C:\Users\86188\Desktop\Ascend开发文档\未命名绘图.drawio (1).png)
 
 图 1.2 rsqrt_grad TBE算子整体实现流程图
 
