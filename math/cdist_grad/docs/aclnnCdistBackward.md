@@ -81,47 +81,47 @@ aclnnStatus aclnnCdistBackward(
       </tr></thead>
     <tbody>
       <tr>
-        <td>grad</td>
+        <td>grad（aclTensor*）</td>
         <td>输入</td>
         <td>公式中的grad。</td>
         <td>-</td>
-        <td>FLOAT、FLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16</td>
         <td>ND</td>
         <td>2-7维。</td>
         <td>√</td>
       </tr>
       <tr>
-        <td>x1</td>
+        <td>x1（aclTensor*）</td>
         <td>输入</td>
         <td>公式中的x1。</td>
         <td>数据类型与grad一致。</td>
-        <td>FLOAT、FLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16</td>
         <td>ND</td>
         <td>维度与grad相等，除最后一维外，shape与grad一致。</td>
         <td>√</td>
       </tr>
       <tr>
-        <td>x2</td>
+        <td>x2（aclTensor*）</td>
         <td>输入</td>
         <td>公式中的x2。</td>
         <td>数据类型与grad一致。</td>
-        <td>FLOAT、FLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16</td>
         <td>ND</td>
         <td>维度与grad相等，倒数第二维与grad的倒数第一维相等，倒数第一维与x1的倒数第一维相等，其余维度与grad应满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</td>
         <td>√</td>
       </tr>
       <tr>
-        <td>cdist</td>
+        <td>cdist（aclTensor*）</td>
         <td>输入</td>
         <td>公式中的cdist。</td>
         <td>数据类型与grad一致。</td>
-        <td>FLOAT、FLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16</td>
         <td>ND</td>
         <td>shape与grad一致。</td>
         <td>√</td>
       </tr>
-        <tr>
-        <td>p</td>
+      <tr>
+        <td>p（float）</td>
         <td>属性</td>
         <td>公式中的p。</td>
         <td>-</td>
@@ -131,17 +131,17 @@ aclnnStatus aclnnCdistBackward(
         <td>-</td>
       </tr>
       <tr>
-        <td>out</td>
+        <td>out（aclTensor*）</td>
         <td>输出</td>
         <td>公式中的out。</td>
         <td>数据类型与grad一致。</td>
-        <td>FLOAT、FLOAT16</td>
+        <td>FLOAT、FLOAT16、BFLOAT16</td>
         <td>ND</td>
         <td>shape与x1一致。</td>
         <td>√</td>
       </tr>
       <tr>
-        <td>workspaceSize</td>
+        <td>workspaceSize（uint64_t*）</td>
         <td>输出</td>
         <td>返回需要在Device侧申请的workspace大小。</td>
         <td>-</td>
@@ -151,7 +151,7 @@ aclnnStatus aclnnCdistBackward(
         <td>-</td>
       </tr>
       <tr>
-        <td>executor</td>
+        <td>executor（aclOpExecutor**）</td>
         <td>输出</td>
         <td>返回op执行器，包含了算子计算流程。</td>
         <td>-</td>
