@@ -504,19 +504,19 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyS
         int64_t srcAddr = srcBaseOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset);
         int64_t dstAddr = dstBaseOffset + AscendC::GetSortLen<ValueType>(dstChunkOffset);
         
-        LocalTensor<ValueType> tempLocal = mergeInQueue_.AllocTensor<ValueType>();
+        LocalTensor<ValueType> tempLocal = mergeOutQueue_.AllocTensor<ValueType>();
         LoadBlockToUbByOffset(tempLocal, srcAddr, chunkSize);
-        PipeBarrier<PIPE_ALL>();
+        mergeOutQueue_.EnQue(tempLocal);
 
+        LocalTensor<ValueType> outLocal = mergeOutQueue_.DeQue<ValueType>();
         DataCopyExtParams copyParams;
         copyParams.blockCount = 1;
         copyParams.blockLen = AscendC::GetSortLen<ValueType>(chunkSize) * sizeof(ValueType);
         copyParams.srcStride = 0;
         copyParams.dstStride = 0;
-        DataCopyPad(cacheGm_[dstAddr], tempLocal, copyParams);
-        PipeBarrier<PIPE_ALL>();
+        DataCopyPad(cacheGm_[dstAddr], outLocal, copyParams);
         
-        mergeInQueue_.FreeTensor(tempLocal);
+        mergeOutQueue_.FreeTensor(outLocal);
         
         remainElems -= chunkSize;
         srcChunkOffset += chunkSize;
@@ -558,8 +558,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
     uint32_t dstCumulativeOffset = 0;
     const uint32_t maxPerList = blockSortSize_;
 
-    LocalTensor<ValueType> dstLocal = mergeOutQueue_.AllocTensor<ValueType>();
-
     // Main merge loop: continue while more than one list has remaining elements
     bool multiListRemain = true;
     while (multiListRemain) {
@@ -575,12 +573,19 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         uint16_t elementCountList[MERGE_LIST_MAX_NUM] = {0, 0, 0, 0};
         uint32_t remainListNum = LoadListsToUb(ubMainInput, elementCountList,
             remains, gmOffsets, srcOffsets, srcRegionOffset, validCount, maxPerList);
+        mergeInQueue_.EnQue(ubMainInput);
 
-        PipeBarrier<PIPE_ALL>();
+        LocalTensor<ValueType> ubMainInputCalc = mergeInQueue_.DeQue<ValueType>();
+        LocalTensor<ValueType> dstLocal = mergeOutQueue_.AllocTensor<ValueType>();
 
         uint32_t listSortedNums[MERGE_LIST_MAX_NUM] = {0, 0, 0, 0};
-        uint32_t mergedCount = ExecuteMrgSort(dstLocal, ubMainInput,
+        uint32_t mergedCount = ExecuteMrgSort(dstLocal, ubMainInputCalc,
             elementCountList, listSortedNums, remainListNum);
+
+        mergeInQueue_.FreeTensor(ubMainInputCalc);
+        mergeOutQueue_.EnQue(dstLocal);
+
+        LocalTensor<ValueType> dstLocalOut = mergeOutQueue_.DeQue<ValueType>();
 
         // Copy merged result to GM
         int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
@@ -589,8 +594,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         outCopyParams.blockLen = AscendC::GetSortLen<ValueType>(mergedCount) * sizeof(ValueType);
         outCopyParams.srcStride = 0;
         outCopyParams.dstStride = 0;
-        DataCopyPad(cacheGm_[dstAddr], dstLocal, outCopyParams);
-        PipeBarrier<PIPE_MTE3>();
+        DataCopyPad(cacheGm_[dstAddr], dstLocalOut, outCopyParams);
+        
+        mergeOutQueue_.FreeTensor(dstLocalOut);
 
         // Update offsets and remains
         uint32_t j = 0;
@@ -602,14 +608,10 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
             }
         }
         dstCumulativeOffset += AscendC::GetSortLen<ValueType>(mergedCount);
-
-        mergeInQueue_.FreeTensor(ubMainInput);
     }
 
     CopyRemainingList(remains, gmOffsets, srcOffsets, srcRegionOffset,
         dstOffsetBase, dstCumulativeOffset, validCount, maxPerList);
-
-    mergeOutQueue_.FreeTensor(dstLocal);
 }
 
 template <typename ValueType, typename IndexType, bool isDescend>
@@ -697,23 +699,23 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyR
             int64_t srcAddr = srcRegionOffset + srcOffsets[listIdx] + gmOffsets[listIdx];
             int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
 
-            LocalTensor<ValueType> srcLocal = mergeInQueue_.AllocTensor<ValueType>();
+            LocalTensor<ValueType> srcLocal = mergeOutQueue_.AllocTensor<ValueType>();
             LoadBlockToUbByOffset(srcLocal, srcAddr, loadCount);
-            PipeBarrier<PIPE_ALL>();
+            mergeOutQueue_.EnQue(srcLocal);
 
+            LocalTensor<ValueType> outLocal = mergeOutQueue_.DeQue<ValueType>();
             DataCopyExtParams copyParams;
             copyParams.blockCount = 1;
             copyParams.blockLen = AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType);
             copyParams.srcStride = 0;
             copyParams.dstStride = 0;
-            DataCopyPad(cacheGm_[dstAddr], srcLocal, copyParams);
-            PipeBarrier<PIPE_MTE3>();
-
+            DataCopyPad(cacheGm_[dstAddr], outLocal, copyParams);
+            
             gmOffsets[listIdx] += AscendC::GetSortLen<ValueType>(loadCount);
             remains[listIdx] -= loadCount;
             dstCumulativeOffset += AscendC::GetSortLen<ValueType>(loadCount);
 
-            mergeInQueue_.FreeTensor(srcLocal);
+            mergeOutQueue_.FreeTensor(outLocal);
         }
     }
 }
