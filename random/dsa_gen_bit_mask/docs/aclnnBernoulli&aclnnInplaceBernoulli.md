@@ -98,7 +98,7 @@ aclnnStatus aclnnInplaceBernoulli(
     <tr>
       <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>用于指定输出out的shape。</td>
+      <td>输入tensor。</td>
       <td>数据类型需要与out一致，且shape需要与out一致。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
@@ -139,10 +139,10 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的<code>out</code>。</td>
-      <td>数据类型需要与self一致，shape支持0-8维，且shape需要与self一致。</td>
+      <td>数据类型需要与self一致，且shape需要与self一致。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>-</td>
+      <td>支持0-8维。</td>
       <td>√</td>
     </tr>
     <tr>
