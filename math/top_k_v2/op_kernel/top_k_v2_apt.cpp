@@ -22,6 +22,7 @@
 #include "arch35/sort_and_top_k_more_core.h"
 
 using namespace AscendC;
+using namespace SortAndTopK;
 
 #define TOPK_COMMON_TILING_KEY_INT64 1004
 #define TOPK_COMMON_TILING_KEY_INT32 1003
@@ -84,12 +85,12 @@ __aicore__ inline void SortAndTopKOpObject(
     TPipe tPipe;
     if (isLargest) {
         SortAndTopK::SortAndTopKMoreCore<T, T_INDEX_TO, UNSINGED_TYPE, T_INDEX, 1> sortAndTopKMoreCore;
-        sortAndTopKMoreCore.Init(x, values, indices, globalWorkGm, &tilingData, &tPipe);
-        sortAndTopKMoreCore.Process();
+        sortAndTopKMoreCore.InitParam(x, values, indices, globalWorkGm, &tilingData, &tPipe);
+        sortAndTopKMoreCore.ProcessTopK();
     } else {
         SortAndTopK::SortAndTopKMoreCore<T, T_INDEX_TO, UNSINGED_TYPE, T_INDEX, 0> sortAndTopKMoreCore;
-        sortAndTopKMoreCore.Init(x, values, indices, globalWorkGm, &tilingData, &tPipe);
-        sortAndTopKMoreCore.Process();
+        sortAndTopKMoreCore.InitParam(x, values, indices, globalWorkGm, &tilingData, &tPipe);
+        sortAndTopKMoreCore.ProcessTopK();
     }
 }
 

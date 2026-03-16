@@ -32,14 +32,14 @@ template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend
 class SortAndTopKMoreCore : public Sort::SortRadixMoreCore<T1, T2, UT, T3, isDescend> {
 public:
     __aicore__ inline SortAndTopKMoreCore(){};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR value, GM_ADDR sortIndex, GM_ADDR workspace,
+    __aicore__ inline void InitParam(GM_ADDR x, GM_ADDR value, GM_ADDR sortIndex, GM_ADDR workspace,
         const TopKV2TilingDataSimd* tilingData, TPipe *pipe);
-    __aicore__ inline void Process();
+    __aicore__ inline void ProcessTopK();
 private:
     GlobalTensor<T1> sortOutValueGM_;
     GlobalTensor<uint32_t> sortOutIdxGM_;
 
-    TBuf<TPosition::VECCALC> topkResTbuf_;
+    TQue<QuePosition::VECOUT, 1> topkResQueue_;
 
     const TopKV2TilingDataSimd *tilingData_;
 
@@ -48,7 +48,7 @@ private:
     uint32_t blockTileNum_ = 0;
     uint32_t tailTileNum_ = 0;
 
-    __aicore__ inline void ProcessRadixSort(GlobalTensor<T1> inputXGm, int64_t gmOffset, uint32_t sortLoopRound);
+    __aicore__ inline void ProcessSortAndTopK(GlobalTensor<T1> inputXGm, int64_t gmOffset, uint32_t sortLoopRound);
     __aicore__ inline void ParserTilingData();
     __aicore__ inline void GetValueResData(uint32_t dataCopyLoopTimes, bool hasLastTile, int64_t outGmOffset,
         int64_t sortOutGmOffset);
@@ -58,7 +58,7 @@ private:
 };
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
-__aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::Init(GM_ADDR x, GM_ADDR value, GM_ADDR sortIndex,
+__aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::InitParam(GM_ADDR x, GM_ADDR value, GM_ADDR sortIndex,
     GM_ADDR workspace, const TopKV2TilingDataSimd* tilingData, TPipe* pipe)
 {
     this->blockIdx_ = GetBlockIdx();
@@ -133,12 +133,6 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::Init(GM_A
     this->excusiveBinsGmWkTmp_ = this->excusiveBinsGmWk_.template ReinterpretCast<T3>();
 }
 
-// template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
-// __aicore__ inline uint64_t SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::CeilDivMul(uint64_t a, uint64_t b)
-// {
-//     return ((a + b - 1) / b) * b;
-// }
-
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
 __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::ParserTilingData()
 {
@@ -167,17 +161,18 @@ template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend
 __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetValueResData(
     uint32_t dataCopyLoopTimes, bool hasLastTile, int64_t outGmOffset, int64_t sortOutGmOffset)
 {
-    LocalTensor<T1> topkResTensor = topkResTbuf_.Get<T1>();
     int64_t sortOutValueGMOffset = sortOutGmOffset;
     int64_t outValueGmOffset = outGmOffset;
     uint32_t tileDataSize = tileDataSize_;
     for (uint32_t i = 0; i < dataCopyLoopTimes; i++) {
+        LocalTensor<T1> topkResTensor = topkResQueue_.AllocTensor<T1>();
         if (hasLastTile &&  i == dataCopyLoopTimes - 1) {
             tileDataSize = topKRealValue_ % tileDataSize_;
         }
-
         sortOutValueGMOffset += i * tileDataSize_;
         outValueGmOffset += i * tileDataSize_;
+        // PRINTF("GetTopKRes: dataCopyLoopTimes: %u, i: %u, outValueGmOffset: %d, sortOutValueGMOffset: %d, tileDataSize: %u\n",
+        //     dataCopyLoopTimes, i, outValueGmOffset, sortOutValueGMOffset, tileDataSize);
         DataCopyPadExtParams<T1> padParams{ false, 0, 0, 0 };
         DataCopyExtParams dataCopyParam;
         dataCopyParam.blockCount = 1;
@@ -186,22 +181,28 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetValueR
         dataCopyParam.dstStride = 0;
         // Copy value Data from GM to UB
         DataCopyPad(topkResTensor, sortOutValueGM_[sortOutValueGMOffset], dataCopyParam, padParams);
+        topkResQueue_.EnQue(topkResTensor);
+        topkResTensor = topkResQueue_.DeQue<T1>();
+        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_S));
+        SetFlag<HardEvent::MTE2_S>(eventId);
+        WaitFlag<HardEvent::MTE2_S>(eventId);
         // Copy value Data from UB to GM
         DataCopyPad(this->outValueGm_[outValueGmOffset], topkResTensor, dataCopyParam);
-    }
+        topkResQueue_.FreeTensor(topkResTensor);
+    }   
 }
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
 __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetIndexResData(
     uint32_t dataCopyLoopTimes, bool hasLastTile, int64_t outGmOffset, int64_t sortOutGmOffset)
 {
-    LocalTensor<T2> topkResTensor = topkResTbuf_.Get<T2>();
     GlobalTensor<T2> sortOutIdxTmpGM_ = sortOutIdxGM_.template ReinterpretCast<T2>();
     GlobalTensor<T2> outIdxTmpGm_ = this->outIdxGm_.template ReinterpretCast<T2>();
     int64_t sortOutIdxGMOffset = sortOutGmOffset;
     int64_t outIdxTmpGmOffset = outGmOffset;
     uint32_t tileDataSize = tileDataSize_;
     for (uint32_t i = 0; i < dataCopyLoopTimes; i++) {
+        LocalTensor<T2> topkResTensor = topkResQueue_.AllocTensor<T2>();
         if (hasLastTile &&  i == dataCopyLoopTimes - 1) {
             tileDataSize = topKRealValue_ % tileDataSize_;
         }
@@ -215,8 +216,14 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetIndexR
         dataCopyParam.dstStride = 0;
         // Copy value Data from GM to UB
         DataCopyPad(topkResTensor, sortOutIdxTmpGM_[sortOutIdxGMOffset], dataCopyParam, padParams);
+        topkResQueue_.EnQue(topkResTensor);
+        topkResTensor = topkResQueue_.DeQue<T2>();
+        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_S));
+        SetFlag<HardEvent::MTE2_S>(eventId);
+        WaitFlag<HardEvent::MTE2_S>(eventId);
         // Copy value Data from UB to GM
         DataCopyPad(outIdxTmpGm_[outIdxTmpGmOffset], topkResTensor, dataCopyParam);
+        topkResQueue_.FreeTensor(topkResTensor);
     }
 }
 
@@ -226,12 +233,17 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetTopKRe
     // 重置TPipe,申请新的UB空间
     this->pipe_->Reset();
     uint32_t maxDTypeSize = sizeof(T1) >= sizeof(T2) ? sizeof(T1) : sizeof(T2);
-    this->pipe_->InitBuffer(topkResTbuf_, maxDTypeSize * tileDataSize_);
+    this->pipe_->InitBuffer(topkResQueue_, 1, maxDTypeSize * tileDataSize_);
 
     // 当前block处理的tile数
     uint32_t dataCopyLoopTimes =
         (tailTileNum_ > 0 && this->blockIdx_ < tailTileNum_) ? blockTileNum_ + 1 : blockTileNum_;
-
+    if (dataCopyLoopTimes == 0) {
+        return;
+    }
+    // PRINTF("GetTopKRes begin:+++++++++\n");
+    // PRINTF("GetTopKRes: sortLoopRound: %u, tailTileNum_: %u, this->blockIdx_: %u, blockTileNum_: %u, this->unsortedDimParallel_: %u\n",
+    //    sortLoopRound, tailTileNum_, this->blockIdx_, blockTileNum_, this->unsortedDimParallel_);
     // 判断当前block是否有尾块需要处理
     bool hasLastTile = false;
     if (blockTileNum_ > 0 && this->blockIdx_ == this->realCoreNum_ - 1) {
@@ -252,17 +264,24 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetTopKRe
     int64_t outGmOffset = sortLoopRound * this->unsortedDimParallel_ * topKRealValue_ + blockStartIdx * tileDataSize_;
     // sortOutGM地址偏移量
     int64_t sortOutGmOffset = blockStartIdx * tileDataSize_;
+    // if (hasLastTile) {
+    //     PRINTF("hasLastTile is true\n");
+    // }
+    // PRINTF("GetTopKRes: dataCopyLoopTimes: %u, blockStartIdx: %d, outGmOffset: %d, sortOutGmOffset: %d, tileDataSize_: %u\n",
+    //    dataCopyLoopTimes, blockStartIdx, outGmOffset, sortOutGmOffset, tileDataSize_);
     // 超大排序轴场景下，unsortedDimParallel_一般等于1
     for (uint32_t i = 0; i < this->unsortedDimParallel_; i++) {
-        outGmOffset = i * topKRealValue_;
-        sortOutGmOffset = i * this->totalDataNum_;
+        outGmOffset += i * topKRealValue_;
+        sortOutGmOffset += i * this->totalDataNum_;
         GetValueResData(dataCopyLoopTimes, hasLastTile, outGmOffset, sortOutGmOffset);
+        SyncAll();
         GetIndexResData(dataCopyLoopTimes, hasLastTile, outGmOffset, sortOutGmOffset);
+        SyncAll();
     }
 } 
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
-__aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::ProcessRadixSort(GlobalTensor<T1> inputXGm,
+__aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::ProcessSortAndTopK(GlobalTensor<T1> inputXGm,
     int64_t gmOffset, uint32_t sortLoopRound)
 {
     this->ClearWorkSapce();
@@ -295,14 +314,14 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::ProcessRa
 }
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
-__aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::Process()
+__aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::ProcessTopK()
 {
     if (this->blockIdx_ > this->realCoreNum_) {
         return;
     }
     for (uint32_t i = 0; i < this->sortLoopTimes_; i++) {
         int64_t loopOffset = i * this->unsortedDimParallel_ * this->totalDataNum_;
-        ProcessRadixSort(this->inputXGm_[loopOffset], loopOffset, i);
+        ProcessSortAndTopK(this->inputXGm_[loopOffset], loopOffset, i);
     }
 }
 
