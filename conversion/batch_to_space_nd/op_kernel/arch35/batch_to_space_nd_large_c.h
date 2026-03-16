@@ -123,14 +123,9 @@ public:
         for (uint32_t idx = startIdx; idx < endIdx; idx++) {
             uint64_t outIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
             uint64_t inIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-
-            CalculateOutIndex(idx, outIndex);
-
-            uint32_t ubAxisOutCopyNum =
-                (outIndex[ubAxis_] + ubFactor_ > tdPtr_->input.outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
-            uint32_t ubAxisInCopyNum = ubAxisOutCopyNum;
-
+            uint32_t ubAxisInCopyNum = 0;
             LocalTensor<T> srcLocal = input[((idx - startIdx) & (BUFFER_NUM - 1)) * outputTileSize_ / sizeof(T)];
+
             // CopyIn
             CopyIn(srcLocal, outIndex, inIndex, ubAxisInCopyNum, idx);
             SetEvent<HardEvent::MTE2_MTE3>(HardEvent::MTE2_MTE3);
@@ -186,12 +181,12 @@ private:
     }
 
     __aicore__ inline void CopyIn(
-        const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t &ubAxisInCopyNum, uint32_t idx)
+        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
     {
         // 计算本次要拷贝的C（假设为NDHWC，blockShape最大为3）
         if (ubAxis_ == rank_ - 1) { // 切C
             // C轴被切分
-            DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum);
+            DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
         } else if (ubAxis_ == rank_ - 2) { // 切w
             // 拷贝ubAxisInCopyNum个C，即 outIndex、outIndex[-2]+1...outIndex[-2]+ubAxisInCopyNum-1
             DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum);
@@ -203,9 +198,16 @@ private:
     }
 
     __aicore__ inline void DoCopyInAxisC(
-        const LocalTensor<T>& src, const uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
+        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
     {
+        uint64_t ubTailFactor = tdPtr_->input.outShape[ubAxis_] % ubFactor_;
+        ubTailFactor = (ubTailFactor == 0) ? ubFactor_ : ubTailFactor;
+        CalculateOutIndex(idx, outIndex);
         Conver2InIndex(outIndex, inIndex);
+
+        uint32_t ubAxisOutCopyNum =
+            (outIndex[ubAxis_] + ubFactor_ > tdPtr_->input.outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
+        ubAxisInCopyNum = ubAxisOutCopyNum;
 
         uint64_t inAddr = 0;
         for (uint8_t i = 0; i < rank_; i++) {
