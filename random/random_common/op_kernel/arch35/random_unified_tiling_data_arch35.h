@@ -43,7 +43,7 @@ public:
         info << " probTensorSize: " << probTensorSize;
         info << " sharedTmpBufSize: " << sharedTmpBufSize;
         info << " keepProb: " << keepProb;
-
+        info << " isRandom: " << isRandom;
         return info;
     }
 };

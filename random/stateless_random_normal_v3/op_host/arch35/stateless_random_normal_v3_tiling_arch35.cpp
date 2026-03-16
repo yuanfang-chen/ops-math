@@ -33,6 +33,8 @@ static constexpr uint16_t INPUT_IDX_MEAN = 4;
 static constexpr uint16_t INPUT_IDX_STDEV = 5;
 static constexpr uint16_t OUTPUT_IDX_Y = 0;
 static constexpr uint16_t CORE_ALIGN_SIZE = 512;
+static constexpr uint32_t MEAN_SCALAR_FLAG = 1;
+static constexpr uint32_t STDEV_SCALAR_FLAG = 2;
 // ========== 仅需配置校验规则+特定字段回调函数 ==========
 OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
 {
@@ -43,8 +45,8 @@ OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
             {1, {{ge::DT_UINT64}, 1, {}, nullptr}}, // key
             {2, {{ge::DT_UINT64}, -1, {}, nullptr}}, // counter
             {3, {{ge::DT_INT32}, 1, {}, nullptr}}, // alg
-            {4, {{ge::DT_FLOAT}, 1, {}, nullptr}},   // mean
-            {5, {{ge::DT_FLOAT}, 1, {}, nullptr}},  // stdev
+            {4, {{ge::DT_FLOAT}, -1, {}, nullptr}},   // mean (scalar or tensor)
+            {5, {{ge::DT_FLOAT}, -1, {}, nullptr}},  // stdev (scalar or tensor)
         };
     config.outputCheckRules = {
         // 输出索引:  dtype列表，shapeSize，dim_num
@@ -94,17 +96,28 @@ OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
 
     };
 
+    // 根据 mean/stdev 是否为 Tensor 动态计算 UB buffer 数量
+    // 基础 5 个 buffer: philoxQueBuf_ + philoxQueBufY_ + uniformResult_ + outQue_(slot0) + outQue_(slot1)
+    // Tensor 场景下需要额外的独立 buffer 用于 CopyIn mean/stdev 数据
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
         auto outputDesc = ctx->GetOutputDesc(OUTPUT_IDX_Y);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, outputDesc);
-        auto outDtype = outputDesc->GetDataType();
-        auto outputDtypeSize = ge::GetSizeByDataType(outDtype);
-        static constexpr uint32_t BUFFER_NUM = 2;
-        auto coefVal = 1;
-        if (outDtype == ge::DataType::DT_FLOAT16 || outDtype == ge::DataType::DT_BF16) {
-            coefVal = 2;
+        static constexpr uint32_t BASE_SPLIT_UB_NUM = 5;
+        uint32_t extraBufNum = 0;
+
+        auto meanTensor = ctx->GetInputTensor(INPUT_IDX_MEAN);
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, meanTensor);
+        if (meanTensor->GetShapeSize() > 1) {
+            extraBufNum++;  // mean 为 Tensor，需要额外 1 个 float buffer
         }
-        bufNum = outputDtypeSize * (BUFFER_NUM + coefVal);
+
+        auto stdevTensor = ctx->GetInputTensor(INPUT_IDX_STDEV);
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, stdevTensor);
+        if (stdevTensor->GetShapeSize() > 1) {
+            extraBufNum++;  // stdev 为 Tensor，需要额外 1 个 float buffer
+        }
+
+        bufNum = sizeof(float) * (BASE_SPLIT_UB_NUM + extraBufNum);
         return ge::GRAPH_SUCCESS;
     };
 
@@ -115,6 +128,26 @@ OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
 
 
 StatelessRandomNormalV3Tiling::StatelessRandomNormalV3Tiling(gert::TilingContext* ctx) : RandomTilingArch35(ctx, BuildOpConfig()){}
+
+ge::graphStatus StatelessRandomNormalV3Tiling::UniqueProcess()
+{
+    uint32_t isRandom = 0;
+
+    auto meanTensor = context_->GetInputTensor(INPUT_IDX_MEAN);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, meanTensor);
+    if (meanTensor->GetShapeSize() == 1) {
+        isRandom |= MEAN_SCALAR_FLAG;
+    }
+
+    auto stdevTensor = context_->GetInputTensor(INPUT_IDX_STDEV);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, stdevTensor);
+    if (stdevTensor->GetShapeSize() == 1) {
+        isRandom |= STDEV_SCALAR_FLAG;
+    }
+
+    tilingData_.isRandom = isRandom;
+    return ge::GRAPH_SUCCESS;
+}
 
 static ge::graphStatus TilingPrepare4StatelessRandomNormalV3Tiling(gert::TilingParseContext* context)
 {
