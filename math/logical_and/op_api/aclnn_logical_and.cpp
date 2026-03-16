@@ -118,6 +118,8 @@ static aclnnStatus CalculateResult(
         return ACLNN_SUCCESS;
     }
 
+    CheckFormat(self, other);
+    
     // 将输入self转换成连续的tensor
     auto selfContiguous = l0op::Contiguous(self, executor);
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -153,6 +155,14 @@ static aclnnStatus CalculateResult(
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     return ACLNN_SUCCESS;
+}
+
+static void CheckFormat(const aclTensor* self, const aclTensor* other){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  ge::Format otherStorageFormat = other->GetStorageFormat();
+  if (selfStorageFormat != ge::Format::FORMAT_ND || otherStorageFormat != ge::Format::FORMAT_ND){
+    OP_LOGW("aclnnLogicalAnd only support format ND.");
+  }
 }
 
 aclnnStatus aclnnLogicalAndGetWorkspaceSize(

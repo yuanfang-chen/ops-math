@@ -293,6 +293,9 @@ aclnnStatus aclnnSubGetWorkspaceSize(
     auto ret = CheckParams(self, other, alpha, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+    // 检查self和other的format是否支持
+    CheckFormat(self, other);
+
     // Sub算子的空tensor在kernel中支持
     if (self->IsEmpty() || other->IsEmpty()) {
         // 根据实际支持情况补充
@@ -431,6 +434,14 @@ static aclnnStatus CheckParamsScalar(
     return ACLNN_SUCCESS;
 }
 
+static void CheckFormat(const aclTensor* self, const aclTensor* other){
+  ge::Format selfStorageFormat = self->GetStorageFormat();
+  ge::Format otherStorageFormat = other->GetStorageFormat();
+  if (selfStorageFormat != ge::Format::FORMAT_ND || otherStorageFormat != ge::Format::FORMAT_ND){
+    OP_LOGW("aclnnSubs/aclnnSub/aclnnInplaceSubs/aclnnInplaceSub only support format ND.");
+  }
+}
+
 aclnnStatus aclnnSubsGetWorkspaceSize(
     const aclTensor* self, const aclScalar* other, const aclScalar* alpha, aclTensor* out, uint64_t* workspaceSize,
     aclOpExecutor** executor)
@@ -444,6 +455,9 @@ aclnnStatus aclnnSubsGetWorkspaceSize(
     // 固定写法，参数检查
     auto ret = CheckParamsScalar(self, other, alpha, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
+    // 检查self的format是否支持
+    CheckFormat(self, other);
 
     // Sub算子的空tensor在kernel中支持
     if (self->IsEmpty()) {
