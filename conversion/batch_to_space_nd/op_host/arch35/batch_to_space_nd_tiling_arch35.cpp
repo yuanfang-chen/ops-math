@@ -41,7 +41,7 @@ static constexpr uint32_t LARGE_C_MAX_BUFFER_SIZE = 64 * 1024U;
 static constexpr uint32_t SMALL_C_BUFFER_NUM = 2;
 
 // SIMT 常量
-static constexpr int64_t MIN_RANK_FOR_SIMT = 4;
+static constexpr size_t MIN_RANK_FOR_SIMT = 6;
 static constexpr int64_t MAX_UINT32_NUM = std::numeric_limits<uint32_t>::max();
 static constexpr uint32_t SIMT_DCACHE_SIZE = 32 * 1024U;
 static constexpr uint32_t SIMT_MAX_UB_SIZE = 64 * 1024U;
@@ -52,7 +52,7 @@ class BatchToSpaceNDTiling {
 private:
     /* data */
     // soc info
-    uint64_t ubSize_{0};
+    uint32_t ubSize_{0};
     uint32_t ubBlockSize_{0};
     uint32_t coreNum_{0};
     uint32_t cacheLineSize_{0};
@@ -494,8 +494,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
     tilingData->input = mergedInput_;
 
     // ub 大小
-    OP_CHECK_IF((ubSize_ > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
-    tilingData->outputBufferSize = static_cast<uint32_t>(ubSize_) / LARGE_C_BUFFER_NUM;
+    tilingData->outputBufferSize = ubSize_ / LARGE_C_BUFFER_NUM;
     tilingData->outputBufferSize = std::min(tilingData->outputBufferSize, LARGE_C_MAX_BUFFER_SIZE);
     uint32_t maxUBElements = tilingData->outputBufferSize / static_cast<uint32_t>(dSize_);
 
@@ -554,8 +553,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
 
     // 可用UB大小
     OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE), OP_LOGE(context_, "ub size invalid"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF((ubSize_ > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
-    uint32_t validBufSize = static_cast<uint32_t>(ubSize_ - SIMT_DCACHE_SIZE) / SIMT_BUFFER_NUM;
+    uint32_t validBufSize = (ubSize_ - SIMT_DCACHE_SIZE) / SIMT_BUFFER_NUM;
 
     // tiling data
     auto tilingData = context_->GetTilingData<B2SNDSimtTilingData>();
@@ -614,8 +612,11 @@ ge::graphStatus BatchToSpaceNDTiling::GetSocInfo()
     coreNum_ = ascendcPlatform.GetCoreNumAiv();
     realCoreNum_ = coreNum_;
     OP_CHECK_IF((coreNum_ == 0U), OP_LOGE(context_, "coreNum is 0"), return ge::GRAPH_FAILED);
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize_);
-    OP_CHECK_IF((ubSize_ == 0U), OP_LOGE(context_, "ubSize is 0"), return ge::GRAPH_FAILED);
+    uint64_t ubSize = 0;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    OP_CHECK_IF((ubSize == 0U), OP_LOGE(context_, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ubSize > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
+    ubSize_ = ubSize;
     cacheLineSize_ = Ops::Base::GetCacheLineSize(context_);
     OP_CHECK_IF((cacheLineSize_ == 0U), OP_LOGE(context_, "Failed to get cache line size."), return ge::GRAPH_FAILED);
     ubBlockSize_ = Ops::Base::GetUbBlockSize(context_);
