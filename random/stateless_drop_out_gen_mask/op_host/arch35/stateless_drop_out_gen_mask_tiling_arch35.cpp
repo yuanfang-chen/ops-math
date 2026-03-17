@@ -89,15 +89,13 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
          // get input value of seed & offset.
         gert::Shape inputSeed_;
         gert::Shape inputOffset_;
-        gert::Shape inputProb_;
+        // gert::Shape inputProb_;
         OP_CHECK_IF(ExtractTensorValue(ctx, IN_SEED_IDX, inputSeed_) != ge::GRAPH_SUCCESS,
             OP_LOGE(ctx->GetNodeName(), "get const shape of seed failed"), return ge::GRAPH_FAILED);
         OP_CHECK_IF(ExtractTensorValue(ctx, IN_OFFSET_IDX, inputOffset_) != ge::GRAPH_SUCCESS,
             OP_LOGE(ctx->GetNodeName(), "get const shape of offset failed"), return ge::GRAPH_FAILED);
-        OP_CHECK_IF(ExtractTensorValue(ctx, IN_PROB_IDX, inputProb_) != ge::GRAPH_SUCCESS,
-            OP_LOGE(ctx->GetNodeName(), "get const shape of prob failed"), return ge::GRAPH_FAILED);
-        OP_LOGD(ctx->GetNodeName(), "const seed = %s, const offset = %s, const prob = %s.", Ops::Base::ToString(inputSeed_).c_str(),
-            Ops::Base::ToString(inputOffset_).c_str(), Ops::Base::ToString(inputProb_).c_str());
+        OP_LOGD(ctx->GetNodeName(), "const seed = %s, const offset = %s.", Ops::Base::ToString(inputSeed_).c_str(),
+            Ops::Base::ToString(inputOffset_).c_str());
         int64_t keyTemp = static_cast<int64_t>(inputSeed_[0]);
         std::vector<int64_t> counterTemp;
         if (offsetTensorSize == 1) {
