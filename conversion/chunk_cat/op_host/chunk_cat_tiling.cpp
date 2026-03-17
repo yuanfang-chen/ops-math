@@ -49,7 +49,7 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
     auto outputDataType = outputDesc->GetDataType();
     uint32_t dstDtypeSize = ge::GetSizeByDataType(outputDataType);
     uint32_t srcEleUbBlock = UB_BLOCK_SIZE / srcDtypeSize;
-    uint32_t dstEleUbBlock = UB_BLOCK_SIZE / dstDtypeSize;
+    // uint32_t dstEleUbBlock = UB_BLOCK_SIZE / dstDtypeSize;
     int64_t inUbSize = 0;
     int64_t outUbSize = 0;
     if (srcDtypeSize != dstDtypeSize) {
@@ -77,14 +77,14 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
 
         int64_t dim0Size = numChunk;
         int64_t dim1Size = chunkCol;
-        size_t inputTensorDimNum = inputTensorShape.GetDimNum();
+        int64_t inputTensorDimNum = inputTensorShape.GetDimNum();
         if (i == 2) {
             std::cout << "inputTensorDimNum: " << inputTensorDimNum << std::endl;
         }
-        for (size_t j = 0; j < dim; j++) {
+        for (int64_t j = 0; j < dim; j++) {
             dim0Size *= inputTensorShape.GetDim(j);
         }
-        for (size_t j = dim + 1; j < inputTensorDimNum; j++) {
+        for (int64_t j = dim + 1; j < inputTensorDimNum; j++) {
             dim1Size *= inputTensorShape.GetDim(j);
         }
         if (i == 0) {
