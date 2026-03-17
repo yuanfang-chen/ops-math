@@ -30,7 +30,7 @@
 #define SORT_TPL_RADIX_MORE_CORE_KEY_SEL()                                                                  \
     ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_LIST, SORT_SCHID_2),                                         \
         ASCENDC_TPL_UINT_SEL(isInt32, ASCENDC_TPL_UI_LIST, 0, 1),                                           \
-        ASCENDC_TPL_UINT_SEL(isDescend, ASCENDC_TPL_UI_LIST, 0, 1)
+        ASCENDC_TPL_UINT_SEL(isDescend, ASCENDC_TPL_UI_LIST, 0, 1)                                          \
 
 #define SORT_TPL_MERGE_BIG_BATCH_KEY_SEL()                                                                  \
     ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_LIST, SORT_SCHID_4),                                         \
