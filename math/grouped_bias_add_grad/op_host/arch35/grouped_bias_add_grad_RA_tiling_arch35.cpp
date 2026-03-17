@@ -19,6 +19,7 @@ See LICENSE in the root of the software repository for the full text of the Lice
 #include "op_host/tiling_util.h"
 #include "grouped_bias_add_grad_RA_tiling_arch35.h"
 #include "math/grouped_bias_add_grad/op_kernel/arch35/grouped_bias_add_grad_tilingkey.h"
+#include "op_common/atvoss/reduce/reduce_tiling.h"
 namespace optiling {
 using namespace Ops::Math::OpTiling;
 
@@ -366,6 +367,11 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoOpTiling()
             return DoCutHTiling();
         case GroupedBiasAddGradTilingModeArch35::CUT_G_MODE:
             return DoCutGTiling();
+        case GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR:
+        {
+            usedCoreNum_ = 1;
+            return ge::GRAPH_SUCCESS;
+        }
         default:
             OP_LOGE(context_, "Unknown tiling mode: %u", static_cast<uint32_t>(tilingMode_));
             return ge::GRAPH_FAILED;
@@ -383,6 +389,8 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::GetWorkspaceSize()
         // 模版3需要 groupIdxSize 空间，按实际需求计算
         int64_t groupIdxTypeSize = static_cast<int64_t>(ge::GetSizeByDataType(groupIdxDtype_));
         workspaceSize_ = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
+    } else if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR) {
+        workspaceSize_ = 16 * 1024;
     }
 
     workSpaces[0] = workspaceSize_;
@@ -428,6 +436,9 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
         tilingData->maxOutputElements = cutGTilingData_.maxOutputElements;
         tilingData->groupIdxType = cutGTilingData_.groupIdxType;
         tilingData->useTempBuf = cutGTilingData_.useTempBuf;
+    } else if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR) {
+        auto* tilingData = context_->GetTilingData<GroupedBiasAddGradEmptyTensorTilingData>();
+        tilingData->blockDim = 1;
     }
     // REDUCE_SUM_3D mode: placeholder, no tiling data to save yet
 
@@ -440,7 +451,9 @@ uint64_t GroupedBiasAddGradTilingArch35::GetTilingKey() const
     uint32_t templateNum = static_cast<uint32_t>(tilingMode_);
     // GroupIdxDtype: 0 = int32, 1 = int64
     uint32_t groupIdxDtypeVal = (groupIdxDtype_ == ge::DT_INT64) ? 1 : 0;
-    uint64_t tilingKey = GET_TPL_TILING_KEY(0, 0, 0, templateNum, groupIdxDtypeVal);
+    uint64_t tilingKey;
+    Ops::Base::ReduceTilingKey reduceTiling;
+    GEN_REDUCE_TILING_KEY(tilingKey, reduceTiling, templateNum, groupIdxDtypeVal);
     return tilingKey;
 }
 
