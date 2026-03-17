@@ -138,17 +138,14 @@ __global__ __aicore__ void sort(
         return;
     }
     if constexpr (schId == 4) {
-        if constexpr (IsSameType<float, DTYPE_X>::value) {
-            if constexpr (isDescend == 1) {
-                Sort::SortMergeBigBatch<DTYPE_X, DTYPE_Y2, true> op;
-                op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
-                op.Process();
-            } else {
-                Sort::SortMergeBigBatch<DTYPE_X, DTYPE_Y2, false> op;
-                op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
-                op.Process();
-            }
+        if constexpr (isDescend == 1) {
+            Sort::SortMergeBigBatch<DTYPE_X, DTYPE_Y2, true> op;
+            op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
+            op.Process();
+        } else {
+            Sort::SortMergeBigBatch<DTYPE_X, DTYPE_Y2, false> op;
+            op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
+            op.Process();
         }
-        return;
     }
 }

@@ -666,6 +666,11 @@ void GetMergeBigBatch(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     sortTileInfo.numTileDataSize = blockSortSize;
     sortTileInfo.keyParams4 = extractChunkSize;
     
+    // Calculate max merge iterations to prevent infinite loops: INT32_MAX / blockSortSize
+    sortTileInfo.keyParams5 = (blockSortSize > 0) ? 
+        static_cast<uint32_t>(std::numeric_limits<int32_t>::max() / blockSortSize) : 
+        static_cast<uint32_t>(std::numeric_limits<int32_t>::max());
+    
     // 5. Blocks per row
     uint32_t blocksPerRow = CeilDiv(sortTileInfo.sortAxisNum, blockSortSize);
     sortTileInfo.lastDimTileNum = blocksPerRow;
