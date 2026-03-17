@@ -36,7 +36,7 @@ constexpr uint32_t DEALING_EXTRACT_NUM_ONCE = 32;
 constexpr uint32_t MERGE_LIST_MAX_NUM = 4;  // Four-way merge
 constexpr uint32_t BLOCK_UB = Ops::Base::GetUbBlockSize();
 constexpr uint32_t DOUBLE_BUFFER = 2;
-constexpr uint32_t MAX_LOOP_ITERATIONS = 10000;  // Defense against infinite loops
+
 
 /**
  * @brief SortMergeBigBatch class for handling large batch sort with merge
@@ -128,6 +128,7 @@ private:
     uint32_t sortBufferSize_ = 0;    // blockSortLen_ * sizeof(ValueType)
     uint32_t sortRepeatTimes_ = 0;   // blockSortSize_ / DEALING_SORT_NUM_ONCE
     uint32_t concatRepeatTimes_ = 0; // blockSortSize_ / DEALING_CONCAT_NUM_ONCE
+    uint32_t maxMergeIterations_ = 0;  // INT_MAX / blockSortSize_
     
     // Queues and buffers for UB sorting
     TQue<QuePosition::VECIN, DOUBLE_BUFFER> inQueueX_;
@@ -180,6 +181,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Init(
     sortBufferSize_ = blockSortLen_ * sizeof(ValueType);
     sortRepeatTimes_ = blockSortSize_ / DEALING_SORT_NUM_ONCE;
     concatRepeatTimes_ = blockSortSize_ / DEALING_CONCAT_NUM_ONCE;
+    maxMergeIterations_ = static_cast<uint32_t>(INT_MAX / blockSortSize_);
     lastBlockSize_ = static_cast<uint32_t>(
         sortAxisNum_ - static_cast<int64_t>(blocksPerRow_ - 1) * blockSortSize_);
 
@@ -191,9 +193,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Init(
     // Cache stores sort struct data (8 bytes per element: index + value)
     // Each core has its own cache region, reused across batches
     // perBatchCacheLen: sort struct length for one batch (with ping-pong, in ValueType units)
-    uint32_t perCoreCacheLen = batchSortLen_ * 2;  // ping-pong, reused per batch
+    int64_t perCoreCacheLen = static_cast<int64_t>(batchSortLen_) * 2;  // ping-pong, reused per batch
 
-    cacheGm_.SetGlobalBuffer((__gm__ ValueType*)workspace + blockIdx_ * perCoreCacheLen);
+    cacheGm_.SetGlobalBuffer((__gm__ ValueType*)workspace + static_cast<int64_t>(blockIdx_) * perCoreCacheLen);
 
     // Note: Queue/Buffer initialization is deferred to Process() per phase
     // to optimize UB usage. Each phase initializes only what it needs.
@@ -203,7 +205,7 @@ template <typename ValueType, typename IndexType, bool isDescend>
 __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Process()
 {
     // Calculate batch range for this core
-    int64_t startBatch = blockIdx_ * batchPerCore_;
+    int64_t startBatch = static_cast<int64_t>(blockIdx_) * batchPerCore_;
     int64_t endBatch = (startBatch + batchPerCore_ < batchNum_) ?
                        (startBatch + batchPerCore_) : batchNum_;
 
@@ -601,7 +603,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         uint32_t mergedCount = ExecuteMrgSort(dstLocal, ubMainInputCalc,
             elementCountList, listSortedNums, remainListNum);
         if (mergedCount == 0) {
-            break;  // Defensive: prevent infinite loop
+            break;
         }
 
         mergeOutQueue_.EnQue(dstLocal);
@@ -609,7 +611,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
 
         LocalTensor<ValueType> dstLocalOut = mergeOutQueue_.DeQue<ValueType>();
 
-        // Copy merged result to GM
         int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
         DataCopyExtParams outCopyParams;
         outCopyParams.blockCount = 1;
@@ -620,7 +621,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         
         mergeOutQueue_.FreeTensor(dstLocalOut);
 
-        // Update offsets and remains
         uint32_t j = 0;
         for (uint32_t i = 0; i < validCount; i++) {
             if (remains[i] > 0) {
@@ -631,8 +631,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         }
         dstCumulativeOffset += AscendC::GetSortLen<ValueType>(mergedCount);
         
-        // Defensive: prevent infinite loop with max iteration guard
-        if (++loopGuard > MAX_LOOP_ITERATIONS) {
+        if (++loopGuard > maxMergeIterations_) {
             break;
         }
     }
