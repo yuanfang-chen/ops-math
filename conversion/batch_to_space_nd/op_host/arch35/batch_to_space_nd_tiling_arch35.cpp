@@ -553,8 +553,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
 
     // 可用UB大小
     OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE), OP_LOGE(context_, "ub size invalid"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF((ubSize_ > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
-    uint32_t validBufSize = static_cast<uint32_t>(ubSize_ - SIMT_DCACHE_SIZE) / SIMT_BUFFER_NUM;
+    uint32_t validBufSize = (ubSize_ - SIMT_DCACHE_SIZE) / SIMT_BUFFER_NUM;
 
     // tiling data
     auto tilingData = context_->GetTilingData<B2SNDSimtTilingData>();
