@@ -52,7 +52,7 @@ class BatchToSpaceNDTiling {
 private:
     /* data */
     // soc info
-    uint64_t ubSize_{0};
+    uint32_t ubSize_{0};
     uint32_t ubBlockSize_{0};
     uint32_t coreNum_{0};
     uint32_t cacheLineSize_{0};
@@ -63,6 +63,7 @@ private:
 
     // tiling key param
     uint8_t mode_;
+    uint8_t blockShapeDimNum_{0};
     bool isBigShape_{false};
 
     // 输入参数
@@ -134,8 +135,10 @@ ge::graphStatus BatchToSpaceNDTiling::DoTiling()
     ret = DoOpTiling();
     OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
 
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(mode_, isBigShape_);
-    OP_LOGI(context_, "tilingKey is %lu, mode %d, isBigShape %d", tilingKey, mode_, isBigShape_);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(mode_, blockShapeDimNum_, isBigShape_);
+    OP_LOGI(
+        context_, "tilingKey is %lu, mode %u, blockShapeDimNum %u, isBigShape %d", tilingKey, mode_, blockShapeDimNum_,
+        isBigShape_);
     context_->SetTilingKey(tilingKey);
     context_->SetBlockDim(realCoreNum_);
     size_t* workSpaceSize = context_->GetWorkspaceSizes(1);
@@ -169,7 +172,7 @@ void BatchToSpaceNDTiling::ShowBaseTilingData()
 {
     // 输入信息
     OP_LOGI(
-        context_, "input: x_shape: %s, block_shape: %s, crops: %s, y_shape: %s",
+        context_, "input: x_shape %s, block_shape %s, crops %s, y_shape %s",
         ArrayToString(mergedInput_.inShape, mergedInput_.rank).c_str(),
         ArrayToString(mergedInput_.blockShape, mergedInput_.rank - 2).c_str(),
         ArrayToString(*mergedInput_.crops, (mergedInput_.rank - 2) * 2).c_str(),
@@ -179,7 +182,7 @@ void BatchToSpaceNDTiling::ShowBaseTilingData()
         context_, "soc info: ubSize %lu, coreNum %u, cacheLineSize %lu, ubBlockSize %lu, simtMaxThreads %lu", ubSize_,
         coreNum_, cacheLineSize_, ubBlockSize_, simtMaxThreads_);
     // 中间计算结果
-    OP_LOGI(context_, "middle data: realCoreNum_ %lu", realCoreNum_);
+    OP_LOGI(context_, "middle data: realCoreNum %lu", realCoreNum_);
 }
 
 void BatchToSpaceNDTiling::ShowLargeCTilingData()
@@ -540,6 +543,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
 {
     // tiling key
     mode_ = TPL_MODE_SMALL_C;
+    blockShapeDimNum_ = mergedInput_.rank - 2;
 
     // 打印 tiling data
     ShowSmallCTilingData();
@@ -614,8 +618,11 @@ ge::graphStatus BatchToSpaceNDTiling::GetSocInfo()
     coreNum_ = ascendcPlatform.GetCoreNumAiv();
     realCoreNum_ = coreNum_;
     OP_CHECK_IF((coreNum_ == 0U), OP_LOGE(context_, "coreNum is 0"), return ge::GRAPH_FAILED);
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize_);
-    OP_CHECK_IF((ubSize_ == 0U), OP_LOGE(context_, "ubSize is 0"), return ge::GRAPH_FAILED);
+    uint64_t ubSize = 0;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    OP_CHECK_IF((ubSize == 0U), OP_LOGE(context_, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ubSize > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
+    ubSize_ = ubSize;
     cacheLineSize_ = Ops::Base::GetCacheLineSize(context_);
     OP_CHECK_IF((cacheLineSize_ == 0U), OP_LOGE(context_, "Failed to get cache line size."), return ge::GRAPH_FAILED);
     ubBlockSize_ = Ops::Base::GetUbBlockSize(context_);

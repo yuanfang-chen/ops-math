@@ -74,6 +74,7 @@ __aicore__ inline void BatchToSpaceND4LargeC(
     }
 }
 
+template <uint8_t blockShapeDimNum>
 __aicore__ inline void BatchToSpaceND4SmallC(
     GM_ADDR x, GM_ADDR block_shape, GM_ADDR crops, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
@@ -99,7 +100,7 @@ __aicore__ inline void BatchToSpaceND4SmallC(
     }
 }
 
-template <uint8_t mode, bool IsBigShape>
+template <uint8_t mode, uint8_t blockShapeDimNum, bool IsBigShape>
 __global__ __aicore__ void batch_to_space_nd(
     GM_ADDR x, GM_ADDR block_shape, GM_ADDR crops, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
@@ -115,7 +116,7 @@ __global__ __aicore__ void batch_to_space_nd(
         return;
     }
     if constexpr (mode == TPL_MODE_SMALL_C) {
-        BatchToSpaceND4SmallC(x, block_shape, crops, y, workspace, tiling);
+        BatchToSpaceND4SmallC<blockShapeDimNum>(x, block_shape, crops, y, workspace, tiling);
         return;
     }
 }
