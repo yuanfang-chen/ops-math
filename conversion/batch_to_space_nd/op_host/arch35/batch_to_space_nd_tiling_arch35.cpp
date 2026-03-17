@@ -393,9 +393,9 @@ ge::graphStatus BatchToSpaceNDTiling::MergeInput()
         }
         // 写入
         mergedInput_.inShape[newIdx] = x;
-        mergedInput_.blockShape[newIdx] = originInput_.blockShape[j];
-        mergedInput_.crops[newIdx][0] = crops0;
-        mergedInput_.crops[newIdx][1] = crops1;
+        mergedInput_.blockShape[newIdx - 1] = originInput_.blockShape[j];
+        mergedInput_.crops[newIdx - 1][0] = crops0;
+        mergedInput_.crops[newIdx - 1][1] = crops1;
         mergedInput_.outShape[newIdx++] = y;
         // 初始化
         x = 1;
