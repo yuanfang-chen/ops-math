@@ -118,12 +118,8 @@ ge::graphStatus Tiling4GroupedBiasAddGradARA(
 
     key.templateNum = GroupedBiasAddGradTilingModeArch35::IS_REDUCE_T;
 
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(
-        key.ReduceTiling.patternID, key.ReduceTiling.loopARCount, key.ReduceTiling.loopInnerARCount,
-        static_cast<uint32_t>(key.templateNum));
-    OP_LOGI(
-        context, "patternID:%u, loopARACount:%u, loopInnerARACount:%u, Tiling Key is:%lu", key.ReduceTiling.patternID,
-        key.ReduceTiling.loopARCount, key.ReduceTiling.loopInnerARCount, tilingKey);
+    uint64_t tilingKey;
+    GEN_REDUCE_TILING_KEY(tilingKey, key.ReduceTiling, static_cast<uint32_t>(key.templateNum), 0);
     context->SetTilingKey(tilingKey);
 
     OP_LOGI(context, "leaving Tiling4GBAG_ARA");
