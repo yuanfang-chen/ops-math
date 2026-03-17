@@ -78,7 +78,7 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::InitParam
     if constexpr (sizeof(T3) == sizeof(int64_t)) {
         wkOffset = wkOffset * Sort::CONST_2;
     }
-    wkOffset = CeilDivMul(wkOffset, oneBlockNumB32);
+    wkOffset = this->CeilDivMul(wkOffset, oneBlockNumB32);
     this->excusiveBinsGmWk_.SetGlobalBuffer((__gm__ uint32_t *)workspace, wkOffset);
     wkOffset = wkOffset * sizeof(uint32_t);
 
@@ -86,7 +86,7 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::InitParam
     if constexpr (sizeof(T3) == sizeof(int64_t)) {
         histOffset = histOffset * Sort::CONST_2;
     }
-    histOffset = CeilDivMul(histOffset, oneBlockNumB32);
+    histOffset = this->CeilDivMul(histOffset, oneBlockNumB32);
     this->globalHistGmWk_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), histOffset);
     wkOffset = wkOffset + histOffset * sizeof(uint32_t);
 
@@ -94,7 +94,7 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::InitParam
     if constexpr (sizeof(T3) == sizeof(int64_t)) {
         dbOffset = dbOffset * Sort::CONST_2;
     }
-    dbOffset = CeilDivMul(dbOffset, oneBlockNumB32);
+    dbOffset = this->CeilDivMul(dbOffset, oneBlockNumB32);
     this->outIdxDbWK_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), dbOffset);
     wkOffset = wkOffset + dbOffset * sizeof(uint32_t);
     sortOutIdxGM_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), dbOffset);
@@ -107,12 +107,12 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::InitParam
     wkOffset = wkOffset + histTileOffset * sizeof(uint16_t);
 
     uint64_t xB8Offset = this->lastDimTileNum_ * this->numTileData_ * this->unsortedDimParallel_;
-    xB8Offset = CeilDivMul(xB8Offset, this->oneBlock_);
+    xB8Offset = this->CeilDivMul(xB8Offset, this->oneBlock_);
     this->xB8GmWk_.SetGlobalBuffer((__gm__ uint8_t *)(workspace + wkOffset), xB8Offset);
     wkOffset = wkOffset + xB8Offset * sizeof(uint8_t);
 
     dbOffset = this->totalDataNum_ * this->unsortedDimParallel_;
-    dbOffset = CeilDivMul(dbOffset * sizeof(T1), this->oneBlock_) / sizeof(T1);
+    dbOffset = this->CeilDivMul(dbOffset * sizeof(T1), this->oneBlock_) / sizeof(T1);
     this->outValueDbWK_.SetGlobalBuffer((__gm__ T1 *)(workspace + wkOffset), dbOffset);
     wkOffset = wkOffset + dbOffset * sizeof(T1);
     sortOutValueGM_.SetGlobalBuffer((__gm__ T1 *)(workspace + wkOffset), dbOffset);
@@ -168,9 +168,6 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetValueR
     int64_t sortOutValueGMOffset = sortOutGmOffset;
     int64_t outValueGmOffset = outGmOffset;
     uint32_t tileDataSize = tileDataSize_;
-    // if (hasLastTile) {
-    //     PRINTF("hasLastTile is true\n");
-    // }
     for (uint32_t i = 0; i < dataCopyLoopTimes; i++) {
         LocalTensor<T1> topkResTensor = topkResQueue_.AllocTensor<T1>();
         if (hasLastTile &&  i == dataCopyLoopTimes - 1) {
@@ -178,9 +175,6 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetValueR
         }
         sortOutValueGMOffset += i * tileDataSize_;
         outValueGmOffset += i * tileDataSize_;
-
-        // PRINTF("GetTopKRes: dataCopyLoopTimes: %u, i: %u, outValueGmOffset: %d, sortOutValueGMOffset: %d, tileDataSize: %u, tileDataSize_: %u\n",
-        //     dataCopyLoopTimes, i, outValueGmOffset, sortOutValueGMOffset, tileDataSize, tileDataSize_);
         DataCopyPadExtParams<T1> padParams{ false, 0, 0, 0 };
         DataCopyExtParams dataCopyParam;
         dataCopyParam.blockCount = 1;
@@ -188,10 +182,6 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetValueR
         dataCopyParam.srcStride = 0;
         dataCopyParam.dstStride = 0;
         DataCopyPad(topkResTensor, sortOutValueGM_[sortOutValueGMOffset], dataCopyParam, padParams);
-        // for (size_t j = 0; j < 5; j++)
-        // {
-        //     PRINTF("GetTopKRes: topkResTensor %d : %d\n", j, topkResTensor.GetValue(j));
-        // }
         topkResQueue_.EnQue(topkResTensor);
         topkResTensor = topkResQueue_.DeQue<T1>();
         DataCopyPad(this->outValueGm_[outValueGmOffset], topkResTensor, dataCopyParam);
