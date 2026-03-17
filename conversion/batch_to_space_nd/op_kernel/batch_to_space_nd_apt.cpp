@@ -93,7 +93,7 @@ __global__ __aicore__ void batch_to_space_nd(
     GM_ADDR x, GM_ADDR block_shape, GM_ADDR crops, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    REGISTER_TILING_DEFAULT(B2SNDLargeCTilingData);
+    REGISTER_TILING_DEFAULT(B2SNDSimtTilingData);
 
     if constexpr (mode == TPL_MODE_SIMT) {
         BatchToSpaceND4Simt<IsBigShape>(x, block_shape, crops, y, workspace, tiling);
