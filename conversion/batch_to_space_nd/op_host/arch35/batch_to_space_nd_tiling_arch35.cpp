@@ -41,7 +41,7 @@ static constexpr uint32_t LARGE_C_MAX_BUFFER_SIZE = 64 * 1024U;
 static constexpr uint32_t SMALL_C_BUFFER_NUM = 2;
 
 // SIMT 常量
-static constexpr int64_t MIN_RANK_FOR_SIMT = 4;
+static constexpr size_t MIN_RANK_FOR_SIMT = 6;
 static constexpr int64_t MAX_UINT32_NUM = std::numeric_limits<uint32_t>::max();
 static constexpr uint32_t SIMT_DCACHE_SIZE = 32 * 1024U;
 static constexpr uint32_t SIMT_MAX_UB_SIZE = 64 * 1024U;
