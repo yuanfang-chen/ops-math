@@ -4,12 +4,43 @@
 
 | 版本 | 修订内容 | 修订时间 | 修订人(gitId) |
 |-----|---------|---------|-------|
+| v1.6 | 新增多轴归约处理逻辑设计：(1) 4.1节新增多轴归约3D抽象处理逻辑；(2) 4.2节新增dimsCount和originalDims字段；(3) 4.3节新增ACLNN接口多轴处理说明；(4) 4.4节新增多轴归约数据流设计 | 2026-03-17 | [gitId] |
 | v1.5 | 修正两个问题：(1) L0 接口第二个参数从 `const aclTensor* dimList` 改为 `const aclIntArray* dims`；(2) 新增 `aclnn_nan_sum.h` 文件规划；(3) 新增 `nan_sum_tiling.h` 文件规划；(4) 更新交付件清单 | 2026-03-17 | [gitId] |
 | v1.4 | 新增 L0 接口定义与实现：(1) 在 ACLNN 层实现描述中添加 L0 接口定义与实现；(2) 在交付件清单中添加 L0 接口相关文件；(3) 更新整体架构图和模块职责表 | 2026-03-17 | [gitId] |
 | v1.3 | 修正三个问题：(1) maskBufSize 计算移到 Tiling 中；(2) 新增 ACLNN 层实现描述；(3) 移除文件名和目录中的 arch32 字样 | 2026-03-17 | [gitId] |
 | v1.2 | 修正 mask buffer 大小计算：Compare 输出比特位，需转换为字节并考虑 32 字节对齐 | 2026-03-17 | [gitId] |
 | v1.1 | 修正 NaN 替换方案：使用 Select 的 scalar 模式，不需要 zeroTensor | 2026-03-17 | [gitId] |
 | v1.0 | 初始版本 | 2026-03-17 | [gitId] |
+
+---
+
+## 修订摘要（v1.6）
+
+### 主要新增内容
+
+1. **新增多轴归约 3D 抽象处理逻辑**（第 4.1 节）
+   - ✅ 说明 dims 参数有多个轴时的处理方式
+   - ✅ 说明如何将多轴归约转换为单轴归约处理
+   - ✅ 参考 reduce_sum 的 atvoss 框架实现逻辑
+
+2. **新增 TilingData 字段**（第 4.2 节）
+   - ✅ 新增 `dimsCount` 字段记录归约轴数量
+   - ✅ 新增 `originalDims` 字段保存原始归约轴信息
+
+3. **新增 ACLNN 接口多轴处理说明**（第 4.3.1 节）
+   - ✅ 说明 dims 参数如何从 ACLNN 传递到 Tiling
+   - ✅ 说明单轴和多轴归约的分支处理
+
+4. **新增多轴归约数据流设计**（第 4.4 节）
+   - ✅ 添加多轴归约的数据流图和处理流程
+
+### 关键设计点
+
+| 设计项 | 说明 |
+|-------|------|
+| 多轴归约处理 | 将 dims 参数排序后，从后向前依次归约，每次归约调用单轴 NanSum Kernel |
+| 3D 抽象 | 对于 dims=[0, 2]，先按 axis=2 归约，再按 axis=0 归约 |
+| TilingData | 新增 dimsCount 和 originalDims 字段记录原始归约轴信息 |
 
 ---
 
@@ -193,7 +224,7 @@ y = Σ(x')
 
 ### 1.3 设计目标
 
-- **功能完整性**：支持多轴归约、任意维度输入、keepdim 参数
+- **功能完整性**：支持单轴归约、多轴归约、任意维度输入、keepdims 参数
 - **性能目标**：AI Core 利用率 > 70%，带宽利用率 > 60%
 - **精度目标**：fp16 双千分之一，fp32 双万分之一
 - **代码质量**：完整实现 Tiling 和 Kernel，禁止调用 ReduceSum
@@ -205,7 +236,9 @@ y = Σ(x')
 | 需求项 | 设计方案 |
 |-------|---------|
 | 支持 float16、float32 | 迭代一优先实现 FP32，迭代三支持 FP16 |
-| 支持多轴归约 | 通过 Host 侧 3D 抽象，将多轴归约统一为单轴归约处理 |
+| 支持单轴归约 | 通过 Host 侧 3D 抽象，将单轴归约统一为 AR/ARA 模板处理 |
+| 支持多轴归约 | dimsCount > 1 时，从后向前依次执行单轴归约，每次归约调用独立 TilingData |
+| 支持 keepdims 参数 | 多轴归约完成后，根据 keepdims 参数恢复输出维度 |
 | NaN 替换为 0 | 使用 Compare + Select 向量化操作，禁止 scalar 计算 |
 | 确定性计算 | 使用固定的并行策略，保证累加顺序一致 |
 | 性能优化 | 采用双缓冲、流水线、多核并行等优化策略 |
@@ -321,7 +354,72 @@ y = Σ(x')
 | **ARA-全载** | A0>1, R ≤ R_max | ★★★ | ARA | 全载 |
 | **ARA-Row-Split** | A0>1, R > R_max | ★★★★ | ARA | 分载 |
 
-**`3D 抽象`**：
+**3D 抽象（单轴归约）**：
+```
+输入 Tensor: (d0, d1, ..., d_{axis}, ..., d_{n-1})
+                    ↑
+                Reduce 维度 R
+
+抽象为 3D: (A1, R, A0)
+  - A1 = d0 × ... × d_{axis-1}     (Reduce 前的维度乘积)
+  - R  = d_{axis}                   (Reduce 维度)
+  - A0 = d_{axis+1} × ... × d_{n-1} (Reduce 后的维度乘积)
+```
+
+**多轴归约处理（重要补充）**：
+
+当 `dims` 参数包含多个轴时（如 `dims=[0, 2]`），处理方式如下：
+
+1. **排序归约轴**：将 dims 按从大到小排序（从后向前归约）
+   - 例如：`dims=[0, 2]` → 排序后变为 `[2, 0]`
+   - 原因：先归约后面的轴可以保持数据的连续性
+
+2. **逐轴归约**：从后向前依次执行单轴归约
+   - 每次归约调用一次单轴 NanSum Kernel
+   - 中间结果作为下一次归约的输入
+   - 最终输出 shape 按 keepdims 参数确定
+
+3. **示例推导**：
+   ```
+   输入: shape = (2, 3, 4), dims = [0, 2], keepdims = false
+   
+   步骤1: 按 axis=2 归约（先归约后面的轴）
+          输入: (2, 3, 4) → 输出: (2, 3)
+   
+   步骤2: 按 axis=0 归约（再归约前面的轴）
+          输入: (2, 3) → 输出: (3)
+   
+   最终输出: shape = (3)
+   ```
+
+4. **Host 侧 3D 抽象转换**：
+   - 对于每个归约轴，执行一次完整的 3D 抽象和 Tiling 过程
+   - 每次归约的输出作为下一次归约的输入
+   - 需要保存原始 dims 信息用于最终输出 shape 推导
+
+**分支决策流程（更新版）**：
+```
+输入: shape, dtype, axis
+        ↓
+   dims.size() > 1 ?
+    /              \
+  YES              NO
+   |               |
+多轴归约处理     单轴归约处理
+   ↓               ↓
+排序 dims      3D 抽象: (A1, R, A0)
+   ↓               ↓
+逐轴归约循环      A0 == 1 ?
+                     /    \
+                   YES    NO
+                    |      |
+                   AR 模板  ARA 模板
+                    |      |
+                   R ≤ threshold?  R ≤ R_max?
+                    /    \         /    \
+                  YES   NO      YES    NO
+                   |     |       |      |
+                 全载  Col-Split 全载  Row-Split
 ```
 输入 Tensor: (d0, d1, ..., d_{axis}, ..., d_{n-1})
                     ↑
@@ -382,6 +480,10 @@ struct TilingData {
 
     // Mask buffer 大小（在 Tiling 中计算，传递给 Kernel 使用）
     uint32_t maskBufSize;      // NaN mask buffer 大小（字节，32 字节对齐）
+
+    // 多轴归约参数（重要补充）
+    uint8_t  dimsCount;        // 归约轴数量（单轴为1，多轴>1）
+    uint8_t  originalDims[8];  // 原始归约轴列表（排序后），用于多轮归约
 };
 ```
 
@@ -433,6 +535,10 @@ BEGIN_TILING_DATA_DEF(NanSumTilingData)
 
     // Mask buffer 大小（在 Tiling 中计算，传递给 Kernel 使用）
     TILING_DATA_FIELD_DEF(uint32_t, maskBufSize);      // NaN mask buffer 大小（字节，32 字节对齐）
+
+    // 多轴归约参数（重要补充）
+    TILING_DATA_FIELD_DEF(uint8_t,  dimsCount);        // 归约轴数量
+    TILING_DATA_FIELD_DEF(uint8_t,  originalDims[8]);  // 原始归约轴列表（排序后）
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(NanSum, NanSumTilingData)
@@ -506,10 +612,41 @@ aclnnStatus aclnnNansumGetWorkspaceSize(
 
     // 1. 参数验证
     // 2. Shape 推导
-    // 3. 计算 TilingData
-    // 4. 创建 Executor
-    // 5. 返回 workspaceSize = 0 (NanSum 不需要 workspace)
+    // 3. 计算 TilingData（单轴归约时）
+    //    - 将 dims 参数转换为归约轴索引
+    //    - 计算 3D 抽象 (A1, R, A0)
+    //    - 填充 TilingData.dimsCount = 1
+    //    - 填充 TilingData.originalDims[0] = axis
+    // 4. 多轴归约处理（重要补充）
+    //    - dimsCount > 1 时，保存原始 dims 列表到 TilingData
+    //    - 在 Tiling 中从后向前依次归约
+    // 5. 创建 Executor
+    // 6. 返回 workspaceSize = 0 (NanSum 不需要 workspace)
 }
+```
+
+**多轴归约处理流程（ACLNN 层）**：
+
+```
+ACLNN GetWorkspaceSize
+       ↓
+检查 dims 参数
+       ↓
+dims.size() > 1 ?
+    /          \
+  YES          NO
+   |           |
+多轴处理      单轴处理
+   ↓           ↓
+排序 dims    计算 3D 抽象
+(从大到小)    (A1, R, A0)
+   ↓           ↓
+保存原始dims  填充 TilingData
+到 TilingData   ↓
+   ↓         单轴归约
+创建 Executor   (dimsCount=1)
+   ↓
+多轮归约标志
 ```
 
 **执行接口实现**：
@@ -521,8 +658,11 @@ aclnnStatus aclnnNansum(
     aclrtStream stream) {
 
     // 1. 从 Executor 获取 TilingData
-    // 2. 调用 Kernel
-    // 3. 同步流
+    // 2. 检查 dimsCount
+    //    - dimsCount == 1: 单轴归约，直接调用 Kernel
+    //    - dimsCount > 1: 多轴归约，循环调用单轴归约 Kernel
+    // 3. 调用 Kernel
+    // 4. 同步流
 }
 ```
 
@@ -643,7 +783,9 @@ __global__ __aicore__ void nan_sum(
 
 ### 4.4 数据流设计
 
-#### 4.4.1 AR 模板数据流 (A0=1)
+#### 4.4.1 单轴归约数据流
+
+**AR 模板数据流 (A0=1)**：
 
 **全载模式**：
 ```
@@ -671,7 +813,7 @@ GM (A1, R) → UB (rChunkSize)
 UB (1) → GM (A1)
 ```
 
-#### 4.4.2 ARA 模板数据流 (A0>1)
+**ARA 模板数据流 (A0>1)**：
 
 **全载模式**：
 ```
@@ -698,6 +840,86 @@ GM (A1, R, A0) → UB (rChunkSize × tileA0Len)
     ↓
 UB (tileA0Len) → GM (A1, A0)
 ```
+
+#### 4.4.2 多轴归约数据流（重要补充）
+
+**多轴归约处理流程**：
+
+当 `dims` 包含多个轴时（如 `dims=[0, 2]`），按以下流程处理：
+
+```
+输入 Tensor: (d0, d1, d2, ..., dn-1)
+       ↓
+排序 dims: [2, 0]  (从大到小)
+       ↓
+┌──────────────────────────────────────┐
+│          归约循环 (按排序后的轴)         │
+├──────────────────────────────────────┤
+│  第1轮: axis = originalDims[0] = 2   │
+│    输入: (d0, d1, d2, ..., dn-1)      │
+│    输出: (d0, d1, d2', ..., dn-2)    │
+│           ↓                           │
+│    Kernel 执行单轴 NanSum             │
+│    (使用 ARA 或 AR 模板)              │
+├──────────────────────────────────────┤
+│  第2轮: axis = originalDims[1] = 0   │
+│    输入: (d0', d1, d2', ..., dn-2)   │
+│    输出: (d1, d2', ..., dn-2)         │
+│           ↓                           │
+│    Kernel 执行单轴 NanSum             │
+│    (使用 AR 模板)                     │
+├──────────────────────────────────────┤
+│  ... 继续直到所有轴归约完成            │
+└──────────────────────────────────────┘
+       ↓
+应用 keepdims 参数
+       ↓
+输出 Tensor
+```
+
+**示例：dims=[0, 2], keepdims=false**：
+```
+输入: shape = (2, 3, 4), dtype = float32
+       ↓
+排序: [2, 0]  (2 > 0)
+       ↓
+┌──────────────────────────────────────┐
+│  第1轮: axis = 2                      │
+│    输入: (2, 3, 4)                    │
+│    3D 抽象: A1=2×3=6, R=4, A0=1      │
+│    模板: AR (A0=1)                    │
+│    输出: (2, 3)                       │
+├──────────────────────────────────────┤
+│  第2轮: axis = 0                      │
+│    输入: (2, 3)                       │
+│    3D 抽象: A1=1, R=2, A0=3          │
+│    模板: ARA (A0=3)                   │
+│    输出: (3)                          │
+└──────────────────────────────────────┘
+       ↓
+keepdims=false (不保留维度)
+       ↓
+输出: shape = (3)
+```
+
+**示例：dims=[0, 2], keepdims=true**：
+```
+输入: shape = (2, 3, 4)
+       ↓
+... 同上多轮归约 ...
+       ↓
+中间输出: (3)
+       ↓
+keepdims=true (保留维度，插入大小为1的维度)
+       ↓
+输出: shape = (1, 1, 3)  (在原始位置插入1)
+```
+
+**多轴归约的 Tiling 处理**：
+
+1. **单轮 Tiling**：每次归约独立进行 Tiling 计算
+2. **dimsCount 传递**：TilingData.dimsCount > 1 时表示多轴归约
+3. **originalDims 数组**：保存排序后的归约轴列表
 
 ### 4.5 内存管理策略
 
@@ -1116,12 +1338,17 @@ __aicore__ void nan_sum_ara_rowsplit(GM_ADDR input, GM_ADDR output, TilingData& 
 **审查结论**：✅ 合理
 
 **理由**：
-1. **多轴归约处理**：通过 Host 侧 3D 抽象，将多轴归约统一为单轴归约处理，符合设计规范
+1. **单轴归约处理**：通过 Host 侧 3D 抽象，将多轴归约统一为单轴归约处理，符合设计规范
 2. **抽象公式正确**：
    - A1 = d0 × ... × d_{axis-1}（Reduce 前的维度乘积）
    - R = d_{axis}（Reduce 维度）
    - A0 = d_{axis+1} × ... × d_{n-1}（Reduce 后的维度乘积）
 3. **支持全轴归约**：dim 为 NULL 时，对所有轴进行归约，输出为标量
+4. **多轴归约处理（重要补充）**：
+   - dimsCount > 1 时，从后向前依次执行单轴归约
+   - 每次归约使用独立的 TilingData
+   - 排序规则：从大到小（先归约后面的轴，保持数据连续性）
+   - 支持 keepdims 参数，在最终输出时恢复维度
 
 ### 5.3 TilingData 结构合理性
 
@@ -1132,6 +1359,9 @@ __aicore__ void nan_sum_ara_rowsplit(GM_ADDR input, GM_ADDR output, TilingData& 
 2. **多核切分参数完整**：blockDim、a0Outer、tileA0Len、tilesPerCore、tailCoreTiles 支持负载均衡
 3. **模式标识清晰**：templateType、loadMode、dtype 用于分支决策
 4. **分载参数完整**：rChunkSize、rChunkCount 支持分载模式
+5. **多轴归约参数完整（重要补充）**：
+   - dimsCount：记录归约轴数量，区分单轴和多轴归约
+   - originalDims[8]：保存排序后的归约轴列表，支持多轮归约
 
 ### 5.4 数据流设计REASONABLE
 
