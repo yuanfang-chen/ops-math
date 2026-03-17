@@ -108,6 +108,7 @@ private:
     // Tiling data
     GroupedBiasAddGradCutHTilingData cutHTilingData_;
     GroupedBiasAddGradCutGTilingData cutGTilingData_;
+    GroupedBiasAddGradEmptyTensorTilingData emptyTensorTilingData_;
 
     // Block info
     int64_t usedCoreNum_ = 0;

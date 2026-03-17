@@ -470,14 +470,14 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::CopyDataIn(int64_t burstLe
         xQue_.EnQue<T>(xTensor_);
     } else {
         LocalTensor<T> inputLocal = xTensor_.template ReinterpretCast<T>();
-        int64_t inputOffset = burstNum * utils::CeilAlign<int64_t>(burstLen, BLOCK_UB_SIZE);
+        int64_t inputOffset = utils::CeilAlign(burstNum * burstLen, ALIGN_BYTE_32) / sizeof(T);
         DataCopyPad(inputLocal[inputOffset], xGm_[srcGmOffset], copyInParams, dataCopyPadExtParams);
 
         event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
         SetFlag<HardEvent::MTE2_V>(eventId);
         WaitFlag<HardEvent::MTE2_V>(eventId);
 
-        int64_t count = burstNum * utils::CeilAlign<int64_t>(burstLen, BLOCK_UB_SIZE);
+        int64_t count = burstNum * utils::CeilAlign<int64_t>(burstLen / sizeof(T), BLOCK_UB_SIZE);
         uint16_t loops = utils::CeilDiv<int64_t>(static_cast<int64_t>(count * sizeof(PromoteDataT)), static_cast<int64_t>(Ops::Base::GetVRegSize()));
         uint32_t loopsStride = Ops::Base::GetVRegSize() / sizeof(PromoteDataT);
         __VEC_SCOPE__
