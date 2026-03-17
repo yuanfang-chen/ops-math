@@ -36,6 +36,7 @@ constexpr uint32_t DEALING_EXTRACT_NUM_ONCE = 32;
 constexpr uint32_t MERGE_LIST_MAX_NUM = 4;  // Four-way merge
 constexpr uint32_t BLOCK_UB = Ops::Base::GetUbBlockSize();
 constexpr uint32_t DOUBLE_BUFFER = 2;
+constexpr uint32_t MAX_LOOP_ITERATIONS = 10000;  // Defense against infinite loops
 
 /**
  * @brief SortMergeBigBatch class for handling large batch sort with merge
@@ -169,7 +170,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Init(
     maxCoreNum_ = tilingData_->lastDimNeedCore;
     alignNum_ = tilingData_->keyParams3;
 
-    if (blockSortSize_ == 0 || extractChunkSize_ == 0 || blocksPerRow_ == 0) {
+    if (blockSortSize_ == 0 || extractChunkSize_ == 0 || blocksPerRow_ == 0 || sortAxisNum_ <= 0) {
         return;
     }
 
@@ -434,6 +435,11 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, isDescend>::M
             newNumBlocks++;
         }
 
+        // Defensive: prevent infinite loop if newNumBlocks doesn't decrease
+        if (newNumBlocks == 0 || newNumBlocks >= numBlocks) {
+            break;
+        }
+        
         numBlocks = newNumBlocks;
         // If only one group was produced, full and last are the same
         if (numBlocks == 1) {
@@ -501,6 +507,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyS
 
     while (remainElems > 0) {
         uint32_t chunkSize = (remainElems > blockSortSize_) ? blockSortSize_ : remainElems;
+        if (chunkSize == 0) {
+            break;  // Defensive: prevent infinite loop
+        }
         int64_t srcAddr = srcBaseOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset);
         int64_t dstAddr = dstBaseOffset + AscendC::GetSortLen<ValueType>(dstChunkOffset);
         uint32_t sortLen = AscendC::GetSortLen<ValueType>(chunkSize);
@@ -569,6 +578,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
 
     // Main merge loop: continue while more than one list has remaining elements
     bool multiListRemain = true;
+    uint32_t loopGuard = 0;
     while (multiListRemain) {
         uint32_t activeLists = 0;
         for (uint32_t i = 0; i < validCount; i++) {
@@ -590,6 +600,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
         uint32_t listSortedNums[MERGE_LIST_MAX_NUM] = {0, 0, 0, 0};
         uint32_t mergedCount = ExecuteMrgSort(dstLocal, ubMainInputCalc,
             elementCountList, listSortedNums, remainListNum);
+        if (mergedCount == 0) {
+            break;  // Defensive: prevent infinite loop
+        }
 
         mergeOutQueue_.EnQue(dstLocal);
         mergeInQueue_.FreeTensor(ubMainInputCalc);
@@ -617,6 +630,11 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::DoInc
             }
         }
         dstCumulativeOffset += AscendC::GetSortLen<ValueType>(mergedCount);
+        
+        // Defensive: prevent infinite loop with max iteration guard
+        if (++loopGuard > MAX_LOOP_ITERATIONS) {
+            break;
+        }
     }
 
     CopyRemainingList(remains, gmOffsets, srcOffsets, srcRegionOffset,
@@ -704,6 +722,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyR
     for (uint32_t listIdx = 0; listIdx < validCount; listIdx++) {
         while (remains[listIdx] > 0) {
             uint32_t loadCount = (remains[listIdx] > maxPerList) ? maxPerList : remains[listIdx];
+            if (loadCount == 0) {
+                break;  // Defensive: prevent infinite loop
+            }
             int64_t srcAddr = srcRegionOffset + srcOffsets[listIdx] + gmOffsets[listIdx];
             int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
             uint32_t sortLen = AscendC::GetSortLen<ValueType>(loadCount);
@@ -752,6 +773,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::Extra
     while (elemProcessed < totalElem) {
         uint32_t elemCount = (elemProcessed + extractChunkSize_ <= totalElem) ?
                              extractChunkSize_ : (totalElem - elemProcessed);
+        if (elemCount == 0) {
+            break;  // Defensive: prevent infinite loop
+        }
 
         LocalTensor<ValueType> valueLocal;
         LocalTensor<uint32_t> indexLocal;
