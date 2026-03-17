@@ -494,8 +494,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
     tilingData->input = mergedInput_;
 
     // ub 大小
-    OP_CHECK_IF((ubSize_ > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
-    tilingData->outputBufferSize = static_cast<uint32_t>(ubSize_) / LARGE_C_BUFFER_NUM;
+    tilingData->outputBufferSize = ubSize_ / LARGE_C_BUFFER_NUM;
     tilingData->outputBufferSize = std::min(tilingData->outputBufferSize, LARGE_C_MAX_BUFFER_SIZE);
     uint32_t maxUBElements = tilingData->outputBufferSize / static_cast<uint32_t>(dSize_);
 
