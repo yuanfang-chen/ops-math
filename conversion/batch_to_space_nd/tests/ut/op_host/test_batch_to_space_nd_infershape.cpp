@@ -13,20 +13,20 @@
 #include "infershape_context_faker.h"
 #include "infershape_case_executor.h"
 
-class BatchToSpaceND : public testing::Test {
+class BatchToSpaceNDInfershapeTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        std::cout << "BatchToSpaceND SetUp" << std::endl;
+        std::cout << "BatchToSpaceNDInfershapeTest SetUp" << std::endl;
     }
 
     static void TearDownTestCase()
     {
-        std::cout << "BatchToSpaceND TearDown" << std::endl;
+        std::cout << "BatchToSpaceNDInfershapeTest TearDown" << std::endl;
     }
 };
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_basic_4d)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_basic_4d)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -46,7 +46,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_basic_4d)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_rank)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_rank)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -66,7 +66,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_rank)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_shape)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_shape)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -86,7 +86,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_shape)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_shape_with_crops)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_shape_with_crops)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {1, 1, 1, 1};
@@ -106,7 +106,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_shape_with_crops)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_batch_dim)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_batch_dim)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -126,7 +126,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_batch_dim)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_spatial_dim)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_spatial_dim)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -146,7 +146,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_spatial_dim)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_rank_5d)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_rank_5d)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -166,7 +166,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_rank_5d)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_shape_partial)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_shape_partial)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -186,7 +186,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_shape_partial)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_shape_with_asymmetric_crops)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_shape_with_asymmetric_crops)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {2, 1, 0, 3};
@@ -206,7 +206,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_unknown_shape_with_asymmetric_crops)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_4d_with_padding)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_4d_with_padding)
 {
     std::vector<int32_t> blockShapeValues = {4, 4};
     std::vector<int32_t> cropsValues = {1, 1, 1, 1};
@@ -226,7 +226,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_4d_with_padding)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_5d)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_5d)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -246,7 +246,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_5d)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_large_batch)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_large_batch)
 {
     std::vector<int32_t> blockShapeValues = {4, 4};
     std::vector<int32_t> cropsValues = {2, 2, 2, 2};
@@ -266,7 +266,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_large_batch)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_block_shape_1)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_block_shape_1)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -286,7 +286,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_block_shape_1)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_asymmetric_crops)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_asymmetric_crops)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {1, 0, 0, 1};
@@ -306,7 +306,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_asymmetric_crops)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_different_dtypes)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_different_dtypes)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -326,7 +326,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_different_dtypes)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_height)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_height)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {1, 1, 0, 0};
@@ -346,7 +346,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_height)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_width)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_width)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 1, 1};
@@ -366,7 +366,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_width)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_both_spatial)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_both_spatial)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {1, 1, 1, 1};
@@ -386,7 +386,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_both_spatial)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_all_spatial)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_all_spatial)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {1, 1, 2, 2};
@@ -406,7 +406,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_all_spatial)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_with_large_crops)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_with_large_crops)
 {
     std::vector<int32_t> blockShapeValues = {4, 4};
     std::vector<int32_t> cropsValues = {2, 2, 3, 3};
@@ -426,7 +426,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_with_large_crops)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_5d)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_5d)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {1, 1, 0, 0};
@@ -446,7 +446,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_5d)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_asymmetric_crops)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_asymmetric_crops)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {2, 0, 0, 2};
@@ -466,7 +466,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_output_dim_zero_asymmetric_crops)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_block_shape_zero_first_dim)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_block_shape_zero_first_dim)
 {
     std::vector<int32_t> blockShapeValues = {0, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -485,7 +485,7 @@ TEST_F(BatchToSpaceND, batch_to_space_nd_block_shape_zero_first_dim)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_FAILED);
 }
 
-TEST_F(BatchToSpaceND, batch_to_space_nd_block_shape_zero_both_dims)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_block_shape_zero_both_dims)
 {
     std::vector<int32_t> blockShapeValues = {0, 0};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
