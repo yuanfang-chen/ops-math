@@ -50,18 +50,17 @@ struct B2SNDLargeCTilingData {
 };
 
 struct B2SNDSmallCTilingData {
-    uint64_t oriInShape[MAX_EXPAND_RANK];
-    uint64_t croppedInShape[MAX_BLOCK_SHAPE_RANK];
-    uint64_t crops[MAX_BLOCK_SHAPE_RANK][CROPS_DIM];
-    uint32_t coreNum;
-    uint32_t blockDimNum;
-    uint32_t inUbAxis;
-    uint32_t outUbAxis;
-    uint32_t inUbFactor;
-    uint32_t outUbFactor;
-    uint32_t ubTotalCount;
-    uint32_t ubPerCount;
-    uint32_t ubTileSize;
+    uint64_t oriInShape[MAX_EXPAND_RANK]{};            // 原始x展开的shape
+    uint64_t croppedInShape[MAX_EXPAND_RANK]{};        // 预crop后的x展开shape
+    uint64_t crops[MAX_BLOCK_SHAPE_RANK][CROPS_DIM]{}; // crops 值
+    uint32_t inUbAxis;                                 // 输入切分轴
+    uint32_t outUbAxis;                                // 输出切分轴（按输入索引）
+    uint32_t inUbFactor;                               // 输入切分轴维度数量
+    uint32_t outUbFactor;                              // 输出切分轴维度数量
+    uint64_t ubTotalCount;                             // 块数
+    uint64_t ubPerCount;                               // 每个核上的块数
+    uint32_t coreNum;                                  // 实际核数
+    uint32_t ubTileSize;                               // buffer大小
 };
 
 #endif // _BATCH_TO_SPACE_N_D_TILING_DATA_H_
