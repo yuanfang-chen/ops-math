@@ -32,19 +32,19 @@ namespace {
 B2SNDCompileInfo compileInfo;
 }
 
-TEST_F(BatchToSpaceNDTilingLargeCTest, BatchToSpaceNDTilingLargeCTest_cut_w)
+TEST_F(BatchToSpaceNDTilingLargeCTest, BatchToSpaceNDTilingLargeCTest_cut_w_with_head_tail)
 {
-    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> blockShapeValues = {5};
     std::vector<int32_t> cropsValues = {2, 1};
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{8, 3, 130}, {8, 3, 130}}, ge::DT_BF16, ge::FORMAT_ND},
+            {{{10, 50, 130}, {10, 50, 130}}, ge::DT_BF16, ge::FORMAT_ND},
             {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
             {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
-            {{{4, 3, 130}, {4, 3, 130}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2, 247, 130}, {2, 247, 130}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         &compileInfo);
     TilingInfo tilingInfo;
@@ -58,7 +58,7 @@ TEST_F(BatchToSpaceNDTilingLargeCTest, BatchToSpaceNDTilingLargeCTest_cut_w)
     EXPECT_EQ(data->totalCount, 8);
     EXPECT_EQ(data->perCoreCount, 1);
     EXPECT_EQ(data->ubAxis, 1);
-    EXPECT_EQ(data->ubFactor, 14);
+    EXPECT_EQ(data->ubFactor, 225);
     EXPECT_EQ(data->outputBufferSize, 65536);
     EXPECT_EQ(tilingInfo.blockNum, 8);
 }
