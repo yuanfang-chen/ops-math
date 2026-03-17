@@ -55,7 +55,7 @@ private:
     uint64_t tiledOutShape_[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
     uint64_t crop_[MAX_CROP_NUM][MAX_CROP_DIM_NUM] = {{0, 0}, {0, 0}, {0, 0}};
     uint64_t cropOffset_[MAX_CROP_NUM][MAX_CROP_DIM_NUM] = {{0, 0}, {0, 0}, {0, 0}};
-    uint64_t copyMode_[MAX_CROP_NUM] = {false, false, false};
+    bool copyMode_[MAX_CROP_NUM] = {false, false, false};
     uint8_t inUbAxis_{0};
     uint8_t outUbAxis_{0};
     uint32_t inUbFactor_{0};
@@ -73,6 +73,7 @@ private:
     uint64_t ubInStride_[MAX_DIMS_NUM] = {1, 1, 1, 1, 1, 1, 1, 1};
     uint64_t ubOutStride_[MAX_DIMS_NUM] = {1, 1, 1, 1, 1, 1, 1, 1};
     uint32_t ubTileSize_{0};
+    bool noCut_{false};
     TPipe* pipe_ = nullptr;
     TQue<QuePosition::VECIN, 1> inQueue_;
     TQue<QuePosition::VECOUT, 1> outQueue_;
@@ -91,31 +92,38 @@ public:
     {
         pipe_ = pipe;
         tilingData_ = tilingData;
+        
         ubTileSize_ = tilingData->ubTileSize;
-        pipe_->InitBuffer(inQueue_, BUFFER_NUM, ubTileSize_);
-        pipe_->InitBuffer(outQueue_, BUFFER_NUM, ubTileSize_);
-        blockIdx_ = GetBlockIdx();
-        inputGM_.SetGlobalBuffer((__gm__ T*)x);
-        outputGM_.SetGlobalBuffer((__gm__ T*)y);
-        for (int8_t i = 0; i < MAX_DIMS_NUM; ++i) {
-            oriInShape_[i] = tilingData->oriInShape[i];
-            croppedInShape_[i] = tilingData->croppedInShape[i];
-        }
-        CalIndexMap();
-        for (int8_t i = 0; i < MAX_CROP_NUM; ++i) {
-            for (int8_t j = 0; j < MAX_CROP_DIM_NUM; ++j) {
-                crop_[i][j] = tilingData->crops[i][j];
-            }
-        }
         inUbAxis_ = tilingData->inUbAxis;
         outUbAxis_ = tilingData->outUbAxis;
         inUbFactor_ = tilingData->inUbFactor;
         outUbFactor_ = tilingData->outUbFactor;
         ubTotalCount_ = tilingData->ubTotalCount;
-        ubPerCount_ = tilingData->ubPerCount;
+        ubPerCount_ = tilingData->ubPerCount;   
+        for (int8_t i = 0; i < MAX_DIMS_NUM; ++i) {
+            oriInShape_[i] = tilingData->oriInShape[i];
+            croppedInShape_[i] = tilingData->croppedInShape[i];
+        }
+        if (inUbAxis_ == 0 && oriInShape_[0] == inUbFactor_) {
+            noCut_ = true;
+        }
+        
+        for (int8_t i = 0; i < MAX_CROP_NUM; ++i) {
+            for (int8_t j = 0; j < MAX_CROP_DIM_NUM; ++j) {
+                crop_[i][j] = tilingData->crops[i][j];
+            }
+        }
+        pipe_->InitBuffer(inQueue_, BUFFER_NUM, ubTileSize_);
+        pipe_->InitBuffer(outQueue_, BUFFER_NUM, ubTileSize_);
+        blockIdx_ = GetBlockIdx();
+        inputGM_.SetGlobalBuffer((__gm__ T*)x);
+        outputGM_.SetGlobalBuffer((__gm__ T*)y);
+        
+        CalIndexMap();
+       
         uint64_t srcShapeSize = 1UL;
         uint64_t outShapeSize = 1UL;
-        for (int8_t i = MAX_DIMS_NUM - 1; i >= 0; --i) {
+        for (int8_t i = SHAPE_DIM_NUM - 1; i >= 0; --i) {
             int8_t outI = indexMap_[i];
             outShape_[i] = oriInShape_[outI];
             srcStride_[i] = srcShapeSize;
@@ -128,19 +136,22 @@ public:
                 outStride_[i] = (outStride_[i] > outShapeSize) ? outShapeSize : outStride_[i]; 
             }
         }
-        GetOuterAxes(inUbAxis_, outUbAxis_, outIndexs_);
+        if (!noCut_) {
+            GetOuterAxes(inUbAxis_, outUbAxis_, outIndexs_);
+        }
+ 
         CalcCropIndex(oriInShape_, crop_, cropIndex_);
     }
 
     __aicore__ inline void Process()
     {
-        uint64_t startIdx = blockIdx_ * tilingData_->ubPerCount;
-        if (startIdx >= tilingData_->ubTotalCount) {
+        uint64_t startIdx = blockIdx_ * ubPerCount_;
+        if (startIdx >= ubTotalCount_) {
             return;
         }
 
-        uint64_t endIdx = (blockIdx_ + 1UL) * tilingData_->ubPerCount;
-        endIdx = (endIdx < tilingData_->ubTotalCount ? endIdx : tilingData_->ubTotalCount);
+        uint64_t endIdx = (blockIdx_ + 1UL) * ubPerCount_;
+        endIdx = (endIdx < ubTotalCount_ ? endIdx : ubTotalCount_);
 
         for (uint64_t idx = startIdx; idx < endIdx; idx++) {
             uint64_t curIdx = idx;
@@ -155,6 +166,8 @@ public:
                 if ((outIndexs_ & (1 << i)) != 0) {
                     inIndex_[i] = curIdx % croppedInShape_[i] * tiledInShape_[i];
                     curIdx /= croppedInShape_[i];
+                } else {
+                    inIndex_[i] = 0;
                 }
                 gmStart += (inIndex_[i] + cropIndex_[i]) * srcStride_[i];
             }
@@ -162,13 +175,14 @@ public:
             for (uint8_t i = 0; i < MAX_CROP_NUM; ++i) {
                 copyMode_[i] = false;
             }
+            copyInAxis = 0;
             for (int8_t i = 0; i < BLOCK_DIM_NUM; ++i) {
                 int8_t index1 = i + 1 + BLOCK_DIM_NUM;
                 if (croppedInShape_[index1] == 1){
                     continue;
                 }
-                uint64_t crop_i0 = crop_[i][0] / croppedInShape_[i];
-                uint64_t crop_i1 = crop_[i][1] / croppedInShape_[i];
+                uint64_t crop_i0 = crop_[i][0] % croppedInShape_[i];
+                uint64_t crop_i1 = crop_[i][1] % croppedInShape_[i];
                 if (inIndex_[index1] == 0){
                     cropOffset_[i][0] = inIndex_[i] > crop_i0 ? 0 : (inIndex_[i] +
                      tiledInShape_[i] < crop_i0 ? tiledInShape_[i] : crop_i0 - inIndex_[i]);
@@ -218,29 +232,48 @@ public:
             tempFactor = tempFactor * tiledInShape_[i];
             if ((copyInAxis & (1 << i)) != 0 || i == 0){
                 if (tempIndex == COPYPARAM_IDX){
-                    copyInParams.blockLen = tempFactor * sizeof(T);
-                    copyInParams.dstStride = (i == 0) ? 0 : (ubInStride_[i - 1] - tempFactor) / BLK_ELEMS;
+                    if (tiledInShape_[i] > 1 || i == 0){
+                        copyInParams.blockLen = tempFactor * sizeof(T);
+                        copyInParams.dstStride = (i == 0) ? 0 : (ubInStride_[i - 1] - tempFactor) / BLK_ELEMS;
+                        copyInParams.srcStride = (i == 0) ? 0 : (srcStride_[i - 1] - tempFactor) * sizeof(T);
+                    }
                 } else if (tempIndex == LOOP1PARAM_IDX){
-                    copyInParams.blockCount = tempFactor;
-                    loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    loopParams.loop1DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    if (tiledInShape_[i] > 1 || i == 0){
+                        copyInParams.blockCount = tempFactor;
+                        loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                        loopParams.loop1DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    } else {
+                        copyInParams.srcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T) - copyInParams.blockLen;
+                    }   
                 } else if (tempIndex == LOOP2PARAM_IDX){
-                    loopParams.loop1Size = tempFactor;
-                    loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    loopParams.loop2DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    if (tiledInShape_[i] > 1 || i == 0){
+                        loopParams.loop1Size = tempFactor;
+                        loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                        loopParams.loop2DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    } else {
+                        loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                    }  
                 } else if (tempIndex == OUTLOOP1_IDX){
-                    loopParams.loop2Size = tempFactor;
-                    outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    if (tiledInShape_[i] > 1 || i == 0){
+                        loopParams.loop2Size = tempFactor;
+                        outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                        outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    } else {
+                        loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                    }  
                 } else if (tempIndex == OUTLOOP2_IDX){
-                    outerLoop1 = tempFactor;
-                    outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    outDstStride2 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    if (tiledInShape_[i] > 1 || i == 0){
+                        outerLoop1 = tempFactor;
+                        outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                    } else {
+                        outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                    }  
                 } else {
                     outerLoop2 = tempFactor;
                 }
-                tempIndex = tempIndex + 1;
-                tempFactor = 1;
+                if (tiledInShape_[i] > 1) {
+                    tempIndex = tempIndex + 1;
+                    tempFactor = 1;}
             }
         }
         for (uint64_t a = 0; a < outerLoop2; a++){
@@ -262,7 +295,7 @@ public:
         __ubuf__ T* outputAddr = (__ubuf__ T*)output.GetPhyAddr();
         __ubuf__ T* outputAddrTmp = outputAddr;
 
-        uint32_t tiledProcessSize = CalTiledSize();
+        uint32_t tiledProcessSize = ubOutStride_[0] * tiledInShape_[indexMap_[0]];
         uint32_t vlSize = vlSize_;
         uint16_t loopNum = (tiledProcessSize + vlSize_ - 1) / vlSize_;
         uint8_t inUbAxis = inUbAxis_;
@@ -274,17 +307,15 @@ public:
         uint64_t outStrides[SHAPE_DIM_NUM];
         uint64_t tiledOutShape[SHAPE_DIM_NUM];
         uint64_t tiledInStride[SHAPE_DIM_NUM];
-        for (uint8_t i = 0; i < BLOCK_DIM_NUM; ++i) {
-            offsets[i] = cropOffset_[i][0] % tiledOutShape_[MAX_CROP_DIM_NUM * i + N_C_NUM];
-        }
+        
         uint64_t tiledInShapeSize = 1UL;
         for (int8_t i = SHAPE_DIM_NUM - 1; i >= 0 ; --i) {
             outStrides[i] = ubOutStride_[i];
-            tiledOutShape[i] = tiledOutShape_[i];
+            tiledOutShape[i] = tiledInShape_[indexMap_[i]];
             tiledInStride[i] = tiledInShapeSize;
             tiledInShapeSize *= tiledInShape_[i];
         }
-
+ 	 
         for (uint8_t i = 0; i < MAX_DIMS_NUM; ++i) {
             outdexMap[i] = outdexMap_[i];
         }
@@ -292,8 +323,11 @@ public:
         uint16_t blockDimNum = static_cast<uint16_t>(BLOCK_DIM_NUM);
         uint16_t shapeDimNum = static_cast<uint16_t>(SHAPE_DIM_NUM);
 
-        for (uint16_t i = OFFSET_UPATE_STRIDE; i < shapeDimNum; i += OFFSET_UPATE_STRIDE) {
-            if (outdexMap[i] == inUbAxis || outdexMap[i] == outUbAxis) {
+        for (uint8_t i = 0; i < blockDimNum; ++i) {
+            offsets[i] = cropOffset_[i][0] % tiledOutShape[MAX_CROP_DIM_NUM * i + N_C_NUM];
+        }
+        for (uint8_t i = OFFSET_UPATE_STRIDE; i < shapeDimNum; i += OFFSET_UPATE_STRIDE) {
+            if ((outdexMap[i] == inUbAxis || outdexMap[i] == outUbAxis) && !noCut_) {
                 hasBsAxis[i] = 1;
                 noBsAxis[i] = 0;
             } else {
@@ -306,9 +340,9 @@ public:
         {
             MicroAPI::RegTensor<RangeType_> tmpIdxReg;
             MicroAPI::RegTensor<IdxType_> idxReg;
-            MicroAPI::RegTensor<IdxType_> offsetReg[BLOCK_DIM_NUM];
-            MicroAPI::RegTensor<IdxType_> outIdxReg[SHAPE_DIM_NUM];
-            MicroAPI::RegTensor<IdxType_> outStrideReg[SHAPE_DIM_NUM];
+            MicroAPI::RegTensor<IdxType_> offsetReg;
+            MicroAPI::RegTensor<IdxType_> outIdxReg;
+            MicroAPI::RegTensor<IdxType_> outStrideReg;
             MicroAPI::RegTensor<IdxType_> outAddrReg;
             MicroAPI::RegTensor<IdxType_> tmpCalReg;
             MicroAPI::RegTensor<T> dstReg;
@@ -316,7 +350,7 @@ public:
             MicroAPI::UnalignReg uReg;
             MicroAPI::MaskReg mask;
             MicroAPI::MaskReg offsetMask;
-            for (uint16_t i = 0; i < blockDimNum; ++i) {
+            /*for (uint16_t i = 0; i < blockDimNum; ++i) {
                 MicroAPI::Duplicate(offsetReg[i], offsets[i]);
             }
             for (uint16_t i = 0; i < shapeDimNum; ++i) {
@@ -331,6 +365,7 @@ public:
                     outIdxReg[i] = idxReg;
                     for (uint16_t j = 0; j < i; ++j) {
                         // outIndex = index % front stride
+                        MicroAPI::Duplicate(outStrideReg, outStrides[j]);
                         MicroAPI::Div(tmpCalReg, outIdxReg[i], outStrideReg[i], mask);
                         MicroAPI::Mul(tmpCalReg, tmpCalReg, outStrideReg[i], mask);
                         MicroAPI::Sub(outIdxReg[i], idxReg, tmpCalReg, mask);
@@ -382,7 +417,7 @@ public:
                     MicroAPI::StoreUnAlign(outputAddrTmp, dstReg, uReg, vlSize);
                 }
             }
-            MicroAPI::StoreUnAlignPost(outputAddrTmp, uReg, 0);
+            MicroAPI::StoreUnAlignPost(outputAddrTmp, uReg, 0);*/
         }
 
         outQueue_.EnQue<T>(output);
@@ -419,7 +454,7 @@ public:
             } else if (outI == BLOCK_DIM_NUM) {
                 outAddr = outAddr + (inIndex_[outI] + cropIndex_[outI]) * outStride_[i];
             }
-            if (outI == outUbAxis_ || outI == inUbAxis_){
+            if ((outI == outUbAxis_ || outI == inUbAxis_) && !noCut_){
                 if (axis1 == 0) {
                     axis1 = i;
                 } else {
@@ -427,13 +462,13 @@ public:
                 }
             }
         }
-        if (inIndex_[axis1] >= BLOCK_DIM_NUM) {
+        if (indexMap_[axis1] >= BLOCK_DIM_NUM) {
             copyOutParams.blockLen = tiledInShape_[indexMap_[axis1]] * ubOutStride_[axis1] * sizeof(T);
-            copyOutParams.srcStride = (ubOutStride_[axis1 - 1] - copyOutParams.blockLen / sizeof(T)) / BLK_ELEMS;
+            copyOutParams.srcStride = axis1 == 0 ? 0 : (ubOutStride_[axis1 - 1] - copyOutParams.blockLen / sizeof(T)) / BLK_ELEMS;
             if (axis2 == 0) {
-                copyOutParams.blockCount = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis1 - 1];
+                copyOutParams.blockCount = axis1 == 0 ? 1 : ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis1 - 1];
                 DataCopyPad(outputGM_[outAddr], dst, copyOutParams);
-            } else if (inIndex_[axis2] >= BLOCK_DIM_NUM){
+            } else if (indexMap_[axis2] >= BLOCK_DIM_NUM){
                 copyOutParams.blockCount = ubOutStride_[axis2 - 1] / ubOutStride_[axis1 - 1];
                 loopParams.loop1SrcStride = ubOutStride_[axis2 - 1] * sizeof(T);
                 loopParams.loop1DstStride = outStride_[axis2 - 1] * sizeof(T);
@@ -522,7 +557,7 @@ public:
                     copyOutParamsL.blockCount = copyOutParamsL.blockCount * tempFactor;
                     DataCopyPad(outputGM_[outAddr + outOffsetL], dst[inOffsetL], copyOutParamsL);
                 }
-            } else if (inIndex_[axis2] >= BLOCK_DIM_NUM){
+            } else if (indexMap_[axis2] >= BLOCK_DIM_NUM){
                 uint64_t tempFactor = ubOutStride_[axis2 - 1] / ubOutStride_[axis1 - 2];    
                 loopParams.loop1SrcStride = ubOutStride_[axis2 - 2] * sizeof(T);
                 loopParams.loop1DstStride = outStride_[axis2 - 2] * sizeof(T);
@@ -641,21 +676,6 @@ public:
         outQueue_.FreeTensor(dst);
     }
 
-    __aicore__ inline uint32_t CalTiledSize()
-    {
-        uint32_t res = tiledOutShape_[0] * tiledOutShape_[SHAPE_DIM_NUM - 1];
-        for (uint8_t dim = 1; dim <= BLOCK_DIM_NUM; ++dim) {
-            uint8_t blockDim = dim * MAX_CROP_DIM_NUM;
-            if (outdexMap_[blockDim] != inUbAxis_ && outdexMap_[blockDim] != outUbAxis_) {
-                res *= tiledOutShape_[blockDim] * tiledOutShape_[blockDim - 1];
-            } else {
-                res *= (tiledOutShape_[blockDim] *
-                    tiledOutShape_[blockDim - 1] - cropOffset_[dim - 1][0] - cropOffset_[dim - 1][1]);
-            }
-        }
-        return res;
-    }
-
     // 计算公共外轴
     __aicore__ inline void GetOuterAxes(
         uint8_t inUbAxis, uint8_t outUbAxis, uint8_t& outerAxes)
@@ -668,8 +688,8 @@ public:
             return;
         }
 
-        const uint8_t minAxis = Std::min(inUbAxis, outUbAxis);
-        if (minAxis <= 0) {
+        const int8_t minAxis = Std::min(inUbAxis, outUbAxis);
+        if (minAxis <= 0 ) {
             return;
         }
 
@@ -704,9 +724,11 @@ public:
             if (i == 0) {break;}
             int8_t outI = indexMap_[i];
             curInStride = curInStride * tiledInShape_[i];
-            if (tiledInShape_[i] != oriInShape_[i] && tiledInShape_[i] > 1){
+            if (tiledInShape_[i] != oriInShape_[i]){
                 copyInAxis |= (1 << i);
+                if (tiledInShape_[i] > 1) {
                 curInStride = Ops::Base::CeilAlign(curInStride, static_cast<uint64_t>(BLK_ELEMS));
+                }
             }
             curOutStride = curOutStride * tiledInShape_[outI];
             //W/H/D轴需处理crop
@@ -716,7 +738,7 @@ public:
                 curOutStride = curOutStride > cropOff ? curOutStride - cropOff : 0;
                 ubOutStride_[i] = (ubOutStride_[i] > curOutStride) ? curOutStride : ubOutStride_[i];
             }
-            if (outI == outUbAxis_ || outI == inUbAxis_){
+            if ((outI == outUbAxis_ || outI == inUbAxis_) && !noCut_){
                 curOutStride = Ops::Base::CeilAlign(curOutStride, static_cast<uint64_t>(BLK_ELEMS));
             }
         }
