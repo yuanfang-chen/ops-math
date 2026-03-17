@@ -63,6 +63,7 @@ private:
 
     // tiling key param
     uint8_t mode_;
+    uint8_t blockShapeDimNum_{0};
     bool isBigShape_{false};
 
     // 输入参数
@@ -134,8 +135,10 @@ ge::graphStatus BatchToSpaceNDTiling::DoTiling()
     ret = DoOpTiling();
     OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
 
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(mode_, isBigShape_);
-    OP_LOGI(context_, "tilingKey is %lu, mode %d, isBigShape %d", tilingKey, mode_, isBigShape_);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(mode_, blockShapeDimNum_, isBigShape_);
+    OP_LOGI(
+        context_, "tilingKey is %lu, mode %u, blockShapeDimNum_ %u, isBigShape %d", tilingKey, mode_, blockShapeDimNum_,
+        isBigShape_);
     context_->SetTilingKey(tilingKey);
     context_->SetBlockDim(realCoreNum_);
     size_t* workSpaceSize = context_->GetWorkspaceSizes(1);
@@ -539,6 +542,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
 {
     // tiling key
     mode_ = TPL_MODE_SMALL_C;
+    blockShapeDimNum_ = mergedInput_.rank - 2;
 
     // 打印 tiling data
     ShowSmallCTilingData();
