@@ -67,6 +67,11 @@ struct GroupedBiasAddGradCutGTilingData {
     int64_t useTempBuf;
     bool groupIdxType;           // 是否需要cumsum（由groupIdxType属性决定）
 };
+
+struct GroupedBiasAddGradEmptyTensorTilingData {
+    int64_t blockDim = 0;
+};
+
 struct GroupedBiasAddGradARATilingData {
     Ops::Base::ReduceOpTilingData reduceTiling;
 };
