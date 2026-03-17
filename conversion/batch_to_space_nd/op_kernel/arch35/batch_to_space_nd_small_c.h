@@ -321,9 +321,9 @@ public:
         {
             MicroAPI::RegTensor<RangeType_> tmpIdxReg;
             MicroAPI::RegTensor<IdxType_> idxReg;
-            MicroAPI::RegTensor<IdxType_> offsetReg[BLOCK_DIM_NUM];
-            MicroAPI::RegTensor<IdxType_> outIdxReg[SHAPE_DIM_NUM];
-            MicroAPI::RegTensor<IdxType_> outStrideReg[SHAPE_DIM_NUM];
+            MicroAPI::RegTensor<IdxType_> offsetReg;
+            MicroAPI::RegTensor<IdxType_> outIdxReg;
+            MicroAPI::RegTensor<IdxType_> outStrideReg;
             MicroAPI::RegTensor<IdxType_> outAddrReg;
             MicroAPI::RegTensor<IdxType_> tmpCalReg;
             MicroAPI::RegTensor<T> dstReg;
@@ -331,14 +331,14 @@ public:
             MicroAPI::UnalignReg uReg;
             MicroAPI::MaskReg mask;
             MicroAPI::MaskReg offsetMask;
-            for (uint16_t i = 0; i < blockDimNum; ++i) {
+            /*for (uint16_t i = 0; i < blockDimNum; ++i) {
                 MicroAPI::Duplicate(offsetReg[i], offsets[i]);
             }
             for (uint16_t i = 0; i < shapeDimNum; ++i) {
                 MicroAPI::Duplicate(outStrideReg[i], outStrides[i]);
             }
 
-            /*for (uint16_t loopIdx = 0; loopIdx < loopNum; loopIdx++) {
+            for (uint16_t loopIdx = 0; loopIdx < loopNum; loopIdx++) {
                 MicroAPI::Arange(tmpIdxReg, loopIdx * vlSize);
                 idxReg = (MicroAPI::RegTensor<IdxType_>&)tmpIdxReg;
                 mask = MicroAPI::UpdateMask<IdxType_>(tiledProcessSize);
@@ -346,6 +346,7 @@ public:
                     outIdxReg[i] = idxReg;
                     for (uint16_t j = 0; j < i; ++j) {
                         // outIndex = index % front stride
+                        MicroAPI::Duplicate(outStrideReg, outStrides[j]);
                         MicroAPI::Div(tmpCalReg, outIdxReg[i], outStrideReg[i], mask);
                         MicroAPI::Mul(tmpCalReg, tmpCalReg, outStrideReg[i], mask);
                         MicroAPI::Sub(outIdxReg[i], idxReg, tmpCalReg, mask);
@@ -444,9 +445,9 @@ public:
         }
         if (indexMap_[axis1] >= BLOCK_DIM_NUM) {
             copyOutParams.blockLen = tiledInShape_[indexMap_[axis1]] * ubOutStride_[axis1] * sizeof(T);
-            copyOutParams.srcStride = (ubOutStride_[axis1 - 1] - copyOutParams.blockLen / sizeof(T)) / BLK_ELEMS;
+            copyOutParams.srcStride = axis1 == 0 ? 0 : (ubOutStride_[axis1 - 1] - copyOutParams.blockLen / sizeof(T)) / BLK_ELEMS;
             if (axis2 == 0) {
-                copyOutParams.blockCount = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis1 - 1];
+                copyOutParams.blockCount = axis1 == 0 ? 1 : ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis1 - 1];
                 DataCopyPad(outputGM_[outAddr], dst, copyOutParams);
             } else if (indexMap_[axis2] >= BLOCK_DIM_NUM){
                 copyOutParams.blockCount = ubOutStride_[axis2 - 1] / ubOutStride_[axis1 - 1];
