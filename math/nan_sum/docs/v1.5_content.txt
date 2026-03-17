@@ -1,0 +1,35 @@
+
+---
+
+## 修订摘要（v1.5）
+
+### 主要修正内容
+
+1. **修正 L0 接口第二个参数类型**（第 4.3.2 节）
+   - ✅ L0 接口第二个参数从 `const aclTensor* dimList` 改为 `const aclIntArray* dims`
+   - ✅ 修正 L0 接口定义和实现中的参数类型
+   - ✅ 修正 L0 接口函数签名
+
+2. **新增 ACLNN 接口头文件规划**（第 4.3.1 节）
+   - ✅ 新增 `op_api/aclnn_nan_sum.h` 文件规划
+   - ✅ 定义 `aclnnNansumGetWorkspaceSize` 和 `aclnnNansum` 两个接口
+   - ✅ 参考 `aclnn_reduce_sum.h` 的接口定义规范
+
+3. **新增 TilingData 定义文件规划**（第 4.2 节）
+   - ✅ 新增 `op_host/nan_sum_tiling.h` 文件规划
+   - ✅ 使用宏定义 TilingData 结构（BEGIN_TILING_DATA_DEF、TILING_DATA_FIELD_DEF、END_TILING_DATA_DEF）
+   - ✅ 定义 NanSumCompileInfo 结构体
+   - ✅ 参考 `sinkhorn_tiling.h` 的定义规范
+
+4. **更新交付件清单**（第 8.1 节）
+   - ✅ 新增 `op_api/aclnn_nan_sum.h` 文件
+   - ✅ 新增 `op_host/nan_sum_tiling.h` 文件
+
+### 关键改进点
+
+| 改进项 | 旧方案 | 新方案 | 优势 |
+|-------|-------|-------|------|
+| L0 接口第二个参数 | `const aclTensor* dimList` | `const aclIntArray* dims` | 符合 ACLNN 接口规范，正确传递归约轴 |
+| ACLNN 接口头文件 | 无规划 | 新增 `aclnn_nan_sum.h` 规划 | 完整描述 ACLNN 接口定义，符合规范 |
+| TilingData 定义文件 | 仅 Kernel 侧 | 新增 Host 侧 `nan_sum_tiling.h` | Host 侧和 Kernel 侧都有 TilingData 定义，完整描述 |
+
