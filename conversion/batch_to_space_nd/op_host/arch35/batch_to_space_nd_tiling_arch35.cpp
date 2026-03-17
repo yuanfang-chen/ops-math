@@ -192,7 +192,7 @@ void BatchToSpaceNDTiling::ShowLargeCTilingData()
     OP_LOGI(
         context_, "tiling data: ubAxis %lu, ubFactor %lu, outputBufferSize %lu", tilingData->ubAxis,
         tilingData->ubFactor, tilingData->outputBufferSize);
-    OP_LOGI(context_, "\t: totalCount: %u, perCoreCount %u", tilingData->totalCount, tilingData->perCoreCount);
+    OP_LOGI(context_, "\t: totalCount %u, perCoreCount %u", tilingData->totalCount, tilingData->perCoreCount);
 }
 
 void BatchToSpaceNDTiling::ShowSmallCTilingData()
@@ -440,11 +440,13 @@ ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
     uint64_t totalCount = 1;
     uint32_t restFactor = maxUBElements;
     uint32_t ubFactor = 0;
+    uint32_t ubAxis = 0;
 
-    int32_t i = static_cast<int32_t>(dimValue.size()) - 1;
-    for (; i >= 0; --i) {
+    int32_t tailIdx = static_cast<int32_t>(dimValue.size()) - 1;
+    for (int32_t i = tailIdx; i >= 0; --i) {
+        ubAxis = i;
         // 尾轴要ub block对齐
-        uint64_t dimVal = AlignBlockElement(dimValue[i]);
+        uint64_t dimVal = (i == tailIdx) ? AlignBlockElement(dimValue[i]) : dimValue[i];
         // 塞得下
         if (restFactor >= dimVal) {
             // 剩余空间充足，按维度值对齐后赋值
@@ -457,6 +459,7 @@ ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
         OP_CHECK_IF(
             ubFactorAlign[i] == 0, OP_LOGE(context_, "the ub factor align must be non-zero"), return ge::GRAPH_FAILED);
         uint64_t head = leftAlign[i] % ubFactorAlign[i];
+        head = head == 0 ? 0 : ubFactorAlign[i] - head;
         uint64_t tail = (leftAlign[i] + dimVal) % ubFactorAlign[i];
         uint64_t middle = dimVal - head - tail;
         if (restFactor >= ubFactorAlign[i]) {
@@ -476,12 +479,12 @@ ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
         }
         break;
     }
-    tilingData->ubAxis = i + 1;
     // 非切分轴不需要对齐
-    for (; i >= 0; --i) {
+    for (int32_t i = ubAxis - 1; i >= 0; --i) {
         totalCount *= dimValue[i];
     }
 
+    tilingData->ubAxis = ubAxis;
     tilingData->totalCount = totalCount;
     tilingData->ubFactor = ubFactor;
     return ge::GRAPH_SUCCESS;
@@ -497,8 +500,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
     tilingData->input = mergedInput_;
 
     // ub 大小
-    OP_CHECK_IF((ubSize_ > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
-    tilingData->outputBufferSize = static_cast<uint32_t>(ubSize_) / LARGE_C_BUFFER_NUM;
+    tilingData->outputBufferSize = ubSize_ / LARGE_C_BUFFER_NUM;
     tilingData->outputBufferSize = std::min(tilingData->outputBufferSize, LARGE_C_MAX_BUFFER_SIZE);
     uint32_t maxUBElements = tilingData->outputBufferSize / static_cast<uint32_t>(dSize_);
 
@@ -517,14 +519,14 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
     std::vector<uint64_t> leftAlign{};
     leftAlign.resize(mergedInput_.rank);
     // batch 不对齐
-    leftAlign[0] = 1;
+    leftAlign[0] = 0;
     // space 要按crop前的大小对齐 block shape
     for (size_t i = 1; i < mergedInput_.rank - 1; ++i) {
         // 前面补齐crop前的部分
         leftAlign[i] = mergedInput_.crops[i - 1][0];
     }
     // remain shape 对齐 ub block
-    leftAlign[mergedInput_.rank - 1] = 1;
+    leftAlign[mergedInput_.rank - 1] = 0;
 
     // 分块
     auto ret = moveAlignTilingBlock(maxUBElements, ubFactorAlign, leftAlign, dimValue, tilingData);
