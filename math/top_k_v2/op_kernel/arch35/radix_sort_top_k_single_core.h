@@ -26,6 +26,8 @@
 #include "top_k_radix_block_sort_b32.h"
 #include "top_k_radix_block_sort_b16.h"
 #include "top_k_radix_block_sort_b8.h"
+#include "top_k_util_type_simd.h"
+#include "top_k_constant_var_simd.h"
 
 using namespace AscendC;
 
@@ -141,7 +143,9 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
 
 
     // 存放所有块统计直方图的结果
-    tilesCusumGm_.SetGlobalBuffer((__gm__ T_INDEX*)workSpace, unsortedDimParallel_ * RADIX_SORT_BIN_NUM * tileCount_);
+    uint32_t oneBlockNum = UB_AGLIN_VALUE / static_cast<uint32_t>(sizeof(T_INDEX));
+    uint32_t workSpaceOffset = CeilDivMul(unsortedDimParallel_ * RADIX_SORT_BIN_NUM * tileCount_, oneBlockNum);
+    tilesCusumGm_.SetGlobalBuffer((__gm__ T_INDEX*)workSpace, workSpaceOffset);
     
     // 存放块统计直方图累加和的结果，累加之前先搬运到tileCusumGm_上，然后累加到cusumTBuf
     this->tPipe_->InitBuffer(tileCusumTBuf_, RADIX_SORT_BIN_NUM * sizeof(int32_t));
@@ -167,6 +171,7 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
 {
     // 是否有尾行处理，如果有尾行处理，多循环一次（可以迁移到Tiling侧计算）
     int32_t loopCount = tailBatchNum_ == 0 ? this->sortLoopTimes_ : this->sortLoopTimes_ + 1;
+    return;
     for(int32_t i = 0; i < loopCount; i++) {
         ProcessSingleTopK(i);
     }
