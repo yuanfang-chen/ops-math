@@ -138,10 +138,6 @@ static aclTensor* BroadcastTensor(const op::Shape dstShape, const aclTensor *src
 
 static aclnnStatus CalcuUnitriangular(const aclTensor *&aBroadcast, aclOpExecutor *executor)
 {
-    // eye仅支持float32数据类型
-    OP_CHECK(aBroadcast->GetDataType() == op::DataType::DT_FLOAT,
-             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "unitriangular mode only support float."),
-             return ACLNN_ERR_PARAM_INVALID);
     auto aBroadcastShape = aBroadcast->GetViewShape();
     size_t aBroadcastDimNum = aBroadcastShape.GetDimNum();
     auto WDim = aBroadcastShape.GetDim(aBroadcastDimNum - 1);
