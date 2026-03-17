@@ -35,6 +35,7 @@ static constexpr int64_t OUT_Y_IDX = 0;
 static constexpr uint64_t BUFFER_NUM = 2;
 static constexpr uint64_t EXIST_NODE_NUM = 3;
 static constexpr uint64_t CORE_ALIGN_SIZE =256;
+static constexpr uint64_t UB_ALIGN_SIZE = 256;
 static constexpr uint64_t REGBASE_CCEC_CACHE_SIZE = 8 * 1024;
 static constexpr uint32_t RIGHT_SHIFT_NUM = 32;
 
@@ -55,8 +56,6 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
         // 输出索引:  dtype列表，shapeSize，dim_num
         {0, {{ge::DT_UINT8}, -1, {1,2,3,4,5,6,7,8}, nullptr}}
     };  // y
-
-    config.DcacheSize = REGBASE_CCEC_CACHE_SIZE;
 
     // 获取output_size：输入0(shape)的shapeSize
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
@@ -114,7 +113,9 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
         counter[3] = static_cast<int32_t>(counterTemp[1] >> RIGHT_SHIFT_NUM); // 32 for lower 32 bits
         return ge::GRAPH_SUCCESS;
     };
-    
+
+    config.DcacheSize = REGBASE_CCEC_CACHE_SIZE;
+    config.ubAlignSize = UB_ALIGN_SIZE;   
 
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
         auto outDesc = ctx->GetOutputDesc(0);
