@@ -45,7 +45,6 @@ int main()
 
     uint64_t seed = 12345;
     uint64_t offset = 0;
-    int32_t alg = 1;
     float from = 10.0f;
     float to = 20.0f;
 
@@ -55,7 +54,7 @@ int main()
         return -1;
     }
 
-    auto result = l0op::StatelessRandomUniformV3(self, seed, offset, alg, from, to, executor.get());
+    auto result = l0op::StatelessRandomUniformV3(self, seed, offset, from, to, executor.get());
     if (result == nullptr) {
         std::cerr << "StatelessRandomUniformV3 failed" << std::endl;
         return -1;

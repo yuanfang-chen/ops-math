@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file satteless_random_uniform_v3_tiling_arch35.cpp
+ * \file stateless_random_uniform_v3_tiling_arch35.cpp
  * \brief
  */
 
@@ -25,102 +25,59 @@ using namespace ge;
 
 namespace optiling {
 
-static constexpr uint16_t INPUT_IDX_SHAPE = 0;
 static constexpr uint16_t INPUT_IDX_KEY = 1;
 static constexpr uint16_t INPUT_IDX_COUNTER = 2;
-static constexpr uint16_t INPUT_IDX_ALG = 3;
-static constexpr uint16_t INPUT_IDX_FROM = 4;
-static constexpr uint16_t INPUT_IDX_TO = 5;
 static constexpr uint16_t OUTPUT_IDX_Y = 0;
-// israndom 是 OpDef 中第 2 个属性（dtype 为索引 0，israndom 为索引 1）
-static constexpr uint32_t ATTR_IDX_ISRANDOM = 1;
+// uniformV3ScaleMode 是 OpDef 中第 2 个属性（dtype 为索引 0，uniformV3ScaleMode 为索引 1）
+static constexpr uint32_t ATTR_IDX_UNIFORM_V3_SCALE_MODE = 1;
 static constexpr uint16_t CORE_ALIGN_SIZE = 512;
+static constexpr int32_t COEF_VAL_FP32 = 1;
+static constexpr int32_t COEF_VAL_FP16_BF16 = 2;
+static constexpr uint32_t BUFFER_NUM = 2;
 
-StatelessRandomUniformV3Tiling::StatelessRandomUniformV3Tiling(gert::TilingContext* ctx)
-    : RandomTilingArch35(ctx, BuildOpConfig()) {}
-
-ge::graphStatus StatelessRandomUniformV3Tiling::CalcOutputSize(gert::TilingContext* ctx, int64_t& shapeSize) {
-    shapeSize = 1;
-    auto outputShape = ctx->GetOutputShape(OUTPUT_IDX_Y);
-    OP_CHECK_NULL_WITH_CONTEXT(ctx, outputShape);
-    auto shapeValue = outputShape->GetStorageShape();
-    uint32_t shapeRank = shapeValue.GetDimNum();
-    for (uint32_t idx = 0; idx < shapeRank; idx++) {
-        shapeSize *= shapeValue.GetDim(idx);
-    }
-    return ge::GRAPH_SUCCESS;
-}
-
-ge::graphStatus StatelessRandomUniformV3Tiling::FillKeyAndCounter(gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) {
-    auto keyTensor = ctx->GetInputTensor(INPUT_IDX_KEY);
-    OP_CHECK_NULL_WITH_CONTEXT(ctx, keyTensor);
-    const uint64_t* keyTemp = keyTensor->GetData<uint64_t>();
-    OP_CHECK_NULL_WITH_CONTEXT(ctx, keyTemp);
-
-    auto counterTensor = ctx->GetInputTensor(INPUT_IDX_COUNTER);
-    OP_CHECK_NULL_WITH_CONTEXT(ctx, counterTensor);
-    int64_t counterNum = static_cast<int64_t>(counterTensor->GetShapeSize());
-    OP_CHECK_IF(counterNum < 2,
-                OP_LOGE(ctx->GetNodeName(), "counter tensor elements number at least 2, but get %ld.", counterNum),
-                return ge::GRAPH_FAILED);
-
-    const uint64_t* counterVal = counterTensor->GetData<uint64_t>();
-    OP_CHECK_NULL_WITH_CONTEXT(ctx, counterVal);
-    std::vector<uint64_t> counterTemp = {0, 0};
-    counterTemp[0] = counterVal[0];
-    counterTemp[1] = counterVal[1];
-    OP_LOGD(ctx->GetNodeName(), "key = %ld, counter value is [%lu, %lu]", key[0], counterVal[0], counterVal[1]);
-
-    key[0] = static_cast<uint32_t>(keyTemp[0]);
-    key[1] = static_cast<uint32_t>(keyTemp[0] >> 32);
-    counter[0] = static_cast<uint32_t>(counterTemp[0]);
-    counter[1] = static_cast<uint32_t>(counterTemp[0] >> 32);
-    counter[2] = static_cast<uint32_t>(counterTemp[1]);
-    counter[3] = static_cast<uint32_t>(counterTemp[1] >> 32);
-    return ge::GRAPH_SUCCESS;
-}
-
-ge::graphStatus StatelessRandomUniformV3Tiling::CalcBufferNum(gert::TilingContext* ctx, int64_t& bufNum) {
-    auto outputDesc = ctx->GetOutputDesc(OUTPUT_IDX_Y);
-    OP_CHECK_NULL_WITH_CONTEXT(ctx, outputDesc);
-    auto outDtype = outputDesc->GetDataType();
-    auto outputDtypeSize = ge::GetSizeByDataType(outDtype);
-    auto coefVal = 1;
-    if (outDtype == ge::DataType::DT_FLOAT16 || outDtype == ge::DataType::DT_BF16) {
-        coefVal = 2;
-    }
-    bufNum = outputDtypeSize * (BUFFER_NUM + coefVal);
-    return ge::GRAPH_SUCCESS;
-}
-
+// ========== 仅需配置校验规则+特定字段回调函数 ==========
 OpTilingConfig StatelessRandomUniformV3Tiling::BuildOpConfig()
 {
     OpTilingConfig config;
 
     config.inputCheckRules = {
-        {0, {{ge::DT_INT32, ge::DT_INT64}, -1, {1}, nullptr}},
-        {1, {{ge::DT_UINT64}, 1, {}, nullptr}},
-        {2, {{ge::DT_UINT64}, -1, {}, nullptr}},
-        {3, {{ge::DT_INT32}, 1, {}, nullptr}},
-        {4, {{ge::DT_FLOAT}, 1, {}, nullptr}},
-        {5, {{ge::DT_FLOAT}, 1, {}, nullptr}}
+        // 输入索引: dtype列表, shapeSize, dim_num
+        {0, {{ge::DT_INT32, ge::DT_INT64}, -1, {1}, nullptr}},   // shape
+        {1, {{ge::DT_UINT64}, 1, {}, nullptr}},                   // key
+        {2, {{ge::DT_UINT64}, -1, {}, nullptr}},                  // counter
+        {3, {{ge::DT_FLOAT}, 1, {}, nullptr}},                    // from
+        {4, {{ge::DT_FLOAT}, 1, {}, nullptr}}                     // to
     };
 
     config.outputCheckRules = {
-        {0, {{ge::DT_FLOAT, ge::DT_BF16, ge::DT_FLOAT16, ge::DT_INT32,
-              ge::DT_INT64, ge::DT_UINT32, ge::DT_UINT64}, -1, {1,2,3,4,5,6,7,8}, nullptr}}
+        {0, {{ge::DT_FLOAT, ge::DT_BF16, ge::DT_FLOAT16}, -1, {1,2,3,4,5,6,7,8}, nullptr}}  // y
     };
 
+    // 获取 outputSize：输出 y 的 shapeSize
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
-        return StatelessRandomUniformV3Tiling::CalcOutputSize(ctx, shapeSize);
+        auto outputShape = ctx->GetOutputShape(OUTPUT_IDX_Y);
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, outputShape);
+        shapeSize = outputShape->GetStorageShape().GetShapeSize();
+        return ge::GRAPH_SUCCESS;
     };
 
+    // 获取 key[2] 和 counter[4]：从输入 tensor 中解析 Philox 状态
     config.getKeyAndCounter = [](gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
-        return StatelessRandomUniformV3Tiling::FillKeyAndCounter(ctx, key, counter);
+        return RandomUtils::GetKeyAndCounterFromTensor<INPUT_IDX_KEY, INPUT_IDX_COUNTER>(ctx, key, counter);
     };
 
+    // 获取 bufNum：每个输出元素所需的 UB 字节数
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
-        return StatelessRandomUniformV3Tiling::CalcBufferNum(ctx, bufNum);
+        auto outputDesc = ctx->GetOutputDesc(OUTPUT_IDX_Y);
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, outputDesc);
+        auto outDtype = outputDesc->GetDataType();
+        auto outputDtypeSize = ge::GetSizeByDataType(outDtype);
+        auto coefVal = COEF_VAL_FP32;
+        if (outDtype == ge::DataType::DT_FLOAT16 || outDtype == ge::DataType::DT_BF16) {
+            coefVal = COEF_VAL_FP16_BF16;
+        }
+        bufNum = outputDtypeSize * (BUFFER_NUM + coefVal);
+        return ge::GRAPH_SUCCESS;
     };
 
     config.coreAlignSize = CORE_ALIGN_SIZE;
@@ -129,13 +86,16 @@ OpTilingConfig StatelessRandomUniformV3Tiling::BuildOpConfig()
     return config;
 }
 
+StatelessRandomUniformV3Tiling::StatelessRandomUniformV3Tiling(gert::TilingContext* ctx)
+    : RandomTilingArch35(ctx, BuildOpConfig()) {}
+
 ge::graphStatus StatelessRandomUniformV3Tiling::UniqueProcess()
 {
     auto* attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
-    const auto* israndomAttr = attrs->GetAttrPointer<int64_t>(ATTR_IDX_ISRANDOM);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, israndomAttr);
-    tilingData_.israndom = static_cast<uint32_t>(*israndomAttr);
+    const auto* scaleModeAttr = attrs->GetAttrPointer<int64_t>(ATTR_IDX_UNIFORM_V3_SCALE_MODE);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, scaleModeAttr);
+    tilingData_.uniformV3ScaleMode = static_cast<uint32_t>(*scaleModeAttr);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -154,6 +114,6 @@ static ge::graphStatus TilingStatelessRandomUniformV3(gert::TilingContext* tilin
 IMPL_OP_OPTILING(StatelessRandomUniformV3)
     .Tiling(TilingStatelessRandomUniformV3)
     .TilingParse<RandomOperatorCompileInfo>(TilingPrepare4StatelessRandomUniformV3Tiling)
-    .TilingInputsDataDependency({INPUT_IDX_KEY, INPUT_IDX_COUNTER, INPUT_IDX_ALG});
+    .TilingInputsDataDependency({INPUT_IDX_KEY, INPUT_IDX_COUNTER});
 
 } // namespace optiling

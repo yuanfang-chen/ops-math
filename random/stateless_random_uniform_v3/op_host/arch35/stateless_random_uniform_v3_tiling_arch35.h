@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file stateless_random_uniform_v3_tiling.h
+ * \file stateless_random_uniform_v3_tiling_arch35.h
  * \brief StatelessRandomUniformV3 Tiling类声明
  */
 
@@ -25,10 +25,6 @@
 #include "util/math_util.h"
 #include  "../../../random_common/op_host/arch35/random_tiling_arch35.h"
 
-namespace gert {
-class TilingContext;
-}
-
 namespace optiling {
 class StatelessRandomUniformV3Tiling : public RandomTilingArch35
 {
@@ -37,13 +33,8 @@ public:
     ~StatelessRandomUniformV3Tiling() override = default;
 
 protected:
-    ge::graphStatus UniqueProcess() override; 
+    ge::graphStatus UniqueProcess() override;
 private:
-    static constexpr uint32_t BUFFER_NUM = 2;
-    static ge::graphStatus CalcOutputSize(gert::TilingContext* ctx, int64_t& shapeSize);
-    static ge::graphStatus FillKeyAndCounter(gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]);
-    static ge::graphStatus CalcBufferNum(gert::TilingContext* ctx, int64_t& bufNum);
-
     static OpTilingConfig BuildOpConfig();
 };
 

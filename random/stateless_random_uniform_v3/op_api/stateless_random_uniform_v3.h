@@ -11,13 +11,13 @@
 #ifndef OP_API_STATELESS_RANDOM_UNIFORM_V3_H
 #define OP_API_STATELESS_RANDOM_UNIFORM_V3_H
 
-#include "acl/acl_base.h"
+#include "opdev/op_executor.h"
 
 namespace l0op {
 
 const aclTensor* StatelessRandomUniformV3(
-    const aclTensor* self, uint64_t seed, uint64_t offset, int32_t alg,
-    float from, float to, int32_t israndom, aclOpExecutor* executor);
+    const aclTensor* self, uint64_t seed, uint64_t offset,
+    float from, float to, int32_t uniformV3ScaleMode, aclOpExecutor* executor);
 
 } // namespace l0op
 

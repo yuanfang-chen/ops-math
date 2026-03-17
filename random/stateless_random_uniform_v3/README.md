@@ -4,112 +4,113 @@
 
 StatelessRandomUniformV3 is an enhanced version of StatelessRandomUniformV2 that directly generates random numbers in a specified range `[from, to)` without requiring multiple arithmetic operations.
 
+V3 internalizes two different chain-call paths from the upper-layer ACLNN APIs via the attribute `uniformV3ScaleMode`:
+- **Uniform mode** (`uniformV3ScaleMode=0`): Replaces `V2 + Muls + Add` (3-operator chain from `aclnnInplaceUniform`, float range)
+- **Random mode** (`uniformV3ScaleMode=1`): Replaces `V2 + Muls + Sub + Muls + Sub` (5-operator chain from `aclnnInplaceRandom`, integer range)
+
 ## Key Features
 
-- **Single Operator**: Replaces the chain of operations (StatelessRandomUniformV2 + Muls + Sub + Muls + Sub) with a single efficient operator
+- **Single Operator**: Replaces 3 or 5 chained operators with a single fused kernel
 - **Range Support**: Directly generates random numbers in the range `[from, to)`
-- **Multiple Data Types**: Supports FLOAT, FLOAT16, and BF16
-- **Performance**: Optimized for AICore architecture with reduced kernel launch overhead
+- **Multiple Data Types**: Supports FLOAT32, FLOAT16, and BF16
+- **Dual Scale Mode**: Supports both Uniform mode and Random mode via `uniformV3ScaleMode` attribute
+- **Performance**: All intermediate results stay in UB vector registers, eliminating HBM round-trips
 
 ## Mathematical Transformation
 
-The original implementation (aclnn_random.cpp) uses the following transformation:
+### Uniform mode (`uniformV3ScaleMode=0`)
+
+Replaces `aclnnInplaceUniform` chain (`from`/`to` are float):
 ```
-x = StatelessRandomUniformV2()  # generates [0, 1)
-temp = x * from - from
-mulToOpOut = x * to
-result = mulToOpOut - temp = x * (to - from) + from
+x = generate_uniform_random()   # generates [0, 1)
+result = x * (to - from) + from
 ```
 
-StatelessRandomUniformV3 directly applies this transformation within the kernel:
+### Random mode (`uniformV3ScaleMode=1`)
+
+Replaces `aclnnInplaceRandom` chain (`from`/`to` are integer-valued floats):
 ```
-x = generate_uniform_random()  # generates [0, 1)
-result = x * (to - from) + from  # directly produces [from, to)
+x = generate_uniform_random()   # generates [0, 1)
+result = x * to - (x * from - from)
 ```
+
+Both formulas are mathematically equivalent to `x * (to - from) + from`, but use different computation orders for floating-point precision reasons.
 
 ## Usage Example
 
 ```cpp
-#include "random/stateless_random_uniform_v3/op_host/op_api/stateless_random_uniform_v3.h"
+#include "random/stateless_random_uniform_v3/op_api/stateless_random_uniform_v3.h"
 
 // Parameters
 auto self = CreateTensor(shape, DataType::DT_FLOAT);
 uint64_t seed = 12345;
 uint64_t offset = 0;
-int32_t alg = 1;
 float from = 10.0f;
 float to = 20.0f;
+int32_t uniformV3ScaleMode = 0;  // 0 = Uniform mode, 1 = Random mode
 
 // Execute
 auto executor = CREATE_EXECUTOR();
-auto result = l0op::StatelessRandomUniformV3(self, seed, offset, alg, from, to, executor.get());
+auto result = l0op::StatelessRandomUniformV3(self, seed, offset, from, to, uniformV3ScaleMode, executor.get());
 ```
 
 ## Comparison with Original Implementation
 
-### Original (aclnn_random.cpp)
+### Original: Uniform mode (aclnn_uniform.cpp, 3 operators)
 ```cpp
-auto uniformOpOut = l0op::StatelessRandomUniformV2(self, seed, offset, alg, executor);
+auto uniformOut = l0op::StatelessRandomUniformV2(self, seed, offset, executor);
+auto mulsOut = l0op::Muls(uniformOut, to - from, executor);
+auto computeOut = l0op::Add(mulsOut, fromTensor, executor);
+```
+
+### Original: Random mode (aclnn_random.cpp, 5 operators)
+```cpp
+auto uniformOpOut = l0op::StatelessRandomUniformV2(self, seed, offset, executor);
 auto mulFromOut = l0op::Muls(uniformOpOut, from, executor);
 auto temp = l0op::Sub(mulFromOut, fromTensor, executor);
 auto mulToOpOut = l0op::Muls(uniformOpOut, to, executor);
 auto computeOut = l0op::Sub(mulToOpOut, temp, executor);
 ```
 
-### New (StatelessRandomUniformV3)
+### New: StatelessRandomUniformV3 (1 operator, both modes)
 ```cpp
-auto computeOut = l0op::StatelessRandomUniformV3(self, seed, offset, alg, from, to, executor);
+auto computeOut = l0op::StatelessRandomUniformV3(self, seed, offset, from, to, uniformV3ScaleMode, executor);
 ```
 
 ## Benefits
 
-1. **Reduced Kernel Launches**: 5 kernel launches → 1 kernel launch
-2. **Lower Memory Footprint**: Fewer intermediate tensors
-3. **Better Performance**: Eliminates synchronization between operators
+1. **Reduced Kernel Launches**: 3 or 5 kernel launches reduced to 1
+2. **Lower Memory Footprint**: No intermediate tensors in HBM
+3. **Better Performance**: All computation stays in UB vector registers
 4. **Simpler Code**: Cleaner API usage
-
-## Torch Compatibility
-
-This operator provides the same functionality as PyTorch's `torch.randint` and `torch.rand` with range specification:
-
-```python
-# PyTorch
-torch.randint(from, to, shape)  # for integers
-torch.rand(shape) * (to - from) + from  # for floats
-```
-
-```cpp
-// CANN
-l0op::StatelessRandomUniformV3(tensor, seed, offset, alg, from, to, executor);
-```
 
 ## Architecture Support
 
 - **Target**: Ascend950 (AIV)
-- **Algorithm**: Philox (default)
+- **Algorithm**: Philox-4x32-10 (only supported algorithm)
 - **Precision**: FLOAT32, FLOAT16, BF16
 
 ## Files Structure
 
 ```
 stateless_random_uniform_v3/
+├── CMakeLists.txt                                    # Top-level build config
+├── README.md
+├── op_api/
+|   ├── stateless_random_uniform_v3.h             # ACLNN API header
+│   └── stateless_random_uniform_v3.cpp           # ACLNN API implementation
 ├── op_host/
-│   ├── stateless_random_uniform_v3_def.cpp       # Operator definition
-│   ├── stateless_random_uniform_v3_infershape.cpp  # Shape inference
-│   ├── arch35/
-│   │   └── stateless_random_uniform_v3_tiling_arch35.cpp  # Tiling implementation
-│   └── op_api/
-│       ├── stateless_random_uniform_v3.h          # API header
-│       └── stateless_random_uniform_v3.cpp        # API implementation
+│   ├── CMakeLists.txt
+│   ├── stateless_random_uniform_v3_def.cpp           # OpDef registration
+│   └── arch35/
+│       ├── stateless_random_uniform_v3_tiling_arch35.h    # Tiling class declaration
+│       └── stateless_random_uniform_v3_tiling_arch35.cpp  # Tiling implementation
+|
 ├── op_kernel/
-│   ├── stateless_random_uniform_v3.cpp           # Kernel entry
+│   ├── stateless_random_uniform_v3.cpp               # Kernel entry
 │   └── arch35/
-│       ├── stateless_random_uniform_v3.h           # Kernel class header
-│       └── stateless_random_uniform_v3_impl.h     # Kernel implementation
-├── op_graph/
-│   └── stateless_random_uniform_v3_graph_infer.cpp  # Graph inference
-├── examples/
-│   └── arch35/
-│       └── test_aclnn_stateless_random_uniform_v3.cpp  # Test example
-└── CMakeLists.txt
+│       └── stateless_random_uniform_v3.h             # Kernel class implementation
+└── examples/
+    └── arch35/
+        └── test_aclnn_stateless_random_uniform_v3.cpp  # Test example
 ```

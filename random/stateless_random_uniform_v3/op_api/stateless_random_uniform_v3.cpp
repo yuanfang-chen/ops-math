@@ -26,35 +26,21 @@ namespace l0op {
 OP_TYPE_REGISTER(StatelessRandomUniformV3);
 static const int64_t OFFSET_LIST_SIZE = 2;
 
-static const aclTensor* StatelessRandomUniformV3AiCpu(
-    const aclTensor* inputSize, const aclTensor* seed, const aclTensor* offset, const aclTensor* alg,
-    const aclTensor* from, const aclTensor* to, int32_t israndom, aclTensor* out, aclOpExecutor* executor)
-{
-    L0_DFX(StatelessRandomUniformV3AiCpu, inputSize, seed, offset, alg, from, to);
-
-    static internal::AicpuTaskSpace space("StatelessRandomUniformV3", ge::DEPEND_CONST_VALUE, true);
-    auto ret = ADD_TO_LAUNCHER_LIST_AICPU(
-        StatelessRandomUniformV3, OP_ATTR_NAMES({"dtype", "israndom"}), OP_INPUT(inputSize, seed, offset, alg, from, to),
-        OP_OUTPUT(out), OP_ATTR(out->GetDataType(), israndom));
-    CHECK_RET(ret == ACLNN_SUCCESS, nullptr);
-    return out;
-}
-
 static const aclTensor* StatelessRandomUniformV3AiCore(
-    const aclTensor* inputSize, const aclTensor* seed, const aclTensor* offset, const aclTensor* alg,
-    const aclTensor* from, const aclTensor* to, int32_t israndom, aclTensor* out, aclOpExecutor* executor)
+    const aclTensor* inputSize, const aclTensor* seed, const aclTensor* offset,
+    const aclTensor* from, const aclTensor* to, int32_t uniformV3ScaleMode, aclTensor* out, aclOpExecutor* executor)
 {
-    L0_DFX(StatelessRandomUniformV3AiCore, inputSize, seed, offset, alg, from, to);
+    L0_DFX(StatelessRandomUniformV3AiCore, inputSize, seed, offset, from, to);
 
     ADD_TO_LAUNCHER_LIST_AICORE(
-        StatelessRandomUniformV3, OP_ATTR_NAMES({"dtype", "israndom"}), OP_INPUT(inputSize, seed, offset, alg, from, to),
-        OP_OUTPUT(out), OP_ATTR(out->GetDataType(), israndom));
+        StatelessRandomUniformV3, OP_ATTR_NAMES({"dtype", "uniformV3ScaleMode"}), OP_INPUT(inputSize, seed, offset, from, to),
+        OP_OUTPUT(out), OP_ATTR(out->GetDataType(), uniformV3ScaleMode));
     return out;
 }
 
 const aclTensor* StatelessRandomUniformV3(
-    const aclTensor* self, uint64_t seed, uint64_t offset, int32_t alg,
-    float from, float to, int32_t israndom, aclOpExecutor* executor)
+    const aclTensor* self, uint64_t seed, uint64_t offset,
+    float from, float to, int32_t uniformV3ScaleMode, aclOpExecutor* executor)
 {
     auto inputShape = op::ToShapeVector(self->GetViewShape());
     auto inputSizeArray = executor->AllocIntArray(inputShape.data(), inputShape.size());
@@ -63,7 +49,6 @@ const aclTensor* StatelessRandomUniformV3(
     FVector<int64_t> offsetVector{0, static_cast<int64_t>(offset)};
     aclIntArray* offsetList = executor->AllocIntArray(offsetVector.data(), OFFSET_LIST_SIZE);
     auto offsetTensor = executor->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
-    auto algTensor = executor->ConvertToTensor(executor->AllocScalar(alg), op::DataType::DT_INT32);
     auto fromTensor = executor->ConvertToTensor(executor->AllocScalar(from), op::DataType::DT_FLOAT);
     auto toTensor = executor->ConvertToTensor(executor->AllocScalar(to), op::DataType::DT_FLOAT);
 
@@ -76,12 +61,7 @@ const aclTensor* StatelessRandomUniformV3(
         out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_FLOAT, self->GetViewFormat());
     }
 
-    if (IsRegBase()) {
-        return StatelessRandomUniformV3AiCore(
-            inputSize, seedTensor, offsetTensor, algTensor, fromTensor, toTensor, israndom, out, executor);
-    } else {
-        return StatelessRandomUniformV3AiCpu(
-            inputSize, seedTensor, offsetTensor, algTensor, fromTensor, toTensor, israndom, out, executor);
-    }
+    return StatelessRandomUniformV3AiCore(                                                                                             
+        inputSize, seedTensor, offsetTensor, fromTensor, toTensor, uniformV3ScaleMode, out, executor);
 }
 } // namespace l0op
