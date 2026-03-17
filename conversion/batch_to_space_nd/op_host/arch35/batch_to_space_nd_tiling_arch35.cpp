@@ -137,7 +137,7 @@ ge::graphStatus BatchToSpaceNDTiling::DoTiling()
 
     const uint64_t tilingKey = GET_TPL_TILING_KEY(mode_, blockShapeDimNum_, isBigShape_);
     OP_LOGI(
-        context_, "tilingKey is %lu, mode %u, blockShapeDimNum_ %u, isBigShape %d", tilingKey, mode_, blockShapeDimNum_,
+        context_, "tilingKey is %lu, mode %u, blockShapeDimNum %u, isBigShape %d", tilingKey, mode_, blockShapeDimNum_,
         isBigShape_);
     context_->SetTilingKey(tilingKey);
     context_->SetBlockDim(realCoreNum_);
@@ -172,7 +172,7 @@ void BatchToSpaceNDTiling::ShowBaseTilingData()
 {
     // 输入信息
     OP_LOGI(
-        context_, "input: x_shape: %s, block_shape: %s, crops: %s, y_shape: %s",
+        context_, "input: x_shape %s, block_shape %s, crops %s, y_shape %s",
         ArrayToString(mergedInput_.inShape, mergedInput_.rank).c_str(),
         ArrayToString(mergedInput_.blockShape, mergedInput_.rank - 2).c_str(),
         ArrayToString(*mergedInput_.crops, (mergedInput_.rank - 2) * 2).c_str(),
@@ -182,7 +182,7 @@ void BatchToSpaceNDTiling::ShowBaseTilingData()
         context_, "soc info: ubSize %lu, coreNum %u, cacheLineSize %lu, ubBlockSize %lu, simtMaxThreads %lu", ubSize_,
         coreNum_, cacheLineSize_, ubBlockSize_, simtMaxThreads_);
     // 中间计算结果
-    OP_LOGI(context_, "middle data: realCoreNum_ %lu", realCoreNum_);
+    OP_LOGI(context_, "middle data: realCoreNum %lu", realCoreNum_);
 }
 
 void BatchToSpaceNDTiling::ShowLargeCTilingData()
