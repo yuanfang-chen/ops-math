@@ -147,7 +147,7 @@ inline T BatchToSpaceNDTiling::AlignBlockElement(T elementCount)
 }
 
 template <typename T>
-static ge::AscendString ArrayToString(const T* v, size_t size)
+static std::string ArrayToString(const T* v, size_t size)
 {
     std::ostringstream oss;
     oss << "[";
@@ -158,7 +158,7 @@ static ge::AscendString ArrayToString(const T* v, size_t size)
         oss << v[size - 1];
     }
     oss << "]";
-    return ge::AscendString((oss.str()).c_str());
+    return oss.str();
 }
 
 void BatchToSpaceNDTiling::ShowBaseTilingData()
@@ -166,10 +166,10 @@ void BatchToSpaceNDTiling::ShowBaseTilingData()
     // 输入信息
     OP_LOGI(
         context_, "input: x_shape: %s, block_shape: %s, crops: %s, y_shape: %s",
-        ArrayToString(mergedInput_.inShape, mergedInput_.rank),
-        ArrayToString(mergedInput_.blockShape, mergedInput_.rank * 2),
-        ArrayToString(mergedInput_.crops, (mergedInput_.rank - 2) * 2),
-        ArrayToString(mergedInput_.outShape, mergedInput_.rank));
+        ArrayToString(mergedInput_.inShape, mergedInput_.rank).c_str(),
+        ArrayToString(mergedInput_.blockShape, mergedInput_.rank - 2).c_str(),
+        ArrayToString(*mergedInput_.crops, (mergedInput_.rank - 2) * 2).c_str(),
+        ArrayToString(mergedInput_.outShape, mergedInput_.rank).c_str());
     // soc 信息
     OP_LOGI(
         context_, "soc info: ubSize %lu, coreNum %u, cacheLineSize %lu, ubBlockSize %lu, simtMaxThreads %lu", ubSize_,
