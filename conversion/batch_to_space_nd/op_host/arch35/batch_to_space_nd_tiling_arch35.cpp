@@ -207,7 +207,7 @@ void BatchToSpaceNDTiling::ShowSIMTTilingData()
     OP_LOGI(
         context_, "tiling data: totalBlock %lu, mainCoreBlock %lu", tilingData->totalBlock, tilingData->mainCoreBlock);
     OP_LOGI(
-        context_, "\t: needCoreNum %u, mainCoreNum %u, blockSize: %u, tailBlockSize %u", tilingData->needCoreNum,
+        context_, "\t: needCoreNum %u, mainCoreNum %u, blockSize %u, tailBlockSize %u", tilingData->needCoreNum,
         tilingData->mainCoreNum, tilingData->blockSize, tilingData->tailBlockSize);
 }
 
