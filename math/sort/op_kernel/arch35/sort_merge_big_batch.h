@@ -300,7 +300,6 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyI
     // CeilAlign(actualElem, BLOCK_UB) elements. DataCopyPad only pads to
     // CeilAlign(actualElem, BLOCK_UB/sizeof(ValueType)) which may be smaller.
     // Pre-fill with Duplicate to cover the full aligned region, then overwrite valid data.
-    // This matches merge_sort_big_size.h::CopyInData pattern.
     if (actualElem != blockSortSize_) {
         uint32_t alignTile = Ops::Base::CeilAlign(actualElem, BLOCK_UB);
         Duplicate(xLocal, defaultValue, alignTile);
@@ -521,7 +520,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, isDescend>::CopyS
         LoadBlockToUbByOffset(tempLocal, srcAddr, chunkSize);
         mergeInQueue_.EnQue(tempLocal);
 
-        // [V] Copy UB->UB: mergeInQueue_ -> mergeOutQueue_, following merge_sort_big_size pattern
+        // [V] Copy UB->UB: mergeInQueue_ -> mergeOutQueue_
         tempLocal = mergeInQueue_.DeQue<ValueType>();
         LocalTensor<ValueType> outLocal = mergeOutQueue_.AllocTensor<ValueType>();
         Copy(outLocal, tempLocal, sortLen);
