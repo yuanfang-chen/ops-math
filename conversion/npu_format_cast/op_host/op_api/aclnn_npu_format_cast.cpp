@@ -170,10 +170,10 @@ static aclnnStatus ValidateWeightQuantMatmulParams(
     } else if (srcDtype == ge::DT_FLOAT) {
         OP_CHECK(
             additionalDtype == ge::DT_FLOAT16 || additionalDtype == ge::DT_BF16 ||
-                additionalDtype == ge::DT_FLOAT8_E4M3FN || additionalDtype == ge::DT_HIFLOAT8,
+                additionalDtype == ge::DT_FLOAT8_E4M3FN || additionalDtype == ge::DT_HIFLOAT8 || additionalDtype == ge::DT_UINT8,
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
-                "Only support additionalDtype is float16 or bfloat16 or float8_e4m3fn or hifloat8 when srcTensors's dtype is "
+                "Only support additionalDtype is float16 or bfloat16 or float8_e4m3fn or hifloat8 or uint8 when srcTensors's dtype is "
                 "float32, current additionalDtype: [%s].",
                 op::ToString(static_cast<op::DataType>(additionalDtype)).GetString()),
             return ACLNN_ERR_PARAM_INVALID);
@@ -285,14 +285,14 @@ static bool CheckFormatValid(DataType srcDtype, DataType dstDtype, op::Format sr
     } else {
         // WeightQuantBatchMatmul 拦截场景
         OP_CHECK(
-            (srcDtype == ge::DT_INT32 || srcDtype == ge::DT_FLOAT || srcDtype == ge::DT_FLOAT8_E4M3FN || srcDtype == ge::DT_HIFLOAT8) &&
+            (srcDtype == ge::DT_INT32 || srcDtype == ge::DT_FLOAT || srcDtype == ge::DT_FLOAT8_E4M3FN || srcDtype == ge::DT_HIFLOAT8 || srcDtype == ge::DT_UINT8) &&
                 srcFormat == op::Format::FORMAT_ND &&
                 (dstFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 || dstFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32 ||
                  dstFormat == op::Format::FORMAT_FRACTAL_NZ),
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
                 "Only support srcFormat is ND and dstFormat is FRACTAL_NZ_C0_16 or FRACTAL_NZ_C0_32 when srcDtype "
-                "equals int32 or float32 or float8_e4m3fn or hifloat8, which are [%s] "
+                "equals int32 or float32 or float8_e4m3fn or hifloat8 or uint8, which are [%s] "
                 "and [%s].",
                 op::ToString(srcFormat).GetString(), op::ToString(dstFormat).GetString()),
             return false);
