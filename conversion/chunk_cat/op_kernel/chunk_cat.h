@@ -277,6 +277,8 @@ private:
         } else {
             DataCopy(dstLocalT1_, srcLocal_, ubLoopInfo.currentUbRowFactor * GetAlign(ubLoopInfo.currentUbColFactor, UB_BLOCK_SIZE / sizeof(T2)));
         }
+        SetFlag<HardEvent::V_MTE3>(0);
+        WaitFlag<HardEvent::V_MTE3>(0);
         
     }
 
@@ -297,8 +299,8 @@ private:
         // DumpTensor(dstGlobal_[dstOffset], 1111, blockLen / sizeof(T2));
         // DumpTensor(dstGlobal_[dstOffset + 6 * outputCol_], 1111, blockLen / sizeof(T2));
         // // // printf("**********************************************************\n");
-        SetFlag<HardEvent::MTE3_V>(0);
-        WaitFlag<HardEvent::MTE3_V>(0);
+        SetFlag<HardEvent::MTE3_MTE2>(0);
+        WaitFlag<HardEvent::MTE3_MTE2>(0);
     }
 
     __aicore__ inline int64_t GetAlign(int64_t value, int64_t align)
