@@ -13,6 +13,7 @@
 #include "register/op_impl_registry.h"
 #include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_data.h"
 #include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_key.h"
+#include "batch_to_space_nd_tiling_dual_side_tiling.h"
 #include "platform/platform_ascendc.h"
 #include "op_host/util/platform_util.h"
 #include "op_host/util/math_util.h"
@@ -39,6 +40,8 @@ static constexpr uint32_t LARGE_C_MAX_BUFFER_SIZE = 64 * 1024U;
 // 小尾轴模板 常量
 // BUFFER分割数量
 static constexpr uint32_t SMALL_C_BUFFER_NUM = 2;
+// 输入输出各分一半
+static constexpr uint32_t SMALL_C_BUFFER_FACTOR = 2;
 
 // SIMT 常量
 static constexpr size_t MIN_RANK_FOR_SIMT = 6;
@@ -109,6 +112,8 @@ private:
         uint32_t maxUBElements, const std::vector<uint64_t>& ubFactorAlign, const std::vector<uint64_t>& leftAlign,
         const std::vector<uint64_t>& dimValue, B2SNDLargeCTilingData* tilingData);
     // SmallC
+    void SmallCSetInput(B2SNDSmallCTilingData* tilingData, size_t yAxisPerm[]);
+    void SmallCDoubleTiling(uint32_t inputElements, size_t yAxisPerm[], B2SNDSmallCTilingData* tilingData);
     // SIMT
 
     // 公共方法
@@ -198,6 +203,18 @@ void BatchToSpaceNDTiling::ShowLargeCTilingData()
 void BatchToSpaceNDTiling::ShowSmallCTilingData()
 {
     ShowBaseTilingData();
+    auto tilingData = context_->GetTilingData<B2SNDSmallCTilingData>();
+    OP_LOGI(
+        context_, "tiling data: oriInShape %s, croppedInShape %s, crops %s",
+        ArrayToString(tilingData->oriInShape, mergedInput_.rank + blockShapeDimNum_).c_str(),
+        ArrayToString(tilingData->croppedInShape, mergedInput_.rank + blockShapeDimNum_).c_str(),
+        ArrayToString(*tilingData->crops, blockShapeDimNum_ * 2).c_str());
+    OP_LOGI(
+        context_, "\t: coreNum %u, inUbAxis %u, outUbAxis %u, inUbFactor %u, outUbFactor %u", tilingData->coreNum,
+        tilingData->inUbAxis, tilingData->outUbAxis, tilingData->inUbFactor, tilingData->outUbFactor);
+    OP_LOGI(
+        context_, "\t: ubTotalCount %u, ubPerCount %u, ubTileSize %u", tilingData->ubTotalCount, tilingData->ubPerCount,
+        tilingData->ubTileSize);
 }
 
 void BatchToSpaceNDTiling::ShowSIMTTilingData()
@@ -541,11 +558,88 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
     return ge::GRAPH_SUCCESS;
 }
 
+void BatchToSpaceNDTiling::SmallCSetInput(B2SNDSmallCTilingData* tilingData, size_t yAxisPerm[])
+{
+    // 展开 x shape
+    size_t rank = blockShapeDimNum_ + mergedInput_.rank;
+    // batch
+    std::copy(mergedInput_.blockShape, mergedInput_.blockShape + blockShapeDimNum_, tilingData->oriInShape);
+    tilingData->oriInShape[blockShapeDimNum_] = mergedInput_.outShape[0];
+    // space + remain
+    std::copy(
+        mergedInput_.inShape + 1, mergedInput_.inShape + mergedInput_.rank,
+        tilingData->oriInShape + blockShapeDimNum_ + 1);
+
+    // 预crop
+    for (size_t i = 0; i < blockShapeDimNum_; ++i) {
+        uint64_t& bs = mergedInput_.blockShape[i];
+        uint64_t& x = mergedInput_.inShape[i + 1];
+        uint64_t yStart = mergedInput_.crops[i][0];
+        uint64_t yEnd = x * bs - mergedInput_.crops[i][1] - 1;
+        uint64_t xStart = yStart / bs; // 截取前的输出对应 x 的起始坐标
+        uint64_t xEnd = yEnd / bs;     // 截取前的输出对应 x 的结束坐标
+        // 截取后的 space
+        tilingData->croppedInShape[blockShapeDimNum_ + 1 + i] = xEnd + 1 - xStart;
+        if (xStart == xEnd) {
+            // 截取后的 block shape
+            tilingData->croppedInShape[i] = yEnd + 1 - yStart;
+        } else {
+            // 不截取 block shape
+            tilingData->croppedInShape[i] = bs;
+        }
+    }
+    // y batch
+    tilingData->croppedInShape[blockShapeDimNum_] = mergedInput_.outShape[0];
+    // remain
+    tilingData->croppedInShape[rank - 1] = mergedInput_.inShape[mergedInput_.rank - 1];
+
+    // 输出轴映射输入轴
+    // batch
+    yAxisPerm[0] = blockShapeDimNum_;
+    // remain
+    yAxisPerm[rank - 1] = rank - 1;
+    for (size_t i = 0; i < blockShapeDimNum_; ++i) {
+        // block shape
+        yAxisPerm[2 + i * 2] = i;
+        // space
+        yAxisPerm[1 + i * 2] = blockShapeDimNum_ + 1 + i;
+    }
+
+    // crops
+    std::copy(*mergedInput_.crops, (*mergedInput_.crops) + blockShapeDimNum_ * 2, *(tilingData->crops));
+}
+
 ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
 {
     // tiling key
     mode_ = TPL_MODE_SMALL_C;
     blockShapeDimNum_ = mergedInput_.rank - 2;
+
+    // tiling data
+    auto tilingData = context_->GetTilingData<B2SNDSmallCTilingData>();
+    // 处理输入数据
+    size_t yAxisPerm[MAX_EXPAND_RANK]{};
+    SmallCSetInput(tilingData, yAxisPerm);
+
+    // 可用UB大小
+    uint32_t validBufSize = ubSize_ / SMALL_C_BUFFER_NUM;
+    tilingData->ubTileSize = validBufSize / SMALL_C_BUFFER_FACTOR;
+    uint32_t inputElements = tilingData->ubTileSize / dSize_;
+
+    // 输入输出双切分
+    auto tiling = DualSideTiling(
+        context_, ubBlockElements_, tilingData->croppedInShape, yAxisPerm, blockShapeDimNum_ + mergedInput_.rank);
+    tiling.DoTiling(inputElements);
+    tilingData->inUbAxis = tiling.inAxis;
+    tilingData->inUbFactor = tiling.inFactor;
+    tilingData->outUbAxis = tiling.outAxis;
+    tilingData->outUbFactor = tiling.outFactor;
+    tilingData->ubTotalCount = tiling.totalCount;
+
+    // 分核
+    tilingData->ubPerCount = Ops::Base::CeilDiv(tilingData->ubTotalCount, static_cast<uint64_t>(coreNum_));
+    realCoreNum_ = Ops::Base::CeilDiv(tilingData->ubTotalCount, tilingData->ubPerCount);
+    tilingData->coreNum = realCoreNum_;
 
     // 打印 tiling data
     ShowSmallCTilingData();
