@@ -39,7 +39,7 @@ private:
     GlobalTensor<T1> sortOutValueGM_;
     GlobalTensor<uint32_t> sortOutIdxGM_;
 
-    TQue<QuePosition::VECIN, 1> topkResQueue_;
+    TQueBind<QuePosition::VECIN, QuePosition::VECOUT, 1> topkResQueue_;
 
     const TopKV2TilingDataSimd *tilingData_;
 
@@ -168,6 +168,9 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetValueR
     int64_t sortOutValueGMOffset = sortOutGmOffset;
     int64_t outValueGmOffset = outGmOffset;
     uint32_t tileDataSize = tileDataSize_;
+    // if (hasLastTile) {
+    //     PRINTF("hasLastTile is true\n");
+    // }
     for (uint32_t i = 0; i < dataCopyLoopTimes; i++) {
         LocalTensor<T1> topkResTensor = topkResQueue_.AllocTensor<T1>();
         if (hasLastTile &&  i == dataCopyLoopTimes - 1) {
@@ -175,25 +178,25 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetValueR
         }
         sortOutValueGMOffset += i * tileDataSize_;
         outValueGmOffset += i * tileDataSize_;
-        // PRINTF("GetTopKRes: dataCopyLoopTimes: %u, i: %u, outValueGmOffset: %d, sortOutValueGMOffset: %d, tileDataSize: %u\n",
-        //     dataCopyLoopTimes, i, outValueGmOffset, sortOutValueGMOffset, tileDataSize);
+
+        // PRINTF("GetTopKRes: dataCopyLoopTimes: %u, i: %u, outValueGmOffset: %d, sortOutValueGMOffset: %d, tileDataSize: %u, tileDataSize_: %u\n",
+        //     dataCopyLoopTimes, i, outValueGmOffset, sortOutValueGMOffset, tileDataSize, tileDataSize_);
         DataCopyPadExtParams<T1> padParams{ false, 0, 0, 0 };
         DataCopyExtParams dataCopyParam;
         dataCopyParam.blockCount = 1;
         dataCopyParam.blockLen = tileDataSize * sizeof(T1);
         dataCopyParam.srcStride = 0;
         dataCopyParam.dstStride = 0;
-        // Copy value Data from GM to UB
         DataCopyPad(topkResTensor, sortOutValueGM_[sortOutValueGMOffset], dataCopyParam, padParams);
+        // for (size_t j = 0; j < 5; j++)
+        // {
+        //     PRINTF("GetTopKRes: topkResTensor %d : %d\n", j, topkResTensor.GetValue(j));
+        // }
         topkResQueue_.EnQue(topkResTensor);
         topkResTensor = topkResQueue_.DeQue<T1>();
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_S));
-        SetFlag<HardEvent::MTE2_S>(eventId);
-        WaitFlag<HardEvent::MTE2_S>(eventId);
-        // Copy value Data from UB to GM
         DataCopyPad(this->outValueGm_[outValueGmOffset], topkResTensor, dataCopyParam);
         topkResQueue_.FreeTensor(topkResTensor);
-    }   
+    }
 }
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
@@ -222,11 +225,9 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetIndexR
         dataCopyParam.blockLen = tileDataSize * sizeof(T2);
         dataCopyParam.srcStride = 0;
         dataCopyParam.dstStride = 0;
-        // Copy value Data from GM to UB
         DataCopyPad(topkResTensor, sortOutIdxTmpGM_[sortOutIdxGMOffset], dataCopyParam, padParams);
         topkResQueue_.EnQue(topkResTensor);
         topkResTensor = topkResQueue_.DeQue<T2>();
-        // Copy value Data from UB to GM
         DataCopyPad(outIdxTmpGm_[outIdxTmpGmOffset], topkResTensor, dataCopyParam);
         topkResQueue_.FreeTensor(topkResTensor);
     }
@@ -243,9 +244,6 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetTopKRe
     // 当前block处理的tile数
     uint32_t dataCopyLoopTimes =
         (tailTileNum_ > 0 && this->blockIdx_ < tailTileNum_) ? blockTileNum_ + 1 : blockTileNum_;
-    // PRINTF("GetTopKRes begin:+++++++++\n");
-    // PRINTF("GetTopKRes: sortLoopRound: %u, tailTileNum_: %u, this->blockIdx_: %u, blockTileNum_: %u, this->unsortedDimParallel_: %u\n",
-    //    sortLoopRound, tailTileNum_, this->blockIdx_, blockTileNum_, this->unsortedDimParallel_);
     // 判断当前block是否有尾块需要处理
     bool hasLastTile = false;
     if (blockTileNum_ > 0 && this->blockIdx_ == this->realCoreNum_ - 1) {
@@ -266,11 +264,6 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetTopKRe
     int64_t outGmOffset = sortLoopRound * this->unsortedDimParallel_ * topKRealValue_ + blockStartIdx * tileDataSize_;
     // sortOutGM地址偏移量
     int64_t sortOutGmOffset = blockStartIdx * tileDataSize_;
-    // if (hasLastTile) {
-    //     PRINTF("hasLastTile is true\n");
-    // }
-    // PRINTF("GetTopKRes: dataCopyLoopTimes: %u, blockStartIdx: %d, outGmOffset: %d, sortOutGmOffset: %d, tileDataSize_: %u\n",
-    //    dataCopyLoopTimes, blockStartIdx, outGmOffset, sortOutGmOffset, tileDataSize_);
     // 超大排序轴场景下，unsortedDimParallel_一般等于1
     for (uint32_t i = 0; i < this->unsortedDimParallel_; i++) {
         outGmOffset += i * topKRealValue_;
