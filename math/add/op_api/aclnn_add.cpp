@@ -285,6 +285,7 @@ static aclnnStatus CheckParams(
     // 4. 检查双输入是否能broadcast
     CHECK_RET(CheckShape(self, other, y), ACLNN_ERR_PARAM_INVALID);
     
+    OP_LOGD("self format: %d, other format: %d", static_cast<int>(self->GetStorageFormat()), static_cast<int>(other->GetStorageFormat()));
     if (self->GetStorageFormat() != Format::FORMAT_ND || other->GetStorageFormat() != Format::FORMAT_ND) {
         OP_LOGW("Only support ND format for add/inplaceAdd operator.");
     }
