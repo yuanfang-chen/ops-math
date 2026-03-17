@@ -19,6 +19,7 @@ See LICENSE in the root of the software repository for the full text of the Lice
 #include "op_host/tiling_util.h"
 #include "grouped_bias_add_grad_RA_tiling_arch35.h"
 #include "math/grouped_bias_add_grad/op_kernel/arch35/grouped_bias_add_grad_tilingkey.h"
+#include "op_common/atvoss/reduce/reduce_tiling.h"
 namespace optiling {
 using namespace Ops::Math::OpTiling;
 
@@ -440,7 +441,9 @@ uint64_t GroupedBiasAddGradTilingArch35::GetTilingKey() const
     uint32_t templateNum = static_cast<uint32_t>(tilingMode_);
     // GroupIdxDtype: 0 = int32, 1 = int64
     uint32_t groupIdxDtypeVal = (groupIdxDtype_ == ge::DT_INT64) ? 1 : 0;
-    uint64_t tilingKey = GET_TPL_TILING_KEY(0, 0, 0, templateNum, groupIdxDtypeVal);
+    uint64_t tilingKey;
+    Ops::Base::ReduceTilingKey reduceTiling;
+    GEN_REDUCE_TILING_KEY(tilingKey, reduceTiling, templateNum, groupIdxDtypeVal);
     return tilingKey;
 }
 
