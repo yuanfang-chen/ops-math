@@ -4,16 +4,18 @@
     {
       "bin_filename": "ChunkCat_fp16_fp16",
       "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "float16",
-          "format": "ND",
-          "paramType": "dynamic",
-          "shape": [
-            -2
-          ]
-        }
+        [
+          {
+            "name": "x",
+            "index": 0,
+            "dtype": "float16",
+            "format": "ND",
+            "paramType": "dynamic",
+            "shape": [
+              -2
+            ]
+          }
+        ]
       ],
       "outputs": [
         {
@@ -43,16 +45,18 @@
     {
       "bin_filename": "ChunkCat_fp16_bf16",
       "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "float16",
-          "format": "ND",
-          "paramType": "dynamic",
-          "shape": [
-            -2
-          ]
-        }
+        [
+          {
+            "name": "x",
+            "index": 0,
+            "dtype": "float16",
+            "format": "ND",
+            "paramType": "dynamic",
+            "shape": [
+              -2
+            ]
+          }
+        ]
       ],
       "outputs": [
         {
@@ -82,16 +86,18 @@
     {
       "bin_filename": "ChunkCat_fp16_fp32",
       "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "float16",
-          "format": "ND",
-          "paramType": "dynamic",
-          "shape": [
-            -2
-          ]
-        }
+        [
+          {
+            "name": "x",
+            "index": 0,
+            "dtype": "float16",
+            "format": "ND",
+            "paramType": "dynamic",
+            "shape": [
+              -2
+            ]
+          }
+        ]
       ],
       "outputs": [
         {
@@ -121,16 +127,18 @@
     {
       "bin_filename": "ChunkCat_bf16_fp16",
       "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "bfloat16",
-          "format": "ND",
-          "paramType": "dynamic",
-          "shape": [
-            -2
-          ]
-        }
+        [
+          {
+            "name": "x",
+            "index": 0,
+            "dtype": "bfloat16",
+            "format": "ND",
+            "paramType": "dynamic",
+            "shape": [
+              -2
+            ]
+          }
+        ]
       ],
       "outputs": [
         {
@@ -160,16 +168,18 @@
     {
       "bin_filename": "ChunkCat_bf16_bf16",
       "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "bfloat16",
-          "format": "ND",
-          "paramType": "dynamic",
-          "shape": [
-            -2
-          ]
-        }
+        [
+          {
+            "name": "x",
+            "index": 0,
+            "dtype": "bfloat16",
+            "format": "ND",
+            "paramType": "dynamic",
+            "shape": [
+              -2
+            ]
+          }
+        ]
       ],
       "outputs": [
         {
@@ -199,16 +209,18 @@
     {
       "bin_filename": "ChunkCat_bf16_fp32",
       "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "bfloat16",
-          "format": "ND",
-          "paramType": "dynamic",
-          "shape": [
-            -2
-          ]
-        }
+        [
+          {
+            "name": "x",
+            "index": 0,
+            "dtype": "bfloat16",
+            "format": "ND",
+            "paramType": "dynamic",
+            "shape": [
+              -2
+            ]
+          }
+        ]
       ],
       "outputs": [
         {
@@ -238,16 +250,18 @@
     {
       "bin_filename": "ChunkCat_fp32_fp32",
       "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "float32",
-          "format": "ND",
-          "paramType": "dynamic",
-          "shape": [
-            -2
-          ]
-        }
+        [
+          {
+            "name": "x",
+            "index": 0,
+            "dtype": "float32",
+            "format": "ND",
+            "paramType": "dynamic",
+            "shape": [
+              -2
+            ]
+          }
+        ]
       ],
       "outputs": [
         {
