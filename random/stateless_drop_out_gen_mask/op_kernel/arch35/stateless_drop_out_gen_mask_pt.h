@@ -103,6 +103,7 @@ __aicore__ inline void StatelessDropOutGenMaskPt<T>::Init(
     } else if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
         prob_ = AscendC::ToFloat(currProb);
     }
+    printf("the prob value is: %f", prob_);
 }
 
 template <typename T>
@@ -175,6 +176,10 @@ __aicore__ inline void StatelessDropOutGenMaskPt<T>::Compute(uint32_t loopIdx, u
 template <typename T>
 __aicore__ inline void StatelessDropOutGenMaskPt<T>::Process()
 {
+    if (GetBlockIdx() >= this->blockNum_) {
+        return;
+    }
+
     auto groupCnt = Ops::Base::CeilDiv(blockOffset_, RESULT_ELEMENT_CNT);
     Skip(groupCnt);
 

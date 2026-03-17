@@ -90,12 +90,15 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
          // get input value of seed & offset.
         gert::Shape inputSeed_;
         gert::Shape inputOffset_;
+        gert::Shape inputProb_;
         OP_CHECK_IF(ExtractTensorValue(ctx, IN_SEED_IDX, inputSeed_) != ge::GRAPH_SUCCESS,
             OP_LOGE(ctx->GetNodeName(), "get const shape of seed failed"), return ge::GRAPH_FAILED);
         OP_CHECK_IF(ExtractTensorValue(ctx, IN_OFFSET_IDX, inputOffset_) != ge::GRAPH_SUCCESS,
             OP_LOGE(ctx->GetNodeName(), "get const shape of offset failed"), return ge::GRAPH_FAILED);
-        OP_LOGD(ctx->GetNodeName(), "const seed = %s, const offset = %s.", Ops::Base::ToString(inputSeed_).c_str(),
-            Ops::Base::ToString(inputOffset_).c_str());
+        OP_CHECK_IF(ExtractTensorValue(ctx, IN_PROB_IDX, inputProb_) != ge::GRAPH_SUCCESS,
+            OP_LOGE(ctx->GetNodeName(), "get const shape of prob failed"), return ge::GRAPH_FAILED);
+        OP_LOGD(ctx->GetNodeName(), "const seed = %s, const offset = %s, const prob = %s.", Ops::Base::ToString(inputSeed_).c_str(),
+            Ops::Base::ToString(inputOffset_).c_str(), Ops::Base::ToString(inputProb_).c_str());
         int64_t keyTemp = static_cast<int64_t>(inputSeed_[0]);
         std::vector<int64_t> counterTemp;
         if (offsetTensorSize == 1) {
@@ -114,15 +117,15 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
     
 
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
-        // auto outDesc = ctx->GetOutputDesc(0);
-        // OP_CHECK_NULL_WITH_CONTEXT(ctx, outDesc);
-        // bufNum = sizeof(uint32_t) + sizeof(float) * BUFFER_NUM + sizeof(uint8_t) * BUFFER_NUM;
-        // return ge::GRAPH_SUCCESS;
-        auto shapeDesc = ctx->GetRequiredInputDesc(IN_SHAPE_IDX);
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, shapeDesc);
-        auto inputDtype_ = shapeDesc->GetDataType();
-        bufNum = inputDtype_ * BUFFER_NUM * EXIST_NODE_NUM;
+        auto outDesc = ctx->GetOutputDesc(0);
+        OP_CHECK_NULL_WITH_CONTEXT(ctx, outDesc);
+        bufNum = sizeof(uint32_t) + sizeof(float) * BUFFER_NUM + sizeof(float) * BUFFER_NUM;
         return ge::GRAPH_SUCCESS;
+        // auto shapeDesc = ctx->GetRequiredInputDesc(IN_SHAPE_IDX);
+        // OP_CHECK_NULL_WITH_CONTEXT(ctx, shapeDesc);
+        // auto inputDtype_ = shapeDesc->GetDataType();
+        // bufNum = inputDtype_ * BUFFER_NUM * EXIST_NODE_NUM;
+        // return ge::GRAPH_SUCCESS;
     };
 
     config.coreAlignSize = CORE_ALIGN_SIZE;
