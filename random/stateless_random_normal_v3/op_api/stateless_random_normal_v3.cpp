@@ -72,8 +72,6 @@ const aclTensor* StatelessRandomNormalV3(
 
     if (IsAiCoreSupport(outTensor->GetDataType())) {
         return StatelessRandomNormalV3AiCore(result, shapeTensor, keyTensor, counterTensor, alg, mean, stdev, outTensor, executor);
-    } else {
-        return StatelessRandomNormalV3AiCpu(result, shapeTensor, keyTensor, counterTensor, alg, mean, stdev, outTensor, executor);
     }
 }
 } // namespace l0op
