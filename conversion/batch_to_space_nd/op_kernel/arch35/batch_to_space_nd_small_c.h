@@ -269,7 +269,7 @@ public:
         uint8_t outUbAxis = outUbAxis_;
         uint16_t hasBsAxis[BLOCK_DIM_NUM];
         uint16_t noBsAxis[BLOCK_DIM_NUM];
-        uint8_t outdexMap[SHAPE_DIM_NUM];
+        uint8_t outdexMap[MAX_DIMS_NUM];
         uint64_t offsets[BLOCK_DIM_NUM];
         uint64_t outStrides[SHAPE_DIM_NUM];
         uint64_t tiledOutShape[SHAPE_DIM_NUM];
@@ -283,9 +283,16 @@ public:
             tiledOutShape[i] = tiledOutShape_[i];
             tiledInStride[i] = tiledInShapeSize;
             tiledInShapeSize *= tiledInShape_[i];
+        }
+
+        for (uint8_t i = 0; i < MAX_DIMS_NUM; ++i) {
             outdexMap[i] = outdexMap_[i];
         }
-        for (uint8_t i = OFFSET_UPATE_STRIDE; i < SHAPE_DIM_NUM; i += OFFSET_UPATE_STRIDE) {
+
+        uint16_t blockDimNum = static_cast<uint16_t>(BLOCK_DIM_NUM);
+        uint16_t shapeDimNum = static_cast<uint16_t>(SHAPE_DIM_NUM);
+
+        for (uint16_t i = OFFSET_UPATE_STRIDE; i < shapeDimNum; i += OFFSET_UPATE_STRIDE) {
             if (outdexMap[i] == inUbAxis || outdexMap[i] == outUbAxis) {
                 hasBsAxis[i] = 1;
                 noBsAxis[i] = 0;
@@ -309,10 +316,10 @@ public:
             MicroAPI::UnalignReg uReg;
             MicroAPI::MaskReg mask;
             MicroAPI::MaskReg offsetMask;
-            for (uint16_t i = 0; i < BLOCK_DIM_NUM; ++i) {
+            for (uint16_t i = 0; i < blockDimNum; ++i) {
                 MicroAPI::Duplicate(offsetReg[i], offsets[i]);
             }
-            for (uint16_t i = 0; i < SHAPE_DIM_NUM; ++i) {
+            for (uint16_t i = 0; i < shapeDimNum; ++i) {
                 MicroAPI::Duplicate(outStrideReg[i], outStrides[i]);
             }
 
@@ -320,7 +327,7 @@ public:
                 MicroAPI::Arange(tmpIdxReg, loopIdx * vlSize);
                 idxReg = (MicroAPI::RegTensor<IdxType_>&)tmpIdxReg;
                 mask = MicroAPI::UpdateMask<IdxType_>(tiledProcessSize);
-                for (uint16_t i = 0; i < SHAPE_DIM_NUM; ++i) {
+                for (uint16_t i = 0; i < shapeDimNum; ++i) {
                     outIdxReg[i] = idxReg;
                     for (uint16_t j = 0; j < i; ++j) {
                         // outIndex = index % front stride
@@ -331,32 +338,35 @@ public:
                     // outIndex = index / last stride
                     MicroAPI::Div(outIdxReg[i], outIdxReg[i], outStrideReg[i], mask);
                 }
-                for (uint16_t i = OFFSET_UPATE_STRIDE; i < SHAPE_DIM_NUM; i += OFFSET_UPATE_STRIDE) {
+                for (uint16_t i = 0; i < shapeDimNum; ++i) {
                     // bs is ub axis
-                    for (uint16_t j = 0; j < hasBsAxis[j]; ++j) {
-                        MicroAPI::Compares(offsetMask, outIdxReg[i - 1], 0, mask);
+                    uint16_t index = (i + 1) * MAX_CROP_DIM_NUM;
+                    uint16_t cond = hasBsAxis[index];
+                    for (uint16_t j = 0; j < cond; ++j) {
+                        MicroAPI::Compares(offsetMask, outIdxReg[index - 1], 0, mask);
                     }
 
                     // bs is not ub axis
-                    for (uint16_t j = 0; j < noBsAxis[j]; ++j) {
+                    cond = noBsAxis[index];
+                    for (uint16_t j = 0; j < cond; ++j) {
                         offsetMask = mask;
                     }
 
                     // bs = (bs + offset) % shape size
-                    MicroAPI::Add(outStrideReg[TMP_BS_REG], outIdxReg[i], offsetReg[i / MAX_CROP_DIM_NUM - 1], offsetMask);
-                    MicroAPI::Duplicate(outStrideReg[TMP_SIZE_REG], tiledOutShape[i]);
+                    MicroAPI::Add(outStrideReg[TMP_BS_REG], outIdxReg[index], offsetReg[i], offsetMask);
+                    MicroAPI::Duplicate(outStrideReg[TMP_SIZE_REG], tiledOutShape[index]);
                     MicroAPI::Div(tmpCalReg, outStrideReg[TMP_BS_REG], outStrideReg[TMP_SIZE_REG], offsetMask);
                     MicroAPI::Mul(tmpCalReg, outStrideReg[TMP_SIZE_REG], tmpCalReg, offsetMask);
-                    MicroAPI::Sub(outIdxReg[i], outStrideReg[TMP_BS_REG], tmpCalReg, offsetMask);
+                    MicroAPI::Sub(outIdxReg[index], outStrideReg[TMP_BS_REG], tmpCalReg, offsetMask);
 
                     // n/h/l = n/h/l + (bs + offset) / e
                     MicroAPI::Div(outStrideReg[TMP_BS_REG], outStrideReg[TMP_BS_REG], outStrideReg[TMP_SIZE_REG], offsetMask);
-                    MicroAPI::Add(outIdxReg[i - 1], outIdxReg[i - 1], outStrideReg[TMP_BS_REG], offsetMask);
+                    MicroAPI::Add(outIdxReg[index - 1], outIdxReg[index - 1], outStrideReg[TMP_BS_REG], offsetMask);
                 }
 
                 // outAddr = i.N * s.N + ... + n.C
                 MicroAPI::Duplicate(idxReg, 0);
-                for (uint16_t i = 0; i < SHAPE_DIM_NUM; ++i) {
+                for (uint16_t i = 0; i < shapeDimNum; ++i) {
                     MicroAPI::Muls(tmpCalReg, outIdxReg[i], tiledInStride[outdexMap[i]], mask);
                     MicroAPI::Add(idxReg, idxReg, tmpCalReg, mask);
                 }
