@@ -171,6 +171,7 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
 {
     // 是否有尾行处理，如果有尾行处理，多循环一次（可以迁移到Tiling侧计算）
     int32_t loopCount = tailBatchNum_ == 0 ? this->sortLoopTimes_ : this->sortLoopTimes_ + 1;
+    return;
     for(int32_t i = 0; i < loopCount; i++) {
         ProcessSingleTopK(i);
     }
