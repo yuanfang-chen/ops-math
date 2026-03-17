@@ -62,6 +62,10 @@ struct AsStridedSimtTilingData {
     uint32_t outSizeStride[TILING_ARRAY_LEN] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}; // 输出shape每维相邻元素步长
 };
 
+struct AsStridedEmptyTilingData {
+    uint32_t blockNum{0};
+};
+
 struct AsStridedZeroStrideTilingData {
     uint32_t blockNum{0};
     uint32_t ubSizePlatForm{0};

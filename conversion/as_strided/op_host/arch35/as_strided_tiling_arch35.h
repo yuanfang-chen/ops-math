@@ -63,6 +63,7 @@ private:
     AsStridedSimtTilingData* simtTilingData_{nullptr};
     AsStridedZeroStrideTilingData* zeroStrideTilingData_{nullptr};
     AsStridedWithGatherTilingData* gatherTilingData_{nullptr};
+    AsStridedEmptyTilingData* emptyTilingData_{nullptr};
 };
 
 } // namespace optiling

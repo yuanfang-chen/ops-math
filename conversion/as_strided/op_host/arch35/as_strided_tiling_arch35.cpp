@@ -1247,6 +1247,11 @@ ge::graphStatus AsStridedTilingClass::TilingForAsStridedOfAsc(gert::TilingContex
     if (runInfo.outputSize.GetShapeSize() == 0) {
         context->SetBlockDim(1);
         context->SetTilingKey(EMPTY_TENSOR_KEY);
+        emptyTilingData_ = context->GetTilingData<AsStridedEmptyTilingData>();
+        size_t usrSize = 0;
+        size_t sysWorkspaceSize = 16 * 1024 * 1024;
+        size_t* currentWorkspace = context->GetWorkspaceSizes(1);
+        currentWorkspace[0] = usrSize + sysWorkspaceSize;
         OP_LOGI(context, "Output is an empty tensor, return.");
         return ge::GRAPH_SUCCESS;
     }
