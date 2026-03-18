@@ -22,17 +22,18 @@
 #include "platform/platform_ascendc.h"
 
 namespace optiling {
-constexpr uint64_t BLOCK_SIZE = 32;
-constexpr uint64_t TRANS_BLOCK = 16;
-constexpr uint64_t NO_TRANS_KEY = 1000000;
-constexpr uint64_t TYPE_KEY = 10;
-constexpr uint64_t LIMIT_H = 128;
-constexpr uint64_t LIMIT_W = 128;
-constexpr uint64_t BUFFER_NUM = 4;
-constexpr uint64_t COPY_KEY = 1;
-constexpr uint64_t PERM_KEY = 100;
 
 BEGIN_TILING_DATA_DEF(ChunkCatTilingData)
+  TILING_DATA_FIELD_DEF(bool, isAllAlign);
+  TILING_DATA_FIELD_DEF(bool, isHalfAlign);
+  TILING_DATA_FIELD_DEF(uint32_t, inputNum);
+  TILING_DATA_FIELD_DEF(uint32_t, inUbSize);
+  TILING_DATA_FIELD_DEF(uint32_t, outUbSize);
+  TILING_DATA_FIELD_DEF(uint32_t, blockRowNum);
+  TILING_DATA_FIELD_DEF(uint32_t, blockColNum);
+
+  TILING_DATA_FIELD_DEF(uint32_t, ubRowFactor);
+  TILING_DATA_FIELD_DEF(uint32_t, ubColFactor);
   TILING_DATA_FIELD_DEF(int64_t, dim);
   TILING_DATA_FIELD_DEF(int64_t, numChunk);
   TILING_DATA_FIELD_DEF(int64_t, outputRow);
@@ -41,15 +42,6 @@ BEGIN_TILING_DATA_DEF(ChunkCatTilingData)
   TILING_DATA_FIELD_DEF(int64_t, blockColFactor);
   TILING_DATA_FIELD_DEF(int64_t, tailBlockRowFactor);
   TILING_DATA_FIELD_DEF(int64_t, tailBlockColFactor);
-  TILING_DATA_FIELD_DEF(int64_t, ubRowFactor);
-  TILING_DATA_FIELD_DEF(int64_t, ubColFactor);
-
-  TILING_DATA_FIELD_DEF(int64_t, inputNum);
-  TILING_DATA_FIELD_DEF(int64_t, inUbSize);
-  TILING_DATA_FIELD_DEF(int64_t, outUbSize);
-  TILING_DATA_FIELD_DEF(int64_t, blockRowNum);
-  TILING_DATA_FIELD_DEF(int64_t, blockColNum);
-  TILING_DATA_FIELD_DEF(bool, isAllAlign);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(ChunkCat, ChunkCatTilingData);

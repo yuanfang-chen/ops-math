@@ -19,10 +19,10 @@
 #include <iostream>
 
 namespace optiling {
-const uint32_t UB_BLOCK_SIZE = 32;
-const uint32_t ROW_LIMIT = 256;
-const uint32_t COL_LIMIT = 160;
-const uint32_t COL_LIMIT_CAST = 96;
+constexpr uint32_t UB_BLOCK_SIZE = 32;
+constexpr uint32_t TRANS_BLOCK = 16;
+constexpr uint32_t RESERVE_UB = 256;
+constexpr uint32_t HALF = 2;
 
 static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
 {
@@ -50,14 +50,14 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
     uint32_t dstDtypeSize = ge::GetSizeByDataType(outputDataType);
     uint32_t srcEleUbBlock = UB_BLOCK_SIZE / srcDtypeSize;
     // uint32_t dstEleUbBlock = UB_BLOCK_SIZE / dstDtypeSize;
-    int64_t inUbSize = 0;
-    int64_t outUbSize = 0;
+    uint32_t inUbSize = 0;
+    uint32_t outUbSize = 0;
     if (srcDtypeSize != dstDtypeSize) {
-        inUbSize = 256 * 128 * 2;
-        outUbSize = ubSize + 256 - inUbSize;
+        inUbSize = (ubSize + RESERVE_UB) / 3;
+        outUbSize = ubSize - inUbSize;
     } else {
-        inUbSize = 256 * 192 * 2;
-        outUbSize = ubSize + 256 - inUbSize;
+        inUbSize = (ubSize + RESERVE_UB) / 2;
+        outUbSize = ubSize - inUbSize;
     }
 
     // chunk pad
@@ -68,6 +68,7 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
     int64_t outputRow = 0;
     int64_t outputCol = 0;
     bool isAllAlign = true;
+    bool isHalfAlign = true;
     for (uint32_t i = 0; i < inputNum; i++) {
         auto inputTensorShapePtr = context->GetDynamicInputShape(0, i);
         gert::Shape inputTensorShape = inputTensorShapePtr->GetStorageShape();
@@ -91,40 +92,50 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
         }
         if (dim1Size % srcEleUbBlock != 0) {
             isAllAlign = false;
+        } else if (dim1Size % (srcEleUbBlock / 2) != 0) {
+            isHalfAlign = false;
         }
         outputCol += dim1Size;
     }
 
-    int64_t blockRowNum = 0;
-    int64_t blockColNum = 0;
+    uint32_t blockRowNum = 0;
+    uint32_t blockColNum = 0;
     int64_t blockRowFactor = 0;
     int64_t blockColFactor = 0;
     int64_t tailBlockRowFactor = 0;
     int64_t tailBlockColFactor = 0;
-    int64_t ubColFactor = 0;
-    int64_t ubRowFactor = 0;
-    std::cout << "coreNum: " << coreNum << std::endl;
+    uint32_t ubColFactor = 0;
+    uint32_t ubRowFactor = 0;
 
+    // 分块
     if (isAllAlign) {
-        // 分块
-        int colLimit = (inUbSize / srcDtypeSize);
-        
+        // 列切
+        uint32_t colLimit = inUbSize / srcDtypeSize;
         int64_t ubColLoop = (outputCol + colLimit - 1) / colLimit ;
         ubColFactor = (outputCol + ubColLoop - 1) / ubColLoop;
         ubColFactor = (ubColFactor + srcEleUbBlock - 1) / srcEleUbBlock * srcEleUbBlock;
-        // ubRowFactor = ubColLoop == 1 ? (inUbSize / srcDtypeSize) / ubColFactor : 1;
-        int64_t rowLimit = ubColLoop == 1 ? colLimit / ubColFactor : 1;
-        // rowLimit *= numChunk;
+        ubColFactor = ubColFactor > colLimit ? colLimit : ubColFactor;
+        // 行切
+        uint32_t rowLimit = ubColLoop == 1 ? colLimit / ubColFactor : 1;
         int64_t ubRowLoop = (outputRow + rowLimit - 1) / rowLimit ;
         ubRowFactor = (outputRow + ubRowLoop - 1) / ubRowLoop;
+
+        std::cout << "rowLimit: " << rowLimit << std::endl;
+        std::cout << "colLimit: " << colLimit << std::endl;
     } else {
-        // 分块
-        int64_t ubRowLoop = (outputRow + ROW_LIMIT - 1) / ROW_LIMIT;
+        // 行切
+        uint32_t rowLimit = isHalfAlign ? TRANS_BLOCK * HALF: TRANS_BLOCK * srcEleUbBlock;
+        int64_t ubRowLoop = (outputRow + rowLimit - 1) / rowLimit;
         ubRowFactor = (outputRow + ubRowLoop - 1) / ubRowLoop;
-        int64_t colLimit = srcDtypeSize == dstDtypeSize ? COL_LIMIT : COL_LIMIT_CAST;
+        // 列切
+        uint32_t colLimit = inUbSize / rowLimit / srcDtypeSize - 2 * srcEleUbBlock;
         int64_t ubColLoop = (outputCol + colLimit - 1) / colLimit;
         ubColFactor = (outputCol + ubColLoop - 1) / ubColLoop;
         ubColFactor = (ubColFactor + srcEleUbBlock - 1) / srcEleUbBlock * srcEleUbBlock;
+        ubColFactor = ubColFactor > colLimit ? colLimit : ubColFactor;
+
+        std::cout << "rowLimit: " << rowLimit << std::endl;
+        std::cout << "colLimit: " << colLimit << std::endl;
     }
 
     // 分核
@@ -141,12 +152,10 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
     blockColNum = (outputCol + blockColFactor - 1) / blockColFactor;
     tailBlockColFactor = outputCol - blockColFactor * (blockColNum - 1);
     tailBlockColFactor = tailBlockColFactor == 0 ? blockColFactor : tailBlockColFactor;
-    coreNum = blockRowNum * blockColNum;
+    int32_t usedCoreNum = blockRowNum * blockColNum;
 
     std::cout << "blockRowNum: " << blockRowNum << std::endl;
     std::cout << "blockColNum: " << blockColNum << std::endl;
-
-    
 
     std::cout << "dim: " << dim << std::endl;
     std::cout << "numChunk: " << numChunk << std::endl;
@@ -162,6 +171,7 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
     std::cout << "inUbSize: " << inUbSize << std::endl;
     std::cout << "outUbSize: " << outUbSize << std::endl;
     std::cout << "isAllAlign: " << isAllAlign << std::endl;
+    std::cout << "isHalfAlign: " << isHalfAlign << std::endl;
 
     ChunkCatTilingData tiling;
     tiling.set_dim(dim);
@@ -180,10 +190,11 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
     tiling.set_blockRowNum(blockRowNum);
     tiling.set_blockColNum(blockColNum);
     tiling.set_isAllAlign(isAllAlign);
+    tiling.set_isHalfAlign(isHalfAlign);
 
     size_t* workspaceSize = context->GetWorkspaceSizes(1);
     *workspaceSize = sysWorkspaceSize;
-    context->SetBlockDim(coreNum);
+    context->SetBlockDim(usedCoreNum);
     tiling.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
 
