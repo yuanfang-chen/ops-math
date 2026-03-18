@@ -37,7 +37,7 @@ static ge::graphStatus TilingGetCompileInfo(
     compileInfo->ubSize = static_cast<int64_t>(ubSize);
     OP_CHECK_IF((compileInfo->ubSize <= 0L), OP_LOGE(context, "fail to get ub size."), return ge::GRAPH_FAILED);
 
-    compileInfo->clSize = GetCacheLineSize(context) / 2;
+    compileInfo->clSize = CACHELINE_DEFINE;
     OP_CHECK_IF((compileInfo->clSize <= 0U), OP_LOGE(context, "fail to get cache line size."), return ge::GRAPH_FAILED);
 
     compileInfo->blockSize = GetUbBlockSize(context);

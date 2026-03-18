@@ -35,7 +35,7 @@ public:
         coreNum_ = compileInfo->coreNum;
         ubSize_ = compileInfo->ubSize;
         cacheLineSize_ = compileInfo->clSize; // 从平台获取的cacheLineSize
-        blockSzie_ = compileInfo->blockSize;  // 32B
+        blockSize_ = compileInfo->blockSize;  // 32B
     }
 
     void Reset(gert::TilingContext* context) override
@@ -87,7 +87,6 @@ private:
     int64_t dimG_ = 0;  // group count (from group_idx shape)
     int64_t dimGB_ = 0; // grad_y dim0 (batch * group)
     int64_t dimH_ = 0;  // H dimension
-    int64_t dimC_ = 0;  // C dimension (for 3D case)
 
     // Data types
     ge::DataType gradYDtype_ = ge::DT_FLOAT;
@@ -100,7 +99,7 @@ private:
     uint32_t coreNum_;
     uint64_t ubSize_;
     int64_t cacheLineSize_;
-    int64_t blockSzie_;
+    int64_t blockSize_;
 
     // Tiling mode
     GroupedBiasAddGradTilingModeArch35 tilingMode_ = GroupedBiasAddGradTilingModeArch35::CUT_H_MODE;

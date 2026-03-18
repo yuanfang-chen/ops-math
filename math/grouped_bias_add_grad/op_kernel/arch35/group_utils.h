@@ -26,11 +26,18 @@ constexpr static int64_t CONST1 = 1;
 constexpr static int64_t CONST2 = 2;                                                                                                                  
 constexpr static int64_t CONST4 = 4;                                                                                                                  
 constexpr static int64_t CONST_SIXTY_THREE = 63;
+constexpr static uint64_t ALIGN_BYTE= 32;
 
 template <typename T>
 __aicore__ inline T CeilAlign(T a, T b)
 {
     return (a + b - 1) / b * b;
+}
+
+template <typename T>
+__aicore__ inline T FloorAlign(T a, T b)
+{
+    return a / b * b;
 }
 
 template <typename T>
@@ -58,7 +65,7 @@ __aicore__ inline void FindProcessedHLen(int64_t maxPerHLen, int64_t usedUbSize,
                 hMainLen： 主循环处理的h长度
                 hTailLen： 最后一次需要处理的h长度
 */
-    int64_t perMaxH = usedUbSize / sizeof(PromoteDataT) / g;
+    int64_t perMaxH = FloorAlign(usedUbSize / sizeof(PromoteDataT) / g, ALIGN_BYTE / sizeof(PromoteDataT));
     if (maxPerHLen < perMaxH) {
         perMaxH = maxPerHLen;
     }
