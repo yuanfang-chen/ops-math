@@ -54,7 +54,7 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     // 获取ubsize coreNum
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    coreNum = ascendcPlatform.GetCoreNum();
+    coreNum = ascendcPlatform.GetCoreNumAiv();
     BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
     BLOCK_SIZE = 256U;
     //std::cout << "BLOCK_SIZE:" << BLOCK_SIZE << std::endl;
