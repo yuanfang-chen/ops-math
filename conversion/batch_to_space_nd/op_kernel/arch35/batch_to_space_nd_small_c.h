@@ -291,21 +291,19 @@ public:
         uint32_t tiledProcessSize = ubOutStride_[0] * tiledInShape_[indexMap_[0]];
         uint16_t loopNum = (tiledProcessSize + vlSize_ - 1) / vlSize_;
         uint64_t tiledOutShape[SHAPE_DIM_NUM];
-        uint64_t tiledInStride[SHAPE_DIM_NUM];
         uint64_t tiledInShapeSize = 1UL;
         for (int8_t i = SHAPE_DIM_NUM - 1; i >= 0 ; --i) {
             tiledOutShape[i] = tiledInShape_[indexMap_[i]];
-            tiledInStride[i] = tiledInShapeSize;
             tiledInShapeSize *= tiledInShape_[i];
         }
-        VFProcess(inputAddr, outputAddr, loopNum, tiledProcessSize, tiledOutShape, tiledInStride);
+        VFProcess(inputAddr, outputAddr, loopNum, tiledProcessSize, tiledOutShape);
         outQueue_.EnQue<T>(output);
         inQueue_.FreeTensor(input);
     }
 
     __aicore__ inline void VFProcess(
         __ubuf__ T* inputAddr, __ubuf__ T* outputAddr, uint16_t loopNum, uint32_t tiledProcessSize,
-        uint64_t tiledOutShape[SHAPE_DIM_NUM], uint64_t tiledInStride[SHAPE_DIM_NUM])
+        uint64_t tiledOutShape[SHAPE_DIM_NUM])
     {
         __ubuf__ T* outputAddrTmp = outputAddr;
         uint32_t vlSize = vlSize_;
@@ -329,10 +327,10 @@ public:
         uint64_t shape2 = tiledOutShape[2];
         uint64_t shape4;
         uint64_t shape6;
-        uint64_t tiledInStride0 = tiledInStride[outdexMap_[0]];
-        uint64_t tiledInStride1 = tiledInStride[outdexMap_[1]];
-        uint64_t tiledInStride2 = tiledInStride[outdexMap_[2]];
-        uint64_t tiledInStride3 = tiledInStride[outdexMap_[3]];
+        uint64_t tiledInStride0 = ubInStride_[outdexMap_[0]];
+        uint64_t tiledInStride1 = ubInStride_[outdexMap_[1]];
+        uint64_t tiledInStride2 = ubInStride_[outdexMap_[2]];
+        uint64_t tiledInStride3 = ubInStride_[outdexMap_[3]];
         uint64_t tiledInStride4;
         uint64_t tiledInStride5;
         uint64_t tiledInStride6;
