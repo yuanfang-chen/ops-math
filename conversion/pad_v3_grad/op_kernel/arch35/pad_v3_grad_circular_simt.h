@@ -1,0 +1,827 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/*!
+ * \file pad_v3_circular_simt.h
+ * \brief pad_v3_circular_simt
+ */
+
+#ifndef PAD_V3_GRAD_CIRCULAR_SIMT_H
+#define PAD_V3_GRAD_CIRCULAR_SIMT_H
+
+#include "kernel_operator.h"
+#include "op_kernel/platform_util.h"
+#include "simt_api/asc_fp16.h"
+#include "simt_api/asc_bf16.h"
+#include "pad_v3_grad_struct.h"
+
+constexpr int32_t CIRCULAR_THREAD_DIM = 2048;
+constexpr int32_t CIRCULAR_HALF_THREAD_DIM = 1024;
+constexpr int32_t CIRCULAR_QUATER_THREAD_DIM = 512;
+constexpr int32_t CIRCULAR_EIGHTH_THREAD_DIM = 256;
+constexpr int32_t CIRCULAR_SIXTEENTH_THREAD_DIM = 128;
+constexpr int8_t CONST3 = 3;
+
+namespace PadV3Grad {
+using namespace AscendC;
+
+template <typename T>
+class PadV3GradCircularSimt {
+public:
+    __aicore__ inline PadV3GradCircularSimt(){};
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const PadV3GradACTilingData* tilingData);
+    __aicore__ inline void Process();
+
+private:
+    GlobalTensor<T> mInputGM_;
+    GlobalTensor<T> mOutputGM_;
+    uint32_t mBlockIdx_;               // 核号
+    const PadV3GradACTilingData* mTD_; // tilingData
+};
+
+struct IdxAndTimes {
+    uint64_t inGmIdx[CONST3]{0};
+    uint8_t cnt = 1;
+};
+
+template <typename T>
+__aicore__ inline void PadV3GradCircularSimt<T>::Init(GM_ADDR x, GM_ADDR y, const PadV3GradACTilingData* tilingData)
+{
+    mBlockIdx_ = GetBlockIdx();
+    mTD_ = tilingData;
+
+    mInputGM_.SetGlobalBuffer((__gm__ T*)x);
+    mOutputGM_.SetGlobalBuffer((__gm__ T*)y);
+}
+
+template <uint8_t DIM_NUM>
+__simt_callee__ __aicore__ void CalPos(
+    uint64_t yIdx, int64_t* inIndex, int64_t* outIndex, __ubuf__ int64_t* outStrides, __ubuf__ int64_t* leftPads,
+    __ubuf__ uint64_t* magics, __ubuf__ uint64_t* shifts)
+{
+    for (uint8_t i = 0; i < DIM_NUM - 1; i++) {
+        outIndex[i] =
+            static_cast<int64_t>(Simt::UintDiv(yIdx, magics[i], shifts[i])); // outIndex[i] = yIdx / outStrides[i];
+        yIdx -= outIndex[i] * outStrides[i];                                 // yIdx = yIdx % outStrides[i];
+    }
+    outIndex[DIM_NUM - 1] = yIdx;
+
+    // 当前输出位置再输入的索引
+    for (uint8_t i = 0; i < DIM_NUM; i++) {
+        inIndex[i] = outIndex[i] + leftPads[i];
+    }
+}
+
+template <uint8_t DIM_NUM>
+__simt_callee__ __aicore__ bool IsCut(int64_t* inIndex, __ubuf__ int64_t* inShapes)
+{
+    // 判断当前输入位置是否被裁剪
+    for (uint8_t i = 0; i < DIM_NUM; i++) {
+        if (inIndex[i] < 0 || inIndex[i] >= inShapes[i]) {
+            return true;
+        }
+    }
+    return false;
+}
+
+template <uint8_t DIM_NUM>
+__simt_callee__ __aicore__ void CalCandiate(
+    IdxAndTimes* inIdxCnt, int64_t* inIndex, int64_t* outIndex, __ubuf__ int64_t* inStrides,
+    __ubuf__ int64_t* outShapes, __ubuf__ int64_t* leftPads, __ubuf__ int64_t* rightPads)
+{
+    for (uint8_t i = 0; i < DIM_NUM; i++) {
+        inIdxCnt[i].inGmIdx[0] = inIndex[i] * inStrides[i];
+        // 判断是否填充到左边
+        if (outIndex[i] >= outShapes[i] - leftPads[i]) {
+            inIdxCnt[i].inGmIdx[inIdxCnt[i].cnt] = (inIndex[i] - outShapes[i]) * inStrides[i];
+            inIdxCnt[i].cnt++;
+        }
+        // 判断是否填充到右边
+        if (outIndex[i] < rightPads[i]) {
+            inIdxCnt[i].inGmIdx[inIdxCnt[i].cnt] = (inIndex[i] + outShapes[i]) * inStrides[i];
+            inIdxCnt[i].cnt++;
+        }
+    }
+}
+
+template <typename T, typename CastType_>
+__simt_callee__ __aicore__ void CopyOut(uint64_t idx, __gm__ volatile T* outputGM, CastType_ total)
+{
+    if constexpr (std::is_same_v<T, bfloat16_t>) {
+        outputGM[idx] = __float2bfloat16(total);
+    } else if constexpr (std::is_same_v<T, float16_t>) {
+        outputGM[idx] = __float2half(total);
+    } else {
+        outputGM[idx] = total;
+    }
+}
+
+template <typename T, uint8_t DIM_NUM>
+__simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeCircularOne(
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, uint64_t outputSize, uint32_t blockIdx, uint32_t blockNum,
+    __ubuf__ int64_t* inShapes, __ubuf__ int64_t* outShapes, __ubuf__ int64_t* inStrides, __ubuf__ int64_t* outStrides,
+    __ubuf__ int64_t* leftPads, __ubuf__ int64_t* rightPads, __ubuf__ uint64_t* magics, __ubuf__ uint64_t* shifts)
+{
+    using CastType_ = std::conditional_t<
+        std::is_same_v<T, bfloat16_t>, float32_t, std::conditional_t<std::is_same_v<T, float16_t>, float32_t, T>>;
+
+    for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
+         idx += blockNum * Simt::GetThreadNum()) {
+        int64_t outIndex[DIM_NUM]{0};
+        int64_t inIndex[DIM_NUM]{0};
+        uint64_t yIdx = idx;
+
+        // 计算输出索引
+        CalPos<DIM_NUM>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
+
+        // 在每一维上填充的个数（包括自身）及其偏移
+        IdxAndTimes inIdxCnt[DIM_NUM];
+        if (IsCut<DIM_NUM>(inIndex, inShapes)) {
+            outputGM[idx] = 0;
+        } else {
+            CalCandiate<DIM_NUM>(inIdxCnt, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+
+            CastType_ total = 0;
+            CastType_ bias = 0; // 误差累计项
+            for (uint8_t a0 = 0; a0 < inIdxCnt[0].cnt; a0++) {
+                uint64_t a0Offset = inIdxCnt[0].inGmIdx[a0];
+                CastType_ tmpVal;
+                if constexpr (std::is_same_v<T, bfloat16_t>) {
+                    tmpVal = __bfloat162float(inputGM[a0Offset]);
+                } else if constexpr (std::is_same_v<T, float16_t>) {
+                    tmpVal = __half2float(inputGM[a0Offset]);
+                } else {
+                    tmpVal = inputGM[a0Offset];
+                }
+                CastType_ tmpValFix = tmpVal - bias;
+                CastType_ tmpTotal = total + tmpValFix;
+                bias = (tmpTotal - total) - tmpValFix;
+                total = tmpTotal;
+            }
+            CopyOut<T, CastType_>(idx, outputGM, total);
+        }
+    }
+}
+
+template <typename T, uint8_t DIM_NUM>
+__simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeCircularTwo(
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, uint64_t outputSize, uint32_t blockIdx, uint32_t blockNum,
+    __ubuf__ int64_t* inShapes, __ubuf__ int64_t* outShapes, __ubuf__ int64_t* inStrides, __ubuf__ int64_t* outStrides,
+    __ubuf__ int64_t* leftPads, __ubuf__ int64_t* rightPads, __ubuf__ uint64_t* magics, __ubuf__ uint64_t* shifts)
+{
+    using CastType_ = std::conditional_t<
+        std::is_same_v<T, bfloat16_t>, float32_t, std::conditional_t<std::is_same_v<T, float16_t>, float32_t, T>>;
+
+    for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
+         idx += blockNum * Simt::GetThreadNum()) {
+        int64_t outIndex[DIM_NUM]{0};
+        int64_t inIndex[DIM_NUM]{0};
+        uint64_t yIdx = idx;
+
+        // 计算输出索引
+        CalPos<DIM_NUM>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
+
+        // 在每一维上填充的个数（包括自身）及其偏移
+        IdxAndTimes inIdxCnt[DIM_NUM];
+        if (IsCut<DIM_NUM>(inIndex, inShapes)) {
+            outputGM[idx] = 0;
+        } else {
+            CalCandiate<DIM_NUM>(inIdxCnt, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+
+            CastType_ total = 0;
+            CastType_ bias = 0; // 误差累计项
+            CastType_ total2 = 0;
+            CastType_ bias2 = 0; // 误差累计项
+            for (uint8_t a0 = 0; a0 < inIdxCnt[0].cnt; a0++) {
+                uint64_t a0Offset = inIdxCnt[0].inGmIdx[a0];
+                for (uint8_t a1 = 0; a1 < inIdxCnt[1].cnt; a1++) {
+                    uint64_t a1Offset = a0Offset + inIdxCnt[1].inGmIdx[a1];
+                    CastType_ tmpVal;
+                    if constexpr (std::is_same_v<T, bfloat16_t>) {
+                        tmpVal = __bfloat162float(inputGM[a1Offset]);
+                    } else if constexpr (std::is_same_v<T, float16_t>) {
+                        tmpVal = __half2float(inputGM[a1Offset]);
+                    } else {
+                        tmpVal = inputGM[a1Offset];
+                    }
+                    if (a1 < inIdxCnt[1].cnt / 2) {
+                        CastType_ tmpValFix = tmpVal - bias;
+                        CastType_ tmpTotal = total + tmpValFix;
+                        bias = (tmpTotal - total) - tmpValFix;
+                        total = tmpTotal;
+                    } else {
+                        CastType_ tmpValFix = tmpVal - bias2;
+                        CastType_ tmpTotal = total2 + tmpValFix;
+                        bias2 = (tmpTotal - total2) - tmpValFix;
+                        total2 = tmpTotal;
+                    }
+                }
+            }
+            CopyOut<T, CastType_>(idx, outputGM, total + total2);
+        }
+    }
+}
+
+template <typename T, uint8_t DIM_NUM>
+__simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeCircularThree(
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, uint64_t outputSize, uint32_t blockIdx, uint32_t blockNum,
+    __ubuf__ int64_t* inShapes, __ubuf__ int64_t* outShapes, __ubuf__ int64_t* inStrides, __ubuf__ int64_t* outStrides,
+    __ubuf__ int64_t* leftPads, __ubuf__ int64_t* rightPads, __ubuf__ uint64_t* magics, __ubuf__ uint64_t* shifts)
+{
+    using CastType_ = std::conditional_t<
+        std::is_same_v<T, bfloat16_t>, float32_t, std::conditional_t<std::is_same_v<T, float16_t>, float32_t, T>>;
+
+    for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
+         idx += blockNum * Simt::GetThreadNum()) {
+        int64_t outIndex[DIM_NUM]{0};
+        int64_t inIndex[DIM_NUM]{0};
+        uint64_t yIdx = idx;
+
+        // 计算输出索引
+        CalPos<DIM_NUM>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
+
+        // 在每一维上填充的个数（包括自身）及其偏移
+        IdxAndTimes inIdxCnt[DIM_NUM];
+        if (IsCut<DIM_NUM>(inIndex, inShapes)) {
+            outputGM[idx] = 0;
+        } else {
+            CalCandiate<DIM_NUM>(inIdxCnt, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+
+            CastType_ total = 0;
+            CastType_ total2 = 0;
+            CastType_ bias = 0;  // 误差累计项
+            CastType_ bias2 = 0; // 误差累计项
+            for (uint8_t a0 = 0; a0 < inIdxCnt[0].cnt; a0++) {
+                uint64_t a0Offset = inIdxCnt[0].inGmIdx[a0];
+                for (uint8_t a1 = 0; a1 < inIdxCnt[1].cnt; a1++) {
+                    uint64_t a1Offset = a0Offset + inIdxCnt[1].inGmIdx[a1];
+                    for (uint8_t a2 = 0; a2 < inIdxCnt[2].cnt; a2++) {
+                        uint64_t a2Offset = a1Offset + inIdxCnt[2].inGmIdx[a2];
+                        CastType_ tmpVal;
+                        if constexpr (std::is_same_v<T, bfloat16_t>) {
+                            tmpVal = __bfloat162float(inputGM[a2Offset]);
+                        } else if constexpr (std::is_same_v<T, float16_t>) {
+                            tmpVal = __half2float(inputGM[a2Offset]);
+                        } else {
+                            tmpVal = inputGM[a2Offset];
+                        }
+                        if (a2 < inIdxCnt[2].cnt / 2) {
+                            CastType_ tmpValFix = tmpVal - bias;
+                            CastType_ tmpTotal = total + tmpValFix;
+                            bias = (tmpTotal - total) - tmpValFix;
+                            total = tmpTotal;
+                        } else {
+                            CastType_ tmpValFix = tmpVal - bias2;
+                            CastType_ tmpTotal = total2 + tmpValFix;
+                            bias2 = (tmpTotal - total2) - tmpValFix;
+                            total2 = tmpTotal;
+                        }
+                    }
+                }
+            }
+            CopyOut<T, CastType_>(idx, outputGM, total + total2);
+        }
+    }
+}
+
+template <typename T, uint8_t DIM_NUM>
+__simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeCircularFour(
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, uint64_t outputSize, uint32_t blockIdx, uint32_t blockNum,
+    __ubuf__ int64_t* inShapes, __ubuf__ int64_t* outShapes, __ubuf__ int64_t* inStrides, __ubuf__ int64_t* outStrides,
+    __ubuf__ int64_t* leftPads, __ubuf__ int64_t* rightPads, __ubuf__ uint64_t* magics, __ubuf__ uint64_t* shifts)
+{
+    using CastType_ = std::conditional_t<
+        std::is_same_v<T, bfloat16_t>, float32_t, std::conditional_t<std::is_same_v<T, float16_t>, float32_t, T>>;
+
+    for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
+         idx += blockNum * Simt::GetThreadNum()) {
+        int64_t outIndex[DIM_NUM]{0};
+        int64_t inIndex[DIM_NUM]{0};
+        uint64_t yIdx = idx;
+
+        // 计算输出索引
+        CalPos<DIM_NUM>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
+
+        // 在每一维上填充的个数（包括自身）及其偏移
+        IdxAndTimes inIdxCnt[DIM_NUM];
+        if (IsCut<DIM_NUM>(inIndex, inShapes)) {
+            outputGM[idx] = 0;
+        } else {
+            CalCandiate<DIM_NUM>(inIdxCnt, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+
+            CastType_ total = 0;
+            CastType_ total2 = 0;
+            CastType_ bias = 0;  // 误差累计项
+            CastType_ bias2 = 0; // 误差累计项
+            for (uint8_t a0 = 0; a0 < inIdxCnt[0].cnt; a0++) {
+                uint64_t a0Offset = inIdxCnt[0].inGmIdx[a0];
+                for (uint8_t a1 = 0; a1 < inIdxCnt[1].cnt; a1++) {
+                    uint64_t a1Offset = a0Offset + inIdxCnt[1].inGmIdx[a1];
+                    for (uint8_t a2 = 0; a2 < inIdxCnt[2].cnt; a2++) {
+                        uint64_t a2Offset = a1Offset + inIdxCnt[2].inGmIdx[a2];
+                        for (uint8_t a3 = 0; a3 < inIdxCnt[3].cnt; a3++) {
+                            uint64_t a3Offset = a2Offset + inIdxCnt[3].inGmIdx[a3];
+                            CastType_ tmpVal;
+                            if constexpr (std::is_same_v<T, bfloat16_t>) {
+                                tmpVal = __bfloat162float(inputGM[a3Offset]);
+                            } else if constexpr (std::is_same_v<T, float16_t>) {
+                                tmpVal = __half2float(inputGM[a3Offset]);
+                            } else {
+                                tmpVal = inputGM[a3Offset];
+                            }
+                            if (a3 < inIdxCnt[3].cnt / 2) {
+                                CastType_ tmpValFix = tmpVal - bias;
+                                CastType_ tmpTotal = total + tmpValFix;
+                                bias = (tmpTotal - total) - tmpValFix;
+                                total = tmpTotal;
+                            } else {
+                                CastType_ tmpValFix = tmpVal - bias2;
+                                CastType_ tmpTotal = total2 + tmpValFix;
+                                bias2 = (tmpTotal - total2) - tmpValFix;
+                                total2 = tmpTotal;
+                            }
+                        }
+                    }
+                }
+            }
+            CopyOut<T, CastType_>(idx, outputGM, total + total2);
+        }
+    }
+}
+
+template <typename T, uint8_t DIM_NUM>
+__simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeCircularFive(
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, uint64_t outputSize, uint32_t blockIdx, uint32_t blockNum,
+    __ubuf__ int64_t* inShapes, __ubuf__ int64_t* outShapes, __ubuf__ int64_t* inStrides, __ubuf__ int64_t* outStrides,
+    __ubuf__ int64_t* leftPads, __ubuf__ int64_t* rightPads, __ubuf__ uint64_t* magics, __ubuf__ uint64_t* shifts)
+{
+    using CastType_ = std::conditional_t<
+        std::is_same_v<T, bfloat16_t>, float32_t, std::conditional_t<std::is_same_v<T, float16_t>, float32_t, T>>;
+
+    for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
+         idx += blockNum * Simt::GetThreadNum()) {
+        int64_t outIndex[DIM_NUM]{0};
+        int64_t inIndex[DIM_NUM]{0};
+        uint64_t yIdx = idx;
+
+        // 计算输出索引
+        CalPos<DIM_NUM>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
+
+        // 在每一维上填充的个数（包括自身）及其偏移
+        IdxAndTimes inIdxCnt[DIM_NUM];
+        if (IsCut<DIM_NUM>(inIndex, inShapes)) {
+            outputGM[idx] = 0;
+        } else {
+            CalCandiate<DIM_NUM>(inIdxCnt, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+
+            CastType_ total = 0;
+            CastType_ total2 = 0;
+            CastType_ bias = 0;  // 误差累计项
+            CastType_ bias2 = 0; // 误差累计项
+            for (uint8_t a0 = 0; a0 < inIdxCnt[0].cnt; a0++) {
+                uint64_t a0Offset = inIdxCnt[0].inGmIdx[a0];
+                for (uint8_t a1 = 0; a1 < inIdxCnt[1].cnt; a1++) {
+                    uint64_t a1Offset = a0Offset + inIdxCnt[1].inGmIdx[a1];
+                    for (uint8_t a2 = 0; a2 < inIdxCnt[2].cnt; a2++) {
+                        uint64_t a2Offset = a1Offset + inIdxCnt[2].inGmIdx[a2];
+                        for (uint8_t a3 = 0; a3 < inIdxCnt[3].cnt; a3++) {
+                            uint64_t a3Offset = a2Offset + inIdxCnt[3].inGmIdx[a3];
+                            for (uint8_t a4 = 0; a4 < inIdxCnt[4].cnt; a4++) {
+                                uint64_t a4Offset = a3Offset + inIdxCnt[4].inGmIdx[a4];
+                                CastType_ tmpVal;
+                                if constexpr (std::is_same_v<T, bfloat16_t>) {
+                                    tmpVal = __bfloat162float(inputGM[a4Offset]);
+                                } else if constexpr (std::is_same_v<T, float16_t>) {
+                                    tmpVal = __half2float(inputGM[a4Offset]);
+                                } else {
+                                    tmpVal = inputGM[a4Offset];
+                                }
+                                if (a4 < inIdxCnt[4].cnt / 2) {
+                                    CastType_ tmpValFix = tmpVal - bias;
+                                    CastType_ tmpTotal = total + tmpValFix;
+                                    bias = (tmpTotal - total) - tmpValFix;
+                                    total = tmpTotal;
+                                } else {
+                                    CastType_ tmpValFix = tmpVal - bias2;
+                                    CastType_ tmpTotal = total2 + tmpValFix;
+                                    bias2 = (tmpTotal - total2) - tmpValFix;
+                                    total2 = tmpTotal;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            CopyOut<T, CastType_>(idx, outputGM, total + total2);
+        }
+    }
+}
+
+template <typename T, uint8_t DIM_NUM>
+__simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeCircularSix(
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, uint64_t outputSize, uint32_t blockIdx, uint32_t blockNum,
+    __ubuf__ int64_t* inShapes, __ubuf__ int64_t* outShapes, __ubuf__ int64_t* inStrides, __ubuf__ int64_t* outStrides,
+    __ubuf__ int64_t* leftPads, __ubuf__ int64_t* rightPads, __ubuf__ uint64_t* magics, __ubuf__ uint64_t* shifts)
+{
+    using CastType_ = std::conditional_t<
+        std::is_same_v<T, bfloat16_t>, float32_t, std::conditional_t<std::is_same_v<T, float16_t>, float32_t, T>>;
+
+    for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
+         idx += blockNum * Simt::GetThreadNum()) {
+        int64_t outIndex[DIM_NUM]{0};
+        int64_t inIndex[DIM_NUM]{0};
+        uint64_t yIdx = idx;
+
+        // 计算输出索引
+        CalPos<DIM_NUM>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
+
+        // 在每一维上填充的个数（包括自身）及其偏移
+        IdxAndTimes inIdxCnt[DIM_NUM];
+        if (IsCut<DIM_NUM>(inIndex, inShapes)) {
+            outputGM[idx] = 0;
+        } else {
+            CalCandiate<DIM_NUM>(inIdxCnt, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+
+            CastType_ total = 0;
+            CastType_ total2 = 0;
+            CastType_ bias = 0;  // 误差累计项
+            CastType_ bias2 = 0; // 误差累计项
+            for (uint8_t a0 = 0; a0 < inIdxCnt[0].cnt; a0++) {
+                uint64_t a0Offset = inIdxCnt[0].inGmIdx[a0];
+                for (uint8_t a1 = 0; a1 < inIdxCnt[1].cnt; a1++) {
+                    uint64_t a1Offset = a0Offset + inIdxCnt[1].inGmIdx[a1];
+                    for (uint8_t a2 = 0; a2 < inIdxCnt[2].cnt; a2++) {
+                        uint64_t a2Offset = a1Offset + inIdxCnt[2].inGmIdx[a2];
+                        for (uint8_t a3 = 0; a3 < inIdxCnt[3].cnt; a3++) {
+                            uint64_t a3Offset = a2Offset + inIdxCnt[3].inGmIdx[a3];
+                            for (uint8_t a4 = 0; a4 < inIdxCnt[4].cnt; a4++) {
+                                uint64_t a4Offset = a3Offset + inIdxCnt[4].inGmIdx[a4];
+                                for (uint8_t a5 = 0; a5 < inIdxCnt[5].cnt; a5++) {
+                                    uint64_t a5Offset = a4Offset + inIdxCnt[5].inGmIdx[a5];
+                                    CastType_ tmpVal;
+                                    if constexpr (std::is_same_v<T, bfloat16_t>) {
+                                        tmpVal = __bfloat162float(inputGM[a5Offset]);
+                                    } else if constexpr (std::is_same_v<T, float16_t>) {
+                                        tmpVal = __half2float(inputGM[a5Offset]);
+                                    } else {
+                                        tmpVal = inputGM[a5Offset];
+                                    }
+                                    if (a5 < inIdxCnt[5].cnt / 2) {
+                                        CastType_ tmpValFix = tmpVal - bias;
+                                        CastType_ tmpTotal = total + tmpValFix;
+                                        bias = (tmpTotal - total) - tmpValFix;
+                                        total = tmpTotal;
+                                    } else {
+                                        CastType_ tmpValFix = tmpVal - bias2;
+                                        CastType_ tmpTotal = total2 + tmpValFix;
+                                        bias2 = (tmpTotal - total2) - tmpValFix;
+                                        total2 = tmpTotal;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            CopyOut<T, CastType_>(idx, outputGM, total + total2);
+        }
+    }
+}
+
+template <typename T, uint8_t DIM_NUM>
+__simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeCircularSeven(
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, uint64_t outputSize, uint32_t blockIdx, uint32_t blockNum,
+    __ubuf__ int64_t* inShapes, __ubuf__ int64_t* outShapes, __ubuf__ int64_t* inStrides, __ubuf__ int64_t* outStrides,
+    __ubuf__ int64_t* leftPads, __ubuf__ int64_t* rightPads, __ubuf__ uint64_t* magics, __ubuf__ uint64_t* shifts)
+{
+    using CastType_ = std::conditional_t<
+        std::is_same_v<T, bfloat16_t>, float32_t, std::conditional_t<std::is_same_v<T, float16_t>, float32_t, T>>;
+
+    for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
+         idx += blockNum * Simt::GetThreadNum()) {
+        int64_t outIndex[DIM_NUM]{0};
+        int64_t inIndex[DIM_NUM]{0};
+        uint64_t yIdx = idx;
+
+        // 计算输出索引
+        CalPos<DIM_NUM>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
+
+        // 在每一维上填充的个数（包括自身）及其偏移
+        IdxAndTimes inIdxCnt[DIM_NUM];
+        if (IsCut<DIM_NUM>(inIndex, inShapes)) {
+            outputGM[idx] = 0;
+        } else {
+            CalCandiate<DIM_NUM>(inIdxCnt, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+
+            CastType_ total = 0;
+            CastType_ total2 = 0;
+            CastType_ bias = 0;  // 误差累计项
+            CastType_ bias2 = 0; // 误差累计项
+            for (uint8_t a0 = 0; a0 < inIdxCnt[0].cnt; a0++) {
+                uint64_t a0Offset = inIdxCnt[0].inGmIdx[a0];
+                for (uint8_t a1 = 0; a1 < inIdxCnt[1].cnt; a1++) {
+                    uint64_t a1Offset = a0Offset + inIdxCnt[1].inGmIdx[a1];
+                    for (uint8_t a2 = 0; a2 < inIdxCnt[2].cnt; a2++) {
+                        uint64_t a2Offset = a1Offset + inIdxCnt[2].inGmIdx[a2];
+                        for (uint8_t a3 = 0; a3 < inIdxCnt[3].cnt; a3++) {
+                            uint64_t a3Offset = a2Offset + inIdxCnt[3].inGmIdx[a3];
+                            for (uint8_t a4 = 0; a4 < inIdxCnt[4].cnt; a4++) {
+                                uint64_t a4Offset = a3Offset + inIdxCnt[4].inGmIdx[a4];
+                                for (uint8_t a5 = 0; a5 < inIdxCnt[5].cnt; a5++) {
+                                    uint64_t a5Offset = a4Offset + inIdxCnt[5].inGmIdx[a5];
+                                    for (uint8_t a6 = 0; a6 < inIdxCnt[6].cnt; a6++) {
+                                        uint64_t a6Offset = a5Offset + inIdxCnt[6].inGmIdx[a6];
+                                        CastType_ tmpVal;
+                                        if constexpr (std::is_same_v<T, bfloat16_t>) {
+                                            tmpVal = __bfloat162float(inputGM[a6Offset]);
+                                        } else if constexpr (std::is_same_v<T, float16_t>) {
+                                            tmpVal = __half2float(inputGM[a6Offset]);
+                                        } else {
+                                            tmpVal = inputGM[a6Offset];
+                                        }
+                                        if (a6 < inIdxCnt[6].cnt / 2) {
+                                            CastType_ tmpValFix = tmpVal - bias;
+                                            CastType_ tmpTotal = total + tmpValFix;
+                                            bias = (tmpTotal - total) - tmpValFix;
+                                            total = tmpTotal;
+                                        } else {
+                                            CastType_ tmpValFix = tmpVal - bias2;
+                                            CastType_ tmpTotal = total2 + tmpValFix;
+                                            bias2 = (tmpTotal - total2) - tmpValFix;
+                                            total2 = tmpTotal;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            CopyOut<T, CastType_>(idx, outputGM, total + total2);
+        }
+    }
+}
+
+template <typename T, uint8_t DIM_NUM>
+__simt_vf__ LAUNCH_BOUND(CIRCULAR_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeCircularEight(
+    __gm__ T* inputGM, __gm__ volatile T* outputGM, uint64_t outputSize, uint32_t blockIdx, uint32_t blockNum,
+    __ubuf__ int64_t* inShapes, __ubuf__ int64_t* outShapes, __ubuf__ int64_t* inStrides, __ubuf__ int64_t* outStrides,
+    __ubuf__ int64_t* leftPads, __ubuf__ int64_t* rightPads, __ubuf__ uint64_t* magics, __ubuf__ uint64_t* shifts)
+{
+    using CastType_ = std::conditional_t<
+        std::is_same_v<T, bfloat16_t>, float32_t, std::conditional_t<std::is_same_v<T, float16_t>, float32_t, T>>;
+
+    for (uint64_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
+         idx += blockNum * Simt::GetThreadNum()) {
+        int64_t outIndex[DIM_NUM]{0};
+        int64_t inIndex[DIM_NUM]{0};
+        uint64_t yIdx = idx;
+
+        // 计算输出索引
+        CalPos<DIM_NUM>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
+
+        // 在每一维上填充的个数（包括自身）及其偏移
+        IdxAndTimes inIdxCnt[DIM_NUM];
+        if (IsCut<DIM_NUM>(inIndex, inShapes)) {
+            outputGM[idx] = 0;
+        } else {
+            CalCandiate<DIM_NUM>(inIdxCnt, inIndex, outIndex, inStrides, outShapes, leftPads, rightPads);
+
+            CastType_ total = 0;
+            CastType_ total2 = 0;
+            CastType_ bias = 0;  // 误差累计项
+            CastType_ bias2 = 0; // 误差累计项
+            for (uint8_t a0 = 0; a0 < inIdxCnt[0].cnt; a0++) {
+                uint64_t a0Offset = inIdxCnt[0].inGmIdx[a0];
+                for (uint8_t a1 = 0; a1 < inIdxCnt[1].cnt; a1++) {
+                    uint64_t a1Offset = a0Offset + inIdxCnt[1].inGmIdx[a1];
+                    for (uint8_t a2 = 0; a2 < inIdxCnt[2].cnt; a2++) {
+                        uint64_t a2Offset = a1Offset + inIdxCnt[2].inGmIdx[a2];
+                        for (uint8_t a3 = 0; a3 < inIdxCnt[3].cnt; a3++) {
+                            uint64_t a3Offset = a2Offset + inIdxCnt[3].inGmIdx[a3];
+                            for (uint8_t a4 = 0; a4 < inIdxCnt[4].cnt; a4++) {
+                                uint64_t a4Offset = a3Offset + inIdxCnt[4].inGmIdx[a4];
+                                for (uint8_t a5 = 0; a5 < inIdxCnt[5].cnt; a5++) {
+                                    uint64_t a5Offset = a4Offset + inIdxCnt[5].inGmIdx[a5];
+                                    for (uint8_t a6 = 0; a6 < inIdxCnt[6].cnt; a6++) {
+                                        uint64_t a6Offset = a5Offset + inIdxCnt[6].inGmIdx[a6];
+                                        for (uint8_t a7 = 0; a7 < inIdxCnt[7].cnt; a7++) {
+                                            uint64_t a7Offset = a6Offset + inIdxCnt[7].inGmIdx[a7];
+                                            CastType_ tmpVal;
+                                            if constexpr (std::is_same_v<T, bfloat16_t>) {
+                                                tmpVal = __bfloat162float(inputGM[a7Offset]);
+                                            } else if constexpr (std::is_same_v<T, float16_t>) {
+                                                tmpVal = __half2float(inputGM[a7Offset]);
+                                            } else {
+                                                tmpVal = inputGM[a7Offset];
+                                            }
+                                            if (a7 < inIdxCnt[7].cnt / 2) {
+                                                CastType_ tmpValFix = tmpVal - bias;
+                                                CastType_ tmpTotal = total + tmpValFix;
+                                                bias = (tmpTotal - total) - tmpValFix;
+                                                total = tmpTotal;
+                                            } else {
+                                                CastType_ tmpValFix = tmpVal - bias2;
+                                                CastType_ tmpTotal = total2 + tmpValFix;
+                                                bias2 = (tmpTotal - total2) - tmpValFix;
+                                                total2 = tmpTotal;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            CopyOut<T, CastType_>(idx, outputGM, total + total2);
+        }
+    }
+}
+
+template <typename T>
+__aicore__ inline void PadV3GradCircularSimt<T>::Process()
+{
+    uint32_t blockNum = GetBlockNum(); // 获取到核数
+    if (mBlockIdx_ >= blockNum) {
+        return;
+    }
+
+    uint64_t outputSize = 1;
+    for (uint8_t i = 0; i < mTD_->dimNum; i++) {
+        outputSize *= mTD_->outShape[i];
+    }
+
+    if (outputSize == 0) {
+        return;
+    }
+    // 快速除参数
+    __ubuf__ uint64_t magics[PAD_MAX_DIMS_NUM];
+    __ubuf__ uint64_t shifts[PAD_MAX_DIMS_NUM];
+    // tiling data
+    __ubuf__ int64_t inShapes[PAD_MAX_DIMS_NUM];
+    __ubuf__ int64_t outShapes[PAD_MAX_DIMS_NUM];
+    __ubuf__ int64_t inStrides[PAD_MAX_DIMS_NUM];
+    __ubuf__ int64_t outStrides[PAD_MAX_DIMS_NUM];
+    __ubuf__ int64_t leftPads[PAD_MAX_DIMS_NUM];
+    __ubuf__ int64_t rightPads[PAD_MAX_DIMS_NUM];
+
+    uint64_t m = 0, s = 0;
+    for (int i = 0; i < mTD_->dimNum; i++) {
+        inShapes[i] = static_cast<int64_t>(mTD_->inShape[i]);
+        outShapes[i] = static_cast<int64_t>(mTD_->outShape[i]);
+        inStrides[i] = static_cast<int64_t>(mTD_->inStride[i]);
+        outStrides[i] = static_cast<int64_t>(mTD_->outStride[i]);
+        leftPads[i] = mTD_->leftPad[i];
+        rightPads[i] = mTD_->rightPad[i];
+
+        GetUintDivMagicAndShift(m, s, static_cast<uint64_t>(mTD_->outStride[i]));
+        magics[i] = m;
+        shifts[i] = s;
+    }
+
+    // 饱和模式
+    SetCtrlSpr<60, 60>(1);
+    SetCtrlSpr<48, 48>(0);
+
+    if (mTD_->dimNum == 1) {
+        // AscendC::printf("[circular_simt.h] mBlockIdx: %d, inShape[0]: %d\n", mBlockIdx_, mTD_->inShape[0]);
+        // AscendC::printf("[circular_simt.h] mBlockIdx: %d, outShape[0]: %d\n", mBlockIdx_, mTD_->outShape[0]);
+        // AscendC::printf("[circular_simt.h] mBlockIdx: %d, inStride[0]: %d\n", mBlockIdx_, mTD_->inStride[0]);
+        // AscendC::printf("[circular_simt.h] mBlockIdx: %d, outStride[0]: %d\n", mBlockIdx_, mTD_->outStride[0]);
+        // AscendC::printf("[circular_simt.h] mBlockIdx: %d, leftPad[0]: %d\n", mBlockIdx_, mTD_->leftPad[0]);
+        // AscendC::printf("[circular_simt.h] mBlockIdx: %d, rightPad[0]: %d\n", mBlockIdx_, mTD_->rightPad[0]);
+
+        Simt::VF_CALL<SimtComputeCircularOne<T, 1>>(
+            Simt::Dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
+            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
+            inStrides, outStrides, leftPads, rightPads, magics, shifts);
+    } else if (mTD_->dimNum == 2) {
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, inShape[0]: %d, inShape[1]: %d\n", mBlockIdx_, mTD_->inShape[0],
+        //     mTD_->inShape[1]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, outShape[0]: %d, outShape[1]: %d\n", mBlockIdx_, mTD_->outShape[0],
+        //     mTD_->outShape[1]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, inStride[0]: %d, inStride[1]: %d\n", mBlockIdx_, mTD_->inStride[0],
+        //     mTD_->inStride[1]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, outStride[0]: %d, outStride[1]: %d\n", mBlockIdx_, mTD_->outStride[0],
+        //     mTD_->outStride[1]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, leftPad[0]: %d, leftPad[1]: %d\n", mBlockIdx_, mTD_->leftPad[0],
+        //     mTD_->leftPad[1]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, rightPad[0]: %d, rightPad[1]: %d\n", mBlockIdx_, mTD_->rightPad[0],
+        //     mTD_->rightPad[1]);
+
+        Simt::VF_CALL<SimtComputeCircularTwo<T, 2>>(
+            Simt::Dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
+            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
+            inStrides, outStrides, leftPads, rightPads, magics, shifts);
+    } else if (mTD_->dimNum == 3) {
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, inShape[0]: %d, inShape[1]: %d, inShape[2]: %d\n", mBlockIdx_,
+        //     mTD_->inShape[0], mTD_->inShape[1], mTD_->inShape[2]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, outShape[0]: %d, outShape[1]: %d, outShape[2]: %d\n", mBlockIdx_,
+        //     mTD_->outShape[0], mTD_->outShape[1], mTD_->outShape[2]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, inStride[0]: %d, inStride[1]: %d, inStride[2]: %d\n", mBlockIdx_,
+        //     mTD_->inStride[0], mTD_->inStride[1], mTD_->inStride[2]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, outStride[0]: %d, outStride[1]: %d, outStride[2]: %d\n", mBlockIdx_,
+        //     mTD_->outStride[0], mTD_->outStride[1], mTD_->outStride[2]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, leftPad[0]: %d, leftPad[1]: %d, leftPad[2]: %d\n", mBlockIdx_,
+        //     mTD_->leftPad[0], mTD_->leftPad[1], mTD_->leftPad[2]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, rightPad[0]: %d, rightPad[1]: %d, rightPad[2]: %d\n", mBlockIdx_,
+        //     mTD_->rightPad[0], mTD_->rightPad[1], mTD_->rightPad[2]);
+
+        Simt::VF_CALL<SimtComputeCircularThree<T, 3>>(
+            Simt::Dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
+            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
+            inStrides, outStrides, leftPads, rightPads, magics, shifts);
+    } else if (mTD_->dimNum == 4) {
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, inShape[0]: %d, inShape[1]: %d, inShape[2]: %d, inShape[3]: %d\n",
+        //     mBlockIdx_, mTD_->inShape[0], mTD_->inShape[1], mTD_->inShape[2], mTD_->inShape[3]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, outShape[0]: %d, outShape[1]: %d, outShape[2]: %d, outShape[3]: %d\n",
+        //     mBlockIdx_, mTD_->outShape[0], mTD_->outShape[1], mTD_->outShape[2], mTD_->outShape[3]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, inStride[0]: %d, inStride[1]: %d, inStride[2]: %d, inStride[3]: %d\n",
+        //     mBlockIdx_, mTD_->inStride[0], mTD_->inStride[1], mTD_->inStride[2], mTD_->inStride[3]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, outStride[0]: %d, outStride[1]: %d, outStride[2]: %d, outStride[3]: %d\n",
+        //     mBlockIdx_, mTD_->outStride[0], mTD_->outStride[1], mTD_->outStride[2], mTD_->outStride[3]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, leftPad[0]: %d, leftPad[1]: %d, leftPad[2]: %d, leftPad[3]: %d\n",
+        //     mBlockIdx_, mTD_->leftPad[0], mTD_->leftPad[1], mTD_->leftPad[2], mTD_->leftPad[3]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, rightPad[0]: %d, rightPad[1]: %d, rightPad[2]: %d, rightPad[3]: %d\n",
+        //     mBlockIdx_, mTD_->rightPad[0], mTD_->rightPad[1], mTD_->rightPad[2], mTD_->rightPad[3]);
+
+        Simt::VF_CALL<SimtComputeCircularFour<T, 4>>(
+            Simt::Dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
+            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
+            inStrides, outStrides, leftPads, rightPads, magics, shifts);
+    } else if (mTD_->dimNum == 5) {
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, inShape[0]: %d, inShape[1]: %d, inShape[2]: %d, inShape[3]: %d, "
+        //     "inShape[4]: %d\n",
+        //     mBlockIdx_, mTD_->inShape[0], mTD_->inShape[1], mTD_->inShape[2], mTD_->inShape[3], mTD_->inShape[4]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, outShape[0]: %d, outShape[1]: %d, outShape[2]: %d, outShape[3]: %d, "
+        //     "outShape[4]: %d\n",
+        //     mBlockIdx_, mTD_->outShape[0], mTD_->outShape[1], mTD_->outShape[2], mTD_->outShape[3], mTD_->outShape[4]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, inStride[0]: %d, inStride[1]: %d, inStride[2]: %d, inStride[3]: %d, "
+        //     "inStride[4]: %d\n",
+        //     mBlockIdx_, mTD_->inStride[0], mTD_->inStride[1], mTD_->inStride[2], mTD_->inStride[3], mTD_->inStride[4]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, outStride[0]: %d, outStride[1]: %d, outStride[2]: %d, outStride[3]: %d, "
+        //     "outStride[4]: %d\n",
+        //     mBlockIdx_, mTD_->outStride[0], mTD_->outStride[1], mTD_->outStride[2], mTD_->outStride[3],
+        //     mTD_->outStride[4]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, leftPad[0]: %d, leftPad[1]: %d, leftPad[2]: %d, leftPad[3]: %d, "
+        //     "leftPad[4]: %d\n",
+        //     mBlockIdx_, mTD_->leftPad[0], mTD_->leftPad[1], mTD_->leftPad[2], mTD_->leftPad[3], mTD_->leftPad[4]);
+        // AscendC::printf(
+        //     "[circular_simt.h] mBlockIdx: %d, rightPad[0]: %d, rightPad[1]: %d, rightPad[2]: %d, rightPad[3]: %d, "
+        //     "rightPad[4]: %d\n",
+        //     mBlockIdx_, mTD_->rightPad[0], mTD_->rightPad[1], mTD_->rightPad[2], mTD_->rightPad[3], mTD_->rightPad[4]);
+        Simt::VF_CALL<SimtComputeCircularFive<T, 5>>(
+            Simt::Dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
+            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
+            inStrides, outStrides, leftPads, rightPads, magics, shifts);
+    } else if (mTD_->dimNum == 6) {
+        Simt::VF_CALL<SimtComputeCircularSix<T, 6>>(
+            Simt::Dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
+            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
+            inStrides, outStrides, leftPads, rightPads, magics, shifts);
+    } else if (mTD_->dimNum == 7) {
+        Simt::VF_CALL<SimtComputeCircularSeven<T, 7>>(
+            Simt::Dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
+            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
+            inStrides, outStrides, leftPads, rightPads, magics, shifts);
+    } else if (mTD_->dimNum == 8) {
+        Simt::VF_CALL<SimtComputeCircularEight<T, 8>>(
+            Simt::Dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
+            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
+            inStrides, outStrides, leftPads, rightPads, magics, shifts);
+    }
+}
+
+} // namespace PadV3Grad
+#endif
