@@ -78,9 +78,6 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
         int64_t dim0Size = numChunk;
         int64_t dim1Size = chunkCol;
         int64_t inputTensorDimNum = inputTensorShape.GetDimNum();
-        if (i == 2) {
-            std::cout << "inputTensorDimNum: " << inputTensorDimNum << std::endl;
-        }
         for (int64_t j = 0; j < dim; j++) {
             dim0Size *= inputTensorShape.GetDim(j);
         }
