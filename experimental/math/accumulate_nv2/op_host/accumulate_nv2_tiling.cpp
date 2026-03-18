@@ -202,19 +202,12 @@ namespace optiling {
         tiling->finalSmallTileNum = (uint32_t)finalSmallTileNum;
         tiling->finalBigTileNum = (uint32_t)finalBigTileNum;
         tiling->tailBlockNum = (uint32_t)tailBlockNum;
-
-        uint32_t num = uint32_t(context->GetComputeNodeInputNum());
-        tiling->num = num;
+        tiling->num = uint32_t(context->GetComputeNodeInputNum());
         
         // 计算workspace大小
         OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, 
                    OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
-        uint64_t tilingKey = 0;
-        if(num == 1){
-            tilingKey = GET_TPL_TILING_KEY(0);
-        }else{
-            tilingKey = GET_TPL_TILING_KEY(1);
-        }
+        uint64_t tilingKey = (tiling->num == 1) ? GET_TPL_TILING_KEY(0) : GET_TPL_TILING_KEY(1);
         context->SetTilingKey(tilingKey);
         context->SetBlockDim(coreNum);
         

@@ -31,16 +31,25 @@ __global__ __aicore__ void accumulate_nv2(GM_ADDR x, GM_ADDR y, GM_ADDR workspac
     GET_TILING_DATA_WITH_STRUCT(AccumulateNv2TilingData, tilingData, tiling);
     AscendC::TPipe pipe;
     // 场景1
-    if constexpr (schMode == static_cast<uint32_t>(AccumulateNv2TilingKey::TILING_KEY_ONE_INPUT))
+    if constexpr (schMode == static_cast<uint32_t>(AccumulateNv2TilingKey::TILING_KEY_ONE_INPUT) || schMode == static_cast<uint32_t>(AccumulateNv2TilingKey::TILING_KEY_INPUTS))
     {
-        MyAccumulateNv2::AccumulateNv2<DTYPE_X> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData, &pipe);      // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
-    }
-    if constexpr (schMode == static_cast<uint32_t>(AccumulateNv2TilingKey::TILING_KEY_INPUTS))
-    {
-        MyAccumulateNv2::AccumulateNv2<DTYPE_X> op; // 算子kernel实例获取
-        op.Init(x, y, &tilingData, &pipe);        // 算子kernel实例初始化
-        op.Process();                         // 算子kernel实例执行
+        if constexpr ( AscendC::IsSameType<DTYPE_X, int8_t>::value || AscendC::IsSameType<DTYPE_X, uint8_t>::value)
+        {
+            MyAccumulateNv2::AccumulateNv2<DTYPE_X, half> op;
+            op.Init(x, y, &tilingData, &pipe);
+            op.Process();
+        }
+        if constexpr ( AscendC::IsSameType<DTYPE_X, half>::value)
+        {
+            MyAccumulateNv2::AccumulateNv2<DTYPE_X, float> op;
+            op.Init(x, y, &tilingData, &pipe);
+            op.Process();
+        }
+        if constexpr ( AscendC::IsSameType<DTYPE_X, float>::value || AscendC::IsSameType<DTYPE_X, int32_t>::value)
+        {
+            MyAccumulateNv2::AccumulateNv2<DTYPE_X, DTYPE_X> op;
+            op.Init(x, y, &tilingData, &pipe);
+            op.Process();
+        }
     }
 }
