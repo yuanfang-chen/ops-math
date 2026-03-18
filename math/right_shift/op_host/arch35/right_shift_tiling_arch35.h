@@ -25,7 +25,8 @@ using namespace Ops::Math::OpTiling;
 
 class RightShiftTiling : public TilingBaseClass {
 public:
-    explicit RightShiftTiling(gert::TilingContext* context) : TilingBaseClass(context) {}
+    explicit RightShiftTiling(gert::TilingContext* context) : TilingBaseClass(context)
+    {}
 
 protected:
     bool IsCapable() override;
@@ -39,8 +40,7 @@ protected:
 
 private:
     uint64_t tilingKey = 0;
-    bool CheckDtype(const ge::DataType& xDtype, const ge::DataType& yDtype,
-                    const ge::DataType& zDtype) const;
+    bool CheckDtype(const ge::DataType& xDtype, const ge::DataType& yDtype, const ge::DataType& zDtype) const;
 };
 } // namespace optiling
 #endif // OPS_MATH_RIGHT_SHIFT_TILING_ARCH35_H

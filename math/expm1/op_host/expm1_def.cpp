@@ -45,4 +45,4 @@ public:
 };
 
 OP_ADD(Expm1);
-}  // namespace ops
+} // namespace ops

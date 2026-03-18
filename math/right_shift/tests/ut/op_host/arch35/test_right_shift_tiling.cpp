@@ -18,14 +18,16 @@
 using namespace std;
 
 class RightShiftTilingTest : public testing::Test {
- protected:
-  static void SetUpTestCase() {
-    std::cout << "RightShiftTilingTest SetUp" << std::endl;
-  }
+protected:
+    static void SetUpTestCase()
+    {
+        std::cout << "RightShiftTilingTest SetUp" << std::endl;
+    }
 
-  static void TearDownTestCase() {
-    std::cout << "RightShiftTilingTest TearDown" << std::endl;
-  }
+    static void TearDownTestCase()
+    {
+        std::cout << "RightShiftTilingTest TearDown" << std::endl;
+    }
 };
 
 TEST_F(RightShiftTilingTest, right_shift_test_tiling_int8)
@@ -43,8 +45,7 @@ TEST_F(RightShiftTilingTest, right_shift_test_tiling_int8)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_INT8, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 65544;
     string expectTilingData = "8192 34359738880 ";
@@ -67,8 +68,7 @@ TEST_F(RightShiftTilingTest, right_shift_test_tiling_uint8)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_UINT8, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 131080;
     string expectTilingData = "8192 34359738880 ";
@@ -91,8 +91,7 @@ TEST_F(RightShiftTilingTest, right_shift_test_tiling_int16)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_INT16, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 196616;
     string expectTilingData = "8192 68719476992 ";
@@ -115,8 +114,7 @@ TEST_F(RightShiftTilingTest, right_shift_test_tiling_uint16)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_UINT16, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 262152;
     string expectTilingData = "8192 68719476992 ";
@@ -139,8 +137,7 @@ TEST_F(RightShiftTilingTest, right_shift_test_tiling_int32)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_INT32, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 327688;
     string expectTilingData = "8192 137438953600 ";
@@ -163,8 +160,7 @@ TEST_F(RightShiftTilingTest, right_shift_test_tiling_uint32)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_UINT32, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 393224;
     string expectTilingData = "8192 137438953600 ";
@@ -187,8 +183,7 @@ TEST_F(RightShiftTilingTest, right_shift_test_tiling_int64)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_INT64, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 458760;
     string expectTilingData = "8192 137438953600 ";
@@ -211,8 +206,7 @@ TEST_F(RightShiftTilingTest, right_shift_test_tiling_uint64)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_UINT64, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 524296;
     string expectTilingData = "8192 137438953600 ";
@@ -235,8 +229,7 @@ TEST_F(RightShiftTilingTest, right_shift_test_tiling_invalid_dtype)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_INT8, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 65536;
     string expectTilingData = "";
