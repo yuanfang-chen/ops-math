@@ -300,7 +300,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyI
     }
 
     // {blockCount, blockLen, srcStride, dstStride, rsv}
-    DataCopyExtParams dataCopyParam{1, actualElem * sizeof(ValueType), 0, 0, 0};
+    DataCopyExtParams dataCopyParam{1, static_cast<uint32_t>(actualElem * sizeof(ValueType)), 0, 0, 0};
 
     uint32_t currTileSizeAlign = Ops::Base::CeilAlign(actualElem, static_cast<uint32_t>(BLOCK_UB / sizeof(ValueType)));
     DataCopyPadExtParams<ValueType> padParams;
@@ -372,7 +372,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyO
     uint32_t sortLen = (actualElem == blockSortSize_) ? blockSortLen_ :
         AscendC::GetSortLen<ValueType>(actualElem);
     // {blockCount, blockLen, srcStride, dstStride, rsv}
-    DataCopyExtParams copyParams{1, sortLen * sizeof(ValueType), 0, 0, 0};
+    DataCopyExtParams copyParams{1, static_cast<uint32_t>(sortLen * sizeof(ValueType)), 0, 0, 0};
 
     DataCopyPad(cacheGm_[cacheOffset], sortedLocal, copyParams);
 
@@ -508,7 +508,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyS
         // [MTE3] mergeOutQueue_(VECOUT) -> GM
         outLocal = mergeOutQueue_.DeQue<ValueType>();
         // {blockCount, blockLen, srcStride, dstStride, rsv}
-        DataCopyExtParams copyParams{1, sortLen * sizeof(ValueType), 0, 0, 0};
+        DataCopyExtParams copyParams{1, static_cast<uint32_t>(sortLen * sizeof(ValueType)), 0, 0, 0};
         DataCopyPad(cacheGm_[dstAddr], outLocal, copyParams);
         mergeOutQueue_.FreeTensor(outLocal);
 
@@ -572,7 +572,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::DoInc
         mergeInQueue_.FreeTensor(ubMainInputCalc);
 
         LocalTensor<ValueType> dstLocalOut = mergeOutQueue_.DeQue<ValueType>();
-        DataCopyExtParams outCopyParams{1, AscendC::GetSortLen<ValueType>(mergedCount) * sizeof(ValueType), 0, 0, 0};
+        DataCopyExtParams outCopyParams{1, static_cast<uint32_t>(AscendC::GetSortLen<ValueType>(mergedCount) * sizeof(ValueType)), 0, 0, 0};
         DataCopyPad(cacheGm_[dstOffsetBase + dstCumulativeOffset], dstLocalOut, outCopyParams);
         mergeOutQueue_.FreeTensor(dstLocalOut);
 
@@ -604,7 +604,7 @@ __aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, IsDescend>::L
             
             int64_t srcAddr = ctx.srcOffsets[i] + ctx.gmOffsets[i];
 
-            DataCopyExtParams copyParams{1, AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType), 0, 0, 0};
+            DataCopyExtParams copyParams{1, static_cast<uint32_t>(AscendC::GetSortLen<ValueType>(loadCount) * sizeof(ValueType)), 0, 0, 0};
             DataCopyPadExtParams<ValueType> padParams{false, 0, 0, 0};
             DataCopyPad(ubMainInput[blockSortLen_ * remainListNum], cacheGm_[srcAddr],
                        copyParams, padParams);
@@ -667,7 +667,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyR
             mergeInQueue_.FreeTensor(srcLocal);
 
             outLocal = mergeOutQueue_.DeQue<ValueType>();
-            DataCopyExtParams copyParams{1, sortLen * sizeof(ValueType), 0, 0, 0};
+            DataCopyExtParams copyParams{1, static_cast<uint32_t>(sortLen * sizeof(ValueType)), 0, 0, 0};
             DataCopyPad(cacheGm_[dstAddr], outLocal, copyParams);
             mergeOutQueue_.FreeTensor(outLocal);
 
@@ -717,7 +717,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::Extra
     int64_t currentCacheOffset = cacheBatchOffset + cacheOffset;
 
     // {blockCount, blockLen, srcStride, dstStride, rsv}
-    DataCopyExtParams copyParams{1, AscendC::GetSortLen<ValueType>(elemCount) * sizeof(ValueType), 0, 0, 0};
+    DataCopyExtParams copyParams{1, static_cast<uint32_t>(AscendC::GetSortLen<ValueType>(elemCount) * sizeof(ValueType)), 0, 0, 0};
     DataCopyPadExtParams<ValueType> padParams{false, 0, 0, 0};
     DataCopyPad(cacheLocal, cacheGm_[currentCacheOffset], copyParams, padParams);
     extractInQueue_.EnQue(cacheLocal);
@@ -750,7 +750,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyO
     int64_t outputOffset, uint32_t elemProcessed, uint32_t elemCount)
 {
     // {blockCount, blockLen, srcStride, dstStride, rsv}
-    DataCopyExtParams outCopyParams{1, elemCount * sizeof(ValueType), 0, 0, 0};
+    DataCopyExtParams outCopyParams{1, static_cast<uint32_t>(elemCount * sizeof(ValueType)), 0, 0, 0};
     DataCopyPad(outValueGm_[outputOffset + elemProcessed], valueLocal, outCopyParams);
 
     LocalTensor<int32_t> indexLocalInt32 = indexLocal.template ReinterpretCast<int32_t>();
