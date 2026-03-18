@@ -26,47 +26,30 @@ __aicore__ inline void ConstantSIMTKernel(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
     if constexpr (sizeof(T) == sizeof(int32_t)) {
         PadV3GradConstantSimt<int32_t> op;
         op.Init(x, y, &tilingData);
-        op.Process(tiling);
-    } else if constexpr (sizeof(T) == sizeof(int64_t)) {
-        PadV3GradConstantSimt<int64_t> op;
-        op.Init(x, y, &tilingData);
-        op.Process(tiling);
-    } else if constexpr (sizeof(T) == sizeof(int8_t)) {
-        PadV3GradConstantSimt<int8_t> op;
-        op.Init(x, y, &tilingData);
-        op.Process(tiling);
+        op.template Process<uint32_t, int32_t>();
     } else {
         PadV3GradConstantSimt<T> op;
         op.Init(x, y, &tilingData);
-        op.Process(tiling);
+        op.template Process<uint32_t, int32_t>();
     }
 }
 
-// template <typename T>
-// __aicore__ inline void ConstantSIMTHugeKernel(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
-// {
-//     TPipe pipe;
-//     GET_TILING_DATA_WITH_STRUCT(PadV3GradACTilingData, tilingData, tiling);
-//     if constexpr (sizeof(T) == sizeof(int32_t)) {
-//         PadV3GradConstantSimt<int32_t> op;
-//         op.Init(x, y, &tilingData);
-//         op.Process<uint64_t>(tiling);
-//     } else if constexpr (sizeof(T) == sizeof(int64_t)) {
-//         PadV3GradConstantSimt<int64_t> op;
-//         op.Init(x, y, &tilingData);
-//         op.Process<uint64_t>(tiling);
-//     } else if constexpr (sizeof(T) == sizeof(int8_t)) {
-//         PadV3GradConstantSimt<int8_t> op;
-//         op.Init(x, y, &tilingData);
-//         op.Process<uint64_t>(tiling);
-//     } else {
-//         PadV3GradConstantSimt<T> op;
-//         op.Init(x, y, &tilingData);
-//         op.Process<uint64_t>(tiling);
-//     }
-// }
+template <typename T>
+__aicore__ inline void ConstantSIMTHugeKernel(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
+{
+    TPipe pipe;
+    GET_TILING_DATA_WITH_STRUCT(PadV3GradACTilingData, tilingData, tiling);
+    if constexpr (sizeof(T) == sizeof(int32_t)) {
+        PadV3GradConstantSimt<int32_t> op;
+        op.Init(x, y, &tilingData);
+        op.template Process<uint64_t, int64_t>();
+    } else {
+        PadV3GradConstantSimt<T> op;
+        op.Init(x, y, &tilingData);
+        op.template Process<uint64_t, int64_t>();
+    }
+}
 
 } // namespace PadV3Grad
 
 #endif
-
