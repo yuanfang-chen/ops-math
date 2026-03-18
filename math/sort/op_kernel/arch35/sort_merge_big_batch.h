@@ -63,7 +63,7 @@ private:
 
     // Main processing functions
     __aicore__ inline void SortSingleBatchInUb(GlobalTensor<ValueType> inputX, int64_t batchOffset);
-    __aicore__ inline uint32_t MergeSingleBatch(int64_t batchIdx);
+    __aicore__ inline uint32_t MergeSingleBatch();
     __aicore__ inline void ExtractAndCopyOut(int64_t batchIdx, uint32_t resultRegion);
     
     // Helper functions
@@ -230,7 +230,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::Proce
         pipe_->InitBuffer(mergeInQueue_, 1, mergeBufferSize);
         pipe_->InitBuffer(mergeOutQueue_, 1, mergeBufferSize);
 
-        uint32_t resultRegion = MergeSingleBatch(batchIdx);
+        uint32_t resultRegion = MergeSingleBatch();
 
         pipe_->Reset();
 
@@ -340,7 +340,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyO
 }
 
 template <typename ValueType, typename IndexType, bool IsDescend>
-__aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, IsDescend>::MergeSingleBatch(int64_t batchIdx)
+__aicore__ inline uint32_t SortMergeBigBatch<ValueType, IndexType, IsDescend>::MergeSingleBatch()
 {
     uint32_t numBlocks = blocksPerRow_;
     // At any merge level, blocks 0..numBlocks-2 all have fullBlockElemCount elements,

@@ -602,7 +602,7 @@ void GetMergeSort(gert::TilingContext *context, SortTileInfo &sortTileInfo)
  * @details Workspace layout:
  *          [0]: TMP_CACHE - per-core cache for sorted blocks
  *          Cache stores sort struct format (8 bytes/element: value + index interleaved)
- *          Cache layout per core: [batch0 ping][batch0 pong][batch1 ping][batch1 pong]...
+ *          Cache layout per core: 1 batch's ping-pong buffer (reused across batches)
  *          Each batch: GetSortLen(alignNum) * SORT_STRUCT_SIZE_FP32 bytes
  */
 void ComputeMergeBigBatchWorkSpace(gert::TilingContext *context, SortTileInfo &sortTileInfo,
