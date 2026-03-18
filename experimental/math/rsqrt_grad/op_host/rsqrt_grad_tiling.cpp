@@ -26,11 +26,16 @@
 namespace optiling {
 
 using namespace Ops::Math::OpTiling;
-
-#define UB_NUM_INT32 2U
-#define UB_NUM_FLOAT 6U
-#define UB_NUM_INT8 24U
-#define UB_NUM_FLOAT16_BF16 10U
+//SINGLE_BUFFER
+#define UB_NUM_INT32_ONE 1U
+#define UB_NUM_FLOAT_ONE 3U
+#define UB_NUM_INT8_ONE 22U
+#define UB_NUM_FLOAT16_BF16_ONE 7U
+//DOUBLE_BUFFER
+#define UB_NUM_INT32_TWO 2U
+#define UB_NUM_FLOAT_TWO 6U
+#define UB_NUM_INT8_TWO 24U
+#define UB_NUM_FLOAT16_BF16_TWO 10U
 constexpr uint32_t BUFFER_NUM = 2;
 constexpr uint32_t WS_SYS_SIZE = 0;
 
@@ -49,7 +54,7 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     // 获取ubsize coreNum
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    coreNum = ascendcPlatform.GetCoreNumAiv();
+    coreNum = ascendcPlatform.GetCoreNum();
     BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
     BLOCK_SIZE = 256U;
     //std::cout << "BLOCK_SIZE:" << BLOCK_SIZE << std::endl;
@@ -72,7 +77,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 }
 
 static ge::graphStatus GetShapeAttrsInfo(
-    gert::TilingContext* context, uint64_t BLOCK_SIZE, uint64_t ubSize, uint64_t& inputNum, uint64_t& inputBytes, uint64_t& tileBlockNum,
+    gert::TilingContext* context, uint64_t BLOCK_SIZE, uint64_t ubSize, uint64_t coreNum, uint64_t& bufferOff, uint64_t& inputNum, uint64_t& inputBytes, uint64_t& tileBlockNum,
     uint64_t& tileDataNum, uint64_t& inputLengthAlgin)
 {
     OP_CHECK_IF(
@@ -88,14 +93,37 @@ static ge::graphStatus GetShapeAttrsInfo(
     }
     inputBytes = inputLength / inputNum;
     uint64_t ubDataNumber = 0U;
+    inputLengthAlgin = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
+    //buffer 是否开启，每个核上对齐后的数据量小于ub空间时不开启，默认开启
+    bufferOff = 1;
     if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT8) {
-        ubDataNumber = UB_NUM_INT8;
+        if (inputLengthAlgin < coreNum * (((ubSize / BLOCK_SIZE) * BLOCK_SIZE) / UB_NUM_INT8_ONE)) {
+            bufferOff = 0;
+            ubDataNumber = UB_NUM_INT8_ONE;
+        } else {
+            ubDataNumber = UB_NUM_INT8_TWO;   
+        }
     } else if ((context->GetInputDesc(0)->GetDataType() == ge::DT_BF16) || (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT16)) {
-        ubDataNumber = UB_NUM_FLOAT16_BF16;
+        if (inputLengthAlgin < coreNum * (((ubSize / BLOCK_SIZE) * BLOCK_SIZE) / UB_NUM_FLOAT16_BF16_ONE)) {
+            bufferOff = 0;
+            ubDataNumber = UB_NUM_FLOAT16_BF16_ONE;
+        } else {
+            ubDataNumber = UB_NUM_FLOAT16_BF16_TWO;   
+        }
     } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT32) {
-        ubDataNumber = UB_NUM_INT32;
+        if (inputLengthAlgin < coreNum * (((ubSize / BLOCK_SIZE) * BLOCK_SIZE) / UB_NUM_INT32_ONE)) {
+            bufferOff = 0;
+            ubDataNumber = UB_NUM_INT32_ONE;
+        } else {
+            ubDataNumber = UB_NUM_INT32_TWO;   
+        }
     } else {
-        ubDataNumber = UB_NUM_FLOAT;
+        if (inputLengthAlgin < coreNum * (((ubSize / BLOCK_SIZE) * BLOCK_SIZE) / UB_NUM_FLOAT_ONE)) {
+            bufferOff = 0;
+            ubDataNumber = UB_NUM_FLOAT_ONE;
+        } else {
+            ubDataNumber = UB_NUM_FLOAT_TWO;   
+        }
     }
     //std::cout << "ubDataNumber:" << ubDataNumber << std::endl;
     if (ubDataNumber == 0 || BLOCK_SIZE == 0) {
@@ -108,7 +136,6 @@ static ge::graphStatus GetShapeAttrsInfo(
         return ge::GRAPH_FAILED;
     }
     tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes;
-    inputLengthAlgin = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -145,11 +172,12 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
     // 1、获取平台运行信息
     uint64_t ubSize, BLOCK_SIZE;
     int64_t coreNum;
+    uint64_t bufferOff;
     ge::graphStatus ret = GetPlatformInfo(context, ubSize, coreNum, BLOCK_SIZE);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
     // 2、获取shape、属性信息
     uint64_t inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin;
-    ret = GetShapeAttrsInfo(context, BLOCK_SIZE, ubSize, inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin);
+    ret = GetShapeAttrsInfo(context, BLOCK_SIZE, ubSize, coreNum, bufferOff, inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
     // 3、获取WorkspaceSize信息
     OP_CHECK_IF(
@@ -183,7 +211,10 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
     tiling->finalBigTileNum = static_cast<uint64_t>(finalBigTileNum);
     tiling->tailBlockNum = static_cast<uint64_t>(tailBlockNum);  
 
+    tiling->bufferOff = static_cast<uint64_t>(bufferOff);
+
     context->SetBlockDim(coreNum);
+    // std::cout << "*****Tiling Print*****" << std::endl;
     // std::cout << "tiling->smallCoreDataNum:" << tiling->smallCoreDataNum << std::endl;
     // std::cout << "tiling->bigCoreDataNum:" << tiling->bigCoreDataNum << std::endl;
     // std::cout << "tiling->tileDataNum:" << tiling->tileDataNum << std::endl;
@@ -192,6 +223,7 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
     // std::cout << "tiling->finalSmallTileNum:" << tiling->finalSmallTileNum << std::endl;
     // std::cout << "tiling->finalBigTileNum:" << tiling->finalBigTileNum << std::endl;
     // std::cout << "tiling->tailBlockNum:" << tiling->tailBlockNum << std::endl;
+    // std::cout << "tiling->bufferOff:" << tiling->bufferOff << std::endl;
     uint64_t tilingKey = 0;
     tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
     context->SetTilingKey(tilingKey);
