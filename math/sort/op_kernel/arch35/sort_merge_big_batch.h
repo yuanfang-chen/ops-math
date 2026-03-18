@@ -292,7 +292,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyI
 
     DataCopyExtParams dataCopyParam{1, static_cast<uint32_t>(actualElem * sizeof(ValueType)), 0, 0, 0};
     uint32_t currTileSizeAlign = Ops::Base::CeilAlign(actualElem, static_cast<uint32_t>(BLOCK_UB / sizeof(ValueType)));
-    DataCopyPadExtParams<ValueType> padParams{true, 0, currTileSizeAlign - actualElem, defaultValue};
+    DataCopyPadExtParams<ValueType> padParams{true, 0, static_cast<uint8_t>(currTileSizeAlign - actualElem), defaultValue};
     DataCopyPad(xLocal, inputX[elemOffset], dataCopyParam, padParams);
 }
 
@@ -431,6 +431,7 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::Merge
         uint32_t srcChunkOffset = 0;
         while (remainElems > 0) {
             uint32_t chunkSize = (remainElems > blockSortSize_) ? blockSortSize_ : remainElems;
+            if (chunkSize == 0) break;
             CopyBlockChunk(srcOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset),
                 dstRegionOffset + cumulativeOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset), chunkSize);
             remainElems -= chunkSize;
