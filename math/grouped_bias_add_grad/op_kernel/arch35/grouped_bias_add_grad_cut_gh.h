@@ -70,7 +70,7 @@ private:
 
     TQue<QuePosition::VECIN, 1> xQue_;    
     TQue<QuePosition::VECOUT, 1> outQue_;    
-    TBuf<QuePosition::VECCALC> groupIdxBuf_;
+    TQue<QuePosition::VECIN, 1> groupIdxQue_;
     TBuf<QuePosition::VECCALC> groupIdxCastBuf_;
     TBuf<QuePosition::VECCALC> tempBufBuf_;
     TBuf<QuePosition::VECCALC> tempResBuf_;
@@ -149,19 +149,20 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Init(
 
     pipe_.InitBuffer(xQue_, DOUBLE_BUFFER, inUbSize_);
     pipe_.InitBuffer(outQue_, 1, tiling_->outputSize);
-    pipe_.InitBuffer(groupIdxBuf_, groupedIdxSize_);
+    pipe_.InitBuffer(groupIdxQue_, 1, groupedIdxSize_);
     pipe_.InitBuffer(tempBufBuf_, tiling_->useTempBuf);
     pipe_.InitBuffer(tempResBuf_, CACHE_LINE_SIZE);
     pipe_.InitBuffer(computeBuf_, CACHE_LINE_SIZE);
     
-    groupIdxLocal_ = groupIdxBuf_.template Get<U>();
-
-    BlockStartIdx_ = blockIdx_ * tiling_->blockFactor;
-    currBlockFactor_ = tiling_->blockFactor;
-    if (blockIdx_ == GetBlockNum() - 1) {
-        BlockStartIdx_ = blockIdx_ * tiling_->blockTailFactor;
-        currBlockFactor_ = tiling_->blockTailFactor;
+    if (blockIdx_ >= tiling_->blockTailStartIndex) {
+            BlockStartIdx_ = tiling_->blockTailStartIndex * tiling_->blockFactor + 
+                            (blockIdx_ - tiling_->blockTailStartIndex) * tiling_->blockTailFactor;
+            currBlockFactor_ = tiling_->blockTailFactor;
+    } else {
+        BlockStartIdx_ = blockIdx_ * tiling_->blockFactor;
+        currBlockFactor_ = tiling_->blockFactor;
     }
+
     tempBuf_ = tempBufBuf_.template Get<PromoteDataT>();
     computeRes_ = computeBuf_.template Get<PromoteDataT>();
 }
@@ -253,7 +254,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Process()
             int64_t remainHBlocks = cutHDim_ - currHIdx;  // 当前行剩余 H 块数
             int64_t remainTaskBlocks = currBlockFactor_ - i;  // 当前核剩余任务块数
             int64_t maxProcessBlocks = remainHBlocks < remainTaskBlocks ? remainHBlocks : remainTaskBlocks;
-            
+            maxProcessBlocks = maxProcessBlocks < maxPerHLen_ / BLOCK_UB_SIZE ? maxProcessBlocks : maxPerHLen_ / BLOCK_UB_SIZE;
             int64_t processHBlocks = 0;
             int64_t processHLen = 0;
             CalcMaxHLen(currRowWidth, currHIdx, maxProcessBlocks, processHBlocks, processHLen);
@@ -417,9 +418,6 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::CalcMaxHLen(int64_t currRo
 {
     constexpr int64_t hBlockLen = CACHE_LINE_SIZE / sizeof(T);  // 每个 H 块的长度（元素数）
     int64_t maxUbBlocks = inUbSize_ / (currRowWidth * hBlockLen);
-    if (maxUbBlocks * hBlockLen > maxPerHLen_) {
-        maxUbBlocks = maxPerHLen_ / hBlockLen;
-    }
     processHBlocks = maxUbBlocks < maxProcessBlocks ? maxUbBlocks : maxProcessBlocks;
     bool includesTail = (currHIdx + processHBlocks == cutHDim_);
 
@@ -441,6 +439,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::CalcMaxHLen(int64_t currRo
 template <typename T, typename U>
 __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::CopyGroupIdx()
 {
+    groupIdxLocal_ = groupIdxQue_.AllocTensor<U>();
     DataCopyExtParams copyInParams;
     copyInParams.blockCount = 1;
     copyInParams.blockLen = cutGDim_ * sizeof(U);
@@ -448,9 +447,14 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::CopyGroupIdx()
     copyInParams.dstStride = 0;
     DataCopyPadExtParams<U> dataCopyPadExtParams = {false, 0, 0, 0};
     DataCopyPad(groupIdxLocal_, groupIdxGm_, copyInParams, dataCopyPadExtParams);
+    groupIdxQue_.EnQue<U>(groupIdxLocal_);
+    groupIdxLocal_ = groupIdxQue_.DeQue<U>();
 
     if constexpr (!IsSameType<U, int64_t>::value) {
         Cast(groupIdxCastLocal_, groupIdxLocal_, RoundMode::CAST_NONE, cutGDim_);
+        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
+        SetFlag<HardEvent::V_S>(eventId);
+        WaitFlag<HardEvent::V_S>(eventId);
     }
 }
 
