@@ -132,7 +132,7 @@ static bool CheckShape(const aclTensor *self, const int64_t axis, const aclTenso
   Shape outShape = GetOutShape(self, axisWrap);
 
   for (int i = 0; i < outShape.GetDimNum(); i++) {
-      OP_LOGD("outShape[%d]=%ld", i, outShape->GetViewShape().GetDim(i););
+      OP_LOGD("outShape[%d]=%ld", i, outShape.GetViewShape().GetDim(i););
   }
   // 判断out的shape与推导出的输出shape是否相等
   OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, outShape, return false);
