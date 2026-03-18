@@ -15,20 +15,22 @@
 
 - 接口功能：将输入张量self广播成指定size的张量。
 
-- 举例：
+- 计算公式：
 
-```
-输入x ：[[a,b,c]]，shape：[2,3]
-输出y：[[a,b,c],
-        [a,b,c]]
-```
-
-```
-输入x ：[[5]]，shape：[3,4]
-输出y：[[5,5,5,5],
-        [5,5,5,5],
-        [5,5,5,5]]
-```
+     $$	 
+     \begin{aligned}	 
+     & self=\begin{bmatrix}	 
+     3	 
+     \end{bmatrix}\\	 
+     & size = \begin{bmatrix}	 
+     2,2	 
+     \end{bmatrix}\\	 
+     & out =\begin{bmatrix}	 
+     3 & 3\\	 
+     3 & 3\\	 
+     \end{bmatrix}\\	 
+     \end{aligned} 
+     $$
 
 ## 函数原型
 
