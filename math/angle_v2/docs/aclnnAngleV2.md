@@ -27,18 +27,18 @@ $$
 
 ```Cpp
 aclnnStatus aclnnAngleV2GetWorkspaceSize(
-  const aclTensor *x,
-  aclTensor       *y,
-  uint64_t        *workspaceSize,
-  aclOpExecutor  **executor)
+  const aclTensor* x,
+  aclTensor*       y,
+  uint64_t*        workspaceSize,
+  aclOpExecutor**  executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnAngleV2(
-  void              *workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor     *executor,
-  const aclrtStream  stream)
+  void*             workspace,
+  uint64_t          workspaceSize,
+  aclOpExecutor*    executor,
+  const aclrtStream stream)
 ```
 
 ## aclnnAngleV2GetWorkspaceSize
@@ -71,7 +71,7 @@ aclnnStatus aclnnAngleV2(
       <td>x</td>
       <td>输入</td>
       <td>待进行angle计算的入参，公式中的x。</td>
-      <td>无</td>
+      <td>-</td>
       <td>BOOL、UINT8、INT8、INT16、INT32、INT64、FLOAT16、FLOAT、COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
