@@ -102,7 +102,7 @@ public:
         ubPerCount_ = tilingData->ubPerCount;   
         for (int8_t i = 0; i < MAX_DIMS_NUM; ++i) {
             oriInShape_[i] = tilingData->oriInShape[i];
-            croppedInShape_[i] = tilingData->croppedInShape[i];
+            ciroppedInShape_[i] = tilingData->croppedInShape[i];
         }
         if (inUbAxis_ == 0 && oriInShape_[0] == inUbFactor_) {
             noCut_ = true;
@@ -200,11 +200,6 @@ public:
                 }
             }
             CalUbStride();
-            // LocalTensor<T> srcLocal = inQueue_.AllocTensor<T>();
-            // LocalTensor<T> src = srcLocal[(idx & 1) * tilingData_->ubTileSize / sizeof(T)];
-            // LocalTensor<T> dstLocal = outQueue_.AllocTensor<T>();
-            // LocalTensor<T> dst = dstLocal[(idx & 1) * tilingData_->ubTileSize / sizeof(T)];
-
             CopyIn(gmStart, idx);
             Compute(idx);
             CopyOut(idx);
@@ -293,122 +288,288 @@ public:
         LocalTensor<T> output = outQueue_.AllocTensor<T>();
         __ubuf__ T* inputAddr = (__ubuf__ T*)input.GetPhyAddr();
         __ubuf__ T* outputAddr = (__ubuf__ T*)output.GetPhyAddr();
-        __ubuf__ T* outputAddrTmp = outputAddr;
-
         uint32_t tiledProcessSize = ubOutStride_[0] * tiledInShape_[indexMap_[0]];
-        uint32_t vlSize = vlSize_;
         uint16_t loopNum = (tiledProcessSize + vlSize_ - 1) / vlSize_;
-        uint8_t inUbAxis = inUbAxis_;
-        uint8_t outUbAxis = outUbAxis_;
-        uint16_t hasBsAxis[BLOCK_DIM_NUM];
-        uint16_t noBsAxis[BLOCK_DIM_NUM];
-        uint8_t outdexMap[MAX_DIMS_NUM];
-        uint64_t offsets[BLOCK_DIM_NUM];
-        uint64_t outStrides[SHAPE_DIM_NUM];
         uint64_t tiledOutShape[SHAPE_DIM_NUM];
-        uint64_t tiledInStride[SHAPE_DIM_NUM];
-        
-        uint64_t tiledInShapeSize = 1UL;
         for (int8_t i = SHAPE_DIM_NUM - 1; i >= 0 ; --i) {
-            outStrides[i] = ubOutStride_[i];
             tiledOutShape[i] = tiledInShape_[indexMap_[i]];
-            tiledInStride[i] = tiledInShapeSize;
-            tiledInShapeSize *= tiledInShape_[i];
         }
- 	 
-        for (uint8_t i = 0; i < MAX_DIMS_NUM; ++i) {
-            outdexMap[i] = outdexMap_[i];
-        }
+        VFProcess(inputAddr, outputAddr, loopNum, tiledProcessSize, tiledOutShape);
+        outQueue_.EnQue<T>(output);
+        inQueue_.FreeTensor(input);
+    }
 
-        uint16_t blockDimNum = static_cast<uint16_t>(BLOCK_DIM_NUM);
-        uint16_t shapeDimNum = static_cast<uint16_t>(SHAPE_DIM_NUM);
+    __aicore__ inline void VFProcess(
+        __ubuf__ T* inputAddr, __ubuf__ T* outputAddr, uint16_t loopNum, uint32_t tiledProcessSize,
+        uint64_t tiledOutShape[SHAPE_DIM_NUM])
+    {
+        __ubuf__ T* outputAddrTmp = outputAddr;
+        uint32_t vlSize = vlSize_;
+        uint64_t offset0 = cropOffset_[0][0] % tiledOutShape[2];
+        uint64_t offset1;
+        uint64_t offset2;
+        uint64_t outStride0 = ubOutStride_[0];
+        uint64_t outStride1 = ubOutStride_[1];
+        uint64_t outStride2 = ubOutStride_[2];
+        uint64_t outStride3 = ubOutStride_[3];
+        uint64_t outStride4;
+        uint64_t outStride5;
+        uint64_t outStride6;
+        uint64_t outStride7;
+        uint16_t bs0Axis;
+        uint16_t noBs0Axis;
+        uint16_t bs1Axis;
+        uint16_t noBs1Axis;
+        uint16_t bs2Axis;
+        uint16_t noBs2Axis;
+        uint64_t shape2 = tiledOutShape[2];
+        uint64_t shape4;
+        uint64_t shape6;
+        uint64_t tiledInStride0 = ubInStride_[indexMap_[0]];
+        uint64_t tiledInStride1 = ubInStride_[indexMap_[1]];
+        uint64_t tiledInStride2 = ubInStride_[indexMap_[2]];
+        uint64_t tiledInStride3 = ubInStride_[indexMap_[3]];
+        uint64_t tiledInStride4;
+        uint64_t tiledInStride5;
+        uint64_t tiledInStride6;
+        uint64_t tiledInStride7;
 
-        for (uint8_t i = 0; i < blockDimNum; ++i) {
-            offsets[i] = cropOffset_[i][0] % tiledOutShape[MAX_CROP_DIM_NUM * i + N_C_NUM];
+        if ((inUbAxis_ == 0 || outUbAxis_ == 0) && !noCut_) {
+            bs0Axis = 1;
+            noBs0Axis = 0;
+        } else {
+            bs0Axis = 0;
+            noBs0Axis = 1;
         }
-        for (uint8_t i = OFFSET_UPATE_STRIDE; i < shapeDimNum; i += OFFSET_UPATE_STRIDE) {
-            if ((outdexMap[i] == inUbAxis || outdexMap[i] == outUbAxis) && !noCut_) {
-                hasBsAxis[i] = 1;
-                noBsAxis[i] = 0;
+        if constexpr (BLOCK_DIM_NUM >= 2) {
+            offset1 = cropOffset_[1][0] % tiledOutShape[4];
+            printf("offset0 = %d, offset1 = %d", offset0, offset1);
+            outStride4 = ubOutStride_[4];
+            outStride5 = ubOutStride_[5];
+            printf("so.N = %d, so.H = %d, so.BS0 = %d, so.W = %d, so.BS1 = %d", outStride0, outStride1, outStride2, outStride3, outStride4, outStride5);
+            bs1Axis = 0;
+            noBs1Axis = 0;
+            shape4 = tiledOutShape[4];
+            printf("shape2 = %d, shape4 = %d", shape2, shape4);
+            tiledInStride4 = ubInStride_[indexMap_[4]];
+            tiledInStride5 = ubInStride_[indexMap_[5]];
+
+            if ((inUbAxis_ == 1 || outUbAxis_ == 1) && !noCut_) {
+                bs1Axis = 1;
+                noBs1Axis = 0;
             } else {
-                hasBsAxis[i] = 0;
-                noBsAxis[i] = 1;
+                bs1Axis = 0;
+                noBs1Axis = 1;
+            }
+
+            printf("bs0Axis = %d, noBs0Axis = %d, bs1Axis = %d, noBs1Axis = %d", bs0Axis, noBs0Axis, bs1Axis, noBs1Axis);
+        }
+        if constexpr (BLOCK_DIM_NUM == 3) {
+            offset2 = cropOffset_[2][0] % tiledOutShape[6];
+            outStride6 = ubOutStride_[6];
+            outStride7 = ubOutStride_[7];
+            bs2Axis = 0;
+            noBs2Axis = 0;
+            shape6 = tiledOutShape[6];
+            tiledInStride6 = ubInStride_[indexMap_[6]];
+            tiledInStride7 = ubInStride_[indexMap_[7]];
+
+            if ((inUbAxis_ == 2 || outUbAxis_ == 2) && !noCut_) {
+                bs2Axis = 1;
+                noBs2Axis = 0;
+            } else {
+                bs2Axis = 0;
+                noBs2Axis = 1;
             }
         }
+
+        IdxType_ zero = static_cast<IdxType_>(0);
 
         __VEC_SCOPE__
         {
             MicroAPI::RegTensor<RangeType_> tmpIdxReg;
             MicroAPI::RegTensor<IdxType_> idxReg;
-            MicroAPI::RegTensor<IdxType_> offsetReg;
-            MicroAPI::RegTensor<IdxType_> outIdxReg;
-            MicroAPI::RegTensor<IdxType_> outStrideReg;
+            MicroAPI::RegTensor<IdxType_> offset0Reg;
+            MicroAPI::RegTensor<IdxType_> offset1Reg;
+            MicroAPI::RegTensor<IdxType_> offset2Reg;
+            MicroAPI::RegTensor<IdxType_> outIdx0Reg;
+            MicroAPI::RegTensor<IdxType_> outIdx1Reg;
+            MicroAPI::RegTensor<IdxType_> outIdx2Reg;
+            MicroAPI::RegTensor<IdxType_> outIdx3Reg;
+            MicroAPI::RegTensor<IdxType_> outIdx4Reg;
+            MicroAPI::RegTensor<IdxType_> outIdx5Reg;
+            MicroAPI::RegTensor<IdxType_> outIdx6Reg;
+            MicroAPI::RegTensor<IdxType_> outIdx7Reg;
+            MicroAPI::RegTensor<IdxType_> outStride0Reg;
+            MicroAPI::RegTensor<IdxType_> outStride1Reg;
+            MicroAPI::RegTensor<IdxType_> outStride2Reg;
+            MicroAPI::RegTensor<IdxType_> outStride3Reg;
+            MicroAPI::RegTensor<IdxType_> outStride4Reg;
+            MicroAPI::RegTensor<IdxType_> outStride5Reg;
+            MicroAPI::RegTensor<IdxType_> outStride6Reg;
+            MicroAPI::RegTensor<IdxType_> outStride7Reg;
             MicroAPI::RegTensor<IdxType_> outAddrReg;
             MicroAPI::RegTensor<IdxType_> tmpCalReg;
+            MicroAPI::RegTensor<IdxType_> tmpModReg;
+            MicroAPI::RegTensor<IdxType_> tmpSizeReg;
             MicroAPI::RegTensor<T> dstReg;
             MicroAPI::RegTensor<T> dstRegT;
             MicroAPI::UnalignReg uReg;
             MicroAPI::MaskReg mask;
             MicroAPI::MaskReg offsetMask;
-            /*for (uint16_t i = 0; i < blockDimNum; ++i) {
-                MicroAPI::Duplicate(offsetReg[i], offsets[i]);
+            MicroAPI::MaskReg allMask = MicroAPI::CreateMask<IdxType_, MicroAPI::MaskPattern::ALL>();
+            MicroAPI::Duplicate(offset0Reg, offset0);
+            MicroAPI::Duplicate(outStride0Reg, outStride0);
+            MicroAPI::Duplicate(outStride1Reg, outStride1);
+            MicroAPI::Duplicate(outStride2Reg, outStride2);
+            MicroAPI::Duplicate(outStride3Reg, outStride3);
+            if constexpr (BLOCK_DIM_NUM >= 2) {
+                MicroAPI::Duplicate(offset1Reg, offset1);
+                MicroAPI::Duplicate(outStride4Reg, outStride4);
+                MicroAPI::Duplicate(outStride5Reg, outStride5);
             }
-            for (uint16_t i = 0; i < shapeDimNum; ++i) {
-                MicroAPI::Duplicate(outStrideReg[i], outStrides[i]);
+            if constexpr (BLOCK_DIM_NUM == 3) {
+                MicroAPI::Duplicate(offset2Reg, offset2);
+                MicroAPI::Duplicate(outStride6Reg, outStride6);
+                MicroAPI::Duplicate(outStride7Reg, outStride7);
             }
 
             for (uint16_t loopIdx = 0; loopIdx < loopNum; loopIdx++) {
                 MicroAPI::Arange(tmpIdxReg, loopIdx * vlSize);
                 idxReg = (MicroAPI::RegTensor<IdxType_>&)tmpIdxReg;
                 mask = MicroAPI::UpdateMask<IdxType_>(tiledProcessSize);
-                for (uint16_t i = 0; i < shapeDimNum; ++i) {
-                    outIdxReg[i] = idxReg;
-                    for (uint16_t j = 0; j < i; ++j) {
-                        // outIndex = index % front stride
-                        MicroAPI::Duplicate(outStrideReg, outStrides[j]);
-                        MicroAPI::Div(tmpCalReg, outIdxReg[i], outStrideReg[i], mask);
-                        MicroAPI::Mul(tmpCalReg, tmpCalReg, outStrideReg[i], mask);
-                        MicroAPI::Sub(outIdxReg[i], idxReg, tmpCalReg, mask);
-                    }
-                    // outIndex = index / last stride
-                    MicroAPI::Div(outIdxReg[i], outIdxReg[i], outStrideReg[i], mask);
+
+                MicroAPI::Div(outIdx0Reg, idxReg, outStride0Reg, mask);
+
+                MicroAPI::Div(tmpCalReg, idxReg, outStride0Reg, mask);
+                MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride0Reg, mask);
+                MicroAPI::Sub(tmpModReg, idxReg, tmpCalReg, mask);
+                MicroAPI::Div(outIdx1Reg, tmpModReg, outStride1Reg, mask);
+
+                MicroAPI::Div(tmpCalReg, tmpModReg, outStride1Reg, mask);
+                MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride1Reg, mask);
+                MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
+                MicroAPI::Div(outIdx2Reg, tmpModReg, outStride2Reg, mask);
+
+                MicroAPI::Div(tmpCalReg, tmpModReg, outStride2Reg, mask);
+                MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride2Reg, mask);
+                MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
+                MicroAPI::Div(outIdx3Reg, tmpModReg, outStride3Reg, mask);
+
+                if constexpr (BLOCK_DIM_NUM >= 2) {
+                    MicroAPI::Div(tmpCalReg, tmpModReg, outStride3Reg, mask);
+                    MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride3Reg, mask);
+                    MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
+                    MicroAPI::Div(outIdx4Reg, tmpModReg, outStride4Reg, mask);
+
+                    MicroAPI::Div(tmpCalReg, tmpModReg, outStride4Reg, mask);
+                    MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride4Reg, mask);
+                    MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
+                    MicroAPI::Div(outIdx5Reg, tmpModReg, outStride5Reg, mask);
                 }
-                for (uint16_t i = 0; i < shapeDimNum; ++i) {
-                    // bs is ub axis
-                    uint16_t index = (i + 1) * MAX_CROP_DIM_NUM;
-                    uint16_t cond = hasBsAxis[index];
-                    for (uint16_t j = 0; j < cond; ++j) {
-                        MicroAPI::Compares(offsetMask, outIdxReg[index - 1], 0, mask);
+
+                if constexpr (BLOCK_DIM_NUM == 3) {
+                    MicroAPI::Div(tmpCalReg, tmpModReg, outStride5Reg, mask);
+                    MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride5Reg, mask);
+                    MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
+                    MicroAPI::Div(outIdx6Reg, tmpModReg, outStride6Reg, mask);
+
+                    MicroAPI::Div(tmpCalReg, tmpModReg, outStride6Reg, mask);
+                    MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride6Reg, mask);
+                    MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
+                    MicroAPI::Div(outIdx7Reg, tmpModReg, outStride7Reg, mask);
+                }
+
+                for (uint16_t i = 0; i < bs0Axis; ++i) {
+                    MicroAPI::Compares(offsetMask, outIdx1Reg, zero, mask);
+                    MicroAPI::Add(tmpModReg, outIdx2Reg, offset0Reg, offsetMask);
+                    MicroAPI::Duplicate(tmpSizeReg, shape2);
+                    MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, offsetMask);
+                    MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, offsetMask);
+                    MicroAPI::Sub(outIdx2Reg, tmpModReg, tmpCalReg, offsetMask);
+                    MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, offsetMask);
+                    MicroAPI::Add(outIdx1Reg, outIdx1Reg, tmpModReg, offsetMask);
+                }
+                for (uint16_t i = 0; i < noBs0Axis; ++i) {
+                    MicroAPI::Add(tmpModReg, outIdx2Reg, offset0Reg, mask);
+                    MicroAPI::Duplicate(tmpSizeReg, shape2);
+                    MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, mask);
+                    MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, mask);
+                    MicroAPI::Sub(outIdx2Reg, tmpModReg, tmpCalReg, mask);
+                    MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, mask);
+                    MicroAPI::Add(outIdx1Reg, outIdx1Reg, tmpModReg, mask);
+                }
+
+                if constexpr (BLOCK_DIM_NUM >= 2) {
+                    for (uint16_t i = 0; i < bs1Axis; ++i) {
+                        MicroAPI::Compares(offsetMask, outIdx3Reg, 0, mask);
+                        MicroAPI::Add(tmpModReg, outIdx4Reg, offset1Reg, offsetMask);
+                        MicroAPI::Duplicate(tmpSizeReg, shape4);
+                        MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, offsetMask);
+                        MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, offsetMask);
+                        MicroAPI::Sub(outIdx4Reg, tmpModReg, tmpCalReg, offsetMask);
+                        MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, offsetMask);
+                        MicroAPI::Add(outIdx3Reg, outIdx3Reg, tmpModReg, offsetMask);
                     }
-
-                    // bs is not ub axis
-                    cond = noBsAxis[index];
-                    for (uint16_t j = 0; j < cond; ++j) {
-                        offsetMask = mask;
+                    for (uint16_t i = 0; i < noBs1Axis; ++i) {
+                        MicroAPI::Add(tmpModReg, outIdx4Reg, offset1Reg, mask);
+                        MicroAPI::Duplicate(tmpSizeReg, shape4);
+                        MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, mask);
+                        MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, mask);
+                        MicroAPI::Sub(outIdx4Reg, tmpModReg, tmpCalReg, mask);
+                        MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, mask);
+                        MicroAPI::Add(outIdx3Reg, outIdx3Reg, tmpModReg, mask);
                     }
+                }
 
-                    // bs = (bs + offset) % shape size
-                    MicroAPI::Add(outStrideReg[TMP_BS_REG], outIdxReg[index], offsetReg[i], offsetMask);
-                    MicroAPI::Duplicate(outStrideReg[TMP_SIZE_REG], tiledOutShape[index]);
-                    MicroAPI::Div(tmpCalReg, outStrideReg[TMP_BS_REG], outStrideReg[TMP_SIZE_REG], offsetMask);
-                    MicroAPI::Mul(tmpCalReg, outStrideReg[TMP_SIZE_REG], tmpCalReg, offsetMask);
-                    MicroAPI::Sub(outIdxReg[index], outStrideReg[TMP_BS_REG], tmpCalReg, offsetMask);
-
-                    // n/h/l = n/h/l + (bs + offset) / e
-                    MicroAPI::Div(outStrideReg[TMP_BS_REG], outStrideReg[TMP_BS_REG], outStrideReg[TMP_SIZE_REG], offsetMask);
-                    MicroAPI::Add(outIdxReg[index - 1], outIdxReg[index - 1], outStrideReg[TMP_BS_REG], offsetMask);
+                if constexpr (BLOCK_DIM_NUM == 3) {
+                    for (uint16_t i = 0; i < bs2Axis; ++i) {
+                        MicroAPI::Compares(offsetMask, outIdx5Reg, 0, mask);
+                        MicroAPI::Add(tmpModReg, outIdx6Reg, offset2Reg, offsetMask);
+                        MicroAPI::Duplicate(tmpSizeReg, shape6);
+                        MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, offsetMask);
+                        MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, offsetMask);
+                        MicroAPI::Sub(outIdx6Reg, tmpModReg, tmpCalReg, offsetMask);
+                        MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, offsetMask);
+                        MicroAPI::Add(outIdx5Reg, outIdx5Reg, tmpModReg, offsetMask);
+                    }
+                    for (uint16_t i = 0; i < noBs1Axis; ++i) {
+                        MicroAPI::Add(tmpModReg, outIdx6Reg, offset2Reg, mask);
+                        MicroAPI::Duplicate(tmpSizeReg, shape6);
+                        MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, mask);
+                        MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, mask);
+                        MicroAPI::Sub(outIdx6Reg, tmpModReg, tmpCalReg, mask);
+                        MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, mask);
+                        MicroAPI::Add(outIdx5Reg, outIdx5Reg, tmpModReg, mask);
+                    }
                 }
 
                 // outAddr = i.N * s.N + ... + n.C
                 MicroAPI::Duplicate(idxReg, 0);
-                for (uint16_t i = 0; i < shapeDimNum; ++i) {
-                    MicroAPI::Muls(tmpCalReg, outIdxReg[i], tiledInStride[outdexMap[i]], mask);
+                MicroAPI::Muls(tmpCalReg, outIdx0Reg, tiledInStride0, mask);
+                MicroAPI::Add(idxReg, idxReg, tmpCalReg, mask);
+                MicroAPI::Muls(tmpCalReg, outIdx1Reg, tiledInStride1, mask);
+                MicroAPI::Add(idxReg, idxReg, tmpCalReg, mask);
+                MicroAPI::Muls(tmpCalReg, outIdx2Reg, tiledInStride2, mask);
+                MicroAPI::Add(idxReg, idxReg, tmpCalReg, mask);
+                MicroAPI::Muls(tmpCalReg, outIdx3Reg, tiledInStride3, mask);
+                MicroAPI::Add(idxReg, idxReg, tmpCalReg, mask);
+                if constexpr (BLOCK_DIM_NUM >= 2) {
+                    MicroAPI::Muls(tmpCalReg, outIdx4Reg, tiledInStride4, mask);
+                    MicroAPI::Add(idxReg, idxReg, tmpCalReg, mask);
+                    MicroAPI::Muls(tmpCalReg, outIdx5Reg, tiledInStride5, mask);
+                    MicroAPI::Add(idxReg, idxReg, tmpCalReg, mask);
+                }
+                if constexpr (BLOCK_DIM_NUM == 3) {
+                    MicroAPI::Muls(tmpCalReg, outIdx6Reg, tiledInStride6, mask);
+                    MicroAPI::Add(idxReg, idxReg, tmpCalReg, mask);
+                    MicroAPI::Muls(tmpCalReg, outIdx7Reg, tiledInStride7, mask);
                     MicroAPI::Add(idxReg, idxReg, tmpCalReg, mask);
                 }
 
                 // gather
                 MicroAPI::Gather(
-                    (MicroAPI::RegTensor<CastType_>&)dstReg, inputAddr + loopIdx * vlSize, idxReg, mask);
+                    (MicroAPI::RegTensor<CastType_>&)dstReg, inputAddr, idxReg, mask);
                 outputAddrTmp = outputAddr + loopIdx * vlSize;
                 if constexpr (sizeof(T) == 1) {
                     MicroAPI::Pack(dstRegT, (MicroAPI::RegTensor<CastType_>&)dstReg);
@@ -417,11 +578,8 @@ public:
                     MicroAPI::StoreUnAlign(outputAddrTmp, dstReg, uReg, vlSize);
                 }
             }
-            MicroAPI::StoreUnAlignPost(outputAddrTmp, uReg, 0);*/
+            MicroAPI::StoreUnAlignPost(outputAddrTmp, uReg, 0);
         }
-
-        outQueue_.EnQue<T>(output);
-        inQueue_.FreeTensor(input);
     }
 
     __aicore__ inline void CopyOut(uint64_t idx)
