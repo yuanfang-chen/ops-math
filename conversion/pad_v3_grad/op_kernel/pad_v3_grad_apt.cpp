@@ -43,7 +43,6 @@ extern "C" __global__ __aicore__ void pad_v3_grad(
     if (TILING_KEY_IS(CONSTANT_SIMT_BRANCH)) { // 20000
         PadV3Grad::ConstantSIMTKernel<DTYPE_X>(x, y, tiling);
     } else if (TILING_KEY_IS(CONSTANT_SIMT_BIG_SIZE_BRANCH)) {
-        PadV3Grad::ConstantSIMTKernel<DTYPE_X>(x, y, tiling);
-        // PadV3Grad::ConstantSIMTHugeKernel<DTYPE_X>(x, y, tiling);
+        PadV3Grad::ConstantSIMTHugeKernel<DTYPE_X>(x, y, tiling);
     }
 }
