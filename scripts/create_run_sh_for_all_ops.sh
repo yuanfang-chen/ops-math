@@ -43,18 +43,14 @@ for op_type in "${OP_TYPES[@]}"; do
             continue
         fi
         
-        # 查找 test_aclnn_*.cpp 文件
-        test_cpp=$(find "${examples_dir}" -maxdepth 1 -name "test_aclnn_*.cpp" | head -1)
+        # 查找所有 test_aclnn_*.cpp 文件
+        test_cpp_files=$(find "${examples_dir}" -maxdepth 1 -name "test_aclnn_*.cpp" | sort)
         
-        if [ -z "${test_cpp}" ]; then
+        if [ -z "${test_cpp_files}" ]; then
             echo "  跳过 ${op_name}: 未找到 test_aclnn_*.cpp 文件"
             ((total_skipped++))
             continue
         fi
-        
-        # 获取可执行文件名（去掉 .cpp 后缀）
-        test_file=$(basename "${test_cpp}")
-        executable_name="${test_file%.cpp}"
         
         # run.sh 输出路径
         run_sh_path="${examples_dir}/run.sh"
@@ -75,30 +71,68 @@ fi
 
 source ${_ASCEND_INSTALL_PATH}/bin/setenv.bash
 
-# 编译可执行文件
-g++ EXECUTABLE_FILE \
--I ${static_lib_path}/include \
--L ${static_lib_path}/lib64 \
--I ${_ASCEND_INSTALL_PATH}/include \
--I ${_ASCEND_INSTALL_PATH}/include/aclnnop \
--L ${_ASCEND_INSTALL_PATH}/lib64 \
--Wl,--allow-multiple-definition \
--Wl,--start-group -lcann_math_static -lcann_legacy_static -Wl,--end-group -lgraph -lgraph_base \
--lpthread -lmmpa -lmetadef -lascendalog -lregister -lopp_registry -lops_base -lascendcl -ltiling_api -lplatform \
--ldl -lc_sec -lnnopbase -lruntime -lerror_manager -lunified_dlog \
--o EXECUTABLE_FILE
+# 查找所有 test_aclnn_*.cpp 文件
+test_files=$(find . -maxdepth 1 -name "test_aclnn_*.cpp" | sort)
 
-# 执行程序
-./EXECUTABLE_FILE
+if [ -z "$test_files" ]; then
+    echo "错误: 未找到 test_aclnn_*.cpp 文件"
+    exit 1
+fi
+
+# 执行结果标志
+overall_success=0
+
+# 遍历并执行所有测试文件
+for test_file in $test_files; do
+    executable_name="${test_file%.cpp}"
+    
+    echo "========================================="
+    echo "编译和执行: ${executable_name}"
+    echo "========================================="
+    
+    # 编译可执行文件
+    g++ ${test_file} \
+    -I ${static_lib_path}/include \
+    -L ${static_lib_path}/lib64 \
+    -I ${_ASCEND_INSTALL_PATH}/include \
+    -I ${_ASCEND_INSTALL_PATH}/include/aclnnop \
+    -L ${_ASCEND_INSTALL_PATH}/lib64 \
+    -Wl,--allow-multiple-definition \
+    -Wl,--start-group -lcann_math_static -lcann_legacy_static -Wl,--end-group -lgraph -lgraph_base \
+    -lpthread -lmmpa -lmetadef -lascendalog -lregister -lopp_registry -lops_base -lascendcl -ltiling_api -lplatform \
+    -ldl -lc_sec -lnnopbase -lruntime -lerror_manager -lunified_dlog \
+    -o ${executable_name}
+    
+    if [ $? -ne 0 ]; then
+        echo "错误: 编译失败 ${executable_name}"
+        overall_success=1
+        continue
+    fi
+    
+    # 执行程序
+    ./${executable_name}
+    
+    if [ $? -ne 0 ]; then
+        echo "错误: 执行失败 ${executable_name}"
+        overall_success=1
+    fi
+done
+
+echo "========================================="
+if [ ${overall_success} -eq 0 ]; then
+    echo "所有测试执行成功"
+else
+    echo "部分测试执行失败"
+fi
+echo "========================================="
+
+exit ${overall_success}
 EOF
-        
-        # 替换可执行文件名
-        sed -i "s/EXECUTABLE_FILE/${executable_name}/g" "${run_sh_path}"
         
         # 设置可执行权限
         chmod +x "${run_sh_path}"
         
-        echo "  ✓ 创建 ${op_type}/${op_name}/run.sh (可执行文件: ${executable_name})"
+        echo "  ✓ 创建 ${op_type}/${op_name}/run.sh"
         ((total_created++))
     done
     
