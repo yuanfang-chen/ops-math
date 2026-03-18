@@ -38,6 +38,8 @@ for op_type in "${OP_TYPES[@]}"; do
         
         # 检查 examples 目录是否存在
         if [ ! -d "${examples_dir}" ]; then
+            echo "  跳过 ${op_name}: 未找到 examples 目录"
+            ((total_skipped++))
             continue
         fi
         
