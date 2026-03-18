@@ -69,8 +69,12 @@ static Shape GetOutShape(const aclTensor *self, const int64_t axis) {
   for (size_t i = axis; i < selfDim; i++) {
       dim1 *= self->GetViewShape().GetDim(i);
   }
+  OP_LOGD("dim0=%ld", dim0);
+  OP_LOGD("dim1=%ld", dim1);
   outShape.AppendDim(dim0);
+  OP_LOGD("@@@@@@@@@1");
   outShape.AppendDim(dim1);
+  OP_LOGD("@@@@@@@@@2");
   return outShape;
 }
 
@@ -104,9 +108,12 @@ static bool CheckShape(const aclTensor *self, const int64_t axis, const aclTenso
 
   // self的维度需要大于axis取正之后的值
   size_t selfDim = self->GetViewShape().GetDimNum();
+  OP_LOGD("selfDim=%ld", selfDim);
   int64_t axisWrap = MakeWrapDim(axis, static_cast<int64_t>(selfDim));
+  OP_LOGD("axisWrap=%ld", axisWrap);
   // 如果self的dim为0或者1，则axis只能取0。
   if (selfDim <= 1 && axisWrap > 0) {
+    OP_LOGD("Option ONE");
     OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Dimension out of range (expected to be in range of [-1, 0], but got %ld)",
             axisWrap);
@@ -114,6 +121,7 @@ static bool CheckShape(const aclTensor *self, const int64_t axis, const aclTenso
   }
   // 其他情况则
   if ((axisWrap < 0) || (selfDim > 1 && static_cast<int64_t>(selfDim) <= axisWrap)) {
+    OP_LOGD("Option TWO");
     OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Dimension out of range (expected to be in range of [-%zu, %zu], but got %ld)",
             selfDim, selfDim - 1, axis);
@@ -122,8 +130,13 @@ static bool CheckShape(const aclTensor *self, const int64_t axis, const aclTenso
 
   // 根据算子语义，推导算子输出shape
   Shape outShape = GetOutShape(self, axisWrap);
+
+  for (int i = 0; i < outShape.GetDimNum(); i++) {
+      OP_LOGD("outShape[%d]=%ld", i, outShape->GetViewShape().GetDim(i););
+  }
   // 判断out的shape与推导出的输出shape是否相等
   OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, outShape, return false);
+  OP_LOGD("DOWN");
 
   return true;
 }
