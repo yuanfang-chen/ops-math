@@ -14,30 +14,15 @@
  */
 
  #include "./arch35/pad_v3_grad_struct.h"
+ #include "arch35/pad_v3_grad_tilingkey.h"
 
-// using namespace PadV3Grad;
 #include "op_kernel/platform_util.h"
 #include "kernel_operator.h"
 
 using namespace AscendC;
 
-#define CONSTANT_SIMT_BRANCH 20000
-#define CONSTANT_SIMT_BIG_SIZE_BRANCH 20001
-
-#define EDGE_SIMT_BRANCH 23000
-#define EDGE_SIMT_BIG_SIZE_BRANCH 23001
-
-#define REFLECT_SIMT_BRANCH 21000
-#define REFLECT_SIMT_BIG_SIZE_BRANCH 21001
-
-#define SYMMETRIC_SIMT_BRANCH 22000
-#define SYMMETRIC_SIMT_BIG_SIZE_BRANCH 22001
-
-#define CIRCULAR_SIMT_BRANCH 24000
-#define CIRCULAR_SIMT_BIG_SIZE_BRANCH 24001
-
-
-extern "C" __global__ __aicore__ void pad_v3_grad(GM_ADDR x, GM_ADDR paddings, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+template <uint8_t modeName, bool isBigShape>
+__global__ __aicore__ void pad_v3_grad( GM_ADDR x, GM_ADDR paddings, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(PadV3GradACTilingData);

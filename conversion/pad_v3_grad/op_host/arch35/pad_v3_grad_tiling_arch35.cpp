@@ -21,31 +21,16 @@
 #include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
 
+
 using namespace AscendC;
 
 namespace optiling {
-static constexpr uint64_t CONSTANT_SIMT_BRANCH = 20000;
-static constexpr uint64_t CONSTANT_SIMT_BIG_SIZE_BRANCH = 20001;
-
-static constexpr uint64_t REFLECT_SIMT_BRANCH = 21000;
-static constexpr uint64_t REFLECT_SIMT_BIG_SIZE_BRANCH = 21001;
-
-static constexpr uint64_t SYMMETRIC_SIMT_BRANCH = 22000;
-static constexpr uint64_t SYMMETRIC_SIMT_BIG_SIZE_BRANCH = 22001;
-
-static constexpr uint64_t EDGE_SIMT_BRANCH = 23000;
-static constexpr uint64_t EDGE_SIMT_BIG_SIZE_BRANCH = 23001;
-
-static constexpr uint64_t CIRCULAR_SIMT_BRANCH = 24000;
-static constexpr uint64_t CIRCULAR_SIMT_BIG_SIZE_BRANCH = 24001;
 
 static constexpr uint64_t SYS_WORK_SPACE_SIZE = 16 * 1024 * 1024;
 static constexpr size_t PADDINGS_IDX = 1;
 static constexpr size_t PAIR = 2;
 static constexpr uint8_t MAX_DIM_NUM = 8;
 static constexpr uint64_t EXPANSION_FACTOR = 2;
-
-
 
 template <typename T>
 std::string PadV3GradACTiling::ToString(const T* value, size_t size)
@@ -60,40 +45,32 @@ std::string PadV3GradACTiling::ToString(const T* value, size_t size)
 
 void PadV3GradACTiling::DoTilingWithSIMTMirror()
 {
-    tilingKey_ = REFLECT_SIMT_BRANCH;
-    if (padMode_ == ModeNum::SYMMETRIC) {
-        tilingKey_ = SYMMETRIC_SIMT_BRANCH;
-    }
-
+    isBigShape_ = false;
     if (inShapeSize_ * EXPANSION_FACTOR + 1 > INT32_MAX || outShapeSize_ * EXPANSION_FACTOR + 1 > INT32_MAX) {
-        tilingKey_ = REFLECT_SIMT_BIG_SIZE_BRANCH;
-        if (padMode_ == ModeNum::SYMMETRIC) {
-            tilingKey_ = SYMMETRIC_SIMT_BIG_SIZE_BRANCH;
-        }
+        isBigShape_ = true;
     }
 }
 void PadV3GradACTiling::DoTilingWithSIMTEdge()
 {
-    tilingKey_ = EDGE_SIMT_BRANCH;
+    isBigShape_ = false;
     if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX) {
-        tilingKey_ = EDGE_SIMT_BIG_SIZE_BRANCH;
+        isBigShape_ = true;
     }
 }
 void PadV3GradACTiling::DoTilingWithSIMTCircular()
 {
-    tilingKey_ = CIRCULAR_SIMT_BRANCH;
+    isBigShape_ = false;
     if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX) {
-        tilingKey_ = CIRCULAR_SIMT_BIG_SIZE_BRANCH;
+        isBigShape_ = true;
     }
 }
 void PadV3GradACTiling::DoTilingWithSIMTConstant()
 {
-    tilingKey_ = CONSTANT_SIMT_BRANCH;
+    isBigShape_ = false;
     if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX) {
-        tilingKey_ = CONSTANT_SIMT_BIG_SIZE_BRANCH;
+        isBigShape_ = true;
     }
 }
-
 
 void PadV3GradACTiling::FillsAndPrintTilingData()
 {
@@ -162,27 +139,27 @@ ge::graphStatus PadV3GradACTiling::CheckModeInputParam(int64_t inShapeV, int64_t
     int64_t outShapeV = inShapeV - padFront - padBack;
     int64_t leftsubin = padFront - outShapeV;
     int64_t rightsubin = padBack - outShapeV;
-    if (padMode_ == ModeNum::REFLECT && (0 < (leftsubin + 1) || 0 < (rightsubin + 1))) {
+    if (padMode_ == TPL_MODE_REFLECT && (0 < (leftsubin + 1) || 0 < (rightsubin + 1))) {
         OP_LOGE(
             context_, "reflect mode padFront:%ld and padBack:%ld cannot be bigger than InferredOutShape - 1, InferredOutShape:%ld.",
             padFront, padBack, outShapeV);
         return ge::GRAPH_FAILED;
     }
-    if (padMode_ == ModeNum::SYMMETRIC && (0 < leftsubin || 0 < rightsubin)) {
+    if (padMode_ == TPL_MODE_SYMMETRIC && (0 < leftsubin || 0 < rightsubin)) {
         OP_LOGE(
             context_, "symmetric mode padFront:%ld and padBack:%ld cannot be bigger than InferredOutShape:%ld.", padFront,
             padBack, outShapeV);
         return ge::GRAPH_FAILED;
     }
 
-    if (padMode_ == ModeNum::CIRCULAR && (0 < leftsubin || 0 < rightsubin)) {
+    if (padMode_ == TPL_MODE_CIRCULAR && (0 < leftsubin || 0 < rightsubin)) {
         OP_LOGE(
             context_, "circular mode padFront:%ld and padBack:%ld cannot be bigger than InferredOutShape:%ld.", padFront,
             padBack, outShapeV);
         return ge::GRAPH_FAILED;
     }
 
-    if (padMode_ == ModeNum::EDGE && outShapeV == 0 && (padFront != 0 || padBack != 0)) {
+    if (padMode_ == TPL_MODE_EDGE && outShapeV == 0 && (padFront != 0 || padBack != 0)) {
         OP_LOGE(context_, "When InferredOutShape == 0, edge mode padFront:%ld and padBack:%ld must be 0.", padFront, padBack);
         return ge::GRAPH_FAILED;
     }
@@ -284,7 +261,6 @@ ge::graphStatus PadV3GradACTiling::DimensionCollapse()
 }
 
 
-
 ge::graphStatus PadV3GradACTiling::DoTilingModeEdge()
 {
     OP_CHECK_IF(
@@ -369,6 +345,7 @@ void PadV3GradACTiling::GetPaddingsToShape(const gert::Tensor* paddingsTensor)
         paddings_.padBack.SetDim(i, paddingsValue[i * indexCof + indexOffset]);
     }
 }
+
 ge::graphStatus PadV3GradACTiling::GetPaddings()
 {
     OP_LOGD(context_, "Start PadV3GradACTiling GetShapeAttrsInfo GetPaddings.");
@@ -435,13 +412,13 @@ ge::graphStatus PadV3GradACTiling::GetShapeAttrsInfo()
     if (mode) 
     {
         if (!strcmp(mode, "edge")) {
-            padMode_ = ModeNum::EDGE;
+            padMode_ = TPL_MODE_EDGE;
         } else if (!strcmp(mode, "reflect")) {
-            padMode_ = ModeNum::REFLECT;
+            padMode_ = TPL_MODE_REFLECT;
         } else if (!strcmp(mode, "symmetric")) {
-            padMode_ = ModeNum::SYMMETRIC;
+            padMode_ = TPL_MODE_SYMMETRIC;
         } else if (!strcmp(mode, "circular")) {
-            padMode_ = ModeNum::CIRCULAR;
+            padMode_ = TPL_MODE_CIRCULAR;
         }
         OP_CHECK_IF(
             strcmp(mode, "constant") != 0 && 
@@ -497,16 +474,16 @@ ge::graphStatus PadV3GradACTiling::DoTiling()
     OP_LOGD(context_, "Start PadV3GradACTiling DoTiling.");
     OP_CHECK_IF(Init() == ge::GRAPH_FAILED, OP_LOGE(context_, "PadV3GradACTiling Init error."), return ge::GRAPH_FAILED);
     OP_CHECK_IF(GetShapeAttrsInfo() == ge::GRAPH_FAILED, OP_LOGE(context_, "PadV3GradACTiling GetShapeAttrsInfo error."), return ge::GRAPH_FAILED);
-    if (padMode_ == ModeNum::EDGE) 
+    if (padMode_ == TPL_MODE_EDGE) 
     {
         OP_CHECK_IF(
             DoTilingModeEdge() == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTilingModeEdge failed."),
             return ge::GRAPH_FAILED);
-    } else if (padMode_ == ModeNum::REFLECT || padMode_ == ModeNum::SYMMETRIC) {
+    } else if (padMode_ == TPL_MODE_REFLECT || padMode_ == TPL_MODE_SYMMETRIC) {
         OP_CHECK_IF(
             DoTilingModeMirror() == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTilingModeMirror failed."),
             return ge::GRAPH_FAILED);
-    } else if (padMode_ == ModeNum::CIRCULAR) {
+    } else if (padMode_ == TPL_MODE_CIRCULAR) {
         OP_CHECK_IF(
             DoTilingModeCircular() == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTilingModeCircular failed."),
             return ge::GRAPH_FAILED);
@@ -515,6 +492,9 @@ ge::graphStatus PadV3GradACTiling::DoTiling()
             DoTilingModeConstant() == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTilingModeConstant failed."),
             return ge::GRAPH_FAILED);
     }
+
+    tilingKey_ = GET_TPL_TILING_KEY(padMode_, isBigShape_);
+    OP_LOGI(context_->GetNodeName(), "tilingKey is %lu, modeName %d, isBigShape %d", tilingKey_, padMode_, isBigShape_);
 
     FillsAndPrintTilingData();
     context_->SetBlockDim(coreNum_);

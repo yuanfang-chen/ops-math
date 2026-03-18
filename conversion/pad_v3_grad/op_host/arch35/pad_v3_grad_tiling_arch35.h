@@ -19,6 +19,7 @@
 #include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
 #include "conversion/pad_v3_grad/op_kernel/arch35/pad_v3_grad_struct.h"
+#include "conversion/pad_v3_grad/op_kernel/arch35/pad_v3_grad_tilingkey.h"
 #include <string>
 
 namespace optiling {
@@ -94,15 +95,8 @@ private:
     uint32_t cacheLineSize_{256};
     PadV3GradACTilingData* tilingData_;
     uint64_t tilingKey_;
-    enum class ModeNum : uint8_t
-    {
-        CONSTANT = 0,
-        EDGE = 1,
-        REFLECT = 2,
-        SYMMETRIC = 3,
-        CIRCULAR = 4
-    };
-    ModeNum padMode_{ModeNum::CONSTANT};
+    uint8_t padMode_{TPL_MODE_CONSTANT};
+    bool isBigShape_{false};
 
     uint8_t dimNum_{1};
 
