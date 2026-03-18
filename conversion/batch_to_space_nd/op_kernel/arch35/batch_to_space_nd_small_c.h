@@ -325,16 +325,16 @@ public:
         uint64_t shape2 = tiledOutShape[2];
         uint64_t shape4;
         uint64_t shape6;
-        uint64_t tiledInStride0 = ubInStride_[outdexMap_[0]];
-        uint64_t tiledInStride1 = ubInStride_[outdexMap_[1]];
-        uint64_t tiledInStride2 = ubInStride_[outdexMap_[2]];
-        uint64_t tiledInStride3 = ubInStride_[outdexMap_[3]];
+        uint64_t tiledInStride0 = ubInStride_[indexMap_[0]];
+        uint64_t tiledInStride1 = ubInStride_[indexMap_[1]];
+        uint64_t tiledInStride2 = ubInStride_[indexMap_[2]];
+        uint64_t tiledInStride3 = ubInStride_[indexMap_[3]];
         uint64_t tiledInStride4;
         uint64_t tiledInStride5;
         uint64_t tiledInStride6;
         uint64_t tiledInStride7;
 
-        if ((outdexMap_[2] == inUbAxis_ || outdexMap_[2] == outUbAxis_) && !noCut_) {
+        if ((inUbAxis_ == 0 || outUbAxis_ == 0) && !noCut_) {
             bs0Axis = 1;
             noBs0Axis = 0;
         } else {
@@ -348,10 +348,10 @@ public:
             bs1Axis = 0;
             noBs1Axis = 0;
             shape4 = tiledOutShape[4];
-            tiledInStride4 = ubInStride_[outdexMap_[4]];
-            tiledInStride5 = ubInStride_[outdexMap_[5]];
+            tiledInStride4 = ubInStride_[indexMap_[4]];
+            tiledInStride5 = ubInStride_[indexMap_[5]];
 
-            if ((outdexMap_[4] == inUbAxis_ || outdexMap_[4] == outUbAxis_) && !noCut_) {
+            if ((inUbAxis_ == 1 || outUbAxis_ == 1) && !noCut_) {
                 bs1Axis = 1;
                 noBs1Axis = 0;
             } else {
@@ -366,10 +366,10 @@ public:
             bs2Axis = 0;
             noBs2Axis = 0;
             shape6 = tiledOutShape[6];
-            tiledInStride6 = ubInStride_[outdexMap_[6]];
-            tiledInStride7 = ubInStride_[outdexMap_[7]];
+            tiledInStride6 = ubInStride_[indexMap_[6]];
+            tiledInStride7 = ubInStride_[indexMap_[7]];
 
-            if ((outdexMap_[6] == inUbAxis_ || outdexMap_[6] == outUbAxis_) && !noCut_) {
+            if ((inUbAxis_ == 2 || outUbAxis_ == 2) && !noCut_) {
                 bs2Axis = 1;
                 noBs2Axis = 0;
             } else {
@@ -477,7 +477,7 @@ public:
                 for (uint16_t i = 0; i < noBs0Axis; ++i) {
                     offsetMask = mask;
                 }
-                MicroAPI::Add(tmpModReg, outIdx2Reg, offset0Reg, offsetMask);
+                /**MicroAPI::Add(tmpModReg, outIdx2Reg, offset0Reg, offsetMask);
                 MicroAPI::Duplicate(outStride0Reg, shape2);
                 MicroAPI::Div(tmpCalReg, tmpModReg, outStride0Reg, offsetMask);
                 MicroAPI::Mul(tmpCalReg, outStride0Reg, tmpCalReg, offsetMask);
@@ -499,7 +499,7 @@ public:
                     MicroAPI::Sub(outIdx4Reg, tmpModReg, tmpCalReg, offsetMask);
                     MicroAPI::Div(tmpModReg, tmpModReg, outStride0Reg, offsetMask);
                     MicroAPI::Add(outIdx3Reg, outIdx3Reg, tmpModReg, offsetMask);
-                }
+                }**/
 
                 if constexpr (BLOCK_DIM_NUM == 3) {
                     for (uint16_t i = 0; i < bs2Axis; ++i) {
@@ -542,7 +542,7 @@ public:
 
                 // gather
                 MicroAPI::Gather(
-                    (MicroAPI::RegTensor<CastType_>&)dstReg, inputAddr + loopIdx * vlSize, idxReg, mask);
+                    (MicroAPI::RegTensor<CastType_>&)dstReg, inputAddr, idxReg, mask);
                 outputAddrTmp = outputAddr + loopIdx * vlSize;
                 if constexpr (sizeof(T) == 1) {
                     MicroAPI::Pack(dstRegT, (MicroAPI::RegTensor<CastType_>&)dstReg);
