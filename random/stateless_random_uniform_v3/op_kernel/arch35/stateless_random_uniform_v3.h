@@ -126,7 +126,6 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
     }
 }
 
-
 // 取代 `aclnnInplaceUniform` 中 `V2 → Muls → Add` 3 算子链 result = x * (to_ - from_) + from_
 template <typename T>
 __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>::ScaleRangeUniform(
@@ -135,7 +134,10 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
     float rangeVal = to_ - from_;
     float offsetVal = from_;
     uint32_t Count = calCount;
-    uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(T);
+    // bf16 经 UNPACK 后占 32-bit 寄存器槽位，loopsize 按 float 计算；float/half 按自身 sizeof 计算
+    constexpr uint32_t elemSize = (AscendC::IsSameType<T, float>::value || AscendC::IsSameType<T, half>::value)
+                                  ? sizeof(T) : sizeof(float);
+    uint32_t loopsize = Ops::Base::GetVRegSize() / elemSize;
     uint16_t looptimes = Ops::Base::CeilDiv(Count, loopsize);
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
     __VEC_SCOPE__
@@ -188,7 +190,9 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
     float toVal = to_;
     float negFromVal = -from_;
     uint32_t Count = calCount;
-    uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(T);
+    constexpr uint32_t elemSize = (AscendC::IsSameType<T, float>::value || AscendC::IsSameType<T, half>::value)
+                                  ? sizeof(T) : sizeof(float);
+    uint32_t loopsize = Ops::Base::GetVRegSize() / elemSize;
     uint16_t looptimes = Ops::Base::CeilDiv(Count, loopsize);
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
 
