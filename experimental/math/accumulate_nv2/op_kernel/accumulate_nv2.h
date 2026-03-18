@@ -39,8 +39,71 @@ private:
     __aicore__ inline void TotalStage8B(int32_t offset);
     __aicore__ inline void TotalStage16B(int32_t offset);
     __aicore__ inline void TotalStage32B(int32_t offset);
-
     __aicore__ inline __gm__ TYPE_X* GetTensorAddr(uint16_t index);
+
+    __aicore__ inline void HandleNumOne32B(int32_t offset,
+                                           LocalTensor<TYPE_X>& yLocal,
+                                           LocalTensor<TYPE_X>& xLocal,
+                                           int32_t eventIDMTE2ToV);
+    __aicore__ inline void InitFirstTwo32B(int32_t offset,
+                                           LocalTensor<TYPE_X>& yLocal,
+                                           LocalTensor<TYPE_X>& xLocal,
+                                           int32_t eventIDMTE2ToV);
+    __aicore__ inline void LoadAndAddOne32B(int32_t offset,
+                                            int idx,
+                                            LocalTensor<TYPE_X>& xLocal,
+                                            LocalTensor<TYPE_X>& yLocal,
+                                            int32_t eventIDVToMTE2,
+                                            int32_t eventIDMTE2ToV);
+
+    __aicore__ inline void HandleNumOne8B(int32_t offset,
+                                          LocalTensor<TYPE_X>& x1Local,
+                                          LocalTensor<half>& xCast,
+                                          LocalTensor<half>& yCast,
+                                          int32_t eventIDMTE2ToV);
+    __aicore__ inline void InitFirstTwo8B(int32_t offset,
+                                          LocalTensor<TYPE_X>& x2Local,
+                                          LocalTensor<TYPE_X>& x3Local,
+                                          LocalTensor<half>& xCast,
+                                          LocalTensor<half>& yCast,
+                                          int32_t eventIDMTE2ToV);
+    __aicore__ inline void HandleThird8B(int32_t offset,
+                                         LocalTensor<TYPE_X>& x1Local,
+                                         LocalTensor<half>& xCast,
+                                         LocalTensor<half>& yCast,
+                                         int32_t eventIDMTE2ToV);
+    __aicore__ inline void LoadCastAndAddOne8B(int32_t offset,
+                                               int idx,
+                                               LocalTensor<TYPE_X>& x1Local,
+                                               LocalTensor<half>& xCast,
+                                               LocalTensor<half>& yCast,
+                                               int32_t eventIDVToMTE2,
+                                               int32_t eventIDMTE2ToV);
+
+    __aicore__ inline void HandleNumOne16B(int32_t offset,
+                                           LocalTensor<TYPE_X>& x1Local,
+                                           LocalTensor<float>& xCast,
+                                           LocalTensor<float>& yCast,
+                                           int32_t eventIDMTE2ToV);
+    __aicore__ inline void InitFirstTwo16B(int32_t offset,
+                                           LocalTensor<TYPE_X>& x2Local,
+                                           LocalTensor<TYPE_X>& x3Local,
+                                           LocalTensor<float>& xCast,
+                                           LocalTensor<float>& yCast,
+                                           int32_t eventIDMTE2ToV);
+    __aicore__ inline void HandleThird16B(int32_t offset,
+                                          LocalTensor<TYPE_X>& x1Local,
+                                          LocalTensor<float>& xCast,
+                                          LocalTensor<float>& yCast,
+                                          int32_t eventIDMTE2ToV);
+    __aicore__ inline void LoadCastAndAddOne16B(int32_t offset,
+                                                int idx,
+                                                LocalTensor<TYPE_X>& x1Local,
+                                                LocalTensor<float>& xCast,
+                                                LocalTensor<float>& yCast,
+                                                int32_t eventIDVToMTE2,
+                                                int32_t eventIDMTE2ToV);
+
 private:
     TPipe* pipe;
     TQueBind<TPosition::VECIN, TPosition::VECOUT, 1> queBind;
@@ -103,174 +166,17 @@ __aicore__ inline void AccumulateNv2<TYPE_X>::Init(GM_ADDR x, GM_ADDR y, const A
 }
 
 template <typename TYPE_X>
-__aicore__ inline void AccumulateNv2<TYPE_X>::TotalStage32B(int32_t offset)
+__aicore__ inline void AccumulateNv2<TYPE_X>::Process()
 {
-    int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-    int32_t eventIDVToMTE2 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-    int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-    LocalTensor<TYPE_X> xLocal = queBind.template AllocTensor<TYPE_X>();
-    LocalTensor<TYPE_X> yLocal = xLocal[this->processDataNum];
-    if(num == 1)
+    int32_t loopCount = this->tileNum - 1;
+    this->processDataNum = this->tileDataNum;
+    int32_t offset = 0;
+    for (int32_t i = 0; i < loopCount; i++, offset+=this->tileDataNum)
     {
-        xGm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
-        DataCopy(xLocal, xGm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Duplicate(yLocal, (TYPE_X)0, this->processDataNum);
-        Add(yLocal, xLocal, yLocal, this->processDataNum);
+        TotalStage(offset);
     }
-    else
-    {
-        x1Gm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
-        x2Gm.SetGlobalBuffer(GetTensorAddr(1) + globalBufferIndex);
-        DataCopy(yLocal, x1Gm[offset], this->processDataNum);
-        DataCopy(xLocal, x2Gm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Add(yLocal, yLocal, xLocal, this->processDataNum);
-        for(int i = 2; i < num; i++)
-        {
-            xGm.SetGlobalBuffer(GetTensorAddr(i) + globalBufferIndex);
-            SetFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
-            WaitFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
-            DataCopy(xLocal, xGm[offset], this->processDataNum);
-            SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            Add(yLocal, yLocal, xLocal, this->processDataNum);
-        }
-    }
-    SetFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
-    WaitFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
-    DataCopy(yGm[offset], yLocal, this->processDataNum);
-    
-    queBind.template FreeTensor(xLocal);
-}
-
-template <typename TYPE_X>
-__aicore__ inline void AccumulateNv2<TYPE_X>::TotalStage16B(int32_t offset)
-{
-    int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-    int32_t eventIDVToMTE2 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-    LocalTensor<TYPE_X> x1Local = queBind.template AllocTensor<TYPE_X>();
-    LocalTensor<TYPE_X> x2Local = x1Local[this->processDataNum];
-    LocalTensor<TYPE_X> x3Local = x2Local[this->processDataNum];
-    LocalTensor<float> xLocalFp32 = x2Local.template ReinterpretCast<float>();
-    LocalTensor<float> yLocalFp32 = castTmp.Get<float>();
-
-    if(num == 1)
-    {
-        xGm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
-        DataCopy(x1Local, xGm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Cast(xLocalFp32, x1Local, RoundMode::CAST_NONE, this->processDataNum);
-        Duplicate(yLocalFp32, 0.0f, this->processDataNum);
-        Add(yLocalFp32, xLocalFp32, yLocalFp32, this->processDataNum);
-    }
-    else
-    {
-        x1Gm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
-        x2Gm.SetGlobalBuffer(GetTensorAddr(1) + globalBufferIndex);
-        DataCopy(x2Local, x1Gm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Cast(yLocalFp32, x2Local, RoundMode::CAST_NONE, this->processDataNum);
-        DataCopy(x3Local, x2Gm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Cast(xLocalFp32, x3Local, RoundMode::CAST_NONE, this->processDataNum);
-        if(num > 2){
-            xGm.SetGlobalBuffer(GetTensorAddr(2) + globalBufferIndex);
-            DataCopy(x1Local, xGm[offset], this->processDataNum);
-            Add(yLocalFp32, yLocalFp32, xLocalFp32, this->processDataNum);
-            SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            Cast(xLocalFp32, x1Local, RoundMode::CAST_NONE, this->processDataNum);
-        }
-        for(int i = 3; i < num; i++)
-        {
-            xGm.SetGlobalBuffer(GetTensorAddr(i) + globalBufferIndex);
-            SetFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
-            WaitFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
-            DataCopy(x1Local, xGm[offset], this->processDataNum);
-            Add(yLocalFp32, yLocalFp32, xLocalFp32, this->processDataNum);
-            SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            Cast(xLocalFp32, x1Local, RoundMode::CAST_NONE, this->processDataNum);
-        }
-        Add(yLocalFp32, yLocalFp32, xLocalFp32, this->processDataNum);
-    }
-    Cast(x1Local, yLocalFp32, RoundMode::CAST_NONE, this->processDataNum);
-    int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-    SetFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
-    WaitFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
-    DataCopy(yGm[offset], x1Local, this->processDataNum);
-    
-    queBind.template FreeTensor(x1Local);
-}
-
-template <typename TYPE_X>
-__aicore__ inline void AccumulateNv2<TYPE_X>::TotalStage8B(int32_t offset)
-{
-    int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-    int32_t eventIDVToMTE2 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-    LocalTensor<TYPE_X> x1Local = queBind.template AllocTensor<TYPE_X>();
-    LocalTensor<TYPE_X> x2Local = x1Local[this->processDataNum];
-    LocalTensor<TYPE_X> x3Local = x2Local[this->processDataNum];
-    LocalTensor<half> xLocalFp16 = x2Local.template ReinterpretCast<half>();
-    LocalTensor<half> yLocalFp16 = castTmp.Get<half>();
-
-    if(num == 1)
-    {
-        xGm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
-        DataCopy(x1Local, xGm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Cast(xLocalFp16, x1Local, RoundMode::CAST_NONE, this->processDataNum);
-        Duplicate(yLocalFp16, (half)0.0f, this->processDataNum);
-        Add(yLocalFp16, xLocalFp16, yLocalFp16, this->processDataNum);
-    }
-    else
-    {
-        x1Gm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
-        x2Gm.SetGlobalBuffer(GetTensorAddr(1) + globalBufferIndex);
-
-        DataCopy(x2Local, x1Gm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Cast(yLocalFp16, x2Local, RoundMode::CAST_NONE, this->processDataNum);
-        DataCopy(x3Local, x2Gm[offset], this->processDataNum);
-        SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-        Cast(xLocalFp16, x3Local, RoundMode::CAST_NONE, this->processDataNum);
-        if(num > 2){
-            xGm.SetGlobalBuffer(GetTensorAddr(2) + globalBufferIndex);
-            DataCopy(x1Local, xGm[offset], this->processDataNum);
-            Add(yLocalFp16, yLocalFp16, xLocalFp16, this->processDataNum);
-            SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            Cast(xLocalFp16, x1Local, RoundMode::CAST_NONE, this->processDataNum);
-        }
-        for(int i = 3; i < num; i++)
-        {
-            xGm.SetGlobalBuffer(GetTensorAddr(i) + globalBufferIndex);
-            SetFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
-            WaitFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
-            DataCopy(x1Local, xGm[offset], this->processDataNum);
-            Add(yLocalFp16, yLocalFp16, xLocalFp16, this->processDataNum);
-            SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
-            Cast(xLocalFp16, x1Local, RoundMode::CAST_NONE, this->processDataNum);
-        }
-        Add(yLocalFp16, yLocalFp16, xLocalFp16, this->processDataNum);
-    }
-    Cast(x1Local, yLocalFp16, RoundMode::CAST_NONE, this->processDataNum);
-    int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-    SetFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
-    WaitFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
-    DataCopy(yGm[offset], x1Local, this->processDataNum);
-    
-    queBind.template FreeTensor(x1Local);
+    this->processDataNum = this->tailDataNum;
+    TotalStage(offset);
 }
 
 template <typename TYPE_X>
@@ -291,23 +197,291 @@ __aicore__ inline void AccumulateNv2<TYPE_X>::TotalStage(int32_t offset)
 }
 
 template <typename TYPE_X>
-__aicore__ inline void AccumulateNv2<TYPE_X>::Process()
-{
-    int32_t loopCount = this->tileNum - 1;
-    this->processDataNum = this->tileDataNum;
-    int32_t offset = 0;
-    for (int32_t i = 0; i < loopCount; i++, offset+=this->tileDataNum)
-    {
-        TotalStage(offset);
-    }
-    this->processDataNum = this->tailDataNum;
-    TotalStage(offset);
-}
-
-template <typename TYPE_X>
 __aicore__ inline __gm__ TYPE_X* AccumulateNv2<TYPE_X>::GetTensorAddr(uint16_t index)
 {
     return reinterpret_cast<__gm__ TYPE_X*>(*(tensorPtr + index));
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::TotalStage32B(int32_t offset)
+{
+    int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+    int32_t eventIDVToMTE2 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
+    int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+
+    LocalTensor<TYPE_X> xLocal = queBind.template AllocTensor<TYPE_X>();
+    LocalTensor<TYPE_X> yLocal = xLocal[this->processDataNum];
+
+    if (num == 1) {
+        HandleNumOne32B(offset, yLocal, xLocal, eventIDMTE2ToV);
+    } else {
+        InitFirstTwo32B(offset, yLocal, xLocal, eventIDMTE2ToV);
+        for (int i = 2; i < num; i++) {
+            LoadAndAddOne32B(offset, i, xLocal, yLocal, eventIDVToMTE2, eventIDMTE2ToV);
+        }
+    }
+
+    SetFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
+    WaitFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
+    DataCopy(yGm[offset], yLocal, this->processDataNum);
+
+    queBind.template FreeTensor(xLocal);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::HandleNumOne32B(int32_t offset,
+                                                              LocalTensor<TYPE_X>& yLocal,
+                                                              LocalTensor<TYPE_X>& xLocal,
+                                                              int32_t eventIDMTE2ToV)
+{
+    xGm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
+    DataCopy(xLocal, xGm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Duplicate(yLocal, (TYPE_X)0, this->processDataNum);
+    Add(yLocal, xLocal, yLocal, this->processDataNum);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::InitFirstTwo32B(int32_t offset,
+                                                              LocalTensor<TYPE_X>& yLocal,
+                                                              LocalTensor<TYPE_X>& xLocal,
+                                                              int32_t eventIDMTE2ToV)
+{
+    x1Gm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
+    x2Gm.SetGlobalBuffer(GetTensorAddr(1) + globalBufferIndex);
+    DataCopy(yLocal, x1Gm[offset], this->processDataNum);
+    DataCopy(xLocal, x2Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Add(yLocal, yLocal, xLocal, this->processDataNum);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::LoadAndAddOne32B(int32_t offset,
+                                                               int idx,
+                                                               LocalTensor<TYPE_X>& xLocal,
+                                                               LocalTensor<TYPE_X>& yLocal,
+                                                               int32_t eventIDVToMTE2,
+                                                               int32_t eventIDMTE2ToV)
+{
+    xGm.SetGlobalBuffer(GetTensorAddr(idx) + globalBufferIndex);
+    SetFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
+    WaitFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
+    DataCopy(xLocal, xGm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Add(yLocal, yLocal, xLocal, this->processDataNum);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::TotalStage8B(int32_t offset)
+{
+    int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+    int32_t eventIDVToMTE2 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
+    int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+
+    LocalTensor<TYPE_X> x1Local = queBind.template AllocTensor<TYPE_X>();
+    LocalTensor<TYPE_X> x2Local = x1Local[this->processDataNum];
+    LocalTensor<TYPE_X> x3Local = x2Local[this->processDataNum];
+    LocalTensor<half> xCast = x2Local.template ReinterpretCast<half>();
+    LocalTensor<half> yCast = castTmp.Get<half>();
+
+    if (num == 1) {
+        HandleNumOne8B(offset, x1Local, xCast, yCast, eventIDMTE2ToV);
+    } else {
+        InitFirstTwo8B(offset, x2Local, x3Local, xCast, yCast, eventIDMTE2ToV);
+        if (num > 2) {
+            HandleThird8B(offset, x1Local, xCast, yCast, eventIDMTE2ToV);
+        }
+        for (int i = 3; i < num; i++) {
+            LoadCastAndAddOne8B(offset, i, x1Local, xCast, yCast, eventIDVToMTE2, eventIDMTE2ToV);
+        }
+        Add(yCast, yCast, xCast, this->processDataNum);
+    }
+
+    Cast(x1Local, yCast, RoundMode::CAST_NONE, this->processDataNum);
+    SetFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
+    WaitFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
+    DataCopy(yGm[offset], x1Local, this->processDataNum);
+
+    queBind.template FreeTensor(x1Local);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::HandleNumOne8B(int32_t offset,
+                                                             LocalTensor<TYPE_X>& x1Local,
+                                                             LocalTensor<half>& xCast,
+                                                             LocalTensor<half>& yCast,
+                                                             int32_t eventIDMTE2ToV)
+{
+    xGm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
+    DataCopy(x1Local, xGm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(xCast, x1Local, RoundMode::CAST_NONE, this->processDataNum);
+    Duplicate(yCast, (half)0.0f, this->processDataNum);
+    Add(yCast, xCast, yCast, this->processDataNum);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::InitFirstTwo8B(int32_t offset,
+                                                             LocalTensor<TYPE_X>& x2Local,
+                                                             LocalTensor<TYPE_X>& x3Local,
+                                                             LocalTensor<half>& xCast,
+                                                             LocalTensor<half>& yCast,
+                                                             int32_t eventIDMTE2ToV)
+{
+    x1Gm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
+    x2Gm.SetGlobalBuffer(GetTensorAddr(1) + globalBufferIndex);
+
+    DataCopy(x2Local, x1Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(yCast, x2Local, RoundMode::CAST_NONE, this->processDataNum);
+    DataCopy(x3Local, x2Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(xCast, x3Local, RoundMode::CAST_NONE, this->processDataNum);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::HandleThird8B(int32_t offset,
+                                                            LocalTensor<TYPE_X>& x1Local,
+                                                            LocalTensor<half>& xCast,
+                                                            LocalTensor<half>& yCast,
+                                                            int32_t eventIDMTE2ToV)
+{
+    xGm.SetGlobalBuffer(GetTensorAddr(2) + globalBufferIndex);
+    DataCopy(x1Local, xGm[offset], this->processDataNum);
+    Add(yCast, yCast, xCast, this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(xCast, x1Local, RoundMode::CAST_NONE, this->processDataNum);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::LoadCastAndAddOne8B(int32_t offset,
+                                                                  int idx,
+                                                                  LocalTensor<TYPE_X>& x1Local,
+                                                                  LocalTensor<half>& xCast,
+                                                                  LocalTensor<half>& yCast,
+                                                                  int32_t eventIDVToMTE2,
+                                                                  int32_t eventIDMTE2ToV)
+{
+    xGm.SetGlobalBuffer(GetTensorAddr(idx) + globalBufferIndex);
+    SetFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
+    WaitFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
+    DataCopy(x1Local, xGm[offset], this->processDataNum);
+    Add(yCast, yCast, xCast, this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(xCast, x1Local, RoundMode::CAST_NONE, this->processDataNum);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::TotalStage16B(int32_t offset)
+{
+    int32_t eventIDMTE2ToV = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+    int32_t eventIDVToMTE2 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
+    int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+
+    LocalTensor<TYPE_X> x1Local = queBind.template AllocTensor<TYPE_X>();
+    LocalTensor<TYPE_X> x2Local = x1Local[this->processDataNum];
+    LocalTensor<TYPE_X> x3Local = x2Local[this->processDataNum];
+    LocalTensor<float> xCast = x2Local.template ReinterpretCast<float>();
+    LocalTensor<float> yCast = castTmp.Get<float>();
+
+    if (num == 1) {
+        HandleNumOne16B(offset, x1Local, xCast, yCast, eventIDMTE2ToV);
+    } else {
+        InitFirstTwo16B(offset, x2Local, x3Local, xCast, yCast, eventIDMTE2ToV);
+        if (num > 2) {
+            HandleThird16B(offset, x1Local, xCast, yCast, eventIDMTE2ToV);
+        }
+        for (int i = 3; i < num; i++) {
+            LoadCastAndAddOne16B(offset, i, x1Local, xCast, yCast, eventIDVToMTE2, eventIDMTE2ToV);
+        }
+        Add(yCast, yCast, xCast, this->processDataNum);
+    }
+
+    Cast(x1Local, yCast, RoundMode::CAST_NONE, this->processDataNum);
+    SetFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
+    WaitFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
+    DataCopy(yGm[offset], x1Local, this->processDataNum);
+
+    queBind.template FreeTensor(x1Local);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::HandleNumOne16B(int32_t offset,
+                                                              LocalTensor<TYPE_X>& x1Local,
+                                                              LocalTensor<float>& xCast,
+                                                              LocalTensor<float>& yCast,
+                                                              int32_t eventIDMTE2ToV)
+{
+    xGm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
+    DataCopy(x1Local, xGm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(xCast, x1Local, RoundMode::CAST_NONE, this->processDataNum);
+    Duplicate(yCast, 0.0f, this->processDataNum);
+    Add(yCast, xCast, yCast, this->processDataNum);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::InitFirstTwo16B(int32_t offset,
+                                                              LocalTensor<TYPE_X>& x2Local,
+                                                              LocalTensor<TYPE_X>& x3Local,
+                                                              LocalTensor<float>& xCast,
+                                                              LocalTensor<float>& yCast,
+                                                              int32_t eventIDMTE2ToV)
+{
+    x1Gm.SetGlobalBuffer(GetTensorAddr(0) + globalBufferIndex);
+    x2Gm.SetGlobalBuffer(GetTensorAddr(1) + globalBufferIndex);
+
+    DataCopy(x2Local, x1Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(yCast, x2Local, RoundMode::CAST_NONE, this->processDataNum);
+    DataCopy(x3Local, x2Gm[offset], this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(xCast, x3Local, RoundMode::CAST_NONE, this->processDataNum);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::HandleThird16B(int32_t offset,
+                                                             LocalTensor<TYPE_X>& x1Local,
+                                                             LocalTensor<float>& xCast,
+                                                             LocalTensor<float>& yCast,
+                                                             int32_t eventIDMTE2ToV)
+{
+    xGm.SetGlobalBuffer(GetTensorAddr(2) + globalBufferIndex);
+    DataCopy(x1Local, xGm[offset], this->processDataNum);
+    Add(yCast, yCast, xCast, this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(xCast, x1Local, RoundMode::CAST_NONE, this->processDataNum);
+}
+
+template <typename TYPE_X>
+__aicore__ inline void AccumulateNv2<TYPE_X>::LoadCastAndAddOne16B(int32_t offset,
+                                                                   int idx,
+                                                                   LocalTensor<TYPE_X>& x1Local,
+                                                                   LocalTensor<float>& xCast,
+                                                                   LocalTensor<float>& yCast,
+                                                                   int32_t eventIDVToMTE2,
+                                                                   int32_t eventIDMTE2ToV)
+{
+    xGm.SetGlobalBuffer(GetTensorAddr(idx) + globalBufferIndex);
+    SetFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
+    WaitFlag<HardEvent::V_MTE2>(eventIDVToMTE2);
+    DataCopy(x1Local, xGm[offset], this->processDataNum);
+    Add(yCast, yCast, xCast, this->processDataNum);
+    SetFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    WaitFlag<HardEvent::MTE2_V>(eventIDMTE2ToV);
+    Cast(xCast, x1Local, RoundMode::CAST_NONE, this->processDataNum);
 }
 
 } // namespace MyAccumulateNv2

@@ -80,13 +80,10 @@ namespace optiling {
             ubDataNumber = DATA_NUM;
         }
         uint64_t inputLength = inputNum * typeLength;
-        if (inputNum == 0) {
+        if (inputNum == 0 || alginLen == 0) {
             return ge::GRAPH_FAILED;
         }
         inputBytes = typeLength;
-        
-        // 根据数据类型确定每个元素需要的UB数据量倍数
-        // uint64_t ubDataNumber = typeLength == 4 ? DATA_NUM_32B : DATA_NUM;
 
         inputLengthAlgin = (((inputLength + alginLen - 1) / alginLen) * alginLen);
         // 计算单流水所需的总UB空间
