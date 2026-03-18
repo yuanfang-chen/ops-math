@@ -14,6 +14,7 @@
 #include "opdev/op_def.h"
 #include "opdev/op_dfx.h"
 #include "opdev/aicpu/aicpu_task.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -27,6 +28,8 @@ OP_TYPE_REGISTER(CircularPadGrad);
 
 static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT};
+static const std::initializer_list<op::DataType> AICORE_REGBASE_DTYPE_SUPPORT_LIST = {
+    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_BF16};
 static const std::initializer_list<op::DataType> PAD_V4_GRAD_AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_BF16};
 static const std::initializer_list<op::DataType> REPLICATION_2D_AICORE_DTYPE_SUPPORT_LIST = {
@@ -46,6 +49,7 @@ static const int64_t DIM_3D_REFLECTION_FLOAT32_MAX= 8960;
 static const int64_t DIM_3D_REFLECTION_FLOAT16_MAX= 17920;
 static const int64_t DIM_3D_REFLECTION_BF16_MAX= 11136;
 static const size_t AI_CORE_DIM_BOUND = 4;
+static const size_t AI_CORE_DIM_REGBASE_BOUND = 8;
 static const size_t AI_CORE_DIM_3D = 5;
 static const size_t H_DIM_INDEX = 2;
 static const size_t W_DIM_INDEX = 3;
@@ -54,6 +58,15 @@ static const int64_t FLOAT32_MAX_W = 1500;
 static const int64_t FLOAT16_MAX_H = 950;
 static const int64_t FLOAT16_MAX_W = 3000;
 static const string REPLICATION_PAD_MODE = "edge";
+
+inline static bool IsAicoreRegBaseSupport(const aclTensor *gradOutput)
+{
+    // Regbase支持Pad1d-8d场景
+    if (gradOutput->GetViewShape().GetDimNum() > AI_CORE_DIM_REGBASE_BOUND) {
+      return false;
+    }
+    return CheckType(gradOutput->GetDataType(), AICORE_REGBASE_DTYPE_SUPPORT_LIST);
+}
 
 inline static bool IsTbeSupport(const aclTensor *gradOutput)
 {
@@ -94,6 +107,15 @@ inline static bool IsPadV3GradReplicateAicoreSupport(const aclTensor *gradOutput
             GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93);
 }
 
+inline static bool IsPadV3GradReplicateAicoreRegBaseSupport(const aclTensor *gradOutput, const std::string &mode) {
+    // PadV3GradReplicate 支持类型和平台
+    if (gradOutput->GetViewShape().GetDimNum() > AI_CORE_DIM_BOUND) {
+        return false;
+    }
+    return mode == REPLICATION_PAD_MODE &&
+            CheckType(gradOutput->GetDataType(), AICORE_REGBASE_DTYPE_SUPPORT_LIST) && IsRegBase();
+}
+
 inline static bool IsAiCoreSupportReplication3D(const aclTensor *gradOutput, const std::string &mode)
 {
     if (gradOutput->GetViewShape().GetDimNum() == AI_CORE_DIM_3D && \
@@ -106,6 +128,20 @@ inline static bool IsAiCoreSupportReplication3D(const aclTensor *gradOutput, con
         return true;
     }
     OP_LOGD("[PadV3Grad] IsAiCoreSupportReplication3D: false");
+    return false;
+}
+
+inline static bool IsAiCoreRegBaseSupportReplication3D(const aclTensor *gradOutput, const std::string &mode)
+{
+    if (gradOutput->GetViewShape().GetDimNum() == AI_CORE_DIM_3D && \
+        mode == REPLICATION_PAD_MODE && \
+        CheckType(gradOutput->GetDataType(), REPLICATION_3D_AICORE_DTYPE_SUPPORT_LIST) && \
+        IsRegBase()
+    ) {
+        OP_LOGD("[PadV3Grad] IsAiCoreRegBaseSupportReplication3D: true");
+        return true;
+    }
+    OP_LOGD("[PadV3Grad] IsAiCoreRegBaseSupportReplication3D: false");
     return false;
 }
 
@@ -125,6 +161,25 @@ inline static bool IsAiCoreSupportReflection3D(const aclTensor *gradOutput, cons
         return false;
     } 
     OP_LOGD("[PadV3Grad] IsAiCoreSupportReflection3D: ture");
+    return true;
+}
+
+inline static bool IsAiCoreRegBaseSupportReflection3D(const aclTensor *gradOutput, const std::string &mode)
+{
+    // AscendC仅支持Pad3d的部分场景，其余需要走AiCpu分支
+    if (gradOutput->GetViewShape().GetDimNum() != AI_CORE_DIM_3D || mode != "reflect") {
+        OP_LOGD("[PadV3Grad] IsAiCoreRegBaseSupportReflection3D: false, The input dimension is not a 3d scene or the mode is not reflect");
+        return false;
+    }
+    if (!IsRegBase()) {
+        OP_LOGD("[PadV3Grad] IsAiCoreRegBaseSupportReflection3D: false, The device is not support");
+        return false;
+    }
+    if (CheckType(gradOutput->GetDataType(), REFLECT_3D_AICORE_DTYPE_SUPPORT_LIST) == false) {
+        OP_LOGD("[PadV3Grad] IsAiCoreRegBaseSupportReflection3D: false, The data type does not support aicore");
+        return false;
+    } 
+    OP_LOGD("[PadV3Grad] IsAiCoreRegBaseSupportReflection3D: ture");
     return true;
 }
 
@@ -218,16 +273,25 @@ const aclTensor *PadV3Grad(const aclTensor *gradOutput,
                 OP_ATTR(mode, paddingsContiguous));
 
     if (mode == "circular") {
+        if(IsRegBase() && IsAicoreRegBaseSupport(gradOutput)){
+            return PadV3GradAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
+        }
         return CircularPadGradAiCore(gradOutput, paddings, padV3GradOut, executor);
     }
     if (padFlag && IsPadV4GradAicoreSupport(gradOutput, mode)) {
         return PadV4GradAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
     } else if (padFlag && IsPadV3GradReplicateAicoreSupport(gradOutput, mode)) {
         return PadV3GradReplicateAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
-    } else if (IsAiCoreSupportReplication3D(gradOutput, mode)) {
+    } else if (padFlag && IsPadV3GradReplicateAicoreRegbaseSupport(gradOutput, mode)) {
+        return PadV3GradAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
+    }else if (IsAiCoreSupportReplication3D(gradOutput, mode)) {
         return PadV3GradReplicationAiCore(gradOutput, paddings, padV3GradOut, executor);
-    } else if (padFlag && IsAiCoreSupportReflection3D(gradOutput, mode)) {
+    } else if (IsAiCoreRegBaseSupportReplication3D(gradOutput, mode)) {
+        return PadV3GradAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
+    }else if (padFlag && IsAiCoreSupportReflection3D(gradOutput, mode)) {
         return PadV3Grad3DAiCoreReflection(gradOutput, paddings, padV3GradOut, executor);
+    } else if (padFlag && IsAiCoreRegBaseSupportReflection3D(gradOutput, mode)) {
+        return PadV3GradAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
     } else if (padFlag && IsTbeSupport(gradOutput)) {
         return PadV3GradAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
     } else {
