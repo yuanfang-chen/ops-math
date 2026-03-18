@@ -40,7 +40,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::GetPlatformInfo()
     // 在初始化实现，打印
     OP_LOGD(
         context_, "Platform info: coreNum=%u, ubSize=%lu, cacheLineSize=%ld, blockSize=%ld", coreNum_, ubSize_,
-        cacheLineSize_, blockSzie_);
+        cacheLineSize_, blockSize_);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -88,7 +88,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::GetInputOutputInfo()
         OP_LOGE(context_->GetNodeName(), "the dtype of input group_idx should be INT32 or INT64."),
         return ge::GRAPH_FAILED);
 
-    OP_LOGD(context_, "Input info: dimG=%ld, dimGB=%ld, dimH=%ld, dimC=%ld", dimG_, dimGB_, dimH_, dimC_);
+    OP_LOGD(context_, "Input info: dimG=%ld, dimGB=%ld, dimH=%ld", dimG_, dimGB_, dimH_);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -233,32 +233,24 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutHTiling()
         hTailFactor = hPerBlock;
     }
 
-    // 分核策略
     usedCoreNum_ = hFactorCount > static_cast<int64_t>(coreNum_) ? coreNum_ : hFactorCount;
     int64_t blockFactor = Ops::Base::CeilDiv(hFactorCount, static_cast<int64_t>(coreNum_));
     usedCoreNum_ = Ops::Base::CeilDiv(hFactorCount, blockFactor);
     int64_t blockTailFactor = hFactorCount - (usedCoreNum_ - 1) * blockFactor;
 
     // 计算UB空间分配
-    // 减去预留空间后，分配给: groupIdx[G] + output[G,H] + 剩余/2 (double buffer)
     int64_t availableUb = ubSize_ - cacheLineSize_ - TEMP_BUF_SIZE;
 
     // groupIdx空间: G * sizeof(groupIdxType), 32B对齐
     int64_t groupedIdxSize = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
 
-    // output空间: 主核分到的最大长度 * sizeof(float), 32B对齐 (按float计算)
     // 限制不超过 MAX_OUT_SIZE(16KB)
     int64_t outputSize = AlignUp(hPerBlock * blockFactor * static_cast<int64_t>(sizeof(float)), ALIGN_32_BYTE);
     outputSize = outputSize < MAX_OUT_SIZE ? outputSize : MAX_OUT_SIZE;
-
-    // 计算最大输出元素数 (按float计算)
     int64_t maxOutputElements = MAX_OUT_SIZE / static_cast<int64_t>(sizeof(float));
-
-    // 剩余UB空间用于输入数据，开double buffer
     int64_t useUbSize = (availableUb - groupedIdxSize - outputSize) / BUFFER_NUM_ARCH35;
     useUbSize = AlignDown(useUbSize, ALIGN_32_BYTE);
 
-    // 填充tiling数据
     cutHTilingData_.blockFactor = blockFactor;
     cutHTilingData_.blockTailFactor = blockTailFactor;
     cutHTilingData_.groupIdxDim = dimG_;
@@ -273,12 +265,6 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutHTiling()
     cutHTilingData_.useTempBuf = TEMP_BUF_SIZE;
     cutHTilingData_.groupIdxType = static_cast<bool>(groupIdxType_);
 
-    OP_LOGD(
-        context_,
-        "CutHTiling: usedCoreNum=%ld, blockFactor=%ld, blockTailFactor=%ld, "
-        "hFactorCount=%ld, hTailFactor=%ld, useUbSize=%ld, groupedIdxSize=%ld, outputSize=%ld",
-        usedCoreNum_, blockFactor, blockTailFactor, hFactorCount, hTailFactor, useUbSize, groupedIdxSize, outputSize);
-
     return ge::GRAPH_SUCCESS;
 }
 
@@ -287,12 +273,8 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutGTiling()
     // 模版3：核数<=32，按G*(H块数)均匀分核
     auto computeTypeSize = ge::GetSizeByDataType(gradYDtype_);
     int64_t groupIdxTypeSize = static_cast<int64_t>(ge::GetSizeByDataType(groupIdxDtype_));
-
-    // 计算H轴按cacheLineSize切分的块数
     int64_t cutHDim = Ops::Base::CeilDiv(dimH_ * computeTypeSize, cacheLineSize_);
     int64_t cutGDim = dimG_;
-
-    // 总块数 = G * H块数
     int64_t totalBlocks = cutGDim * cutHDim;
 
     // 分核策略：使用优化的分核方法，优先使尾核相等（3322 优于 3331）
@@ -302,24 +284,15 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutGTiling()
 
     usedCoreNum_ = effectiveCoreNum;
 
-    // 计算UB空间分配 (与模版2类似)
     int64_t availableUb = ubSize_ - cacheLineSize_ - TEMP_BUF_SIZE;
-
     int64_t hPerBlock = cacheLineSize_ / computeTypeSize;
-
-    // groupIdx空间
     int64_t groupedIdxSize = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
 
-    // output空间
-    // 限制不超过 MAX_OUT_SIZE (16KB)
+    // output空间 限制不超过 MAX_OUT_SIZE (16KB)
     int64_t maxHBlocks = std::min(blockFactor, cutHDim);
     int64_t outputSize = AlignUp(maxHBlocks * hPerBlock * sizeof(float), ALIGN_32_BYTE);
     outputSize = outputSize < MAX_OUT_SIZE ? outputSize : MAX_OUT_SIZE;
-
-    // 计算最大输出元素数 (按float计算)
     int64_t maxOutputElements = MAX_OUT_SIZE / static_cast<int64_t>(sizeof(float));
-
-    // 剩余UB空间用于输入数据，开double buffer
     int64_t useUbSize = (availableUb - groupedIdxSize - outputSize) / BUFFER_NUM_ARCH35;
     useUbSize = AlignDown(useUbSize, ALIGN_32_BYTE);
 
@@ -330,8 +303,6 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutGTiling()
     }
 
     cutGTilingData_.groupIdxType = static_cast<bool>(groupIdxType_);
-
-    // 填充tiling数据
     cutGTilingData_.cutGDim = cutGDim;
     cutGTilingData_.cutHDim = cutHDim;
     cutGTilingData_.blockFactor = blockFactor;
@@ -345,12 +316,6 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutGTiling()
     cutGTilingData_.outputSize = outputSize;
     cutGTilingData_.maxOutputElements = maxOutputElements;
     cutGTilingData_.useTempBuf = TEMP_BUF_SIZE;
-
-    OP_LOGD(
-        context_,
-        "CutGTiling: usedCoreNum=%ld, cutGDim=%ld, cutHDim=%ld, blockFactor=%ld, "
-        "blockTailFactor=%ld, tailStartIndex=%ld, useUbSize=%ld, groupIdxType=%d",
-        usedCoreNum_, cutGDim, cutHDim, blockFactor, blockTailFactor, tailStartIndex, useUbSize, groupIdxType_);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -390,7 +355,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::GetWorkspaceSize()
         int64_t groupIdxTypeSize = static_cast<int64_t>(ge::GetSizeByDataType(groupIdxDtype_));
         workspaceSize_ = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
     } else if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR) {
-        workspaceSize_ = 16 * 1024;
+        workspaceSize_ = EMPTY_WORKSPACE_SIZE;
     }
 
     workSpaces[0] = workspaceSize_;
@@ -485,7 +450,7 @@ void GroupedBiasAddGradTilingArch35::PrintTilingInfo() const
         OP_LOGI(context_, "groupedIdxSize %ld", cutGTilingData_.groupedIdxSize);
         OP_LOGI(context_, "outputSize %ld", cutGTilingData_.outputSize);
         OP_LOGI(context_, "groupIdxType %d", cutGTilingData_.groupIdxType);
-        OP_LOGI(context_, "useTempBuf %ld", cutHTilingData_.useTempBuf);
+        OP_LOGI(context_, "useTempBuf %ld", cutGTilingData_.useTempBuf);
     }
 }
 
