@@ -350,8 +350,8 @@ public:
             bs1Axis = 0;
             noBs1Axis = 0;
             shape4 = tiledOutShape[4];
-            tiledInStride4 = tiledInStride[outdexMap_[4]];
-            tiledInStride5 = tiledInStride[outdexMap_[5]];
+            tiledInStride4 = ubInStride_[outdexMap_[4]];
+            tiledInStride5 = ubInStride_[outdexMap_[5]];
 
             if ((outdexMap_[4] == inUbAxis_ || outdexMap_[4] == outUbAxis_) && !noCut_) {
                 bs1Axis = 1;
@@ -368,8 +368,8 @@ public:
             bs2Axis = 0;
             noBs2Axis = 0;
             shape6 = tiledOutShape[6];
-            tiledInStride6 = tiledInStride[outdexMap_[6]];
-            tiledInStride7 = tiledInStride[outdexMap_[7]];
+            tiledInStride6 = ubInStride_[outdexMap_[6]];
+            tiledInStride7 = ubInStride_[outdexMap_[7]];
 
             if ((outdexMap_[6] == inUbAxis_ || outdexMap_[6] == outUbAxis_) && !noCut_) {
                 bs2Axis = 1;
