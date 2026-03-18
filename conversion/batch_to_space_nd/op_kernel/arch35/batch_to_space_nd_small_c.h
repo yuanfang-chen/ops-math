@@ -123,7 +123,7 @@ public:
        
         uint64_t srcShapeSize = 1UL;
         uint64_t outShapeSize = 1UL;
-        for (int8_t i = MAX_DIMS_NUM - 1; i >= 0; --i) {
+        for (int8_t i = SHAPE_DIM_NUM - 1; i >= 0; --i) {
             int8_t outI = indexMap_[i];
             outShape_[i] = oriInShape_[outI];
             srcStride_[i] = srcShapeSize;
@@ -181,8 +181,8 @@ public:
                 if (croppedInShape_[index1] == 1){
                     continue;
                 }
-                uint64_t crop_i0 = crop_[i][0] / croppedInShape_[i];
-                uint64_t crop_i1 = crop_[i][1] / croppedInShape_[i];
+                uint64_t crop_i0 = crop_[i][0] % croppedInShape_[i];
+                uint64_t crop_i1 = crop_[i][1] % croppedInShape_[i];
                 if (inIndex_[index1] == 0){
                     cropOffset_[i][0] = inIndex_[i] > crop_i0 ? 0 : (inIndex_[i] +
                      tiledInShape_[i] < crop_i0 ? tiledInShape_[i] : crop_i0 - inIndex_[i]);
@@ -232,29 +232,48 @@ public:
             tempFactor = tempFactor * tiledInShape_[i];
             if ((copyInAxis & (1 << i)) != 0 || i == 0){
                 if (tempIndex == COPYPARAM_IDX){
-                    copyInParams.blockLen = tempFactor * sizeof(T);
-                    copyInParams.dstStride = (i == 0) ? 0 : (ubInStride_[i - 1] - tempFactor) / BLK_ELEMS;
+                    if (tiledInShape_[i] > 1 || i == 0){
+                        copyInParams.blockLen = tempFactor * sizeof(T);
+                        copyInParams.dstStride = (i == 0) ? 0 : (ubInStride_[i - 1] - tempFactor) / BLK_ELEMS;
+                        copyInParams.srcStride = (i == 0) ? 0 : (srcStride_[i - 1] - tempFactor) * sizeof(T);
+                    }
                 } else if (tempIndex == LOOP1PARAM_IDX){
-                    copyInParams.blockCount = tempFactor;
-                    loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    loopParams.loop1DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    if (tiledInShape_[i] > 1 || i == 0){
+                        copyInParams.blockCount = tempFactor;
+                        loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                        loopParams.loop1DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    } else {
+                        copyInParams.srcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T) - copyInParams.blockLen;
+                    }   
                 } else if (tempIndex == LOOP2PARAM_IDX){
-                    loopParams.loop1Size = tempFactor;
-                    loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    loopParams.loop2DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    if (tiledInShape_[i] > 1 || i == 0){
+                        loopParams.loop1Size = tempFactor;
+                        loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                        loopParams.loop2DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    } else {
+                        loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                    }  
                 } else if (tempIndex == OUTLOOP1_IDX){
-                    loopParams.loop2Size = tempFactor;
-                    outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    if (tiledInShape_[i] > 1 || i == 0){
+                        loopParams.loop2Size = tempFactor;
+                        outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                        outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    } else {
+                        loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                    }  
                 } else if (tempIndex == OUTLOOP2_IDX){
-                    outerLoop1 = tempFactor;
-                    outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    outDstStride2 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    if (tiledInShape_[i] > 1 || i == 0){
+                        outerLoop1 = tempFactor;
+                        outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                    } else {
+                        outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                    }  
                 } else {
                     outerLoop2 = tempFactor;
                 }
-                tempIndex = tempIndex + 1;
-                tempFactor = 1;
+                if (tiledInShape_[i] > 1) {
+                    tempIndex = tempIndex + 1;
+                    tempFactor = 1;}
             }
         }
         for (uint64_t a = 0; a < outerLoop2; a++){
@@ -705,9 +724,11 @@ public:
             if (i == 0) {break;}
             int8_t outI = indexMap_[i];
             curInStride = curInStride * tiledInShape_[i];
-            if (tiledInShape_[i] != oriInShape_[i] && tiledInShape_[i] > 1){
+            if (tiledInShape_[i] != oriInShape_[i]){
                 copyInAxis |= (1 << i);
+                if (tiledInShape_[i] > 1) {
                 curInStride = Ops::Base::CeilAlign(curInStride, static_cast<uint64_t>(BLK_ELEMS));
+                }
             }
             curOutStride = curOutStride * tiledInShape_[outI];
             //W/H/D轴需处理crop
