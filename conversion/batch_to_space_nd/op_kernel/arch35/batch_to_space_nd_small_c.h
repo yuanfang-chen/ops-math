@@ -291,10 +291,8 @@ public:
         uint32_t tiledProcessSize = ubOutStride_[0] * tiledInShape_[indexMap_[0]];
         uint16_t loopNum = (tiledProcessSize + vlSize_ - 1) / vlSize_;
         uint64_t tiledOutShape[SHAPE_DIM_NUM];
-        uint64_t tiledInShapeSize = 1UL;
         for (int8_t i = SHAPE_DIM_NUM - 1; i >= 0 ; --i) {
             tiledOutShape[i] = tiledInShape_[indexMap_[i]];
-            tiledInShapeSize *= tiledInShape_[i];
         }
         VFProcess(inputAddr, outputAddr, loopNum, tiledProcessSize, tiledOutShape);
         outQueue_.EnQue<T>(output);
