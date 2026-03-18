@@ -19,18 +19,18 @@
 
 namespace ge {
 /**
-* @brief Replaces NaN, positive infinity, and negative infinity values in x with specified values.
-* @par Inputs
-* x: An ND tensor of type float16, bfloat16, float32.
-* @par Outputs
-* y: An ND tensor of the same type as x.
-* @par Attributes
-* nan: An attr of type float. The value to replace NaN values.
-* posinf: An attr of type float. The value to replace positive infinity values.
-* neginf: An attr of type float. The value to replace negative infinity values.
-* @par Third-party framework compatibility
-* Compatible with PyTorch operator nan_to_num.
-*/
+ * @brief Replaces NaN, positive infinity, and negative infinity values in x with specified values.
+ * @par Inputs
+ * x: An ND tensor of type float16, bfloat16, float32.
+ * @par Outputs
+ * y: An ND tensor of the same type as x.
+ * @par Attributes
+ * nan: An attr of type float. The value to replace NaN values.
+ * posinf: An attr of type float. The value to replace positive infinity values.
+ * neginf: An attr of type float. The value to replace negative infinity values.
+ * @par Third-party framework compatibility
+ * Compatible with PyTorch operator nan_to_num.
+ */
 REG_OP(NanToNum)
     .INPUT(x, TensorType({DT_BF16, DT_FLOAT16, DT_FLOAT}))
     .OUTPUT(y, TensorType({DT_BF16, DT_FLOAT16, DT_FLOAT}))

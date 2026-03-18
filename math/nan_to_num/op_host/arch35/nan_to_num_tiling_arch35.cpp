@@ -41,12 +41,13 @@ ge::graphStatus NanToNumTiling::CalcInputDtype()
     auto inputDesc = tilingContext->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc);
     this->inputDtype = inputDesc->GetDataType();
-    OP_CHECK_IF(this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_BF16 &&
-                     this->inputDtype != ge::DT_FLOAT,
-                 OP_LOGE(tilingContext->GetNodeName(),
-                         "input x dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
-                         ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
-                 return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_BF16 && this->inputDtype != ge::DT_FLOAT,
+        OP_LOGE(
+            tilingContext->GetNodeName(),
+            "input x dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
+            ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -56,9 +57,9 @@ ge::graphStatus NanToNumTiling::CalcOutputDtype()
     auto outputDesc = tilingContext->GetOutputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputDesc);
     this->outputDtype = outputDesc->GetDataType();
-    OP_CHECK_IF(this->outputDtype != this->inputDtype,
-               OP_LOGE(tilingContext->GetNodeName(), "output y dtype not same as input x"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        this->outputDtype != this->inputDtype,
+        OP_LOGE(tilingContext->GetNodeName(), "output y dtype not same as input x"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -73,9 +74,9 @@ ge::graphStatus NanToNumTiling::CheckShape()
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputStorageShape);
     const gert::Shape& outputYShape = EnsureNotScalar(outputStorageShape->GetStorageShape());
 
-    OP_CHECK_IF(inputXShape != outputYShape,
-               OP_LOGE(tilingContext->GetNodeName(), "input x and output y shape not same"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        inputXShape != outputYShape, OP_LOGE(tilingContext->GetNodeName(), "input x and output y shape not same"),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -87,17 +88,17 @@ ge::graphStatus NanToNumTiling::SetAttr()
     const float* nanValueAttr = attrs->GetAttrPointer<float>(NanToNumOp::PLACEHOLDER_INDEX_0);
     const float* posinfValueAttr = attrs->GetAttrPointer<float>(NanToNumOp::PLACEHOLDER_INDEX_1);
     const float* neginfValueAttr = attrs->GetAttrPointer<float>(NanToNumOp::PLACEHOLDER_INDEX_2);
-    
-    OP_CHECK_IF(nanValueAttr == nullptr,
-               OP_LOGE(tilingContext->GetNodeName(), "nan value must exist"),
-               return ge::GRAPH_FAILED);
-    OP_CHECK_IF(posinfValueAttr == nullptr,
-               OP_LOGE(tilingContext->GetNodeName(), "posinf value must exist"),
-               return ge::GRAPH_FAILED);
-    OP_CHECK_IF(neginfValueAttr == nullptr,
-               OP_LOGE(tilingContext->GetNodeName(), "neginf value must exist"),
-               return ge::GRAPH_FAILED);
-    
+
+    OP_CHECK_IF(
+        nanValueAttr == nullptr, OP_LOGE(tilingContext->GetNodeName(), "nan value must exist"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        posinfValueAttr == nullptr, OP_LOGE(tilingContext->GetNodeName(), "posinf value must exist"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        neginfValueAttr == nullptr, OP_LOGE(tilingContext->GetNodeName(), "neginf value must exist"),
+        return ge::GRAPH_FAILED);
+
     tiling->nan = *nanValueAttr;
     tiling->posinf = *posinfValueAttr;
     tiling->neginf = *neginfValueAttr;
@@ -124,14 +125,15 @@ ge::graphStatus NanToNumTiling::RunTiling()
     ElewiseBaseTiling elewiseBaseTiling(tilingContext);
     tiling = tilingContext->GetTilingData<NanToNumTilingData>();
 
-    OP_CHECK_IF(CalcInputDtype() == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "get input dtype failed"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CalcOutputDtype() == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "get output dtype failed"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"),
-               return ge::GRAPH_FAILED);
-    OP_CHECK_IF(SetAttr() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "set Attr failed"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcInputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get input dtype failed"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcOutputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get output dtype failed"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(SetAttr() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "set Attr failed"), return ge::GRAPH_FAILED);
 
     ge::graphStatus baseTilingResult = ge::GRAPH_FAILED;
     if (this->outputDtype == ge::DT_FLOAT16) {
@@ -144,13 +146,15 @@ ge::graphStatus NanToNumTiling::RunTiling()
         dType = TPL_FP32;
         baseTilingResult = elewiseBaseTiling.DoTiling<NanToNumOp::NanToNumDAG<float>::OpDag>(tiling->baseTiling);
     } else {
-        OP_LOGE(tilingContext->GetNodeName(),
-                "output y dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
-                ge::TypeUtils::DataTypeToSerialString(this->outputDtype).c_str());
+        OP_LOGE(
+            tilingContext->GetNodeName(),
+            "output y dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
+            ge::TypeUtils::DataTypeToSerialString(this->outputDtype).c_str());
         return ge::GRAPH_FAILED;
     }
-    OP_CHECK_IF(baseTilingResult == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "elewiseBaseTiling failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        baseTilingResult == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "elewiseBaseTiling failed"),
+        return ge::GRAPH_FAILED);
 
     return SetTilingData();
 }
@@ -169,8 +173,6 @@ static ge::graphStatus TilingPrepareForNanToNum([[maybe_unused]] gert::TilingPar
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_OPTILING(NanToNum)
-    .Tiling(Tiling4NanToNum)
-    .TilingParse<ElewiseCompileInfo>(TilingPrepareForNanToNum);
+IMPL_OP_OPTILING(NanToNum).Tiling(Tiling4NanToNum).TilingParse<ElewiseCompileInfo>(TilingPrepareForNanToNum);
 
-}  // namespace optiling
+} // namespace optiling

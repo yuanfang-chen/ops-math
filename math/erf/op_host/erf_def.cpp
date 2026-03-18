@@ -46,4 +46,4 @@ public:
 };
 
 OP_ADD(Erf);
-}  // namespace ops
+} // namespace ops

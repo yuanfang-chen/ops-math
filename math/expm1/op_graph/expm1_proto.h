@@ -38,8 +38,6 @@ REG_OP(Expm1)
     .INPUT(x, TensorType::UnaryDataType())
     .OUTPUT(y, TensorType::UnaryDataType())
     .OP_END_FACTORY_REG(Expm1)
-
 } // namespace ge
 
 #endif // OPS_OP_PROTO_INC_EXPM1_H_
-

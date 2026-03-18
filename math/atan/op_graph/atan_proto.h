@@ -17,8 +17,7 @@
 
 #include "graph/operator_reg.h"
 
-namespace ge
-{
+namespace ge {
 /**
 *@brief Computes the trignometric inverse tangent of x element-wise.
 * The atan operation returns the inverse of tan, such that if y = tan(x) then, x = atan(y).

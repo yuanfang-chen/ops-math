@@ -20,10 +20,10 @@
 
 namespace optiling {
 
-class AtanTiling
-{
+class AtanTiling {
 public:
-    explicit AtanTiling(gert::TilingContext* context) : tilingContext(context) {}
+    explicit AtanTiling(gert::TilingContext* context) : tilingContext(context)
+    {}
     ge::graphStatus RunTiling();
 
 protected:
@@ -33,9 +33,9 @@ protected:
 
 private:
     uint64_t dType = 0;
-    gert::TilingContext *tilingContext;
+    gert::TilingContext* tilingContext;
     ge::DataType inputDtype;
     ge::DataType outputDtype;
 };
-}  // namespace optiling
+} // namespace optiling
 #endif // OPS_MATH_ATAN_TILING_ARCH35_H

@@ -14,14 +14,16 @@
 #include "infershape_case_executor.h"
 
 class ErfInferShape : public testing::Test {
- protected:
-  static void SetUpTestCase() {
-    std::cout << "Erf InferShape SetUp" << std::endl;
-  }
+protected:
+    static void SetUpTestCase()
+    {
+        std::cout << "Erf InferShape SetUp" << std::endl;
+    }
 
-  static void TearDownTestCase() {
-    std::cout << "Erf InferShape TearDown" << std::endl;
-  }
+    static void TearDownTestCase()
+    {
+        std::cout << "Erf InferShape TearDown" << std::endl;
+    }
 };
 
 TEST_F(ErfInferShape, erf_infershape_diff_test)

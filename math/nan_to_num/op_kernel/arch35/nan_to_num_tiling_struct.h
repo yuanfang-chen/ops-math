@@ -16,9 +16,9 @@ namespace NanToNum {
 using namespace Ops::Base;
 struct NanToNumTilingData {
     EleBaseTilingData baseTiling;
-	float nan;
-	float posinf;
-	float neginf;
+    float nan;
+    float posinf;
+    float neginf;
 };
-}
+} // namespace NanToNum
 #endif // OPS_NN_DEV_ELUGRADV2_STRUCT_H

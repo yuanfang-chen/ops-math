@@ -20,11 +20,12 @@ using namespace ge;
 namespace ops {
 static constexpr size_t kInputIndex0 = 0U;
 static constexpr size_t kOutputIndex0 = 0U;
-static ge::graphStatus InferDataTypeForRightShift(gert::InferDataTypeContext* context) {
-  OP_LOGI(context->GetNodeName(), "Begin to do InferDtypeForRightShift");
-  const auto x_data_type = context->GetInputDataType(kInputIndex0);
-  return context->SetOutputDataType(kOutputIndex0, x_data_type);
+static ge::graphStatus InferDataTypeForRightShift(gert::InferDataTypeContext* context)
+{
+    OP_LOGI(context->GetNodeName(), "Begin to do InferDtypeForRightShift");
+    const auto x_data_type = context->GetInputDataType(kInputIndex0);
+    return context->SetOutputDataType(kOutputIndex0, x_data_type);
 }
 
 IMPL_OP(RightShift).InferDataType(InferDataTypeForRightShift);
-}
+} // namespace ops
