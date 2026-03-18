@@ -94,6 +94,11 @@ create_spack_env_and_activate() {
     echo "🔧 正在查找并配置可用编译器..."
     spack compiler find
     
+    #配置并信任官方证书
+    echo "🔧 正在设置并信任官方二进制包（Buildcache）的 GPG 签名密钥..."   
+    spack buildcache keys --install --trust
+
+    
     echo "✅ Spack 环境 '$env_name' 已激活并准备就绪"
 }
 
