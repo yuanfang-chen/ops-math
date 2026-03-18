@@ -20,32 +20,13 @@ extern "C" __global__ __aicore__ void chunk_cat(GM_ADDR x, GM_ADDR y, GM_ADDR wo
     AscendC::TPipe pipe;
     GET_TILING_DATA(tiling_data, tiling);
     // TODO: user kernel impl
-    #if (ORIG_DTYPE_X == DT_FLOAT16 && ORIG_DTYPE_Y == DT_FLOAT16)
-        ChunkCat<half, half> op(&pipe);
+    #if (ORIG_DTYPE_X == ORIG_DTYPE_Y)
+        ChunkCat<DTYPE_X, DTYPE_Y> op(&pipe);
         op.Init(x, y, tiling_data);
         op.Process();
-    // #elif (ORIG_DTYPE_X == DT_FLOAT16 && ORIG_DTYPE_Y == DT_BF16)
-    //     ChunkCat<half, bfloat16_t, true> op(&pipe);
-    //     op.Init(x, y, tiling_data);
-    #elif (ORIG_DTYPE_X == DT_FLOAT16 && ORIG_DTYPE_Y == DT_FLOAT)
-        ChunkCat<half, float, true> op(&pipe);
-        op.Init(x, y, tiling_data);
-        op.Process();
-    #elif (ORIG_DTYPE_X == DT_BF16 && ORIG_DTYPE_Y == DT_BF16)
-        ChunkCat<bfloat16_t, bfloat16_t> op(&pipe);
-        op.Init(x, y, tiling_data);
-        op.Process();
-    // #elif (ORIG_DTYPE_X == DT_BF16 && ORIG_DTYPE_Y == DT_FLOAT16)
-    //     ChunkCat<bfloat16_t, half, true> op(&pipe);
-    //     op.Init(x, y, tiling_data);
-    #elif (ORIG_DTYPE_X == DT_BF16 && ORIG_DTYPE_Y == DT_FLOAT)
-        ChunkCat<bfloat16_t, float, true> op(&pipe);
-        op.Init(x, y, tiling_data);
-        op.Process();
-    #elif (ORIG_DTYPE_X == DT_FLOAT && ORIG_DTYPE_Y == DT_FLOAT)
-        ChunkCat<float, float> op(&pipe);
+    #elif (ORIG_DTYPE_X != ORIG_DTYPE_Y)
+        ChunkCat<DTYPE_X, DTYPE_Y, true> op(&pipe);
         op.Init(x, y, tiling_data);
         op.Process();
     #endif
-    // printf("ops end\n");
 }

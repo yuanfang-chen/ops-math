@@ -52,7 +52,7 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
     // uint32_t dstEleUbBlock = UB_BLOCK_SIZE / dstDtypeSize;
     uint32_t inUbSize = 0;
     uint32_t outUbSize = 0;
-    if (srcDtypeSize != dstDtypeSize) {
+    if (inputDataType != outputDataType) {
         inUbSize = (ubSize + RESERVE_UB) / 3;
         outUbSize = ubSize - inUbSize;
     } else {
