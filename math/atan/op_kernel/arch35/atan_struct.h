@@ -19,25 +19,21 @@
 #define OPS_MATH_ATAN_STRUCT_H_
 
 namespace AtanOp {
- #define TPL_FP16 101
- #define TPL_BF16 102
- #define TPL_FP32 103
- 
- #define TPL_SCH_MODE_0 0
- #define TPL_SCH_MODE_1 1
- 
- // placeholder to avoid tilingkey overlap
- 
- ASCENDC_TPL_ARGS_DECL(
-     Atan,
-     ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
-     ASCENDC_TPL_DTYPE_DECL(dType, TPL_FP16, TPL_BF16, TPL_FP32));
- 
- ASCENDC_TPL_SEL(
-     ASCENDC_TPL_ARGS_SEL(
-         ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
-         ASCENDC_TPL_DTYPE_SEL(dType, TPL_FP16, TPL_BF16, TPL_FP32)
-     )
- );
- } // namespace AtanOp
- #endif // OPS_MATH_ATAN_STRUCT_H_
+#define TPL_FP16 101
+#define TPL_BF16 102
+#define TPL_FP32 103
+
+#define TPL_SCH_MODE_0 0
+#define TPL_SCH_MODE_1 1
+
+// placeholder to avoid tilingkey overlap
+
+ASCENDC_TPL_ARGS_DECL(
+    Atan, ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
+    ASCENDC_TPL_DTYPE_DECL(dType, TPL_FP16, TPL_BF16, TPL_FP32));
+
+ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(
+    ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_0, TPL_SCH_MODE_1),
+    ASCENDC_TPL_DTYPE_SEL(dType, TPL_FP16, TPL_BF16, TPL_FP32)));
+} // namespace AtanOp
+#endif // OPS_MATH_ATAN_STRUCT_H_

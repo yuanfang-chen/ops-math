@@ -14,11 +14,11 @@
 
 using namespace ge;
 namespace ops {
-static ge::graphStatus InferShapeForAtan(gert::InferShapeContext *context) {
-  OP_LOGI("Begin InferShapeForAtan");
-  return Ops::Base::InferShape4Elewise(context);
+static ge::graphStatus InferShapeForAtan(gert::InferShapeContext* context)
+{
+    OP_LOGI("Begin InferShapeForAtan");
+    return Ops::Base::InferShape4Elewise(context);
 }
 
 IMPL_OP_INFERSHAPE(Atan).InferShape(InferShapeForAtan);
-}
-// namespace ops
+} // namespace ops

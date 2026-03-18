@@ -21,10 +21,12 @@
 #include "atvoss/util/placeholder.h"
 
 #ifdef __CCE_AICORE__
-constexpr static AscendC::MicroAPI::CastTrait castTrait0 = { AscendC::MicroAPI::RegLayout::ZERO,
-AscendC::MicroAPI::SatMode::UNKNOWN, AscendC::MicroAPI::MaskMergeMode::ZEROING, AscendC::RoundMode::UNKNOWN };
-constexpr static AscendC::MicroAPI::CastTrait castTrait1 = { AscendC::MicroAPI::RegLayout::ZERO,
-AscendC::MicroAPI::SatMode::NO_SAT, AscendC::MicroAPI::MaskMergeMode::ZEROING, AscendC::RoundMode::CAST_RINT };
+constexpr static AscendC::MicroAPI::CastTrait castTrait0 = {
+    AscendC::MicroAPI::RegLayout::ZERO, AscendC::MicroAPI::SatMode::UNKNOWN, AscendC::MicroAPI::MaskMergeMode::ZEROING,
+    AscendC::RoundMode::UNKNOWN};
+constexpr static AscendC::MicroAPI::CastTrait castTrait1 = {
+    AscendC::MicroAPI::RegLayout::ZERO, AscendC::MicroAPI::SatMode::NO_SAT, AscendC::MicroAPI::MaskMergeMode::ZEROING,
+    AscendC::RoundMode::CAST_RINT};
 #endif
 
 namespace NanToNumOp {
@@ -36,9 +38,11 @@ const int PLACEHOLDER_INDEX_2 = 2;
 const uint32_t MAX_VALUE_FP32 = 0x7f800000;
 const uint32_t MIN_VALUE_FP32 = 0xff800000;
 
-template<class T>
+template <class T>
 struct NanToNumCustom : public Vec::ElemwiseQuaternaryOP<T, T, float, float, float> {
-    __aicore__ inline NanToNumCustom(LocalTensor<T> &dst, LocalTensor<T> &src, float nan, float posinf, float neginf, uint32_t count) {
+    __aicore__ inline NanToNumCustom(
+        LocalTensor<T>& dst, LocalTensor<T>& src, float nan, float posinf, float neginf, uint32_t count)
+    {
 #ifdef __CCE_AICORE__
         uint32_t dtypeSize = sizeof(float);
         uint32_t vl = VECTOR_REG_WIDTH / dtypeSize;
@@ -58,39 +62,44 @@ struct NanToNumCustom : public Vec::ElemwiseQuaternaryOP<T, T, float, float, flo
         MicroAPI::RegTensor<float> nanTensor;
         MicroAPI::RegTensor<float> posinfTensor;
         MicroAPI::RegTensor<float> neginfTensor;
-        MicroAPI::MaskReg  mask,cmpMaskNan,cmpMaskPosinf,cmpMaskNeginf;
+        MicroAPI::MaskReg mask, cmpMaskNan, cmpMaskPosinf, cmpMaskNeginf;
         if constexpr (std::is_same_v<T, float>) {
-           __VEC_SCOPE__ {
-           MicroAPI::Duplicate(nanTensor, nan);
-           MicroAPI::Duplicate(posinfTensor, posinf);
-           MicroAPI::Duplicate(neginfTensor, neginf);
+            __VEC_SCOPE__
+            {
+                MicroAPI::Duplicate(nanTensor, nan);
+                MicroAPI::Duplicate(posinfTensor, posinf);
+                MicroAPI::Duplicate(neginfTensor, neginf);
 
                 for (uint16_t loopIdx = 0; loopIdx < loopNum; loopIdx++) {
                     mask = MicroAPI::UpdateMask<float, MicroAPI::RegTraitNumOne>(count);
                     // OpCopyIn
-                    MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_NORM>(vregInput, (__ubuf__ T*)(srcAddr + loopIdx * vlSize));
-                    MicroAPI::Compare<T, CMPMODE::NE>(cmpMaskNan, vregInput,vregInput, mask);
+                    MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_NORM>(
+                        vregInput, (__ubuf__ T*)(srcAddr + loopIdx * vlSize));
+                    MicroAPI::Compare<T, CMPMODE::NE>(cmpMaskNan, vregInput, vregInput, mask);
                     MicroAPI::CompareScalar<T, CMPMODE::EQ>(cmpMaskPosinf, vregInput, maxValue, mask);
                     MicroAPI::CompareScalar<T, CMPMODE::EQ>(cmpMaskNeginf, vregInput, minValue, mask);
                     MicroAPI::Select<T>(vregOutput, nanTensor, vregInput, cmpMaskNan);
                     MicroAPI::Select<T>(vregOutput, posinfTensor, vregOutput, cmpMaskPosinf);
                     MicroAPI::Select<T>(vregOutput, neginfTensor, vregOutput, cmpMaskNeginf);
                     // OpCopyOut
-                    MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_NORM_B32>((__ubuf__ T*)(dstAddr + loopIdx * vlSize), vregOutput, mask);
+                    MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_NORM_B32>(
+                        (__ubuf__ T*)(dstAddr + loopIdx * vlSize), vregOutput, mask);
                 }
             }
         } else {
-            __VEC_SCOPE__ {
-            MicroAPI::Duplicate(nanTensor, nan);
-            MicroAPI::Duplicate(posinfTensor, posinf);
-            MicroAPI::Duplicate(neginfTensor, neginf);
+            __VEC_SCOPE__
+            {
+                MicroAPI::Duplicate(nanTensor, nan);
+                MicroAPI::Duplicate(posinfTensor, posinf);
+                MicroAPI::Duplicate(neginfTensor, neginf);
 
                 for (uint16_t loopIdx = 0; loopIdx < loopNum; loopIdx++) {
                     mask = MicroAPI::UpdateMask<float, MicroAPI::RegTraitNumOne>(count);
                     // OpCopyIn
-                    MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(vregInput16, (__ubuf__ T*)(srcAddr + loopIdx * vlSize));
+                    MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(
+                        vregInput16, (__ubuf__ T*)(srcAddr + loopIdx * vlSize));
                     MicroAPI::Cast<float, T, castTrait0>(vregInput, vregInput16, mask);
-                    MicroAPI::Compare<float, CMPMODE::NE>(cmpMaskNan, vregInput,vregInput, mask);
+                    MicroAPI::Compare<float, CMPMODE::NE>(cmpMaskNan, vregInput, vregInput, mask);
                     MicroAPI::CompareScalar<float, CMPMODE::EQ>(cmpMaskPosinf, vregInput, maxValue, mask);
                     MicroAPI::CompareScalar<float, CMPMODE::EQ>(cmpMaskNeginf, vregInput, minValue, mask);
                     MicroAPI::Select<float>(vregOutput, nanTensor, vregInput, cmpMaskNan);
@@ -98,7 +107,8 @@ struct NanToNumCustom : public Vec::ElemwiseQuaternaryOP<T, T, float, float, flo
                     MicroAPI::Select<float>(vregOutput, neginfTensor, vregOutput, cmpMaskNeginf);
                     MicroAPI::Cast<T, float, castTrait1>(vregOutput16, vregOutput, mask);
                     // OpCopyOut
-                    MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_PACK_B32>((__ubuf__ T*)(dstAddr + loopIdx * vlSize), vregOutput16, mask);
+                    MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_PACK_B32>(
+                        (__ubuf__ T*)(dstAddr + loopIdx * vlSize), vregOutput16, mask);
                 }
             }
         }
@@ -110,7 +120,9 @@ struct NanToNumCustom : public Vec::ElemwiseQuaternaryOP<T, T, float, float, flo
 template <typename U>
 struct NanToNumDAG {
     using OpCopyIn0 = Bind<Vec::CopyIn<U>, Placeholder::In0<U>>;
-    using OpResult = Bind<NanToNumCustom<U>, OpCopyIn0, Placeholder::Var<float, PLACEHOLDER_INDEX_0>, Placeholder::Var<float, PLACEHOLDER_INDEX_1>, Placeholder::Var<float, PLACEHOLDER_INDEX_2>>;
+    using OpResult = Bind<
+        NanToNumCustom<U>, OpCopyIn0, Placeholder::Var<float, PLACEHOLDER_INDEX_0>,
+        Placeholder::Var<float, PLACEHOLDER_INDEX_1>, Placeholder::Var<float, PLACEHOLDER_INDEX_2>>;
     using OpCopyOut = Bind<Vec::CopyOut<U>, Placeholder::Out0<U>, OpResult>;
     using Outputs = Elems<OpCopyOut>;
     using MemCfg = MemOptCfg<MemLevel::LEVEL_2>;
@@ -118,4 +130,4 @@ struct NanToNumDAG {
 };
 } // namespace NanToNumOp
 
-#endif  // OPS_MATH_NAN_TO_NUM_DAG_H
+#endif // OPS_MATH_NAN_TO_NUM_DAG_H

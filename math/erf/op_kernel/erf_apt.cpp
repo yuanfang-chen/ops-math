@@ -29,15 +29,15 @@ __global__ __aicore__ void erf(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR 
     GET_TILING_DATA_WITH_STRUCT(EleBaseTilingDataV2, tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     TPipe pipe;
-    if constexpr(dType == TPL_FP16) {
+    if constexpr (dType == TPL_FP16) {
         ElementwiseSch<schMode, ErfOp::ErfDAG<half, half>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_BF16) {
+    } else if constexpr (dType == TPL_BF16) {
         ElementwiseSch<schMode, ErfOp::ErfDAG<bfloat16_t>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_FP32) {
+    } else if constexpr (dType == TPL_FP32) {
         ElementwiseSch<schMode, ErfOp::ErfDAG<float>::OpDag> sch(&tilingData, &pipe);
         sch.Init(x, y);
         sch.Process();

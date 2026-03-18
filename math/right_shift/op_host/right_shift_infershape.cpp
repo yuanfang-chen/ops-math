@@ -21,21 +21,23 @@ using namespace ge;
 using namespace Ops::Base;
 
 namespace ops {
-static ge::graphStatus InferShapeForRightShift(gert::InferShapeContext *context) {
-  OP_LOGI(context->GetNodeName(), "Begin to do InferShapeForRightShift");
-  const gert::Shape *x_shape = context->GetInputShape(0);
-  OP_CHECK_NULL_WITH_CONTEXT(context, x_shape);
-  const gert::Shape *y_shape = context->GetInputShape(1);
-  OP_CHECK_NULL_WITH_CONTEXT(context, y_shape);
-  gert::Shape *z_shape = context->GetOutputShape(0);
-  OP_CHECK_NULL_WITH_CONTEXT(context, z_shape);
-  OP_CHECK_IF(!BroadcastShape(x_shape, y_shape, z_shape),
-              OP_LOGE(context->GetNodeName(), "shape %s and %s cannot broadcast!",
-                      ToString(*x_shape).c_str(), ToString(*y_shape).c_str()),
-              return ge::GRAPH_FAILED);
-  return GRAPH_SUCCESS;
+static ge::graphStatus InferShapeForRightShift(gert::InferShapeContext* context)
+{
+    OP_LOGI(context->GetNodeName(), "Begin to do InferShapeForRightShift");
+    const gert::Shape* x_shape = context->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, x_shape);
+    const gert::Shape* y_shape = context->GetInputShape(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, y_shape);
+    gert::Shape* z_shape = context->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, z_shape);
+    OP_CHECK_IF(
+        !BroadcastShape(x_shape, y_shape, z_shape),
+        OP_LOGE(
+            context->GetNodeName(), "shape %s and %s cannot broadcast!", ToString(*x_shape).c_str(),
+            ToString(*y_shape).c_str()),
+        return ge::GRAPH_FAILED);
+    return GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(RightShift)
-    .InferShape(InferShapeForRightShift);
-}  // namespace ops
+IMPL_OP_INFERSHAPE(RightShift).InferShape(InferShapeForRightShift);
+} // namespace ops

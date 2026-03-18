@@ -17,31 +17,31 @@
  * tan(pi/4)))
  */
 
- #ifndef ATAN_DAG_H
- #define ATAN_DAG_H
+#ifndef ATAN_DAG_H
+#define ATAN_DAG_H
 #include "atvoss/util/dag.h"
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
- 
- namespace AtanOp {
- using namespace Ops::Base;
- 
- template <typename T>
- struct AtanDag {
-     using InputX1T = Bind<Vec::CopyIn<T>, Placeholder::In0<T>>;
- 
-     // cast
-     using InputX1 = Bind<Vec::Cast<float, T, 0>, InputX1T>;
- 
-     using AtanRes = Bind<Vec::AtanPolyApprox<float>, InputX1>;
-     using OpCastRes = Bind<Vec::Cast<T, float, 1>, AtanRes>;
-     using OpCopyOut = Bind<Vec::CopyOut<T>, Placeholder::Out0<T>, OpCastRes>;
- 
-     // 指定输出节点
-     using Outputs = Elems<OpCopyOut>;
-     using MemCfg = MemOptCfg<MemLevel::LEVEL_2>;
-     using OpDag = DAGSch<Outputs, void, MemCfg>;
- };
- } // namespace AtanOp
- 
- #endif // ATAN_DAG_H
+
+namespace AtanOp {
+using namespace Ops::Base;
+
+template <typename T>
+struct AtanDag {
+    using InputX1T = Bind<Vec::CopyIn<T>, Placeholder::In0<T>>;
+
+    // cast
+    using InputX1 = Bind<Vec::Cast<float, T, 0>, InputX1T>;
+
+    using AtanRes = Bind<Vec::AtanPolyApprox<float>, InputX1>;
+    using OpCastRes = Bind<Vec::Cast<T, float, 1>, AtanRes>;
+    using OpCopyOut = Bind<Vec::CopyOut<T>, Placeholder::Out0<T>, OpCastRes>;
+
+    // 指定输出节点
+    using Outputs = Elems<OpCopyOut>;
+    using MemCfg = MemOptCfg<MemLevel::LEVEL_2>;
+    using OpDag = DAGSch<Outputs, void, MemCfg>;
+};
+} // namespace AtanOp
+
+#endif // ATAN_DAG_H
