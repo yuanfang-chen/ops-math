@@ -50,7 +50,7 @@ static std::tuple<aclTensor*, aclTensor*, aclTensor*>
   * fullMatrices == true --> u:[..., m, m]，(sigma):[..., k]，v:[..., n, n]，diag(sigma):[..., m, n]
   * fullMatrices == false --> u:[..., m, k]，(sigma):[..., k]，v:[..., n, k]，diag(sigma):[..., k, k]
   */
-  if(computeUV) {
+  if (computeUV) {
     if (fullMatrices) {
       uShape.AppendDim(m);
       uShape.AppendDim(m);
