@@ -27,18 +27,18 @@ $$
 
 ```Cpp
 aclnnStatus aclnnAngleV2GetWorkspaceSize(
-  const aclTensor *x,
-  aclTensor       *y,
-  uint64_t        *workspaceSize,
-  aclOpExecutor  **executor)
+  const aclTensor* x,
+  aclTensor*       y,
+  uint64_t*        workspaceSize,
+  aclOpExecutor**  executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnAngleV2(
-  void              *workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor     *executor,
-  const aclrtStream  stream)
+  void*             workspace,
+  uint64_t          workspaceSize,
+  aclOpExecutor*    executor,
+  const aclrtStream stream)
 ```
 
 ## aclnnAngleV2GetWorkspaceSize
@@ -68,17 +68,17 @@ aclnnStatus aclnnAngleV2(
     </tr></thead>
   <tbody>
     <tr>
-      <td>x</td>
+      <td>x（aclTensor*）</td>
       <td>输入</td>
       <td>待进行angle计算的入参，公式中的x。</td>
-      <td>无</td>
+      <td>-</td>
       <td>BOOL、UINT8、INT8、INT16、INT32、INT64、FLOAT16、FLOAT、COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>y</td>
+      <td>y（aclTensor*）</td>
       <td>输出</td>
       <td>待进行angle计算的出参，公式中的out。</td>
       <td>shape与x相同。</td>
@@ -88,7 +88,7 @@ aclnnStatus aclnnAngleV2(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnAngleV2(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
