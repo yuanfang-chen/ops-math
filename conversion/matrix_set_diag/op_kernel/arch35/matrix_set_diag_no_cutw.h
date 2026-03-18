@@ -155,37 +155,7 @@ public:
         diagQue_.FreeTensor(diagLocal);
     }
 
-    __aicore__ inline void VFProcess(
-        __local_mem__ T* xLocalPtr, __local_mem__ T* diagPtr, uint32_t diagNum, uint16_t loopNum, uint32_t vlLen)
-    {
-        __VEC_SCOPE__
-        {
-            MicroAPI::RegTensor<T> diagReg;
-            MicroAPI::RegTensor<RangeType_> indexReg;
-            MicroAPI::RegTensor<RangeType_> offsetReg1;
-            MicroAPI::RegTensor<RangeType_> offsetReg2;
-            MicroAPI::RegTensor<T> diagCastReg;
-            MicroAPI::MaskReg mask;
-            for (uint16_t i = 0; i < loopNum; i++) {
-                mask = MicroAPI::UpdateMask<MaskType_>(diagNum);
-                MicroAPI::LoadAlign(diagReg, diagPtr + i * vlLen);
-                MicroAPI::Arange(indexReg, static_cast<RangeType_>(i * vlLen));
-                MicroAPI::Duplicate(offsetReg1, diagLen_);
-                MicroAPI::Div(offsetReg1, indexReg, offsetReg1, mask);
-                MicroAPI::Muls(offsetReg2, offsetReg1, diagLen_, mask);
-                MicroAPI::Sub(offsetReg2, indexReg, offsetReg2, mask);
-                MicroAPI::Muls(indexReg, offsetReg2, xColNum_ + 1, mask);
-                MicroAPI::Muls(offsetReg1, offsetReg1, xColNum_ * xRowNum_, mask);
-                MicroAPI::Add(indexReg, indexReg, offsetReg1, mask);
-                if constexpr (sizeof(T) != sizeof(int8_t)) {
-                    MicroAPI::Scatter(xLocalPtr, diagReg, (MicroAPI::RegTensor<IdxType_>&)indexReg, mask);
-                } else {
-                    MicroAPI::UnPack((MicroAPI::RegTensor<CastType_>&)diagCastReg, diagReg);
-                    MicroAPI::Scatter(xLocalPtr, diagCastReg, (MicroAPI::RegTensor<IdxType_>&)indexReg, mask);
-                }
-            }
-        }
-    }
+    c
 
     template <HardEvent EVENT>
     __aicore__ inline void SetWaitEvent(HardEvent event)
