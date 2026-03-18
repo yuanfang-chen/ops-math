@@ -26,7 +26,7 @@ static ge::graphStatus InferShape4ChunkCat(gert::InferShapeContext* context)
 {
     auto computeNodeInfo = context->GetComputeNodeInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context, computeNodeInfo);
-    auto anchorInstanceInfo = computeNodeInfo->GetInputInstanceInfo(inputIdx);
+    auto anchorInstanceInfo = computeNodeInfo->GetInputInstanceInfo(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, anchorInstanceInfo);
     uint32_t inputNum = anchorInstanceInfo->GetInstanceNum();
     auto attrs = context->GetAttrs();
@@ -42,19 +42,18 @@ static ge::graphStatus InferShape4ChunkCat(gert::InferShapeContext* context)
 
     int64_t outputCol = 0;
     for (uint32_t i = 0; i < inputNum; i++) {
-        auto inputTensorShapePtr = context->GetDynamicInputShape(0, i);
-        gert::Shape inputTensorShape = inputTensorShapePtr->GetStorageShape();
+        auto inputTensorShape = context->GetDynamicInputShape(0, i);
 
-        int64_t chunkDimSize = inputTensorShape.GetDim(dim);
+        int64_t chunkDimSize = inputTensorShape->GetDim(dim);
         int64_t chunkCol = (chunkDimSize + numChunks - 1) / numChunks;
 
         int64_t dim1Size = chunkCol;
-        int64_t inputTensorDimNum = inputTensorShape.GetDimNum();
+        int64_t inputTensorDimNum = inputTensorShape->GetDimNum();
         for (int64_t j = 0; j < dim; j++) {
-            out_shape->SetDim(j, inputTensorShape.GetDim(j));
+            out_shape->SetDim(j, inputTensorShape->GetDim(j));
         }
         for (int64_t j = dim + 1; j < inputTensorDimNum; j++) {
-            dim1Size *= inputTensorShape.GetDim(j);
+            dim1Size *= inputTensorShape->GetDim(j);
         }
         outputCol += dim1Size;
     }
