@@ -72,18 +72,14 @@ private:
     __aicore__ inline void SortBlockToStruct(LocalTensor<ValueType> xLocal, LocalTensor<ValueType> sortedLocal,
         uint32_t actualElem, uint32_t baseOffset);
     __aicore__ inline void CopyOutToCache(LocalTensor<ValueType> sortedLocal, uint32_t blockId, uint32_t actualElem);
-    __aicore__ inline void InitIndexLocal(LocalTensor<uint32_t> indexLocal, uint32_t baseOffset, uint32_t actualElem);
     
     // Merge helper functions
-    __aicore__ inline void LoadBlockToUbByOffset(LocalTensor<ValueType> cacheLocal, int64_t cacheOffset,
-        uint32_t elemCount);
     __aicore__ inline void DoIncrementalMerge(int64_t dstOffsetBase, MergeListContext& ctx);
-    __aicore__ inline void CopySingleBlockToRegion(uint32_t elemCount, int64_t srcOffset,
-        int64_t dstRegionOffset, uint32_t& cumulativeOffset);
     __aicore__ inline void MergeOneGroup(uint32_t groupStart, uint32_t groupBlockCount,
         uint32_t fullBlockElemCount, uint32_t fullBlockSortLen, uint32_t lastBlockElemCount,
         uint32_t numBlocks, uint32_t pingPongFlag, uint32_t& cumulativeOffset,
         uint32_t& mergedGroupElemCount);
+    __aicore__ inline void CopyBlockChunk(int64_t srcAddr, int64_t dstAddr, uint32_t elemCount);
     
     // DoIncrementalMerge sub-functions
     __aicore__ inline uint32_t LoadListsToUb(LocalTensor<ValueType> ubMainInput,
@@ -95,12 +91,8 @@ private:
         int64_t dstOffsetBase, uint32_t& dstCumulativeOffset);
 
     // ExtractAndCopyOut sub-functions
-    __aicore__ inline void ExtractChunk(LocalTensor<ValueType>& valueLocal,
-        LocalTensor<uint32_t>& indexLocal, int64_t cacheBatchOffset, uint32_t cacheOffset,
-        uint32_t elemCount);
-    __aicore__ inline void CopyOutChunk(LocalTensor<ValueType> valueLocal,
-        LocalTensor<uint32_t> indexLocal, int64_t outputOffset, uint32_t elemProcessed,
-        uint32_t elemCount);
+    __aicore__ inline void ExtractAndCopyChunk(int64_t cacheBatchOffset, uint32_t cacheOffset,
+        int64_t outputOffset, uint32_t elemProcessed, uint32_t elemCount);
     
     // Data members
     TPipe* pipe_;
@@ -293,31 +285,15 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyI
     if (actualElem != blockSortSize_) {
         uint32_t alignTile = Ops::Base::CeilAlign(actualElem, BLOCK_UB);
         Duplicate(xLocal, defaultValue, alignTile);
-
         event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::V_MTE2));
         SetFlag<HardEvent::V_MTE2>(eventId);
         WaitFlag<HardEvent::V_MTE2>(eventId);
     }
 
-    // {blockCount, blockLen, srcStride, dstStride, rsv}
     DataCopyExtParams dataCopyParam{1, static_cast<uint32_t>(actualElem * sizeof(ValueType)), 0, 0, 0};
-
     uint32_t currTileSizeAlign = Ops::Base::CeilAlign(actualElem, static_cast<uint32_t>(BLOCK_UB / sizeof(ValueType)));
-    DataCopyPadExtParams<ValueType> padParams;
-    padParams.isPad = true;
-    padParams.rightPadding = currTileSizeAlign - actualElem;
-    padParams.paddingValue = defaultValue;
-
+    DataCopyPadExtParams<ValueType> padParams{true, 0, currTileSizeAlign - actualElem, defaultValue};
     DataCopyPad(xLocal, inputX[elemOffset], dataCopyParam, padParams);
-}
-
-template <typename ValueType, typename IndexType, bool IsDescend>
-__aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::InitIndexLocal(
-    LocalTensor<uint32_t> indexLocal, uint32_t baseOffset, uint32_t actualElem)
-{
-    // Initialize index: baseOffset, baseOffset+1, ..., baseOffset+actualElem-1
-    LocalTensor<int32_t> tempIndexLocal = indexLocal.template ReinterpretCast<int32_t>();
-    ArithProgression<int32_t>(tempIndexLocal, baseOffset, 1, actualElem);
 }
 
 template <typename ValueType, typename IndexType, bool IsDescend>
@@ -325,41 +301,25 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::SortB
     LocalTensor<ValueType> xLocal, LocalTensor<ValueType> sortedLocal,
     uint32_t actualElem, uint32_t baseOffset)
 {
-    // For full blocks (actualElem == blockSortSize_), use precomputed repeat times
-    // For the last block, compute from aligned size
-    // Sort API processes DEALING_SORT_NUM_ONCE(32) elements per repeat, Concat processes
-    // DEALING_CONCAT_NUM_ONCE(16). alignSize must cover all data that Sort/Concat will touch.
-    // CopyInBlock pads to BLOCK_UB/sizeof(ValueType) alignment, but Sort needs BLOCK_UB(bytes)
-    // alignment in element count. The gap between these two alignments must be pre-filled
-    // with defaultValue by CopyInBlock (via Duplicate) to avoid reading uninitialized memory.
-    uint32_t alignSize = (actualElem == blockSortSize_) ? blockSortSize_ :
-        Ops::Base::CeilAlign(actualElem, BLOCK_UB);
-    uint32_t sortRepeatTimes = (actualElem == blockSortSize_) ? sortRepeatTimes_ :
-        Ops::Base::CeilDiv(alignSize, DEALING_SORT_NUM_ONCE);
-    uint32_t concatRepeatTimes = (actualElem == blockSortSize_) ? concatRepeatTimes_ :
-        Ops::Base::CeilDiv(alignSize, DEALING_CONCAT_NUM_ONCE);
+    uint32_t alignSize = (actualElem == blockSortSize_) ? blockSortSize_ : Ops::Base::CeilAlign(actualElem, BLOCK_UB);
+    uint32_t sortRepeatTimes = (actualElem == blockSortSize_) ? sortRepeatTimes_ : Ops::Base::CeilDiv(alignSize, DEALING_SORT_NUM_ONCE);
+    uint32_t concatRepeatTimes = (actualElem == blockSortSize_) ? concatRepeatTimes_ : Ops::Base::CeilDiv(alignSize, DEALING_CONCAT_NUM_ONCE);
 
-    // Get temp buffers
     LocalTensor<ValueType> concatTmpLocal = concatTmpBuf_.Get<ValueType>();
     LocalTensor<ValueType> sortTmpLocal = sortTmpBuf_.Get<ValueType>();
     LocalTensor<uint32_t> indexTmpLocal = indexTmpBuf_.Get<uint32_t>();
-
-    InitIndexLocal(indexTmpLocal, baseOffset, actualElem);
+    ArithProgression<int32_t>(indexTmpLocal.template ReinterpretCast<int32_t>(), baseOffset, 1, actualElem);
 
     // Flip sign bit so that ascending bit-order matches ascending numeric order for signed floats
+    // Note: Keep sign-flipped data for merge, flip back only in ExtractAndCopyChunk
     if constexpr (!IsDescend) {
         LocalTensor<int32_t> castTensor = xLocal.template ReinterpretCast<int32_t>();
-        constexpr int32_t XOR_OP_VALUE_FP = 0x80000000;
-        Adds(castTensor, castTensor, XOR_OP_VALUE_FP, alignSize);
+        Adds(castTensor, castTensor, 0x80000000, alignSize);  // Flip sign bit for ascending float order
     }
 
-    // Concat -> Sort
     LocalTensor<ValueType> concatLocal;
     Concat(concatLocal, xLocal, concatTmpLocal, concatRepeatTimes);
-
     AscendC::Sort<ValueType, true>(sortedLocal, concatLocal, indexTmpLocal, sortTmpLocal, sortRepeatTimes);
-
-    // Note: Keep sign-flipped data for merge, flip back only in ExtractAndCopyOut
 }
 
 template <typename ValueType, typename IndexType, bool IsDescend>
@@ -466,71 +426,41 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::Merge
         mergedGroupElemCount = totalElem;
         cumulativeOffset += AscendC::GetSortLen<ValueType>(totalElem);
     } else if (groupBlockCount == 1 && ctx.elemCounts[0] > 0) {
-        CopySingleBlockToRegion(ctx.elemCounts[0], ctx.srcOffsets[0],
-            dstRegionOffset, cumulativeOffset);
-        mergedGroupElemCount = ctx.elemCounts[0];
-    }
-}
-
-template <typename ValueType, typename IndexType, bool IsDescend>
-__aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopySingleBlockToRegion(
-    uint32_t elemCount, int64_t srcOffset,
-    int64_t dstRegionOffset, uint32_t& cumulativeOffset)
-{
-    int64_t srcBaseOffset = srcOffset;
-    int64_t dstBaseOffset = dstRegionOffset + cumulativeOffset;
-
-    uint32_t remainElems = elemCount;
-    uint32_t srcChunkOffset = 0;
-    uint32_t dstChunkOffset = 0;
-
-    while (remainElems > 0) {
-        uint32_t chunkSize = (remainElems > blockSortSize_) ? blockSortSize_ : remainElems;
-        if (chunkSize == 0) {
-            break;  // Defensive: prevent infinite loop
+        int64_t srcOffset = ctx.srcOffsets[0];
+        uint32_t remainElems = ctx.elemCounts[0];
+        uint32_t srcChunkOffset = 0;
+        while (remainElems > 0) {
+            uint32_t chunkSize = (remainElems > blockSortSize_) ? blockSortSize_ : remainElems;
+            CopyBlockChunk(srcOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset),
+                dstRegionOffset + cumulativeOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset), chunkSize);
+            remainElems -= chunkSize;
+            srcChunkOffset += chunkSize;
         }
-        int64_t srcAddr = srcBaseOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset);
-        int64_t dstAddr = dstBaseOffset + AscendC::GetSortLen<ValueType>(dstChunkOffset);
-        uint32_t sortLen = AscendC::GetSortLen<ValueType>(chunkSize);
-
-        // [MTE2] GM -> mergeInQueue_(VECIN)
-        LocalTensor<ValueType> tempLocal = mergeInQueue_.AllocTensor<ValueType>();
-        LoadBlockToUbByOffset(tempLocal, srcAddr, chunkSize);
-        mergeInQueue_.EnQue(tempLocal);
-
-        // [V] Copy UB->UB: mergeInQueue_ -> mergeOutQueue_
-        tempLocal = mergeInQueue_.DeQue<ValueType>();
-        LocalTensor<ValueType> outLocal = mergeOutQueue_.AllocTensor<ValueType>();
-        Copy(outLocal, tempLocal, sortLen);
-        mergeOutQueue_.EnQue(outLocal);
-        mergeInQueue_.FreeTensor(tempLocal);
-
-        // [MTE3] mergeOutQueue_(VECOUT) -> GM
-        outLocal = mergeOutQueue_.DeQue<ValueType>();
-        // {blockCount, blockLen, srcStride, dstStride, rsv}
-        DataCopyExtParams copyParams{1, static_cast<uint32_t>(sortLen * sizeof(ValueType)), 0, 0, 0};
-        DataCopyPad(cacheGm_[dstAddr], outLocal, copyParams);
-        mergeOutQueue_.FreeTensor(outLocal);
-
-        remainElems -= chunkSize;
-        srcChunkOffset += chunkSize;
-        dstChunkOffset += chunkSize;
+        mergedGroupElemCount = ctx.elemCounts[0];
+        cumulativeOffset += AscendC::GetSortLen<ValueType>(ctx.elemCounts[0]);
     }
-
-    cumulativeOffset += AscendC::GetSortLen<ValueType>(elemCount);
 }
 
 template <typename ValueType, typename IndexType, bool IsDescend>
-__aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::LoadBlockToUbByOffset(
-    LocalTensor<ValueType> cacheLocal, int64_t cacheOffset, uint32_t elemCount)
+__aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyBlockChunk(
+    int64_t srcAddr, int64_t dstAddr, uint32_t elemCount)
 {
-    uint32_t blockLen = static_cast<uint32_t>(AscendC::GetSortLen<ValueType>(elemCount) * sizeof(ValueType));
+    uint32_t sortLen = AscendC::GetSortLen<ValueType>(elemCount);
+    LocalTensor<ValueType> srcLocal = mergeInQueue_.AllocTensor<ValueType>();
+    DataCopyExtParams loadParams{1, static_cast<uint32_t>(sortLen * sizeof(ValueType)), 0, 0, 0};
+    DataCopyPad(srcLocal, cacheGm_[srcAddr], loadParams, {false, 0, 0, 0});
+    mergeInQueue_.EnQue(srcLocal);
 
-    // {blockCount, blockLen, srcStride, dstStride, rsv}
-    DataCopyExtParams copyParams{1, blockLen, 0, 0, 0};
-    DataCopyPadExtParams<ValueType> padParams{false, 0, 0, 0};
+    srcLocal = mergeInQueue_.DeQue<ValueType>();
+    LocalTensor<ValueType> outLocal = mergeOutQueue_.AllocTensor<ValueType>();
+    Copy(outLocal, srcLocal, sortLen);
+    mergeOutQueue_.EnQue(outLocal);
+    mergeInQueue_.FreeTensor(srcLocal);
 
-    DataCopyPad(cacheLocal, cacheGm_[cacheOffset], copyParams, padParams);
+    outLocal = mergeOutQueue_.DeQue<ValueType>();
+    DataCopyExtParams copyParams{1, static_cast<uint32_t>(sortLen * sizeof(ValueType)), 0, 0, 0};
+    DataCopyPad(cacheGm_[dstAddr], outLocal, copyParams);
+    mergeOutQueue_.FreeTensor(outLocal);
 }
 
 template <typename ValueType, typename IndexType, bool IsDescend>
@@ -654,24 +584,8 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyR
             uint32_t loadCount = (ctx.remains[listIdx] > blockSortSize_) ? blockSortSize_ : ctx.remains[listIdx];
             if (loadCount == 0) break;
             
-            int64_t srcAddr = ctx.srcOffsets[listIdx] + ctx.gmOffsets[listIdx];
-            int64_t dstAddr = dstOffsetBase + dstCumulativeOffset;
-            uint32_t sortLen = AscendC::GetSortLen<ValueType>(loadCount);
-
-            LocalTensor<ValueType> srcLocal = mergeInQueue_.AllocTensor<ValueType>();
-            LoadBlockToUbByOffset(srcLocal, srcAddr, loadCount);
-            mergeInQueue_.EnQue(srcLocal);
-
-            srcLocal = mergeInQueue_.DeQue<ValueType>();
-            LocalTensor<ValueType> outLocal = mergeOutQueue_.AllocTensor<ValueType>();
-            Copy(outLocal, srcLocal, sortLen);
-            mergeOutQueue_.EnQue(outLocal);
-            mergeInQueue_.FreeTensor(srcLocal);
-
-            outLocal = mergeOutQueue_.DeQue<ValueType>();
-            DataCopyExtParams copyParams{1, static_cast<uint32_t>(sortLen * sizeof(ValueType)), 0, 0, 0};
-            DataCopyPad(cacheGm_[dstAddr], outLocal, copyParams);
-            mergeOutQueue_.FreeTensor(outLocal);
+            CopyBlockChunk(ctx.srcOffsets[listIdx] + ctx.gmOffsets[listIdx],
+                dstOffsetBase + dstCumulativeOffset, loadCount);
 
             ctx.gmOffsets[listIdx] += AscendC::GetSortLen<ValueType>(loadCount);
             ctx.remains[listIdx] -= loadCount;
@@ -695,15 +609,9 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::Extra
     while (elemProcessed < totalElem) {
         uint32_t elemCount = (elemProcessed + extractChunkSize_ <= totalElem) ?
                              extractChunkSize_ : (totalElem - elemProcessed);
-        if (elemCount == 0) {
-            break;  // Defensive: prevent infinite loop
-        }
+        if (elemCount == 0) break;
 
-        LocalTensor<ValueType> valueLocal;
-        LocalTensor<uint32_t> indexLocal;
-        ExtractChunk(valueLocal, indexLocal, cacheBatchOffset, cacheOffset, elemCount);
-
-        CopyOutChunk(valueLocal, indexLocal, outputOffset, elemProcessed, elemCount);
+        ExtractAndCopyChunk(cacheBatchOffset, cacheOffset, outputOffset, elemProcessed, elemCount);
 
         elemProcessed += elemCount;
         cacheOffset += AscendC::GetSortLen<ValueType>(elemCount);
@@ -711,64 +619,47 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::Extra
 }
 
 template <typename ValueType, typename IndexType, bool IsDescend>
-__aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::ExtractChunk(
-    LocalTensor<ValueType>& valueLocal, LocalTensor<uint32_t>& indexLocal,
-    int64_t cacheBatchOffset, uint32_t cacheOffset, uint32_t elemCount)
+__aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::ExtractAndCopyChunk(
+    int64_t cacheBatchOffset, uint32_t cacheOffset,
+    int64_t outputOffset, uint32_t elemProcessed, uint32_t elemCount)
 {
     LocalTensor<ValueType> cacheLocal = extractInQueue_.AllocTensor<ValueType>();
     int64_t currentCacheOffset = cacheBatchOffset + cacheOffset;
-
-    // {blockCount, blockLen, srcStride, dstStride, rsv}
-    DataCopyExtParams copyParams{1, static_cast<uint32_t>(AscendC::GetSortLen<ValueType>(elemCount) * sizeof(ValueType)), 0, 0, 0};
-    DataCopyPadExtParams<ValueType> padParams{false, 0, 0, 0};
-    DataCopyPad(cacheLocal, cacheGm_[currentCacheOffset], copyParams, padParams);
+    DataCopyExtParams loadParams{1, static_cast<uint32_t>(AscendC::GetSortLen<ValueType>(elemCount) * sizeof(ValueType)), 0, 0, 0};
+    DataCopyPad(cacheLocal, cacheGm_[currentCacheOffset], loadParams, {false, 0, 0, 0});
     extractInQueue_.EnQue(cacheLocal);
 
     cacheLocal = extractInQueue_.DeQue<ValueType>();
-    valueLocal = outValueQueue_.AllocTensor<ValueType>();
-    indexLocal = outIdxQueue_.AllocTensor<uint32_t>();
-
-    uint32_t extractRepeatTimes = Ops::Base::CeilDiv(elemCount, DEALING_EXTRACT_NUM_ONCE);
-    Extract(valueLocal, indexLocal, cacheLocal, extractRepeatTimes);
+    LocalTensor<ValueType> valueLocal = outValueQueue_.AllocTensor<ValueType>();
+    LocalTensor<uint32_t> indexLocal = outIdxQueue_.AllocTensor<uint32_t>();
+    Extract(valueLocal, indexLocal, cacheLocal, Ops::Base::CeilDiv(elemCount, DEALING_EXTRACT_NUM_ONCE));
 
     // Flip back sign bit for ascending order (was flipped in SortBlockToStruct)
     if constexpr (!IsDescend) {
-        LocalTensor<int32_t> castTensor = valueLocal.template ReinterpretCast<int32_t>();
-        constexpr int32_t XOR_OP_VALUE_FP = 0x80000000;
-        Adds(castTensor, castTensor, XOR_OP_VALUE_FP, elemCount);
+        Adds(valueLocal.template ReinterpretCast<int32_t>(), valueLocal.template ReinterpretCast<int32_t>(), 0x80000000, elemCount);
     }
 
     outValueQueue_.EnQue(valueLocal);
     outIdxQueue_.EnQue(indexLocal);
     extractInQueue_.FreeTensor(cacheLocal);
-
     valueLocal = outValueQueue_.DeQue<ValueType>();
     indexLocal = outIdxQueue_.DeQue<uint32_t>();
-}
 
-template <typename ValueType, typename IndexType, bool IsDescend>
-__aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyOutChunk(
-    LocalTensor<ValueType> valueLocal, LocalTensor<uint32_t> indexLocal,
-    int64_t outputOffset, uint32_t elemProcessed, uint32_t elemCount)
-{
-    // {blockCount, blockLen, srcStride, dstStride, rsv}
-    DataCopyExtParams outCopyParams{1, static_cast<uint32_t>(elemCount * sizeof(ValueType)), 0, 0, 0};
-    DataCopyPad(outValueGm_[outputOffset + elemProcessed], valueLocal, outCopyParams);
+    DataCopyExtParams outParams{1, static_cast<uint32_t>(elemCount * sizeof(ValueType)), 0, 0, 0};
+    DataCopyPad(outValueGm_[outputOffset + elemProcessed], valueLocal, outParams);
 
-    LocalTensor<int32_t> indexLocalInt32 = indexLocal.template ReinterpretCast<int32_t>();
-
+    LocalTensor<int32_t> indexInt32 = indexLocal.template ReinterpretCast<int32_t>();
     if constexpr (IsSameType<int64_t, IndexType>::value) {
-        uint32_t alignedElemCount = Ops::Base::CeilAlign(elemCount, static_cast<uint32_t>(4));
-        LocalTensor<int64_t> indexLocalInt64 = outIdxInt64Queue_.AllocTensor<int64_t>();
-        Cast(indexLocalInt64, indexLocalInt32, RoundMode::CAST_NONE, alignedElemCount);
-        outIdxInt64Queue_.EnQue(indexLocalInt64);
-        indexLocalInt64 = outIdxInt64Queue_.DeQue<int64_t>();
-        outCopyParams.blockLen = static_cast<uint32_t>(elemCount * sizeof(int64_t));
-        DataCopyPad(outIdxGm_[outputOffset + elemProcessed], indexLocalInt64, outCopyParams);
-        outIdxInt64Queue_.FreeTensor(indexLocalInt64);
+        LocalTensor<int64_t> indexInt64 = outIdxInt64Queue_.AllocTensor<int64_t>();
+        Cast(indexInt64, indexInt32, RoundMode::CAST_NONE, Ops::Base::CeilAlign(elemCount, 4u));
+        outIdxInt64Queue_.EnQue(indexInt64);
+        indexInt64 = outIdxInt64Queue_.DeQue<int64_t>();
+        outParams.blockLen = static_cast<uint32_t>(elemCount * sizeof(int64_t));
+        DataCopyPad(outIdxGm_[outputOffset + elemProcessed], indexInt64, outParams);
+        outIdxInt64Queue_.FreeTensor(indexInt64);
     } else {
-        outCopyParams.blockLen = static_cast<uint32_t>(elemCount * sizeof(int32_t));
-        DataCopyPad(outIdxGm_[outputOffset + elemProcessed], indexLocalInt32, outCopyParams);
+        outParams.blockLen = static_cast<uint32_t>(elemCount * sizeof(int32_t));
+        DataCopyPad(outIdxGm_[outputOffset + elemProcessed], indexInt32, outParams);
     }
     outIdxQueue_.FreeTensor(indexLocal);
     outValueQueue_.FreeTensor(valueLocal);
