@@ -155,13 +155,16 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Init(
     pipe_.InitBuffer(computeBuf_, CACHE_LINE_SIZE);
     
     groupIdxLocal_ = groupIdxBuf_.template Get<U>();
-
-    BlockStartIdx_ = blockIdx_ * tiling_->blockFactor;
-    currBlockFactor_ = tiling_->blockFactor;
-    if (blockIdx_ == GetBlockNum() - 1) {
-        BlockStartIdx_ = blockIdx_ * tiling_->blockTailFactor;
-        currBlockFactor_ = tiling_->blockTailFactor;
+    
+    if (blockIdx_ >= tiling_->blockTailStartIndex) {
+            BlockStartIdx_ = tiling_->blockTailStartIndex * tiling_->blockFactor + 
+                            (blockIdx_ - tiling_->blockTailStartIndex) * tiling_->blockTailFactor;
+            currBlockFactor_ = tiling_->blockTailFactor;
+    } else {
+        BlockStartIdx_ = blockIdx_ * tiling_->blockFactor;
+        currBlockFactor_ = tiling_->blockFactor;
     }
+
     tempBuf_ = tempBufBuf_.template Get<PromoteDataT>();
     computeRes_ = computeBuf_.template Get<PromoteDataT>();
 }
