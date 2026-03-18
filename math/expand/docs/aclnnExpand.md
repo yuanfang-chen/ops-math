@@ -15,20 +15,16 @@
 
 - 接口功能：将输入张量self广播成指定size的张量。
 
-- 举例：
+- 计算公式：
 
-```
-输入x ：[[a,b,c]]，shape：[2,3]
-输出y：[[a,b,c],
-        [a,b,c]]
-```
-
-```
-输入x ：[[5]]，shape：[3,4]
-输出y：[[5,5,5,5],
-        [5,5,5,5],
-        [5,5,5,5]]
-```
+\[
+Y_{i_1,\dots,i_k,\dots,i_n} = X_{i_1,\dots,\lfloor i_k / m \rfloor,\dots,i_n}
+\]
+其中：
+- \(Y\) 为 expand 操作后的输出张量，\(Y \in \mathbb{R}^{d_1 \times \dots \times m \cdot d_k \times \dots \times d_n}\)；
+- \(m\) 为第 \(k\) 维的**重复扩展倍数**；
+- \(\lfloor \cdot \rfloor\) 为向下取整函数，用于将扩展后维度的索引映射回原始维度的索引；
+- \(i_1,i_2,\dots,i_n\) 为张量元素的多维索引，满足 \(1 \leq i_j \leq \text{对应维度长度}\)。
 
 ## 函数原型
 
