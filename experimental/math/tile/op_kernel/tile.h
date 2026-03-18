@@ -245,12 +245,18 @@ __aicore__ inline void TileOpImpl<T>::ProcessBuild(int32_t maxBatch, int32_t inn
                                                     bool isOutputAligned, int32_t outputBytes)
 {
     int32_t outer = myStartRow;
+    bool canBatchRead = (innerDim == innerDimAligned) && (myEndRow - myStartRow > 1) &&
+                        (SrcOff(myStartRow + 1) - SrcOff(myStartRow) == innerDim);
     while (outer < myEndRow) {
         int32_t batchSize = myEndRow - outer;
         if (batchSize > maxBatch) { batchSize = maxBatch; }
         LocalTensor<T> inBuf = inQue.AllocTensor<T>();
-        for (int32_t bIdx = 0; bIdx < batchSize; bIdx++) {
-            DataCopy(inBuf[bIdx * innerDimAligned], gmIn[SrcOff(outer + bIdx)], innerDimAligned);
+        if (canBatchRead && batchSize > 1) {
+            DataCopy(inBuf, gmIn[SrcOff(outer)], batchSize * innerDimAligned);
+        } else {
+            for (int32_t bIdx = 0; bIdx < batchSize; bIdx++) {
+                DataCopy(inBuf[bIdx * innerDimAligned], gmIn[SrcOff(outer + bIdx)], innerDimAligned);
+            }
         }
         inQue.EnQue(inBuf);
         LocalTensor<T> inData = inQue.DeQue<T>();
@@ -264,13 +270,19 @@ __aicore__ inline void TileOpImpl<T>::ProcessBuild(int32_t maxBatch, int32_t inn
         inQue.FreeTensor(inData);
         outQue.EnQue(outBuf);
         LocalTensor<T> outData = outQue.DeQue<T>();
-        for (int32_t bIdx = 0; bIdx < batchSize; bIdx++) {
-            int32_t dst = (outer + bIdx) * outputInnerDim;
-            if (isOutputAligned) {
-                DataCopy(gmOut[dst], outData[bIdx * outputDimAligned], outputInnerDim);
-            } else {
-                DataCopyExtParams writeParams{1, static_cast<uint32_t>(outputBytes), 0, 0, 0};
-                DataCopyPad(gmOut[dst], outData[bIdx * outputDimAligned], writeParams);
+        if (isOutputAligned && outputDimAligned == outputInnerDim) {
+            int32_t totalCopy = batchSize * outputInnerDim;
+            int32_t totalAligned = ((totalCopy + alignElems - 1) / alignElems) * alignElems;
+            DataCopy(gmOut[outer * outputInnerDim], outData, totalAligned);
+        } else {
+            for (int32_t bIdx = 0; bIdx < batchSize; bIdx++) {
+                int32_t dst = (outer + bIdx) * outputInnerDim;
+                if (isOutputAligned) {
+                    DataCopy(gmOut[dst], outData[bIdx * outputDimAligned], outputInnerDim);
+                } else {
+                    DataCopyExtParams writeParams{1, static_cast<uint32_t>(outputBytes), 0, 0, 0};
+                    DataCopyPad(gmOut[dst], outData[bIdx * outputDimAligned], writeParams);
+                }
             }
         }
         pipe_barrier(PIPE_ALL);
@@ -391,27 +403,32 @@ __aicore__ inline void TileOpImpl<T>::ProcessLargeInner(int32_t bufElems)
     for (int32_t outer = myStartRow; outer < myEndRow; outer++) {
         int32_t srcOff = SrcOff(outer);
         int32_t dstBase = outer * outputInnerDim;
-        for (int32_t mIdx = 0; mIdx < innerMult; mIdx++) {
-            int32_t dstOff = dstBase + mIdx * innerDim;
-            int32_t copied = 0;
-            while (copied < innerDim) {
-                int32_t remain = innerDim - copied;
-                int32_t chunk = (remain >= chunkAligned) ? chunkAligned : remain;
-                int32_t copySize = ((chunk + alignElems - 1) / alignElems) * alignElems;
-                LocalTensor<T> buf = inQue.AllocTensor<T>();
-                DataCopy(buf, gmIn[srcOff + copied], copySize);
-                inQue.EnQue(buf);
-                LocalTensor<T> bufData = inQue.DeQue<T>();
+        int32_t copied = 0;
+        while (copied < innerDim) {
+            int32_t remain = innerDim - copied;
+            int32_t chunk = (remain >= chunkAligned) ? chunkAligned : remain;
+            int32_t copySize = ((chunk + alignElems - 1) / alignElems) * alignElems;
+            LocalTensor<T> buf = inQue.AllocTensor<T>();
+            DataCopy(buf, gmIn[srcOff + copied], copySize);
+            inQue.EnQue(buf);
+            LocalTensor<T> bufData = inQue.DeQue<T>();
+            LocalTensor<T> outBuf = outQue.AllocTensor<T>();
+            DataCopy(outBuf, bufData, copySize);
+            inQue.FreeTensor(bufData);
+            outQue.EnQue(outBuf);
+            LocalTensor<T> outData = outQue.DeQue<T>();
+            for (int32_t mIdx = 0; mIdx < innerMult; mIdx++) {
+                int32_t dstOff = dstBase + mIdx * innerDim + copied;
                 if (chunk == copySize) {
-                    DataCopy(gmOut[dstOff + copied], bufData, chunk);
+                    DataCopy(gmOut[dstOff], outData, chunk);
                 } else {
                     DataCopyExtParams writeParams{1, static_cast<uint32_t>(chunk * elemBytes), 0, 0, 0};
-                    DataCopyPad(gmOut[dstOff + copied], bufData, writeParams);
+                    DataCopyPad(gmOut[dstOff], outData, writeParams);
                 }
                 pipe_barrier(PIPE_ALL);
-                inQue.FreeTensor(bufData);
-                copied += chunk;
             }
+            outQue.FreeTensor(outData);
+            copied += chunk;
         }
     }
 }
